@@ -21,7 +21,7 @@ Ideile care ar schimba specificația, câte un rând: data, propunerea, de ce. N
 - 10 nov., de la Liviu, **A. Repetiția: aprobată și trecută în specificație** (§6, §8, §16, §17): LiviuOS se copiază în `C:\founderos\personal` și YobiOS în `C:\founderos\firme\yobi`, ca repetiție; trecerea vine pe rând, când v2 acoperă ce folosește Liviu acolo. Condițiile:
   1. Un loc de repetiție e marcat în `loc.yaml`, iar sesiunea deschisă în el spune din primul rând: „Repetiție: ce lucrezi aici se pierde la refacerea copiei.”
   2. Refacerea copiei LiviuOS în `C:\founderos\personal` păstrează ce e născut în v2: fișele și caietele rolurilor personale, „cine sunt”.
-  3. JocOS rămâne prima trecere reală, în F2. LiviuOS și YobiOS trec după condițiile de mai jos.
+  3. ~~JocOS rămâne prima trecere reală, în F2.~~ Schimbat de Liviu (10 nov.): JocOS nu se migrează acum, fiindcă acolo lucrează Mădălina; probele F2 se fac pe LiviuOS și YobiOS, iar S4–S5 pe O'Brien (`airtable`) din Yobi. LiviuOS și YobiOS trec după condițiile de mai jos.
   4. Copia Yobi rămâne locală, fără repo pe GitHub până la trecere. Fișierele cu chei nu se copiază.
   5. În locurile de repetiție nu pornește nicio rutină.
 - 10 nov., de la Liviu, **B. Drepturile rolurilor: înlocuită** în aceeași zi de drepturile omului (rândul de mai jos); rămân harta acțiunilor și numele scurte. Textul vechi: (§5, §7, §11, §14), după probele din aplicație cu Liviu de față. Problema: la un rol chemat, singura frână la trimitere e acordul omului, iar oamenii apasă „da” fără să citească. Fără nivelurile N și fără hook-urile din v1; cele trei rânduri din fișă se impun prin platformă.

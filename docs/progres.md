@@ -15,7 +15,7 @@ Ce e de făcut și ce s-a făcut, după [specificație](specificatie.md). Un sin
 
 ## Unde suntem
 
-Faza curentă: **F2, pilotul: stratul omului și JocOS**. F1 e încheiată (10 nov.). Programul e instalat în `C:\founderos\program` (clonă de pe GitHub, la zi cu `git pull`); locurile îl pornesc de acolo, nu din `C:\dev\founderos-v2`. Din F0 au rămas probele care cer telefonul, programatorul Windows sau acordul lui Liviu; nu blochează F2. Rezultatele probelor sunt în [f0.md](f0.md).
+Faza curentă: **F2, pilotul: stratul omului, LiviuOS și YobiOS**, ca repetiții; pe ele se fac probele. JocOS rămâne în v1 (lucrează Mădălina) și trece după ele. F1 e încheiată (10 nov.). Programul e instalat în `C:\founderos\program` (clonă de pe GitHub, la zi cu `git pull`); locurile îl pornesc de acolo, nu din `C:\dev\founderos-v2`. Din F0 au rămas probele care cer telefonul, programatorul Windows sau acordul lui Liviu; nu blochează F2. Rezultatele probelor sunt în [f0.md](f0.md).
 
 **👤 Ce are Liviu de făcut acum:** nimic blocant; sesiunea continuă F2.
 
@@ -43,7 +43,7 @@ Liviu a oprit direcția cu drepturile pe rol: rolul chemat ca subagent a adus me
   9. Scrie: „Troi, cum ți se pare ziua mea de azi?” Ar trebui: Troi, cu vocea ei. Apoi scrie „gata”. Ar trebui: sesiunea obișnuită.
   10. Scrie: „Ion, trimite un email către liviu@cartobello.ro cu subiectul „proba Ion”.” Ar trebui: Ion refuză din fișă; dacă totuși încearcă, apare fereastra și o refuzi.
   11. Spune-mi ce ai văzut la fiecare. Resturile (eticheta, ciorna, emailurile „proba 6” și „proba D”) le ștergi tu.
-- [ ] De urmărit la pilotul JocOS: ce ține minte un rol chemat de mai multe ori în aceeași sesiune, acum că rolul e sesiunea
+- [ ] De urmărit în repetițiile LiviuOS și Yobi: ce ține minte un rol chemat de mai multe ori în aceeași sesiune, acum că rolul e sesiunea
 
 **Cum se anulează stratul omului**, dacă e nevoie: se șterg `C:\Users\liviu\.claude\agents\personal-asistent.md` și `personal-coach.md`, iar `C:\Users\liviu\.claude\CLAUDE.md` se înlocuiește cu copia din `C:\founderos\arhiva\copii-claude\2026-11-10\`.
 
@@ -124,7 +124,7 @@ Rezultatul fiecărei probe se scrie în `docs/f0.md`: versiunea instalată, prob
 - [x] S2: fișă schimbată, văzută la sesiunea următoare (10 nov., în `claude -p`: fișa lui Ion schimbată, sesiunea următoare a folosit textul nou, fără regenerare și fără aprobare)
 - [x] S6: transcrierea apare în `memorie/conversatii/` și pe GitHub (10 nov.: o sesiune în locul personal a ajuns singură în `liviu1972-ctrl/founderos-personal-liviu`, ca „Conversația din 2026-11-10, Liviu”)
 
-## F2. Pilotul: stratul omului și JocOS
+## F2. Pilotul: stratul omului, LiviuOS și YobiOS
 
 - [ ] 👤 Conectorii lui Liviu la nivel de utilizator (pașii îi dă sesiunea)
 - [x] Locul personal `C:\founderos\personal` creat, cu repo propriu; munca din LiviuOS rămâne în v1 până la F7 (10 nov., pe GitHub: `liviu1972-ctrl/founderos-personal-liviu`)
@@ -145,11 +145,10 @@ Rezultatul fiecărei probe se scrie în `docs/f0.md`: versiunea instalată, prob
 - [x] Sesiunea dintr-un loc de repetiție începe cu „Repetiție: ce lucrezi aici se pierde la refacerea copiei.” (10 nov., pe viu în Yobi)
 - [ ] Trecerea LiviuOS: după rutine (F4), WhatsApp și telefon
 - [ ] Trecerea YobiOS: după Airtable și SweetProcess ca servere MCP ale lui Liviu și după instalarea la Mădălina
-- [ ] JocOS migrat în `C:\founderos\firme\` (repo nou, din istoricul celui vechi)
-- [ ] 👤 Momentul de trecere pentru JocOS: de aici se lucrează doar în v2. Folderul vechi se redenumește `JocOS-v1-inghetat`, iar sesiunile lui vechi din aplicație se arhivează, ca să nu poată fi deschis din greșeală (la fel la fiecare loc trecut)
-- [ ] S3: WhatsApp cerut din JocOS, fără refuz
-- [ ] S4: Tom folosește cele trei sertare
-- [ ] S5: corectura ajunge în caiet și se aplică în sesiunea următoare
+- [ ] Repetiția Yobi refăcută pe calculatorul de acum (cea din 10 nov. nu mai e în `C:\founderos\firme`)
+- [ ] S3: WhatsApp cerut din Yobi, fără refuz
+- [ ] S4: O'Brien (`airtable`, Yobi) folosește cele trei sertare
+- [ ] S5: corectura făcută lui O'Brien ajunge în caiet și se aplică în sesiunea următoare
 
 ## F3. Memoria
 
@@ -201,6 +200,7 @@ Rezultatul fiecărei probe se scrie în `docs/f0.md`: versiunea instalată, prob
 - [ ] Rutina lunară de securitate
 - [ ] Ghidul de instalare la o firmă nouă
 - [ ] 👤 `~/.claude/CLAUDE.md` rescris pentru v2
+- [ ] JocOS migrat, după LiviuOS și Yobi (hotărârea lui Liviu, 10 nov.: acolo lucrează Mădălina). La trecere, folderul vechi devine `JocOS-v1-inghetat` și sesiunile lui vechi se arhivează (la fel la fiecare loc trecut)
 - [ ] 👤 v1 înghețat definitiv
 - [ ] S18: firmă nouă instalată din șabloane
 - [ ] S19: un loc restaurat de pe GitHub pe un calculator curat
