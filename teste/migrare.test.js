@@ -35,6 +35,7 @@ function asezare() {
     'org/roles/secretary.md': '---\nid: secretary\n---\nCe ține locul.\n',
     'org/rutine.yaml': 'rutine: []\n',
     'domains/general/lucrari/a.md': '# A\nVezi [cunoașterea](../../../knowledge/k.md#sus), [decizia](../../../memory/decisions/d.md), [ghidul](../../../../founderOS/docs/ghid.md), [Slack](../../../integrations/slack.md), [nimic](../../../lipsa.md) și [web](https://example.com).\n',
+    'domains/airtable/proiect.md': '---\nid: airtable\n---\n# Airtable\n\n## Ce e\n\nBazele.\n\n## Reguli\n\nFără diacritice în Airtable.\n\n## Altceva\n\nNu intră.\n',
     'domains/general/sarcini/s-20261031-aaaaaaaa.md': '---\ncontract: sarcina-v2\nid: s-20261031-aaaaaaaa\ntip: sarcina\n---\n',
     'knowledge/k.md': '# K\nÎnapoi la [lucrare](../domains/general/lucrari/a.md).\n',
     'memory/decisions/d.md': '# D\n',
@@ -93,6 +94,10 @@ test('repetiția unei firme: legături rescrise și explicate, chei și secrete 
   const obrien = fs.readFileSync(path.join(loc, 'roluri/airtable/fisa.md'), 'utf8');
   assert.match(obrien, /^---\nid: airtable\npersonaj: "Miles O'Brien"\nvoce: ""\nfunctie: "Specialist Airtable"/, 'specialistul din pachetul de unelte: funcția e id-ul, personajul e numele');
   assert.match(obrien, /Bazele Airtable\./);
+  const standard = fs.readFileSync(path.join(loc, 'proiecte/airtable/standard.md'), 'utf8');
+  assert.match(standard, /Fără diacritice în Airtable\.\n$/, 'standardul vine din „Reguli”');
+  assert.doesNotMatch(standard, /Nu intră/);
+  assert.ok(!fs.existsSync(path.join(loc, 'proiecte/general/standard.md')), 'fără „Reguli”, fără standard');
   assert.match(fisa, /Evidențele și termenele\./);
   assert.ok(fs.existsSync(path.join(loc, 'roluri/secretary/fisa-v1.md')));
   assert.ok(fs.existsSync(path.join(loc, 'roluri/secretary/caiet/v1/MEMORY.md')));

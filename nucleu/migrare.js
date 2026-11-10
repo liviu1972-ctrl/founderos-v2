@@ -236,6 +236,16 @@ function migreaza({ sursa, loc, repetitie = true, titular }) {
     }
   }
 
+  // 4b. Standardul proiectului (al doilea sertar, §9): în v1 stă în secțiunea „Reguli” din `proiect.md`.
+  for (const nou of scrise.filter((x) => /^proiecte\/[^/]+\/proiect\.md$/.test(x))) {
+    const rel = nou.replace(/proiect\.md$/, 'standard.md');
+    if (fs.existsSync(path.join(loc, rel))) { pastrate.push(rel); continue; }
+    const reguli = /^## Reguli\s*\n([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(fs.readFileSync(path.join(loc, nou), 'utf8'));
+    if (!reguli || !reguli[1].trim()) continue;
+    fs.writeFileSync(path.join(loc, rel), `# Standardul proiectului\n\nDin v1, secțiunea „Reguli” din [proiect.md](proiect.md).\n\n${reguli[1].trim()}\n`);
+    scrise.push(rel);
+  }
+
   // 5. Locul știe ce e: repetiție, din ce sursă, de când.
   if (repetitie) scrieCheie(path.join(loc, 'loc.yaml'), 'repetitie', 'true');
   scrieCheie(path.join(loc, 'loc.yaml'), 'sursa_v1', JSON.stringify(posix(sursa)));
