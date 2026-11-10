@@ -122,27 +122,37 @@ function verificaStare(vechi, nou, jurnal = '', limita = 3000) {
   return { fire: fireActive(vechi).length, pierdute, caractere, inLimita: caractere <= limita };
 }
 
-// Data ultimei consolidări, din frontmatter-ul lui `stare.md` (`consolidat: AAAA-LL-ZZ`).
-function ultimaConsolidare(loc) {
+// Data ultimei consolidări, din frontmatter-ul lui `stare.md` (`consolidat: AAAA-LL-ZZ`); fără ea, data
+// la care starea a fost scrisă ultima oară (`updated`, din v1).
+function ultimaConsolidare(loc, { siScrisa = false } = {}) {
   const p = path.join(loc, 'memorie', 'stare.md');
   if (!fs.existsSync(p)) return null;
-  const v = frontmatter(fs.readFileSync(p, 'utf8')).date.consolidat;
+  const { date } = frontmatter(fs.readFileSync(p, 'utf8'));
+  const v = date.consolidat || (siScrisa ? date.updated : null);
   return v ? String(v).slice(0, 10) : null;
 }
 
-// Ce s-a strâns de la ultima consolidare: fișierele de memorie schimbate în Git după acea dată,
-// plus cele încă necomise. Fără o consolidare anterioară, ultimele 30 de zile.
+// Ce s-a strâns de la ultima consolidare. Un fișier cu data în nume (conversații, jurnal, decizii, note)
+// contează după acea dată; celelalte, după commiturile de după consolidare, fără commitul migrării din v1,
+// care atinge tot. Se adaugă ce e încă necomis. Fără nicio dată, ultimele 30 de zile.
 function deLaConsolidare(loc, azi = new Date()) {
-  const de = ultimaConsolidare(loc) || new Date(azi.getTime() - 30 * 864e5).toISOString().slice(0, 10);
+  const de = ultimaConsolidare(loc, { siScrisa: true }) || new Date(azi.getTime() - 30 * 864e5).toISOString().slice(0, 10);
   const cai = ['memorie/conversatii', 'memorie/jurnal', 'memorie/decizii', 'roluri', 'cunoastere', 'proiecte', 'reguli.md'];
   const git = (...a) => execFileSync('git', a, { cwd: loc, stdio: 'pipe' }).toString();
-  const set = new Set();
+  const dinGit = new Set();
   try {
-    git('log', `--since=${de}T00:00:00`, '--name-only', '--format=', '--', ...cai).split('\n').forEach((f) => f && set.add(f));
-    git('status', '--porcelain', '--untracked-files=all', '--', ...cai).split('\n').forEach((l) => l && set.add(l.slice(3).replace(/^"|"$/g, '')));
+    git('log', `--since=${de}T00:00:00`, '-E', '--invert-grep', '--grep=^(Repetiție: copia|Migrarea) din v1', '--name-only', '--format=', '--', ...cai)
+      .split('\n').forEach((f) => f && dinGit.add(f));
+    git('status', '--porcelain', '--untracked-files=all', '--', ...cai)
+      .split('\n').forEach((l) => l && dinGit.add(l.slice(3).replace(/^"|"$/g, '')));
   } catch { /* loc fără Git */ }
-  const ramase = [...set].filter((f) => f.endsWith('.md') && fs.existsSync(path.join(loc, f)) && !/(^|\/)(fisa|harta|README)\.md$/.test(f)).sort();
-  return { de, fisiere: ramase };
+  const toate = new Set([...dinGit, ...['memorie/conversatii', 'memorie/jurnal', 'memorie/decizii', 'cunoastere'].flatMap((z) => fisiere(loc, z))]);
+  const ramase = [...toate].filter((f) => {
+    if (!f.endsWith('.md') || !fs.existsSync(path.join(loc, f)) || /(^|\/)(fisa|harta|README)\.md$/.test(f)) return false;
+    const d = /(\d{4}-\d{2}-\d{2})/.exec(path.basename(f));
+    return d ? d[1] >= de : dinGit.has(f);
+  });
+  return { de, fisiere: ramase.sort() };
 }
 
 const PROCEDURA = path.join(__dirname, '..', 'sabloane', 'proceduri', 'consolidare.md');
