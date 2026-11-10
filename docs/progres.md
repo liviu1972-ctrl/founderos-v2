@@ -15,9 +15,9 @@ Ce e de făcut și ce s-a făcut, după [specificație](specificatie.md). Un sin
 
 ## Unde suntem
 
-Faza curentă: **F1, nucleul**, aproape încheiată; urmează **F2, JocOS**. Din F0 au rămas probele care cer telefonul, programatorul Windows sau acordul lui Liviu; ele nu blochează F1. Rezultatele probelor sunt în [f0.md](f0.md).
+Faza curentă: **F2, pilotul: stratul omului și JocOS**. F1 e încheiată (10 nov.). Din F0 au rămas probele care cer telefonul, programatorul Windows sau acordul lui Liviu; nu blochează F2. Rezultatele probelor sunt în [f0.md](f0.md).
 
-**👤 Ce are Liviu de făcut acum:** repo-ul pe GitHub pentru locul personal (Pregătirea F2, mai jos).
+**👤 Ce are Liviu de făcut acum:** nimic. Urmează la sesiune scriptul de migrare și JocOS.
 
 **Cum se anulează stratul omului**, dacă e nevoie: se șterg `C:\Users\liviu\.claude\agents\personal-asistent.md` și `personal-coach.md`, iar `C:\Users\liviu\.claude\CLAUDE.md` se înlocuiește cu copia din `C:\founderos\arhiva\copii-claude\2026-11-10\`.
 
@@ -88,7 +88,7 @@ Rezultatul fiecărei probe se scrie în `docs/f0.md`: versiunea instalată, prob
 - [x] Instalarea stratului omului: locul personal, rolurile personale (`personal-<functie>`) generate la nivel de utilizator, „cine sunt”, acces la locul personal din orice loc (10 nov.: `~/.claude/agents/personal-asistent.md`, `personal-coach.md` și un rând în `~/.claude/CLAUDE.md`, cu copie de siguranță; accesul, în setările fiecărui loc v2. În locul de probă au răspuns Janice și Troi cele noi; în LiviuOS răspunde tot Janice din v1)
 - [x] Operațiile pe sarcini: creare fără dubluri, verificarea versiunii, istoric (10 nov., `nucleu/sarcini.js` și `sarcini.js`; pe viu, Ion a creat și a lucrat o sarcină din chat; toate cele 33 de sarcini v1 se citesc fără conversie)
 - [x] Captarea conversațiilor (10 nov., `nucleu/conversatii.js` și hook-ul de sfârșit; pe viu în locul de probă)
-- [~] Sincronizarea de bază, cu păstrarea ambelor variante (10 nov.: salvare, aducere, trimitere, ambele variante păstrate, testate cu două clone; pe GitHub, la JocOS; la variante rămâne o sarcină de împăcare, una singură pentru aceleași variante)
+- [x] Sincronizarea de bază, cu păstrarea ambelor variante (10 nov.: salvare, aducere, trimitere, ambele variante păstrate, testate cu două clone; trimiterea pe GitHub, pe viu, din locul personal; la variante rămâne o sarcină de împăcare, una singură pentru aceleași variante)
 - [x] S1: loc nou, deschis, rol chemat pe nume (10 nov., în aplicație, cu Liviu: Ion a răspuns după fișă, „Ion, prezent:”)
   1. În aplicația Claude, fila Code, apasă „New”.
   2. La folder, alege `C:\founderos\firme\proba`.
@@ -96,13 +96,13 @@ Rezultatul fiecărei probe se scrie în `docs/f0.md`: versiunea instalată, prob
   4. Ar trebui să vezi un răspuns care începe cu „Ion, prezent:” și spune că a citit `roluri/ion/fisa.md`.
   5. Scrie-mi ce ai văzut.
 - [x] S2: fișă schimbată, văzută la sesiunea următoare (10 nov., în `claude -p`: fișa lui Ion schimbată, sesiunea următoare a folosit textul nou, fără regenerare și fără aprobare)
-- [~] S6: transcrierea apare în `memorie/conversatii/` și pe GitHub (10 nov.: apare și se salvează în Git singură; locul de probă n-are repo pe GitHub, deci partea cu GitHub se probează la JocOS)
+- [x] S6: transcrierea apare în `memorie/conversatii/` și pe GitHub (10 nov.: o sesiune în locul personal a ajuns singură în `liviu1972-ctrl/founderos-personal-liviu`, ca „Conversația din 2026-11-10, Liviu”)
 
 ## F2. Pilotul: stratul omului și JocOS
 
 - [ ] 👤 Conectorii lui Liviu la nivel de utilizator (pașii îi dă sesiunea)
-- [~] Locul personal `C:\founderos\personal` creat, cu repo propriu; munca din LiviuOS rămâne în v1 până la F7 (10 nov.: creat, cu repo local; lipsește repo-ul pe GitHub)
-- [ ] 👤 Repo privat pe GitHub pentru locul personal
+- [x] Locul personal `C:\founderos\personal` creat, cu repo propriu; munca din LiviuOS rămâne în v1 până la F7 (10 nov., pe GitHub: `liviu1972-ctrl/founderos-personal-liviu`)
+- [x] 👤 Repo privat pe GitHub pentru locul personal (10 nov.)
   1. Deschide în browser https://github.com/new, cu contul `liviu1972-ctrl`.
   2. La „Repository name” scrie `founderos-personal-liviu` (sau alt nume, dacă vrei; spune-mi-l).
   3. Alege „Private”.
@@ -197,3 +197,9 @@ Câte un rând: data, ce s-a ales, de ce.
 ## Măsurători pe faze
 
 La fiecare fază încheiată: câți pași manuali cere instalarea, cât context se încarcă la pornirea unei sesiuni, câte dependențe de v1 au rămas.
+
+**F1 (10 nov.)**
+- Pași manuali pentru un om, după ce adminul rulează `loc-nou`: 2, identitatea Git și repo-ul pe GitHub pentru fiecare loc. Pe calculatorul lui Liviu s-au adăugat o dată rândul din `~/.claude/CLAUDE.md` și textul organizației din claude.ai.
+- Contextul founderOS la pornirea unei sesiuni: cam 2.600 de caractere, adică `AGENTS.md` (1.600), `~/.claude/CLAUDE.md` (700), mesajul hook-ului (260) și `CLAUDE.md` al locului. Platforma adaugă restul.
+- Regulile și hook-urile: `reguli.md` are 3 rânduri; hook-urile sunt 2 din 3.
+- Dependențe de v1 în cod: 0. O singură trimitere în text: descrierea rolurilor personale spune să nu fie folosite în folderele v1, până la F7.
