@@ -12,7 +12,7 @@ const os = require('os');
 const path = require('path');
 const { parseaza, frontmatter } = require('../../nucleu/yaml');
 const { locPersonal } = require('../../nucleu/locuri');
-const { toate, generice, SERVERE } = require('./actiuni');
+const { generice } = require('./actiuni');
 
 const HOOK = path.join(__dirname, 'hook.js').replace(/\\/g, '/');
 const comanda = (fel) => ({ hooks: [{ type: 'command', command: `node "${HOOK}" ${fel}` }] });
@@ -23,20 +23,19 @@ const dirUtilizator = () => process.env.FOUNDEROS_CLAUDE_HOME || path.join(os.ho
 
 // Limitele sunt ale omului (§7): `drepturi.yaml` din locul lui personal, pe acțiuni, devine regulile native
 // din `.claude/settings.local.json` al fiecărui loc v2 de pe calculatorul lui. „Întreabă” și „refuză” merg cu
-// numele generic, deci țin și după o reconectare; „permite” cere numele exacte, din `conectori.yaml`.
-function reguli(drepturi, servere) {
+// numele generic, deci țin și după o reconectare. „Permite” rămâne text pentru om: ce nu e la „întreabă” sau „refuză”
+// trece după modulul sesiunii (în „Auto” trece; în modul cu permisiuni omul apasă o dată „permite mereu”).
+function reguli(drepturi) {
   const deny = generice(drepturi.refuza);
   const ask = generice(drepturi.intreaba).filter((u) => !deny.includes(u));
-  const opreste = new Set([...deny, ...ask].map((u) => u.split('__').pop()));
-  const allow = toate(drepturi.permite, servere).filter((u) => !opreste.has(u.split('__').pop()));
-  return { allow, ask, deny };
+  return { allow: [], ask, deny };
 }
 
 function citesteDrepturi(personal) {
   const p = path.join(personal, 'drepturi.yaml');
   const date = fs.existsSync(p) ? parseaza(fs.readFileSync(p, 'utf8')) : {};
   const lista = (k) => (Array.isArray(date[k]) ? date[k] : []);
-  return { permite: lista('permite'), intreaba: lista('intreaba'), refuza: lista('refuza') };
+  return { intreaba: lista('intreaba'), refuza: lista('refuza') };
 }
 
 // Regulile omului se adaugă lângă ce a aprobat el din aplicație („permite mereu”), fără să-l șteargă.
@@ -54,15 +53,6 @@ function scrieSetariOm(loc, generate) {
   }
   scrieDacaDifera(p, JSON.stringify(s, null, 2) + '\n');
   scrieDacaDifera(urma, JSON.stringify(generate, null, 2) + '\n');
-}
-
-// Serverele conectorilor: cele din linia de comandă, plus cele din aplicație, scrise de procedura asistentului
-// în `conectori.yaml` al locului personal.
-let servere = SERVERE;
-function citesteServere(personal) {
-  const p = path.join(personal, 'conectori.yaml');
-  const date = fs.existsSync(p) ? parseaza(fs.readFileSync(p, 'utf8')) : {};
-  servere = Object.fromEntries(Object.entries(SERVERE).map(([k, v]) => [k, [...new Set([...v, ...(Array.isArray(date[k]) ? date[k] : [])])]]));
 }
 
 function setari(loc) {
@@ -83,8 +73,6 @@ function setari(loc) {
       SessionEnd: [comanda('end')],
     },
   };
-  // Procedura asistentului care scrie numele conectorilor din aplicație.
-  s.permissions.allow = [`Bash(node ${unix(path.resolve(__dirname, '..', '..'))}/conectori.js:*)`];
   // Rolurile personale își citesc și își scriu caietele din locul personal, din orice loc v2.
   if (path.resolve(personal) !== path.resolve(loc) && fs.existsSync(path.join(personal, 'loc.yaml'))) {
     s.permissions.additionalDirectories = [unix(personal)];
@@ -182,7 +170,6 @@ function genereaza(loc) {
     ? parseaza(fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8'))
     : {};
   const numeLoc = date.nume || path.basename(loc);
-  citesteServere(locPersonal(loc));
   const roluri = citesteRoluri(loc);
   const personale = date.fel === 'personal' ? roluri.filter((r) => r.id.startsWith('personal-')) : [];
   const aleLocului = roluri.filter((r) => !personale.includes(r));
@@ -195,7 +182,7 @@ function genereaza(loc) {
   const personal = locPersonal(loc);
   scrieDacaDifera(path.join(loc, '.claude', 'settings.json'), JSON.stringify(setari(loc), null, 2) + '\n');
   // regulile omului de la acest calculator, din locul lui personal
-  scrieSetariOm(loc, reguli(citesteDrepturi(personal), servere));
+  scrieSetariOm(loc, reguli(citesteDrepturi(personal)));
   scrieDacaDifera(path.join(loc, 'CLAUDE.md'), textClaude(date, personal));
   return roluri;
 }

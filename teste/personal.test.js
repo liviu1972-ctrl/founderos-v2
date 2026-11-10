@@ -58,9 +58,8 @@ test('drepturile omului devin reguli native în settings.local.json; fișa rolul
   genereaza(personal);
   genereaza(firma);
   const { permissions: p } = JSON.parse(fs.readFileSync(path.join(firma, '.claude', 'settings.local.json'), 'utf8'));
-  assert.ok(p.allow.includes('mcp__claude_ai_Gmail__label_thread'), 'permite: numele exacte');
+  assert.strictEqual(p.allow, undefined, '„permite” nu devine regulă: trece după modul sesiunii');
   assert.ok(p.ask.includes('mcp__*__send_message'), 'întreabă: numele generic');
-  assert.ok(!p.allow.includes('mcp__claude_ai_Gmail__send_message'), 'ce e de întrebat nu se permite');
   assert.deepStrictEqual(p.deny, ['mcp__*__delete_draft', 'mcp__*__delete_label']);
   const comun = JSON.parse(fs.readFileSync(path.join(firma, '.claude', 'settings.json'), 'utf8'));
   assert.ok(!JSON.stringify(comun).includes('mcp__'), 'regulile omului nu intră în setările comune ale firmei');
@@ -69,9 +68,11 @@ test('drepturile omului devin reguli native în settings.local.json; fișa rolul
 
 test('ce a aprobat omul din aplicație rămâne; ce am scris noi data trecută se înlocuiește', () => {
   const { personal } = asezare();
+  fs.writeFileSync(path.join(personal, 'drepturi.yaml'), 'intreaba: [sterge-definitiv]\n');
   genereaza(personal);
   const p = path.join(personal, '.claude', 'settings.local.json');
   const s = JSON.parse(fs.readFileSync(p, 'utf8'));
+  s.permissions.allow = ['mcp__6a1c__list_labels'];
   s.permissions.allow.push('mcp__6a1c__send_message', 'Bash(npm test:*)');
   s.altceva = true;
   fs.writeFileSync(p, JSON.stringify(s));
@@ -80,7 +81,7 @@ test('ce a aprobat omul din aplicație rămâne; ce am scris noi data trecută s
   const d = JSON.parse(fs.readFileSync(p, 'utf8'));
   assert.ok(d.permissions.allow.includes('mcp__6a1c__send_message') && d.permissions.allow.includes('Bash(npm test:*)'), 'aprobările omului rămân');
   assert.strictEqual(d.altceva, true);
-  assert.ok(!d.permissions.allow.includes('mcp__claude_ai_Gmail__label_thread'), 'regula noastră veche a plecat');
+  assert.ok(!d.permissions.ask.includes('mcp__*__delete_label'), 'regula noastră veche a plecat');
   assert.ok(d.permissions.ask.includes('mcp__*__send_message'), 'și trimiterea rămâne la întreabă, care e mai tare decât permite');
   assert.strictEqual(d.permissions.deny, undefined);
 });

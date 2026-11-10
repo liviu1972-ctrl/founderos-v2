@@ -1,5 +1,5 @@
 # Drepturile omului (§7): ce pot face rolurile și sesiunile lui, pe acțiuni din harta programului
-# (adaptoare/claude/actiuni.js). permite: fără întrebare; intreaba: cu acordul din fereastra aplicației; refuza: deloc.
+# (adaptoare/claude/actiuni.js). permite: doar text, ce e normal să treacă (după modul sesiunii); intreaba: cu acordul din fereastra aplicației; refuza: deloc.
 # Modelul pentru un om nou, mai prudent: trimiterea, partajarea și ștergerea sunt refuzate. Adminul îl poate schimba.
 permite: [citeste-email, organizeaza-email, scrie-ciorne, citeste-calendar, citeste-drive, scrie-drive]
 intreaba: [scrie-calendar]
