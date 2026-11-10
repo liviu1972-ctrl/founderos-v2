@@ -79,15 +79,52 @@ test('la pornire se captează și sesiunea care nu s-a închis curat', () => {
   assert.deepStrictEqual(captureazaRamase(loc, { om: 'liviu', numeOm: 'Liviu' }), [], 'neschimbată, nu se mai convertește');
 });
 
-test('text: răspunsurile poartă numele rolului chemat, până la alt rol sau „gata”', () => {
+// Treaba e ancora (§7): responsabilul discuției se stabilește o dată, la început.
+const ROLURI = [
+  { nume: ['miles', "o'brien"], semnatura: "Miles O'Brien", personal: false },
+  { nume: ['hoshi', 'sato'], semnatura: 'Hoshi Sato', personal: false },
+  { nume: ['janice', 'rand'], semnatura: 'Janice (asistenta lui Liviu)', personal: true },
+  { nume: ['deanna', 'troi'], semnatura: 'Deanna Troi (coach-ul lui Liviu)', personal: true },
+];
+function semnaturi(mesaje) {
   const { text } = require('../nucleu/conversatii');
-  const m = (rol, t) => ({ t: '2026-11-10T13:10:00.000Z', rol, text: t });
-  const roluri = [{ nume: ['janice', 'rand'], semnatura: 'Janice (asistenta lui Liviu)' }, { nume: ['deanna', 'troi'], semnatura: 'Deanna Troi (coach-ul lui Liviu)' }];
-  const md = text({ info: { sesiune: 's', inceput: 'i', sfarsit: 's', modele: [], titlu: 't' }, mesaje: [
-    m('om', 'Salut'), m('model', 'a'), m('om', 'Janice, rezumă inboxul'), m('model', 'b'), m('om', 'Și urgent?'), m('model', 'c'),
-    m('om', 'Troi, cum e ziua?'), m('model', 'd'), m('om', 'gata'), m('model', 'e'),
-  ] }, { loc: 'proba', om: 'liviu', numeOm: 'Liviu', sursa: 's', roluri });
+  const md = text({ info: { sesiune: 's', inceput: 'i', sfarsit: 's', modele: [], titlu: 't' },
+    mesaje: mesaje.map(([rol, t]) => ({ t: '2026-11-10T13:10:00.000Z', rol, text: t })) }, { loc: 'proba', om: 'liviu', numeOm: 'Liviu', sursa: 's', roluri: ROLURI });
   const cine = [...md.matchAll(/\*\*(.+?)\*\* \(.*?\):\n(\w+)/g)].filter((x) => x[1] !== 'Liviu').map((x) => `${x[2]}=${x[1]}`);
-  assert.deepStrictEqual(cine, ['a=Claude', 'b=Janice (asistenta lui Liviu)', 'c=Janice (asistenta lui Liviu)', 'd=Deanna Troi (coach-ul lui Liviu)', 'e=Claude']);
-  assert.doesNotMatch(md, /personal-/);
+  return { md, cine };
+}
+
+test('text (S25): responsabilul anunțat de sesiune rămâne toată discuția; un rol al firmei numit la mijloc nu-l schimbă', () => {
+  const { md, cine } = semnaturi([
+    ['om', 'Vreau să văd în fiecare luni ce comenzi au întârziat.'],
+    ['model', 'a\n\nDe asta se ocupă O’Brien, de la Airtable.\n\nPe ce tabel stă data promisă?'],
+    ['om', 'Pe produs, nu pe comandă.'], ['model', 'b'],
+    ['om', 'Hoshi, avem penalități în contracte?'], ['model', 'c De asta se ocupă Hoshi, de la Secretariat.'],
+    ['om', 'gata'], ['model', 'd'],
+  ]);
+  assert.deepStrictEqual(cine, ["a=Miles O'Brien", "b=Miles O'Brien", "c=Miles O'Brien", "d=Miles O'Brien"]);
+  assert.match(md, /\nom: liviu\nresponsabil: "Miles O'Brien"\n/, 'responsabilul stă în capul transcrierii');
+});
+
+test('text (S26): întâi întrebarea despre treabă, apoi anunțul; un rol personal chemat la mijloc semnează doar acel răspuns', () => {
+  const { cine } = semnaturi([
+    ['om', 'Trebuie să rezolvăm cu concediile de sărbători.'], ['model', 'a vrei să stabilim cine lipsește sau acoperirea producției?'],
+    ['om', 'Cine lipsește și când.'], ['model', 'b\nDe asta se ocupă Hoshi, de la Secretariat.'],
+    ['om', 'Janice, am ceva în calendar pe 29?'], ['model', 'c'], ['unealta', 'x'], ['model', 'd'],
+    ['om', 'Bun. Mai departe.'], ['model', 'e'],
+  ]);
+  assert.deepStrictEqual(cine, ['a=Claude', 'b=Hoshi Sato', 'c=Janice (asistenta lui Liviu)', 'd=Janice (asistenta lui Liviu)', 'e=Hoshi Sato']);
+});
+
+test('text: rolul numit în primul mesaj e responsabilul; fără o treabă, discuția rămâne simplă', () => {
+  const personal = semnaturi([['om', 'Janice, rezumă inboxul'], ['model', 'a'], ['om', 'Troi, cum e ziua?'], ['model', 'b'], ['om', 'Și urgent?'], ['model', 'c']]);
+  assert.deepStrictEqual(personal.cine, ['a=Janice (asistenta lui Liviu)', 'b=Deanna Troi (coach-ul lui Liviu)', 'c=Janice (asistenta lui Liviu)']);
+  assert.doesNotMatch(personal.md, /personal-/);
+
+  const firma = semnaturi([['om', "O'Brien, ce tabele avem?"], ['model', 'a']]);
+  assert.deepStrictEqual(firma.cine, ["a=Miles O'Brien"]);
+
+  const simpla = semnaturi([['om', 'Salut'], ['model', 'a'], ['om', 'Janice, cât e ceasul?'], ['model', 'b'], ['om', 'Mersi'], ['model', 'c']]);
+  assert.deepStrictEqual(simpla.cine, ['a=Claude', 'b=Janice (asistenta lui Liviu)', 'c=Claude']);
+  assert.doesNotMatch(simpla.md, /responsabil:/);
 });

@@ -99,6 +99,8 @@ test('repetiția unei firme: legături rescrise și explicate, chei și secrete 
   assert.doesNotMatch(standard, /Nu intră/);
   assert.ok(!fs.existsSync(path.join(loc, 'proiecte/general/standard.md')), 'fără „Reguli”, fără standard');
   assert.match(fisa, /Evidențele și termenele\./);
+  assert.match(fisa, /\nse_ocupa_de: "Evidențele și termenele\."\n/, 'mandatul v1, pe un rând');
+  assert.match(fs.readFileSync(path.join(loc, 'roluri/harta.md'), 'utf8'), /- \*\*Hoshi Sato\*\*, Secretar \(`roluri\/secretary\/`\): Evidențele și termenele\.\n/);
   assert.ok(fs.existsSync(path.join(loc, 'roluri/secretary/fisa-v1.md')));
   assert.ok(fs.existsSync(path.join(loc, 'roluri/secretary/caiet/v1/MEMORY.md')));
   assert.ok(!fs.existsSync(path.join(loc, 'roluri/assistant')));

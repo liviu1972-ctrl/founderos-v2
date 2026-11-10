@@ -8,6 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { frontmatter, parseaza } = require('./yaml');
+const { peUnRand } = require('./harta');
 
 const MANIFEST = '.founderos/migrare.json';
 const posix = (p) => p.split(path.sep).join('/');
@@ -152,6 +153,7 @@ id: ${id}
 personaj: ${yaml(personaj)}
 voce: ${yaml(voce)}
 functie: ${yaml(functie)}
+se_ocupa_de: ${yaml(peUnRand(date.mandate || ''))}
 titular: ${titular}
 unelte: []
 face_singur: []

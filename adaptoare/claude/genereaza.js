@@ -10,8 +10,9 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { parseaza, frontmatter } = require('../../nucleu/yaml');
+const { parseaza } = require('../../nucleu/yaml');
 const { locPersonal, radacina } = require('../../nucleu/locuri');
+const { citesteRoluri, scrieHarta, aduceReguli } = require('../../nucleu/harta');
 const { generice } = require('./actiuni');
 
 const MARCA = 'Fișierul acesta e generat';
@@ -79,19 +80,10 @@ function setari(loc) {
   };
 }
 
-function citesteRoluri(loc) {
-  const dir = path.join(loc, 'roluri');
-  if (!fs.existsSync(dir)) return [];
-  return fs.readdirSync(dir, { withFileTypes: true })
-    .filter((d) => d.isDirectory() && fs.existsSync(path.join(dir, d.name, 'fisa.md')))
-    .map((d) => {
-      const { date } = frontmatter(fs.readFileSync(path.join(dir, d.name, 'fisa.md'), 'utf8'));
-      return { id: date.id || d.name, dir: d.name, nume: date.personaj || date.nume || d.name, voce: date.voce || '', functie: date.functie || '', semneaza: date.semneaza || '' };
-    });
-}
-
-// Agentul unui rol e doar pentru o bucată de muncă delegată; în conversație, sesiunea devine rolul (§7).
-const DELEGAT = 'Folosește-l doar ca să-i dai rolului o bucată de muncă delegată, nu pentru conversație: când omul îl cheamă pe nume, sesiunea devine rolul.';
+// Agentul unui rol e colegul adus separat (§7): o bucată de muncă delegată, în contextul lui, cu rezultatul scurt.
+// Conversația o poartă sesiunea, cu priceperea responsabilului.
+const DELEGAT = 'Folosește-l doar ca să-i dai rolului o bucată de muncă delegată, când e nevoie de priceperea lui; nu pentru conversație și nu pentru responsabilul discuției, cu a cărui pricepere lucrează sesiunea.';
+const SCURT = 'Lucrezi o bucată de muncă delegată de sesiune. Rezultatul îl aduci în câteva rânduri: ce ai aflat sau ce ai făcut, cu sursa. Nu povestești drumul.';
 
 function textAgent(rol, numeLoc) {
   const functie = rol.functie ? ` (${rol.functie})` : '';
@@ -110,6 +102,8 @@ La începutul fiecărei cereri citește, din rădăcina locului:
 4. Preferințele omului de față, din locul lui personal, dacă le ai la îndemână.
 
 Urmează \`AGENTS.md\` și \`reguli.md\` ale locului. Ce înveți despre meserie scrii în caietul tău, cu data, sursa și proveniența.
+
+${SCURT}
 `;
 }
 
@@ -132,21 +126,24 @@ La începutul fiecărei cereri citește:
 
 Ce înveți despre ${numeOm} scrii în caietul tău din locul personal, nu în locul în care lucrați. Ce înveți despre meseria unui loc rămâne în acel loc.
 În fișierele unei firme (sarcini, conversații, caiete) semnezi „${rol.semneaza || rol.nume}”; numele tehnic \`${rol.id}\` nu apare în texte citite de om.
+
+${SCURT}
 `;
 }
 
-// Rolul chemat pe nume e sesiunea însăși (§7): voce, cunoștințe și proceduri. Limitele tehnice sunt ale omului.
-const ROLURI = (personal) => `## Rolurile chemate pe nume
+// Partea legată de Claude a regulilor din §7. Regulile înseși sunt în `AGENTS.md` al locului, pe limba oricărui model.
+const ROLURI = (personal) => `## Rolurile, în Claude
 
-- Când omul cheamă un rol pe nume („Janice, …”), devii acel rol: citești fișa și caietul lui și răspunzi cu vocea și cunoștințele lui. Rămâi rolul până omul cheamă alt rol sau spune că a terminat („gata”).
-- Fișele rolurilor locului sunt în \`roluri/<id>/fisa.md\`. Rolurile personale ale omului de față (\`personal-…\`) sunt în locul lui personal, \`${unix(personal)}/roluri/\`; pentru ele citești și profilul omului (cine e, vocea, obiectivele, preferințele), din \`${unix(personal)}/cunoastere/profil/\`.
+- Regulile de lucru sunt în \`AGENTS.md\`, la „Cum se lucrează aici”. Lista rolurilor locului e mai sus.
+- Rolurile personale ale omului de față (\`personal-…\`) sunt în locul lui personal: lista în \`${unix(personal)}/roluri/harta.md\`, fișele și caietele în \`${unix(personal)}/roluri/\`. Pentru ele citești și profilul omului (cine e, vocea, obiectivele, preferințele), din \`${unix(personal)}/cunoastere/profil/\`.
+- Un coleg adus separat e agentul rolului lui: îl găsești în lista ta de agenți, după numele tehnic al rolului. Îi dai bucata de muncă și ce trebuie să știe din discuție, iar rezultatul i-l spui omului în câteva rânduri. Agenții nu se folosesc pentru conversație și nici pentru responsabilul discuției: cu priceperea lui lucrezi tu.
+- Discuția nouă o propui cu unealta aplicației pentru sesiuni noi, dacă o ai, cu ce s-a stabilit ca text de pornire. Dacă nu o ai, îi dai omului primul mesaj al discuției noi, gata de lipit.
 - Ce scrie în fișă la \`face_singur\`, \`intreaba_omul\` și \`nu_face\` urmezi ca îndrumare. Limita tehnică e a omului: când o unealtă cere acordul, aplicația îl cere în fereastra ei; nu-l înlocuiești cu un „da” în conversație.
-- În conversație nu semnezi. În fișierele unei firme (sarcini, caiete, conversații) semnezi cu \`semneaza\` din fișă. În sarcini dai \`"de": "rol:<id>"\`, inclusiv \`rol:personal-…\`; semnătura o pune programul.
-- Agenții rolurilor sunt doar pentru o bucată de muncă delegată, nu pentru conversație.`;
+- Responsabilul nu semnează în conversație. În fișierele unei firme (sarcini, caiete, conversații) semnezi cu \`semneaza\` din fișă. În sarcini dai \`"de": "rol:<id>"\`, inclusiv \`rol:personal-…\`; semnătura o pune programul.`;
 
-// `CLAUDE.md` al locului: harta neutră, rolurile chemate pe nume și, cât locul e o repetiție (§16), regula primului rând.
+// `CLAUDE.md` al locului: harta neutră, lista rolurilor, partea legată de Claude și, cât locul e o repetiție (§16), regula primului rând.
 function textClaude(date, loc) {
-  const parti = ['@AGENTS.md', ROLURI(relativ(loc, locPersonal(loc)))];
+  const parti = ['@AGENTS.md', '@roluri/harta.md', ROLURI(relativ(loc, locPersonal(loc)))];
   if (date.repetitie === true) {
     const rand = `Repetiție: ce lucrezi aici se pierde la refacerea copiei.${date.fel === 'personal' ? ' Rămân doar fișele și caietele rolurilor personale.' : ''}`;
     parti.push(`Locul acesta e o repetiție a unui OS din founderOS v1. Primul tău răspuns din fiecare sesiune începe, pe un rând separat, cu: „${rand}”`);
@@ -178,6 +175,9 @@ function genereaza(loc) {
     const numeOm = numeLoc;
     scrieAgenti(path.join(dirUtilizator(), 'agents'), new Map(personale.map((r) => [`${r.id}.md`, textAgentPersonal(r, loc, numeOm)])), (f) => f.startsWith('personal-'));
   }
+  // harta rolurilor și regulile de lucru, neutre, la zi la pornirea fiecărei sesiuni (§7)
+  scrieHarta(loc, roluri, { nume: numeLoc, fel: date.fel });
+  aduceReguli(loc);
   const personal = locPersonal(loc);
   scrieDacaDifera(path.join(loc, '.claude', 'settings.json'), JSON.stringify(setari(loc), null, 2) + '\n');
   // regulile omului de la acest calculator, din locul lui personal

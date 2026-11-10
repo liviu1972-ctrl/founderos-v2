@@ -110,7 +110,8 @@ test('setările comune și CLAUDE.md ale unui loc sunt la fel pe orice calculato
     if (!fs.existsSync(firma)) locNou(firma, 'Yobi', 'firma');
     genereaza(firma);
     genereaza(r.personal);
-    return ['firme/yobi/.claude/settings.json', 'firme/yobi/CLAUDE.md', 'personal/.claude/settings.json', 'personal/CLAUDE.md']
+    return ['firme/yobi/.claude/settings.json', 'firme/yobi/CLAUDE.md', 'personal/.claude/settings.json', 'personal/CLAUDE.md',
+      'firme/yobi/AGENTS.md', 'firme/yobi/roluri/harta.md', 'personal/roluri/harta.md']
       .map((f) => fs.readFileSync(path.join(r.radacina, f), 'utf8'));
   };
   const a = fisiere(unu);
@@ -118,6 +119,7 @@ test('setările comune și CLAUDE.md ale unui loc sunt la fel pe orice calculato
   for (const t of a) assert.ok(!t.includes(unu.radacina.replace(/\\/g, '/')) && !t.includes(unu.radacina), 'nicio cale a calculatorului');
   assert.match(a[0], /node \\"\$CLAUDE_PROJECT_DIR\/\.\.\/\.\.\/program\/adaptoare\/claude\/hook\.js\\" start/);
   assert.match(a[2], /node \\"\$CLAUDE_PROJECT_DIR\/\.\.\/program\/adaptoare\/claude\/hook\.js\\" start/);
-  assert.match(a[1], /în locul lui personal, `\.\.\/\.\.\/personal\/roluri\/`/);
+  assert.match(a[1], /în locul lui personal: lista în `\.\.\/\.\.\/personal\/roluri\/harta\.md`, fișele și caietele în `\.\.\/\.\.\/personal\/roluri\/`/);
+  assert.match(a[6], /^# Rolurile lui Liviu\n[\s\S]*\n- \*\*Janice Rand\*\*, Asistent personal \(`roluri\/personal-asistent\/`\)\n$/, 'rolurile personale, în harta locului personal');
   assert.match(a[0], /"PowerShell\(git reset --hard:\*\)"/);
 });

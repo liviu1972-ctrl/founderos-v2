@@ -6,8 +6,8 @@
 
 const fs = require('fs');
 const path = require('path');
-const { frontmatter } = require('./yaml');
 const { locPersonal } = require('./locuri');
+const { citesteRoluri } = require('./harta');
 
 const MAX_INTRARE = 300;
 
@@ -77,30 +77,64 @@ function slug(text) {
 const ora = (t) => (t ? new Date(t).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Bucharest' }) : '');
 const ziua = (t) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Bucharest' }); // AAAA-LL-ZZ
 
-// Rolurile care pot fi chemate pe nume aici: ale locului și cele personale ale omului, cu semnătura lor (§7).
+const norm = (s) => String(s).toLowerCase().replace(/’/g, "'");
+
+// Rolurile de aici, după numele cu care apar în discuție: ale locului și cele personale ale omului, cu semnătura lor (§7).
 function roluriChemabile(loc) {
-  const din = (dir, personale) => (fs.existsSync(dir) ? fs.readdirSync(dir) : [])
-    .filter((d) => fs.existsSync(path.join(dir, d, 'fisa.md')) && (!personale || d.startsWith('personal-')))
-    .map((d) => frontmatter(fs.readFileSync(path.join(dir, d, 'fisa.md'), 'utf8')).date)
-    .filter((x) => x.personaj)
-    .map((x) => ({ nume: String(x.personaj).toLowerCase().split(/\s+/).filter((c) => c.length > 2), semnatura: (personale && x.semneaza) || x.personaj }));
+  const din = (l, dinPersonal) => citesteRoluri(l)
+    .filter((r) => !dinPersonal || r.id.startsWith('personal-'))
+    .map((r) => {
+      const parti = norm(r.nume).split(/\s+/).filter(Boolean);
+      const lungi = parti.filter((c) => c.length > 2);
+      return { nume: lungi.length ? lungi : parti, semnatura: (dinPersonal && r.semneaza) || r.nume, personal: r.id.startsWith('personal-') };
+    });
   const personal = locPersonal(loc);
-  return [...din(path.join(loc, 'roluri'), false), ...(path.resolve(personal) === path.resolve(loc) ? [] : din(path.join(personal, 'roluri'), true))];
+  return [...din(loc, false), ...(path.resolve(personal) === path.resolve(loc) ? [] : din(personal, true))];
 }
 
-// Cine vorbește: rolul chemat pe nume („Janice, …”) rămâne până la alt rol sau „gata”.
-function chemat(text, roluri, actual) {
-  if (/^gata[.!]?$/i.test(text.trim())) return null;
-  const m = /^\s*([\p{L}-]+)\s*,/u.exec(text);
-  return (m && roluri.find((r) => r.nume.includes(m[1].toLowerCase()))) || actual;
+// Rolul numit de om la începutul mesajului („Janice, …”).
+function numit(text, roluri) {
+  const m = /^\s*([\p{L}'’-]+)\s*,/u.exec(text);
+  return (m && roluri.find((r) => r.nume.includes(norm(m[1])))) || null;
+}
+
+// Rolul anunțat de sesiune, pe rândul cu formă fixă: „De asta se ocupă O'Brien, de la Airtable.”
+function anuntat(text, roluri) {
+  const m = /^\s*De asta se ocupă\s+([^,\n]+)/mu.exec(text);
+  if (!m) return null;
+  const cuvinte = norm(m[1]).split(/[^\p{L}'-]+/u).filter(Boolean);
+  return roluri.find((r) => r.nume.some((n) => cuvinte.includes(n))) || null;
+}
+
+// Al cui e fiecare răspuns (§7). Discuția are un responsabil, stabilit o dată, la început: rolul numit de om
+// în primul mesaj sau cel anunțat de sesiune. După aceea nu se mai schimbă. Un rol personal chemat pe nume
+// la mijloc semnează doar răspunsul la acel mesaj.
+function cineVorbeste(mesaje, roluri) {
+  let responsabil = null;
+  let ajutor = null;
+  let primul = true;
+  const cine = mesaje.map((x) => {
+    if (x.rol === 'om') {
+      const r = numit(x.text, roluri);
+      ajutor = !primul && r && r.personal && r !== responsabil ? r : null;
+      if (primul) { responsabil = r; primul = false; }
+      return null;
+    }
+    if (x.rol !== 'model') return null;
+    if (!responsabil) responsabil = anuntat(x.text, roluri);
+    return ajutor || responsabil;
+  });
+  return { cine, responsabil };
 }
 
 function text({ info, mesaje }, { loc, om, numeOm, sursa, roluri = [] }) {
+  const { cine, responsabil } = cineVorbeste(mesaje, roluri);
   const cap = [
     '---',
     `sesiune: ${info.sesiune}`,
     `loc: ${loc}`,
     `om: ${om}`,
+    ...(responsabil ? [`responsabil: ${JSON.stringify(responsabil.semnatura)}`] : []),
     `inceput: ${info.inceput}`,
     `sfarsit: ${info.sfarsit}`,
     `modele: [${info.modele.join(', ')}]`,
@@ -111,12 +145,10 @@ function text({ info, mesaje }, { loc, om, numeOm, sursa, roluri = [] }) {
     '',
     '',
   ];
-  let rol = null;
-  const corp = mesaje.map((x) => {
+  const corp = mesaje.map((x, i) => {
     if (x.rol === 'unealta') return `> ${x.text.replace(/\n/g, ' ')}`;
-    if (x.rol === 'om') rol = chemat(x.text, roluri, rol);
-    const cine = x.rol === 'om' ? numeOm : rol ? rol.semnatura : 'Claude';
-    return `**${cine}** (${ora(x.t)}):\n${x.text}`;
+    const nume = x.rol === 'om' ? numeOm : cine[i] ? cine[i].semnatura : 'Claude';
+    return `**${nume}** (${ora(x.t)}):\n${x.text}`;
   });
   return `${cap.join('\n')}${corp.join('\n\n')}\n`;
 }

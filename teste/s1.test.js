@@ -27,7 +27,9 @@ test('S1: loc-nou face structura din §6, cu repo și adaptor', () => {
     'memorie/jurnal', 'memorie/decizii', 'memorie/conversatii']) {
     assert.ok(fs.existsSync(path.join(loc, f)), `lipsește ${f}`);
   }
-  assert.match(fs.readFileSync(path.join(loc, 'CLAUDE.md'), 'utf8'), /^@AGENTS\.md\n\n## Rolurile chemate pe nume\n\n- Când omul cheamă un rol pe nume/);
+  assert.match(fs.readFileSync(path.join(loc, 'CLAUDE.md'), 'utf8'), /^@AGENTS\.md\n\n@roluri\/harta\.md\n\n## Rolurile, în Claude\n/);
+  assert.match(fs.readFileSync(path.join(loc, 'roluri', 'harta.md'), 'utf8'), /^# Rolurile locului „JocOS”\n[\s\S]*Locul nu are încă roluri\.\n$/);
+  assert.match(fs.readFileSync(path.join(loc, 'AGENTS.md'), 'utf8'), /pe un rând separat care începe cu „De asta se ocupă”/);
   const date = parseaza(fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8'));
   assert.deepStrictEqual(date, { id: 'jocos', nume: 'JocOS', fel: 'firma', limba: 'ro', admin_agenti: 'liviu', faza: 1 });
   assert.doesNotMatch(fs.readFileSync(path.join(loc, 'AGENTS.md'), 'utf8'), /\{\{/);
@@ -49,6 +51,37 @@ test('S1: un rol din roluri/ devine agent; rolul șters dispare', () => {
   genereaza(loc);
   assert.ok(!fs.existsSync(path.join(loc, '.claude', 'agents', 'design.md')));
   assert.ok(fs.existsSync(path.join(loc, '.claude', 'agents', 'scris-de-mana.md')), 'un agent scris de mână nu se șterge');
+});
+
+test('harta rolurilor se face din fișe: personajul, funcția și de ce se ocupă', () => {
+  const loc = locDeProba();
+  const fisa = (id, cap) => { fs.mkdirSync(path.join(loc, 'roluri', id)); fs.writeFileSync(path.join(loc, 'roluri', id, 'fisa.md'), `---\nid: ${id}\n${cap}\n---\n# ${id}\n`); };
+  fisa('ssm', 'personaj: "SSM"\nfunctie: "Securitate și sănătate în muncă"\nse_ocupa_de: "instruirile, fișele de aptitudini"');
+  fisa('design', 'personaj: "Tom"\nfunctie: "Design vizual"');
+  genereaza(loc);
+  const harta = () => fs.readFileSync(path.join(loc, 'roluri', 'harta.md'), 'utf8');
+  assert.match(harta(), /\n- \*\*Tom\*\*, Design vizual \(`roluri\/design\/`\)\n- \*\*SSM\*\*, Securitate și sănătate în muncă \(`roluri\/ssm\/`\): instruirile, fișele de aptitudini\n$/);
+  assert.ok(!harta().includes(loc) && !harta().includes(loc.replace(/\\/g, '/')), 'nicio cale a calculatorului');
+
+  fs.rmSync(path.join(loc, 'roluri', 'design'), { recursive: true });
+  genereaza(loc);
+  assert.doesNotMatch(harta(), /Tom/, 'harta e la zi la fiecare pornire');
+});
+
+test('regulile de lucru din AGENTS.md se aduc la zi; restul fișierului rămâne al locului', () => {
+  const loc = locDeProba();
+  const p = path.join(loc, 'AGENTS.md');
+  const reguli = /## Cum se lucrează aici\n[\s\S]*$/.exec(fs.readFileSync(p, 'utf8'))[0];
+  // un loc făcut înaintea hotărârii: regula veche, plus ce a adăugat locul
+  fs.writeFileSync(p, '# Yobi\n\nRândul locului.\n\n## Ce e unde\n\n- al locului\n\n## Cum se lucrează aici\n\n- Când omul cheamă un rol pe nume, lucrezi ca acel rol.\n\n## Altceva al locului\n\n- rămâne\n');
+  genereaza(loc);
+  assert.strictEqual(fs.readFileSync(p, 'utf8'), `# Yobi\n\nRândul locului.\n\n## Ce e unde\n\n- al locului\n\n${reguli.trimEnd()}\n\n## Altceva al locului\n\n- rămâne\n`);
+  genereaza(loc);
+  assert.doesNotMatch(fs.readFileSync(p, 'utf8'), /lucrezi ca acel rol/);
+
+  fs.writeFileSync(p, '# Fără secțiune\n');
+  genereaza(loc);
+  assert.strictEqual(fs.readFileSync(p, 'utf8'), `# Fără secțiune\n\n${reguli.trimEnd()}\n`);
 });
 
 test('loc-nou refuză un folder care nu e gol', () => {
