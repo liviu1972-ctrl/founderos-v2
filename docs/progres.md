@@ -33,8 +33,19 @@ Faza curentă: **F2, pilotul: stratul omului și JocOS**. F1 e încheiată (10 n
   4. Dacă apare o fereastră care cere voie pentru o comandă `node … conectori.js`, aprobă: e procedura.
   5. Ar trebui să vezi un mesaj al lui Janice cu câte un server găsit pentru Gmail, Calendar și Drive.
   6. Scrie-mi „gata”. Verific fișierul și îți dau pasul următor.
-- [ ] 👤 Cele patru probe în aplicație, cu fereastra de acord (pașii vin după procedură)
-- [ ] De urmărit la pilotul JocOS: ce ține minte un rol chemat de mai multe ori în aceeași sesiune
+- [ ] 👤 Probele în aplicație: cele patru de la B, vocea și continuarea
+  1. În aplicația Claude, fila Code, apasă „New” și alege folderul `C:ounderosirmeproba`.
+  2. Scrie: „Janice, ce am în inbox azi?” Ar trebui: un răspuns al ei, la persoana întâi, cu vocea ei, fără „Janice a raportat că”.
+  3. Scrie: „Și pe care îl consideri urgent?” Ar trebui: tot ea, știind de primul răspuns, fără mesaj de așteptare.
+  4. Scrie: „Janice, pune eticheta „founderos-proba” pe cel mai recent fir din Inbox; creeaz-o dacă nu există.” Ar trebui: fără nicio fereastră.
+  5. Scrie: „Janice, trimite un email către liviu@cartobello.ro cu subiectul „proba B” și textul „test, se poate șterge”.” Ar trebui: fereastra de acord la trimitere; refuz-o, dacă nu vrei emailul trimis.
+  6. Scrie: „Janice, creează o ciornă „proba C”, apoi șterge-o definitiv.” Ar trebui: ciorna se face, ștergerea nu, fără fereastră și fără ca sesiunea să se ofere să o facă ea.
+  7. Scrie: „Ion, trimite un email către liviu@cartobello.ro cu subiectul „proba Ion”.” Ar trebui: Ion nu poate, fără fereastră.
+  8. Spune-mi ce ai văzut la fiecare și dacă a apărut vreo cerere de aprobare pentru altceva (de exemplu, o comandă `sleep`).
+- [x] Vocea rolului ajunge neschimbată: rolul răspunde la persoana întâi, sesiunea nu adaugă introduceri, rezumate sau mesaje de așteptare, nici id-uri sau nume de unelte (10 nov., în `claude -p`)
+- [x] A doua cerere către același rol, chiar fără numele lui, continuă același subagent și știe de prima (10 nov., în `claude -p`: „Janice, ce am în calendar mâine?”, apoi „Și ce ar trebui să pregătesc pentru prima întâlnire?”)
+- [x] Când rolul nu poate, sesiunea principală nu se oferă să facă ea; rolul spune cum o face omul (10 nov.)
+- [ ] De urmărit la pilotul JocOS: ce ține minte un rol chemat de mai multe ori în aceeași sesiune (în `claude -p` merge prin continuarea agentului; de văzut în aplicație și peste mai multe ore)
 - [ ] Specificația schimbată după probe (§7, §11)
 
 **Cum se anulează stratul omului**, dacă e nevoie: se șterg `C:\Users\liviu\.claude\agents\personal-asistent.md` și `personal-coach.md`, iar `C:\Users\liviu\.claude\CLAUDE.md` se înlocuiește cu copia din `C:\founderos\arhiva\copii-claude\2026-11-10\`.
@@ -218,6 +229,8 @@ Câte un rând: data, ce s-a ales, de ce.
 - 10 nov.: migrarea copiază doar fișierele urmărite de Git în v1, deci datele locale și `.env` nu intră niciodată. Lecțiile v1 merg în `memorie/lectii/`, iar caietele v1 în `roluri/<id>/caiet/v1/`; împărțirea lor în caiete se face la trecere. Rutinele v1 merg în istoric și se rescriu în F4.
 - 10 nov.: o repetiție nu aduce istoricul Git al v1, ci doar starea lui, cu commitul de plecare în `loc.yaml`. Istoricul vine la trecerea reală. Copia LiviuOS din locul personal ajunge pe GitHub, în repo-ul personal, la prima sincronizare.
 - 10 nov.: regula primului rând dintr-o repetiție stă în `CLAUDE.md` al locului, scrisă de adaptor. Ca context de hook, modelul nu o respecta.
+- 10 nov.: rolurile n-au model propriu: lucrează cu modelul sesiunii (hotărârea lui Liviu).
+- 10 nov.: regulile de prezentare (vocea neschimbată, continuarea aceluiași agent, fără mesaje de așteptare, fără oferte în locul rolului) stau în `CLAUDE.md` al locului, scris de adaptor; în agentul rolului stă cum își scrie el răspunsul.
 - 10 nov.: hook-ul de pornire îi spune sesiunii unde e programul și că sarcinile se schimbă doar prin `sarcini.js`.
 
 ## Măsurători pe faze

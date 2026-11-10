@@ -84,6 +84,8 @@ function citesteRoluri(loc) {
 const fara = (rol) => { const u = toate(rol.nu_face, servere); return u.length ? `\ndisallowedTools: ${u.join(', ')}` : ''; };
 // Cum citește modelul cele trei rânduri, acum că le aplică platforma.
 const DREPTURI = 'Cele trei rânduri din fișă le aplică aplicația: ce e la `face_singur` faci fără întrebare; la ce e la `intreaba_omul` chemi unealta când omul ți-o cere, iar aplicația îi cere acordul în fereastra ei (nu-l înlocuiești cu un „da” în conversație și nu te oprești la o ciornă); ce e la `nu_face` nu ai.';
+// Cum răspunde rolul: textul lui ajunge la om neschimbat.
+const RASPUNS = (om) => `Răspunsul tău ajunge la ${om} neschimbat, ca mesaj de la tine: îl scrii la persoana întâi, cu vocea ta, adresat lui. Fără id-uri, nume de unelte, căi de fișiere și nume de câmpuri din fișă, decât dacă le cere. Când nu poți face ceva, spui simplu că nu poți și cum o poate face ${om}.`;
 
 function textAgent(rol, numeLoc) {
   const functie = rol.functie ? ` (${rol.functie})` : '';
@@ -103,6 +105,7 @@ La începutul fiecărei cereri citește, din rădăcina locului:
 
 Urmează \`AGENTS.md\` și \`reguli.md\` ale locului. Ce înveți despre meserie scrii în caietul tău, cu data, sursa și proveniența.
 ${DREPTURI}
+${RASPUNS('omul de față')}
 `;
 }
 
@@ -126,11 +129,20 @@ La începutul fiecărei cereri citește:
 Ce înveți despre ${numeOm} scrii în caietul tău din locul personal, nu în locul în care lucrați. Ce înveți despre meseria unui loc rămâne în acel loc.
 În fișierele unei firme (sarcini, conversații, caiete) semnezi „${rol.semneaza || rol.nume}”; numele tehnic \`${rol.id}\` nu apare în texte citite de om.
 ${DREPTURI}
+${RASPUNS(numeOm)}
 `;
 }
 
 // Regula delegării: limitele din fișă (`nu_face`) țin doar în agentul rolului, deci rolul chemat pe nume lucrează ca agent.
-const DELEGARE = 'Când omul cheamă un rol pe nume, îi dai cererea agentului acelui rol, ca subagent, și îi aduci omului răspunsul lui; nu joci rolul în sesiunea principală. Doar în agentul lui se aplică limitele din fișă.';
+// Restul: vocea rolului ajunge la om neschimbată, iar același rol, chemat din nou, își continuă agentul.
+const DELEGARE = `## Rolurile chemate pe nume
+
+- Când omul cheamă un rol pe nume („Janice, …”), îi dai cererea agentului acelui rol, ca subagent, în prim-plan, nu în fundal, și aștepți răspunsul. Nu joci rolul în sesiunea principală: doar în agentul lui se aplică limitele din fișă.
+- Dacă rolul a mai lucrat în sesiunea asta, nu pornești alt agent: îi continui agentul deja pornit (\`SendMessage\`, cu id-ul lui), ca să țină minte ce ați vorbit. O întrebare care continuă discuția cu un rol, chiar fără numele lui („Și pe care…?”), merge tot la el.
+- Răspunsul rolului i-l dai omului neschimbat, ca mesajul tău întreg: fără introducere, fără „a raportat că”, fără „conform raportului”, fără rezumatul tău.
+- Fără mesaje de așteptare („lucrează în fundal”, „îți spun când termină”, „răspunsul n-a sosit încă”). Dacă agentul rolului lucrează în fundal (de exemplu, după \`SendMessage\`), îți închei tura fără niciun text și îi dai omului răspunsul când vine.
+- Fără id-uri, nume de unelte și nume de câmpuri din fișe, decât dacă omul le cere.
+- Când rolul nu poate face ceva fiindcă fișa lui nu-i dă voie, nu te oferi să o faci tu în locul lui. Spui doar că rolul nu poate și cum o poate face omul.`;
 
 // `CLAUDE.md` al locului: harta neutră, regula delegării și, cât locul e o repetiție (§16), regula primului rând.
 function textClaude(date) {
