@@ -12,7 +12,7 @@ const os = require('os');
 const path = require('path');
 const { parseaza, frontmatter } = require('../../nucleu/yaml');
 const { locPersonal } = require('../../nucleu/locuri');
-const { toate } = require('./actiuni');
+const { toate, SERVERE } = require('./actiuni');
 
 const HOOK = path.join(__dirname, 'hook.js').replace(/\\/g, '/');
 const comanda = (fel) => ({ hooks: [{ type: 'command', command: `node "${HOOK}" ${fel}` }] });
@@ -23,10 +23,19 @@ const dirUtilizator = () => process.env.FOUNDEROS_CLAUDE_HOME || path.join(os.ho
 
 // Regulile native din fișele rolurilor (propunerea B): `face_singur` → permite, `intreaba_omul` → întreabă.
 // Se adună rolurile locului și rolurile personale ale omului; ce e de întrebat la un rol nu se permite pentru altul.
-function reguli(roluri) {
-  const intreaba = toate(roluri.flatMap((r) => r.intreaba_omul));
-  const permite = toate(roluri.flatMap((r) => r.face_singur)).filter((u) => !intreaba.includes(u));
+function reguli(roluri, servere) {
+  const intreaba = toate(roluri.flatMap((r) => r.intreaba_omul), servere);
+  const permite = toate(roluri.flatMap((r) => r.face_singur), servere).filter((u) => !intreaba.includes(u));
   return { permite, intreaba };
+}
+
+// Serverele conectorilor: cele din linia de comandă, plus cele din aplicație, scrise de procedura asistentului
+// în `conectori.yaml` al locului personal.
+let servere = SERVERE;
+function citesteServere(personal) {
+  const p = path.join(personal, 'conectori.yaml');
+  const date = fs.existsSync(p) ? parseaza(fs.readFileSync(p, 'utf8')) : {};
+  servere = Object.fromEntries(Object.entries(SERVERE).map(([k, v]) => [k, [...new Set([...v, ...(Array.isArray(date[k]) ? date[k] : [])])]]));
 }
 
 function setari(loc, roluri) {
@@ -47,9 +56,11 @@ function setari(loc, roluri) {
       SessionEnd: [comanda('end')],
     },
   };
-  const r = reguli(roluri);
+  const r = reguli(roluri, servere);
   if (r.permite.length) s.permissions.allow = r.permite;
   if (r.intreaba.length) s.permissions.ask = r.intreaba;
+  // Procedura asistentului care scrie numele conectorilor din aplicație.
+  s.permissions.allow = [...(s.permissions.allow || []), `Bash(node ${unix(path.resolve(__dirname, '..', '..'))}/conectori.js:*)`];
   // Rolurile personale își citesc și își scriu caietele din locul personal, din orice loc v2.
   if (path.resolve(personal) !== path.resolve(loc) && fs.existsSync(path.join(personal, 'loc.yaml'))) {
     s.permissions.additionalDirectories = [unix(personal)];
@@ -70,7 +81,7 @@ function citesteRoluri(loc) {
 }
 
 // `nu_face` scoate uneltele din agentul rolului (propunerea B).
-const fara = (rol) => { const u = toate(rol.nu_face); return u.length ? `\ndisallowedTools: ${u.join(', ')}` : ''; };
+const fara = (rol) => { const u = toate(rol.nu_face, servere); return u.length ? `\ndisallowedTools: ${u.join(', ')}` : ''; };
 // Cum citește modelul cele trei rânduri, acum că le aplică platforma.
 const DREPTURI = 'Cele trei rânduri din fișă le aplică aplicația: ce e la `face_singur` faci fără întrebare; la ce e la `intreaba_omul` chemi unealta când omul ți-o cere, iar aplicația îi cere acordul în fereastra ei (nu-l înlocuiești cu un „da” în conversație și nu te oprești la o ciornă); ce e la `nu_face` nu ai.';
 
@@ -146,6 +157,7 @@ function genereaza(loc) {
     ? parseaza(fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8'))
     : {};
   const numeLoc = date.nume || path.basename(loc);
+  citesteServere(locPersonal(loc));
   const roluri = citesteRoluri(loc);
   const personale = date.fel === 'personal' ? roluri.filter((r) => r.id.startsWith('personal-')) : [];
   const aleLocului = roluri.filter((r) => !personale.includes(r));

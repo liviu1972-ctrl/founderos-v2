@@ -17,14 +17,24 @@ Ce e de făcut și ce s-a făcut, după [specificație](specificatie.md). Un sin
 
 Faza curentă: **F2, pilotul: stratul omului și JocOS**. F1 e încheiată (10 nov.). Din F0 au rămas probele care cer telefonul, programatorul Windows sau acordul lui Liviu; nu blochează F2. Rezultatele probelor sunt în [f0.md](f0.md).
 
-**👤 Ce are Liviu de făcut acum:** să răspundă la întrebarea despre numele conectorilor din aplicație (propunerea B, în `propuneri.md`).
+**👤 Ce are Liviu de făcut acum:** procedura conectorilor într-o sesiune din aplicație („Drepturile rolurilor”, mai jos).
+
+**Sincronizarea locului personal e oprită** (10 nov.): ramura nu mai e legată de GitHub, deci copia LiviuOS rămâne locală până confirmă Liviu. Se repornește cu `git -C C:\founderos\personal branch -u origin/main`.
 
 ## Drepturile rolurilor (propunerea B)
 
 - [x] Harta acțiunilor (`adaptoare/claude/actiuni.js`) și traducerea: `nu_face` → uneltele scoase din agent, `face_singur` → permis, `intreaba_omul` → acordul aplicației (10 nov.)
 - [x] Probele în `claude -p`: eticheta trece, trimiterea cere acord, ștergerea definitivă e refuzată; rolul firmei cu `trimite-email` la `nu_face` nu poate trimite; regulile țin la subagent (10 nov.)
-- [ ] Numele conectorilor din aplicație, ca regulile să țină și acolo (așteaptă răspunsul lui Liviu)
-- [ ] 👤 Aceleași probe în aplicație, cu fereastra de acord
+- [x] Procedura conectorilor: asistentul își citește uneltele și programul scrie `conectori.yaml` în locul personal, doar cu nume (10 nov., testată pe nume de probă)
+- [ ] 👤 Procedura conectorilor, rulată o dată în aplicație
+  1. În aplicația Claude, fila Code, apasă „New”.
+  2. La folder, alege `C:\founderos\firme\proba`.
+  3. Scrie: „Janice, actualizează conectorii.” și trimite.
+  4. Dacă apare o fereastră care cere voie pentru o comandă `node … conectori.js`, aprobă: e procedura.
+  5. Ar trebui să vezi un mesaj al lui Janice cu câte un server găsit pentru Gmail, Calendar și Drive.
+  6. Scrie-mi „gata”. Verific fișierul și îți dau pasul următor.
+- [ ] 👤 Cele patru probe în aplicație, cu fereastra de acord (pașii vin după procedură)
+- [ ] De urmărit la pilotul JocOS: ce ține minte un rol chemat de mai multe ori în aceeași sesiune
 - [ ] Specificația schimbată după probe (§7, §11)
 
 **Cum se anulează stratul omului**, dacă e nevoie: se șterg `C:\Users\liviu\.claude\agents\personal-asistent.md` și `personal-coach.md`, iar `C:\Users\liviu\.claude\CLAUDE.md` se înlocuiește cu copia din `C:\founderos\arhiva\copii-claude\2026-11-10\`.
