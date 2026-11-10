@@ -59,3 +59,16 @@ test('redacteaza: chei cunoscute și atribuiri', () => {
   assert.strictEqual(redacteaza('cheia sk-ant-abcdefghijklmnopqrstu e aici'), 'cheia [secret ascuns] e aici');
   assert.strictEqual(redacteaza('text obișnuit'), 'text obișnuit');
 });
+
+test('text: răspunsurile poartă numele rolului chemat, până la alt rol sau „gata”', () => {
+  const { text } = require('../nucleu/conversatii');
+  const m = (rol, t) => ({ t: '2026-11-10T13:10:00.000Z', rol, text: t });
+  const roluri = [{ nume: ['janice', 'rand'], semnatura: 'Janice (asistenta lui Liviu)' }, { nume: ['deanna', 'troi'], semnatura: 'Deanna Troi (coach-ul lui Liviu)' }];
+  const md = text({ info: { sesiune: 's', inceput: 'i', sfarsit: 's', modele: [], titlu: 't' }, mesaje: [
+    m('om', 'Salut'), m('model', 'a'), m('om', 'Janice, rezumă inboxul'), m('model', 'b'), m('om', 'Și urgent?'), m('model', 'c'),
+    m('om', 'Troi, cum e ziua?'), m('model', 'd'), m('om', 'gata'), m('model', 'e'),
+  ] }, { loc: 'proba', om: 'liviu', numeOm: 'Liviu', sursa: 's', roluri });
+  const cine = [...md.matchAll(/\*\*(.+?)\*\* \(.*?\):\n(\w+)/g)].filter((x) => x[1] !== 'Liviu').map((x) => `${x[2]}=${x[1]}`);
+  assert.deepStrictEqual(cine, ['a=Claude', 'b=Janice (asistenta lui Liviu)', 'c=Janice (asistenta lui Liviu)', 'd=Deanna Troi (coach-ul lui Liviu)', 'e=Claude']);
+  assert.doesNotMatch(md, /personal-/);
+});

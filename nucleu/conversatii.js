@@ -6,6 +6,8 @@
 
 const fs = require('fs');
 const path = require('path');
+const { frontmatter } = require('./yaml');
+const { locPersonal } = require('./locuri');
 
 const MAX_INTRARE = 300;
 
@@ -73,7 +75,25 @@ function slug(text) {
 const ora = (t) => (t ? new Date(t).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Bucharest' }) : '');
 const ziua = (t) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Bucharest' }); // AAAA-LL-ZZ
 
-function text({ info, mesaje }, { loc, om, numeOm, sursa }) {
+// Rolurile care pot fi chemate pe nume aici: ale locului și cele personale ale omului, cu semnătura lor (§7).
+function roluriChemabile(loc) {
+  const din = (dir, personale) => (fs.existsSync(dir) ? fs.readdirSync(dir) : [])
+    .filter((d) => fs.existsSync(path.join(dir, d, 'fisa.md')) && (!personale || d.startsWith('personal-')))
+    .map((d) => frontmatter(fs.readFileSync(path.join(dir, d, 'fisa.md'), 'utf8')).date)
+    .filter((x) => x.personaj)
+    .map((x) => ({ nume: String(x.personaj).toLowerCase().split(/\s+/).filter((c) => c.length > 2), semnatura: (personale && x.semneaza) || x.personaj }));
+  const personal = locPersonal(loc);
+  return [...din(path.join(loc, 'roluri'), false), ...(path.resolve(personal) === path.resolve(loc) ? [] : din(path.join(personal, 'roluri'), true))];
+}
+
+// Cine vorbește: rolul chemat pe nume („Janice, …”) rămâne până la alt rol sau „gata”.
+function chemat(text, roluri, actual) {
+  if (/^gata[.!]?$/i.test(text.trim())) return null;
+  const m = /^\s*([\p{L}-]+)\s*,/u.exec(text);
+  return (m && roluri.find((r) => r.nume.includes(m[1].toLowerCase()))) || actual;
+}
+
+function text({ info, mesaje }, { loc, om, numeOm, sursa, roluri = [] }) {
   const cap = [
     '---',
     `sesiune: ${info.sesiune}`,
@@ -89,9 +109,11 @@ function text({ info, mesaje }, { loc, om, numeOm, sursa }) {
     '',
     '',
   ];
+  let rol = null;
   const corp = mesaje.map((x) => {
     if (x.rol === 'unealta') return `> ${x.text.replace(/\n/g, ' ')}`;
-    const cine = x.rol === 'om' ? numeOm : 'Claude';
+    if (x.rol === 'om') rol = chemat(x.text, roluri, rol);
+    const cine = x.rol === 'om' ? numeOm : rol ? rol.semnatura : 'Claude';
     return `**${cine}** (${ora(x.t)}):\n${x.text}`;
   });
   return `${cap.join('\n')}${corp.join('\n\n')}\n`;
@@ -108,7 +130,7 @@ function capteaza(caleBrut, { loc, om, numeOm, sursa }) {
   fs.mkdirSync(dir, { recursive: true });
   const existent = fs.readdirSync(dir).find((f) => f.endsWith(`-${scurt}.md`));
   const nume = existent || `${zi}-${om}-${slug(extras.info.titlu)}-${scurt}.md`;
-  const continut = text(extras, { loc: path.basename(loc), om, numeOm: numeOm || om, sursa });
+  const continut = text(extras, { loc: path.basename(loc), om, numeOm: numeOm || om, sursa, roluri: roluriChemabile(loc) });
   const p = path.join(dir, nume);
   if (!fs.existsSync(p) || fs.readFileSync(p, 'utf8') !== continut) fs.writeFileSync(p, continut);
   return path.relative(loc, p).split(path.sep).join('/');
