@@ -7,15 +7,21 @@
 
 const fs = require('fs');
 const path = require('path');
-const { spawn, execFileSync } = require('child_process');
+const { spawn } = require('child_process');
 const { genereaza } = require('./genereaza');
-const { capteaza, slug } = require('../../nucleu/conversatii');
+const { capteaza } = require('../../nucleu/conversatii');
 const { sincronizeaza } = require('../../nucleu/sincronizare');
+const { sarcinaImpacare } = require('../../nucleu/sarcini');
+const { omulDeAici } = require('../../nucleu/om');
 
-function omulDeAici() {
-  let nume = process.env.FOUNDEROS_OM || '';
-  try { if (!nume) nume = execFileSync('git', ['config', 'user.name'], { encoding: 'utf8' }).trim(); } catch { /* fără identitate */ }
-  return { om: slug(nume || 'necunoscut'), numeOm: nume || 'Omul' };
+const PROGRAM = path.resolve(__dirname, '..', '..').replace(/\\/g, '/');
+
+// Sincronizează și, dacă au rămas variante, lasă sarcina de împăcare (salvată la sincronizarea următoare).
+function sincronizeazaSiImpaca(loc, cine, mesaj, timeoutRetea) {
+  const r = sincronizeaza(loc, { om: cine.om, mesaj, timeoutRetea });
+  const S = sarcinaImpacare(loc, r.variante || [], cine.om);
+  if (S) sincronizeaza(loc, { om: cine.om, mesaj: `Sarcina de împăcare: ${S.titlu}`, timeoutRetea });
+  return { ...r, impacare: S };
 }
 
 // C:\founderos\firme\yobi → C:\founderos ; C:\founderos\personal → C:\founderos
@@ -50,11 +56,15 @@ function captureazaRamase(loc, cine) {
   return scrise;
 }
 
-function raportVariante(variante) {
+function raportVariante(variante, impacare) {
   if (!variante.length) return '';
   const lista = variante.map((v) => `- \`${v.cale}\`: varianta de aici e în \`${v.varianta}\``).join('\n');
-  return `founderOS: la sincronizare, aceleași fișiere s-au schimbat și aici, și pe GitHub. Ambele variante sunt păstrate, una lângă alta; spune-i omului și împăcați-le împreună:\n${lista}\n`;
+  const sarcina = impacare ? ` Sarcina de împăcare: \`${impacare.cale}\`.` : '';
+  return `founderOS: la sincronizare, aceleași fișiere s-au schimbat și aici, și pe GitHub. Ambele variante sunt păstrate, una lângă alta; spune-i omului.${sarcina}\n${lista}\n`;
 }
+
+// Ce află sesiunea la pornire, pe scurt: unde e programul și cum se lucrează cu sarcinile.
+const CONTEXT = `founderOS: programul e în ${PROGRAM}. Sarcinile se creează și se schimbă doar cu \`node "${PROGRAM}/sarcini.js"\` (vezi \`node "${PROGRAM}/sarcini.js" ajutor\`), nu cu editarea fișierelor, ca să rămână versiunea și istoricul.\n`;
 
 function citesteIntrarea() {
   try { return JSON.parse(fs.readFileSync(0, 'utf8') || '{}'); } catch { return {}; }
@@ -67,7 +77,7 @@ function main() {
     const loc = process.argv[3];
     const cine = omulDeAici();
     captureazaRamase(loc, cine);
-    sincronizeaza(loc, { om: cine.om, mesaj: `Conversația din ${new Date().toISOString().slice(0, 10)}, ${cine.numeOm}` });
+    sincronizeazaSiImpaca(loc, cine, `Conversația din ${new Date().toISOString().slice(0, 10)}, ${cine.numeOm}`, 30000);
     return;
   }
   const intrare = citesteIntrarea();
@@ -78,8 +88,8 @@ function main() {
     genereaza(loc);
     const cine = omulDeAici();
     captureazaRamase(loc, cine);
-    const r = sincronizeaza(loc, { om: cine.om, mesaj: `Salvare la pornirea sesiunii, ${cine.numeOm}`, timeoutRetea: 10000 });
-    process.stdout.write(raportVariante(r.variante || []));
+    const r = sincronizeazaSiImpaca(loc, cine, `Salvare la pornirea sesiunii, ${cine.numeOm}`, 10000);
+    process.stdout.write(CONTEXT + raportVariante(r.variante || [], r.impacare));
   } else if (fel === 'end') {
     if (!intrare.transcript_path || !fs.existsSync(intrare.transcript_path)) return;
     const dir = dirArhiva(loc);

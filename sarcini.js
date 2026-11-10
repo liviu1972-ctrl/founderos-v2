@@ -1,0 +1,65 @@
+#!/usr/bin/env node
+'use strict';
+// Sarcinile unui loc, din linia de comandă: așa lucrează modelul cu ele din chat.
+// Folosire: node sarcini.js <comanda> [<id>] ['<json>'] [--loc <cale>]   (implicit: folderul curent)
+
+const path = require('path');
+const s = require('./nucleu/sarcini');
+const { omulDeAici } = require('./nucleu/om');
+
+const AJUTOR = `Sarcinile locului founderOS. Răspunsul e JSON.
+
+  lista                              sarcinile deschise (cu --toate, și cele închise)
+  arata <id>                         o sarcină întreagă
+  creeaza '<json>'                   { titlu, responsabil, proiect?, descriere?, pasi?: [text], termen?, solicitant?, creare? }
+  modifica <id> '<json>'             { versiune, <câmp>: <valoare>, ... }   de ex. stare, termen, responsabil
+  pas <id> '<json>'                  { versiune, text, executant? }
+  bifeaza <id> '<json>'              { versiune, pas, gata?: true }
+  comenteaza <id> '<json>'           { text, mentiuni?: ["om:x"] }
+  contribuie <id> '<json>'           { rezumat, stare?: gata|partiala|blocata, pas? }
+  incheie <id> '<json>'              { versiune, rezultat: reusita|nereusita, explicatie? }
+
+Cine scrie: "de" în JSON („om:<id>” sau „rol:<id>”); implicit, omul de la calculator.
+„versiune” e cea citită: dacă sarcina s-a schimbat între timp, comanda refuză și arată sarcina actuală.
+„creare” e o cheie a cererii: aceeași cheie, reluată, întoarce aceeași sarcină, nu una nouă.`;
+
+function main(argv) {
+  const iLoc = argv.indexOf('--loc');
+  const loc = path.resolve(iLoc >= 0 ? argv.splice(iLoc, 2)[1] : process.cwd());
+  const toateFlag = argv.includes('--toate');
+  const [cmd, ...rest] = argv.filter((a) => a !== '--toate');
+  const json = rest.length && /^\s*\{/.test(rest[rest.length - 1]) ? JSON.parse(rest.pop()) : {};
+  const id = rest[0];
+  const A = { de: json.de || `om:${omulDeAici().om}`, client: process.env.CLAUDECODE ? 'claude' : 'chat', sesiune: json.sesiune || null, rol: json.rol || null };
+  for (const k of ['de', 'sesiune', 'rol']) delete json[k];
+
+  switch (cmd) {
+    case 'lista':
+      return s.toate(loc)
+        .filter((x) => toateFlag || !['incheiata', 'anulata'].includes(x.stare))
+        .filter((x) => !x.cos)
+        .map((x) => ({ id: x.id, titlu: x.titlu, proiect: x.proiect, stare: x.stare, responsabil: x.responsabil, termen: x.termen, versiune: x.versiune }));
+    case 'arata': return s.gaseste(loc, id);
+    case 'creeaza': return s.creeaza(loc, json, A);
+    case 'modifica': return s.modifica(loc, id, json, A);
+    case 'pas': return s.adaugaPas(loc, id, json, A);
+    case 'bifeaza': return s.bifeaza(loc, id, json, A);
+    case 'comenteaza': return s.comenteaza(loc, id, json, A);
+    case 'contribuie': return s.contribuie(loc, id, json, A);
+    case 'incheie': return s.incheie(loc, id, json, A);
+    default: return null;
+  }
+}
+
+if (require.main === module) {
+  try {
+    const r = main(process.argv.slice(2));
+    if (r === null) { console.log(AJUTOR); process.exit(process.argv[2] && process.argv[2] !== 'ajutor' ? 1 : 0); }
+    console.log(JSON.stringify(r, null, 2));
+  } catch (e) {
+    console.log(JSON.stringify({ eroare: e.cod || 'eroare', mesaj: e.message, ...(e.sarcina ? { sarcina: e.sarcina } : {}) }, null, 2));
+    process.exit(1);
+  }
+}
+
+module.exports = { main };

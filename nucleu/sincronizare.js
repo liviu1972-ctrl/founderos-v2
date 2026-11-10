@@ -7,6 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const { subLacat } = require('./lacat');
 
 function git(loc, args, { timeout = 60000, binar = false } = {}) {
   const r = spawnSync('git', args, { cwd: loc, encoding: binar ? null : 'utf8', timeout, windowsHide: true });
@@ -14,19 +15,7 @@ function git(loc, args, { timeout = 60000, binar = false } = {}) {
 }
 
 // O singură sincronizare odată, pe loc: hook-ul de sfârșit și o sesiune nouă pot porni deodată.
-function subBlocare(loc, fn, { asteptare = 20000, vechime = 180000 } = {}) {
-  const lacat = path.join(loc, '.git', 'founderos-sync.lock');
-  const limita = Date.now() + asteptare;
-  for (;;) {
-    try { fs.writeFileSync(lacat, String(process.pid), { flag: 'wx' }); break; } catch (e) {
-      if (e.code !== 'EEXIST') throw e;
-      try { if (Date.now() - fs.statSync(lacat).mtimeMs > vechime) { fs.rmSync(lacat, { force: true }); continue; } } catch { continue; }
-      if (Date.now() >= limita) return { rezultat: 'ocupat' };
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 200);
-    }
-  }
-  try { return fn(); } finally { fs.rmSync(lacat, { force: true }); }
-}
+const subBlocare = (loc, fn) => subLacat(path.join(loc, '.git', 'founderos-sync.lock'), fn, { ocupat: () => ({ rezultat: 'ocupat', variante: [] }) });
 
 function salveaza(loc, mesaj) {
   git(loc, ['add', '-A']);

@@ -17,7 +17,7 @@ Ce e de făcut și ce s-a făcut, după [specificație](specificatie.md). Un sin
 
 Faza curentă: **F1, nucleul**. Pregătirea e încheiată. Din F0 au rămas probele care cer telefonul, programatorul Windows sau acordul lui Liviu; ele nu blochează F1. Rezultatele probelor sunt în [f0.md](f0.md).
 
-**👤 Ce are Liviu de făcut acum** (pașii exacți sunt la rândul lui): S1 în aplicație (F1). Restul F1 (sarcinile, stratul omului) e la sesiune.
+**👤 Ce are Liviu de făcut acum:** nimic. Din F1 a rămas instalarea stratului omului, la sesiune.
 
 ## Pregătirea
 
@@ -82,10 +82,10 @@ Rezultatul fiecărei probe se scrie în `docs/f0.md`: versiunea instalată, prob
 - [x] `loc-nou`: un loc creat cu o comandă (10 nov., `node loc-nou.js <cale> --nume … --fel firma --om …`)
 - [x] Adaptorul Claude: rolurile din `roluri/` devin agenți (10 nov., `adaptoare/claude/genereaza.js`; rulează și la pornirea fiecărei sesiuni)
 - [ ] Instalarea stratului omului (asistent, „cine sunt”, acces la locul personal)
-- [ ] Operațiile pe sarcini: creare fără dubluri, verificarea versiunii, istoric
+- [x] Operațiile pe sarcini: creare fără dubluri, verificarea versiunii, istoric (10 nov., `nucleu/sarcini.js` și `sarcini.js`; pe viu, Ion a creat și a lucrat o sarcină din chat; toate cele 33 de sarcini v1 se citesc fără conversie)
 - [x] Captarea conversațiilor (10 nov., `nucleu/conversatii.js` și hook-ul de sfârșit; pe viu în locul de probă)
-- [~] Sincronizarea de bază, cu păstrarea ambelor variante (10 nov.: salvare, aducere, trimitere, ambele variante păstrate, testate cu două clone; pe GitHub, la JocOS; sarcina de împăcare vine cu operațiile pe sarcini)
-- [~] S1: loc nou, deschis, rol chemat pe nume (10 nov.: trecut în `claude -p`, în `C:\founderos\firme\proba`; rămâne proba în aplicație)
+- [~] Sincronizarea de bază, cu păstrarea ambelor variante (10 nov.: salvare, aducere, trimitere, ambele variante păstrate, testate cu două clone; pe GitHub, la JocOS; la variante rămâne o sarcină de împăcare, una singură pentru aceleași variante)
+- [x] S1: loc nou, deschis, rol chemat pe nume (10 nov., în aplicație, cu Liviu: Ion a răspuns după fișă, „Ion, prezent:”)
   1. În aplicația Claude, fila Code, apasă „New”.
   2. La folder, alege `C:\founderos\firme\proba`.
   3. Scrie: „Ion, ce ai în mandat?” și trimite.
@@ -174,6 +174,9 @@ Câte un rând: data, ce s-a ales, de ce.
 - 10 nov.: două hook-uri din trei: pornirea (agenții la zi, conversațiile rămase, sincronizarea, cu 10 s pentru rețea) și sfârșitul (copia brută, apoi conversia și trimiterea într-un proces detașat).
 - 10 nov.: omul de la calculator se ia din `FOUNDEROS_OM` sau din numele Git; transcrierea brută stă în `C:\founderos\arhiva\<loc>\conversatii\`.
 - 10 nov.: la conflict, fișierul rămâne cu varianta de pe GitHub, iar cea de aici se pune alături, ca `<nume>.varianta-<om>-<zi>.md`.
+- 10 nov.: sarcinile păstrează formatul de pe disc din v1, inclusiv amprenta care arată o editare de mână, ca migrarea și Puntea să le citească fără conversie. `rutina` și `rulare` se scriu doar când există și fac sarcina `sarcina-v3`.
+- 10 nov.: dintr-o rulare, cheia de creare e `rulare-<hash>`: aceeași rulare reluată găsește aceeași sarcină, chiar și în altă zi.
+- 10 nov.: hook-ul de pornire îi spune sesiunii unde e programul și că sarcinile se schimbă doar prin `sarcini.js`.
 
 ## Măsurători pe faze
 
