@@ -102,7 +102,7 @@ Rezultatul fiecărei probe se scrie în `docs/f0.md`: versiunea instalată, prob
 - [ ] Scriptul verifică o căsuță de email fără model (sau se alege varianta cu sesiune scurtă)
 - [x] La sfârșitul sesiunii, transcrierea se copiază în timpul permis (10 nov.: 4 ms)
 - [x] Regulile de refuz: `.env` și comenzile Git distructive; ce ocolișuri rămân (10 nov.: `node -e` și `git checkout --` trec)
-- [ ] Acordul la trimitere, pe un conector real
+- [x] Acordul la trimitere, pe un conector real (în aplicație, cu Liviu: fereastra a apărut, refuzul a oprit trimiterea)
 - [x] Plugin sau generator mic: care cere mai puțin cod și mai puțini pași la instalare (10 nov.: generatorul; vezi „Alegeri tehnice”)
 - [ ] Pornirea și urmărirea unei sesiuni de pe telefon; cum se dau acordurile
 - [~] Consumul unei rulări obișnuite de rutină (10 nov.: măsurat pe rulări de probă; rutina reală, în F4)
