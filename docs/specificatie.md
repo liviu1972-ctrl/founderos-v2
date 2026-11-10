@@ -124,7 +124,7 @@ Aceeași pentru locul personal și pentru o firmă. Locul personal e o „firmă
 ```
 <loc>\
   AGENTS.md          harta locului, cel mult o pagină (neutră față de model)
-  CLAUDE.md          o linie: @AGENTS.md
+  CLAUDE.md          @AGENTS.md și regulile rolurilor chemate pe nume, scrise de adaptor, fără căi de calculator
   loc.yaml           nume, fel (personal | firma), limba, administratorul agenților și faza (§8); la o repetiție, `repetitie: true` și sursa din v1 (§16)
   reguli.md          regulamentul locului, cel mult o pagină
   membri.yaml        oamenii și nivelul fiecăruia (admin | standard | citire)
@@ -484,23 +484,23 @@ Lista de mai jos spune ce nevoie acoperim cu ce mecanism al platformei. Coloana 
 
 | Nevoie | Mecanism vizat | Stare |
 |---|---|---|
-| Rolurile firmei, disponibile în folderul ei | Agenți și skills de proiect, în `.claude/` al locului | de verificat |
-| Rolurile personale, în orice loc | Agent la nivel de utilizator, `~/.claude/agents/personal-<functie>.md` | de verificat |
+| Rolurile firmei, disponibile în folderul ei | Agenți și skills de proiect, în `.claude/` al locului | verificat (10 nov., S1, în aplicație) |
+| Rolurile personale, în orice loc | Agent la nivel de utilizator, `~/.claude/agents/personal-<functie>.md` | verificat (10 nov.); din 10 nov. sesiunea devine rolul, agentul e doar pentru muncă delegată |
 | Un rol chemat pe personaj („Janice, …”) | Personajul în descrierea agentului | verificat în F0 (10 nov.), în sesiune și cu `claude -p --agent` |
-| Cine sunt, în orice loc | `~/.claude/CLAUDE.md` | de verificat |
-| Conectorii omului, în orice loc | Conectorii contului și servere MCP la nivel de utilizator | de verificat |
-| Citirea locului personal dintr-o firmă | Directoare suplimentare în setările utilizatorului | de verificat |
-| Distribuirea programului (roluri generice, skills, hook) | Plugin dintr-un repo privat, activat din setările locului | de verificat |
+| Cine sunt, în orice loc | `~/.claude/CLAUDE.md` | verificat (10 nov.) |
+| Conectorii omului, în orice loc | Conectorii contului și servere MCP la nivel de utilizator | conectorii contului: verificat (10 nov., Gmail); servere MCP de utilizator: de verificat |
+| Citirea locului personal dintr-o firmă | Directoare suplimentare, în `settings.local.json` al fiecărui loc | verificat (10 nov.): citire și scriere |
+| Distribuirea programului (roluri generice, skills, hook) | Generator (§20.5): programul clonat în `program`, hook-urile locului îl pornesc prin `$CLAUDE_PROJECT_DIR` | verificat (10 nov.) |
 | Rutine pe desktopul pornit | Programatorul Windows pornește scriptul ceasului; scriptul lansează `claude -p` doar când e ceva scadent (§8) | de verificat |
-| Lista de unelte a unei rutine | Parametrii de unelte permise ai rulării fără om | de verificat |
-| Conectorii contului într-o rulare fără om | — | de verificat; dacă nu merg, rutina folosește servere MCP locale |
+| Lista de unelte a unei rutine | Parametrii de unelte permise ai rulării fără om | verificat (10 nov., `--tools` și `--allowedTools`) |
+| Conectorii contului într-o rulare fără om | — | merg, dar pornirea e o cursă (10 nov.); calea sigură, de probat înainte de F4 |
 | Acordul la acțiuni externe | Întrebarea nativă de permisiune | verificat (10 nov.), în aplicație, cu Gmail: fereastra apare la trimitere |
-| Drepturile omului (`drepturi.yaml`) | Reguli native în `settings.local.json` al fiecărui loc v2 (§7) | numele generic merge la „întreabă” și „refuză” (10 nov., `claude -p`); pentru „permite” nu se scrie regulă; de probat în aplicație |
-| Refuzul comenzilor distructive și al citirii secretelor | Reguli de refuz în setări | de verificat |
-| Captarea conversațiilor | Hook la sfârșitul sesiunii, cu calea transcrierii | de verificat |
+| Drepturile omului (`drepturi.yaml`) | Reguli native în `settings.local.json` al fiecărui loc v2 (§7) | verificat (10 nov., în aplicație, 11 probe); numele generic merge la „întreabă” și „refuză”, nu la „permite” |
+| Refuzul comenzilor distructive și al citirii secretelor | Reguli de refuz în setări, pentru Bash și PowerShell | verificat (10 nov.); plasă: `node -e` și `git checkout --` trec |
+| Captarea conversațiilor | Hook la sfârșitul sesiunii, cu calea transcrierii; la pornire, și sesiunile închise forțat | verificat (10 nov., S6) |
 | Semnalarea conținutului suspect | Un hook după folosirea unei unelte | de verificat |
 | Controlul de pe telefon | Accesul de la distanță la sesiuni | de verificat |
-| Harta neutră | `AGENTS.md`, importat din `CLAUDE.md` | de verificat |
+| Harta neutră | `AGENTS.md`, importat din `CLAUDE.md` | verificat (10 nov., S1) |
 
 ### Ce spune documentația (10 nov. 2026)
 

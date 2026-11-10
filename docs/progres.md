@@ -15,7 +15,7 @@ Ce e de făcut și ce s-a făcut, după [specificație](specificatie.md). Un sin
 
 ## Unde suntem
 
-Faza curentă: **F2, pilotul: stratul omului și JocOS**. F1 e încheiată (10 nov.). Din F0 au rămas probele care cer telefonul, programatorul Windows sau acordul lui Liviu; nu blochează F2. Rezultatele probelor sunt în [f0.md](f0.md).
+Faza curentă: **F2, pilotul: stratul omului și JocOS**. F1 e încheiată (10 nov.). Programul e instalat în `C:ounderosprogram` (clonă de pe GitHub, la zi cu `git pull`); locurile îl pornesc de acolo, nu din `C:devounderos-v2`. Din F0 au rămas probele care cer telefonul, programatorul Windows sau acordul lui Liviu; nu blochează F2. Rezultatele probelor sunt în [f0.md](f0.md).
 
 **👤 Ce are Liviu de făcut acum:** nimic blocant; sesiunea continuă F2.
 
@@ -97,13 +97,13 @@ Rezultatul fiecărei probe se scrie în `docs/f0.md`: versiunea instalată, prob
 - [ ] Programatorul Windows pornește scriptul ceasului; cu nimic scadent, zero sesiuni
 - [ ] Scriptul verifică o căsuță de email fără model (sau se alege varianta cu sesiune scurtă)
 - [x] La sfârșitul sesiunii, transcrierea se copiază în timpul permis (10 nov.: 4 ms)
-- [x] Regulile de refuz: `.env` și comenzile Git distructive; ce ocolișuri rămân (10 nov.: `node -e` și `git checkout --` trec)
+- [x] Regulile de refuz: `.env` și comenzile Git distructive; ce ocolișuri rămân (10 nov.: `node -e` și `git checkout --` trec; comenzile Git refuzate și prin PowerShell, probat cu și fără regulă)
 - [x] Acordul la trimitere, pe un conector real (în aplicație, cu Liviu: fereastra a apărut, refuzul a oprit trimiterea)
 - [x] Plugin sau generator mic: care cere mai puțin cod și mai puțini pași la instalare (10 nov.: generatorul; vezi „Alegeri tehnice”)
 - [ ] Pornirea și urmărirea unei sesiuni de pe telefon; cum se dau acordurile
 - [~] Consumul unei rulări obișnuite de rutină (10 nov.: măsurat pe rulări de probă; rutina reală, în F4)
 - [ ] Calea sigură pentru conectorii contului într-o rutină: reîncercare, server MCP local sau sarcină programată a aplicației
-- [ ] 👤 Liviu citește `docs/f0.md` și spune dacă se merge mai departe
+- [ ] 👤 Liviu citește `docs/f0.md` și spune dacă se merge mai departe (nu blochează: probele rămase țin de F4)
 
 ## F1. Nucleul, cu păstrarea minimă
 
@@ -113,7 +113,7 @@ Rezultatul fiecărei probe se scrie în `docs/f0.md`: versiunea instalată, prob
 - [x] Fișa rolului cu `personaj` și `voce`; agentul generat răspunde la personaj (10 nov.)
 - [x] Instalarea stratului omului: locul personal, rolurile personale (`personal-<functie>`) generate la nivel de utilizator, „cine sunt”, acces la locul personal din orice loc (10 nov.: `~/.claude/agents/personal-asistent.md`, `personal-coach.md` și un rând în `~/.claude/CLAUDE.md`, cu copie de siguranță; accesul, în setările fiecărui loc v2. În locul de probă au răspuns Janice și Troi cele noi; în LiviuOS răspunde tot Janice din v1)
 - [x] Operațiile pe sarcini: creare fără dubluri, verificarea versiunii, istoric (10 nov., `nucleu/sarcini.js` și `sarcini.js`; pe viu, Ion a creat și a lucrat o sarcină din chat; toate cele 33 de sarcini v1 se citesc fără conversie)
-- [x] Captarea conversațiilor (10 nov., `nucleu/conversatii.js` și hook-ul de sfârșit; pe viu în locul de probă)
+- [x] Captarea conversațiilor (10 nov., `nucleu/conversatii.js` și hook-ul de sfârșit; pe viu în locul de probă. La pornire se copiază și transcrierile sesiunilor închise forțat, pe viu în locul personal; ascunderea secretelor prinde și JSON, `password:` și `Bearer`)
 - [x] Sincronizarea de bază, cu păstrarea ambelor variante (10 nov.: salvare, aducere, trimitere, ambele variante păstrate, testate cu două clone; trimiterea pe GitHub, pe viu, din locul personal; la variante rămâne o sarcină de împăcare, una singură pentru aceleași variante)
 - [x] S1: loc nou, deschis, rol chemat pe nume (10 nov., în aplicație, cu Liviu: Ion a răspuns după fișă, „Ion, prezent:”)
   1. În aplicația Claude, fila Code, apasă „New”.
@@ -139,7 +139,7 @@ Rezultatul fiecărei probe se scrie în `docs/f0.md`: versiunea instalată, prob
 - [ ] WhatsApp-ul la `personal-asistent`, doar după proba lui din F0. Până atunci, cel din v1 rămâne singurul pornit
 - [x] Profilul, vocea și obiectivele lui Liviu din v1 (`dna/`) copiate în stratul omului, fără întrebări noi (10 nov.: migrarea le pune în `personal\cunoastere\profil\`; rolul personal chemat le citește din orice loc. Pe viu, în `claude -p` din `firme\proba`: Janice a dat cele trei priorități din `obiective.md`, cu sursa)
 - [x] Semnătura rolurilor personale în fișierele firmei: „Janice (asistenta lui Liviu)”, nu `personal-asistent` (istoricul și contribuțiile sarcinilor, conversațiile) (10 nov.: sarcinile, pe viu în `claude -p` din `firme\proba`: `de` e `asistent:liviu`, istoricul scrie „Janice (asistenta lui Liviu)”. Conversațiile: răspunsurile poartă numele rolului chemat, de la „Janice, …” până la alt rol sau „gata”, verificat pe transcrierea reală a probei; caietele le semnează modelul, după instrucțiunea locului)
-- [x] Scriptul de migrare a unui loc, cu verificarea legăturilor (10 nov., `migreaza.js`; repetiția e implicită, `--trecere` pentru trecerea reală)
+- [x] Scriptul de migrare a unui loc, cu verificarea legăturilor (10 nov., `migreaza.js`; repetiția e implicită, `--trecere` pentru trecerea reală, cu istoricul v1: un commit de restructurare cu doi părinți, locul și ultimul commit v1; testat, nu încă pe un loc real)
 - [x] Repetiția LiviuOS în `C:\founderos\personal` (10 nov.: 2.011 fișiere; 0 legături rupte de migrare; 442 spre programul v1 duc la calea întreagă, 59 spre ce nu se copiază, 15 rupte și în v1). Refacerea păstrează fișele v2 ale lui Janice și Troi și conversațiile v2
 - [x] Repetiția YobiOS în `C:\founderos\firme\yobi`, locală, fără GitHub (10 nov.: 220 de fișiere, 13 roluri ale firmei gata de chemat, 0 legături rupte de migrare). Refacerea ia firma de la capăt
 - [x] Sesiunea dintr-un loc de repetiție începe cu „Repetiție: ce lucrezi aici se pierde la refacerea copiei.” (10 nov., pe viu în Yobi)
@@ -216,6 +216,7 @@ Câte un rând: data, ce s-a ales, de ce.
 - 10 nov.: §20.5, generator în loc de plugin. Generatorul e un singur fișier de cod și nu cere instalarea unui plugin pe fiecare clonă. Agenții veniți prin plugin ignoră și `hooks` și `mcpServers`.
 - 10 nov.: agentul generat pentru un rol doar trimite la `fisa.md` și la caiet, nu le copiază. O fișă schimbată se vede la sesiunea următoare fără regenerare (S2). Generatorul rulează în hook-ul de pornire a sesiunii, ca un rol nou să apară singur.
 - 10 nov.: `.claude/agents/` și `.claude/settings.json` ale unui loc intră în Git, ca o clonă proaspătă să aibă rolurile de la prima sesiune.
+- 10 nov.: ce intră în Git dintr-un loc e la fel pe orice calculator (verificarea de pe laptop, retușul 2). Hook-urile pornesc programul prin `$CLAUDE_PROJECT_DIR/../program` (firmele: `../../program`), după așezarea din §5; `CLAUDE.md` dă locul personal relativ; calea întreagă a locului personal (`additionalDirectories`) stă în `settings.local.json`.
 - 10 nov.: frontmatter-ul se citește cu un parser propriu mic (`nucleu/yaml.js`), fără dependențe npm.
 - 10 nov.: două hook-uri din trei: pornirea (agenții la zi, conversațiile rămase, sincronizarea, cu 10 s pentru rețea) și sfârșitul (copia brută, apoi conversia și trimiterea într-un proces detașat).
 - 10 nov.: omul de la calculator se ia din `FOUNDEROS_OM` sau din numele Git; transcrierea brută stă în `C:\founderos\arhiva\<loc>\conversatii\`.
