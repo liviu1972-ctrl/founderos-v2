@@ -593,7 +593,7 @@ Fiecare fază se încheie când scenariile ei trec pe calea reală, cu Liviu la 
 - *S1.* Un loc gol nou se creează cu o comandă, se deschide în aplicație, iar un rol din `roluri/` răspunde când e chemat pe nume.
 - *S2.* Schimbarea unei fișe de rol se vede la următoarea sesiune, fără nicio aprobare.
 
-**F2. Pilotul: stratul omului și JocOS.** Se instalează stratul lui Liviu (asistentul, conectorii, preferințele) și se migrează JocOS, după §6 și §16. JocOS devine loc real de lucru în v2, nu un prototip. Locul personal întreg se migrează o singură dată, în F7.
+**F2. Pilotul: stratul omului și JocOS.** Se instalează stratul lui Liviu (asistentul, conectorii, preferințele) și se migrează JocOS, după §6 și §16. Stratul omului include ce s-a strâns deja despre el în v1: profilul, vocea („tone of voice”), obiectivele și felul de lucru din `dna/` al LiviuOS, plus ce a învățat asistentul lui. Acestea se copiază; omul nu e întrebat din nou ce a spus deja. JocOS devine loc real de lucru în v2, nu un prototip. Locul personal întreg se migrează o singură dată, în F7.
 - *S3.* Liviu e în JocOS și îi cere lui Janice ultimul mesaj WhatsApp de la o persoană. Îl primește, fără niciun refuz legat de loc.
 - *S4.* Tom primește o cerere la un proiect și folosește, vizibil, cele trei sertare: felul de lucru al rolului, standardul proiectului, preferințele lui Liviu.
 - *S5.* O corectură făcută lui Tom ajunge în caietul lui și se aplică într-o sesiune nouă.
@@ -611,7 +611,7 @@ Fiecare fază se încheie când scenariile ei trec pe calea reală, cu Liviu la 
 - *S21.* Într-o oră fără nimic scadent, ceasul bate și nu pornește nicio sesiune.
 - *S22.* După două zile cu desktopul oprit, o rutină cu `la_ratare: ultima` rulează o dată, iar una cu `la_ratare: toate` prelucrează ambele zile.
 
-**F5. Yobi, cu doi oameni.** Migrarea Yobi; instalarea la Mădălina, făcută de un admin, după un ghid scurt.
+**F5. Yobi, cu doi oameni.** Migrarea Yobi; instalarea la Mădălina, făcută de un admin, după un ghid scurt. Pentru un om nou, care nu are nimic strâns în v1, se preia onboarding-ul din v1 ca procedură a asistentului (donatori: skills `os-onboard` și `dna-ingest`, `tools/lib/quiz-voce.js`): reprize scurte, sursele citite întâi, vocea omului. Rezultatul stă în stratul omului și merge cu el în orice firmă.
 - *S12.* Mădălina și Liviu întreabă același lucru rolul SSM, fiecare de la calculatorul lui, și primesc același răspuns din același caiet.
 - *S13.* Seneca îi face Mădălinei o treabă personală din Yobi și alta din Cartobello, cu aceiași conectori.
 - *S14.* Luciana (standard) corectează rolul SSM: corectura ajunge în caiet. O schimbare a fișei făcută de ea apare în raportul lunar.
