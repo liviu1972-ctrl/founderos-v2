@@ -11,6 +11,7 @@ const { locNou, aplicaSablon } = require('./loc-nou');
 const { parseaza } = require('./nucleu/yaml');
 const { migreaza } = require('./nucleu/migrare');
 const { genereaza } = require('./adaptoare/claude/genereaza');
+const { rolulCunoasterii, instaleazaConsolidarea } = require('./nucleu/memorie');
 
 function argumente(argv) {
   const a = { poz: [] };
@@ -35,6 +36,9 @@ function main() {
     aplicaSablon(loc, { nume: a.nume, fel: 'firma', om: a.om, numeOm: a['nume-om'] });
   }
   const r = migreaza({ sursa, loc, repetitie: !a.trecere, titular: a.om });
+  // Consolidarea memoriei (§9) e rutina rolului care ține cunoașterea; un loc fără un asemenea rol rămâne fără ea.
+  const rolC = rolulCunoasterii(loc, parseaza(fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8')).fel);
+  if (rolC && !fs.existsSync(path.join(loc, 'rutine', 'consolidare.md'))) instaleazaConsolidarea(loc, rolC);
   genereaza(loc);
   const git = (...x) => execFileSync('git', x, { cwd: loc, stdio: 'pipe' }).toString();
   git('add', '-A');

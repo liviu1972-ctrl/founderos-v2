@@ -74,8 +74,8 @@ function raportVariante(variante, impacare) {
   return `founderOS: la sincronizare, aceleași fișiere s-au schimbat și aici, și pe GitHub. Ambele variante sunt păstrate, una lângă alta; spune-i omului.${sarcina}\n${lista}\n`;
 }
 
-// Ce află sesiunea la pornire, pe scurt: unde e programul și cum se lucrează cu sarcinile.
-const CONTEXT = `founderOS: programul e în ${PROGRAM}. Sarcinile se creează și se schimbă doar cu \`node "${PROGRAM}/sarcini.js"\` (vezi \`node "${PROGRAM}/sarcini.js" ajutor\`), nu cu editarea fișierelor, ca să rămână versiunea și istoricul.\n`;
+// Ce află sesiunea la pornire, pe scurt: unde e programul, cum se lucrează cu sarcinile și cum se caută în memorie.
+const CONTEXT = `founderOS: programul e în ${PROGRAM}. Sarcinile se creează și se schimbă doar cu \`node "${PROGRAM}/sarcini.js"\` (vezi \`node "${PROGRAM}/sarcini.js" ajutor\`), nu cu editarea fișierelor, ca să rămână versiunea și istoricul. În memoria locului cauți întâi cu \`node "${PROGRAM}/cauta.js" "<întrebarea>"\`; consolidarea lucrează cu \`node "${PROGRAM}/consolidare.js"\`.\n`;
 
 // Un loc de repetiție (§16): ce se lucrează aici se pierde la refacerea copiei; în locul personal,
 // fișele și caietele rolurilor personale sunt născute în v2 și rămân.
