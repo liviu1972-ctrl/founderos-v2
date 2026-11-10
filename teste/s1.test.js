@@ -27,7 +27,7 @@ test('S1: loc-nou face structura din §6, cu repo și adaptor', () => {
     'memorie/jurnal', 'memorie/decizii', 'memorie/conversatii']) {
     assert.ok(fs.existsSync(path.join(loc, f)), `lipsește ${f}`);
   }
-  assert.match(fs.readFileSync(path.join(loc, 'CLAUDE.md'), 'utf8'), /^@AGENTS\.md\n\n@roluri\/harta\.md\n\n## Rolurile, în Claude\n/);
+  assert.match(fs.readFileSync(path.join(loc, 'CLAUDE.md'), 'utf8'), /^@AGENTS\.md\n\n@reguli\.md\n\n@roluri\/harta\.md\n\n## Rolurile, în Claude\n/);
   assert.match(fs.readFileSync(path.join(loc, 'roluri', 'harta.md'), 'utf8'), /^# Rolurile locului „JocOS”\n[\s\S]*Locul nu are încă roluri\.\n$/);
   assert.match(fs.readFileSync(path.join(loc, 'AGENTS.md'), 'utf8'), /pe primul rând al răspunsului[^]*„De asta se ocupă O'Brien, de la Airtable.”/);
   const date = parseaza(fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8'));
