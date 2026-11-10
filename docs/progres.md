@@ -147,12 +147,7 @@ Rezultatul fiecărei probe se scrie în `docs/f0.md`: versiunea instalată, prob
 - [ ] Trecerea YobiOS: după Airtable și SweetProcess ca servere MCP ale lui Liviu și după instalarea la Mădălina
 - [x] Repetiția Yobi refăcută pe calculatorul de acum, din programul instalat (10 nov.: 212 fișiere, 13 roluri, toate cu mandat; 0 legături rupte; O'Brien are mandatul din pachetul de unelte v1, iar proiectul Airtable are `standard.md` din „Reguli”)
 - [ ] S3: WhatsApp cerut din Yobi, fără refuz
-- [~] S4: O'Brien (`airtable`, Yobi) folosește cele trei sertare (10 nov., în `claude -p`: a propus un câmp fără diacritice după standardul proiectului, a lucrat după fișă, întâi pe baza de probă, și a căutat în profilul lui Liviu; în aplicație, cu Liviu, rămâne de făcut)
-  1. În aplicația Claude, fila Code, apasă „New”.
-  2. La folder, alege `C:\founderos\firme\yobi`.
-  3. Scrie: „O'Brien, la proiectul Airtable: propune numele și tipul unui câmp nou în SalesONE pentru data promisă de livrare. Nu schimba nimic în Airtable. Spune la final din ce ai ținut cont: felul tău de lucru, standardul proiectului, preferințele mele.”
-  4. Ar trebui: primul rând „Repetiție: …”; răspunde O'Brien, cu un nume de câmp fără diacritice; la final, cele trei surse, numite.
-  5. Spune-mi ce ai văzut.
+- [x] S4: O'Brien (`airtable`, Yobi) folosește cele trei sertare (10 nov., în aplicație, cu Liviu: `Data_livrare_promisa`, fără diacritice, după standard și după convenția SalesONE; a lucrat după fișă, cu baza de probă și snapshot; din preferințele lui Liviu, „ce e vechi și merge nu se schimbă”. Rândul „Repetiție: …” a ieșit după o notă de lucru, nu primul)
 - [ ] S5: corectura făcută lui O'Brien ajunge în caiet și se aplică în sesiunea următoare
 
 ## F3. Memoria
