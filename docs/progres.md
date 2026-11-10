@@ -17,7 +17,7 @@ Ce e de făcut și ce s-a făcut, după [specificație](specificatie.md). Un sin
 
 Faza curentă: **F2, pilotul: stratul omului, LiviuOS și YobiOS**, ca repetiții; pe ele se fac probele. F3, memoria, e făcută (10 nov., noaptea). JocOS rămâne în v1 (lucrează Mădălina) și trece după ele. F1 e încheiată (10 nov.). Programul e instalat în `C:\founderos\program` (clonă de pe GitHub, la zi cu `git pull`); locurile îl pornesc de acolo, nu din `C:\dev\founderos-v2`. Din F0 au rămas probele care cer telefonul, programatorul Windows sau acordul lui Liviu; nu blochează F2. Rezultatele probelor sunt în [f0.md](f0.md).
 
-**👤 Ce are Liviu de făcut acum:** nimic pentru F3; următoarea e F4, rutinele (ceasul cere intrarea în programatorul Windows, cu pașii dați atunci).
+**👤 Ce are Liviu de făcut acum:** nimic pentru F3; următoarea e F4, rutinele (ceasul e cel din v1: sarcina programată a aplicației, cu frâna ca hook).
 
 **Sincronizarea locului personal e oprită** (10 nov.): ramura nu mai e legată de GitHub, deci copia LiviuOS rămâne locală până confirmă Liviu. Se repornește cu `git -C C:\founderos\personal branch -u origin/main`.
 
@@ -151,7 +151,7 @@ Rezultatul fiecărei probe se scrie în `docs/f0.md`: versiunea instalată, prob
 - [x] „Janice, …” pornește `personal-asistent` după personajul din fișă, în sesiune și cu `claude -p --agent` (10 nov., două din două, dintr-un folder de firmă)
 - [~] `claude -p` are conectorii contului (Gmail, Drive) (10 nov.: îi are, dar pornirea e o cursă; o dată din trei cu unelte restrânse)
 - [x] Limitele efective: o rulare restrânsă nu poate trimite nimic, nici prin shell, nici prin alt conector (10 nov.)
-- [ ] Programatorul Windows pornește scriptul ceasului; cu nimic scadent, zero sesiuni
+- [ ] Sarcina programată a aplicației bate din oră în oră; cu nimic scadent, frâna o oprește cu 0 tokeni (S21)
 - [ ] Scriptul verifică o căsuță de email fără model (sau se alege varianta cu sesiune scurtă)
 - [x] La sfârșitul sesiunii, transcrierea se copiază în timpul permis (10 nov.: 4 ms)
 - [x] Regulile de refuz: `.env` și comenzile Git distructive; ce ocolișuri rămân (10 nov.: `node -e` și `git checkout --` trec; comenzile Git refuzate și prin PowerShell, probat cu și fără regulă)
@@ -223,7 +223,7 @@ De știut din F3:
 ## F4. Rutinele
 
 - [ ] Scriptul ceasului: scadențe, frâna la intrare, rulări pierdute; sare locurile de repetiție
-- [ ] 👤 Intrarea în programatorul Windows (pașii îi dă sesiunea)
+- [ ] 👤 Sarcina programată a ceasului v2, în aplicație, în modul „Auto” (pașii îi dă sesiunea)
 - [ ] Pornirea unei rutine: sarcina rulării, limitele efective, reluarea
 - [ ] Rutina pe email
 - [ ] Hook-ul de detectare pentru rutine
@@ -231,7 +231,7 @@ De știut din F3:
 - [ ] S10: rutină pe email, cu ciornă și sarcină, fără trimitere
 - [ ] S11: unealtă nepermisă, sarcina rămâne titularului
 - [ ] S20: reluare fără dubluri
-- [ ] S21: oră fără nimic scadent, nicio sesiune
+- [ ] S21: oră fără nimic scadent, 0 tokeni
 - [ ] S22: recuperarea după două zile cu desktopul oprit
 
 ## F5. Yobi, cu doi oameni

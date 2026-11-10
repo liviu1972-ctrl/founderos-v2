@@ -307,34 +307,35 @@ Nu sunt două feluri de agenți. E un singur rol, pornit în două feluri, ca un
 
 ### Ceasul rutinelor
 
-Un singur ceas pe executant, nu câte o sarcină programată pe rutină.
+Un singur ceas pe executant, nu câte o sarcină programată pe rutină. Ceasul e cel din v1, care merge pe viu din 16 oct. (hotărârile LiviuOS din 16 și 19 oct.), luat cu modificări mici.
 
-**Ceasul** e o singură intrare în programatorul Windows (Task Scheduler), pe calculatorul executantului, care pornește din oră în oră un script al programului (`node <program>\ceas.js`). Scriptul nu e o sesiune AI și nu cheamă niciun model. Nu folosim sarcinile programate ale aplicației Claude pentru ceas: acelea pornesc de fiecare dată o sesiune, deci n-ar putea respecta frâna la intrare. La început există un singur ceas, pe desktopul ținut pornit de Liviu.
+**Ceasul** e o singură sarcină programată a aplicației Claude, pe om, pe calculatorul executantului, din oră în oră, în modul „Auto”. Mesajul ei începe cu un rând fix („Ești ceasul rutinelor acestui OS.” în v1). La început există un singur ceas, pe desktopul ținut pornit de Liviu; aplicația trebuie să fie deschisă și calculatorul treaz.
 
-Lanțul e: **programatorul Windows → scriptul ceasului → Claude numai dacă există muncă.**
+**Frâna la intrare** e un hook `UserPromptSubmit` al programului. Recunoaște mesajul ceasului după rândul fix și calculează, fără model, ce e scadent. Dacă nu e nimic, oprește mesajul înainte de model (`decision: block`, cu motivul, pe care omul îl vede în rularea sarcinii): 0 tokeni, probat în v1 pe 16 oct. și pe viu în sute de bătăi. Dacă e ceva scadent, mesajul trece și aceeași sesiune pornește rutinele. La o eroare a frânei, mesajul trece (fail-open), cu un avertisment.
+
+Lanțul e: **sarcina programată a aplicației → frâna (hook, fără model) → sesiunea ceasului numai dacă există muncă.**
 
 **Programul**, la fiecare bătaie, fără să cheme vreun model:
 
 1. Trece prin locurile de pe acel calculator în care executantul e membru. Sare locurile de repetiție (`repetitie: true` în `loc.yaml`): acolo nu pornește nicio rutină.
 2. Citește `rutine/*.md` și alege rutinele care îi revin acestui calculator: cele cu `executa` egal cu omul de aici și cele cu `executa: firma`, dacă omul de aici e administratorul agenților acelei firme (faza 1) sau dacă acesta e calculatorul contului agenților (faza 2).
 3. Calculează care sunt scadente: cele pe timp, după `cand`; cele pe email, verificând căsuța pentru mesaje noi de la expeditorul declarat.
-4. **Frâna la intrare:** dacă nimic nu e scadent, se oprește aici. Nu pornește nicio sesiune și nu consumă nimic.
-5. Pentru fiecare rutină scadentă stabilește identificatorul rulării și pornește o sesiune fără om (vezi „Pornirea unei rutine”).
+4. Dacă nimic nu e scadent, frâna oprește mesajul aici.
+5. Pentru fiecare rutină scadentă, sesiunea ceasului stabilește identificatorul rulării și pornește rolul (vezi „Pornirea unei rutine”).
 6. Notează rularea în `memorie/rutine/<an>-<luna>.md`: ce a pornit, când, cu ce rezultat.
 
 **De ce un singur ceas:**
 
 - Rutina rămâne un fișier al firmei. Un coleg adaugă o rutină scriind un fișier în repo, fără să umble în aplicația de pe calculatorul executantului.
-- Programatorul nativ nu știe „de două ori pe an” și nici „ce am pierdut cât a fost calculatorul oprit”. Calculul scadenței e al nostru și e cod puțin (donator: `tools/lib/rutine.js` din v1).
+- Programatorul aplicației nu știe „de două ori pe an” și nici „ce am pierdut cât a fost calculatorul oprit”. Calculul scadenței e al nostru (din `tools/lib/rutine.js` al v1).
 - Mutarea în cloud schimbă doar ceasul. Rutinele nu se rescriu.
+- Conectorii (Gmail, Drive, Calendar) sunt ai sesiunii aplicației, deci rutina îi are ca omul de la calculator.
 
-**Rulările pierdute.** Când calculatorul a fost oprit, programul vede la prima bătaie ce a rămas în urmă. `la_ratare: ultima` rulează o singură dată, pe starea de acum (potrivit pentru verificări). `la_ratare: toate` prelucrează fiecare scadență pierdută (potrivit pentru rapoarte pe perioade). Nu ne bazăm pe recuperarea programatorului nativ, care reia cel mult o rulare.
+**Rulările pierdute.** Când calculatorul a fost oprit, programul vede la prima bătaie ce a rămas în urmă. `la_ratare: ultima` rulează o singură dată, pe starea de acum (potrivit pentru verificări). `la_ratare: toate` prelucrează fiecare scadență pierdută (potrivit pentru rapoarte pe perioade). Nu ne bazăm pe recuperarea programatorului aplicației.
 
 **Două rulări în același timp.** Dacă o bătaie găsește încă în lucru rularea precedentă a aceleiași rutine, nu o pornește a doua oară.
 
-**Sesiunea unei rutine** o lansează scriptul, cu `claude -p`. În F0 se probează dacă o asemenea rulare are conectorii contului (Gmail, Drive). Dacă nu îi are, rutinele care au nevoie de ei folosesc servere MCP locale; dacă nici așa nu merge, pentru acele rutine sesiunea se pornește printr-o sarcină programată a aplicației, iar frâna la intrare se aplică doar rutinelor pe timp care nu au nevoie de conectori. Se alege calea cea mai simplă care trece proba.
-
-**Rutinele pe email și frâna la intrare.** Ca scriptul să afle fără model dacă a venit un email, îi trebuie acces programatic la căsuță; faptul că Claude are conectorul nu îi dă scriptului acest acces. În F0 se probează, în ordine: (1) scriptul citește căsuța direct (IMAP sau API-ul furnizorului, cu o cheie ținută doar pe executor); (2) dacă asta cere prea multă instalare, verificarea o face o sesiune scurtă, pe un model ieftin, la intervalul `verifica_la`, care doar caută mesajele potrivite. În varianta (2) frâna la intrare nu se aplică rutinelor pe email și asta se spune ca atare. S21 se cere întotdeauna pentru rutinele pe timp.
+**Rutinele pe email și frâna la intrare.** Ca frâna să afle fără model dacă a venit un email, îi trebuie acces programatic la căsuță; faptul că sesiunea are conectorul nu îi dă hook-ului acest acces. Se probează, în ordine: (1) frâna citește căsuța direct (IMAP sau API-ul furnizorului, cu o cheie ținută doar pe executor); (2) dacă asta cere prea multă instalare, mesajul trece la intervalul `verifica_la` și sesiunea ceasului doar caută mesajele potrivite. În varianta (2) frâna la intrare nu se aplică rutinelor pe email și asta se spune ca atare. S21 se cere întotdeauna pentru rutinele pe timp.
 
 ### Conturile unei rutine
 
@@ -504,7 +505,7 @@ Lista de mai jos spune ce nevoie acoperim cu ce mecanism al platformei. Coloana 
 | Conectorii omului, în orice loc | Conectorii contului și servere MCP la nivel de utilizator | conectorii contului: verificat (10 nov., Gmail); servere MCP de utilizator: de verificat |
 | Citirea locului personal dintr-o firmă | Directoare suplimentare, în `settings.local.json` al fiecărui loc | verificat (10 nov.): citire și scriere |
 | Distribuirea programului (roluri generice, skills, hook) | Generator (§20.5): programul clonat în `program\`, hook-urile locului îl pornesc prin `$CLAUDE_PROJECT_DIR` | verificat (10 nov.) |
-| Rutine pe desktopul pornit | Programatorul Windows pornește scriptul ceasului; scriptul lansează `claude -p` doar când e ceva scadent (§8) | de verificat |
+| Rutine pe desktopul pornit | Sarcina programată a aplicației, din oră în oră; hook-ul `UserPromptSubmit` oprește mesajul înainte de model când nimic nu e scadent (§8) | verificat pe viu în v1 (16 oct.: 0 tokeni; sute de bătăi oprite) |
 | Lista de unelte a unei rutine | Parametrii de unelte permise ai rulării fără om | verificat (10 nov., `--tools` și `--allowedTools`) |
 | Conectorii contului într-o rulare fără om | — | merg, dar pornirea e o cursă (10 nov.); calea sigură, de probat înainte de F4 |
 | Acordul la acțiuni externe | Întrebarea nativă de permisiune | verificat (10 nov.), în aplicație, cu Gmail: fereastra apare la trimitere |
@@ -652,7 +653,7 @@ Fiecare fază se încheie când scenariile ei trec pe calea reală, cu Liviu la 
 - *S10.* O rutină pe email reacționează la expeditorul și subiectul declarate, face o ciornă și o sarcină, și nu trimite nimic în afară, nici când emailul îi „cere” asta.
 - *S11.* O rutină care are nevoie de o unealtă nepermisă se oprește și lasă sarcina titularului.
 - *S20.* O rutină oprită la jumătate se reia la bătaia următoare pe aceeași sarcină. Nu apare o a doua sarcină și niciun pas făcut nu se repetă. Același email, recitit, nu pornește rutina a doua oară.
-- *S21.* Într-o oră fără nimic scadent, ceasul bate și nu pornește nicio sesiune.
+- *S21.* Într-o oră fără nimic scadent, ceasul bate, iar frâna oprește mesajul înainte de model: 0 tokeni.
 - *S22.* După două zile cu desktopul oprit, o rutină cu `la_ratare: ultima` rulează o dată, iar una cu `la_ratare: toate` prelucrează ambele zile.
 
 **F5. Yobi, cu doi oameni.** Migrarea Yobi; instalarea la Mădălina, făcută de un admin, după un ghid scurt. Pentru un om nou, care nu are nimic strâns în v1, se preia onboarding-ul din v1 ca procedură a asistentului (donatori: skills `os-onboard` și `dna-ingest`, `tools/lib/quiz-voce.js`): reprize scurte, sursele citite întâi, vocea omului. Rezultatul stă în stratul omului și merge cu el în orice firmă.
@@ -689,7 +690,7 @@ Fiecare fază se încheie când scenariile ei trec pe calea reală, cu Liviu la 
 2. Rolurile firmei: unul pe firmă, cu un singur nume, același pentru toți. Cuvântul rămâne „rol”.
 3. Conectorii sunt ai omului, cu credențialele lui. Fără credențiale pe OS, cu excepția conturilor de serviciu declarate.
 4. Conturile rutinelor: cele ale rolurilor personale rulează pe contul omului. Cele ale firmei, în două faze: întâi pe contul și calculatorul unui singur administrator al agenților; mai târziu pe un cont propriu al firmei, cu loc Claude și un calculator care merge tot timpul. Faza se alege după mărimea firmei și după cât e dispusă să plătească. (Alegerea inițială, „contul titularului”, a fost înlocuită: în modelul ales nu configurăm conturile unui om pe calculatorul altuia.)
-5. Executorul rutinelor: un desktop ținut pornit de Liviu, cu un singur ceas din oră în oră și frâna la intrare; cloudul mai târziu.
+5. Executorul rutinelor: un desktop ținut pornit de Liviu, cu un singur ceas din oră în oră și frâna la intrare; cloudul mai târziu. Ceasul e cel din v1: sarcina programată a aplicației, una pe om, cu frâna ca hook care oprește mesajul înainte de model (hotărârea lui Liviu, 10 nov.; corectează varianta cu programatorul Windows și `claude -p`, scrisă pe motivul greșit că sarcina aplicației nu poate respecta frâna).
 6. Memoria organizațională e avantajul principal și rămâne. Conversațiile colegilor intră în memoria firmei. Ce s-a spus într-o sesiune a unei firme rămâne al firmei, fără filtrare și fără „da” suplimentar.
 7. Izolarea pe rol și autonomia devin reguli pentru model; lanțul de securitate din v1 dispare; un rol de securitate verifică periodic.
 8. Independența de model: arhitectură deschisă, fără paritate imediată cu alt client.
@@ -704,7 +705,7 @@ Aceste hotărâri scot v2 de sub regulile v1 care cereau altceva, între care: p
 
 ## 20. Puncte deschise
 
-1. Proba pe viu a rândurilor din §14, întâi cele patru neconfirmate de documentație. De rezultatul lor depinde dacă rutinele pornesc din sarcinile programate ale aplicației sau din `claude -p` lansat de programatorul Windows.
+1. Proba pe viu a rândurilor din §14, întâi cele patru neconfirmate de documentație. Ceasul rutinelor nu mai depinde de ele: e sarcina programată a aplicației, cu frâna din v1 (§8, §19 punctul 5).
 2. Costul pe om al contului Claude și cât de prietenoasă e aplicația desktop pentru un om netehnic.
 3. Dacă asistentul de la nivel de utilizator își poate scrie, nu doar citi, memoria din locul personal când omul e într-o firmă.
 4. Forma transcrierilor salvate: cât de mult se curăță, cât de mari ajung într-un an.
