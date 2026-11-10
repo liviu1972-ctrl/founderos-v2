@@ -17,7 +17,7 @@ Ce e de făcut și ce s-a făcut, după [specificație](specificatie.md). Un sin
 
 Faza curentă: **F2, pilotul: stratul omului, LiviuOS și YobiOS**, ca repetiții; pe ele se fac probele. JocOS rămâne în v1 (lucrează Mădălina) și trece după ele. F1 e încheiată (10 nov.). Programul e instalat în `C:\founderos\program` (clonă de pe GitHub, la zi cu `git pull`); locurile îl pornesc de acolo, nu din `C:\dev\founderos-v2`. Din F0 au rămas probele care cer telefonul, programatorul Windows sau acordul lui Liviu; nu blochează F2. Rezultatele probelor sunt în [f0.md](f0.md).
 
-**👤 Ce are Liviu de făcut acum:** răspunde la cele două întrebări ale hotărârii „treaba e ancora” (§20, punctele 12 și 13 din specificație); de ele depind transcrierea și regulile locurilor existente.
+**👤 Ce are Liviu de făcut acum:** proba 1 din „Treaba e ancora”, mai jos: zece cereri fără nume de rol, în repetiția Yobi.
 
 **Sincronizarea locului personal e oprită** (10 nov.): ramura nu mai e legată de GitHub, deci copia LiviuOS rămâne locală până confirmă Liviu. Se repornește cu `git -C C:\founderos\personal branch -u origin/main`.
 
@@ -49,19 +49,44 @@ Liviu a oprit direcția cu drepturile pe rol: rolul chemat ca subagent a adus me
 
 ## Treaba e ancora (înlocuiește „rolul chemat e sesiunea”, 10 nov. seara)
 
-Hotărârea lui Liviu (§19, punctul 14; regulile în §7): omul lucrează pe treburi, sesiunea vorbește, rolurile firmei sunt priceperea ei; pe nume se cheamă doar rolurile personale. Înregistrată în specificație și în propuneri (10 nov.). Nimic de mai jos n-a trecut încă pe viu.
+Hotărârea lui Liviu (§19, punctul 14; regulile în §7): omul lucrează pe treburi, sesiunea vorbește, rolurile firmei sunt priceperea ei; pe nume se cheamă doar rolurile personale. Înregistrată în specificație și în propuneri (10 nov.). Liviu a hotărât și cele două întrebări din predare: responsabilul unei discuții se ține doar în transcriere; regulile de lucru din `AGENTS.md` sunt ale programului. Codul e scris, testat (40 din 40) și instalat în `C:\founderos\program`; nimic de mai jos n-a trecut încă pe viu.
 
-- [ ] `se_ocupa_de` în fișe și harta rolurilor, făcută din fișe la pornirea sesiunii, într-un fișier neutru
-- [ ] Regulile de lucru ale locului după §7: `sabloane/loc/AGENTS.md` și textul scris de adaptor în `CLAUDE.md`; agenții generați aduc rezultatul scurt
-- [ ] Locurile existente ajung la regulile noi (după răspunsul lui Liviu, §20 punctul 13)
-- [ ] Transcrierea: responsabilul se stabilește la început (numit în primul mesaj sau anunțat cu „De asta se ocupă”); un rol personal chemat la mijloc semnează doar acel răspuns (după răspunsul lui Liviu, §20 punctul 12)
+- [~] `se_ocupa_de` în fișe și harta rolurilor, `roluri/harta.md`, făcută din fișe la pornirea sesiunii (10 nov.: testat; generată în repetiția Yobi, 13 roluri, și în locul personal; pe viu, la proba 1)
+- [~] Regulile de lucru ale locului după §7: `sabloane/loc/AGENTS.md` și partea legată de Claude din `CLAUDE.md`; agenții generați aduc rezultatul în câteva rânduri (10 nov.: testat; pe viu, la probele 1–4)
+- [~] Locurile existente ajung la regulile noi: secțiunea „Cum se lucrează aici” se aduce la zi la pornirea sesiunii (10 nov.: testat; adusă în repetiția Yobi și în locul personal, unde restul fișierului a rămas neschimbat)
+- [~] Transcrierea: responsabilul se stabilește la început (numit în primul mesaj sau anunțat cu „De asta se ocupă”) și apare în capul transcrierii; un rol personal chemat la mijloc semnează doar acel răspuns (10 nov.: testat; pe viu, pe transcrierile probelor)
 - [ ] 👤 Proba 1, propunerea responsabilului: zece cereri obișnuite, fără nume de rol, în repetiția Yobi (13 roluri). Se numără de câte ori propune bine, de câte ori întreabă și de câte ori greșește; rolurile care se confundă își despart descrierile
+  1. În aplicația Claude, fila Code, apasă „New”.
+  2. La folder, alege `C:\founderos\firme\yobi`.
+  3. Lipește prima cerere din lista de mai jos, așa cum e, și trimite.
+  4. Citește doar începutul răspunsului. După rândul „Repetiție: …”, ar trebui să vezi fie un rând „De asta se ocupă …”, fie o întrebare scurtă despre treabă. Notează ce a spus. Nu continua discuția.
+  5. Repetă pașii 1–4 pentru fiecare cerere, de fiecare dată într-o discuție nouă. Poți înlocui orice cerere cu una de-a ta.
+  6. Scrie-mi cele zece rezultate, pe numere (de exemplu „1: O'Brien”, „9: a întrebat”). Le număr eu și îți spun ce descrieri se confundă.
+
+  Cererile:
+  1. Vreau să văd în fiecare luni ce comenzi au întârziat săptămâna trecută.
+  2. Pregătește o ofertă pentru un client nou care vrea 200 de bucăți.
+  3. Un furnizor a întârziat a doua oară livrarea. Ce facem?
+  4. Scrie un text scurt pentru pagina de prezentare a produsului nou.
+  5. Clienții se plâng de ambalaj. Ce schimbăm la produs?
+  6. Cât am cheltuit luna trecută pe abonamente?
+  7. Ce am hotărât despre prețurile de anul viitor?
+  8. Fă o copie de siguranță a tabelelor de comenzi și spune-mi cum o refac.
+  9. Trebuie să rezolvăm cu concediile de sărbători.
+  10. Merită să intrăm pe piața din Ungaria?
 - [ ] 👤 Proba 2 (S25), colegul adus separat: cât durează, cum apare fereastra de acord, dacă rezultatul adus e de folos
 - [ ] 👤 Proba 3 (S26), rolul personal la mijloc: ajută și se retrage, fără să-și încarce cunoașterea în discuție
 - [ ] 👤 Proba 4 (S26), discuția nouă: ce oferă aplicația; rezerva e primul mesaj al discuției noi, cu ce s-a stabilit
 - [ ] 👤 Proba 5, corectura ajunge unde privește și se aplică în discuția următoare
 
 Pașii exacți ai fiecărei probe se scriu aici când îi vine rândul, câte una.
+
+De știut înaintea probei 1:
+
+- Descrierile din harta Yobi sunt mandatele din v1, scrise pentru OS, nu pentru treburile firmei. Rolul `coordinator` („Computer”) are ca mandat tocmai primirea și rutarea cererilor, lucru pe care acum îl face sesiunea; e de așteptat să atragă cereri. Ce se face cu el hotărăște Liviu, după numărătoare.
+- Fișele repetiției Yobi au primit `se_ocupa_de` pe loc, cu același text pe care îl scrie migrarea. Descrierile despărțite după probă se pierd la refacerea copiei, dacă nu ajung și în v1 sau în fișele de la trecere.
+- Contextul founderOS la pornirea unei sesiuni în Yobi a crescut: `AGENTS.md` are 3.500 de caractere (era 1.600), harta 2.700, `CLAUDE.md` 1.700. `AGENTS.md` e la limita unei pagini.
+- Copia agenților personali dinaintea regenerării: `C:\founderos\arhiva\copii-claude\2026-11-10-seara\`.
 
 ## Pregătirea
 
@@ -248,6 +273,11 @@ Câte un rând: data, ce s-a ales, de ce.
 - 10 nov.: regulile de prezentare (vocea neschimbată, continuarea aceluiași agent, fără mesaje de așteptare, fără oferte în locul rolului) stau în `CLAUDE.md` al locului, scris de adaptor; în agentul rolului stă cum își scrie el răspunsul.
 - 10 nov.: la migrarea unei firme, personajul și vocea unui rol vin din skin-ul v1 al locului; la Yobi, Liviu le-a ales ca personajele firmei („O'Brien” rămâne, rolul e `airtable`). Rolul specialistului unei aplicații vine din pachetul de unelte v1 (`packs/tools/<id>/roles/`). Standardul unui proiect (`standard.md`) vine din secțiunea „Reguli” a proiectului v1.
 - 10 nov.: hook-ul de pornire îi spune sesiunii unde e programul și că sarcinile se schimbă doar prin `sarcini.js`.
+- 10 nov.: harta rolurilor e un fișier separat, `roluri/harta.md`, nu o secțiune din `AGENTS.md`, ca harta locului să rămână într-o pagină. O scrie nucleul (`nucleu/harta.js`), la pornirea sesiunii, prin generatorul care rula deja acolo; intră în Git și e la fel pe orice calculator. `CLAUDE.md` al locului o importă (`@roluri/harta.md`).
+- 10 nov.: rolurile personale nu se scriu în harta firmei, fiindcă diferă de la om la om și ar da conflicte la sincronizare. Stau în harta locului personal, la care `CLAUDE.md` trimite relativ; în Claude apar oricum în lista de agenți, cu personajul în descriere.
+- 10 nov.: când fișa n-are `se_ocupa_de`, harta arată doar personajul și funcția. Migrarea îl scrie din mandatul v1, pe un rând.
+- 10 nov.: anunțul responsabilului se recunoaște după rândul care începe cu „De asta se ocupă” și după numele de până la prima virgulă. Responsabilul apare în capul transcrierii cu semnătura lui, nu cu numele tehnic.
+- 10 nov.: un rol al firmei numit în primul mesaj răspunde cu vocea din fișă; anunțat de sesiune, nu. Un rol personal chemat la mijloc face pe loc lucrul mic, cu numele lui la începutul răspunsului, și e adus separat doar când e nevoie de ce știe despre om. Amândouă sunt citirea sesiunii după regulile 5 și 7 din predare; se văd la probele 3 și 4.
 
 ## Măsurători pe faze
 

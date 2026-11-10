@@ -123,12 +123,13 @@ Aceeași pentru locul personal și pentru o firmă. Locul personal e o „firmă
 
 ```
 <loc>\
-  AGENTS.md          harta locului, cel mult o pagină (neutră față de model)
-  CLAUDE.md          @AGENTS.md și regulile rolurilor chemate pe nume, scrise de adaptor, fără căi de calculator
+  AGENTS.md          harta locului, cel mult o pagină (neutră față de model); secțiunea „Cum se lucrează aici” e a programului (§7)
+  CLAUDE.md          @AGENTS.md, lista rolurilor și partea legată de Claude a regulilor, scrise de adaptor, fără căi de calculator
   loc.yaml           nume, fel (personal | firma), limba, administratorul agenților și faza (§8); la o repetiție, `repetitie: true` și sursa din v1 (§16)
   reguli.md          regulamentul locului, cel mult o pagină
   membri.yaml        oamenii și nivelul fiecăruia (admin | standard | citire)
   roluri\
+    harta.md         lista rolurilor, făcută din fișe la pornirea sesiunii (§7)
     <id>\
       fisa.md        mandatul, ce are voie, titularul
       caiet.md       ce a învățat rolul (se poate împărți în mai multe fișiere)
@@ -210,7 +211,9 @@ Rolul e voce, cunoștințe și proceduri. Uneltele și limitele sunt ale omului,
   3. **Lucrurile mici le face sesiunea**, cu conectorii omului (un email căutat, o dată verificată), fără să încarce vreun rol. Un coleg, adică alt rol al locului, se aduce separat doar când e nevoie de priceperea lui sau când bucata e grea. Lucrează în contextul lui și aduce rezultatul în câteva rânduri; cunoașterea lui nu intră în discuție. Agentul generat al unui rol e pentru asemenea bucăți de muncă delegată, nu pentru conversație.
   4. **Rolurile personale se cheamă pe nume, oriunde.** O discuție începută cu „Janice, …” e discuția ei. Un rol personal chemat în mijlocul altei discuții ajută, semnează acel răspuns și se retrage; discuția rămâne a responsabilului.
   5. **Personajul și vocea sunt un strat ales de om.** Sistemul merge întreg și pentru cine nu rostește niciun nume.
-- **Harta rolurilor.** Ca să poată propune responsabilul, sesiunea are mereu în față lista rolurilor locului: personajul, funcția și `se_ocupa_de`. Lista se face din fișe, e la zi la pornirea fiecărei sesiuni și stă într-un fișier neutru al locului, fără căi de calculator. Rolurile personale ale omului de față vin din locul lui personal. Descrierile se scriu distinct: alegerea se strică atunci când două roluri seamănă, nu doar când sunt multe.
+- **Harta rolurilor.** Ca să poată propune responsabilul, sesiunea are mereu în față lista rolurilor locului: personajul, funcția și `se_ocupa_de`. Lista se face din fișe, e la zi la pornirea fiecărei sesiuni și stă într-un fișier neutru al locului, `roluri/harta.md`, fără căi de calculator. Rolurile personale ale omului de față sunt în harta locului lui personal. Descrierile se scriu distinct: alegerea se strică atunci când două roluri seamănă, nu doar când sunt multe.
+- **Responsabilul unei discuții se ține doar în transcriere** (hotărârea lui Liviu, 10 nov.): conversia îl recunoaște după rolul numit în primul mesaj sau după rândul „De asta se ocupă”, îl scrie în capul transcrierii (`responsabil:`) și semnează cu el răspunsurile. Un rol personal chemat la mijloc semnează doar acel răspuns. Sarcina și lucrarea au `responsabil` al lor.
+- **Regulile de lucru sunt ale programului** (hotărârea lui Liviu, 10 nov.): secțiunea „Cum se lucrează aici” din `AGENTS.md` al fiecărui loc se aduce la zi din șablonul programului, la pornirea sesiunii. Așa ajung la ele și locurile făcute înainte. Restul fișierului e al locului; regulile proprii locului stau în `reguli.md`.
 - **Acțiunile** au nume scurte, comune: `citeste-email`, `organizeaza-email`, `scrie-ciorne`, `trimite-email`, `citeste-calendar`, `scrie-calendar`, `citeste-drive`, `scrie-drive`, `partajeaza`, `sterge`, `sterge-definitiv`, `trimite-whatsapp`. Programul ține o singură hartă de la aceste nume la uneltele conectorilor. Un nume care nu e în hartă rămâne îndrumare pentru model.
 - **Limitele tehnice sunt ale omului**, în `personal\drepturi.yaml` (§5): `permite`, `intreaba` (fereastra de acord a aplicației) și `refuza`, pe acțiuni. Adaptorul le scrie ca reguli native în `.claude/settings.local.json` din fiecare loc v2 al omului, care nu intră în Git. Doar „întreabă” și „refuză” devin reguli, cu numele generic de server (`mcp__*__send_message`), care țin și după o reconectare; lista „permite” rămâne text, ca omul să vadă ce e normal să treacă. Ce nu e la „întreabă” sau „refuză” trece după modul sesiunii; la un conector nou, acțiunile lui de trimitere și ștergere se adaugă la „întreabă”.
 - **Ce a aprobat omul din aplicație rămâne.** Adaptorul își înlocuiește doar regulile scrise de el data trecută.
@@ -492,7 +495,10 @@ Lista de mai jos spune ce nevoie acoperim cu ce mecanism al platformei. Coloana 
 | Nevoie | Mecanism vizat | Stare |
 |---|---|---|
 | Rolurile firmei, disponibile în folderul ei | Agenți și skills de proiect, în `.claude/` al locului | verificat (10 nov., S1, în aplicație) |
-| Rolurile personale, în orice loc | Agent la nivel de utilizator, `~/.claude/agents/personal-<functie>.md` | verificat (10 nov.); din 10 nov. sesiunea devine rolul, agentul e doar pentru muncă delegată |
+| Rolurile personale, în orice loc | Agent la nivel de utilizator, `~/.claude/agents/personal-<functie>.md` | verificat (10 nov.); agentul e doar pentru muncă delegată, iar rolul chemat pe nume la începutul discuției e purtat de sesiune (§7) |
+| Lista rolurilor, mereu în fața sesiunii | `roluri/harta.md`, importată din `CLAUDE.md` al locului | de verificat (proba 1 din progres) |
+| Colegul adus separat | Agentul de proiect al rolului, pornit de sesiune pentru o bucată de muncă | de verificat (S25) |
+| Discuția nouă, cu ce s-a stabilit | Unealta aplicației pentru sesiuni noi; rezerva: primul mesaj al discuției noi, dat omului | de verificat (S26) |
 | Un rol chemat pe personaj („Janice, …”) | Personajul în descrierea agentului | verificat în F0 (10 nov.), în sesiune și cu `claude -p --agent` |
 | Cine sunt, în orice loc | `~/.claude/CLAUDE.md` | verificat (10 nov.) |
 | Conectorii omului, în orice loc | Conectorii contului și servere MCP la nivel de utilizator | conectorii contului: verificat (10 nov., Gmail); servere MCP de utilizator: de verificat |
@@ -709,9 +715,6 @@ Aceste hotărâri scot v2 de sub regulile v1 care cereau altceva, între care: p
 9. Pentru fiecare firmă: există o adresă comună pentru rutinele pe email sau se folosește redirecționarea?
 10. Faza 2: cum se găzduiește contul agenților (un calculator dedicat, un al doilea utilizator Windows pe un calculator existent sau rutinele în cloud ale acelui cont). Nu se construiește până când o firmă nu trece în faza 2; în F0 se notează doar ce e posibil.
 11. Un om care e administratorul agenților în două firme: un singur calculator și un singur ceas pentru amândouă.
-12. Unde se ține responsabilul unei discuții care nu e încă sarcină sau lucrare (§7). Varianta fără nimic nou: doar în transcriere, prin anunț; sarcina și lucrarea au deja `responsabil`. Întrebat Liviu la 10 nov.
-13. Cum ajung locurile existente la regulile noi din `AGENTS.md`, care se copiază la crearea locului și nu se regenerează. Întrebat Liviu la 10 nov.
-
 ## 21. Ce nu se face
 
 Lista e aici ca un model nou să nu „îmbunătățească” specificația cu lucruri deja respinse. Fiecare a fost discutat și lăsat deoparte. Redeschiderea oricăruia cere acordul lui Liviu.
