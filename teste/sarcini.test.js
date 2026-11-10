@@ -153,3 +153,21 @@ test('sarcina de împăcare: una singură pentru aceleași variante', () => {
   assert.match(a.pasi[0].text, /nota\.varianta-madalina/);
   assert.strictEqual(s.sarcinaImpacare(loc, [], 'madalina'), null);
 });
+
+test('un rol personal scrie în sarcina firmei cu referința tehnică și semnează cu personajul', () => {
+  const radacina = fs.mkdtempSync(path.join(os.tmpdir(), 'founderos-semnatura-'));
+  const fisa = path.join(radacina, 'personal', 'roluri', 'personal-asistent');
+  fs.mkdirSync(fisa, { recursive: true });
+  fs.writeFileSync(path.join(fisa, 'fisa.md'), '---\nid: personal-asistent\npersonaj: "Janice Rand"\nsemneaza: "Janice (asistenta lui Liviu)"\n---\n');
+  const firma = path.join(radacina, 'firme', 'yobi');
+  fs.mkdirSync(path.join(firma, '.git'), { recursive: true });
+  process.env.FOUNDEROS_OM = 'Liviu';
+  const { main } = require('../sarcini');
+  const S = main(['creeaza', JSON.stringify({ titlu: 'Comanda', responsabil: 'om:liviu', de: 'rol:personal-asistent' }), '--loc', firma]);
+  assert.strictEqual(S.creataDe, 'asistent:liviu');
+  const C = main(['contribuie', S.id, JSON.stringify({ rezumat: 'Am pregătit ciorna.', de: 'rol:personal-asistent' }), '--loc', firma]);
+  assert.strictEqual(C.contributii[0].actor, 'asistent:liviu');
+  const text = fs.readFileSync(path.join(firma, C.cale), 'utf8');
+  assert.match(text, /Janice \(asistenta lui Liviu\) \(gata\): Am pregătit ciorna\./);
+  assert.doesNotMatch(text, /personal-asistent/);
+});

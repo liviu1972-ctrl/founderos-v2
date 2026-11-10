@@ -139,10 +139,11 @@ function scrie(loc, S, vecheCale) {
 
 // ---------- Actorul și istoricul ----------
 
-// A = { de: 'om:liviu' | 'rol:ssm' | 'sistem', client, sesiune, rol }
+// A = { de: 'om:liviu' | 'rol:ssm' | 'asistent:liviu' | 'sistem', client, sesiune, rol, semnatura }
+// `semnatura` e numele pentru textele citite de om („Janice (asistenta lui Liviu)”); `de` rămâne referința tehnică.
 function actor(A = {}) {
   if (A.de !== 'sistem' && !ACTOR.test(String(A.de))) throw eroare('validare', `Cine scrie trebuie să fie „om:<id>”, „rol:<id>” sau „sistem”, nu „${A.de}”.`);
-  return { de: A.de, client: A.client || null, sesiune: A.sesiune || null, rol: A.rol || null };
+  return { de: A.de, client: A.client || null, sesiune: A.sesiune || null, rol: A.rol || null, semnatura: A.semnatura || null };
 }
 
 function eveniment(S, tip, ce, A) {
@@ -279,7 +280,7 @@ function contribuie(loc, id, input, A) {
     S.contributii.push({ id: `c${aleator(9)}`, la: moment(), actor: a.de, executie: { client: a.client || 'chat', sesiune: a.sesiune, agent: input.agent || null },
       dovada: 'declarata', rezumat: String(input.rezumat).trim(), stare, pas: input.pas || null, materiale: input.materiale || [],
       amprentaCerere: sha(stabil({ titlu: S.titlu, descriere: S.descriere || '', criteriu: S.criteriu || null })).slice(0, 12) });
-    return [['contributie', `${a.de} (${stare}): ${String(input.rezumat).trim()}`]];
+    return [['contributie', `${a.semnatura || a.de} (${stare}): ${String(input.rezumat).trim()}`]];
   });
 }
 

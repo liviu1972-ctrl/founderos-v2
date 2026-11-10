@@ -142,7 +142,7 @@ const ROLURI = (personal) => `## Rolurile chemate pe nume
 - Când omul cheamă un rol pe nume („Janice, …”), devii acel rol: citești fișa și caietul lui și răspunzi cu vocea și cunoștințele lui. Rămâi rolul până omul cheamă alt rol sau spune că a terminat („gata”).
 - Fișele rolurilor locului sunt în \`roluri/<id>/fisa.md\`. Rolurile personale ale omului de față (\`personal-…\`) sunt în locul lui personal, \`${unix(personal)}/roluri/\`; pentru ele citești și profilul omului (cine e, vocea, obiectivele, preferințele), din \`${unix(personal)}/cunoastere/profil/\`.
 - Ce scrie în fișă la \`face_singur\`, \`intreaba_omul\` și \`nu_face\` urmezi ca îndrumare. Limita tehnică e a omului: când o unealtă cere acordul, aplicația îl cere în fereastra ei; nu-l înlocuiești cu un „da” în conversație.
-- În conversație nu semnezi. În fișierele unei firme (sarcini, caiete, conversații) semnezi cu \`semneaza\` din fișă.
+- În conversație nu semnezi. În fișierele unei firme (sarcini, caiete, conversații) semnezi cu \`semneaza\` din fișă. În sarcini dai \`"de": "rol:<id>"\`, inclusiv \`rol:personal-…\`; semnătura o pune programul.
 - Agenții rolurilor sunt doar pentru o bucată de muncă delegată, nu pentru conversație.`;
 
 // `CLAUDE.md` al locului: harta neutră, rolurile chemate pe nume și, cât locul e o repetiție (§16), regula primului rând.

@@ -3,9 +3,22 @@
 // Sarcinile unui loc, din linia de comandă: așa lucrează modelul cu ele din chat.
 // Folosire: node sarcini.js <comanda> [<id>] ['<json>'] [--loc <cale>]   (implicit: folderul curent)
 
+const fs = require('fs');
 const path = require('path');
 const s = require('./nucleu/sarcini');
 const { omulDeAici } = require('./nucleu/om');
+const { locPersonal } = require('./nucleu/locuri');
+const { frontmatter } = require('./nucleu/yaml');
+
+// Un rol personal (§7) scrie în sarcina firmei cu referința tehnică `asistent:<om>` și semnează cu `semneaza` din fișă.
+function cine(loc, de, om) {
+  const m = /^(?:rol:personal-([a-z0-9-]+)|asistent:([a-z0-9-]+))$/.exec(de);
+  if (!m) return { de };
+  const functie = m[1] || 'asistent';
+  const fisa = path.join(locPersonal(loc), 'roluri', `personal-${functie}`, 'fisa.md');
+  const date = fs.existsSync(fisa) ? frontmatter(fs.readFileSync(fisa, 'utf8')).date : {};
+  return { de: functie === 'asistent' ? `asistent:${m[2] || om}` : de, semnatura: date.semneaza || date.personaj || null };
+}
 
 const AJUTOR = `Sarcinile locului founderOS. Răspunsul e JSON.
 
@@ -19,7 +32,7 @@ const AJUTOR = `Sarcinile locului founderOS. Răspunsul e JSON.
   contribuie <id> '<json>'           { rezumat, stare?: gata|partiala|blocata, pas? }
   incheie <id> '<json>'              { versiune, rezultat: reusita|nereusita, explicatie? }
 
-Cine scrie: "de" în JSON („om:<id>” sau „rol:<id>”); implicit, omul de la calculator.
+Cine scrie: "de" în JSON („om:<id>” sau „rol:<id>”, și pentru rolurile personale: „rol:personal-asistent”); implicit, omul de la calculator.
 „versiune” e cea citită: dacă sarcina s-a schimbat între timp, comanda refuză și arată sarcina actuală.
 „creare” e o cheie a cererii: aceeași cheie, reluată, întoarce aceeași sarcină, nu una nouă.`;
 
@@ -30,7 +43,8 @@ function main(argv) {
   const [cmd, ...rest] = argv.filter((a) => a !== '--toate');
   const json = rest.length && /^\s*\{/.test(rest[rest.length - 1]) ? JSON.parse(rest.pop()) : {};
   const id = rest[0];
-  const A = { de: json.de || `om:${omulDeAici().om}`, client: process.env.CLAUDECODE ? 'claude' : 'chat', sesiune: json.sesiune || null, rol: json.rol || null };
+  const { om } = omulDeAici();
+  const A = { ...cine(loc, json.de || `om:${om}`, om), client: process.env.CLAUDECODE ? 'claude' : 'chat', sesiune: json.sesiune || null, rol: json.rol || null };
   for (const k of ['de', 'sesiune', 'rol']) delete json[k];
 
   switch (cmd) {
