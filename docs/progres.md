@@ -15,7 +15,7 @@ Ce e de făcut și ce s-a făcut, după [specificație](specificatie.md). Un sin
 
 ## Unde suntem
 
-Faza curentă: **F2, pilotul: stratul omului și JocOS**. F1 e încheiată (10 nov.). Programul e instalat în `C:ounderosprogram` (clonă de pe GitHub, la zi cu `git pull`); locurile îl pornesc de acolo, nu din `C:devounderos-v2`. Din F0 au rămas probele care cer telefonul, programatorul Windows sau acordul lui Liviu; nu blochează F2. Rezultatele probelor sunt în [f0.md](f0.md).
+Faza curentă: **F2, pilotul: stratul omului și JocOS**. F1 e încheiată (10 nov.). Programul e instalat în `C:\founderos\program` (clonă de pe GitHub, la zi cu `git pull`); locurile îl pornesc de acolo, nu din `C:\dev\founderos-v2`. Din F0 au rămas probele care cer telefonul, programatorul Windows sau acordul lui Liviu; nu blochează F2. Rezultatele probelor sunt în [f0.md](f0.md).
 
 **👤 Ce are Liviu de făcut acum:** nimic blocant; sesiunea continuă F2.
 

@@ -490,7 +490,7 @@ Lista de mai jos spune ce nevoie acoperim cu ce mecanism al platformei. Coloana 
 | Cine sunt, în orice loc | `~/.claude/CLAUDE.md` | verificat (10 nov.) |
 | Conectorii omului, în orice loc | Conectorii contului și servere MCP la nivel de utilizator | conectorii contului: verificat (10 nov., Gmail); servere MCP de utilizator: de verificat |
 | Citirea locului personal dintr-o firmă | Directoare suplimentare, în `settings.local.json` al fiecărui loc | verificat (10 nov.): citire și scriere |
-| Distribuirea programului (roluri generice, skills, hook) | Generator (§20.5): programul clonat în `program`, hook-urile locului îl pornesc prin `$CLAUDE_PROJECT_DIR` | verificat (10 nov.) |
+| Distribuirea programului (roluri generice, skills, hook) | Generator (§20.5): programul clonat în `program\`, hook-urile locului îl pornesc prin `$CLAUDE_PROJECT_DIR` | verificat (10 nov.) |
 | Rutine pe desktopul pornit | Programatorul Windows pornește scriptul ceasului; scriptul lansează `claude -p` doar când e ceva scadent (§8) | de verificat |
 | Lista de unelte a unei rutine | Parametrii de unelte permise ai rulării fără om | verificat (10 nov., `--tools` și `--allowedTools`) |
 | Conectorii contului într-o rulare fără om | — | merg, dar pornirea e o cursă (10 nov.); calea sigură, de probat înainte de F4 |
