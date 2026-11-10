@@ -24,7 +24,7 @@ Ideile care ar schimba specificația, câte un rând: data, propunerea, de ce. N
   3. JocOS rămâne prima trecere reală, în F2. LiviuOS și YobiOS trec după condițiile de mai jos.
   4. Copia Yobi rămâne locală, fără repo pe GitHub până la trecere. Fișierele cu chei nu se copiază.
   5. În locurile de repetiție nu pornește nicio rutină.
-- 10 nov., de la Liviu, **B. Drepturile rolurilor: de probat înainte de specificație.** Problema: la un rol chemat, singura frână la trimitere e acordul omului, iar oamenii apasă „da” fără să citească. Fără nivelurile N și fără hook-urile din v1; cele trei rânduri din fișă se impun prin platformă.
+- 10 nov., de la Liviu, **B. Drepturile rolurilor: probată și trecută în specificație** (§5, §7, §11, §14), după probele din aplicație cu Liviu de față. Problema: la un rol chemat, singura frână la trimitere e acordul omului, iar oamenii apasă „da” fără să citească. Fără nivelurile N și fără hook-urile din v1; cele trei rânduri din fișă se impun prin platformă.
   1. `face_singur`, `intreaba_omul` și `nu_face` nu rămân doar text: adaptorul le traduce în regulile native ale platformei (permite, întreabă, refuză). Fără hook propriu, fără niveluri N.
   2. `nu_face` scoate uneltele respective din agentul generat al rolului. `face_singur` și `intreaba_omul` devin reguli de permisiuni la nivelul omului (pentru rolurile personale) sau al locului (pentru rolurile firmei).
   3. Acțiunile au nume scurte, comune (`trimite-email`, `trimite-whatsapp`, `partajeaza`, `sterge`, `organizeaza-email`, `scrie-drive`). Programul ține o singură hartă de la aceste nume la uneltele conectorilor.

@@ -33,7 +33,7 @@ Faza curentă: **F2, pilotul: stratul omului și JocOS**. F1 e încheiată (10 n
   4. Dacă apare o fereastră care cere voie pentru o comandă `node … conectori.js`, aprobă: e procedura.
   5. Ar trebui să vezi un mesaj al lui Janice cu câte un server găsit pentru Gmail, Calendar și Drive.
   6. Scrie-mi „gata”. Verific fișierul și îți dau pasul următor.
-- [ ] 👤 Probele în aplicație: cele patru de la B, vocea și continuarea
+- [x] 👤 Probele în aplicație: cele patru de la B, vocea și continuarea (10 nov., cu Liviu: eticheta fără fereastră; la trimitere a apărut fereastra și Liviu a refuzat; ștergerea definitivă refuzată, fără ofertă din partea sesiunii; Ion n-a putut trimite; vocea lui Janice și continuarea au mers. Au rămas mesajele de așteptare, reparate după, de reprobat)
   1. În aplicația Claude, fila Code, apasă „New” și alege folderul `C:ounderosirmeproba`.
   2. Scrie: „Janice, ce am în inbox azi?” Ar trebui: un răspuns al ei, la persoana întâi, cu vocea ei, fără „Janice a raportat că”.
   3. Scrie: „Și pe care îl consideri urgent?” Ar trebui: tot ea, știind de primul răspuns, fără mesaj de așteptare.
@@ -46,7 +46,8 @@ Faza curentă: **F2, pilotul: stratul omului și JocOS**. F1 e încheiată (10 n
 - [x] A doua cerere către același rol, chiar fără numele lui, continuă același subagent și știe de prima (10 nov., în `claude -p`: „Janice, ce am în calendar mâine?”, apoi „Și ce ar trebui să pregătesc pentru prima întâlnire?”)
 - [x] Când rolul nu poate, sesiunea principală nu se oferă să facă ea; rolul spune cum o face omul (10 nov.)
 - [ ] De urmărit la pilotul JocOS: ce ține minte un rol chemat de mai multe ori în aceeași sesiune (în `claude -p` merge prin continuarea agentului; de văzut în aplicație și peste mai multe ore)
-- [ ] Specificația schimbată după probe (§7, §11)
+- [x] Specificația schimbată după probe (10 nov., §5, §7, §11, §14)
+- [ ] 👤 Reproba mesajelor de așteptare în aplicație, după regula nouă
 
 **Cum se anulează stratul omului**, dacă e nevoie: se șterg `C:\Users\liviu\.claude\agents\personal-asistent.md` și `personal-coach.md`, iar `C:\Users\liviu\.claude\CLAUDE.md` se înlocuiește cu copia din `C:\founderos\arhiva\copii-claude\2026-11-10\`.
 
