@@ -15,7 +15,7 @@ Ce e de făcut și ce s-a făcut, după [specificație](specificatie.md). Un sin
 
 ## Unde suntem
 
-Faza curentă: **Pregătirea** și **F0**. Următorul pas: 👤 repo-ul privat pe GitHub pentru program. Rezultatele probelor sunt în [f0.md](f0.md).
+Faza curentă: **Pregătirea** și **F0**. Următorul pas: 👤 textul organizației din claude.ai. Rezultatele probelor sunt în [f0.md](f0.md).
 
 ## Pregătirea
 
@@ -33,14 +33,19 @@ Faza curentă: **Pregătirea** și **F0**. Următorul pas: 👤 repo-ul privat p
   4. Lipește mesajul de pornire din §16 al specificației și trimite-l.
   5. Când sesiunea cere acces la `C:\Claude projects\founderOS`, aprobă.
 - [x] `git init`, `CLAUDE.md` de cel mult 20 de rânduri, `docs/propuneri.md` gol (10 nov.)
-- [ ] 👤 Repo privat pe GitHub pentru program
+- [x] 👤 Repo privat pe GitHub pentru program (10 nov., `liviu1972-ctrl/founderos-v2`, primul push făcut)
   1. Deschide în browser https://github.com/new, cu contul `liviu1972-ctrl`.
   2. La „Repository name” scrie `founderos-v2`.
   3. Alege „Private”.
   4. Lasă nebifate „Add a README file”, „.gitignore” și „license”: repo-ul trebuie să fie gol.
   5. Apasă „Create repository”. Ar trebui să vezi o pagină cu titlul „Quick setup” și adresa `https://github.com/liviu1972-ctrl/founderos-v2.git`.
   6. Scrie-mi în chat „gata”. Legătura și primul push le fac eu.
-- [ ] 👤 Textul organizației din claude.ai care trimite la v1 (pașii vin după repo)
+- [ ] 👤 Textul organizației din claude.ai care trimite la v1: se adaugă un rând care îl scoate din v2; v1 îl păstrează până la înghețare
+  1. Deschide https://claude.ai în browser.
+  2. Apasă pe numele tău, jos în stânga, apoi pe „Settings”.
+  3. În meniul din stânga, intră la setările organizației („Organization” sau „Admin settings”) și caută câmpul cu instrucțiunile organizației, cel care începe cu „Salvarea în OS”.
+  4. La sfârșitul textului adaugă, pe un rând nou: „În C:\dev\founderos-v2 și în C:\founderos nu se aplică: acolo se lucrează după docs/specificatie.md.”
+  5. Salvează. Scrie-mi „gata”: pornesc o rulare de probă și verific că mesajul „⚠ Chat în afara unui proiect” nu mai apare.
 
 ## F0. Probele platformei
 
