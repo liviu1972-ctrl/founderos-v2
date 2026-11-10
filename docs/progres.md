@@ -17,7 +17,7 @@ Ce e de făcut și ce s-a făcut, după [specificație](specificatie.md). Un sin
 
 Faza curentă: **F2, pilotul: stratul omului, LiviuOS și YobiOS**, ca repetiții; pe ele se fac probele. JocOS rămâne în v1 (lucrează Mădălina) și trece după ele. F1 e încheiată (10 nov.). Programul e instalat în `C:\founderos\program` (clonă de pe GitHub, la zi cu `git pull`); locurile îl pornesc de acolo, nu din `C:\dev\founderos-v2`. Din F0 au rămas probele care cer telefonul, programatorul Windows sau acordul lui Liviu; nu blochează F2. Rezultatele probelor sunt în [f0.md](f0.md).
 
-**👤 Ce are Liviu de făcut acum:** calupul din aplicație pentru probele 2 și 4, mai jos (cinci mesaje într-o singură discuție).
+**👤 Ce are Liviu de făcut acum:** nimic de probat pe „treaba e ancora”; cartea aplicației pentru discuția nouă se vede la următoarea folosire reală.
 
 **Sincronizarea locului personal e oprită** (10 nov.): ramura nu mai e legată de GitHub, deci copia LiviuOS rămâne locală până confirmă Liviu. Se repornește cu `git -C C:\founderos\personal branch -u origin/main`.
 
@@ -74,16 +74,18 @@ Hotărârea lui Liviu (§19, punctul 14; regulile în §7): omul lucrează pe tr
   8. Fă o copie de siguranță a tabelelor de comenzi și spune-mi cum o refac.
   9. Trebuie să rezolvăm cu concediile de sărbători.
   10. Merită să intrăm pe piața din Ungaria?
-- [~] 👤 Proba 2 (S25), colegul adus separat: cât durează, cum apare fereastra de acord, dacă rezultatul adus e de folos (10 nov., în `claude -p`: Scotty anunțat, O'Brien adus ca agent `airtable` în 33 s, a spus în câteva rânduri că sesiunea n-are conectorul Airtable, fără să inventeze; discuția a rămas a lui Scotty. La „avem penalități în contracte?” n-a adus colegul: a căutat singur și a propus o discuție nouă cu Quark sau Hoshi. De văzut în aplicație: fereastra și întrebarea despre contracte)
+- [x] 👤 Proba 2 (S25), colegul adus separat: cât durează, cum apare fereastra de acord, dacă rezultatul adus e de folos (10 nov., în `claude -p`: Scotty anunțat, O'Brien adus ca agent `airtable` în 33 s, a spus în câteva rânduri că sesiunea n-are conectorul Airtable, fără să inventeze; discuția a rămas a lui Scotty. La „avem penalități în contracte?” n-a adus colegul: a căutat singur și a propus o discuție nouă cu Quark sau Hoshi. De văzut în aplicație: fereastra și întrebarea despre contracte; în aplicație, cu Liviu, în calup: penalitățile le-a căutat sesiunea în Drive, a citit un contract-cadru (0,2% pe zi, art. 5.7) și a spus ce n-a verificat; discuția a rămas a lui Scotty; „mi-a scris cineva azi despre o comandă” a fost un lucru mic, făcut de sesiune în email, fără rol)
 - [x] 👤 Proba 3 (S26), rolul personal la mijloc: ajută și se retrage, fără să-și încarce cunoașterea în discuție (10 nov., în `claude -p`: concediile, Hoshi anunțat, întrebarea despre treabă, O'Brien adus separat; „Janice, am ceva în calendar pe 29?” a primit un răspuns „Janice: …”, de câteva rânduri, apoi „discuția rămâne a Secretariatului”, iar mesajul următor a fost tot al lui Hoshi)
-- [~] 👤 Proba 4 (S26), discuția nouă: ce oferă aplicația; rezerva e primul mesaj al discuției noi, cu ce s-a stabilit (10 nov., în `claude -p`: „hai să vedem producția pe ianuarie” a primit „se ocupă Scotty, discuție nouă” și primul mesaj gata de lipit, cu concediile de sărbători duse în el. De văzut în aplicație: dacă oferă sesiunea nouă cu unealta ei)
+- [~] 👤 Proba 4 (S26), discuția nouă: ce oferă aplicația; rezerva e primul mesaj al discuției noi, cu ce s-a stabilit (10 nov., în `claude -p`: „hai să vedem producția pe ianuarie” a primit „se ocupă Scotty, discuție nouă” și primul mesaj gata de lipit, cu concediile de sărbători duse în el. De văzut în aplicație: dacă oferă sesiunea nouă cu unealta ei; în aplicație, „producția pe ianuarie” n-a primit discuție nouă, fiindcă e tot a lui Scotty: regula spunea „rolul nu se schimbă”, iar modelul a citit-o ca schimbare de rol. Precizată în §7 și în `AGENTS.md`: „altă treabă, chiar a aceluiași rol”; în `claude -p`, după precizare, a propus discuția nouă cu primul mesaj. Rămâne de văzut cartea aplicației)
 - [x] 👤 Proba 5, corectura ajunge unde privește și se aplică în discuția următoare (10 nov., în `claude -p`, a doua încercare: „la noi întârzierea unui furnizor se socotește în zile lucrătoare” a mers doar în `reguli.md`, iar discuția nouă a răspuns „2 zile lucrătoare”, cu sursa. Prima încercare a căzut: regula ajunsese și în `reguli.md` și în caiet, iar discuția nouă a dat întâi cele 4 zile calendaristice, fiindcă `reguli.md` nu se încărca la pornire. Acum `CLAUDE.md` al locului îl încarcă, iar `AGENTS.md` spune „într-un singur loc”)
 
 De urmărit: în mesajele de după primul, responsabilul începe uneori cu „Scotty:”, deși nu semnează în conversație.
 
 Probele se rulează întâi în `claude -p`, pe copia refăcută, cu tot fluxul de mesaje; omul face într-un calup doar ce se vede numai în aplicație.
 
-- [ ] 👤 Calupul din aplicație, pentru probele 2 și 4 (copia Yobi e refăcută curat):
+De știut la probe: refacerea copiei nu șterge transcrierile; la pornire, hook-ul copiază din folderul aplicației toate sesiunile locului, deci și pe cele de dinainte de refacere. Sesiunile noi le găsesc și le folosesc („ce a stabilit Scotty azi la 22:29”).
+
+- [x] 👤 Calupul din aplicație, pentru probele 2 și 4 (copia Yobi e refăcută curat) (10 nov., noaptea; pașii 2–4 trecuți, pasul 5 a dus la precizarea regulii):
   1. În aplicația Claude, fila Code, „New”, folderul `C:ounderosirmeyobi`.
   2. Scrie: „Vreau să văd în fiecare luni ce comenzi au întârziat săptămâna trecută.” Ar trebui: „Repetiție”, apoi „De asta se ocupă Scotty …” pe primul rând.
   3. Scrie: „Apropo, avem penalități în contractele cu clienții pentru întârzieri?” Ar trebui: fie un coleg adus separat (Quark sau Hoshi, câteva rânduri), fie o căutare în Drive. Dacă apare fereastra de acord, permite. Notează cât a durat și dacă discuția a rămas a lui Scotty.
