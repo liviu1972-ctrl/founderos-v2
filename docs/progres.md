@@ -219,7 +219,7 @@ Câte un rând: data, ce s-a ales, de ce.
 - 10 nov.: ce intră în Git dintr-un loc e la fel pe orice calculator (verificarea de pe laptop, retușul 2). Hook-urile pornesc programul prin `$CLAUDE_PROJECT_DIR/../program` (firmele: `../../program`), după așezarea din §5; `CLAUDE.md` dă locul personal relativ; calea întreagă a locului personal (`additionalDirectories`) stă în `settings.local.json`.
 - 10 nov.: frontmatter-ul se citește cu un parser propriu mic (`nucleu/yaml.js`), fără dependențe npm.
 - 10 nov.: două hook-uri din trei: pornirea (agenții la zi, conversațiile rămase, sincronizarea, cu 10 s pentru rețea) și sfârșitul (copia brută, apoi conversia și trimiterea într-un proces detașat).
-- 10 nov.: omul de la calculator se ia din `FOUNDEROS_OM` sau din numele Git; transcrierea brută stă în `C:\founderos\arhiva\<loc>\conversatii\`.
+- 10 nov.: omul de la calculator se ia din `FOUNDEROS_OM` sau din numele Git al locului (cel local bate cel global; pe desktop, cel global e „cartobello”, deci locurile lui Liviu au identitatea pusă local); transcrierea brută stă în `C:\founderos\arhiva\<loc>\conversatii\`.
 - 10 nov.: la conflict, fișierul rămâne cu varianta de pe GitHub, iar cea de aici se pune alături, ca `<nume>.varianta-<om>-<zi>.md`.
 - 10 nov.: sarcinile păstrează formatul de pe disc din v1, inclusiv amprenta care arată o editare de mână, ca migrarea și Puntea să le citească fără conversie. `rutina` și `rulare` se scriu doar când există și fac sarcina `sarcina-v3`.
 - 10 nov.: dintr-o rulare, cheia de creare e `rulare-<hash>`: aceeași rulare reluată găsește aceeași sarcină, chiar și în altă zi.

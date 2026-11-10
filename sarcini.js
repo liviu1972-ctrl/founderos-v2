@@ -43,7 +43,7 @@ function main(argv) {
   const [cmd, ...rest] = argv.filter((a) => a !== '--toate');
   const json = rest.length && /^\s*\{/.test(rest[rest.length - 1]) ? JSON.parse(rest.pop()) : {};
   const id = rest[0];
-  const { om } = omulDeAici();
+  const { om } = omulDeAici(loc);
   const A = { ...cine(loc, json.de || `om:${om}`, om), client: process.env.CLAUDECODE ? 'claude' : 'chat', sesiune: json.sesiune || null, rol: json.rol || null };
   for (const k of ['de', 'sesiune', 'rol']) delete json[k];
 

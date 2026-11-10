@@ -95,7 +95,7 @@ function main() {
   if (fel === 'dupa-sfarsit') {
     // procesul detașat pornit de „end”
     const loc = process.argv[3];
-    const cine = omulDeAici();
+    const cine = omulDeAici(loc);
     captureazaRamase(loc, cine);
     sincronizeazaSiImpaca(loc, cine, `Conversația din ${new Date().toISOString().slice(0, 10)}, ${cine.numeOm}`, 30000);
     return;
@@ -106,7 +106,7 @@ function main() {
 
   if (fel === 'start') {
     genereaza(loc);
-    const cine = omulDeAici();
+    const cine = omulDeAici(loc);
     if (intrare.transcript_path) copiazaTranscrieri(loc, path.dirname(intrare.transcript_path));
     captureazaRamase(loc, cine);
     const r = sincronizeazaSiImpaca(loc, cine, `Salvare la pornirea sesiunii, ${cine.numeOm}`, 10000);
