@@ -225,6 +225,8 @@ De știut din F3:
 - [ ] Scriptul ceasului: scadențe, frâna la intrare, rulări pierdute; sare locurile de repetiție
 - [ ] 👤 Sarcina programată a ceasului v2, în aplicație, în modul „Auto” (pașii îi dă sesiunea)
 - [ ] Pornirea unei rutine: sarcina rulării, limitele efective, reluarea
+  - Proba 12 (10 nov., noaptea, rutina de concediu din Yobi, pornită ca la (a): `claude -p --agent personal-asistent`, modul „Auto”, mediul curățat, trimitere doar către Liviu): 1) Gmail conectat, a găsit cererea reală din 5 oct.; 2) trimiterea, la „întreabă” în `drepturi.yaml`, a fost refuzată fără fereastră și fără blocaj, iar rutina a spus-o în raport; 3) `--allowedTools` cu unealta exactă nu trece peste „întreabă” din `settings.local.json`; cu `--setting-sources user,project` (fără setările locale ale omului) plus `--allowedTools`, emailul a plecat (de pe liviu1972@gmail.com). Costul unei rulări: 0,30–0,46 USD echivalent API, 19–31 s.
+  - Costul unei verificări de email (punctul 13): o sesiune scurtă pe Opus, 12 s, 0,21 USD echivalent API, ~110.000 de tokeni de context, aproape toți din cache; Haiku, 0,05 USD, dar n-a făcut căutarea.
 - [ ] Rutina pe email
 - [ ] Hook-ul de detectare pentru rutine
 - [ ] S9: rutină pe timp, de la pornire la sarcina închisă
