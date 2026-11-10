@@ -13,6 +13,7 @@ const { capteaza } = require('../../nucleu/conversatii');
 const { sincronizeaza } = require('../../nucleu/sincronizare');
 const { sarcinaImpacare } = require('../../nucleu/sarcini');
 const { omulDeAici } = require('../../nucleu/om');
+const { radacina } = require('../../nucleu/locuri');
 
 const PROGRAM = path.resolve(__dirname, '..', '..').replace(/\\/g, '/');
 
@@ -24,11 +25,6 @@ function sincronizeazaSiImpaca(loc, cine, mesaj, timeoutRetea) {
   return { ...r, impacare: S };
 }
 
-// C:\founderos\firme\yobi → C:\founderos ; C:\founderos\personal → C:\founderos
-function radacina(loc) {
-  const parinte = path.dirname(loc);
-  return path.basename(parinte).toLowerCase() === 'firme' ? path.dirname(parinte) : parinte;
-}
 const dirArhiva = (loc) => path.join(radacina(loc), 'arhiva', path.basename(loc), 'conversatii');
 const sursaRel = (loc, f) => path.relative(radacina(loc), f).split(path.sep).join('/');
 const evidenta = (loc) => path.join(loc, '.git', 'founderos-captate.json');

@@ -15,9 +15,11 @@ Ce e de făcut și ce s-a făcut, după [specificație](specificatie.md). Un sin
 
 ## Unde suntem
 
-Faza curentă: **F1, nucleul**. Pregătirea e încheiată. Din F0 au rămas probele care cer telefonul, programatorul Windows sau acordul lui Liviu; ele nu blochează F1. Rezultatele probelor sunt în [f0.md](f0.md).
+Faza curentă: **F1, nucleul**, aproape încheiată; urmează **F2, JocOS**. Din F0 au rămas probele care cer telefonul, programatorul Windows sau acordul lui Liviu; ele nu blochează F1. Rezultatele probelor sunt în [f0.md](f0.md).
 
-**👤 Ce are Liviu de făcut acum:** nimic. Din F1 a rămas instalarea stratului omului, la sesiune.
+**👤 Ce are Liviu de făcut acum:** repo-ul pe GitHub pentru locul personal (Pregătirea F2, mai jos).
+
+**Cum se anulează stratul omului**, dacă e nevoie: se șterg `C:\Users\liviu\.claude\agents\personal-asistent.md` și `personal-coach.md`, iar `C:\Users\liviu\.claude\CLAUDE.md` se înlocuiește cu copia din `C:\founderos\arhiva\copii-claude\2026-11-10\`.
 
 ## Pregătirea
 
@@ -83,7 +85,7 @@ Rezultatul fiecărei probe se scrie în `docs/f0.md`: versiunea instalată, prob
 - [x] `loc-nou`: un loc creat cu o comandă (10 nov., `node loc-nou.js <cale> --nume … --fel firma --om …`)
 - [x] Adaptorul Claude: rolurile din `roluri/` devin agenți (10 nov., `adaptoare/claude/genereaza.js`; rulează și la pornirea fiecărei sesiuni)
 - [x] Fișa rolului cu `personaj` și `voce`; agentul generat răspunde la personaj (10 nov.)
-- [ ] Instalarea stratului omului: locul personal, rolurile personale (`personal-<functie>`) generate la nivel de utilizator, „cine sunt”, acces la locul personal din orice loc
+- [x] Instalarea stratului omului: locul personal, rolurile personale (`personal-<functie>`) generate la nivel de utilizator, „cine sunt”, acces la locul personal din orice loc (10 nov.: `~/.claude/agents/personal-asistent.md`, `personal-coach.md` și un rând în `~/.claude/CLAUDE.md`, cu copie de siguranță; accesul, în setările fiecărui loc v2. În locul de probă au răspuns Janice și Troi cele noi; în LiviuOS răspunde tot Janice din v1)
 - [x] Operațiile pe sarcini: creare fără dubluri, verificarea versiunii, istoric (10 nov., `nucleu/sarcini.js` și `sarcini.js`; pe viu, Ion a creat și a lucrat o sarcină din chat; toate cele 33 de sarcini v1 se citesc fără conversie)
 - [x] Captarea conversațiilor (10 nov., `nucleu/conversatii.js` și hook-ul de sfârșit; pe viu în locul de probă)
 - [~] Sincronizarea de bază, cu păstrarea ambelor variante (10 nov.: salvare, aducere, trimitere, ambele variante păstrate, testate cu două clone; pe GitHub, la JocOS; la variante rămâne o sarcină de împăcare, una singură pentru aceleași variante)
@@ -99,8 +101,16 @@ Rezultatul fiecărei probe se scrie în `docs/f0.md`: versiunea instalată, prob
 ## F2. Pilotul: stratul omului și JocOS
 
 - [ ] 👤 Conectorii lui Liviu la nivel de utilizator (pașii îi dă sesiunea)
-- [ ] Locul personal `C:\founderos\personal` creat, cu repo propriu; munca din LiviuOS rămâne în v1 până la F7
-- [ ] Rolurile personale ale lui Liviu (`personal-asistent`, `personal-coach` și celelalte personale din v1), cu personajul și vocea copiate din skin-ul `startrek`, fără întrebări noi
+- [~] Locul personal `C:\founderos\personal` creat, cu repo propriu; munca din LiviuOS rămâne în v1 până la F7 (10 nov.: creat, cu repo local; lipsește repo-ul pe GitHub)
+- [ ] 👤 Repo privat pe GitHub pentru locul personal
+  1. Deschide în browser https://github.com/new, cu contul `liviu1972-ctrl`.
+  2. La „Repository name” scrie `founderos-personal-liviu` (sau alt nume, dacă vrei; spune-mi-l).
+  3. Alege „Private”.
+  4. Lasă nebifate „Add a README file”, „.gitignore” și „license”.
+  5. Apasă „Create repository”.
+  6. Scrie-mi „gata”. Legătura și primul push le fac eu.
+- [x] Rolurile personale ale lui Liviu, acum doar două: `personal-asistent` (Janice Rand) și `personal-coach` (Deanna Troi), cu personajul și vocea din skin-ul `startrek`, fără întrebări noi (10 nov.). Celelalte roluri personale din v1 vin la F7
+- [ ] WhatsApp-ul la `personal-asistent`, doar după proba lui din F0. Până atunci, cel din v1 rămâne singurul pornit
 - [ ] Profilul, vocea și obiectivele lui Liviu din v1 (`dna/`) copiate în stratul omului, fără întrebări noi
 - [ ] Semnătura rolurilor personale în fișierele firmei: „Janice (asistenta lui Liviu)”, nu `personal-asistent` (istoricul și contribuțiile sarcinilor, conversațiile)
 - [ ] Scriptul de migrare a unui loc, cu verificarea legăturilor
@@ -181,6 +191,7 @@ Câte un rând: data, ce s-a ales, de ce.
 - 10 nov.: sarcinile păstrează formatul de pe disc din v1, inclusiv amprenta care arată o editare de mână, ca migrarea și Puntea să le citească fără conversie. `rutina` și `rulare` se scriu doar când există și fac sarcina `sarcina-v3`.
 - 10 nov.: dintr-o rulare, cheia de creare e `rulare-<hash>`: aceeași rulare reluată găsește aceeași sarcină, chiar și în altă zi.
 - 10 nov.: stratul omului stă din F2 în `C:\founderos\personal` (hotărârea lui Liviu: varianta cea mai lină). În fișa unui rol, `personaj` înlocuiește `nume`; adaptorul citește încă `nume` ca rezervă.
+- 10 nov.: fișa unui rol personal are și `semneaza` („Janice (asistenta lui Liviu)”), semnătura din fișierele firmei. Agentul personal generat spune în descriere că nu se folosește în folderele v1, ca să nu se ciocnească cu Janice din v1 până la F7.
 - 10 nov.: hook-ul de pornire îi spune sesiunii unde e programul și că sarcinile se schimbă doar prin `sarcini.js`.
 
 ## Măsurători pe faze
