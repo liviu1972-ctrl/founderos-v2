@@ -81,6 +81,8 @@ Hotărârea lui Liviu (§19, punctul 14; regulile în §7): omul lucrează pe tr
 
 Pașii exacți ai fiecărei probe se scriu aici când îi vine rândul, câte una.
 
+Trecerea de probă în `claude -p` (10 nov., seara; nu ține loc de proba din aplicație): din zece cereri, opt au primit un responsabil (1 Scotty, 2 Quark, 3 Scotty, 4 Neelix, 5 B'Elanna Torres, 6 Worf, 8 O'Brien, 10 Spock), una a primit întrebarea despre treabă (9, concediile), iar una (7, „ce am hotărât…”) a căutat în memorie până la limita de pași, fără răspuns. „Computer” n-a atras nicio cerere. De urmărit în aplicație: la cererea 1, predarea aștepta O'Brien, iar sesiunea a ales Scotty („livrările la termen”); anunțul vine uneori după ce sesiunea a căutat deja prin loc, nu primul. Pe acest calculator `claude` e în `%APPDATA%\npm`, nu în `%USERPROFILE%\.local\bin`, unde îl cheamă programul: contează la rutine (F4).
+
 De știut înaintea probei 1:
 
 - Descrierile din harta Yobi sunt mandatele din v1, scrise pentru OS, nu pentru treburile firmei. Rolul `coordinator` („Computer”) are ca mandat tocmai primirea și rutarea cererilor, lucru pe care acum îl face sesiunea; e de așteptat să atragă cereri. Ce se face cu el hotărăște Liviu, după numărătoare.
