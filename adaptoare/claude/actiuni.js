@@ -1,5 +1,5 @@
 'use strict';
-// Harta acțiunilor (propunerea B): numele scurte din fișa rolului (`face_singur`, `intreaba_omul`, `nu_face`)
+// Harta acțiunilor: numele scurte din `drepturi.yaml` al omului (și, ca îndrumare, din fișele rolurilor)
 // → uneltele conectorilor. O singură hartă pentru tot programul; un nume care nu e aici rămâne text pentru model.
 // Serverele au nume diferite după client (`mcp__claude_ai_Gmail` în `claude -p`, un id în aplicație);
 // aici sunt cele din linia de comandă.
@@ -36,4 +36,8 @@ function unelte(actiune, servere = SERVERE) {
 
 const toate = (lista, servere) => [...new Set((lista || []).flatMap((x) => unelte(x, servere)))].sort();
 
-module.exports = { HARTA, SERVERE, unelte, toate };
+// Aceleași unelte, cu numele generic de server (`mcp__*__send_message`): platforma îl primește la „întreabă” și „refuză”,
+// oricum s-ar numi conectorul, dar nu și la „permite”.
+const generice = (lista) => [...new Set((lista || []).flatMap((x) => Object.values(HARTA[x] || {}).flat().map((u) => `mcp__*__${u}`)))].sort();
+
+module.exports = { HARTA, SERVERE, unelte, toate, generice };

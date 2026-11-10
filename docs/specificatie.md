@@ -110,7 +110,8 @@ C:\founderos\
 | Ce | Unde | Efect |
 |---|---|---|
 | Rolurile personale (asistentul, coach-ul, altele) | Fișele, la nivel de utilizator: `~/.claude/agents/personal-<functie>.md`; caietele, în locul personal: `personal\roluri\personal-<functie>\` | Disponibile în orice loc; ce învață despre om rămâne la om |
-| Numele conectorilor omului | `personal\conectori.yaml`: doar numele serverelor, fără drepturi și fără chei. Îl scrie procedura asistentului („actualizează conectorii”), rulată în aplicație, nu omul | Regulile din fișele rolurilor (§7) se aplică și pe numele din aplicație |
+| Drepturile omului | `personal\drepturi.yaml`: pe acțiuni, `permite` / `intreaba` / `refuza`. Un om nou pornește din modelul prudent al programului (trimiterea, partajarea și ștergerea refuzate); adminul îl poate schimba | Adaptorul le scrie ca reguli native în `.claude/settings.local.json` din fiecare loc v2 de pe calculatorul omului, lângă ce a aprobat el din aplicație, fără să le șteargă (§7, §11) |
+| Numele conectorilor omului | `personal\conectori.yaml`: doar numele serverelor, fără drepturi și fără chei. Îl scrie procedura asistentului („actualizează conectorii”), rulată în aplicație, nu omul | Necesar doar pentru „permite”, care cere numele exacte (§7) |
 | Cine sunt și unde e locul meu personal | `~/.claude/CLAUDE.md` (scurt) | Orice sesiune știe omul și calea spre `personal\` |
 | Conectorii | Contul Claude și serverele MCP instalate la nivel de utilizator | Aceleași unelte în orice loc |
 | Acces de citire la locul personal din orice loc | Director suplimentar, în setările utilizatorului | Asistentul își citește memoria personală și când omul e în Yobi |
@@ -201,16 +202,15 @@ nu_face: [semneaza-in-numele-firmei]
 - [Verificarea lunară](proceduri/verificare-lunara.md)
 ```
 
-`face_singur`, `intreaba_omul` și `nu_face` înlocuiesc nivelurile de autonomie din v1. Nu rămân doar text: adaptorul le traduce în regulile native ale platformei, fără hook propriu și fără niveluri N.
+Rolul e voce, cunoștințe și proceduri. Uneltele și limitele sunt ale omului, când e de față, și ale rutinei, când nu e. `face_singur`, `intreaba_omul` și `nu_face` din fișă înlocuiesc nivelurile de autonomie din v1 ca îndrumare pentru model; nu restrâng tehnic nimic. Fără hook propriu și fără niveluri N.
 
+- **Rolul chemat pe nume e sesiunea însăși.** Sesiunea citește fișa și caietul rolului și răspunde cu vocea lui, până omul cheamă alt rol sau spune „gata”. Agentul generat al unui rol e doar pentru o bucată de muncă delegată, nu pentru conversație. În conversație rolul nu semnează.
 - **Acțiunile** au nume scurte, comune: `citeste-email`, `organizeaza-email`, `scrie-ciorne`, `trimite-email`, `citeste-calendar`, `scrie-calendar`, `citeste-drive`, `scrie-drive`, `partajeaza`, `sterge`, `sterge-definitiv`, `trimite-whatsapp`. Programul ține o singură hartă de la aceste nume la uneltele conectorilor. Un nume care nu e în hartă rămâne îndrumare pentru model.
-- **`nu_face`** scoate uneltele acelor acțiuni din agentul rolului. **`face_singur`** devine regula „permite”, iar **`intreaba_omul`** regula „întreabă” (fereastra de acord a aplicației). Regulile rolurilor personale se pun în fiecare loc v2 al omului; cele ale rolurilor firmei, în locul ei. Ce e de întrebat la un rol nu se permite pentru altul.
-- **Viteza o alege fiecare om**, în fișa asistentului lui: `trimite-email` la `nu_face` (doar ciorne), la `intreaba_omul` (cu acord) sau la `face_singur`.
-- **Un rol al firmei care citește lucruri din afară** poate avea `trimite-email` la `nu_face`; când trebuie trimis ceva, o face asistentul omului.
-- **Limitele țin în agentul rolului.** De aceea, un rol chemat pe nume lucrează ca subagent, nu jucat de sesiunea principală. Răspunsul lui ajunge la om neschimbat, la persoana întâi, cu vocea din fișă. Același rol, chemat din nou în sesiune, își continuă agentul.
-- **Rândul `unelte`** rămâne îndrumare și nu restrânge tehnic nimic. Limita tehnică vine doar din `nu_face` și, la rutine, din `unelte_permise`.
+- **Limitele tehnice sunt ale omului**, în `personal\drepturi.yaml` (§5): `permite`, `intreaba` (fereastra de acord a aplicației) și `refuza`, pe acțiuni. Adaptorul le scrie ca reguli native în `.claude/settings.local.json` din fiecare loc v2 al omului, care nu intră în Git. „Întreabă” și „refuză” se scriu cu numele generic de server (`mcp__*__send_message`) și țin și după o reconectare; „permite” cere numele exacte, din `conectori.yaml`. Ce e la „întreabă” sau „refuză” nu se permite.
+- **Ce a aprobat omul din aplicație rămâne.** Adaptorul își înlocuiește doar regulile scrise de el data trecută.
+- **Rutinele** au limitele lor tehnice, `unelte_permise` (§8).
+- **Rândul `unelte`** rămâne îndrumare și nu restrânge tehnic nimic.
 - **Nu se preiau** numărătorile pe sesiune și regulile fine din `autonomy.yaml` al v1.
-- **Limita cunoscută:** regulile se aplică pe numele exacte ale uneltelor. După o reconectare cu alt nume, ce era permis începe să ceară acord, iar ce era la `nu_face` reapare, până se rulează din nou procedura conectorilor.
 
 **Numele rolurilor.** `id` e funcția (`ssm`, `design`), cu litere mici; `personaj` și `voce` sunt numele cu care e chemat rolul și felul lui de a vorbi. Rolul răspunde când e chemat pe personaj („Janice, …”). Nu există skin-uri: personajul și vocea stau în fișă, nu într-un pachet separat.
 
@@ -422,13 +422,13 @@ Donatori din v1: `hooks/lib/git.js` (blocări, păstrarea variantelor), `hooks/l
 
 Ce era în v1 a fost prea mult. Nu renunțăm complet.
 
-**Reguli scrise, pentru model:** `face_singur`, `intreaba_omul`, `nu_face` din fișa rolului și regulamentul locului.
+**Reguli scrise, pentru model:** `face_singur`, `intreaba_omul`, `nu_face` din fișa rolului și regulamentul locului. Limitele tehnice sunt ale omului (`drepturi.yaml`) și ale rutinei (`unelte_permise`), nu ale rolului (§7).
 
 **Opriri tari, toate native:**
 
 | Situație | Oprirea |
 |---|---|
-| Om de față, acțiune externă (trimitere, ștergere, plată) | Aplicația cere acordul omului; ce e la `nu_face` în fișa rolului nu e deloc în uneltele lui (§7) |
+| Om de față, acțiune externă (trimitere, ștergere, plată) | După `drepturi.yaml` al omului: aplicația îi cere acordul sau refuză unealta (§7) |
 | Rutină, fără om | Poate folosi doar `unelte_permise`; restul devine sarcină pentru titular |
 | Comenzi Git distructive, citirea fișierelor cu secrete | Reguli de refuz în setări |
 
@@ -496,7 +496,7 @@ Lista de mai jos spune ce nevoie acoperim cu ce mecanism al platformei. Coloana 
 | Lista de unelte a unei rutine | Parametrii de unelte permise ai rulării fără om | de verificat |
 | Conectorii contului într-o rulare fără om | — | de verificat; dacă nu merg, rutina folosește servere MCP locale |
 | Acordul la acțiuni externe | Întrebarea nativă de permisiune | verificat (10 nov.), în aplicație, cu Gmail: fereastra apare la trimitere |
-| Drepturile din fișa rolului (`face_singur`, `intreaba_omul`, `nu_face`) | Reguli native și unelte scoase din agent (§7) | verificat (10 nov.), în aplicație și în `claude -p`, și la un rol chemat ca subagent |
+| Drepturile omului (`drepturi.yaml`) | Reguli native în `settings.local.json` al fiecărui loc v2 (§7) | numele generic merge la „întreabă” și „refuză”, nu la „permite” (10 nov., `claude -p`); de probat în aplicație |
 | Refuzul comenzilor distructive și al citirii secretelor | Reguli de refuz în setări | de verificat |
 | Captarea conversațiilor | Hook la sfârșitul sesiunii, cu calea transcrierii | de verificat |
 | Semnalarea conținutului suspect | Un hook după folosirea unei unelte | de verificat |

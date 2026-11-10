@@ -9,6 +9,8 @@ const { execFileSync } = require('child_process');
 const { genereaza } = require('./adaptoare/claude/genereaza');
 
 const SABLON = path.join(__dirname, 'sabloane', 'loc');
+// Drepturile unui om nou, în locul lui personal (§7)
+const DREPTURI = path.join(__dirname, 'sabloane', 'om', 'drepturi.yaml');
 // șabloanele de Git n-au punct în nume, ca să nu lucreze ele însele în repo-ul programului
 const REDENUMIRI = { gitignore: '.gitignore', gitattributes: '.gitattributes' };
 
@@ -43,6 +45,7 @@ function locNou({ cale, nume, fel = 'firma', om, numeOm }) {
   const loc = path.resolve(cale);
   if (fs.existsSync(loc) && fs.readdirSync(loc).length) throw new Error(`Folderul există și nu e gol: ${loc}`);
   aplicaSablon(loc, { nume, fel, om, numeOm });
+  if (fel === 'personal') fs.copyFileSync(DREPTURI, path.join(loc, 'drepturi.yaml'));
   genereaza(loc);
 
   const git = (...args) => execFileSync('git', args, { cwd: loc, stdio: 'pipe' }).toString();

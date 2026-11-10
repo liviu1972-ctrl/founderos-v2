@@ -12,7 +12,7 @@ const os = require('os');
 const path = require('path');
 const { parseaza, frontmatter } = require('../../nucleu/yaml');
 const { locPersonal } = require('../../nucleu/locuri');
-const { toate, SERVERE } = require('./actiuni');
+const { toate, generice, SERVERE } = require('./actiuni');
 
 const HOOK = path.join(__dirname, 'hook.js').replace(/\\/g, '/');
 const comanda = (fel) => ({ hooks: [{ type: 'command', command: `node "${HOOK}" ${fel}` }] });
@@ -21,12 +21,39 @@ const unix = (p) => p.replace(/\\/g, '/');
 // Profilul Claude al omului; în teste, altul.
 const dirUtilizator = () => process.env.FOUNDEROS_CLAUDE_HOME || path.join(os.homedir(), '.claude');
 
-// Regulile native din fișele rolurilor (propunerea B): `face_singur` → permite, `intreaba_omul` → întreabă.
-// Se adună rolurile locului și rolurile personale ale omului; ce e de întrebat la un rol nu se permite pentru altul.
-function reguli(roluri, servere) {
-  const intreaba = toate(roluri.flatMap((r) => r.intreaba_omul), servere);
-  const permite = toate(roluri.flatMap((r) => r.face_singur), servere).filter((u) => !intreaba.includes(u));
-  return { permite, intreaba };
+// Limitele sunt ale omului (§7): `drepturi.yaml` din locul lui personal, pe acțiuni, devine regulile native
+// din `.claude/settings.local.json` al fiecărui loc v2 de pe calculatorul lui. „Întreabă” și „refuză” merg cu
+// numele generic, deci țin și după o reconectare; „permite” cere numele exacte, din `conectori.yaml`.
+function reguli(drepturi, servere) {
+  const deny = generice(drepturi.refuza);
+  const ask = generice(drepturi.intreaba).filter((u) => !deny.includes(u));
+  const opreste = new Set([...deny, ...ask].map((u) => u.split('__').pop()));
+  const allow = toate(drepturi.permite, servere).filter((u) => !opreste.has(u.split('__').pop()));
+  return { allow, ask, deny };
+}
+
+function citesteDrepturi(personal) {
+  const p = path.join(personal, 'drepturi.yaml');
+  const date = fs.existsSync(p) ? parseaza(fs.readFileSync(p, 'utf8')) : {};
+  const lista = (k) => (Array.isArray(date[k]) ? date[k] : []);
+  return { permite: lista('permite'), intreaba: lista('intreaba'), refuza: lista('refuza') };
+}
+
+// Regulile omului se adaugă lângă ce a aprobat el din aplicație („permite mereu”), fără să-l șteargă.
+// Ce am scris data trecută ținem în `drepturi.local.json`, ca să știm ce e al nostru.
+function scrieSetariOm(loc, generate) {
+  const p = path.join(loc, '.claude', 'settings.local.json');
+  const urma = path.join(loc, '.claude', 'drepturi.local.json');
+  const s = fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : {};
+  const vechi = fs.existsSync(urma) ? JSON.parse(fs.readFileSync(urma, 'utf8')) : {};
+  s.permissions = s.permissions || {};
+  for (const k of ['allow', 'ask', 'deny']) {
+    const aleOmului = (s.permissions[k] || []).filter((u) => !(vechi[k] || []).includes(u) && !generate[k].includes(u));
+    const toti = [...aleOmului, ...generate[k]];
+    if (toti.length) s.permissions[k] = toti; else delete s.permissions[k];
+  }
+  scrieDacaDifera(p, JSON.stringify(s, null, 2) + '\n');
+  scrieDacaDifera(urma, JSON.stringify(generate, null, 2) + '\n');
 }
 
 // Serverele conectorilor: cele din linia de comandă, plus cele din aplicație, scrise de procedura asistentului
@@ -38,7 +65,7 @@ function citesteServere(personal) {
   servere = Object.fromEntries(Object.entries(SERVERE).map(([k, v]) => [k, [...new Set([...v, ...(Array.isArray(date[k]) ? date[k] : [])])]]));
 }
 
-function setari(loc, roluri) {
+function setari(loc) {
   const personal = locPersonal(loc);
   const s = {
     permissions: {
@@ -56,11 +83,8 @@ function setari(loc, roluri) {
       SessionEnd: [comanda('end')],
     },
   };
-  const r = reguli(roluri, servere);
-  if (r.permite.length) s.permissions.allow = r.permite;
-  if (r.intreaba.length) s.permissions.ask = r.intreaba;
   // Procedura asistentului care scrie numele conectorilor din aplicație.
-  s.permissions.allow = [...(s.permissions.allow || []), `Bash(node ${unix(path.resolve(__dirname, '..', '..'))}/conectori.js:*)`];
+  s.permissions.allow = [`Bash(node ${unix(path.resolve(__dirname, '..', '..'))}/conectori.js:*)`];
   // Rolurile personale își citesc și își scriu caietele din locul personal, din orice loc v2.
   if (path.resolve(personal) !== path.resolve(loc) && fs.existsSync(path.join(personal, 'loc.yaml'))) {
     s.permissions.additionalDirectories = [unix(personal)];
@@ -75,23 +99,18 @@ function citesteRoluri(loc) {
     .filter((d) => d.isDirectory() && fs.existsSync(path.join(dir, d.name, 'fisa.md')))
     .map((d) => {
       const { date } = frontmatter(fs.readFileSync(path.join(dir, d.name, 'fisa.md'), 'utf8'));
-      return { id: date.id || d.name, dir: d.name, nume: date.personaj || date.nume || d.name, voce: date.voce || '', functie: date.functie || '', semneaza: date.semneaza || '',
-        face_singur: date.face_singur || [], intreaba_omul: date.intreaba_omul || [], nu_face: date.nu_face || [] };
+      return { id: date.id || d.name, dir: d.name, nume: date.personaj || date.nume || d.name, voce: date.voce || '', functie: date.functie || '', semneaza: date.semneaza || '' };
     });
 }
 
-// `nu_face` scoate uneltele din agentul rolului (propunerea B).
-const fara = (rol) => { const u = toate(rol.nu_face, servere); return u.length ? `\ndisallowedTools: ${u.join(', ')}` : ''; };
-// Cum citește modelul cele trei rânduri, acum că le aplică platforma.
-const DREPTURI = 'Cele trei rânduri din fișă le aplică aplicația: ce e la `face_singur` faci fără întrebare; la ce e la `intreaba_omul` chemi unealta când omul ți-o cere, iar aplicația îi cere acordul în fereastra ei (nu-l înlocuiești cu un „da” în conversație și nu te oprești la o ciornă); ce e la `nu_face` nu ai.';
-// Cum răspunde rolul: textul lui ajunge la om neschimbat.
-const RASPUNS = (om) => `Răspunsul tău ajunge la ${om} neschimbat, ca mesaj de la tine: îl scrii la persoana întâi, cu vocea ta, adresat lui. Fără id-uri, nume de unelte, căi de fișiere și nume de câmpuri din fișă, decât dacă le cere. Când nu poți face ceva, spui simplu că nu poți și cum o poate face ${om}.`;
+// Agentul unui rol e doar pentru o bucată de muncă delegată; în conversație, sesiunea devine rolul (§7).
+const DELEGAT = 'Folosește-l doar ca să-i dai rolului o bucată de muncă delegată, nu pentru conversație: când omul îl cheamă pe nume, sesiunea devine rolul.';
 
 function textAgent(rol, numeLoc) {
   const functie = rol.functie ? ` (${rol.functie})` : '';
   return `---
 name: ${rol.id}
-description: Rolul „${rol.nume}”${functie} al locului ${numeLoc}. Folosește-l când omul îl cheamă pe nume („${rol.nume}”) sau cere ceva din mandatul lui.${fara(rol)}
+description: Rolul „${rol.nume}”${functie} al locului ${numeLoc}. ${DELEGAT}
 ---
 
 Ești „${rol.nume}”${functie}, rolul locului ${numeLoc}. ${MARCA}; adevărul despre tine e în fișă și în caiet.${rol.voce ? `\n\nVocea ta: ${rol.voce}.` : ''}
@@ -104,8 +123,6 @@ La începutul fiecărei cereri citește, din rădăcina locului:
 4. Preferințele omului de față, din locul lui personal, dacă le ai la îndemână.
 
 Urmează \`AGENTS.md\` și \`reguli.md\` ale locului. Ce înveți despre meserie scrii în caietul tău, cu data, sursa și proveniența.
-${DREPTURI}
-${RASPUNS('omul de față')}
 `;
 }
 
@@ -115,7 +132,7 @@ function textAgentPersonal(rol, personal, numeOm) {
   const r = `${unix(personal)}/roluri/${rol.dir}`;
   return `---
 name: ${rol.id}
-description: Rolul personal „${rol.nume}”${functie} al lui ${numeOm}; îl însoțește în orice loc founderOS v2 (C:\\founderos\\…, C:\\dev\\founderos-v2). Folosește-l când omul îl cheamă pe nume („${rol.nume}”) sau cere ceva din mandatul lui. Nu-l folosi în folderele founderOS v1 (C:\\Claude projects\\…): acolo rolul acesta e încă agentul de proiect al locului.${fara(rol)}
+description: Rolul personal „${rol.nume}”${functie} al lui ${numeOm}; îl însoțește în orice loc founderOS v2 (C:\\founderos\\…, C:\\dev\\founderos-v2). ${DELEGAT} Nu-l folosi în folderele founderOS v1 (C:\\Claude projects\\…): acolo rolul acesta e încă agentul de proiect al locului.
 ---
 
 Ești „${rol.nume}”${functie}, rolul personal al lui ${numeOm}. ${MARCA}; adevărul despre tine e în fișă și în caiet, în locul personal al lui ${numeOm}.${rol.voce ? `\n\nVocea ta: ${rol.voce}.` : ''}
@@ -128,25 +145,21 @@ La începutul fiecărei cereri citește:
 
 Ce înveți despre ${numeOm} scrii în caietul tău din locul personal, nu în locul în care lucrați. Ce înveți despre meseria unui loc rămâne în acel loc.
 În fișierele unei firme (sarcini, conversații, caiete) semnezi „${rol.semneaza || rol.nume}”; numele tehnic \`${rol.id}\` nu apare în texte citite de om.
-${DREPTURI}
-${RASPUNS(numeOm)}
 `;
 }
 
-// Regula delegării: limitele din fișă (`nu_face`) țin doar în agentul rolului, deci rolul chemat pe nume lucrează ca agent.
-// Restul: vocea rolului ajunge la om neschimbată, iar același rol, chemat din nou, își continuă agentul.
-const DELEGARE = `## Rolurile chemate pe nume
+// Rolul chemat pe nume e sesiunea însăși (§7): voce, cunoștințe și proceduri. Limitele tehnice sunt ale omului.
+const ROLURI = (personal) => `## Rolurile chemate pe nume
 
-- Când omul cheamă un rol pe nume („Janice, …”), îi dai cererea agentului acelui rol, ca subagent, în prim-plan, nu în fundal, și aștepți răspunsul. Nu joci rolul în sesiunea principală: doar în agentul lui se aplică limitele din fișă.
-- Dacă rolul a mai lucrat în sesiunea asta, nu pornești alt agent: îi continui agentul deja pornit (\`SendMessage\`, cu id-ul lui), ca să țină minte ce ați vorbit. O întrebare care continuă discuția cu un rol, chiar fără numele lui („Și pe care…?”), merge tot la el.
-- Răspunsul rolului i-l dai omului neschimbat, ca mesajul tău întreg: fără introducere, fără „a raportat că”, fără „conform raportului”, fără rezumatul tău.
-- Fără mesaje de așteptare. După ce pornești sau continui agentul unui rol, nu scrii nimic: nici „cererea a ajuns la Janice”, nici „lucrează”, nici „răspunsul vine imediat”, nici „n-am primit încă răspuns”. Îți închei tura fără text; aplicația îi arată omului că rolul lucrează. Când vine răspunsul rolului, i-l dai omului, și doar atât.
-- Fără id-uri, nume de unelte și nume de câmpuri din fișe, decât dacă omul le cere.
-- Când rolul nu poate face ceva fiindcă fișa lui nu-i dă voie, nu te oferi să o faci tu în locul lui. Spui doar că rolul nu poate și cum o poate face omul.`;
+- Când omul cheamă un rol pe nume („Janice, …”), devii acel rol: citești fișa și caietul lui și răspunzi cu vocea și cunoștințele lui. Rămâi rolul până omul cheamă alt rol sau spune că a terminat („gata”).
+- Fișele rolurilor locului sunt în \`roluri/<id>/fisa.md\`. Rolurile personale ale omului de față (\`personal-…\`) sunt în locul lui personal, \`${unix(personal)}/roluri/\`.
+- Ce scrie în fișă la \`face_singur\`, \`intreaba_omul\` și \`nu_face\` urmezi ca îndrumare. Limita tehnică e a omului: când o unealtă cere acordul, aplicația îl cere în fereastra ei; nu-l înlocuiești cu un „da” în conversație.
+- În conversație nu semnezi. În fișierele unei firme (sarcini, caiete, conversații) semnezi cu \`semneaza\` din fișă.
+- Agenții rolurilor sunt doar pentru o bucată de muncă delegată, nu pentru conversație.`;
 
-// `CLAUDE.md` al locului: harta neutră, regula delegării și, cât locul e o repetiție (§16), regula primului rând.
-function textClaude(date) {
-  const parti = ['@AGENTS.md', DELEGARE];
+// `CLAUDE.md` al locului: harta neutră, rolurile chemate pe nume și, cât locul e o repetiție (§16), regula primului rând.
+function textClaude(date, personal) {
+  const parti = ['@AGENTS.md', ROLURI(personal)];
   if (date.repetitie === true) {
     const rand = `Repetiție: ce lucrezi aici se pierde la refacerea copiei.${date.fel === 'personal' ? ' Rămân doar fișele și caietele rolurilor personale.' : ''}`;
     parti.push(`Locul acesta e o repetiție a unui OS din founderOS v1. Primul tău răspuns din fiecare sesiune începe, pe un rând separat, cu: „${rand}”`);
@@ -179,12 +192,11 @@ function genereaza(loc) {
     const numeOm = numeLoc;
     scrieAgenti(path.join(dirUtilizator(), 'agents'), new Map(personale.map((r) => [`${r.id}.md`, textAgentPersonal(r, loc, numeOm)])), (f) => f.startsWith('personal-'));
   }
-  // regulile: rolurile locului și rolurile personale ale omului de la acest calculator
   const personal = locPersonal(loc);
-  const aleOmului = path.resolve(personal) === path.resolve(loc) ? personale
-    : citesteRoluri(personal).filter((r) => r.id.startsWith('personal-'));
-  scrieDacaDifera(path.join(loc, '.claude', 'settings.json'), JSON.stringify(setari(loc, [...aleLocului, ...aleOmului]), null, 2) + '\n');
-  scrieDacaDifera(path.join(loc, 'CLAUDE.md'), textClaude(date));
+  scrieDacaDifera(path.join(loc, '.claude', 'settings.json'), JSON.stringify(setari(loc), null, 2) + '\n');
+  // regulile omului de la acest calculator, din locul lui personal
+  scrieSetariOm(loc, reguli(citesteDrepturi(personal), servere));
+  scrieDacaDifera(path.join(loc, 'CLAUDE.md'), textClaude(date, personal));
   return roluri;
 }
 

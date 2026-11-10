@@ -1,5 +1,5 @@
 'use strict';
-// Numele conectorilor din aplicație (propunerea B): recunoașterea după unelte și regulile care le folosesc.
+// Numele conectorilor din aplicație: recunoașterea după unelte și regulile „permite” care le folosesc.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -37,17 +37,16 @@ test('procedura scrie conectori.yaml, iar regulile și agenții folosesc și num
   execFileSync('node', [path.join(PROGRAM, 'loc-nou.js'), personal, '--nume', 'Liviu', '--fel', 'personal', '--om', 'liviu'], { stdio: 'pipe', env });
   execFileSync('node', [path.join(PROGRAM, 'loc-nou.js'), firma, '--nume', 'Proba', '--fel', 'firma', '--om', 'liviu'], { stdio: 'pipe', env });
   fs.mkdirSync(path.join(personal, 'roluri', 'personal-asistent'), { recursive: true });
-  fs.writeFileSync(path.join(personal, 'roluri', 'personal-asistent', 'fisa.md'), '---\nid: personal-asistent\npersonaj: "Janice Rand"\nface_singur: [citeste-email]\nintreaba_omul: [trimite-email]\nnu_face: [sterge-definitiv]\n---\n');
+  fs.writeFileSync(path.join(personal, 'drepturi.yaml'), 'permite: [citeste-email]\nintreaba: [trimite-email]\nrefuza: [sterge-definitiv]\n');
   const iesire = execFileSync('node', [path.join(PROGRAM, 'conectori.js'), 'scrie', ...NUME], { cwd: firma, encoding: 'utf8', env });
   assert.match(iesire, /gmail: mcp__6a1c4ac8/);
   const yaml = fs.readFileSync(path.join(personal, 'conectori.yaml'), 'utf8');
   assert.match(yaml, new RegExp(`^gmail: \\[${GMAIL}\\]$`, 'm'));
   assert.doesNotMatch(yaml, /send_message|delete_draft/, 'doar numele serverelor');
-  const { permissions: p } = JSON.parse(fs.readFileSync(path.join(firma, '.claude', 'settings.json'), 'utf8'));
-  assert.ok(p.allow.includes(`${GMAIL}__search_threads`) && p.allow.includes('mcp__claude_ai_Gmail__search_threads'));
-  assert.ok(p.ask.includes(`${GMAIL}__send_message`));
-  assert.ok(p.allow.some((r) => /^Bash\(node .*\/conectori\.js:\*\)$/.test(r)), 'procedura poate rula fără întrebare');
-  const agent = fs.readFileSync(path.join(radacina, 'profil', 'agents', 'personal-asistent.md'), 'utf8');
-  assert.match(agent, new RegExp(`disallowedTools: .*${GMAIL}__delete_draft`));
+  const { permissions: p } = JSON.parse(fs.readFileSync(path.join(firma, '.claude', 'settings.local.json'), 'utf8'));
+  assert.ok(p.allow.includes(`${GMAIL}__search_threads`) && p.allow.includes('mcp__claude_ai_Gmail__search_threads'), 'permite: și numele din aplicație');
+  assert.ok(p.ask.includes('mcp__*__send_message'));
+  const comun = JSON.parse(fs.readFileSync(path.join(firma, '.claude', 'settings.json'), 'utf8')).permissions;
+  assert.ok(comun.allow.some((r) => /^Bash\(node .*\/conectori\.js:\*\)$/.test(r)), 'procedura poate rula fără întrebare');
   assert.throws(() => execFileSync('node', [path.join(PROGRAM, 'conectori.js'), 'scrie', 'Read', 'Write'], { cwd: firma, stdio: 'pipe', env }), 'fără niciun conector recunoscut nu scrie nimic');
 });

@@ -11,3 +11,4 @@ Repo-ul de dezvoltare al founderOS v2. Instalarea se face prin clonă în `C:\fo
 - Teste: unul pe scenariu din §17 și pe fiecare funcție care transformă date.
 - Nicio frână sau confirmare nouă fără un incident real. Opririle tari sunt doar cele din §11.
 - Pașii lui Liviu: exacți, numerotați, câte unul, marcați cu 👤 în progres.
+- Când o probă nu trece sau rezultatul nu e bun, nu se propune un ocoliș: se spune care hotărâre a produs problema și ce ar însemna schimbarea ei.

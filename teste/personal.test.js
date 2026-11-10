@@ -34,6 +34,7 @@ test('rolul personal ajunge la nivel de utilizator, nu în proiect', () => {
   genereaza(personal);
   const agent = fs.readFileSync(path.join(acasa, 'agents', 'personal-asistent.md'), 'utf8');
   assert.match(agent, /^---\nname: personal-asistent\ndescription: Rolul personal „Janice Rand” \(Asistent personal\) al lui Liviu/);
+  assert.match(agent, /doar ca să-i dai rolului o bucată de muncă delegată/);
   assert.match(agent, /Nu-l folosi în folderele founderOS v1/);
   assert.match(agent, /Vocea ta: eficientă și discretă\./);
   assert.match(agent, /semnezi „Janice \(asistenta lui Liviu\)”/);
@@ -47,23 +48,41 @@ test('rolul personal ajunge la nivel de utilizator, nu în proiect', () => {
   assert.ok(fs.existsSync(path.join(acasa, 'agents', 'scris-de-mana.md')));
 });
 
-test('drepturile din fișă devin reguli native: permite, întreabă, uneltele scoase din agent', () => {
+test('drepturile omului devin reguli native în settings.local.json; fișa rolului nu scoate unelte', () => {
   const { radacina, acasa, personal } = asezare();
-  const fisa = path.join(personal, 'roluri', 'personal-asistent', 'fisa.md');
-  fs.writeFileSync(fisa, '---\nid: personal-asistent\npersonaj: "Janice Rand"\nface_singur: [organizeaza-email, trimite-email]\nintreaba_omul: [trimite-email]\nnu_face: [sterge-definitiv, actiune-necunoscuta]\n---\n');
+  assert.match(fs.readFileSync(path.join(personal, 'drepturi.yaml'), 'utf8'), /refuza: \[trimite-email/, 'un om nou pornește cu modelul prudent');
+  fs.writeFileSync(path.join(personal, 'drepturi.yaml'), 'permite: [organizeaza-email, trimite-email]\nintreaba: [trimite-email]\nrefuza: [sterge-definitiv, actiune-necunoscuta]\n');
+  fs.writeFileSync(path.join(personal, 'roluri', 'personal-asistent', 'fisa.md'), '---\nid: personal-asistent\npersonaj: "Janice Rand"\nnu_face: [sterge-definitiv]\n---\n');
   const firma = path.join(radacina, 'firme', 'yobi');
   locNou(firma, 'Yobi', 'firma');
-  fs.mkdirSync(path.join(firma, 'roluri', 'secretary'), { recursive: true });
-  fs.writeFileSync(path.join(firma, 'roluri', 'secretary', 'fisa.md'), '---\nid: secretary\npersonaj: "Hoshi Sato"\nface_singur: [citeste-email]\nnu_face: [trimite-email]\n---\n');
   genereaza(personal);
   genereaza(firma);
-  const { permissions: p } = JSON.parse(fs.readFileSync(path.join(firma, '.claude', 'settings.json'), 'utf8'));
-  assert.ok(p.allow.includes('mcp__claude_ai_Gmail__label_thread'), 'organizeaza-email al lui Janice: permis în orice loc v2');
-  assert.ok(p.allow.includes('mcp__claude_ai_Gmail__search_threads'), 'citeste-email al secretarului: permis în locul lui');
-  assert.ok(p.ask.includes('mcp__claude_ai_Gmail__send_message'));
-  assert.ok(!p.allow.includes('mcp__claude_ai_Gmail__send_message'), 'ce e de întrebat la un rol nu se permite pentru altul');
-  assert.match(fs.readFileSync(path.join(acasa, 'agents', 'personal-asistent.md'), 'utf8'), /\ndisallowedTools: mcp__claude_ai_Gmail__delete_draft, mcp__claude_ai_Gmail__delete_label\n---/);
-  assert.match(fs.readFileSync(path.join(firma, '.claude', 'agents', 'secretary.md'), 'utf8'), /\ndisallowedTools: mcp__claude_ai_Gmail__forward, mcp__claude_ai_Gmail__reply, mcp__claude_ai_Gmail__send_message\n---/);
+  const { permissions: p } = JSON.parse(fs.readFileSync(path.join(firma, '.claude', 'settings.local.json'), 'utf8'));
+  assert.ok(p.allow.includes('mcp__claude_ai_Gmail__label_thread'), 'permite: numele exacte');
+  assert.ok(p.ask.includes('mcp__*__send_message'), 'întreabă: numele generic');
+  assert.ok(!p.allow.includes('mcp__claude_ai_Gmail__send_message'), 'ce e de întrebat nu se permite');
+  assert.deepStrictEqual(p.deny, ['mcp__*__delete_draft', 'mcp__*__delete_label']);
+  const comun = JSON.parse(fs.readFileSync(path.join(firma, '.claude', 'settings.json'), 'utf8'));
+  assert.ok(!JSON.stringify(comun).includes('mcp__'), 'regulile omului nu intră în setările comune ale firmei');
+  assert.doesNotMatch(fs.readFileSync(path.join(acasa, 'agents', 'personal-asistent.md'), 'utf8'), /disallowedTools/);
+});
+
+test('ce a aprobat omul din aplicație rămâne; ce am scris noi data trecută se înlocuiește', () => {
+  const { personal } = asezare();
+  genereaza(personal);
+  const p = path.join(personal, '.claude', 'settings.local.json');
+  const s = JSON.parse(fs.readFileSync(p, 'utf8'));
+  s.permissions.allow.push('mcp__6a1c__send_message', 'Bash(npm test:*)');
+  s.altceva = true;
+  fs.writeFileSync(p, JSON.stringify(s));
+  fs.writeFileSync(path.join(personal, 'drepturi.yaml'), 'permite: [citeste-email]\nintreaba: [trimite-email]\nrefuza: []\n');
+  genereaza(personal);
+  const d = JSON.parse(fs.readFileSync(p, 'utf8'));
+  assert.ok(d.permissions.allow.includes('mcp__6a1c__send_message') && d.permissions.allow.includes('Bash(npm test:*)'), 'aprobările omului rămân');
+  assert.strictEqual(d.altceva, true);
+  assert.ok(!d.permissions.allow.includes('mcp__claude_ai_Gmail__label_thread'), 'regula noastră veche a plecat');
+  assert.ok(d.permissions.ask.includes('mcp__*__send_message'), 'și trimiterea rămâne la întreabă, care e mai tare decât permite');
+  assert.strictEqual(d.permissions.deny, undefined);
 });
 
 test('un loc al firmei primește acces la locul personal; o firmă nu face agenți de utilizator', () => {

@@ -40,7 +40,7 @@ test('S1: un rol din roluri/ devine agent; rolul șters dispare', () => {
   fs.writeFileSync(path.join(loc, 'roluri', 'design', 'fisa.md'), '---\nid: design\npersonaj: "Tom"\nvoce: "scurt, vizual, cu exemple"\nfunctie: "Design vizual"\n---\n# Tom\n');
   genereaza(loc);
   const agent = fs.readFileSync(path.join(loc, '.claude', 'agents', 'design.md'), 'utf8');
-  assert.match(agent, /^---\nname: design\ndescription: Rolul „Tom” \(Design vizual\).*cheamă pe nume \(„Tom”\)/);
+  assert.match(agent, /^---\nname: design\ndescription: Rolul „Tom” \(Design vizual\) al locului JocOS\. Folosește-l doar ca să-i dai rolului o bucată de muncă delegată/);
   assert.match(agent, /roluri\/design\/fisa\.md/);
   assert.match(agent, /Vocea ta: scurt, vizual, cu exemple\./);
 
