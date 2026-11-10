@@ -391,7 +391,7 @@ Regulă simplă, hotărâtă de Liviu: **ce s-a spus într-o sesiune a unei firm
 2. Proiectul: `proiecte/<proiect>/standard.md` și lucrarea curentă.
 3. Omul: preferințele din locul lui personal.
 
-Ce învață rolul despre meserie merge în caiet (al firmei). Ce învață despre om merge la om.
+Ce învață rolul se scrie după ce privește: ce ține de meserie (cum se lucrează, oriunde) merge în caiet (al firmei); ce ține de un proiect (regulile și convențiile lui) merge în standardul proiectului; ce ține de om merge la om.
 
 **De unde vine fiecare notă.** Poarta de confirmare din v1 dispare, dar o presupunere a modelului nu trebuie să devină „adevărul firmei” doar fiindcă a ajuns în caiet. Fiecare notă din caiet și din `cunoastere/` are trei repere scurte, pe un rând, scrise de model fără să întrebe pe nimeni: data, sursa (omul care a spus-o sau conversația din care vine) și proveniența, una din trei: **spus de om**, **verificat în sursă** (citit direct dintr-un tabel, document sau printr-o unealtă, cu trimiterea la sursă) ori **dedus de model**. Eticheta spune de unde vine nota, nu cât e de adevărată: „spus de om” nu face dintr-o afirmație un fapt verificat și nici o regulă. O notă dedusă se folosește ca indiciu. Consolidarea păstrează aceste repere și spune ce a înlocuit. Nu există alte tipuri, cicluri de viață, registre sau cereri de confirmare.
 
@@ -623,7 +623,7 @@ Fiecare fază se încheie când scenariile ei trec pe calea reală, cu Liviu la 
 **F2. Pilotul: stratul omului, LiviuOS și YobiOS.** Se instalează stratul lui Liviu (asistentul, conectorii, preferințele), iar LiviuOS și YobiOS se copiază ca repetiții, după §6 și §16; pe ele se fac probele. Stratul omului include ce s-a strâns deja despre el în v1: profilul, vocea („tone of voice”), obiectivele și felul de lucru din `dna/` al LiviuOS, plus ce a învățat asistentul lui. Acestea se copiază; omul nu e întrebat din nou ce a spus deja. LiviuOS și YobiOS trec pe rând, după condițiile lor (§16, punctul 11). JocOS rămâne în v1, unde lucrează mai ales Mădălina, și trece după ele (hotărârea lui Liviu, 10 nov.).
 - *S3.* Liviu e în Yobi și îi cere lui Janice ultimul mesaj WhatsApp de la o persoană. Îl primește, fără niciun refuz legat de loc.
 - *S4.* O'Brien (rolul `airtable` din Yobi) primește o cerere la un proiect și folosește, vizibil, cele trei sertare: felul de lucru al rolului, standardul proiectului, preferințele lui Liviu.
-- *S5.* O corectură făcută lui O'Brien ajunge în caietul lui și se aplică într-o sesiune nouă.
+- *S5.* O corectură făcută lui O'Brien ajunge în caietul lui sau în standardul proiectului, după ce privește, și se aplică într-o sesiune nouă. Se probează ambele drumuri.
 
 **F3. Memoria.**
 - *S6.* La sfârșitul unei sesiuni, transcrierea apare în `memorie/conversatii/` și e pe GitHub, fără nicio acțiune a omului.

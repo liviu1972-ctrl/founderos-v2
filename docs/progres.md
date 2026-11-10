@@ -148,7 +148,7 @@ Rezultatul fiecărei probe se scrie în `docs/f0.md`: versiunea instalată, prob
 - [x] Repetiția Yobi refăcută pe calculatorul de acum, din programul instalat (10 nov.: 212 fișiere, 13 roluri, toate cu mandat; 0 legături rupte; O'Brien are mandatul din pachetul de unelte v1, iar proiectul Airtable are `standard.md` din „Reguli”)
 - [ ] S3: WhatsApp cerut din Yobi, fără refuz
 - [x] S4: O'Brien (`airtable`, Yobi) folosește cele trei sertare (10 nov., în aplicație, cu Liviu: `Data_livrare_promisa`, fără diacritice, după standard și după convenția SalesONE; a lucrat după fișă, cu baza de probă și snapshot; din preferințele lui Liviu, „ce e vechi și merge nu se schimbă”. Rândul „Repetiție: …” a ieșit după o notă de lucru, nu primul)
-- [~] S5: corectura făcută lui O'Brien ajunge în caiet și se aplică în sesiunea următoare (10 nov., în aplicație, cu Liviu: s-a aplicat în sesiunea nouă; nota, cu data, sursa și „spus de om”, a ajuns în `proiecte/airtable/standard.md`, nu în caiet. Propunerea de text pentru S5 așteaptă acordul lui Liviu)
+- [~] S5: corectura făcută lui O'Brien ajunge în caietul lui sau în standardul proiectului, după ce privește, și se aplică într-o sesiune nouă. Drumul spre standard: trecut (10 nov., în aplicație, cu Liviu: „data promisă stă pe Linii_comenzi”, cu data, sursa și „spus de om”, aplicată în sesiunea nouă). Drumul spre caiet: de probat
 
 ## F3. Memoria
 
