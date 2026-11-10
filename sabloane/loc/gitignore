@@ -1,0 +1,18 @@
+# Secrete: niciodată în Git
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Doar pe acest calculator
+*.local.*
+.claude/settings.local.json
+node_modules/
+
+# Sistem
+Thumbs.db
+desktop.ini
+.DS_Store

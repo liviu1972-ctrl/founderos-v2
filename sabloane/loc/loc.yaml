@@ -1,0 +1,6 @@
+id: {{id}}
+nume: "{{nume}}"
+fel: {{fel}}                 # personal | firma
+limba: ro
+admin_agenti: {{om}}         # omul care are în grijă rutinele locului (§8)
+faza: 1                      # 1 = pe calculatorul administratorului agenților; 2 = contul agenților

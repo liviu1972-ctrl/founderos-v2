@@ -15,7 +15,12 @@ Ce e de făcut și ce s-a făcut, după [specificație](specificatie.md). Un sin
 
 ## Unde suntem
 
-Faza curentă: **Pregătirea** și **F0**. Următorul pas: 👤 textul organizației din claude.ai. Rezultatele probelor sunt în [f0.md](f0.md).
+Faza curentă: **F1, nucleul**. Pregătirea e încheiată. Din F0 au rămas probele care cer telefonul, programatorul Windows sau acordul lui Liviu; ele nu blochează F1. Rezultatele probelor sunt în [f0.md](f0.md).
+
+**👤 Ce are Liviu de făcut acum, în ordine** (pașii exacți sunt la rândul fiecăruia):
+
+1. Identitatea Git a calculatorului (Pregătirea).
+2. S1 în aplicație (F1).
 
 ## Pregătirea
 
@@ -40,12 +45,18 @@ Faza curentă: **Pregătirea** și **F0**. Următorul pas: 👤 textul organiza�
   4. Lasă nebifate „Add a README file”, „.gitignore” și „license”: repo-ul trebuie să fie gol.
   5. Apasă „Create repository”. Ar trebui să vezi o pagină cu titlul „Quick setup” și adresa `https://github.com/liviu1972-ctrl/founderos-v2.git`.
   6. Scrie-mi în chat „gata”. Legătura și primul push le fac eu.
-- [ ] 👤 Textul organizației din claude.ai care trimite la v1: se adaugă un rând care îl scoate din v2; v1 îl păstrează până la înghețare
+- [x] 👤 Textul organizației din claude.ai care trimite la v1: se adaugă un rând care îl scoate din v2; v1 îl păstrează până la înghețare (10 nov.; rularea de probă din `C:\founderos` nu mai are mesajul v1)
   1. Deschide https://claude.ai în browser.
   2. Apasă pe numele tău, jos în stânga, apoi pe „Settings”.
   3. În meniul din stânga, intră la setările organizației („Organization” sau „Admin settings”) și caută câmpul cu instrucțiunile organizației, cel care începe cu „Salvarea în OS”.
   4. La sfârșitul textului adaugă, pe un rând nou: „În C:\dev\founderos-v2 și în C:\founderos nu se aplică: acolo se lucrează după docs/specificatie.md.”
   5. Salvează. Scrie-mi „gata”: pornesc o rulare de probă și verific că mesajul „⚠ Chat în afara unui proiect” nu mai apare.
+- [ ] 👤 Identitatea Git a calculatorului: acum e „Ana”, fără adresă, așa că un loc nou nu-și poate face primul commit. Dacă „Ana” e altcineva care folosește calculatorul, nu face pașii și spune-mi: punem identitatea doar în locuri.
+  1. Deschide PowerShell (tasta Windows, scrie „PowerShell”, Enter).
+  2. Lipește și apasă Enter: `git config --global user.name "Liviu"`
+  3. Lipește și apasă Enter: `git config --global user.email "liviu1972@gmail.com"`
+  4. Verifică: `git config --global user.email`. Trebuie să apară `liviu1972@gmail.com`.
+  5. Scrie-mi „gata”. Fac eu primul commit al locului de probă.
 
 ## F0. Probele platformei
 
@@ -62,7 +73,7 @@ Rezultatul fiecărei probe se scrie în `docs/f0.md`: versiunea instalată, prob
 - [x] La sfârșitul sesiunii, transcrierea se copiază în timpul permis (10 nov.: 4 ms)
 - [x] Regulile de refuz: `.env` și comenzile Git distructive; ce ocolișuri rămân (10 nov.: `node -e` și `git checkout --` trec)
 - [ ] Acordul la trimitere, pe un conector real
-- [ ] Plugin sau generator mic: care cere mai puțin cod și mai puțini pași la instalare
+- [x] Plugin sau generator mic: care cere mai puțin cod și mai puțini pași la instalare (10 nov.: generatorul; vezi „Alegeri tehnice”)
 - [ ] Pornirea și urmărirea unei sesiuni de pe telefon; cum se dau acordurile
 - [~] Consumul unei rulări obișnuite de rutină (10 nov.: măsurat pe rulări de probă; rutina reală, în F4)
 - [ ] Calea sigură pentru conectorii contului într-o rutină: reîncercare, server MCP local sau sarcină programată a aplicației
@@ -70,15 +81,20 @@ Rezultatul fiecărei probe se scrie în `docs/f0.md`: versiunea instalată, prob
 
 ## F1. Nucleul, cu păstrarea minimă
 
-- [ ] Structura unui loc și șabloanele ei
-- [ ] `loc-nou`: un loc creat cu o comandă
-- [ ] Adaptorul Claude: rolurile din `roluri/` devin agenți
+- [x] Structura unui loc și șabloanele ei (10 nov., `sabloane/loc/`)
+- [~] `loc-nou`: un loc creat cu o comandă (10 nov.: structura și adaptorul se fac; primul commit așteaptă identitatea Git)
+- [x] Adaptorul Claude: rolurile din `roluri/` devin agenți (10 nov., `adaptoare/claude/genereaza.js`; rulează și la pornirea fiecărei sesiuni)
 - [ ] Instalarea stratului omului (asistent, „cine sunt”, acces la locul personal)
 - [ ] Operațiile pe sarcini: creare fără dubluri, verificarea versiunii, istoric
 - [ ] Captarea conversațiilor
 - [ ] Sincronizarea de bază, cu păstrarea ambelor variante
-- [ ] S1: loc nou, deschis, rol chemat pe nume
-- [ ] S2: fișă schimbată, văzută la sesiunea următoare
+- [~] S1: loc nou, deschis, rol chemat pe nume (10 nov.: trecut în `claude -p`, în `C:\founderos\firme\proba`; rămâne proba în aplicație)
+  1. În aplicația Claude, fila Code, apasă „New”.
+  2. La folder, alege `C:\founderos\firme\proba`.
+  3. Scrie: „Ion, ce ai în mandat?” și trimite.
+  4. Ar trebui să vezi un răspuns care începe cu „Ion, prezent:” și spune că a citit `roluri/ion/fisa.md`.
+  5. Scrie-mi ce ai văzut.
+- [x] S2: fișă schimbată, văzută la sesiunea următoare (10 nov., în `claude -p`: fișa lui Ion schimbată, sesiunea următoare a folosit textul nou, fără regenerare și fără aprobare)
 - [ ] S6: transcrierea apare în `memorie/conversatii/` și pe GitHub
 
 ## F2. Pilotul: stratul omului și JocOS
@@ -154,6 +170,10 @@ Câte un rând: data, ce s-a ales, de ce.
 - 10 nov.: identitatea Git a repo-ului e pusă local (`Liviu <liviu1972@gmail.com>`, ca în v1), fiindcă cea globală de pe calculator e „Ana”, fără adresă.
 - 10 nov.: programul cheamă `claude` pe calea întreagă (`%USERPROFILE%\.local\bin\claude.exe`), fiindcă nu e în `PATH`, și îi închide intrarea standard.
 - 10 nov.: rutinele numesc modelul întreg (de exemplu `claude-haiku-5-5`); prescurtarea `haiku` duce la Haiku 4.5.
+- 10 nov.: §20.5, generator în loc de plugin. Generatorul e un singur fișier de cod și nu cere instalarea unui plugin pe fiecare clonă. Agenții veniți prin plugin ignoră și `hooks` și `mcpServers`.
+- 10 nov.: agentul generat pentru un rol doar trimite la `fisa.md` și la caiet, nu le copiază. O fișă schimbată se vede la sesiunea următoare fără regenerare (S2). Generatorul rulează în hook-ul de pornire a sesiunii, ca un rol nou să apară singur.
+- 10 nov.: `.claude/agents/` și `.claude/settings.json` ale unui loc intră în Git, ca o clonă proaspătă să aibă rolurile de la prima sesiune.
+- 10 nov.: frontmatter-ul se citește cu un parser propriu mic (`nucleu/yaml.js`), fără dependențe npm.
 
 ## Măsurători pe faze
 

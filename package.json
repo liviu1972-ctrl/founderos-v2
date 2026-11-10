@@ -1,0 +1,9 @@
+{
+  "name": "founderos",
+  "version": "2.0.0-dev",
+  "private": true,
+  "description": "founderOS v2: memoria organizațională, rolurile și rutinele unui loc, peste Claude Code",
+  "scripts": {
+    "test": "node --test \"teste/**/*.test.js\""
+  }
+}

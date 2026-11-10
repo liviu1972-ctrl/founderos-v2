@@ -1,0 +1,4 @@
+membri:
+  - id: {{om}}
+    nume: {{nume_om}}
+    nivel: admin

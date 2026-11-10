@@ -1,0 +1,11 @@
+# Terminații de linie consecvente între Windows și alte sisteme
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+
+# Fișiere binare
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.pdf binary
+*.zip binary

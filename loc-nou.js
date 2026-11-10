@@ -1,0 +1,66 @@
+#!/usr/bin/env node
+'use strict';
+// Creează un loc nou (personal sau firmă) din șabloane, cu repo Git propriu (§5, §6).
+// Folosire: node loc-nou.js <cale> --nume "Yobi" --fel firma --om liviu --nume-om Liviu
+
+const fs = require('fs');
+const path = require('path');
+const { execFileSync } = require('child_process');
+const { genereaza } = require('./adaptoare/claude/genereaza');
+
+const SABLON = path.join(__dirname, 'sabloane', 'loc');
+// șabloanele de Git n-au punct în nume, ca să nu lucreze ele însele în repo-ul programului
+const REDENUMIRI = { gitignore: '.gitignore', gitattributes: '.gitattributes' };
+
+function argumente(argv) {
+  const a = { cale: null };
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i].startsWith('--')) a[argv[i].slice(2)] = argv[++i];
+    else a.cale = argv[i];
+  }
+  return a;
+}
+
+function copiaza(sursa, tinta, valori) {
+  fs.mkdirSync(tinta, { recursive: true });
+  for (const e of fs.readdirSync(sursa, { withFileTypes: true })) {
+    const s = path.join(sursa, e.name);
+    const t = path.join(tinta, REDENUMIRI[e.name] || e.name);
+    if (e.isDirectory()) { copiaza(s, t, valori); continue; }
+    const text = fs.readFileSync(s, 'utf8').replace(/\{\{(\w+)\}\}/g, (m, k) => (k in valori ? valori[k] : m));
+    fs.writeFileSync(t, text);
+  }
+}
+
+function locNou({ cale, nume, fel = 'firma', om, numeOm }) {
+  if (!cale || !nume || !om) throw new Error('Lipsește calea, --nume sau --om.');
+  if (!['personal', 'firma'].includes(fel)) throw new Error('--fel e „personal” sau „firma”.');
+  const loc = path.resolve(cale);
+  if (fs.existsSync(loc) && fs.readdirSync(loc).length) throw new Error(`Folderul există și nu e gol: ${loc}`);
+  const id = path.basename(loc).toLowerCase();
+  copiaza(SABLON, loc, { id, nume, fel, om, nume_om: numeOm || om });
+  genereaza(loc);
+
+  const git = (...args) => execFileSync('git', args, { cwd: loc, stdio: 'pipe' }).toString();
+  git('init', '-q', '-b', 'main');
+  git('add', '-A');
+  try {
+    git('commit', '-q', '-m', `Locul „${nume}”, creat din șabloanele founderOS`);
+  } catch (e) {
+    console.warn('Locul e creat, dar commitul n-a mers (identitatea Git?):', e.stderr ? e.stderr.toString().trim() : e.message);
+  }
+  return loc;
+}
+
+if (require.main === module) {
+  const a = argumente(process.argv.slice(2));
+  try {
+    const loc = locNou({ cale: a.cale, nume: a.nume, fel: a.fel, om: a.om, numeOm: a['nume-om'] });
+    console.log(`Locul e gata: ${loc}`);
+  } catch (e) {
+    console.error(e.message);
+    process.exit(1);
+  }
+}
+
+module.exports = { locNou };
