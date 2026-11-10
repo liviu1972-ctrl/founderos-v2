@@ -58,6 +58,25 @@ test('redacteaza: chei cunoscute și atribuiri', () => {
   assert.strictEqual(redacteaza('GITHUB_TOKEN=ghp_abcdefghijklmnopqrstuvwxyz12'), 'GITHUB_TOKEN=[secret ascuns]');
   assert.strictEqual(redacteaza('cheia sk-ant-abcdefghijklmnopqrstu e aici'), 'cheia [secret ascuns] e aici');
   assert.strictEqual(redacteaza('text obișnuit'), 'text obișnuit');
+  assert.strictEqual(redacteaza('{"API_KEY":"abcdef1234567890"}'), '{"API_KEY":"[secret ascuns]"}');
+  assert.strictEqual(redacteaza('password: hunter22'), 'password: [secret ascuns]');
+  assert.strictEqual(redacteaza('Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.abc'), 'Authorization: Bearer [secret ascuns]');
+  assert.strictEqual(redacteaza(redacteaza('TOKEN=abcdefgh123')), 'TOKEN=[secret ascuns]', 'a doua trecere nu strică');
+});
+
+test('la pornire se captează și sesiunea care nu s-a închis curat', () => {
+  const { copiazaTranscrieri, captureazaRamase } = require('../adaptoare/claude/hook');
+  const radacina = fs.mkdtempSync(path.join(os.tmpdir(), 'founderos-fortat-'));
+  const loc = path.join(radacina, 'firme', 'proba');
+  fs.mkdirSync(path.join(loc, '.git'), { recursive: true });
+  const platforma = path.join(radacina, 'profil-claude', 'projects', 'C--founderos-firme-proba');
+  fs.mkdirSync(platforma, { recursive: true });
+  fs.writeFileSync(path.join(platforma, '4fa8da72-8dd0-4ab8-95de-c2996342e72c.jsonl'), BRUT); // fără hook-ul de sfârșit
+  copiazaTranscrieri(loc, platforma);
+  const scrise = captureazaRamase(loc, { om: 'liviu', numeOm: 'Liviu' });
+  assert.deepStrictEqual(scrise, ['memorie/conversatii/2026/11/2026-11-10-liviu-mandatul-lui-ion-4fa8da72.md']);
+  copiazaTranscrieri(loc, platforma);
+  assert.deepStrictEqual(captureazaRamase(loc, { om: 'liviu', numeOm: 'Liviu' }), [], 'neschimbată, nu se mai convertește');
 });
 
 test('text: răspunsurile poartă numele rolului chemat, până la alt rol sau „gata”', () => {

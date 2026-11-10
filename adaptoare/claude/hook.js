@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 // Hook-urile Claude ale unui loc (§18: cel mult trei). Folosire, din `.claude/settings.json`:
-//   node hook.js start   SessionStart: agenții la zi, conversațiile rămase, aducerea modificărilor
+//   node hook.js start   SessionStart: agenții la zi, conversațiile rămase (și ale sesiunilor închise forțat), aducerea modificărilor
 //   node hook.js end     SessionEnd: copia brută în arhivă, apoi conversia și trimiterea, în fundal
 // SessionEnd are un buget scurt, deci acolo doar se copiază fișierul; restul rulează detașat.
 
@@ -29,6 +29,20 @@ function sincronizeazaSiImpaca(loc, cine, mesaj, timeoutRetea) {
 const dirArhiva = (loc) => path.join(radacina(loc), 'arhiva', path.basename(loc), 'conversatii');
 const sursaRel = (loc, f) => path.relative(radacina(loc), f).split(path.sep).join('/');
 const evidenta = (loc) => path.join(loc, '.git', 'founderos-captate.json');
+
+// Copia brută a transcrierilor locului, din folderul platformei. La pornire le prinde și pe cele
+// ale sesiunilor care nu s-au închis curat (aplicație închisă forțat, calculator oprit).
+function copiazaTranscrieri(loc, dirPlatforma) {
+  if (!dirPlatforma || !fs.existsSync(dirPlatforma)) return;
+  const dir = dirArhiva(loc);
+  fs.mkdirSync(dir, { recursive: true });
+  for (const f of fs.readdirSync(dirPlatforma).filter((x) => x.endsWith('.jsonl'))) {
+    const sursa = path.join(dirPlatforma, f);
+    const tinta = path.join(dir, f);
+    if (fs.existsSync(tinta) && fs.statSync(tinta).mtimeMs >= fs.statSync(sursa).mtimeMs) continue;
+    fs.copyFileSync(sursa, tinta);
+  }
+}
 
 // Convertește copiile brute schimbate de la ultima captare.
 function captureazaRamase(loc, cine) {
@@ -93,6 +107,7 @@ function main() {
   if (fel === 'start') {
     genereaza(loc);
     const cine = omulDeAici();
+    if (intrare.transcript_path) copiazaTranscrieri(loc, path.dirname(intrare.transcript_path));
     captureazaRamase(loc, cine);
     const r = sincronizeazaSiImpaca(loc, cine, `Salvare la pornirea sesiunii, ${cine.numeOm}`, 10000);
     const context = CONTEXT + raportVariante(r.variante || [], r.impacare);
@@ -115,4 +130,4 @@ if (require.main === module) {
   try { main(); } catch (e) { process.stderr.write(`founderOS: ${e.message}\n`); }
 }
 
-module.exports = { radacina, captureazaRamase, raportVariante };
+module.exports = { radacina, copiazaTranscrieri, captureazaRamase, raportVariante };

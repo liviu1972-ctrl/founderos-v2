@@ -27,8 +27,8 @@ function main() {
   const [sursa, loc] = a.poz.map((p) => p && path.resolve(p));
   if (!sursa || !loc || !fs.existsSync(path.join(sursa, '.git'))) throw new Error('Folosire: node migreaza.js <os-v1> <loc-v2> --fel … --nume … --om …');
   if (!fs.existsSync(path.join(loc, 'loc.yaml'))) locNou({ cale: loc, nume: a.nume, fel: a.fel || 'firma', om: a.om, numeOm: a['nume-om'] });
-  else if (!a.trecere && parseaza(fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8')).fel === 'firma') {
-    // Refacerea unei firme de repetiție: totul se ia de la capăt, ca munca de probă să nu rămână.
+  else if (parseaza(fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8')).fel === 'firma') {
+    // Refacerea unei firme de repetiție, și la trecere: totul se ia de la capăt, ca munca de probă să nu rămână.
     // Istoricul Git al copiei rămâne, deci și refacerile trecute se văd.
     if (parseaza(fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8')).repetitie !== true) throw new Error(`${loc} nu e o repetiție; nu se reface peste el.`);
     for (const f of fs.readdirSync(loc)) if (f !== '.git') fs.rmSync(path.join(loc, f), { recursive: true, force: true });
@@ -38,7 +38,18 @@ function main() {
   genereaza(loc);
   const git = (...x) => execFileSync('git', x, { cwd: loc, stdio: 'pipe' }).toString();
   git('add', '-A');
-  try { git('commit', '-q', '-m', `${a.trecere ? 'Migrarea' : 'Repetiție: copia'} din v1, ${path.basename(sursa)} la ${r.commit.slice(0, 12)}`); } catch { /* nimic nou */ }
+  const mesaj = `${a.trecere ? 'Migrarea' : 'Repetiție: copia'} din v1, ${path.basename(sursa)} la ${r.commit.slice(0, 12)}`;
+  if (a.trecere) {
+    // §16, punctul 7: istoricul v1 vine cu locul. Restructurarea e un singur commit, cu doi părinți:
+    // ce era în loc și ultimul commit v1, deci `git log` duce până la începuturile OS-ului. Repo-ul v1 doar se citește.
+    git('fetch', '-q', '--no-tags', sursa, r.commit);
+    const parinti = ['-p', r.commit];
+    try { parinti.unshift('-p', git('rev-parse', '-q', '--verify', 'HEAD').trim()); } catch { /* loc fără commit */ }
+    const commit = execFileSync('git', ['commit-tree', git('write-tree').trim(), ...parinti, '-m', mesaj], { cwd: loc, stdio: 'pipe' }).toString().trim();
+    git('update-ref', 'HEAD', commit);
+  } else {
+    try { git('commit', '-q', '-m', mesaj); } catch { /* nimic nou */ }
+  }
 
   console.log(`${a.trecere ? 'Migrare' : 'Repetiție'}: ${path.basename(sursa)} → ${loc}`);
   console.log(`  copiate: ${r.copiate}; sărite (adaptoare v1, date locale, conectori, secrete): ${r.sarite}`);

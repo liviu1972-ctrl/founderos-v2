@@ -93,9 +93,31 @@ test('un loc al firmei primește acces la locul personal; o firmă nu face agen�
   fs.mkdirSync(path.join(firma, 'roluri', 'personal-ceva'), { recursive: true });
   fs.writeFileSync(path.join(firma, 'roluri', 'personal-ceva', 'fisa.md'), '---\nid: personal-ceva\npersonaj: "X"\n---\n');
   genereaza(firma);
-  const setari = JSON.parse(fs.readFileSync(path.join(firma, '.claude', 'settings.json'), 'utf8'));
-  assert.deepStrictEqual(setari.permissions.additionalDirectories, [personal.replace(/\\/g, '/')]);
+  const local = JSON.parse(fs.readFileSync(path.join(firma, '.claude', 'settings.local.json'), 'utf8'));
+  assert.deepStrictEqual(local.permissions.additionalDirectories, [personal.replace(/\\/g, '/')], 'calea calculatorului stă în setările locale');
+  const comun = JSON.parse(fs.readFileSync(path.join(firma, '.claude', 'settings.json'), 'utf8'));
+  assert.strictEqual(comun.permissions.additionalDirectories, undefined, 'nu în cele din Git');
   assert.ok(!fs.existsSync(path.join(acasa, 'agents', 'personal-ceva.md')));
-  const pers = JSON.parse(fs.readFileSync(path.join(personal, '.claude', 'settings.json'), 'utf8'));
+  const pers = JSON.parse(fs.readFileSync(path.join(personal, '.claude', 'settings.local.json'), 'utf8'));
   assert.strictEqual(pers.permissions.additionalDirectories, undefined, 'locul personal nu se adaugă la el însuși');
+});
+
+test('setările comune și CLAUDE.md ale unui loc sunt la fel pe orice calculator', () => {
+  const unu = asezare();
+  const doi = asezare();
+  const fisiere = (r) => {
+    const firma = path.join(r.radacina, 'firme', 'yobi');
+    if (!fs.existsSync(firma)) locNou(firma, 'Yobi', 'firma');
+    genereaza(firma);
+    genereaza(r.personal);
+    return ['firme/yobi/.claude/settings.json', 'firme/yobi/CLAUDE.md', 'personal/.claude/settings.json', 'personal/CLAUDE.md']
+      .map((f) => fs.readFileSync(path.join(r.radacina, f), 'utf8'));
+  };
+  const a = fisiere(unu);
+  assert.deepStrictEqual(a, fisiere(doi), 'două rădăcini diferite dau aceleași fișiere');
+  for (const t of a) assert.ok(!t.includes(unu.radacina.replace(/\\/g, '/')) && !t.includes(unu.radacina), 'nicio cale a calculatorului');
+  assert.match(a[0], /node \\"\$CLAUDE_PROJECT_DIR\/\.\.\/\.\.\/program\/adaptoare\/claude\/hook\.js\\" start/);
+  assert.match(a[2], /node \\"\$CLAUDE_PROJECT_DIR\/\.\.\/program\/adaptoare\/claude\/hook\.js\\" start/);
+  assert.match(a[1], /în locul lui personal, `\.\.\/\.\.\/personal\/roluri\/`/);
+  assert.match(a[0], /"PowerShell\(git reset --hard:\*\)"/);
 });

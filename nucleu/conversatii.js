@@ -11,11 +11,13 @@ const { locPersonal } = require('./locuri');
 
 const MAX_INTRARE = 300;
 
-// Valori care arată a secret: atribuiri de tip TOKEN=..., chei cu prefixe cunoscute.
+// Valori care arată a secret: atribuiri (TOKEN=..., "api_key": "...", password: ...), antete Bearer,
+// chei cu prefixe cunoscute. E plasă, nu zid: conversațiile urcă pe GitHub.
 const ASCUNS = '[secret ascuns]';
 const SECRETE = [
   [/\b(sk-[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[abpr]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{30,})/g, () => ASCUNS],
-  [/\b([A-Z0-9_]*(?:TOKEN|SECRET|PASSWORD|PASSWD|API_KEY|PRIVATE_KEY|ACCESS_KEY|CREDENTIALS?)[A-Z0-9_]*\s*[=:]\s*"?)([^\s"',]{8,})/g, (m, cheie, valoare) => (valoare === ASCUNS ? m : `${cheie}${ASCUNS}`)],
+  [/\b(Bearer\s+)([A-Za-z0-9._~+/-]{16,}=*)/g, (m, cheie) => `${cheie}${ASCUNS}`],
+  [/(\b[A-Za-z0-9_]*(?:token|secret|password|passwd|api_?key|private_?key|access_?key|credentials?)[A-Za-z0-9_]*["']?\s*[=:]\s*["']?)([^\s"',[][^\s"',]{5,})/gi, (m, cheie) => `${cheie}${ASCUNS}`],
 ];
 
 function redacteaza(text) {

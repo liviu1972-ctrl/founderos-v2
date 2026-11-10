@@ -126,3 +126,25 @@ test('repetiția în locul personal păstrează ce e născut în v2', () => {
   assert.match(fs.readFileSync(path.join(loc, 'proiecte/general/lucrari/a.md'), 'utf8'), /^# A/, 'fișierul venit din v1 se reface');
   assert.match(fs.readFileSync(path.join(loc, 'CLAUDE.md'), 'utf8'), /Rămân doar fișele și caietele rolurilor personale/);
 });
+
+test('trecerea aduce istoricul Git al v1, într-un singur commit de restructurare', () => {
+  const { sursa, radacina } = asezare();
+  fs.writeFileSync(path.join(sursa, 'memory', 'working.md'), '# Starea din v1, a doua zi\n');
+  execFileSync('git', ['commit', '-q', '-am', 'v1, a doua zi'], { cwd: sursa });
+  const loc = path.join(radacina, 'firme', 'yobi');
+  migreaza(sursa, loc, 'firma', 'Yobi'); // întâi repetiția, cu o probă lucrată în ea
+  fs.writeFileSync(path.join(loc, 'proba.md'), 'muncă de probă\n');
+  execFileSync('node', [path.join(PROGRAM, 'migreaza.js'), sursa, loc, '--fel', 'firma', '--nume', 'Yobi', '--om', 'liviu', '--trecere'],
+    { encoding: 'utf8', env: { ...process.env, FOUNDEROS_CLAUDE_HOME: path.join(radacina, 'profil') } });
+  const git = (...x) => execFileSync('git', x, { cwd: loc, encoding: 'utf8' }).trim();
+  const istoric = git('log', '--format=%s');
+  assert.match(istoric, /^Migrarea din v1, YobiOS la /, 'ultimul commit e restructurarea');
+  for (const m of ['v1, a doua zi', 'v1', 'Repetiție: copia din v1']) assert.ok(istoric.split('\n').includes(m) || istoric.includes(m), m);
+  assert.strictEqual(git('rev-list', '--parents', '-n', '1', 'HEAD').split(' ').length, 3, 'doi părinți: locul și v1');
+  assert.strictEqual(git('status', '--porcelain'), '', 'nimic rămas nesalvat');
+  assert.match(fs.readFileSync(path.join(loc, 'memorie', 'stare.md'), 'utf8'), /a doua zi/);
+  assert.ok(!fs.existsSync(path.join(loc, 'proba.md')), 'munca din repetiție nu trece');
+  assert.doesNotMatch(fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8'), /repetitie: true/, 'marca de repetiție dispare');
+  assert.ok(!git('log', '-1', '--format=%s', 'HEAD^2').includes('Migrarea'));
+  assert.strictEqual(execFileSync('git', ['status', '--porcelain'], { cwd: sursa, encoding: 'utf8' }), '', 'v1 neatins');
+});

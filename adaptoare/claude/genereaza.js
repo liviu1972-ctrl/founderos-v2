@@ -11,13 +11,15 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { parseaza, frontmatter } = require('../../nucleu/yaml');
-const { locPersonal } = require('../../nucleu/locuri');
+const { locPersonal, radacina } = require('../../nucleu/locuri');
 const { generice } = require('./actiuni');
 
-const HOOK = path.join(__dirname, 'hook.js').replace(/\\/g, '/');
-const comanda = (fel) => ({ hooks: [{ type: 'command', command: `node "${HOOK}" ${fel}` }] });
 const MARCA = 'Fișierul acesta e generat';
 const unix = (p) => p.replace(/\\/g, '/');
+// Ce intră în Git e la fel pe orice calculator: căile se scriu față de loc, după așezarea din §5
+// (`program\` și `personal\` lângă `firme\`), nu cu calea calculatorului care generează.
+const relativ = (loc, tinta) => unix(path.relative(loc, tinta)) || '.';
+const comanda = (loc, fel) => ({ hooks: [{ type: 'command', command: `node "$CLAUDE_PROJECT_DIR/${relativ(loc, path.join(radacina(loc), 'program'))}/adaptoare/claude/hook.js" ${fel}` }] });
 // Profilul Claude al omului; în teste, altul.
 const dirUtilizator = () => process.env.FOUNDEROS_CLAUDE_HOME || path.join(os.homedir(), '.claude');
 
@@ -40,7 +42,7 @@ function citesteDrepturi(personal) {
 
 // Regulile omului se adaugă lângă ce a aprobat el din aplicație („permite mereu”), fără să-l șteargă.
 // Ce am scris data trecută ținem în `drepturi.local.json`, ca să știm ce e al nostru.
-function scrieSetariOm(loc, generate) {
+function scrieSetariOm(loc, generate, directoare) {
   const p = path.join(loc, '.claude', 'settings.local.json');
   const urma = path.join(loc, '.claude', 'drepturi.local.json');
   const s = fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : {};
@@ -51,33 +53,30 @@ function scrieSetariOm(loc, generate) {
     const toti = [...aleOmului, ...generate[k]];
     if (toti.length) s.permissions[k] = toti; else delete s.permissions[k];
   }
+  // Rolurile personale își citesc și își scriu caietele din locul personal, din orice loc v2.
+  // Calea e a acestui calculator, deci stă aici, nu în setările comune.
+  if (directoare.length) s.permissions.additionalDirectories = directoare; else delete s.permissions.additionalDirectories;
   scrieDacaDifera(p, JSON.stringify(s, null, 2) + '\n');
   scrieDacaDifera(urma, JSON.stringify(generate, null, 2) + '\n');
 }
 
+// Comenzile Git distructive se refuză în fiecare shell al aplicației; pe Windows are și PowerShell.
+const GIT_DISTRUCTIV = ['git reset --hard:*', 'git push --force:*', 'git push -f:*', 'git clean:*'];
+
 function setari(loc) {
-  const personal = locPersonal(loc);
-  const s = {
+  return {
     permissions: {
       deny: [
         'Read(**/.env)',
         'Read(**/.env.*)',
-        'Bash(git reset --hard:*)',
-        'Bash(git push --force:*)',
-        'Bash(git push -f:*)',
-        'Bash(git clean:*)',
+        ...['Bash', 'PowerShell'].flatMap((unealta) => GIT_DISTRUCTIV.map((c) => `${unealta}(${c})`)),
       ],
     },
     hooks: {
-      SessionStart: [comanda('start')],
-      SessionEnd: [comanda('end')],
+      SessionStart: [comanda(loc, 'start')],
+      SessionEnd: [comanda(loc, 'end')],
     },
   };
-  // Rolurile personale își citesc și își scriu caietele din locul personal, din orice loc v2.
-  if (path.resolve(personal) !== path.resolve(loc) && fs.existsSync(path.join(personal, 'loc.yaml'))) {
-    s.permissions.additionalDirectories = [unix(personal)];
-  }
-  return s;
 }
 
 function citesteRoluri(loc) {
@@ -146,8 +145,8 @@ const ROLURI = (personal) => `## Rolurile chemate pe nume
 - Agenții rolurilor sunt doar pentru o bucată de muncă delegată, nu pentru conversație.`;
 
 // `CLAUDE.md` al locului: harta neutră, rolurile chemate pe nume și, cât locul e o repetiție (§16), regula primului rând.
-function textClaude(date, personal) {
-  const parti = ['@AGENTS.md', ROLURI(personal)];
+function textClaude(date, loc) {
+  const parti = ['@AGENTS.md', ROLURI(relativ(loc, locPersonal(loc)))];
   if (date.repetitie === true) {
     const rand = `Repetiție: ce lucrezi aici se pierde la refacerea copiei.${date.fel === 'personal' ? ' Rămân doar fișele și caietele rolurilor personale.' : ''}`;
     parti.push(`Locul acesta e o repetiție a unui OS din founderOS v1. Primul tău răspuns din fiecare sesiune începe, pe un rând separat, cu: „${rand}”`);
@@ -182,8 +181,9 @@ function genereaza(loc) {
   const personal = locPersonal(loc);
   scrieDacaDifera(path.join(loc, '.claude', 'settings.json'), JSON.stringify(setari(loc), null, 2) + '\n');
   // regulile omului de la acest calculator, din locul lui personal
-  scrieSetariOm(loc, reguli(citesteDrepturi(personal)));
-  scrieDacaDifera(path.join(loc, 'CLAUDE.md'), textClaude(date, personal));
+  const directoare = path.resolve(personal) !== path.resolve(loc) && fs.existsSync(path.join(personal, 'loc.yaml')) ? [unix(personal)] : [];
+  scrieSetariOm(loc, reguli(citesteDrepturi(personal)), directoare);
+  scrieDacaDifera(path.join(loc, 'CLAUDE.md'), textClaude(date, loc));
   return roluri;
 }
 
