@@ -1,0 +1,13 @@
+# founderOS v2: programul
+
+Repo-ul de dezvoltare al founderOS v2. Instalarea se face prin clonă în `C:\founderos\program\`; aici nu se lucrează pe date reale.
+
+- Contractul e [docs/specificatie.md](docs/specificatie.md). Autoritatea: ce spune Liviu în sesiune, apoi specificația (§0).
+- Progresul se ține doar în [docs/progres.md](docs/progres.md); un rând se bifează când a trecut pe viu.
+- Ideile care schimbă specificația merg într-un rând în [docs/propuneri.md](docs/propuneri.md) și i se spun lui Liviu; nu se construiesc fără acordul lui.
+- founderOS v1 (`C:\Claude projects\founderOS`) e doar sursă de piese: se citește, nu se scrie, regulile și deciziile lui nu se aplică aici.
+- Texte pentru oameni în română, cu diacritice și ghilimele „”. Nume tehnice fără diacritice, cu litere mici.
+- Bugete (§18): `reguli.md` și `AGENTS.md` ale unui loc, câte o pagină; cel mult trei hook-uri; fără dependențe npm în afara Punții.
+- Teste: unul pe scenariu din §17 și pe fiecare funcție care transformă date.
+- Nicio frână sau confirmare nouă fără un incident real. Opririle tari sunt doar cele din §11.
+- Pașii lui Liviu: exacți, numerotați, câte unul, marcați cu 👤 în progres.
