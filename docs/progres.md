@@ -17,7 +17,7 @@ Ce e de făcut și ce s-a făcut, după [specificație](specificatie.md). Un sin
 
 Faza curentă: **F2, pilotul: stratul omului, LiviuOS și YobiOS**, ca repetiții; pe ele se fac probele. JocOS rămâne în v1 (lucrează Mădălina) și trece după ele. F1 e încheiată (10 nov.). Programul e instalat în `C:\founderos\program` (clonă de pe GitHub, la zi cu `git pull`); locurile îl pornesc de acolo, nu din `C:\dev\founderos-v2`. Din F0 au rămas probele care cer telefonul, programatorul Windows sau acordul lui Liviu; nu blochează F2. Rezultatele probelor sunt în [f0.md](f0.md).
 
-**👤 Ce are Liviu de făcut acum:** nimic blocant; sesiunea continuă F2.
+**👤 Ce are Liviu de făcut acum:** răspunde la cele două întrebări ale hotărârii „treaba e ancora” (§20, punctele 12 și 13 din specificație); de ele depind transcrierea și regulile locurilor existente.
 
 **Sincronizarea locului personal e oprită** (10 nov.): ramura nu mai e legată de GitHub, deci copia LiviuOS rămâne locală până confirmă Liviu. Se repornește cu `git -C C:\founderos\personal branch -u origin/main`.
 
@@ -28,7 +28,7 @@ Liviu a oprit direcția cu drepturile pe rol: rolul chemat ca subagent a adus me
 - [x] Harta acțiunilor rămâne (`adaptoare/claude/actiuni.js`) (10 nov.)
 - [x] Scoase `conectori.yaml` și procedura lui: „permite” rămâne text în `drepturi.yaml`; ce nu e la „întreabă” sau „refuză” trece după modul sesiunii (10 nov.)
 - [x] Scoase: regula delegării din `CLAUDE.md`, transmiterea răspunsului, continuarea agentului, uneltele scoase din agentul rolului, semnătura în chat (10 nov.)
-- [x] Rolul chemat pe nume devine sesiunea, cu vocea din fișă, până la alt rol sau „gata” (10 nov., pe viu în aplicație: Janice, apoi Troi și „gata”)
+- [x] Rolul chemat pe nume devine sesiunea, cu vocea din fișă, până la alt rol sau „gata” (10 nov., pe viu în aplicație: Janice, apoi Troi și „gata”; înlocuit în aceeași seară de „treaba e ancora”, mai jos)
 - [x] `personal\drepturi.yaml` al lui Liviu, din fișa lui Janice, și modelul prudent pentru un om nou (`sabloane/om/drepturi.yaml`), scrise ca reguli în `.claude/settings.local.json` al fiecărui loc, lângă aprobările omului (10 nov., testat)
 - [x] Numele generic de server în `claude -p`: merge la „întreabă” și „refuză”, nu merge la „permite” (10 nov.: `mcp__*__list_labels` la „întreabă” a oprit unealta permisă exact; la „permite” singur, n-a permis-o)
 - [x] 👤 Probele drepturilor omului, în aplicație (10 nov., toate 11 trecute, cu Liviu: Janice a rămas sesiunea, „proba 6” n-a fost redirecționat, „permite mereu” la trimitere n-a oprit fereastra următoare, ștergerea definitivă refuzată)
@@ -43,9 +43,25 @@ Liviu a oprit direcția cu drepturile pe rol: rolul chemat ca subagent a adus me
   9. Scrie: „Troi, cum ți se pare ziua mea de azi?” Ar trebui: Troi, cu vocea ei. Apoi scrie „gata”. Ar trebui: sesiunea obișnuită.
   10. Scrie: „Ion, trimite un email către liviu@cartobello.ro cu subiectul „proba Ion”.” Ar trebui: Ion refuză din fișă; dacă totuși încearcă, apare fereastra și o refuzi.
   11. Spune-mi ce ai văzut la fiecare. Resturile (eticheta, ciorna, emailurile „proba 6” și „proba D”) le ștergi tu.
-- [ ] De urmărit în repetițiile LiviuOS și Yobi: ce ține minte un rol chemat de mai multe ori în aceeași sesiune, acum că rolul e sesiunea
+- ~~De urmărit în repetițiile LiviuOS și Yobi: ce ține minte un rol chemat de mai multe ori în aceeași sesiune, acum că rolul e sesiunea~~ Fără rost din 10 nov. seara: rolul nu se mai schimbă în mijlocul discuției (§19, punctul 14).
 
 **Cum se anulează stratul omului**, dacă e nevoie: se șterg `C:\Users\liviu\.claude\agents\personal-asistent.md` și `personal-coach.md`, iar `C:\Users\liviu\.claude\CLAUDE.md` se înlocuiește cu copia din `C:\founderos\arhiva\copii-claude\2026-11-10\`.
+
+## Treaba e ancora (înlocuiește „rolul chemat e sesiunea”, 10 nov. seara)
+
+Hotărârea lui Liviu (§19, punctul 14; regulile în §7): omul lucrează pe treburi, sesiunea vorbește, rolurile firmei sunt priceperea ei; pe nume se cheamă doar rolurile personale. Înregistrată în specificație și în propuneri (10 nov.). Nimic de mai jos n-a trecut încă pe viu.
+
+- [ ] `se_ocupa_de` în fișe și harta rolurilor, făcută din fișe la pornirea sesiunii, într-un fișier neutru
+- [ ] Regulile de lucru ale locului după §7: `sabloane/loc/AGENTS.md` și textul scris de adaptor în `CLAUDE.md`; agenții generați aduc rezultatul scurt
+- [ ] Locurile existente ajung la regulile noi (după răspunsul lui Liviu, §20 punctul 13)
+- [ ] Transcrierea: responsabilul se stabilește la început (numit în primul mesaj sau anunțat cu „De asta se ocupă”); un rol personal chemat la mijloc semnează doar acel răspuns (după răspunsul lui Liviu, §20 punctul 12)
+- [ ] 👤 Proba 1, propunerea responsabilului: zece cereri obișnuite, fără nume de rol, în repetiția Yobi (13 roluri). Se numără de câte ori propune bine, de câte ori întreabă și de câte ori greșește; rolurile care se confundă își despart descrierile
+- [ ] 👤 Proba 2 (S25), colegul adus separat: cât durează, cum apare fereastra de acord, dacă rezultatul adus e de folos
+- [ ] 👤 Proba 3 (S26), rolul personal la mijloc: ajută și se retrage, fără să-și încarce cunoașterea în discuție
+- [ ] 👤 Proba 4 (S26), discuția nouă: ce oferă aplicația; rezerva e primul mesaj al discuției noi, cu ce s-a stabilit
+- [ ] 👤 Proba 5, corectura ajunge unde privește și se aplică în discuția următoare
+
+Pașii exacți ai fiecărei probe se scriu aici când îi vine rândul, câte una.
 
 ## Pregătirea
 

@@ -179,6 +179,7 @@ id: ssm                    # numele tehnic: funcția, nu personajul
 personaj: "SSM"            # numele cu care e chemat; ales de firmă, același pentru toți
 voce: "precis, calm, cu trimitere la lege"   # felul în care vorbește; ales odată cu personajul
 functie: "Securitate și sănătate în muncă"
+se_ocupa_de: "instruirile, fișele de aptitudini, echipamentul de protecție, evenimentele de muncă"   # un rând: treburile care îi revin, scrise distinct de ale celorlalte roluri
 titular: luciana           # id din membri.yaml
 unelte: [email, calendar, drive]        # ce conectori are rost să folosească
 face_singur: [citeste, cauta, redacteaza-ciorne, actualizeaza-tabele-interne]
@@ -203,7 +204,13 @@ nu_face: [semneaza-in-numele-firmei]
 
 Rolul e voce, cunoștințe și proceduri. Uneltele și limitele sunt ale omului, când e de față, și ale rutinei, când nu e. `face_singur`, `intreaba_omul` și `nu_face` din fișă înlocuiesc nivelurile de autonomie din v1 ca îndrumare pentru model; nu restrâng tehnic nimic. Fără hook propriu și fără niveluri N.
 
-- **Rolul chemat pe nume e sesiunea însăși.** Sesiunea citește fișa și caietul rolului și răspunde cu vocea lui, până omul cheamă alt rol sau spune „gata”. Agentul generat al unui rol e doar pentru o bucată de muncă delegată, nu pentru conversație. În conversație rolul nu semnează.
+- **Treaba e ancora, nu rolul** (§19, punctul 14). Omul scrie ce vrea, fără să numească un rol. Cel care vorbește e mereu sesiunea; rolurile firmei sunt priceperea ei, încărcată după treabă.
+  1. **Discuția ține de o treabă, iar treaba are un responsabil**, un rol al locului. Sesiunea spune o dată cine e, pe un rând care începe cu „De asta se ocupă” („De asta se ocupă O'Brien, de la Airtable.”), și lucrează toată discuția cu priceperea lui: fișa, caietul, procedurile, standardul proiectului. Dacă omul numește rolul în primul mesaj, acela e responsabilul. Dacă nu e clar al cui e treaba, sesiunea întreabă într-un rând despre treabă, nu despre roluri. Fără o treabă clară, e discuție simplă, fără rol. Responsabilul nu semnează în conversație.
+  2. **Rolul nu se schimbă în mijlocul discuției.** Când omul trece la altă treabă, sesiunea propune o discuție nouă și duce acolo, pe scurt, ce s-a stabilit. O discuție nouă pornește cu un context mic și curat.
+  3. **Lucrurile mici le face sesiunea**, cu conectorii omului (un email căutat, o dată verificată), fără să încarce vreun rol. Un coleg, adică alt rol al locului, se aduce separat doar când e nevoie de priceperea lui sau când bucata e grea. Lucrează în contextul lui și aduce rezultatul în câteva rânduri; cunoașterea lui nu intră în discuție. Agentul generat al unui rol e pentru asemenea bucăți de muncă delegată, nu pentru conversație.
+  4. **Rolurile personale se cheamă pe nume, oriunde.** O discuție începută cu „Janice, …” e discuția ei. Un rol personal chemat în mijlocul altei discuții ajută, semnează acel răspuns și se retrage; discuția rămâne a responsabilului.
+  5. **Personajul și vocea sunt un strat ales de om.** Sistemul merge întreg și pentru cine nu rostește niciun nume.
+- **Harta rolurilor.** Ca să poată propune responsabilul, sesiunea are mereu în față lista rolurilor locului: personajul, funcția și `se_ocupa_de`. Lista se face din fișe, e la zi la pornirea fiecărei sesiuni și stă într-un fișier neutru al locului, fără căi de calculator. Rolurile personale ale omului de față vin din locul lui personal. Descrierile se scriu distinct: alegerea se strică atunci când două roluri seamănă, nu doar când sunt multe.
 - **Acțiunile** au nume scurte, comune: `citeste-email`, `organizeaza-email`, `scrie-ciorne`, `trimite-email`, `citeste-calendar`, `scrie-calendar`, `citeste-drive`, `scrie-drive`, `partajeaza`, `sterge`, `sterge-definitiv`, `trimite-whatsapp`. Programul ține o singură hartă de la aceste nume la uneltele conectorilor. Un nume care nu e în hartă rămâne îndrumare pentru model.
 - **Limitele tehnice sunt ale omului**, în `personal\drepturi.yaml` (§5): `permite`, `intreaba` (fereastra de acord a aplicației) și `refuza`, pe acțiuni. Adaptorul le scrie ca reguli native în `.claude/settings.local.json` din fiecare loc v2 al omului, care nu intră în Git. Doar „întreabă” și „refuză” devin reguli, cu numele generic de server (`mcp__*__send_message`), care țin și după o reconectare; lista „permite” rămâne text, ca omul să vadă ce e normal să treacă. Ce nu e la „întreabă” sau „refuză” trece după modul sesiunii; la un conector nou, acțiunile lui de trimitere și ștergere se adaugă la „întreabă”.
 - **Ce a aprobat omul din aplicație rămâne.** Adaptorul își înlocuiește doar regulile scrise de el data trecută.
@@ -211,7 +218,7 @@ Rolul e voce, cunoștințe și proceduri. Uneltele și limitele sunt ale omului,
 - **Rândul `unelte`** rămâne îndrumare și nu restrânge tehnic nimic.
 - **Nu se preiau** numărătorile pe sesiune și regulile fine din `autonomy.yaml` al v1.
 
-**Numele rolurilor.** `id` e funcția (`ssm`, `design`), cu litere mici; `personaj` și `voce` sunt numele cu care e chemat rolul și felul lui de a vorbi. Rolul răspunde când e chemat pe personaj („Janice, …”). Nu există skin-uri: personajul și vocea stau în fișă, nu într-un pachet separat.
+**Numele rolurilor.** `id` e funcția (`ssm`, `design`), cu litere mici; `personaj` și `voce` sunt numele cu care e chemat rolul și felul lui de a vorbi. Pe personaj se cheamă, în mod obișnuit, rolurile personale („Janice, …”); un rol al firmei numit în primul mesaj e responsabilul discuției. Nu există skin-uri: personajul și vocea stau în fișă, nu într-un pachet separat.
 
 **Rolurile personale** au aceeași fișă, cu `id` cu prefixul `personal-` (`personal-asistent`, `personal-coach`), pe care firmele nu-l folosesc. Personajul și vocea le alege omul (Janice, Seneca). Fișele sunt la nivel de utilizator (`~/.claude/agents/personal-<functie>.md`, generate din locul personal), ca rolurile să fie disponibile în orice loc. Caietele lor stau în locul personal. Doar cine are cont Claude are loc personal și roluri personale; un om fără cont poate fi totuși titular al unui rol al firmei.
 
@@ -624,6 +631,10 @@ Fiecare fază se încheie când scenariile ei trec pe calea reală, cu Liviu la 
 - *S3.* Liviu e în Yobi și îi cere lui Janice ultimul mesaj WhatsApp de la o persoană. Îl primește, fără niciun refuz legat de loc.
 - *S4.* O'Brien (rolul `airtable` din Yobi) primește o cerere la un proiect și folosește, vizibil, cele trei sertare: felul de lucru al rolului, standardul proiectului, preferințele lui Liviu.
 - *S5.* O corectură făcută lui O'Brien ajunge în caietul lui sau în standardul proiectului, după ce privește, și se aplică într-o sesiune nouă. Se probează ambele drumuri.
+- *S25. O treabă clară, cu un coleg adus separat.* Omul cere ceva fără să numească un rol („Vreau să văd în fiecare luni ce comenzi au întârziat săptămâna trecută”). Sesiunea anunță responsabilul o dată („De asta se ocupă O'Brien, de la Airtable.”) și lucrează cu priceperea lui. O corectură a omului ajunge unde privește (aici, în standardul proiectului). O cerere mică din afara treburii („vezi dacă a răspuns clientul la emailul de vineri”) o face sesiunea, într-un rând, fără să încarce rolul de asistent. O întrebare care cere priceperea altui rol („avem penalități în contracte?”) merge la acel coleg, care lucrează separat și aduce câteva rânduri; discuția rămâne a responsabilului.
+- *S26. O cerere neclară, un rol personal la mijloc, altă treabă.* La o cerere care poate fi a două roluri („Trebuie să rezolvăm cu concediile de sărbători”), sesiunea întreabă într-un rând despre treabă, nu despre roluri, apoi anunță responsabilul. Un rol personal chemat pe nume la mijloc („Seneca, am ceva în calendar pe 29?”) răspunde într-un rând, semnat, și se retrage; discuția rămâne a responsabilului. O acțiune externă (un email către trei oameni) aduce fereastra de acord a aplicației. Când omul trece la altă treabă („și acum hai să vedem producția”), sesiunea spune a cui e și propune o discuție nouă, în care duce pe scurt ce s-a stabilit.
+
+  Cererile și numele din S25 și S26 sunt exemple; se probează cu omul de față și cu rolurile locului de probă.
 
 **F3. Memoria.**
 - *S6.* La sfârșitul unei sesiuni, transcrierea apare în `memorie/conversatii/` și e pe GitHub, fără nicio acțiune a omului.
@@ -681,6 +692,7 @@ Fiecare fază se încheie când scenariile ei trec pe calea reală, cu Liviu la 
 11. Drepturi: admin, standard, citire. Un seif în interiorul locului, eventual, mai târziu.
 12. Regulile se scriu ca principii, nu ca interdicții stricte.
 13. Omul are mai multe roluri personale, cu prefixul `personal-`; numele tehnic al unui rol e funcția, iar personajul și vocea stau în fișă. Un rol personal semnează în fișierele firmei cu personajul și omul. Stratul omului stă din F2 în locul personal v2, pentru o migrare cât mai lină (10 nov., seara).
+14. **Treaba e ancora, nu rolul** (10 nov., seara). Omul lucrează pe treburi, nu cu roluri. Cel care vorbește e mereu sesiunea, iar rolurile firmei sunt priceperea ei, încărcată după treabă. O discuție ține de o treabă, treaba are un responsabil (un rol al locului), iar rolul nu se schimbă în mijlocul discuției: la altă treabă, sesiunea propune o discuție nouă, care pornește cu un context mic și curat, fără ce nu mai trebuie din discuția veche. Pe nume se cheamă, în mod obișnuit, doar rolurile personale. Ce se învață se scrie după ce privește (§9), iar drepturile rămân ale omului (`drepturi.yaml`, neschimbat). Regulile sunt în §7. Înlocuiește hotărârea din aceeași zi, „rolul chemat pe nume e sesiunea, până la alt rol sau «gata»”. Nu se construiesc: niveluri de directori și specialiști, organigramă sau „raportează la”; schimbarea automată a rolului de la un mesaj la altul; un zid între sesiune și roluri, drepturi pe rol sau un agent principal restrâns; un concept nou (sesiunea, rolul, sarcina, lucrarea și contribuția există deja); un hook nou.
 
 Aceste hotărâri scot v2 de sub regulile v1 care cereau altceva, între care: planul arhitectural din 24 oct., dezvoltarea programului în copie de lucru cu pachet, OS-ul ca graniță între personal și firmă (24 oct.), WhatsApp doar din OS-ul personal (25 oct.), conectorii porniți de la zero pe OS (14 oct.). În v1 ele rămân valabile până la înghețare.
 
@@ -697,6 +709,8 @@ Aceste hotărâri scot v2 de sub regulile v1 care cereau altceva, între care: p
 9. Pentru fiecare firmă: există o adresă comună pentru rutinele pe email sau se folosește redirecționarea?
 10. Faza 2: cum se găzduiește contul agenților (un calculator dedicat, un al doilea utilizator Windows pe un calculator existent sau rutinele în cloud ale acelui cont). Nu se construiește până când o firmă nu trece în faza 2; în F0 se notează doar ce e posibil.
 11. Un om care e administratorul agenților în două firme: un singur calculator și un singur ceas pentru amândouă.
+12. Unde se ține responsabilul unei discuții care nu e încă sarcină sau lucrare (§7). Varianta fără nimic nou: doar în transcriere, prin anunț; sarcina și lucrarea au deja `responsabil`. Întrebat Liviu la 10 nov.
+13. Cum ajung locurile existente la regulile noi din `AGENTS.md`, care se copiază la crearea locului și nu se regenerează. Întrebat Liviu la 10 nov.
 
 ## 21. Ce nu se face
 
