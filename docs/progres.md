@@ -17,7 +17,15 @@ Ce e de făcut și ce s-a făcut, după [specificație](specificatie.md). Un sin
 
 Faza curentă: **F2, pilotul: stratul omului și JocOS**. F1 e încheiată (10 nov.). Din F0 au rămas probele care cer telefonul, programatorul Windows sau acordul lui Liviu; nu blochează F2. Rezultatele probelor sunt în [f0.md](f0.md).
 
-**👤 Ce are Liviu de făcut acum:** nimic. Repetițiile LiviuOS și YobiOS sunt gata; la sesiune urmează probele pentru drepturile rolurilor (propunerea B).
+**👤 Ce are Liviu de făcut acum:** să răspundă la întrebarea despre numele conectorilor din aplicație (propunerea B, în `propuneri.md`).
+
+## Drepturile rolurilor (propunerea B)
+
+- [x] Harta acțiunilor (`adaptoare/claude/actiuni.js`) și traducerea: `nu_face` → uneltele scoase din agent, `face_singur` → permis, `intreaba_omul` → acordul aplicației (10 nov.)
+- [x] Probele în `claude -p`: eticheta trece, trimiterea cere acord, ștergerea definitivă e refuzată; rolul firmei cu `trimite-email` la `nu_face` nu poate trimite; regulile țin la subagent (10 nov.)
+- [ ] Numele conectorilor din aplicație, ca regulile să țină și acolo (așteaptă răspunsul lui Liviu)
+- [ ] 👤 Aceleași probe în aplicație, cu fereastra de acord
+- [ ] Specificația schimbată după probe (§7, §11)
 
 **Cum se anulează stratul omului**, dacă e nevoie: se șterg `C:\Users\liviu\.claude\agents\personal-asistent.md` și `personal-coach.md`, iar `C:\Users\liviu\.claude\CLAUDE.md` se înlocuiește cu copia din `C:\founderos\arhiva\copii-claude\2026-11-10\`.
 

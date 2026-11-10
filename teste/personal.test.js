@@ -47,6 +47,25 @@ test('rolul personal ajunge la nivel de utilizator, nu în proiect', () => {
   assert.ok(fs.existsSync(path.join(acasa, 'agents', 'scris-de-mana.md')));
 });
 
+test('drepturile din fișă devin reguli native: permite, întreabă, uneltele scoase din agent', () => {
+  const { radacina, acasa, personal } = asezare();
+  const fisa = path.join(personal, 'roluri', 'personal-asistent', 'fisa.md');
+  fs.writeFileSync(fisa, '---\nid: personal-asistent\npersonaj: "Janice Rand"\nface_singur: [organizeaza-email, trimite-email]\nintreaba_omul: [trimite-email]\nnu_face: [sterge-definitiv, actiune-necunoscuta]\n---\n');
+  const firma = path.join(radacina, 'firme', 'yobi');
+  locNou(firma, 'Yobi', 'firma');
+  fs.mkdirSync(path.join(firma, 'roluri', 'secretary'), { recursive: true });
+  fs.writeFileSync(path.join(firma, 'roluri', 'secretary', 'fisa.md'), '---\nid: secretary\npersonaj: "Hoshi Sato"\nface_singur: [citeste-email]\nnu_face: [trimite-email]\n---\n');
+  genereaza(personal);
+  genereaza(firma);
+  const { permissions: p } = JSON.parse(fs.readFileSync(path.join(firma, '.claude', 'settings.json'), 'utf8'));
+  assert.ok(p.allow.includes('mcp__claude_ai_Gmail__label_thread'), 'organizeaza-email al lui Janice: permis în orice loc v2');
+  assert.ok(p.allow.includes('mcp__claude_ai_Gmail__search_threads'), 'citeste-email al secretarului: permis în locul lui');
+  assert.ok(p.ask.includes('mcp__claude_ai_Gmail__send_message'));
+  assert.ok(!p.allow.includes('mcp__claude_ai_Gmail__send_message'), 'ce e de întrebat la un rol nu se permite pentru altul');
+  assert.match(fs.readFileSync(path.join(acasa, 'agents', 'personal-asistent.md'), 'utf8'), /\ndisallowedTools: mcp__claude_ai_Gmail__delete_draft, mcp__claude_ai_Gmail__delete_label\n---/);
+  assert.match(fs.readFileSync(path.join(firma, '.claude', 'agents', 'secretary.md'), 'utf8'), /\ndisallowedTools: mcp__claude_ai_Gmail__forward, mcp__claude_ai_Gmail__reply, mcp__claude_ai_Gmail__send_message\n---/);
+});
+
 test('un loc al firmei primește acces la locul personal; o firmă nu face agenți de utilizator', () => {
   const { radacina, acasa, personal } = asezare();
   const firma = path.join(radacina, 'firme', 'yobi');

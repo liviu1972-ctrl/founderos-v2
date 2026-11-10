@@ -27,7 +27,7 @@ test('S1: loc-nou face structura din §6, cu repo și adaptor', () => {
     'memorie/jurnal', 'memorie/decizii', 'memorie/conversatii']) {
     assert.ok(fs.existsSync(path.join(loc, f)), `lipsește ${f}`);
   }
-  assert.strictEqual(fs.readFileSync(path.join(loc, 'CLAUDE.md'), 'utf8').trim(), '@AGENTS.md');
+  assert.match(fs.readFileSync(path.join(loc, 'CLAUDE.md'), 'utf8'), /^@AGENTS\.md\n\nCând omul cheamă un rol pe nume/);
   const date = parseaza(fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8'));
   assert.deepStrictEqual(date, { id: 'jocos', nume: 'JocOS', fel: 'firma', limba: 'ro', admin_agenti: 'liviu', faza: 1 });
   assert.doesNotMatch(fs.readFileSync(path.join(loc, 'AGENTS.md'), 'utf8'), /\{\{/);
