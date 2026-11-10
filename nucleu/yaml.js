@@ -113,7 +113,13 @@ function parseaza(text) {
       if (!m) throw new Error(`Rând YAML neînțeles: „${randuri[i].text}”`);
       i++;
       const cheie = m[1].trim();
-      if (m[2].trim() !== '') harta[cheie] = scalar(m[2]);
+      const bloc_ = m[2].trim().match(/^([>|])[-+]?$/);
+      if (bloc_) {
+        // text pe mai multe rânduri: „>” le unește cu spații, „|” păstrează rândurile
+        const parti = [];
+        while (i < randuri.length && randuri[i].ind > ind) parti.push(randuri[i++].text);
+        harta[cheie] = parti.join(bloc_[1] === '>' ? ' ' : '\n');
+      } else if (m[2].trim() !== '') harta[cheie] = scalar(m[2]);
       else if (i < randuri.length && randuri[i].ind > ind) harta[cheie] = bloc(randuri[i].ind);
       else if (i < randuri.length && randuri[i].ind === ind && randuri[i].text.startsWith('- ')) harta[cheie] = lista(ind);
       else harta[cheie] = null;

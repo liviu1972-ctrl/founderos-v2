@@ -17,7 +17,7 @@ Ce e de făcut și ce s-a făcut, după [specificație](specificatie.md). Un sin
 
 Faza curentă: **F2, pilotul: stratul omului și JocOS**. F1 e încheiată (10 nov.). Din F0 au rămas probele care cer telefonul, programatorul Windows sau acordul lui Liviu; nu blochează F2. Rezultatele probelor sunt în [f0.md](f0.md).
 
-**👤 Ce are Liviu de făcut acum:** nimic. Urmează la sesiune scriptul de migrare și JocOS.
+**👤 Ce are Liviu de făcut acum:** nimic. Repetițiile LiviuOS și YobiOS sunt gata; la sesiune urmează probele pentru drepturile rolurilor (propunerea B).
 
 **Cum se anulează stratul omului**, dacă e nevoie: se șterg `C:\Users\liviu\.claude\agents\personal-asistent.md` și `personal-coach.md`, iar `C:\Users\liviu\.claude\CLAUDE.md` se înlocuiește cu copia din `C:\founderos\arhiva\copii-claude\2026-11-10\`.
 
@@ -113,7 +113,12 @@ Rezultatul fiecărei probe se scrie în `docs/f0.md`: versiunea instalată, prob
 - [ ] WhatsApp-ul la `personal-asistent`, doar după proba lui din F0. Până atunci, cel din v1 rămâne singurul pornit
 - [ ] Profilul, vocea și obiectivele lui Liviu din v1 (`dna/`) copiate în stratul omului, fără întrebări noi
 - [ ] Semnătura rolurilor personale în fișierele firmei: „Janice (asistenta lui Liviu)”, nu `personal-asistent` (istoricul și contribuțiile sarcinilor, conversațiile)
-- [ ] Scriptul de migrare a unui loc, cu verificarea legăturilor
+- [x] Scriptul de migrare a unui loc, cu verificarea legăturilor (10 nov., `migreaza.js`; repetiția e implicită, `--trecere` pentru trecerea reală)
+- [x] Repetiția LiviuOS în `C:\founderos\personal` (10 nov.: 2.011 fișiere; 0 legături rupte de migrare; 442 spre programul v1 duc la calea întreagă, 59 spre ce nu se copiază, 15 rupte și în v1). Refacerea păstrează fișele v2 ale lui Janice și Troi și conversațiile v2
+- [x] Repetiția YobiOS în `C:\founderos\firme\yobi`, locală, fără GitHub (10 nov.: 220 de fișiere, 13 roluri ale firmei gata de chemat, 0 legături rupte de migrare). Refacerea ia firma de la capăt
+- [x] Sesiunea dintr-un loc de repetiție începe cu „Repetiție: ce lucrezi aici se pierde la refacerea copiei.” (10 nov., pe viu în Yobi)
+- [ ] Trecerea LiviuOS: după rutine (F4), WhatsApp și telefon
+- [ ] Trecerea YobiOS: după Airtable și SweetProcess ca servere MCP ale lui Liviu și după instalarea la Mădălina
 - [ ] JocOS migrat în `C:\founderos\firme\` (repo nou, din istoricul celui vechi)
 - [ ] 👤 Momentul de trecere pentru JocOS: de aici se lucrează doar în v2. Folderul vechi se redenumește `JocOS-v1-inghetat`, iar sesiunile lui vechi din aplicație se arhivează, ca să nu poată fi deschis din greșeală (la fel la fiecare loc trecut)
 - [ ] S3: WhatsApp cerut din JocOS, fără refuz
@@ -130,7 +135,7 @@ Rezultatul fiecărei probe se scrie în `docs/f0.md`: versiunea instalată, prob
 
 ## F4. Rutinele
 
-- [ ] Scriptul ceasului: scadențe, frâna la intrare, rulări pierdute
+- [ ] Scriptul ceasului: scadențe, frâna la intrare, rulări pierdute; sare locurile de repetiție
 - [ ] 👤 Intrarea în programatorul Windows (pașii îi dă sesiunea)
 - [ ] Pornirea unei rutine: sarcina rulării, limitele efective, reluarea
 - [ ] Rutina pe email
@@ -192,6 +197,9 @@ Câte un rând: data, ce s-a ales, de ce.
 - 10 nov.: dintr-o rulare, cheia de creare e `rulare-<hash>`: aceeași rulare reluată găsește aceeași sarcină, chiar și în altă zi.
 - 10 nov.: stratul omului stă din F2 în `C:\founderos\personal` (hotărârea lui Liviu: varianta cea mai lină). În fișa unui rol, `personaj` înlocuiește `nume`; adaptorul citește încă `nume` ca rezervă.
 - 10 nov.: fișa unui rol personal are și `semneaza` („Janice (asistenta lui Liviu)”), semnătura din fișierele firmei. Agentul personal generat spune în descriere că nu se folosește în folderele v1, ca să nu se ciocnească cu Janice din v1 până la F7.
+- 10 nov.: migrarea copiază doar fișierele urmărite de Git în v1, deci datele locale și `.env` nu intră niciodată. Lecțiile v1 merg în `memorie/lectii/`, iar caietele v1 în `roluri/<id>/caiet/v1/`; împărțirea lor în caiete se face la trecere. Rutinele v1 merg în istoric și se rescriu în F4.
+- 10 nov.: o repetiție nu aduce istoricul Git al v1, ci doar starea lui, cu commitul de plecare în `loc.yaml`. Istoricul vine la trecerea reală. Copia LiviuOS din locul personal ajunge pe GitHub, în repo-ul personal, la prima sincronizare.
+- 10 nov.: regula primului rând dintr-o repetiție stă în `CLAUDE.md` al locului, scrisă de adaptor. Ca context de hook, modelul nu o respecta.
 - 10 nov.: hook-ul de pornire îi spune sesiunii unde e programul și că sarcinile se schimbă doar prin `sarcini.js`.
 
 ## Măsurători pe faze

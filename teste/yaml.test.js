@@ -54,6 +54,11 @@ test('listă de hărți la același nivel cu cheia', () => {
   assert.deepStrictEqual(parseaza('membri:\n- id: a\n  nivel: citire\n'), { membri: [{ id: 'a', nivel: 'citire' }] });
 });
 
+test('text pe mai multe rânduri, „>” și „|”', () => {
+  assert.deepStrictEqual(parseaza('mandate: >\n  Obiectivele, obiceiurile,\n  energia.\nlista: |\n  unu\n  doi\nid: coach\n'),
+    { mandate: 'Obiectivele, obiceiurile, energia.', lista: 'unu\ndoi', id: 'coach' });
+});
+
 test('fără frontmatter, totul e corp', () => {
   assert.deepStrictEqual(frontmatter('# Titlu\n'), { date: {}, corp: '# Titlu\n' });
 });

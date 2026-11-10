@@ -14,6 +14,7 @@ const { sincronizeaza } = require('../../nucleu/sincronizare');
 const { sarcinaImpacare } = require('../../nucleu/sarcini');
 const { omulDeAici } = require('../../nucleu/om');
 const { radacina } = require('../../nucleu/locuri');
+const { parseaza } = require('../../nucleu/yaml');
 
 const PROGRAM = path.resolve(__dirname, '..', '..').replace(/\\/g, '/');
 
@@ -62,6 +63,15 @@ function raportVariante(variante, impacare) {
 // Ce află sesiunea la pornire, pe scurt: unde e programul și cum se lucrează cu sarcinile.
 const CONTEXT = `founderOS: programul e în ${PROGRAM}. Sarcinile se creează și se schimbă doar cu \`node "${PROGRAM}/sarcini.js"\` (vezi \`node "${PROGRAM}/sarcini.js" ajutor\`), nu cu editarea fișierelor, ca să rămână versiunea și istoricul.\n`;
 
+// Un loc de repetiție (§16): ce se lucrează aici se pierde la refacerea copiei; în locul personal,
+// fișele și caietele rolurilor personale sunt născute în v2 și rămân.
+function repetitie(loc) {
+  const date = parseaza(fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8'));
+  if (date.repetitie !== true) return null;
+  const baza = 'Repetiție: ce lucrezi aici se pierde la refacerea copiei.';
+  return date.fel === 'personal' ? `${baza} Rămân doar fișele și caietele rolurilor personale.` : baza;
+}
+
 function citesteIntrarea() {
   try { return JSON.parse(fs.readFileSync(0, 'utf8') || '{}'); } catch { return {}; }
 }
@@ -85,7 +95,13 @@ function main() {
     const cine = omulDeAici();
     captureazaRamase(loc, cine);
     const r = sincronizeazaSiImpaca(loc, cine, `Salvare la pornirea sesiunii, ${cine.numeOm}`, 10000);
-    process.stdout.write(CONTEXT + raportVariante(r.variante || [], r.impacare));
+    const context = CONTEXT + raportVariante(r.variante || [], r.impacare);
+    const rep = repetitie(loc);
+    if (!rep) { process.stdout.write(context); return; }
+    process.stdout.write(JSON.stringify({
+      systemMessage: rep,
+      hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: `${context}Locul acesta e o repetiție. Primul rând al primului tău răspuns din sesiune e, cuvânt cu cuvânt: „${rep}”\n` },
+    }));
   } else if (fel === 'end') {
     if (!intrare.transcript_path || !fs.existsSync(intrare.transcript_path)) return;
     const dir = dirArhiva(loc);

@@ -98,6 +98,13 @@ Ce înveți despre ${numeOm} scrii în caietul tău din locul personal, nu în l
 `;
 }
 
+// `CLAUDE.md` al locului: harta neutră și, cât locul e o repetiție (§16), regula primului rând.
+function textClaude(date) {
+  if (date.repetitie !== true) return '@AGENTS.md\n';
+  const rand = `Repetiție: ce lucrezi aici se pierde la refacerea copiei.${date.fel === 'personal' ? ' Rămân doar fișele și caietele rolurilor personale.' : ''}`;
+  return `@AGENTS.md\n\nLocul acesta e o repetiție a unui OS din founderOS v1. Primul tău răspuns din fiecare sesiune începe, pe un rând separat, cu: „${rand}”\n`;
+}
+
 function scrieAgenti(dir, dorite, filtru) {
   fs.mkdirSync(dir, { recursive: true });
   for (const f of fs.readdirSync(dir)) {
@@ -123,6 +130,7 @@ function genereaza(loc) {
     scrieAgenti(path.join(dirUtilizator(), 'agents'), new Map(personale.map((r) => [`${r.id}.md`, textAgentPersonal(r, loc, numeOm)])), (f) => f.startsWith('personal-'));
   }
   scrieDacaDifera(path.join(loc, '.claude', 'settings.json'), JSON.stringify(setari(loc), null, 2) + '\n');
+  scrieDacaDifera(path.join(loc, 'CLAUDE.md'), textClaude(date));
   return roluri;
 }
 

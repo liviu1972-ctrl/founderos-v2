@@ -32,13 +32,17 @@ function copiaza(sursa, tinta, valori) {
   }
 }
 
+// Pune șabloanele în loc (fără Git): la crearea unui loc și la refacerea unei repetiții.
+function aplicaSablon(loc, { nume, fel, om, numeOm }) {
+  copiaza(SABLON, loc, { id: path.basename(loc).toLowerCase(), nume, fel, om, nume_om: numeOm || om });
+}
+
 function locNou({ cale, nume, fel = 'firma', om, numeOm }) {
   if (!cale || !nume || !om) throw new Error('Lipsește calea, --nume sau --om.');
   if (!['personal', 'firma'].includes(fel)) throw new Error('--fel e „personal” sau „firma”.');
   const loc = path.resolve(cale);
   if (fs.existsSync(loc) && fs.readdirSync(loc).length) throw new Error(`Folderul există și nu e gol: ${loc}`);
-  const id = path.basename(loc).toLowerCase();
-  copiaza(SABLON, loc, { id, nume, fel, om, nume_om: numeOm || om });
+  aplicaSablon(loc, { nume, fel, om, numeOm });
   genereaza(loc);
 
   const git = (...args) => execFileSync('git', args, { cwd: loc, stdio: 'pipe' }).toString();
@@ -63,4 +67,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { locNou };
+module.exports = { locNou, aplicaSablon };

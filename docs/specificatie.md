@@ -124,7 +124,7 @@ Aceeași pentru locul personal și pentru o firmă. Locul personal e o „firmă
 <loc>\
   AGENTS.md          harta locului, cel mult o pagină (neutră față de model)
   CLAUDE.md          o linie: @AGENTS.md
-  loc.yaml           nume, fel (personal | firma), limba, administratorul agenților și faza (§8)
+  loc.yaml           nume, fel (personal | firma), limba, administratorul agenților și faza (§8); la o repetiție, `repetitie: true` și sursa din v1 (§16)
   reguli.md          regulamentul locului, cel mult o pagină
   membri.yaml        oamenii și nivelul fiecăruia (admin | standard | citire)
   roluri\
@@ -296,7 +296,7 @@ Lanțul e: **programatorul Windows → scriptul ceasului → Claude numai dacă 
 
 **Programul**, la fiecare bătaie, fără să cheme vreun model:
 
-1. Trece prin locurile de pe acel calculator în care executantul e membru.
+1. Trece prin locurile de pe acel calculator în care executantul e membru. Sare locurile de repetiție (`repetitie: true` în `loc.yaml`): acolo nu pornește nicio rutină.
 2. Citește `rutine/*.md` și alege rutinele care îi revin acestui calculator: cele cu `executa` egal cu omul de aici și cele cu `executa: firma`, dacă omul de aici e administratorul agenților acelei firme (faza 1) sau dacă acesta e calculatorul contului agenților (faza 2).
 3. Calculează care sunt scadente: cele pe timp, după `cand`; cele pe email, verificând căsuța pentru mesaje noi de la expeditorul declarat.
 4. **Frâna la intrare:** dacă nimic nu e scadent, se oprește aici. Nu pornește nicio sesiune și nu consumă nimic.
@@ -580,7 +580,14 @@ Problema: regulile, hook-urile și rolurile v1 guvernează orice sesiune pornit�
 7. **Datele nu se mută, se clonează.** Pentru fiecare loc se face un repo nou pe GitHub pornind din istoricul celui vechi (clonă, remote nou), apoi restructurarea din §6 într-un singur commit. Repo-ul vechi rămâne neatins, ca plasă de siguranță.
 8. **Migrarea unui loc e completă, nu doar o mutare de foldere.** Un script de migrare, rulat o dată pe loc, păstrează identificatorii, rescrie legăturile relative către căile noi, păstrează referințele dintre lucrări și sarcini, atașamentele, contribuțiile și sursele notelor. La sfârșit rulează verificarea legăturilor: zero legături rupte, sau lista lor explicată. Arhiva brută și fișierele grele ținute doar local nu vin prin GitHub: se copiază separat în `C:\founderos\arhiva\` și intră în backup.
 9. **Un loc are o singură versiune care primește munca nouă.** Pentru fiecare loc se stabilește un moment de trecere: se aduc ultimele modificări din v1 (și diferența apărută după clonarea inițială), se opresc rutinele v1 ale locului, apoi se pornesc cele v2. Din acel moment, în v1 acel loc nu se mai scrie. Dacă trebuie revenit, munca făcută între timp în v2 se duce înapoi cu aceeași grijă; repo-ul vechi neatins nu rezolvă singur asta.
-10. **Locul personal al lui Liviu se migrează o singură dată, în F7.** În F2 se instalează doar stratul omului (rolurile personale, conectorii, preferințele) și ce îi trebuie lui JocOS. Stratul omului stă din F2 în `C:\founderos\personal\`, ca loc v2 cu repo propriu: fișele și caietele rolurilor personale, profilul, vocea și obiectivele din `dna/`. Numele și vocea rolurilor personale se copiază din skin-ul folosit în v1 (`startrek`), fără întrebări noi. Munca din LiviuOS rămâne în v1 până la F7, când se adaugă în același loc. Așa nu există două copii personale active.
+10. **Locul personal al lui Liviu are o singură trecere reală**, când sunt îndeplinite condițiile din punctul 11 (cel târziu în F7); până atunci, copia lui e o repetiție. În F2 se instalează doar stratul omului (rolurile personale, conectorii, preferințele) și ce îi trebuie lui JocOS. Stratul omului stă din F2 în `C:\founderos\personal\`, ca loc v2 cu repo propriu: fișele și caietele rolurilor personale, profilul, vocea și obiectivele din `dna/`. Numele și vocea rolurilor personale se copiază din skin-ul folosit în v1 (`startrek`), fără întrebări noi. Munca din LiviuOS rămâne în v1 până la trecerea lui, când se adaugă în același loc. Așa nu există două copii personale active.
+11. **Repetiția.** Un OS v1 se poate copia în v2 ca repetiție, înainte de trecerea lui, ca omul să încerce v2 pe datele lui. Munca zilnică rămâne în v1, deci nu există două versiuni vii. Regulile:
+   - Locul are `repetitie: true` în `loc.yaml`. Prima frază a fiecărei sesiuni din el e „Repetiție: ce lucrezi aici se pierde la refacerea copiei.”
+   - Copia se reface oricând, cu aceeași comandă, din ultima stare v1. O firmă de repetiție se ia de la capăt. În locul personal se șterge doar ce a scris migrarea, după manifestul ei (`.founderos/migrare.json`). Tot ce e născut în v2 rămâne: fișele și caietele rolurilor personale, conversațiile v2. „Cine sunt” stă în profilul omului, nu în loc.
+   - În locurile de repetiție nu pornește nicio rutină.
+   - O firmă de repetiție rămâne locală, fără repo pe GitHub, până la trecere. Fișierele cu chei nu se copiază.
+   - Trecerea unui loc vine când v2 acoperă ce folosește omul acolo. Atunci migrarea se face din nou, din ultima stare v1, cu istoricul Git, iar marca de repetiție dispare.
+   - LiviuOS (în `C:\founderos\personal`) și YobiOS (în `C:\founderos\firme\yobi`) sunt repetiții din 10 nov. LiviuOS trece după rutine (F4), WhatsApp și telefon. YobiOS trece după Airtable și SweetProcess ca servere MCP ale omului și după instalarea la Mădălina.
 
 **Ce nu face sesiunea de construcție:**
 
@@ -603,7 +610,7 @@ Fiecare fază se încheie când scenariile ei trec pe calea reală, cu Liviu la 
 - *S1.* Un loc gol nou se creează cu o comandă, se deschide în aplicație, iar un rol din `roluri/` răspunde când e chemat pe nume.
 - *S2.* Schimbarea unei fișe de rol se vede la următoarea sesiune, fără nicio aprobare.
 
-**F2. Pilotul: stratul omului și JocOS.** Se instalează stratul lui Liviu (asistentul, conectorii, preferințele) și se migrează JocOS, după §6 și §16. Stratul omului include ce s-a strâns deja despre el în v1: profilul, vocea („tone of voice”), obiectivele și felul de lucru din `dna/` al LiviuOS, plus ce a învățat asistentul lui. Acestea se copiază; omul nu e întrebat din nou ce a spus deja. JocOS devine loc real de lucru în v2, nu un prototip. Locul personal întreg se migrează o singură dată, în F7.
+**F2. Pilotul: stratul omului și JocOS.** Se instalează stratul lui Liviu (asistentul, conectorii, preferințele) și se migrează JocOS, după §6 și §16. Stratul omului include ce s-a strâns deja despre el în v1: profilul, vocea („tone of voice”), obiectivele și felul de lucru din `dna/` al LiviuOS, plus ce a învățat asistentul lui. Acestea se copiază; omul nu e întrebat din nou ce a spus deja. JocOS devine loc real de lucru în v2, nu un prototip: e prima trecere reală. LiviuOS și YobiOS se copiază din F2 ca repetiții (§16, punctul 11) și trec pe rând, după condițiile lor.
 - *S3.* Liviu e în JocOS și îi cere lui Janice ultimul mesaj WhatsApp de la o persoană. Îl primește, fără niciun refuz legat de loc.
 - *S4.* Tom primește o cerere la un proiect și folosește, vizibil, cele trei sertare: felul de lucru al rolului, standardul proiectului, preferințele lui Liviu.
 - *S5.* O corectură făcută lui Tom ajunge în caietul lui și se aplică într-o sesiune nouă.

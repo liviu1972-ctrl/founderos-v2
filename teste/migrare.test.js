@@ -1,0 +1,128 @@
+'use strict';
+// Migrarea (§6, §16): căile, legăturile, cheile, manifestul și refacerea repetiției.
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { execFileSync } = require('child_process');
+
+Object.assign(process.env, { GIT_AUTHOR_NAME: 'P', GIT_AUTHOR_EMAIL: 'p@example.com', GIT_COMMITTER_NAME: 'P', GIT_COMMITTER_EMAIL: 'p@example.com' });
+const PROGRAM = path.resolve(__dirname, '..');
+const { mapeaza } = require('../nucleu/migrare');
+
+function scrie(radacina, fisiere) {
+  for (const [rel, text] of Object.entries(fisiere)) {
+    fs.mkdirSync(path.dirname(path.join(radacina, rel)), { recursive: true });
+    fs.writeFileSync(path.join(radacina, rel), text);
+  }
+}
+
+// C:\Claude projects\{founderOS, YobiOS} în mic, plus C:\founderos în mic.
+function asezare() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'founderos-migrare-'));
+  const v1 = path.join(dir, 'claude-projects');
+  scrie(path.join(v1, 'founderOS'), {
+    'roles/secretary.md': '---\nid: secretary\ntitle: Secretar\nmandate: >\n  Evidențele și\n  termenele.\n---\n\n## Responsabilități\n- Termenele.\n',
+    'skins/startrek.yaml': 'id: startrek\nroles:\n  secretary:\n    name: Hoshi Sato\n    voice: limpede\n    tone: calm\n',
+    'docs/ghid.md': '# Ghid\n',
+  });
+  const sursa = path.join(v1, 'YobiOS');
+  scrie(sursa, {
+    'os.yaml': 'name: YobiOS\nskin: startrek\n',
+    'org/chart.yaml': 'roles:\n  secretary: { reports_to: owner, status: active }\n  assistant: { reports_to: owner, status: active }\n  coach: { reports_to: owner, status: inactive }\n',
+    'org/roles/secretary.md': '---\nid: secretary\n---\nCe ține locul.\n',
+    'org/rutine.yaml': 'rutine: []\n',
+    'domains/general/lucrari/a.md': '# A\nVezi [cunoașterea](../../../knowledge/k.md#sus), [decizia](../../../memory/decisions/d.md), [ghidul](../../../../founderOS/docs/ghid.md), [Slack](../../../integrations/slack.md), [nimic](../../../lipsa.md) și [web](https://example.com).\n',
+    'domains/general/sarcini/s-20261031-aaaaaaaa.md': '---\ncontract: sarcina-v2\nid: s-20261031-aaaaaaaa\ntip: sarcina\n---\n',
+    'knowledge/k.md': '# K\nÎnapoi la [lucrare](../domains/general/lucrari/a.md).\n',
+    'memory/decisions/d.md': '# D\n',
+    'memory/working.md': '# Starea din v1\n',
+    'integrations/slack.md': '# Slack\n',
+    'docs/raport.md': '# Raport\n',
+    '.claude/agent-memory/secretary/MEMORY.md': '# Ce a învățat Hoshi\n',
+    '.claude/agent-memory/assistant/MEMORY.md': '# Ce a învățat Janice\n',
+    '.claude/agents/secretary.md': 'adaptor v1\n',
+    '.mcp.json': '{}\n',
+    '.env.example': 'X=\n',
+    'knowledge/cheie.md': 'AIRTABLE_TOKEN=patabcdefghijklmn.0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\n',
+  });
+  execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: sursa });
+  fs.writeFileSync(path.join(sursa, '.env'), 'SECRET=nu-e-urmarit\n');
+  execFileSync('git', ['add', '-A'], { cwd: sursa });
+  execFileSync('git', ['commit', '-q', '-m', 'v1'], { cwd: sursa });
+  const radacina = path.join(dir, 'founderos');
+  return { sursa, radacina, v1 };
+}
+
+const migreaza = (sursa, loc, fel, nume) => execFileSync('node', [path.join(PROGRAM, 'migreaza.js'), sursa, loc, '--fel', fel, '--nume', nume, '--om', 'liviu', '--nume-om', 'Liviu'],
+  { encoding: 'utf8', env: { ...process.env, FOUNDEROS_CLAUDE_HOME: path.join(path.dirname(loc), 'profil') } });
+
+test('căile din §6', () => {
+  assert.strictEqual(mapeaza('domains/carte/lucrari/x.md', 'firma'), 'proiecte/carte/lucrari/x.md');
+  assert.strictEqual(mapeaza('memory/working.md', 'firma'), 'memorie/stare.md');
+  assert.strictEqual(mapeaza('memory/journal/z.md', 'firma'), 'memorie/jurnal/z.md');
+  assert.strictEqual(mapeaza('.claude/agent-memory/assistant/a.md', 'personal'), 'roluri/personal-asistent/caiet/v1/a.md');
+  assert.strictEqual(mapeaza('.claude/agent-memory/assistant/a.md', 'firma'), 'cunoastere/istoric/v1/agent-memory/assistant/a.md');
+  assert.strictEqual(mapeaza('dna/voce.md', 'personal'), 'cunoastere/profil/voce.md');
+  assert.strictEqual(mapeaza('rapoarte/r.md', 'firma'), 'cunoastere/istoric/rapoarte/r.md');
+  for (const x of ['.mcp.json', '.env', '.env.example', '.claude/agents/a.md', 'integrations/registry.yaml', 'data/x.json', 'k.pem']) assert.strictEqual(mapeaza(x, 'firma'), null, x);
+});
+
+test('repetiția unei firme: legături rescrise și explicate, chei și secrete lăsate, roluri gata de chemat', () => {
+  const { sursa, radacina, v1 } = asezare();
+  const loc = path.join(radacina, 'firme', 'yobi');
+  const iesire = migreaza(sursa, loc, 'firma', 'Yobi');
+  assert.match(iesire, /legături rupte de migrare: 0/);
+  const a = fs.readFileSync(path.join(loc, 'proiecte/general/lucrari/a.md'), 'utf8');
+  assert.match(a, /\[cunoașterea\]\(\.\.\/\.\.\/\.\.\/cunoastere\/k\.md#sus\)/);
+  assert.match(a, /\[decizia\]\(\.\.\/\.\.\/\.\.\/memorie\/decizii\/d\.md\)/);
+  assert.ok(a.includes(`[ghidul](<${path.join(v1, 'founderOS', 'docs', 'ghid.md').split(path.sep).join('/')}>)`), 'spre programul v1: calea întreagă');
+  assert.match(a, /\[web\]\(https:\/\/example\.com\)/);
+  assert.match(iesire, /spre ce nu se copiază.*: 1/);
+  assert.match(iesire, /ruptă și în v1: 1/);
+  assert.match(fs.readFileSync(path.join(loc, 'cunoastere/k.md'), 'utf8'), /\(\.\.\/proiecte\/general\/lucrari\/a\.md\)/);
+  assert.ok(fs.existsSync(path.join(loc, 'proiecte/general/sarcini/s-20261031-aaaaaaaa.md')), 'identificatorii rămân');
+  assert.strictEqual(fs.readFileSync(path.join(loc, 'memorie/stare.md'), 'utf8'), '# Starea din v1\n');
+  assert.match(iesire, /par să conțină o cheie: 1\n\s+knowledge\/cheie\.md/);
+  for (const x of ['.env', '.mcp.json', '.env.example', 'cunoastere/cheie.md']) assert.ok(!fs.existsSync(path.join(loc, x)), x);
+  // rolurile: fișa v2 pentru cel activ al firmei, nimic pentru cele personale
+  const fisa = fs.readFileSync(path.join(loc, 'roluri/secretary/fisa.md'), 'utf8');
+  assert.match(fisa, /^---\nid: secretary\npersonaj: "Hoshi Sato"\nvoce: "limpede; calm"\nfunctie: "Secretar"/);
+  assert.match(fisa, /Evidențele și termenele\./);
+  assert.ok(fs.existsSync(path.join(loc, 'roluri/secretary/fisa-v1.md')));
+  assert.ok(fs.existsSync(path.join(loc, 'roluri/secretary/caiet/v1/MEMORY.md')));
+  assert.ok(!fs.existsSync(path.join(loc, 'roluri/assistant')));
+  assert.ok(fs.existsSync(path.join(loc, '.claude/agents/secretary.md')));
+  const loc_ = fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8');
+  assert.match(loc_, /^repetitie: true$/m);
+  assert.match(fs.readFileSync(path.join(loc, 'CLAUDE.md'), 'utf8'), /„Repetiție: ce lucrezi aici se pierde la refacerea copiei\.”/);
+  assert.strictEqual(execFileSync('git', ['remote'], { cwd: loc, encoding: 'utf8' }).trim(), '', 'fără repo pe GitHub');
+
+  // refacerea: munca de probă dispare, istoricul Git rămâne
+  fs.writeFileSync(path.join(loc, 'proiecte/general/proba.md'), 'lucru de probă');
+  migreaza(sursa, loc, 'firma', 'Yobi');
+  assert.ok(!fs.existsSync(path.join(loc, 'proiecte/general/proba.md')));
+  assert.ok(fs.existsSync(path.join(loc, 'proiecte/general/lucrari/a.md')));
+  assert.ok(Number(execFileSync('git', ['rev-list', '--count', 'HEAD'], { cwd: loc, encoding: 'utf8' })) >= 3);
+});
+
+test('repetiția în locul personal păstrează ce e născut în v2', () => {
+  const { sursa, radacina } = asezare();
+  const loc = path.join(radacina, 'personal');
+  execFileSync('node', [path.join(PROGRAM, 'loc-nou.js'), loc, '--nume', 'Liviu', '--fel', 'personal', '--om', 'liviu'], { stdio: 'pipe', env: { ...process.env, FOUNDEROS_CLAUDE_HOME: path.join(radacina, 'profil') } });
+  scrie(loc, {
+    'roluri/personal-asistent/fisa.md': '---\nid: personal-asistent\npersonaj: "Janice Rand"\n---\nFișa v2.\n',
+    'roluri/personal-asistent/caiet.md': 'Caietul v2.\n',
+    'memorie/conversatii/2026/11/conv-v2.md': 'Conversația v2.\n',
+  });
+  migreaza(sursa, loc, 'personal', 'Liviu');
+  assert.ok(fs.existsSync(path.join(loc, 'roluri/personal-asistent/caiet/v1/MEMORY.md')), 'caietul v1 al lui Janice, lângă cel v2');
+  fs.writeFileSync(path.join(loc, 'proiecte/general/lucrari/a.md'), 'schimbat în repetiție');
+  migreaza(sursa, loc, 'personal', 'Liviu');
+  assert.strictEqual(fs.readFileSync(path.join(loc, 'roluri/personal-asistent/fisa.md'), 'utf8'), '---\nid: personal-asistent\npersonaj: "Janice Rand"\n---\nFișa v2.\n');
+  assert.strictEqual(fs.readFileSync(path.join(loc, 'roluri/personal-asistent/caiet.md'), 'utf8'), 'Caietul v2.\n');
+  assert.ok(fs.existsSync(path.join(loc, 'memorie/conversatii/2026/11/conv-v2.md')));
+  assert.match(fs.readFileSync(path.join(loc, 'proiecte/general/lucrari/a.md'), 'utf8'), /^# A/, 'fișierul venit din v1 se reface');
+  assert.match(fs.readFileSync(path.join(loc, 'CLAUDE.md'), 'utf8'), /Rămân doar fișele și caietele rolurilor personale/);
+});
