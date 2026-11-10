@@ -15,9 +15,9 @@ Ce e de făcut și ce s-a făcut, după [specificație](specificatie.md). Un sin
 
 ## Unde suntem
 
-Faza curentă: **F2, pilotul: stratul omului, LiviuOS și YobiOS**, ca repetiții; pe ele se fac probele. JocOS rămâne în v1 (lucrează Mădălina) și trece după ele. F1 e încheiată (10 nov.). Programul e instalat în `C:\founderos\program` (clonă de pe GitHub, la zi cu `git pull`); locurile îl pornesc de acolo, nu din `C:\dev\founderos-v2`. Din F0 au rămas probele care cer telefonul, programatorul Windows sau acordul lui Liviu; nu blochează F2. Rezultatele probelor sunt în [f0.md](f0.md).
+Faza curentă: **F2, pilotul: stratul omului, LiviuOS și YobiOS**, ca repetiții; pe ele se fac probele. F3, memoria, e făcută (10 nov., noaptea). JocOS rămâne în v1 (lucrează Mădălina) și trece după ele. F1 e încheiată (10 nov.). Programul e instalat în `C:\founderos\program` (clonă de pe GitHub, la zi cu `git pull`); locurile îl pornesc de acolo, nu din `C:\dev\founderos-v2`. Din F0 au rămas probele care cer telefonul, programatorul Windows sau acordul lui Liviu; nu blochează F2. Rezultatele probelor sunt în [f0.md](f0.md).
 
-**👤 Ce are Liviu de făcut acum:** nimic de probat pe „treaba e ancora”; cartea aplicației pentru discuția nouă se vede la următoarea folosire reală.
+**👤 Ce are Liviu de făcut acum:** nimic pentru F3; următoarea e F4, rutinele (ceasul cere intrarea în programatorul Windows, cu pașii dați atunci).
 
 **Sincronizarea locului personal e oprită** (10 nov.): ramura nu mai e legată de GitHub, deci copia LiviuOS rămâne locală până confirmă Liviu. Se repornește cu `git -C C:\founderos\personal branch -u origin/main`.
 
@@ -209,11 +209,16 @@ Rezultatul fiecărei probe se scrie în `docs/f0.md`: versiunea instalată, prob
 
 ## F3. Memoria
 
-- [ ] Proveniența notelor (spus de om, verificat în sursă, dedus de model)
-- [ ] Regăsirea cu surse
-- [ ] Rutina de consolidare a rolului Cunoaștere
-- [ ] S7: „ce am hotărât despre X?” primește răspunsul cu sursa sau „Nu știu”
-- [ ] S8: consolidarea scurtează `stare.md` fără să piardă firele active
+- [x] Proveniența notelor (spus de om, verificat în sursă, dedus de model) (10 nov., în `claude -p`: corectura din S5 a ieșit cu data, sursa și „spus de om”; consolidarea a scris nota ei cu „verificat în sursă” și calea conversației; la S7, ce era dedus a fost spus ca deducție)
+- [x] Regăsirea cu surse (10 nov.: `cauta.js`, fără diacritice și terminații, pe zone; testat; regula în `AGENTS.md`; citirile memoriei trec fără fereastră, din `settings.local.json` generat)
+- [x] Rutina de consolidare a rolului Cunoaștere (10 nov.: procedura programului, `consolidare.js ce-e-nou | verifica | instaleaza`; migrarea o așază la `knowledge` sau la asistent; în Yobi și în locul personal. Pornirea ei la ora din rutină vine cu ceasul, în F4)
+- [x] S7: „ce am hotărât despre X?” primește răspunsul cu sursa sau „Nu știu” (10 nov., în `claude -p`: Yobi, tokenurile și ștergerea în Airtable, cu decizia, data și proveniența; prețurile de anul viitor, „Nu știu”, cu locurile căutate; locul personal, personajele de design și propunerile rezolvate, cu decizia din 190)
+- [x] S8: consolidarea scurtează `stare.md` fără să piardă firele active (10 nov., în `claude -p`, locul personal: de la ~8.800 la 2.968 de caractere în 61 s, 13 fire din 13 păstrate, verificarea curată, jurnalul consolidării scris)
+
+De știut din F3:
+- Pe desktop, locul personal pornea programul din `C:devounderos-v2`; la prima sesiune a adus de pe GitHub setările laptopului și pornește acum din `program`.
+- La aceeași pornire, `CLAUDE.md`, generat aici înainte de aducere, s-a ciocnit cu cel generat pe laptop și a lăsat o variantă și o sarcină de împăcare. Fișierele generate (`CLAUDE.md`, `roluri/harta.md`, `.claude/settings.json`, `.claude/agents/`) nu mai lasă variante: rămâne cea de aici. Varianta s-a șters și sarcina s-a închis.
+- Prima consolidare ia data de pornire din `updated` al stării v1 și, pentru fișierele cu data în nume, data din nume, fiindcă migrarea atinge tot: Yobi are 34 de fișiere de citit, locul personal 48.
 
 ## F4. Rutinele
 
@@ -265,6 +270,9 @@ Rezultatul fiecărei probe se scrie în `docs/f0.md`: versiunea instalată, prob
 ## Alegeri tehnice
 
 Câte un rând: data, ce s-a ales, de ce.
+
+- 10 nov.: regăsirea e o comandă de căutare în fișiere (`cauta.js`), nu un index: 190 de decizii și sute de conversații se caută în sub o secundă; diacriticele și terminațiile erau ce rata modelul cu grep.
+- 10 nov.: verificarea consolidării compară starea din ultimul commit cu cea nouă și cu jurnalul necomis, pe începutul îngroșat al fiecărui fir; nu cere un fișier în plus.
 
 - 10 nov.: regulile omului stau în `.claude/settings.local.json` al locului (în afara Git, deci nu ajung la ceilalți membri), nu în `~/.claude/settings.json` (s-ar aplica și v1). Ce a scris adaptorul data trecută se ține în `.claude/drepturi.local.json`, ca să-și înlocuiască doar regulile lui și să păstreze aprobările omului din aplicație.
 - 10 nov.: identitatea Git a repo-ului e pusă local (`Liviu <liviu1972@gmail.com>`, ca în v1), fiindcă cea globală de pe calculator e „Ana”, fără adresă.

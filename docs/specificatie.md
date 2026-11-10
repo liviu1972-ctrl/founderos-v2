@@ -393,7 +393,7 @@ Memoria e motivul pentru care există founderOS. Trei niveluri:
 
 Regulă simplă, hotărâtă de Liviu: **ce s-a spus într-o sesiune a unei firme rămâne al firmei.** Dacă într-o sesiune Yobi omul cere ceva personal (un mesaj WhatsApp), acel schimb apare în transcrierea Yobi și poate ajunge în memoria Yobi. Nu se cere niciun „da” suplimentar și nu se filtrează nimic. Cine vrea ca un lucru să rămână personal îl discută în locul lui personal. Un seif pentru date sensibile (salarii) e amânat; până atunci, ce e sensibil stă în afara locului sau într-un loc separat.
 
-**Consolidarea** e o rutină a rolului Cunoaștere (de exemplu săptămânal): citește ce s-a strâns, actualizează caietele și `cunoastere/`, scurtează `stare.md`. Nu există poartă de confirmare la fiecare sesiune.
+**Consolidarea** e o rutină a rolului Cunoaștere (de exemplu săptămânal): citește ce s-a strâns, actualizează caietele și `cunoastere/`, scurtează `stare.md`. Nu există poartă de confirmare la fiecare sesiune. Procedura e a programului și se așază la rolul care ține cunoașterea (`knowledge` în firmă, asistentul în locul personal), cu rutina ei săptămânală. Partea fără model o face programul: ce s-a strâns de la ultima consolidare (`consolidat:` în `stare.md`) și verificarea că niciun fir activ n-a dispărut fără să ajungă în jurnal; rutina se încheie doar cu verificarea curată.
 
 **Sertarele**, la un rol chemat:
 
@@ -418,7 +418,7 @@ Caietul se poate ține ca mai multe note mici în `roluri/<id>/caiet/`, ca doi o
 
 Donatori din v1: `hooks/lib/git.js` (blocări, păstrarea variantelor), `hooks/lib/unire-sync.js`, `tools/variante.js`. Se extrage comportamentul, în cod puțin; căile vechi (`domains/`) din ele se adaptează la `proiecte/`.
 
-**Căutarea.** Întâi căutarea obișnuită în fișiere; un index doar dacă se dovedește necesar. Uneltele v1 (`tools/search.js`, `tools/lib/arhiva.js`) sunt donatori, nu obligații.
+**Căutarea.** Întâi căutarea obișnuită în fișiere; un index doar dacă se dovedește necesar. Programul o dă ca o comandă (`cauta.js`): fără diacritice și fără terminații, în ordinea regulament, decizii, caiete, standarde, cunoaștere, stare, jurnal, conversații, cu fișierul și data fiecărei potriviri. Uneltele v1 (`tools/search.js`, `tools/lib/arhiva.js`) sunt donatori, nu obligații.
 
 ## 10. Conectorii
 
