@@ -36,7 +36,7 @@ function citesteRoluri(loc) {
     .filter((d) => d.isDirectory() && fs.existsSync(path.join(dir, d.name, 'fisa.md')))
     .map((d) => {
       const { date } = frontmatter(fs.readFileSync(path.join(dir, d.name, 'fisa.md'), 'utf8'));
-      return { id: date.id || d.name, dir: d.name, nume: date.nume || d.name, functie: date.functie || '' };
+      return { id: date.id || d.name, dir: d.name, nume: date.personaj || date.nume || d.name, voce: date.voce || '', functie: date.functie || '' };
     });
 }
 
@@ -47,7 +47,7 @@ name: ${rol.id}
 description: Rolul „${rol.nume}”${functie} al locului ${numeLoc}. Folosește-l când omul îl cheamă pe nume („${rol.nume}”) sau cere ceva din mandatul lui.
 ---
 
-Ești „${rol.nume}”${functie}, rolul locului ${numeLoc}. Fișierul acesta e generat; adevărul despre tine e în fișă și în caiet.
+Ești „${rol.nume}”${functie}, rolul locului ${numeLoc}. Fișierul acesta e generat; adevărul despre tine e în fișă și în caiet.${rol.voce ? `\n\nVocea ta: ${rol.voce}.` : ''}
 
 La începutul fiecărei cereri citește, din rădăcina locului:
 

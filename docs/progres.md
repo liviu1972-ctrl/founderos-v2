@@ -63,6 +63,7 @@ Rezultatul fiecărei probe se scrie în `docs/f0.md`: versiunea instalată, prob
 - [~] Un conector al contului și un server MCP de utilizator (WhatsApp) merg în două foldere diferite (10 nov.: Gmail da; WhatsApp nu e instalat la nivel de utilizator)
 - [x] Din folderul unei firme se citește locul personal; se probează și scrierea (10 nov.: citire și scriere, cu `additionalDirectories`)
 - [x] `claude -p` pornește cu un rol anume ca agent principal (10 nov.)
+- [x] „Janice, …” pornește `personal-asistent` după personajul din fișă, în sesiune și cu `claude -p --agent` (10 nov., două din două, dintr-un folder de firmă)
 - [~] `claude -p` are conectorii contului (Gmail, Drive) (10 nov.: îi are, dar pornirea e o cursă; o dată din trei cu unelte restrânse)
 - [x] Limitele efective: o rulare restrânsă nu poate trimite nimic, nici prin shell, nici prin alt conector (10 nov.)
 - [ ] Programatorul Windows pornește scriptul ceasului; cu nimic scadent, zero sesiuni
@@ -81,7 +82,8 @@ Rezultatul fiecărei probe se scrie în `docs/f0.md`: versiunea instalată, prob
 - [x] Structura unui loc și șabloanele ei (10 nov., `sabloane/loc/`)
 - [x] `loc-nou`: un loc creat cu o comandă (10 nov., `node loc-nou.js <cale> --nume … --fel firma --om …`)
 - [x] Adaptorul Claude: rolurile din `roluri/` devin agenți (10 nov., `adaptoare/claude/genereaza.js`; rulează și la pornirea fiecărei sesiuni)
-- [ ] Instalarea stratului omului (asistent, „cine sunt”, acces la locul personal)
+- [x] Fișa rolului cu `personaj` și `voce`; agentul generat răspunde la personaj (10 nov.)
+- [ ] Instalarea stratului omului: locul personal, rolurile personale (`personal-<functie>`) generate la nivel de utilizator, „cine sunt”, acces la locul personal din orice loc
 - [x] Operațiile pe sarcini: creare fără dubluri, verificarea versiunii, istoric (10 nov., `nucleu/sarcini.js` și `sarcini.js`; pe viu, Ion a creat și a lucrat o sarcină din chat; toate cele 33 de sarcini v1 se citesc fără conversie)
 - [x] Captarea conversațiilor (10 nov., `nucleu/conversatii.js` și hook-ul de sfârșit; pe viu în locul de probă)
 - [~] Sincronizarea de bază, cu păstrarea ambelor variante (10 nov.: salvare, aducere, trimitere, ambele variante păstrate, testate cu două clone; pe GitHub, la JocOS; la variante rămâne o sarcină de împăcare, una singură pentru aceleași variante)
@@ -97,8 +99,10 @@ Rezultatul fiecărei probe se scrie în `docs/f0.md`: versiunea instalată, prob
 ## F2. Pilotul: stratul omului și JocOS
 
 - [ ] 👤 Conectorii lui Liviu la nivel de utilizator (pașii îi dă sesiunea)
-- [ ] Asistentul lui Liviu instalat la nivel de utilizator
+- [ ] Locul personal `C:\founderos\personal` creat, cu repo propriu; munca din LiviuOS rămâne în v1 până la F7
+- [ ] Rolurile personale ale lui Liviu (`personal-asistent`, `personal-coach` și celelalte personale din v1), cu personajul și vocea copiate din skin-ul `startrek`, fără întrebări noi
 - [ ] Profilul, vocea și obiectivele lui Liviu din v1 (`dna/`) copiate în stratul omului, fără întrebări noi
+- [ ] Semnătura rolurilor personale în fișierele firmei: „Janice (asistenta lui Liviu)”, nu `personal-asistent` (istoricul și contribuțiile sarcinilor, conversațiile)
 - [ ] Scriptul de migrare a unui loc, cu verificarea legăturilor
 - [ ] JocOS migrat în `C:\founderos\firme\` (repo nou, din istoricul celui vechi)
 - [ ] 👤 Momentul de trecere pentru JocOS: de aici se lucrează doar în v2. Folderul vechi se redenumește `JocOS-v1-inghetat`, iar sesiunile lui vechi din aplicație se arhivează, ca să nu poată fi deschis din greșeală (la fel la fiecare loc trecut)
@@ -176,6 +180,7 @@ Câte un rând: data, ce s-a ales, de ce.
 - 10 nov.: la conflict, fișierul rămâne cu varianta de pe GitHub, iar cea de aici se pune alături, ca `<nume>.varianta-<om>-<zi>.md`.
 - 10 nov.: sarcinile păstrează formatul de pe disc din v1, inclusiv amprenta care arată o editare de mână, ca migrarea și Puntea să le citească fără conversie. `rutina` și `rulare` se scriu doar când există și fac sarcina `sarcina-v3`.
 - 10 nov.: dintr-o rulare, cheia de creare e `rulare-<hash>`: aceeași rulare reluată găsește aceeași sarcină, chiar și în altă zi.
+- 10 nov.: stratul omului stă din F2 în `C:\founderos\personal` (hotărârea lui Liviu: varianta cea mai lină). În fișa unui rol, `personaj` înlocuiește `nume`; adaptorul citește încă `nume` ca rezervă.
 - 10 nov.: hook-ul de pornire îi spune sesiunii unde e programul și că sarcinile se schimbă doar prin `sarcini.js`.
 
 ## Măsurători pe faze

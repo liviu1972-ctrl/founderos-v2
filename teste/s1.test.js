@@ -36,17 +36,18 @@ test('S1: loc-nou face structura din §6, cu repo și adaptor', () => {
 
 test('S1: un rol din roluri/ devine agent; rolul șters dispare', () => {
   const loc = locDeProba();
-  fs.mkdirSync(path.join(loc, 'roluri', 'tom'));
-  fs.writeFileSync(path.join(loc, 'roluri', 'tom', 'fisa.md'), '---\nid: tom\nnume: "Tom"\nfunctie: "Design vizual"\n---\n# Tom\n');
+  fs.mkdirSync(path.join(loc, 'roluri', 'design'));
+  fs.writeFileSync(path.join(loc, 'roluri', 'design', 'fisa.md'), '---\nid: design\npersonaj: "Tom"\nvoce: "scurt, vizual, cu exemple"\nfunctie: "Design vizual"\n---\n# Tom\n');
   genereaza(loc);
-  const agent = fs.readFileSync(path.join(loc, '.claude', 'agents', 'tom.md'), 'utf8');
-  assert.match(agent, /^---\nname: tom\ndescription: Rolul „Tom” \(Design vizual\)/);
-  assert.match(agent, /roluri\/tom\/fisa\.md/);
+  const agent = fs.readFileSync(path.join(loc, '.claude', 'agents', 'design.md'), 'utf8');
+  assert.match(agent, /^---\nname: design\ndescription: Rolul „Tom” \(Design vizual\).*cheamă pe nume \(„Tom”\)/);
+  assert.match(agent, /roluri\/design\/fisa\.md/);
+  assert.match(agent, /Vocea ta: scurt, vizual, cu exemple\./);
 
-  fs.rmSync(path.join(loc, 'roluri', 'tom'), { recursive: true });
+  fs.rmSync(path.join(loc, 'roluri', 'design'), { recursive: true });
   fs.writeFileSync(path.join(loc, '.claude', 'agents', 'scris-de-mana.md'), '---\nname: scris-de-mana\n---\n');
   genereaza(loc);
-  assert.ok(!fs.existsSync(path.join(loc, '.claude', 'agents', 'tom.md')));
+  assert.ok(!fs.existsSync(path.join(loc, '.claude', 'agents', 'design.md')));
   assert.ok(fs.existsSync(path.join(loc, '.claude', 'agents', 'scris-de-mana.md')), 'un agent scris de mână nu se șterge');
 });
 

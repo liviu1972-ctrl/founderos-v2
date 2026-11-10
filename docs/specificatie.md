@@ -52,7 +52,9 @@ Sunt principii cu intenție, nu interdicții absolute. Când un principiu bloche
 | **Om** | O persoană reală, cu contul ei Claude, conectorii ei și preferințele ei |
 | **Loc** | Un folder cu repo propriu: fie **locul personal** al unui om, fie o **firmă**. Un loc = un folder = un repo = un grup de sesiuni în aplicație |
 | **Rol** | Un post al locului: fișă (mandat, ce are voie, rutine), proceduri și caiet. Unul singur pe loc, cu un singur nume, același pentru toți |
-| **Asistent personal** | Rolul omului, nu al firmei. Merge cu omul în orice loc, cu conectorii și preferințele lui |
+| **Rol personal** | Un rol al omului, nu al firmei: asistentul, coach-ul și altele adăugate de el. Merge cu omul în orice loc, cu conectorii și preferințele lui. Numele tehnic are prefixul `personal-` (`personal-asistent`, `personal-coach`). Îl are doar cine are cont Claude |
+| **Asistent personal** | Rolul personal `personal-asistent`, secretara care îl însoțește pe om (Janice, Seneca) |
+| **Personajul și vocea** | Numele cu care e chemat un rol și felul în care vorbește, două câmpuri din fișă. La rolurile omului le alege omul; la rolurile firmei, firma, aceleași pentru toți. Numele tehnic al rolului e funcția, nu personajul |
 | **Execuție** | Momentul în care un model „îmbracă” un rol. Rolul e text; execuția e o sesiune |
 | **Regimul „chemat”** | Un om de față cheamă rolul, într-un proiect sau pentru o întrebare. Rolul lucrează cu conectorii acelui om |
 | **Regimul „pornit”** | Un declanșator (timp sau eveniment) pornește rolul, fără om. Rolul lucrează pe o procedură fixă |
@@ -107,7 +109,7 @@ C:\founderos\
 
 | Ce | Unde | Efect |
 |---|---|---|
-| Asistentul personal | `~/.claude/agents/<nume>.md` | Disponibil în orice loc |
+| Rolurile personale (asistentul, coach-ul, altele) | Fișele, la nivel de utilizator: `~/.claude/agents/personal-<functie>.md`; caietele, în locul personal: `personal\roluri\personal-<functie>\` | Disponibile în orice loc; ce învață despre om rămâne la om |
 | Cine sunt și unde e locul meu personal | `~/.claude/CLAUDE.md` (scurt) | Orice sesiune știe omul și calea spre `personal\` |
 | Conectorii | Contul Claude și serverele MCP instalate la nivel de utilizator | Aceleași unelte în orice loc |
 | Acces de citire la locul personal din orice loc | Director suplimentar, în setările utilizatorului | Asistentul își citește memoria personală și când omul e în Yobi |
@@ -172,8 +174,9 @@ Toate sunt Markdown cu frontmatter YAML simplu. Formatele sunt neutre: nu conți
 
 ```markdown
 ---
-id: ssm
-nume: "SSM"                # numele ales de firmă; același pentru toți
+id: ssm                    # numele tehnic: funcția, nu personajul
+personaj: "SSM"            # numele cu care e chemat; ales de firmă, același pentru toți
+voce: "precis, calm, cu trimitere la lege"   # felul în care vorbește; ales odată cu personajul
 functie: "Securitate și sănătate în muncă"
 titular: luciana           # id din membri.yaml
 unelte: [email, calendar, drive]        # ce conectori are rost să folosească
@@ -198,6 +201,12 @@ nu_face: [semneaza-in-numele-firmei]
 ```
 
 `face_singur`, `intreaba_omul` și `nu_face` înlocuiesc nivelurile de autonomie din v1. Sunt reguli pentru model, în cuvinte obișnuite, nu chei verificate de cod.
+
+**Numele rolurilor.** `id` e funcția (`ssm`, `design`), cu litere mici; `personaj` și `voce` sunt numele cu care e chemat rolul și felul lui de a vorbi. Rolul răspunde când e chemat pe personaj („Janice, …”). Nu există skin-uri: personajul și vocea stau în fișă, nu într-un pachet separat.
+
+**Rolurile personale** au aceeași fișă, cu `id` cu prefixul `personal-` (`personal-asistent`, `personal-coach`), pe care firmele nu-l folosesc. Personajul și vocea le alege omul (Janice, Seneca). Fișele sunt la nivel de utilizator (`~/.claude/agents/personal-<functie>.md`, generate din locul personal), ca rolurile să fie disponibile în orice loc. Caietele lor stau în locul personal. Doar cine are cont Claude are loc personal și roluri personale; un om fără cont poate fi totuși titular al unui rol al firmei.
+
+**Semnătura în fișierele unei firme.** În sarcini, conversații și caiete, un rol personal semnează cu personajul și omul: „Janice (asistenta lui Liviu)”. Numele tehnic (`personal-asistent`) nu apare în texte citite de om; în câmpurile tehnice (de exemplu `de:` dintr-o sarcină) rămâne referința `asistent:<om>`.
 
 ### Rutina: `rutine/<id>.md`
 
@@ -467,7 +476,8 @@ Lista de mai jos spune ce nevoie acoperim cu ce mecanism al platformei. Coloana 
 | Nevoie | Mecanism vizat | Stare |
 |---|---|---|
 | Rolurile firmei, disponibile în folderul ei | Agenți și skills de proiect, în `.claude/` al locului | de verificat |
-| Asistentul personal, în orice loc | Agent la nivel de utilizator, `~/.claude/agents/` | de verificat |
+| Rolurile personale, în orice loc | Agent la nivel de utilizator, `~/.claude/agents/personal-<functie>.md` | de verificat |
+| Un rol chemat pe personaj („Janice, …”) | Personajul în descrierea agentului | verificat în F0 (10 nov.), în sesiune și cu `claude -p --agent` |
 | Cine sunt, în orice loc | `~/.claude/CLAUDE.md` | de verificat |
 | Conectorii omului, în orice loc | Conectorii contului și servere MCP la nivel de utilizator | de verificat |
 | Citirea locului personal dintr-o firmă | Directoare suplimentare în setările utilizatorului | de verificat |
@@ -570,7 +580,7 @@ Problema: regulile, hook-urile și rolurile v1 guvernează orice sesiune pornit�
 7. **Datele nu se mută, se clonează.** Pentru fiecare loc se face un repo nou pe GitHub pornind din istoricul celui vechi (clonă, remote nou), apoi restructurarea din §6 într-un singur commit. Repo-ul vechi rămâne neatins, ca plasă de siguranță.
 8. **Migrarea unui loc e completă, nu doar o mutare de foldere.** Un script de migrare, rulat o dată pe loc, păstrează identificatorii, rescrie legăturile relative către căile noi, păstrează referințele dintre lucrări și sarcini, atașamentele, contribuțiile și sursele notelor. La sfârșit rulează verificarea legăturilor: zero legături rupte, sau lista lor explicată. Arhiva brută și fișierele grele ținute doar local nu vin prin GitHub: se copiază separat în `C:\founderos\arhiva\` și intră în backup.
 9. **Un loc are o singură versiune care primește munca nouă.** Pentru fiecare loc se stabilește un moment de trecere: se aduc ultimele modificări din v1 (și diferența apărută după clonarea inițială), se opresc rutinele v1 ale locului, apoi se pornesc cele v2. Din acel moment, în v1 acel loc nu se mai scrie. Dacă trebuie revenit, munca făcută între timp în v2 se duce înapoi cu aceeași grijă; repo-ul vechi neatins nu rezolvă singur asta.
-10. **Locul personal al lui Liviu se migrează o singură dată, în F7.** În F2 se instalează doar stratul omului (asistentul, conectorii, preferințele) și ce îi trebuie lui JocOS. Până la F7 nu există două copii personale active.
+10. **Locul personal al lui Liviu se migrează o singură dată, în F7.** În F2 se instalează doar stratul omului (rolurile personale, conectorii, preferințele) și ce îi trebuie lui JocOS. Stratul omului stă din F2 în `C:\founderos\personal\`, ca loc v2 cu repo propriu: fișele și caietele rolurilor personale, profilul, vocea și obiectivele din `dna/`. Numele și vocea rolurilor personale se copiază din skin-ul folosit în v1 (`startrek`), fără întrebări noi. Munca din LiviuOS rămâne în v1 până la F7, când se adaugă în același loc. Așa nu există două copii personale active.
 
 **Ce nu face sesiunea de construcție:**
 
@@ -653,6 +663,7 @@ Fiecare fază se încheie când scenariile ei trec pe calea reală, cu Liviu la 
 10. Oamenii noi: membri compleți (cont Claude și founderOS instalat) sau doar primitori de rezultate. Fără varianta de mijloc.
 11. Drepturi: admin, standard, citire. Un seif în interiorul locului, eventual, mai târziu.
 12. Regulile se scriu ca principii, nu ca interdicții stricte.
+13. Omul are mai multe roluri personale, cu prefixul `personal-`; numele tehnic al unui rol e funcția, iar personajul și vocea stau în fișă. Un rol personal semnează în fișierele firmei cu personajul și omul. Stratul omului stă din F2 în locul personal v2, pentru o migrare cât mai lină (10 nov., seara).
 
 Aceste hotărâri scot v2 de sub regulile v1 care cereau altceva, între care: planul arhitectural din 24 oct., dezvoltarea programului în copie de lucru cu pachet, OS-ul ca graniță între personal și firmă (24 oct.), WhatsApp doar din OS-ul personal (25 oct.), conectorii porniți de la zero pe OS (14 oct.). În v1 ele rămân valabile până la înghețare.
 
@@ -681,7 +692,8 @@ Lista e aici ca un model nou să nu „îmbunătățească” specificația cu l
 - **Nu se cer confirmări în plus.** Fără poartă de memorie, fără „da” pentru ce se salvează, fără aprobări ale rolurilor între ele, fără verificări ale unui rol asupra muncii altuia la fiecare pas.
 - **Nu se filtrează și nu se clasifică** ce intră în memoria unei firme după cât e de „personal”.
 - **Nu există acces diferențiat la citire** în interiorul unei firme și nu se construiește seiful.
-- **Rolurile firmei nu au personaje diferite pe om.** Un rol, un nume.
+- **Rolurile firmei nu au personaje diferite pe om.** Un rol, un personaj, ales de firmă.
+- **Nu se preia mecanismul de skin-uri din v1.** Personajul și vocea stau în fișa rolului.
 - **Nu se creează câte o sarcină programată nativă pe rutină.** Un singur ceas pe executant.
 - **Nu se reconstruiește mecanismul Slack.**
 - **Nu se transplantează backendul Punții cu dependențele lui.** Dacă Puntea se preia, stă peste operațiile v2.
