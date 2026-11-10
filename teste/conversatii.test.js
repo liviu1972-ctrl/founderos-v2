@@ -40,6 +40,7 @@ test('capteaza: calea din §9, aceeași sesiune rescrie același fișier', () =>
   assert.strictEqual(rel, 'memorie/conversatii/2026/11/2026-11-10-liviu-mandatul-lui-ion-4fa8da72.md');
   const md = fs.readFileSync(path.join(loc, rel), 'utf8');
   assert.match(md, /^---\nsesiune: 4fa8da72/);
+  assert.match(md, /\nclient: claude-code\natribuire: folder\nsursa: arhiva\/proba\/conversatii\/x\.jsonl\n/);
   assert.match(md, /\*\*Liviu\*\* \(15:10\):\nIon, ce ai în mandat\?/);
   assert.match(md, /> Read: \{"file_path":"roluri\/ion\/fisa.md"\}/);
 

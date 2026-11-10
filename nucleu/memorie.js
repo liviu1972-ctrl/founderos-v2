@@ -1,20 +1,63 @@
 'use strict';
 // Memoria unui loc (§9): regăsirea cu surse (S7) și ce îi trebuie consolidării (S8): ce s-a strâns de la
 // ultima consolidare și verificarea că `stare.md` scurtat n-a pierdut firele active. Căutarea e cea obișnuită,
-// în fișiere, fără index; doar nu ține cont de diacritice și de terminații, ca „preturi” să găsească „prețurile”.
+// în fișiere, fără index. Din `tools/search.js` al v1 se iau rădăcina românească („deciziile” găsește „decizie”)
+// și aliasurile locului (`cunoastere/aliasuri.yaml`), plus numele rolurilor din fișe; fără SQLite (§21).
 
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { frontmatter } = require('./yaml');
+const { frontmatter, parseaza } = require('./yaml');
 
 const fara = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 const NEUTRE = new Set('care cand cum unde ce cine cat despre pentru dintre intre prin peste spre fara sau dar mai mult foarte este sunt am ai au avem aveti fost fi nu da si cu la de pe din in un una unui unei niste acest aceasta acesta asta ale lui lor noi voi ei ele eu tu el ea anul luna ziua hotarat hotarit hotarare decis stim stiu spus'.split(' '));
 
-// Cuvintele întrebării, reduse la rădăcină (primele 5 litere), ca „prețurile” și „preț” să se întâlnească.
-function termeni(intrebare) {
-  return [...new Set(fara(intrebare).split(/[^a-z0-9]+/).filter((c) => c.length >= 3 && !NEUTRE.has(c)).map((c) => c.slice(0, 5)))];
+// Rădăcina românească din v1 (`tools/search.js`): se taie terminația cea mai lungă, cât rămân cel puțin 4 litere.
+const SUFIXE = ['urilor', 'ilor', 'elor', 'ului', 'iile', 'urile', 'ile', 'ele', 'uri', 'lor', 'ul', 'le', 'ii', 'ei', 'ea', 'ia', 'ie', 'a', 'e', 'i', 'u'];
+function radacina(cuvant) {
+  const w = fara(cuvant);
+  if (w.length <= 4) return w;
+  for (const x of SUFIXE) if (w.endsWith(x) && w.length - x.length >= 4) return w.slice(0, -x.length);
+  return w;
+}
+
+const curat = (t) => ` ${fara(t).replace(/([a-z0-9])-(ul|ului|uri|urile|urilor|ule|ii|iei|a|ei|le|lor)\b/g, '$1').replace(/[^a-z0-9]+/g, ' ').trim()} `;
+
+// Aliasurile locului (`aliases` și `roluri` din `cunoastere/aliasuri.yaml`, ca în v1) și, pe fiecare rol, id-ul și
+// personajul din fișă: oricare formă găsește toate formele.
+function aliasuri(loc) {
+  const grupe = [];
+  const p = path.join(loc, 'cunoastere', 'aliasuri.yaml');
+  if (fs.existsSync(p)) {
+    let a = {};
+    try { a = parseaza(fs.readFileSync(p, 'utf8')) || {}; } catch { /* aliasuri stricate: căutarea merge fără ele */ }
+    for (const k of ['aliases', 'roluri']) for (const [nume, forme] of Object.entries(a[k] || {})) grupe.push([nume, ...[].concat(forme || [])]);
+  }
+  const dir = path.join(loc, 'roluri');
+  if (fs.existsSync(dir)) for (const d of fs.readdirSync(dir)) {
+    const f = path.join(dir, d, 'fisa.md');
+    if (!fs.existsSync(f)) continue;
+    const { date } = frontmatter(fs.readFileSync(f, 'utf8'));
+    const forme = [d, date.personaj, date.nume].filter(Boolean).map(String);
+    const g = grupe.find((x) => x.some((y) => forme.some((z) => fara(y) === fara(z))));
+    if (g) g.push(...forme); else if (forme.length > 1) grupe.push(forme);
+  }
+  return grupe.map((g) => [...new Set(g.map((x) => curat(x).trim()).filter(Boolean))]);
+}
+
+// Grupurile întrebării: un alias găsit devine un grup cu toate formele lui; fiecare cuvânt rămas, un grup cu rădăcina lui.
+function termeni(intrebare, loc = null) {
+  let q = curat(intrebare);
+  const grupe = [];
+  for (const forme of loc ? aliasuri(loc) : []) {
+    const gasita = forme.find((f) => q.includes(` ${f} `));
+    if (!gasita) continue;
+    q = q.replace(` ${gasita} `, ' ');
+    grupe.push(forme.map((f) => (f.includes(' ') ? f : radacina(f))));
+  }
+  for (const w of q.trim().split(/\s+/)) if (w.length >= 3 && !NEUTRE.has(w)) grupe.push([radacina(w)]);
+  return grupe.filter((g, i) => grupe.findIndex((h) => h.join('|') === g.join('|')) === i);
 }
 
 // Ordinea în care se caută: întâi regula de azi, apoi deciziile (istorie), ce au învățat rolurile, cunoașterea,
@@ -69,8 +112,8 @@ function dataSursei(rel, text) {
 // Rândurile care conțin cele mai multe cuvinte ale întrebării, grupate pe fișier, în ordinea zonelor;
 // în aceeași zonă, cele mai noi întâi. Un rând intră dacă are cel puțin jumătate din cuvinte (minim unul).
 function cauta(loc, intrebare, { max = 25 } = {}) {
-  const t = termeni(intrebare);
-  if (!t.length) return { termeni: t, rezultate: [] };
+  const t = termeni(intrebare, loc);
+  if (!t.length) return { termeni: [], rezultate: [] };
   const prag = Math.max(1, Math.ceil(t.length / 2));
   const rezultate = [];
   ZONE.forEach(([zona, lista], ordine) => {
@@ -81,8 +124,8 @@ function cauta(loc, intrebare, { max = 25 } = {}) {
       const text = fs.readFileSync(p, 'utf8');
       const randuri = [];
       text.split('\n').forEach((r, i) => {
-        const f = fara(r);
-        const potriviri = t.filter((x) => f.includes(x)).length;
+        const f = curat(r);
+        const potriviri = t.filter((g) => g.some((x) => f.includes(x.includes(' ') ? ` ${x} ` : x))).length;
         if (potriviri >= prag) randuri.push({ rand: i + 1, potriviri, text: r.trim().slice(0, 240) });
       });
       if (randuri.length) {
@@ -93,7 +136,7 @@ function cauta(loc, intrebare, { max = 25 } = {}) {
     dinZona.sort((a, b) => b.potriviri - a.potriviri || String(b.data).localeCompare(String(a.data)));
     rezultate.push(...dinZona);
   });
-  return { termeni: t, rezultate: rezultate.slice(0, max) };
+  return { termeni: t.map((g) => g.join('/')), rezultate: rezultate.slice(0, max) };
 }
 
 // Firele active din `stare.md`: punctele de sub titlul „Fire active”. Cheia unui fir e textul îngroșat de la
@@ -168,7 +211,6 @@ procedura: roluri/${rol}/proceduri/consolidare.md
 executa: firma
 unelte_permise: [citire-fisiere, scriere-fisiere]
 citeste_din_afara: false
-la_ratare: ultima
 ---
 
 Strânge ce s-a învățat în săptămâna trecută, îl pune unde privește și scurtează \`memorie/stare.md\`, fără să piardă firele active.
@@ -191,4 +233,4 @@ function rolulCunoasterii(loc, fel) {
   return ids.find((id) => fs.existsSync(path.join(loc, 'roluri', id, 'fisa.md'))) || null;
 }
 
-module.exports = { instaleazaConsolidarea, rolulCunoasterii, fara, termeni, cauta, fireActive, verificaStare, ultimaConsolidare, deLaConsolidare };
+module.exports = { instaleazaConsolidarea, rolulCunoasterii, fara, radacina, termeni, cauta, fireActive, verificaStare, ultimaConsolidare, deLaConsolidare };

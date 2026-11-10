@@ -1,22 +1,26 @@
 #!/usr/bin/env node
 'use strict';
 // Consolidarea memoriei unui loc (§9, S8), partea fără model: ce s-a strâns de la ultima consolidare,
-// verificarea stării scurtate și așezarea rutinei într-un loc.
+// verificarea stării scurtate și a legăturilor din ce s-a scris, și așezarea rutinei într-un loc.
 // Folosire: node consolidare.js ce-e-nou | verifica | instaleaza --rol <id>   [--loc <cale>]   (implicit: folderul curent)
 
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { deLaConsolidare, verificaStare, ultimaConsolidare, instaleazaConsolidarea } = require('./nucleu/memorie');
+const { verificaLegaturi } = require('./nucleu/migrare');
 
 // Starea de dinainte e cea din ultimul commit; jurnalul consolidării e ce s-a scris de atunci în `memorie/jurnal/`.
+// Legăturile se verifică, ca în v1 (`tools/legaturi.js`), doar în fișierele schimbate de la ultimul commit.
 function verifica(loc) {
   const git = (...a) => execFileSync('git', a, { cwd: loc, stdio: 'pipe' }).toString();
   const vechi = git('show', 'HEAD:memorie/stare.md');
   const nou = fs.readFileSync(path.join(loc, 'memorie', 'stare.md'), 'utf8');
-  const jurnal = git('status', '--porcelain', '--untracked-files=all', '--', 'memorie/jurnal').split('\n').filter(Boolean)
-    .map((l) => path.join(loc, l.slice(3).replace(/^"|"$/g, ''))).filter((f) => fs.existsSync(f)).map((f) => fs.readFileSync(f, 'utf8')).join('\n');
-  return { ...verificaStare(vechi, nou, jurnal), consolidat: ultimaConsolidare(loc) };
+  const schimbate = git('status', '--porcelain', '--untracked-files=all').split('\n').filter(Boolean)
+    .map((l) => l.slice(3).replace(/^"|"$/g, '')).filter((f) => f.endsWith('.md') && fs.existsSync(path.join(loc, f)));
+  const jurnal = schimbate.filter((f) => f.startsWith('memorie/jurnal/')).map((f) => fs.readFileSync(path.join(loc, f), 'utf8')).join('\n');
+  const rupte = verificaLegaturi(loc, schimbate).filter((x) => !/în afara locului/.test(x.motiv)).map((x) => `${x.fisier} → ${x.tinta}`);
+  return { ...verificaStare(vechi, nou, jurnal), legaturiRupte: rupte, consolidat: ultimaConsolidare(loc) };
 }
 
 function main(argv) {
@@ -30,7 +34,7 @@ function main(argv) {
   else if (cmd === 'instaleaza') r = instaleazaConsolidarea(loc, rol);
   else throw new Error('Folosire: node consolidare.js ce-e-nou | verifica | instaleaza --rol <id>   [--loc <cale>]');
   console.log(JSON.stringify(r, null, 1));
-  if (cmd === 'verifica' && (r.pierdute.length || !r.inLimita)) process.exitCode = 2;
+  if (cmd === 'verifica' && (r.pierdute.length || !r.inLimita || r.legaturiRupte.length)) process.exitCode = 2;
 }
 
 try { main(process.argv.slice(2)); } catch (e) { console.error(e.message); process.exit(1); }

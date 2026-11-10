@@ -232,7 +232,7 @@ De știut din F3:
 - [ ] S11: unealtă nepermisă, sarcina rămâne titularului
 - [ ] S20: reluare fără dubluri
 - [ ] S21: oră fără nimic scadent, 0 tokeni
-- [ ] S22: recuperarea după două zile cu desktopul oprit
+- [ ] S22: recuperarea după două zile cu desktopul oprit, o singură rulare
 
 ## F5. Yobi, cu doi oameni
 

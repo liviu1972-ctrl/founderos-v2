@@ -138,6 +138,9 @@ function text({ info, mesaje }, { loc, om, numeOm, sursa, roluri = [] }) {
     `inceput: ${info.inceput}`,
     `sfarsit: ${info.sfarsit}`,
     `modele: [${info.modele.join(', ')}]`,
+    // Proveniența (§15): de unde vine textul și de ce e al acestui loc. În v2 o sesiune e a locului în al cărui folder pornește.
+    'client: claude-code',
+    'atribuire: folder',
     `sursa: ${sursa}`,
     '---',
     '',

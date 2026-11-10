@@ -240,7 +240,6 @@ procedura: roluri/ssm/proceduri/verificare-lunara.md
 executa: firma              # firma (rol al firmei) | <id om> (rol personal); vezi §8
 unelte_permise: [citire-fisiere, scriere-fisiere, email-citire]
 citeste_din_afara: false    # true = nu are voie să trimită nimic în afară
-la_ratare: ultima           # ultima | toate: ce face după o perioadă cu calculatorul oprit
 ---
 
 Ce urmărește rutina, pe scurt, pentru om.
@@ -322,7 +321,7 @@ Lanțul e: **sarcina programată a aplicației → frâna (hook, fără model) �
 3. Calculează care sunt scadente: cele pe timp, după `cand`; cele pe email, verificând căsuța pentru mesaje noi de la expeditorul declarat.
 4. Dacă nimic nu e scadent, frâna oprește mesajul aici.
 5. Pentru fiecare rutină scadentă, sesiunea ceasului stabilește identificatorul rulării și pornește rolul (vezi „Pornirea unei rutine”).
-6. Notează rularea în `memorie/rutine/<an>-<luna>.md`: ce a pornit, când, cu ce rezultat.
+6. Notează rularea în `memorie/rutine/<an>-<luna>.md`: un rând pe rulare (când, rutina, rezultatul), cu legătura la sarcina rulării. Raport separat nu există: rezultatul e în sarcină.
 
 **De ce un singur ceas:**
 
@@ -331,7 +330,7 @@ Lanțul e: **sarcina programată a aplicației → frâna (hook, fără model) �
 - Mutarea în cloud schimbă doar ceasul. Rutinele nu se rescriu.
 - Conectorii (Gmail, Drive, Calendar) sunt ai sesiunii aplicației, deci rutina îi are ca omul de la calculator.
 
-**Rulările pierdute.** Când calculatorul a fost oprit, programul vede la prima bătaie ce a rămas în urmă. `la_ratare: ultima` rulează o singură dată, pe starea de acum (potrivit pentru verificări). `la_ratare: toate` prelucrează fiecare scadență pierdută (potrivit pentru rapoarte pe perioade). Nu ne bazăm pe recuperarea programatorului aplicației.
+**Rulările pierdute.** Când calculatorul a fost oprit, programul vede la prima bătaie ce a rămas în urmă și rulează o singură dată, pe starea de acum (o singură recuperare, ca în v1). Nu ne bazăm pe recuperarea programatorului aplicației.
 
 **Două rulări în același timp.** Dacă o bătaie găsește încă în lucru rularea precedentă a aceleiași rutine, nu o pornește a doua oară.
 
@@ -371,12 +370,12 @@ La Cartobello, unde Liviu nu lucrează, administratorul agenților e alt om (Mă
 ### Pornirea unei rutine
 
 1. Programul aduce la zi repo-ul locului, apoi creează sau regăsește sarcina rulării (după `rulare`).
-2. Pornește o sesiune fără om, în folderul locului, care primește: fișa rolului, caietul, procedura și sarcina.
+2. Pornește rolul, care primește: fișa rolului, caietul, procedura și sarcina. O rutină din locul ceasului o face sesiunea ceasului, prin agentul rolului; una din alt loc pornește cu `claude -p --agent <rol>` în folderul acelui loc, în modul „Auto”, cu mediul curățat de variabilele sesiunii ceasului, ca `rutine.js agent` din v1 (hotărârea lui Liviu, 10 nov.). Conectorii contului se încarcă și acolo (proba 12, 10 nov.: Gmail conectat).
 3. Sesiunea are disponibile **doar** uneltele din `unelte_permise`. Adaptorul traduce lista în limite efective ale platformei (§11); nu e doar o rugăminte către model.
 4. Sesiunea parcurge checklistul, scrie rezultatul în sarcină și o închide, sau o lasă deschisă pentru titular, cu ce n-a putut face și de ce.
 5. Programul salvează și sincronizează repo-ul locului.
 
-O rulare întreruptă (calculator oprit, eroare) se reia la bătaia următoare pe aceeași sarcină, de la pașii nebifați.
+O rulare întreruptă (calculator oprit, eroare) se reia la bătaia următoare pe aceeași sarcină, de la pașii nebifați. La limita abonamentului, rularea se încheie cu „așteaptă”, iar ceasul o reia la o bătaie de după resetare, de cel mult 3 ori pe zi (din v1).
 
 Bifa singură nu garantează lipsa dublurilor: un pas poate reuși, iar calculatorul se poate opri înainte ca bifa să fie salvată. De aceea, la reluare, un pas **cu efect în afara repo-ului** (o ciornă creată, un rând adăugat într-un tabel, un fișier urcat) nu se repetă orbește. Întâi se verifică în sistemul în care s-a executat dacă efectul există deja, sau pasul folosește un identificator care împiedică dublarea (de exemplu `rulare` scris în rândul adăugat). Dacă rezultatul rămâne incert, pasul nu se execută și sarcina rămâne titularului, cu ce e neclar. Pașii care scriu doar în repo se pot repeta fără grijă.
 
@@ -654,7 +653,7 @@ Fiecare fază se încheie când scenariile ei trec pe calea reală, cu Liviu la 
 - *S11.* O rutină care are nevoie de o unealtă nepermisă se oprește și lasă sarcina titularului.
 - *S20.* O rutină oprită la jumătate se reia la bătaia următoare pe aceeași sarcină. Nu apare o a doua sarcină și niciun pas făcut nu se repetă. Același email, recitit, nu pornește rutina a doua oară.
 - *S21.* Într-o oră fără nimic scadent, ceasul bate, iar frâna oprește mesajul înainte de model: 0 tokeni.
-- *S22.* După două zile cu desktopul oprit, o rutină cu `la_ratare: ultima` rulează o dată, iar una cu `la_ratare: toate` prelucrează ambele zile.
+- *S22.* După două zile cu desktopul oprit, o rutină rulează o singură dată, pe starea de acum.
 
 **F5. Yobi, cu doi oameni.** Migrarea Yobi; instalarea la Mădălina, făcută de un admin, după un ghid scurt. Pentru un om nou, care nu are nimic strâns în v1, se preia onboarding-ul din v1 ca procedură a asistentului (donatori: skills `os-onboard` și `dna-ingest`, `tools/lib/quiz-voce.js`): reprize scurte, sursele citite întâi, vocea omului. Rezultatul stă în stratul omului și merge cu el în orice firmă.
 - *S12.* Mădălina și Liviu întreabă același lucru rolul SSM, fiecare de la calculatorul lui, și primesc același răspuns din același caiet.

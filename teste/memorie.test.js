@@ -5,7 +5,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { termeni, cauta, fireActive, verificaStare, deLaConsolidare, instaleazaConsolidarea, rolulCunoasterii } = require('../nucleu/memorie');
+const { radacina, termeni, cauta, fireActive, verificaStare, deLaConsolidare, instaleazaConsolidarea, rolulCunoasterii } = require('../nucleu/memorie');
 
 const RADACINA = path.join(__dirname, '..');
 
@@ -20,9 +20,22 @@ function loc(fisiere) {
 
 const git = (dir, ...a) => execFileSync('git', ['-c', 'user.name=T', '-c', 'user.email=t@t', ...a], { cwd: dir, stdio: 'pipe' }).toString();
 
-test('termeni: fără diacritice, fără cuvinte de legătură, pe rădăcină', () => {
-  assert.deepStrictEqual(termeni('Ce am hotărât despre prețurile de anul viitor?'), ['pretu', 'viito']);
+test('radacina și termeni: rădăcina românească din v1, fără diacritice și cuvinte de legătură', () => {
+  assert.deepStrictEqual(['prețurile', 'preturi', 'preț', 'deciziile', 'decizie'].map(radacina), ['pret', 'pret', 'pret', 'deciz', 'deciz']);
+  assert.deepStrictEqual(termeni('backup-ul tabelelor'), [['backup'], ['tabel']]);
+  assert.deepStrictEqual(termeni('Ce am hotărât despre prețurile de anul viitor?'), [['pret'], ['viitor']]);
   assert.deepStrictEqual(termeni('ce am'), []);
+});
+
+test('termeni: aliasurile locului și personajele rolurilor găsesc toate formele', () => {
+  const d = loc({
+    'cunoastere/aliasuri.yaml': 'aliases:\n  sweetprocess: ["Sweet Process", "baza de proceduri"]\nroluri:\n  airtable: ["Obrien"]\n',
+    'roluri/airtable/fisa.md': '---\nid: airtable\npersonaj: "Miles O\'Brien"\n---\n',
+    'memorie/decizii/dec-2026-10-16-sweetprocess.md': 'SweetProcess: scrierea în trei trepte.\n',
+    'memorie/decizii/dec-2026-10-16-airtable.md': 'Specialistul airtable lucrează la N3.\n',
+  });
+  assert.deepStrictEqual(cauta(d, 'ce știm despre baza de proceduri?').rezultate.map((r) => r.fisier), ['memorie/decizii/dec-2026-10-16-sweetprocess.md']);
+  assert.deepStrictEqual(cauta(d, 'ce face Obrien?').rezultate.map((r) => r.fisier), ['memorie/decizii/dec-2026-10-16-airtable.md']);
 });
 
 test('cauta: „preturi” găsește „prețurile”; regula înaintea deciziei, decizia înaintea conversației', () => {
@@ -116,4 +129,9 @@ test('S8, comanda: verifica pornește de la starea din ultimul commit și se opr
   r = cmd('verifica');
   assert.strictEqual(r.cod, 0);
   assert.strictEqual(JSON.parse(r.out).consolidat, '2026-11-10');
+  // o legătură ruptă în ce a scris consolidarea o oprește
+  fs.appendFileSync(path.join(d, 'memorie/jurnal/2026-11-10-consolidare.md'), '- [lucrarea](../../proiecte/general/lucrari/nu-exista.md)\n');
+  r = cmd('verifica');
+  assert.strictEqual(r.cod, 2);
+  assert.deepStrictEqual(JSON.parse(r.out).legaturiRupte, ['memorie/jurnal/2026-11-10-consolidare.md → ../../proiecte/general/lucrari/nu-exista.md']);
 });

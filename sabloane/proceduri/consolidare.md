@@ -15,5 +15,5 @@ Rutina strânge ce s-a învățat de la ultima consolidare, îl pune unde prive�
 4. Când o notă nouă înlocuiește una veche, o rescrii pe cea veche și adaugi la sfârșitul rândului „înlocuiește: <ce scria înainte, pe scurt>”. O hotărâre nouă merge și în `memorie/decizii/`, ca istorie.
 5. Rescrie `memorie/stare.md`, cel mult 3.000 de caractere. Sub „## Fire active” rămâne fiecare fir care încă e în lucru, pe un rând, cu legătura lui și cu același început îngroșat (`**…**`). Un fir încheiat pleacă în jurnal. „Decizii în așteptare” rămân toate. În frontmatter pui `consolidat: <data de azi>`.
 6. Scrie `memorie/jurnal/<data de azi>-consolidare.md`: firele scoase din stare, fiecare cu începutul lui îngroșat și de ce a ieșit (încheiat, mutat în lucrare), notele noi și ce au înlocuit.
-7. Rulează `node "<program>/consolidare.js" verifica`. Dacă arată fire pierdute, le pui la loc în stare sau, dacă s-au încheiat, în jurnal, și rulezi din nou. Rutina se încheie doar când verificarea e curată.
+7. Rulează `node "<program>/consolidare.js" verifica`. Dacă arată legături rupte, le repari. Dacă arată fire pierdute, le pui la loc în stare sau, dacă s-au încheiat, în jurnal, și rulezi din nou. Rutina se încheie doar când verificarea e curată.
 8. Spune în câteva rânduri ce ai mutat, ce note ai scris și câte caractere are acum starea.
