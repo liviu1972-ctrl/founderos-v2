@@ -9,7 +9,8 @@ const fs = require('fs');
 const path = require('path');
 const { parseaza, frontmatter } = require('../../nucleu/yaml');
 
-const PROGRAM = path.resolve(__dirname, '..', '..');
+const HOOK = path.join(__dirname, 'hook.js').replace(/\\/g, '/');
+const comanda = (fel) => ({ hooks: [{ type: 'command', command: `node "${HOOK}" ${fel}` }] });
 
 const SETARI = {
   permissions: {
@@ -23,12 +24,8 @@ const SETARI = {
     ],
   },
   hooks: {
-    SessionStart: [{
-      hooks: [{
-        type: 'command',
-        command: `node "${path.join(PROGRAM, 'adaptoare', 'claude', 'genereaza.js').replace(/\\/g, '/')}"`,
-      }],
-    }],
+    SessionStart: [comanda('start')],
+    SessionEnd: [comanda('end')],
   },
 };
 

@@ -17,10 +17,7 @@ Ce e de făcut și ce s-a făcut, după [specificație](specificatie.md). Un sin
 
 Faza curentă: **F1, nucleul**. Pregătirea e încheiată. Din F0 au rămas probele care cer telefonul, programatorul Windows sau acordul lui Liviu; ele nu blochează F1. Rezultatele probelor sunt în [f0.md](f0.md).
 
-**👤 Ce are Liviu de făcut acum, în ordine** (pașii exacți sunt la rândul fiecăruia):
-
-1. Identitatea Git a calculatorului (Pregătirea).
-2. S1 în aplicație (F1).
+**👤 Ce are Liviu de făcut acum** (pașii exacți sunt la rândul lui): S1 în aplicație (F1). Restul F1 (sarcinile, stratul omului) e la sesiune.
 
 ## Pregătirea
 
@@ -51,7 +48,7 @@ Faza curentă: **F1, nucleul**. Pregătirea e încheiată. Din F0 au rămas prob
   3. În meniul din stânga, intră la setările organizației („Organization” sau „Admin settings”) și caută câmpul cu instrucțiunile organizației, cel care începe cu „Salvarea în OS”.
   4. La sfârșitul textului adaugă, pe un rând nou: „În C:\dev\founderos-v2 și în C:\founderos nu se aplică: acolo se lucrează după docs/specificatie.md.”
   5. Salvează. Scrie-mi „gata”: pornesc o rulare de probă și verific că mesajul „⚠ Chat în afara unui proiect” nu mai apare.
-- [ ] 👤 Identitatea Git a calculatorului: acum e „Ana”, fără adresă, așa că un loc nou nu-și poate face primul commit. Dacă „Ana” e altcineva care folosește calculatorul, nu face pașii și spune-mi: punem identitatea doar în locuri.
+- [x] 👤 Identitatea Git a calculatorului (10 nov., `Liviu <liviu1972@gmail.com>`): acum e „Ana”, fără adresă, așa că un loc nou nu-și poate face primul commit. Dacă „Ana” e altcineva care folosește calculatorul, nu face pașii și spune-mi: punem identitatea doar în locuri.
   1. Deschide PowerShell (tasta Windows, scrie „PowerShell”, Enter).
   2. Lipește și apasă Enter: `git config --global user.name "Liviu"`
   3. Lipește și apasă Enter: `git config --global user.email "liviu1972@gmail.com"`
@@ -82,12 +79,12 @@ Rezultatul fiecărei probe se scrie în `docs/f0.md`: versiunea instalată, prob
 ## F1. Nucleul, cu păstrarea minimă
 
 - [x] Structura unui loc și șabloanele ei (10 nov., `sabloane/loc/`)
-- [~] `loc-nou`: un loc creat cu o comandă (10 nov.: structura și adaptorul se fac; primul commit așteaptă identitatea Git)
+- [x] `loc-nou`: un loc creat cu o comandă (10 nov., `node loc-nou.js <cale> --nume … --fel firma --om …`)
 - [x] Adaptorul Claude: rolurile din `roluri/` devin agenți (10 nov., `adaptoare/claude/genereaza.js`; rulează și la pornirea fiecărei sesiuni)
 - [ ] Instalarea stratului omului (asistent, „cine sunt”, acces la locul personal)
 - [ ] Operațiile pe sarcini: creare fără dubluri, verificarea versiunii, istoric
-- [ ] Captarea conversațiilor
-- [ ] Sincronizarea de bază, cu păstrarea ambelor variante
+- [x] Captarea conversațiilor (10 nov., `nucleu/conversatii.js` și hook-ul de sfârșit; pe viu în locul de probă)
+- [~] Sincronizarea de bază, cu păstrarea ambelor variante (10 nov.: salvare, aducere, trimitere, ambele variante păstrate, testate cu două clone; pe GitHub, la JocOS; sarcina de împăcare vine cu operațiile pe sarcini)
 - [~] S1: loc nou, deschis, rol chemat pe nume (10 nov.: trecut în `claude -p`, în `C:\founderos\firme\proba`; rămâne proba în aplicație)
   1. În aplicația Claude, fila Code, apasă „New”.
   2. La folder, alege `C:\founderos\firme\proba`.
@@ -95,7 +92,7 @@ Rezultatul fiecărei probe se scrie în `docs/f0.md`: versiunea instalată, prob
   4. Ar trebui să vezi un răspuns care începe cu „Ion, prezent:” și spune că a citit `roluri/ion/fisa.md`.
   5. Scrie-mi ce ai văzut.
 - [x] S2: fișă schimbată, văzută la sesiunea următoare (10 nov., în `claude -p`: fișa lui Ion schimbată, sesiunea următoare a folosit textul nou, fără regenerare și fără aprobare)
-- [ ] S6: transcrierea apare în `memorie/conversatii/` și pe GitHub
+- [~] S6: transcrierea apare în `memorie/conversatii/` și pe GitHub (10 nov.: apare și se salvează în Git singură; locul de probă n-are repo pe GitHub, deci partea cu GitHub se probează la JocOS)
 
 ## F2. Pilotul: stratul omului și JocOS
 
@@ -174,6 +171,9 @@ Câte un rând: data, ce s-a ales, de ce.
 - 10 nov.: agentul generat pentru un rol doar trimite la `fisa.md` și la caiet, nu le copiază. O fișă schimbată se vede la sesiunea următoare fără regenerare (S2). Generatorul rulează în hook-ul de pornire a sesiunii, ca un rol nou să apară singur.
 - 10 nov.: `.claude/agents/` și `.claude/settings.json` ale unui loc intră în Git, ca o clonă proaspătă să aibă rolurile de la prima sesiune.
 - 10 nov.: frontmatter-ul se citește cu un parser propriu mic (`nucleu/yaml.js`), fără dependențe npm.
+- 10 nov.: două hook-uri din trei: pornirea (agenții la zi, conversațiile rămase, sincronizarea, cu 10 s pentru rețea) și sfârșitul (copia brută, apoi conversia și trimiterea într-un proces detașat).
+- 10 nov.: omul de la calculator se ia din `FOUNDEROS_OM` sau din numele Git; transcrierea brută stă în `C:\founderos\arhiva\<loc>\conversatii\`.
+- 10 nov.: la conflict, fișierul rămâne cu varianta de pe GitHub, iar cea de aici se pune alături, ca `<nume>.varianta-<om>-<zi>.md`.
 
 ## Măsurători pe faze
 
