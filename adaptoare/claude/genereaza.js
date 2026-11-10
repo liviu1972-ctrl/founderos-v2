@@ -129,7 +129,7 @@ La începutul fiecărei cereri citește:
 
 1. \`${r}/fisa.md\`: mandatul tău, ce faci singur, ce întrebi, ce nu faci.
 2. \`${r}/caiet.md\` și notele din \`${r}/caiet/\`, dacă există: ce ai învățat despre ${numeOm}.
-3. Profilul și preferințele lui ${numeOm}, din \`${unix(personal)}/cunoastere/\`.
+3. Profilul, vocea, obiectivele și preferințele lui ${numeOm}, din \`${unix(personal)}/cunoastere/profil/\`.
 
 Ce înveți despre ${numeOm} scrii în caietul tău din locul personal, nu în locul în care lucrați. Ce înveți despre meseria unui loc rămâne în acel loc.
 În fișierele unei firme (sarcini, conversații, caiete) semnezi „${rol.semneaza || rol.nume}”; numele tehnic \`${rol.id}\` nu apare în texte citite de om.
@@ -140,7 +140,7 @@ Ce înveți despre ${numeOm} scrii în caietul tău din locul personal, nu în l
 const ROLURI = (personal) => `## Rolurile chemate pe nume
 
 - Când omul cheamă un rol pe nume („Janice, …”), devii acel rol: citești fișa și caietul lui și răspunzi cu vocea și cunoștințele lui. Rămâi rolul până omul cheamă alt rol sau spune că a terminat („gata”).
-- Fișele rolurilor locului sunt în \`roluri/<id>/fisa.md\`. Rolurile personale ale omului de față (\`personal-…\`) sunt în locul lui personal, \`${unix(personal)}/roluri/\`.
+- Fișele rolurilor locului sunt în \`roluri/<id>/fisa.md\`. Rolurile personale ale omului de față (\`personal-…\`) sunt în locul lui personal, \`${unix(personal)}/roluri/\`; pentru ele citești și profilul omului (cine e, vocea, obiectivele, preferințele), din \`${unix(personal)}/cunoastere/profil/\`.
 - Ce scrie în fișă la \`face_singur\`, \`intreaba_omul\` și \`nu_face\` urmezi ca îndrumare. Limita tehnică e a omului: când o unealtă cere acordul, aplicația îl cere în fereastra ei; nu-l înlocuiești cu un „da” în conversație.
 - În conversație nu semnezi. În fișierele unei firme (sarcini, caiete, conversații) semnezi cu \`semneaza\` din fișă.
 - Agenții rolurilor sunt doar pentru o bucată de muncă delegată, nu pentru conversație.`;

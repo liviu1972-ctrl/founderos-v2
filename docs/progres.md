@@ -137,7 +137,7 @@ Rezultatul fiecărei probe se scrie în `docs/f0.md`: versiunea instalată, prob
   6. Scrie-mi „gata”. Legătura și primul push le fac eu.
 - [x] Rolurile personale ale lui Liviu, acum doar două: `personal-asistent` (Janice Rand) și `personal-coach` (Deanna Troi), cu personajul și vocea din skin-ul `startrek`, fără întrebări noi (10 nov.). Celelalte roluri personale din v1 vin la F7
 - [ ] WhatsApp-ul la `personal-asistent`, doar după proba lui din F0. Până atunci, cel din v1 rămâne singurul pornit
-- [ ] Profilul, vocea și obiectivele lui Liviu din v1 (`dna/`) copiate în stratul omului, fără întrebări noi
+- [x] Profilul, vocea și obiectivele lui Liviu din v1 (`dna/`) copiate în stratul omului, fără întrebări noi (10 nov.: migrarea le pune în `personal\cunoastere\profil\`; rolul personal chemat le citește din orice loc. Pe viu, în `claude -p` din `firme\proba`: Janice a dat cele trei priorități din `obiective.md`, cu sursa)
 - [ ] Semnătura rolurilor personale în fișierele firmei: „Janice (asistenta lui Liviu)”, nu `personal-asistent` (istoricul și contribuțiile sarcinilor, conversațiile)
 - [x] Scriptul de migrare a unui loc, cu verificarea legăturilor (10 nov., `migreaza.js`; repetiția e implicită, `--trecere` pentru trecerea reală)
 - [x] Repetiția LiviuOS în `C:\founderos\personal` (10 nov.: 2.011 fișiere; 0 legături rupte de migrare; 442 spre programul v1 duc la calea întreagă, 59 spre ce nu se copiază, 15 rupte și în v1). Refacerea păstrează fișele v2 ale lui Janice și Troi și conversațiile v2
