@@ -138,7 +138,9 @@ function persoana(skin, id) {
 
 // Fișa v2 a unui rol al firmei, din organigrama, rolul din program și personajul skin-ului v1.
 function fisaRolFirma(id, sursa, programV1, skin, titular) {
-  const caiRol = [path.join(programV1, 'roles', `${id}.md`), ...['business', 'personal'].map((p) => path.join(programV1, 'packs', 'roles', p, `${id}.md`))];
+  // rolurile din program, din pachetele de roluri și din pachetele de unelte (specialistul unei aplicații)
+  const caiRol = [path.join(programV1, 'roles', `${id}.md`), ...['business', 'personal'].map((p) => path.join(programV1, 'packs', 'roles', p, `${id}.md`)),
+    path.join(programV1, 'packs', 'tools', id, 'roles', `${id}.md`)];
   const rolProgram = caiRol.find((p) => fs.existsSync(p));
   const { date, corp } = rolProgram ? frontmatter(fs.readFileSync(rolProgram, 'utf8')) : { date: {}, corp: '' };
   const { personaj, voce } = persoana(skin, id);

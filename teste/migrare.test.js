@@ -24,13 +24,14 @@ function asezare() {
   const v1 = path.join(dir, 'claude-projects');
   scrie(path.join(v1, 'founderOS'), {
     'roles/secretary.md': '---\nid: secretary\ntitle: Secretar\nmandate: >\n  Evidențele și\n  termenele.\n---\n\n## Responsabilități\n- Termenele.\n',
-    'skins/startrek.yaml': 'id: startrek\nroles:\n  secretary:\n    name: Hoshi Sato\n    voice: limpede\n    tone: calm\n',
+    'packs/tools/airtable/roles/airtable.md': '---\nid: airtable\ntitle: Specialist Airtable\nmandate: >\n  Bazele Airtable.\n---\n\n## Responsabilități\n- Bazele.\n',
+    'skins/startrek.yaml': 'id: startrek\nroles:\n  secretary:\n    name: Hoshi Sato\n    voice: limpede\n    tone: calm\n  airtable:\n    name: Miles O\'Brien\n',
     'docs/ghid.md': '# Ghid\n',
   });
   const sursa = path.join(v1, 'YobiOS');
   scrie(sursa, {
     'os.yaml': 'name: YobiOS\nskin: startrek\n',
-    'org/chart.yaml': 'roles:\n  secretary: { reports_to: owner, status: active }\n  assistant: { reports_to: owner, status: active }\n  coach: { reports_to: owner, status: inactive }\n',
+    'org/chart.yaml': 'roles:\n  secretary: { reports_to: owner, status: active }\n  airtable: { reports_to: technology, status: active }\n  assistant: { reports_to: owner, status: active }\n  coach: { reports_to: owner, status: inactive }\n',
     'org/roles/secretary.md': '---\nid: secretary\n---\nCe ține locul.\n',
     'org/rutine.yaml': 'rutine: []\n',
     'domains/general/lucrari/a.md': '# A\nVezi [cunoașterea](../../../knowledge/k.md#sus), [decizia](../../../memory/decisions/d.md), [ghidul](../../../../founderOS/docs/ghid.md), [Slack](../../../integrations/slack.md), [nimic](../../../lipsa.md) și [web](https://example.com).\n',
@@ -89,6 +90,9 @@ test('repetiția unei firme: legături rescrise și explicate, chei și secrete 
   // rolurile: fișa v2 pentru cel activ al firmei, nimic pentru cele personale
   const fisa = fs.readFileSync(path.join(loc, 'roluri/secretary/fisa.md'), 'utf8');
   assert.match(fisa, /^---\nid: secretary\npersonaj: "Hoshi Sato"\nvoce: "limpede; calm"\nfunctie: "Secretar"/);
+  const obrien = fs.readFileSync(path.join(loc, 'roluri/airtable/fisa.md'), 'utf8');
+  assert.match(obrien, /^---\nid: airtable\npersonaj: "Miles O'Brien"\nvoce: ""\nfunctie: "Specialist Airtable"/, 'specialistul din pachetul de unelte: funcția e id-ul, personajul e numele');
+  assert.match(obrien, /Bazele Airtable\./);
   assert.match(fisa, /Evidențele și termenele\./);
   assert.ok(fs.existsSync(path.join(loc, 'roluri/secretary/fisa-v1.md')));
   assert.ok(fs.existsSync(path.join(loc, 'roluri/secretary/caiet/v1/MEMORY.md')));
