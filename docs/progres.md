@@ -26,7 +26,7 @@ Faza curentă: **F2, pilotul: stratul omului și JocOS**. F1 e încheiată (10 n
 - [x] Harta acțiunilor (`adaptoare/claude/actiuni.js`) și traducerea: `nu_face` → uneltele scoase din agent, `face_singur` → permis, `intreaba_omul` → acordul aplicației (10 nov.)
 - [x] Probele în `claude -p`: eticheta trece, trimiterea cere acord, ștergerea definitivă e refuzată; rolul firmei cu `trimite-email` la `nu_face` nu poate trimite; regulile țin la subagent (10 nov.)
 - [x] Procedura conectorilor: asistentul își citește uneltele și programul scrie `conectori.yaml` în locul personal, doar cu nume (10 nov., testată pe nume de probă)
-- [ ] 👤 Procedura conectorilor, rulată o dată în aplicație
+- [x] 👤 Procedura conectorilor, rulată o dată în aplicație (10 nov.: Janice, ca subagent, a dat 52 de nume; `conectori.yaml` are câte un server pentru Gmail, Calendar și Drive, WhatsApp niciunul; regulile refăcute în 3 locuri)
   1. În aplicația Claude, fila Code, apasă „New”.
   2. La folder, alege `C:\founderos\firme\proba`.
   3. Scrie: „Janice, actualizează conectorii.” și trimite.
