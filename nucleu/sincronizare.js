@@ -31,6 +31,10 @@ function caleVarianta(cale, om, zi) {
   return `${cale.slice(0, cale.length - ext.length)}.varianta-${om}-${zi}${ext}`;
 }
 
+// Fișierele făcute de program la pornirea sesiunii, din fișe și șabloane: nu le scrie nimeni de mână,
+// deci la conflict rămâne varianta de aici, făcută chiar acum, fără variantă alături și fără sarcină.
+const GENERAT = /^(CLAUDE\.md|roluri\/harta\.md|\.claude\/settings\.json|\.claude\/agents\/[^/]+\.md)$/;
+
 // Unește @{u} în ramura curentă. La conflict, fișierul rămâne cu varianta de pe GitHub,
 // iar varianta de aici se pune alături. Întoarce lista variantelor create.
 function uneste(loc, om) {
@@ -44,6 +48,7 @@ function uneste(loc, om) {
     const aici = git(loc, ['show', `:2:${cale}`], { binar: true });
     const acolo = git(loc, ['show', `:3:${cale}`], { binar: true });
     const abs = path.join(loc, cale);
+    if (GENERAT.test(cale) && aici.cod === 0) { fs.writeFileSync(abs, aici.out); git(loc, ['add', '-A', '--', cale]); continue; }
     if (acolo.cod === 0) fs.writeFileSync(abs, acolo.out); else fs.rmSync(abs, { force: true });
     if (aici.cod === 0) {
       const v = acolo.cod === 0 ? caleVarianta(cale, om, zi) : cale; // șters acolo, schimbat aici: rămâne al nostru

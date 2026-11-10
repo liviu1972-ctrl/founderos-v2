@@ -66,6 +66,17 @@ test('S23: aceeași notă schimbată de doi oameni, ambele variante păstrate', 
   assert.ok(fs.existsSync(path.join(a, r.variante[0].varianta)));
 });
 
+test('un fișier generat (CLAUDE.md) schimbat în ambele părți rămâne cel de aici, fără variantă', () => {
+  const { a, b } = doiColegi();
+  fs.writeFileSync(path.join(a, 'CLAUDE.md'), '@AGENTS.md\n\nversiunea de pe laptop\n');
+  fs.writeFileSync(path.join(b, 'CLAUDE.md'), '@AGENTS.md\n\n@reguli.md\n');
+  sincronizeaza(a, { om: 'liviu' });
+  const r = sincronizeaza(b, { om: 'liviu' });
+  assert.deepStrictEqual(r, { rezultat: 'sincronizat', variante: [] });
+  assert.strictEqual(fs.readFileSync(path.join(b, 'CLAUDE.md'), 'utf8'), '@AGENTS.md\n\n@reguli.md\n');
+  assert.deepStrictEqual(fs.readdirSync(b).filter((f) => f.includes('varianta')), []);
+});
+
 test('fără internet, commitul se face și se trimite la prima ocazie', () => {
   const { remote, a } = doiColegi();
   const mutat = `${remote}-plecat`;

@@ -34,6 +34,11 @@ function reguli(drepturi) {
   return { allow: [], ask, deny };
 }
 
+// Comenzile programului care doar citesc memoria locului (§9) merg fără fereastră, cu calea programului
+// care rulează, aceeași pe care o dă sesiunii hook-ul de pornire.
+const PROGRAM = unix(path.resolve(__dirname, '..', '..'));
+const CITIRI = [`Bash(node "${PROGRAM}/cauta.js":*)`, `Bash(node "${PROGRAM}/consolidare.js" ce-e-nou:*)`, `Bash(node "${PROGRAM}/consolidare.js" verifica:*)`];
+
 function citesteDrepturi(personal) {
   const p = path.join(personal, 'drepturi.yaml');
   const date = fs.existsSync(p) ? parseaza(fs.readFileSync(p, 'utf8')) : {};
@@ -182,7 +187,7 @@ function genereaza(loc) {
   scrieDacaDifera(path.join(loc, '.claude', 'settings.json'), JSON.stringify(setari(loc), null, 2) + '\n');
   // regulile omului de la acest calculator, din locul lui personal
   const directoare = path.resolve(personal) !== path.resolve(loc) && fs.existsSync(path.join(personal, 'loc.yaml')) ? [unix(personal)] : [];
-  scrieSetariOm(loc, reguli(citesteDrepturi(personal)), directoare);
+  scrieSetariOm(loc, { ...reguli(citesteDrepturi(personal)), allow: CITIRI }, directoare);
   scrieDacaDifera(path.join(loc, 'CLAUDE.md'), textClaude(date, loc));
   return roluri;
 }
