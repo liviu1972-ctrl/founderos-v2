@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 'use strict';
 // Migrarea unui OS v1 într-un loc v2 (§6, §16). Locul se creează dacă nu există.
-// Folosire: node migreaza.js <os-v1> <loc-v2> --fel firma|personal --nume "Yobi" --om liviu --nume-om Liviu [--trecere]
+// Folosire: node migreaza.js <os-v1> <loc-v2> --fel firma|personal --nume "Yobi" --om liviu --nume-om Liviu [--roluri a,b] [--trecere]
+// --roluri: într-un loc personal, rolurile locului care se păstrează; rolurile personale vin mereu.
 // Implicit e o repetiție: locul e marcat în loc.yaml și copia se poate reface oricând cu aceeași comandă.
 
 const fs = require('fs');
@@ -45,7 +46,7 @@ function main() {
     for (const f of fs.readdirSync(loc)) if (f !== '.git') fs.rmSync(path.join(loc, f), { recursive: true, force: true });
     aplicaSablon(loc, { nume: a.nume, fel: 'firma', om: a.om, numeOm: a['nume-om'] });
   }
-  const r = migreaza({ sursa, loc, repetitie: !a.trecere, titular: a.om });
+  const r = migreaza({ sursa, loc, repetitie: !a.trecere, titular: a.om, roluri: a.roluri ? a.roluri.split(',').map((x) => x.trim()).filter(Boolean) : null });
   // Consolidarea memoriei (§9) e rutina rolului care ține cunoașterea; un loc fără un asemenea rol rămâne fără ea.
   const rolC = rolulCunoasterii(loc, parseaza(fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8')).fel);
   if (rolC && !fs.existsSync(path.join(loc, 'rutine', 'consolidare.md'))) instaleazaConsolidarea(loc, rolC);

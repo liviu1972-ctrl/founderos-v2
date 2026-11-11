@@ -172,6 +172,16 @@ test('repetiția în locul personal păstrează ce e născut în v2', () => {
   assert.match(fs.readFileSync(path.join(loc, 'proiecte/general/lucrari/a.md'), 'utf8'), /^# A/, 'fișierul venit din v1 se reface');
   assert.match(fs.readFileSync(path.join(loc, 'CLAUDE.md'), 'utf8'), /Rămân doar fișele și caietele rolurilor personale/);
 
+  // omul alege ce roluri ale locului personal rămân; rolurile personale vin oricum, iar cele scoase rămân istorie
+  const cuRoluri = (lista) => execFileSync('node', [path.join(PROGRAM, 'migreaza.js'), sursa, loc, '--fel', 'personal', '--nume', 'Liviu', '--om', 'liviu', '--roluri', lista],
+    { encoding: 'utf8', stdio: 'pipe', env: { ...process.env, FOUNDEROS_CLAUDE_HOME: path.join(radacina, 'profil') } });
+  cuRoluri('airtable');
+  assert.ok(fs.existsSync(path.join(loc, 'roluri/airtable/fisa.md')) && fs.existsSync(path.join(loc, 'roluri/personal-sanatate/fisa.md')));
+  assert.ok(!fs.existsSync(path.join(loc, 'roluri/secretary')), 'rolul scos nu mai are fișă și nici caiet în loc');
+  assert.ok(fs.existsSync(path.join(loc, 'cunoastere/istoric/v1/agent-memory/secretary/MEMORY.md')), 'caietul lui rămâne istorie');
+  assert.ok(!fs.existsSync(path.join(loc, '.claude/agents/secretary.md')));
+  assert.throws(() => cuRoluri('airtable,inexistent'), /nu sunt pornite în v1: inexistent/);
+
   // trecerea scoate marca de repetiție; după ea, locul personal nu se mai reface din v1 peste ce s-a lucrat
   const env = { ...process.env, FOUNDEROS_CLAUDE_HOME: path.join(radacina, 'profil') };
   const comanda = (...x) => execFileSync('node', [path.join(PROGRAM, 'migreaza.js'), sursa, loc, '--fel', 'personal', '--nume', 'Liviu', '--om', 'liviu', ...x], { encoding: 'utf8', env, stdio: 'pipe' });

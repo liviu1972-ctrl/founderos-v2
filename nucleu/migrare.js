@@ -243,7 +243,8 @@ function scrieCheie(caleYaml, cheie, valoare) {
 }
 
 // sursa: folderul OS-ului v1; loc: locul v2 (există deja, făcut cu loc-nou). Întoarce raportul.
-function migreaza({ sursa, loc, repetitie = true, titular }) {
+// `roluri`: într-un loc personal, rolurile locului care se păstrează (id-urile v1); fără ea, toate cele pornite.
+function migreaza({ sursa, loc, repetitie = true, titular, roluri = null }) {
   const date = citesteYaml(path.join(loc, 'loc.yaml'));
   const fel = date.fel;
   if (!['personal', 'firma'].includes(fel)) throw new Error(`${loc} nu e un loc v2 (lipsește loc.yaml).`);
@@ -254,11 +255,21 @@ function migreaza({ sursa, loc, repetitie = true, titular }) {
   // 1. Refacerea: se șterge doar ce a scris migrarea trecută.
   const caleManifest = path.join(loc, MANIFEST);
   const vechi = fs.existsSync(caleManifest) ? JSON.parse(fs.readFileSync(caleManifest, 'utf8')) : { fisiere: [] };
-  for (const f of vechi.fisiere) fs.rmSync(path.join(loc, f), { force: true });
+  for (const f of vechi.fisiere) {
+    fs.rmSync(path.join(loc, f), { force: true });
+    // folderele rămase goale pleacă și ele, ca un rol scos între timp să nu lase un folder fără fișă
+    for (let d = path.dirname(path.join(loc, f)); d.startsWith(loc + path.sep); d = path.dirname(d)) {
+      try { fs.rmdirSync(d); } catch { break; }
+    }
+  }
 
   // 2. Harta căilor.
   const organigrama = citesteYaml(path.join(sursa, 'org', 'chart.yaml'));
-  const active = new Set(Object.entries(organigrama.roles || {}).filter(([, r]) => r && r.status === 'active').map(([id]) => id));
+  const pornite = Object.entries(organigrama.roles || {}).filter(([, r]) => r && r.status === 'active').map(([id]) => id);
+  const lipsa = (roluri || []).filter((id) => !pornite.includes(id));
+  if (lipsa.length) throw new Error(`Rolurile cerute nu sunt pornite în v1: ${lipsa.join(', ')}.`);
+  // rolurile personale merg cu omul și vin mereu; din ale locului personal rămân cele alese de om
+  const active = new Set(pornite.filter((id) => fel !== 'personal' || !roluri || PERSONALE_V1[id] || roluri.includes(id)));
   const harta = new Map();
   for (const rel of urmarite) {
     const nou = mapeaza(rel, fel, active);
