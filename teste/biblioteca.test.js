@@ -137,6 +137,9 @@ test('rolul cu aducere la zi își primește cărțile noi; semnele și cărțil
   assert.match(fs.readFileSync(path.join(rol, 'fisa.md'), 'utf8'), /^schimbari: de-citit$/m);
   const harta = textHarta(citesteRoluri(loc), { nume: 'Firma', fel: 'firma' });
   assert.match(harta, /Cărțile lui s-au schimbat: la prima treabă începe cu `roluri\/calitate\/biblioteca\/schimbari\.md`/);
+  // rolul află și când își deschide sertarele, nu doar din hartă
+  fs.writeFileSync(path.join(rol, 'fisa.md'), puneCheie(fs.readFileSync(path.join(rol, 'fisa.md'), 'utf8'), 'stare', null));
+  assert.match(require('../nucleu/memorie').sertare(loc, 'calitate').text, /Înainte de altă treabă:\*\* cărțile tale s-au schimbat[\s\S]*roluri\/calitate\/biblioteca\/schimbari\.md/);
   // cuprinsul deosebește cărțile pachetului de ale locului
   B.scrieCuprinsuri(loc, '2026-12-05');
   const cuprins = fs.readFileSync(path.join(rol, 'biblioteca/cuprins.md'), 'utf8');

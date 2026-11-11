@@ -220,6 +220,10 @@ function sertare(loc, cine, { proiect = null, personal = null } = {}) {
   const caiet = bucati.slice(inainte).reduce((n, b) => n + b.text.length, 0);
   if (proiect) pune('Standardul proiectului', `proiecte/${proiect}/standard.md`, loc);
   const cap = [`# ${rol.nume}${rol.functie ? `, ${rol.functie}` : ''}: fișa, caietul${proiect ? ' și standardul proiectului' : ''}`];
+  // Ce are rolul de făcut înainte de altă treabă stă primul, aici, unde își deschide sertarele: harta încărcată
+  // la pornire poate fi cea de dinaintea aducerii la zi, deci semnul din ea nu ajunge singur (probă, 11 nov.).
+  if (rol.onboarding) cap.push(`**Înainte de altă treabă:** onboardingul nu e făcut. Începi cu \`${cale(`roluri/${rol.dir}/proceduri/onboarding.md`)}\`; la o întrebare urgentă răspunzi întâi la ea.`);
+  else if (rol.schimbari) cap.push(`**Înainte de altă treabă:** cărțile tale s-au schimbat. Citești intrările noi din \`${cale(`roluri/${rol.dir}/biblioteca/schimbari.md`)}\` și faci pașii din \`${cale(`roluri/${rol.dir}/proceduri/biblioteca.md`)}\`, de la „Când cărțile mele s-au schimbat”: ce privește locul, ce se recalculează, ce îi spui omului. La sfârșit scoți \`schimbari: de-citit\` din antetul fișei.`);
   if (bucati.length === inainte) cap.push(`Caietul e gol: ce înveți despre meserie scrii în \`${cale(`roluri/${rol.dir}/caiet.md`)}\`.`);
   if (caiet > MARGINE_CAIET) cap.push(`Caietul are ${caiet} de caractere, peste marginea de ${MARGINE_CAIET}: e de strâns la consolidare.`);
   if (proiect && !bucati.some((b) => b.titlu === 'Standardul proiectului')) cap.push(`Proiectul „${proiect}” nu are încă \`standard.md\`.`);
