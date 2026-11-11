@@ -134,6 +134,23 @@ test('pauza după două eșecuri și reluarea de om; limita abonamentului e „a
   assert.strictEqual(R.pauzaDupaEsecuri(R.rezultate(yobi, 'raport')), false);
 });
 
+test('pe email: scadentă la verifica_la de la ultima verificare; textul rulării dă fereastra mesajelor', () => {
+  const { personal, yobi } = radacina();
+  scrie(yobi, { 'rutine/cereri.md': '---\nid: cereri\nrol: knowledge\ndeclansator:\n  fel: email\n  de_la: "manag.yobi@gmail.com"\n  subiect_contine: "cerere de concediu"\n  verifica_la: "4h"\nprocedura: roluri/knowledge/proceduri/raport.md\nexecuta: firma\nunelte_permise: [citeste-email, scrie-ciorne]\n---\n' });
+  fs.rmSync(path.join(yobi, 'rutine', 'raport.md'));
+  assert.deepStrictEqual(R.verifica(yobi), []);
+  assert.deepStrictEqual(R.scadente(personal, { acum: ACUM }).rutine.map((x) => x.ref), ['yobi/cereri']);
+  const l = R.incepe(yobi, 'cereri', { acum: ACUM, program: RADACINA });
+  assert.match(l.text, /emailurile de la manag\.yobi@gmail\.com, cu „cerere de concediu” în subiect, venite după 2026-11-04T/);
+  R.incheie(yobi, 'cereri', { rezultat: 'sarita', rezumat: 'niciun email nou', acum: ACUM });
+  assert.strictEqual(R.scadente(personal, { acum: new Date(ACUM.getTime() + 3 * 3600000) }).rutine.length, 0, 'în 4 ore, nu');
+  const dupa = new Date(ACUM.getTime() + 4 * 3600000 + 60000);
+  assert.deepStrictEqual(R.scadente(personal, { acum: dupa }).rutine.map((x) => x.ref), ['yobi/cereri']);
+  assert.match(R.incepe(yobi, 'cereri', { acum: dupa, program: RADACINA }).text, new RegExp(`venite după ${ACUM.toISOString()}`));
+  scrie(yobi, { 'rutine/rea.md': '---\nid: rea\nrol: knowledge\ndeclansator:\n  fel: email\n  verifica_la: "10m"\nprocedura: roluri/knowledge/proceduri/raport.md\n---\n' });
+  assert.deepStrictEqual(R.verifica(yobi), ['rutine/rea.md: lipsește de_la (adresa exactă a expeditorului)', 'rutine/rea.md: verifica_la „10m”: de exemplu 4h sau 1d, cel puțin o oră']);
+});
+
 test('rolul pornește în dontAsk, fără setările locale, doar cu uneltele rutinei și cu refuzurile omului', () => {
   const { yobi } = radacina();
   const l = R.incepe(yobi, 'raport', { acum: ACUM, program: RADACINA });
@@ -146,5 +163,5 @@ test('rolul pornește în dontAsk, fără setările locale, doar cu uneltele rut
   assert.ok(permise.includes('Edit') && permise.includes('mcp__claude_ai_Gmail__search_threads'));
   assert.ok(!permise.some((u) => /send_message/.test(u)), 'trimiterea nu e în unelte_permise');
   assert.deepStrictEqual(a.slice(a.indexOf('--disallowedTools') + 1), ['mcp__*__delete_draft', 'mcp__*__delete_label', 'mcp__*__share_file']);
-  assert.deepStrictEqual(pentruRutina(['necunoscuta'], '/p').slice(3), ['Bash(node "/p/sarcini.js":*)', 'PowerShell(node "/p/sarcini.js":*)', 'Bash(node "/p/cauta.js":*)', 'PowerShell(node "/p/cauta.js":*)']);
+  assert.deepStrictEqual(pentruRutina(['necunoscuta'], '/p').slice(3), ['Bash(node "/p/sarcini.js":*)', 'PowerShell(node "/p/sarcini.js":*)', 'Bash(node "/p/cauta.js":*)', 'PowerShell(node "/p/cauta.js":*)', 'Bash(node "/p/consolidare.js":*)', 'PowerShell(node "/p/consolidare.js":*)']);
 });
