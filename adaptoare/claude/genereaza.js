@@ -177,8 +177,10 @@ function genereaza(loc) {
     : {};
   const numeLoc = date.nume || path.basename(loc);
   const roluri = citesteRoluri(loc);
-  const personale = date.fel === 'personal' ? roluri.filter((r) => r.id.startsWith('personal-')) : [];
-  const aleLocului = roluri.filter((r) => !personale.includes(r));
+  // un rol pregătit (`stare: pregatit`) nu are agent: apare doar în hartă, pe rândul celor nepornite
+  const pornite = roluri.filter((r) => !r.pregatit);
+  const personale = date.fel === 'personal' ? pornite.filter((r) => r.id.startsWith('personal-')) : [];
+  const aleLocului = pornite.filter((r) => !personale.includes(r));
 
   scrieAgenti(path.join(loc, '.claude', 'agents'), new Map(aleLocului.map((r) => [`${r.id}.md`, textAgent(r, numeLoc)])), () => true);
   if (date.fel === 'personal') {

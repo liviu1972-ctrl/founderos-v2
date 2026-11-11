@@ -85,7 +85,7 @@ const norm = (s) => String(s).toLowerCase().replace(/’/g, "'");
 // Rolurile de aici, după numele cu care apar în discuție: ale locului și cele personale ale omului, cu semnătura lor (§7).
 function roluriChemabile(loc) {
   const din = (l, dinPersonal) => citesteRoluri(l)
-    .filter((r) => !dinPersonal || r.id.startsWith('personal-'))
+    .filter((r) => !r.pregatit && (!dinPersonal || r.id.startsWith('personal-')))
     .map((r) => {
       const parti = norm(r.nume).split(/\s+/).filter(Boolean);
       const lungi = parti.filter((c) => c.length > 2);

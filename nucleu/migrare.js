@@ -49,13 +49,13 @@ function mapeaza(rel, fel, active = null) {
   if ((m = rel.match(/^memory\/(.+)$/))) return `memorie/${m[1]}`;
   if ((m = rel.match(/^\.claude\/agent-memory\/([^/]+)\/(.+)$/))) {
     const [, id, rest] = m;
-    if (fel === 'personal' && PERSONALE_V1[id]) return `roluri/${PERSONALE_V1[id]}/caiet/v1/${rest}`;
+    if (fel === 'personal' && PERSONALE_V1[id] && (!active || active.has(id))) return `roluri/${PERSONALE_V1[id]}/caiet/v1/${rest}`;
     if (alLocului(id)) return `roluri/${id}/caiet/v1/${rest}`;
     return `cunoastere/istoric/v1/agent-memory/${id}/${rest}`;
   }
   if ((m = rel.match(/^org\/roles\/([^/]+)\.md$/)) && m[1] !== 'README') {
     const id = m[1];
-    if (fel === 'personal' && PERSONALE_V1[id]) return `roluri/${PERSONALE_V1[id]}/fisa-v1.md`;
+    if (fel === 'personal' && PERSONALE_V1[id] && (!active || active.has(id))) return `roluri/${PERSONALE_V1[id]}/fisa-v1.md`;
     if (alLocului(id)) return `roluri/${id}/fisa-v1.md`;
     return `cunoastere/istoric/v1/org/roles/${id}.md`;
   }
@@ -235,6 +235,14 @@ ${corp.trim().replace(/^# .*\r?\n+/, '').trim()}
 
 // ---------- Migrarea ----------
 
+// Starea din fișa unui rol: `stare: pregatit` în antet sau, pentru un rol pornit, niciun rând.
+function puneStare(caleFisa, pregatit) {
+  const t = fs.readFileSync(caleFisa, 'utf8');
+  const fara = t.replace(/^(---\r?\n[\s\S]*?)^stare:.*\r?\n([\s\S]*?^---)/m, '$1$2');
+  const nou = pregatit ? fara.replace(/^(---\r?\nid:.*\r?\n)/, '$1stare: pregatit\n') : fara;
+  if (nou !== t) fs.writeFileSync(caleFisa, nou);
+}
+
 function scrieCheie(caleYaml, cheie, valoare) {
   let t = fs.readFileSync(caleYaml, 'utf8');
   const rand = `${cheie}: ${valoare}`;
@@ -243,8 +251,9 @@ function scrieCheie(caleYaml, cheie, valoare) {
 }
 
 // sursa: folderul OS-ului v1; loc: locul v2 (există deja, făcut cu loc-nou). Întoarce raportul.
-// `roluri`: într-un loc personal, rolurile locului care se păstrează (id-urile v1); fără ea, toate cele pornite.
-function migreaza({ sursa, loc, repetitie = true, titular, roluri = null }) {
+// `roluri`: într-un loc personal, rolurile care se păstrează pe lângă asistent (id-urile v1); fără ea, toate cele pornite.
+// `pregatite`: dintre ele, cele care intră cu fișa făcută, dar nepornite (§7).
+function migreaza({ sursa, loc, repetitie = true, titular, roluri = null, pregatite = [] }) {
   const date = citesteYaml(path.join(loc, 'loc.yaml'));
   const fel = date.fel;
   if (!['personal', 'firma'].includes(fel)) throw new Error(`${loc} nu e un loc v2 (lipsește loc.yaml).`);
@@ -268,8 +277,10 @@ function migreaza({ sursa, loc, repetitie = true, titular, roluri = null }) {
   const pornite = Object.entries(organigrama.roles || {}).filter(([, r]) => r && r.status === 'active').map(([id]) => id);
   const lipsa = (roluri || []).filter((id) => !pornite.includes(id));
   if (lipsa.length) throw new Error(`Rolurile cerute nu sunt pornite în v1: ${lipsa.join(', ')}.`);
-  // rolurile personale merg cu omul și vin mereu; din ale locului personal rămân cele alese de om
-  const active = new Set(pornite.filter((id) => fel !== 'personal' || !roluri || PERSONALE_V1[id] || roluri.includes(id)));
+  // asistentul personal vine mereu (§5); din celelalte rămân cele alese de om
+  const active = new Set(pornite.filter((id) => fel !== 'personal' || !roluri || id === 'assistant' || roluri.includes(id)));
+  const nealese = pregatite.filter((id) => !active.has(id));
+  if (nealese.length) throw new Error(`Rolurile pregătite nu sunt printre cele păstrate: ${nealese.join(', ')}.`);
   const harta = new Map();
   for (const rel of urmarite) {
     const nou = mapeaza(rel, fel, active);
@@ -308,11 +319,12 @@ function migreaza({ sursa, loc, repetitie = true, titular, roluri = null }) {
       const personal = fel === 'personal' && PERSONALE_V1[id];
       const dir = personal || id;
       const rel = `roluri/${dir}/fisa.md`;
-      if (fs.existsSync(path.join(loc, rel))) { pastrate.push(rel); continue; }
+      if (fs.existsSync(path.join(loc, rel))) { puneStare(path.join(loc, rel), pregatite.includes(id)); pastrate.push(rel); continue; }
       fs.mkdirSync(path.join(loc, 'roluri', dir), { recursive: true });
       fs.writeFileSync(path.join(loc, rel), personal
         ? fisaRolPersonal(id, personal, sursa, programV1, skin, titular, date.nume || titular)
         : fisaRolFirma(id, sursa, programV1, skin, titular));
+      puneStare(path.join(loc, rel), pregatite.includes(id));
       scrise.push(rel);
     }
   }

@@ -177,6 +177,7 @@ Toate sunt Markdown cu frontmatter YAML simplu. Formatele sunt neutre: nu conți
 ```markdown
 ---
 id: ssm                    # numele tehnic: funcția, nu personajul
+# stare: pregatit         # doar la un rol făcut, dar nepornit; un rol pornit nu are rândul
 personaj: "SSM"            # numele cu care e chemat; ales de firmă, același pentru toți
 voce: "precis, calm, cu trimitere la lege"   # felul în care vorbește; ales odată cu personajul
 functie: "Securitate și sănătate în muncă"
@@ -211,6 +212,7 @@ Rolul e voce, cunoștințe și proceduri. Uneltele și limitele sunt ale omului,
   3. **Lucrurile mici le face sesiunea**, cu conectorii omului (un email căutat, o dată verificată), fără să încarce vreun rol. Un coleg, adică alt rol al locului, se aduce separat doar când e nevoie de priceperea lui sau când bucata e grea. Lucrează în contextul lui și aduce rezultatul în câteva rânduri; cunoașterea lui nu intră în discuție. Agentul generat al unui rol e pentru asemenea bucăți de muncă delegată, nu pentru conversație.
   4. **Rolurile personale se cheamă pe nume, oriunde.** O discuție începută cu „Janice, …” e discuția ei. Un rol personal chemat în mijlocul altei discuții ajută, semnează acel răspuns și se retrage; discuția rămâne a responsabilului.
   5. **Personajul și vocea sunt un strat ales de om.** Sistemul merge întreg și pentru cine nu rostește niciun nume.
+- **Roluri puține, roluri pregătite** (hotărârea lui Liviu, 11 nov.). Un loc pornește doar cu asistentul personal al omului și cu legăturile lui la email și calendar; orice alt rol se adaugă când e nevoie de el, iar fiecare loc ajunge la rolurile lui. Un rol poate fi „pregătit”: are fișa făcută, cu `stare: pregatit`, dar nu lucrează. Nu e ales responsabil, nu se cheamă pe nume, nu are agent și apare în hartă doar pe rândul „Pregătite, nepornite”. Omul îl pornește scoțând rândul din fișă. Motivul: în v1 multe roluri pornite de la început au făcut alegerea neclară.
 - **Harta rolurilor.** Ca să poată propune responsabilul, sesiunea are mereu în față lista rolurilor locului: personajul, funcția și `se_ocupa_de`. Lista se face din fișe, e la zi la pornirea fiecărei sesiuni și stă într-un fișier neutru al locului, `roluri/harta.md`, fără căi de calculator. Rolurile personale ale omului de față sunt în harta locului lui personal. Descrierile se scriu distinct: alegerea se strică atunci când două roluri seamănă, nu doar când sunt multe.
 - **Responsabilul unei discuții se ține doar în transcriere** (hotărârea lui Liviu, 10 nov.): conversia îl recunoaște după rolul numit în primul mesaj sau după rândul „De asta se ocupă”, îl scrie în capul transcrierii (`responsabil:`) și semnează cu el răspunsurile. Un rol personal chemat la mijloc semnează doar acel răspuns. Sarcina și lucrarea au `responsabil` al lor.
 - **Regulile de lucru sunt ale programului** (hotărârea lui Liviu, 10 nov.): secțiunea „Cum se lucrează aici” din `AGENTS.md` al fiecărui loc se aduce la zi din șablonul programului, la pornirea sesiunii. Așa ajung la ele și locurile făcute înainte. Restul fișierului e al locului; regulile proprii locului stau în `reguli.md`.

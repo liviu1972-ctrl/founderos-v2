@@ -200,7 +200,7 @@ function sertare(loc, cine, { proiect = null, personal = null } = {}) {
   const la = (s) => fara(s).replace(/[^a-z0-9]+/g, ' ').trim();
   const gaseste = (l) => {
     if (!l || !fs.existsSync(l)) return null;
-    const toate = citesteRoluri(l);
+    const toate = citesteRoluri(l).filter((x) => !x.pregatit);
     const r = toate.find((x) => [x.id, x.dir, x.nume].some((n) => la(n) === la(cine))) || toate.find((x) => la(cine) && ` ${la(x.nume)} `.includes(` ${la(cine)} `));
     return r ? { rol: r, baza: l } : null;
   };

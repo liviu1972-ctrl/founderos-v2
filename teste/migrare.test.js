@@ -172,12 +172,25 @@ test('repetiția în locul personal păstrează ce e născut în v2', () => {
   assert.match(fs.readFileSync(path.join(loc, 'proiecte/general/lucrari/a.md'), 'utf8'), /^# A/, 'fișierul venit din v1 se reface');
   assert.match(fs.readFileSync(path.join(loc, 'CLAUDE.md'), 'utf8'), /Rămân doar fișele și caietele rolurilor personale/);
 
-  // omul alege ce roluri ale locului personal rămân; rolurile personale vin oricum, iar cele scoase rămân istorie
-  const cuRoluri = (lista) => execFileSync('node', [path.join(PROGRAM, 'migreaza.js'), sursa, loc, '--fel', 'personal', '--nume', 'Liviu', '--om', 'liviu', '--roluri', lista],
+  // omul alege ce roluri rămân pe lângă asistent; cele scoase rămân istorie
+  const cuRoluri = (lista, ...x) => execFileSync('node', [path.join(PROGRAM, 'migreaza.js'), sursa, loc, '--fel', 'personal', '--nume', 'Liviu', '--om', 'liviu', '--roluri', lista, ...x],
     { encoding: 'utf8', stdio: 'pipe', env: { ...process.env, FOUNDEROS_CLAUDE_HOME: path.join(radacina, 'profil') } });
   cuRoluri('airtable');
-  assert.ok(fs.existsSync(path.join(loc, 'roluri/airtable/fisa.md')) && fs.existsSync(path.join(loc, 'roluri/personal-sanatate/fisa.md')));
+  assert.ok(fs.existsSync(path.join(loc, 'roluri/airtable/fisa.md')) && fs.existsSync(path.join(loc, 'roluri/personal-asistent/fisa.md')));
   assert.ok(!fs.existsSync(path.join(loc, 'roluri/secretary')), 'rolul scos nu mai are fișă și nici caiet în loc');
+  assert.ok(!fs.existsSync(path.join(loc, 'roluri/personal-sanatate')) && !fs.existsSync(path.join(radacina, 'profil/agents/personal-sanatate.md')), 'și un rol personal nealese pleacă, cu agentul lui');
+  assert.ok(fs.existsSync(path.join(loc, 'cunoastere/istoric/v1/agent-memory/health-energy/MEMORY.md')));
+
+  // un rol pregătit: fișa făcută, dar fără agent și pe rândul celor nepornite din hartă (§7)
+  cuRoluri('health-energy', '--pregatite', 'health-energy');
+  assert.match(fs.readFileSync(path.join(loc, 'roluri/personal-sanatate/fisa.md'), 'utf8'), /^---\nid: personal-sanatate\nstare: pregatit\n/);
+  assert.ok(!fs.existsSync(path.join(radacina, 'profil/agents/personal-sanatate.md')) && !fs.existsSync(path.join(loc, 'roluri/airtable')));
+  const hartaP = fs.readFileSync(path.join(loc, 'roluri/harta.md'), 'utf8');
+  assert.match(hartaP, /\nPregătite, nepornite \([^)]*\): \*\*Beverly Crusher\*\* \(Sănătate & Energie\)\.\n/);
+  assert.doesNotMatch(hartaP, /- \*\*Beverly Crusher\*\*/);
+  assert.throws(() => cuRoluri('airtable', '--pregatite', 'health-energy'), /pregătite nu sunt printre cele păstrate: health-energy/);
+  cuRoluri('airtable,health-energy');
+  assert.doesNotMatch(fs.readFileSync(path.join(loc, 'roluri/personal-sanatate/fisa.md'), 'utf8'), /stare:/);
   assert.ok(fs.existsSync(path.join(loc, 'cunoastere/istoric/v1/agent-memory/secretary/MEMORY.md')), 'caietul lui rămâne istorie');
   assert.ok(!fs.existsSync(path.join(loc, '.claude/agents/secretary.md')));
   assert.throws(() => cuRoluri('airtable,inexistent'), /nu sunt pornite în v1: inexistent/);

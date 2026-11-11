@@ -18,7 +18,7 @@ function citesteRoluri(loc) {
     .map((d) => d.name).sort()
     .map((nume) => {
       const { date } = frontmatter(fs.readFileSync(path.join(dir, nume, 'fisa.md'), 'utf8'));
-      return { id: date.id || nume, dir: nume, nume: date.personaj || date.nume || nume, voce: date.voce || '', functie: date.functie || '', semneaza: date.semneaza || '', seOcupaDe: String(date.se_ocupa_de || '').trim() };
+      return { id: date.id || nume, dir: nume, nume: date.personaj || date.nume || nume, voce: date.voce || '', functie: date.functie || '', semneaza: date.semneaza || '', seOcupaDe: String(date.se_ocupa_de || '').trim(), pregatit: date.stare === 'pregatit' };
     });
 }
 
@@ -34,9 +34,16 @@ function textHarta(roluri, { nume, fel }) {
   // În locul personal, rolurile personale merg cu omul în orice loc; celelalte lucrează doar aici și se spun separat,
   // ca o sesiune dintr-o firmă, care citește și harta aceasta, să nu le ia drept ale ei.
   const eAlLocului = (r) => fel === 'personal' && !r.id.startsWith('personal-');
-  const randuri = roluri.filter((r) => !eAlLocului(r)).map(rand);
-  const aleLocului = roluri.filter(eAlLocului).map(rand);
+  const pornite = roluri.filter((r) => !r.pregatit);
+  const randuri = pornite.filter((r) => !eAlLocului(r)).map(rand);
+  const aleLocului = pornite.filter(eAlLocului).map(rand);
   if (aleLocului.length) randuri.push('', 'Rolurile de mai jos lucrează doar în locul personal, nu și în firme:', '', ...aleLocului);
+  // Rolurile pregătite au fișa făcută, dar nu lucrează: un singur rând, ca sesiunea să nu le aleagă și omul să știe că le are.
+  const pregatite = roluri.filter((r) => r.pregatit).map((r) => `**${r.nume}**${r.functie ? ` (${r.functie})` : ''}`);
+  if (pregatite.length) {
+    if (randuri.length) randuri.push('');
+    randuri.push(`Pregătite, nepornite (nu primesc treburi și nu se cheamă până nu le pornește omul, scoțând \`stare: pregatit\` din fișă): ${pregatite.join(', ')}.`);
+  }
   return `# ${titlu}
 
 Lista e făcută din fișe la pornirea fiecărei sesiuni; nu se editează aici. De ce se ocupă un rol se schimbă în fișa lui, la \`se_ocupa_de\`.
