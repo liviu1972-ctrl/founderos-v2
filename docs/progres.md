@@ -223,10 +223,12 @@ De știut din F3:
 ## F4. Rutinele
 
 - [x] Ceasul din v1: frâna (`adaptoare/claude/frana.js`, al treilea hook), scadențele și calendarul, lacătul, rulările pierdute, liniștea din transcrieri; sare locurile de repetiție (11 nov.: `nucleu/rutine.js`, `rutine.js`, 8 teste; frâna, rulată din linia de comandă, oprește bătaia goală)
-- [ ] 👤 Sarcina programată a ceasului v2, în aplicație, în modul „Auto”. Desktopul e ales (`calculator_rutine: gamingcomputer` în `personal\loc.yaml`); setările locurilor au frâna. Sarcina o creează sesiunea, după „da”-ul lui Liviu: „Ceasul rutinelor founderOS (Liviu)”, din oră în oră, în `C:\founderos\personal`, cu textul din `rutine.js ceas --sarcina`. Apoi Liviu:
-  1. În aplicația Claude, deschide sarcina „Ceasul rutinelor founderOS (Liviu)”.
-  2. La modul de permisiuni, alege „Auto”.
-  3. După prima bătaie, deschide rularea ei: ar trebui să scrie „Nimic de rulat: …” și „0 tokeni” (S21), fiindcă locurile de acum sunt repetiții.
+- [ ] 👤 Sarcina programată a ceasului v2 (11 nov.: creată de sesiune, „Ceasul rutinelor founderOS (Liviu)”, `ceas-rutine-founderos`, din oră în oră, salvată în modul „Auto”; desktopul e ales, `calculator_rutine: gamingcomputer`; setările locurilor au frâna). Pașii lui Liviu:
+  1. În aplicația Claude, în bara laterală, la „Scheduled”, deschide „Ceasul rutinelor founderOS (Liviu)”.
+  2. Verifică folderul sarcinii: trebuie să fie `C:ounderospersonal`. Dacă e altul, schimbă-l. Fără el, frâna nu se încarcă și fiecare bătaie consumă o sesiune întreagă.
+  3. Verifică modul de permisiuni: „Auto”.
+  4. Apasă „Run now”.
+  5. Deschide rularea: ar trebui să scrie „Nimic de rulat: …” și „0 tokeni” (S21), fiindcă locurile de acum sunt repetiții. Spune-mi ce scrie.
 - [x] Pornirea unei rutine: sarcina rulării, limitele efective, reluarea (11 nov., pe viu în Yobi, rutina de probă a concediului, rolul Hoshi: Gmail citit; ciorna Gmail refuzată pe loc în `dontAsk`; `.env` și `git clean` refuzate din setările locului; „blocată” a dus sarcina la titular, cu comentariu și mențiune; pașii făcuți, bifați. La prima rulare, `sarcini.js` chemat prin PowerShell a fost refuzat: comenzile programului sunt acum permise în ambele shell-uri)
   - Proba 12 (10 nov., noaptea, rutina de concediu din Yobi, pornită ca la (a): `claude -p --agent personal-asistent`, modul „Auto”, mediul curățat, trimitere doar către Liviu): 1) Gmail conectat, a găsit cererea reală din 5 oct.; 2) trimiterea, la „întreabă” în `drepturi.yaml`, a fost refuzată fără fereastră și fără blocaj, iar rutina a spus-o în raport; 3) `--allowedTools` cu unealta exactă nu trece peste „întreabă” din `settings.local.json`; cu `--setting-sources user,project` (fără setările locale ale omului) plus `--allowedTools`, emailul a plecat (de pe liviu1972@gmail.com). Costul unei rulări: 0,30–0,46 USD echivalent API, 19–31 s.
   - Costul unei verificări de email (punctul 13): o sesiune scurtă pe Opus, 12 s, 0,21 USD echivalent API, ~110.000 de tokeni de context, aproape toți din cache; Haiku, 0,05 USD, dar n-a făcut căutarea.
