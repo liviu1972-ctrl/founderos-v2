@@ -235,10 +235,12 @@ id: ssm-verificare-lunara
 rol: ssm
 declansator:
   fel: timp                 # timp | email
-  cand: "lunar, ziua 1, 09:00"
+  cadenta: lunar            # zilnic | saptamanal | lunar | la-N-zile (din v1)
+  fereastra: zi-lucratoare  # zi-lucratoare | noaptea | oricand; ziua și ora le alege programul, fix, din id
+stare: activa               # activa | pauza | proba (proba: ceasul o vede, dar n-o rulează)
 procedura: roluri/ssm/proceduri/verificare-lunara.md
 executa: firma              # firma (rol al firmei) | <id om> (rol personal); vezi §8
-unelte_permise: [citire-fisiere, scriere-fisiere, email-citire]
+unelte_permise: [citire-fisiere, scriere-fisiere, citeste-email]   # acțiunile din harta programului
 citeste_din_afara: false    # true = nu are voie să trimită nimic în afară
 ---
 
@@ -256,7 +258,7 @@ declansator:
   casuta: executant          # executant | o adresă comună la care executantul are acces
 ```
 
-Rutina nu are câmp de „cont”: folosește conturile executantului, cele cu care el e autentificat pe calculatorul lui. Titularul nu apare în rutină; se ia din fișa rolului.
+Rutina nu are câmp de „cont”: folosește conturile executantului, cele cu care el e autentificat pe calculatorul lui. Titularul nu apare în rutină; se ia din fișa rolului. Calculul zilei și al orei e cel din v1 (`tools/lib/rutine.js`): un loc fix, din id, în fereastra rutinei, cu cel mult 2 rutine pe bătaie și 6 pe zi (de schimbat în `loc.yaml`, la `rutine:`).
 
 ### Regulamentul: `reguli.md`
 
@@ -308,7 +310,7 @@ Nu sunt două feluri de agenți. E un singur rol, pornit în două feluri, ca un
 
 Un singur ceas pe executant, nu câte o sarcină programată pe rutină. Ceasul e cel din v1, care merge pe viu din 16 oct. (hotărârile LiviuOS din 16 și 19 oct.), luat cu modificări mici.
 
-**Ceasul** e o singură sarcină programată a aplicației Claude, pe om, pe calculatorul executantului, din oră în oră, în modul „Auto”. Mesajul ei începe cu un rând fix („Ești ceasul rutinelor acestui OS.” în v1). La început există un singur ceas, pe desktopul ținut pornit de Liviu; aplicația trebuie să fie deschisă și calculatorul treaz.
+**Ceasul** e o singură sarcină programată a aplicației Claude, pe om, pe calculatorul executantului, din oră în oră, în modul „Auto”, pornită în locul personal. Calculatorul e cel din `calculator_rutine` al locului personal (`rutine.js ceas --aici`); pe celelalte calculatoare ale omului, ceasul nu rulează nimic. Textul sarcinii îl dă `rutine.js ceas --sarcina`. Mesajul ei începe cu un rând fix („Ești ceasul rutinelor acestui OS.” în v1). La început există un singur ceas, pe desktopul ținut pornit de Liviu; aplicația trebuie să fie deschisă și calculatorul treaz.
 
 **Frâna la intrare** e un hook `UserPromptSubmit` al programului. Recunoaște mesajul ceasului după rândul fix și calculează, fără model, ce e scadent. Dacă nu e nimic, oprește mesajul înainte de model (`decision: block`, cu motivul, pe care omul îl vede în rularea sarcinii): 0 tokeni, probat în v1 pe 16 oct. și pe viu în sute de bătăi. Dacă e ceva scadent, mesajul trece și aceeași sesiune pornește rutinele. La o eroare a frânei, mesajul trece (fail-open), cu un avertisment.
 
@@ -371,8 +373,8 @@ La Cartobello, unde Liviu nu lucrează, administratorul agenților e alt om (Mă
 
 1. Programul aduce la zi repo-ul locului, apoi creează sau regăsește sarcina rulării (după `rulare`).
 2. Pornește rolul, care primește: fișa rolului, caietul, procedura și sarcina. O rutină din locul ceasului o face sesiunea ceasului, prin agentul rolului; una din alt loc pornește cu `claude -p --agent <rol>` în folderul acelui loc, în modul „Auto”, cu mediul curățat de variabilele sesiunii ceasului, ca `rutine.js agent` din v1 (hotărârea lui Liviu, 10 nov.). Conectorii contului se încarcă și acolo (proba 12, 10 nov.: Gmail conectat).
-3. Sesiunea are disponibile **doar** uneltele din `unelte_permise`. Adaptorul traduce lista în limite efective ale platformei (§11); nu e doar o rugăminte către model.
-4. Sesiunea parcurge checklistul, scrie rezultatul în sarcină și o închide, sau o lasă deschisă pentru titular, cu ce n-a putut face și de ce.
+3. Rolul are disponibile **doar** uneltele din `unelte_permise`, plus citirea locului și comenzile programului pentru sarcină și căutare. Adaptorul îl pornește în modul `dontAsk`, cu lista ca `--allowedTools`: orice altă unealtă, și a conectorilor, e refuzată pe loc, fără să aștepte un acord. Setările locale ale omului (`settings.local.json`, drepturile lui pentru când e de față) nu se încarcă (`--setting-sources user,project`). Refuzurile de bază rămân, din `.claude/settings.json` al locului, care e în Git: citirea cheilor și comenzile Git distructive. Ce e la „refuză” în `drepturi.yaml` al executantului merge ca `--disallowedTools` (proba 12, 11 nov.). Toate rutinele pornesc așa, și cele din locul ceasului.
+4. Rolul parcurge checklistul și bifează pașii. La „reușită”, programul închide sarcina. Ce n-a putut face rolul (o unealtă refuzată, o dată lipsă) dă „blocată”: sarcina rămâne deschisă, trece la titular și primește un comentariu cu ce a rămas.
 5. Programul salvează și sincronizează repo-ul locului.
 
 O rulare întreruptă (calculator oprit, eroare) se reia la bătaia următoare pe aceeași sarcină, de la pașii nebifați. La limita abonamentului, rularea se încheie cu „așteaptă”, iar ceasul o reia la o bătaie de după resetare, de cel mult 3 ori pe zi (din v1).
