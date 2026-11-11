@@ -60,11 +60,12 @@ function termeni(intrebare, loc = null) {
   return grupe.filter((g, i) => grupe.findIndex((h) => h.join('|') === g.join('|')) === i);
 }
 
-// Ordinea în care se caută: întâi regula de azi, apoi deciziile (istorie), ce au învățat rolurile, cunoașterea,
-// starea și jurnalul, la urmă conversațiile.
+// Ordinea în care se caută: întâi regula de azi, apoi deciziile (istorie) și lecțiile aduse din v1, ce au învățat
+// rolurile, cunoașterea, starea și jurnalul, la urmă conversațiile.
 const ZONE = [
   ['regula', (loc) => ['reguli.md']],
   ['decizie', (loc) => fisiere(loc, 'memorie/decizii')],
+  ['lectie', (loc) => fisiere(loc, 'memorie/lectii')],
   ['caiet', (loc) => subRoluri(loc)],
   ['standard', (loc) => subProiecte(loc)],
   ['cunoastere', (loc) => fisiere(loc, 'cunoastere')],
@@ -109,14 +110,30 @@ function dataSursei(rel, text) {
   return d ? String(d).slice(0, 10) : null;
 }
 
+// Ce mai e valabil dintr-o notă (§9): o decizie înlocuită sau retrasă rămâne ca istorie, dar căutarea o spune.
+// Semnul v2 e `inlocuita_de:` sau `retrasa:` în frontmatter; se citesc și cele din v1 (`superseded_by`, `lifecycle`).
+function stareaNotei(text) {
+  const cap = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
+  if (!cap) return null;
+  const camp = (...nume) => { const m = new RegExp(`^(?:${nume.join('|')}):[ \\t]*["']?([^"'\\r\\n]+)`, 'm').exec(cap[1]); return m ? m[1].trim() : null; };
+  const de = camp('inlocuita_de', 'superseded_by');
+  const ciclu = camp('lifecycle');
+  if (de || ciclu === 'superseded') return { fel: 'inlocuita', de };
+  if (camp('retrasa', 'retracted_at') || ciclu === 'retracted') return { fel: 'retrasa', de: null };
+  return null;
+}
+
 // Rândurile care conțin cele mai multe cuvinte ale întrebării, grupate pe fișier, în ordinea zonelor;
-// în aceeași zonă, cele mai noi întâi. Un rând intră dacă are cel puțin jumătate din cuvinte (minim unul).
-function cauta(loc, intrebare, { max = 25 } = {}) {
+// în aceeași zonă, întâi ce e încă valabil, apoi cele mai noi. Un rând intră dacă are cel puțin jumătate din cuvinte
+// (minim unul). Fiecare zonă dă întâi cel mult `peZona` fișiere, ca una mare (deciziile) să nu le acopere pe
+// celelalte; locurile rămase până la `max` se umplu în ordinea zonelor. `ramase` spune câte n-au încăput, pe zone.
+function cauta(loc, intrebare, { max = 30, peZona = 4, zona: doar = null } = {}) {
   const t = termeni(intrebare, loc);
-  if (!t.length) return { termeni: [], rezultate: [] };
+  if (!t.length) return { termeni: [], rezultate: [], ramase: {} };
   const prag = Math.max(1, Math.ceil(t.length / 2));
-  const rezultate = [];
+  const peZone = [];
   ZONE.forEach(([zona, lista], ordine) => {
+    if (doar && zona !== doar) return;
     const dinZona = [];
     for (const rel of lista(loc)) {
       const p = path.join(loc, rel);
@@ -130,13 +147,80 @@ function cauta(loc, intrebare, { max = 25 } = {}) {
       });
       if (randuri.length) {
         randuri.sort((a, b) => b.potriviri - a.potriviri || a.rand - b.rand);
-        dinZona.push({ zona, ordine, fisier: rel, data: dataSursei(rel, text), potriviri: randuri[0].potriviri, randuri: randuri.slice(0, 3) });
+        // ca în v1, numele fișierului (titlul notei) cântărește mai mult decât un rând oarecare din ea
+        const nume = curat(path.basename(rel, '.md'));
+        const inTitlu = t.filter((g) => g.some((x) => nume.includes(x.includes(' ') ? ` ${x} ` : x))).length;
+        dinZona.push({ zona, ordine, fisier: rel, data: dataSursei(rel, text), stare: stareaNotei(text), inTitlu, potriviri: randuri[0].potriviri, randuri: randuri.slice(0, 3) });
       }
     }
-    dinZona.sort((a, b) => b.potriviri - a.potriviri || String(b.data).localeCompare(String(a.data)));
-    rezultate.push(...dinZona);
+    dinZona.sort((a, b) => Boolean(a.stare) - Boolean(b.stare) || b.inTitlu - a.inTitlu || b.potriviri - a.potriviri || String(b.data).localeCompare(String(a.data)));
+    peZone.push(dinZona);
   });
-  return { termeni: t.map((g) => g.join('/')), rezultate: rezultate.slice(0, max) };
+  const limita = doar ? max : peZona;
+  const luate = peZone.map((z) => Math.min(z.length, limita));
+  let liber = max - luate.reduce((a, b) => a + b, 0);
+  peZone.forEach((z, i) => { const plus = Math.max(0, Math.min(z.length - luate[i], liber)); luate[i] += plus; liber -= plus; });
+  const rezultate = peZone.flatMap((z, i) => z.slice(0, luate[i])).slice(0, max);
+  const ramase = {};
+  peZone.forEach((z) => { const n = z.length - rezultate.filter((r) => z[0] && r.zona === z[0].zona).length; if (n > 0) ramase[z[0].zona] = n; });
+  return { termeni: t.map((g) => g.join('/')), rezultate, ramase };
+}
+
+// ---------- Sertarele rolului (§9) ----------
+
+const unix = (p) => p.split(path.sep).join('/');
+const MARGINE_CAIET = 12000;
+
+// Ce are în față un rol când lucrează: fișa, caietul întreg și, dacă se dă proiectul, standardul lui.
+// Un singur text, ca responsabilul discuției să nu depindă de câte fișiere își amintește modelul să deschidă.
+// Rolul se dă cu id-ul, folderul sau personajul; un rol personal se caută și în locul personal al omului.
+function sertare(loc, cine, { proiect = null, personal = null } = {}) {
+  const { citesteRoluri } = require('./harta');
+  const la = (s) => fara(s).replace(/[^a-z0-9]+/g, ' ').trim();
+  const gaseste = (l) => {
+    if (!l || !fs.existsSync(l)) return null;
+    const toate = citesteRoluri(l);
+    const r = toate.find((x) => [x.id, x.dir, x.nume].some((n) => la(n) === la(cine))) || toate.find((x) => la(cine) && ` ${la(x.nume)} `.includes(` ${la(cine)} `));
+    return r ? { rol: r, baza: l } : null;
+  };
+  const gasit = gaseste(loc) || (personal && path.resolve(personal) !== path.resolve(loc) ? gaseste(personal) : null);
+  if (!gasit) return null;
+  const { rol, baza } = gasit;
+  const cale = (rel) => (baza === loc ? rel : unix(path.join(baza, rel)));
+  const bucati = [];
+  const pune = (titlu, rel, b = baza) => {
+    const p = path.join(b, rel);
+    if (fs.existsSync(p) && fs.readFileSync(p, 'utf8').trim()) bucati.push({ titlu, fisier: b === loc ? rel : unix(p), text: fs.readFileSync(p, 'utf8').trim() });
+  };
+  pune('Fișa', `roluri/${rol.dir}/fisa.md`);
+  const inainte = bucati.length;
+  // ce a scos consolidarea din caiet (`caiet/istoric/`) rămâne în căutare, dar nu mai stă în fața rolului
+  for (const rel of [`roluri/${rol.dir}/caiet.md`, ...fisiere(baza, `roluri/${rol.dir}/caiet`).filter((f) => !f.includes('/caiet/istoric/'))]) pune('Caietul', rel);
+  const caiet = bucati.slice(inainte).reduce((n, b) => n + b.text.length, 0);
+  if (proiect) pune('Standardul proiectului', `proiecte/${proiect}/standard.md`, loc);
+  const cap = [`# ${rol.nume}${rol.functie ? `, ${rol.functie}` : ''}: fișa, caietul${proiect ? ' și standardul proiectului' : ''}`];
+  if (bucati.length === inainte) cap.push(`Caietul e gol: ce înveți despre meserie scrii în \`${cale(`roluri/${rol.dir}/caiet.md`)}\`.`);
+  if (caiet > MARGINE_CAIET) cap.push(`Caietul are ${caiet} de caractere, peste marginea de ${MARGINE_CAIET}: e de strâns la consolidare.`);
+  if (proiect && !bucati.some((b) => b.titlu === 'Standardul proiectului')) cap.push(`Proiectul „${proiect}” nu are încă \`standard.md\`.`);
+  return { rol: rol.id, caiet, text: `${cap.join('\n\n')}\n\n${bucati.map((b) => `## ${b.titlu}: \`${b.fisier}\`\n\n${b.text}`).join('\n\n')}\n` };
+}
+
+// Preferințele generale ale omului, pe scurt (§9, al treilea sertar): câte un rând pe notă din
+// `cunoastere/profil/preferinte/` a locului lui personal, cu fișierul în care e detaliul. Cele retrase sau
+// înlocuite nu intră. E cuprinsul încărcat la pornirea oricărei sesiuni, deci e plafonat.
+function preferinte(personal, { max = 2000 } = {}) {
+  const dir = 'cunoastere/profil/preferinte';
+  const randuri = [];
+  for (const rel of fisiere(personal, dir).sort().reverse()) {
+    const text = fs.readFileSync(path.join(personal, rel), 'utf8');
+    if (stareaNotei(text)) continue;
+    const titlu = (/^(?:title|titlu):[ \t]*["']?(.+?)["']?[ \t]*$/m.exec((/^---\r?\n([\s\S]*?)\r?\n---/.exec(text) || [])[1] || '') || /^#\s+(.+)$/m.exec(text) || [])[1];
+    randuri.push(`- ${(titlu || path.basename(rel, '.md')).trim()} (\`${path.basename(rel)}\`)`);
+  }
+  const luate = [];
+  let n = 0;
+  for (const r of randuri) { if (n + r.length + 1 > max) break; luate.push(r); n += r.length + 1; }
+  return { randuri: luate, ramase: randuri.length - luate.length, dir: unix(path.join(personal, dir)) };
 }
 
 // Firele active din `stare.md`: punctele de sub titlul „Fire active”. Cheia unui fir e textul îngroșat de la
@@ -234,4 +318,4 @@ function rolulCunoasterii(loc, fel) {
   return ids.find((id) => fs.existsSync(path.join(loc, 'roluri', id, 'fisa.md'))) || null;
 }
 
-module.exports = { instaleazaConsolidarea, rolulCunoasterii, fara, radacina, termeni, cauta, fireActive, verificaStare, ultimaConsolidare, deLaConsolidare };
+module.exports = { instaleazaConsolidarea, rolulCunoasterii, fara, radacina, termeni, cauta, stareaNotei, sertare, preferinte,fireActive, verificaStare, ultimaConsolidare, deLaConsolidare };

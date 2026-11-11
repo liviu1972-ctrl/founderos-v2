@@ -13,7 +13,8 @@ const { capteaza } = require('../../nucleu/conversatii');
 const { sincronizeaza } = require('../../nucleu/sincronizare');
 const { sarcinaImpacare } = require('../../nucleu/sarcini');
 const { omulDeAici } = require('../../nucleu/om');
-const { radacina } = require('../../nucleu/locuri');
+const { radacina, locPersonal } = require('../../nucleu/locuri');
+const { preferinte } = require('../../nucleu/memorie');
 const { parseaza } = require('../../nucleu/yaml');
 
 const PROGRAM = path.resolve(__dirname, '..', '..').replace(/\\/g, '/');
@@ -75,7 +76,17 @@ function raportVariante(variante, impacare) {
 }
 
 // Ce află sesiunea la pornire, pe scurt: unde e programul, cum se lucrează cu sarcinile și cum se caută în memorie.
-const CONTEXT = `founderOS: programul e în ${PROGRAM}. Sarcinile se creează și se schimbă doar cu \`node "${PROGRAM}/sarcini.js"\` (vezi \`node "${PROGRAM}/sarcini.js" ajutor\`), nu cu editarea fișierelor, ca să rămână versiunea și istoricul. În memoria locului cauți întâi cu \`node "${PROGRAM}/cauta.js" "<întrebarea>"\`; consolidarea lucrează cu \`node "${PROGRAM}/consolidare.js"\`.\n`;
+const CONTEXT = `founderOS: programul e în ${PROGRAM}. Sarcinile se creează și se schimbă doar cu \`node "${PROGRAM}/sarcini.js"\` (vezi \`node "${PROGRAM}/sarcini.js" ajutor\`), nu cu editarea fișierelor, ca să rămână versiunea și istoricul. În memoria locului cauți întâi cu \`node "${PROGRAM}/cauta.js" "<întrebarea>"\`; consolidarea lucrează cu \`node "${PROGRAM}/consolidare.js"\`. Fișa și caietul responsabilului le deschizi cu \`node "${PROGRAM}/rol.js" <id> [--proiect <proiect>]\`.\n`;
+
+// Al treilea sertar (§9): preferințele generale ale omului de la acest calculator, pe scurt, din locul lui personal.
+function contextPreferinte(loc, cine) {
+  const personal = locPersonal(loc);
+  if (!fs.existsSync(path.join(personal, 'loc.yaml'))) return '';
+  const p = preferinte(personal);
+  if (!p.randuri.length) return '';
+  const rest = p.ramase ? `\n- … și încă ${p.ramase}, în același folder` : '';
+  return `Preferințele lui ${cine.numeOm}, pe scurt; le urmezi în orice loc, iar detaliul fiecăreia e în \`${p.dir}/\`:\n${p.randuri.join('\n')}${rest}\n`;
+}
 
 // Un loc de repetiție (§16): ce se lucrează aici se pierde la refacerea copiei; în locul personal,
 // fișele și caietele rolurilor personale sunt născute în v2 și rămân.
@@ -110,7 +121,7 @@ function main() {
     if (intrare.transcript_path) copiazaTranscrieri(loc, path.dirname(intrare.transcript_path));
     captureazaRamase(loc, cine);
     const r = sincronizeazaSiImpaca(loc, cine, `Salvare la pornirea sesiunii, ${cine.numeOm}`, 10000);
-    const context = CONTEXT + raportVariante(r.variante || [], r.impacare);
+    const context = CONTEXT + contextPreferinte(loc, cine) + raportVariante(r.variante || [], r.impacare);
     const rep = repetitie(loc);
     if (!rep) { process.stdout.write(context); return; }
     process.stdout.write(JSON.stringify({
@@ -130,4 +141,4 @@ if (require.main === module) {
   try { main(); } catch (e) { process.stderr.write(`founderOS: ${e.message}\n`); }
 }
 
-module.exports = { radacina, copiazaTranscrieri, captureazaRamase, raportVariante };
+module.exports = { radacina, copiazaTranscrieri, captureazaRamase, raportVariante, contextPreferinte };

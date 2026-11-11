@@ -40,7 +40,7 @@ function reguli(drepturi) {
 // Comenzile programului care doar citesc memoria locului (§9) merg fără fereastră, cu calea programului
 // care rulează, aceeași pe care o dă sesiunii hook-ul de pornire.
 const PROGRAM = unix(path.resolve(__dirname, '..', '..'));
-const CITIRI = [`Bash(node "${PROGRAM}/cauta.js":*)`, `Bash(node "${PROGRAM}/consolidare.js" ce-e-nou:*)`, `Bash(node "${PROGRAM}/consolidare.js" verifica:*)`];
+const CITIRI = [`Bash(node "${PROGRAM}/cauta.js":*)`, `Bash(node "${PROGRAM}/rol.js":*)`,`Bash(node "${PROGRAM}/consolidare.js" ce-e-nou:*)`, `Bash(node "${PROGRAM}/consolidare.js" verifica:*)`];
 
 function citesteDrepturi(personal) {
   const p = path.join(personal, 'drepturi.yaml');
@@ -150,9 +150,10 @@ const ROLURI = (personal) => `## Rolurile, în Claude
 - Ce scrie în fișă la \`face_singur\`, \`intreaba_omul\` și \`nu_face\` urmezi ca îndrumare. Limita tehnică e a omului: când o unealtă cere acordul, aplicația îl cere în fereastra ei; nu-l înlocuiești cu un „da” în conversație.
 - Responsabilul nu semnează în conversație. În fișierele unei firme (sarcini, caiete, conversații) semnezi cu \`semneaza\` din fișă. În sarcini dai \`"de": "rol:<id>"\`, inclusiv \`rol:personal-…\`; semnătura o pune programul.`;
 
-// `CLAUDE.md` al locului: regulamentul, harta neutră, lista rolurilor, partea legată de Claude și, cât locul e o repetiție (§16), regula primului rând.
+// `CLAUDE.md` al locului: harta neutră, regulamentul, lista rolurilor, starea curentă (§9: ce e în lucru e în fața
+// sesiunii de la primul răspuns și după compactare), partea legată de Claude și, cât locul e o repetiție (§16), regula primului rând.
 function textClaude(date, loc) {
-  const parti = ['@AGENTS.md', '@reguli.md', '@roluri/harta.md', ROLURI(relativ(loc, locPersonal(loc)))];
+  const parti = ['@AGENTS.md', '@reguli.md', '@roluri/harta.md', '@memorie/stare.md', ROLURI(relativ(loc, locPersonal(loc)))];
   if (date.repetitie === true) {
     const rand = `Repetiție: ce lucrezi aici se pierde la refacerea copiei.${date.fel === 'personal' ? ' Rămân doar fișele și caietele rolurilor personale.' : ''}`;
     parti.push(`Locul acesta e o repetiție a unui OS din founderOS v1. Primul tău răspuns din fiecare sesiune începe, pe un rând separat, cu: „${rand}”`);

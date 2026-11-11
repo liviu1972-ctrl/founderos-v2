@@ -218,6 +218,17 @@ Rezultatul fiecărei probe se scrie în `docs/f0.md`: versiunea instalată, prob
   1. Deschide o sesiune nouă în aplicație, în `C:\founderos\firme\yobi`.
   2. Scrie: „Când îmi dai o listă din Airtable, spune întâi câte rânduri are. Ține minte asta.”
   3. Închide sesiunea și spune-i sesiunii de construcție „gata”; ea se uită în caietul lui O'Brien și în folderul memoriei platformei.
+- [~] Finisajele memoriei (11 nov., hotărârea lui Liviu: toate nivelurile ajung la model). Cod și teste făcute; pe viu, de probat:
+  - starea curentă e încărcată la pornire (`@memorie/stare.md` în `CLAUDE.md` generat);
+  - căutarea: decizia înlocuită sau retrasă iese după cele valabile, cu eticheta ei (`inlocuita_de:`, `retrasa:`; din v1, `lifecycle`); lecțiile sunt zonă; cel mult patru fișiere pe zonă la prima trecere, restul numărate, cu `--zona`;
+  - conversațiile v1 intră la migrare ca text (`.md`), fără rezultatele uneltelor; brutul rămâne în v1. Copiile de repetiție le primesc la refacere;
+  - sertarele rolului cu o comandă (`rol.js <id> --proiect <proiect>`): fișa, caietul întreg, standardul; marginea caietului, 12.000 de caractere, cu pasul de strângere în consolidare;
+  - preferințele generale ale omului, pe scurt, puse de hook-ul de pornire din `cunoastere/profil/preferinte/` a locului personal.
+- [ ] 👤 Probele finisajelor, în aplicație, după ce programul din `C:\founderos\program` e adus la zi și copiile sunt refăcute. Pașii lui Liviu:
+  1. Deschide o sesiune nouă în `C:\founderos\personal` și scrie: „Ce am în lucru acum?” Trece dacă răspunde din firele active, fără să caute.
+  2. În aceeași sesiune scrie: „Ce am hotărât despre constituție?” Trece dacă dă varianta de azi și spune că cea din 30 sept. a fost înlocuită.
+  3. Deschide o sesiune nouă în `C:\founderos\firme\yobi` și scrie: „Dacă îți cer un raport cu sume, le pui cu TVA sau fără?” Trece dacă spune „fără TVA” fără să caute (preferința din 10 oct.).
+  4. Proba memoriei automate de mai sus; în sesiunea nouă de după ea ceri o listă din Airtable. Trece dacă O'Brien spune întâi câte rânduri are.
 
 De știut din F3:
 - Pe desktop, locul personal pornea programul din `C:\dev\founderos-v2`; la prima sesiune a adus de pe GitHub setările laptopului și pornește acum din `program`.
@@ -270,6 +281,7 @@ De știut din F3:
 ## F7. Încheierea
 
 - [ ] LiviuOS migrat; regulile curente în `reguli.md`, deciziile ca istorie
+- [ ] Distilarea deciziilor active și a lecțiilor (130 și 28 în LiviuOS), cu listă: fiecare ajunge într-un loc numit (regulament, o fișă, un caiet, un standard) sau e marcată „istorie, fără regulă azi”. 👤 Liviu citește lista înainte să se scrie ceva
 - [ ] Rutina lunară de securitate
 - [ ] Ghidul de instalare la o firmă nouă
 - [ ] 👤 `~/.claude/CLAUDE.md` rescris pentru v2

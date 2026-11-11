@@ -173,4 +173,28 @@ function capteaza(caleBrut, { loc, om, numeOm, sursa }) {
   return path.relative(loc, p).split(path.sep).join('/');
 }
 
-module.exports = { extrage, text, capteaza, redacteaza, slug };
+// O conversație din arhiva v1 (`memory/arhiva/conversatii/*.ndjson`: un antet, apoi câte un mesaj pe rând) ca text,
+// în forma conversațiilor v2: ce a spus omul și ce a răspuns modelul, cu uneltele pe un rând scurt și fără
+// rezultatele lor. Brutul rămâne în OS-ul v1, la calea din `sursa`. Un rând necunoscut se sare.
+function dinV1(ndjson, { sursa }) {
+  let antet = {};
+  const mesaje = [];
+  for (const linie of String(ndjson).split('\n')) {
+    if (!linie.trim()) continue;
+    let e;
+    try { e = JSON.parse(linie); } catch { continue; }
+    if (e.tip === 'antet') { antet = e; continue; }
+    if (typeof e.text !== 'string' || !e.text.trim()) continue;
+    if (e.rol === 'om' || e.rol === 'model') mesaje.push({ t: e.t, rol: e.rol, text: redacteaza(e.text.trim()) });
+    else if (e.rol === 'unealta') mesaje.push({ t: e.t, rol: 'unealta', text: `${e.unealta || 'unealtă'}: ${redacteaza(taie(e.text, MAX_INTRARE))}` });
+  }
+  const primul = mesaje.find((x) => x.rol === 'om');
+  const titlu = antet.titlu || (primul ? taie(primul.text.split('\n')[0], 60) : 'fără titlu');
+  const client = antet.client === 'codex' ? 'Codex' : 'Claude';
+  const cap = ['---', `sesiune: ${antet.sesiune || null}`, `loc: ${antet.os || null}`, `om: ${antet.om || null}`, `inceput: ${antet.inceput || null}`, `sfarsit: ${antet.sfarsit || null}`,
+    `modele: [${(antet.modele || []).join(', ')}]`, `client: ${antet.client || 'necunoscut'}`, 'atribuire: v1', `sursa: ${sursa}`, '---', '', `# ${String(titlu).replace(/\n/g, ' ')}`, '', ''];
+  const corp = mesaje.map((x) => (x.rol === 'unealta' ? `> ${x.text.replace(/\n/g, ' ')}` : `**${x.rol === 'om' ? antet.om || 'Omul' : client}** (${ora(x.t)}):\n${x.text}`));
+  return `${cap.join('\n')}${corp.join('\n\n')}\n`;
+}
+
+module.exports = { extrage, text, capteaza, redacteaza, slug, dinV1 };

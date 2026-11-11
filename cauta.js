@@ -1,24 +1,30 @@
 #!/usr/bin/env node
 'use strict';
 // Regăsirea în memoria unui loc (§9, S7): „ce am hotărât despre X?”. Caută în fișiere, fără diacritice,
-// în ordinea: regulament, decizii, caiete, standarde, cunoaștere, stare, jurnal, conversații.
-// Folosire: node cauta.js "<întrebarea>" [--loc <cale>] [--max <n>]   (implicit: folderul curent)
+// în ordinea: regulament, decizii, lecții, caiete, standarde, cunoaștere, stare, jurnal, conversații.
+// O decizie înlocuită sau retrasă iese după cele valabile, cu eticheta ei.
+// Folosire: node cauta.js "<întrebarea>" [--loc <cale>] [--max <n>] [--zona <zona>]   (implicit: folderul curent)
 
 const path = require('path');
 const { cauta } = require('./nucleu/memorie');
 
+const eticheta = (r) => (!r.stare ? r.zona : r.stare.fel === 'retrasa' ? `${r.zona}, retrasă` : `${r.zona}, înlocuită${r.stare.de ? ` de ${r.stare.de}` : ''}`);
+
 function main(argv) {
   const ia = (n) => { const i = argv.indexOf(n); return i < 0 ? null : argv.splice(i, 2)[1]; };
   const loc = path.resolve(ia('--loc') || process.cwd());
-  const max = Number(ia('--max')) || 25;
+  const max = Number(ia('--max')) || 30;
+  const zona = ia('--zona');
   const intrebare = argv.join(' ').trim();
-  if (!intrebare) throw new Error('Folosire: node cauta.js "<întrebarea>" [--loc <cale>]');
-  const { termeni, rezultate } = cauta(loc, intrebare, { max });
-  if (!rezultate.length) return console.log(`Nimic în memorie pentru: ${termeni.join(', ') || '(niciun cuvânt de căutat)'}. Căutat în regulament, decizii, caiete, standarde, cunoaștere, stare, jurnal și conversații.`);
+  if (!intrebare) throw new Error('Folosire: node cauta.js "<întrebarea>" [--loc <cale>] [--max <n>] [--zona <zona>]');
+  const { termeni, rezultate, ramase } = cauta(loc, intrebare, { max, zona });
+  if (!rezultate.length) return console.log(`Nimic în memorie pentru: ${termeni.join(', ') || '(niciun cuvânt de căutat)'}. Căutat în regulament, decizii, lecții, caiete, standarde, cunoaștere, stare, jurnal și conversații.`);
   for (const r of rezultate) {
-    console.log(`[${r.zona}] ${r.fisier}${r.data ? ` (${r.data})` : ''}`);
+    console.log(`[${eticheta(r)}] ${r.fisier}${r.data ? ` (${r.data})` : ''}`);
     for (const x of r.randuri) console.log(`  ${x.rand}: ${x.text}`);
   }
+  const rest = Object.entries(ramase);
+  if (rest.length) console.log(`Au mai rămas: ${rest.map(([z, n]) => `${z} ${n}`).join(', ')}. Le vezi cu --zona <zona>.`);
 }
 
 try { main(process.argv.slice(2)); } catch (e) { console.error(e.message); process.exit(1); }

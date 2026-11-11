@@ -40,6 +40,14 @@ function asezare() {
     'knowledge/k.md': '# K\nÎnapoi la [lucrare](../domains/general/lucrari/a.md).\n',
     'memory/decisions/d.md': '# D\n',
     'memory/working.md': '# Starea din v1\n',
+    'memory/lessons/les-2026-10-03-x.md': '# Lecția\n',
+    'memory/arhiva/conversatii/2026-10/2026-10-05_abc.ndjson': [
+      { tip: 'antet', client: 'claude', sesiune: 'abc', os: 'YobiOS', om: 'liviu', titlu: 'Blaturile', inceput: '2026-10-05T08:00:00.000Z', sfarsit: '2026-10-05T08:05:00.000Z', modele: ['m1'] },
+      { t: '2026-10-05T08:00:00.000Z', rol: 'om', text: 'Ce facem cu blaturile?' },
+      { t: '2026-10-05T08:01:00.000Z', rol: 'unealta', unealta: 'Bash', text: '{"command":"ls"}' },
+      { t: '2026-10-05T08:01:01.000Z', rol: 'rezultat', unealta: 'Bash', text: 'IESIRE-BRUTA' },
+      { t: '2026-10-05T08:02:00.000Z', rol: 'model', text: 'Le comandăm luni.' },
+    ].map((x) => JSON.stringify(x)).join('\n'),
     'integrations/slack.md': '# Slack\n',
     'docs/raport.md': '# Raport\n',
     '.claude/agent-memory/secretary/MEMORY.md': '# Ce a învățat Hoshi\n',
@@ -86,6 +94,15 @@ test('repetiția unei firme: legături rescrise și explicate, chei și secrete 
   assert.match(fs.readFileSync(path.join(loc, 'cunoastere/k.md'), 'utf8'), /\(\.\.\/proiecte\/general\/lucrari\/a\.md\)/);
   assert.ok(fs.existsSync(path.join(loc, 'proiecte/general/sarcini/s-20261031-aaaaaaaa.md')), 'identificatorii rămân');
   assert.strictEqual(fs.readFileSync(path.join(loc, 'memorie/stare.md'), 'utf8'), '# Starea din v1\n');
+  // conversația v1 intră ca text, fără rezultatele uneltelor, și e găsită de căutare, la fel și lecția
+  const conv = fs.readFileSync(path.join(loc, 'memorie/conversatii/v1/2026-10/2026-10-05_abc.md'), 'utf8');
+  assert.match(conv, /^---\nsesiune: abc\nloc: YobiOS\nom: liviu\n[\s\S]*atribuire: v1\nsursa: v1:memory\/arhiva\/conversatii\/2026-10\/2026-10-05_abc\.ndjson\n---\n\n# Blaturile\n/);
+  assert.match(conv, /\*\*liviu\*\* \(\d\d:\d\d\):\nCe facem cu blaturile\?\n\n> Bash: \{"command":"ls"\}\n\n\*\*Claude\*\* \(\d\d:\d\d\):\nLe comandăm luni\.\n$/);
+  assert.doesNotMatch(conv, /IESIRE-BRUTA/);
+  assert.ok(!fs.existsSync(path.join(loc, 'memorie/conversatii/v1/2026-10/2026-10-05_abc.ndjson')), 'brutul rămâne în v1');
+  const { cauta } = require('../nucleu/memorie');
+  assert.deepStrictEqual(cauta(loc, 'blaturile').rezultate.map((r) => [r.zona, r.fisier, r.data]), [['conversatie', 'memorie/conversatii/v1/2026-10/2026-10-05_abc.md', '2026-10-05']]);
+  assert.deepStrictEqual(cauta(loc, 'lecția').rezultate.map((r) => r.zona), ['lectie']);
   assert.match(iesire, /par să conțină o cheie: 1\n\s+knowledge\/cheie\.md/);
   for (const x of ['.env', '.mcp.json', '.env.example', 'cunoastere/cheie.md']) assert.ok(!fs.existsSync(path.join(loc, x)), x);
   // rolurile: fișa v2 pentru cel activ al firmei, nimic pentru cele personale

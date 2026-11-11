@@ -391,6 +391,8 @@ Memoria e motivul pentru care există founderOS. Trei niveluri:
 | **Memoria organizată** | Cunoașterea locului, caietele rolurilor, standardele proiectelor, deciziile | În lucru, de roluri; consolidată periodic |
 | **Starea curentă** | `memorie/stare.md`, o pagină | La sfârșitul unei bucăți de lucru |
 
+**Ce are sesiunea în față de la pornire** (hotărârea lui Liviu, 11 nov.: toate nivelurile memoriei ajung la model, nu doar există). Adaptorul încarcă, mic și plafonat: regulamentul, harta rolurilor, starea curentă (`@memorie/stare.md` în `CLAUDE.md`, deci și după compactare) și preferințele generale ale omului, câte un rând pe notă din `cunoastere/profil/preferinte/` a locului lui personal, cel mult 2.000 de caractere, puse de hook-ul de pornire. Restul se deschide la nevoie: sertarele rolului, cu o comandă, și căutarea.
+
 **Conversațiile.** O sesiune pornită în folderul unui loc aparține acelui loc. La sfârșitul sesiunii, transcrierea se salvează ca text (fără ieșirile brute ale uneltelor) în `memorie/conversatii/<an>/<luna>/<data>-<om>-<titlu>.md` și se sincronizează. Sesiunile Lucianei din Yobi sunt deci vizibile lui Liviu și Mădălinei: asta e intenția. Transcrierea întreagă rămâne local, în `arhiva\`.
 
 Regulă simplă, hotărâtă de Liviu: **ce s-a spus într-o sesiune a unei firme rămâne al firmei.** Dacă într-o sesiune Yobi omul cere ceva personal (un mesaj WhatsApp), acel schimb apare în transcrierea Yobi și poate ajunge în memoria Yobi. Nu se cere niciun „da” suplimentar și nu se filtrează nimic. Cine vrea ca un lucru să rămână personal îl discută în locul lui personal. Un seif pentru date sensibile (salarii) e amânat; până atunci, ce e sensibil stă în afara locului sau într-un loc separat.
@@ -403,6 +405,8 @@ Regulă simplă, hotărâtă de Liviu: **ce s-a spus într-o sesiune a unei firm
 2. Proiectul: `proiecte/<proiect>/standard.md` și lucrarea curentă.
 3. Omul: preferințele din locul lui personal.
 
+Primele două le dă programul într-un singur text (`rol.js <id> --proiect <proiect>`): fișa, caietul întreg și standardul. Responsabilul discuției e ales după primul mesaj, deci caietul lui nu se poate încărca dinainte; sesiunea îl deschide cu o comandă, înainte de primul pas, ca să nu depindă de câte fișiere își amintește modelul să citească. Un caiet de peste 12.000 de caractere e semnalat, iar consolidarea îl strânge: ce scoate merge în `roluri/<id>/caiet/istoric/`, care rămâne în căutare.
+
 Ce învață rolul se scrie după ce privește: ce ține de meserie (cum se lucrează, oriunde) merge în caiet (al firmei); ce ține de un proiect (regulile și convențiile lui) merge în standardul proiectului; ce ține de om merge la om.
 
 **Memoria automată a platformei** rămâne pornită (hotărârea lui Liviu, 11 nov.): poate ajuta, iar platforma o poate îmbunătăți. Ea stă însă pe un singur calculator, în afara Git, deci nu ajunge la colegi și nu intră în căutare. De aceea ce e de ținut minte se scrie în loc; ce a notat modelul în memoria platformei scrie și în loc. Regula e în „Cum se lucrează aici”. Dacă proba arată că regula nu ține, se alege între oprirea ei în locurile firmelor și mutarea folderului ei în loc.
@@ -411,7 +415,7 @@ Ce învață rolul se scrie după ce privește: ce ține de meserie (cum se lucr
 
 Caietul se poate ține ca mai multe note mici în `roluri/<id>/caiet/`, ca doi oameni să nu editeze același fișier.
 
-**Deciziile** se păstrează toate, ca istorie, în `memorie/decizii/`. Modelul nu le citește ca lege. Regula curentă stă în `reguli.md` și în fișe. Când o decizie schimbă o regulă, se actualizează regulamentul în același pas.
+**Deciziile** se păstrează toate, ca istorie, în `memorie/decizii/`. Modelul nu le citește ca lege. Regula curentă stă în `reguli.md` și în fișe. Când o decizie schimbă o regulă, se actualizează regulamentul în același pas. O decizie înlocuită de alta primește în frontmatter `inlocuita_de: <fișierul celei noi>`, iar una la care se renunță, `retrasa: <data>`; e singurul semn de stare din v2. Pentru deciziile și lecțiile aduse din v1 se citesc și `lifecycle` și `superseded_by`.
 
 **Sincronizarea.** Un repo clonat nu e încă memorie comună la zi. Regulile, puține:
 
@@ -422,7 +426,7 @@ Caietul se poate ține ca mai multe note mici în `roluri/<id>/caiet/`, ca doi o
 
 Donatori din v1: `hooks/lib/git.js` (blocări, păstrarea variantelor), `hooks/lib/unire-sync.js`, `tools/variante.js`. Se extrage comportamentul, în cod puțin; căile vechi (`domains/`) din ele se adaptează la `proiecte/`.
 
-**Căutarea.** Întâi căutarea obișnuită în fișiere; un index doar dacă se dovedește necesar. Programul o dă ca o comandă (`cauta.js`): fără diacritice și fără terminații, în ordinea regulament, decizii, caiete, standarde, cunoaștere, stare, jurnal, conversații, cu fișierul și data fiecărei potriviri. Uneltele v1 (`tools/search.js`, `tools/lib/arhiva.js`) sunt donatori, nu obligații.
+**Căutarea.** Întâi căutarea obișnuită în fișiere; un index doar dacă se dovedește necesar. Programul o dă ca o comandă (`cauta.js`): fără diacritice și fără terminații, în ordinea regulament, decizii, lecții (cele aduse din v1), caiete, standarde, cunoaștere, stare, jurnal, conversații, cu fișierul și data fiecărei potriviri. În aceeași zonă, potrivirea din numele fișierului trece înaintea celei din text. O decizie înlocuită sau retrasă iese după cele valabile din zona ei, cu eticheta „înlocuită de …” sau „retrasă”. Fiecare zonă dă întâi cel mult patru fișiere, ca deciziile să nu le acopere pe celelalte; ce n-a încăput se numără pe zone și se cere cu `--zona`. Conversațiile din arhiva v1 intră la migrare ca text, în `memorie/conversatii/v1/`, în forma celor v2 (fără rezultatele uneltelor); brutul lor rămâne în OS-ul v1. Uneltele v1 (`tools/search.js`, `tools/lib/arhiva.js`) sunt donatori, nu obligații.
 
 ## 10. Conectorii
 

@@ -9,6 +9,7 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 const { frontmatter, parseaza } = require('./yaml');
 const { peUnRand } = require('./harta');
+const { dinV1 } = require('./conversatii');
 
 const MANIFEST = '.founderos/migrare.json';
 const posix = (p) => p.split(path.sep).join('/');
@@ -37,6 +38,8 @@ function mapeaza(rel, fel) {
   if ((m = rel.match(/^memory\/journal\/(.+)$/))) return `memorie/jurnal/${m[1]}`;
   if ((m = rel.match(/^memory\/decisions\/(.+)$/))) return `memorie/decizii/${m[1]}`;
   if ((m = rel.match(/^memory\/lessons\/(.+)$/))) return `memorie/lectii/${m[1]}`;
+  // conversațiile v1 intră ca text, ca să fie căutate și citite la fel ca cele v2; brutul rămâne în v1
+  if ((m = rel.match(/^memory\/arhiva\/conversatii\/(.+)\.ndjson$/))) return `memorie/conversatii/v1/${m[1]}.md`;
   if ((m = rel.match(/^memory\/arhiva\/conversatii\/(.+)$/))) return `memorie/conversatii/v1/${m[1]}`;
   if ((m = rel.match(/^memory\/(.+)$/))) return `memorie/${m[1]}`;
   if ((m = rel.match(/^\.claude\/agent-memory\/([^/]+)\/(.+)$/))) {
@@ -212,7 +215,9 @@ function migreaza({ sursa, loc, repetitie = true, titular }) {
     const tinta = path.join(loc, nou);
     if (fs.existsSync(tinta) && !dinSablon(tinta)) { pastrate.push(nou); continue; }
     let continut = fs.readFileSync(path.join(sursa, rel));
-    if (esteText(rel)) {
+    if (/^memory\/arhiva\/conversatii\/.+\.ndjson$/.test(rel)) {
+      continut = Buffer.from(dinV1(continut.toString('utf8'), { sursa: `v1:${rel}` }), 'utf8');
+    } else if (esteText(rel)) {
       let text = continut.toString('utf8');
       if (CHEIE.some((re) => re.test(text))) { cuChei.push(rel); continue; }
       if (rel.endsWith('.md')) text = rescrieLegaturi(text, rel, nou, harta, ctx);

@@ -5,7 +5,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { radacina, termeni, cauta, fireActive, verificaStare, deLaConsolidare, instaleazaConsolidarea, rolulCunoasterii } = require('../nucleu/memorie');
+const { radacina, termeni, cauta, sertare, preferinte,fireActive, verificaStare, deLaConsolidare, instaleazaConsolidarea, rolulCunoasterii } = require('../nucleu/memorie');
 
 const RADACINA = path.join(__dirname, '..');
 
@@ -57,6 +57,74 @@ test('cauta: „preturi” găsește „prețurile”; regula înaintea deciziei
   assert.strictEqual(rezultate[1].data, '2026-10-02');
   assert.strictEqual(rezultate[1].randuri[0].rand, 1);
   assert.deepStrictEqual(cauta(d, 'Ce am hotărât despre vacanța de vară?').rezultate, []);
+});
+
+test('cauta: decizia înlocuită sau retrasă iese după cele valabile, cu starea ei (semnul v2 și cel din v1)', () => {
+  const d = loc({
+    'memorie/decizii/dec-2026-11-05-preturi-noi.md': '---\ninlocuita_de: dec-2026-11-09-preturi.md\n---\n# Prețurile, prețurile, prețurile\n',
+    'memorie/decizii/dec-2026-11-01-preturi-v1.md': '---\nlifecycle: superseded\nsuperseded_by: dec-2026-11-09-preturi\n---\n# Prețurile\n',
+    'memorie/decizii/dec-2026-10-20-preturi-retrase.md': '---\nlifecycle: retracted\nretracted_at: 2026-10-25\n---\n# Prețurile\n',
+    'memorie/decizii/dec-2026-10-01-preturi-vechi.md': '---\nlifecycle: active\n---\n# Prețurile rămân\n',
+    'memorie/decizii/dec-2026-11-09-preturi.md': '# Prețurile cresc cu 5%\n',
+    'memorie/lectii/les-2026-10-03-preturi.md': '# Prețurile se verifică în tabel\n',
+  });
+  const { rezultate } = cauta(d, 'prețurile');
+  assert.deepStrictEqual(rezultate.map((r) => [r.zona, path.basename(r.fisier, '.md'), r.stare]), [
+    ['decizie', 'dec-2026-11-09-preturi', null],
+    ['decizie', 'dec-2026-10-01-preturi-vechi', null],
+    ['decizie', 'dec-2026-11-05-preturi-noi', { fel: 'inlocuita', de: 'dec-2026-11-09-preturi.md' }],
+    ['decizie', 'dec-2026-11-01-preturi-v1', { fel: 'inlocuita', de: 'dec-2026-11-09-preturi' }],
+    ['decizie', 'dec-2026-10-20-preturi-retrase', { fel: 'retrasa', de: null }],
+    ['lectie', 'les-2026-10-03-preturi', null],
+  ]);
+  const iesire = execFileSync('node', [path.join(RADACINA, 'cauta.js'), 'prețurile', '--loc', d]).toString();
+  assert.match(iesire, /\[decizie, înlocuită de dec-2026-11-09-preturi\.md\] memorie\/decizii\/dec-2026-11-05-preturi-noi\.md \(2026-11-05\)/);
+  assert.match(iesire, /\[decizie, retrasă\] memorie\/decizii\/dec-2026-10-20-preturi-retrase\.md/);
+  const scurt = execFileSync('node', [path.join(RADACINA, 'cauta.js'), 'prețurile', '--loc', d, '--max', '3']).toString();
+  assert.match(scurt, /Au mai rămas: decizie 2, lectie 1\. Le vezi cu --zona <zona>\./);
+  assert.doesNotMatch(execFileSync('node', [path.join(RADACINA, 'cauta.js'), 'prețurile', '--loc', d, '--zona', 'lectie']).toString(), /decizie/);
+});
+
+test('cauta: o zonă mare nu le acoperă pe celelalte; ce nu încape se numără', () => {
+  const multe = Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`memorie/decizii/dec-2026-10-${String(i % 28 + 1).padStart(2, '0')}-blat-${i}.md`, 'Blaturile.\n']));
+  const d = loc({ ...multe, 'roluri/airtable/caiet.md': '- Blaturile se comandă luni.\n', 'memorie/jurnal/2026-11-01-blat.md': 'Blaturile au venit.\n' });
+  const r = cauta(d, 'blaturile');
+  assert.deepStrictEqual(r.rezultate.map((x) => x.zona).filter((z) => z !== 'decizie'), ['caiet', 'jurnal']);
+  assert.strictEqual(r.rezultate.length, 30);
+  assert.deepStrictEqual(r.ramase, { decizie: 12 });
+  assert.strictEqual(cauta(d, 'blaturile', { max: 6 }).rezultate.filter((x) => x.zona === 'decizie').length, 4);
+});
+
+test('sertare: fișa și caietul întreg al rolului, cu standardul proiectului; rolul personal, din locul personal', () => {
+  const radacina = fs.mkdtempSync(path.join(os.tmpdir(), 'fos-sertare-'));
+  const scrie = (rel, text) => { fs.mkdirSync(path.dirname(path.join(radacina, rel)), { recursive: true }); fs.writeFileSync(path.join(radacina, rel), text); };
+  scrie('firme/yobi/roluri/airtable/fisa.md', '---\nid: airtable\npersonaj: "Miles O\'Brien"\nfunctie: "Specialist Airtable"\n---\nMandatul.\n');
+  scrie('firme/yobi/roluri/airtable/caiet.md', '- Spune întâi câte rânduri are lista.\n');
+  scrie('firme/yobi/roluri/airtable/caiet/v1/repere.md', '- Baza Comenzi.\n');
+  scrie('firme/yobi/proiecte/comenzi/standard.md', 'Data promisă stă pe Linii_comenzi.\n');
+  scrie('personal/roluri/personal-asistent/fisa.md', '---\nid: personal-asistent\npersonaj: "Janice Rand"\n---\nFișa lui Janice.\n');
+  const firma = path.join(radacina, 'firme', 'yobi');
+  const personal = path.join(radacina, 'personal');
+  const r = sertare(firma, "o'brien", { proiect: 'comenzi', personal });
+  assert.strictEqual(r.rol, 'airtable');
+  assert.match(r.text, /^# Miles O'Brien, Specialist Airtable: fișa, caietul și standardul proiectului\n\n## Fișa: `roluri\/airtable\/fisa\.md`\n[\s\S]*## Caietul: `roluri\/airtable\/caiet\.md`\n\n- Spune întâi câte rânduri are lista\.\n\n## Caietul: `roluri\/airtable\/caiet\/v1\/repere\.md`\n\n- Baza Comenzi\.\n\n## Standardul proiectului: `proiecte\/comenzi\/standard\.md`\n\nData promisă stă pe Linii_comenzi\.\n$/);
+  const j = sertare(firma, 'Janice', { personal });
+  assert.match(j.text, /Caietul e gol: ce înveți despre meserie scrii în `.*\/personal\/roluri\/personal-asistent\/caiet\.md`\./);
+  assert.strictEqual(sertare(firma, 'nimeni', { personal }), null);
+  assert.match(execFileSync('node', [path.join(RADACINA, 'rol.js'), 'airtable', '--loc', firma]).toString(), /^# Miles O'Brien, Specialist Airtable: fișa, caietul\n/);
+});
+
+test('preferinte: câte un rând pe preferința valabilă a omului, plafonat; cele retrase nu intră', () => {
+  const p = loc({
+    'loc.yaml': 'fel: personal\n',
+    'cunoastere/profil/preferinte/pref-2026-10-10-sume.md': '---\ntitle: "Sumele din rapoarte: implicit fără TVA"\nlifecycle: active\n---\n# Sumele\n',
+    'cunoastere/profil/preferinte/pref-2026-11-11-pasi.md': '# Pașii, câte unul, numerotați\n\nDetaliul.\n',
+    'cunoastere/profil/preferinte/pref-2026-10-03-veche.md': '---\ntitle: "Veche"\nlifecycle: retracted\n---\n',
+  });
+  const r = preferinte(p);
+  assert.deepStrictEqual(r.randuri, ['- Pașii, câte unul, numerotați (`pref-2026-11-11-pasi.md`)', '- Sumele din rapoarte: implicit fără TVA (`pref-2026-10-10-sume.md`)']);
+  assert.deepStrictEqual([preferinte(p, { max: 60 }).randuri.length, preferinte(p, { max: 60 }).ramase], [1, 1]);
+  assert.deepStrictEqual(preferinte(loc({})).randuri, []);
 });
 
 const STARE = `---

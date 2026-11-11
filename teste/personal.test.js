@@ -58,7 +58,7 @@ test('drepturile omului devin reguli native în settings.local.json; fișa rolul
   genereaza(personal);
   genereaza(firma);
   const { permissions: p } = JSON.parse(fs.readFileSync(path.join(firma, '.claude', 'settings.local.json'), 'utf8'));
-  assert.ok(p.allow.every((u) => /^Bash\(node ".*\/(cauta|consolidare)\.js"/.test(u)), '„permite” nu devine regulă; trec fără fereastră doar citirile memoriei');
+  assert.ok(p.allow.every((u) => /^Bash\(node ".*\/(cauta|rol|consolidare)\.js"/.test(u)), '„permite” nu devine regulă; trec fără fereastră doar citirile memoriei');
   assert.ok(p.ask.includes('mcp__*__send_message'), 'întreabă: numele generic');
   assert.deepStrictEqual(p.deny, ['mcp__*__delete_draft', 'mcp__*__delete_label']);
   const comun = JSON.parse(fs.readFileSync(path.join(firma, '.claude', 'settings.json'), 'utf8'));
