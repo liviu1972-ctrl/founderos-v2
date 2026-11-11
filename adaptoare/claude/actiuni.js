@@ -23,4 +23,20 @@ const HARTA = {
 // oricum s-ar numi conectorul. Pentru „permite” nu se scrie nicio regulă (§7).
 const generice = (lista) => [...new Set((lista || []).flatMap((x) => Object.values(HARTA[x] || {}).flat().map((u) => `mcp__*__${u}`)))].sort();
 
-module.exports = { HARTA, generice };
+// O rutină pornită de ceas (§8) rulează în `dontAsk`: trece doar ce e numit aici, restul e refuzat pe loc.
+// Uneltele de fișiere sunt ale platformei; conectorii contului au în `claude -p` nume fixe de server.
+const FISIERE = { 'citire-fisiere': ['Read', 'Glob', 'Grep'], 'scriere-fisiere': ['Edit', 'Write'] };
+const SERVER_P = { gmail: 'claude_ai_Gmail', calendar: 'claude_ai_Google_Calendar', drive: 'claude_ai_Google_Drive' };
+
+// Uneltele permise ale unei rutine: citirea locului și comenzile programului (sarcina rulării, căutarea) mereu,
+// plus ce numește `unelte_permise`. Un nume necunoscut nu dă nimic.
+function pentruRutina(unelte, program) {
+  const lista = ['Read', 'Glob', 'Grep', `Bash(node "${program}/sarcini.js":*)`, `Bash(node "${program}/cauta.js":*)`];
+  for (const x of unelte || []) {
+    lista.push(...(FISIERE[x] || []));
+    for (const [server, u] of Object.entries(HARTA[x] || {})) if (SERVER_P[server]) lista.push(...u.map((n) => `mcp__${SERVER_P[server]}__${n}`));
+  }
+  return [...new Set(lista)];
+}
+
+module.exports = { HARTA, generice, pentruRutina };

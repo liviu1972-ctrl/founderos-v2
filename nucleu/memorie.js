@@ -206,7 +206,8 @@ id: consolidare
 rol: ${rol}
 declansator:
   fel: timp
-  cand: "săptămânal, luni, 07:00"
+  cadenta: saptamanal
+  fereastra: noaptea
 procedura: roluri/${rol}/proceduri/consolidare.md
 executa: firma
 unelte_permise: [citire-fisiere, scriere-fisiere]

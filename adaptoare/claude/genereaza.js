@@ -20,7 +20,10 @@ const unix = (p) => p.replace(/\\/g, '/');
 // Ce intră în Git e la fel pe orice calculator: căile se scriu față de loc, după așezarea din §5
 // (`program\` și `personal\` lângă `firme\`), nu cu calea calculatorului care generează.
 const relativ = (loc, tinta) => unix(path.relative(loc, tinta)) || '.';
-const comanda = (loc, fel) => ({ hooks: [{ type: 'command', command: `node "$CLAUDE_PROJECT_DIR/${relativ(loc, path.join(radacina(loc), 'program'))}/adaptoare/claude/hook.js" ${fel}` }] });
+const programRelativ = (loc) => relativ(loc, path.join(radacina(loc), 'program'));
+const comanda = (loc, fel) => ({ hooks: [{ type: 'command', command: `node "$CLAUDE_PROJECT_DIR/${programRelativ(loc)}/adaptoare/claude/hook.js" ${fel}` }] });
+// Al treilea hook (§18): frâna ceasului rutinelor, un script mic care lasă să treacă pe loc orice alt mesaj.
+const frana = (loc) => ({ hooks: [{ type: 'command', timeout: 10, command: `node "$CLAUDE_PROJECT_DIR/${programRelativ(loc)}/adaptoare/claude/frana.js"` }] });
 // Profilul Claude al omului; în teste, altul.
 const dirUtilizator = () => process.env.FOUNDEROS_CLAUDE_HOME || path.join(os.homedir(), '.claude');
 
@@ -81,6 +84,7 @@ function setari(loc) {
     hooks: {
       SessionStart: [comanda(loc, 'start')],
       SessionEnd: [comanda(loc, 'end')],
+      UserPromptSubmit: [frana(loc)],
     },
   };
 }
