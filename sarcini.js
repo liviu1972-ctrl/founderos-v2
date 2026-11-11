@@ -30,7 +30,9 @@ const AJUTOR = `Sarcinile locului founderOS. Răspunsul e JSON.
   bifeaza <id> '<json>'              { versiune, pas, gata?: true }
   comenteaza <id> '<json>'           { text, mentiuni?: ["om:x"] }
   contribuie <id> '<json>'           { rezumat, stare?: gata|partiala|blocata, pas? }
-  incheie <id> '<json>'              { versiune, rezultat: reusita|nereusita, explicatie? }
+  incheie <id> '<json>'              { versiune, rezultat: reusita|nereusita|anulata, explicatie }   explicația e obligatorie, în afară de reușită
+
+O sarcină închisă se redeschide cu modifica și o stare deschisă (de_facut, in_lucru). Starea „asteapta” cere și „motiv”.
 
 Cine scrie: "de" în JSON („om:<id>” sau „rol:<id>”, și pentru rolurile personale: „rol:personal-asistent”); implicit, omul de la calculator.
 „versiune” e cea citită: dacă sarcina s-a schimbat între timp, comanda refuză și arată sarcina actuală.
@@ -48,11 +50,15 @@ function main(argv) {
   for (const k of ['de', 'sesiune', 'rol']) delete json[k];
 
   switch (cmd) {
-    case 'lista':
-      return s.toate(loc)
+    case 'lista': {
+      const lista = s.toate(loc)
         .filter((x) => toateFlag || !['incheiata', 'anulata'].includes(x.stare))
         .filter((x) => !x.cos)
         .map((x) => ({ id: x.id, titlu: x.titlu, proiect: x.proiect, stare: x.stare, responsabil: x.responsabil, termen: x.termen, versiune: x.versiune }));
+      // un fișier de sarcină care nu se poate citi se spune, nu se sare în tăcere
+      const stricate = s.ilizibile(loc);
+      return stricate.length ? { sarcini: lista, ilizibile: stricate } : lista;
+    }
     case 'arata': return s.gaseste(loc, id);
     case 'creeaza': return s.creeaza(loc, json, A);
     case 'modifica': return s.modifica(loc, id, json, A);

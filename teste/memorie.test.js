@@ -95,6 +95,27 @@ test('cauta: o zonă mare nu le acoperă pe celelalte; ce nu încape se numără
   assert.strictEqual(cauta(d, 'blaturile', { max: 6 }).rezultate.filter((x) => x.zona === 'decizie').length, 4);
 });
 
+// Din v1 (`tests/search.test.js`: „fără diacritice, cu prefix…”, „…fragmentele pe titluri”, „ciclul de viață…” pentru parțiale).
+test('cauta: cuvintele se numără pe toată nota, de la început de cuvânt; nota cu toate cuvintele iese înaintea celor parțiale', () => {
+  const lung = `${'umplutură '.repeat(40)}prețul nou e 120 de lei pe metru, de la furnizorul din Cluj.`;
+  const d = loc({
+    'memorie/decizii/dec-2026-10-02-furnizorul-de-blaturi.md': `# Furnizorul de blaturi\n\nDin ianuarie schimbăm.\n\n${lung}\n`,
+    'memorie/decizii/dec-2026-11-01-furnizor-vechi.md': '# Furnizorul vechi\n\nRămâne pentru mobilier.\n',
+    'memorie/decizii/dec-2026-11-05-control.md': '# Controlul calității\n\nAutocontrol la fiecare lot.\n',
+    'proiecte/comenzi/lucrari/blaturi.md': '# Lucrarea blaturilor\n\nFurnizorul livrează în ianuarie, la prețul vechi.\n',
+    'proiecte/comenzi/sarcini/s-20261111-abcdefgh.md': 'furnizor ianuarie preț\n',
+  });
+  const r = cauta(d, 'furnizor ianuarie preț').rezultate;
+  assert.deepStrictEqual(r.map((x) => [x.zona, path.basename(x.fisier, '.md'), x.cuvinte]), [
+    ['decizie', 'dec-2026-10-02-furnizorul-de-blaturi', 3], ['proiect', 'blaturi', 3],
+  ], 'titlul are un cuvânt, rândurile pe celelalte; decizia cu un singur cuvânt din trei nu intră; sarcinile nu se caută aici');
+  assert.match(r[0].randuri.map((x) => x.text).join('\n'), /^…[\s\S]*prețul nou e 120 de lei/, 'fragmentul arătat conține potrivirea');
+  assert.deepStrictEqual(cauta(d, 'rol').rezultate, [], '„rol” nu găsește „control”');
+  const doua = cauta(d, 'furnizor mobilier').rezultate.map((x) => [path.basename(x.fisier, '.md'), x.cuvinte, x.din]);
+  assert.deepStrictEqual(doua, [['dec-2026-11-01-furnizor-vechi', 2, 2], ['dec-2026-10-02-furnizorul-de-blaturi', 1, 2], ['blaturi', 1, 2]], 'completul înaintea parțialului, deși e mai vechi în listă');
+  assert.match(execFileSync('node', [path.join(RADACINA, 'cauta.js'), 'furnizor mobilier', '--loc', d]).toString(), /furnizorul-de-blaturi\.md \(2026-10-02\) \(1 din 2 cuvinte\)/);
+});
+
 test('sertare: fișa și caietul întreg al rolului, cu standardul proiectului; rolul personal, din locul personal', () => {
   const radacina = fs.mkdtempSync(path.join(os.tmpdir(), 'fos-sertare-'));
   const scrie = (rel, text) => { fs.mkdirSync(path.dirname(path.join(radacina, rel)), { recursive: true }); fs.writeFileSync(path.join(radacina, rel), text); };

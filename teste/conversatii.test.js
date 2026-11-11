@@ -80,6 +80,57 @@ test('la pornire se captează și sesiunea care nu s-a închis curat', () => {
   assert.deepStrictEqual(captureazaRamase(loc, { om: 'liviu', numeOm: 'Liviu' }), [], 'neschimbată, nu se mai convertește');
 });
 
+// Din v1 (`tests/arhiva.test.js`, „subagenții: fișier separat, cu tipul agentului”), pe forma v2.
+test('subagenții: copia brută și textul, în fișier separat, cu rolul și descrierea; cererea e a sesiunii, nu a omului', () => {
+  const { copiazaTranscrieri, captureazaRamase } = require('../adaptoare/claude/hook');
+  const { cauta } = require('../nucleu/memorie');
+  const radacina = fs.mkdtempSync(path.join(os.tmpdir(), 'founderos-subagenti-'));
+  const loc = path.join(radacina, 'firme', 'proba');
+  fs.mkdirSync(path.join(loc, '.git'), { recursive: true });
+  fs.mkdirSync(path.join(loc, 'roluri', 'airtable'), { recursive: true });
+  fs.writeFileSync(path.join(loc, 'roluri', 'airtable', 'fisa.md'), '---\nid: airtable\npersonaj: "Miles O\'Brien"\n---\n');
+  const S = '4fa8da72-8dd0-4ab8-95de-c2996342e72c';
+  const platforma = path.join(radacina, 'profil-claude', 'projects', 'C--founderos-firme-proba');
+  const sub = path.join(platforma, S, 'subagents');
+  fs.mkdirSync(sub, { recursive: true });
+  fs.writeFileSync(path.join(platforma, `${S}.jsonl`), BRUT);
+  const linie = (type, t, content) => rand({ type, isSidechain: true, agentId: 'a0eafe5032e4f3916', sessionId: S, timestamp: t, message: { role: type, model: 'm1', content } });
+  fs.writeFileSync(path.join(sub, 'agent-a0eafe5032e4f3916.jsonl'), [
+    linie('user', '2026-11-10T13:11:00.000Z', 'Doar citire: dă-mi concediile din decembrie.'),
+    linie('assistant', '2026-11-10T13:11:05.000Z', [{ type: 'tool_use', id: 't', name: 'mcp__airtable__list', input: { tabel: 'Concedii' } }]),
+    linie('user', '2026-11-10T13:11:06.000Z', [{ type: 'tool_result', tool_use_id: 't', content: 'REZULTATUL BRUT' }]),
+    linie('assistant', '2026-11-10T13:11:09.000Z', [{ type: 'text', text: 'Trei cereri se suprapun cu sărbătorile.' }]),
+  ].join('\n'));
+  fs.writeFileSync(path.join(sub, 'agent-a0eafe5032e4f3916.meta.json'), JSON.stringify({ agentType: 'airtable', description: 'Concedii de sărbători' }));
+
+  copiazaTranscrieri(loc, platforma);
+  const arhiva = path.join(radacina, 'arhiva', 'proba', 'conversatii');
+  assert.deepStrictEqual(fs.readdirSync(arhiva).sort(), [`${S}.jsonl`, `${S}_agent-a0eafe5032e4f3916.jsonl`, `${S}_agent-a0eafe5032e4f3916.meta.json`], 'brutul subagentului, lângă al sesiunii');
+  const scrise = captureazaRamase(loc, { om: 'liviu', numeOm: 'Liviu' });
+  assert.deepStrictEqual(scrise, ['memorie/conversatii/2026/11/2026-11-10-liviu-mandatul-lui-ion-4fa8da72.md', 'memorie/conversatii/2026/11/2026-11-10-liviu-concedii-de-sarbatori-4fa8da72-agent-a0eafe50.md']);
+  const md = fs.readFileSync(path.join(loc, scrise[1]), 'utf8');
+  assert.match(md, new RegExp(`^---\\nsesiune: ${S}\\nagent: airtable\\nagent_id: a0eafe5032e4f3916\\ndescriere: "Concedii de sărbători"\\nloc: proba\\nom: liviu\\n`));
+  assert.match(md, /\nsursa: arhiva\/proba\/conversatii\/4fa8da72-8dd0-4ab8-95de-c2996342e72c_agent-a0eafe5032e4f3916\.jsonl\n/);
+  assert.match(md, /\*\*Sesiunea\*\* \(15:11\):\nDoar citire: dă-mi concediile din decembrie\.\n\n> mcp__airtable__list: \{"tabel":"Concedii"\}\n\n\*\*Miles O'Brien\*\* \(15:11\):\nTrei cereri se suprapun cu sărbătorile\.\n$/);
+  assert.doesNotMatch(md, /REZULTATUL BRUT|\*\*Liviu\*\*|responsabil:/);
+  assert.doesNotMatch(fs.readFileSync(path.join(loc, scrise[0]), 'utf8'), /Trei cereri/, 'munca subagentului nu se dublează în textul sesiunii');
+  assert.deepStrictEqual(cauta(loc, 'cereri sărbători').rezultate.map((r) => r.fisier), [scrise[1]], 'e găsită de căutare');
+  copiazaTranscrieri(loc, platforma);
+  assert.deepStrictEqual(captureazaRamase(loc, { om: 'liviu', numeOm: 'Liviu' }), [], 'reluarea nu dublează');
+});
+
+test('o rutină pornită cu rolul ei (`claude --agent`) are rolul ca responsabil, fără anunț', () => {
+  const { text, extrage: ex } = require('../nucleu/conversatii');
+  const brut = [
+    rand({ type: 'agent-setting', agentSetting: 'airtable' }),
+    rand({ type: 'user', sessionId: 's1', timestamp: '2026-11-10T13:10:00.000Z', message: { role: 'user', content: 'Rulează rutina.' } }),
+    rand({ type: 'assistant', timestamp: '2026-11-10T13:10:05.000Z', message: { role: 'assistant', content: [{ type: 'text', text: 'Am verificat tabelul.' }] } }),
+  ].join('\n');
+  const md = text(ex(brut), { loc: 'proba', om: 'liviu', numeOm: 'Liviu', sursa: 's', roluri: [{ id: 'airtable', nume: ['miles', "o'brien"], semnatura: "Miles O'Brien", personal: false }] });
+  assert.match(md, /\nresponsabil: "Miles O'Brien"\n/);
+  assert.match(md, /\*\*Miles O'Brien\*\* \(15:10\):\nAm verificat tabelul\./);
+});
+
 // Treaba e ancora (§7): responsabilul discuției se stabilește o dată, la început.
 const ROLURI = [
   { nume: ['miles', "o'brien"], semnatura: "Miles O'Brien", personal: false },

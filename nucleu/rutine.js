@@ -22,7 +22,11 @@ const ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const STARI = ['activa', 'pauza', 'proba'];
 const REZULTATE = ['reusita', 'esuata', 'sarita', 'blocata', 'recuperata', 'asteapta'];
 const REZULTATE_ROL = ['reusita', 'esuata', 'sarita', 'blocata', 'asteapta'];
-const MESAJ_LIMITA = /limit|limita abonamentului/i;
+// Limita abonamentului, în mesajele platformei: tiparul din v1 (`mecanism/ai.js`, `LIMITA_ATINSA`), care prinde și
+// limita săptămânală („You've hit your weekly limit · resets 12pm”, văzută pe 25 oct. 2026). Se aplică doar unei
+// erori Claude Code. În rezumatul scris de ceas se caută doar formele care numesc limita abonamentului.
+const LIMITA_ATINSA = /usage limit|hit your (\w+ )?limit|rate limit|limit reached|limit will reset|resets? (at |in )?\d/i;
+const LIMITA_SPUSA = /limita abonamentului|usage limit|hit your (\w+ )?limit|(session|weekly) limit/i;
 const FERESTRE = {
   'zi-lucratoare': { zile: [1, 2, 3, 4, 5], permis: [9, 18], loc: [9, 17], text: 'zi lucrătoare, 9–18' },
   noaptea: { zile: [0, 1, 2, 3, 4, 5, 6], permis: [0, 6], loc: [1, 5], text: 'noaptea, 0–6' },
@@ -120,7 +124,8 @@ function normalizeaza(id, d) {
 function citesteRutine(loc) {
   const dir = path.join(loc, 'rutine');
   if (!fs.existsSync(dir)) return [];
-  return fs.readdirSync(dir).filter((f) => f.endsWith('.md')).sort().map((f) => {
+  // varianta lăsată de sincronizare (`<id>.varianta-<om>-<zi>.md`) nu e o a doua rutină
+  return fs.readdirSync(dir).filter((f) => f.endsWith('.md') && !f.includes('.varianta-')).sort().map((f) => {
     try { return normalizeaza(f.slice(0, -3), frontmatter(fs.readFileSync(path.join(dir, f), 'utf8')).date); } catch { return null; }
   }).filter(Boolean);
 }
@@ -139,7 +144,10 @@ function verifica(loc) {
     if (r.fel === 'email' && !r.verificaLa) p(`verifica_la „${r.verificaLaText || ''}”: de exemplu 4h sau 1d, cel puțin o oră`);
     if (!['timp', 'email'].includes(r.fel)) p(`declansator.fel: timp sau email, nu „${r.fel}”`);
     if (!r.procedura || !fs.existsSync(path.join(loc, r.procedura))) p(`procedura „${r.procedura || ''}” nu există`);
-    if (!omulRutinei(loc, r)) p('nu se știe cine o rulează (executa sau admin_agenti în loc.yaml)');
+    const om = omulRutinei(loc, r);
+    if (!om) p('nu se știe cine o rulează (executa sau admin_agenti în loc.yaml)');
+    // din v1 (`rutine-oameni`): un executant care nu e om al locului nu rulează niciodată și nu apare nicăieri
+    else if (fs.existsSync(path.join(loc, 'membri.yaml')) && !membri(loc).includes(om)) p(`executa „${om}” nu e un om al locului (membri.yaml)`);
   }
   return probleme;
 }
@@ -443,16 +451,22 @@ function incheie(loc, id, { rezultat, rezumat = '', acum = new Date() } = {}) {
   if (!REZULTATE_ROL.includes(rezultat)) throw eroare(`rezultatul: ${REZULTATE_ROL.join(', ')}`);
   const l = lacat(loc);
   if (!l || l.id !== id) throw eroare(`nu rulează „${id}” acum (întâi rutine.js incepe)`);
-  const laLimita = ['blocata', 'esuata'].includes(rezultat) && /limita abonamentului|usage limit|session limit/i.test(rezumat);
+  const laLimita = ['blocata', 'esuata'].includes(rezultat) && LIMITA_SPUSA.test(rezumat);
   const fin = rezultat === 'reusita' && l.recuperare ? 'recuperata' : laLimita ? 'asteapta' : rezultat;
   const A = { de: 'sistem' };
   const S = sarcini.gaseste(loc, l.sarcina);
-  if (['reusita', 'recuperata', 'sarita'].includes(fin)) sarcini.incheie(loc, l.sarcina, { versiune: S.versiune, rezultat: 'reusita', explicatie: curat(rezumat, 500) || null }, A);
+  // Două eșecuri la rând pun rutina pe pauză (din v1). Pauza nu e mută: sarcina trece la titular, cu mențiune,
+  // ca la „blocata”; în v1 o arăta Puntea, la „Te așteaptă”.
+  const pauza = fin === 'esuata' && pauzaDupaEsecuri([...rezultate(loc, id), { rezultat: fin }]);
+  const inchisa = ['incheiata', 'anulata'].includes(S.stare); // închisă între timp de om: rămâne cum a lăsat-o el
+  const text = `Rularea din ${cheieZi(l.inceput)}: ${fin}. ${curat(rezumat, 900)}${pauza ? ` Rutina e pe pauză după două eșecuri: o reiei cu \`rutine.js reia ${path.basename(loc)}/${id}\`.` : ''}`;
+  if (inchisa) sarcini.comenteaza(loc, l.sarcina, { text }, A);
+  else if (['reusita', 'recuperata', 'sarita'].includes(fin)) sarcini.incheie(loc, l.sarcina, { versiune: S.versiune, rezultat: 'reusita', explicatie: curat(rezumat, 500) || null }, A);
   else {
-    // Rămâne deschisă: „blocata” trece la titular, cu ce n-a putut face; eșecul și așteptarea se reiau pe aceeași sarcină.
-    const titular = fin === 'blocata' ? titularul(loc, l.rol) : null;
+    // Rămâne deschisă: „blocata” și pauza trec la titular, cu ce a rămas; eșecul și așteptarea se reiau pe aceeași sarcină.
+    const titular = fin === 'blocata' || pauza ? titularul(loc, l.rol) : null;
     if (titular) sarcini.modifica(loc, l.sarcina, { versiune: S.versiune, responsabil: `om:${titular}` }, A);
-    sarcini.comenteaza(loc, l.sarcina, { text: `Rularea din ${cheieZi(l.inceput)}: ${fin}. ${curat(rezumat, 900)}`, ...(titular ? { mentiuni: [`om:${titular}`] } : {}) }, A);
+    sarcini.comenteaza(loc, l.sarcina, { text, ...(titular ? { mentiuni: [`om:${titular}`] } : {}) }, A);
   }
   scrieRand(loc, { inceput: l.inceput, id, rezultat: fin, sarcina: l.caleSarcina, rezumat });
   fs.rmSync(caleLacat(loc), { force: true });
@@ -479,5 +493,5 @@ function stari(loc, { acum = new Date() } = {}) {
 module.exports = {
   FERESTRE, IMPLICITE, hash, cheieZi, cadenta, locurile, politica, calculatorul, omulRutinei, citesteRutine, verifica,
   rezultate, scrieRand, pauzaDupaEsecuri, calendar, stareaRutinei, liniste, codProiect, lacat, scadente, pasiProcedurii,
-  incepe, incheie, reia, stari,
+  incepe, incheie, reia, stari, LIMITA_ATINSA, LIMITA_SPUSA,
 };

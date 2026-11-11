@@ -171,3 +171,82 @@ test('un rol personal scrie în sarcina firmei cu referința tehnică și semnea
   assert.match(text, /Janice \(asistenta lui Liviu\) \(gata\): Am pregătit ciorna\./);
   assert.doesNotMatch(text, /personal-asistent/);
 });
+
+// Comportamentele de mai jos sunt cele din v1 (`tests/punte-sarcini.test.js`, `punte-acceptare` C12), pe nucleul v2.
+test('varianta lăsată de sincronizare nu e a doua sarcină; un fișier de sarcină ilizibil se raportează', () => {
+  const loc = locGol();
+  const S = s.creeaza(loc, { titlu: 'X', responsabil: 'om:liviu' }, LIVIU);
+  const dir = path.join(loc, 'proiecte', 'general', 'sarcini');
+  fs.copyFileSync(path.join(dir, `${S.id}.md`), path.join(dir, `${S.id}.varianta-madalina-2026-11-11.md`));
+  assert.deepStrictEqual(s.toate(loc).map((x) => x.id), [S.id]);
+  assert.deepStrictEqual(s.ilizibile(loc), []);
+  fs.writeFileSync(path.join(dir, 's-20261111-stricata.md'), '---\ncontract: sarcina-v2\ntip: nota\n---\n');
+  assert.deepStrictEqual(s.toate(loc).map((x) => x.id), [S.id]);
+  assert.deepStrictEqual(s.ilizibile(loc).map((x) => x.cale), ['proiecte/general/sarcini/s-20261111-stricata.md']);
+  const lista = require('../sarcini').main(['lista', '--loc', loc]);
+  assert.deepStrictEqual([lista.sarcini.length, lista.ilizibile.length], [1, 1]);
+});
+
+test('crearea reluată: altă cerere sub aceeași cheie e conflict, nu primește tăcut sarcina veche', () => {
+  const loc = locGol();
+  const a = s.creeaza(loc, { titlu: 'Comanda de blaturi', responsabil: 'om:liviu', creare: 'cerere-12345678' }, LIVIU);
+  assert.throws(() => s.creeaza(loc, { titlu: 'Altceva', responsabil: 'om:liviu', creare: 'cerere-12345678' }, LIVIU), (e) => e.cod === 'conflict' && e.sarcina.id === a.id);
+});
+
+test('modificarea validează: dată reală, actor, proiect care rămâne în loc, titlu, prioritate', () => {
+  const loc = locGol();
+  const S = s.creeaza(loc, { titlu: 'X', responsabil: 'om:liviu' }, LIVIU);
+  for (const [schimbare, mesaj] of [
+    [{ termen: '2026-02-30' }, /dată de forma/], [{ ziLucru: 'mâine' }, /dată de forma/], [{ responsabil: 'Worf' }, /om:<id>/], [{ responsabil: null }, /om:<id>/],
+    [{ verificator: 'cineva' }, /om:<id>/], [{ proiect: '../../../afara' }, /Proiect invalid/], [{ titlu: '   ' }, /titlu/], [{ prioritate: 'maxima' }, /Prioritatea/],
+  ]) assert.throws(() => s.modifica(loc, S.id, { versiune: 1, ...schimbare }, LIVIU), mesaj, JSON.stringify(schimbare));
+  assert.throws(() => s.creeaza(loc, { titlu: 'Y', responsabil: 'om:liviu', termen: '31.12.2026' }, LIVIU), /dată de forma/);
+  assert.strictEqual(s.gaseste(loc, S.id).versiune, 1, 'nimic nu s-a scris');
+  assert.strictEqual(s.modifica(loc, S.id, { versiune: 1, verificator: null, termen: null }, LIVIU).versiune, 1);
+});
+
+test('mutarea zilei intră în istoric cu valoarea veche și cea nouă', () => {
+  const loc = locGol();
+  const S = s.creeaza(loc, { titlu: 'X', responsabil: 'om:liviu', termen: '2026-12-01' }, LIVIU);
+  const v2 = s.modifica(loc, S.id, { versiune: 1, termen: '2026-12-05', descriere: 'o descriere nouă, mai lungă decât încape pe un rând de istoric, așa că rămâne doar numele câmpului' }, LIVIU);
+  assert.deepStrictEqual(v2.istoric.slice(1).map((e) => e.ce), ['A schimbat „termen”: 2026-12-01 → 2026-12-05.', 'A schimbat „descriere”.']);
+});
+
+test('așteptarea cere motiv; sarcina închisă nu se modifică până nu e redeschisă', () => {
+  const loc = locGol();
+  const S = s.creeaza(loc, { titlu: 'X', responsabil: 'om:liviu' }, LIVIU);
+  assert.throws(() => s.modifica(loc, S.id, { versiune: 1, stare: 'asteapta' }, LIVIU), /motivul e obligatoriu/);
+  const a = s.modifica(loc, S.id, { versiune: 1, stare: 'asteapta', motiv: 'oferta furnizorului' }, LIVIU);
+  assert.match(a.istoric.map((e) => e.ce).join(' '), /Starea: de_facut → asteapta \(oferta furnizorului\)\./);
+  const l = s.modifica(loc, S.id, { versiune: a.versiune, stare: 'in_lucru' }, LIVIU);
+  assert.strictEqual(l.motiv, null, 'motivul pleacă odată cu așteptarea');
+  const i = s.incheie(loc, S.id, { versiune: l.versiune, rezultat: 'reusita' }, LIVIU);
+  assert.throws(() => s.modifica(loc, S.id, { versiune: i.versiune, termen: '2026-12-01' }, LIVIU), /Sarcina e închisă/);
+  assert.throws(() => s.modifica(loc, S.id, { versiune: i.versiune, stare: 'anulata' }, LIVIU), /se fac cu „incheie”/);
+  const r = s.modifica(loc, S.id, { versiune: i.versiune, stare: 'de_facut' }, LIVIU);
+  assert.deepStrictEqual([r.stare, r.rezultat, r.explicatie], ['de_facut', null, null]);
+  assert.match(r.istoric.map((e) => e.ce).join(' '), /A redeschis sarcina \(era încheiată cu succes\)\./);
+});
+
+test('încheierea fără succes și anularea cer explicație; o sarcină închisă nu se închide a doua oară altfel', () => {
+  const loc = locGol();
+  const S = s.creeaza(loc, { titlu: 'X', responsabil: 'om:liviu' }, LIVIU);
+  assert.throws(() => s.incheie(loc, S.id, { versiune: 1, rezultat: 'nereusita' }, LIVIU), /explicația e obligatorie/);
+  assert.throws(() => s.incheie(loc, S.id, { versiune: 1, rezultat: 'anulata', explicatie: ' ' }, LIVIU), /explicația e obligatorie/);
+  const n = s.incheie(loc, S.id, { versiune: 1, rezultat: 'nereusita', explicatie: 'furnizorul a renunțat' }, LIVIU);
+  assert.deepStrictEqual([n.stare, n.rezultat], ['incheiata', 'nereusita']);
+  assert.strictEqual(s.incheie(loc, S.id, { versiune: n.versiune, rezultat: 'nereusita', explicatie: 'furnizorul a renunțat' }, LIVIU).versiune, n.versiune, 'aceeași încheiere, reluată, nu schimbă nimic');
+  assert.throws(() => s.incheie(loc, S.id, { versiune: n.versiune, rezultat: 'reusita' }, { de: 'sistem' }), /deja închisă/);
+  const T = s.creeaza(loc, { titlu: 'Y', responsabil: 'om:liviu' }, LIVIU);
+  const an = s.incheie(loc, T.id, { versiune: 1, rezultat: 'anulata', explicatie: 'nu mai e nevoie' }, LIVIU);
+  assert.deepStrictEqual([an.stare, an.rezultat, an.explicatie], ['anulata', null, 'nu mai e nevoie']);
+});
+
+test('contribuția reluată din aceeași sesiune nu se scrie a doua oară', () => {
+  const loc = locGol();
+  const S = s.creeaza(loc, { titlu: 'X', responsabil: 'om:liviu' }, LIVIU);
+  s.contribuie(loc, S.id, { rezumat: 'Am citit tabelul.' }, LIVIU);
+  s.contribuie(loc, S.id, { rezumat: 'Am citit tabelul.' }, LIVIU);
+  s.contribuie(loc, S.id, { rezumat: 'Am citit tabelul.' }, { ...LIVIU, sesiune: 'alta' });
+  assert.strictEqual(s.gaseste(loc, S.id).contributii.length, 2);
+});

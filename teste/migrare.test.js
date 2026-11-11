@@ -153,6 +153,15 @@ test('repetiția în locul personal păstrează ce e născut în v2', () => {
   assert.ok(fs.existsSync(path.join(loc, 'memorie/conversatii/2026/11/conv-v2.md')));
   assert.match(fs.readFileSync(path.join(loc, 'proiecte/general/lucrari/a.md'), 'utf8'), /^# A/, 'fișierul venit din v1 se reface');
   assert.match(fs.readFileSync(path.join(loc, 'CLAUDE.md'), 'utf8'), /Rămân doar fișele și caietele rolurilor personale/);
+
+  // trecerea scoate marca de repetiție; după ea, locul personal nu se mai reface din v1 peste ce s-a lucrat
+  const env = { ...process.env, FOUNDEROS_CLAUDE_HOME: path.join(radacina, 'profil') };
+  const comanda = (...x) => execFileSync('node', [path.join(PROGRAM, 'migreaza.js'), sursa, loc, '--fel', 'personal', '--nume', 'Liviu', '--om', 'liviu', ...x], { encoding: 'utf8', env, stdio: 'pipe' });
+  comanda('--trecere');
+  assert.doesNotMatch(fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8'), /repetitie/);
+  fs.writeFileSync(path.join(loc, 'proiecte/general/lucrari/a.md'), 'lucrat după trecere');
+  assert.throws(() => comanda(), /nu e o repetiție; nu se reface peste el/);
+  assert.strictEqual(fs.readFileSync(path.join(loc, 'proiecte/general/lucrari/a.md'), 'utf8'), 'lucrat după trecere');
 });
 
 test('trecerea aduce istoricul Git al v1, într-un singur commit de restructurare', () => {

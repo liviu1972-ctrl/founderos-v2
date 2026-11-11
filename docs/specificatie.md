@@ -290,7 +290,7 @@ Pentru sarcinile create de rutine se adaugă două câmpuri:
 
 Identificatorul sarcinii se derivă din `rulare`, astfel încât aceeași scadență sau același email, reluate, găsesc sarcina existentă și o continuă, nu creează alta.
 
-Trei comportamente din v1 se păstrează, desprinse de vechea autorizare (donator: `punte/sarcini.js`): crearea repetabilă fără dubluri, verificarea versiunii înaintea unei modificări și istoricul acțiunilor.
+Trei comportamente din v1 se păstrează, desprinse de vechea autorizare (donator: `punte/sarcini.js`): crearea repetabilă fără dubluri, verificarea versiunii înaintea unei modificări și istoricul acțiunilor. Din același donator rămân și pazele datelor (11 nov.): o dată reală, un actor și un proiect valide la creare și la modificare; istoricul spune din ce în ce s-a schimbat un câmp; altă cerere sub aceeași cheie de creare e conflict; starea „asteapta” cere motiv; o sarcină închisă nu se modifică până nu e redeschisă; nereușita și anularea cer explicație; aceeași contribuție reluată nu se scrie de două ori; un fișier de sarcină ilizibil se raportează, nu dispare.
 
 ## 8. Cele două regimuri
 
@@ -393,7 +393,7 @@ Memoria e motivul pentru care există founderOS. Trei niveluri:
 
 **Ce are sesiunea în față de la pornire** (hotărârea lui Liviu, 11 nov.: toate nivelurile memoriei ajung la model, nu doar există). Adaptorul încarcă, mic și plafonat: regulamentul, harta rolurilor, starea curentă (`@memorie/stare.md` în `CLAUDE.md`, deci și după compactare) și preferințele generale ale omului, câte un rând pe notă din `cunoastere/profil/preferinte/` a locului lui personal, cel mult 2.000 de caractere, puse de hook-ul de pornire. Restul se deschide la nevoie: sertarele rolului, cu o comandă, și căutarea.
 
-**Conversațiile.** O sesiune pornită în folderul unui loc aparține acelui loc. La sfârșitul sesiunii, transcrierea se salvează ca text (fără ieșirile brute ale uneltelor) în `memorie/conversatii/<an>/<luna>/<data>-<om>-<titlu>.md` și se sincronizează. Sesiunile Lucianei din Yobi sunt deci vizibile lui Liviu și Mădălinei: asta e intenția. Transcrierea întreagă rămâne local, în `arhiva\`.
+**Conversațiile.** O sesiune pornită în folderul unui loc aparține acelui loc. La sfârșitul sesiunii, transcrierea se salvează ca text (fără ieșirile brute ale uneltelor) în `memorie/conversatii/<an>/<luna>/<data>-<om>-<titlu>.md` și se sincronizează. Sesiunile Lucianei din Yobi sunt deci vizibile lui Liviu și Mădălinei: asta e intenția. Transcrierea întreagă rămâne local, în `arhiva\`. Munca unui coleg adus separat (un subagent) are transcrierea ei: se copiază brut lângă a sesiunii și intră ca text în fișier separat, cu rolul și descrierea în cap; acolo cererile sunt ale sesiunii, nu ale omului.
 
 Regulă simplă, hotărâtă de Liviu: **ce s-a spus într-o sesiune a unei firme rămâne al firmei.** Dacă într-o sesiune Yobi omul cere ceva personal (un mesaj WhatsApp), acel schimb apare în transcrierea Yobi și poate ajunge în memoria Yobi. Nu se cere niciun „da” suplimentar și nu se filtrează nimic. Cine vrea ca un lucru să rămână personal îl discută în locul lui personal. Un seif pentru date sensibile (salarii) e amânat; până atunci, ce e sensibil stă în afara locului sau într-un loc separat.
 
@@ -423,10 +423,12 @@ Caietul se poate ține ca mai multe note mici în `roluri/<id>/caiet/`, ca doi o
 - Fără internet se salvează local; trimiterea se face la prima ocazie.
 - Când doi oameni au schimbat același fișier, se păstrează **ambele variante**, una lângă alta, și se lasă o sarcină pentru unul dintre ei. Nimic nu se pierde și nimic nu se alege automat.
 - Înaintea modificării unei sarcini se verifică `versiune`.
+- Sincronizarea nu atinge un repo care nu e în stare de salvat: locul fără repo propriu, o operație Git rămasă pe jumătate (merge, rebase), HEAD detașat. Se oprește, iar sesiunea află motivul la pornire și i-l spune omului. O variantă care nu se poate citi anulează unirea; nimic nu se comite pe jumătate.
+- O variantă mai veche, încă neîmpăcată, nu se suprascrie: a doua primește un număr. Varianta unei sarcini sau a unei rutine nu e o a doua sarcină sau rutină.
 
-Donatori din v1: `hooks/lib/git.js` (blocări, păstrarea variantelor), `hooks/lib/unire-sync.js`, `tools/variante.js`. Se extrage comportamentul, în cod puțin; căile vechi (`domains/`) din ele se adaptează la `proiecte/`.
+Donatori din v1: `hooks/lib/git.js` (blocări, păstrarea variantelor), `hooks/lib/unire-sync.js`, `tools/variante.js`. Se păstrează comportamentul și testele lui, după regula din §15; căile vechi (`domains/`) din ele se adaptează la `proiecte/`.
 
-**Căutarea.** Întâi căutarea obișnuită în fișiere; un index doar dacă se dovedește necesar. Programul o dă ca o comandă (`cauta.js`): fără diacritice și fără terminații, în ordinea regulament, decizii, lecții (cele aduse din v1), caiete, standarde, cunoaștere, stare, jurnal, conversații, cu fișierul și data fiecărei potriviri. În aceeași zonă, potrivirea din numele fișierului trece înaintea celei din text. O decizie înlocuită sau retrasă iese după cele valabile din zona ei, cu eticheta „înlocuită de …” sau „retrasă”. Fiecare zonă dă întâi cel mult patru fișiere, ca deciziile să nu le acopere pe celelalte; ce n-a încăput se numără pe zone și se cere cu `--zona`. Conversațiile din arhiva v1 intră la migrare ca text, în `memorie/conversatii/v1/`, în forma celor v2 (fără rezultatele uneltelor); brutul lor rămâne în OS-ul v1. Uneltele v1 (`tools/search.js`, `tools/lib/arhiva.js`) sunt donatori, nu obligații.
+**Căutarea.** Întâi căutarea obișnuită în fișiere; un index doar dacă se dovedește necesar. Programul o dă ca o comandă (`cauta.js`): fără diacritice și fără terminații, în ordinea regulament, decizii, lecții (cele aduse din v1), caiete, standarde, restul proiectelor (lucrări, cunoaștere, proceduri și instruiri; fără sarcini), cunoaștere, stare, jurnal, conversații, cu fișierul și data fiecărei potriviri. Cuvintele întrebării se potrivesc de la începutul cuvântului și se numără pe toată nota, cu numele ei; intră notele cu cel puțin jumătate din cuvinte, cele cu toate ies primele, iar celelalte sunt marcate („2 din 3 cuvinte”). În aceeași zonă, potrivirea din numele fișierului trece înaintea celei din text. O decizie înlocuită sau retrasă iese după cele valabile din zona ei, cu eticheta „înlocuită de …” sau „retrasă”. Fiecare zonă dă întâi cel mult patru fișiere, ca deciziile să nu le acopere pe celelalte; ce n-a încăput se numără pe zone și se cere cu `--zona`. Conversațiile din arhiva v1 intră la migrare ca text, în `memorie/conversatii/v1/`, în forma celor v2 (fără rezultatele uneltelor); brutul lor rămâne în OS-ul v1. Uneltele v1 (`tools/search.js`, `tools/lib/arhiva.js`) sunt donatori, nu obligații.
 
 ## 10. Conectorii
 
@@ -559,7 +561,14 @@ Sursa: documentația Claude Code (`code.claude.com/docs`), paginile `sub-agents`
 
 v1 stă în `C:\Claude projects\founderOS` (programul) și în folderele OS-urilor de lângă el. Se citește, nu se modifică.
 
-**Regula transplantului:** nu trece nimic decât dacă îl cere un scenariu din §17. Ce trece se rescrie pe structura v2; nu se copiază cu dependențele lui.
+**Regula transplantului** (rescrisă pe 11 nov.: compararea cu v1 a arătat că rescrierea din descriere pierduse comportamente învățate din incidente, de exemplu starea la pornire, deciziile înlocuite în căutare, transcrierile subagenților).
+
+1. **Ce trece.** Doar ce cere un scenariu din §17. O capacitate v1 fără scenariu nu e respinsă pentru totdeauna: merge ca rând în `docs/propuneri.md`, iar dacă Liviu o vrea, primește un scenariu. Nu urmărim paritatea cu v1.
+2. **Întâi se înțelege perechea din v1:** codul, dependențele, testele și incidentele pe care le rezolvă (`tests/`, `docs/tehnic/validare.md`). Lista comportamentelor de păstrat se ia din testele v1, nu din descrierea mecanismului.
+3. **Testele v1 ale comportamentelor păstrate se preiau** și se adaptează la structura v2 (§18).
+4. **Codul.** O funcție sau o bibliotecă independentă și compatibilă se preia ca atare, cu sursa v1 numită în comentariu. Unde codul v1 e legat de un mecanism scos, se verifică dependențele și se elimină sau se înlocuiesc cele care contrazic v2; restul se păstrează. Se rescrie doar când implementarea e incompatibilă, defectă sau mai greu de adaptat decât de înlocuit, cu motivul tehnic spus. Numele fișierelor și structura nouă nu justifică singure rescrierea, iar mai puține linii nu justifică pierderea unui comportament păstrat.
+5. **Instalarea v2 merge fără v1.** Nimic din program nu importă din folderul v1, în afara migrării, care îl citește o dată. Trimiterile la sursă rămân în comentarii.
+6. **Ce e la „Nu se preia” rămâne scos.** Recuperarea unei funcții utile nu readuce mecanismul din jurul ei.
 
 | Din v1 | Ce facem |
 |---|---|
@@ -571,10 +580,10 @@ v1 stă în `C:\Claude projects\founderOS` (programul) și în folderele OS-uril
 | Bagheta Punții (`punte/bagheta.js`) | Se păstrează. Azi importă executarea AI din `mecanism/ai.js`, de sub mecanismul Slack: se extrage doar acea bucată |
 | Operațiile pe sarcini (`punte/sarcini.js`): creare repetabilă, verificarea versiunii, istoricul acțiunilor | Se extrag în nucleu, fără vechea autorizare; căile `domains/` devin `proiecte/` |
 | Sincronizarea Punții (`punte/sincronizare.js`) | Azi depinde de observarea chatului activ; dacă Puntea se preia, îi trebuie o cale explicită |
-| Verificarea legăturilor (`tools/legaturi.js`) | Donator pentru verificarea migrării |
-| Captarea conversațiilor (`tools/lib/arhiva.js`) | Donator pentru §9; proveniența și deduplicarea se păstrează, formatul v1 nu |
-| Căutarea (`tools/search.js`) | Donator, dacă e nevoie de index |
-| Sincronizarea automată (`hooks/sync.js`, `hooks/lib/git.js`) | Donator; se păstrează ideea, cod minim |
+| Verificarea legăturilor (`tools/legaturi.js`) | Funcțiile pentru ancore și pentru codul din Markdown, luate ca atare, cu testele lor (`nucleu/legaturi.js`); verifică migrarea și consolidarea |
+| Captarea conversațiilor (`tools/lib/arhiva.js`) | Donator pentru §9; proveniența, deduplicarea și transcrierile subagenților, în fișier separat, se păstrează; formatul v1 nu |
+| Căutarea (`tools/search.js`) | Rădăcina românească, aliasurile, titlul care cântărește mai mult și starea deciziilor se păstrează; indexul, doar dacă e nevoie |
+| Sincronizarea automată (`hooks/sync.js`, `hooks/lib/git.js`) | Donator; se păstrează comportamentul și testele lui, cu cât cod cere |
 | Serverele MCP (`packs/tools/*`) | Se instalează la nivel de utilizator |
 | `hooks/prompt-guard.js` | Donator pentru hook-ul de detectare al rutinelor, dacă se vrea (§11, punctul 4) |
 | Creatorul și instalatorul (`tools/os-nou.js`, `tools/instaleaza.js`, `tools/membru.js`) | Donatori pentru `loc-nou` și instalarea unui om |
@@ -685,7 +694,8 @@ Fiecare fază se încheie când scenariile ei trec pe calea reală, cu Liviu la 
 - `CLAUDE.md` al programului: cel mult 20 de rânduri.
 - Hook-uri: cel mult trei (pornirea sesiunii, sfârșitul sesiunii pentru captare și salvare, frâna ceasului rutinelor). Un al patrulea, de exemplu detectarea pentru rutine (§11, punctul 4), cere acordul lui Liviu.
 - Nicio frână nouă în lucrul de zi cu zi fără un incident real care s-o justifice. Verificarea migrării, a restaurării și a limitelor promise rutinelor nu e frână: se face înainte, o dată.
-- Teste: câte unul pe scenariu din §17 și pe fiecare funcție care transformă date. Nu se scriu teste pentru text; pentru configurare, doar acolo unde ea hotărăște comportamentul (limitele unei rutine).
+- Teste. Testele v1 care verifică un comportament păstrat se preiau și se adaptează; aceeași suită nu se reconstruiește de la zero. Testele mecanismelor scoase nu se păstrează. Pe lângă ele: câte un test pe scenariu din §17 și pe fiecare funcție care transformă date, plus comportamentele noi, dependențele schimbate și cazurile importante neacoperite. Asta nu e nici plafon, nici obligația de a testa fiecare detaliu intern. Nu se scriu teste pentru text; pentru configurare, doar acolo unde ea hotărăște comportamentul (limitele unei rutine).
+- Verificările se aleg după schimbare. O probă manuală nu se repetă fără o schimbare care o atinge sau o îndoială justificată. Testele vechi trecute nu dovedesc singure că integrarea nouă merge: rândul din progres se bifează tot pe viu.
 - Pe lângă numărul de reguli și de hook-uri, la fiecare fază se notează: câți pași manuali cere instalarea, cât context se încarcă la pornirea unei sesiuni și câte dependențe de v1 au rămas.
 - Fără dependențe npm în afara celor ale Punții, dacă se poate.
 - Progresul se ține într-un singur fișier, `docs/progres.md`: o listă cu căsuțe (`[ ]` de făcut, `[~]` în lucru, `[x]` făcut, cu data), pe faze. Un rând se bifează doar când lucrul a trecut pe viu. Pașii lui Liviu sunt marcați cu 👤 și au sub ei pașii exacți. Nu se ține alt jurnal de construcție.
@@ -740,5 +750,5 @@ Lista e aici ca un model nou să nu „îmbunătățească” specificația cu l
 - **Nu se reconstruiește mecanismul Slack.**
 - **Nu se transplantează backendul Punții cu dependențele lui.** Dacă Puntea se preia, stă peste operațiile v2.
 - **Nu se schimbă vocabularul din §3** și structura din §5–§6. „Rol”, „loc”, „titular”, „executant”, „rutină”, „sarcină” rămân cu sensul de aici.
-- **Nu se copiază cod din v1 cu tot cu dependențe.** Se extrage comportamentul.
+- **Nu se copiază cod din v1 cu dependențele lui de mecanisme scoase.** Dependențele se verifică și se elimină sau se înlocuiesc. O funcție independentă se preia ca atare, cu testele ei; algoritmul nu se reface din descriere (§15).
 - **Nu se scriu reguli ca interdicții absolute.** Principii cu intenția lor.

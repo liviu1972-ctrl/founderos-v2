@@ -28,7 +28,12 @@ function main() {
   const [sursa, loc] = a.poz.map((p) => p && path.resolve(p));
   if (!sursa || !loc || !fs.existsSync(path.join(sursa, '.git'))) throw new Error('Folosire: node migreaza.js <os-v1> <loc-v2> --fel … --nume … --om …');
   if (!fs.existsSync(path.join(loc, 'loc.yaml'))) locNou({ cale: loc, nume: a.nume, fel: a.fel || 'firma', om: a.om, numeOm: a['nume-om'] });
-  else if (parseaza(fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8')).fel === 'firma') {
+  else if (parseaza(fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8')).fel !== 'firma') {
+    // Locul personal nu se golește (ce e născut în v2 rămâne), dar un loc deja trecut nu se mai reface din v1:
+    // refacerea ar aduce înapoi fișierele din v1 peste ce s-a lucrat de atunci (în v1, `tranzitie.js` oprea la fel).
+    const date = parseaza(fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8'));
+    if (date.sursa_v1 && date.repetitie !== true) throw new Error(`${loc} nu e o repetiție; nu se reface peste el.`);
+  } else {
     // Refacerea unei firme de repetiție, și la trecere: totul se ia de la capăt, ca munca de probă să nu rămână.
     // Istoricul Git al copiei rămâne, deci și refacerile trecute se văd.
     if (parseaza(fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8')).repetitie !== true) throw new Error(`${loc} nu e o repetiție; nu se reface peste el.`);

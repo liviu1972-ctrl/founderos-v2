@@ -26,9 +26,10 @@ function redacteaza(text) {
 
 const taie = (s, max) => (s.length <= max ? s : `${s.slice(0, max)}…`);
 
-// Din textul unei transcrieri brute: { info, mesaje }.
-function extrage(brut) {
-  const info = { sesiune: null, inceput: null, sfarsit: null, cwd: null, modele: new Set(), titlu: null };
+// Din textul unei transcrieri brute: { info, mesaje }. Transcrierea unui subagent (colegul adus separat, §7) stă
+// în fișierul ei, `<sesiune>/subagents/agent-<id>.jsonl`: acolo cererea vine de la sesiune, nu de la om.
+function extrage(brut, { subagent = false } = {}) {
+  const info = { sesiune: null, inceput: null, sfarsit: null, cwd: null, modele: new Set(), titlu: null, agentSesiune: null };
   const mesaje = [];
   for (const linie of String(brut).split('\n')) {
     if (!linie.trim()) continue;
@@ -37,21 +38,23 @@ function extrage(brut) {
     if ((e.type === 'custom-title' || e.type === 'ai-title') && typeof (e.customTitle || e.aiTitle) === 'string') {
       if (e.type === 'custom-title' || !info.titlu) info.titlu = e.customTitle || e.aiTitle;
     }
+    // sesiunea pornită cu `claude --agent <rol>` (o rutină): rolul ei, ca în v1 (`tools/lib/arhiva.js`)
+    if (e.type === 'agent-setting' && typeof e.agentSetting === 'string' && /^[\w-]{1,64}$/.test(e.agentSetting)) info.agentSesiune = e.agentSetting;
     if (e.type !== 'user' && e.type !== 'assistant') continue;
-    if (e.isSidechain) continue; // subagenții au transcrierile lor
+    if (e.isSidechain && !subagent) continue; // subagenții au transcrierile lor, captate separat
     if (!info.sesiune && e.sessionId) info.sesiune = e.sessionId;
     if (!info.cwd && e.cwd) info.cwd = e.cwd;
     const t = typeof e.timestamp === 'string' ? e.timestamp : null;
     if (t) { if (!info.inceput || t < info.inceput) info.inceput = t; if (!info.sfarsit || t > info.sfarsit) info.sfarsit = t; }
     const m = e.message || {};
     if (e.type === 'assistant' && m.model && m.model !== '<synthetic>') info.modele.add(m.model);
-    const rol = e.type === 'user' ? 'om' : 'model';
+    const rol = e.type === 'user' ? (subagent ? 'sesiune' : 'om') : 'model';
     if (e.isMeta) continue; // texte injectate de platformă, nu spuse de om
     const continut = typeof m.content === 'string' ? [{ type: 'text', text: m.content }] : Array.isArray(m.content) ? m.content : [];
     for (const b of continut) {
       if (!b || typeof b !== 'object') continue;
       if (b.type === 'text' && typeof b.text === 'string' && b.text.trim()) {
-        if (rol === 'om' && /^<(command-|local-command|system-reminder)/.test(b.text.trim())) continue;
+        if (rol !== 'model' && /^<(command-|local-command|system-reminder)/.test(b.text.trim())) continue;
         mesaje.push({ t, rol, text: redacteaza(b.text.trim()) });
       } else if (b.type === 'tool_use') {
         mesaje.push({ t, rol: 'unealta', text: `${b.name}: ${redacteaza(taie(JSON.stringify(b.input || {}), MAX_INTRARE))}` });
@@ -63,7 +66,7 @@ function extrage(brut) {
   }
   info.modele = [...info.modele].sort();
   if (!info.titlu) {
-    const primul = mesaje.find((x) => x.rol === 'om');
+    const primul = mesaje.find((x) => x.rol === 'om' || x.rol === 'sesiune');
     info.titlu = primul ? taie(primul.text.split('\n')[0], 60) : 'fara-titlu';
   }
   return { info, mesaje };
@@ -86,7 +89,7 @@ function roluriChemabile(loc) {
     .map((r) => {
       const parti = norm(r.nume).split(/\s+/).filter(Boolean);
       const lungi = parti.filter((c) => c.length > 2);
-      return { nume: lungi.length ? lungi : parti, semnatura: (dinPersonal && r.semneaza) || r.nume, personal: r.id.startsWith('personal-') };
+      return { id: r.id, nume: lungi.length ? lungi : parti, semnatura: (dinPersonal && r.semneaza) || r.nume, personal: r.id.startsWith('personal-') };
     });
   const personal = locPersonal(loc);
   return [...din(loc, false), ...(path.resolve(personal) === path.resolve(loc) ? [] : din(personal, true))];
@@ -127,11 +130,19 @@ function cineVorbeste(mesaje, roluri) {
   return { cine, responsabil };
 }
 
-function text({ info, mesaje }, { loc, om, numeOm, sursa, roluri = [] }) {
-  const { cine, responsabil } = cineVorbeste(mesaje, roluri);
+// `agent` ({ id, tip, descriere }) e dat la transcrierea unui subagent: cererile sunt ale sesiunii, răspunsurile ale rolului.
+function text({ info, mesaje }, { loc, om, numeOm, sursa, roluri = [], agent = null }) {
+  const vorbire = cineVorbeste(mesaje, roluri);
+  const dupaId = (id) => (id && roluri.find((r) => r.id === id)) || null;
+  const rolAgent = agent ? dupaId(agent.tip) : null;
+  // o rutină pornește sesiunea cu rolul ei: el e responsabilul, chiar dacă nu s-a anunțat
+  const responsabil = agent ? null : vorbire.responsabil || dupaId(info.agentSesiune);
+  const cine = vorbire.responsabil ? vorbire.cine : vorbire.cine.map((c, i) => c || (mesaje[i].rol === 'model' ? responsabil : null));
+  const numeAgent = agent ? (rolAgent ? rolAgent.semnatura : agent.tip || 'Subagent') : null;
   const cap = [
     '---',
     `sesiune: ${info.sesiune}`,
+    ...(agent ? [`agent: ${agent.tip || 'necunoscut'}`, `agent_id: ${agent.id}`, ...(agent.descriere ? [`descriere: ${JSON.stringify(redacteaza(taie(agent.descriere, 300)))}`] : [])] : []),
     `loc: ${loc}`,
     `om: ${om}`,
     ...(responsabil ? [`responsabil: ${JSON.stringify(responsabil.semnatura)}`] : []),
@@ -150,24 +161,27 @@ function text({ info, mesaje }, { loc, om, numeOm, sursa, roluri = [] }) {
   ];
   const corp = mesaje.map((x, i) => {
     if (x.rol === 'unealta') return `> ${x.text.replace(/\n/g, ' ')}`;
-    const nume = x.rol === 'om' ? numeOm : cine[i] ? cine[i].semnatura : 'Claude';
+    const nume = x.rol === 'om' ? numeOm : x.rol === 'sesiune' ? 'Sesiunea' : agent ? numeAgent : cine[i] ? cine[i].semnatura : 'Claude';
     return `**${nume}** (${ora(x.t)}):\n${x.text}`;
   });
   return `${cap.join('\n')}${corp.join('\n\n')}\n`;
 }
 
 // Scrie (sau rescrie, dacă sesiunea a continuat) textul unei transcrieri în memoria locului.
-// Întoarce calea relativă scrisă sau null dacă sesiunea n-are niciun mesaj al omului.
-function capteaza(caleBrut, { loc, om, numeOm, sursa }) {
-  const extras = extrage(fs.readFileSync(caleBrut, 'utf8'));
-  if (!extras.info.sesiune || !extras.info.inceput || !extras.mesaje.some((x) => x.rol === 'om')) return null;
+// Întoarce calea relativă scrisă sau null dacă sesiunea n-are niciun mesaj al omului. Cu `agent`, transcrierea e a
+// unui subagent: fișier separat, lângă al sesiunii, cu `-agent-<id>` la sfârșitul numelui (ca în v1); se scrie
+// dacă rolul a răspuns ceva.
+function capteaza(caleBrut, { loc, om, numeOm, sursa, agent = null }) {
+  const extras = extrage(fs.readFileSync(caleBrut, 'utf8'), { subagent: Boolean(agent) });
+  if (!extras.info.sesiune || !extras.info.inceput || !extras.mesaje.some((x) => x.rol === (agent ? 'model' : 'om'))) return null;
+  if (agent && agent.descriere) extras.info.titlu = agent.descriere;
   const zi = ziua(extras.info.inceput);
   const dir = path.join(loc, 'memorie', 'conversatii', zi.slice(0, 4), zi.slice(5, 7));
-  const scurt = extras.info.sesiune.slice(0, 8);
+  const scurt = `${extras.info.sesiune.slice(0, 8)}${agent ? `-agent-${String(agent.id).slice(0, 8)}` : ''}`;
   fs.mkdirSync(dir, { recursive: true });
   const existent = fs.readdirSync(dir).find((f) => f.endsWith(`-${scurt}.md`));
   const nume = existent || `${zi}-${om}-${slug(extras.info.titlu)}-${scurt}.md`;
-  const continut = text(extras, { loc: path.basename(loc), om, numeOm: numeOm || om, sursa, roluri: roluriChemabile(loc) });
+  const continut = text(extras, { loc: path.basename(loc), om, numeOm: numeOm || om, sursa, roluri: roluriChemabile(loc), agent });
   const p = path.join(dir, nume);
   if (!fs.existsSync(p) || fs.readFileSync(p, 'utf8') !== continut) fs.writeFileSync(p, continut);
   return path.relative(loc, p).split(path.sep).join('/');

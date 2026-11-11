@@ -10,6 +10,7 @@ const { execFileSync } = require('child_process');
 const { frontmatter, parseaza } = require('./yaml');
 const { peUnRand } = require('./harta');
 const { dinV1 } = require('./conversatii');
+const { faraCod, faraFrontmatter, ancore } = require('./legaturi');
 
 const MANIFEST = '.founderos/migrare.json';
 const posix = (p) => p.split(path.sep).join('/');
@@ -112,20 +113,33 @@ function dirMapat(veche, harta) {
   return null;
 }
 
-// Legăturile relative rupte din fișierele Markdown date: { fisier, tinta, motiv }.
+// Legăturile relative rupte din fișierele Markdown date: { fisier, tinta, motiv }. Ca în v1 (`tools/legaturi.js`),
+// legăturile din cod nu se socotesc, iar o ancoră (`fisier.md#titlu` sau `#titlu`) trebuie să existe în fișierul țintă.
 function verificaLegaturi(loc, fisiere) {
   const rupte = [];
+  const cache = new Map();
+  const ancoreDin = (r) => {
+    if (!cache.has(r)) cache.set(r, ancore(fs.readFileSync(path.join(loc, r), 'utf8')));
+    return cache.get(r);
+  };
+  const decod = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
   for (const rel of fisiere.filter((f) => f.endsWith('.md'))) {
-    const text = fs.readFileSync(path.join(loc, rel), 'utf8');
+    const text = faraCod(faraFrontmatter(fs.readFileSync(path.join(loc, rel), 'utf8')));
     for (const m of text.matchAll(LEGATURA)) {
       const t = m[2].replace(/^<|>$/g, '');
-      if (exterioara(t)) continue;
-      const cale = t.split('#')[0];
-      if (!cale) continue;
-      let tinta;
-      try { tinta = path.posix.normalize(path.posix.join(path.posix.dirname(rel), decodeURI(cale))); } catch { tinta = cale; }
-      if (tinta.startsWith('..')) { rupte.push({ fisier: rel, tinta: t, motiv: 'în afara locului (programul v1 sau alt OS)' }); continue; }
-      if (!fs.existsSync(path.join(loc, tinta))) rupte.push({ fisier: rel, tinta: t, motiv: 'lipsea și în v1 sau n-a fost copiată' });
+      if (exterioara(t) && !t.startsWith('#')) continue;
+      const diez = t.indexOf('#');
+      const cale = diez < 0 ? t : t.slice(0, diez);
+      const ancora = diez < 0 ? '' : decod(t.slice(diez + 1));
+      let tinta = rel;
+      if (cale) {
+        try { tinta = path.posix.normalize(path.posix.join(path.posix.dirname(rel), decodeURI(cale))); } catch { tinta = cale; }
+        if (tinta.startsWith('..')) { rupte.push({ fisier: rel, tinta: t, motiv: 'în afara locului (programul v1 sau alt OS)' }); continue; }
+        if (!fs.existsSync(path.join(loc, tinta))) { rupte.push({ fisier: rel, tinta: t, motiv: 'lipsea și în v1 sau n-a fost copiată' }); continue; }
+      }
+      if (!ancora || !tinta.endsWith('.md') || !fs.statSync(path.join(loc, tinta)).isFile()) continue;
+      const a = ancoreDin(tinta);
+      if (!a.has(ancora) && !a.has(ancora.toLowerCase())) rupte.push({ fisier: rel, tinta: t, motiv: `ancora #${ancora} nu există` });
     }
   }
   return rupte;
@@ -255,6 +269,7 @@ function migreaza({ sursa, loc, repetitie = true, titular }) {
 
   // 5. Locul știe ce e: repetiție, din ce sursă, de când.
   if (repetitie) scrieCheie(path.join(loc, 'loc.yaml'), 'repetitie', 'true');
+  else fs.writeFileSync(path.join(loc, 'loc.yaml'), fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8').replace(/^repetitie:.*\r?\n/m, '')); // la trecere, marca dispare (§16)
   scrieCheie(path.join(loc, 'loc.yaml'), 'sursa_v1', JSON.stringify(posix(sursa)));
   scrieCheie(path.join(loc, 'loc.yaml'), 'sursa_commit', commit.slice(0, 12));
 
@@ -264,7 +279,11 @@ function migreaza({ sursa, loc, repetitie = true, titular }) {
 
   // Verificarea: orice legătură care nu duce nicăieri și n-are un motiv de mai sus e ruptă de migrare.
   const cunoscute = new Set(ctx.explicate.map((x) => `${x.fisier}\n${x.tinta}`));
-  const rupte = verificaLegaturi(loc, scrise).filter((x) => !cunoscute.has(`${x.fisier}\n${x.tinta}`));
+  const gasite = verificaLegaturi(loc, scrise).filter((x) => !cunoscute.has(`${x.fisier}\n${x.tinta}`));
+  // migrarea nu schimbă titlurile și păstrează ancora fiecărei legături, deci o ancoră fără titlu lipsea și în v1
+  const eAncora = (x) => x.motiv.startsWith('ancora ');
+  for (const x of gasite.filter(eAncora)) ctx.explicate.push({ fisier: x.fisier, tinta: x.tinta, motiv: 'ancoră fără titlu, ruptă și în v1' });
+  const rupte = gasite.filter((x) => !eAncora(x));
   return { commit, copiate: scrise.length, sarite: urmarite.length - harta.size, pastrate, cuChei, explicate: ctx.explicate, rupte };
 }
 

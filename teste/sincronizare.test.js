@@ -87,3 +87,72 @@ test('fără internet, commitul se face și se trimite la prima ocazie', () => {
   assert.strictEqual(sincronizeaza(a, { om: 'liviu' }).rezultat, 'sincronizat');
   assert.match(g(remote, 'log', '--oneline', 'main'), /Salvare founderOS/);
 });
+
+// Cazurile de mai jos vin din v1 (`hooks/lib/git.js`, `tests/sincronizare-unire.test.js`, `tests/hooks-salvare.test.js`).
+test('un fișier mare schimbat de doi oameni păstrează ambele variante', () => {
+  const { a, b } = doiColegi();
+  const mare = (cine) => `${cine}\n${'rând de umplutură pentru un fișier mare\n'.repeat(40000)}`; // peste 1 MB
+  fs.writeFileSync(path.join(a, 'caiet', 'nota.md'), mare('Liviu'));
+  fs.writeFileSync(path.join(b, 'caiet', 'nota.md'), mare('Mădălina'));
+  sincronizeaza(a, { om: 'liviu' });
+  const r = sincronizeaza(b, { om: 'madalina' });
+  assert.strictEqual(r.variante.length, 1);
+  assert.match(fs.readFileSync(path.join(b, 'caiet', 'nota.md'), 'utf8'), /^Liviu\n/);
+  assert.match(fs.readFileSync(path.join(b, r.variante[0].varianta), 'utf8'), /^Mădălina\n/);
+  assert.ok(fs.statSync(path.join(b, r.variante[0].varianta)).size > 1024 * 1024);
+});
+
+test('un fișier cu diacritice în nume, în conflict: ambele variante, fără marcaje de conflict comise', () => {
+  const { a, b } = doiColegi();
+  fs.writeFileSync(path.join(a, 'caiet', 'fișă.md'), 'de la Liviu\n');
+  fs.writeFileSync(path.join(b, 'caiet', 'fișă.md'), 'de la Mădălina\n');
+  sincronizeaza(a, { om: 'liviu' });
+  const r = sincronizeaza(b, { om: 'madalina' });
+  assert.deepStrictEqual(r.variante.map((v) => v.cale), ['caiet/fișă.md']);
+  assert.strictEqual(fs.readFileSync(path.join(b, 'caiet', 'fișă.md'), 'utf8'), 'de la Liviu\n');
+  assert.strictEqual(fs.readFileSync(path.join(b, r.variante[0].varianta), 'utf8'), 'de la Mădălina\n');
+  assert.doesNotMatch(g(b, 'show', 'HEAD', '--', 'caiet'), /^\+<<<<<<<|^\+>>>>>>>/m);
+});
+
+test('al doilea conflict din aceeași zi nu suprascrie varianta încă neîmpăcată', () => {
+  const { a, b } = doiColegi();
+  const runda = (n) => {
+    fs.writeFileSync(path.join(a, 'caiet', 'nota.md'), `Liviu, runda ${n}\n`);
+    fs.writeFileSync(path.join(b, 'caiet', 'nota.md'), `Mădălina, runda ${n}\n`);
+    sincronizeaza(a, { om: 'liviu' });
+    return sincronizeaza(b, { om: 'madalina' }).variante[0].varianta;
+  };
+  const v1 = runda(1);
+  const v2 = runda(2);
+  assert.notStrictEqual(v1, v2);
+  assert.match(v2, /\.varianta-madalina-\d{4}-\d{2}-\d{2}-2\.md$/);
+  assert.strictEqual(fs.readFileSync(path.join(b, v1), 'utf8'), 'Mădălina, runda 1\n');
+  assert.strictEqual(fs.readFileSync(path.join(b, v2), 'utf8'), 'Mădălina, runda 2\n');
+});
+
+test('un merge rămas pe jumătate, HEAD detașat sau un loc fără repo propriu opresc salvarea, cu motivul', () => {
+  const { a, b } = doiColegi();
+  // un merge rămas pe jumătate: marcajele de conflict nu se comit și nu se trimit
+  fs.writeFileSync(path.join(a, 'caiet', 'nota.md'), 'Liviu\n');
+  sincronizeaza(a, { om: 'liviu' });
+  fs.writeFileSync(path.join(b, 'caiet', 'nota.md'), 'Mădălina\n');
+  g(b, 'add', '-A'); g(b, 'commit', '-q', '-m', 'local'); g(b, 'fetch', '-q');
+  try { g(b, 'merge', '-q', '@{u}'); } catch { /* conflict, lăsat pe jumătate */ }
+  const inainte = g(b, 'rev-parse', 'HEAD');
+  const r = sincronizeaza(b, { om: 'madalina' });
+  assert.deepStrictEqual([r.rezultat, /un merge în curs/.test(r.motiv)], ['oprit', true]);
+  assert.strictEqual(g(b, 'rev-parse', 'HEAD'), inainte, 'nimic comis');
+  // HEAD detașat
+  g(a, 'checkout', '-q', '--detach');
+  fs.writeFileSync(path.join(a, 'x.md'), 'x');
+  assert.match(sincronizeaza(a, { om: 'liviu' }).motiv, /HEAD detașat/);
+  // un folder fără repo propriu, într-un repo părinte: nu se comite în părinte și nu se face un `.git` gol
+  g(a, 'switch', '-q', 'main');
+  const sub = path.join(a, 'firme', 'noua');
+  fs.mkdirSync(sub, { recursive: true });
+  fs.writeFileSync(path.join(sub, 'y.md'), 'y');
+  const cap = g(a, 'rev-parse', 'HEAD');
+  assert.strictEqual(sincronizeaza(sub, { om: 'liviu' }).rezultat, 'oprit');
+  assert.ok(!fs.existsSync(path.join(sub, '.git')));
+  assert.strictEqual(g(a, 'rev-parse', 'HEAD'), cap);
+});

@@ -77,7 +77,10 @@ function agent(loc, id) {
   let j;
   try { j = JSON.parse(p.stdout); } catch { throw new Error(`ieșire neașteptată de la Claude Code (cod ${p.status}): ${String(p.stderr || p.stdout).slice(0, 300)}`); }
   const rezultat = String(j.result || '');
-  const limita = /hit your (session|usage) limit|usage limit|limita abonamentului/i.test(rezultat);
+  // Ca în v1 (`tools/rutine.js`): o eroare Claude Code nu e răspunsul rolului. La limita abonamentului rularea
+  // se încheie cu „asteapta”; orice altă eroare (autentificare expirată, de exemplu) se spune ca eroare.
+  const limita = j.is_error ? R.LIMITA_ATINSA.test(rezultat) : R.LIMITA_SPUSA.test(rezultat);
+  if (j.is_error && !limita) throw new Error(`Claude Code a dat o eroare, nu un răspuns al rolului: ${String(j.result || j.subtype || 'eroare').slice(0, 300)}`);
   const refuzate = (j.permission_denials || []).map((d) => ({ unealta: d.tool_name, intrare: JSON.stringify(d.tool_input || {}).slice(0, 300) }));
   return { rol: l.rol, text: rezultat, limita, refuzate, cost: j.total_cost_usd, sesiune: j.session_id || null };
 }

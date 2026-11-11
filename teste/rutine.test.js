@@ -165,3 +165,49 @@ test('rolul pornește în dontAsk, fără setările locale, doar cu uneltele rut
   assert.deepStrictEqual(a.slice(a.indexOf('--disallowedTools') + 1), ['mcp__*__delete_draft', 'mcp__*__delete_label', 'mcp__*__share_file']);
   assert.deepStrictEqual(pentruRutina(['necunoscuta'], '/p').slice(3), ['Bash(node "/p/sarcini.js":*)', 'PowerShell(node "/p/sarcini.js":*)', 'Bash(node "/p/cauta.js":*)', 'PowerShell(node "/p/cauta.js":*)', 'Bash(node "/p/consolidare.js":*)', 'PowerShell(node "/p/consolidare.js":*)']);
 });
+
+// Din v1 (`tests/rutine.test.js`, „limita abonamentului…”; `mecanism/ai.js`, mesajul din 25 oct. 2026).
+test('limita săptămânală e recunoscută; o limită a altui serviciu, spusă de rol, nu e limita abonamentului', () => {
+  assert.ok(R.LIMITA_ATINSA.test("You've hit your weekly limit · resets 12pm"));
+  assert.ok(R.LIMITA_ATINSA.test('Claude usage limit reached. Your limit will reset at 3pm.'));
+  const { yobi } = radacina();
+  R.incepe(yobi, 'raport', { acum: ACUM, program: RADACINA });
+  assert.strictEqual(R.incheie(yobi, 'raport', { rezultat: 'esuata', rezumat: "You've hit your weekly limit · resets 12pm", acum: ACUM }).rezultat, 'asteapta');
+  R.incepe(yobi, 'raport', { acum: new Date(ACUM.getTime() + 3 * 3600000), program: RADACINA });
+  assert.strictEqual(R.incheie(yobi, 'raport', { rezultat: 'esuata', rezumat: 'Airtable a răspuns cu rate limit la a treia cerere', acum: ACUM }).rezultat, 'esuata');
+});
+
+test('pauza după două eșecuri nu e mută: sarcina trece la titular, cu mențiune și cu comanda de reluare', () => {
+  const { yobi } = radacina();
+  R.scrieRand(yobi, { inceput: new Date(2026, 10, 10, 3).toISOString(), id: 'raport', rezultat: 'esuata' });
+  const l = R.incepe(yobi, 'raport', { acum: ACUM, program: RADACINA });
+  const r = R.incheie(yobi, 'raport', { rezultat: 'esuata', rezumat: 'tabelul nu s-a deschis', acum: ACUM });
+  assert.strictEqual(r.pauza, true);
+  const T = S.gaseste(yobi, l.sarcina);
+  assert.strictEqual(T.responsabil, 'om:liviu');
+  assert.deepStrictEqual(T.comentarii[0].mentiuni, ['om:liviu']);
+  assert.match(T.comentarii[0].text, /esuata\. tabelul nu s-a deschis Rutina e pe pauză după două eșecuri: o reiei cu `rutine\.js reia yobi\/raport`\./);
+});
+
+test('o sarcină a rulării închisă între timp de om rămâne cum a lăsat-o el; rularea se încheie oricum', () => {
+  const { yobi } = radacina();
+  const l = R.incepe(yobi, 'raport', { acum: ACUM, program: RADACINA });
+  const T = S.gaseste(yobi, l.sarcina);
+  S.incheie(yobi, l.sarcina, { versiune: T.versiune, rezultat: 'nereusita', explicatie: 'nu mai e nevoie luna asta' }, { de: 'om:liviu' });
+  assert.strictEqual(R.incheie(yobi, 'raport', { rezultat: 'reusita', rezumat: 'raport scris', acum: ACUM }).rezultat, 'reusita');
+  const dupa = S.gaseste(yobi, l.sarcina);
+  assert.deepStrictEqual([dupa.stare, dupa.rezultat], ['incheiata', 'nereusita']);
+  assert.match(dupa.comentarii[0].text, /reusita\. raport scris/);
+  assert.strictEqual(R.lacat(yobi), null);
+});
+
+// Din v1 (`tests/rutine-oameni.test.js`, „verifica: executa…”).
+test('verifica: executantul trebuie să fie un om al locului; varianta lăsată de sincronizare nu e o rutină', () => {
+  const { yobi } = radacina();
+  assert.deepStrictEqual(R.verifica(yobi), []);
+  const rutina = fs.readFileSync(path.join(yobi, 'rutine', 'raport.md'), 'utf8');
+  fs.writeFileSync(path.join(yobi, 'rutine', 'raport.varianta-madalina-2026-11-11.md'), rutina);
+  assert.deepStrictEqual(R.citesteRutine(yobi).map((x) => x.id), ['raport']);
+  fs.writeFileSync(path.join(yobi, 'rutine', 'raport.md'), rutina.replace('executa: firma', 'executa: lucian'));
+  assert.match(JSON.stringify(R.verifica(yobi)), /executa „lucian” nu e un om al locului/);
+});

@@ -9,6 +9,17 @@ scope: os/founderos
 
 Ideile care ar schimba specificația, câte un rând: data, propunerea, de ce. Nu se construiesc până nu le aprobă Liviu.
 
+**Din comparația cu v1 (11 nov.; tabelul e în [progres](progres.md)).** Capacități v1 care nu au un scenariu în §17 sau care cer o hotărâre; ordinea e a mea, după ce se poate pierde:
+
+1. **Copia în afara GitHub și restaurarea.** v2 nu are niciun cod de backup: totul stă pe GitHub și pe calculator, iar transcrierile întregi din `C:\founderos\arhiva\`, pe un singur calculator. v1 avea `backup-bundle.js` (copie `git bundle`, verificată). Miezul lui e Git și `fs`, vreo 50 de rânduri de adaptat. S19 cere doar restaurarea de pe GitHub și e nebifat.
+2. **Manualul Airtable.** Fișa lui O'Brien din Yobi spune „după skill-ul `airtable`” (220 de rânduri în v1: cheia decide, scrierea sigură, automatizările), care nu există în v2. Propun să devină procedură a rolului la trecerea Yobi.
+3. **Unirea automată a sarcinilor.** Când doi oameni schimbă aceeași sarcină, v2 lasă două variante și o sarcină de împăcare; v1 le unea câmp cu câmp (`hooks/lib/unire-sarcini.js`, 245 de rânduri, funcție pură, cu teste). §9 spune „nimic nu se alege automat”, deci cere hotărârea lui Liviu.
+4. **Pachetul de limbă** (ghidul de scriere, catalogul de ticuri, `lang-check-ro.js`): folosit des în LiviuOS, fără fază în v2. §15 spune că skill-urile folosite se preiau.
+5. **Procedurile și instruirile de proiect.** Au ajuns în `proiecte/<p>/proceduri/` și `instruiri/`; căutarea le vede de azi, dar `AGENTS.md` și `rol.js` cunosc doar procedurile rolului.
+6. **Rutinele:** comanda `plan` (calendarul pe 30 de zile), mutarea datei de către rol și rutina-comandă au existat în v1 și lipsesc; nu știu dacă au fost scoase cu bună știință.
+7. **Sarcinile:** editarea și ștergerea pașilor, coșul, legăturile, recurența, ștafeta („ce urmează?”); cheile necunoscute dintr-un fișier de sarcină se pierd la prima scriere.
+8. **Mărunte:** „offline” nu i se spune omului; titlul din frontmatter nu cântărește în căutare; modificările nesalvate din v1 nu opresc trecerea; `loc-nou` acceptă un loc într-un loc și strică un nume cu ghilimele; fidelitatea redactării („niciodată” rămâne „niciodată”) și stilul vizual nu au drum.
+
 - 10 nov.: în §16, la „ce s-a verificat”, se adaugă că instrucțiunile organizației din claude.ai („Stefan Family”) se încarcă în orice sesiune, inclusiv în rutine, și trimit la v1. Asta se schimbă din setările organizației, nu din fișiere. Proba e în [f0.md](f0.md).
 - 10 nov., de la Liviu, **aprobată și trecută în specificație** (§3, §5, §7, §16, §19): precizări la stratul omului și la numele rolurilor.
   1. Omul are mai multe roluri personale (asistent, coach, altele adăugate de el), nu doar asistentul. Fișele lor stau la nivel de utilizator, iar caietele lor în locul personal.

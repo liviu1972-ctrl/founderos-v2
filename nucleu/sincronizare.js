@@ -9,9 +9,32 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const { subLacat } = require('./lacat');
 
+// Apelul Git din v1 (`hooks/lib/git.js`): fără prompturi și editoare, fiindcă hook-urile rulează fără terminal,
+// și cu loc pentru fișiere mari; cu 1 MB, cât e implicit, conținutul unui fișier mare în conflict nu se putea citi.
+const ENV_GIT = { GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never', GIT_EDITOR: 'true', GIT_SEQUENCE_EDITOR: 'true', GIT_MERGE_AUTOEDIT: 'no' };
 function git(loc, args, { timeout = 60000, binar = false } = {}) {
-  const r = spawnSync('git', args, { cwd: loc, encoding: binar ? null : 'utf8', timeout, windowsHide: true });
-  return { cod: r.status == null ? -1 : r.status, out: r.stdout || (binar ? Buffer.alloc(0) : ''), err: String(r.stderr || (r.error && r.error.message) || '').trim() };
+  const r = spawnSync('git', ['-C', loc, ...args], { encoding: binar ? 'buffer' : 'utf8', timeout, windowsHide: true, maxBuffer: 64 * 1024 * 1024, env: { ...process.env, ...ENV_GIT } });
+  return { cod: r.status == null ? -1 : r.status, out: r.stdout || (binar ? Buffer.alloc(0) : ''), err: `${r.stderr || ''}${r.error ? ` ${r.error.message}` : ''}`.trim() };
+}
+
+// Starea repo-ului, din v1 (`stareRepo`): locul are repo-ul lui, nu e nicio operație Git rămasă pe jumătate
+// și e pe o ramură. Altfel sincronizarea nu atinge nimic: ar comite marcaje de conflict sau în repo-ul părinte.
+function stareRepo(loc) {
+  const norm = (p) => { try { return fs.realpathSync.native(p).replace(/\\/g, '/').toLowerCase(); } catch { return path.resolve(p).replace(/\\/g, '/').toLowerCase(); } };
+  const top = git(loc, ['rev-parse', '--show-toplevel']);
+  if (top.cod !== 0) return { ok: false, motiv: 'locul nu e un repo Git' };
+  if (norm(top.out.trim()) !== norm(loc)) return { ok: false, motiv: `repo-ul Git începe în ${top.out.trim()}, nu în rădăcina locului` };
+  const gitDir = path.resolve(loc, git(loc, ['rev-parse', '--git-dir']).out.trim());
+  const operatii = [['rebase-merge', 'un rebase'], ['rebase-apply', 'un rebase'], ['MERGE_HEAD', 'un merge'], ['CHERRY_PICK_HEAD', 'un cherry-pick'], ['REVERT_HEAD', 'un revert'], ['BISECT_LOG', 'un bisect']];
+  const operatie = operatii.find(([f]) => fs.existsSync(path.join(gitDir, f)));
+  if (operatie) return { ok: false, motiv: `e ${operatie[1]} în curs în repo-ul locului; termină-l sau anulează-l (de exemplu \`git merge --abort\`)` };
+  const ramura = git(loc, ['symbolic-ref', '--quiet', '--short', 'HEAD']);
+  if (ramura.cod !== 0) return { ok: false, motiv: 'repo-ul locului nu e pe o ramură (HEAD detașat); revino cu `git switch main`' };
+  const st = { ok: true, ramura: ramura.out.trim(), remote: null, ramuraRemote: null };
+  const remote = git(loc, ['config', '--get', `branch.${st.ramura}.remote`]).out.trim();
+  const merge = git(loc, ['config', '--get', `branch.${st.ramura}.merge`]).out.trim();
+  if (remote && merge) { st.remote = remote; st.ramuraRemote = merge.replace(/^refs\/heads\//, ''); }
+  return st;
 }
 
 // O singură sincronizare odată, pe loc: hook-ul de sfârșit și o sesiune nouă pot porni deodată.
@@ -31,6 +54,16 @@ function caleVarianta(cale, om, zi) {
   return `${cale.slice(0, cale.length - ext.length)}.varianta-${om}-${zi}${ext}`;
 }
 
+// O variantă mai veche, încă neîmpăcată, nu se suprascrie (din v1): a doua din aceeași zi primește `-2`, apoi `-3`.
+function caleLibera(loc, cale) {
+  if (!fs.existsSync(path.join(loc, cale))) return cale;
+  const ext = path.posix.extname(cale);
+  for (let n = 2; ; n++) {
+    const c = `${cale.slice(0, cale.length - ext.length)}-${n}${ext}`;
+    if (!fs.existsSync(path.join(loc, c))) return c;
+  }
+}
+
 // Fișierele făcute de program la pornirea sesiunii, din fișe și șabloane: nu le scrie nimeni de mână,
 // deci la conflict rămâne varianta de aici, făcută chiar acum, fără variantă alături și fără sarcină.
 const GENERAT = /^(CLAUDE\.md|roluri\/harta\.md|\.claude\/settings\.json|\.claude\/agents\/[^/]+\.md)$/;
@@ -40,19 +73,29 @@ const GENERAT = /^(CLAUDE\.md|roluri\/harta\.md|\.claude\/settings\.json|\.claud
 function uneste(loc, om) {
   const m = git(loc, ['merge', '--no-edit', '-q', '@{u}']);
   if (m.cod === 0) return [];
-  const conflicte = git(loc, ['diff', '--name-only', '--diff-filter=U']).out.split('\n').filter(Boolean);
-  if (!conflicte.length) { git(loc, ['merge', '--abort']); throw new Error(`Unirea n-a mers: ${m.err}`); }
+  // Ce variante are fiecare fișier în conflict (2 = de aici, 3 = de pe GitHub). Numele se citesc cu `-z`, ca în v1:
+  // altfel o cale cu diacritice vine între ghilimele și nu mai e găsită.
+  const etape = new Map();
+  for (const rand of git(loc, ['ls-files', '-u', '-z']).out.split('\0').filter(Boolean)) {
+    const x = /^\d+ [0-9a-f]+ (\d)\t([\s\S]+)$/.exec(rand);
+    if (x) etape.set(x[2], (etape.get(x[2]) || new Set()).add(Number(x[1])));
+  }
+  const renunta = (de) => { git(loc, ['merge', '--abort']); throw new Error(`Unirea n-a mers: ${de}`); };
+  if (!etape.size) renunta(m.err);
+  // Întâi se citesc toate variantele; dacă una care există nu se poate citi, unirea se anulează și nu se pierde nimic.
+  const citite = [...etape].map(([cale, e]) => {
+    const ia = (n) => { if (!e.has(n)) return null; const r = git(loc, ['show', `:${n}:${cale}`], { binar: true }); if (r.cod !== 0) renunta(`nu pot citi „${cale}” din unire (${r.err.slice(0, 200)})`); return r.out; };
+    return { cale, aici: ia(2), acolo: ia(3) };
+  });
   const zi = new Date().toISOString().slice(0, 10);
   const variante = [];
-  for (const cale of conflicte) {
-    const aici = git(loc, ['show', `:2:${cale}`], { binar: true });
-    const acolo = git(loc, ['show', `:3:${cale}`], { binar: true });
+  for (const { cale, aici, acolo } of citite) {
     const abs = path.join(loc, cale);
-    if (GENERAT.test(cale) && aici.cod === 0) { fs.writeFileSync(abs, aici.out); git(loc, ['add', '-A', '--', cale]); continue; }
-    if (acolo.cod === 0) fs.writeFileSync(abs, acolo.out); else fs.rmSync(abs, { force: true });
-    if (aici.cod === 0) {
-      const v = acolo.cod === 0 ? caleVarianta(cale, om, zi) : cale; // șters acolo, schimbat aici: rămâne al nostru
-      fs.writeFileSync(path.join(loc, v), aici.out);
+    if (GENERAT.test(cale) && aici) { fs.writeFileSync(abs, aici); git(loc, ['add', '-A', '--', cale]); continue; }
+    if (acolo) fs.writeFileSync(abs, acolo); else fs.rmSync(abs, { force: true });
+    if (aici) {
+      const v = acolo ? caleLibera(loc, caleVarianta(cale, om, zi)) : cale; // șters acolo, schimbat aici: rămâne al nostru
+      fs.writeFileSync(path.join(loc, v), aici);
       if (v !== cale) variante.push({ cale, varianta: v });
     }
     git(loc, ['add', '-A', '--', cale]);
@@ -63,18 +106,24 @@ function uneste(loc, om) {
   return variante;
 }
 
-// { rezultat: 'local' | 'offline' | 'la-zi' | 'sincronizat' | 'ocupat', variante: [...] }
+// { rezultat: 'local' | 'offline' | 'la-zi' | 'sincronizat' | 'ocupat' | 'oprit', variante: [...], motiv? }
+// „oprit”: repo-ul nu e într-o stare în care se poate salva (vezi `stareRepo`); nu se atinge nimic, iar motivul se spune omului.
 function sincronizeaza(loc, { om = 'necunoscut', mesaj = 'Salvare founderOS', timeoutRetea = 30000 } = {}) {
+  if (!fs.existsSync(path.join(loc, '.git'))) return { rezultat: 'oprit', motiv: 'locul nu e un repo Git', variante: [] };
   return subBlocare(loc, () => {
+    const st = stareRepo(loc);
+    if (!st.ok) return { rezultat: 'oprit', motiv: st.motiv, variante: [] };
     salveaza(loc, mesaj);
     if (git(loc, ['rev-parse', '--abbrev-ref', '@{u}']).cod !== 0) return { rezultat: 'local', variante: [] };
     if (git(loc, ['fetch', '-q'], { timeout: timeoutRetea }).cod !== 0) return { rezultat: 'offline', variante: [] };
     const adus = Number(git(loc, ['rev-list', '--count', 'HEAD..@{u}']).out.trim() || 0);
     const variante = uneste(loc, om);
     const inainte = Number(git(loc, ['rev-list', '--count', '@{u}..HEAD']).out.trim() || 0);
-    if (inainte > 0 && git(loc, ['push', '-q'], { timeout: timeoutRetea * 2 }).cod !== 0) return { rezultat: 'offline', variante };
+    // trimiterea numește ramura urmărită, ca în v1: un `git push` simplu depinde de setările calculatorului
+    const tinta = st.remote && st.ramuraRemote ? [st.remote, `HEAD:${st.ramuraRemote}`] : [];
+    if (inainte > 0 && git(loc, ['push', '-q', ...tinta], { timeout: timeoutRetea * 2 }).cod !== 0) return { rezultat: 'offline', variante };
     return { rezultat: inainte > 0 || adus > 0 ? 'sincronizat' : 'la-zi', variante };
   });
 }
 
-module.exports = { sincronizeaza, salveaza, caleVarianta, git };
+module.exports = { sincronizeaza, salveaza, caleVarianta, caleLibera, stareRepo, git };

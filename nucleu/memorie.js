@@ -68,6 +68,8 @@ const ZONE = [
   ['lectie', (loc) => fisiere(loc, 'memorie/lectii')],
   ['caiet', (loc) => subRoluri(loc)],
   ['standard', (loc) => subProiecte(loc)],
+  // ce mai are un proiect: lucrările, cunoașterea, procedurile și instruirile lui (în v1, `domains/` se căuta întreg)
+  ['proiect', (loc) => fisiere(loc, 'proiecte').filter((f) => !/^proiecte\/[^/]+\/(standard\.md$|sarcini\/)/.test(f))],
   ['cunoastere', (loc) => fisiere(loc, 'cunoastere')],
   ['stare', () => ['memorie/stare.md']],
   ['jurnal', (loc) => fisiere(loc, 'memorie/jurnal')],
@@ -123,6 +125,16 @@ function stareaNotei(text) {
   return null;
 }
 
+// Bucata dintr-un rând lung care conține potrivirea (din v1): cel mult 240 de caractere, în jurul primului cuvânt găsit.
+function fragment(rand, t) {
+  const r = rand.trim();
+  if (r.length <= 240) return r;
+  const f = fara(r);
+  const pozitii = t.flat().map((x) => f.indexOf(x.split(' ')[0])).filter((i) => i >= 0);
+  const de = Math.max(0, Math.min(...(pozitii.length ? pozitii : [0])) - 60);
+  return `${de > 0 ? '…' : ''}${r.slice(de, de + 240)}${de + 240 < r.length ? '…' : ''}`;
+}
+
 // Rândurile care conțin cele mai multe cuvinte ale întrebării, grupate pe fișier, în ordinea zonelor;
 // în aceeași zonă, întâi ce e încă valabil, apoi cele mai noi. Un rând intră dacă are cel puțin jumătate din cuvinte
 // (minim unul). Fiecare zonă dă întâi cel mult `peZona` fișiere, ca una mare (deciziile) să nu le acopere pe
@@ -139,21 +151,28 @@ function cauta(loc, intrebare, { max = 30, peZona = 4, zona: doar = null } = {})
       const p = path.join(loc, rel);
       if (!fs.existsSync(p)) continue;
       const text = fs.readFileSync(p, 'utf8');
+      // Ca în v1 (`tools/search.js`): cuvântul se potrivește de la începutul lui („rol” nu găsește „control”), iar
+      // cuvintele întrebării se numără pe toată nota, cu numele ei, nu pe un singur rând: titlul poate avea unul,
+      // iar textul pe celelalte. O notă intră dacă are cel puțin jumătate din cuvinte; cele cu toate ies primele.
+      const are = (f) => t.map((g) => g.some((x) => f.includes(x.includes(' ') ? ` ${x} ` : ` ${x}`)));
+      const nume = are(curat(path.basename(rel, '.md')));
+      const inTitlu = nume.filter(Boolean).length;
+      const gasite = nume.slice();
       const randuri = [];
       text.split('\n').forEach((r, i) => {
-        const f = curat(r);
-        const potriviri = t.filter((g) => g.some((x) => f.includes(x.includes(' ') ? ` ${x} ` : x))).length;
-        if (potriviri >= prag) randuri.push({ rand: i + 1, potriviri, text: r.trim().slice(0, 240) });
+        const a = are(curat(r));
+        const potriviri = a.filter(Boolean).length;
+        if (!potriviri) return;
+        a.forEach((x, k) => { if (x) gasite[k] = true; });
+        randuri.push({ rand: i + 1, potriviri, text: fragment(r, t) });
       });
-      if (randuri.length) {
+      const cuvinte = gasite.filter(Boolean).length;
+      if (cuvinte >= prag && randuri.length) {
         randuri.sort((a, b) => b.potriviri - a.potriviri || a.rand - b.rand);
-        // ca în v1, numele fișierului (titlul notei) cântărește mai mult decât un rând oarecare din ea
-        const nume = curat(path.basename(rel, '.md'));
-        const inTitlu = t.filter((g) => g.some((x) => nume.includes(x.includes(' ') ? ` ${x} ` : x))).length;
-        dinZona.push({ zona, ordine, fisier: rel, data: dataSursei(rel, text), stare: stareaNotei(text), inTitlu, potriviri: randuri[0].potriviri, randuri: randuri.slice(0, 3) });
+        dinZona.push({ zona, ordine, fisier: rel, data: dataSursei(rel, text), stare: stareaNotei(text), cuvinte, din: t.length, inTitlu, potriviri: randuri[0].potriviri, randuri: randuri.slice(0, 3) });
       }
     }
-    dinZona.sort((a, b) => Boolean(a.stare) - Boolean(b.stare) || b.inTitlu - a.inTitlu || b.potriviri - a.potriviri || String(b.data).localeCompare(String(a.data)));
+    dinZona.sort((a, b) => Boolean(a.stare) - Boolean(b.stare) || b.cuvinte - a.cuvinte || b.inTitlu - a.inTitlu || b.potriviri - a.potriviri || String(b.data).localeCompare(String(a.data)));
     peZone.push(dinZona);
   });
   const limita = doar ? max : peZona;

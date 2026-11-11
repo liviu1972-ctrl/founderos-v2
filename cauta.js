@@ -20,7 +20,8 @@ function main(argv) {
   const { termeni, rezultate, ramase } = cauta(loc, intrebare, { max, zona });
   if (!rezultate.length) return console.log(`Nimic în memorie pentru: ${termeni.join(', ') || '(niciun cuvânt de căutat)'}. Căutat în regulament, decizii, lecții, caiete, standarde, cunoaștere, stare, jurnal și conversații.`);
   for (const r of rezultate) {
-    console.log(`[${eticheta(r)}] ${r.fisier}${r.data ? ` (${r.data})` : ''}`);
+    // o notă care are doar o parte din cuvintele întrebării se spune ca atare (în v1, parțialele erau marcate)
+    console.log(`[${eticheta(r)}] ${r.fisier}${r.data ? ` (${r.data})` : ''}${r.cuvinte < r.din ? ` (${r.cuvinte} din ${r.din} cuvinte)` : ''}`);
     for (const x of r.randuri) console.log(`  ${x.rand}: ${x.text}`);
   }
   const rest = Object.entries(ramase);

@@ -35,14 +35,44 @@ const evidenta = (loc) => path.join(loc, '.git', 'founderos-captate.json');
 // ale sesiunilor care nu s-au închis curat (aplicație închisă forțat, calculator oprit).
 function copiazaTranscrieri(loc, dirPlatforma) {
   if (!dirPlatforma || !fs.existsSync(dirPlatforma)) return;
+  for (const e of fs.readdirSync(dirPlatforma, { withFileTypes: true })) {
+    if (e.isFile() && e.name.endsWith('.jsonl')) copiazaSesiunea(loc, path.join(dirPlatforma, e.name));
+    else if (e.isDirectory()) copiazaSubagentii(loc, dirPlatforma, e.name); // și ai unei sesiuni al cărei fișier a dispărut
+  }
+}
+
+const maiNoua = (sursa, tinta) => !fs.existsSync(tinta) || fs.statSync(tinta).mtimeMs < fs.statSync(sursa).mtimeMs;
+
+// Transcrierea unei sesiuni și ale subagenților ei. Platforma le ține pe ale subagenților (colegii aduși separat, §7)
+// în `<sesiune>/subagents/agent-<id>.jsonl`, cu tipul și descrierea în `agent-<id>.meta.json`; în arhivă stau lângă
+// a sesiunii, ca `<sesiune>_agent-<id>.jsonl` (ca în v1, `tools/lib/arhiva.js`).
+function copiazaSesiunea(loc, caleJsonl) {
   const dir = dirArhiva(loc);
   fs.mkdirSync(dir, { recursive: true });
-  for (const f of fs.readdirSync(dirPlatforma).filter((x) => x.endsWith('.jsonl'))) {
-    const sursa = path.join(dirPlatforma, f);
-    const tinta = path.join(dir, f);
-    if (fs.existsSync(tinta) && fs.statSync(tinta).mtimeMs >= fs.statSync(sursa).mtimeMs) continue;
-    fs.copyFileSync(sursa, tinta);
+  const tinta = path.join(dir, path.basename(caleJsonl));
+  if (maiNoua(caleJsonl, tinta)) fs.copyFileSync(caleJsonl, tinta);
+  copiazaSubagentii(loc, path.dirname(caleJsonl), path.basename(caleJsonl, '.jsonl'));
+}
+
+function copiazaSubagentii(loc, dirPlatforma, sesiune) {
+  const sub = path.join(dirPlatforma, sesiune, 'subagents');
+  if (!fs.existsSync(sub)) return;
+  const dir = dirArhiva(loc);
+  fs.mkdirSync(dir, { recursive: true });
+  for (const f of fs.readdirSync(sub)) {
+    if (!/^agent-[\w-]{1,80}\.(jsonl|meta\.json)$/.test(f)) continue;
+    const tinta = path.join(dir, `${sesiune}_${f}`);
+    if (maiNoua(path.join(sub, f), tinta)) fs.copyFileSync(path.join(sub, f), tinta);
   }
+}
+
+// Subagentul unei copii brute `<sesiune>_agent-<id>.jsonl`: { id, tip, descriere }, din fișierul meta de lângă ea.
+function agentul(abs) {
+  const m = /_agent-([\w-]{1,80})\.jsonl$/.exec(abs);
+  if (!m) return null;
+  let meta = {};
+  try { meta = JSON.parse(fs.readFileSync(abs.replace(/\.jsonl$/, '.meta.json'), 'utf8')) || {}; } catch { /* fără meta */ }
+  return { id: m[1], tip: typeof meta.agentType === 'string' ? meta.agentType : null, descriere: typeof meta.description === 'string' ? meta.description : null };
 }
 
 // Convertește copiile brute schimbate de la ultima captare.
@@ -57,7 +87,7 @@ function captureazaRamase(loc, cine) {
     const mtime = fs.statSync(abs).mtimeMs;
     if (vazute[f] === mtime) continue;
     try {
-      const rel = capteaza(abs, { loc, ...cine, sursa: sursaRel(loc, abs) });
+      const rel = capteaza(abs, { loc, ...cine, sursa: sursaRel(loc, abs), agent: agentul(abs) });
       if (rel) scrise.push(rel);
       vazute[f] = mtime;
     } catch (e) {
@@ -120,8 +150,11 @@ function main() {
     const cine = omulDeAici(loc);
     if (intrare.transcript_path) copiazaTranscrieri(loc, path.dirname(intrare.transcript_path));
     captureazaRamase(loc, cine);
-    const r = sincronizeazaSiImpaca(loc, cine, `Salvare la pornirea sesiunii, ${cine.numeOm}`, 10000);
-    const context = CONTEXT + contextPreferinte(loc, cine) + raportVariante(r.variante || [], r.impacare);
+    // O sincronizare care nu merge nu oprește pornirea: sesiunea își primește contextul și află că salvarea e oprită.
+    let r;
+    try { r = sincronizeazaSiImpaca(loc, cine, `Salvare la pornirea sesiunii, ${cine.numeOm}`, 10000); } catch (e) { r = { rezultat: 'oprit', motiv: e.message, variante: [] }; }
+    const oprit = r.rezultat === 'oprit' ? `founderOS: salvarea și sincronizarea locului sunt oprite: ${r.motiv}. Spune-i omului; ce se lucrează acum rămâne doar pe acest calculator până se rezolvă.\n` : '';
+    const context = CONTEXT + contextPreferinte(loc, cine) + oprit + raportVariante(r.variante || [], r.impacare);
     const rep = repetitie(loc);
     if (!rep) { process.stdout.write(context); return; }
     process.stdout.write(JSON.stringify({
@@ -130,9 +163,7 @@ function main() {
     }));
   } else if (fel === 'end') {
     if (!intrare.transcript_path || !fs.existsSync(intrare.transcript_path)) return;
-    const dir = dirArhiva(loc);
-    fs.mkdirSync(dir, { recursive: true });
-    fs.copyFileSync(intrare.transcript_path, path.join(dir, path.basename(intrare.transcript_path)));
+    copiazaSesiunea(loc, intrare.transcript_path);
     spawn(process.execPath, [__filename, 'dupa-sfarsit', loc], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
   }
 }
