@@ -13,6 +13,7 @@ const path = require('path');
 const { parseaza } = require('../../nucleu/yaml');
 const { locPersonal, radacina } = require('../../nucleu/locuri');
 const { citesteRoluri, scrieHarta, aduceReguli } = require('../../nucleu/harta');
+const { scrieCuprinsuri } = require('../../nucleu/biblioteca');
 const { generice } = require('./actiuni');
 
 const MARCA = 'Fișierul acesta e generat';
@@ -189,6 +190,8 @@ function genereaza(loc) {
   }
   // harta rolurilor și regulile de lucru, neutre, la zi la pornirea fiecărei sesiuni (§7)
   scrieHarta(loc, roluri, { nume: numeLoc, fel: date.fel });
+  // cuprinsul bibliotecii fiecărui rol, din antetele cărților; aici se vede și o carte rămasă veche (§7)
+  scrieCuprinsuri(loc);
   aduceReguli(loc);
   const personal = locPersonal(loc);
   scrieDacaDifera(path.join(loc, '.claude', 'settings.json'), JSON.stringify(setari(loc), null, 2) + '\n');

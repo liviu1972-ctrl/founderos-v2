@@ -9,6 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
 const { genereaza } = require('./genereaza');
+const { aduceLaZiRolurile } = require('../../nucleu/pachet-rol');
 const { capteaza } = require('../../nucleu/conversatii');
 const { sincronizeaza } = require('../../nucleu/sincronizare');
 const { sarcinaImpacare } = require('../../nucleu/sarcini');
@@ -155,6 +156,9 @@ function main() {
   if (!fs.existsSync(path.join(loc, 'loc.yaml'))) return; // nu e un loc founderOS
 
   if (fel === 'start') {
+    // rolurile venite din pachete cu aducere la zi se refac din sursa lor, dacă e pe acest calculator (§7);
+    // o sursă care nu răspunde nu oprește pornirea
+    try { aduceLaZiRolurile(loc); } catch { /* rămân cum sunt */ }
     genereaza(loc);
     const cine = omulDeAici(loc);
     if (intrare.transcript_path) copiazaTranscrieri(loc, path.dirname(intrare.transcript_path));

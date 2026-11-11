@@ -18,7 +18,7 @@ function citesteRoluri(loc) {
     .map((d) => d.name).sort()
     .map((nume) => {
       const { date } = frontmatter(fs.readFileSync(path.join(dir, nume, 'fisa.md'), 'utf8'));
-      return { id: date.id || nume, dir: nume, nume: date.personaj || date.nume || nume, voce: date.voce || '', functie: date.functie || '', semneaza: date.semneaza || '', seOcupaDe: String(date.se_ocupa_de || '').trim(), pregatit: date.stare === 'pregatit', onboarding: date.onboarding === 'de-facut' };
+      return { id: date.id || nume, dir: nume, nume: date.personaj || date.nume || nume, voce: date.voce || '', functie: date.functie || '', semneaza: date.semneaza || '', seOcupaDe: String(date.se_ocupa_de || '').trim(), pregatit: date.stare === 'pregatit', onboarding: date.onboarding === 'de-facut', schimbari: date.schimbari === 'de-citit' };
     });
 }
 
@@ -31,7 +31,9 @@ function textHarta(roluri, { nume, fel }) {
     const treburi = r.seOcupaDe ? `: ${peUnRand(r.seOcupaDe)}` : '';
     // un rol venit din pachet nu știe încă locul: prima lui treabă e onboardingul (§7)
     const inceput = r.onboarding ? ` Onboardingul nu e făcut: la prima treabă începe cu \`roluri/${r.dir}/proceduri/onboarding.md\`.` : '';
-    return `- **${r.nume}**${functie} (\`roluri/${r.dir}/\`)${treburi}${inceput}`;
+    // cărțile rolului au venit schimbate de la sursa pachetului: întâi citește ce e nou și vede ce înseamnă aici (§7)
+    const nou = r.schimbari && !r.onboarding ? ` Cărțile lui s-au schimbat: la prima treabă începe cu \`roluri/${r.dir}/biblioteca/schimbari.md\`, după \`roluri/${r.dir}/proceduri/biblioteca.md\`.` : '';
+    return `- **${r.nume}**${functie} (\`roluri/${r.dir}/\`)${treburi}${inceput}${nou}`;
   };
   // În locul personal, rolurile personale merg cu omul în orice loc; celelalte lucrează doar aici și se spun separat,
   // ca o sesiune dintr-o firmă, care citește și harta aceasta, să nu le ia drept ale ei.
