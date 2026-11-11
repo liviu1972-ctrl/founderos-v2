@@ -26,11 +26,17 @@ const peUnRand = (s) => String(s).replace(/\s+/g, ' ').trim();
 
 function textHarta(roluri, { nume, fel }) {
   const titlu = fel === 'personal' ? `Rolurile lui ${nume}` : `Rolurile locului „${nume}”`;
-  const randuri = roluri.map((r) => {
+  const rand = (r) => {
     const functie = r.functie ? `, ${r.functie}` : '';
     const treburi = r.seOcupaDe ? `: ${peUnRand(r.seOcupaDe)}` : '';
     return `- **${r.nume}**${functie} (\`roluri/${r.dir}/\`)${treburi}`;
-  });
+  };
+  // În locul personal, rolurile personale merg cu omul în orice loc; celelalte lucrează doar aici și se spun separat,
+  // ca o sesiune dintr-o firmă, care citește și harta aceasta, să nu le ia drept ale ei.
+  const eAlLocului = (r) => fel === 'personal' && !r.id.startsWith('personal-');
+  const randuri = roluri.filter((r) => !eAlLocului(r)).map(rand);
+  const aleLocului = roluri.filter(eAlLocului).map(rand);
+  if (aleLocului.length) randuri.push('', 'Rolurile de mai jos lucrează doar în locul personal, nu și în firme:', '', ...aleLocului);
   return `# ${titlu}
 
 Lista e făcută din fișe la pornirea fiecărei sesiuni; nu se editează aici. De ce se ocupă un rol se schimbă în fișa lui, la \`se_ocupa_de\`.

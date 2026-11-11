@@ -288,9 +288,9 @@ Cele opt puncte din `propuneri.md`. Ce s-a construit are teste (104 în total, t
 
 Tot ce se poate face doar cu Liviu. Hotărârea lui (11 nov.): ce cere al doilea om s-a mutat în F7, fiindcă Mădălina nu poate ajuta acum. Yobi trece totuși aici, cu Liviu ca singur om: pe el verifică Liviu cum se lucrează într-o firmă, în afara locului personal. Mădălina primește Yobi la instalarea ei, în F7.
 
-- [ ] Distilarea deciziilor active și a lecțiilor (130 și 28 în LiviuOS), cu listă: fiecare ajunge într-un loc numit (regulament, o fișă, un caiet, un standard) sau e marcată „istorie, fără regulă azi”. 👤 Liviu citește lista înainte să se scrie ceva
-- [ ] Rutinele LiviuOS din v1, rescrise ca rutine v2, cu lista lor: ce face fiecare, ce rol o rulează, ce se păstrează și ce se lasă
-- [ ] Celelalte roluri personale din v1, cu fișă și caiet în v2
+- [~] Distilarea deciziilor active și a lecțiilor (130 și 28 în LiviuOS), cu listă: fiecare ajunge într-un loc numit (regulament, o fișă, un caiet, un standard) sau e marcată „istorie, fără regulă azi”. 👤 Liviu citește lista înainte să se scrie ceva (11 nov.: lista e făcută, în `lucru/trecere-liviuos/lista.md`, doar pe acest calculator, fiindcă are lucruri personale; cu ciorna regulamentului și a preferințelor. Nimic scris încă în loc)
+- [~] Rutinele LiviuOS din v1, rescrise ca rutine v2, cu lista lor: ce face fiecare, ce rol o rulează, ce se păstrează și ce se lasă (11 nov.: lista celor zece e în același fișier, partea 2. Rămân consolidarea, care există, și rutina lunară de securitate; cererile de concediu merg în Yobi; 👤 Liviu hotărăște raportul lucrărilor deschise)
+- [~] Celelalte roluri din v1, cu fișă și caiet în v2 (11 nov.: migrarea face din pachetul personal `personal-sanatate`, `personal-familie` și `personal-invatare`, care merg cu omul, iar celelalte roluri pornite rămân roluri ale locului personal, spuse separat în hartă; testat, pe viu la refacerea copiei. 👤 Liviu hotărăște dacă rolurile cu caietul gol rămân, partea 3 din listă)
 - [ ] WhatsApp-ul la `personal-asistent` (rândul din F2) și S3
 - [ ] 👤 Momentul de trecere pentru LiviuOS: rutinele v1 oprite, cele v2 pornite, folderul vechi devine `LiviuOS-v1-inghetat`
 - [ ] LiviuOS migrat; regulile curente în `reguli.md`, deciziile ca istorie
@@ -361,6 +361,8 @@ Câte un rând: data, ce s-a ales, de ce.
 - 10 nov.: când fișa n-are `se_ocupa_de`, harta arată doar personajul și funcția. Migrarea îl scrie din mandatul v1, pe un rând.
 - 10 nov.: anunțul responsabilului se recunoaște după rândul care începe cu „De asta se ocupă” și după numele de până la prima virgulă. Responsabilul apare în capul transcrierii cu semnătura lui, nu cu numele tehnic.
 - 10 nov.: un rol al firmei numit în primul mesaj răspunde cu vocea din fișă; anunțat de sesiune, nu. Un rol personal chemat la mijloc face pe loc lucrul mic, cu numele lui la începutul răspunsului, și e adus separat doar când e nevoie de ce știe despre om. Amândouă sunt citirea sesiunii după regulile 5 și 7 din predare; se văd la probele 3 și 4.
+- 11 nov.: la migrarea unui OS personal, pachetul personal din v1 (sănătate, familie, învățare) devine roluri `personal-…`, ca asistentul și coach-ul; celelalte roluri pornite primesc fișă ca la o firmă și rămân ale locului personal. Harta locului personal le spune separat, fiindcă o citesc și sesiunile din firme.
+- 11 nov.: ce are lucruri personale ale lui Liviu și e doar de citit de el (lista trecerii LiviuOS) stă în `lucru/`, în afara Git: programul se clonează și pe calculatoarele altor oameni.
 
 ## Măsurători pe faze
 

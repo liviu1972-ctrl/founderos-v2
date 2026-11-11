@@ -25,13 +25,14 @@ function asezare() {
   scrie(path.join(v1, 'founderOS'), {
     'roles/secretary.md': '---\nid: secretary\ntitle: Secretar\nmandate: >\n  Evidențele și\n  termenele.\n---\n\n## Responsabilități\n- Termenele.\n',
     'packs/tools/airtable/roles/airtable.md': '---\nid: airtable\ntitle: Specialist Airtable\nmandate: >\n  Bazele Airtable.\n---\n\n## Responsabilități\n- Bazele.\n',
-    'skins/startrek.yaml': 'id: startrek\nroles:\n  secretary:\n    name: Hoshi Sato\n    voice: limpede\n    tone: calm\n  airtable:\n    name: Miles O\'Brien\n',
+    'packs/roles/personal/health-energy.md': '---\nid: health-energy\ntitle: Sănătate & Energie\nmandate: >\n  Somnul și mișcarea.\n---\n\n# Sănătate & Energie\n\n- Nu e medic.\n',
+    'skins/startrek.yaml': 'id: startrek\nroles:\n  health-energy:\n    name: Beverly Crusher\n    voice: practic\n  secretary:\n    name: Hoshi Sato\n    voice: limpede\n    tone: calm\n  airtable:\n    name: Miles O\'Brien\n',
     'docs/ghid.md': '# Ghid\n',
   });
   const sursa = path.join(v1, 'YobiOS');
   scrie(sursa, {
     'os.yaml': 'name: YobiOS\nskin: startrek\n',
-    'org/chart.yaml': 'roles:\n  secretary: { reports_to: owner, status: active }\n  airtable: { reports_to: technology, status: active }\n  assistant: { reports_to: owner, status: active }\n  coach: { reports_to: owner, status: inactive }\n',
+    'org/chart.yaml': 'roles:\n  secretary: { reports_to: owner, status: active }\n  airtable: { reports_to: technology, status: active }\n  assistant: { reports_to: owner, status: active }\n  coach: { reports_to: owner, status: inactive }\n  health-energy: { reports_to: coach, status: active }\n',
     'org/roles/secretary.md': '---\nid: secretary\n---\nCe ține locul.\n',
     'org/rutine.yaml': 'rutine: []\n',
     'domains/general/lucrari/a.md': '# A\nVezi [cunoașterea](../../../knowledge/k.md#sus), [decizia](../../../memory/decisions/d.md), [ghidul](../../../../founderOS/docs/ghid.md), [Slack](../../../integrations/slack.md), [nimic](../../../lipsa.md) și [web](https://example.com).\n',
@@ -52,6 +53,7 @@ function asezare() {
     'docs/raport.md': '# Raport\n',
     '.claude/agent-memory/secretary/MEMORY.md': '# Ce a învățat Hoshi\n',
     '.claude/agent-memory/assistant/MEMORY.md': '# Ce a învățat Janice\n',
+    '.claude/agent-memory/health-energy/MEMORY.md': '# Ce a învățat Beverly\n',
     '.claude/agents/secretary.md': 'adaptor v1\n',
     '.mcp.json': '{}\n',
     '.env.example': 'X=\n',
@@ -75,6 +77,11 @@ test('căile din §6', () => {
   assert.strictEqual(mapeaza('.claude/agent-memory/assistant/a.md', 'personal'), 'roluri/personal-asistent/caiet/v1/a.md');
   assert.strictEqual(mapeaza('.claude/agent-memory/assistant/a.md', 'firma'), 'cunoastere/istoric/v1/agent-memory/assistant/a.md');
   assert.strictEqual(mapeaza('dna/voce.md', 'personal'), 'cunoastere/profil/voce.md');
+  // pachetul personal din v1 devine roluri personale; celelalte roluri active ale unui OS personal rămân ale locului
+  assert.strictEqual(mapeaza('.claude/agent-memory/health-energy/a.md', 'personal'), 'roluri/personal-sanatate/caiet/v1/a.md');
+  assert.strictEqual(mapeaza('.claude/agent-memory/health-energy/a.md', 'firma'), 'cunoastere/istoric/v1/agent-memory/health-energy/a.md');
+  assert.strictEqual(mapeaza('.claude/agent-memory/technology/a.md', 'personal', new Set(['technology'])), 'roluri/technology/caiet/v1/a.md');
+  assert.strictEqual(mapeaza('.claude/agent-memory/technology/a.md', 'personal', new Set()), 'cunoastere/istoric/v1/agent-memory/technology/a.md', 'rolul oprit rămâne istorie');
   assert.strictEqual(mapeaza('rapoarte/r.md', 'firma'), 'cunoastere/istoric/rapoarte/r.md');
   for (const x of ['.mcp.json', '.env', '.env.example', '.claude/agents/a.md', 'integrations/registry.yaml', 'data/x.json', 'k.pem']) assert.strictEqual(mapeaza(x, 'firma'), null, x);
 });
@@ -146,6 +153,17 @@ test('repetiția în locul personal păstrează ce e născut în v2', () => {
   });
   migreaza(sursa, loc, 'personal', 'Liviu');
   assert.ok(fs.existsSync(path.join(loc, 'roluri/personal-asistent/caiet/v1/MEMORY.md')), 'caietul v1 al lui Janice, lângă cel v2');
+  // rolurile unui OS personal: pachetul personal devine `personal-…` (merge cu omul), celelalte active rămân ale locului
+  const crusher = fs.readFileSync(path.join(loc, 'roluri/personal-sanatate/fisa.md'), 'utf8');
+  assert.match(crusher, /^---\nid: personal-sanatate\npersonaj: "Beverly Crusher"\nvoce: "practic"\nfunctie: "Sănătate & Energie"\nsemneaza: "Beverly Crusher \(Sănătate & Energie, pentru Liviu\)"\nse_ocupa_de: "Somnul și mișcarea\."\ntitular: liviu\n/);
+  assert.match(crusher, /## Mandatul\n\nSomnul și mișcarea\.\n\n- Nu e medic\.\n/);
+  assert.ok(fs.existsSync(path.join(loc, 'roluri/personal-sanatate/caiet/v1/MEMORY.md')));
+  assert.match(fs.readFileSync(path.join(loc, 'roluri/secretary/fisa.md'), 'utf8'), /^---\nid: secretary\npersonaj: "Hoshi Sato"/);
+  assert.ok(fs.existsSync(path.join(loc, 'roluri/secretary/caiet/v1/MEMORY.md')));
+  assert.ok(!fs.existsSync(path.join(loc, 'roluri/personal-coach')), 'rolul oprit în v1 nu primește fișă');
+  assert.match(fs.readFileSync(path.join(loc, 'roluri/harta.md'), 'utf8'), /- \*\*Beverly Crusher\*\*[^\n]*\n\nRolurile de mai jos lucrează doar în locul personal, nu și în firme:\n\n- \*\*Miles O'Brien\*\*[^\n]*\n- \*\*Hoshi Sato\*\*/);
+  assert.ok(fs.existsSync(path.join(radacina, 'profil/agents/personal-sanatate.md')), 'rolul personal nou ajunge agent la nivel de utilizator');
+  assert.ok(fs.existsSync(path.join(loc, '.claude/agents/secretary.md')) && !fs.existsSync(path.join(radacina, 'profil/agents/secretary.md')));
   fs.writeFileSync(path.join(loc, 'proiecte/general/lucrari/a.md'), 'schimbat în repetiție');
   migreaza(sursa, loc, 'personal', 'Liviu');
   assert.strictEqual(fs.readFileSync(path.join(loc, 'roluri/personal-asistent/fisa.md'), 'utf8'), '---\nid: personal-asistent\npersonaj: "Janice Rand"\n---\nFișa v2.\n');

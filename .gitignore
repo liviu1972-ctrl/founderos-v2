@@ -3,3 +3,6 @@ node_modules/
 .env.*
 *.log
 .claude/settings.local.json
+
+# lucruri personale, doar pe acest calculator
+lucru/

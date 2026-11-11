@@ -15,8 +15,10 @@ const { faraCod, faraFrontmatter, ancore } = require('./legaturi');
 const MANIFEST = '.founderos/migrare.json';
 const posix = (p) => p.split(path.sep).join('/');
 
-// Rolurile personale din v1 și numele lor în v2. Celelalte roluri personale vin la trecerea LiviuOS (F5).
-const PERSONALE_V1 = { assistant: 'personal-asistent', coach: 'personal-coach' };
+// Rolurile personale din v1 (asistentul, coach-ul și pachetul personal) și numele lor în v2: merg cu omul în orice loc.
+// Celelalte roluri active ale unui OS personal rămân roluri ale locului personal, ca la o firmă.
+const PERSONALE_V1 = { assistant: 'personal-asistent', coach: 'personal-coach', 'health-energy': 'personal-sanatate',
+  'family-relationships': 'personal-familie', learning: 'personal-invatare' };
 const PACHET_PERSONAL = ['assistant', 'coach', 'health-energy', 'family-relationships', 'learning'];
 
 // Nu se copiază: adaptoarele v1, datele locale, conectorii locului, secretele.
@@ -30,7 +32,9 @@ const CHEIE = [
 ];
 
 // Calea v2 a unui fișier v1, sau null dacă nu se copiază.
-function mapeaza(rel, fel) {
+// `active`: rolurile active din organigrama v1; fără ea, într-un loc personal se așază doar rolurile personale.
+function mapeaza(rel, fel, active = null) {
+  const alLocului = (id) => (fel === 'firma' ? !PACHET_PERSONAL.includes(id) : !!active && active.has(id) && !PERSONALE_V1[id]);
   if (SARITE.some((re) => re.test(rel))) return null;
   let m;
   if ((m = rel.match(/^domains\/(.+)$/))) return `proiecte/${m[1]}`;
@@ -46,13 +50,13 @@ function mapeaza(rel, fel) {
   if ((m = rel.match(/^\.claude\/agent-memory\/([^/]+)\/(.+)$/))) {
     const [, id, rest] = m;
     if (fel === 'personal' && PERSONALE_V1[id]) return `roluri/${PERSONALE_V1[id]}/caiet/v1/${rest}`;
-    if (fel === 'firma' && !PACHET_PERSONAL.includes(id)) return `roluri/${id}/caiet/v1/${rest}`;
+    if (alLocului(id)) return `roluri/${id}/caiet/v1/${rest}`;
     return `cunoastere/istoric/v1/agent-memory/${id}/${rest}`;
   }
   if ((m = rel.match(/^org\/roles\/([^/]+)\.md$/)) && m[1] !== 'README') {
     const id = m[1];
     if (fel === 'personal' && PERSONALE_V1[id]) return `roluri/${PERSONALE_V1[id]}/fisa-v1.md`;
-    if (fel === 'firma' && !PACHET_PERSONAL.includes(id)) return `roluri/${id}/fisa-v1.md`;
+    if (alLocului(id)) return `roluri/${id}/fisa-v1.md`;
     return `cunoastere/istoric/v1/org/roles/${id}.md`;
   }
   if ((m = rel.match(/^dna\/(.+)$/))) return fel === 'personal' ? `cunoastere/profil/${m[1]}` : `cunoastere/istoric/v1/dna/${m[1]}`;
@@ -190,6 +194,45 @@ ${corp.trim()}
 `;
 }
 
+// Fișa v2 a unui rol personal din v1: merge cu omul, deci semnează cu personajul și omul și nu trimite nimic singur.
+function fisaRolPersonal(idV1, idV2, sursa, programV1, skin, om, numeOm) {
+  const rolProgram = [path.join(programV1, 'roles', `${idV1}.md`), path.join(programV1, 'packs', 'roles', 'personal', `${idV1}.md`)].find((p) => fs.existsSync(p));
+  const { date, corp } = rolProgram ? frontmatter(fs.readFileSync(rolProgram, 'utf8')) : { date: {}, corp: '' };
+  const { personaj, voce } = persoana(skin, idV1);
+  const functie = date.title || idV1;
+  const local = fs.existsSync(path.join(sursa, 'org', 'roles', `${idV1}.md`));
+  const yaml = (s) => JSON.stringify(String(s));
+  return `---
+id: ${idV2}
+personaj: ${yaml(personaj)}
+voce: ${yaml(voce)}
+functie: ${yaml(functie)}
+semneaza: ${yaml(`${personaj} (${functie}, pentru ${numeOm})`)}
+se_ocupa_de: ${yaml(peUnRand(date.mandate || ''))}
+titular: ${om}
+unelte: []
+face_singur: []
+intreaba_omul: []
+nu_face: [trimite-email, trimite-whatsapp, partajeaza, sterge, sterge-definitiv]
+---
+
+# ${personaj}, ${functie}
+
+Sursa: rolul \`${idV1}\` din founderOS v1 și personajul din skin-ul v1, fără întrebări noi${local ? '; completările din v1 sunt în `fisa-v1.md`' : ''}.
+
+## Mandatul
+
+${String(date.mandate || '').trim() || '…'}
+
+${corp.trim().replace(/^# .*\r?\n+/, '').trim()}
+
+## Cum lucrez
+
+- Ce aflu despre ${numeOm} rămâne în locul lui personal și nu intră în livrabilele unei firme.
+- Ce învăț scriu în caietul meu de aici, cu data, sursa și proveniența.
+`;
+}
+
 // ---------- Migrarea ----------
 
 function scrieCheie(caleYaml, cheie, valoare) {
@@ -214,9 +257,11 @@ function migreaza({ sursa, loc, repetitie = true, titular }) {
   for (const f of vechi.fisiere) fs.rmSync(path.join(loc, f), { force: true });
 
   // 2. Harta căilor.
+  const organigrama = citesteYaml(path.join(sursa, 'org', 'chart.yaml'));
+  const active = new Set(Object.entries(organigrama.roles || {}).filter(([, r]) => r && r.status === 'active').map(([id]) => id));
   const harta = new Map();
   for (const rel of urmarite) {
-    const nou = mapeaza(rel, fel);
+    const nou = mapeaza(rel, fel, active);
     if (nou && fs.existsSync(path.join(sursa, rel))) harta.set(rel, nou);
   }
 
@@ -242,17 +287,21 @@ function migreaza({ sursa, loc, repetitie = true, titular }) {
     scrise.push(nou);
   }
 
-  // 4. Rolurile firmei: o fișă v2 pentru fiecare rol activ, ca rolurile să poată fi chemate în repetiție.
-  if (fel === 'firma') {
-    const organigrama = citesteYaml(path.join(sursa, 'org', 'chart.yaml'));
+  // 4. Rolurile: o fișă v2 pentru fiecare rol activ, ca rolurile să poată fi chemate. Într-o firmă, rolurile ei, fără cele
+  // personale; în locul personal, rolurile personale (`personal-…`, merg cu omul) și celelalte, ca roluri ale locului.
+  {
     const os = citesteYaml(path.join(sursa, 'os.yaml'));
     const skin = citesteYaml(path.join(programV1, 'skins', `${os.skin || 'corporate-ro'}.yaml`));
-    for (const [id, r] of Object.entries(organigrama.roles || {})) {
-      if (!r || r.status !== 'active' || PACHET_PERSONAL.includes(id)) continue;
-      const rel = `roluri/${id}/fisa.md`;
+    for (const id of active) {
+      if (fel === 'firma' && PACHET_PERSONAL.includes(id)) continue;
+      const personal = fel === 'personal' && PERSONALE_V1[id];
+      const dir = personal || id;
+      const rel = `roluri/${dir}/fisa.md`;
       if (fs.existsSync(path.join(loc, rel))) { pastrate.push(rel); continue; }
-      fs.mkdirSync(path.join(loc, 'roluri', id), { recursive: true });
-      fs.writeFileSync(path.join(loc, rel), fisaRolFirma(id, sursa, programV1, skin, titular));
+      fs.mkdirSync(path.join(loc, 'roluri', dir), { recursive: true });
+      fs.writeFileSync(path.join(loc, rel), personal
+        ? fisaRolPersonal(id, personal, sursa, programV1, skin, titular, date.nume || titular)
+        : fisaRolFirma(id, sursa, programV1, skin, titular));
       scrise.push(rel);
     }
   }
