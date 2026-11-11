@@ -223,7 +223,7 @@ De știut din F3:
 ## F4. Rutinele
 
 - [x] Ceasul din v1: frâna (`adaptoare/claude/frana.js`, al treilea hook), scadențele și calendarul, lacătul, rulările pierdute, liniștea din transcrieri; sare locurile de repetiție (11 nov.: `nucleu/rutine.js`, `rutine.js`, 8 teste; frâna, rulată din linia de comandă, oprește bătaia goală)
-- [ ] 👤 Sarcina programată a ceasului v2 (11 nov.: creată de sesiune, „Ceasul rutinelor founderOS (Liviu)”, `ceas-rutine-founderos`, din oră în oră, salvată în modul „Auto”; desktopul e ales, `calculator_rutine: gamingcomputer`; setările locurilor au frâna). Pașii lui Liviu:
+- [x] 👤 Sarcina programată a ceasului v2 (11 nov.: trecută, Liviu a rulat-o: „Nimic de rulat”, 0 tokeni; creată de sesiune, „Ceasul rutinelor founderOS (Liviu)”, `ceas-rutine-founderos`, din oră în oră, salvată în modul „Auto”; desktopul e ales, `calculator_rutine: gamingcomputer`; setările locurilor au frâna). Pașii lui Liviu:
   1. În aplicația Claude, în bara laterală, la „Scheduled”, deschide „Ceasul rutinelor founderOS (Liviu)”.
   2. Verifică folderul sarcinii: trebuie să fie `C:ounderospersonal`. Dacă e altul, schimbă-l. Fără el, frâna nu se încarcă și fiecare bătaie consumă o sesiune întreagă.
   3. Verifică modul de permisiuni: „Auto”.
@@ -236,9 +236,9 @@ De știut din F3:
 - [ ] Hook-ul de detectare pentru rutine
 - [ ] S9: rutină pe timp, de la pornire la sarcina închisă
 - [ ] S10: rutină pe email, cu ciornă și sarcină, fără trimitere
-- [ ] S11: unealtă nepermisă, sarcina rămâne titularului
+- [x] S11: unealtă nepermisă, sarcina rămâne titularului (11 nov., pe viu în Yobi, rutina de probă a concediului: ciorna Gmail refuzată pe loc, sarcina trecută la `om:liviu`, cu comentariu și mențiune)
 - [ ] S20: reluare fără dubluri
-- [ ] S21: oră fără nimic scadent, 0 tokeni
+- [x] S21: oră fără nimic scadent, 0 tokeni (11 nov., pe viu, în aplicație, cu Liviu: frâna a oprit bătaia înainte de model)
 - [ ] S22: recuperarea după două zile cu desktopul oprit, o singură rulare
 
 ## F5. Yobi, cu doi oameni
