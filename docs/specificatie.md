@@ -624,14 +624,14 @@ Problema: regulile, hook-urile și rolurile v1 guvernează orice sesiune pornit�
 7. **Datele nu se mută, se clonează.** Pentru fiecare loc se face un repo nou pe GitHub pornind din istoricul celui vechi (clonă, remote nou), apoi restructurarea din §6 într-un singur commit. Repo-ul vechi rămâne neatins, ca plasă de siguranță.
 8. **Migrarea unui loc e completă, nu doar o mutare de foldere.** Un script de migrare, rulat o dată pe loc, păstrează identificatorii, rescrie legăturile relative către căile noi, păstrează referințele dintre lucrări și sarcini, atașamentele, contribuțiile și sursele notelor. La sfârșit rulează verificarea legăturilor: zero legături rupte, sau lista lor explicată. Arhiva brută și fișierele grele ținute doar local nu vin prin GitHub: se copiază separat în `C:\founderos\arhiva\` și intră în backup.
 9. **Un loc are o singură versiune care primește munca nouă.** Pentru fiecare loc se stabilește un moment de trecere: se aduc ultimele modificări din v1 (și diferența apărută după clonarea inițială), se opresc rutinele v1 ale locului, apoi se pornesc cele v2. Din acel moment, în v1 acel loc nu se mai scrie. Dacă trebuie revenit, munca făcută între timp în v2 se duce înapoi cu aceeași grijă; repo-ul vechi neatins nu rezolvă singur asta.
-10. **Locul personal al lui Liviu are o singură trecere reală**, când sunt îndeplinite condițiile din punctul 11 (cel târziu în F7); până atunci, copia lui e o repetiție. În F2 se instalează doar stratul omului (rolurile personale, conectorii, preferințele) și ce le trebuie repetițiilor LiviuOS și YobiOS, pe care se fac probele F2. Stratul omului stă din F2 în `C:\founderos\personal\`, ca loc v2 cu repo propriu: fișele și caietele rolurilor personale, profilul, vocea și obiectivele din `dna/`. Numele și vocea rolurilor personale se copiază din skin-ul folosit în v1 (`startrek`), fără întrebări noi. Munca din LiviuOS rămâne în v1 până la trecerea lui, când se adaugă în același loc. Așa nu există două copii personale active.
+10. **Locul personal al lui Liviu are o singură trecere reală**, când sunt îndeplinite condițiile din punctul 11 (în F5); până atunci, copia lui e o repetiție. În F2 se instalează doar stratul omului (rolurile personale, conectorii, preferințele) și ce le trebuie repetițiilor LiviuOS și YobiOS, pe care se fac probele F2. Stratul omului stă din F2 în `C:\founderos\personal\`, ca loc v2 cu repo propriu: fișele și caietele rolurilor personale, profilul, vocea și obiectivele din `dna/`. Numele și vocea rolurilor personale se copiază din skin-ul folosit în v1 (`startrek`), fără întrebări noi. Munca din LiviuOS rămâne în v1 până la trecerea lui, când se adaugă în același loc. Așa nu există două copii personale active.
 11. **Repetiția.** Un OS v1 se poate copia în v2 ca repetiție, înainte de trecerea lui, ca omul să încerce v2 pe datele lui. Munca zilnică rămâne în v1, deci nu există două versiuni vii. Regulile:
    - Locul are `repetitie: true` în `loc.yaml`. Prima frază a fiecărei sesiuni din el e „Repetiție: ce lucrezi aici se pierde la refacerea copiei.”
    - Copia se reface oricând, cu aceeași comandă, din ultima stare v1. O firmă de repetiție se ia de la capăt. În locul personal se șterge doar ce a scris migrarea, după manifestul ei (`.founderos/migrare.json`). Tot ce e născut în v2 rămâne: fișele și caietele rolurilor personale, conversațiile v2. „Cine sunt” stă în profilul omului, nu în loc.
    - În locurile de repetiție nu pornește nicio rutină.
    - O firmă de repetiție rămâne locală, fără repo pe GitHub, până la trecere. Fișierele cu chei nu se copiază.
    - Trecerea unui loc vine când v2 acoperă ce folosește omul acolo. Atunci migrarea se face din nou, din ultima stare v1, cu istoricul Git, iar marca de repetiție dispare.
-   - LiviuOS (în `C:\founderos\personal`) și YobiOS (în `C:\founderos\firme\yobi`) sunt repetiții din 10 nov. LiviuOS trece după rutine (F4), WhatsApp și telefon. YobiOS trece după Airtable și SweetProcess ca servere MCP ale omului și după instalarea la Mădălina.
+   - LiviuOS (în `C:\founderos\personal`) și YobiOS (în `C:\founderos\firme\yobi`) sunt repetiții din 10 nov. LiviuOS trece în F5, după rutine (F4), WhatsApp și telefon. YobiOS trece în F7, după Airtable și SweetProcess ca servere MCP ale omului și după instalarea la Mădălina: amândoi lucrează acolo, deci firma nu trece cu un singur om.
 
 **Ce nu face sesiunea de construcție:**
 
@@ -676,7 +676,13 @@ Fiecare fază se încheie când scenariile ei trec pe calea reală, cu Liviu la 
 - *S21.* Într-o oră fără nimic scadent, ceasul bate, iar frâna oprește mesajul înainte de model: 0 tokeni.
 - *S22.* După două zile cu desktopul oprit, o rutină rulează o singură dată, pe starea de acum.
 
-**F5. Yobi, cu doi oameni.** Migrarea Yobi; instalarea la Mădălina, făcută de un admin, după un ghid scurt. Pentru un om nou, care nu are nimic strâns în v1, se preia onboarding-ul din v1 ca procedură a asistentului (donatori: skills `os-onboard` și `dna-ingest`, `tools/lib/quiz-voce.js`): reprize scurte, sursele citite întâi, vocea omului. Rezultatul stă în stratul omului și merge cu el în orice firmă.
+**F5. Locul lui Liviu trece.** Tot ce se poate face cu un singur om (hotărârea lui Liviu, 11 nov.: ce cere al doilea om s-a mutat în F7, fiindcă Mădălina nu poate ajuta acum). Migrarea LiviuOS (cel mai greu: 190 de decizii devin istorie, regulile curente încap în `reguli.md`); rutinele lui din v1, rescrise ca rutine v2; rutina lunară de securitate; ghidul de instalare la o firmă nouă.
+- *S18.* O firmă nouă, fictivă, se instalează din șabloane, fără nimic din LiviuOS.
+
+**F6. Fața și telefonul** (opțional, la cererea lui Liviu). Puntea peste structura v2; pornirea și urmărirea unei sesiuni de pe telefon.
+- *S17.* Un om netehnic creează o sarcină și o dă unui rol din Punte, fără să scrie o comandă.
+
+**F7. Mai mulți oameni și încheierea.** Migrarea Yobi; instalarea la Mădălina, făcută de un admin, după un ghid scurt. Pentru un om nou, care nu are nimic strâns în v1, se preia onboarding-ul din v1 ca procedură a asistentului (donatori: skills `os-onboard` și `dna-ingest`, `tools/lib/quiz-voce.js`): reprize scurte, sursele citite întâi, vocea omului. Rezultatul stă în stratul omului și merge cu el în orice firmă. La sfârșit: migrarea JocOS și înghețarea definitivă a v1.
 - *S12.* Mădălina și Liviu întreabă același lucru rolul SSM, fiecare de la calculatorul lui, și primesc același răspuns din același caiet.
 - *S13.* Seneca îi face Mădălinei o treabă personală din Yobi și alta din Cartobello, cu aceiași conectori.
 - *S14.* Luciana (standard) corectează rolul SSM: corectura ajunge în caiet. O schimbare a fișei făcută de ea apare în raportul lunar.
@@ -684,12 +690,6 @@ Fiecare fază se încheie când scenariile ei trec pe calea reală, cu Liviu la 
 - *S16.* Titularul SSM se schimbă din Luciana în Mădălina printr-o editare a fișei. Rutinele merg mai departe cu același executant, iar excepțiile ajung acum la Mădălina. O rutină care depindea de un acces al Lucianei lasă o sarcină cu ce lipsește, în loc să eșueze în tăcere.
 - *S23.* Liviu și Mădălina corectează în aceeași oră aceeași notă din caietul SSM, fiecare de la calculatorul lui, unul dintre ei fără internet. După sincronizare există ambele corecturi și o sarcină de împăcare; nimic nu s-a pierdut.
 - *S24.* Trecerea Yobi: după momentul de trecere, rutinele v1 ale Yobi sunt oprite, cele v2 pornite, iar verificarea legăturilor din repo-ul nou nu găsește nimic rupt.
-
-**F6. Fața și telefonul** (opțional, la cererea lui Liviu). Puntea peste structura v2; pornirea și urmărirea unei sesiuni de pe telefon.
-- *S17.* Un om netehnic creează o sarcină și o dă unui rol din Punte, fără să scrie o comandă.
-
-**F7. Încheierea.** Migrarea LiviuOS (cel mai greu: 190 de decizii devin istorie, regulile curente încap în `reguli.md`); rutina lunară de securitate; ghidul de instalare la o firmă nouă; înghețarea definitivă a v1.
-- *S18.* O firmă nouă, fictivă, se instalează din șabloane, fără nimic din LiviuOS.
 - *S19.* Un loc se restaurează de pe GitHub pe un calculator curat și lucrează.
 
 ## 18. Bugetele și regulile de lucru

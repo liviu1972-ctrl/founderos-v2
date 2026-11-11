@@ -15,7 +15,7 @@ const { faraCod, faraFrontmatter, ancore } = require('./legaturi');
 const MANIFEST = '.founderos/migrare.json';
 const posix = (p) => p.split(path.sep).join('/');
 
-// Rolurile personale din v1 și numele lor în v2. Celelalte roluri personale vin la F7.
+// Rolurile personale din v1 și numele lor în v2. Celelalte roluri personale vin la trecerea LiviuOS (F5).
 const PERSONALE_V1 = { assistant: 'personal-asistent', coach: 'personal-coach' };
 const PACHET_PERSONAL = ['assistant', 'coach', 'health-energy', 'family-relationships', 'learning'];
 

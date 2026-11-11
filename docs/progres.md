@@ -15,9 +15,9 @@ Ce e de făcut și ce s-a făcut, după [specificație](specificatie.md). Un sin
 
 ## Unde suntem
 
-Faza curentă: **F2, pilotul: stratul omului, LiviuOS și YobiOS**, ca repetiții; pe ele se fac probele. F3, memoria, e făcută (10 nov., noaptea). JocOS rămâne în v1 (lucrează Mădălina) și trece după ele. F1 e încheiată (10 nov.). Programul e instalat în `C:\founderos\program` (clonă de pe GitHub, la zi cu `git pull`); locurile îl pornesc de acolo, nu din `C:\dev\founderos-v2`. Din F0 au rămas probele care cer telefonul, programatorul Windows sau acordul lui Liviu; nu blochează F2. Rezultatele probelor sunt în [f0.md](f0.md).
+Faza care urmează: **F5, locul lui Liviu trece** (ordinea schimbată de Liviu, 11 nov.: ce cere al doilea om s-a mutat la sfârșit, în F7). F3, memoria, și F4, rutinele, sunt construite; din F2 și F3 au rămas probele lui Liviu din aplicație. LiviuOS și YobiOS sunt repetiții; pe ele se fac probele. JocOS rămâne în v1 (lucrează Mădălina) și trece după ele. F1 e încheiată (10 nov.). Programul e instalat în `C:\founderos\program` (clonă de pe GitHub, la zi cu `git pull`); locurile îl pornesc de acolo, nu din `C:\dev\founderos-v2`. Din F0 au rămas probele care cer telefonul, programatorul Windows sau acordul lui Liviu; nu blochează F2. Rezultatele probelor sunt în [f0.md](f0.md).
 
-**👤 Ce are Liviu de făcut acum:** nimic pentru F3; următoarea e F4, rutinele (ceasul e cel din v1: sarcina programată a aplicației, cu frâna ca hook).
+**👤 Ce are Liviu de făcut acum:** să aducă programul la zi în `C:ounderosprogram` și să facă probele rămase din F3 (finisajele memoriei, memoria automată) și proba limbii. Nu blochează F5.
 
 **Sincronizarea locului personal e oprită** (10 nov.): ramura nu mai e legată de GitHub, deci copia LiviuOS rămâne locală până confirmă Liviu. Se repornește cu `git -C C:\founderos\personal branch -u origin/main`.
 
@@ -184,7 +184,7 @@ Rezultatul fiecărei probe se scrie în `docs/f0.md`: versiunea instalată, prob
 ## F2. Pilotul: stratul omului, LiviuOS și YobiOS
 
 - [ ] 👤 Conectorii lui Liviu la nivel de utilizator (pașii îi dă sesiunea)
-- [x] Locul personal `C:\founderos\personal` creat, cu repo propriu; munca din LiviuOS rămâne în v1 până la F7 (10 nov., pe GitHub: `liviu1972-ctrl/founderos-personal-liviu`)
+- [x] Locul personal `C:\founderos\personal` creat, cu repo propriu; munca din LiviuOS rămâne în v1 până la trecerea lui (F5) (10 nov., pe GitHub: `liviu1972-ctrl/founderos-personal-liviu`)
 - [x] 👤 Repo privat pe GitHub pentru locul personal (10 nov.)
   1. Deschide în browser https://github.com/new, cu contul `liviu1972-ctrl`.
   2. La „Repository name” scrie `founderos-personal-liviu` (sau alt nume, dacă vrei; spune-mi-l).
@@ -192,7 +192,7 @@ Rezultatul fiecărei probe se scrie în `docs/f0.md`: versiunea instalată, prob
   4. Lasă nebifate „Add a README file”, „.gitignore” și „license”.
   5. Apasă „Create repository”.
   6. Scrie-mi „gata”. Legătura și primul push le fac eu.
-- [x] Rolurile personale ale lui Liviu, acum doar două: `personal-asistent` (Janice Rand) și `personal-coach` (Deanna Troi), cu personajul și vocea din skin-ul `startrek`, fără întrebări noi (10 nov.). Celelalte roluri personale din v1 vin la F7
+- [x] Rolurile personale ale lui Liviu, acum doar două: `personal-asistent` (Janice Rand) și `personal-coach` (Deanna Troi), cu personajul și vocea din skin-ul `startrek`, fără întrebări noi (10 nov.). Celelalte roluri personale din v1 vin la trecerea LiviuOS (F5)
 - [ ] WhatsApp-ul la `personal-asistent`, doar după proba lui din F0. Până atunci, cel din v1 rămâne singurul pornit
 - [x] Profilul, vocea și obiectivele lui Liviu din v1 (`dna/`) copiate în stratul omului, fără întrebări noi (10 nov.: migrarea le pune în `personal\cunoastere\profil\`; rolul personal chemat le citește din orice loc. Pe viu, în `claude -p` din `firme\proba`: Janice a dat cele trei priorități din `obiective.md`, cu sursa)
 - [x] Semnătura rolurilor personale în fișierele firmei: „Janice (asistenta lui Liviu)”, nu `personal-asistent` (istoricul și contribuțiile sarcinilor, conversațiile) (10 nov.: sarcinile, pe viu în `claude -p` din `firme\proba`: `de` e `asistent:liviu`, istoricul scrie „Janice (asistenta lui Liviu)”. Conversațiile: răspunsurile poartă numele rolului chemat, de la „Janice, …” până la alt rol sau „gata”, verificat pe transcrierea reală a probei; caietele le semnează modelul, după instrucțiunea locului)
@@ -200,8 +200,8 @@ Rezultatul fiecărei probe se scrie în `docs/f0.md`: versiunea instalată, prob
 - [x] Repetiția LiviuOS în `C:\founderos\personal` (10 nov.: 2.011 fișiere; 0 legături rupte de migrare; 442 spre programul v1 duc la calea întreagă, 59 spre ce nu se copiază, 15 rupte și în v1). Refacerea păstrează fișele v2 ale lui Janice și Troi și conversațiile v2
 - [x] Repetiția YobiOS în `C:\founderos\firme\yobi`, locală, fără GitHub (10 nov.: 220 de fișiere, 13 roluri ale firmei gata de chemat, 0 legături rupte de migrare). Refacerea ia firma de la capăt
 - [x] Sesiunea dintr-un loc de repetiție începe cu „Repetiție: ce lucrezi aici se pierde la refacerea copiei.” (10 nov., pe viu în Yobi)
-- [ ] Trecerea LiviuOS: după rutine (F4), WhatsApp și telefon
-- [ ] Trecerea YobiOS: după Airtable și SweetProcess ca servere MCP ale lui Liviu și după instalarea la Mădălina
+- [ ] Trecerea LiviuOS: în F5, după rutine (F4), WhatsApp și telefon
+- [ ] Trecerea YobiOS: în F7, după Airtable și SweetProcess ca servere MCP ale lui Liviu și după instalarea la Mădălina
 - [x] Repetiția Yobi refăcută pe calculatorul de acum, din programul instalat (10 nov.: 212 fișiere, 13 roluri, toate cu mandat; 0 legături rupte; O'Brien are mandatul din pachetul de unelte v1, iar proiectul Airtable are `standard.md` din „Reguli”)
 - [ ] S3: WhatsApp cerut din Yobi, fără refuz
 - [x] S4: O'Brien (`airtable`, Yobi) folosește cele trei sertare (10 nov., în aplicație, cu Liviu: `Data_livrare_promisa`, fără diacritice, după standard și după convenția SalesONE; a lucrat după fișă, cu baza de probă și snapshot; din preferințele lui Liviu, „ce e vechi și merge nu se schimbă”. Rândul „Repetiție: …” a ieșit după o notă de lucru, nu primul)
@@ -254,7 +254,7 @@ De știut din F3:
 
 Cele opt puncte din `propuneri.md`. Ce s-a construit are teste (104 în total, toate trec); pe viu nu e probat nimic.
 
-- [x] Unirea automată a sarcinilor, ca în v1 (`nucleu/unire-sarcini.js`, legată în sincronizare; testele v1 adaptate, plus două prin sincronizarea reală). Din v1: regulile și codul unirii, aproape literal. Schimbat: forma pe disc vine din `sarcini.js`, nu mai e copiată, fiindcă în v2 nu mai există copia aprobată a frânelor. Sesiunea spune ceva doar când același câmp s-a schimbat în ambele părți. Proba pe viu e la F5.
+- [x] Unirea automată a sarcinilor, ca în v1 (`nucleu/unire-sarcini.js`, legată în sincronizare; testele v1 adaptate, plus două prin sincronizarea reală). Din v1: regulile și codul unirii, aproape literal. Schimbat: forma pe disc vine din `sarcini.js`, nu mai e copiată, fiindcă în v2 nu mai există copia aprobată a frânelor. Sesiunea spune ceva doar când același câmp s-a schimbat în ambele părți. Proba pe viu e la F7.
 - [x] Pachetul de limbă: `limba/ro/` (ghidul, catalogul de ticuri, procedura de umanizare) și `limba.js` (verificarea din v1, cu cele 11 teste ale ei). Fără hook: sesiunea află la pornire. Glosarul rămâne al fiecărui loc (`cunoastere/glosar.md`), fără șablon.
 - [ ] 👤 Proba limbii, după ce programul e adus în `C:\founderos\program`: într-un loc, ceri un email către un client; trece dacă sesiunea îl verifică singură cu `limba.js` înainte să ți-l arate.
 - [x] Procedurile și instruirile proiectului: `rol.js <id> --proiect <p>` le spune pe nume, fără să le încarce.
@@ -284,7 +284,27 @@ Cele opt puncte din `propuneri.md`. Ce s-a construit are teste (104 în total, t
 - [x] S21: oră fără nimic scadent, 0 tokeni (11 nov., pe viu: după mutarea sarcinii în `C:\founderos\personal`, bătaia de la 08:06 a fost oprită de frână, cu 0 rutine scadente, fără nicio transcriere nouă în locul personal)
 - [x] S22: recuperarea după două zile cu desktopul oprit, o singură rulare (11 nov., la teste; pe viu, mai încolo)
 
-## F5. Yobi, cu doi oameni
+## F5. Locul lui Liviu trece
+
+Tot ce se poate face cu un singur om. Hotărârea lui Liviu (11 nov.): ce cere al doilea om s-a mutat în F7, fiindcă Mădălina nu poate ajuta acum. Yobi rămâne repetiție până atunci: acolo lucrează amândoi, deci firma nu trece cu un singur om.
+
+- [ ] Distilarea deciziilor active și a lecțiilor (130 și 28 în LiviuOS), cu listă: fiecare ajunge într-un loc numit (regulament, o fișă, un caiet, un standard) sau e marcată „istorie, fără regulă azi”. 👤 Liviu citește lista înainte să se scrie ceva
+- [ ] Rutinele LiviuOS din v1, rescrise ca rutine v2, cu lista lor: ce face fiecare, ce rol o rulează, ce se păstrează și ce se lasă
+- [ ] Celelalte roluri personale din v1, cu fișă și caiet în v2
+- [ ] WhatsApp-ul la `personal-asistent` (rândul din F2) și S3
+- [ ] 👤 Momentul de trecere pentru LiviuOS: rutinele v1 oprite, cele v2 pornite, folderul vechi devine `LiviuOS-v1-inghetat`
+- [ ] LiviuOS migrat; regulile curente în `reguli.md`, deciziile ca istorie
+- [ ] Rutina lunară de securitate
+- [ ] Ghidul de instalare la o firmă nouă
+- [ ] S18: firmă nouă instalată din șabloane
+
+## F6. Fața și telefonul (opțional)
+
+- [ ] 👤 Liviu hotărăște dacă Puntea se preia acum
+- [ ] Puntea peste operațiile v2; bagheta
+- [ ] S17: un om netehnic dă o sarcină unui rol din Punte
+
+## F7. Mai mulți oameni și încheierea
 
 - [ ] Yobi migrat; `loc.yaml` cu administratorul agenților (faza 1)
 - [ ] Rolul SSM, cu fișă, caiet și o rutină
@@ -301,24 +321,10 @@ Cele opt puncte din `propuneri.md`. Ce s-a construit are teste (104 în total, t
 - [ ] S23: două corecturi simultane, ambele păstrate
 - [ ] 👤 Unirea sarcinilor, pe viu, cu Mădălina: amândoi schimbați aceeași sarcină înainte de sincronizare (unul bifează un pas, celălalt pune un termen); trece dacă sarcina le are pe amândouă și nu apare nicio sarcină de împăcare
 - [ ] S24: trecerea Yobi, fără legături rupte
-
-## F6. Fața și telefonul (opțional)
-
-- [ ] 👤 Liviu hotărăște dacă Puntea se preia acum
-- [ ] Puntea peste operațiile v2; bagheta
-- [ ] S17: un om netehnic dă o sarcină unui rol din Punte
-
-## F7. Încheierea
-
-- [ ] LiviuOS migrat; regulile curente în `reguli.md`, deciziile ca istorie
-- [ ] Distilarea deciziilor active și a lecțiilor (130 și 28 în LiviuOS), cu listă: fiecare ajunge într-un loc numit (regulament, o fișă, un caiet, un standard) sau e marcată „istorie, fără regulă azi”. 👤 Liviu citește lista înainte să se scrie ceva
-- [ ] Rutina lunară de securitate
-- [ ] Ghidul de instalare la o firmă nouă
-- [ ] 👤 `~/.claude/CLAUDE.md` rescris pentru v2
 - [ ] JocOS migrat, după LiviuOS și Yobi (hotărârea lui Liviu, 10 nov.: acolo lucrează Mădălina). La trecere, folderul vechi devine `JocOS-v1-inghetat` și sesiunile lui vechi se arhivează (la fel la fiecare loc trecut)
+- [ ] 👤 `~/.claude/CLAUDE.md` rescris pentru v2
 - [ ] 👤 v1 înghețat definitiv
-- [ ] S18: firmă nouă instalată din șabloane
-- [ ] S19: un loc restaurat de pe GitHub pe un calculator curat
+- [ ] S19: un loc restaurat de pe GitHub pe un calculator curat (copia în afara GitHub și restaurarea, amânate de Liviu, 11 nov.)
 
 ## Alegeri tehnice
 
@@ -342,7 +348,7 @@ Câte un rând: data, ce s-a ales, de ce.
 - 10 nov.: sarcinile păstrează formatul de pe disc din v1, inclusiv amprenta care arată o editare de mână, ca migrarea și Puntea să le citească fără conversie. `rutina` și `rulare` se scriu doar când există și fac sarcina `sarcina-v3`.
 - 10 nov.: dintr-o rulare, cheia de creare e `rulare-<hash>`: aceeași rulare reluată găsește aceeași sarcină, chiar și în altă zi.
 - 10 nov.: stratul omului stă din F2 în `C:\founderos\personal` (hotărârea lui Liviu: varianta cea mai lină). În fișa unui rol, `personaj` înlocuiește `nume`; adaptorul citește încă `nume` ca rezervă.
-- 10 nov.: fișa unui rol personal are și `semneaza` („Janice (asistenta lui Liviu)”), semnătura din fișierele firmei. Agentul personal generat spune în descriere că nu se folosește în folderele v1, ca să nu se ciocnească cu Janice din v1 până la F7.
+- 10 nov.: fișa unui rol personal are și `semneaza` („Janice (asistenta lui Liviu)”), semnătura din fișierele firmei. Agentul personal generat spune în descriere că nu se folosește în folderele v1, ca să nu se ciocnească cu Janice din v1 până la trecerea LiviuOS (F5).
 - 10 nov.: migrarea copiază doar fișierele urmărite de Git în v1, deci datele locale și `.env` nu intră niciodată. Lecțiile v1 merg în `memorie/lectii/`, iar caietele v1 în `roluri/<id>/caiet/v1/`; împărțirea lor în caiete se face la trecere. Rutinele v1 merg în istoric și se rescriu în F4.
 - 10 nov.: o repetiție nu aduce istoricul Git al v1, ci doar starea lui, cu commitul de plecare în `loc.yaml`. Istoricul vine la trecerea reală. Copia LiviuOS din locul personal ajunge pe GitHub, în repo-ul personal, la prima sincronizare.
 - 10 nov.: regula primului rând dintr-o repetiție stă în `CLAUDE.md` al locului, scrisă de adaptor. Ca context de hook, modelul nu o respecta.
@@ -364,4 +370,4 @@ La fiecare fază încheiată: câți pași manuali cere instalarea, cât context
 - Pași manuali pentru un om, după ce adminul rulează `loc-nou`: 2, identitatea Git și repo-ul pe GitHub pentru fiecare loc. Pe calculatorul lui Liviu s-au adăugat o dată rândul din `~/.claude/CLAUDE.md` și textul organizației din claude.ai.
 - Contextul founderOS la pornirea unei sesiuni: cam 2.600 de caractere, adică `AGENTS.md` (1.600), `~/.claude/CLAUDE.md` (700), mesajul hook-ului (260) și `CLAUDE.md` al locului. Platforma adaugă restul.
 - Regulile și hook-urile: `reguli.md` are 3 rânduri; hook-urile sunt 2 din 3.
-- Dependențe de v1 în cod: 0. O singură trimitere în text: descrierea rolurilor personale spune să nu fie folosite în folderele v1, până la F7.
+- Dependențe de v1 în cod: 0. O singură trimitere în text: descrierea rolurilor personale spune să nu fie folosite în folderele v1, până la trecerea LiviuOS (F5).

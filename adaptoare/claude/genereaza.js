@@ -116,7 +116,7 @@ ${SCURT}
 `;
 }
 
-// Un rol personal: merge cu omul în orice loc v2. În v1, până la migrarea din F7, are încă rolul lui de proiect.
+// Un rol personal: merge cu omul în orice loc v2. În v1, până la trecerea LiviuOS (F5), are încă rolul lui de proiect.
 function textAgentPersonal(rol, personal, numeOm) {
   const functie = rol.functie ? ` (${rol.functie})` : '';
   const r = `${unix(personal)}/roluri/${rol.dir}`;
