@@ -42,7 +42,32 @@ Ce s-a schimbat în program, pe ramura `metodologie-1.2`:
 - [~] Contractul pentru interfețe, versiunea 1.0: `contract/founderos.d.ts`, `contract.js`
 - [~] Testul numelor retrase (`teste/nume-retrase.test.js`)
 
-Starea: testele trec (vezi numărul la „Măsurători”); proba de mână pe un loc făcut de la zero a trecut (un caz cu trei feluri de lucru și un subproces, un proiect cu livrabil, o observație). Pe viu, cu un model în sesiune, nu e probat nimic încă; de aceea rândurile sunt `[~]`.
+Starea (12 nov., noaptea): 234 de teste trec. Totul e pe `main` și instalat în `C:\founderos\program`.
+
+**Probat pe viu**, în sesiuni fără om, pe un loc făcut de la zero (procesul „Ofertare”: calculul prețului asistat, redactarea autonomă, trimiterea manuală, cu subprocesul „negociere”):
+
+- [x] S29, cererea omului devine caz: la „am nevoie de o ofertă pentru clientul Delta”, sesiunea a anunțat responsabilul („De asta se ocupă Quark, de la Vânzări.”), a deschis cazul cu `caz.js`, s-a oprit la primul pas, care e asistat, și a legat cererea de o observație din Jurnalul Operațional
+- [x] S29, ștafeta: după închiderea pasului asistat, ceasul a văzut taskul autonom, agentul rolului a redactat oferta fără om, a bifat pașii, a scris singur o observație în Jurnalul Operațional și a lăsat pasul manual omului. Din probă: `rol.js` și `limba.js` sunt acum permise într-o rulare autonomă
+- [x] Subprocesul aplicat de cine închide taskul și închiderea cazului după ultima activitate (de mână, prin `task.js`)
+- [x] S28, proiect cu etape și livrabil, task al livrabilului și task fără părinte (de mână)
+- [x] Harta organizației la pornire: în locul de probă instalat, „ce procese are locul?” a primit răspunsul din hartă, în doi pași, fără căutare
+- [x] S34, rolul prefabricat aduce procese: `ssm-su` 2.0.0 instalat în locul de probă, cinci procese, verificarea modelului curată
+- [ ] Pe viu, de probat: procesul cu declanșator pe timp pornit de ceas (S30; la teste trece), observația care devine proiect (S31), divizia adăugată mai târziu (S33; la teste trece), contractul folosit de o interfață
+
+**Reinstalarea `C:\founderos`** (12 nov.):
+
+- [x] Programul adus la zi; folderul `firme` a devenit `organizatii`
+- [x] Copia de siguranță a locurilor de dinainte: `C:\founderos\arhiva\inainte-de-metodologie` (`personal`, `firme\proba`, `firme\yobi`, cu istoricul Git)
+- [x] Locul de probă făcut de la zero: `C:\founderos\organizatii\proba`, cu rolul `ssm-su` pregătit (Batman)
+- [x] Locul personal refăcut din LiviuOS pe structura nouă (repetiție), cu Janice pornită și Deanna pregătită; `drepturi.yaml` păstrat. Rutinele v1 au venit ca procese în probă, pe rolurile care nu mai sunt în loc: `model.js verifica` le spune, iar ceasul nu le rulează. Se aleg la trecerea LiviuOS (lista 3). De știut: refacerea peste un loc cu structura veche a lăsat resturi (`proiecte`, `rutine`, `memorie/jurnal`, cheia `calculator_rutine`) și n-a adus macroprocesele din șablon; le-am îndreptat de mână, iar copiile viitoare pornesc de la zero
+- [ ] Copia Yobi nu e refăcută: se face la lista 3, după ce Liviu alege proiectele (`migreaza.js "C:/Claude projects/YobiOS" --lista-proiecte`)
+- [ ] A rămas un folder gol, `C:\founderos\firme\yobi`, ținut deschis de un program; se șterge de mână
+- [ ] 👤 Textul ceasului din aplicație. Până atunci frâna oprește bătaia veche fără model (0 tokeni) și spune ce e de făcut. Pașii lui Liviu:
+  1. Deschide PowerShell și rulează: `node C:\founderos\program\ceas.js ceas --programare --loc C:\founderos\personal | Set-Clipboard`
+  2. În aplicația Claude, în bara laterală, la „Scheduled”, deschide „Ceasul rutinelor founderOS (Liviu)”.
+  3. Șterge tot textul și lipește-l pe cel din clipboard (Ctrl+V). Primul rând trebuie să fie „Ești ceasul founderOS.”
+  4. Schimbă numele în „Ceasul founderOS (Liviu)”. Folderul rămâne `C:\founderos\personal`, modul „Auto”.
+  5. Salvează și apasă „Run now”. Ar trebui să scrie „Nimic de rulat: …” și „0 tokeni”.
 
 ## Lista 1. founderOS (frameworkul)
 
