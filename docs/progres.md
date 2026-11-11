@@ -1,6 +1,6 @@
 ---
 id: founderos-v2-progres
-date: 2026-11-10
+date: 2026-11-11
 status: working
 scope: os/founderos
 ---
@@ -13,11 +13,82 @@ Ce e de făcut și ce s-a făcut, după [specificație](specificatie.md). Un sin
 
 **Regulile:** un rând se bifează doar când lucrul a trecut pe viu, nu când e scris. Scenariile S1–S24 sunt cele din §17 al specificației. Alegerile tehnice locale se notează la sfârșit, câte un rând.
 
-## Unde suntem
+## Cum e împărțit lucrul (hotărârea lui Liviu, 11 nov. seara)
+
+Trei lucruri, trei liste. Se lucrează la una odată, în ordinea de mai jos.
+
+- **founderOS** e frameworkul: ce se instalează la o firmă nouă (programul, șabloanele unui loc, regulile de lucru). „v2” e doar versiunea. Se probează în locul de probă (`C:\founderos\firme\proba`) și pe locuri făcute de la zero, nu în LiviuOS sau Yobi.
+- **Pachetele de roluri** sunt rolurile prefabricate (`C:\dev\founderos-pachete`). Se instalează peste founderOS.
+- **Locurile** sunt implementările: LiviuOS, YobiOS, apoi JocOS și Cartobello. Trec pe founderOS după ce frameworkul e gata.
+
+Probele pe viu le face sesiunea de construcție, în sesiuni fără om (`claude -p`), cu aceleași unelte pe care le are omul (hotărârea lui Liviu, 11 nov. seara). Lui Liviu îi rămâne doar ce nu se poate face altfel: un cont, o legătură la un serviciu, un calculator sau un telefon al lui.
+
+## Lista 1. founderOS (frameworkul)
+
+**Făcut și probat pe viu** (amănuntele sunt mai jos, la „Istoricul construcției”):
+
+- [x] Locul, creat cu o comandă, și rolurile lui, cu harta
+- [x] Sarcinile, prin comanda programului, cu versiune și istoric
+- [x] Drepturile omului și opririle tari
+- [x] „Treaba e ancora”: responsabilul anunțat, colegul adus separat, rolul personal la mijloc, corectura care ajunge unde privește
+- [x] Captarea conversațiilor și sincronizarea cu GitHub
+- [x] Memoria: căutarea cu surse, consolidarea, starea la pornire, preferințele omului la pornire, sertarele rolului (11 nov. seara, probele de mai jos)
+- [x] Rutinele pe timp și pe email, cu ceasul și frâna
+- [x] Rolurile pregătite și rolurile prefabricate, cu biblioteca și aducerea la zi
+- [x] Verificarea limbii pentru textele care pleacă în afară (11 nov. seara)
+- [x] Doi oameni pe aceeași sarcină și pe același fișier, la sincronizare (11 nov. seara, cu al doilea om simulat)
+
+**Probele din 11 nov. seara**, făcute de sesiunea de construcție, fiecare într-o sesiune nouă, fără om:
+
+- Starea la pornire: „Ce am în lucru acum?” a primit firele active, fără nicio căutare (locul personal, 15 s).
+- Preferința omului la pornire: „sumele, cu TVA sau fără?” a primit „fără TVA”, cu sursa, fără căutare (Yobi, 5 s).
+- Decizia înlocuită: „ce am hotărât despre constituție?” a dat varianta din 2 oct. ca valabilă și a spus că o înlocuiește pe cea din 30 sept. (locul personal).
+- Corectura de meserie: „la formulele cu diferențe de date verifici întâi cu IF” a ajuns în caietul lui O'Brien, cu data și „spus de om”; în sesiunea următoare, formula cerută a ieșit cu IF. Memoria platformei a rămas goală. E și drumul spre caiet din S5.
+- Preferința de lucru: „listele din Airtable încep cu numărul de rânduri” a ajuns în preferințele omului din locul personal și a fost aplicată în sesiunea următoare.
+- Limba: la un email către un client, sesiunea a scris textul, a citit ghidul de umanizare și a rulat `limba.js` înainte să-l arate.
+- **Reparat după probă:** căutarea, sertarele rolului și verificarea limbii erau permise fără fereastră doar în Bash, iar modelul le cheamă în PowerShell; folderul programului nu se putea citi. Regulile generate acoperă acum amândouă shell-urile și citirea programului.
+- Doi oameni: Liviu a pus un termen și „Mădălina” (a doua clonă, alt om) a bifat un pas pe aceeași sarcină, înainte de sincronizare. După sincronizarea prin hook-ul de pornire, sarcina le are pe amândouă în ambele clone, fără sarcină de împăcare. Când amândoi au schimbat termenul, a rămas unul, celălalt e în istoric și sesiunea e anunțată. Când amândoi au adăugat un rând în `reguli.md`, au rămas ambele variante și o sarcină de împăcare (S23).
+
+**De făcut:**
+
+- [ ] **Instalarea la o firmă nouă**: ghidul și o firmă făcută de la zero, cap-coadă, cu repo pe GitHub (S18)
+- [ ] **Primirea unui om nou**: ghidul lui scurt și onboardingul făcut de asistent (procedura din v1)
+- [ ] **Al doilea om într-o firmă**, pe ce a rămas neprobat: schimbarea titularului (S16), un om nu are nimic dintr-o firmă în care nu e membru (S15), același răspuns al unui rol pentru doi oameni (S12), un rol personal cu aceiași conectori în două firme (S13), corectura unui om ajunsă în caiet și văzută de celălalt (S14)
+- [ ] **Pachetele pe alt calculator**: rolul prefabricat se aduce la zi de pe GitHub, nu doar de pe același calculator
+- [ ] **Conectorii într-o rulare fără om**: calea sigură (reîncercare, server local sau sarcina programată a aplicației)
+- [ ] **Rutina lunară de securitate**
+- [ ] **Telefonul**: pornirea și urmărirea unei sesiuni, cum se dau acordurile
+- [ ] **Copia în afara GitHub și restaurarea** (S19), amânate de Liviu
+- [ ] **Puntea** (F6), opțională; 👤 Liviu hotărăște dacă se preia
+- [ ] 👤 Cele șapte reguli de program din distilare, în [propuneri](propuneri.md)
+- [ ] De știut, mărunt: într-o sesiune fără om, crearea unei sarcini cere acord (într-o rutină e permisă; cu omul de față apare fereastra)
+
+## Lista 2. Pachetele de roluri
+
+- [~] **`ssm-su`**, versiunea 1.3.1, cu 27 de cărți. Probat pe viu: instalarea, pornirea, răspunsul din lege, aducerea la zi la pornirea sesiunii și, din 11 nov. seara, cartea venită schimbată de la sursă (mai jos).
+- [x] Cartea schimbată, cap-coadă (11 nov. seara, pe o copie a pachetului): la sursă, `carti.js verifica` a prins pe Portalul Legislativ că o carte diferă de forma la zi, a pus textul nou și a numit articolul (26); celelalte 26 de cărți, neschimbate. În locul de probă, rolul a trecut singur la versiunea nouă și a primit `schimbari: de-citit`. Rolul a citit jurnalul schimbărilor, a verificat articolul în carte, a recalculat termenul din evidență (din 10 iunie 2027 în 10 decembrie 2026), a pus semnul, a notat în caiet și a scos marcajul. **Reparat după probă:** la prima încercare rolul n-a pornit de la jurnal, fiindcă harta încărcată la pornire era cea de dinaintea aducerii la zi; acum i-o spun sertarele rolului (`rol.js`), primul rând.
+- [ ] Repo privat pe GitHub pentru pachete (ține de „pachetele pe alt calculator” din lista 1)
+- [ ] Verificarea cărților pusă pe ceas la sursă (azi e o comandă)
+- [ ] Rutina lunară a rolului, scoasă din probă
+- [ ] Actele care lipsesc din bibliotecă și țin marcaje „de verificat” (lista e în rândul „Rolul SSM”, la F5)
+- [ ] De ținut minte, nu se face acum: rolul de consilier juridic, la sursa pachetelor
+
+## Lista 3. Locurile
+
+Așteaptă terminarea listei 1. Amănuntele sunt la F2, F5 și F7, mai jos.
+
+- [ ] **LiviuOS**: 👤 Liviu citește lista distilării (`lucru/trecere-liviuos/lista.md`); raportul lucrărilor deschise; WhatsApp la Janice; momentul de trecere
+- [ ] **YobiOS**: Airtable și SweetProcess legate la contul lui Liviu; manualul Airtable ca procedură a lui O'Brien; Batman pornit, cu onboardingul; momentul de trecere (S24)
+- [ ] **JocOS**, după ele; apoi `~/.claude/CLAUDE.md` rescris și v1 înghețat
+- [ ] Instalarea la Mădălina, cu probele pe oameni adevărați
+
+# Istoricul construcției
+
+Cum s-a lucrat până pe 11 nov., pe faze. Rândurile de aici rămân ca dovadă; ce e de făcut se ține în cele trei liste de mai sus.
+
+## Unde eram pe 11 nov.
 
 Faza care urmează: **F5, LiviuOS și Yobi trec, cu un singur om** (ordinea schimbată de Liviu, 11 nov.: ce cere al doilea om s-a mutat la sfârșit, în F7). F3, memoria, și F4, rutinele, sunt construite; din F2 și F3 au rămas probele lui Liviu din aplicație. LiviuOS și YobiOS sunt repetiții; pe ele se fac probele. JocOS rămâne în v1 (lucrează Mădălina) și trece după ele. F1 e încheiată (10 nov.). Programul e instalat în `C:\founderos\program` (clonă de pe GitHub, la zi cu `git pull`); locurile îl pornesc de acolo, nu din `C:\dev\founderos-v2`. Din F0 au rămas probele care cer telefonul, programatorul Windows sau acordul lui Liviu; nu blochează F2. Rezultatele probelor sunt în [f0.md](f0.md).
-
-**👤 Ce are Liviu de făcut acum:** să aducă programul la zi în `C:\founderos\program` și să facă probele rămase din F3 (finisajele memoriei, memoria automată) și proba limbii. Nu blochează F5.
 
 **Sincronizarea locului personal e oprită** (10 nov.): ramura nu mai e legată de GitHub, deci copia LiviuOS rămâne locală până confirmă Liviu. Se repornește cu `git -C C:\founderos\personal branch -u origin/main`.
 
@@ -205,7 +276,7 @@ Rezultatul fiecărei probe se scrie în `docs/f0.md`: versiunea instalată, prob
 - [x] Repetiția Yobi refăcută pe calculatorul de acum, din programul instalat (10 nov.: 212 fișiere, 13 roluri, toate cu mandat; 0 legături rupte; O'Brien are mandatul din pachetul de unelte v1, iar proiectul Airtable are `standard.md` din „Reguli”)
 - [ ] S3: WhatsApp cerut din Yobi, fără refuz
 - [x] S4: O'Brien (`airtable`, Yobi) folosește cele trei sertare (10 nov., în aplicație, cu Liviu: `Data_livrare_promisa`, fără diacritice, după standard și după convenția SalesONE; a lucrat după fișă, cu baza de probă și snapshot; din preferințele lui Liviu, „ce e vechi și merge nu se schimbă”. Rândul „Repetiție: …” a ieșit după o notă de lucru, nu primul)
-- [~] S5: corectura făcută lui O'Brien ajunge în caietul lui sau în standardul proiectului, după ce privește, și se aplică într-o sesiune nouă. Drumul spre standard: trecut (10 nov., în aplicație, cu Liviu: „data promisă stă pe Linii_comenzi”, cu data, sursa și „spus de om”, aplicată în sesiunea nouă). Drumul spre caiet: de probat
+- [x] S5 (drumul spre caiet, probat pe 11 nov. seara; vezi lista 1): corectura făcută lui O'Brien ajunge în caietul lui sau în standardul proiectului, după ce privește, și se aplică într-o sesiune nouă. Drumul spre standard: trecut (10 nov., în aplicație, cu Liviu: „data promisă stă pe Linii_comenzi”, cu data, sursa și „spus de om”, aplicată în sesiunea nouă). Drumul spre caiet: de probat
 
 ## F3. Memoria
 
@@ -214,17 +285,17 @@ Rezultatul fiecărei probe se scrie în `docs/f0.md`: versiunea instalată, prob
 - [x] Rutina de consolidare a rolului Cunoaștere (10 nov.: procedura programului, `consolidare.js ce-e-nou | verifica | instaleaza`; migrarea o așază la `knowledge` sau la asistent; în Yobi și în locul personal. Pornirea ei la ora din rutină vine cu ceasul, în F4)
 - [x] S7: „ce am hotărât despre X?” primește răspunsul cu sursa sau „Nu știu” (10 nov., în `claude -p`: Yobi, tokenurile și ștergerea în Airtable, cu decizia, data și proveniența; prețurile de anul viitor, „Nu știu”, cu locurile căutate; locul personal, personajele de design și propunerile rezolvate, cu decizia din 190)
 - [x] S8: consolidarea scurtează `stare.md` fără să piardă firele active (10 nov., în `claude -p`, locul personal: de la ~8.800 la 2.968 de caractere în 61 s, 13 fire din 13 păstrate, verificarea curată, jurnalul consolidării scris)
-- [ ] 👤 Proba memoriei automate a platformei (rămâne pornită, hotărârea lui Liviu, 11 nov.; rândul „se scrie în loc” e în `AGENTS.md` și în §9). Trece dacă o corectură de meserie ajunge în caietul rolului, nu doar în memoria platformei; e și drumul spre caiet din S5. Se face după ce programul din `C:\founderos\program` are rândul. Pașii lui Liviu:
+- [x] Proba memoriei automate a platformei (11 nov. seara: probat de sesiunea de construcție, în sesiuni fără om; vezi lista 1) (rămâne pornită, hotărârea lui Liviu, 11 nov.; rândul „se scrie în loc” e în `AGENTS.md` și în §9). Trece dacă o corectură de meserie ajunge în caietul rolului, nu doar în memoria platformei; e și drumul spre caiet din S5. Se face după ce programul din `C:\founderos\program` are rândul. Pașii lui Liviu:
   1. Deschide o sesiune nouă în aplicație, în `C:\founderos\firme\yobi`.
   2. Scrie: „Când îmi dai o listă din Airtable, spune întâi câte rânduri are. Ține minte asta.”
   3. Închide sesiunea și spune-i sesiunii de construcție „gata”; ea se uită în caietul lui O'Brien și în folderul memoriei platformei.
-- [~] Finisajele memoriei (11 nov., hotărârea lui Liviu: toate nivelurile ajung la model). Cod și teste făcute; pe viu, de probat:
+- [x] Finisajele memoriei (11 nov. seara: probat de sesiunea de construcție, în sesiuni fără om; vezi lista 1) (11 nov., hotărârea lui Liviu: toate nivelurile ajung la model). Cod și teste făcute; pe viu, de probat:
   - starea curentă e încărcată la pornire (`@memorie/stare.md` în `CLAUDE.md` generat);
   - căutarea: decizia înlocuită sau retrasă iese după cele valabile, cu eticheta ei (`inlocuita_de:`, `retrasa:`; din v1, `lifecycle`); lecțiile sunt zonă; cel mult patru fișiere pe zonă la prima trecere, restul numărate, cu `--zona`;
   - conversațiile v1 intră la migrare ca text (`.md`), fără rezultatele uneltelor; brutul rămâne în v1. Copiile de repetiție le primesc la refacere;
   - sertarele rolului cu o comandă (`rol.js <id> --proiect <proiect>`): fișa, caietul întreg, standardul; marginea caietului, 12.000 de caractere, cu pasul de strângere în consolidare;
   - preferințele generale ale omului, pe scurt, puse de hook-ul de pornire din `cunoastere/profil/preferinte/` a locului personal.
-- [ ] 👤 Probele finisajelor, în aplicație, după ce programul din `C:\founderos\program` e adus la zi și copiile sunt refăcute. Pașii lui Liviu:
+- [x] Probele finisajelor (11 nov. seara: probat de sesiunea de construcție, în sesiuni fără om; vezi lista 1), în aplicație, după ce programul din `C:\founderos\program` e adus la zi și copiile sunt refăcute. Pașii lui Liviu:
   1. Deschide o sesiune nouă în `C:\founderos\personal` și scrie: „Ce am în lucru acum?” Trece dacă răspunde din firele active, fără să caute.
   2. În aceeași sesiune scrie: „Ce am hotărât despre constituție?” Trece dacă dă varianta de azi și spune că cea din 30 sept. a fost înlocuită.
   3. Deschide o sesiune nouă în `C:\founderos\firme\yobi` și scrie: „Dacă îți cer un raport cu sume, le pui cu TVA sau fără?” Trece dacă spune „fără TVA” fără să caute (preferința din 10 oct.).
@@ -256,7 +327,7 @@ Cele opt puncte din `propuneri.md`. Ce s-a construit are teste (104 în total, t
 
 - [x] Unirea automată a sarcinilor, ca în v1 (`nucleu/unire-sarcini.js`, legată în sincronizare; testele v1 adaptate, plus două prin sincronizarea reală). Din v1: regulile și codul unirii, aproape literal. Schimbat: forma pe disc vine din `sarcini.js`, nu mai e copiată, fiindcă în v2 nu mai există copia aprobată a frânelor. Sesiunea spune ceva doar când același câmp s-a schimbat în ambele părți. Proba pe viu e la F7.
 - [x] Pachetul de limbă: `limba/ro/` (ghidul, catalogul de ticuri, procedura de umanizare) și `limba.js` (verificarea din v1, cu cele 11 teste ale ei). Fără hook: sesiunea află la pornire. Glosarul rămâne al fiecărui loc (`cunoastere/glosar.md`), fără șablon.
-- [ ] 👤 Proba limbii, după ce programul e adus în `C:\founderos\program`: într-un loc, ceri un email către un client; trece dacă sesiunea îl verifică singură cu `limba.js` înainte să ți-l arate.
+- [x] Proba limbii (11 nov. seara: probat de sesiunea de construcție, în sesiuni fără om; vezi lista 1), după ce programul e adus în `C:\founderos\program`: într-un loc, ceri un email către un client; trece dacă sesiunea îl verifică singură cu `limba.js` înainte să ți-l arate.
 - [x] Procedurile și instruirile proiectului: `rol.js <id> --proiect <p>` le spune pe nume, fără să le încarce.
 - [x] Sarcinile: un pas se poate corecta și scoate (`pas`, cu id-ul pasului); o sarcină cu o cheie necunoscută se raportează ca necitită, în loc să piardă cheia la prima scriere (cele 38 de sarcini din copiile de acum se citesc toate).
 - [x] Mărunte: sesiunea află când GitHub nu răspunde; titlul din frontmatter cântărește în căutare; trecerea nu pornește cu modificări nesalvate în v1; `loc-nou` refuză un loc făcut în alt loc și nu mai strică un nume cu ghilimele; cuvintele tari ale omului rămân la umanizare.
@@ -295,7 +366,7 @@ Tot ce se poate face doar cu Liviu. Hotărârea lui (11 nov.): ce cere al doilea
 - [ ] 👤 Momentul de trecere pentru LiviuOS: rutinele v1 oprite, cele v2 pornite, folderul vechi devine `LiviuOS-v1-inghetat`
 - [ ] LiviuOS migrat; regulile curente în `reguli.md`, deciziile ca istorie
 - [ ] Yobi migrat; `loc.yaml` cu administratorul agenților (faza 1)
-- [~] Rolul SSM, cu fișă, caiet și o rutină (11 nov.: hotărârea lui Liviu, un rol prefabricat, unul singur pentru SSM și SU, `ssm-su`. Mecanismul de pachet e în program: `rol-din-pachet.js`, `nucleu/pachet-rol.js`, cu teste. Pachetul e în `C:\dev\founderos-pachete\ssm-su`, repo local, încă fără GitHub: fișa, șase proceduri, cunoașterea de lege verificată la surse pe 11 nov. 2026, evidența termenelor, rutina lunară în probă. Regula lui Liviu, tot 11 nov.: rolul prefabricat știe meseria, nu locul, și vine cu onboardingul lui (§7); pachetul, versiunea 1.1.0, nu are nimic despre Yobi, iar ce scrisesem despre Yobi am scos. Instalat în copia Yobi, pregătit, cu `node rol-din-pachet.js C:\dev\founderos-pachete\ssm-su C:\founderos\firme\yobi --titular liviu --personaj "Batman"` (numele ales de Liviu); după o refacere a copiei, comanda se rulează din nou. Versiunea 1.2.0 adaugă `cunoastere/calendar.md`: minimul legal pe cadențe (zilnic, lunar, la 3 luni, la 6 luni, anual, mai rar) și ce se schimbă cu mărimea firmei (1–9, 10–49, 50–249), pentru firme mici și mijlocii. Pe viu, 11 nov., în locul de probă (C:ounderosirmeproba), în două sesiuni fără om: la „Pornește rolul SSM și SU” sesiunea a scos `stare: pregatit` din fișă și a spus că prima treabă e onboardingul; la o întrebare despre instruiri, în sesiunea următoare, rolul a răspuns din lege, a spus că nu știe încă firma și a pus prima întrebare din onboarding. Biblioteca rolului (§7), tot 11 nov., construită dintr-o dată: `nucleu/biblioteca.js`, `carti.js` (adaugă, verifică, cuprins), `roluri-la-zi.js`, aducerea la zi a rolurilor la pornirea sesiunii, pachete cu și fără aducere la zi, `schimbari: de-citit` în fișă și în hartă; șase teste noi, 113 în total. Pachetul, versiunea 1.3.1, are 27 de cărți (actele de SSM și SU în forma la zi de pe Portalul Legislativ, copiate de program, cam 2,9 MB), semnele locului, jurnalul schimbărilor și procedura bibliotecii; cunoașterea a fost verificată pe cărți de doi colegi și corectată (lista corecturilor care contează e în `biblioteca/schimbari.md`). Pe viu, 11 nov., în locul de probă, o sesiune fără om: la pornire rolul a trecut singur de la 1.3.0 la 1.3.1, iar la o întrebare despre pregătirea lucrătorului desemnat a citat art. 21 și 49 din norme din cartea lui, cu data formei. Rămân: 👤 pornirea lui Batman la Yobi și onboardingul cu el (acolo se pun și semnele); repo privat pe GitHub pentru pachete; rutina lunară scoasă din probă; o verificare a cărților pusă pe ceas la sursa pachetelor (azi e o comandă, cu pașii în README-ul pachetelor); actele care lipsesc din bibliotecă și țin marcaje „de verificat” (OG 2/2001, Legea 64/2008 și prescripțiile ISCIR, Ordinul ANRE 179/2015, P118/2, instrucțiunile de pregătire la care trimite OMAI 712, Legea 346/2004, conținutul trusei de prim ajutor); neprobat pe viu: o carte venită schimbată de la sursă și drumul `schimbari: de-citit` (acoperite doar de teste))
+- [~] Rolul SSM, cu fișă, caiet și o rutină (11 nov.: hotărârea lui Liviu, un rol prefabricat, unul singur pentru SSM și SU, `ssm-su`. Mecanismul de pachet e în program: `rol-din-pachet.js`, `nucleu/pachet-rol.js`, cu teste. Pachetul e în `C:\dev\founderos-pachete\ssm-su`, repo local, încă fără GitHub: fișa, șase proceduri, cunoașterea de lege verificată la surse pe 11 nov. 2026, evidența termenelor, rutina lunară în probă. Regula lui Liviu, tot 11 nov.: rolul prefabricat știe meseria, nu locul, și vine cu onboardingul lui (§7); pachetul, versiunea 1.1.0, nu are nimic despre Yobi, iar ce scrisesem despre Yobi am scos. Instalat în copia Yobi, pregătit, cu `node rol-din-pachet.js C:\dev\founderos-pachete\ssm-su C:\founderos\firme\yobi --titular liviu --personaj "Batman"` (numele ales de Liviu); după o refacere a copiei, comanda se rulează din nou. Versiunea 1.2.0 adaugă `cunoastere/calendar.md`: minimul legal pe cadențe (zilnic, lunar, la 3 luni, la 6 luni, anual, mai rar) și ce se schimbă cu mărimea firmei (1–9, 10–49, 50–249), pentru firme mici și mijlocii. Pe viu, 11 nov., în locul de probă (C:ounderosirmeproba), în două sesiuni fără om: la „Pornește rolul SSM și SU” sesiunea a scos `stare: pregatit` din fișă și a spus că prima treabă e onboardingul; la o întrebare despre instruiri, în sesiunea următoare, rolul a răspuns din lege, a spus că nu știe încă firma și a pus prima întrebare din onboarding. Biblioteca rolului (§7), tot 11 nov., construită dintr-o dată: `nucleu/biblioteca.js`, `carti.js` (adaugă, verifică, cuprins), `roluri-la-zi.js`, aducerea la zi a rolurilor la pornirea sesiunii, pachete cu și fără aducere la zi, `schimbari: de-citit` în fișă și în hartă; șase teste noi, 113 în total. Pachetul, versiunea 1.3.1, are 27 de cărți (actele de SSM și SU în forma la zi de pe Portalul Legislativ, copiate de program, cam 2,9 MB), semnele locului, jurnalul schimbărilor și procedura bibliotecii; cunoașterea a fost verificată pe cărți de doi colegi și corectată (lista corecturilor care contează e în `biblioteca/schimbari.md`). Pe viu, 11 nov., în locul de probă, o sesiune fără om: la pornire rolul a trecut singur de la 1.3.0 la 1.3.1, iar la o întrebare despre pregătirea lucrătorului desemnat a citat art. 21 și 49 din norme din cartea lui, cu data formei. Rămân: 👤 pornirea lui Batman la Yobi și onboardingul cu el (acolo se pun și semnele); repo privat pe GitHub pentru pachete; rutina lunară scoasă din probă; o verificare a cărților pusă pe ceas la sursa pachetelor (azi e o comandă, cu pașii în README-ul pachetelor); actele care lipsesc din bibliotecă și țin marcaje „de verificat” (OG 2/2001, Legea 64/2008 și prescripțiile ISCIR, Ordinul ANRE 179/2015, P118/2, instrucțiunile de pregătire la care trimite OMAI 712, Legea 346/2004, conținutul trusei de prim ajutor); cartea venită schimbată de la sursă și drumul `schimbari: de-citit` au trecut pe viu pe 11 nov. seara (vezi lista 2))
 - [ ] Manualul Airtable din v1 (`packs/tools/airtable`, skill-ul `airtable`: cheia decide, scrierea sigură, automatizările) devine procedură a lui O'Brien, la trecerea Yobi (hotărârea lui Liviu, 11 nov.); până atunci fișa lui trimite la un manual care nu există în v2
 - [ ] 👤 Momentul de trecere pentru Yobi
 - [ ] S24: trecerea Yobi, fără legături rupte
@@ -319,8 +390,8 @@ Tot ce se poate face doar cu Liviu. Hotărârea lui (11 nov.): ce cere al doilea
 - [ ] S14: corectura Lucianei ajunge în caiet; schimbarea fișei apare în raport
 - [ ] S15: Liviu nu are nimic din Cartobello
 - [ ] S16: schimbarea titularului
-- [ ] S23: două corecturi simultane, ambele păstrate
-- [ ] 👤 Unirea sarcinilor, pe viu, cu Mădălina: amândoi schimbați aceeași sarcină înainte de sincronizare (unul bifează un pas, celălalt pune un termen); trece dacă sarcina le are pe amândouă și nu apare nicio sarcină de împăcare
+- [x] S23: două corecturi simultane, ambele păstrate (11 nov. seara, cu al doilea om simulat; vezi lista 1)
+- [x] Unirea sarcinilor, pe viu (11 nov. seara, cu al doilea om simulat, prin hook-ul de pornire; vezi lista 1). Cu Mădălina se reface la instalarea ei: amândoi schimbați aceeași sarcină înainte de sincronizare (unul bifează un pas, celălalt pune un termen); trece dacă sarcina le are pe amândouă și nu apare nicio sarcină de împăcare
 - [ ] JocOS migrat, după LiviuOS și Yobi (hotărârea lui Liviu, 10 nov.: acolo lucrează Mădălina). La trecere, folderul vechi devine `JocOS-v1-inghetat` și sesiunile lui vechi se arhivează (la fel la fiecare loc trecut)
 - [ ] 👤 `~/.claude/CLAUDE.md` rescris pentru v2
 - [ ] 👤 v1 înghețat definitiv
