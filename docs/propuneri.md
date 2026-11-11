@@ -12,7 +12,7 @@ Ideile care ar schimba specificația, câte un rând: data, propunerea, de ce. N
 **Din comparația cu v1 (11 nov.; tabelul e în [progres](progres.md)): hotărâte de Liviu pe 11 nov., seara.** Ce s-a construit e în progres, la „Hotărârile lui Liviu pe lista din comparație”.
 
 1. **Copia în afara GitHub și restaurarea: amânată** („nu e cazul acum, mai încolo”). v2 nu are niciun cod de backup: totul stă pe GitHub și pe calculator, iar transcrierile întregi din `C:\founderos\arhiva\`, pe un singur calculator. Donatorul e `backup-bundle.js` din v1. Rămâne S19.
-2. **Manualul Airtable: aprobat**, ca procedură a lui O'Brien la trecerea Yobi (rând în progres, la F7).
+2. **Manualul Airtable: aprobat**, ca procedură a lui O'Brien la trecerea Yobi (rând în progres, la F5).
 3. **Unirea automată a sarcinilor: aprobată și construită**, ca în v1 („nu am nevoie de sarcini multe fără rost”); în specificație, §9.
 4. **Pachetul de limbă: aprobat și construit** (Liviu: „cred că ne-ar folosi”), ca parte a programului, fără hook; în specificație, §9 și §15.
 5. **Procedurile și instruirile de proiect: făcut**, prin `rol.js`; `AGENTS.md` rămâne la o pagină.

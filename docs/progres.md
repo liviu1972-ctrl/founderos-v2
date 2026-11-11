@@ -15,7 +15,7 @@ Ce e de făcut și ce s-a făcut, după [specificație](specificatie.md). Un sin
 
 ## Unde suntem
 
-Faza care urmează: **F5, locul lui Liviu trece** (ordinea schimbată de Liviu, 11 nov.: ce cere al doilea om s-a mutat la sfârșit, în F7). F3, memoria, și F4, rutinele, sunt construite; din F2 și F3 au rămas probele lui Liviu din aplicație. LiviuOS și YobiOS sunt repetiții; pe ele se fac probele. JocOS rămâne în v1 (lucrează Mădălina) și trece după ele. F1 e încheiată (10 nov.). Programul e instalat în `C:\founderos\program` (clonă de pe GitHub, la zi cu `git pull`); locurile îl pornesc de acolo, nu din `C:\dev\founderos-v2`. Din F0 au rămas probele care cer telefonul, programatorul Windows sau acordul lui Liviu; nu blochează F2. Rezultatele probelor sunt în [f0.md](f0.md).
+Faza care urmează: **F5, LiviuOS și Yobi trec, cu un singur om** (ordinea schimbată de Liviu, 11 nov.: ce cere al doilea om s-a mutat la sfârșit, în F7). F3, memoria, și F4, rutinele, sunt construite; din F2 și F3 au rămas probele lui Liviu din aplicație. LiviuOS și YobiOS sunt repetiții; pe ele se fac probele. JocOS rămâne în v1 (lucrează Mădălina) și trece după ele. F1 e încheiată (10 nov.). Programul e instalat în `C:\founderos\program` (clonă de pe GitHub, la zi cu `git pull`); locurile îl pornesc de acolo, nu din `C:\dev\founderos-v2`. Din F0 au rămas probele care cer telefonul, programatorul Windows sau acordul lui Liviu; nu blochează F2. Rezultatele probelor sunt în [f0.md](f0.md).
 
 **👤 Ce are Liviu de făcut acum:** să aducă programul la zi în `C:\founderos\program` și să facă probele rămase din F3 (finisajele memoriei, memoria automată) și proba limbii. Nu blochează F5.
 
@@ -201,7 +201,7 @@ Rezultatul fiecărei probe se scrie în `docs/f0.md`: versiunea instalată, prob
 - [x] Repetiția YobiOS în `C:\founderos\firme\yobi`, locală, fără GitHub (10 nov.: 220 de fișiere, 13 roluri ale firmei gata de chemat, 0 legături rupte de migrare). Refacerea ia firma de la capăt
 - [x] Sesiunea dintr-un loc de repetiție începe cu „Repetiție: ce lucrezi aici se pierde la refacerea copiei.” (10 nov., pe viu în Yobi)
 - [ ] Trecerea LiviuOS: în F5, după rutine (F4), WhatsApp și telefon
-- [ ] Trecerea YobiOS: în F7, după Airtable și SweetProcess ca servere MCP ale lui Liviu și după instalarea la Mădălina
+- [ ] Trecerea YobiOS: în F5, după Airtable și SweetProcess ca servere MCP ale lui Liviu; Mădălina o primește la instalarea ei (F7)
 - [x] Repetiția Yobi refăcută pe calculatorul de acum, din programul instalat (10 nov.: 212 fișiere, 13 roluri, toate cu mandat; 0 legături rupte; O'Brien are mandatul din pachetul de unelte v1, iar proiectul Airtable are `standard.md` din „Reguli”)
 - [ ] S3: WhatsApp cerut din Yobi, fără refuz
 - [x] S4: O'Brien (`airtable`, Yobi) folosește cele trei sertare (10 nov., în aplicație, cu Liviu: `Data_livrare_promisa`, fără diacritice, după standard și după convenția SalesONE; a lucrat după fișă, cu baza de probă și snapshot; din preferințele lui Liviu, „ce e vechi și merge nu se schimbă”. Rândul „Repetiție: …” a ieșit după o notă de lucru, nu primul)
@@ -284,9 +284,9 @@ Cele opt puncte din `propuneri.md`. Ce s-a construit are teste (104 în total, t
 - [x] S21: oră fără nimic scadent, 0 tokeni (11 nov., pe viu: după mutarea sarcinii în `C:\founderos\personal`, bătaia de la 08:06 a fost oprită de frână, cu 0 rutine scadente, fără nicio transcriere nouă în locul personal)
 - [x] S22: recuperarea după două zile cu desktopul oprit, o singură rulare (11 nov., la teste; pe viu, mai încolo)
 
-## F5. Locul lui Liviu trece
+## F5. LiviuOS și Yobi trec, cu un singur om
 
-Tot ce se poate face cu un singur om. Hotărârea lui Liviu (11 nov.): ce cere al doilea om s-a mutat în F7, fiindcă Mădălina nu poate ajuta acum. Yobi rămâne repetiție până atunci: acolo lucrează amândoi, deci firma nu trece cu un singur om.
+Tot ce se poate face doar cu Liviu. Hotărârea lui (11 nov.): ce cere al doilea om s-a mutat în F7, fiindcă Mădălina nu poate ajuta acum. Yobi trece totuși aici, cu Liviu ca singur om: pe el verifică Liviu cum se lucrează într-o firmă, în afara locului personal. Mădălina primește Yobi la instalarea ei, în F7.
 
 - [ ] Distilarea deciziilor active și a lecțiilor (130 și 28 în LiviuOS), cu listă: fiecare ajunge într-un loc numit (regulament, o fișă, un caiet, un standard) sau e marcată „istorie, fără regulă azi”. 👤 Liviu citește lista înainte să se scrie ceva
 - [ ] Rutinele LiviuOS din v1, rescrise ca rutine v2, cu lista lor: ce face fiecare, ce rol o rulează, ce se păstrează și ce se lasă
@@ -294,6 +294,11 @@ Tot ce se poate face cu un singur om. Hotărârea lui Liviu (11 nov.): ce cere a
 - [ ] WhatsApp-ul la `personal-asistent` (rândul din F2) și S3
 - [ ] 👤 Momentul de trecere pentru LiviuOS: rutinele v1 oprite, cele v2 pornite, folderul vechi devine `LiviuOS-v1-inghetat`
 - [ ] LiviuOS migrat; regulile curente în `reguli.md`, deciziile ca istorie
+- [ ] Yobi migrat; `loc.yaml` cu administratorul agenților (faza 1)
+- [ ] Rolul SSM, cu fișă, caiet și o rutină
+- [ ] Manualul Airtable din v1 (`packs/tools/airtable`, skill-ul `airtable`: cheia decide, scrierea sigură, automatizările) devine procedură a lui O'Brien, la trecerea Yobi (hotărârea lui Liviu, 11 nov.); până atunci fișa lui trimite la un manual care nu există în v2
+- [ ] 👤 Momentul de trecere pentru Yobi
+- [ ] S24: trecerea Yobi, fără legături rupte
 - [ ] Rutina lunară de securitate
 - [ ] Ghidul de instalare la o firmă nouă
 - [ ] S18: firmă nouă instalată din șabloane
@@ -306,13 +311,9 @@ Tot ce se poate face cu un singur om. Hotărârea lui Liviu (11 nov.): ce cere a
 
 ## F7. Mai mulți oameni și încheierea
 
-- [ ] Yobi migrat; `loc.yaml` cu administratorul agenților (faza 1)
-- [ ] Rolul SSM, cu fișă, caiet și o rutină
 - [ ] Ghidul scurt de instalare pentru un om nou
 - [ ] Onboarding-ul unui om nou, preluat din v1 ca procedură a asistentului
-- [ ] Manualul Airtable din v1 (`packs/tools/airtable`, skill-ul `airtable`: cheia decide, scrierea sigură, automatizările) devine procedură a lui O'Brien, la trecerea Yobi (hotărârea lui Liviu, 11 nov.); până atunci fișa lui trimite la un manual care nu există în v2
 - [ ] 👤 Instalarea pe calculatorul Mădălinei, după ghid
-- [ ] 👤 Momentul de trecere pentru Yobi
 - [ ] S12: același răspuns SSM pentru Liviu și Mădălina
 - [ ] S13: Seneca, cu aceiași conectori, în Yobi și în Cartobello
 - [ ] S14: corectura Lucianei ajunge în caiet; schimbarea fișei apare în raport
@@ -320,7 +321,6 @@ Tot ce se poate face cu un singur om. Hotărârea lui Liviu (11 nov.): ce cere a
 - [ ] S16: schimbarea titularului
 - [ ] S23: două corecturi simultane, ambele păstrate
 - [ ] 👤 Unirea sarcinilor, pe viu, cu Mădălina: amândoi schimbați aceeași sarcină înainte de sincronizare (unul bifează un pas, celălalt pune un termen); trece dacă sarcina le are pe amândouă și nu apare nicio sarcină de împăcare
-- [ ] S24: trecerea Yobi, fără legături rupte
 - [ ] JocOS migrat, după LiviuOS și Yobi (hotărârea lui Liviu, 10 nov.: acolo lucrează Mădălina). La trecere, folderul vechi devine `JocOS-v1-inghetat` și sesiunile lui vechi se arhivează (la fel la fiecare loc trecut)
 - [ ] 👤 `~/.claude/CLAUDE.md` rescris pentru v2
 - [ ] 👤 v1 înghețat definitiv

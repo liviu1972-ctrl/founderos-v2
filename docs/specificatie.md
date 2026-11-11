@@ -631,7 +631,7 @@ Problema: regulile, hook-urile și rolurile v1 guvernează orice sesiune pornit�
    - În locurile de repetiție nu pornește nicio rutină.
    - O firmă de repetiție rămâne locală, fără repo pe GitHub, până la trecere. Fișierele cu chei nu se copiază.
    - Trecerea unui loc vine când v2 acoperă ce folosește omul acolo. Atunci migrarea se face din nou, din ultima stare v1, cu istoricul Git, iar marca de repetiție dispare.
-   - LiviuOS (în `C:\founderos\personal`) și YobiOS (în `C:\founderos\firme\yobi`) sunt repetiții din 10 nov. LiviuOS trece în F5, după rutine (F4), WhatsApp și telefon. YobiOS trece în F7, după Airtable și SweetProcess ca servere MCP ale omului și după instalarea la Mădălina: amândoi lucrează acolo, deci firma nu trece cu un singur om.
+   - LiviuOS (în `C:\founderos\personal`) și YobiOS (în `C:\founderos\firme\yobi`) sunt repetiții din 10 nov. LiviuOS trece în F5, după rutine (F4), WhatsApp și telefon. YobiOS trece tot în F5, după Airtable și SweetProcess ca servere MCP ale omului, cu Liviu ca singur om (hotărârea lui, 11 nov.: pe Yobi verifică el cum se lucrează într-o firmă, în afara locului personal). Mădălina primește Yobi la instalarea ei, în F7; până atunci, în Yobi lucrează doar Liviu.
 
 **Ce nu face sesiunea de construcție:**
 
@@ -676,20 +676,20 @@ Fiecare fază se încheie când scenariile ei trec pe calea reală, cu Liviu la 
 - *S21.* Într-o oră fără nimic scadent, ceasul bate, iar frâna oprește mesajul înainte de model: 0 tokeni.
 - *S22.* După două zile cu desktopul oprit, o rutină rulează o singură dată, pe starea de acum.
 
-**F5. Locul lui Liviu trece.** Tot ce se poate face cu un singur om (hotărârea lui Liviu, 11 nov.: ce cere al doilea om s-a mutat în F7, fiindcă Mădălina nu poate ajuta acum). Migrarea LiviuOS (cel mai greu: 190 de decizii devin istorie, regulile curente încap în `reguli.md`); rutinele lui din v1, rescrise ca rutine v2; rutina lunară de securitate; ghidul de instalare la o firmă nouă.
+**F5. LiviuOS și Yobi trec, cu un singur om.** Tot ce se poate face doar cu Liviu (hotărârea lui, 11 nov.: ce cere al doilea om s-a mutat în F7, fiindcă Mădălina nu poate ajuta acum; Yobi trece totuși aici, ca Liviu să verifice lucrul într-o firmă). Migrarea Yobi, cu Liviu ca administrator al agenților; migrarea LiviuOS (cel mai greu: 190 de decizii devin istorie, regulile curente încap în `reguli.md`); rutinele lui din v1, rescrise ca rutine v2; rutina lunară de securitate; ghidul de instalare la o firmă nouă.
 - *S18.* O firmă nouă, fictivă, se instalează din șabloane, fără nimic din LiviuOS.
+- *S24.* Trecerea Yobi: după momentul de trecere, rutinele v1 ale Yobi sunt oprite, cele v2 pornite, iar verificarea legăturilor din repo-ul nou nu găsește nimic rupt.
 
 **F6. Fața și telefonul** (opțional, la cererea lui Liviu). Puntea peste structura v2; pornirea și urmărirea unei sesiuni de pe telefon.
 - *S17.* Un om netehnic creează o sarcină și o dă unui rol din Punte, fără să scrie o comandă.
 
-**F7. Mai mulți oameni și încheierea.** Migrarea Yobi; instalarea la Mădălina, făcută de un admin, după un ghid scurt. Pentru un om nou, care nu are nimic strâns în v1, se preia onboarding-ul din v1 ca procedură a asistentului (donatori: skills `os-onboard` și `dna-ingest`, `tools/lib/quiz-voce.js`): reprize scurte, sursele citite întâi, vocea omului. Rezultatul stă în stratul omului și merge cu el în orice firmă. La sfârșit: migrarea JocOS și înghețarea definitivă a v1.
+**F7. Mai mulți oameni și încheierea.** Instalarea la Mădălina, făcută de un admin, după un ghid scurt. Pentru un om nou, care nu are nimic strâns în v1, se preia onboarding-ul din v1 ca procedură a asistentului (donatori: skills `os-onboard` și `dna-ingest`, `tools/lib/quiz-voce.js`): reprize scurte, sursele citite întâi, vocea omului. Rezultatul stă în stratul omului și merge cu el în orice firmă. La sfârșit: migrarea JocOS și înghețarea definitivă a v1.
 - *S12.* Mădălina și Liviu întreabă același lucru rolul SSM, fiecare de la calculatorul lui, și primesc același răspuns din același caiet.
 - *S13.* Seneca îi face Mădălinei o treabă personală din Yobi și alta din Cartobello, cu aceiași conectori.
 - *S14.* Luciana (standard) corectează rolul SSM: corectura ajunge în caiet. O schimbare a fișei făcută de ea apare în raportul lunar.
 - *S15.* Liviu nu are și nu vede nimic din Cartobello.
 - *S16.* Titularul SSM se schimbă din Luciana în Mădălina printr-o editare a fișei. Rutinele merg mai departe cu același executant, iar excepțiile ajung acum la Mădălina. O rutină care depindea de un acces al Lucianei lasă o sarcină cu ce lipsește, în loc să eșueze în tăcere.
 - *S23.* Liviu și Mădălina corectează în aceeași oră aceeași notă din caietul SSM, fiecare de la calculatorul lui, unul dintre ei fără internet. După sincronizare există ambele corecturi și o sarcină de împăcare; nimic nu s-a pierdut.
-- *S24.* Trecerea Yobi: după momentul de trecere, rutinele v1 ale Yobi sunt oprite, cele v2 pornite, iar verificarea legăturilor din repo-ul nou nu găsește nimic rupt.
 - *S19.* Un loc se restaurează de pe GitHub pe un calculator curat și lucrează.
 
 ## 18. Bugetele și regulile de lucru
