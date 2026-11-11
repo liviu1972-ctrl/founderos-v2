@@ -41,7 +41,13 @@ function reguli(drepturi) {
 // Comenzile programului care doar citesc memoria locului (§9) merg fără fereastră, cu calea programului
 // care rulează, aceeași pe care o dă sesiunii hook-ul de pornire.
 const PROGRAM = unix(path.resolve(__dirname, '..', '..'));
-const CITIRI = [`Bash(node "${PROGRAM}/cauta.js":*)`, `Bash(node "${PROGRAM}/rol.js":*)`,`Bash(node "${PROGRAM}/consolidare.js" ce-e-nou:*)`, `Bash(node "${PROGRAM}/consolidare.js" verifica:*)`];
+// Modelul alege singur shell-ul (pe Windows, de obicei PowerShell), deci fiecare regulă se scrie pentru amândouă.
+// Folderul programului se citește fără fereastră: acolo sunt ghidul de scriere și procedurile programului.
+const COMENZI_CITIRE = ['cauta.js"', 'rol.js"', 'limba.js"', 'consolidare.js" ce-e-nou', 'consolidare.js" verifica'];
+const CITIRI = [
+  ...['Bash', 'PowerShell'].flatMap((shell) => COMENZI_CITIRE.map((c) => `${shell}(node "${PROGRAM}/${c}:*)`)),
+  `Read(//${PROGRAM.replace(/^([A-Za-z]):/, (_, l) => l.toLowerCase())}/**)`,
+];
 
 function citesteDrepturi(personal) {
   const p = path.join(personal, 'drepturi.yaml');
