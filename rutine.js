@@ -78,7 +78,8 @@ function agent(loc, id) {
   try { j = JSON.parse(p.stdout); } catch { throw new Error(`ieșire neașteptată de la Claude Code (cod ${p.status}): ${String(p.stderr || p.stdout).slice(0, 300)}`); }
   const rezultat = String(j.result || '');
   const limita = /hit your (session|usage) limit|usage limit|limita abonamentului/i.test(rezultat);
-  return { rol: l.rol, text: rezultat, limita, refuzate: (j.permission_denials || []).map((d) => d.tool_name), cost: j.total_cost_usd, sesiune: j.session_id || null };
+  const refuzate = (j.permission_denials || []).map((d) => ({ unealta: d.tool_name, intrare: JSON.stringify(d.tool_input || {}).slice(0, 300) }));
+  return { rol: l.rol, text: rezultat, limita, refuzate, cost: j.total_cost_usd, sesiune: j.session_id || null };
 }
 
 // Textul sarcinii programate din aplicație (ca SKILL.md al ceasului v1), pentru locul personal.
@@ -116,7 +117,7 @@ function main(argv) {
   if (cmd === 'agent') {
     const t = tinta(aici, ref);
     const r = agent(t.loc, t.id);
-    return scrie(o, `Rolul ${r.rol} (${path.basename(t.loc)}) a răspuns${r.refuzate.length ? `; refuzate pe loc: ${[...new Set(r.refuzate)].join(', ')}` : ''}${r.limita ? '; a atins limita abonamentului: încheie cu asteapta' : ''}:\n\n${r.text}`, r);
+    return scrie(o, `Rolul ${r.rol} (${path.basename(t.loc)}) a răspuns${r.refuzate.length ? `; refuzate pe loc: ${r.refuzate.map((x) => `${x.unealta} ${x.intrare}`).join('; ')}` : ''}${r.limita ? '; a atins limita abonamentului: încheie cu asteapta' : ''}:\n\n${r.text}`, r);
   }
   if (cmd === 'incheie') {
     const t = tinta(aici, ref);

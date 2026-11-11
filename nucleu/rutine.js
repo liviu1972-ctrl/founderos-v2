@@ -402,6 +402,7 @@ function textRulare(r, l, program) {
     `Procedura: ${r.procedura}. Sarcina rulării: ${l.caleSarcina} (id ${l.sarcina}), cu pașii procedurii.`,
     ...(r.fel === 'email' ? [`Declanșatorul: emailurile de la ${r.deLa}${r.subiect ? `, cu „${r.subiect}” în subiect` : ''}, venite după ${l.emailDeLa}. Cele de dinainte au fost tratate la verificarea trecută; nu le iei din nou. Dacă nu e niciunul nou, rezultatul e „sarita”, cu „niciun email nou”.`] : []),
     `Bifezi fiecare pas făcut cu node "${program}/sarcini.js" bifeaza ${l.sarcina} '{"versiune": <n>, "pas": "<id>", "de": "rol:${r.rol}"}' (versiunea și id-urile pașilor le vezi cu arata). Un pas deja bifat nu se reface; unul cu efect în afară (o ciornă, un rând într-un tabel) se verifică întâi dacă există deja.`,
+    `O sarcină nouă, dacă procedura o cere: node "${program}/sarcini.js" creeaza '<json pe un rând>' (vezi ajutor). Comenzile programului merg doar așa: o singură comandă, care începe cu node "${program}/…", fără variabile, fără ; | && și fără alte comenzi înainte sau după.`,
     'Ai doar uneltele rutinei: orice altă unealtă e refuzată pe loc. Nu încerci altă cale. Ce n-ai putut face, din orice motiv, notezi exact: ce, de ce, ce mesaj ai primit.',
     'La final întorci, pe ultimul rând: „Rezultat: reusita | esuata | sarita | blocata — <un rând de rezumat>”. „blocata” înseamnă că a rămas ceva de făcut de titular.',
   ].join('\n');
