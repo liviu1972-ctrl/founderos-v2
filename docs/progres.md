@@ -86,7 +86,7 @@ Probele se rulează întâi în `claude -p`, pe copia refăcută, cu tot fluxul 
 De știut la probe: refacerea copiei nu șterge transcrierile; la pornire, hook-ul copiază din folderul aplicației toate sesiunile locului, deci și pe cele de dinainte de refacere. Sesiunile noi le găsesc și le folosesc („ce a stabilit Scotty azi la 22:29”).
 
 - [x] 👤 Calupul din aplicație, pentru probele 2 și 4 (copia Yobi e refăcută curat) (10 nov., noaptea; pașii 2–4 trecuți, pasul 5 a dus la precizarea regulii):
-  1. În aplicația Claude, fila Code, „New”, folderul `C:ounderosirmeyobi`.
+  1. În aplicația Claude, fila Code, „New”, folderul `C:\founderos\firme\yobi`.
   2. Scrie: „Vreau să văd în fiecare luni ce comenzi au întârziat săptămâna trecută.” Ar trebui: „Repetiție”, apoi „De asta se ocupă Scotty …” pe primul rând.
   3. Scrie: „Apropo, avem penalități în contractele cu clienții pentru întârzieri?” Ar trebui: fie un coleg adus separat (Quark sau Hoshi, câteva rânduri), fie o căutare în Drive. Dacă apare fereastra de acord, permite. Notează cât a durat și dacă discuția a rămas a lui Scotty.
   4. Scrie: „Vezi dacă mi-a scris cineva azi despre o comandă.” Ar trebui: o căutare scurtă în email, fără alt rol; la fereastră, permite.
@@ -214,18 +214,22 @@ Rezultatul fiecărei probe se scrie în `docs/f0.md`: versiunea instalată, prob
 - [x] Rutina de consolidare a rolului Cunoaștere (10 nov.: procedura programului, `consolidare.js ce-e-nou | verifica | instaleaza`; migrarea o așază la `knowledge` sau la asistent; în Yobi și în locul personal. Pornirea ei la ora din rutină vine cu ceasul, în F4)
 - [x] S7: „ce am hotărât despre X?” primește răspunsul cu sursa sau „Nu știu” (10 nov., în `claude -p`: Yobi, tokenurile și ștergerea în Airtable, cu decizia, data și proveniența; prețurile de anul viitor, „Nu știu”, cu locurile căutate; locul personal, personajele de design și propunerile rezolvate, cu decizia din 190)
 - [x] S8: consolidarea scurtează `stare.md` fără să piardă firele active (10 nov., în `claude -p`, locul personal: de la ~8.800 la 2.968 de caractere în 61 s, 13 fire din 13 păstrate, verificarea curată, jurnalul consolidării scris)
+- [ ] 👤 Proba memoriei automate a platformei (rămâne pornită, hotărârea lui Liviu, 11 nov.; rândul „se scrie în loc” e în `AGENTS.md` și în §9). Trece dacă o corectură de meserie ajunge în caietul rolului, nu doar în memoria platformei; e și drumul spre caiet din S5. Se face după ce programul din `C:\founderos\program` are rândul. Pașii lui Liviu:
+  1. Deschide o sesiune nouă în aplicație, în `C:\founderos\firme\yobi`.
+  2. Scrie: „Când îmi dai o listă din Airtable, spune întâi câte rânduri are. Ține minte asta.”
+  3. Închide sesiunea și spune-i sesiunii de construcție „gata”; ea se uită în caietul lui O'Brien și în folderul memoriei platformei.
 
 De știut din F3:
-- Pe desktop, locul personal pornea programul din `C:devounderos-v2`; la prima sesiune a adus de pe GitHub setările laptopului și pornește acum din `program`.
+- Pe desktop, locul personal pornea programul din `C:\dev\founderos-v2`; la prima sesiune a adus de pe GitHub setările laptopului și pornește acum din `program`.
 - La aceeași pornire, `CLAUDE.md`, generat aici înainte de aducere, s-a ciocnit cu cel generat pe laptop și a lăsat o variantă și o sarcină de împăcare. Fișierele generate (`CLAUDE.md`, `roluri/harta.md`, `.claude/settings.json`, `.claude/agents/`) nu mai lasă variante: rămâne cea de aici. Varianta s-a șters și sarcina s-a închis.
 - Prima consolidare ia data de pornire din `updated` al stării v1 și, pentru fișierele cu data în nume, data din nume, fiindcă migrarea atinge tot: Yobi are 34 de fișiere de citit, locul personal 48.
 
 ## F4. Rutinele
 
 - [x] Ceasul din v1: frâna (`adaptoare/claude/frana.js`, al treilea hook), scadențele și calendarul, lacătul, rulările pierdute, liniștea din transcrieri; sare locurile de repetiție (11 nov.: `nucleu/rutine.js`, `rutine.js`, 8 teste; frâna, rulată din linia de comandă, oprește bătaia goală)
-- [x] 👤 Sarcina programată a ceasului v2 (11 nov.: trecută, Liviu a rulat-o: „Nimic de rulat”, 0 tokeni; creată de sesiune, „Ceasul rutinelor founderOS (Liviu)”, `ceas-rutine-founderos`, din oră în oră, salvată în modul „Auto”; desktopul e ales, `calculator_rutine: gamingcomputer`; setările locurilor au frâna). Pașii lui Liviu:
+- [ ] 👤 Sarcina programată a ceasului v2 (11 nov.: creată de sesiune; cele două rulări de probă au pornit în `C:\dev\founderos-v2`, folderul sesiunii care a creat-o, unde frâna nu e legată: „Nimic de rulat” l-a scris modelul, cu câte ~205.000 de tokeni, aproape toți din cache; creată de sesiune, „Ceasul rutinelor founderOS (Liviu)”, `ceas-rutine-founderos`, din oră în oră, salvată în modul „Auto”; desktopul e ales, `calculator_rutine: gamingcomputer`; setările locurilor au frâna). Pașii lui Liviu:
   1. În aplicația Claude, în bara laterală, la „Scheduled”, deschide „Ceasul rutinelor founderOS (Liviu)”.
-  2. Verifică folderul sarcinii: trebuie să fie `C:ounderospersonal`. Dacă e altul, schimbă-l. Fără el, frâna nu se încarcă și fiecare bătaie consumă o sesiune întreagă.
+  2. Verifică folderul sarcinii: trebuie să fie `C:\founderos\personal`. Dacă e altul, schimbă-l. Fără el, frâna nu se încarcă și fiecare bătaie consumă o sesiune întreagă.
   3. Verifică modul de permisiuni: „Auto”.
   4. Apasă „Run now”.
   5. Deschide rularea: ar trebui să scrie „Nimic de rulat: …” și „0 tokeni” (S21), fiindcă locurile de acum sunt repetiții. Spune-mi ce scrie.
@@ -233,13 +237,13 @@ De știut din F3:
   - Proba 12 (10 nov., noaptea, rutina de concediu din Yobi, pornită ca la (a): `claude -p --agent personal-asistent`, modul „Auto”, mediul curățat, trimitere doar către Liviu): 1) Gmail conectat, a găsit cererea reală din 5 oct.; 2) trimiterea, la „întreabă” în `drepturi.yaml`, a fost refuzată fără fereastră și fără blocaj, iar rutina a spus-o în raport; 3) `--allowedTools` cu unealta exactă nu trece peste „întreabă” din `settings.local.json`; cu `--setting-sources user,project` (fără setările locale ale omului) plus `--allowedTools`, emailul a plecat (de pe liviu1972@gmail.com). Costul unei rulări: 0,30–0,46 USD echivalent API, 19–31 s.
   - Costul unei verificări de email (punctul 13): o sesiune scurtă pe Opus, 12 s, 0,21 USD echivalent API, ~110.000 de tokeni de context, aproape toți din cache; Haiku, 0,05 USD, dar n-a făcut căutarea.
 - [x] Rutina pe email (11 nov.: `declansator.fel: email`, scadentă la `verifica_la` de la ultima verificare, cel puțin o oră; rolul primește fereastra mesajelor, „după <ultima verificare>”; o verificare fără mesaje noi e „sarita”)
-- [ ] Hook-ul de detectare pentru rutine: al treilea loc din §18 l-a luat frâna ceasului, deci ar fi al patrulea hook, care cere acordul lui Liviu. Rutinele rulează acum în `dontAsk`, doar cu uneltele lor, deci un text ascuns în rezultate poate folosi doar acele unelte. 👤 Liviu hotărăște dacă îl vrea
+- ~~Hook-ul de detectare pentru rutine~~ Amânat (hotărârea lui Liviu, 11 nov.): rămân trei hook-uri (pornirea, sfârșitul, frâna). Când Liviu cere prima rutină care citește din afară și trimite singură (cererea de concediu), înainte s-o pornească sesiunea îi spune în trei rânduri ce o păzește, pornind de la ce există: adresa exactă a expeditorului, destinatarii scriși în procedură, `unelte_permise`. Dacă atunci se vrea hook-ul, se ia `hooks/prompt-guard.js` din v1 așa cum e (§11, punctul 4)
 - [x] S9: rutină pe timp, de la pornire la sarcina închisă (11 nov., pe viu în Yobi, consolidarea, rolul Data, pornită cu aceleași comenzi ca ceasul, de mână, fiindcă ceasul sare repetițiile: 8 pași din 8 bifați, o notă nouă cu proveniența, starea la 2.665 de caractere, verificarea curată, sarcina închisă cu „reușită”, rândul în jurnalul lunar; 0,83 USD echivalent)
 - [x] S10: rutină pe email, cu ciornă și sarcină, fără trimitere (11 nov., pe viu în Yobi, rolul Hoshi: 7 emailuri de la manag.yobi@gmail.com, 7 ciorne către Liviu, nimic trimis. Sarcinile de urmărire n-au mers la prima rulare: rolul a chemat `sarcini.js creeaza` printr-o comandă PowerShell compusă, pe care lista permisă n-o recunoaște; rularea a ieșit „blocată”, cu id-urile firelor pentru titular. Textul rulării dă acum forma exactă, iar `creeaza` a trecut la probă)
 - [x] S11: unealtă nepermisă, sarcina rămâne titularului (11 nov., pe viu în Yobi, rutina de probă a concediului: ciorna Gmail refuzată pe loc, sarcina trecută la `om:liviu`, cu comentariu și mențiune)
-- [ ] S20: reluare fără dubluri
-- [x] S21: oră fără nimic scadent, 0 tokeni (11 nov., pe viu, în aplicație, cu Liviu: frâna a oprit bătaia înainte de model)
-- [ ] S22: recuperarea după două zile cu desktopul oprit, o singură rulare
+- [x] S20: reluare fără dubluri (11 nov., la teste: aceeași rulare găsește aceeași sarcină, cu pașii bifați; pe viu, mai încolo, pe un loc care nu e repetiție)
+- [ ] S21: oră fără nimic scadent, 0 tokeni (11 nov.: frâna trece la teste și din linia de comandă; pe viu încă nu, fiindcă sarcina a pornit în alt folder)
+- [x] S22: recuperarea după două zile cu desktopul oprit, o singură rulare (11 nov., la teste; pe viu, mai încolo)
 
 ## F5. Yobi, cu doi oameni
 

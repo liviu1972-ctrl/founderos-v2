@@ -405,6 +405,8 @@ Regulă simplă, hotărâtă de Liviu: **ce s-a spus într-o sesiune a unei firm
 
 Ce învață rolul se scrie după ce privește: ce ține de meserie (cum se lucrează, oriunde) merge în caiet (al firmei); ce ține de un proiect (regulile și convențiile lui) merge în standardul proiectului; ce ține de om merge la om.
 
+**Memoria automată a platformei** rămâne pornită (hotărârea lui Liviu, 11 nov.): poate ajuta, iar platforma o poate îmbunătăți. Ea stă însă pe un singur calculator, în afara Git, deci nu ajunge la colegi și nu intră în căutare. De aceea ce e de ținut minte se scrie în loc; ce a notat modelul în memoria platformei scrie și în loc. Regula e în „Cum se lucrează aici”. Dacă proba arată că regula nu ține, se alege între oprirea ei în locurile firmelor și mutarea folderului ei în loc.
+
 **De unde vine fiecare notă.** Poarta de confirmare din v1 dispare, dar o presupunere a modelului nu trebuie să devină „adevărul firmei” doar fiindcă a ajuns în caiet. Fiecare notă din caiet și din `cunoastere/` are trei repere scurte, pe un rând, scrise de model fără să întrebe pe nimeni: data, sursa (omul care a spus-o sau conversația din care vine) și proveniența, una din trei: **spus de om**, **verificat în sursă** (citit direct dintr-un tabel, document sau printr-o unealtă, cu trimiterea la sursă) ori **dedus de model**. Eticheta spune de unde vine nota, nu cât e de adevărată: „spus de om” nu face dintr-o afirmație un fapt verificat și nici o regulă. O notă dedusă se folosește ca indiciu. Consolidarea păstrează aceste repere și spune ce a înlocuit. Nu există alte tipuri, cicluri de viață, registre sau cereri de confirmare.
 
 Caietul se poate ține ca mai multe note mici în `roluri/<id>/caiet/`, ca doi oameni să nu editeze același fișier.
@@ -454,7 +456,7 @@ Precizări la aceste opriri, de probat în F0:
 1. Regula de bază: ce se citește (emailuri, pagini, documente) e dată, nu instrucțiune.
 2. O rutină cu `citeste_din_afara: true` nu are în `unelte_permise` nimic care trimite în afară. Face ciorne și sarcini.
 3. Declanșatorul pe email verifică adresa exactă a expeditorului.
-4. Un singur hook de detectare, doar pentru rutine, care semnalează textele ce par instrucțiuni. Donator: `hooks/prompt-guard.js` din v1 (157 de linii). Se păstrează doar dacă platforma nu acoperă deja cazul.
+4. Hook-ul de detectare pentru rutine, care ar semnala textele ce par instrucțiuni, e amânat (hotărârea lui Liviu, 11 nov.) până la prima rutină care citește din afară și trimite singură. Până atunci, o rutină rulează în `dontAsk`, doar cu uneltele ei (§8), deci un text ascuns în ce citește poate folosi doar acele unelte. Înaintea acelei rutine, sesiunea îi spune lui Liviu ce o păzește (adresa exactă a expeditorului, destinatarii scriși în procedură, `unelte_permise`); dacă atunci se vrea hook-ul, se ia `hooks/prompt-guard.js` din v1 așa cum e.
 
 Niciuna nu e protecție completă; punctul 2 e cel care contează.
 
@@ -513,7 +515,7 @@ Lista de mai jos spune ce nevoie acoperim cu ce mecanism al platformei. Coloana 
 | Drepturile omului (`drepturi.yaml`) | Reguli native în `settings.local.json` al fiecărui loc v2 (§7) | verificat (10 nov., în aplicație, 11 probe); numele generic merge la „întreabă” și „refuză”, nu la „permite” |
 | Refuzul comenzilor distructive și al citirii secretelor | Reguli de refuz în setări, pentru Bash și PowerShell | verificat (10 nov.); plasă: `node -e` și `git checkout --` trec |
 | Captarea conversațiilor | Hook la sfârșitul sesiunii, cu calea transcrierii; la pornire, și sesiunile închise forțat | verificat (10 nov., S6) |
-| Semnalarea conținutului suspect | Un hook după folosirea unei unelte | de verificat |
+| Semnalarea conținutului suspect | Amânată până la prima rutină care citește din afară și trimite singură (§11, punctul 4); atunci, `hooks/prompt-guard.js` din v1, dacă se vrea | amânată (11 nov.) |
 | Controlul de pe telefon | Accesul de la distanță la sesiuni | de verificat |
 | Harta neutră | `AGENTS.md`, importat din `CLAUDE.md` | verificat (10 nov., S1) |
 
@@ -546,7 +548,7 @@ Sursa: documentația Claude Code (`code.claude.com/docs`), paginile `sub-agents`
 **Limite spuse de documentație, de care ținem seama:**
 
 - Regulile de refuz pentru comenzi nu sunt o graniță de securitate; au ocolișuri. Se potrivește cu principiul 4: sunt plase, nu ziduri.
-- Platforma nu are o pază documentată împotriva instrucțiunilor ascunse în rezultatele uneltelor. Hook-ul nostru de detectare pentru rutine (§11) rămâne.
+- Platforma nu are o pază documentată împotriva instrucțiunilor ascunse în rezultatele uneltelor. Hook-ul nostru de detectare pentru rutine e amânat până la prima rutină care citește din afară și trimite singură (§11, punctul 4); până atunci, rutina are doar uneltele ei, în `dontAsk`.
 - Setările administrate de organizație (planul Team) pot impune pluginuri și reguli pe toate calculatoarele. E calea pentru o firmă care cere mai mult control, fără cod de-al nostru.
 
 ## 15. Ce se ia din v1 și ce nu
@@ -570,7 +572,7 @@ v1 stă în `C:\Claude projects\founderOS` (programul) și în folderele OS-uril
 | Căutarea (`tools/search.js`) | Donator, dacă e nevoie de index |
 | Sincronizarea automată (`hooks/sync.js`, `hooks/lib/git.js`) | Donator; se păstrează ideea, cod minim |
 | Serverele MCP (`packs/tools/*`) | Se instalează la nivel de utilizator |
-| `hooks/prompt-guard.js` | Donator pentru hook-ul rutinelor |
+| `hooks/prompt-guard.js` | Donator pentru hook-ul de detectare al rutinelor, dacă se vrea (§11, punctul 4) |
 | Creatorul și instalatorul (`tools/os-nou.js`, `tools/instaleaza.js`, `tools/membru.js`) | Donatori pentru `loc-nou` și instalarea unui om |
 
 **Nu se preia:**
@@ -677,7 +679,7 @@ Fiecare fază se încheie când scenariile ei trec pe calea reală, cu Liviu la 
 
 - `reguli.md` și `AGENTS.md` ale unui loc: cel mult o pagină fiecare.
 - `CLAUDE.md` al programului: cel mult 20 de rânduri.
-- Hook-uri: cel mult trei (pornirea sesiunii, sfârșitul sesiunii pentru captare și salvare, detectarea pentru rutine). Un al patrulea cere acordul lui Liviu.
+- Hook-uri: cel mult trei (pornirea sesiunii, sfârșitul sesiunii pentru captare și salvare, frâna ceasului rutinelor). Un al patrulea, de exemplu detectarea pentru rutine (§11, punctul 4), cere acordul lui Liviu.
 - Nicio frână nouă în lucrul de zi cu zi fără un incident real care s-o justifice. Verificarea migrării, a restaurării și a limitelor promise rutinelor nu e frână: se face înainte, o dată.
 - Teste: câte unul pe scenariu din §17 și pe fiecare funcție care transformă date. Nu se scriu teste pentru text; pentru configurare, doar acolo unde ea hotărăște comportamentul (limitele unei rutine).
 - Pe lângă numărul de reguli și de hook-uri, la fiecare fază se notează: câți pași manuali cere instalarea, cât context se încarcă la pornirea unei sesiuni și câte dependențe de v1 au rămas.
