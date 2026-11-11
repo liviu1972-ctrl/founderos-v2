@@ -31,7 +31,9 @@ const SERVER_P = { gmail: 'claude_ai_Gmail', calendar: 'claude_ai_Google_Calenda
 // Uneltele permise ale unei rutine: citirea locului și comenzile programului (sarcina rulării, căutarea) mereu,
 // plus ce numește `unelte_permise`. Un nume necunoscut nu dă nimic.
 function pentruRutina(unelte, program) {
-  const lista = ['Read', 'Glob', 'Grep', `Bash(node "${program}/sarcini.js":*)`, `Bash(node "${program}/cauta.js":*)`];
+  // Pe Windows, rolul cheamă comenzile prin PowerShell la fel de des ca prin Bash (proba ceasului, 11 nov.): ambele.
+  const comenzi = ['sarcini.js', 'cauta.js'].flatMap((c) => ['Bash', 'PowerShell'].map((u) => `${u}(node "${program}/${c}":*)`));
+  const lista = ['Read', 'Glob', 'Grep', ...comenzi];
   for (const x of unelte || []) {
     lista.push(...(FISIERE[x] || []));
     for (const [server, u] of Object.entries(HARTA[x] || {})) if (SERVER_P[server]) lista.push(...u.map((n) => `mcp__${SERVER_P[server]}__${n}`));

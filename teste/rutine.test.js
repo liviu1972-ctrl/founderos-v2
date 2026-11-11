@@ -146,5 +146,5 @@ test('rolul pornește în dontAsk, fără setările locale, doar cu uneltele rut
   assert.ok(permise.includes('Edit') && permise.includes('mcp__claude_ai_Gmail__search_threads'));
   assert.ok(!permise.some((u) => /send_message/.test(u)), 'trimiterea nu e în unelte_permise');
   assert.deepStrictEqual(a.slice(a.indexOf('--disallowedTools') + 1), ['mcp__*__delete_draft', 'mcp__*__delete_label', 'mcp__*__share_file']);
-  assert.deepStrictEqual(pentruRutina(['necunoscuta'], '/p').slice(3), ['Bash(node "/p/sarcini.js":*)', 'Bash(node "/p/cauta.js":*)']);
+  assert.deepStrictEqual(pentruRutina(['necunoscuta'], '/p').slice(3), ['Bash(node "/p/sarcini.js":*)', 'PowerShell(node "/p/sarcini.js":*)', 'Bash(node "/p/cauta.js":*)', 'PowerShell(node "/p/cauta.js":*)']);
 });
