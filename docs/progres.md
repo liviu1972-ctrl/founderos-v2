@@ -17,7 +17,7 @@ Ce e de făcut și ce s-a făcut, după [specificație](specificatie.md). Un sin
 
 Faza care urmează: **F5, locul lui Liviu trece** (ordinea schimbată de Liviu, 11 nov.: ce cere al doilea om s-a mutat la sfârșit, în F7). F3, memoria, și F4, rutinele, sunt construite; din F2 și F3 au rămas probele lui Liviu din aplicație. LiviuOS și YobiOS sunt repetiții; pe ele se fac probele. JocOS rămâne în v1 (lucrează Mădălina) și trece după ele. F1 e încheiată (10 nov.). Programul e instalat în `C:\founderos\program` (clonă de pe GitHub, la zi cu `git pull`); locurile îl pornesc de acolo, nu din `C:\dev\founderos-v2`. Din F0 au rămas probele care cer telefonul, programatorul Windows sau acordul lui Liviu; nu blochează F2. Rezultatele probelor sunt în [f0.md](f0.md).
 
-**👤 Ce are Liviu de făcut acum:** să aducă programul la zi în `C:ounderosprogram` și să facă probele rămase din F3 (finisajele memoriei, memoria automată) și proba limbii. Nu blochează F5.
+**👤 Ce are Liviu de făcut acum:** să aducă programul la zi în `C:\founderos\program` și să facă probele rămase din F3 (finisajele memoriei, memoria automată) și proba limbii. Nu blochează F5.
 
 **Sincronizarea locului personal e oprită** (10 nov.): ramura nu mai e legată de GitHub, deci copia LiviuOS rămâne locală până confirmă Liviu. Se repornește cu `git -C C:\founderos\personal branch -u origin/main`.
 
