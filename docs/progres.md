@@ -151,7 +151,7 @@ Rezultatul fiecărei probe se scrie în `docs/f0.md`: versiunea instalată, prob
 - [x] „Janice, …” pornește `personal-asistent` după personajul din fișă, în sesiune și cu `claude -p --agent` (10 nov., două din două, dintr-un folder de firmă)
 - [~] `claude -p` are conectorii contului (Gmail, Drive) (10 nov.: îi are, dar pornirea e o cursă; o dată din trei cu unelte restrânse)
 - [x] Limitele efective: o rulare restrânsă nu poate trimite nimic, nici prin shell, nici prin alt conector (10 nov.)
-- [ ] Sarcina programată a aplicației bate din oră în oră; cu nimic scadent, frâna o oprește cu 0 tokeni (S21)
+- [x] Sarcina programată a aplicației bate din oră în oră; cu nimic scadent, frâna o oprește cu 0 tokeni (S21, 11 nov.)
 - [ ] Scriptul verifică o căsuță de email fără model (sau se alege varianta cu sesiune scurtă)
 - [x] La sfârșitul sesiunii, transcrierea se copiază în timpul permis (10 nov.: 4 ms)
 - [x] Regulile de refuz: `.env` și comenzile Git distructive; ce ocolișuri rămân (10 nov.: `node -e` și `git checkout --` trec; comenzile Git refuzate și prin PowerShell, probat cu și fără regulă)
@@ -227,7 +227,7 @@ De știut din F3:
 ## F4. Rutinele
 
 - [x] Ceasul din v1: frâna (`adaptoare/claude/frana.js`, al treilea hook), scadențele și calendarul, lacătul, rulările pierdute, liniștea din transcrieri; sare locurile de repetiție (11 nov.: `nucleu/rutine.js`, `rutine.js`, 8 teste; frâna, rulată din linia de comandă, oprește bătaia goală)
-- [ ] 👤 Sarcina programată a ceasului v2 (11 nov.: creată de sesiune; cele două rulări de probă au pornit în `C:\dev\founderos-v2`, folderul sesiunii care a creat-o, unde frâna nu e legată: „Nimic de rulat” l-a scris modelul, cu câte ~205.000 de tokeni, aproape toți din cache; creată de sesiune, „Ceasul rutinelor founderOS (Liviu)”, `ceas-rutine-founderos`, din oră în oră, salvată în modul „Auto”; desktopul e ales, `calculator_rutine: gamingcomputer`; setările locurilor au frâna). Pașii lui Liviu:
+- [x] 👤 Sarcina programată a ceasului v2 (11 nov.: Liviu a mutat-o în `C:\founderos\personal`; bate acolo, cu frâna. Înainte, cele două rulări de probă au pornit în `C:\dev\founderos-v2`, folderul sesiunii care a creat-o, unde frâna nu e legată: „Nimic de rulat” l-a scris modelul, cu câte ~205.000 de tokeni, aproape toți din cache; creată de sesiune, „Ceasul rutinelor founderOS (Liviu)”, `ceas-rutine-founderos`, din oră în oră, salvată în modul „Auto”; desktopul e ales, `calculator_rutine: gamingcomputer`; setările locurilor au frâna). Pașii lui Liviu:
   1. În aplicația Claude, în bara laterală, la „Scheduled”, deschide „Ceasul rutinelor founderOS (Liviu)”.
   2. Verifică folderul sarcinii: trebuie să fie `C:\founderos\personal`. Dacă e altul, schimbă-l. Fără el, frâna nu se încarcă și fiecare bătaie consumă o sesiune întreagă.
   3. Verifică modul de permisiuni: „Auto”.
@@ -242,7 +242,7 @@ De știut din F3:
 - [x] S10: rutină pe email, cu ciornă și sarcină, fără trimitere (11 nov., pe viu în Yobi, rolul Hoshi: 7 emailuri de la manag.yobi@gmail.com, 7 ciorne către Liviu, nimic trimis. Sarcinile de urmărire n-au mers la prima rulare: rolul a chemat `sarcini.js creeaza` printr-o comandă PowerShell compusă, pe care lista permisă n-o recunoaște; rularea a ieșit „blocată”, cu id-urile firelor pentru titular. Textul rulării dă acum forma exactă, iar `creeaza` a trecut la probă)
 - [x] S11: unealtă nepermisă, sarcina rămâne titularului (11 nov., pe viu în Yobi, rutina de probă a concediului: ciorna Gmail refuzată pe loc, sarcina trecută la `om:liviu`, cu comentariu și mențiune)
 - [x] S20: reluare fără dubluri (11 nov., la teste: aceeași rulare găsește aceeași sarcină, cu pașii bifați; pe viu, mai încolo, pe un loc care nu e repetiție)
-- [ ] S21: oră fără nimic scadent, 0 tokeni (11 nov.: frâna trece la teste și din linia de comandă; pe viu încă nu, fiindcă sarcina a pornit în alt folder)
+- [x] S21: oră fără nimic scadent, 0 tokeni (11 nov., pe viu: după mutarea sarcinii în `C:\founderos\personal`, bătaia de la 08:06 a fost oprită de frână, cu 0 rutine scadente, fără nicio transcriere nouă în locul personal)
 - [x] S22: recuperarea după două zile cu desktopul oprit, o singură rulare (11 nov., la teste; pe viu, mai încolo)
 
 ## F5. Yobi, cu doi oameni
