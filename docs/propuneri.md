@@ -9,16 +9,16 @@ scope: os/founderos
 
 Ideile care ar schimba specificația, câte un rând: data, propunerea, de ce. Nu se construiesc până nu le aprobă Liviu.
 
-**Din comparația cu v1 (11 nov.; tabelul e în [progres](progres.md)).** Capacități v1 care nu au un scenariu în §17 sau care cer o hotărâre; ordinea e a mea, după ce se poate pierde:
+**Din comparația cu v1 (11 nov.; tabelul e în [progres](progres.md)): hotărâte de Liviu pe 11 nov., seara.** Ce s-a construit e în progres, la „Hotărârile lui Liviu pe lista din comparație”.
 
-1. **Copia în afara GitHub și restaurarea.** v2 nu are niciun cod de backup: totul stă pe GitHub și pe calculator, iar transcrierile întregi din `C:\founderos\arhiva\`, pe un singur calculator. v1 avea `backup-bundle.js` (copie `git bundle`, verificată). Miezul lui e Git și `fs`, vreo 50 de rânduri de adaptat. S19 cere doar restaurarea de pe GitHub și e nebifat.
-2. **Manualul Airtable.** Fișa lui O'Brien din Yobi spune „după skill-ul `airtable`” (220 de rânduri în v1: cheia decide, scrierea sigură, automatizările), care nu există în v2. Propun să devină procedură a rolului la trecerea Yobi.
-3. **Unirea automată a sarcinilor.** Când doi oameni schimbă aceeași sarcină, v2 lasă două variante și o sarcină de împăcare; v1 le unea câmp cu câmp (`hooks/lib/unire-sarcini.js`, 245 de rânduri, funcție pură, cu teste). §9 spune „nimic nu se alege automat”, deci cere hotărârea lui Liviu.
-4. **Pachetul de limbă** (ghidul de scriere, catalogul de ticuri, `lang-check-ro.js`): folosit des în LiviuOS, fără fază în v2. §15 spune că skill-urile folosite se preiau.
-5. **Procedurile și instruirile de proiect.** Au ajuns în `proiecte/<p>/proceduri/` și `instruiri/`; căutarea le vede de azi, dar `AGENTS.md` și `rol.js` cunosc doar procedurile rolului.
-6. **Rutinele:** comanda `plan` (calendarul pe 30 de zile), mutarea datei de către rol și rutina-comandă au existat în v1 și lipsesc; nu știu dacă au fost scoase cu bună știință.
-7. **Sarcinile:** editarea și ștergerea pașilor, coșul, legăturile, recurența, ștafeta („ce urmează?”); cheile necunoscute dintr-un fișier de sarcină se pierd la prima scriere.
-8. **Mărunte:** „offline” nu i se spune omului; titlul din frontmatter nu cântărește în căutare; modificările nesalvate din v1 nu opresc trecerea; `loc-nou` acceptă un loc într-un loc și strică un nume cu ghilimele; fidelitatea redactării („niciodată” rămâne „niciodată”) și stilul vizual nu au drum.
+1. **Copia în afara GitHub și restaurarea: amânată** („nu e cazul acum, mai încolo”). v2 nu are niciun cod de backup: totul stă pe GitHub și pe calculator, iar transcrierile întregi din `C:\founderos\arhiva\`, pe un singur calculator. Donatorul e `backup-bundle.js` din v1. Rămâne S19.
+2. **Manualul Airtable: aprobat**, ca procedură a lui O'Brien la trecerea Yobi (rând în progres, la F5).
+3. **Unirea automată a sarcinilor: aprobată și construită**, ca în v1 („nu am nevoie de sarcini multe fără rost”); în specificație, §9.
+4. **Pachetul de limbă: aprobat și construit** (Liviu: „cred că ne-ar folosi”), ca parte a programului, fără hook; în specificație, §9 și §15.
+5. **Procedurile și instruirile de proiect: făcut**, prin `rol.js`; `AGENTS.md` rămâne la o pagină.
+6. **Rutinele** (`plan`, mutarea datei, rutina-comandă): **nu se aduc acum**, la recomandarea sesiunii. Nu au scenariu în §17 și nu le-a cerut nicio probă; se reiau la prima nevoie reală.
+7. **Sarcinile:** corectarea și scoaterea pașilor și cheile necunoscute, **făcute**. Coșul, legăturile, recurența și ștafeta **nu se aduc acum**, din același motiv ca la 6.
+8. **Mărunte: făcute**, în afara stilului vizual, care nu are încă un loc în v2.
 
 - 10 nov.: în §16, la „ce s-a verificat”, se adaugă că instrucțiunile organizației din claude.ai („Stefan Family”) se încarcă în orice sesiune, inclusiv în rutine, și trimit la v1. Asta se schimbă din setările organizației, nu din fișiere. Proba e în [f0.md](f0.md).
 - 10 nov., de la Liviu, **aprobată și trecută în specificație** (§3, §5, §7, §16, §19): precizări la stratul omului și la numele rolurilor.

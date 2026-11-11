@@ -155,7 +155,9 @@ function cauta(loc, intrebare, { max = 30, peZona = 4, zona: doar = null } = {})
       // cuvintele întrebării se numără pe toată nota, cu numele ei, nu pe un singur rând: titlul poate avea unul,
       // iar textul pe celelalte. O notă intră dacă are cel puțin jumătate din cuvinte; cele cu toate ies primele.
       const are = (f) => t.map((g) => g.some((x) => f.includes(x.includes(' ') ? ` ${x} ` : ` ${x}`)));
-      const nume = are(curat(path.basename(rel, '.md')));
+      // numele notei e numele fișierului și titlul din frontmatter (`title` sau `titlu`), unde e
+      const titlu = (/^(?:title|titlu):[ \t]*["']?(.+?)["']?[ \t]*$/m.exec((/^---\r?\n([\s\S]*?)\r?\n---/.exec(text) || [])[1] || '') || [])[1] || '';
+      const nume = are(curat(`${path.basename(rel, '.md')} ${titlu}`));
       const inTitlu = nume.filter(Boolean).length;
       const gasite = nume.slice();
       const randuri = [];
@@ -221,6 +223,11 @@ function sertare(loc, cine, { proiect = null, personal = null } = {}) {
   if (bucati.length === inainte) cap.push(`Caietul e gol: ce înveți despre meserie scrii în \`${cale(`roluri/${rol.dir}/caiet.md`)}\`.`);
   if (caiet > MARGINE_CAIET) cap.push(`Caietul are ${caiet} de caractere, peste marginea de ${MARGINE_CAIET}: e de strâns la consolidare.`);
   if (proiect && !bucati.some((b) => b.titlu === 'Standardul proiectului')) cap.push(`Proiectul „${proiect}” nu are încă \`standard.md\`.`);
+  // procedurile și instruirile proiectului nu se încarcă întregi: se spune că există, iar rolul o deschide pe cea de care are nevoie
+  if (proiect) for (const [dir, ce] of [['proceduri', 'Procedurile'], ['instruiri', 'Instruirile']]) {
+    const l = fisiere(loc, `proiecte/${proiect}/${dir}`);
+    if (l.length) cap.push(`${ce} proiectului, de deschis când treaba le cere: ${l.map((f) => `\`${f}\``).join(', ')}.`);
+  }
   return { rol: rol.id, caiet, text: `${cap.join('\n\n')}\n\n${bucati.map((b) => `## ${b.titlu}: \`${b.fisier}\`\n\n${b.text}`).join('\n\n')}\n` };
 }
 

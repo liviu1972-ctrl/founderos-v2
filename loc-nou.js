@@ -44,6 +44,12 @@ function locNou({ cale, nume, fel = 'firma', om, numeOm }) {
   if (!['personal', 'firma'].includes(fel)) throw new Error('--fel e „personal” sau „firma”.');
   const loc = path.resolve(cale);
   if (fs.existsSync(loc) && fs.readdirSync(loc).length) throw new Error(`Folderul există și nu e gol: ${loc}`);
+  // Un loc are repo-ul lui: unul făcut în alt loc ar ajunge în repo-ul aceluia (în v1, `os-nou` refuza la fel).
+  for (let d = path.dirname(loc); d !== path.dirname(d); d = path.dirname(d)) {
+    if (fs.existsSync(path.join(d, 'loc.yaml'))) throw new Error(`${loc} e în interiorul altui loc (${d}). Un loc nu se face în alt loc.`);
+  }
+  // Numele ajunge între ghilimele în `loc.yaml` și în texte: ghilimelele drepte și rândurile noi l-ar strica.
+  nume = String(nume).replace(/"/g, '”').replace(/\s+/g, ' ').trim();
   aplicaSablon(loc, { nume, fel, om, numeOm });
   if (fel === 'personal') fs.copyFileSync(DREPTURI, path.join(loc, 'drepturi.yaml'));
   genereaza(loc);

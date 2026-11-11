@@ -27,6 +27,11 @@ function main() {
   const a = argumente(process.argv.slice(2));
   const [sursa, loc] = a.poz.map((p) => p && path.resolve(p));
   if (!sursa || !loc || !fs.existsSync(path.join(sursa, '.git'))) throw new Error('Folosire: node migreaza.js <os-v1> <loc-v2> --fel … --nume … --om …');
+  // La trecere, v1 trebuie să fie salvat întreg: se mută ce e comis, iar un fișier nou, încă necomis, ar rămâne pe dinafară.
+  if (a.trecere) {
+    const nesalvate = execFileSync('git', ['status', '--porcelain'], { cwd: sursa, encoding: 'utf8' }).split('\n').filter(Boolean);
+    if (nesalvate.length) throw new Error(`${path.basename(sursa)} are ${nesalvate.length} modificări nesalvate în Git (de exemplu ${nesalvate[0].slice(3)}). Salvează-le în v1 și pornește trecerea din nou.`);
+  }
   if (!fs.existsSync(path.join(loc, 'loc.yaml'))) locNou({ cale: loc, nume: a.nume, fel: a.fel || 'firma', om: a.om, numeOm: a['nume-om'] });
   else if (parseaza(fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8')).fel !== 'firma') {
     // Locul personal nu se golește (ce e născut în v2 rămâne), dar un loc deja trecut nu se mai reface din v1:

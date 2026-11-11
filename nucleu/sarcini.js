@@ -106,6 +106,10 @@ function citeste(loc, rel) {
   if (!CONTRACTE.includes(d.contract) || d.tip !== 'sarcina') throw new Error(`${rel} nu e o sarcină`);
   const m = /^\s*## Descriere\s*\n([\s\S]*)$/.exec(corp || '');
   const descriere = m ? m[1].trim() : String(corp || '').trim();
+  // O cheie pe care contractul nu o cunoaște (pusă de mână) s-ar pierde la prima scriere: sarcina se raportează ca
+  // necitită, cu numele cheii, în loc să o piardă în tăcere.
+  const straine = Object.keys(d).filter((k) => !CHEI.includes(k));
+  if (straine.length) throw new Error(`${rel} are chei pe care sarcinile nu le cunosc (${straine.join(', ')}); scoate-le sau mută-le în descriere`);
   const scrise = {};
   for (const k of Object.keys(d)) if (k !== 'amprenta') scrise[k] = d[k];
   const S = {};
@@ -300,6 +304,29 @@ function adaugaPas(loc, id, input, A) {
   });
 }
 
+// Corectarea sau scoaterea unui pas (din v1, operațiile „editeaza” și „sterge” ale pasului).
+function schimbaPas(loc, id, input, A) {
+  cereVersiune(input);
+  return schimba(loc, id, A, input, (S) => {
+    const i = S.pasi.findIndex((x) => x.id === input.pas);
+    if (i < 0) throw eroare('lipsa', `Sarcina n-are pasul ${input.pas}.`);
+    const p = S.pasi[i];
+    if (input.sterge === true) { S.pasi.splice(i, 1); return [['pas', `A scos pasul „${p.text}”.`]]; }
+    const ev = [];
+    if ('text' in input) {
+      const text = String(input.text || '').trim();
+      if (!text) throw eroare('validare', 'Pasul are nevoie de text.');
+      if (text !== p.text) { ev.push(['pas', `A schimbat pasul „${p.text}” în „${text}”.`]); p.text = text; }
+    }
+    if ('executant' in input && (input.executant || null) !== p.executant) { p.executant = input.executant || null; ev.push(['pas', `A schimbat executantul pasului „${p.text}”.`]); }
+    if ('zi' in input && (input.zi || null) !== p.zi) {
+      if (input.zi != null && !esteData(input.zi)) throw eroare('validare', '„zi” e o dată de forma AAAA-LL-ZZ.');
+      p.zi = input.zi || null; ev.push(['pas', `A schimbat ziua pasului „${p.text}”.`]);
+    }
+    return ev;
+  });
+}
+
 function bifeaza(loc, id, input, A) {
   cereVersiune(input);
   return schimba(loc, id, A, input, (S, a) => {
@@ -365,4 +392,5 @@ function sarcinaImpacare(loc, variante, om) {
   }, { de: 'sistem' });
 }
 
-module.exports = { citeste, toate, ilizibile, gaseste, creeaza, modifica, adaugaPas, bifeaza, comenteaza, contribuie, incheie, sarcinaImpacare, compune, caleSarcina };
+module.exports = { citeste, toate, ilizibile, gaseste, creeaza, modifica, adaugaPas, schimbaPas, bifeaza, comenteaza, contribuie, incheie, sarcinaImpacare, compune, caleSarcina,
+  CHEI, CHEI_V3, LISTE_DE_OBIECTE, ID_SARCINA, stabil, val };

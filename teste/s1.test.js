@@ -88,3 +88,14 @@ test('loc-nou refuză un folder care nu e gol', () => {
   const loc = locDeProba();
   assert.throws(() => execFileSync('node', [path.join(PROGRAM, 'loc-nou.js'), loc, '--nume', 'X', '--om', 'liviu'], { stdio: 'pipe' }));
 });
+
+test('loc-nou refuză un loc făcut în alt loc; ghilimelele drepte din nume nu strică loc.yaml', () => {
+  const loc = locDeProba();
+  const nou = (cale, nume) => execFileSync('node', [path.join(PROGRAM, 'loc-nou.js'), cale, '--nume', nume, '--om', 'liviu'], { stdio: 'pipe' });
+  assert.throws(() => nou(path.join(loc, 'proiecte', 'altul'), 'Altul'), /interiorul altui loc/);
+  const alt = path.join(path.dirname(loc), `ghilimele-${process.pid}`);
+  nou(alt, 'Firma "Blat" SRL');
+  const { parseaza } = require('../nucleu/yaml');
+  assert.strictEqual(parseaza(fs.readFileSync(path.join(alt, 'loc.yaml'), 'utf8')).nume, 'Firma ”Blat” SRL');
+  fs.rmSync(alt, { recursive: true, force: true });
+});

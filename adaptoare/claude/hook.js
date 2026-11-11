@@ -105,8 +105,17 @@ function raportVariante(variante, impacare) {
   return `founderOS: la sincronizare, aceleași fișiere s-au schimbat și aici, și pe GitHub. Ambele variante sunt păstrate, una lângă alta; spune-i omului.${sarcina}\n${lista}\n`;
 }
 
+// Sarcinile unite singure la sincronizare se spun doar când același câmp s-a schimbat în ambele părți:
+// atunci a rămas varianta mai nouă, iar cealaltă e în istoricul sarcinii.
+function raportUnite(unite) {
+  const cu = (unite || []).filter((u) => u.suprapuneri.length);
+  if (!cu.length) return '';
+  const lista = cu.map((u) => `- „${u.titlu}” (\`${u.cale}\`): ${[...new Set(u.suprapuneri.map((s) => s.unde))].join(', ')}`).join('\n');
+  return `founderOS: la sincronizare, aceste sarcini au fost schimbate și aici, și de un coleg, în același loc. A rămas varianta mai nouă, iar cealaltă e în istoricul sarcinii; spune-i omului într-un rând.\n${lista}\n`;
+}
+
 // Ce află sesiunea la pornire, pe scurt: unde e programul, cum se lucrează cu sarcinile și cum se caută în memorie.
-const CONTEXT = `founderOS: programul e în ${PROGRAM}. Sarcinile se creează și se schimbă doar cu \`node "${PROGRAM}/sarcini.js"\` (vezi \`node "${PROGRAM}/sarcini.js" ajutor\`), nu cu editarea fișierelor, ca să rămână versiunea și istoricul. În memoria locului cauți întâi cu \`node "${PROGRAM}/cauta.js" "<întrebarea>"\`; consolidarea lucrează cu \`node "${PROGRAM}/consolidare.js"\`. Fișa și caietul responsabilului le deschizi cu \`node "${PROGRAM}/rol.js" <id> [--proiect <proiect>]\`.\n`;
+const CONTEXT = `founderOS: programul e în ${PROGRAM}. Sarcinile se creează și se schimbă doar cu \`node "${PROGRAM}/sarcini.js"\` (vezi \`node "${PROGRAM}/sarcini.js" ajutor\`), nu cu editarea fișierelor, ca să rămână versiunea și istoricul. În memoria locului cauți întâi cu \`node "${PROGRAM}/cauta.js" "<întrebarea>"\`; consolidarea lucrează cu \`node "${PROGRAM}/consolidare.js"\`. Fișa și caietul responsabilului le deschizi cu \`node "${PROGRAM}/rol.js" <id> [--proiect <proiect>]\`. Un text în română care pleacă la oameni din afară (email, ofertă, document) îl treci întâi prin \`node "${PROGRAM}/limba.js" <fișier.md>\` și îl îndrepți după \`${PROGRAM}/limba/ro/umanizare.md\`; ghidul de scriere e în același folder.\n`;
 
 // Al treilea sertar (§9): preferințele generale ale omului de la acest calculator, pe scurt, din locul lui personal.
 function contextPreferinte(loc, cine) {
@@ -154,7 +163,8 @@ function main() {
     let r;
     try { r = sincronizeazaSiImpaca(loc, cine, `Salvare la pornirea sesiunii, ${cine.numeOm}`, 10000); } catch (e) { r = { rezultat: 'oprit', motiv: e.message, variante: [] }; }
     const oprit = r.rezultat === 'oprit' ? `founderOS: salvarea și sincronizarea locului sunt oprite: ${r.motiv}. Spune-i omului; ce se lucrează acum rămâne doar pe acest calculator până se rezolvă.\n` : '';
-    const context = CONTEXT + contextPreferinte(loc, cine) + oprit + raportVariante(r.variante || [], r.impacare);
+    const offline = r.rezultat === 'offline' ? 'founderOS: GitHub nu răspunde acum; ce se lucrează se salvează pe acest calculator și pleacă la prima sincronizare reușită. Spune-i omului într-un rând.\n' : '';
+    const context = CONTEXT + contextPreferinte(loc, cine) + oprit + offline + raportVariante(r.variante || [], r.impacare) + raportUnite(r.unite);
     const rep = repetitie(loc);
     if (!rep) { process.stdout.write(context); return; }
     process.stdout.write(JSON.stringify({
@@ -172,4 +182,4 @@ if (require.main === module) {
   try { main(); } catch (e) { process.stderr.write(`founderOS: ${e.message}\n`); }
 }
 
-module.exports = { radacina, copiazaTranscrieri, captureazaRamase, raportVariante, contextPreferinte };
+module.exports = { radacina, copiazaTranscrieri, captureazaRamase, raportVariante, raportUnite, contextPreferinte };

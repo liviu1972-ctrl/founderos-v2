@@ -250,6 +250,19 @@ De știut din F3:
 - La aceeași pornire, `CLAUDE.md`, generat aici înainte de aducere, s-a ciocnit cu cel generat pe laptop și a lăsat o variantă și o sarcină de împăcare. Fișierele generate (`CLAUDE.md`, `roluri/harta.md`, `.claude/settings.json`, `.claude/agents/`) nu mai lasă variante: rămâne cea de aici. Varianta s-a șters și sarcina s-a închis.
 - Prima consolidare ia data de pornire din `updated` al stării v1 și, pentru fișierele cu data în nume, data din nume, fiindcă migrarea atinge tot: Yobi are 34 de fișiere de citit, locul personal 48.
 
+## Hotărârile lui Liviu pe lista din comparație (11 nov., seara)
+
+Cele opt puncte din `propuneri.md`. Ce s-a construit are teste (104 în total, toate trec); pe viu nu e probat nimic.
+
+- [x] Unirea automată a sarcinilor, ca în v1 (`nucleu/unire-sarcini.js`, legată în sincronizare; testele v1 adaptate, plus două prin sincronizarea reală). Din v1: regulile și codul unirii, aproape literal. Schimbat: forma pe disc vine din `sarcini.js`, nu mai e copiată, fiindcă în v2 nu mai există copia aprobată a frânelor. Sesiunea spune ceva doar când același câmp s-a schimbat în ambele părți. Proba pe viu e la F5.
+- [x] Pachetul de limbă: `limba/ro/` (ghidul, catalogul de ticuri, procedura de umanizare) și `limba.js` (verificarea din v1, cu cele 11 teste ale ei). Fără hook: sesiunea află la pornire. Glosarul rămâne al fiecărui loc (`cunoastere/glosar.md`), fără șablon.
+- [ ] 👤 Proba limbii, după ce programul e adus în `C:\founderos\program`: într-un loc, ceri un email către un client; trece dacă sesiunea îl verifică singură cu `limba.js` înainte să ți-l arate.
+- [x] Procedurile și instruirile proiectului: `rol.js <id> --proiect <p>` le spune pe nume, fără să le încarce.
+- [x] Sarcinile: un pas se poate corecta și scoate (`pas`, cu id-ul pasului); o sarcină cu o cheie necunoscută se raportează ca necitită, în loc să piardă cheia la prima scriere (cele 38 de sarcini din copiile de acum se citesc toate).
+- [x] Mărunte: sesiunea află când GitHub nu răspunde; titlul din frontmatter cântărește în căutare; trecerea nu pornește cu modificări nesalvate în v1; `loc-nou` refuză un loc făcut în alt loc și nu mai strică un nume cu ghilimele; cuvintele tari ale omului rămân la umanizare.
+- Amânat de Liviu: copia în afara GitHub și restaurarea (rămâne S19).
+- Lăsate pe dinafară, la recomandarea sesiunii, până apare o nevoie reală: la rutine, calendarul pe 30 de zile (`plan`), mutarea datei de către rol și rutina-comandă; la sarcini, coșul, legăturile, recurența și ștafeta; stilul vizual.
+
 ## F4. Rutinele
 
 - [x] Ceasul din v1: frâna (`adaptoare/claude/frana.js`, al treilea hook), scadențele și calendarul, lacătul, rulările pierdute, liniștea din transcrieri; sare locurile de repetiție (11 nov.: `nucleu/rutine.js`, `rutine.js`, 8 teste; frâna, rulată din linia de comandă, oprește bătaia goală)
@@ -277,6 +290,7 @@ De știut din F3:
 - [ ] Rolul SSM, cu fișă, caiet și o rutină
 - [ ] Ghidul scurt de instalare pentru un om nou
 - [ ] Onboarding-ul unui om nou, preluat din v1 ca procedură a asistentului
+- [ ] Manualul Airtable din v1 (`packs/tools/airtable`, skill-ul `airtable`: cheia decide, scrierea sigură, automatizările) devine procedură a lui O'Brien, la trecerea Yobi (hotărârea lui Liviu, 11 nov.); până atunci fișa lui trimite la un manual care nu există în v2
 - [ ] 👤 Instalarea pe calculatorul Mădălinei, după ghid
 - [ ] 👤 Momentul de trecere pentru Yobi
 - [ ] S12: același răspuns SSM pentru Liviu și Mădălina
@@ -285,6 +299,7 @@ De știut din F3:
 - [ ] S15: Liviu nu are nimic din Cartobello
 - [ ] S16: schimbarea titularului
 - [ ] S23: două corecturi simultane, ambele păstrate
+- [ ] 👤 Unirea sarcinilor, pe viu, cu Mădălina: amândoi schimbați aceeași sarcină înainte de sincronizare (unul bifează un pas, celălalt pune un termen); trece dacă sarcina le are pe amândouă și nu apare nicio sarcină de împăcare
 - [ ] S24: trecerea Yobi, fără legături rupte
 
 ## F6. Fața și telefonul (opțional)

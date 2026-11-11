@@ -1,13 +1,15 @@
 'use strict';
 // Sincronizarea de bază a unui loc (§9): se salvează local, se aduc modificările colegilor,
 // se trimit ale noastre. Când același fișier s-a schimbat în ambele părți, se păstrează
-// ambele variante, una lângă alta; nimic nu se alege automat și nimic nu se pierde.
+// ambele variante, una lângă alta; nimic nu se pierde. Singura unire automată e a sarcinilor,
+// câmp cu câmp, ca în v1 (`unire-sarcini.js`): ele se schimbă des din două părți și au formă fixă.
 // Fără internet, salvarea rămâne locală și trimiterea se face la prima ocazie.
 
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { subLacat } = require('./lacat');
+const unireSarcini = require('./unire-sarcini');
 
 // Apelul Git din v1 (`hooks/lib/git.js`): fără prompturi și editoare, fiindcă hook-urile rulează fără terminal,
 // și cu loc pentru fișiere mari; cu 1 MB, cât e implicit, conținutul unui fișier mare în conflict nu se putea citi.
@@ -69,10 +71,12 @@ function caleLibera(loc, cale) {
 const GENERAT = /^(CLAUDE\.md|roluri\/harta\.md|\.claude\/settings\.json|\.claude\/agents\/[^/]+\.md)$/;
 
 // Unește @{u} în ramura curentă. La conflict, fișierul rămâne cu varianta de pe GitHub,
-// iar varianta de aici se pune alături. Întoarce lista variantelor create.
+// iar varianta de aici se pune alături; o sarcină se unește câmp cu câmp, fără variantă.
+// Întoarce { variante, unite }: variantele create și sarcinile unite ({ cale, id, titlu, suprapuneri }).
+const SARCINA = /^proiecte\/[^/]+\/sarcini\/s-\d{8}-[a-z0-9]{8}\.md$/;
 function uneste(loc, om) {
   const m = git(loc, ['merge', '--no-edit', '-q', '@{u}']);
-  if (m.cod === 0) return [];
+  if (m.cod === 0) return { variante: [], unite: [] };
   // Ce variante are fiecare fișier în conflict (2 = de aici, 3 = de pe GitHub). Numele se citesc cu `-z`, ca în v1:
   // altfel o cale cu diacritice vine între ghilimele și nu mai e găsită.
   const etape = new Map();
@@ -85,13 +89,19 @@ function uneste(loc, om) {
   // Întâi se citesc toate variantele; dacă una care există nu se poate citi, unirea se anulează și nu se pierde nimic.
   const citite = [...etape].map(([cale, e]) => {
     const ia = (n) => { if (!e.has(n)) return null; const r = git(loc, ['show', `:${n}:${cale}`], { binar: true }); if (r.cod !== 0) renunta(`nu pot citi „${cale}” din unire (${r.err.slice(0, 200)})`); return r.out; };
-    return { cale, aici: ia(2), acolo: ia(3) };
+    return { cale, baza: ia(1), aici: ia(2), acolo: ia(3) };
   });
   const zi = new Date().toISOString().slice(0, 10);
   const variante = [];
-  for (const { cale, aici, acolo } of citite) {
+  const unite = [];
+  const refs = { a: git(loc, ['rev-parse', 'HEAD']).out.trim(), g: git(loc, ['rev-parse', 'MERGE_HEAD']).out.trim() };
+  for (const { cale, baza, aici, acolo } of citite) {
     const abs = path.join(loc, cale);
     if (GENERAT.test(cale) && aici) { fs.writeFileSync(abs, aici); git(loc, ['add', '-A', '--', cale]); continue; }
+    if (SARCINA.test(cale) && baza && aici && acolo) {
+      const u = unireSarcini.uneste({ baza: baza.toString('utf8'), a: aici.toString('utf8'), g: acolo.toString('utf8'), cale, cine: { a: om }, refs });
+      if (u) { fs.writeFileSync(abs, u.text); git(loc, ['add', '-A', '--', cale]); unite.push({ cale, id: u.id, titlu: u.titlu, suprapuneri: u.suprapuneri }); continue; }
+    }
     if (acolo) fs.writeFileSync(abs, acolo); else fs.rmSync(abs, { force: true });
     if (aici) {
       const v = acolo ? caleLibera(loc, caleVarianta(cale, om, zi)) : cale; // șters acolo, schimbat aici: rămâne al nostru
@@ -103,7 +113,7 @@ function uneste(loc, om) {
   git(loc, ['add', '-A']);
   const c = git(loc, ['commit', '-q', '--no-edit']);
   if (c.cod !== 0) throw new Error(`Commitul unirii n-a mers: ${c.err}`);
-  return variante;
+  return { variante, unite };
 }
 
 // { rezultat: 'local' | 'offline' | 'la-zi' | 'sincronizat' | 'ocupat' | 'oprit', variante: [...], motiv? }
@@ -117,12 +127,13 @@ function sincronizeaza(loc, { om = 'necunoscut', mesaj = 'Salvare founderOS', ti
     if (git(loc, ['rev-parse', '--abbrev-ref', '@{u}']).cod !== 0) return { rezultat: 'local', variante: [] };
     if (git(loc, ['fetch', '-q'], { timeout: timeoutRetea }).cod !== 0) return { rezultat: 'offline', variante: [] };
     const adus = Number(git(loc, ['rev-list', '--count', 'HEAD..@{u}']).out.trim() || 0);
-    const variante = uneste(loc, om);
+    const { variante, unite } = uneste(loc, om);
+    const cuUnite = (r) => (unite.length ? { ...r, unite } : r); // `unite` apare doar când s-au unit sarcini
     const inainte = Number(git(loc, ['rev-list', '--count', '@{u}..HEAD']).out.trim() || 0);
     // trimiterea numește ramura urmărită, ca în v1: un `git push` simplu depinde de setările calculatorului
     const tinta = st.remote && st.ramuraRemote ? [st.remote, `HEAD:${st.ramuraRemote}`] : [];
-    if (inainte > 0 && git(loc, ['push', '-q', ...tinta], { timeout: timeoutRetea * 2 }).cod !== 0) return { rezultat: 'offline', variante };
-    return { rezultat: inainte > 0 || adus > 0 ? 'sincronizat' : 'la-zi', variante };
+    if (inainte > 0 && git(loc, ['push', '-q', ...tinta], { timeout: timeoutRetea * 2 }).cod !== 0) return cuUnite({ rezultat: 'offline', variante });
+    return cuUnite({ rezultat: inainte > 0 || adus > 0 ? 'sincronizat' : 'la-zi', variante });
   });
 }
 

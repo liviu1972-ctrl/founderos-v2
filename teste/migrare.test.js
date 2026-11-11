@@ -171,6 +171,10 @@ test('trecerea aduce istoricul Git al v1, într-un singur commit de restructurar
   const loc = path.join(radacina, 'firme', 'yobi');
   migreaza(sursa, loc, 'firma', 'Yobi'); // întâi repetiția, cu o probă lucrată în ea
   fs.writeFileSync(path.join(loc, 'proba.md'), 'muncă de probă\n');
+  // cu ceva nesalvat în v1, trecerea nu pornește
+  fs.writeFileSync(path.join(sursa, 'nesalvat.md'), 'încă necomis\n');
+  assert.throws(() => execFileSync('node', [path.join(PROGRAM, 'migreaza.js'), sursa, loc, '--fel', 'firma', '--nume', 'Yobi', '--om', 'liviu', '--trecere'], { encoding: 'utf8', stdio: 'pipe' }), /modificări nesalvate/);
+  fs.rmSync(path.join(sursa, 'nesalvat.md'));
   execFileSync('node', [path.join(PROGRAM, 'migreaza.js'), sursa, loc, '--fel', 'firma', '--nume', 'Yobi', '--om', 'liviu', '--trecere'],
     { encoding: 'utf8', env: { ...process.env, FOUNDEROS_CLAUDE_HOME: path.join(radacina, 'profil') } });
   const git = (...x) => execFileSync('git', x, { cwd: loc, encoding: 'utf8' }).trim();

@@ -250,3 +250,19 @@ test('contribuția reluată din aceeași sesiune nu se scrie a doua oară', () =
   s.contribuie(loc, S.id, { rezumat: 'Am citit tabelul.' }, { ...LIVIU, sesiune: 'alta' });
   assert.strictEqual(s.gaseste(loc, S.id).contributii.length, 2);
 });
+
+test('pas: un pas se corectează și se scoate, cu istoric; o cheie necunoscută nu se pierde, sarcina se raportează', () => {
+  const loc = locGol();
+  const S = s.creeaza(loc, { titlu: 'Oferta', responsabil: 'om:liviu', pasi: ['Cere pretul', 'Trimite'] }, LIVIU);
+  const a = s.schimbaPas(loc, S.id, { versiune: 1, pas: S.pasi[0].id, text: 'Cere prețul' }, LIVIU);
+  assert.deepStrictEqual(a.pasi.map((p) => p.text), ['Cere prețul', 'Trimite']);
+  const b = s.schimbaPas(loc, S.id, { versiune: a.versiune, pas: S.pasi[1].id, sterge: true }, LIVIU);
+  assert.deepStrictEqual(b.pasi.map((p) => p.text), ['Cere prețul']);
+  assert.match(b.istoric[b.istoric.length - 1].ce, /A scos pasul „Trimite”/);
+  assert.throws(() => s.schimbaPas(loc, S.id, { versiune: b.versiune, pas: 'pxxxxxx', text: 'x' }, LIVIU), /n-are pasul/);
+  const abs = path.join(loc, S.cale);
+  fs.writeFileSync(abs, fs.readFileSync(abs, 'utf8').replace(/^titlu:/m, 'culoare: rosie\ntitlu:'));
+  assert.deepStrictEqual(s.toate(loc), []);
+  assert.match(s.ilizibile(loc)[0].mesaj, /culoare/);
+  assert.match(fs.readFileSync(abs, 'utf8'), /culoare: rosie/, 'fișierul rămâne neatins');
+});

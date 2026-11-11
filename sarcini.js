@@ -26,7 +26,7 @@ const AJUTOR = `Sarcinile locului founderOS. Răspunsul e JSON.
   arata <id>                         o sarcină întreagă
   creeaza '<json>'                   { titlu, responsabil, proiect?, descriere?, pasi?: [text], termen?, solicitant?, creare? }
   modifica <id> '<json>'             { versiune, <câmp>: <valoare>, ... }   de ex. stare, termen, responsabil
-  pas <id> '<json>'                  { versiune, text, executant? }
+  pas <id> '<json>'                  { versiune, text, executant? }   pas nou; cu „pas” (id-ul lui): { versiune, pas, text? } îl corectează, { versiune, pas, sterge: true } îl scoate
   bifeaza <id> '<json>'              { versiune, pas, gata?: true }
   comenteaza <id> '<json>'           { text, mentiuni?: ["om:x"] }
   contribuie <id> '<json>'           { rezumat, stare?: gata|partiala|blocata, pas? }
@@ -62,7 +62,7 @@ function main(argv) {
     case 'arata': return s.gaseste(loc, id);
     case 'creeaza': return s.creeaza(loc, json, A);
     case 'modifica': return s.modifica(loc, id, json, A);
-    case 'pas': return s.adaugaPas(loc, id, json, A);
+    case 'pas': return json.pas ? s.schimbaPas(loc, id, json, A) : s.adaugaPas(loc, id, json, A);
     case 'bifeaza': return s.bifeaza(loc, id, json, A);
     case 'comenteaza': return s.comenteaza(loc, id, json, A);
     case 'contribuie': return s.contribuie(loc, id, json, A);

@@ -224,3 +224,15 @@ test('S8, comanda: verifica pornește de la starea din ultimul commit și se opr
   assert.strictEqual(r.cod, 2);
   assert.deepStrictEqual(JSON.parse(r.out).legaturiRupte, ['memorie/jurnal/2026-11-10-consolidare.md → ../../proiecte/general/lucrari/nu-exista.md']);
 });
+
+test('cauta: titlul din frontmatter cântărește ca numele fișierului; rol.js spune procedurile proiectului', () => {
+  const d = loc({
+    'cunoastere/nota-17.md': '---\ntitle: "Furnizorii de blaturi"\n---\nLista e în tabel.\n',
+    'cunoastere/alta.md': 'Despre furnizorii noștri, pe scurt.\n',
+    'roluri/ssm/fisa.md': '---\nid: ssm\npersonaj: "Scotty"\n---\nFișa.\n',
+    'proiecte/comenzi/proceduri/receptie.md': '# Recepția\n',
+  });
+  const r = cauta(d, 'furnizorii blaturi');
+  assert.deepStrictEqual([r.rezultate[0].fisier, r.rezultate[0].inTitlu], ['cunoastere/nota-17.md', 2]);
+  assert.match(sertare(d, 'ssm', { proiect: 'comenzi' }).text, /Procedurile proiectului, de deschis când treaba le cere: `proiecte\/comenzi\/proceduri\/receptie\.md`/);
+});
