@@ -1,0 +1,35 @@
+#!/usr/bin/env node
+'use strict';
+// Instalează într-un loc un rol prefabricat sau îl aduce la zi din pachetul lui (§7).
+// Folosire: node rol-din-pachet.js <pachet> <loc> [--titular liviu] [--personaj "Tuvok"] [--voce "…"] [--pregatit]
+// A doua rulare cu un pachet mai nou aduce la zi partea pachetului; caietul și ce a schimbat locul rămân.
+
+const fs = require('fs');
+const path = require('path');
+const { execFileSync } = require('child_process');
+const { instaleazaRol } = require('./nucleu/pachet-rol');
+const { genereaza } = require('./adaptoare/claude/genereaza');
+
+function main() {
+  const a = { poz: [] };
+  const argv = process.argv.slice(2);
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === '--pregatit') a.pregatit = true;
+    else if (argv[i].startsWith('--')) a[argv[i].slice(2)] = argv[++i];
+    else a.poz.push(argv[i]);
+  }
+  const [pachet, loc] = a.poz.map((p) => p && path.resolve(p));
+  if (!pachet || !loc) throw new Error('Folosire: node rol-din-pachet.js <pachet> <loc> [--titular …] [--personaj …] [--pregatit]');
+  const r = instaleazaRol({ pachet, loc, titular: a.titular, personaj: a.personaj, voce: a.voce, pregatit: !!a.pregatit });
+  genereaza(loc);
+  if (fs.existsSync(path.join(loc, '.git'))) {
+    const git = (...x) => execFileSync('git', x, { cwd: loc, stdio: 'pipe' }).toString();
+    git('add', '-A');
+    try { git('commit', '-q', '-m', `Rolul „${r.id}” din pachet, versiunea ${r.versiune}`); } catch { /* nimic nou */ }
+  }
+  console.log(r.dinVersiunea ? `Rolul „${r.id}” adus la zi: ${r.dinVersiunea} → ${r.versiune}` : `Rolul „${r.id}” instalat, versiunea ${r.versiune}`);
+  console.log(`  fișiere noi: ${r.noi.length}; aduse la zi: ${r.aduseLaZi.length}; scoase: ${r.scoase.length}`);
+  if (r.pastrate.length) console.log(`  schimbate de loc și lăsate neatinse: ${r.pastrate.length}\n${r.pastrate.map((x) => `    ${x}`).join('\n')}`);
+}
+
+try { main(); } catch (e) { console.error(e.message); process.exit(1); }

@@ -1,0 +1,127 @@
+'use strict';
+// Rolul prefabricat (§7): un pachet ținut în afara programului, cu fișa, procedurile și cunoașterea meseriei,
+// care se instalează într-un loc și se aduce la zi fără să atingă ce a scris locul.
+//
+// Pachetul:  pachet.yaml (id, versiune, nume) · rol/** → roluri/<id>/** · rutine/*.md → rutine/*.md
+// În loc:    roluri/<id>/pachet.json ține minte ce a pus pachetul și cu ce conținut. Un fișier neschimbat de loc
+//            se înlocuiește la aducerea la zi; unul schimbat de loc rămâne și se spune în raport.
+//            Caietul și ce a aflat rolul la firmă nu sunt în pachet, deci nu se ating.
+
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { parseaza } = require('./yaml');
+
+const amprenta = (continut) => crypto.createHash('sha256').update(continut).digest('hex').slice(0, 16);
+// aceeași amprentă pe orice calculator, oricum ar scoate Git sfârșiturile de rând
+const curat = (buf) => Buffer.from(buf.toString('utf8').replace(/\r\n/g, '\n'), 'utf8');
+
+function fisiere(dir, baza = dir) {
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = path.join(dir, e.name);
+    return e.isDirectory() ? fisiere(p, baza) : [path.relative(baza, p).split(path.sep).join('/')];
+  }).sort();
+}
+
+const ANTET = /^---\r?\n([\s\S]*?)\r?\n---/;
+const cheie = (text, k) => { const m = ANTET.exec(text); const r = m && new RegExp(`^${k}:[ \\t]*(.*)$`, 'm').exec(m[1]); return r ? r[1].trim() : null; };
+
+// Pune, schimbă sau scoate (valoare null) un rând din antetul fișei; un rând nou vine imediat după `id`.
+function puneCheie(text, k, valoare) {
+  const m = ANTET.exec(text);
+  if (!m) return text;
+  let antet = m[1].split(/\r?\n/).filter((r) => !new RegExp(`^${k}:`).test(r));
+  if (valoare !== null) {
+    const vechi = m[1].split(/\r?\n/).findIndex((r) => new RegExp(`^${k}:`).test(r));
+    const unde = vechi >= 0 ? vechi : antet.findIndex((r) => /^id:/.test(r)) + 1;
+    antet = [...antet.slice(0, unde), `${k}: ${valoare}`, ...antet.slice(unde)];
+  }
+  return text.replace(ANTET, () => `---\n${antet.join('\n')}\n---`);
+}
+
+// Alegerile locului din fișă: rămân ale lui la orice aducere la zi.
+const ALE_LOCULUI = ['titular', 'personaj', 'voce', 'stare'];
+// Fișa fără alegerile locului și fără rândul versiunii: partea care e a pachetului.
+const miez = (text) => [...ALE_LOCULUI, 'pachet'].reduce((t, k) => puneCheie(t, k, null), text);
+
+function instaleazaRol({ pachet, loc, titular = null, personaj = null, voce = null, pregatit = false }) {
+  if (!fs.existsSync(path.join(pachet, 'pachet.yaml'))) throw new Error(`${pachet} nu e un pachet de rol (lipsește pachet.yaml).`);
+  if (!fs.existsSync(path.join(loc, 'loc.yaml'))) throw new Error(`${loc} nu e un loc founderOS (lipsește loc.yaml).`);
+  const date = parseaza(fs.readFileSync(path.join(pachet, 'pachet.yaml'), 'utf8'));
+  const id = String(date.id || '');
+  const versiune = String(date.versiune || '');
+  if (!/^[a-z][a-z0-9-]*$/.test(id) || !versiune) throw new Error('pachet.yaml are nevoie de `id` (litere mici, cifre, liniuțe) și de `versiune`.');
+  if (!fs.existsSync(path.join(pachet, 'rol', 'fisa.md'))) throw new Error('Pachetul nu are rol/fisa.md.');
+
+  const admin = String(parseaza(fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8')).admin_agenti || '');
+  const dirRol = `roluri/${id}`;
+  const caleManifest = path.join(loc, dirRol, 'pachet.json');
+  const nou = !fs.existsSync(caleManifest);
+  if (nou && fs.existsSync(path.join(loc, dirRol, 'fisa.md'))) throw new Error(`Locul are deja un rol „${id}” făcut aici, nu din pachet. Pachetul nu se pune peste el.`);
+  const vechi = nou ? { fisiere: {} } : JSON.parse(fs.readFileSync(caleManifest, 'utf8'));
+
+  // ce aduce pachetul, cu calea din loc
+  const aduse = new Map();
+  for (const rel of fisiere(path.join(pachet, 'rol'))) aduse.set(`${dirRol}/${rel}`, path.join(pachet, 'rol', rel));
+  for (const rel of fisiere(path.join(pachet, 'rutine'))) aduse.set(`rutine/${rel}`, path.join(pachet, 'rutine', rel));
+
+  const raport = { id, versiune, dinVersiunea: vechi.versiune || null, noi: [], aduseLaZi: [], pastrate: [], scoase: [] };
+  const manifest = { pachet: id, versiune, instalat: new Date().toISOString().slice(0, 10), fisiere: {} };
+  const neschimbat = (rel, tinta) => vechi.fisiere[rel] && amprenta(curat(fs.readFileSync(tinta))) === vechi.fisiere[rel];
+
+  for (const [rel, sursa] of aduse) {
+    const tinta = path.join(loc, rel);
+    let continut = curat(fs.readFileSync(sursa));
+    if (rel === `${dirRol}/fisa.md`) {
+      // Fișa: partea pachetului se compară fără alegerile locului, ca un personaj schimbat să nu oprească aducerea la zi.
+      const local = fs.existsSync(tinta) ? curat(fs.readFileSync(tinta)).toString('utf8') : null;
+      const alese = { titular, personaj: personaj && JSON.stringify(personaj), voce: voce && JSON.stringify(voce), stare: pregatit ? 'pregatit' : null };
+      let text = puneCheie(continut.toString('utf8'), 'pachet', JSON.stringify(`${id}@${versiune}`));
+      for (const k of ALE_LOCULUI) {
+        const v = alese[k] || (local ? cheie(local, k) : null);
+        if (v) text = puneCheie(text, k, v);
+      }
+      // fără titular spus, rolul e al omului care are în grijă rutinele locului
+      if (!cheie(text, 'titular') && admin) text = puneCheie(text, 'titular', admin);
+      if (!cheie(text, 'titular')) throw new Error('Fișa are nevoie de un titular: dă --titular <id din membri.yaml>.');
+      const semn = amprenta(miez(text));
+      manifest.fisiere[rel] = semn;
+      if (local === null) raport.noi.push(rel);
+      else if (local === text) continue;
+      else if ([semn, vechi.fisiere[rel]].includes(amprenta(miez(local)))) { if (amprenta(miez(local)) !== semn) raport.aduseLaZi.push(rel); } else {
+        // corpul fișei a fost schimbat de loc: rămâne al lui, doar rândul `pachet` arată versiunea adusă
+        raport.pastrate.push(rel);
+        manifest.fisiere[rel] = vechi.fisiere[rel] || semn;
+        fs.writeFileSync(tinta, puneCheie(local, 'pachet', JSON.stringify(`${id}@${versiune}`)));
+        continue;
+      }
+      fs.mkdirSync(path.dirname(tinta), { recursive: true });
+      fs.writeFileSync(tinta, text);
+      continue;
+    }
+    const semn = amprenta(continut);
+    manifest.fisiere[rel] = semn;
+    if (!fs.existsSync(tinta)) { raport.noi.push(rel); } else if (amprenta(curat(fs.readFileSync(tinta))) === semn) { continue; } else if (neschimbat(rel, tinta)) { raport.aduseLaZi.push(rel); } else {
+      // schimbat de loc: rămâne al lui
+      raport.pastrate.push(rel);
+      manifest.fisiere[rel] = vechi.fisiere[rel] || semn;
+      continue;
+    }
+    fs.mkdirSync(path.dirname(tinta), { recursive: true });
+    fs.writeFileSync(tinta, continut);
+  }
+
+  // ce a scos pachetul între timp pleacă din loc, dacă locul nu l-a schimbat
+  for (const rel of Object.keys(vechi.fisiere)) {
+    if (aduse.has(rel)) continue;
+    const tinta = path.join(loc, rel);
+    if (!fs.existsSync(tinta)) continue;
+    if (neschimbat(rel, tinta)) { fs.rmSync(tinta); raport.scoase.push(rel); } else raport.pastrate.push(rel);
+  }
+
+  fs.writeFileSync(caleManifest, `${JSON.stringify(manifest, null, 1)}\n`);
+  return raport;
+}
+
+module.exports = { instaleazaRol, puneCheie };
