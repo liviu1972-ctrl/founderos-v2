@@ -41,11 +41,11 @@ function puneCheie(text, k, valoare) {
 }
 
 // Alegerile locului din fișă: rămân ale lui la orice aducere la zi.
-const ALE_LOCULUI = ['titular', 'personaj', 'voce', 'stare'];
+const ALE_LOCULUI = ['titular', 'personaj', 'voce', 'stare', 'onboarding'];
 // Fișa fără alegerile locului și fără rândul versiunii: partea care e a pachetului.
 const miez = (text) => [...ALE_LOCULUI, 'pachet'].reduce((t, k) => puneCheie(t, k, null), text);
 
-function instaleazaRol({ pachet, loc, titular = null, personaj = null, voce = null, pregatit = false }) {
+function instaleazaRol({ pachet, loc, titular = null, personaj = null, voce = null, pornit = false }) {
   if (!fs.existsSync(path.join(pachet, 'pachet.yaml'))) throw new Error(`${pachet} nu e un pachet de rol (lipsește pachet.yaml).`);
   if (!fs.existsSync(path.join(loc, 'loc.yaml'))) throw new Error(`${loc} nu e un loc founderOS (lipsește loc.yaml).`);
   const date = parseaza(fs.readFileSync(path.join(pachet, 'pachet.yaml'), 'utf8'));
@@ -53,6 +53,8 @@ function instaleazaRol({ pachet, loc, titular = null, personaj = null, voce = nu
   const versiune = String(date.versiune || '');
   if (!/^[a-z][a-z0-9-]*$/.test(id) || !versiune) throw new Error('pachet.yaml are nevoie de `id` (litere mici, cifre, liniuțe) și de `versiune`.');
   if (!fs.existsSync(path.join(pachet, 'rol', 'fisa.md'))) throw new Error('Pachetul nu are rol/fisa.md.');
+  // Un rol prefabricat nu știe nimic despre loc: îl învață la onboarding, care face parte din pachet (§7).
+  if (!fs.existsSync(path.join(pachet, 'rol', 'proceduri', 'onboarding.md'))) throw new Error('Pachetul nu are rol/proceduri/onboarding.md: un rol prefabricat vine cu onboardingul lui.');
 
   const admin = String(parseaza(fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8')).admin_agenti || '');
   const dirRol = `roluri/${id}`;
@@ -76,7 +78,10 @@ function instaleazaRol({ pachet, loc, titular = null, personaj = null, voce = nu
     if (rel === `${dirRol}/fisa.md`) {
       // Fișa: partea pachetului se compară fără alegerile locului, ca un personaj schimbat să nu oprească aducerea la zi.
       const local = fs.existsSync(tinta) ? curat(fs.readFileSync(tinta)).toString('utf8') : null;
-      const alese = { titular, personaj: personaj && JSON.stringify(personaj), voce: voce && JSON.stringify(voce), stare: pregatit ? 'pregatit' : null };
+      // Rolul vine pregătit, cu onboardingul de făcut: omul îl pornește, iar prima lui treabă e să afle locul.
+      // La aducerea la zi, starea și onboardingul sunt cele din fișa locului.
+      const alese = { titular, personaj: personaj && JSON.stringify(personaj), voce: voce && JSON.stringify(voce),
+        stare: local === null && !pornit ? 'pregatit' : null, onboarding: local === null ? 'de-facut' : null };
       let text = puneCheie(continut.toString('utf8'), 'pachet', JSON.stringify(`${id}@${versiune}`));
       for (const k of ALE_LOCULUI) {
         const v = alese[k] || (local ? cheie(local, k) : null);

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 'use strict';
 // Instalează într-un loc un rol prefabricat sau îl aduce la zi din pachetul lui (§7).
-// Folosire: node rol-din-pachet.js <pachet> <loc> [--titular liviu] [--personaj "Tuvok"] [--voce "…"] [--pregatit]
+// Folosire: node rol-din-pachet.js <pachet> <loc> [--titular liviu] [--personaj "Tuvok"] [--voce "…"] [--pornit]
+// Rolul vine pregătit, nepornit, cu onboardingul de făcut; --pornit îl pornește de la instalare.
 // A doua rulare cu un pachet mai nou aduce la zi partea pachetului; caietul și ce a schimbat locul rămân.
 
 const fs = require('fs');
@@ -14,13 +15,13 @@ function main() {
   const a = { poz: [] };
   const argv = process.argv.slice(2);
   for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === '--pregatit') a.pregatit = true;
+    if (argv[i] === '--pornit') a.pornit = true;
     else if (argv[i].startsWith('--')) a[argv[i].slice(2)] = argv[++i];
     else a.poz.push(argv[i]);
   }
   const [pachet, loc] = a.poz.map((p) => p && path.resolve(p));
-  if (!pachet || !loc) throw new Error('Folosire: node rol-din-pachet.js <pachet> <loc> [--titular …] [--personaj …] [--pregatit]');
-  const r = instaleazaRol({ pachet, loc, titular: a.titular, personaj: a.personaj, voce: a.voce, pregatit: !!a.pregatit });
+  if (!pachet || !loc) throw new Error('Folosire: node rol-din-pachet.js <pachet> <loc> [--titular …] [--personaj …] [--pornit]');
+  const r = instaleazaRol({ pachet, loc, titular: a.titular, personaj: a.personaj, voce: a.voce, pornit: !!a.pornit });
   genereaza(loc);
   if (fs.existsSync(path.join(loc, '.git'))) {
     const git = (...x) => execFileSync('git', x, { cwd: loc, stdio: 'pipe' }).toString();

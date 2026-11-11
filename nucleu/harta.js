@@ -18,7 +18,7 @@ function citesteRoluri(loc) {
     .map((d) => d.name).sort()
     .map((nume) => {
       const { date } = frontmatter(fs.readFileSync(path.join(dir, nume, 'fisa.md'), 'utf8'));
-      return { id: date.id || nume, dir: nume, nume: date.personaj || date.nume || nume, voce: date.voce || '', functie: date.functie || '', semneaza: date.semneaza || '', seOcupaDe: String(date.se_ocupa_de || '').trim(), pregatit: date.stare === 'pregatit' };
+      return { id: date.id || nume, dir: nume, nume: date.personaj || date.nume || nume, voce: date.voce || '', functie: date.functie || '', semneaza: date.semneaza || '', seOcupaDe: String(date.se_ocupa_de || '').trim(), pregatit: date.stare === 'pregatit', onboarding: date.onboarding === 'de-facut' };
     });
 }
 
@@ -29,7 +29,9 @@ function textHarta(roluri, { nume, fel }) {
   const rand = (r) => {
     const functie = r.functie ? `, ${r.functie}` : '';
     const treburi = r.seOcupaDe ? `: ${peUnRand(r.seOcupaDe)}` : '';
-    return `- **${r.nume}**${functie} (\`roluri/${r.dir}/\`)${treburi}`;
+    // un rol venit din pachet nu știe încă locul: prima lui treabă e onboardingul (§7)
+    const inceput = r.onboarding ? ` Onboardingul nu e făcut: la prima treabă începe cu \`roluri/${r.dir}/proceduri/onboarding.md\`.` : '';
+    return `- **${r.nume}**${functie} (\`roluri/${r.dir}/\`)${treburi}${inceput}`;
   };
   // În locul personal, rolurile personale merg cu omul în orice loc; celelalte lucrează doar aici și se spun separat,
   // ca o sesiune dintr-o firmă, care citește și harta aceasta, să nu le ia drept ale ei.
@@ -42,7 +44,7 @@ function textHarta(roluri, { nume, fel }) {
   const pregatite = roluri.filter((r) => r.pregatit).map((r) => `**${r.nume}**${r.functie ? ` (${r.functie})` : ''}`);
   if (pregatite.length) {
     if (randuri.length) randuri.push('');
-    randuri.push(`Pregătite, nepornite (nu primesc treburi și nu se cheamă până nu le pornește omul, scoțând \`stare: pregatit\` din fișă): ${pregatite.join(', ')}.`);
+    randuri.push(`Pregătite, nepornite (nu primesc treburi și nu se cheamă; când omul cere pornirea unuia, se scoate \`stare: pregatit\` din fișa lui): ${pregatite.join(', ')}.`);
   }
   return `# ${titlu}
 

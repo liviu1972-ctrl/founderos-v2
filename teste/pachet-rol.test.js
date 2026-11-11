@@ -27,6 +27,7 @@ function pregateste() {
     'pachet.yaml': 'id: ssm-su\nversiune: 1.0.0\nnume: "SSM și SU"\n',
     'rol/fisa.md': fisa('Mandatul, versiunea 1.'),
     'rol/proceduri/verificare-lunara.md': '# Verificarea lunară\n\nPașii, versiunea 1.\n',
+    'rol/proceduri/onboarding.md': '# Onboarding\n\nÎntrebările.\n',
     'rol/cunoastere/ssm.md': '# SSM\n\nLegea, versiunea 1.\n',
     'rol/cunoastere/vechi.md': '# De scos\n',
     'rutine/ssm-su-verificare-lunara.md': '---\nid: ssm-su-verificare-lunara\nrol: ssm-su\nstare: proba\n---\n\nVerificarea lunară.\n',
@@ -37,10 +38,11 @@ function pregateste() {
 
 test('instalarea: fișa cu titularul și versiunea, procedurile, cunoașterea și rutina ajung în loc', () => {
   const { pachet, loc } = pregateste();
-  const r = instaleazaRol({ pachet, loc, personaj: 'Tuvok', pregatit: true });
-  assert.deepStrictEqual([r.id, r.versiune, r.dinVersiunea, r.noi.length], ['ssm-su', '1.0.0', null, 5]);
+  // rolul vine pregătit, nepornit, cu onboardingul de făcut (§7)
+  const r = instaleazaRol({ pachet, loc, personaj: 'Tuvok' });
+  assert.deepStrictEqual([r.id, r.versiune, r.dinVersiunea, r.noi.length], ['ssm-su', '1.0.0', null, 6]);
   const f = fs.readFileSync(path.join(loc, 'roluri/ssm-su/fisa.md'), 'utf8');
-  assert.match(f, /^---\nid: ssm-su\ntitular: ana\nstare: pregatit\npachet: "ssm-su@1\.0\.0"\npersonaj: "Tuvok"\nvoce: "precis"\n/);
+  assert.match(f, /^---\nid: ssm-su\ntitular: ana\nonboarding: de-facut\nstare: pregatit\npachet: "ssm-su@1\.0\.0"\npersonaj: "Tuvok"\nvoce: "precis"\n/);
   assert.ok(fs.existsSync(path.join(loc, 'roluri/ssm-su/proceduri/verificare-lunara.md')));
   assert.ok(fs.existsSync(path.join(loc, 'rutine/ssm-su-verificare-lunara.md')));
   assert.strictEqual(JSON.parse(fs.readFileSync(path.join(loc, 'roluri/ssm-su/pachet.json'), 'utf8')).versiune, '1.0.0');
@@ -51,10 +53,10 @@ test('instalarea: fișa cu titularul și versiunea, procedurile, cunoașterea ș
 
 test('aducerea la zi: partea pachetului se înlocuiește, ce e al locului rămâne', () => {
   const { pachet, loc } = pregateste();
-  instaleazaRol({ pachet, loc, pregatit: true });
-  // locul: pornește rolul, îi schimbă personajul, scrie în caiet și își schimbă o procedură
+  instaleazaRol({ pachet, loc });
+  // locul: pornește rolul, încheie onboardingul, îi schimbă personajul, scrie în caiet și își schimbă o procedură
   const caleFisa = path.join(loc, 'roluri/ssm-su/fisa.md');
-  fs.writeFileSync(caleFisa, fs.readFileSync(caleFisa, 'utf8').replace('stare: pregatit\n', '').replace('personaj: "SSM și SU"', 'personaj: "Tuvok"'));
+  fs.writeFileSync(caleFisa, fs.readFileSync(caleFisa, 'utf8').replace('stare: pregatit\n', '').replace('onboarding: de-facut', 'onboarding: incheiat').replace('personaj: "SSM și SU"', 'personaj: "Tuvok"'));
   scrie(loc, { 'roluri/ssm-su/caiet.md': 'Ce am aflat la firmă.\n', 'roluri/ssm-su/proceduri/verificare-lunara.md': '# Verificarea lunară\n\nPașii noștri.\n' });
   // pachetul: versiune nouă, cu fișa și cunoașterea schimbate și un fișier scos
   scrie(pachet, { 'pachet.yaml': 'id: ssm-su\nversiune: 1.1.0\n', 'rol/fisa.md': fisa('Mandatul, versiunea 2.'), 'rol/cunoastere/ssm.md': '# SSM\n\nLegea, versiunea 2.\n', 'rol/proceduri/verificare-lunara.md': '# Verificarea lunară\n\nPașii, versiunea 2.\n' });
@@ -70,6 +72,7 @@ test('aducerea la zi: partea pachetului se înlocuiește, ce e al locului rămâ
   assert.match(f, /pachet: "ssm-su@1\.1\.0"/);
   assert.match(f, /Mandatul, versiunea 2\./);
   assert.doesNotMatch(f, /stare:/, 'rolul pornit de loc rămâne pornit');
+  assert.match(f, /onboarding: incheiat/, 'onboardingul încheiat nu se reia');
   assert.match(fs.readFileSync(path.join(loc, 'roluri/ssm-su/proceduri/verificare-lunara.md'), 'utf8'), /Pașii noștri/);
   assert.strictEqual(fs.readFileSync(path.join(loc, 'roluri/ssm-su/caiet.md'), 'utf8'), 'Ce am aflat la firmă.\n');
 
@@ -86,8 +89,24 @@ test('pachetul nu se pune peste un rol făcut în loc; comanda face agentul și 
   scrie(loc, { 'roluri/ssm-su/fisa.md': '---\nid: ssm-su\n---\nFăcut aici.\n' });
   assert.throws(() => instaleazaRol({ pachet, loc }), /făcut aici, nu din pachet/);
   fs.rmSync(path.join(loc, 'roluri'), { recursive: true });
-  execFileSync('node', [path.join(PROGRAM, 'rol-din-pachet.js'), pachet, loc, '--personaj', 'Tuvok'],
+  // un pachet fără onboarding nu e un rol prefabricat
+  fs.renameSync(path.join(pachet, 'rol/proceduri/onboarding.md'), path.join(pachet, 'o.md'));
+  assert.throws(() => instaleazaRol({ pachet, loc }), /vine cu onboardingul lui/);
+  fs.renameSync(path.join(pachet, 'o.md'), path.join(pachet, 'rol/proceduri/onboarding.md'));
+  const comanda = (...x) => execFileSync('node', [path.join(PROGRAM, 'rol-din-pachet.js'), pachet, loc, '--personaj', 'Tuvok', ...x],
     { encoding: 'utf8', stdio: 'pipe', env: { ...process.env, FOUNDEROS_CLAUDE_HOME: path.join(radacina, 'profil') } });
-  assert.match(fs.readFileSync(path.join(loc, 'roluri/harta.md'), 'utf8'), /- \*\*Tuvok\*\*, Securitatea muncii și situații de urgență/);
+  // instalat, rolul e pregătit: fără agent, pe rândul celor nepornite
+  comanda();
+  assert.match(fs.readFileSync(path.join(loc, 'roluri/harta.md'), 'utf8'), /Pregătite, nepornite[^\n]*\*\*Tuvok\*\*/);
+  assert.ok(!fs.existsSync(path.join(loc, '.claude/agents/ssm-su.md')));
+  // pornit de om (rândul `stare` scos din fișă): harta spune că prima lui treabă e onboardingul
+  const caleFisa = path.join(loc, 'roluri/ssm-su/fisa.md');
+  fs.writeFileSync(caleFisa, fs.readFileSync(caleFisa, 'utf8').replace('stare: pregatit\n', ''));
+  comanda();
+  assert.match(fs.readFileSync(path.join(loc, 'roluri/harta.md'), 'utf8'), /- \*\*Tuvok\*\*, Securitatea muncii și situații de urgență[^\n]*Onboardingul nu e făcut: la prima treabă începe cu `roluri\/ssm-su\/proceduri\/onboarding\.md`\.\n/);
   assert.ok(fs.existsSync(path.join(loc, '.claude/agents/ssm-su.md')));
+  // onboardingul încheiat: rândul dispare din hartă
+  fs.writeFileSync(caleFisa, fs.readFileSync(caleFisa, 'utf8').replace('onboarding: de-facut', 'onboarding: incheiat'));
+  comanda();
+  assert.doesNotMatch(fs.readFileSync(path.join(loc, 'roluri/harta.md'), 'utf8'), /Onboardingul nu e făcut/);
 });
