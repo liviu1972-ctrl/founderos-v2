@@ -6,7 +6,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { locPersonal } = require('./locuri');
+const { locPersonal } = require('./structura');
 const { citesteRoluri } = require('./harta');
 
 const MAX_INTRARE = 300;
@@ -38,7 +38,7 @@ function extrage(brut, { subagent = false } = {}) {
     if ((e.type === 'custom-title' || e.type === 'ai-title') && typeof (e.customTitle || e.aiTitle) === 'string') {
       if (e.type === 'custom-title' || !info.titlu) info.titlu = e.customTitle || e.aiTitle;
     }
-    // sesiunea pornită cu `claude --agent <rol>` (o rutină): rolul ei, ca în v1 (`tools/lib/arhiva.js`)
+    // sesiunea pornită cu `claude --agent <rol>` (o rulare autonomă, pornită de ceas): rolul ei, ca în v1 (`tools/lib/arhiva.js`)
     if (e.type === 'agent-setting' && typeof e.agentSetting === 'string' && /^[\w-]{1,64}$/.test(e.agentSetting)) info.agentSesiune = e.agentSetting;
     if (e.type !== 'user' && e.type !== 'assistant') continue;
     if (e.isSidechain && !subagent) continue; // subagenții au transcrierile lor, captate separat
@@ -83,9 +83,10 @@ const ziua = (t) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/
 const norm = (s) => String(s).toLowerCase().replace(/’/g, "'");
 
 // Rolurile de aici, după numele cu care apar în discuție: ale locului și cele personale ale omului, cu semnătura lor (§7).
+// Un rol fără agent e doar al omului: nu răspunde în nicio discuție.
 function roluriChemabile(loc) {
   const din = (l, dinPersonal) => citesteRoluri(l)
-    .filter((r) => !r.pregatit && (!dinPersonal || r.id.startsWith('personal-')))
+    .filter((r) => !r.pregatit && !r.faraAgent && (!dinPersonal || r.id.startsWith('personal-')))
     .map((r) => {
       const parti = norm(r.nume).split(/\s+/).filter(Boolean);
       const lungi = parti.filter((c) => c.length > 2);
@@ -135,7 +136,7 @@ function text({ info, mesaje }, { loc, om, numeOm, sursa, roluri = [], agent = n
   const vorbire = cineVorbeste(mesaje, roluri);
   const dupaId = (id) => (id && roluri.find((r) => r.id === id)) || null;
   const rolAgent = agent ? dupaId(agent.tip) : null;
-  // o rutină pornește sesiunea cu rolul ei: el e responsabilul, chiar dacă nu s-a anunțat
+  // o rulare autonomă pornește sesiunea cu rolul ei: el e responsabilul, chiar dacă nu s-a anunțat
   const responsabil = agent ? null : vorbire.responsabil || dupaId(info.agentSesiune);
   const cine = vorbire.responsabil ? vorbire.cine : vorbire.cine.map((c, i) => c || (mesaje[i].rol === 'model' ? responsabil : null));
   const numeAgent = agent ? (rolAgent ? rolAgent.semnatura : agent.tip || 'Subagent') : null;

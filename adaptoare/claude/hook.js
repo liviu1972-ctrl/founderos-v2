@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 // Hook-urile Claude ale unui loc (§18: cel mult trei). Folosire, din `.claude/settings.json`:
-//   node hook.js start   SessionStart: agenții la zi, conversațiile rămase (și ale sesiunilor închise forțat), aducerea modificărilor
+//   node hook.js start   SessionStart: hărțile, metodologia și agenții la zi, conversațiile rămase (și ale sesiunilor închise forțat), aducerea modificărilor
 //   node hook.js end     SessionEnd: copia brută în arhivă, apoi conversia și trimiterea, în fundal
 // SessionEnd are un buget scurt, deci acolo doar se copiază fișierul; restul rulează detașat.
 
@@ -12,20 +12,21 @@ const { genereaza } = require('./genereaza');
 const { aduceLaZiRolurile } = require('../../nucleu/pachet-rol');
 const { capteaza } = require('../../nucleu/conversatii');
 const { sincronizeaza } = require('../../nucleu/sincronizare');
-const { sarcinaImpacare } = require('../../nucleu/sarcini');
+const { taskImpacare } = require('../../nucleu/taskuri');
 const { omulDeAici } = require('../../nucleu/om');
-const { radacina, locPersonal } = require('../../nucleu/locuri');
+const { radacina, locPersonal } = require('../../nucleu/structura');
 const { preferinte } = require('../../nucleu/memorie');
+const { scrieHartaOrganizatiei, aduceMetodologia } = require('../../nucleu/harta');
 const { parseaza } = require('../../nucleu/yaml');
 
 const PROGRAM = path.resolve(__dirname, '..', '..').replace(/\\/g, '/');
 
-// Sincronizează și, dacă au rămas variante, lasă sarcina de împăcare (salvată la sincronizarea următoare).
+// Sincronizează și, dacă au rămas variante, lasă taskul de împăcare (salvat la sincronizarea următoare).
 function sincronizeazaSiImpaca(loc, cine, mesaj, timeoutRetea) {
   const r = sincronizeaza(loc, { om: cine.om, mesaj, timeoutRetea });
-  const S = sarcinaImpacare(loc, r.variante || [], cine.om);
-  if (S) sincronizeaza(loc, { om: cine.om, mesaj: `Sarcina de împăcare: ${S.titlu}`, timeoutRetea });
-  return { ...r, impacare: S };
+  const T = taskImpacare(loc, r.variante || [], cine.om);
+  if (T) sincronizeaza(loc, { om: cine.om, mesaj: `Taskul de împăcare: ${T.titlu}`, timeoutRetea });
+  return { ...r, impacare: T };
 }
 
 const dirArhiva = (loc) => path.join(radacina(loc), 'arhiva', path.basename(loc), 'conversatii');
@@ -102,21 +103,30 @@ function captureazaRamase(loc, cine) {
 function raportVariante(variante, impacare) {
   if (!variante.length) return '';
   const lista = variante.map((v) => `- \`${v.cale}\`: varianta de aici e în \`${v.varianta}\``).join('\n');
-  const sarcina = impacare ? ` Sarcina de împăcare: \`${impacare.cale}\`.` : '';
-  return `founderOS: la sincronizare, aceleași fișiere s-au schimbat și aici, și pe GitHub. Ambele variante sunt păstrate, una lângă alta; spune-i omului.${sarcina}\n${lista}\n`;
+  const task = impacare ? ` Taskul de împăcare: \`${impacare.cale}\`.` : '';
+  return `founderOS: la sincronizare, aceleași fișiere s-au schimbat și aici, și pe GitHub. Ambele variante sunt păstrate, una lângă alta; spune-i omului.${task}\n${lista}\n`;
 }
 
-// Sarcinile unite singure la sincronizare se spun doar când același câmp s-a schimbat în ambele părți:
-// atunci a rămas varianta mai nouă, iar cealaltă e în istoricul sarcinii.
+// Taskurile unite singure la sincronizare se spun doar când același câmp s-a schimbat în ambele părți:
+// atunci a rămas varianta mai nouă, iar cealaltă e în istoricul taskului.
 function raportUnite(unite) {
   const cu = (unite || []).filter((u) => u.suprapuneri.length);
   if (!cu.length) return '';
   const lista = cu.map((u) => `- „${u.titlu}” (\`${u.cale}\`): ${[...new Set(u.suprapuneri.map((s) => s.unde))].join(', ')}`).join('\n');
-  return `founderOS: la sincronizare, aceste sarcini au fost schimbate și aici, și de un coleg, în același loc. A rămas varianta mai nouă, iar cealaltă e în istoricul sarcinii; spune-i omului într-un rând.\n${lista}\n`;
+  return `founderOS: la sincronizare, aceste taskuri au fost schimbate și aici, și de un coleg, în același loc. A rămas varianta mai nouă, iar cealaltă e în istoricul taskului; spune-i omului într-un rând.\n${lista}\n`;
 }
 
-// Ce află sesiunea la pornire, pe scurt: unde e programul, cum se lucrează cu sarcinile și cum se caută în memorie.
-const CONTEXT = `founderOS: programul e în ${PROGRAM}. Sarcinile se creează și se schimbă doar cu \`node "${PROGRAM}/sarcini.js"\` (vezi \`node "${PROGRAM}/sarcini.js" ajutor\`), nu cu editarea fișierelor, ca să rămână versiunea și istoricul. În memoria locului cauți întâi cu \`node "${PROGRAM}/cauta.js" "<întrebarea>"\`; consolidarea lucrează cu \`node "${PROGRAM}/consolidare.js"\`. Fișa și caietul responsabilului le deschizi cu \`node "${PROGRAM}/rol.js" <id> [--proiect <proiect>]\`. Un text în română care pleacă la oameni din afară (email, ofertă, document) îl treci întâi prin \`node "${PROGRAM}/limba.js" <fișier.md>\` și îl îndrepți după \`${PROGRAM}/limba/ro/umanizare.md\`; ghidul de scriere e în același folder.\n`;
+// Ce află sesiunea la pornire, pe scurt: unde e programul, cu ce comenzi se scrie execuția, cum se citește modelul,
+// cum se caută în memorie și cum se deschid sertarele responsabilului.
+const CONTEXT = `founderOS: programul e în ${PROGRAM}; comenzile lui se cheamă cu \`node "${PROGRAM}/<comanda>"\`. Execuția se scrie doar cu ele, nu cu editarea fișierelor, ca să rămână versiunea și istoricul: taskurile cu \`task.js\`, cazurile proceselor cu \`caz.js\`, proiectele și livrabilele cu \`proiect.js\`, observațiile din Jurnalul Operațional cu \`jurnal.js\` (fiecare își spune subcomenzile la \`ajutor\`). Modelul îl citești cu \`model.js\` (\`harta\`, \`verifica\`) și îl schimbi doar la cererea omului de față. În memoria locului cauți întâi cu \`node "${PROGRAM}/cauta.js" "<întrebarea>"\`; consolidarea lucrează cu \`node "${PROGRAM}/consolidare.js"\`. Sertarele responsabilului (fișa, caietul, standardul) le deschizi cu \`node "${PROGRAM}/rol.js" <id> [--proces <proces> | --proiect <proiect>]\`. Un text în română care pleacă la oameni din afară (email, ofertă, document) îl treci întâi prin \`node "${PROGRAM}/limba.js" <fișier.md>\` și îl îndrepți după \`${PROGRAM}/limba/ro/umanizare.md\`; ghidul de scriere e în același folder.\n`;
+
+// Harta organizației se face din model. Un model care nu se poate citi nu oprește pornirea: harta rămâne cea
+// dinainte, iar sesiunea află de ce și cu ce comandă se văd problemele.
+function hartaLaZi(loc) {
+  try { scrieHartaOrganizatiei(loc); return ''; } catch (e) {
+    return `founderOS: harta organizației (\`harta.md\`) n-a putut fi adusă la zi: ${e.message}. Problemele modelului le arată \`node "${PROGRAM}/model.js" verifica\`; spune-i omului într-un rând.\n`;
+  }
+}
 
 // Al treilea sertar (§9): preferințele generale ale omului de la acest calculator, pe scurt, din locul lui personal.
 function contextPreferinte(loc, cine) {
@@ -159,6 +169,10 @@ function main() {
     // rolurile venite din pachete cu aducere la zi se refac din sursa lor, dacă e pe acest calculator (§7);
     // o sursă care nu răspunde nu oprește pornirea
     try { aduceLaZiRolurile(loc); } catch { /* rămân cum sunt */ }
+    // ce e al programului într-un loc, la zi înainte de adaptor: harta organizației, din model (`CLAUDE.md` o importă
+    // doar dacă există), și pagina metodologiei
+    const hartaOprita = hartaLaZi(loc);
+    aduceMetodologia(loc);
     genereaza(loc);
     const cine = omulDeAici(loc);
     if (intrare.transcript_path) copiazaTranscrieri(loc, path.dirname(intrare.transcript_path));
@@ -168,7 +182,7 @@ function main() {
     try { r = sincronizeazaSiImpaca(loc, cine, `Salvare la pornirea sesiunii, ${cine.numeOm}`, 10000); } catch (e) { r = { rezultat: 'oprit', motiv: e.message, variante: [] }; }
     const oprit = r.rezultat === 'oprit' ? `founderOS: salvarea și sincronizarea locului sunt oprite: ${r.motiv}. Spune-i omului; ce se lucrează acum rămâne doar pe acest calculator până se rezolvă.\n` : '';
     const offline = r.rezultat === 'offline' ? 'founderOS: GitHub nu răspunde acum; ce se lucrează se salvează pe acest calculator și pleacă la prima sincronizare reușită. Spune-i omului într-un rând.\n' : '';
-    const context = CONTEXT + contextPreferinte(loc, cine) + oprit + offline + raportVariante(r.variante || [], r.impacare) + raportUnite(r.unite);
+    const context = CONTEXT + contextPreferinte(loc, cine) + hartaOprita + oprit + offline + raportVariante(r.variante || [], r.impacare) + raportUnite(r.unite);
     const rep = repetitie(loc);
     if (!rep) { process.stdout.write(context); return; }
     process.stdout.write(JSON.stringify({

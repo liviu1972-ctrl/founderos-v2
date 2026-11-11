@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 'use strict';
-// Creează un loc nou (personal sau firmă) din șabloane, cu repo Git propriu (§5, §6).
-// Folosire: node loc-nou.js <cale> --nume "Yobi" --fel firma --om liviu --nume-om Liviu
+// Creează un loc nou (spațiul personal sau o organizație) din șabloane, cu repo Git propriu (§5, §6): structura
+// metodologiei, cu Sistemul Operațional, Sistemul de Creștere, taskurile și Jurnalul Operațional, goale.
+// Locul stă în `C:\founderos\organizatii\<id>` sau în `C:\founderos\personal`.
+// Folosire: node loc-nou.js <cale> --nume "Yobi" --fel organizatie --om liviu --nume-om Liviu
 
 const fs = require('fs');
 const path = require('path');
@@ -39,9 +41,9 @@ function aplicaSablon(loc, { nume, fel, om, numeOm }) {
   copiaza(SABLON, loc, { id: path.basename(loc).toLowerCase(), nume, fel, om, nume_om: numeOm || om });
 }
 
-function locNou({ cale, nume, fel = 'firma', om, numeOm }) {
+function locNou({ cale, nume, fel = 'organizatie', om, numeOm }) {
   if (!cale || !nume || !om) throw new Error('Lipsește calea, --nume sau --om.');
-  if (!['personal', 'firma'].includes(fel)) throw new Error('--fel e „personal” sau „firma”.');
+  if (!['personal', 'organizatie'].includes(fel)) throw new Error('--fel e „personal” sau „organizatie”.');
   const loc = path.resolve(cale);
   if (fs.existsSync(loc) && fs.readdirSync(loc).length) throw new Error(`Folderul există și nu e gol: ${loc}`);
   // Un loc are repo-ul lui: unul făcut în alt loc ar ajunge în repo-ul aceluia (în v1, `os-nou` refuza la fel).

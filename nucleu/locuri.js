@@ -1,14 +1,7 @@
 'use strict';
-// Așezarea pe disc (§5): C:\founderos\{program, personal, firme\<id>, arhiva}.
+// Așezarea pe disc (§5): C:\founderos\{program, personal, organizatii\<id>, arhiva}. Totul e în `structura.js`;
+// fișierul rămâne pentru cine cere doar rădăcina și spațiul personal.
 
-const path = require('path');
-
-// C:\founderos\firme\yobi → C:\founderos ; C:\founderos\personal → C:\founderos
-function radacina(loc) {
-  const parinte = path.dirname(loc);
-  return path.basename(parinte).toLowerCase() === 'firme' ? path.dirname(parinte) : parinte;
-}
-
-const locPersonal = (loc) => path.join(radacina(loc), 'personal');
+const { radacina, locPersonal } = require('./structura');
 
 module.exports = { radacina, locPersonal };

@@ -66,15 +66,27 @@ test('S23: aceeași notă schimbată de doi oameni, ambele variante păstrate', 
   assert.ok(fs.existsSync(path.join(a, r.variante[0].varianta)));
 });
 
-test('un fișier generat (CLAUDE.md) schimbat în ambele părți rămâne cel de aici, fără variantă', () => {
+test('un fișier generat (CLAUDE.md, harta organizației) schimbat în ambele părți rămâne cel de aici, fără variantă', () => {
   const { a, b } = doiColegi();
   fs.writeFileSync(path.join(a, 'CLAUDE.md'), '@AGENTS.md\n\nversiunea de pe laptop\n');
   fs.writeFileSync(path.join(b, 'CLAUDE.md'), '@AGENTS.md\n\n@reguli.md\n');
+  fs.writeFileSync(path.join(a, 'harta.md'), '# Harta organizației\n\n- Ofertare (de pe laptop)\n');
+  fs.writeFileSync(path.join(b, 'harta.md'), '# Harta organizației\n\n- Ofertare\n- Facturare\n');
   sincronizeaza(a, { om: 'liviu' });
   const r = sincronizeaza(b, { om: 'liviu' });
   assert.deepStrictEqual(r, { rezultat: 'sincronizat', variante: [] });
   assert.strictEqual(fs.readFileSync(path.join(b, 'CLAUDE.md'), 'utf8'), '@AGENTS.md\n\n@reguli.md\n');
+  assert.strictEqual(fs.readFileSync(path.join(b, 'harta.md'), 'utf8'), '# Harta organizației\n\n- Ofertare\n- Facturare\n');
   assert.deepStrictEqual(fs.readdirSync(b).filter((f) => f.includes('varianta')), []);
+});
+
+test('o hartă scrisă de om în alt folder nu e fișier generat: la conflict rămân ambele variante', () => {
+  const { a, b } = doiColegi();
+  fs.writeFileSync(path.join(a, 'caiet', 'harta.md'), 'de la Liviu\n');
+  fs.writeFileSync(path.join(b, 'caiet', 'harta.md'), 'de la Mădălina\n');
+  sincronizeaza(a, { om: 'liviu' });
+  const r = sincronizeaza(b, { om: 'madalina' });
+  assert.deepStrictEqual(r.variante.map((v) => v.cale), ['caiet/harta.md']);
 });
 
 test('fără internet, commitul se face și se trimite la prima ocazie', () => {
@@ -148,7 +160,7 @@ test('un merge rămas pe jumătate, HEAD detașat sau un loc fără repo propriu
   assert.match(sincronizeaza(a, { om: 'liviu' }).motiv, /HEAD detașat/);
   // un folder fără repo propriu, într-un repo părinte: nu se comite în părinte și nu se face un `.git` gol
   g(a, 'switch', '-q', 'main');
-  const sub = path.join(a, 'firme', 'noua');
+  const sub = path.join(a, 'organizatii', 'noua');
   fs.mkdirSync(sub, { recursive: true });
   fs.writeFileSync(path.join(sub, 'y.md'), 'y');
   const cap = g(a, 'rev-parse', 'HEAD');

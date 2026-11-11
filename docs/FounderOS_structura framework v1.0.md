@@ -4,7 +4,7 @@
 
 ### **Sistem Operațional & Sistem de Creștere \| Versiunea 1.0**
 
-> **Versiune veche.** Înlocuită de [versiunea 1.1](<FounderOS_structura framework v1.1.md>). Păstrată neschimbată, pentru comparație.
+> **Versiune ieșită din uz.** Înlocuită de [versiunea 1.2](<FounderOS_structura framework v1.2.md>); se păstrează doar ca istorie.
 
 ## **1\. Principiul de organizare FounderOS**
 

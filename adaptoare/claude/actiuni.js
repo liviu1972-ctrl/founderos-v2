@@ -23,16 +23,20 @@ const HARTA = {
 // oricum s-ar numi conectorul. Pentru „permite” nu se scrie nicio regulă (§7).
 const generice = (lista) => [...new Set((lista || []).flatMap((x) => Object.values(HARTA[x] || {}).flat().map((u) => `mcp__*__${u}`)))].sort();
 
-// O rutină pornită de ceas (§8) rulează în `dontAsk`: trece doar ce e numit aici, restul e refuzat pe loc.
+// O rulare autonomă, pornită de ceas (§8), merge în `dontAsk`: trece doar ce e numit aici, restul e refuzat pe loc.
 // Uneltele de fișiere sunt ale platformei; conectorii contului au în `claude -p` nume fixe de server.
 const FISIERE = { 'citire-fisiere': ['Read', 'Glob', 'Grep'], 'scriere-fisiere': ['Edit', 'Write'] };
 const SERVER_P = { gmail: 'claude_ai_Gmail', calendar: 'claude_ai_Google_Calendar', drive: 'claude_ai_Google_Drive' };
 
-// Uneltele permise ale unei rutine: citirea locului și comenzile programului (sarcina rulării, căutarea) mereu,
-// plus ce numește `unelte_permise`. Un nume necunoscut nu dă nimic.
-function pentruRutina(unelte, program) {
+// Comenzile programului pe care le are orice rulare: execuția (taskul rulării, cazul lui, observațiile din Jurnalul
+// Operațional), căutarea în memorie și consolidarea. Modelul nu e aici: agentul lucrează în execuție, nu în model.
+const COMENZI_RULARE = ['task.js', 'caz.js', 'jurnal.js', 'cauta.js', 'consolidare.js', 'rol.js', 'limba.js'];
+
+// Uneltele permise ale unei rulări: citirea locului și comenzile programului mereu, plus ce numește `unelte_permise`
+// al activității. Un nume necunoscut nu dă nimic.
+function pentruRulare(unelte, program) {
   // Pe Windows, rolul cheamă comenzile prin PowerShell la fel de des ca prin Bash (proba ceasului, 11 nov.): ambele.
-  const comenzi = ['sarcini.js', 'cauta.js', 'consolidare.js'].flatMap((c) => ['Bash', 'PowerShell'].map((u) => `${u}(node "${program}/${c}":*)`));
+  const comenzi = COMENZI_RULARE.flatMap((c) => ['Bash', 'PowerShell'].map((u) => `${u}(node "${program}/${c}":*)`));
   const lista = ['Read', 'Glob', 'Grep', ...comenzi];
   for (const x of unelte || []) {
     lista.push(...(FISIERE[x] || []));
@@ -41,4 +45,4 @@ function pentruRutina(unelte, program) {
   return [...new Set(lista)];
 }
 
-module.exports = { HARTA, generice, pentruRutina };
+module.exports = { HARTA, generice, pentruRulare };

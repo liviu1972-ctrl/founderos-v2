@@ -1,0 +1,388 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { execFileSync } = require('child_process');
+const C = require('../nucleu/cazuri');
+const T = require('../nucleu/taskuri');
+const R = require('../nucleu/ceas');
+const antet = require('../nucleu/antet');
+const { frontmatter } = require('../nucleu/yaml');
+
+const RADACINA = path.join(__dirname, '..');
+process.env.FOUNDEROS_OM = 'liviu';
+process.env.FOUNDEROS_CALCULATOR = 'desktop';
+process.env.FOUNDEROS_CLAUDE_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'fos-claude-gol-'));
+
+const MADALINA = { de: 'om:madalina', client: 'claude', sesiune: 'abc' };
+const SISTEM = { de: 'sistem' };
+
+function scrie(dir, fisiere) {
+  for (const [rel, text] of Object.entries(fisiere)) {
+    fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
+    fs.writeFileSync(path.join(dir, rel), text);
+  }
+}
+
+const activitate = (id, { titlu = id, rol = 'vanzari', fel = null, extra = '', pasi = [], procedura = '' } = {}) => `---\nid: ${id}\ntitlu: "${titlu}"\n${rol ? `rol: ${rol}\n` : ''}${fel ? `fel_de_lucru: ${fel}\n` : ''}${extra}---\n${pasi.length ? `\n## Pași\n\n${pasi.map((p) => `- ${p}`).join('\n')}\n` : ''}${procedura ? `\n## Procedura\n\n${procedura}\n` : ''}`;
+
+// Rădăcina founderOS de probă: spațiul personal al lui Liviu (cu ceasul pe acest calculator) și organizația Yobi, cu
+// procesul „Ofertare” din scenariul C al arhitecturii: calcul asistat, redactare autonomă, trimitere manuală, și
+// subprocesul „negociere”, după trimitere. Rolul Vânzări e al Mădălinei; administratorul agenților e Liviu.
+function radacina() {
+  const r = fs.mkdtempSync(path.join(os.tmpdir(), 'fos-cazuri-'));
+  const personal = path.join(r, 'personal');
+  const yobi = path.join(r, 'organizatii', 'yobi');
+  scrie(personal, {
+    'loc.yaml': 'id: personal\nfel: personal\nadmin_agenti: liviu\ncalculator_ceas: desktop\n',
+    'membri.yaml': 'membri:\n  - id: liviu\n    nume: Liviu\n    nivel: admin\n',
+  });
+  scrie(yobi, {
+    'loc.yaml': 'id: yobi\nfel: organizatie\nadmin_agenti: liviu\n',
+    'membri.yaml': 'membri:\n  - id: liviu\n    nume: Liviu\n    nivel: admin\n  - id: madalina\n    nume: Mădălina\n    nivel: membru\n',
+    'roluri/vanzari/fisa.md': '---\nid: vanzari\ntitular: madalina\n---\n',
+    'roluri/arhiva/fisa.md': '---\nid: arhiva\n---\n',
+    'operational/procese/ofertare/proces.md': '---\nid: ofertare\ntitlu: "Ofertare"\nmacroproces: flux-de-valoare\nstare: activ\nrezultat: "oferta trimisă clientului"\ndeclansator:\n  fel: om\nactivitati: [calcul-pret, redactare, trimitere]\nsubprocese:\n  - { id: negociere, dupa: trimitere, cand: "clientul cere alt preț", activitati: [recalculare] }\n---\n',
+    'operational/procese/ofertare/activitati/calcul-pret.md': activitate('calcul-pret', { titlu: 'Calculul prețului', fel: 'asistat', extra: 'intrare: "cererea clientului"\nrezultat: "prețul calculat"\ntermen_zile: 2\n', pasi: ['Ia costurile din tabel', 'Aplică adaosul'], procedura: 'Prețul se calculează din costuri și adaos.' }),
+    'operational/procese/ofertare/activitati/redactare.md': activitate('redactare', { titlu: 'Redactarea ofertei', fel: 'autonom', extra: 'intrare: "prețul calculat"\nrezultat: "ciorna ofertei, în Drive"\nunelte_permise: [citeste-drive, scrie-drive]\n', pasi: ['Ia prețul din taskul precedent', 'Completează șablonul de ofertă'] }),
+    'operational/procese/ofertare/activitati/trimitere.md': activitate('trimitere', { titlu: 'Trimiterea ofertei', fel: 'manual', pasi: ['Trimite oferta clientului'] }),
+    'operational/procese/ofertare/activitati/recalculare.md': activitate('recalculare', { titlu: 'Recalcularea prețului' }),
+  });
+  for (const d of [personal, yobi]) execFileSync('git', ['init', '-q'], { cwd: d });
+  return { r, personal, yobi };
+}
+
+const inchide = (loc, task, explicatie, A = MADALINA, subprocese) => {
+  const t = T.gaseste(loc, task.id);
+  const I = T.incheie(loc, t.id, { versiune: t.versiune, rezultat: 'reusita', explicatie }, A);
+  return C.dupaInchidere(loc, I, subprocese ? { subprocese } : {}, A);
+};
+
+function ziPeste(n) {
+  const d = new Date();
+  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+}
+
+test('deschiderea: fișierul cazului în folderul anului, cu formatul din plan; taskul primei activități, cu pașii, termenul și procedura', () => {
+  const { yobi } = radacina();
+  const { caz, task } = C.deschide(yobi, { proces: 'ofertare', titlu: 'Ofertă client X: 20 de „bucăți”', context: 'Clientul vrea 20 de bucăți.\n\nA scris pe 10 nov.' }, MADALINA);
+  assert.match(caz.id, /^ofertare-\d{8}-[a-z0-9]{8}$/);
+  const an = caz.deschis_la.slice(0, 4);
+  assert.strictEqual(caz.cale, `operational/cazuri/${an}/${caz.id}.md`);
+  const { date, corp } = frontmatter(fs.readFileSync(path.join(yobi, caz.cale), 'utf8'));
+  assert.deepStrictEqual(Object.keys(date), ['tip', 'id', 'proces', 'titlu', 'stare', 'declansator', 'deschis_de', 'deschis_la', 'inchis_la', 'rezultat', 'subprocese', 'taskuri']);
+  assert.deepStrictEqual(date, {
+    tip: 'caz', id: caz.id, proces: 'ofertare', titlu: 'Ofertă client X: 20 de „bucăți”', stare: 'deschis', declansator: 'om', deschis_de: 'om:madalina',
+    deschis_la: caz.deschis_la, inchis_la: null, rezultat: null, subprocese: [], taskuri: [task.id],
+  });
+  assert.match(caz.deschis_la, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
+  assert.strictEqual(corp.trim(), 'Clientul vrea 20 de bucăți.\n\nA scris pe 10 nov.');
+  // taskul: asistat, deci la titularul rolului; pașii activității drept checklist; termenul din termen_zile
+  assert.deepStrictEqual([task.titlu, task.responsabil, task.caz, task.activitate, task.creare, task.termen, task.creataDe],
+    ['Calculul prețului: Ofertă client X: 20 de „bucăți”', 'om:madalina', caz.id, 'calcul-pret', `caz:${caz.id}/calcul-pret`, ziPeste(2), 'om:madalina']);
+  assert.deepStrictEqual(task.pasi.map((p) => [p.text, p.gata]), [['Ia costurile din tabel', false], ['Aplică adaosul', false]]);
+  assert.match(task.descriere, /Intrare: cererea clientului/);
+  assert.match(task.descriere, /Rezultat așteptat: prețul calculat/);
+  assert.match(task.descriere, /Procedura: operational\/procese\/ofertare\/activitati\/calcul-pret\.md/);
+  assert.doesNotMatch(task.descriere, /taskului dinainte/, 'prima activitate nu are un task înaintea ei');
+  assert.deepStrictEqual(C.toate(yobi).map((x) => x.id), [caz.id]);
+  assert.deepStrictEqual(C.gaseste(yobi, caz.id).context, 'Clientul vrea 20 de bucăți.\n\nA scris pe 10 nov.');
+  assert.throws(() => C.gaseste(yobi, 'ofertare-20260101-aaaaaaaa'), (e) => e.cod === 'lipsa');
+});
+
+test('cine primește taskul: rolul la autonom; titularul la manual și asistat; fără titular, cine a deschis cazul, iar la sistem, rolul', () => {
+  const { yobi } = radacina();
+  scrie(yobi, {
+    'operational/procese/arhivare/proces.md': '---\nid: arhivare\ntitlu: "Arhivare"\ndeclansator:\n  fel: om\nactivitati: [strangere, indosariere, predare]\n---\n',
+    // rolul „arhiva” nu are titular; fără fel_de_lucru, activitatea e asistată
+    'operational/procese/arhivare/activitati/strangere.md': activitate('strangere', { titlu: 'Strângerea', rol: 'arhiva' }),
+    'operational/procese/arhivare/activitati/indosariere.md': activitate('indosariere', { titlu: 'Îndosarierea', rol: 'arhiva', fel: 'autonom' }),
+    'operational/procese/arhivare/activitati/predare.md': activitate('predare', { titlu: 'Predarea', rol: 'vanzari', fel: 'manual' }),
+  });
+  const a = C.deschide(yobi, { proces: 'arhivare', titlu: 'Arhiva pe 2025' }, { de: 'om:liviu' });
+  assert.strictEqual(a.task.responsabil, 'om:liviu', 'fără titular: cine a deschis cazul');
+  const doi = inchide(yobi, a.task, 'strânse', { de: 'om:liviu' }).urmator;
+  assert.strictEqual(doi.responsabil, 'rol:arhiva', 'autonom: rolul');
+  const trei = inchide(yobi, doi, 'îndosariate', SISTEM).urmator;
+  assert.strictEqual(trei.responsabil, 'om:madalina', 'manual: titularul rolului');
+  const b = C.deschide(yobi, { proces: 'arhivare', titlu: 'Arhiva pe 2026', id: 'arhivare-2026-11-11', declansator: 'timp' }, SISTEM);
+  assert.deepStrictEqual([b.caz.deschis_de, b.task.responsabil], ['sistem', 'rol:arhiva'], 'deschis de sistem, fără titular: rolul');
+  assert.throws(() => C.deschide(yobi, { proces: 'arhivare', titlu: 'X' }, { de: 'cineva' }), (e) => e.cod === 'validare');
+});
+
+test('scenariul C: un caz cu trei activități, asistată, autonomă și manuală, dus cap-coadă prin task.js incheie și prin ceas', () => {
+  const { personal, yobi } = radacina();
+  const comanda = (script, om, ...args) => JSON.parse(execFileSync('node', [path.join(RADACINA, script), ...args, '--loc', yobi], { env: { ...process.env, FOUNDEROS_OM: om } }).toString());
+  const ACUM = new Date(2026, 10, 12, 10, 0);
+  // Mădălina deschide cazul; calculul prețului e asistat, deci taskul apare la ea
+  const d = comanda('caz.js', 'madalina', 'deschide', 'ofertare', JSON.stringify({ titlu: 'Ofertă client X', context: 'Clientul vrea 20 de bucăți.' }));
+  assert.deepStrictEqual([d.caz.stare, d.caz.deschis_de, d.task.activitate, d.task.responsabil], ['deschis', 'om:madalina', 'calcul-pret', 'om:madalina']);
+  assert.strictEqual(R.scadente(personal, { acum: ACUM }).rulari.length, 0, 'nimic pentru ceas cât lucrează omul');
+  // îl face cu agentul rolului și îl încheie din chat: task.js incheie dă ștafeta mai departe
+  const unu = comanda('task.js', 'madalina', 'incheie', d.task.id, JSON.stringify({ versiune: d.task.versiune, rezultat: 'reusita', explicatie: 'prețul: 1.200 lei, cu transport' }));
+  assert.deepStrictEqual([unu.stare, unu.cazInchis, unu.urmator.activitate, unu.urmator.responsabil, unu.urmator.titlu], ['incheiata', false, 'redactare', 'rol:vanzari', 'Redactarea ofertei: Ofertă client X']);
+  assert.match(unu.urmator.descriere, /Rezultatul taskului dinainte \(„Calculul prețului: Ofertă client X”, t-\d{8}-[a-z0-9]{8}\): prețul: 1\.200 lei, cu transport/);
+  assert.deepStrictEqual(unu.urmator.pasi.map((p) => p.text), ['Ia prețul din taskul precedent', 'Completează șablonul de ofertă']);
+  // redactarea e autonomă: la bătaia următoare, ceasul gazdei (Liviu, administratorul agenților) pornește agentul
+  const doi = unu.urmator;
+  const s = R.scadente(personal, { acum: ACUM });
+  assert.deepStrictEqual(s.rulari.map((x) => x.ref), [`yobi/ofertare#${doi.id}`]);
+  const l = R.incepe(yobi, 'ofertare', { acum: ACUM, program: RADACINA, task: doi.id });
+  assert.deepStrictEqual(l.unelte, ['citeste-drive', 'scrie-drive']);
+  for (const p of doi.pasi) T.bifeaza(yobi, doi.id, { versiune: T.gaseste(yobi, doi.id).versiune, pas: p.id }, { de: 'rol:vanzari' });
+  const r = R.incheie(yobi, 'ofertare', { rezultat: 'reusita', rezumat: 'ciorna ofertei e în Drive, în folderul clientului', acum: ACUM, task: doi.id });
+  assert.deepStrictEqual([r.rezultat, r.cazInchis], ['reusita', false]);
+  // trimiterea e manuală: taskul apare la Mădălina, cu rezultatul redactării
+  const trei = T.gaseste(yobi, r.urmator);
+  assert.deepStrictEqual([trei.activitate, trei.responsabil, trei.stare], ['trimitere', 'om:madalina', 'de_facut']);
+  assert.match(trei.descriere, /ciorna ofertei e în Drive, în folderul clientului/);
+  assert.strictEqual(R.scadente(personal, { acum: ACUM }).rulari.length, 0);
+  const arata = comanda('caz.js', 'madalina', 'arata', d.caz.id);
+  assert.deepStrictEqual(arata.taskuri.map((x) => [x.activitate, x.stare, x.responsabil]), [['calcul-pret', 'incheiata', 'om:madalina'], ['redactare', 'incheiata', 'rol:vanzari'], ['trimitere', 'de_facut', 'om:madalina']]);
+  assert.deepStrictEqual(comanda('caz.js', 'madalina', 'lista').map((x) => [x.id, x.taskuri_deschise.map((y) => y.activitate)]), [[d.caz.id, ['trimitere']]]);
+  // ea trimite oferta și încheie taskul: după ultima activitate, cazul se închide cu rezultatul ei
+  const gata = comanda('task.js', 'madalina', 'incheie', trei.id, JSON.stringify({ versiune: trei.versiune, rezultat: 'reusita', explicatie: 'oferta a plecat la client' }));
+  assert.deepStrictEqual([gata.urmator, gata.cazInchis], [null, true]);
+  const caz = C.gaseste(yobi, d.caz.id);
+  assert.deepStrictEqual([caz.stare, caz.rezultat, caz.taskuri, caz.subprocese], ['inchis', 'oferta a plecat la client', [d.task.id, doi.id, trei.id], []]);
+  assert.match(caz.inchis_la, /^\d{4}-\d{2}-\d{2}T/);
+  assert.deepStrictEqual(comanda('caz.js', 'madalina', 'lista'), []);
+  assert.deepStrictEqual(comanda('caz.js', 'madalina', 'lista', '--toate').map((x) => x.stare), ['inchis']);
+  assert.strictEqual(T.toate(yobi).length, 3, 'trei activități, trei taskuri, niciunul în plus');
+});
+
+test('subprocesul: aplicat, urmează activitățile lui, apoi ordinea principală; sărit, nu lasă nicio urmă; programul nu evaluează condiții', () => {
+  const { yobi } = radacina();
+  scrie(yobi, {
+    'operational/procese/reclamatie/proces.md': '---\nid: reclamatie\ntitlu: "Reclamație"\ndeclansator:\n  fel: om\nactivitati: [primire, raspuns, inchidere]\nsubprocese:\n  - { id: expertiza, dupa: primire, cand: "produsul trebuie văzut", activitati: [programare, constatare] }\n---\n',
+    ...Object.fromEntries(['primire', 'raspuns', 'inchidere', 'programare', 'constatare'].map((a) => [`operational/procese/reclamatie/activitati/${a}.md`, activitate(a, { titlu: `Pasul ${a}` })])),
+  });
+  // sărit: nimeni nu-l cere, deci după primire urmează răspunsul
+  const sarit = C.deschide(yobi, { proces: 'reclamatie', titlu: 'Reclamația 1' }, MADALINA);
+  assert.strictEqual(inchide(yobi, sarit.task, 'primită').urmator.activitate, 'raspuns');
+  assert.deepStrictEqual(C.gaseste(yobi, sarit.caz.id).subprocese, []);
+  // aplicat: cine închide taskul dinaintea lui spune că se aplică
+  const { caz, task } = C.deschide(yobi, { proces: 'reclamatie', titlu: 'Reclamația 2' }, MADALINA);
+  const ordine = [];
+  let urm = inchide(yobi, task, 'primită; produsul trebuie văzut', MADALINA, ['expertiza']).urmator;
+  assert.deepStrictEqual(C.gaseste(yobi, caz.id).subprocese, ['expertiza'], 'cazul ține minte subprocesul aplicat');
+  while (urm) {
+    ordine.push(urm.activitate);
+    urm = inchide(yobi, urm, `gata: ${urm.activitate}`).urmator;
+  }
+  assert.deepStrictEqual(ordine, ['programare', 'constatare', 'raspuns', 'inchidere']);
+  const inchis = C.gaseste(yobi, caz.id);
+  assert.deepStrictEqual([inchis.stare, inchis.rezultat, inchis.taskuri.length], ['inchis', 'gata: inchidere', 5]);
+  // la întoarcerea în ordinea principală, taskul primește rezultatul ultimei activități a subprocesului
+  assert.match(T.toate(yobi).find((x) => x.caz === caz.id && x.activitate === 'raspuns').descriere, /gata: constatare/);
+  // un subproces după ultima activitate principală: după el, cazul se închide
+  const of = C.deschide(yobi, { proces: 'ofertare', titlu: 'Ofertă cu negociere' }, MADALINA);
+  const t2 = inchide(yobi, of.task, 'preț').urmator;
+  const t3 = inchide(yobi, t2, 'ciornă', SISTEM).urmator;
+  const neg = inchide(yobi, t3, 'trimisă; clientul cere alt preț', MADALINA, ['negociere']);
+  assert.deepStrictEqual([neg.urmator.activitate, neg.cazInchis], ['recalculare', false]);
+  assert.deepStrictEqual(inchide(yobi, neg.urmator, 'preț nou acceptat'), { urmator: null, cazInchis: true });
+  // un subproces necunoscut sau care nu urmează după această activitate e o eroare de validare
+  const rau = C.deschide(yobi, { proces: 'reclamatie', titlu: 'Reclamația 3' }, MADALINA);
+  const I = T.incheie(yobi, rau.task.id, { versiune: rau.task.versiune, rezultat: 'reusita', explicatie: 'primită' }, MADALINA);
+  assert.throws(() => C.dupaInchidere(yobi, I, { subprocese: ['inventat'] }, MADALINA), (e) => e.cod === 'validare' && /nu are subprocesul „inventat”/.test(e.message));
+  const rasp = C.dupaInchidere(yobi, I, {}, MADALINA).urmator;
+  const I2 = T.incheie(yobi, rasp.id, { versiune: rasp.versiune, rezultat: 'reusita', explicatie: 'răspuns' }, MADALINA);
+  assert.throws(() => C.dupaInchidere(yobi, I2, { subprocese: ['expertiza'] }, MADALINA), (e) => e.cod === 'validare' && /urmează după activitatea „primire”, nu după „raspuns”/.test(e.message));
+  assert.strictEqual(T.toate(yobi).filter((x) => x.caz === rau.caz.id).length, 2, 'cererea greșită n-a creat nimic');
+});
+
+test('subprocesul prin task.js incheie: "subprocese" în JSON', () => {
+  const { yobi } = radacina();
+  const task = (...args) => JSON.parse(execFileSync('node', [path.join(RADACINA, 'task.js'), ...args, '--loc', yobi], { env: { ...process.env, FOUNDEROS_OM: 'madalina' } }).toString());
+  const { caz, task: t1 } = C.deschide(yobi, { proces: 'ofertare', titlu: 'Ofertă Y' }, MADALINA);
+  const t2 = inchide(yobi, t1, 'preț').urmator;
+  const t3 = inchide(yobi, t2, 'ciornă', SISTEM).urmator;
+  const r = task('incheie', t3.id, JSON.stringify({ versiune: t3.versiune, rezultat: 'reusita', explicatie: 'trimisă; clientul cere alt preț', subprocese: ['negociere'] }));
+  assert.deepStrictEqual([r.urmator.activitate, r.cazInchis], ['recalculare', false]);
+  assert.deepStrictEqual(C.gaseste(yobi, caz.id).subprocese, ['negociere']);
+  // aceeași încheiere, reluată fără „subprocese”: cazul îl ține minte, deci același rezultat
+  const iar = task('incheie', t3.id, JSON.stringify({ versiune: r.versiune, rezultat: 'reusita', explicatie: 'trimisă; clientul cere alt preț' }));
+  assert.deepStrictEqual([iar.urmator.id, iar.cazInchis], [r.urmator.id, false]);
+  // o încheiere fără succes nu trece prin ștafetă
+  const n = task('incheie', r.urmator.id, JSON.stringify({ versiune: r.urmator.versiune, rezultat: 'nereusita', explicatie: 'clientul a renunțat' }));
+  assert.ok(!('urmator' in n) && !('cazInchis' in n));
+  assert.strictEqual(C.gaseste(yobi, caz.id).stare, 'deschis');
+});
+
+test('scenariul F: o activitate fără pași dă un task fără checklist, care se închide cu un rezultat', () => {
+  const { yobi } = radacina();
+  scrie(yobi, {
+    'operational/procese/vizita/proces.md': '---\nid: vizita\ntitlu: "Vizită la client"\ndeclansator:\n  fel: om\nactivitati: [vizita]\n---\n',
+    'operational/procese/vizita/activitati/vizita.md': '---\nid: vizita\nrol: vanzari\n---\n',
+  });
+  const { caz, task } = C.deschide(yobi, { proces: 'vizita', titlu: 'Vizită la Y' }, MADALINA);
+  assert.deepStrictEqual([task.pasi, task.termen, task.responsabil, task.titlu], [[], null, 'om:madalina', 'vizita: Vizită la Y']);
+  assert.doesNotMatch(task.descriere, /Intrare|Rezultat așteptat/);
+  assert.deepStrictEqual(inchide(yobi, task, 'clientul vrea o ofertă'), { urmator: null, cazInchis: true });
+  assert.deepStrictEqual([C.gaseste(yobi, caz.id).stare, C.gaseste(yobi, caz.id).rezultat], ['inchis', 'clientul vrea o ofertă']);
+});
+
+test('deschiderea repetată cu același id: același caz și același task, fără dubluri, și când prima încercare n-a apucat să creeze taskul', () => {
+  const { yobi } = radacina();
+  scrie(yobi, {
+    'operational/procese/raport/proces.md': '---\nid: raport\ntitlu: "Raportul"\ndeclansator:\n  fel: timp\n  cadenta: zilnic\n  fereastra: noaptea\nactivitati: [raport]\n---\n',
+    'operational/procese/raport/activitati/raport.md': activitate('raport', { titlu: 'Raportul', fel: 'autonom', pasi: ['Citește', 'Scrie'] }),
+  });
+  const cerere = { proces: 'raport', titlu: 'Raportul, 2026-11-12', declansator: 'timp', id: 'raport-2026-11-12', acum: new Date(2026, 10, 12, 3, 0) };
+  const a = C.deschide(yobi, cerere, SISTEM);
+  assert.deepStrictEqual([a.caz.id, a.caz.declansator, a.caz.cale, a.task.responsabil], ['raport-2026-11-12', 'timp', 'operational/cazuri/2026/raport-2026-11-12.md', 'rol:vanzari']);
+  T.bifeaza(yobi, a.task.id, { versiune: a.task.versiune, pas: a.task.pasi[0].id }, { de: 'rol:vanzari' });
+  const b = C.deschide(yobi, { ...cerere, titlu: 'alt titlu, la reluare', acum: new Date(2026, 10, 12, 5, 0) }, SISTEM);
+  assert.deepStrictEqual([b.caz.id, b.task.id, b.caz.titlu, b.caz.deschis_la], [a.caz.id, a.task.id, 'Raportul, 2026-11-12', a.caz.deschis_la]);
+  assert.deepStrictEqual(b.task.pasi.map((p) => p.gata), [true, false], 'taskul regăsit, cu pașii bifați');
+  assert.deepStrictEqual([C.toate(yobi).length, T.toate(yobi).length], [1, 1]);
+  // prima încercare a scris cazul, dar s-a oprit înaintea taskului: reluarea îl creează
+  antet.scrie(yobi, 'operational/cazuri/2026/raport-2026-11-13.md', { tip: 'caz', id: 'raport-2026-11-13', proces: 'raport', titlu: 'Raportul, 2026-11-13', stare: 'deschis', declansator: 'timp', deschis_de: 'sistem', deschis_la: '2026-11-13T01:00:00Z', inchis_la: null, rezultat: null, subprocese: [], taskuri: [] }, '', { ordine: C.ORDINE });
+  const c = C.deschide(yobi, { ...cerere, id: 'raport-2026-11-13' }, SISTEM);
+  assert.deepStrictEqual([c.task.creare, c.task.titlu, c.caz.taskuri], ['caz:raport-2026-11-13/raport', 'Raportul: Raportul, 2026-11-13', [c.task.id]]);
+  assert.deepStrictEqual(C.gaseste(yobi, 'raport-2026-11-13').taskuri, [c.task.id]);
+  assert.strictEqual(C.deschide(yobi, { ...cerere, id: 'raport-2026-11-13' }, SISTEM).task.id, c.task.id);
+  assert.deepStrictEqual([C.toate(yobi).length, T.toate(yobi).length], [2, 2]);
+  // un caz închis, redeschis cu același id, rămâne închis și își arată taskul
+  inchide(yobi, c.task, 'scris', SISTEM);
+  const d = C.deschide(yobi, { ...cerere, id: 'raport-2026-11-13' }, SISTEM);
+  assert.deepStrictEqual([d.caz.stare, d.task.id, d.task.stare], ['inchis', c.task.id, 'incheiata']);
+  // id-ul trebuie să fie al procesului
+  assert.throws(() => C.deschide(yobi, { ...cerere, id: 'ofertare-2026-11-12' }, SISTEM), (e) => e.cod === 'validare');
+  assert.throws(() => C.deschide(yobi, { ...cerere, id: 'raport de azi' }, SISTEM), (e) => e.cod === 'validare');
+  // fără id, două deschideri sunt două cazuri
+  const x = C.deschide(yobi, { proces: 'ofertare', titlu: 'Ofertă' }, MADALINA);
+  const y = C.deschide(yobi, { proces: 'ofertare', titlu: 'Ofertă' }, MADALINA);
+  assert.notStrictEqual(x.caz.id, y.caz.id);
+  assert.notStrictEqual(x.task.id, y.task.id);
+});
+
+test('dupaInchidere repetată: același rezultat, fără să creeze nimic; și după ce cazul a mers mai departe sau s-a închis', () => {
+  const { yobi } = radacina();
+  const { caz, task } = C.deschide(yobi, { proces: 'ofertare', titlu: 'Ofertă Z' }, MADALINA);
+  const I = T.incheie(yobi, task.id, { versiune: task.versiune, rezultat: 'reusita', explicatie: 'preț' }, MADALINA);
+  const a = C.dupaInchidere(yobi, I, {}, MADALINA);
+  const b = C.dupaInchidere(yobi, I, {}, MADALINA);
+  assert.deepStrictEqual([b.urmator.id, b.cazInchis, b.urmator.versiune], [a.urmator.id, false, a.urmator.versiune]);
+  assert.strictEqual(T.toate(yobi).length, 2);
+  assert.deepStrictEqual(C.gaseste(yobi, caz.id).taskuri, [task.id, a.urmator.id]);
+  // un task încă deschis nu duce cazul mai departe
+  assert.deepStrictEqual(C.dupaInchidere(yobi, a.urmator, {}, MADALINA), { urmator: null, cazInchis: false });
+  const t3 = inchide(yobi, a.urmator, 'ciornă', SISTEM).urmator;
+  const ultim = T.incheie(yobi, t3.id, { versiune: t3.versiune, rezultat: 'reusita', explicatie: 'trimisă' }, MADALINA);
+  const sfarsit = C.dupaInchidere(yobi, ultim, {}, MADALINA);
+  const inchis = C.gaseste(yobi, caz.id);
+  assert.deepStrictEqual(C.dupaInchidere(yobi, ultim, {}, MADALINA), sfarsit);
+  assert.deepStrictEqual(sfarsit, { urmator: null, cazInchis: true });
+  assert.deepStrictEqual(C.gaseste(yobi, caz.id), inchis, 'a doua chemare nu rescrie cazul');
+  // primul task, chemat din nou după ce cazul s-a închis: tot taskul al doilea
+  assert.strictEqual(C.dupaInchidere(yobi, I, {}, MADALINA).urmator.id, a.urmator.id);
+  assert.strictEqual(T.toate(yobi).length, 3);
+});
+
+test('un task nereușit sau anulat nu înaintează cazul: rămâne deschis, pentru om, care îl închide sau îl anulează', () => {
+  const { yobi } = radacina();
+  // nereușită: cazul rămâne deschis, fără task nou
+  const a = C.deschide(yobi, { proces: 'ofertare', titlu: 'Ofertă A' }, MADALINA);
+  const N = T.incheie(yobi, a.task.id, { versiune: a.task.versiune, rezultat: 'nereusita', explicatie: 'nu avem costurile' }, MADALINA);
+  assert.deepStrictEqual(C.dupaInchidere(yobi, N, {}, MADALINA), { urmator: null, cazInchis: false });
+  assert.deepStrictEqual([C.gaseste(yobi, a.caz.id).stare, T.toate(yobi).length], ['deschis', 1]);
+  // omul îl închide, cu un rezultat
+  assert.throws(() => C.inchide(yobi, a.caz.id, {}, MADALINA), (e) => e.cod === 'validare');
+  const inchis = C.inchide(yobi, a.caz.id, { rezultat: 'fără ofertă: nu avem costurile' }, MADALINA);
+  assert.deepStrictEqual([inchis.stare, inchis.rezultat], ['inchis', 'fără ofertă: nu avem costurile']);
+  assert.deepStrictEqual(C.inchide(yobi, a.caz.id, { rezultat: 'altceva' }, MADALINA).rezultat, 'fără ofertă: nu avem costurile', 'aceeași închidere, reluată');
+  assert.throws(() => C.anuleaza(yobi, a.caz.id, { explicatie: 'x' }, MADALINA), /deja închis/);
+  // anulat: la fel
+  const b = C.deschide(yobi, { proces: 'ofertare', titlu: 'Ofertă B' }, MADALINA);
+  const X = T.incheie(yobi, b.task.id, { versiune: b.task.versiune, rezultat: 'anulata', explicatie: 'dublură' }, MADALINA);
+  assert.deepStrictEqual(C.dupaInchidere(yobi, X, {}, MADALINA), { urmator: null, cazInchis: false });
+  assert.strictEqual(C.gaseste(yobi, b.caz.id).stare, 'deschis');
+  // anularea cazului cere explicație și anulează taskurile lui deschise, cu aceeași explicație
+  const c = C.deschide(yobi, { proces: 'ofertare', titlu: 'Ofertă C' }, MADALINA);
+  const c2 = inchide(yobi, c.task, 'preț').urmator;
+  const ajutor = T.creeaza(yobi, { titlu: 'Sună clientul', responsabil: 'om:madalina', caz: c.caz.id }, MADALINA);
+  assert.throws(() => C.anuleaza(yobi, c.caz.id, {}, MADALINA), (e) => e.cod === 'validare' && /explicație/.test(e.message));
+  const anulat = C.anuleaza(yobi, c.caz.id, { explicatie: 'clientul a renunțat' }, MADALINA);
+  assert.deepStrictEqual([anulat.stare, anulat.rezultat], ['anulat', 'clientul a renunțat']);
+  assert.deepStrictEqual([c.task.id, c2.id, ajutor.id].map((id) => { const t = T.gaseste(yobi, id); return [t.stare, t.explicatie]; }),
+    [['incheiata', 'preț'], ['anulata', 'clientul a renunțat'], ['anulata', 'clientul a renunțat']]);
+  assert.throws(() => C.inchide(yobi, c.caz.id, { rezultat: 'x' }, MADALINA), /e anulat/);
+  assert.strictEqual(C.anuleaza(yobi, c.caz.id, { explicatie: 'clientul a renunțat' }, MADALINA).stare, 'anulat', 'anularea reluată');
+  // un task pus de om în caz, fără activitate, nu e al ștafetei
+  const e = C.deschide(yobi, { proces: 'ofertare', titlu: 'Ofertă E' }, MADALINA);
+  const m = T.creeaza(yobi, { titlu: 'Cere datele clientului', responsabil: 'om:madalina', caz: e.caz.id }, MADALINA);
+  const M = T.incheie(yobi, m.id, { versiune: m.versiune, rezultat: 'reusita', explicatie: 'le-am primit' }, MADALINA);
+  assert.deepStrictEqual(C.dupaInchidere(yobi, M, {}, MADALINA), { urmator: null, cazInchis: false });
+  assert.strictEqual(T.toate(yobi).filter((x) => x.caz === e.caz.id).length, 2);
+});
+
+test('un proces fără activități nu poate avea cazuri; unul pe pauză nu primește cazuri noi; cazul are nevoie de titlu', () => {
+  const { yobi } = radacina();
+  scrie(yobi, { 'operational/procese/gol/proces.md': '---\nid: gol\ntitlu: "Gol"\ndeclansator:\n  fel: om\n---\n' });
+  assert.throws(() => C.deschide(yobi, { proces: 'gol', titlu: 'X' }, MADALINA), (e) => e.cod === 'validare' && /nu are activități/.test(e.message));
+  assert.throws(() => C.deschide(yobi, { proces: 'inexistent', titlu: 'X' }, MADALINA), (e) => e.cod === 'lipsa');
+  assert.throws(() => C.deschide(yobi, { proces: 'ofertare', titlu: '  ' }, MADALINA), (e) => e.cod === 'validare' && /titlu/.test(e.message));
+  const p = path.join(yobi, 'operational', 'procese', 'ofertare', 'proces.md');
+  const deschis = C.deschide(yobi, { proces: 'ofertare', titlu: 'Dinainte de pauză' }, MADALINA);
+  fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace('stare: activ', 'stare: pauza'));
+  assert.throws(() => C.deschide(yobi, { proces: 'ofertare', titlu: 'X' }, MADALINA), (e) => e.cod === 'validare' && /pe pauză/.test(e.message));
+  // cazul deschis înainte merge mai departe
+  assert.strictEqual(inchide(yobi, deschis.task, 'preț').urmator.activitate, 'redactare');
+  assert.strictEqual(C.toate(yobi).length, 1);
+  assert.ok(!fs.existsSync(path.join(yobi, 'operational', 'cazuri', String(new Date().getUTCFullYear()), 'gol')));
+});
+
+test('un fișier de caz care nu se poate citi se raportează, nu dispare; varianta lăsată de sincronizare nu e un al doilea caz', () => {
+  const { yobi } = radacina();
+  const { caz } = C.deschide(yobi, { proces: 'ofertare', titlu: 'Ofertă bună' }, MADALINA);
+  const an = caz.deschis_la.slice(0, 4);
+  const dir = path.join(yobi, 'operational', 'cazuri', an);
+  fs.copyFileSync(path.join(yobi, caz.cale), path.join(dir, `${caz.id}.varianta-liviu-2026-11-12.md`));
+  fs.writeFileSync(path.join(dir, 'ofertare-20261112-stricat1.md'), '---\ntip: caz\nid: ofertare-20261112-stricat1\nproces: ofertare\nstare: [deschis\n---\n');
+  fs.writeFileSync(path.join(dir, 'ofertare-20261112-altceva2.md'), '---\ntip: nota\n---\n');
+  // un caz pus de mână în folderul altui an decât cel în care s-a deschis
+  fs.mkdirSync(path.join(yobi, 'operational', 'cazuri', '2020'), { recursive: true });
+  fs.copyFileSync(path.join(yobi, caz.cale), path.join(yobi, 'operational', 'cazuri', '2020', `${caz.id}.md`));
+  assert.deepStrictEqual(C.toate(yobi).map((x) => x.id), [caz.id]);
+  const stricate = C.ilizibile(yobi);
+  assert.deepStrictEqual(stricate.map((x) => x.cale), [`operational/cazuri/2020/${caz.id}.md`, `operational/cazuri/${an}/ofertare-20261112-altceva2.md`, `operational/cazuri/${an}/ofertare-20261112-stricat1.md`]);
+  assert.match(stricate[0].mesaj, /folderul anului 2020/);
+  assert.match(stricate[1].mesaj, /nu e un caz/);
+  assert.throws(() => C.gaseste(yobi, 'ofertare-20261112-stricat1'), (e) => e.cod === 'validare' && /nu se poate citi/.test(e.message));
+  const lista = JSON.parse(execFileSync('node', [path.join(RADACINA, 'caz.js'), 'lista', '--loc', yobi], { env: process.env }).toString());
+  assert.deepStrictEqual([lista.cazuri.map((x) => x.id), lista.ilizibile.length], [[caz.id], 3]);
+  // o cheie pe care programul nu o cunoaște, pusă de mână în caz, se păstrează la scriere
+  const text = fs.readFileSync(path.join(yobi, caz.cale), 'utf8');
+  fs.writeFileSync(path.join(yobi, caz.cale), text.replace('tip: caz\n', 'tip: caz\nclient: "Client X"\n'));
+  C.inchide(yobi, caz.id, { rezultat: 'închis de mână' }, MADALINA);
+  assert.strictEqual(frontmatter(fs.readFileSync(path.join(yobi, caz.cale), 'utf8')).date.client, 'Client X');
+});
+
+test('caz.js: deschide, lista, arata, inchide și anuleaza; erorile vin cu cod', () => {
+  const { yobi } = radacina();
+  const caz = (...args) => {
+    try { return JSON.parse(execFileSync('node', [path.join(RADACINA, 'caz.js'), ...args, '--loc', yobi], { env: { ...process.env, FOUNDEROS_OM: 'madalina' }, stdio: ['ignore', 'pipe', 'pipe'] }).toString()); } catch (e) { return JSON.parse(e.stdout.toString()); }
+  };
+  const d = caz('deschide', 'ofertare', '{"titlu": "Ofertă client X", "context": "20 de bucăți"}');
+  assert.deepStrictEqual([d.caz.proces, d.caz.deschis_de, d.caz.context, d.task.activitate, d.task.versiune], ['ofertare', 'om:madalina', '20 de bucăți', 'calcul-pret', 1]);
+  // un rol poate deschide un caz: „de” în JSON
+  const r = caz('deschide', 'ofertare', '{"titlu": "Ofertă client Y", "de": "rol:vanzari"}');
+  assert.strictEqual(r.caz.deschis_de, 'rol:vanzari');
+  assert.deepStrictEqual(caz('lista').map((x) => x.titlu).sort(), ['Ofertă client X', 'Ofertă client Y']);
+  assert.deepStrictEqual(caz('arata', d.caz.id).taskuri.map((x) => [x.id, x.stare]), [[d.task.id, 'de_facut']]);
+  assert.deepStrictEqual(caz('inchide', d.caz.id, '{}'), { eroare: 'validare', mesaj: 'Spune cu ce rezultat se închide cazul.' });
+  const inchis = caz('inchide', d.caz.id, '{"rezultat": "clientul a luat oferta veche"}');
+  assert.deepStrictEqual([inchis.stare, inchis.rezultat, inchis.taskuri.map((x) => x.stare)], ['inchis', 'clientul a luat oferta veche', ['de_facut']], 'taskurile rămase deschise se văd');
+  const anulat = caz('anuleaza', r.caz.id, '{"explicatie": "deschis din greșeală"}');
+  assert.deepStrictEqual([anulat.stare, anulat.taskuri.map((x) => x.stare)], ['anulat', ['anulata']]);
+  assert.deepStrictEqual(caz('lista'), []);
+  assert.strictEqual(caz('lista', '--toate').length, 2);
+  assert.strictEqual(caz('arata', 'ofertare-20200101-aaaaaaaa').eroare, 'lipsa');
+  assert.strictEqual(caz('deschide', 'inexistent', '{"titlu": "X"}').eroare, 'lipsa');
+  assert.match(execFileSync('node', [path.join(RADACINA, 'caz.js'), 'ajutor']).toString(), /Cazurile locului founderOS/);
+});

@@ -1,6 +1,6 @@
 'use strict';
-// Unirea a două variante ale aceleiași sarcini (§9). Testele sunt cele din v1 (`tests/unire-sarcini.test.js`),
-// adaptate la operațiile v2: sarcinile le scrie biblioteca reală, în două „locuri” pornite din aceeași stare,
+// Unirea a două variante ale aceluiași task (§9). Testele sunt cele din v1 (`tests/unire-sarcini.test.js`),
+// adaptate la operațiile v2: taskurile le scrie biblioteca reală, în două „locuri” pornite din aceeași stare,
 // iar rezultatul unirii e recitit tot cu biblioteca. La sfârșit, unirea prin sincronizarea reală, cu doi colegi.
 const test = require('node:test');
 const assert = require('node:assert');
@@ -11,22 +11,21 @@ const { execFileSync } = require('child_process');
 
 const ENV = { GIT_AUTHOR_NAME: 'P', GIT_AUTHOR_EMAIL: 'p@example.com', GIT_COMMITTER_NAME: 'P', GIT_COMMITTER_EMAIL: 'p@example.com' };
 Object.assign(process.env, ENV);
-const s = require('../nucleu/sarcini');
-const unire = require('../nucleu/unire-sarcini');
+const s = require('../nucleu/taskuri');
+const unire = require('../nucleu/unire-taskuri');
 const { sincronizeaza } = require('../nucleu/sincronizare');
-const { raportUnite } = require('../adaptoare/claude/hook');
 
 const AICI = { de: 'om:ana', client: 'claude', sesiune: 'sesiune-aici' };
 const GITHUB = { de: 'om:radu', client: 'claude', sesiune: 'sesiune-github' };
 
-// O sarcină creată la 08:00, apoi schimbată în două locuri pornite din aceeași stare.
-function scena(t, { aici, github }) {
+// Un task creat la 08:00, apoi schimbat în două locuri pornite din aceeași stare. `cu`: ce se adaugă la creare.
+function scena(t, { aici, github, cu = {} }) {
   const loc = fs.mkdtempSync(path.join(os.tmpdir(), 'founderos-unire-'));
   fs.mkdirSync(path.join(loc, '.git'));
   t.after(() => fs.rmSync(loc, { recursive: true, force: true }));
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-10-30T08:00:00Z') });
   const la = (ora) => t.mock.timers.setTime(new Date(`2026-10-30T${ora}:00Z`).getTime());
-  const S = s.creeaza(loc, { titlu: 'Comandă de hârtie', responsabil: 'rol:knowledge', solicitant: 'om:owner', pasi: ['Cere ofertele', 'Compară'] }, AICI);
+  const S = s.creeaza(loc, { titlu: 'Comandă de hârtie', responsabil: 'rol:knowledge', solicitant: 'om:owner', pasi: ['Cere ofertele', 'Compară'], ...cu }, AICI);
   const v = () => s.gaseste(loc, S.id).versiune;
   const unelte = { loc, id: S.id, la, v, pasi: S.pasi };
   const abs = path.join(loc, S.cale);
@@ -41,7 +40,7 @@ function scena(t, { aici, github }) {
   return { loc, id: S.id, cale: S.cale, baza, a, g, uneste, citit };
 }
 
-test('unire sarcini: forma de scriere e cea a bibliotecii', (t) => {
+test('unire taskuri: forma de scriere e cea a bibliotecii', (t) => {
   const loc = fs.mkdtempSync(path.join(os.tmpdir(), 'founderos-unire-'));
   fs.mkdirSync(path.join(loc, '.git'));
   t.after(() => fs.rmSync(loc, { recursive: true, force: true }));
@@ -50,13 +49,13 @@ test('unire sarcini: forma de scriere e cea a bibliotecii', (t) => {
   const c = unire.citeste(text);
   assert.ok(c, 'forma bibliotecii e recunoscută');
   assert.strictEqual(unire.compune(c.data, c.descriere), text);
-  // și o sarcină de rutină, cu rândurile ei
-  const R = s.creeaza(loc, { titlu: 'Rutina', responsabil: 'rol:ssm', rutina: 'ssm-lunar', rulare: 'ssm-lunar@2026-12-01' }, { de: 'rol:ssm' });
+  // și taskul unui caz, cu părinții și cheia lui de creare
+  const R = s.creeaza(loc, { titlu: 'Redactarea ofertei: Ofertă client X', responsabil: 'rol:vanzari', caz: 'ofertare-20261112-ab12cd34', activitate: 'redactare', creare: 'caz:ofertare-20261112-ab12cd34/redactare' }, { de: 'rol:vanzari' });
   const textR = fs.readFileSync(path.join(loc, R.cale), 'utf8');
   assert.strictEqual(unire.compune(unire.citeste(textR).data, ''), textR);
 });
 
-test('unire sarcini: o bifă aici, un comentariu și termenul pe GitHub rămân toate; contribuțiile din ambele locuri se adună', (t) => {
+test('unire taskuri: o bifă aici, un comentariu și termenul pe GitHub rămân toate; contribuțiile din ambele locuri se adună', (t) => {
   const x = scena(t, {
     aici: ({ loc, id, la, v, pasi }) => {
       la('09:00'); s.bifeaza(loc, id, { versiune: v(), pas: pasi[0].id }, AICI);
@@ -69,7 +68,7 @@ test('unire sarcini: o bifă aici, un comentariu și termenul pe GitHub rămân 
     },
   });
   const r = x.uneste();
-  assert.ok(r, 'sarcina se unește');
+  assert.ok(r, 'taskul se unește');
   assert.deepStrictEqual(r.suprapuneri, []);
   const S = x.citit(r.text);
   assert.strictEqual(S.editataInAfara, false);
@@ -82,7 +81,7 @@ test('unire sarcini: o bifă aici, un comentariu și termenul pe GitHub rămân 
   assert.strictEqual(S.versiune, Math.max(unire.citeste(x.a).data.versiune, unire.citeste(x.g).data.versiune) + 1, 'peste amândouă versiunile');
 });
 
-test('unire sarcini: aceeași cheie schimbată în ambele locuri: rămâne varianta mai nouă, cealaltă intră în istoric', (t) => {
+test('unire taskuri: aceeași cheie schimbată în ambele locuri: rămâne varianta mai nouă, cealaltă intră în istoric', (t) => {
   const x = scena(t, {
     aici: ({ loc, id, la, v }) => { la('09:00'); s.modifica(loc, id, { versiune: v(), titlu: 'Comandă de hârtie, urgent' }, AICI); },
     github: ({ loc, id, la, v }) => { la('09:30'); s.modifica(loc, id, { versiune: v(), titlu: 'Comandă de hârtie A4' }, GITHUB); },
@@ -96,11 +95,17 @@ test('unire sarcini: aceeași cheie schimbată în ambele locuri: rămâne varia
   assert.strictEqual(e.tip, 'suprapunere');
   assert.strictEqual(e.de, 'sistem');
   assert.match(e.ce, /Comandă de hârtie, urgent/);
-  assert.match(raportUnite([{ cale: x.cale, titlu: S.titlu, suprapuneri: r.suprapuneri }]), /titlul/);
-  assert.strictEqual(raportUnite([{ cale: x.cale, titlu: S.titlu, suprapuneri: [] }]), '', 'o unire fără suprapuneri nu se anunță');
 });
 
-test('unire sarcini: starea se unește întreagă; responsabilul cu continuarea lui, la fel', (t) => {
+// Raportul îl face hook-ul; cerut aici, nu în capul fișierului, ca restul testelor să nu depindă de el.
+test('unire taskuri: raportul sesiunii anunță doar suprapunerile', () => {
+  const { raportUnite } = require('../adaptoare/claude/hook');
+  const cale = 'taskuri/2026/t-20261030-abcd2345.md';
+  assert.match(raportUnite([{ cale, titlu: 'Comandă de hârtie A4', suprapuneri: [{ unde: 'titlul', pierde: 'aici' }] }]), /titlul/);
+  assert.strictEqual(raportUnite([{ cale, titlu: 'Comandă de hârtie A4', suprapuneri: [] }]), '', 'o unire fără suprapuneri nu se anunță');
+});
+
+test('unire taskuri: starea se unește întreagă; responsabilul cu continuarea lui, la fel', (t) => {
   const x = scena(t, {
     aici: ({ loc, id, la, v }) => { la('09:00'); s.incheie(loc, id, { versiune: v(), rezultat: 'nereusita', explicatie: 'Furnizorul s-a retras.' }, AICI); },
     github: ({ loc, id, la, v }) => { la('09:20'); s.modifica(loc, id, { versiune: v(), stare: 'asteapta', motiv: 'Oferta B.', responsabil: 'om:owner' }, GITHUB); },
@@ -114,23 +119,57 @@ test('unire sarcini: starea se unește întreagă; responsabilul cu continuarea 
   assert.ok(r.suprapuneri.some((y) => y.unde === 'starea'));
 });
 
-test('unire sarcini: un strămoș sarcina-v1 se citește; o variantă editată în afară, cu alt ID sau cu o cheie necunoscută nu se unește singură', (t) => {
+test('unire taskuri: părinții se unesc întregi: livrabilul schimbat aici, cazul pus pe GitHub, rămâne perechea mai nouă', (t) => {
+  const x = scena(t, {
+    cu: { proiect: 'implementare-crm', livrabil: 'lista-campuri' },
+    aici: ({ loc, id, la, v }) => { la('09:00'); s.modifica(loc, id, { versiune: v(), livrabil: 'configurare' }, AICI); },
+    github: ({ loc, id, la, v }) => { la('09:20'); s.modifica(loc, id, { versiune: v(), proiect: null, livrabil: null, caz: 'ofertare-20261112-ab12cd34', activitate: 'redactare' }, GITHUB); },
+  });
+  const r = x.uneste();
+  assert.ok(r);
+  const S = x.citit(r.text);
+  // Un amestec (cazul de pe GitHub cu livrabilul de aici) n-ar mai fi un task valid.
+  assert.deepStrictEqual([S.caz, S.activitate, S.proiect, S.livrabil], ['ofertare-20261112-ab12cd34', 'redactare', null, null]);
+  assert.deepStrictEqual(r.suprapuneri, [{ unde: 'cazul sau proiectul', pierde: 'aici' }]);
+  assert.match(S.istoric[S.istoric.length - 1].ce, /implementare-crm, configurare/);
+  assert.strictEqual(S.cale, x.cale, 'fișierul rămâne unde era');
+});
+
+test('unire taskuri: livrabilul schimbat într-o singură parte rămâne, fără suprapunere', (t) => {
+  const x = scena(t, {
+    cu: { proiect: 'implementare-crm', livrabil: 'lista-campuri' },
+    aici: ({ loc, id, la, v }) => { la('09:00'); s.modifica(loc, id, { versiune: v(), livrabil: 'configurare' }, AICI); },
+    github: ({ loc, id, la, v }) => { la('09:20'); s.modifica(loc, id, { versiune: v(), termen: '2026-11-05' }, GITHUB); },
+  });
+  const r = x.uneste();
+  assert.ok(r);
+  assert.deepStrictEqual(r.suprapuneri, []);
+  const S = x.citit(r.text);
+  assert.deepStrictEqual([S.proiect, S.livrabil, S.termen], ['implementare-crm', 'configurare', '2026-11-05']);
+});
+
+test('unire taskuri: strămoșului i se cere doar să se citească; o variantă editată în afară, cu alt ID sau cu o cheie necunoscută nu se unește singură', (t) => {
   const x = scena(t, {
     aici: ({ loc, id, la, v }) => { la('09:00'); s.modifica(loc, id, { versiune: v(), prioritate: 'ridicata' }, AICI); },
     github: ({ loc, id, la, v }) => { la('09:10'); s.modifica(loc, id, { versiune: v(), ziLucru: '2026-11-02' }, GITHUB); },
   });
-  const baza = x.baza.replace('contract: sarcina-v2', 'contract: sarcina-v1')
-    .replace(/^(solicitant|continua|continuaMotiv|cerinte|legaturi|contributii|verificari|predare|actiuni|comentarii|cos|creataPrin):.*\n/gm, '');
-  assert.ok(unire.citeste(baza, { canonic: false }), 'strămoșul v1 se citește');
+  // un strămoș cu amprenta veche (scris de mână sau adus de migrare) nu e în forma bibliotecii, dar se citește
+  const baza = x.baza.replace(/^amprenta: .*$/m, 'amprenta: 0000000000000000');
+  assert.strictEqual(unire.citeste(baza), null, 'nu e forma bibliotecii');
+  assert.ok(unire.citeste(baza, { canonic: false }), 'strămoșul se citește');
   const r = x.uneste({ baza });
   assert.ok(r);
   const S = x.citit(r.text);
   assert.deepStrictEqual([S.prioritate, S.ziLucru], ['ridicata', '2026-11-02']);
   assert.strictEqual(x.uneste({ a: x.a.replace('prioritate: ridicata', 'prioritate: urgenta') }), null, 'editată în afară');
-  assert.strictEqual(x.uneste({ g: x.g.replace(/^id: .*$/m, 'id: s-20261030-zzzzzzzz') }), null, 'alt ID');
+  assert.strictEqual(x.uneste({ g: x.g.replace(/^id: .*$/m, 'id: t-20261030-zzzzzzzz') }), null, 'alt ID');
   assert.strictEqual(x.uneste({ g: x.g.replace(/^titlu:/m, 'culoare: rosie\ntitlu:') }), null, 'cheie necunoscută');
-  assert.strictEqual(x.uneste({ cale: 'proiecte/altul/sarcini/x.md' }), null, 'altă cale');
-  assert.strictEqual(unire.citeste('---\ncontract: lucrare-v1\ntip: lucrare\n---\n'), null, 'alt fel de fișier');
+  assert.strictEqual(x.uneste({ cale: 'taskuri/2026/x.md' }), null, 'altă cale');
+  assert.strictEqual(x.uneste({ cale: x.cale.replace('taskuri/2026/', 'taskuri/2025/') }), null, 'folderul altui an');
+  assert.strictEqual(unire.citeste('---\ncontract: livrabil-v1\ntip: livrabil\n---\n'), null, 'alt fel de fișier');
+  // contractele vechi nu se mai unesc: le convertește migrarea
+  assert.strictEqual(unire.citeste(x.a.replace('contract: task-v1', 'contract: sarcina-v2').replace('tip: task', 'tip: sarcina')), null, 'contract vechi');
+  assert.strictEqual(unire.citeste(x.baza.replace('contract: task-v1', 'contract: sarcina-v1').replace('tip: task', 'tip: sarcina'), { canonic: false }), null, 'nici ca strămoș');
 });
 
 // ---------- Prin sincronizarea reală ----------
@@ -152,7 +191,7 @@ function doiColegi() {
   return { a, b, S };
 }
 
-test('sincronizare: aceeași sarcină schimbată de doi oameni se unește singură, fără variantă și fără sarcină de împăcare', () => {
+test('sincronizare: același task schimbat de doi oameni se unește singur, fără variantă și fără task de împăcare', () => {
   const { a, b, S } = doiColegi();
   s.bifeaza(a, S.id, { versiune: 1, pas: S.pasi[0].id }, { de: 'om:liviu' });
   s.modifica(b, S.id, { versiune: 1, termen: '2026-12-01' }, { de: 'om:madalina' });
@@ -162,15 +201,17 @@ test('sincronizare: aceeași sarcină schimbată de doi oameni se unește singur
   assert.strictEqual(r.rezultat, 'sincronizat');
   assert.deepStrictEqual(r.variante, []);
   assert.deepStrictEqual(r.unite.map((u) => [u.cale, u.suprapuneri]), [[S.cale, []]]);
-  assert.deepStrictEqual(fs.readdirSync(path.join(b, 'proiecte', 'general', 'sarcini')), [`${S.id}.md`], 'nicio variantă alături');
+  assert.match(S.cale, /^taskuri\/\d{4}\/t-\d{8}-[a-z0-9]{8}\.md$/);
+  assert.deepStrictEqual(fs.readdirSync(path.dirname(path.join(b, S.cale))), [`${S.id}.md`], 'nicio variantă alături');
+  assert.deepStrictEqual(s.toate(b).map((x) => x.id), [S.id], 'niciun task de împăcare');
   const U = s.gaseste(b, S.id);
   assert.deepStrictEqual([U.pasi[0].gata, U.termen, U.comentarii.length, U.editataInAfara], [true, '2026-12-01', 1, false]);
-  // la Liviu ajunge aceeași sarcină unită
+  // la Liviu ajunge același task unit
   assert.strictEqual(sincronizeaza(a, { om: 'liviu' }).rezultat, 'sincronizat');
   assert.strictEqual(s.gaseste(a, S.id).versiune, U.versiune);
 });
 
-test('sincronizare: o sarcină editată de mână într-o parte nu se unește singură; rămân ambele variante', () => {
+test('sincronizare: un task editat de mână într-o parte nu se unește singur; rămân ambele variante', () => {
   const { a, b, S } = doiColegi();
   s.modifica(a, S.id, { versiune: 1, termen: '2026-12-01' }, { de: 'om:liviu' });
   const abs = path.join(b, S.cale);

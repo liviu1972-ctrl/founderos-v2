@@ -1,0 +1,451 @@
+'use strict';
+// Contractul dintre program și orice interfață (§13; arhitectura pe metodologie, §8): instantaneul unui loc, în forma
+// din `contract/founderos.d.ts`, și lista fixă de operații prin care o interfață scrie. Interfața nu scrie fișiere:
+// operațiile de aici cheamă aceleași funcții din `nucleu/` pe care le cheamă sesiunea din chat prin `task.js`,
+// `caz.js`, `proiect.js` și `jurnal.js`.
+// Din contractul Punții v1 (`punte/contract/`) vin regulile, nu ierarhia: cheile fără diacritice, textele de afișat
+// gata scrise, versiunea contractului, verificarea versiunii elementului la scriere, erorile cu cod și, la conflict,
+// starea de acum a elementului. Ierarhia v1 (fișe, instruiri, recrutări, aspect) nu se preia: aici e un singur fel
+// de element, pentru toate nivelurile metodologiei, legat de părintele lui printr-o trimitere.
+
+const path = require('path');
+const antet = require('./antet');
+const model = require('./model');
+const taskuri = require('./taskuri');
+const proiecte = require('./proiecte');
+const jurnal = require('./jurnal');
+const { citesteRoluri } = require('./harta');
+const { omulDeAici } = require('./om');
+const { ID, cale, dateLoc, citesteYaml, felulLocului, locPersonal } = require('./structura');
+const forma = require('../contract/verifica');
+
+// Cazurile se cer abia când e nevoie de ele, ca în `task.js`.
+const cazuri = () => require('./cazuri');
+
+const VERSIUNE = forma.VERSIUNE;
+const ACTOR = /^(om|rol|asistent):[a-z0-9][a-z0-9-]{0,63}$/;
+const TASK_DESCHIS = forma.STARI_TASK_DESCHISE;
+const RANG = { urgenta: 0, ridicata: 1, normala: 2 };
+const ZI = 86400000;
+const ZILE_INCHISE = 30;
+// Numele din contract ale câmpurilor care pe disc se scriu altfel.
+const PE_DISC = { conditiiFinalizare: 'conditii_finalizare', criteriiAcceptare: 'criterii_acceptare' };
+
+const k = (tip, id) => `${tip}:${id}`;
+const eHarta = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const sir = (v) => (v === null || v === undefined || String(v).trim() === '' ? null : String(v));
+const lista = (v) => (Array.isArray(v) ? v : v == null ? [] : [v]).filter((x) => x != null && x !== '').map(String);
+const actorSau = (v) => (ACTOR.test(String(v)) ? String(v) : null);
+const moment = (d = new Date()) => d.toISOString().replace(/\.\d{3}Z$/, 'Z');
+const eroare = (cod, mesaj, camp) => Object.assign(new Error(mesaj), { cod, camp });
+const faraDiacritice = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+// Titlul unei observații: începutul textului ei, pe un rând.
+function inceputul(text, max = 80) {
+  const t = String(text || '').replace(/\s+/g, ' ').trim();
+  return t.length <= max ? t : `${t.slice(0, max - 1).trimEnd()}…`;
+}
+
+// Când s-a scris ultima dată un fișier cu antet (un livrabil închis nu are altă dată a închiderii).
+function ultimaScriere(loc, rel) {
+  try { const { date } = antet.citeste(loc, rel); return sir(date.modificat_la) || sir(date.creat_la); } catch { return null; }
+}
+
+function membrii(loc) {
+  const m = citesteYaml(path.join(loc, 'membri.yaml')).membri;
+  return (Array.isArray(m) ? m : []).filter((x) => eHarta(x) && x.id != null).map((x) => ({ id: String(x.id), nume: sir(x.nume) || String(x.id) }));
+}
+
+// ---------- Elementele ----------
+
+// Toate elementele locului, în ordinea de afișat (frații apar în ordinea în care se arată), cu momentul închiderii
+// celor închise și, la cerere, cu ce nu s-a putut citi. Un părinte care nu există nu se inventează: elementul urcă la
+// organizație (procesul, proiectul) sau rămâne fără părinte (cazul, taskul), iar lipsa apare la erori.
+function citesteTot(loc, cuErori) {
+  const E = [];
+  const pe = new Map();
+  const inchise = new Map();
+  const erori = [];
+  const pune = (tip, id, titlu, parinte, rest = {}, inchisLa) => {
+    const e = { tip, cheie: k(tip, id), id, titlu: String(titlu), parinte, stare: null, responsabil: null, divizie: null, versiune: null, cale: null, campuri: {}, ...rest };
+    if (pe.has(e.cheie)) return e.cheie; // același id scris de două ori în model: primul rămâne
+    E.push(e);
+    pe.set(e.cheie, e);
+    if (inchisLa !== undefined) inchise.set(e.cheie, inchisLa);
+    return e.cheie;
+  };
+  const daca = (tip, id) => (id != null && pe.has(k(tip, id)) ? k(tip, id) : null);
+
+  const dl = dateLoc(loc);
+  const idLoc = sir(dl.id) || path.basename(path.resolve(loc));
+  const org = pune('organizatie', idLoc, sir(dl.nume) || idLoc, null, { campuri: { fel: felulLocului(loc), limba: sir(dl.limba) || 'ro' } });
+
+  for (const d of model.divizii(loc)) {
+    pune('divizie', d.id, d.titlu, org, { responsabil: actorSau(d.responsabil) || (ID.test(String(d.responsabil)) ? `om:${d.responsabil}` : null), cale: d.cale });
+  }
+  const divizia = (id) => (daca('divizie', id) ? id : null);
+
+  // --- Sistemul Operațional ---
+  for (const m of model.macroprocese(loc)) pune('macroproces', m.id, m.titlu, org, { cale: m.cale, campuri: { cod: m.cod, scop: m.scop } });
+  const procese = model.procese(loc);
+  for (const p of procese) {
+    const d = p.declansator;
+    pune('proces', p.id, p.titlu, daca('macroproces', p.macroproces) || org, {
+      stare: p.stare, divizie: divizia(p.divizie), cale: p.cale,
+      campuri: {
+        rezultat: p.rezultat,
+        declansator: { fel: d.fel, text: model.declansatorText(d), cadenta: d.cadenta, fereastra: d.fereastra, deLa: d.de_la, subiectContine: d.subiect_contine, verificaLa: d.verifica_la, casuta: d.casuta },
+        gazda: p.gazda,
+      },
+    });
+  }
+  // Activitățile principale, în ordinea procesului; un subproces vine după activitatea lui `dupa`, cu activitățile lui.
+  for (const p of procese) {
+    const pk = k('proces', p.id);
+    const dv = divizia(p.divizie);
+    const act = model.activitati(loc, p);
+    const activitatea = (a, parinte) => pune('activitate', `${p.id}/${a.id}`, a.titlu, parinte, {
+      responsabil: a.rol && ID.test(a.rol) ? `rol:${a.rol}` : null, divizie: dv, cale: a.cale,
+      campuri: { rol: a.rol, felDeLucru: a.felDeLucru, intrare: a.intrare, rezultat: a.rezultat, pasi: a.pasi, procedura: a.procedura, unelte: a.unelte, citesteDinAfara: a.citesteDinAfara, termenZile: a.termenZile },
+    });
+    const subprocesul = (s) => {
+      if (daca('subproces', `${p.id}/${s.id}`)) return;
+      const sk = pune('subproces', `${p.id}/${s.id}`, s.id, pk, { divizie: dv, campuri: { cand: s.cand, dupa: daca('activitate', `${p.id}/${s.dupa}`) } });
+      for (const a of act.filter((x) => x.subproces === s.id)) activitatea(a, sk);
+    };
+    const sub = p.subprocese.filter((s) => s.id && ID.test(s.id));
+    for (const a of act.filter((x) => !x.subproces)) {
+      activitatea(a, pk);
+      sub.filter((s) => s.dupa === a.id).forEach(subprocesul);
+    }
+    sub.forEach(subprocesul);
+  }
+  let toateCazurile = [];
+  let cazuriStricate = [];
+  try {
+    toateCazurile = cazuri().toate(loc);
+    if (cuErori && typeof cazuri().ilizibile === 'function') cazuriStricate = cazuri().ilizibile(loc);
+  } catch (e) { erori.push({ cale: cale.cazuri(), mesaj: e.message }); }
+  // cele mai noi întâi
+  for (const C of [...toateCazurile].sort((a, b) => String(b.deschis_la).localeCompare(String(a.deschis_la)) || a.id.localeCompare(b.id))) {
+    const pk = daca('proces', C.proces);
+    pune('caz', C.id, C.titlu, pk, {
+      stare: C.stare, divizie: pk ? pe.get(pk).divizie : null, cale: C.cale,
+      campuri: {
+        proces: C.proces, declansator: C.declansator, deschisDe: String(C.deschis_de), deschisLa: String(C.deschis_la), inchisLa: sir(C.inchis_la), rezultat: sir(C.rezultat),
+        subprocese: lista(C.subprocese), taskuri: [], context: String(C.context || ''),
+      },
+    }, C.stare === 'deschis' ? undefined : sir(C.inchis_la));
+  }
+
+  // --- Sistemul de Creștere ---
+  for (const s of model.strategii(loc)) pune('strategie', s.id, s.titlu, org, { cale: s.cale, campuri: { descriere: s.descriere } });
+  for (const p of model.proiecte(loc)) {
+    const dv = divizia(p.divizie);
+    const pk = pune('proiect', p.id, p.titlu, daca('strategie', p.strategie) || org, {
+      stare: p.stare, responsabil: actorSau(p.responsabil), divizie: dv, cale: p.cale,
+      campuri: { obiectiv: p.obiectiv, inceput: p.inceput, conditiiFinalizare: p.conditii, inchisLa: p.inchisLa, decizie: p.decizie },
+    }, model.STARI_PROIECT_DESCHISE.includes(p.stare) ? undefined : p.inchisLa);
+    const livrabile = model.livrabile(loc, p.id);
+    // etapele proiectului, în ordinea lui; apoi cele numite doar de un livrabil (un proiect fără lista etapelor le primește pe toate)
+    for (const e of [...p.etape, ...livrabile.map((l) => l.etapa)].filter((e) => e && ID.test(e))) pune('etapa', `${p.id}/${e}`, e, pk, { divizie: dv });
+    // livrabilele unei etape: întâi termenul cel mai apropiat
+    const inOrdine = (a, b) => String(a.termen || '9999').localeCompare(String(b.termen || '9999')) || a.id.localeCompare(b.id);
+    for (const l of [...livrabile].sort(inOrdine)) {
+      pune('livrabil', `${p.id}/${l.id}`, l.titlu, daca('etapa', `${p.id}/${l.etapa}`) || pk, {
+        stare: l.stare, responsabil: actorSau(l.responsabil), divizie: dv, cale: l.cale,
+        campuri: { termen: l.termen, criteriiAcceptare: l.criterii, pasi: l.pasi, text: l.text },
+      }, model.STARI_LIVRABIL_DESCHISE.includes(l.stare) ? undefined : ultimaScriere(loc, l.cale));
+    }
+  }
+
+  // --- Taskurile, comune celor două sisteme: în caz, în livrabil (ori direct în proiect) sau fără părinte ---
+  // În ordinea în care au apărut; două taskuri ale unui caz născute în aceeași secundă stau ca în lista cazului.
+  const inCaz = new Map(toateCazurile.flatMap((C) => lista(C.taskuri).map((id, i) => [id, i])));
+  const loc_ = (S) => (inCaz.has(S.id) ? inCaz.get(S.id) : Infinity);
+  for (const S of taskuri.toate(loc).sort((a, b) => String(a.creataLa).localeCompare(String(b.creataLa)) || loc_(a) - loc_(b) || a.id.localeCompare(b.id))) {
+    const { id, tip, titlu, stare, responsabil, versiune, cale: rel, ...rest } = S;
+    const parinte = daca('caz', S.caz) || (S.proiect ? daca('livrabil', `${S.proiect}/${S.livrabil}`) || daca('proiect', S.proiect) : null);
+    pune(tip, id, titlu, parinte, {
+      stare, responsabil: actorSau(responsabil), divizie: parinte ? pe.get(parinte).divizie : null, versiune, cale: rel,
+      // felul de lucru nu e un câmp al taskului: se vede din responsabil (§8)
+      campuri: { ...rest, felDeLucru: /^rol:/.test(String(responsabil)) ? 'autonom' : 'om' },
+      // un task din coș (adus din v1) intră doar când se cere tot
+    }, S.cos ? '1970-01-01T00:00:00Z' : TASK_DESCHIS.includes(stare) ? undefined : sir(S.actualizata));
+  }
+
+  // --- Jurnalul Operațional: cele mai noi întâi ---
+  for (const o of jurnal.lista(loc).sort((a, b) => String(b.la).localeCompare(String(a.la)) || b.id.localeCompare(a.id))) {
+    pune('observatie', o.id, inceputul(o.text) || o.id, null, {
+      stare: o.stare, cale: o.cale,
+      campuri: { de: o.de, despre: o.despre, fel: o.fel, urmare: o.urmare, legatura: o.legatura, la: o.la, analizataDe: o.analizataDe, analizataLa: o.analizataLa, inchisaDe: o.inchisaDe, inchisaLa: o.inchisaLa, text: o.text },
+    }, o.stare === 'inchisa' ? o.inchisaLa : undefined);
+  }
+
+  // --- Rolurile: cele pornite, apoi cele pregătite ---
+  let roluri = [];
+  try { roluri = citesteRoluri(loc); } catch (e) { erori.push({ cale: 'roluri', mesaj: `fișele rolurilor nu se pot citi (${e.message})` }); }
+  for (const r of [...roluri.filter((x) => !x.pregatit), ...roluri.filter((x) => x.pregatit)]) {
+    const d = antet.citeste(loc, cale.fisa(r.dir)).date;
+    pune('rol', r.dir, r.faraAgent ? r.functie || r.nume : r.nume, org, {
+      stare: r.pregatit ? 'pregatit' : 'pornit', responsabil: ID.test(r.titular) ? `om:${r.titular}` : null, cale: cale.fisa(r.dir),
+      campuri: {
+        personaj: sir(d.personaj), functie: sir(r.functie), seOcupaDe: sir(r.seOcupaDe), titular: sir(r.titular), areAgent: !r.faraAgent,
+        mandat: { faceSingur: lista(d.face_singur), intreabaOmul: lista(d.intreaba_omul), nuFace: lista(d.nu_face) },
+      },
+    });
+  }
+
+  if (cuErori) {
+    // fișierele care nu se pot citi și ce ar face programul să greșească: se spun, nu dispar în tăcere
+    for (const x of [...cazuriStricate, ...taskuri.ilizibile(loc), ...jurnal.ilizibile(loc)]) erori.push({ cale: String(x.cale), mesaj: String(x.mesaj) });
+    for (const t of model.verifica(loc)) {
+      const i = t.indexOf(': ');
+      erori.push(i > 0 ? { cale: t.slice(0, i), mesaj: t.slice(i + 2) } : { cale: '', mesaj: t });
+    }
+  }
+  return { E, pe, inchise, erori };
+}
+
+// Elementele care intră: cele deschise, cele închise în ultimele `inchise` zile și părinții lor, oricât de vechi
+// (un părinte numit e mereu în instantaneu). Cu `tot`, toate. Un element închis fără dată cunoscută rămâne.
+function construieste(loc, { tot = false, inchise = ZILE_INCHISE, acum = new Date(), erori: cuErori = true } = {}) {
+  if (!tot && !(Number.isFinite(inchise) && inchise >= 0)) throw eroare('validare', '„inchise” e un număr de zile, de la 0 în sus.', 'inchise');
+  const { E, pe, inchise: inchiseLa, erori } = citesteTot(loc, cuErori);
+  let elemente = E;
+  if (!tot) {
+    const prag = acum.getTime() - inchise * ZI;
+    const tinute = new Set();
+    for (const e of E) {
+      if (inchiseLa.has(e.cheie) && Date.parse(inchiseLa.get(e.cheie)) < prag) continue;
+      for (let x = e; x && !tinute.has(x.cheie); x = pe.get(x.parinte)) tinute.add(x.cheie);
+    }
+    elemente = E.filter((e) => tinute.has(e.cheie));
+  }
+  // taskurile unui caz: cele din instantaneu, în ordinea în care au apărut
+  for (const t of elemente) if (t.tip === 'task' && t.parinte && pe.get(t.parinte).tip === 'caz') pe.get(t.parinte).campuri.taskuri.push(t.cheie);
+  return { elemente, erori };
+}
+
+// ---------- Oamenii și actorii ----------
+
+// Omul de la calculator, cu numele din `membri.yaml` când e membru al locului.
+function omul(loc, dat) {
+  const { om, numeOm } = omulDeAici(loc);
+  const id = dat || om;
+  const m = membrii(loc).find((x) => x.id === id);
+  return { id, nume: m ? m.nume : dat ? String(dat) : numeOm };
+}
+
+// Fișa asistentului personal al omului de la calculator (§7): cu ce nume semnează în fișierele unei organizații.
+function fisaPersonala(loc, functie) {
+  try { return antet.citeste(locPersonal(loc), cale.fisa(`personal-${functie}`)).date; } catch { return {}; }
+}
+
+// Numele de afișat ale celor care pot apărea ca responsabil sau ca autor: oamenii locului, rolurile lui și
+// asistenții personali ai oamenilor. Un responsabil care nu mai e om sau rol al locului rămâne, cu id-ul drept nume.
+function actorii(loc, elemente, eu) {
+  const A = new Map();
+  const pune = (a) => { if (!A.has(a.ref)) A.set(a.ref, a); };
+  const oameni = membrii(loc);
+  for (const m of oameni) pune({ ref: `om:${m.id}`, tip: 'om', id: m.id, nume: m.nume, titlu: null, al: null });
+  for (const r of elemente.filter((e) => e.tip === 'rol')) pune({ ref: `rol:${r.id}`, tip: 'rol', id: r.id, nume: r.titlu, titlu: r.campuri.functie, al: null });
+  const f = fisaPersonala(loc, 'asistent');
+  const alMeu = sir(f.semneaza) || sir(f.personaj);
+  for (const m of oameni) pune({ ref: `asistent:${m.id}`, tip: 'asistent', id: m.id, nume: (m.id === eu.id && alMeu) || `Asistentul personal · ${m.nume}`, titlu: 'Asistent personal', al: m.id });
+  for (const e of elemente) {
+    if (!e.responsabil || A.has(e.responsabil)) continue;
+    const [tip, id] = e.responsabil.split(':');
+    pune({ ref: e.responsabil, tip, id, nume: id, titlu: tip === 'asistent' ? 'Asistent personal' : null, al: tip === 'asistent' ? id : null });
+  }
+  return [...A.values()];
+}
+
+// ---------- Instantaneul ----------
+
+// Ordinea „taskurilor mele”: întâi termenul cel mai apropiat, apoi prioritatea, apoi vechimea.
+const dupaTermen = (a, b) => String(a.campuri.termen || '9999').localeCompare(String(b.campuri.termen || '9999'))
+  || (RANG[a.campuri.prioritate] ?? 2) - (RANG[b.campuri.prioritate] ?? 2)
+  || String(a.campuri.creataLa).localeCompare(String(b.campuri.creataLa));
+
+// optiuni: { tot, inchise (zile), acum, om (id-ul omului de la calculator, altfel cel aflat de program) }
+function instantaneu(loc, optiuni = {}) {
+  const acum = optiuni.acum || new Date();
+  const { elemente, erori } = construieste(loc, { tot: optiuni.tot, inchise: optiuni.inchise, acum });
+  const eu = omul(loc, optiuni.om);
+  const org = elemente[0];
+  const chei = (f) => elemente.filter(f).map((e) => e.cheie);
+  return {
+    contract: VERSIUNE,
+    la: moment(acum),
+    loc: { id: org.id, nume: org.titlu, fel: org.campuri.fel, limba: org.campuri.limba, repetitie: dateLoc(loc).repetitie === true },
+    om: eu,
+    elemente,
+    actori: actorii(loc, elemente, eu),
+    // Fiecare vedere: cheile rădăcinilor ei, în ordinea de afișat; de la ele se coboară prin `parinte`.
+    vederi: {
+      operational: chei((e) => e.tip === 'macroproces' || (e.tip === 'proces' && e.parinte === org.cheie) || (e.tip === 'caz' && e.parinte === null)),
+      crestere: chei((e) => e.tip === 'strategie' || (e.tip === 'proiect' && e.parinte === org.cheie)),
+      jurnal: chei((e) => e.tip === 'observatie'),
+      roluri: chei((e) => e.tip === 'rol'),
+      taskurileMele: elemente.filter((e) => e.tip === 'task' && e.responsabil === `om:${eu.id}` && TASK_DESCHIS.includes(e.stare) && !e.campuri.cos).sort(dupaTermen).map((e) => e.cheie),
+    },
+    erori,
+  };
+}
+
+// ---------- Operațiile ----------
+
+const peDisc = (i) => Object.fromEntries(Object.entries(i).map(([c, v]) => [PE_DISC[c] || c, v]));
+
+// Id-ul din contract al unui livrabil e compus: <proiect>/<livrabil>.
+function livrabilul(id) {
+  const m = /^([^/]+)\/([^/]+)$/.exec(String(id));
+  if (!m || !ID.test(m[1]) || !ID.test(m[2])) throw eroare('validare', 'Id-ul unui livrabil e „<proiect>/<livrabil>”.', 'id');
+  return [m[1], m[2]];
+}
+
+// La o creare refuzată fiindcă elementul există deja, răspunsul îl arată pe cel existent.
+function existaDeja(cheie, fn) {
+  try { return fn(); } catch (e) {
+    if (e.cod === 'conflict') { try { Object.assign(e, { cheie: cheie(), camp: 'id' }); } catch { /* fără cheie, conflictul rămâne cum e */ } }
+    throw e;
+  }
+}
+
+// Fiecare operație întoarce cheia elementului ei și, unde e cazul, ce mai are răspunsul (chei sau valori).
+const FACE = {
+  'task.creeaza': (loc, i, A) => ({ element: k('task', taskuri.creeaza(loc, i, A).id) }),
+  'task.modifica': (loc, { id, ...i }, A) => ({ element: k('task', taskuri.modifica(loc, id, i, A).id) }),
+  'task.pas': (loc, { id, ...i }, A) => {
+    if (!i.pas && !sir(i.text)) throw eroare('validare', 'Pasul are nevoie de text.', 'text');
+    return { element: k('task', (i.pas ? taskuri.schimbaPas : taskuri.adaugaPas)(loc, id, i, A).id) };
+  },
+  'task.bifeaza': (loc, { id, ...i }, A) => ({ element: k('task', taskuri.bifeaza(loc, id, i, A).id) }),
+  'task.comenteaza': (loc, { id, ...i }, A) => ({ element: k('task', taskuri.comenteaza(loc, id, i, A).id) }),
+  'task.contribuie': (loc, { id, ...i }, A) => ({ element: k('task', taskuri.contribuie(loc, id, i, A).id) }),
+  // Ca `task.js incheie`: taskul unui caz, încheiat cu reușită, duce ștafeta mai departe. O încheiere reluată trece
+  // din nou pe aici și o duce la capăt.
+  'task.incheie': (loc, { id, subprocese, ...i }, A) => {
+    const cerute = subprocese || [];
+    // Subprocesele cerute se verifică înainte de încheiere: altfel taskul s-ar închide, iar ștafeta s-ar opri la eroare.
+    if (cerute.length) {
+      if (i.rezultat !== 'reusita') throw eroare('validare', '„subprocese” se spune doar la o încheiere cu reușită: doar ea duce cazul mai departe.', 'subprocese');
+      const T0 = taskuri.gaseste(loc, id);
+      if (!T0.caz || !T0.activitate) throw eroare('validare', 'Doar taskul unei activități dintr-un caz poate cere subprocese.', 'subprocese');
+      const p = model.proces(loc, cazuri().gaseste(loc, T0.caz).proces);
+      for (const s of cerute) {
+        const sub = p.subprocese.find((x) => x.id === s);
+        if (!sub || sub.dupa !== T0.activitate) throw eroare('validare', `Subprocesul „${s}” nu urmează după activitatea „${T0.activitate}” în procesul „${p.id}”.`, 'subprocese');
+      }
+    }
+    const T = taskuri.incheie(loc, id, i, A);
+    if (!T.caz || i.rezultat !== 'reusita') return { element: k('task', T.id), urmator: null, cazInchis: false };
+    const { urmator, cazInchis } = cazuri().dupaInchidere(loc, T, { subprocese: cerute }, A);
+    return { element: k('task', T.id), urmator: urmator ? k('task', urmator.id) : null, cazInchis: cazInchis === true };
+  },
+  'caz.deschide': (loc, i, A) => {
+    const r = cazuri().deschide(loc, { proces: i.proces, titlu: i.titlu, context: i.context || '' }, A);
+    return { element: k('caz', r.caz.id), task: r.task ? k('task', r.task.id) : null };
+  },
+  'caz.inchide': (loc, i, A) => ({ element: k('caz', cazuri().inchide(loc, i.id, { rezultat: i.rezultat }, A).id) }),
+  'caz.anuleaza': (loc, i, A) => ({ element: k('caz', cazuri().anuleaza(loc, i.id, { explicatie: i.explicatie }, A).id) }),
+  'proiect.creeaza': (loc, i, A) => existaDeja(() => k('proiect', proiecte.cereId(i.id, i.titlu)), () => ({ element: k('proiect', proiecte.creeazaProiect(loc, peDisc(i), A).id) })),
+  'proiect.modifica': (loc, { id, ...i }, A) => ({ element: k('proiect', proiecte.schimbaProiect(loc, id, peDisc(i), A).id) }),
+  'livrabil.creeaza': (loc, { proiect, ...i }, A) => existaDeja(() => k('livrabil', `${proiect}/${proiecte.cereId(i.id, i.titlu)}`), () => {
+    const l = proiecte.creeazaLivrabil(loc, proiect, peDisc(i), A);
+    return { element: k('livrabil', `${l.proiect}/${l.id}`) };
+  }),
+  'livrabil.modifica': (loc, { id, ...i }, A) => {
+    const [proiect, livrabil] = livrabilul(id);
+    const l = proiecte.schimbaLivrabil(loc, proiect, livrabil, peDisc(i), A);
+    return { element: k('livrabil', `${l.proiect}/${l.id}`) };
+  },
+  'observatie.adauga': (loc, i, A) => ({ element: k('observatie', jurnal.adauga(loc, i, A).id) }),
+  'observatie.analizeaza': (loc, i, A) => ({ element: k('observatie', jurnal.analizeaza(loc, i.id, A).id) }),
+  'observatie.inchide': (loc, i, A) => ({ element: k('observatie', jurnal.inchide(loc, i.id, { urmare: i.urmare, legatura: i.legatura }, A).id) }),
+};
+
+// Tipurile care au operații de scriere. Restul e modelul, pe care îl schimbă oamenii, din chat.
+const SCRISE = [...new Set(Object.keys(forma.OPERATII).map((n) => n.split('.')[0]))];
+
+const toate = (loc) => construieste(loc, { tot: true, erori: false }).elemente;
+
+// Câmpul la care se referă o eroare venită din `nucleu/`, când se poate afla din mesaj: cel numit între ghilimele
+// sau primul câmp al operației pomenit în text (valorile dintre ghilimele nu se iau drept nume de câmp). E un indiciu
+// pentru interfață, nu o garanție; erorile găsite aici, înainte de `nucleu/`, își spun câmpul exact.
+function campul(nume, mesaj, cod) {
+  const op = forma.OPERATII[nume];
+  if (!op) return null;
+  const campuri = [...Object.keys(op.cere), ...Object.keys(op.poate)];
+  const citat = campuri.find((c) => mesaj.includes(`„${PE_DISC[c] || c}”`));
+  if (citat) return citat;
+  const m = faraDiacritice(mesaj.replace(/„[^”]*”/g, ' '));
+  const radacina = (c) => (c.length <= 3 ? c : faraDiacritice(c).replace(/[aeiou]$/, ''));
+  const pomenite = campuri.filter((c) => c !== 'id').map((c) => [c, m.search(new RegExp(`(^|[^a-z])${radacina(c)}`))]).filter(([, i]) => i >= 0).sort((a, b) => a[1] - b[1]);
+  if (pomenite.length) return pomenite[0][0];
+  return cod === 'inexistent' && campuri.includes('id') ? 'id' : null;
+}
+
+// Eroarea, în forma contractului. Codurile din `nucleu/` se păstrează (`lipsa` e `inexistent`); o blocare ocupată, un
+// fișier care nu se poate scrie sau orice altă piedică a programului e `indisponibil`. La conflict vine și elementul
+// așa cum e acum, ca interfața să-și păstreze ciorna și să arate diferența.
+function eroarea(loc, nume, e) {
+  const cod = e.cod === 'lipsa' ? 'inexistent' : forma.CODURI.includes(e.cod) ? e.cod : 'indisponibil';
+  let actual = null;
+  const cheie = e.task ? k('task', e.task.id) : e.cheie;
+  if (cod === 'conflict' && cheie) { try { actual = toate(loc).find((x) => x.cheie === cheie) || null; } catch { /* rămâne fără starea de acum */ } }
+  return { eroare: { cod, mesaj: String(e.message), camp: e.camp !== undefined ? e.camp : campul(nume, String(e.message), cod), actual } };
+}
+
+// Execută o operație din lista fixă. A = { de, client, sesiune, rol, semnatura }, ca la taskuri.
+// Întoarce răspunsul operației ({ element, atinse, sterse, … }) sau { eroare: { cod, mesaj, camp, actual } }; nu aruncă.
+// `atinse` sunt celelalte elemente a căror formă s-a schimbat (taskul următor, cazul care a înaintat, o etapă nouă),
+// iar `sterse` cheile celor care nu mai există: se află comparând locul dinainte cu cel de după.
+function executa(loc, nume, intrare = {}, A = {}) {
+  try {
+    if (!forma.OPERATII[nume]) {
+      const tip = String(nume).split('.')[0];
+      if (forma.TIPURI.includes(tip) && !SCRISE.includes(tip)) throw eroare('interzis', `„${nume}”: modelul organizației (macroprocese, procese, activități, divizii, strategii, roluri) nu se scrie prin contract; îl schimbă oamenii, din chat.`, 'operatie');
+      throw eroare('validare', `„${nume}” nu e o operație a contractului. Lista: ${Object.keys(forma.OPERATII).join(', ')}.`, 'operatie');
+    }
+    if (A.de !== 'sistem' && !ACTOR.test(String(A.de))) throw eroare('validare', `Cine scrie („de”) e „om:<id>”, „rol:<id>” sau „asistent:<id>”, nu „${A.de}”.`, 'de');
+    const gresit = forma.verificaIntrare(nume, intrare);
+    if (gresit) throw eroare(gresit.cod, gresit.mesaj, gresit.camp);
+    const inainte = new Map(toate(loc).map((e) => [e.cheie, JSON.stringify(e)]));
+    const { element, ...inPlus } = FACE[nume](loc, { ...intrare }, A);
+    const dupa = toate(loc);
+    const pe = new Map(dupa.map((e) => [e.cheie, e]));
+    const r = {
+      element: pe.get(element) || null,
+      atinse: dupa.filter((e) => e.cheie !== element && inainte.get(e.cheie) !== JSON.stringify(e)),
+      sterse: [...inainte.keys()].filter((c) => !pe.has(c)),
+    };
+    for (const [camp, v] of Object.entries(inPlus)) r[camp] = typeof v === 'string' ? pe.get(v) || null : v;
+    return r;
+  } catch (e) {
+    return eroarea(loc, nume, e);
+  }
+}
+
+// Lista operațiilor, pentru o interfață sau pentru om: numele, un rând de descriere și câmpurile intrării.
+const operatii = () => Object.entries(forma.OPERATII).map(([nume, o]) => ({ nume, descriere: o.descriere, cere: Object.keys(o.cere), poate: Object.keys(o.poate) }));
+
+// Cine scrie, din JSON-ul unei comenzi: „de” (implicit, omul de la calculator), cu „sesiune”, „rol” și „client”;
+// restul e intrarea operației. Un rol personal scrie în organizație cu referința `asistent:<om>` și semnează cu
+// numele din fișa lui, ca în `task.js`.
+function cine(loc, json = {}) {
+  const { de, sesiune, rol, client, ...intrare } = json;
+  const { om } = omulDeAici(loc);
+  const ref = de === undefined || de === null ? `om:${om}` : String(de);
+  const m = /^(?:rol:personal-([a-z0-9-]+)|asistent:([a-z0-9-]+))$/.exec(ref);
+  let A = { de: ref };
+  if (m) {
+    const functie = m[1] || 'asistent';
+    const f = fisaPersonala(loc, functie);
+    A = { de: functie === 'asistent' ? `asistent:${m[2] || om}` : ref, semnatura: sir(f.semneaza) || sir(f.personaj) };
+  }
+  return { A: { ...A, client: sir(client) || (process.env.CLAUDECODE ? 'claude' : 'chat'), sesiune: sir(sesiune), rol: sir(rol) }, intrare };
+}
+
+module.exports = { VERSIUNE, ZILE_INCHISE, instantaneu, executa, operatii, cine, eroarea };

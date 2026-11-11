@@ -1,20 +1,25 @@
 #!/usr/bin/env node
 'use strict';
-// UserPromptSubmit: frâna la intrare a ceasului rutinelor (§8), cea din v1 (`hooks/ceas-rutine.js`, pe viu din 16 oct.).
+// UserPromptSubmit: frâna la intrare a ceasului (§8), cea din v1 (`hooks/ceas-rutine.js`, pe viu din 16 oct.).
 //  - mesajul nu e al ceasului → trece, fără să citească sau să scrie ceva;
 //  - e al ceasului și nu e nimic de rulat → oprit ({decision: block}), cu motivul: modelul nu pornește, 0 tokeni (S21);
-//  - e al ceasului și e ceva scadent → trece neschimbat, iar sesiunea ceasului lucrează.
+//  - e al ceasului și e ceva de rulat (o scadență sau un task de ștafetă) → trece neschimbat, iar sesiunea ceasului lucrează.
 // La eroare, mesajul trece (fail-open): frâna doar economisește, iar ceasul își face singur verificarea.
 
-const MARCAJ = 'Ești ceasul rutinelor founderOS.';
+const MARCAJ = 'Ești ceasul founderOS.';
+// Marcajul de dinaintea rescrierii pe metodologie (11 nov. 2026). O programare rămasă cu textul vechi ar chema o
+// comandă care nu mai există și ar consuma o sesiune la fiecare oră: se oprește aici, cu ce are omul de făcut.
+const MARCAJ_VECHI = 'Ești ceasul rutinelor founderOS.';
 
-// NFC, ș/ț cu virgulă, rândurile fără spații la capete; marcajul e la început sau pe un rând al unei sarcini programate.
+// NFC, ș/ț cu virgulă, rândurile fără spații la capete; marcajul e la început sau pe un rând al unei programări din aplicație.
 const normalizat = (t) => String(t).normalize('NFC').replace(/ş/g, 'ș').replace(/Ş/g, 'Ș').replace(/ţ/g, 'ț').replace(/Ţ/g, 'Ț').replace(/\r\n?/g, '\n');
-function esteCeasul(text) {
+function areMarcajul(text, marcaj) {
   const t = normalizat(text).trimStart();
-  if (t.startsWith(MARCAJ)) return true;
-  return /^<scheduled-task[\s>]/.test(t) && t.split('\n').some((r) => r.trim().startsWith(MARCAJ));
+  if (t.startsWith(marcaj)) return true;
+  return /^<scheduled-task[\s>]/.test(t) && t.split('\n').some((r) => r.trim().startsWith(marcaj));
 }
+const esteCeasul = (text) => areMarcajul(text, MARCAJ);
+const esteCeasulVechi = (text) => areMarcajul(text, MARCAJ_VECHI);
 
 function iesi(obiect) {
   if (obiect) process.stdout.write(JSON.stringify(obiect));
@@ -24,20 +29,21 @@ function iesi(obiect) {
 function main() {
   let intrare;
   try { intrare = JSON.parse(require('fs').readFileSync(0, 'utf8')); } catch { iesi(null); }
+  if (intrare && esteCeasulVechi(intrare.prompt || '')) iesi({ decision: 'block', reason: 'Programarea ceasului are textul de dinaintea rescrierii pe metodologie. Înlocuiește-l în aplicație, la „Scheduled”, cu cel dat de `node ceas.js ceas --programare` din folderul programului. (Frâna a oprit bătaia fără model; 0 tokeni.)' });
   if (!intrare || !esteCeasul(intrare.prompt || '')) iesi(null);
   try {
     const path = require('path');
-    const R = require('../../nucleu/rutine');
+    const R = require('../../nucleu/ceas');
     const loc = path.resolve(process.env.CLAUDE_PROJECT_DIR || intrare.cwd || process.cwd());
     const r = R.scadente(loc, { sesiune: intrare.session_id || null, origine: 'frana' });
-    if (r.rutine.length) iesi(null);
+    if (r.rulari.length) iesi(null);
     const proba = r.proba.length ? ` În probă (nu rulează): ${r.proba.map((x) => x.ref).join(', ')}.` : '';
     iesi({ decision: 'block', reason: `Nimic de rulat: ${r.motiv}.${proba} (Frâna ceasului a verificat fără model; 0 tokeni.)` });
   } catch (e) {
-    iesi({ systemMessage: `Frâna ceasului rutinelor nu a putut verifica ce e scadent (${String(e && e.message).slice(0, 200)}); mesajul trece, iar ceasul verifică singur.` });
+    iesi({ systemMessage: `Frâna ceasului nu a putut verifica ce e de rulat (${String(e && e.message).slice(0, 200)}); mesajul trece, iar ceasul verifică singur.` });
   }
 }
 
 if (require.main === module) main();
 
-module.exports = { MARCAJ, esteCeasul };
+module.exports = { MARCAJ, MARCAJ_VECHI, esteCeasul, esteCeasulVechi };

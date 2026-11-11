@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-// Aduce la zi rolurile unui loc venite din pachete cu aducere la zi (§7). E separată de aducerea la zi a programului.
+// Aduce la zi rolurile unui loc venite din pachete cu aducere la zi, cu procesele lor (§7). E separată de aducerea la zi a programului.
 // Se face singură la pornirea fiecărei sesiuni; comanda e pentru când vrei s-o faci pe loc.
 // Folosire: node roluri-la-zi.js [<loc>]   (implicit: folderul curent)
 

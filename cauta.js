@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 'use strict';
 // Regăsirea în memoria unui loc (§9, S7): „ce am hotărât despre X?”. Caută în fișiere, fără diacritice,
-// în ordinea: regulament, decizii, lecții, caiete, standarde, cunoaștere, stare, jurnal, conversații.
+// în ordinea: regulament, decizii, lecții, caiete, standarde, model, Jurnalul Operațional, cunoaștere, stare,
+// notele sesiunilor, conversații. Taskurile și cazurile nu se caută aici: se citesc cu `task.js` și `caz.js`.
 // O decizie înlocuită sau retrasă iese după cele valabile, cu eticheta ei.
+// Zonele, pentru --zona: regula, decizie, lectie, caiet, standard, model, jurnal, cunoastere, stare, sesiune, conversatie.
 // Folosire: node cauta.js "<întrebarea>" [--loc <cale>] [--max <n>] [--zona <zona>]   (implicit: folderul curent)
 
 const path = require('path');
@@ -18,7 +20,7 @@ function main(argv) {
   const intrebare = argv.join(' ').trim();
   if (!intrebare) throw new Error('Folosire: node cauta.js "<întrebarea>" [--loc <cale>] [--max <n>] [--zona <zona>]');
   const { termeni, rezultate, ramase } = cauta(loc, intrebare, { max, zona });
-  if (!rezultate.length) return console.log(`Nimic în memorie pentru: ${termeni.join(', ') || '(niciun cuvânt de căutat)'}. Căutat în regulament, decizii, lecții, caiete, standarde, cunoaștere, stare, jurnal și conversații.`);
+  if (!rezultate.length) return console.log(`Nimic în memorie pentru: ${termeni.join(', ') || '(niciun cuvânt de căutat)'}. Căutat în regulament, decizii, lecții, caiete, standarde, model, Jurnalul Operațional, cunoaștere, stare, notele sesiunilor și conversații.`);
   for (const r of rezultate) {
     // o notă care are doar o parte din cuvintele întrebării se spune ca atare (în v1, parțialele erau marcate)
     console.log(`[${eticheta(r)}] ${r.fisier}${r.data ? ` (${r.data})` : ''}${r.cuvinte < r.din ? ` (${r.cuvinte} din ${r.din} cuvinte)` : ''}`);

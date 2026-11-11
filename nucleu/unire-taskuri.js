@@ -1,37 +1,36 @@
 'use strict';
-// Unirea a două variante ale aceleiași sarcini, când doi oameni au schimbat-o înainte să sincronizeze (§9).
+// Unirea a două variante ale aceluiași task, când doi oameni l-au schimbat înainte să sincronizeze (§9).
 // Luată din v1 (`hooks/lib/unire-sarcini.js`), cu regulile și testele ei. Ce s-a schimbat și de ce: forma pe disc
-// (cheile, scrierea, amprenta) nu mai e copiată aici, ci vine din `sarcini.js`, fiindcă în v2 nu mai există copia
-// aprobată a frânelor, care în v1 nu avea voie să depindă de bibliotecă; calea e `proiecte/<proiect>/sarcini/`.
+// (cheile, scrierea, amprenta) nu mai e copiată aici, ci vine din `taskuri.js`, fiindcă în v2 nu mai există copia
+// aprobată a frânelor, care în v1 nu avea voie să depindă de bibliotecă; calea e `taskuri/<an>/<id>.md`.
 // Nu citește și nu scrie fișiere: primește cele trei texte (strămoșul comun, varianta de aici, varianta de pe GitHub)
 // și întoarce textul unit.
 //
 // Regulile:
 //   - listele cu ID (pașii, listele de pași, legăturile, contribuțiile, verificările, comentariile) se unesc element cu
 //     element, după ID: ce a adăugat fiecare rămâne; ce a scos unul și celălalt n-a atins iese; un element schimbat în
-//     ambele locuri ia varianta sarcinii mai noi;
+//     ambele locuri ia varianta taskului mai nou;
 //   - acțiunile se unesc după cheie și momentul începerii; istoricul se adună, în ordinea timpului;
 //   - unitățile care se schimbă împreună rămân întregi: starea (stare, motiv, verificator, rezultat, explicație,
-//     blocataDe), locul (proiect, lucrare) și responsabilul cu continuarea lui;
+//     blocataDe), părinții (caz, activitate, proiect, livrabil) și responsabilul cu continuarea lui;
 //   - orice altă cheie și descrierea: schimbată într-un singur loc, rămâne cum a lăsat-o acela; în ambele, în feluri
-//     diferite, rămâne varianta sarcinii mai noi (la egalitate, cea de pe GitHub), iar cealaltă intră în istoric, cu
+//     diferite, rămâne varianta taskului mai nou (la egalitate, cea de pe GitHub), iar cealaltă intră în istoric, cu
 //     tipul „suprapunere”;
 //   - identitatea (id, tip, crearea) trebuie să fie aceeași; `versiune` trece peste amândouă.
 //
-// Siguranța: unește doar sarcini pe care le poate rescrie identic, literă cu literă, în forma bibliotecii; strămoșul
-// poate fi și sarcina-v1. O sarcină editată de mână, cu chei necunoscute sau cu alt ID întoarce null, iar sincronizarea
-// păstrează ambele variante. Rezultatul e recitit înainte să fie întors.
+// Siguranța: unește doar taskuri pe care le poate rescrie identic, literă cu literă, în forma bibliotecii; strămoșului
+// i se cere doar să se citească. Un task editat de mână, cu chei necunoscute sau cu alt ID întoarce null, iar
+// sincronizarea păstrează ambele variante. Rezultatul e recitit înainte să fie întors.
 const { frontmatter } = require('./yaml');
-const { CHEI, CHEI_V3, LISTE_DE_OBIECTE, ID_SARCINA, stabil, val, compune: scrie, caleSarcina } = require('./sarcini');
+const { CHEI, PARINTI, LISTE_DE_OBIECTE, ID_TASK, stabil, val, compune: scrie, caleTask } = require('./taskuri');
 
-const CONTRACTE = ['sarcina-v1', 'sarcina-v2', 'sarcina-v3'];
-const CANONICE = ['sarcina-v2', 'sarcina-v3'];
+const CONTRACT = 'task-v1';
 const CU_ID = ['liste', 'pasi', 'legaturi', 'contributii', 'verificari', 'comentarii'];
-const UNITATI = { stare: ['stare', 'motiv', 'verificator', 'rezultat', 'explicatie', 'blocataDe'], loc: ['proiect', 'lucrare'], responsabil: ['responsabil', 'continua', 'continuaMotiv'] };
+const UNITATI = { stare: ['stare', 'motiv', 'verificator', 'rezultat', 'explicatie', 'blocataDe'], parinti: PARINTI, responsabil: ['responsabil', 'continua', 'continuaMotiv'] };
 const NEUNITE = new Set(['contract', 'id', 'tip', 'versiune', 'actualizata', 'modificataDe', 'amprenta', 'creataDe', 'creataLa', 'creataPrin', 'creare', 'istoric', 'actiuni', ...CU_ID, ...Object.values(UNITATI).flat()]);
-const ETICHETE = { stare: 'starea', loc: 'locul', responsabil: 'responsabilul', titlu: 'titlul', descriere: 'descrierea', participanti: 'participanții', solicitant: 'solicitantul',
+const ETICHETE = { stare: 'starea', parinti: 'cazul sau proiectul', responsabil: 'responsabilul', titlu: 'titlul', descriere: 'descrierea', participanti: 'participanții', solicitant: 'solicitantul',
   inceput: 'începutul', ziLucru: 'ziua de lucru', termen: 'termenul', durataMin: 'durata', prioritate: 'prioritatea', fel: 'tipul', criteriu: 'criteriul',
-  cerinte: 'cerințele criteriului', cerere: 'intervenția următoare', predare: 'predarea', cos: 'coșul', ordine: 'locul în lucrare', recurenta: 'recurența', etapa: 'etapa' };
+  cerinte: 'cerințele criteriului', cerere: 'intervenția următoare', predare: 'predarea', cos: 'coșul', ordine: 'ordinea', recurenta: 'recurența' };
 const PLAFON = { istoric: 300, contributii: 300, verificari: 100, comentarii: 300, actiuni: 50 }; // ca în bibliotecă
 const MAX_OCTETI = 512 * 1024;
 const MAX_PIERDUT = 300;
@@ -42,18 +41,17 @@ const obiect = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 const esteMoment = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v) && Number.isFinite(Date.parse(v));
 const compune = (date, descriere) => scrie({ ...date, descriere: descriere || '' });
 
-// Textul unei sarcini → { data, descriere } sau null. `canonic`: textul trebuie să fie exact cel scris de bibliotecă,
-// cu amprenta bună (strămoșul nu se rescrie, deci lui i se cere doar să se citească, în oricare contract).
+// Textul unui task → { data, descriere } sau null. `canonic`: textul trebuie să fie exact cel scris de bibliotecă,
+// cu amprenta bună (strămoșul nu se rescrie, deci lui i se cere doar să se citească).
 function citeste(text, { canonic = true } = {}) {
   if (typeof text !== 'string' || Buffer.byteLength(text) > MAX_OCTETI) return null;
   const t = (text.startsWith(BOM) ? text.slice(1) : text).replace(/\r\n/g, '\n');
   let p;
   try { p = frontmatter(t); } catch { return null; }
   const data = p.date;
-  if (!obiect(data) || data.tip !== 'sarcina' || !CONTRACTE.includes(data.contract)) return null;
-  if (canonic && !CANONICE.includes(data.contract)) return null;
+  if (!obiect(data) || data.tip !== 'task' || data.contract !== CONTRACT) return null;
   if (!Object.keys(data).every((k) => CHEI.includes(k))) return null;
-  if (typeof data.id !== 'string' || !ID_SARCINA.test(data.id)) return null;
+  if (typeof data.id !== 'string' || !ID_TASK.test(data.id)) return null;
   if (typeof data.titlu !== 'string' || !data.titlu.trim() || /[\r\n]/.test(data.titlu)) return null;
   if (!Number.isInteger(data.versiune) || data.versiune < 1 || !esteMoment(data.actualizata)) return null;
   for (const k of LISTE_DE_OBIECTE) {
@@ -86,7 +84,7 @@ function ordine(principala, secundara) {
 }
 const lista = (v) => (Array.isArray(v) ? v : []);
 
-// O listă cu ID: element cu element (lipsa = scos). Un element schimbat în ambele locuri ia varianta sarcinii mai noi.
+// O listă cu ID: element cu element (lipsa = scos). Un element schimbat în ambele locuri ia varianta taskului mai nou.
 function unesteDupaId(baza, a, g, maiNouA) {
   const [mb, ma, mg] = [baza, a, g].map((l) => new Map(lista(l).map((x) => [x.id, x])));
   const r = [];
@@ -127,16 +125,14 @@ const scurt = (v) => { const t = (typeof v === 'string' ? v : val(v)).replace(/\
 const numeBun = (v) => (typeof v === 'string' && /^[\p{L}\p{N}][\p{L}\p{N} .'’-]{0,59}$/u.test(v) ? v : null);
 const refBun = (v) => (typeof v === 'string' && /^[0-9a-f]{7,40}$/.test(v) ? v.slice(0, 12) : null);
 
-// `a` e varianta de aici, `g` cea de pe GitHub, `baza` strămoșul. `cale`: calea sarcinii în loc (se verifică față de
-// proiectul ei). `cine`: { a, g }, numele oamenilor; `refs`: { a, g }, commiturile. Întoarce { text, suprapuneri, id, titlu } sau null.
+// `a` e varianta de aici, `g` cea de pe GitHub, `baza` strămoșul. `cale`: calea taskului în loc (se verifică față de
+// id-ul lui). `cine`: { a, g }, numele oamenilor; `refs`: { a, g }, commiturile. Întoarce { text, suprapuneri, id, titlu } sau null.
 function uneste({ baza, a, g, cale = null, cine = {}, refs = {} }) {
   const B = citeste(baza, { canonic: false });
   const A = citeste(a);
   const G = citeste(g);
   if (!B || !A || !G) return null;
   const [db, da, dg] = [B.data, A.data, G.data];
-  // O variantă v2 nu are rândurile v3: lipsa lor e „nefolosite” (null), ca să nu pară o schimbare față de v3.
-  for (const x of [db, da, dg]) for (const k of CHEI_V3) if (x[k] === undefined) x[k] = null;
   for (const k of ['id', 'tip', 'creataDe', 'creataLa', 'creare']) if (stabil(da[k]) !== stabil(dg[k]) || stabil(da[k]) !== stabil(db[k])) return null;
   const maiNouA = Date.parse(da.actualizata) > Date.parse(dg.actualizata); // la egalitate rămâne varianta de pe GitHub
   const suprapuneri = [];
@@ -174,7 +170,7 @@ function uneste({ baza, a, g, cale = null, cine = {}, refs = {} }) {
   d.istoric = [...reuneste(db.istoric, da.istoric, dg.istoric), ...evenimente].slice(-PLAFON.istoric);
   for (const [k, max] of Object.entries(PLAFON)) if (Array.isArray(d[k])) d[k] = d[k].slice(-max);
   if (typeof d.titlu !== 'string' || !d.titlu.trim()) return null;
-  if (cale !== null && cale !== caleSarcina(d.proiect, d.id)) return null;
+  if (cale !== null && cale !== caleTask(d.id)) return null;
 
   const text = compune(d, descriere);
   const verificat = citeste(text);

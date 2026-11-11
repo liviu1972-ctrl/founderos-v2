@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 'use strict';
-// Instalează într-un loc un rol prefabricat sau îl aduce la zi din pachetul lui (§7).
+// Instalează într-un loc un rol prefabricat, cu procesele lui, sau îl aduce la zi din pachetul lui (§7).
 // Folosire: node rol-din-pachet.js <pachet> <loc> [--titular liviu] [--personaj "Tuvok"] [--voce "…"] [--pornit] [--fara-aducere-la-zi]
 // Rolul vine pregătit, nepornit, cu onboardingul de făcut; --pornit îl pornește de la instalare.
 // --fara-aducere-la-zi: rolul rămâne cum a fost instalat; altfel își primește singur versiunile noi ale pachetului.
-// A doua rulare cu un pachet mai nou aduce la zi partea pachetului; caietul și ce a schimbat locul rămân.
+// A doua rulare cu un pachet mai nou aduce la zi partea pachetului; caietul și ce a schimbat locul rămân, iar la
+// procesele aduse rămân alegerile locului (stare, gazdă, macroproces, divizie). Un proces cu declanșator automat vine în probă.
 
 const fs = require('fs');
 const path = require('path');

@@ -1,7 +1,7 @@
 'use strict';
 // Sincronizarea de bază a unui loc (§9): se salvează local, se aduc modificările colegilor,
 // se trimit ale noastre. Când același fișier s-a schimbat în ambele părți, se păstrează
-// ambele variante, una lângă alta; nimic nu se pierde. Singura unire automată e a sarcinilor,
+// ambele variante, una lângă alta; nimic nu se pierde. Singura unire automată e a taskurilor,
 // câmp cu câmp, ca în v1 (`unire-sarcini.js`): ele se schimbă des din două părți și au formă fixă.
 // Fără internet, salvarea rămâne locală și trimiterea se face la prima ocazie.
 
@@ -9,7 +9,8 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { subLacat } = require('./lacat');
-const unireSarcini = require('./unire-sarcini');
+const unireTaskuri = require('./unire-taskuri');
+const { CALE_TASK } = require('./structura');
 
 // Apelul Git din v1 (`hooks/lib/git.js`): fără prompturi și editoare, fiindcă hook-urile rulează fără terminal,
 // și cu loc pentru fișiere mari; cu 1 MB, cât e implicit, conținutul unui fișier mare în conflict nu se putea citi.
@@ -66,14 +67,14 @@ function caleLibera(loc, cale) {
   }
 }
 
-// Fișierele făcute de program la pornirea sesiunii, din fișe și șabloane: nu le scrie nimeni de mână,
-// deci la conflict rămâne varianta de aici, făcută chiar acum, fără variantă alături și fără sarcină.
-const GENERAT = /^(CLAUDE\.md|roluri\/harta\.md|\.claude\/settings\.json|\.claude\/agents\/[^/]+\.md)$/;
+// Fișierele făcute de program la pornirea sesiunii, din fișe, șabloane și procesele locului (harta organizației, din
+// rădăcină): nu le scrie nimeni de mână, deci la conflict rămâne varianta de aici, făcută chiar acum, fără variantă
+// alături și fără task de împăcare.
+const GENERAT = /^(CLAUDE\.md|harta\.md|roluri\/harta\.md|\.claude\/settings\.json|\.claude\/agents\/[^/]+\.md)$/;
 
 // Unește @{u} în ramura curentă. La conflict, fișierul rămâne cu varianta de pe GitHub,
-// iar varianta de aici se pune alături; o sarcină se unește câmp cu câmp, fără variantă.
-// Întoarce { variante, unite }: variantele create și sarcinile unite ({ cale, id, titlu, suprapuneri }).
-const SARCINA = /^proiecte\/[^/]+\/sarcini\/s-\d{8}-[a-z0-9]{8}\.md$/;
+// iar varianta de aici se pune alături; un task se unește câmp cu câmp, fără variantă.
+// Întoarce { variante, unite }: variantele create și taskurile unite ({ cale, id, titlu, suprapuneri }).
 function uneste(loc, om) {
   const m = git(loc, ['merge', '--no-edit', '-q', '@{u}']);
   if (m.cod === 0) return { variante: [], unite: [] };
@@ -98,8 +99,8 @@ function uneste(loc, om) {
   for (const { cale, baza, aici, acolo } of citite) {
     const abs = path.join(loc, cale);
     if (GENERAT.test(cale) && aici) { fs.writeFileSync(abs, aici); git(loc, ['add', '-A', '--', cale]); continue; }
-    if (SARCINA.test(cale) && baza && aici && acolo) {
-      const u = unireSarcini.uneste({ baza: baza.toString('utf8'), a: aici.toString('utf8'), g: acolo.toString('utf8'), cale, cine: { a: om }, refs });
+    if (CALE_TASK.test(cale) && baza && aici && acolo) {
+      const u = unireTaskuri.uneste({ baza: baza.toString('utf8'), a: aici.toString('utf8'), g: acolo.toString('utf8'), cale, cine: { a: om }, refs });
       if (u) { fs.writeFileSync(abs, u.text); git(loc, ['add', '-A', '--', cale]); unite.push({ cale, id: u.id, titlu: u.titlu, suprapuneri: u.suprapuneri }); continue; }
     }
     if (acolo) fs.writeFileSync(abs, acolo); else fs.rmSync(abs, { force: true });
@@ -128,7 +129,7 @@ function sincronizeaza(loc, { om = 'necunoscut', mesaj = 'Salvare founderOS', ti
     if (git(loc, ['fetch', '-q'], { timeout: timeoutRetea }).cod !== 0) return { rezultat: 'offline', variante: [] };
     const adus = Number(git(loc, ['rev-list', '--count', 'HEAD..@{u}']).out.trim() || 0);
     const { variante, unite } = uneste(loc, om);
-    const cuUnite = (r) => (unite.length ? { ...r, unite } : r); // `unite` apare doar când s-au unit sarcini
+    const cuUnite = (r) => (unite.length ? { ...r, unite } : r); // `unite` apare doar când s-au unit taskuri
     const inainte = Number(git(loc, ['rev-list', '--count', '@{u}..HEAD']).out.trim() || 0);
     // trimiterea numește ramura urmărită, ca în v1: un `git push` simplu depinde de setările calculatorului
     const tinta = st.remote && st.ramuraRemote ? [st.remote, `HEAD:${st.ramuraRemote}`] : [];

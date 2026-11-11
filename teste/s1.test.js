@@ -1,5 +1,5 @@
 'use strict';
-// S1 (§17), partea care se poate testa fără aplicație: un loc gol se creează cu o comandă,
+// S1 (§17), partea care se poate testa fără aplicație: un loc gol se creează cu o comandă, cu structura metodologiei,
 // iar un rol pus în roluri/ devine agent al locului. Proba pe viu se face cu omul, în aplicație.
 const test = require('node:test');
 const assert = require('node:assert');
@@ -8,32 +8,83 @@ const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { genereaza } = require('../adaptoare/claude/genereaza');
-const { parseaza } = require('../nucleu/yaml');
+const { parseaza, frontmatter } = require('../nucleu/yaml');
 
 const PROGRAM = path.resolve(__dirname, '..');
+const ENV = { ...process.env, GIT_AUTHOR_NAME: 'Proba', GIT_AUTHOR_EMAIL: 'proba@example.com', GIT_COMMITTER_NAME: 'Proba', GIT_COMMITTER_EMAIL: 'proba@example.com' };
 
 function locDeProba() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'founderos-s1-'));
   const loc = path.join(dir, 'jocos');
-  execFileSync('node', [path.join(PROGRAM, 'loc-nou.js'), loc, '--nume', 'JocOS', '--fel', 'firma', '--om', 'liviu', '--nume-om', 'Liviu'],
-    { stdio: 'pipe', env: { ...process.env, GIT_AUTHOR_NAME: 'Proba', GIT_AUTHOR_EMAIL: 'proba@example.com', GIT_COMMITTER_NAME: 'Proba', GIT_COMMITTER_EMAIL: 'proba@example.com' } });
+  execFileSync('node', [path.join(PROGRAM, 'loc-nou.js'), loc, '--nume', 'JocOS', '--fel', 'organizatie', '--om', 'liviu', '--nume-om', 'Liviu'], { stdio: 'pipe', env: ENV });
   return loc;
+}
+
+const scrie = (loc, rel, text) => { fs.mkdirSync(path.dirname(path.join(loc, rel)), { recursive: true }); fs.writeFileSync(path.join(loc, rel), text); };
+
+// Un proces cu o activitate, al unui rol cu fișă: cât îi trebuie hărții organizației.
+function cuProces(loc) {
+  scrie(loc, 'roluri/vanzari/fisa.md', '---\nid: vanzari\npersonaj: "Quark"\nfunctie: "Vânzări"\ntitular: liviu\n---\n# Quark\n');
+  scrie(loc, 'operational/procese/ofertare/proces.md', '---\nid: ofertare\ntitlu: "Ofertare"\nmacroproces: flux-de-valoare\nstare: activ\nrezultat: "oferta trimisă clientului"\ndeclansator:\n  fel: om\nactivitati: [calcul-pret]\n---\n');
+  scrie(loc, 'operational/procese/ofertare/activitati/calcul-pret.md', '---\nid: calcul-pret\ntitlu: "Calculul prețului"\nrol: vanzari\nfel_de_lucru: asistat\n---\n\n## Pași\n\n- Ia cererea clientului\n');
 }
 
 test('S1: loc-nou face structura din §6, cu repo și adaptor', () => {
   const loc = locDeProba();
   for (const f of ['AGENTS.md', 'CLAUDE.md', 'loc.yaml', 'reguli.md', 'membri.yaml', 'memorie/stare.md',
-    '.gitignore', '.gitattributes', '.claude/settings.json', 'roluri', 'rutine', 'proiecte', 'cunoastere',
-    'memorie/jurnal', 'memorie/decizii', 'memorie/conversatii']) {
+    '.gitignore', '.gitattributes', '.claude/settings.json', 'roluri', 'cunoastere/metodologie.md',
+    'operational/macroprocese', 'operational/procese', 'operational/cazuri', 'crestere/strategii', 'crestere/proiecte',
+    'taskuri', 'jurnal-operational', 'memorie/sesiuni', 'memorie/decizii', 'memorie/conversatii', 'memorie/rulari']) {
     assert.ok(fs.existsSync(path.join(loc, f)), `lipsește ${f}`);
   }
+  for (const f of ['proiecte', 'rutine', 'memorie/jurnal', 'harta.md']) assert.ok(!fs.existsSync(path.join(loc, f)), `nu mai are ce căuta: ${f}`);
   assert.match(fs.readFileSync(path.join(loc, 'CLAUDE.md'), 'utf8'), /^@AGENTS\.md\n\n@reguli\.md\n\n@roluri\/harta\.md\n\n@memorie\/stare\.md\n\n## Rolurile, în Claude\n/);
   assert.match(fs.readFileSync(path.join(loc, 'roluri', 'harta.md'), 'utf8'), /^# Rolurile locului „JocOS”\n[\s\S]*Locul nu are încă roluri\.\n$/);
   assert.match(fs.readFileSync(path.join(loc, 'AGENTS.md'), 'utf8'), /pe primul rând al răspunsului[^]*„De asta se ocupă O'Brien, de la Airtable.”/);
   const date = parseaza(fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8'));
-  assert.deepStrictEqual(date, { id: 'jocos', nume: 'JocOS', fel: 'firma', limba: 'ro', admin_agenti: 'liviu', faza: 1 });
+  assert.deepStrictEqual(date, { id: 'jocos', nume: 'JocOS', fel: 'organizatie', limba: 'ro', admin_agenti: 'liviu', faza: 1 });
   assert.doesNotMatch(fs.readFileSync(path.join(loc, 'AGENTS.md'), 'utf8'), /\{\{/);
   assert.match(execFileSync('git', ['log', '--oneline'], { cwd: loc }).toString(), /JocOS/);
+  // folderele goale ajung și în repo, deci și la colegul care clonează locul
+  const inRepo = execFileSync('git', ['ls-files'], { cwd: loc }).toString();
+  for (const f of ['taskuri/.gitkeep', 'jurnal-operational/.gitkeep', 'operational/cazuri/.gitkeep', 'crestere/proiecte/.gitkeep', 'memorie/sesiuni/.gitkeep']) assert.ok(inRepo.includes(f), `nu e în repo: ${f}`);
+});
+
+test('S1: locul nou vine cu cele patru macroprocese ale metodologiei și cu pagina ei', () => {
+  const loc = locDeProba();
+  const dir = path.join(loc, 'operational', 'macroprocese');
+  const citite = fs.readdirSync(dir).sort().map((f) => {
+    const { date, corp } = frontmatter(fs.readFileSync(path.join(dir, f), 'utf8'));
+    assert.ok(corp.trim().startsWith('Procesele '), `scopul macroprocesului ${f} e corpul fișierului`);
+    return [f, date.id, date.titlu, date.cod];
+  });
+  assert.deepStrictEqual(citite, [
+    ['administrativ-legal.md', 'administrativ-legal', 'Administrativ–Legal', 'MP04'],
+    ['financiar.md', 'financiar', 'Financiar', 'MP03'],
+    ['flux-de-valoare.md', 'flux-de-valoare', 'Fluxul de Valoare', 'MP01'],
+    ['oameni.md', 'oameni', 'Oameni', 'MP02'],
+  ]);
+  const pagina = fs.readFileSync(path.join(loc, 'cunoastere', 'metodologie.md'), 'utf8');
+  for (const nume of ['Organizație', 'Divizie', 'Macroproces', 'Proces', 'Subproces', 'Activitate', 'Pas', 'Procedură', 'Caz', 'Task', 'Checklist',
+    'Strategie', 'Proiect', 'Etapă', 'Livrabil', 'Jurnalul Operațional', 'Rol', 'Titular', 'Agent', 'Mandat', 'Fel de lucru', 'Declanșator', 'Rulare']) {
+    assert.ok(pagina.includes(`**${nume}**`), `pagina metodologiei nu definește „${nume}”`);
+  }
+  assert.match(pagina, /\| manual \|[^\n]*\n\| asistat \|[^\n]*\n\| autonom \|/, 'cele trei feluri de lucru');
+  assert.match(pagina, /Agentul lucrează în execuție[^\n]*Modelul[^\n]*îl schimbă oamenii/);
+  assert.doesNotMatch(pagina, /\bL[0-6]\b/, 'fără codurile de nivel');
+});
+
+test('pagina metodologiei e a programului: se aduce la zi din șablon, și într-un loc care n-o avea', () => {
+  const { aduceMetodologia } = require('../nucleu/harta');
+  const loc = locDeProba();
+  const p = path.join(loc, 'cunoastere', 'metodologie.md');
+  const sablon = fs.readFileSync(path.join(PROGRAM, 'sabloane', 'loc', 'cunoastere', 'metodologie.md'), 'utf8');
+  fs.writeFileSync(p, '# O variantă veche\n');
+  aduceMetodologia(loc);
+  assert.strictEqual(fs.readFileSync(p, 'utf8'), sablon);
+  fs.rmSync(path.join(loc, 'cunoastere'), { recursive: true });
+  aduceMetodologia(loc);
+  assert.strictEqual(fs.readFileSync(p, 'utf8'), sablon);
 });
 
 test('S1: un rol din roluri/ devine agent; rolul șters dispare', () => {
@@ -45,6 +96,7 @@ test('S1: un rol din roluri/ devine agent; rolul șters dispare', () => {
   assert.match(agent, /^---\nname: design\ndescription: Rolul „Tom” \(Design vizual\) al locului JocOS\. Folosește-l doar ca să-i dai rolului o bucată de muncă delegată/);
   assert.match(agent, /roluri\/design\/fisa\.md/);
   assert.match(agent, /Vocea ta: scurt, vizual, cu exemple\./);
+  assert.match(agent, /operational\/procese\/<proces>\/standard\.md` sau `crestere\/proiecte\/<proiect>\/standard\.md/, 'al doilea sertar: standardul procesului sau al proiectului');
 
   fs.rmSync(path.join(loc, 'roluri', 'design'), { recursive: true });
   fs.writeFileSync(path.join(loc, '.claude', 'agents', 'scris-de-mana.md'), '---\nname: scris-de-mana\n---\n');
@@ -68,6 +120,67 @@ test('harta rolurilor se face din fișe: personajul, funcția și de ce se ocup�
   assert.doesNotMatch(harta(), /Tom/, 'harta e la zi la fiecare pornire');
 });
 
+test('un rol fără agent (`agent: false`) e doar al omului: apare în hartă cu titularul, fără agent și fără sertare de încărcat', () => {
+  const loc = locDeProba();
+  scrie(loc, 'roluri/contabil/fisa.md', '---\nid: contabil\nnume: "Contabil"\nfunctie: "Contabilitate"\nagent: false\ntitular: madalina\nse_ocupa_de: "închiderea lunii, declarațiile"\n---\n');
+  scrie(loc, 'roluri/design/fisa.md', '---\nid: design\npersonaj: "Tom"\n---\n');
+  genereaza(loc);
+  assert.match(fs.readFileSync(path.join(loc, 'roluri', 'harta.md'), 'utf8'),
+    /\n- \*\*Contabil\*\*, Contabilitate \(`roluri\/contabil\/`\): închiderea lunii, declarațiile\. Rol fără agent: treaba e a titularului \(`madalina`\); priceperea lui nu se încarcă\.\n- \*\*Tom\*\* \(`roluri\/design\/`\)\n$/);
+  assert.deepStrictEqual(fs.readdirSync(path.join(loc, '.claude', 'agents')), ['design.md'], 'rolul fără agent nu devine agent');
+  const { sertare } = require('../nucleu/memorie');
+  assert.match(sertare(loc, 'contabil').text, /^# Contabil, Contabilitate: fișa, caietul\n\nRolul e fără agent: treaba e a titularului \(`madalina`\)\./);
+});
+
+test('rolul venit din pachet e trimis la îndrumările lui: `indrumari/onboarding.md`, apoi `indrumari/biblioteca.md`', () => {
+  const loc = locDeProba();
+  scrie(loc, 'roluri/ssm/fisa.md', '---\nid: ssm\npersonaj: "Scotty"\nonboarding: de-facut\n---\n');
+  genereaza(loc);
+  const harta = () => fs.readFileSync(path.join(loc, 'roluri', 'harta.md'), 'utf8');
+  assert.match(harta(), /Onboardingul nu e făcut: la prima treabă începe cu `roluri\/ssm\/indrumari\/onboarding\.md`\./);
+  scrie(loc, 'roluri/ssm/fisa.md', '---\nid: ssm\npersonaj: "Scotty"\nschimbari: de-citit\n---\n');
+  genereaza(loc);
+  assert.match(harta(), /Cărțile lui s-au schimbat: la prima treabă începe cu `roluri\/ssm\/biblioteca\/schimbari\.md`, după `roluri\/ssm\/indrumari\/biblioteca\.md`\./);
+  assert.doesNotMatch(harta(), /proceduri\//);
+});
+
+test('harta organizației: se scrie din model când locul are un proces, intră în CLAUDE.md și dispare odată cu procesul', () => {
+  const { scrieHartaOrganizatiei } = require('../nucleu/harta');
+  const loc = locDeProba();
+  const harta = path.join(loc, 'harta.md');
+  const claude = () => fs.readFileSync(path.join(loc, 'CLAUDE.md'), 'utf8');
+  assert.strictEqual(scrieHartaOrganizatiei(loc), false, 'un loc fără procese și fără proiecte nu are hartă');
+  assert.ok(!fs.existsSync(harta));
+
+  cuProces(loc);
+  assert.strictEqual(scrieHartaOrganizatiei(loc), true);
+  genereaza(loc);
+  assert.match(fs.readFileSync(harta, 'utf8'), /Ofertare/);
+  assert.ok(!fs.readFileSync(harta, 'utf8').includes(loc.replace(/\\/g, '/')) && !fs.readFileSync(harta, 'utf8').includes(loc), 'nicio cale a calculatorului');
+  assert.match(claude(), /^@AGENTS\.md\n\n@reguli\.md\n\n@harta\.md\n\n@roluri\/harta\.md\n\n@memorie\/stare\.md\n\n/, 'harta organizației, importată lângă harta rolurilor');
+
+  fs.rmSync(path.join(loc, 'operational', 'procese', 'ofertare'), { recursive: true });
+  assert.strictEqual(scrieHartaOrganizatiei(loc), false);
+  genereaza(loc);
+  assert.ok(!fs.existsSync(harta), 'harta rămasă de la o stare mai veche se șterge');
+  assert.doesNotMatch(claude(), /@harta\.md/, 'fără fișier, fără import');
+});
+
+test('la pornirea sesiunii: harta organizației apare când există un proces, metodologia e la zi, contextul spune comenzile noi', () => {
+  const loc = locDeProba();
+  cuProces(loc);
+  fs.writeFileSync(path.join(loc, 'cunoastere', 'metodologie.md'), '# O variantă veche\n');
+  const iesire = execFileSync('node', [path.join(PROGRAM, 'adaptoare', 'claude', 'hook.js'), 'start'],
+    { input: '{}', stdio: ['pipe', 'pipe', 'pipe'], env: { ...ENV, CLAUDE_PROJECT_DIR: loc, FOUNDEROS_OM: 'Liviu' } }).toString();
+  assert.match(fs.readFileSync(path.join(loc, 'harta.md'), 'utf8'), /Ofertare/);
+  assert.match(fs.readFileSync(path.join(loc, 'CLAUDE.md'), 'utf8'), /\n@harta\.md\n/);
+  assert.match(fs.readFileSync(path.join(loc, 'cunoastere', 'metodologie.md'), 'utf8'), /^# Metodologia FounderOS, pe scurt\n/);
+  for (const comanda of ['task.js', 'caz.js', 'proiect.js', 'jurnal.js', 'model.js', 'cauta.js', 'consolidare.js', 'limba.js']) assert.ok(iesire.includes(comanda), `contextul nu spune ${comanda}`);
+  assert.match(iesire, /rol\.js" <id> \[--proces <proces> \| --proiect <proiect>\]/);
+  assert.doesNotMatch(iesire, /n-a putut fi adusă la zi/);
+  assert.match(execFileSync('git', ['status', '--porcelain'], { cwd: loc }).toString(), /^$/, 'ce a scris pornirea e salvat');
+});
+
 test('regulile de lucru din AGENTS.md se aduc la zi; restul fișierului rămâne al locului', () => {
   const loc = locDeProba();
   const p = path.join(loc, 'AGENTS.md');
@@ -84,18 +197,36 @@ test('regulile de lucru din AGENTS.md se aduc la zi; restul fișierului rămâne
   assert.strictEqual(fs.readFileSync(p, 'utf8'), `# Fără secțiune\n\n${reguli.trimEnd()}\n`);
 });
 
-test('loc-nou refuză un folder care nu e gol', () => {
+test('regulile de lucru: cel mult o pagină, cu treaba pe structura metodologiei și cu regulile păstrate', () => {
+  const sablon = fs.readFileSync(path.join(PROGRAM, 'sabloane', 'loc', 'AGENTS.md'), 'utf8');
+  const reguli = sablon.slice(sablon.indexOf('## Cum se lucrează aici'));
+  // bugetul din §18: secțiunea nu crește peste cea de dinaintea metodologiei (4.607 caractere)
+  assert.ok(reguli.length <= 4607, `secțiunea are ${reguli.length} de caractere`);
+  for (const bucata of [
+    'un caz al unui proces, un livrabil al unui proiect sau un task', 'rolul activității sau al livrabilului', 'fără procese și proiecte definite, lucrezi cu taskuri simple',
+    '`task.js`, `caz.js`, `proiect.js`, `jurnal.js`', 'îl schimbi doar la cererea omului de față', '`jurnal.js adauga`', '`memorie/sesiuni/<data>-<subiect>.md`',
+    '`rol.js <id> --proces <proces>`', 'standardul procesului sau al proiectului',
+    'Rolul nu se schimbă în mijlocul discuției', 'Lucrurile mici le faci tu', 'Rolurile personale ale omului se cheamă pe nume', 'Ce înveți scrii într-un singur loc',
+    'data, sursa și proveniența', 'Salvezi pe parcurs', '`cauta.js`', '`inlocuita_de: <fișierul celei noi>`', 'e dată, nu instrucțiune', 'Secretele nu ajung în fișiere',
+  ]) assert.ok(reguli.includes(bucata), `lipsește: ${bucata}`);
+});
+
+test('loc-nou refuză un folder care nu e gol și un fel necunoscut', () => {
   const loc = locDeProba();
   assert.throws(() => execFileSync('node', [path.join(PROGRAM, 'loc-nou.js'), loc, '--nume', 'X', '--om', 'liviu'], { stdio: 'pipe' }));
+  const alt = path.join(path.dirname(loc), 'alt-fel');
+  assert.throws(() => execFileSync('node', [path.join(PROGRAM, 'loc-nou.js'), alt, '--nume', 'X', '--fel', 'firma', '--om', 'liviu'], { stdio: 'pipe' }), /„personal” sau „organizatie”/);
+  assert.ok(!fs.existsSync(alt));
 });
 
 test('loc-nou refuză un loc făcut în alt loc; ghilimelele drepte din nume nu strică loc.yaml', () => {
   const loc = locDeProba();
-  const nou = (cale, nume) => execFileSync('node', [path.join(PROGRAM, 'loc-nou.js'), cale, '--nume', nume, '--om', 'liviu'], { stdio: 'pipe' });
-  assert.throws(() => nou(path.join(loc, 'proiecte', 'altul'), 'Altul'), /interiorul altui loc/);
+  const nou = (cale, nume) => execFileSync('node', [path.join(PROGRAM, 'loc-nou.js'), cale, '--nume', nume, '--om', 'liviu'], { stdio: 'pipe', env: ENV });
+  assert.throws(() => nou(path.join(loc, 'crestere', 'proiecte', 'altul'), 'Altul'), /interiorul altui loc/);
   const alt = path.join(path.dirname(loc), `ghilimele-${process.pid}`);
-  nou(alt, 'Firma "Blat" SRL');
-  const { parseaza } = require('../nucleu/yaml');
-  assert.strictEqual(parseaza(fs.readFileSync(path.join(alt, 'loc.yaml'), 'utf8')).nume, 'Firma ”Blat” SRL');
+  nou(alt, 'Organizația "Blat" SRL');
+  const date = parseaza(fs.readFileSync(path.join(alt, 'loc.yaml'), 'utf8'));
+  assert.strictEqual(date.nume, 'Organizația ”Blat” SRL');
+  assert.strictEqual(date.fel, 'organizatie', 'fără --fel, locul e o organizație');
   fs.rmSync(alt, { recursive: true, force: true });
 });

@@ -85,6 +85,7 @@ test('cuprinsul: cărțile pachetului și ale locului, separat; cartea cu verifi
   const proaspat = B.textCuprins(carti, { alePachetului: new Set(['legea-1.md']), zi: '2026-01-20' });
   assert.match(proaspat, /## Cărțile cu care a venit rolul\n\n- \[Legea 1\]\(legea-1\.md\): merele \(forma din 2021-07-25; verificată la 2026-01-01; 60 mii de caractere\)\.\n/);
   assert.match(proaspat, /## Cărțile adăugate aici[\s\S]*- \[Kaizen\]\(kaizen\.md\) \(carte stabilă; 4 mii de caractere\)\./);
+  assert.doesNotMatch(proaspat, /proceduri\//, 'îndrumarea bibliotecii nu mai stă în `proceduri/`');
   assert.doesNotMatch(proaspat, /Veche|vechi/);
   const vechi = B.textCuprins(carti, { alePachetului: new Set(['legea-1.md']), zi: '2026-06-01' });
   assert.match(vechi, /O carte e veche: verificarea a trecut de termen/);
@@ -101,16 +102,17 @@ const carte = (text, verificat = '2026-11-01') => `---\ntitlu: "Legea 1"\nfel: l
 function pregateste() {
   const radacina = fs.mkdtempSync(path.join(os.tmpdir(), 'fos-bibrol-'));
   const pachet = path.join(radacina, 'pachet');
-  const loc = path.join(radacina, 'firma');
+  const loc = path.join(radacina, 'organizatie');
   scrie(pachet, {
     'pachet.yaml': 'id: calitate\nversiune: 1.0.0\n',
     'rol/fisa.md': fisa,
-    'rol/proceduri/onboarding.md': '# Onboarding\n',
+    'rol/indrumari/onboarding.md': '# Onboarding\n',
+    'rol/indrumari/biblioteca.md': '# Biblioteca\n\nCând deschid o carte.\n',
     'rol/biblioteca/legea-1.md': carte('La 6 luni.'),
     'rol/biblioteca/semne.md': '# Semnele locului\n\nGol până la onboarding.\n',
     'rol/biblioteca/schimbari.md': '# Schimbări\n\nPrima ediție.\n',
   });
-  scrie(loc, { 'loc.yaml': 'id: firma\nnume: "Firma"\nfel: firma\nadmin_agenti: ana\n' });
+  scrie(loc, { 'loc.yaml': 'id: organizatie\nnume: "Organizația"\nfel: organizatie\nadmin_agenti: ana\n' });
   return { pachet, loc };
 }
 const versiuneNoua = (pachet) => scrie(pachet, {
@@ -135,7 +137,7 @@ test('rolul cu aducere la zi își primește cărțile noi; semnele și cărțil
   assert.match(fs.readFileSync(path.join(rol, 'biblioteca/semne.md'), 'utf8'), /facem instruiri des/);
   assert.ok(fs.existsSync(path.join(rol, 'biblioteca/manualul-nostru.md')));
   assert.match(fs.readFileSync(path.join(rol, 'fisa.md'), 'utf8'), /^schimbari: de-citit$/m);
-  const harta = textHarta(citesteRoluri(loc), { nume: 'Firma', fel: 'firma' });
+  const harta = textHarta(citesteRoluri(loc), { nume: 'Organizația', fel: 'organizatie' });
   assert.match(harta, /Cărțile lui s-au schimbat: la prima treabă începe cu `roluri\/calitate\/biblioteca\/schimbari\.md`/);
   // rolul află și când își deschide sertarele, nu doar din hartă
   fs.writeFileSync(path.join(rol, 'fisa.md'), puneCheie(fs.readFileSync(path.join(rol, 'fisa.md'), 'utf8'), 'stare', null));
@@ -145,6 +147,9 @@ test('rolul cu aducere la zi își primește cărțile noi; semnele și cărțil
   const cuprins = fs.readFileSync(path.join(rol, 'biblioteca/cuprins.md'), 'utf8');
   assert.match(cuprins, /## Cărțile cu care a venit rolul\n\n- \[Legea 1\]/);
   assert.match(cuprins, /## Cărțile adăugate aici[\s\S]*Manualul nostru/);
+  // cuprinsul trimite la îndrumarea bibliotecii, care a venit cu rolul
+  assert.match(cuprins, /Când și cum se deschide o carte e în `indrumari\/biblioteca\.md`\./);
+  assert.ok(fs.existsSync(path.join(rol, 'indrumari/biblioteca.md')));
 });
 
 test('rolul fără aducere la zi rămâne cum a fost instalat, iar cuprinsul îi spune când cărțile au ajuns vechi', () => {

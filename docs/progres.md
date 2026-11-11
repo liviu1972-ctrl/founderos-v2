@@ -23,6 +23,27 @@ Trei lucruri, trei liste. Se lucrează la una odată, în ordinea de mai jos.
 
 Probele pe viu le face sesiunea de construcție, în sesiuni fără om (`claude -p`), cu aceleași unelte pe care le are omul (hotărârea lui Liviu, 11 nov. seara). Lui Liviu îi rămâne doar ce nu se poate face altfel: un cont, o legătură la un serviciu, un calculator sau un telefon al lui.
 
+## Rescrierea pe metodologie (11 nov. noaptea)
+
+Hotărârea lui Liviu: metodologia FounderOS ([versiunea 1.2](<FounderOS_structura framework v1.2.md>)) e temelia, iar founderOS se rescrie „ca și cum ar fi fost de la început”. Arhitectura e în [arhitectura-pe-metodologie.md](arhitectura-pe-metodologie.md); specificația e rescrisă pe ea (§0–§21, scenariile S27–S34 noi). Tot ce e mai jos de „Lista 3” e istoricul construcției de dinainte și folosește numele vechi (sarcină, rutină, firmă, proiect ca domeniu).
+
+Ce s-a schimbat în program, pe ramura `metodologie-1.2`:
+
+- [~] Structura unui loc: Sistemul Operațional (`operational/`: macroprocese, procese cu activități, cazuri), Sistemul de Creștere (`crestere/`: strategii, proiecte cu livrabile), `taskuri/`, `jurnal-operational/`; `organizatii\` în loc de `firme\` (`nucleu/structura.js`, șabloanele, `loc-nou.js`)
+- [~] Taskurile (fostele sarcini): `nucleu/taskuri.js`, `task.js`; un task ține de un caz și o activitate, de un proiect și un livrabil sau de nimic; fișierul nu se mai mută
+- [~] Modelul organizației: `nucleu/model.js`, `model.js` (harta organizației, verificarea); proiectele și livrabilele: `nucleu/proiecte.js`, `proiect.js`; Jurnalul Operațional: `nucleu/jurnal.js`, `jurnal.js`
+- [~] Mersul unui caz: `nucleu/cazuri.js`, `caz.js`; la închiderea unui task se naște taskul activității următoare; subprocesul îl hotărăște cine închide taskul
+- [~] Ceasul pe procese cu declanșator automat și pe ștafetă: `nucleu/ceas.js`, `ceas.js` (fostele rutine); calendarul, frâna, plafoanele, reluarea și limitele sunt cele de dinainte
+- [~] Cele trei feluri de lucru (manual, asistat, autonom), la activitate
+- [~] Harta organizației (`harta.md`) și pagina metodologiei (`cunoastere/metodologie.md`), aduse la zi la pornirea sesiunii; regulile de lucru din `AGENTS.md`, rescrise
+- [~] Consolidarea memoriei, ca proces al programului (`sabloane/procese/consolidare/`)
+- [~] Pachetele de roluri aduc procese (`procese/`), nu rutine; `ssm-su` 2.0.0, cu cinci procese
+- [~] Migrarea din v1 pe structura nouă, cu `--lista-proiecte` și `--proiecte`, ca proiectele să se aleagă la trecerea fiecărui loc
+- [~] Contractul pentru interfețe, versiunea 1.0: `contract/founderos.d.ts`, `contract.js`
+- [~] Testul numelor retrase (`teste/nume-retrase.test.js`)
+
+Starea: testele trec (vezi numărul la „Măsurători”); proba de mână pe un loc făcut de la zero a trecut (un caz cu trei feluri de lucru și un subproces, un proiect cu livrabil, o observație). Pe viu, cu un model în sesiune, nu e probat nimic încă; de aceea rândurile sunt `[~]`.
+
 ## Lista 1. founderOS (frameworkul)
 
 **Făcut și probat pe viu** (amănuntele sunt mai jos, la „Istoricul construcției”):

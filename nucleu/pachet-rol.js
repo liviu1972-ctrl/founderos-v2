@@ -1,16 +1,20 @@
 'use strict';
-// Rolul prefabricat (§7): un pachet ținut în afara programului, cu fișa, procedurile și cunoașterea meseriei,
-// care se instalează într-un loc și se aduce la zi fără să atingă ce a scris locul.
+// Rolul prefabricat (§7): un pachet ținut în afara programului, cu fișa, îndrumările, cunoașterea meseriei și
+// procesele rolului, care se instalează într-un loc și se aduce la zi fără să atingă ce a scris locul.
 //
-// Pachetul:  pachet.yaml (id, versiune, nume) · rol/** → roluri/<id>/** · rutine/*.md → rutine/*.md
+// Pachetul:  pachet.yaml (id, versiune, nume) · rol/** → roluri/<id>/** · procese/<proces>/** → operational/procese/<proces>/**
+//            Îndrumările de întreținere ale agentului (onboarding.md, biblioteca.md) stau în rol/indrumari/; muncile
+//            rolului sunt procese, cu activitățile lor.
 // În loc:    roluri/<id>/pachet.json ține minte ce a pus pachetul și cu ce conținut. Un fișier neschimbat de loc
 //            se înlocuiește la aducerea la zi; unul schimbat de loc rămâne și se spune în raport.
-//            Caietul și ce a aflat rolul la firmă nu sunt în pachet, deci nu se ating.
+//            Caietul și ce a aflat rolul în organizație nu sunt în pachet, deci nu se ating.
+//            Un proces făcut de loc cu același id nu se acoperă: instalarea se oprește, cu mesaj.
 
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { parseaza } = require('./yaml');
+const { parseaza, frontmatter } = require('./yaml');
+const { ID, cale } = require('./structura');
 
 const amprenta = (continut) => crypto.createHash('sha256').update(continut).digest('hex').slice(0, 16);
 // aceeași amprentă pe orice calculator, oricum ar scoate Git sfârșiturile de rând
@@ -27,7 +31,7 @@ function fisiere(dir, baza = dir) {
 const ANTET = /^---\r?\n([\s\S]*?)\r?\n---/;
 const cheie = (text, k) => { const m = ANTET.exec(text); const r = m && new RegExp(`^${k}:[ \\t]*(.*)$`, 'm').exec(m[1]); return r ? r[1].trim() : null; };
 
-// Pune, schimbă sau scoate (valoare null) un rând din antetul fișei; un rând nou vine imediat după `id`.
+// Pune, schimbă sau scoate (valoare null) un rând din antet (fișă sau proces); un rând nou vine imediat după `id`.
 function puneCheie(text, k, valoare) {
   const m = ANTET.exec(text);
   if (!m) return text;
@@ -45,6 +49,13 @@ const ALE_LOCULUI = ['titular', 'personaj', 'voce', 'stare', 'onboarding', 'schi
 // Fișa fără alegerile locului și fără rândul versiunii: partea care e a pachetului.
 const miez = (text) => [...ALE_LOCULUI, 'pachet'].reduce((t, k) => puneCheie(t, k, null), text);
 
+// Alegerile locului din `proces.md` adus de pachet, ca cele din fișă: dacă procesul rulează, pe contul cui și unde
+// stă în harta organizației hotărăște locul, iar aducerea la zi nu le atinge.
+const ALE_LOCULUI_PROCES = ['stare', 'gazda', 'macroproces', 'divizie'];
+const miezProces = (text) => ALE_LOCULUI_PROCES.reduce((t, k) => puneCheie(t, k, null), text);
+const PROCES_MD = /^operational\/procese\/[^/]+\/proces\.md$/;
+const AUTOMATE = ['timp', 'email'];
+
 // `aducereLaZi`: pachetul cu aducere la zi își primește singur versiunile noi (`aduceLaZiRolurile`); cel fără rămâne
 // cum a fost instalat. Nespus, rămâne alegerea de la instalare; la prima instalare, cu aducere la zi.
 function instaleazaRol({ pachet, loc, titular = null, personaj = null, voce = null, pornit = false, aducereLaZi = null }) {
@@ -56,7 +67,7 @@ function instaleazaRol({ pachet, loc, titular = null, personaj = null, voce = nu
   if (!/^[a-z][a-z0-9-]*$/.test(id) || !versiune) throw new Error('pachet.yaml are nevoie de `id` (litere mici, cifre, liniuțe) și de `versiune`.');
   if (!fs.existsSync(path.join(pachet, 'rol', 'fisa.md'))) throw new Error('Pachetul nu are rol/fisa.md.');
   // Un rol prefabricat nu știe nimic despre loc: îl învață la onboarding, care face parte din pachet (§7).
-  if (!fs.existsSync(path.join(pachet, 'rol', 'proceduri', 'onboarding.md'))) throw new Error('Pachetul nu are rol/proceduri/onboarding.md: un rol prefabricat vine cu onboardingul lui.');
+  if (!fs.existsSync(path.join(pachet, 'rol', 'indrumari', 'onboarding.md'))) throw new Error('Pachetul nu are rol/indrumari/onboarding.md: un rol prefabricat vine cu onboardingul lui.');
 
   const admin = String(parseaza(fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8')).admin_agenti || '');
   const dirRol = `roluri/${id}`;
@@ -68,15 +79,26 @@ function instaleazaRol({ pachet, loc, titular = null, personaj = null, voce = nu
   // ce aduce pachetul, cu calea din loc
   const aduse = new Map();
   for (const rel of fisiere(path.join(pachet, 'rol'))) aduse.set(`${dirRol}/${rel}`, path.join(pachet, 'rol', rel));
-  for (const rel of fisiere(path.join(pachet, 'rutine'))) aduse.set(`rutine/${rel}`, path.join(pachet, 'rutine', rel));
+  for (const rel of fisiere(path.join(pachet, 'procese'))) aduse.set(`${cale.procese()}/${rel}`, path.join(pachet, 'procese', rel));
+  // Un proces al locului cu același id (făcut aici sau venit cu alt pachet) nu se acoperă și nu se amestecă cu al
+  // pachetului: totul se oprește înainte de orice scriere, ca la rolul făcut în loc.
+  const dirProcese = path.join(pachet, 'procese');
+  for (const p of fs.existsSync(dirProcese) ? fs.readdirSync(dirProcese, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort() : []) {
+    if (!ID.test(p)) throw new Error(`Pachetul are un proces cu id nepermis: „${p}” (litere mici, cifre, liniuțe).`);
+    if (!fs.existsSync(path.join(dirProcese, p, 'proces.md'))) throw new Error(`Procesul „${p}” din pachet nu are proces.md.`);
+    const alPachetului = Object.keys(vechi.fisiere).some((rel) => rel.startsWith(`${cale.dirProces(p)}/`));
+    if (!alPachetului && fs.existsSync(path.join(loc, cale.dirProces(p)))) throw new Error(`Locul are deja un proces „${p}” făcut aici, nu din acest pachet. Pachetul nu se pune peste el.`);
+  }
 
   const raport = { id, versiune, dinVersiunea: vechi.versiune || null, noi: [], aduseLaZi: [], pastrate: [], scoase: [] };
   const manifest = { pachet: id, versiune, instalat: new Date().toISOString().slice(0, 10),
     sursa: path.resolve(pachet).split(path.sep).join('/'), aducere_la_zi: aducereLaZi === null ? vechi.aducere_la_zi !== false : !!aducereLaZi, fisiere: {} };
-  // Jurnalul schimbărilor din bibliotecă s-a schimbat de la ultima aducere: rolul are de citit ce e nou (§7).
+  // Lista schimbărilor din bibliotecă s-a schimbat de la ultima aducere: rolul are de citit ce e nou (§7).
   const relSchimbari = `${dirRol}/biblioteca/schimbari.md`;
   const schimbariNoi = !!vechi.fisiere[relSchimbari] && aduse.has(relSchimbari) && amprenta(curat(fs.readFileSync(aduse.get(relSchimbari)))) !== vechi.fisiere[relSchimbari];
-  const neschimbat = (rel, tinta) => vechi.fisiere[rel] && amprenta(curat(fs.readFileSync(tinta))) === vechi.fisiere[rel];
+  // la `proces.md` se compară partea pachetului, fără alegerile locului
+  const semnLocal = (rel, tinta) => { const c = curat(fs.readFileSync(tinta)); return amprenta(PROCES_MD.test(rel) ? miezProces(c.toString('utf8')) : c); };
+  const neschimbat = (rel, tinta) => vechi.fisiere[rel] && semnLocal(rel, tinta) === vechi.fisiere[rel];
 
   for (const [rel, sursa] of aduse) {
     const tinta = path.join(loc, rel);
@@ -95,7 +117,7 @@ function instaleazaRol({ pachet, loc, titular = null, personaj = null, voce = nu
         const v = alese[k] || (local ? cheie(local, k) : null);
         if (v) text = puneCheie(text, k, v);
       }
-      // fără titular spus, rolul e al omului care are în grijă rutinele locului
+      // fără titular spus, rolul e al administratorului agenților
       if (!cheie(text, 'titular') && admin) text = puneCheie(text, 'titular', admin);
       if (!cheie(text, 'titular')) throw new Error('Fișa are nevoie de un titular: dă --titular <id din membri.yaml>.');
       const semn = amprenta(miez(text));
@@ -107,6 +129,35 @@ function instaleazaRol({ pachet, loc, titular = null, personaj = null, voce = nu
         raport.pastrate.push(rel);
         manifest.fisiere[rel] = vechi.fisiere[rel] || semn;
         fs.writeFileSync(tinta, puneCheie(local, 'pachet', JSON.stringify(`${id}@${versiune}`)));
+        continue;
+      }
+      fs.mkdirSync(path.dirname(tinta), { recursive: true });
+      fs.writeFileSync(tinta, text);
+      continue;
+    }
+    if (PROCES_MD.test(rel)) {
+      // Procesul: ca la fișă, partea pachetului se compară fără alegerile locului (stare, gazdă, macroproces, divizie).
+      const local = fs.existsSync(tinta) ? curat(fs.readFileSync(tinta)).toString('utf8') : null;
+      let text = continut.toString('utf8');
+      if (local === null) {
+        // Un proces cu declanșator automat vine în probă: ceasul îl vede, dar nu-l pornește până nu hotărăște omul.
+        // Gazda nespusă e organizația (administratorul agenților).
+        const dec = frontmatter(text).date.declansator;
+        if (AUTOMATE.includes(dec && typeof dec === 'object' ? dec.fel : dec)) {
+          text = puneCheie(text, 'stare', 'proba');
+          if (!cheie(text, 'gazda')) text = puneCheie(text, 'gazda', 'organizatie');
+        }
+      } else {
+        for (const k of ALE_LOCULUI_PROCES) { const v = cheie(local, k); if (v) text = puneCheie(text, k, v); }
+      }
+      const semn = amprenta(miezProces(text));
+      manifest.fisiere[rel] = semn;
+      if (local === null) raport.noi.push(rel);
+      else if (local === text) continue;
+      else if ([semn, vechi.fisiere[rel]].includes(amprenta(miezProces(local)))) { if (amprenta(miezProces(local)) !== semn) raport.aduseLaZi.push(rel); } else {
+        // procesul a fost rescris de loc: rămâne al lui
+        raport.pastrate.push(rel);
+        manifest.fisiere[rel] = vechi.fisiere[rel] || semn;
         continue;
       }
       fs.mkdirSync(path.dirname(tinta), { recursive: true });
@@ -130,7 +181,13 @@ function instaleazaRol({ pachet, loc, titular = null, personaj = null, voce = nu
     if (aduse.has(rel)) continue;
     const tinta = path.join(loc, rel);
     if (!fs.existsSync(tinta)) continue;
-    if (neschimbat(rel, tinta)) { fs.rmSync(tinta); raport.scoase.push(rel); } else raport.pastrate.push(rel);
+    if (!neschimbat(rel, tinta)) { raport.pastrate.push(rel); continue; }
+    fs.rmSync(tinta);
+    raport.scoase.push(rel);
+    // folderele rămase goale pleacă și ele: un proces scos din pachet nu lasă un folder fără proces.md
+    for (let d = path.dirname(tinta); d.startsWith(path.resolve(loc) + path.sep); d = path.dirname(d)) {
+      try { fs.rmdirSync(d); } catch { break; }
+    }
   }
 
   fs.writeFileSync(caleManifest, `${JSON.stringify(manifest, null, 1)}\n`);

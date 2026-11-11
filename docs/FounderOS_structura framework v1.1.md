@@ -4,6 +4,8 @@
 
 ### Operations • Growth • Agentic Intelligence | Versiunea 1.1 — Structură actualizată L0–L6
 
+> **Versiune ieșită din uz.** Înlocuită de [versiunea 1.2](<FounderOS_structura framework v1.2.md>); se păstrează doar ca istorie.
+>
 > Înlocuiește [versiunea 1.0](<FounderOS_structura framework v1.0.md>). Ce aduce nou: Divizia (opțională) la nivelul L1, în ambele sisteme, cu renumerotarea nivelurilor de la L0 la L6, și Sistemul Agentic, ca a treia componentă a framework-ului.
 
 ## 1. Principiul de organizare FounderOS

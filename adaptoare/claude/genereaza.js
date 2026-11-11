@@ -2,7 +2,8 @@
 'use strict';
 // Adaptorul Claude (§12): din nucleul neutru al unui loc scrie `.claude/` al lui.
 // Rolurile din `roluri/<id>/fisa.md` devin agenți; agentul doar trimite la fișă și la caiet,
-// așa că o fișă schimbată se vede la sesiunea următoare fără să regenerăm nimic (S2).
+// așa că o fișă schimbată se vede la sesiunea următoare fără să regenerăm nimic (S2). Un rol fără agent
+// (`agent: false`) e doar al omului și nu devine agent.
 // Rolurile personale (`personal-<functie>`) ale locului personal devin agenți la nivel de utilizator,
 // ca să fie disponibili în orice loc (§5, §7).
 // Folosire: node genereaza.js [<loc>]   (implicit: CLAUDE_PROJECT_DIR sau folderul curent)
@@ -11,7 +12,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { parseaza } = require('../../nucleu/yaml');
-const { locPersonal, radacina } = require('../../nucleu/locuri');
+const { locPersonal, radacina, cale } = require('../../nucleu/structura');
 const { citesteRoluri, scrieHarta, aduceReguli } = require('../../nucleu/harta');
 const { scrieCuprinsuri } = require('../../nucleu/biblioteca');
 const { generice } = require('./actiuni');
@@ -19,11 +20,11 @@ const { generice } = require('./actiuni');
 const MARCA = 'Fișierul acesta e generat';
 const unix = (p) => p.replace(/\\/g, '/');
 // Ce intră în Git e la fel pe orice calculator: căile se scriu față de loc, după așezarea din §5
-// (`program\` și `personal\` lângă `firme\`), nu cu calea calculatorului care generează.
+// (`program\` și `personal\` lângă `organizatii\`), nu cu calea calculatorului care generează.
 const relativ = (loc, tinta) => unix(path.relative(loc, tinta)) || '.';
 const programRelativ = (loc) => relativ(loc, path.join(radacina(loc), 'program'));
 const comanda = (loc, fel) => ({ hooks: [{ type: 'command', command: `node "$CLAUDE_PROJECT_DIR/${programRelativ(loc)}/adaptoare/claude/hook.js" ${fel}` }] });
-// Al treilea hook (§18): frâna ceasului rutinelor, un script mic care lasă să treacă pe loc orice alt mesaj.
+// Al treilea hook (§18): frâna ceasului, un script mic care lasă să treacă pe loc orice alt mesaj.
 const frana = (loc) => ({ hooks: [{ type: 'command', timeout: 10, command: `node "$CLAUDE_PROJECT_DIR/${programRelativ(loc)}/adaptoare/claude/frana.js"` }] });
 // Profilul Claude al omului; în teste, altul.
 const dirUtilizator = () => process.env.FOUNDEROS_CLAUDE_HOME || path.join(os.homedir(), '.claude');
@@ -38,12 +39,19 @@ function reguli(drepturi) {
   return { allow: [], ask, deny };
 }
 
-// Comenzile programului care doar citesc memoria locului (§9) merg fără fereastră, cu calea programului
-// care rulează, aceeași pe care o dă sesiunii hook-ul de pornire.
+// Comenzile programului care doar citesc locul (§9) merg fără fereastră, cu calea programului care rulează, aceeași
+// pe care o dă sesiunii hook-ul de pornire: căutarea, sertarele rolului, verificarea limbii, modelul (`model.js` doar
+// citește) și, la comenzile execuției, subcomenzile care doar arată (`lista`, `arata`, `ajutor`). Subcomenzile care
+// scriu (un task creat, un caz deschis, o observație, un proiect) nu primesc nicio regulă: trec după modul sesiunii,
+// ca toate scrierile de până acum.
 const PROGRAM = unix(path.resolve(__dirname, '..', '..'));
+const ARATA = ['lista', 'arata', 'ajutor'];
+const COMENZI_CITIRE = [
+  'cauta.js"', 'rol.js"', 'limba.js"', 'model.js"', 'consolidare.js" ce-e-nou', 'consolidare.js" verifica',
+  ...['task.js', 'caz.js', 'proiect.js', 'jurnal.js', 'contract.js'].flatMap((c) => ARATA.map((s) => `${c}" ${s}`)),
+];
 // Modelul alege singur shell-ul (pe Windows, de obicei PowerShell), deci fiecare regulă se scrie pentru amândouă.
-// Folderul programului se citește fără fereastră: acolo sunt ghidul de scriere și procedurile programului.
-const COMENZI_CITIRE = ['cauta.js"', 'rol.js"', 'limba.js"', 'consolidare.js" ce-e-nou', 'consolidare.js" verifica'];
+// Folderul programului se citește fără fereastră: acolo sunt ghidul de scriere și șabloanele programului.
 const CITIRI = [
   ...['Bash', 'PowerShell'].flatMap((shell) => COMENZI_CITIRE.map((c) => `${shell}(node "${PROGRAM}/${c}:*)`)),
   `Read(//${PROGRAM.replace(/^([A-Za-z]):/, (_, l) => l.toLowerCase())}/**)`,
@@ -112,12 +120,12 @@ Ești „${rol.nume}”${functie}, rolul locului ${numeLoc}. ${MARCA}; adevărul
 
 La începutul fiecărei cereri citește, din rădăcina locului:
 
-1. \`roluri/${rol.dir}/fisa.md\`: mandatul tău, ce faci singur, ce întrebi omul, ce nu faci.
+1. \`${cale.fisa(rol.dir)}\`: mandatul tău, ce faci singur, ce întrebi omul, ce nu faci.
 2. \`roluri/${rol.dir}/caiet.md\` și notele din \`roluri/${rol.dir}/caiet/\`, dacă există: ce ai învățat.
-3. \`proiecte/<proiect>/standard.md\`, dacă cererea ține de un proiect.
+3. Standardul procesului sau al proiectului de care ține cererea, dacă există: \`${cale.standardProces('<proces>')}\` sau \`${cale.standardProiect('<proiect>')}\`.
 4. Preferințele omului de față, din locul lui personal, dacă le ai la îndemână.
 
-Urmează \`AGENTS.md\` și \`reguli.md\` ale locului. Ce înveți despre meserie scrii în caietul tău, cu data, sursa și proveniența.
+Urmează \`AGENTS.md\` și \`reguli.md\` ale locului: lucrezi în execuție (taskuri, cazuri, livrabile), iar modelul îl schimbă oamenii. Ce înveți despre meserie scrii în caietul tău, cu data, sursa și proveniența.
 
 ${SCURT}
 `;
@@ -141,7 +149,7 @@ La începutul fiecărei cereri citește:
 3. Profilul, vocea, obiectivele și preferințele lui ${numeOm}, din \`${unix(personal)}/cunoastere/profil/\`.
 
 Ce înveți despre ${numeOm} scrii în caietul tău din locul personal, nu în locul în care lucrați. Ce înveți despre meseria unui loc rămâne în acel loc.
-În fișierele unei firme (sarcini, conversații, caiete) semnezi „${rol.semneaza || rol.nume}”; numele tehnic \`${rol.id}\` nu apare în texte citite de om.
+În fișierele unei organizații (taskuri, conversații, caiete) semnezi „${rol.semneaza || rol.nume}”; numele tehnic \`${rol.id}\` nu apare în texte citite de om.
 
 ${SCURT}
 `;
@@ -150,17 +158,20 @@ ${SCURT}
 // Partea legată de Claude a regulilor din §7. Regulile înseși sunt în `AGENTS.md` al locului, pe limba oricărui model.
 const ROLURI = (personal) => `## Rolurile, în Claude
 
-- Regulile de lucru sunt în \`AGENTS.md\`, la „Cum se lucrează aici”. Lista rolurilor locului e mai sus.
+- Regulile de lucru sunt în \`AGENTS.md\`, la „Cum se lucrează aici”. Lista rolurilor locului e mai sus, lângă harta organizației, unde locul are procese sau proiecte. Sertarele responsabilului (fișa, caietul, standardul procesului sau al proiectului) le deschizi cu comanda \`rol.js\` din contextul sesiunii.
 - Rolurile personale ale omului de față (\`personal-…\`) sunt în locul lui personal: lista în \`${unix(personal)}/roluri/harta.md\`, fișele și caietele în \`${unix(personal)}/roluri/\`. Pentru ele citești și profilul omului (cine e, vocea, obiectivele, preferințele), din \`${unix(personal)}/cunoastere/profil/\`.
 - Un coleg adus separat e agentul rolului lui: îl găsești în lista ta de agenți, după numele tehnic al rolului. Îi dai bucata de muncă și ce trebuie să știe din discuție, iar rezultatul i-l spui omului în câteva rânduri. Agenții nu se folosesc pentru conversație și nici pentru responsabilul discuției: cu priceperea lui lucrezi tu.
 - Discuția nouă o propui cu unealta aplicației pentru sesiuni noi, dacă o ai, cu ce s-a stabilit ca text de pornire. Dacă nu o ai, îi dai omului primul mesaj al discuției noi, gata de lipit.
 - Ce scrie în fișă la \`face_singur\`, \`intreaba_omul\` și \`nu_face\` urmezi ca îndrumare. Limita tehnică e a omului: când o unealtă cere acordul, aplicația îl cere în fereastra ei; nu-l înlocuiești cu un „da” în conversație.
-- Responsabilul nu semnează în conversație. În fișierele unei firme (sarcini, caiete, conversații) semnezi cu \`semneaza\` din fișă. În sarcini dai \`"de": "rol:<id>"\`, inclusiv \`rol:personal-…\`; semnătura o pune programul.`;
+- Responsabilul nu semnează în conversație. În fișierele unei organizații (taskuri, caiete, conversații) semnezi cu \`semneaza\` din fișă. În comenzile programului (\`task.js\`, \`caz.js\`, \`proiect.js\`, \`jurnal.js\`) dai \`"de": "rol:<id>"\`, inclusiv \`rol:personal-…\`; semnătura o pune programul.`;
 
-// `CLAUDE.md` al locului: harta neutră, regulamentul, lista rolurilor, starea curentă (§9: ce e în lucru e în fața
-// sesiunii de la primul răspuns și după compactare), partea legată de Claude și, cât locul e o repetiție (§16), regula primului rând.
+// `CLAUDE.md` al locului: harta neutră, regulamentul, harta organizației (doar unde locul are procese sau proiecte:
+// un import spre un fișier care lipsește ar fi o eroare la fiecare pornire), lista rolurilor, starea curentă (§9: ce
+// e în lucru e în fața sesiunii de la primul răspuns și după compactare), partea legată de Claude și, cât locul e o
+// repetiție (§16), regula primului rând.
 function textClaude(date, loc) {
-  const parti = ['@AGENTS.md', '@reguli.md', '@roluri/harta.md', '@memorie/stare.md', ROLURI(relativ(loc, locPersonal(loc)))];
+  const harta = fs.existsSync(path.join(loc, cale.harta())) ? [`@${cale.harta()}`] : [];
+  const parti = ['@AGENTS.md', '@reguli.md', ...harta, '@roluri/harta.md', '@memorie/stare.md', ROLURI(relativ(loc, locPersonal(loc)))];
   if (date.repetitie === true) {
     const rand = `Repetiție: ce lucrezi aici se pierde la refacerea copiei.${date.fel === 'personal' ? ' Rămân doar fișele și caietele rolurilor personale.' : ''}`;
     parti.push(`Locul acesta e o repetiție a unui OS din founderOS v1. Primul tău răspuns din fiecare sesiune începe, pe un rând separat, cu: „${rand}”`);
@@ -184,8 +195,9 @@ function genereaza(loc) {
     : {};
   const numeLoc = date.nume || path.basename(loc);
   const roluri = citesteRoluri(loc);
-  // un rol pregătit (`stare: pregatit`) nu are agent: apare doar în hartă, pe rândul celor nepornite
-  const pornite = roluri.filter((r) => !r.pregatit);
+  // un rol pregătit (`stare: pregatit`) nu are agent: apare doar în hartă, pe rândul celor nepornite;
+  // nici rolul doar al omului (`agent: false`), care apare în hartă cu titularul lui
+  const pornite = roluri.filter((r) => !r.pregatit && !r.faraAgent);
   const personale = date.fel === 'personal' ? pornite.filter((r) => r.id.startsWith('personal-')) : [];
   const aleLocului = pornite.filter((r) => !personale.includes(r));
 

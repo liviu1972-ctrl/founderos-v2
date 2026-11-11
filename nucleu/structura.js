@@ -1,0 +1,79 @@
+'use strict';
+// Așezarea pe disc și structura unui loc (§5, §6), după metodologia FounderOS: Sistemul Operațional (macroprocese,
+// procese, activități, cazuri), Sistemul de Creștere (strategii, proiecte, livrabile), taskurile, comune celor două,
+// și Jurnalul Operațional. Ierarhia se ține prin trimiteri în antet, nu prin foldere în foldere: un nivel opțional
+// (divizie, subproces, etapă) nu schimbă nicio cale. Toate căile programului se iau de aici; nimeni nu le compune de mână.
+//
+//   C:\founderos\{program, personal, organizatii\<id>, arhiva}
+
+const fs = require('fs');
+const path = require('path');
+const { parseaza } = require('./yaml');
+
+const ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
+const ID_TASK = /^t-\d{8}-[a-z0-9]{8}$/;
+// Cazul deschis de om: <proces>-<AAAALLZZ>-<8 aleator>; de timp: <proces>-<AAAA-LL-ZZ>; de email: <proces>-<AAAA-LL-ZZ>t<HH>.
+const ID_CAZ = /^[a-z0-9][a-z0-9-]{0,63}-(\d{8}-[a-z0-9]{8}|\d{4}-\d{2}-\d{2}(t\d{2})?)$/;
+
+// C:\founderos\organizatii\yobi → C:\founderos ; C:\founderos\personal → C:\founderos
+function radacina(loc) {
+  const parinte = path.dirname(path.resolve(loc));
+  return path.basename(parinte).toLowerCase() === 'organizatii' ? path.dirname(parinte) : parinte;
+}
+
+const locPersonal = (loc) => path.join(radacina(loc), 'personal');
+
+// Locurile de sub rădăcina founderOS: întâi spațiul personal, apoi organizațiile.
+function locurile(oricare) {
+  const r = radacina(oricare);
+  const org = path.join(r, 'organizatii');
+  const lista = [path.join(r, 'personal'), ...(fs.existsSync(org) ? fs.readdirSync(org).sort().map((f) => path.join(org, f)) : [])];
+  return lista.filter((x) => fs.existsSync(path.join(x, 'loc.yaml')));
+}
+
+const citesteYaml = (p) => { try { return parseaza(fs.readFileSync(p, 'utf8')) || {}; } catch { return {}; } };
+const dateLoc = (loc) => citesteYaml(path.join(loc, 'loc.yaml'));
+const membri = (loc) => (citesteYaml(path.join(loc, 'membri.yaml')).membri || []).map((m) => String(m.id));
+// personal | organizatie
+const felulLocului = (loc) => (dateLoc(loc).fel === 'personal' ? 'personal' : 'organizatie');
+
+// Anul din id-ul unui task: t-20261112-… → 2026. Fișierul unui task nu se mută niciodată.
+const anulTaskului = (id) => String(id).slice(2, 6);
+const anul = (moment) => String(moment || new Date().toISOString()).slice(0, 4);
+
+// Căile, relative la loc, cu „/”.
+const cale = {
+  harta: () => 'harta.md',
+  divizie: (id) => `divizii/${id}.md`,
+  macroprocese: () => 'operational/macroprocese',
+  macroproces: (id) => `operational/macroprocese/${id}.md`,
+  procese: () => 'operational/procese',
+  dirProces: (id) => `operational/procese/${id}`,
+  proces: (id) => `operational/procese/${id}/proces.md`,
+  standardProces: (id) => `operational/procese/${id}/standard.md`,
+  activitati: (proces) => `operational/procese/${proces}/activitati`,
+  activitate: (proces, id) => `operational/procese/${proces}/activitati/${id}.md`,
+  cazuri: () => 'operational/cazuri',
+  caz: (id, an) => `operational/cazuri/${an}/${id}.md`,
+  strategii: () => 'crestere/strategii',
+  strategie: (id) => `crestere/strategii/${id}.md`,
+  proiecte: () => 'crestere/proiecte',
+  dirProiect: (id) => `crestere/proiecte/${id}`,
+  proiect: (id) => `crestere/proiecte/${id}/proiect.md`,
+  standardProiect: (id) => `crestere/proiecte/${id}/standard.md`,
+  livrabile: (proiect) => `crestere/proiecte/${proiect}/livrabile`,
+  livrabil: (proiect, id) => `crestere/proiecte/${proiect}/livrabile/${id}.md`,
+  taskuri: () => 'taskuri',
+  task: (id) => `taskuri/${anulTaskului(id)}/${id}.md`,
+  jurnal: () => 'jurnal-operational',
+  observatie: (id) => `jurnal-operational/${String(id).slice(0, 4)}/${id}.md`,
+  sesiuni: () => 'memorie/sesiuni',
+  rulari: () => 'memorie/rulari',
+  fisa: (rol) => `roluri/${rol}/fisa.md`,
+  indrumari: (rol) => `roluri/${rol}/indrumari`,
+};
+
+// Calea unui task, recunoscută de sincronizare (unirea automată) și de căutare.
+const CALE_TASK = /^taskuri\/\d{4}\/t-\d{8}-[a-z0-9]{8}\.md$/;
+
+module.exports = { ID, ID_TASK, ID_CAZ, CALE_TASK, cale, anul, anulTaskului, radacina, locPersonal, locurile, citesteYaml, dateLoc, membri, felulLocului };

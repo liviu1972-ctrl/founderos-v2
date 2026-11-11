@@ -10,7 +10,7 @@ const rand = (o) => JSON.stringify(o);
 const BRUT = [
   rand({ type: 'queue-operation' }),
   'nu e json',
-  rand({ type: 'user', sessionId: '4fa8da72-8dd0-4ab8-95de-c2996342e72c', cwd: 'C:\\founderos\\firme\\proba', timestamp: '2026-11-10T13:10:00.000Z', message: { role: 'user', content: 'Ion, ce ai în mandat? Cheia e API_KEY=abcdef1234567890' } }),
+  rand({ type: 'user', sessionId: '4fa8da72-8dd0-4ab8-95de-c2996342e72c', cwd: 'C:\\founderos\\organizatii\\proba', timestamp: '2026-11-10T13:10:00.000Z', message: { role: 'user', content: 'Ion, ce ai în mandat? Cheia e API_KEY=abcdef1234567890' } }),
   rand({ type: 'user', isMeta: true, timestamp: '2026-11-10T13:10:01.000Z', message: { role: 'user', content: 'text injectat de platformă' } }),
   rand({ type: 'assistant', timestamp: '2026-11-10T13:10:05.000Z', message: { role: 'assistant', model: 'claude-sonnet-5-5', content: [
     { type: 'thinking', thinking: 'raționament ascuns' },
@@ -48,6 +48,19 @@ test('capteaza: calea din §9, aceeași sesiune rescrie același fișier', () =>
   assert.strictEqual(capteaza(brut, { loc, om: 'liviu', numeOm: 'Liviu', sursa: 's' }), rel, 'sesiunea continuată nu face alt fișier');
 });
 
+test('capteaza: rolul numit de om e responsabilul discuției; un rol fără agent (`agent: false`) nu răspunde în nicio discuție', () => {
+  const loc = fs.mkdtempSync(path.join(os.tmpdir(), 'founderos-conv-'));
+  const brut = path.join(loc, 'brut.jsonl');
+  fs.writeFileSync(brut, BRUT);
+  const fisa = (cap) => { fs.mkdirSync(path.join(loc, 'roluri', 'ion'), { recursive: true }); fs.writeFileSync(path.join(loc, 'roluri', 'ion', 'fisa.md'), `---\nid: ion\npersonaj: "Ion"\n${cap}---\n`); };
+  const md = () => fs.readFileSync(path.join(loc, capteaza(brut, { loc, om: 'liviu', numeOm: 'Liviu', sursa: 's' })), 'utf8');
+  fisa('');
+  assert.match(md(), /\nresponsabil: "Ion"\n[\s\S]*\*\*Ion\*\* \(15:10\):\nIon, prezent/);
+  fisa('agent: false\ntitular: liviu\n');
+  assert.doesNotMatch(md(), /responsabil:/);
+  assert.match(md(), /\*\*Claude\*\* \(15:10\):\nIon, prezent/);
+});
+
 test('capteaza: sesiune fără niciun mesaj al omului nu lasă fișier', () => {
   const loc = fs.mkdtempSync(path.join(os.tmpdir(), 'founderos-conv-'));
   const brut = path.join(loc, 'b.jsonl');
@@ -68,9 +81,9 @@ test('redacteaza: chei cunoscute și atribuiri', () => {
 test('la pornire se captează și sesiunea care nu s-a închis curat', () => {
   const { copiazaTranscrieri, captureazaRamase } = require('../adaptoare/claude/hook');
   const radacina = fs.mkdtempSync(path.join(os.tmpdir(), 'founderos-fortat-'));
-  const loc = path.join(radacina, 'firme', 'proba');
+  const loc = path.join(radacina, 'organizatii', 'proba');
   fs.mkdirSync(path.join(loc, '.git'), { recursive: true });
-  const platforma = path.join(radacina, 'profil-claude', 'projects', 'C--founderos-firme-proba');
+  const platforma = path.join(radacina, 'profil-claude', 'projects', 'C--founderos-organizatii-proba');
   fs.mkdirSync(platforma, { recursive: true });
   fs.writeFileSync(path.join(platforma, '4fa8da72-8dd0-4ab8-95de-c2996342e72c.jsonl'), BRUT); // fără hook-ul de sfârșit
   copiazaTranscrieri(loc, platforma);
@@ -85,12 +98,12 @@ test('subagenții: copia brută și textul, în fișier separat, cu rolul și de
   const { copiazaTranscrieri, captureazaRamase } = require('../adaptoare/claude/hook');
   const { cauta } = require('../nucleu/memorie');
   const radacina = fs.mkdtempSync(path.join(os.tmpdir(), 'founderos-subagenti-'));
-  const loc = path.join(radacina, 'firme', 'proba');
+  const loc = path.join(radacina, 'organizatii', 'proba');
   fs.mkdirSync(path.join(loc, '.git'), { recursive: true });
   fs.mkdirSync(path.join(loc, 'roluri', 'airtable'), { recursive: true });
   fs.writeFileSync(path.join(loc, 'roluri', 'airtable', 'fisa.md'), '---\nid: airtable\npersonaj: "Miles O\'Brien"\n---\n');
   const S = '4fa8da72-8dd0-4ab8-95de-c2996342e72c';
-  const platforma = path.join(radacina, 'profil-claude', 'projects', 'C--founderos-firme-proba');
+  const platforma = path.join(radacina, 'profil-claude', 'projects', 'C--founderos-organizatii-proba');
   const sub = path.join(platforma, S, 'subagents');
   fs.mkdirSync(sub, { recursive: true });
   fs.writeFileSync(path.join(platforma, `${S}.jsonl`), BRUT);
@@ -119,11 +132,11 @@ test('subagenții: copia brută și textul, în fișier separat, cu rolul și de
   assert.deepStrictEqual(captureazaRamase(loc, { om: 'liviu', numeOm: 'Liviu' }), [], 'reluarea nu dublează');
 });
 
-test('o rutină pornită cu rolul ei (`claude --agent`) are rolul ca responsabil, fără anunț', () => {
+test('o rulare autonomă pornită cu rolul ei (`claude --agent`) are rolul ca responsabil, fără anunț', () => {
   const { text, extrage: ex } = require('../nucleu/conversatii');
   const brut = [
     rand({ type: 'agent-setting', agentSetting: 'airtable' }),
-    rand({ type: 'user', sessionId: 's1', timestamp: '2026-11-10T13:10:00.000Z', message: { role: 'user', content: 'Rulează rutina.' } }),
+    rand({ type: 'user', sessionId: 's1', timestamp: '2026-11-10T13:10:00.000Z', message: { role: 'user', content: 'Execută taskul.' } }),
     rand({ type: 'assistant', timestamp: '2026-11-10T13:10:05.000Z', message: { role: 'assistant', content: [{ type: 'text', text: 'Am verificat tabelul.' }] } }),
   ].join('\n');
   const md = text(ex(brut), { loc: 'proba', om: 'liviu', numeOm: 'Liviu', sursa: 's', roluri: [{ id: 'airtable', nume: ['miles', "o'brien"], semnatura: "Miles O'Brien", personal: false }] });
@@ -146,7 +159,7 @@ function semnaturi(mesaje) {
   return { md, cine };
 }
 
-test('text (S25): responsabilul anunțat de sesiune rămâne toată discuția; un rol al firmei numit la mijloc nu-l schimbă', () => {
+test('text (S25): responsabilul anunțat de sesiune rămâne toată discuția; un rol al organizației numit la mijloc nu-l schimbă', () => {
   const { md, cine } = semnaturi([
     ['om', 'Vreau să văd în fiecare luni ce comenzi au întârziat.'],
     ['model', 'a\n\nDe asta se ocupă O’Brien, de la Airtable.\n\nPe ce tabel stă data promisă?'],
@@ -173,8 +186,8 @@ test('text: rolul numit în primul mesaj e responsabilul; fără o treabă, disc
   assert.deepStrictEqual(personal.cine, ['a=Janice (asistenta lui Liviu)', 'b=Deanna Troi (coach-ul lui Liviu)', 'c=Janice (asistenta lui Liviu)']);
   assert.doesNotMatch(personal.md, /personal-/);
 
-  const firma = semnaturi([['om', "O'Brien, ce tabele avem?"], ['model', 'a']]);
-  assert.deepStrictEqual(firma.cine, ["a=Miles O'Brien"]);
+  const alLocului = semnaturi([['om', "O'Brien, ce tabele avem?"], ['model', 'a']]);
+  assert.deepStrictEqual(alLocului.cine, ["a=Miles O'Brien"]);
 
   const simpla = semnaturi([['om', 'Salut'], ['model', 'a'], ['om', 'Janice, cât e ceasul?'], ['model', 'b'], ['om', 'Mersi'], ['model', 'c']]);
   assert.deepStrictEqual(simpla.cine, ['a=Claude', 'b=Janice (asistenta lui Liviu)', 'c=Claude']);

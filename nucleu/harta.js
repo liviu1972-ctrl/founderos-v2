@@ -1,14 +1,17 @@
 'use strict';
-// Harta locului, la zi (§7): lista rolurilor, făcută din fișe (`roluri/harta.md`), și regulile de lucru
-// ale programului din `AGENTS.md`. Sunt fișiere neutre, fără căi de calculator, pentru orice model;
+// Hărțile locului, la zi (§7): lista rolurilor, făcută din fișe (`roluri/harta.md`), harta organizației, făcută din
+// model (`harta.md`: procesele și proiectele active), regulile de lucru ale programului din `AGENTS.md` și pagina
+// metodologiei (`cunoastere/metodologie.md`). Sunt fișiere neutre, fără căi de calculator, pentru orice model;
 // adaptorul doar le cere la pornirea sesiunii.
 
 const fs = require('fs');
 const path = require('path');
 const { frontmatter } = require('./yaml');
+const { cale } = require('./structura');
 
 const SABLON = path.join(__dirname, '..', 'sabloane', 'loc', 'AGENTS.md');
 const SECTIUNE = '## Cum se lucrează aici';
+const METODOLOGIE = 'cunoastere/metodologie.md';
 
 function citesteRoluri(loc) {
   const dir = path.join(loc, 'roluri');
@@ -18,7 +21,8 @@ function citesteRoluri(loc) {
     .map((d) => d.name).sort()
     .map((nume) => {
       const { date } = frontmatter(fs.readFileSync(path.join(dir, nume, 'fisa.md'), 'utf8'));
-      return { id: date.id || nume, dir: nume, nume: date.personaj || date.nume || nume, voce: date.voce || '', functie: date.functie || '', semneaza: date.semneaza || '', seOcupaDe: String(date.se_ocupa_de || '').trim(), pregatit: date.stare === 'pregatit', onboarding: date.onboarding === 'de-facut', schimbari: date.schimbari === 'de-citit' };
+      // `agent: false`: rol doar al omului (titularul și de ce se ocupă); lipsa câmpului înseamnă că are agent
+      return { id: date.id || nume, dir: nume, nume: date.personaj || date.nume || nume, voce: date.voce || '', functie: date.functie || '', semneaza: date.semneaza || '', seOcupaDe: String(date.se_ocupa_de || '').trim(), titular: date.titular ? String(date.titular) : '', faraAgent: date.agent === false, pregatit: date.stare === 'pregatit', onboarding: date.onboarding === 'de-facut', schimbari: date.schimbari === 'de-citit' };
     });
 }
 
@@ -29,19 +33,24 @@ function textHarta(roluri, { nume, fel }) {
   const rand = (r) => {
     const functie = r.functie ? `, ${r.functie}` : '';
     const treburi = r.seOcupaDe ? `: ${peUnRand(r.seOcupaDe)}` : '';
+    // un rol fără agent e doar al omului: sesiunea nu-i încarcă priceperea, treaba e a titularului
+    if (r.faraAgent) {
+      const cap = `- **${r.nume}**${functie} (\`roluri/${r.dir}/\`)${treburi}`;
+      return `${cap}${/[.!?]$/.test(cap) ? '' : '.'} Rol fără agent: treaba e a titularului${r.titular ? ` (\`${r.titular}\`)` : ''}; priceperea lui nu se încarcă.`;
+    }
     // un rol venit din pachet nu știe încă locul: prima lui treabă e onboardingul (§7)
-    const inceput = r.onboarding ? ` Onboardingul nu e făcut: la prima treabă începe cu \`roluri/${r.dir}/proceduri/onboarding.md\`.` : '';
+    const inceput = r.onboarding ? ` Onboardingul nu e făcut: la prima treabă începe cu \`${cale.indrumari(r.dir)}/onboarding.md\`.` : '';
     // cărțile rolului au venit schimbate de la sursa pachetului: întâi citește ce e nou și vede ce înseamnă aici (§7)
-    const nou = r.schimbari && !r.onboarding ? ` Cărțile lui s-au schimbat: la prima treabă începe cu \`roluri/${r.dir}/biblioteca/schimbari.md\`, după \`roluri/${r.dir}/proceduri/biblioteca.md\`.` : '';
+    const nou = r.schimbari && !r.onboarding ? ` Cărțile lui s-au schimbat: la prima treabă începe cu \`roluri/${r.dir}/biblioteca/schimbari.md\`, după \`${cale.indrumari(r.dir)}/biblioteca.md\`.` : '';
     return `- **${r.nume}**${functie} (\`roluri/${r.dir}/\`)${treburi}${inceput}${nou}`;
   };
   // În locul personal, rolurile personale merg cu omul în orice loc; celelalte lucrează doar aici și se spun separat,
-  // ca o sesiune dintr-o firmă, care citește și harta aceasta, să nu le ia drept ale ei.
+  // ca o sesiune dintr-o organizație, care citește și harta aceasta, să nu le ia drept ale ei.
   const eAlLocului = (r) => fel === 'personal' && !r.id.startsWith('personal-');
   const pornite = roluri.filter((r) => !r.pregatit);
   const randuri = pornite.filter((r) => !eAlLocului(r)).map(rand);
   const aleLocului = pornite.filter(eAlLocului).map(rand);
-  if (aleLocului.length) randuri.push('', 'Rolurile de mai jos lucrează doar în locul personal, nu și în firme:', '', ...aleLocului);
+  if (aleLocului.length) randuri.push('', 'Rolurile de mai jos lucrează doar în locul personal, nu și în organizații:', '', ...aleLocului);
   // Rolurile pregătite au fișa făcută, dar nu lucrează: un singur rând, ca sesiunea să nu le aleagă și omul să știe că le are.
   const pregatite = roluri.filter((r) => r.pregatit).map((r) => `**${r.nume}**${r.functie ? ` (${r.functie})` : ''}`);
   if (pregatite.length) {
@@ -64,6 +73,17 @@ function scrieDacaDifera(p, text) {
 
 function scrieHarta(loc, roluri, date) {
   scrieDacaDifera(path.join(loc, 'roluri', 'harta.md'), textHarta(roluri, date));
+}
+
+// Harta organizației (`harta.md`, în rădăcina locului): procesele active pe macroprocese și proiectele active pe
+// strategii, făcută din model la pornirea sesiunii. Un loc fără procese și fără proiecte nu are hartă: fișierul
+// rămas de la o stare mai veche se șterge. Întoarce true dacă harta există după scriere.
+function scrieHartaOrganizatiei(loc) {
+  const p = path.join(loc, cale.harta());
+  const text = String(require('./model').hartaOrganizatiei(loc) || '');
+  if (!text.trim()) { fs.rmSync(p, { force: true }); return false; }
+  scrieDacaDifera(p, text.endsWith('\n') ? text : `${text}\n`);
+  return true;
 }
 
 // Unde începe și unde se termină secțiunea regulilor de lucru într-un `AGENTS.md`.
@@ -90,4 +110,10 @@ function aduceReguli(loc) {
   scrieDacaDifera(p, nou);
 }
 
-module.exports = { citesteRoluri, textHarta, scrieHarta, aduceReguli, peUnRand };
+// Pagina cu numele metodologiei e și ea a programului, întreagă: se aduce la zi din șablon, ca agenții să vorbească
+// la fel în orice loc. Un loc mai vechi, care n-o are, o primește.
+function aduceMetodologia(loc) {
+  scrieDacaDifera(path.join(loc, METODOLOGIE), fs.readFileSync(path.join(path.dirname(SABLON), METODOLOGIE), 'utf8'));
+}
+
+module.exports = { citesteRoluri, textHarta, scrieHarta, scrieHartaOrganizatiei, aduceReguli, aduceMetodologia, peUnRand, METODOLOGIE };

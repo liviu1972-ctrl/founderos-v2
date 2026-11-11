@@ -4,7 +4,7 @@
 // din ce dată e forma, când a fost verificată, cât de des se verifică) și textul întreg.
 //  - cărțile care se schimbă (legi) se copiază întocmai din forma la zi publicată de stat, fără model;
 //  - cărțile stabile (o metodă, un manual) au `se_verifica: niciodata`;
-//  - cuprinsul (`cuprins.md`) îl face programul din antete; semnele locului (`semne.md`) și jurnalul
+//  - cuprinsul (`cuprins.md`) îl face programul din antete; semnele locului (`semne.md`) și lista
 //    schimbărilor (`schimbari.md`) nu sunt cărți.
 
 const fs = require('fs');
@@ -55,7 +55,7 @@ function textCuprins(carti, { alePachetului = null, zi = azi() } = {}) {
   const aleLoc = alePachetului ? carti.filter((c) => !alePachetului.has(c.fisier)) : [];
   const vechi = carti.filter((c) => eVeche(c, zi));
   const bucati = ['# Biblioteca: cuprinsul', '',
-    'Făcut de program din antetele cărților; nu se editează aici. Cărțile nu se citesc întregi: cauți în ele articolul sau capitolul de care ai nevoie, începând de la [semnele locului](semne.md). Când și cum se deschide o carte e în `proceduri/biblioteca.md`.', ''];
+    'Făcut de program din antetele cărților; nu se editează aici. Cărțile nu se citesc întregi: cauți în ele articolul sau capitolul de care ai nevoie, începând de la [semnele locului](semne.md). Când și cum se deschide o carte e în `indrumari/biblioteca.md`.', ''];
   if (vechi.length) bucati.push(`**${vechi.length === 1 ? 'O carte e veche' : `${vechi.length} cărți sunt vechi`}: verificarea a trecut de termen.** La un răspuns cu urmări (amendă, termen, document semnat) spui omului din ce dată e cartea și că nu a mai fost verificată.`, '');
   if (alePach.length) bucati.push(alePachetului ? '## Cărțile cu care a venit rolul' : '## Cărțile', '', ...alePach.map(rand), '');
   if (aleLoc.length) bucati.push('## Cărțile adăugate aici', '', 'Sunt ale locului: pachetul nu le atinge și nu le aduce la zi.', '', ...aleLoc.map(rand), '');

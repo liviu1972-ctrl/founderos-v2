@@ -7,7 +7,8 @@
 //   verifica <biblioteca> [--toate] [--json]   cărțile ajunse la termen se compară cu sursa; cea schimbată se înlocuiește și se spune ce s-a schimbat
 //   cuprins <biblioteca>                       cuprinsul, făcut din antetele cărților
 //
-// Într-un loc, `verifica` sare cărțile venite cu pachetul: acelea se aduc la zi la sursa pachetului.
+// Într-un loc, `verifica` sare cărțile venite cu pachetul: acelea se aduc la zi la sursa pachetului, unde se scrie
+// și lista schimbărilor (`schimbari.md`). Când și cum deschide rolul o carte e în `indrumari/biblioteca.md`.
 
 const fs = require('fs');
 const path = require('path');

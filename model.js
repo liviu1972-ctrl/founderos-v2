@@ -1,0 +1,47 @@
+#!/usr/bin/env node
+'use strict';
+// Modelul organizației, din linia de comandă: harta, verificarea și listele de procese și de proiecte. Doar citire.
+// Folosire: node model.js <comanda> [--loc <cale>]   (implicit: folderul curent)
+
+const path = require('path');
+const m = require('./nucleu/model');
+
+const AJUTOR = `Modelul organizației founderOS: Sistemul Operațional și Sistemul de Creștere. Doar citire.
+
+  harta                              harta organizației, ca text: procesele active pe macroprocese, proiectele pe strategii
+  verifica                           ce ar face programul să greșească (activitate lipsă, rol fără fișă, declanșator necitit, id greșit);
+                                     câte un rând pe problemă; iese cu cod 1 dacă există vreuna
+  procese                            procesele, ca JSON
+  proiecte                           proiectele, ca JSON (un proiect cu livrabilele lui: proiect.js arata <id>)
+
+Modelul îl schimbă oamenii, în fișierele din operational/ și crestere/; proiectele și livrabilele se scriu cu proiect.js.`;
+
+// { text } se tipărește ca atare; orice altceva, ca JSON. `cod` e codul de ieșire.
+function main(argv) {
+  const iLoc = argv.indexOf('--loc');
+  const loc = path.resolve(iLoc >= 0 ? argv.splice(iLoc, 2)[1] : process.cwd());
+  switch (argv[0]) {
+    case 'harta': return { text: m.hartaOrganizatiei(loc) || 'Locul nu are încă procese sau proiecte.\n', cod: 0 };
+    case 'verifica': {
+      const probleme = m.verifica(loc);
+      return { text: probleme.length ? `${probleme.join('\n')}\n` : 'Nicio problemă.\n', cod: probleme.length ? 1 : 0, probleme };
+    }
+    case 'procese': return { json: m.procese(loc), cod: 0 };
+    case 'proiecte': return { json: m.proiecte(loc), cod: 0 };
+    default: return null;
+  }
+}
+
+if (require.main === module) {
+  try {
+    const r = main(process.argv.slice(2));
+    if (r === null) { console.log(AJUTOR); process.exit(process.argv[2] && process.argv[2] !== 'ajutor' ? 1 : 0); }
+    process.stdout.write(r.json ? `${JSON.stringify(r.json, null, 2)}\n` : r.text);
+    process.exitCode = r.cod;
+  } catch (e) {
+    console.log(JSON.stringify({ eroare: e.cod || 'eroare', mesaj: e.message }, null, 2));
+    process.exit(1);
+  }
+}
+
+module.exports = { main };

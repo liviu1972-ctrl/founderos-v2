@@ -53,17 +53,26 @@ test('drepturile omului devin reguli native în settings.local.json; fișa rolul
   assert.match(fs.readFileSync(path.join(personal, 'drepturi.yaml'), 'utf8'), /refuza: \[trimite-email/, 'un om nou pornește cu modelul prudent');
   fs.writeFileSync(path.join(personal, 'drepturi.yaml'), 'permite: [organizeaza-email, trimite-email]\nintreaba: [trimite-email]\nrefuza: [sterge-definitiv, actiune-necunoscuta]\n');
   fs.writeFileSync(path.join(personal, 'roluri', 'personal-asistent', 'fisa.md'), '---\nid: personal-asistent\npersonaj: "Janice Rand"\nnu_face: [sterge-definitiv]\n---\n');
-  const firma = path.join(radacina, 'firme', 'yobi');
-  locNou(firma, 'Yobi', 'firma');
+  const org = path.join(radacina, 'organizatii', 'yobi');
+  locNou(org, 'Yobi', 'organizatie');
   genereaza(personal);
-  genereaza(firma);
-  const { permissions: p } = JSON.parse(fs.readFileSync(path.join(firma, '.claude', 'settings.local.json'), 'utf8'));
-  assert.ok(p.allow.every((u) => /^(Bash|PowerShell)\(node ".*\/(cauta|rol|limba|consolidare)\.js"/.test(u) || /^Read\(\/\/.*\/\*\*\)$/.test(u)), '„permite” nu devine regulă; trec fără fereastră doar citirile memoriei și ale programului');
+  genereaza(org);
+  const { permissions: p } = JSON.parse(fs.readFileSync(path.join(org, '.claude', 'settings.local.json'), 'utf8'));
+  // Trec fără fereastră doar comenzile care citesc: cele întregi (căutarea, sertarele, limba, modelul) și, la comenzile
+  // execuției, subcomenzile care doar arată. Ce scrie (un task creat, un caz deschis, o observație) nu are regulă.
+  const citire = /^(Bash|PowerShell)\(node ".*\/((cauta|rol|limba|model)\.js"|consolidare\.js" (ce-e-nou|verifica)|(task|caz|proiect|jurnal|contract)\.js" (lista|arata|ajutor)):\*\)$/;
+  assert.ok(p.allow.every((u) => citire.test(u) || /^Read\(\/\/.*\/\*\*\)$/.test(u)), '„permite” nu devine regulă; trec fără fereastră doar citirile locului și ale programului');
   assert.ok(p.allow.some((u) => u.startsWith('PowerShell(node ') && u.includes('/limba.js"')), 'aceleași citiri și în PowerShell, cu verificarea limbii');
+  for (const shell of ['Bash', 'PowerShell']) {
+    for (const c of ['cauta.js"', 'rol.js"', 'limba.js"', 'model.js"', 'consolidare.js" ce-e-nou', 'consolidare.js" verifica', 'task.js" lista', 'task.js" arata', 'caz.js" lista', 'caz.js" arata', 'proiect.js" lista', 'jurnal.js" lista', 'contract.js" lista']) {
+      assert.ok(p.allow.some((u) => u.startsWith(`${shell}(node "`) && u.endsWith(`/${c}:*)`)), `lipsește citirea ${c} în ${shell}`);
+    }
+  }
+  assert.ok(!p.allow.some((u) => /\.js" (creeaza|modifica|incheie|deschide|inchide|adauga|instaleaza)/.test(u)), 'nicio comandă care scrie nu trece fără fereastră');
   assert.ok(p.ask.includes('mcp__*__send_message'), 'întreabă: numele generic');
   assert.deepStrictEqual(p.deny, ['mcp__*__delete_draft', 'mcp__*__delete_label']);
-  const comun = JSON.parse(fs.readFileSync(path.join(firma, '.claude', 'settings.json'), 'utf8'));
-  assert.ok(!JSON.stringify(comun).includes('mcp__'), 'regulile omului nu intră în setările comune ale firmei');
+  const comun = JSON.parse(fs.readFileSync(path.join(org, '.claude', 'settings.json'), 'utf8'));
+  assert.ok(!JSON.stringify(comun).includes('mcp__'), 'regulile omului nu intră în setările comune ale organizației');
   assert.doesNotMatch(fs.readFileSync(path.join(acasa, 'agents', 'personal-asistent.md'), 'utf8'), /disallowedTools/);
 });
 
@@ -87,16 +96,16 @@ test('ce a aprobat omul din aplicație rămâne; ce am scris noi data trecută s
   assert.strictEqual(d.permissions.deny, undefined);
 });
 
-test('un loc al firmei primește acces la locul personal; o firmă nu face agenți de utilizator', () => {
+test('o organizație primește acces la locul personal și nu face agenți de utilizator', () => {
   const { radacina, acasa, personal } = asezare();
-  const firma = path.join(radacina, 'firme', 'yobi');
-  locNou(firma, 'Yobi', 'firma');
-  fs.mkdirSync(path.join(firma, 'roluri', 'personal-ceva'), { recursive: true });
-  fs.writeFileSync(path.join(firma, 'roluri', 'personal-ceva', 'fisa.md'), '---\nid: personal-ceva\npersonaj: "X"\n---\n');
-  genereaza(firma);
-  const local = JSON.parse(fs.readFileSync(path.join(firma, '.claude', 'settings.local.json'), 'utf8'));
+  const org = path.join(radacina, 'organizatii', 'yobi');
+  locNou(org, 'Yobi', 'organizatie');
+  fs.mkdirSync(path.join(org, 'roluri', 'personal-ceva'), { recursive: true });
+  fs.writeFileSync(path.join(org, 'roluri', 'personal-ceva', 'fisa.md'), '---\nid: personal-ceva\npersonaj: "X"\n---\n');
+  genereaza(org);
+  const local = JSON.parse(fs.readFileSync(path.join(org, '.claude', 'settings.local.json'), 'utf8'));
   assert.deepStrictEqual(local.permissions.additionalDirectories, [personal.replace(/\\/g, '/')], 'calea calculatorului stă în setările locale');
-  const comun = JSON.parse(fs.readFileSync(path.join(firma, '.claude', 'settings.json'), 'utf8'));
+  const comun = JSON.parse(fs.readFileSync(path.join(org, '.claude', 'settings.json'), 'utf8'));
   assert.strictEqual(comun.permissions.additionalDirectories, undefined, 'nu în cele din Git');
   assert.ok(!fs.existsSync(path.join(acasa, 'agents', 'personal-ceva.md')));
   const pers = JSON.parse(fs.readFileSync(path.join(personal, '.claude', 'settings.local.json'), 'utf8'));
@@ -107,12 +116,12 @@ test('setările comune și CLAUDE.md ale unui loc sunt la fel pe orice calculato
   const unu = asezare();
   const doi = asezare();
   const fisiere = (r) => {
-    const firma = path.join(r.radacina, 'firme', 'yobi');
-    if (!fs.existsSync(firma)) locNou(firma, 'Yobi', 'firma');
-    genereaza(firma);
+    const org = path.join(r.radacina, 'organizatii', 'yobi');
+    if (!fs.existsSync(org)) locNou(org, 'Yobi', 'organizatie');
+    genereaza(org);
     genereaza(r.personal);
-    return ['firme/yobi/.claude/settings.json', 'firme/yobi/CLAUDE.md', 'personal/.claude/settings.json', 'personal/CLAUDE.md',
-      'firme/yobi/AGENTS.md', 'firme/yobi/roluri/harta.md', 'personal/roluri/harta.md']
+    return ['organizatii/yobi/.claude/settings.json', 'organizatii/yobi/CLAUDE.md', 'personal/.claude/settings.json', 'personal/CLAUDE.md',
+      'organizatii/yobi/AGENTS.md', 'organizatii/yobi/roluri/harta.md', 'personal/roluri/harta.md']
       .map((f) => fs.readFileSync(path.join(r.radacina, f), 'utf8'));
   };
   const a = fisiere(unu);
@@ -123,4 +132,14 @@ test('setările comune și CLAUDE.md ale unui loc sunt la fel pe orice calculato
   assert.match(a[1], /în locul lui personal: lista în `\.\.\/\.\.\/personal\/roluri\/harta\.md`, fișele și caietele în `\.\.\/\.\.\/personal\/roluri\/`/);
   assert.match(a[6], /^# Rolurile lui Liviu\n[\s\S]*\n- \*\*Janice Rand\*\*, Asistent personal \(`roluri\/personal-asistent\/`\)\n$/, 'rolurile personale, în harta locului personal');
   assert.match(a[0], /"PowerShell\(git reset --hard:\*\)"/);
+});
+
+test('o rulare autonomă primește comenzile execuției în Bash și PowerShell, plus uneltele activității; nimic altceva', () => {
+  const { pentruRulare } = require('../adaptoare/claude/actiuni');
+  const comenzi = ['task.js', 'caz.js', 'jurnal.js', 'cauta.js', 'consolidare.js', 'rol.js', 'limba.js'].flatMap((c) => [`Bash(node "/p/${c}":*)`, `PowerShell(node "/p/${c}":*)`]);
+  assert.deepStrictEqual(pentruRulare(['necunoscuta'], '/p'), ['Read', 'Glob', 'Grep', ...comenzi], 'citirea locului și comenzile programului, mereu; un nume necunoscut nu dă nimic');
+  assert.ok(!pentruRulare([], '/p').some((u) => /(model|proiect|loc-nou|ceas)\.js/.test(u)), 'agentul lucrează în execuție: modelul și proiectele nu sunt printre comenzile unei rulări');
+  const cuUnelte = pentruRulare(['scriere-fisiere', 'scrie-ciorne', 'citeste-drive'], '/p');
+  for (const u of ['Edit', 'Write', 'mcp__claude_ai_Gmail__create_draft', 'mcp__claude_ai_Google_Drive__search_files']) assert.ok(cuUnelte.includes(u), u);
+  assert.ok(!cuUnelte.some((u) => /send_message|trash/.test(u)), 'doar ce numește activitatea');
 });

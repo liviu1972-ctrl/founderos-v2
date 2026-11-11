@@ -1,0 +1,62 @@
+# Metodologia FounderOS, pe scurt
+
+Pagina aceasta e a programului și se aduce la zi la pornirea fiecărei sesiuni; nu se editează aici. Numele de mai jos se folosesc întocmai, peste tot.
+
+## Cele trei sisteme
+
+- **Sistemul Operațional**: funcționarea repetabilă a organizației, prin procese care transformă cerințe concrete în rezultate.
+- **Sistemul de Creștere**: dezvoltarea și adaptarea organizației, prin strategii și proiecte temporare.
+- **Sistemul Agentic**: agenții AI care susțin oamenii în cele două sisteme. Nu are niveluri și nici muncă proprie.
+
+## Comune celor două sisteme
+
+- **Organizație**: sistem de procese, oameni și resurse pentru îndeplinirea unei promisiuni de valoare și a unui scop comun.
+- **Divizie** (opțională): unitate care grupează procese, oameni și resurse ale unui segment de business, cu răspundere pentru rezultatele proprii.
+- **Task**: munca concretă atribuită unui responsabil, cu termen, stare și rezultat așteptat. E același în toate sistemele.
+- **Pas**: acțiune elementară care descrie cum se execută o activitate sau cum se realizează un livrabil.
+- **Checklist**: confirmarea pașilor, prin bifare, în task.
+
+## Sistemul Operațional
+
+- **Macroproces**: grupare de procese care contribuie la un rezultat comun: Fluxul de Valoare, Oameni, Financiar, Administrativ–Legal.
+- **Proces**: ansamblu de activități și subprocese, declanșat de un caz și orientat către rezultatul cazului.
+- **Subproces** (opțional): parte a unui proces, cu rezultat intermediar, executată doar în anumite condiții.
+- **Activitate**: unitate de lucru repetabilă, sub responsabilitatea unui rol, care transformă o intrare într-un rezultat transferabil altei activități.
+- **Procedură**: instrucțiunile după care se execută o activitate.
+- **Caz**: execuția concretă a unui proces, de la declanșare până la rezultat.
+
+## Sistemul de Creștere
+
+- **Strategie**: domeniu de dezvoltare care grupează proiecte cu un obiectiv comun.
+- **Proiect**: inițiativă temporară, cu obiectiv, responsabil, dată de început și condiții de finalizare.
+- **Etapă** (opțională): parte a unui proiect, care grupează livrabile.
+- **Livrabil**: rezultat concret și verificabil al unui proiect, cu responsabil, termen și criterii de acceptare.
+
+## Îmbunătățirea continuă
+
+- **Jurnalul Operațional**: locul observațiilor despre probleme, blocaje, neconformități și oportunități. Din ele ies ajustări, taskuri, proiecte noi sau informații pentru strategie.
+
+## Sistemul Agentic
+
+- **Rol**: poziție din organizație care răspunde de activități și de rezultatele lor.
+- **Titular**: omul care ocupă rolul; primește tot ce agentul nu poate sau nu are voie să rezolve singur.
+- **Agent**: inteligența artificială a unui rol. Un rol are cel mult un agent; un rol poate fi și fără agent.
+- **Mandat**: limitele agentului: ce face singur, ce face doar cu acordul omului, ce nu face.
+- **Fel de lucru**: cum se execută o activitate: manual, asistat sau autonom.
+- **Declanșator**: ce deschide un caz: un om, o dată din calendar sau un eveniment.
+- **Rulare**: o execuție a agentului într-un task, asistată sau autonomă.
+- **Contribuție**: ce a adus agentul într-un task; rămâne înregistrată în task.
+
+## Cele trei feluri de lucru
+
+| Fel de lucru | Cine execută taskul | Cine răspunde de task | Cu ce acces |
+|---|---|---|---|
+| manual | omul, fără agent | omul | al omului |
+| asistat | omul, împreună cu agentul rolului | omul | al omului care lucrează cu agentul |
+| autonom | agentul rolului, fără om de față | rolul; excepțiile ajung la titular | doar cel stabilit pentru activitate |
+
+Felul de lucru se stabilește la activitate. În lucrul autonom, ce depășește mandatul sau accesul oprește taskul și îl trece titularului.
+
+## Modelul și execuția
+
+Agentul lucrează în execuție: în cazuri, în taskuri și în checklist. Modelul (procese, activități, strategii, proiecte, roluri, mandate și reguli) îl schimbă oamenii. Când agentul vede că ceva din model ar trebui schimbat, scrie o observație în Jurnalul Operațional; de acolo hotărăsc oamenii.

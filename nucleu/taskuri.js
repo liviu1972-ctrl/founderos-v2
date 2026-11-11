@@ -1,40 +1,35 @@
 'use strict';
-// Operațiile pe sarcini (§7): contractul sarcinii din Puntea V4, întreg, în `proiecte/<proiect>/sarcini/<id>.md`.
+// Operațiile pe taskuri (§7): contractul din Puntea V4, întreg, în `taskuri/<an>/<id>.md`. Anul e cel din id, iar
+// fișierul nu se mută niciodată: un task poate trece la alt caz, proiect sau livrabil fără să-și schimbe calea.
 // Trei comportamente din v1, desprinse de vechea autorizare (donator: punte/sarcini.js):
 // crearea repetabilă fără dubluri, verificarea versiunii înaintea unei modificări, istoricul acțiunilor.
-// Pentru rutine se adaugă `rutina` și `rulare`; aceeași rulare, reluată, găsește aceeași sarcină.
+// Un task e comun celor două sisteme: ține de un caz (cu activitatea lui), de un proiect (cu livrabilul lui) sau de
+// nimic. Taskul născut dintr-un caz vine cu cheia `creare: caz:<caz>/<activitate>`; aceeași cheie, reluată, îl găsește.
 
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { frontmatter } = require('./yaml');
 const { subLacat } = require('./lacat');
+const { ID, ID_CAZ, ID_TASK, cale, anulTaskului } = require('./structura');
 
-const CONTRACTE = ['sarcina-v1', 'sarcina-v2', 'sarcina-v3'];
+const CONTRACT = 'task-v1';
 const STARI = ['de_facut', 'in_lucru', 'asteapta', 'de_verificat', 'incheiata', 'anulata'];
 const PRIORITATI = ['normala', 'ridicata', 'urgenta'];
-// Ordinea cheilor pe disc, ca în v1; `rutina` și `rulare` se scriu doar când există.
-const CHEI_V1 = ['contract', 'id', 'tip', 'titlu', 'proiect', 'lucrare', 'versiune', 'responsabil', 'participanti', 'inceput', 'ziLucru', 'termen',
-  'durataMin', 'prioritate', 'fel', 'stare', 'motiv', 'verificator', 'rezultat', 'explicatie', 'criteriu', 'cerere', 'liste', 'pasi',
-  'creataDe', 'creataLa', 'creare', 'actualizata', 'modificataDe', 'istoric', 'amprenta'];
-const CHEI = ['contract', 'id', 'tip', 'titlu', 'proiect', 'lucrare', 'versiune', 'responsabil', 'participanti', 'solicitant', 'continua', 'continuaMotiv',
+// Ordinea cheilor pe disc, ca în v1. Părinții (caz, activitate, proiect, livrabil) sunt toți opționali.
+const CHEI = ['contract', 'id', 'tip', 'titlu', 'caz', 'activitate', 'proiect', 'livrabil', 'versiune', 'responsabil', 'participanti', 'solicitant', 'continua', 'continuaMotiv',
   'inceput', 'ziLucru', 'termen', 'durataMin', 'prioritate', 'fel', 'stare', 'motiv', 'verificator', 'rezultat', 'explicatie', 'criteriu', 'cerinte', 'cerere',
-  'blocataDe', 'ordine', 'recurenta', 'etapa', 'liste', 'pasi', 'legaturi', 'contributii', 'verificari', 'predare', 'actiuni', 'comentarii', 'cos',
-  'creataDe', 'creataLa', 'creataPrin', 'creare', 'rutina', 'rulare', 'actualizata', 'modificataDe', 'istoric', 'amprenta'];
-const CHEI_V3 = ['blocataDe', 'ordine', 'recurenta', 'etapa', 'rutina', 'rulare'];
-const CHEI_V2 = CHEI.filter((k) => !CHEI_V3.includes(k));
-const contractul = (S) => (CHEI_V3.some((k) => S[k] !== null && S[k] !== undefined) ? 'sarcina-v3' : 'sarcina-v2');
-const cheileContractului = (c) => (c === 'sarcina-v1' ? CHEI_V1 : c === 'sarcina-v2' ? CHEI_V2 : CHEI);
+  'blocataDe', 'ordine', 'recurenta', 'liste', 'pasi', 'legaturi', 'contributii', 'verificari', 'predare', 'actiuni', 'comentarii', 'cos',
+  'creataDe', 'creataLa', 'creataPrin', 'creare', 'actualizata', 'modificataDe', 'istoric', 'amprenta'];
+const PARINTI = ['caz', 'activitate', 'proiect', 'livrabil'];
 const LISTE = ['participanti', 'cerinte', 'liste', 'pasi', 'legaturi', 'contributii', 'verificari', 'actiuni', 'comentarii', 'istoric'];
 const LISTE_DE_OBIECTE = ['liste', 'pasi', 'legaturi', 'contributii', 'verificari', 'actiuni', 'comentarii', 'istoric'];
-const MODIFICABILE = ['titlu', 'descriere', 'proiect', 'lucrare', 'responsabil', 'participanti', 'solicitant', 'continua', 'inceput', 'ziLucru', 'termen', 'durataMin',
-  'prioritate', 'fel', 'stare', 'motiv', 'verificator', 'criteriu', 'cerinte', 'cerere', 'blocataDe', 'ordine', 'recurenta', 'etapa'];
+const MODIFICABILE = ['titlu', 'descriere', ...PARINTI, 'responsabil', 'participanti', 'solicitant', 'continua', 'inceput', 'ziLucru', 'termen', 'durataMin',
+  'prioritate', 'fel', 'stare', 'motiv', 'verificator', 'criteriu', 'cerinte', 'cerere', 'blocataDe', 'ordine', 'recurenta'];
 const ACTOR = /^(om|rol|asistent):[a-z0-9][a-z0-9-]{0,63}$/;
 const ISTORIC_MAX = 300;
-// Din v1 (`punte/sarcini.js`): forma id-ului, a proiectului și a datei. Un fișier cu alt nume din `sarcini/`
-// (varianta lăsată de sincronizare, `s-….varianta-<om>-<zi>.md`) nu e o a doua sarcină.
-const ID_SARCINA = /^s-\d{8}-[a-z0-9]{8}$/;
-const ID_PROIECT = /^[a-z0-9][a-z0-9-]{0,63}$/;
+// Din v1 (`punte/sarcini.js`): forma id-ului și a datei; formele id-urilor vin acum din `structura.js`. Un fișier cu alt
+// nume din `taskuri/<an>/` (varianta lăsată de sincronizare, `t-….varianta-<om>-<zi>.md`) nu e un al doilea task.
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
 const STARI_DESCHISE = ['de_facut', 'in_lucru', 'asteapta', 'de_verificat'];
 const DATE_CALENDAR = ['inceput', 'ziLucru', 'termen'];
@@ -59,12 +54,22 @@ const amprenta = (date, descriere) => sha(stabil({ data: date, descriere })).sli
 const ALFABET = 'abcdefghijkmnpqrstuvwxyz23456789';
 const aleator = (n) => [...crypto.randomBytes(n)].map((b) => ALFABET[b % ALFABET.length]).join('');
 
-function eroare(cod, mesaj, sarcina) {
+function eroare(cod, mesaj, task) {
   const e = new Error(mesaj);
   e.cod = cod;
-  if (sarcina) e.sarcina = sarcina;
+  if (task) e.task = task;
   return e;
 }
+
+// Părinții unui task: un caz (cu activitatea lui) sau un proiect (cu livrabilul lui), niciodată amândouă; pot lipsi toți.
+const NUME_PARINTE = { caz: 'Caz invalid', activitate: 'Activitate invalidă', proiect: 'Proiect invalid', livrabil: 'Livrabil invalid' };
+function verificaParinti(x) {
+  for (const k of PARINTI) if (x[k] != null && !(k === 'caz' ? ID_CAZ : ID).test(String(x[k]))) throw eroare('validare', `${NUME_PARINTE[k]}: ${x[k]}`);
+  if (x.activitate != null && x.caz == null) throw eroare('validare', 'O activitate ține de un caz: spune și „caz”.');
+  if (x.livrabil != null && x.proiect == null) throw eroare('validare', 'Un livrabil ține de un proiect: spune și „proiect”.');
+  if (x.caz != null && x.proiect != null) throw eroare('validare', 'Un task ține de un caz sau de un proiect, nu de amândouă.');
+}
+const aceiasiParinti = (a, b) => PARINTI.every((k) => (a[k] == null ? null : String(a[k])) === (b[k] == null ? null : String(b[k])));
 
 // ---------- Formatul pe disc ----------
 
@@ -81,14 +86,12 @@ function val(v) {
 }
 
 function compune(S) {
-  const contract = contractul(S);
-  const chei = cheileContractului(contract).filter((k) => !((k === 'rutina' || k === 'rulare') && S[k] == null));
   const date = {};
-  for (const k of chei) if (k !== 'amprenta') date[k] = S[k] === undefined ? null : S[k];
-  date.contract = contract;
+  for (const k of CHEI) if (k !== 'amprenta') date[k] = S[k] === undefined ? null : S[k];
+  date.contract = CONTRACT;
   date.amprenta = amprenta(Object.fromEntries(Object.entries(date).filter(([k]) => k !== 'amprenta')), S.descriere || '');
   const linii = ['---'];
-  for (const k of chei) {
+  for (const k of CHEI) {
     const v = date[k];
     if (LISTE_DE_OBIECTE.includes(k) && Array.isArray(v) && v.length) {
       linii.push(`${k}:`);
@@ -99,17 +102,17 @@ function compune(S) {
   return linii.join('\n');
 }
 
-const caleSarcina = (proiect, id) => `proiecte/${proiect}/sarcini/${id}.md`;
+const caleTask = (id) => cale.task(id);
 
 function citeste(loc, rel) {
   const { date: d, corp } = frontmatter(fs.readFileSync(path.join(loc, rel), 'utf8'));
-  if (!CONTRACTE.includes(d.contract) || d.tip !== 'sarcina') throw new Error(`${rel} nu e o sarcină`);
+  if (d.contract !== CONTRACT || d.tip !== 'task') throw new Error(`${rel} nu e un task`);
   const m = /^\s*## Descriere\s*\n([\s\S]*)$/.exec(corp || '');
   const descriere = m ? m[1].trim() : String(corp || '').trim();
-  // O cheie pe care contractul nu o cunoaște (pusă de mână) s-ar pierde la prima scriere: sarcina se raportează ca
-  // necitită, cu numele cheii, în loc să o piardă în tăcere.
+  // O cheie pe care contractul nu o cunoaște (pusă de mână) s-ar pierde la prima scriere: taskul se raportează ca
+  // necitit, cu numele cheii, în loc să o piardă în tăcere.
   const straine = Object.keys(d).filter((k) => !CHEI.includes(k));
-  if (straine.length) throw new Error(`${rel} are chei pe care sarcinile nu le cunosc (${straine.join(', ')}); scoate-le sau mută-le în descriere`);
+  if (straine.length) throw new Error(`${rel} are chei pe care taskurile nu le cunosc (${straine.join(', ')}); scoate-le sau mută-le în descriere`);
   const scrise = {};
   for (const k of Object.keys(d)) if (k !== 'amprenta') scrise[k] = d[k];
   const S = {};
@@ -122,42 +125,42 @@ function citeste(loc, rel) {
   return S;
 }
 
-// Sarcinile locului și, ca în v1, fișierele de sarcină care nu se pot citi: se raportează, nu dispar în tăcere.
+// Taskurile locului și, ca în v1, fișierele de task care nu se pot citi: se raportează, nu dispar în tăcere.
+// Un fișier pus de mână în folderul altui an decât cel din id se raportează la fel: scrierea l-ar dubla.
 function cuErori(loc) {
-  const dir = path.join(loc, 'proiecte');
-  const sarcini = [];
+  const dir = path.join(loc, cale.taskuri());
+  const taskuri = [];
   const erori = [];
-  if (!fs.existsSync(dir)) return { sarcini, erori };
-  for (const p of fs.readdirSync(dir, { withFileTypes: true }).filter((x) => x.isDirectory())) {
-    const ds = path.join(dir, p.name, 'sarcini');
-    if (!fs.existsSync(ds)) continue;
-    for (const f of fs.readdirSync(ds).filter((x) => x.endsWith('.md') && ID_SARCINA.test(x.slice(0, -3))).sort()) {
-      const rel = caleSarcina(p.name, f.slice(0, -3));
-      try { sarcini.push(citeste(loc, rel)); } catch (e) { erori.push({ cale: rel, mesaj: e.message }); }
+  if (!fs.existsSync(dir)) return { taskuri, erori };
+  for (const an of fs.readdirSync(dir, { withFileTypes: true }).filter((x) => x.isDirectory() && /^\d{4}$/.test(x.name)).map((x) => x.name).sort()) {
+    for (const f of fs.readdirSync(path.join(dir, an)).filter((x) => x.endsWith('.md') && ID_TASK.test(x.slice(0, -3))).sort()) {
+      const id = f.slice(0, -3);
+      if (anulTaskului(id) !== an) { erori.push({ cale: `${cale.taskuri()}/${an}/${f}`, mesaj: `${f} stă în folderul anului ${an}, nu în al anului din id (${caleTask(id)})` }); continue; }
+      const rel = caleTask(id);
+      try { taskuri.push(citeste(loc, rel)); } catch (e) { erori.push({ cale: rel, mesaj: e.message }); }
     }
   }
-  return { sarcini, erori };
+  return { taskuri, erori };
 }
 
-const toate = (loc) => cuErori(loc).sarcini;
+const toate = (loc) => cuErori(loc).taskuri;
 const ilizibile = (loc) => cuErori(loc).erori;
 
 function gaseste(loc, id) {
   const S = toate(loc).find((x) => x.id === id);
-  if (!S) throw eroare('lipsa', `Nu există sarcina ${id}.`);
+  if (!S) throw eroare('lipsa', `Nu există taskul ${id}.`);
   return S;
 }
 
-function scrie(loc, S, vecheCale) {
-  const rel = caleSarcina(S.proiect, S.id);
+function scrie(loc, S) {
+  const rel = caleTask(S.id);
   const abs = path.join(loc, rel);
   fs.mkdirSync(path.dirname(abs), { recursive: true });
   const temp = `${abs}.${process.pid}.tmp`;
   fs.writeFileSync(temp, compune(S));
   fs.renameSync(temp, abs);
-  if (vecheCale && vecheCale !== rel) fs.rmSync(path.join(loc, vecheCale), { force: true });
   S.cale = rel;
-  S.contract = contractul(S);
+  S.contract = CONTRACT;
   S.editataInAfara = false;
 }
 
@@ -178,14 +181,14 @@ function eveniment(S, tip, ce, A) {
   if (S.istoric.length > ISTORIC_MAX) S.istoric.splice(0, S.istoric.length - ISTORIC_MAX);
 }
 
-const lacatul = (loc) => path.join(loc, '.git', 'founderos-sarcini.lock');
+const lacatul = (loc) => path.join(loc, '.git', 'founderos-taskuri.lock');
 
-// Aplică o schimbare sub blocare, pe sarcina recitită. Fără schimbare reală, versiunea nu crește.
+// Aplică o schimbare sub blocare, pe taskul recitit. Fără schimbare reală, versiunea nu crește.
 function schimba(loc, id, A, { versiune }, aplica) {
   const a = actor(A);
   return subLacat(lacatul(loc), () => {
     const S = gaseste(loc, id);
-    if (versiune !== undefined && versiune !== S.versiune) throw eroare('conflict', `Sarcina s-a schimbat între timp (versiunea ${S.versiune}, nu ${versiune}). Citește-o din nou.`, S);
+    if (versiune !== undefined && versiune !== S.versiune) throw eroare('conflict', `Taskul s-a schimbat între timp (versiunea ${S.versiune}, nu ${versiune}). Citește-l din nou.`, S);
     const nou = clona(S);
     const evenimente = aplica(nou, a) || [];
     const fara = (x) => stabil({ ...x, istoric: null, cale: null, editataInAfara: null, actualizata: null, modificataDe: null });
@@ -194,51 +197,50 @@ function schimba(loc, id, A, { versiune }, aplica) {
     nou.versiune = S.versiune + 1;
     nou.actualizata = moment();
     nou.modificataDe = a.de;
-    scrie(loc, nou, S.cale);
+    scrie(loc, nou);
     return nou;
   });
 }
 
 const cereVersiune = (input) => {
-  if (!Number.isInteger(input.versiune)) throw eroare('validare', 'Lipsește versiunea citită a sarcinii.');
+  if (!Number.isInteger(input.versiune)) throw eroare('validare', 'Lipsește versiunea citită a taskului.');
   return input;
 };
 
 // ---------- Operațiile ----------
 
-const cheieRulare = (rulare) => `rulare-${sha(String(rulare)).slice(0, 16)}`;
-
 function creeaza(loc, input, A) {
   const a = actor(A);
-  if (!input.titlu || !String(input.titlu).trim()) throw eroare('validare', 'Sarcina are nevoie de un titlu.');
+  if (!input.titlu || !String(input.titlu).trim()) throw eroare('validare', 'Taskul are nevoie de un titlu.');
   if (!ACTOR.test(String(input.responsabil))) throw eroare('validare', 'Responsabilul e „om:<id>”, „rol:<id>” sau „asistent:<id>”.');
-  const proiect = input.proiect || 'general';
-  if (!ID_PROIECT.test(proiect)) throw eroare('validare', `Proiect invalid: ${proiect}`);
+  const parinti = Object.fromEntries(PARINTI.map((k) => [k, input[k] == null || input[k] === '' ? null : String(input[k])]));
+  verificaParinti(parinti);
   for (const k of DATE_CALENDAR) if (input[k] != null && !esteData(input[k])) throw eroare('validare', `„${k}” e o dată de forma AAAA-LL-ZZ.`);
   for (const k of ACTORI) if (k !== 'responsabil' && input[k] != null && !ACTOR.test(String(input[k]))) throw eroare('validare', `„${k}” e „om:<id>”, „rol:<id>” sau „asistent:<id>”.`);
-  const rulare = input.rulare || null;
-  const creare = input.creare || (rulare ? cheieRulare(rulare) : null);
+  const creare = input.creare || null;
   return subLacat(lacatul(loc), () => {
     if (creare) {
-      // aceeași creare, reluată (sau aceeași rulare a unei rutine), întoarce sarcina existentă;
-      // altă cerere sub aceeași cheie e conflict, ca în v1, nu primește tăcut sarcina veche
-      const existenta = toate(loc).find((x) => x.creare === creare);
-      if (existenta) {
-        if (existenta.titlu === String(input.titlu).trim() && existenta.proiect === proiect) return existenta;
-        throw eroare('conflict', 'Cheia creării e folosită deja de altă sarcină.', existenta);
+      // aceeași creare, reluată (sau același task al unui caz), întoarce taskul existent: același titlu, aceiași părinți;
+      // altă cerere sub aceeași cheie e conflict, ca în v1, nu primește tăcut taskul vechi
+      const existent = toate(loc).find((x) => x.creare === creare);
+      if (existent) {
+        if (existent.titlu === String(input.titlu).trim() && aceiasiParinti(existent, parinti)) return existent;
+        throw eroare('conflict', 'Cheia creării e folosită deja de alt task.', existent);
       }
     }
     const acum = moment();
     const zi = acum.slice(0, 10).replace(/-/g, '');
-    const id = `s-${zi}-${rulare ? sha(String(rulare)).slice(0, 8) : aleator(8)}`;
+    // Taskul unui caz are id-ul derivat din cheia creării: două calculatoare care îl creează în aceeași zi scriu
+    // același fișier, nu două.
+    const id = `t-${zi}-${/^caz:/.test(String(creare || '')) ? sha(String(creare)).slice(0, 8) : aleator(8)}`;
     const listaId = 'l1';
     const S = {
-      contract: 'sarcina-v2', id, tip: 'sarcina', titlu: String(input.titlu).trim(), proiect, lucrare: input.lucrare || null, versiune: 1,
+      contract: CONTRACT, id, tip: 'task', titlu: String(input.titlu).trim(), ...parinti, versiune: 1,
       responsabil: input.responsabil, participanti: input.participanti || [], solicitant: input.solicitant || null, continua: input.continua || null, continuaMotiv: null,
       inceput: null, ziLucru: input.ziLucru || null, termen: input.termen || null, durataMin: null,
       prioritate: PRIORITATI.includes(input.prioritate) ? input.prioritate : 'normala', fel: input.fel || null, stare: 'de_facut', motiv: null,
       verificator: input.verificator || null, rezultat: null, explicatie: null, criteriu: input.criteriu || null, cerinte: [], cerere: null,
-      blocataDe: null, ordine: null, recurenta: null, etapa: null,
+      blocataDe: null, ordine: null, recurenta: null,
       liste: [{ id: listaId, titlu: '' }],
       pasi: (input.pasi || []).map((p) => {
         const x = typeof p === 'string' ? { text: p } : p;
@@ -246,10 +248,10 @@ function creeaza(loc, input, A) {
       }),
       legaturi: input.legaturi || [], contributii: [], verificari: [], predare: null, actiuni: [], comentarii: [], cos: null,
       creataDe: a.de, creataLa: acum, creataPrin: a.client ? { canal: 'chat', client: a.client, sesiune: a.sesiune, rol: a.rol } : null,
-      creare, rutina: input.rutina || null, rulare,
+      creare,
       actualizata: acum, modificataDe: a.de, istoric: [], descriere: String(input.descriere || '').trim(),
     };
-    eveniment(S, 'creare', `A creat sarcina în proiectul ${proiect}.`, a);
+    eveniment(S, 'creare', parinti.caz ? `A creat taskul în cazul ${parinti.caz}.` : parinti.proiect ? `A creat taskul în proiectul ${parinti.proiect}.` : 'A creat taskul.', a);
     scrie(loc, S);
     return S;
   });
@@ -261,9 +263,9 @@ function modifica(loc, id, input, A) {
     const ev = [];
     const chei = Object.keys(input).filter((k) => k !== 'versiune');
     for (const k of chei) if (!MODIFICABILE.includes(k)) throw eroare('validare', `Câmpul „${k}” nu se schimbă așa.`);
-    // Validările din v1: o dată reală, un actor, un proiect care rămâne în loc, o prioritate cunoscută.
-    if ('titlu' in input && !String(input.titlu || '').trim()) throw eroare('validare', 'Sarcina are nevoie de un titlu.');
-    if ('proiect' in input && !ID_PROIECT.test(String(input.proiect))) throw eroare('validare', `Proiect invalid: ${input.proiect}`);
+    // Validările din v1: o dată reală, un actor, o prioritate cunoscută; părinții, în forma și în perechile lor.
+    if ('titlu' in input && !String(input.titlu || '').trim()) throw eroare('validare', 'Taskul are nevoie de un titlu.');
+    if (PARINTI.some((k) => k in input)) verificaParinti({ ...Object.fromEntries(PARINTI.map((k) => [k, S[k]])), ...Object.fromEntries(PARINTI.filter((k) => k in input).map((k) => [k, input[k]])) });
     if ('prioritate' in input && !PRIORITATI.includes(input.prioritate)) throw eroare('validare', `Prioritatea e ${PRIORITATI.join(', ')}.`);
     for (const k of DATE_CALENDAR) if (input[k] != null && !esteData(input[k])) throw eroare('validare', `„${k}” e o dată de forma AAAA-LL-ZZ.`);
     for (const k of ACTORI) if (k in input && !(input[k] == null && k !== 'responsabil') && !ACTOR.test(String(input[k]))) throw eroare('validare', `„${k}” e „om:<id>”, „rol:<id>” sau „asistent:<id>”.`);
@@ -272,12 +274,12 @@ function modifica(loc, id, input, A) {
       if (!STARI_DESCHISE.includes(input.stare)) throw eroare('validare', 'Încheierea și anularea se fac cu „incheie”, cu rezultat (reusita, nereusita, anulata).');
       if (input.stare === 'asteapta' && !String(('motiv' in input ? input.motiv : S.motiv) || '').trim()) throw eroare('validare', 'Spune ce aștepți: motivul e obligatoriu.');
     }
-    // O sarcină închisă nu se modifică: întâi se redeschide, trecând-o într-o stare deschisă.
+    // Un task închis nu se modifică: întâi se redeschide, trecându-l într-o stare deschisă.
     if (!STARI_DESCHISE.includes(S.stare)) {
-      if (!('stare' in input)) throw eroare('validare', 'Sarcina e închisă. Redeschide-o întâi, cu o stare deschisă (de exemplu de_facut).');
-      const era = S.stare === 'anulata' ? 'anulată' : S.rezultat === 'reusita' ? 'încheiată cu succes' : 'încheiată fără succes';
+      if (!('stare' in input)) throw eroare('validare', 'Taskul e închis. Redeschide-l întâi, cu o stare deschisă (de exemplu de_facut).');
+      const era = S.stare === 'anulata' ? 'anulat' : S.rezultat === 'reusita' ? 'încheiat cu succes' : 'încheiat fără succes';
       Object.assign(S, { rezultat: null, explicatie: null });
-      ev.push(['redeschidere', `A redeschis sarcina (era ${era}).`]);
+      ev.push(['redeschidere', `A redeschis taskul (era ${era}).`]);
     }
     const scurt = (v) => (v == null || v === '' ? 'nimic' : typeof v === 'string' && v.length <= 60 ? v : null);
     for (const k of chei) {
@@ -309,7 +311,7 @@ function schimbaPas(loc, id, input, A) {
   cereVersiune(input);
   return schimba(loc, id, A, input, (S) => {
     const i = S.pasi.findIndex((x) => x.id === input.pas);
-    if (i < 0) throw eroare('lipsa', `Sarcina n-are pasul ${input.pas}.`);
+    if (i < 0) throw eroare('lipsa', `Taskul n-are pasul ${input.pas}.`);
     const p = S.pasi[i];
     if (input.sterge === true) { S.pasi.splice(i, 1); return [['pas', `A scos pasul „${p.text}”.`]]; }
     const ev = [];
@@ -331,7 +333,7 @@ function bifeaza(loc, id, input, A) {
   cereVersiune(input);
   return schimba(loc, id, A, input, (S, a) => {
     const p = S.pasi.find((x) => x.id === input.pas);
-    if (!p) throw eroare('lipsa', `Sarcina n-are pasul ${input.pas}.`);
+    if (!p) throw eroare('lipsa', `Taskul n-are pasul ${input.pas}.`);
     const gata = input.gata !== false;
     if (p.gata === gata) return [];
     Object.assign(p, gata ? { gata, bifatDe: a.de, bifatLa: moment() } : { gata, bifatDe: null, bifatLa: null });
@@ -339,7 +341,7 @@ function bifeaza(loc, id, input, A) {
   });
 }
 
-// Ce se adaugă (comentarii, contribuții) nu cere versiune: mai mulți pot lucra deodată pe aceeași sarcină.
+// Ce se adaugă (comentarii, contribuții) nu cere versiune: mai mulți pot lucra deodată pe același task.
 function comenteaza(loc, id, input, A) {
   if (!input.text) throw eroare('validare', 'Comentariul are nevoie de text.');
   return schimba(loc, id, A, {}, (S, a) => {
@@ -365,26 +367,25 @@ function incheie(loc, id, input, A) {
   cereVersiune(input);
   if (!['reusita', 'nereusita', 'anulata'].includes(input.rezultat)) throw eroare('validare', 'Rezultatul e „reusita”, „nereusita” sau „anulata”.');
   const explicatie = String(input.explicatie || '').trim() || null;
-  // Din v1 (`incheieDoar`): nereușita și anularea se explică, iar o sarcină deja închisă nu se închide a doua oară altfel.
+  // Din v1 (`incheieDoar`): nereușita și anularea se explică, iar un task deja închis nu se închide a doua oară altfel.
   if (input.rezultat !== 'reusita' && !explicatie) throw eroare('validare', 'Spune de ce: explicația e obligatorie la o încheiere fără succes și la anulare.');
   return schimba(loc, id, A, input, (S) => {
     const anulare = input.rezultat === 'anulata';
     if (!STARI_DESCHISE.includes(S.stare)) {
       if (S.stare === (anulare ? 'anulata' : 'incheiata') && (anulare || S.rezultat === input.rezultat)) return []; // aceeași încheiere, reluată
-      throw eroare('validare', 'Sarcina e deja închisă. Redeschide-o întâi, cu „modifica” și o stare deschisă.', S);
+      throw eroare('validare', 'Taskul e deja închis. Redeschide-l întâi, cu „modifica” și o stare deschisă.', S);
     }
     Object.assign(S, { stare: anulare ? 'anulata' : 'incheiata', rezultat: anulare ? null : input.rezultat, explicatie, motiv: null });
-    return [['incheiere', anulare ? `A anulat sarcina: ${explicatie}` : `A încheiat sarcina: ${input.rezultat === 'reusita' ? 'reușită' : 'nereușită'}${explicatie ? `. ${explicatie}` : ''}.`]];
+    return [['incheiere', anulare ? `A anulat taskul: ${explicatie}` : `A încheiat taskul: ${input.rezultat === 'reusita' ? 'reușită' : 'nereușită'}${explicatie ? `. ${explicatie}` : ''}.`]];
   });
 }
 
-// Sarcina lăsată de sincronizare când același fișier s-a schimbat în ambele părți (§9).
-function sarcinaImpacare(loc, variante, om) {
+// Taskul lăsat de sincronizare când același fișier s-a schimbat în ambele părți (§9); nu ține de niciun caz sau proiect.
+function taskImpacare(loc, variante, om) {
   if (!variante.length) return null;
   const chei = variante.map((v) => v.varianta).sort();
   return creeaza(loc, {
     titlu: variante.length === 1 ? `Împăcarea a două variante: ${variante[0].cale}` : `Împăcarea a două variante, în ${variante.length} fișiere`,
-    proiect: 'general',
     responsabil: `om:${om}`,
     descriere: 'La sincronizare, aceleași fișiere s-au schimbat și aici, și pe GitHub. Ambele variante sunt păstrate, una lângă alta; nimic nu s-a pierdut. Pentru fiecare: păstrează în fișier textul bun din amândouă, apoi șterge varianta.',
     pasi: variante.map((v) => `Împacă \`${v.cale}\` cu \`${v.varianta}\``),
@@ -392,5 +393,5 @@ function sarcinaImpacare(loc, variante, om) {
   }, { de: 'sistem' });
 }
 
-module.exports = { citeste, toate, ilizibile, gaseste, creeaza, modifica, adaugaPas, schimbaPas, bifeaza, comenteaza, contribuie, incheie, sarcinaImpacare, compune, caleSarcina,
-  CHEI, CHEI_V3, LISTE_DE_OBIECTE, ID_SARCINA, stabil, val };
+module.exports = { citeste, toate, ilizibile, gaseste, creeaza, modifica, adaugaPas, schimbaPas, bifeaza, comenteaza, contribuie, incheie, taskImpacare, compune, caleTask,
+  CHEI, PARINTI, LISTE_DE_OBIECTE, ID_TASK, stabil, val };
