@@ -624,3 +624,74 @@ test('frâna oprește și programarea rămasă cu marcajul de dinaintea rescrier
   assert.strictEqual(o.decision, 'block');
   assert.match(o.reason, /ceas\.js ceas --programare/);
 });
+
+// ---------- Calendarul, din v1 (`tests/rutine.test.js`), adaptat la procese (citirea critică din 12 nov.) ----------
+
+// Procese cu declanșator pe timp, fiecare cu o activitate autonomă, în Yobi; `ceas` e politica din loc.yaml.
+function cuProcese(yobi, procese, ceas = '') {
+  fs.rmSync(path.join(yobi, 'operational', 'procese', 'raport'), { recursive: true, force: true });
+  if (ceas) fs.appendFileSync(path.join(yobi, 'loc.yaml'), `ceas:\n${ceas}`);
+  for (const [id, cadenta, fereastra = 'oricand'] of procese) {
+    scrie(yobi, {
+      [`operational/procese/${id}/proces.md`]: `---\nid: ${id}\ntitlu: "Procesul ${id}"\nstare: activ\ndeclansator:\n  fel: timp\n  cadenta: ${cadenta}\n  fereastra: ${fereastra}\ngazda: organizatie\nactivitati: [lucru]\n---\n`,
+      [`operational/procese/${id}/activitati/lucru.md`]: activitate('lucru', { titlu: 'Lucrul' }),
+    });
+  }
+}
+const local = (an, luna, zi, ora) => new Date(an, luna - 1, zi, ora, 0, 0, 0);
+
+test('calendarul (din v1): determinist, cu loc fix din id, fără zile peste plafon și fără lunarele grămadă pe 1', () => {
+  const { yobi } = radacina();
+  cuProcese(yobi, Array.from({ length: 12 }, (_, i) => [`lunara-${i}`, 'lunar']), '  max_pe_zi: 1\n');
+  const pol = R.politica(yobi);
+  const a = R.calendar(yobi, { acum: local(2026, 10, 15, 10), zile: 31, pol });
+  const b = R.calendar(yobi, { acum: local(2026, 10, 3, 22), zile: 31, pol });
+  const cheie = (c) => c.filter((x) => x.zi >= '2026-10-15' && x.zi <= '2026-11-09').map((x) => `${x.id}@${x.la.toISOString()}`);
+  assert.deepStrictEqual(cheie(a), cheie(b), 'aceeași lună, același calendar');
+  const pe = new Map();
+  for (const x of a) pe.set(x.zi, (pe.get(x.zi) || 0) + 1);
+  assert.ok([...pe.values()].every((n) => n <= 1), 'nicio zi peste plafon');
+  const noiembrie = R.calendar(yobi, { acum: local(2026, 10, 15, 10), zile: 60, pol }).filter((x) => x.zi.startsWith('2026-11'));
+  assert.strictEqual(new Set(noiembrie.map((x) => x.id)).size, 12, 'fiecare lunară o dată în noiembrie');
+  assert.strictEqual(new Set(noiembrie.map((x) => x.zi)).size, 12, 'nu grămadă în aceeași zi');
+  assert.strictEqual(R.hash('analiza'), R.hash('analiza'));
+});
+
+test('fereastra zilei lucrătoare (din v1): locurile cad doar luni–vineri, între 9 și 17; săptămânalul, o dată pe săptămână', () => {
+  const { yobi } = radacina();
+  cuProcese(yobi, [...['a', 'b', 'c', 'd'].map((x) => [`z-${x}`, 'la-3-zile', 'zi-lucratoare']), ['sapt', 'saptamanal', 'zi-lucratoare']]);
+  const c = R.calendar(yobi, { acum: local(2026, 10, 15, 10), zile: 40 });
+  assert.ok(c.length > 20);
+  for (const x of c) {
+    assert.ok(x.la.getDay() >= 1 && x.la.getDay() <= 5, `${x.id} ${x.zi}`);
+    assert.ok(x.ora >= 9 && x.ora < 17, `${x.id} ${x.ora}`);
+  }
+  const sapt = c.filter((x) => x.id === 'sapt').map((x) => x.la.getTime());
+  assert.ok(sapt.length >= 5);
+  for (let i = 1; i < sapt.length; i++) assert.strictEqual(Math.round((sapt[i] - sapt[i - 1]) / 86400000), 7, 'la o săptămână');
+});
+
+test('plafonul (din v1): cel mult 2 procese pe bătaie și cel mult max_pe_zi pe zi', () => {
+  const { personal, yobi } = radacina();
+  cuProcese(yobi, ['a', 'b', 'c'].map((x) => [`zi-${x}`, 'zilnic']), '  max_pe_zi: 3\n');
+  const ziua = local(2026, 10, 15, 21);
+  const ruleaza = (id, acum) => { R.incepe(yobi, id, { acum, program: RADACINA }); R.incheie(yobi, id, { rezultat: 'reusita', rezumat: 'gata', acum }); };
+  const s = R.scadente(personal, { acum: ziua });
+  assert.strictEqual(s.rulari.length, 2);
+  assert.strictEqual(s.amanate.filter((x) => x.motiv === 'plafonul bătăii').length, 1);
+  for (const x of s.rulari) ruleaza(x.id, ziua);
+  const t = R.scadente(personal, { acum: PESTE_DIN(ziua, 1) });
+  assert.strictEqual(t.rulari.length, 1, 'a treia, la bătaia următoare');
+  ruleaza(t.rulari[0].id, PESTE_DIN(ziua, 1));
+  // ziua plină: nimic nu mai pornește, iar motivul e plafonul zilei
+  const doi = radacina();
+  cuProcese(doi.yobi, ['a', 'b'].map((x) => [`zi-${x}`, 'zilnic']), '  max_pe_zi: 1\n');
+  const u = R.scadente(doi.personal, { acum: ziua });
+  assert.strictEqual(u.rulari.length, 1);
+  R.incepe(doi.yobi, u.rulari[0].id, { acum: ziua, program: RADACINA });
+  R.incheie(doi.yobi, u.rulari[0].id, { rezultat: 'reusita', rezumat: 'gata', acum: ziua });
+  const v = R.scadente(doi.personal, { acum: PESTE_DIN(ziua, 1) });
+  assert.deepStrictEqual(v.rulari, []);
+  assert.strictEqual(v.amanate[0].motiv, 'plafonul zilei');
+});
+const PESTE_DIN = (d, ore) => new Date(d.getTime() + ore * 3600000);
