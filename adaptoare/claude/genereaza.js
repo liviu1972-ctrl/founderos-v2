@@ -131,13 +131,17 @@ ${SCURT}
 `;
 }
 
+// Folderul locurilor founderOS v1, pe calculatorul unde mai există (până la trecerea LiviuOS, F5): doar acolo
+// descrierea agentului personal spune să nu fie folosit în v1. Altfel nu apare nicio cale bătută în cod.
+const V1 = 'C:\\Claude projects';
+
 // Un rol personal: merge cu omul în orice loc v2. În v1, până la trecerea LiviuOS (F5), are încă rolul lui de proiect.
 function textAgentPersonal(rol, personal, numeOm) {
   const functie = rol.functie ? ` (${rol.functie})` : '';
   const r = `${unix(personal)}/roluri/${rol.dir}`;
   return `---
 name: ${rol.id}
-description: Rolul personal „${rol.nume}”${functie} al lui ${numeOm}; îl însoțește în orice loc founderOS v2 (C:\\founderos\\…, C:\\dev\\founderos-v2). ${DELEGAT} Nu-l folosi în folderele founderOS v1 (C:\\Claude projects\\…): acolo rolul acesta e încă agentul de proiect al locului.
+description: Rolul personal „${rol.nume}”${functie} al lui ${numeOm}; îl însoțește în orice loc founderOS v2 (${path.resolve(radacina(personal))}\\…). ${DELEGAT}${fs.existsSync(V1) ? ` Nu-l folosi în folderele founderOS v1 (${V1}\\…): acolo rolul acesta e încă agentul de proiect al locului.` : ''}
 ---
 
 Ești „${rol.nume}”${functie}, rolul personal al lui ${numeOm}. ${MARCA}; adevărul despre tine e în fișă și în caiet, în locul personal al lui ${numeOm}.${rol.voce ? `\n\nVocea ta: ${rol.voce}.` : ''}

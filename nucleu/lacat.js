@@ -1,5 +1,5 @@
 'use strict';
-// O blocare pe fișier, între procese: hook-uri, sesiuni paralele, ceasul rutinelor.
+// O blocare pe fișier, între procese: hook-uri, sesiuni paralele, ceasul.
 // O blocare rămasă de la un proces oprit expiră după `vechime`.
 
 const fs = require('fs');
