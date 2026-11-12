@@ -92,7 +92,7 @@ async function porneste(a, { deschide = deschideBrowser, scrie = (t) => process.
   curataDupa = curata;
   scrie([
     `Interfața „${serv.interfata.nume}” (${serv.interfata.id} ${serv.interfata.versiune}) pentru ${path.basename(loc)}: ${url}`,
-    `Omul de la calculator: ${serv.om}. Tot ce se scrie din interfață se scrie în numele lui.`,
+    `Omul de la calculator: ${serv.om}. Tot ce se scrie din interfață se scrie în numele omului de la calculator.`,
     'Serverul ascultă doar pe acest calculator (127.0.0.1). Rămâne pornit cât e deschisă fereastra; se oprește cu Ctrl+C sau cu: node interfata.js opreste',
     '',
   ].join('\n'));

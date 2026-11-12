@@ -114,12 +114,13 @@
     var form = h('form', { clasa: 'formular', id: 'task-nou', lasubmit: function (ev) {
       ev.preventDefault();
       var v = valori(form);
-      scrie('task.creeaza', faraGoale({ titlu: v.titlu, responsabil: v.responsabil, termen: v.termen, descriere: v.descriere }), null, 'Taskul „' + v.titlu + '” e creat.');
+      scrie('task.creeaza', faraGoale({ titlu: v.titlu, responsabil: v.responsabil, verificator: v.verificator, termen: v.termen, descriere: v.descriere }), null, 'Taskul „' + v.titlu + '” e creat.');
     } },
     h('h3', { text: 'Task nou' }),
     camp('Titlul', h('input', { name: 'titlu', required: true, autocomplete: 'off' })),
     camp('Responsabilul', alege('responsabil', L.responsabili(idx).map(function (r) { return { valoare: r.ref, text: r.text }; }), 'om:' + stare.inst.om.id)),
     camp('Termenul', h('input', { name: 'termen', type: 'date' })),
+    camp('Verifică (opțional)', alege('verificator', L.responsabili(idx).filter(function (r) { return /^om:/.test(r.ref); }).map(function (r) { return { valoare: r.ref, text: r.text }; }), '', '(nimeni)')),
     camp('Descrierea', h('textarea', { name: 'descriere', rows: 2 })),
     h('button', { type: 'submit', text: 'Creează taskul' }));
     var asteapta = L.teAsteapta(idx, stare.inst.om.id);
@@ -423,7 +424,7 @@
     } });
     if (a && a.l.stare === 'lucreaza') {
       buton.disabled = true;
-      adauga(rezultat, h('p', { clasa: 'lucreaza', text: 'Lucrează… (pornit la ' + a.l.inceput.slice(11, 19) + '). Poți să te uiți prin alte capitole; răspunsul apare aici.' }));
+      adauga(rezultat, h('p', { clasa: 'lucreaza', text: 'Lucrează… (pornit la ' + new Date(a.l.inceput).toTimeString().slice(0, 8) + '). Poți să te uiți prin alte capitole; răspunsul apare aici.' }));
     } else if (a && a.l.stare === 'gata') {
       adauga(rezultat, [
         h('h4', { text: 'Răspunsul' + (numeRol ? ' lui ' + numeRol : '') }),
