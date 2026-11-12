@@ -11,8 +11,9 @@ function cuvant(t) {
   return t;
 }
 
-// O valoare pe un rând, citită caracter cu caracter.
-function valoare(text) {
+// O valoare pe un rând, citită caracter cu caracter. `rest` primește ce rămâne după o valoare închisă („"X" rest”,
+// „[a] b”): parserul nu e strict (hotărârea arhitectului, 12 nov.), dar nu pierde nimic în tăcere.
+function valoare(text, rest = null) {
   const s = text.trim();
   let i = 0;
   const spatiu = () => { while (i < s.length && /\s/.test(s[i])) i++; };
@@ -77,6 +78,8 @@ function valoare(text) {
   }
   if (s === '') return null;
   const v = una(null);
+  spatiu();
+  if (i < s.length && rest) rest(s.slice(i));
   return v;
 }
 
@@ -98,7 +101,10 @@ function faraComentariu(linie) {
   return linie;
 }
 
-function parseaza(text) {
+// `avertismente`, când e dată, primește rândurile pe care parserul le-a sărit sau le-a citit doar în parte:
+// { rand, text, motiv }, cu rândul numărat de la 1. Parserul nu se oprește la ele.
+function parseaza(text, { avertismente = null, primulRand = 1 } = {}) {
+  const avert = (r, motiv) => { if (avertismente) avertismente.push({ rand: r.nr + primulRand - 1, text: r.text, motiv }); };
   // Rândurile, fără comentarii și fără cele goale. Un text pe mai multe rânduri („cheie: |” sau „>”) se ia întreg, din
   // rândurile brute: acolo „#” e text, iar rândurile goale și indentarea din interior rămân (citirea din 12 nov.).
   const brute = text.split(/\r?\n/);
@@ -106,7 +112,7 @@ function parseaza(text) {
   for (let k = 0; k < brute.length; k++) {
     const l = faraComentariu(brute[k]).replace(/\s+$/, '');
     if (l.trim() === '') continue;
-    const r = { ind: l.match(/^ */)[0].length, text: l.trim() };
+    const r = { ind: l.match(/^ */)[0].length, text: l.trim(), nr: k + 1 };
     if (/^[^:]+:\s*[>|][-+]?$/.test(r.text)) {
       const parti = [];
       let indBloc = null;
@@ -132,6 +138,7 @@ function parseaza(text) {
     while (i < randuri.length && randuri[i].ind === ind && !randuri[i].text.startsWith('- ')) {
       const m = randuri[i].text.match(/^([^:]+):(.*)$/);
       if (!m) throw new Error(`Rând YAML neînțeles: „${randuri[i].text}”`);
+      const r = randuri[i];
       i++;
       const cheie = m[1].trim();
       const bloc_ = m[2].trim().match(/^([>|])[-+]?$/);
@@ -140,7 +147,7 @@ function parseaza(text) {
         const parti = randuri[i - 1].bloc || [];
         harta[cheie] = bloc_[1] === '|' ? parti.join('\n')
           : parti.join('\n').split(/\n{2,}/).map((p) => p.split('\n').map((x) => x.trim()).join(' ')).join('\n');
-      } else if (m[2].trim() !== '') harta[cheie] = scalar(m[2]);
+      } else if (m[2].trim() !== '') harta[cheie] = scalar(m[2], (rest) => avert(r, `după valoarea lui „${cheie}” a rămas „${rest}”, necitit`));
       else if (i < randuri.length && randuri[i].ind > ind) harta[cheie] = bloc(randuri[i].ind);
       else if (i < randuri.length && randuri[i].ind === ind && randuri[i].text.startsWith('- ')) harta[cheie] = lista(ind);
       else harta[cheie] = null;
@@ -164,14 +171,24 @@ function parseaza(text) {
     return elemente;
   }
 
-  return randuri.length ? bloc(randuri[0].ind) : {};
+  if (!randuri.length) return {};
+  const rad = randuri[0].ind;
+  const rez = bloc(rad);
+  // Un rând cu indentarea greșită oprea citirea; acum se sare, se spune, iar citirea merge mai departe.
+  while (i < randuri.length) {
+    avert(randuri[i], 'rând sărit: indentarea nu se potrivește cu rândul dinainte');
+    i++;
+    if (i < randuri.length && randuri[i].ind === rad && rez && !Array.isArray(rez)) Object.assign(rez, bloc(rad));
+  }
+  return rez;
 }
 
 // Desparte un fișier Markdown în frontmatter (obiect) și corp (text).
-function frontmatter(text) {
+// Cu `avertismente`, rândurile din antet (numărate în fișier) pe care parserul le-a sărit.
+function frontmatter(text, { avertismente = null } = {}) {
   const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
   if (!m) return { date: {}, corp: text };
-  return { date: parseaza(m[1]), corp: m[2] };
+  return { date: parseaza(m[1], { avertismente, primulRand: 2 }), corp: m[2] };
 }
 
 module.exports = { parseaza, frontmatter };

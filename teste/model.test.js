@@ -512,3 +512,11 @@ test('comanda model.js: harta, verifica (cod 1 la probleme), procese și proiect
   assert.strictEqual(comanda(loc, 'altceva').status, 1);
   assert.strictEqual(comanda(locGol(), 'harta').stdout, 'Locul nu are încă procese sau proiecte.\n');
 });
+
+test('verifica: rândurile din antet sărite de parser apar cu fișierul și rândul (hotărârea din 12 nov.: parserul nu devine strict)', () => {
+  const p = 'operational/procese/ofertare/proces.md';
+  assert.deepStrictEqual(stricat({ [p]: OFERTARE.replace('titlu: "Ofertare"', 'titlu: "Ofertare" pentru clienți') }),
+    [`${p}, rândul 3: după valoarea lui „titlu” a rămas „pentru clienți”, necitit („titlu: "Ofertare" pentru clienți”)`]);
+  const rau = stricat({ [p]: OFERTARE.replace('stare: activ\n', 'stare: activ\n   rezultat: "deplasat"\n') });
+  assert.ok(rau.some((x) => x.startsWith(`${p}, rândul `) && /rând sărit: indentarea/.test(x)), rau.join('\n'));
+});

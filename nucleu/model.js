@@ -390,7 +390,28 @@ function verifica(loc) {
       if (l.etapa && p.etape.length && !p.etape.includes(l.etapa)) probleme.push(`${l.cale}: etapa „${l.etapa}” nu e numită în proiect (etape: ${p.etape.join(', ')})`);
     }
   }
+  probleme.push(...randuriNecitite(loc));
   return probleme;
+}
+
+// Rândurile din antetele modelului pe care parserul le-a sărit sau le-a citit doar în parte (un text după o valoare
+// între ghilimele, o indentare greșită): parserul nu se oprește la ele, dar ce au spus n-a ajuns în model.
+function randuriNecitite(loc) {
+  const rel = [
+    ...fisiere(loc, 'divizii').map((f) => cale.divizie(f)),
+    ...fisiere(loc, cale.macroprocese()).map((f) => cale.macroproces(f)),
+    ...fisiere(loc, cale.strategii()).map((f) => cale.strategie(f)),
+    ...foldere(loc, cale.procese()).flatMap((p) => [cale.proces(p), ...fisiere(loc, cale.activitati(p)).map((a) => cale.activitate(p, a))]),
+    ...foldere(loc, cale.proiecte()).flatMap((p) => [cale.proiect(p), ...fisiere(loc, cale.livrabile(p)).map((l) => cale.livrabil(p, l))]),
+    ...foldere(loc, 'roluri').map((r) => cale.fisa(r)),
+  ].filter((r) => exista(loc, r));
+  const out = [];
+  for (const r of rel) {
+    const av = [];
+    try { frontmatter(fs.readFileSync(path.join(loc, r), 'utf8'), { avertismente: av }); } catch { continue; } // ilizibilul îl spun citirile de mai sus
+    for (const x of av) out.push(`${r}, rândul ${x.rand}: ${x.motiv} („${x.text}”)`);
+  }
+  return out;
 }
 
 // ---------- Harta organizației ----------

@@ -68,3 +68,13 @@ test('textul pe mai multe rânduri păstrează „#”, rândurile goale și ind
   const d = parseaza('a: |\n  linia # unu\n\n    indentată\n  ultima\nb: >\n  unu\n  doi\n\n  trei\nc: 3 # comentariu\n');
   assert.deepStrictEqual(d, { a: 'linia # unu\n\n  indentată\nultima', b: 'unu doi\ntrei', c: 3 });
 });
+
+test('avertismentele: textul rămas după o valoare închisă și rândul cu indentarea greșită se spun, iar citirea merge mai departe (hotărârea din 12 nov.)', () => {
+  const av = [];
+  assert.deepStrictEqual(parseaza('titlu: "Ofertă" client X\na: 1\n  b: 2\nc: 3\nl: [x] y\n', { avertismente: av }), { titlu: 'Ofertă', a: 1, c: 3, l: ['x'] });
+  assert.deepStrictEqual(av.map((x) => [x.rand, x.text]), [[1, 'titlu: "Ofertă" client X'], [3, 'b: 2'], [5, 'l: [x] y']]);
+  const f = [];
+  assert.deepStrictEqual(frontmatter('---\nid: x\n  rau: 1\nactivitati: [a]\n---\ncorp', { avertismente: f }).date, { id: 'x', activitati: ['a'] });
+  assert.deepStrictEqual(f.map((x) => x.rand), [3], 'rândul e numărat în fișier, cu „---”');
+  assert.deepStrictEqual(parseaza('a: 1\n'), { a: 1 }, 'fără listă de avertismente, la fel ca înainte');
+});
