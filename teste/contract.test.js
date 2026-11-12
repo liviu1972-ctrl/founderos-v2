@@ -733,3 +733,25 @@ test('comanda contract.js: instantaneu, operatii, operatie, versiune; JSON la ie
   for (const cuvant of ['instantaneu', 'operatii', 'operatie <nume>', 'versiune', '--inchise <zile>', '--tot']) assert.ok(ajutor.text.includes(cuvant), cuvant);
   assert.strictEqual(ruleaza('altceva').cod, 1);
 });
+
+test('cine scrie (citirea critică din 12 nov.): asistentul altui om nu semnează cu numele asistentului meu; „sistem” nu vine dintr-o interfață; rolul personal are nume', () => {
+  const r = temp('founderos-contract-cine-');
+  const yobi = path.join(r, 'organizatii', 'yobi');
+  const scrie = (rel, text) => { fs.mkdirSync(path.dirname(path.join(r, rel)), { recursive: true }); fs.writeFileSync(path.join(r, rel), text); };
+  scrie('personal/loc.yaml', 'id: personal\nfel: personal\n');
+  scrie('personal/roluri/personal-asistent/fisa.md', '---\nid: personal-asistent\npersonaj: "Janice"\nsemneaza: "Janice (asistenta lui Liviu)"\n---\n');
+  scrie('personal/roluri/personal-coach/fisa.md', '---\nid: personal-coach\npersonaj: "Deanna"\nsemneaza: "Deanna (coach-ul lui Liviu)"\n---\n');
+  scrie('organizatii/yobi/loc.yaml', 'id: yobi\nfel: organizatie\n');
+  scrie('organizatii/yobi/membri.yaml', 'membri:\n  - id: liviu\n    nume: Liviu\n  - id: madalina\n    nume: Mădălina\n');
+  const vechi = process.env.FOUNDEROS_OM;
+  process.env.FOUNDEROS_OM = 'liviu';
+  try {
+    assert.strictEqual(c.cine(yobi, { de: 'asistent:liviu' }).A.semnatura, 'Janice (asistenta lui Liviu)');
+    assert.strictEqual(c.cine(yobi, { de: 'asistent:madalina' }).A.semnatura, null);
+    const { A, intrare } = c.cine(yobi, { de: 'sistem', titlu: 'X', responsabil: 'om:liviu' });
+    assert.strictEqual(c.executa(yobi, 'task.creeaza', intrare, A).eroare.cod, 'validare');
+    taskuri.creeaza(yobi, { titlu: 'Pregătirea discuției', responsabil: 'rol:personal-coach' }, { de: 'om:liviu' });
+    const s = c.instantaneu(yobi);
+    assert.strictEqual(s.actori.find((x) => x.ref === 'rol:personal-coach').nume, 'Deanna (coach-ul lui Liviu)');
+  } finally { if (vechi === undefined) delete process.env.FOUNDEROS_OM; else process.env.FOUNDEROS_OM = vechi; }
+});

@@ -256,7 +256,9 @@ function actorii(loc, elemente, eu) {
   for (const e of elemente) {
     if (!e.responsabil || A.has(e.responsabil)) continue;
     const [tip, id] = e.responsabil.split(':');
-    pune({ ref: e.responsabil, tip, id, nume: id, titlu: tip === 'asistent' ? 'Asistent personal' : null, al: tip === 'asistent' ? id : null });
+    // un rol personal (`rol:personal-coach`) se numește cu personajul din fișa lui, nu cu numele tehnic (§7)
+    const personal = tip === 'rol' && /^personal-/.test(id) ? fisaPersonala(loc, id.slice('personal-'.length)) : null;
+    pune({ ref: e.responsabil, tip, id, nume: (personal && (sir(personal.semneaza) || sir(personal.personaj))) || (personal ? `Rol personal (${id.slice('personal-'.length)})` : id), titlu: tip === 'asistent' ? 'Asistent personal' : null, al: tip === 'asistent' ? id : null });
   }
   return [...A.values()];
 }
@@ -437,12 +439,16 @@ const operatii = () => Object.entries(forma.OPERATII).map(([nume, o]) => ({ nume
 function cine(loc, json = {}) {
   const { de, sesiune, rol, client, ...intrare } = json;
   const { om } = omulDeAici(loc);
-  const ref = de === undefined || de === null ? `om:${om}` : String(de);
+  // „sistem” e programul însuși (ceasul): o interfață nu scrie în numele lui; ajunge la validare ca actor necunoscut.
+  const ref = de === undefined || de === null ? `om:${om}` : String(de) === 'sistem' ? 'sistem (nu e al unei interfețe)' : String(de);
   const m = /^(?:rol:personal-([a-z0-9-]+)|asistent:([a-z0-9-]+))$/.exec(ref);
   let A = { de: ref };
   if (m) {
     const functie = m[1] || 'asistent';
-    const f = fisaPersonala(loc, functie);
+    // Fișa e în locul personal al omului de la acest calculator: semnătura ei e doar a asistentului lui, nu a
+    // asistentului altui om (`asistent:madalina` scris de pe calculatorul lui Liviu).
+    const alMeu = !m[2] || m[2] === om;
+    const f = alMeu ? fisaPersonala(loc, functie) : {};
     A = { de: functie === 'asistent' ? `asistent:${m[2] || om}` : ref, semnatura: sir(f.semneaza) || sir(f.personaj) };
   }
   return { A: { ...A, client: sir(client) || (process.env.CLAUDECODE ? 'claude' : 'chat'), sesiune: sir(sesiune), rol: sir(rol) }, intrare };
