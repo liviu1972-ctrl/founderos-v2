@@ -12,7 +12,7 @@ Forma datelor dintre program și orice interfață, vizuală sau nu (specificaț
 
 1. **Cheile sunt fără diacritice**, cu literă mică la început și majusculă la fiecare cuvânt următor (`felDeLucru`, `deschisLa`).
 2. **Textele de afișat vin gata scrise**, în limba organizației (`loc.limba`): titlurile, numele actorilor, textul declanșatorului („lunar, în zi lucrătoare”), rândurile din istoricul unui task. Valorile închise (stări, feluri) sunt coduri; eticheta lor o alege interfața.
-3. **Contractul are versiune**: `Instantaneu.contract`. O interfață făcută pentru 1.x merge pe orice 1.y cu y ≥ x, fiindcă o zecimală e doar o adăugire; una care cere altă cifră mare, sau o zecimală mai mare decât a programului, se oprește, nu ghicește (`compatibil` din `verifica.js`).
+3. **Contractul are versiune**: `Instantaneu.contract`. O versiune mică a contractului doar adaugă, deci o interfață făcută pentru 1.x merge pe orice 1.y cu y ≥ x; una care cere altă cifră mare, sau o zecimală mai mare decât a programului, se oprește, nu ghicește (`compatibil` din `verifica.js`).
 4. **Un singur fel de element**, pentru toate nivelurile. Elementele se deosebesc după `tip`, numele canonic din metodologie. Nu există coduri de nivel.
 5. **Ierarhia e o trimitere**: fiecare element își numește părintele prin `parinte`. O interfață poate arăta doar procesele, doar activitățile sau tot, pe același contract.
 6. **Nimic nu e obligatoriu.** Un arbore parțial e valid: proces fără macroproces, task fără caz și fără proiect, organizație fără nimic definit.
@@ -182,7 +182,7 @@ Răspunsul e JSON. La o eroare, forma e cea de mai sus, iar comanda iese cu codu
 
 - Tipurile, tabelele din `verifica.js`, exemplele și acest fișier se schimbă împreună. Testul `teste/contract.test.js` ține la fel tipurile și tabelele, verifică exemplele și instantaneul adevărat față de ele.
 - Exemplele se refac din povestea testului: `FOUNDEROS_SCRIE_EXEMPLE=1 node --test teste/contract.test.js`.
-- Versiunea crește cu o zecimală la o adăugire (1.1) și cu o unitate când se strică ce există (2.0).
+- O versiune mică a contractului doar adaugă: versiunea crește cu o zecimală la o adăugire (1.1) și cu o unitate când se schimbă sau se scoate ce există (2.0).
 
 ## De unde vine
 

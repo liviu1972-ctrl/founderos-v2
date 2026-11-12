@@ -84,7 +84,17 @@ dd { margin: 0; }
 .bagheta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .propunere { width: 100%; }
 .propunere:not(:empty), .rezultat-agent:not(:empty) { border: 1px dashed var(--accent); border-radius: 6px; padding: 6px 10px; margin-top: 4px; }
-.raspuns { white-space: pre-wrap; background: var(--fond); border-radius: 6px; padding: 6px 8px; }
+.raspuns { background: var(--fond); border-radius: 6px; padding: 6px 10px; overflow-wrap: anywhere; }
+.raspuns p, .raspuns ul, .raspuns ol { margin: 6px 0; }
+.raspuns ul, .raspuns ol { padding-left: 20px; }
+.raspuns h4, .raspuns h5 { margin: 10px 0 4px; }
+.raspuns code, .asteapta-acord code { font-size: 13px; background: var(--fond-eticheta); border-radius: 4px; padding: 0 4px; }
+.raspuns .tabel { overflow-x: auto; }
+.raspuns table { border-collapse: collapse; font-size: 14px; }
+.raspuns th, .raspuns td { border: 1px solid var(--linie); padding: 3px 6px; text-align: left; vertical-align: top; }
+.asteapta-acord { border: 1px solid var(--galben); border-radius: 8px; padding: 4px 12px; margin: 10px 0; }
+.asteapta-acord h4 { color: var(--galben); }
+.asteapta-acord ul { padding-left: 18px; overflow-wrap: anywhere; }
 .lucreaza { color: var(--accent); font-style: italic; }
 .chat textarea { margin: 6px 0; }
 .fisiere { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; margin: 4px 0 4px 18px; }

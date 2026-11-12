@@ -11,6 +11,7 @@
     { id: 'crestere', titlu: 'Sistemul de Creștere' },
     { id: 'jurnal', titlu: 'Jurnalul Operațional' },
     { id: 'roluri', titlu: 'Rolurile' },
+    { id: 'activitate', titlu: 'Activitatea mea' },
   ];
   var stare = { despre: null, inst: null, idx: null, capitol: 'taskuri', deschis: null, ciorna: false, agent: null, cautare: '' };
   // O ciornă în lucru: orice câmp al unui formular atins de om (nu căutarea). Recitirea nu desenează peste ea.
@@ -155,6 +156,56 @@
       else selecteaza();
     } });
     return h('div', { clasa: 'decopiat' }, pre, buton);
+  }
+
+  // Răspunsul agentului, formatat din Markdown (pachetul 19), tot cu textContent.
+  function rand(bucati) {
+    return bucati.map(function (b) {
+      if (b.fel === 'tare') return h('strong', { text: b.text });
+      if (b.fel === 'cursiv') return h('em', { text: b.text });
+      if (b.fel === 'cod') return h('code', { text: b.text });
+      return b.text;
+    });
+  }
+  function formatat(text) {
+    return L.markdown(text).map(function (b) {
+      if (b.fel === 'titlu') return h(b.nivel <= 2 ? 'h4' : 'h5', {}, rand(b.rand));
+      if (b.fel === 'cod') return h('pre', { clasa: 'continut', text: b.text });
+      if (b.fel === 'linie') return h('hr');
+      if (b.fel === 'lista') return h(b.ordonata ? 'ol' : 'ul', {}, b.elemente.map(function (x) { return h('li', {}, x.bifa === null ? null : (x.bifa ? '☑ ' : '☐ '), rand(x.rand)); }));
+      if (b.fel === 'tabel') return h('div', { clasa: 'tabel' }, h('table', {}, b.randuri.map(function (r, i) { return h('tr', {}, r.map(function (c) { return h(i ? 'td' : 'th', {}, rand(c)); })); })));
+      return h('p', {}, b.randuri.map(function (r, i) { return [i ? h('br') : null, rand(r)]; }));
+    });
+  }
+
+  // ---------- Activitatea mea, peste toate locurile omului (pachetul 19), doar citire ----------
+  function capitolActivitate() {
+    var main = h('div', {}, h('p', { clasa: 'gol', text: 'Citesc locurile tale…' }));
+    cere('GET', '/server/activitate').then(function (r) {
+      golește(main);
+      if (r.json.eroare) { adauga(main, h('p', { clasa: 'anunt rau', text: r.json.eroare.mesaj })); return; }
+      adauga(main, h('p', { clasa: 'intro', text: 'Ce îți revine în fiecare loc de pe acest calculator în care ești membru. Doar citire: scrii din interfața locului.' }));
+      r.json.locuri.forEach(function (l) {
+        var titlu = h('h3', {}, l.nume || l.id, l.proba ? eticheta('probă', 'proba') : null, l.curent ? eticheta('aici', 'fel') : null);
+        if (l.eroare) { adauga(main, [titlu, h('p', { clasa: 'gol', text: 'Nu se poate citi: ' + l.eroare + '.' })]); return; }
+        var rand2 = function (t, de) {
+          return h('li', { clasa: 'rand task' },
+            l.curent ? h('button', { clasa: 'legatura', type: 'button', text: t.titlu, laclick: function () { deschide(t.cheie); } }) : h('span', { clasa: 'titlu', text: t.titlu }),
+            de ? eticheta(de, 'urgent') : null,
+            eticheta(L.STARI.task[t.stare] || t.stare, 'stare-' + t.stare),
+            t.termen ? eticheta('termen ' + L.zi(t.termen), 'termen') : null,
+            t.prioritate && t.prioritate !== 'normala' ? eticheta(L.PRIORITATE[t.prioritate], 'urgent') : null,
+            t.cine ? h('span', { clasa: 'cine', text: t.cine }) : null);
+        };
+        var grup = function (nume, lista, de) { return lista.length ? [h('h4', { text: nume + ' (' + lista.length + ')' }), h('ul', { clasa: 'lista' }, lista.map(function (t) { return rand2(t, de ? t.de : null); }))] : null; };
+        var nimic = !l.de_facut.length && !l.te_asteapta.length && !l.delegate.length;
+        adauga(main, [titlu,
+          nimic ? h('p', { clasa: 'gol', text: 'Nimic deschis pentru tine.' }) : null,
+          grup('De făcut', l.de_facut), grup('Te așteaptă', l.te_asteapta, true), grup('Cerute de tine', l.delegate),
+          l.comanda && !nimic ? h('details', { clasa: 'in-chat' }, h('summary', { text: 'Deschide interfața acestui loc' }), deCopiat(l.comanda)) : null]);
+      });
+    }).catch(function (e) { golește(main); adauga(main, h('p', { clasa: 'anunt rau', text: e.message })); });
+    return main;
   }
 
   function capitolOperational() {
@@ -439,11 +490,17 @@
       buton.disabled = true;
       adauga(rezultat, h('p', { clasa: 'lucreaza', text: 'Lucrează… (pornit la ' + new Date(a.l.inceput).toTimeString().slice(0, 8) + '). Poți să te uiți prin alte capitole; răspunsul apare aici.' }));
     } else if (a && a.l.stare === 'gata') {
+      var asteapta = a.l.asteapta || [];
       adauga(rezultat, [
         h('h4', { text: 'Răspunsul' + (numeRol ? ' lui ' + numeRol : '') }),
-        h('div', { clasa: 'raspuns', text: a.l.text }),
+        h('div', { clasa: 'raspuns' }, formatat(a.l.text)),
+        asteapta.length ? h('div', { clasa: 'asteapta-acord' },
+          h('h4', { text: 'Așteaptă acordul tău (' + asteapta.length + ')' }),
+          h('p', { clasa: 'context', text: 'Drepturile tale cer acordul pentru acestea, iar din pagină nu ți-l poate cere nimeni: n-au trecut. Continuă sesiunea în chat; acolo aplicația îți cere acordul.' }),
+          h('ul', {}, asteapta.map(function (x) { return h('li', {}, h('code', { text: x.unealta }), x.ce ? ' · ' + x.ce : ''); })),
+          a.l.continua ? deCopiat(a.l.continua) : null) : null,
         h('p', { clasa: 'context', text: (a.l.cost != null ? 'Costul: ' + a.l.cost.toFixed(2) + ' $' : 'Costul nu se știe') + (a.l.refuzate && a.l.refuzate.length ? ' · uneltele refuzate: ' + a.l.refuzate.join(', ') : '') }),
-        a.l.continua ? [h('p', { clasa: 'context', text: 'Continui sesiunea în chat cu:' }), deCopiat(a.l.continua)] : null,
+        a.l.continua && !asteapta.length ? [h('p', { clasa: 'context', text: 'Continui sesiunea în chat cu:' }), deCopiat(a.l.continua)] : null,
       ]);
     } else if (a && a.l.stare === 'eroare') {
       adauga(rezultat, h('p', { clasa: 'anunt rau', text: a.l.mesaj }));
@@ -562,7 +619,7 @@
     if (stare.cautare) adauga(main, rezultateCautare(stare.cautare));
     else {
       main.appendChild(h('h2', { text: cap2.titlu }));
-      adauga(main, { taskuri: capitolTaskuri, operational: capitolOperational, crestere: capitolCrestere, jurnal: capitolJurnal, roluri: capitolRoluri }[stare.capitol]());
+      adauga(main, { taskuri: capitolTaskuri, activitate: capitolActivitate, operational: capitolOperational, crestere: capitolCrestere, jurnal: capitolJurnal, roluri: capitolRoluri }[stare.capitol]());
     }
     if (stare.inst.erori.length) main.appendChild(h('details', { clasa: 'erori' }, h('summary', { text: 'Fișiere pe care programul nu le-a putut citi: ' + stare.inst.erori.length }), h('ul', {}, stare.inst.erori.map(function (x) { return h('li', { text: x.cale + ': ' + x.mesaj }); }))));
     deseneazaPanou();

@@ -2,8 +2,9 @@
 // Cele două cereri ale interfeței care pornesc un model (pachetul 17), și costul lor:
 //
 // 1. Sesiunea rolului pe un element: rolul pornește în loc, pe elementul ales de om, cu textul omului, cu aceleași
-//    drepturi ca o sesiune a omului (setările locului și ale omului, modul „auto”). Ce scrie trece prin comenzile
-//    programului, ca în chat; răspunsul se vede în pagină, iar sesiunea se poate continua în chat (`claude --resume`).
+//    drepturi ca o sesiune a omului (setările locului și ale omului, modul „auto”), și își scrie nota ca orice sesiune.
+//    Ce e la „întreabă” în drepturile omului nu trece din pagină (omul nu e acolo să-și dea acordul): se arată în
+//    pagină, cu comanda de continuat în chat (`claude --resume`), unde aplicația îi cere acordul (pachetul 19).
 //    Nu e o rulare: rularea e doar cea autonomă (§3); aceasta e o sesiune a omului cu agentul.
 // 2. Bagheta, din v1 (`punte/bagheta.js`, testele din `tests/punte-bagheta.test.js`): un text rescris de un model
 //    mic, ca propunere pe care omul o acceptă sau nu: „mai clar”, „pașii din text”, „gata când”. Fără unelte, fără
@@ -139,11 +140,51 @@ function textSesiune({ om, element, text }) {
     String(text || '').replace(/<{3,}|>{3,}/g, (m) => m.slice(0, 2)) || '(nimic în plus: lucrează la element)',
     '>>>',
     '',
-    `Lucrezi ca într-o sesiune cu ${om.nume}, dar el nu-ți poate răspunde în timpul lucrului: fă ce se poate fără întrebări și scrie doar prin comenzile programului (task.js, caz.js, jurnal.js, proiect.js). La sfârșit spune-i, în câteva rânduri, ce ai făcut și ce are de hotărât el.`,
+    `Lucrezi ca într-o sesiune cu ${om.nume}, după regulile locului (AGENTS.md), inclusiv nota sesiunii. El nu-ți poate răspunde în timpul lucrului: fă ce se poate fără întrebări. Ce cere acordul lui (o unealtă refuzată aici) nu ocolești: spune-i ce ai vrut să faci, iar el continuă sesiunea în chat, unde aplicația îi cere acordul. La sfârșit spune-i, în câteva rânduri, ce ai făcut și ce are de hotărât el.`,
   ].join('\n');
 }
 
 const argumenteSesiune = ({ rol, model }) => ['-p', '--output-format', 'json', '--permission-mode', 'auto', ...(rol ? ['--agent', rol] : []), ...(model ? ['--model', model] : [])];
+
+// ---------- Ce așteaptă acordul omului ----------
+// Regulile „întreabă” ale locului și ale omului (`.claude/settings*.json` ale locului, scrise din `drepturi.yaml`, și
+// setările de utilizator). În `-p` nu are cine să-și dea acordul, deci unealta e refuzată; o despărțim de cele refuzate
+// de tot, ca pagina să spună „continuă în chat”.
+function reguliIntreaba(loc) {
+  const acasa = process.env.FOUNDEROS_CLAUDE_HOME || path.join(os.homedir(), '.claude');
+  const r = [];
+  for (const f of [path.join(loc, '.claude', 'settings.json'), path.join(loc, '.claude', 'settings.local.json'), path.join(acasa, 'settings.json')]) {
+    try { const s = JSON.parse(fs.readFileSync(f, 'utf8')); r.push(...((s.permissions && s.permissions.ask) || []).filter((x) => typeof x === 'string')); } catch { /* fără fișier */ }
+  }
+  return [...new Set(r)];
+}
+const glob = (s) => new RegExp(`^${String(s).replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`);
+// O regulă „Unealta” sau „Unealta(ce)”; la shell, „ce” e comanda, cu „:*” pentru orice continuare.
+function potriveste(regula, refuz) {
+  const m = /^([^()]+)(?:\((.*)\))?$/.exec(String(regula).trim());
+  if (!m || !glob(m[1]).test(refuz.tool_name)) return false;
+  if (m[2] === undefined || m[2] === '*' || m[2] === '') return true;
+  const cmd = refuz.tool_input && typeof refuz.tool_input.command === 'string' ? refuz.tool_input.command.trim() : null;
+  if (cmd === null) return true;
+  return m[2].endsWith(':*') ? cmd.startsWith(m[2].slice(0, -2)) : cmd === m[2];
+}
+// Ce a vrut să facă unealta, pe scurt, pentru om.
+function peScurt(refuz) {
+  const i = refuz.tool_input || {};
+  const t = typeof i.command === 'string' ? i.command : Object.entries(i).filter(([, v]) => typeof v === 'string' || typeof v === 'number').map(([k, v]) => `${k}: ${v}`).join(', ');
+  return curat(t, 200);
+}
+function desparteRefuzurile(loc, refuzuri) {
+  const reguli = reguliIntreaba(loc);
+  const asteapta = [];
+  const refuzate = [];
+  for (const d of refuzuri || []) {
+    if (!d || typeof d.tool_name !== 'string') continue;
+    if (reguli.some((x) => potriveste(x, d))) asteapta.push({ unealta: d.tool_name, ce: peScurt(d) });
+    else refuzate.push(d.tool_name);
+  }
+  return { asteapta, refuzate: [...new Set(refuzate)] };
+}
 
 // Rolul care lucrează pe un element: cel cerut; altfel al activității taskului, al activității, rolul însuși.
 function rolulElementului(inst, e) {
@@ -179,14 +220,14 @@ function creeazaSesiuni({ loc, om, exe = null, timeoutMs = 10 * 60 * 1000, acum 
     if (r && !areAgent(loc, r)) throw eroare('indisponibil', `Rolul „${r}” nu are încă agent în acest loc (e pregătit, n-are agent sau n-a pornit nicio sesiune de când s-a schimbat fișa).`, 'rol');
     const model = modele(loc).sesiune;
     const id = crypto.randomBytes(6).toString('hex');
-    const l = { id, element, rol: r, model, stare: 'lucreaza', inceput: acum().toISOString(), text: null, cost: null, sesiune: null, refuzate: [], mesaj: null };
+    const l = { id, element, rol: r, model, stare: 'lucreaza', inceput: acum().toISOString(), text: null, cost: null, sesiune: null, refuzate: [], asteapta: [], mesaj: null };
     lucrari.set(id, l);
     if (lucrari.size > 20) lucrari.delete(lucrari.keys().next().value);
     curenta = id;
     apel({ exe, args: argumenteSesiune({ rol: r, model }), cwd: loc, env: mediuCurat({ FOUNDEROS_OM: om.id }), text: textSesiune({ om, element: e, text }), timeoutMs })
       .then((j) => {
         Object.assign(l, { stare: 'gata', text: String(j.result).trim(), cost: Number.isFinite(j.total_cost_usd) ? j.total_cost_usd : null, sesiune: j.session_id || null,
-          refuzate: (j.permission_denials || []).map((d) => d.tool_name), modele: Object.keys(j.modelUsage || {}) });
+          ...desparteRefuzurile(loc, j.permission_denials), modele: Object.keys(j.modelUsage || {}) });
         scrieApasare(loc, { fel: 'sesiune', om: `om:${om.id}`, element, model: model || (l.modele[0] || null), cost: l.cost, rezumat: `${r ? `rolul ${r}` : 'fără rol'}; ${l.text}` });
       })
       .catch((err) => Object.assign(l, { stare: 'eroare', mesaj: err.message }))
@@ -275,6 +316,6 @@ function creeazaBagheta({ loc, om, exe = null, dir = DIR_BAGHETA, timeoutMs = 60
 }
 
 module.exports = {
-  modele, scrieApasare, apasari, apasarileLunii, textSesiune, argumenteSesiune, rolulElementului, creeazaSesiuni,
+  modele, scrieApasare, apasari, apasarileLunii, textSesiune, argumenteSesiune, rolulElementului, creeazaSesiuni, reguliIntreaba, potriveste, desparteRefuzurile,
   CERERI, mesajBagheta, argumenteBagheta, pasiDin, valideazaBagheta, creeazaBagheta, MODEL_BAGHETA,
 };

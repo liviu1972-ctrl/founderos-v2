@@ -1,5 +1,9 @@
 # Istoricul interfeței de bază
 
+## 1.2.0, 12 nov. 2026
+
+Pachetul 19: răspunsul agentului se arată formatat (titluri, liste, tabele, **tare**, cod), fără semnele Markdown; ce așteaptă acordul omului (regulile „întreabă” din drepturile lui) se arată separat, cu comanda de continuat în chat; capitolul „Activitatea mea”, peste toate locurile omului de pe calculator, doar citire.
+
 ## 1.1.0, 12 nov. 2026
 
 Pe contractul 1.2 (pachetul 17): sesiunea rolului pe un task, din pagină, cu răspunsul, costul și comanda de continuare în chat; bagheta („mai clar”, „pașii din text”, „gata când”), ca propunere; rulările autonome și fișa întreagă la Roluri; fișierele cazului; „te așteaptă”; căutarea în pagină; butonul „copiază”; recitirea la 30 de secunde, care nu desenează peste o ciornă; lățimea de telefon.

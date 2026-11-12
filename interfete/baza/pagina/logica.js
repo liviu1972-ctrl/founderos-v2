@@ -194,6 +194,73 @@
       .map(function (a) { return { ref: a.ref, text: a.tip === 'rol' ? a.nume + (a.titlu ? ' (' + a.titlu + ')' : '') : a.nume }; });
   }
 
+  // Răspunsul agentului e Markdown (pachetul 19): îl desfacem în blocuri și bucăți de rând, pe care pagina le
+  // construiește cu textContent (fără HTML din date). Doar ce scrie un agent de obicei: titluri, liste, paragrafe,
+  // cod, tabele, **tare**, *cursiv*, `cod`.
+  // (fără „_cursiv_”: ar strica numele tehnice ca `de_facut` scrise fără cod)
+  var INLINE = /(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(\*[^*\s][^*\n]*\*)/g;
+  function inline(s) {
+    var r = [];
+    var la = 0;
+    var m;
+    INLINE.lastIndex = 0;
+    while ((m = INLINE.exec(s))) {
+      if (m.index > la) r.push({ fel: 'text', text: s.slice(la, m.index) });
+      if (m[1]) r.push({ fel: 'cod', text: m[1].slice(1, -1) });
+      else if (m[2]) r.push({ fel: 'tare', text: m[2].slice(2, -2) });
+      else r.push({ fel: 'cursiv', text: m[3].slice(1, -1) });
+      la = INLINE.lastIndex;
+    }
+    if (la < s.length) r.push({ fel: 'text', text: s.slice(la) });
+    return r;
+  }
+  var LISTA = /^\s*([-*•+]|\d+[.)])\s+(?:\[([ xX])\]\s+)?(.*)$/;
+  function markdown(text) {
+    var linii = String(text || '').replace(/\r\n?/g, '\n').split('\n');
+    var blocuri = [];
+    var par = null;
+    var lista = null;
+    var inchide = function () { par = null; lista = null; };
+    for (var i = 0; i < linii.length; i++) {
+      var l = linii[i];
+      if (/^\s*```/.test(l)) {
+        inchide();
+        var cod = [];
+        for (i++; i < linii.length && !/^\s*```/.test(linii[i]); i++) cod.push(linii[i]);
+        blocuri.push({ fel: 'cod', text: cod.join('\n') });
+        continue;
+      }
+      if (!l.trim()) { inchide(); continue; }
+      var t = /^\s*(#{1,6})\s+(.*)$/.exec(l);
+      if (t) { inchide(); blocuri.push({ fel: 'titlu', nivel: t[1].length, rand: inline(t[2].replace(/\s#+\s*$/, '')) }); continue; }
+      if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)) { inchide(); blocuri.push({ fel: 'linie' }); continue; }
+      if (/^\s*\|.*\|\s*$/.test(l)) {
+        inchide();
+        var randuri = [];
+        for (; i < linii.length && /^\s*\|.*\|\s*$/.test(linii[i]); i++) {
+          if (/^\s*\|[\s:|-]+\|\s*$/.test(linii[i])) continue;
+          randuri.push(linii[i].trim().slice(1, -1).split('|').map(function (c) { return inline(c.trim()); }));
+        }
+        i--;
+        blocuri.push({ fel: 'tabel', randuri: randuri });
+        continue;
+      }
+      var li = LISTA.exec(l);
+      if (li) {
+        var ordonata = /\d/.test(li[1]);
+        if (!lista || lista.ordonata !== ordonata) { par = null; lista = { fel: 'lista', ordonata: ordonata, elemente: [] }; blocuri.push(lista); }
+        lista.elemente.push({ bifa: li[2] ? li[2] !== ' ' : null, rand: inline(li[3]) });
+        continue;
+      }
+      if (lista && /^\s+\S/.test(l)) { var ult = lista.elemente[lista.elemente.length - 1]; ult.rand = ult.rand.concat([{ fel: 'text', text: ' ' }], inline(l.trim())); continue; }
+      lista = null;
+      if (/^\s*>\s?/.test(l)) l = l.replace(/^\s*>\s?/, '');
+      if (!par) { par = { fel: 'paragraf', randuri: [] }; blocuri.push(par); }
+      par.randuri.push(inline(l.trim()));
+    }
+    return blocuri;
+  }
+
   // Textul cu care omul deschide lucrul în chat la un task asistat.
   function textPentruChat(t) { return 'Lucrăm la taskul „' + t.titlu + '” (' + t.id + ').'; }
 
@@ -203,6 +270,6 @@
     procesulCazului: procesulCazului, activitateaTaskului: activitateaTaskului, felulTaskului: felulTaskului, contextTask: contextTask,
     taskurileLui: taskurileLui, proceseleRolului: proceseleRolului, cazurileProcesului: cazurileProcesului, diferente: diferente,
     despreCe: despreCe, responsabili: responsabili, textPentruChat: textPentruChat,
-    teAsteapta: teAsteapta, cauta: cauta, rularileRolului: rularileRolului, amprenta: amprenta,
+    teAsteapta: teAsteapta, cauta: cauta, rularileRolului: rularileRolului, amprenta: amprenta, markdown: markdown, inline: inline,
   };
 }));

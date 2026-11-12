@@ -15,6 +15,7 @@
 //   POST /server/sesiune, GET /server/sesiune/<id>   sesiunea rolului pe un element, cu textul omului (pachetul 17)
 //   POST /server/bagheta                   o propunere de text: „mai clar”, „pașii din text”, „gata când” (v1)
 //   POST /server/sincronizare              aduce și trimite, fără să salveze lucrul altor sesiuni
+//   GET  /server/activitate                activitatea mea peste toate locurile omului, doar citire (pachetul 19)
 //   POST /server/opreste                   oprirea curată, cu jetonul din fișierul de stare (nu cu cheia paginii)
 //   GET  /server/sanatate
 //   GET  /, /<fișier>                      pagina interfeței
@@ -29,6 +30,7 @@ const { omulDeAici } = require('./om');
 const { ID } = require('./structura');
 const { creeazaSesiuni, creeazaBagheta } = require('./sesiune-interfata');
 const { sincronizeaza } = require('./sincronizare');
+const { activitatea } = require('./activitate');
 
 const SERVICIU = 'founderos-interfata';
 const PORT = 3230;
@@ -163,6 +165,8 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
     // Recitirea (pachetul 17): aduce ce au trimis colegii și trimite ce s-a scris aici, fără să salveze lucrul altor
     // sesiuni (`cuSalvare: false`); cel mult o dată la 15 secunde.
     if (req.method === 'POST' && p === '/server/sincronizare') return trimite(res, 200, sincronizeazaAcum());
+    // Activitatea mea peste toate locurile omului de pe acest calculator (pachetul 19), doar citire.
+    if (req.method === 'GET' && p === '/server/activitate') return trimite(res, 200, activitatea(loc, eu));
     return trimite(res, 404, eroare('inexistent', 'Nu există.'));
   }
 
@@ -185,7 +189,13 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
   });
   return {
     server, loc, interfata, om: eu, cheie,
+    // La pornire, locul se aduce la zi înainte să se arate ceva (pachetul 19): cât serverul unui om a fost oprit,
+    // clona lui a rămas în urmă. Fără salvarea lucrului altora, ca la recitire.
+    laPornire: null,
     porneste() {
+      this.laPornire = sincronizeazaAcum(true);
+      ultimaSincronizare = 0; // prima recitire a paginii nu așteaptă pauza de 15 s
+
       return new Promise((rezolva, respinge) => {
         server.once('error', respinge);
         server.listen(port, '127.0.0.1', () => { port = server.address().port; rezolva(`http://127.0.0.1:${port}/`); });

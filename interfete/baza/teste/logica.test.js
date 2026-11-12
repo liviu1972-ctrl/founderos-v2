@@ -93,3 +93,23 @@ test('rulările unui rol și amprenta instantaneului (recitirea la 30 de secunde
   const schimbat = { ...inst, elemente: inst.elemente.map((e, i) => (i === 1 ? { ...e, versiune: (e.versiune || 0) + 1 } : e)) };
   assert.notStrictEqual(L.amprenta(inst), L.amprenta(schimbat));
 });
+
+test('răspunsul agentului (pachetul 19): Markdown desfăcut în blocuri, fără semne rămase; HTML-ul din text rămâne text', () => {
+  const b = L.markdown('## Ce am făcut\n\nAm bifat **doi pași** și am scris `task.js`.\nRândul doi, *cursiv*.\n\n- primul\n- [x] al doilea\n  continuat\n1. unu\n2. doi\n\n| Pas | Cine |\n|---|---|\n| bifat | **Hobbs** |\n\n```\ncod <b>\n```\n<script>x</script>');
+  assert.deepStrictEqual(b.map((x) => x.fel), ['titlu', 'paragraf', 'lista', 'lista', 'tabel', 'cod', 'paragraf']);
+  assert.deepStrictEqual(b[0].rand, [{ fel: 'text', text: 'Ce am făcut' }]);
+  assert.deepStrictEqual(b[1].randuri[0].map((x) => x.fel), ['text', 'tare', 'text', 'cod', 'text']);
+  assert.strictEqual(b[1].randuri[0][1].text, 'doi pași');
+  assert.deepStrictEqual(b[1].randuri[1][1], { fel: 'cursiv', text: 'cursiv' });
+  assert.deepStrictEqual([b[2].ordonata, b[2].elemente.length, b[2].elemente[1].bifa], [false, 2, true]);
+  assert.strictEqual(b[2].elemente[1].rand.map((x) => x.text).join(''), 'al doilea continuat');
+  assert.deepStrictEqual([b[3].ordonata, b[3].elemente.length], [true, 2]);
+  assert.deepStrictEqual(b[4].randuri.length, 2, 'rândul de separare nu e rând');
+  assert.deepStrictEqual(b[4].randuri[1][1], [{ fel: 'tare', text: 'Hobbs' }]);
+  assert.strictEqual(b[5].text, 'cod <b>');
+  assert.deepStrictEqual(b[6].randuri[0], [{ fel: 'text', text: '<script>x</script>' }]);
+  const tot = JSON.stringify(b);
+  assert.ok(!/\*\*|`/.test(tot), 'niciun ** sau ` rămas');
+  assert.deepStrictEqual(L.inline('starea de_facut_azi rămâne'), [{ fel: 'text', text: 'starea de_facut_azi rămâne' }]);
+  assert.deepStrictEqual(L.markdown(''), []);
+});

@@ -458,7 +458,7 @@ Tot ce se poate face doar cu Liviu. Hotărârea lui (11 nov.): ce cere al doilea
 - [x] Sesiunea rolului pe un element și bagheta din v1, cu modelul din `loc.yaml` și costul în raportul lunar: pe viu în Zefir (Hobbs pe taskul Lalea, 0,41 $; bagheta „pașii din text”, 0,0004 $, cinci pași în checklist)
 - [x] „Te așteaptă”, căutarea în pagină, „copiază”, recitirea la 30 de secunde, oprirea curată pe Windows, lățimea de telefon: pe viu în Zefir
 - [x] Doi oameni deodată în interfață (Liviu în `C:ounderos`, Ioana în `C:ounderos-b`, cu un „GitHub” local): taskul Ioanei ajunge la Liviu în „te așteaptă”; schimbarea ei apare la Liviu ca avertisment peste ciornă, apoi ca conflict ales de el
-- [ ] Activitatea mea peste toate locurile omului (din v1, `activitate.js`): deschis, hotărârea arhitectului (17)
+- [x] Hotărârile la raportul 17 (12 nov., pachetul 19, raportul 19): sincronizarea serverului, compatibilitatea 1.x/1.y și modul „auto” rămân; regula „o versiune mică a contractului doar adaugă” în §13. Ce e la „întreabă” se arată în pagină cu comanda de continuat în chat; sesiunea rolului își scrie nota; răspunsul formatat; pornirea aduce locul la zi; „Activitatea mea” peste toate locurile omului, doar citire (din v1, `punte/activitate.js`). Pe viu în Zefir, în browser
 - [ ] 👤 Liviu deschide interfața de bază pe un loc al lui (pașii din raportul 17)
 - [ ] S17: un om netehnic dă un task unui rol din interfață
 

@@ -69,6 +69,12 @@ function deschideBrowser(url, { lanseaza = spawn, timeoutMs = 10000 } = {}) {
   });
 }
 
+// Ce s-a întâmplat cu locul la pornire, înainte de prima pagină (pachetul 19).
+const LA_PORNIRE = {
+  sincronizat: 'Am adus locul la zi de pe GitHub înainte de pornire.',
+  'la-zi': 'Locul era deja la zi cu GitHub.',
+  offline: 'GitHub nu răspunde acum: pagina arată ce e pe acest calculator; recitirea încearcă din nou.',
+};
 async function porneste(a, { deschide = deschideBrowser, scrie = (t) => process.stdout.write(t) } = {}) {
   const loc = path.resolve(a.loc || process.cwd());
   const port = a.port || S.PORT;
@@ -92,6 +98,7 @@ async function porneste(a, { deschide = deschideBrowser, scrie = (t) => process.
   curataDupa = curata;
   scrie([
     `Interfața „${serv.interfata.nume}” (${serv.interfata.id} ${serv.interfata.versiune}) pentru ${path.basename(loc)}: ${url}`,
+    ...(LA_PORNIRE[serv.laPornire && serv.laPornire.rezultat] ? [LA_PORNIRE[serv.laPornire.rezultat]] : []),
     `Omul de la calculator: ${serv.om}. Tot ce se scrie din interfață se scrie în numele omului de la calculator.`,
     'Serverul ascultă doar pe acest calculator (127.0.0.1). Rămâne pornit cât e deschisă fereastra; se oprește cu Ctrl+C sau cu: node interfata.js opreste',
     '',
