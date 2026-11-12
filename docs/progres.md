@@ -18,7 +18,7 @@ Ce e de făcut și ce s-a făcut, după [specificație](specificatie.md). Un sin
 Trei lucruri, trei liste. Se lucrează la una odată, în ordinea de mai jos.
 
 - **founderOS** e frameworkul: ce se instalează la o firmă nouă (programul, șabloanele unui loc, regulile de lucru). „v2” e doar versiunea. Se probează în locul de probă (`C:\founderos\firme\proba`) și pe locuri făcute de la zero, nu în LiviuOS sau Yobi.
-- **Pachetele de roluri** sunt rolurile prefabricate (`C:\dev\founderos-pachete`). Se instalează peste founderOS.
+- **Pachetele de roluri** sunt rolurile prefabricate, făcute în locul pachetelor (`C:\founderos\organizatii\pachete`, din 12 nov.; înainte `C:\dev\founderos-pachete`). Se instalează peste founderOS.
 - **Locurile** sunt implementările: LiviuOS, YobiOS, apoi JocOS și Cartobello. Trec pe founderOS după ce frameworkul e gata.
 
 Probele pe viu le face sesiunea de construcție, în sesiuni fără om (`claude -p`), cu aceleași unelte pe care le are omul (hotărârea lui Liviu, 11 nov. seara). Lui Liviu îi rămâne doar ce nu se poate face altfel: un cont, o legătură la un serviciu, un calculator sau un telefon al lui.
@@ -104,7 +104,8 @@ Starea (12 nov., noaptea): 234 de teste trec. Totul e pe `main` și instalat în
 - [~] **Instalarea la o organizație nouă** (S18): ghidul e în [instalare.md](instalare.md); urmat întocmai pe 12 nov. pentru „Atelierul Nord” (`C:\founderos\organizatii\atelier-nord`, fără GitHub), în sesiuni fără om: locul a ieșit din comandă, sesiunea l-a descris gol, cu rolurile personale lângă el. Pe același loc au trecut pe viu S27 (două taskuri fără caz și fără proiect), S1 (rolul Scotty, făcut din chat, răspunde pe nume), S2 (vocea schimbată în fișă se vede în sesiunea următoare) și S32 (procesul „Livrarea”, cu activități fără pași: taskuri fără checklist, închise cu rezultat, cazul închis). Rămâne: pasul cu repo-ul pe GitHub și instalarea pe un calculator fără founderOS
 - [ ] **Primirea unui om nou**: ghidul lui scurt și onboardingul făcut de asistent (procedura din v1)
 - [ ] **Al doilea om într-o firmă**, pe ce a rămas neprobat: schimbarea titularului (S16), un om nu are nimic dintr-o firmă în care nu e membru (S15), același răspuns al unui rol pentru doi oameni (S12), un rol personal cu aceiași conectori în două firme (S13), corectura unui om ajunsă în caiet și văzută de celălalt (S14)
-- [ ] **Pachetele pe alt calculator**: rolul prefabricat se aduce la zi de pe GitHub, nu doar de pe același calculator
+- [~] **Rețeta pachetelor de rol** (12 nov., pachetul 04b; S35): `pachet.js nou | verifica | publica | lista` (`nucleu/pachete.js`, 7 teste noi); organizațiile iau doar versiuni publicate (tag `<id>-<versiune>`); formularele organizației în `pachet.yaml`; lista schimbărilor în `rol/schimbari.md`, istoricul de formă în `istoric.md`. Locul pachetelor e `C:\founderos\organizatii\pachete` (organizație), cu rolul `autor-pachete` și procesele `pachet-nou`, `schimbarea-retetei`, `verificarea-cartilor`; rețeta în `reteta/`. Sursa refăcută în locul de probă.
+- [ ] **Pachetele pe alt calculator**: rolul prefabricat se aduce la zi de pe GitHub, nu doar de pe același calculator (tagurile se aduc cu `git fetch --tags`; nerulat cu un remote)
 - [ ] **Conectorii într-o rulare fără om**: calea sigură (reîncercare, server local sau sarcina programată a aplicației)
 - [ ] **Rutina lunară de securitate**
 - [ ] **Telefonul**: pornirea și urmărirea unei sesiuni, cum se dau acordurile
@@ -115,10 +116,10 @@ Starea (12 nov., noaptea): 234 de teste trec. Totul e pe `main` și instalat în
 
 ## Lista 2. Pachetele de roluri
 
-- [~] **`ssm-su`**, versiunea 1.3.1, cu 27 de cărți. Probat pe viu: instalarea, pornirea, răspunsul din lege, aducerea la zi la pornirea sesiunii și, din 11 nov. seara, cartea venită schimbată de la sursă (mai jos).
+- [~] **`ssm-su`**, versiunea 3.0.0 (12 nov.: pe rețeta 1, trece `pachet.js verifica`, publicată ca tag `ssm-su-3.0.0`; locul de probă a trecut singur de la 2.0.0, cu `firma.md` neatins de loc înlocuit de `organizatia.md`), cu 27 de cărți. Probat pe viu: instalarea, pornirea, răspunsul din lege, aducerea la zi la pornirea sesiunii și, din 11 nov. seara, cartea venită schimbată de la sursă (mai jos).
 - [x] Cartea schimbată, cap-coadă (11 nov. seara, pe o copie a pachetului): la sursă, `carti.js verifica` a prins pe Portalul Legislativ că o carte diferă de forma la zi, a pus textul nou și a numit articolul (26); celelalte 26 de cărți, neschimbate. În locul de probă, rolul a trecut singur la versiunea nouă și a primit `schimbari: de-citit`. Rolul a citit jurnalul schimbărilor, a verificat articolul în carte, a recalculat termenul din evidență (din 10 iunie 2027 în 10 decembrie 2026), a pus semnul, a notat în caiet și a scos marcajul. **Reparat după probă:** la prima încercare rolul n-a pornit de la jurnal, fiindcă harta încărcată la pornire era cea de dinaintea aducerii la zi; acum i-o spun sertarele rolului (`rol.js`), primul rând.
 - [ ] Repo privat pe GitHub pentru pachete (ține de „pachetele pe alt calculator” din lista 1)
-- [ ] Verificarea cărților pusă pe ceas la sursă (azi e o comandă)
+- [~] Verificarea cărților pusă pe ceas la sursă: procesul lunar `verificarea-cartilor` al locului pachetelor, autonom, cu unealta `verifica-carti` (12 nov.; vine în probă, nerulat încă pe viu)
 - [ ] Rutina lunară a rolului, scoasă din probă
 - [ ] Actele care lipsesc din bibliotecă și țin marcaje „de verificat” (lista e în rândul „Rolul SSM”, la F5)
 - [ ] De ținut minte, nu se face acum: rolul de consilier juridic, la sursa pachetelor

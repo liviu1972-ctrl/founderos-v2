@@ -267,14 +267,7 @@ Se scrie odată cu rescrierea programului: `contract/founderos.d.ts`, `exemple.j
 
 ## 10. Observații pentru versiunea următoare a metodologiei
 
-De dus Mădălinei; nu blochează nimic.
-
-1. „Sistem operațional” are două sensuri: definiția Organizației și unul dintre cele trei sisteme.
-2. Rolul, Procedura și Responsabilul sunt folosite, dar nu sunt definite.
-3. Nu spune cine răspunde de un caz cap-coadă.
-4. Nu spune dacă există task fără proces și fără proiect. founderOS îl permite.
-5. La Jurnalul Operațional e scrisă doar ierarhia Sistemului de Creștere.
-6. Codurile de nivel (punctul 2 de aici) și Partea IV (punctul 4 de aici).
+Mutate pe 12 nov. în [recomandările pentru metodologia 1.3](recomandari-metodologie-v1.3.md), cu data și motivul fiecăreia; acolo se adaugă și cele noi.
 
 ## 11. Ce s-a hotărât
 
