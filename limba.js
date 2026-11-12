@@ -236,4 +236,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { verificaText, incarcaTicuri, incarcaForme, textDeVerificat, CATALOG_TICURI, GHID };
+module.exports = { verificaText, incarcaTicuri, incarcaForme, GHID };

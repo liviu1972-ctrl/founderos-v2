@@ -75,4 +75,4 @@ function citeste(loc, rel) {
   return { date: eHarta(date) ? date : {}, corp: curataCorp(corp) };
 }
 
-module.exports = { compune, scrie, citeste, val, curataCorp };
+module.exports = { compune, scrie, citeste, val };

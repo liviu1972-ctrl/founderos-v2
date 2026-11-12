@@ -589,6 +589,6 @@ function stari(loc, { acum = new Date() } = {}) {
 
 module.exports = {
   FERESTRE, IMPLICITE, hash, cheieZi, cadenta, locurile, politica, calculatorul, omulProcesului, citesteProcese, verifica,
-  randuri, rezultate, scrieRand, pauzaDupaEsecuri, calendar, stareaProcesului, liniste, codProiect, lacat, scadente,
+  randuri, rezultate, scrieRand, pauzaDupaEsecuri, calendar, liniste, codProiect, lacat, scadente,
   incepe, incheie, reia, stari, LIMITA_ATINSA, LIMITA_SPUSA,
 };

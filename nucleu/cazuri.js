@@ -284,4 +284,4 @@ function anuleaza(loc, id, { explicatie } = {}, A) {
   });
 }
 
-module.exports = { deschide, dupaInchidere, verificaSubprocese, inchide, anuleaza, toate, gaseste, ilizibile, sirul, cheie, ORDINE, STARI };
+module.exports = { deschide, dupaInchidere, verificaSubprocese, inchide, anuleaza, toate, gaseste, ilizibile, cheie, ORDINE, STARI };

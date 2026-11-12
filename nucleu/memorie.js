@@ -363,4 +363,4 @@ function rolulCunoasterii(loc, fel) {
   return ids.find((id) => fs.existsSync(path.join(loc, cale.fisa(id)))) || null;
 }
 
-module.exports = { instaleazaConsolidarea, rolulCunoasterii, fara, radacina, termeni, cauta, stareaNotei, sertare, preferinte, fireActive, verificaStare, ultimaConsolidare, deLaConsolidare };
+module.exports = { instaleazaConsolidarea, rolulCunoasterii, fara, radacina, termeni, cauta, sertare, preferinte, fireActive, verificaStare, ultimaConsolidare, deLaConsolidare };

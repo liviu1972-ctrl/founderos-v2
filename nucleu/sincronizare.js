@@ -138,4 +138,4 @@ function sincronizeaza(loc, { om = 'necunoscut', mesaj = 'Salvare founderOS', ti
   });
 }
 
-module.exports = { sincronizeaza, salveaza, caleVarianta, caleLibera, stareRepo, git };
+module.exports = { sincronizeaza, salveaza, git };

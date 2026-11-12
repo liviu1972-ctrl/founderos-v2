@@ -147,4 +147,4 @@ function inchide(loc, idObs, input = {}, A) {
   });
 }
 
-module.exports = { adauga, lista, analizeaza, inchide, gaseste, ilizibile, FELURI, STARI, STARI_DESCHISE, URMARI, DESPRE, ID_OBSERVATIE };
+module.exports = { adauga, lista, analizeaza, inchide, gaseste, ilizibile, FELURI, STARI, STARI_DESCHISE, URMARI, ID_OBSERVATIE };

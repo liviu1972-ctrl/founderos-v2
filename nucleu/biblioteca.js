@@ -233,4 +233,4 @@ async function verificaCarti(dir, { toate = false, sari = new Set(), ia, zi = az
   return raport;
 }
 
-module.exports = { citesteCarti, eVeche, textCuprins, scrieCuprinsuri, htmlInText, dinPortal, aduceText, textCarte, corpCarte, diferente, adaugaCarte, verificaCarti, amprenta, NU_SUNT_CARTI };
+module.exports = { citesteCarti, eVeche, textCuprins, scrieCuprinsuri, dinPortal, adaugaCarte, verificaCarti, amprenta };
