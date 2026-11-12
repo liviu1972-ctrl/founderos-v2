@@ -25,7 +25,7 @@ function citesteRoluri(loc) {
     .map((nume) => {
       const { date } = frontmatter(fs.readFileSync(path.join(loc, cale.fisa(nume)), 'utf8'));
       // `agent: false`: rol doar al omului (titularul și de ce se ocupă); lipsa câmpului înseamnă că are agent
-      return { id: date.id || nume, dir: nume, nume: date.personaj || date.nume || nume, voce: date.voce || '', functie: date.functie || '', semneaza: date.semneaza || '', seOcupaDe: String(date.se_ocupa_de || '').trim(), titular: date.titular ? String(date.titular) : '', faraAgent: date.agent === false, pregatit: date.stare === 'pregatit', onboarding: date.onboarding === 'de-facut', schimbari: date.schimbari === 'de-citit' };
+      return { id: date.id || nume, dir: nume, nume: date.personaj || date.nume || nume, voce: date.voce || '', functie: date.functie || '', semneaza: date.semneaza || '', seOcupaDe: String(date.se_ocupa_de || '').trim(), titular: date.titular ? String(date.titular) : '', faraAgent: date.agent === false, pregatit: date.stare === 'pregatit', capacitati: (Array.isArray(date.unelte) ? date.unelte : date.unelte ? [date.unelte] : []).map(String), onboarding: date.onboarding === 'de-facut', schimbari: date.schimbari === 'de-citit' };
     });
 }
 

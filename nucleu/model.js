@@ -23,7 +23,8 @@ const STARI_LIVRABIL = ['de_facut', 'in_lucru', 'de_acceptat', 'acceptat', 'anul
 const STARI_LIVRABIL_DESCHISE = ['de_facut', 'in_lucru', 'de_acceptat'];
 // Acțiunile care scot ceva din organizație: o activitate care citește din afară nu le poate avea (ce citește poate
 // fi scris de oricine, iar agentul lucrează fără om de față).
-const TRIMIT_IN_AFARA = ['trimite-email', 'trimite-whatsapp', 'partajeaza'];
+// Acțiunile care trimit în afară, din orice pachet de conector: `trimite-…` și partajarea (§11).
+const { trimiteInAfara: TRIMITE } = require('./conectori');
 const LIMITA_HARTA = 2500;
 
 const eroare = (cod, mesaj) => Object.assign(new Error(mesaj), { cod });
@@ -348,7 +349,7 @@ function verifica(loc) {
       if (!FELURI_DE_LUCRU.includes(a.felDeLucru)) ab(`fel_de_lucru „${a.felDeLucru}”: ${FELURI_DE_LUCRU.join(', ')}`);
       if (a.felDeLucru === 'autonom' && !a.rol) ab('o activitate autonomă are nevoie de un rol, al cărui agent o face');
       if (a.felDeLucru === 'autonom' && f && f.agent === false) ab(`rolul „${a.rol}” nu are agent (agent: false), deci activitatea nu poate fi autonomă`);
-      const trimit = a.unelte.filter((u) => TRIMIT_IN_AFARA.includes(u));
+      const trimit = a.unelte.filter(TRIMITE);
       if (a.citesteDinAfara && trimit.length) ab(`citește din afară, deci nu poate avea în unelte_permise acțiuni care trimit în afară (${trimit.join(', ')})`);
     }
 
@@ -522,5 +523,5 @@ function hartaOrganizatiei(loc) {
 module.exports = {
   macroprocese, divizii, strategii, procese, proces, activitati, activitate, proiecte, proiect, livrabile, livrabil, titular, pregatit,
   verifica, hartaOrganizatiei, versiunea, pasi, desparte, sectiune, faraSectiune, cadenta, minute, declansatorText,
-  FELURI_DE_LUCRU, STARI_PROCES, DECLANSATOARE, FERESTRE, STARI_PROIECT, STARI_PROIECT_DESCHISE, STARI_LIVRABIL, STARI_LIVRABIL_DESCHISE, TRIMIT_IN_AFARA,
+  FELURI_DE_LUCRU, STARI_PROCES, DECLANSATOARE, FERESTRE, STARI_PROIECT, STARI_PROIECT_DESCHISE, STARI_LIVRABIL, STARI_LIVRABIL_DESCHISE, TRIMITE,
 };

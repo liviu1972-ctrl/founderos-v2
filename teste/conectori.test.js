@@ -1,0 +1,270 @@
+'use strict';
+// Conectorii ca pachete (§7, §10): harta acțiunilor din `actiuni.yaml` ale pachetelor, Gmail, Calendar și Drive care
+// vin cu programul, conectorul propriu (verificat, publicat, instalat la om, pornit cu cheile lui), capacitățile
+// cerute de roluri și contul de serviciu al organizației. Din v1: clasificarea pe verbe (`tests/minicrm.test.js`) și
+// cheia-capcană (`tests/sweetprocess.test.js`).
+const temp = require('./temp');
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const http = require('http');
+const path = require('path');
+const { execFileSync, spawn } = require('child_process');
+
+const PROGRAM = path.resolve(__dirname, '..');
+Object.assign(process.env, { GIT_AUTHOR_NAME: 'P', GIT_AUTHOR_EMAIL: 'p@example.com', GIT_COMMITTER_NAME: 'P', GIT_COMMITTER_EMAIL: 'p@example.com' });
+const C = require('../nucleu/conectori');
+const P = require('../nucleu/pachete');
+const { clasifica } = require('../nucleu/verbe');
+const { pentruRulare, reguli, refuzate } = require('../adaptoare/claude/actiuni');
+const publica = require('./publica');
+
+const CAPCANA = 'capcana-registru-k3v9p1';
+
+function scrie(baza, fisiere) {
+  for (const [rel, text] of Object.entries(fisiere)) {
+    fs.mkdirSync(path.dirname(path.join(baza, rel)), { recursive: true });
+    fs.writeFileSync(path.join(baza, rel), text);
+  }
+}
+
+// Serverul unui conector propriu de probă: trei unelte, dintre care una fără acțiune; cere API-ul cu cheia din mediu.
+const SERVER = `'use strict';
+const readline = require('readline');
+const ADRESA = process.env.REGISTRU_ADRESA || '';
+const CHEIA = process.env.REGISTRU_CHEIE || '';
+const UNELTE = [{ name: 'list_orders' }, { name: 'get_order' }, { name: 'export_orders' }].map((u) => ({ ...u, description: u.name, inputSchema: { type: 'object', properties: {} } }));
+const ascunde = (t) => (CHEIA ? String(t).split(CHEIA).join('[cheie ascunsă]') : String(t));
+const scrie = (m) => process.stdout.write(JSON.stringify(m) + '\\n');
+async function raspunde(m) {
+  if (m.method === 'initialize') return { protocolVersion: '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'registru', version: '1' } };
+  if (m.method === 'tools/list') return { tools: UNELTE };
+  if (m.method === 'tools/call') {
+    if (!ADRESA || !CHEIA) return { content: [{ type: 'text', text: 'Lipsește adresa sau cheia.' }], isError: true };
+    const r = await fetch(ADRESA + '/comenzi', { headers: { Authorization: 'Bearer ' + CHEIA } });
+    return { content: [{ type: 'text', text: ascunde(await r.text()) }] };
+  }
+  return {};
+}
+const deschise = new Set();
+readline.createInterface({ input: process.stdin }).on('line', (rand) => {
+  let m; try { m = JSON.parse(rand); } catch { return; }
+  if (m.id == null) return;
+  const p = raspunde(m).then((result) => scrie({ jsonrpc: '2.0', id: m.id, result })).finally(() => deschise.delete(p));
+  deschise.add(p);
+}).on('close', () => { Promise.all(deschise).then(() => process.exit(0)); });
+`;
+
+// Un loc al pachetelor cu un conector propriu (`registru`, capacitatea `comenzi`) și unul de cont (`facturier`).
+function locPachete() {
+  const loc = temp('fos-conectori-');
+  scrie(loc, {
+    'loc.yaml': 'id: pachete\nnume: "Pachetele"\nfel: organizatie\n',
+    'reteta/conventii.yaml': 'reteta: 1\nloc_gol: "[de completat"\nsectiuni:\n  fisa.md: [Ce face, Ce nu face, Limitele cunoscute]\n',
+    'conectori/registru/pachet.yaml': 'id: registru\nfel: conector\nversiune: 0.1.0\nnume: "Registrul de comenzi"\ndescriere: "Comenzile, doar citire."\nreteta: 1\nforma: propriu\nserver: registru\nchei: [REGISTRU_ADRESA, REGISTRU_CHEIE]\ncapacitati: [comenzi]\nal: om\n',
+    'conectori/registru/actiuni.yaml': 'citeste-comenzi: [list_orders, get_order]\n',
+    'conectori/registru/fisa.md': '# Registrul\n\n## Ce face\n\nCitește comenzile.\n\n## Ce nu face\n\nNu scrie.\n\n## Limitele cunoscute\n\nNiciuna știută.\n',
+    'conectori/registru/instalare.md': '# Instalarea\n\n1. `conector.js instaleaza registru`\n2. Cheile în `.env`.\n',
+    'conectori/registru/istoric.md': '# Istoricul\n\n## 0.1.0, prima formă\n',
+    'conectori/registru/server/server.js': SERVER,
+    'conectori/registru/teste/server.test.js': "'use strict';\nrequire('node:test')('serverul există', () => require('node:assert').ok(require('fs').existsSync(require('path').join(__dirname, '..', 'server', 'server.js'))));\n",
+    'conectori/facturier/pachet.yaml': 'id: facturier\nfel: conector\nversiune: 0.1.0\nnume: "Facturierul"\ndescriere: "Facturile."\nreteta: 1\nforma: cont\ncont: "claude.ai Facturier"\ncapacitati: [facturare]\nal: om\n',
+    'conectori/facturier/actiuni.yaml': 'citeste-facturi: [list_invoices]\ntrimite-facturi: [send_invoice]\n',
+    'conectori/facturier/fisa.md': '# Facturierul\n\n## Ce face\n\nx\n\n## Ce nu face\n\nx\n\n## Limitele cunoscute\n\nx\n',
+    'conectori/facturier/instalare.md': '# Instalarea\n\n1. Conectează Facturierul în aplicație.\n',
+    'conectori/facturier/istoric.md': '# Istoricul\n\n## 0.1.0, prima formă\n',
+  });
+  execFileSync('git', ['-C', loc, 'init', '-q', '-b', 'main']);
+  return loc;
+}
+
+const locNou = (cale, nume, fel) => execFileSync('node', [path.join(PROGRAM, 'loc-nou.js'), cale, '--nume', nume, '--fel', fel, '--om', 'liviu', '--nume-om', 'Liviu'], { stdio: 'pipe' });
+
+function asezare() {
+  const radacina = temp('fos-om-conectori-');
+  process.env.FOUNDEROS_CLAUDE_HOME = path.join(radacina, 'profil-claude');
+  process.env.FOUNDEROS_CLAUDE_CONFIG = path.join(radacina, 'claude.json');
+  const personal = path.join(radacina, 'personal');
+  locNou(personal, 'Liviu', 'personal');
+  return { radacina, personal };
+}
+
+test('verbele, din v1 (MiniCRM): citirile, ștergerile și citirile deghizate', () => {
+  for (const n of ['list_todos', 'get_contact', 'search_threads', 'get_payments', 'mcp__x__list_orders']) assert.strictEqual(clasifica(n), 'citire', n);
+  for (const n of ['get_and_delete_contact', 'list_then_update_todos', 'get_and_set_status', 'list_then_complete_todos', 'get_and_tag_contact', 'get_then_reopen_todo', 'get_and_close_deal', 'get_and_untag_contact', 'list_and_update_x']) assert.notStrictEqual(clasifica(n), 'citire', n);
+  assert.strictEqual(clasifica('get_and_delete_contact'), 'stergere');
+  assert.strictEqual(clasifica('delete_contact'), 'stergere');
+  assert.strictEqual(clasifica('delete_draft'), 'stergere', 'delete_draft e ștergere, nu ciornă');
+  assert.strictEqual(clasifica('send_message'), 'trimitere');
+  assert.strictEqual(clasifica('label_message'), 'modificare', 'o etichetă nu trimite');
+  assert.strictEqual(clasifica('get_and_pay'), 'financiar');
+  assert.strictEqual(clasifica('export_orders'), 'export');
+});
+
+test('Gmail, Calendar și Drive vin cu programul ca pachete; harta dă aceleași reguli ca înainte', () => {
+  const ale = C.alProgramului();
+  assert.deepStrictEqual(ale.map((p) => p.id).sort(), ['calendar', 'drive', 'gmail']);
+  for (const p of ale) assert.deepStrictEqual(P.verifica(p.dir), [], p.id);
+  assert.deepStrictEqual(ale.map((p) => [p.id, p.server, p.capacitati.join()]).sort(), [['calendar', 'claude_ai_Google_Calendar', 'calendar'], ['drive', 'claude_ai_Google_Drive', 'fisiere'], ['gmail', 'claude_ai_Gmail', 'email']]);
+  const r = reguli({ intreaba: ['trimite-email', 'partajeaza', 'sterge'], refuza: ['sterge-definitiv'] });
+  assert.deepStrictEqual(r.ask, ['mcp__*__delete_event', 'mcp__*__forward', 'mcp__*__reply', 'mcp__*__send_message', 'mcp__*__share_file', 'mcp__*__trash_file']);
+  assert.deepStrictEqual(r.deny, ['mcp__*__delete_draft', 'mcp__*__delete_label']);
+  assert.deepStrictEqual(reguli({ intreaba: ['trimite-whatsapp'], refuza: [] }).ask, [], 'fără pachet WhatsApp, acțiunea rămâne text: nicio potrivire generică „executa”');
+});
+
+test('verifica: conectorul propriu trece; ce iese din structură se spune', () => {
+  const loc = locPachete();
+  const dir = path.join(loc, 'conectori', 'registru');
+  assert.deepStrictEqual(P.verifica(dir), []);
+  assert.deepStrictEqual(P.verifica(path.join(loc, 'conectori', 'facturier')), []);
+  scrie(dir, {
+    'actiuni.yaml': 'citeste-comenzi: [list_orders, get_and_delete_order, get_order]\nscrie-comenzi: [get_order]\nalta: [create_ghost]\n',
+    'server/ajutor.js': "const _ = require('lodash');\n",
+    'package.json': '{}',
+  });
+  const pr = P.verifica(dir);
+  for (const x of [
+    'actiuni.yaml: „get_and_delete_order” stă la „citeste-comenzi”, dar după nume e o ștergere',
+    'actiuni.yaml: unealta „get_order” stă la două acțiuni (citeste-comenzi, scrie-comenzi)',
+    'server/ajutor.js: folosește „lodash”, care nu e al lui Node: un conector propriu nu are dependențe npm',
+    'package.json: un conector propriu nu are dependențe npm',
+  ]) assert.ok(pr.includes(x), `${x}\n${pr.join('\n')}`);
+  fs.rmSync(path.join(dir, 'server', 'ajutor.js'));
+  fs.rmSync(path.join(dir, 'package.json'));
+  assert.ok(P.verifica(dir).some((x) => x.startsWith('actiuni.yaml: unealta „create_ghost” nu e a serverului')), 'o unealtă din hartă care nu e a serverului');
+  scrie(path.join(loc, 'conectori', 'facturier'), { 'server/server.js': '' });
+  assert.ok(P.verifica(path.join(loc, 'conectori', 'facturier')).includes('server/: un conector de cont nu are server: îl dă aplicația'));
+});
+
+test('nou --fel conector: scheletul locului, cheile după id, un id pentru un singur pachet', () => {
+  const loc = locPachete();
+  scrie(loc, {
+    'reteta/schelet/conector/pachet.yaml': 'id: {{id}}\nfel: conector\nversiune: 0.1.0\nnume: "{{nume}}"\nforma: cont\n',
+    'reteta/schelet/conector/actiuni.yaml': '# [de completat: uneltele]\n',
+    'reteta/schelet/conector-propriu/pachet.yaml': 'id: {{id}}\nfel: conector\nforma: propriu\nchei: [{{CHEIE}}_CHEIE]\n',
+    'reteta/schelet/conector-propriu/server/server.js': '// {{nume}}\n',
+  });
+  const r = P.nou(loc, 'stoc-depozit', { fel: 'conector', forma: 'propriu', nume: 'Stocul' });
+  assert.deepStrictEqual(r.fisiere, ['actiuni.yaml', 'pachet.yaml', 'server/server.js']);
+  assert.match(fs.readFileSync(path.join(loc, 'conectori/stoc-depozit/pachet.yaml'), 'utf8'), /forma: propriu\nchei: \[STOC_DEPOZIT_CHEIE\]/);
+  P.nou(loc, 'banca', { fel: 'conector', nume: 'Banca' });
+  assert.ok(!fs.existsSync(path.join(loc, 'conectori/banca/server')), 'cel de cont n-are server');
+  assert.throws(() => P.nou(loc, 'registru', { fel: 'conector' }), /există deja/);
+  fs.mkdirSync(path.join(loc, 'pachete', 'vanzari'), { recursive: true });
+  assert.throws(() => P.nou(loc, 'vanzari', { fel: 'conector' }), /există deja/, 'id-ul unui pachet de rol nu se ia');
+  assert.throws(() => P.nou(loc, 'altul', { fel: 'conector', forma: 'local' }), /Forma conectorului/);
+});
+
+test('instalarea la om: din versiunea publicată, cu uneltele serverului; neclasificata la „întreabă”, numele întregi', () => {
+  const loc = locPachete();
+  const { personal } = asezare();
+  const dir = path.join(loc, 'conectori', 'registru');
+  assert.throws(() => C.instaleaza({ pachet: dir, personal }), /nu are nicio versiune publicată/);
+  publica(dir);
+  fs.writeFileSync(path.join(dir, 'actiuni.yaml'), 'citeste-comenzi: [list_orders]\n'); // în lucru, nepublicat
+  const p = C.instaleaza({ pachet: dir, personal, azi: '2026-11-12' });
+  const inst = path.join(personal, 'conectori', 'registru');
+  assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(inst, 'pachet.json'), 'utf8')).unelte, ['export_orders', 'get_order', 'list_orders']);
+  assert.match(fs.readFileSync(path.join(inst, 'actiuni.yaml'), 'utf8'), /get_order/, 'versiunea publicată, nu ce e în lucru');
+  assert.strictEqual(p.versiune, '0.1.0');
+  const pachete = C.toate(personal);
+  assert.deepStrictEqual(pachete.map((x) => x.id).sort(), ['calendar', 'drive', 'gmail', 'registru']);
+  const r = reguli({ intreaba: ['trimite-email'], refuza: ['citeste-comenzi'] }, pachete);
+  assert.ok(r.ask.includes('mcp__registru__export_orders'), 'unealta neclasificată merge la „întreabă”, cu numele întreg');
+  assert.ok(r.ask.includes('mcp__*__send_message'), 'Gmail rămâne cu numele generic');
+  assert.deepStrictEqual(r.deny, ['mcp__registru__get_order', 'mcp__registru__list_orders']);
+  assert.ok(!r.ask.concat(r.deny).some((u) => /^mcp__\*__(list_orders|get_order|export_orders)$/.test(u)), 'la cel propriu, nicio potrivire generică');
+  assert.deepStrictEqual(refuzate(['citeste-comenzi'], pachete), ['mcp__registru__get_order', 'mcp__registru__list_orders']);
+  const rulare = pentruRulare(['citeste-comenzi', 'citeste-email'], '/p', { pachete });
+  for (const u of ['mcp__registru__list_orders', 'mcp__registru__get_order', 'mcp__claude_ai_Gmail__search_threads']) assert.ok(rulare.includes(u), u);
+  assert.ok(!rulare.includes('mcp__registru__export_orders'), 'neclasificata nu intră într-o rulare fără om');
+  assert.ok(!pentruRulare(['citeste-comenzi'], '/p').some((u) => u.includes('registru')), 'fără pachetele omului, rularea nu-l are');
+});
+
+test('regulile din aplicație: conectorul instalat de om intră în settings.local.json al fiecărui loc', () => {
+  const loc = locPachete();
+  const { radacina, personal } = asezare();
+  publica(path.join(loc, 'conectori', 'registru'));
+  C.instaleaza({ pachet: path.join(loc, 'conectori', 'registru'), personal });
+  fs.writeFileSync(path.join(personal, 'drepturi.yaml'), 'intreaba: [trimite-email]\nrefuza: [sterge-definitiv]\n');
+  const org = path.join(radacina, 'organizatii', 'proba');
+  locNou(org, 'Proba', 'organizatie');
+  require('../adaptoare/claude/genereaza').genereaza(org);
+  const { permissions: p } = JSON.parse(fs.readFileSync(path.join(org, '.claude', 'settings.local.json'), 'utf8'));
+  assert.ok(p.ask.includes('mcp__registru__export_orders') && p.ask.includes('mcp__*__send_message'), p.ask.join(', '));
+  assert.ok(!p.ask.includes('mcp__registru__list_orders'), 'citirea clasificată trece după modul sesiunii');
+});
+
+test('capacitățile: ce cer rolurile și nu e conectat; un conector de cont după aplicație, unul propriu după server', () => {
+  const loc = locPachete();
+  const { personal } = asezare();
+  publica(path.join(loc, 'conectori', 'registru'));
+  publica(path.join(loc, 'conectori', 'facturier'));
+  C.instaleaza({ pachet: path.join(loc, 'conectori', 'registru'), personal });
+  C.instaleaza({ pachet: path.join(loc, 'conectori', 'facturier'), personal });
+  const pachete = C.toate(personal);
+  const roluri = [{ nume: 'Vânzări', capacitati: ['email', 'comenzi'] }, { nume: 'Contabil', capacitati: ['facturare', 'email', 'stoc'] }];
+  const config = { claudeAiMcpEverConnected: ['claude.ai Gmail'], mcpServers: {} };
+  assert.deepStrictEqual(C.capacitatiLipsa(roluri, pachete, config), [
+    { capacitate: 'comenzi', roluri: ['Vânzări'], pachete: ['registru'] },
+    { capacitate: 'facturare', roluri: ['Contabil'], pachete: ['facturier'] },
+    { capacitate: 'stoc', roluri: ['Contabil'], pachete: [] },
+  ]);
+  const cu = { claudeAiMcpEverConnected: ['claude.ai Gmail', 'claude.ai Facturier'], mcpServers: { registru: { command: 'node' } } };
+  assert.deepStrictEqual(C.capacitatiLipsa(roluri, pachete, cu).map((x) => x.capacitate), ['stoc']);
+  const t = C.textLipsa(C.capacitatiLipsa(roluri, pachete, config), '/p');
+  assert.match(t, /- comenzi \(cerută de Vânzări\): conectorul registru nu e conectat/);
+  assert.match(t, /- stoc \(cerută de Contabil\): niciun conector cunoscut nu o acoperă/);
+  assert.match(t, /Rolul lucrează și fără ele: când o treabă le cere, spune ce nu poate face/);
+  assert.strictEqual(C.textLipsa([], '/p'), '');
+  fs.writeFileSync(process.env.FOUNDEROS_CLAUDE_CONFIG, JSON.stringify(cu));
+  assert.ok(C.conectat(pachete.find((x) => x.id === 'registru')), 'citit din configurația Claude a omului');
+});
+
+test('cheile: doar cele declarate, din .env al locului personal; cheia-capcană nu apare în ieșire (v1, SweetProcess)', async () => {
+  const loc = locPachete();
+  const { personal } = asezare();
+  publica(path.join(loc, 'conectori', 'registru'));
+  C.instaleaza({ pachet: path.join(loc, 'conectori', 'registru'), personal });
+  const inst = path.join(personal, 'conectori', 'registru');
+  const cereri = [];
+  const api = http.createServer((req, res) => { cereri.push(req.headers.authorization); res.end(`[{"id":1,"ecou":"${req.headers.authorization}"}]`); });
+  await new Promise((ok) => api.listen(0, '127.0.0.1', ok));
+  fs.writeFileSync(path.join(personal, '.env'), `# cheile omului\nREGISTRU_ADRESA=http://127.0.0.1:${api.address().port}\nREGISTRU_CHEIE="${CAPCANA}"\nALTA_CHEIE=secret-strain\n`);
+  const env = C.mediuServer(inst);
+  assert.strictEqual(env.REGISTRU_CHEIE, CAPCANA);
+  assert.ok(!('ALTA_CHEIE' in env), 'o cheie nedeclarată nu ajunge la server');
+  const copil = spawn(process.execPath, [path.join(PROGRAM, 'conector.js'), 'porneste', inst], { stdio: ['pipe', 'pipe', 'pipe'] });
+  let iesire = '';
+  copil.stdout.on('data', (d) => { iesire += d; });
+  copil.stderr.on('data', (d) => { iesire += d; });
+  copil.stdin.end(`${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'list_orders', arguments: {} } })}\n`);
+  await new Promise((ok) => copil.on('exit', ok));
+  api.close();
+  assert.deepStrictEqual(cereri, [`Bearer ${CAPCANA}`], 'cheia ajunge la API, în antet');
+  assert.match(iesire, /\[cheie ascunsă\]/);
+  assert.ok(!iesire.includes(CAPCANA), 'cheia nu apare în ieșire, nici când API-ul o întoarce');
+});
+
+test('conectorul organizației: un cont de serviciu declarat în organizație (§10), fără cheie acolo', () => {
+  const loc = locPachete();
+  const { radacina, personal } = asezare();
+  const dir = path.join(loc, 'conectori', 'registru');
+  fs.writeFileSync(path.join(dir, 'pachet.yaml'), fs.readFileSync(path.join(dir, 'pachet.yaml'), 'utf8').replace('al: om', 'al: organizatie'));
+  publica(dir);
+  assert.throws(() => C.instaleaza({ pachet: dir, personal }), /e al organizației: spune organizația/);
+  const org = path.join(radacina, 'organizatii', 'yobi');
+  locNou(org, 'Yobi', 'organizatie');
+  C.instaleaza({ pachet: dir, personal, organizatie: org, om: 'liviu', azi: '2026-11-12' });
+  C.instaleaza({ pachet: dir, personal, organizatie: org, om: 'liviu', azi: '2026-11-13' });
+  const date = require('../nucleu/yaml').parseaza(fs.readFileSync(path.join(org, 'loc.yaml'), 'utf8'));
+  assert.deepStrictEqual(date.conturi_de_serviciu, [{ conector: 'registru', la: 'liviu', din: '2026-11-12' }], 'o singură declarație');
+  assert.ok(!/capcana|CHEIE=/.test(fs.readFileSync(path.join(org, 'loc.yaml'), 'utf8')));
+  assert.throws(() => C.instaleaza({ pachet: dir, personal, organizatie: personal }), /se declară într-o organizație/);
+});
+
+test('o activitate care citește din afară nu poate avea trimiterea unui conector instalat (`trimite-…`)', () => {
+  const { TRIMITE } = require('../nucleu/model');
+  assert.ok(['trimite-email', 'trimite-whatsapp', 'trimite-facturi', 'partajeaza'].every(TRIMITE));
+  assert.ok(!['citeste-comenzi', 'scrie-ciorne', 'sterge'].some(TRIMITE));
+});

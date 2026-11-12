@@ -40,11 +40,18 @@ function fisiere(dir, baza = dir) {
 const citesteYaml = (p) => (fs.existsSync(p) ? parseaza(fs.readFileSync(p, 'utf8')) || {} : {});
 const lista = (v) => (Array.isArray(v) ? v.map(String) : v ? [String(v)] : []);
 
-// Locul pachetelor al unui pachet: `<loc>/pachete/<id>` → `<loc>`, dacă are `loc.yaml`.
+// Locul pachetelor al unui pachet: `<loc>/pachete/<id>` sau `<loc>/conectori/<id>` → `<loc>`, dacă are `loc.yaml`.
 function loculPachetelor(dirPachet) {
   const loc = path.dirname(path.dirname(path.resolve(dirPachet)));
-  return path.basename(path.dirname(path.resolve(dirPachet))) === 'pachete' && fs.existsSync(path.join(loc, 'loc.yaml')) ? loc : null;
+  return FOLDERE.includes(path.basename(path.dirname(path.resolve(dirPachet)))) && fs.existsSync(path.join(loc, 'loc.yaml')) ? loc : null;
 }
+
+// Felurile de pachet și folderul fiecăruia în locul pachetelor: rolurile în `pachete/`, conectorii în `conectori/`.
+const FELURI = { rol: 'pachete', conector: 'conectori' };
+const FOLDERE = Object.values(FELURI);
+const felul = (dirPachet) => (String(citesteYaml(path.join(dirPachet, 'pachet.yaml')).fel || '') === 'conector' ? 'conector' : 'rol');
+// Un id e al unui singur pachet în tot locul, ca tagul `<id>-<versiune>` să nu se calce.
+const ocupat = (locPachete, id) => FOLDERE.some((f) => fs.existsSync(path.join(locPachete, f, id)));
 
 function conventii(locPachete) {
   if (!locPachete) return { ...CONVENTII_GOALE };
@@ -56,8 +63,11 @@ function conventii(locPachete) {
 
 // Pachetul nou, din textele comune ale locului pachetelor: `reteta/schelet/baza/**` și, pentru fiecare piesă, părțile
 // ei (`schelet:` din convenții). Ce e comun vine scris; ce e specific vine ca loc gol cu întrebarea lui.
-function nou(locPachete, id, { piese = [], nume = '' } = {}) {
+function nou(locPachete, id, { piese = [], nume = '', fel = 'rol', forma = 'cont' } = {}) {
   if (!ID.test(String(id || ''))) throw new Error(`Id-ul pachetului („${id}”) nu e un id: litere mici, cifre și cratimă.`);
+  if (!FELURI[fel]) throw new Error(`Felul pachetului („${fel}”): ${Object.keys(FELURI).join(' sau ')}.`);
+  if (ocupat(locPachete, id)) throw new Error(`Pachetul „${id}” există deja în locul pachetelor.`);
+  if (fel === 'conector') return nouConector(locPachete, id, { nume, forma });
   const necunoscute = piese.filter((p) => !PIESE.includes(p));
   if (necunoscute.length) throw new Error(`Piese necunoscute: ${necunoscute.join(', ')}. Piesele sunt: ${PIESE.join(', ')}.`);
   const dir = path.join(locPachete, 'pachete', id);
@@ -102,6 +112,7 @@ function verifica(dirPachet, { instalare = true } = {}) {
   const probleme = [];
   const pb = (cale, m) => probleme.push(`${cale}: ${m}`);
   if (!fs.existsSync(path.join(dir, 'pachet.yaml'))) return [`pachet.yaml: lipsește; ${dir} nu e un pachet`];
+  if (felul(dir) === 'conector') return require('./pachet-conector').verifica(dir, { instalare, conventii: conventii(loculPachetelor(dir)) });
   const c = conventii(loculPachetelor(dir));
   const p = citesteYaml(path.join(dir, 'pachet.yaml'));
   const id = String(p.id || '');
@@ -283,4 +294,29 @@ function publica(dirPachet, { autor = null } = {}) {
   return { id, versiune, tag: `${id}-${versiune}`, comis, trimis, dinVersiunea: ultima || null };
 }
 
-module.exports = { PIESE, nou, verifica, publica, versiuni, scoateVersiunea, inGit, conventii, loculPachetelor, comparaVersiuni };
+// Conectorul nou, din scheletul lui (`reteta/schelet/conector/` și, la cel propriu, `conector-propriu/`).
+function nouConector(locPachete, id, { nume = '', forma = 'cont' } = {}) {
+  const { FORME } = require('./conectori');
+  if (!FORME.includes(forma)) throw new Error(`Forma conectorului („${forma}”): ${FORME.join(' sau ')}.`);
+  const c = conventii(locPachete);
+  const schelet = path.join(locPachete, 'reteta', 'schelet');
+  const parti = ['conector', ...(forma === 'propriu' ? ['conector-propriu'] : [])];
+  const dir = path.join(locPachete, 'conectori', id);
+  // `CHEIE`: prefixul cheilor din `.env` ale unui conector propriu (`registru-comenzi` → `REGISTRU_COMENZI`)
+  const valori = { id, nume: nume || id, forma, reteta: String(c.reteta), CHEIE: id.toUpperCase().replace(/-/g, '_') };
+  const pune = (s) => s.replace(/\{\{(\w+)\}\}/g, (m, k) => (k in valori ? valori[k] : m));
+  const scrise = [];
+  for (const parte of parti) {
+    const sursa = path.join(schelet, parte);
+    if (!fs.existsSync(sursa)) throw new Error(`Scheletul nu are partea „${parte}” (${sursa}).`);
+    for (const rel of fisiere(sursa)) {
+      const tinta = path.join(dir, pune(rel));
+      fs.mkdirSync(path.dirname(tinta), { recursive: true });
+      fs.writeFileSync(tinta, pune(fs.readFileSync(path.join(sursa, rel), 'utf8')));
+      scrise.push(pune(rel));
+    }
+  }
+  return { dir, fisiere: [...new Set(scrise)].sort(), formulare: [] };
+}
+
+module.exports = { FELURI, felul, PIESE, nou, verifica, publica, versiuni, scoateVersiunea, inGit, conventii, loculPachetelor, comparaVersiuni };

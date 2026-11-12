@@ -15,7 +15,8 @@ const { parseaza } = require('../../nucleu/yaml');
 const { locPersonal, radacina, cale } = require('../../nucleu/structura');
 const { citesteRoluri, scrieHarta, aduceReguli } = require('../../nucleu/harta');
 const { scrieCuprinsuri } = require('../../nucleu/biblioteca');
-const { generice } = require('./actiuni');
+const actiuni = require('./actiuni');
+const conectori = require('../../nucleu/conectori');
 
 const MARCA = 'Fișierul acesta e generat';
 const unix = (p) => p.replace(/\\/g, '/');
@@ -30,13 +31,13 @@ const frana = (loc) => ({ hooks: [{ type: 'command', timeout: 10, command: `node
 const dirUtilizator = () => process.env.FOUNDEROS_CLAUDE_HOME || path.join(os.homedir(), '.claude');
 
 // Limitele sunt ale omului (§7): `drepturi.yaml` din locul lui personal, pe acțiuni, devine regulile native
-// din `.claude/settings.local.json` al fiecărui loc v2 de pe calculatorul lui. „Întreabă” și „refuză” merg cu
-// numele generic, deci țin și după o reconectare. „Permite” rămâne text pentru om: ce nu e la „întreabă” sau „refuză”
-// trece după modulul sesiunii (în „Auto” trece; în modul cu permisiuni omul apasă o dată „permite mereu”).
-function reguli(drepturi) {
-  const deny = generice(drepturi.refuza);
-  const ask = generice(drepturi.intreaba).filter((u) => !deny.includes(u));
-  return { allow: [], ask, deny };
+// din `.claude/settings.local.json` al fiecărui loc v2 de pe calculatorul lui, după harta conectorilor cunoscuți
+// (ai programului și ai omului). La conectorii de cont, „întreabă” și „refuză” merg cu numele generic de server, deci
+// țin și după o reconectare; la cei proprii, cu numele întreg, iar uneltele lor neclasificate merg la „întreabă”.
+// „Permite” rămâne text pentru om: ce nu e la „întreabă” sau „refuză” trece după modul sesiunii.
+function reguli(drepturi, pachete) {
+  const r = actiuni.reguli(drepturi, pachete);
+  return { allow: [], ask: r.ask, deny: r.deny };
 }
 
 // Comenzile programului care doar citesc locul (§9) merg fără fereastră, cu calea programului care rulează, aceeași
@@ -170,7 +171,7 @@ const ROLURI = (personal) => `## Rolurile, în Claude
 - Rolurile personale ale omului de față (\`personal-…\`) sunt în locul lui personal: lista în \`${unix(personal)}/roluri/harta.md\`, fișele și caietele în \`${unix(personal)}/roluri/\`. Pentru ele citești și profilul omului (cine e, vocea, obiectivele, preferințele), din \`${unix(personal)}/cunoastere/profil/\`.
 - Un coleg adus separat e agentul rolului lui: îl găsești în lista ta de agenți, după numele tehnic al rolului. Îi dai bucata de muncă și ce trebuie să știe din discuție, iar rezultatul i-l spui omului în câteva rânduri. Agenții nu se folosesc pentru conversație și nici pentru responsabilul discuției: cu priceperea lui lucrezi tu.
 - Discuția nouă o propui cu unealta aplicației pentru sesiuni noi, dacă o ai, cu ce s-a stabilit ca text de pornire. Dacă nu o ai, îi dai omului primul mesaj al discuției noi, gata de lipit.
-- Ce scrie în fișă la \`face_singur\`, \`intreaba_omul\` și \`nu_face\` urmezi ca îndrumare. Limita tehnică e a omului: când o unealtă cere acordul, aplicația îl cere în fereastra ei; nu-l înlocuiești cu un „da” în conversație.
+- Ce scrie în fișă la \`face_singur\`, \`intreaba_omul\` și \`nu_face\` urmezi ca îndrumare. Rândul \`unelte\` e lista capacităților rolului (email, calendar, fisiere, crm…): când îi lipsește una, rolul lucrează fără ea și spune ce nu poate face, fără ocolișuri. Limita tehnică e a omului: când o unealtă cere acordul, aplicația îl cere în fereastra ei; nu-l înlocuiești cu un „da” în conversație.
 - Responsabilul nu semnează în conversație. În fișierele unei organizații (taskuri, caiete, conversații) semnezi cu \`semneaza\` din fișă. În comenzile programului (\`task.js\`, \`caz.js\`, \`proiect.js\`, \`jurnal.js\`) dai \`"de": "rol:<id>"\`, inclusiv \`rol:personal-…\`; semnătura o pune programul.`;
 
 // `CLAUDE.md` al locului: harta neutră, regulamentul, harta organizației (doar unde locul are procese sau proiecte:
@@ -223,7 +224,7 @@ function genereaza(loc) {
   scrieDacaDifera(path.join(loc, '.claude', 'settings.json'), JSON.stringify(setari(loc), null, 2) + '\n');
   // regulile omului de la acest calculator, din locul lui personal
   const directoare = path.resolve(personal) !== path.resolve(loc) && fs.existsSync(path.join(personal, 'loc.yaml')) ? [unix(personal)] : [];
-  scrieSetariOm(loc, { ...reguli(citesteDrepturi(personal)), allow: CITIRI }, directoare);
+  scrieSetariOm(loc, { ...reguli(citesteDrepturi(personal), conectori.toate(personal)), allow: CITIRI }, directoare);
   scrieDacaDifera(path.join(loc, 'CLAUDE.md'), textClaude(date, loc));
   return roluri;
 }

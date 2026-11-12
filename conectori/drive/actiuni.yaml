@@ -1,0 +1,5 @@
+# Fiecare unealtă a conectorului, la acțiunea ei (§7). O unealtă care nu e aici rămâne după modul sesiunii.
+citeste-drive: [search_files, read_file_content, download_file_content, get_file_metadata, get_file_permissions, list_recent_files, list_shared_drives, get_shared_drive_metadata]
+scrie-drive: [create_file, update_file, copy_file]
+partajeaza: [share_file]
+sterge: [trash_file]

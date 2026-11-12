@@ -1,0 +1,224 @@
+'use strict';
+// Conectorii ca pachete (§7, §10). Un pachet de conector spune ce capacitate acoperă (email, calendar, fisiere, crm…)
+// și unde stă fiecare unealtă a lui între acțiunile cu nume scurte (`actiuni.yaml`). Harta acțiunilor programului se
+// face din pachetele cunoscute: cele care vin cu programul (`conectori/`: Gmail, Calendar, Drive) și cele instalate de
+// omul de la calculator, în locul lui personal (`conectori/<id>/`).
+//
+// Două forme: „cont” (conectat de om în aplicația Claude; serverul are în aplicație un nume care se schimbă la o
+// reconectare, iar în `claude -p` numele fix `claude_ai_<Nume>`) și „propriu” (server MCP făcut de noi, fără
+// dependențe npm, înregistrat la nivel de utilizator; cheile lui stau în `.env` din locul personal).
+
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { spawnSync } = require('child_process');
+const { parseaza } = require('./yaml');
+const { ID } = require('./structura');
+
+const AI_PROGRAMULUI = path.join(__dirname, '..', 'conectori');
+const FORME = ['cont', 'propriu'];
+const AL = ['om', 'organizatie'];
+const lista = (v) => (Array.isArray(v) ? v.map(String) : v ? [String(v)] : []);
+const citesteYaml = (p) => (fs.existsSync(p) ? parseaza(fs.readFileSync(p, 'utf8')) || {} : {});
+
+// Numele serverului în `claude -p`: pentru un conector de cont, din numele lui în aplicație („claude.ai Gmail” →
+// `claude_ai_Gmail`); pentru unul propriu, numele cu care e înregistrat.
+const serverulContului = (cont) => String(cont || '').replace(/[^A-Za-z0-9]/g, '_');
+
+// Un pachet de conector, citit: din folderul lui (la sursă, în program sau instalat la om).
+function citeste(dir) {
+  const p = citesteYaml(path.join(dir, 'pachet.yaml'));
+  const a = citesteYaml(path.join(dir, 'actiuni.yaml'));
+  const instalat = fs.existsSync(path.join(dir, 'pachet.json')) ? JSON.parse(fs.readFileSync(path.join(dir, 'pachet.json'), 'utf8')) : null;
+  const actiuni = Object.fromEntries(Object.entries(a).map(([k, v]) => [k, lista(v)]));
+  const forma = String(p.forma || '');
+  return {
+    id: String(p.id || path.basename(dir)), dir, forma, nume: String(p.nume || p.id || ''), versiune: String(p.versiune || ''),
+    capacitati: lista(p.capacitati), al: String(p.al || 'om'), cont: p.cont ? String(p.cont) : null,
+    server: forma === 'propriu' ? String(p.server || '') : serverulContului(p.cont), chei: lista(p.chei), actiuni,
+    // uneltele serverului, aflate la instalare (doar la cel propriu): cele fără acțiune merg la „întreabă”
+    unelte: instalat && Array.isArray(instalat.unelte) ? instalat.unelte.map(String) : null, instalat,
+  };
+}
+
+const dinFolder = (d) => (fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true })
+  .filter((e) => e.isDirectory() && fs.existsSync(path.join(d, e.name, 'pachet.yaml'))).map((e) => citeste(path.join(d, e.name))) : []);
+
+const alProgramului = () => dinFolder(AI_PROGRAMULUI);
+const instalatiLa = (personal) => (personal ? dinFolder(path.join(personal, 'conectori')) : []);
+// Toate pachetele cunoscute pe acest calculator; un pachet instalat de om cu id-ul unuia al programului îl înlocuiește.
+function toate(personal) {
+  const ale = instalatiLa(personal);
+  return [...alProgramului().filter((p) => !ale.some((x) => x.id === p.id)), ...ale];
+}
+
+// ---------- Harta acțiunilor ----------
+
+// Regulile omului în aplicație (§7): pentru fiecare acțiune de la „întreabă” sau „refuză”, uneltele ei. La un conector
+// propriu, numele întreg (`mcp__registru-comenzi__exporta`); la unul de cont, numele generic de server, fiindcă
+// aplicația îi schimbă numele la o reconectare (10 nov.). Uneltele unui conector propriu care nu sunt la nicio acțiune
+// merg la „întreabă”.
+function unelteleActiunilor(actiuni, pachete, { generic = true } = {}) {
+  const ale = new Set(lista(actiuni));
+  const r = [];
+  for (const p of pachete) for (const [act, unelte] of Object.entries(p.actiuni)) {
+    if (!ale.has(act)) continue;
+    for (const u of unelte) r.push(p.forma === 'cont' && generic ? `mcp__*__${u}` : `mcp__${p.server}__${u}`);
+  }
+  return [...new Set(r)].sort();
+}
+
+function neclasificate(pachete) {
+  return pachete.filter((p) => p.forma === 'propriu' && p.unelte).flatMap((p) => {
+    const clasificate = new Set(Object.values(p.actiuni).flat());
+    return p.unelte.filter((u) => !clasificate.has(u)).map((u) => `mcp__${p.server}__${u}`);
+  }).sort();
+}
+
+function reguli(drepturi, pachete) {
+  const deny = unelteleActiunilor(drepturi.refuza, pachete);
+  const ask = [...new Set([...unelteleActiunilor(drepturi.intreaba, pachete), ...neclasificate(pachete)])].filter((u) => !deny.includes(u)).sort();
+  return { ask, deny };
+}
+
+// O rulare fără om (§8): uneltele acțiunilor din `unelte_permise`, cu numele fix din `claude -p`.
+const pentruRulare = (actiuni, pachete) => unelteleActiunilor(actiuni, pachete, { generic: false });
+
+// Acțiunile care trimit în afară: cele numite `trimite-…` și partajarea, din orice pachet (§11, `citeste_din_afara`).
+const trimiteInAfara = (act) => /^trimite-/.test(act) || act === 'partajeaza';
+
+// ---------- Ce are omul conectat ----------
+
+// Configurația Claude Code a omului: conectorii contului conectați vreodată (`claudeAiMcpEverConnected`) și serverele
+// MCP de utilizator (`mcpServers`). Un fișier care lipsește sau nu se citește înseamnă „nimic conectat”.
+function configClaude() {
+  const p = process.env.FOUNDEROS_CLAUDE_CONFIG || path.join(os.homedir(), '.claude.json');
+  try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch { return {}; }
+}
+
+function conectat(p, config = configClaude()) {
+  if (p.forma === 'cont') return lista(config.claudeAiMcpEverConnected).includes(p.cont);
+  return !!(config.mcpServers && config.mcpServers[p.server]);
+}
+
+// Capacitățile cerute de rolurile pornite ale unui loc (rândul `unelte` din fișă) pe care omul de la calculator nu le
+// are conectate: { capacitate, roluri, pachete } (pachete: id-urile care ar acoperi-o; goală dacă nu e niciunul).
+function capacitatiLipsa(roluri, pachete, config = configClaude()) {
+  const cerute = new Map();
+  for (const r of roluri) for (const c of r.capacitati || []) cerute.set(c, [...(cerute.get(c) || []), r.nume]);
+  const lipsa = [];
+  for (const [c, cine] of [...cerute].sort((a, b) => a[0].localeCompare(b[0]))) {
+    const acopera = pachete.filter((p) => p.capacitati.includes(c));
+    if (acopera.some((p) => conectat(p, config))) continue;
+    lipsa.push({ capacitate: c, roluri: cine, pachete: acopera.map((p) => p.id) });
+  }
+  return lipsa;
+}
+
+// Rândul din contextul de pornire al sesiunii (§7): ce capacitate cerută lipsește și ce înseamnă pentru rol.
+function textLipsa(lipsa, program) {
+  if (!lipsa.length) return '';
+  const r = lipsa.map((x) => `- ${x.capacitate} (cerută de ${x.roluri.join(', ')}): ${x.pachete.length
+    ? `conectorul ${x.pachete.join(' sau ')} nu e conectat la omul de față; pașii sunt în \`node "${program}/conector.js" stare\``
+    : 'niciun conector cunoscut nu o acoperă'}`);
+  return `founderOS: capacitățile cerute de rolurile locului, pe care omul de față nu le are conectate:\n${r.join('\n')}\nSpune-i omului într-un rând. Rolul lucrează și fără ele: când o treabă le cere, spune ce nu poate face și ce ar trebui conectat, fără să caute ocolișuri.\n`;
+}
+
+// ---------- Serverul unui conector propriu ----------
+
+const CHEI_SISTEM = ['PATH', 'Path', 'SYSTEMROOT', 'SystemRoot', 'TEMP', 'TMP', 'HOME', 'USERPROFILE', 'APPDATA', 'LOCALAPPDATA', 'COMSPEC', 'PATHEXT', 'WINDIR'];
+
+// `.env`: rânduri `CHEIE=valoare`, fără ghilimele obligatorii; comentariile și rândurile goale se sar.
+function citesteEnv(p) {
+  if (!fs.existsSync(p)) return {};
+  const r = {};
+  for (const rand of fs.readFileSync(p, 'utf8').split(/\r?\n/)) {
+    const m = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/.exec(rand);
+    if (m && !/^\s*#/.test(rand)) r[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
+  }
+  return r;
+}
+
+// Mediul serverului: doar variabilele de sistem și cheile declarate în `pachet.yaml`, din `.env` al locului personal.
+// Alte chei din `.env` nu ajung la el. Locul personal e două niveluri mai sus de folderul instalat (`conectori/<id>`).
+function mediuServer(dirInstalat, env = process.env) {
+  const p = citeste(dirInstalat);
+  const personal = path.dirname(path.dirname(path.resolve(dirInstalat)));
+  const chei = citesteEnv(path.join(personal, '.env'));
+  const m = Object.fromEntries(CHEI_SISTEM.filter((k) => env[k] !== undefined).map((k) => [k, env[k]]));
+  for (const k of p.chei) if (chei[k] !== undefined) m[k] = chei[k];
+  return m;
+}
+
+// Uneltele serverului, din răspunsul lui la `tools/list` (MCP pe stdio, câte un mesaj JSON pe rând). Serverul pornește
+// fără chei: listarea nu are voie să le ceară.
+function listeazaUnelte(dir) {
+  const server = path.join(dir, 'server', 'server.js');
+  const intrare = [
+    { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'founderos', version: '2' } } },
+    { jsonrpc: '2.0', method: 'notifications/initialized' },
+    { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} },
+  ].map((x) => JSON.stringify(x)).join('\n') + '\n';
+  const env = Object.fromEntries(CHEI_SISTEM.filter((k) => process.env[k] !== undefined).map((k) => [k, process.env[k]]));
+  const r = spawnSync(process.execPath, [server], { input: intrare, encoding: 'utf8', timeout: 10000, env, windowsHide: true });
+  if (r.error) throw new Error(`serverul nu pornește: ${r.error.message}`);
+  for (const rand of String(r.stdout || '').split('\n')) {
+    let j; try { j = JSON.parse(rand); } catch { continue; }
+    if (j.id === 2 && j.result && Array.isArray(j.result.tools)) return j.result.tools.map((t) => String(t.name)).sort();
+  }
+  throw new Error(`serverul nu răspunde la tools/list${r.stderr ? `: ${String(r.stderr).trim().slice(0, 300)}` : ''}`);
+}
+
+// ---------- Instalarea la om ----------
+
+// Comanda cu care aplicația pornește serverul unui conector propriu: lansatorul programului, care îi dă cheile.
+const comandaServer = (program, dir) => ['node', path.join(program, 'conector.js'), 'porneste', dir];
+
+// Instalarea unui conector pentru omul de la calculator, dintr-o versiune publicată a pachetului (§7): pachetul se
+// copiază în `<personal>/conectori/<id>/`, cu `pachet.json` (sursa, versiunea și, la cel propriu, uneltele serverului).
+// Un conector al organizației (`al: organizatie`) e un cont de serviciu declarat (§10): instalarea lui cere
+// organizația și se scrie în `loc.yaml` al ei, la `conturi_de_serviciu`, fără nicio cheie.
+function instaleaza({ pachet, personal, organizatie = null, om = null, azi = new Date().toISOString().slice(0, 10) }) {
+  const P = require('./pachete');
+  const sursa = path.resolve(pachet);
+  const p = citeste(sursa);
+  if (!ID.test(p.id)) throw new Error(`${sursa} nu e un pachet de conector.`);
+  if (!personal || !fs.existsSync(path.join(personal, 'loc.yaml'))) throw new Error('Conectorul se instalează în locul personal al omului; acesta nu are loc personal pe calculator.');
+  if (p.al === 'organizatie' && !organizatie) throw new Error(`Conectorul „${p.id}” e al organizației: spune organizația (--organizatie <loc>), unde se declară ca un cont de serviciu.`);
+  const versiuni = P.versiuni(sursa, p.id);
+  if (!versiuni.length) throw new Error(`Conectorul „${p.id}” nu are nicio versiune publicată (\`pachet.js publica ${p.id}\`).`);
+  const versiune = versiuni[versiuni.length - 1];
+  const scos = P.scoateVersiunea(sursa, p.id, versiune);
+  const tinta = path.join(personal, 'conectori', p.id);
+  try {
+    fs.rmSync(tinta, { recursive: true, force: true });
+    fs.mkdirSync(path.dirname(tinta), { recursive: true });
+    fs.cpSync(scos, tinta, { recursive: true });
+  } finally { fs.rmSync(scos, { recursive: true, force: true }); }
+  const unelte = p.forma === 'propriu' ? listeazaUnelte(tinta) : null;
+  fs.writeFileSync(path.join(tinta, 'pachet.json'), JSON.stringify({ sursa: sursa.replace(/\\/g, '/'), versiune, instalat_la: azi, ...(unelte ? { unelte } : {}) }, null, 2) + '\n');
+  if (p.al === 'organizatie') declaraContul(organizatie, p, om, azi);
+  return { ...citeste(tinta), versiune, unelte };
+}
+
+// Contul de serviciu declarat în organizație (§10): ce conector, pe calculatorul cărui om stă cheia, de când.
+function declaraContul(organizatie, p, om, azi) {
+  const f = path.join(organizatie, 'loc.yaml');
+  if (!fs.existsSync(f)) throw new Error(`${organizatie} nu e un loc founderOS.`);
+  const text = fs.readFileSync(f, 'utf8');
+  const date = parseaza(text) || {};
+  if (date.fel === 'personal') throw new Error('Un cont de serviciu se declară într-o organizație, nu în locul personal.');
+  const conturi = Array.isArray(date.conturi_de_serviciu) ? date.conturi_de_serviciu : [];
+  if (conturi.some((c) => c && c.conector === p.id)) return;
+  const rand = `  - { conector: ${p.id}, la: ${om || 'necunoscut'}, din: ${azi} }\n`;
+  fs.writeFileSync(f, /^conturi_de_serviciu:\s*$/m.test(text)
+    ? text.replace(/^conturi_de_serviciu:\s*\r?\n/m, (m) => m + rand)
+    : `${text.replace(/\s*$/, '\n')}conturi_de_serviciu:\n${rand}`);
+}
+
+module.exports = {
+  AI_PROGRAMULUI, FORME, AL, citeste, alProgramului, instalatiLa, toate, serverulContului,
+  reguli, pentruRulare, neclasificate, trimiteInAfara,
+  configClaude, conectat, capacitatiLipsa, textLipsa,
+  citesteEnv, mediuServer, listeazaUnelte, comandaServer, instaleaza,
+};

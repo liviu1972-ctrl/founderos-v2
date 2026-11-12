@@ -36,8 +36,8 @@ const SISTEM = { de: 'sistem' };
 // Rolul unei activități autonome trebuie să fie pornit: unul pregătit nu are agent (`--agent` n-ar avea pe cine porni).
 // §11, punctul 2: o activitate care citește din afară nu primește nimic care trimite în afară. `model.verifica` o
 // semnalează; ceasul n-o rulează (altfel uneltele de trimitere ar ajunge în rulare).
-const TRIMITE_DIN_AFARA = (a) => (a && a.citesteDinAfara && a.unelte.some((u) => model.TRIMIT_IN_AFARA.includes(u))
-  ? `activitatea „${a.id}” citește din afară și are unelte care trimit în afară (${a.unelte.filter((u) => model.TRIMIT_IN_AFARA.includes(u)).join(', ')}): nu rulează până nu se scot (§11)` : null);
+const TRIMITE_DIN_AFARA = (a) => (a && a.citesteDinAfara && a.unelte.some(model.TRIMITE)
+  ? `activitatea „${a.id}” citește din afară și are unelte care trimit în afară (${a.unelte.filter(model.TRIMITE).join(', ')}): nu rulează până nu se scot (§11)` : null);
 const NEPORNIT = (rol) => `rolul „${rol}” e pregătit, nepornit: rulează după ce omul îl pornește (scoate „stare: pregatit” din fișă)`;
 // Limita abonamentului, în mesajele platformei: tiparul din v1 (`mecanism/ai.js`, `LIMITA_ATINSA`), care prinde și
 // limita săptămânală („You've hit your weekly limit · resets 12pm”, văzută pe 25 oct. 2026). Se aplică doar unei

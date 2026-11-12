@@ -1,0 +1,9 @@
+id: calendar
+fel: conector
+versiune: 1.0.0
+nume: "Google Calendar"
+descriere: "Calendarul omului: citire, evenimente noi și răspunsuri la invitații, prin conectorul Google Calendar al contului Claude."
+forma: cont
+cont: "claude.ai Google Calendar"
+capacitati: [calendar]
+al: om

@@ -1,0 +1,4 @@
+# Fiecare unealtă a conectorului, la acțiunea ei (§7). O unealtă care nu e aici rămâne după modul sesiunii.
+citeste-calendar: [list_calendars, list_events, get_event, search_events, suggest_time]
+scrie-calendar: [create_event, update_event, respond_to_event]
+sterge: [delete_event]

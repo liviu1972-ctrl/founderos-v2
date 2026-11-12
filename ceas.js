@@ -22,6 +22,7 @@ const R = require('./nucleu/ceas');
 const { parseaza } = require('./nucleu/yaml');
 const { locPersonal } = require('./nucleu/structura');
 const actiuni = require('./adaptoare/claude/actiuni');
+const conectori = require('./nucleu/conectori');
 const { genereaza } = require('./adaptoare/claude/genereaza');
 const { sincronizeazaSiImpaca } = require('./adaptoare/claude/hook');
 const { omulDeAici } = require('./nucleu/om');
@@ -61,11 +62,13 @@ function gasesteClaude() {
 // care refuză citirea cheilor și comenzile Git distructive. Ce e la „refuză” în drepturile omului, din spațiul lui
 // personal, rămâne refuzat.
 function argumenteRol(loc, l) {
+  // conectorii programului și cei instalați de omul de la acest calculator (un conector propriu merge doar aici, §8)
+  const pachete = conectori.toate(locPersonal(loc));
   let refuza = [];
   try { refuza = parseaza(fs.readFileSync(path.join(locPersonal(loc), 'drepturi.yaml'), 'utf8')).refuza || []; } catch { /* fără drepturi: doar ce refuză locul */ }
   const args = ['-p', l.text, '--agent', l.rol, '--permission-mode', 'dontAsk', '--setting-sources', 'user,project', '--output-format', 'json',
-    '--allowedTools', ...actiuni.pentruRulare(l.unelte, PROGRAM, { rol: l.rol, caz: l.caz })];
-  const nu = actiuni.generice(refuza);
+    '--allowedTools', ...actiuni.pentruRulare(l.unelte, PROGRAM, { rol: l.rol, caz: l.caz, pachete })];
+  const nu = actiuni.refuzate(refuza, pachete);
   if (nu.length) args.push('--disallowedTools', ...nu);
   return args;
 }

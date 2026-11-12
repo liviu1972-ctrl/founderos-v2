@@ -1,0 +1,9 @@
+id: drive
+fel: conector
+versiune: 1.0.0
+nume: "Google Drive"
+descriere: "Fișierele omului: căutare, citire, fișiere noi și partajare, prin conectorul Google Drive al contului Claude."
+forma: cont
+cont: "claude.ai Google Drive"
+capacitati: [fisiere]
+al: om

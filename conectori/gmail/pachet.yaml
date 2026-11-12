@@ -1,0 +1,9 @@
+id: gmail
+fel: conector
+versiune: 1.0.0
+nume: "Gmail"
+descriere: "Emailul omului: citire, etichete, ciorne și trimitere, prin conectorul Gmail al contului Claude."
+forma: cont
+cont: "claude.ai Gmail"
+capacitati: [email]
+al: om

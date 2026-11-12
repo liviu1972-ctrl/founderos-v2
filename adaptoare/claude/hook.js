@@ -16,7 +16,8 @@ const { taskImpacare } = require('../../nucleu/taskuri');
 const { omulDeAici } = require('../../nucleu/om');
 const { radacina, locPersonal } = require('../../nucleu/structura');
 const { preferinte } = require('../../nucleu/memorie');
-const { scrieHartaOrganizatiei, aduceMetodologia } = require('../../nucleu/harta');
+const { scrieHartaOrganizatiei, aduceMetodologia, citesteRoluri } = require('../../nucleu/harta');
+const conectori = require('../../nucleu/conectori');
 const { parseaza } = require('../../nucleu/yaml');
 
 const PROGRAM = path.resolve(__dirname, '..', '..').replace(/\\/g, '/');
@@ -138,6 +139,16 @@ function contextPreferinte(loc, cine) {
   return `Preferințele lui ${cine.numeOm}, pe scurt; le urmezi în orice loc, iar detaliul fiecăreia e în \`${p.dir}/\`:\n${p.randuri.join('\n')}${rest}\n`;
 }
 
+// Capacitățile cerute de rolurile pornite ale locului (rândul `unelte` din fișă) pe care omul de la calculator nu
+// le are conectate (§7): sesiunea îi spune omului, iar rolul lucrează fără ele și spune ce nu poate. O eroare aici nu
+// oprește pornirea.
+function capacitatiLipsa(loc) {
+  try {
+    const roluri = citesteRoluri(loc).filter((r) => !r.pregatit);
+    return conectori.textLipsa(conectori.capacitatiLipsa(roluri, conectori.toate(locPersonal(loc))), PROGRAM);
+  } catch { return ''; }
+}
+
 // Un loc de repetiție (§16): ce se lucrează aici se pierde la refacerea copiei; în locul personal,
 // fișele și caietele rolurilor personale sunt născute în v2 și rămân.
 function repetitie(loc) {
@@ -182,7 +193,7 @@ function main() {
     try { r = sincronizeazaSiImpaca(loc, cine, `Salvare la pornirea sesiunii, ${cine.numeOm}`, 10000); } catch (e) { r = { rezultat: 'oprit', motiv: e.message, variante: [] }; }
     const oprit = r.rezultat === 'oprit' ? `founderOS: salvarea și sincronizarea locului sunt oprite: ${r.motiv}. Spune-i omului; ce se lucrează acum rămâne doar pe acest calculator până se rezolvă.\n` : '';
     const offline = r.rezultat === 'offline' ? 'founderOS: GitHub nu răspunde acum; ce se lucrează se salvează pe acest calculator și pleacă la prima sincronizare reușită. Spune-i omului într-un rând.\n' : '';
-    const context = CONTEXT + contextPreferinte(loc, cine) + hartaOprita + oprit + offline + raportVariante(r.variante || [], r.impacare) + raportUnite(r.unite);
+    const context = CONTEXT + contextPreferinte(loc, cine) + capacitatiLipsa(loc) + hartaOprita + oprit + offline + raportVariante(r.variante || [], r.impacare) + raportUnite(r.unite);
     const rep = repetitie(loc);
     if (!rep) { process.stdout.write(context); return; }
     process.stdout.write(JSON.stringify({

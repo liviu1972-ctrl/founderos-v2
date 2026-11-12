@@ -1,0 +1,6 @@
+# Fiecare unealtă a conectorului, la acțiunea ei (§7). O unealtă care nu e aici rămâne după modul sesiunii.
+citeste-email: [search_threads, get_thread, get_message, list_labels, list_drafts, get_draft]
+organizeaza-email: [create_label, update_label, label_message, label_thread, unlabel_message, unlabel_thread, update_message_labels, trash_message, trash_thread, untrash_message, untrash_thread, mark_message_spam, mark_thread_spam, unmark_message_spam, unmark_thread_spam]
+scrie-ciorne: [create_draft, update_draft]
+trimite-email: [send_message, reply, forward]
+sterge-definitiv: [delete_draft, delete_label]

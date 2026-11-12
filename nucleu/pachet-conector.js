@@ -1,0 +1,127 @@
+'use strict';
+// Verificarea unui pachet de conector la sursă (§7, §10): ce lipsește sau iese din structură, ca rânduri „cale:
+// problema”; goală înseamnă că trece. Ce cere programul oricum (pachetul, harta acțiunilor, serverul propriu fără
+// dependențe npm și testele lui) e aici; convențiile de scriere sunt ale locului pachetelor (`reteta/conventii.yaml`).
+//
+// Un pachet de conector: `pachet.yaml`, `actiuni.yaml` (fiecare unealtă la acțiunea ei), `fisa.md` (ce face, ce nu face,
+// limitele), `instalare.md` (pașii omului, numerotați), `istoric.md`; la cel propriu și `server/server.js` cu
+// `teste/*.test.js` (pe un API simulat, cu o cheie-capcană care nu apare în ieșire).
+
+const fs = require('fs');
+const path = require('path');
+const { builtinModules } = require('module');
+const { spawnSync } = require('child_process');
+const { parseaza } = require('./yaml');
+const { ID } = require('./structura');
+const { clasifica } = require('./verbe');
+const C = require('./conectori');
+
+const VERSIUNE = /^\d+\.\d+\.\d+$/;
+const CHEIE = /^[A-Z][A-Z0-9_]*$/;
+// Ce nu stă la o acțiune de citire, după verbul din numele uneltei (v1, `citireStricta`).
+const NU_E_CITIRE = ['stergere', 'trimitere', 'financiar', 'modificare'];
+const BUILTIN = new Set(builtinModules.flatMap((m) => [m, `node:${m}`]));
+
+function fisiere(dir, baza = dir) {
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = path.join(dir, e.name);
+    return e.isDirectory() ? fisiere(p, baza) : [path.relative(baza, p).split(path.sep).join('/')];
+  }).sort();
+}
+const lista = (v) => (Array.isArray(v) ? v.map(String) : v ? [String(v)] : []);
+
+function verifica(dirPachet, { instalare = true, conventii = {} } = {}) {
+  const dir = path.resolve(dirPachet);
+  const probleme = [];
+  const pb = (cale, m) => probleme.push(`${cale}: ${m}`);
+  const exista = (rel) => fs.existsSync(path.join(dir, rel));
+  const text = (rel) => fs.readFileSync(path.join(dir, rel), 'utf8');
+  const p = parseaza(text('pachet.yaml')) || {};
+  const id = String(p.id || '');
+  const versiune = String(p.versiune || '');
+  const forma = String(p.forma || '');
+
+  if (!ID.test(id)) pb('pachet.yaml', `id-ul („${id}”) nu e un id`);
+  if (path.basename(dir) !== id) pb('pachet.yaml', `id-ul („${id}”) nu e numele folderului („${path.basename(dir)}”)`);
+  if (!VERSIUNE.test(versiune)) pb('pachet.yaml', `versiunea („${versiune}”) nu are forma 1.2.3`);
+  for (const k of ['nume', 'descriere']) if (!p[k]) pb('pachet.yaml', `lipsește \`${k}\``);
+  if (!C.FORME.includes(forma)) pb('pachet.yaml', `forma („${forma}”): ${C.FORME.join(' sau ')}`);
+  if (!C.AL.includes(String(p.al || ''))) pb('pachet.yaml', `\`al\` („${p.al || ''}”): om sau organizatie (al cui e contul)`);
+  const capacitati = lista(p.capacitati);
+  if (!capacitati.length) pb('pachet.yaml', '`capacitati` e gol: ce capacitate acoperă conectorul (email, calendar, fisiere, crm…)');
+  for (const c of capacitati.filter((x) => !ID.test(x))) pb('pachet.yaml', `capacitatea „${c}” nu e un nume scurt`);
+  const reteta = Number(p.reteta || 0);
+  if (conventii.reteta && reteta < conventii.reteta) pb('pachet.yaml', `făcut după rețeta ${reteta}; rețeta e acum la ${conventii.reteta}: de adus la zi (vezi reteta/istoric.md)`);
+
+  for (const rel of ['actiuni.yaml', 'fisa.md', 'instalare.md', 'istoric.md']) if (!exista(rel)) pb(rel, 'lipsește');
+  if (exista('istoric.md') && VERSIUNE.test(versiune) && !new RegExp(`^## ${versiune.replace(/\./g, '\\.')}\\b`, 'm').test(text('istoric.md'))) pb('istoric.md', `nu are intrarea versiunii ${versiune} (\`## ${versiune}, …\`)`);
+  if (exista('instalare.md') && !/^\d+\.\s/m.test(text('instalare.md'))) pb('instalare.md', 'nu are pași numerotați: ce face omul, câte unul');
+  if (exista('pachet.json')) pb('pachet.json', 'îl face instalarea la om, nu stă în pachet');
+
+  // forma: de cont sau propriu
+  if (forma === 'cont') {
+    if (!p.cont) pb('pachet.yaml', 'lipsește `cont`: numele conectorului în aplicația Claude („claude.ai …”)');
+    if (exista('server')) pb('server/', 'un conector de cont nu are server: îl dă aplicația');
+  }
+  const toate = fisiere(dir);
+  if (forma === 'propriu') {
+    if (!ID.test(String(p.server || ''))) pb('pachet.yaml', `\`server\` („${p.server || ''}”): numele serverului MCP, litere mici, cifre și cratimă`);
+    for (const k of lista(p.chei).filter((x) => !CHEIE.test(x))) pb('pachet.yaml', `cheia „${k}” nu are forma NUME_MARE`);
+    if (!exista('server/server.js')) pb('server/server.js', 'lipsește: serverul conectorului');
+    if (!toate.some((r) => /^teste\/[^/]+\.test\.js$/.test(r))) pb('teste/', 'nu are niciun test (`teste/*.test.js`): serverul pe un API simulat, cu o cheie-capcană');
+    for (const rel of toate.filter((r) => /(^|\/)(package\.json|package-lock\.json|node_modules\/)/.test(r))) { pb(rel, 'un conector propriu nu are dependențe npm'); break; }
+    for (const rel of toate.filter((r) => /\.(c|m)?js$/.test(r))) {
+      for (const m of text(rel).matchAll(/\brequire\(\s*['"]([^'"]+)['"]\s*\)|\bfrom\s+['"]([^'"]+)['"]/g)) {
+        const mod = m[1] || m[2];
+        if (!mod.startsWith('.') && !BUILTIN.has(mod)) pb(rel, `folosește „${mod}”, care nu e al lui Node: un conector propriu nu are dependențe npm`);
+      }
+    }
+  } else if (toate.some((r) => r.startsWith('teste/'))) pb('teste/', 'testele sunt ale serverului unui conector propriu');
+
+  // harta acțiunilor
+  let actiuni = {};
+  if (exista('actiuni.yaml')) {
+    actiuni = parseaza(text('actiuni.yaml')) || {};
+    if (!Object.keys(actiuni).length) pb('actiuni.yaml', 'nu are nicio acțiune');
+    const vazute = new Map();
+    for (const [act, v] of Object.entries(actiuni)) {
+      const unelte = lista(v);
+      if (!ID.test(act)) pb('actiuni.yaml', `acțiunea „${act}” nu e un nume scurt`);
+      if (!unelte.length) pb('actiuni.yaml', `acțiunea „${act}” nu are nicio unealtă`);
+      for (const u of unelte) {
+        if (vazute.has(u)) pb('actiuni.yaml', `unealta „${u}” stă la două acțiuni (${vazute.get(u)}, ${act})`);
+        vazute.set(u, act);
+        const clasa = clasifica(u);
+        if (/^citeste-/.test(act) && NU_E_CITIRE.includes(clasa)) pb('actiuni.yaml', `„${u}” stă la „${act}”, dar după nume e ${clasa === 'modificare' ? 'o modificare' : clasa === 'stergere' ? 'o ștergere' : clasa === 'trimitere' ? 'o trimitere' : 'o operațiune financiară'}`);
+      }
+    }
+  }
+
+  // convențiile locului pachetelor
+  const deCitit = toate.filter((r) => r.endsWith('.md') || r.endsWith('.yaml'));
+  for (const rel of deCitit) {
+    const t = text(rel);
+    if (conventii.loc_gol) for (let i = t.indexOf(conventii.loc_gol); i >= 0; i = t.indexOf(conventii.loc_gol, i + 1)) { const sf = t.indexOf(']', i); pb(rel, t.slice(i, sf < 0 ? i + 120 : sf + 1).replace(/\s+/g, ' ')); }
+    for (const m of lista(conventii.marcaje_retrase)) if (t.includes(m)) pb(rel, `marcajul „${m}”: se scrie „${conventii.marcaj_neverificat}”`);
+  }
+  for (const [rel, sectiuni] of Object.entries(conventii.sectiuni || {})) {
+    if (!exista(rel) || rel.startsWith('rol/')) continue;
+    for (const s of lista(sectiuni)) if (!new RegExp(`^## ${s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'm').test(text(rel))) pb(rel, `nu are secțiunea „## ${s}”`);
+  }
+
+  // serverul, pornit: uneltele lui și testele lui
+  if (instalare && forma === 'propriu' && exista('server/server.js') && !probleme.some((x) => /folosește „|dependențe npm/.test(x))) {
+    try {
+      const pe = C.listeazaUnelte(dir);
+      for (const u of Object.values(actiuni).flatMap(lista).filter((x) => !pe.includes(x))) pb('actiuni.yaml', `unealta „${u}” nu e a serverului (are: ${pe.join(', ') || 'niciuna'})`);
+    } catch (e) { pb('server/server.js', e.message); }
+    if (toate.some((r) => /^teste\/[^/]+\.test\.js$/.test(r))) {
+      const t = spawnSync(process.execPath, ['--test', ...toate.filter((r) => /^teste\/[^/]+\.test\.js$/.test(r))], { cwd: dir, encoding: 'utf8', timeout: 120000, windowsHide: true });
+      if (t.status !== 0) pb('teste/', `testele nu trec: ${String(t.stdout || t.stderr || '').split('\n').filter((r) => /^not ok|Error|assert/i.test(r)).slice(0, 3).join(' | ') || `cod ${t.status}`}`);
+    }
+  }
+  return probleme;
+}
+
+module.exports = { verifica };
