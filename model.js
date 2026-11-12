@@ -23,7 +23,11 @@ function main(argv) {
   switch (argv[0]) {
     case 'harta': return { text: m.hartaOrganizatiei(loc) || 'Locul nu are încă procese sau proiecte.\n', cod: 0 };
     case 'verifica': {
-      const probleme = m.verifica(loc);
+      // Pe calculatorul gazdei se spune și ce unelte din unelte_permise nu are (§8, schimbarea gazdei).
+      const gazda = require('./nucleu/gazda');
+      const { omulDeAici } = require('./nucleu/om');
+      const { ALE_PROGRAMULUI } = require('./adaptoare/claude/actiuni');
+      const probleme = [...m.verifica(loc), ...gazda.unelteLipsa(loc, { om: omulDeAici(loc).om, program: ALE_PROGRAMULUI }).map(gazda.text)];
       return { text: probleme.length ? `${probleme.join('\n')}\n` : 'Nicio problemă.\n', cod: probleme.length ? 1 : 0, probleme };
     }
     case 'procese': return { json: m.procese(loc), cod: 0 };

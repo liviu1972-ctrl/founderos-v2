@@ -1,0 +1,15 @@
+---
+id: raport-lunar
+titlu: "Raportul lunar"
+macroproces: administrativ-legal
+stare: activ
+rezultat: "raportul lunii încheiate, citit de administratorul agenților"
+declansator:
+  fel: timp
+  cadenta: lunar
+  fereastra: zi-lucratoare
+gazda: organizatie
+activitati: [scrie-raportul, citeste-raportul]
+---
+
+O dată pe lună, programul scrie raportul lunii încheiate: ce s-a schimbat în model (cine, ce, când), cazurile și proiectele lunii, rulările autonome și observațiile deschise (§6, §11). Agentul doar pornește comanda și închide taskul; administratorul agenților primește raportul ca task.

@@ -20,7 +20,15 @@ const refuzate = (actiuni, pachete = C.alProgramului()) => C.reguli({ intreaba: 
 const FISIERE = { 'citire-fisiere': ['Read', 'Glob', 'Grep'], 'scriere-fisiere': ['Edit', 'Write'] };
 // Comenzile programului care ies pe internet sau publică, date doar activității care le numește: verificarea cărților
 // la sursa pachetelor (procesul lunar al locului pachetelor, §7). Celelalte rulări nu le au.
-const COMENZI_NUMITE = { 'verifica-carti': ['carti.js" verifica', 'pachet.js" verifica', 'pachet.js" publica', 'pachet.js" lista'] };
+// Raportul lunar și verificarea de securitate (§11) scriu doar în folderul cazului lor; verificarea citește setările
+// de utilizator și caută valorile cheilor din `.env` personal fără să le arate, deci o au doar activitățile care o numesc.
+const COMENZI_NUMITE = {
+  'verifica-carti': ['carti.js" verifica', 'pachet.js" verifica', 'pachet.js" publica', 'pachet.js" lista'],
+  'raport-lunar': ['raport.js" lunar'],
+  'verificare-securitate': ['securitate.js" verifica'],
+};
+// Acțiunile din `unelte_permise` pe care le dă programul oricărei gazde, fără conector.
+const ALE_PROGRAMULUI = [...Object.keys(FISIERE), ...Object.keys(COMENZI_NUMITE)];
 
 // Comenzile programului pe care le are orice rulare: execuția (taskul rulării, cazul lui, observațiile din Jurnalul
 // Operațional), căutarea în memorie și consolidarea. Modelul nu e aici: agentul lucrează în execuție, nu în model.
@@ -47,4 +55,4 @@ function pentruRulare(unelte, program, { rol = null, caz = null, pachete = C.alP
   return [...new Set(lista)];
 }
 
-module.exports = { reguli, refuzate, pentruRulare };
+module.exports = { reguli, refuzate, pentruRulare, ALE_PROGRAMULUI };
