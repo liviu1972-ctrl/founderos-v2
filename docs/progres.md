@@ -454,8 +454,12 @@ Tot ce se poate face doar cu Liviu. Hotărârea lui (11 nov.): ce cere al doilea
 - [x] Liviu a hotărât interfețele (12 nov., pachetul 14): un server local al contractului, interfața ca al treilea fel de pachet, o singură interfață pe organizație, cea de bază cu programul
 - [x] Serverul contractului (`interfata.js`, doar 127.0.0.1, scrie ca omul de la calculator) și interfața de bază (`interfete/baza/`): pe viu în Zefir, 12 nov. (task creat, task închis, caz deschis, observație, livrabil, conflict de versiune arătat și rezolvat)
 - [x] Interfața ca pachet: `pachet.js nou --fel interfata --de-la`, `verifica`, `publica`, `interfata.js instaleaza`; rețeta `interfata-noua` în locul pachetelor. Pe viu: „Tabla atelierului” 0.1.0, instalată în Atelierul Nord, cu cardurile mutate în browser
-- [ ] Bagheta (pachetul 15): cererea `/server/sesiune` există și răspunde „neconstruit”
-- [ ] 👤 Liviu deschide interfața de bază pe un loc al lui (pașii din raportul 14)
+- [x] Hotărârile la raportul 14 (12 nov., pachetul 17, raportul 17): operațiile, instalarea unei interfețe și contul de serviciu comit doar fișierele lor; organizațiile de probă au `proba: true` (proba, atelier-nord, zefir, cele două din `C:ounderos-b`); contractul 1.2 (rulările, fișa întreagă, fișierele cazului). Pe viu în Zefir, în browser
+- [x] Sesiunea rolului pe un element și bagheta din v1, cu modelul din `loc.yaml` și costul în raportul lunar: pe viu în Zefir (Hobbs pe taskul Lalea, 0,41 $; bagheta „pașii din text”, 0,0004 $, cinci pași în checklist)
+- [x] „Te așteaptă”, căutarea în pagină, „copiază”, recitirea la 30 de secunde, oprirea curată pe Windows, lățimea de telefon: pe viu în Zefir
+- [x] Doi oameni deodată în interfață (Liviu în `C:ounderos`, Ioana în `C:ounderos-b`, cu un „GitHub” local): taskul Ioanei ajunge la Liviu în „te așteaptă”; schimbarea ei apare la Liviu ca avertisment peste ciornă, apoi ca conflict ales de el
+- [ ] Activitatea mea peste toate locurile omului (din v1, `activitate.js`): deschis, hotărârea arhitectului (17)
+- [ ] 👤 Liviu deschide interfața de bază pe un loc al lui (pașii din raportul 17)
 - [ ] S17: un om netehnic dă un task unui rol din interfață
 
 ## F7. Mai mulți oameni și încheierea
