@@ -135,13 +135,26 @@
   }
 
   // Un text de copiat (o comandă, un rând pentru agent), cu butonul „Copiază”.
+  // Când browserul nu dă voie la clipboard (unele ferestre încorporate), textul se selectează și se copiază ca pe
+  // vremuri; dacă nici asta nu merge, rămâne selectat pentru Ctrl+C.
   function deCopiat(text) {
+    var pre = h('pre', { text: text });
     var buton = h('button', { clasa: 'mic copiaza', type: 'button', text: 'Copiază', laclick: function () {
       var gata = function () { buton.textContent = 'Copiat'; setTimeout(function () { buton.textContent = 'Copiază'; }, 1500); };
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(gata, function () { buton.textContent = 'Selectează și copiază de mână'; });
-      else buton.textContent = 'Selectează și copiază de mână';
+      var selecteaza = function () {
+        var r = document.createRange();
+        r.selectNodeContents(pre);
+        var s = window.getSelection();
+        s.removeAllRanges();
+        s.addRange(r);
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+        if (ok) gata(); else buton.textContent = 'Selectat: apasă Ctrl+C';
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(gata, selecteaza);
+      else selecteaza();
     } });
-    return h('div', { clasa: 'decopiat' }, h('pre', { text: text }), buton);
+    return h('div', { clasa: 'decopiat' }, pre, buton);
   }
 
   function capitolOperational() {
