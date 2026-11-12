@@ -6,6 +6,7 @@
 
 const path = require('path');
 const c = require('./nucleu/contract');
+const { jsonDin, FORMA } = require('./nucleu/intrare');
 
 const AJUTOR = `Contractul founderOS pentru interfețe (versiunea ${c.VERSIUNE}). Răspunsul e JSON.
 
@@ -13,7 +14,7 @@ const AJUTOR = `Contractul founderOS pentru interfețe (versiunea ${c.VERSIUNE})
                                      intră elementele deschise și cele închise în ultimele ${c.ZILE_INCHISE} de zile;
                                      cu --inchise <zile>, alt număr de zile; cu --tot, toate
   operatii                           lista operațiilor, cu câte un rând de descriere și câmpurile intrării
-  operatie <nume> '<json>'           execută o operație din listă, de exemplu: operatie task.bifeaza '{"id": "t-…", "versiune": 3, "pas": "p…"}'
+  operatie <nume> '<json>'           execută o operație din listă, de exemplu: operatie task.bifeaza '{\\"id\\": \\"t-…\\", \\"versiune\\": 3, \\"pas\\": \\"p…\\"}'
   versiune                           versiunea contractului
 
 O interfață nu scrie fișiere: scrie doar prin operațiile din listă, aceleași pe care le folosește sesiunea din chat
@@ -24,6 +25,7 @@ Răspunsul unei operații: { element, atinse, sterse } (elementul cerut, celelal
 sau { eroare: { cod, mesaj, camp, actual } }, cu codul validare, conflict, interzis, inexistent sau indisponibil.
 La conflict (versiunea trimisă nu mai e cea de acum), „actual” e elementul așa cum e acum.
 
+${FORMA}
 Cine scrie: "de" în JSON („om:<id>” sau „rol:<id>”, și pentru rolurile personale: „rol:personal-asistent”); implicit, omul de la calculator.`;
 
 const eroare = (mesaj, camp) => ({ eroare: { cod: 'validare', mesaj, camp, actual: null } });
@@ -43,10 +45,10 @@ function main(argv) {
       if (iInchise >= 0 && !(Number.isFinite(inchise) && inchise >= 0)) return eroare('„--inchise” cere un număr de zile, de la 0 în sus.', 'inchise');
       return c.instantaneu(loc, { tot, inchise });
     case 'operatie': {
-      const [nume, text] = rest;
+      const [nume] = rest;
       if (!nume) return eroare('Spune operația: operatie <nume> \'<json>\'. Lista: contract.js operatii.', 'operatie');
       let json;
-      try { json = text === undefined ? {} : JSON.parse(text); } catch (e) { return eroare(`Intrarea nu e JSON valid: ${e.message}`, null); }
+      try { json = jsonDin(rest.slice(1)); } catch (e) { return eroare(e.message, null); }
       if (json === null || typeof json !== 'object' || Array.isArray(json)) return eroare('Intrarea unei operații e un obiect JSON.', null);
       const { A, intrare } = c.cine(loc, json);
       return c.executa(loc, nume, intrare, A);

@@ -3,4 +3,3 @@ nume: "{{nume}}"
 fel: {{fel}}                 # personal | organizatie
 limba: ro
 admin_agenti: {{om}}         # omul care are în grijă lucrul autonom al locului: ceasul și gazda (§8)
-faza: 1                      # 1 = pe calculatorul administratorului agenților; 2 = contul agenților

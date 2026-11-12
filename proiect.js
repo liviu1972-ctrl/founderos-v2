@@ -4,6 +4,7 @@
 // Folosire: node proiect.js <comanda> [<id>] ['<json>'] [--loc <cale>]   (implicit: folderul curent)
 
 const path = require('path');
+const { jsonDin, FORMA } = require('./nucleu/intrare');
 const p = require('./nucleu/proiecte');
 const model = require('./nucleu/model');
 const { omulDeAici } = require('./nucleu/om');
@@ -29,6 +30,7 @@ finalizare sau de oprire. Un proiect închis nu primește livrabile noi; se rede
 Stările livrabilului: de_facut, in_lucru, de_acceptat, acceptat, anulat. „etapa” e una dintre „etape” ale proiectului.
 „responsabil” e „om:<id>” sau „rol:<id>”; datele sunt de forma AAAA-LL-ZZ. Fără responsabil, livrabilul e al responsabilului de proiect.
 
+${FORMA}
 Cine scrie: "de" în JSON („om:<id>” sau „rol:<id>”, și pentru rolurile personale: „rol:personal-asistent”); implicit, omul de la calculator.`;
 
 function main(argv) {
@@ -36,7 +38,7 @@ function main(argv) {
   const loc = path.resolve(iLoc >= 0 ? argv.splice(iLoc, 2)[1] : process.cwd());
   const toateFlag = argv.includes('--toate');
   const [cmd, ...rest] = argv.filter((a) => a !== '--toate');
-  const json = rest.length && /^\s*\{/.test(rest[rest.length - 1]) ? JSON.parse(rest.pop()) : {};
+  const json = jsonDin(rest);
   const [id, alDoilea] = rest;
   const { om } = omulDeAici(loc);
   const A = { de: cine(json.de || `om:${om}`, om) };

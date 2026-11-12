@@ -292,8 +292,9 @@ test('textul rulării: comenzile sunt task.js și jurnal.js; rolul lucrează în
   assert.match(l.text, /^Te pornește ceasul founderOS, fără om de față/);
   assert.match(l.text, /Procesul „Raportul de noapte” \(raport\), activitatea „Raportul” \(raport\), rolul knowledge\. Cazul: raport-2026-11-11\./);
   assert.match(l.text, /Procedura: operational\/procese\/raport\/activitati\/raport\.md\. Taskul rulării: taskuri\/\d{4}\/t-\d{8}-[a-z0-9]{8}\.md/);
-  assert.ok(l.text.includes(`node "/p/task.js" bifeaza ${l.task} '{"versiune": <n>, "pas": "<id>", "de": "rol:knowledge"}'`));
-  assert.ok(l.text.includes('node "/p/jurnal.js" adauga \'{"text": "<ce ai văzut>", "despre": "activitate:raport/raport", "de": "rol:knowledge"}\''));
+  // în forma care merge și în Bash, și în Windows PowerShell 5.1 (ghilimelele interioare cu \)
+  assert.ok(l.text.includes(`node "/p/task.js" bifeaza ${l.task} '{\\"versiune\\": <n>, \\"pas\\": \\"<id>\\", \\"de\\": \\"rol:knowledge\\"}'`));
+  assert.ok(l.text.includes('node "/p/jurnal.js" adauga \'{\\"text\\": \\"<ce ai văzut>\\", \\"despre\\": \\"activitate:raport/raport\\", \\"de\\": \\"rol:knowledge\\"}\''));
   assert.match(l.text, /Lucrezi în execuție.*Modelul \(procese, activități, roluri, reguli\) nu-l schimbi/);
   assert.doesNotMatch(l.text, /rutin|sarcin/i);
   assert.deepStrictEqual(l.unelte, ['citire-fisiere', 'scriere-fisiere', 'citeste-email']);

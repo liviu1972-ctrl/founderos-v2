@@ -4,6 +4,7 @@
 // Folosire: node caz.js <comanda> [<id>] ['<json>'] [--loc <cale>]   (implicit: folderul curent)
 
 const path = require('path');
+const { jsonDin, FORMA } = require('./nucleu/intrare');
 const c = require('./nucleu/cazuri');
 const t = require('./nucleu/taskuri');
 const { omulDeAici } = require('./nucleu/om');
@@ -27,6 +28,7 @@ apare taskul activității următoare, iar după ultima cazul se închide cu rez
 cazul mai departe: rămâne deschis până îl închide sau îl anulează un om.
 Un subproces se aplică doar dacă o spune cine încheie taskul dinaintea lui: task.js incheie … "subprocese": ["<id>"].
 
+${FORMA}
 Cine scrie: "de" în JSON („om:<id>” sau „rol:<id>”, și pentru rolurile personale: „rol:personal-asistent”); implicit, omul de la calculator.`;
 
 const scurt = (x) => ({ id: x.id, titlu: x.titlu, activitate: x.activitate, stare: x.stare, rezultat: x.rezultat, responsabil: x.responsabil, termen: x.termen, versiune: x.versiune });
@@ -44,7 +46,7 @@ function main(argv) {
   const loc = path.resolve(iLoc >= 0 ? argv.splice(iLoc, 2)[1] : process.cwd());
   const toateFlag = argv.includes('--toate');
   const [cmd, ...rest] = argv.filter((a) => a !== '--toate');
-  const json = rest.length && /^\s*\{/.test(rest[rest.length - 1]) ? JSON.parse(rest.pop()) : {};
+  const json = jsonDin(rest);
   const id = rest[0];
   const { om } = omulDeAici(loc);
   const A = { de: cine(json.de || `om:${om}`, om), client: process.env.CLAUDECODE ? 'claude' : 'chat', sesiune: json.sesiune || null, rol: json.rol || null };

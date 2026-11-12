@@ -4,6 +4,7 @@
 // Folosire: node jurnal.js <comanda> [<id>] ['<json>'] [--loc <cale>]   (implicit: folderul curent)
 
 const path = require('path');
+const { jsonDin, FORMA } = require('./nucleu/intrare');
 const j = require('./nucleu/jurnal');
 const { omulDeAici } = require('./nucleu/om');
 
@@ -26,6 +27,7 @@ Procesele, activitățile și proiectele le schimbă oamenii; observația e felu
 „subiect” dă numele observației (<zi>-<subiect>); fără el, se ia din primele cuvinte ale textului.
 „urmare” spune ce a ieșit din observație; „legatura” e id-ul taskului sau al proiectului născut din ea.
 
+${FORMA}
 Cine scrie: "de" în JSON („om:<id>” sau „rol:<id>”, și pentru rolurile personale: „rol:personal-asistent”); implicit, omul de la calculator.`;
 
 function main(argv) {
@@ -33,7 +35,7 @@ function main(argv) {
   const loc = path.resolve(iLoc >= 0 ? argv.splice(iLoc, 2)[1] : process.cwd());
   const toateFlag = argv.includes('--toate');
   const [cmd, ...rest] = argv.filter((a) => a !== '--toate');
-  const json = rest.length && /^\s*\{/.test(rest[rest.length - 1]) ? JSON.parse(rest.pop()) : {};
+  const json = jsonDin(rest);
   const id = rest[0];
   const { om } = omulDeAici(loc);
   const A = { de: cine(json.de || `om:${om}`, om) };

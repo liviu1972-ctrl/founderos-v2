@@ -5,6 +5,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { jsonDin, FORMA } = require('./nucleu/intrare');
 const t = require('./nucleu/taskuri');
 const { omulDeAici } = require('./nucleu/om');
 const { locPersonal, cale } = require('./nucleu/structura');
@@ -38,6 +39,7 @@ Un task închis se redeschide cu modifica și o stare deschisă (de_facut, in_lu
 La un task al unui caz, încheiat cu „reusita”, răspunsul are și „urmator” (taskul activității următoare sau null) și „cazInchis”.
 „subprocese” spune ce subprocese ale procesului se aplică de aici înainte în acest caz.
 
+${FORMA}
 Cine scrie: "de" în JSON („om:<id>” sau „rol:<id>”, și pentru rolurile personale: „rol:personal-asistent”); implicit, omul de la calculator.
 „versiune” e cea citită: dacă taskul s-a schimbat între timp, comanda refuză și arată taskul actual.
 „creare” e o cheie a cererii: aceeași cheie, reluată, întoarce același task, nu unul nou.`;
@@ -47,7 +49,7 @@ function main(argv) {
   const loc = path.resolve(iLoc >= 0 ? argv.splice(iLoc, 2)[1] : process.cwd());
   const toateFlag = argv.includes('--toate');
   const [cmd, ...rest] = argv.filter((a) => a !== '--toate');
-  const json = rest.length && /^\s*\{/.test(rest[rest.length - 1]) ? JSON.parse(rest.pop()) : {};
+  const json = jsonDin(rest);
   const id = rest[0];
   const { om } = omulDeAici(loc);
   const A = { ...cine(loc, json.de || `om:${om}`, om), client: process.env.CLAUDECODE ? 'claude' : 'chat', sesiune: json.sesiune || null, rol: json.rol || null };

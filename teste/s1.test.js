@@ -45,6 +45,8 @@ test('S1: loc-nou face structura din §6, cu repo și adaptor', () => {
   const date = parseaza(fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8'));
   assert.deepStrictEqual(date, { id: 'jocos', nume: 'JocOS', fel: 'organizatie', limba: 'ro', admin_agenti: 'liviu', faza: 1 });
   assert.doesNotMatch(fs.readFileSync(path.join(loc, 'AGENTS.md'), 'utf8'), /\{\{/);
+  // „faza” nu o citește nimic: iese din loc.yaml până când o organizație trece în faza 2 (hotărârea din 12 nov.)
+  assert.doesNotMatch(fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8'), /^faza:/m);
   assert.match(execFileSync('git', ['log', '--oneline'], { cwd: loc }).toString(), /JocOS/);
   // folderele goale ajung și în repo, deci și la colegul care clonează locul
   const inRepo = execFileSync('git', ['ls-files'], { cwd: loc }).toString();
@@ -215,8 +217,9 @@ test('regulile de lucru din AGENTS.md se aduc la zi; restul fișierului rămâne
 test('regulile de lucru: cel mult o pagină, cu treaba pe structura metodologiei și cu regulile păstrate', () => {
   const sablon = fs.readFileSync(path.join(PROGRAM, 'sabloane', 'loc', 'AGENTS.md'), 'utf8');
   const reguli = sablon.slice(sablon.indexOf('## Cum se lucrează aici'));
-  // bugetul din §18: secțiunea nu crește peste cea de dinaintea metodologiei (4.607 caractere)
-  assert.ok(reguli.length <= 4607, `secțiunea are ${reguli.length} de caractere`);
+  // bugetul din §18: tot fișierul, cel mult o pagină (hotărârea din 12 nov.: testul măsoară fișierul întreg)
+  assert.ok(sablon.length <= 4500, `AGENTS.md are ${sablon.length} de caractere`);
+  for (const bucata of ['`cunoastere/formate.md`', '`--json <fișier>`', '`\\"`']) assert.ok(sablon.includes(bucata), `lipsește: ${bucata}`);
   for (const bucata of [
     'un caz al unui proces, un livrabil al unui proiect sau un task', 'rolul activității sau al livrabilului', 'fără procese și proiecte definite, lucrezi cu taskuri simple',
     '`task.js`, `caz.js`, `proiect.js`, `jurnal.js`', 'îl schimbi doar la cererea omului de față', '`jurnal.js adauga`', '`memorie/sesiuni/<data>-<subiect>.md`',
