@@ -390,3 +390,32 @@ test('caz.js: deschide, lista, arata, inchide și anuleaza; erorile vin cu cod',
   assert.strictEqual(caz('deschide', 'inexistent', '{"titlu": "X"}').eroare, 'lipsa');
   assert.match(execFileSync('node', [path.join(RADACINA, 'caz.js'), 'ajutor']).toString(), /Cazurile locului founderOS/);
 });
+
+test('subprocesul fără „dupa” se aplică după activitatea la care e cerut; cazul ține minte locul (hotărârea din 12 nov.)', () => {
+  const { yobi } = radacina();
+  scrie(yobi, {
+    'operational/procese/ofertare/proces.md': '---\nid: ofertare\ntitlu: "Ofertare"\ndeclansator:\n  fel: om\nactivitati: [calcul-pret, redactare, trimitere]\nsubprocese:\n  - { id: aprobare, cand: "prețul trece de buget", activitati: [recalculare] }\n---\n',
+  });
+  const { caz, task: t1 } = C.deschide(yobi, { proces: 'ofertare', titlu: 'Ofertă Z' }, MADALINA);
+  const r = inchide(yobi, t1, 'preț mare', MADALINA, ['aprobare']);
+  assert.strictEqual(r.urmator.activitate, 'recalculare', 'imediat după calculul prețului, unde a fost cerut');
+  assert.deepStrictEqual(C.gaseste(yobi, caz.id).subprocese, ['aprobare@calcul-pret']);
+  assert.strictEqual(inchide(yobi, r.urmator, 'preț aprobat').urmator.activitate, 'redactare', 'apoi ordinea principală');
+  // nu se cere după o activitate care nu e principală
+  const { task: u1 } = C.deschide(yobi, { proces: 'ofertare', titlu: 'Ofertă W' }, MADALINA);
+  const u2 = inchide(yobi, u1, 'preț', MADALINA, ['aprobare']).urmator;
+  assert.throws(() => inchide(yobi, u2, 'x', MADALINA, ['aprobare']), /după o activitate principală/);
+});
+
+test('cazul nu se închide cât are un task deschis, nici pus de om în afara ștafetei; îl închide ultimul (hotărârea din 12 nov.)', () => {
+  const { yobi } = radacina();
+  const { caz, task: t1 } = C.deschide(yobi, { proces: 'ofertare', titlu: 'Ofertă V' }, MADALINA);
+  const pus = T.creeaza(yobi, { titlu: 'Sună clientul pentru detalii', responsabil: 'om:madalina', caz: caz.id }, MADALINA);
+  const t2 = inchide(yobi, t1, 'preț').urmator;
+  const t3 = inchide(yobi, t2, 'ciornă', SISTEM).urmator;
+  const r = inchide(yobi, t3, 'trimisă');
+  assert.deepStrictEqual([r.urmator, r.cazInchis, C.gaseste(yobi, caz.id).stare], [null, false, 'deschis']);
+  const P = T.incheie(yobi, pus.id, { versiune: 1, rezultat: 'nereusita', explicatie: 'n-a răspuns; oferta a plecat oricum' }, MADALINA);
+  assert.deepStrictEqual(C.dupaInchidere(yobi, P, {}, MADALINA), { urmator: null, cazInchis: true });
+  assert.deepStrictEqual([C.gaseste(yobi, caz.id).stare, C.gaseste(yobi, caz.id).rezultat], ['inchis', 'n-a răspuns; oferta a plecat oricum']);
+});

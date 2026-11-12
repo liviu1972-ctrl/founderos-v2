@@ -382,7 +382,7 @@ deschis_de: om:liviu              # sau sistem
 deschis_la: 2026-11-12T09:00:00Z
 inchis_la: null
 rezultat: null
-subprocese: []                    # cele aplicate în acest caz, cu activitatea după care s-au cerut: negociere@trimitere
+subprocese: []                    # cele aplicate în acest caz; unul fără `dupa`, cu locul lui: aprobare@calcul-pret
 taskuri: [t-20261112-abcd2345]
 ```
 
@@ -585,7 +585,7 @@ E singurul mecanism nou față de v1. Nu e un motor de procese: e ștafeta din v
 2. **Taskul unei activități** are titlul „<titlul activității>: <titlul cazului>”, pașii activității drept checklist, termenul socotit din `termen_zile` și, în descriere, rezultatul taskului dinainte.
 3. **Felul de lucru al activității hotărăște cine îl ia.** La manual și asistat, responsabilul e titularul rolului (`om:<id>`) și taskul apare la el; dacă rolul nu are titular, apare la cine a deschis cazul. La autonom, responsabilul e rolul (`rol:<id>`), iar ceasul pornește agentul la bătaia următoare, cu limitele activității.
 4. **Când un task se închide cu „reușită”**, programul creează taskul activității următoare din ordinea procesului (`task.js incheie` cheamă ștafeta când taskul are `caz`). La alt rezultat nu creează nimic: cazul rămâne deschis, iar omul hotărăște.
-5. **Subprocesul** e o condiție scrisă în cuvinte. Cine închide taskul dinaintea lui spune dacă se aplică (`"subprocese": ["negociere"]`, la închidere); programul nu evaluează condiții. Dacă se aplică, urmează activitățile subprocesului, apoi ordinea principală. Cazul ține minte ce subprocese i s-au aplicat și după ce activitate (`negociere@trimitere`), ca un subproces fără `dupa` să se aplice exact unde a fost cerut.
+5. **Subprocesul** e o condiție scrisă în cuvinte. Cine închide taskul dinaintea lui spune dacă se aplică (`"subprocese": ["negociere"]`, la închidere); programul nu evaluează condiții. Dacă se aplică, urmează activitățile subprocesului, apoi ordinea principală. Cazul ține minte ce subprocese i s-au aplicat; unul fără `dupa`, cu activitatea după care a fost cerut (`aprobare@calcul-pret`), ca să se aplice exact acolo.
 6. **Cazul se închide** când se închide ultimul task, cu rezultatul lui, care e rezultatul procesului. Cât timp cazul are un task deschis, și unul pus de om în afara ștafetei, nu se închide: după ultima activitate rămâne deschis, iar la închiderea ultimului task se închide cu rezultatul acestuia. Un om îl poate închide și înainte, cu un rezultat, sau îl poate anula, cu o explicație (`caz.js inchide`, `caz.js anuleaza`).
 
 Ce făcea în v1 o rutină e acum un proces cu declanșator automat și o singură activitate autonomă: fiecare scadență deschide un caz, iar cazul are un singur task.

@@ -78,10 +78,12 @@ function main(argv) {
       const inainte = subprocese.length ? t.gaseste(loc, id) : null;
       if (inainte && inainte.caz && json.rezultat === 'reusita') require('./nucleu/cazuri').verificaSubprocese(loc, inainte, subprocese);
       const T = t.incheie(loc, id, json, A);
-      if (!T.caz || json.rezultat !== 'reusita') return T;
+      // la orice rezultat: un task pus de om, ultimul deschis al unui caz ajuns la capăt, închide cazul (§8)
+      if (!T.caz) return T;
       // Ștafeta cazului: taskul activității următoare sau, după ultima, închiderea cazului. Modulul se cere abia aici:
       // taskurile fără caz nu au nevoie de el. O încheiere reluată trece din nou pe aici și duce ștafeta la capăt.
       const { urmator, cazInchis } = require('./nucleu/cazuri').dupaInchidere(loc, T, { subprocese }, A);
+      if (json.rezultat !== 'reusita') return cazInchis ? { ...T, cazInchis } : T;
       return { ...T, urmator, cazInchis };
     }
     default: return null;

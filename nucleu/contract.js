@@ -335,16 +335,13 @@ const FACE = {
       if (i.rezultat !== 'reusita') throw eroare('validare', '„subprocese” se spune doar la o încheiere cu reușită: doar ea duce cazul mai departe.', 'subprocese');
       const T0 = taskuri.gaseste(loc, id);
       if (!T0.caz || !T0.activitate) throw eroare('validare', 'Doar taskul unei activități dintr-un caz poate cere subprocese.', 'subprocese');
-      const p = model.proces(loc, cazuri().gaseste(loc, T0.caz).proces);
-      for (const s of cerute) {
-        const sub = p.subprocese.find((x) => x.id === s);
-        if (!sub || sub.dupa !== T0.activitate) throw eroare('validare', `Subprocesul „${s}” nu urmează după activitatea „${T0.activitate}” în procesul „${p.id}”.`, 'subprocese');
-      }
+      // aceeași pază ca la task.js (subprocesul fără „dupa” se poate cere după orice activitate principală)
+      try { cazuri().verificaSubprocese(loc, T0, cerute); } catch (e) { throw eroare('validare', e.message, 'subprocese'); }
     }
     const T = taskuri.incheie(loc, id, i, A);
-    if (!T.caz || i.rezultat !== 'reusita') return { element: k('task', T.id), urmator: null, cazInchis: false };
+    if (!T.caz) return { element: k('task', T.id), urmator: null, cazInchis: false };
     const { urmator, cazInchis } = cazuri().dupaInchidere(loc, T, { subprocese: cerute }, A);
-    return { element: k('task', T.id), urmator: urmator ? k('task', urmator.id) : null, cazInchis: cazInchis === true };
+    return { element: k('task', T.id), urmator: i.rezultat === 'reusita' && urmator ? k('task', urmator.id) : null, cazInchis: cazInchis === true };
   },
   'caz.deschide': (loc, i, A) => {
     const r = cazuri().deschide(loc, { proces: i.proces, titlu: i.titlu, context: i.context || '' }, A);

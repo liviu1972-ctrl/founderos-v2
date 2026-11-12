@@ -189,17 +189,38 @@ function deschide(loc, { proces, titlu, context = '', declansator = 'om', id = n
 
 // ---------- Ștafeta ----------
 
-// Ordinea activităților unui caz: cele principale, iar după activitatea `dupa` a fiecărui subproces aplicat,
-// activitățile lui. O activitate apare o singură dată (taskul ei are o singură cheie pe caz).
+// Un subproces aplicat, cum îl ține cazul: „negociere” când procesul îi spune locul (`dupa`), „expertiza@primire”
+// când nu i-l spune și locul e activitatea la care a fost cerut (hotărârea arhitectului, 12 nov.).
+const aplicat = (x) => { const [id, la] = String(x).split('@'); return { id, la: la || null }; };
+const idAplicat = (x) => aplicat(x).id;
+
+// Ordinea activităților unui caz: cele principale, iar după locul fiecărui subproces aplicat (`dupa` din proces sau
+// activitatea la care a fost cerut), activitățile lui. O activitate apare o singură dată (o cheie de task pe caz).
 function sirul(p, aplicate) {
   const sir = [];
   const pune = (x) => { if (!sir.includes(x)) sir.push(x); };
+  const locuri = aplicate.map(aplicat);
   for (const m of p.activitati) {
     pune(m);
-    for (const s of p.subprocese) if (s.id && s.dupa === m && aplicate.includes(s.id)) s.activitati.forEach(pune);
+    for (const s of p.subprocese) {
+      if (!s.id) continue;
+      const a = locuri.find((x) => x.id === s.id);
+      if (a && (s.dupa || a.la) === m) s.activitati.forEach(pune);
+    }
   }
   return sir;
 }
+
+// Cazul a ajuns la capăt: taskul ultimei activități din șir e încheiat cu reușită.
+function laCapat(loc, C, p) {
+  const sir = sirul(p, C.subprocese);
+  const ultima = sir[sir.length - 1];
+  const T = ultima ? taskulCheii(loc, cheie(C.id, ultima)) : null;
+  return !!T && T.stare === 'incheiata' && T.rezultat === 'reusita';
+}
+
+// Taskurile încă deschise ale cazului, oricine le-ar fi pus (și omul, în afara ștafetei).
+const deschiseInCaz = (loc, C, faraId = null) => taskuri.toate(loc).filter((x) => x.caz === C.id && x.id !== faraId && !x.cos && TASK_DESCHIS.includes(x.stare));
 
 // Paza de dinaintea închiderii unui task de caz: subprocesele cerute trebuie să existe și să urmeze după activitatea
 // lui. Se cheamă înainte de `taskuri.incheie`, ca un subproces greșit să nu lase taskul închis și cazul pe loc.
@@ -208,12 +229,14 @@ function verificaSubprocese(loc, task, subprocese = []) {
   if (!cerute.length) return cerute;
   if (!task || !task.caz || !task.activitate) throw eroare('validare', 'Subprocesele se cer doar la taskul unei activități dintr-un caz.');
   const p = model.proces(loc, gaseste(loc, task.caz).proces);
-  for (const s of cerute) {
+  // întoarce subprocesele cum le ține cazul: cu locul lor, când procesul nu-l spune
+  return cerute.map((s) => {
     const sub = p.subprocese.find((x) => x.id === s);
     if (!sub) throw eroare('validare', `Procesul „${p.id}” nu are subprocesul „${s}”.`);
-    if (sub.dupa !== task.activitate) throw eroare('validare', `Subprocesul „${s}” urmează după activitatea „${sub.dupa || ''}”, nu după „${task.activitate}”.`);
-  }
-  return cerute;
+    if (sub.dupa && sub.dupa !== task.activitate) throw eroare('validare', `Subprocesul „${s}” urmează după activitatea „${sub.dupa}”, nu după „${task.activitate}”.`);
+    if (!sub.dupa && !p.activitati.includes(task.activitate)) throw eroare('validare', `Subprocesul „${s}” se cere după o activitate principală a procesului, nu după „${task.activitate}”.`);
+    return sub.dupa ? s : `${s}@${task.activitate}`;
+  });
 }
 
 // Se cheamă după ce un task cu `caz` s-a închis cu „reusita”: creează taskul activității următoare sau, după ultima,
@@ -223,15 +246,24 @@ function verificaSubprocese(loc, task, subprocese = []) {
 // „reusita” nu duce cazul mai departe.
 function dupaInchidere(loc, task, { subprocese = [] } = {}, A = { de: 'sistem' }) {
   const nimic = { urmator: null, cazInchis: false };
-  if (!task || !task.caz || !task.activitate) return nimic;
+  if (!task || !task.caz) return nimic;
   const a = actor(A);
   return subLacat(lacatul(loc), () => {
     const T = taskuri.gaseste(loc, task.id);
-    if (T.creare !== cheie(T.caz, T.activitate) || T.stare !== 'incheiata' || T.rezultat !== 'reusita') return nimic;
+    // Un task pus de om în caz, în afara ștafetei: nu duce cazul mai departe, dar, dacă era ultimul deschis al unui
+    // caz ajuns la capăt, îl închide, cu rezultatul lui (§8, punctul 6).
+    if (!T.activitate || T.creare !== cheie(T.caz, T.activitate)) {
+      if (!['incheiata', 'anulata'].includes(T.stare)) return nimic;
+      const C0 = cauta(loc, T.caz);
+      if (!C0 || C0.stare !== 'deschis' || deschiseInCaz(loc, C0).length || !laCapat(loc, C0, model.proces(loc, C0.proces))) return nimic;
+      scrie(loc, Object.assign(C0, { stare: 'inchis', inchis_la: moment(), rezultat: T.explicatie || C0.rezultat || null }));
+      return { urmator: null, cazInchis: true };
+    }
+    if (T.stare !== 'incheiata' || T.rezultat !== 'reusita') return nimic;
     const C = gaseste(loc, T.caz);
     const p = model.proces(loc, C.proces);
     const cerute = verificaSubprocese(loc, T, subprocese);
-    const aplicate = [...C.subprocese, ...cerute.filter((s) => !C.subprocese.includes(s))];
+    const aplicate = [...C.subprocese, ...cerute.filter((s) => !C.subprocese.map(idAplicat).includes(idAplicat(s)))];
     const sir = sirul(p, aplicate);
     const i = sir.indexOf(T.activitate);
     if (i < 0) throw eroare('validare', `Activitatea „${T.activitate}” nu mai e în ordinea procesului „${p.id}”: cazul ${C.id} rămâne deschis și îl hotărăște omul (caz.js inchide sau anuleaza).`);
@@ -248,7 +280,9 @@ function dupaInchidere(loc, task, { subprocese = [] } = {}, A = { de: 'sistem' }
       tineMinte(loc, C, U);
       return { urmator: U, cazInchis: false };
     }
-    if (deschis) scrie(loc, Object.assign(C, { stare: 'inchis', inchis_la: moment(), rezultat: T.explicatie || null }));
+    // ultima activitate: cazul se închide doar dacă nu mai are niciun task deschis (§8, punctul 6); altfel îl închide
+    // ultimul dintre ele
+    if (deschis && !deschiseInCaz(loc, C, T.id).length) scrie(loc, Object.assign(C, { stare: 'inchis', inchis_la: moment(), rezultat: T.explicatie || null }));
     return { urmator: null, cazInchis: C.stare === 'inchis' };
   });
 }
