@@ -46,7 +46,9 @@ function textHarta(roluri, { nume, fel }) {
     // pachetul rolului a adus schimbări care privesc organizația (lege, formulare): întâi citește ce e nou și vede ce înseamnă aici (§7)
     // și în timpul onboardingului: o schimbare de formă a unui formular deja început nu trebuie să treacă neobservată (04c)
     const nou = r.schimbari ? ` Pachetul lui a adus schimbări: la prima treabă începe cu \`${cale.schimbariRol(r.dir)}\`, după \`${cale.indrumari(r.dir)}/schimbari.md\`.` : '';
-    return `- **${r.nume}**${functie} (\`${cale.dirRol(r.dir)}/\`)${treburi}${inceput}${nou}`;
+    // o propoziție după `se_ocupa_de` cere punctul lui („…onboardingul lui. Onboardingul nu e făcut”, proba 10)
+    const cap = `- **${r.nume}**${functie} (\`${cale.dirRol(r.dir)}/\`)${treburi}`;
+    return `${cap}${(inceput || nou) && !/[.!?]$/.test(cap) ? '.' : ''}${inceput}${nou}`;
   };
   // În locul personal, rolurile personale merg cu omul în orice loc; celelalte lucrează doar aici și se spun separat,
   // ca o sesiune dintr-o organizație, care citește și harta aceasta, să nu le ia drept ale ei.

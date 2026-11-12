@@ -55,7 +55,7 @@ test('locul personal al unui om nou: asistentul pornit, cu onboardingul de făcu
     const t = fs.readFileSync(path.join(personal, 'cunoastere', 'profil', f), 'utf8');
     assert.doesNotMatch(t, /\{\{/, `${f}: rămas un loc gol din șablon`);
   }
-  assert.match(fs.readFileSync(path.join(personal, 'roluri', 'harta.md'), 'utf8'), /\*\*Ada\*\*, Asistent personal.*Onboardingul nu e făcut: la prima treabă începe cu `roluri\/personal-asistent\/indrumari\/onboarding\.md`/);
+  assert.match(fs.readFileSync(path.join(personal, 'roluri', 'harta.md'), 'utf8'), /\*\*Ada\*\*, Asistent personal[^\n]*onboardingul lui\. Onboardingul nu e făcut: la prima treabă începe cu `roluri\/personal-asistent\/indrumari\/onboarding\.md`/);
   assert.match(fs.readFileSync(path.join(process.env.FOUNDEROS_CLAUDE_HOME, 'agents', 'personal-asistent.md'), 'utf8'), /Rolul personal „Ada” \(Asistent personal\) al lui Ana Pop/);
   assert.strictEqual(execFileSync('git', ['status', '--porcelain'], { cwd: personal, encoding: 'utf8' }).trim(), '', 'totul e comis');
   // o organizație de pe același calculator știe vocea omului
