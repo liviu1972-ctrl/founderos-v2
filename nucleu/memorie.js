@@ -238,7 +238,8 @@ function sertare(loc, cine, { proces = null, proiect = null, personal = null } =
   // Ce are rolul de făcut înainte de altă treabă stă primul, aici, unde își deschide sertarele: harta încărcată
   // la pornire poate fi cea de dinaintea aducerii la zi, deci semnul din ea nu ajunge singur (probă, 11 nov.).
   if (rol.onboarding) cap.push(`**Înainte de altă treabă:** onboardingul nu e făcut. Începi cu \`${inLoc(`${cale.indrumari(rol.dir)}/onboarding.md`)}\`; la o întrebare urgentă răspunzi întâi la ea.`);
-  else if (rol.schimbari) cap.push(`**Înainte de altă treabă:** pachetul tău a adus schimbări. Citești intrările noi din \`${inLoc(cale.schimbariRol(rol.dir))}\` și faci pașii din \`${inLoc(`${cale.indrumari(rol.dir)}/schimbari.md`)}\`: ce privește locul, ce se recalculează sau se mută, ce îi spui omului. La sfârșit scoți \`schimbari: de-citit\` din antetul fișei.`);
+  // și în timpul onboardingului, când pachetul a adus schimbări peste formularele deja începute (§7, 04c)
+  if (rol.schimbari) cap.push(`**Înainte de altă treabă:** pachetul tău a adus schimbări. Citești intrările noi din \`${inLoc(cale.schimbariRol(rol.dir))}\` și faci pașii din \`${inLoc(`${cale.indrumari(rol.dir)}/schimbari.md`)}\`: ce privește locul, ce se recalculează sau se mută, ce îi spui omului. La sfârșit scoți \`schimbari: de-citit\` din antetul fișei.`);
   if (bucati.length === inainte) cap.push(`Caietul e gol: ce înveți despre meserie scrii în \`${inLoc(cale.caiet(rol.dir))}\`.`);
   if (caiet > MARGINE_CAIET) cap.push(`Caietul are ${caiet} de caractere, peste marginea de ${MARGINE_CAIET}: e de strâns la consolidare.`);
   if (proces) {

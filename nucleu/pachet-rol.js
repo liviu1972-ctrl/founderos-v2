@@ -72,7 +72,7 @@ function instaleazaRol({ pachet, loc, titular = null, personaj = null, voce = nu
   if (!fs.existsSync(path.join(pachet, 'rol', 'indrumari', 'onboarding.md'))) throw new Error('Pachetul nu are rol/indrumari/onboarding.md: un rol prefabricat vine cu onboardingul lui.');
 
   const admin = String(parseaza(fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8')).admin_agenti || '');
-  const dirRol = `roluri/${id}`;
+  const dirRol = cale.dirRol(id);
   const caleManifest = path.join(loc, dirRol, 'pachet.json');
   const nou = !fs.existsSync(caleManifest);
   if (nou && fs.existsSync(path.join(loc, dirRol, 'fisa.md'))) throw new Error(`Locul are deja un rol „${id}” făcut aici, nu din pachet. Pachetul nu se pune peste el.`);
@@ -99,9 +99,14 @@ function instaleazaRol({ pachet, loc, titular = null, personaj = null, voce = nu
   const raport = { id, versiune, dinVersiunea: vechi.versiune || null, noi: [], aduseLaZi: [], pastrate: [], scoase: [] };
   const manifest = { pachet: id, versiune, instalat: new Date().toISOString().slice(0, 10),
     sursa: path.resolve(sursa || pachet).split(path.sep).join('/'), aducere_la_zi: aducereLaZi === null ? vechi.aducere_la_zi !== false : !!aducereLaZi,
-    formulare: [...formulare].map((r) => r.slice(dirRol.length + 1)), fisiere: {} };
+    formulare: [...formulare].map((r) => r.slice(dirRol.length + 1)), formulare_puse: {}, fisiere: {} };
+  // Amprenta fiecărui formular așa cum l-a pus pachetul: unul care nu mai arată așa a fost scris de organizație.
+  // La un manifest de dinainte de formulare, fișierul stătea printre ale pachetului, cu amprenta lui acolo.
+  const pusa = (rel) => (vechi.formulare_puse || {})[rel] || vechi.fisiere[rel] || null;
+  // Onboardingul e început când organizația a scris deja într-un formular (hotărârea arhitectului, 12 nov., 04c).
+  const inceput = [...formulare].some((rel) => fs.existsSync(path.join(loc, rel)) && pusa(rel) && amprenta(curat(fs.readFileSync(path.join(loc, rel)))) !== pusa(rel));
   // Lista schimbărilor (ce privește organizația) s-a schimbat de la ultima aducere: rolul are de citit ce e nou (§7).
-  const relSchimbari = `${dirRol}/schimbari.md`;
+  const relSchimbari = cale.schimbariRol(id);
   // Și când o versiune nouă aduce lista pentru prima dată (rolul era instalat, fără ea).
   const schimbariNoi = !!vechi.versiune && aduse.has(relSchimbari) && amprenta(curat(fs.readFileSync(aduse.get(relSchimbari)))) !== vechi.fisiere[relSchimbari];
   // la `proces.md` se compară partea pachetului, fără alegerile locului
@@ -112,7 +117,7 @@ function instaleazaRol({ pachet, loc, titular = null, personaj = null, voce = nu
     const tinta = path.join(loc, rel);
     let continut = curat(fs.readFileSync(deUnde));
     if (formulare.has(rel)) {
-      if (!fs.existsSync(tinta)) { fs.mkdirSync(path.dirname(tinta), { recursive: true }); fs.writeFileSync(tinta, continut); raport.noi.push(rel); }
+      if (!fs.existsSync(tinta)) { fs.mkdirSync(path.dirname(tinta), { recursive: true }); fs.writeFileSync(tinta, continut); raport.noi.push(rel); manifest.formulare_puse[rel] = amprenta(continut); } else if (pusa(rel)) manifest.formulare_puse[rel] = pusa(rel);
       continue;
     }
     if (rel === `${dirRol}/fisa.md`) {
@@ -122,8 +127,9 @@ function instaleazaRol({ pachet, loc, titular = null, personaj = null, voce = nu
       // La aducerea la zi, starea și onboardingul sunt cele din fișa locului.
       const alese = { titular, personaj: personaj && JSON.stringify(personaj), voce: voce && JSON.stringify(voce),
         stare: local === null && !pornit ? 'pregatit' : null, onboarding: local === null ? 'de-facut' : null,
-        // un rol care nu a făcut încă onboardingul nu are ce recalcula: citește totul de la început
-        schimbari: schimbariNoi && local && cheie(local, 'onboarding') !== 'de-facut' ? 'de-citit' : null };
+        // Un rol care n-a început onboardingul citește totul de la început; unul care l-a început (a scris deja într-un
+        // formular) are de citit ce e nou, ca să nu-i scape o schimbare de formă (§7; găsit la proba 04b).
+        schimbari: schimbariNoi && local && (cheie(local, 'onboarding') !== 'de-facut' || inceput) ? 'de-citit' : null };
       let text = puneCheie(continut.toString('utf8'), 'pachet', JSON.stringify(`${id}@${versiune}`));
       for (const k of ALE_LOCULUI) {
         const v = alese[k] || (local ? cheie(local, k) : null);
@@ -219,7 +225,7 @@ function instaleazaRol({ pachet, loc, titular = null, personaj = null, voce = nu
 function aduceLaZiRolurile(loc, { retea = true, zi = new Date().toISOString().slice(0, 10) } = {}) {
   const { execFileSync } = require('child_process');
   const P = require('./pachete');
-  const dirRoluri = path.join(loc, 'roluri');
+  const dirRoluri = path.join(loc, cale.roluri());
   if (!fs.existsSync(dirRoluri)) return [];
   const rapoarte = [];
   for (const d of fs.readdirSync(dirRoluri, { withFileTypes: true })) {

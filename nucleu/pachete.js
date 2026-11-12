@@ -13,7 +13,7 @@ const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { parseaza, frontmatter } = require('./yaml');
-const { ID } = require('./structura');
+const { ID, cale } = require('./structura');
 
 // Piesele pe care le poate avea un rol, în orice combinație (hotărârea lui Liviu, 12 nov.). Ce e la toate
 // (fișa, cunoașterea, procesele, onboardingul organizației, lista schimbărilor) nu e piesă.
@@ -202,10 +202,12 @@ function inLocDeProba(dir, id) {
     aplicaSablon(loc, { nume: 'Verificarea pachetului', fel: 'organizatie', om: 'verificare', numeOm: 'Verificare' });
     instaleazaRol({ pachet: dir, loc, titular: 'verificare' });
     scrieCuprinsuri(loc);
-    const ale = fisiere(loc).filter((r) => r.startsWith(`roluri/${id}/`) || /^operational\/procese\/[^/]+\//.test(r) && r.includes(`/${id}-`));
-    const inPachet = (r) => r.replace(`roluri/${id}/`, 'rol/').replace(/^operational\/procese\//, 'procese/');
+    const dirRol = `${cale.dirRol(id)}/`;
+    const procese = `${cale.procese()}/`;
+    const ale = fisiere(loc).filter((r) => r.startsWith(dirRol) || (r.startsWith(procese) && r.includes(`/${id}-`)));
+    const inPachet = (r) => r.replace(dirRol, 'rol/').replace(procese, 'procese/');
     return [
-      ...model.verifica(loc).filter((x) => x.includes(`roluri/${id}`) || x.includes(`/${id}-`)).map((x) => `instalat: ${x}`),
+      ...model.verifica(loc).filter((x) => x.includes(cale.dirRol(id)) || x.includes(`/${id}-`)).map((x) => `instalat: ${x}`),
       ...verificaLegaturi(loc, ale.filter((r) => !/\/biblioteca\/(?!semne|cuprins|schimbari)[^/]+\.md$/.test(r)))
         .map((x) => `${inPachet(x.fisier)}: legătura „${x.tinta}” nu duce nicăieri în organizație`),
     ];

@@ -165,7 +165,7 @@ Cine nu are nicio organizație lucrează în spațiul personal, cu aceleași dou
       standard.md                          opțional
       livrabile\<livrabil>.md              etapă, responsabil, termen, criterii de acceptare, pași; <livrabil>\ pentru materiale
   taskuri\<an>\<id>.md                     toate taskurile; trimit la caz și activitate, sau la proiect și livrabil, sau la nimic
-  jurnal-operational\<an>\<data>-<subiect>.md
+  jurnal-operational\<an>\<AAAA-LL-ZZ>-<subiect>.md
   roluri\
     harta.md
     <id>\  fisa.md  caiet.md  cunoastere\  biblioteca\  indrumari\ (onboardingul, biblioteca)

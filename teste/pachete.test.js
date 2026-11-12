@@ -184,3 +184,36 @@ test('rularea autonomă: doar activitatea cu `verifica-carti` poate verifica și
   assert.ok(cu.includes('Bash(node "/p/carti.js" verifica:*)') && cu.includes('PowerShell(node "/p/pachet.js" publica:*)'));
   assert.ok(!pentruRulare(['citire-fisiere', 'scriere-fisiere'], '/p').some((x) => /carti\.js|pachet\.js/.test(x)));
 });
+
+test('lista schimbărilor în timpul onboardingului: „de-citit” doar dacă organizația a scris deja într-un formular (§7, 04c)', () => {
+  const radacina = temp('fos-onb-');
+  const pachet = path.join(radacina, 'p');
+  const fisa = '---\nid: rol-y\npersonaj: "Y"\n---\n\n# Y\n';
+  scrie(pachet, {
+    'pachet.yaml': 'id: rol-y\nversiune: 1.0.0\nformulare: [organizatia.md]\n',
+    'rol/fisa.md': fisa,
+    'rol/indrumari/onboarding.md': '# Onboarding\n',
+    'rol/organizatia.md': '# Organizația\n\n- Numele:\n',
+    'rol/schimbari.md': '# Schimbări\n',
+  });
+  const versiuneNoua = () => scrie(pachet, { 'pachet.yaml': 'id: rol-y\nversiune: 1.1.0\nformulare: [organizatia.md]\n', 'rol/schimbari.md': '# Schimbări\n\n## 1.1.0\n\nÎn organizatia.md se adaugă „Adresa”.\n' });
+  const loc = (nume) => { const l = path.join(radacina, nume); scrie(l, { 'loc.yaml': `id: ${nume}\nnume: "O"\nfel: organizatie\nadmin_agenti: ana\n` }); return l; };
+  const deCitit = (l) => /^schimbari: de-citit$/m.test(fs.readFileSync(path.join(l, 'roluri/rol-y/fisa.md'), 'utf8'));
+  // un rol pornit care n-a început onboardingul: citește totul de la început, fără rând
+  const neinceput = loc('neinceput');
+  instaleazaRol({ pachet, loc: neinceput, pornit: true });
+  // un rol care a început onboardingul: a scris deja în organizatia.md
+  const inceput = loc('inceput');
+  instaleazaRol({ pachet, loc: inceput, pornit: true });
+  fs.writeFileSync(path.join(inceput, 'roluri/rol-y/organizatia.md'), '# Organizația\n\n- Numele: Atelierul (12 nov., spus de om)\n');
+  assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(inceput, 'roluri/rol-y/pachet.json'), 'utf8')).formulare_puse['roluri/rol-y/organizatia.md'].length, 16);
+  versiuneNoua();
+  instaleazaRol({ pachet, loc: neinceput });
+  instaleazaRol({ pachet, loc: inceput });
+  assert.deepStrictEqual([deCitit(neinceput), deCitit(inceput)], [false, true]);
+  // harta le spune pe amândouă: onboardingul de terminat și schimbările de citit
+  const { citesteRoluri, textHarta } = require('../nucleu/harta');
+  const harta = textHarta(citesteRoluri(inceput), { nume: 'O', fel: 'organizatie' });
+  assert.match(harta, /Onboardingul nu e făcut[^\n]*Pachetul lui a adus schimbări: la prima treabă începe cu `roluri\/rol-y\/schimbari\.md`/);
+  assert.match(require('../nucleu/memorie').sertare(inceput, 'rol-y').text, /onboardingul nu e făcut[\s\S]*pachetul tău a adus schimbări/);
+});
