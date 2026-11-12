@@ -234,3 +234,31 @@ test('cărțile schimbate ajung la rol și când fișa e păstrată sau lista sc
   scrie(loc, { 'membri.yaml': 'membri:\n  - id: ana\n    nume: Ana\n    nivel: admin\n' });
   assert.throws(() => instaleazaRol({ pachet, loc, titular: 'luciana' }), /nu e în membri\.yaml/);
 });
+
+test('sursa pachetului se ține față de loc: pe alt calculator, aducerea la zi ia clona de acolo (proba 11)', () => {
+  const { radacina, pachet, loc } = pregateste();
+  publica(pachet);
+  instaleazaRol({ pachet, loc });
+  assert.strictEqual(JSON.parse(citeste(loc, 'roluri/ssm-su/pachet.json')).sursa, '../pachet');
+  // „al doilea calculator”: aceeași așezare, altă rădăcină, cu clona lui a pachetelor
+  const alta = temp('fos-pachet-b-');
+  fs.cpSync(radacina, alta, { recursive: true });
+  const pachetB = path.join(alta, 'pachet');
+  const locB = path.join(alta, 'organizatie');
+  scrie(pachetB, { 'pachet.yaml': 'id: ssm-su\nversiune: 1.1.0\nnume: "SSM și SU"\n', 'rol/cunoastere/ssm.md': '# SSM\n\nLegea, versiunea 1.1.\n' });
+  publica(pachetB);
+  const [r] = aduceLaZiRolurile(locB, { retea: false });
+  assert.strictEqual(r.versiune, '1.1.0');
+  assert.match(citeste(locB, 'roluri/ssm-su/cunoastere/ssm.md'), /versiunea 1\.1/);
+  assert.deepStrictEqual(aduceLaZiRolurile(loc, { retea: false }), [], 'primul calculator nu vede pachetele celuilalt');
+  // un manifest vechi, cu sursa absolută, se citește la fel
+  const m = JSON.parse(citeste(loc, 'roluri/ssm-su/pachet.json'));
+  fs.writeFileSync(path.join(loc, 'roluri/ssm-su/pachet.json'), JSON.stringify({ ...m, sursa: pachet.split(path.sep).join('/') }));
+  scrie(pachet, { 'pachet.yaml': 'id: ssm-su\nversiune: 1.0.1\nnume: "SSM și SU"\n' });
+  publica(pachet);
+  assert.strictEqual(aduceLaZiRolurile(loc, { retea: false })[0].versiune, '1.0.1');
+  // o versiune instalată mai nouă decât ultima publicată nu coboară
+  const m2 = JSON.parse(citeste(loc, 'roluri/ssm-su/pachet.json'));
+  fs.writeFileSync(path.join(loc, 'roluri/ssm-su/pachet.json'), JSON.stringify({ ...m2, versiune: '2.0.0' }));
+  assert.deepStrictEqual(aduceLaZiRolurile(loc, { retea: false }), []);
+});

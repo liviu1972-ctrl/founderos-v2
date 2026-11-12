@@ -183,3 +183,20 @@ test('tagurile versiunilor publicate pleacă la sincronizare: cu commitul lor ș
   assert.strictEqual(sincronizeaza(a, { om: 'liviu' }).rezultat, 'la-zi');
   assert.match(g(remote, 'tag', '-l'), /p-0\.1\.1/);
 });
+
+test('doi oameni salvează în același minut: trimiterea refuzată se reia după o nouă unire, fără „offline” (proba 11)', () => {
+  const { remote, a, b } = doiColegi();
+  // Între aducerea și trimiterea lui Liviu, Mădălina trimite (hook-ul pre-push al lui Liviu o face, o singură dată).
+  fs.writeFileSync(path.join(b, 'doi.md'), 'de la Mădălina');
+  g(b, 'add', '-A'); g(b, 'commit', '-q', '-m', 'Mădălina');
+  const semn = path.join(a, '.git', 'o-data');
+  const u = (p) => p.split(path.sep).join('/');
+  fs.writeFileSync(path.join(a, '.git', 'hooks', 'pre-push'), `#!/bin/sh\nif [ ! -f "${u(semn)}" ]; then touch "${u(semn)}"; git -C "${u(b)}" push -q origin main; fi\nexit 0\n`);
+  fs.chmodSync(path.join(a, '.git', 'hooks', 'pre-push'), 0o755);
+  fs.writeFileSync(path.join(a, 'unu.md'), 'de la Liviu');
+  const r = sincronizeaza(a, { om: 'liviu' });
+  assert.strictEqual(r.rezultat, 'sincronizat');
+  assert.ok(fs.existsSync(semn), 'cursa a avut loc');
+  assert.ok(fs.existsSync(path.join(a, 'doi.md')));
+  assert.strictEqual(g(remote, 'rev-parse', 'main').trim(), g(a, 'rev-parse', 'HEAD').trim());
+});

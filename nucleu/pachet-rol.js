@@ -56,6 +56,16 @@ const miezProces = (text) => ALE_LOCULUI_PROCES.reduce((t, k) => puneCheie(t, k,
 const PROCES_MD = /^operational\/procese\/[^/]+\/proces\.md$/;
 const AUTOMATE = ['timp', 'email'];
 
+// Sursa pachetului se ține față de loc (`../pachete/pachete/<id>`), ca rădăcina programului (§5): manifestul intră
+// în Git, iar pe calculatorul unui coleg aceeași cale duce la clona lui a locului pachetelor, nu la o cale a
+// calculatorului care a instalat (proba 11). O sursă de pe alt disc rămâne absolută; una veche, absolută, se citește la fel.
+function sursaRelativa(loc, sursa) {
+  const abs = path.resolve(sursa);
+  const rel = path.relative(path.resolve(loc), abs);
+  return (rel && !path.isAbsolute(rel) ? rel : abs).split(path.sep).join('/');
+}
+const sursaPachetului = (loc, m) => (m.sursa ? path.resolve(loc, m.sursa) : null);
+
 // `aducereLaZi`: pachetul cu aducere la zi își primește singur versiunile noi (`aduceLaZiRolurile`); cel fără rămâne
 // cum a fost instalat. Nespus, rămâne alegerea de la instalare; la prima instalare, cu aducere la zi.
 // `sursa`: folderul pachetului la sursa lui, ținut minte pentru aducerea la zi, când `pachet` e versiunea publicată
@@ -98,7 +108,7 @@ function instaleazaRol({ pachet, loc, titular = null, personaj = null, voce = nu
   const formulare = new Set((Array.isArray(date.formulare) ? date.formulare : []).map((f) => `${dirRol}/${f}`));
   const raport = { id, versiune, dinVersiunea: vechi.versiune || null, noi: [], aduseLaZi: [], pastrate: [], scoase: [] };
   const manifest = { pachet: id, versiune, instalat: new Date().toISOString().slice(0, 10),
-    sursa: path.resolve(sursa || pachet).split(path.sep).join('/'), aducere_la_zi: aducereLaZi === null ? vechi.aducere_la_zi !== false : !!aducereLaZi,
+    sursa: sursaRelativa(loc, sursa || pachet), aducere_la_zi: aducereLaZi === null ? vechi.aducere_la_zi !== false : !!aducereLaZi,
     formulare: [...formulare].map((r) => r.slice(dirRol.length + 1)), formulare_puse: {}, fisiere: {} };
   // Amprenta fiecărui formular așa cum l-a pus pachetul: unul care nu mai arată așa a fost scris de organizație.
   // La un manifest de dinainte de formulare, fișierul stătea printre ale pachetului, cu amprenta lui acolo.
@@ -235,11 +245,12 @@ function aduceLaZiRolurile(loc, { retea = true, zi = new Date().toISOString().sl
     const caleManifest = path.join(dirRoluri, d.name, 'pachet.json');
     if (!d.isDirectory() || !fs.existsSync(caleManifest)) continue;
     const m = JSON.parse(fs.readFileSync(caleManifest, 'utf8'));
-    if (m.aducere_la_zi === false || !m.sursa || !fs.existsSync(m.sursa)) continue;
+    const sursa = sursaPachetului(loc, m);
+    if (m.aducere_la_zi === false || !sursa || !fs.existsSync(sursa)) continue;
     const id = m.pachet || d.name;
     if (retea) {
       try {
-        const git = (...a) => execFileSync('git', ['-C', m.sursa, ...a], { stdio: 'pipe', timeout: 20000 }).toString().trim();
+        const git = (...a) => execFileSync('git', ['-C', sursa, ...a], { stdio: 'pipe', timeout: 20000 }).toString().trim();
         const semn = path.join(git('rev-parse', '--absolute-git-dir'), 'founderos-ultima-aducere');
         if (git('remote') && !(fs.existsSync(semn) && fs.readFileSync(semn, 'utf8').trim() === zi)) {
           fs.writeFileSync(semn, zi);
@@ -247,13 +258,13 @@ function aduceLaZiRolurile(loc, { retea = true, zi = new Date().toISOString().sl
         }
       } catch { /* sursa nu e în Git sau rețeaua nu răspunde: rămân versiunile de pe calculator */ }
     }
-    const publicate = P.versiuni(m.sursa, id);
+    const publicate = P.versiuni(sursa, id);
     const ultima = publicate[publicate.length - 1];
-    if (!ultima || ultima === m.versiune || (m.versiune && /^d+.d+.d+$/.test(m.versiune) && P.comparaVersiuni(ultima, m.versiune) < 0)) continue;
+    if (!ultima || ultima === m.versiune || (m.versiune && /^\d+\.\d+\.\d+$/.test(m.versiune) && P.comparaVersiuni(ultima, m.versiune) < 0)) continue;
     let dir = null;
     try {
-      dir = P.scoateVersiunea(m.sursa, id, ultima);
-      rapoarte.push(instaleazaRol({ pachet: dir, loc, sursa: m.sursa }));
+      dir = P.scoateVersiunea(sursa, id, ultima);
+      rapoarte.push(instaleazaRol({ pachet: dir, loc, sursa }));
     } catch (e) { rapoarte.push({ id: d.name, eroare: e.message }); } finally { if (dir) fs.rmSync(dir, { recursive: true, force: true }); }
   }
   return rapoarte;

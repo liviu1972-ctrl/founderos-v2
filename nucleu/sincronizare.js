@@ -127,7 +127,7 @@ function sincronizeaza(loc, { om = 'necunoscut', mesaj = 'Salvare founderOS', ti
     salveaza(loc, mesaj);
     if (git(loc, ['rev-parse', '--abbrev-ref', '@{u}']).cod !== 0) return { rezultat: 'local', variante: [] };
     if (git(loc, ['fetch', '-q'], { timeout: timeoutRetea }).cod !== 0) return { rezultat: 'offline', variante: [] };
-    const adus = Number(git(loc, ['rev-list', '--count', 'HEAD..@{u}']).out.trim() || 0);
+    let adus = Number(git(loc, ['rev-list', '--count', 'HEAD..@{u}']).out.trim() || 0);
     const { variante, unite } = uneste(loc, om);
     const cuUnite = (r) => (unite.length ? { ...r, unite } : r); // `unite` apare doar când s-au unit taskuri
     const inainte = Number(git(loc, ['rev-list', '--count', '@{u}..HEAD']).out.trim() || 0);
@@ -136,7 +136,22 @@ function sincronizeaza(loc, { om = 'necunoscut', mesaj = 'Salvare founderOS', ti
     // Tagurile adnotate (versiunile publicate ale pachetelor) pleacă odată cu commiturile lor; într-un loc cu taguri,
     // și fără commituri noi, ca un tag pus pe un commit deja trimis să nu rămână doar aici (09).
     const cuTaguri = git(loc, ['tag', '-l']).out.trim() !== '';
-    if ((inainte > 0 || cuTaguri) && git(loc, ['push', '-q', ...(cuTaguri ? ['--follow-tags'] : []), ...tinta], { timeout: timeoutRetea * 2 }).cod !== 0) return cuUnite({ rezultat: 'offline', variante });
+    const trimite = () => git(loc, ['push', '-q', ...(cuTaguri ? ['--follow-tags'] : []), ...tinta], { timeout: timeoutRetea * 2 }).cod === 0;
+    // Doi oameni care salvează în același minut: trimiterea celui de-al doilea e refuzată, fiindcă GitHub are deja
+    // commitul primului. Se aduce și se unește din nou, de cel mult trei ori, în loc de „GitHub nu răspunde” (proba 11).
+    if (inainte > 0 || cuTaguri) {
+      let trimis = trimite();
+      for (let i = 0; !trimis && i < 3; i++) {
+        if (git(loc, ['fetch', '-q'], { timeout: timeoutRetea }).cod !== 0) break;
+        const nou = Number(git(loc, ['rev-list', '--count', 'HEAD..@{u}']).out.trim() || 0);
+        if (!nou) break;
+        adus += nou;
+        const r = uneste(loc, om);
+        variante.push(...r.variante); unite.push(...r.unite);
+        trimis = trimite();
+      }
+      if (!trimis) return cuUnite({ rezultat: 'offline', variante });
+    }
     return cuUnite({ rezultat: inainte > 0 || adus > 0 ? 'sincronizat' : 'la-zi', variante });
   });
 }

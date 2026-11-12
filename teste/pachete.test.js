@@ -146,7 +146,7 @@ test('publica: verificarea trebuie să treacă, versiunea primește tagul o sing
   scrie(org, { 'loc.yaml': 'id: org\nnume: "Org"\nfel: organizatie\nadmin_agenti: ana\n', 'membri.yaml': 'membri:\n  - id: ana\n    nume: Ana\n    nivel: admin\n' });
   execFileSync('node', [path.join(PROGRAM, 'rol-din-pachet.js'), dir, org], { stdio: 'pipe', env: { ...env, FOUNDEROS_CLAUDE_HOME: path.join(org, '..', 'profil') } });
   const m = JSON.parse(fs.readFileSync(path.join(org, 'roluri/kaizen/pachet.json'), 'utf8'));
-  assert.deepStrictEqual([m.versiune, m.sursa, m.formulare], ['0.1.0', dir.split(path.sep).join('/'), ['organizatia.md']]);
+  assert.deepStrictEqual([m.versiune, m.sursa, m.formulare], ['0.1.0', path.relative(org, dir).split(path.sep).join('/'), ['organizatia.md']]);
   assert.ok(!fs.existsSync(path.join(org, 'roluri/kaizen/istoric.md')), 'istoricul pachetului nu ajunge în organizație');
   scrie(dir, { 'pachet.yaml': fs.readFileSync(path.join(dir, 'pachet.yaml'), 'utf8').replace('0.1.0', '0.2.0'), 'rol/cunoastere/meserie.md': '# Meseria, în lucru\n' });
   assert.deepStrictEqual(aduceLaZiRolurile(org, { retea: false }), []);

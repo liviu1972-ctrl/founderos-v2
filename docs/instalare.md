@@ -46,9 +46,11 @@ Pe calculatorul adminului:
 
 9. **Repo-ul pe GitHub** (când vrei copia și lucrul cu alți oameni): faci un repo privat gol, apoi, în folderul locului: `git remote add origin <adresa>` și `git push -u origin main`. De atunci, sincronizarea merge singură, la pornirea și la sfârșitul fiecărei sesiuni.
 
+   Un coleg își aduce locul pe calculatorul lui: îi dai acces la repo, apoi el rulează `git clone <adresa> C:\founderos\organizatii\<id>`. Numele lui din Git (`git config --global user.name`) trebuie să fie numele sau id-ul lui din `membri.yaml`; altfel semnăturile și taskurile lui poartă alt nume. Restul vine la prima sesiune, ca la tine.
+
 ## Probat
 
-12 nov. 2026, pașii 1–7 pe „Atelierul Nord”, pe calculatorul lui Liviu, în sesiuni fără om (S18, cu S1, S2, S27 și S32). Neprobat încă: pasul 9 (GitHub) și secțiunea „Ce trebuie să existe înainte” pe un calculator gol.
+12 nov. 2026, pașii 1–7 pe „Atelierul Nord”, pe calculatorul lui Liviu, în sesiuni fără om (S18, cu S1, S2, S27 și S32). Pasul 9, cu un al doilea om, pe un repo gol local în locul GitHub-ului: 12 nov. 2026, „Atelierul Comun (probă)” (proba 11). Neprobat încă: pasul 9 pe GitHub-ul adevărat (contul și accesul colegului) și secțiunea „Ce trebuie să existe înainte” pe un calculator gol.
 
 ## Ce nu face ghidul
 
