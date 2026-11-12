@@ -4,6 +4,7 @@
 // testului: exemplele se verifică față de tipuri; fără compilator, forma se ține ca date în `contract/verifica.js`, iar
 // testul de mai jos spune că tabelele de acolo și tipurile din `.d.ts` numesc aceleași chei.
 // Exemplele se refac din povestea de aici: FOUNDEROS_SCRIE_EXEMPLE=1 node --test teste/contract.test.js
+const temp = require('./temp');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -34,7 +35,7 @@ function scrie(dir, fisiere) {
 }
 
 function locGol() {
-  const loc = fs.mkdtempSync(path.join(os.tmpdir(), 'founderos-contract-'));
+  const loc = temp('founderos-contract-');
   scrie(loc, {
     'loc.yaml': 'id: yobi\nnume: "Yobi"\nfel: organizatie\nlimba: ro\nadmin_agenti: liviu\n',
     'membri.yaml': 'membri:\n  - id: liviu\n    nume: Liviu\n    nivel: admin\n  - id: madalina\n    nume: Mădălina\n    nivel: admin\n  - id: luciana\n    nume: Luciana\n    nivel: standard\n',
@@ -225,7 +226,7 @@ test('un loc gol dă un instantaneu valid, cu vederi goale', () => {
   assert.deepStrictEqual(s.actori.map((a) => a.ref), ['om:liviu', 'om:madalina', 'om:luciana', 'asistent:liviu', 'asistent:madalina', 'asistent:luciana']);
   assert.match(s.la, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
   // nici măcar loc.yaml: tot un instantaneu valid, cu numele folderului
-  const nimic = fs.mkdtempSync(path.join(os.tmpdir(), 'founderos-contract-'));
+  const nimic = temp('founderos-contract-');
   const n = c.instantaneu(nimic, { om: 'ana' });
   assert.deepStrictEqual(forma.verificaInstantaneu(n), []);
   assert.deepStrictEqual([n.loc.id, n.loc.repetitie, n.om, n.elemente.length, n.actori], [path.basename(nimic), false, { id: 'ana', nume: 'ana' }, 1, []]);

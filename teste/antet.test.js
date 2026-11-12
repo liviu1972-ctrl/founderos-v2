@@ -1,4 +1,5 @@
 'use strict';
+const temp = require('./temp');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -7,7 +8,7 @@ const path = require('path');
 const antet = require('../nucleu/antet');
 const { frontmatter } = require('../nucleu/yaml');
 
-const locGol = () => fs.mkdtempSync(path.join(os.tmpdir(), 'founderos-antet-'));
+const locGol = () => temp('founderos-antet-');
 // Ce se scrie se citește înapoi întocmai, cu cititorul programului.
 const dusIntors = (date, corp = '', optiuni) => frontmatter(antet.compune(date, corp, optiuni));
 

@@ -1,4 +1,5 @@
 'use strict';
+const temp = require('./temp');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -10,7 +11,7 @@ const { radacina, termeni, cauta, sertare, preferinte,fireActive, verificaStare,
 const RADACINA = path.join(__dirname, '..');
 
 function loc(fisiere) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fos-memorie-'));
+  const dir = temp('fos-memorie-');
   for (const [rel, text] of Object.entries(fisiere)) {
     fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
     fs.writeFileSync(path.join(dir, rel), text);
@@ -159,7 +160,7 @@ test('cauta: zonele metodologiei, în ordine: regulă, decizie, lecție, caiet, 
 });
 
 test('sertare: fișa și caietul întreg al rolului, cu standardul proiectului; rolul personal, din locul personal', () => {
-  const radacina = fs.mkdtempSync(path.join(os.tmpdir(), 'fos-sertare-'));
+  const radacina = temp('fos-sertare-');
   const scrie = (rel, text) => { fs.mkdirSync(path.dirname(path.join(radacina, rel)), { recursive: true }); fs.writeFileSync(path.join(radacina, rel), text); };
   scrie('organizatii/yobi/roluri/airtable/fisa.md', '---\nid: airtable\npersonaj: "Miles O\'Brien"\nfunctie: "Specialist Airtable"\n---\nMandatul.\n');
   scrie('organizatii/yobi/roluri/airtable/caiet.md', '- Spune întâi câte rânduri are lista.\n');

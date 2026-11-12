@@ -1,4 +1,5 @@
 'use strict';
+const temp = require('./temp');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -14,7 +15,7 @@ const { frontmatter } = require('../nucleu/yaml');
 const RADACINA = path.join(__dirname, '..');
 process.env.FOUNDEROS_OM = 'liviu';
 process.env.FOUNDEROS_CALCULATOR = 'desktop';
-process.env.FOUNDEROS_CLAUDE_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'fos-claude-gol-'));
+process.env.FOUNDEROS_CLAUDE_HOME = temp('fos-claude-gol-');
 
 const MADALINA = { de: 'om:madalina', client: 'claude', sesiune: 'abc' };
 const SISTEM = { de: 'sistem' };
@@ -32,7 +33,7 @@ const activitate = (id, { titlu = id, rol = 'vanzari', fel = null, extra = '', p
 // procesul „Ofertare” din scenariul C al arhitecturii: calcul asistat, redactare autonomă, trimitere manuală, și
 // subprocesul „negociere”, după trimitere. Rolul Vânzări e al Mădălinei; administratorul agenților e Liviu.
 function radacina() {
-  const r = fs.mkdtempSync(path.join(os.tmpdir(), 'fos-cazuri-'));
+  const r = temp('fos-cazuri-');
   const personal = path.join(r, 'personal');
   const yobi = path.join(r, 'organizatii', 'yobi');
   scrie(personal, {

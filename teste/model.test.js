@@ -1,4 +1,5 @@
 'use strict';
+const temp = require('./temp');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -17,7 +18,7 @@ function scrie(dir, fisiere) {
 }
 
 const locGol = () => {
-  const loc = fs.mkdtempSync(path.join(os.tmpdir(), 'founderos-model-'));
+  const loc = temp('founderos-model-');
   scrie(loc, {
     'loc.yaml': 'id: yobi\nnume: "Yobi"\nfel: organizatie\nadmin_agenti: liviu\n',
     'membri.yaml': 'membri:\n  - id: liviu\n    nume: Liviu\n  - id: madalina\n    nume: Mădălina\n  - id: luciana\n    nume: Luciana\n',
@@ -80,7 +81,7 @@ test('organizație fără nimic definit: totul gol, fără erori', () => {
   fs.mkdirSync(path.join(loc, 'operational', 'procese'), { recursive: true });
   fs.mkdirSync(path.join(loc, 'crestere', 'proiecte'), { recursive: true });
   assert.deepStrictEqual(m.verifica(loc), []);
-  const faraNimic = fs.mkdtempSync(path.join(os.tmpdir(), 'founderos-model-'));
+  const faraNimic = temp('founderos-model-');
   assert.deepStrictEqual(m.verifica(faraNimic), []);
   assert.strictEqual(m.hartaOrganizatiei(faraNimic), '');
 });

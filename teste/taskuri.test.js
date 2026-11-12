@@ -1,4 +1,5 @@
 'use strict';
+const temp = require('./temp');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -9,7 +10,7 @@ const t = require('../nucleu/taskuri');
 const LIVIU = { de: 'om:liviu', client: 'claude', sesiune: 'abc' };
 
 function locGol() {
-  const loc = fs.mkdtempSync(path.join(os.tmpdir(), 'founderos-taskuri-'));
+  const loc = temp('founderos-taskuri-');
   fs.mkdirSync(path.join(loc, '.git'));
   return loc;
 }
@@ -246,7 +247,7 @@ test('taskul de împăcare: unul singur pentru aceleași variante, fără părin
 });
 
 test('un rol personal scrie în taskul organizației cu referința tehnică și semnează cu personajul', () => {
-  const radacina = fs.mkdtempSync(path.join(os.tmpdir(), 'founderos-semnatura-'));
+  const radacina = temp('founderos-semnatura-');
   const fisa = path.join(radacina, 'personal', 'roluri', 'personal-asistent');
   fs.mkdirSync(fisa, { recursive: true });
   fs.writeFileSync(path.join(fisa, 'fisa.md'), '---\nid: personal-asistent\npersonaj: "Janice Rand"\nsemneaza: "Janice (asistenta lui Liviu)"\n---\n');

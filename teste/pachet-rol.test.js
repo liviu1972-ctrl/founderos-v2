@@ -1,6 +1,7 @@
 'use strict';
 // Rolul prefabricat (§7): instalarea dintr-un pachet și aducerea la zi, fără să se atingă ce e al locului.
 // Pachetul aduce rolul (fișa, îndrumările, cunoașterea) și procesele lui, cu activitățile lor.
+const temp = require('./temp');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -31,7 +32,7 @@ const LUNAR = 'operational/procese/ssm-su-verificare-lunara';
 const CONTROL = 'operational/procese/ssm-su-control';
 
 function pregateste() {
-  const radacina = fs.mkdtempSync(path.join(os.tmpdir(), 'fos-pachet-'));
+  const radacina = temp('fos-pachet-');
   const pachet = path.join(radacina, 'pachet');
   const loc = path.join(radacina, 'organizatie');
   scrie(pachet, {

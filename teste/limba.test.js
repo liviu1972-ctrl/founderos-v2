@@ -1,6 +1,7 @@
 // Testele din v1 (`tests/lang-check-ro.test.js`), cu căile v2. Verificarea limbii române: regulile, zonele sărite, ticurile, linia de comandă,
 // iar pachetul însuși trece propria verificare (L01) și skill-ul respectă standardul Agent Skills.
 'use strict';
+const temp = require('./temp');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -112,7 +113,7 @@ test('formele greșite frecvente din ghid se încarcă și se găsesc (RO12)', (
 });
 
 test('linia de comandă: coduri de ieșire, directoare, JSON', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lang-check-ro-'));
+  const dir = temp('lang-check-ro-');
   try {
     fs.writeFileSync(path.join(dir, 'curat.md'), '# Titlu\n\nUn text curat, cu diacritice.\n');
     fs.mkdirSync(path.join(dir, 'sub'));

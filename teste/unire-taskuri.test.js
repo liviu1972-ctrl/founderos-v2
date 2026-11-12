@@ -2,6 +2,7 @@
 // Unirea a două variante ale aceluiași task (§9). Testele sunt cele din v1 (`tests/unire-sarcini.test.js`),
 // adaptate la operațiile v2: taskurile le scrie biblioteca reală, în două „locuri” pornite din aceeași stare,
 // iar rezultatul unirii e recitit tot cu biblioteca. La sfârșit, unirea prin sincronizarea reală, cu doi colegi.
+const temp = require('./temp');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -20,7 +21,7 @@ const GITHUB = { de: 'om:radu', client: 'claude', sesiune: 'sesiune-github' };
 
 // Un task creat la 08:00, apoi schimbat în două locuri pornite din aceeași stare. `cu`: ce se adaugă la creare.
 function scena(t, { aici, github, cu = {} }) {
-  const loc = fs.mkdtempSync(path.join(os.tmpdir(), 'founderos-unire-'));
+  const loc = temp('founderos-unire-');
   fs.mkdirSync(path.join(loc, '.git'));
   t.after(() => fs.rmSync(loc, { recursive: true, force: true }));
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-10-30T08:00:00Z') });
@@ -41,7 +42,7 @@ function scena(t, { aici, github, cu = {} }) {
 }
 
 test('unire taskuri: forma de scriere e cea a bibliotecii', (t) => {
-  const loc = fs.mkdtempSync(path.join(os.tmpdir(), 'founderos-unire-'));
+  const loc = temp('founderos-unire-');
   fs.mkdirSync(path.join(loc, '.git'));
   t.after(() => fs.rmSync(loc, { recursive: true, force: true }));
   const S = s.creeaza(loc, { titlu: 'Titlu cu „ghilimele”, două puncte: și # diez', responsabil: 'om:ana', descriere: 'Pe\nmai multe rânduri: da.\n\n- listă' }, AICI);
@@ -177,7 +178,7 @@ test('unire taskuri: strămoșului i se cere doar să se citească; o variantă 
 const g = (cwd, ...a) => execFileSync('git', a, { cwd, stdio: 'pipe' }).toString();
 
 function doiColegi() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'founderos-unire-sync-'));
+  const dir = temp('founderos-unire-sync-');
   const remote = path.join(dir, 'github.git');
   g(dir, 'init', '-q', '--bare', '-b', 'main', remote);
   const a = path.join(dir, 'liviu');

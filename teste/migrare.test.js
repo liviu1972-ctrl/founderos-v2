@@ -1,6 +1,7 @@
 'use strict';
 // Migrarea (§6, §16): căile, legăturile, cheile, manifestul și refacerea repetiției; domeniul v1 devenit proiect, cu
 // livrabile și taskuri; alegerea proiectelor; ce se repeta în v1, devenit proces.
+const temp = require('./temp');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -188,7 +189,7 @@ rutine:
 
 // C:\Claude projects\{founderOS, YobiOS} în mic, plus C:\founderos în mic.
 function asezare() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'founderos-migrare-'));
+  const dir = temp('founderos-migrare-');
   const v1 = path.join(dir, 'claude-projects');
   scrie(path.join(v1, 'founderOS'), {
     'roles/secretary.md': '---\nid: secretary\ntitle: Secretar\nmandate: >\n  Evidențele și\n  termenele.\n---\n\n## Responsabilități\n- Termenele.\n',

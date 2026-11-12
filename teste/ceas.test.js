@@ -1,4 +1,5 @@
 'use strict';
+const temp = require('./temp');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -16,7 +17,7 @@ const RADACINA = path.join(__dirname, '..');
 process.env.FOUNDEROS_OM = 'liviu';
 process.env.FOUNDEROS_CALCULATOR = 'desktop';
 // liniștea se citește dintr-un folder gol, nu din transcrierile adevărate ale calculatorului
-process.env.FOUNDEROS_CLAUDE_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'fos-claude-gol-'));
+process.env.FOUNDEROS_CLAUDE_HOME = temp('fos-claude-gol-');
 
 function scrie(dir, fisiere) {
   for (const [rel, text] of Object.entries(fisiere)) {
@@ -32,7 +33,7 @@ const RAPORT = '---\nid: raport\ntitlu: "Raportul de noapte"\nstare: activ\ndecl
 // Rădăcina founderOS de probă: spațiul personal (cu calculatorul ceasului) și organizația Yobi, cu un proces zilnic de
 // noapte, cu o singură activitate autonomă (arhitectura, scenariul D).
 function radacina({ calculator = 'desktop', repetitie = false } = {}) {
-  const r = fs.mkdtempSync(path.join(os.tmpdir(), 'fos-ceas-'));
+  const r = temp('fos-ceas-');
   const personal = path.join(r, 'personal');
   const yobi = path.join(r, 'organizatii', 'yobi');
   scrie(personal, {
@@ -97,7 +98,7 @@ test('scadente: procesul de azi apare; repetițiile, alt calculator și liniște
   assert.strictEqual(R.scadente(radacina({ repetitie: true }).personal, { acum: ACUM }).rulari.length, 0);
   // o altă sesiune a scris de curând în transcrierile locului: se amână
   const gol = process.env.FOUNDEROS_CLAUDE_HOME;
-  const acasa = fs.mkdtempSync(path.join(os.tmpdir(), 'fos-claude-'));
+  const acasa = temp('fos-claude-');
   process.env.FOUNDEROS_CLAUDE_HOME = acasa;
   const { personal: p2, yobi: y2 } = radacina();
   const dir = path.join(acasa, 'projects', R.codProiect(y2));

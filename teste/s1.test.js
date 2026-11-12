@@ -1,6 +1,7 @@
 'use strict';
 // S1 (§17), partea care se poate testa fără aplicație: un loc gol se creează cu o comandă, cu structura metodologiei,
 // iar un rol pus în roluri/ devine agent al locului. Proba pe viu se face cu omul, în aplicație.
+const temp = require('./temp');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -14,7 +15,7 @@ const PROGRAM = path.resolve(__dirname, '..');
 const ENV = { ...process.env, GIT_AUTHOR_NAME: 'Proba', GIT_AUTHOR_EMAIL: 'proba@example.com', GIT_COMMITTER_NAME: 'Proba', GIT_COMMITTER_EMAIL: 'proba@example.com' };
 
 function locDeProba() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'founderos-s1-'));
+  const dir = temp('founderos-s1-');
   const loc = path.join(dir, 'jocos');
   execFileSync('node', [path.join(PROGRAM, 'loc-nou.js'), loc, '--nume', 'JocOS', '--fel', 'organizatie', '--om', 'liviu', '--nume-om', 'Liviu'], { stdio: 'pipe', env: ENV });
   return loc;

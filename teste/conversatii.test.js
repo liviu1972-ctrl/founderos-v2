@@ -1,4 +1,5 @@
 'use strict';
+const temp = require('./temp');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -33,7 +34,7 @@ test('extrage: omul, modelul și uneltele; fără rezultate, raționament, injec
 });
 
 test('capteaza: calea din §9, aceeași sesiune rescrie același fișier', () => {
-  const loc = fs.mkdtempSync(path.join(os.tmpdir(), 'founderos-conv-'));
+  const loc = temp('founderos-conv-');
   const brut = path.join(loc, 'brut.jsonl');
   fs.writeFileSync(brut, BRUT);
   const rel = capteaza(brut, { loc, om: 'liviu', numeOm: 'Liviu', sursa: 'arhiva/proba/conversatii/x.jsonl' });
@@ -49,7 +50,7 @@ test('capteaza: calea din §9, aceeași sesiune rescrie același fișier', () =>
 });
 
 test('capteaza: rolul numit de om e responsabilul discuției; un rol fără agent (`agent: false`) nu răspunde în nicio discuție', () => {
-  const loc = fs.mkdtempSync(path.join(os.tmpdir(), 'founderos-conv-'));
+  const loc = temp('founderos-conv-');
   const brut = path.join(loc, 'brut.jsonl');
   fs.writeFileSync(brut, BRUT);
   const fisa = (cap) => { fs.mkdirSync(path.join(loc, 'roluri', 'ion'), { recursive: true }); fs.writeFileSync(path.join(loc, 'roluri', 'ion', 'fisa.md'), `---\nid: ion\npersonaj: "Ion"\n${cap}---\n`); };
@@ -62,7 +63,7 @@ test('capteaza: rolul numit de om e responsabilul discuției; un rol fără agen
 });
 
 test('capteaza: sesiune fără niciun mesaj al omului nu lasă fișier', () => {
-  const loc = fs.mkdtempSync(path.join(os.tmpdir(), 'founderos-conv-'));
+  const loc = temp('founderos-conv-');
   const brut = path.join(loc, 'b.jsonl');
   fs.writeFileSync(brut, rand({ type: 'queue-operation' }));
   assert.strictEqual(capteaza(brut, { loc, om: 'liviu', sursa: 's' }), null);
@@ -80,7 +81,7 @@ test('redacteaza: chei cunoscute și atribuiri', () => {
 
 test('la pornire se captează și sesiunea care nu s-a închis curat', () => {
   const { copiazaTranscrieri, captureazaRamase } = require('../adaptoare/claude/hook');
-  const radacina = fs.mkdtempSync(path.join(os.tmpdir(), 'founderos-fortat-'));
+  const radacina = temp('founderos-fortat-');
   const loc = path.join(radacina, 'organizatii', 'proba');
   fs.mkdirSync(path.join(loc, '.git'), { recursive: true });
   const platforma = path.join(radacina, 'profil-claude', 'projects', 'C--founderos-organizatii-proba');
@@ -97,7 +98,7 @@ test('la pornire se captează și sesiunea care nu s-a închis curat', () => {
 test('subagenții: copia brută și textul, în fișier separat, cu rolul și descrierea; cererea e a sesiunii, nu a omului', () => {
   const { copiazaTranscrieri, captureazaRamase } = require('../adaptoare/claude/hook');
   const { cauta } = require('../nucleu/memorie');
-  const radacina = fs.mkdtempSync(path.join(os.tmpdir(), 'founderos-subagenti-'));
+  const radacina = temp('founderos-subagenti-');
   const loc = path.join(radacina, 'organizatii', 'proba');
   fs.mkdirSync(path.join(loc, '.git'), { recursive: true });
   fs.mkdirSync(path.join(loc, 'roluri', 'airtable'), { recursive: true });

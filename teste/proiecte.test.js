@@ -1,4 +1,5 @@
 'use strict';
+const temp = require('./temp');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -15,7 +16,7 @@ const MADALINA = { de: 'om:madalina' };
 const MOMENT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 
 function locGol() {
-  const loc = fs.mkdtempSync(path.join(os.tmpdir(), 'founderos-proiecte-'));
+  const loc = temp('founderos-proiecte-');
   fs.mkdirSync(path.join(loc, '.git'));
   return loc;
 }

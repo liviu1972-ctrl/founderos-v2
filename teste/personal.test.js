@@ -1,6 +1,7 @@
 'use strict';
 // Stratul omului (§5, §7): rolurile personale ale locului personal devin agenți la nivel de utilizator,
 // iar orice loc v2 de pe calculator primește acces la locul personal.
+const temp = require('./temp');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -16,7 +17,7 @@ const { genereaza } = require('../adaptoare/claude/genereaza');
 const locNou = (cale, nume, fel) => execFileSync('node', [path.join(PROGRAM, 'loc-nou.js'), cale, '--nume', nume, '--fel', fel, '--om', 'liviu', '--nume-om', 'Liviu'], { stdio: 'pipe' });
 
 function asezare() {
-  const radacina = fs.mkdtempSync(path.join(os.tmpdir(), 'founderos-om-'));
+  const radacina = temp('founderos-om-');
   const acasa = path.join(radacina, 'profil-claude');
   process.env.FOUNDEROS_CLAUDE_HOME = acasa;
   const personal = path.join(radacina, 'personal');

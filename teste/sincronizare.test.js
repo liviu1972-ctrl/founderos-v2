@@ -1,6 +1,7 @@
 'use strict';
 // Sincronizarea (§9) și, pe scurt, S23: doi oameni schimbă aceeași notă; după sincronizare
 // există ambele variante și nimic nu s-a pierdut.
+const temp = require('./temp');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -14,7 +15,7 @@ const { sincronizeaza } = require('../nucleu/sincronizare');
 const g = (cwd, ...a) => execFileSync('git', a, { cwd, stdio: 'pipe' }).toString();
 
 function doiColegi() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'founderos-sync-'));
+  const dir = temp('founderos-sync-');
   const remote = path.join(dir, 'github.git');
   g(dir, 'init', '-q', '--bare', '-b', 'main', remote);
   const a = path.join(dir, 'liviu');
@@ -30,7 +31,7 @@ function doiColegi() {
 }
 
 test('fără remote, salvarea rămâne locală', () => {
-  const loc = fs.mkdtempSync(path.join(os.tmpdir(), 'founderos-sync-'));
+  const loc = temp('founderos-sync-');
   g(loc, 'init', '-q', '-b', 'main');
   fs.writeFileSync(path.join(loc, 'x.md'), 'x');
   assert.strictEqual(sincronizeaza(loc, { om: 'liviu' }).rezultat, 'local');

@@ -1,6 +1,7 @@
 'use strict';
 // Ancorele și codul din Markdown (`nucleu/legaturi.js`) și verificarea legăturilor unui loc (`verificaLegaturi`).
 // Cazurile sunt cele din v1 (`tests/legaturi.test.js`), pe structura v2; fără [[wiki]], carantină și majuscule.
+const temp = require('./temp');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -33,7 +34,7 @@ test('ancore: titlurile, cele repetate, setext și HTML; nu și frontmatter-ul s
 });
 
 test('verificaLegaturi: semnalează exact legăturile rupte, fișier și ancoră; codul și adresele externe se sar', () => {
-  const loc = fs.mkdtempSync(path.join(os.tmpdir(), 'fos-legaturi-'));
+  const loc = temp('fos-legaturi-');
   const scrie = (rel, text) => { fs.mkdirSync(path.dirname(path.join(loc, rel)), { recursive: true }); fs.writeFileSync(path.join(loc, rel), text); };
   scrie('cunoastere/tinta.md', TINTA);
   scrie('cunoastere/cu spatiu.md', '# S\n');

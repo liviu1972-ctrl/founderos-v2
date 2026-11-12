@@ -1,5 +1,6 @@
 'use strict';
 // Biblioteca unui rol (§7): cărțile copiate de la sursă, cuprinsul, verificarea la termen și aducerea la zi a rolurilor.
+const temp = require('./temp');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -47,7 +48,7 @@ test('o lege de pe portal devine carte: forma la zi, cu titluri, cu data formei 
 test('adresa unei forme anume se duce la actul de bază, care arată mereu forma la zi', async () => {
   const cerute = [];
   const ia = async (url) => { cerute.push(url); return pagina({ baza: 100 }); };
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fos-bib-'));
+  const dir = temp('fos-bib-');
   const r = await B.adaugaCarte(dir, 'https://legislatie.just.ro/Public/DetaliiDocumentAfis/555', { id: 'legea-1', pentru: 'merele', ia, zi: '2026-11-11' });
   assert.deepStrictEqual(cerute, ['https://legislatie.just.ro/Public/DetaliiDocument/555', 'https://legislatie.just.ro/Public/DetaliiDocument/100']);
   assert.strictEqual(r.formaDin, '2021-07-25');
@@ -56,7 +57,7 @@ test('adresa unei forme anume se duce la actul de bază, care arată mereu forma
 });
 
 test('verificarea: cartea neschimbată primește doar data; cea schimbată se înlocuiește și se spune ce articol s-a schimbat', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fos-bib-'));
+  const dir = temp('fos-bib-');
   const adresa = 'https://legislatie.just.ro/Public/DetaliiDocument/100';
   await B.adaugaCarte(dir, adresa, { id: 'legea-1', ia: async () => pagina(), zi: '2026-01-01' });
   scrie(dir, { 'kaizen.md': '---\ntitlu: "Kaizen"\nfel: metoda\nse_verifica: niciodata\n---\n\n# Kaizen\n\nPași mici.\n', 'semne.md': '# Semne\n' });
@@ -100,7 +101,7 @@ const fisa = '---\nid: calitate\npersonaj: "Calitate"\nfunctie: "Calitate"\nse_o
 const carte = (text, verificat = '2026-11-01') => `---\ntitlu: "Legea 1"\nfel: lege\nsursa: https://exemplu.ro/legea-1\nforma_din: 2021-07-25\nverificat_la: ${verificat}\nse_verifica: lunar\n---\n\n# Legea 1\n\n#### Articolul 1\n\n${text}\n`;
 
 function pregateste() {
-  const radacina = fs.mkdtempSync(path.join(os.tmpdir(), 'fos-bibrol-'));
+  const radacina = temp('fos-bibrol-');
   const pachet = path.join(radacina, 'pachet');
   const loc = path.join(radacina, 'organizatie');
   scrie(pachet, {
