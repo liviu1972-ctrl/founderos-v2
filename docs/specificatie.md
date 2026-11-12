@@ -210,7 +210,7 @@ Aceeași pentru locul personal și pentru o organizație. Locul personal e o „
 <loc>\
   AGENTS.md          harta locului, cel mult o pagină (neutră față de model); secțiunea „Cum se lucrează aici” e a programului (§7)
   CLAUDE.md          @AGENTS.md, hărțile și partea legată de Claude a regulilor, scrise de adaptor, fără căi de calculator
-  loc.yaml           nume, fel (personal | organizatie), limba, administratorul agenților și faza, politica ceasului (§8); la o repetiție, `repetitie: true` și sursa din v1 (§16)
+  loc.yaml           nume, fel (personal | organizatie), limba, administratorul agenților, politica ceasului (§8); la o repetiție, `repetitie: true` și sursa din v1 (§16)
   reguli.md          regulamentul locului, cel mult o pagină
   membri.yaml        oamenii și nivelul fiecăruia (admin | standard | citire)
   harta.md           harta organizației: procesele și proiectele active, făcută din model la pornirea sesiunii (§7)
@@ -251,7 +251,7 @@ Aceeași pentru locul personal și pentru o organizație. Locul personal e o „
       cunoastere\    ce știe agentul despre meserie (la un rol prefabricat, vine din pachet)
       biblioteca\    cărțile de specialitate, cu cuprinsul, semnele locului și lista schimbărilor (§7)
       indrumari\     îndrumările de întreținere ale agentului, care nu sunt activități ale unui proces: onboarding.md, biblioteca.md
-  cunoastere\        cunoașterea generală a locului; aici și pagina cu numele canonice (metodologie.md) și standardele sistemelor folosite (de exemplu Airtable)
+  cunoastere\        cunoașterea generală a locului; aici și paginile programului, cu numele canonice (metodologie.md) și cu forma fișierelor scrise de oameni (formate.md), și standardele sistemelor folosite (de exemplu Airtable)
   memorie\
     stare.md         ce e în lucru acum, cel mult o pagină
     sesiuni\         notele sesiunilor: ce s-a făcut, pe zile
@@ -264,7 +264,7 @@ Aceeași pentru locul personal și pentru o organizație. Locul personal e o „
 - **Modelul** e în `divizii\`, `operational\macroprocese\`, `operational\procese\`, `crestere\strategii\` și `crestere\proiecte\`, plus fișele rolurilor și regulamentul. **Execuția** e în `operational\cazuri\`, `taskuri\` și `jurnal-operational\`.
 - Șablonul unui loc vine cu cele patru macroprocese și cu nimic altceva definit: fără procese, fără strategii, fără proiecte.
 - Căile și id-urile se iau din `nucleu/structura.js`. Niciun modul nu compune căi de mână.
-- Fiecare loc primește de la program o pagină cu numele canonice, `cunoastere/metodologie.md`, ca agenții să vorbească la fel peste tot.
+- Fiecare loc primește de la program o pagină cu numele canonice, `cunoastere/metodologie.md`, ca agenții să vorbească la fel peste tot, și una cu forma fișierelor pe care le scriu oamenii (fișa rolului, procesul, activitatea, divizia, strategia, proiectul, livrabilul), `cunoastere/formate.md`, pe o pagină. Amândouă se aduc la zi la pornirea sesiunii.
 
 Corespondența cu v1, pentru migrarea datelor:
 
@@ -337,7 +337,7 @@ declansator:
 ```
 
 - Corpul fișierului spune, pe scurt, pentru om, ce urmărește procesul. Lângă el poate sta `standard.md`: ce e propriu procesului.
-- **Subprocesul** e o condiție scrisă în cuvinte (`cand`), cu activitățile lui și cu locul în care poate apărea (`dupa`). Programul nu o evaluează (§8).
+- **Subprocesul** e o condiție scrisă în cuvinte (`cand`), cu activitățile lui și, opțional, cu locul în care poate apărea (`dupa`). Fără `dupa`, se poate cere după orice activitate principală, iar cazul ține minte după care. Programul nu evaluează condiția (§8).
 - **Un proces cu declanșator automat** (timp sau email) are prima activitate autonomă. `stare: pauza` îl oprește; la `stare: proba`, ceasul îl vede, dar nu-l rulează.
 - **`gazda`** spune pe ce cont și pe ce calculator rulează execuțiile autonome ale procesului (§8). Are rost doar la un proces cu declanșator automat sau cu o activitate autonomă.
 - Procesul nu are câmp de „cont”: o execuție autonomă folosește conturile gazdei, cele cu care ea e autentificată pe calculatorul ei. Titularul nu apare în proces; se ia din fișa rolului activității.
@@ -382,7 +382,7 @@ deschis_de: om:liviu              # sau sistem
 deschis_la: 2026-11-12T09:00:00Z
 inchis_la: null
 rezultat: null
-subprocese: []                    # cele aplicate în acest caz
+subprocese: []                    # cele aplicate în acest caz, cu activitatea după care s-au cerut: negociere@trimitere
 taskuri: [t-20261112-abcd2345]
 ```
 
@@ -461,7 +461,7 @@ Corpul e observația, în cuvinte. O scrie oricine: un om, sau agentul unui rol 
 
 ### Harta organizației: `harta.md`
 
-Programul o face din model la pornirea fiecărei sesiuni, ca harta rolurilor: procesele active, pe macroprocese, cu declanșatorul și rolurile lor, și proiectele active, pe strategii. Are cel mult vreo 2.500 de caractere și e neutră, fără căi de calculator. La un loc fără procese și fără proiecte harta e goală: sesiunea vede doar rolurile.
+Programul o face din model la pornirea fiecărei sesiuni, ca harta rolurilor: macroprocesele, procesele active (nu cele în probă sau pe pauză), pe macroprocese, cu declanșatorul și rolurile lor, și proiectele active (nu cele propuse), pe strategii. Are cel mult vreo 2.500 de caractere și e neutră, fără căi de calculator. La un loc fără procese și fără proiecte, harta are doar macroprocesele, ca sesiunea să le vadă la „ce e locul acesta”.
 
 ### Fișa rolului: `roluri/<id>/fisa.md`
 
@@ -585,8 +585,8 @@ E singurul mecanism nou față de v1. Nu e un motor de procese: e ștafeta din v
 2. **Taskul unei activități** are titlul „<titlul activității>: <titlul cazului>”, pașii activității drept checklist, termenul socotit din `termen_zile` și, în descriere, rezultatul taskului dinainte.
 3. **Felul de lucru al activității hotărăște cine îl ia.** La manual și asistat, responsabilul e titularul rolului (`om:<id>`) și taskul apare la el; dacă rolul nu are titular, apare la cine a deschis cazul. La autonom, responsabilul e rolul (`rol:<id>`), iar ceasul pornește agentul la bătaia următoare, cu limitele activității.
 4. **Când un task se închide cu „reușită”**, programul creează taskul activității următoare din ordinea procesului (`task.js incheie` cheamă ștafeta când taskul are `caz`). La alt rezultat nu creează nimic: cazul rămâne deschis, iar omul hotărăște.
-5. **Subprocesul** e o condiție scrisă în cuvinte. Cine închide taskul dinaintea lui spune dacă se aplică (`"subprocese": ["negociere"]`, la închidere); programul nu evaluează condiții. Dacă se aplică, urmează activitățile subprocesului, apoi ordinea principală. Cazul ține minte ce subprocese i s-au aplicat.
-6. **Cazul se închide** când se închide ultimul task, cu rezultatul lui, care e rezultatul procesului. Un om îl poate închide și înainte, cu un rezultat, sau îl poate anula, cu o explicație (`caz.js inchide`, `caz.js anuleaza`).
+5. **Subprocesul** e o condiție scrisă în cuvinte. Cine închide taskul dinaintea lui spune dacă se aplică (`"subprocese": ["negociere"]`, la închidere); programul nu evaluează condiții. Dacă se aplică, urmează activitățile subprocesului, apoi ordinea principală. Cazul ține minte ce subprocese i s-au aplicat și după ce activitate (`negociere@trimitere`), ca un subproces fără `dupa` să se aplice exact unde a fost cerut.
+6. **Cazul se închide** când se închide ultimul task, cu rezultatul lui, care e rezultatul procesului. Cât timp cazul are un task deschis, și unul pus de om în afara ștafetei, nu se închide: după ultima activitate rămâne deschis, iar la închiderea ultimului task se închide cu rezultatul acestuia. Un om îl poate închide și înainte, cu un rezultat, sau îl poate anula, cu o explicație (`caz.js inchide`, `caz.js anuleaza`).
 
 Ce făcea în v1 o rutină e acum un proces cu declanșator automat și o singură activitate autonomă: fiecare scadență deschide un caz, iar cazul are un singur task.
 
@@ -644,10 +644,10 @@ Sunt trei relații diferite și nu trebuie amestecate:
 În modelul ales nu configurăm conturile unui om pe calculatorul altuia: o execuție autonomă folosește conturile autentificate pe calculatorul pe care rulează. De aici regulile:
 
 - **Procesele din locul personal** (ale rolurilor personale: asistentul omului) rulează pe contul și pe ceasul acelui om: `gazda: <id om>`.
-- **Procesele unei organizații** au `gazda: organizatie`. Cine e „organizația” la execuție depinde de fază, iar faza e scrisă în `loc.yaml`, nu în procese:
+- **Procesele unei organizații** au `gazda: organizatie`. Cine e „organizația” la execuție depinde de fază. Azi există doar faza 1; faza 2 primește un câmp în `loc.yaml` abia când o organizație trece în ea (§20, punctul 10):
   - **Faza 1, administratorul agenților.** Organizația are un singur om desemnat (`admin_agenti` în `loc.yaml`), dintre admini. Execuțiile ei autonome rulează pe contul lui Claude, cu accesele lui, pe un calculator al lui ținut pornit tot timpul. E varianta fără cost suplimentar, pentru organizații mici.
   - **Faza 2, contul agenților.** Organizația își face un cont propriu (de exemplu `agenti@organizatie`), cu loc Claude și căsuță de email, autentificat pe un calculator care merge tot timpul. Fiecare rol poate primi o adresă ca alias pe acest cont (`ssm@organizatie`). Contul primește acces ca un angajat nou: doar la ce le trebuie rolurilor. Rămâne în grija administratorului agenților.
-- **Trecerea din faza 1 în faza 2** e o schimbare în `loc.yaml` și o instalare pe calculatorul contului nou. Procesele nu se rescriu. O organizație trece când e destul de mare sau când vrea să plătească locul în plus.
+- **Trecerea din faza 1 în faza 2** va fi o schimbare în `loc.yaml` și o instalare pe calculatorul contului nou. Procesele nu se rescriu. O organizație trece când e destul de mare sau când vrea să plătească locul în plus.
 - **Ce trebuie știut despre faza 1:** execuțiile autonome ale organizației rulează într-o sesiune a administratorului, deci limitele din `unelte_permise` contează cu atât mai mult (conectorii lui personali nu se încarcă în rulare), iar orice ar pleca în afară ar pleca de la el. De aceea în faza 1 agenții organizației nu trimit nimic în afară când lucrează autonom: fac ciorne și taskuri.
 - **Dacă o activitate autonomă are nevoie de emailul titularului** și titularul e alt om (Luciana), sunt trei căi, în ordinea preferinței: mesajele ajung într-o adresă comună la care gazda are acces; titularul redirecționează automat acele mesaje; procesul rulează pe ceasul titularului, pe calculatorul lui.
 - **Schimbarea titularului în fișă nu mută accesul.** Procesul merge mai departe cu gazda lui. Dacă depindea de căsuța fostului titular, prima rulare fără acces lasă un task pentru noul titular, cu ce lipsește.
@@ -666,7 +666,7 @@ La Cartobello, unde Liviu nu lucrează, administratorul agenților e alt om (Mă
 
 1. Programul aduce la zi repo-ul locului, apoi deschide sau regăsește cazul scadenței și taskul lui (după id-ul cazului și cheia de creare a taskului). La ștafetă, taskul există deja.
 2. Pornește agentul rolului, care primește: fișa rolului, caietul, activitatea (pașii și procedura) și taskul. O rulare din locul ceasului o face sesiunea ceasului, prin agentul rolului; una din alt loc pornește cu `claude -p --agent <rol>` în folderul acelui loc, în modul „Auto”, cu mediul curățat de variabilele sesiunii ceasului, ca `rutine.js agent` din v1 (hotărârea lui Liviu, 10 nov.). Conectorii contului se încarcă și acolo (proba 12, 10 nov.: Gmail conectat).
-3. Agentul are disponibile **doar** uneltele din `unelte_permise` ale activității, plus citirea locului și comenzile programului pentru task și căutare. Adaptorul îl pornește în modul `dontAsk`, cu lista ca `--allowedTools`: orice altă unealtă, și a conectorilor, e refuzată pe loc, fără să aștepte un acord. Setările locale ale omului (`settings.local.json`, drepturile lui pentru când e de față) nu se încarcă (`--setting-sources user,project`). Refuzurile de bază rămân, din `.claude/settings.json` al locului, care e în Git: citirea cheilor și comenzile Git distructive. Ce e la „refuză” în `drepturi.yaml` al gazdei merge ca `--disallowedTools` (proba 12, 11 nov.). Toate rulările autonome pornesc așa, și cele din locul ceasului.
+3. Agentul are disponibile **doar** uneltele din `unelte_permise` ale activității, plus citirea locului, comenzile programului pentru task și căutare și scrierea în caietul rolului (`roluri/<rol>/caiet.md`, `caiet/`) și în folderul de materiale al cazului (`operational/cazuri/<an>/<caz>/`), doar pe căile lor (§11). Adaptorul îl pornește în modul `dontAsk`, cu lista ca `--allowedTools`: orice altă unealtă, și a conectorilor, e refuzată pe loc, fără să aștepte un acord. Setările locale ale omului (`settings.local.json`, drepturile lui pentru când e de față) nu se încarcă (`--setting-sources user,project`). Refuzurile de bază rămân, din `.claude/settings.json` al locului, care e în Git: citirea cheilor și comenzile Git distructive. Ce e la „refuză” în `drepturi.yaml` al gazdei merge ca `--disallowedTools` (proba 12, 11 nov.). Toate rulările autonome pornesc așa, și cele din locul ceasului.
 4. Agentul parcurge checklistul și bifează pașii. La „reușită”, programul închide taskul și dă ștafeta mai departe: creează taskul activității următoare sau, după ultima, închide cazul. Ce n-a putut face agentul (o unealtă refuzată, o dată lipsă) dă „blocată”: taskul rămâne deschis, trece la titular și primește un comentariu cu ce a rămas.
 5. Programul salvează și sincronizează repo-ul locului.
 
@@ -806,7 +806,8 @@ Contractul e forma datelor dintre program și orice interfață, cu versiune pro
 
 - **Ce citește o interfață:** un arbore de elemente, toate cu aceeași formă de bază: tipul (numele canonic), id-ul, titlul, părintele, starea, responsabilul și câmpurile proprii tipului. Fiindcă părintele e o trimitere, o interfață simplă poate arăta doar procesele, alta doar activitățile, alta tot, fără un contract diferit.
 - **Patru vederi:** Sistemul Operațional (macroprocese, procese, cazuri), Sistemul de Creștere (strategii, proiecte, livrabile), Jurnalul Operațional, Roluri și agenți. Pe lângă ele, „taskurile mele”.
-- **Ce scrie o interfață:** doar printr-o listă fixă de operații: deschide un caz; creează, modifică și închide un task; bifează un pas; scrie o observație; creează un proiect sau un livrabil. Sunt aceleași operații pe care le folosește sesiunea din chat (§7). Interfața nu scrie fișiere.
+- **Ce scrie o interfață:** doar printr-o listă fixă de 17 operații: la task, creează, modifică, pas (adaugă, corectează sau scoate un pas), bifează, comentează, contribuie și încheie; la caz, deschide, închide și anulează; la proiect și la livrabil, creează și modifică; la observație, adaugă, analizează și închide. Sunt aceleași operații pe care le folosește sesiunea din chat (§7). Interfața nu scrie fișiere și nu știe de Git: după o scriere reușită, operația salvează singură repo-ul locului (un commit, ca la sfârșitul unei sesiuni), iar sincronizarea cu GitHub rămâne a hook-urilor.
+- **Versiunea elementului** se verifică la orice modificare: la task, la proiect, la livrabil și la observație. Interfața trimite `versiune`, cea citită; dacă elementul s-a schimbat între timp, răspunsul e `conflict`, cu elementul de acum.
 - **Reguli luate din contractul v1:** cheile fără diacritice, textele de afișat gata scrise în limba organizației, verificarea versiunii la scriere, erorile cu cod, un fișier de exemple și un test care verifică exemplele față de tipuri.
 - **Ce nu fixează contractul:** cum ajung datele la interfață (serviciu local sau comandă) și cum arată ecranul.
 - **Unde e:** `contract/founderos.d.ts` (tipurile), `contract/exemple.json` și testul lor. `contract.js instantaneu` dă instantaneul unui loc: arborele de elemente, în forma contractului. Se scrie odată cu programul.
