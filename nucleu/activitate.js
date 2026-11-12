@@ -51,21 +51,49 @@ function inLoc(loc, om) {
   };
 }
 
-// Toate locurile omului de pe acest calculator; `curent` e locul servit (primul în listă).
-function activitatea(curent, om) {
+// Locurile omului de pe acest calculator, în ordinea din pagină: întâi cel servit, apoi celelalte în care e membru.
+function locurileOmului(curent, om) {
   const aici = fs.realpathSync(curent);
   const toate = locurile(aici).map((l) => { try { return fs.realpathSync(l); } catch { return l; } });
-  if (!toate.some((l) => l.toLowerCase() === aici.toLowerCase())) toate.unshift(aici);
   const ordonate = [aici, ...toate.filter((l) => l.toLowerCase() !== aici.toLowerCase())];
+  return { aici, ale: ordonate.filter((loc) => membri(loc).includes(om)) };
+}
+
+const comandaPentru = (loc, port) => `node "${PROGRAM}" porneste --loc "${loc}" --port ${port} --deschide`;
+
+// Toate locurile omului de pe acest calculator; `curent` e locul servit (primul în listă). `port(loc)` dă portul din
+// comanda de deschidere a altui loc; fără el (apelurile fără server), porturile se numără de la 3231.
+function activitatea(curent, om, { port = null } = {}) {
+  const { aici, ale } = locurileOmului(curent, om);
   const r = [];
-  for (const loc of ordonate) {
-    if (!membri(loc).includes(om)) continue;
+  for (const loc of ale) {
     const id = path.basename(loc);
     // ce scrie omul în alt loc, scrie din interfața acelui loc, pe alt port
-    const comanda = loc === aici ? null : `node "${PROGRAM}" porneste --loc "${loc}" --port ${3231 + r.length} --deschide`;
+    const comanda = loc === aici ? null : comandaPentru(loc, port ? port(loc) : 3231 + r.length);
     try { r.push({ id, curent: loc === aici, comanda, ...inLoc(loc, om) }); } catch { r.push({ id, curent: loc === aici, comanda, eroare: MOTIV_EROARE }); }
   }
   return { om, locuri: r };
 }
 
-module.exports = { activitatea, inLoc };
+// Porturile din comenzi (raportul 20: se propuneau fără să se știe dacă sunt libere; pe al doilea calculator, portul
+// propus pentru locul personal era chiar al paginii deschise). Un loc a cărui interfață merge deja primește portul ei:
+// pornirea o recunoaște și doar deschide browserul. Celelalte primesc, de la 3231 în sus, primul port pe care nu-l ține
+// nici pagina de acum, nici alt server pornit, și pe care `liber` îl găsește liber pe calculator.
+async function activitateaCuPorturi(curent, om, { portAici = null, pornite = [], liber = async () => true } = {}) {
+  const { aici, ale } = locurileOmului(curent, om);
+  const real = (x) => { try { return fs.realpathSync(x).toLowerCase(); } catch { return path.resolve(String(x)).toLowerCase(); } };
+  const ocupate = new Set([portAici, ...pornite.map((s) => s.port)].filter((x) => x != null).map(Number));
+  const porturi = new Map();
+  let p = 3231;
+  for (const loc of ale) {
+    if (loc === aici) continue;
+    const merge = pornite.find((s) => real(s.loc) === real(loc));
+    if (merge) { porturi.set(loc, Number(merge.port)); continue; }
+    while (ocupate.has(p) || !(await liber(p))) p++;
+    porturi.set(loc, p);
+    ocupate.add(p);
+  }
+  return activitatea(curent, om, { port: (loc) => porturi.get(loc) });
+}
+
+module.exports = { activitatea, activitateaCuPorturi, inLoc };

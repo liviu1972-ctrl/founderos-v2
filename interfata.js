@@ -40,9 +40,8 @@ function argumente(argv) {
   return a;
 }
 
-// Starea serverelor pornite: pid-ul, portul și locul, pe calculatorul omului, în afara locurilor (fără nicio cheie).
-const DIR_STARE = () => (process.env.FOUNDEROS_STARE ? path.resolve(process.env.FOUNDEROS_STARE)
-  : process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, 'founderOS', 'interfata') : path.join(os.tmpdir(), 'founderos-interfata'));
+// Starea serverelor pornite (pid-ul, portul și locul), în folderul dat de serverul contractului.
+const DIR_STARE = () => S.dirStare();
 const fisierStare = (port) => path.join(DIR_STARE(), `${port}.json`);
 
 // Deschiderea browserului, din v1 (`tools/punte.js`, testele din `tests/punte-pornire.test.js`): pe Windows,
@@ -77,7 +76,7 @@ const LA_PORNIRE = {
 };
 async function porneste(a, { deschide = deschideBrowser, scrie = (t) => process.stdout.write(t) } = {}) {
   const loc = path.resolve(a.loc || process.cwd());
-  const port = a.port || S.PORT;
+  const port = a.port ?? S.PORT; // 0: un port liber, dat de sistem (testele); raportul 20: „|| ” îl făcea 3230
   const tokenOprire = require('crypto').randomBytes(24).toString('hex');
   let curataDupa = () => {};
   const serv = S.creeazaServer({ loc, port, tokenOprire, laOprire: () => { curataDupa(); if (!a.faraIesire) process.exit(0); } });

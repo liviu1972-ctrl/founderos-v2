@@ -143,3 +143,47 @@ test('activitatea mea: peste locurile în care omul e membru, doar citire, făr�
   assert.ok(!faraComenzi.includes(path.basename(r)), 'nicio cale în afară de comanda de deschidere');
   assert.strictEqual((await fetch(`${url}server/activitate`)).status, 403, 'fără cheia paginii nu se citește');
 });
+
+// Raportul 20: porturile propuse în comenzi nu se verificau; pe al doilea calculator, locul personal primea chiar
+// portul paginii deschise. Acum: interfața care merge deja își păstrează portul, iar celelalte primesc un port liber.
+test('activitatea mea: porturile din comenzi sunt libere, iar o interfață pornită își păstrează portul', async () => {
+  const A = require('../nucleu/activitate');
+  const r = temp('fos-20-porturi-');
+  const loc = (id) => path.join(r, 'organizatii', id);
+  locNou(path.join(r, 'personal'), 'Liviu', 'personal');
+  for (const id of ['nord', 'sud', 'vest']) locNou(loc(id), id, 'organizatie');
+  const port = (l, id) => Number(/--port (\d+)/.exec(l.locuri.find((x) => x.id === id).comanda)[1]);
+  // pagina lui Nord merge pe 3231, Vest are deja interfața pe 3240, 3232 e ținut de alt program
+  const a = await A.activitateaCuPorturi(loc('nord'), 'liviu', { portAici: 3231, pornite: [{ port: 3240, loc: loc('vest') }], liber: async (p) => p !== 3232 });
+  assert.deepStrictEqual(a.locuri.map((l) => l.id), ['nord', 'personal', 'sud', 'vest']);
+  assert.strictEqual(port(a, 'personal'), 3233, 'nici portul paginii (3231), nici unul ocupat (3232)');
+  assert.strictEqual(port(a, 'sud'), 3234, 'fiecare loc are portul lui');
+  assert.strictEqual(port(a, 'vest'), 3240, 'interfața care merge deja: pornirea doar o deschide');
+  // pe server: portul paginii nu se propune altui loc
+  const serv = S.creeazaServer({ loc: loc('nord'), port: 0, om: 'liviu' });
+  const url = await serv.porneste();
+  try {
+    const cere = await client(url);
+    const { json } = await cere('/server/activitate');
+    const propuse = json.locuri.filter((l) => l.comanda).map((l) => Number(/--port (\d+)/.exec(l.comanda)[1]));
+    assert.ok(!propuse.includes(Number(new URL(url).port)), 'portul paginii nu e propus');
+    assert.strictEqual(new Set(propuse).size, propuse.length, 'porturi diferite');
+  } finally { await serv.opreste(); }
+});
+
+// Raportul 20: taskul unei activități manuale, al unui rol fără agent (`agent: false`): sesiunea din pagină pornește
+// fără rol, ca în chat; serverul o refuza („nu are încă agent”). Un rol fără agent cerut anume rămâne refuzat.
+test('sesiunea din pagină pe taskul unui rol fără agent pornește fără rol', async () => {
+  const loc = organizatie();
+  const task = cuRol(loc);
+  fs.writeFileSync(path.join(loc, 'roluri', 'vanzari', 'fisa.md'), '---\nid: vanzari\nfunctie: "Vânzări"\ntitular: liviu\nagent: false\n---\n\n# Vânzări\n');
+  fs.rmSync(path.join(loc, '.claude', 'agents', 'vanzari.md'));
+  const s = simulat({ is_error: false, result: 'Gata.', total_cost_usd: 0.1, session_id: 's-20' });
+  const ses = SI.creeazaSesiuni({ loc, om: { id: 'liviu', nume: 'Liviu' }, exe: s.exe });
+  const inst = C.instantaneu(loc, { tot: true, om: 'liviu' });
+  const l = ses.porneste({ element: task.cheie, text: 'Scrie-mi ce lipsește.', inst });
+  assert.strictEqual(l.rol, null);
+  await asteapta(() => ses.stare(l.id).stare !== 'lucreaza');
+  assert.strictEqual(ses.stare(l.id).stare, 'gata');
+  assert.throws(() => ses.porneste({ element: task.cheie, rol: 'vanzari', text: 'x', inst }), /nu are încă agent/);
+});

@@ -113,3 +113,12 @@ test('răspunsul agentului (pachetul 19): Markdown desfăcut în blocuri, fără
   assert.deepStrictEqual(L.inline('starea de_facut_azi rămâne'), [{ fel: 'text', text: 'starea de_facut_azi rămâne' }]);
   assert.deepStrictEqual(L.markdown(''), []);
 });
+
+// Raportul 20: la o activitate a unui rol fără agent (`agent: false`), pagina oferea „Pornește agentul (Vânzări)”.
+test('rolul fără agent: doar fișa cu „agent: false” spune că nu are; unul necunoscut rămâne al serverului', () => {
+  const rol = (id, areAgent) => ({ tip: 'rol', cheie: `rol:${id}`, id, titlu: id, campuri: { areAgent } });
+  const idx = L.indexeaza({ ...inst, elemente: [...inst.elemente, rol('vanzari-x', false), rol('nog-x', true)] });
+  assert.strictEqual(L.rolCuAgent(idx, 'vanzari-x'), false);
+  assert.strictEqual(L.rolCuAgent(idx, 'nog-x'), true);
+  assert.strictEqual(L.rolCuAgent(idx, 'personal-asistent'), true);
+});

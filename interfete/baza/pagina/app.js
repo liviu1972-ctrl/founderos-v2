@@ -472,6 +472,9 @@
     var idx = stare.idx;
     var rol = activ && activ.campuri.rol ? activ.campuri.rol : (/^rol:/.test(String(t.responsabil)) ? t.responsabil.slice(4) : null);
     var numeRol = rol ? L.numeActor(idx, 'rol:' + rol) : null;
+    // un rol fără agent (al omului): sesiunea pornește fără rol, ca în chat (raportul 20)
+    var faraAgent = rol && !L.rolCuAgent(idx, rol) ? numeRol : null;
+    if (faraAgent) { rol = null; numeRol = null; }
     var a = stare.agent && stare.agent.cheie === t.cheie ? stare.agent : null;
     var ce = h('textarea', { name: 'ce', rows: 3, placeholder: 'Ce vrei să facă, de exemplu: „scrie oferta după calculul din caz”' });
     ce.addEventListener('input', function () { stare.ciorna = true; });
@@ -507,7 +510,7 @@
     }
     return h('div', { clasa: 'chat' + (fel === 'asistat' ? ' asistat' : '') },
       h('h3', { text: 'Lucrează cu agentul' }),
-      h('p', { clasa: 'context', text: rol ? 'Pornește ' + numeRol + ' în loc, pe acest task, cu ce scrii aici. Ce face trece prin program, ca în chat.' : 'Taskul nu e al unei activități cu rol: pornește o sesiune fără agent, în loc, pe acest task.' }),
+      h('p', { clasa: 'context', text: rol ? 'Pornește ' + numeRol + ' în loc, pe acest task, cu ce scrii aici. Ce face trece prin program, ca în chat.' : faraAgent ? 'Rolul ' + faraAgent + ' e fără agent, al omului: pornește o sesiune fără agent, în loc, pe acest task.' : 'Taskul nu e al unei activități cu rol: pornește o sesiune fără agent, în loc, pe acest task.' }),
       ce, buton, rezultat,
       h('details', { clasa: 'in-chat' }, h('summary', { text: 'Sau lucrează în chat' }), deCopiat(stare.despre.comandaChat), deCopiat(L.textPentruChat(t))));
   }
@@ -585,6 +588,8 @@
     golește(loc);
     loc.hidden = false;
     loc.className = 'conflict';
+    // salvarea e jos în panou, iar conflictul se arată sus: fără asta, omul nu vede nimic și apasă din nou (raportul 20)
+    setTimeout(function () { if (loc.scrollIntoView) loc.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 0);
     loc.appendChild(h('h3', { text: 'Conflict: „' + e.actual.titlu + '” s-a schimbat între timp' }));
     loc.appendChild(h('p', { text: e.mesaj }));
     loc.appendChild(h('p', { text: 'Tu ai citit versiunea ' + citit.versiune + ', acum e ' + e.actual.versiune + '. Ce ai scris n-a plecat nicăieri:' }));

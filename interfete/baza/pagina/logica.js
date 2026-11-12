@@ -98,6 +98,12 @@
   }
 
   function stare(e) { return e && e.stare ? ((STARI[e.tip] || {})[e.stare] || e.stare) : ''; }
+  // Rolul are agent? Doar fișa cu `agent: false` spune că nu (raportul 20); un rol necunoscut în instantaneu (cel personal)
+  // rămâne de hotărât de server.
+  function rolCuAgent(idx, rol) {
+    var e = rol ? idx.element('rol:' + rol) : null;
+    return !(e && e.campuri && e.campuri.areAgent === false);
+  }
   function numeActor(idx, ref) {
     if (!ref) return '';
     var a = idx.actor(ref);
@@ -265,6 +271,7 @@
   function textPentruChat(t) { return 'Lucrăm la taskul „' + t.titlu + '” (' + t.id + ').'; }
 
   return {
+    rolCuAgent: rolCuAgent,
     CONTRACT: CONTRACT, STARI: STARI, FEL_DE_LUCRU: FEL_DE_LUCRU, FEL_OBSERVATIE: FEL_OBSERVATIE, URMARE: URMARE, PRIORITATE: PRIORITATE, TIPURI: TIPURI,
     verificaContract: verificaContract, indexeaza: indexeaza, stare: stare, numeActor: numeActor, zi: zi, deschis: deschis,
     procesulCazului: procesulCazului, activitateaTaskului: activitateaTaskului, felulTaskului: felulTaskului, contextTask: contextTask,

@@ -1,5 +1,9 @@
 # Istoricul interfeței de bază
 
+## 1.2.1, 13 nov. 2026
+
+Proba finală (raportul 20): la taskul unui rol fără agent, pagina nu mai oferă „Pornește agentul”, ci o sesiune fără rol; conflictul de la salvare se aduce în vedere (se arăta sus în panou, nevăzut).
+
 ## 1.2.0, 12 nov. 2026
 
 Pachetul 19: răspunsul agentului se arată formatat (titluri, liste, tabele, **tare**, cod), fără semnele Markdown; ce așteaptă acordul omului (regulile „întreabă” din drepturile lui) se arată separat, cu comanda de continuat în chat; capitolul „Activitatea mea”, peste toate locurile omului de pe calculator, doar citire.

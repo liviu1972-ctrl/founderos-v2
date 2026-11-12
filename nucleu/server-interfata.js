@@ -23,6 +23,8 @@
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
+const net = require('net');
+const os = require('os');
 const crypto = require('crypto');
 const C = require('./contract');
 const I = require('./interfete');
@@ -30,7 +32,7 @@ const { omulDeAici } = require('./om');
 const { ID } = require('./structura');
 const { creeazaSesiuni, creeazaBagheta } = require('./sesiune-interfata');
 const { sincronizeaza } = require('./sincronizare');
-const { activitatea } = require('./activitate');
+const { activitateaCuPorturi } = require('./activitate');
 
 const SERVICIU = 'founderos-interfata';
 const PORT = 3230;
@@ -166,7 +168,9 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
     // sesiuni (`cuSalvare: false`); cel mult o dată la 15 secunde.
     if (req.method === 'POST' && p === '/server/sincronizare') return trimite(res, 200, sincronizeazaAcum());
     // Activitatea mea peste toate locurile omului de pe acest calculator (pachetul 19), doar citire.
-    if (req.method === 'GET' && p === '/server/activitate') return trimite(res, 200, activitatea(loc, eu));
+    if (req.method === 'GET' && p === '/server/activitate') {
+      return trimite(res, 200, await activitateaCuPorturi(loc, eu, { portAici: req.socket.localPort, pornite: await serverePornite(), liber: portLiber }));
+    }
     return trimite(res, 404, eroare('inexistent', 'Nu există.'));
   }
 
@@ -221,4 +225,29 @@ function verificaInstanta({ loc, port }) {
   });
 }
 
-module.exports = { creeazaServer, verificaInstanta, amprenta, comandaChat, SERVICIU, PORT, POLITICA };
+// Starea serverelor pornite: pid-ul, portul și locul, pe calculatorul omului, în afara locurilor (fără nicio cheie).
+const dirStare = () => (process.env.FOUNDEROS_STARE ? path.resolve(process.env.FOUNDEROS_STARE)
+  : process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, 'founderOS', 'interfata') : path.join(os.tmpdir(), 'founderos-interfata'));
+
+// Serverele de interfață pornite pe acest calculator, din fișierele de stare: doar cele care răspund ca locul lor.
+async function serverePornite() {
+  const dir = dirStare();
+  const r = [];
+  for (const f of fs.existsSync(dir) ? fs.readdirSync(dir).filter((x) => /^d+.json$/.test(x)) : []) {
+    let s;
+    try { s = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); } catch { continue; }
+    if (s && s.loc && s.port && await verificaInstanta({ loc: s.loc, port: s.port })) r.push({ port: Number(s.port), loc: s.loc });
+  }
+  return r;
+}
+
+// Un port e liber dacă un server de probă se poate lega de el pe 127.0.0.1 (și se închide pe loc).
+function portLiber(port) {
+  return new Promise((rezolva) => {
+    const t = net.createServer();
+    t.once('error', () => rezolva(false));
+    t.listen(port, '127.0.0.1', () => t.close(() => rezolva(true)));
+  });
+}
+
+module.exports = { creeazaServer, verificaInstanta, amprenta, comandaChat, serverePornite, portLiber, dirStare, SERVICIU, PORT, POLITICA };

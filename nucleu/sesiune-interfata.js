@@ -215,7 +215,11 @@ function creeazaSesiuni({ loc, om, exe = null, timeoutMs = 10 * 60 * 1000, acum 
     if (typeof text !== 'string' || text.length > TEXT_MAX) throw eroare('validare', `„text” e textul omului, cel mult ${TEXT_MAX} caractere.`, 'text');
     const e = inst.elemente.find((x) => x.cheie === element);
     if (!e) throw eroare('inexistent', `Elementul „${element}” nu e în instantaneu.`, 'element');
-    const r = rol || rolulElementului(inst, e);
+    // Rolul activității care e fără agent (`agent: false`, al omului) nu oprește sesiunea: ea pornește fără rol, ca în
+    // chat (raportul 20: pagina oferea „Pornește agentul (Vânzări)”, iar serverul refuza). Cerut anume, rămâne refuzat.
+    const dinElement = rol ? null : rolulElementului(inst, e);
+    const faraAgent = (x) => { const el = inst.elemente.find((y) => y.cheie === `rol:${x}`); return !!(el && el.campuri && el.campuri.areAgent === false); };
+    const r = rol || (dinElement && !faraAgent(dinElement) ? dinElement : null);
     if (r && !ID.test(r)) throw eroare('validare', '„rol” e id-ul unui rol al locului.', 'rol');
     if (r && !areAgent(loc, r)) throw eroare('indisponibil', `Rolul „${r}” nu are încă agent în acest loc (e pregătit, n-are agent sau n-a pornit nicio sesiune de când s-a schimbat fișa).`, 'rol');
     const model = modele(loc).sesiune;
