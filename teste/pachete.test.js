@@ -29,7 +29,7 @@ function locPachete() {
     'reteta/conventii.yaml': 'reteta: 2\nmarcaj_neverificat: "[de verificat]"\nloc_gol: "[de completat"\nmarcaje_retrase: ["[SURSĂ]", "NEVERIFICAT"]\nformulare: [organizatia.md, biblioteca/semne.md, evidente/evidenta.md]\nschelet:\n  texte-oficiale: [biblioteca]\n  carti-de-referinta: [biblioteca]\nsectiuni:\n  rol/fisa.md: [Mandatul, Cum lucrez]\n',
     'reteta/schelet/baza/pachet.yaml': 'id: {{id}}\nversiune: 0.1.0\nnume: "{{nume}}"\ndescriere: "[de completat: ce face rolul, într-o frază]"\nreteta: {{reteta}}\npiese: {{piese}}\nformulare: []\n',
     'reteta/schelet/baza/istoric.md': '# Istoricul pachetului\n\n## 0.1.0, prima formă\n\nFăcut din schelet.\n',
-    'reteta/schelet/baza/rol/fisa.md': '---\nid: {{id}}\npersonaj: "{{nume}}"\nvoce: "[de completat: cum vorbește]"\nfunctie: "x"\nse_ocupa_de: "x"\nface_singur: [citeste]\nintreaba_omul: [trimite-in-afara]\nnu_face: [semneaza]\n---\n\n# {{nume}}\n\n## Mandatul\n\n[de completat: ce ține rolul la zi?]\n\n## Cum lucrez\n\nÎntâi [onboardingul](indrumari/onboarding.md).\n',
+    'reteta/schelet/baza/rol/fisa.md': '---\nid: {{id}}\npersonaj: "{{nume}}"\nvoce: "[de completat: cum vorbește]"\nfunctie: "x"\nse_ocupa_de: "x"\nface_singur: [citeste]\nintreaba_omul: [trimite-in-afara]\nnu_face: [semneaza]\n---\n\n# {{nume}}\n\n## Mandatul\n\n[de completat: ce ține rolul la zi?]\n\n## Cum lucrez\n\nÎntâi [onboardingul](indrumari/onboarding.md).\n<!-- doar: texte-oficiale, carti-de-referinta -->\n- Cărțile mele: [biblioteca](indrumari/biblioteca.md).\n<!-- /doar -->\n- Gata.\n',
     'reteta/schelet/baza/rol/organizatia.md': '# Ce știu despre organizație\n',
     'reteta/schelet/baza/rol/schimbari.md': '# Ce s-a schimbat\n',
     'reteta/schelet/baza/rol/cunoastere/meserie.md': '# Meseria\n',
@@ -60,10 +60,11 @@ test('nou: scheletul aduce ce e la toate și doar piesele spuse „da”; locuri
   assert.match(fs.readFileSync(path.join(dir, 'pachet.yaml'), 'utf8'), /^reteta: 2\npiese: \[carti-de-referinta, calendar\]\nformulare: \[organizatia\.md, biblioteca\/semne\.md\]$/m);
   for (const rel of ['rol/indrumari/biblioteca.md', 'rol/cunoastere/calendar.md', 'procese/kaizen-lucru/activitati/lucru.md']) assert.ok(fs.existsSync(path.join(dir, rel)), rel);
   assert.ok(!fs.existsSync(path.join(dir, 'rol/evidente')), 'fără evidențe: piesa n-a fost cerută');
+  assert.match(fs.readFileSync(path.join(dir, 'rol/fisa.md'), 'utf8'), /\(indrumari\/onboarding\.md\)\.\n- Cărțile mele: \[biblioteca\]\(indrumari\/biblioteca\.md\)\.\n- Gata\.\n$/);
   assert.match(fs.readFileSync(path.join(dir, 'procese/kaizen-lucru/activitati/lucru.md'), 'utf8'), /rol: kaizen\n[\s\S]*roluri\/kaizen\/organizatia\.md/);
   // verificarea spune locurile goale și piesa fără cărți
   const pr = P.verifica(dir);
-  assert.ok(pr.some((x) => /^pachet\.yaml: are locuri goale/.test(x)) && pr.some((x) => /^rol\/fisa\.md: are locuri goale/.test(x)), pr.join('\n'));
+  assert.ok(pr.includes('pachet.yaml: [de completat: ce face rolul, într-o frază]') && pr.includes('rol/fisa.md: [de completat: cum vorbește]'), pr.join('\n'));
   assert.ok(pr.includes('rol/biblioteca/: nu are nicio carte, deși pachetul are bibliotecă'));
   assert.throws(() => P.nou(loc, 'kaizen'), /există deja/);
   assert.throws(() => P.nou(loc, 'altul', { piese: ['bucatarie'] }), /Piese necunoscute: bucatarie/);
@@ -105,6 +106,7 @@ test('verifica: rețeta crescută face pachetele vechi „de adus la zi”; un p
   P.nou(loc, 'kaizen', { nume: 'Kaizen' });
   const dir = path.join(loc, 'pachete/kaizen');
   completeaza(dir);
+  assert.match(fs.readFileSync(path.join(dir, 'rol/fisa.md'), 'utf8'), /\(indrumari\/onboarding\.md\)\.\n- Gata\.\n$/, 'fără bibliotecă, rândul ei pleacă');
   assert.deepStrictEqual(P.verifica(dir), []);
   // o idee valabilă pentru toate: rețeta trece la 3 și cere o secțiune nouă în fișă
   const c = path.join(loc, 'reteta/conventii.yaml');
@@ -126,7 +128,7 @@ test('publica: verificarea trebuie să treacă, versiunea primește tagul o sing
   const loc = locPachete();
   P.nou(loc, 'kaizen', { nume: 'Kaizen' });
   const dir = path.join(loc, 'pachete/kaizen');
-  assert.throws(() => P.publica(dir), /nu trece verificarea; nu se publică[\s\S]*locuri goale/);
+  assert.throws(() => P.publica(dir), /nu trece verificarea; nu se publică[\s\S]*\[de completat: cum vorbește\]/);
   completeaza(dir);
   const env = { ...process.env, GIT_AUTHOR_NAME: 'Test', GIT_AUTHOR_EMAIL: 't@example.com', GIT_COMMITTER_NAME: 'Test', GIT_COMMITTER_EMAIL: 't@example.com' };
   const cmd = (...a) => execFileSync('node', [path.join(PROGRAM, 'pachet.js'), ...a, '--loc', loc], { encoding: 'utf8', stdio: 'pipe', env });

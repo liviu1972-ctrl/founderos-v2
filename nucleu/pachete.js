@@ -67,7 +67,11 @@ function nou(locPachete, id, { piese = [], nume = '' } = {}) {
   if (!fs.existsSync(path.join(schelet, 'baza'))) throw new Error(`Locul pachetelor nu are scheletul (${path.join(schelet, 'baza')}).`);
   const parti = ['baza', ...new Set(piese.flatMap((p) => lista(c.schelet[p] || p)))];
   const valori = { id, nume: nume || id, piese: `[${piese.join(', ')}]`, reteta: String(c.reteta) };
-  const pune = (s) => s.replace(/\{\{(\w+)\}\}/g, (m, k) => (k in valori ? valori[k] : m));
+  // `<!-- doar: piesa, alta -->` … `<!-- /doar -->`: rânduri ale unui text comun care țin doar de unele piese
+  // (în fișă, rândul bibliotecii); rămân dacă pachetul are măcar una, fără semne, altfel pleacă.
+  const doar = (s) => s.replace(/^[ \t]*<!-- doar: ([^>]*?) -->[ \t]*\r?\n([\s\S]*?)^[ \t]*<!-- \/doar -->[ \t]*\r?\n?/gm,
+    (m, cine, corp) => (cine.split(',').map((x) => x.trim()).some((x) => piese.includes(x)) ? corp : ''));
+  const pune = (s) => doar(s).replace(/\{\{(\w+)\}\}/g, (m, k) => (k in valori ? valori[k] : m));
   const scrise = [];
   for (const parte of parti) {
     const sursa = path.join(schelet, parte);
@@ -171,7 +175,8 @@ function verifica(dirPachet, { instalare = true } = {}) {
   const deCitit = toate.filter((r) => (r.endsWith('.md') || r === 'pachet.yaml') && !carti.includes(r));
   for (const rel of deCitit) {
     const t = text(rel);
-    if (c.loc_gol && t.includes(c.loc_gol)) pb(rel, `are locuri goale („${c.loc_gol} …]”) de completat`);
+    // fiecare loc gol, cu întrebarea lui: lista de lucru a rețetei
+    if (c.loc_gol) for (let i = t.indexOf(c.loc_gol); i >= 0; i = t.indexOf(c.loc_gol, i + 1)) { const sf = t.indexOf(']', i); pb(rel, t.slice(i, sf < 0 ? i + 120 : sf + 1).replace(/\s+/g, ' ')); }
     for (const m of c.marcaje_retrase) if (t.includes(m)) pb(rel, `marcajul „${m}”: se scrie „${c.marcaj_neverificat}”`);
   }
   for (const [rel, sectiuni] of Object.entries(c.sectiuni)) {
