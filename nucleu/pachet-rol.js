@@ -58,7 +58,9 @@ const AUTOMATE = ['timp', 'email'];
 
 // `aducereLaZi`: pachetul cu aducere la zi își primește singur versiunile noi (`aduceLaZiRolurile`); cel fără rămâne
 // cum a fost instalat. Nespus, rămâne alegerea de la instalare; la prima instalare, cu aducere la zi.
-function instaleazaRol({ pachet, loc, titular = null, personaj = null, voce = null, pornit = false, aducereLaZi = null }) {
+// `sursa`: folderul pachetului la sursa lui, ținut minte pentru aducerea la zi, când `pachet` e versiunea publicată
+// scoasă într-un folder temporar (`nucleu/pachete.js`).
+function instaleazaRol({ pachet, loc, titular = null, personaj = null, voce = null, pornit = false, aducereLaZi = null, sursa = null }) {
   if (!fs.existsSync(path.join(pachet, 'pachet.yaml'))) throw new Error(`${pachet} nu e un pachet de rol (lipsește pachet.yaml).`);
   if (!fs.existsSync(path.join(loc, 'loc.yaml'))) throw new Error(`${loc} nu e un loc founderOS (lipsește loc.yaml).`);
   const date = parseaza(fs.readFileSync(path.join(pachet, 'pachet.yaml'), 'utf8'));
@@ -90,20 +92,29 @@ function instaleazaRol({ pachet, loc, titular = null, personaj = null, voce = nu
     if (!alPachetului && fs.existsSync(path.join(loc, cale.dirProces(p)))) throw new Error(`Locul are deja un proces „${p}” făcut aici, nu din acest pachet. Pachetul nu se pune peste el.`);
   }
 
+  // Formularele (`formulare:` din pachet.yaml): fișierele pe care le completează organizația. Vin o dată, la instalare sau
+  // când o versiune aduce un formular nou, și nu se mai înlocuiesc și nu se scot: o schimbare a formei lor ajunge la
+  // organizație prin lista schimbărilor, ca rolul să-și mute singur ce a scris (hotărârea lui Liviu, 12 nov.).
+  const formulare = new Set((Array.isArray(date.formulare) ? date.formulare : []).map((f) => `${dirRol}/${f}`));
   const raport = { id, versiune, dinVersiunea: vechi.versiune || null, noi: [], aduseLaZi: [], pastrate: [], scoase: [] };
   const manifest = { pachet: id, versiune, instalat: new Date().toISOString().slice(0, 10),
-    sursa: path.resolve(pachet).split(path.sep).join('/'), aducere_la_zi: aducereLaZi === null ? vechi.aducere_la_zi !== false : !!aducereLaZi, fisiere: {} };
-  // Lista schimbărilor din bibliotecă s-a schimbat de la ultima aducere: rolul are de citit ce e nou (§7).
-  const relSchimbari = `${dirRol}/biblioteca/schimbari.md`;
+    sursa: path.resolve(sursa || pachet).split(path.sep).join('/'), aducere_la_zi: aducereLaZi === null ? vechi.aducere_la_zi !== false : !!aducereLaZi,
+    formulare: [...formulare].map((r) => r.slice(dirRol.length + 1)), fisiere: {} };
+  // Lista schimbărilor (ce privește organizația) s-a schimbat de la ultima aducere: rolul are de citit ce e nou (§7).
+  const relSchimbari = `${dirRol}/schimbari.md`;
   // Și când o versiune nouă aduce lista pentru prima dată (rolul era instalat, fără ea).
   const schimbariNoi = !!vechi.versiune && aduse.has(relSchimbari) && amprenta(curat(fs.readFileSync(aduse.get(relSchimbari)))) !== vechi.fisiere[relSchimbari];
   // la `proces.md` se compară partea pachetului, fără alegerile locului
   const semnLocal = (rel, tinta) => { const c = curat(fs.readFileSync(tinta)); return amprenta(PROCES_MD.test(rel) ? miezProces(c.toString('utf8')) : c); };
   const neschimbat = (rel, tinta) => vechi.fisiere[rel] && semnLocal(rel, tinta) === vechi.fisiere[rel];
 
-  for (const [rel, sursa] of aduse) {
+  for (const [rel, deUnde] of aduse) {
     const tinta = path.join(loc, rel);
-    let continut = curat(fs.readFileSync(sursa));
+    let continut = curat(fs.readFileSync(deUnde));
+    if (formulare.has(rel)) {
+      if (!fs.existsSync(tinta)) { fs.mkdirSync(path.dirname(tinta), { recursive: true }); fs.writeFileSync(tinta, continut); raport.noi.push(rel); }
+      continue;
+    }
     if (rel === `${dirRol}/fisa.md`) {
       // Fișa: partea pachetului se compară fără alegerile locului, ca un personaj schimbat să nu oprească aducerea la zi.
       const local = fs.existsSync(tinta) ? curat(fs.readFileSync(tinta)).toString('utf8') : null;
@@ -202,10 +213,12 @@ function instaleazaRol({ pachet, loc, titular = null, personaj = null, voce = nu
 }
 
 // Aducerea la zi a rolurilor unui loc (§7), separată de a programului: fiecare rol venit dintr-un pachet cu
-// aducere la zi se reface din sursa pachetului, dacă sursa e pe acest calculator. O sursă ținută în Git cu un
-// depozit la distanță se aduce întâi de acolo, cel mult o dată pe zi. Nimic din ce e al locului nu se atinge.
+// aducere la zi primește ultima versiune publicată a pachetului (tagul `<id>-<versiune>` din depozitul sursei),
+// dacă sursa e pe acest calculator; ce e în lucru în folderul pachetului nu ajunge în organizații. Tagurile unei
+// surse cu depozit la distanță se aduc întâi de acolo, cel mult o dată pe zi. Nimic din ce e al locului nu se atinge.
 function aduceLaZiRolurile(loc, { retea = true, zi = new Date().toISOString().slice(0, 10) } = {}) {
   const { execFileSync } = require('child_process');
+  const P = require('./pachete');
   const dirRoluri = path.join(loc, 'roluri');
   if (!fs.existsSync(dirRoluri)) return [];
   const rapoarte = [];
@@ -213,20 +226,26 @@ function aduceLaZiRolurile(loc, { retea = true, zi = new Date().toISOString().sl
     const caleManifest = path.join(dirRoluri, d.name, 'pachet.json');
     if (!d.isDirectory() || !fs.existsSync(caleManifest)) continue;
     const m = JSON.parse(fs.readFileSync(caleManifest, 'utf8'));
-    if (m.aducere_la_zi === false || !m.sursa || !fs.existsSync(path.join(m.sursa, 'pachet.yaml'))) continue;
+    if (m.aducere_la_zi === false || !m.sursa || !fs.existsSync(m.sursa)) continue;
+    const id = m.pachet || d.name;
     if (retea) {
       try {
         const git = (...a) => execFileSync('git', ['-C', m.sursa, ...a], { stdio: 'pipe', timeout: 20000 }).toString().trim();
         const semn = path.join(git('rev-parse', '--absolute-git-dir'), 'founderos-ultima-aducere');
         if (git('remote') && !(fs.existsSync(semn) && fs.readFileSync(semn, 'utf8').trim() === zi)) {
           fs.writeFileSync(semn, zi);
-          git('pull', '--ff-only', '-q');
+          git('fetch', '-q', '--tags', 'origin');
         }
-      } catch { /* sursa nu e în Git sau rețeaua nu răspunde: rămâne ce e pe calculator */ }
+      } catch { /* sursa nu e în Git sau rețeaua nu răspunde: rămân versiunile de pe calculator */ }
     }
-    const versiune = String(parseaza(fs.readFileSync(path.join(m.sursa, 'pachet.yaml'), 'utf8')).versiune || '');
-    if (!versiune || versiune === m.versiune) continue;
-    try { rapoarte.push(instaleazaRol({ pachet: m.sursa, loc })); } catch (e) { rapoarte.push({ id: d.name, eroare: e.message }); }
+    const publicate = P.versiuni(m.sursa, id);
+    const ultima = publicate[publicate.length - 1];
+    if (!ultima || ultima === m.versiune || (m.versiune && /^d+.d+.d+$/.test(m.versiune) && P.comparaVersiuni(ultima, m.versiune) < 0)) continue;
+    let dir = null;
+    try {
+      dir = P.scoateVersiunea(m.sursa, id, ultima);
+      rapoarte.push(instaleazaRol({ pachet: dir, loc, sursa: m.sursa }));
+    } catch (e) { rapoarte.push({ id: d.name, eroare: e.message }); } finally { if (dir) fs.rmSync(dir, { recursive: true, force: true }); }
   }
   return rapoarte;
 }

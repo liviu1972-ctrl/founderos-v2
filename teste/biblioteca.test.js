@@ -1,6 +1,7 @@
 'use strict';
 // Biblioteca unui rol (§7): cărțile copiate de la sursă, cuprinsul, verificarea la termen și aducerea la zi a rolurilor.
 const temp = require('./temp');
+const publica = require('./publica');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -111,7 +112,7 @@ function pregateste() {
     'rol/indrumari/biblioteca.md': '# Biblioteca\n\nCând deschid o carte.\n',
     'rol/biblioteca/legea-1.md': carte('La 6 luni.'),
     'rol/biblioteca/semne.md': '# Semnele locului\n\nGol până la onboarding.\n',
-    'rol/biblioteca/schimbari.md': '# Schimbări\n\nPrima ediție.\n',
+    'rol/schimbari.md': '# Schimbări\n\nPrima ediție.\n',
   });
   scrie(loc, { 'loc.yaml': 'id: organizatie\nnume: "Organizația"\nfel: organizatie\nadmin_agenti: ana\n' });
   return { pachet, loc };
@@ -119,7 +120,7 @@ function pregateste() {
 const versiuneNoua = (pachet) => scrie(pachet, {
   'pachet.yaml': 'id: calitate\nversiune: 1.1.0\n',
   'rol/biblioteca/legea-1.md': carte('La 3 luni.', '2026-12-01'),
-  'rol/biblioteca/schimbari.md': '# Schimbări\n\n## 1.1.0\n\nInstruirea se face la 3 luni, nu la 6.\n\nPrima ediție.\n',
+  'rol/schimbari.md': '# Schimbări\n\n## 1.1.0\n\nInstruirea se face la 3 luni, nu la 6.\n\nPrima ediție.\n',
 });
 
 test('rolul cu aducere la zi își primește cărțile noi; semnele și cărțile locului rămân, iar harta îl trimite la schimbări', () => {
@@ -132,6 +133,9 @@ test('rolul cu aducere la zi își primește cărțile noi; semnele și cărțil
   // fără versiune nouă, nimic
   assert.deepStrictEqual(aduceLaZiRolurile(loc, { retea: false }), []);
   versiuneNoua(pachet);
+  // ce e în lucru în folderul pachetului nu ajunge în organizație: doar o versiune publicată
+  assert.deepStrictEqual(aduceLaZiRolurile(loc, { retea: false }), []);
+  publica(pachet);
   const [r] = aduceLaZiRolurile(loc, { retea: false });
   assert.deepStrictEqual([r.dinVersiunea, r.versiune], ['1.0.0', '1.1.0']);
   assert.match(fs.readFileSync(path.join(rol, 'biblioteca/legea-1.md'), 'utf8'), /La 3 luni/);
@@ -139,10 +143,10 @@ test('rolul cu aducere la zi își primește cărțile noi; semnele și cărțil
   assert.ok(fs.existsSync(path.join(rol, 'biblioteca/manualul-nostru.md')));
   assert.match(fs.readFileSync(path.join(rol, 'fisa.md'), 'utf8'), /^schimbari: de-citit$/m);
   const harta = textHarta(citesteRoluri(loc), { nume: 'Organizația', fel: 'organizatie' });
-  assert.match(harta, /Cărțile lui s-au schimbat: la prima treabă începe cu `roluri\/calitate\/biblioteca\/schimbari\.md`/);
+  assert.match(harta, /Pachetul lui a adus schimbări: la prima treabă începe cu `roluri\/calitate\/schimbari\.md`/);
   // rolul află și când își deschide sertarele, nu doar din hartă
   fs.writeFileSync(path.join(rol, 'fisa.md'), puneCheie(fs.readFileSync(path.join(rol, 'fisa.md'), 'utf8'), 'stare', null));
-  assert.match(require('../nucleu/memorie').sertare(loc, 'calitate').text, /Înainte de altă treabă:\*\* cărțile tale s-au schimbat[\s\S]*roluri\/calitate\/biblioteca\/schimbari\.md/);
+  assert.match(require('../nucleu/memorie').sertare(loc, 'calitate').text, /Înainte de altă treabă:\*\* pachetul tău a adus schimbări[\s\S]*roluri\/calitate\/schimbari\.md/);
   // cuprinsul deosebește cărțile pachetului de ale locului
   B.scrieCuprinsuri(loc, '2026-12-05');
   const cuprins = fs.readFileSync(path.join(rol, 'biblioteca/cuprins.md'), 'utf8');

@@ -26,6 +26,9 @@ const generice = (lista) => [...new Set((lista || []).flatMap((x) => Object.valu
 // O rulare autonomă, pornită de ceas (§8), merge în `dontAsk`: trece doar ce e numit aici, restul e refuzat pe loc.
 // Uneltele de fișiere sunt ale platformei; conectorii contului au în `claude -p` nume fixe de server.
 const FISIERE = { 'citire-fisiere': ['Read', 'Glob', 'Grep'], 'scriere-fisiere': ['Edit', 'Write'] };
+// Comenzile programului care ies pe internet sau publică, date doar activității care le numește: verificarea cărților
+// la sursa pachetelor (procesul lunar al locului pachetelor, §7). Celelalte rulări nu le au.
+const COMENZI_NUMITE = { 'verifica-carti': ['carti.js" verifica', 'pachet.js" verifica', 'pachet.js" publica', 'pachet.js" lista'] };
 const SERVER_P = { gmail: 'claude_ai_Gmail', calendar: 'claude_ai_Google_Calendar', drive: 'claude_ai_Google_Drive' };
 
 // Comenzile programului pe care le are orice rulare: execuția (taskul rulării, cazul lui, observațiile din Jurnalul
@@ -46,6 +49,7 @@ function pentruRulare(unelte, program, { rol = null, caz = null } = {}) {
   const lista = ['Read', 'Glob', 'Grep', ...comenzi, ...proprii];
   for (const x of unelte || []) {
     lista.push(...(FISIERE[x] || []));
+    for (const c of COMENZI_NUMITE[x] || []) lista.push(...['Bash', 'PowerShell'].map((u) => `${u}(node "${program}/${c}:*)`));
     for (const [server, u] of Object.entries(HARTA[x] || {})) if (SERVER_P[server]) lista.push(...u.map((n) => `mcp__${SERVER_P[server]}__${n}`));
   }
   return [...new Set(lista)];

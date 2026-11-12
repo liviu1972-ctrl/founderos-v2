@@ -40,8 +40,8 @@ function textHarta(roluri, { nume, fel }) {
     }
     // un rol venit din pachet nu știe încă locul: prima lui treabă e onboardingul (§7)
     const inceput = r.onboarding ? ` Onboardingul nu e făcut: la prima treabă începe cu \`${cale.indrumari(r.dir)}/onboarding.md\`.` : '';
-    // cărțile rolului au venit schimbate de la sursa pachetului: întâi citește ce e nou și vede ce înseamnă aici (§7)
-    const nou = r.schimbari && !r.onboarding ? ` Cărțile lui s-au schimbat: la prima treabă începe cu \`roluri/${r.dir}/biblioteca/schimbari.md\`, după \`${cale.indrumari(r.dir)}/biblioteca.md\`.` : '';
+    // pachetul rolului a adus schimbări care privesc organizația (lege, formulare): întâi citește ce e nou și vede ce înseamnă aici (§7)
+    const nou = r.schimbari && !r.onboarding ? ` Pachetul lui a adus schimbări: la prima treabă începe cu \`roluri/${r.dir}/schimbari.md\`, după \`${cale.indrumari(r.dir)}/schimbari.md\`.` : '';
     return `- **${r.nume}**${functie} (\`roluri/${r.dir}/\`)${treburi}${inceput}${nou}`;
   };
   // În locul personal, rolurile personale merg cu omul în orice loc; celelalte lucrează doar aici și se spun separat,

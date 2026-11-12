@@ -353,5 +353,5 @@ test('cauta: titlul din frontmatter cântărește ca numele fișierului; sertare
   const r = cauta(d, 'furnizorii blaturi');
   assert.deepStrictEqual([r.rezultate[0].fisier, r.rezultate[0].inTitlu], ['cunoastere/nota-17.md', 2]);
   assert.match(sertare(d, 'ssm').text, /\*\*Înainte de altă treabă:\*\* onboardingul nu e făcut\. Începi cu `roluri\/ssm\/indrumari\/onboarding\.md`/);
-  assert.match(sertare(d, 'psi').text, /Citești intrările noi din `roluri\/psi\/biblioteca\/schimbari\.md` și faci pașii din `roluri\/psi\/indrumari\/biblioteca\.md`/);
+  assert.match(sertare(d, 'psi').text, /Citești intrările noi din `roluri\/psi\/schimbari\.md` și faci pașii din `roluri\/psi\/indrumari\/schimbari\.md`/);
 });

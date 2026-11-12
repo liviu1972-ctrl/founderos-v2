@@ -141,7 +141,7 @@ test('rolul venit din pachet e trimis la îndrumările lui: `indrumari/onboardin
   assert.match(harta(), /Onboardingul nu e făcut: la prima treabă începe cu `roluri\/ssm\/indrumari\/onboarding\.md`\./);
   scrie(loc, 'roluri/ssm/fisa.md', '---\nid: ssm\npersonaj: "Scotty"\nschimbari: de-citit\n---\n');
   genereaza(loc);
-  assert.match(harta(), /Cărțile lui s-au schimbat: la prima treabă începe cu `roluri\/ssm\/biblioteca\/schimbari\.md`, după `roluri\/ssm\/indrumari\/biblioteca\.md`\./);
+  assert.match(harta(), /Pachetul lui a adus schimbări: la prima treabă începe cu `roluri\/ssm\/schimbari\.md`, după `roluri\/ssm\/indrumari\/schimbari\.md`\./);
   assert.doesNotMatch(harta(), /proceduri\//);
 });
 

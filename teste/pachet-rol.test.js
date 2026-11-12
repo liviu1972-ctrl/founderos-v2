@@ -2,6 +2,7 @@
 // Rolul prefabricat (§7): instalarea dintr-un pachet și aducerea la zi, fără să se atingă ce e al locului.
 // Pachetul aduce rolul (fișa, îndrumările, cunoașterea) și procesele lui, cu activitățile lor.
 const temp = require('./temp');
+const publica = require('./publica');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -172,6 +173,7 @@ test('pachetul nu se pune peste un proces făcut de loc cu același id', () => {
   // la aducerea la zi: un proces nou al pachetului dă peste unul făcut între timp de loc; rolul rămâne la versiunea lui
   scrie(loc, { 'operational/procese/ssm-su-eveniment/proces.md': '---\nid: ssm-su-eveniment\ntitlu: "Al nostru"\n---\n' });
   scrie(pachet, { 'pachet.yaml': 'id: ssm-su\nversiune: 1.1.0\n', 'procese/ssm-su-eveniment/proces.md': '---\nid: ssm-su-eveniment\ntitlu: "Un eveniment"\ndeclansator:\n  fel: om\n---\n' });
+  publica(pachet);
   const [r] = aduceLaZiRolurile(loc, { retea: false });
   assert.match(r.eroare, /are deja un proces „ssm-su-eveniment” făcut aici/);
   assert.strictEqual(JSON.parse(citeste(loc, 'roluri/ssm-su/pachet.json')).versiune, '1.0.0');
@@ -194,6 +196,9 @@ test('pachetul nu se pune peste un rol făcut în loc; comanda face agentul și 
   assert.throws(() => instaleazaRol({ pachet, loc }), /nu are rol\/indrumari\/onboarding\.md: un rol prefabricat vine cu onboardingul lui/);
   fs.rmSync(path.join(pachet, 'rol/proceduri'), { recursive: true });
   fs.renameSync(path.join(pachet, 'o.md'), path.join(pachet, 'rol/indrumari/onboarding.md'));
+  // se instalează doar o versiune publicată
+  assert.throws(() => execFileSync('node', [path.join(PROGRAM, 'rol-din-pachet.js'), pachet, loc], { stdio: 'pipe' }), /nu are nicio versiune publicată/);
+  publica(pachet);
   const comanda = (...x) => execFileSync('node', [path.join(PROGRAM, 'rol-din-pachet.js'), pachet, loc, '--personaj', 'Tuvok', ...x],
     { encoding: 'utf8', stdio: 'pipe', env: { ...process.env, FOUNDEROS_CLAUDE_HOME: path.join(radacina, 'profil') } });
   // instalat, rolul e pregătit: fără agent, pe rândul celor nepornite
@@ -219,7 +224,7 @@ test('cărțile schimbate ajung la rol și când fișa e păstrată sau lista sc
   // locul pornește rolul, face onboardingul și îi rescrie corpul fișei
   fs.writeFileSync(caleFisa, fs.readFileSync(caleFisa, 'utf8').replace('stare: pregatit\n', '').replace('onboarding: de-facut', 'onboarding: incheiat').replace('Mandatul, versiunea 1.', 'Mandatul nostru.'));
   // versiunea nouă aduce, pentru prima oară, lista schimbărilor din bibliotecă
-  scrie(pachet, { 'pachet.yaml': 'id: ssm-su\nversiune: 1.1.0\n', 'rol/biblioteca/schimbari.md': '# Lista schimbărilor\n\n- 2026-11-12: articolul 26.\n' });
+  scrie(pachet, { 'pachet.yaml': 'id: ssm-su\nversiune: 1.1.0\n', 'rol/schimbari.md': '# Lista schimbărilor\n\n- 2026-11-12: articolul 26.\n' });
   const r = instaleazaRol({ pachet, loc });
   assert.ok(r.pastrate.includes('roluri/ssm-su/fisa.md'));
   const f = fs.readFileSync(caleFisa, 'utf8');
