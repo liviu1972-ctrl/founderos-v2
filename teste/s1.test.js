@@ -97,6 +97,10 @@ test('pagina formatelor (`cunoastere/formate.md`) e a programului, pe o pagină,
   const sablon = fs.readFileSync(path.join(PROGRAM, 'sabloane', 'loc', 'cunoastere', 'formate.md'), 'utf8');
   assert.ok(sablon.length <= 3600, `o pagină: ${sablon.length} caractere`);
   for (const forma of ['Fișa rolului', 'Procesul', 'Activitatea', 'Divizia', 'Strategia', 'Proiectul', 'livrabilul']) assert.match(sablon, new RegExp(forma));
+  // proba 08: sesiunea căuta prin program ferestrele ceasului, semnătura rolului și acțiunile conectorilor în `unelte_permise`
+  const { FERESTRE } = require('../nucleu/ceas');
+  for (const f of Object.keys(FERESTRE)) assert.ok(sablon.includes(f), `fereastra ${f}`);
+  for (const bucata of ['semneaza:', 'la-N-zile', 'acțiuni de conector']) assert.ok(sablon.includes(bucata), `lipsește: ${bucata}`);
   fs.writeFileSync(p, '# veche\n');
   aduceMetodologia(loc);
   assert.strictEqual(fs.readFileSync(p, 'utf8'), sablon);

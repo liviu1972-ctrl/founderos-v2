@@ -1,6 +1,6 @@
 # Forma fișierelor scrise de oameni
 
-Pagina aceasta e a programului și se aduce la zi la pornirea fiecărei sesiuni; nu se editează aici. Modelul organizației îl scriu oamenii, ca fișiere Markdown cu antet; după o schimbare, `model.js verifica` trebuie să spună „Nicio problemă.” Id-ul e numele fișierului (sau al folderului): litere mici, cifre și cratimă. Ce e „opțional” poate lipsi.
+Pagina e a programului, adusă la zi la fiecare sesiune; nu se editează aici. Modelul îl scriu oamenii, ca Markdown cu antet; după o schimbare, `model.js verifica` trebuie să spună „Nicio problemă.” Id-ul e numele fișierului (sau al folderului): litere mici, cifre și cratimă. Ce e „opțional” poate lipsi.
 
 **Fișa rolului**, `roluri/<id>/fisa.md` (id-ul e funcția, nu personajul):
 
@@ -11,11 +11,12 @@ voce: "direct, cu cifrele pe masă"
 functie: "Producție"
 se_ocupa_de: "comenzile din atelier, materialele, termenele"   # un rând, distinct de celelalte roluri
 titular: liviu                     # id din membri.yaml
-unelte: [email, calendar, fisiere]               # capacitățile: ce conectori îi trebuie (§7)
+semneaza: "Scotty (Producție)"    # opțional
+unelte: [email, calendar, fisiere]   # capacitățile conectorilor (`conector.js stare`)
 face_singur: [citeste, calculeaza, scrie-ciorne]
 intreaba_omul: [comanda-la-furnizori, trimite-email]
 nu_face: [semneaza]
-# stare: pregatit   doar la un rol nepornit;   agent: false   doar la un rol fără agent
+# stare: pregatit = nepornit; agent: false = fără agent. `pachet`, `onboarding`, `schimbari` le scrie programul
 ```
 Corpul: `# <Titlu>`, apoi `## Mandatul`, `## Responsabilități`, `## Cum lucrez`. Lângă fișă: `caiet.md`.
 
@@ -28,13 +29,14 @@ macroproces: flux-de-valoare       # opțional
 divizie:                           # opțional
 stare: activ                       # activ | pauza | proba
 rezultat: "oferta trimisă clientului"
-declansator: { fel: om }           # om | timp (cadenta, fereastra) | email (de_la, subiect_contine, verifica_la)
+declansator: { fel: om }           # om | email (de_la, subiect_contine, verifica_la) | timp:
+#   cadenta: zilnic|saptamanal|lunar|la-N-zile; fereastra: zi-lucratoare (9–18)|noaptea|oricand
 gazda: organizatie                 # doar cu declanșator automat sau activitate autonomă
 activitati: [calcul-pret, redactare, trimitere]          # ordinea
 subprocese:                        # opțional; fără „dupa”, se cere după orice activitate principală
   - { id: negociere, dupa: trimitere, cand: "clientul cere alt preț", activitati: [recalculare] }
 ```
-Corpul: pe scurt, ce urmărește procesul. Lângă el poate sta `standard.md`.
+Corpul: ce urmărește procesul. Lângă el poate sta `standard.md`.
 
 **Activitatea**, `operational/procese/<proces>/activitati/<id>.md`:
 
@@ -45,7 +47,7 @@ rol: vanzari
 fel_de_lucru: autonom              # manual | asistat (implicit) | autonom
 intrare: "prețul calculat"
 rezultat: "ciorna ofertei"
-unelte_permise: [citire-fisiere, scriere-fisiere]       # doar la autonom
+unelte_permise: [citire-fisiere, scriere-fisiere]   # doar la autonom; și acțiuni de conector (citeste-email)
 citeste_din_afara: false           # true = nicio unealtă care trimite în afară
 termen_zile: 2                     # opțional
 ```
