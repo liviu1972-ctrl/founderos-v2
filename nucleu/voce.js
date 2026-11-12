@@ -10,6 +10,7 @@
 // eșantionului (skill-ul `dna-ingest`, pașii 4 și 9).
 
 const fs = require('fs');
+const crypto = require('crypto');
 const path = require('path');
 const { motivRezerva, semnaleazaParole, aleator } = require('./esantion');
 const q = require('./quiz-voce');
@@ -153,7 +154,8 @@ function citesteFolder(dir, { adrese: aleLui = [], categorii = {}, fara = [] } =
     }
     const text = corpPropriu(m.corp);
     texte.push({
-      id: (m.id || m.fisier).replace(/[^A-Za-z0-9]/g, '').slice(-12) || m.fisier, fisier: m.fisier, data: m.data,
+      // id-ul din amprenta întregului Message-ID: un sufix comun (domeniul) făcea id-uri la fel (proba 10)
+      id: crypto.createHash('sha1').update(m.id || m.fisier).digest('hex').slice(0, 10), fisier: m.fisier, data: m.data,
       categorie: categoria(cel, categorii), text, rezerva: motivRezerva(text),
       primit: parinte ? corpPropriu(parinte.corp) : null,
     });

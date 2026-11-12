@@ -72,7 +72,7 @@ function folderEmailuri(dir, { fire = 12, singure = 4 } = {}) {
     const cine = i % 2 ? 'client@magazin.test' : 'furnizor@moara.test';
     fs.writeFileSync(path.join(dir, `p${i}.eml`), eml({ id: `p${i}@x`, de: cine, catre: EU, data: `Mon, ${i + 1} Sep 2026 09:00:00 +0300`, subiect: `Comanda ${i}`, corp: `Bună ziua, puteți confirma comanda ${i} până vineri?` }));
     // un răspuns legat prin In-Reply-To, altul doar prin subiect
-    fs.writeFileSync(path.join(dir, `r${i}.eml`), eml({ id: `r${i}@x`, de: `Ana Pop <${EU}>`, catre: cine, data: `Mon, ${i + 1} Sep 2026 11:00:00 +0300`, subiect: `Re: Comanda ${i}`, raspunsLa: i % 3 ? `p${i}@x` : '', corp: `buna, da confirm comanda ${i} pana vineri, revin cu factura\n\nOn Mon, X wrote:\n> Bună ziua` }));
+    fs.writeFileSync(path.join(dir, `r${i}.eml`), eml({ id: `comanda-${i}-raspuns@mail.exemplu.test`, de: `Ana Pop <${EU}>`, catre: cine, data: `Mon, ${i + 1} Sep 2026 11:00:00 +0300`, subiect: `Re: Comanda ${i}`, raspunsLa: i % 3 ? `p${i}@x` : '', corp: `buna, da confirm comanda ${i} pana vineri, revin cu factura\n\nOn Mon, X wrote:\n> Bună ziua` }));
   }
   for (let i = 0; i < singure; i++) fs.writeFileSync(path.join(dir, `s${i}.txt`), `De: ${EU}\nCătre: echipa@zefir.test\nData: 2026-10-0${i + 1}\nSubiect: program\n\nsalut echipa, maine incepem la 7, va rog sa fiti la timp ${i}`);
   fs.writeFileSync(path.join(dir, 'parola.eml'), eml({ id: 'pw@x', de: 'it@zefir.test', catre: EU, data: 'Tue, 1 Oct 2026 10:00:00 +0300', subiect: 'cont nou', corp: 'Contul tău:\nutilizator: ana\nparola: Zefir#2026' }));
