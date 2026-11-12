@@ -48,6 +48,7 @@ function verifica(dirPachet, { instalare = true, conventii = {} } = {}) {
   for (const k of ['nume', 'descriere']) if (!p[k]) pb('pachet.yaml', `lipsește \`${k}\``);
   if (!C.FORME.includes(forma)) pb('pachet.yaml', `forma („${forma}”): ${C.FORME.join(' sau ')}`);
   if (!C.AL.includes(String(p.al || ''))) pb('pachet.yaml', `\`al\` („${p.al || ''}”): om sau organizatie (al cui e contul)`);
+  if (forma === 'cont' && p.al === 'organizatie') pb('pachet.yaml', 'un conector de cont e mereu al omului (`al: om`); contul de serviciu al organizației se face cu forma „propriu”, cu cheia comună în .env (§10)');
   const capacitati = lista(p.capacitati);
   if (!capacitati.length) pb('pachet.yaml', '`capacitati` e gol: ce capacitate acoperă conectorul (email, calendar, fisiere, crm…)');
   for (const c of capacitati.filter((x) => !ID.test(x))) pb('pachet.yaml', `capacitatea „${c}” nu e un nume scurt`);

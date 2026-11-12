@@ -45,6 +45,16 @@ function cadenta(v) {
   return null;
 }
 
+// Intervalul de ore al unui proces pe timp („7-9”: între 7 și 9; hotărârea arhitectului, 09) → { de, pana } sau null.
+// Cel puțin o oră, în aceeași zi.
+function ore(v) {
+  const m = /^\s*(\d{1,2})\s*-\s*(\d{1,2})\s*$/.exec(String(v || ''));
+  if (!m) return null;
+  const de = Number(m[1]);
+  const pana = Number(m[2]);
+  return de >= 0 && pana <= 24 && pana > de ? { de, pana } : null;
+}
+
 // „30m”, „4h”, „1d” → minute; cel puțin o oră, cât bate ceasul.
 function minute(v) {
   const m = /^\s*(\d{1,4})\s*([mhd])\s*$/.exec(String(v || ''));
@@ -152,7 +162,7 @@ const strategii = (loc) => citesteStrategii(loc);
 function declansator(v) {
   const d = eHarta(v) ? v : { fel: v };
   return {
-    fel: text(d.fel) || 'om', cadenta: text(d.cadenta), fereastra: text(d.fereastra), de_la: text(d.de_la),
+    fel: text(d.fel) || 'om', cadenta: text(d.cadenta), fereastra: text(d.fereastra), ore: text(d.ore), de_la: text(d.de_la),
     subiect_contine: text(d.subiect_contine), verifica_la: text(d.verifica_la), casuta: text(d.casuta),
   };
 }
@@ -367,7 +377,8 @@ function verifica(loc) {
       if (!prima) pb('la declanșator automat e nevoie de o primă activitate, autonomă');
       else if (activ.has(prima) && activ.get(prima).felDeLucru !== 'autonom') pb(`la declanșator automat, prima activitate („${prima}”) trebuie să fie autonomă, nu „${activ.get(prima).felDeLucru}”`);
       if (dec.fel === 'timp' && !cadenta(dec.cadenta)) pb(`cadența „${dec.cadenta || ''}” nu se citește (zilnic, saptamanal, lunar, la-N-zile)`);
-      if (dec.fel === 'timp' && !Object.hasOwn(FERESTRE, dec.fereastra || '')) pb(`fereastra „${dec.fereastra || ''}”: ${Object.keys(FERESTRE).join(', ')}`);
+      if (dec.fel === 'timp' && !(dec.ore && !dec.fereastra) && !Object.hasOwn(FERESTRE, dec.fereastra || '')) pb(`fereastra „${dec.fereastra || ''}”: ${Object.keys(FERESTRE).join(', ')}, sau un interval de ore (ore: 7-9)`);
+      if (dec.fel === 'timp' && dec.ore && !ore(dec.ore)) pb(`orele „${dec.ore}”: un interval în aceeași zi, de exemplu 7-9`);
       if (dec.fel === 'email' && !dec.de_la) pb('lipsește de_la (adresa exactă a expeditorului)');
       if (dec.fel === 'email' && !minute(dec.verifica_la)) pb(`verifica_la „${dec.verifica_la || ''}”: de exemplu 4h sau 1d, cel puțin o oră`);
       // din v1: o gazdă care nu e om al locului nu rulează niciodată și nu apare nicăieri
@@ -429,7 +440,8 @@ function declansatorText(dec) {
   if (dec.fel === 'timp') {
     const c = cadenta(dec.cadenta);
     const cand = !c ? `cadență necitită („${dec.cadenta || ''}”)` : c.tip === 'zile' ? `la ${c.n} zile` : { zilnic: 'zilnic', saptamanal: 'săptămânal', lunar: 'lunar' }[c.tip];
-    return `${cand}${Object.hasOwn(FERESTRE, dec.fereastra || '') ? `, ${FERESTRE[dec.fereastra]}` : ''}`;
+    const o = ore(dec.ore);
+    return `${cand}${Object.hasOwn(FERESTRE, dec.fereastra || '') ? `, ${FERESTRE[dec.fereastra]}` : ''}${o ? `, între ${o.de} și ${o.pana}` : ''}`;
   }
   if (dec.fel === 'email') return `la email de la ${dec.de_la || 'un expeditor nespus'}`;
   return 'pornit de om';
@@ -522,6 +534,6 @@ function hartaOrganizatiei(loc) {
 
 module.exports = {
   macroprocese, divizii, strategii, procese, proces, activitati, activitate, proiecte, proiect, livrabile, livrabil, titular, pregatit,
-  verifica, hartaOrganizatiei, versiunea, pasi, desparte, sectiune, faraSectiune, cadenta, minute, declansatorText,
+  verifica, hartaOrganizatiei, versiunea, pasi, desparte, sectiune, faraSectiune, cadenta, minute, ore, declansatorText,
   FELURI_DE_LUCRU, STARI_PROCES, DECLANSATOARE, FERESTRE, STARI_PROIECT, STARI_PROIECT_DESCHISE, STARI_LIVRABIL, STARI_LIVRABIL_DESCHISE, TRIMITE,
 };

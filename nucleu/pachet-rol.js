@@ -152,6 +152,9 @@ function instaleazaRol({ pachet, loc, titular = null, personaj = null, voce = nu
         let pastrat = puneCheie(local, 'pachet', JSON.stringify(`${id}@${versiune}`));
         if (alese.schimbari) pastrat = puneCheie(pastrat, 'schimbari', alese.schimbari);
         if (titular) pastrat = puneCheie(pastrat, 'titular', titular);
+        // la fel personajul și vocea alese acum de loc (`--personaj`, `--voce`), fără editare de mână a fișei (09)
+        if (alese.personaj) pastrat = puneCheie(pastrat, 'personaj', alese.personaj);
+        if (alese.voce) pastrat = puneCheie(pastrat, 'voce', alese.voce);
         fs.writeFileSync(tinta, pastrat);
         continue;
       }

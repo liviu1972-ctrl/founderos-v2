@@ -37,7 +37,7 @@ Pe calculatorul adminului:
 5. **Lucrezi cu taskuri.** Nimic nu trebuie definit înainte: ceri „fă-mi un task: …” și sesiunea îl scrie în `taskuri/`. Asistentul tău personal vine cu tine, chemat pe nume.
 
 6. **Adaugi rolurile**, când ai nevoie de ele:
-   - un rol prefabricat, dintr-un pachet: `node C:\founderos\program\rol-din-pachet.js <folderul pachetului> C:\founderos\organizatii\<id> --titular <id om>`. Vine pregătit, nepornit; îl pornești cerând în sesiune „pornește rolul …”, apoi faci onboardingul lui;
+   - un rol prefabricat, dintr-un pachet: `node C:\founderos\program\rol-din-pachet.js <folderul pachetului> C:\founderos\organizatii\<id> --titular <id om>`, cu `--personaj "<nume>"` dacă vrei alt nume decât cel cu care vine (tot așa îl schimbi și mai târziu, fără să editezi fișa). Vine pregătit, nepornit; îl pornești cerând în sesiune „pornește rolul …”, apoi faci onboardingul lui;
    - un rol al tău: îi ceri sesiunii „fă un rol pentru …”, cu personajul, titularul și mandatul. Fișa e în `roluri/<id>/fisa.md` (forma e în §7).
 
 7. **Adaugi procesele și proiectele**, când vrei: un proces îl descrii sesiunii („procesul de ofertare are trei activități: …”), un proiect îl ceri („vreau să implementăm un CRM”). La sfârșit, `node C:\founderos\program\model.js verifica` trebuie să spună „Nicio problemă.”

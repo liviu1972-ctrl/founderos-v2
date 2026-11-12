@@ -53,6 +53,8 @@ const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 const amprenta = (date, descriere) => sha(stabil({ data: date, descriere })).slice(0, 16);
 const ALFABET = 'abcdefghijkmnpqrstuvwxyz23456789';
 const aleator = (n) => [...crypto.randomBytes(n)].map((b) => ALFABET[b % ALFABET.length]).join('');
+// Același alfabet, din cheia creării: taskul unui caz are id-ul de aceeași formă ca unul liber (proba 08).
+const dinCheie = (s, n) => [...crypto.createHash('sha256').update(s).digest().subarray(0, n)].map((b) => ALFABET[b % ALFABET.length]).join('');
 
 function eroare(cod, mesaj, task) {
   const e = new Error(mesaj);
@@ -271,7 +273,7 @@ function creeaza(loc, input, A) {
     const zi = acum.slice(0, 10).replace(/-/g, '');
     // Taskul unui caz are id-ul derivat din cheia creării: două calculatoare care îl creează în aceeași zi scriu
     // același fișier, nu două.
-    const id = `t-${zi}-${/^caz:/.test(String(creare || '')) ? sha(String(creare)).slice(0, 8) : aleator(8)}`;
+    const id = `t-${zi}-${/^caz:/.test(String(creare || '')) ? dinCheie(String(creare), 8) : aleator(8)}`;
     const listaId = 'l1';
     const S = {
       contract: CONTRACT, id, tip: 'task', titlu: String(input.titlu).trim(), ...parinti, versiune: 1,

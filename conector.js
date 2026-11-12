@@ -9,8 +9,9 @@
 //                           conectorul, din ultima versiune publicată, în locul personal (`conectori/<id>/`); unul
 //                           propriu se înregistrează ca server MCP de utilizator; unul al organizației se declară
 //                           acolo ca un cont de serviciu
-//   scoate <id> [--fara-inregistrare]
-//                           conectorul instalat pleacă din locul personal și din aplicație
+//   scoate <id> [--organizatie <loc>] [--fara-inregistrare]
+//                           conectorul instalat pleacă din locul personal și din aplicație; cu --organizatie,
+//                           și declarația contului de serviciu din loc.yaml al organizației
 //   porneste <folder>       lansatorul serverului unui conector propriu: îi dă doar cheile lui, din `.env` al locului
 //                           personal; îl pornește aplicația, nu omul
 //
@@ -108,7 +109,8 @@ function main() {
     return 0;
   }
   if (comanda === 'scoate') {
-    if (!x) throw new Error('Folosire: node conector.js scoate <id>');
+    if (!x) throw new Error('Folosire: node conector.js scoate <id> [--organizatie <loc>]');
+    if (a.organizatie && C.retrageContul(path.resolve(a.organizatie), x)) console.log(`Contul de serviciu „${x}” e scos din ${path.join(path.resolve(a.organizatie), 'loc.yaml')}.`);
     const dir = path.join(personal, 'conectori', x);
     if (!fs.existsSync(path.join(dir, 'pachet.yaml'))) throw new Error(`Conectorul „${x}” nu e instalat la acest om.`);
     const p = C.citeste(dir);

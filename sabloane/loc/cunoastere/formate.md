@@ -30,7 +30,7 @@ divizie:                           # opțional
 stare: activ                       # activ | pauza | proba
 rezultat: "oferta trimisă clientului"
 declansator: { fel: om }           # om | email (de_la, subiect_contine, verifica_la) | timp:
-#   cadenta: zilnic|saptamanal|lunar|la-N-zile; fereastra: zi-lucratoare (9–18)|noaptea|oricand
+#   cadenta: zilnic|saptamanal|lunar|la-N-zile; fereastra: zi-lucratoare (9–18)|noaptea|oricand; ore: 7-9 (opțional)
 gazda: organizatie                 # doar cu declanșator automat sau activitate autonomă
 activitati: [calcul-pret, redactare, trimitere]          # ordinea
 subprocese:                        # opțional; fără „dupa”, se cere după orice activitate principală

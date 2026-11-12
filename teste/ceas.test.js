@@ -695,3 +695,49 @@ test('plafonul (din v1): cel mult 2 procese pe bătaie și cel mult max_pe_zi pe
   assert.strictEqual(v.amanate[0].motiv, 'plafonul zilei');
 });
 const PESTE_DIN = (d, ore) => new Date(d.getTime() + ore * 3600000);
+
+test('incheie aduce la zi memorie/stare.md pentru cazul rulării, în secțiunea ceasului; rândurile sesiunilor rămân (09)', () => {
+  const { yobi } = radacina();
+  const f = path.join(yobi, 'memorie', 'stare.md');
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.writeFileSync(f, '# Starea\n\n- Raportul: îl scrie rolul la rulare (scris de o sesiune).\n');
+  const l = R.incepe(yobi, 'raport', { acum: ACUM, program: RADACINA });
+  R.incheie(yobi, 'raport', { rezultat: 'blocata', rezumat: 'trimiterea a fost refuzată', acum: ACUM });
+  let t = fs.readFileSync(f, 'utf8');
+  assert.match(t, /- Raportul: îl scrie rolul la rulare \(scris de o sesiune\)\./, 'rândul sesiunii rămâne');
+  const asteptat = ['## Rulările ceasului', '', 'Secțiunea e a programului: o scrie ceasul la sfârșitul fiecărei rulări, un rând pe caz.', '',
+    `- \`${l.caz}\` („Raportul de noapte, 2026-11-11”): cazul e deschis; rularea din 2026-11-11 05:30, activitatea raport: blocata. trimiterea a fost refuzată`, ''].join('\n');
+  assert.ok(t.endsWith(asteptat), t);
+  // aceeași rulare, reluată și reușită: același rând, adus la zi, nu al doilea
+  const T = S.gaseste(yobi, l.task);
+  S.modifica(yobi, l.task, { versiune: T.versiune, responsabil: 'rol:raport' }, { de: 'om:liviu' });
+  R.incepe(yobi, 'raport', { acum: PESTE(1), program: RADACINA, oricum: true });
+  R.incheie(yobi, 'raport', { rezultat: 'reusita', rezumat: 'raportul e gata', acum: PESTE(1) });
+  t = fs.readFileSync(f, 'utf8');
+  assert.strictEqual(t.split(l.caz).length - 1, 1, 'un rând pe caz');
+  assert.match(t, /cazul e închis; rularea din 2026-11-11 06:30, activitatea raport: reusita\. raportul e gata/);
+});
+
+test('fereastra ca interval de ore pe proces (`ore: 7-9`), cu zilele ferestrei sau în orice zi (09)', () => {
+  const { yobi } = radacina();
+  cuProcese(yobi, [['dimineata', 'zilnic', 'zi-lucratoare']]);
+  const f = path.join(yobi, 'operational/procese/dimineata/proces.md');
+  fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('  fereastra: zi-lucratoare\n', '  fereastra: zi-lucratoare\n  ore: 7-9\n'));
+  scrie(yobi, {
+    'operational/procese/oricand-ore/proces.md': '---\nid: oricand-ore\ntitlu: "Seara"\nstare: activ\ndeclansator:\n  fel: timp\n  cadenta: zilnic\n  ore: 19-20\ngazda: organizatie\nactivitati: [lucru]\n---\n',
+    'operational/procese/oricand-ore/activitati/lucru.md': activitate('lucru', { titlu: 'Lucrul' }),
+  });
+  assert.deepStrictEqual(R.verifica(yobi), []);
+  const cal = R.calendar(yobi, { acum: local(2026, 11, 9, 6), zile: 14 });
+  const dim = cal.filter((x) => x.id === 'dimineata');
+  assert.ok(dim.length && dim.every((x) => [7, 8].includes(x.ora) && ![0, 6].includes(x.la.getDay())), 'între 7 și 9, doar în zile lucrătoare');
+  const sea = cal.filter((x) => x.id === 'oricand-ore');
+  assert.ok(sea.some((x) => x.la.getDay() === 0) && sea.every((x) => x.ora === 19), 'fără fereastră: orice zi, la 19');
+  // fereastra procesului: zilele lucrătoare, orele 7–9, cu textul ei
+  assert.deepStrictEqual(R.fereastraLui({ fereastra: 'zi-lucratoare', ore: { de: 7, pana: 9 } }), { zile: [1, 2, 3, 4, 5], permis: [7, 9], loc: [7, 9], text: 'zi lucrătoare, 7–9' });
+  assert.strictEqual(R.fereastraLui({ fereastra: 'oricand', ore: { de: 19, pana: 20 } }).text, '19–20');
+  assert.match(require('../nucleu/model').declansatorText({ fel: 'timp', cadenta: 'zilnic', fereastra: 'zi-lucratoare', ore: '7-9' }), /zilnic, în zi lucrătoare, între 7 și 9/);
+  // ore greșite se spun la verificare
+  fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('ore: 7-9', 'ore: 9-7'));
+  assert.ok(R.verifica(yobi).some((m) => /orele „9-7”: un interval în aceeași zi/.test(m)));
+});

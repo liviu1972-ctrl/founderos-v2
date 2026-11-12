@@ -95,7 +95,7 @@ function citesteTot(loc, cuErori) {
       stare: p.stare, divizie: divizia(p.divizie), cale: p.cale,
       campuri: {
         rezultat: p.rezultat,
-        declansator: { fel: d.fel, text: model.declansatorText(d), cadenta: d.cadenta, fereastra: d.fereastra, deLa: d.de_la, subiectContine: d.subiect_contine, verificaLa: d.verifica_la, casuta: d.casuta },
+        declansator: { fel: d.fel, text: model.declansatorText(d), cadenta: d.cadenta, fereastra: d.fereastra, ore: d.ore || null, deLa: d.de_la, subiectContine: d.subiect_contine, verificaLa: d.verifica_la, casuta: d.casuta },
         gazda: p.gazda,
       },
     });
@@ -318,8 +318,8 @@ function existaDeja(cheie, fn) {
 
 // Fiecare operație întoarce cheia elementului ei și, unde e cazul, ce mai are răspunsul (chei sau valori).
 const FACE = {
-  'task.creeaza': (loc, i, A) => ({ element: k('task', taskuri.creeaza(loc, i, A).id) }),
-  'task.modifica': (loc, { id, ...i }, A) => ({ element: k('task', taskuri.modifica(loc, id, i, A).id) }),
+  'task.creeaza': (loc, i, A) => { const T = taskuri.creeaza(loc, i, A); cazuri().tineMinteTaskul(loc, T); return { element: k('task', T.id) }; },
+  'task.modifica': (loc, { id, ...i }, A) => { const T = taskuri.modifica(loc, id, i, A); if ('caz' in i) cazuri().tineMinteTaskul(loc, T); return { element: k('task', T.id) }; },
   'task.pas': (loc, { id, ...i }, A) => {
     if (!i.pas && !sir(i.text)) throw eroare('validare', 'Pasul are nevoie de text.', 'text');
     return { element: k('task', (i.pas ? taskuri.schimbaPas : taskuri.adaugaPas)(loc, id, i, A).id) };

@@ -133,7 +133,10 @@ function sincronizeaza(loc, { om = 'necunoscut', mesaj = 'Salvare founderOS', ti
     const inainte = Number(git(loc, ['rev-list', '--count', '@{u}..HEAD']).out.trim() || 0);
     // trimiterea numește ramura urmărită, ca în v1: un `git push` simplu depinde de setările calculatorului
     const tinta = st.remote && st.ramuraRemote ? [st.remote, `HEAD:${st.ramuraRemote}`] : [];
-    if (inainte > 0 && git(loc, ['push', '-q', ...tinta], { timeout: timeoutRetea * 2 }).cod !== 0) return cuUnite({ rezultat: 'offline', variante });
+    // Tagurile adnotate (versiunile publicate ale pachetelor) pleacă odată cu commiturile lor; într-un loc cu taguri,
+    // și fără commituri noi, ca un tag pus pe un commit deja trimis să nu rămână doar aici (09).
+    const cuTaguri = git(loc, ['tag', '-l']).out.trim() !== '';
+    if ((inainte > 0 || cuTaguri) && git(loc, ['push', '-q', ...(cuTaguri ? ['--follow-tags'] : []), ...tinta], { timeout: timeoutRetea * 2 }).cod !== 0) return cuUnite({ rezultat: 'offline', variante });
     return cuUnite({ rezultat: inainte > 0 || adus > 0 ? 'sincronizat' : 'la-zi', variante });
   });
 }

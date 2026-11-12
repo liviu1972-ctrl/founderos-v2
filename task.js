@@ -66,8 +66,22 @@ function main(argv) {
       return stricate.length ? { taskuri: lista, ilizibile: stricate } : lista;
     }
     case 'arata': return t.gaseste(loc, id);
-    case 'creeaza': return t.creeaza(loc, json, A);
-    case 'modifica': return t.modifica(loc, id, json, A);
+    case 'creeaza': {
+      // Un task scris de o rulare a ceasului (agentul pornit de `ceas.js agent`) e al cazului rulării: îl pune programul,
+      // nu alegerea modelului (proba 08; hotărârea arhitectului, 09). Un task al unui proiect rămâne al proiectului.
+      if (process.env.FOUNDEROS_CEAS === '1' && !json.caz && !json.proiect) {
+        const l = require('./nucleu/ceas').lacat(loc);
+        if (l && l.caz && Date.parse(l.expira) > Date.now()) json.caz = l.caz;
+      }
+      const T = t.creeaza(loc, json, A);
+      if (T.caz) require('./nucleu/cazuri').tineMinteTaskul(loc, T);
+      return T;
+    }
+    case 'modifica': {
+      const T = t.modifica(loc, id, json, A);
+      if (T.caz && 'caz' in json) require('./nucleu/cazuri').tineMinteTaskul(loc, T);
+      return T;
+    }
     case 'pas': return json.pas ? t.schimbaPas(loc, id, json, A) : t.adaugaPas(loc, id, json, A);
     case 'bifeaza': return t.bifeaza(loc, id, json, A);
     case 'comenteaza': return t.comenteaza(loc, id, json, A);

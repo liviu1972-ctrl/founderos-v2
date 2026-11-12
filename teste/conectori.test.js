@@ -268,3 +268,36 @@ test('o activitate care citește din afară nu poate avea trimiterea unui conect
   assert.ok(['trimite-email', 'trimite-whatsapp', 'trimite-facturi', 'partajeaza'].every(TRIMITE));
   assert.ok(!['citeste-comenzi', 'scrie-ciorne', 'sterge'].some(TRIMITE));
 });
+
+test('contul de serviciu: un conector de cont e mereu al omului; refuzat la verifica și la instalarea cu --organizatie (09)', () => {
+  const loc = locPachete();
+  const { radacina, personal } = asezare();
+  const org = path.join(radacina, 'organizatii', 'yobi');
+  locNou(org, 'Yobi', 'organizatie');
+  const dir = path.join(loc, 'conectori', 'facturier');
+  publica(dir);
+  assert.throws(() => C.instaleaza({ pachet: dir, personal, organizatie: org, om: 'liviu' }), /e de cont: îl conectează omul în aplicația Claude, cu contul lui/);
+  assert.ok(!/conturi_de_serviciu/.test(fs.readFileSync(path.join(org, 'loc.yaml'), 'utf8')), 'nimic declarat');
+  // unul publicat înainte de regulă, cu `al: organizatie`, e refuzat și fără --organizatie
+  fs.writeFileSync(path.join(dir, 'pachet.yaml'), fs.readFileSync(path.join(dir, 'pachet.yaml'), 'utf8').replace('al: om', 'al: organizatie').replace('0.1.0', '0.1.1'));
+  assert.ok(require('../nucleu/pachet-conector').verifica(dir).some((x) => /un conector de cont e mereu al omului/.test(x)), 'verifica îl refuză');
+  execFileSync('git', ['-C', loc, 'add', '-A']); execFileSync('git', ['-C', loc, 'commit', '-qm', 'x']); execFileSync('git', ['-C', loc, 'tag', 'facturier-0.1.1']);
+  assert.throws(() => C.instaleaza({ pachet: dir, personal }), /e de cont/);
+  // un conector al omului nu se declară în organizație
+  const reg = path.join(loc, 'conectori', 'registru');
+  publica(reg);
+  assert.throws(() => C.instaleaza({ pachet: reg, personal, organizatie: org }), /e al omului \(`al: om`\): nu se declară în organizație/);
+});
+
+test('contul de serviciu se retrage din loc.yaml al organizației (`scoate --organizatie`)', () => {
+  const { radacina } = asezare();
+  const org = path.join(radacina, 'organizatii', 'yobi');
+  locNou(org, 'Yobi', 'organizatie');
+  const f = path.join(org, 'loc.yaml');
+  fs.appendFileSync(f, 'conturi_de_serviciu:\n  - { conector: casuta, la: liviu, din: 2026-11-12 }\n  - { conector: registru, la: liviu, din: 2026-11-12 }\n');
+  assert.strictEqual(C.retrageContul(org, 'casuta'), true);
+  assert.deepStrictEqual(require('../nucleu/yaml').parseaza(fs.readFileSync(f, 'utf8')).conturi_de_serviciu, [{ conector: 'registru', la: 'liviu', din: '2026-11-12' }]);
+  assert.strictEqual(C.retrageContul(org, 'registru'), true);
+  assert.ok(!/conturi_de_serviciu/.test(fs.readFileSync(f, 'utf8')), 'lista goală pleacă');
+  assert.strictEqual(C.retrageContul(org, 'altul'), false);
+});

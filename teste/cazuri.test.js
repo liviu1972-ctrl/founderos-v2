@@ -407,7 +407,7 @@ test('subprocesul fără „dupa” se aplică după activitatea la care e cerut
   assert.throws(() => inchide(yobi, u2, 'x', MADALINA, ['aprobare']), /după o activitate principală/);
 });
 
-test('cazul nu se închide cât are un task deschis, nici pus de om în afara ștafetei; îl închide ultimul (hotărârea din 12 nov.)', () => {
+test('cazul nu se închide cât are un task deschis, nici pus de om în afara ștafetei; îl închide ultimul, cu rezultatul ultimei activități (12 nov., 09)', () => {
   const { yobi } = radacina();
   const { caz, task: t1 } = C.deschide(yobi, { proces: 'ofertare', titlu: 'Ofertă V' }, MADALINA);
   const pus = T.creeaza(yobi, { titlu: 'Sună clientul pentru detalii', responsabil: 'om:madalina', caz: caz.id }, MADALINA);
@@ -417,5 +417,40 @@ test('cazul nu se închide cât are un task deschis, nici pus de om în afara ș
   assert.deepStrictEqual([r.urmator, r.cazInchis, C.gaseste(yobi, caz.id).stare], [null, false, 'deschis']);
   const P = T.incheie(yobi, pus.id, { versiune: 1, rezultat: 'nereusita', explicatie: 'n-a răspuns; oferta a plecat oricum' }, MADALINA);
   assert.deepStrictEqual(C.dupaInchidere(yobi, P, {}, MADALINA), { urmator: null, cazInchis: true });
-  assert.deepStrictEqual([C.gaseste(yobi, caz.id).stare, C.gaseste(yobi, caz.id).rezultat], ['inchis', 'n-a răspuns; oferta a plecat oricum']);
+  // rezultatul cazului e al ultimei activități din ștafetă; taskul liber doar l-a ținut deschis (09)
+  assert.deepStrictEqual([C.gaseste(yobi, caz.id).stare, C.gaseste(yobi, caz.id).rezultat], ['inchis', 'trimisă']);
+});
+
+test('`taskuri:` din caz cuprinde și taskurile libere puse în el, din task.js și din contract (09)', () => {
+  const { yobi } = radacina();
+  const { caz, task: t1 } = C.deschide(yobi, { proces: 'ofertare', titlu: 'Ofertă L' }, MADALINA);
+  const { main } = require('../task');
+  const liber = main(['creeaza', JSON.stringify({ titlu: 'Sună clientul', responsabil: 'om:madalina', caz: caz.id }), '--loc', yobi]);
+  const contract = require('../nucleu/contract').executa(yobi, 'task.creeaza', { titlu: 'Trimite mostra', responsabil: 'om:madalina', caz: caz.id }, { de: 'om:madalina' });
+  assert.ok(contract.element && !contract.eroare, JSON.stringify(contract.eroare));
+  assert.ok(contract.atinse.some((e) => e.cheie === `caz:${caz.id}`), 'cazul apare printre cele atinse');
+  assert.deepStrictEqual(C.gaseste(yobi, caz.id).taskuri, [t1.id, liber.id, contract.element.id]);
+});
+
+test('taskul scris de o rulare a ceasului intră în cazul rulării: îl pune programul, nu modelul (09)', () => {
+  const { yobi } = radacina();
+  const { caz, task: t1 } = C.deschide(yobi, { proces: 'ofertare', titlu: 'Ofertă R' }, MADALINA);
+  const { main } = require('../task');
+  const lacat = path.join(yobi, '.git', 'founderos-ceas.json');
+  fs.mkdirSync(path.dirname(lacat), { recursive: true });
+  const scrieLacat = (expira) => fs.writeFileSync(lacat, JSON.stringify({ id: 'ofertare', stafeta: true, rol: 'vanzari', caz: caz.id, task: t1.id, expira }));
+  const vechi = process.env.FOUNDEROS_CEAS;
+  try {
+    scrieLacat(new Date(Date.now() + 3600000).toISOString());
+    // fără marcajul ceasului (o sesiune cu omul de față, în timpul rulării), taskul rămâne liber
+    delete process.env.FOUNDEROS_CEAS;
+    assert.strictEqual(main(['creeaza', JSON.stringify({ titlu: 'De la om', responsabil: 'om:liviu' }), '--loc', yobi]).caz, null);
+    process.env.FOUNDEROS_CEAS = '1';
+    const R = main(['creeaza', JSON.stringify({ titlu: 'Întârzieri pentru Liviu', responsabil: 'om:liviu', de: 'rol:vanzari' }), '--loc', yobi]);
+    assert.strictEqual(R.caz, caz.id);
+    assert.ok(C.gaseste(yobi, caz.id).taskuri.includes(R.id));
+    // al unui proiect rămâne al proiectului; un lacăt expirat nu mai pune nimic
+    scrieLacat(new Date(Date.now() - 1000).toISOString());
+    assert.strictEqual(main(['creeaza', JSON.stringify({ titlu: 'După lacăt', responsabil: 'om:liviu' }), '--loc', yobi]).caz, null);
+  } finally { if (vechi === undefined) delete process.env.FOUNDEROS_CEAS; else process.env.FOUNDEROS_CEAS = vechi; }
 });

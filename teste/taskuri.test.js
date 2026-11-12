@@ -63,9 +63,12 @@ test('creare repetabilă: aceeași cheie nu face al doilea task; cheia unui caz 
   const r2 = t.creeaza(loc, cerere, { de: 'rol:vanzari' });
   assert.strictEqual(r1.id, r2.id);
   assert.strictEqual(t.toate(loc).length, 2);
-  // id-ul vine din cheie (sha, 8 caractere): în alt loc, aceeași cheie dă același id
-  const sha = require('crypto').createHash('sha256').update(cerere.creare).digest('hex').slice(0, 8);
+  // id-ul vine din cheie (sha, 8 caractere, în alfabetul id-urilor): în alt loc, aceeași cheie dă același id
+  const ALFABET = 'abcdefghijkmnpqrstuvwxyz23456789';
+  const sha = [...require('crypto').createHash('sha256').update(cerere.creare).digest().subarray(0, 8)].map((b) => ALFABET[b % 32]).join('');
   assert.strictEqual(r1.id.slice(-8), sha);
+  // aceeași formă ca un task liber (proba 08: hex din ștafetă, alt alfabet din contract)
+  for (const x of [a, r1]) assert.match(x.id, /^t-\d{8}-[a-km-np-z2-9]{8}$/);
   assert.strictEqual(t.creeaza(locGol(), cerere, { de: 'sistem' }).id, r1.id);
   assert.notStrictEqual(a.id.slice(-8), require('crypto').createHash('sha256').update('cerere-12345678').digest('hex').slice(0, 8), 'o cheie obișnuită nu dă id-ul');
   const citit = t.gaseste(loc, r1.id);

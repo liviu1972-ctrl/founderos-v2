@@ -184,6 +184,10 @@ function instaleaza({ pachet, personal, organizatie = null, om = null, azi = new
   const p = citeste(sursa);
   if (!ID.test(p.id)) throw new Error(`${sursa} nu e un pachet de conector.`);
   if (!personal || !fs.existsSync(path.join(personal, 'loc.yaml'))) throw new Error('Conectorul se instalează în locul personal al omului; acesta nu are loc personal pe calculator.');
+  // Un conector de cont e conectat de om în aplicația Claude, cu contul lui: e mereu al omului. Contul de serviciu al
+  // organizației se face doar cu un conector propriu, cu cheia comună în `.env` (hotărârea arhitectului, 12 nov., 09).
+  if (p.forma === 'cont' && (p.al === 'organizatie' || organizatie)) throw new Error(`Conectorul „${p.id}” e de cont: îl conectează omul în aplicația Claude, cu contul lui, deci e mereu al omului, nu un cont de serviciu al organizației. Contul de serviciu se face cu un conector de forma „propriu”, cu cheia comună în .env (§10).`);
+  if (organizatie && p.al !== 'organizatie') throw new Error(`Conectorul „${p.id}” e al omului (\`al: om\`): nu se declară în organizație. Fără --organizatie, se instalează doar la tine.`);
   if (p.al === 'organizatie' && !organizatie) throw new Error(`Conectorul „${p.id}” e al organizației: spune organizația (--organizatie <loc>), unde se declară ca un cont de serviciu.`);
   const versiuni = P.versiuni(sursa, p.id);
   if (!versiuni.length) throw new Error(`Conectorul „${p.id}” nu are nicio versiune publicată (\`pachet.js publica ${p.id}\`).`);
@@ -216,9 +220,21 @@ function declaraContul(organizatie, p, om, azi) {
     : `${text.replace(/\s*$/, '\n')}conturi_de_serviciu:\n${rand}`);
 }
 
+// Contul de serviciu retras din organizație, când conectorul pleacă de la omul la care stătea cheia.
+function retrageContul(organizatie, id) {
+  const f = path.join(organizatie, 'loc.yaml');
+  if (!fs.existsSync(f)) throw new Error(`${organizatie} nu e un loc founderOS.`);
+  const text = fs.readFileSync(f, 'utf8');
+  const rand = new RegExp(`^  - \{ conector: ${id},[^\n]*\r?\n`, 'm');
+  if (!rand.test(text)) return false;
+  const nou = text.replace(rand, '').replace(/^conturi_de_serviciu:[ \t]*\r?\n(?!  -)/m, '');
+  fs.writeFileSync(f, nou);
+  return true;
+}
+
 module.exports = {
   AI_PROGRAMULUI, FORME, AL, citeste, alProgramului, instalatiLa, toate, serverulContului,
   reguli, pentruRulare, neclasificate, trimiteInAfara,
   configClaude, conectat, capacitatiLipsa, textLipsa,
-  citesteEnv, mediuServer, listeazaUnelte, comandaServer, instaleaza,
+  citesteEnv, mediuServer, listeazaUnelte, comandaServer, instaleaza, retrageContul,
 };

@@ -29,7 +29,7 @@ function locPachete() {
     'reteta/conventii.yaml': 'reteta: 2\nmarcaj_neverificat: "[de verificat]"\nloc_gol: "[de completat"\nmarcaje_retrase: ["[SURSĂ]", "NEVERIFICAT"]\nformulare: [organizatia.md, biblioteca/semne.md, evidente/evidenta.md]\nschelet:\n  texte-oficiale: [biblioteca]\n  carti-de-referinta: [biblioteca]\nsectiuni:\n  rol/fisa.md: [Mandatul, Cum lucrez]\n',
     'reteta/schelet/baza/pachet.yaml': 'id: {{id}}\nversiune: 0.1.0\nnume: "{{nume}}"\ndescriere: "[de completat: ce face rolul, într-o frază]"\nreteta: {{reteta}}\npiese: {{piese}}\nformulare: []\n',
     'reteta/schelet/baza/istoric.md': '# Istoricul pachetului\n\n## 0.1.0, prima formă\n\nFăcut din schelet.\n',
-    'reteta/schelet/baza/rol/fisa.md': '---\nid: {{id}}\npersonaj: "{{nume}}"\nvoce: "[de completat: cum vorbește]"\nfunctie: "x"\nse_ocupa_de: "x"\nface_singur: [citeste]\nintreaba_omul: [trimite-in-afara]\nnu_face: [semneaza]\n---\n\n# {{nume}}\n\n## Mandatul\n\n[de completat: ce ține rolul la zi?]\n\n## Cum lucrez\n\nÎntâi [onboardingul](indrumari/onboarding.md).\n<!-- doar: texte-oficiale, carti-de-referinta -->\n- Cărțile mele: [biblioteca](indrumari/biblioteca.md).\n<!-- /doar -->\n- Gata.\n',
+    'reteta/schelet/baza/rol/fisa.md': '---\nid: {{id}}\npersonaj: "[de completat: personajul, un nume cu care e chemat]"\nvoce: "[de completat: cum vorbește]"\nfunctie: "x"\nse_ocupa_de: "x"\nface_singur: [citeste]\nintreaba_omul: [trimite-in-afara]\nnu_face: [semneaza]\n---\n\n# {{nume}}\n\n## Mandatul\n\n[de completat: ce ține rolul la zi?]\n\n## Cum lucrez\n\nÎntâi [onboardingul](indrumari/onboarding.md).\n<!-- doar: texte-oficiale, carti-de-referinta -->\n- Cărțile mele: [biblioteca](indrumari/biblioteca.md).\n<!-- /doar -->\n- Gata.\n',
     'reteta/schelet/baza/rol/organizatia.md': '# Ce știu despre organizație\n',
     'reteta/schelet/baza/rol/schimbari.md': '# Ce s-a schimbat\n',
     'reteta/schelet/baza/rol/cunoastere/meserie.md': '# Meseria\n',
@@ -132,7 +132,12 @@ test('publica: verificarea trebuie să treacă, versiunea primește tagul o sing
   completeaza(dir);
   const env = { ...process.env, GIT_AUTHOR_NAME: 'Test', GIT_AUTHOR_EMAIL: 't@example.com', GIT_COMMITTER_NAME: 'Test', GIT_COMMITTER_EMAIL: 't@example.com' };
   const cmd = (...a) => execFileSync('node', [path.join(PROGRAM, 'pachet.js'), ...a, '--loc', loc], { encoding: 'utf8', stdio: 'pipe', env });
-  assert.match(cmd('publica', 'kaizen'), /Publicat: kaizen-0\.1\.0; folderul pachetului comis\./);
+  // cu un depozit la distanță, publicarea nu trimite nimic: tagul pleacă la sincronizarea locului (09)
+  const remote = temp('fos-remote-');
+  execFileSync('git', ['init', '-q', '--bare', remote]);
+  execFileSync('git', ['-C', loc, 'remote', 'add', 'origin', remote]);
+  assert.match(cmd('publica', 'kaizen'), /Publicat: kaizen-0\.1\.0; folderul pachetului comis; tagul pleacă la depozitul de la distanță la sincronizarea locului\./);
+  assert.strictEqual(execFileSync('git', ['-C', remote, 'tag', '-l'], { encoding: 'utf8' }).trim(), '', 'niciun tag trimis');
   assert.deepStrictEqual(P.versiuni(dir, 'kaizen'), ['0.1.0']);
   assert.throws(() => cmd('publica', 'kaizen'), /e deja publicată/);
   assert.match(cmd('lista'), /kaizen: în lucru 0\.1\.0, publicată 0\.1\.0; rețeta 2;/);
@@ -216,4 +221,29 @@ test('lista schimbărilor în timpul onboardingului: „de-citit” doar dacă o
   const harta = textHarta(citesteRoluri(inceput), { nume: 'O', fel: 'organizatie' });
   assert.match(harta, /Onboardingul nu e făcut[^\n]*Pachetul lui a adus schimbări: la prima treabă începe cu `roluri\/rol-y\/schimbari\.md`/);
   assert.match(require('../nucleu/memorie').sertare(inceput, 'rol-y').text, /onboardingul nu e făcut[\s\S]*pachetul tău a adus schimbări/);
+});
+
+test('personajul: verifica refuză numele pachetului sau al funcției; instalarea îl schimbă cu --personaj, fără editarea fișei (09)', () => {
+  const loc = locPachete();
+  P.nou(loc, 'kaizen', { nume: 'Kaizen (probă)' });
+  const dir = path.join(loc, 'pachete/kaizen');
+  completeaza(dir);
+  const fisa = path.join(dir, 'rol/fisa.md');
+  fs.writeFileSync(fisa, fs.readFileSync(fisa, 'utf8').replace('personaj: "completat"', 'personaj: "Kaizen"'));
+  assert.ok(P.verifica(dir).some((x) => /personajul \(„Kaizen”\) e numele pachetului/.test(x)), 'numele pachetului, fără „(probă)”');
+  fs.writeFileSync(fisa, fs.readFileSync(fisa, 'utf8').replace('personaj: "Kaizen"', 'personaj: "Mira"'));
+  assert.deepStrictEqual(P.verifica(dir), []);
+  P.publica(dir);
+  const org = temp('fos-org-');
+  scrie(org, { 'loc.yaml': 'id: org\nnume: "Org"\nfel: organizatie\nadmin_agenti: ana\n', 'membri.yaml': 'membri:\n  - id: ana\n    nume: Ana\n    nivel: admin\n' });
+  const instaleaza = (...a) => execFileSync('node', [path.join(PROGRAM, 'rol-din-pachet.js'), dir, org, ...a], { stdio: 'pipe', env: { ...process.env, FOUNDEROS_CLAUDE_HOME: path.join(org, '..', 'profil') } });
+  instaleaza();
+  const f = path.join(org, 'roluri/kaizen/fisa.md');
+  assert.match(fs.readFileSync(f, 'utf8'), /^personaj: "Mira"$/m);
+  // un rol instalat, cu fișa schimbată de loc (onboardingul a scris în ea), primește personajul nou din instalare
+  fs.appendFileSync(f, '\nO notă a locului.\n');
+  instaleaza('--personaj', 'Tess');
+  const t = fs.readFileSync(f, 'utf8');
+  assert.match(t, /^personaj: "Tess"$/m);
+  assert.match(t, /O notă a locului\./, 'corpul locului rămâne');
 });

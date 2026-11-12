@@ -56,6 +56,7 @@ export interface Declansator {
   text: string;                                   // gata scris: „pornit de om”, „lunar, în zi lucrătoare”, „la email de la …”
   cadenta: string | null;                         // la timp: zilnic | saptamanal | lunar | la-N-zile
   fereastra: string | null;                       // la timp: zi-lucratoare | noaptea | oricand
+  ore: string | null;                             // la timp, opțional: intervalul de ore al procesului („7-9”)
   deLa: string | null;                            // la email: adresa expeditorului
   subiectContine: string | null;
   verificaLa: string | null;                      // la email: '4h', '1d'

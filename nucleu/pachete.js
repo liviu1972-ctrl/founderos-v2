@@ -143,6 +143,10 @@ function verifica(dirPachet, { instalare = true } = {}) {
     const d = frontmatter(text('rol/fisa.md')).date || {};
     for (const k of FISA_ANTET) if (d[k] === undefined || d[k] === null || d[k] === '') pb('rol/fisa.md', `antetul nu are \`${k}\``);
     if (d.id !== undefined && String(d.id) !== id) pb('rol/fisa.md', `id-ul fișei („${d.id}”) nu e id-ul pachetului`);
+    // Personajul e un nume de chemat, al rolului, nu numele pachetului (proba 08: „Retrospectivele (probă)” chemat pe
+    // nume; hotărârea arhitectului, 09). Locul îl poate schimba la instalare (`rol-din-pachet.js --personaj`).
+    const fara = (v) => String(v || '').replace(/\([^)]*\)/g, '').trim().toLowerCase();
+    if (d.personaj && [p.nume, p.id, d.functie].some((x) => x && fara(x) === fara(d.personaj))) pb('rol/fisa.md', `personajul („${d.personaj}”) e numele pachetului sau al funcției: rolul are un personaj al lui, un nume cu care e chemat (rețeta îl cere la delimitare)`);
   }
 
   // piesele: fiecare „da” cere piesa ei, iar ce nu e declarat nu stă în pachet
@@ -267,8 +271,8 @@ function scoateVersiunea(dirPachet, id, versiune) {
   return tinta;
 }
 
-// Publicarea: verificarea trece, folderul pachetului se comite, iar versiunea primește tagul ei. Cu un depozit la
-// distanță, tagul pleacă și acolo, ca celelalte calculatoare să-l vadă.
+// Publicarea: verificarea trece, folderul pachetului se comite, iar versiunea primește tagul ei, doar local. Tagul
+// pleacă la depozitul de la distanță la sincronizarea locului, cu commitul lui (hotărârea arhitectului, 12 nov., 09).
 function publica(dirPachet, { autor = null } = {}) {
   const dir = path.resolve(dirPachet);
   const p = citesteYaml(path.join(dir, 'pachet.yaml'));
@@ -289,9 +293,7 @@ function publica(dirPachet, { autor = null } = {}) {
     comis = true;
   }
   git(g.depozit, 'tag', '-a', `${id}-${versiune}`, '-m', `Pachetul „${id}” ${versiune}`);
-  let trimis = false;
-  try { if (gitText(g.depozit, 'remote')) { git(g.depozit, 'push', '-q', 'origin', `${id}-${versiune}`); trimis = true; } } catch { /* fără rețea: tagul pleacă la următoarea publicare sau sincronizare */ }
-  return { id, versiune, tag: `${id}-${versiune}`, comis, trimis, dinVersiunea: ultima || null };
+  return { id, versiune, tag: `${id}-${versiune}`, comis, dinVersiunea: ultima || null };
 }
 
 // Conectorul nou, din scheletul lui (`reteta/schelet/conector/` și, la cel propriu, `conector-propriu/`).

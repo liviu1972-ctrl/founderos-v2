@@ -63,7 +63,7 @@ function main() {
     const [x] = rest;
     if (!x) throw new Error('Folosire: node pachet.js publica <id>');
     const r = P.publica(dirPachet(loc, x));
-    console.log(`Publicat: ${r.tag}${r.dinVersiunea ? ` (înainte: ${r.dinVersiunea})` : ''}${r.comis ? '; folderul pachetului comis' : ''}${r.trimis ? '; tagul trimis la depozitul de la distanță' : ''}.`);
+    console.log(`Publicat: ${r.tag}${r.dinVersiunea ? ` (înainte: ${r.dinVersiunea})` : ''}${r.comis ? '; folderul pachetului comis' : ''}; tagul pleacă la depozitul de la distanță la sincronizarea locului.`);
     return 0;
   }
   if (comanda === 'lista') {

@@ -49,6 +49,14 @@ const FERESTRE = {
   noaptea: { zile: [0, 1, 2, 3, 4, 5, 6], permis: [0, 6], loc: [1, 5], text: 'noaptea, 0–6' },
   oricand: { zile: [0, 1, 2, 3, 4, 5, 6], permis: [0, 24], loc: [8, 20], text: 'oricând' },
 };
+// Fereastra unui proces pe timp: una din cele trei, iar cu `ore` zilele ei și orele procesului (09). Fără fereastră
+// spusă, `ore` merge în orice zi.
+function fereastraLui(r) {
+  const f = FERESTRE[r.fereastra || (r.ore ? 'oricand' : '')];
+  if (!f || !r.ore) return f || null;
+  const zile = r.fereastra && r.fereastra !== 'oricand' ? `${f.text.split(',')[0]}, ` : '';
+  return { zile: f.zile, permis: [r.ore.de, r.ore.pana], loc: [r.ore.de, r.ore.pana], text: `${zile}${r.ore.de}–${r.ore.pana}` };
+}
 const IMPLICITE = { max_pe_bataie: 2, max_pe_zi: 6, minute_liniste: 20, minute_lacat: 120, reincercari_pe_zi: 3 };
 
 const curat = (s, max = 600) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, max);
@@ -106,7 +114,7 @@ function intrare(loc, p) {
   try { if (p.activitati[0]) a = model.activitate(loc, p.id, p.activitati[0]); } catch { /* lipsa ei apare la verifica */ }
   return {
     id: p.id, titlu: curat(p.titlu, 150), fel: dec.fel, stare: p.stare, gazda: p.gazda,
-    cadenta: cadenta(dec.cadenta), fereastra: dec.fereastra || null,
+    cadenta: cadenta(dec.cadenta), fereastra: dec.fereastra || (dec.ore ? 'oricand' : null), ore: model.ore(dec.ore),
     // Pe email (§8, punctul 13 al lui Liviu): frâna lasă bătaia să treacă la `verifica_la`, iar rolul caută în căsuță.
     deLa: dec.de_la, subiect: dec.subiect_contine, verificaLa: minute(dec.verifica_la), casuta: dec.casuta,
     // Prima activitate, care trebuie să fie autonomă: din ea vin rolul, uneltele și pașii rulării.
@@ -162,7 +170,7 @@ function pauzaDupaEsecuri(lista) {
 // ---------- Calendarul, ca în v1 ----------
 
 function zileNominale(r, de, pana) {
-  const f = FERESTRE[r.fereastra];
+  const f = fereastraLui(r);
   const h = hash(r.id);
   const permisa = (n) => f.zile.includes(ziSapt(n));
   const urmPermisa = (n) => { let x = n; while (!permisa(x) && x < n + 7) x++; return x; };
@@ -190,7 +198,7 @@ function zileNominale(r, de, pana) {
   return zile;
 }
 
-const seCalculeaza = (r) => r.autonom && (r.fel === 'email' ? !!(r.deLa && r.verificaLa) : !!(r.cadenta && FERESTRE[r.fereastra]));
+const seCalculeaza = (r) => r.autonom && (r.fel === 'email' ? !!(r.deLa && r.verificaLa) : !!(r.cadenta && fereastraLui(r)));
 
 // Calendarul proceselor pe timp ale unui loc (active și în probă), determinist: întâi zilnicele, apoi restul în ordinea
 // zilei și a id-ului; o zi plină (max_pe_zi) trimite procesul pe următoarea zi liberă din fereastra lui.
@@ -208,14 +216,14 @@ function calendar(loc, { acum = new Date(), zile = 31, procese = citesteProcese(
   for (const r of lista.filter((x) => x.cadenta.tip !== 'zilnic')) for (const n of zileNominale(r, de, pana)) altele.push({ r, n });
   altele.sort((a, b) => a.n - b.n || (a.r.id < b.r.id ? -1 : 1));
   for (const { r, n } of altele) {
-    const f = FERESTRE[r.fereastra];
+    const f = fereastraLui(r);
     let x = n;
     while (x < n + 31 && (!f.zile.includes(ziSapt(x)) || (ocupate.get(x) || 0) >= pol.max_pe_zi || locuriR.get(r.id).includes(x))) x++;
     pune(r, x);
   }
   const intrari = [];
   for (const r of lista) {
-    const f = FERESTRE[r.fereastra];
+    const f = fereastraLui(r);
     const ora = f.loc[0] + (hash(`${r.id}:ora`) % (f.loc[1] - f.loc[0]));
     for (const n of [...new Set(locuriR.get(r.id))].sort((a, b) => a - b)) intrari.push({ id: r.id, n, zi: dinNr(n), la: laOra(n, ora), ora });
   }
@@ -264,7 +272,7 @@ const stareaOricarui = (r, lista, cal, acum) => (r.fel === 'email' ? stareaEmail
 
 function inFereastra(r, acum) {
   if (r.fel === 'email') return true;
-  const f = FERESTRE[r.fereastra];
+  const f = fereastraLui(r);
   return f.zile.includes(acum.getDay()) && acum.getHours() >= f.permis[0] && acum.getHours() < f.permis[1];
 }
 
@@ -323,11 +331,12 @@ function stafeta(loc, { om, acum, pol, lista }) {
     if (AUTOMATE.includes(C.declansator) && p.activitati[0] === a.id) continue;
     if (p.stare === 'pauza' || omulProcesului(loc, p) !== om) continue;
     const y = { ref: `${path.basename(loc)}/${p.id}#${T.id}`, id: p.id, task: T.id, caz: C.id, activitate: a.id, loc: path.basename(loc), rol: a.rol, titlu: T.titlu, cand: T.creataLa, recuperare: false, stafeta: true };
-    const f = p.declansator.fel === 'timp' ? FERESTRE[p.declansator.fereastra] : null;
+    const fr = { fel: 'timp', fereastra: p.declansator.fereastra || (p.declansator.ore ? 'oricand' : null), ore: model.ore(p.declansator.ore) };
+    const f = p.declansator.fel === 'timp' ? fereastraLui(fr) : null;
     const n = asteptariAzi(lista, `${p.id}/${a.id}`, taskuri.caleTask(T.id), acum);
     if (model.pregatit(loc, a.rol)) out.amanate.push({ ...y, motiv: NEPORNIT(a.rol) });
     else if (TRIMITE_DIN_AFARA(a)) out.amanate.push({ ...y, motiv: TRIMITE_DIN_AFARA(a) });
-    else if (f && !inFereastra({ fel: 'timp', fereastra: p.declansator.fereastra }, acum)) out.amanate.push({ ...y, motiv: `în afara ferestrei (${f.text})` });
+    else if (f && !inFereastra(fr, acum)) out.amanate.push({ ...y, motiv: `în afara ferestrei (${f.text})` });
     else if (n >= pol.reincercari_pe_zi) out.amanate.push({ ...y, motiv: `oprit azi de ${n} ori de limita abonamentului; reîncerc mâine` });
     else if (p.stare === 'proba') out.proba.push(y);
     else out.gata.push(y);
@@ -383,7 +392,7 @@ function scadente(locCeas, { acum = new Date(), sesiune = null, env = process.en
       if (model.pregatit(x, r.rol)) { amanate.push({ ...y, motiv: NEPORNIT(r.rol) }); continue; }
       if (TRIMITE_DIN_AFARA(r.activitate)) { amanate.push({ ...y, motiv: TRIMITE_DIN_AFARA(r.activitate) }); continue; }
       if (s.pauzaDupaEsecuri) { amanate.push({ ...y, motiv: 'pe pauză după două eșecuri; îl reia omul (ceas.js reia)' }); continue; }
-      if (!inFereastra(r, acum)) { amanate.push({ ...y, motiv: `în afara ferestrei (${FERESTRE[r.fereastra].text})` }); continue; }
+      if (!inFereastra(r, acum)) { amanate.push({ ...y, motiv: `în afara ferestrei (${fereastraLui(r).text})` }); continue; }
       if (s.esuataAzi) { amanate.push({ ...y, motiv: r.fel === 'email' ? 'a eșuat în ultima oră; reîncerc mai târziu' : 'a eșuat azi; reîncerc mâine' }); continue; }
       if (s.asteaptaAzi >= polX.reincercari_pe_zi) { amanate.push({ ...y, motiv: `oprit azi de ${s.asteaptaAzi} ori de limita abonamentului; reîncerc mâine` }); continue; }
       if (r.stare === 'proba') { proba.push(y); continue; }
@@ -563,11 +572,39 @@ function incheie(loc, id, { rezultat, rezumat = '', acum = new Date(), task = nu
     }
   }
   scrieRand(loc, { inceput: l.inceput, id: idRand(l), rezultat: fin, task: l.caleTask, rezumat });
+  try { notaInStare(loc, { caz: l.caz, activitate: l.activitate, rezultat: fin, rezumat, la: acum }); } catch { /* starea nu oprește încheierea */ }
   fs.rmSync(caleLacat(loc), { force: true });
   return {
     id, rezultat: fin, task: l.caleTask, caz: l.caz, urmator: inainte.urmator ? inainte.urmator.id : null, cazInchis: inainte.cazInchis,
     pauza: !l.stafeta && pauzaDupaEsecuri(rezultate(loc, id)), ...(problema ? { problema } : {}),
   };
+}
+
+// `memorie/stare.md` după o rulare (hotărârea arhitectului, 09; proba 08: sesiunea următoare găsea „de scris” la un caz
+// închis). Ceasul nu rescrie rândurile scrise de sesiuni: ține o secțiune a lui, „Rulările ceasului”, cu un rând pe caz,
+// cel mai nou sus, cel mult opt. Sesiunea care citește starea vede acolo cum a rămas fiecare caz atins de ceas.
+const TITLU_RULARI = '## Rulările ceasului';
+function notaInStare(loc, { caz, activitate, rezultat, rezumat, la = new Date() }) {
+  if (!caz) return;
+  const f = path.join(loc, cale.stare());
+  const text = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '# Starea locului\n';
+  let C = null;
+  try { C = cazuri.gaseste(loc, caz); } catch { /* cazul lipsă: rândul spune doar rularea */ }
+  const stareC = !C ? 'necunoscut' : { deschis: 'deschis', inchis: 'închis', anulat: 'anulat' }[C.stare] || C.stare;
+  const ora = `${cheieZi(la)} ${String(la.getHours()).padStart(2, '0')}:${String(la.getMinutes()).padStart(2, '0')}`;
+  const cheia = `- \`${caz}\``;
+  const rand = `${cheia}${C ? ` („${curat(C.titlu, 80)}”)` : ''}: cazul e ${stareC}; rularea din ${ora}, activitatea ${activitate}: ${rezultat}. ${curat(rezumat, 220)}`.trim();
+  const i = text.indexOf(TITLU_RULARI);
+  const inainte = i < 0 ? text : text.slice(0, i);
+  const dupaTitlu = i < 0 ? '' : text.slice(i + TITLU_RULARI.length);
+  const j = dupaTitlu.search(/\n## /);
+  const sectiune = j < 0 ? dupaTitlu : dupaTitlu.slice(0, j);
+  const rest = j < 0 ? '' : dupaTitlu.slice(j);
+  const vechi = sectiune.split(/\r?\n/).filter((x) => x.startsWith('- ') && !x.startsWith(cheia));
+  const randuri = [rand, ...vechi].slice(0, 8);
+  const nou = `${inainte.replace(/\s*$/, '\n\n')}${TITLU_RULARI}\n\nSecțiunea e a programului: o scrie ceasul la sfârșitul fiecărei rulări, un rând pe caz.\n\n${randuri.join('\n')}\n${rest}`;
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.writeFileSync(f, nou);
 }
 
 // Reluarea după pauza de eșecuri: un rând „sarita”, care rupe șirul eșecurilor.
@@ -588,7 +625,7 @@ function stari(loc, { acum = new Date() } = {}) {
 }
 
 module.exports = {
-  FERESTRE, IMPLICITE, hash, cheieZi, cadenta, locurile, politica, calculatorul, omulProcesului, citesteProcese, verifica,
+  FERESTRE, fereastraLui, IMPLICITE, hash, cheieZi, cadenta, locurile, politica, calculatorul, omulProcesului, citesteProcese, verifica,
   randuri, rezultate, scrieRand, pauzaDupaEsecuri, calendar, liniste, codProiect, lacat, scadente,
-  incepe, incheie, reia, stari, LIMITA_ATINSA, LIMITA_SPUSA,
+  incepe, incheie, reia, stari, notaInStare, LIMITA_ATINSA, LIMITA_SPUSA,
 };

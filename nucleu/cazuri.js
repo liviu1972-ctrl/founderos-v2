@@ -149,6 +149,12 @@ function tineMinte(loc, C, T) {
   scrie(loc, C);
 }
 
+// Un task pus în caz în afara ștafetei (de om, de o interfață sau de o rulare) intră și el în `taskuri:` al cazului (09).
+function tineMinteTaskul(loc, T) {
+  if (!T || !T.caz) return;
+  subLacat(lacatul(loc), () => { const C = cauta(loc, T.caz); if (C) tineMinte(loc, C, T); });
+}
+
 // ---------- Deschiderea ----------
 
 // Deschide un caz al procesului și creează taskul primei activități. Fără `id`, cazul primește unul nou; cu `id`
@@ -211,12 +217,13 @@ function sirul(p, aplicate) {
   return sir;
 }
 
-// Cazul a ajuns la capăt: taskul ultimei activități din șir e încheiat cu reușită.
+// Cazul a ajuns la capăt: taskul ultimei activități din șir e încheiat cu reușită. Întoarce taskul acela (rezultatul
+// lui e rezultatul cazului, §8) sau null.
 function laCapat(loc, C, p) {
   const sir = sirul(p, C.subprocese);
   const ultima = sir[sir.length - 1];
   const T = ultima ? taskulCheii(loc, cheie(C.id, ultima)) : null;
-  return !!T && T.stare === 'incheiata' && T.rezultat === 'reusita';
+  return T && T.stare === 'incheiata' && T.rezultat === 'reusita' ? T : null;
 }
 
 // Taskurile încă deschise ale cazului, oricine le-ar fi pus (și omul, în afara ștafetei).
@@ -250,13 +257,15 @@ function dupaInchidere(loc, task, { subprocese = [] } = {}, A = { de: 'sistem' }
   const a = actor(A);
   return subLacat(lacatul(loc), () => {
     const T = taskuri.gaseste(loc, task.id);
-    // Un task pus de om în caz, în afara ștafetei: nu duce cazul mai departe, dar, dacă era ultimul deschis al unui
-    // caz ajuns la capăt, îl închide, cu rezultatul lui (§8, punctul 6).
+    // Un task liber în caz (pus de om sau de o rulare), în afara ștafetei: nu duce cazul mai departe, doar îl ține
+    // deschis. Dacă era ultimul deschis al unui caz ajuns la capăt, îl închide, cu rezultatul ultimei activități din
+    // ștafetă, nu cu al lui (§8, punctul 6; hotărârea arhitectului, 09).
     if (!T.activitate || T.creare !== cheie(T.caz, T.activitate)) {
       if (!['incheiata', 'anulata'].includes(T.stare)) return nimic;
       const C0 = cauta(loc, T.caz);
-      if (!C0 || C0.stare !== 'deschis' || deschiseInCaz(loc, C0).length || !laCapat(loc, C0, model.proces(loc, C0.proces))) return nimic;
-      scrie(loc, Object.assign(C0, { stare: 'inchis', inchis_la: moment(), rezultat: T.explicatie || C0.rezultat || null }));
+      const capat = C0 && C0.stare === 'deschis' && !deschiseInCaz(loc, C0).length ? laCapat(loc, C0, model.proces(loc, C0.proces)) : null;
+      if (!capat) return nimic;
+      scrie(loc, Object.assign(C0, { stare: 'inchis', inchis_la: moment(), rezultat: capat.explicatie || C0.rezultat || null }));
       return { urmator: null, cazInchis: true };
     }
     if (T.stare !== 'incheiata' || T.rezultat !== 'reusita') return nimic;
@@ -318,4 +327,4 @@ function anuleaza(loc, id, { explicatie } = {}, A) {
   });
 }
 
-module.exports = { deschide, dupaInchidere, verificaSubprocese, inchide, anuleaza, toate, gaseste, ilizibile, cheie, ORDINE, STARI };
+module.exports = { deschide, dupaInchidere, tineMinteTaskul, verificaSubprocese, inchide, anuleaza, toate, gaseste, ilizibile, cheie, ORDINE, STARI };

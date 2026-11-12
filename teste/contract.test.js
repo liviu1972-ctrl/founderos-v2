@@ -293,7 +293,7 @@ test('un loc cu de toate: fiecare element are forma comună, părinții există 
   assert.deepStrictEqual(E.get('proces:ofertare'), {
     tip: 'proces', cheie: 'proces:ofertare', id: 'ofertare', titlu: 'Ofertare', parinte: 'macroproces:flux-de-valoare', stare: 'activ', responsabil: null, divizie: 'retail', versiune: null,
     cale: 'operational/procese/ofertare/proces.md',
-    campuri: { rezultat: 'oferta trimisă clientului', declansator: { fel: 'om', text: 'pornit de om', cadenta: null, fereastra: null, deLa: null, subiectContine: null, verificaLa: null, casuta: null }, gazda: null },
+    campuri: { rezultat: 'oferta trimisă clientului', declansator: { fel: 'om', text: 'pornit de om', cadenta: null, fereastra: null, ore: null, deLa: null, subiectContine: null, verificaLa: null, casuta: null }, gazda: null },
   });
   assert.deepStrictEqual(E.get('subproces:ofertare/negociere').campuri, { cand: 'clientul cere alt preț', dupa: 'activitate:ofertare/trimitere' });
   const redactare = E.get('activitate:ofertare/redactare');

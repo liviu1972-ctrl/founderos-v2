@@ -169,3 +169,17 @@ test('un merge rămas pe jumătate, HEAD detașat sau un loc fără repo propriu
   assert.ok(!fs.existsSync(path.join(sub, '.git')));
   assert.strictEqual(g(a, 'rev-parse', 'HEAD'), cap);
 });
+
+test('tagurile versiunilor publicate pleacă la sincronizare: cu commitul lor și pe un commit deja trimis (09)', () => {
+  const { remote, a } = doiColegi();
+  fs.writeFileSync(path.join(a, 'pachet.md'), 'v1');
+  g(a, 'add', '-A'); g(a, 'commit', '-q', '-m', 'pachetul 0.1.0');
+  g(a, 'tag', '-a', 'p-0.1.0', '-m', 'p 0.1.0');
+  assert.doesNotMatch(g(remote, 'tag', '-l'), /p-0\.1\.0/, 'publicarea nu trimite nimic');
+  assert.strictEqual(sincronizeaza(a, { om: 'liviu' }).rezultat, 'sincronizat');
+  assert.match(g(remote, 'tag', '-l'), /p-0\.1\.0/);
+  // un tag nou pe un commit deja trimis, fără nimic altceva de trimis
+  g(a, 'tag', '-a', 'p-0.1.1', '-m', 'p 0.1.1');
+  assert.strictEqual(sincronizeaza(a, { om: 'liviu' }).rezultat, 'la-zi');
+  assert.match(g(remote, 'tag', '-l'), /p-0\.1\.1/);
+});
