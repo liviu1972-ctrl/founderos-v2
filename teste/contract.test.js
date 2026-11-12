@@ -368,16 +368,18 @@ test('un arbore parțial e valid: trimiterile care nu duc nicăieri nu se invent
     'jurnal-operational/2026/2026-11-01-stricata.md': '---\ntip: altceva\n---\n',
     'operational/cazuri/2026/ofertare-2026-11-01.md': '---\ntip: caz\nid: altul\n---\n',
   });
-  // un task al unui caz și al unui proiect care nu (mai) există
-  const orfan = taskuri.creeaza(loc, { titlu: 'Rămas fără caz', responsabil: 'om:liviu', caz: 'ofertare-20260101-abcd2345', activitate: 'redactare' }, LIVIU);
-  const faraProiect = taskuri.creeaza(loc, { titlu: 'Rămas fără proiect', responsabil: 'rol:magazie', proiect: 'sters', livrabil: 'x' }, LIVIU);
+  // un task al unui caz și al unui proiect care nu mai există: legate cât au existat, apoi părinții șterși de mână
+  require('./parinti')(loc);
+  const orfan = taskuri.creeaza(loc, { titlu: 'Rămas fără caz', responsabil: 'om:liviu', caz: 'ofertare-20261112-ab12cd34', activitate: 'redactare' }, LIVIU);
+  const faraProiect = taskuri.creeaza(loc, { titlu: 'Rămas fără proiect', responsabil: 'rol:magazie', proiect: 'implementare-crm', livrabil: 'configurare' }, LIVIU);
+  for (const d of ['operational/procese/ofertare', 'operational/cazuri/2026/ofertare-20261112-ab12cd34.md', 'operational/cazuri/2026/raport-lunar-2026-12-01.md', 'operational/cazuri/2026/facturi-2026-12-01t09.md', 'crestere/proiecte/implementare-crm', 'crestere/proiecte/site-nou']) fs.rmSync(path.join(loc, d), { recursive: true, force: true });
   const s = instantaneu(loc);
   assert.deepStrictEqual(forma.verificaInstantaneu(s), []);
   const E = pe(s);
   assert.deepStrictEqual([E.get('proces:receptie').parinte, E.get('proces:receptie').divizie], ['organizatie:yobi', null]);
   assert.deepStrictEqual(s.elemente.filter((e) => e.parinte === 'proces:receptie').map((e) => e.cheie), ['activitate:receptie/verificare']);
   assert.deepStrictEqual([E.get('proiect:depozit-nou').parinte, E.get('livrabil:depozit-nou/plan').parinte, E.get('etapa:depozit-nou/proiectare').parinte], ['organizatie:yobi', 'etapa:depozit-nou/proiectare', 'proiect:depozit-nou']);
-  assert.deepStrictEqual([E.get(`task:${orfan.id}`).parinte, E.get(`task:${orfan.id}`).campuri.caz, E.get(`task:${faraProiect.id}`).parinte], [null, 'ofertare-20260101-abcd2345', null]);
+  assert.deepStrictEqual([E.get(`task:${orfan.id}`).parinte, E.get(`task:${orfan.id}`).campuri.caz, E.get(`task:${faraProiect.id}`).parinte], [null, 'ofertare-20261112-ab12cd34', null]);
   assert.ok(s.vederi.operational.includes('proces:receptie') && s.vederi.crestere.includes('proiect:depozit-nou'));
   // un responsabil care nu e om sau rol al locului rămâne de arătat
   const actori = new Map(s.actori.map((a) => [a.ref, a]));

@@ -69,6 +69,43 @@ function verificaParinti(x) {
   if (x.livrabil != null && x.proiect == null) throw eroare('validare', 'Un livrabil ține de un proiect: spune și „proiect”.');
   if (x.caz != null && x.proiect != null) throw eroare('validare', 'Un task ține de un caz sau de un proiect, nu de amândouă.');
 }
+// Legăturile trimit la ceva ce există: cazul (în oricare an), activitatea în procesul cazului, proiectul și livrabilul
+// în proiectul lui. Din v1 (`punte/sarcini.js`): „Lucrarea nu există sau nu e în proiectul ales.” (§7: legături valide.)
+function legaturiExista(loc, x) {
+  const are = (rel) => fs.existsSync(path.join(loc, rel));
+  if (x.caz != null) {
+    const dir = path.join(loc, cale.cazuri());
+    const an = (fs.existsSync(dir) ? fs.readdirSync(dir) : []).find((y) => /^\d{4}$/.test(y) && are(cale.caz(x.caz, y)));
+    if (!an) throw eroare('validare', `Cazul ${x.caz} nu există.`);
+    if (x.activitate != null) {
+      const proces = String(frontmatter(fs.readFileSync(path.join(loc, cale.caz(x.caz, an)), 'utf8')).date.proces || '');
+      if (!ID.test(proces) || !are(cale.activitate(proces, x.activitate))) throw eroare('validare', `Activitatea „${x.activitate}” nu e în procesul cazului ${x.caz}.`);
+    }
+  }
+  if (x.proiect != null) {
+    if (!are(cale.proiect(x.proiect))) throw eroare('validare', `Proiectul „${x.proiect}” nu există.`);
+    if (x.livrabil != null && !are(cale.livrabil(x.proiect, x.livrabil))) throw eroare('validare', `Livrabilul „${x.livrabil}” nu e în proiectul „${x.proiect}”.`);
+  }
+}
+
+// Câmpurile simple ale creării, cu pazele lor (din v1): participanții, o listă de actori; durata, un număr întreg.
+function campuriCreare(input) {
+  if (input.participanti != null && !(Array.isArray(input.participanti) && input.participanti.every((x) => ACTOR.test(String(x))))) throw eroare('validare', 'Participanții sunt o listă de „om:<id>”, „rol:<id>” sau „asistent:<id>”.');
+  if (input.durataMin != null && !(Number.isInteger(input.durataMin) && input.durataMin >= 0)) throw eroare('validare', '„durataMin” e un număr întreg de minute.');
+  if (input.ordine != null && !Number.isFinite(input.ordine)) throw eroare('validare', '„ordine” e un număr.');
+}
+
+// Un pas nou: textul, lista (care trebuie să existe), executantul (un actor sau nimic: responsabilul) și ziua (din v1).
+function pasNou(S, x) {
+  const text = String(x.text == null ? '' : x.text).trim();
+  if (!text) throw eroare('validare', 'Pasul are nevoie de text.');
+  if (x.lista && !S.liste.some((l) => l.id === x.lista)) throw eroare('validare', 'Lista nu există.');
+  if (x.executant != null && !ACTOR.test(String(x.executant))) throw eroare('validare', 'Executantul pasului e „om:<id>”, „rol:<id>” sau „asistent:<id>”; gol, e responsabilul.');
+  if (x.zi != null && !esteData(x.zi)) throw eroare('validare', '„zi” e o dată de forma AAAA-LL-ZZ.');
+  const lista = x.lista || (S.liste[0] && S.liste[0].id) || 'l1';
+  return { id: `p${aleator(6)}`, lista, text, executant: x.executant || null, gata: false, bifatDe: null, bifatLa: null, zi: x.zi || null, promovat: null };
+}
+
 const aceiasiParinti = (a, b) => PARINTI.every((k) => (a[k] == null ? null : String(a[k])) === (b[k] == null ? null : String(b[k])));
 
 // ---------- Formatul pe disc ----------
@@ -215,10 +252,12 @@ function creeaza(loc, input, A) {
   if (!ACTOR.test(String(input.responsabil))) throw eroare('validare', 'Responsabilul e „om:<id>”, „rol:<id>” sau „asistent:<id>”.');
   const parinti = Object.fromEntries(PARINTI.map((k) => [k, input[k] == null || input[k] === '' ? null : String(input[k])]));
   verificaParinti(parinti);
+  campuriCreare(input);
   for (const k of DATE_CALENDAR) if (input[k] != null && !esteData(input[k])) throw eroare('validare', `„${k}” e o dată de forma AAAA-LL-ZZ.`);
   for (const k of ACTORI) if (k !== 'responsabil' && input[k] != null && !ACTOR.test(String(input[k]))) throw eroare('validare', `„${k}” e „om:<id>”, „rol:<id>” sau „asistent:<id>”.`);
   const creare = input.creare || null;
   return subLacat(lacatul(loc), () => {
+    legaturiExista(loc, parinti);
     if (creare) {
       // aceeași creare, reluată (sau același task al unui caz), întoarce taskul existent: același titlu, aceiași părinți;
       // altă cerere sub aceeași cheie e conflict, ca în v1, nu primește tăcut taskul vechi
@@ -237,15 +276,12 @@ function creeaza(loc, input, A) {
     const S = {
       contract: CONTRACT, id, tip: 'task', titlu: String(input.titlu).trim(), ...parinti, versiune: 1,
       responsabil: input.responsabil, participanti: input.participanti || [], solicitant: input.solicitant || null, continua: input.continua || null, continuaMotiv: null,
-      inceput: null, ziLucru: input.ziLucru || null, termen: input.termen || null, durataMin: null,
+      inceput: input.inceput || null, ziLucru: input.ziLucru || null, termen: input.termen || null, durataMin: input.durataMin == null ? null : input.durataMin,
       prioritate: PRIORITATI.includes(input.prioritate) ? input.prioritate : 'normala', fel: input.fel || null, stare: 'de_facut', motiv: null,
       verificator: input.verificator || null, rezultat: null, explicatie: null, criteriu: input.criteriu || null, cerinte: [], cerere: null,
-      blocataDe: null, ordine: null, recurenta: null,
+      blocataDe: input.blocataDe || null, ordine: input.ordine == null ? null : input.ordine, recurenta: input.recurenta || null,
       liste: [{ id: listaId, titlu: '' }],
-      pasi: (input.pasi || []).map((p) => {
-        const x = typeof p === 'string' ? { text: p } : p;
-        return { id: `p${aleator(6)}`, lista: listaId, text: String(x.text).trim(), executant: x.executant || null, gata: false, bifatDe: null, bifatLa: null, zi: x.zi || null, promovat: null };
-      }),
+      pasi: (input.pasi || []).map((p) => pasNou({ liste: [{ id: listaId }] }, typeof p === 'string' ? { text: p } : { ...p, lista: null })),
       legaturi: input.legaturi || [], contributii: [], verificari: [], predare: null, actiuni: [], comentarii: [], cos: null,
       creataDe: a.de, creataLa: acum, creataPrin: a.client ? { canal: 'chat', client: a.client, sesiune: a.sesiune, rol: a.rol } : null,
       creare,
@@ -265,7 +301,15 @@ function modifica(loc, id, input, A) {
     for (const k of chei) if (!MODIFICABILE.includes(k)) throw eroare('validare', `Câmpul „${k}” nu se schimbă așa.`);
     // Validările din v1: o dată reală, un actor, o prioritate cunoscută; părinții, în forma și în perechile lor.
     if ('titlu' in input && !String(input.titlu || '').trim()) throw eroare('validare', 'Taskul are nevoie de un titlu.');
-    if (PARINTI.some((k) => k in input)) verificaParinti({ ...Object.fromEntries(PARINTI.map((k) => [k, S[k]])), ...Object.fromEntries(PARINTI.filter((k) => k in input).map((k) => [k, input[k]])) });
+    if (PARINTI.some((k) => k in input)) {
+      const noi = { ...Object.fromEntries(PARINTI.map((k) => [k, S[k]])), ...Object.fromEntries(PARINTI.filter((k) => k in input).map((k) => [k, input[k] === '' ? null : input[k]])) };
+      verificaParinti(noi);
+      legaturiExista(loc, noi);
+    }
+    if ('participanti' in input) campuriCreare({ participanti: input.participanti });
+    if ('durataMin' in input || 'ordine' in input) campuriCreare({ durataMin: input.durataMin, ordine: input.ordine });
+    // starea „asteapta” cere motiv și când doar motivul se golește (din v1)
+    if (!('stare' in input) && S.stare === 'asteapta' && 'motiv' in input && !String(input.motiv || '').trim()) throw eroare('validare', 'Spune ce aștepți: motivul e obligatoriu.');
     if ('prioritate' in input && !PRIORITATI.includes(input.prioritate)) throw eroare('validare', `Prioritatea e ${PRIORITATI.join(', ')}.`);
     for (const k of DATE_CALENDAR) if (input[k] != null && !esteData(input[k])) throw eroare('validare', `„${k}” e o dată de forma AAAA-LL-ZZ.`);
     for (const k of ACTORI) if (k in input && !(input[k] == null && k !== 'responsabil') && !ACTOR.test(String(input[k]))) throw eroare('validare', `„${k}” e „om:<id>”, „rol:<id>” sau „asistent:<id>”.`);
@@ -300,7 +344,7 @@ function adaugaPas(loc, id, input, A) {
   cereVersiune(input);
   if (!input.text) throw eroare('validare', 'Pasul are nevoie de text.');
   return schimba(loc, id, A, input, (S) => {
-    S.pasi.push({ id: `p${aleator(6)}`, lista: input.lista || (S.liste[0] && S.liste[0].id) || 'l1', text: String(input.text).trim(), executant: input.executant || null, gata: false, bifatDe: null, bifatLa: null, zi: input.zi || null, promovat: null });
+    S.pasi.push(pasNou(S, input));
     if (!S.liste.length) S.liste.push({ id: 'l1', titlu: '' });
     return [['pas', `A adăugat pasul „${String(input.text).trim()}”.`]];
   });
@@ -320,6 +364,7 @@ function schimbaPas(loc, id, input, A) {
       if (!text) throw eroare('validare', 'Pasul are nevoie de text.');
       if (text !== p.text) { ev.push(['pas', `A schimbat pasul „${p.text}” în „${text}”.`]); p.text = text; }
     }
+    if ('executant' in input && input.executant != null && !ACTOR.test(String(input.executant))) throw eroare('validare', 'Executantul pasului e „om:<id>”, „rol:<id>” sau „asistent:<id>”; gol, e responsabilul.');
     if ('executant' in input && (input.executant || null) !== p.executant) { p.executant = input.executant || null; ev.push(['pas', `A schimbat executantul pasului „${p.text}”.`]); }
     if ('zi' in input && (input.zi || null) !== p.zi) {
       if (input.zi != null && !esteData(input.zi)) throw eroare('validare', '„zi” e o dată de forma AAAA-LL-ZZ.');
@@ -354,6 +399,7 @@ function contribuie(loc, id, input, A) {
   if (!input.rezumat) throw eroare('validare', 'Contribuția are nevoie de un rezumat.');
   return schimba(loc, id, A, {}, (S, a) => {
     const stare = ['gata', 'partiala', 'blocata'].includes(input.stare) ? input.stare : 'gata';
+    if (input.pas != null && !S.pasi.some((x) => x.id === input.pas)) throw eroare('validare', 'Pasul nu există.');
     // Reluarea aceleiași contribuții (aceeași sesiune, același actor și rezumat) nu o scrie a doua oară (din v1).
     if (a.sesiune && S.contributii.some((c) => c.executie && c.executie.sesiune === a.sesiune && c.actor === a.de && c.rezumat === String(input.rezumat).trim())) return [];
     S.contributii.push({ id: `c${aleator(9)}`, la: moment(), actor: a.de, executie: { client: a.client || 'chat', sesiune: a.sesiune, agent: input.agent || null },

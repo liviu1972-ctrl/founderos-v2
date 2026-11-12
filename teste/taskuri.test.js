@@ -1,5 +1,6 @@
 'use strict';
 const temp = require('./temp');
+const parinti = require('./parinti');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -9,14 +10,14 @@ const t = require('../nucleu/taskuri');
 
 const LIVIU = { de: 'om:liviu', client: 'claude', sesiune: 'abc' };
 
-function locGol() {
+function locGol(cuParinti = true) {
   const loc = temp('founderos-taskuri-');
   fs.mkdirSync(path.join(loc, '.git'));
-  return loc;
+  return cuParinti ? parinti(loc) : loc;
 }
 
 test('creare: fișierul stă în folderul anului din id, cu contractul și istoricul; taskul n-are nevoie de părinte', () => {
-  const loc = locGol();
+  const loc = locGol(false);
   const S = t.creeaza(loc, { titlu: 'Verificarea lunară', responsabil: 'rol:ssm', pasi: ['Citește tabelul', 'Scrie raportul'] }, LIVIU);
   assert.match(S.id, /^t-\d{8}-[a-z0-9]{8}$/);
   assert.strictEqual(S.cale, `taskuri/${S.id.slice(2, 6)}/${S.id}.md`);
@@ -115,7 +116,7 @@ test('schimbarea livrabilului sau a proiectului nu mută fișierul taskului', ()
   const b = t.modifica(loc, S.id, { versiune: 2, proiect: 'site-nou', livrabil: null }, LIVIU);
   assert.deepStrictEqual([b.cale, b.proiect, b.livrabil], [S.cale, 'site-nou', null]);
   assert.deepStrictEqual(fs.readdirSync(path.join(loc, 'taskuri', S.id.slice(2, 6))), [`${S.id}.md`], 'un singur fișier, în același loc');
-  assert.deepStrictEqual(fs.readdirSync(loc).sort(), ['.git', 'taskuri'], 'nimic scris în altă parte');
+  assert.deepStrictEqual(fs.readdirSync(loc).sort(), ['.git', 'crestere', 'operational', 'taskuri'], 'nimic scris în altă parte');
   assert.strictEqual(t.gaseste(loc, S.id).proiect, 'site-nou');
 });
 
@@ -381,4 +382,27 @@ test('pas: un pas se corectează și se scoate, cu istoric; o cheie necunoscută
   assert.deepStrictEqual(t.toate(loc), []);
   assert.match(t.ilizibile(loc)[0].mesaj, /culoare/);
   assert.match(fs.readFileSync(abs, 'utf8'), /culoare: rosie/, 'fișierul rămâne neatins');
+});
+
+test('pazele din v1, reluate (citirea critică din 12 nov.): legăturile există, câmpurile creării rămân, motivul, pașii, contribuția', () => {
+  const loc = locGol();
+  const CAZ = 'ofertare-20261112-ab12cd34';
+  for (const [parinti_, mesaj] of [
+    [{ caz: 'ofertare-20261112-zzzzzzzz' }, /Cazul ofertare-20261112-zzzzzzzz nu există/],
+    [{ caz: CAZ, activitate: 'negociere' }, /nu e în procesul cazului/],
+    [{ proiect: 'nu-exista' }, /Proiectul „nu-exista” nu există/],
+    [{ proiect: 'site-nou', livrabil: 'lista-campuri' }, /nu e în proiectul „site-nou”/],
+  ]) assert.throws(() => t.creeaza(loc, { titlu: 'X', responsabil: 'om:liviu', ...parinti_ }, LIVIU), mesaj);
+  const S = t.creeaza(loc, { titlu: 'X', responsabil: 'om:liviu', proiect: 'implementare-crm', inceput: '2026-11-12', durataMin: 30, ordine: 3, recurenta: 'lunar', blocataDe: ['t-20261112-aaaaaaaa'] }, LIVIU);
+  assert.deepStrictEqual([S.inceput, S.durataMin, S.ordine, S.recurenta, S.blocataDe], ['2026-11-12', 30, 3, 'lunar', ['t-20261112-aaaaaaaa']]);
+  assert.throws(() => t.modifica(loc, S.id, { versiune: 1, livrabil: 'nu-e' }, LIVIU), /nu e în proiectul/);
+  assert.throws(() => t.creeaza(loc, { titlu: 'X', responsabil: 'om:liviu', participanti: 'om:ana' }, LIVIU), /Participanții sunt o listă/);
+  assert.throws(() => t.creeaza(loc, { titlu: 'X', responsabil: 'om:liviu', durataMin: 'o oră' }, LIVIU), /durataMin/);
+  const A = t.modifica(loc, S.id, { versiune: 1, stare: 'asteapta', motiv: 'oferta furnizorului' }, LIVIU);
+  assert.throws(() => t.modifica(loc, S.id, { versiune: A.versiune, motiv: '' }, LIVIU), /motivul e obligatoriu/);
+  for (const [pas, mesaj] of [[{ text: 'a', lista: 'l9' }, /Lista nu există/], [{ text: 'a', zi: '2026-13-01' }, /„zi”/], [{ text: 'a', executant: 'Ana' }, /Executantul/]]) {
+    assert.throws(() => t.adaugaPas(loc, S.id, { versiune: A.versiune, ...pas }, LIVIU), mesaj);
+  }
+  assert.throws(() => t.creeaza(loc, { titlu: 'X', responsabil: 'om:liviu', pasi: [{ text: 'a', zi: 'mâine' }] }, LIVIU), /„zi”/);
+  assert.throws(() => t.contribuie(loc, S.id, { rezumat: 'gata', pas: 'pnuexista' }, LIVIU), /Pasul nu există/);
 });

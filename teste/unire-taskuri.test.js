@@ -3,6 +3,7 @@
 // adaptate la operațiile v2: taskurile le scrie biblioteca reală, în două „locuri” pornite din aceeași stare,
 // iar rezultatul unirii e recitit tot cu biblioteca. La sfârșit, unirea prin sincronizarea reală, cu doi colegi.
 const temp = require('./temp');
+const parinti = require('./parinti');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -23,6 +24,7 @@ const GITHUB = { de: 'om:radu', client: 'claude', sesiune: 'sesiune-github' };
 function scena(t, { aici, github, cu = {} }) {
   const loc = temp('founderos-unire-');
   fs.mkdirSync(path.join(loc, '.git'));
+  parinti(loc);
   t.after(() => fs.rmSync(loc, { recursive: true, force: true }));
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-10-30T08:00:00Z') });
   const la = (ora) => t.mock.timers.setTime(new Date(`2026-10-30T${ora}:00Z`).getTime());
@@ -44,6 +46,7 @@ function scena(t, { aici, github, cu = {} }) {
 test('unire taskuri: forma de scriere e cea a bibliotecii', (t) => {
   const loc = temp('founderos-unire-');
   fs.mkdirSync(path.join(loc, '.git'));
+  parinti(loc);
   t.after(() => fs.rmSync(loc, { recursive: true, force: true }));
   const S = s.creeaza(loc, { titlu: 'Titlu cu „ghilimele”, două puncte: și # diez', responsabil: 'om:ana', descriere: 'Pe\nmai multe rânduri: da.\n\n- listă' }, AICI);
   const text = fs.readFileSync(path.join(loc, S.cale), 'utf8');
