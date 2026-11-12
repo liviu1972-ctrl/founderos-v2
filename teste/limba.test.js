@@ -120,7 +120,10 @@ test('linia de comandă: coduri de ieșire, directoare, JSON', () => {
     fs.writeFileSync(path.join(dir, 'sub', 'gresit.md'), 'O greşeală... aici. El crează.\n');
     fs.writeFileSync(path.join(dir, 'sub', 'ignorat.txt'), 'greşeală');
     const ruleaza = (...a) => spawnSync(process.execPath, [UNEALTA, ...a], { encoding: 'utf8' });
-    assert.equal(ruleaza(path.join(dir, 'curat.md')).status, 0);
+    const curat = ruleaza(path.join(dir, 'curat.md'));
+    assert.equal(curat.status, 0);
+    // pe un text curat spune asta, ca agentul să știe că verificarea a rulat (proba S33, 12 nov.)
+    assert.match(curat.stdout, /^Nicio semnalare în 1 fișier\.\n$/);
     const r = ruleaza(dir);
     assert.equal(r.status, 1);
     assert.match(r.stdout, /gresit\.md:1:6 {2}RO01 eroare/);

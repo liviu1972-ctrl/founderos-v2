@@ -210,8 +210,10 @@ function main(argv) {
   const ticuri = opt.ticuri ? incarcaTicuri() : [];
   const forme = incarcaForme();
   const rezultat = [];
+  let citite = 0;
   for (const tinta of opt.tinte) {
     for (const f of fisiereMd(tinta)) {
+      citite++;
       for (const g of verificaText(fs.readFileSync(f, 'utf8'), { ticuri, forme })) rezultat.push({ fisier: f.split(path.sep).join('/'), ...g });
     }
   }
@@ -219,6 +221,8 @@ function main(argv) {
   else {
     for (const g of rezultat) process.stdout.write(`${g.fisier}:${g.rand}:${g.col}  ${g.cod} ${g.nivel}: ${g.mesaj}\n`);
     if (rezultat.length) process.stdout.write(`\n${rezultat.length} semnalări (${rezultat.filter((g) => g.nivel === 'eroare').length} erori).\n`);
+    // pe un text curat, un rând: altfel cine a rulat verificarea nu știe dacă a rulat (proba S33, 12 nov.)
+    else process.stdout.write(`Nicio semnalare în ${citite === 1 ? '1 fișier' : `${citite} fișiere`}.\n`);
   }
   return rezultat.length ? 1 : 0;
 }
