@@ -66,4 +66,4 @@ Ghidul pentru omul care începe founderOS de la zero, fără nimic din v1 (scena
 
 ## Probat
 
-12 nov. 2026, pașii 6–15 pe un om inventat, într-o rădăcină separată (`C:\founderos-proba-om\`), cu 34 de emailuri inventate puse într-un folder, în sesiuni fără om (raportul 10); pasul 14 cu o clonă dintr-un depozit local, nu de pe GitHub. Neprobați: pașii 1–5 pe un calculator gol, pasul 16 și conectorul de email ca sursă.
+12 nov. 2026, pașii 6–15 pe un om inventat, într-o rădăcină separată (`C:\founderos-proba-om\`), cu 34 de emailuri inventate puse într-un folder, în sesiuni fără om (raportul 10); pasul 14 cu o clonă dintr-un depozit local, nu de pe GitHub. 13 nov. 2026, a doua oară, pașii 5–15 pe Teodora Lungu, în `C:\founderos-b` (al doilea „calculator”), cu 51 de emailuri inventate și organizația clonată din GitHub-ul simulat (raportul 20). Neprobați: pașii 1–4 pe un calculator gol, pasul 16 și conectorul de email ca sursă.
