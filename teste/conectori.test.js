@@ -371,3 +371,19 @@ test('dependente_la_om: lock: verifica primește package.json doar cu lock-ul fi
   assert.strictEqual(C.mediuServer(path.join(personal, 'conectori', 'registru'), { ...process.env, ...env }).FOUNDEROS_DEPENDENTE, lib, 'serverul află folderul de la lansator');
   assert.strictEqual(C.instaleazaDependente({ ...p, dependente: null }), null);
 });
+
+// Raportul 20: rolul cerea „comenzi”, locul pachetelor de pe calculator avea `registru-comenzi`, neinstalat la om, iar
+// `stare` și pornirea sesiunii spuneau „niciun conector cunoscut nu o acoperă”. Acum îl numesc; regulile rămân pe cei instalați.
+test('ce lipsește: un conector din locul pachetelor, neinstalat, e numit; regulile nu-l cuprind', () => {
+  const r = temp('fos-20-cunoscute-');
+  const personal = path.join(r, 'personal');
+  fs.mkdirSync(personal, { recursive: true });
+  const sursa = path.join(r, 'organizatii', 'pachete', 'conectori', 'registru-x');
+  fs.mkdirSync(sursa, { recursive: true });
+  fs.writeFileSync(path.join(sursa, 'pachet.yaml'), 'id: registru-x\nfel: conector\nversiune: 0.1.0\nnume: "Registrul X"\nforma: propriu\nserver: registru-x\ncapacitati: [comenzi-x]\nal: om\n');
+  fs.writeFileSync(path.join(sursa, 'actiuni.yaml'), 'citeste-comenzi-x: [list_x]\n');
+  assert.ok(!C.toate(personal).some((p) => p.id === 'registru-x'), 'neinstalat: nu e printre cei cu reguli');
+  const lipsa = C.capacitatiLipsa([{ nume: 'Nog', capacitati: ['comenzi-x'] }], C.cunoscute(personal), { mcpServers: {} });
+  assert.deepStrictEqual(lipsa, [{ capacitate: 'comenzi-x', roluri: ['Nog'], pachete: ['registru-x'] }]);
+  assert.match(C.textLipsa(lipsa, '/p'), /conectorul registru-x nu e conectat/);
+});

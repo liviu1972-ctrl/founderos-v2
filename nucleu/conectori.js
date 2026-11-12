@@ -13,7 +13,7 @@ const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { parseaza } = require('./yaml');
-const { ID } = require('./structura');
+const { ID, radacina } = require('./structura');
 
 const AI_PROGRAMULUI = path.join(__dirname, '..', 'conectori');
 const FORME = ['cont', 'propriu'];
@@ -51,6 +51,15 @@ const instalatiLa = (personal) => (personal ? dinFolder(path.join(personal, 'con
 function toate(personal) {
   const ale = instalatiLa(personal);
   return [...alProgramului().filter((p) => !ale.some((x) => x.id === p.id)), ...ale];
+}
+
+// Pentru „ce lipsește”: și conectorii din locul pachetelor de pe acest calculator (`organizatii/pachete/conectori/`),
+// neinstalați la om. Raportul 20: rolul cerea „comenzi”, locul pachetelor avea `registru-comenzi`, iar `stare` spunea
+// „niciun conector cunoscut; se face unul nou”. Regulile de acord rămân doar pe cei instalați (`toate`).
+function cunoscute(personal) {
+  const ale = toate(personal);
+  const dinLoc = personal ? dinFolder(path.join(radacina(personal), 'organizatii', 'pachete', 'conectori')) : [];
+  return [...ale, ...dinLoc.filter((p) => !ale.some((x) => x.id === p.id))];
 }
 
 // ---------- Harta acțiunilor ----------
@@ -199,7 +208,7 @@ const comandaServer = (program, dir) => ['node', path.join(program, 'conector.js
 // copiază în `<personal>/conectori/<id>/`, cu `pachet.json` (sursa, versiunea și, la cel propriu, uneltele serverului).
 // Un conector al organizației (`al: organizatie`) e un cont de serviciu declarat (§10): instalarea lui cere
 // organizația și se scrie în `loc.yaml` al ei, la `conturi_de_serviciu`, fără nicio cheie.
-function instaleaza({ pachet, personal, organizatie = null, om = null, azi = new Date().toISOString().slice(0, 10) }) {
+function instaleaza({ pachet, personal, organizatie = null, om = null, azi = require('./structura').ziLocala() }) {
   const P = require('./pachete');
   const sursa = path.resolve(pachet);
   const p = citeste(sursa);
@@ -288,7 +297,7 @@ function retrageContul(organizatie, id) {
 module.exports = {
   AI_PROGRAMULUI, FORME, AL, citeste, alProgramului, instalatiLa, toate, serverulContului,
   reguli, nenumite, pentruRulare, neclasificate, trimiteInAfara,
-  configClaude, conectat, capacitatiLipsa, textLipsa,
+  configClaude, conectat, capacitatiLipsa, textLipsa, cunoscute,
   citesteEnv, mediuServer, listeazaUnelte, comandaServer, instaleaza, retrageContul,
   dirDependente, ceFaceDependente, instaleazaDependente,
 };

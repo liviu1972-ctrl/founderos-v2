@@ -56,7 +56,8 @@ function stare(loc, personal, json) {
   const pachete = C.toate(personal);
   const randuri = pachete.map((p) => ({ id: p.id, nume: p.nume, forma: p.forma, capacitati: p.capacitati, conectat: C.conectat(p, config), instalare: path.join(p.dir, 'instalare.md') }));
   const esteLoc = fs.existsSync(path.join(loc, 'loc.yaml'));
-  const lipsa = esteLoc ? C.capacitatiLipsa(citesteRoluri(loc).filter((r) => !r.pregatit), pachete, config) : [];
+  const cunoscute = C.cunoscute(personal);
+  const lipsa = esteLoc ? C.capacitatiLipsa(citesteRoluri(loc).filter((r) => !r.pregatit), cunoscute, config) : [];
   if (json) { console.log(JSON.stringify({ conectori: randuri, lipsa }, null, 1)); return 0; }
   for (const r of randuri) console.log(`${r.conectat ? 'conectat' : 'lipsește'}  ${r.id} (${r.nume}, ${r.forma}): ${r.capacitati.join(', ')}`);
   if (esteLoc) {
@@ -65,7 +66,7 @@ function stare(loc, personal, json) {
       console.log(`\nLipsește „${x.capacitate}”, cerută de ${x.roluri.join(', ')}.`);
       if (!x.pachete.length) { console.log('  Niciun conector cunoscut nu o acoperă: se face unul în locul pachetelor („vreau un conector nou”).'); continue; }
       for (const id of x.pachete) {
-        const p = pachete.find((y) => y.id === id);
+        const p = cunoscute.find((y) => y.id === id);
         console.log(`  ${p.nume}: ${fs.readFileSync(path.join(p.dir, 'instalare.md'), 'utf8').split('\n').filter((r) => /^\d+\.\s/.test(r)).join(' ')}`);
       }
     }
