@@ -33,6 +33,8 @@ const REUSITE = ['reusita', 'recuperata', 'sarita'];
 // Stările în care un task mai e de făcut de agent; „asteapta” și „de_verificat” așteaptă altceva decât o rulare.
 const DE_FACUT = ['de_facut', 'in_lucru'];
 const SISTEM = { de: 'sistem' };
+// Rolul unei activități autonome trebuie să fie pornit: unul pregătit nu are agent (`--agent` n-ar avea pe cine porni).
+const NEPORNIT = (rol) => `rolul „${rol}” e pregătit, nepornit: rulează după ce omul îl pornește (scoate „stare: pregatit” din fișă)`;
 // Limita abonamentului, în mesajele platformei: tiparul din v1 (`mecanism/ai.js`, `LIMITA_ATINSA`), care prinde și
 // limita săptămânală („You've hit your weekly limit · resets 12pm”, văzută pe 25 oct. 2026). Se aplică doar unei
 // erori Claude Code. În rezumatul scris de ceas se caută doar formele care numesc limita abonamentului.
@@ -319,7 +321,8 @@ function stafeta(loc, { om, acum, pol, lista }) {
     const y = { ref: `${path.basename(loc)}/${p.id}#${T.id}`, id: p.id, task: T.id, caz: C.id, activitate: a.id, loc: path.basename(loc), rol: a.rol, titlu: T.titlu, cand: T.creataLa, recuperare: false, stafeta: true };
     const f = p.declansator.fel === 'timp' ? FERESTRE[p.declansator.fereastra] : null;
     const n = asteptariAzi(lista, `${p.id}/${a.id}`, taskuri.caleTask(T.id), acum);
-    if (f && !inFereastra({ fel: 'timp', fereastra: p.declansator.fereastra }, acum)) out.amanate.push({ ...y, motiv: `în afara ferestrei (${f.text})` });
+    if (model.pregatit(loc, a.rol)) out.amanate.push({ ...y, motiv: NEPORNIT(a.rol) });
+    else if (f && !inFereastra({ fel: 'timp', fereastra: p.declansator.fereastra }, acum)) out.amanate.push({ ...y, motiv: `în afara ferestrei (${f.text})` });
     else if (n >= pol.reincercari_pe_zi) out.amanate.push({ ...y, motiv: `oprit azi de ${n} ori de limita abonamentului; reîncerc mâine` });
     else if (p.stare === 'proba') out.proba.push(y);
     else out.gata.push(y);
@@ -372,6 +375,7 @@ function scadente(locCeas, { acum = new Date(), sesiune = null, env = process.en
       const s = stareaOricarui(r, ale(r.id), cal, acum);
       if (!s.restant || r.stare === 'pauza') continue;
       const y = { ref: `${path.basename(x)}/${r.id}`, id: r.id, loc: path.basename(x), rol: r.rol, titlu: r.titlu, cand: s.restant.la.toISOString(), recuperare: s.recuperare };
+      if (model.pregatit(x, r.rol)) { amanate.push({ ...y, motiv: NEPORNIT(r.rol) }); continue; }
       if (s.pauzaDupaEsecuri) { amanate.push({ ...y, motiv: 'pe pauză după două eșecuri; îl reia omul (ceas.js reia)' }); continue; }
       if (!inFereastra(r, acum)) { amanate.push({ ...y, motiv: `în afara ferestrei (${FERESTRE[r.fereastra].text})` }); continue; }
       if (s.esuataAzi) { amanate.push({ ...y, motiv: r.fel === 'email' ? 'a eșuat în ultima oră; reîncerc mai târziu' : 'a eșuat azi; reîncerc mâine' }); continue; }
@@ -449,6 +453,7 @@ function incepe(loc, id, { acum = new Date(), program, oricum = false, proba = f
     a = model.activitate(loc, id, T.activitate);
     refuzaStarea(p.stare);
     if (a.felDeLucru !== 'autonom' || !a.rol) throw eroare(`activitatea „${a.id}” nu e autonomă: taskul îl face omul`);
+    if (model.pregatit(loc, a.rol)) throw eroare(NEPORNIT(a.rol));
     if (!DE_FACUT.includes(T.stare)) throw eroare(`taskul ${task} nu e de făcut (starea lui: ${T.stare})`);
     if (T.responsabil !== `rol:${a.rol}`) throw eroare(`taskul ${task} e la ${T.responsabil}, nu la rolul ${a.rol}: ceasul nu-l ia`);
     aAltuia(p);
@@ -465,6 +470,7 @@ function incepe(loc, id, { acum = new Date(), program, oricum = false, proba = f
     lacatLiber(loc, acum);
     const lista = rezultate(loc, id);
     if (pauzaDupaEsecuri(lista)) throw eroare(`procesul „${id}” e pe pauză după două eșecuri; îl reia omul (ceas.js reia ${path.basename(loc)}/${id})`);
+    if (model.pregatit(loc, r.rol)) throw eroare(NEPORNIT(r.rol));
     if (!seCalculeaza(r)) throw eroare(`procesul „${id}” are probleme în model: declanșatorul nu se citește sau prima activitate nu e autonomă (ceas.js verifica)`);
     const s = stareaOricarui(r, lista, calendar(loc, { acum, pol }), acum);
     if (s.asteaptaAzi >= pol.reincercari_pe_zi && !oricum) throw eroare(`procesul „${id}” a fost oprit azi de ${s.asteaptaAzi} ori de limita abonamentului; ceasul îl reia mâine`);

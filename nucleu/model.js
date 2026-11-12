@@ -285,6 +285,9 @@ function titular(loc, rol) {
   return d ? text(d.titular) : null;
 }
 
+// Un rol pregătit (`stare: pregatit` în fișă) e făcut, dar nepornit: nu primește treburi și nu are agent (§7).
+const pregatit = (loc, rol) => { const d = fisa(loc, rol); return !!d && d.stare === 'pregatit'; };
+
 // ---------- Verificarea ----------
 
 // Ce ar face programul să greșească sau să ghicească. Mesajele: „<cale>: <ce e greșit>”.
@@ -485,7 +488,7 @@ function hartaOrganizatiei(loc) {
 }
 
 module.exports = {
-  macroprocese, divizii, strategii, procese, proces, activitati, activitate, proiecte, proiect, livrabile, livrabil, titular,
+  macroprocese, divizii, strategii, procese, proces, activitati, activitate, proiecte, proiect, livrabile, livrabil, titular, pregatit,
   verifica, hartaOrganizatiei, pasi, desparte, sectiune, faraSectiune, cadenta, minute, declansatorText,
   FELURI_DE_LUCRU, STARI_PROCES, DECLANSATOARE, FERESTRE, STARI_PROIECT, STARI_PROIECT_DESCHISE, STARI_LIVRABIL, STARI_LIVRABIL_DESCHISE, TRIMIT_IN_AFARA,
 };

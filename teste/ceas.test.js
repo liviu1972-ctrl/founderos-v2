@@ -353,6 +353,25 @@ test('starea „proba”: ceasul vede procesul, dar nu îl rulează; „pauza”
   assert.throws(() => R.incepe(yobi, 'raport', { acum: PESTE(24), program: RADACINA }), /e pe pauză/);
 });
 
+test('un rol pregătit, nepornit, nu primește rulări: scadența și ștafeta lui se amână, cu motivul, iar incepe refuză', () => {
+  const { personal, yobi } = radacina();
+  const fisa = path.join(yobi, 'roluri', 'knowledge', 'fisa.md');
+  fs.writeFileSync(fisa, '---\nid: knowledge\nstare: pregatit\ntitular: liviu\n---\n');
+  const s = R.scadente(personal, { acum: ACUM });
+  assert.strictEqual(s.rulari.length, 0);
+  assert.match(s.amanate.map((x) => `${x.ref}: ${x.motiv}`).join('\n'), /yobi\/raport: rolul „knowledge” e pregătit, nepornit/);
+  assert.throws(() => R.incepe(yobi, 'raport', { acum: ACUM, program: RADACINA }), /pregătit, nepornit/);
+  fs.writeFileSync(fisa, '---\nid: knowledge\ntitular: liviu\n---\n');
+  assert.deepStrictEqual(R.scadente(personal, { acum: ACUM }).rulari.map((x) => x.ref), ['yobi/raport']);
+  // ștafeta: activitatea autonomă din mijlocul unui caz, a unui rol pregătit
+  cuOfertare(yobi);
+  const { T2 } = laRedactare(yobi);
+  fs.writeFileSync(path.join(yobi, 'roluri', 'vanzari', 'fisa.md'), '---\nid: vanzari\nstare: pregatit\ntitular: madalina\n---\n');
+  const t = R.scadente(personal, { acum: PESTE(5) });
+  assert.strictEqual(t.rulari.length, 0);
+  assert.ok(t.amanate.some((x) => x.task === T2.id && /pregătit, nepornit/.test(x.motiv)));
+});
+
 test('scenariul D: procesul cu declanșator lunar deschide un caz pe lună și îl închide; ce nu poate face agentul rămâne task la titular', () => {
   const { personal, yobi } = radacina();
   fs.rmSync(path.join(yobi, 'operational', 'procese', 'raport'), { recursive: true });
