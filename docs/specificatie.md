@@ -850,8 +850,8 @@ Lista de mai jos spune ce nevoie acoperim cu ce mecanism al platformei. Coloana 
 | Discuția nouă, cu ce s-a stabilit | Unealta aplicației pentru sesiuni noi; rezerva: primul mesaj al discuției noi, dat omului | de verificat (S26) |
 | Un rol chemat pe personaj („Janice, …”) | Personajul în descrierea agentului | verificat în F0 (10 nov.), în sesiune și cu `claude -p --agent` |
 | Cine sunt, în orice loc | `~/.claude/CLAUDE.md` | verificat (10 nov.) |
-| Conectorii omului, în orice loc | Conectorii contului și servere MCP la nivel de utilizator | conectorii contului: verificat (10 nov., Gmail); servere MCP de utilizator: de verificat în proba 05b |
-| Ce conectori are omul (§10) | `claudeAiMcpEverConnected` și `mcpServers` din `~/.claude.json`; câmpul întâi nu e documentat și spune „conectat vreodată” | de verificat în proba 05b; de urmărit la versiunile noi ale aplicației |
+| Conectorii omului, în orice loc | Conectorii contului și servere MCP la nivel de utilizator | conectorii contului: verificat (10 nov., Gmail); servere MCP de utilizator: verificat (12 nov., proba 05b: registrul de comenzi, în `claude -p`) |
+| Ce conectori are omul (§10) | `claudeAiMcpEverConnected` și `mcpServers` din `~/.claude.json`; câmpul întâi nu e documentat și spune „conectat vreodată” | verificat (12 nov., proba 05b); de urmărit la versiunile noi ale aplicației |
 | Citirea locului personal dintr-o organizație | Directoare suplimentare, în `settings.local.json` al fiecărui loc | verificat (10 nov.): citire și scriere |
 | Distribuirea programului (roluri generice, skills, hook) | Generator (ales în F0, `docs/f0.md`): programul clonat în `program\`, hook-urile locului îl pornesc prin `$CLAUDE_PROJECT_DIR` | verificat (10 nov.) |
 | Execuțiile autonome pe desktopul pornit | Programarea aplicației, din oră în oră; hook-ul `UserPromptSubmit` oprește mesajul înainte de model când nu e nimic de rulat (§8) | verificat pe viu în v1 (16 oct.: 0 tokeni; sute de bătăi oprite) |
