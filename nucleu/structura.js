@@ -72,6 +72,13 @@ const cale = {
   cunoastere: () => 'cunoastere',
   aliasuri: () => 'cunoastere/aliasuri.yaml',
   preferinte: () => 'cunoastere/profil/preferinte',
+  // profilul omului, în locul personal (S37): ce a confirmat la onboarding și vocea lui, care merge cu el peste tot
+  profil: () => 'cunoastere/profil',
+  voce: () => 'cunoastere/profil/voce.md',
+  voceDetaliat: () => 'cunoastere/profil/voce-detaliat.md',
+  deConfirmat: () => 'cunoastere/profil/de-confirmat.md',
+  // corpusul și testul vocii, doar pe acest calculator, șterse după test
+  voceLocal: () => '.founderos/voce',
   metodologie: () => 'cunoastere/metodologie.md',
   formate: () => 'cunoastere/formate.md',
   stare: () => 'memorie/stare.md',

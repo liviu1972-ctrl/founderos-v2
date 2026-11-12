@@ -4,6 +4,8 @@
 // metodologiei, cu Sistemul Operațional, Sistemul de Creștere, taskurile și Jurnalul Operațional, goale.
 // Locul stă în `C:\founderos\organizatii\<id>` sau în `C:\founderos\personal`.
 // Folosire: node loc-nou.js <cale> --nume "Yobi" --fel organizatie --om liviu --nume-om Liviu
+// Locul personal (`--fel personal`) vine cu asistentul omului pornit, cu onboardingul de făcut, și cu formularele
+// profilului (S37); `--asistent "Ada"` îi dă personajul (implicit „Asistentul”, schimbat de om la onboarding).
 
 const fs = require('fs');
 const path = require('path');
@@ -14,6 +16,8 @@ const { ID } = require('./nucleu/structura');
 const SABLON = path.join(__dirname, 'sabloane', 'loc');
 // Drepturile unui om nou, în locul lui personal (§7)
 const DREPTURI = path.join(__dirname, 'sabloane', 'om', 'drepturi.yaml');
+// Asistentul personal și profilul omului, în locul lui personal (S37)
+const SABLON_OM = path.join(__dirname, 'sabloane', 'om', 'loc');
 // șabloanele de Git n-au punct în nume, ca să nu lucreze ele însele în repo-ul programului
 const REDENUMIRI = { gitignore: '.gitignore', gitattributes: '.gitattributes' };
 
@@ -51,7 +55,7 @@ function aplicaSablon(loc, { nume, fel, om, numeOm }) {
   return curat;
 }
 
-function locNou({ cale, nume, fel = 'organizatie', om, numeOm }) {
+function locNou({ cale, nume, fel = 'organizatie', om, numeOm, asistent }) {
   if (!cale || !nume || !om) throw new Error('Lipsește calea, --nume sau --om.');
   if (!['personal', 'organizatie'].includes(fel)) throw new Error('--fel e „personal” sau „organizatie”.');
   const loc = path.resolve(cale);
@@ -62,7 +66,12 @@ function locNou({ cale, nume, fel = 'organizatie', om, numeOm }) {
   }
   if (!ID.test(path.basename(loc))) throw new Error(`Numele folderului e id-ul locului: litere mici, cifre și cratimă (de exemplu cartobello), nu „${path.basename(loc)}”.`);
   nume = aplicaSablon(loc, { nume, fel, om, numeOm });
-  if (fel === 'personal') fs.copyFileSync(DREPTURI, path.join(loc, 'drepturi.yaml'));
+  if (fel === 'personal') {
+    fs.copyFileSync(DREPTURI, path.join(loc, 'drepturi.yaml'));
+    // personajul și numele ajung între ghilimele în fișă: ghilimelele drepte și rândurile noi l-ar strica
+    const curat = (s) => String(s).replace(/["\r\n]/g, ' ').replace(/\s+/g, ' ').trim();
+    copiaza(SABLON_OM, loc, { asistent: curat(asistent || 'Asistentul'), nume_om: curat(numeOm || om) });
+  }
   genereaza(loc);
 
   const git = (...args) => execFileSync('git', args, { cwd: loc, stdio: 'pipe' }).toString();
@@ -79,7 +88,7 @@ function locNou({ cale, nume, fel = 'organizatie', om, numeOm }) {
 if (require.main === module) {
   const a = argumente(process.argv.slice(2));
   try {
-    const loc = locNou({ cale: a.cale, nume: a.nume, fel: a.fel, om: a.om, numeOm: a['nume-om'] });
+    const loc = locNou({ cale: a.cale, nume: a.nume, fel: a.fel, om: a.om, numeOm: a['nume-om'], asistent: a.asistent });
     console.log(`Locul e gata: ${loc}`);
   } catch (e) {
     console.error(e.message);
