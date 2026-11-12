@@ -211,3 +211,21 @@ test('pachetul nu se pune peste un rol făcut în loc; comanda face agentul și 
   comanda();
   assert.doesNotMatch(fs.readFileSync(path.join(loc, 'roluri/harta.md'), 'utf8'), /Onboardingul nu e făcut/);
 });
+
+test('cărțile schimbate ajung la rol și când fișa e păstrată sau lista schimbărilor vine prima oară; titularul e din membri.yaml (citirea critică din 12 nov.)', () => {
+  const { pachet, loc } = pregateste();
+  instaleazaRol({ pachet, loc });
+  const caleFisa = path.join(loc, 'roluri/ssm-su/fisa.md');
+  // locul pornește rolul, face onboardingul și îi rescrie corpul fișei
+  fs.writeFileSync(caleFisa, fs.readFileSync(caleFisa, 'utf8').replace('stare: pregatit\n', '').replace('onboarding: de-facut', 'onboarding: incheiat').replace('Mandatul, versiunea 1.', 'Mandatul nostru.'));
+  // versiunea nouă aduce, pentru prima oară, lista schimbărilor din bibliotecă
+  scrie(pachet, { 'pachet.yaml': 'id: ssm-su\nversiune: 1.1.0\n', 'rol/biblioteca/schimbari.md': '# Lista schimbărilor\n\n- 2026-11-12: articolul 26.\n' });
+  const r = instaleazaRol({ pachet, loc });
+  assert.ok(r.pastrate.includes('roluri/ssm-su/fisa.md'));
+  const f = fs.readFileSync(caleFisa, 'utf8');
+  assert.match(f, /schimbari: de-citit/);
+  assert.match(f, /Mandatul nostru\./);
+  // titularul trebuie să fie un om al locului
+  scrie(loc, { 'membri.yaml': 'membri:\n  - id: ana\n    nume: Ana\n    nivel: admin\n' });
+  assert.throws(() => instaleazaRol({ pachet, loc, titular: 'luciana' }), /nu e în membri\.yaml/);
+});

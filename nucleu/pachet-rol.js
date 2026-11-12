@@ -14,7 +14,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { parseaza, frontmatter } = require('./yaml');
-const { ID, cale } = require('./structura');
+const { ID, cale, membri } = require('./structura');
 
 const amprenta = (continut) => crypto.createHash('sha256').update(continut).digest('hex').slice(0, 16);
 // aceeași amprentă pe orice calculator, oricum ar scoate Git sfârșiturile de rând
@@ -95,7 +95,8 @@ function instaleazaRol({ pachet, loc, titular = null, personaj = null, voce = nu
     sursa: path.resolve(pachet).split(path.sep).join('/'), aducere_la_zi: aducereLaZi === null ? vechi.aducere_la_zi !== false : !!aducereLaZi, fisiere: {} };
   // Lista schimbărilor din bibliotecă s-a schimbat de la ultima aducere: rolul are de citit ce e nou (§7).
   const relSchimbari = `${dirRol}/biblioteca/schimbari.md`;
-  const schimbariNoi = !!vechi.fisiere[relSchimbari] && aduse.has(relSchimbari) && amprenta(curat(fs.readFileSync(aduse.get(relSchimbari)))) !== vechi.fisiere[relSchimbari];
+  // Și când o versiune nouă aduce lista pentru prima dată (rolul era instalat, fără ea).
+  const schimbariNoi = !!vechi.versiune && aduse.has(relSchimbari) && amprenta(curat(fs.readFileSync(aduse.get(relSchimbari)))) !== vechi.fisiere[relSchimbari];
   // la `proces.md` se compară partea pachetului, fără alegerile locului
   const semnLocal = (rel, tinta) => { const c = curat(fs.readFileSync(tinta)); return amprenta(PROCES_MD.test(rel) ? miezProces(c.toString('utf8')) : c); };
   const neschimbat = (rel, tinta) => vechi.fisiere[rel] && semnLocal(rel, tinta) === vechi.fisiere[rel];
@@ -120,6 +121,8 @@ function instaleazaRol({ pachet, loc, titular = null, personaj = null, voce = nu
       // fără titular spus, rolul e al administratorului agenților
       if (!cheie(text, 'titular') && admin) text = puneCheie(text, 'titular', admin);
       if (!cheie(text, 'titular')) throw new Error('Fișa are nevoie de un titular: dă --titular <id din membri.yaml>.');
+      // §7: titularul e un id din membri.yaml
+      if (fs.existsSync(path.join(loc, 'membri.yaml')) && !membri(loc).includes(cheie(text, 'titular'))) throw new Error(`Titularul „${cheie(text, 'titular')}” nu e în membri.yaml al locului.`);
       const semn = amprenta(miez(text));
       manifest.fisiere[rel] = semn;
       if (local === null) raport.noi.push(rel);
@@ -128,7 +131,11 @@ function instaleazaRol({ pachet, loc, titular = null, personaj = null, voce = nu
         // corpul fișei a fost schimbat de loc: rămâne al lui, doar rândul `pachet` arată versiunea adusă
         raport.pastrate.push(rel);
         manifest.fisiere[rel] = vechi.fisiere[rel] || semn;
-        fs.writeFileSync(tinta, puneCheie(local, 'pachet', JSON.stringify(`${id}@${versiune}`)));
+        // dar marcajul cărților schimbate și un titular nou, dat acum, ajung și aici (§7)
+        let pastrat = puneCheie(local, 'pachet', JSON.stringify(`${id}@${versiune}`));
+        if (alese.schimbari) pastrat = puneCheie(pastrat, 'schimbari', alese.schimbari);
+        if (titular) pastrat = puneCheie(pastrat, 'titular', titular);
+        fs.writeFileSync(tinta, pastrat);
         continue;
       }
       fs.mkdirSync(path.dirname(tinta), { recursive: true });
