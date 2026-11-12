@@ -580,6 +580,9 @@ test('ceas.js: scadente, incepe și incheie cu referința de ștafetă; ceas --a
   assert.deepStrictEqual(JSON.parse(ceas('scadente', '--json')).rulari.map((x) => x.ref), [ref]);
   assert.match(ceas('incepe', ref), new RegExp(`^Început: ${ref} \\(vanzari\\), cazul ofertare-\\d{8}-[a-z0-9]{8}, taskul taskuri/`));
   assert.match(ceas('incheie', ref, '--rezultat', 'reusita', '--rezumat', 'ciorna e în Drive'), /^Încheiat: .*, reusita; taskul taskuri\/.*; urmează taskul t-\d{8}-[a-z0-9]{8}\.\n$/);
+  // §8, pasul 5 al unei rulări: programul salvează repo-ul locului (proba S30: încheierea rămânea necomisă)
+  assert.strictEqual(execFileSync('git', ['status', '--porcelain'], { cwd: yobi }).toString(), '');
+  assert.match(execFileSync('git', ['log', '-1', '--format=%s'], { cwd: yobi }).toString(), new RegExp(`^Rularea ceasului: ${ref}, reusita`));
   assert.match(ceas('stare'), /yobi:\n {2}—/);
   assert.match(ceas('verifica'), /personal:\n {2}—\nyobi:\n {2}—/);
 });

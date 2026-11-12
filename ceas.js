@@ -23,6 +23,8 @@ const { parseaza } = require('./nucleu/yaml');
 const { locPersonal } = require('./nucleu/structura');
 const actiuni = require('./adaptoare/claude/actiuni');
 const { genereaza } = require('./adaptoare/claude/genereaza');
+const { sincronizeaza } = require('./nucleu/sincronizare');
+const { omulDeAici } = require('./nucleu/om');
 
 const PROGRAM = path.resolve(__dirname).replace(/\\/g, '/');
 const MARCAJ = 'Ești ceasul founderOS.';
@@ -118,6 +120,16 @@ Pașii, în ordine:
 Nu faci nimic din afara acestor pași; nu creezi, nu schimbi și nu pornești programări ale aplicației.`;
 }
 
+// §8, pașii 1 și 5 ai unei rulări: înainte, repo-ul locului se aduce la zi; după, ce a scris rularea se salvează și
+// se sincronizează. O sincronizare care nu merge nu oprește ceasul: se spune în rândul comenzii, iar lucrul rămâne
+// salvat pe acest calculator până la sincronizarea următoare (proba S30, 12 nov.: încheierea rămânea necomisă).
+function salveazaLocul(loc, mesaj) {
+  try {
+    const r = sincronizeaza(loc, { om: omulDeAici(loc).om, mesaj, timeoutRetea: 30000 });
+    return ['oprit', 'offline'].includes(r.rezultat) ? ` Salvarea locului: ${r.rezultat}${r.motiv ? ` (${r.motiv})` : ''}.` : '';
+  } catch (e) { return ` Salvarea locului n-a mers: ${e.message}.`; }
+}
+
 function scrie(o, text, json) { process.stdout.write(o.json ? `${JSON.stringify(json, null, 1)}\n` : `${text}\n`); }
 
 function main(argv) {
@@ -130,8 +142,9 @@ function main(argv) {
   }
   if (cmd === 'incepe') {
     const t = tinta(aici, ref);
+    const sync = salveazaLocul(t.loc, `Înaintea rulării ceasului: ${ref}`);
     const r = R.incepe(t.loc, t.id, { program: PROGRAM, oricum: !!o.oricum, proba: !!o.proba, task: t.task });
-    return scrie(o, `Început: ${ref} (${r.rol}), cazul ${r.caz}, taskul ${r.caleTask}, lacătul până la ${r.expira}.\n\n${r.text}`, r);
+    return scrie(o, `Început: ${ref} (${r.rol}), cazul ${r.caz}, taskul ${r.caleTask}, lacătul până la ${r.expira}.${sync}\n\n${r.text}`, r);
   }
   if (cmd === 'agent') {
     const t = tinta(aici, ref);
@@ -141,8 +154,9 @@ function main(argv) {
   if (cmd === 'incheie') {
     const t = tinta(aici, ref);
     const r = R.incheie(t.loc, t.id, { rezultat: o.rezultat, rezumat: o.rezumat || '', task: t.task });
+    const sync = salveazaLocul(t.loc, `Rularea ceasului: ${ref}, ${r.rezultat}`);
     const mers = r.cazInchis ? `; cazul ${r.caz} s-a închis` : r.urmator ? `; urmează taskul ${r.urmator}` : '';
-    return scrie(o, `Încheiat: ${ref}, ${r.rezultat}; taskul ${r.task}${mers}${r.problema ? `. Cazul nu a înaintat: ${r.problema}` : ''}${r.pauza ? '. Pe pauză după două eșecuri: îl reiei cu ceas.js reia.' : '.'}`, r);
+    return scrie(o, `Încheiat: ${ref}, ${r.rezultat}; taskul ${r.task}${mers}${r.problema ? `. Cazul nu a înaintat: ${r.problema}` : ''}${r.pauza ? '. Pe pauză după două eșecuri: îl reiei cu ceas.js reia.' : '.'}${sync}`, r);
   }
   if (cmd === 'reia') {
     const t = tinta(aici, ref);
