@@ -62,10 +62,10 @@ Starea (12 nov., noaptea): 234 de teste trec. Totul e pe `main` și instalat în
 - [x] Locul personal refăcut din LiviuOS pe structura nouă (repetiție), cu Janice pornită și Deanna pregătită; `drepturi.yaml` păstrat. Rutinele v1 au venit ca procese în probă, pe rolurile care nu mai sunt în loc: `model.js verifica` le spune, iar ceasul nu le rulează. Se aleg la trecerea LiviuOS (lista 3). De știut: refacerea peste un loc cu structura veche a lăsat resturi (`proiecte`, `rutine`, `memorie/jurnal`, cheia `calculator_rutine`) și n-a adus macroprocesele din șablon; le-am îndreptat de mână, iar copiile viitoare pornesc de la zero
 - [ ] Copia Yobi nu e refăcută: se face la lista 3, după ce Liviu alege proiectele (`migreaza.js "C:/Claude projects/YobiOS" --lista-proiecte`)
 - [ ] A rămas un folder gol, `C:\founderos\firme\yobi`, ținut deschis de un program; se șterge de mână
-- [ ] 👤 Textul ceasului din aplicație. Până atunci frâna oprește bătaia veche fără model (0 tokeni) și spune ce e de făcut. Pașii lui Liviu:
-  1. Deschide PowerShell și rulează: `node C:\founderos\program\ceas.js ceas --programare --loc C:\founderos\personal | Set-Clipboard`
+- [x] 👤 Textul ceasului din aplicație (12 nov., făcut de Liviu: „Run now” a mers). De știut: textul se ia cu copy-paste din ce afișează comanda, nu prin `| Set-Clipboard`, care strică diacriticele în Windows PowerShell. Pașii:
+  1. Deschide PowerShell și rulează: `node C:\founderos\program\ceas.js ceas --programare --loc C:\founderos\personal`. Selectează textul afișat și copiază-l.
   2. În aplicația Claude, în bara laterală, la „Scheduled”, deschide „Ceasul rutinelor founderOS (Liviu)”.
-  3. Șterge tot textul și lipește-l pe cel din clipboard (Ctrl+V). Primul rând trebuie să fie „Ești ceasul founderOS.”
+  3. Șterge tot textul și lipește-l pe cel copiat (Ctrl+V). Primul rând trebuie să fie „Ești ceasul founderOS.”
   4. Schimbă numele în „Ceasul founderOS (Liviu)”. Folderul rămâne `C:\founderos\personal`, modul „Auto”.
   5. Salvează și apasă „Run now”. Ar trebui să scrie „Nimic de rulat: …” și „0 tokeni”.
 

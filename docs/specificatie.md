@@ -126,7 +126,7 @@ Numele de mai jos au fost ale v1 și ale primelor două versiuni ale specificaț
 |---|---|
 | sarcină (`sarcini/`, `s-…`) | task (`taskuri/`, `t-…`) |
 | lucrare (`lucrari/`) | livrabil, în Sistemul de Creștere, sau caz, în Sistemul Operațional |
-| firmă (`firme\`, `fel: firma`) | organizație (`organizatii\`, `fel: organizatie`) |
+| firmă, ca nume al locului (`firme\`, `fel: firma`) | organizație (`organizatii\`, `fel: organizatie`) |
 | rutină, ca obiect (`rutine/<id>.md`) | proces cu declanșator automat |
 | procedură, ca unitate de muncă (`roluri/<id>/proceduri/`) | activitate; „procedura” e doar secțiunea de instrucțiuni a unei activități |
 | executant, `executa:` | gazdă, `gazda:`. „Executant” rămâne doar câmpul unui pas din checklist: cine face pasul |
@@ -135,6 +135,8 @@ Numele de mai jos au fost ale v1 și ale primelor două versiuni ale specificaț
 | `memorie/jurnal/`, „jurnalul sesiunii” | `memorie/sesiuni/`, „nota sesiunii” |
 | `memorie/rutine/` | `memorie/rulari/` |
 | „jurnalul schimbărilor” din bibliotecă | „lista schimbărilor” (`biblioteca/schimbari.md`) |
+
+**Organizație și firmă.** „Firmă” e retras doar ca nume al locului. Organizația e unitatea founderOS: oamenii, rolurile și modelul unui loc. Firma e persoana juridică (SRL, SA, PFA) și nu e un obiect al founderOS: programul nu o ține, nu o numără și nu leagă organizațiile prin ea. O firmă poate avea mai multe organizații, iar o organizație poate să nu aibă nicio firmă. Cuvântul „firmă” rămâne un cuvânt obișnuit acolo unde se vorbește despre persoana juridică, adică în textele de meserie ale pachetelor de rol (legea vorbește despre firmă și angajator). Datele juridice (denumire, CUI, sediu) stau în cunoașterea rolului care are nevoie de ele, completate la onboarding.
 | codurile de nivel ale metodologiei | numele elementului |
 
 ## 4. Exemplul de referință
