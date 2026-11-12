@@ -105,7 +105,7 @@ function agent(t) {
   if (j.is_error && !limita) throw new Error(`Claude Code a dat o eroare, nu un răspuns al rolului: ${String(j.result || j.subtype || 'eroare').slice(0, 300)}`);
   const refuzate = (j.permission_denials || []).map((d) => ({ unealta: d.tool_name, intrare: JSON.stringify(d.tool_input || {}).slice(0, 300) }));
   R.costInLacat(t.loc, Number(j.total_cost_usd)); // îl scrie `incheie` în rândul rulării (13)
-  return { rol: l.rol, text: rezultat, limita, refuzate, cost: j.total_cost_usd, sesiune: j.session_id || null };
+  return { rol: l.rol, text: rezultat, limita, refuzate, cost: j.total_cost_usd, modele: Object.keys(j.modelUsage || {}), sesiune: j.session_id || null };
 }
 
 // Textul programării din aplicația Claude (ca SKILL.md al ceasului v1), pentru spațiul personal. „Scheduled task”
@@ -159,7 +159,7 @@ function main(argv) {
   if (cmd === 'agent') {
     const t = tinta(aici, ref);
     const r = agent(t);
-    return scrie(o, `Rolul ${r.rol} (${path.basename(t.loc)}) a răspuns${r.refuzate.length ? `; refuzate pe loc: ${r.refuzate.map((x) => `${x.unealta} ${x.intrare}`).join('; ')}` : ''}${r.limita ? '; a atins limita abonamentului: încheie cu asteapta' : ''}:\n\n${r.text}`, r);
+    return scrie(o, `Rolul ${r.rol} (${path.basename(t.loc)}${r.modele.length ? `, ${r.modele.join(", ")}` : ""}${Number.isFinite(r.cost) ? `, ${r.cost.toFixed(2)} $` : ""}) a răspuns${r.refuzate.length ? `; refuzate pe loc: ${r.refuzate.map((x) => `${x.unealta} ${x.intrare}`).join('; ')}` : ''}${r.limita ? '; a atins limita abonamentului: încheie cu asteapta' : ''}:\n\n${r.text}`, r);
   }
   if (cmd === 'incheie') {
     const t = tinta(aici, ref);
