@@ -403,7 +403,7 @@ test('verifica: livrabil cu etapă nenumită în proiect; stări necunoscute în
 
 // ---------- Harta organizației ----------
 
-test('harta organizației: procesele pe macroprocese, proiectele pe strategii, fără căi de calculator', () => {
+test('harta organizației: macroprocesele, procesele active pe macroprocese, proiectele active pe strategii; nimic în probă, pe pauză sau propus (§7), fără căi de calculator', () => {
   const loc = yobi();
   scrie(loc, {
     'operational/procese/oprit/proces.md': '---\nid: oprit\ntitlu: "Pe pauză"\nstare: pauza\n---\n',
@@ -417,12 +417,13 @@ test('harta organizației: procesele pe macroprocese, proiectele pe strategii, f
 
 Făcută din procese și proiecte la pornirea fiecărei sesiuni; nu se editează aici.
 
+Macroprocesele: Fluxul de Valoare, Oameni, Administrativ și Legal.
+
 ## Sistemul Operațional
 
 ### Fluxul de Valoare
 
 - **Ofertare** (\`ofertare\`), pornit de om: Calculul prețului (vanzari, asistat) → Redactarea ofertei (vanzari, autonom) → Trimiterea ofertei (vanzari, manual). Subproces \`negociere\` (clientul cere alt preț): Recalcularea (vanzari, asistat).
-- **Comenzi pe email** (\`pe-email\`), la email de la comenzi@client.ro, în probă: Preluarea comenzii (vanzari, autonom) → lipsa (lipsește)
 
 ### Administrativ și Legal
 
@@ -433,10 +434,6 @@ Făcută din procese și proiecte la pornirea fiecărei sesiuni; nu se editează
 ### Digitalizare și automatizare
 
 - **Implementarea CRM** (\`implementare-crm\`), activ, responsabil om:liviu, 2 livrabile deschise
-
-### Fără strategie
-
-- **Site nou** (\`site-nou\`), propus, responsabil rol:vanzari, niciun livrabil deschis
 `);
 });
 

@@ -88,6 +88,18 @@ test('pagina metodologiei e a programului: se aduce la zi din șablon, și într
   assert.strictEqual(fs.readFileSync(p, 'utf8'), sablon);
 });
 
+test('pagina formatelor (`cunoastere/formate.md`) e a programului, pe o pagină, cu toate formele scrise de oameni (12 nov.)', () => {
+  const { aduceMetodologia } = require('../nucleu/harta');
+  const loc = locDeProba();
+  const p = path.join(loc, 'cunoastere', 'formate.md');
+  const sablon = fs.readFileSync(path.join(PROGRAM, 'sabloane', 'loc', 'cunoastere', 'formate.md'), 'utf8');
+  assert.ok(sablon.length <= 3600, `o pagină: ${sablon.length} caractere`);
+  for (const forma of ['Fișa rolului', 'Procesul', 'Activitatea', 'Divizia', 'Strategia', 'Proiectul', 'livrabilul']) assert.match(sablon, new RegExp(forma));
+  fs.writeFileSync(p, '# veche\n');
+  aduceMetodologia(loc);
+  assert.strictEqual(fs.readFileSync(p, 'utf8'), sablon);
+});
+
 test('S1: un rol din roluri/ devine agent; rolul șters dispare', () => {
   const loc = locDeProba();
   fs.mkdirSync(path.join(loc, 'roluri', 'design'));
@@ -145,13 +157,14 @@ test('rolul venit din pachet e trimis la îndrumările lui: `indrumari/onboardin
   assert.doesNotMatch(harta(), /proceduri\//);
 });
 
-test('harta organizației: se scrie din model când locul are un proces, intră în CLAUDE.md și dispare odată cu procesul', () => {
+test('harta organizației: are macroprocesele și într-un loc gol, apoi procesele; intră în CLAUDE.md; fără macroprocese și procese, dispare', () => {
   const { scrieHartaOrganizatiei } = require('../nucleu/harta');
   const loc = locDeProba();
   const harta = path.join(loc, 'harta.md');
   const claude = () => fs.readFileSync(path.join(loc, 'CLAUDE.md'), 'utf8');
-  assert.strictEqual(scrieHartaOrganizatiei(loc), false, 'un loc fără procese și fără proiecte nu are hartă');
-  assert.ok(!fs.existsSync(harta));
+  // un loc gol are doar cele patru macroprocese din șablon: harta le spune (12 nov.: „ce e locul acesta” le vede)
+  assert.strictEqual(scrieHartaOrganizatiei(loc), true);
+  assert.match(fs.readFileSync(harta, 'utf8'), /Macroprocesele: .*\n\nNu are încă procese sau proiecte active\.\n$/);
 
   cuProces(loc);
   assert.strictEqual(scrieHartaOrganizatiei(loc), true);
@@ -161,6 +174,7 @@ test('harta organizației: se scrie din model când locul are un proces, intră 
   assert.match(claude(), /^@AGENTS\.md\n\n@reguli\.md\n\n@harta\.md\n\n@roluri\/harta\.md\n\n@memorie\/stare\.md\n\n/, 'harta organizației, importată lângă harta rolurilor');
 
   fs.rmSync(path.join(loc, 'operational', 'procese', 'ofertare'), { recursive: true });
+  fs.rmSync(path.join(loc, 'operational', 'macroprocese'), { recursive: true });
   assert.strictEqual(scrieHartaOrganizatiei(loc), false);
   genereaza(loc);
   assert.ok(!fs.existsSync(harta), 'harta rămasă de la o stare mai veche se șterge');

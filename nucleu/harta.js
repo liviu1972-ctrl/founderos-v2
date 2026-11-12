@@ -12,6 +12,9 @@ const { cale } = require('./structura');
 const SABLON = path.join(__dirname, '..', 'sabloane', 'loc', 'AGENTS.md');
 const SECTIUNE = '## Cum se lucrează aici';
 const METODOLOGIE = 'cunoastere/metodologie.md';
+// Forma fișierelor pe care le scriu oamenii (fișa, procesul, activitatea…), pe o pagină: sesiunea n-o mai caută prin
+// program (proba S18, 12 nov.: 8–10 pași ca să facă un rol sau un proces).
+const FORMATE = 'cunoastere/formate.md';
 
 function citesteRoluri(loc) {
   const dir = path.join(loc, 'roluri');
@@ -112,8 +115,12 @@ function aduceReguli(loc) {
 
 // Pagina cu numele metodologiei e și ea a programului, întreagă: se aduce la zi din șablon, ca agenții să vorbească
 // la fel în orice loc. Un loc mai vechi, care n-o are, o primește.
+// Paginile programului din fiecare loc: numele metodologiei și forma fișierelor, aduse la zi din șablon.
 function aduceMetodologia(loc) {
-  scrieDacaDifera(path.join(loc, METODOLOGIE), fs.readFileSync(path.join(path.dirname(SABLON), METODOLOGIE), 'utf8'));
+  for (const pagina of [METODOLOGIE, FORMATE]) {
+    fs.mkdirSync(path.dirname(path.join(loc, pagina)), { recursive: true });
+    scrieDacaDifera(path.join(loc, pagina), fs.readFileSync(path.join(path.dirname(SABLON), pagina), 'utf8'));
+  }
 }
 
-module.exports = { citesteRoluri, textHarta, scrieHarta, scrieHartaOrganizatiei, aduceReguli, aduceMetodologia, peUnRand, METODOLOGIE };
+module.exports = { citesteRoluri, textHarta, scrieHarta, scrieHartaOrganizatiei, aduceReguli, aduceMetodologia, peUnRand, METODOLOGIE, FORMATE };

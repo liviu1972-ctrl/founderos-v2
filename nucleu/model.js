@@ -478,7 +478,8 @@ function hartaOrganizatiei(loc) {
     return `, divizia ${peRand(d ? d.titlu : e.divizie)}`;
   };
 
-  const active = procese(loc).filter((p) => p.stare === 'activ' || p.stare === 'proba');
+  // §7: doar ce e activ; procesele în probă sau pe pauză și proiectele propuse nu intră
+  const active = procese(loc).filter((p) => p.stare === 'activ');
   const randProces = (p) => {
     const act = new Map(activitatileProcesului(loc, p).map((a) => [a.id, a]));
     const una = (id) => {
@@ -487,11 +488,11 @@ function hartaOrganizatiei(loc) {
     };
     const principale = p.activitati.length ? p.activitati.map(una).join(' → ') : 'fără activități';
     const sub = p.subprocese.filter((s) => s.id).map((s) => ` Subproces \`${s.id}\`${s.cand ? ` (${peRand(s.cand)})` : ''}: ${s.activitati.map(una).join(' → ') || 'fără activități'}.`).join('');
-    return `- **${peRand(p.titlu)}** (\`${p.id}\`${divizia(p)}), ${declansatorText(p.declansator)}${p.stare === 'proba' ? ', în probă' : ''}: ${principale}${sub ? '.' : ''}${sub}`;
+    return `- **${peRand(p.titlu)}** (\`${p.id}\`${divizia(p)}), ${declansatorText(p.declansator)}: ${principale}${sub ? '.' : ''}${sub}`;
   };
   const operational = grupeaza(active, 'macroproces', macroprocese(loc), 'Fără macroproces', randProces);
 
-  const deschise = proiecte(loc).filter((p) => STARI_PROIECT_DESCHISE.includes(p.stare));
+  const deschise = proiecte(loc).filter((p) => p.stare === 'activ');
   const randProiect = (p) => {
     const n = citesteLivrabile(loc, p.id).filter((l) => STARI_LIVRABIL_DESCHISE.includes(l.stare)).length;
     const livr = n === 0 ? 'niciun livrabil deschis' : n === 1 ? 'un livrabil deschis' : `${cate(n, '', 'livrabile')} deschise`;
@@ -499,8 +500,11 @@ function hartaOrganizatiei(loc) {
   };
   const crestere = grupeaza(deschise, 'strategie', strategii(loc), 'Fără strategie', randProiect);
 
-  if (!operational.length && !crestere.length) return '';
-  const antet = `# ${felulLocului(loc) === 'personal' ? 'Harta spațiului personal' : 'Harta organizației'}\n\nFăcută din procese și proiecte la pornirea fiecărei sesiuni; nu se editează aici.`;
+  // Macroprocesele se văd mereu, și într-un loc fără procese, ca sesiunea să le spună la „ce e locul acesta” (12 nov.)
+  const mp = macroprocese(loc);
+  if (!operational.length && !crestere.length && !mp.length) return '';
+  const antet = `# ${felulLocului(loc) === 'personal' ? 'Harta spațiului personal' : 'Harta organizației'}\n\nFăcută din procese și proiecte la pornirea fiecărei sesiuni; nu se editează aici.${mp.length ? `\n\nMacroprocesele: ${mp.map((m) => peRand(m.titlu)).join(', ')}.` : ''}`;
+  if (!operational.length && !crestere.length) return `${antet}\n\nNu are încă procese sau proiecte active.\n`;
   // Sistemul de Creștere își păstrează o parte din loc, oricât de multe ar fi procesele.
   const lungime = (grupuri) => grupuri.reduce((n, g) => n + g.titlu.length + 7 + g.randuri.reduce((m, r) => m + r.length + 1, 0), 30);
   const liber = LIMITA_HARTA - antet.length - 4;
