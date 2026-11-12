@@ -341,3 +341,10 @@ test('comanda proiect.js: creeaza, livrabil, modifica, arata, lista; erorile ca 
   assert.match(ajutor.text, /Proiectele locului founderOS/);
   assert.strictEqual(comanda(loc, 'altceva').cod, 1);
 });
+
+test('§7: un proiect se închide doar cu decizia unui om (citirea critică din 12 nov.)', () => {
+  const loc = locGol();
+  p.creeazaProiect(loc, { titlu: 'Lista de prețuri', responsabil: 'rol:vanzari' }, LIVIU);
+  assert.throws(() => p.schimbaProiect(loc, 'lista-de-preturi', { stare: 'incheiat', decizie: 'gata' }, { de: 'rol:vanzari' }), validare(/îl închide un om/));
+  assert.strictEqual(p.schimbaProiect(loc, 'lista-de-preturi', { stare: 'incheiat', decizie: 'Lista e completă.' }, LIVIU).stare, 'incheiat');
+});

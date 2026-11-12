@@ -351,6 +351,9 @@ function verifica(loc) {
     for (const s of p.subprocese) {
       if (!s.id || !ID.test(s.id)) pb(`subprocesul „${s.id || ''}” nu are un id: litere mici, cifre și cratimă`);
       if (s.dupa && !p.activitati.includes(s.dupa)) pb(`subprocesul „${s.id || ''}”: „dupa: ${s.dupa}” nu e o activitate principală a procesului`);
+      // fără activități, subprocesul n-ar face nimic
+      if (!s.activitati.length) pb(`subprocesul „${s.id || ''}” nu are activități`);
+      if (s.id && p.subprocese.filter((x) => x.id === s.id).length > 1 && p.subprocese.find((x) => x.id === s.id) === s) pb(`subprocesul „${s.id}” e scris de mai multe ori`);
     }
 
     if (AUTOMATE.includes(p.declansator.fel)) {

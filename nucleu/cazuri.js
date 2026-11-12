@@ -17,7 +17,7 @@ const antet = require('./antet');
 const model = require('./model');
 const taskuri = require('./taskuri');
 const { subLacat } = require('./lacat');
-const { ID, ID_CAZ, cale, anul } = require('./structura');
+const { ID, ID_CAZ, cale, anul, dateLoc } = require('./structura');
 
 // Ordinea cheilor pe disc (planul rescrierii, §3). O cheie pe care programul nu o cunoaște se păstrează, după ele.
 const ORDINE = ['tip', 'id', 'proces', 'titlu', 'stare', 'declansator', 'deschis_de', 'deschis_la', 'inchis_la', 'rezultat', 'subprocese', 'taskuri'];
@@ -108,13 +108,18 @@ function scrie(loc, C) {
 
 const taskulCheii = (loc, k) => taskuri.toate(loc).find((x) => x.creare === k) || null;
 
-// Cine răspunde de task (§8): la autonom, rolul; la manual și asistat, titularul rolului. Fără titular, cine a deschis
-// cazul; dacă l-a deschis sistemul (ceasul), rolul.
+// Cine răspunde de task (§8): la autonom, rolul; la manual și asistat, titularul rolului.
 function responsabilul(loc, C, a) {
   if (a.felDeLucru === 'autonom' && a.rol) return `rol:${a.rol}`;
   const titular = a.rol ? model.titular(loc, a.rol) : null;
   if (titular) return `om:${titular}`;
-  if (ACTOR.test(C.deschis_de)) return C.deschis_de;
+  // Un task manual sau asistat e al unui om (§8: `om:<id>`), altfel nu-l ia nimeni: ceasul ia doar taskurile
+  // autonome. Fără titular: omul care a deschis cazul (și omul unui asistent personal); deschis de un rol sau de
+  // sistem: administratorul agenților, ca la ceas (`omulTaskului`). Abia fără niciunul, rolul.
+  const m = /^(?:om|asistent):(.+)$/.exec(C.deschis_de);
+  if (m) return `om:${m[1]}`;
+  const admin = String(dateLoc(loc).admin_agenti || '');
+  if (ID.test(admin)) return `om:${admin}`;
   if (a.rol) return `rol:${a.rol}`;
   throw eroare('validare', `Activitatea „${a.id}” nu are rol, iar cazul l-a deschis sistemul: nu se știe cui îi revine taskul.`);
 }

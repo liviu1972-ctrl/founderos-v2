@@ -372,6 +372,12 @@ test('verifica: o activitate care citește din afară nu poate trimite în afar�
   assert.deepStrictEqual(stricat({ [`${ACT}/redactare.md`]: activitate('trimite-email, partajeaza', false) }), []);
 });
 
+test('verifica: subprocesul fără activități sau scris de două ori (citirea critică din 12 nov.)', () => {
+  assert.deepStrictEqual(stricat({ [PROCES]: OFERTARE.replace('activitati: [recalculare]', 'activitati: []') }).filter((x) => /nu are activități/.test(x)), [`${PROCES}: subprocesul „negociere” nu are activități`]);
+  const dublu = OFERTARE.replace(/(  - \{ id: negociere[^\n]*\n)/, '$1$1');
+  assert.deepStrictEqual(stricat({ [PROCES]: dublu }), [`${PROCES}: subprocesul „negociere” e scris de mai multe ori`]);
+});
+
 test('verifica: subproces după o activitate care nu e principală; stări necunoscute', () => {
   assert.deepStrictEqual(stricat({ [PROCES]: OFERTARE.replace('dupa: trimitere', 'dupa: recalculare') }),
     [`${PROCES}: subprocesul „negociere”: „dupa: recalculare” nu e o activitate principală a procesului`]);

@@ -36,6 +36,13 @@ function actor(A = {}) {
   return { de: A.de };
 }
 
+// Observația o scrie oricine; o analizează și o închid oamenii (§7: „Oamenii o analizează și o închid”).
+function unOm(A) {
+  const a = actor(A);
+  if (!/^om:/.test(a.de)) throw eroare('validare', `O observație o analizează și o închide un om („om:<id>”), nu „${a.de}”.`);
+  return a;
+}
+
 const lacatul = (loc) => path.join(loc, '.git', 'founderos-jurnal.lock');
 const exista = (loc, rel) => fs.existsSync(path.join(loc, rel));
 
@@ -119,7 +126,7 @@ function schimba(loc, idObs, aplica) {
 
 // O observație nouă devine analizată: cineva a citit-o și a cântărit-o. Analizată deja, rămâne cum e.
 function analizeaza(loc, idObs, A) {
-  const a = actor(A);
+  const a = unOm(A);
   return schimba(loc, idObs, (o, d) => {
     if (o.stare === 'inchisa') throw eroare('validare', `Observația „${o.id}” e închisă.`);
     if (o.stare === 'analizata') return null;
@@ -129,7 +136,7 @@ function analizeaza(loc, idObs, A) {
 
 // input: { urmare: ajustare | task | proiect | strategie | nimic, legatura?: id-ul taskului sau al proiectului născut din ea }
 function inchide(loc, idObs, input = {}, A) {
-  const a = actor(A);
+  const a = unOm(A);
   if (!URMARI.includes(input.urmare)) throw eroare('validare', `Închiderea cere „urmare”: ${URMARI.join(', ')}.`);
   const legatura = text(input.legatura);
   if (legatura && !ID_TASK.test(legatura) && !ID.test(legatura)) throw eroare('validare', `„legatura” e id-ul unui task sau al unui proiect; nu „${legatura}”.`);

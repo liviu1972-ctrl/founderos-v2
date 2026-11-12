@@ -94,7 +94,7 @@ test('deschiderea: fișierul cazului în folderul anului, cu formatul din plan; 
   assert.throws(() => C.gaseste(yobi, 'ofertare-20260101-aaaaaaaa'), (e) => e.cod === 'lipsa');
 });
 
-test('cine primește taskul: rolul la autonom; titularul la manual și asistat; fără titular, cine a deschis cazul, iar la sistem, rolul', () => {
+test('cine primește taskul: rolul la autonom; titularul la manual și asistat; fără titular, omul care a deschis cazul, altfel administratorul agenților', () => {
   const { yobi } = radacina();
   scrie(yobi, {
     'operational/procese/arhivare/proces.md': '---\nid: arhivare\ntitlu: "Arhivare"\ndeclansator:\n  fel: om\nactivitati: [strangere, indosariere, predare]\n---\n',
@@ -110,7 +110,10 @@ test('cine primește taskul: rolul la autonom; titularul la manual și asistat; 
   const trei = inchide(yobi, doi, 'îndosariate', SISTEM).urmator;
   assert.strictEqual(trei.responsabil, 'om:madalina', 'manual: titularul rolului');
   const b = C.deschide(yobi, { proces: 'arhivare', titlu: 'Arhiva pe 2026', id: 'arhivare-2026-11-11', declansator: 'timp' }, SISTEM);
-  assert.deepStrictEqual([b.caz.deschis_de, b.task.responsabil], ['sistem', 'rol:arhiva'], 'deschis de sistem, fără titular: rolul');
+  assert.deepStrictEqual([b.caz.deschis_de, b.task.responsabil], ['sistem', 'om:liviu'], 'deschis de sistem, fără titular: administratorul agenților, nu rolul (un task manual al unui rol nu-l ia nimeni)');
+  const c = C.deschide(yobi, { proces: 'arhivare', titlu: 'Arhiva veche' }, { de: 'rol:arhiva' });
+  assert.strictEqual(c.task.responsabil, 'om:liviu', 'deschis de un rol: tot administratorul agenților');
+  assert.strictEqual(C.deschide(yobi, { proces: 'arhivare', titlu: 'Arhiva Anei' }, { de: 'asistent:ana' }).task.responsabil, 'om:ana', 'deschis de asistentul unui om: omul');
   assert.throws(() => C.deschide(yobi, { proces: 'arhivare', titlu: 'X' }, { de: 'cineva' }), (e) => e.cod === 'validare');
 });
 

@@ -181,3 +181,11 @@ test('comanda jurnal.js: adauga, lista, analizeaza, inchide; erorile ca JSON', (
   assert.match(ajutor.text, /Jurnalul Operațional al locului founderOS/);
   assert.strictEqual(comanda(loc, 'altceva').cod, 1);
 });
+
+test('§7: o observație o scrie oricine, dar o analizează și o închide un om (citirea critică din 12 nov.)', () => {
+  const loc = locGol();
+  const o = j.adauga(loc, { text: 'Prețul lipsește din listă.', fel: 'blocaj' }, VANZARI);
+  assert.throws(() => j.analizeaza(loc, o.id, VANZARI), validare(/un om/));
+  assert.throws(() => j.inchide(loc, o.id, { urmare: 'nimic' }, { de: 'sistem' }), validare(/un om/));
+  assert.strictEqual(j.inchide(loc, o.id, { urmare: 'nimic' }, LIVIU).stare, 'inchisa');
+});

@@ -130,6 +130,8 @@ function aplicaStarea(d, vecheStare, input, a) {
   const inchide = INCHISE.includes(d.stare) && d.stare !== vecheStare;
   if (inchide) {
     if (gol(input.decizie)) throw eroare('validare', `Închiderea proiectului („${d.stare}”) cere „decizie”: textul hotărârii de finalizare sau de oprire.`);
+    // §7: „doar cu o decizie scrisă, a unui om”
+    if (!/^om:/.test(String(a.de))) throw eroare('validare', `Un proiect îl închide un om („om:<id>”), cu decizia lui; nu „${a.de}”.`);
     d.decizie = String(input.decizie).trim();
     d.inchis_la = moment();
     d.inchis_de = a.de;
