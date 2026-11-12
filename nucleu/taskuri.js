@@ -11,7 +11,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { frontmatter } = require('./yaml');
 const { subLacat } = require('./lacat');
-const { ID, ID_CAZ, ID_TASK, cale, anulTaskului } = require('./structura');
+const { ID, ID_CAZ, ID_TASK, cale, anulTaskului, ziLocala } = require('./structura');
 
 const CONTRACT = 'task-v1';
 const STARI = ['de_facut', 'in_lucru', 'asteapta', 'de_verificat', 'incheiata', 'anulata'];
@@ -270,7 +270,7 @@ function creeaza(loc, input, A) {
       }
     }
     const acum = moment();
-    const zi = acum.slice(0, 10).replace(/-/g, '');
+    const zi = ziLocala(new Date(acum)).replace(/-/g, '');
     // Taskul unui caz are id-ul derivat din cheia creării: două calculatoare care îl creează în aceeași zi scriu
     // același fișier, nu două.
     const id = `t-${zi}-${/^caz:/.test(String(creare || '')) ? dinCheie(String(creare), 8) : aleator(8)}`;

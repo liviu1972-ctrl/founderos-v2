@@ -14,7 +14,7 @@ const { capteaza } = require('../../nucleu/conversatii');
 const { sincronizeaza } = require('../../nucleu/sincronizare');
 const { taskImpacare } = require('../../nucleu/taskuri');
 const { omulDeAici } = require('../../nucleu/om');
-const { radacina, locPersonal, felulLocului } = require('../../nucleu/structura');
+const { radacina, locPersonal, felulLocului, ziLocala } = require('../../nucleu/structura');
 const { preferinte } = require('../../nucleu/memorie');
 const { scrieHartaOrganizatiei, aduceMetodologia, citesteRoluri } = require('../../nucleu/harta');
 const conectori = require('../../nucleu/conectori');
@@ -145,7 +145,7 @@ function contextPreferinte(loc, cine) {
 function capacitatiLipsa(loc) {
   try {
     const roluri = citesteRoluri(loc).filter((r) => !r.pregatit);
-    return conectori.textLipsa(conectori.capacitatiLipsa(roluri, conectori.toate(locPersonal(loc))), PROGRAM);
+    return conectori.textLipsa(conectori.capacitatiLipsa(roluri, conectori.cunoscute(locPersonal(loc))), PROGRAM);
   } catch { return ''; }
 }
 
@@ -169,7 +169,7 @@ function main() {
     const loc = process.argv[3];
     const cine = omulDeAici(loc);
     captureazaRamase(loc, cine);
-    sincronizeazaSiImpaca(loc, cine, `Conversația din ${new Date().toISOString().slice(0, 10)}, ${cine.numeOm}`, 30000);
+    sincronizeazaSiImpaca(loc, cine, `Conversația din ${ziLocala()}, ${cine.numeOm}`, 30000);
     return;
   }
   const intrare = citesteIntrarea();

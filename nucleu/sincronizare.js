@@ -10,7 +10,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const { subLacat } = require('./lacat');
 const unireTaskuri = require('./unire-taskuri');
-const { CALE_TASK } = require('./structura');
+const { CALE_TASK, ziLocala } = require('./structura');
 
 // Apelul Git din v1 (`hooks/lib/git.js`): fără prompturi și editoare, fiindcă hook-urile rulează fără terminal,
 // și cu loc pentru fișiere mari; cu 1 MB, cât e implicit, conținutul unui fișier mare în conflict nu se putea citi.
@@ -130,7 +130,7 @@ function uneste(loc, om) {
     const ia = (n) => { if (!e.has(n)) return null; const r = git(loc, ['show', `:${n}:${cale}`], { binar: true }); if (r.cod !== 0) renunta(`nu pot citi „${cale}” din unire (${r.err.slice(0, 200)})`); return r.out; };
     return { cale, baza: ia(1), aici: ia(2), acolo: ia(3) };
   });
-  const zi = new Date().toISOString().slice(0, 10);
+  const zi = ziLocala();
   const variante = [];
   const unite = [];
   const refs = { a: git(loc, ['rev-parse', 'HEAD']).out.trim(), g: git(loc, ['rev-parse', 'MERGE_HEAD']).out.trim() };

@@ -32,7 +32,7 @@ function main(argv) {
     return `Procesul „securitate” e în loc (${f.length} fișiere), cu rolul ${f.rol}. Îl pornește ceasul, o dată pe lună.\n`;
   }
   if (cmd !== 'verifica') return null;
-  const l = luna || (caz ? R.lunaCazului(caz) : null) || R.lunaDinainte(new Date().toISOString().slice(0, 10));
+  const l = luna || (caz ? R.lunaCazului(caz) : null) || R.lunaDinainte(require('./nucleu/structura').ziLocala());
   const v = S.verifica(loc, { luna: l, om: omulDeAici(loc).om, programul: ALE_PROGRAMULUI, program: PROGRAM });
   if (json) return `${JSON.stringify({ ...v, gasiri: S.gasiri(v) }, null, 1)}\n`;
   const t = S.text(v, String(dateLoc(loc).nume || path.basename(loc)));

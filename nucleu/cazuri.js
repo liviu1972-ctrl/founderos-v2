@@ -17,7 +17,7 @@ const antet = require('./antet');
 const model = require('./model');
 const taskuri = require('./taskuri');
 const { subLacat } = require('./lacat');
-const { ID, ID_CAZ, cale, anul, dateLoc, membri, felulLocului } = require('./structura');
+const { ID, ID_CAZ, cale, anul, dateLoc, membri, felulLocului, ziLocala } = require('./structura');
 
 // Ordinea cheilor pe disc (planul rescrierii, §3). O cheie pe care programul nu o cunoaște se păstrează, după ele.
 const ORDINE = ['tip', 'id', 'proces', 'titlu', 'stare', 'declansator', 'deschis_de', 'deschis_la', 'inchis_la', 'rezultat', 'subprocese', 'taskuri'];
@@ -203,7 +203,7 @@ function deschide(loc, { proces, titlu, context = '', declansator = 'om', id = n
     const prima = model.activitate(loc, p.id, p.activitati[0]);
     const la = moment(acum);
     const C = {
-      tip: 'caz', id: id == null ? `${p.id}-${la.slice(0, 10).replace(/-/g, '')}-${aleator(8)}` : String(id), proces: p.id, titlu: text(titlu), stare: 'deschis',
+      tip: 'caz', id: id == null ? `${p.id}-${ziLocala(new Date(la)).replace(/-/g, '')}-${aleator(8)}` : String(id), proces: p.id, titlu: text(titlu), stare: 'deschis',
       declansator, deschis_de: a.de, deschis_la: la, inchis_la: null, rezultat: null, subprocese: [], taskuri: [], context: text(context),
     };
     if (!ID_CAZ.test(C.id)) throw eroare('validare', `Id-ul procesului „${p.id}” e prea lung pentru un id de caz.`);

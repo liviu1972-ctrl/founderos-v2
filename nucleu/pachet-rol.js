@@ -14,7 +14,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { parseaza, frontmatter } = require('./yaml');
-const { ID, cale, membri } = require('./structura');
+const { ID, cale, membri, ziLocala } = require('./structura');
 
 const amprenta = (continut) => crypto.createHash('sha256').update(continut).digest('hex').slice(0, 16);
 // aceeași amprentă pe orice calculator, oricum ar scoate Git sfârșiturile de rând
@@ -107,7 +107,7 @@ function instaleazaRol({ pachet, loc, titular = null, personaj = null, voce = nu
   // organizație prin lista schimbărilor, ca rolul să-și mute singur ce a scris (hotărârea lui Liviu, 12 nov.).
   const formulare = new Set((Array.isArray(date.formulare) ? date.formulare : []).map((f) => `${dirRol}/${f}`));
   const raport = { id, versiune, dinVersiunea: vechi.versiune || null, noi: [], aduseLaZi: [], pastrate: [], scoase: [] };
-  const manifest = { pachet: id, versiune, instalat: new Date().toISOString().slice(0, 10),
+  const manifest = { pachet: id, versiune, instalat: ziLocala(),
     sursa: sursaRelativa(loc, sursa || pachet), aducere_la_zi: aducereLaZi === null ? vechi.aducere_la_zi !== false : !!aducereLaZi,
     formulare: [...formulare].map((r) => r.slice(dirRol.length + 1)), formulare_puse: {}, fisiere: {} };
   // Amprenta fiecărui formular așa cum l-a pus pachetul: unul care nu mai arată așa a fost scris de organizație.
@@ -235,7 +235,7 @@ function instaleazaRol({ pachet, loc, titular = null, personaj = null, voce = nu
 // aducere la zi primește ultima versiune publicată a pachetului (tagul `<id>-<versiune>` din depozitul sursei),
 // dacă sursa e pe acest calculator; ce e în lucru în folderul pachetului nu ajunge în organizații. Tagurile unei
 // surse cu depozit la distanță se aduc întâi de acolo, cel mult o dată pe zi. Nimic din ce e al locului nu se atinge.
-function aduceLaZiRolurile(loc, { retea = true, zi = new Date().toISOString().slice(0, 10) } = {}) {
+function aduceLaZiRolurile(loc, { retea = true, zi = ziLocala() } = {}) {
   const { execFileSync } = require('child_process');
   const P = require('./pachete');
   const dirRoluri = path.join(loc, cale.roluri());

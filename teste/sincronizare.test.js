@@ -56,7 +56,7 @@ test('S23: aceeași notă schimbată de doi oameni, ambele variante păstrate', 
   sincronizeaza(a, { om: 'liviu' });
   const r = sincronizeaza(b, { om: 'madalina' });
   assert.strictEqual(r.rezultat, 'sincronizat');
-  const zi = new Date().toISOString().slice(0, 10);
+  const zi = require('../nucleu/structura').ziLocala();
   assert.deepStrictEqual(r.variante, [{ cale: 'caiet/nota.md', varianta: `caiet/nota.varianta-madalina-${zi}.md` }]);
   const nota = fs.readFileSync(path.join(b, 'caiet', 'nota.md'), 'utf8');
   assert.match(nota, /Liviu/);

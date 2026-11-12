@@ -39,6 +39,9 @@ const felulLocului = (loc) => (dateLoc(loc).fel === 'personal' ? 'personal' : 'o
 
 // Anul din id-ul unui task: t-20261112-… → 2026. Fișierul unui task nu se mută niciodată.
 const anulTaskului = (id) => String(id).slice(2, 6);
+// Ziua de azi (sau a unui moment) în ora calculatorului, AAAA-LL-ZZ: zilele sunt ale oamenilor. Cu toISOString ar fi
+// ziua din UTC, deci între miezul nopții și ora 2–3 ziua de ieri (raportul 20: taskuri, cazuri și conversații din „12 nov.” pe 13).
+const ziLocala = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const anul = (moment) => String(moment || new Date().toISOString()).slice(0, 4);
 
 // Căile, relative la loc, cu „/”.
@@ -101,4 +104,4 @@ const cale = {
 // Calea unui task, recunoscută de sincronizare (unirea automată) și de căutare.
 const CALE_TASK = /^taskuri\/\d{4}\/t-\d{8}-[a-z0-9]{8}\.md$/;
 
-module.exports = { ID, ID_TASK, ID_CAZ, CALE_TASK, cale, anul, anulTaskului, radacina, locPersonal, locurile, citesteYaml, dateLoc, membri, felulLocului };
+module.exports = { ID, ID_TASK, ID_CAZ, CALE_TASK, cale, anul, ziLocala, anulTaskului, radacina, locPersonal, locurile, citesteYaml, dateLoc, membri, felulLocului };

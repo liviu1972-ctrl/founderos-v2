@@ -140,7 +140,7 @@ function verifica(dirPachet, { instalare = true, conventii = {} } = {}) {
 
 // Interfața, din ultima versiune publicată, în `<loc>/interfata/`, cu `pachet.json` (sursa, versiunea, ziua), și
 // declarată în `loc.yaml`. O organizație are una singură: cea de dinainte pleacă.
-function instaleaza({ pachet, loc, azi = new Date().toISOString().slice(0, 10) }) {
+function instaleaza({ pachet, loc, azi = require('./structura').ziLocala() }) {
   const P = require('./pachete');
   const sursa = path.resolve(pachet);
   const p = citeste(sursa);

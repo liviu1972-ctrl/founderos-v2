@@ -11,13 +11,13 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { frontmatter } = require('./yaml');
-const { cale } = require('./structura');
+const { cale, ziLocala } = require('./structura');
 
 const NU_SUNT_CARTI = ['cuprins.md', 'semne.md', 'schimbari.md'];
 // După câte zile fără verificare o carte e socotită veche: termenul ei, cu o jumătate de termen îngăduință.
 const ZILE = { lunar: 45, trimestrial: 135, anual: 550 };
 const ZI = 24 * 3600 * 1000;
-const azi = () => new Date().toISOString().slice(0, 10);
+const azi = () => ziLocala();
 const amprenta = (text) => crypto.createHash('sha256').update(String(text).replace(/\r\n/g, '\n').trim()).digest('hex').slice(0, 16);
 const data = (v) => (v instanceof Date ? v.toISOString().slice(0, 10) : String(v || '').slice(0, 10));
 

@@ -28,7 +28,7 @@ function main(argv) {
     return `Procesul „raport-lunar” e în loc (${f.length} fișiere), cu rolul ${f.rol}. Îl pornește ceasul, o dată pe lună.\n`;
   }
   if (cmd !== 'lunar') return null;
-  const l = luna || (caz ? R.lunaCazului(caz) : null) || R.lunaDinainte(new Date().toISOString().slice(0, 10));
+  const l = luna || (caz ? R.lunaCazului(caz) : null) || R.lunaDinainte(require('./nucleu/structura').ziLocala());
   const r = R.raport(loc, { luna: l });
   if (json) return `${JSON.stringify(r, null, 1)}\n`;
   const t = R.text(r, String(dateLoc(loc).nume || path.basename(loc)));
