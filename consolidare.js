@@ -15,7 +15,8 @@ const { cale } = require('./nucleu/structura');
 // Starea de dinainte e cea din ultimul commit; nota consolidării e ce s-a scris de atunci în `memorie/sesiuni/`.
 // Legăturile se verifică, ca în v1 (`tools/legaturi.js`), doar în fișierele schimbate de la ultimul commit.
 function verifica(loc) {
-  const git = (...a) => execFileSync('git', a, { cwd: loc, stdio: 'pipe' }).toString();
+  // fără core.quotepath, Git scrie căile cu diacritice escapate în octal și fișierul n-ar mai fi găsit
+  const git = (...a) => execFileSync('git', ['-c', 'core.quotepath=false', ...a], { cwd: loc, stdio: 'pipe' }).toString();
   const vechi = git('show', 'HEAD:memorie/stare.md');
   const nou = fs.readFileSync(path.join(loc, 'memorie', 'stare.md'), 'utf8');
   const schimbate = git('status', '--porcelain', '--untracked-files=all').split('\n').filter(Boolean)

@@ -318,7 +318,8 @@ function deLaConsolidare(loc, azi = new Date()) {
   const de = ultimaConsolidare(loc, { siScrisa: true }) || new Date(azi.getTime() - 30 * 864e5).toISOString().slice(0, 10);
   const cuData = ['memorie/conversatii', cale.sesiuni(), 'memorie/decizii', cale.jurnal(), 'cunoastere'];
   const cai = [...cuData, 'roluri', cale.procese(), cale.proiecte(), 'reguli.md'];
-  const git = (...a) => execFileSync('git', a, { cwd: loc, stdio: 'pipe' }).toString();
+  // fără core.quotepath, Git scrie căile cu diacritice escapate în octal și fișierul n-ar mai fi găsit
+  const git = (...a) => execFileSync('git', ['-c', 'core.quotepath=false', ...a], { cwd: loc, stdio: 'pipe' }).toString();
   const dinGit = new Set();
   try {
     git('log', `--since=${de}T00:00:00`, '-E', '--invert-grep', '--grep=^(Repetiție: copia|Migrarea) din v1', '--name-only', '--format=', '--', ...cai)

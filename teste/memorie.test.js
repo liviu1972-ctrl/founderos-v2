@@ -270,12 +270,14 @@ test('deLaConsolidare, pe structura metodologiei: notele sesiunilor, observații
   scrie('memorie/sesiuni/2026-10-25-veche.md', 'dinaintea consolidării\n');
   scrie('jurnal-operational/2026/2026-11-07-pret-lipsa.md', 'observație\n');
   scrie('operational/procese/ofertare/standard.md', 'standard nou\n');
+  // un nume cu diacritice, găsit doar prin Git (fără core.quotepath venea escapat în octal și se pierdea)
+  scrie('operational/procese/ofertare/activitati/calcul-preț.md', 'activitate nouă\n');
   scrie('crestere/proiecte/crm/livrabile/campuri.md', 'livrabil nou\n');
   scrie('cunoastere/metodologie.md', '# adusă la zi de program\n');
   scrie('taskuri/2026/t-20261107-abcd2345.md', 'task\n');
   scrie('operational/cazuri/2026/ofertare-20261107-ab12cd34.md', 'caz\n');
   assert.deepStrictEqual(deLaConsolidare(d).fisiere, [
-    'crestere/proiecte/crm/livrabile/campuri.md', 'jurnal-operational/2026/2026-11-07-pret-lipsa.md', 'memorie/sesiuni/2026-11-06-oferta.md', 'operational/procese/ofertare/standard.md',
+    'crestere/proiecte/crm/livrabile/campuri.md', 'jurnal-operational/2026/2026-11-07-pret-lipsa.md', 'memorie/sesiuni/2026-11-06-oferta.md', 'operational/procese/ofertare/activitati/calcul-preț.md', 'operational/procese/ofertare/standard.md',
   ]);
 });
 
