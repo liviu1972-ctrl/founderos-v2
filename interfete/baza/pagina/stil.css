@@ -46,10 +46,10 @@ button.mic { padding: 2px 9px; font-size: 13px; background: transparent; color: 
 input, select, textarea { font: inherit; padding: 5px 8px; border: 1px solid var(--linie); border-radius: 6px; background: var(--fond); color: var(--text); width: 100%; }
 select { width: auto; max-width: 100%; }
 .rand select { padding: 1px 4px; font-size: 13px; }
-.formular { background: var(--hartie); border: 1px solid var(--linie); border-radius: 8px; padding: 10px 14px; margin: 12px 0; display: grid; gap: 8px; }
+.formular { background: var(--hartie); border: 1px solid var(--linie); border-radius: 8px; padding: 10px 14px; margin: 12px 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .formular.in-linie { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; border: 0; padding: 6px 0; }
 .formular.in-linie .camp { flex: 1; min-width: 160px; }
-.camp { display: grid; gap: 2px; }
+.camp { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; min-width: 0; }
 .camp > span { font-size: 13px; color: var(--slab); }
 .anunt { margin: 10px 20px 0; padding: 8px 12px; border-radius: 6px; display: flex; justify-content: space-between; gap: 10px; align-items: center; background: var(--hartie); border: 1px solid var(--bun); }
 .anunt.rau { border-color: var(--rau); color: var(--rau); }
