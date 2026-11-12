@@ -44,7 +44,7 @@ h5 { margin: 10px 0 4px; font-size: 13px; color: var(--slab); text-transform: up
 button { font: inherit; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer; }
 button.mic { padding: 2px 9px; font-size: 13px; background: transparent; color: var(--accent); }
 input, select, textarea { font: inherit; padding: 5px 8px; border: 1px solid var(--linie); border-radius: 6px; background: var(--fond); color: var(--text); width: 100%; }
-select { width: auto; }
+select { width: auto; max-width: 100%; }
 .rand select { padding: 1px 4px; font-size: 13px; }
 .formular { background: var(--hartie); border: 1px solid var(--linie); border-radius: 8px; padding: 10px 14px; margin: 12px 0; display: grid; gap: 8px; }
 .formular.in-linie { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; border: 0; padding: 6px 0; }
