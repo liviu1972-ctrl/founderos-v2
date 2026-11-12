@@ -233,7 +233,7 @@ const dirStare = () => (process.env.FOUNDEROS_STARE ? path.resolve(process.env.F
 async function serverePornite() {
   const dir = dirStare();
   const r = [];
-  for (const f of fs.existsSync(dir) ? fs.readdirSync(dir).filter((x) => /^d+.json$/.test(x)) : []) {
+  for (const f of fs.existsSync(dir) ? fs.readdirSync(dir).filter((x) => /^\d+\.json$/.test(x)) : []) {
     let s;
     try { s = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); } catch { continue; }
     if (s && s.loc && s.port && await verificaInstanta({ loc: s.loc, port: s.port })) r.push({ port: Number(s.port), loc: s.loc });

@@ -159,16 +159,23 @@ test('activitatea mea: porturile din comenzi sunt libere, iar o interfață porn
   assert.strictEqual(port(a, 'personal'), 3233, 'nici portul paginii (3231), nici unul ocupat (3232)');
   assert.strictEqual(port(a, 'sud'), 3234, 'fiecare loc are portul lui');
   assert.strictEqual(port(a, 'vest'), 3240, 'interfața care merge deja: pornirea doar o deschide');
-  // pe server: portul paginii nu se propune altui loc
+  // pe server: portul paginii nu se propune altui loc, iar interfața pornită a lui Vest (cu fișierul ei de stare) e
+  // recunoscută și își păstrează portul
   const serv = S.creeazaServer({ loc: loc('nord'), port: 0, om: 'liviu' });
+  const vest = S.creeazaServer({ loc: loc('vest'), port: 0, om: 'liviu' });
   const url = await serv.porneste();
+  const portVest = Number(new URL(await vest.porneste()).port);
+  fs.mkdirSync(S.dirStare(), { recursive: true });
+  const stareVest = path.join(S.dirStare(), `${portVest}.json`);
+  fs.writeFileSync(stareVest, JSON.stringify({ pid: process.pid, port: portVest, loc: loc('vest') }));
   try {
     const cere = await client(url);
     const { json } = await cere('/server/activitate');
     const propuse = json.locuri.filter((l) => l.comanda).map((l) => Number(/--port (\d+)/.exec(l.comanda)[1]));
     assert.ok(!propuse.includes(Number(new URL(url).port)), 'portul paginii nu e propus');
     assert.strictEqual(new Set(propuse).size, propuse.length, 'porturi diferite');
-  } finally { await serv.opreste(); }
+    assert.strictEqual(port(json, 'vest'), portVest, 'interfața pornită a lui Vest își păstrează portul');
+  } finally { await serv.opreste(); await vest.opreste(); fs.rmSync(stareVest, { force: true }); }
 });
 
 // Raportul 20: taskul unei activități manuale, al unui rol fără agent (`agent: false`): sesiunea din pagină pornește
