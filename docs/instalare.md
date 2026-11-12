@@ -46,6 +46,10 @@ Pe calculatorul adminului:
 
 9. **Repo-ul pe GitHub** (când vrei copia și lucrul cu alți oameni): faci un repo privat gol, apoi, în folderul locului: `git remote add origin <adresa>` și `git push -u origin main`. De atunci, sincronizarea merge singură, la pornirea și la sfârșitul fiecărei sesiuni.
 
+## Probat
+
+12 nov. 2026, pașii 1–7 pe „Atelierul Nord”, pe calculatorul lui Liviu, în sesiuni fără om (S18, cu S1, S2, S27 și S32). Neprobat încă: pasul 9 (GitHub) și secțiunea „Ce trebuie să existe înainte” pe un calculator gol.
+
 ## Ce nu face ghidul
 
 - Nu instalează un om nou pe calculatorul lui (stratul omului, onboardingul): asta e „primirea unui om nou”, separat.

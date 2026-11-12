@@ -101,7 +101,7 @@ Starea (12 nov., noaptea): 234 de teste trec. Totul e pe `main` și instalat în
 
 **De făcut:**
 
-- [ ] **Instalarea la o firmă nouă**: ghidul și o firmă făcută de la zero, cap-coadă, cu repo pe GitHub (S18)
+- [~] **Instalarea la o organizație nouă** (S18): ghidul e în [instalare.md](instalare.md); urmat întocmai pe 12 nov. pentru „Atelierul Nord” (`C:\founderos\organizatii\atelier-nord`, fără GitHub), în sesiuni fără om: locul a ieșit din comandă, sesiunea l-a descris gol, cu rolurile personale lângă el. Pe același loc au trecut pe viu S27 (două taskuri fără caz și fără proiect), S1 (rolul Scotty, făcut din chat, răspunde pe nume), S2 (vocea schimbată în fișă se vede în sesiunea următoare) și S32 (procesul „Livrarea”, cu activități fără pași: taskuri fără checklist, închise cu rezultat, cazul închis). Rămâne: pasul cu repo-ul pe GitHub și instalarea pe un calculator fără founderOS
 - [ ] **Primirea unui om nou**: ghidul lui scurt și onboardingul făcut de asistent (procedura din v1)
 - [ ] **Al doilea om într-o firmă**, pe ce a rămas neprobat: schimbarea titularului (S16), un om nu are nimic dintr-o firmă în care nu e membru (S15), același răspuns al unui rol pentru doi oameni (S12), un rol personal cu aceiași conectori în două firme (S13), corectura unui om ajunsă în caiet și văzută de celălalt (S14)
 - [ ] **Pachetele pe alt calculator**: rolul prefabricat se aduce la zi de pe GitHub, nu doar de pe același calculator
