@@ -64,7 +64,7 @@ function argumenteRol(loc, l) {
   let refuza = [];
   try { refuza = parseaza(fs.readFileSync(path.join(locPersonal(loc), 'drepturi.yaml'), 'utf8')).refuza || []; } catch { /* fără drepturi: doar ce refuză locul */ }
   const args = ['-p', l.text, '--agent', l.rol, '--permission-mode', 'dontAsk', '--setting-sources', 'user,project', '--output-format', 'json',
-    '--allowedTools', ...actiuni.pentruRulare(l.unelte, PROGRAM)];
+    '--allowedTools', ...actiuni.pentruRulare(l.unelte, PROGRAM, { rol: l.rol, caz: l.caz })];
   const nu = actiuni.generice(refuza);
   if (nu.length) args.push('--disallowedTools', ...nu);
   return args;

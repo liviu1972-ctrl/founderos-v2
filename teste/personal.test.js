@@ -143,4 +143,8 @@ test('o rulare autonomă primește comenzile execuției în Bash și PowerShell,
   const cuUnelte = pentruRulare(['scriere-fisiere', 'scrie-ciorne', 'citeste-drive'], '/p');
   for (const u of ['Edit', 'Write', 'mcp__claude_ai_Gmail__create_draft', 'mcp__claude_ai_Google_Drive__search_files']) assert.ok(cuUnelte.includes(u), u);
   assert.ok(!cuUnelte.some((u) => /send_message|trash/.test(u)), 'doar ce numește activitatea');
+  // caietul rolului și materialele cazului se scriu în orice rulare, doar pe căile lor (§11; proba S11)
+  const doarCitire = pentruRulare(['citire-fisiere'], '/p', { rol: 'vanzari', caz: 'ofertare-20261112-abcdefgh' });
+  for (const u of ['Edit(roluri/vanzari/caiet.md)', 'Write(roluri/vanzari/caiet/**)', 'Edit(operational/cazuri/*/ofertare-20261112-abcdefgh/**)']) assert.ok(doarCitire.includes(u), u);
+  assert.ok(!doarCitire.includes('Edit') && !doarCitire.includes('Write'), 'scrierea liberă rămâne a activităților cu scriere-fisiere');
 });

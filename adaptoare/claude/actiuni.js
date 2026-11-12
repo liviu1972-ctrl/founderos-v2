@@ -34,10 +34,15 @@ const COMENZI_RULARE = ['task.js', 'caz.js', 'jurnal.js', 'cauta.js', 'consolida
 
 // Uneltele permise ale unei rulări: citirea locului și comenzile programului mereu, plus ce numește `unelte_permise`
 // al activității. Un nume necunoscut nu dă nimic.
-function pentruRulare(unelte, program) {
+// Cu `rol` și `caz`, agentul scrie și unde scrie orice rulare (§11: „în materialele unui caz … și în caietul lui”):
+// caietul rolului și folderul de materiale al cazului, doar acolo, cu căi față de loc. Fără ele, o activitate fără
+// `scriere-fisiere` îi refuza caietul, deși textul rulării i-l cere (proba S11, 12 nov.).
+function pentruRulare(unelte, program, { rol = null, caz = null } = {}) {
   // Pe Windows, rolul cheamă comenzile prin PowerShell la fel de des ca prin Bash (proba ceasului, 11 nov.): ambele.
   const comenzi = COMENZI_RULARE.flatMap((c) => ['Bash', 'PowerShell'].map((u) => `${u}(node "${program}/${c}":*)`));
-  const lista = ['Read', 'Glob', 'Grep', ...comenzi];
+  const proprii = [...(rol ? [`roluri/${rol}/caiet.md`, `roluri/${rol}/caiet/**`] : []), ...(caz ? [`operational/cazuri/*/${caz}/**`] : [])]
+    .flatMap((p) => [`Edit(${p})`, `Write(${p})`]);
+  const lista = ['Read', 'Glob', 'Grep', ...comenzi, ...proprii];
   for (const x of unelte || []) {
     lista.push(...(FISIERE[x] || []));
     for (const [server, u] of Object.entries(HARTA[x] || {})) if (SERVER_P[server]) lista.push(...u.map((n) => `mcp__${SERVER_P[server]}__${n}`));
