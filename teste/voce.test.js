@@ -84,8 +84,15 @@ test('importul din folder: firele testului nu intră în corpus, rezervele ies, 
   const sursa = path.join(radacina, 'emailuri');
   folderEmailuri(sursa);
   fs.writeFileSync(path.join(radacina, 'categorii.json'), JSON.stringify({ 'magazin.test': 'clienti', 'moara.test': 'furnizori', 'zefir.test': 'echipa' }));
-  const r = JSON.parse(node([path.join(PROGRAM, 'voce.js'), 'importa', sursa, '--adrese', EU, '--categorii', path.join(radacina, 'categorii.json')], personal));
+  fs.writeFileSync(path.join(sursa, 'sora.txt'), `De: ${EU}
+Către: sora@familie.test
+Data: 2026-11-07
+Subiect: duminica
+
+vin duminica la mama, cum se mai simte?`);
+  const r = JSON.parse(node([path.join(PROGRAM, 'voce.js'), 'importa', sursa, '--adrese', EU, '--categorii', path.join(radacina, 'categorii.json'), '--fara', 'familie.test'], personal));
   assert.strictEqual(r.mesaje, 12 * 2 + 4 + 2);
+  assert.strictEqual(r.nu_se_citesc, 1, 'ce a spus omul că nu se citește lipsește cu totul');
   assert.strictEqual(r.ale_lui, 12 + 4 + 1);
   assert.deepStrictEqual(r.rezerve, { 'redirecționat': 1 });
   assert.strictEqual(r.fire, 12, 'toate răspunsurile sunt legate de mesajul primit, prin In-Reply-To sau prin subiect');
@@ -101,6 +108,7 @@ test('importul din folder: firele testului nu intră în corpus, rezervele ies, 
   for (const f of fire.filter((x) => !x.in_esantion)) assert.ok(!corpus.includes(`comanda ${f.raspuns_om.match(/comanda (\d+)/)[1]} pana`), 'un fir al testului a ajuns în corpus');
   assert.doesNotMatch(corpus, /On Mon|> Bună/, 'fără citate');
   assert.match(corpus, /maine incepem la 7/, 'textul lui, necorectat');
+  assert.doesNotMatch(corpus, /mama/);
   assert.strictEqual(execFileSync('git', ['status', '--porcelain'], { cwd: personal, encoding: 'utf8' }).trim(), '', 'corpusul nu intră în Git');
 
   // testul vocii, cap-coadă, prin comandă; rezultatul ajunge în profilul omului

@@ -37,12 +37,12 @@ La ✅ adnotarea devine `(confirmat, AAAA-LL-ZZ)`; la ✏️ rescrii cu cuvintel
 
 **R0. Sursele (cu el, înainte de orice citire).**
 1. Numele și vocea ta: dacă fișa ta are încă personajul pus de program, îl întrebi o dată cum vrea să-ți spună și cum să vorbești; schimbi `personaj`, `voce` și `semneaza` în fișa ta. Poate lăsa cum e.
-2. Sursa de emailuri: conectorul lui de email, dacă e conectat, sau un folder cu emailuri exportate (fișiere `.eml`). Adresele de la care scrie. Ce nu se citește (implicit familia și sănătatea). Ce texte a scris cu ajutor: nu intră în voce.
+2. Sursa de emailuri: conectorul lui de email, dacă e conectat, sau un folder cu emailuri exportate (fișiere `.eml`). Adresele de la care scrie. Ce nu se citește (implicit familia și sănătatea): adresele sau domeniile acelea nu intră deloc în citire. Ce texte a scris cu ajutor: nu intră în voce.
 3. Categoriile de destinatari: le propui tu din domeniile adreselor (clienți, furnizori, echipa, instituții…), el corectează. Le scrii în `.founderos/voce/categorii.json`, ca `{ "adresa sau domeniul": "categoria" }` (local, nu intră în Git).
 4. Costul: la un folder mic, nimic de estimat. La un conector, `voce.js plan --de-la <primul email>` dă eșantionul pe vechime; citești întâi un pilot de 10 și îi spui costul înainte de rest.
 
 **Citirea (fără el).**
-1. Folder: `node <program>/voce.js importa <folder> --adrese <adresele lui> --categorii .founderos/voce/categorii.json`. Conector: doar citire (căutare, citire), după plan; pui fiecare mesaj trimis de el, și pe cel la care a răspuns, ca fișier `.txt` cu antetul `De:`, `Către:`, `Data:`, `Subiect:`, `Id:`, `Răspuns-la:`, în `.founderos/voce/sursa/`, apoi rulezi `importa` pe acel folder.
+1. Folder: `node <program>/voce.js importa <folder> --adrese <adresele lui> --categorii .founderos/voce/categorii.json --fara <adresele sau domeniile care nu se citesc>`. Conector: doar citire (căutare, citire), după plan; pui fiecare mesaj trimis de el, și pe cel la care a răspuns, ca fișier `.txt` cu antetul `De:`, `Către:`, `Data:`, `Subiect:`, `Id:`, `Răspuns-la:`, în `.founderos/voce/sursa/`, apoi rulezi `importa` pe acel folder.
 2. Dacă `importa` spune parole, i le semnalezi imediat.
 3. Citești `.founderos/voce/corpus.md`. **Nu deschizi `quiz/fire.json`**: acolo sunt răspunsurile lui pentru test, pe care nu ai voie să le fi văzut.
 4. Scrii ce ai dedus, cu sursa: `profil.md`, `oameni.md`, `stil-de-lucru.md`, `obiective.md`, `surse.md`; `voce-detaliat.md` (pe categorii, pe situații, cifrele din `amprenta` dată de `importa`, mostre scurte, ce evită), apoi `voce.md`, scos din ea. Apoi reprizele, în lista de confirmări.

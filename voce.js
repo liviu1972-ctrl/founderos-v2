@@ -2,7 +2,7 @@
 'use strict';
 // Vocea omului (S37): sursele citite întâi, testul vocii, rezultatul în profilul din locul personal.
 // Folosire (din orice loc; lucrează în locul personal al omului, sau în cel dat cu --loc):
-//   node voce.js importa <folder cu emailuri> --adrese a@x.ro[,b@y.ro] [--categorii <fisier.json>] [--fire 10]
+//   node voce.js importa <folder cu emailuri> --adrese a@x.ro[,b@y.ro] [--categorii <fisier.json>] [--fara a@z.ro,domeniu.ro] [--fire 10]
 //        citește .eml/.txt/.md, pune local corpusul (textele lui) și firele testului; spune amprenta și parolele găsite
 //   node voce.js plan --de-la AAAA-LL-ZZ [...]      eșantionul pe vechime, pentru citirea printr-un conector (din v1)
 //   node voce.js quiz pregateste [--categorie <c>]  alege 10 fire; asistentul primește doar mesajele primite
@@ -38,10 +38,11 @@ function main(argv) {
     const adrese = String(ia('--adrese') || '').split(',').map((a) => a.trim()).filter(Boolean);
     const fCat = ia('--categorii');
     const fire = ia('--fire');
+    const fara = String(ia('--fara') || '').split(',').map((a) => a.trim()).filter(Boolean);
     const folder = argv[1];
     if (!folder) throw new Error('Folosire: node voce.js importa <folder cu emailuri> --adrese a@x.ro[,b@y.ro]');
     const categorii = fCat ? JSON.parse(fs.readFileSync(fCat, 'utf8')) : {};
-    return json(voce.importa(personal, path.resolve(folder), { adrese, categorii, fire: fire ? Number(fire) : undefined }));
+    return json(voce.importa(personal, path.resolve(folder), { adrese, categorii, fara, fire: fire ? Number(fire) : undefined }));
   }
   if (comanda === 'sterge') return json({ sters: voce.sterge(personal), folder: voce.dirVoce(personal) });
   if (comanda === 'quiz') {

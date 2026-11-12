@@ -132,10 +132,14 @@ function categoria(adresa, categorii = {}) {
 
 // Citește folderul: mesajele omului (după adresele lui) și cele primite; firele sunt răspunsurile lui la un mesaj
 // primit, legate prin In-Reply-To sau, fără el, prin subiect și persoană.
-function citesteFolder(dir, { adrese: aleLui = [], categorii = {} } = {}) {
+// `fara`: adresele sau domeniile care nu se citesc (spuse de om la R0, de exemplu familia): mesajele cu ele lipsesc cu totul.
+function citesteFolder(dir, { adrese: aleLui = [], categorii = {}, fara = [] } = {}) {
   const lui = new Set(aleLui.map((a) => a.toLowerCase()));
+  const oprite = new Set(fara.map((a) => a.toLowerCase()));
+  const oprit = (a) => oprite.has(a) || oprite.has(domeniu(a));
   if (!lui.size) throw new Error('Lipsesc adresele omului (--adrese a@exemplu.ro,b@exemplu.ro): după ele se știe ce a scris el.');
-  const mesaje = fisiere(dir).map((f) => ({ fisier: path.relative(dir, f), ...parseazaEmail(fs.readFileSync(f, 'utf8')) }));
+  const toate = fisiere(dir).map((f) => ({ fisier: path.relative(dir, f), ...parseazaEmail(fs.readFileSync(f, 'utf8')) }));
+  const mesaje = toate.filter((m) => ![m.de, ...m.catre].some(oprit));
   const primite = mesaje.filter((m) => !lui.has(m.de));
   const dupaId = new Map(primite.filter((m) => m.id).map((m) => [m.id, m]));
   const parole = [];
@@ -154,7 +158,7 @@ function citesteFolder(dir, { adrese: aleLui = [], categorii = {} } = {}) {
       primit: parinte ? corpPropriu(parinte.corp) : null,
     });
   }
-  return { mesaje: mesaje.length, primite: primite.length, texte, parole };
+  return { mesaje: mesaje.length, sarite: toate.length - mesaje.length, primite: primite.length, texte, parole };
 }
 
 // ---------------------------------------------------------------- importul în locul personal
@@ -164,8 +168,8 @@ const dirVoce = (personal) => path.join(personal, cale.voceLocal());
 // Pune corpusul și firele în `<personal>/.founderos/voce/`. Firele (răspunsurile lui la un mesaj primit) sunt
 // păstrate pentru test: `fire` dintre ele (implicit 10, cât un calup) nu intră în corpus, ca asistentul să nu le fi
 // văzut când scrie (regula din v1: firele testului sunt din afara eșantionului). Restul firelor intră în corpus.
-function importa(personal, dir, { adrese: aleLui, categorii = {}, fire = q.DIM_CALUP, samanta = 'voce' } = {}) {
-  const r = citesteFolder(dir, { adrese: aleLui, categorii });
+function importa(personal, dir, { adrese: aleLui, categorii = {}, fara = [], fire = q.DIM_CALUP, samanta = 'voce' } = {}) {
+  const r = citesteFolder(dir, { adrese: aleLui, categorii, fara });
   const bune = r.texte.filter((t) => !t.rezerva);
   const cuFir = bune.filter((t) => t.primit && t.primit.trim());
   const rnd = aleator(`${samanta}|fire`);
@@ -185,7 +189,7 @@ function importa(personal, dir, { adrese: aleLui, categorii = {}, fire = q.DIM_C
   const rezerve = {};
   for (const t of r.texte.filter((x) => x.rezerva)) rezerve[t.rezerva] = (rezerve[t.rezerva] || 0) + 1;
   return {
-    mesaje: r.mesaje, primite: r.primite, ale_lui: r.texte.length, rezerve, corpus: corpus.length,
+    mesaje: r.mesaje, nu_se_citesc: r.sarite, primite: r.primite, ale_lui: r.texte.length, rezerve, corpus: corpus.length,
     fire: fir.length, fire_pentru_test: pentruTest.size, amprenta, parole: r.parole,
     fisiere: { corpus: path.join(v, 'corpus.md'), fire: path.join(v, 'quiz', 'fire.json') },
   };
