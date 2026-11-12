@@ -8,6 +8,9 @@
 //                    vine ca loc gol cu întrebarea lui; fiecare piesă spusă „da” la delimitare își aduce părțile
 //   nou <id> --fel conector --forma cont|propriu [--nume "…"]
 //                    conectorul nou, din `reteta/schelet/conector/` (și `conector-propriu/`, la cel cu server făcut de noi)
+//   nou <id> --fel interfata [--de-la baza|<id>] [--nume "…"]
+//                    interfața nouă (§13), din `reteta/schelet/interfata/` și pagina cu testele interfeței de la care
+//                    pornește: implicit cea de bază, a programului
 //   verifica [<id>…] [--json]
 //                    ce lipsește sau iese din structură; fără id, toate pachetele locului (după o schimbare a rețetei)
 //   publica <id>     verificarea trece, folderul pachetului se comite și versiunea primește tagul `<id>-<versiune>`;
@@ -24,7 +27,7 @@ const { parseaza } = require('./nucleu/yaml');
 function argumente(argv) {
   const a = { _: [] };
   for (let i = 0; i < argv.length; i++) {
-    if (['--piese', '--nume', '--loc', '--fel', '--forma'].includes(argv[i])) a[argv[i].slice(2)] = argv[++i];
+    if (['--piese', '--nume', '--loc', '--fel', '--forma', '--de-la'].includes(argv[i])) a[argv[i].slice(2)] = argv[++i];
     else if (argv[i].startsWith('--')) a[argv[i].slice(2)] = true;
     else a._.push(argv[i]);
   }
@@ -46,7 +49,7 @@ function main() {
   if (comanda === 'nou') {
     const [id] = rest;
     const piese = String(a.piese || '').split(',').map((x) => x.trim()).filter(Boolean);
-    const r = P.nou(loc, id, { piese, nume: a.nume || '', fel: a.fel || 'rol', forma: a.forma || 'cont' });
+    const r = P.nou(loc, id, { piese, nume: a.nume || '', fel: a.fel || 'rol', forma: a.forma || 'cont', deLa: a['de-la'] || null });
     console.log(`Pachetul „${id}” e făcut din schelet: ${path.relative(loc, r.dir)} (${r.fisiere.length} fișiere${r.formulare.length ? `; formulare: ${r.formulare.join(', ')}` : ''}).`);
     console.log('Locurile goale („[de completat: …]”) sunt întrebările rețetei; `node pachet.js verifica` le arată pe toate.');
     return 0;
@@ -75,7 +78,7 @@ function main() {
       return { id, fel: P.felul(dir), versiune: String(d.versiune || ''), publicata: v[v.length - 1] || null, reteta: Number(d.reteta || 0), reteta_locului: c.reteta, piese: d.piese || [], capacitati: d.capacitati || [] };
     });
     if (a.json) console.log(JSON.stringify(rand, null, 1));
-    else for (const r of rand) console.log(`${r.fel === 'conector' ? `conector ${r.id} (${[].concat(r.capacitati).join(', ')})` : r.id}: în lucru ${r.versiune}, publicată ${r.publicata || 'niciuna'}; rețeta ${r.reteta}${r.reteta < r.reteta_locului ? ` (rețeta e la ${r.reteta_locului})` : ''}${r.fel === 'conector' ? '' : `; piese: ${[].concat(r.piese).join(', ') || 'niciuna'}`}`);
+    else for (const r of rand) console.log(`${r.fel === 'conector' ? `conector ${r.id} (${[].concat(r.capacitati).join(', ')})` : r.fel === 'interfata' ? `interfața ${r.id}` : r.id}: în lucru ${r.versiune}, publicată ${r.publicata || 'niciuna'}; rețeta ${r.reteta}${r.reteta < r.reteta_locului ? ` (rețeta e la ${r.reteta_locului})` : ''}${r.fel === 'rol' ? `; piese: ${[].concat(r.piese).join(', ') || 'niciuna'}` : ''}`);
     return 0;
   }
   throw new Error('Folosire: node pachet.js nou|verifica|publica|lista … (vezi capul fișierului)');

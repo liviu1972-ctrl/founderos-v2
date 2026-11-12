@@ -118,7 +118,10 @@ function verifica(dirPachet, { instalare = true, conventii = {} } = {}) {
       for (const u of Object.values(actiuni).flatMap(lista).filter((x) => !pe.includes(x))) pb('actiuni.yaml', `unealta „${u}” nu e a serverului (are: ${pe.join(', ') || 'niciuna'})`);
     } catch (e) { pb('server/server.js', e.message); }
     if (toate.some((r) => /^teste\/[^/]+\.test\.js$/.test(r))) {
-      const t = spawnSync(process.execPath, ['--test', ...toate.filter((r) => /^teste\/[^/]+\.test\.js$/.test(r))], { cwd: dir, encoding: 'utf8', timeout: 120000, windowsHide: true });
+      // fără NODE_TEST_CONTEXT: pornită dintr-un test, verificarea ar raporta testelor de afară și ar ieși mereu cu 0
+      const env = { ...process.env };
+      delete env.NODE_TEST_CONTEXT;
+      const t = spawnSync(process.execPath, ['--test', ...toate.filter((r) => /^teste\/[^/]+\.test\.js$/.test(r))], { cwd: dir, encoding: 'utf8', timeout: 120000, windowsHide: true, env });
       if (t.status !== 0) pb('teste/', `testele nu trec: ${String(t.stdout || t.stderr || '').split('\n').filter((r) => /^not ok|Error|assert/i.test(r)).slice(0, 3).join(' | ') || `cod ${t.status}`}`);
     }
   }

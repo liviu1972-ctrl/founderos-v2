@@ -1,0 +1,156 @@
+#!/usr/bin/env node
+'use strict';
+// Interfața unei organizații (§13): serverul local al contractului și interfața instalată. Pachetele de interfață se
+// fac și se publică în locul pachetelor, cu `pachet.js` (felul `interfata`); aici se pornesc și se instalează.
+//
+//   porneste [--loc <org>] [--port 3230] [--deschide]
+//                       serverul pe 127.0.0.1, cu interfața organizației (cea din loc.yaml, altfel cea de bază);
+//                       rămâne pornit cât e deschisă fereastra. Cu --deschide, deschide și browserul
+//   opreste [--port 3230]
+//                       oprește serverul pornit pe acest calculator pe portul dat
+//   stare               ce servere de interfață merg pe acest calculator
+//   instaleaza <id> [--sursa <locul pachetelor>] [--loc <org>]
+//                       interfața, din ultima versiune publicată, în `<org>/interfata/`, declarată în loc.yaml
+//   scoate [--loc <org>]
+//                       organizația revine la interfața de bază
+//
+// Locul e folderul curent sau `--loc <cale>`.
+
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const http = require('http');
+const { spawn } = require('child_process');
+const S = require('./nucleu/server-interfata');
+const I = require('./nucleu/interfete');
+const { radacina } = require('./nucleu/structura');
+
+const VALORI = ['--loc', '--port', '--sursa'];
+function argumente(argv) {
+  const a = { _: [] };
+  for (let i = 0; i < argv.length; i++) {
+    if (VALORI.includes(argv[i])) a[argv[i].slice(2)] = argv[++i];
+    else if (argv[i].startsWith('--')) a[argv[i].slice(2)] = true;
+    else a._.push(argv[i]);
+  }
+  if (a.port !== undefined) {
+    a.port = Number(a.port);
+    if (!Number.isInteger(a.port) || a.port < 1024 || a.port > 65535) throw new Error('--port e un număr între 1024 și 65535.');
+  }
+  return a;
+}
+
+// Starea serverelor pornite: pid-ul, portul și locul, pe calculatorul omului, în afara locurilor (fără nicio cheie).
+const DIR_STARE = () => (process.env.FOUNDEROS_STARE ? path.resolve(process.env.FOUNDEROS_STARE)
+  : process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, 'founderOS', 'interfata') : path.join(os.tmpdir(), 'founderos-interfata'));
+const fisierStare = (port) => path.join(DIR_STARE(), `${port}.json`);
+
+// Deschiderea browserului, din v1 (`tools/punte.js`, testele din `tests/punte-pornire.test.js`): pe Windows,
+// PowerShell -Command lipește argumentele în textul comenzii și nu umple $args, deci adresa intră într-o singură
+// comandă codată. Lansatorul rămâne legat până spune rezultatul; un PowerShell detașat poate ieși „cu succes” fără browser.
+function comandaBrowser(url, platforma = process.platform) {
+  if (platforma !== 'win32') return { comanda: platforma === 'darwin' ? 'open' : 'xdg-open', args: [url] };
+  const script = `$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; Start-Process -FilePath '${url.replace(/'/g, "''")}'`;
+  return { comanda: 'powershell.exe', args: ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')] };
+}
+function deschideBrowser(url, { lanseaza = spawn, timeoutMs = 10000 } = {}) {
+  const c = comandaBrowser(url);
+  return new Promise((rezolva, respinge) => {
+    let copil;
+    let ceas;
+    let gata = false;
+    const fin = (e) => { if (gata) return; gata = true; clearTimeout(ceas); if (e) respinge(e); else rezolva(); };
+    const esec = (motiv) => new Error(`Browserul nu s-a putut deschide automat${motiv ? ` (${motiv})` : ''}.`);
+    try { copil = lanseaza(c.comanda, c.args, { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] }); } catch { fin(esec()); return; }
+    if (copil.stderr) copil.stderr.resume();
+    copil.once('error', () => fin(esec()));
+    copil.once('close', (cod) => fin(cod === 0 ? null : esec(`cod ${cod}`)));
+    ceas = setTimeout(() => { fin(esec('timp depășit')); copil.kill(); }, timeoutMs);
+  });
+}
+
+async function porneste(a, { deschide = deschideBrowser, scrie = (t) => process.stdout.write(t) } = {}) {
+  const loc = path.resolve(a.loc || process.cwd());
+  const port = a.port || S.PORT;
+  const serv = S.creeazaServer({ loc, port });
+  let url;
+  try { url = await serv.porneste(); } catch (e) {
+    if (e.code !== 'EADDRINUSE') throw e;
+    if (await S.verificaInstanta({ loc, port })) {
+      url = `http://127.0.0.1:${port}/`;
+      if (a.deschide) await deschide(url);
+      scrie(`Interfața acestui loc merge deja: ${url}${a.deschide ? '\nAm deschis-o în browser.' : ''}\n`);
+      return { existent: true, url };
+    }
+    throw new Error(`Portul ${port} e ocupat de alt serviciu sau de interfața altui loc. Pornește cu alt port (--port ${port + 1}) sau oprește-l pe cel de acum (node interfata.js opreste --port ${port}).`);
+  }
+  fs.mkdirSync(DIR_STARE(), { recursive: true });
+  fs.writeFileSync(fisierStare(serv.port), JSON.stringify({ pid: process.pid, port: serv.port, loc, la: new Date().toISOString() }, null, 2));
+  const curata = () => { try { const s = JSON.parse(fs.readFileSync(fisierStare(serv.port), 'utf8')); if (s.pid === process.pid) fs.rmSync(fisierStare(serv.port), { force: true }); } catch { /* deja plecat */ } };
+  scrie([
+    `Interfața „${serv.interfata.nume}” (${serv.interfata.id} ${serv.interfata.versiune}) pentru ${path.basename(loc)}: ${url}`,
+    `Omul de la calculator: ${serv.om}. Tot ce se scrie din interfață se scrie în numele lui.`,
+    'Serverul ascultă doar pe acest calculator (127.0.0.1). Rămâne pornit cât e deschisă fereastra; se oprește cu Ctrl+C sau cu: node interfata.js opreste',
+    '',
+  ].join('\n'));
+  if (a.deschide) { try { await deschide(url); } catch (e) { await serv.opreste(); curata(); throw e; } }
+  const inchide = async () => { await serv.opreste(); curata(); process.exit(0); };
+  process.once('SIGINT', inchide);
+  process.once('SIGTERM', inchide);
+  return { serv, url, curata };
+}
+
+async function opreste(a, scrie = (t) => process.stdout.write(t)) {
+  const port = a.port || S.PORT;
+  let s;
+  try { s = JSON.parse(fs.readFileSync(fisierStare(port), 'utf8')); } catch { throw new Error(`Pe portul ${port} nu e niciun server de interfață pornit de pe acest calculator.`); }
+  if (!(await S.verificaInstanta({ loc: s.loc, port }))) { fs.rmSync(fisierStare(port), { force: true }); scrie(`Serverul de pe portul ${port} nu mai mergea.\n`); return 0; }
+  process.kill(s.pid);
+  fs.rmSync(fisierStare(port), { force: true });
+  scrie(`Am oprit interfața lui ${path.basename(s.loc)} (portul ${port}).\n`);
+  return 0;
+}
+
+async function stare(scrie = (t) => process.stdout.write(t)) {
+  const dir = DIR_STARE();
+  const toate = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /^\d+\.json$/.test(f)) : [];
+  let n = 0;
+  for (const f of toate) {
+    let s;
+    try { s = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); } catch { continue; }
+    if (await S.verificaInstanta({ loc: s.loc, port: s.port })) { n++; scrie(`merge  http://127.0.0.1:${s.port}/  ${s.loc}\n`); } else fs.rmSync(path.join(dir, f), { force: true });
+  }
+  if (!n) scrie('Niciun server de interfață nu merge pe acest calculator.\n');
+  return 0;
+}
+
+async function main(argv = process.argv.slice(2)) {
+  const a = argumente(argv);
+  const [comanda, x] = a._;
+  const loc = path.resolve(a.loc || process.cwd());
+  if (comanda === 'porneste') { await porneste(a); return null; }
+  if (comanda === 'opreste') return opreste(a);
+  if (comanda === 'stare') return stare();
+  if (comanda === 'instaleaza') {
+    if (!x) throw new Error('Folosire: node interfata.js instaleaza <id> [--sursa <locul pachetelor>] [--loc <org>]');
+    const sursa = path.resolve(a.sursa || path.join(radacina(loc), 'organizatii', 'pachete'));
+    const dirPachet = fs.existsSync(path.join(x, 'pachet.yaml')) ? path.resolve(x) : path.join(sursa, 'interfete', x);
+    if (!fs.existsSync(path.join(dirPachet, 'pachet.yaml'))) throw new Error(`Interfața „${x}” nu e în ${path.join(sursa, 'interfete')}.`);
+    const p = I.instaleaza({ pachet: dirPachet, loc });
+    console.log(`Interfața „${p.nume}” ${p.versiune} e instalată în ${path.join(loc, 'interfata')} și declarată în loc.yaml. O vezi cu: node interfata.js porneste --loc "${loc}" --deschide`);
+    return 0;
+  }
+  if (comanda === 'scoate') {
+    const fosta = I.scoate(loc);
+    console.log(fosta ? `Interfața „${fosta}” a plecat; ${path.basename(loc)} folosește din nou interfața de bază.` : `${path.basename(loc)} folosea deja interfața de bază.`);
+    return 0;
+  }
+  console.log(fs.readFileSync(__filename, 'utf8').split('\n').filter((r) => r.startsWith('//')).slice(0, 15).map((r) => r.slice(3)).join('\n'));
+  return comanda ? 1 : 0;
+}
+
+if (require.main === module) {
+  main().then((r) => { if (r !== null) process.exit(r); }).catch((e) => { console.error(`interfata: ${e.message}`); process.exit(1); });
+}
+
+module.exports = { main, argumente, porneste, opreste, comandaBrowser, deschideBrowser, DIR_STARE };
