@@ -5,10 +5,11 @@
 //
 //   stare [--json]          conectorii cunoscuți (ai programului și ai omului), conectați sau nu, și, într-un loc,
 //                           capacitățile cerute de rolurile lui care lipsesc, cu pașii de conectare
-//   instaleaza <id> [--sursa <locul pachetelor>] [--organizatie <loc>] [--fara-inregistrare]
+//   instaleaza <id> [--sursa <locul pachetelor>] [--organizatie <loc>] [--fara-inregistrare] [--fara-dependente]
 //                           conectorul, din ultima versiune publicată, în locul personal (`conectori/<id>/`); unul
 //                           propriu se înregistrează ca server MCP de utilizator; unul al organizației se declară
-//                           acolo ca un cont de serviciu
+//                           acolo ca un cont de serviciu; unul cu `dependente_la_om: lock` primește biblioteca în
+//                           profilul omului (`npm ci --ignore-scripts`, spus înainte)
 //   scoate <id> [--organizatie <loc>] [--fara-inregistrare]
 //                           conectorul instalat pleacă din locul personal și din aplicație; cu --organizatie,
 //                           și declarația contului de serviciu din loc.yaml al organizației
@@ -103,6 +104,11 @@ function main() {
         console.log(`Serverul „${p.server}” e înregistrat la nivel de utilizator: merge în orice loc, din sesiunea următoare.`);
       }
       if (p.chei.length) console.log(`Cheile lui stau în ${path.join(personal, '.env')} (în afara Git): ${p.chei.map((k) => `${k}=…`).join(', ')}. Le scrie omul, nu sesiunea.`);
+      // excepția de la §18 (pachetul 18): biblioteca la om, spus înainte, apoi `npm ci --ignore-scripts`
+      if (p.dependente && !a['fara-dependente']) {
+        console.log(C.ceFaceDependente(p, C.dirDependente(p.id)));
+        console.log(`Biblioteca e instalată în ${C.instaleazaDependente(p)}.`);
+      } else if (p.dependente) console.log(`Biblioteca nu e instalată (--fara-dependente): fără ea, serverul pornește, dar nu se poate conecta.`);
     }
     if (p.al === 'organizatie') console.log(`E al organizației: declarat ca un cont de serviciu în ${path.join(a.organizatie, 'loc.yaml')} (§10).`);
     console.log(`Pașii omului: ${path.join(p.dir, 'instalare.md')}. Regulile lui de acord intră în fiecare loc la sesiunea următoare.`);

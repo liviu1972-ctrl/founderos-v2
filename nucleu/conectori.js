@@ -36,6 +36,7 @@ function citeste(dir) {
     id: String(p.id || path.basename(dir)), dir, forma, nume: String(p.nume || p.id || ''), versiune: String(p.versiune || ''),
     capacitati: lista(p.capacitati), al: String(p.al || 'om'), cont: p.cont ? String(p.cont) : null,
     server: forma === 'propriu' ? String(p.server || '') : serverulContului(p.cont), chei: lista(p.chei), actiuni,
+    dependente: p.dependente_la_om ? String(p.dependente_la_om) : null,
     // uneltele serverului, aflate la instalare (doar la cel propriu): cele fără acțiune merg la „întreabă”
     unelte: instalat && Array.isArray(instalat.unelte) ? instalat.unelte.map(String) : null, instalat,
   };
@@ -142,7 +143,9 @@ function textLipsa(lipsa, program) {
 
 // ---------- Serverul unui conector propriu ----------
 
-const CHEI_SISTEM = ['PATH', 'Path', 'SYSTEMROOT', 'SystemRoot', 'TEMP', 'TMP', 'HOME', 'USERPROFILE', 'APPDATA', 'LOCALAPPDATA', 'COMSPEC', 'PATHEXT', 'WINDIR'];
+// Locurile programelor (ProgramFiles…) le cere un conector care pornește un program al calculatorului (WhatsApp: Chrome).
+const CHEI_SISTEM = ['PATH', 'Path', 'SYSTEMROOT', 'SystemRoot', 'TEMP', 'TMP', 'HOME', 'USERPROFILE', 'APPDATA', 'LOCALAPPDATA', 'COMSPEC', 'PATHEXT', 'WINDIR',
+  'ProgramFiles', 'ProgramFiles(x86)', 'ProgramW6432', 'PROGRAMFILES'];
 
 // `.env`: rânduri `CHEIE=valoare`, fără ghilimele obligatorii; comentariile și rândurile goale se sar.
 function citesteEnv(p) {
@@ -163,6 +166,8 @@ function mediuServer(dirInstalat, env = process.env) {
   const chei = citesteEnv(path.join(personal, '.env'));
   const m = Object.fromEntries(CHEI_SISTEM.filter((k) => env[k] !== undefined).map((k) => [k, env[k]]));
   for (const k of p.chei) if (chei[k] !== undefined) m[k] = chei[k];
+  // un conector cu biblioteca la om află folderul ei de aici, nu îl ghicește
+  if (p.dependente) m.FOUNDEROS_DEPENDENTE = dirDependente(p.id, env);
   return m;
 }
 
@@ -221,6 +226,35 @@ function instaleaza({ pachet, personal, organizatie = null, om = null, azi = new
   return { ...citeste(tinta), versiune, unelte };
 }
 
+// ---------- Dependențele la om (excepția de la §18, pachetul 18) ----------
+
+// Folderul în care stă biblioteca unui conector cu `dependente_la_om: lock`: în profilul omului, în afara programului și
+// a Git (`%USERPROFILE%\.founderos\v2\<id>\_lib`). Serverul conectorului o încarcă de acolo, cu `createRequire`.
+const dirDependente = (id, env = process.env) => path.join(env.FOUNDEROS_DEPENDENTE_DIR ? path.resolve(env.FOUNDEROS_DEPENDENTE_DIR) : path.join(os.homedir(), '.founderos', 'v2'), id, '_lib');
+
+// npm-ul care vine cu Node, rulat direct de Node (fără shell), ca în v1 (`tools/whatsapp.js`); altfel, `npm` din PATH.
+function npm(args, cwd) {
+  const cli = path.join(path.dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js');
+  const [prog, inainte] = fs.existsSync(cli) ? [process.execPath, [cli]] : ['npm', []];
+  return spawnSync(prog, [...inainte, ...args], { cwd, encoding: 'utf8', windowsHide: true, timeout: 600000,
+    env: { ...process.env, PUPPETEER_SKIP_DOWNLOAD: '1', PUPPETEER_SKIP_CHROMIUM_DOWNLOAD: '1' } });
+}
+
+// Ce face instalarea dependențelor, spus omului înainte (pachetul 18, punctul 2).
+const ceFaceDependente = (p, dir) => `Conectorul „${p.id}” are o bibliotecă npm, cu versiunile fixate în pachet (excepția de la §18, hotărâtă de Liviu). O instalez în ${dir}, în afara programului și a Git, cu \`npm ci --ignore-scripts\`: exact pachetele din package-lock.json, verificate după amprentă, fără scripturile lor de instalare și fără niciun browser descărcat. Programul rămâne fără dependențe.`;
+
+// `npm ci --ignore-scripts` în folderul de la om, din `package.json` și `package-lock.json` ale pachetului instalat.
+// `ruleaza` se poate da în teste. Întoarce folderul.
+function instaleazaDependente(p, { env = process.env, ruleaza = npm } = {}) {
+  if (p.dependente !== 'lock') return null;
+  const dir = dirDependente(p.id, env);
+  fs.mkdirSync(dir, { recursive: true });
+  for (const f of ['package.json', 'package-lock.json']) fs.copyFileSync(path.join(p.dir, f), path.join(dir, f));
+  const r = ruleaza(['ci', '--ignore-scripts', '--no-audit', '--no-fund'], dir);
+  if (r.error || r.status !== 0) throw new Error(`npm ci n-a mers în ${dir}: ${String(r.error ? r.error.message : r.stderr || r.stdout).trim().slice(-600)}`);
+  return dir;
+}
+
 // Contul de serviciu declarat în organizație (§10): ce conector, pe calculatorul cărui om stă cheia, de când.
 function declaraContul(organizatie, p, om, azi) {
   const f = path.join(organizatie, 'loc.yaml');
@@ -256,4 +290,5 @@ module.exports = {
   reguli, nenumite, pentruRulare, neclasificate, trimiteInAfara,
   configClaude, conectat, capacitatiLipsa, textLipsa,
   citesteEnv, mediuServer, listeazaUnelte, comandaServer, instaleaza, retrageContul,
+  dirDependente, ceFaceDependente, instaleazaDependente,
 };

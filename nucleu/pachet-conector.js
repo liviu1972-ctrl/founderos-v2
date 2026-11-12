@@ -31,6 +31,29 @@ function fisiere(dir, baza = dir) {
 }
 const lista = (v) => (Array.isArray(v) ? v.map(String) : v ? [String(v)] : []);
 
+// `dependente_la_om: lock`: doar cu `package.json` (versiuni exacte, fără scripturi) și `package-lock.json` fixat (fiecare
+// pachet cu `resolved` și `integrity`, aceleași dependențe ca în `package.json`). Problemele, ca { cale, problema }.
+function dependenteLaOm(dir, p) {
+  if (String(p.dependente_la_om) !== 'lock') return [{ cale: 'pachet.yaml', problema: `dependente_la_om („${p.dependente_la_om}”): singura valoare e „lock”` }];
+  const r = [];
+  const json = (rel) => { try { return JSON.parse(fs.readFileSync(path.join(dir, rel), 'utf8')); } catch { return null; } };
+  const pj = json('package.json');
+  const lock = json('package-lock.json');
+  if (!pj) r.push({ cale: 'package.json', problema: 'lipsește sau nu e JSON: dependente_la_om: lock cere package.json în rădăcina pachetului' });
+  if (!lock) r.push({ cale: 'package-lock.json', problema: 'lipsește sau nu e JSON: dependente_la_om: lock cere lock-ul fixat în pachet' });
+  if (!pj || !lock) return r;
+  const dep = pj.dependencies || {};
+  if (!Object.keys(dep).length) r.push({ cale: 'package.json', problema: 'nu are nicio dependență: atunci nu e nevoie de dependente_la_om' });
+  for (const [k, v] of Object.entries(dep)) if (!/^\d+\.\d+\.\d+$/.test(String(v))) r.push({ cale: 'package.json', problema: `„${k}”: „${v}” nu e o versiune exactă` });
+  for (const k of ['devDependencies', 'optionalDependencies', 'scripts']) if (pj[k] && Object.keys(pj[k]).length) r.push({ cale: 'package.json', problema: `„${k}” nu are ce căuta la un conector` });
+  const pachete = lock.packages || {};
+  if (!(Number(lock.lockfileVersion) >= 2) || !pachete['']) r.push({ cale: 'package-lock.json', problema: 'lockfileVersion 2 sau 3, cu rădăcina pachetului (npm 7+)' });
+  else if (JSON.stringify(pachete[''].dependencies || {}) !== JSON.stringify(dep)) r.push({ cale: 'package-lock.json', problema: 'dependențele nu sunt aceleași ca în package.json: lock-ul se face din nou' });
+  const nefixate = Object.entries(pachete).filter(([k, v]) => k && !v.link && (!v.resolved || !v.integrity)).map(([k]) => k);
+  if (nefixate.length) r.push({ cale: 'package-lock.json', problema: `${nefixate.length} pachete fără resolved și integrity (primul: ${nefixate[0]})` });
+  return r;
+}
+
 function verifica(dirPachet, { instalare = true, conventii = {} } = {}) {
   const dir = path.resolve(dirPachet);
   const probleme = [];
@@ -71,11 +94,21 @@ function verifica(dirPachet, { instalare = true, conventii = {} } = {}) {
     for (const k of lista(p.chei).filter((x) => !CHEIE.test(x))) pb('pachet.yaml', `cheia „${k}” nu are forma NUME_MARE`);
     if (!exista('server/server.js')) pb('server/server.js', 'lipsește: serverul conectorului');
     if (!toate.some((r) => /^teste\/[^/]+\.test\.js$/.test(r))) pb('teste/', 'nu are niciun test (`teste/*.test.js`): serverul pe un API simulat, cu o cheie-capcană');
-    for (const rel of toate.filter((r) => /(^|\/)(package\.json|package-lock\.json|node_modules\/)/.test(r))) { pb(rel, 'un conector propriu nu are dependențe npm'); break; }
+    // Excepția de la §18 (pachetul 18): `dependente_la_om: lock` lasă `package.json` și `package-lock.json` în rădăcina
+    // pachetului, cu versiuni fixate; biblioteca se instalează la om, în afara programului și a Git, și se încarcă din
+    // folderul ei cu `createRequire`. Un `require` direct al unui modul din afara lui Node rămâne refuzat.
+    const laOm = p.dependente_la_om != null;
+    if (laOm) for (const x of dependenteLaOm(dir, p)) pb(x.cale, x.problema);
+    const radacina = (r) => r === 'package.json' || r === 'package-lock.json';
+    for (const rel of toate.filter((r) => /(^|\/)node_modules\//.test(r) || (/(^|\/)(package\.json|package-lock\.json)$/.test(r) && !(laOm && radacina(r))))) {
+      pb(rel, laOm ? 'dependențele stau doar în rădăcina pachetului (package.json, package-lock.json), fără node_modules' : 'un conector propriu nu are dependențe npm (excepția, hotărâtă de Liviu: `dependente_la_om: lock`)');
+      break;
+    }
     for (const rel of toate.filter((r) => /\.(c|m)?js$/.test(r))) {
-      for (const m of text(rel).matchAll(/\brequire\(\s*['"]([^'"]+)['"]\s*\)|\bfrom\s+['"]([^'"]+)['"]/g)) {
+      // `window.require(…)` e codul paginii unui browser, nu al lui Node: un apel de metodă nu se socotește
+      for (const m of text(rel).matchAll(/(?<![.\w$])require\(\s*['"]([^'"]+)['"]\s*\)|\bfrom\s+['"]([^'"]+)['"]/g)) {
         const mod = m[1] || m[2];
-        if (!mod.startsWith('.') && !BUILTIN.has(mod)) pb(rel, `folosește „${mod}”, care nu e al lui Node: un conector propriu nu are dependențe npm`);
+        if (!mod.startsWith('.') && !BUILTIN.has(mod)) pb(rel, `folosește „${mod}”, care nu e al lui Node: un conector propriu nu are dependențe npm${laOm ? '; biblioteca de la om se încarcă cu createRequire, din folderul ei' : ''}`);
       }
     }
   } else if (toate.some((r) => r.startsWith('teste/'))) pb('teste/', 'testele sunt ale serverului unui conector propriu');
@@ -128,4 +161,4 @@ function verifica(dirPachet, { instalare = true, conventii = {} } = {}) {
   return probleme;
 }
 
-module.exports = { verifica };
+module.exports = { verifica, dependenteLaOm };

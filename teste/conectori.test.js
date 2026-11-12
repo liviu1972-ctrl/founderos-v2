@@ -127,7 +127,7 @@ test('verifica: conectorul propriu trece; ce iese din structură se spune', () =
     'actiuni.yaml: „get_and_delete_order” stă la „citeste-comenzi”, dar după nume e o ștergere',
     'actiuni.yaml: unealta „get_order” stă la două acțiuni (citeste-comenzi, scrie-comenzi)',
     'server/ajutor.js: folosește „lodash”, care nu e al lui Node: un conector propriu nu are dependențe npm',
-    'package.json: un conector propriu nu are dependențe npm',
+    'package.json: un conector propriu nu are dependențe npm (excepția, hotărâtă de Liviu: `dependente_la_om: lock`)',
   ]) assert.ok(pr.includes(x), `${x}\n${pr.join('\n')}`);
   fs.rmSync(path.join(dir, 'server', 'ajutor.js'));
   fs.rmSync(path.join(dir, 'package.json'));
@@ -331,4 +331,43 @@ test('acțiunile unui conector instalat pe care drepturile nu le numesc: citiril
   assert.ok(!p.ask.includes('mcp__registru__list_orders'));
   // un conector al programului nu e „instalat”: acțiunile lui nenumite trec ca înainte
   assert.deepStrictEqual(C.nenumite({}, C.alProgramului()), []);
+});
+
+test('dependente_la_om: lock: verifica primește package.json doar cu lock-ul fixat; instalarea la om, în afara programului (pachetul 18)', () => {
+  const loc = locPachete();
+  const dir = path.join(loc, 'conectori', 'registru');
+  const V = require('../nucleu/pachet-conector');
+  const scrieJ = (rel, o) => fs.writeFileSync(path.join(dir, rel), JSON.stringify(o));
+  const pj = { name: 'x', private: true, dependencies: { 'lib-x': '1.2.3' } };
+  const lock = { name: 'x', lockfileVersion: 3, requires: true, packages: { '': { name: 'x', dependencies: { 'lib-x': '1.2.3' } }, 'node_modules/lib-x': { version: '1.2.3', resolved: 'https://registry.npmjs.org/lib-x/-/lib-x-1.2.3.tgz', integrity: 'sha512-abc' } } };
+  scrieJ('package.json', pj);
+  assert.ok(V.verifica(dir, { instalare: false }).some((x) => /^package\.json: un conector propriu nu are dependențe npm/.test(x)), 'fără câmp, refuzat ca înainte');
+  fs.appendFileSync(path.join(dir, 'pachet.yaml'), 'dependente_la_om: lock\n');
+  assert.ok(V.verifica(dir, { instalare: false }).some((x) => /package-lock\.json: lipsește/.test(x)), 'fără lock, refuzat');
+  scrieJ('package-lock.json', lock);
+  assert.deepStrictEqual(V.verifica(dir, { instalare: false }), [], 'cu lock-ul fixat trece');
+  scrieJ('package.json', { ...pj, dependencies: { 'lib-x': '^1.2.3' } });
+  assert.ok(V.verifica(dir, { instalare: false }).some((x) => /nu e o versiune exactă/.test(x)));
+  scrieJ('package.json', pj);
+  scrieJ('package-lock.json', { ...lock, packages: { ...lock.packages, 'node_modules/lib-x': { version: '1.2.3' } } });
+  assert.ok(V.verifica(dir, { instalare: false }).some((x) => /fără resolved și integrity/.test(x)));
+  scrieJ('package-lock.json', lock);
+  fs.writeFileSync(path.join(dir, 'server', 'alt.js'), "const x = require('lib-x');\n");
+  assert.ok(V.verifica(dir, { instalare: false }).some((x) => /folosește „lib-x”.*createRequire/.test(x)), 'require direct: refuzat și cu excepția');
+  fs.rmSync(path.join(dir, 'server', 'alt.js'));
+  // instalarea la om: spusă înainte, npm ci --ignore-scripts în profilul omului, nu în program
+  publica(dir);
+  const { personal } = asezare();
+  const p = C.instaleaza({ pachet: dir, personal });
+  assert.strictEqual(p.dependente, 'lock');
+  const env = { FOUNDEROS_DEPENDENTE_DIR: temp('fos-profil-') };
+  const cereri = [];
+  const lib = C.instaleazaDependente(p, { env, ruleaza: (args, cwd) => { cereri.push({ args, cwd }); return { status: 0 }; } });
+  assert.strictEqual(lib, path.join(env.FOUNDEROS_DEPENDENTE_DIR, 'registru', '_lib'));
+  assert.deepStrictEqual(cereri, [{ args: ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], cwd: lib }]);
+  assert.ok(fs.existsSync(path.join(lib, 'package-lock.json')));
+  assert.match(C.ceFaceDependente(p, lib), /npm ci --ignore-scripts/);
+  assert.throws(() => C.instaleazaDependente(p, { env, ruleaza: () => ({ status: 1, stderr: 'EINTEGRITY' }) }), /npm ci n-a mers.*EINTEGRITY/);
+  assert.strictEqual(C.mediuServer(path.join(personal, 'conectori', 'registru'), { ...process.env, ...env }).FOUNDEROS_DEPENDENTE, lib, 'serverul află folderul de la lansator');
+  assert.strictEqual(C.instaleazaDependente({ ...p, dependente: null }), null);
 });
