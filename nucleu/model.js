@@ -503,7 +503,7 @@ function hartaOrganizatiei(loc) {
   // Macroprocesele se văd mereu, și într-un loc fără procese, ca sesiunea să le spună la „ce e locul acesta” (12 nov.)
   const mp = macroprocese(loc);
   if (!operational.length && !crestere.length && !mp.length) return '';
-  const antet = `# ${felulLocului(loc) === 'personal' ? 'Harta spațiului personal' : 'Harta organizației'}\n\nFăcută din procese și proiecte la pornirea fiecărei sesiuni; nu se editează aici.${mp.length ? `\n\nMacroprocesele: ${mp.map((m) => peRand(m.titlu)).join(', ')}.` : ''}`;
+  const antet = `# ${felulLocului(loc) === 'personal' ? 'Harta spațiului personal' : 'Harta organizației'}\n\nFăcută din procese și proiecte la pornirea fiecărei sesiuni; nu se editează aici.${mp.length ? `\n\nMacroprocesele organizației (${mp.length}): ${mp.map((m) => peRand(m.titlu)).join(', ')}. Când omul întreabă ce e locul, le spui și pe ele.` : ''}`;
   if (!operational.length && !crestere.length) return `${antet}\n\nNu are încă procese sau proiecte active.\n`;
   // Sistemul de Creștere își păstrează o parte din loc, oricât de multe ar fi procesele.
   const lungime = (grupuri) => grupuri.reduce((n, g) => n + g.titlu.length + 7 + g.randuri.reduce((m, r) => m + r.length + 1, 0), 30);

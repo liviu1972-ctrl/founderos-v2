@@ -166,7 +166,7 @@ test('harta organizației: are macroprocesele și într-un loc gol, apoi procese
   const claude = () => fs.readFileSync(path.join(loc, 'CLAUDE.md'), 'utf8');
   // un loc gol are doar cele patru macroprocese din șablon: harta le spune (12 nov.: „ce e locul acesta” le vede)
   assert.strictEqual(scrieHartaOrganizatiei(loc), true);
-  assert.match(fs.readFileSync(harta, 'utf8'), /Macroprocesele: .*\n\nNu are încă procese sau proiecte active\.\n$/);
+  assert.match(fs.readFileSync(harta, 'utf8'), /Macroprocesele organizației \(4\): .*Când omul întreabă ce e locul, le spui și pe ele\.\n\nNu are încă procese sau proiecte active\.\n$/);
 
   cuProces(loc);
   assert.strictEqual(scrieHartaOrganizatiei(loc), true);

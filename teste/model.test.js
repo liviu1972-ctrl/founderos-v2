@@ -417,7 +417,7 @@ test('harta organizației: macroprocesele, procesele active pe macroprocese, pro
 
 Făcută din procese și proiecte la pornirea fiecărei sesiuni; nu se editează aici.
 
-Macroprocesele: Fluxul de Valoare, Oameni, Administrativ și Legal.
+Macroprocesele organizației (3): Fluxul de Valoare, Oameni, Administrativ și Legal. Când omul întreabă ce e locul, le spui și pe ele.
 
 ## Sistemul Operațional
 
