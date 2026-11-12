@@ -301,3 +301,34 @@ test('contul de serviciu se retrage din loc.yaml al organizației (`scoate --org
   assert.ok(!/conturi_de_serviciu/.test(fs.readFileSync(f, 'utf8')), 'lista goală pleacă');
   assert.strictEqual(C.retrageContul(org, 'altul'), false);
 });
+
+test('acțiunile unui conector instalat pe care drepturile nu le numesc: citirile trec, restul la „întreabă” (pachetul 18)', () => {
+  const loc = locPachete();
+  const { radacina, personal } = asezare();
+  const dir = path.join(loc, 'conectori', 'registru');
+  fs.writeFileSync(path.join(dir, 'actiuni.yaml'), 'citeste-comenzi: [list_orders, get_order]\najutor-comenzi: [help_orders]\nscrie-comenzi: [create_order]\ntrimite-comenzi: [send_order]\nexporta-comenzi: [export_orders]\nsterge-comenzi: [delete_order]\narhiveaza-comenzi: [archive_order]\n');
+  fs.writeFileSync(path.join(dir, 'server', 'server.js'), SERVER.replace("{ name: 'export_orders' }]", "{ name: 'export_orders' }, { name: 'help_orders' }, { name: 'create_order' }, { name: 'send_order' }, { name: 'delete_order' }, { name: 'archive_order' }]"));
+  publica(dir);
+  C.instaleaza({ pachet: dir, personal });
+  const pachete = C.toate(personal);
+  const nenumite = ['create_order', 'send_order', 'export_orders', 'delete_order', 'archive_order'].map((u) => `mcp__registru__${u}`);
+  // cu drepturi.yaml care nu știe de conector
+  let r = reguli({ permite: ['citeste-email'], intreaba: ['trimite-email'], refuza: [] }, pachete);
+  for (const u of nenumite) assert.ok(r.ask.includes(u), `${u} la „întreabă”`);
+  for (const u of ['list_orders', 'get_order', 'help_orders']) assert.ok(!r.ask.includes(`mcp__registru__${u}`), `${u} trece`);
+  assert.ok(!r.ask.includes('mcp__*__list_events'), 'conectorii programului rămân cum erau');
+  // numită de om: „permite” o lasă după mod, „refuză” o refuză
+  r = reguli({ permite: ['scrie-comenzi'], intreaba: [], refuza: ['trimite-comenzi'] }, pachete);
+  assert.ok(!r.ask.includes('mcp__registru__create_order'), 'scrierea permisă de om trece');
+  assert.ok(r.deny.includes('mcp__registru__send_order') && !r.ask.includes('mcp__registru__send_order'));
+  // modelul prudent (fără drepturi.yaml), prin adaptor
+  fs.rmSync(path.join(personal, 'drepturi.yaml'));
+  const org = path.join(radacina, 'organizatii', 'proba');
+  locNou(org, 'Proba', 'organizatie');
+  require('../adaptoare/claude/genereaza').genereaza(org);
+  const { permissions: p } = JSON.parse(fs.readFileSync(path.join(org, '.claude', 'settings.local.json'), 'utf8'));
+  for (const u of nenumite) assert.ok(p.ask.includes(u), `prudent: ${u}`);
+  assert.ok(!p.ask.includes('mcp__registru__list_orders'));
+  // un conector al programului nu e „instalat”: acțiunile lui nenumite trec ca înainte
+  assert.deepStrictEqual(C.nenumite({}, C.alProgramului()), []);
+});

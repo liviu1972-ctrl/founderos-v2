@@ -66,7 +66,7 @@ function citesteDrepturi(personal) {
   const p = path.join(personal, 'drepturi.yaml');
   const date = fs.existsSync(p) ? parseaza(fs.readFileSync(p, 'utf8')) : PRUDENT;
   const lista = (k) => (Array.isArray(date[k]) ? date[k] : []);
-  return { intreaba: lista('intreaba'), refuza: lista('refuza') };
+  return { permite: lista('permite'), intreaba: lista('intreaba'), refuza: lista('refuza') };
 }
 
 // Regulile omului se adaugă lângă ce a aprobat el din aplicație („permite mereu”), fără să-l șteargă.

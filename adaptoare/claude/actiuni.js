@@ -8,8 +8,9 @@ const C = require('../../nucleu/conectori');
 
 // Regulile din aplicație (§7): uneltele acțiunilor de la „întreabă” și „refuză”, plus uneltele neclasificate ale unui
 // conector propriu, la „întreabă”. La un conector de cont, numele generic de server (`mcp__*__send_message`), care
-// ține și după o reconectare; la unul propriu, numele întreg. Pentru „permite” nu se scrie nicio regulă.
-const reguli = (drepturi, pachete = C.alProgramului()) => C.reguli({ intreaba: drepturi.intreaba || [], refuza: drepturi.refuza || [] }, pachete);
+// ține și după o reconectare; la unul propriu, numele întreg. Pentru „permite” nu se scrie nicio regulă, dar lista
+// contează: acțiunile unui conector instalat pe care omul nu le numește nicăieri merg la „întreabă”, afară de citiri.
+const reguli = (drepturi, pachete = C.alProgramului()) => C.reguli({ permite: drepturi.permite || [], intreaba: drepturi.intreaba || [], refuza: drepturi.refuza || [] }, pachete);
 
 // Ce refuză omul, pentru o rulare fără om (`--disallowedTools`, §8): aceleași nume ca în aplicație.
 const refuzate = (actiuni, pachete = C.alProgramului()) => C.reguli({ intreaba: [], refuza: actiuni || [] }, pachete).deny;

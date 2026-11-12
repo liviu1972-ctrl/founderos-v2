@@ -75,9 +75,25 @@ function neclasificate(pachete) {
   }).sort();
 }
 
+// Acțiunile unui conector instalat de om (pachetul 18) pe care drepturile lui nu le numesc nicăieri (nici la
+// „permite”): citirile și instrucțiunile (`citeste-…`, `ajutor-…`) trec după modul sesiunii, orice altă acțiune
+// (`scrie-…`, `trimite-…`, `exporta-…`, `sterge…`, orice alt nume) merge la „întreabă”. Așa, un conector nou nu lasă
+// scrierea sau trimiterea să treacă la un om ale cărui drepturi nu-l știu încă, oricare ar fi ele.
+const TREC_NENUMITE = /^(citeste|ajutor)-/;
+function nenumite(drepturi, pachete) {
+  const numite = new Set(['permite', 'intreaba', 'refuza'].flatMap((k) => lista(drepturi[k])));
+  return pachete.filter((p) => p.instalat).flatMap((p) => Object.keys(p.actiuni))
+    .filter((act) => !numite.has(act) && !TREC_NENUMITE.test(act));
+}
+
 function reguli(drepturi, pachete) {
   const deny = unelteleActiunilor(drepturi.refuza, pachete);
-  const ask = [...new Set([...unelteleActiunilor(drepturi.intreaba, pachete), ...neclasificate(pachete)])].filter((u) => !deny.includes(u)).sort();
+  const instalate = pachete.filter((p) => p.instalat);
+  const ask = [...new Set([
+    ...unelteleActiunilor(drepturi.intreaba, pachete),
+    ...unelteleActiunilor(nenumite(drepturi, pachete), instalate),
+    ...neclasificate(pachete),
+  ])].filter((u) => !deny.includes(u)).sort();
   return { ask, deny };
 }
 
@@ -237,7 +253,7 @@ function retrageContul(organizatie, id) {
 
 module.exports = {
   AI_PROGRAMULUI, FORME, AL, citeste, alProgramului, instalatiLa, toate, serverulContului,
-  reguli, pentruRulare, neclasificate, trimiteInAfara,
+  reguli, nenumite, pentruRulare, neclasificate, trimiteInAfara,
   configClaude, conectat, capacitatiLipsa, textLipsa,
   citesteEnv, mediuServer, listeazaUnelte, comandaServer, instaleaza, retrageContul,
 };
