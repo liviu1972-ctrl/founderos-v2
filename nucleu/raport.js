@@ -137,6 +137,8 @@ function raport(loc, { luna }) {
     luna, ...m,
     cazuri: cazurileLunii(loc, luna), proiecte: proiecteleLunii(loc, luna),
     rulari: rularileLunii(loc, luna), observatii: observatiileDeschise(loc),
+    // pachetul 17: sesiunile rolurilor și baghetele pornite din interfață, cu costul lor
+    interfata: require('./sesiune-interfata').apasarileLunii(loc, luna),
   };
 }
 
@@ -183,6 +185,13 @@ function text(r, numeLoc = '') {
     o.push(`Rezultate: ${Object.entries(ru.pe_rezultat).map(([k, v]) => `${k} ${v}`).join(', ')}. Pe proces: ${Object.entries(ru.pe_proces).map(([k, v]) => `${k} ${v}`).join(', ')}.`);
     if (ru.cost == null) o.push('Costul nu se știe: rândurile rulărilor nu-l țin.');
     else o.push(`Costul: ${ru.cost.toFixed(2)} $${ru.fara_cost ? `, fără ${ru.fara_cost} ${ru.fara_cost === 1 ? 'rulare' : 'rulări'} al căror cost nu se știe` : ''}.`);
+  }
+  const ap = r.interfata || { numar: 0 };
+  o.push('', `## Din interfață (${ap.numar})`, '');
+  if (!ap.numar) o.push('Nicio sesiune a unui rol și nicio baghetă pornite din interfață.');
+  else {
+    o.push(`Sesiunile rolurilor: ${ap.sesiuni}; baghetele: ${ap.baghete}.`);
+    o.push(ap.cost == null ? 'Costul nu se știe.' : `Costul: ${ap.cost.toFixed(2)} $${ap.fara_cost ? `, fără ${ap.fara_cost} al căror cost nu se știe` : ''}.`);
   }
   o.push('', `## Observațiile deschise (${r.observatii.length})`, '');
   if (!r.observatii.length) o.push('Niciuna.');

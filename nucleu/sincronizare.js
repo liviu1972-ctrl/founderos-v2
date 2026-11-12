@@ -51,6 +51,44 @@ function salveaza(loc, mesaj) {
   return true;
 }
 
+// ---------- Salvarea doar a fișierelor unei scrieri (pachetul 17) ----------
+// O operație a contractului sau o instalare comite doar ce a scris ea, nu tot locul: altfel lua cu ea și lucrul
+// nesalvat al altei sesiuni (proba 14, Zefir și Atelierul Nord). Ce a scris se află comparând fișierele nesalvate
+// dinainte cu cele de după: unul nou sau unul al cărui conținut s-a schimbat.
+
+// Fișierele nesalvate ale locului: cale → amprenta conținutului (sau „șters”).
+function nesalvate(loc) {
+  const r = git(loc, ['status', '--porcelain=v1', '-z', '-uall']);
+  const m = new Map();
+  if (r.cod !== 0) return m;
+  const parti = r.out.split('\0');
+  for (let i = 0; i < parti.length; i++) {
+    const p = parti[i];
+    if (p.length < 4) continue;
+    const cale = p.slice(3);
+    if (p[0] === 'R' || p[0] === 'C') i++; // urmează numele vechi
+    const abs = path.join(loc, cale);
+    let amp = 'șters';
+    try { amp = require('crypto').createHash('sha1').update(fs.readFileSync(abs)).digest('hex'); } catch { /* șters */ }
+    m.set(cale, amp);
+  }
+  return m;
+}
+
+// Căile care s-au schimbat între două citiri `nesalvate`.
+const scrisDe = (inainte, dupa) => [...dupa].filter(([c, a]) => inainte.get(c) !== a).map(([c]) => c);
+
+// Comite doar căile date (fișiere sau foldere), cu mesajul dat. Nimic de comis: false.
+function salveazaCai(loc, mesaj, cai) {
+  const lista = [...new Set(cai)].filter(Boolean);
+  if (!lista.length || !fs.existsSync(path.join(loc, '.git'))) return false;
+  git(loc, ['add', '-A', '--', ...lista]);
+  if (git(loc, ['diff', '--cached', '--quiet', '--', ...lista]).cod === 0) return false;
+  const r = git(loc, ['commit', '-q', '-m', mesaj, '--', ...lista]);
+  if (r.cod !== 0) throw new Error(`Commitul n-a mers: ${r.err}`);
+  return true;
+}
+
 // Calea variantei păstrate lângă fișier: `nota.md` → `nota.varianta-liviu-2026-11-10.md`.
 function caleVarianta(cale, om, zi) {
   const ext = path.posix.extname(cale);
@@ -111,7 +149,8 @@ function uneste(loc, om) {
     }
     git(loc, ['add', '-A', '--', cale]);
   }
-  git(loc, ['add', '-A']);
+  // doar variantele scrise acum; lucrul nesalvat al altor sesiuni nu intră în commitul unirii (pachetul 17)
+  for (const v of variante) git(loc, ['add', '-A', '--', v.varianta]);
   const c = git(loc, ['commit', '-q', '--no-edit']);
   if (c.cod !== 0) throw new Error(`Commitul unirii n-a mers: ${c.err}`);
   return { variante, unite };
@@ -119,12 +158,14 @@ function uneste(loc, om) {
 
 // { rezultat: 'local' | 'offline' | 'la-zi' | 'sincronizat' | 'ocupat' | 'oprit', variante: [...], motiv? }
 // „oprit”: repo-ul nu e într-o stare în care se poate salva (vezi `stareRepo`); nu se atinge nimic, iar motivul se spune omului.
-function sincronizeaza(loc, { om = 'necunoscut', mesaj = 'Salvare founderOS', timeoutRetea = 30000 } = {}) {
+// `cuSalvare: false` (serverul interfeței): doar aduce și trimite ce e deja comis; lucrul nesalvat al altor sesiuni
+// rămâne al lor.
+function sincronizeaza(loc, { om = 'necunoscut', mesaj = 'Salvare founderOS', timeoutRetea = 30000, cuSalvare = true } = {}) {
   if (!fs.existsSync(path.join(loc, '.git'))) return { rezultat: 'oprit', motiv: 'locul nu e un repo Git', variante: [] };
   return subBlocare(loc, () => {
     const st = stareRepo(loc);
     if (!st.ok) return { rezultat: 'oprit', motiv: st.motiv, variante: [] };
-    salveaza(loc, mesaj);
+    if (cuSalvare) salveaza(loc, mesaj);
     if (git(loc, ['rev-parse', '--abbrev-ref', '@{u}']).cod !== 0) return { rezultat: 'local', variante: [] };
     if (git(loc, ['fetch', '-q'], { timeout: timeoutRetea }).cod !== 0) return { rezultat: 'offline', variante: [] };
     let adus = Number(git(loc, ['rev-list', '--count', 'HEAD..@{u}']).out.trim() || 0);
@@ -156,4 +197,4 @@ function sincronizeaza(loc, { om = 'necunoscut', mesaj = 'Salvare founderOS', ti
   });
 }
 
-module.exports = { sincronizeaza, salveaza, git };
+module.exports = { sincronizeaza, salveaza, salveazaCai, nesalvate, scrisDe, git };

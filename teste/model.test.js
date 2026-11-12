@@ -517,3 +517,13 @@ test('verifica: rândurile din antet sărite de parser apar cu fișierul și râ
   const rau = stricat({ [p]: OFERTARE.replace('stare: activ\n', 'stare: activ\n   rezultat: "deplasat"\n') });
   assert.ok(rau.some((x) => x.startsWith(`${p}, rândul `) && /rând sărit: indentarea/.test(x)), rau.join('\n'));
 });
+
+test('organizația de probă (`proba: true` în loc.yaml, pachetul 17): harta o spune sus, ca agenții să nu mai întrebe', () => {
+  const loc = yobi();
+  assert.doesNotMatch(m.hartaOrganizatiei(loc), /Organizație de probă/);
+  fs.appendFileSync(path.join(loc, 'loc.yaml'), '\nproba: true\n');
+  const h = m.hartaOrganizatiei(loc);
+  assert.match(h.split('\n## ')[0], /\*\*Organizație de probă\*\*: inventată, nu reală/);
+  fs.writeFileSync(path.join(loc, 'loc.yaml'), fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8').replace('proba: true', 'proba: false'));
+  assert.doesNotMatch(m.hartaOrganizatiei(loc), /Organizație de probă/);
+});

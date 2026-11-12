@@ -72,7 +72,9 @@ function deschideBrowser(url, { lanseaza = spawn, timeoutMs = 10000 } = {}) {
 async function porneste(a, { deschide = deschideBrowser, scrie = (t) => process.stdout.write(t) } = {}) {
   const loc = path.resolve(a.loc || process.cwd());
   const port = a.port || S.PORT;
-  const serv = S.creeazaServer({ loc, port });
+  const tokenOprire = require('crypto').randomBytes(24).toString('hex');
+  let curataDupa = () => {};
+  const serv = S.creeazaServer({ loc, port, tokenOprire, laOprire: () => { curataDupa(); if (!a.faraIesire) process.exit(0); } });
   let url;
   try { url = await serv.porneste(); } catch (e) {
     if (e.code !== 'EADDRINUSE') throw e;
@@ -85,8 +87,9 @@ async function porneste(a, { deschide = deschideBrowser, scrie = (t) => process.
     throw new Error(`Portul ${port} e ocupat de alt serviciu sau de interfața altui loc. Pornește cu alt port (--port ${port + 1}) sau oprește-l pe cel de acum (node interfata.js opreste --port ${port}).`);
   }
   fs.mkdirSync(DIR_STARE(), { recursive: true });
-  fs.writeFileSync(fisierStare(serv.port), JSON.stringify({ pid: process.pid, port: serv.port, loc, la: new Date().toISOString() }, null, 2));
+  fs.writeFileSync(fisierStare(serv.port), JSON.stringify({ pid: process.pid, port: serv.port, loc, la: new Date().toISOString(), oprire: tokenOprire }, null, 2));
   const curata = () => { try { const s = JSON.parse(fs.readFileSync(fisierStare(serv.port), 'utf8')); if (s.pid === process.pid) fs.rmSync(fisierStare(serv.port), { force: true }); } catch { /* deja plecat */ } };
+  curataDupa = curata;
   scrie([
     `Interfața „${serv.interfata.nume}” (${serv.interfata.id} ${serv.interfata.versiune}) pentru ${path.basename(loc)}: ${url}`,
     `Omul de la calculator: ${serv.om}. Tot ce se scrie din interfață se scrie în numele lui.`,
@@ -105,9 +108,16 @@ async function opreste(a, scrie = (t) => process.stdout.write(t)) {
   let s;
   try { s = JSON.parse(fs.readFileSync(fisierStare(port), 'utf8')); } catch { throw new Error(`Pe portul ${port} nu e niciun server de interfață pornit de pe acest calculator.`); }
   if (!(await S.verificaInstanta({ loc: s.loc, port }))) { fs.rmSync(fisierStare(port), { force: true }); scrie(`Serverul de pe portul ${port} nu mai mergea.\n`); return 0; }
-  process.kill(s.pid);
+  // oprirea curată: serverul primește jetonul și se închide singur; doar dacă nu răspunde, procesul se oprește de afară
+  const curat = await new Promise((rezolva) => {
+    const req = http.request({ hostname: '127.0.0.1', port, path: '/server/opreste', method: 'POST', timeout: 3000, headers: { Host: `127.0.0.1:${port}`, 'x-oprire': String(s.oprire || '') } }, (res) => { res.resume(); res.on('end', () => rezolva(res.statusCode === 200)); });
+    req.on('timeout', () => { req.destroy(); rezolva(false); });
+    req.on('error', () => rezolva(false));
+    req.end();
+  });
+  if (!curat) { try { process.kill(s.pid); } catch { /* deja oprit */ } }
   fs.rmSync(fisierStare(port), { force: true });
-  scrie(`Am oprit interfața lui ${path.basename(s.loc)} (portul ${port}).\n`);
+  scrie(`Am oprit interfața lui ${path.basename(s.loc)} (portul ${port})${curat ? '' : ', din afară: n-a răspuns la oprirea curată'}.\n`);
   return 0;
 }
 

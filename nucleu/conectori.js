@@ -218,6 +218,8 @@ function declaraContul(organizatie, p, om, azi) {
   fs.writeFileSync(f, /^conturi_de_serviciu:\s*$/m.test(text)
     ? text.replace(/^conturi_de_serviciu:\s*\r?\n/m, (m) => m + rand)
     : `${text.replace(/\s*$/, '\n')}conturi_de_serviciu:\n${rand}`);
+  // commit doar pe loc.yaml (pachetul 17), nu pe tot locul organizației
+  require('./sincronizare').salveazaCai(organizatie, `Contul de serviciu „${p.id}”, declarat`, ['loc.yaml']);
 }
 
 // Contul de serviciu retras din organizație, când conectorul pleacă de la omul la care stătea cheia.
@@ -229,6 +231,7 @@ function retrageContul(organizatie, id) {
   if (!rand.test(text)) return false;
   const nou = text.replace(rand, '').replace(/^conturi_de_serviciu:[ \t]*\r?\n(?!  -)/m, '');
   fs.writeFileSync(f, nou);
+  require('./sincronizare').salveazaCai(organizatie, `Contul de serviciu „${id}”, retras`, ['loc.yaml']);
   return true;
 }
 

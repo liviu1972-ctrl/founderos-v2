@@ -58,3 +58,38 @@ test('responsabilii: oamenii și rolurile, fără asistenții personali', () => 
   assert.ok(r.length);
   assert.ok(r.every((x) => /^(om|rol):/.test(x.ref)));
 });
+
+test('contractul: o interfață 1.2 merge pe 1.2 și pe o zecimală mai mare; nu pe 1.1 și nici pe 2.x', () => {
+  for (const [v, merge] of [['1.2', true], ['1.3', true], ['1.1', false], ['2.0', false], [undefined, false]]) assert.strictEqual(L.verificaContract({ ...inst, contract: v }) === null, merge, String(v));
+});
+
+test('„te așteaptă”: taskurile altora unde omul verifică, participă, continuă sau are un pas; nu ale lui și nu cele închise', () => {
+  const t = (id, campuri, extra = {}) => ({ tip: 'task', cheie: `task:${id}`, id, titlu: id, parinte: null, stare: 'de_facut', responsabil: 'om:ana', divizie: null, versiune: 1, cale: null, campuri: { pasi: [], participanti: [], verificator: null, continua: null, cos: null, ...campuri }, ...extra });
+  const idx = L.indexeaza({ ...inst, elemente: [
+    t('v', { verificator: 'om:liviu' }, { stare: 'de_verificat' }), t('p', { participanti: ['om:liviu'] }), t('c', { continua: 'om:liviu' }),
+    t('pas', { pasi: [{ id: 'p1', text: 'x', gata: false, executant: 'om:liviu' }] }), t('pas-gata', { pasi: [{ id: 'p1', text: 'x', gata: true, executant: 'om:liviu' }] }),
+    t('al-meu', { verificator: 'om:liviu' }, { responsabil: 'om:liviu' }), t('inchis', { verificator: 'om:liviu' }, { stare: 'incheiata' }), t('nimic', {}),
+  ] });
+  assert.deepStrictEqual(L.teAsteapta(idx, 'liviu').map((x) => [x.task.id, x.de]), [['v', 'de verificat de tine'], ['p', 'participi'], ['c', 'continui tu'], ['pas', 'ai un pas']]);
+});
+
+test('căutarea în pagină: fără diacritice și fără litere mari, toate cuvintele, întâi cele cu cuvântul în titlu', () => {
+  const idx = L.indexeaza(inst);
+  const oriceTask = inst.elemente.find((e) => e.tip === 'task');
+  const cuvant = oriceTask.titlu.split(/\s+/).find((w) => w.length > 3);
+  const fara = cuvant.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
+  const r = L.cauta(idx, fara);
+  assert.ok(r.some((e) => e.cheie === oriceTask.cheie), `„${fara}” găsește „${oriceTask.titlu}”`);
+  assert.deepStrictEqual(L.cauta(idx, '   '), []);
+  assert.deepStrictEqual(L.cauta(idx, 'zzzz-nu-exista'), []);
+  assert.ok(!r.some((e) => e.tip === 'organizatie'));
+});
+
+test('rulările unui rol și amprenta instantaneului (recitirea la 30 de secunde)', () => {
+  const cu = { ...inst, rulari: [{ la: '2026-11-12T10:00:00Z', proces: 'x', activitate: null, rol: 'vanzari', rezultat: 'reusita', task: null, cost: 0.2, rezumat: 'a' }, { la: '2026-11-11T10:00:00Z', proces: 'y', activitate: null, rol: 'altul', rezultat: 'esuata', task: null, cost: null, rezumat: null }] };
+  assert.deepStrictEqual(L.rularileRolului(cu, 'vanzari').map((r) => r.proces), ['x']);
+  assert.deepStrictEqual(L.rularileRolului({ ...inst, rulari: undefined }, 'vanzari'), []);
+  assert.strictEqual(L.amprenta(inst), L.amprenta({ ...inst, la: 'altă dată' }), 'momentul citirii nu contează');
+  const schimbat = { ...inst, elemente: inst.elemente.map((e, i) => (i === 1 ? { ...e, versiune: (e.versiune || 0) + 1 } : e)) };
+  assert.notStrictEqual(L.amprenta(inst), L.amprenta(schimbat));
+});

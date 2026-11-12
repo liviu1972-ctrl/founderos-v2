@@ -90,7 +90,7 @@ function verifica(dirPachet, { instalare = true, conventii = {} } = {}) {
   if (p.fel !== 'interfata') pb('pachet.yaml', '`fel` nu e „interfata”');
   for (const k of ['nume', 'descriere']) if (!citesteYaml(path.join(dir, 'pachet.yaml'))[k]) pb('pachet.yaml', `lipsește \`${k}\``);
   if (!p.contract) pb('pachet.yaml', '`contract` lipsește: versiunea contractului pe care o cere interfața');
-  else if (p.contract !== CONTRACT) pb('pachet.yaml', `cere contractul ${p.contract}, iar programul are ${CONTRACT}`);
+  else if (!require('../contract/verifica').compatibil(p.contract)) pb('pachet.yaml', `cere contractul ${p.contract}, iar programul are ${CONTRACT}`);
   if (conventii.reteta && p.reteta < conventii.reteta) pb('pachet.yaml', `făcut după rețeta ${p.reteta}; rețeta e acum la ${conventii.reteta}: de adus la zi (vezi reteta/istoric.md)`);
 
   for (const rel of ['fisa.md', 'istoric.md', 'pagina/index.html']) if (!exista(rel)) pb(rel, 'lipsește');
@@ -157,12 +157,14 @@ function instaleaza({ pachet, loc, azi = new Date().toISOString().slice(0, 10) }
   try {
     const { VERSIUNE: CONTRACT } = require('./contract');
     const v = citeste(scos);
-    if (v.contract !== CONTRACT) throw new Error(`Interfața „${p.id}” ${versiune} cere contractul ${v.contract}, iar programul are ${CONTRACT}.`);
+    if (!require('../contract/verifica').compatibil(v.contract)) throw new Error(`Interfața „${p.id}” ${versiune} cere contractul ${v.contract}, iar programul are ${CONTRACT}.`);
     fs.rmSync(tinta, { recursive: true, force: true });
     fs.cpSync(scos, tinta, { recursive: true });
   } finally { fs.rmSync(scos, { recursive: true, force: true }); }
   fs.writeFileSync(path.join(tinta, 'pachet.json'), JSON.stringify({ sursa: sursa.replace(/\\/g, '/'), versiune, instalat_la: azi }, null, 2) + '\n');
   declara(loc, p.id);
+  // commit doar pe fișierele instalării (pachetul 17), nu pe tot locul
+  require('./sincronizare').salveazaCai(loc, `Interfața „${p.id}” ${versiune}, instalată`, ['interfata', 'loc.yaml']);
   return { ...citeste(tinta), versiune };
 }
 
@@ -179,6 +181,7 @@ function scoate(loc) {
   const declarata = dateLoc(loc).interfata;
   fs.rmSync(path.join(loc, 'interfata'), { recursive: true, force: true });
   if (declarata) declara(loc, null);
+  if (declarata) require('./sincronizare').salveazaCai(loc, `Interfața „${declarata}” scoasă; revine cea de bază`, ['interfata', 'loc.yaml']);
   return declarata ? String(declarata) : null;
 }
 

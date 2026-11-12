@@ -4,20 +4,19 @@ Vine cu programul. O organizație o folosește până când declară alta în `l
 
 ## Ce face
 
-- Arată „taskurile mele” (taskurile deschise ale omului de la calculator), Sistemul Operațional (macroprocesele, procesele cu activitățile și subprocesele lor, cazurile cu taskurile lor), Sistemul de Creștere (strategiile, proiectele, etapele, livrabilele), Jurnalul Operațional și Rolurile (fișa, mandatul, titularul, agentul, procesele cu declanșatorul lor).
-- Scrie prin operațiile contractului: creează un task, îl modifică, îi bifează pașii, îl comentează, îl încheie; deschide un caz; schimbă starea unui livrabil; scrie, analizează și închide o observație.
-- La o schimbare trimite versiunea citită. Dacă elementul s-a schimbat între timp, arată conflictul: ce a scris omul, ce e acum, cine a schimbat ultimul; omul alege dacă scrie peste versiunea de acum sau renunță.
-- La un task asistat arată comanda cu care se deschide sesiunea în loc și textul de spus agentului.
+- Arată „taskurile mele” și „te așteaptă” (taskurile altora unde omul verifică, participă, continuă sau are un pas), Sistemul Operațional (macroprocesele, procesele, cazurile cu taskurile și fișierele lor), Sistemul de Creștere, Jurnalul Operațional și Rolurile (fișa întreagă, mandatul, titularul, agentul, procesele cu declanșatorul lor, rulările autonome).
+- Scrie prin operațiile contractului: creează, modifică, bifează, comentează și încheie un task; deschide un caz; schimbă starea unui livrabil; scrie, analizează și închide o observație. La „conflict” arată ce a scris omul, ce e acum și cine a schimbat; omul alege.
+- Pornește agentul rolului pe un task, cu ce scrie omul; răspunsul și costul apar în pagină, iar sesiunea continuă în chat cu comanda arătată.
+- Bagheta propune un text: „mai clar” pentru descriere, „pașii din text” pentru checklist, „gata când” pentru criteriu; omul o folosește sau renunță.
+- Caută în pagină; recitește locul la 30 de secunde, fără să deseneze peste ce scrie omul; are butonul „copiază” la comenzi; merge și pe lățimea unui telefon.
 
 ## Ce nu face
 
 - Nu schimbă modelul organizației (procese, activități, roluri): îl schimbă oamenii, din chat. Cine vede ceva de schimbat scrie o observație.
 - Nu ține date: după fiecare scriere recitește instantaneul.
-- Nu pornește încă o sesiune a rolului din pagină (pachetul 15); cererea răspunde „neconstruit”.
-- Nu iese în rețea și nu scrie fișiere.
+- Nu iese în rețea și nu scrie fișiere: modelele le pornește serverul programului, nu pagina.
 
 ## Limitele cunoscute
 
-- Rulările agentului și textul întreg al fișei rolului nu sunt în contractul 1.1: capitolul Rolurile arată doar câmpurile fișei.
-- Arată elementele închise în ultimele 30 de zile, ca instantaneul implicit.
+- Arată elementele închise în ultimele 30 de zile, ca instantaneul implicit; căutarea caută doar în ele.
 - Nu creează și nu modifică proiecte și livrabile (în afara stării unui livrabil), deși contractul are operațiile.

@@ -7,7 +7,7 @@
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var CONTRACT = '1.1';
+  var CONTRACT = '1.2';
 
   // Etichetele valorilor închise (contract/README.md, regula 2: eticheta o alege interfața), pe tip.
   var STARI = {
@@ -31,11 +31,53 @@
   var TASK_DESCHIS = ['de_facut', 'in_lucru', 'asteapta', 'de_verificat'];
   var LUNI = ['ian.', 'feb.', 'mar.', 'apr.', 'mai', 'iun.', 'iul.', 'aug.', 'sept.', 'oct.', 'nov.', 'dec.'];
 
-  // Versiunea contractului: o interfață care cere alta se oprește, nu ghicește (regula 3).
+  // Versiunea contractului (regula 3): aceeași cifră mare și cel puțin zecimala cerută; o zecimală e o adăugire, deci
+  // o interfață 1.2 merge și pe 1.3. Altfel se oprește, nu ghicește.
   function verificaContract(inst) {
-    if (!inst || inst.contract !== CONTRACT) return 'Interfața cere contractul ' + CONTRACT + ', iar programul dă ' + (inst && inst.contract) + '. Interfața nu se deschide.';
+    var a = /^(\d+)\.(\d+)$/.exec(CONTRACT);
+    var b = /^(\d+)\.(\d+)$/.exec(String(inst && inst.contract));
+    if (!b || a[1] !== b[1] || Number(b[2]) < Number(a[2])) return 'Interfața cere contractul ' + CONTRACT + ', iar programul dă ' + (inst && inst.contract) + '. Interfața nu se deschide.';
     return null;
   }
+
+  // „Te așteaptă”: taskurile deschise ale altora în care omul are ceva de făcut: verificator, participant, cel care
+  // continuă, sau un pas din checklist al lui (v1, Puntea V4).
+  function teAsteapta(idx, omId) {
+    var eu = 'om:' + omId;
+    return idx.toate('task').filter(function (t) {
+      if (!deschis(t) || t.responsabil === eu || t.campuri.cos) return false;
+      var c = t.campuri;
+      return c.verificator === eu || (c.participanti || []).indexOf(eu) >= 0 || c.continua === eu
+        || (c.pasi || []).some(function (p) { return !p.gata && p.executant === eu; });
+    }).map(function (t) {
+      var c = t.campuri;
+      var de = c.verificator === eu ? (t.stare === 'de_verificat' ? 'de verificat de tine' : 'tu verifici') : c.continua === eu ? 'continui tu' : (c.participanti || []).indexOf(eu) >= 0 ? 'participi' : 'ai un pas';
+      return { task: t, de: de };
+    });
+  }
+
+  // Căutarea în pagină, în instantaneu: titlul, textul și descrierea, fără diacritice și fără litere mari.
+  var faraDiacritice = function (s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); };
+  function cauta(idx, intrebare, cate) {
+    var cuvinte = faraDiacritice(intrebare).split(/\s+/).filter(Boolean);
+    if (!cuvinte.length) return [];
+    return idx.inst.elemente.filter(function (e) {
+      if (e.tip === 'organizatie') return false;
+      var c = e.campuri || {};
+      var tot = faraDiacritice([e.titlu, e.id, c.descriere, c.text, c.context, c.scop, c.rezultat, c.seOcupaDe, c.obiectiv].join(' '));
+      return cuvinte.every(function (w) { return tot.indexOf(w) >= 0; });
+    }).sort(function (a, b) {
+      var ta = faraDiacritice(a.titlu).indexOf(cuvinte[0]) >= 0 ? 0 : 1;
+      var tb = faraDiacritice(b.titlu).indexOf(cuvinte[0]) >= 0 ? 0 : 1;
+      return ta - tb;
+    }).slice(0, cate || 30);
+  }
+
+  // Rulările autonome ale unui rol, din instantaneu (1.2), cele mai noi întâi.
+  function rularileRolului(inst, rolId) { return (inst.rulari || []).filter(function (r) { return r.rol === rolId; }); }
+
+  // Instantaneul s-a schimbat (recitirea la 30 de secunde)? Se compară elementele, nu momentul citirii.
+  function amprenta(inst) { return JSON.stringify([inst.elemente.map(function (e) { return [e.cheie, e.versiune, e.stare]; }), (inst.rulari || []).length]); }
 
   // Indexul instantaneului: elementul după cheie și copiii fiecărui element, în ordinea din `elemente` (regula „frații
   // se afișează în ordinea din elemente”).
@@ -161,5 +203,6 @@
     procesulCazului: procesulCazului, activitateaTaskului: activitateaTaskului, felulTaskului: felulTaskului, contextTask: contextTask,
     taskurileLui: taskurileLui, proceseleRolului: proceseleRolului, cazurileProcesului: cazurileProcesului, diferente: diferente,
     despreCe: despreCe, responsabili: responsabili, textPentruChat: textPentruChat,
+    teAsteapta: teAsteapta, cauta: cauta, rularileRolului: rularileRolului, amprenta: amprenta,
   };
 }));

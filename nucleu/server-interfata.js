@@ -12,7 +12,10 @@
 //   GET  /contract/operatii
 //   POST /contract/operatie/<nume>         corpul: intrarea operației (fără `de`: scrie omul de la calculator)
 //   GET  /server/despre                    omul de la calculator, locul, interfața, comanda de chat
-//   POST /server/sesiune                   rezervat: o sesiune a rolului pe un element (pachetul 15); acum 501
+//   POST /server/sesiune, GET /server/sesiune/<id>   sesiunea rolului pe un element, cu textul omului (pachetul 17)
+//   POST /server/bagheta                   o propunere de text: „mai clar”, „pașii din text”, „gata când” (v1)
+//   POST /server/sincronizare              aduce și trimite, fără să salveze lucrul altor sesiuni
+//   POST /server/opreste                   oprirea curată, cu jetonul din fișierul de stare (nu cu cheia paginii)
 //   GET  /server/sanatate
 //   GET  /, /<fișier>                      pagina interfeței
 
@@ -24,6 +27,8 @@ const C = require('./contract');
 const I = require('./interfete');
 const { omulDeAici } = require('./om');
 const { ID } = require('./structura');
+const { creeazaSesiuni, creeazaBagheta } = require('./sesiune-interfata');
+const { sincronizeaza } = require('./sincronizare');
 
 const SERVICIU = 'founderos-interfata';
 const PORT = 3230;
@@ -44,12 +49,12 @@ const eroare = (cod, mesaj, camp = null) => ({ eroare: { cod, mesaj, camp, actua
 // Comanda cu care omul deschide sesiunea în loc: merge și în PowerShell, și în Bash.
 const comandaChat = (loc) => `cd "${loc}"; claude`;
 
-function creeazaServer({ loc, port = PORT, om = null }) {
+function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claudeExe = null, laOprire = null }) {
   loc = fs.realpathSync(loc);
   if (!fs.existsSync(path.join(loc, 'loc.yaml'))) throw new Error(`${loc} nu e un loc founderOS (lipsește loc.yaml).`);
   const interfata = I.aLocului(loc);
   if (interfata.eroare) throw new Error(interfata.eroare);
-  if (interfata.contract !== C.VERSIUNE) throw new Error(`Interfața „${interfata.id}” cere contractul ${interfata.contract}, iar programul are ${C.VERSIUNE}: nu se deschide (contract/README.md, regula 3).`);
+  if (!require('../contract/verifica').compatibil(interfata.contract)) throw new Error(`Interfața „${interfata.id}” cere contractul ${interfata.contract}, iar programul are ${C.VERSIUNE}: nu se deschide (contract/README.md, regula 3).`);
   const pagina = path.join(interfata.dir, 'pagina');
   const eu = om || omulDeAici(loc).om;
   const autor = { de: `om:${eu}`, client: `interfata:${interfata.id}` };
@@ -97,6 +102,16 @@ function creeazaServer({ loc, port = PORT, om = null }) {
       if (req.method !== 'GET') return trimite(res, 405, eroare('validare', 'Pagina se citește, nu se scrie.'));
       return fisier(res, p);
     }
+    // Oprirea curată (pachetul 17): `interfata.js opreste` trimite jetonul scris la pornire în fișierul de stare al
+    // omului; serverul se închide singur și procesul iese cu 0 (pe Windows, un `kill` ieșea cu 1).
+    if (req.method === 'POST' && p === '/server/opreste') {
+      const dat = Buffer.from(String(req.headers['x-oprire'] || ''));
+      const bun = tokenOprire ? Buffer.from(tokenOprire) : null;
+      if (!bun || dat.length !== bun.length || !crypto.timingSafeEqual(dat, bun)) return trimite(res, 403, eroare('interzis', 'Oprirea cere jetonul de pe acest calculator.'));
+      trimite(res, 200, { oprit: true });
+      setImmediate(() => { server.close(() => { if (laOprire) laOprire(); }); if (server.closeAllConnections) server.closeAllConnections(); });
+      return undefined;
+    }
     if (!cheiaE(req.headers['x-cheie'])) return trimite(res, 403, eroare('interzis', 'Cheia paginii lipsește sau e greșită: reîncarcă pagina.'));
 
     if (req.method === 'GET' && p === '/contract/instantaneu') {
@@ -112,24 +127,58 @@ function creeazaServer({ loc, port = PORT, om = null }) {
       const autorDat = CAMPURI_AUTOR.find((k) => k in intrare);
       if (autorDat) return trimite(res, 400, eroare('validare', `Interfața scrie ca omul de la calculator; „${autorDat}” nu se trimite.`, autorDat));
       const r = C.executa(loc, op[1], intrare, autor);
+      if (!r.eroare) trimiteCurand();
       return trimite(res, r.eroare ? HTTP[r.eroare.cod] || 400 : 200, r);
     }
     if (req.method === 'GET' && p === '/server/despre') {
       const om = C.instantaneu(loc, { inchise: 0, om: eu }).om;
       return trimite(res, 200, { om, loc: { id: path.basename(loc), cale: loc }, interfata: { id: interfata.id, nume: interfata.nume, versiune: interfata.versiune, dinProgram: interfata.dinProgram }, contract: C.VERSIUNE, comandaChat: comandaChat(loc) });
     }
-    // Locul baghetei (pachetul 15): o sesiune a rolului pornită pe un element, cu textul omului. Forma cererii se
-    // verifică de acum; răspunsul e „neconstruit”, cu comanda prin care omul lucrează în chat până atunci.
+    // Sesiunea rolului pe un element (pachetul 17): pornește în fundal; pagina îi cere starea până e gata.
     if (req.method === 'POST' && p === '/server/sesiune') {
       const c = await corp(req);
       if (!c || typeof c !== 'object' || Array.isArray(c)) return trimite(res, 400, eroare('validare', 'Cererea e un obiect JSON.'));
       if (typeof c.element !== 'string' || !/^[a-z]+:[^\s]+$/.test(c.element)) return trimite(res, 400, eroare('validare', '„element” e cheia unui element din instantaneu (`task:t-…`).', 'element'));
       if (c.rol !== undefined && c.rol !== null && !ID.test(String(c.rol))) return trimite(res, 400, eroare('validare', '„rol” e id-ul unui rol al locului.', 'rol'));
       if (c.text !== undefined && c.text !== null && (typeof c.text !== 'string' || c.text.length > 8000)) return trimite(res, 400, eroare('validare', '„text” e textul omului, cel mult 8000 de caractere.', 'text'));
-      return trimite(res, 501, { neconstruit: true, mesaj: 'Pornirea unei sesiuni din interfață nu e construită încă. Deschide sesiunea în loc cu comanda de mai jos și spune la ce lucrezi.', comanda: comandaChat(loc), element: c.element });
+      try {
+        const inst = C.instantaneu(loc, { tot: true, om: eu });
+        const l = sesiuni.porneste({ element: c.element, rol: c.rol || null, text: c.text || '', inst });
+        return trimite(res, 202, { ...l, comanda: comandaChat(loc) });
+      } catch (e) { return trimite(res, HTTP[e.cod] || 400, eroare(e.cod || 'validare', e.message, e.camp || null)); }
     }
+    const lucrare = /^\/server\/sesiune\/([a-f0-9]{12})$/.exec(p);
+    if (req.method === 'GET' && lucrare) {
+      const l = sesiuni.stare(lucrare[1]);
+      if (!l) return trimite(res, 404, eroare('inexistent', 'Sesiunea nu mai e pe acest server.'));
+      return trimite(res, 200, { ...l, comanda: comandaChat(loc), continua: l.sesiune ? `cd "${loc}"; claude --resume ${l.sesiune}` : null });
+    }
+    // Bagheta (pachetul 17, din v1): o propunere de text; nu scrie nimic în loc, în afara rândului cu costul.
+    if (req.method === 'POST' && p === '/server/bagheta') {
+      try { return trimite(res, 200, await bagheta.ruleaza(await corp(req))); } catch (e) {
+        if (e.http) throw e;
+        return trimite(res, HTTP[e.cod] || 400, eroare(e.cod || 'validare', e.message, e.camp || null));
+      }
+    }
+    // Recitirea (pachetul 17): aduce ce au trimis colegii și trimite ce s-a scris aici, fără să salveze lucrul altor
+    // sesiuni (`cuSalvare: false`); cel mult o dată la 15 secunde.
+    if (req.method === 'POST' && p === '/server/sincronizare') return trimite(res, 200, sincronizeazaAcum());
     return trimite(res, 404, eroare('inexistent', 'Nu există.'));
   }
+
+  const sesiuni = creeazaSesiuni({ loc, om: { id: eu, nume: (() => { try { return C.instantaneu(loc, { inchise: 0, om: eu }).om.nume; } catch { return eu; } })() }, exe: claudeExe });
+  const bagheta = creeazaBagheta({ loc, om: { id: eu }, exe: claudeExe });
+  let ultimaSincronizare = 0;
+  let ultimRezultat = { rezultat: 'nesincronizat' };
+  function sincronizeazaAcum(fortat = false) {
+    if (!fortat && Date.now() - ultimaSincronizare < 15000) return ultimRezultat;
+    ultimaSincronizare = Date.now();
+    try { const r = sincronizeaza(loc, { om: eu, cuSalvare: false }); ultimRezultat = { rezultat: r.rezultat, variante: r.variante || [], motiv: r.motiv || null }; } catch (e) { ultimRezultat = { rezultat: 'eroare', motiv: e.message }; }
+    return ultimRezultat;
+  }
+  // După o scriere reușită, ce s-a comis pleacă la colegi peste câteva secunde (v1, „trimiterea adunată”).
+  let deTrimis = null;
+  const trimiteCurand = () => { clearTimeout(deTrimis); deTrimis = setTimeout(() => sincronizeazaAcum(true), 3000); if (deTrimis.unref) deTrimis.unref(); };
 
   const server = http.createServer((req, res) => {
     ruta(req, res).catch((e) => { if (!res.headersSent) trimite(res, e.http || 500, eroare(e.http === 413 || e.http === 400 ? 'validare' : 'indisponibil', e.message)); });

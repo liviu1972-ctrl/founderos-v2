@@ -1,9 +1,9 @@
-// Contractul founderOS pentru interfețe, versiunea 1.1: forma datelor dintre program și orice interfață, vizuală sau nu.
+// Contractul founderOS pentru interfețe, versiunea 1.2: forma datelor dintre program și orice interfață, vizuală sau nu.
 // E sursa de adevăr. Regulile și operațiile, pe limba omului: README.md. Exemple complete: exemple.json.
 // Cheile sunt fără diacritice; textele de afișat vin gata scrise, în limba organizației (`loc.limba`).
 // Aceeași formă, ca date pe care programul le rulează fără compilator: verifica.js. Testul le ține la fel.
 
-export type VersiuneContract = '1.1';
+export type VersiuneContract = '1.2';
 /** ^[a-z0-9][a-z0-9-]{0,63}$: numele fișierului sau al folderului; stabil, nu depinde de titlu. */
 export type Id = string;
 /** ISO 8601, UTC: '2026-11-12T09:30:00Z'. */
@@ -100,6 +100,15 @@ export interface CampuriCaz {
   subprocese: Id[];                               // subprocesele aplicate în acest caz
   taskuri: Cheie[];                               // taskurile cazului aflate în instantaneu, în ordinea în care au apărut
   context: string;
+  fisiere: FisierCaz[];                           // 1.2: fișierele din folderul cazului (oferta, fișa de producție)
+}
+
+/** 1.2: un fișier din folderul unui caz. `text` vine doar la fișierele text mici (.md, .txt, .csv, .json, .yaml, cel mult 64 KB). */
+export interface FisierCaz {
+  cale: string;                                   // relativ la loc, cu „/”
+  nume: string;
+  marime: number;                                 // în octeți
+  text: string | null;
 }
 
 export interface CampuriStrategie {
@@ -254,6 +263,7 @@ export interface CampuriRol {
   titular: Id | null;                             // omul care ocupă rolul; același om e și `responsabil`, ca `om:<id>`
   areAgent: boolean;                              // false: rol doar al omului
   mandat: Mandat;
+  text: string;                                   // 1.2: textul fișei, fără antet (Markdown): responsabilitățile, cum lucrează
 }
 
 // ---------- Elementele, pe tip ----------
@@ -297,14 +307,28 @@ export interface Vederi {
   taskurileMele: Cheie[];                         // taskurile deschise ale omului de la calculator
 }
 
+/** 1.2: o rulare autonomă a agentului unui rol (`memorie/rulari/`). */
+export type RezultatRulare = 'reusita' | 'esuata' | 'sarita' | 'blocata' | 'asteapta' | 'recuperata';
+export interface Rulare {
+  la: Moment;                                     // începutul rulării
+  proces: Id;
+  activitate: Id | null;                          // la ștafetă: activitatea taskului
+  rol: Id | null;                                 // rolul activității rulate
+  rezultat: RezultatRulare;
+  task: Cheie | null;                             // taskul rulării, unde e tot rezultatul
+  cost: number | null;                            // în dolari, cât a spus Claude Code
+  rezumat: string | null;
+}
+
 export interface Instantaneu {
   contract: VersiuneContract;
   la: Moment;
-  loc: { id: string; nume: string; fel: 'personal' | 'organizatie'; limba: string; repetitie: boolean };
+  loc: { id: string; nume: string; fel: 'personal' | 'organizatie'; limba: string; repetitie: boolean; proba: boolean };
   om: { id: string; nume: string };
   elemente: Element[];
   actori: Actor[];
   vederi: Vederi;
+  rulari: Rulare[];                               // 1.2: rulările autonome din aceeași fereastră de zile, cele mai noi întâi
   erori: { cale: string; mesaj: string }[];
 }
 

@@ -7,7 +7,14 @@
 // Fișierul nu cere nimic din program: folderul `contract/` se poate lua întreg într-o interfață.
 // Rulare: node contract/verifica.js   (verifică exemple.json)
 
-const VERSIUNE = '1.1';
+const VERSIUNE = '1.2';
+// O interfață făcută pentru 1.x merge pe orice 1.y cu y ≥ x: o zecimală e o adăugire (README, „Schimbarea
+// contractului”). Altă cifră mare, sau o zecimală mai mare decât a programului, o oprește.
+function compatibil(cerut, dat = VERSIUNE) {
+  const a = /^(\d+)\.(\d+)$/.exec(String(cerut || ''));
+  const b = /^(\d+)\.(\d+)$/.exec(String(dat || ''));
+  return !!(a && b && a[1] === b[1] && Number(a[2]) <= Number(b[2]));
+}
 const TIPURI = ['organizatie', 'divizie', 'macroproces', 'proces', 'subproces', 'activitate', 'caz', 'strategie', 'proiect', 'etapa', 'livrabil', 'task', 'observatie', 'rol'];
 const CODURI = ['validare', 'conflict', 'interzis', 'inexistent', 'indisponibil'];
 // Vederile și tipurile care pot fi rădăcini în fiecare.
@@ -45,7 +52,13 @@ const PARTI = {
   comentariu: { id: 's', la: 's', de: 's', text: 's', mentiuni: '[s]' },
   contributie: { id: 's', la: 's', actor: 's', executie: 'o', dovada: 's', rezumat: 's', stare: ['gata', 'partiala', 'blocata'], pas: 's?', materiale: '[*]', amprentaCerere: 's' },
   eveniment: { la: 's', de: 's', tip: 's', ce: 's', client: 's?' },
+  // 1.2: un fișier din folderul cazului; `text` doar la fișierele text mici, altfel null
+  fisier: { cale: 's', nume: 's', marime: 'n', text: 's?' },
 };
+
+// 1.2: o rulare autonomă a unui agent, din `memorie/rulari/` (cele mai noi întâi)
+const REZULTATE_RULARE = ['reusita', 'esuata', 'sarita', 'blocata', 'asteapta', 'recuperata'];
+const RULARE = { la: 's', proces: 's', activitate: 's?', rol: 's?', rezultat: REZULTATE_RULARE, task: 'k?', cost: 'n?', rezumat: 's?' };
 
 // Câmpurile proprii fiecărui tip: exact acestea, nici mai multe, nici mai puține.
 const CAMPURI = {
@@ -55,7 +68,7 @@ const CAMPURI = {
   proces: { rezultat: 's?', declansator: { o: 'declansator' }, gazda: 's?' },
   subproces: { cand: 's?', dupa: 'k?' },
   activitate: { rol: 's?', felDeLucru: FELURI_DE_LUCRU, intrare: 's?', rezultat: 's?', pasi: '[s]', procedura: 's', unelte: '[s]', citesteDinAfara: 'b', termenZile: 'n?' },
-  caz: { proces: 's', declansator: DECLANSATOARE, deschisDe: 's', deschisLa: 's', inchisLa: 's?', rezultat: 's?', subprocese: '[s]', taskuri: '[k]', context: 's' },
+  caz: { proces: 's', declansator: DECLANSATOARE, deschisDe: 's', deschisLa: 's', inchisLa: 's?', rezultat: 's?', subprocese: '[s]', taskuri: '[k]', context: 's', fisiere: { l: 'fisier' } },
   strategie: { descriere: 's' },
   proiect: { obiectiv: 's', inceput: 's?', conditiiFinalizare: 's?', inchisLa: 's?', decizie: 's?' },
   etapa: {},
@@ -70,7 +83,7 @@ const CAMPURI = {
     istoric: { l: 'eveniment' }, descriere: 's', editataInAfara: 'b',
   },
   observatie: { de: 's?', despre: 's?', fel: FELURI_OBSERVATIE, urmare: [...URMARI, null], legatura: 's?', la: 's?', analizataDe: 's?', analizataLa: 's?', inchisaDe: 's?', inchisaLa: 's?', text: 's' },
-  rol: { personaj: 's?', functie: 's?', seOcupaDe: 's?', titular: 's?', areAgent: 'b', mandat: { o: 'mandat' } },
+  rol: { personaj: 's?', functie: 's?', seOcupaDe: 's?', titular: 's?', areAgent: 'b', mandat: { o: 'mandat' }, text: 's' },
 };
 
 // ---------- Operațiile ----------
@@ -179,9 +192,9 @@ function trimiteri(e) {
 
 function verificaInstantaneu(s, unde = 'instantaneu') {
   const P = [];
-  unObiect(s, { contract: [VERSIUNE], la: 's', loc: 'o', om: 'o', elemente: '[o]', actori: '[o]', vederi: 'o', erori: '[o]' }, unde, true, P);
+  unObiect(s, { contract: [VERSIUNE], la: 's', loc: 'o', om: 'o', elemente: '[o]', actori: '[o]', vederi: 'o', rulari: '[o]', erori: '[o]' }, unde, true, P);
   if (P.length) return P;
-  unObiect(s.loc, { id: 's', nume: 's', fel: ['personal', 'organizatie'], limba: 's', repetitie: 'b' }, `${unde}.loc`, true, P);
+  unObiect(s.loc, { id: 's', nume: 's', fel: ['personal', 'organizatie'], limba: 's', repetitie: 'b', proba: 'b' }, `${unde}.loc`, true, P);
   unObiect(s.om, { id: 's', nume: 's' }, `${unde}.om`, true, P);
   const chei = new Map();
   s.elemente.forEach((e, i) => {
@@ -211,6 +224,10 @@ function verificaInstantaneu(s, unde = 'instantaneu') {
       else if (!tipuri.includes(chei.get(c).tip)) P.push(`${unde}.vederi.${v}: „${c}” nu e ${tipuri.join(' sau ')}`);
     }
   }
+  s.rulari.forEach((x, i) => {
+    unObiect(x, RULARE, `${unde}.rulari[${i}]`, true, P);
+    if (typeof x.task === 'string' && !chei.has(x.task) && !x.task.startsWith('task:')) P.push(`${unde}.rulari[${i}]: „${x.task}” nu e cheia unui task`);
+  });
   s.erori.forEach((x, i) => unObiect(x, { cale: 's', mesaj: 's' }, `${unde}.erori[${i}]`, true, P));
   return P;
 }
@@ -291,7 +308,7 @@ function verificaExemple(ex) {
 }
 
 module.exports = {
-  VERSIUNE, TIPURI, CODURI, VEDERI, STARI, COMUNE, CAMPURI, PARTI, OPERATII, FELURI_DE_LUCRU, DECLANSATOARE, STARI_TASK_DESCHISE, PRIORITATI, FELURI_OBSERVATIE, URMARI,
+  VERSIUNE, compatibil, RULARE, REZULTATE_RULARE, TIPURI, CODURI, VEDERI, STARI, COMUNE, CAMPURI, PARTI, OPERATII, FELURI_DE_LUCRU, DECLANSATOARE, STARI_TASK_DESCHISE, PRIORITATI, FELURI_OBSERVATIE, URMARI,
   verificaElement, verificaInstantaneu, verificaRaspuns, verificaEroare, verificaIntrare, verificaExemple,
 };
 

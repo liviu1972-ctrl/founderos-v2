@@ -1,4 +1,4 @@
-# Contractul founderOS pentru interfețe (versiunea 1.1)
+# Contractul founderOS pentru interfețe (versiunea 1.2)
 
 Forma datelor dintre program și orice interfață, vizuală sau nu (specificația, §13). O interfață e o variantă de afișare și de interacțiune peste acest contract: citește un instantaneu al locului și scrie doar prin lista de operații. Datele stau în fișierele locului, nu în interfață.
 
@@ -12,7 +12,7 @@ Forma datelor dintre program și orice interfață, vizuală sau nu (specificaț
 
 1. **Cheile sunt fără diacritice**, cu literă mică la început și majusculă la fiecare cuvânt următor (`felDeLucru`, `deschisLa`).
 2. **Textele de afișat vin gata scrise**, în limba organizației (`loc.limba`): titlurile, numele actorilor, textul declanșatorului („lunar, în zi lucrătoare”), rândurile din istoricul unui task. Valorile închise (stări, feluri) sunt coduri; eticheta lor o alege interfața.
-3. **Contractul are versiune**: `Instantaneu.contract`. O interfață care cere altă versiune se oprește, nu ghicește.
+3. **Contractul are versiune**: `Instantaneu.contract`. O interfață făcută pentru 1.x merge pe orice 1.y cu y ≥ x, fiindcă o zecimală e doar o adăugire; una care cere altă cifră mare, sau o zecimală mai mare decât a programului, se oprește, nu ghicește (`compatibil` din `verifica.js`).
 4. **Un singur fel de element**, pentru toate nivelurile. Elementele se deosebesc după `tip`, numele canonic din metodologie. Nu există coduri de nivel.
 5. **Ierarhia e o trimitere**: fiecare element își numește părintele prin `parinte`. O interfață poate arăta doar procesele, doar activitățile sau tot, pe același contract.
 6. **Nimic nu e obligatoriu.** Un arbore parțial e valid: proces fără macroproces, task fără caz și fără proiect, organizație fără nimic definit.
@@ -45,14 +45,14 @@ Element { tip, cheie, id, titlu, parinte, stare, responsabil, divizie, versiune,
 | `proces` | macroprocesul, altfel organizația | `activ`, `pauza`, `proba` | | rezultatul, declanșatorul (cu textul lui gata scris), gazda |
 | `subproces` | procesul | | | condiția, în cuvinte, și activitatea după care poate urma |
 | `activitate` | subprocesul ei, altfel procesul | | rolul | rolul, felul de lucru (`manual`, `asistat`, `autonom`), intrarea, rezultatul, pașii, procedura |
-| `caz` | procesul | `deschis`, `inchis`, `anulat` | | declanșatorul, cine și când l-a deschis, când s-a închis, rezultatul, subprocesele aplicate, taskurile, contextul |
+| `caz` | procesul | `deschis`, `inchis`, `anulat` | | declanșatorul, cine și când l-a deschis, când s-a închis, rezultatul, subprocesele aplicate, taskurile, contextul; din 1.2, fișierele din folderul cazului (`cale`, `nume`, `marime`, și `text` la cele text de cel mult 64 KB) |
 | `strategie` | organizația | | | descrierea |
 | `proiect` | strategia, altfel organizația | `propus`, `activ`, `incheiat`, `oprit` | responsabilul | obiectivul, începutul, condițiile de finalizare, când s-a închis, decizia |
 | `etapa` | proiectul | | | |
 | `livrabil` | etapa lui, altfel proiectul | `de_facut`, `in_lucru`, `de_acceptat`, `acceptat`, `anulat` | responsabilul | termenul, criteriile de acceptare, pașii, textul |
 | `task` | cazul, sau livrabilul, sau proiectul, sau nimic | `de_facut`, `in_lucru`, `asteapta`, `de_verificat`, `incheiata`, `anulata` | responsabilul | contractul taskului, întreg: legăturile (`caz`, `activitate`, `proiect`, `livrabil`), checklistul, comentariile, contribuțiile, istoricul; felul de lucru dedus |
 | `observatie` | nimic | `noua`, `analizata`, `inchisa` | | cine a scris-o, felul, despre ce (cheia elementului), urmarea, textul |
-| `rol` | organizația | `pornit`, `pregatit` | titularul | personajul, funcția, de ce se ocupă, titularul, dacă are agent, mandatul (face singur, întreabă omul, nu face) |
+| `rol` | organizația | `pornit`, `pregatit` | titularul | personajul, funcția, de ce se ocupă, titularul, dacă are agent, mandatul (face singur, întreabă omul, nu face); din 1.2, `text`, fișa întreagă fără antet |
 
 Câteva lămuriri:
 
@@ -66,10 +66,12 @@ Câteva lămuriri:
 ## Instantaneul
 
 ```
-Instantaneu { contract, la, loc: { id, nume, fel, limba, repetitie }, om: { id, nume }, elemente, actori, vederi, erori }
+Instantaneu { contract, la, loc: { id, nume, fel, limba, repetitie, proba }, om: { id, nume }, elemente, actori, vederi, rulari, erori }
 ```
 
 - `om` e omul de la calculator.
+- `loc.proba` (1.2): organizația e una de probă, inventată (`proba: true` în `loc.yaml`).
+- `rulari` (1.2): rulările autonome ale agenților, din `memorie/rulari/`, cele mai noi întâi, din aceeași fereastră de zile ca elementele închise: `{ la, proces, activitate, rol, rezultat, task, cost, rezumat }`. `activitate` e a taskului la ștafetă; `rol` e al activității rulate; `task` e cheia taskului rulării.
 - `actori` dă numele de afișat: oamenii locului, rolurile lui și asistenții personali ai oamenilor.
 - `erori` sunt fișierele care nu s-au putut citi și ce ar face programul să greșească (o activitate numită în proces care nu are fișier, un rol fără fișă), fiecare cu `cale` și `mesaj`.
 

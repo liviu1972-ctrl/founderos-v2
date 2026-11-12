@@ -75,3 +75,42 @@ dd { margin: 0; }
 .functie { font-weight: 400; color: var(--slab); }
 .erori { margin-top: 16px; color: var(--rau); }
 @media (max-width: 860px) { .corp { flex-direction: column; } aside { width: 100%; max-width: none; position: static; } .mandate { grid-template-columns: 1fr; } }
+/* pachetul 17: căutarea, copierea, bagheta, agentul, fișierele, locul de probă */
+.unelte { display: flex; gap: 8px; align-items: center; }
+.unelte input { width: 220px; }
+.eticheta.proba { margin-left: 8px; color: var(--galben); }
+.decopiat { display: flex; gap: 6px; align-items: flex-start; }
+.decopiat pre { flex: 1; margin: 4px 0; }
+.bagheta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.propunere { width: 100%; }
+.propunere:not(:empty), .rezultat-agent:not(:empty) { border: 1px dashed var(--accent); border-radius: 6px; padding: 6px 10px; margin-top: 4px; }
+.raspuns { white-space: pre-wrap; background: var(--fond); border-radius: 6px; padding: 6px 8px; }
+.lucreaza { color: var(--accent); font-style: italic; }
+.chat textarea { margin: 6px 0; }
+.fisiere { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; margin: 4px 0 4px 18px; }
+.fisier summary { cursor: pointer; color: var(--accent); }
+pre.continut { max-height: 320px; overflow: auto; word-break: normal; }
+details.fisa summary, details.in-chat summary { cursor: pointer; color: var(--accent); margin-top: 6px; }
+.eticheta.stare-reusita { color: var(--bun); }
+.eticheta.stare-esuata, .eticheta.stare-blocata { color: var(--rau); }
+
+/* telefonul: un singur șir, meniul se derulează pe orizontală, taskul deschis ia tot ecranul */
+@media (max-width: 600px) {
+  body { font-size: 15px; }
+  .sus { flex-wrap: wrap; gap: 6px; padding: 10px 12px; }
+  .loc { display: flex; flex-direction: column; }
+  .unelte { width: 100%; }
+  .unelte input { flex: 1; width: auto; }
+  nav { flex-wrap: nowrap; overflow-x: auto; padding: 6px 8px; -webkit-overflow-scrolling: touch; }
+  nav a { white-space: nowrap; padding: 6px 10px; }
+  .corp { padding: 10px 12px; }
+  .anunt { margin: 8px 12px 0; }
+  aside { position: fixed; inset: 0; width: 100%; max-width: none; max-height: none; border-radius: 0; z-index: 10; padding: 12px; }
+  .rand { gap: 4px 6px; }
+  .lista.sub, .activitati, .fisiere { margin-left: 8px; }
+  dl { grid-template-columns: 1fr; }
+  dt { margin-top: 4px; }
+  .formular.in-linie { flex-direction: column; align-items: stretch; }
+  button { min-height: 36px; }
+  button.mic { min-height: 30px; }
+}

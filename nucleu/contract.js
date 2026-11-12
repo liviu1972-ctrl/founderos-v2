@@ -62,6 +62,46 @@ function membrii(loc) {
 // Toate elementele locului, în ordinea de afișat (frații apar în ordinea în care se arată), cu momentul închiderii
 // celor închise și, la cerere, cu ce nu s-a putut citi. Un părinte care nu există nu se inventează: elementul urcă la
 // organizație (procesul, proiectul) sau rămâne fără părinte (cazul, taskul), iar lipsa apare la erori.
+// 1.2: fișierele din folderul cazului (`operational/cazuri/<an>/<id>/`), cu textul celor mici; restul doar numit.
+const TEXT_CAZ = /\.(md|txt|csv|json|ya?ml)$/i;
+const TEXT_MAX = 64 * 1024;
+function fisiereCaz(loc, rel) {
+  if (!rel) return [];
+  const dir = path.join(loc, rel.replace(/\.md$/, ''));
+  const out = [];
+  const umbla = (d) => {
+    let intrari = [];
+    try { intrari = fs.readdirSync(d, { withFileTypes: true }); } catch { return; }
+    for (const e of intrari.sort((a, b) => a.name.localeCompare(b.name))) {
+      const abs = path.join(d, e.name);
+      if (e.isDirectory()) { umbla(abs); continue; }
+      const marime = fs.statSync(abs).size;
+      let text = null;
+      if (TEXT_CAZ.test(e.name) && marime <= TEXT_MAX) { try { text = fs.readFileSync(abs, 'utf8'); } catch { text = null; } }
+      out.push({ cale: path.relative(loc, abs).split(path.sep).join('/'), nume: e.name, marime, text });
+    }
+  };
+  umbla(dir);
+  return out;
+}
+
+// 1.2: rulările autonome ale agenților, din `memorie/rulari/`, cele mai noi întâi, cu rolul activității rulate.
+function rularile(loc, elemente, { tot, prag }) {
+  let randuri = [];
+  try { randuri = require('./ceas').randuri(loc); } catch { return []; }
+  const pe = new Map(elemente.map((e) => [e.cheie, e]));
+  const rolul = (proces, activitate) => {
+    const a = activitate ? pe.get(k('activitate', `${proces}/${activitate}`))
+      : elemente.find((e) => e.tip === 'activitate' && e.id.startsWith(`${proces}/`) && e.campuri.felDeLucru === 'autonom');
+    return a ? a.campuri.rol : null;
+  };
+  return randuri.filter((x) => tot || Date.parse(x.inceput) >= prag).reverse().map((x) => {
+    const [proces, activitate = null] = x.id.split('/');
+    const t = /(t-\d{8}-[a-z0-9]{8})\.md$/.exec(String(x.task || ''));
+    return { la: moment(new Date(x.inceput)), proces, activitate, rol: rolul(proces, activitate), rezultat: x.rezultat, task: t ? k('task', t[1]) : null, cost: Number.isFinite(x.cost) ? x.cost : null, rezumat: x.rezumat || null };
+  });
+}
+
 function citesteTot(loc, cuErori) {
   const E = [];
   const pe = new Map();
@@ -134,7 +174,7 @@ function citesteTot(loc, cuErori) {
       stare: C.stare, divizie: pk ? pe.get(pk).divizie : null, cale: C.cale,
       campuri: {
         proces: C.proces, declansator: C.declansator, deschisDe: String(C.deschis_de), deschisLa: String(C.deschis_la), inchisLa: sir(C.inchis_la), rezultat: sir(C.rezultat),
-        subprocese: lista(C.subprocese), taskuri: [], context: String(C.context || ''),
+        subprocese: lista(C.subprocese), taskuri: [], context: String(C.context || ''), fisiere: fisiereCaz(loc, C.cale),
       },
     }, C.stare === 'deschis' ? undefined : sir(C.inchis_la));
   }
@@ -193,6 +233,7 @@ function citesteTot(loc, cuErori) {
       campuri: {
         personaj: sir(d.personaj), functie: sir(r.functie), seOcupaDe: sir(r.seOcupaDe), titular: sir(r.titular), areAgent: !r.faraAgent,
         mandat: { faceSingur: lista(d.face_singur), intreabaOmul: lista(d.intreaba_omul), nuFace: lista(d.nu_face) },
+        text: String(antet.citeste(loc, cale.fisa(r.dir)).corp || ''),
       },
     });
   }
@@ -281,7 +322,7 @@ function instantaneu(loc, optiuni = {}) {
   return {
     contract: VERSIUNE,
     la: moment(acum),
-    loc: { id: org.id, nume: org.titlu, fel: org.campuri.fel, limba: org.campuri.limba, repetitie: dateLoc(loc).repetitie === true },
+    loc: { id: org.id, nume: org.titlu, fel: org.campuri.fel, limba: org.campuri.limba, repetitie: dateLoc(loc).repetitie === true, proba: dateLoc(loc).proba === true },
     om: eu,
     elemente,
     actori: actorii(loc, elemente, eu),
@@ -293,6 +334,7 @@ function instantaneu(loc, optiuni = {}) {
       roluri: chei((e) => e.tip === 'rol'),
       taskurileMele: elemente.filter((e) => e.tip === 'task' && e.responsabil === `om:${eu.id}` && TASK_DESCHIS.includes(e.stare) && !e.campuri.cos).sort(dupaTermen).map((e) => e.cheie),
     },
+    rulari: rularile(loc, elemente, { tot: optiuni.tot, prag: acum.getTime() - (Number.isFinite(optiuni.inchise) ? optiuni.inchise : ZILE_INCHISE) * ZI }),
     erori,
   };
 }
@@ -398,12 +440,16 @@ function eroarea(loc, nume, e) {
   return { eroare: { cod, mesaj: String(e.message), camp: e.camp !== undefined ? e.camp : campul(nume, String(e.message), cod), actual } };
 }
 
-// O interfață nu știe de Git (§13): după o scriere reușită, operația salvează repo-ul locului, ca sfârșitul unei
-// sesiuni (un commit); sincronizarea cu GitHub rămâne a hook-urilor. Un loc fără Git sau un commit care nu merge nu
-// strică scrierea, care e deja pe disc: se salvează la următoarea salvare.
-function salveazaLocul(loc, nume, A) {
-  if (!fs.existsSync(path.join(loc, '.git'))) return;
-  try { require('./sincronizare').salveaza(loc, `Interfața: ${nume}, ${A.semnatura || A.de}`); } catch { /* rămâne pentru salvarea următoare */ }
+// O interfață nu știe de Git (§13): după o scriere reușită, operația comite fișierele pe care le-a scris ea, nu tot
+// locul (pachetul 17: luase lucrul nesalvat al altei sesiuni); sincronizarea cu GitHub rămâne a hook-urilor. Un loc
+// fără Git sau un commit care nu merge nu strică scrierea, care e deja pe disc: se salvează la următoarea salvare.
+const nesalvateInainte = (loc) => { try { return fs.existsSync(path.join(loc, '.git')) ? require('./sincronizare').nesalvate(loc) : null; } catch { return null; } };
+function salveazaLocul(loc, nume, A, inainte) {
+  if (!inainte) return;
+  try {
+    const S = require('./sincronizare');
+    S.salveazaCai(loc, `Interfața: ${nume}, ${A.semnatura || A.de}`, S.scrisDe(inainte, S.nesalvate(loc)));
+  } catch { /* rămâne pentru salvarea următoare */ }
 }
 
 // Execută o operație din lista fixă. A = { de, client, sesiune, rol, semnatura }, ca la taskuri.
@@ -421,6 +467,7 @@ function executa(loc, nume, intrare = {}, A = {}) {
     const gresit = forma.verificaIntrare(nume, intrare);
     if (gresit) throw eroare(gresit.cod, gresit.mesaj, gresit.camp);
     const inainte = new Map(toate(loc).map((e) => [e.cheie, JSON.stringify(e)]));
+    const fisiereInainte = nesalvateInainte(loc);
     const { element, ...inPlus } = FACE[nume](loc, { ...intrare }, A);
     const dupa = toate(loc);
     const pe = new Map(dupa.map((e) => [e.cheie, e]));
@@ -430,7 +477,7 @@ function executa(loc, nume, intrare = {}, A = {}) {
       sterse: [...inainte.keys()].filter((c) => !pe.has(c)),
     };
     for (const [camp, v] of Object.entries(inPlus)) r[camp] = typeof v === 'string' ? pe.get(v) || null : v;
-    salveazaLocul(loc, nume, A);
+    salveazaLocul(loc, nume, A, fisiereInainte);
     return r;
   } catch (e) {
     return eroarea(loc, nume, e);
