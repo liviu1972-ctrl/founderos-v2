@@ -97,6 +97,20 @@ test('ce a aprobat omul din aplicație rămâne; ce am scris noi data trecută s
   assert.strictEqual(d.permissions.deny, undefined);
 });
 
+test('fără drepturi.yaml (omul n-are loc personal), trimiterea și ștergerea întreabă: modelul prudent', () => {
+  const radacina = temp('founderos-fara-personal-');
+  process.env.FOUNDEROS_CLAUDE_HOME = path.join(radacina, 'profil-claude');
+  const org = path.join(radacina, 'organizatii', 'yobi');
+  locNou(org, 'Yobi', 'organizatie');
+  genereaza(org);
+  const { permissions: p } = JSON.parse(fs.readFileSync(path.join(org, '.claude', 'settings.local.json'), 'utf8'));
+  for (const u of ['send_message', 'reply', 'forward', 'share_file', 'trash_file', 'delete_event', 'delete_draft']) {
+    assert.ok(p.ask.includes(`mcp__*__${u}`), `${u} cere acordul`);
+  }
+  assert.ok(!p.ask.some((u) => /list_events|search_threads|create_draft/.test(u)), 'citirea și ciornele nu întreabă');
+  assert.strictEqual(p.deny, undefined, 'modelul prudent întreabă, nu refuză');
+});
+
 test('o organizație primește acces la locul personal și nu face agenți de utilizator', () => {
   const { radacina, acasa, personal } = asezare();
   const org = path.join(radacina, 'organizatii', 'yobi');

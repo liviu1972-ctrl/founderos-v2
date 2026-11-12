@@ -11,6 +11,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { frontmatter } = require('./yaml');
+const { cale } = require('./structura');
 
 const NU_SUNT_CARTI = ['cuprins.md', 'semne.md', 'schimbari.md'];
 // După câte zile fără verificare o carte e socotită veche: termenul ei, cu o jumătate de termen îngăduință.
@@ -65,7 +66,7 @@ function textCuprins(carti, { alePachetului = null, zi = azi() } = {}) {
 
 // Cuprinsul fiecărui rol cu bibliotecă, la zi; cărțile pachetului se deosebesc de ale locului după `pachet.json`.
 function scrieCuprinsuri(loc, zi = azi()) {
-  const dirRoluri = path.join(loc, 'roluri');
+  const dirRoluri = path.join(loc, cale.roluri());
   if (!fs.existsSync(dirRoluri)) return [];
   const scrise = [];
   for (const d of fs.readdirSync(dirRoluri, { withFileTypes: true })) {

@@ -57,9 +57,13 @@ const CITIRI = [
   `Read(//${PROGRAM.replace(/^([A-Za-z]):/, (_, l) => l.toLowerCase())}/**)`,
 ];
 
+// Un om fără `drepturi.yaml` (fără loc personal, de exemplu) primește modelul prudent: trimiterea, partajarea și
+// ștergerea cer acordul din fereastra aplicației (§5).
+const PRUDENT = { intreaba: ['trimite-email', 'trimite-whatsapp', 'partajeaza', 'sterge', 'sterge-definitiv'], refuza: [] };
+
 function citesteDrepturi(personal) {
   const p = path.join(personal, 'drepturi.yaml');
-  const date = fs.existsSync(p) ? parseaza(fs.readFileSync(p, 'utf8')) : {};
+  const date = fs.existsSync(p) ? parseaza(fs.readFileSync(p, 'utf8')) : PRUDENT;
   const lista = (k) => (Array.isArray(date[k]) ? date[k] : []);
   return { intreaba: lista('intreaba'), refuza: lista('refuza') };
 }

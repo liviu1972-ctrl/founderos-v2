@@ -91,7 +91,7 @@ function mapeaza(rel, fel, active = null, proiecte = null) {
 }
 
 // Un fișier pus de șablon și neatins (starea goală) cedează locul celui din v1.
-const dinSablon = (p) => p.endsWith(path.join('memorie', 'stare.md')) && fs.readFileSync(p, 'utf8').includes('Nimic în lucru încă.');
+const dinSablon = (p) => p.endsWith(path.join(...cale.stare().split('/'))) && fs.readFileSync(p, 'utf8').includes('Nimic în lucru încă.');
 
 const esteText = (rel) => /\.(md|ya?ml|json|txt|csv|toml|js|html?)$/i.test(rel);
 
@@ -490,7 +490,7 @@ function scrieCheie(caleYaml, cheie, valoare) {
 // `pregatite`: dintre ele, cele care intră cu fișa făcută, dar nepornite (§7).
 // `proiecte`: domeniile din v1 care vin ca proiecte; fără ea, toate.
 function migreaza({ sursa, loc, repetitie = true, titular, roluri = null, pregatite = [], proiecte = null }) {
-  const date = citesteYaml(path.join(loc, 'loc.yaml'));
+  const date = citesteYaml(path.join(loc, cale.locYaml()));
   if (!['personal', 'organizatie'].includes(date.fel)) throw new Error(`${loc} nu e un loc founderOS (lipsește loc.yaml sau felul lui: personal, organizatie).`);
   const fel = date.fel;
   const programV1 = path.join(path.dirname(sursa), 'founderOS');
@@ -612,7 +612,7 @@ function migreaza({ sursa, loc, repetitie = true, titular, roluri = null, pregat
       const dir = personal || id;
       const rel = cale.fisa(dir);
       if (fs.existsSync(path.join(loc, rel))) { puneStare(path.join(loc, rel), pregatite.includes(id)); pastrate.push(rel); continue; }
-      fs.mkdirSync(path.join(loc, 'roluri', dir), { recursive: true });
+      fs.mkdirSync(path.join(loc, cale.dirRol(dir)), { recursive: true });
       fs.writeFileSync(path.join(loc, rel), personal
         ? fisaRolPersonal(id, personal, sursa, programV1, skin, titular, date.nume || titular)
         : fisaRolOrganizatie(id, sursa, programV1, skin, titular));
@@ -643,10 +643,10 @@ function migreaza({ sursa, loc, repetitie = true, titular, roluri = null, pregat
   }
 
   // 5. Locul știe ce e: repetiție, din ce sursă, de când.
-  if (repetitie) scrieCheie(path.join(loc, 'loc.yaml'), 'repetitie', 'true');
-  else fs.writeFileSync(path.join(loc, 'loc.yaml'), fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8').replace(/^repetitie:.*\r?\n/m, '')); // la trecere, marca dispare (§16)
-  scrieCheie(path.join(loc, 'loc.yaml'), 'sursa_v1', JSON.stringify(posix(sursa)));
-  scrieCheie(path.join(loc, 'loc.yaml'), 'sursa_commit', commit.slice(0, 12));
+  if (repetitie) scrieCheie(path.join(loc, cale.locYaml()), 'repetitie', 'true');
+  else fs.writeFileSync(path.join(loc, cale.locYaml()), fs.readFileSync(path.join(loc, cale.locYaml()), 'utf8').replace(/^repetitie:.*\r?\n/m, '')); // la trecere, marca dispare (§16)
+  scrieCheie(path.join(loc, cale.locYaml()), 'sursa_v1', JSON.stringify(posix(sursa)));
+  scrieCheie(path.join(loc, cale.locYaml()), 'sursa_commit', commit.slice(0, 12));
 
   fs.mkdirSync(path.dirname(caleManifest), { recursive: true });
   const manifest = { sursa: posix(sursa), commit, copiata: new Date().toISOString(), repetitie, fisiere: scrise.sort() };

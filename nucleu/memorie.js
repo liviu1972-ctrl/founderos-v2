@@ -30,13 +30,13 @@ const curat = (t) => ` ${fara(t).replace(/([a-z0-9])-(ul|ului|uri|urile|urilor|u
 // personajul din fișă: oricare formă găsește toate formele.
 function aliasuri(loc) {
   const grupe = [];
-  const p = path.join(loc, 'cunoastere', 'aliasuri.yaml');
+  const p = path.join(loc, cale.aliasuri());
   if (fs.existsSync(p)) {
     let a = {};
     try { a = parseaza(fs.readFileSync(p, 'utf8')) || {}; } catch { /* aliasuri stricate: căutarea merge fără ele */ }
     for (const k of ['aliases', 'roluri']) for (const [nume, forme] of Object.entries(a[k] || {})) grupe.push([nume, ...[].concat(forme || [])]);
   }
-  const dir = path.join(loc, 'roluri');
+  const dir = path.join(loc, cale.roluri());
   if (fs.existsSync(dir)) for (const d of fs.readdirSync(dir)) {
     const f = path.join(dir, d, 'fisa.md');
     if (!fs.existsSync(f)) continue;
@@ -66,19 +66,19 @@ function termeni(intrebare, loc = null) {
 // rolurile, standardele proceselor și ale proiectelor, modelul, Jurnalul Operațional, cunoașterea, starea și notele
 // sesiunilor, la urmă conversațiile. Execuția (taskurile și cazurile) nu se caută aici: se citește cu comenzile ei.
 const ZONE = [
-  ['regula', (loc) => ['reguli.md']],
-  ['decizie', (loc) => fisiere(loc, 'memorie/decizii')],
-  ['lectie', (loc) => fisiere(loc, 'memorie/lectii')],
+  ['regula', () => [cale.reguli()]],
+  ['decizie', (loc) => fisiere(loc, cale.decizii())],
+  ['lectie', (loc) => fisiere(loc, cale.lectii())],
   ['caiet', (loc) => subRoluri(loc)],
   ['standard', (loc) => standarde(loc)],
   // modelul: procesele cu activitățile lor și proiectele cu livrabilele și materialele lor (în v1, `domains/` se căuta
   // întreg); standardele au zona lor, dinainte
   ['model', (loc) => { const std = new Set(standarde(loc)); return [...fisiere(loc, cale.procese()), ...fisiere(loc, cale.proiecte())].filter((f) => !std.has(f)); }],
   ['jurnal', (loc) => fisiere(loc, cale.jurnal())],
-  ['cunoastere', (loc) => fisiere(loc, 'cunoastere')],
-  ['stare', () => ['memorie/stare.md']],
+  ['cunoastere', (loc) => fisiere(loc, cale.cunoastere())],
+  ['stare', () => [cale.stare()]],
   ['sesiune', (loc) => fisiere(loc, cale.sesiuni())],
-  ['conversatie', (loc) => fisiere(loc, 'memorie/conversatii')],
+  ['conversatie', (loc) => fisiere(loc, cale.conversatii())],
 ];
 
 function fisiere(loc, rel) {
@@ -94,11 +94,11 @@ function fisiere(loc, rel) {
 }
 
 function subRoluri(loc) {
-  const dir = path.join(loc, 'roluri');
+  const dir = path.join(loc, cale.roluri());
   if (!fs.existsSync(dir)) return [];
   return fs.readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).flatMap((d) => [
-    ...(fs.existsSync(path.join(dir, d.name, 'caiet.md')) ? [`roluri/${d.name}/caiet.md`] : []),
-    ...fisiere(loc, `roluri/${d.name}/caiet`),
+    ...(fs.existsSync(path.join(dir, d.name, 'caiet.md')) ? [cale.caiet(d.name)] : []),
+    ...fisiere(loc, cale.dirCaiet(d.name)),
   ]);
 }
 
@@ -223,10 +223,10 @@ function sertare(loc, cine, { proces = null, proiect = null, personal = null } =
     const p = path.join(b, rel);
     if (fs.existsSync(p) && fs.readFileSync(p, 'utf8').trim()) bucati.push({ titlu, fisier: b === loc ? rel : unix(p), text: fs.readFileSync(p, 'utf8').trim() });
   };
-  pune('Fișa', `roluri/${rol.dir}/fisa.md`);
+  pune('Fișa', cale.fisa(rol.dir));
   const inainte = bucati.length;
   // ce a scos consolidarea din caiet (`caiet/istoric/`) rămâne în căutare, dar nu mai stă în fața rolului
-  for (const rel of [`roluri/${rol.dir}/caiet.md`, ...fisiere(baza, `roluri/${rol.dir}/caiet`).filter((f) => !f.includes('/caiet/istoric/'))]) pune('Caietul', rel);
+  for (const rel of [cale.caiet(rol.dir), ...fisiere(baza, cale.dirCaiet(rol.dir)).filter((f) => !f.includes('/caiet/istoric/'))]) pune('Caietul', rel);
   const caiet = bucati.slice(inainte).reduce((n, b) => n + b.text.length, 0);
   // al doilea sertar: standardul procesului sau al proiectului la care se lucrează
   const alDoilea = proces ? 'Standardul procesului' : proiect ? 'Standardul proiectului' : null;
@@ -238,8 +238,8 @@ function sertare(loc, cine, { proces = null, proiect = null, personal = null } =
   // Ce are rolul de făcut înainte de altă treabă stă primul, aici, unde își deschide sertarele: harta încărcată
   // la pornire poate fi cea de dinaintea aducerii la zi, deci semnul din ea nu ajunge singur (probă, 11 nov.).
   if (rol.onboarding) cap.push(`**Înainte de altă treabă:** onboardingul nu e făcut. Începi cu \`${inLoc(`${cale.indrumari(rol.dir)}/onboarding.md`)}\`; la o întrebare urgentă răspunzi întâi la ea.`);
-  else if (rol.schimbari) cap.push(`**Înainte de altă treabă:** pachetul tău a adus schimbări. Citești intrările noi din \`${inLoc(`roluri/${rol.dir}/schimbari.md`)}\` și faci pașii din \`${inLoc(`${cale.indrumari(rol.dir)}/schimbari.md`)}\`: ce privește locul, ce se recalculează sau se mută, ce îi spui omului. La sfârșit scoți \`schimbari: de-citit\` din antetul fișei.`);
-  if (bucati.length === inainte) cap.push(`Caietul e gol: ce înveți despre meserie scrii în \`${inLoc(`roluri/${rol.dir}/caiet.md`)}\`.`);
+  else if (rol.schimbari) cap.push(`**Înainte de altă treabă:** pachetul tău a adus schimbări. Citești intrările noi din \`${inLoc(cale.schimbariRol(rol.dir))}\` și faci pașii din \`${inLoc(`${cale.indrumari(rol.dir)}/schimbari.md`)}\`: ce privește locul, ce se recalculează sau se mută, ce îi spui omului. La sfârșit scoți \`schimbari: de-citit\` din antetul fișei.`);
+  if (bucati.length === inainte) cap.push(`Caietul e gol: ce înveți despre meserie scrii în \`${inLoc(cale.caiet(rol.dir))}\`.`);
   if (caiet > MARGINE_CAIET) cap.push(`Caietul are ${caiet} de caractere, peste marginea de ${MARGINE_CAIET}: e de strâns la consolidare.`);
   if (proces) {
     // Activitățile nu se încarcă întregi: se spune care sunt ale rolului și cum se lucrează fiecare, iar rolul o
@@ -260,7 +260,7 @@ function sertare(loc, cine, { proces = null, proiect = null, personal = null } =
 // `cunoastere/profil/preferinte/` a locului lui personal, cu fișierul în care e detaliul. Cele retrase sau
 // înlocuite nu intră. E cuprinsul încărcat la pornirea oricărei sesiuni, deci e plafonat.
 function preferinte(personal, { max = 2000 } = {}) {
-  const dir = 'cunoastere/profil/preferinte';
+  const dir = cale.preferinte();
   const randuri = [];
   for (const rel of fisiere(personal, dir).sort().reverse()) {
     const text = fs.readFileSync(path.join(personal, rel), 'utf8');
@@ -303,7 +303,7 @@ function verificaStare(vechi, nou, nota = '', limita = 3000) {
 // Data ultimei consolidări, din frontmatter-ul lui `stare.md` (`consolidat: AAAA-LL-ZZ`); fără ea, data
 // la care starea a fost scrisă ultima oară (`updated`, din v1).
 function ultimaConsolidare(loc, { siScrisa = false } = {}) {
-  const p = path.join(loc, 'memorie', 'stare.md');
+  const p = path.join(loc, cale.stare());
   if (!fs.existsSync(p)) return null;
   const { date } = frontmatter(fs.readFileSync(p, 'utf8'));
   const v = date.consolidat || (siScrisa ? date.updated : null);
@@ -316,8 +316,8 @@ function ultimaConsolidare(loc, { siScrisa = false } = {}) {
 // fără commitul migrării din v1, care atinge tot. Se adaugă ce e încă necomis. Fără nicio dată, ultimele 30 de zile.
 function deLaConsolidare(loc, azi = new Date()) {
   const de = ultimaConsolidare(loc, { siScrisa: true }) || new Date(azi.getTime() - 30 * 864e5).toISOString().slice(0, 10);
-  const cuData = ['memorie/conversatii', cale.sesiuni(), 'memorie/decizii', cale.jurnal(), 'cunoastere'];
-  const cai = [...cuData, 'roluri', cale.procese(), cale.proiecte(), 'reguli.md'];
+  const cuData = [cale.conversatii(), cale.sesiuni(), cale.decizii(), cale.jurnal(), cale.cunoastere()];
+  const cai = [...cuData, cale.roluri(), cale.procese(), cale.proiecte(), cale.reguli()];
   // fără core.quotepath, Git scrie căile cu diacritice escapate în octal și fișierul n-ar mai fi găsit
   const git = (...a) => execFileSync('git', ['-c', 'core.quotepath=false', ...a], { cwd: loc, stdio: 'pipe' }).toString();
   const dinGit = new Set();

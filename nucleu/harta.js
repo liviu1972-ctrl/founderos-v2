@@ -11,19 +11,19 @@ const { cale } = require('./structura');
 
 const SABLON = path.join(__dirname, '..', 'sabloane', 'loc', 'AGENTS.md');
 const SECTIUNE = '## Cum se lucrează aici';
-const METODOLOGIE = 'cunoastere/metodologie.md';
+const METODOLOGIE = cale.metodologie();
 // Forma fișierelor pe care le scriu oamenii (fișa, procesul, activitatea…), pe o pagină: sesiunea n-o mai caută prin
 // program (proba S18, 12 nov.: 8–10 pași ca să facă un rol sau un proces).
-const FORMATE = 'cunoastere/formate.md';
+const FORMATE = cale.formate();
 
 function citesteRoluri(loc) {
-  const dir = path.join(loc, 'roluri');
+  const dir = path.join(loc, cale.roluri());
   if (!fs.existsSync(dir)) return [];
   return fs.readdirSync(dir, { withFileTypes: true })
-    .filter((d) => d.isDirectory() && fs.existsSync(path.join(dir, d.name, 'fisa.md')))
+    .filter((d) => d.isDirectory() && fs.existsSync(path.join(loc, cale.fisa(d.name))))
     .map((d) => d.name).sort()
     .map((nume) => {
-      const { date } = frontmatter(fs.readFileSync(path.join(dir, nume, 'fisa.md'), 'utf8'));
+      const { date } = frontmatter(fs.readFileSync(path.join(loc, cale.fisa(nume)), 'utf8'));
       // `agent: false`: rol doar al omului (titularul și de ce se ocupă); lipsa câmpului înseamnă că are agent
       return { id: date.id || nume, dir: nume, nume: date.personaj || date.nume || nume, voce: date.voce || '', functie: date.functie || '', semneaza: date.semneaza || '', seOcupaDe: String(date.se_ocupa_de || '').trim(), titular: date.titular ? String(date.titular) : '', faraAgent: date.agent === false, pregatit: date.stare === 'pregatit', onboarding: date.onboarding === 'de-facut', schimbari: date.schimbari === 'de-citit' };
     });
@@ -38,14 +38,14 @@ function textHarta(roluri, { nume, fel }) {
     const treburi = r.seOcupaDe ? `: ${peUnRand(r.seOcupaDe)}` : '';
     // un rol fără agent e doar al omului: sesiunea nu-i încarcă priceperea, treaba e a titularului
     if (r.faraAgent) {
-      const cap = `- **${r.nume}**${functie} (\`roluri/${r.dir}/\`)${treburi}`;
+      const cap = `- **${r.nume}**${functie} (\`${cale.dirRol(r.dir)}/\`)${treburi}`;
       return `${cap}${/[.!?]$/.test(cap) ? '' : '.'} Rol fără agent: treaba e a titularului${r.titular ? ` (\`${r.titular}\`)` : ''}; priceperea lui nu se încarcă.`;
     }
     // un rol venit din pachet nu știe încă locul: prima lui treabă e onboardingul (§7)
     const inceput = r.onboarding ? ` Onboardingul nu e făcut: la prima treabă începe cu \`${cale.indrumari(r.dir)}/onboarding.md\`.` : '';
     // pachetul rolului a adus schimbări care privesc organizația (lege, formulare): întâi citește ce e nou și vede ce înseamnă aici (§7)
-    const nou = r.schimbari && !r.onboarding ? ` Pachetul lui a adus schimbări: la prima treabă începe cu \`roluri/${r.dir}/schimbari.md\`, după \`${cale.indrumari(r.dir)}/schimbari.md\`.` : '';
-    return `- **${r.nume}**${functie} (\`roluri/${r.dir}/\`)${treburi}${inceput}${nou}`;
+    const nou = r.schimbari && !r.onboarding ? ` Pachetul lui a adus schimbări: la prima treabă începe cu \`${cale.schimbariRol(r.dir)}\`, după \`${cale.indrumari(r.dir)}/schimbari.md\`.` : '';
+    return `- **${r.nume}**${functie} (\`${cale.dirRol(r.dir)}/\`)${treburi}${inceput}${nou}`;
   };
   // În locul personal, rolurile personale merg cu omul în orice loc; celelalte lucrează doar aici și se spun separat,
   // ca o sesiune dintr-o organizație, care citește și harta aceasta, să nu le ia drept ale ei.
@@ -75,7 +75,7 @@ function scrieDacaDifera(p, text) {
 }
 
 function scrieHarta(loc, roluri, date) {
-  scrieDacaDifera(path.join(loc, 'roluri', 'harta.md'), textHarta(roluri, date));
+  scrieDacaDifera(path.join(loc, cale.hartaRoluri()), textHarta(roluri, date));
 }
 
 // Harta organizației (`harta.md`, în rădăcina locului): procesele active pe macroprocese și proiectele active pe
