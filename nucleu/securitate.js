@@ -180,7 +180,7 @@ function text(v, numeLoc = '') {
     `## Găsirile (${g.length})`, '', ...(g.length ? g.map((x) => `- ${x.text}`) : ['Niciuna.']), ''];
   o.push('## Secretele în repo', '', v.secrete.fara_git ? 'Locul nu are Git: n-am avut ce verifica.'
     : `Am trecut prin ${v.secrete.fisiere} fișiere (urmărite și noi, neignorate), după tiparele cheilor cunoscute și după valorile cheilor din \`.env\` personal: ${v.secrete.gasite.length ? `${v.secrete.gasite.length} găsiri, mai sus` : 'nimic'}.`, '');
-  o.push('## Conectorii', '', v.conectori.conectati.length ? `Conectați pe acest calculator (la cei de cont: conectați vreodată, §14):${v.conectori.conectati.map((c) => `${c.id} (${c.forma}${c.al === 'organizatie' ? ', al organizației' : ''})`).join(', ')}.` : 'Niciun conector conectat pe acest calculator.');
+  o.push('## Conectorii', '', v.conectori.conectati.length ? `Conectați pe acest calculator (la cei de cont: conectați vreodată, §14): ${v.conectori.conectati.map((c) => `${c.id} (${c.forma}${c.al === 'organizatie' ? ', al organizației' : ''})`).join(', ')}.` : 'Niciun conector conectat pe acest calculator.');
   o.push(v.conectori.conturi_de_serviciu.length ? `Conturi de serviciu declarate: ${v.conectori.conturi_de_serviciu.map((c) => `${c.conector} la ${c.la}${c.din ? ` din ${c.din}` : ''}`).join(', ')}.` : 'Niciun cont de serviciu declarat.', '');
   o.push('## Procesele cu declanșator automat', '');
   if (!v.procese.length) o.push('Niciunul.');

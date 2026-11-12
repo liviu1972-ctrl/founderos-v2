@@ -103,8 +103,8 @@ Starea (12 nov., noaptea): 234 de teste trec. Totul e pe `main` și instalat în
 
 - [~] **Instalarea la o organizație nouă** (S18): ghidul e în [instalare.md](instalare.md); urmat întocmai pe 12 nov. pentru „Atelierul Nord” (`C:\founderos\organizatii\atelier-nord`, fără GitHub), în sesiuni fără om: locul a ieșit din comandă, sesiunea l-a descris gol, cu rolurile personale lângă el. Pe același loc au trecut pe viu S27 (două taskuri fără caz și fără proiect), S1 (rolul Scotty, făcut din chat, răspunde pe nume), S2 (vocea schimbată în fișă se vede în sesiunea următoare) și S32 (procesul „Livrarea”, cu activități fără pași: taskuri fără checklist, închise cu rezultat, cazul închis). Rămâne: pasul cu repo-ul pe GitHub și instalarea pe un calculator fără founderOS
 - [x] **Hotărârile arhitectului la rapoartele 01–03** (12 nov., pachetul 06): contractul 1.1 (versiunea la proiect, livrabil și observație; scrierea salvează repo-ul), subprocesul fără `dupa`, cazul închis abia de ultimul task deschis, harta doar cu ce e activ și cu macroprocesele, pagina `cunoastere/formate.md`, avertismentele YAML în `model.js verifica`, JSON-ul comenzilor și din fișier sau de la intrarea standard, `AGENTS.md` la o pagină, testele de calendar din v1. Pe viu, în „Atelierul Nord” și în probă: „ce e locul acesta” spune macroprocesele; un proces nou, făcut din chat după `formate.md`, în 5 pași (înainte, 10); cazul de garanție, cu subprocesul cerut după constatare și un task pus de om, s-a închis abia la închiderea acelui task; în PowerShell 5.1, forma `\"` merge cu diacritice; contractul salvează după scriere și dă `conflict` pe versiunea veche
-- [ ] **Uneltele gazdei la schimbarea gazdei** (§8): programul verifică, înainte de prima rulare, dacă gazda nouă are uneltele din `unelte_permise`; azi nu există cod
-- [ ] **„allow” din setările de utilizator într-o rulare autonomă**: `--setting-sources user,project` ar lăsa să treacă, în `dontAsk`, o regulă `allow` din `~/.claude/settings.json` (azi nu e niciuna). `--setting-sources project` nu merge: agenții rolurilor personale sunt la nivel de utilizator și nu se mai găsesc (probat pe 12 nov.). De hotărât altă cale (de pildă verificarea setărilor de utilizator înainte de rulare)
+- [x] **Uneltele gazdei la schimbarea gazdei** (§8; 12 nov., raportul 12): `model.js verifica`, pe calculatorul gazdei, spune ce acțiuni din `unelte_permise` nu are acel calculator; doar verificare, ceasul nu se oprește. Pe viu în Zefir: a prins `citeste-comenzi` al procesului `urmarirea-comenzilor`, rămas fără conector după proba 08
+- [x] **„allow” din setările de utilizator într-o rulare autonomă** (12 nov., raportul 12: nu se face frână; verificarea lunară de securitate spune regulile și ce ar lăsa să treacă, §8, §11): `--setting-sources user,project` ar lăsa să treacă, în `dontAsk`, o regulă `allow` din `~/.claude/settings.json` (azi nu e niciuna). `--setting-sources project` nu merge: agenții rolurilor personale sunt la nivel de utilizator și nu se mai găsesc (probat pe 12 nov.). De hotărât altă cale (de pildă verificarea setărilor de utilizator înainte de rulare)
 - [ ] **Pasul GitHub al instalării** (ghidul, pasul 9): la prima organizație reală
 - [ ] **Migrarea** (lista 3): orice domeniu ales devine proiect, unul neales nu se copiază, `memory/lessons` → `memorie/lectii` în loc de caiete
 - [ ] **Primirea unui om nou**: ghidul lui scurt și onboardingul făcut de asistent (procedura din v1)
@@ -117,12 +117,12 @@ Starea (12 nov., noaptea): 234 de teste trec. Totul e pe `main` și instalat în
   4. Pentru un pachet adevărat, scrie: „vreau un pachet nou, IFS”. A doua zi, scrie: „continuăm IFS”.
   5. Când vrei verificarea lunară a cărților, scrie: „pornește procesul verificarea-cartilor”.
 - [x] **Conectorii ca pachete** (12 nov., pachetul 05b; S36 pe viu, în `claude -p` pe Opus, patru sesiuni, ~1,8 $): harta acțiunilor din `actiuni.yaml` ale pachetelor (Gmail, Calendar, Drive vin cu programul, în `conectori/`; regulile de azi neschimbate); conectorul propriu fără npm, cu verificarea lui (verbele din v1, serverul pornit, testele lui) și cheile din `personal\.env`, date de lansator; `conector.js stare | instaleaza | scoate | porneste`; capacitățile rolurilor (`unelte`) spuse la pornirea sesiunii; contul de serviciu al organizației în `loc.yaml`; în locul pachetelor procesul `conector-nou` și scheletul `conector/`, `conector-propriu/`. 10 teste noi. Pe viu: „vreau un conector nou” → `registru-comenzi` 0.1.0 publicat prin rețetă; rolul de probă Chekov (`logistica`, în `proba`) fără conector a spus ce nu poate și pașii; conectat, a dus un caz al „Urmăririi comenzilor” din registru; exportul neclasificat a fost refuzat la „întreabă”; cheia nu a apărut în niciun fișier. După probă, serverul a fost scos din aplicație și cheile de test din `.env`. Fișele: „drive” → „fisiere” (`ssm-su` 3.0.1, `retrospective` 0.1.2).
-- [ ] **Conectorul propriu într-o rulare autonomă** (§8, §10): uneltele lui în `unelte_permise`, cu numele întreg; doar teste, nerulat pe ceas
+- [x] **Conectorul propriu într-o rulare autonomă** (§8, §10): uneltele lui în `unelte_permise`, cu numele întreg (12 nov., proba 08 în Zefir: procesul `urmarirea-comenzilor`, prin pașii ceasului, o singură cerere la API, cu cheia, doar citire)
 - [ ] **Conectorul organizației** (`al: organizatie`, §10): doar teste; pe viu la primul cont de serviciu real
 - [ ] **Conectorii reali ai lui Liviu** (lista 2): MiniCRM (de cont), SweetProcess (propriu, din v1), WhatsApp (excepția npm, de hotărât)
 - [ ] **Pachetele pe alt calculator**: rolul prefabricat se aduce la zi de pe GitHub, nu doar de pe același calculator (tagurile se aduc cu `git fetch --tags`; nerulat cu un remote)
-- [ ] **Conectorii într-o rulare fără om**: calea sigură (reîncercare, server local sau sarcina programată a aplicației)
-- [ ] **Rutina lunară de securitate**
+- [x] **Conectorii într-o rulare fără om**: calea sigură e conectorul propriu, un server local (§10, §14; proba 08). Conectorii de cont rămân o cursă la pornire: o rulare cu ei poate ieși „blocată”
+- [x] **Rutina lunară de securitate și raportul lunar** (12 nov., raportul 12): procesele `securitate` și `raport-lunar`, din șabloanele programului (`securitate.js` și `raport.js instaleaza --rol <id>`), scrise fără model, cu taskul la administratorul agenților (§11, S38, S39). Pe viu în Zefir, prin pașii ceasului, cu o dată simulată (24 dec.) ca raportul să fie al lui noiembrie: 0,25 $ și 0,26 $, nicio unealtă refuzată
 - [ ] **Telefonul**: pornirea și urmărirea unei sesiuni, cum se dau acordurile
 - [ ] **Copia în afara GitHub și restaurarea** (S19), amânate de Liviu
 - [ ] **Puntea** (F6), opțională; 👤 Liviu hotărăște dacă se preia
@@ -296,7 +296,7 @@ Rezultatul fiecărei probe se scrie în `docs/f0.md`: versiunea instalată, prob
 - [x] Plugin sau generator mic: care cere mai puțin cod și mai puțini pași la instalare (10 nov.: generatorul; vezi „Alegeri tehnice”)
 - [ ] Pornirea și urmărirea unei sesiuni de pe telefon; cum se dau acordurile
 - [~] Consumul unei rulări obișnuite de rutină (10 nov.: măsurat pe rulări de probă; rutina reală, în F4)
-- [ ] Calea sigură pentru conectorii contului într-o rutină: reîncercare, server MCP local sau sarcină programată a aplicației
+- [x] Calea sigură pentru conectorii contului într-o rutină: serverul MCP local, adică conectorul propriu (12 nov., proba 08; §14)
 - [ ] 👤 Liviu citește `docs/f0.md` și spune dacă se merge mai departe (nu blochează: probele rămase țin de F4)
 
 ## F1. Nucleul, cu păstrarea minimă
@@ -436,7 +436,7 @@ Tot ce se poate face doar cu Liviu. Hotărârea lui (11 nov.): ce cere al doilea
 - [ ] Manualul Airtable din v1 (`packs/tools/airtable`, skill-ul `airtable`: cheia decide, scrierea sigură, automatizările) devine procedură a lui O'Brien, la trecerea Yobi (hotărârea lui Liviu, 11 nov.); până atunci fișa lui trimite la un manual care nu există în v2
 - [ ] 👤 Momentul de trecere pentru Yobi
 - [ ] S24: trecerea Yobi, fără legături rupte
-- [ ] Rutina lunară de securitate
+- [~] Rutina lunară de securitate: construită și probată în Zefir (raportul 12); rămâne instalarea ei în LiviuOS și Yobi la trecere
 - [ ] Ghidul de instalare la o firmă nouă
 - [ ] S18: firmă nouă instalată din șabloane
 

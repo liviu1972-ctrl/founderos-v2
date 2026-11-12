@@ -2,7 +2,7 @@
 // Verificarea lunară de securitate (§11) și uneltele gazdei (§8): secretele din repo, cu cheia-capcană care nu apare
 // în ieșire (din v1, `tests/sweetprocess.test.js`); regulile „allow” din setările de utilizator, spuse cu ce ar lăsa să
 // treacă într-o rulare autonomă; uneltele din `unelte_permise` pe care gazda nu le are, și în `model.js verifica`;
-// procesul „securitate” deschis de ceas, cu taskul la administrator. Raportează, nu oprește. Scenariul S38 (§17).
+// procesul „securitate” deschis de ceas, cu taskul la administrator. Raportează, nu oprește. Scenariul S39 (§17).
 const temp = require('./temp');
 const test = require('node:test');
 const assert = require('node:assert');
@@ -129,7 +129,7 @@ test('uneltele gazdei: ce acțiune din unelte_permise nu are calculatorul gazdei
   assert.deepStrictEqual(G.unelteLipsa(loc, { om: 'liviu', program: ALE_PROGRAMULUI }), []);
 });
 
-test('S38: procesul „securitate”, deschis de ceas: verificarea în folderul cazului, taskul la administrator, nimic oprit', () => {
+test('S39: procesul „securitate”, deschis de ceas: verificarea în folderul cazului, taskul la administrator, nimic oprit', () => {
   const { loc } = organizatia({ allow: ['Bash'], conectat: true });
   R.instaleazaProcesul(loc, 'securitate', 'livrari');
   assert.deepStrictEqual(require('../nucleu/model').verifica(loc), []);

@@ -1,7 +1,7 @@
 'use strict';
 // Raportul lunar (§6, §11) și procesele lunare ale programului: cine a schimbat modelul (sesiunea, o interfață, o rulare
 // autonomă), fără rândurile de stare ale rolului; cazurile, proiectele, rulările și observațiile lunii; procesul
-// „raport-lunar” deschis de ceas, cu taskul de citire la administratorul agenților. Scenariul S37 (§17).
+// „raport-lunar” deschis de ceas, cu taskul de citire la administratorul agenților. Scenariul S38 (§17).
 const temp = require('./temp');
 const test = require('node:test');
 const assert = require('node:assert');
@@ -118,7 +118,7 @@ test('luna raportului: cea dinaintea scadenței cazului', () => {
   assert.strictEqual(R.lunaCazului('fara-data'), null);
 });
 
-test('S37: procesul „raport-lunar”, deschis de ceas: raportul în folderul cazului, taskul de citire la administrator', () => {
+test('S38: procesul „raport-lunar”, deschis de ceas: raportul în folderul cazului, taskul de citire la administrator', () => {
   const { loc } = organizatia();
   assert.throws(() => R.instaleazaProcesul(loc, 'raport-lunar', 'nimeni'), /nu are fișă/);
   R.instaleazaProcesul(loc, 'raport-lunar', 'administrare');
