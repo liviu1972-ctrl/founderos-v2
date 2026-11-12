@@ -9,6 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { genereaza } = require('./adaptoare/claude/genereaza');
+const { ID } = require('./nucleu/structura');
 
 const SABLON = path.join(__dirname, 'sabloane', 'loc');
 // Drepturile unui om nou, în locul lui personal (§7)
@@ -37,8 +38,17 @@ function copiaza(sursa, tinta, valori) {
 }
 
 // Pune șabloanele în loc (fără Git): la crearea unui loc și la refacerea unei repetiții.
+// Numele folderului e id-ul locului, iar `om` e id-ul omului din membri.yaml: amândouă au forma id-urilor, altfel
+// contractul și ceasul nu le recunosc (un folder „Cartobello Shăp” dădea `id: cartobello shăp`; citirea din 12 nov.).
+// Numele ajunge între ghilimele în `loc.yaml` și în texte: rândurile noi și ghilimelele drepte l-ar strica; o pereche
+// de ghilimele drepte devine „”, ca în textele pentru om.
 function aplicaSablon(loc, { nume, fel, om, numeOm }) {
-  copiaza(SABLON, loc, { id: path.basename(loc).toLowerCase(), nume, fel, om, nume_om: numeOm || om });
+  if (!nume || !om) throw new Error('Lipsește --nume sau --om.');
+  if (!ID.test(path.basename(loc))) throw new Error(`Numele folderului e id-ul locului: litere mici, cifre și cratimă (de exemplu cartobello), nu „${path.basename(loc)}”.`);
+  if (!ID.test(String(om))) throw new Error(`--om e id-ul omului: litere mici, cifre și cratimă (de exemplu liviu), nu „${om}”.`);
+  const curat = String(nume).replace(/"([^"]*)"/g, '„$1”').replace(/"/g, '”').replace(/\s+/g, ' ').trim();
+  copiaza(SABLON, loc, { id: path.basename(loc), nume: curat, fel, om, nume_om: numeOm || om });
+  return curat;
 }
 
 function locNou({ cale, nume, fel = 'organizatie', om, numeOm }) {
@@ -50,9 +60,8 @@ function locNou({ cale, nume, fel = 'organizatie', om, numeOm }) {
   for (let d = path.dirname(loc); d !== path.dirname(d); d = path.dirname(d)) {
     if (fs.existsSync(path.join(d, 'loc.yaml'))) throw new Error(`${loc} e în interiorul altui loc (${d}). Un loc nu se face în alt loc.`);
   }
-  // Numele ajunge între ghilimele în `loc.yaml` și în texte: ghilimelele drepte și rândurile noi l-ar strica.
-  nume = String(nume).replace(/"/g, '”').replace(/\s+/g, ' ').trim();
-  aplicaSablon(loc, { nume, fel, om, numeOm });
+  if (!ID.test(path.basename(loc))) throw new Error(`Numele folderului e id-ul locului: litere mici, cifre și cratimă (de exemplu cartobello), nu „${path.basename(loc)}”.`);
+  nume = aplicaSablon(loc, { nume, fel, om, numeOm });
   if (fel === 'personal') fs.copyFileSync(DREPTURI, path.join(loc, 'drepturi.yaml'));
   genereaza(loc);
 

@@ -14,7 +14,7 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 const { locNou, aplicaSablon } = require('./loc-nou');
 const { migreaza, listaProiecte } = require('./nucleu/migrare');
-const { cale, dateLoc, felulLocului } = require('./nucleu/structura');
+const { cale, dateLoc, felulLocului, membri } = require('./nucleu/structura');
 const { genereaza } = require('./adaptoare/claude/genereaza');
 const { rolulCunoasterii, instaleazaConsolidarea } = require('./nucleu/memorie');
 
@@ -66,9 +66,13 @@ function main() {
   } else {
     // Refacerea unei organizații de repetiție, și la trecere: totul se ia de la capăt, ca munca de probă să nu rămână.
     // Istoricul Git al copiei rămâne, deci și refacerile trecute se văd.
-    if (dateLoc(loc).repetitie !== true) throw new Error(`${loc} nu e o repetiție; nu se reface peste el.`);
-    for (const f of fs.readdirSync(loc)) if (f !== '.git') fs.rmSync(path.join(loc, f), { recursive: true, force: true });
-    aplicaSablon(loc, { nume: a.nume, fel: 'organizatie', om: a.om, numeOm: a['nume-om'] });
+    const vechi = dateLoc(loc);
+    if (vechi.repetitie !== true) throw new Error(`${loc} nu e o repetiție; nu se reface peste el.`);
+    // Fără --nume și --om, rămân cele ale repetiției (altfel în loc.yaml ar ajunge „undefined”). `.claude` rămâne:
+    // ce a aprobat omul din aplicație (`settings.local.json`) nu se șterge (§7); restul îl rescrie adaptorul.
+    const om = a.om || membri(loc)[0];
+    for (const f of fs.readdirSync(loc)) if (f !== '.git' && f !== '.claude') fs.rmSync(path.join(loc, f), { recursive: true, force: true });
+    aplicaSablon(loc, { nume: a.nume || vechi.nume, fel: 'organizatie', om, numeOm: a['nume-om'] });
   }
   const r = migreaza({ sursa, loc, repetitie: !a.trecere, titular: a.om, roluri: a.roluri !== undefined ? lista(a.roluri) : null, pregatite: lista(a.pregatite),
     proiecte: a.proiecte !== undefined ? lista(a.proiecte) : null });

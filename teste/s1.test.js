@@ -227,7 +227,15 @@ test('loc-nou refuză un loc făcut în alt loc; ghilimelele drepte din nume nu 
   const alt = path.join(path.dirname(loc), `ghilimele-${process.pid}`);
   nou(alt, 'Organizația "Blat" SRL');
   const date = parseaza(fs.readFileSync(path.join(alt, 'loc.yaml'), 'utf8'));
-  assert.strictEqual(date.nume, 'Organizația ”Blat” SRL');
+  assert.strictEqual(date.nume, 'Organizația „Blat” SRL');
   assert.strictEqual(date.fel, 'organizatie', 'fără --fel, locul e o organizație');
   fs.rmSync(alt, { recursive: true, force: true });
+});
+
+test('loc-nou: numele folderului și --om au forma id-urilor (citirea critică din 12 nov.)', () => {
+  const baza = path.dirname(locDeProba());
+  const nou = (cale, om) => execFileSync('node', [path.join(PROGRAM, 'loc-nou.js'), cale, '--nume', 'X', '--om', om], { stdio: 'pipe', env: ENV });
+  assert.throws(() => nou(path.join(baza, 'Cartobello Shăp'), 'liviu'), /id-ul locului/);
+  assert.throws(() => nou(path.join(baza, `bun-${process.pid}`), 'Liviu'), /id-ul omului/);
+  assert.ok(!fs.existsSync(path.join(baza, 'Cartobello Shăp')) && !fs.existsSync(path.join(baza, `bun-${process.pid}`)), 'nimic scris');
 });
