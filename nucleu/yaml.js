@@ -1,7 +1,7 @@
 'use strict';
 // YAML-ul simplu al formatelor founderOS (§7): chei cu valori, hărți pe niveluri prin indentare,
 // liste de hărți („- id: x”) și valori pe un rând: [a, b], { k: v }, "text" cu escapările din JSON.
-// Sarcinile v1 sunt scrise în această formă și se citesc fără conversie. Nimic mai mult.
+// Taskurile se scriu în această formă; formatele v1 le convertește migrarea. Nimic mai mult.
 
 function cuvant(t) {
   if (t === '' || t === 'null' || t === '~') return null;
@@ -99,10 +99,31 @@ function faraComentariu(linie) {
 }
 
 function parseaza(text) {
-  const randuri = text.split(/\r?\n/)
-    .map((l) => faraComentariu(l).replace(/\s+$/, ''))
-    .filter((l) => l.trim() !== '')
-    .map((l) => ({ ind: l.match(/^ */)[0].length, text: l.trim() }));
+  // Rândurile, fără comentarii și fără cele goale. Un text pe mai multe rânduri („cheie: |” sau „>”) se ia întreg, din
+  // rândurile brute: acolo „#” e text, iar rândurile goale și indentarea din interior rămân (citirea din 12 nov.).
+  const brute = text.split(/\r?\n/);
+  const randuri = [];
+  for (let k = 0; k < brute.length; k++) {
+    const l = faraComentariu(brute[k]).replace(/\s+$/, '');
+    if (l.trim() === '') continue;
+    const r = { ind: l.match(/^ */)[0].length, text: l.trim() };
+    if (/^[^:]+:\s*[>|][-+]?$/.test(r.text)) {
+      const parti = [];
+      let indBloc = null;
+      while (k + 1 < brute.length) {
+        const b = brute[k + 1].replace(/\s+$/, '');
+        const ib = b.match(/^ */)[0].length;
+        if (b.trim() !== '' && ib <= r.ind) break;
+        k++;
+        if (b.trim() === '') { parti.push(''); continue; }
+        if (indBloc === null) indBloc = ib;
+        parti.push(b.slice(Math.min(indBloc, ib)));
+      }
+      while (parti.length && parti[parti.length - 1] === '') parti.pop();
+      r.bloc = parti;
+    }
+    randuri.push(r);
+  }
   let i = 0;
 
   function bloc(ind) {
@@ -115,10 +136,10 @@ function parseaza(text) {
       const cheie = m[1].trim();
       const bloc_ = m[2].trim().match(/^([>|])[-+]?$/);
       if (bloc_) {
-        // text pe mai multe rânduri: „>” le unește cu spații, „|” păstrează rândurile
-        const parti = [];
-        while (i < randuri.length && randuri[i].ind > ind) parti.push(randuri[i++].text);
-        harta[cheie] = parti.join(bloc_[1] === '>' ? ' ' : '\n');
+        // text pe mai multe rânduri: „|” păstrează rândurile; „>” le unește cu spații, iar un rând gol desparte paragrafe
+        const parti = randuri[i - 1].bloc || [];
+        harta[cheie] = bloc_[1] === '|' ? parti.join('\n')
+          : parti.join('\n').split(/\n{2,}/).map((p) => p.split('\n').map((x) => x.trim()).join(' ')).join('\n');
       } else if (m[2].trim() !== '') harta[cheie] = scalar(m[2]);
       else if (i < randuri.length && randuri[i].ind > ind) harta[cheie] = bloc(randuri[i].ind);
       else if (i < randuri.length && randuri[i].ind === ind && randuri[i].text.startsWith('- ')) harta[cheie] = lista(ind);

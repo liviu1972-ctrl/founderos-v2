@@ -97,7 +97,7 @@ Se pune virgulă (normă):
 - **Să fii / să fi:** „Vreau să fii sincer.” (persoana a II-a), dar „Ar trebui să fi terminat.” (conjunctivul perfect).
 - **Infinitivul:** „mi-ar plăcea” (nu `mi-ar place`), „ar apărea” (nu `ar apare`).
 - **Pe care:** „documentul pe care l-am trimis” (nu `documentul care l-am trimis`).
-- **Căruia, căreia, cărora:** „rolul căruia i-am delegat sarcina”.
+- **Căruia, căreia, cărora:** „rolul căruia i-am dat treaba”.
 - **Decât** doar în comparații sau cu negație: „Nu am decât o întrebare.” În frază afirmativă: „Am doar o întrebare.” (nu `Am decât o întrebare.`).
 - **Datorită / din cauza** (recomandare larg acceptată): „datorită” pentru o cauză bună, „din cauza” pentru una rea.
 - **Forme verbale:** „eu creez”, „el creează” (nu `crează`, `creiez`); „să aibă” (nu `să aibe`); „Fii atent!” (imperativul lui „a fi”, nu `Fi atent!`); „aș veni” (nu `aș venii`); „Nu face asta!” (imperativul negativ, nu `Nu fă asta!`); „nu merită” (nu `nu se merită`); „tu plecaseși” (nu `tu plecasei`).

@@ -308,6 +308,15 @@ test('textele pe care programul le arată omului sau modelului (șirurile din `*
   assert.strictEqual(gasite.length, 0, raport(gasite));
 });
 
+test('contractul (`contract/`), ghidurile limbii (`limba/`) și package.json nu folosesc nume retrase (citirea critică din 12 nov.)', () => {
+  const md = [...toate('contract', (f) => f.endsWith('.md')), ...toate('limba', (f) => f.endsWith('.md')), 'package.json'];
+  // la .ts, ca la .js, contează șirurile (`executant` e numele câmpului unui pas, permis)
+  const js = toate('contract', (f) => f.endsWith('.js') || f.endsWith('.ts'));
+  assert.ok(md.includes('contract/README.md') && md.includes('limba/ro/ghid-scriere.md'), 'fișierele sunt citite');
+  const gasite = [...md.flatMap((f) => inText(f, citeste(f))), ...js.flatMap((f) => inProgram(f, citeste(f)))];
+  assert.strictEqual(gasite.length, 0, raport(gasite));
+});
+
 test('specificația (`docs/specificatie.md`) nu folosește nume retrase, în afara locurilor unde spune ce a fost înlocuit', () => {
   const f = 'docs/specificatie.md';
   const gasite = inText(f, citeste(f), { specificatie: true });

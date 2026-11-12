@@ -62,3 +62,9 @@ test('text pe mai multe rânduri, „>” și „|”', () => {
 test('fără frontmatter, totul e corp', () => {
   assert.deepStrictEqual(frontmatter('# Titlu\n'), { date: {}, corp: '# Titlu\n' });
 });
+
+test('textul pe mai multe rânduri păstrează „#”, rândurile goale și indentarea din interior (citirea critică din 12 nov.)', () => {
+  const { parseaza } = require('../nucleu/yaml');
+  const d = parseaza('a: |\n  linia # unu\n\n    indentată\n  ultima\nb: >\n  unu\n  doi\n\n  trei\nc: 3 # comentariu\n');
+  assert.deepStrictEqual(d, { a: 'linia # unu\n\n  indentată\nultima', b: 'unu doi\ntrei', c: 3 });
+});
