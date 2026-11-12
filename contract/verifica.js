@@ -38,7 +38,7 @@ const COMUNE = { tip: TIPURI, cheie: 'k', id: 's', titlu: 's', parinte: 'k?', st
 
 // Bucățile din interiorul câmpurilor. La ele se verifică doar cheile de aici; un task adus din v1 poate avea și altele.
 const PARTI = {
-  declansator: { fel: DECLANSATOARE, text: 's', cadenta: 's?', fereastra: 's?', ore: 's?', deLa: 's?', subiectContine: 's?', verificaLa: 's?', casuta: 's?' },
+  declansator: { fel: DECLANSATOARE, text: 's', cadenta: 's?', fereastra: 's?', ore: 's?', ziua: 'n?', deLa: 's?', subiectContine: 's?', verificaLa: 's?', casuta: 's?' },
   mandat: { faceSingur: '[s]', intreabaOmul: '[s]', nuFace: '[s]' },
   lista: { id: 's', titlu: 's' },
   pas: { id: 's', lista: 's', text: 's', executant: 's?', gata: 'b', bifatDe: 's?', bifatLa: 's?', zi: 's?', promovat: 's?' },

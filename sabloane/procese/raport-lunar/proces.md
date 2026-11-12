@@ -7,7 +7,8 @@ rezultat: "raportul lunii încheiate, citit de administratorul agenților"
 declansator:
   fel: timp
   cadenta: lunar
-  fereastra: zi-lucratoare
+  ziua: 1
+  ore: 9-18
 gazda: organizatie
 activitati: [scrie-raportul, citeste-raportul]
 ---

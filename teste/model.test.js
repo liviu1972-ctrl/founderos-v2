@@ -104,14 +104,14 @@ test('procese: forma din plan, cu declanșatorul, gazda și subprocesele', () =>
   const loc = yobi();
   assert.deepStrictEqual(m.procese(loc).map((p) => p.id), ['ofertare', 'verificare-ssm']);
   assert.deepStrictEqual(m.proces(loc, 'ofertare'), {
-    id: 'ofertare', titlu: 'Ofertare', macroproces: 'flux-de-valoare', divizie: null, stare: 'activ', rezultat: 'oferta trimisă clientului',
-    declansator: { fel: 'om', cadenta: null, fereastra: null, ore: null, de_la: null, subiect_contine: null, verifica_la: null, casuta: null },
+    id: 'ofertare', titlu: 'Ofertare', macroproces: 'flux-de-valoare', divizie: null, stare: 'activ', rezultat: 'oferta trimisă clientului', model: null,
+    declansator: { fel: 'om', cadenta: null, fereastra: null, ore: null, ziua: null, de_la: null, subiect_contine: null, verifica_la: null, casuta: null },
     gazda: null, activitati: ['calcul-pret', 'redactare', 'trimitere'],
     subprocese: [{ id: 'negociere', dupa: 'trimitere', cand: 'clientul cere alt preț', activitati: ['recalculare'] }],
     cale: 'operational/procese/ofertare/proces.md',
   });
   const ssm = m.proces(loc, 'verificare-ssm');
-  assert.deepStrictEqual(ssm.declansator, { fel: 'timp', cadenta: 'lunar', fereastra: 'zi-lucratoare', ore: null, de_la: null, subiect_contine: null, verifica_la: null, casuta: null });
+  assert.deepStrictEqual(ssm.declansator, { fel: 'timp', cadenta: 'lunar', fereastra: 'zi-lucratoare', ore: null, ziua: null, de_la: null, subiect_contine: null, verifica_la: null, casuta: null });
   assert.strictEqual(ssm.gazda, 'organizatie');
   // un proces scris cât se poate de scurt: totul are o valoare implicită; declanșatorul pe un rând se citește la fel
   scrie(loc, {
@@ -121,7 +121,7 @@ test('procese: forma din plan, cu declanșatorul, gazda și subprocesele', () =>
   const scurt = m.proces(loc, 'scurt');
   assert.deepStrictEqual([scurt.id, scurt.stare, scurt.declansator.fel, scurt.gazda, scurt.activitati, scurt.subprocese, scurt.macroproces], ['scurt', 'activ', 'om', null, [], [], null]);
   const email = m.proces(loc, 'pe-email');
-  assert.deepStrictEqual(email.declansator, { fel: 'email', cadenta: null, fereastra: null, ore: null, de_la: 'a@b.ro', subiect_contine: 'Comandă: nouă', verifica_la: '4h', casuta: 'gazda' });
+  assert.deepStrictEqual(email.declansator, { fel: 'email', cadenta: null, fereastra: null, ore: null, ziua: null, de_la: 'a@b.ro', subiect_contine: 'Comandă: nouă', verifica_la: '4h', casuta: 'gazda' });
   assert.deepStrictEqual([email.titlu, email.stare, email.gazda], ['pe-email', 'proba', 'organizatie']);
   // un id cu altă formă nu ajunge cale pe disc
   assert.throws(() => m.proces(loc, '../ofertare'), (e) => e.cod === 'lipsa');

@@ -39,7 +39,7 @@ Ghidul pentru omul care începe founderOS de la zero, fără nimic din v1 (scena
 
 7. **Sursa de emailuri**, ca asistentul să te cunoască din ce ai scris. Una din două:
    - conectorul de email al contului tău (în aplicație, la conectori, Gmail);
-   - un folder cu emailuri exportate, ca fișiere `.eml` (în Gmail: deschizi emailul, ⋮, „Descarcă mesajul”; în Outlook le tragi dintr-un dosar într-un folder). Pune în el cam 20–50 de emailuri scrise de tine, cu mesajele la care ai răspuns, de exemplu în `C:\founderos\arhiva\emailuri`.
+   - un folder cu emailuri exportate, ca fișiere `.eml` (în Gmail: deschizi emailul, ⋮, „Descarcă mesajul”; în Outlook le tragi dintr-un dosar într-un folder). Pune în el cel puțin 20 de răspunsuri ale tale, cu mesajele la care ai răspuns, de exemplu în `C:\founderos\arhiva\emailuri`.
 
 ## Onboardingul, cu asistentul
 

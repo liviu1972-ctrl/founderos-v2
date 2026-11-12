@@ -95,7 +95,7 @@ function citesteTot(loc, cuErori) {
       stare: p.stare, divizie: divizia(p.divizie), cale: p.cale,
       campuri: {
         rezultat: p.rezultat,
-        declansator: { fel: d.fel, text: model.declansatorText(d), cadenta: d.cadenta, fereastra: d.fereastra, ore: d.ore || null, deLa: d.de_la, subiectContine: d.subiect_contine, verificaLa: d.verifica_la, casuta: d.casuta },
+        declansator: { fel: d.fel, text: model.declansatorText(d), cadenta: d.cadenta, fereastra: d.fereastra, ore: d.ore || null, ziua: model.ziua(d.ziua), deLa: d.de_la, subiectContine: d.subiect_contine, verificaLa: d.verifica_la, casuta: d.casuta },
         gazda: p.gazda,
       },
     });

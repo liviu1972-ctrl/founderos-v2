@@ -92,23 +92,26 @@ test('raportul lunar: cine a schimbat modelul, fără rândurile de stare ale ro
   assert.match(R.text(R.raport(loc, { luna: '2026-10' })), /procesul ofertare \(adăugat\)/);
 });
 
-test('raportul lunar: cazurile, rulările și observațiile deschise; costul spus ca necunoscut', () => {
+test('raportul lunar: cazurile, rulările și observațiile deschise; costul rulărilor, cu cele fără cost numărate (13)', () => {
   const { loc } = organizatia();
   scrie(loc, {
     'operational/cazuri/2026/ofertare-20261110-abcd1234.md': '---\ntip: caz\nid: ofertare-20261110-abcd1234\nproces: ofertare\ntitlu: "Client X"\nstare: inchis\ndeclansator: om\ndeschis_de: om:ioana\ndeschis_la: 2026-11-10T09:00:00Z\ninchis_la: 2026-11-11T09:00:00Z\nrezultat: "oferta trimisă"\nsubprocese: []\ntaskuri: []\n---\n',
     'operational/cazuri/2026/ofertare-20261001-abcd1234.md': '---\ntip: caz\nid: ofertare-20261001-abcd1234\nproces: ofertare\ntitlu: "Client vechi"\nstare: inchis\ndeclansator: om\ndeschis_de: om:ioana\ndeschis_la: 2026-10-01T09:00:00Z\ninchis_la: 2026-10-02T09:00:00Z\nrezultat: "gata"\nsubprocese: []\ntaskuri: []\n---\n',
-    'memorie/rulari/2026-11.md': '# Rulările ceasului, 2026-11\n\n- 2026-11-12T12:18:44.840Z · ofertare/oferta · reusita · [task](../../taskuri/2026/t-20261112-f43e6b93.md) · gata\n- 2026-11-13T12:18:44.840Z · urmarire · esuata\n',
+    'memorie/rulari/2026-11.md': '# Rulările ceasului, 2026-11\n\n- 2026-11-12T12:18:44.840Z · ofertare/oferta · reusita · [task](../../taskuri/2026/t-20261112-f43e6b93.md) · 0.2512 $ · gata\n- 2026-11-12T13:00:00.000Z · urmarire · reusita · 0.25 $\n- 2026-11-13T12:18:44.840Z · urmarire · esuata\n',
     'jurnal-operational/2026/2026-11-12-pret-lipsa.md': '---\ntip: observatie\nid: 2026-11-12-pret-lipsa\nversiune: 1\nde: rol:administrare\nfel: problema\nstare: noua\nla: 2026-11-12T10:00:00Z\n---\n\nPrețul lipsește.\n',
   });
   const r = R.raport(loc, { luna: '2026-11' });
   assert.deepStrictEqual(r.cazuri.map((c) => c.id), ['ofertare-20261110-abcd1234']);
-  assert.strictEqual(r.rulari.numar, 2);
-  assert.deepStrictEqual(r.rulari.pe_rezultat, { reusita: 1, esuata: 1 });
-  assert.strictEqual(r.rulari.cost, null);
+  assert.strictEqual(r.rulari.numar, 3);
+  assert.deepStrictEqual(r.rulari.pe_rezultat, { reusita: 2, esuata: 1 });
+  assert.deepStrictEqual([r.rulari.cost, r.rulari.fara_cost, r.rulari.rulari[0].rezumat], [0.5, 1, 'gata']);
   assert.deepStrictEqual(r.observatii.map((o) => o.id), ['2026-11-12-pret-lipsa']);
   const t = R.text(r);
-  assert.match(t, /Costul nu se știe/);
-  assert.match(R.rezumat(r), /^2026-11: 0 schimbări de model, 1 cazuri, 0 proiecte, 2 rulări autonome, 1 observații deschise$/);
+  assert.match(t, /Costul: 0\.50 \$, fără 1 rulare al căror cost nu se știe\./);
+  assert.match(R.rezumat(r), /^2026-11: 0 schimbări de model, 1 cazuri, 0 proiecte, 3 rulări autonome, 1 observații deschise$/);
+  // fără niciun cost în rânduri: se spune că nu se știe
+  fs.writeFileSync(path.join(loc, 'memorie/rulari/2026-11.md'), '# Rulările\n\n- 2026-11-13T12:18:44.840Z · urmarire · esuata\n');
+  assert.match(R.text(R.raport(loc, { luna: '2026-11' })), /Costul nu se știe/);
 });
 
 test('luna raportului: cea dinaintea scadenței cazului', () => {
@@ -149,9 +152,26 @@ test('S38: procesul „raport-lunar”, deschis de ceas: raportul în folderul c
   assert.strictEqual(cazuri.gaseste(loc, l.caz).stare, 'deschis');
 });
 
-test('raport.js: locul personal nu primește procesul; luna greșită e refuzată', () => {
+test('în locul personal, raportul și verificarea le pornește personal-asistent, iar citirea e a omului locului (13); luna greșită e refuzată', () => {
   const { personal } = organizatia();
   scrie(personal, { 'roluri/personal-asistent/fisa.md': '---\nid: personal-asistent\n---\n' });
-  assert.throws(() => R.instaleazaProcesul(personal, 'raport-lunar', 'personal-asistent'), /al unei organizații/);
+  assert.throws(() => R.instaleazaProcesul(personal, 'raport-lunar', 'administrare'), /îl pornește personal-asistent/);
+  for (const sablon of ['raport-lunar', 'securitate']) {
+    const f = R.instaleazaProcesul(personal, sablon);
+    assert.strictEqual(f.rol, 'personal-asistent');
+    assert.strictEqual(model.activitati(personal, sablon)[0].rol, 'personal-asistent');
+  }
+  assert.deepStrictEqual(model.verifica(personal), []);
+  // ceasul îl rulează pe calculatorul omului, iar taskul de citire ajunge la el
+  const acum = new Date('2027-01-01T10:30:00');
+  const l = ceas.incepe(personal, 'raport-lunar', { acum, program: RADACINA, oricum: true });
+  assert.strictEqual(l.rol, 'personal-asistent');
+  const iesire = cmd.main(['lunar', '--caz', l.caz, '--loc', personal]);
+  ceas.incheie(personal, 'raport-lunar', { rezultat: 'reusita', rezumat: iesire.trim(), acum });
+  const urm = T.toate(personal).find((x) => x.caz === l.caz && x.activitate === 'citeste-raportul');
+  assert.strictEqual(urm.responsabil, 'om:liviu');
+  // într-o organizație, rolul se alege la instalare
+  const { loc } = organizatia();
+  assert.throws(() => R.instaleazaProcesul(loc, 'raport-lunar'), /--rol/);
   assert.throws(() => R.raport(personal, { luna: '2026-13' }), /AAAA-LL/);
 });

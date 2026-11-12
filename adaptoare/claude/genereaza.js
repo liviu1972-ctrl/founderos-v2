@@ -146,16 +146,16 @@ function textAgentPersonal(rol, personal, numeOm) {
   const r = `${unix(personal)}/roluri/${rol.dir}`;
   return `---
 name: ${rol.id}
-description: Rolul personal „${rol.nume}”${functie} al lui ${numeOm}; îl însoțește în orice loc founderOS v2 (${path.resolve(radacina(personal))}\\…). ${DELEGAT}${fs.existsSync(V1) ? ` Nu-l folosi în folderele founderOS v1 (${V1}\\…): acolo rolul acesta e încă agentul de proiect al locului.` : ''}
+description: Rolul personal „${rol.nume}”${functie} pentru ${numeOm}; însoțește omul în orice loc founderOS v2 (${path.resolve(radacina(personal))}\\…). ${DELEGAT}${fs.existsSync(V1) ? ` Nu-l folosi în folderele founderOS v1 (${V1}\\…): acolo rolul acesta e încă agentul de proiect al locului.` : ''}
 ---
 
-Ești „${rol.nume}”${functie}, rolul personal al lui ${numeOm}. ${MARCA}; adevărul despre tine e în fișă și în caiet, în locul personal al lui ${numeOm}.${rol.voce ? `\n\nVocea ta: ${rol.voce}.` : ''}
+Ești „${rol.nume}”${functie}, rolul personal pentru ${numeOm}. ${MARCA}; adevărul despre tine e în fișă și în caiet, în locul personal al omului (${numeOm}).${rol.voce ? `\n\nVocea ta: ${rol.voce}.` : ''}
 
 La începutul fiecărei cereri citește:
 
 1. \`${r}/fisa.md\`: mandatul tău, ce faci singur, ce întrebi, ce nu faci.
 2. \`${r}/caiet.md\` și notele din \`${r}/caiet/\`, dacă există: ce ai învățat despre ${numeOm}.
-3. Profilul, vocea, obiectivele și preferințele lui ${numeOm}, din \`${unix(personal)}/cunoastere/profil/\`.
+3. Profilul, vocea, obiectivele și preferințele omului (${numeOm}), din \`${unix(personal)}/cunoastere/profil/\`.
 
 Ce înveți despre ${numeOm} scrii în caietul tău din locul personal, nu în locul în care lucrați. Ce înveți despre meseria unui loc rămâne în acel loc.
 În fișierele unei organizații (taskuri, conversații, caiete) semnezi „${rol.semneaza || rol.nume}”; numele tehnic \`${rol.id}\` nu apare în texte citite de om.
@@ -199,6 +199,24 @@ function scrieAgenti(dir, dorite, filtru) {
   for (const [f, text] of dorite) scrieDacaDifera(path.join(dir, f), text);
 }
 
+// Al doilea loc personal pe același calculator (13; probele 10 și 11): agenții personali stau în `~/.claude/agents`,
+// comuni calculatorului. Dacă acolo sunt agenții generați ai altui loc personal, încă existent, scrierea e refuzată:
+// i-ar înlocui asistentul omului de la calculator. Întoarce mesajul refuzului sau null.
+function refuzPersonal(loc) {
+  const dir = path.join(dirUtilizator(), 'agents');
+  if (!fs.existsSync(dir)) return null;
+  const aici = unix(path.resolve(loc)).toLowerCase();
+  for (const f of fs.readdirSync(dir).filter((x) => x.startsWith('personal-') && x.endsWith('.md'))) {
+    let text = '';
+    try { text = fs.readFileSync(path.join(dir, f), 'utf8'); } catch { continue; }
+    if (!text.includes(MARCA)) continue;
+    const m = /`([^`]+)\/roluri\/[^/`]+\/fisa\.md`/.exec(text);
+    if (!m || m[1].toLowerCase() === aici || !fs.existsSync(path.join(m[1], 'loc.yaml'))) continue;
+    return `founderOS: agenții personali ai acestui loc (${unix(path.resolve(loc))}) nu se scriu în ${unix(dir)}: acolo sunt deja agenții locului personal ${m[1]} (${f}), care ar fi înlocuiți. Pe un calculator e un singur loc personal; un al doilea se folosește doar cu FOUNDEROS_CLAUDE_HOME separat.`;
+  }
+  return null;
+}
+
 function genereaza(loc) {
   const date = fs.existsSync(path.join(loc, 'loc.yaml'))
     ? parseaza(fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8'))
@@ -212,7 +230,7 @@ function genereaza(loc) {
   const aleLocului = pornite.filter((r) => !personale.includes(r));
 
   scrieAgenti(path.join(loc, '.claude', 'agents'), new Map(aleLocului.map((r) => [`${r.id}.md`, textAgent(r, numeLoc)])), () => true);
-  if (date.fel === 'personal') {
+  if (date.fel === 'personal' && !refuzPersonal(loc)) {
     const numeOm = numeLoc;
     scrieAgenti(path.join(dirUtilizator(), 'agents'), new Map(personale.map((r) => [`${r.id}.md`, textAgentPersonal(r, loc, numeOm)])), (f) => f.startsWith('personal-'));
   }
@@ -239,6 +257,8 @@ if (require.main === module) {
   const loc = path.resolve(process.argv[2] || process.env.CLAUDE_PROJECT_DIR || process.cwd());
   if (!fs.existsSync(path.join(loc, 'loc.yaml'))) process.exit(0); // nu e un loc founderOS
   genereaza(loc);
+  const refuz = refuzPersonal(loc);
+  if (refuz && parseaza(fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8')).fel === 'personal') console.error(refuz);
 }
 
-module.exports = { genereaza, textAgent, textAgentPersonal };
+module.exports = { genereaza, textAgent, textAgentPersonal, refuzPersonal };

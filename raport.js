@@ -5,14 +5,14 @@
 //
 //   lunar [--luna AAAA-LL] [--caz <id>] [--json]   raportul; cu --caz, scris în folderul cazului (luna: cea dinaintea
 //                                                  scadenței cazului), cu rezumatul pe un rând
-//   instaleaza --rol <id>                          procesul „raport-lunar” în Sistemul Operațional al organizației
+//   instaleaza [--rol <id>]                        procesul „raport-lunar” în Sistemul Operațional al locului (în locul personal, cu personal-asistent)
 // Comun: --loc <cale> (implicit folderul curent).
 
 const path = require('path');
 const R = require('./nucleu/raport');
 const { dateLoc } = require('./nucleu/structura');
 
-const AJUTOR = 'Folosire: node raport.js lunar [--luna AAAA-LL] [--caz <id>] [--json] | instaleaza --rol <id>   [--loc <cale>]';
+const AJUTOR = 'Folosire: node raport.js lunar [--luna AAAA-LL] [--caz <id>] [--json] | instaleaza [--rol <id>]   [--loc <cale>]';
 
 function main(argv) {
   const ia = (n) => { const i = argv.indexOf(n); return i < 0 ? null : argv.splice(i, 2)[1]; };
@@ -25,7 +25,7 @@ function main(argv) {
   const [cmd] = argv;
   if (cmd === 'instaleaza') {
     const f = R.instaleazaProcesul(loc, 'raport-lunar', rol);
-    return `Procesul „raport-lunar” e în loc (${f.length} fișiere), cu rolul ${rol}. Îl pornește ceasul, o dată pe lună.\n`;
+    return `Procesul „raport-lunar” e în loc (${f.length} fișiere), cu rolul ${f.rol}. Îl pornește ceasul, o dată pe lună.\n`;
   }
   if (cmd !== 'lunar') return null;
   const l = luna || (caz ? R.lunaCazului(caz) : null) || R.lunaDinainte(new Date().toISOString().slice(0, 10));

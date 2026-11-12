@@ -5,7 +5,7 @@
 // autonomă, cine a schimbat modelul, fișele și regulamentul. Raportează, nu oprește. Biblioteca: nucleu/securitate.js.
 //
 //   verifica [--luna AAAA-LL] [--caz <id>] [--json]   verificarea; cu --caz, scrisă în folderul cazului, cu rezumatul
-//   instaleaza --rol <id>                             procesul „securitate” în Sistemul Operațional al organizației
+//   instaleaza [--rol <id>]                           procesul „securitate” în Sistemul Operațional al locului (în locul personal, cu personal-asistent)
 // Comun: --loc <cale> (implicit folderul curent). Codul de ieșire e 0 și când sunt găsiri: verificarea nu oprește nimic.
 
 const path = require('path');
@@ -16,7 +16,7 @@ const { omulDeAici } = require('./nucleu/om');
 const { ALE_PROGRAMULUI } = require('./adaptoare/claude/actiuni');
 
 const PROGRAM = path.resolve(__dirname).replace(/\\/g, '/');
-const AJUTOR = 'Folosire: node securitate.js verifica [--luna AAAA-LL] [--caz <id>] [--json] | instaleaza --rol <id>   [--loc <cale>]';
+const AJUTOR = 'Folosire: node securitate.js verifica [--luna AAAA-LL] [--caz <id>] [--json] | instaleaza [--rol <id>]   [--loc <cale>]';
 
 function main(argv) {
   const ia = (n) => { const i = argv.indexOf(n); return i < 0 ? null : argv.splice(i, 2)[1]; };
@@ -29,7 +29,7 @@ function main(argv) {
   const [cmd] = argv;
   if (cmd === 'instaleaza') {
     const f = R.instaleazaProcesul(loc, 'securitate', rol);
-    return `Procesul „securitate” e în loc (${f.length} fișiere), cu rolul ${rol}. Îl pornește ceasul, o dată pe lună.\n`;
+    return `Procesul „securitate” e în loc (${f.length} fișiere), cu rolul ${f.rol}. Îl pornește ceasul, o dată pe lună.\n`;
   }
   if (cmd !== 'verifica') return null;
   const l = luna || (caz ? R.lunaCazului(caz) : null) || R.lunaDinainte(new Date().toISOString().slice(0, 10));

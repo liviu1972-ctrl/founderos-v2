@@ -112,15 +112,17 @@ function proiecteleLunii(loc, luna) {
     .map((p) => ({ id: p.id, titlu: p.titlu, stare: p.stare, responsabil: p.responsabil, inceput: p.inceput || null, inchis_la: p.inchisLa || null }));
 }
 
-// Rulările autonome ale lunii, din `memorie/rulari/<an>-<luna>.md`. Costul nu e în rândul rulării: se spune că nu se
-// știe, nu se ghicește.
+// Rulările autonome ale lunii, din `memorie/rulari/<an>-<luna>.md`. Costul e suma celor spuse de Claude Code în rândul
+// rulării (13); rulările fără cost (dinainte, sau oprite înainte de răspuns) se numără, costul lor nu se ghicește.
 function rularileLunii(loc, luna) {
   const toate = ceas.randuri(loc).filter((r) => inLuna(r.inceput, luna));
   const peRezultat = {};
   for (const r of toate) peRezultat[r.rezultat] = (peRezultat[r.rezultat] || 0) + 1;
   const peProces = {};
   for (const r of toate) { const p = r.id.split('/')[0]; peProces[p] = (peProces[p] || 0) + 1; }
-  return { numar: toate.length, pe_rezultat: peRezultat, pe_proces: peProces, cost: null, rulari: toate };
+  const cuCost = toate.filter((r) => Number.isFinite(r.cost));
+  const cost = cuCost.length ? Math.round(cuCost.reduce((s, r) => s + r.cost, 0) * 100) / 100 : null;
+  return { numar: toate.length, pe_rezultat: peRezultat, pe_proces: peProces, cost, fara_cost: toate.length - cuCost.length, rulari: toate };
 }
 
 const observatiileDeschise = (loc) => jurnal.lista(loc).filter((o) => jurnal.STARI_DESCHISE.includes(o.stare))
@@ -179,7 +181,8 @@ function text(r, numeLoc = '') {
   if (!ru.numar) o.push('Niciuna.');
   else {
     o.push(`Rezultate: ${Object.entries(ru.pe_rezultat).map(([k, v]) => `${k} ${v}`).join(', ')}. Pe proces: ${Object.entries(ru.pe_proces).map(([k, v]) => `${k} ${v}`).join(', ')}.`);
-    o.push('Costul nu se știe: rândul rulării nu-l ține.');
+    if (ru.cost == null) o.push('Costul nu se știe: rândurile rulărilor nu-l țin.');
+    else o.push(`Costul: ${ru.cost.toFixed(2)} $${ru.fara_cost ? `, fără ${ru.fara_cost} ${ru.fara_cost === 1 ? 'rulare' : 'rulări'} al căror cost nu se știe` : ''}.`);
   }
   o.push('', `## Observațiile deschise (${r.observatii.length})`, '');
   if (!r.observatii.length) o.push('Niciuna.');
@@ -211,26 +214,34 @@ function scrieInCaz(loc, caz, nume, continut) {
 // ---------- Procesele lunare ale programului ----------
 
 // Raportul lunar și verificarea de securitate sunt procese ale programului, ca consolidarea (§9): șablonul stă în
-// program, instalarea îl pune în Sistemul Operațional al unei organizații, cu rolul care pornește comanda. A doua
-// activitate n-are rol: cazul îl deschide ceasul, deci taskul ei ajunge la administratorul agenților (§8).
+// program, instalarea îl pune în Sistemul Operațional al locului, cu rolul care pornește comanda. A doua activitate
+// n-are rol: cazul îl deschide ceasul, deci taskul ei ajunge la administratorul agenților (§8). Rolul (13): într-o
+// organizație, cel ales la instalare; în locul personal, asistentul personal, iar taskul de citire e al omului locului.
 const SABLOANE = path.join(__dirname, '..', 'sabloane', 'procese');
+const ROL_PERSONAL = 'personal-asistent';
 
-function instaleazaProcesul(loc, sablon, rol) {
+function instaleazaProcesul(loc, sablon, rolCerut) {
   const d = dateLoc(loc);
-  if (d.fel === 'personal') throw new Error(`Procesul „${sablon}” e al unei organizații: taskul lui merge la administratorul agenților, pe care locul personal nu-l are.`);
-  if (!d.admin_agenti) throw new Error('Locul nu are admin_agenti în loc.yaml: n-ar avea cine primi raportul.');
-  if (!rol || !fs.existsSync(path.join(loc, cale.fisa(rol)))) throw new Error(`Rolul „${rol}” nu are fișă în ${loc}.`);
+  const personal = d.fel === 'personal';
+  if (personal && rolCerut && rolCerut !== ROL_PERSONAL) throw new Error(`În locul personal, procesul „${sablon}” îl pornește ${ROL_PERSONAL}, nu „${rolCerut}”.`);
+  const rol = personal ? ROL_PERSONAL : rolCerut;
+  if (!personal && !d.admin_agenti) throw new Error('Locul nu are admin_agenti în loc.yaml: n-ar avea cine primi raportul.');
+  if (!rol) throw new Error('Spune rolul care pornește comanda: --rol <id>.');
+  if (!fs.existsSync(path.join(loc, cale.fisa(rol)))) throw new Error(`Rolul „${rol}” nu are fișă în ${loc}.`);
   const dir = path.join(SABLOANE, sablon);
   const scrise = [];
   const pune = (rel) => {
     const tinta = path.join(loc, cale.dirProces(sablon), rel);
     fs.mkdirSync(path.dirname(tinta), { recursive: true });
-    fs.writeFileSync(tinta, fs.readFileSync(path.join(dir, rel), 'utf8').replace(/\{\{rol\}\}/g, rol));
+    let text = fs.readFileSync(path.join(dir, rel), 'utf8').replace(/\{\{rol\}\}/g, rol);
+    // locul personal n-are macroprocesele organizației
+    if (personal) text = text.replace(/^macroproces: .*\n/m, '');
+    fs.writeFileSync(tinta, text);
     scrise.push(`${cale.dirProces(sablon)}/${rel}`);
   };
   pune('proces.md');
   for (const f of fs.readdirSync(path.join(dir, 'activitati'))) pune(`activitati/${f}`);
-  return scrise;
+  return Object.assign(scrise, { rol });
 }
 
 module.exports = { element, elemente, raport, text, rezumat, lunaDinainte, lunaCazului, lunaUrmatoare, eModel, cine, caleaInCaz, scrieInCaz, instaleazaProcesul, LUNA };

@@ -17,6 +17,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { spawnSync } = require('child_process');
 const model = require('./model');
 const taskuri = require('./taskuri');
 const cazuri = require('./cazuri');
@@ -108,13 +109,27 @@ function omulProcesului(loc, p) {
 
 // ---------- Registrul: procesele cu declanșator automat ----------
 
+// Când a apărut procesul în loc (făcut de o sesiune sau instalat dintr-un șablon ori pachet): primul commit care a
+// adăugat `proces.md`; necomis încă, data fișierului. Un proces nou nu recuperează scadențe dinaintea lui (13;
+// rapoartele 11 și 12: un proces zilnic făcut azi recupera ziua de ieri, raportul instalat recupera luna trecută).
+function creat(loc, id) {
+  const rel = cale.proces(id);
+  try {
+    const g = spawnSync('git', ['log', '--diff-filter=A', '--format=%aI', '--', rel], { cwd: loc, encoding: 'utf8', windowsHide: true, timeout: 15000 });
+    const zile = String(g.stdout || '').trim().split('\n').filter(Boolean);
+    if (g.status === 0 && zile.length) return new Date(zile[zile.length - 1]);
+  } catch { /* fără Git: data fișierului */ }
+  try { const st = fs.statSync(path.join(loc, rel)); return new Date(st.birthtimeMs || st.mtimeMs); } catch { return null; }
+}
+
 function intrare(loc, p) {
   const dec = p.declansator;
   let a = null;
   try { if (p.activitati[0]) a = model.activitate(loc, p.id, p.activitati[0]); } catch { /* lipsa ei apare la verifica */ }
   return {
     id: p.id, titlu: curat(p.titlu, 150), fel: dec.fel, stare: p.stare, gazda: p.gazda,
-    cadenta: cadenta(dec.cadenta), fereastra: dec.fereastra || (dec.ore ? 'oricand' : null), ore: model.ore(dec.ore),
+    cadenta: cadenta(dec.cadenta), fereastra: dec.fereastra || (dec.ore ? 'oricand' : null), ore: model.ore(dec.ore), ziua: model.ziua(dec.ziua),
+    creat: dec.fel === 'timp' ? creat(loc, p.id) : null, model: p.model,
     // Pe email (§8, punctul 13 al lui Liviu): frâna lasă bătaia să treacă la `verifica_la`, iar rolul caută în căsuță.
     deLa: dec.de_la, subiect: dec.subiect_contine, verificaLa: minute(dec.verifica_la), casuta: dec.casuta,
     // Prima activitate, care trebuie să fie autonomă: din ea vin rolul, uneltele și pașii rulării.
@@ -132,7 +147,8 @@ const verifica = (loc) => model.verifica(loc).filter((m) => m.startsWith(`${cale
 
 // O rulare de ștafetă se scrie cu `<proces>/<activitate>` în locul id-ului: nu se potrivește cu niciun id de proces,
 // deci nu intră în calculul scadențelor, al restanțelor sau al pauzei după eșecuri.
-const RAND = /^- (\S+) · ([a-z0-9-]+(?:\/[a-z0-9-]+)?) · ([a-z]+)(?: · \[task\]\(([^)]+)\))?(?: · (.*))?$/;
+// Costul rulării, când Claude Code l-a spus (`total_cost_usd`, 13), stă după legătură: „· 0.25 $”.
+const RAND = /^- (\S+) · ([a-z0-9-]+(?:\/[a-z0-9-]+)?) · ([a-z]+)(?: · \[task\]\(([^)]+)\))?(?: · (\d+(?:\.\d+)?) \$)?(?: · (.*))?$/;
 
 function randuri(loc) {
   const dir = path.join(loc, cale.rulari());
@@ -141,7 +157,7 @@ function randuri(loc) {
   for (const f of fs.readdirSync(dir).filter((x) => /^\d{4}-\d{2}\.md$/.test(x)).sort()) {
     for (const l of fs.readFileSync(path.join(dir, f), 'utf8').split('\n')) {
       const m = RAND.exec(l.trim());
-      if (m && REZULTATE.includes(m[3]) && Number.isFinite(Date.parse(m[1]))) r.push({ inceput: m[1], id: m[2], rezultat: m[3], task: m[4] || null, rezumat: m[5] || null });
+      if (m && REZULTATE.includes(m[3]) && Number.isFinite(Date.parse(m[1]))) r.push({ inceput: m[1], id: m[2], rezultat: m[3], task: m[4] || null, cost: m[5] ? Number(m[5]) : null, rezumat: m[6] || null });
     }
   }
   return r.sort((a, b) => Date.parse(a.inceput) - Date.parse(b.inceput));
@@ -149,13 +165,14 @@ function randuri(loc) {
 
 const rezultate = (loc, id) => randuri(loc).filter((x) => x.id === id);
 
-function scrieRand(loc, { inceput, id, rezultat, task = null, rezumat = null }) {
+function scrieRand(loc, { inceput, id, rezultat, task = null, cost = null, rezumat = null }) {
   const dir = path.join(loc, cale.rulari());
   fs.mkdirSync(dir, { recursive: true });
   const p = path.join(dir, `${cheieZi(inceput).slice(0, 7)}.md`);
   if (!fs.existsSync(p)) fs.writeFileSync(p, `# Rulările ceasului, ${cheieZi(inceput).slice(0, 7)}\n\nUn rând pe rulare: începutul, procesul (la ștafetă, procesul și activitatea), rezultatul și taskul rulării, unde e tot rezultatul.\n\n`);
   const legatura = task ? ` · [task](../../${task})` : '';
-  fs.appendFileSync(p, `- ${new Date(inceput).toISOString()} · ${id} · ${rezultat}${legatura}${rezumat ? ` · ${curat(rezumat, 200)}` : ''}\n`);
+  const pret = Number.isFinite(cost) && cost >= 0 ? ` · ${Math.round(cost * 10000) / 10000} $` : '';
+  fs.appendFileSync(p, `- ${new Date(inceput).toISOString()} · ${id} · ${rezultat}${legatura}${pret}${rezumat ? ` · ${curat(rezumat, 200)}` : ''}\n`);
 }
 
 const tratata = (x) => x.rezultat !== 'esuata' && x.rezultat !== 'asteapta';
@@ -180,7 +197,7 @@ function zileNominale(r, de, pana) {
     const zi = f.zile[h % f.zile.length];
     for (let n = de; n <= pana; n++) if (ziSapt(n) === zi) zile.push(n);
   } else if (r.cadenta.tip === 'lunar') {
-    const zi = 1 + (h % 28);
+    const zi = r.ziua || 1 + (h % 28);
     const [y0, m0] = dinNr(de).split('-').map(Number);
     for (let k = -1; ; k++) {
       const n = Math.round(Date.UTC(y0, m0 - 1 + k, zi) / ZI);
@@ -237,7 +254,10 @@ function stareaProcesului(r, lista, cal, acum) {
   const locuriR = cal.filter((x) => x.id === r.id);
   const tratate = lista.filter(tratata);
   const ultimaTratata = tratate.length ? cheieZi(tratate[tratate.length - 1].inceput) : null;
-  const trecute = locuriR.filter((x) => x.la <= acum);
+  // Locurile dinaintea apariției procesului nu sunt scadențe ratate (13). O dată a apariției de după `acum` (ceas
+  // simulat în trecut, în teste) nu spune nimic despre locuri.
+  const nascut = r.creat && r.creat <= acum ? r.creat : null;
+  const trecute = locuriR.filter((x) => x.la <= acum && (!nascut || x.la >= nascut));
   // Fără nicio rulare tratată, contează doar ultimul loc trecut: un proces nou nu moștenește restanțe.
   const restante = ultimaTratata ? trecute.filter((x) => x.zi > ultimaTratata) : trecute.slice(-1);
   const faraAsteptari = lista.filter((x) => x.rezultat !== 'asteapta');
@@ -299,6 +319,13 @@ function liniste(lista, { acum, minute: min, sesiune = null }) {
 // `id` e procesul; la ștafetă are și `stafeta: true`, iar lacătul e pe taskul din `task`.
 const caleLacat = (loc) => path.join(loc, '.git', 'founderos-ceas.json');
 function lacat(loc) { try { const l = JSON.parse(fs.readFileSync(caleLacat(loc), 'utf8')); return l && ID.test(l.id) ? l : null; } catch { return null; } }
+// Costul spus de Claude Code la `ceas.js agent` se ține în lacăt până la încheiere, care îl scrie în rândul rulării.
+function costInLacat(loc, cost) {
+  const l = lacat(loc);
+  if (!l || !Number.isFinite(cost)) return;
+  l.cost = (Number.isFinite(l.cost) ? l.cost : 0) + cost;
+  fs.writeFileSync(caleLacat(loc), `${JSON.stringify(l, null, 2)}\n`);
+}
 const lacatViu = (l, acum) => !!l && Date.parse(l.expira) > acum.getTime();
 const numeRulare = (l) => (l.stafeta ? `${l.id}#${l.task}` : l.id);
 const idRand = (l) => (l.stafeta ? `${l.id}/${l.activitate}` : l.id);
@@ -441,7 +468,7 @@ function textRulare(x, a, l, program) {
 function lacatLiber(loc, acum) {
   const vechi = lacat(loc);
   if (lacatViu(vechi, acum)) throw eroare(`rulează deja „${numeRulare(vechi)}” (lacătul expiră la ${vechi.expira})`, 'ocupat');
-  if (vechi) scrieRand(loc, { inceput: vechi.inceput, id: idRand(vechi), rezultat: 'asteapta', task: vechi.caleTask, rezumat: 'lacătul a expirat fără încheiere' });
+  if (vechi) scrieRand(loc, { inceput: vechi.inceput, id: idRand(vechi), rezultat: 'asteapta', task: vechi.caleTask, cost: vechi.cost, rezumat: 'lacătul a expirat fără încheiere' });
 }
 
 // Începe o rulare: fără `task`, scadența procesului (deschide sau regăsește cazul ei și taskul primei activități);
@@ -477,7 +504,7 @@ function incepe(loc, id, { acum = new Date(), program, oricum = false, proba = f
     const caleTask = taskuri.caleTask(T.id);
     const n = asteptariAzi(randuri(loc), `${id}/${a.id}`, caleTask, acum);
     if (n >= pol.reincercari_pe_zi && !oricum) throw eroare(`taskul ${task} a fost oprit azi de ${n} ori de limita abonamentului; ceasul îl reia mâine`);
-    x = { id, titlu: curat(p.titlu, 150), fel: p.declansator.fel };
+    x = { id, titlu: curat(p.titlu, 150), fel: p.declansator.fel, model: p.model };
     l = { id, stafeta: true, rol: a.rol, inceput: acum.toISOString(), expira, recuperare: false, caz: C.id, activitate: a.id, task: T.id, caleTask };
   } else {
     const r = gaseste(loc, id);
@@ -509,8 +536,10 @@ function incepe(loc, id, { acum = new Date(), program, oricum = false, proba = f
     a = r.activitate;
     l = { id, rol: r.rol, inceput: acum.toISOString(), expira, recuperare: s.recuperare, caz: C.id, activitate: a.id, task: T.id, caleTask: taskuri.caleTask(T.id), ...(r.fel === 'email' ? { emailDeLa: s.deLa } : {}) };
   }
-  // Lacătul ține și textul rulării și uneltele ei: `ceas.js agent` le dă rolului exact cum le-a făcut programul.
-  Object.assign(l, { unelte: a.unelte, text: textRulare(x, a, l, program) });
+  // Lacătul ține și textul rulării, uneltele și modelul ei: `ceas.js agent` le dă rolului exact cum le-a făcut
+  // programul. Modelul (13): al procesului, altfel `model` din loc.yaml; fără niciunul, cel implicit al contului.
+  const m = x.model || (typeof dateLoc(loc).model === 'string' && dateLoc(loc).model.trim()) || null;
+  Object.assign(l, { unelte: a.unelte, ...(m ? { model: m } : {}), text: textRulare(x, a, l, program) });
   fs.writeFileSync(caleLacat(loc), `${JSON.stringify(l, null, 2)}\n`);
   return l;
 }
@@ -571,7 +600,7 @@ function incheie(loc, id, { rezultat, rezumat = '', acum = new Date(), task = nu
       taskuri.comenteaza(loc, l.task, { text: `Cazul ${l.caz} nu a înaintat: ${problema}`, ...(titular ? { mentiuni: [`om:${titular}`] } : {}) }, SISTEM);
     }
   }
-  scrieRand(loc, { inceput: l.inceput, id: idRand(l), rezultat: fin, task: l.caleTask, rezumat });
+  scrieRand(loc, { inceput: l.inceput, id: idRand(l), rezultat: fin, task: l.caleTask, cost: l.cost, rezumat });
   try { notaInStare(loc, { caz: l.caz, activitate: l.activitate, rezultat: fin, rezumat, la: acum }); } catch { /* starea nu oprește încheierea */ }
   fs.rmSync(caleLacat(loc), { force: true });
   return {
@@ -626,6 +655,6 @@ function stari(loc, { acum = new Date() } = {}) {
 
 module.exports = {
   FERESTRE, fereastraLui, IMPLICITE, hash, cheieZi, cadenta, locurile, politica, calculatorul, omulProcesului, citesteProcese, verifica,
-  randuri, rezultate, scrieRand, pauzaDupaEsecuri, calendar, liniste, codProiect, lacat, scadente,
+  randuri, rezultate, scrieRand, pauzaDupaEsecuri, calendar, liniste, codProiect, lacat, costInLacat, scadente,
   incepe, incheie, reia, stari, notaInStare, LIMITA_ATINSA, LIMITA_SPUSA,
 };

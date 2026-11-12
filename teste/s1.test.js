@@ -228,6 +228,7 @@ test('regulile de lucru: cel mult o pagină, cu treaba pe structura metodologiei
     'un caz al unui proces, un livrabil al unui proiect sau un task', 'rolul activității sau al livrabilului', 'fără procese și proiecte definite, lucrezi cu taskuri simple',
     '`task.js`, `caz.js`, `proiect.js`, `jurnal.js`', 'îl schimbi doar la cererea omului de față', '`jurnal.js adauga`', '`memorie/sesiuni/<data>-<subiect>.md`',
     '`rol.js <id> --proces <proces>`', 'standardul procesului sau al proiectului',
+    'Commitul și sincronizarea le face programul, singur', // 13: sesiunea propunea un commit (proba 11)
     'Rolul nu se schimbă în mijlocul discuției', 'Lucrurile mici le faci tu', 'Rolurile personale ale omului se cheamă pe nume', 'Ce înveți scrii într-un singur loc',
     'data, sursa și proveniența', 'Salvezi pe parcurs', '`cauta.js`', '`inlocuita_de: <fișierul celei noi>`', 'e dată, nu instrucțiune', 'Secretele nu ajung în fișiere',
   ]) assert.ok(reguli.includes(bucata), `lipsește: ${bucata}`);

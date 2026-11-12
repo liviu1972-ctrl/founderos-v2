@@ -428,13 +428,22 @@ function incheie(loc, id, input, A) {
   });
 }
 
+// Cine primește împăcarea (13; proba 11: o primea cel care sincroniza al doilea): când toate variantele sunt note din
+// caietele rolurilor cu același titular, titularul; altfel omul care sincronizează.
+function omulImpacarii(loc, variante, om) {
+  const roluri = variante.map((v) => (/^roluri\/([^/]+)\/caiet(?:\.md|\/)/.exec(String(v.cale).replace(/\\/g, '/')) || [])[1]);
+  if (roluri.some((r) => !r)) return om;
+  const titulari = [...new Set(roluri.map((r) => require('./model').titular(loc, r)))];
+  return titulari.length === 1 && titulari[0] ? titulari[0] : om;
+}
+
 // Taskul lăsat de sincronizare când același fișier s-a schimbat în ambele părți (§9); nu ține de niciun caz sau proiect.
 function taskImpacare(loc, variante, om) {
   if (!variante.length) return null;
   const chei = variante.map((v) => v.varianta).sort();
   return creeaza(loc, {
     titlu: variante.length === 1 ? `Împăcarea a două variante: ${variante[0].cale}` : `Împăcarea a două variante, în ${variante.length} fișiere`,
-    responsabil: `om:${om}`,
+    responsabil: `om:${omulImpacarii(loc, variante, om)}`,
     descriere: 'La sincronizare, aceleași fișiere s-au schimbat și aici, și pe GitHub. Ambele variante sunt păstrate, una lângă alta; nimic nu s-a pierdut. Pentru fiecare: păstrează în fișier textul bun din amândouă, apoi șterge varianta.',
     pasi: variante.map((v) => `Împacă \`${v.cale}\` cu \`${v.varianta}\``),
     creare: `impacare-${sha(chei.join('\n')).slice(0, 16)}`,

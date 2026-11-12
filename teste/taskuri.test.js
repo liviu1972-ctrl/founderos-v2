@@ -409,3 +409,15 @@ test('pazele din v1, reluate (citirea critică din 12 nov.): legăturile există
   assert.throws(() => t.creeaza(loc, { titlu: 'X', responsabil: 'om:liviu', pasi: [{ text: 'a', zi: 'mâine' }] }, LIVIU), /„zi”/);
   assert.throws(() => t.contribuie(loc, S.id, { rezumat: 'gata', pas: 'pnuexista' }, LIVIU), /Pasul nu există/);
 });
+
+test('împăcarea unei note din caietul unui rol ajunge la titularul rolului; altfel la cel care sincronizează (13; proba 11)', () => {
+  const loc = locGol();
+  fs.mkdirSync(path.join(loc, 'roluri', 'calitate'), { recursive: true });
+  fs.writeFileSync(path.join(loc, 'roluri', 'calitate', 'fisa.md'), '---\nid: calitate\ntitular: liviu\n---\n');
+  const nota = [{ cale: 'roluri/calitate/caiet/prag.md', varianta: 'roluri/calitate/caiet/prag.varianta-ilinca-2026-11-12.md' }];
+  assert.strictEqual(t.taskImpacare(loc, nota, 'ilinca').responsabil, 'om:liviu');
+  const amestec = [...nota, { cale: 'memorie/stare.md', varianta: 'memorie/stare.varianta-ilinca-2026-11-12.md' }];
+  assert.strictEqual(t.taskImpacare(loc, amestec, 'ilinca').responsabil, 'om:ilinca');
+  const faraTitular = [{ cale: 'roluri/fara/caiet.md', varianta: 'roluri/fara/caiet.varianta-ilinca-2026-11-12.md' }];
+  assert.strictEqual(t.taskImpacare(loc, faraTitular, 'ilinca').responsabil, 'om:ilinca');
+});

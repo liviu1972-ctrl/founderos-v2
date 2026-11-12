@@ -15,4 +15,4 @@ rezultat: "raportul citit; ce cere o hotărâre, scris ca observație sau ca tas
 
 ## Procedura
 
-Taskul e al administratorului agenților. Raportul spune cine a schimbat modelul; o schimbare venită dintr-o rulare autonomă e semnalată separat, fiindcă agentul lucrează în execuție, iar modelul îl schimbă oamenii (§11). Raportul nu oprește nimic.
+Taskul e al administratorului agenților (în locul personal, al omului locului). Raportul spune cine a schimbat modelul; o schimbare venită dintr-o rulare autonomă e semnalată separat, fiindcă agentul lucrează în execuție, iar modelul îl schimbă oamenii (§11). Raportul nu oprește nimic.

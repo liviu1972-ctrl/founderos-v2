@@ -8,13 +8,13 @@
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
-const { genereaza } = require('./genereaza');
+const { genereaza, refuzPersonal } = require('./genereaza');
 const { aduceLaZiRolurile } = require('../../nucleu/pachet-rol');
 const { capteaza } = require('../../nucleu/conversatii');
 const { sincronizeaza } = require('../../nucleu/sincronizare');
 const { taskImpacare } = require('../../nucleu/taskuri');
 const { omulDeAici } = require('../../nucleu/om');
-const { radacina, locPersonal } = require('../../nucleu/structura');
+const { radacina, locPersonal, felulLocului } = require('../../nucleu/structura');
 const { preferinte } = require('../../nucleu/memorie');
 const { scrieHartaOrganizatiei, aduceMetodologia, citesteRoluri } = require('../../nucleu/harta');
 const conectori = require('../../nucleu/conectori');
@@ -193,7 +193,10 @@ function main() {
     try { r = sincronizeazaSiImpaca(loc, cine, `Salvare la pornirea sesiunii, ${cine.numeOm}`, 10000); } catch (e) { r = { rezultat: 'oprit', motiv: e.message, variante: [] }; }
     const oprit = r.rezultat === 'oprit' ? `founderOS: salvarea și sincronizarea locului sunt oprite: ${r.motiv}. Spune-i omului; ce se lucrează acum rămâne doar pe acest calculator până se rezolvă.\n` : '';
     const offline = r.rezultat === 'offline' ? 'founderOS: GitHub nu răspunde acum; ce se lucrează se salvează pe acest calculator și pleacă la prima sincronizare reușită. Spune-i omului într-un rând.\n' : '';
-    const context = CONTEXT + contextPreferinte(loc, cine) + capacitatiLipsa(loc) + hartaOprita + oprit + offline + raportVariante(r.variante || [], r.impacare) + raportUnite(r.unite);
+    // al doilea loc personal pe calculator: agenții lui nu s-au scris (13)
+    const refuz = felulLocului(loc) === 'personal' ? refuzPersonal(loc) : null;
+    const personal2 = refuz ? `${refuz} Spune-i omului într-un rând.\n` : '';
+    const context = CONTEXT + contextPreferinte(loc, cine) + capacitatiLipsa(loc) + hartaOprita + personal2 + oprit + offline + raportVariante(r.variante || [], r.impacare) + raportUnite(r.unite);
     const rep = repetitie(loc);
     if (!rep) { process.stdout.write(context); return; }
     process.stdout.write(JSON.stringify({

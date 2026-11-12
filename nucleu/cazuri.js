@@ -17,7 +17,7 @@ const antet = require('./antet');
 const model = require('./model');
 const taskuri = require('./taskuri');
 const { subLacat } = require('./lacat');
-const { ID, ID_CAZ, cale, anul, dateLoc } = require('./structura');
+const { ID, ID_CAZ, cale, anul, dateLoc, membri, felulLocului } = require('./structura');
 
 // Ordinea cheilor pe disc (planul rescrierii, §3). O cheie pe care programul nu o cunoaște se păstrează, după ele.
 const ORDINE = ['tip', 'id', 'proces', 'titlu', 'stare', 'declansator', 'deschis_de', 'deschis_la', 'inchis_la', 'rezultat', 'subprocese', 'taskuri'];
@@ -101,7 +101,27 @@ function gaseste(loc, id) {
 function scrie(loc, C) {
   const { context, cale: _, ...date } = C;
   C.cale = antet.scrie(loc, cale.caz(C.id, anul(C.deschis_la)), date, context, { ordine: ORDINE });
+  if (C.stare !== 'deschis') try { randCeasLaZi(loc, C); } catch { /* starea nu oprește închiderea */ }
   return C;
+}
+
+// Rândul cazului din secțiunea ceasului a `memorie/stare.md` („Rulările ceasului”), adus la zi când cazul se închide
+// sau se anulează după rulare, de om sau de ștafetă (13; raportul 09: rămânea „deschis”). Celelalte rânduri nu se ating.
+function randCeasLaZi(loc, C) {
+  const f = path.join(loc, cale.stare());
+  if (!fs.existsSync(f)) return;
+  const text = fs.readFileSync(f, 'utf8');
+  const stare = { inchis: 'închis', anulat: 'anulat' }[C.stare] || C.stare;
+  let inSectiune = false;
+  let schimbat = false;
+  const linii = text.split('\n').map((l) => {
+    if (/^## /.test(l)) inSectiune = l.trim() === '## Rulările ceasului';
+    if (!inSectiune || !l.startsWith(`- \`${C.id}\``)) return l;
+    const nou = l.replace(/: cazul e [^;]+;/, `: cazul e ${stare};`);
+    schimbat = schimbat || nou !== l;
+    return nou;
+  });
+  if (schimbat) fs.writeFileSync(f, linii.join('\n'));
 }
 
 // ---------- Taskul unei activități ----------
@@ -120,6 +140,8 @@ function responsabilul(loc, C, a) {
   if (m) return `om:${m[1]}`;
   const admin = String(dateLoc(loc).admin_agenti || '');
   if (ID.test(admin)) return `om:${admin}`;
+  // în locul personal, fără administrator al agenților, omul locului (ca gazda la ceas, §8; 13)
+  if (felulLocului(loc) === 'personal' && ID.test(String(membri(loc)[0] || ''))) return `om:${membri(loc)[0]}`;
   if (a.rol) return `rol:${a.rol}`;
   throw eroare('validare', `Activitatea „${a.id}” nu are rol, iar cazul l-a deschis sistemul: nu se știe cui îi revine taskul.`);
 }

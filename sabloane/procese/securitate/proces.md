@@ -7,7 +7,8 @@ rezultat: "raportul de securitate al lunii, citit de administratorul agenților"
 declansator:
   fel: timp
   cadenta: lunar
-  fereastra: zi-lucratoare
+  ziua: 2
+  ore: 9-18
 gazda: organizatie
 activitati: [verifica, citeste-verificarea]
 ---

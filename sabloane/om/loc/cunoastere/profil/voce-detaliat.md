@@ -1,4 +1,4 @@
-# Vocea lui {{nume_om}}, varianta detaliată
+# Vocea: {{nume_om}}, varianta detaliată
 
 Sursa de adevăr pentru voce; [voce.md](voce.md) e extrasul ei. Rolurile o deschid doar la texte rare sau delicate (un refuz greu, o negociere, cineva nou). Fiecare afirmație are sursa și dovada: `- <afirmația> (sursa: …; dovada: confirmat | dedus)`. Doar mostre scurte, fără nume, adrese sau citate ale altora.
 
@@ -15,13 +15,13 @@ Doar diferențele față de categoria lor, prin rol.
 Cum cere, refuză, dă o veste proastă, negociază, mulțumește, revine când nu primește răspuns, își cere scuze.
 
 ## Mostre
-Câteva fraze scurte de-ale lui.
+Câteva fraze scurte ale omului.
 
 ## Ce evită
 Formule, cuvinte, tonuri pe care nu le folosește.
 
 ## Forma
-Ce se imită din forma lui (diacritice, greșeli mici) se confirmă de el pe categorii. Niciodată greșeli de ortografie, nici în nume, sume, date sau adrese; nimic în categoriile în care scrie curat.
+Ce se imită din formă (diacritice, litere mici, greșeli mici) se confirmă de om pe categorii, în R5. Niciodată greșeli de ortografie, nici în nume, sume, date sau adrese; nimic în categoriile în care scrie curat.
 
 ## Ce a trădat-o la test
 Secțiunea de mai jos o scrie `voce.js quiz scrie-voce`, între marcajele ei; ce adaugi de mână stă în afara lor.

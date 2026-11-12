@@ -741,3 +741,94 @@ test('fereastra ca interval de ore pe proces (`ore: 7-9`), cu zilele ferestrei s
   fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('ore: 7-9', 'ore: 9-7'));
   assert.ok(R.verifica(yobi).some((m) => /orele „9-7”: un interval în aceeași zi/.test(m)));
 });
+
+// ---------- Pachetul 13: hotărârile la rapoartele 09–12 ----------
+
+const comite = (dir, data) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qam', 'model'], {
+  cwd: dir, env: { ...process.env, GIT_AUTHOR_DATE: data.toISOString(), GIT_COMMITTER_DATE: data.toISOString() },
+});
+
+test('un proces nou nu recuperează scadențe dinaintea apariției lui în loc (13; rapoartele 11 și 12)', () => {
+  const { personal, yobi } = radacina();
+  // procesul a intrat în loc azi la 5:00, după locul zilei (1–4 noaptea): azi nu e nimic scadent
+  execFileSync('git', ['add', '-A'], { cwd: yobi });
+  comite(yobi, new Date(2026, 10, 11, 5, 0));
+  assert.deepStrictEqual(R.scadente(personal, { acum: ACUM }).rulari, []);
+  assert.throws(() => R.incepe(yobi, 'raport', { acum: ACUM, program: RADACINA }), /nu e scadent/);
+  // a doua zi, locul zilei e scadent, fără recuperare
+  const maine = PESTE(24);
+  assert.deepStrictEqual(R.scadente(personal, { acum: maine }).rulari.map((x) => [x.ref, x.recuperare]), [['yobi/raport', false]]);
+  // un proces lunar instalat pe 23 dec. nu recuperează luna trecută
+  const { personal: p2, yobi: y2 } = radacina();
+  cuProcese(y2, [['raport-lunar', 'lunar']]);
+  execFileSync('git', ['add', '-A'], { cwd: y2 });
+  comite(y2, new Date(2026, 11, 23, 12, 0));
+  assert.deepStrictEqual(R.scadente(p2, { acum: new Date(2026, 11, 24, 12, 0) }).rulari, []);
+});
+
+test('procesul lunar cu zi fixă („ziua: 1”); raportul lunar și verificarea de securitate cad în primele trei zile (13)', () => {
+  const { yobi } = radacina();
+  cuProcese(yobi, [['lunara', 'lunar']]);
+  const f = path.join(yobi, 'operational/procese/lunara/proces.md');
+  fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('  cadenta: lunar\n', '  cadenta: lunar\n  ziua: 1\n'));
+  assert.deepStrictEqual(R.verifica(yobi), []);
+  const zile = R.calendar(yobi, { acum: local(2026, 11, 15, 10), zile: 90 }).map((x) => x.la.getDate());
+  assert.ok(zile.length >= 3 && zile.every((z) => z === 1), String(zile));
+  assert.match(require('../nucleu/model').declansatorText({ fel: 'timp', cadenta: 'lunar', ziua: '1' }), /^lunar, pe 1/);
+  // ziua se spune doar la lunar, între 1 și 28
+  fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('ziua: 1', 'ziua: 31'));
+  assert.ok(R.verifica(yobi).some((m) => /ziua „31”: doar la cadența lunară/.test(m)));
+  // șabloanele: raportul pe 1, securitatea pe 2, în orice zi a săptămânii
+  for (const [sablon, zi] of [['raport-lunar', 1], ['securitate', 2]]) {
+    const t = fs.readFileSync(path.join(RADACINA, 'sabloane', 'procese', sablon, 'proces.md'), 'utf8');
+    assert.ok(t.includes(`\n  ziua: ${zi}\n`), sablon);
+    assert.ok(!t.includes('fereastra: zi-lucratoare'), sablon);
+  }
+});
+
+test('costul rulării (total_cost_usd) se scrie în rândul din memorie/rulari (13)', () => {
+  const { yobi } = radacina();
+  R.incepe(yobi, 'raport', { acum: ACUM, program: RADACINA });
+  R.costInLacat(yobi, 0.2512);
+  R.incheie(yobi, 'raport', { rezultat: 'reusita', rezumat: 'gata', acum: ACUM });
+  const r = R.randuri(yobi);
+  assert.deepStrictEqual(r.map((x) => [x.id, x.rezultat, x.cost, x.rezumat]), [['raport', 'reusita', 0.2512, 'gata']]);
+  assert.ok(fs.readFileSync(path.join(yobi, 'memorie', 'rulari', '2026-11.md'), 'utf8').includes(' · 0.2512 $ · gata\n'));
+  // un rând fără cost se citește la fel
+  R.scrieRand(yobi, { inceput: PESTE(2).toISOString(), id: 'raport', rezultat: 'sarita', rezumat: 'nimic' });
+  assert.strictEqual(R.randuri(yobi)[1].cost, null);
+});
+
+test('ceas.js agent primește modelul din proces sau din loc.yaml; fără ele, cel al contului (13)', () => {
+  const { yobi } = radacina();
+  const model = (l) => { const a = argumenteRol(yobi, l); return a.includes('--model') ? a[a.indexOf('--model') + 1] : null; };
+  let l = R.incepe(yobi, 'raport', { acum: ACUM, program: RADACINA });
+  assert.strictEqual(model(l), null);
+  R.incheie(yobi, 'raport', { rezultat: 'reusita', rezumat: 'proba', acum: ACUM });
+  fs.appendFileSync(path.join(yobi, 'loc.yaml'), 'model: claude-sonnet-5-5\n');
+  l = R.incepe(yobi, 'raport', { acum: PESTE(24), program: RADACINA });
+  assert.strictEqual(model(l), 'claude-sonnet-5-5');
+  R.incheie(yobi, 'raport', { rezultat: 'reusita', rezumat: 'proba', acum: PESTE(24) });
+  const f = path.join(yobi, 'operational/procese/raport/proces.md');
+  fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('gazda: organizatie\n', 'gazda: organizatie\nmodel: claude-opus-5-5\n'));
+  l = R.incepe(yobi, 'raport', { acum: PESTE(48), program: RADACINA });
+  assert.strictEqual(model(l), 'claude-opus-5-5', 'procesul are întâietate');
+});
+
+test('rândul ceasului din memorie/stare.md se aduce la zi când omul închide cazul după rulare (13; raportul 09)', () => {
+  const { yobi } = radacina();
+  const f = path.join(yobi, 'memorie', 'stare.md');
+  const l = R.incepe(yobi, 'raport', { acum: ACUM, program: RADACINA });
+  R.incheie(yobi, 'raport', { rezultat: 'blocata', rezumat: 'lipsește nota', acum: ACUM });
+  const t0 = fs.readFileSync(f, 'utf8');
+  assert.ok(t0.includes('cazul e deschis; rularea'));
+  // un rând scris de o sesiune în afara secțiunii ceasului nu se atinge
+  const sus = '- `' + l.caz + '`: cazul e deschis; scris de o sesiune';
+  fs.writeFileSync(f, `# Starea\n\n${sus}\n\n${t0.slice(t0.indexOf('## Rulările ceasului'))}`);
+  const T = S.gaseste(yobi, l.task);
+  const inchis = S.incheie(yobi, T.id, { versiune: T.versiune, rezultat: 'reusita', explicatie: 'am pus nota' }, { de: 'om:liviu' });
+  assert.strictEqual(C.dupaInchidere(yobi, inchis, {}, { de: 'om:liviu' }).cazInchis, true);
+  const t = fs.readFileSync(f, 'utf8');
+  assert.ok(t.includes(': cazul e închis; rularea din 2026-11-11 05:30, activitatea raport: blocata. lipsește nota'), t);
+  assert.ok(t.includes(sus));
+});

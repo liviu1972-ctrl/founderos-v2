@@ -1,3 +1,3 @@
-# Prioritățile lui {{nume_om}}
+# Prioritățile: {{nume_om}}
 
-Pe 1–3 luni și pe un an, în ordinea lui.
+Pe 1–3 luni și pe un an, în ordinea dată de om.

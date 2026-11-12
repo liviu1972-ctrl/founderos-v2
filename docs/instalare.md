@@ -56,3 +56,11 @@ Pe calculatorul adminului:
 
 - Nu instalează un om nou pe calculatorul lui (stratul omului, onboardingul): asta e „primirea unui om nou”, separat.
 - Nu aduce nimic din v1: o organizație care vine din v1 trece cu `migreaza.js`.
+
+## Probe
+
+Probele pe fictiv (organizații și oameni inventați, sesiuni fără om) nu ating conturile omului de la calculator:
+
+- Sesiunile de probă pornesc cu `ENABLE_CLAUDEAI_MCP_SERVERS=false`: conectorii contului (Gmail, Calendar, Drive) nu se încarcă, cei proprii rămân.
+- O capacitate cerută de un pachet (calendar, email) se dă printr-un conector propriu simulat (server local, cu date inventate), instalat doar în rădăcina probei.
+- Un al doilea loc personal pe același calculator rulează cu `FOUNDEROS_CLAUDE_HOME` separat; altfel programul refuză să-i scrie agenții (§7).

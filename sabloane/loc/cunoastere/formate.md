@@ -30,8 +30,9 @@ divizie:                           # opțional
 stare: activ                       # activ | pauza | proba
 rezultat: "oferta trimisă clientului"
 declansator: { fel: om }           # om | email (de_la, subiect_contine, verifica_la) | timp:
-#   cadenta: zilnic|saptamanal|lunar|la-N-zile; fereastra: zi-lucratoare (9–18)|noaptea|oricand; ore: 7-9 (opțional)
+#   cadenta: zilnic|saptamanal|lunar|la-N-zile; fereastra: zi-lucratoare (9–18)|noaptea|oricand; ore: 7-9; ziua: 1 (lunar)
 gazda: organizatie                 # doar cu declanșator automat sau activitate autonomă
+model: claude-opus-5-5             # opțional: modelul rulărilor (altfel `model` din loc.yaml)
 activitati: [calcul-pret, redactare, trimitere]          # ordinea
 subprocese:                        # opțional; fără „dupa”, se cere după orice activitate principală
   - { id: negociere, dupa: trimitere, cand: "clientul cere alt preț", activitati: [recalculare] }

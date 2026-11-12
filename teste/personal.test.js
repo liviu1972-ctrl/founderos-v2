@@ -34,7 +34,7 @@ test('rolul personal ajunge la nivel de utilizator, nu în proiect', () => {
   fs.writeFileSync(path.join(acasa, 'agents', 'scris-de-mana.md'), '---\nname: scris-de-mana\n---\n');
   genereaza(personal);
   const agent = fs.readFileSync(path.join(acasa, 'agents', 'personal-asistent.md'), 'utf8');
-  assert.match(agent, /^---\nname: personal-asistent\ndescription: Rolul personal „Janice Rand” \(Asistent personal\) al lui Liviu/);
+  assert.match(agent, /^---\nname: personal-asistent\ndescription: Rolul personal „Janice Rand” \(Asistent personal\) pentru Liviu/);
   assert.match(agent, /doar ca să-i dai rolului o bucată de muncă delegată/);
   assert.match(agent, /Nu-l folosi în folderele founderOS v1/);
   assert.match(agent, /Vocea ta: eficientă și discretă\./);
@@ -162,4 +162,26 @@ test('o rulare autonomă primește comenzile execuției în Bash și PowerShell,
   const doarCitire = pentruRulare(['citire-fisiere'], '/p', { rol: 'vanzari', caz: 'ofertare-20261112-abcdefgh' });
   for (const u of ['Edit(roluri/vanzari/caiet.md)', 'Write(roluri/vanzari/caiet/**)', 'Edit(operational/cazuri/*/ofertare-20261112-abcdefgh/**)']) assert.ok(doarCitire.includes(u), u);
   assert.ok(!doarCitire.includes('Edit') && !doarCitire.includes('Write'), 'scrierea liberă rămâne a activităților cu scriere-fisiere');
+});
+
+test('al doilea loc personal pe același calculator: agenții lui nu înlocuiesc asistentul omului; mesajul spune de ce (13; probele 10 și 11)', () => {
+  const { radacina, acasa, personal } = asezare();
+  genereaza(personal);
+  const agent = path.join(acasa, 'agents', 'personal-asistent.md');
+  const inainte = fs.readFileSync(agent, 'utf8');
+  // un loc personal de probă, în altă rădăcină, cu același FOUNDEROS_CLAUDE_HOME
+  const doi = path.join(radacina, 'proba', 'personal');
+  fs.mkdirSync(path.dirname(doi), { recursive: true });
+  execFileSync('node', [path.join(PROGRAM, 'loc-nou.js'), doi, '--nume', 'Irina', '--fel', 'personal', '--om', 'irina', '--nume-om', 'Irina', '--asistent', 'Ada'], { stdio: 'pipe', env: process.env });
+  assert.strictEqual(fs.readFileSync(agent, 'utf8'), inainte, 'Janice rămâne');
+  const { refuzPersonal } = require('../adaptoare/claude/genereaza');
+  const mesaj = refuzPersonal(doi);
+  assert.match(mesaj, /nu se scriu în .*agents: acolo sunt deja agenții locului personal .*personal \(personal-asistent\.md\)/);
+  assert.strictEqual(refuzPersonal(personal), null, 'locul care are agenții își scrie agenții mai departe');
+  assert.ok(fs.existsSync(path.join(doi, 'roluri', 'personal-asistent', 'fisa.md')), 'locul se face oricum');
+  // locul vechi dispare de pe disc: agenții lui nu mai apără nimic, iar locul nou își scrie agenții
+  fs.rmSync(personal, { recursive: true, force: true });
+  assert.strictEqual(refuzPersonal(doi), null);
+  genereaza(doi);
+  assert.match(fs.readFileSync(agent, 'utf8'), /„Ada”/);
 });

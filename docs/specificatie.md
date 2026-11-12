@@ -338,7 +338,8 @@ declansator:
 - **Un proces cu declanșator automat** (timp sau email) are prima activitate autonomă. `stare: pauza` îl oprește; la `stare: proba`, ceasul îl vede, dar nu-l rulează.
 - **`gazda`** spune pe ce cont și pe ce calculator rulează execuțiile autonome ale procesului (§8). Are rost doar la un proces cu declanșator automat sau cu o activitate autonomă.
 - Procesul nu are câmp de „cont”: o execuție autonomă folosește conturile gazdei, cele cu care ea e autentificată pe calculatorul ei. Titularul nu apare în proces; se ia din fișa rolului activității.
-- Calculul zilei și al orei e cel din v1 (`tools/lib/rutine.js`): un loc fix, din id, în fereastra procesului, cu cel mult 2 rulări pe bătaie și 6 pe zi (de schimbat în `loc.yaml`, la `ceas:`).
+- Calculul zilei și al orei e cel din v1 (`tools/lib/rutine.js`): un loc fix, din id, în fereastra procesului, cu cel mult 2 rulări pe bătaie și 6 pe zi (de schimbat în `loc.yaml`, la `ceas:`). Un proces lunar poate avea zi fixă (`ziua: 1`, între 1 și 28).
+- `model` (opțional) e modelul cu care ceasul rulează activitățile autonome ale procesului; fără el, `model` din `loc.yaml`, apoi cel implicit al contului.
 
 ### Activitatea: `operational/procese/<proces>/activitati/<id>.md`
 
@@ -544,7 +545,7 @@ Activitățile de care răspunde rolul nu se scriu în fișă: se văd din câmp
 
 **Numele rolurilor.** `id` e funcția (`ssm`, `design`), cu litere mici; `personaj` și `voce` sunt numele cu care e chemat agentul rolului și felul lui de a vorbi. Pe personaj se cheamă, în mod obișnuit, rolurile personale („Janice, …”); un rol al organizației numit în primul mesaj e responsabilul discuției. Nu există skin-uri: personajul și vocea stau în fișă, nu într-un pachet separat. Un pachet de rol vine cu un personaj al lui, cerut de rețetă la delimitare (`pachet.js verifica` refuză un personaj egal cu numele pachetului sau al funcției); locul îl schimbă la instalare, cu `rol-din-pachet.js --personaj` (și `--voce`), oricând, fără să editeze fișa (09).
 
-**Rolurile personale** au aceeași fișă, cu `id` cu prefixul `personal-` (`personal-asistent`, `personal-coach`), pe care organizațiile nu-l folosesc. Personajul și vocea le alege omul (Janice, Seneca). Fișele sunt la nivel de utilizator (`~/.claude/agents/personal-<functie>.md`, generate din locul personal), ca rolurile să fie disponibile în orice loc. Caietele lor stau în locul personal. Doar cine are cont Claude are loc personal și roluri personale; un om fără cont poate fi totuși titular al unui rol al organizației.
+**Rolurile personale** au aceeași fișă, cu `id` cu prefixul `personal-` (`personal-asistent`, `personal-coach`), pe care organizațiile nu-l folosesc. Personajul și vocea le alege omul (Janice, Seneca). Fișele sunt la nivel de utilizator (`~/.claude/agents/personal-<functie>.md`, generate din locul personal), ca rolurile să fie disponibile în orice loc. Pe un calculator e un singur loc personal: când acolo sunt deja agenții altui loc personal existent, programul refuză să-i înlocuiască și spune de ce. Caietele lor stau în locul personal. Doar cine are cont Claude are loc personal și roluri personale; un om fără cont poate fi totuși titular al unui rol al organizației.
 
 **Semnătura în fișierele unei organizații.** În taskuri, conversații și caiete, un rol personal semnează cu personajul și omul: „Janice (asistenta lui Liviu)”. Numele tehnic (`personal-asistent`) nu apare în texte citite de om; în câmpurile tehnice (de exemplu `de:` dintr-un task sau dintr-o observație) rămâne referința `asistent:<om>`.
 
@@ -637,7 +638,7 @@ Calendarul, ferestrele, plafoanele (cel mult 2 rulări pe bătaie și 6 pe zi, d
 - Mutarea în cloud schimbă doar ceasul. Procesele nu se rescriu.
 - Conectorii (Gmail, Drive, Calendar) sunt ai sesiunii aplicației, deci agentul îi are ca omul de la calculator.
 
-**Rulările pierdute.** Când calculatorul a fost oprit, programul vede la prima bătaie ce a rămas în urmă și rulează o singură dată, pe starea de acum (o singură recuperare, ca în v1). Nu ne bazăm pe recuperarea programatorului aplicației.
+**Rulările pierdute.** Când calculatorul a fost oprit, programul vede la prima bătaie ce a rămas în urmă și rulează o singură dată, pe starea de acum (o singură recuperare, ca în v1). Nu ne bazăm pe recuperarea programatorului aplicației. Un proces nou nu recuperează scadențe dinaintea apariției lui în loc (primul commit al `proces.md`, la creare sau la instalare).
 
 **Două rulări în același timp.** Dacă o bătaie găsește încă în lucru rularea precedentă a aceluiași proces sau a aceluiași task, nu o pornește a doua oară.
 
@@ -793,10 +794,10 @@ Niciuna nu e protecție completă; punctul 2 e cel care contează.
 **Raportul lunar** (`raport.js`, procesul `raport-lunar`, S38). Îl scrie programul, fără model, din fișierele și istoricul Git ale locului. Cuprinde:
 - ce s-a schimbat în model: cine, ce element, când; schimbările făcute de o rulare autonomă sunt semnalate separat;
 - cazurile și proiectele lunii;
-- rulările autonome, câte și cu ce rezultat; costul nu e în rândul rulării, deci raportul spune că nu se știe;
+- rulările autonome, câte, cu ce rezultat și cu ce cost (`total_cost_usd`, scris de ceas în rândul rulării); rulările fără cost se numără;
 - observațiile deschise.
 
-Cine a făcut o schimbare se ia din commit: actorul unei operații a interfeței, `ceasul (<proces>)` la o rulare autonomă, altfel omul care a comis. Procesul e al organizației și are declanșator lunar. Activitatea autonomă a unui rol ales la instalare (`raport.js instaleaza --rol <id>`) doar pornește comanda, care scrie raportul în folderul cazului. A doua activitate e manuală și nu are rol, deci taskul ei ajunge la administratorul agenților. Raportul e al lunii dinaintea scadenței cazului.
+Cine a făcut o schimbare se ia din commit: actorul unei operații a interfeței, `ceasul (<proces>)` la o rulare autonomă, altfel omul care a comis. Procesul are declanșator lunar, pe 1 (verificarea de securitate, pe 2). Activitatea autonomă a unui rol doar pornește comanda, care scrie raportul în folderul cazului: într-o organizație, rolul ales la instalare (`raport.js instaleaza --rol <id>`); în locul personal, `personal-asistent`. A doua activitate e manuală și nu are rol, deci taskul ei ajunge la administratorul agenților (în locul personal, la omul locului). Raportul e al lunii dinaintea scadenței cazului.
 
 **Verificarea lunară de securitate** (`securitate.js`, procesul `securitate`, S39). E construită la fel: programul verifică, agentul pornește comanda, administratorul primește taskul. Verifică:
 - secretele din repo-ul locului: tiparele cheilor cunoscute, valorile cheilor din `.env` personal (le citește programul, iar în ieșire apar doar numele lor) și fișierele `.env` urmărite;

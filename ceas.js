@@ -70,6 +70,8 @@ function argumenteRol(loc, l) {
     '--allowedTools', ...actiuni.pentruRulare(l.unelte, PROGRAM, { rol: l.rol, caz: l.caz, pachete })];
   const nu = actiuni.refuzate(refuza, pachete);
   if (nu.length) args.push('--disallowedTools', ...nu);
+  // modelul rulării (13): al procesului sau din loc.yaml, pus în lacăt de `incepe`; fără el, cel implicit al contului
+  if (l.model) args.push('--model', l.model);
   return args;
 }
 
@@ -102,6 +104,7 @@ function agent(t) {
   const limita = j.is_error ? R.LIMITA_ATINSA.test(rezultat) : R.LIMITA_SPUSA.test(rezultat);
   if (j.is_error && !limita) throw new Error(`Claude Code a dat o eroare, nu un răspuns al rolului: ${String(j.result || j.subtype || 'eroare').slice(0, 300)}`);
   const refuzate = (j.permission_denials || []).map((d) => ({ unealta: d.tool_name, intrare: JSON.stringify(d.tool_input || {}).slice(0, 300) }));
+  R.costInLacat(t.loc, Number(j.total_cost_usd)); // îl scrie `incheie` în rândul rulării (13)
   return { rol: l.rol, text: rezultat, limita, refuzate, cost: j.total_cost_usd, sesiune: j.session_id || null };
 }
 

@@ -10,7 +10,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { genereaza } = require('./adaptoare/claude/genereaza');
+const { genereaza, refuzPersonal } = require('./adaptoare/claude/genereaza');
 const { ID } = require('./nucleu/structura');
 
 const SABLON = path.join(__dirname, 'sabloane', 'loc');
@@ -73,6 +73,8 @@ function locNou({ cale, nume, fel = 'organizatie', om, numeOm, asistent }) {
     copiaza(SABLON_OM, loc, { asistent: curat(asistent || 'Asistentul'), nume_om: curat(numeOm || om) });
   }
   genereaza(loc);
+  const refuz = fel === 'personal' ? refuzPersonal(loc) : null;
+  if (refuz) console.warn(refuz);
 
   const git = (...args) => execFileSync('git', args, { cwd: loc, stdio: 'pipe' }).toString();
   git('init', '-q', '-b', 'main');
