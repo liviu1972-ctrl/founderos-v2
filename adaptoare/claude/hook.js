@@ -200,4 +200,4 @@ if (require.main === module) {
   try { main(); } catch (e) { process.stderr.write(`founderOS: ${e.message}\n`); }
 }
 
-module.exports = { radacina, copiazaTranscrieri, captureazaRamase, raportVariante, raportUnite, contextPreferinte };
+module.exports = { sincronizeazaSiImpaca, radacina, copiazaTranscrieri, captureazaRamase, raportVariante, raportUnite, contextPreferinte };

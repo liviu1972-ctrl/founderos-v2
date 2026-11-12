@@ -229,6 +229,35 @@ test('pe email: scadent la verifica_la de la ultima verificare; textul rulării 
   assert.deepStrictEqual(R.verifica(yobi), ['operational/procese/rea/proces.md: lipsește de_la (adresa exactă a expeditorului)', 'operational/procese/rea/proces.md: verifica_la „10m”: de exemplu 4h sau 1d, cel puțin o oră']);
 });
 
+test('S20: o scadență oprită („asteapta”, „esuata”) se reia pe cazul ei și pe taskul ei, și la altă oră sau în altă zi (citirea critică din 12 nov.)', () => {
+  const { yobi } = radacina();
+  scrie(yobi, {
+    'operational/procese/cereri/proces.md': '---\nid: cereri\ntitlu: "Cererile"\ndeclansator:\n  fel: email\n  de_la: "a@b.ro"\n  verifica_la: "1h"\ngazda: organizatie\nactivitati: [citire]\n---\n',
+    'operational/procese/cereri/activitati/citire.md': activitate('citire', { titlu: 'Citirea', pasi: ['Citește.', 'Scrie.'] }),
+  });
+  const l = R.incepe(yobi, 'cereri', { acum: ACUM, program: RADACINA });
+  R.incheie(yobi, 'cereri', { rezultat: 'asteapta', rezumat: 'limita abonamentului', acum: ACUM });
+  const l2 = R.incepe(yobi, 'cereri', { acum: PESTE(2), program: RADACINA });
+  assert.deepStrictEqual([l2.caz, l2.task], [l.caz, l.task], 'același caz și același task, nu cereri-…t07');
+  R.incheie(yobi, 'cereri', { rezultat: 'reusita', rezumat: 'gata', acum: PESTE(2) });
+  assert.strictEqual(C.gaseste(yobi, l.caz).stare, 'inchis');
+  assert.strictEqual(C.toate(yobi).filter((x) => x.proces === 'cereri').length, 1);
+  // procesul zilnic: eșuat azi, reluat mâine pe cazul de azi
+  const r = R.incepe(yobi, 'raport', { acum: ACUM, program: RADACINA });
+  R.incheie(yobi, 'raport', { rezultat: 'esuata', rezumat: 'n-a mers', acum: ACUM });
+  const r2 = R.incepe(yobi, 'raport', { acum: PESTE(24), program: RADACINA });
+  assert.deepStrictEqual([r2.caz, r2.task], [r.caz, r.task]);
+});
+
+test('§11, punctul 2: o activitate care citește din afară și are unelte de trimitere nu rulează; ceasul spune de ce', () => {
+  const { personal, yobi } = radacina();
+  scrie(yobi, { 'operational/procese/raport/activitati/raport.md': activitate('raport', { titlu: 'Raportul', unelte: ['citeste-email', 'trimite-email'] }).replace('---\n\n', 'citeste_din_afara: true\n---\n\n') });
+  const s = R.scadente(personal, { acum: ACUM });
+  assert.strictEqual(s.rulari.length, 0);
+  assert.match(s.amanate.map((x) => x.motiv).join('\n'), /citește din afară și are unelte care trimit în afară \(trimite-email\)/);
+  assert.throws(() => R.incepe(yobi, 'raport', { acum: ACUM, program: RADACINA }), /§11/);
+});
+
 test('rolul pornește în dontAsk, fără setările locale, doar cu uneltele activității și cu refuzurile omului', () => {
   const { yobi } = radacina();
   const l = R.incepe(yobi, 'raport', { acum: ACUM, program: RADACINA });

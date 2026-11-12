@@ -30,7 +30,8 @@ const SERVER_P = { gmail: 'claude_ai_Gmail', calendar: 'claude_ai_Google_Calenda
 
 // Comenzile programului pe care le are orice rulare: execuția (taskul rulării, cazul lui, observațiile din Jurnalul
 // Operațional), căutarea în memorie și consolidarea. Modelul nu e aici: agentul lucrează în execuție, nu în model.
-const COMENZI_RULARE = ['task.js', 'caz.js', 'jurnal.js', 'cauta.js', 'consolidare.js', 'rol.js', 'limba.js'];
+// Consolidarea doar citește și verifică: `consolidare.js instaleaza` scrie în model (un proces), deci nu e al rulării.
+const COMENZI_RULARE = ['task.js', 'caz.js', 'jurnal.js', 'cauta.js', 'consolidare.js" ce-e-nou', 'consolidare.js" verifica', 'rol.js', 'limba.js'];
 
 // Uneltele permise ale unei rulări: citirea locului și comenzile programului mereu, plus ce numește `unelte_permise`
 // al activității. Un nume necunoscut nu dă nimic.
@@ -39,7 +40,7 @@ const COMENZI_RULARE = ['task.js', 'caz.js', 'jurnal.js', 'cauta.js', 'consolida
 // `scriere-fisiere` îi refuza caietul, deși textul rulării i-l cere (proba S11, 12 nov.).
 function pentruRulare(unelte, program, { rol = null, caz = null } = {}) {
   // Pe Windows, rolul cheamă comenzile prin PowerShell la fel de des ca prin Bash (proba ceasului, 11 nov.): ambele.
-  const comenzi = COMENZI_RULARE.flatMap((c) => ['Bash', 'PowerShell'].map((u) => `${u}(node "${program}/${c}":*)`));
+  const comenzi = COMENZI_RULARE.flatMap((c) => ['Bash', 'PowerShell'].map((u) => `${u}(node "${program}/${c}${c.includes('"') ? '' : '"'}:*)`));
   const proprii = [...(rol ? [`roluri/${rol}/caiet.md`, `roluri/${rol}/caiet/**`] : []), ...(caz ? [`operational/cazuri/*/${caz}/**`] : [])]
     .flatMap((p) => [`Edit(${p})`, `Write(${p})`]);
   const lista = ['Read', 'Glob', 'Grep', ...comenzi, ...proprii];

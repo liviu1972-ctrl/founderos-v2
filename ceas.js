@@ -23,7 +23,7 @@ const { parseaza } = require('./nucleu/yaml');
 const { locPersonal } = require('./nucleu/structura');
 const actiuni = require('./adaptoare/claude/actiuni');
 const { genereaza } = require('./adaptoare/claude/genereaza');
-const { sincronizeaza } = require('./nucleu/sincronizare');
+const { sincronizeazaSiImpaca } = require('./adaptoare/claude/hook');
 const { omulDeAici } = require('./nucleu/om');
 
 const PROGRAM = path.resolve(__dirname).replace(/\\/g, '/');
@@ -88,7 +88,7 @@ function agent(t) {
   if (!aRularii(l, t)) throw new Error(`nu rulează „${t.task ? `${t.id}#${t.task}` : t.id}” acum (întâi ceas.js incepe)`);
   agentulRolului(t.loc, l.rol);
   const p = spawnSync(gasesteClaude(), argumenteRol(t.loc, l), {
-    cwd: t.loc, env: { ...mediuCurat(), FOUNDEROS_CEAS: '1' }, encoding: 'utf8', timeout: 30 * 60 * 1000, windowsHide: true, maxBuffer: 32 * 1024 * 1024,
+    cwd: t.loc, env: { ...mediuCurat(), FOUNDEROS_CEAS: '1' }, encoding: 'utf8', timeout: 9 * 60 * 1000, windowsHide: true, maxBuffer: 32 * 1024 * 1024,
   });
   if (p.error) throw new Error(`Claude Code nu a rulat: ${p.error.message}`);
   let j;
@@ -123,10 +123,14 @@ Nu faci nimic din afara acestor pași; nu creezi, nu schimbi și nu pornești pr
 // §8, pașii 1 și 5 ai unei rulări: înainte, repo-ul locului se aduce la zi; după, ce a scris rularea se salvează și
 // se sincronizează. O sincronizare care nu merge nu oprește ceasul: se spune în rândul comenzii, iar lucrul rămâne
 // salvat pe acest calculator până la sincronizarea următoare (proba S30, 12 nov.: încheierea rămânea necomisă).
+// Ca la hook: variantele rămase după unire lasă taskul de împăcare (§9). „ocupat” (sincronizarea de la sfârșitul
+// sesiunii rolului încă merge) se reîncearcă, altfel încheierea ar rămâne necomisă.
 function salveazaLocul(loc, mesaj) {
   try {
-    const r = sincronizeaza(loc, { om: omulDeAici(loc).om, mesaj, timeoutRetea: 30000 });
-    return ['oprit', 'offline'].includes(r.rezultat) ? ` Salvarea locului: ${r.rezultat}${r.motiv ? ` (${r.motiv})` : ''}.` : '';
+    let r;
+    for (let i = 0; i < 4; i++) { r = sincronizeazaSiImpaca(loc, omulDeAici(loc), mesaj, 30000); if (r.rezultat !== 'ocupat') break; }
+    const impacare = r.impacare ? ` Au rămas variante: taskul de împăcare ${r.impacare.id}.` : '';
+    return ['oprit', 'offline', 'ocupat'].includes(r.rezultat) ? ` Salvarea locului: ${r.rezultat}${r.motiv ? ` (${r.motiv})` : ''}.${impacare}` : impacare;
   } catch (e) { return ` Salvarea locului n-a mers: ${e.message}.`; }
 }
 

@@ -137,7 +137,8 @@ test('setările comune și CLAUDE.md ale unui loc sunt la fel pe orice calculato
 
 test('o rulare autonomă primește comenzile execuției în Bash și PowerShell, plus uneltele activității; nimic altceva', () => {
   const { pentruRulare } = require('../adaptoare/claude/actiuni');
-  const comenzi = ['task.js', 'caz.js', 'jurnal.js', 'cauta.js', 'consolidare.js', 'rol.js', 'limba.js'].flatMap((c) => [`Bash(node "/p/${c}":*)`, `PowerShell(node "/p/${c}":*)`]);
+  const comenzi = ['task.js"', 'caz.js"', 'jurnal.js"', 'cauta.js"', 'consolidare.js" ce-e-nou', 'consolidare.js" verifica', 'rol.js"', 'limba.js"'].flatMap((c) => [`Bash(node "/p/${c}:*)`, `PowerShell(node "/p/${c}:*)`]);
+  assert.ok(!pentruRulare([], '/p').some((u) => u.includes('consolidare.js":*')), 'consolidare.js instaleaza scrie în model: nu e al rulării');
   assert.deepStrictEqual(pentruRulare(['necunoscuta'], '/p'), ['Read', 'Glob', 'Grep', ...comenzi], 'citirea locului și comenzile programului, mereu; un nume necunoscut nu dă nimic');
   assert.ok(!pentruRulare([], '/p').some((u) => /(model|proiect|loc-nou|ceas)\.js/.test(u)), 'agentul lucrează în execuție: modelul și proiectele nu sunt printre comenzile unei rulări');
   const cuUnelte = pentruRulare(['scriere-fisiere', 'scrie-ciorne', 'citeste-drive'], '/p');

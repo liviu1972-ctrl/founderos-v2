@@ -34,6 +34,10 @@ const REUSITE = ['reusita', 'recuperata', 'sarita'];
 const DE_FACUT = ['de_facut', 'in_lucru'];
 const SISTEM = { de: 'sistem' };
 // Rolul unei activități autonome trebuie să fie pornit: unul pregătit nu are agent (`--agent` n-ar avea pe cine porni).
+// §11, punctul 2: o activitate care citește din afară nu primește nimic care trimite în afară. `model.verifica` o
+// semnalează; ceasul n-o rulează (altfel uneltele de trimitere ar ajunge în rulare).
+const TRIMITE_DIN_AFARA = (a) => (a && a.citesteDinAfara && a.unelte.some((u) => model.TRIMIT_IN_AFARA.includes(u))
+  ? `activitatea „${a.id}” citește din afară și are unelte care trimit în afară (${a.unelte.filter((u) => model.TRIMIT_IN_AFARA.includes(u)).join(', ')}): nu rulează până nu se scot (§11)` : null);
 const NEPORNIT = (rol) => `rolul „${rol}” e pregătit, nepornit: rulează după ce omul îl pornește (scoate „stare: pregatit” din fișă)`;
 // Limita abonamentului, în mesajele platformei: tiparul din v1 (`mecanism/ai.js`, `LIMITA_ATINSA`), care prinde și
 // limita săptămânală („You've hit your weekly limit · resets 12pm”, văzută pe 25 oct. 2026). Se aplică doar unei
@@ -322,6 +326,7 @@ function stafeta(loc, { om, acum, pol, lista }) {
     const f = p.declansator.fel === 'timp' ? FERESTRE[p.declansator.fereastra] : null;
     const n = asteptariAzi(lista, `${p.id}/${a.id}`, taskuri.caleTask(T.id), acum);
     if (model.pregatit(loc, a.rol)) out.amanate.push({ ...y, motiv: NEPORNIT(a.rol) });
+    else if (TRIMITE_DIN_AFARA(a)) out.amanate.push({ ...y, motiv: TRIMITE_DIN_AFARA(a) });
     else if (f && !inFereastra({ fel: 'timp', fereastra: p.declansator.fereastra }, acum)) out.amanate.push({ ...y, motiv: `în afara ferestrei (${f.text})` });
     else if (n >= pol.reincercari_pe_zi) out.amanate.push({ ...y, motiv: `oprit azi de ${n} ori de limita abonamentului; reîncerc mâine` });
     else if (p.stare === 'proba') out.proba.push(y);
@@ -376,6 +381,7 @@ function scadente(locCeas, { acum = new Date(), sesiune = null, env = process.en
       if (!s.restant || r.stare === 'pauza') continue;
       const y = { ref: `${path.basename(x)}/${r.id}`, id: r.id, loc: path.basename(x), rol: r.rol, titlu: r.titlu, cand: s.restant.la.toISOString(), recuperare: s.recuperare };
       if (model.pregatit(x, r.rol)) { amanate.push({ ...y, motiv: NEPORNIT(r.rol) }); continue; }
+      if (TRIMITE_DIN_AFARA(r.activitate)) { amanate.push({ ...y, motiv: TRIMITE_DIN_AFARA(r.activitate) }); continue; }
       if (s.pauzaDupaEsecuri) { amanate.push({ ...y, motiv: 'pe pauză după două eșecuri; îl reia omul (ceas.js reia)' }); continue; }
       if (!inFereastra(r, acum)) { amanate.push({ ...y, motiv: `în afara ferestrei (${FERESTRE[r.fereastra].text})` }); continue; }
       if (s.esuataAzi) { amanate.push({ ...y, motiv: r.fel === 'email' ? 'a eșuat în ultima oră; reîncerc mai târziu' : 'a eșuat azi; reîncerc mâine' }); continue; }
@@ -454,6 +460,7 @@ function incepe(loc, id, { acum = new Date(), program, oricum = false, proba = f
     refuzaStarea(p.stare);
     if (a.felDeLucru !== 'autonom' || !a.rol) throw eroare(`activitatea „${a.id}” nu e autonomă: taskul îl face omul`);
     if (model.pregatit(loc, a.rol)) throw eroare(NEPORNIT(a.rol));
+    if (TRIMITE_DIN_AFARA(a)) throw eroare(TRIMITE_DIN_AFARA(a));
     if (!DE_FACUT.includes(T.stare)) throw eroare(`taskul ${task} nu e de făcut (starea lui: ${T.stare})`);
     if (T.responsabil !== `rol:${a.rol}`) throw eroare(`taskul ${task} e la ${T.responsabil}, nu la rolul ${a.rol}: ceasul nu-l ia`);
     aAltuia(p);
@@ -471,13 +478,19 @@ function incepe(loc, id, { acum = new Date(), program, oricum = false, proba = f
     const lista = rezultate(loc, id);
     if (pauzaDupaEsecuri(lista)) throw eroare(`procesul „${id}” e pe pauză după două eșecuri; îl reia omul (ceas.js reia ${path.basename(loc)}/${id})`);
     if (model.pregatit(loc, r.rol)) throw eroare(NEPORNIT(r.rol));
+    if (TRIMITE_DIN_AFARA(r.activitate)) throw eroare(TRIMITE_DIN_AFARA(r.activitate));
     if (!seCalculeaza(r)) throw eroare(`procesul „${id}” are probleme în model: declanșatorul nu se citește sau prima activitate nu e autonomă (ceas.js verifica)`);
     const s = stareaOricarui(r, lista, calendar(loc, { acum, pol }), acum);
     if (s.asteaptaAzi >= pol.reincercari_pe_zi && !oricum) throw eroare(`procesul „${id}” a fost oprit azi de ${s.asteaptaAzi} ori de limita abonamentului; ceasul îl reia mâine`);
     if (!s.restant && !oricum) throw eroare(`procesul „${id}” nu e scadent (următorul loc: ${s.urmatorul ? s.urmatorul.la.toISOString() : 'necunoscut'}); --oricum pentru o rulare în afara locului`);
     // Cazul scadenței are id determinist: `<proces>-<AAAA-LL-ZZ>` la timp, `<proces>-<AAAA-LL-ZZ>t<HH>` la email (în v1,
     // cheia rulării). Aceeași scadență, reluată, găsește același caz și același task, cu pașii bifați (S20).
-    const zi = s.restant ? s.restant.zi : r.fel === 'email' ? cheieOra(acum) : cheieZi(acum);
+    // O rulare oprită („asteapta”, „esuata”) se reia pe același caz și același task (§8), și când bătaia următoare cade
+    // în altă oră (email) sau în altă zi: cazul automat rămas deschis, cu primul task încă al rolului, e al ei. Altfel
+    // s-ar deschide un caz nou, iar cel vechi ar rămâne orfan (ștafeta nu ia primul task al unei scadențe).
+    const ramas = cazuri.toate(loc).find((C) => C.proces === id && C.stare === 'deschis' && C.declansator !== 'om' && taskuri.toate(loc)
+      .some((T) => T.creare === cazuri.cheie(C.id, r.activitate.id) && DE_FACUT.includes(T.stare) && T.responsabil === `rol:${r.rol}`));
+    const zi = ramas ? ramas.id.slice(id.length + 1).replace('t', 'T') : s.restant ? s.restant.zi : r.fel === 'email' ? cheieOra(acum) : cheieZi(acum);
     const { caz: C, task: T } = cazuri.deschide(loc, {
       proces: id, id: `${id}-${zi.replace('T', 't')}`, titlu: `${r.titlu}, ${zi.replace('T', ', ora ')}`, declansator: r.fel, acum,
       context: `Deschis de ceas, la scadența din ${zi.replace('T', ', ora ')}${s.recuperare ? ' (recuperare: o singură rulare pentru perioada ratată)' : ''}.`,
