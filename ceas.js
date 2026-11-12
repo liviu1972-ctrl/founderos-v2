@@ -22,6 +22,7 @@ const R = require('./nucleu/ceas');
 const { parseaza } = require('./nucleu/yaml');
 const { locPersonal } = require('./nucleu/structura');
 const actiuni = require('./adaptoare/claude/actiuni');
+const { genereaza } = require('./adaptoare/claude/genereaza');
 
 const PROGRAM = path.resolve(__dirname).replace(/\\/g, '/');
 const MARCAJ = 'Ești ceasul founderOS.';
@@ -67,12 +68,23 @@ function argumenteRol(loc, l) {
   return args;
 }
 
+// Agentul rolului se scrie din fișă la pornirea unei sesiuni în loc (adaptorul). Un rol pornit într-o sesiune n-are
+// încă agent până la sesiunea următoare, iar `--agent` ar cădea (proba S30, 12 nov.): ceasul aduce adaptorul la zi
+// înainte să pornească rolul. Rolurile personale (`personal-*`) au agentul la nivelul utilizatorului.
+function agentulRolului(loc, rol) {
+  genereaza(loc);
+  const acasa = process.env.FOUNDEROS_CLAUDE_HOME || path.join(os.homedir(), '.claude');
+  const unde = [path.join(loc, '.claude', 'agents', `${rol}.md`), path.join(acasa, 'agents', `${rol}.md`)];
+  if (!unde.some((f) => fs.existsSync(f))) throw new Error(`rolul „${rol}” nu are agent în ${path.basename(loc)} (fișa lipsește, e pregătit sau are agent: false)`);
+}
+
 const mediuCurat = () => Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLAUDE|ANTHROPIC)/.test(k)));
 const aRularii = (l, t) => !!l && l.id === t.id && (t.task ? l.stafeta === true && l.task === t.task : !l.stafeta);
 
 function agent(t) {
   const l = R.lacat(t.loc);
   if (!aRularii(l, t)) throw new Error(`nu rulează „${t.task ? `${t.id}#${t.task}` : t.id}” acum (întâi ceas.js incepe)`);
+  agentulRolului(t.loc, l.rol);
   const p = spawnSync(gasesteClaude(), argumenteRol(t.loc, l), {
     cwd: t.loc, env: { ...mediuCurat(), FOUNDEROS_CEAS: '1' }, encoding: 'utf8', timeout: 30 * 60 * 1000, windowsHide: true, maxBuffer: 32 * 1024 * 1024,
   });
@@ -161,4 +173,4 @@ if (require.main === module) {
   try { main(process.argv.slice(2)); } catch (e) { console.error(e.message); process.exit(e.cod === 'ocupat' ? 3 : 1); }
 }
 
-module.exports = { MARCAJ, argumenteRol, textProgramare, tinta };
+module.exports = { MARCAJ, argumenteRol, textProgramare, tinta, agentulRolului };

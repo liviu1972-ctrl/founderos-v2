@@ -10,7 +10,7 @@ const R = require('../nucleu/ceas');
 const S = require('../nucleu/taskuri');
 const C = require('../nucleu/cazuri');
 const { pentruRulare } = require('../adaptoare/claude/actiuni');
-const { argumenteRol, textProgramare, MARCAJ } = require('../ceas');
+const { argumenteRol, textProgramare, MARCAJ, agentulRolului } = require('../ceas');
 const frana = require('../adaptoare/claude/frana');
 
 const RADACINA = path.join(__dirname, '..');
@@ -245,6 +245,16 @@ test('rolul pornește în dontAsk, fără setările locale, doar cu uneltele act
   // comenzile pe care textul rulării le cere rolului sunt printre uneltele oricărei rulări
   const comenzi = pentruRulare(['necunoscuta'], '/p').slice(3);
   for (const c of ['task.js', 'jurnal.js']) for (const u of ['Bash', 'PowerShell']) assert.ok(comenzi.includes(`${u}(node "/p/${c}":*)`), `${u} ${c}`);
+});
+
+test('ceas.js agent: agentul unui rol pornit de curând (fără sesiune de atunci) se scrie înainte de rulare; unul pregătit nu are agent (proba S30)', () => {
+  const { yobi } = radacina();
+  const f = path.join(yobi, '.claude', 'agents', 'knowledge.md');
+  assert.ok(!fs.existsSync(f), 'niciun agent înainte: rolul a fost pornit, dar nicio sesiune n-a pornit de atunci');
+  agentulRolului(yobi, 'knowledge');
+  assert.ok(fs.existsSync(f));
+  fs.writeFileSync(path.join(yobi, 'roluri', 'knowledge', 'fisa.md'), '---\nid: knowledge\nstare: pregatit\ntitular: liviu\n---\n');
+  assert.throws(() => agentulRolului(yobi, 'knowledge'), /nu are agent/);
 });
 
 test('textul rulării: comenzile sunt task.js și jurnal.js; rolul lucrează în execuție și nu schimbă modelul; procedura e fișierul activității', () => {
