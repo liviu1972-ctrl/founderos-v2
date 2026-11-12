@@ -102,6 +102,11 @@ Starea (12 nov., noaptea): 234 de teste trec. Totul e pe `main` și instalat în
 **De făcut:**
 
 - [~] **Instalarea la o organizație nouă** (S18): ghidul e în [instalare.md](instalare.md); urmat întocmai pe 12 nov. pentru „Atelierul Nord” (`C:\founderos\organizatii\atelier-nord`, fără GitHub), în sesiuni fără om: locul a ieșit din comandă, sesiunea l-a descris gol, cu rolurile personale lângă el. Pe același loc au trecut pe viu S27 (două taskuri fără caz și fără proiect), S1 (rolul Scotty, făcut din chat, răspunde pe nume), S2 (vocea schimbată în fișă se vede în sesiunea următoare) și S32 (procesul „Livrarea”, cu activități fără pași: taskuri fără checklist, închise cu rezultat, cazul închis). Rămâne: pasul cu repo-ul pe GitHub și instalarea pe un calculator fără founderOS
+- [x] **Hotărârile arhitectului la rapoartele 01–03** (12 nov., pachetul 06): contractul 1.1 (versiunea la proiect, livrabil și observație; scrierea salvează repo-ul), subprocesul fără `dupa`, cazul închis abia de ultimul task deschis, harta doar cu ce e activ și cu macroprocesele, pagina `cunoastere/formate.md`, avertismentele YAML în `model.js verifica`, JSON-ul comenzilor și din fișier sau de la intrarea standard, `AGENTS.md` la o pagină, testele de calendar din v1. Pe viu, în „Atelierul Nord” și în probă: „ce e locul acesta” spune macroprocesele; un proces nou, făcut din chat după `formate.md`, în 5 pași (înainte, 10); cazul de garanție, cu subprocesul cerut după constatare și un task pus de om, s-a închis abia la închiderea acelui task; în PowerShell 5.1, forma `\"` merge cu diacritice; contractul salvează după scriere și dă `conflict` pe versiunea veche
+- [ ] **Uneltele gazdei la schimbarea gazdei** (§8): programul verifică, înainte de prima rulare, dacă gazda nouă are uneltele din `unelte_permise`; azi nu există cod
+- [ ] **„allow” din setările de utilizator într-o rulare autonomă**: `--setting-sources user,project` ar lăsa să treacă, în `dontAsk`, o regulă `allow` din `~/.claude/settings.json` (azi nu e niciuna). `--setting-sources project` nu merge: agenții rolurilor personale sunt la nivel de utilizator și nu se mai găsesc (probat pe 12 nov.). De hotărât altă cale (de pildă verificarea setărilor de utilizator înainte de rulare)
+- [ ] **Pasul GitHub al instalării** (ghidul, pasul 9): la prima organizație reală
+- [ ] **Migrarea** (lista 3): orice domeniu ales devine proiect, unul neales nu se copiază, `memory/lessons` → `memorie/lectii` în loc de caiete
 - [ ] **Primirea unui om nou**: ghidul lui scurt și onboardingul făcut de asistent (procedura din v1)
 - [ ] **Al doilea om într-o firmă**, pe ce a rămas neprobat: schimbarea titularului (S16), un om nu are nimic dintr-o firmă în care nu e membru (S15), același răspuns al unui rol pentru doi oameni (S12), un rol personal cu aceiași conectori în două firme (S13), corectura unui om ajunsă în caiet și văzută de celălalt (S14)
 - [~] **Rețeta pachetelor de rol** (12 nov., pachetul 04b; S35): `pachet.js nou | verifica | publica | lista` (`nucleu/pachete.js`, 7 teste noi); organizațiile iau doar versiuni publicate (tag `<id>-<versiune>`); formularele organizației în `pachet.yaml`; lista schimbărilor în `rol/schimbari.md`, istoricul de formă în `istoric.md`. Locul pachetelor e `C:\founderos\organizatii\pachete` (organizație), cu rolul `autor-pachete` și procesele `pachet-nou`, `schimbarea-retetei`, `verificarea-cartilor`; rețeta în `reteta/`. Sursa refăcută în locul de probă.
@@ -495,3 +500,93 @@ La fiecare fază încheiată: câți pași manuali cere instalarea, cât context
 - Contextul founderOS la pornirea unei sesiuni: cam 2.600 de caractere, adică `AGENTS.md` (1.600), `~/.claude/CLAUDE.md` (700), mesajul hook-ului (260) și `CLAUDE.md` al locului. Platforma adaugă restul.
 - Regulile și hook-urile: `reguli.md` are 3 rânduri; hook-urile sunt 2 din 3.
 - Dependențe de v1 în cod: 0. O singură trimitere în text: descrierea rolurilor personale spune să nu fie folosite în folderele v1, până la trecerea LiviuOS (F5).
+
+## Istoria specificației
+
+Textele scoase din specificație la citirea critică din 12 nov. (pachetul 07b), păstrate ca istorie.
+
+### §0: versiunile a doua și a treia
+
+- **Versiunea a doua** (10 nov., seara) adaugă ceasul (§8) și completările din [analiza tranziției](2026-11-10-analiza-tranzitiei-founderos-v2.md), făcută de un al doilea model: gazda și conturile execuțiilor autonome, limitele efective ale uneltelor, proveniența în memorie, sincronizarea și reluarea, migrarea completă.
+- **Versiunea a treia** (11 nov., seara) e rescrierea pe metodologie, „ca și cum metodologia ar fi fost de la început”. Vocabularul, structura unui loc, formatele muncii, hărțile de la pornire și migrarea sunt cele ale metodologiei; apare contractul pentru interfețe (§13). Memoria, sincronizarea, drepturile omului, ceasul cu frâna, biblioteca rolului, pachetele de roluri, cele trei hook-uri și „treaba e ancora” au rămas cum erau. Arhitectura din care a ieșit rescrierea, cu scenariile ei, e în [arhitectura pe metodologie](arhitectura-pe-metodologie.md).
+
+### §1: de ce v2, pe larg
+
+founderOS v1 a crescut pas cu pas într-o lună (405 commituri, cam 26.000 de linii de cod și tot atâtea de teste, 190 de decizii în LiviuOS, dintre care 130 active). A ajuns greu de folosit chiar și pentru autorul lui. Cauzele:
+
+1. **Folderul OS-ului ducea cinci lucruri deodată:** datele, regulile, conectorii, drepturile și personajele. Exemplul care a declanșat revizia: asistenta lui Liviu are WhatsApp în LiviuOS, dar în YobiOS spune că nu îl poate folosi.
+2. **Controale pentru un pericol care nu există** la o echipă de încredere: copie aprobată a hook-urilor, amprente, ștampile, verificări ale rolurilor de tehnologie și de risc la aproape orice schimbare.
+3. **Dubluri ale platformei:** memorie, conectori, permisiuni, agenți, programări, Slack, reconstruite în paralel cu ce oferă Claude Code.
+4. **Deciziile citite ca lege.** Modelul negocia cu 130 de decizii, multe schimbate parțial între timp.
+
+Ce rămâne valoros și nu oferă platforma: memoria organizațională în fișiere proprii, munca împărțită între oameni și agenții rolurilor, rolurile instruite ale organizației și metoda de instalare la altă organizație.
+
+### §14: ce spune documentația, întreg
+
+Sursa: documentația Claude Code (`code.claude.com/docs`), paginile `sub-agents`, `skills`, `memory`, `mcp`, `plugins`, `permissions`, `hooks`, `headless`, `desktop-scheduled-tasks`, `routines`, `remote-control`, `sessions`.
+
+**Confirmat în documentație:**
+
+- **Nivelul de utilizator.** Agenții din `~/.claude/agents/` și skills din `~/.claude/skills/` sunt disponibili în orice folder. `~/.claude/CLAUDE.md` se încarcă peste tot. Serverele MCP adăugate cu `claude mcp add --scope user` și conectorii contului merg în orice folder. La nume egale, agentul de proiect îl acoperă pe cel de utilizator: asistentul personal nu trebuie să aibă numele unui rol al organizației.
+- **Al doilea folder.** `permissions.additionalDirectories` e valid și în `~/.claude/settings.json`. `CLAUDE.md` din folderul adăugat nu se încarcă implicit, ceea ce ne convine.
+- **Definiția de agent a platformei** acceptă, între altele, `tools`, `disallowedTools`, `mcpServers`, `skills`, `model`, `memory`. `memory: project` ține un caiet în `.claude/agent-memory/<nume>/`, în Git. Noi ținem caietul în `roluri/<id>/caiet.md`, neutru; adaptorul poate folosi mecanismul nativ doar dacă nu ne leagă de el.
+- **Pluginuri.** Pot împacheta agenți, skills, hook-uri și servere MCP. Sursa poate fi un repo privat de GitHub. `enabledPlugins` din setările locului nu descarcă pluginul: fiecare om îl instalează o dată pe fiecare clonă. Actualizarea automată e oprită implicit și se pornește pe sursă (`autoUpdate`). Agenții veniți prin plugin ignoră `permissionMode`, `hooks` și `mcpServers`.
+- **Programările de pe desktop.** Aplicația are programări locale („scheduled tasks”): folder și mod de permisiuni pe fiecare programare, program de tip cron în ora locală, recuperarea unei rulări pierdute în 7 zile. Rulează doar cât aplicația e deschisă și calculatorul treaz.
+- **Programările din cloud** („routines”, în previzualizare). Rulează fără niciun calculator, clonează repo-ul la fiecare rulare, au conectorii contului, nu au fișierele locale și nici serverele MCP locale. Interval minim: o oră. Fiindcă fiecare loc e un repo, mutarea gazdei în cloud e posibilă mai târziu.
+- **Rularea fără om.** `claude -p` are `--allowedTools`, `--disallowedTools`, `--permission-mode`, `--mcp-config`, `--max-turns`, ieșire JSON. O cerere care ar avea nevoie de acord e refuzată dacă nu o permite o regulă.
+- **Telefonul.** Accesul de la distanță pornește sau conduce o sesiune de pe calculator din aplicația mobilă sau din `claude.ai/code`. Calculatorul trebuie să rămână pornit.
+- **Hook-uri.** `SessionEnd` primește calea transcrierii, dar are un buget scurt (1,5 secunde, extensibil la 60): la sfârșitul sesiunii doar se copiază fișierul brut, iar conversia în text se face separat. `PostToolUse` poate adăuga context lângă rezultatul unei unelte, deci poate semnala un text suspect; nu poate rescrie rezultatul.
+- **Transcrierile** stau în `~/.claude/projects/<folder>/<sesiune>.jsonl` și se șterg implicit după 30 de zile (`cleanupPeriodDays`). Formatul e intern și se poate schimba: conversia se scrie tolerant.
+- **Memoria nativă.** Memoria automată e pe calculator, pe folder, și nu se împarte între membri. Nu există o memorie comună de echipă documentată. Asta confirmă că memoria organizațională trebuie ținută de noi, în repo.
+- **`AGENTS.md`.** Tiparul sigur e `CLAUDE.md` cu o linie `@AGENTS.md`.
+
+**Nu e confirmat; se probează în F0:**
+
+- dacă un agent anume poate fi agentul principal al unei rulări fără om (`--agent` împreună cu `-p`);
+- dacă conectorii contului (Gmail, Calendar) merg într-o rulare fără om sau într-o programare locală;
+- cum se dau acordurile de pe telefon;
+- dacă refuzul citirii `.env` acoperă și comenzile de shell, nu doar uneltele de fișiere.
+
+**Limite spuse de documentație, de care ținem seama:**
+
+- Regulile de refuz pentru comenzi nu sunt o graniță de securitate; au ocolișuri. Se potrivește cu principiul 4: sunt plase, nu ziduri.
+- Platforma nu are o pază documentată împotriva instrucțiunilor ascunse în rezultatele uneltelor. Hook-ul nostru de detectare e amânat până la prima activitate autonomă care citește din afară și trimite singură (§11, punctul 4); până atunci, o rulare autonomă are doar uneltele activității, în `dontAsk`.
+- Setările administrate de organizație (planul Team) pot impune pluginuri și reguli pe toate calculatoarele. E calea pentru o organizație care cere mai mult control, fără cod de-al nostru.
+
+### §16: verificările din 10 nov. și pașii 1–5
+
+**Ce s-a verificat pe calculatorul lui Liviu (10 nov.):**
+
+- Hook-urile v1 sunt în setările de proiect ale fiecărui OS. La nivel de utilizator (`~/.claude/settings.json`) nu există hook-uri.
+- `C:\Claude projects\` nu are `CLAUDE.md` propriu, iar `C:\founderos\` nu există.
+- `~/.claude/CLAUDE.md` are trei rânduri care trimit orice sesiune la LiviuOS („creierul lui Liviu este LiviuOS… sesiunea pornește din LiviuOS”). E singurul lucru din v1 care s-ar moșteni într-un folder nou.
+
+**Pașii:**
+
+1. **Liviu creează două foldere goale:** `C:\dev\founderos-v2` (dezvoltarea programului) și `C:\founderos\` (instalarea). Ambele în afara `C:\Claude projects\`.
+2. **Metodologia, specificația, analiza tranziției și progresul stau** în `C:\dev\founderos-v2\docs\` (`FounderOS_structura framework v1.2.md`, `specificatie.md`, `progres.md` și analiza, cu numele ei). Copiile acelea sunt cele vii; cele din LiviuOS rămân ca istorie.
+3. **Liviu editează `~/.claude/CLAUDE.md`** și adaugă un rând: „În `C:\dev\founderos-v2` și în `C:\founderos\` nu se aplică LiviuOS: acolo se lucrează după `docs/specificatie.md`.” La sfârșitul migrării, fișierul se rescrie pentru v2.
+4. **Sesiune nouă, pornită în `C:\dev\founderos-v2`**, cu `C:\Claude projects\founderOS` adăugat ca director suplimentar, doar pentru citire. Fără roluri, fără coordonator, fără protocol de sesiune: o sesiune obișnuită de programare.
+5. **Primul lucru din sesiune:** `git init`, un `CLAUDE.md` de cel mult 20 de rânduri (ce e proiectul, unde sunt metodologia și specificația, regulile din §18), apoi verificările din §14.
+
+### §16: mesajul de pornire
+
+**Mesajul de pornire** pentru sesiunea nouă, de lipit ca atare:
+
+> Construim founderOS v2 de la zero, în acest folder. Citește întâi, integral, metodologia (`docs/FounderOS_structura framework v1.2.md`), apoi `docs/specificatie.md` și `docs/progres.md`. Cere acces de citire la folderul `C:\Claude projects\founderOS`: acolo e founderOS v1, sursă de piese; regulile lui nu se aplică aici și nu scrii nimic în `C:\Claude projects\`. Lucrezi după §0 din specificație: construiești ce scrie, nu reproiectezi; ideile diferite le notezi în `docs/propuneri.md` și mi le spui. Bifezi în `docs/progres.md` pe măsură ce lucrurile trec pe viu. Când un pas e al meu, îmi dai pașii exacți, câte unul. Începe cu „Pregătirea” și F0 din progres și spune-mi ce nu se confirmă înainte să construiești ceva.
+
+### §20: punctele deschise, înainte de 12 nov.
+
+1. Proba pe viu a rândurilor din §14, întâi cele patru neconfirmate de documentație. Ceasul nu mai depinde de ele: e programarea aplicației, cu frâna din v1 (§8, §19 punctul 5).
+2. Costul pe om al contului Claude și cât de prietenoasă e aplicația desktop pentru un om netehnic.
+3. Dacă asistentul de la nivel de utilizator își poate scrie, nu doar citi, memoria din locul personal când omul e într-o organizație.
+4. Forma transcrierilor salvate: cât de mult se curăță, cât de mari ajung într-un an.
+5. Dacă programul se distribuie ca plugin sau printr-un generator mic care scrie `.claude/` în fiecare loc. Se alege varianta cu mai puțin cod, după F0.
+6. Numele locului personal și al repo-urilor noi pe GitHub.
+7. Ce se întâmplă cu OS-urile de probă și cu sandbox-urile din `C:\Claude projects\` (probabil nimic: rămân acolo).
+8. Consumul execuțiilor autonome: toate rulează pe abonamentul gazdei. De măsurat în F0 cât costă o rulare obișnuită.
+9. Pentru fiecare organizație: există o adresă comună pentru procesele cu declanșator pe email sau se folosește redirecționarea?
+10. Faza 2: cum se găzduiește contul agenților (un calculator dedicat, un al doilea utilizator Windows pe un calculator existent sau programările din cloud ale acelui cont). Nu se construiește până când o organizație nu trece în faza 2; în F0 se notează doar ce e posibil.
+11. Un om care e administratorul agenților în două organizații: un singur calculator și un singur ceas pentru amândouă.
+12. Pentru fiecare loc adus din v1: ce domenii devin proiecte, ce devine proces și ce rămâne cunoaștere. Se alege la trecerea lui (§6).
+13. Recomandările pentru versiunea următoare a metodologiei, de dus Mădălinei; nu blochează nimic. Lista, cu data și motivul fiecăreia, e în [recomandari-metodologie-v1.3.md](recomandari-metodologie-v1.3.md); metodologia rămâne 1.2.
