@@ -224,3 +224,13 @@ test('quiz: răspunsul OS-ului identic cu cel real e refuzat (OS-ul n-a avut voi
   assert.throws(() => q.construieste(dir, 1), /identic/);
   assert.throws(() => q.pregateste(tmp()), /fire\.json/);
 });
+
+// Raportul 20 (Teodora, care scrie cu diacritice peste tot): dicționarul învățat din corpus („două”, „probă”) schimba
+// „varianta a doua” în „a două” și „proba o aveți” în „probă”. Un text cu diacritice rămâne cum e; unul fără, se îndreaptă.
+test('normalizarea: un text care are deja diacritice nu primește altele din dicționar', () => {
+  const d = q.invata(['Două propuneri, două variante.', 'Vă trimit două probe; probă bună, probă nouă.'], {});
+  assert.strictEqual(d.doua, 'două');
+  assert.strictEqual(q.normalizeaza('Atașez varianta a doua. Dacă e bună, o trimit.', { dictionar: d }), 'Atașez varianta a doua. Dacă e bună, o trimit.');
+  assert.strictEqual(q.normalizeaza('Ne trimiți factura pe octombrie? Mulțumesc.'), 'Ne trimiți factura pe octombrie? Mulțumesc.');
+  assert.strictEqual(q.normalizeaza('va trimit doua variante', { dictionar: d }), 'Vă trimit două variante', 'fără diacritice, se îndreaptă ca înainte');
+});

@@ -64,8 +64,12 @@ function potrivesteCaz(original, nou) {
   return nou;
 }
 
+// Un text care are deja diacritice e scris de cineva care le pune: un cuvânt fără ele e alt cuvânt, nu o scăpare
+// („a doua”, „proba o aveți”, „factura pe octombrie”). Raportul 20: dicționarul învățat din corpus le făcea „a două”,
+// „probă” la un om care scrie cu diacritice peste tot. Restaurarea rămâne pentru textele scrise fără ele.
 function restaureazaDiacritice(text, dict) {
   let t = cedila(text);
+  if (/[ăâîșțĂÂÎȘȚ]/.test(t)) return t;
   t = t.replace(new RegExp(`\\b([Vv])a (?=${DUPA_VA}\\b)`, 'g'), (m, v) => `${v}ă `);
   // Adresele, linkurile și căile nu se ating.
   return t.replace(/\S+/g, (tok) => (esteSpecial(tok) ? tok : tok.replace(/[\p{L}]+/gu, (w) => {
