@@ -128,6 +128,7 @@ Numele de mai jos au fost ale v1 și ale primelor două versiuni ale specificaț
 | `memorie/rutine/` | `memorie/rulari/` |
 | „jurnalul schimbărilor” din bibliotecă | „lista schimbărilor” (`rol/schimbari.md` în pachet, `roluri/<id>/schimbari.md` în loc) |
 | codurile de nivel ale metodologiei | numele elementului |
+| Puntea, „interfața standard” (`punte/` din v1) | interfața: cea de bază, care vine cu programul, sau cea a organizației (§13) |
 
 **Organizație și firmă.** „Firmă” e retras doar ca nume al locului. Organizația e unitatea founderOS: oamenii, rolurile și modelul unui loc. Firma e persoana juridică (SRL, SA, PFA) și nu e un obiect al founderOS: programul nu o ține, nu o numără și nu leagă organizațiile prin ea. O firmă poate avea mai multe organizații, iar o organizație poate să nu aibă nicio firmă. Cuvântul „firmă” rămâne un cuvânt obișnuit acolo unde se vorbește despre persoana juridică, adică în textele de meserie ale pachetelor de rol (legea vorbește despre firmă și angajator). Datele juridice (denumire, CUI, sediu) stau în cunoașterea rolului care are nevoie de ele, completate la onboarding.
 
@@ -834,7 +835,7 @@ Limita nivelului „citire”: omul nu poate trimite modificări în repo-ul com
 
 ## 13. Interfețele și contractul lor
 
-- **Chatul** (aplicația Claude, fila Code) e interfața de bază. Tot ce se poate face în founderOS se poate face din chat.
+- **Chatul** (aplicația Claude, fila Code) e calea de bază: tot ce se poate face în founderOS se poate face din chat.
 - **Orice altă interfață** e o variantă de afișare și de interacțiune peste același contract. Principiul: datele stau în fișiere, nu în interfață.
 
 ### Contractul pentru interfețe
@@ -849,9 +850,14 @@ Contractul e forma datelor dintre program și orice interfață, cu versiune pro
 - **Ce nu fixează contractul:** cum ajung datele la interfață (serviciu local sau comandă) și cum arată ecranul.
 - **Unde e:** `contract/founderos.d.ts` (tipurile), `contract/exemple.json` și testul lor. `contract.js instantaneu` dă instantaneul unui loc: arborele de elemente, în forma contractului. Se scrie odată cu programul.
 
-### Interfața standard și restul
+### Interfețele
 
-- **Puntea**, interfața standard, vine după contract și stă peste el. E modul opțional, ca Norton Commander peste DOS: o față vizuală pentru oamenii netehnici. Comoditățile proprii interfeței sunt binevenite (bagheta care corectează textul omului cu un model ieftin rămâne).
+O interfață e o față vizuală peste contract, opțională, pentru oamenii netehnici. Nu ține date și nu are reguli: citește instantaneul și cheamă operațiile. Ce nu se poate face prin contract nu se face din ea.
+
+- **Serverul contractului** vine cu programul: `interfata.js porneste [--loc] [--port] [--deschide] | opreste | stare`, fără dependențe npm, doar pe 127.0.0.1. Dă instantaneul (`GET /contract/instantaneu`), lista operațiilor și execuția lor (`POST /contract/operatie/<nume>`) și fișierele interfeței organizației. Scrie mereu ca omul de la calculator; un `de` trimis de pagină e refuzat. Fără rețea și fără secrete: paza e cea din v1 (gazda, originea, cererile din alt site, o cheie a paginii la fiecare pornire, CSP doar „self”).
+- **Interfața e al treilea fel de pachet**, după rol și conector, pe același mecanism: `interfete/<id>/` în locul pachetelor (`pachet.yaml` cu `fel: interfata` și `contract`, `fisa.md`, `istoric.md`, `pagina/`, `teste/`), procesul-rețetă `interfata-noua`, publicarea prin tag. O interfață pornește de la alta (`pachet.js nou <id> --fel interfata --de-la <interfață>`). Bibliotecile grafice stau copiate în `pagina/`. `pachet.js verifica` cere: doar serverul contractului, nicio adresă din afară, nicio dată ținută în browser, niciun fișier scris, fără npm, testele care trec.
+- **O organizație are o singură interfață**, declarată în `loc.yaml` (`interfata: <id>`) și instalată în `interfata/` dintr-o versiune publicată (`interfata.js instaleaza <id> --loc <org>`; `scoate` o întoarce la cea de bază). Fără declarație, e **interfața de bază**, care vine cu programul (`interfete/baza/`), ca Gmail, Calendar și Drive la conectori. Ea e oglinda metodologiei, voit simplă: „taskurile mele”, Sistemul Operațional, Sistemul de Creștere, Jurnalul Operațional și Rolurile, cu numele canonice și cu operațiile pe task, caz, livrabil și observație; la „conflict” arată omului ce a scris și ce e acum.
+- **Bagheta** (din v1) vine în pachetul 15. Serverul are de acum cererea ei (`POST /server/sesiune`: sesiunea rolului pe un element, cu textul omului), care răspunde „neconstruit”. Până atunci, un task asistat se lucrează în chat: interfața arată comanda cu care se deschide sesiunea în loc.
 - **Telefonul:** se folosește ce oferă platforma pentru a porni și urmări sesiuni de la distanță. Mecanismul Slack din v1 nu se preia decât dacă platforma nu ajunge.
 - **Membrii:** un om care lucrează cu agenții rolurilor are cont Claude, aplicația desktop și founderOS instalat de un admin (membru complet). Un om care doar primește rezultate nu are nevoie de nimic. Nu există varianta „doar aplicația obișnuită, fără founderOS”: ar scoate munca omului din memoria organizației.
 
@@ -915,7 +921,7 @@ v1 stă în `C:\Claude projects\founderOS` (programul) și în folderele OS-uril
 | Skills (`skills/` din program și din OS-uri): umanizarea, recall, stilul vizual, designul, onboardingul | Se preiau cele folosite, curățate de trimiterile la mecanismele v1 |
 | Pachetul de limbă română (`packs/languages/ro`, `tools/lang-check-ro.js`) | Se preia ca parte a programului (hotărârea lui Liviu, 11 nov.): ghidul de scriere, catalogul de ticuri și procedura de umanizare în `limba/ro/`, verificarea ca `limba.js`, cu testele ei. Fără hook: sesiunea află de ele la pornire și le folosește la textele care pleacă la oameni din afară |
 | Șabloanele (`templates/`) | Se rescriu pentru structura v2 |
-| Puntea (`punte/`, cam 5.400 de linii, și `ui/punte`) | Opțional, în faza ei, ca interfață standard peste contractul din §13. Nu mai dă ierarhia muncii: cea din Puntea V4 (proiect / lucrare / sarcină) e înlocuită de cele două sisteme ale metodologiei. Depinde de vreo 20 de biblioteci v1, între care identitatea, locurile, oamenii, rolurile, copia aprobată și generatorul de adaptoare; acestea se înlocuiesc cu echivalente v2 mici |
+| Puntea (`punte/`, cam 5.400 de linii, și `ui/punte`) | Preluată în pachetul 14, doar serverul: paza lui, pornirea repetată și deschiderea browserului, cu testele lor (§13, interfețele). Fișele, aspectul, sincronizarea, compilarea și interfața Next.js nu se iau; ierarhia din Puntea V4 (proiect / lucrare / sarcină) e înlocuită de cele două sisteme ale metodologiei |
 | Contractul Punții (`punte/contract/punte.d.ts`, ajuns la 3.7) | Donator pentru task (contractul sarcinii, întreg) și pentru regulile contractului de interfețe (§13). Ierarhia lui nu se preia |
 | Bagheta Punții (`punte/bagheta.js`) | Se păstrează. Azi importă executarea AI din `mecanism/ai.js`, de sub mecanismul Slack: se extrage doar acea bucată |
 | Operațiile pe sarcini (`punte/sarcini.js`): creare repetabilă, verificarea versiunii, istoricul acțiunilor | Se extrag în nucleu (`nucleu/taskuri.js`), fără vechea autorizare; legăturile la `domains/`, la proiect și la lucrare devin legături la caz și activitate sau la proiect și livrabil |
@@ -1018,7 +1024,7 @@ Fiecare fază se încheie când scenariile ei trec pe calea reală, cu Liviu la 
 - *S18.* O organizație nouă, fictivă, se instalează din șabloane, fără nimic din LiviuOS.
 - *S24.* Trecerea Yobi: după momentul de trecere, rutinele v1 ale Yobi sunt oprite, procesele v2 cu declanșator automat sunt pornite, iar verificarea legăturilor din repo-ul nou nu găsește nimic rupt.
 
-**F6. Fața și telefonul** (opțional, la cererea lui Liviu). Interfața standard (Puntea) peste contractul din §13; pornirea și urmărirea unei sesiuni de pe telefon.
+**F6. Fața și telefonul** (opțional, la cererea lui Liviu). Interfețele peste contractul din §13 (serverul, interfața de bază, interfețele ca pachete); pornirea și urmărirea unei sesiuni de pe telefon.
 - *S17.* Un om netehnic creează un task și îl dă unui rol din interfață, fără să scrie o comandă.
 
 **F7. Mai mulți oameni și încheierea.** Instalarea la Mădălina, făcută de un admin, după un ghid scurt. Pentru un om nou, care nu are nimic strâns în v1, se preia onboarding-ul din v1 ca îndrumare a asistentului (donatori: skills `os-onboard` și `dna-ingest`, `tools/lib/quiz-voce.js`): reprize scurte, sursele citite întâi, vocea omului. Rezultatul stă în stratul omului și merge cu el în orice organizație. La sfârșit: migrarea JocOS și înghețarea definitivă a v1.
@@ -1040,7 +1046,7 @@ Fiecare fază se încheie când scenariile ei trec pe calea reală, cu Liviu la 
 - **Testul numelor.** Un test al programului semnalează numele retrase (§3: „sarcină”, „lucrare”, „rutină” și celelalte, plus codurile de nivel) în șabloane, în specificație și în textele pe care programul le arată omului. Nu le semnalează acolo unde se vorbește explicit despre v1 sau despre ce a fost înlocuit. Contractul pentru interfețe are testul lui: exemplele se verifică față de tipuri (§13).
 - Verificările se aleg după schimbare. O probă manuală nu se repetă fără o schimbare care o atinge sau o îndoială justificată. Testele vechi trecute nu dovedesc singure că integrarea nouă merge: rândul din progres se bifează tot pe viu.
 - Pe lângă numărul de reguli și de hook-uri, la fiecare fază se notează: câți pași manuali cere instalarea, cât context se încarcă la pornirea unei sesiuni și câte dependențe de v1 au rămas.
-- Fără dependențe npm în afara celor ale Punții, dacă se poate.
+- Fără dependențe npm. Bibliotecile unei interfețe stau copiate în pachetul ei (§13).
 - Progresul se ține într-un singur fișier, `docs/progres.md`: o listă cu căsuțe (`[ ]` de făcut, `[~]` în lucru, `[x]` făcut, cu data), pe faze. Un rând se bifează doar când lucrul a trecut pe viu. Pașii lui Liviu sunt marcați cu 👤 și au sub ei pașii exacți. Nu se ține altă evidență a construcției.
 - Când o regulă din această specificație încurcă, se spune și se schimbă specificația. Nu se adaugă excepții pe lângă ea.
 
@@ -1054,7 +1060,7 @@ Fiecare fază se încheie când scenariile ei trec pe calea reală, cu Liviu la 
 6. Memoria organizațională e avantajul principal și rămâne. Conversațiile colegilor intră în memoria organizației. Ce s-a spus într-o sesiune a unei organizații rămâne al organizației, fără filtrare și fără „da” suplimentar.
 7. Izolarea pe rol și autonomia devin reguli pentru model; lanțul de securitate din v1 dispare; un rol de securitate verifică periodic.
 8. Independența de model: arhitectură deschisă, fără paritate imediată cu alt client.
-9. Mecanismul Slack nu e necesar dacă există altă cale de pe telefon. Puntea e opțională, pentru oamenii netehnici.
+9. Mecanismul Slack nu e necesar dacă există altă cale de pe telefon. Interfața vizuală (fosta Puntea) e opțională, pentru oamenii netehnici.
 10. Oamenii noi: membri compleți (cont Claude și founderOS instalat) sau doar primitori de rezultate. Fără varianta de mijloc.
 11. Drepturi: admin, standard, citire. Un seif în interiorul locului, eventual, mai târziu.
 12. Regulile se scriu ca principii, nu ca interdicții stricte.
@@ -1103,7 +1109,7 @@ Lista e aici ca un model nou să nu „îmbunătățească” specificația cu l
 - **Nu se preia mecanismul de skin-uri din v1.** Personajul și vocea stau în fișa rolului.
 - **Nu se creează câte o programare nativă pe proces.** Un singur ceas pe gazdă.
 - **Nu se reconstruiește mecanismul Slack.**
-- **Nu se transplantează backendul Punții cu dependențele lui.** Dacă Puntea se preia, stă peste operațiile v2 și peste contractul din §13.
+- **Nu se transplantează backendul Punții din v1 cu dependențele lui.** Interfețele stau peste serverul contractului din §13.
 - **Vocabularul canonic se schimbă doar prin metodologie.** Numele din primul tabel al §3 sunt ale ei; cele ale părții cu agenți și termenii programului („rol”, „titular”, „agent”, „mandat”, „gazdă”, „loc”) rămân cu sensul de acolo. Structura din §5–§6 nu se schimbă fără acordul lui Liviu.
 - **Nu se copiază cod din v1 cu dependențele lui de mecanisme scoase.** Dependențele se verifică și se elimină sau se înlocuiesc. O funcție independentă se preia ca atare, cu testele ei; algoritmul nu se reface din descriere (§15).
 - **Nu se scriu reguli ca interdicții absolute.** Principii cu intenția lor.

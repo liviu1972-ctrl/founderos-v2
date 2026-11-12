@@ -30,6 +30,8 @@ const REGULI = [
   { nume: 'id de task cu s-', nou: 't-AAAALLZZ-xxxxxxxx', re: /(^|[^a-z0-9])s-(\d{8}|aaaallzz)-/ },
   { nume: 'executa:', nou: 'gazda:', brut: true, re: /(^|[^\p{L}])executa:/u },
   { nume: 'codurile L0–L6', nou: 'numele elementului (activitate, livrabil, proces)', brut: true, re: /\bL[0-6]\b/ },
+  // Pachetul 14: o față a founderOS e o „interfață”; „Puntea” rămâne doar numele celei din v1.
+  { nume: 'Puntea', nou: 'interfața (cea de bază sau a organizației)', re: /\bpunt(e|ea|ii)\b/ },
 ];
 
 // „executant” rămâne doar câmpul unui pas din checklist (cine face pasul): pe un rând care vorbește despre un pas,

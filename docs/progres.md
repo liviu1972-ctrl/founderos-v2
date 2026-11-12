@@ -131,7 +131,7 @@ Starea (12 nov., noaptea): 234 de teste trec. Totul e pe `main` și instalat în
 - [x] **Rămân cum sunt** (hotărârea arhitectului, 13): comanda compusă într-o rulare (doar regula din textul rulării; o oprire completă ar cere al patrulea hook), ștergerea unui tag de pe remote (doar regulă de text) și aducerea tagurilor pachetelor o dată pe zi
 - [ ] **Telefonul**: pornirea și urmărirea unei sesiuni, cum se dau acordurile. Deschis: al lui Liviu, cere telefonul lui
 - [ ] **Copia în afara GitHub** (S19): deschis, amânată de Liviu. Restaurarea dintr-un `git bundle` pe o rădăcină curată a mers de mână (12 nov., raportul 11); comanda lipsește
-- [ ] **Puntea** (F6), opțională: deschis, 👤 Liviu hotărăște dacă se preia
+- [x] **Interfețele** (F6; 12 nov., pachetul 14, raportul 14): numele e „interfață”, „Puntea” e nume retras; serverul contractului, interfața de bază și interfața ca pachet. Pe viu: interfața de bază pe Zefir, în browser, cap-coadă; „Tabla atelierului” făcută prin rețeta `interfata-noua` de o sesiune `claude -p`, publicată și instalată în Atelierul Nord
 - [ ] 👤 Cele șapte reguli de program din distilare, în [propuneri](propuneri.md): deschis, hotărârea lui Liviu
 - [x] Crearea unui task într-o sesiune fără om nu mai cere acord în modul „Auto” (probele 10, 11 și 13: sesiunile au creat și au închis taskuri cu `task.js`)
 
@@ -448,9 +448,12 @@ Tot ce se poate face doar cu Liviu. Hotărârea lui (11 nov.): ce cere al doilea
 
 ## F6. Fața și telefonul (opțional)
 
-- [ ] 👤 Liviu hotărăște dacă Puntea se preia acum
-- [ ] Puntea peste operațiile v2; bagheta
-- [ ] S17: un om netehnic dă o sarcină unui rol din Punte
+- [x] Liviu a hotărât interfețele (12 nov., pachetul 14): un server local al contractului, interfața ca al treilea fel de pachet, o singură interfață pe organizație, cea de bază cu programul
+- [x] Serverul contractului (`interfata.js`, doar 127.0.0.1, scrie ca omul de la calculator) și interfața de bază (`interfete/baza/`): pe viu în Zefir, 12 nov. (task creat, task închis, caz deschis, observație, livrabil, conflict de versiune arătat și rezolvat)
+- [x] Interfața ca pachet: `pachet.js nou --fel interfata --de-la`, `verifica`, `publica`, `interfata.js instaleaza`; rețeta `interfata-noua` în locul pachetelor. Pe viu: „Tabla atelierului” 0.1.0, instalată în Atelierul Nord, cu cardurile mutate în browser
+- [ ] Bagheta (pachetul 15): cererea `/server/sesiune` există și răspunde „neconstruit”
+- [ ] 👤 Liviu deschide interfața de bază pe un loc al lui (pașii din raportul 14)
+- [ ] S17: un om netehnic dă un task unui rol din interfață
 
 ## F7. Mai mulți oameni și încheierea
 
