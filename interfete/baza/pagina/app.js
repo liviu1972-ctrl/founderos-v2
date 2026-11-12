@@ -490,12 +490,15 @@
       h('button', { clasa: 'mic', type: 'button', text: 'Gata când', laclick: function () { cerere('criteriu'); } }),
       loc);
   }
-  // Pașii acceptați intră în checklist pe rând, prin `task.pas`, fiecare cu versiunea dată de pasul dinainte.
+  // Pașii acceptați intră în checklist pe rând, prin `task.pas`, fiecare cu versiunea dată de pasul dinainte. Un pas
+  // doar se adaugă: dacă altcineva a schimbat taskul între timp, pasul se pune pe versiunea de acum, o singură dată.
   function adaugaPasi(t, pasi) {
     var versiune = t.versiune;
+    var reluat = false;
     var urmatorul = function (i) {
-      if (i >= pasi.length) return incarca().then(function () { deseneaza(); anunta(pasi.length + ' pași au intrat în checklist.'); });
+      if (i >= pasi.length) return incarca().then(function () { stare.ciorna = false; deseneaza(); anunta(pasi.length + ' pași au intrat în checklist.'); });
       return operatie('task.pas', { id: t.id, versiune: versiune, text: pasi[i] }).then(function (r) {
+        if (r.eroare && r.eroare.cod === 'conflict' && r.eroare.actual && !reluat) { reluat = true; versiune = r.eroare.actual.versiune; return urmatorul(i); }
         if (r.eroare) { anunta(r.eroare.mesaj, 'rau'); return incarca().then(deseneaza); }
         versiune = r.element.versiune;
         return urmatorul(i + 1);
