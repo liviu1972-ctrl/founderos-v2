@@ -8,6 +8,7 @@
 // starea de acum a elementului. Ierarhia v1 (fișe, instruiri, recrutări, aspect) nu se preia: aici e un singur fel
 // de element, pentru toate nivelurile metodologiei, legat de părintele lui printr-o trimitere.
 
+const fs = require('fs');
 const path = require('path');
 const antet = require('./antet');
 const model = require('./model');
@@ -143,7 +144,7 @@ function citesteTot(loc, cuErori) {
   for (const p of model.proiecte(loc)) {
     const dv = divizia(p.divizie);
     const pk = pune('proiect', p.id, p.titlu, daca('strategie', p.strategie) || org, {
-      stare: p.stare, responsabil: actorSau(p.responsabil), divizie: dv, cale: p.cale,
+      stare: p.stare, responsabil: actorSau(p.responsabil), divizie: dv, versiune: p.versiune, cale: p.cale,
       campuri: { obiectiv: p.obiectiv, inceput: p.inceput, conditiiFinalizare: p.conditii, inchisLa: p.inchisLa, decizie: p.decizie },
     }, model.STARI_PROIECT_DESCHISE.includes(p.stare) ? undefined : p.inchisLa);
     const livrabile = model.livrabile(loc, p.id);
@@ -153,7 +154,7 @@ function citesteTot(loc, cuErori) {
     const inOrdine = (a, b) => String(a.termen || '9999').localeCompare(String(b.termen || '9999')) || a.id.localeCompare(b.id);
     for (const l of [...livrabile].sort(inOrdine)) {
       pune('livrabil', `${p.id}/${l.id}`, l.titlu, daca('etapa', `${p.id}/${l.etapa}`) || pk, {
-        stare: l.stare, responsabil: actorSau(l.responsabil), divizie: dv, cale: l.cale,
+        stare: l.stare, responsabil: actorSau(l.responsabil), divizie: dv, versiune: l.versiune, cale: l.cale,
         campuri: { termen: l.termen, criteriiAcceptare: l.criterii, pasi: l.pasi, text: l.text },
       }, model.STARI_LIVRABIL_DESCHISE.includes(l.stare) ? undefined : ultimaScriere(loc, l.cale));
     }
@@ -177,7 +178,7 @@ function citesteTot(loc, cuErori) {
   // --- Jurnalul Operațional: cele mai noi întâi ---
   for (const o of jurnal.lista(loc).sort((a, b) => String(b.la).localeCompare(String(a.la)) || b.id.localeCompare(a.id))) {
     pune('observatie', o.id, inceputul(o.text) || o.id, null, {
-      stare: o.stare, cale: o.cale,
+      stare: o.stare, versiune: o.versiune, cale: o.cale,
       campuri: { de: o.de, despre: o.despre, fel: o.fel, urmare: o.urmare, legatura: o.legatura, la: o.la, analizataDe: o.analizataDe, analizataLa: o.analizataLa, inchisaDe: o.inchisaDe, inchisaLa: o.inchisaLa, text: o.text },
     }, o.stare === 'inchisa' ? o.inchisaLa : undefined);
   }
@@ -361,8 +362,8 @@ const FACE = {
     return { element: k('livrabil', `${l.proiect}/${l.id}`) };
   },
   'observatie.adauga': (loc, i, A) => ({ element: k('observatie', jurnal.adauga(loc, i, A).id) }),
-  'observatie.analizeaza': (loc, i, A) => ({ element: k('observatie', jurnal.analizeaza(loc, i.id, A).id) }),
-  'observatie.inchide': (loc, i, A) => ({ element: k('observatie', jurnal.inchide(loc, i.id, { urmare: i.urmare, legatura: i.legatura }, A).id) }),
+  'observatie.analizeaza': (loc, i, A) => ({ element: k('observatie', jurnal.analizeaza(loc, i.id, A, i.versiune).id) }),
+  'observatie.inchide': (loc, i, A) => ({ element: k('observatie', jurnal.inchide(loc, i.id, { urmare: i.urmare, legatura: i.legatura, versiune: i.versiune }, A).id) }),
 };
 
 // Tipurile care au operații de scriere. Restul e modelul, pe care îl schimbă oamenii, din chat.
@@ -397,6 +398,14 @@ function eroarea(loc, nume, e) {
   return { eroare: { cod, mesaj: String(e.message), camp: e.camp !== undefined ? e.camp : campul(nume, String(e.message), cod), actual } };
 }
 
+// O interfață nu știe de Git (§13): după o scriere reușită, operația salvează repo-ul locului, ca sfârșitul unei
+// sesiuni (un commit); sincronizarea cu GitHub rămâne a hook-urilor. Un loc fără Git sau un commit care nu merge nu
+// strică scrierea, care e deja pe disc: se salvează la următoarea salvare.
+function salveazaLocul(loc, nume, A) {
+  if (!fs.existsSync(path.join(loc, '.git'))) return;
+  try { require('./sincronizare').salveaza(loc, `Interfața: ${nume}, ${A.semnatura || A.de}`); } catch { /* rămâne pentru salvarea următoare */ }
+}
+
 // Execută o operație din lista fixă. A = { de, client, sesiune, rol, semnatura }, ca la taskuri.
 // Întoarce răspunsul operației ({ element, atinse, sterse, … }) sau { eroare: { cod, mesaj, camp, actual } }; nu aruncă.
 // `atinse` sunt celelalte elemente a căror formă s-a schimbat (taskul următor, cazul care a înaintat, o etapă nouă),
@@ -421,6 +430,7 @@ function executa(loc, nume, intrare = {}, A = {}) {
       sterse: [...inainte.keys()].filter((c) => !pe.has(c)),
     };
     for (const [camp, v] of Object.entries(inPlus)) r[camp] = typeof v === 'string' ? pe.get(v) || null : v;
+    salveazaLocul(loc, nume, A);
     return r;
   } catch (e) {
     return eroarea(loc, nume, e);

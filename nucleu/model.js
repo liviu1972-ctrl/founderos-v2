@@ -229,11 +229,15 @@ function activitate(loc, procesId, id) {
 
 // ---------- Proiecte și livrabile ----------
 
+// Versiunea unui fișier scris prin comenzi (proiect, livrabil, observație), verificată la scriere ca la task (§13).
+// Un fișier de dinainte, fără ea, e la versiunea 1.
+const versiunea = (d) => (Number.isInteger(d.versiune) && d.versiune > 0 ? d.versiune : 1);
+
 function formaProiect(id, d, corp) {
   return {
     id, titlu: text(d.titlu) || id, strategie: text(d.strategie), divizie: text(d.divizie), responsabil: text(d.responsabil),
     stare: text(d.stare) || 'activ', inceput: text(d.inceput), conditii: text(d.conditii_finalizare), etape: [...new Set(lista(d.etape))],
-    inchisLa: text(d.inchis_la), decizie: text(d.decizie), obiectiv: sectiune(corp, 'Obiectiv'), cale: cale.proiect(id),
+    inchisLa: text(d.inchis_la), decizie: text(d.decizie), obiectiv: sectiune(corp, 'Obiectiv'), versiune: versiunea(d), cale: cale.proiect(id),
   };
 }
 
@@ -255,7 +259,7 @@ function formaLivrabil(proiectId, id, d, corp) {
   return {
     id, proiect: proiectId, titlu: text(d.titlu) || id, etapa: text(d.etapa), responsabil: text(d.responsabil), termen: text(d.termen),
     stare: text(d.stare) || 'de_facut', criterii: text(d.criterii_acceptare), ...(({ pasi: ps, rest }) => ({ pasi: ps, text: rest }))(desparte(corp)),
-    cale: cale.livrabil(proiectId, id),
+    versiune: versiunea(d), cale: cale.livrabil(proiectId, id),
   };
 }
 
@@ -492,6 +496,6 @@ function hartaOrganizatiei(loc) {
 
 module.exports = {
   macroprocese, divizii, strategii, procese, proces, activitati, activitate, proiecte, proiect, livrabile, livrabil, titular, pregatit,
-  verifica, hartaOrganizatiei, pasi, desparte, sectiune, faraSectiune, cadenta, minute, declansatorText,
+  verifica, hartaOrganizatiei, versiunea, pasi, desparte, sectiune, faraSectiune, cadenta, minute, declansatorText,
   FELURI_DE_LUCRU, STARI_PROCES, DECLANSATOARE, FERESTRE, STARI_PROIECT, STARI_PROIECT_DESCHISE, STARI_LIVRABIL, STARI_LIVRABIL_DESCHISE, TRIMIT_IN_AFARA,
 };

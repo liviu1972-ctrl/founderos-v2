@@ -1,4 +1,4 @@
-# Contractul founderOS pentru interfețe (versiunea 1.0)
+# Contractul founderOS pentru interfețe (versiunea 1.1)
 
 Forma datelor dintre program și orice interfață, vizuală sau nu (specificația, §13). O interfață e o variantă de afișare și de interacțiune peste acest contract: citește un instantaneu al locului și scrie doar prin lista de operații. Datele stau în fișierele locului, nu în interfață.
 
@@ -17,7 +17,8 @@ Forma datelor dintre program și orice interfață, vizuală sau nu (specificaț
 5. **Ierarhia e o trimitere**: fiecare element își numește părintele prin `parinte`. O interfață poate arăta doar procesele, doar activitățile sau tot, pe același contract.
 6. **Nimic nu e obligatoriu.** Un arbore parțial e valid: proces fără macroproces, task fără caz și fără proiect, organizație fără nimic definit.
 7. **Interfața nu scrie fișiere.** Scrie doar prin operațiile de mai jos, aceleași pe care le folosește sesiunea din chat prin comenzile programului (`task.js`, `caz.js`, `proiect.js`, `jurnal.js`).
-8. **Versiunea elementului se verifică la scriere**, acolo unde elementul are una. În 1.0 are versiune doar taskul: o schimbare trimite `versiune`, cea citită; dacă taskul s-a schimbat între timp, răspunsul e `conflict`, cu taskul de acum.
+8. **Versiunea elementului se verifică la scriere**: la task, proiect, livrabil și observație (din 1.1; în 1.0, doar la task). O schimbare trimite `versiune`, cea citită; dacă elementul s-a schimbat între timp, răspunsul e `conflict`, cu elementul de acum.
+11. **Interfața nu știe de Git.** După o scriere reușită, operația salvează singură repo-ul locului (un commit); sincronizarea cu GitHub rămâne a hook-urilor locului.
 9. **Erorile au cod.** Un câmp necunoscut sau protejat e refuzat, nu ignorat cu un succes aparent.
 10. **Ce nu se poate citi nu dispare**: ajunge în `Instantaneu.erori`, cu calea fișierului.
 
@@ -32,7 +33,7 @@ Element { tip, cheie, id, titlu, parinte, stare, responsabil, divizie, versiune,
 - `stare` e a tipului (tabelul de mai jos); la tipurile fără stare e `null`.
 - `responsabil` e un actor (`om:<id>`, `rol:<id>`, `asistent:<om>`) care se găsește în `Instantaneu.actori`, sau `null`.
 - `divizie` e id-ul diviziei elementului, a lui sau moștenită de la procesul ori proiectul lui. Divizia e câmp, nu părinte: apariția unei divizii nu mută nimic în arbore.
-- `versiune` e un număr la task și `null` la restul.
+- `versiune` e un număr la task, proiect, livrabil și observație, și `null` la restul.
 - `cale` e fișierul elementului, relativ la loc. Organizația, subprocesul și etapa nu au fișier propriu.
 - `campuri` sunt câmpurile proprii tipului, toate prezente (cu `null` unde nu e nimic).
 
@@ -103,12 +104,12 @@ Lista e fixă. Intrarea e un obiect JSON; `null` la un câmp opțional înseamn�
 | `caz.inchide` | Închide un caz înainte de capăt, cu rezultatul lui | `id`, `rezultat` | |
 | `caz.anuleaza` | Anulează un caz și taskurile lui deschise | `id`, `explicatie` | |
 | `proiect.creeaza` | Creează un proiect | `titlu`, `responsabil` | `id`, `strategie`, `divizie`, `stare`, `inceput`, `conditiiFinalizare`, `etape`, `obiectiv`, `decizie` |
-| `proiect.modifica` | Schimbă un proiect; închiderea cere `decizie` | `id` | `titlu`, `responsabil`, `strategie`, `divizie`, `stare`, `inceput`, `conditiiFinalizare`, `etape`, `obiectiv`, `decizie` |
+| `proiect.modifica` | Schimbă un proiect; închiderea cere `decizie` | `id`, `versiune` | `titlu`, `responsabil`, `strategie`, `divizie`, `stare`, `inceput`, `conditiiFinalizare`, `etape`, `obiectiv`, `decizie` |
 | `livrabil.creeaza` | Creează un livrabil într-un proiect | `proiect`, `titlu` | `id`, `etapa`, `responsabil`, `termen`, `stare`, `criteriiAcceptare`, `pasi`, `text` |
-| `livrabil.modifica` | Schimbă un livrabil | `id` | `titlu`, `etapa`, `responsabil`, `termen`, `stare`, `criteriiAcceptare`, `pasi`, `text` |
+| `livrabil.modifica` | Schimbă un livrabil | `id`, `versiune` | `titlu`, `etapa`, `responsabil`, `termen`, `stare`, `criteriiAcceptare`, `pasi`, `text` |
 | `observatie.adauga` | Scrie o observație în Jurnalul Operațional | `text` | `fel`, `despre`, `subiect` |
-| `observatie.analizeaza` | O observație nouă devine analizată | `id` | |
-| `observatie.inchide` | Închide o observație cu ce a ieșit din ea | `id`, `urmare` | `legatura` |
+| `observatie.analizeaza` | O observație nouă devine analizată | `id`, `versiune` | |
+| `observatie.inchide` | Închide o observație cu ce a ieșit din ea | `id`, `versiune`, `urmare` | `legatura` |
 
 - `id` e `id`-ul elementului, așa cum vine în instantaneu. La `livrabil.modifica` e deci cel compus, `<proiect>/<livrabil>`. La creare, `id` e numele nou (la livrabil, numele lui în proiect); fără el, iese din titlu.
 - `task.modifica` primește doar o stare deschisă; încheierea și anularea se fac cu `task.incheie`. Explicația e obligatorie, în afară de reușită. Starea `asteapta` cere `motiv`.
@@ -116,7 +117,7 @@ Lista e fixă. Intrarea e un obiect JSON; `null` la un câmp opțional înseamn�
 - `creare` e cheia unei creări: aceeași cheie, reluată, întoarce același task, nu unul nou.
 - La `task.incheie`, `subprocese` spune ce subprocese ale procesului se aplică de aici înainte în cazul taskului. Programul nu evaluează condiții: o spune cine închide taskul dinaintea subprocesului.
 
-**Modelul organizației nu are operații de scriere în 1.0.** Macroprocesele, procesele, subprocesele, activitățile, diviziile, strategiile și rolurile le schimbă oamenii, din chat, ca fișiere. O interfață le arată; cine vede ceva de schimbat scrie o observație. O operație pe un asemenea tip (`proces.modifica`) primește `interzis`.
+**Modelul organizației nu are operații de scriere.** Macroprocesele, procesele, subprocesele, activitățile, diviziile, strategiile și rolurile le schimbă oamenii, din chat, ca fișiere. O interfață le arată; cine vede ceva de schimbat scrie o observație. O operație pe un asemenea tip (`proces.modifica`) primește `interzis`.
 
 ### Răspunsul
 

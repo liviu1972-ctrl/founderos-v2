@@ -229,7 +229,7 @@ test('proiecte și livrabile: forma din plan', () => {
   assert.deepStrictEqual(m.proiecte(loc), [{
     id: 'implementare-crm', titlu: 'Implementarea CRM', strategie: 'digitalizare', divizie: null, responsabil: 'om:liviu', stare: 'activ',
     inceput: '2026-11-12', conditii: 'CRM-ul e folosit două săptămâni la rând', etape: ['analiza', 'implementare'],
-    inchisLa: null, decizie: null, obiectiv: 'Un singur loc pentru clienți.', cale: 'crestere/proiecte/implementare-crm/proiect.md',
+    inchisLa: null, decizie: null, obiectiv: 'Un singur loc pentru clienți.', versiune: 1, cale: 'crestere/proiecte/implementare-crm/proiect.md',
   }]);
   assert.deepStrictEqual(m.proiect(loc, 'implementare-crm'), m.proiecte(loc)[0]);
   const l = m.livrabile(loc, 'implementare-crm');
@@ -237,7 +237,7 @@ test('proiecte și livrabile: forma din plan', () => {
   assert.deepStrictEqual(l[1], {
     id: 'lista-campuri', proiect: 'implementare-crm', titlu: 'Lista câmpurilor din CRM', etapa: 'analiza', responsabil: 'om:madalina',
     termen: '2026-11-20', stare: 'de_facut', criterii: 'aprobată de Liviu', pasi: ['Adună câmpurile', 'Trimite lista'],
-    text: 'Text liber, după pași.', cale: 'crestere/proiecte/implementare-crm/livrabile/lista-campuri.md',
+    text: 'Text liber, după pași.', versiune: 1, cale: 'crestere/proiecte/implementare-crm/livrabile/lista-campuri.md',
   });
   assert.deepStrictEqual([l[0].pasi, l[0].text, l[0].responsabil, l[0].termen], [[], '', null, null]);
   assert.deepStrictEqual(m.livrabil(loc, 'implementare-crm', 'import'), l[0]);

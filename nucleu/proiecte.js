@@ -17,9 +17,9 @@ const { slug } = require('./om');
 const ACTOR = /^(om|rol|asistent):[a-z0-9][a-z0-9-]{0,63}$/;
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
 const INCHISE = ['incheiat', 'oprit'];
-const ORDINE_PROIECT = ['tip', 'id', 'titlu', 'strategie', 'divizie', 'responsabil', 'stare', 'inceput', 'conditii_finalizare', 'etape',
+const ORDINE_PROIECT = ['tip', 'id', 'versiune', 'titlu', 'strategie', 'divizie', 'responsabil', 'stare', 'inceput', 'conditii_finalizare', 'etape',
   'inchis_la', 'decizie', 'inchis_de', 'creat_de', 'creat_la', 'modificat_de', 'modificat_la'];
-const ORDINE_LIVRABIL = ['tip', 'id', 'titlu', 'etapa', 'responsabil', 'termen', 'stare', 'criterii_acceptare',
+const ORDINE_LIVRABIL = ['tip', 'id', 'versiune', 'titlu', 'etapa', 'responsabil', 'termen', 'stare', 'criterii_acceptare',
   'creat_de', 'creat_la', 'modificat_de', 'modificat_la'];
 const CAMPURI_PROIECT = ['titlu', 'strategie', 'divizie', 'responsabil', 'stare', 'inceput', 'conditii_finalizare', 'etape', 'decizie', 'obiectiv'];
 const CAMPURI_LIVRABIL = ['titlu', 'etapa', 'responsabil', 'termen', 'stare', 'criterii_acceptare', 'pasi', 'text'];
@@ -104,6 +104,13 @@ function cerePasi(v) {
   return v.map((p) => p.replace(/\s+/g, ' ').trim());
 }
 
+// Versiunea trimisă trebuie să fie cea de acum (§13); fără ea (din chat), nu se verifică.
+function cereVersiunea(input, date, cheie) {
+  const acum = model.versiunea(date);
+  if (input.versiune !== undefined && input.versiune !== acum) throw Object.assign(eroare('conflict', `S-a schimbat între timp (versiunea ${acum}, nu ${input.versiune}). Citește din nou.`), { cheie, camp: 'versiune' });
+  return acum;
+}
+
 function faraStraine(input, campuri, laCreare) {
   const permise = laCreare ? ['id', ...campuri] : campuri;
   for (const k of Object.keys(input)) if (!permise.includes(k)) throw eroare('validare', laCreare ? `Câmp necunoscut: „${k}”.` : `Câmpul „${k}” nu se schimbă așa.`);
@@ -158,7 +165,7 @@ function creeazaProiect(loc, input = {}, A) {
   const id = cereId(input.id, titlu);
   if (gol(input.responsabil)) throw eroare('validare', `Proiectul are nevoie de un responsabil: ${FORMA_ACTOR}.`);
   const d = {
-    tip: 'proiect', id, titlu, strategie: trimitere(input.strategie, 'strategie'), divizie: trimitere(input.divizie, 'divizie'),
+    tip: 'proiect', id, versiune: 1, titlu, strategie: trimitere(input.strategie, 'strategie'), divizie: trimitere(input.divizie, 'divizie'),
     responsabil: cereActor(input.responsabil, 'responsabil'), stare: cereStare(gol(input.stare) ? 'activ' : input.stare, model.STARI_PROIECT),
     inceput: gol(input.inceput) ? azi() : cereData(input.inceput, 'inceput'), conditii_finalizare: textSau(input.conditii_finalizare),
     etape: cereEtape(input.etape), inchis_la: null, decizie: null, creat_de: a.de, creat_la: moment(),
@@ -175,10 +182,13 @@ function creeazaProiect(loc, input = {}, A) {
 // `null` scoate o trimitere (strategie, divizie). Fără nimic schimbat, fișierul nu se rescrie.
 function schimbaProiect(loc, id, input = {}, A) {
   const a = actor(A);
+  const { versiune, ...rest } = input;
+  input = rest;
   faraStraine(input, CAMPURI_PROIECT, false);
   return subLacat(lacatul(loc), () => {
     const vechi = model.proiect(loc, id);
     const { date, corp } = antet.citeste(loc, cale.proiect(id));
+    const v = cereVersiunea({ versiune }, date, `proiect:${id}`);
     const d = { ...date, tip: 'proiect', id };
     if ('titlu' in input) d.titlu = cereTitlu(input.titlu, 'Proiectul');
     if ('strategie' in input) d.strategie = trimitere(input.strategie, 'strategie');
@@ -195,6 +205,7 @@ function schimbaProiect(loc, id, input = {}, A) {
     const corpNou = 'obiectiv' in input ? cuObiectiv(corp, input.obiectiv) : corp;
     const scris = (x, c) => antet.compune(x, c, { ordine: ORDINE_PROIECT });
     if (scris(d, corpNou) === scris({ ...date, tip: 'proiect', id }, corp)) return vechi;
+    d.versiune = v + 1;
     d.modificat_de = a.de;
     d.modificat_la = moment();
     antet.scrie(loc, cale.proiect(id), d, corpNou, { ordine: ORDINE_PROIECT });
@@ -216,7 +227,7 @@ function creeazaLivrabil(loc, proiectId, input = {}, A) {
     if (INCHISE.includes(p.stare)) throw eroare('validare', `Proiectul „${p.id}” e închis (${p.stare}); nu primește livrabile noi.`);
     if (fs.existsSync(path.join(loc, cale.livrabil(p.id, id)))) throw eroare('conflict', `Există deja livrabilul „${id}” în proiectul „${p.id}”.`);
     const d = {
-      tip: 'livrabil', id, titlu, etapa: etapaLivrabilului(input.etapa, p),
+      tip: 'livrabil', id, versiune: 1, titlu, etapa: etapaLivrabilului(input.etapa, p),
       // fără responsabil spus, livrabilul e al responsabilului de proiect
       responsabil: gol(input.responsabil) ? (ACTOR.test(String(p.responsabil)) ? p.responsabil : null) : cereActor(input.responsabil, 'responsabil'),
       termen: gol(input.termen) ? null : cereData(input.termen, 'termen'),
@@ -232,11 +243,14 @@ function creeazaLivrabil(loc, proiectId, input = {}, A) {
 // responsabilul sau termenul. Un livrabil se poate schimba și într-un proiect închis (de pildă, se anulează).
 function schimbaLivrabil(loc, proiectId, id, input = {}, A) {
   const a = actor(A);
+  const { versiune, ...rest } = input;
+  input = rest;
   faraStraine(input, CAMPURI_LIVRABIL, false);
   return subLacat(lacatul(loc), () => {
     const p = model.proiect(loc, proiectId);
     const vechi = model.livrabil(loc, p.id, id);
     const { date, corp } = antet.citeste(loc, cale.livrabil(p.id, id));
+    const v = cereVersiunea({ versiune }, date, `livrabil:${p.id}/${id}`);
     const d = { ...date, tip: 'livrabil', id };
     if ('titlu' in input) d.titlu = cereTitlu(input.titlu, 'Livrabilul');
     if ('etapa' in input) d.etapa = etapaLivrabilului(input.etapa, p);
@@ -249,6 +263,7 @@ function schimbaLivrabil(loc, proiectId, id, input = {}, A) {
     const corpNou = 'pasi' in input || 'text' in input ? corpLivrabil('text' in input ? input.text : acum.rest, 'pasi' in input ? cerePasi(input.pasi) : acum.pasi) : corp;
     const scris = (x, c) => antet.compune(x, c, { ordine: ORDINE_LIVRABIL });
     if (scris(d, corpNou) === scris({ ...date, tip: 'livrabil', id }, corp)) return vechi;
+    d.versiune = v + 1;
     d.modificat_de = a.de;
     d.modificat_la = moment();
     antet.scrie(loc, cale.livrabil(p.id, id), d, corpNou, { ordine: ORDINE_LIVRABIL });

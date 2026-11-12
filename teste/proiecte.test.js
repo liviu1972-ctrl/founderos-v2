@@ -34,11 +34,11 @@ test('proiect nou: id din titlu, fișierul în forma din plan, cu obiectivul în
   assert.deepStrictEqual(P, {
     id: 'implementarea-crm', titlu: 'Implementarea CRM', strategie: 'digitalizare', divizie: null, responsabil: 'om:liviu', stare: 'activ',
     inceput: '2026-11-12', conditii: 'CRM-ul e folosit de vânzări: două săptămâni „la rând”', etape: ['analiza', 'implementare'],
-    inchisLa: null, decizie: null, obiectiv: 'Un singur loc pentru clienți.', cale: CRM,
+    inchisLa: null, decizie: null, obiectiv: 'Un singur loc pentru clienți.', versiune: 1, cale: CRM,
   });
   assert.deepStrictEqual(m.proiecte(loc), [P]);
   const { date, corp } = brut(loc, CRM);
-  assert.deepStrictEqual(Object.keys(date), ['tip', 'id', 'titlu', 'strategie', 'divizie', 'responsabil', 'stare', 'inceput', 'conditii_finalizare', 'etape', 'inchis_la', 'decizie', 'creat_de', 'creat_la']);
+  assert.deepStrictEqual(Object.keys(date), ['tip', 'id', 'versiune', 'titlu', 'strategie', 'divizie', 'responsabil', 'stare', 'inceput', 'conditii_finalizare', 'etape', 'inchis_la', 'decizie', 'creat_de', 'creat_la']);
   assert.deepStrictEqual([date.tip, date.creat_de, date.inchis_la, date.decizie], ['proiect', 'om:liviu', null, null]);
   assert.match(date.creat_la, MOMENT);
   assert.strictEqual(corp, '## Obiectiv\n\nUn singur loc pentru clienți.');
@@ -156,7 +156,7 @@ test('scenariu: proiect cu etape și livrabile, închis cu decizie', () => {
   assert.deepStrictEqual(lista, {
     id: 'lista-campurilor-din-crm', proiect: 'implementare-crm', titlu: 'Lista câmpurilor din CRM', etapa: 'analiza', responsabil: 'om:madalina',
     termen: '2026-11-20', stare: 'de_facut', criterii: 'aprobată de Liviu', pasi: ['Adună câmpurile: din tabel', 'Trimite lista'],
-    text: 'Pornim de la tabelul „Clienți”.', cale: 'crestere/proiecte/implementare-crm/livrabile/lista-campurilor-din-crm.md',
+    text: 'Pornim de la tabelul „Clienți”.', versiune: 1, cale: 'crestere/proiecte/implementare-crm/livrabile/lista-campurilor-din-crm.md',
   });
   p.creeazaLivrabil(loc, 'implementare-crm', { id: 'import', titlu: 'Importul datelor', etapa: 'implementare' }, LIVIU);
   p.creeazaLivrabil(loc, 'implementare-crm', { id: 'instruire', titlu: 'Instruirea echipei', etapa: 'implementare', responsabil: 'rol:vanzari' }, LIVIU);
@@ -233,7 +233,7 @@ test('livrabil nou: validările, etapa din etapele proiectului, conflictul', () 
   assert.deepStrictEqual([L.id, L.stare, L.etapa, L.termen, L.criterii, L.pasi, L.text], ['lista', 'in_lucru', null, null, null, [], '']);
   assert.throws(() => p.creeazaLivrabil(loc, 'crm', { titlu: 'Lista' }, LIVIU), (e) => e.cod === 'conflict' && /Există deja livrabilul „lista” în proiectul „crm”/.test(e.message));
   const { date } = brut(loc, 'crestere/proiecte/crm/livrabile/lista.md');
-  assert.deepStrictEqual(Object.keys(date), ['tip', 'id', 'titlu', 'etapa', 'responsabil', 'termen', 'stare', 'criterii_acceptare', 'creat_de', 'creat_la']);
+  assert.deepStrictEqual(Object.keys(date), ['tip', 'id', 'versiune', 'titlu', 'etapa', 'responsabil', 'termen', 'stare', 'criterii_acceptare', 'creat_de', 'creat_la']);
   assert.deepStrictEqual([date.tip, date.creat_de], ['livrabil', 'om:madalina']);
 });
 

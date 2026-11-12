@@ -17,7 +17,7 @@ const FELURI = ['problema', 'blocaj', 'neconformitate', 'oportunitate'];
 const STARI = ['noua', 'analizata', 'inchisa'];
 const STARI_DESCHISE = ['noua', 'analizata'];
 const URMARI = ['ajustare', 'task', 'proiect', 'strategie', 'nimic'];
-const ORDINE = ['tip', 'id', 'de', 'despre', 'fel', 'stare', 'urmare', 'legatura', 'la', 'analizata_de', 'analizata_la', 'inchisa_de', 'inchisa_la'];
+const ORDINE = ['tip', 'id', 'versiune', 'de', 'despre', 'fel', 'stare', 'urmare', 'legatura', 'la', 'analizata_de', 'analizata_la', 'inchisa_de', 'inchisa_la'];
 const ACTOR = /^(om|rol|asistent):[a-z0-9][a-z0-9-]{0,63}$/;
 const ID_OBSERVATIE = /^\d{4}-\d{2}-\d{2}-[a-z0-9][a-z0-9-]{0,63}$/;
 // Despre ce e observația: se verifică forma, nu existența (procesul poate fi tocmai cel care lipsește).
@@ -52,7 +52,7 @@ function citeste(loc, rel) {
   return {
     id: path.basename(rel, '.md'), de: text(d.de), despre: text(d.despre), fel: text(d.fel) || 'problema', stare: text(d.stare) || 'noua',
     urmare: text(d.urmare), legatura: text(d.legatura), la: text(d.la), analizataDe: text(d.analizata_de), analizataLa: text(d.analizata_la),
-    inchisaDe: text(d.inchisa_de), inchisaLa: text(d.inchisa_la), text: corp, cale: rel,
+    inchisaDe: text(d.inchisa_de), inchisaLa: text(d.inchisa_la), versiune: Number.isInteger(d.versiune) && d.versiune > 0 ? d.versiune : 1, text: corp, cale: rel,
   };
 }
 
@@ -106,32 +106,35 @@ function adauga(loc, input = {}, A) {
     const zi = azi();
     let idObs = `${zi}-${subiect}`;
     for (let n = 2; exista(loc, cale.observatie(idObs)); n++) idObs = `${zi}-${subiect}-${n}`;
-    const d = { tip: 'observatie', id: idObs, de: a.de, despre, fel, stare: 'noua', urmare: null, legatura: null, la: moment() };
+    const d = { tip: 'observatie', id: idObs, versiune: 1, de: a.de, despre, fel, stare: 'noua', urmare: null, legatura: null, la: moment() };
     antet.scrie(loc, cale.observatie(idObs), d, t, { ordine: ORDINE });
     return gaseste(loc, idObs);
   });
 }
 
 // Schimbă antetul unei observații sub blocare; textul ei rămâne cum a fost scris.
-function schimba(loc, idObs, aplica) {
+// Versiunea trimisă trebuie să fie cea de acum (§13); fără ea (din chat), nu se verifică.
+function schimba(loc, idObs, aplica, versiune) {
   return subLacat(lacatul(loc), () => {
     const o = gaseste(loc, idObs);
+    if (versiune !== undefined && versiune !== o.versiune) throw Object.assign(eroare('conflict', `Observația s-a schimbat între timp (versiunea ${o.versiune}, nu ${versiune}). Citește-o din nou.`), { cheie: `observatie:${o.id}`, camp: 'versiune' });
     const { date, corp } = antet.citeste(loc, o.cale);
     const d = aplica(o, { ...date });
     if (!d) return o;
+    d.versiune = o.versiune + 1;
     antet.scrie(loc, o.cale, d, corp, { ordine: ORDINE });
     return gaseste(loc, idObs);
   });
 }
 
 // O observație nouă devine analizată: cineva a citit-o și a cântărit-o. Analizată deja, rămâne cum e.
-function analizeaza(loc, idObs, A) {
+function analizeaza(loc, idObs, A, versiune) {
   const a = unOm(A);
   return schimba(loc, idObs, (o, d) => {
     if (o.stare === 'inchisa') throw eroare('validare', `Observația „${o.id}” e închisă.`);
     if (o.stare === 'analizata') return null;
     return { ...d, stare: 'analizata', analizata_de: a.de, analizata_la: moment() };
-  });
+  }, versiune);
 }
 
 // input: { urmare: ajustare | task | proiect | strategie | nimic, legatura?: id-ul taskului sau al proiectului născut din ea }
@@ -144,7 +147,7 @@ function inchide(loc, idObs, input = {}, A) {
   return schimba(loc, idObs, (o, d) => {
     if (o.stare === 'inchisa') throw eroare('validare', `Observația „${o.id}” e deja închisă (urmare: ${o.urmare || 'nespusă'}).`);
     return { ...d, stare: 'inchisa', urmare: input.urmare, legatura, inchisa_de: a.de, inchisa_la: moment() };
-  });
+  }, input.versiune);
 }
 
 module.exports = { adauga, lista, analizeaza, inchide, gaseste, ilizibile, FELURI, STARI, STARI_DESCHISE, URMARI, ID_OBSERVATIE };

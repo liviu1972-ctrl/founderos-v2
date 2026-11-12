@@ -1,9 +1,9 @@
-// Contractul founderOS pentru interfețe, versiunea 1.0: forma datelor dintre program și orice interfață, vizuală sau nu.
+// Contractul founderOS pentru interfețe, versiunea 1.1: forma datelor dintre program și orice interfață, vizuală sau nu.
 // E sursa de adevăr. Regulile și operațiile, pe limba omului: README.md. Exemple complete: exemple.json.
 // Cheile sunt fără diacritice; textele de afișat vin gata scrise, în limba organizației (`loc.limba`).
 // Aceeași formă, ca date pe care programul le rulează fără compilator: verifica.js. Testul le ține la fel.
 
-export type VersiuneContract = '1.0';
+export type VersiuneContract = '1.1';
 /** ^[a-z0-9][a-z0-9-]{0,63}$: numele fișierului sau al folderului; stabil, nu depinde de titlu. */
 export type Id = string;
 /** ISO 8601, UTC: '2026-11-12T09:30:00Z'. */
@@ -30,7 +30,7 @@ export interface ElementDe<T extends TipElement, S extends string | null, C> {
   stare: S;
   responsabil: RefActor | null;                   // se găsește în `Instantaneu.actori`
   divizie: Id | null;                             // a elementului sau moștenită de la procesul ori proiectul lui; divizia e câmp, nu părinte
-  versiune: number | null;                        // în 1.0, doar taskul are versiune
+  versiune: number | null;                        // în 1.1: taskul, proiectul, livrabilul și observația; null la rest
   cale: string | null;                            // fișierul elementului, relativ la loc, cu „/”
   campuri: C;
 }
@@ -309,7 +309,7 @@ export interface Instantaneu {
 // ---------- Operațiile ----------
 // Lista e fixă. Sunt aceleași operații pe care le folosește sesiunea din chat prin comenzile programului.
 // Modelul organizației (macroprocese, procese, subprocese, activități, divizii, strategii, roluri) nu are operații de
-// scriere în 1.0: îl schimbă oamenii, din chat. În intrare, null la un câmp opțional înseamnă „nimic”.
+// scriere în 1.1: îl schimbă oamenii, din chat. În intrare, null la un câmp opțional înseamnă „nimic”.
 
 export interface CreareTask {
   titlu: string;
@@ -439,8 +439,10 @@ export interface CreareProiect {
 }
 
 /** Închiderea (`incheiat` sau `oprit`) cere `decizie`. */
+/** `versiune` e cea citită; dacă proiectul s-a schimbat între timp, răspunsul e `conflict`. */
 export interface ModificareProiect {
   id: Id;
+  versiune: number;
   titlu?: string;
   responsabil?: RefActor;
   strategie?: Id | null;
@@ -470,6 +472,7 @@ export interface CreareLivrabil {
 /** `id` e id-ul compus al elementului: `<proiect>/<livrabil>`. */
 export interface ModificareLivrabil {
   id: string;
+  versiune: number;
   titlu?: string;
   etapa?: Id | null;
   responsabil?: RefActor | null;
@@ -489,10 +492,12 @@ export interface AdaugareObservatie {
 
 export interface AnalizaObservatie {
   id: string;
+  versiune: number;
 }
 
 export interface InchidereObservatie {
   id: string;
+  versiune: number;
   urmare: Urmare;
   legatura?: string | null;
 }

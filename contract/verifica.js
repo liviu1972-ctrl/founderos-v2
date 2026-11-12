@@ -7,7 +7,7 @@
 // Fișierul nu cere nimic din program: folderul `contract/` se poate lua întreg într-o interfață.
 // Rulare: node contract/verifica.js   (verifică exemple.json)
 
-const VERSIUNE = '1.0';
+const VERSIUNE = '1.1';
 const TIPURI = ['organizatie', 'divizie', 'macroproces', 'proces', 'subproces', 'activitate', 'caz', 'strategie', 'proiect', 'etapa', 'livrabil', 'task', 'observatie', 'rol'];
 const CODURI = ['validare', 'conflict', 'interzis', 'inexistent', 'indisponibil'];
 // Vederile și tipurile care pot fi rădăcini în fiecare.
@@ -102,12 +102,12 @@ const OPERATII = {
   'caz.inchide': { descriere: 'Închide un caz înainte de capăt, cu rezultatul lui.', tip: 'caz', cere: { id: 's', rezultat: 's' }, poate: {} },
   'caz.anuleaza': { descriere: 'Anulează un caz; taskurile lui deschise se anulează cu aceeași explicație.', tip: 'caz', cere: { id: 's', explicatie: 's' }, poate: {} },
   'proiect.creeaza': { descriere: 'Creează un proiect în Sistemul de Creștere.', tip: 'proiect', cere: { titlu: 's', responsabil: 's' }, poate: { id: 's', ...PROIECT_SCRIS } },
-  'proiect.modifica': { descriere: 'Schimbă un proiect; închiderea (incheiat sau oprit) cere „decizie”.', tip: 'proiect', cere: { id: 's' }, poate: { titlu: 's', responsabil: 's', ...PROIECT_SCRIS } },
+  'proiect.modifica': { descriere: 'Schimbă un proiect; închiderea (incheiat sau oprit) cere „decizie”.', tip: 'proiect', cere: { id: 's', versiune: 'n' }, poate: { titlu: 's', responsabil: 's', ...PROIECT_SCRIS } },
   'livrabil.creeaza': { descriere: 'Creează un livrabil într-un proiect.', tip: 'livrabil', cere: { proiect: 's', titlu: 's' }, poate: { id: 's', ...LIVRABIL_SCRIS } },
-  'livrabil.modifica': { descriere: 'Schimbă un livrabil: starea, termenul, responsabilul, etapa, pașii.', tip: 'livrabil', cere: { id: 's' }, poate: { titlu: 's', ...LIVRABIL_SCRIS } },
+  'livrabil.modifica': { descriere: 'Schimbă un livrabil: starea, termenul, responsabilul, etapa, pașii.', tip: 'livrabil', cere: { id: 's', versiune: 'n' }, poate: { titlu: 's', ...LIVRABIL_SCRIS } },
   'observatie.adauga': { descriere: 'Scrie o observație în Jurnalul Operațional.', tip: 'observatie', cere: { text: 's' }, poate: { fel: FELURI_OBSERVATIE, despre: 's', subiect: 's' } },
-  'observatie.analizeaza': { descriere: 'Trece o observație nouă la „analizata”: cineva a citit-o și a cântărit-o.', tip: 'observatie', cere: { id: 's' }, poate: {} },
-  'observatie.inchide': { descriere: 'Închide o observație cu ce a ieșit din ea.', tip: 'observatie', cere: { id: 's', urmare: URMARI }, poate: { legatura: 's' } },
+  'observatie.analizeaza': { descriere: 'Trece o observație nouă la „analizata”: cineva a citit-o și a cântărit-o.', tip: 'observatie', cere: { id: 's', versiune: 'n' }, poate: {} },
+  'observatie.inchide': { descriere: 'Închide o observație cu ce a ieșit din ea.', tip: 'observatie', cere: { id: 's', versiune: 'n', urmare: URMARI }, poate: { legatura: 's' } },
 };
 
 // ---------- Verificarea ----------
@@ -164,8 +164,10 @@ function verificaElement(e, unde = 'element') {
   if (!eHarta(e) || !TIPURI.includes(e.tip)) return P;
   if (e.cheie !== `${e.tip}:${e.id}`) P.push(`${unde}: cheia „${e.cheie}” nu e „${e.tip}:${e.id}”`);
   if (!(STARI[e.tip] || [null]).includes(e.stare)) P.push(`${unde}: starea ${JSON.stringify(e.stare)} nu e a tipului „${e.tip}”${STARI[e.tip] ? ` (${STARI[e.tip].join(', ')})` : ' (null)'}`);
-  if (e.tip !== 'task' && e.versiune !== null) P.push(`${unde}: doar taskul are versiune`);
-  if (e.tip === 'task' && !Number.isInteger(e.versiune)) P.push(`${unde}: taskul are nevoie de versiune`);
+  // 1.1: versiunea se verifică la scriere la task, proiect, livrabil și observație; restul nu se scrie prin contract
+  const CU_VERSIUNE = ['task', 'proiect', 'livrabil', 'observatie'];
+  if (!CU_VERSIUNE.includes(e.tip) && e.versiune !== null) P.push(`${unde}: doar ${CU_VERSIUNE.join(', ')} au versiune`);
+  if (CU_VERSIUNE.includes(e.tip) && !Number.isInteger(e.versiune)) P.push(`${unde}: ${{ task: 'taskul', proiect: 'proiectul', livrabil: 'livrabilul', observatie: 'observația' }[e.tip]} are nevoie de versiune`);
   unObiect(e.campuri, CAMPURI[e.tip], `${unde}.campuri`, true, P);
   return P;
 }
