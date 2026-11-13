@@ -262,3 +262,11 @@ test('sursa pachetului se ține față de loc: pe alt calculator, aducerea la zi
   fs.writeFileSync(path.join(loc, 'roluri/ssm-su/pachet.json'), JSON.stringify({ ...m2, versiune: '2.0.0' }));
   assert.deepStrictEqual(aduceLaZiRolurile(loc, { retea: false }), []);
 });
+
+test('pachetul 22, §7: un rol fără agent n-are personaj și voce; instalarea cu --personaj se refuză', () => {
+  const { pachet, loc } = pregateste();
+  scrie(pachet, { 'rol/fisa.md': '---\nid: ssm-su\nagent: false\nfunctie: "Securitatea muncii"\n---\n\n# SSM\n' });
+  assert.throws(() => instaleazaRol({ pachet, loc, personaj: 'Tuvok' }), /fără agent \(agent: false\): n-are personaj și voce/);
+  assert.ok(!fs.existsSync(path.join(loc, 'roluri', 'ssm-su')), 'nu s-a scris nimic');
+  assert.strictEqual(instaleazaRol({ pachet, loc, titular: 'ana' }).id, 'ssm-su');
+});

@@ -169,3 +169,19 @@ test('rolul fără aducere la zi rămâne cum a fost instalat, iar cuprinsul îi
   instaleazaRol({ pachet, loc });
   assert.strictEqual(JSON.parse(fs.readFileSync(path.join(loc, 'roluri/calitate/pachet.json'), 'utf8')).aducere_la_zi, false);
 });
+
+test('raportul 20: aducerea la zi a rolului are commitul ei; lucrul nesalvat al altora nu intră în el', () => {
+  const { execFileSync } = require('child_process');
+  const gl = (...a) => execFileSync('git', ['-C', loc, ...a], { stdio: 'pipe', env: { ...process.env, GIT_AUTHOR_NAME: 'P', GIT_AUTHOR_EMAIL: 'p@e', GIT_COMMITTER_NAME: 'P', GIT_COMMITTER_EMAIL: 'p@e' } }).toString();
+  const { pachet, loc } = pregateste();
+  instaleazaRol({ pachet, loc, pornit: true });
+  gl('init', '-q', '-b', 'main'); gl('add', '-A'); gl('commit', '-q', '-m', 'început');
+  fs.writeFileSync(path.join(loc, 'nota-nesalvata.md'), 'a altei sesiuni\n');
+  versiuneNoua(pachet);
+  publica(pachet);
+  const [r] = aduceLaZiRolurile(loc, { retea: false });
+  assert.strictEqual(r.versiune, '1.1.0');
+  assert.match(gl('log', '-1', '--format=%s').trim(), /^Rolul calitate adus la zi din pachet: 1\.0\.0 → 1\.1\.0$/);
+  assert.match(gl('show', '--name-only', '--format=', 'HEAD'), /roluri\/calitate\/biblioteca\/legea-1\.md/);
+  assert.strictEqual(gl('status', '--porcelain').trim(), '?? nota-nesalvata.md');
+});

@@ -80,6 +80,8 @@ function instaleazaRol({ pachet, loc, titular = null, personaj = null, voce = nu
   if (!fs.existsSync(path.join(pachet, 'rol', 'fisa.md'))) throw new Error('Pachetul nu are rol/fisa.md.');
   // Un rol prefabricat nu știe nimic despre loc: îl învață la onboarding, care face parte din pachet (§7).
   if (!fs.existsSync(path.join(pachet, 'rol', 'indrumari', 'onboarding.md'))) throw new Error('Pachetul nu are rol/indrumari/onboarding.md: un rol prefabricat vine cu onboardingul lui.');
+  // §7, pachetul 22: un rol fără agent e al omului, fără personaj și voce
+  if ((personaj || voce) && /^agent:\s*false\s*$/m.test(fs.readFileSync(path.join(pachet, 'rol', 'fisa.md'), 'utf8').split(/^---\s*$/m)[1] || '')) throw new Error('Rolul din pachet e fără agent (agent: false): n-are personaj și voce. Instalează-l fără --personaj și --voce.');
 
   const admin = String(parseaza(fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8')).admin_agenti || '');
   const dirRol = cale.dirRol(id);
@@ -264,7 +266,12 @@ function aduceLaZiRolurile(loc, { retea = true, zi = ziLocala() } = {}) {
     let dir = null;
     try {
       dir = P.scoateVersiunea(sursa, id, ultima);
-      rapoarte.push(instaleazaRol({ pachet: dir, loc, sursa }));
+      // commitul ei, nu în „Salvare la pornirea sesiunii” (raportul 20): doar fișierele scrise de aducerea la zi
+      const S = fs.existsSync(path.join(loc, '.git')) ? require('./sincronizare') : null;
+      const inainte = S ? S.nesalvate(loc) : null;
+      const r = instaleazaRol({ pachet: dir, loc, sursa });
+      if (S) { try { S.salveazaCai(loc, `Rolul ${d.name} adus la zi din pachet: ${m.versiune || '?'} → ${ultima}`, S.scrisDe(inainte, S.nesalvate(loc))); } catch { /* rămâne pentru salvarea următoare */ } }
+      rapoarte.push(r);
     } catch (e) { rapoarte.push({ id: d.name, eroare: e.message }); } finally { if (dir) fs.rmSync(dir, { recursive: true, force: true }); }
   }
   return rapoarte;
