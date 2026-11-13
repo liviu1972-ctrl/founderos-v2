@@ -28,4 +28,4 @@ function omulDeAici(loc) {
   return { om: slug(nume) || 'necunoscut', numeOm: nume || 'Omul' };
 }
 
-module.exports = { omulDeAici, slug };
+module.exports = { omulDeAici, membrul, slug };

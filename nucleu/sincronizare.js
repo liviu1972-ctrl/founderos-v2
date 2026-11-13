@@ -10,7 +10,12 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const { subLacat } = require('./lacat');
 const unireTaskuri = require('./unire-taskuri');
+const unireAntet = require('./unire-antet');
 const { CALE_TASK, ziLocala } = require('./structura');
+const { membrul } = require('./om');
+
+// Proiectele, livrabilele și observațiile se unesc câmp cu câmp, ca taskurile (pachetul 22).
+const CALE_ANTET = /^(crestere\/proiecte\/[a-z0-9][a-z0-9-]*\/(proiect|livrabile\/[a-z0-9][a-z0-9-]*)|jurnal-operational\/\d{4}\/\d{4}-\d{2}-\d{2}-[a-z0-9][a-z0-9-]*)\.md$/;
 
 // Apelul Git din v1 (`hooks/lib/git.js`): fără prompturi și editoare, fiindcă hook-urile rulează fără terminal,
 // și cu loc pentru fișiere mari; cu 1 MB, cât e implicit, conținutul unui fișier mare în conflict nu se putea citi.
@@ -134,12 +139,21 @@ function uneste(loc, om) {
   const variante = [];
   const unite = [];
   const refs = { a: git(loc, ['rev-parse', 'HEAD']).out.trim(), g: git(loc, ['rev-parse', 'MERGE_HEAD']).out.trim() };
+  // Cine a scris fiecare parte: omul de aici și autorul ultimului commit de pe GitHub care a atins fișierul, găsit în
+  // `membri.yaml` (pentru rândul celui înlocuit, pachetul 22).
+  const autorAcolo = (cale) => { const n = git(loc, ['log', '-1', '--format=%an', 'MERGE_HEAD', '--', cale]).out.trim(); const x = n ? membrul(loc, n) : null; return x ? String(x.id) : null; };
+  const numeAici = (membrul(loc, om) || {}).nume || om;
   for (const { cale, baza, aici, acolo } of citite) {
     const abs = path.join(loc, cale);
     if (GENERAT.test(cale) && aici) { fs.writeFileSync(abs, aici); git(loc, ['add', '-A', '--', cale]); continue; }
     if (CALE_TASK.test(cale) && baza && aici && acolo) {
-      const u = unireTaskuri.uneste({ baza: baza.toString('utf8'), a: aici.toString('utf8'), g: acolo.toString('utf8'), cale, cine: { a: om }, refs });
+      const g = autorAcolo(cale);
+      const u = unireTaskuri.uneste({ baza: baza.toString('utf8'), a: aici.toString('utf8'), g: acolo.toString('utf8'), cale, cine: { a: numeAici, g: g ? (membrul(loc, g) || {}).nume || g : null }, oameni: { a: om, g }, refs });
       if (u) { fs.writeFileSync(abs, u.text); git(loc, ['add', '-A', '--', cale]); unite.push({ cale, id: u.id, titlu: u.titlu, suprapuneri: u.suprapuneri }); continue; }
+    }
+    if (CALE_ANTET.test(cale) && baza && aici && acolo) {
+      const u = unireAntet.uneste({ baza: baza.toString('utf8'), a: aici.toString('utf8'), g: acolo.toString('utf8'), oameni: { a: om, g: autorAcolo(cale) } });
+      if (u) { fs.writeFileSync(abs, u.text); git(loc, ['add', '-A', '--', cale]); unite.push({ cale, id: null, titlu: cale, suprapuneri: u.suprapuneri }); continue; }
     }
     if (acolo) fs.writeFileSync(abs, acolo); else fs.rmSync(abs, { force: true });
     if (aici) {

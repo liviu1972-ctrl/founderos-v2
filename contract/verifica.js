@@ -7,7 +7,7 @@
 // Fișierul nu cere nimic din program: folderul `contract/` se poate lua întreg într-o interfață.
 // Rulare: node contract/verifica.js   (verifică exemple.json)
 
-const VERSIUNE = '1.2';
+const VERSIUNE = '1.3';
 // O interfață făcută pentru 1.x merge pe orice 1.y cu y ≥ x: o zecimală e o adăugire (README, „Schimbarea
 // contractului”). Altă cifră mare, sau o zecimală mai mare decât a programului, o oprește.
 function compatibil(cerut, dat = VERSIUNE) {
@@ -54,6 +54,8 @@ const PARTI = {
   eveniment: { la: 's', de: 's', tip: 's', ce: 's', client: 's?' },
   // 1.2: un fișier din folderul cazului; `text` doar la fișierele text mici, altfel null
   fisier: { cale: 's', nume: 's', marime: 'n', text: 's?' },
+  // 1.3: schimbarea unui om înlocuită la unirea a două calculatoare (pachetul 22); `text` e gata scris pentru el
+  inlocuire: { id: 's', la: 's', camp: 's', valoare: 's', pentru: 'a?', inlocuitDe: 'a?', vazuta: 's?', text: 's' },
 };
 
 // 1.2: o rulare autonomă a unui agent, din `memorie/rulari/` (cele mai noi întâi)
@@ -66,13 +68,13 @@ const CAMPURI = {
   divizie: {},
   macroproces: { cod: 's?', scop: 's' },
   proces: { rezultat: 's?', declansator: { o: 'declansator' }, gazda: 's?' },
-  subproces: { cand: 's?', dupa: 'k?' },
+  subproces: { cand: 's?', dupa: 'k?', apoi: 'k?' },
   activitate: { rol: 's?', felDeLucru: FELURI_DE_LUCRU, intrare: 's?', rezultat: 's?', pasi: '[s]', procedura: 's', unelte: '[s]', citesteDinAfara: 'b', termenZile: 'n?' },
   caz: { proces: 's', declansator: DECLANSATOARE, deschisDe: 's', deschisLa: 's', inchisLa: 's?', rezultat: 's?', subprocese: '[s]', taskuri: '[k]', context: 's', fisiere: { l: 'fisier' } },
   strategie: { descriere: 's' },
-  proiect: { obiectiv: 's', inceput: 's?', conditiiFinalizare: 's?', inchisLa: 's?', decizie: 's?' },
+  proiect: { obiectiv: 's', inceput: 's?', conditiiFinalizare: 's?', inchisLa: 's?', decizie: 's?', inlocuiri: { l: 'inlocuire' } },
   etapa: {},
-  livrabil: { termen: 's?', criteriiAcceptare: 's?', pasi: '[s]', text: 's' },
+  livrabil: { termen: 's?', criteriiAcceptare: 's?', pasi: '[s]', text: 's', inlocuiri: { l: 'inlocuire' } },
   task: {
     contract: ['task-v1'], caz: 's?', activitate: 's?', proiect: 's?', livrabil: 's?', felDeLucru: ['autonom', 'om'],
     participanti: '[s]', solicitant: 's?', continua: 's?', continuaMotiv: 's?', inceput: 's?', ziLucru: 's?', termen: 's?', durataMin: 'n?',
@@ -80,9 +82,9 @@ const CAMPURI = {
     cerinte: '[s]', cerere: '*', blocataDe: 's?', ordine: 'n?', recurenta: '*',
     liste: { l: 'lista' }, pasi: { l: 'pas' }, legaturi: '[o]', contributii: { l: 'contributie' }, verificari: '[o]', predare: '*', actiuni: '[o]',
     comentarii: { l: 'comentariu' }, cos: 'o?', creataDe: 's', creataLa: 's', creataPrin: 'o?', creare: 's?', actualizata: 's', modificataDe: 's',
-    istoric: { l: 'eveniment' }, descriere: 's', editataInAfara: 'b',
+    istoric: { l: 'eveniment' }, descriere: 's', editataInAfara: 'b', inlocuiri: { l: 'inlocuire' },
   },
-  observatie: { de: 's?', despre: 's?', fel: FELURI_OBSERVATIE, urmare: [...URMARI, null], legatura: 's?', la: 's?', analizataDe: 's?', analizataLa: 's?', inchisaDe: 's?', inchisaLa: 's?', text: 's' },
+  observatie: { de: 's?', despre: 's?', fel: FELURI_OBSERVATIE, urmare: [...URMARI, null], legatura: 's?', la: 's?', analizataDe: 's?', analizataLa: 's?', inchisaDe: 's?', inchisaLa: 's?', text: 's', inlocuiri: { l: 'inlocuire' } },
   rol: { personaj: 's?', functie: 's?', seOcupaDe: 's?', titular: 's?', areAgent: 'b', mandat: { o: 'mandat' }, text: 's' },
 };
 
@@ -121,6 +123,8 @@ const OPERATII = {
   'observatie.adauga': { descriere: 'Scrie o observație în Jurnalul Operațional.', tip: 'observatie', cere: { text: 's' }, poate: { fel: FELURI_OBSERVATIE, despre: 's', subiect: 's' } },
   'observatie.analizeaza': { descriere: 'Trece o observație nouă la „analizata”: cineva a citit-o și a cântărit-o.', tip: 'observatie', cere: { id: 's', versiune: 'n' }, poate: {} },
   'observatie.inchide': { descriere: 'Închide o observație cu ce a ieșit din ea.', tip: 'observatie', cere: { id: 's', versiune: 'n', urmare: URMARI }, poate: { legatura: 's' } },
+  // 1.3
+  'inlocuire.vazuta': { descriere: 'Omul înlocuit la o unire a văzut rândul: nu mai apare la „Te așteaptă” și la pornirea sesiunii lui.', tip: ['task', 'proiect', 'livrabil', 'observatie'], cere: { cheie: 'k', id: 's' }, poate: {} },
 };
 
 // ---------- Verificarea ----------
@@ -251,7 +255,7 @@ function verificaRaspuns(nume, r, unde = `raspuns ${nume}`) {
   unObiect(r, { element: 'o', atinse: '[o]', sterse: '[k]', ...Object.fromEntries(Object.entries(inPlus).map(([c, t]) => [c, t === 'e' ? 'o?' : t])) }, unde, true, P);
   if (P.length) return P;
   P.push(...verificaElement(r.element, `${unde}.element`));
-  if (r.element.tip !== op.tip) P.push(`${unde}.element: e „${r.element.tip}”, nu „${op.tip}”`);
+  if (![].concat(op.tip).includes(r.element.tip)) P.push(`${unde}.element: e „${r.element.tip}”, nu „${[].concat(op.tip).join('” sau „')}”`);
   r.atinse.forEach((e, i) => P.push(...verificaElement(e, `${unde}.atinse[${i}]`)));
   for (const [c, t] of Object.entries(inPlus)) if (t === 'e' && r[c] !== null) P.push(...verificaElement(r[c], `${unde}.${c}`));
   return P;
@@ -271,7 +275,7 @@ function verificaIntrare(nume, intrare) {
   for (const [c, v] of Object.entries(intrare)) {
     if (c in op.cere) continue;
     if (!(c in op.poate)) {
-      const alElementului = c in COMUNE || c in CAMPURI[op.tip];
+      const alElementului = c in COMUNE || [].concat(op.tip).some((t) => c in CAMPURI[t]);
       return alElementului
         ? { cod: 'interzis', mesaj: `Câmpul „${c}” nu se scrie prin „${nume}”.`, camp: c }
         : { cod: 'validare', mesaj: `Câmp necunoscut: „${c}”.`, camp: c };

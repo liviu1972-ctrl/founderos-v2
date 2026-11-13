@@ -1,5 +1,9 @@
 # Istoricul interfeței de bază
 
+## 1.3.0, 13 nov. 2026
+
+Pe contractul 1.3 (pachetul 22): la „Te așteaptă” apar și schimbările tale înlocuite la unirea a două calculatoare (același câmp, schimbat de doi oameni), cu valoarea ta și butonul „Am văzut”; la un rol fără agent nu se oferă „Pornește agentul”; „Activitatea mea” se recitește ca restul paginii; un task închis nu mai arată „de făcut” în formular.
+
 ## 1.2.1, 13 nov. 2026
 
 Proba finală (raportul 20): la taskul unui rol fără agent, pagina nu mai oferă „Pornește agentul”, ci o sesiune fără rol; conflictul de la salvare se aduce în vedere (se arăta sus în panou, nevăzut).

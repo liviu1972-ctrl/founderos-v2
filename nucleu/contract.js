@@ -15,6 +15,7 @@ const model = require('./model');
 const taskuri = require('./taskuri');
 const proiecte = require('./proiecte');
 const jurnal = require('./jurnal');
+const inlocuiri = require('./inlocuiri');
 const { citesteRoluri } = require('./harta');
 const { omulDeAici } = require('./om');
 const { ID, cale, dateLoc, citesteYaml, felulLocului, locPersonal } = require('./structura');
@@ -107,6 +108,10 @@ function citesteTot(loc, cuErori) {
   const pe = new Map();
   const inchise = new Map();
   const erori = [];
+  // 1.3: rândurile de înlocuire (pachetul 22), cu textul gata scris pentru cel înlocuit
+  const numeOm = new Map(membrii(loc).map((m) => [`om:${m.id}`, m.nume]));
+  const cuText = (l) => (l || []).map((x) => ({ ...x, text: inlocuiri.text(x, (r) => numeOm.get(r) || String(r).replace(/^[a-z]+:/, '')) }));
+  const dinAntet = (rel) => { try { return cuText(inlocuiri.dinAntet(antet.citeste(loc, rel).date.inlocuiri)); } catch { return []; } };
   const pune = (tip, id, titlu, parinte, rest = {}, inchisLa) => {
     const e = { tip, cheie: k(tip, id), id, titlu: String(titlu), parinte, stare: null, responsabil: null, divizie: null, versiune: null, cale: null, campuri: {}, ...rest };
     if (pe.has(e.cheie)) return e.cheie; // același id scris de două ori în model: primul rămâne
@@ -151,7 +156,7 @@ function citesteTot(loc, cuErori) {
     });
     const subprocesul = (s) => {
       if (daca('subproces', `${p.id}/${s.id}`)) return;
-      const sk = pune('subproces', `${p.id}/${s.id}`, s.id, pk, { divizie: dv, campuri: { cand: s.cand, dupa: daca('activitate', `${p.id}/${s.dupa}`) } });
+      const sk = pune('subproces', `${p.id}/${s.id}`, s.id, pk, { divizie: dv, campuri: { cand: s.cand, dupa: daca('activitate', `${p.id}/${s.dupa}`), apoi: s.apoi ? daca('activitate', `${p.id}/${s.apoi}`) : null } });
       for (const a of act.filter((x) => x.subproces === s.id)) activitatea(a, sk);
     };
     const sub = p.subprocese.filter((s) => s.id && ID.test(s.id));
@@ -185,7 +190,7 @@ function citesteTot(loc, cuErori) {
     const dv = divizia(p.divizie);
     const pk = pune('proiect', p.id, p.titlu, daca('strategie', p.strategie) || org, {
       stare: p.stare, responsabil: actorSau(p.responsabil), divizie: dv, versiune: p.versiune, cale: p.cale,
-      campuri: { obiectiv: p.obiectiv, inceput: p.inceput, conditiiFinalizare: p.conditii, inchisLa: p.inchisLa, decizie: p.decizie },
+      campuri: { obiectiv: p.obiectiv, inceput: p.inceput, conditiiFinalizare: p.conditii, inchisLa: p.inchisLa, decizie: p.decizie, inlocuiri: dinAntet(p.cale) },
     }, model.STARI_PROIECT_DESCHISE.includes(p.stare) ? undefined : p.inchisLa);
     const livrabile = model.livrabile(loc, p.id);
     // etapele proiectului, în ordinea lui; apoi cele numite doar de un livrabil (un proiect fără lista etapelor le primește pe toate)
@@ -195,7 +200,7 @@ function citesteTot(loc, cuErori) {
     for (const l of [...livrabile].sort(inOrdine)) {
       pune('livrabil', `${p.id}/${l.id}`, l.titlu, daca('etapa', `${p.id}/${l.etapa}`) || pk, {
         stare: l.stare, responsabil: actorSau(l.responsabil), divizie: dv, versiune: l.versiune, cale: l.cale,
-        campuri: { termen: l.termen, criteriiAcceptare: l.criterii, pasi: l.pasi, text: l.text },
+        campuri: { termen: l.termen, criteriiAcceptare: l.criterii, pasi: l.pasi, text: l.text, inlocuiri: dinAntet(l.cale) },
       }, model.STARI_LIVRABIL_DESCHISE.includes(l.stare) ? undefined : ultimaScriere(loc, l.cale));
     }
   }
@@ -210,7 +215,7 @@ function citesteTot(loc, cuErori) {
     pune(tip, id, titlu, parinte, {
       stare, responsabil: actorSau(responsabil), divizie: parinte ? pe.get(parinte).divizie : null, versiune, cale: rel,
       // felul de lucru nu e un câmp al taskului: se vede din responsabil (§8)
-      campuri: { ...rest, felDeLucru: /^rol:/.test(String(responsabil)) ? 'autonom' : 'om' },
+      campuri: { ...rest, felDeLucru: /^rol:/.test(String(responsabil)) ? 'autonom' : 'om', inlocuiri: cuText(inlocuiri.dinTask(S.istoric)) },
       // un task din coș (adus din v1) intră doar când se cere tot
     }, S.cos ? '1970-01-01T00:00:00Z' : TASK_DESCHIS.includes(stare) ? undefined : sir(S.actualizata));
   }
@@ -219,7 +224,7 @@ function citesteTot(loc, cuErori) {
   for (const o of jurnal.lista(loc).sort((a, b) => String(b.la).localeCompare(String(a.la)) || b.id.localeCompare(a.id))) {
     pune('observatie', o.id, inceputul(o.text) || o.id, null, {
       stare: o.stare, versiune: o.versiune, cale: o.cale,
-      campuri: { de: o.de, despre: o.despre, fel: o.fel, urmare: o.urmare, legatura: o.legatura, la: o.la, analizataDe: o.analizataDe, analizataLa: o.analizataLa, inchisaDe: o.inchisaDe, inchisaLa: o.inchisaLa, text: o.text },
+      campuri: { de: o.de, despre: o.despre, fel: o.fel, urmare: o.urmare, legatura: o.legatura, la: o.la, analizataDe: o.analizataDe, analizataLa: o.analizataLa, inchisaDe: o.inchisaDe, inchisaLa: o.inchisaLa, text: o.text, inlocuiri: dinAntet(o.cale) },
     }, o.stare === 'inchisa' ? o.inchisaLa : undefined);
   }
 
@@ -406,6 +411,8 @@ const FACE = {
   'observatie.adauga': (loc, i, A) => ({ element: k('observatie', jurnal.adauga(loc, i, A).id) }),
   'observatie.analizeaza': (loc, i, A) => ({ element: k('observatie', jurnal.analizeaza(loc, i.id, A, i.versiune).id) }),
   'observatie.inchide': (loc, i, A) => ({ element: k('observatie', jurnal.inchide(loc, i.id, { urmare: i.urmare, legatura: i.legatura, versiune: i.versiune }, A).id) }),
+  // 1.3: nu cere versiune; rândul se doar marchează, iar un rând văzut deja rămâne cum e
+  'inlocuire.vazuta': (loc, i, A) => { inlocuiri.marcheaza(loc, i.cheie, i.id, A); return { element: i.cheie }; },
 };
 
 // Tipurile care au operații de scriere. Restul e modelul, pe care îl schimbă oamenii, din chat.

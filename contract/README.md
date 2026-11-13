@@ -1,4 +1,4 @@
-# Contractul founderOS pentru interfețe (versiunea 1.2)
+# Contractul founderOS pentru interfețe (versiunea 1.3)
 
 Forma datelor dintre program și orice interfață, vizuală sau nu (specificația, §13). O interfață e o variantă de afișare și de interacțiune peste acest contract: citește un instantaneu al locului și scrie doar prin lista de operații. Datele stau în fișierele locului, nu în interfață.
 
@@ -43,7 +43,7 @@ Element { tip, cheie, id, titlu, parinte, stare, responsabil, divizie, versiune,
 | `divizie` | organizația | | responsabilul diviziei | |
 | `macroproces` | organizația | | | codul (`MP01`), scopul |
 | `proces` | macroprocesul, altfel organizația | `activ`, `pauza`, `proba` | | rezultatul, declanșatorul (cu textul lui gata scris), gazda |
-| `subproces` | procesul | | | condiția, în cuvinte, și activitatea după care poate urma |
+| `subproces` | procesul | | | condiția, în cuvinte, și activitatea după care poate urma; din 1.3, `apoi`, activitatea de la care continuă ștafeta după el (o întoarcere) |
 | `activitate` | subprocesul ei, altfel procesul | | rolul | rolul, felul de lucru (`manual`, `asistat`, `autonom`), intrarea, rezultatul, pașii, procedura |
 | `caz` | procesul | `deschis`, `inchis`, `anulat` | | declanșatorul, cine și când l-a deschis, când s-a închis, rezultatul, subprocesele aplicate, taskurile, contextul; din 1.2, fișierele din folderul cazului (`cale`, `nume`, `marime`, și `text` la cele text de cel mult 64 KB) |
 | `strategie` | organizația | | | descrierea |
@@ -71,6 +71,7 @@ Instantaneu { contract, la, loc: { id, nume, fel, limba, repetitie, proba }, om:
 
 - `om` e omul de la calculator.
 - `loc.proba` (1.2): organizația e una de probă, inventată (`proba: true` în `loc.yaml`).
+- `inlocuiri` (1.3), la task, proiect, livrabil și observație: schimbările unui om înlocuite la unirea a două calculatoare (același câmp, schimbat de doi oameni înainte să sincronizeze; a rămas varianta mai nouă): `{ id, la, camp, valoare, pentru, inlocuitDe, vazuta, text }`. `text` e gata scris pentru `pentru`. Cele nevăzute ale omului se arată la „Te așteaptă”, până la `inlocuire.vazuta`.
 - `rulari` (1.2): rulările autonome ale agenților, din `memorie/rulari/`, cele mai noi întâi, din aceeași fereastră de zile ca elementele închise: `{ la, proces, activitate, rol, rezultat, task, cost, rezumat }`. `activitate` e a taskului la ștafetă; `rol` e al activității rulate; `task` e cheia taskului rulării.
 - `actori` dă numele de afișat: oamenii locului, rolurile lui și asistenții personali ai oamenilor.
 - `erori` sunt fișierele care nu s-au putut citi și ce ar face programul să greșească (o activitate numită în proces care nu are fișier, un rol fără fișă), fiecare cu `cale` și `mesaj`.
@@ -112,6 +113,7 @@ Lista e fixă. Intrarea e un obiect JSON; `null` la un câmp opțional înseamn�
 | `observatie.adauga` | Scrie o observație în Jurnalul Operațional | `text` | `fel`, `despre`, `subiect` |
 | `observatie.analizeaza` | O observație nouă devine analizată | `id`, `versiune` | |
 | `observatie.inchide` | Închide o observație cu ce a ieșit din ea | `id`, `versiune`, `urmare` | `legatura` |
+| `inlocuire.vazuta` | 1.3: omul înlocuit a văzut rândul; doar el îl marchează, fără versiune; răspunsul e elementul rândului | `cheie`, `id` | |
 
 - `id` e `id`-ul elementului, așa cum vine în instantaneu. La `livrabil.modifica` e deci cel compus, `<proiect>/<livrabil>`. La creare, `id` e numele nou (la livrabil, numele lui în proiect); fără el, iese din titlu.
 - `task.modifica` primește doar o stare deschisă; încheierea și anularea se fac cu `task.incheie`. Explicația e obligatorie, în afară de reușită. Starea `asteapta` cere `motiv`.

@@ -59,8 +59,17 @@ test('responsabilii: oamenii și rolurile, fără asistenții personali', () => 
   assert.ok(r.every((x) => /^(om|rol):/.test(x.ref)));
 });
 
-test('contractul: o interfață 1.2 merge pe 1.2 și pe o zecimală mai mare; nu pe 1.1 și nici pe 2.x', () => {
-  for (const [v, merge] of [['1.2', true], ['1.3', true], ['1.1', false], ['2.0', false], [undefined, false]]) assert.strictEqual(L.verificaContract({ ...inst, contract: v }) === null, merge, String(v));
+test('contractul: o interfață 1.3 merge pe 1.3 și pe o zecimală mai mare; nu pe 1.2 și nici pe 2.x', () => {
+  for (const [v, merge] of [['1.3', true], ['1.4', true], ['1.2', false], ['2.0', false], [undefined, false]]) assert.strictEqual(L.verificaContract({ ...inst, contract: v }) === null, merge, String(v));
+});
+
+test('„te așteaptă”, 1.3: schimbările omului înlocuite la unire, nevăzute, din orice element; nu ale altora, nu cele văzute', () => {
+  const x = (id, pentru, vazuta = null) => ({ id, la: `2026-11-13T10:0${id.slice(-1)}:00Z`, camp: 'termenul', valoare: '2026-11-20', pentru, inlocuitDe: 'om:ana', vazuta, text: 't' });
+  const e = (tip, id, inlocuiri) => ({ tip, cheie: `${tip}:${id}`, id, titlu: id, parinte: null, stare: null, responsabil: null, divizie: null, versiune: 1, cale: null, campuri: { inlocuiri } });
+  const idx = L.indexeaza({ ...inst, elemente: [e('task', 't1', [x('i00000001', 'om:liviu'), x('i00000002', 'om:liviu', '2026-11-13T11:00:00Z')]), e('proiect', 'p', [x('i00000003', 'om:ana')]), e('observatie', 'o', [x('i00000004', 'om:liviu')]), e('proces', 'fara', undefined)] });
+  assert.deepStrictEqual(L.inlocuiriNevazute(idx, 'liviu').map((y) => [y.element.cheie, y.inlocuire.id]), [['observatie:o', 'i00000004'], ['task:t1', 'i00000001']]);
+  // exemplele contractului: rândul văzut nu mai apare, celălalt da
+  assert.deepStrictEqual(L.inlocuiriNevazute(L.indexeaza(inst), 'liviu').map((y) => y.inlocuire.id), ['i0a1b2c3e']);
 });
 
 test('„te așteaptă”: taskurile altora unde omul verifică, participă, continuă sau are un pas; nu ale lui și nu cele închise', () => {

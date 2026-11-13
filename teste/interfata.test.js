@@ -62,7 +62,7 @@ test('serverul: pagina interfeței de bază, cu cheia ca meta și CSP doar „se
   assert.strictEqual(pagina.headers.get('cache-control'), 'no-store');
   const i = await f.cere('/contract/instantaneu');
   assert.strictEqual(i.cod, 200);
-  assert.strictEqual(i.json.contract, '1.2');
+  assert.strictEqual(i.json.contract, '1.3');
   assert.deepStrictEqual(i.json.om, { id: 'liviu', nume: 'Liviu' });
   assert.ok((await f.cere('/contract/operatii')).json.some((o) => o.nume === 'task.creeaza'));
   assert.strictEqual((await fetch(f.url + 'contract/instantaneu')).status, 403, 'fără cheie');
@@ -222,7 +222,7 @@ test('o interfață nouă, pornind de la cea de bază: scheletul locului, pagina
   const r = P.nou(loc, 'tabla', { fel: 'interfata', nume: 'Tabla', deLa: 'baza' });
   assert.ok(r.fisiere.includes('pagina/index.html') && r.fisiere.includes('teste/logica.test.js') && r.fisiere.includes('fisa.md'));
   assert.match(fs.readFileSync(path.join(r.dir, 'fisa.md'), 'utf8'), /Pornită de la „baza” \d+\.\d+\.\d+/);
-  assert.match(fs.readFileSync(path.join(r.dir, 'pachet.yaml'), 'utf8'), /contract: "1\.2"/);
+  assert.match(fs.readFileSync(path.join(r.dir, 'pachet.yaml'), 'utf8'), /contract: "1\.3"/);
   const pb = P.verifica(r.dir);
   assert.ok(pb.some((x) => /^pachet\.yaml: \[de completat/.test(x)) && pb.some((x) => /^fisa\.md: \[de completat/.test(x)), pb.join('\n'));
   assert.throws(() => P.nou(loc, 'alta', { fel: 'interfata', deLa: 'nu-exista' }), /nu e în/);
@@ -257,8 +257,8 @@ test('verifica: doar serverul contractului, fără rețea, fără date ținute, 
   assert.ok(P.verifica(dir).some((x) => /^teste\/: testele nu trec/.test(x)));
   fs.rmSync(path.join(dir, 'teste'), { recursive: true });
   assert.ok(P.verifica(dir).some((x) => /^teste\/: nu are niciun test/.test(x)));
-  pune('pachet.yaml', fs.readFileSync(path.join(dir, 'pachet.yaml'), 'utf8').replace('contract: "1.2"', 'contract: "2.0"'));
-  assert.ok(P.verifica(dir, { instalare: false }).some((x) => /cere contractul 2\.0, iar programul are 1\.2/.test(x)));
+  pune('pachet.yaml', fs.readFileSync(path.join(dir, 'pachet.yaml'), 'utf8').replace('contract: "1.3"', 'contract: "2.0"'));
+  assert.ok(P.verifica(dir, { instalare: false }).some((x) => /cere contractul 2\.0, iar programul are 1\.3/.test(x)));
 });
 
 test('publicată, instalată într-o organizație și declarată în loc.yaml; serverul o servește; scoasă, revine cea de bază', async (t) => {

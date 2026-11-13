@@ -7,7 +7,7 @@
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var CONTRACT = '1.2';
+  var CONTRACT = '1.3';
 
   // Etichetele valorilor închise (contract/README.md, regula 2: eticheta o alege interfața), pe tip.
   var STARI = {
@@ -54,6 +54,17 @@
       var de = c.verificator === eu ? (t.stare === 'de_verificat' ? 'de verificat de tine' : 'tu verifici') : c.continua === eu ? 'continui tu' : (c.participanti || []).indexOf(eu) >= 0 ? 'participi' : 'ai un pas';
       return { task: t, de: de };
     });
+  }
+
+  // Contract 1.3 (pachetul 22): schimbările omului înlocuite la unirea a două calculatoare, încă nevăzute, din
+  // taskuri, proiecte, livrabile și observații. Apar la „Te așteaptă” până când omul apasă „Am văzut”.
+  function inlocuiriNevazute(idx, omId) {
+    var eu = 'om:' + omId;
+    var out = [];
+    idx.inst.elemente.forEach(function (e) {
+      ((e.campuri && e.campuri.inlocuiri) || []).forEach(function (x) { if (x.pentru === eu && !x.vazuta) out.push({ element: e, inlocuire: x }); });
+    });
+    return out.sort(function (a, b) { return String(b.inlocuire.la).localeCompare(String(a.inlocuire.la)); });
   }
 
   // Căutarea în pagină, în instantaneu: titlul, textul și descrierea, fără diacritice și fără litere mari.
@@ -277,6 +288,6 @@
     procesulCazului: procesulCazului, activitateaTaskului: activitateaTaskului, felulTaskului: felulTaskului, contextTask: contextTask,
     taskurileLui: taskurileLui, proceseleRolului: proceseleRolului, cazurileProcesului: cazurileProcesului, diferente: diferente,
     despreCe: despreCe, responsabili: responsabili, textPentruChat: textPentruChat,
-    teAsteapta: teAsteapta, cauta: cauta, rularileRolului: rularileRolului, amprenta: amprenta, markdown: markdown, inline: inline,
+    teAsteapta: teAsteapta, inlocuiriNevazute: inlocuiriNevazute, cauta: cauta, rularileRolului: rularileRolului, amprenta: amprenta, markdown: markdown, inline: inline,
   };
 }));

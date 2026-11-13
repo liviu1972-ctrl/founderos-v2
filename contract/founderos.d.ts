@@ -1,9 +1,9 @@
-// Contractul founderOS pentru interfețe, versiunea 1.2: forma datelor dintre program și orice interfață, vizuală sau nu.
+// Contractul founderOS pentru interfețe, versiunea 1.3: forma datelor dintre program și orice interfață, vizuală sau nu.
 // E sursa de adevăr. Regulile și operațiile, pe limba omului: README.md. Exemple complete: exemple.json.
 // Cheile sunt fără diacritice; textele de afișat vin gata scrise, în limba organizației (`loc.limba`).
 // Aceeași formă, ca date pe care programul le rulează fără compilator: verifica.js. Testul le ține la fel.
 
-export type VersiuneContract = '1.2';
+export type VersiuneContract = '1.3';
 /** ^[a-z0-9][a-z0-9-]{0,63}$: numele fișierului sau al folderului; stabil, nu depinde de titlu. */
 export type Id = string;
 /** ISO 8601, UTC: '2026-11-12T09:30:00Z'. */
@@ -74,6 +74,7 @@ export interface CampuriProces {
 export interface CampuriSubproces {
   cand: string | null;                            // condiția, în cuvinte; programul nu o evaluează
   dupa: Cheie | null;                             // activitatea după care poate urma
+  apoi: Cheie | null;                             // 1.3: după ultima lui activitate, ștafeta continuă de la această activitate a procesului; null: de după `dupa`
 }
 
 export type FelDeLucru = 'manual' | 'asistat' | 'autonom';
@@ -122,6 +123,20 @@ export interface CampuriProiect {
   conditiiFinalizare: string | null;
   inchisLa: Moment | null;
   decizie: string | null;                         // hotărârea de finalizare sau de oprire; doar la un proiect închis
+  inlocuiri: Inlocuire[];                         // 1.3
+}
+
+/** 1.3: schimbarea unui om, înlocuită la unirea a două calculatoare (pachetul 22): același câmp, schimbat de doi oameni
+ * înainte să sincronizeze; a rămas varianta mai nouă. Apare la „Te așteaptă” al lui `pentru` până o vede (`inlocuire.vazuta`). */
+export interface Inlocuire {
+  id: string;
+  la: Moment;
+  camp: string;                                   // numele câmpului, gata de afișat („termenul”)
+  valoare: string;                                // valoarea celui înlocuit, pe scurt
+  pentru: RefActor | null;                        // omul a cărui schimbare a fost înlocuită
+  inlocuitDe: RefActor | null;                    // omul a cărui schimbare a rămas
+  vazuta: Moment | null;
+  text: string;                                   // gata scris, pentru cel înlocuit
 }
 
 export interface CampuriEtapa {
@@ -133,6 +148,7 @@ export interface CampuriLivrabil {
   criteriiAcceptare: string | null;
   pasi: string[];
   text: string;                                   // textul liber al livrabilului, Markdown
+  inlocuiri: Inlocuire[];                         // 1.3
 }
 
 // Taskul păstrează contractul lui (`task-v1`, venit din v1), întreg. Câmpurile comune (id, titlu, stare, responsabil,
@@ -230,6 +246,7 @@ export interface CampuriTask {
   istoric: Eveniment[];
   descriere: string;
   editataInAfara: boolean;                        // fișierul a fost schimbat de mână, pe lângă operații
+  inlocuiri: Inlocuire[];                         // 1.3: din istoric (evenimentele „suprapunere” cu `inlocuire`)
 }
 
 export type StareObservatie = 'noua' | 'analizata' | 'inchisa';
@@ -247,6 +264,7 @@ export interface CampuriObservatie {
   inchisaDe: RefActor | 'sistem' | null;
   inchisaLa: Moment | null;
   text: string;
+  inlocuiri: Inlocuire[];                         // 1.3
 }
 
 /** Mandatul agentului unui rol: îndrumare pentru model, nu o restricție tehnică. */
@@ -528,6 +546,12 @@ export interface InchidereObservatie {
   legatura?: string | null;
 }
 
+/** 1.3: omul înlocuit a văzut rândul; doar el îl marchează. */
+export interface VazutInlocuire {
+  cheie: Cheie;                                   // elementul: task, proiect, livrabil sau observație
+  id: string;                                     // id-ul rândului din `inlocuiri`
+}
+
 /** Cine scrie. La comandă stă în același JSON cu intrarea; fără `de`, scrie omul de la calculator. */
 export interface CineScrie {
   de?: RefActor;
@@ -568,6 +592,7 @@ export interface Operatii {
   'observatie.adauga': { intrare: AdaugareObservatie; raspuns: Raspuns<Observatie> };
   'observatie.analizeaza': { intrare: AnalizaObservatie; raspuns: Raspuns<Observatie> };
   'observatie.inchide': { intrare: InchidereObservatie; raspuns: Raspuns<Observatie> };
+  'inlocuire.vazuta': { intrare: VazutInlocuire; raspuns: Raspuns<Task | Proiect | Livrabil | Observatie> };
 }
 
 /** Un rând din lista operațiilor (`contract.js operatii`): numele, descrierea și câmpurile intrării. */

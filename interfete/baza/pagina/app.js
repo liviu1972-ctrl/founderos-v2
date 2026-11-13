@@ -125,12 +125,23 @@
     camp('Descrierea', h('textarea', { name: 'descriere', rows: 2 })),
     h('button', { type: 'submit', text: 'Creează taskul' }));
     var asteapta = L.teAsteapta(idx, stare.inst.om.id);
+    // 1.3: schimbările tale înlocuite la unirea a două calculatoare (pachetul 22)
+    var inlocuite = L.inlocuiriNevazute(idx, stare.inst.om.id);
+    var randInlocuire = function (x) {
+      return h('li', { clasa: 'rand task' },
+        h('button', { clasa: 'legatura', type: 'button', text: x.element.titlu, laclick: function () { deschide(x.element.cheie); } }),
+        eticheta('înlocuită', 'urgent'),
+        h('span', { clasa: 'cine', text: x.inlocuire.text }),
+        h('button', { clasa: 'mic', type: 'button', text: 'Am văzut', laclick: function () { scrie('inlocuire.vazuta', { cheie: x.element.cheie, id: x.inlocuire.id }); } }));
+    };
+    var nrAsteapta = asteapta.length + inlocuite.length;
     return [
       h('p', { clasa: 'intro', text: 'Taskurile deschise de care răspunzi tu, ' + stare.inst.om.nume + ': întâi termenul cel mai apropiat.' }),
       mele.length ? h('ul', { clasa: 'lista' }, mele.map(function (t) { return randTask(t, true); })) : h('p', { clasa: 'gol', text: 'Nu ai niciun task deschis.' }),
-      h('h3', { text: 'Te așteaptă' + (asteapta.length ? ' (' + asteapta.length + ')' : '') }),
+      h('h3', { text: 'Te așteaptă' + (nrAsteapta ? ' (' + nrAsteapta + ')' : '') }),
+      inlocuite.length ? h('ul', { clasa: 'lista' }, inlocuite.map(randInlocuire)) : null,
       asteapta.length ? h('ul', { clasa: 'lista' }, asteapta.map(function (x) { var r = randTask(x.task, true); r.insertBefore(eticheta(x.de, 'urgent'), r.children[1]); return r; }))
-        : h('p', { clasa: 'gol', text: 'Niciun task al altcuiva nu te așteaptă (ca verificator, participant, cel care continuă sau cu un pas al tău).' }),
+        : inlocuite.length ? null : h('p', { clasa: 'gol', text: 'Niciun task al altcuiva nu te așteaptă (ca verificator, participant, cel care continuă sau cu un pas al tău).' }),
       form,
     ];
   }
@@ -179,9 +190,19 @@
   }
 
   // ---------- Activitatea mea, peste toate locurile omului (pachetul 19), doar citire ----------
+  // Se recitește ca restul paginii, la 30 de secunde (raportul 20: rămânea cum era până la reîncărcare); până vine
+  // citirea nouă, rămâne cea de dinainte, fără „Citesc…”.
   function capitolActivitate() {
     var main = h('div', {}, h('p', { clasa: 'gol', text: 'Citesc locurile tale…' }));
+    if (stare.activitate) deseneazaActivitate(main, stare.activitate);
     cere('GET', '/server/activitate').then(function (r) {
+      stare.activitate = r;
+      deseneazaActivitate(main, r);
+    }).catch(function (e) { golește(main); adauga(main, h('p', { clasa: 'anunt rau', text: e.message })); });
+    return main;
+  }
+  function deseneazaActivitate(main, r) {
+    {
       golește(main);
       if (r.json.eroare) { adauga(main, h('p', { clasa: 'anunt rau', text: r.json.eroare.mesaj })); return; }
       adauga(main, h('p', { clasa: 'intro', text: 'Ce îți revine în fiecare loc de pe acest calculator în care ești membru. Doar citire: scrii din interfața locului.' }));
@@ -204,8 +225,7 @@
           grup('De făcut', l.de_facut), grup('Te așteaptă', l.te_asteapta, true), grup('Cerute de tine', l.delegate),
           l.comanda && !nimic ? h('details', { clasa: 'in-chat' }, h('summary', { text: 'Deschide interfața acestui loc' }), deCopiat(l.comanda)) : null]);
       });
-    }).catch(function (e) { golește(main); adauga(main, h('p', { clasa: 'anunt rau', text: e.message })); });
-    return main;
+    }
   }
 
   function capitolOperational() {
@@ -416,12 +436,14 @@
     h('h3', { text: 'Modifică' }),
     camp('Titlul', h('input', { name: 'titlu', value: t.titlu })),
     camp('Termenul', h('input', { name: 'termen', type: 'date', value: c.termen || '' })),
-    camp('Starea', alege('stare', dinHarta(L.STARI.task).filter(function (o) { return L.deschis({ stare: o.valoare }); }), L.deschis(t) ? t.stare : 'de_facut')),
+    // un task închis își arată starea; o stare deschisă aleasă aici îl redeschide (raportul 20: arăta „de făcut”)
+    camp('Starea', alege('stare', dinHarta(L.STARI.task).filter(function (o) { return L.deschis({ stare: o.valoare }); }), L.deschis(t) ? t.stare : '',
+      L.deschis(t) ? null : (L.STARI.task[t.stare] || t.stare) + ' (alege o stare ca să-l redeschizi)')),
     camp('Ce aștepți (la „așteaptă”)', h('input', { name: 'motiv', value: c.motiv || '' })),
     camp('Descrierea', h('textarea', { name: 'descriere', rows: 4 }, c.descriere || '')),
     camp('Gata când', h('input', { name: 'criteriu', value: c.criteriu || '' })),
     baghetaPentru(t),
-    h('button', { type: 'submit', text: L.deschis(t) ? 'Salvează' : 'Redeschide și salvează' }));
+    h('button', { type: 'submit', text: 'Salvează' }));
     form.addEventListener('input', function () { stare.ciorna = true; });
 
     var incheiere = h('form', { clasa: 'formular', lasubmit: function (ev) {
@@ -479,7 +501,8 @@
     var ce = h('textarea', { name: 'ce', rows: 3, placeholder: 'Ce vrei să facă, de exemplu: „scrie oferta după calculul din caz”' });
     ce.addEventListener('input', function () { stare.ciorna = true; });
     var rezultat = h('div', { clasa: 'rezultat-agent' });
-    var buton = h('button', { type: 'button', text: 'Pornește agentul' + (numeRol ? ' (' + numeRol + ')' : ''), laclick: function () {
+    // fără agent (rol al omului sau task fără rol), pagina nu oferă „Pornește agentul” (pachetul 22, §7)
+    var buton = h('button', { type: 'button', text: rol ? 'Pornește agentul (' + numeRol + ')' : 'Pornește o sesiune', laclick: function () {
       buton.disabled = true;
       cere('POST', '/server/sesiune', { element: t.cheie, rol: rol, text: ce.value.trim() }).then(function (r) {
         if (r.json.eroare) { buton.disabled = false; anunta(r.json.eroare.mesaj, 'rau'); return; }
@@ -509,7 +532,7 @@
       adauga(rezultat, h('p', { clasa: 'anunt rau', text: a.l.mesaj }));
     }
     return h('div', { clasa: 'chat' + (fel === 'asistat' ? ' asistat' : '') },
-      h('h3', { text: 'Lucrează cu agentul' }),
+      h('h3', { text: rol ? 'Lucrează cu agentul' : 'Lucrează într-o sesiune' }),
       h('p', { clasa: 'context', text: rol ? 'Pornește ' + numeRol + ' în loc, pe acest task, cu ce scrii aici. Ce face trece prin program, ca în chat.' : faraAgent ? 'Rolul ' + faraAgent + ' e fără agent, al omului: pornește o sesiune fără agent, în loc, pe acest task.' : 'Taskul nu e al unei activități cu rol: pornește o sesiune fără agent, în loc, pe acest task.' }),
       ce, buton, rezultat,
       h('details', { clasa: 'in-chat' }, h('summary', { text: 'Sau lucrează în chat' }), deCopiat(stare.despre.comandaChat), deCopiat(L.textPentruChat(t))));
@@ -670,6 +693,8 @@
     if (document.hidden) return;
     cere('POST', '/server/sincronizare').catch(function () {}).then(function () { return cere('GET', '/contract/instantaneu'); }).then(function (r) {
       if (!r || r.json.eroare || L.verificaContract(r.json)) return;
+      // „Activitatea mea” citește și alte locuri, pe care instantaneul de aici nu le arată: se recitește oricum
+      if (stare.capitol === 'activitate' && !stare.ciorna && L.amprenta(r.json) === L.amprenta(stare.inst)) { var sus0 = window.scrollY; deseneaza(); window.scrollTo(0, sus0); return; }
       if (L.amprenta(r.json) === L.amprenta(stare.inst)) return;
       var deschisInainte = stare.deschis ? stare.idx.element(stare.deschis) : null;
       if (!stare.ciorna && !(stare.agent && stare.agent.l.stare === 'lucreaza')) {

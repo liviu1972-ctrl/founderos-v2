@@ -117,6 +117,19 @@ function raportUnite(unite) {
   return `founderOS: la sincronizare, aceste taskuri au fost schimbate și aici, și de un coleg, în același loc. A rămas varianta mai nouă, iar cealaltă e în istoricul taskului; spune-i omului într-un rând.\n${lista}\n`;
 }
 
+// Pachetul 22: schimbările omului de aici înlocuite la unirea a două calculatoare (același câmp, schimbat și de un
+// coleg). Se spun o dată, la pornirea sesiunii lui, și se marchează văzute; în pagină apar la „Te așteaptă” până atunci.
+function raportInlocuiri(loc, cine) {
+  let lista = [];
+  try { lista = require('../../nucleu/inlocuiri').aleOmului(loc, cine.om); } catch { return ''; }
+  if (!lista.length) return '';
+  const { text, marcheaza } = require('../../nucleu/inlocuiri');
+  const nume = (r) => { const m = /^om:(.+)$/.exec(String(r)); const x = m ? require('../../nucleu/om').membrul(loc, m[1]) : null; return x && x.nume ? String(x.nume) : String(r).replace(/^[a-z]+:/, ''); };
+  const randuri = lista.map((x) => `- „${x.titlu}” (\`${x.cheie}\`): ${text(x.inlocuire, nume)}`);
+  for (const x of lista) { try { marcheaza(loc, x.cheie, x.inlocuire.id, { de: `om:${cine.om}` }); } catch { /* rămâne pentru data viitoare */ } }
+  return `founderOS: unele schimbări ale omului de aici au fost înlocuite la sincronizare de schimbarea unui coleg, mai nouă, în același câmp. Spune-i omului, pe scurt, și întreabă-l dacă vrea să pună valoarea lui înapoi.\n${randuri.join('\n')}\n`;
+}
+
 // Ce află sesiunea la pornire, pe scurt: unde e programul, cu ce comenzi se scrie execuția, cum se citește modelul,
 // cum se caută în memorie și cum se deschid sertarele responsabilului.
 const CONTEXT = `founderOS: programul e în ${PROGRAM}; comenzile lui se cheamă cu \`node "${PROGRAM}/<comanda>"\`. Execuția se scrie doar cu ele, nu cu editarea fișierelor, ca să rămână versiunea și istoricul: taskurile cu \`task.js\`, cazurile proceselor cu \`caz.js\`, proiectele și livrabilele cu \`proiect.js\`, observațiile din Jurnalul Operațional cu \`jurnal.js\` (fiecare își spune subcomenzile la \`ajutor\`). Modelul îl citești cu \`model.js\` (\`harta\`, \`verifica\`) și îl schimbi doar la cererea omului de față. În memoria locului cauți întâi cu \`node "${PROGRAM}/cauta.js" "<întrebarea>"\`; consolidarea lucrează cu \`node "${PROGRAM}/consolidare.js"\`. Sertarele responsabilului (fișa, caietul, standardul) le deschizi cu \`node "${PROGRAM}/rol.js" <id> [--proces <proces> | --proiect <proiect>]\`. Un text în română care pleacă la oameni din afară (email, ofertă, document) îl treci întâi prin \`node "${PROGRAM}/limba.js" <fișier.md>\` și îl îndrepți după \`${PROGRAM}/limba/ro/umanizare.md\`; ghidul de scriere e în același folder.\n`;
@@ -196,7 +209,7 @@ function main() {
     // al doilea loc personal pe calculator: agenții lui nu s-au scris (13)
     const refuz = felulLocului(loc) === 'personal' ? refuzPersonal(loc) : null;
     const personal2 = refuz ? `${refuz} Spune-i omului într-un rând.\n` : '';
-    const context = CONTEXT + contextPreferinte(loc, cine) + capacitatiLipsa(loc) + hartaOprita + personal2 + oprit + offline + raportVariante(r.variante || [], r.impacare) + raportUnite(r.unite);
+    const context = CONTEXT + contextPreferinte(loc, cine) + capacitatiLipsa(loc) + hartaOprita + personal2 + oprit + offline + raportVariante(r.variante || [], r.impacare) + raportUnite(r.unite) + raportInlocuiri(loc, cine);
     const rep = repetitie(loc);
     if (!rep) { process.stdout.write(context); return; }
     process.stdout.write(JSON.stringify({
@@ -214,4 +227,4 @@ if (require.main === module) {
   try { main(); } catch (e) { process.stderr.write(`founderOS: ${e.message}\n`); }
 }
 
-module.exports = { sincronizeazaSiImpaca, radacina, copiazaTranscrieri, captureazaRamase, raportVariante, raportUnite, contextPreferinte };
+module.exports = { sincronizeazaSiImpaca, radacina, copiazaTranscrieri, captureazaRamase, raportVariante, raportUnite, raportInlocuiri, contextPreferinte };

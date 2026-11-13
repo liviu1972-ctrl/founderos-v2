@@ -23,6 +23,7 @@
 // sincronizarea păstrează ambele variante. Rezultatul e recitit înainte să fie întors.
 const { frontmatter } = require('./yaml');
 const { CHEI, PARINTI, LISTE_DE_OBIECTE, ID_TASK, stabil, val, compune: scrie, caleTask } = require('./taskuri');
+const inlocuiri = require('./inlocuiri');
 
 const CONTRACT = 'task-v1';
 const CU_ID = ['liste', 'pasi', 'legaturi', 'contributii', 'verificari', 'comentarii'];
@@ -126,8 +127,9 @@ const numeBun = (v) => (typeof v === 'string' && /^[\p{L}\p{N}][\p{L}\p{N} .'’
 const refBun = (v) => (typeof v === 'string' && /^[0-9a-f]{7,40}$/.test(v) ? v.slice(0, 12) : null);
 
 // `a` e varianta de aici, `g` cea de pe GitHub, `baza` strămoșul. `cale`: calea taskului în loc (se verifică față de
-// id-ul lui). `cine`: { a, g }, numele oamenilor; `refs`: { a, g }, commiturile. Întoarce { text, suprapuneri, id, titlu } sau null.
-function uneste({ baza, a, g, cale = null, cine = {}, refs = {} }) {
+// id-ul lui). `cine`: { a, g }, numele oamenilor; `oameni`: { a, g }, id-urile lor din `membri.yaml` (pentru rândul
+// celui înlocuit); `refs`: { a, g }, commiturile. Întoarce { text, suprapuneri, id, titlu } sau null.
+function uneste({ baza, a, g, cale = null, cine = {}, oameni = {}, refs = {} }) {
   const B = citeste(baza, { canonic: false });
   const A = citeste(a);
   const G = citeste(g);
@@ -138,9 +140,13 @@ function uneste({ baza, a, g, cale = null, cine = {}, refs = {} }) {
   const suprapuneri = [];
   const evenimente = [];
   const parte = (peA) => { const n = numeBun(peA ? cine.a : cine.g); return peA ? (n ? `${n}, de aici` : 'de aici') : (n ? `${n}, de pe GitHub` : 'de pe GitHub'); };
+  // Rândul e și al celui înlocuit (pachetul 22): `pentru` e omul a cărui schimbare a pierdut, `inlocuitDe` cel a cărui
+  // schimbare a rămas; cu ele, rândul apare la „Te așteaptă” în pagina lui și la pornirea sesiunii lui, până îl vede.
   const noteaza = (unde, pierdut) => {
     const ref = refBun(maiNouA ? refs.g : refs.a);
-    evenimente.push({ la: (maiNouA ? da : dg).actualizata, de: 'sistem', tip: 'suprapunere', ce: `Suprapunere la „${unde}”: a rămas varianta mai nouă (${parte(maiNouA)}). Cealaltă (${parte(!maiNouA)}): ${scurt(pierdut)}${ref ? ` Întreagă în Git, la ${ref}.` : ''}`, client: null });
+    const valoare = scurt(pierdut);
+    evenimente.push({ la: (maiNouA ? da : dg).actualizata, de: 'sistem', tip: 'suprapunere', ce: `Suprapunere la „${unde}”: a rămas varianta mai nouă (${parte(maiNouA)}). Cealaltă (${parte(!maiNouA)}): ${valoare}${ref ? ` Întreagă în Git, la ${ref}.` : ''}`, client: null,
+      ...inlocuiri.rand({ camp: unde, valoare, pentru: maiNouA ? oameni.g : oameni.a, inlocuitDe: maiNouA ? oameni.a : oameni.g }) });
     suprapuneri.push({ unde, pierde: maiNouA ? 'github' : 'aici' });
   };
   const unitate = (chei, x) => Object.fromEntries(chei.map((k) => [k, x[k] === undefined ? null : x[k]]));

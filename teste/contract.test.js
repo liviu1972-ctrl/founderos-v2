@@ -111,6 +111,12 @@ function poveste() {
   const obs2 = fa('observatie.adauga', { text: 'Șablonul de ofertă nu are câmp pentru TVA.', despre: 'activitate:ofertare/redactare' }).element;
   fa('observatie.analizeaza', { id: obs.id });
   fa('observatie.inchide', { id: obs.id, urmare: 'proiect', legatura: 'implementare-crm' });
+  // 1.3: două rânduri lăsate de o unire între două calculatoare (pachetul 22); omul înlocuit îl vede pe primul
+  const antet = require('../nucleu/antet');
+  const { date: dObs, corp: cObs } = antet.citeste(loc, obs2.cale);
+  const rand = (id, camp, valoare) => ({ id, la: '2026-11-12T10:00:00Z', camp, valoare, pentru: 'om:liviu', inlocuitDe: 'om:madalina', vazuta: null });
+  antet.scrie(loc, obs2.cale, { ...dObs, inlocuiri: [rand('i0a1b2c3d', 'despre ce e', 'proces:ofertare'), rand('i0a1b2c3e', 'felul', 'blocaj')] }, cObs, { ordine: Object.keys(dObs) });
+  fa('inlocuire.vazuta', { cheie: obs2.cheie, id: 'i0a1b2c3d' });
   // Încă două cazuri: unul anulat, unul închis de om înainte de capăt
   const cazY = fa('caz.deschide', { proces: 'ofertare', titlu: 'Ofertă client Y' }, MADALINA);
   fa('caz.anuleaza', { id: cazY.element.id, explicatie: 'Clientul a renunțat.' }, MADALINA);
@@ -157,7 +163,7 @@ const Mare = (s) => s[0].toUpperCase() + s.slice(1);
 
 test('tipurile din founderos.d.ts și forma din verifica.js numesc aceleași tipuri, chei și valori', () => {
   assert.deepStrictEqual(uniune('VersiuneContract'), [forma.VERSIUNE]);
-  assert.strictEqual(c.VERSIUNE, '1.2');
+  assert.strictEqual(c.VERSIUNE, '1.3');
   assert.deepStrictEqual(uniune('TipElement'), forma.TIPURI);
   assert.deepStrictEqual(uniune('CodEroare'), forma.CODURI);
   assert.deepStrictEqual(Object.keys(interfata('ElementDe')), Object.keys(forma.COMUNE));
@@ -170,7 +176,7 @@ test('tipurile din founderos.d.ts și forma din verifica.js numesc aceleași tip
     if (forma.STARI[tip]) assert.deepStrictEqual(uniune(stare), forma.STARI[tip], `stările tipului „${tip}”`);
     assert.match(DTS, new RegExp(`^export type Element = .*\\b${Mare(tip)}\\b`, 'm'), `„${tip}” e în uniunea Element`);
   }
-  const PARTI = { declansator: 'Declansator', mandat: 'Mandat', lista: 'ListaPasi', pas: 'Pas', comentariu: 'Comentariu', contributie: 'Contributie', eveniment: 'Eveniment', fisier: 'FisierCaz' };
+  const PARTI = { declansator: 'Declansator', mandat: 'Mandat', lista: 'ListaPasi', pas: 'Pas', comentariu: 'Comentariu', contributie: 'Contributie', eveniment: 'Eveniment', fisier: 'FisierCaz', inlocuire: 'Inlocuire' };
   assert.deepStrictEqual(Object.keys(PARTI), Object.keys(forma.PARTI));
   for (const [parte, nume] of Object.entries(PARTI)) {
     const chei = interfata(nume);
@@ -193,9 +199,9 @@ test('tipurile din founderos.d.ts și forma din verifica.js numesc aceleași tip
   // operațiile: aceeași listă, iar intrarea fiecăreia are aceleași câmpuri obligatorii și opționale
   assert.deepStrictEqual(Object.keys(interfata('Operatii')), Object.keys(forma.OPERATII));
   for (const [nume, op] of Object.entries(forma.OPERATII)) {
-    const rand = new RegExp(`^  '${nume.replace('.', '\\.')}': \\{ intrare: (\\w+); raspuns: Raspuns<(\\w+)>(.*) \\};$`, 'm').exec(DTS);
+    const rand = new RegExp(`^  '${nume.replace('.', '\\.')}': \\{ intrare: (\\w+); raspuns: Raspuns<([\\w |]+)>(.*) \\};$`, 'm').exec(DTS);
     assert.ok(rand, `rândul operației „${nume}” din Operatii`);
-    assert.strictEqual(rand[2], Mare(op.tip), `${nume}: tipul elementului din răspuns`);
+    assert.strictEqual(rand[2], [].concat(op.tip).map(Mare).join(' | '), `${nume}: tipul elementului din răspuns`);
     for (const camp of Object.keys(op.inPlus || {})) assert.match(rand[3], new RegExp(`\\b${camp}:`), `${nume}: răspunsul are și „${camp}”`);
     if (!op.inPlus) assert.strictEqual(rand[3], '', `${nume}: răspunsul nu are nimic în plus`);
     const chei = interfata(rand[1]);
@@ -218,7 +224,7 @@ test('valorile închise din contract sunt cele din program; câmpurile taskului 
   assert.deepStrictEqual(forma.URMARI, jurnal.URMARI);
   // taskul: toate cheile contractului lui, fără cele urcate în forma comună și fără amprentă, plus ce se calculează
   const comune = ['id', 'tip', 'titlu', 'stare', 'responsabil', 'versiune', 'amprenta'];
-  assert.deepStrictEqual(Object.keys(forma.CAMPURI.task).sort(), [...taskuri.CHEI.filter((k) => !comune.includes(k)), 'descriere', 'editataInAfara', 'felDeLucru'].sort());
+  assert.deepStrictEqual(Object.keys(forma.CAMPURI.task).sort(), [...taskuri.CHEI.filter((k) => !comune.includes(k)), 'descriere', 'editataInAfara', 'felDeLucru', 'inlocuiri'].sort());
   // ce primește `task.modifica` e ce lasă programul schimbat: niciun câmp din listă nu e refuzat ca neschimbabil
   const loc = locGol();
   const T = taskuri.creeaza(loc, { titlu: 'De probă', responsabil: 'om:liviu' }, LIVIU);
@@ -299,7 +305,7 @@ test('un loc cu de toate: fiecare element are forma comună, părinții există 
     cale: 'operational/procese/ofertare/proces.md',
     campuri: { rezultat: 'oferta trimisă clientului', declansator: { fel: 'om', text: 'pornit de om', cadenta: null, fereastra: null, ore: null, ziua: null, deLa: null, subiectContine: null, verificaLa: null, casuta: null }, gazda: null },
   });
-  assert.deepStrictEqual(E.get('subproces:ofertare/negociere').campuri, { cand: 'clientul cere alt preț', dupa: 'activitate:ofertare/trimitere' });
+  assert.deepStrictEqual(E.get('subproces:ofertare/negociere').campuri, { cand: 'clientul cere alt preț', dupa: 'activitate:ofertare/trimitere', apoi: null });
   const redactare = E.get('activitate:ofertare/redactare');
   assert.deepStrictEqual([redactare.titlu, redactare.responsabil, redactare.stare, redactare.cale], ['Redactarea ofertei', 'rol:vanzari', null, 'operational/procese/ofertare/activitati/redactare.md']);
   assert.deepStrictEqual(redactare.campuri, { rol: 'vanzari', felDeLucru: 'autonom', intrare: 'prețul calculat', rezultat: 'ciorna ofertei, în Drive', pasi: ['Ia prețul din taskul precedent', 'Completează șablonul de ofertă'], procedura: '', unelte: ['citeste-drive', 'scrie-drive'], citesteDinAfara: false, termenZile: null });
@@ -313,10 +319,10 @@ test('un loc cu de toate: fiecare element are forma comună, părinții există 
 
   const proiect = E.get('proiect:implementare-crm');
   assert.deepStrictEqual([proiect.stare, proiect.responsabil], ['activ', 'om:liviu']);
-  assert.deepStrictEqual({ ...proiect.campuri, inceput: null }, { obiectiv: 'Un singur loc pentru clienți și oferte.', inceput: null, conditiiFinalizare: 'CRM-ul e folosit de vânzări trei săptămâni la rând', inchisLa: null, decizie: null });
+  assert.deepStrictEqual({ ...proiect.campuri, inceput: null }, { obiectiv: 'Un singur loc pentru clienți și oferte.', inceput: null, conditiiFinalizare: 'CRM-ul e folosit de vânzări trei săptămâni la rând', inchisLa: null, decizie: null, inlocuiri: [] });
   const livrabil = E.get('livrabil:implementare-crm/lista-campuri');
   assert.deepStrictEqual([livrabil.titlu, livrabil.stare, livrabil.responsabil, livrabil.cale], ['Lista câmpurilor din CRM', 'in_lucru', 'om:madalina', 'crestere/proiecte/implementare-crm/livrabile/lista-campuri.md']);
-  assert.deepStrictEqual(livrabil.campuri, { termen: '2026-11-20', criteriiAcceptare: 'aprobată de Liviu', pasi: ['Adună câmpurile din ofertele vechi', 'Trimite lista la aprobat'], text: '' });
+  assert.deepStrictEqual(livrabil.campuri, { termen: '2026-11-20', criteriiAcceptare: 'aprobată de Liviu', pasi: ['Adună câmpurile din ofertele vechi', 'Trimite lista la aprobat'], text: '', inlocuiri: [] });
   assert.strictEqual(E.get('livrabil:implementare-crm/import').responsabil, 'om:liviu', 'fără responsabil spus, e al responsabilului de proiect');
   assert.deepStrictEqual(E.get('etapa:implementare-crm/implementare'), { tip: 'etapa', cheie: 'etapa:implementare-crm/implementare', id: 'implementare-crm/implementare', titlu: 'implementare', parinte: 'proiect:implementare-crm', stare: null, responsabil: null, divizie: null, versiune: null, cale: null, campuri: {} });
 
@@ -589,6 +595,9 @@ test('pe drumul rău, fiecare operație dă Eroare cu codul potrivit și nu schi
     ['observatie.inchide', { id: obs2.id }, 'validare', 'urmare'],
     ['observatie.inchide', { id: obs.id, urmare: 'nimic' }, 'validare', undefined],
     ['observatie.inchide', { id: obs2.id, urmare: 'task', legatura: 'implementare-crm' }, 'validare', 'legatura'],
+    ['inlocuire.vazuta', { cheie: obs2.cheie, id: 'i99999999' }, 'inexistent', 'id'],
+    ['inlocuire.vazuta', { cheie: 'proces:ofertare', id: 'i0a1b2c3e' }, 'validare', 'cheie'],
+    ['inlocuire.vazuta', { cheie: obs2.cheie }, 'validare', 'id'],
   ];
   assert.deepStrictEqual([...new Set(RELE.map((x) => x[0]))].sort(), Object.keys(forma.OPERATII).sort(), 'fiecare operație are un drum rău');
   for (const [nume, intrare, cod, camp] of RELE) {
@@ -703,7 +712,7 @@ test('comanda contract.js: instantaneu, operatii, operatie, versiune; JSON la ie
     const r = spawnSync(process.execPath, [path.join(RADACINA, 'contract.js'), ...argumente, '--loc', loc], { encoding: 'utf8', env: { ...process.env, FOUNDEROS_OM: 'Liviu', CLAUDECODE: '' } });
     return { cod: r.status, text: r.stdout, json: (() => { try { return JSON.parse(r.stdout); } catch { return null; } })() };
   };
-  assert.deepStrictEqual(ruleaza('versiune'), { cod: 0, text: '{\n  "contract": "1.2"\n}\n', json: { contract: '1.2' } });
+  assert.deepStrictEqual(ruleaza('versiune'), { cod: 0, text: '{\n  "contract": "1.3"\n}\n', json: { contract: '1.3' } });
   const lista = ruleaza('operatii');
   assert.deepStrictEqual([lista.cod, lista.json.map((o) => o.nume)], [0, Object.keys(forma.OPERATII)]);
   assert.deepStrictEqual(lista.json.find((o) => o.nume === 'task.bifeaza'), { nume: 'task.bifeaza', descriere: forma.OPERATII['task.bifeaza'].descriere, cere: ['id', 'versiune', 'pas'], poate: ['gata'] });
@@ -735,7 +744,7 @@ test('comanda contract.js: instantaneu, operatii, operatie, versiune; JSON la ie
   const s = ruleaza('instantaneu');
   assert.strictEqual(s.cod, 0);
   assert.deepStrictEqual(forma.verificaInstantaneu(s.json), []);
-  assert.deepStrictEqual([s.json.contract, s.json.om, s.json.vederi.taskurileMele], ['1.2', { id: 'liviu', nume: 'Liviu' }, [creat.json.element.cheie]]);
+  assert.deepStrictEqual([s.json.contract, s.json.om, s.json.vederi.taskurileMele], ['1.3', { id: 'liviu', nume: 'Liviu' }, [creat.json.element.cheie]]);
   // --inchise și --tot
   const T = creat.json.element;
   assert.strictEqual(ruleaza('operatie', 'task.incheie', JSON.stringify({ id: T.id, versiune: 3, rezultat: 'reusita' })).cod, 0);
@@ -745,7 +754,7 @@ test('comanda contract.js: instantaneu, operatii, operatie, versiune; JSON la ie
   // ajutorul, în română; o comandă necunoscută iese cu 1
   const ajutor = ruleaza('ajutor');
   assert.strictEqual(ajutor.cod, 0);
-  assert.match(ajutor.text, /Contractul founderOS pentru interfețe \(versiunea 1.2\)/);
+  assert.match(ajutor.text, /Contractul founderOS pentru interfețe \(versiunea 1.3\)/);
   for (const cuvant of ['instantaneu', 'operatii', 'operatie <nume>', 'versiune', '--inchise <zile>', '--tot']) assert.ok(ajutor.text.includes(cuvant), cuvant);
   assert.strictEqual(ruleaza('altceva').cod, 1);
 });
@@ -823,6 +832,7 @@ test('1.2: rulările agenților, fișierele cazului, textul fișei rolului, locu
   assert.match(s.elemente.find((e) => e.cheie === 'rol:vanzari').campuri.text, /^# Vânzări/);
   assert.strictEqual(forma.compatibil('1.1'), true);
   assert.strictEqual(forma.compatibil('1.2'), true);
-  assert.strictEqual(forma.compatibil('1.3'), false, 'o interfață mai nouă decât programul se oprește');
+  assert.strictEqual(forma.compatibil('1.3'), true, '1.3 (pachetul 22) e a programului');
+  assert.strictEqual(forma.compatibil('1.4'), false, 'o interfață mai nouă decât programul se oprește');
   assert.strictEqual(forma.compatibil('2.0'), false);
 });

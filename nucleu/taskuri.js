@@ -450,5 +450,26 @@ function taskImpacare(loc, variante, om) {
   }, { de: 'sistem' });
 }
 
-module.exports = { citeste, toate, ilizibile, gaseste, creeaza, modifica, adaugaPas, schimbaPas, bifeaza, comenteaza, contribuie, incheie, taskImpacare, compune, caleTask,
+// Omul înlocuit la o unire a văzut rândul `idInlocuire` (pachetul 22, `nucleu/inlocuiri.js`): un eveniment „vazuta” în
+// istoric. Istoricul nu intră în comparația lui `schimba`, deci scrierea se face aici, sub aceeași blocare.
+function amVazut(loc, id, idInlocuire, A) {
+  const a = actor(A);
+  return subLacat(lacatul(loc), () => {
+    const S = gaseste(loc, id);
+    const x = require('./inlocuiri').dinTask(S.istoric).find((e) => e.id === idInlocuire);
+    if (!x) throw eroare('lipsa', `Taskul ${id} nu are rândul „${idInlocuire}”.`);
+    if (x.pentru !== a.de && a.de !== 'sistem') throw eroare('interzis', `Rândul e pentru ${x.pentru}; doar el îl marchează ca văzut.`);
+    if (x.vazuta) return S;
+    const nou = clona(S);
+    eveniment(nou, 'vazuta', `A văzut că schimbarea la „${x.camp}” a fost înlocuită.`, a);
+    nou.istoric[nou.istoric.length - 1].inlocuire = idInlocuire;
+    nou.versiune = S.versiune + 1;
+    nou.actualizata = moment();
+    nou.modificataDe = a.de;
+    scrie(loc, nou);
+    return nou;
+  });
+}
+
+module.exports = { citeste, toate, ilizibile, gaseste, creeaza, modifica, adaugaPas, schimbaPas, bifeaza, comenteaza, contribuie, incheie, taskImpacare, amVazut, compune, caleTask,
   CHEI, PARINTI, LISTE_DE_OBIECTE, ID_TASK, stabil, val };
