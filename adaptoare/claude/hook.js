@@ -114,7 +114,7 @@ function raportUnite(unite) {
   const cu = (unite || []).filter((u) => u.suprapuneri.length);
   if (!cu.length) return '';
   const lista = cu.map((u) => `- „${u.titlu}” (\`${u.cale}\`): ${[...new Set(u.suprapuneri.map((s) => s.unde))].join(', ')}`).join('\n');
-  return `founderOS: la sincronizare, aceste taskuri au fost schimbate și aici, și de un coleg, în același loc. A rămas varianta mai nouă, iar cealaltă e în istoricul taskului; spune-i omului într-un rând.\n${lista}\n`;
+  return `founderOS: la sincronizare, acestea au fost schimbate și aici, și de un coleg, în același câmp. A rămas varianta mai nouă; cealaltă e scrisă în element, pentru cel înlocuit, care o vede la „Te așteaptă” și la pornirea sesiunii lui. Spune-i omului într-un rând.\n${lista}\n`;
 }
 
 // Pachetul 22: schimbările omului de aici înlocuite la unirea a două calculatoare (același câmp, schimbat și de un

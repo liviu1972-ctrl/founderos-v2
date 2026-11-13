@@ -113,7 +113,9 @@ function uneste({ baza, a, g, oameni = {} }) {
   try { text = antet.compune(d, corp, { ordine: Object.keys(d) }); } catch { return null; }
   const verificat = citeste(text);
   if (!verificat || stabil(verificat.date) !== stabil(d) || verificat.corp !== String(corp || '').replace(/^(?:[ \t]*\n)+/, '').replace(/\s+$/, '')) return null;
-  return { text, suprapuneri };
+  // titlul, pentru raportul de pornire; observația n-are titlu: începutul textului ei, ca în contract
+  const inceput = String(corp || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  return { text, suprapuneri, titlu: String(d.titlu || inceput || d.id || '') };
 }
 
 module.exports = { uneste };

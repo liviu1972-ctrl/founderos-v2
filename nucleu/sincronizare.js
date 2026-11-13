@@ -153,7 +153,7 @@ function uneste(loc, om) {
     }
     if (CALE_ANTET.test(cale) && baza && aici && acolo) {
       const u = unireAntet.uneste({ baza: baza.toString('utf8'), a: aici.toString('utf8'), g: acolo.toString('utf8'), oameni: { a: om, g: autorAcolo(cale) } });
-      if (u) { fs.writeFileSync(abs, u.text); git(loc, ['add', '-A', '--', cale]); unite.push({ cale, id: null, titlu: cale, suprapuneri: u.suprapuneri }); continue; }
+      if (u) { fs.writeFileSync(abs, u.text); git(loc, ['add', '-A', '--', cale]); unite.push({ cale, id: null, titlu: u.titlu || cale, suprapuneri: u.suprapuneri }); continue; }
     }
     if (acolo) fs.writeFileSync(abs, acolo); else fs.rmSync(abs, { force: true });
     if (aici) {

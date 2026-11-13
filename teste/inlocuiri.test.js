@@ -64,6 +64,8 @@ test('același termen, schimbat de doi oameni: rămâne cel mai nou; celui înlo
   assert.strictEqual(r.rezultat, 'sincronizat');
   assert.deepStrictEqual(r.variante, [], 'nicio variantă alăturată, deci niciun task de împăcare');
   assert.strictEqual(r.unite.length, 3);
+  // proba 22: raportul de pornire numește livrabilul cu titlul lui, nu cu calea
+  assert.deepStrictEqual(r.unite.map((u) => u.titlu).sort(), ['Fișa de tipar', 'Hârtia vine târziu.', 'Oferte'].sort());
 
   const T = taskuri.gaseste(a, idT);
   assert.strictEqual(T.termen, '2026-11-22');
