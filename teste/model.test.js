@@ -107,7 +107,7 @@ test('procese: forma din plan, cu declanșatorul, gazda și subprocesele', () =>
     id: 'ofertare', titlu: 'Ofertare', macroproces: 'flux-de-valoare', divizie: null, stare: 'activ', rezultat: 'oferta trimisă clientului', model: null,
     declansator: { fel: 'om', cadenta: null, fereastra: null, ore: null, ziua: null, de_la: null, subiect_contine: null, verifica_la: null, casuta: null },
     gazda: null, activitati: ['calcul-pret', 'redactare', 'trimitere'],
-    subprocese: [{ id: 'negociere', dupa: 'trimitere', cand: 'clientul cere alt preț', activitati: ['recalculare'] }],
+    subprocese: [{ id: 'negociere', dupa: 'trimitere', cand: 'clientul cere alt preț', activitati: ['recalculare'], apoi: null }],
     cale: 'operational/procese/ofertare/proces.md',
   });
   const ssm = m.proces(loc, 'verificare-ssm');
@@ -311,6 +311,9 @@ test('verifica: rol fără fișă, fel de lucru necunoscut, activitate autonomă
     [`${ACT}/redactare.md: rolul „contabil” nu are agent (agent: false), deci activitatea nu poate fi autonomă`]);
   // un rol fără agent poate avea activități manuale; o activitate manuală poate sta și fără rol
   assert.deepStrictEqual(stricat({ [`${ACT}/trimitere.md`]: '---\nrol: contabil\nfel_de_lucru: manual\n---\n', [`${ACT}/recalculare.md`]: '---\ntitlu: "Fără rol"\n---\n' }), []);
+  // pachetul 22, §7: rolul fără agent n-are personaj și voce
+  assert.deepStrictEqual(stricat({ 'roluri/contabil/fisa.md': '---\nid: contabil\nagent: false\npersonaj: "Quark"\nvoce: "iute"\nfunctie: "Contabilitate"\n---\n' }),
+    ['roluri/contabil/fisa.md: rolul e fără agent (agent: false), deci n-are personaj și voce; scoate rândurile „personaj:” și „voce:” și lasă „functie:”']);
 });
 
 test('verifica: trimiteri la un macroproces, o divizie sau o strategie care nu există', () => {

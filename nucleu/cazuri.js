@@ -148,8 +148,7 @@ function responsabilul(loc, C, a) {
 
 // Creează taskul activității `a` în cazul C sau îl găsește pe cel existent, după cheia `caz:<caz>/<activitate>`.
 // `inainte` e taskul activității de dinainte, al cărui rezultat îl primește.
-function taskulActivitatii(loc, C, p, a, inainte, A) {
-  const k = cheie(C.id, a.id);
+function taskulActivitatii(loc, C, p, a, inainte, A, k = cheie(C.id, a.id)) {
   const existent = taskulCheii(loc, k);
   if (existent) return existent;
   const descriere = [
@@ -224,6 +223,7 @@ const idAplicat = (x) => aplicat(x).id;
 
 // Ordinea activităților unui caz: cele principale, iar după locul fiecărui subproces aplicat (`dupa` din proces sau
 // activitatea la care a fost cerut), activitățile lui. O activitate apare o singură dată (o cheie de task pe caz).
+// Un subproces cu „apoi” (pachetul 22) nu intră în șir: e un salt, făcut doar la închiderea care îl cere (`saltul`).
 function sirul(p, aplicate) {
   const sir = [];
   const pune = (x) => { if (!sir.includes(x)) sir.push(x); };
@@ -231,7 +231,7 @@ function sirul(p, aplicate) {
   for (const m of p.activitati) {
     pune(m);
     for (const s of p.subprocese) {
-      if (!s.id) continue;
+      if (!s.id || s.apoi) continue;
       const a = locuri.find((x) => x.id === s.id);
       if (a && (s.dupa || a.la) === m) s.activitati.forEach(pune);
     }
@@ -244,8 +244,29 @@ function sirul(p, aplicate) {
 function laCapat(loc, C, p) {
   const sir = sirul(p, C.subprocese);
   const ultima = sir[sir.length - 1];
-  const T = ultima ? taskulCheii(loc, cheie(C.id, ultima)) : null;
+  const T = ultima ? ultimulTask(loc, C.id, ultima) : null;
   return T && T.stare === 'incheiata' && T.rezultat === 'reusita' ? T : null;
+}
+
+// Pachetul 22: după un salt „apoi”, o activitate se poate face a doua oară în același caz. Taskul de la al doilea drum
+// are cheia `caz:<caz>/<activitate>~<taskul dinainte>`: aceeași închidere, reluată, găsește același task.
+const deStafeta = (T) => !!T && !!T.caz && !!T.activitate && (T.creare === cheie(T.caz, T.activitate) || String(T.creare || '').startsWith(`${cheie(T.caz, T.activitate)}~`));
+const inBucla = (T) => String(T.creare || '').includes('~');
+function ultimulTask(loc, caz, activitate) {
+  const k = cheie(caz, activitate);
+  return taskuri.toate(loc).filter((x) => x.creare === k || String(x.creare || '').startsWith(`${k}~`))
+    .sort((a, b) => String(a.creataLa).localeCompare(String(b.creataLa))).pop() || null;
+}
+
+// Saltul unui subproces cu „apoi”: cerut acum, prima lui activitate; din interiorul lui, activitatea următoare a lui,
+// iar după ultima, „apoi”. Altfel null (ștafeta merge pe șir).
+function saltul(p, T, cerute) {
+  const cuApoi = cerute.map(idAplicat).map((id) => p.subprocese.find((s) => s.id === id)).filter((s) => s && s.apoi);
+  if (cuApoi.length > 1) throw eroare('validare', `Se cere un singur subproces cu „apoi” odată, nu ${cuApoi.map((s) => s.id).join(', ')}.`);
+  if (cuApoi.length) return cuApoi[0].activitati[0] || cuApoi[0].apoi;
+  const s = p.subprocese.find((x) => x.apoi && x.activitati.includes(T.activitate) && !p.activitati.includes(T.activitate));
+  if (!s) return null;
+  return s.activitati[s.activitati.indexOf(T.activitate) + 1] || s.apoi;
 }
 
 // Taskurile încă deschise ale cazului, oricine le-ar fi pus (și omul, în afara ștafetei).
@@ -282,7 +303,7 @@ function dupaInchidere(loc, task, { subprocese = [] } = {}, A = { de: 'sistem' }
     // Un task liber în caz (pus de om sau de o rulare), în afara ștafetei: nu duce cazul mai departe, doar îl ține
     // deschis. Dacă era ultimul deschis al unui caz ajuns la capăt, îl închide, cu rezultatul ultimei activități din
     // ștafetă, nu cu al lui (§8, punctul 6; hotărârea arhitectului, 09).
-    if (!T.activitate || T.creare !== cheie(T.caz, T.activitate)) {
+    if (!deStafeta(T)) {
       if (!['incheiata', 'anulata'].includes(T.stare)) return nimic;
       const C0 = cauta(loc, T.caz);
       const capat = C0 && C0.stare === 'deschis' && !deschiseInCaz(loc, C0).length ? laCapat(loc, C0, model.proces(loc, C0.proces)) : null;
@@ -296,18 +317,21 @@ function dupaInchidere(loc, task, { subprocese = [] } = {}, A = { de: 'sistem' }
     const cerute = verificaSubprocese(loc, T, subprocese);
     const aplicate = [...C.subprocese, ...cerute.filter((s) => !C.subprocese.map(idAplicat).includes(idAplicat(s)))];
     const sir = sirul(p, aplicate);
+    const salt = saltul(p, T, cerute);
     const i = sir.indexOf(T.activitate);
-    if (i < 0) throw eroare('validare', `Activitatea „${T.activitate}” nu mai e în ordinea procesului „${p.id}”: cazul ${C.id} rămâne deschis și îl hotărăște omul (caz.js inchide sau anuleaza).`);
+    if (i < 0 && !salt) throw eroare('validare', `Activitatea „${T.activitate}” nu mai e în ordinea procesului „${p.id}”: cazul ${C.id} rămâne deschis și îl hotărăște omul (caz.js inchide sau anuleaza).`);
     const deschis = C.stare === 'deschis';
     if (deschis && aplicate.length !== C.subprocese.length) { C.subprocese = aplicate; scrie(loc, C); }
-    const urmatoarea = sir[i + 1] || null;
+    const urmatoarea = salt || sir[i + 1] || null;
     if (urmatoarea) {
-      const existent = taskulCheii(loc, cheie(C.id, urmatoarea));
+      // după un salt, și tot drumul de după el, taskul are cheia lui (al doilea drum printr-o activitate)
+      const k = salt || inBucla(T) ? `${cheie(C.id, urmatoarea)}~${T.id}` : cheie(C.id, urmatoarea);
+      const existent = taskulCheii(loc, k);
       if (existent || !deschis) {
         if (existent && deschis) tineMinte(loc, C, existent);
         return { urmator: existent, cazInchis: !existent && C.stare === 'inchis' };
       }
-      const U = taskulActivitatii(loc, C, p, model.activitate(loc, p.id, urmatoarea), T, a);
+      const U = taskulActivitatii(loc, C, p, model.activitate(loc, p.id, urmatoarea), T, a, k);
       tineMinte(loc, C, U);
       return { urmator: U, cazInchis: false };
     }
@@ -349,4 +373,4 @@ function anuleaza(loc, id, { explicatie } = {}, A) {
   });
 }
 
-module.exports = { deschide, dupaInchidere, tineMinteTaskul, verificaSubprocese, inchide, anuleaza, toate, gaseste, ilizibile, cheie, ORDINE, STARI };
+module.exports = { deschide, dupaInchidere, tineMinteTaskul, verificaSubprocese, inchide, anuleaza, toate, gaseste, ilizibile, cheie, deStafeta, ORDINE, STARI };

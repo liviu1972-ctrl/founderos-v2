@@ -184,7 +184,7 @@ function formaProces(id, d) {
     gazda: text(d.gazda) || (AUTOMATE.includes(dec.fel) ? 'organizatie' : null),
     activitati: [...new Set(lista(d.activitati))],
     subprocese: (Array.isArray(d.subprocese) ? d.subprocese : []).filter(eHarta)
-      .map((s) => ({ id: text(s.id), dupa: text(s.dupa), cand: text(s.cand), activitati: [...new Set(lista(s.activitati))] })),
+      .map((s) => ({ id: text(s.id), dupa: text(s.dupa), cand: text(s.cand), activitati: [...new Set(lista(s.activitati))], apoi: text(s.apoi) })),
     cale: cale.proces(id),
   };
 }
@@ -374,6 +374,9 @@ function verifica(loc) {
     for (const s of p.subprocese) {
       if (!s.id || !ID.test(s.id)) pb(`subprocesul „${s.id || ''}” nu are un id: litere mici, cifre și cratimă`);
       if (s.dupa && !p.activitati.includes(s.dupa)) pb(`subprocesul „${s.id || ''}”: „dupa: ${s.dupa}” nu e o activitate principală a procesului`);
+      // pachetul 22: după ultima activitate a subprocesului, ștafeta continuă de la „apoi”, o activitate principală
+      if (s.apoi && !p.activitati.includes(s.apoi)) pb(`subprocesul „${s.id || ''}”: „apoi: ${s.apoi}” nu e o activitate principală a procesului`);
+      if (s.apoi && s.activitati.some((a) => p.activitati.includes(a))) pb(`subprocesul „${s.id || ''}” are „apoi”, deci activitățile lui sunt doar ale lui, nu și principale`);
       // fără activități, subprocesul n-ar face nimic
       if (!s.activitati.length) pb(`subprocesul „${s.id || ''}” nu are activități`);
       if (s.id && p.subprocese.filter((x) => x.id === s.id).length > 1 && p.subprocese.find((x) => x.id === s.id) === s) pb(`subprocesul „${s.id}” e scris de mai multe ori`);
@@ -410,6 +413,13 @@ function verifica(loc) {
       if (!STARI_LIVRABIL.includes(l.stare)) probleme.push(`${l.cale}: stare „${l.stare}”: ${STARI_LIVRABIL.join(', ')}`);
       if (l.etapa && p.etape.length && !p.etape.includes(l.etapa)) probleme.push(`${l.cale}: etapa „${l.etapa}” nu e numită în proiect (etape: ${p.etape.join(', ')})`);
     }
+  }
+  // §7: rolul fără agent e al omului; n-are personaj și voce (raportul 20: Orion i le dăduse)
+  for (const r of foldere(loc, 'roluri')) {
+    const f = fisa(loc, r);
+    if (!f || f.agent !== false) continue;
+    const cu = ['personaj', 'voce'].filter((k) => text(f[k]));
+    if (cu.length) probleme.push(`${cale.fisa(r)}: rolul e fără agent (agent: false), deci n-are ${cu.join(' și ')}; scoate ${cu.length > 1 ? 'rândurile' : 'rândul'} ${cu.map((k) => `„${k}:”`).join(' și ')} și lasă „functie:”`);
   }
   probleme.push(...randuriNecitite(loc));
   return probleme;

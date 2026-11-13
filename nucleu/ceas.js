@@ -345,7 +345,7 @@ const asteptariAzi = (lista, id, caleTask, acum) => lista.filter((x) => x.id ===
 function stafeta(loc, { om, acum, pol, lista }) {
   const out = { gata: [], proba: [], amanate: [] };
   const candidate = taskuri.toate(loc).filter((T) => !T.cos && T.caz && T.activitate && DE_FACUT.includes(T.stare)
-    && T.creare === cazuri.cheie(T.caz, T.activitate) && /^rol:/.test(String(T.responsabil)));
+    && cazuri.deStafeta(T) && /^rol:/.test(String(T.responsabil)));
   if (!candidate.length) return out;
   const deschise = new Map(cazuri.toate(loc).filter((C) => C.stare === 'deschis').map((C) => [C.id, C]));
   for (const T of candidate) {

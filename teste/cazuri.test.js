@@ -454,3 +454,45 @@ test('taskul scris de o rulare a ceasului intră în cazul rulării: îl pune pr
     assert.strictEqual(main(['creeaza', JSON.stringify({ titlu: 'După lacăt', responsabil: 'om:liviu' }), '--loc', yobi]).caz, null);
   } finally { if (vechi === undefined) delete process.env.FOUNDEROS_CEAS; else process.env.FOUNDEROS_CEAS = vechi; }
 });
+
+// Pachetul 22: subprocesul cu „apoi” (raportul 20: a doua verificare a trebuit să fie o activitate a subprocesului).
+test('subprocesul cu „apoi”: după ultima lui activitate, ștafeta continuă de la activitatea numită, cu un task nou; fără „apoi”, ca înainte', () => {
+  const { yobi } = radacina();
+  scrie(yobi, {
+    'operational/procese/tipar/proces.md': '---\nid: tipar\ntitlu: "Tipar"\ndeclansator:\n  fel: om\nactivitati: [preluare, verificare, tiparire]\nsubprocese:\n  - { id: refacere, dupa: verificare, cand: "fișierele clientului au greșeli", activitati: [cerere-fisiere], apoi: verificare }\n---\n',
+    'operational/procese/tipar/activitati/preluare.md': activitate('preluare'),
+    'operational/procese/tipar/activitati/verificare.md': activitate('verificare', { pasi: ['Verifică rezoluția'] }),
+    'operational/procese/tipar/activitati/tiparire.md': activitate('tiparire'),
+    'operational/procese/tipar/activitati/cerere-fisiere.md': activitate('cerere-fisiere'),
+  });
+  assert.deepStrictEqual(require('../nucleu/model').verifica(yobi).filter((x) => /tipar/.test(x)), []);
+  const { task: t1, caz } = C.deschide(yobi, { proces: 'tipar', titlu: 'Comanda 701' }, MADALINA);
+  const v1 = inchide(yobi, t1, 'preluată').urmator;
+  assert.strictEqual(v1.activitate, 'verificare');
+  // verificarea cere refacerea: cererea fișierelor, apoi din nou verificarea, cu task nou
+  const cerere = inchide(yobi, v1, 'rezoluție prea mică', MADALINA, ['refacere']).urmator;
+  assert.strictEqual(cerere.activitate, 'cerere-fisiere');
+  const r2 = inchide(yobi, cerere, 'fișiere noi primite');
+  const v2 = r2.urmator;
+  assert.strictEqual(v2.activitate, 'verificare');
+  assert.notStrictEqual(v2.id, v1.id, 'a doua verificare e un task nou');
+  assert.strictEqual(v2.creare, `caz:${caz.id}/verificare~${cerere.id}`);
+  assert.deepStrictEqual(v2.pasi.map((p) => p.text), ['Verifică rezoluția']);
+  // reluată, aceeași închidere găsește același task
+  assert.strictEqual(C.dupaInchidere(yobi, T.gaseste(yobi, cerere.id), {}, MADALINA).urmator.id, v2.id);
+  // a doua oară se poate cere din nou refacerea; apoi, fără ea, tiparul, iar cazul se închide
+  const cerere2 = inchide(yobi, v2, 'tot greșit', MADALINA, ['refacere']).urmator;
+  assert.strictEqual(cerere2.activitate, 'cerere-fisiere');
+  assert.notStrictEqual(cerere2.id, cerere.id);
+  const v3 = inchide(yobi, cerere2, 'acum bune').urmator;
+  const tipar = inchide(yobi, v3, 'verificat').urmator;
+  assert.strictEqual(tipar.activitate, 'tiparire');
+  const fin = inchide(yobi, tipar, 'tipărit');
+  assert.strictEqual(fin.cazInchis, true);
+  assert.strictEqual(C.gaseste(yobi, caz.id).rezultat, 'tipărit');
+  // ceasul recunoaște taskul de la al doilea drum ca task de ștafetă
+  assert.ok(C.deStafeta(T.gaseste(yobi, v2.id)));
+  // două subprocese cu „apoi” deodată nu se pot cere; „apoi” spre o activitate care nu e principală e o problemă a modelului
+  scrie(yobi, { 'operational/procese/tipar/proces.md': '---\nid: tipar\ntitlu: "Tipar"\ndeclansator:\n  fel: om\nactivitati: [preluare, verificare, tiparire]\nsubprocese:\n  - { id: refacere, dupa: verificare, activitati: [cerere-fisiere], apoi: nicaieri }\n---\n' });
+  assert.ok(require('../nucleu/model').verifica(yobi).some((x) => /„apoi: nicaieri” nu e o activitate principală/.test(x)));
+});
