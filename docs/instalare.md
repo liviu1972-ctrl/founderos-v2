@@ -64,3 +64,4 @@ Probele pe fictiv (organizații și oameni inventați, sesiuni fără om) nu ati
 - Sesiunile de probă pornesc cu `ENABLE_CLAUDEAI_MCP_SERVERS=false`: conectorii contului (Gmail, Calendar, Drive) nu se încarcă, cei proprii rămân.
 - O capacitate cerută de un pachet (calendar, email) se dă printr-un conector propriu simulat (server local, cu date inventate), instalat doar în rădăcina probei.
 - Un al doilea loc personal pe același calculator rulează cu `FOUNDEROS_CLAUDE_HOME` separat; altfel programul refuză să-i scrie agenții (§7).
+- `~/.claude.json` (conectorii contului și cei adăugați cu `claude mcp add`) e unul pe calculator, comun tuturor rădăcinilor de probă: al doilea „om” vede ca „conectate” Gmailul și WhatsApp-ul omului de la calculator, iar un conector simulat scos după probă lipsește și din locurile lui (raportul 20). E o limită a probei, nu a programului: pe calculatorul altui om, fișierul e al lui.

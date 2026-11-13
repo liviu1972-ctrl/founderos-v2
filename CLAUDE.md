@@ -12,5 +12,6 @@ Repo-ul de dezvoltare al founderOS v2. Instalarea se face prin clonă în `C:\fo
 - Bugete (§18): `reguli.md` și `AGENTS.md` ale unui loc, câte o pagină; cel mult trei hook-uri; fără dependențe npm (bibliotecile unei interfețe stau copiate în pachetul ei).
 - Teste (§18): cele din v1 pentru comportamentele păstrate, adaptate; pe lângă ele, unul pe scenariu din §17 și pe fiecare funcție care transformă date.
 - Nicio frână sau confirmare nouă fără un incident real. Opririle tari sunt doar cele din §11.
+- Codul, YAML-ul și căile de Windows se scriu cu uneltele de editare (Edit, Write), nu prin shell (`sed`, `echo`, heredoc, `node -e` cu înlocuiri): acolo se pierd backslash-urile (rapoartele 11, 17, 20, 22).
 - Pașii lui Liviu: exacți, numerotați, câte unul, marcați cu 👤 în progres.
 - Când o probă nu trece sau rezultatul nu e bun, nu se propune un ocoliș: se spune care hotărâre a produs problema și ce ar însemna schimbarea ei.
