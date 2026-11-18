@@ -2,7 +2,7 @@
 
 Repo-ul de dezvoltare al founderOS v2. Instalarea se face prin clonă în `C:\founderos\program\`; aici nu se lucrează pe date reale.
 
-- Temelia e metodologia FounderOS, [docs/FounderOS_structura framework v1.2.md](<docs/FounderOS_structura framework v1.2.md>); contractul e [docs/specificatie.md](docs/specificatie.md). Autoritatea: ce spune Liviu în sesiune, metodologia, apoi specificația (§0).
+- Temelia e metodologia FounderOS, [docs/FounderOS_structura framework v1.3.md](<docs/FounderOS_structura framework v1.3.md>); contractul e [docs/specificatie.md](docs/specificatie.md). Autoritatea: ce spune Liviu în sesiune, metodologia, apoi specificația (§0).
 - Numele canonice se iau din metodologie, întocmai, și în numele tehnice (§3): task, caz, proces, activitate, proiect, livrabil, organizație. Fără coduri de nivel și fără numele retrase (lista e în §3). Un nume canonic se schimbă doar când se schimbă metodologia.
 - Progresul se ține doar în [docs/progres.md](docs/progres.md); un rând se bifează când a trecut pe viu.
 - Ideile care schimbă specificația merg într-un rând în [docs/propuneri.md](docs/propuneri.md) și i se spun lui Liviu; nu se construiesc fără acordul lui.

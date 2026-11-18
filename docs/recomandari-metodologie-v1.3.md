@@ -9,6 +9,8 @@ scope: os/founderos
 
 Ce am observat construind founderOS pe [metodologia 1.2](<FounderOS_structura framework v1.2.md>) și ar putea intra în versiunea următoare. De dus Mădălinei; nu blochează nimic. Metodologia rămâne 1.2 până o schimbă ea și Liviu. Un rând pe recomandare: data, ce, de ce.
 
+**18 nov.: toate cele 13 recomandări au intrat în [metodologia 1.3](<FounderOS_structura framework v1.3.md>)**, aprobată (Liviu, 18 nov.), împreună cu ce a ieșit din [implementarea pe niveluri](implementare-pe-niveluri.md): responsabilii, elementele strategiei, ședința Jurnalului, cele trei feluri de agenți, cele trei straturi ale cunoașterii și nivelurile. Fișierul rămâne ca istorie.
+
 1. 11 nov.: „Sistem operațional” are două sensuri: definiția Organizației și unul dintre cele trei sisteme. De ce: același nume pentru întreg și pentru o parte a lui încurcă la citit și în numele tehnice. **Răspuns (Liviu, 17 nov.):** întregul se numește „Sistem Organizațional” (partea de sus, care le cuprinde pe toate), iar „Sistem Operațional” rămâne doar unul dintre cele trei sisteme.
 2. 11 nov.: Rolul, Procedura și Responsabilul sunt folosite, dar nu sunt definite. De ce: founderOS a trebuit să le dea un sens al lui (rolul ca post, titularul, procedura ca instrucțiunile unei activități).
 3. 11 nov.: Nu spune cine răspunde de un caz cap-coadă. De ce: activitățile au fiecare rolul lor, iar cazul ca întreg rămâne fără responsabil.

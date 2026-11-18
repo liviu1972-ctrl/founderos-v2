@@ -190,6 +190,31 @@ Schimbarea e tăiată în două tranșe (hotărârea lui Liviu, 17 nov.; §19, 2
   2. Hotărăște cu Mădălina numele canonic și scrie-l în chat, la sesiunea arhitectului.
   3. Scrie tot acolo numele aplicației, dacă îl schimbi.
 
+### Implementarea pe niveluri (18 nov., F9)
+
+Hotărârile lui Liviu din 18 nov.: [implementarea pe niveluri](implementare-pe-niveluri.md), Partea a V-a, și [metodologia 1.3](<FounderOS_structura framework v1.3.md>), aprobată; în specificație, §0, §2 (principiile 10 și 12), §3, §4, §6, §7, §8, §9, §13 (Pagina omului, nivelul arătat, contractul 1.8), §17 (F9, S51–S66), §19 (hotărârile 40–56), §20, §21 și §22 (nou). Ordinea e cea din F9. Totul e neconstruit.
+
+- [x] **Specificația, a cincea, pe metodologia 1.3** (18 nov.): bifat doar ca scrisă; trecerea pe viu e la rândurile de mai jos, cu S51–S66
+- [~] **Machetele Paginii omului și ale drumului pe niveluri** (`lucru/machete/h-drumul-pe-niveluri.html`, raportul 38a; în lucru la altă sesiune)
+- [ ] 👤 Macheta drumului pe niveluri, privită de Liviu, cu cele patru alegeri ale arhitectului de confirmat („Ce rulează singur”, taskul personal scris în organizația proiectului, calendarul ca placă, prima zi fără comutator). Pașii vin cu raportul 38a, de la sesiunea care face macheta
+- [ ] 👤 Materialele Mădălinei pentru metoda agentului Yobi, aduse de Liviu într-o discuție separată. Pașii:
+  1. Deschide `C:\dev\founderos-v2\docs\metoda-yobi.md` și citește locurile marcate `[de completat: …]`.
+  2. Cere-i Mădălinei o înregistrare în care parcurge un proces adevărat, scris deja de ea, pas cu pas, și răspunde pe rând la întrebările de acolo (secțiunea „Cum se completează”).
+  3. Pune transcrierea și materialele ei (șablonul jurnalului zilnic de activitate, o diagramă) într-un folder și scrie calea lui în chat, la sesiunea arhitectului.
+- [ ] **Metoda agentului Yobi completată** în `metoda-yobi.md`, din materialele Mădălinei, unită cu metodologia
+- [ ] **Pachetul `metoda`** (agentul Yobi), după rețeta `pachet-nou`, publicat; `loc-nou.js --fel organizatie` îl pune pornit, cu titular responsabilul organizației (§7)
+- [ ] **Instalarea pe un calculator gol**: rândul din lista 1, mai sus; fără ea, nivelul 1 nu se poate da unui client
+- [ ] **Nivelul 1, Pagina omului** (§13): aplicația pe locul personal, plăcile implicite, „Activitatea mea” adunată din organizații (`GET /server/activitate` lărgit la observații, livrabile, proiecte și schimbări), „Ce rulează singur”, calendarul, „Organizațiile mele”, „Task nou” cu zi și durată; taskul legat de proiectul unei organizații, scris acolo (S52, S54, S57)
+- [ ] **Nivelul 1, procesele gata făcute ale asistentului** (§8): dimineața și seara (WhatsApp), puse de onboarding, cu `citeste_din_afara: true` (S51, S53, S59)
+- [ ] **Nivelul 2, responsabilii** (§7): `responsabil` la organizație, macroproces, proces și strategie, cu urcarea; regula „cel mai apropiat responsabil” în aplicație și în „Activitatea mea” (S63)
+- [ ] **Nivelul 2, ședința Jurnalului** (§7, §13): starea `de_discutat`, ședința cu fișierul ei, `jurnal.js de-discutat` și `sedinta`, vederea „Ședința Jurnalului” cu ședințele trecute (S62)
+- [ ] **Nivelul 2, strategia și ce lipsește** (§7, §13): elementele strategiei, întrebarea la crearea proiectului, grupele „Fără strategie”, „Fără proiect”, „Fără macroproces”, proiectul fără strategie la „De lămurit” (S55, S64)
+- [ ] **Nivelul arătat discret** (§13): socotit din ce există, sub numele organizației și pe Pagina omului (S66)
+- [ ] **Contractul 1.8** (§13), cu exemplele și testul lui
+- [ ] **Nivelul 3, cine conduce schimbarea unui proces** (§7, punctul 6; §13): „Schimbă vorbind” și sesiunea pe proces, cu agentul rolului care răspunde de proces și cu agentul Yobi coleg; fără el, agentul Yobi (S56, S58)
+- [ ] **Cunoașterea procesului** (§8, §9): standardul dat de program odată cu rolul, și rulării autonome; ce învață rularea despre proces devine observație (S65)
+- [ ] **Organizația pe niveluri, cap-coadă pe fictiv**: S55, S60, S61
+
 ## Lista 2. Pachetele de roluri
 
 - [~] **`ssm-su`**, versiunea 3.0.0 (12 nov.: pe rețeta 1, trece `pachet.js verifica`, publicată ca tag `ssm-su-3.0.0`; locul de probă a trecut singur de la 2.0.0, cu `firma.md` neatins de loc înlocuit de `organizatia.md`), cu 27 de cărți. Probat pe viu: instalarea, pornirea, răspunsul din lege, aducerea la zi la pornirea sesiunii și, din 11 nov. seara, cartea venită schimbată de la sursă (mai jos).
@@ -588,6 +613,10 @@ Textele scoase din specificație la citirea critică din 12 nov. (pachetul 07b),
 
 - **Versiunea a doua** (10 nov., seara) adaugă ceasul (§8) și completările din [analiza tranziției](2026-11-10-analiza-tranzitiei-founderos-v2.md), făcută de un al doilea model: gazda și conturile execuțiilor autonome, limitele efective ale uneltelor, proveniența în memorie, sincronizarea și reluarea, migrarea completă.
 - **Versiunea a treia** (11 nov., seara) e rescrierea pe metodologie, „ca și cum metodologia ar fi fost de la început”. Vocabularul, structura unui loc, formatele muncii, hărțile de la pornire și migrarea sunt cele ale metodologiei; apare contractul pentru interfețe (§13). Memoria, sincronizarea, drepturile omului, ceasul cu frâna, biblioteca rolului, pachetele de roluri, cele trei hook-uri și „treaba e ancora” au rămas cum erau. Arhitectura din care a ieșit rescrierea, cu scenariile ei, e în [arhitectura pe metodologie](arhitectura-pe-metodologie.md).
+
+### §0: versiunea a cincea
+
+- **Versiunea a cincea** (18 nov.) așază specificația pe metodologia 1.3 și pe implementarea pe niveluri, din [implementarea pe niveluri](implementare-pe-niveluri.md) (Partea a V-a). Aduce responsabilul la fiecare element, regula „cel mai apropiat responsabil” și ședința Jurnalului, strategia cu elementele ei, „ce lipsește se vede și se cere”, agentul Yobi, agentul care rămâne al rolului, cunoașterea procesului în orice fel de lucru, Pagina omului, nivelul arătat și secțiunea nouă §22; faza F9, cu S51–S66, și hotărârile 40–56. Aproape totul e marcat „F9, neconstruit”.
 
 ### §1: de ce v2, pe larg
 
