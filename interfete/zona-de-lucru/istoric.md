@@ -1,5 +1,9 @@
 # Istoricul Zonei de lucru
 
+## 1.6.0, 18 nov. 2026
+
+Aceleași lățimi de pagină ca în founderOS (`comun.css`), mereu centrate: de citit 860 px; lista proceselor, pagina procesului și a cazului 1150 px. „Deschide separat”, în bara schemei, deschide schema procesului (`#/schema/proces/<id>`) sau a cazului (`#/schema/caz/<id>`, cu „aici e cazul” și drumul parcurs) într-o filă nouă, pe toată fereastra, fără meniu; se ține la zi cu recitirea paginii. Fila se deschide în browserul calculatorului, ca omul s-o mute pe alt ecran; cât e deschisă, în pagină schema stă strânsă într-un rând, cu „Arat-o și aici”, și se întoarce singură când fila se închide.
+
 ## 1.5.0, 18 nov. 2026
 
 Proba cap-coadă pe SalesONE (raportul 36a), pe contractul 1.7. Omul care lucrează doar în Zona de lucru (`aplicatie: zona-de-lucru`, Luciana și Oana) nu mai vede comutatorul spre founderOS și nici „Vezi în founderOS”. Din piesele comune: bifele la rând fără „conflict” cu tine însuți; la „Gata” pe o activitate dintr-un subproces, pagina spune unde merge cazul (înainte: „E ultima activitate”); schema cazului se derulează la noul loc după o mutare.

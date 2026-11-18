@@ -295,7 +295,7 @@
         if (!r.json.eroare && r.json.stare === 'lucreaza') return;
         clearInterval(o);
         pr.urmarite.delete(id);
-        incarcaPropuneri().then(() => { randeaza(); spune(r.json.stare === 'gata' ? 'Propunerea e pe schemă.' : 'Agentul n-a putut termina; vezi mesajul de sub schemă.'); });
+        incarcaPropuneri().then(() => { pr.lista.forEach((x) => anuntaSeparat(x.proces)); randeaza(); spune(r.json.stare === 'gata' ? 'Propunerea e pe schemă.' : 'Agentul n-a putut termina; vezi mesajul de sub schemă.'); });
       }).catch(() => {});
     }, 3000);
   }
@@ -313,7 +313,7 @@
     const corp = Object.assign({ text }, mea ? { propunere: mea.id } : pid && stare.idx.element(`proces:${pid}`) ? { proces: pid } : {}, ctx ? { loc: ctx.text } : {}, extra || {});
     return cere('POST', '/server/propunere', corp).then((r) => {
       if (r.json.eroare) { anunta(r.json.eroare.mesaj); return null; }
-      if (pid) pr.context[pid] = null;
+      if (pid) { pr.context[pid] = null; anuntaSeparat(pid, true); }
       stare.ciorna = false;
       if (!pid) pr.nou = r.json.propunere;
       urmaresteLucrarea(r.json.lucrare);
@@ -324,7 +324,7 @@
     const corp = prop.observatie ? { observatie: prop.observatie } : {};
     return cere('POST', `/server/propunere/${prop.id}/${ce}`, corp).then((r) => {
       if (r.json.eroare) { anunta(r.json.eroare.mesaj); return; }
-      if (prop.proces) { pr.context[prop.proces] = null; pr.arata[prop.proces] = null; }
+      if (prop.proces) { pr.context[prop.proces] = null; pr.arata[prop.proces] = null; anuntaSeparat(prop.proces, true); }
       sch.sertar = null; sch.ales = null;
       const nou = prop.nou;
       return incarca().then(incarcaPropuneri).then(() => {
@@ -375,28 +375,86 @@
     });
   }
 
+  // Schema deschisă separat (2.6.0): cât fila ei e deschisă, aici schema stă strânsă; locul arătat acolo („+”, o
+  // săgeată, „Schimbă aici”) ajunge în „Schimbă vorbind”. `deUrmarit` e schema paginii de acum, spusă la desenare.
+  let deUrmarit = null;
+  const cheiaSeparata = (pid) => VS.cheiaSchemei('proces', pid);
+  const anuntaSeparat = (pid, faraLoc) => { if (VS && pid) VS.spuneSchimbat(cheiaSeparata(pid), faraLoc); };
+  function loculAratatSeparat(pid, a) {
+    const x = document.querySelector('.sch-vorbeste textarea');
+    const scris = x ? x.value : '';
+    pr.context[pid] = { text: a.text, muchie: a.muchie || null };
+    randeaza();
+    const y = document.querySelector('.sch-vorbeste textarea');
+    if (y) { y.value = scris; y.focus(); y.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  }
+
   function schemaProcesului(p) {
     const d = desenul(p, tel() ? 'vert' : 'oriz');
     const v = d.v;
     const ist = pr.istoric[p.id];
     const real = !!stare.idx.element(`proces:${p.id}`);
+    const cheie = cheiaSeparata(p.id);
+    const poateCere = v.fel !== 'istoric' && !(v.prop && v.prop.observatie);
+    deUrmarit = { cheie, laArata: poateCere ? (a) => loculAratatSeparat(p.id, a) : null };
+    const strans = VS.eSeparata(cheie);
     const lam = VS.lamurit(p, d, 'Le lămurește cine poate schimba procesul, cu agentul („Schimbă vorbind”, sub schemă).');
     return [
       h('div', { clasa: 'sch-unelte' },
         lam.buton,
         real ? h('button', { clasa: 'buton linie', type: 'button', 'aria-pressed': String(!!ist), laclick: () => { pr.istoric[p.id] = ist ? null : { la: laInceputIstoric(p.id), date: null, dif: false }; sch.sertar = null; sch.ales = null; if (!ist) cereIstoricul(p.id); else randeaza(); } }, ic('history'), h('span', { text: 'Cum a fost' })) : null,
         v.fel !== 'istoric' ? aduSchema(p.id) : null,
-        h('button', { clasa: 'buton linie', type: 'button', laclick: () => scoateImaginea(p) }, ic('download'), h('span', { text: 'Scoate ca imagine' }))),
+        h('button', { clasa: 'buton linie', type: 'button', laclick: () => scoateImaginea(p) }, ic('download'), h('span', { text: 'Scoate ca imagine' })),
+        strans ? null : VS.butonSeparat(cheie, `#/schema/${p.id}`)),
       lam.zona,
       ist ? bannerIstoric(p, v, ist) : null,
       v.fel === 'propunere' ? bannerPropunere(p, v) : null,
       v.fel !== 'istoric' ? atasatele(p.id).filter((x) => x !== v.prop).map((x) => bannerAtasata(p, x)) : null,
       v.fel !== 'istoric' ? VS.randGoluri(d) : null,
-      h('div', { style: 'margin-top:var(--s-3)' }, VS.panza(p, d, { legenda: 'model', alteClicuri: clicPeSchema })),
-      dialogScoate(p) || sertarul(p, d),
+      strans ? VS.stransa(cheie, poateCere ? 'Aici rămân propunerea și „Schimbă vorbind”. În fereastra ei, un clic pe un „+”, pe o săgeată sau pe „Schimbă aici” alege locul despre care vorbești. Când o închizi, schema se întoarce aici.' : null)
+        : h('div', { style: 'margin-top:var(--s-3)' }, VS.panza(p, d, { legenda: 'model', alteClicuri: clicPeSchema })),
+      dialogScoate(p) || (strans ? null : sertarul(p, d)),
       ist && ist.dif ? listaSchimbarilor(p, ist) : null,
       v.fel !== 'istoric' && !(v.prop && v.prop.observatie) ? casetaVorbeste(p, v) : null,
     ];
+  }
+
+  // Schema în fila ei („Deschide separat”, 2.6.0): pe toată fereastra, fără meniu, doar de văzut. Arată ce arată și
+  // pagina procesului (modelul de acum sau propunerea omului, cu diferența) și se ține la zi cu recitirea; schimbarea
+  // („Schimbă vorbind”, „Păstrează”, „Renunță”) rămâne în pagina procesului, ca modelul să se schimbe dintr-un singur loc.
+  function schemaSeparata(id) {
+    const real = stare.idx.element(`proces:${id}`);
+    const ciorna = !real ? propunereaMea(id) : null;
+    const p = (ciorna ? idxCu(ciorna.elemente, [id]) : stare.idx).element(`proces:${id}`);
+    const inapoiLa = { href: `#/proces/${id}`, text: 'Înapoi în founderOS' };
+    if (!p || !VS) return [h('h1', { text: 'Procesul nu e aici' }), h('p', {}, h('a', { href: '#/operational', text: 'Sistemul Operațional' }))];
+    const v = vedereaSchemei(id);
+    const acum = v.fel === 'acum';
+    // locul se arată aici („+”, o săgeată, „Schimbă aici”) și ajunge în „Schimbă vorbind” din pagina procesului
+    const poateCere = !(v.prop && v.prop.observatie);
+    const ctxAles = pr.context[id];
+    const alege = (c) => {
+      pr.context[id] = c; sch.sertar = null; sch.ales = null;
+      VS.semnul({ text: c.text, muchie: c.muchie || null });
+      randeaza();
+      spune('Locul e ales. Scrie ce vrei acolo la „Schimbă vorbind”, în founderOS.');
+    };
+    const d = VS.desenul(p, tel() ? 'vert' : 'oriz', { v, arata: poateCere, manere: poateCere, locAles: ctxAles && ctxAles.muchie ? ctxAles.muchie : null,
+      marci: acum ? L.marciProcesului(stare.inst, id) : {}, obs: acum ? L.observatiiPeActivitati(stare.idx, id) : {} });
+    const prop = v.fel === 'propunere' ? v.prop : null;
+    const schimbaAici = (titlu) => (poateCere ? h('button', { clasa: 'buton', type: 'button', laclick: () => alege({ text: `cutia „${titlu}”`, muchie: null }) }, ic('message-circle'), h('span', { text: 'Schimbă aici' })) : null);
+    return VS.separat(p, d, {
+      cheie: cheiaSeparata(id),
+      // pagina procesului a schimbat ceva (o cerere trimisă, o propunere scrisă, păstrată sau lăsată)
+      laSchimbat: () => { pr.context[id] = null; incarcaPropuneri().then(() => incarca()).then(() => randeaza()); },
+      titlu: ciorna ? `Ciornă: ${p.titlu}` : p.titlu, sub: stare.inst.loc.nume, inapoi: inapoiLa,
+      nota: prop ? [h('b', { text: prop.stare === 'lucreaza' ? 'Agentul lucrează la propunere… ' : prop.observatie ? `Se vede propunerea lui ${L.numeActor(stare.idx, prop.de)}. ` : 'Se vede propunerea ta. ' }), `${randulSchimbarii(v)} Ce apare e verde, ce dispare e tăiat. O păstrezi sau renunți la ea în founderOS.`] : null,
+      unelte: h('button', { clasa: 'buton linie', type: 'button', laclick: () => scoateImaginea(p) }, ic('download'), h('span', { text: 'Scoate ca imagine' })),
+      inPlus: dialogScoate(p),
+      nota2: ctxAles ? [h('b', { text: 'Loc ales: ' }), `${ctxAles.text}. Scrie ce vrei acolo la „Schimbă vorbind”, în founderOS.`] : null,
+      panza: { legenda: 'model', alteClicuri: (t, pp, dd) => (poateCere && (t.dataset.maner || t.dataset.muchie) ? clicPeSchema(t, pp, dd, alege) : false) },
+      sertar: { subsol: (fel, titlu) => (fel === 'gol' ? null : schimbaAici(titlu)) },
+    });
   }
 
   // ---------- „Cum a fost” ----------
@@ -520,10 +578,10 @@
 
   // Clicurile de pe schemă care țin de schimbarea modelului (restul le ia `schema-vedere.js`): „arătând” (2.3.0, locul
   // dintre două cutii sau o săgeată; cererea omului pleacă la agent cu el), semnul „nou”/„schimbat”, observațiile.
-  function clicPeSchema(t, p, d) {
+  function clicPeSchema(t, p, d, alegeAltfel) {
     const N = d.g.N;
     const nume = (id) => { const n = N[id]; if (!n) return id; return n.fel === 'decizie' ? `decizia „${n.titlu}”` : n.fel === 'start' ? 'început' : n.fel === 'sfarsit' ? `sfârșitul „${n.titlu}”` : `„${n.titlu}”`; };
-    const alege = (c) => { pr.context[p.id] = c; sch.sertar = null; randeaza(); setTimeout(() => { const x = document.querySelector('.sch-vorbeste textarea'); if (x) { x.focus(); x.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }, 30); };
+    const alege = alegeAltfel || ((c) => { pr.context[p.id] = c; sch.sertar = null; randeaza(); setTimeout(() => { const x = document.querySelector('.sch-vorbeste textarea'); if (x) { x.focus(); x.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }, 30); });
     if (t.dataset.maner) { const l = d.L.locuri[Number(t.dataset.maner)]; if (l) alege({ text: `între ${nume(l.de)} și ${nume(l.la)}`, muchie: `${l.de}>${l.la}` }); return true; }
     if (t.dataset.muchie) {
       const [de, la] = t.dataset.muchie.split('>');
@@ -1283,12 +1341,14 @@
     const q = P.cautarea.text;
     P.meniul(q ? null : CAPITOL[p[0]] || 'acasa');
     let continut;
+    deUrmarit = null;
     try {
       if (q) continut = cautare(q);
       else {
         switch (p[0]) {
           case 'operational': continut = operational(); break;
           case 'proces': continut = proces(p[1]); break;
+          case 'schema': continut = schemaSeparata(p[1]); break;
           case 'activitate': continut = activitate(p[1], p[2]); break;
           case 'crestere': continut = crestere(); break;
           case 'proiect': continut = proiect(p[1]); break;
@@ -1304,7 +1364,14 @@
         }
       }
     } catch (e) { continut = h('p', { clasa: 'atentie-text', text: `Pagina nu s-a putut arăta: ${e.message}` }); }
+    // schema paginii de acum, pentru legătura cu fila ei separată (sau niciuna)
+    if (VS) VS.urmareste(deUrmarit ? deUrmarit.cheie : null, deUrmarit ? deUrmarit.laArata : null);
     goleste(app);
+    // lățimea paginii (comun.css): listele capitolelor sunt mai late decât paginile de citit
+    // (și pagina procesului, ca titlul să nu se mute când omul trece de la „Listă” la „Schemă”)
+    app.dataset.lat = !q && ['operational', 'proces', 'crestere', 'roluri', 'jurnal'].includes(p[0]) ? 'lista' : 'citit';
+    // schema în fila ei: fără meniu, pe toată fereastra
+    document.body.classList.toggle('dezlipit', !q && p[0] === 'schema');
     // o trecere scurtă doar când se schimbă pagina, nu la recitirea de la 30 de secunde
     const noua = pagina.ultima !== location.hash + q;
     pagina.ultima = location.hash + q;
@@ -1318,13 +1385,22 @@
   }
 
   // Capitolul din meniu al fiecărei pagini (o pagină dinăuntru ține de capitolul ei).
-  const CAPITOL = { operational: 'operational', proces: 'operational', activitate: 'operational', crestere: 'crestere', proiect: 'crestere', 'proiect-nou': 'crestere', livrabil: 'crestere', inchide: 'crestere', roluri: 'roluri', rol: 'roluri', jurnal: 'jurnal', observatie: 'jurnal' };
+  const CAPITOL = { operational: 'operational', proces: 'operational', schema: 'operational', activitate: 'operational', crestere: 'crestere', proiect: 'crestere', 'proiect-nou': 'crestere', livrabil: 'crestere', inchide: 'crestere', roluri: 'roluri', rol: 'roluri', jurnal: 'jurnal', observatie: 'jurnal' };
 
   window.addEventListener('hashchange', () => {
     stare.ciorna = false; anunta(null); randeaza(); window.scrollTo(0, 0);
     // propunerile se recitesc la intrarea pe un proces, pe o observație sau în Sistemul Operațional (2.3.0)
-    if (/^#\/(proces|observatie|operational)/.test(location.hash)) incarcaPropuneri().then(() => randeaza());
+    if (/^#\/(proces|schema|observatie|operational)/.test(location.hash)) incarcaPropuneri().then(() => randeaza());
   });
+  // fila schemei n-are meniu nici cât se încarcă
+  if (/^#\/schema\//.test(location.hash)) document.body.classList.add('dezlipit');
+  // Fila schemei se ține la zi și cu propunerea: omul vorbește cu agentul în altă filă, iar aici apare ce s-a schimbat.
+  // Când propunerea s-a schimbat (scrisă, păstrată, lăsată), se recitește și modelul.
+  setInterval(() => {
+    if (!/^#\/schema\//.test(location.hash) || document.hidden || !stare.inst) return;
+    const inainte = JSON.stringify(pr.lista);
+    incarcaPropuneri().then(() => { if (JSON.stringify(pr.lista) !== inainte) incarca().then(() => randeaza()); });
+  }, 5000);
   // 1.7: cine lucrează doar în Zona de lucru (`om.aplicatie`) ajunge acolo, nu în founderOS (36a: Luciana, cu `/`
   // tastat, vedea toată aplicația founderOS)
   P.porneste('founderOS', () => {

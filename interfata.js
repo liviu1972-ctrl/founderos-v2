@@ -82,7 +82,8 @@ async function porneste(a, { deschide = deschideBrowser, scrie = (t) => process.
   const port = a.port ?? S.PORT; // 0: un port liber, dat de sistem (testele); raportul 20: „|| ” îl făcea 3230
   const tokenOprire = require('crypto').randomBytes(24).toString('hex');
   let curataDupa = () => {};
-  const serv = S.creeazaServer({ loc, port, tokenOprire, laOprire: () => { curataDupa(); if (!a.faraIesire) process.exit(0); } });
+  // `deschide`: și pentru schema în fila ei, deschisă din pagină în browserul calculatorului
+  const serv = S.creeazaServer({ loc, port, tokenOprire, deschide, laOprire: () => { curataDupa(); if (!a.faraIesire) process.exit(0); } });
   let url;
   try { url = await serv.porneste(); } catch (e) {
     if (e.code !== 'EADDRINUSE') throw e;

@@ -14,7 +14,7 @@
   const ultima = { pagina: null };
   const ZI = 86400000;
   // schema procesului, aceeași ca în founderOS, doar de citit (fără pagina rolului: Zona n-o are)
-  const VS = window.VedereSchema ? window.VedereSchema(P, { randeaza: () => randeaza(), hrefRol: null }) : null;
+  const VS = window.VedereSchema ? window.VedereSchema(P, { randeaza: () => randeaza(), hrefRol: null, aplicatie: 'zona' }) : null;
   // trimiterile în founderOS, aplicația soră de pe același server
   const inFounderos = (hash) => `/${hash}`;
 
@@ -244,7 +244,7 @@
   const vederea = () => (stare.inst.om.vedereProces === 'schema' && VS ? 'schema' : 'lista');
 
   // Schema procesului, doar de citit; la un caz, cu locul lui și drumul parcurs până acolo (raportul 35a).
-  function schema(p, c) {
+  function desenulSchemei(p, c) {
     const idx = stare.idx;
     let caz = null;
     if (c) {
@@ -254,18 +254,42 @@
         : c.campuri.continuaIn && c.campuri.continuaIn.proces ? String(c.campuri.continuaIn.proces).replace(/^proces:/, '') : null;
       caz = { stari, sfarsit: c.campuri.sfarsit || null, trimis, inchis: c.stare !== 'deschis' };
     }
-    const d = VS.desenul(p, VS.tel() ? 'vert' : 'oriz', { caz });
+    return VS.desenul(p, VS.tel() ? 'vert' : 'oriz', { caz });
+  }
+  // schimbarea modelului rămâne în founderOS: de aici, doar trimiterea acolo
+  // 1.7: cine lucrează doar în Zona de lucru n-are founderOS, deci nici trimiterea
+  const vezi = (hash) => (L.areFounderos(stare.inst) ? h('a', { clasa: 'buton linie', href: inFounderos(hash) }, ic('workflow'), h('span', { text: 'Vezi în founderOS' })) : null);
+  const subsolSertar = (p) => (fel, titlu, a) => (a ? vezi(`#/activitate/${a.cheie.slice('activitate:'.length)}`) : fel === 'gol' ? null : vezi(`#/proces/${p.id}`));
+  // schema paginii de acum, pentru legătura cu fila ei separată (1.6.0): cât fila e deschisă, aici schema stă strânsă
+  let deUrmarit = null;
+  const cheiaSeparata = (p, c) => (c ? VS.cheiaSchemei('caz', c.id) : VS.cheiaSchemei('proces', p.id));
+  function schema(p, c) {
+    const d = desenulSchemei(p, c);
     const lam = VS.lamurit(p, d, 'Le lămurește cine poate schimba procesul, în founderOS.');
-    // schimbarea modelului rămâne în founderOS: de aici, doar trimiterea acolo
-    // 1.7: cine lucrează doar în Zona de lucru n-are founderOS, deci nici trimiterea
-    const vezi = (hash) => L.areFounderos(stare.inst) ? h('a', { clasa: 'buton linie', href: inFounderos(hash) }, ic('workflow'), h('span', { text: 'Vezi în founderOS' })) : null;
+    const cheie = cheiaSeparata(p, c);
+    deUrmarit = cheie;
+    const strans = VS.eSeparata(cheie);
     return [
-      h('div', { clasa: 'sch-unelte' }, lam.buton, vezi(`#/proces/${p.id}`)),
+      h('div', { clasa: 'sch-unelte' }, lam.buton, vezi(`#/proces/${p.id}`), strans ? null : VS.butonSeparat(cheie, c ? `#/schema/caz/${c.id}` : `#/schema/proces/${p.id}`)),
       lam.zona,
       VS.randGoluri(d),
-      h('div', { style: 'margin-top:var(--s-3)' }, VS.panza(p, d, { legenda: c ? 'caz' : null, cheie: c ? c.id : null })),
-      VS.sertar(p, d, { subsol: (fel, titlu, a) => (a ? vezi(`#/activitate/${a.cheie.slice('activitate:'.length)}`) : fel === 'gol' ? null : vezi(`#/proces/${p.id}`)) }),
+      strans ? VS.stransa(cheie) : h('div', { style: 'margin-top:var(--s-3)' }, VS.panza(p, d, { legenda: c ? 'caz' : null, cheie: c ? c.id : null })),
+      strans ? null : VS.sertar(p, d, { subsol: subsolSertar(p) }),
     ];
+  }
+  // Schema în fila ei („Deschide separat”, 1.6.0): pe toată fereastra, fără meniu; la un caz, cu locul lui, ținut la zi
+  // de recitirea paginii.
+  function schemaSeparata(fel, id) {
+    const c = fel === 'caz' ? stare.idx.element(`caz:${id}`) : null;
+    const p = stare.idx.element(`proces:${c ? c.campuri.proces : id}`);
+    if (!p || !VS || (fel === 'caz' && !c)) return [h('h1', { text: fel === 'caz' ? 'Cazul nu e aici' : 'Procesul nu e aici' }), h('p', {}, h('a', { href: '#/procese', text: 'Procesele' }))];
+    return VS.separat(p, desenulSchemei(p, c), {
+      cheie: cheiaSeparata(p, c),
+      fel: c ? 'caz' : 'proces', titlu: c ? c.titlu : p.titlu, sub: c ? `în „${p.titlu}”` : stare.inst.loc.nume,
+      inapoi: { href: c ? `#/caz/${c.id}` : `#/proces/${p.id}`, text: 'Înapoi în Zona de lucru' },
+      panza: { legenda: c ? 'caz' : null, cheie: c ? c.id : null },
+      sertar: { subsol: subsolSertar(p) },
+    });
   }
 
   // Drumul cazului ca listă: activitățile în ordine, cu starea lor în caz.
@@ -381,6 +405,7 @@
     const p = (location.hash.slice(1) || '/').split('/').filter(Boolean);
     const q = P.cautarea.text;
     let continut;
+    deUrmarit = null;
     try {
       if (q) continut = P.rezultate(q, hrefCautare);
       else {
@@ -389,18 +414,25 @@
           case 'procese': continut = procese(); break;
           case 'proces': continut = proces(p[1]); break;
           case 'caz': continut = caz(p[1]); break;
+          case 'schema': continut = schemaSeparata(p[1], p[2]); break;
           default: continut = taskurile();
         }
       }
     } catch (e) { continut = h('p', { clasa: 'atentie-text', text: `Pagina nu s-a putut arăta: ${e.message}` }); }
+    if (VS) VS.urmareste(deUrmarit, null);
     goleste(app);
+    // lățimea paginii (comun.css): lista proceselor e mai lată decât paginile de citit
+    // (și paginile procesului și cazului, ca titlul să nu se mute când omul trece de la „Listă” la „Schemă”)
+    app.dataset.lat = !q && ['procese', 'proces', 'caz'].includes(p[0]) ? 'lista' : 'citit';
+    // schema în fila ei: fără meniu, pe toată fereastra
+    document.body.classList.toggle('dezlipit', !q && p[0] === 'schema');
     // o trecere scurtă doar când se schimbă pagina, nu la recitirea de la 30 de secunde
     const noua = ultima.pagina !== location.hash + q;
     ultima.pagina = location.hash + q;
     adauga(app, h('div', { clasa: `pagina${noua ? ' intra' : ''}` }, continut));
     if (stare.inst.erori.length) app.appendChild(h('details', { clasa: 'lacerere' }, h('summary', { clasa: 'mic', text: `Fișiere pe care programul nu le-a putut citi: ${stare.inst.erori.length}` }), h('ul', {}, stare.inst.erori.map((x) => h('li', { clasa: 'mic', text: `${x.cale}: ${x.mesaj}` })))));
     // rama (comun.js): capitolul de acum, omul jos, comutatorul spre founderOS (la un proces sau caz, pe procesul lui)
-    P.meniul(q ? null : ['procese', 'proces', 'caz'].includes(p[0]) ? 'procese' : 'taskuri');
+    P.meniul(q ? null : ['procese', 'proces', 'caz', 'schema'].includes(p[0]) ? 'procese' : 'taskuri');
     P.omulJos([]);
     const pid = p[0] === 'proces' ? p[1] : p[0] === 'caz' && stare.idx.element(`caz:${p[1]}`) ? stare.idx.element(`caz:${p[1]}`).campuri.proces : null;
     P.comutator('zona', pid && stare.idx.element(`proces:${pid}`) ? `#/proces/${pid}` : null);
@@ -409,5 +441,7 @@
   // o pagină nouă începe sus; și după ce s-a așezat (raportul 30a: după „Închide taskul”, cazul rămânea derulat)
   const sus = () => window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   window.addEventListener('hashchange', () => { stare.ciorna = false; anunta(null); randeaza(); sus(); requestAnimationFrame(sus); });
+  // fila schemei n-are meniu nici cât se încarcă
+  if (/^#\/schema\//.test(location.hash)) document.body.classList.add('dezlipit');
   P.porneste('Zona de lucru');
 }());

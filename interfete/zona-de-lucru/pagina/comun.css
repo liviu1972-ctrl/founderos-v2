@@ -135,7 +135,26 @@ a:hover { color: var(--accent-tare); }
 .panou-eu hr { border: 0; border-top: 1px solid var(--linie); margin: var(--s-1) 0; }
 
 .continut { min-width: 0; padding: var(--s-6) var(--s-8) var(--s-9); }
+/* două lățimi, alese de pagină și mereu centrate (18 nov.): de citit (860) și lată (data-lat="lista", 1150: listele
+   capitolelor și paginile cu schemă). Schema întreagă, pe toată fereastra, are fila ei („Deschide separat”). */
 #app { max-width: 860px; margin: 0 auto; }
+#app[data-lat="lista"], #app:has(.sch-panza) { max-width: 1150px; }
+/* fila schemei: fără meniu, pe toată fereastra */
+body.dezlipit .aplicatie { display: block; background: none; }
+body.dezlipit .lateral, body.dezlipit .anunt { display: none; }
+body.dezlipit .continut { padding: var(--s-3) var(--s-4) var(--s-3); }
+body.dezlipit #app { max-width: none; }
+.sch-bara-separat { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-4); margin-bottom: var(--s-3); }
+.sch-bara-separat .cine { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-width: 0; }
+.sch-bara-separat .cine b { font-size: var(--t-mare); font-weight: 680; letter-spacing: -.015em; }
+.sch-bara-separat .sch-unelte { margin: 0; }
+/* în pagină, cât schema e deschisă separat: un rând în locul ei */
+.sch-stransa { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); padding: 14px 18px; margin-top: var(--s-3); background: var(--foaie); border: 1px dashed var(--linie-tare); border-radius: var(--r-mare); color: var(--sters); }
+.sch-stransa b { display: block; color: var(--text); font-weight: 650; }
+.sch-stransa .sub { display: block; font-size: var(--t-sub); }
+.sch-stransa > .iconita { width: 22px; height: 22px; }
+.sch-nota-separat { margin: 0 0 var(--s-2); font-size: var(--t-sub); color: var(--sters); }
+.sch-nota-separat b { color: var(--text); }
 .pagina.intra { animation: intra .22s var(--curba); }
 @keyframes intra { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes apare { from { opacity: 0; transform: translateY(4px) scale(.99); } to { opacity: 1; transform: none; } }
@@ -313,7 +332,7 @@ pre { white-space: pre-wrap; word-break: break-word; font: 13.5px/1.5 ui-monospa
 .decopiat { display: flex; gap: var(--s-2); align-items: flex-start; background: var(--zona); border: 1px solid var(--linie); border-radius: 10px; padding: 10px 12px; margin: 6px 0; }
 .decopiat pre { flex: 1; }
 .decopiat .copiaza { padding: 0 4px; font-size: var(--t-mic); }
-#tip { position: absolute; z-index: 40; background: #1c211f; color: #f1f3f2; font-size: var(--t-mic); line-height: 1.45; padding: 8px 12px; border-radius: 10px; box-shadow: var(--umbra-panou); pointer-events: none; opacity: 0; transform: translateY(2px); transition: opacity .12s, transform .12s; }
+#tip { position: absolute; top: 0; left: 0; z-index: 40; background: #1c211f; color: #f1f3f2; font-size: var(--t-mic); line-height: 1.45; padding: 8px 12px; border-radius: 10px; box-shadow: var(--umbra-panou); pointer-events: none; opacity: 0; transform: translateY(2px); transition: opacity .12s, transform .12s; }
 #tip.vizibil { opacity: 1; transform: none; }
 #spune { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(16px); background: #1c211f; color: #f1f3f2; font-size: var(--t-sub); font-weight: 500; padding: 12px 20px; border-radius: 14px; box-shadow: var(--umbra-panou); opacity: 0; transition: opacity .2s, transform .25s var(--curba); pointer-events: none; max-width: calc(100% - 32px); z-index: 30; }
 #spune.vizibil { opacity: 1; transform: translateX(-50%); }

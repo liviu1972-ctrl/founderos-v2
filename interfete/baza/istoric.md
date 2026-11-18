@@ -1,5 +1,11 @@
 # Istoricul interfeței de bază
 
+## 2.6.0, 18 nov. 2026
+
+Lățimile paginii pe desktop și schema în fila ei (hotărârea lui Liviu, 18 nov.). Două lățimi, mereu centrate (`comun.css`): paginile de citit rămân la 860 px; listele capitolelor (Sistemul Operațional, Sistemul de Creștere, Rolurile, Jurnalul Operațional) și pagina procesului au 1150 px, cu schema în cadrul ei. „Deschide separat”, în bara schemei, deschide schema într-o filă nouă (`#/schema/<proces>`), pe toată fereastra, fără meniu: clicul pe o cutie deschide același sertar, propunerea omului se vede desenată, iar fila se ține singură la zi (recitirea paginii și, la 5 secunde, propunerile), deci poate sta pe al doilea monitor cât omul vorbește cu agentul. Schimbarea modelului („Schimbă vorbind”, „Păstrează”, „Renunță”) rămâne în pagina procesului. Piesele sunt comune (`butonSeparat`, `separat` și `plin` în `schema-vedere.js`).
+
+Fila se deschide în browserul calculatorului, nu în cel în care stă aplicația (serverul o deschide, cu deschizătorul de la pornire), ca omul s-o mute pe alt ecran; dacă serverul nu poate, pagina deschide o filă nouă. Fiind browsere diferite, cele două își vorbesc prin server (`/server/schema-separata`, stare doar în memorie): fila dă semn la 2 secunde. Cât e deschisă, în pagina procesului schema stă strânsă într-un rând („Schema e deschisă separat”, cu „Arat-o și aici”) și se întoarce singură când fila se închide. Un clic în fila separată pe un „+”, pe o săgeată sau pe „Schimbă aici” pune locul în „Schimbă vorbind” din pagină; când pagina trimite cererea, păstrează sau renunță, fila se desenează din nou pe loc.
+
 ## 2.5.0, 18 nov. 2026
 
 Proba cap-coadă pe SalesONE (raportul 36a), pe contractul 1.7. Comutatorul nu se arată omului care lucrează doar în Zona de lucru (`om.aplicatie`). Două bife la rând (sau o bifă și „Gata”) nu mai dau „conflict” omului cu el însuși: scrierile pe același element pleacă una după alta, iar versiunea depășită chiar de el pleacă la zi (`versiuneaDeTrimis`, `tineMinteScrierea` în `logica.js`). Unde merge cazul după un task dintr-un subproces se spune ca motorul (următoarea din subproces, „apoi” sau activitatea de după locul lui), nu „E ultima activitate”. Schema unui caz se derulează la noul loc după ce cazul s-a mutat (`Schema.loculCazului`).

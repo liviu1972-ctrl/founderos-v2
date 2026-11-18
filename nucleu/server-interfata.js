@@ -48,6 +48,8 @@ const IMAGINE_MAX = 12 * 1024 * 1024;
 const FISIER_MAX = 16 * 1024 * 1024;
 const CAMPURI_AUTOR = ['de', 'sesiune', 'rol', 'client'];
 // Codul HTTP al fiecărui cod de eroare al contractului; corpul rămâne forma contractului.
+// o filă separată a schemei e „deschisă” cât a dat semn în ultimele secunde (dă unul la 2 secunde)
+const SEPARAT_VIE_MS = 7000;
 const HTTP = { validare: 400, interzis: 403, inexistent: 404, conflict: 409, indisponibil: 503 };
 const POLITICA = "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 
@@ -61,7 +63,7 @@ const eroare = (cod, mesaj, camp = null) => ({ eroare: { cod, mesaj, camp, actua
 // Comanda cu care omul deschide sesiunea în loc: merge și în PowerShell, și în Bash.
 const comandaChat = (loc) => `cd "${loc}"; claude`;
 
-function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claudeExe = null, laOprire = null }) {
+function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claudeExe = null, laOprire = null, deschide = null }) {
   loc = fs.realpathSync(loc);
   if (!fs.existsSync(path.join(loc, 'loc.yaml'))) throw new Error(`${loc} nu e un loc founderOS (lipsește loc.yaml).`);
   const interfata = I.aLocului(loc);
@@ -76,6 +78,8 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
   const autor = { de: `om:${eu}`, client: `interfata:${interfata.id}` };
   const cheie = crypto.randomBytes(32).toString('hex');
   const id = amprenta(loc);
+  // schemele deschise în fila lor (vezi /server/schema-separata): doar în memorie, cât merge serverul
+  const separate = new Map();
 
   const gazde = () => new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
   const origini = () => new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`]);
@@ -220,6 +224,42 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
         if (e.http) throw e;
         return trimite(res, HTTP[e.cod] || 400, eroare(e.cod || 'validare', e.message, e.camp || null));
       }
+    }
+    // Schema în fila ei („Deschide separat”, 18 nov.): fila se deschide în browserul calculatorului, nu în cel în care
+    // stă aplicația, ca omul s-o mute pe alt ecran; fiind browsere diferite, cele două file își vorbesc prin server.
+    // Starea e doar în memorie: cine e deschisă (un semn la 2 secunde), locul arătat acolo, „s-a schimbat ceva”.
+    if (p.startsWith('/server/schema-separata')) {
+      const acum = Date.now();
+      const stareaEi = (k) => { if (!separate.has(k)) separate.set(k, { vazut: 0, arata: null, nr: 0, schimbat: 0 }); return separate.get(k); };
+      const cheieBuna = (k) => typeof k === 'string' && /^(founderos|zona):(proces|caz):[a-z0-9-]{1,120}$/.test(k);
+      if (req.method === 'GET' && p === '/server/schema-separata') {
+        const k = url.searchParams.get('cheie');
+        if (!cheieBuna(k)) return trimite(res, 400, eroare('validare', '„cheie” e aplicația, felul și id-ul schemei.', 'cheie'));
+        const s = stareaEi(k);
+        return trimite(res, 200, { deschisa: acum - s.vazut < SEPARAT_VIE_MS, arata: s.arata });
+      }
+      if (req.method !== 'POST') return trimite(res, 404, eroare('inexistent', 'Nu există.'));
+      const c = await corp(req);
+      if (!c || typeof c !== 'object' || Array.isArray(c) || !cheieBuna(c.cheie)) return trimite(res, 400, eroare('validare', '„cheie” e aplicația, felul și id-ul schemei.', 'cheie'));
+      const s = stareaEi(c.cheie);
+      if (p === '/server/schema-separata/deschide') {
+        if (typeof c.adresa !== 'string' || !/^\/(zona\/)?#\/schema\/[a-z0-9/-]{1,160}$/.test(c.adresa)) return trimite(res, 400, eroare('validare', '„adresa” e adresa schemei din aplicație.', 'adresa'));
+        if (!deschide) return trimite(res, 503, eroare('indisponibil', 'Serverul nu poate deschide browserul calculatorului.'));
+        try { await deschide(`http://127.0.0.1:${port}${c.adresa}`); } catch (e) { return trimite(res, 503, eroare('indisponibil', e.message)); }
+        return trimite(res, 200, { deschisa: true });
+      }
+      // fila separată: „sunt deschisă”, cu locul arătat acolo, când omul a apăsat pe ceva; `inchisa` la plecare
+      if (p === '/server/schema-separata/semn') {
+        s.vazut = c.inchisa ? 0 : acum;
+        if (c.arata && typeof c.arata === 'object' && typeof c.arata.text === 'string') {
+          s.nr += 1;
+          s.arata = { nr: s.nr, text: c.arata.text.slice(0, 300), muchie: typeof c.arata.muchie === 'string' ? c.arata.muchie.slice(0, 200) : null };
+        }
+        return trimite(res, 200, { schimbat: s.schimbat });
+      }
+      // pagina procesului: propunerea s-a schimbat (scrisă, păstrată, lăsată); fila separată se desenează din nou
+      if (p === '/server/schema-separata/schimbat') { s.schimbat += 1; if (c.faraLoc) s.arata = null; return trimite(res, 200, { schimbat: s.schimbat }); }
+      return trimite(res, 404, eroare('inexistent', 'Nu există.'));
     }
     // Recitirea (pachetul 17): aduce ce au trimis colegii și trimite ce s-a scris aici, fără să salveze lucrul altor
     // sesiuni (`cuSalvare: false`); cel mult o dată la 15 secunde.

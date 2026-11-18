@@ -330,3 +330,43 @@ test('o interfață declarată, dar neinstalată, sau care cere alt contract, nu
   scrie(loc, { 'interfata/pachet.yaml': 'id: tabla\nfel: interfata\nversiune: 0.1.0\ncontract: "2.0"\n' });
   assert.throws(() => S.creeazaServer({ loc, port: 0 }), /cere contractul 2\.0/);
 });
+
+// ---------- Schema în fila ei („Deschide separat”, 18 nov.) ----------
+
+test('schema separată: fila se deschide în browserul calculatorului, dă semn că e deschisă, trimite locul arătat și află că s-a schimbat ceva', async (t) => {
+  const { loc } = organizatie();
+  const deschise = [];
+  const f = await pornit(t, loc, { deschide: async (u) => { deschise.push(u); } });
+  const cheie = 'founderos:proces:oferta';
+  // înainte: nimic deschis
+  assert.deepStrictEqual((await f.cere(`/server/schema-separata?cheie=${cheie}`)).json, { deschisa: false, arata: null });
+  // deschiderea: doar adresa unei scheme din aplicație, pe acest server
+  const d = await f.cere('/server/schema-separata/deschide', 'POST', { cheie, adresa: '/#/schema/oferta' });
+  assert.strictEqual(d.cod, 200);
+  assert.deepStrictEqual(deschise, [`http://127.0.0.1:${f.s.port}/#/schema/oferta`]);
+  assert.strictEqual((await f.cere('/server/schema-separata/deschide', 'POST', { cheie, adresa: 'https://exemplu.ro/' })).cod, 400);
+  assert.strictEqual((await f.cere('/server/schema-separata/deschide', 'POST', { cheie: 'altceva', adresa: '/#/schema/oferta' })).cod, 400);
+  assert.strictEqual(deschise.length, 1, 'o adresă străină nu se deschide');
+  // semnul filei: e deschisă; cu un loc arătat, pagina procesului îl primește, numerotat
+  assert.deepStrictEqual((await f.cere('/server/schema-separata/semn', 'POST', { cheie })).json, { schimbat: 0 });
+  assert.strictEqual((await f.cere(`/server/schema-separata?cheie=${cheie}`)).json.deschisa, true);
+  await f.cere('/server/schema-separata/semn', 'POST', { cheie, arata: { text: 'între „Cotația” și „Oferta”', muchie: 'a:cotatie>a:oferta' } });
+  assert.deepStrictEqual((await f.cere(`/server/schema-separata?cheie=${cheie}`)).json.arata, { nr: 1, text: 'între „Cotația” și „Oferta”', muchie: 'a:cotatie>a:oferta' });
+  // pagina procesului spune că propunerea s-a schimbat; fila află la semnul următor
+  await f.cere('/server/schema-separata/schimbat', 'POST', { cheie, faraLoc: true });
+  assert.deepStrictEqual((await f.cere('/server/schema-separata/semn', 'POST', { cheie })).json, { schimbat: 1 });
+  assert.strictEqual((await f.cere(`/server/schema-separata?cheie=${cheie}`)).json.arata, null);
+  // fila închisă
+  await f.cere('/server/schema-separata/semn', 'POST', { cheie, inchisa: true });
+  assert.strictEqual((await f.cere(`/server/schema-separata?cheie=${cheie}`)).json.deschisa, false);
+  // fără cheia paginii, nimic
+  assert.strictEqual((await fetch(`${f.url}server/schema-separata?cheie=${cheie}`)).status, 403);
+});
+
+test('schema separată: un server fără deschizător de browser spune că nu poate, iar pagina deschide ea fila', async (t) => {
+  const { loc } = organizatie();
+  const f = await pornit(t, loc);
+  const r = await f.cere('/server/schema-separata/deschide', 'POST', { cheie: 'zona:caz:c-1', adresa: '/zona/#/schema/caz/c-1' });
+  assert.strictEqual(r.cod, 503);
+  assert.strictEqual(r.json.eroare.cod, 'indisponibil');
+});

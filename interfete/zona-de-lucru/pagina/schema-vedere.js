@@ -76,11 +76,14 @@
       const orient = d.L.orient;
       const { L: Lz, G } = d;
       // mărirea și derularea se țin pe proces; la un caz, pe caz (fiecare caz se deschide la locul lui)
-      const kz = `${p.id}:${orient}${d.caz && x.cheie ? `:${x.cheie}` : ''}`;
-      const lateDisp = Math.min(window.innerWidth - (tel() ? 34 : window.innerWidth > 900 ? 264 + 80 : 42), 2400);
-      const inaltDisp = Math.max(360, window.innerHeight - (tel() ? 160 : 250));
+      const kz = `${p.id}:${orient}${d.caz && x.cheie ? `:${x.cheie}` : ''}${x.plin ? ':plin' : ''}`;
+      // în pagină, schema stă în coloana ei (cel mult 1150 px, lângă meniu); în fila ei („Deschide separat”, x.plin),
+      // ia toată fereastra
+      const lateDisp = x.plin ? window.innerWidth - (tel() ? 18 : 34) : Math.min(window.innerWidth - (tel() ? 34 : window.innerWidth > 900 ? 264 + 80 : 42), 1150);
+      const inaltDisp = x.plin ? Math.max(300, window.innerHeight - (x.plin.ocupat || 170)) : Math.max(360, window.innerHeight - (tel() ? 160 : 250));
       const potrivit = Math.max(0.2, Math.min(1, (lateDisp - 2) / Lz.W, inaltDisp / Lz.H));
-      if (sch.zoom[kz] == null) sch.zoom[kz] = orient === 'vert' ? Math.min(1, (lateDisp - 2) / Lz.W) : Math.min(1, Math.max(0.6, Math.min(Lz.W > 2400 ? 0.76 : 1, inaltDisp / Lz.H)));
+      // în fila ei, schema pornește cât încape pe înălțime (fără plafonul de 76% al paginii)
+      if (sch.zoom[kz] == null) sch.zoom[kz] = orient === 'vert' ? Math.min(1, (lateDisp - 2) / Lz.W) : Math.min(1, Math.max(0.6, Math.min(Lz.W > 2400 && !x.plin ? 0.76 : 1, (inaltDisp - (x.plin ? 16 : 0)) / Lz.H)));
       const z = Math.round(sch.zoom[kz] * 100) / 100;
       const svg = inPagina(d.arbore);
       svg.setAttribute('width', String(Math.round(Lz.W * z)));
@@ -98,7 +101,7 @@
               : !b.afara && b.agent ? h('span', { clasa: 'ag' }, ic('bot'), `cu agentul ${b.agent}`) : null);
         }))) : null;
       const foaie = h('div', { clasa: 'sch-foaie', style: `width:${Math.round(Lz.W * z)}px;height:${Math.round(Lz.H * z)}px` }, capete, svg);
-      const mh = orient === 'vert' ? Math.min(Lz.H * z + 2, window.innerHeight * 0.72) : Math.min(Lz.H * z + 2, inaltDisp + 40);
+      const mh = x.plin ? inaltDisp : orient === 'vert' ? Math.min(Lz.H * z + 2, window.innerHeight * 0.72) : Math.min(Lz.H * z + 2, inaltDisp + 40);
       const derulare = h('div', { clasa: 'sch-derulare', style: `height:${Math.round(mh)}px` }, foaie);
       // derularea rămâne unde a lăsat-o omul când pagina se desenează din nou (desfacere, recitire); la un caz, doar cât
       // cazul stă pe loc: după ce s-a mutat (un task închis, o ieșire aleasă), schema merge la noul loc (36a)
@@ -280,6 +283,82 @@
       return null;
     }
 
-    return { sch, tel, masoara, multime, inPagina, vederi, desenul, panza, lamurit, randGoluri, clic, sertar };
+    // „Deschide separat” (18 nov.): schema într-o filă a ei, pe toată fereastra, fără meniu. Doar de văzut: se ține la
+    // zi cu recitirea paginii, deci poate sta lângă fila în care omul vorbește cu agentul; modelul se schimbă acolo.
+    // Fila se deschide în browserul calculatorului (serverul o deschide), nu în cel în care stă aplicația, ca omul s-o
+    // mute pe alt ecran. Fiind browsere diferite, cele două își vorbesc prin server (`/server/schema-separata`), cu
+    // cheia „aplicația:felul:id”: fila dă semn la 2 secunde, pagina întreabă la 2 secunde dacă fila e deschisă.
+    // Cât e deschisă, în pagină schema stă strânsă într-un rând, cu „Arat-o și aici”.
+    const sep = { stare: {}, aici: {}, asteptata: {}, urmarit: null, rol: null, schimbat: null, arataNr: {} };
+    const cheiaSchemei = (fel, id) => `${o.aplicatie || 'founderos'}:${fel}:${id}`;
+    const eSeparata = (cheie) => !sep.aici[cheie] && ((sep.stare[cheie] && sep.stare[cheie].deschisa) || Date.now() - (sep.asteptata[cheie] || 0) < 20000);
+    function deschideSeparat(cheie, hash) {
+      const inFilaNoua = () => window.open(hash, '_blank', 'noopener');
+      sep.aici[cheie] = false;
+      cere('POST', '/server/schema-separata/deschide', { cheie, adresa: `${location.pathname}${hash}` }).then((r) => {
+        if (r.json.eroare) inFilaNoua();
+        sep.asteptata[cheie] = Date.now();
+        sch.sertar = null; sch.ales = null;
+        o.randeaza();
+        spune(r.json.eroare ? 'Schema e într-o filă nouă.' : 'Schema s-a deschis în browserul calculatorului. O poți muta pe alt ecran.');
+      }).catch(inFilaNoua);
+    }
+    const butonSeparat = (cheie, hash) => h('button', { clasa: 'buton linie', type: 'button', 'data-tip': 'Schema într-o fereastră a ei, în browserul calculatorului, pe toată fereastra. Se ține singură la zi.', laclick: () => deschideSeparat(cheie, hash) }, ic('external-link'), h('span', { text: 'Deschide separat' }));
+    // rândul din locul schemei, cât e deschisă separat
+    const stransa = (cheie, text) => h('div', { clasa: 'sch-stransa' }, ic('external-link'),
+      h('div', { style: 'flex:1;min-width:200px' }, h('b', { text: 'Schema e deschisă separat' }), h('span', { clasa: 'sub', text: text || 'O vezi în fereastra ei. Când o închizi, schema se întoarce aici.' })),
+      h('button', { clasa: 'buton linie mic', type: 'button', laclick: () => { sep.aici[cheie] = true; o.randeaza(); } }, ic('eye'), h('span', { text: 'Arat-o și aici' })));
+    // Pagina spune, la fiecare desenare, ce schemă urmărește (sau niciuna); `laArata(loc)` primește locul arătat în fila separată.
+    function urmareste(cheie, laArata) {
+      const noua = !sep.urmarit || sep.urmarit.cheie !== cheie;
+      sep.urmarit = cheie ? { cheie, laArata } : null;
+      if (cheie && noua) intreaba();
+    }
+    function intreaba() {
+      const u = sep.urmarit;
+      if (!u) return;
+      cere('GET', `/server/schema-separata?cheie=${encodeURIComponent(u.cheie)}`).then((r) => {
+        if (r.json.eroare || sep.urmarit !== u && (!sep.urmarit || sep.urmarit.cheie !== u.cheie)) return;
+        const era = eSeparata(u.cheie);
+        sep.stare[u.cheie] = { deschisa: !!r.json.deschisa };
+        if (r.json.deschisa) sep.asteptata[u.cheie] = 0;
+        const a = r.json.arata;
+        const locNou = a && a.nr !== sep.arataNr[u.cheie];
+        if (a) sep.arataNr[u.cheie] = a.nr;
+        if (locNou && sep.urmarit.laArata) sep.urmarit.laArata(a);
+        else if (era !== eSeparata(u.cheie) && !stare.ciorna) o.randeaza();
+      }).catch(() => {});
+    }
+    // Fila separată: semnul ei, cu locul arătat când e cazul; răspunsul spune dacă s-a schimbat ceva în pagina procesului.
+    function semnul(arata, inchisa) {
+      if (!sep.rol) return Promise.resolve();
+      return cere('POST', '/server/schema-separata/semn', Object.assign({ cheie: sep.rol.cheie }, arata ? { arata } : {}, inchisa ? { inchisa: true } : {})).then((r) => {
+        if (r.json.eroare) return;
+        const s = r.json.schimbat;
+        if (sep.schimbat !== null && s !== sep.schimbat && sep.rol.laSchimbat) sep.rol.laSchimbat();
+        sep.schimbat = s;
+      }).catch(() => {});
+    }
+    const spuneSchimbat = (cheie, faraLoc) => cere('POST', '/server/schema-separata/schimbat', { cheie, faraLoc: !!faraLoc }).catch(() => {});
+    setInterval(() => { if (sep.rol) semnul(); else intreaba(); }, 2000);
+    window.addEventListener('pagehide', () => { if (sep.rol) semnul(null, true); });
+    // x: { fel ('proces' | 'caz'), titlu, sub (un rând mic, lângă titlu), inapoi: { href, text }, nota (ce se vede în plus,
+    //      de exemplu propunerea), unelte (butoane), inPlus (un dialog), panza: {…}, sertar: {…} }
+    //      cheie (a schemei, pentru legătura cu pagina), laSchimbat() (pagina procesului a schimbat ceva) }
+    function separat(p, d, x = {}) {
+      if (x.cheie && (!sep.rol || sep.rol.cheie !== x.cheie)) { sep.rol = { cheie: x.cheie, laSchimbat: x.laSchimbat }; sep.schimbat = null; semnul(); }
+      const nota = x.nota || x.nota2 ? h('p', { clasa: 'sch-nota-separat' }, x.nota2 || x.nota) : null;
+      const gol = randGoluri(d);
+      return [
+        h('header', { clasa: 'sch-bara-separat' },
+          h('div', { clasa: 'cine' }, h('span', { clasa: 'fel-element', text: x.fel || 'proces' }), h('b', { text: x.titlu || p.titlu }), x.sub ? h('span', { clasa: 'mic', text: x.sub }) : null),
+          h('div', { clasa: 'sch-unelte' }, x.unelte || null, x.inapoi ? h('a', { clasa: 'buton linie', href: x.inapoi.href }, ic('arrow-left'), h('span', { text: x.inapoi.text })) : null)),
+        nota, gol,
+        panza(p, d, Object.assign({}, x.panza, { plin: { ocupat: (tel() ? 168 : 152) +(nota ? 34 : 0) + (gol ? 34 : 0) } })),
+        x.inPlus || sertar(p, d, x.sertar || {}),
+      ];
+    }
+
+    return { sch, tel, masoara, multime, inPagina, vederi, desenul, panza, lamurit, randGoluri, clic, sertar, butonSeparat, separat, cheiaSchemei, eSeparata, stransa, urmareste, semnul, spuneSchimbat };
   };
 }(typeof self !== 'undefined' ? self : this));
