@@ -1,9 +1,9 @@
-// Contractul founderOS pentru interfețe, versiunea 1.3: forma datelor dintre program și orice interfață, vizuală sau nu.
+// Contractul founderOS pentru interfețe, versiunea 1.6: forma datelor dintre program și orice interfață, vizuală sau nu.
 // E sursa de adevăr. Regulile și operațiile, pe limba omului: README.md. Exemple complete: exemple.json.
 // Cheile sunt fără diacritice; textele de afișat vin gata scrise, în limba organizației (`loc.limba`).
 // Aceeași formă, ca date pe care programul le rulează fără compilator: verifica.js. Testul le ține la fel.
 
-export type VersiuneContract = '1.3';
+export type VersiuneContract = '1.7';
 /** ^[a-z0-9][a-z0-9-]{0,63}$: numele fișierului sau al folderului; stabil, nu depinde de titlu. */
 export type Id = string;
 /** ISO 8601, UTC: '2026-11-12T09:30:00Z'. */
@@ -69,12 +69,59 @@ export interface CampuriProces {
   rezultat: string | null;
   declansator: Declansator;
   gazda: string | null;                           // doar la declanșator automat: 'organizatie' sau id-ul unui om
+  sistemDeLucru: SistemDeLucru;                   // 1.4: unde se lucrează cazurile procesului (§7)
+  grup: 'founderos' | null;                       // 1.4: 'founderos' la un proces despre program; atunci părintele e organizația
+  cazuriDeschise: number | null;                  // 1.4: în baza, câte cazuri sunt deschise; la alt sistem null (legătura care citește: tranșa B)
+  dinAfara: DinAfara[];                           // 1.5: cei din afară pe care îi așteaptă procesul (clientul, furnizorul)
+  sfarsituri: Sfarsit[];                          // 1.5: sfârșiturile numite: cel cu rezultat și ieșirile fără rezultat
+  faze: Faza[];                                   // 1.5: grupuri de activități principale, la rând, cu nume („Descoperire”)
+  goluri: Gol[];                                  // 1.5: ce nu spune modelul, calculat de program (docs/schema-procesului.md, punctul 4)
+}
+
+/** 1.5: cineva din afara organizației, numit la proces (`din_afara`); poate lua o decizie sau poate fi așteptat. */
+export interface DinAfara {
+  id: Id;
+  titlu: string;
+}
+
+/** 1.5: un sfârșit al procesului. Cu `proces`, cazul se încheie aici și se deschide unul în procesul acela. */
+export interface Sfarsit {
+  id: Id;
+  titlu: string;                                  // „Contract semnat”, „Client pierdut”
+  fel: 'rezultat' | 'fara-rezultat';
+  proces: Cheie | null;                           // trimiterea la alt proces, când procesul e în instantaneu
+}
+
+/** 1.5: o fază: activități principale la rând, cu nume. Numele „fază”; „etapă” e a proiectului. */
+export interface Faza {
+  id: Id;
+  titlu: string;
+  activitati: Cheie[];                            // în ordinea procesului
+}
+
+/** 1.5: un gol al modelului. „opreste”: oprește lucrul unui caz; „lamurit”: de lămurit, la cerere. */
+/** 1.6: `nesigur`, ce a scris agentul ghicind (`nesigur` în fișierele procesului), cu întrebarea lui; pe schemă, tot „?”. */
+export type GravGol = 'opreste' | 'lamurit' | 'nesigur';
+export interface Gol {
+  grav: GravGol;
+  element: Cheie | null;                          // activitatea, subprocesul, rolul sau procesul la care stă
+  parte: 'decizie' | 'rol' | null;                // partea elementului: decizia activității, rolul
+  intrebare: string;                              // o singură întrebare, în cuvinte obișnuite
+}
+
+/** 1.4: sistemul de lucru al unui proces, la treapta „știe unde”. La baza: { id: 'baza', nume: 'Zona de lucru', adresa: null }. */
+export interface SistemDeLucru {
+  id: Id;                                         // 'baza' sau id-ul declarat în loc.yaml, la sisteme_de_lucru
+  nume: string;                                   // de afișat: „MiniCRM”
+  adresa: string | null;                          // unde se deschid cazurile procesului (pipeline-ul lui), dacă s-a spus
 }
 
 export interface CampuriSubproces {
   cand: string | null;                            // condiția, în cuvinte; programul nu o evaluează
   dupa: Cheie | null;                             // activitatea după care poate urma
   apoi: Cheie | null;                             // 1.3: după ultima lui activitate, ștafeta continuă de la această activitate a procesului; null: de după `dupa`
+  rezultat: string | null;                        // 1.5: rezultatul lui intermediar; responsabilul (un rol) e în `responsabil`
+  eticheta: string | null;                        // 1.5: textul scurt de pe săgeată
 }
 
 export type FelDeLucru = 'manual' | 'asistat' | 'autonom';
@@ -88,6 +135,33 @@ export interface CampuriActivitate {
   unelte: string[];                               // la autonom: acțiunile permise
   citesteDinAfara: boolean;
   termenZile: number | null;
+  asteapta: Id | null;                            // 1.5: pe cine din afară așteaptă (id din `dinAfara` al procesului)
+  decizie: Decizie | null;                        // 1.5: decizia de la sfârșitul activității
+  pasiProcedurii: PasProcedura[];                 // 1.5: procedura împărțită pe pași („### 1. …”), cu numărul pasului
+}
+
+/** 1.5: decizia unei activități. Programul nu evaluează condiții: cine închide taskul alege ieșirea (`task.incheie`, `iesire`). */
+export interface Decizie {
+  intrebare: string | null;
+  ia: Id | null;                                  // un rol sau cineva din afară; null: rolul activității
+  iaDinAfara: boolean;
+  iesiri: Iesire[];
+}
+
+/** 1.5: o ieșire: mai departe, la un subproces, la un sfârșit sau la alt proces. */
+export interface Iesire {
+  eticheta: string;
+  duce: 'mai-departe' | 'subproces' | 'sfarsit' | 'proces' | null;   // null: scrisă greșit (apare la goluri)
+  subproces: Cheie | null;
+  sfarsit: Id | null;
+  proces: Cheie | null;
+}
+
+/** 1.5: partea din procedură a unui pas. */
+export interface PasProcedura {
+  numar: number;
+  titlu: string;
+  text: string;
 }
 
 export type StareCaz = 'deschis' | 'inchis' | 'anulat';
@@ -102,6 +176,17 @@ export interface CampuriCaz {
   taskuri: Cheie[];                               // taskurile cazului aflate în instantaneu, în ordinea în care au apărut
   context: string;
   fisiere: FisierCaz[];                           // 1.2: fișierele din folderul cazului (oferta, fișa de producție)
+  sfarsit: Id | null;                             // 1.5: sfârșitul procesului la care a ajuns
+  trimisIn: string | null;                        // 1.5: id-ul cazului deschis în alt proces la sfârșit
+  dinCaz: string | null;                          // 1.5: id-ul cazului din care a fost trimis aici
+  continuaIn: Continuare | null;                  // 1.6: procesul din alt sistem de lucru în care continuă (acolo nu e caz founderOS)
+}
+/** 1.6: unde continuă un caz trimis la un proces din alt sistem de lucru: procesul, sistemul și adresa de acum. */
+export interface Continuare {
+  proces: Cheie | null;                           // null când procesul nu mai e în model
+  titlu: string;
+  sistem: string | null;
+  adresa: string | null;
 }
 
 /** 1.2: un fișier din folderul unui caz. `text` vine doar la fișierele text mici (.md, .txt, .csv, .json, .yaml, cel mult 64 KB). */
@@ -253,6 +338,7 @@ export type StareObservatie = 'noua' | 'analizata' | 'inchisa';
 export type FelObservatie = 'problema' | 'blocaj' | 'neconformitate' | 'oportunitate';
 export type Urmare = 'ajustare' | 'task' | 'proiect' | 'strategie' | 'nimic';
 export interface CampuriObservatie {
+  subiect: string | null;                         // 1.4 (17 nov.): subiectul dat la scriere; e și titlul elementului (altfel titlul e începutul textului)
   de: RefActor | 'sistem' | null;                 // cine a scris-o
   despre: Cheie | null;                           // cheia elementului despre care e: proces, activitate, caz, proiect sau livrabil; poate să nu fie în instantaneu
   fel: FelObservatie;
@@ -265,6 +351,7 @@ export interface CampuriObservatie {
   inchisaLa: Moment | null;
   text: string;
   inlocuiri: Inlocuire[];                         // 1.3
+  lamurire: string | null;                        // 1.4: lămurirea scrisă la închidere (ieșirea „o lămurire”, urmarea „nimic”)
 }
 
 /** Mandatul agentului unui rol: îndrumare pentru model, nu o restricție tehnică. */
@@ -278,7 +365,9 @@ export interface CampuriRol {
   personaj: string | null;                        // numele cu care e chemat agentul
   functie: string | null;
   seOcupaDe: string | null;
-  titular: Id | null;                             // omul care ocupă rolul; același om e și `responsabil`, ca `om:<id>`
+  titular: Id | null;                             // omul care ocupă rolul (la mai mulți, primul); același om e și `responsabil`, ca `om:<id>`
+  titulari: Id[];                                 // 1.4 (17 nov.): toți oamenii care ocupă rolul, în ordinea din fișă; `titular` e primul
+  pachet: string | null;                          // 1.4 (17 nov.): pachetul din care vine rolul, `<id>@<versiune>`; null: rol scris în organizație
   areAgent: boolean;                              // false: rol doar al omului
   mandat: Mandat;
   text: string;                                   // 1.2: textul fișei, fără antet (Markdown): responsabilitățile, cum lucrează
@@ -323,6 +412,22 @@ export interface Vederi {
   jurnal: Cheie[];                                // Jurnalul Operațional: observațiile, cele mai noi întâi
   roluri: Cheie[];                                // Roluri și agenți: rolurile pornite, apoi cele pregătite
   taskurileMele: Cheie[];                         // taskurile deschise ale omului de la calculator
+  /** 1.4: doar ce ține de conducere (§13), în ordinea în care cer o hotărâre: observațiile de analizat, livrabilele de
+   * acceptat în proiectele omului, taskurile lui din afara cazurilor (și ale proceselor despre founderOS), livrabilele
+   * lui deschise, proiectele lui. Nimic din cazurile organizației. */
+  activitateaMea: Cheie[];
+}
+
+/** 1.4: o schimbare a Sistemului Operațional, din istoricul Git (ca raportul lunar). */
+export interface SchimbareModel {
+  la: Moment;
+  cine: string;                                   // actorul unei operații a interfeței, „ceasul (<proces>)” sau omul care a comis
+  cum: 'interfață' | 'rulare autonomă' | 'sesiune';
+  autonom: boolean;                               // schimbarea a făcut-o o rulare autonomă
+  elemente: Cheie[];                              // procesele, activitățile, macroprocesele atinse (unul șters poate lipsi din instantaneu)
+  noi: Cheie[];                                   // 1.5: cele al căror fișier a apărut în această schimbare („nou” pe schemă)
+  subiect: string;                               // subiectul commitului
+  commit: string;                                 // primele 7 caractere
 }
 
 /** 1.2: o rulare autonomă a agentului unui rol (`memorie/rulari/`). */
@@ -338,22 +443,37 @@ export interface Rulare {
   rezumat: string | null;
 }
 
+/** 1.4 (17 nov.): agentul personal al omului de la calculator (al omului, nu al organizației), din locul lui
+ *  personal. Ajută pe ce e al omului: un task fără rol, o observație, „Activitatea mea”; sesiunea din pagină îl
+ *  pornește cu `rol`. */
+export interface AgentPersonal {
+  rol: string;                                    // `personal-asistent`
+  personaj: string;                               // numele din fișa lui („Janice Rand”)
+  functie: string;                                // „Asistent personal”
+}
+
+/** 1.7: aplicația în care lucrează omul de la calculator (`aplicatie:` în `membri.yaml`, §7): `founderos` (membrii,
+ *  implicit) sau `zona-de-lucru` (lucrează doar cazurile, în Zona de lucru: fără comutator și fără trimiteri spre
+ *  founderOS). */
+export type AplicatieOm = 'founderos' | 'zona-de-lucru';
+
 export interface Instantaneu {
   contract: VersiuneContract;
   la: Moment;
   loc: { id: string; nume: string; fel: 'personal' | 'organizatie'; limba: string; repetitie: boolean; proba: boolean };
-  om: { id: string; nume: string };
+  om: { id: string; nume: string; primaPagina: 'cerere' | 'placi'; vedereProces: 'lista' | 'schema'; agentPersonal: AgentPersonal | null; aplicatie: AplicatieOm }; // 1.4: vederea primei pagini; 1.5: a paginii unui proces; din `personal\setari.yaml`; 1.7: aplicația omului, din `membri.yaml`
   elemente: Element[];
   actori: Actor[];
   vederi: Vederi;
   rulari: Rulare[];                               // 1.2: rulările autonome din aceeași fereastră de zile, cele mai noi întâi
+  schimbari: SchimbareModel[];                    // 1.4: ce s-a schimbat în Sistemul Operațional, în aceeași fereastră de zile, cele mai noi întâi
   erori: { cale: string; mesaj: string }[];
 }
 
 // ---------- Operațiile ----------
 // Lista e fixă. Sunt aceleași operații pe care le folosește sesiunea din chat prin comenzile programului.
-// Modelul organizației (macroprocese, procese, subprocese, activități, divizii, strategii, roluri) nu are operații de
-// scriere în 1.1: îl schimbă oamenii, din chat. În intrare, null la un câmp opțional înseamnă „nimic”.
+// Modelul organizației (macroprocese, procese, subprocese, activități, divizii, roluri) nu are operații de scriere: îl
+// schimbă oamenii, cu agentul, din chat sau din aplicație. Strategia și etapa au operații din 1.4. În intrare, null la un câmp opțional înseamnă „nimic”.
 
 export interface CreareTask {
   titlu: string;
@@ -449,6 +569,7 @@ export interface IncheiereTask {
   rezultat: 'reusita' | 'nereusita' | 'anulata';
   explicatie?: string | null;
   subprocese?: Id[] | null;
+  iesire?: string | null;                         // 1.5: la o activitate cu decizie, eticheta ieșirii alese (cerută la reușită)
 }
 
 export interface DeschidereCaz {
@@ -544,6 +665,7 @@ export interface InchidereObservatie {
   versiune: number;
   urmare: Urmare;
   legatura?: string | null;
+  lamurire?: string | null;                       // 1.4: textul lămuririi, păstrat în observație
 }
 
 /** 1.3: omul înlocuit a văzut rândul; doar el îl marchează. */
@@ -581,7 +703,7 @@ export interface Operatii {
   'task.bifeaza': { intrare: BifaTask; raspuns: Raspuns<Task> };
   'task.comenteaza': { intrare: ComentariuTask; raspuns: Raspuns<Task> };
   'task.contribuie': { intrare: ContributieTask; raspuns: Raspuns<Task> };
-  'task.incheie': { intrare: IncheiereTask; raspuns: Raspuns<Task> & { urmator: Task | null; cazInchis: boolean } };
+  'task.incheie': { intrare: IncheiereTask; raspuns: Raspuns<Task> & { urmator: Task | null; cazInchis: boolean; cazNou: Caz | null; mesaj: string | null } };
   'caz.deschide': { intrare: DeschidereCaz; raspuns: Raspuns<Caz> & { task: Task | null } };
   'caz.inchide': { intrare: InchidereCaz; raspuns: Raspuns<Caz> };
   'caz.anuleaza': { intrare: AnulareCaz; raspuns: Raspuns<Caz> };
@@ -593,6 +715,36 @@ export interface Operatii {
   'observatie.analizeaza': { intrare: AnalizaObservatie; raspuns: Raspuns<Observatie> };
   'observatie.inchide': { intrare: InchidereObservatie; raspuns: Raspuns<Observatie> };
   'inlocuire.vazuta': { intrare: VazutInlocuire; raspuns: Raspuns<Task | Proiect | Livrabil | Observatie> };
+  'strategie.creeaza': { intrare: CreareStrategie; raspuns: Raspuns<Strategie> };
+  'strategie.modifica': { intrare: ModificareStrategie; raspuns: Raspuns<Strategie> };
+  'etapa.adauga': { intrare: AdaugareEtapa; raspuns: Raspuns<Etapa> };
+  'etapa.modifica': { intrare: ModificareEtapa; raspuns: Raspuns<Etapa> };
+}
+
+/** 1.4: strategia (`crestere/strategii/<id>.md`); corpul e descrierea. */
+export interface CreareStrategie {
+  titlu: string;
+  id?: Id;
+  descriere?: string;
+}
+export interface ModificareStrategie {
+  id: Id;
+  versiune: number;
+  titlu?: string;
+  descriere?: string;
+}
+/** 1.4: etapa, în `etape:` al proiectului; `versiune` e a proiectului, iar proiectul apare în `atinse`. */
+export interface AdaugareEtapa {
+  proiect: Id;
+  titlu: string;
+  id?: Id;
+  versiune?: number;
+}
+export interface ModificareEtapa {
+  id: string;                                     // <proiect>/<etapă>
+  versiune: number;
+  titlu?: string;
+  ordine?: number;                                // locul în ordine: 1 = prima
 }
 
 /** Un rând din lista operațiilor (`contract.js operatii`): numele, descrierea și câmpurile intrării. */
@@ -603,10 +755,66 @@ export interface DescriereOperatie {
   poate: string[];
 }
 
+// ---------- 1.6: schema procesului, partea a doua ----------
+
+/** Un rând din conversația omului cu agentul, pe o propunere. */
+export interface Replica {
+  de: 'om' | 'agent';
+  text: string;
+  la: Moment;
+  loc: string | null;                             // ce a arătat omul pe schemă („cutia „Cotație””, „între … și …”)
+  cost: number | null;                            // la agent, costul sesiunii, în dolari
+}
+/** Ce ar face programul să greșească în procesul propus (`model.js verifica`, doar pe el). */
+export interface EroareModel {
+  cale: string;
+  mesaj: string;
+}
+/**
+ * O propunere de schimbare a modelului, făcută de agent din aplicație (`GET /contract/propuneri`). Până la „Păstrează”
+ * nu e în modelul organizației: `elemente` sunt procesul, activitățile și subprocesele așa cum ar fi după.
+ */
+export interface Propunere {
+  id: string;                                     // p-AAAALLZZ-xxxxxx
+  proces: Id | null;                              // procesul schimbat (sau cel nou, după ce l-a scris agentul)
+  titlu: string;
+  nou: boolean;                                   // procesul nu e încă în loc
+  de: RefActor;                                   // omul care a cerut-o
+  la: Moment;
+  din: Cheie | null;                              // observația sau proiectul din care vine
+  stare: 'lucreaza' | 'gata' | 'eroare';
+  lucrare: string | null;                         // lucrarea agentului, urmărită la /server/sesiune/<id>, cât lucrează
+  mesaj: string | null;                           // la eroare, ce s-a întâmplat
+  rezumat: string | null;                         // un rând, în cuvinte: ce s-a schimbat
+  conversatie: Replica[];
+  imagine: boolean;                               // omul a adus o imagine (o diagramă), din care a scris agentul
+  elemente: Element[];
+  erori: EroareModel[];
+  schimbate: string[];                            // căile din loc pe care le-ar schimba
+  observatie: Cheie | null;                       // trimisă ca observație de un membru fără drept: observația ei
+  poatePastra: boolean;                           // omul de la calculator e administrator al organizației
+  aOmului: boolean;                               // e propunerea omului de la calculator (nu una din Jurnal)
+}
+export interface Propuneri {
+  contract: VersiuneContract;
+  propuneri: Propunere[];
+}
+/** Procesul la o dată din trecut, din istoricul locului (`GET /contract/proces-la?proces=<id>&la=<AAAA-LL-ZZ>`). */
+export interface ProcesLa {
+  contract: VersiuneContract;
+  proces: Id;
+  la: string;                                     // ziua cerută (AAAA-LL-ZZ: sfârșitul ei) sau momentul (AAAA-LL-ZZTHH:MM), în ora calculatorului
+  commit: string;                                 // ultima schimbare a locului până atunci
+  din: Moment | null;                             // momentul acelei schimbări
+  elemente: Element[];                            // procesul, activitățile și subprocesele de atunci
+}
+
 /** Fișierul de exemple: un instantaneu, fiecare operație cu intrarea și răspunsul ei, câte o eroare pe fiecare cod. */
 export interface Exemple {
   contract: VersiuneContract;
   instantaneu: Instantaneu;
   operatii: { [K in keyof Operatii]: { intrare: Operatii[K]['intrare']; raspuns: Operatii[K]['raspuns'] } };
   erori: Record<CodEroare, Eroare>;
+  propuneri: Propuneri;                           // 1.6
+  procesLa: ProcesLa;                             // 1.6
 }

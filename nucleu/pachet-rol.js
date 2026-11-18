@@ -150,8 +150,10 @@ function instaleazaRol({ pachet, loc, titular = null, personaj = null, voce = nu
       // fără titular spus, rolul e al administratorului agenților
       if (!cheie(text, 'titular') && admin) text = puneCheie(text, 'titular', admin);
       if (!cheie(text, 'titular')) throw new Error('Fișa are nevoie de un titular: dă --titular <id din membri.yaml>.');
-      // §7: titularul e un id din membri.yaml
-      if (fs.existsSync(path.join(loc, 'membri.yaml')) && !membri(loc).includes(cheie(text, 'titular'))) throw new Error(`Titularul „${cheie(text, 'titular')}” nu e în membri.yaml al locului.`);
+      // §7: titularul e un id din membri.yaml; la un rol cu mai mulți titulari (17 nov.), fiecare din listă
+      const titularii = require('./model').titulariDin(parseaza(`t: ${cheie(text, 'titular')}`).t);
+      const strain = titularii.find((x) => !membri(loc).includes(x)) || (titularii.length ? null : cheie(text, 'titular'));
+      if (fs.existsSync(path.join(loc, 'membri.yaml')) && strain) throw new Error(`Titularul „${strain}” nu e în membri.yaml al locului.`);
       const semn = amprenta(miez(text));
       manifest.fisiere[rel] = semn;
       if (local === null) raport.noi.push(rel);

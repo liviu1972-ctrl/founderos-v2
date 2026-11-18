@@ -95,6 +95,42 @@ function schimbariModel(loc, luna) {
   return { schimbari: r.filter((x) => x.fisiere.length).map(({ h, ...x }) => ({ ...x, commit: h.slice(0, 7) })), fara_git: false };
 }
 
+// Cheia din contract a unui fișier al Sistemului Operațional: procesul, activitatea sau macroprocesul; altfel null.
+function cheiaOperationala(f) {
+  let m;
+  if ((m = /^operational\/procese\/([^/]+)\/activitati\/([^/]+)\.md$/.exec(f))) return `activitate:${m[1]}/${m[2]}`;
+  if ((m = /^operational\/procese\/([^/]+)\//.exec(f))) return `proces:${m[1]}`;
+  if ((m = /^operational\/macroprocese\/([^/]+)\.md$/.exec(f))) return `macroproces:${m[1]}`;
+  return null;
+}
+
+// Ce s-a schimbat în Sistemul Operațional în ultimele `zile` (contractul 1.4, §13: aplicația arată modelul și ce s-a
+// schimbat în el, de cine, ca raportul lunar). Cele mai noi întâi, cel mult `max`. Un loc fără Git dă [].
+// [{ la, cine, cum, autonom, elemente: [cheie], subiect, commit }]
+function istoricOperational(loc, { zile = 30, acum = new Date(), max = 50 } = {}) {
+  let iesire = '';
+  try {
+    iesire = git(loc, ['log', '--no-renames', `--since=${new Date(acum.getTime() - zile * 86400000).toISOString()}`, `-n${max * 4}`,
+      '--name-status', '--format=@@%H%x09%aI%x09%an%x09%s', '--', 'operational/procese', 'operational/macroprocese']);
+  } catch { return []; }
+  const r = [];
+  let c = null;
+  for (const l of iesire.split('\n')) {
+    if (l.startsWith('@@')) {
+      const [h, la, autor, ...s] = l.slice(2).split('\t');
+      const { cine: cineE, cum, autonom } = cine(s.join('\t'), autor);
+      c = { la: new Date(la).toISOString().replace(/\.\d{3}Z$/, 'Z'), cine: String(cineE), cum, autonom: autonom === true, elemente: [], noi: [], subiect: s.join('\t'), commit: h.slice(0, 7) };
+      r.push(c);
+    } else if (c && l.trim()) {
+      const k = cheiaOperationala(String(l.split('\t')[1] || '').replace(/\\/g, '/'));
+      if (k && !c.elemente.includes(k)) c.elemente.push(k);
+      // contractul 1.5: fișierul a apărut în acest commit (semnul „nou” pe schemă)
+      if (k && l.split('\t')[0] === 'A' && !c.noi.includes(k)) c.noi.push(k);
+    }
+  }
+  return r.filter((x) => x.elemente.length).slice(0, max);
+}
+
 // ---------- Execuția lunii ----------
 
 const inLuna = (iso, luna) => typeof iso === 'string' && iso.slice(0, 7) === luna;
@@ -253,4 +289,4 @@ function instaleazaProcesul(loc, sablon, rolCerut) {
   return Object.assign(scrise, { rol });
 }
 
-module.exports = { element, elemente, raport, text, rezumat, lunaDinainte, lunaCazului, lunaUrmatoare, eModel, cine, caleaInCaz, scrieInCaz, instaleazaProcesul, LUNA };
+module.exports = { istoricOperational, cheiaOperationala, element, elemente, raport, text, rezumat, lunaDinainte, lunaCazului, lunaUrmatoare, eModel, cine, caleaInCaz, scrieInCaz, instaleazaProcesul, LUNA };

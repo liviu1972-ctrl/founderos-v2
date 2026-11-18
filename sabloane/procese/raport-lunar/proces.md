@@ -1,7 +1,7 @@
 ---
 id: raport-lunar
 titlu: "Raportul lunar"
-macroproces: administrativ-legal
+grup: founderos                   # proces despre founderOS (§7): fără macroproces, mereu în baza
 stare: activ
 rezultat: "raportul lunii încheiate, citit de administratorul agenților"
 declansator:

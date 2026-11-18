@@ -207,9 +207,68 @@ function areAgent(loc, rol) {
   return [path.join(loc, '.claude', 'agents', `${rol}.md`), path.join(acasa, 'agents', `${rol}.md`)].some((f) => fs.existsSync(f));
 }
 
+// ---------- Sesiunea pe o propunere (schema procesului, partea a doua) ----------
+// Agentul schimbă copia procesului din folderul propunerii (`nucleu/propuneri.js`), nu modelul din loc; cele două
+// unelte care scriu fișiere îi sunt oprite pe modelul din loc (`operational/`), iar textul îi spune de ce. A doua
+// cerere pe aceeași propunere continuă aceeași sesiune (`--resume`), ca agentul să știe ce a făcut deja.
+
+const faraSemneT = (s) => String(s || '').replace(/<{3,}|>{3,}/g, (m) => m.slice(0, 2));
+
+function textPropunere({ om, proces, dir, text, locAles, imagine, continua, program }) {
+  const copie = path.join(dir, 'model');
+  const cop = proces ? path.join(copie, 'operational', 'procese', proces.id) : path.join(copie, 'operational', 'procese');
+  const L = [];
+  if (continua) L.push(`${om.nume} continuă pe aceeași propunere${proces ? `, a procesului „${proces.titlu}”` : ''}. Copia e tot în ${cop}; lucrezi tot doar acolo.`);
+  else {
+    L.push(`Te cheamă ${om.nume} (om:${om.id}) din aplicația founderOS, de lângă schema ${proces ? `procesului „${proces.titlu}” (${proces.cheie})` : 'unui proces nou'}.`, '');
+    L.push(proces
+      ? `Lucrezi pe o propunere, nu pe model: copia procesului e în ${cop} (proces.md și activitati\\). Schimbi doar fișierele de acolo.`
+      : `Lucrezi pe o propunere, nu pe model: scrii procesul nou în ${cop}\\<id>\\ (proces.md și activitati\\), cu „stare: proba”. Alege un id scurt, din titlu, care nu e deja în operational/procese/ al locului.`);
+    L.push('Fișierele modelului din loc (operational/…) nu le atingi: omul vede propunerea desenată pe schemă și apasă „Păstrează” sau „Renunță”; până atunci nu ajunge la nimeni. Formatul e în cunoastere/schema.md: citește-l întâi.');
+  }
+  L.push('', 'Ce spune omul:', '<<<', faraSemneT(text) || '(nimic în plus)', '>>>');
+  if (locAles) L.push('', `A arătat pe schemă: ${faraSemneT(locAles)}.`);
+  if (imagine) L.push('', `Omul a adus o imagine: ${imagine} (o diagramă veche sau o poză cu o tablă). Citește-o și scrie din ea ${proces ? 'procesul' : 'procesul nou'}: activitățile, deciziile cu ieșirile lor, ramurile, sfârșiturile, cine face ce, cum scrie pe ea.`);
+  if (!continua) {
+    L.push('', 'Cum lucrezi:',
+      '- Scrii ce ai înțeles, cu numele canonice și în formatul din cunoastere/schema.md. Tot ce nu ți s-a cerut să schimbi rămâne întocmai.',
+      '- Nu inventezi ce nu ți s-a spus (cine face, cine aprobă, condiții, termene, unelte): lași gol, iar programul arată golul pe schemă.',
+      '- Unde ai ales totuși ceva ca procesul să stea în picioare (un rol probabil, locul în ordine, o ieșire), pui „nesigur” cu o singură întrebare scurtă pentru om, în cuvinte obișnuite. Nu întrebi în răspuns: întrebările stau în „nesigur” și omul le vede la „?”.',
+      '- Folosești doar rolurile care există în roluri/. Nu creezi roluri, fișe, observații sau taskuri și nu scrii nota sesiunii: conversația stă în propunere.',
+      `- La sfârșit verifici copia: node "${path.join(program, 'model.js')}" verifica --propunere "${dir}" și repari ce spune.`,
+      '', 'Răspunsul tău, scurt, pentru om: primul rând spune într-o propoziție ce s-a schimbat (fără căi de fișiere și fără nume tehnice); apoi, dacă ai pus ceva „nesigur”, spune câte întrebări sunt pe schemă.');
+  } else L.push('', 'Schimbă copia după ce spune omul și verifică din nou. Răspunsul: primul rând, într-o propoziție, ce schimbă propunerea întreagă față de procesul de la început (rândul acesta ajunge în istoricul procesului); apoi, scurt, ce ai schimbat acum.');
+  return L.join('\n');
+}
+
+const argumentePropunere = ({ rol, model, dir, sesiune }) => [...argumenteSesiune({ rol, model }), '--add-dir', dir, ...(sesiune ? ['--resume', sesiune] : []),
+  '--disallowedTools', 'Edit(./operational/**)', 'Write(./operational/**)'];
+
 function creeazaSesiuni({ loc, om, exe = null, timeoutMs = 10 * 60 * 1000, acum = () => new Date() }) {
   const lucrari = new Map();
   let curenta = null;
+  // Sesiunea pe o propunere: `laGata(j, l)` și `laEroare(err)` scriu în propunere ce a ieșit.
+  function pornestePropunere({ element, rol = null, text, dir, sesiune = null, laGata, laEroare }) {
+    if (curenta) throw eroare('conflict', 'O sesiune pornită din interfață lucrează deja. Așteaptă să termine.');
+    if (rol && !ID.test(rol)) throw eroare('validare', '„rol” e id-ul unui rol al locului.', 'rol');
+    if (rol && !areAgent(loc, rol)) throw eroare('indisponibil', `Rolul „${rol}” nu are încă agent în acest loc.`, 'rol');
+    const model = modele(loc).sesiune;
+    const id = crypto.randomBytes(6).toString('hex');
+    const l = { id, element, rol, model, stare: 'lucreaza', inceput: acum().toISOString(), text: null, cost: null, sesiune: null, refuzate: [], asteapta: [], mesaj: null };
+    lucrari.set(id, l);
+    if (lucrari.size > 20) lucrari.delete(lucrari.keys().next().value);
+    curenta = id;
+    apel({ exe, args: argumentePropunere({ rol, model, dir, sesiune }), cwd: loc, env: mediuCurat({ FOUNDEROS_OM: om.id }), text, timeoutMs })
+      .then((j) => {
+        Object.assign(l, { stare: 'gata', text: String(j.result).trim(), cost: Number.isFinite(j.total_cost_usd) ? j.total_cost_usd : null, sesiune: j.session_id || sesiune || null,
+          ...desparteRefuzurile(loc, j.permission_denials), modele: Object.keys(j.modelUsage || {}) });
+        scrieApasare(loc, { fel: 'sesiune', om: `om:${om.id}`, element, model: model || (l.modele[0] || null), cost: l.cost, rezumat: `propunere; ${rol ? `rolul ${rol}` : 'fără rol'}; ${l.text}` });
+        try { laGata(l); } catch (e) { Object.assign(l, { stare: 'eroare', mesaj: e.message }); }
+      })
+      .catch((err) => { Object.assign(l, { stare: 'eroare', mesaj: err.message }); try { laEroare(l); } catch { /* propunerea rămâne cum era */ } })
+      .finally(() => { curenta = null; });
+    return l;
+  }
   function porneste({ element, rol = null, text = '', inst }) {
     if (curenta) throw eroare('conflict', 'O sesiune pornită din interfață lucrează deja. Așteaptă să termine.');
     if (typeof text !== 'string' || text.length > TEXT_MAX) throw eroare('validare', `„text” e textul omului, cel mult ${TEXT_MAX} caractere.`, 'text');
@@ -238,7 +297,7 @@ function creeazaSesiuni({ loc, om, exe = null, timeoutMs = 10 * 60 * 1000, acum 
       .finally(() => { curenta = null; });
     return l;
   }
-  return { porneste, stare: (id) => lucrari.get(id) || null, ocupata: () => !!curenta };
+  return { porneste, pornestePropunere, stare: (id) => lucrari.get(id) || null, ocupata: () => !!curenta, vie: (id) => !!id && lucrari.has(id) && lucrari.get(id).stare === 'lucreaza' };
 }
 
 // ---------- Bagheta, din v1 ----------
@@ -320,6 +379,6 @@ function creeazaBagheta({ loc, om, exe = null, dir = DIR_BAGHETA, timeoutMs = 60
 }
 
 module.exports = {
-  modele, scrieApasare, apasari, apasarileLunii, textSesiune, argumenteSesiune, rolulElementului, creeazaSesiuni, reguliIntreaba, potriveste, desparteRefuzurile,
+  modele, scrieApasare, apasari, apasarileLunii, textSesiune, argumenteSesiune, rolulElementului, creeazaSesiuni, textPropunere, argumentePropunere, areAgent, reguliIntreaba, potriveste, desparteRefuzurile,
   CERERI, mesajBagheta, argumenteBagheta, pasiDin, valideazaBagheta, creeazaBagheta, MODEL_BAGHETA,
 };

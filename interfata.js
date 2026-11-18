@@ -10,9 +10,12 @@
 //                       oprește serverul pornit pe acest calculator pe portul dat
 //   stare               ce servere de interfață merg pe acest calculator
 //   instaleaza <id> [--sursa <locul pachetelor>] [--loc <org>]
-//                       interfața, din ultima versiune publicată, în `<org>/interfata/`, declarată în loc.yaml
-//   scoate [--loc <org>]
-//                       organizația revine la interfața de bază
+//                       interfața, din ultima versiune publicată, în `<org>/interfata/`, declarată în loc.yaml;
+//                       `instaleaza zona-de-lucru` pornește Zona de lucru a programului, la /zona/ pe același server
+//   scoate [--zona] [--loc <org>]
+//                       organizația revine la interfața de bază; cu --zona, nu mai are Zona de lucru
+//   comune              (la dezvoltare) aduce piesele comune ale suitei din interfața de bază în Zona de lucru a programului
+//                       (rama, piesele, schema, logica, stilul, fontul, iconițele); un test prinde orice depărtare
 //
 // Locul e folderul curent sau `--loc <cale>`.
 
@@ -91,18 +94,23 @@ async function porneste(a, { deschide = deschideBrowser, scrie = (t) => process.
     }
     throw new Error(`Portul ${port} e ocupat de alt serviciu sau de interfața altui loc. Pornește cu alt port (--port ${port + 1}) sau oprește-l pe cel de acum (node interfata.js opreste --port ${port}).`);
   }
+  // Zona de lucru, când e declarată, e pe același server, la /zona/ (§13); `--zona` deschide direct acolo
+  const zona = serv.zona && !serv.zona.eroare ? `${url}zona/` : null;
+  if (a.zona && !zona) { await serv.opreste(); throw new Error(`${path.basename(loc)} nu are Zona de lucru: node interfata.js instaleaza zona-de-lucru --loc "${loc}"`); }
+  const deschisa = a.zona ? zona : url;
   fs.mkdirSync(DIR_STARE(), { recursive: true });
   fs.writeFileSync(fisierStare(serv.port), JSON.stringify({ pid: process.pid, port: serv.port, loc, la: new Date().toISOString(), oprire: tokenOprire }, null, 2));
   const curata = () => { try { const s = JSON.parse(fs.readFileSync(fisierStare(serv.port), 'utf8')); if (s.pid === process.pid) fs.rmSync(fisierStare(serv.port), { force: true }); } catch { /* deja plecat */ } };
   curataDupa = curata;
   scrie([
     `Interfața „${serv.interfata.nume}” (${serv.interfata.id} ${serv.interfata.versiune}) pentru ${path.basename(loc)}: ${url}`,
+    ...(zona ? [`Zona de lucru („${serv.zona.nume}” ${serv.zona.versiune}), pentru cei care lucrează cazurile: ${zona}`] : []),
     ...(LA_PORNIRE[serv.laPornire && serv.laPornire.rezultat] ? [LA_PORNIRE[serv.laPornire.rezultat]] : []),
     `Omul de la calculator: ${serv.om}. Tot ce se scrie din interfață se scrie în numele omului de la calculator.`,
     'Serverul ascultă doar pe acest calculator (127.0.0.1). Rămâne pornit cât e deschisă fereastra; se oprește cu Ctrl+C sau cu: node interfata.js opreste',
     '',
   ].join('\n'));
-  if (a.deschide) { try { await deschide(url); } catch (e) { await serv.opreste(); curata(); throw e; } }
+  if (a.deschide) { try { await deschide(deschisa); } catch (e) { await serv.opreste(); curata(); throw e; } }
   const inchide = async () => { await serv.opreste(); curata(); process.exit(0); };
   process.once('SIGINT', inchide);
   process.once('SIGTERM', inchide);
@@ -150,10 +158,18 @@ async function main(argv = process.argv.slice(2)) {
   if (comanda === 'instaleaza') {
     if (!x) throw new Error('Folosire: node interfata.js instaleaza <id> [--sursa <locul pachetelor>] [--loc <org>]');
     const sursa = path.resolve(a.sursa || path.join(radacina(loc), 'organizatii', 'pachete'));
-    const dirPachet = fs.existsSync(path.join(x, 'pachet.yaml')) ? path.resolve(x) : path.join(sursa, 'interfete', x);
+    let dirPachet = fs.existsSync(path.join(x, 'pachet.yaml')) ? path.resolve(x) : path.join(sursa, 'interfete', x);
+    // Zona de lucru vine cu programul (§13): fără una cu același nume în locul pachetelor, se ia cea a programului
+    if (x === I.ZONA && !fs.existsSync(path.join(dirPachet, 'pachet.yaml'))) dirPachet = I.DIR_ZONA;
     if (!fs.existsSync(path.join(dirPachet, 'pachet.yaml'))) throw new Error(`Interfața „${x}” nu e în ${path.join(sursa, 'interfete')}.`);
     const p = I.instaleaza({ pachet: dirPachet, loc });
-    console.log(`Interfața „${p.nume}” ${p.versiune} e instalată în ${path.join(loc, 'interfata')} și declarată în loc.yaml. O vezi cu: node interfata.js porneste --loc "${loc}" --deschide`);
+    if (p.aplicatie === 'sistem-de-lucru') console.log(`Zona de lucru „${p.nume}” ${p.versiune} e declarată în loc.yaml. Se deschide pe același server, la /zona/: node interfata.js porneste --loc "${loc}" --zona --deschide`);
+    else console.log(`Interfața „${p.nume}” ${p.versiune} e instalată în ${path.join(loc, 'interfata')} și declarată în loc.yaml. O vezi cu: node interfata.js porneste --loc "${loc}" --deschide`);
+    return 0;
+  }
+  if (comanda === 'scoate' && a.zona) {
+    const fosta = I.scoateZona(loc);
+    console.log(fosta ? `Zona de lucru „${fosta}” a plecat; procesele din baza se lucrează din chat.` : `${path.basename(loc)} nu avea Zona de lucru.`);
     return 0;
   }
   if (comanda === 'scoate') {
@@ -161,7 +177,12 @@ async function main(argv = process.argv.slice(2)) {
     console.log(fosta ? `Interfața „${fosta}” a plecat; ${path.basename(loc)} folosește din nou interfața de bază.` : `${path.basename(loc)} folosea deja interfața de bază.`);
     return 0;
   }
-  console.log(fs.readFileSync(__filename, 'utf8').split('\n').filter((r) => r.startsWith('//')).slice(0, 15).map((r) => r.slice(3)).join('\n'));
+  if (comanda === 'comune') {
+    const s = I.aduComunele();
+    console.log(s.length ? `Am adus în Zona de lucru ${s.length === 1 ? 'o piesă comună' : `${s.length} piese comune`}: ${s.join(', ')}. Mărește versiunea Zonei și scrie în istoricul ei.` : 'Zona de lucru are deja piesele comune ale interfeței de bază.');
+    return 0;
+  }
+  console.log(fs.readFileSync(__filename, 'utf8').split('\n').filter((r) => r.startsWith('//')).slice(0, 19).map((r) => r.slice(3)).join('\n'));
   return comanda ? 1 : 0;
 }
 

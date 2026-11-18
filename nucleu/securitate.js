@@ -139,7 +139,7 @@ function rolurile(loc) {
     try { const a = model.activitate(loc, p.id, id); if (a && a.felDeLucru === 'autonom' && a.rol) autonome[a.rol] = (autonome[a.rol] || 0) + 1; } catch { /* lipsa apare la verifica */ }
   }
   return fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory() && fs.existsSync(path.join(loc, cale.fisa(e.name))))
-    .map((e) => ({ id: e.name, titular: model.titular(loc, e.name), pregatit: model.pregatit(loc, e.name), autonome: autonome[e.name] || 0 }));
+    .map((e) => ({ id: e.name, titular: model.titulari(loc, e.name).join(', ') || null, pregatit: model.pregatit(loc, e.name), autonome: autonome[e.name] || 0 }));
 }
 
 const adminii = (loc) => (citesteYaml(path.join(loc, 'membri.yaml')).membri || []).filter((m) => m.nivel === 'admin').map((m) => String(m.id));

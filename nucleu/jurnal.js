@@ -17,7 +17,7 @@ const FELURI = ['problema', 'blocaj', 'neconformitate', 'oportunitate'];
 const STARI = ['noua', 'analizata', 'inchisa'];
 const STARI_DESCHISE = ['noua', 'analizata'];
 const URMARI = ['ajustare', 'task', 'proiect', 'strategie', 'nimic'];
-const ORDINE = ['tip', 'id', 'versiune', 'de', 'despre', 'fel', 'stare', 'urmare', 'legatura', 'la', 'analizata_de', 'analizata_la', 'inchisa_de', 'inchisa_la'];
+const ORDINE = ['tip', 'id', 'versiune', 'subiect', 'de', 'despre', 'fel', 'stare', 'urmare', 'legatura', 'la', 'analizata_de', 'analizata_la', 'inchisa_de', 'inchisa_la'];
 const ACTOR = /^(om|rol|asistent):[a-z0-9][a-z0-9-]{0,63}$/;
 const ID_OBSERVATIE = /^\d{4}-\d{2}-\d{2}-[a-z0-9][a-z0-9-]{0,63}$/;
 // Despre ce e observația: se verifică forma, nu existența (procesul poate fi tocmai cel care lipsește).
@@ -50,11 +50,15 @@ function citeste(loc, rel) {
   const { date: d, corp } = antet.citeste(loc, rel);
   if (d.tip !== 'observatie') throw new Error(`${rel} nu e o observație`);
   return {
-    id: path.basename(rel, '.md'), de: text(d.de), despre: text(d.despre), fel: text(d.fel) || 'problema', stare: text(d.stare) || 'noua',
+    id: path.basename(rel, '.md'), subiect: text(d.subiect), de: text(d.de), despre: text(d.despre), fel: text(d.fel) || 'problema', stare: text(d.stare) || 'noua',
     urmare: text(d.urmare), legatura: text(d.legatura), la: text(d.la), analizataDe: text(d.analizata_de), analizataLa: text(d.analizata_la),
-    inchisaDe: text(d.inchisa_de), inchisaLa: text(d.inchisa_la), versiune: Number.isInteger(d.versiune) && d.versiune > 0 ? d.versiune : 1, text: corp, cale: rel,
+    inchisaDe: text(d.inchisa_de), inchisaLa: text(d.inchisa_la), versiune: Number.isInteger(d.versiune) && d.versiune > 0 ? d.versiune : 1,
+    // contractul 1.4: lămurirea scrisă la închidere stă în corp, sub „## Lămurirea”; textul observației e restul
+    text: TITLU_LAMURIRE.test(corp) ? require('./model').faraSectiune(corp, 'Lămurirea') : corp,
+    lamurire: TITLU_LAMURIRE.test(corp) ? require('./model').sectiune(corp, 'Lămurirea') || null : null, cale: rel,
   };
 }
+const TITLU_LAMURIRE = /^##[ \t]+Lămurirea[ \t]*$/m;
 
 // Observațiile locului, de la cea mai veche, și fișierele care nu se pot citi: se raportează, nu dispar în tăcere.
 // Varianta lăsată de sincronizare (`<id>.varianta-<om>-<zi>.md`) nu e o a doua observație.
@@ -106,7 +110,8 @@ function adauga(loc, input = {}, A) {
     const zi = azi();
     let idObs = `${zi}-${subiect}`;
     for (let n = 2; exista(loc, cale.observatie(idObs)); n++) idObs = `${zi}-${subiect}-${n}`;
-    const d = { tip: 'observatie', id: idObs, versiune: 1, de: a.de, despre, fel, stare: 'noua', urmare: null, legatura: null, la: moment() };
+    // subiectul dat se ține (raportul 30a): e titlul observației în aplicații; nedat, titlul e începutul textului
+    const d = { tip: 'observatie', id: idObs, versiune: 1, subiect: text(input.subiect) || undefined, de: a.de, despre, fel, stare: 'noua', urmare: null, legatura: null, la: moment() };
     antet.scrie(loc, cale.observatie(idObs), d, t, { ordine: ORDINE });
     return gaseste(loc, idObs);
   });
@@ -114,7 +119,7 @@ function adauga(loc, input = {}, A) {
 
 // Schimbă antetul unei observații sub blocare; textul ei rămâne cum a fost scris.
 // Versiunea trimisă trebuie să fie cea de acum (§13); fără ea (din chat), nu se verifică.
-function schimba(loc, idObs, aplica, versiune) {
+function schimba(loc, idObs, aplica, versiune, corpul = (c) => c) {
   return subLacat(lacatul(loc), () => {
     const o = gaseste(loc, idObs);
     if (versiune !== undefined && versiune !== o.versiune) throw Object.assign(eroare('conflict', `Observația s-a schimbat între timp (versiunea ${o.versiune}, nu ${versiune}). Citește-o din nou.`), { cheie: `observatie:${o.id}`, camp: 'versiune' });
@@ -122,7 +127,7 @@ function schimba(loc, idObs, aplica, versiune) {
     const d = aplica(o, { ...date });
     if (!d) return o;
     d.versiune = o.versiune + 1;
-    antet.scrie(loc, o.cale, d, corp, { ordine: ORDINE });
+    antet.scrie(loc, o.cale, d, corpul(corp), { ordine: ORDINE });
     return gaseste(loc, idObs);
   });
 }
@@ -137,17 +142,20 @@ function analizeaza(loc, idObs, A, versiune) {
   }, versiune);
 }
 
-// input: { urmare: ajustare | task | proiect | strategie | nimic, legatura?: id-ul taskului sau al proiectului născut din ea }
+// input: { urmare: ajustare | task | proiect | strategie | nimic, legatura?: id-ul taskului sau al proiectului născut din ea,
+//          lamurire?: textul lămuririi (1.4: prima din cele patru ieșiri din aplicație, scrisă ca urmarea „nimic”, §7) }
 function inchide(loc, idObs, input = {}, A) {
   const a = unOm(A);
   if (!URMARI.includes(input.urmare)) throw eroare('validare', `Închiderea cere „urmare”: ${URMARI.join(', ')}.`);
+  const lamurire = text(input.lamurire);
+  const corpul = lamurire ? (c) => `${String(c || '').replace(/\s*$/, '')}\n\n## Lămurirea\n\n${lamurire}\n` : undefined;
   const legatura = text(input.legatura);
   if (legatura && !ID_TASK.test(legatura) && !ID.test(legatura)) throw eroare('validare', `„legatura” e id-ul unui task sau al unui proiect; nu „${legatura}”.`);
   if (legatura && input.urmare === 'task' && !ID_TASK.test(legatura)) throw eroare('validare', `La urmarea „task”, „legatura” e id-ul taskului (t-AAAALLZZ-xxxxxxxx); nu „${legatura}”.`);
   return schimba(loc, idObs, (o, d) => {
     if (o.stare === 'inchisa') throw eroare('validare', `Observația „${o.id}” e deja închisă (urmare: ${o.urmare || 'nespusă'}).`);
     return { ...d, stare: 'inchisa', urmare: input.urmare, legatura, inchisa_de: a.de, inchisa_la: moment() };
-  }, input.versiune);
+  }, input.versiune, corpul);
 }
 
 module.exports = { adauga, lista, analizeaza, inchide, gaseste, ilizibile, FELURI, STARI, STARI_DESCHISE, URMARI, ID_OBSERVATIE };

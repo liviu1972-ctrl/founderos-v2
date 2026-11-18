@@ -15,6 +15,10 @@ const METODOLOGIE = cale.metodologie();
 // Forma fișierelor pe care le scriu oamenii (fișa, procesul, activitatea…), pe o pagină: sesiunea n-o mai caută prin
 // program (proba S18, 12 nov.: 8–10 pași ca să facă un rol sau un proces).
 const FORMATE = cale.formate();
+const SCHEMA = path.join(path.dirname(FORMATE), 'schema.md');
+
+// `titular` e un id sau o listă de id-uri (mai mulți titulari, 17 nov.); `titular` de aici e primul, `titulari` toți.
+const titulariDin = (v) => (Array.isArray(v) ? v : v == null || v === '' ? [] : [v]).map((x) => String(x).trim()).filter(Boolean);
 
 function citesteRoluri(loc) {
   const dir = path.join(loc, cale.roluri());
@@ -25,7 +29,7 @@ function citesteRoluri(loc) {
     .map((nume) => {
       const { date } = frontmatter(fs.readFileSync(path.join(loc, cale.fisa(nume)), 'utf8'));
       // `agent: false`: rol doar al omului (titularul și de ce se ocupă); lipsa câmpului înseamnă că are agent
-      return { id: date.id || nume, dir: nume, nume: date.personaj || date.nume || nume, voce: date.voce || '', functie: date.functie || '', semneaza: date.semneaza || '', seOcupaDe: String(date.se_ocupa_de || '').trim(), titular: date.titular ? String(date.titular) : '', faraAgent: date.agent === false, pregatit: date.stare === 'pregatit', capacitati: (Array.isArray(date.unelte) ? date.unelte : date.unelte ? [date.unelte] : []).map(String), onboarding: date.onboarding === 'de-facut', schimbari: date.schimbari === 'de-citit' };
+      return { id: date.id || nume, dir: nume, nume: date.personaj || date.nume || nume, voce: date.voce || '', functie: date.functie || '', semneaza: date.semneaza || '', seOcupaDe: String(date.se_ocupa_de || '').trim(), titular: titulariDin(date.titular)[0] || '', titulari: titulariDin(date.titular), pachet: date.pachet ? String(date.pachet) : '', faraAgent: date.agent === false, pregatit: date.stare === 'pregatit', capacitati: (Array.isArray(date.unelte) ? date.unelte : date.unelte ? [date.unelte] : []).map(String), onboarding: date.onboarding === 'de-facut', schimbari: date.schimbari === 'de-citit' };
     });
 }
 
@@ -36,10 +40,12 @@ function textHarta(roluri, { nume, fel }) {
   const rand = (r) => {
     const functie = r.functie ? `, ${r.functie}` : '';
     const treburi = r.seOcupaDe ? `: ${peUnRand(r.seOcupaDe)}` : '';
-    // un rol fără agent e doar al omului: sesiunea nu-i încarcă priceperea, treaba e a titularului
+    // un rol fără agent e doar al omului: sesiunea nu-i încarcă priceperea, treaba e a titularului. Se numește prin
+    // funcție, nu prin id (raportul 30a: „**operator-comenzi**”), fiindcă n-are personaj.
     if (r.faraAgent) {
-      const cap = `- **${r.nume}**${functie} (\`${cale.dirRol(r.dir)}/\`)${treburi}`;
-      return `${cap}${/[.!?]$/.test(cap) ? '' : '.'} Rol fără agent: treaba e a titularului${r.titular ? ` (\`${r.titular}\`)` : ''}; priceperea lui nu se încarcă.`;
+      const cap = `- **${r.functie || r.nume}** (\`${cale.dirRol(r.dir)}/\`)${treburi}`;
+      const cine = r.titulari.length ? ` (${r.titulari.map((t) => `\`${t}\``).join(', ')})` : '';
+      return `${cap}${/[.!?]$/.test(cap) ? '' : '.'} Rol fără agent: treaba e a ${r.titulari.length > 1 ? 'titularilor' : 'titularului'}${cine}; priceperea lui nu se încarcă.`;
     }
     // un rol venit din pachet nu știe încă locul: prima lui treabă e onboardingul (§7)
     const inceput = r.onboarding ? ` Onboardingul nu e făcut: la prima treabă începe cu \`${cale.indrumari(r.dir)}/onboarding.md\`.` : '';
@@ -120,7 +126,8 @@ function aduceReguli(loc) {
 // la fel în orice loc. Un loc mai vechi, care n-o are, o primește.
 // Paginile programului din fiecare loc: numele metodologiei și forma fișierelor, aduse la zi din șablon.
 function aduceMetodologia(loc) {
-  for (const pagina of [METODOLOGIE, FORMATE]) {
+  // schema.md (17 nov.): formatul schemei procesului, ca formate.md să rămână pe o pagină
+  for (const pagina of [METODOLOGIE, FORMATE, SCHEMA]) {
     fs.mkdirSync(path.dirname(path.join(loc, pagina)), { recursive: true });
     scrieDacaDifera(path.join(loc, pagina), fs.readFileSync(path.join(path.dirname(SABLON), pagina), 'utf8'));
   }

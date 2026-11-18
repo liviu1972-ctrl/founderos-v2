@@ -9,7 +9,7 @@ Repo-ul de dezvoltare al founderOS v2. Instalarea se face prin clonă în `C:\fo
 - founderOS v1 (`C:\Claude projects\founderOS`) e doar sursă de piese: se citește, nu se scrie, regulile și deciziile lui nu se aplică aici.
 - Nu reinventăm ce merge în v1 (regula întreagă e în §15). Înainte să proiectezi sau să construiești un mecanism, caută perechea lui în v1 (`tools`, `hooks`, `tests`, `docs/tehnic`) și în deciziile din LiviuOS (`memory/decisions`): ce face, ce incidente rezolvă, ce teste are. Testele comportamentelor păstrate se preiau întotdeauna; codul se preia pe funcție, când e independent, și se rescrie doar cu un motiv tehnic numit. Spune-i lui Liviu în trei rânduri: ce are v1, ce ai luat, ce ai schimbat și de ce. Mecanismele din „Nu se preia” (§15) și din §21 rămân scoase.
 - Texte pentru oameni în română, cu diacritice și ghilimele „”. Nume tehnice fără diacritice, cu litere mici.
-- Bugete (§18): `reguli.md` și `AGENTS.md` ale unui loc, câte o pagină; cel mult trei hook-uri; fără dependențe npm (bibliotecile unei interfețe stau copiate în pachetul ei).
+- Bugete (§18): `reguli.md` și `AGENTS.md` ale unui loc, câte o pagină; cel mult trei hook-uri; nimic de instalat și nimic de compilat la client: programul folosește doar ce are Node, iar un pachet se publică gata făcut, cu bibliotecile în el.
 - Teste (§18): cele din v1 pentru comportamentele păstrate, adaptate; pe lângă ele, unul pe scenariu din §17 și pe fiecare funcție care transformă date.
 - Nicio frână sau confirmare nouă fără un incident real. Opririle tari sunt doar cele din §11.
 - Codul, YAML-ul și căile de Windows se scriu cu uneltele de editare (Edit, Write), nu prin shell (`sed`, `echo`, heredoc, `node -e` cu înlocuiri): acolo se pierd backslash-urile (rapoartele 11, 17, 20, 22).

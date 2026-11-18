@@ -88,19 +88,24 @@ function main(argv) {
     case 'contribuie': return t.contribuie(loc, id, json, A);
     case 'incheie': {
       const subprocese = json.subprocese || [];
+      const iesire = json.iesire || null;
       delete json.subprocese;
+      delete json.iesire;
       // un subproces greșit se refuză înainte de închidere, nu după: altfel taskul ar rămâne închis și cazul pe loc
       // (la un task fără caz, subprocesele nu au sens și se lasă deoparte, fără să fie cerut modulul cazurilor)
-      const inainte = subprocese.length ? t.gaseste(loc, id) : null;
-      if (inainte && inainte.caz && json.rezultat === 'reusita') require('./nucleu/cazuri').verificaSubprocese(loc, inainte, subprocese);
+      const inainte = subprocese.length || iesire || json.rezultat === 'reusita' ? t.gaseste(loc, id) : null;
+      if (inainte && inainte.caz && json.rezultat === 'reusita' && subprocese.length) require('./nucleu/cazuri').verificaSubprocese(loc, inainte, subprocese);
+      // decizia (17 nov.): la o activitate cu decizie, cine închide cu reușită alege ieșirea; altfel refuzul vine înainte
+      if (inainte && inainte.caz && inainte.activitate) require('./nucleu/cazuri').verificaIesirea(loc, inainte, iesire, json.rezultat);
+      else if (iesire) throw Object.assign(new Error('Ieșirea unei decizii se alege doar la taskul unei activități dintr-un caz.'), { cod: 'validare' });
       const T = t.incheie(loc, id, json, A);
       // la orice rezultat: un task pus de om, ultimul deschis al unui caz ajuns la capăt, închide cazul (§8)
       if (!T.caz) return T;
       // Ștafeta cazului: taskul activității următoare sau, după ultima, închiderea cazului. Modulul se cere abia aici:
       // taskurile fără caz nu au nevoie de el. O încheiere reluată trece din nou pe aici și duce ștafeta la capăt.
-      const { urmator, cazInchis } = require('./nucleu/cazuri').dupaInchidere(loc, T, { subprocese }, A);
+      const { urmator, cazInchis, cazNou, mesaj } = require('./nucleu/cazuri').dupaInchidere(loc, T, { subprocese, iesire }, A);
       if (json.rezultat !== 'reusita') return cazInchis ? { ...T, cazInchis } : T;
-      return { ...T, urmator, cazInchis };
+      return { ...T, urmator, cazInchis, ...(cazNou ? { cazNou } : {}), ...(mesaj ? { mesaj } : {}) };
     }
     default: return null;
   }

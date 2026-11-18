@@ -294,7 +294,9 @@ test('textul rulării: comenzile sunt task.js și jurnal.js; rolul lucrează în
   assert.match(l.text, /Procedura: operational\/procese\/raport\/activitati\/raport\.md\. Taskul rulării: taskuri\/\d{4}\/t-\d{8}-[a-z0-9]{8}\.md/);
   // în forma care merge și în Bash, și în Windows PowerShell 5.1 (ghilimelele interioare cu \)
   assert.ok(l.text.includes(`node "/p/task.js" bifeaza ${l.task} '{\\"versiune\\": <n>, \\"pas\\": \\"<id>\\", \\"de\\": \\"rol:knowledge\\"}'`));
-  assert.ok(l.text.includes('node "/p/jurnal.js" adauga \'{\\"text\\": \\"<ce ai văzut>\\", \\"despre\\": \\"activitate:raport/raport\\", \\"de\\": \\"rol:knowledge\\"}\''));
+  assert.ok(l.text.includes('node "/p/jurnal.js" adauga \'{\\"subiect\\": \\"<câteva cuvinte>\\", \\"text\\": \\"<ce ai văzut>\\", \\"despre\\": \\"activitate:raport/raport\\", \\"de\\": \\"rol:knowledge\\"}\''));
+  // 36a: observația agentului are subiect, fără id-uri (pe prima pagină apărea „…pe cazul contractare-client-2026…”)
+  assert.match(l.text, /Subiectul e titlul observației pentru oameni: câteva cuvinte despre problemă, fără id-uri/);
   assert.match(l.text, /Lucrezi în execuție.*Modelul \(procese, activități, roluri, reguli\) nu-l schimbi/);
   assert.doesNotMatch(l.text, /rutin|sarcin/i);
   assert.deepStrictEqual(l.unelte, ['citire-fisiere', 'scriere-fisiere', 'citeste-email']);
@@ -831,4 +833,32 @@ test('rândul ceasului din memorie/stare.md se aduce la zi când omul închide c
   const t = fs.readFileSync(f, 'utf8');
   assert.ok(t.includes(': cazul e închis; rularea din 2026-11-11 05:30, activitatea raport: blocata. lipsește nota'), t);
   assert.ok(t.includes(sus));
+});
+
+test('S49: taskul blocat al unui proces despre founderOS scrie o observație în Jurnal; omul care rezolvă taskul o închide', () => {
+  const { yobi } = radacina();
+  const J = require('../nucleu/jurnal');
+  // același proces de noapte, dar în grupul proceselor despre founderOS
+  const proces = path.join(yobi, 'operational', 'procese', 'raport', 'proces.md');
+  fs.writeFileSync(proces, fs.readFileSync(proces, 'utf8').replace('stare: activ\n', 'stare: activ\ngrup: founderos\n'));
+  const l = R.incepe(yobi, 'raport', { acum: ACUM, program: RADACINA });
+  R.incheie(yobi, 'raport', { rezultat: 'blocata', rezumat: 'nu pot intra în contul agentului: parola a expirat', acum: ACUM });
+  const [o] = J.lista(yobi);
+  assert.deepStrictEqual([o.de, o.despre, o.fel, o.stare], ['rol:knowledge', `caz:${l.caz}`, 'blocaj', 'noua']);
+  assert.match(o.text, /Raportul de noapte s-a oprit la „Raportul”: nu pot intra în contul agentului: parola a expirat\./);
+  // o a doua oprire a aceluiași caz nu scrie a doua observație
+  R.incepe(yobi, 'raport', { acum: PESTE(1), program: RADACINA, oricum: true });
+  R.incheie(yobi, 'raport', { rezultat: 'blocata', rezumat: 'tot parola', acum: PESTE(1) });
+  assert.strictEqual(J.lista(yobi).length, 1);
+  // titularul rezolvă taskul: observația se închide, cu taskul ca legătură
+  const T = S.gaseste(yobi, l.task);
+  const inchis = S.incheie(yobi, l.task, { versiune: T.versiune, rezultat: 'reusita', explicatie: 'am schimbat parola' }, { de: 'om:liviu' });
+  C.dupaInchidere(yobi, inchis, {}, { de: 'om:liviu' });
+  const [dupa] = J.lista(yobi);
+  assert.deepStrictEqual([dupa.stare, dupa.urmare, dupa.legatura, dupa.inchisaDe], ['inchisa', 'nimic', l.task, 'om:liviu']);
+  // la un proces al organizației, oprirea nu ajunge în Jurnal (§8: excepțiile rămân în sistemul de lucru)
+  const alt = radacina().yobi;
+  R.incepe(alt, 'raport', { acum: ACUM, program: RADACINA });
+  R.incheie(alt, 'raport', { rezultat: 'blocata', rezumat: 'parola', acum: ACUM });
+  assert.deepStrictEqual(J.lista(alt), []);
 });

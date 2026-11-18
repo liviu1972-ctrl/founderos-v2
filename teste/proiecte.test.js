@@ -33,7 +33,7 @@ test('proiect nou: id din titlu, fișierul în forma din plan, cu obiectivul în
   }, LIVIU);
   assert.deepStrictEqual(P, {
     id: 'implementarea-crm', titlu: 'Implementarea CRM', strategie: 'digitalizare', divizie: null, responsabil: 'om:liviu', stare: 'activ',
-    inceput: '2026-11-12', conditii: 'CRM-ul e folosit de vânzări: două săptămâni „la rând”', etape: ['analiza', 'implementare'],
+    inceput: '2026-11-12', conditii: 'CRM-ul e folosit de vânzări: două săptămâni „la rând”', etape: ['analiza', 'implementare'], titluriEtape: {},
     inchisLa: null, decizie: null, obiectiv: 'Un singur loc pentru clienți.', versiune: 1, cale: CRM,
   });
   assert.deepStrictEqual(m.proiecte(loc), [P]);

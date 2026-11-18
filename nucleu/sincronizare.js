@@ -84,12 +84,13 @@ function nesalvate(loc) {
 const scrisDe = (inainte, dupa) => [...dupa].filter(([c, a]) => inainte.get(c) !== a).map(([c]) => c);
 
 // Comite doar căile date (fișiere sau foldere), cu mesajul dat. Nimic de comis: false.
-function salveazaCai(loc, mesaj, cai) {
+// `autor` („Nume <adresă>”, schema, partea a doua): omul care a hotărât schimbarea, când nu e cel din Git-ul locului.
+function salveazaCai(loc, mesaj, cai, { autor = null } = {}) {
   const lista = [...new Set(cai)].filter(Boolean);
   if (!lista.length || !fs.existsSync(path.join(loc, '.git'))) return false;
   git(loc, ['add', '-A', '--', ...lista]);
   if (git(loc, ['diff', '--cached', '--quiet', '--', ...lista]).cod === 0) return false;
-  const r = git(loc, ['commit', '-q', '-m', mesaj, '--', ...lista]);
+  const r = git(loc, ['commit', '-q', '-m', mesaj, ...(autor ? [`--author=${autor}`] : []), '--', ...lista]);
   if (r.cod !== 0) throw new Error(`Commitul n-a mers: ${r.err}`);
   return true;
 }

@@ -7,7 +7,14 @@
 // Fișierul nu cere nimic din program: folderul `contract/` se poate lua întreg într-o interfață.
 // Rulare: node contract/verifica.js   (verifică exemple.json)
 
-const VERSIUNE = '1.3';
+// 1.5 (17 nov., schema procesului): doar adăugiri la proces, subproces, activitate, caz, la schimbările modelului și
+// la `task.incheie` (ieșirea deciziei și trimiterea la alt proces).
+// 1.6 (schema, partea a doua): golul „nesigur” (ce a ghicit agentul), propunerile (`GET /contract/propuneri`) și
+// procesul la o dată din trecut (`GET /contract/proces-la`).
+// 1.7 (proba cap-coadă, 36a): `om.aplicatie`, aplicația omului de la calculator (`founderos` sau `zona-de-lucru`, din
+// `membri.yaml`): cine lucrează doar în Zona de lucru nu primește comutatorul și trimiterile spre founderOS.
+const VERSIUNE = '1.7';
+const APLICATII_OM = ['founderos', 'zona-de-lucru'];
 // O interfață făcută pentru 1.x merge pe orice 1.y cu y ≥ x: o zecimală e o adăugire (README, „Schimbarea
 // contractului”). Altă cifră mare, sau o zecimală mai mare decât a programului, o oprește.
 function compatibil(cerut, dat = VERSIUNE) {
@@ -18,7 +25,12 @@ function compatibil(cerut, dat = VERSIUNE) {
 const TIPURI = ['organizatie', 'divizie', 'macroproces', 'proces', 'subproces', 'activitate', 'caz', 'strategie', 'proiect', 'etapa', 'livrabil', 'task', 'observatie', 'rol'];
 const CODURI = ['validare', 'conflict', 'interzis', 'inexistent', 'indisponibil'];
 // Vederile și tipurile care pot fi rădăcini în fiecare.
-const VEDERI = { operational: ['macroproces', 'proces', 'caz'], crestere: ['strategie', 'proiect'], jurnal: ['observatie'], roluri: ['rol'], taskurileMele: ['task'] };
+// 1.4: `activitateaMea`, ce ține de conducere pentru omul de la calculator (§13): observațiile de analizat, taskurile lui
+// din afara cazurilor (și cele ale proceselor despre founderOS), livrabilele lui și cele de acceptat, proiectele lui.
+const VEDERI = { operational: ['macroproces', 'proces', 'caz'], crestere: ['strategie', 'proiect'], jurnal: ['observatie'], roluri: ['rol'], taskurileMele: ['task'], activitateaMea: ['observatie', 'task', 'livrabil', 'proiect'] };
+const PRIMA_PAGINA = ['cerere', 'placi'];
+const VEDERE_PROCES = ['lista', 'schema'];
+const GRUPURI = ['founderos'];
 
 const FELURI_DE_LUCRU = ['manual', 'asistat', 'autonom'];
 const DECLANSATOARE = ['om', 'timp', 'email'];
@@ -45,6 +57,8 @@ const COMUNE = { tip: TIPURI, cheie: 'k', id: 's', titlu: 's', parinte: 'k?', st
 
 // Bucățile din interiorul câmpurilor. La ele se verifică doar cheile de aici; un task adus din v1 poate avea și altele.
 const PARTI = {
+  // 1.4: unde se lucrează cazurile procesului (treapta „știe unde”); la baza, `nume` e „Zona de lucru”, fără adresă
+  sistem: { id: 's', nume: 's', adresa: 's?' },
   declansator: { fel: DECLANSATOARE, text: 's', cadenta: 's?', fereastra: 's?', ore: 's?', ziua: 'n?', deLa: 's?', subiectContine: 's?', verificaLa: 's?', casuta: 's?' },
   mandat: { faceSingur: '[s]', intreabaOmul: '[s]', nuFace: '[s]' },
   lista: { id: 's', titlu: 's' },
@@ -56,21 +70,63 @@ const PARTI = {
   fisier: { cale: 's', nume: 's', marime: 'n', text: 's?' },
   // 1.3: schimbarea unui om înlocuită la unirea a două calculatoare (pachetul 22); `text` e gata scris pentru el
   inlocuire: { id: 's', la: 's', camp: 's', valoare: 's', pentru: 'a?', inlocuitDe: 'a?', vazuta: 's?', text: 's' },
+  // 1.5 (schema procesului, 17 nov.): cei din afară, sfârșiturile, fazele, golurile, decizia cu ieșirile ei, procedura pe pași
+  dinAfara: { id: 's', titlu: 's' },
+  sfarsit: { id: 's', titlu: 's', fel: ['rezultat', 'fara-rezultat'], proces: 'k?' },
+  faza: { id: 's', titlu: 's', activitati: '[k]' },
+  // 1.6: `nesigur`, ce a scris agentul ghicind, cu întrebarea lui (pe schemă, tot „?”)
+  gol: { grav: ['opreste', 'lamurit', 'nesigur'], element: 'k?', parte: ['decizie', 'rol', null], intrebare: 's' },
+  decizie: { intrebare: 's?', ia: 's?', iaDinAfara: 'b', iesiri: { l: 'iesire' } },
+  iesire: { eticheta: 's', duce: ['mai-departe', 'subproces', 'sfarsit', 'proces', null], subproces: 'k?', sfarsit: 's?', proces: 'k?' },
+  pasProcedura: { numar: 'n', titlu: 's', text: 's' },
+  // 1.6: un rând din conversația omului cu agentul pe o propunere; ce n-ar merge în procesul propus
+  replica: { de: ['om', 'agent'], text: 's', la: 's', loc: 's?', cost: 'n?' },
+  eroareModel: { cale: 's', mesaj: 's' },
+  // 1.6: unde continuă un caz trimis la un proces din alt sistem de lucru
+  continuare: { proces: 'k?', titlu: 's', sistem: 's?', adresa: 's?' },
 };
 
 // 1.2: o rulare autonomă a unui agent, din `memorie/rulari/` (cele mai noi întâi)
 const REZULTATE_RULARE = ['reusita', 'esuata', 'sarita', 'blocata', 'asteapta', 'recuperata'];
 const RULARE = { la: 's', proces: 's', activitate: 's?', rol: 's?', rezultat: REZULTATE_RULARE, task: 'k?', cost: 'n?', rezumat: 's?' };
 
+// 1.4: o schimbare a Sistemului Operațional (procese, activități, macroprocese), din istoricul Git, ca în raportul lunar:
+// cine (actorul interfeței, ceasul unui proces sau omul care a comis), cum, elementele atinse și subiectul commitului.
+// 1.5: `noi`, elementele al căror fișier a apărut în acea schimbare (semnul „nou” pe schemă; celelalte sunt „schimbat”).
+const SCHIMBARE = { la: 's', cine: 's', cum: ['interfață', 'rulare autonomă', 'sesiune'], autonom: 'b', elemente: '[k]', noi: '[k]', subiect: 's', commit: 's' };
+
+// 1.6: o propunere de schimbare a modelului, făcută de agent din aplicație: procesul (id-ul; `nou` când nu e încă în
+// loc), cine a cerut-o, starea agentului, rândul cu ce s-a schimbat, conversația, elementele procesului așa cum ar fi
+// (proces, activități, subprocese), ce n-ar merge, căile schimbate, observația la care e atașată (trimisă de un membru
+// fără drept) și dacă omul de la calculator o poate păstra.
+const PROPUNERE = {
+  id: 's', proces: 's?', titlu: 's', nou: 'b', de: 'a', la: 's', din: 'k?', stare: ['lucreaza', 'gata', 'eroare'], lucrare: 's?', mesaj: 's?', rezumat: 's?',
+  conversatie: { l: 'replica' }, imagine: 'b', elemente: '[o]', erori: { l: 'eroareModel' }, schimbate: '[s]', observatie: 'k?', poatePastra: 'b', aOmului: 'b',
+};
+// 1.6: procesul la o dată din trecut, din istoricul locului: commitul de atunci și elementele procesului
+const PROCES_LA = { contract: 's', proces: 's', la: 's', commit: 's', din: 's?', elemente: '[o]' };
+
 // Câmpurile proprii fiecărui tip: exact acestea, nici mai multe, nici mai puține.
 const CAMPURI = {
   organizatie: { fel: ['personal', 'organizatie'], limba: 's' },
   divizie: {},
   macroproces: { cod: 's?', scop: 's' },
-  proces: { rezultat: 's?', declansator: { o: 'declansator' }, gazda: 's?' },
-  subproces: { cand: 's?', dupa: 'k?', apoi: 'k?' },
-  activitate: { rol: 's?', felDeLucru: FELURI_DE_LUCRU, intrare: 's?', rezultat: 's?', pasi: '[s]', procedura: 's', unelte: '[s]', citesteDinAfara: 'b', termenZile: 'n?' },
-  caz: { proces: 's', declansator: DECLANSATOARE, deschisDe: 's', deschisLa: 's', inchisLa: 's?', rezultat: 's?', subprocese: '[s]', taskuri: '[k]', context: 's', fisiere: { l: 'fisier' } },
+  // 1.4: sistemDeLucru, grup și, la baza, cazurile deschise (la alt sistem, null: numărul îl citește legătura, tranșa B)
+  // 1.5: cei din afară, sfârșiturile, fazele și golurile calculate din model
+  proces: {
+    rezultat: 's?', declansator: { o: 'declansator' }, gazda: 's?', sistemDeLucru: { o: 'sistem' }, grup: [...GRUPURI, null], cazuriDeschise: 'n?',
+    dinAfara: { l: 'dinAfara' }, sfarsituri: { l: 'sfarsit' }, faze: { l: 'faza' }, goluri: { l: 'gol' },
+  },
+  // 1.5: rezultatul și eticheta; responsabilul (un rol) e în `responsabil`, al formei comune
+  subproces: { cand: 's?', dupa: 'k?', apoi: 'k?', rezultat: 's?', eticheta: 's?' },
+  // 1.5: pe cine din afară așteaptă, decizia ei (sau null) și procedura împărțită pe pași
+  activitate: {
+    rol: 's?', felDeLucru: FELURI_DE_LUCRU, intrare: 's?', rezultat: 's?', pasi: '[s]', procedura: 's', unelte: '[s]', citesteDinAfara: 'b', termenZile: 'n?',
+    asteapta: 's?', decizie: { o: 'decizie', nul: true }, pasiProcedurii: { l: 'pasProcedura' },
+  },
+  // 1.5: sfârșitul la care a ajuns, cazul în care a fost trimis și cel din care vine (id-uri)
+  // 1.6: `continuaIn`, procesul din alt sistem de lucru în care continuă cazul închis (sau null)
+  caz: { proces: 's', declansator: DECLANSATOARE, deschisDe: 's', deschisLa: 's', inchisLa: 's?', rezultat: 's?', subprocese: '[s]', taskuri: '[k]', context: 's', fisiere: { l: 'fisier' }, sfarsit: 's?', trimisIn: 's?', dinCaz: 's?', continuaIn: { o: 'continuare', nul: true } },
   strategie: { descriere: 's' },
   proiect: { obiectiv: 's', inceput: 's?', conditiiFinalizare: 's?', inchisLa: 's?', decizie: 's?', inlocuiri: { l: 'inlocuire' } },
   etapa: {},
@@ -84,8 +140,8 @@ const CAMPURI = {
     comentarii: { l: 'comentariu' }, cos: 'o?', creataDe: 's', creataLa: 's', creataPrin: 'o?', creare: 's?', actualizata: 's', modificataDe: 's',
     istoric: { l: 'eveniment' }, descriere: 's', editataInAfara: 'b', inlocuiri: { l: 'inlocuire' },
   },
-  observatie: { de: 's?', despre: 's?', fel: FELURI_OBSERVATIE, urmare: [...URMARI, null], legatura: 's?', la: 's?', analizataDe: 's?', analizataLa: 's?', inchisaDe: 's?', inchisaLa: 's?', text: 's', inlocuiri: { l: 'inlocuire' } },
-  rol: { personaj: 's?', functie: 's?', seOcupaDe: 's?', titular: 's?', areAgent: 'b', mandat: { o: 'mandat' }, text: 's' },
+  observatie: { subiect: 's?', de: 's?', despre: 's?', fel: FELURI_OBSERVATIE, urmare: [...URMARI, null], legatura: 's?', la: 's?', analizataDe: 's?', analizataLa: 's?', inchisaDe: 's?', inchisaLa: 's?', text: 's', inlocuiri: { l: 'inlocuire' }, lamurire: 's?' },
+  rol: { personaj: 's?', functie: 's?', seOcupaDe: 's?', titular: 's?', titulari: '[s]', pachet: 's?', areAgent: 'b', mandat: { o: 'mandat' }, text: 's' },
 };
 
 // ---------- Operațiile ----------
@@ -112,7 +168,8 @@ const OPERATII = {
   'task.bifeaza': { descriere: 'Bifează un pas din checklist sau, cu „gata”: false, îl debifează.', tip: 'task', cere: { id: 's', versiune: 'n', pas: 's' }, poate: { gata: 'b' } },
   'task.comenteaza': { descriere: 'Adaugă un comentariu la task.', tip: 'task', cere: { id: 's', text: 's' }, poate: { mentiuni: '[s]' } },
   'task.contribuie': { descriere: 'Scrie o contribuție în task: ce a adus cineva (un rezultat, o ciornă, o verificare).', tip: 'task', cere: { id: 's', rezumat: 's' }, poate: { stare: ['gata', 'partiala', 'blocata'], pas: 's', materiale: '[o]', agent: 's' } },
-  'task.incheie': { descriere: 'Încheie taskul cu un rezultat; la taskul unui caz, încheiat cu reușită, apare taskul activității următoare sau se închide cazul.', tip: 'task', cere: { id: 's', versiune: 'n', rezultat: ['reusita', 'nereusita', 'anulata'] }, poate: { explicatie: 's', subprocese: '[s]' }, inPlus: { urmator: 'e', cazInchis: 'b' } },
+  // 1.5: `iesire`, ieșirea aleasă la o activitate cu decizie; `cazNou` (cazul deschis în alt proces) și `mesaj` (unde se lucrează)
+  'task.incheie': { descriere: 'Încheie taskul cu un rezultat; la taskul unui caz, încheiat cu reușită, apare taskul activității următoare sau se închide cazul.', tip: 'task', cere: { id: 's', versiune: 'n', rezultat: ['reusita', 'nereusita', 'anulata'] }, poate: { explicatie: 's', subprocese: '[s]', iesire: 's' }, inPlus: { urmator: 'e', cazInchis: 'b', cazNou: 'e', mesaj: 's?' } },
   'caz.deschide': { descriere: 'Deschide un caz al unui proces și creează taskul primei activități.', tip: 'caz', cere: { proces: 's', titlu: 's' }, poate: { context: 's' }, inPlus: { task: 'e' } },
   'caz.inchide': { descriere: 'Închide un caz înainte de capăt, cu rezultatul lui.', tip: 'caz', cere: { id: 's', rezultat: 's' }, poate: {} },
   'caz.anuleaza': { descriere: 'Anulează un caz; taskurile lui deschise se anulează cu aceeași explicație.', tip: 'caz', cere: { id: 's', explicatie: 's' }, poate: {} },
@@ -122,9 +179,14 @@ const OPERATII = {
   'livrabil.modifica': { descriere: 'Schimbă un livrabil: starea, termenul, responsabilul, etapa, pașii.', tip: 'livrabil', cere: { id: 's', versiune: 'n' }, poate: { titlu: 's', ...LIVRABIL_SCRIS } },
   'observatie.adauga': { descriere: 'Scrie o observație în Jurnalul Operațional.', tip: 'observatie', cere: { text: 's' }, poate: { fel: FELURI_OBSERVATIE, despre: 's', subiect: 's' } },
   'observatie.analizeaza': { descriere: 'Trece o observație nouă la „analizata”: cineva a citit-o și a cântărit-o.', tip: 'observatie', cere: { id: 's', versiune: 'n' }, poate: {} },
-  'observatie.inchide': { descriere: 'Închide o observație cu ce a ieșit din ea.', tip: 'observatie', cere: { id: 's', versiune: 'n', urmare: URMARI }, poate: { legatura: 's' } },
+  'observatie.inchide': { descriere: 'Închide o observație cu ce a ieșit din ea.', tip: 'observatie', cere: { id: 's', versiune: 'n', urmare: URMARI }, poate: { legatura: 's', lamurire: 's' } },
   // 1.3
   'inlocuire.vazuta': { descriere: 'Omul înlocuit la o unire a văzut rândul: nu mai apare la „Te așteaptă” și la pornirea sesiunii lui.', tip: ['task', 'proiect', 'livrabil', 'observatie'], cere: { cheie: 'k', id: 's' }, poate: {} },
+  // 1.4: Sistemul de Creștere întreg, din aplicație (§13): strategia și etapa
+  'strategie.creeaza': { descriere: 'Creează o strategie în Sistemul de Creștere.', tip: 'strategie', cere: { titlu: 's' }, poate: { id: 's', descriere: 's' } },
+  'strategie.modifica': { descriere: 'Schimbă titlul sau descrierea unei strategii.', tip: 'strategie', cere: { id: 's', versiune: 'n' }, poate: { titlu: 's', descriere: 's' } },
+  'etapa.adauga': { descriere: 'Adaugă o etapă la sfârșitul etapelor unui proiect; „versiune” e a proiectului.', tip: 'etapa', cere: { proiect: 's', titlu: 's' }, poate: { id: 's', versiune: 'n' } },
+  'etapa.modifica': { descriere: 'Schimbă titlul unei etape sau locul ei în ordine (1 = prima); „versiune” e a proiectului.', tip: 'etapa', cere: { id: 's', versiune: 'n' }, poate: { titlu: 's', ordine: 'n' } },
 };
 
 // ---------- Verificarea ----------
@@ -155,7 +217,8 @@ function potrivit(v, spec) {
 }
 
 function oValoare(v, spec, unde, P) {
-  if (eHarta(spec) && spec.o) return unObiect(v, PARTI[spec.o], unde, false, P);
+  // { o, nul: true }: obiectul poate fi și null (1.5, decizia unei activități)
+  if (eHarta(spec) && spec.o) return v === null && spec.nul ? null : unObiect(v, PARTI[spec.o], unde, false, P);
   if (eHarta(spec)) {
     if (!Array.isArray(v)) return P.push(`${unde}: nu e o listă`);
     return v.forEach((x, i) => unObiect(x, PARTI[spec.l], `${unde}[${i}]`, false, P));
@@ -182,9 +245,10 @@ function verificaElement(e, unde = 'element') {
   if (e.cheie !== `${e.tip}:${e.id}`) P.push(`${unde}: cheia „${e.cheie}” nu e „${e.tip}:${e.id}”`);
   if (!(STARI[e.tip] || [null]).includes(e.stare)) P.push(`${unde}: starea ${JSON.stringify(e.stare)} nu e a tipului „${e.tip}”${STARI[e.tip] ? ` (${STARI[e.tip].join(', ')})` : ' (null)'}`);
   // 1.1: versiunea se verifică la scriere la task, proiect, livrabil și observație; restul nu se scrie prin contract
-  const CU_VERSIUNE = ['task', 'proiect', 'livrabil', 'observatie'];
+  // 1.4: și strategia, care se scrie acum prin contract
+  const CU_VERSIUNE = ['task', 'proiect', 'livrabil', 'observatie', 'strategie'];
   if (!CU_VERSIUNE.includes(e.tip) && e.versiune !== null) P.push(`${unde}: doar ${CU_VERSIUNE.join(', ')} au versiune`);
-  if (CU_VERSIUNE.includes(e.tip) && !Number.isInteger(e.versiune)) P.push(`${unde}: ${{ task: 'taskul', proiect: 'proiectul', livrabil: 'livrabilul', observatie: 'observația' }[e.tip]} are nevoie de versiune`);
+  if (CU_VERSIUNE.includes(e.tip) && !Number.isInteger(e.versiune)) P.push(`${unde}: ${{ task: 'taskul', proiect: 'proiectul', livrabil: 'livrabilul', observatie: 'observația', strategie: 'strategia' }[e.tip]} are nevoie de versiune`);
   unObiect(e.campuri, CAMPURI[e.tip], `${unde}.campuri`, true, P);
   return P;
 }
@@ -196,10 +260,14 @@ function trimiteri(e) {
 
 function verificaInstantaneu(s, unde = 'instantaneu') {
   const P = [];
-  unObiect(s, { contract: [VERSIUNE], la: 's', loc: 'o', om: 'o', elemente: '[o]', actori: '[o]', vederi: 'o', rulari: '[o]', erori: '[o]' }, unde, true, P);
+  unObiect(s, { contract: [VERSIUNE], la: 's', loc: 'o', om: 'o', elemente: '[o]', actori: '[o]', vederi: 'o', rulari: '[o]', schimbari: '[o]', erori: '[o]' }, unde, true, P);
   if (P.length) return P;
   unObiect(s.loc, { id: 's', nume: 's', fel: ['personal', 'organizatie'], limba: 's', repetitie: 'b', proba: 'b' }, `${unde}.loc`, true, P);
-  unObiect(s.om, { id: 's', nume: 's' }, `${unde}.om`, true, P);
+  // 1.5: `vedereProces`, pagina unui proces (lista sau schema), aleasă de om
+  // 1.7: `aplicatie`, a omului (founderos sau zona-de-lucru)
+  unObiect(s.om, { id: 's', nume: 's', primaPagina: PRIMA_PAGINA, vedereProces: VEDERE_PROCES, agentPersonal: '*', aplicatie: APLICATII_OM }, `${unde}.om`, true, P);
+  // 1.4 (17 nov.): agentul personal al omului, sau null
+  if (eHarta(s.om) && s.om.agentPersonal !== null && 'agentPersonal' in s.om) unObiect(s.om.agentPersonal, { rol: 's', personaj: 's', functie: 's' }, `${unde}.om.agentPersonal`, true, P);
   const chei = new Map();
   s.elemente.forEach((e, i) => {
     const aici = `${unde}.elemente[${i}]${e.cheie ? ` (${e.cheie})` : ''}`;
@@ -228,11 +296,31 @@ function verificaInstantaneu(s, unde = 'instantaneu') {
       else if (!tipuri.includes(chei.get(c).tip)) P.push(`${unde}.vederi.${v}: „${c}” nu e ${tipuri.join(' sau ')}`);
     }
   }
+  // 1.4: schimbările Sistemului Operațional din istoricul Git; un element șters între timp poate lipsi din instantaneu
+  s.schimbari.forEach((x, i) => unObiect(x, SCHIMBARE, `${unde}.schimbari[${i}]`, true, P));
   s.rulari.forEach((x, i) => {
     unObiect(x, RULARE, `${unde}.rulari[${i}]`, true, P);
     if (typeof x.task === 'string' && !chei.has(x.task) && !x.task.startsWith('task:')) P.push(`${unde}.rulari[${i}]: „${x.task}” nu e cheia unui task`);
   });
   s.erori.forEach((x, i) => unObiect(x, { cale: 's', mesaj: 's' }, `${unde}.erori[${i}]`, true, P));
+  return P;
+}
+
+// 1.6: răspunsul lui `GET /contract/propuneri` și al lui `GET /contract/proces-la`
+function verificaPropuneri(r, unde = 'propuneri') {
+  const P = [];
+  unObiect(r, { contract: 's', propuneri: '[o]' }, unde, true, P);
+  if (P.length) return P;
+  r.propuneri.forEach((x, i) => {
+    unObiect(x, PROPUNERE, `${unde}.propuneri[${i}]`, true, P);
+    (Array.isArray(x.elemente) ? x.elemente : []).forEach((e, j) => P.push(...verificaElement(e, `${unde}.propuneri[${i}].elemente[${j}]`)));
+  });
+  return P;
+}
+function verificaProcesLa(r, unde = 'procesLa') {
+  const P = [];
+  unObiect(r, PROCES_LA, unde, true, P);
+  if (!P.length) r.elemente.forEach((e, j) => P.push(...verificaElement(e, `${unde}.elemente[${j}]`)));
   return P;
 }
 
@@ -288,9 +376,12 @@ function verificaIntrare(nume, intrare) {
 // Fișierul de exemple: un instantaneu complet, fiecare operație cu intrarea și răspunsul ei, câte o eroare pe cod.
 function verificaExemple(ex) {
   const P = [];
-  unObiect(ex, { contract: [VERSIUNE], instantaneu: 'o', operatii: 'o', erori: 'o' }, 'exemple', true, P);
+  unObiect(ex, { contract: [VERSIUNE], instantaneu: 'o', operatii: 'o', erori: 'o', propuneri: 'o', procesLa: 'o' }, 'exemple', true, P);
   if (P.length) return P;
   P.push(...verificaInstantaneu(ex.instantaneu, 'exemple.instantaneu'));
+  P.push(...verificaPropuneri(ex.propuneri, 'exemple.propuneri'));
+  if (!ex.propuneri.propuneri.length) P.push('exemple.propuneri: nicio propunere');
+  P.push(...verificaProcesLa(ex.procesLa, 'exemple.procesLa'));
   const tipuri = new Set((ex.instantaneu.elemente || []).map((e) => e.tip));
   for (const t of TIPURI) if (!tipuri.has(t)) P.push(`exemple.instantaneu: niciun element de tipul „${t}”`);
   for (const nume of Object.keys(OPERATII)) {
@@ -312,8 +403,8 @@ function verificaExemple(ex) {
 }
 
 module.exports = {
-  VERSIUNE, compatibil, RULARE, REZULTATE_RULARE, TIPURI, CODURI, VEDERI, STARI, COMUNE, CAMPURI, PARTI, OPERATII, FELURI_DE_LUCRU, DECLANSATOARE, STARI_TASK_DESCHISE, PRIORITATI, FELURI_OBSERVATIE, URMARI,
-  verificaElement, verificaInstantaneu, verificaRaspuns, verificaEroare, verificaIntrare, verificaExemple,
+  VERSIUNE, compatibil, RULARE, REZULTATE_RULARE, SCHIMBARE, PRIMA_PAGINA, VEDERE_PROCES, APLICATII_OM, GRUPURI, TIPURI, CODURI, VEDERI, STARI, COMUNE, CAMPURI, PARTI, OPERATII, FELURI_DE_LUCRU, DECLANSATOARE, STARI_TASK_DESCHISE, PRIORITATI, FELURI_OBSERVATIE, URMARI,
+  verificaElement, verificaInstantaneu, verificaRaspuns, verificaEroare, verificaIntrare, verificaExemple, verificaPropuneri, verificaProcesLa, PROPUNERE, PROCES_LA,
 };
 
 if (require.main === module) {

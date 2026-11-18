@@ -11,14 +11,19 @@
 //   GET  /contract/instantaneu[?inchise=<zile>|?tot=1]
 //   GET  /contract/operatii
 //   POST /contract/operatie/<nume>         corpul: intrarea operației (fără `de`: scrie omul de la calculator)
-//   GET  /server/despre                    omul de la calculator, locul, interfața, comanda de chat
+//   GET  /server/despre                    omul de la calculator, locul, interfața, Zona de lucru, comanda de chat
+//   POST /server/setari                    { prima_pagina, vedere_proces }: setările omului, în personal\setari.yaml (§5, 1.4, 1.5)
 //   POST /server/sesiune, GET /server/sesiune/<id>   sesiunea rolului pe un element, cu textul omului (pachetul 17)
+//   GET  /contract/propuneri, GET /contract/proces-la?proces=<id>&la=<zi>   1.6: propunerile; procesul de la o dată
+//   POST /server/propunere                 { text, proces?, propunere?, loc?, din?, imagine? }: agentul schimbă o propunere
+//   POST /server/propunere/<id>/(pastreaza|renunta|trimite)   „Păstrează” (admin), „Renunță”, „Trimite ca observație”
 //   POST /server/bagheta                   o propunere de text: „mai clar”, „pașii din text”, „gata când” (v1)
 //   POST /server/sincronizare              aduce și trimite, fără să salveze lucrul altor sesiuni
 //   GET  /server/activitate                activitatea mea peste toate locurile omului, doar citire (pachetul 19)
 //   POST /server/opreste                   oprirea curată, cu jetonul din fișierul de stare (nu cu cheia paginii)
 //   GET  /server/sanatate
-//   GET  /, /<fișier>                      pagina interfeței
+//   GET  /, /<fișier>                      pagina interfeței (aplicația founderOS)
+//   GET  /zona/, /zona/<fișier>            pagina Zonei de lucru, când e declarată în loc.yaml (§13)
 
 const fs = require('fs');
 const path = require('path');
@@ -30,13 +35,16 @@ const C = require('./contract');
 const I = require('./interfete');
 const { omulDeAici } = require('./om');
 const { ID } = require('./structura');
-const { creeazaSesiuni, creeazaBagheta } = require('./sesiune-interfata');
+const { creeazaSesiuni, creeazaBagheta, textPropunere, areAgent } = require('./sesiune-interfata');
+const Pr = require('./propuneri');
 const { sincronizeaza } = require('./sincronizare');
 const { activitateaCuPorturi } = require('./activitate');
 
 const SERVICIU = 'founderos-interfata';
 const PORT = 3230;
 const CORP_MAX = 1024 * 1024;
+// O imagine adusă pentru schemă (cel mult 8 MB), în base64, încape în corpul unei cereri de propunere.
+const IMAGINE_MAX = 12 * 1024 * 1024;
 const FISIER_MAX = 16 * 1024 * 1024;
 const CAMPURI_AUTOR = ['de', 'sesiune', 'rol', 'client'];
 // Codul HTTP al fiecărui cod de eroare al contractului; corpul rămâne forma contractului.
@@ -60,6 +68,10 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
   if (interfata.eroare) throw new Error(interfata.eroare);
   if (!require('../contract/verifica').compatibil(interfata.contract)) throw new Error(`Interfața „${interfata.id}” cere contractul ${interfata.contract}, iar programul are ${C.VERSIUNE}: nu se deschide (contract/README.md, regula 3).`);
   const pagina = path.join(interfata.dir, 'pagina');
+  // Zona de lucru (§13), la /zona/, doar unde e declarată; una care nu se potrivește nu oprește aplicația founderOS
+  let zona = I.aZonei(loc);
+  if (zona && !zona.eroare && !require('../contract/verifica').compatibil(zona.contract)) zona = { ...zona, eroare: `Zona de lucru „${zona.id}” cere contractul ${zona.contract}, iar programul are ${C.VERSIUNE}.` };
+  const paginaZonei = zona && !zona.eroare ? path.join(zona.dir, 'pagina') : null;
   const eu = om || omulDeAici(loc).om;
   const autor = { de: `om:${eu}`, client: `interfata:${interfata.id}` };
   const cheie = crypto.randomBytes(32).toString('hex');
@@ -71,22 +83,28 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
     res.writeHead(cod, { 'Content-Type': tip, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Content-Security-Policy': POLITICA, 'Referrer-Policy': 'no-referrer' });
     res.end(typeof date === 'string' || Buffer.isBuffer(date) ? date : JSON.stringify(date));
   };
-  const corp = (req) => new Promise((rezolva, respinge) => {
+  const corp = (req, max = CORP_MAX) => new Promise((rezolva, respinge) => {
     const bucati = [];
     let n = 0;
-    req.on('data', (b) => { n += b.length; if (n > CORP_MAX) { respinge(Object.assign(new Error('Cererea e prea mare.'), { http: 413 })); req.destroy(); return; } bucati.push(b); });
+    req.on('data', (b) => { n += b.length; if (n > max) { respinge(Object.assign(new Error('Cererea e prea mare.'), { http: 413 })); req.destroy(); return; } bucati.push(b); });
     req.on('end', () => { try { rezolva(bucati.length ? JSON.parse(Buffer.concat(bucati).toString('utf8')) : {}); } catch { respinge(Object.assign(new Error('Corpul cererii nu e JSON.'), { http: 400 })); } });
     req.on('error', respinge);
   });
   const cheiaE = (primita) => { const a = Buffer.from(String(primita || '')); const b = Buffer.from(cheie); return a.length === b.length && crypto.timingSafeEqual(a, b); };
 
-  // Pagina interfeței: `index.html` primește cheia ca meta (fără script în linie), restul se dă cum e.
+  // Pagina interfeței: `index.html` primește cheia ca meta (fără script în linie), restul se dă cum e. Sub /zona/,
+  // pagina Zonei de lucru, cu aceeași cheie (aceeași pază, același om de la calculator).
   function fisier(res, pathname) {
+    const laZona = pathname === '/zona' || pathname.startsWith('/zona/');
+    if (laZona && !paginaZonei) return trimite(res, 404, eroare('inexistent', zona && zona.eroare ? zona.eroare : 'Organizația nu are Zona de lucru (interfata.js instaleaza zona-de-lucru).'));
+    if (pathname === '/zona') { res.writeHead(302, { Location: '/zona/', 'Cache-Control': 'no-store' }); res.end(); return undefined; }
+    const radacinaPaginii = laZona ? paginaZonei : pagina;
+    const cerut = laZona ? pathname.slice('/zona'.length) : pathname;
     let rel;
-    try { rel = decodeURIComponent(pathname === '/' ? '/index.html' : pathname).slice(1); } catch { return trimite(res, 400, eroare('validare', 'Adresă greșită.')); }
+    try { rel = decodeURIComponent(cerut === '/' ? '/index.html' : cerut).slice(1); } catch { return trimite(res, 400, eroare('validare', 'Adresă greșită.')); }
     const ext = path.extname(rel).toLowerCase();
-    const abs = path.resolve(pagina, rel);
-    if (rel.includes('..') || rel.includes('\0') || !abs.startsWith(pagina + path.sep) || !I.TIPURI[ext]) return trimite(res, 404, eroare('inexistent', 'Nu există.'));
+    const abs = path.resolve(radacinaPaginii, rel);
+    if (rel.includes('..') || rel.includes('\0') || !abs.startsWith(radacinaPaginii + path.sep) || !I.TIPURI[ext]) return trimite(res, 404, eroare('inexistent', 'Nu există.'));
     let info;
     try { info = fs.statSync(abs); } catch { return trimite(res, 404, eroare('inexistent', 'Nu există.')); }
     if (!info.isFile() || info.size > FISIER_MAX) return trimite(res, 404, eroare('inexistent', 'Nu există.'));
@@ -124,6 +142,11 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
       return trimite(res, 200, C.instantaneu(loc, { tot: url.searchParams.get('tot') === '1', inchise, om: eu }));
     }
     if (req.method === 'GET' && p === '/contract/operatii') return trimite(res, 200, C.operatii());
+    // 1.6 (schema, partea a doua): propunerile omului și cele atașate observațiilor; procesul la o dată din trecut
+    if (req.method === 'GET' && p === '/contract/propuneri') return trimite(res, 200, C.propunerile(loc, { om: eu, vie: sesiuni.vie }));
+    if (req.method === 'GET' && p === '/contract/proces-la') {
+      try { return trimite(res, 200, C.procesLa(loc, url.searchParams.get('proces'), url.searchParams.get('la'))); } catch (e) { return trimite(res, HTTP[e.cod] || 400, eroare(e.cod || 'validare', e.message, e.camp || null)); }
+    }
     const op = /^\/contract\/operatie\/([a-z]+\.[a-z]+)$/.exec(p);
     if (req.method === 'POST' && op) {
       const intrare = await corp(req);
@@ -135,8 +158,21 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
       return trimite(res, r.eroare ? HTTP[r.eroare.cod] || 400 : 200, r);
     }
     if (req.method === 'GET' && p === '/server/despre') {
-      const om = C.instantaneu(loc, { inchise: 0, om: eu }).om;
-      return trimite(res, 200, { om, loc: { id: path.basename(loc), cale: loc }, interfata: { id: interfata.id, nume: interfata.nume, versiune: interfata.versiune, dinProgram: interfata.dinProgram }, contract: C.VERSIUNE, comandaChat: comandaChat(loc) });
+      // doar omul, fără tot locul: pagina cere instantaneul imediat după (36a, prima încărcare)
+      const om = C.omulInstantaneului(loc, eu);
+      return trimite(res, 200, {
+        om, loc: { id: path.basename(loc), cale: loc }, interfata: { id: interfata.id, nume: interfata.nume, versiune: interfata.versiune, dinProgram: interfata.dinProgram }, contract: C.VERSIUNE, comandaChat: comandaChat(loc),
+        // §13: Zona de lucru, când e pornită pentru organizație; aplicația founderOS trimite acolo la procesele din baza
+        zona: paginaZonei ? { id: zona.id, nume: zona.nume, versiune: zona.versiune, adresa: '/zona/' } : null,
+      });
+    }
+    // Setările omului (§5, contractul 1.4): prima pagină, ținută în locul lui personal, nu în browser.
+    if (req.method === 'POST' && p === '/server/setari') {
+      const c = await corp(req);
+      if (!c || typeof c !== 'object' || Array.isArray(c)) return trimite(res, 400, eroare('validare', 'Cererea e un obiect JSON.'));
+      const strain = Object.keys(c).find((k) => !Object.hasOwn(require('./setari').SETARI, k));
+      if (strain) return trimite(res, 400, eroare('validare', `Setare necunoscută: „${strain}”.`, strain));
+      try { return trimite(res, 200, require('./setari').scrie(loc, c)); } catch (e) { return trimite(res, HTTP[e.cod] || 400, eroare(e.cod || 'validare', e.message, e.camp || null)); }
     }
     // Sesiunea rolului pe un element (pachetul 17): pornește în fundal; pagina îi cere starea până e gata.
     if (req.method === 'POST' && p === '/server/sesiune') {
@@ -149,6 +185,27 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
         const inst = C.instantaneu(loc, { tot: true, om: eu });
         const l = sesiuni.porneste({ element: c.element, rol: c.rol || null, text: c.text || '', inst });
         return trimite(res, 202, { ...l, comanda: comandaChat(loc) });
+      } catch (e) { return trimite(res, HTTP[e.cod] || 400, eroare(e.cod || 'validare', e.message, e.camp || null)); }
+    }
+    // Propunerea (schema, partea a doua; nucleu/propuneri.js): omul spune ce vrea lângă schemă, cu locul arătat sau cu o
+    // imagine; agentul schimbă copia procesului. Pagina urmărește lucrarea la /server/sesiune/<id>, ca la sesiunea rolului.
+    if (req.method === 'POST' && p === '/server/propunere') {
+      const c = await corp(req, IMAGINE_MAX);
+      if (!c || typeof c !== 'object' || Array.isArray(c)) return trimite(res, 400, eroare('validare', 'Cererea e un obiect JSON.'));
+      try { return trimite(res, 202, pornestePropunerea(c)); } catch (e) { return trimite(res, HTTP[e.cod] || 400, eroare(e.cod || 'validare', e.message, e.camp || null)); }
+    }
+    const hot = /^\/server\/propunere\/(p-\d{8}-[a-f0-9]{6})\/(pastreaza|renunta|trimite)$/.exec(p);
+    if (req.method === 'POST' && hot) {
+      const c = await corp(req);
+      if (!c || typeof c !== 'object' || Array.isArray(c)) return trimite(res, 400, eroare('validare', 'Cererea e un obiect JSON.'));
+      const observatie = typeof c.observatie === 'string' && /^observatie:[0-9a-z-]+$/.test(c.observatie) ? c.observatie : null;
+      try {
+        if (!observatie && hot[2] !== 'trimite' && sesiuni.vie((Pr.aleOmului(loc, eu).find((x) => x.id === hot[1]) || {}).lucrare)) return trimite(res, 409, eroare('conflict', 'Agentul lucrează încă la propunere. Așteaptă să termine.'));
+        const r = hot[2] === 'pastreaza' ? Pr.pastreaza(loc, { om: eu, id: hot[1], observatie })
+          : hot[2] === 'renunta' ? Pr.renunta(loc, { om: eu, id: hot[1], observatie })
+            : Pr.trimite(loc, { om: eu, id: hot[1], text: typeof c.text === 'string' ? c.text.slice(0, 2000) : '' });
+        trimiteCurand();
+        return trimite(res, 200, r);
       } catch (e) { return trimite(res, HTTP[e.cod] || 400, eroare(e.cod || 'validare', e.message, e.camp || null)); }
     }
     const lucrare = /^\/server\/sesiune\/([a-f0-9]{12})$/.exec(p);
@@ -174,8 +231,66 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
     return trimite(res, 404, eroare('inexistent', 'Nu există.'));
   }
 
-  const sesiuni = creeazaSesiuni({ loc, om: { id: eu, nume: (() => { try { return C.instantaneu(loc, { inchise: 0, om: eu }).om.nume; } catch { return eu; } })() }, exe: claudeExe });
+  const sesiuni = creeazaSesiuni({ loc, om: { id: eu, nume: (() => { try { return C.omul(loc, eu).nume; } catch { return eu; } })() }, exe: claudeExe });
   const bagheta = creeazaBagheta({ loc, om: { id: eu }, exe: claudeExe });
+
+  // Agentul care lucrează pe propunere: al rolului care face procesul (primul rol cu agent dintre activitățile lui, ca
+  // butonul „Schimbă cu agentul”); la un proces nou sau fără rol cu agent, agentul personal al omului; altfel fără agent.
+  function rolulProcesului(inst, procesId) {
+    const r = procesId ? inst.elemente.filter((e) => e.tip === 'activitate' && e.id.split('/')[0] === procesId).map((e) => e.campuri.rol).find((x) => x && areAgent(loc, x)) : null;
+    if (r) return r;
+    const ap = inst.om.agentPersonal;
+    return ap && areAgent(loc, ap.rol) ? ap.rol : null;
+  }
+  // Rândul în cuvinte al propunerii: primul rând al agentului; unul lung, doar prima propoziție (proba 34a: paragraful
+  // întreg ajungea în observație și în mesajul commitului)
+  const primulRand = (t) => {
+    const r = (String(t || '').split(/\r?\n/).map((x) => x.replace(/^[#>*\-\s]+|\*\*/g, '').trim()).find(Boolean) || '');
+    const p = /^(.{40,240}?[.!?])(\s|$)/.exec(r);
+    return (r.length > 160 && p ? p[1] : r).slice(0, 300);
+  };
+  const amprentele = (procesId) => (procesId ? Object.fromEntries(Object.entries(Pr.fisiereProces(loc, procesId)).map(([k, v]) => [k, crypto.createHash('sha1').update(v).digest('hex')])) : {});
+
+  // c: { text, proces?, propunere? (continuă una), loc? (ce a arătat omul pe schemă), din?, imagine?: { tip, date (base64) } }
+  function pornestePropunerea(c) {
+    const text = typeof c.text === 'string' ? c.text.trim() : '';
+    if (text.length > Pr.TEXT_MAX) throw Object.assign(new Error(`„text” are cel mult ${Pr.TEXT_MAX} caractere.`), { cod: 'validare', camp: 'text' });
+    if (!text && !c.imagine) throw Object.assign(new Error('Spune ce vrei să schimbi.'), { cod: 'validare', camp: 'text' });
+    const locAles = typeof c.loc === 'string' && c.loc.trim() ? c.loc.trim().slice(0, 500) : null;
+    if (sesiuni.ocupata()) throw Object.assign(new Error('O sesiune pornită din interfață lucrează deja. Așteaptă să termine.'), { cod: 'conflict' });
+    let m;
+    if (c.propunere) {
+      m = Pr.citeste(loc, eu, String(c.propunere));
+      if (sesiuni.vie(m.lucrare)) throw Object.assign(new Error('Agentul lucrează deja la propunere.'), { cod: 'conflict' });
+    } else {
+      const dejaDeschisa = c.proces ? Pr.aleOmului(loc, eu).find((x) => x.proces === c.proces) : null;
+      m = dejaDeschisa || Pr.creeaza(loc, { om: eu, proces: c.proces || null, din: typeof c.din === 'string' ? c.din : null });
+    }
+    if (c.imagine) Pr.puneImaginea(m, c.imagine || {});
+    const inst = C.instantaneu(loc, { inchise: 0, om: eu });
+    const procesId = m.proces || Pr.proceseleDin(m)[0] || null;
+    const proces = procesId ? (Pr.forma(loc, m, { eu, admin: false }).elemente.find((e) => e.tip === 'proces') || null) : null;
+    const rol = rolulProcesului(inst, procesId);
+    const continua = !!m.sesiune;
+    const textAgent = textPropunere({ om: { id: eu, nume: inst.om.nume }, proces, dir: m.dir, text: text || 'Citește imaginea și scrie procesul din ea.', locAles, imagine: c.imagine && m.imagine ? path.join(m.dir, m.imagine) : null, continua, program: path.resolve(__dirname, '..') });
+    const inainte = amprentele(procesId);
+    const l = sesiuni.pornestePropunere({
+      element: procesId ? `proces:${procesId}` : `propunere:${m.id}`, rol, text: textAgent, dir: m.dir, sesiune: m.sesiune || null,
+      laGata: (x) => {
+        if (!fs.existsSync(path.join(m.dir, 'propunere.json'))) return; // s-a renunțat între timp
+        const mm = Pr.citeste(loc, eu, m.id);
+        // agentul a scris totuși în modelul din loc? Se spune omului; nu se repară în tăcere
+        const dupa = amprentele(procesId);
+        const atins = Object.keys({ ...inainte, ...dupa }).filter((k) => inainte[k] !== dupa[k]);
+        const avert = atins.length ? `\n\nAtenție: agentul a scris și în modelul din loc (${atins.join(', ')}), nu doar în propunere. Verifică în chat.` : '';
+        Pr.actualizeaza(mm, { stare: 'gata', lucrare: null, sesiune: x.sesiune || mm.sesiune, proces: mm.proces || Pr.proceseleDin(mm)[0] || null, rezumat: primulRand(x.text),
+          conversatie: [...(mm.conversatie || []), { de: 'agent', text: `${x.text}${avert}`, la: new Date().toISOString(), cost: x.cost }] });
+      },
+      laEroare: (x) => { if (fs.existsSync(path.join(m.dir, 'propunere.json'))) Pr.actualizeaza(Pr.citeste(loc, eu, m.id), { stare: 'eroare', lucrare: null, mesaj: x.mesaj }); },
+    });
+    Pr.actualizeaza(m, { stare: 'lucreaza', lucrare: l.id, mesaj: null, conversatie: [...(m.conversatie || []), { de: 'om', text: text || '(a adus o imagine)', la: new Date().toISOString(), loc: locAles }] });
+    return { propunere: m.id, lucrare: l.id, rol };
+  }
   let ultimaSincronizare = 0;
   let ultimRezultat = { rezultat: 'nesincronizat' };
   function sincronizeazaAcum(fortat = false) {
@@ -192,7 +307,7 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
     ruta(req, res).catch((e) => { if (!res.headersSent) trimite(res, e.http || 500, eroare(e.http === 413 || e.http === 400 ? 'validare' : 'indisponibil', e.message)); });
   });
   return {
-    server, loc, interfata, om: eu, cheie,
+    server, loc, interfata, zona, om: eu, cheie,
     // La pornire, locul se aduce la zi înainte să se arate ceva (pachetul 19): cât serverul unui om a fost oprit,
     // clona lui a rămas în urmă. Fără salvarea lucrului altora, ca la recitire.
     laPornire: null,

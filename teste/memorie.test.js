@@ -287,7 +287,7 @@ test('instaleazaConsolidarea: procesul de consolidare, cu activitatea lui autono
   assert.strictEqual(rolulCunoasterii(org, 'organizatie'), 'knowledge');
   assert.deepStrictEqual(instaleazaConsolidarea(org, 'knowledge'), { proces: 'operational/procese/consolidare/proces.md', activitate: 'operational/procese/consolidare/activitati/consolidare.md' });
   const proces = frontmatter(fs.readFileSync(path.join(org, 'operational/procese/consolidare/proces.md'), 'utf8')).date;
-  assert.deepStrictEqual(proces, { id: 'consolidare', titlu: 'Consolidarea memoriei', macroproces: 'administrativ-legal', stare: 'activ', rezultat: proces.rezultat,
+  assert.deepStrictEqual(proces, { id: 'consolidare', titlu: 'Consolidarea memoriei', grup: 'founderos', stare: 'activ', rezultat: proces.rezultat,
     declansator: { fel: 'timp', cadenta: 'saptamanal', fereastra: 'noaptea' }, gazda: 'organizatie', activitati: ['consolidare'] });
   const act = frontmatter(fs.readFileSync(path.join(org, 'operational/procese/consolidare/activitati/consolidare.md'), 'utf8'));
   assert.deepStrictEqual([act.date.id, act.date.rol, act.date.fel_de_lucru, act.date.unelte_permise, act.date.citeste_din_afara], ['consolidare', 'knowledge', 'autonom', ['citire-fisiere', 'scriere-fisiere'], false]);
@@ -311,7 +311,7 @@ test('procesul de consolidare instalat e citit de model: declanșator pe timp, o
     'operational/macroprocese/administrativ-legal.md': '---\nid: administrativ-legal\ntitlu: "Administrativ–Legal"\n---\n' });
   execFileSync('node', [path.join(RADACINA, 'consolidare.js'), 'instaleaza', '--rol', 'knowledge', '--loc', org], { stdio: 'pipe' });
   const p = model.proces(org, 'consolidare');
-  assert.deepStrictEqual([p.macroproces, p.stare, p.declansator.fel, p.declansator.cadenta, p.declansator.fereastra, p.gazda, p.activitati], ['administrativ-legal', 'activ', 'timp', 'saptamanal', 'noaptea', 'organizatie', ['consolidare']]);
+  assert.deepStrictEqual([p.grup, p.macroproces, p.stare, p.declansator.fel, p.declansator.cadenta, p.declansator.fereastra, p.gazda, p.activitati], ['founderos', null, 'activ', 'timp', 'saptamanal', 'noaptea', 'organizatie', ['consolidare']]);
   const [a] = model.activitati(org, 'consolidare');
   assert.deepStrictEqual([a.id, a.rol, a.felDeLucru, a.unelte, a.citesteDinAfara, a.pasi.length], ['consolidare', 'knowledge', 'autonom', ['citire-fisiere', 'scriere-fisiere'], false, 9]);
   assert.match(a.procedura, /Taskul se încheie doar când verificarea e curată\./);

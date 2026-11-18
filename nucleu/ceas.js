@@ -137,7 +137,8 @@ function intrare(loc, p) {
   };
 }
 
-const citesteProcese = (loc) => model.procese(loc).filter((p) => AUTOMATE.includes(p.declansator.fel)).map((p) => intrare(loc, p));
+// Doar procesele din sistemul de lucru de bază: ceasul nu deschide cazuri în alt sistem (§8; tranșa A, §19 hotărârea 29).
+const citesteProcese = (loc) => model.procese(loc).filter((p) => AUTOMATE.includes(p.declansator.fel) && p.sistemDeLucru === model.BAZA).map((p) => intrare(loc, p));
 
 // Ce ar face ceasul să greșească sau să ghicească: problemele modelului (`model.verifica`) care privesc procesele și
 // activitățile lor. Un proces cu declanșator automat a cărui primă activitate nu e autonomă apare aici și nu rulează.
@@ -456,7 +457,7 @@ function textRulare(x, a, l, program) {
     `Procesul „${x.titlu}” (${x.id}), activitatea „${a.titlu}” (${a.id}), rolul ${a.rol}. Cazul: ${l.caz}.${l.recuperare ? ' Este o recuperare: o singură rulare pentru perioada ratată.' : ''}`,
     `Procedura: ${a.cale}. Taskul rulării: ${l.caleTask} (id ${l.task}); checklistul lui sunt pașii activității${a.pasi.length ? '' : ' (activitatea nu are pași: urmezi procedura)'}.`,
     ...(x.fel === 'email' && !l.stafeta ? [`Declanșatorul: emailurile de la ${x.deLa}${x.subiect ? `, cu „${x.subiect}” în subiect` : ''}, venite după ${l.emailDeLa}${x.casuta && x.casuta !== 'gazda' ? `, în căsuța ${x.casuta}` : ''}. Cele de dinainte au fost tratate la verificarea trecută; nu le iei din nou. Dacă nu e niciunul nou, rezultatul e „sarita”, cu „niciun email nou”.`] : []),
-    `Lucrezi în execuție: scrii în task, în checklistul lui și în caietul rolului. Modelul (procese, activități, roluri, reguli) nu-l schimbi. Ce ar trebui schimbat acolo scrii ca observație în Jurnalul Operațional: node "${program}/jurnal.js" adauga '{\\"text\\": \\"<ce ai văzut>\\", \\"despre\\": \\"activitate:${x.id}/${a.id}\\", \\"de\\": \\"rol:${a.rol}\\"}'.`,
+    `Lucrezi în execuție: scrii în task, în checklistul lui și în caietul rolului. Modelul (procese, activități, roluri, reguli) nu-l schimbi. Ce ar trebui schimbat acolo scrii ca observație în Jurnalul Operațional: node "${program}/jurnal.js" adauga '{\\"subiect\\": \\"<câteva cuvinte>\\", \\"text\\": \\"<ce ai văzut>\\", \\"despre\\": \\"activitate:${x.id}/${a.id}\\", \\"de\\": \\"rol:${a.rol}\\"}'. Subiectul e titlul observației pentru oameni: câteva cuvinte despre problemă, fără id-uri; un caz îl numești cu titlul lui.`,
     `Bifezi fiecare pas făcut cu node "${program}/task.js" bifeaza ${l.task} '{\\"versiune\\": <n>, \\"pas\\": \\"<id>\\", \\"de\\": \\"rol:${a.rol}\\"}' (versiunea și id-urile pașilor le vezi cu arata). Un pas deja bifat nu se reface; unul cu efect în afară (o ciornă, un rând într-un tabel) se verifică întâi dacă există deja.`,
     `Un task nou, dacă procedura îl cere: node "${program}/task.js" creeaza '<json pe un rând>' (vezi ajutor). Taskul rulării nu-l închizi tu: îl închide ceasul, după rezultatul tău. Comenzile programului merg doar așa: o singură comandă, care începe cu node "${program}/…", fără variabile, fără ; | && și fără alte comenzi înainte sau după.`,
     'Ai doar uneltele activității: orice altă unealtă e refuzată pe loc. Nu încerci altă cale. Ce n-ai putut face, din orice motiv, notezi exact: ce, de ce, ce mesaj ai primit.',
@@ -547,15 +548,16 @@ function incepe(loc, id, { acum = new Date(), program, oricum = false, proba = f
 const aRularii = (l, id, task) => !!l && l.id === id && (task ? l.stafeta === true && l.task === task : !l.stafeta);
 
 // Omul care primește un task de ștafetă pe care agentul nu l-a dus la capăt: titularul rolului; fără titular, omul
-// care a deschis cazul; altfel gazda procesului.
+// care a deschis cazul; altfel gazda procesului. La un rol cu mai mulți titulari (17 nov.), cel care a deschis cazul,
+// dacă e titular al rolului; altfel primul (aceeași regulă ca la taskul nou al cazului, §8).
 function omulTaskului(loc, l) {
-  const titular = model.titular(loc, l.rol);
+  let C = null;
+  try { C = cazuri.gaseste(loc, l.caz); } catch { C = null; }
+  const m = C ? /^(?:om|asistent):(.+)$/.exec(C.deschis_de) : null;
+  const titular = model.titularPentru(loc, l.rol, m ? m[1] : null);
   if (titular) return titular;
-  try {
-    const C = cazuri.gaseste(loc, l.caz);
-    const m = /^om:(.+)$/.exec(C.deschis_de);
-    return m ? m[1] : omulProcesului(loc, model.proces(loc, C.proces)) || null;
-  } catch { return null; }
+  if (!C) return null;
+  try { return m ? m[1] : omulProcesului(loc, model.proces(loc, C.proces)) || null; } catch { return null; }
 }
 
 // Încheie rularea: închide taskul sau îl lasă omului, dă ștafeta mai departe, scrie rândul rulării și scoate lacătul.
@@ -581,6 +583,9 @@ function incheie(loc, id, { rezultat, rezumat = '', acum = new Date(), task = nu
     const omul = !laOm ? null : l.stafeta ? omulTaskului(loc, l) : model.titular(loc, l.rol);
     if (omul) taskuri.modifica(loc, l.task, { versiune: T.versiune, responsabil: `om:${omul}` }, SISTEM);
     taskuri.comenteaza(loc, l.task, { text, ...(omul ? { mentiuni: [`om:${omul}`] } : {}) }, SISTEM);
+    // S49 (§8, 17 nov.): taskul blocat al unui proces despre founderOS ajunge și în Jurnal, ca fondatorul să-l vadă
+    // în „Activitatea mea”, fără Zona de lucru. Taskul rămâne la titular; observația se închide când el îl rezolvă.
+    if (omul && fin === 'blocata') { try { observatieBlocaj(loc, l, rezumat); } catch { /* rularea se încheie oricum; taskul e la om */ } }
   }
   // Ștafeta cazului (`cazuri.dupaInchidere`): taskul activității următoare sau, după ultima, închiderea cazului. E
   // repetabilă, deci se cheamă și când taskul fusese închis deja cu „reusita” (de om sau de o încheiere întreruptă).
@@ -607,6 +612,18 @@ function incheie(loc, id, { rezultat, rezumat = '', acum = new Date(), task = nu
     id, rezultat: fin, task: l.caleTask, caz: l.caz, urmator: inainte.urmator ? inainte.urmator.id : null, cazInchis: inainte.cazInchis,
     pauza: !l.stafeta && pauzaDupaEsecuri(rezultate(loc, id)), ...(problema ? { problema } : {}),
   };
+}
+
+// Observația taskului blocat (S49): o singură observație deschisă pe caz, scrisă de rolul rulării.
+function observatieBlocaj(loc, l, rezumat) {
+  if (!l.caz) return null;
+  const p = model.proces(loc, cazuri.gaseste(loc, l.caz).proces);
+  if (p.grup !== 'founderos') return null;
+  const jurnal = require('./jurnal');
+  const despre = `caz:${l.caz}`;
+  if (jurnal.lista(loc).some((o) => o.despre === despre && o.stare !== 'inchisa' && o.fel === 'blocaj')) return null;
+  const titlu = (() => { try { return model.activitate(loc, p.id, l.activitate).titlu; } catch { return l.activitate; } })();
+  return jurnal.adauga(loc, { text: `${p.titlu} s-a oprit la „${titlu}”: ${curat(rezumat, 600).replace(/[.\s]+$/, '') || 'agentul nu a putut termina'}. Taskul e la titular, în caz; observația se închide când îl rezolvă.`, despre, fel: 'blocaj', subiect: `${p.id}-blocat` }, { de: `rol:${l.rol}` });
 }
 
 // `memorie/stare.md` după o rulare (hotărârea arhitectului, 09; proba 08: sesiunea următoare găsea „de scris” la un caz

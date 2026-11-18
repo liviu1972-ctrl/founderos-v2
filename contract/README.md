@@ -1,6 +1,12 @@
-# Contractul founderOS pentru interfețe (versiunea 1.3)
+# Contractul founderOS pentru interfețe (versiunea 1.7)
 
 Forma datelor dintre program și orice interfață, vizuală sau nu (specificația, §13). O interfață e o variantă de afișare și de interacțiune peste acest contract: citește un instantaneu al locului și scrie doar prin lista de operații. Datele stau în fișierele locului, nu în interfață.
+
+**1.5 (17 nov., schema procesului), doar adăugiri:** la `proces`, `dinAfara` (`[{ id, titlu }]`), `sfarsituri` (`[{ id, titlu, fel: rezultat | fara-rezultat, proces }]`, `proces` fiind cheia procesului la care trimite), `faze` (`[{ id, titlu, activitati }]`) și `goluri` (`[{ grav: opreste | lamurit, element, parte, intrebare }]`, calculate de program); la `subproces`, `rezultat`, `eticheta`, iar responsabilul (un rol) în `responsabil`; la `activitate`, `asteapta`, `decizie` (`{ intrebare, ia, iaDinAfara, iesiri: [{ eticheta, duce, subproces, sfarsit, proces }] }` sau null) și `pasiProcedurii` (`[{ numar, titlu, text }]`); la `caz`, `sfarsit`, `trimisIn`, `dinCaz`; la schimbări, `noi`; la `om`, `vedereProces` (`lista` sau `schema`). `task.incheie` primește `iesire` (eticheta ieșirii, cerută la o activitate cu decizie, cu reușită) și răspunde și cu `cazNou` (cazul deschis în procesul la care trimite sfârșitul sau ieșirea, sau null) și `mesaj` (unde se lucrează, când procesul acela nu e în baza, sau null).
+
+**1.6 (17 nov., schema procesului, partea a doua), doar adăugiri:** golul are și `grav: nesigur` (ce a scris agentul ghicind, cu întrebarea lui); două citiri noi, „Propunerile” și „Procesul la o dată”, mai jos. Exemplele au și `propuneri` și `procesLa`.
+
+**1.7 (18 nov., proba cap-coadă, raportul 36a), doar adăugire:** la `om`, `aplicatie`: `founderos` (membrii founderOS, implicit) sau `zona-de-lucru` (omul are `aplicatie: zona-de-lucru` în `membri.yaml` și lucrează doar cazurile, în Zona de lucru). O interfață nu-i arată acestuia drumul spre founderOS (comutatorul, „Vezi în founderOS”).
 
 | Fișier | Ce conține |
 |---|---|
@@ -42,21 +48,21 @@ Element { tip, cheie, id, titlu, parinte, stare, responsabil, divizie, versiune,
 | `organizatie` | nimic | | | felul locului (`personal` sau `organizatie`), limba |
 | `divizie` | organizația | | responsabilul diviziei | |
 | `macroproces` | organizația | | | codul (`MP01`), scopul |
-| `proces` | macroprocesul, altfel organizația | `activ`, `pauza`, `proba` | | rezultatul, declanșatorul (cu textul lui gata scris), gazda |
+| `proces` | macroprocesul, altfel organizația (un proces despre founderOS, mereu organizația) | `activ`, `pauza`, `proba` | | rezultatul, declanșatorul (cu textul lui gata scris), gazda; din 1.4, `sistemDeLucru` (`{ id, nume, adresa }`: unde se lucrează cazurile; la baza, „Zona de lucru”, fără adresă), `grup` (`founderos` sau null) și `cazuriDeschise` (în baza, numărul lor; la alt sistem, null) |
 | `subproces` | procesul | | | condiția, în cuvinte, și activitatea după care poate urma; din 1.3, `apoi`, activitatea de la care continuă ștafeta după el (o întoarcere) |
 | `activitate` | subprocesul ei, altfel procesul | | rolul | rolul, felul de lucru (`manual`, `asistat`, `autonom`), intrarea, rezultatul, pașii, procedura |
 | `caz` | procesul | `deschis`, `inchis`, `anulat` | | declanșatorul, cine și când l-a deschis, când s-a închis, rezultatul, subprocesele aplicate, taskurile, contextul; din 1.2, fișierele din folderul cazului (`cale`, `nume`, `marime`, și `text` la cele text de cel mult 64 KB) |
-| `strategie` | organizația | | | descrierea |
+| `strategie` | organizația | | | descrierea; din 1.4 are versiune, fiindcă se scrie prin contract |
 | `proiect` | strategia, altfel organizația | `propus`, `activ`, `incheiat`, `oprit` | responsabilul | obiectivul, începutul, condițiile de finalizare, când s-a închis, decizia |
 | `etapa` | proiectul | | | |
 | `livrabil` | etapa lui, altfel proiectul | `de_facut`, `in_lucru`, `de_acceptat`, `acceptat`, `anulat` | responsabilul | termenul, criteriile de acceptare, pașii, textul |
 | `task` | cazul, sau livrabilul, sau proiectul, sau nimic | `de_facut`, `in_lucru`, `asteapta`, `de_verificat`, `incheiata`, `anulata` | responsabilul | contractul taskului, întreg: legăturile (`caz`, `activitate`, `proiect`, `livrabil`), checklistul, comentariile, contribuțiile, istoricul; felul de lucru dedus |
-| `observatie` | nimic | `noua`, `analizata`, `inchisa` | | cine a scris-o, felul, despre ce (cheia elementului), urmarea, textul |
-| `rol` | organizația | `pornit`, `pregatit` | titularul | personajul, funcția, de ce se ocupă, titularul, dacă are agent, mandatul (face singur, întreabă omul, nu face); din 1.2, `text`, fișa întreagă fără antet |
+| `observatie` | nimic | `noua`, `analizata`, `inchisa` | | cine a scris-o, felul, despre ce (cheia elementului), urmarea, textul; din 1.4 (17 nov.), `subiect` (dat la scriere; titlul elementului e subiectul, altfel începutul textului) |
+| `rol` | organizația | `pornit`, `pregatit` | titularul (primul) | personajul, funcția, de ce se ocupă, titularul, dacă are agent, mandatul (face singur, întreabă omul, nu face); din 1.2, `text`, fișa întreagă fără antet; din 1.4 (17 nov.), `titulari` (toți, în ordinea din fișă; `titular` e primul) și `pachet` (`<id>@<versiune>`, sau null la un rol scris în organizație) |
 
 Câteva lămuriri:
 
-- **Subprocesul și etapa** nu au titlu în fișiere: titlul lor e id-ul.
+- **Subprocesul** are titlul scris în proces (`titlu`, din 1.4, 17 nov.); fără el, titlul e id-ul. **Etapa** are titlul scris în proiect (`{ id, titlu }`, din 1.4); scrisă doar cu id-ul, titlul e id-ul.
 - **Felul de lucru** se declară la activitate. La task e dedus din responsabil: `autonom` când responsabilul e un rol, altfel `om` (manual sau asistat). Nu e un câmp de ales pe ecran.
 - **Taskul** își păstrează contractul (`task-v1`) întreg. Câmpurile comune (id, titlu, stare, responsabil, versiune, cale) stau o singură dată, în forma comună.
 - **Observația** nu are părinte: Jurnalul Operațional nu e un nivel al ierarhiei. `despre` e cheia elementului la care se referă și poate numi un element care nu e în instantaneu (șters, sau închis de mult).
@@ -66,10 +72,11 @@ Câteva lămuriri:
 ## Instantaneul
 
 ```
-Instantaneu { contract, la, loc: { id, nume, fel, limba, repetitie, proba }, om: { id, nume }, elemente, actori, vederi, rulari, erori }
+Instantaneu { contract, la, loc: { id, nume, fel, limba, repetitie, proba }, om: { id, nume, primaPagina }, elemente, actori, vederi, rulari, schimbari, erori }
 ```
 
-- `om` e omul de la calculator.
+- `om` e omul de la calculator. `primaPagina` (1.4): vederea primei pagini pe care a ales-o, `cerere` sau `placi`, din `personal\setari.yaml`; o scrie serverul interfeței (`POST /server/setari`), nu pagina. `agentPersonal` (1.4, 17 nov.): agentul personal al omului, din locul lui personal (`{ rol, personaj, functie }`, cu `rol` = `personal-asistent`), sau null; o interfață îl pornește pe ce e al omului, cu sesiunea din pagină. `aplicatie` (1.7): `founderos` sau `zona-de-lucru`, din rândul omului în `membri.yaml` (fără rând sau fără câmp, `founderos`).
+- `schimbari` (1.4): ce s-a schimbat în Sistemul Operațional (procese, activități, macroprocese), din istoricul Git, în aceeași fereastră de zile ca elementele închise, cele mai noi întâi: `{ la, cine, cum, autonom, elemente, subiect, commit }`, ca în raportul lunar. `elemente` sunt cheile atinse; unul șters între timp poate lipsi din instantaneu.
 - `loc.proba` (1.2): organizația e una de probă, inventată (`proba: true` în `loc.yaml`).
 - `inlocuiri` (1.3), la task, proiect, livrabil și observație: schimbările unui om înlocuite la unirea a două calculatoare (același câmp, schimbat de doi oameni înainte să sincronizeze; a rămas varianta mai nouă): `{ id, la, camp, valoare, pentru, inlocuitDe, vazuta, text }`. `text` e gata scris pentru `pentru`. Cele nevăzute ale omului se arată la „Te așteaptă”, până la `inlocuire.vazuta`.
 - `rulari` (1.2): rulările autonome ale agenților, din `memorie/rulari/`, cele mai noi întâi, din aceeași fereastră de zile ca elementele închise: `{ la, proces, activitate, rol, rezultat, task, cost, rezumat }`. `activitate` e a taskului la ștafetă; `rol` e al activității rulate; `task` e cheia taskului rulării.
@@ -85,6 +92,7 @@ Instantaneu { contract, la, loc: { id, nume, fel, limba, repetitie, proba }, om:
 | `jurnal` (Jurnalul Operațional) | observațiile, cele mai noi întâi |
 | `roluri` (Roluri și agenți) | rolurile pornite, apoi cele pregătite |
 | `taskurileMele` | taskurile deschise de care răspunde omul de la calculator: întâi termenul cel mai apropiat, apoi prioritatea |
+| `activitateaMea` (1.4) | doar ce ține de conducere, pentru omul de la calculator, în ordinea în care cer o hotărâre: observațiile de analizat (cele noi întâi; toate pentru un admin, iar pentru alt membru doar cele despre procesele și activitățile rolurilor lui și despre proiectele și livrabilele de care răspunde), livrabilele de acceptat din proiectele lui, taskurile lui din afara cazurilor (născute din observații, din livrabile, libere) și cele ale proceselor despre founderOS, livrabilele lui deschise, proiectele lui propuse sau active. Nimic din cazurile organizației |
 
 Taskurile fără părinte ale altor oameni nu sunt în nicio vedere; se iau din `elemente`, după `tip`.
 
@@ -112,8 +120,12 @@ Lista e fixă. Intrarea e un obiect JSON; `null` la un câmp opțional înseamn�
 | `livrabil.modifica` | Schimbă un livrabil | `id`, `versiune` | `titlu`, `etapa`, `responsabil`, `termen`, `stare`, `criteriiAcceptare`, `pasi`, `text` |
 | `observatie.adauga` | Scrie o observație în Jurnalul Operațional | `text` | `fel`, `despre`, `subiect` |
 | `observatie.analizeaza` | O observație nouă devine analizată | `id`, `versiune` | |
-| `observatie.inchide` | Închide o observație cu ce a ieșit din ea | `id`, `versiune`, `urmare` | `legatura` |
+| `observatie.inchide` | Închide o observație cu ce a ieșit din ea | `id`, `versiune`, `urmare` | `legatura`; din 1.4, `lamurire` (textul lămuririi, păstrat în observație sub „## Lămurirea” și dat înapoi în `campuri.lamurire`) |
 | `inlocuire.vazuta` | 1.3: omul înlocuit a văzut rândul; doar el îl marchează, fără versiune; răspunsul e elementul rândului | `cheie`, `id` | |
+| `strategie.creeaza` | 1.4: creează o strategie | `titlu` | `id`, `descriere` |
+| `strategie.modifica` | 1.4: schimbă titlul sau descrierea unei strategii | `id`, `versiune` | `titlu`, `descriere` |
+| `etapa.adauga` | 1.4: adaugă o etapă la sfârșitul etapelor proiectului; proiectul apare în `atinse` | `proiect`, `titlu` | `id`, `versiune` (a proiectului) |
+| `etapa.modifica` | 1.4: schimbă titlul unei etape sau locul ei (`ordine`, de la 1); `id` e `<proiect>/<etapă>`, `versiune` e a proiectului | `id`, `versiune` | `titlu`, `ordine` |
 
 - `id` e `id`-ul elementului, așa cum vine în instantaneu. La `livrabil.modifica` e deci cel compus, `<proiect>/<livrabil>`. La creare, `id` e numele nou (la livrabil, numele lui în proiect); fără el, iese din titlu.
 - `task.modifica` primește doar o stare deschisă; încheierea și anularea se fac cu `task.incheie`. Explicația e obligatorie, în afară de reușită. Starea `asteapta` cere `motiv`.
@@ -121,7 +133,8 @@ Lista e fixă. Intrarea e un obiect JSON; `null` la un câmp opțional înseamn�
 - `creare` e cheia unei creări: aceeași cheie, reluată, întoarce același task, nu unul nou.
 - La `task.incheie`, `subprocese` spune ce subprocese ale procesului se aplică de aici înainte în cazul taskului. Programul nu evaluează condiții: o spune cine închide taskul dinaintea subprocesului.
 
-**Modelul organizației nu are operații de scriere.** Macroprocesele, procesele, subprocesele, activitățile, diviziile, strategiile și rolurile le schimbă oamenii, din chat, ca fișiere. O interfață le arată; cine vede ceva de schimbat scrie o observație. O operație pe un asemenea tip (`proces.modifica`) primește `interzis`.
+**Modelul organizației nu are operații de scriere.** Macroprocesele, procesele, subprocesele, activitățile, diviziile și rolurile le schimbă oamenii, cu agentul, ca fișiere: din chat sau dintr-o sesiune a rolului pornită din aplicație, de pe proces sau activitate (§13). O interfață le arată; cine vede ceva de schimbat scrie o observație. O operație pe un asemenea tip (`proces.modifica`) primește `interzis`. Strategia și etapa au operații din 1.4. `task.trimite` (taskul trimis unui om care nu e membru) e în specificație, dar e tranșa B: nu e în 1.4.
+- O deschidere de caz la un proces din alt sistem de lucru (`sistemDeLucru.id` nu e `baza`) dă `validare`, cu sistemul și adresa în mesaj: cazurile se deschid acolo.
 
 ### Răspunsul
 
@@ -174,6 +187,15 @@ node contract.js versiune
 ```
 
 Răspunsul e JSON. La o eroare, forma e cea de mai sus, iar comanda iese cu codul 1. Fără `--loc`, locul e folderul curent.
+
+## Propunerile și procesul la o dată (1.6)
+
+Două citiri ale serverului local, pentru schema procesului; nu sunt operații, fiindcă nu scriu nimic.
+
+- `GET /contract/propuneri` → `{ contract, propuneri: Propunere[] }`: propunerile omului de la calculator (schimbări ale modelului făcute de agent din aplicație, încă nepăstrate) și cele trimise ca observație de un membru fără dreptul de a păstra, atașate observațiilor deschise. O propunere are procesul, cine a cerut-o, starea agentului (`lucreaza`, `gata`, `eroare`), un rând cu ce s-a schimbat (`rezumat`), conversația, `elemente` (procesul, activitățile și subprocesele așa cum ar fi după), `erori` (ce n-ar merge), `schimbate` (căile din loc), `observatie` și `poatePastra` (omul de la calculator e administrator). Diferența față de modelul de acum o calculează interfața, comparând `elemente` cu instantaneul.
+- `GET /contract/proces-la?proces=<id>&la=<AAAA-LL-ZZ | AAAA-LL-ZZTHH:MM>` → `ProcesLa`: procesul, activitățile și subprocesele lui așa cum erau la sfârșitul acelei zile (sau la acel minut, în ora calculatorului), din istoricul Git al locului, cu commitul de atunci. `inexistent` când procesul nu exista atunci; `validare` la o zi greșită.
+
+Păstrarea, renunțarea și trimiterea ca observație nu sunt în contract: scriu modelul, care nu se scrie prin operații (§13); le face serverul aplicației (`/server/propunere/<id>/pastreaza`, `renunta`, `trimite`).
 
 ## Ce nu fixează contractul
 

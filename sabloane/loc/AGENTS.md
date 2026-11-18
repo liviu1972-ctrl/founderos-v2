@@ -8,7 +8,7 @@ Harta locului „{{nume}}” ({{fel}}) din founderOS, pentru orice model care ci
 - `operational/`: modelul (`macroprocese/`, `procese/<proces>/` cu `proces.md`, `standard.md`, `activitati/`) și execuția (`cazuri/<an>/`). `crestere/`: `strategii/` și `proiecte/<proiect>/` cu `livrabile/`.
 - `taskuri/<an>/`: toate taskurile. `jurnal-operational/<an>/`: observațiile (probleme, blocaje, neconformități, oportunități).
 - `roluri/<id>/`: `fisa.md` (mandatul), `caiet.md` sau `caiet/`, `indrumari/`.
-- `cunoastere/`: cunoașterea locului; `metodologie.md` (numele) și `formate.md` (forma fișierelor scrise de oameni) sunt ale programului.
+- `cunoastere/`: cunoașterea locului; `metodologie.md` (numele), `formate.md` (forma fișierelor scrise de oameni) și `schema.md` (deciziile, sfârșiturile, fazele) sunt ale programului.
 - `memorie/`: `stare.md` (ce e în lucru), `sesiuni/`, `decizii/` (istorie, nu lege), `conversatii/`, `rulari/`.
 
 ## Cum se lucrează aici

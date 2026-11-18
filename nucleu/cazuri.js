@@ -20,7 +20,9 @@ const { subLacat } = require('./lacat');
 const { ID, ID_CAZ, cale, anul, dateLoc, membri, felulLocului, ziLocala } = require('./structura');
 
 // Ordinea cheilor pe disc (planul rescrierii, §3). O cheie pe care programul nu o cunoaște se păstrează, după ele.
-const ORDINE = ['tip', 'id', 'proces', 'titlu', 'stare', 'declansator', 'deschis_de', 'deschis_la', 'inchis_la', 'rezultat', 'subprocese', 'taskuri'];
+// `sfarsit`, `trimis_in` și `din_caz` (schema, 17 nov.): sfârșitul la care a ajuns cazul și trimiterea la alt proces.
+// `continua_in` (34a): procesul din alt sistem de lucru în care continuă cazul; acolo nu se deschide un caz din founderOS.
+const ORDINE = ['tip', 'id', 'proces', 'titlu', 'stare', 'declansator', 'deschis_de', 'deschis_la', 'inchis_la', 'rezultat', 'sfarsit', 'trimis_in', 'continua_in', 'din_caz', 'subprocese', 'taskuri'];
 const STARI = ['deschis', 'inchis', 'anulat'];
 const DECLANSATOARE = ['om', 'timp', 'email'];
 const ACTOR = /^(om|rol|asistent):[a-z0-9][a-z0-9-]{0,63}$/;
@@ -128,15 +130,16 @@ function randCeasLaZi(loc, C) {
 
 const taskulCheii = (loc, k) => taskuri.toate(loc).find((x) => x.creare === k) || null;
 
-// Cine răspunde de task (§8): la autonom, rolul; la manual și asistat, titularul rolului.
+// Cine răspunde de task (§8): la autonom, rolul; la manual și asistat, titularul rolului. La un rol cu mai mulți
+// titulari (17 nov.), cel care a deschis cazul, dacă e titular al rolului; altfel primul.
 function responsabilul(loc, C, a) {
   if (a.felDeLucru === 'autonom' && a.rol) return `rol:${a.rol}`;
-  const titular = a.rol ? model.titular(loc, a.rol) : null;
+  const m = /^(?:om|asistent):(.+)$/.exec(C.deschis_de);
+  const titular = a.rol ? model.titularPentru(loc, a.rol, m ? m[1] : null) : null;
   if (titular) return `om:${titular}`;
   // Un task manual sau asistat e al unui om (§8: `om:<id>`), altfel nu-l ia nimeni: ceasul ia doar taskurile
   // autonome. Fără titular: omul care a deschis cazul (și omul unui asistent personal); deschis de un rol sau de
   // sistem: administratorul agenților, ca la ceas (`omulTaskului`). Abia fără niciunul, rolul.
-  const m = /^(?:om|asistent):(.+)$/.exec(C.deschis_de);
   if (m) return `om:${m[1]}`;
   const admin = String(dateLoc(loc).admin_agenti || '');
   if (ID.test(admin)) return `om:${admin}`;
@@ -181,7 +184,7 @@ function tineMinteTaskul(loc, T) {
 // Deschide un caz al procesului și creează taskul primei activități. Fără `id`, cazul primește unul nou; cu `id`
 // (ceasul: `<proces>-<AAAA-LL-ZZ>` la timp, `<proces>-<AAAA-LL-ZZ>t<HH>` la email), aceeași deschidere, reluată,
 // întoarce cazul existent și taskul primei lui activități, pe care îl creează dacă prima încercare n-a apucat.
-function deschide(loc, { proces, titlu, context = '', declansator = 'om', id = null, acum = new Date() } = {}, A) {
+function deschide(loc, { proces, titlu, context = '', declansator = 'om', id = null, acum = new Date(), dinCaz = null } = {}, A) {
   const a = actor(A);
   const p = model.proces(loc, proces);
   if (!DECLANSATOARE.includes(declansator)) throw eroare('validare', `Declanșatorul unui caz e ${DECLANSATOARE.join(', ')}.`);
@@ -196,6 +199,11 @@ function deschide(loc, { proces, titlu, context = '', declansator = 'om', id = n
       if (T && vechi.stare === 'deschis') tineMinte(loc, vechi, T);
       return { caz: vechi, task: T };
     }
+    // §7 (tranșa A, treapta „știe unde”): la alt sistem de lucru, cazurile noi se deschid acolo; cele vechi se termină aici
+    if (p.sistemDeLucru !== model.BAZA) {
+      const s = model.sistemulProcesului(loc, p);
+      throw eroare('validare', `Cazurile procesului „${p.titlu}” se lucrează în ${s.nume}${s.adresa ? `: ${s.adresa}` : ''}. Programul nu le deschide aici; deschide cazul acolo.`);
+    }
     if (!p.activitati.length) throw eroare('validare', `Procesul „${p.id}” nu are activități: nu poate avea cazuri.`);
     if (p.stare === 'pauza') throw eroare('validare', `Procesul „${p.id}” e pe pauză: nu primește cazuri noi.`);
     if (!text(titlu)) throw eroare('validare', 'Cazul are nevoie de un titlu.');
@@ -205,6 +213,8 @@ function deschide(loc, { proces, titlu, context = '', declansator = 'om', id = n
       tip: 'caz', id: id == null ? `${p.id}-${ziLocala(new Date(la)).replace(/-/g, '')}-${aleator(8)}` : String(id), proces: p.id, titlu: text(titlu), stare: 'deschis',
       declansator, deschis_de: a.de, deschis_la: la, inchis_la: null, rezultat: null, subprocese: [], taskuri: [], context: text(context),
     };
+    // trimis dintr-un caz al altui proces (o ieșire sau sfârșitul cu „proces”, schema 17 nov.)
+    if (dinCaz) C.din_caz = String(dinCaz);
     if (!ID_CAZ.test(C.id)) throw eroare('validare', `Id-ul procesului „${p.id}” e prea lung pentru un id de caz.`);
     // întâi cazul, apoi taskul: o deschidere întreruptă între ele se reia cu același id și își primește taskul
     scrie(loc, C);
@@ -294,10 +304,114 @@ function verificaSubprocese(loc, task, subprocese = []) {
 // activitatea închisă trebuie să fie `dupa` a fiecăruia. Chemată a doua oară pentru același task, întoarce același
 // rezultat fără să creeze nimic. Un task care nu e al unei activități (pus de om în caz) sau care nu s-a închis cu
 // „reusita” nu duce cazul mai departe.
-function dupaInchidere(loc, task, { subprocese = [] } = {}, A = { de: 'sistem' }) {
+// S49: când omul încheie taskul blocat al unui proces despre founderOS, observația scrisă de ceas pentru el se închide
+// (urmarea „nimic”, cu taskul ca legătură). O închide doar un om, ca orice observație.
+function inchideBlocajul(loc, task, a) {
+  if (!/^om:/.test(String(a.de))) return;
+  try {
+    const T = taskuri.gaseste(loc, task.id);
+    if (!['incheiata', 'anulata'].includes(T.stare)) return;
+    const C = cauta(loc, T.caz);
+    if (!C || model.proces(loc, C.proces).grup !== 'founderos') return;
+    const jurnal = require('./jurnal');
+    for (const o of jurnal.lista(loc)) {
+      if (o.despre === `caz:${C.id}` && o.fel === 'blocaj' && o.stare !== 'inchisa' && /^rol:/.test(String(o.de))) jurnal.inchide(loc, o.id, { urmare: 'nimic', legatura: T.id }, a);
+    }
+  } catch { /* observația rămâne deschisă; se închide din Jurnal */ }
+}
+
+// ---------- Decizia și sfârșiturile (docs/schema-procesului.md, punctul 5; 17 nov.) ----------
+
+// Ieșirea aleasă la închiderea taskului unei activități cu decizie. Programul nu evaluează condiții: cel care închide
+// alege una din ieșirile scrise. Întoarce { iesire, tinta, decizie, activitate } sau null când activitatea n-are
+// decizie (atunci o ieșire spusă e refuzată) ori încheierea nu e cu reușită. La o decizie fără ieșire aleasă: eroare,
+// cu întrebarea și ieșirile ei. Se cheamă înainte de `taskuri.incheie`, ca o ieșire greșită să nu lase taskul închis.
+function verificaIesirea(loc, task, iesire, rezultat = 'reusita') {
+  const ales = text(iesire);
+  if (!task || !task.caz || !task.activitate) {
+    if (ales) throw eroare('validare', 'Ieșirea unei decizii se alege doar la taskul unei activități dintr-un caz.');
+    return null;
+  }
+  const C = cauta(loc, task.caz);
+  let p = null;
+  try { p = C ? model.proces(loc, C.proces) : null; } catch { p = null; }
+  if (!p) {
+    if (ales) throw eroare('validare', `Cazul ${task.caz} sau procesul lui nu se mai găsește: ieșirea nu are unde duce.`);
+    return null;
+  }
+  let a = null;
+  try { a = model.activitate(loc, p.id, task.activitate); } catch { a = null; }
+  const d = a && a.decizie;
+  if (!d || !d.iesiri.length) {
+    if (ales) throw eroare('validare', `Activitatea „${a ? a.titlu : task.activitate}” nu are o decizie: nu are ieșiri de ales.`);
+    return null;
+  }
+  if (rezultat !== 'reusita') {
+    if (ales) throw eroare('validare', '„iesire” se spune doar la o încheiere cu reușită: doar ea duce cazul mai departe.');
+    return null;
+  }
+  const lista_ = d.iesiri.map((e) => `„${e.eticheta}”`).join(', ');
+  if (!ales) throw eroare('validare', `„${a.titlu}” se încheie cu o decizie: ${d.intrebare || 'încotro merge cazul?'} Alege ieșirea („iesire”): ${lista_}.`);
+  const e = d.iesiri.find((x) => x.eticheta === ales);
+  if (!e) throw eroare('validare', `Decizia „${d.intrebare || a.titlu}” nu are ieșirea „${ales}”. Ieșirile ei: ${lista_}.`);
+  const tinta = model.tintaIesirii(p, e);
+  if (!tinta) throw eroare('validare', `Ieșirea „${e.eticheta}” nu duce nicăieri în model („duce: ${e.duce.scris || ''}”): cazul rămâne pe loc; spune-i cuiva care poate schimba procesul.`);
+  if (tinta.fel === 'subproces' && tinta.subproces.dupa && tinta.subproces.dupa !== task.activitate) throw eroare('validare', `Subprocesul „${tinta.subproces.id}” urmează după „${tinta.subproces.dupa}”, nu după „${task.activitate}”.`);
+  return { iesire: e, tinta, decizie: d, activitate: a };
+}
+
+// Sfârșitul cu rezultat al procesului (`sfarsituri`, fel: rezultat), dacă e scris.
+const sfarsitulRezultat = (p) => (p.sfarsituri || []).find((s) => s.fel === 'rezultat') || null;
+
+// Id-ul cazului deschis prin trimitere: același pentru aceeași închidere, ca reluarea să-l găsească, nu să facă altul.
+function idTrimis(destinatie, C) {
+  const h = crypto.createHash('sha256').update(C.id).digest();
+  return `${destinatie}-${ziLocala(new Date(C.inchis_la || Date.now())).replace(/-/g, '')}-${[...h.subarray(0, 8)].map((b) => ALFABET[b % ALFABET.length]).join('')}`;
+}
+
+// Trimiterea la alt proces: cazul C s-a încheiat aici; în procesul numit se deschide unul, dacă procesul își ține
+// cazurile în baza. Altfel spune unde se lucrează (treapta „știe unde”). Întoarce { cazNou, mesaj }.
+function trimiteLa(loc, C, destinatie, A) {
+  let d;
+  try { d = model.proces(loc, destinatie); } catch { return { cazNou: null, mesaj: `Procesul „${destinatie}” nu există: cazul nu s-a trimis nicăieri.` }; }
+  if (d.sistemDeLucru !== model.BAZA) {
+    const s = model.sistemulProcesului(loc, d);
+    // cazul închis ține minte unde continuă (34a: rămânea doar mesajul de la închidere)
+    subLacat(lacatul(loc), () => { const X = cauta(loc, C.id); if (X && X.continua_in !== d.id) scrie(loc, Object.assign(X, { continua_in: d.id })); });
+    return { cazNou: null, mesaj: `Cazul continuă în procesul „${d.titlu}”, care se lucrează în ${s.nume}${s.adresa ? `: ${s.adresa}` : ''}. Deschide-l acolo.` };
+  }
+  try {
+    const p = model.proces(loc, C.proces);
+    const context = [`Vine din cazul „${C.titlu}” (${C.id}) al procesului „${p.titlu}”, încheiat cu: ${C.rezultat || 'rezultatul lui'}.`, C.context].filter(Boolean).join('\n\n');
+    const r = deschide(loc, { proces: d.id, titlu: C.titlu, context, id: idTrimis(d.id, C), dinCaz: C.id }, A);
+    subLacat(lacatul(loc), () => { const X = cauta(loc, C.id); if (X && X.trimis_in !== r.caz.id) scrie(loc, Object.assign(X, { trimis_in: r.caz.id })); });
+    return { cazNou: r.caz, mesaj: null };
+  } catch (e) {
+    return { cazNou: null, mesaj: `Cazul nu s-a deschis în „${d.titlu}”: ${e.message}` };
+  }
+}
+
+// Ștafeta și, după ea, trimiterea la alt proces (în afara blocării: deschiderea are blocarea ei).
+function dupaInchidere(loc, task, optiuni = {}, A = { de: 'sistem' }) {
+  const r = stafeta(loc, task, optiuni, A);
+  const { trimite, caz, ...rest } = r;
+  // forma de până acum ({ urmator, cazInchis }) rămâne; trimiterea adaugă `cazNou` și `mesaj`, doar când are ce spune
+  const plus = trimite && caz ? trimiteLa(loc, caz, trimite, A) : {};
+  return { ...rest, ...(plus.cazNou ? { cazNou: plus.cazNou } : {}), ...(plus.mesaj ? { mesaj: plus.mesaj } : {}) };
+}
+
+// Închide cazul la un sfârșit: cu rezultatul ieșirii (sfârșitul fără rezultat) sau al ultimei activități, și cu
+// trimiterea, când sfârșitul o are. Întoarce ce întoarce ștafeta.
+function laSfarsit(loc, C, { rezultat, sfarsit, trimite }) {
+  scrie(loc, Object.assign(C, { stare: 'inchis', inchis_la: moment(), rezultat: rezultat || null, ...(sfarsit ? { sfarsit } : {}) }));
+  return { urmator: null, cazInchis: true, trimite: trimite || null, caz: C };
+}
+
+function stafeta(loc, task, { subprocese = [], iesire = null } = {}, A = { de: 'sistem' }) {
   const nimic = { urmator: null, cazInchis: false };
   if (!task || !task.caz) return nimic;
   const a = actor(A);
+  inchideBlocajul(loc, task, a);
   return subLacat(lacatul(loc), () => {
     const T = taskuri.gaseste(loc, task.id);
     // Un task liber în caz (pus de om sau de o rulare), în afara ștafetei: nu duce cazul mai departe, doar îl ține
@@ -308,13 +422,27 @@ function dupaInchidere(loc, task, { subprocese = [] } = {}, A = { de: 'sistem' }
       const C0 = cauta(loc, T.caz);
       const capat = C0 && C0.stare === 'deschis' && !deschiseInCaz(loc, C0).length ? laCapat(loc, C0, model.proces(loc, C0.proces)) : null;
       if (!capat) return nimic;
-      scrie(loc, Object.assign(C0, { stare: 'inchis', inchis_la: moment(), rezultat: capat.explicatie || C0.rezultat || null }));
-      return { urmator: null, cazInchis: true };
+      const sr0 = sfarsitulRezultat(model.proces(loc, C0.proces));
+      return laSfarsit(loc, C0, { rezultat: capat.explicatie || C0.rezultat || null, sfarsit: sr0 && sr0.id, trimite: sr0 && sr0.proces });
     }
     if (T.stare !== 'incheiata' || T.rezultat !== 'reusita') return nimic;
     const C = gaseste(loc, T.caz);
     const p = model.proces(loc, C.proces);
-    const cerute = verificaSubprocese(loc, T, subprocese);
+    // Decizia (17 nov.): cine închide alege ieșirea. Fără ieșire aleasă (o rulare a ceasului), cazul rămâne pe loc și
+    // hotărăște omul, ca la un task nereușit; task.js și contractul o cer înainte de închidere.
+    let ales = null;
+    if (text(iesire)) ales = verificaIesirea(loc, T, iesire);
+    else { try { verificaIesirea(loc, T, null); } catch { return nimic; } }
+    if (ales && (ales.tinta.fel === 'sfarsit' || ales.tinta.fel === 'proces')) {
+      const sf = ales.tinta.sfarsit || null;
+      const trimite = ales.tinta.proces || (sf && sf.proces) || null;
+      // reluarea aceleiași închideri: cazul e deja la sfârșit; trimiterea se reia și găsește cazul deschis atunci
+      if (C.stare !== 'deschis') return { urmator: null, cazInchis: C.stare === 'inchis', trimite: C.stare === 'inchis' ? trimite : null, caz: C };
+      let rez = sf ? sf.titlu : null;
+      if (!sf) { try { rez = `Trimis în procesul „${model.proces(loc, trimite).titlu}”`; } catch { rez = `Trimis în procesul „${trimite}”`; } }
+      return laSfarsit(loc, C, { rezultat: T.explicatie ? `${rez}: ${T.explicatie}` : rez, sfarsit: sf ? sf.id : null, trimite });
+    }
+    const cerute = verificaSubprocese(loc, T, [...lista(subprocese), ...(ales && ales.tinta.fel === 'subproces' ? [ales.tinta.subproces.id] : [])]);
     const aplicate = [...C.subprocese, ...cerute.filter((s) => !C.subprocese.map(idAplicat).includes(idAplicat(s)))];
     const sir = sirul(p, aplicate);
     const salt = saltul(p, T, cerute);
@@ -337,8 +465,11 @@ function dupaInchidere(loc, task, { subprocese = [] } = {}, A = { de: 'sistem' }
     }
     // ultima activitate: cazul se închide doar dacă nu mai are niciun task deschis (§8, punctul 6); altfel îl închide
     // ultimul dintre ele
-    if (deschis && !deschiseInCaz(loc, C, T.id).length) scrie(loc, Object.assign(C, { stare: 'inchis', inchis_la: moment(), rezultat: T.explicatie || null }));
-    return { urmator: null, cazInchis: C.stare === 'inchis' };
+    // (schema, 17 nov.: la sfârșitul cu rezultat al procesului, cu trimiterea lui, când o are)
+    const sr = sfarsitulRezultat(p);
+    if (deschis && !deschiseInCaz(loc, C, T.id).length) return laSfarsit(loc, C, { rezultat: T.explicatie || null, sfarsit: sr && sr.id, trimite: sr && sr.proces });
+    const reluat = !deschis && C.stare === 'inchis' && sr && C.sfarsit === sr.id;
+    return { urmator: null, cazInchis: C.stare === 'inchis', trimite: reluat ? sr.proces : null, caz: C };
   });
 }
 
@@ -373,4 +504,4 @@ function anuleaza(loc, id, { explicatie } = {}, A) {
   });
 }
 
-module.exports = { deschide, dupaInchidere, tineMinteTaskul, verificaSubprocese, inchide, anuleaza, toate, gaseste, ilizibile, cheie, deStafeta, ORDINE, STARI };
+module.exports = { deschide, dupaInchidere, tineMinteTaskul, verificaSubprocese, verificaIesirea, inchide, anuleaza, toate, gaseste, ilizibile, cheie, deStafeta, ORDINE, STARI };

@@ -28,14 +28,18 @@ test('observație nouă: fișierul în forma din plan, cu id din zi și subiect'
   const O = j.adauga(loc, { text: 'A treia ofertă întârziată: lipsește prețul din „lista de prețuri”.', despre: 'proces:ofertare', fel: 'blocaj', subiect: 'Preț lipsă' }, VANZARI);
   const id = `${azi()}-pret-lipsa`;
   assert.deepStrictEqual({ ...O, la: null }, {
-    id, de: 'rol:vanzari', despre: 'proces:ofertare', fel: 'blocaj', stare: 'noua', urmare: null, legatura: null, la: null,
+    id, subiect: 'Preț lipsă', de: 'rol:vanzari', despre: 'proces:ofertare', fel: 'blocaj', stare: 'noua', urmare: null, legatura: null, la: null,
     analizataDe: null, analizataLa: null, inchisaDe: null, inchisaLa: null, versiune: 1,
-    text: 'A treia ofertă întârziată: lipsește prețul din „lista de prețuri”.', cale: `jurnal-operational/${id.slice(0, 4)}/${id}.md`,
+    text: 'A treia ofertă întârziată: lipsește prețul din „lista de prețuri”.', lamurire: null, cale: `jurnal-operational/${id.slice(0, 4)}/${id}.md`,
   });
   assert.match(O.la, MOMENT);
   const { date, corp } = antet.citeste(loc, O.cale);
-  assert.deepStrictEqual(Object.keys(date), ['tip', 'id', 'versiune', 'de', 'despre', 'fel', 'stare', 'urmare', 'legatura', 'la']);
-  assert.deepStrictEqual({ ...date, la: null }, { tip: 'observatie', id, versiune: 1, de: 'rol:vanzari', despre: 'proces:ofertare', fel: 'blocaj', stare: 'noua', urmare: null, legatura: null, la: null });
+  assert.deepStrictEqual(Object.keys(date), ['tip', 'id', 'versiune', 'subiect', 'de', 'despre', 'fel', 'stare', 'urmare', 'legatura', 'la']);
+  assert.deepStrictEqual({ ...date, la: null }, { tip: 'observatie', id, versiune: 1, subiect: 'Preț lipsă', de: 'rol:vanzari', despre: 'proces:ofertare', fel: 'blocaj', stare: 'noua', urmare: null, legatura: null, la: null });
+  // fără subiect dat, antetul nu are rândul (subiectul e atunci doar în numele fișierului)
+  const alt = locGol();
+  const fara = j.adauga(alt, { text: 'Șablonul nu are TVA.' }, VANZARI);
+  assert.ok(!('subiect' in antet.citeste(alt, fara.cale).date) && fara.subiect === null);
   assert.strictEqual(corp, 'A treia ofertă întârziată: lipsește prețul din „lista de prețuri”.');
   assert.deepStrictEqual(j.lista(loc), [O]);
   assert.deepStrictEqual(j.gaseste(loc, id), O);
@@ -97,7 +101,7 @@ test('analizeaza și inchide: stările, urmarea, legătura; textul rămâne cum 
   assert.deepStrictEqual([I.stare, I.urmare, I.legatura, I.inchisaDe, I.analizataDe, I.text], ['inchisa', 'proiect', 'lista-de-preturi-la-zi', 'om:liviu', 'om:liviu', O.text]);
   assert.match(I.inchisaLa, MOMENT);
   const { date, corp } = antet.citeste(loc, O.cale);
-  assert.deepStrictEqual(Object.keys(date), ['tip', 'id', 'versiune', 'de', 'despre', 'fel', 'stare', 'urmare', 'legatura', 'la', 'analizata_de', 'analizata_la', 'inchisa_de', 'inchisa_la']);
+  assert.deepStrictEqual(Object.keys(date), ['tip', 'id', 'versiune', 'subiect', 'de', 'despre', 'fel', 'stare', 'urmare', 'legatura', 'la', 'analizata_de', 'analizata_la', 'inchisa_de', 'inchisa_la']);
   assert.strictEqual(corp, O.text);
   // închisă, nu se mai închide o dată și nu se mai analizează
   assert.throws(() => j.inchide(loc, O.id, { urmare: 'nimic' }, LIVIU), validare(/e deja închisă \(urmare: proiect\)/));

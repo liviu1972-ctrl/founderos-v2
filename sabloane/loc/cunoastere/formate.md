@@ -10,7 +10,7 @@ personaj: "Scotty"                 # numele cu care e chemat
 voce: "direct, cu cifrele pe masă"
 functie: "Producție"
 se_ocupa_de: "comenzile din atelier, materialele"   # un rând, distinct de celelalte roluri
-titular: liviu                     # id din membri.yaml
+titular: liviu                     # id din membri.yaml; mai mulți: [andreea, cristina] (taskul cazului merge la cel care l-a deschis, dacă e titular)
 semneaza: "Scotty (Producție)"    # opțional
 unelte: [email, fisiere]           # capacitățile conectorilor (`conector.js stare`)
 face_singur: [citeste, scrie-ciorne]
@@ -34,9 +34,9 @@ gazda: organizatie                 # doar automat; sau id-ul omului pe al cărui
 model: claude-opus-5-5             # opțional
 activitati: [calcul-pret, redactare, trimitere]
 subprocese:                        # opțional; fără „dupa”, după orice activitate principală
-  - { id: negociere, dupa: trimitere, cand: "alt preț", activitati: [recalculare], apoi: calcul-pret }
+  - { id: negociere, titlu: "Negociere", dupa: trimitere, cand: "alt preț", activitati: [recalculare], apoi: calcul-pret }   # titlu: numele pentru om
 ```
-`apoi` (opțional): după ultima activitate a subprocesului, ștafeta continuă de la această activitate principală, cu task nou; fără el, de după `dupa`. Corpul: ce urmărește procesul; lângă el, `standard.md`.
+`apoi` (opțional): după ultima activitate a subprocesului, ștafeta continuă de la această activitate principală, cu task nou; fără el, de după `dupa`. Corpul: ce urmărește procesul; lângă el, `standard.md`. Deciziile, sfârșiturile, fazele, cei din afară: `schema.md`.
 
 **Activitatea**, `operational/procese/<proces>/activitati/<id>.md`:
 

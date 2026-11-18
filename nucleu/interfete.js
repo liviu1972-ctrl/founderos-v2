@@ -5,7 +5,8 @@
 //
 // Un pachet de interfață stă în `interfete/<id>/` al locului pachetelor: `pachet.yaml` (cu `fel: interfata` și
 // `contract`, versiunea contractului pe care o cere), `fisa.md`, `istoric.md`, `pagina/**` (fișierele statice, cu
-// bibliotecile grafice în ele) și `teste/*.test.js`. O organizație are o singură interfață, declarată în `loc.yaml`
+// bibliotecile grafice în ele), `teste/*.test.js` și, la un pachet compilat la sursa lui, `sursa/` (sursele, uneltele
+// și lock-ul, §18), care nu se servește și nu ajunge în organizație. O organizație are o singură interfață, declarată în `loc.yaml`
 // (`interfata: <id>`) și instalată în `<loc>/interfata/` dintr-o versiune publicată; fără declarație, e cea de bază,
 // care vine cu programul (`interfete/baza/`), ca Gmail, Calendar și Drive la conectori.
 
@@ -19,6 +20,36 @@ const { ID, dateLoc } = require('./structura');
 const PROGRAM = path.join(__dirname, '..');
 const IMPLICITA = 'baza';
 const DIR_BAZA = path.join(PROGRAM, 'interfete', IMPLICITA);
+// Zona de lucru (§13, tranșa A): aplicația sistemului de lucru de bază, tot un pachet de interfață, cu
+// `aplicatie: sistem-de-lucru`. Vine cu programul, ca baza, dar se pornește doar unde e declarată (`zona_de_lucru:`
+// în loc.yaml), la `/zona/` pe același server. Scrie doar prin operațiile pe task, caz și `observatie.adauga`.
+const ZONA = 'zona-de-lucru';
+const DIR_ZONA = path.join(PROGRAM, 'interfete', ZONA);
+const APLICATII = ['founderos', 'sistem-de-lucru'];
+// Piesele comune ale celor două aplicații din aceeași suită (raportul 35a): rama, piesele, schema, logica, stilul,
+// fontul, iconițele și licențele lor. Sursa e una, interfața de bază; Zona de lucru a programului are o copie întocmai
+// (un pachet de interfață e întreg în folderul lui, deci se servește și se verifică singur). Copia o face
+// `node interfata.js comune`; `comuneDepartate` spune ce s-a depărtat, iar testele o cer goală.
+const COMUNE = ['pagina/comun.css', 'pagina/comun.js', 'pagina/iconite.js', 'pagina/logica.js', 'pagina/schema.js', 'pagina/schema-vedere.js',
+  'pagina/fonturi/inter-latin.woff2', 'pagina/fonturi/inter-latin-ext.woff2', 'licente/inter-OFL-1.1.txt', 'licente/lucide-ISC.txt'];
+// Ce piese comune diferă între sursă (baza) și copia din `dir` (implicit Zona de lucru a programului).
+function comuneDepartate(dir = DIR_ZONA) {
+  return COMUNE.filter((rel) => {
+    const a = path.join(DIR_BAZA, rel);
+    const b = path.join(dir, rel);
+    return !fs.existsSync(b) || !fs.readFileSync(a).equals(fs.readFileSync(b));
+  });
+}
+// Aduce piesele comune din sursă în copia din `dir`; întoarce ce s-a schimbat.
+function aduComunele(dir = DIR_ZONA) {
+  const schimbate = comuneDepartate(dir);
+  for (const rel of schimbate) {
+    fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
+    fs.copyFileSync(path.join(DIR_BAZA, rel), path.join(dir, rel));
+  }
+  return schimbate;
+}
+const OPERATII_ZONEI = (nume) => /^(task|caz)\./.test(nume) || nume === 'observatie.adauga';
 const VERSIUNE = /^\d+\.\d+\.\d+$/;
 const BUILTIN = new Set(builtinModules.flatMap((m) => [m, `node:${m}`]));
 
@@ -41,11 +72,15 @@ const OPRITE = [
   { re: /\bfetch\s*\(\s*["'`](?!\/(?:contract|server)\/)/, ce: 'cere altceva decât serverul contractului (`/contract/…`, `/server/…`)' },
 ];
 
+// Bibliotecile instalate la sursă (`sursa/node_modules`) nu sunt ale pachetului: nu se citesc și nu se publică.
+const LA_SURSA = 'sursa/node_modules';
 function fisiere(dir, baza = dir) {
   if (!fs.existsSync(dir)) return [];
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const p = path.join(dir, e.name);
-    return e.isDirectory() ? fisiere(p, baza) : [path.relative(baza, p).split(path.sep).join('/')];
+    const rel = path.relative(baza, p).split(path.sep).join('/');
+    if (rel === LA_SURSA) return [];
+    return e.isDirectory() ? fisiere(p, baza) : [rel];
   }).sort();
 }
 const citesteYaml = (p) => { try { return parseaza(fs.readFileSync(p, 'utf8')) || {}; } catch { return {}; } };
@@ -55,7 +90,23 @@ const lista = (v) => (Array.isArray(v) ? v.map(String) : v ? [String(v)] : []);
 function citeste(dir) {
   const p = citesteYaml(path.join(dir, 'pachet.yaml'));
   return { dir: path.resolve(dir), id: String(p.id || ''), nume: String(p.nume || p.id || ''), descriere: String(p.descriere || ''),
-    versiune: String(p.versiune || ''), fel: String(p.fel || ''), contract: String(p.contract || ''), reteta: Number(p.reteta || 0) };
+    versiune: String(p.versiune || ''), fel: String(p.fel || ''), contract: String(p.contract || ''), reteta: Number(p.reteta || 0),
+    // §13: fața founderOS (lipsa rândului) sau aplicația sistemului de lucru de bază
+    aplicatie: String(p.aplicatie || 'founderos') };
+}
+
+// Zona de lucru a unei organizații, când e declarată în loc.yaml (`zona_de_lucru: <id>`): cea a programului sau una
+// făcută după rețetă, instalată în `<loc>/zona-de-lucru/`. Fără declarație, null: procesele din baza se lucrează din chat.
+function aZonei(loc) {
+  const declarata = dateLoc(loc).zona_de_lucru;
+  if (!declarata) return null;
+  const id = String(declarata);
+  if (id === ZONA) return { ...citeste(DIR_ZONA), dinProgram: true, eroare: null };
+  const dir = path.join(loc, ZONA);
+  if (!fs.existsSync(path.join(dir, 'pachet.yaml'))) return { id, dir, dinProgram: false, eroare: `loc.yaml declară Zona de lucru „${id}”, dar ea nu e instalată în ${dir}.` };
+  const p = citeste(dir);
+  if (p.id !== id) return { ...p, dinProgram: false, eroare: `loc.yaml declară Zona de lucru „${id}”, dar în ${dir} e instalată „${p.id}”.` };
+  return { ...p, dinProgram: false, eroare: null };
 }
 
 // Interfața unei organizații: cea declarată în `loc.yaml` și instalată în `<loc>/interfata/`, altfel cea de bază.
@@ -88,6 +139,7 @@ function verifica(dirPachet, { instalare = true, conventii = {} } = {}) {
   if (path.basename(dir) !== p.id) pb('pachet.yaml', `id-ul („${p.id}”) nu e numele folderului („${path.basename(dir)}”)`);
   if (!VERSIUNE.test(p.versiune)) pb('pachet.yaml', `versiunea („${p.versiune}”) nu are forma 1.2.3`);
   if (p.fel !== 'interfata') pb('pachet.yaml', '`fel` nu e „interfata”');
+  if (!APLICATII.includes(p.aplicatie)) pb('pachet.yaml', `\`aplicatie\` e „sistem-de-lucru” (Zona de lucru) sau lipsește (fața founderOS); nu „${p.aplicatie}”`);
   for (const k of ['nume', 'descriere']) if (!citesteYaml(path.join(dir, 'pachet.yaml'))[k]) pb('pachet.yaml', `lipsește \`${k}\``);
   if (!p.contract) pb('pachet.yaml', '`contract` lipsește: versiunea contractului pe care o cere interfața');
   else if (!require('../contract/verifica').compatibil(p.contract)) pb('pachet.yaml', `cere contractul ${p.contract}, iar programul are ${CONTRACT}`);
@@ -97,8 +149,13 @@ function verifica(dirPachet, { instalare = true, conventii = {} } = {}) {
   if (exista('istoric.md') && VERSIUNE.test(p.versiune) && !new RegExp(`^## ${p.versiune.replace(/\./g, '\\.')}\\b`, 'm').test(text('istoric.md'))) pb('istoric.md', `nu are intrarea versiunii ${p.versiune} (\`## ${p.versiune}, …\`)`);
   if (exista('pachet.json')) pb('pachet.json', 'îl face instalarea în organizație, nu stă în pachet');
 
+  // §18: nimic de instalat și nimic de compilat la client. `pagina/` e gata făcută, cu bibliotecile, fonturile și
+  // iconițele copiate în ea; un pachet compilat la sursa lui își ține sursele, uneltele și lock-ul în `sursa/`, care
+  // nu se servește și nu ajunge în organizație.
   const toate = fisiere(dir);
-  for (const rel of toate.filter((r) => /(^|\/)(package\.json|package-lock\.json|node_modules\/)/.test(r))) { pb(rel, 'o interfață nu are dependențe npm: bibliotecile stau copiate în `pagina/`'); break; }
+  for (const rel of toate.filter((r) => !r.startsWith('sursa/') && /(^|\/)(package\.json|package-lock\.json|node_modules\/)/.test(r))) { pb(rel, 'nimic de instalat la client: o interfață nu are dependențe de instalat; ce se compilează stă în `sursa/` (cu lock-ul), iar `pagina/` e gata făcută'); }
+  for (const rel of toate.filter((r) => r.startsWith('sursa/') && /(^|\/)node_modules\//.test(r))) { pb(rel, 'bibliotecile instalate la sursă nu intră în pachet: doar `sursa/package.json` și lock-ul'); break; }
+  if (exista('sursa/package.json') && !exista('sursa/package-lock.json')) pb('sursa/package.json', 'fără `sursa/package-lock.json`: versiunile bibliotecilor de la sursă se fixează printr-un lock');
   const pagina = toate.filter((r) => r.startsWith('pagina/'));
   for (const rel of pagina) {
     const ext = path.extname(rel).toLowerCase();
@@ -106,14 +163,20 @@ function verifica(dirPachet, { instalare = true, conventii = {} } = {}) {
     if (!TEXT.includes(ext)) continue;
     const t = text(rel);
     for (const o of OPRITE) if (o.re.test(t)) pb(rel, o.ce);
+    // §13: o Zonă de lucru cheamă doar operațiile pe task, caz și `observatie.adauga`; modelul, proiectele și
+    // strategiile nu sunt ale ei. Se caută numele operațiilor contractului scrise în pagină.
+    if (p.aplicatie === 'sistem-de-lucru' && ['.js', '.mjs', '.html'].includes(ext)) {
+      const ale = Object.keys(require('../contract/verifica').OPERATII);
+      for (const nume of new Set([...t.matchAll(/['"`]([a-z]+\.[a-z]+)['"`]/g)].map((x) => x[1]).filter((x) => ale.includes(x) && !OPERATII_ZONEI(x)))) pb(rel, `cheamă „${nume}”: o Zonă de lucru scrie doar pe task, caz și cu „observatie.adauga”`);
+    }
   }
-  for (const rel of toate.filter((r) => !r.startsWith('pagina/') && !r.startsWith('teste/') && /\.(c|m)?js$/.test(r))) pb(rel, 'o interfață nu are cod în afara paginii și a testelor');
+  for (const rel of toate.filter((r) => !r.startsWith('pagina/') && !r.startsWith('teste/') && !r.startsWith('sursa/') && /\.(c|m)?js$/.test(r))) pb(rel, 'o interfață nu are cod în afara paginii, a testelor și a surselor (`sursa/`)');
   const teste = toate.filter((r) => /^teste\/[^/]+\.test\.(c|m)?js$/.test(r));
   if (!teste.length) pb('teste/', 'nu are niciun test (`teste/*.test.js`)');
   for (const rel of toate.filter((r) => r.startsWith('teste/') && /\.(c|m)?js$/.test(r))) {
     for (const m of text(rel).matchAll(/\brequire\(\s*['"]([^'"]+)['"]\s*\)|\bfrom\s+['"]([^'"]+)['"]/g)) {
       const mod = m[1] || m[2];
-      if (!mod.startsWith('.') && !BUILTIN.has(mod)) pb(rel, `folosește „${mod}”, care nu e al lui Node: fără dependențe npm`);
+      if (!mod.startsWith('.') && !BUILTIN.has(mod)) pb(rel, `folosește „${mod}”, care nu e al lui Node: testele unei interfețe rulează doar cu ce are Node, fără nimic de instalat`);
     }
   }
 
@@ -126,7 +189,7 @@ function verifica(dirPachet, { instalare = true, conventii = {} } = {}) {
   if (exista('fisa.md')) for (const s of lista((conventii.sectiuni || {})['fisa.md'])) if (!new RegExp(`^## ${s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'm').test(text('fisa.md'))) pb('fisa.md', `nu are secțiunea „## ${s}”`);
 
   // testele, rulate; ele pot citi programul (exemplele contractului) din FOUNDEROS_PROGRAM
-  if (instalare && teste.length && !probleme.some((x) => /dependențe npm|nu e al lui Node/.test(x))) {
+  if (instalare && teste.length && !probleme.some((x) => /nimic de instalat|nu e al lui Node/.test(x))) {
     // fără NODE_TEST_CONTEXT: verificarea pornită dintr-un test ar raporta testelor de afară și ar ieși mereu cu 0
     const env = { ...process.env, FOUNDEROS_PROGRAM: PROGRAM };
     delete env.NODE_TEST_CONTEXT;
@@ -137,6 +200,9 @@ function verifica(dirPachet, { instalare = true, conventii = {} } = {}) {
 }
 
 // ---------- Instalarea într-o organizație ----------
+
+// La client ajunge pagina gata făcută, nu sursele ei (§18): `sursa/` rămâne la autorul pachetului.
+const faraSursa = (radacina) => (de) => path.relative(radacina, de).split(path.sep)[0] !== 'sursa';
 
 // Interfața, din ultima versiune publicată, în `<loc>/interfata/`, cu `pachet.json` (sursa, versiunea, ziua), și
 // declarată în `loc.yaml`. O organizație are una singură: cea de dinainte pleacă.
@@ -149,6 +215,7 @@ function instaleaza({ pachet, loc, azi = require('./structura').ziLocala() }) {
   const date = dateLoc(loc);
   if (!fs.existsSync(path.join(loc, 'loc.yaml'))) throw new Error(`${loc} nu e un loc founderOS.`);
   if (date.fel === 'personal') throw new Error('O interfață se instalează într-o organizație, nu în locul personal.');
+  if (p.aplicatie === 'sistem-de-lucru') return instaleazaZona({ sursa, p, loc });
   const versiuni = P.versiuni(sursa, p.id);
   if (!versiuni.length) throw new Error(`Interfața „${p.id}” nu are nicio versiune publicată (\`pachet.js publica ${p.id}\`).`);
   const versiune = versiuni[versiuni.length - 1];
@@ -159,13 +226,55 @@ function instaleaza({ pachet, loc, azi = require('./structura').ziLocala() }) {
     const v = citeste(scos);
     if (!require('../contract/verifica').compatibil(v.contract)) throw new Error(`Interfața „${p.id}” ${versiune} cere contractul ${v.contract}, iar programul are ${CONTRACT}.`);
     fs.rmSync(tinta, { recursive: true, force: true });
-    fs.cpSync(scos, tinta, { recursive: true });
+    fs.cpSync(scos, tinta, { recursive: true, filter: faraSursa(scos) });
   } finally { fs.rmSync(scos, { recursive: true, force: true }); }
   fs.writeFileSync(path.join(tinta, 'pachet.json'), JSON.stringify({ sursa: sursa.replace(/\\/g, '/'), versiune, instalat_la: azi }, null, 2) + '\n');
   declara(loc, p.id);
   // commit doar pe fișierele instalării (pachetul 17), nu pe tot locul
   require('./sincronizare').salveazaCai(loc, `Interfața „${p.id}” ${versiune}, instalată`, ['interfata', 'loc.yaml']);
   return { ...citeste(tinta), versiune };
+}
+
+// Zona de lucru (§13): cea a programului doar se declară (vine cu programul, ca baza); una făcută după rețetă se ia
+// din ultima versiune publicată, în `<loc>/zona-de-lucru/`. Aplicația founderOS a organizației nu se schimbă.
+function instaleazaZona({ sursa, p, loc }) {
+  if (p.id === ZONA && path.resolve(sursa) === path.resolve(DIR_ZONA)) {
+    declaraZona(loc, ZONA);
+    require('./sincronizare').salveazaCai(loc, 'Zona de lucru, pornită pentru procesele din sistemul de lucru de bază', ['loc.yaml']);
+    return { ...citeste(DIR_ZONA), dinProgram: true };
+  }
+  const P = require('./pachete');
+  const versiuni = P.versiuni(sursa, p.id);
+  if (!versiuni.length) throw new Error(`Zona de lucru „${p.id}” nu are nicio versiune publicată (\`pachet.js publica ${p.id}\`).`);
+  const versiune = versiuni[versiuni.length - 1];
+  const scos = P.scoateVersiunea(sursa, p.id, versiune);
+  const tinta = path.join(loc, ZONA);
+  try {
+    if (!require('../contract/verifica').compatibil(citeste(scos).contract)) throw new Error(`Zona de lucru „${p.id}” ${versiune} cere alt contract decât al programului.`);
+    fs.rmSync(tinta, { recursive: true, force: true });
+    fs.cpSync(scos, tinta, { recursive: true, filter: faraSursa(scos) });
+  } finally { fs.rmSync(scos, { recursive: true, force: true }); }
+  fs.writeFileSync(path.join(tinta, 'pachet.json'), JSON.stringify({ sursa: path.resolve(sursa).replace(/\\/g, '/'), versiune, instalat_la: require('./structura').ziLocala() }, null, 2) + '\n');
+  declaraZona(loc, p.id);
+  require('./sincronizare').salveazaCai(loc, `Zona de lucru „${p.id}” ${versiune}, instalată`, [ZONA, 'loc.yaml']);
+  return { ...citeste(tinta), versiune };
+}
+
+function declaraZona(loc, id) {
+  const f = path.join(loc, 'loc.yaml');
+  const text = fs.readFileSync(f, 'utf8');
+  const fara = text.replace(/^zona_de_lucru:[^\n]*\r?\n?/m, '');
+  fs.writeFileSync(f, id ? `${fara.replace(/\s*$/, '\n')}zona_de_lucru: ${id}                # Zona de lucru, aplicația sistemului de lucru de bază (§13), la /zona/\n` : fara);
+}
+
+// Organizația nu mai are Zona de lucru: procesele din baza se lucrează din chat.
+function scoateZona(loc) {
+  const declarata = dateLoc(loc).zona_de_lucru;
+  if (!declarata) return null;
+  fs.rmSync(path.join(loc, ZONA), { recursive: true, force: true });
+  declaraZona(loc, null);
+  require('./sincronizare').salveazaCai(loc, `Zona de lucru „${declarata}” scoasă`, [ZONA, 'loc.yaml']);
+  return String(declarata);
 }
 
 // `interfata: <id>` în `loc.yaml`; fără id, rândul pleacă (cea de bază).
@@ -185,4 +294,4 @@ function scoate(loc) {
   return declarata ? String(declarata) : null;
 }
 
-module.exports = { IMPLICITA, DIR_BAZA, TIPURI, OPRITE, citeste, aLocului, verifica, instaleaza, scoate };
+module.exports = { IMPLICITA, DIR_BAZA, ZONA, DIR_ZONA, APLICATII, TIPURI, OPRITE, COMUNE, comuneDepartate, aduComunele, citeste, aLocului, aZonei, verifica, instaleaza, scoate, scoateZona };

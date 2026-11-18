@@ -117,6 +117,32 @@ test('cine primește taskul: rolul la autonom; titularul la manual și asistat; 
   assert.throws(() => C.deschide(yobi, { proces: 'arhivare', titlu: 'X' }, { de: 'cineva' }), (e) => e.cod === 'validare');
 });
 
+test('mai mulți titulari pe un rol (hotărârea lui Liviu, 17 nov.): taskul merge la titularul care a deschis cazul; altfel la primul', () => {
+  const { yobi } = radacina();
+  const M = require('../nucleu/model');
+  scrie(yobi, {
+    'membri.yaml': 'membri:\n  - id: liviu\n    nume: Liviu\n    nivel: admin\n  - id: madalina\n    nume: Mădălina\n    nivel: membru\n  - id: andreea\n    nume: Andreea\n  - id: cristina\n    nume: Cristina\n',
+    // formatul cu o listă; cel cu unul singur (vanzari) rămâne valabil
+    'roluri/cont/fisa.md': '---\nid: cont\nfunctie: "Manager de cont"\ntitular: [andreea, cristina]\n---\n',
+    'operational/procese/contractare/proces.md': '---\nid: contractare\ntitlu: "Contractare"\ndeclansator:\n  fel: om\nactivitati: [cerere, oferta]\n---\n',
+    'operational/procese/contractare/activitati/cerere.md': activitate('cerere', { titlu: 'Cererea', rol: 'cont', fel: 'asistat' }),
+    'operational/procese/contractare/activitati/oferta.md': activitate('oferta', { titlu: 'Oferta', rol: 'cont', fel: 'manual' }),
+  });
+  assert.deepStrictEqual([M.titulari(yobi, 'cont'), M.titular(yobi, 'cont'), M.titulari(yobi, 'vanzari'), M.titulari(yobi, 'arhiva')], [['andreea', 'cristina'], 'andreea', ['madalina'], []]);
+  // deschis de Cristina, titulară: la ea, și taskul următor al aceluiași rol
+  const cr = C.deschide(yobi, { proces: 'contractare', titlu: 'Client de la Cristina' }, { de: 'om:cristina' });
+  assert.strictEqual(cr.task.responsabil, 'om:cristina');
+  assert.strictEqual(inchide(yobi, cr.task, 'cerere primită', { de: 'om:cristina' }).urmator.responsabil, 'om:cristina');
+  // deschis de Andreea: la ea; deschis de cineva care nu e titular (Liviu) sau de sistem: la primul titular
+  assert.strictEqual(C.deschide(yobi, { proces: 'contractare', titlu: 'Client de la Andreea' }, { de: 'om:andreea' }).task.responsabil, 'om:andreea');
+  assert.strictEqual(C.deschide(yobi, { proces: 'contractare', titlu: 'Client de la Liviu' }, { de: 'om:liviu' }).task.responsabil, 'om:andreea');
+  assert.strictEqual(C.deschide(yobi, { proces: 'contractare', titlu: 'Client din quiz', id: 'contractare-2026-11-17', declansator: 'timp' }, SISTEM).task.responsabil, 'om:andreea');
+  // model.js verifica: un titular din listă care nu e în membri.yaml se spune
+  assert.deepStrictEqual(M.verifica(yobi).filter((x) => /titularul/.test(x)), []);
+  scrie(yobi, { 'roluri/cont/fisa.md': '---\nid: cont\ntitular: [andreea, ioana]\n---\n' });
+  assert.deepStrictEqual(M.verifica(yobi).filter((x) => /titularul/.test(x)), ['roluri/cont/fisa.md: titularul „ioana” nu e un om al locului (membri.yaml)']);
+});
+
 test('scenariul C: un caz cu trei activități, asistată, autonomă și manuală, dus cap-coadă prin task.js incheie și prin ceas', () => {
   const { personal, yobi } = radacina();
   const comanda = (script, om, ...args) => JSON.parse(execFileSync('node', [path.join(RADACINA, script), ...args, '--loc', yobi], { env: { ...process.env, FOUNDEROS_OM: om } }).toString());
@@ -215,6 +241,52 @@ test('subprocesul prin task.js incheie: "subprocese" în JSON', () => {
   const n = task('incheie', r.urmator.id, JSON.stringify({ versiune: r.urmator.versiune, rezultat: 'nereusita', explicatie: 'clientul a renunțat' }));
   assert.ok(!('urmator' in n) && !('cazInchis' in n));
   assert.strictEqual(C.gaseste(yobi, caz.id).stare, 'deschis');
+});
+
+// Schema procesului (17 nov.): o decizie a clientului după trimitere, cu trei ieșiri; sfârșitul cu rezultat trimite la
+// „Facturare”, care e tot în baza.
+function cuDecizie(yobi) {
+  scrie(yobi, {
+    'operational/procese/ofertare/proces.md': '---\nid: ofertare\ntitlu: "Ofertare"\nrezultat: "oferta acceptată"\ndeclansator:\n  fel: om\nactivitati: [calcul-pret, trimitere]\ndin_afara: [{ id: client, titlu: "Clientul" }]\nsfarsituri:\n  - { id: acceptata, titlu: "Ofertă acceptată", fel: rezultat, proces: facturare }\n  - { id: pierdut, titlu: "Client pierdut", fel: fara-rezultat }\nsubprocese:\n  - { id: negociere, responsabil: vanzari, cand: "clientul cere alt preț", activitati: [recalculare], apoi: trimitere }\n---\n',
+    'operational/procese/ofertare/activitati/trimitere.md': activitate('trimitere', { titlu: 'Trimiterea ofertei', fel: 'manual', extra: 'asteapta: client\ndecizie:\n  intrebare: "Ce răspunde clientul?"\n  ia: client\n  iesiri:\n    - { eticheta: "acceptă", duce: mai-departe }\n    - { eticheta: "alt preț", duce: "subproces:negociere" }\n    - { eticheta: "nu acceptă", duce: "sfarsit:pierdut" }\n' }),
+    'operational/procese/facturare/proces.md': '---\nid: facturare\ntitlu: "Facturare"\nactivitati: [emitere]\n---\n',
+    'operational/procese/facturare/activitati/emitere.md': activitate('emitere', { titlu: 'Emiterea facturii', fel: 'manual' }),
+  });
+  return yobi;
+}
+
+test('decizia: cine închide alege ieșirea; un sfârșit fără rezultat închide cazul; „mai departe” duce la sfârșitul cu rezultat și la procesul următor (17 nov.)', () => {
+  const yobi = cuDecizie(radacina().yobi);
+  // la eroare, task.js iese cu alt cod decât 0, dar tot cu JSON-ul erorii
+  const task = (...args) => { try { return JSON.parse(execFileSync('node', [path.join(RADACINA, 'task.js'), ...args, '--loc', yobi], { env: { ...process.env, FOUNDEROS_OM: 'madalina' } }).toString()); } catch (e) { return JSON.parse(String(e.stdout)); } };
+  const pana = (titlu) => { const { caz, task: t1 } = C.deschide(yobi, { proces: 'ofertare', titlu }, MADALINA); return { caz, t: inchide(yobi, t1, 'preț').urmator }; };
+  // fără ieșire: refuzul vine înainte, taskul rămâne deschis
+  const { caz: c1, t } = pana('Ofertă A');
+  const fara = task('incheie', t.id, JSON.stringify({ versiune: t.versiune, rezultat: 'reusita' }));
+  assert.strictEqual(fara.eroare, 'validare');
+  assert.match(fara.mesaj, /Ce răspunde clientul\? Alege ieșirea .*„acceptă”, „alt preț”, „nu acceptă”/);
+  assert.strictEqual(T.gaseste(yobi, t.id).stare, 'de_facut');
+  // „nu acceptă”: cazul se închide la sfârșitul „Client pierdut”, cu explicația
+  const r = task('incheie', t.id, JSON.stringify({ versiune: t.versiune, rezultat: 'reusita', iesire: 'nu acceptă', explicatie: 'prețul' }));
+  assert.deepStrictEqual([r.urmator, r.cazInchis, C.gaseste(yobi, c1.id).rezultat, C.gaseste(yobi, c1.id).sfarsit], [null, true, 'Client pierdut: prețul', 'pierdut']);
+  // „alt preț”: subprocesul, apoi întoarcerea la trimitere
+  const { t: t2 } = pana('Ofertă B');
+  const s = task('incheie', t2.id, JSON.stringify({ versiune: t2.versiune, rezultat: 'reusita', iesire: 'alt preț' }));
+  assert.strictEqual(s.urmator.activitate, 'recalculare');
+  assert.strictEqual(inchide(yobi, s.urmator, 'preț nou').urmator.activitate, 'trimitere');
+  // „acceptă”: ultima activitate; sfârșitul cu rezultat trimite cazul la „Facturare”, o singură dată
+  const { caz: c3, t: t3 } = pana('Ofertă C');
+  const ok = task('incheie', t3.id, JSON.stringify({ versiune: t3.versiune, rezultat: 'reusita', iesire: 'acceptă', explicatie: 'semnat' }));
+  assert.deepStrictEqual([ok.cazInchis, ok.cazNou.proces, ok.cazNou.din_caz], [true, 'facturare', c3.id]);
+  assert.deepStrictEqual([C.gaseste(yobi, c3.id).sfarsit, C.gaseste(yobi, c3.id).trimis_in], ['acceptata', ok.cazNou.id]);
+  const iar = C.dupaInchidere(yobi, T.gaseste(yobi, t3.id), { iesire: 'acceptă' }, MADALINA);
+  assert.strictEqual(iar.cazNou.id, ok.cazNou.id);
+  assert.strictEqual(C.toate(yobi).filter((x) => x.proces === 'facturare').length, 1);
+  // drumul ceasului (fără ieșire aleasă): cazul rămâne pe loc, hotărăște omul
+  const { caz: c4, t: t4 } = pana('Ofertă D');
+  const I = T.incheie(yobi, t4.id, { versiune: t4.versiune, rezultat: 'reusita', explicatie: 'gata' }, MADALINA);
+  assert.deepStrictEqual(C.dupaInchidere(yobi, I, {}, SISTEM), { urmator: null, cazInchis: false });
+  assert.strictEqual(C.gaseste(yobi, c4.id).stare, 'deschis');
 });
 
 test('scenariul F: o activitate fără pași dă un task fără checklist, care se închide cu un rezultat', () => {

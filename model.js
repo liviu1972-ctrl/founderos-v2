@@ -11,6 +11,7 @@ const AJUTOR = `Modelul organizației founderOS: Sistemul Operațional și Siste
   harta                              harta organizației, ca text: procesele active pe macroprocese, proiectele pe strategii
   verifica                           ce ar face programul să greșească (activitate lipsă, rol fără fișă, declanșator necitit, id greșit);
                                      câte un rând pe problemă; iese cu cod 1 dacă există vreuna
+  verifica --propunere <folder>      la fel, pe copia procesului dintr-o propunere făcută din aplicație (doar procesele ei)
   procese                            procesele, ca JSON
   proiecte                           proiectele, ca JSON (un proiect cu livrabilele lui: proiect.js arata <id>)
 
@@ -20,15 +21,25 @@ Modelul îl schimbă oamenii, în fișierele din operational/ și crestere/; pro
 function main(argv) {
   const iLoc = argv.indexOf('--loc');
   const loc = path.resolve(iLoc >= 0 ? argv.splice(iLoc, 2)[1] : process.cwd());
+  const iProp = argv.indexOf('--propunere');
+  const propunere = iProp >= 0 ? argv.splice(iProp, 2)[1] : null;
   switch (argv[0]) {
     case 'harta': return { text: m.hartaOrganizatiei(loc) || 'Locul nu are încă procese sau proiecte.\n', cod: 0 };
     case 'verifica': {
+      // schema, partea a doua: copia procesului dintr-o propunere, citită peste loc, doar procesele ei
+      if (propunere) {
+        const probleme = require('./nucleu/propuneri').verificaDir(loc, propunere);
+        return { text: probleme.length ? `${probleme.join('\n')}\n` : 'Nicio problemă.\n', cod: probleme.length ? 1 : 0, probleme };
+      }
       // Pe calculatorul gazdei se spune și ce unelte din unelte_permise nu are (§8, schimbarea gazdei).
       const gazda = require('./nucleu/gazda');
       const { omulDeAici } = require('./nucleu/om');
       const { ALE_PROGRAMULUI } = require('./adaptoare/claude/actiuni');
       const probleme = [...m.verifica(loc), ...gazda.unelteLipsa(loc, { om: omulDeAici(loc).om, program: ALE_PROGRAMULUI }).map(gazda.text)];
-      return { text: probleme.length ? `${probleme.join('\n')}\n` : 'Nicio problemă.\n', cod: probleme.length ? 1 : 0, probleme };
+      // §7, tranșa A: ce nu rulează la un proces din alt sistem de lucru se spune, fără să fie eroare
+      const avertismente = m.avertismente(loc);
+      const av = avertismente.length ? `${avertismente.map((x) => `Avertisment: ${x}`).join('\n')}\n` : '';
+      return { text: `${probleme.length ? `${probleme.join('\n')}\n` : 'Nicio problemă.\n'}${av}`, cod: probleme.length ? 1 : 0, probleme, avertismente };
     }
     case 'procese': return { json: m.procese(loc), cod: 0 };
     case 'proiecte': return { json: m.proiecte(loc), cod: 0 };

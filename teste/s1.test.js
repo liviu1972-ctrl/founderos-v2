@@ -145,7 +145,8 @@ test('un rol fără agent (`agent: false`) e doar al omului: apare în hartă cu
   scrie(loc, 'roluri/design/fisa.md', '---\nid: design\npersonaj: "Tom"\n---\n');
   genereaza(loc);
   assert.match(fs.readFileSync(path.join(loc, 'roluri', 'harta.md'), 'utf8'),
-    /\n- \*\*Contabil\*\*, Contabilitate \(`roluri\/contabil\/`\): închiderea lunii, declarațiile\. Rol fără agent: treaba e a titularului \(`madalina`\); priceperea lui nu se încarcă\.\n- \*\*Tom\*\* \(`roluri\/design\/`\)\n$/);
+    // numit prin funcție, nu prin id sau nume tehnic (raportul 30a)
+    /\n- \*\*Contabilitate\*\* \(`roluri\/contabil\/`\): închiderea lunii, declarațiile\. Rol fără agent: treaba e a titularului \(`madalina`\); priceperea lui nu se încarcă\.\n- \*\*Tom\*\* \(`roluri\/design\/`\)\n$/);
   assert.deepStrictEqual(fs.readdirSync(path.join(loc, '.claude', 'agents')), ['design.md'], 'rolul fără agent nu devine agent');
   const { sertare } = require('../nucleu/memorie');
   assert.match(sertare(loc, 'contabil').text, /^# Contabil, Contabilitate: fișa, caietul\n\nRolul e fără agent: treaba e a titularului \(`madalina`\)\./);

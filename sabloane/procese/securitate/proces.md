@@ -1,7 +1,7 @@
 ---
 id: securitate
 titlu: "Verificarea lunară de securitate"
-macroproces: administrativ-legal
+grup: founderos                   # proces despre founderOS (§7): fără macroproces, mereu în baza
 stare: activ
 rezultat: "raportul de securitate al lunii, citit de administratorul agenților"
 declansator:

@@ -3,21 +3,38 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>founderOS</title>
+<link rel="preload" href="fonturi/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="comun.css">
 <link rel="stylesheet" href="stil.css">
 </head>
 <body>
-<header class="sus">
-  <div class="loc"><strong id="organizatia">…</strong><span class="om">la calculator: <b id="om">…</b></span></div>
-  <div class="unelte"><input id="cauta" type="search" placeholder="Caută în pagină" aria-label="Caută în pagină" autocomplete="off"><button id="reincarca" class="mic" type="button">Recitește</button></div>
-</header>
-<nav id="nav" aria-label="Capitolele"></nav>
+<div class="aplicatie">
+<aside class="lateral">
+  <a class="org" href="#/"><span class="sigla" id="sigla" aria-hidden="true">fO</span><span class="org-text"><span class="nume" id="organizatia">founderOS</span><span class="prog" id="program">founderOS</span></span></a>
+  <nav class="comutator" id="comutator" aria-label="Aplicațiile" hidden></nav>
+  <label class="cauta"><span data-iconita="search"></span><input id="cauta" type="search" placeholder="Caută" aria-label="Caută în pagină" autocomplete="off"></label>
+  <nav class="meniu" id="meniu" aria-label="Capitolele">
+    <a href="#/" data-capitol="acasa"><span data-iconita="house"></span><span>Activitatea mea</span></a>
+    <span class="meniu-titlu" aria-hidden="true">Organizația</span>
+    <a href="#/operational" data-capitol="operational" title="Cum lucrăm: procesele, activitățile și cine le face."><span data-iconita="workflow"></span><span>Sistemul Operațional</span></a>
+    <a href="#/crestere" data-capitol="crestere" title="Ce schimbăm: strategiile, proiectele și livrabilele."><span data-iconita="trending-up"></span><span>Sistemul de Creștere</span></a>
+    <a href="#/roluri" data-capitol="roluri" title="Cine răspunde de ce, cu agenții lor."><span data-iconita="users"></span><span>Rolurile</span></a>
+    <a href="#/jurnal" data-capitol="jurnal" title="Ce a observat cineva și merită schimbat."><span data-iconita="notebook-pen"></span><span>Jurnalul Operațional</span></a>
+  </nav>
+  <div class="eu" id="subsol"></div>
+</aside>
+<div class="continut">
 <div id="anunt" class="anunt" hidden></div>
-<div class="corp">
-  <main id="continut"><p class="gol">Citesc locul…</p></main>
-  <aside id="panou" hidden></aside>
+<main id="app"><p class="mic incarca">Citesc locul…</p></main>
 </div>
+</div>
+<script src="iconite.js"></script>
 <script src="logica.js"></script>
+<script src="comun.js"></script>
+<script src="schema.js"></script>
+<script src="schema-vedere.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

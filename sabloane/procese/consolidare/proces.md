@@ -1,7 +1,7 @@
 ---
 id: consolidare
 titlu: "Consolidarea memoriei"
-macroproces: administrativ-legal
+grup: founderos                   # proces despre founderOS (§7): fără macroproces, mereu în baza
 stare: activ
 rezultat: "memoria locului strânsă: notele noi puse unde privesc, starea scurtată"
 declansator:

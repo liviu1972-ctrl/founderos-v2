@@ -1,4 +1,7 @@
-// Logica interfeței de bază, fără pagină: citește instantaneul contractului și pregătește ce se arată. Nu ține date
+// Logica celor două aplicații (founderOS și Zona de lucru), fără pagină: citește instantaneul contractului și
+// pregătește ce se arată. Un singur fișier pentru amândouă (raportul 35a): sursa e aici, în interfața de bază, iar
+// Zona de lucru are o copie întocmai (`node interfata.js comune`; testul prinde depărtarea). La urmă, ce e doar al
+// conducerii („Activitatea mea”, plăcile, Sistemul Operațional pe grupuri, proiectele). Nu ține date
 // și nu are reguli; tot ce e de hotărât hotărăște programul, prin operații. Merge în browser (`window.Logica`) și în
 // Node (testele).
 (function (radacina, fabrica) {
@@ -7,7 +10,7 @@
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var CONTRACT = '1.3';
+  var CONTRACT = '1.7';
 
   // Etichetele valorilor închise (contract/README.md, regula 2: eticheta o alege interfața), pe tip.
   var STARI = {
@@ -38,6 +41,28 @@
     var b = /^(\d+)\.(\d+)$/.exec(String(inst && inst.contract));
     if (!b || a[1] !== b[1] || Number(b[2]) < Number(a[2])) return 'Interfața cere contractul ' + CONTRACT + ', iar programul dă ' + (inst && inst.contract) + '. Interfața nu se deschide.';
     return null;
+  }
+
+  // Scrierile mele pe un element, ținute minte în pagină (36a): două bife la rând, a doua plecată înainte ca pagina să
+  // recitească locul, purtau versiunea veche și dădeau „conflict” omului cu el însuși. `mele`: { cheie: { ale: [versiunile
+  // de la care am scris eu], ultima } }. O versiune de la care am scris deja eu trece la ultima mea; alta rămâne (un
+  // coleg a scris între timp: conflictul e adevărat).
+  function versiuneaDeTrimis(mele, cheie, v) {
+    var m = mele && cheie ? mele[cheie] : null;
+    return m && m.ale.indexOf(v) >= 0 && m.ultima > v ? m.ultima : v;
+  }
+  function tineMinteScrierea(mele, cheie, trimisa, primita) {
+    if (!cheie || typeof trimisa !== 'number' || typeof primita !== 'number') return mele;
+    var m = mele[cheie] || (mele[cheie] = { ale: [], ultima: primita });
+    if (m.ale.indexOf(trimisa) < 0) m.ale.push(trimisa);
+    m.ultima = Math.max(m.ultima, primita);
+    return mele;
+  }
+
+  // 1.7: omul de la calculator lucrează și în founderOS? Nu, când aplicația lui e doar Zona de lucru
+  // (`aplicatie: zona-de-lucru` în membri.yaml): atunci nu primește comutatorul și nici trimiterile spre founderOS.
+  function areFounderos(inst) {
+    return !(inst && inst.om && inst.om.aplicatie === 'zona-de-lucru');
   }
 
   // „Te așteaptă”: taskurile deschise ale altora în care omul are ceva de făcut: verificator, participant, cel care
@@ -120,8 +145,18 @@
     var a = idx.actor(ref);
     return a ? a.nume : ref.replace(/^[a-z]+:/, '');
   }
+  // Ziua unui moment, pe calendarul omului (36a: „2026-11-17T22:29:00Z” e 18 nov. la București, nu 17); o zi fără oră
+  // („2026-11-20”, un termen) rămâne cum e. Întoarce „AAAA-LL-ZZ” sau textul neschimbat.
+  function ziLocala(s) {
+    var t = String(s || '');
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(t) || !/(Z|[+-]\d{2}:?\d{2})$/.test(t)) return t;
+    var d = new Date(t);
+    if (isNaN(d.getTime())) return t;
+    var doi = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '-' + doi(d.getMonth() + 1) + '-' + doi(d.getDate());
+  }
   function zi(s) {
-    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ''));
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(ziLocala(s));
     return m ? Number(m[3]) + ' ' + LUNI[Number(m[2]) - 1] + (m[1] !== String(new Date().getFullYear()) ? ' ' + m[1] : '') : '';
   }
   function deschis(t) { return TASK_DESCHIS.indexOf(t.stare) >= 0; }
@@ -138,6 +173,12 @@
   function felulTaskului(idx, t) {
     var a = activitateaTaskului(idx, t);
     return a ? a.campuri.felDeLucru : t.campuri.felDeLucru;
+  }
+  // Taskul unei activități autonome ajuns la un om: excepția, trecută titularului de rularea agentului (36a: pagina
+  // spunea doar „singur · agentul Uhura”, ca și cum taskul ar fi fost încă al agentului).
+  function exceptiaAgentului(idx, t) {
+    var a = activitateaTaskului(idx, t);
+    return !!(a && a.campuri.felDeLucru === 'autonom' && /^om:/.test(String(t.responsabil || '')) && deschis(t));
   }
   // Unde stă un task: cazul (cu procesul) sau proiectul (cu livrabilul); text gata de afișat.
   function contextTask(idx, t) {
@@ -208,7 +249,7 @@
   // Cine poate fi responsabil al unui task: oamenii și rolurile locului (asistenții personali nu primesc taskuri de aici).
   function responsabili(idx) {
     return idx.inst.actori.filter(function (a) { return a.tip === 'om' || a.tip === 'rol'; })
-      .map(function (a) { return { ref: a.ref, text: a.tip === 'rol' ? a.nume + (a.titlu ? ' (' + a.titlu + ')' : '') : a.nume }; });
+      .map(function (a) { return { ref: a.ref, text: a.tip === 'rol' ? (a.titlu ? 'agentul ' + a.nume + ' (agentul rolului ' + a.titlu + ')' : a.nume) : a.nume }; });
   }
 
   // Răspunsul agentului e Markdown (pachetul 19): îl desfacem în blocuri și bucăți de rând, pe care pagina le
@@ -281,13 +322,430 @@
   // Textul cu care omul deschide lucrul în chat la un task asistat.
   function textPentruChat(t) { return 'Lucrăm la taskul „' + t.titlu + '” (' + t.id + ').'; }
 
+  // ---------- Zona de lucru (contractul 1.4, §13) ----------
+
+  // Inițialele unui nume, pentru semnul omului sau al agentului: „Ana Ilie” → „AI”.
+  function initiale(nume) { return String(nume || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase() || '?'; }
+
+  // Procesul e în sistemul de lucru de bază? (1.4: `sistemDeLucru.id`; un instantaneu mai vechi n-are câmpul: baza)
+  function inBaza(p) { return !p || !p.campuri.sistemDeLucru || p.campuri.sistemDeLucru.id === 'baza'; }
+
+  // „Taskurile mele”: taskurile deschise ale omului din cazuri (Zona nu arată conducerea: proiecte, livrabile,
+  // observații). Întâi termenul cel mai apropiat, ca în `taskurileMele` din contract.
+  function taskurileMeleDinCazuri(idx, omId) {
+    var eu = 'om:' + omId;
+    // fără taskurile proceselor despre founderOS: ele apar în „Activitatea mea” din aplicația founderOS (§13)
+    var alGrupului = function (t) { var c = idx.element('caz:' + t.campuri.caz); var p = c ? idx.element(c.parinte) : null; return !!(p && p.campuri.grup === 'founderos'); };
+    return (idx.inst.vederi.taskurileMele || []).map(idx.element).filter(function (t) { return t && t.responsabil === eu && t.campuri.caz && !alGrupului(t); });
+  }
+
+  // Procesele Zonei: cele din baza (fără cele despre founderOS, care rulează singure) și cele mutate în alt sistem
+  // care mai au cazuri deschise aici (S50: cele vechi se termină în Zona de lucru). Cu numărul cazurilor deschise.
+  function proceseleZonei(idx) {
+    return idx.toate('proces').filter(function (p) {
+      if (p.campuri.grup === 'founderos') return false;
+      return inBaza(p) || cazurileProcesului(idx, p).some(function (c) { return c.stare === 'deschis'; });
+    }).map(function (p) {
+      var deschise = cazurileProcesului(idx, p).filter(function (c) { return c.stare === 'deschis'; }).length;
+      return { proces: p, deschise: deschise, inBaza: inBaza(p) };
+    });
+  }
+
+  // Titularii unui rol (17 nov.: unul sau mai mulți), ca id-uri; un instantaneu fără `titulari` are doar `titular`.
+  function titulariRolului(rol) {
+    if (!rol) return [];
+    var c = rol.campuri || {};
+    return c.titulari && c.titulari.length ? c.titulari.slice() : c.titular ? [c.titular] : [];
+  }
+  // Numele rolului pentru om: funcția (rolul e postul), nu personajul agentului.
+  function numeRol(rol) { return rol ? (rol.campuri.functie || rol.titlu) : ''; }
+  // Agentul unui rol, pe limba omului (hotărârea lui Liviu, 17 nov., după macheta schemei): „agentul Uhura (agentul
+  // rolului Manager de cont)”.
+  function agentulRolului(rol) {
+    return 'agentul ' + (rol.campuri.personaj || rol.titlu) + ' (agentul rolului ' + numeRol(rol) + ')';
+  }
+  // Cine răspunde de ceva (un task, un livrabil): un om sau asistentul lui, cu numele; agentul unui rol, ca mai sus.
+  function numeResponsabil(idx, ref) {
+    if (!ref) return '';
+    if (/^rol:/.test(ref)) {
+      var r = idx.element(ref);
+      if (r && r.tip === 'rol') return r.campuri.areAgent ? agentulRolului(r) : numeRol(r);
+    }
+    return numeActor(idx, ref);
+  }
+  // Pachetul din care vine rolul, pe limba omului: „din pachetul ssm-su, versiunea 3.0.0” sau „scris în organizație”.
+  function deUndeRol(rol) {
+    var p = rol && rol.campuri.pachet ? /^(.+)@(.+)$/.exec(rol.campuri.pachet) : null;
+    return p ? 'din pachetul ' + p[1] + ', versiunea ' + p[2] : rol && rol.campuri.pachet ? 'din pachetul ' + rol.campuri.pachet : 'scris în organizație';
+  }
+
+  // Cine face o activitate, cu omul întâi (hotărârea lui Liviu, 17 nov., după macheta schemei; înlocuiește „rolul în
+  // față”): „Liviu, cu agentul Scotty (agentul rolului Specialist packaging)”; la mai mulți titulari, „Andreea,
+  // Cristina, cu agentul Uhura (agentul rolului Manager de cont)”; la autonom, agentul întâi, cu rolul în paranteză și
+  // cu oamenii la care ajung excepțiile; la manual (și la un rol fără agent), doar oamenii, cu rolul în paranteză:
+  // „Luciana (Operator personalizări)”. Părțile, ca pagina să facă din rol o legătură: `inainte` + numele rolului +
+  // `dupa` = `text`; `oameni` și `agent` (personajul), pentru casetele separate om și agent.
+  function cineFaceParti(idx, a) {
+    if (!a) return { rol: null, oameni: '', agent: null, inainte: '', dupa: '', text: '' };
+    var rol = a.campuri.rol ? idx.element('rol:' + a.campuri.rol) : null;
+    if (!rol) {
+      var r0 = a.campuri.rol ? 'rolul ' + a.campuri.rol : 'fără rol';
+      return { rol: null, oameni: '', agent: null, inainte: 'o face cine deschide cazul (' + r0, dupa: ')', text: 'o face cine deschide cazul (' + r0 + ')' };
+    }
+    var t = titulariRolului(rol).map(function (x) { return numeActor(idx, 'om:' + x); });
+    var oameni = t.length ? t.join(', ') : 'fără titular, o face cine deschide cazul';
+    var agent = rol.campuri.areAgent ? (rol.campuri.personaj || rol.titlu) : null;
+    var fel = a.campuri.felDeLucru;
+    var inainte;
+    var dupa = ')';
+    if (fel === 'autonom') { inainte = 'agentul ' + (agent || '') + ' (agentul rolului '; dupa = '), singur' + (t.length ? ' · excepțiile la ' + t.join(', ') : ''); }
+    else if (fel === 'asistat' && agent) inainte = oameni + ', cu agentul ' + agent + ' (agentul rolului ';
+    else inainte = oameni + ' (';
+    inainte = inainte.replace('agentul  (', 'agentul (');
+    return { rol: rol, oameni: t.join(', '), agent: agent, inainte: inainte, dupa: dupa, text: inainte + numeRol(rol) + dupa };
+  }
+  function cineFace(idx, a) { return cineFaceParti(idx, a).text; }
+
+  // Taskurile deschise ale unui rol cu mai mulți titulari, aflate la alt titular decât omul (17 nov.): ceilalți
+  // titulari le văd și le pot lua. Doar taskurile de caz ale unor activități făcute de om (manual, asistat).
+  function taskurileColegilorDeRol(idx, omId) {
+    var eu = 'om:' + omId;
+    return idx.toate('task').filter(function (t) {
+      if (!deschis(t) || t.responsabil === eu || !/^om:/.test(String(t.responsabil)) || !t.campuri.caz || t.campuri.cos) return false;
+      var a = activitateaTaskului(idx, t);
+      var rol = a && a.campuri.rol ? idx.element('rol:' + a.campuri.rol) : null;
+      var tit = titulariRolului(rol);
+      return tit.length > 1 && tit.indexOf(omId) >= 0 && tit.indexOf(t.responsabil.slice(3)) >= 0;
+    });
+  }
+
+  // Numele unui subproces pentru om (raportul 30a): titlul scris în proces; fără el, nimic (pagina spune condiția).
+  function numeSubproces(s) {
+    if (!s) return null;
+    var id = String(s.id).split('/').slice(-1)[0];
+    return s.titlu && s.titlu !== id ? s.titlu : null;
+  }
+
+  // Activitatea de după cea a unui task, ca omul să știe unde merge cazul; aceeași ordine ca motorul (`nucleu/cazuri.js`,
+  // `sirul` și `saltul`). Într-un subproces (36a: pagina spunea „E ultima activitate” la prima activitate a unui
+  // subproces): următoarea din el; după ultima, „apoi” sau, fără „apoi”, activitatea principală de după locul lui
+  // (`dupa` sau activitatea la care a fost cerut, din `caz.subprocese`).
+  function activitateaUrmatoare(idx, t) {
+    var a = activitateaTaskului(idx, t);
+    if (!a) return null;
+    var urmatoarea = function (lista, cheie) {
+      var i = lista.map(function (x) { return x.cheie; }).indexOf(cheie);
+      return i >= 0 && i + 1 < lista.length ? lista[i + 1] : null;
+    };
+    if (a.parinte.indexOf('subproces:') === 0) {
+      var s = idx.element(a.parinte);
+      if (!s) return null;
+      var inEl = urmatoarea(idx.copii(s.cheie, 'activitate'), a.cheie);
+      if (inEl) return inEl;
+      if (s.campuri.apoi) return idx.element(s.campuri.apoi) || null;
+      var p = s.parinte;
+      var loc = s.campuri.dupa;
+      if (!loc && t.campuri.caz) {
+        var c = idx.element('caz:' + t.campuri.caz);
+        var idS = String(s.id).split('/').slice(-1)[0];
+        var ap = ((c && c.campuri.subprocese) || []).map(String).filter(function (x) { return x.split('@')[0] === idS && x.split('@')[1]; })[0];
+        if (ap) loc = 'activitate:' + String(p).replace(/^proces:/, '') + '/' + ap.split('@')[1];
+      }
+      return loc ? urmatoarea(idx.copii(p, 'activitate'), loc) : null;
+    }
+    if (a.parinte.indexOf('proces:') !== 0) return null;
+    return urmatoarea(idx.copii(a.parinte, 'activitate'), a.cheie);
+  }
+
+  // Subprocesele pe care le poate cere cine închide taskul: cele cu `dupa` = activitatea lui și cele fără `dupa`; nu
+  // cele la care duce ieșirea unei decizii (acolo omul alege ieșirea, nu bifează ramura).
+  function subproceseLaInchidere(idx, t) {
+    var a = activitateaTaskului(idx, t);
+    if (!a || a.parinte.indexOf('proces:') !== 0) return [];
+    var dinDecizii = {};
+    idx.copii(a.parinte, 'activitate').forEach(function (x) {
+      ((x.campuri.decizie || {}).iesiri || []).forEach(function (e) { if (e.subproces) dinDecizii[e.subproces] = true; });
+    });
+    return idx.copii(a.parinte, 'subproces').filter(function (s) { return !dinDecizii[s.cheie] && (!s.campuri.dupa || s.campuri.dupa === a.cheie); });
+  }
+
+  // ---------- Decizia la „Gata” (contractul 1.5, schema procesului) ----------
+
+  // Decizia activității unui task de caz, sau null. Programul nu evaluează condiții: omul alege ieșirea.
+  function deciziaTaskului(idx, t) {
+    var a = activitateaTaskului(idx, t);
+    var d = a && a.campuri.decizie;
+    return d && d.iesiri && d.iesiri.length ? d : null;
+  }
+  // Sfârșitul la care a ajuns un caz închis printr-o ieșire (contractul 1.5), cu titlul lui, sau null.
+  function sfarsitulCazului(idx, caz) {
+    var p = idx.element('proces:' + caz.campuri.proces);
+    var id = caz.campuri.sfarsit;
+    var sf = id && p ? (p.campuri.sfarsituri || []).filter(function (x) { return x.id === id; })[0] : null;
+    return sf ? { titlu: sf.titlu, rezultat: sf.fel === 'rezultat' } : null;
+  }
+
+  // Organizația folosește Zona de lucru: are cel puțin un proces al ei (nu despre founderOS) în sistemul de lucru de
+  // bază. Doar atunci se arată comutatorul dintre cele două aplicații (raportul 35a).
+  function folosesteZona(idx) {
+    return idx.toate('proces').some(function (p) { return p.campuri.grup !== 'founderos' && p.campuri.sistemDeLucru && p.campuri.sistemDeLucru.id === 'baza'; });
+  }
+
+  // Drumul unui proces fără caz: activitățile în ordine, cu ramurile lor, toate de urmat (lista de lângă schemă).
+  function drumulProcesului(idx, p) {
+    return drumulCazului(idx, { cheie: 'caz:', stare: 'deschis', campuri: { proces: p.id, subprocese: [] } });
+  }
+
+  // Drumul unui caz: activitățile procesului în ordine, cu subprocesele la locul lor, fiecare cu starea ei în caz:
+  // „gata” (taskul ei s-a încheiat), „acum” (are un task deschis), „sarit” (ramura nu s-a cerut și cazul a trecut de
+  // ea sau s-a închis), „urmeaza”. O ramură are `daca`, condiția ei în cuvinte.
+  function drumulCazului(idx, caz) {
+    var p = idx.element('proces:' + caz.campuri.proces);
+    if (!p) return [];
+    var taskuri = idx.copii(caz.cheie, 'task');
+    var aplicate = (caz.campuri.subprocese || []).map(function (s) { return String(s).split('@')[0]; });
+    // id-ul subprocesului din proces (fără procesul din fața lui); titlul poate fi altul (17 nov.)
+    var idSub = function (x) { return String(x.id).split('/').slice(-1)[0]; };
+    var stareaLui = function (a) {
+      var ale = taskuri.filter(function (t) { return t.campuri.activitate === a.id.split('/')[1]; });
+      if (ale.some(deschis)) return 'acum';
+      if (ale.some(function (t) { return t.stare === 'incheiata'; })) return 'gata';
+      return null;
+    };
+    var pasi = [];
+    idx.copii(p.cheie, ['activitate', 'subproces']).forEach(function (x) {
+      if (x.tip === 'activitate') { pasi.push({ activitate: x, stare: stareaLui(x) || 'urmeaza', ramura: null }); return; }
+      var cerut = aplicate.indexOf(idSub(x)) >= 0;
+      idx.copii(x.cheie, 'activitate').forEach(function (a, i) {
+        pasi.push({ activitate: a, stare: stareaLui(a) || (cerut ? 'urmeaza' : 'nu'), ramura: { id: idSub(x), titlu: numeSubproces(x), daca: i === 0 ? x.campuri.cand : null } });
+      });
+    });
+    // o ramură necerută: sărită, dacă cazul a trecut de ea sau s-a închis; altfel doar posibilă
+    var ultimaAtinsa = -1;
+    pasi.forEach(function (x, i) { if (x.stare === 'gata' || x.stare === 'acum') ultimaAtinsa = i; });
+    pasi.forEach(function (x, i) { if (x.stare === 'nu') x.stare = caz.stare !== 'deschis' || i < ultimaAtinsa ? 'sarit' : 'poate'; });
+    if (caz.stare !== 'deschis') pasi.forEach(function (x) { if (x.stare === 'urmeaza') x.stare = 'sarit'; });
+    return pasi;
+  }
+
+  // ---------- Aplicația founderOS: conducerea (contractul 1.4, §13) ----------
+
+  // „azi”, „ieri”, „5 nov.”; cu `pana`, pentru un termen: „până azi”, „până mâine”, „până pe 20 nov.”, „întârziat”.
+  function ziRelativa(s, pana, acum) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(ziLocala(s));
+    if (!m) return '';
+    var azi = acum ? new Date(acum) : new Date();
+    azi.setHours(0, 0, 0, 0);
+    var n = Math.round((new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) - azi) / 86400000);
+    if (pana) return n < 0 ? 'întârziat' : n === 0 ? 'până azi' : n === 1 ? 'până mâine' : 'până pe ' + zi(s);
+    return n === 0 ? 'azi' : n === -1 ? 'ieri' : zi(s);
+  }
+
+  // Observația din care s-a născut un task (închisă cu urmarea „task” și cu taskul ca legătură).
+  function observatiaTaskului(idx, t) {
+    return idx.toate('observatie').filter(function (o) { return o.campuri.urmare === 'task' && o.campuri.legatura === t.id; })[0] || null;
+  }
+
+  // Proiectul unui element din Creștere (livrabilul urcă prin etapă).
+  function proiectulLui(idx, e) { var x = e; while (x && x.tip !== 'proiect') x = idx.element(x.parinte); return x; }
+
+  // Taskul unui proces despre founderOS, pe limba omului (raportul 27a): titlul e ce are de făcut (activitatea), iar
+  // de unde vine se spune o dată, cu procesul și ziua în cuvinte: „Din procesul „Verificarea lunară de securitate”,
+  // pornit azi”. Titlul tehnic („<activitate>: <caz cu data>”, §8) nu se arată. Alt task: null.
+  function taskDeProcesFounderos(idx, t, acum) {
+    if (!t || t.tip !== 'task' || !t.campuri.caz) return null;
+    var caz = idx.element('caz:' + t.campuri.caz);
+    var proces = caz ? idx.element(caz.parinte) : null;
+    if (!proces || proces.campuri.grup !== 'founderos') return null;
+    var a = activitateaTaskului(idx, t);
+    var z = ziRelativa(caz.campuri.deschisLa, false, acum);
+    return {
+      titlu: a ? a.titlu : t.titlu.split(':')[0],
+      din: 'Din procesul „' + proces.titlu + '”' + (z ? ', pornit ' + (/^\d/.test(z) ? 'pe ' + z : z) : ''),
+      proces: proces,
+    };
+  }
+
+  // Cererile din „Activitatea mea”, în ordinea din `vederi.activitateaMea` (cele care cer o hotărâre întâi), apoi ce
+  // așteaptă omul în taskurile altora (din afara cazurilor) și schimbările lui înlocuite la o unire. Fiecare: cine o
+  // aduce, titlul, o propoziție, felul ei, unde duce, butonul și când.
+  function cereri(idx, omId, acum) {
+    var inst = idx.inst;
+    var out = [];
+    (inst.vederi.activitateaMea || []).forEach(function (cheie) {
+      var e = idx.element(cheie);
+      if (!e) return;
+      var c = e.campuri;
+      if (e.tip === 'observatie') {
+        var blocaj = c.fel === 'blocaj' && /^caz:/.test(String(c.despre)) && /^rol:/.test(String(c.de));
+        out.push({ element: e, grup: 'observatii', cine: c.de, titlu: e.titlu, vorba: c.text.length > e.titlu.length ? c.text : '', fel: blocaj ? 'Un proces despre founderOS s-a oprit' : 'O observație de analizat', href: '#/observatie/' + e.id, buton: 'Analizează', cand: ziRelativa(c.la, false, acum) });
+      } else if (e.tip === 'livrabil') {
+        var p = proiectulLui(idx, e);
+        var deAcceptat = e.stare === 'de_acceptat' && p && p.responsabil === 'om:' + omId;
+        out.push({ element: e, grup: 'livrabile', cine: e.responsabil, titlu: deAcceptat ? 'Acceptă „' + e.titlu + '”' : e.titlu, vorba: c.criteriiAcceptare ? 'Gata când: ' + c.criteriiAcceptare : '', fel: deAcceptat ? 'Un livrabil de acceptat' : 'Livrabilul tău, din proiectul „' + (p ? p.titlu : '') + '”', href: '#/livrabil/' + e.id, buton: 'Deschide', cand: deAcceptat ? '' : ziRelativa(c.termen, true, acum) });
+      } else if (e.tip === 'task') {
+        var o = observatiaTaskului(idx, e);
+        var liv = c.livrabil && c.proiect ? idx.element('livrabil:' + c.proiect + '/' + c.livrabil) : null;
+        var caz = c.caz ? idx.element('caz:' + c.caz) : null;
+        var proces = caz ? idx.element(caz.parinte) : null;
+        var pr = !liv && c.proiect ? idx.element('proiect:' + c.proiect) : null;
+        var ultim = (c.comentarii || []).slice(-1)[0];
+        var fel = o ? 'Taskul tău, din observația lui ' + numeActor(idx, o.campuri.de) : liv ? 'Taskul tău, din livrabilul „' + liv.titlu + '”' : proces ? 'Taskul tău, din procesul „' + proces.titlu + '”' : pr ? 'Taskul tău, din proiectul „' + pr.titlu + '”' : 'Taskul tău';
+        // cine aduce taskul: ultimul care a scris în el; la unul scris de program (ceasul), rolul activității lui
+        var activ = activitateaTaskului(idx, e);
+        var deLa = ultim && ultim.de !== 'sistem' ? ultim.de : o ? o.campuri.de : activ && activ.campuri.rol ? 'rol:' + activ.campuri.rol : c.creataDe;
+        var fos = taskDeProcesFounderos(idx, e, acum);
+        out.push({ element: e, grup: 'taskuri', cine: deLa, titlu: fos ? fos.titlu : e.titlu, vorba: ultim ? ultim.text : fos ? '' : (c.descriere || '').split('\n')[0], fel: fos ? fos.din : fel, href: '#/task/' + e.id, buton: 'Deschide', cand: ziRelativa(c.termen, true, acum) });
+      } else if (e.tip === 'proiect') {
+        out.push({ element: e, grup: 'proiecte', cine: e.responsabil, titlu: e.titlu, vorba: c.obiectiv || '', fel: e.stare === 'propus' ? 'Proiectul tău, propus' : 'Proiectul tău', href: '#/proiect/' + e.id, buton: 'Deschide', cand: '' });
+      }
+    });
+    teAsteapta(idx, omId).filter(function (x) { return !x.task.campuri.caz; }).forEach(function (x) {
+      out.push({ element: x.task, grup: 'taskuri', cine: x.task.responsabil, titlu: x.task.titlu, vorba: '', fel: 'Te așteaptă: ' + x.de, href: '#/task/' + x.task.id, buton: 'Deschide', cand: ziRelativa(x.task.campuri.termen, true, acum) });
+    });
+    inlocuiriNevazute(idx, omId).forEach(function (x) {
+      out.push({ element: x.element, grup: 'taskuri', cine: x.inlocuire.inlocuitDe, titlu: x.element.titlu, vorba: x.inlocuire.text, fel: 'O schimbare a ta, înlocuită', inlocuire: x.inlocuire, href: '#/' + (x.element.tip === 'livrabil' ? 'livrabil' : x.element.tip) + '/' + x.element.id, buton: 'Am văzut', cand: ziRelativa(x.inlocuire.la, false, acum) });
+    });
+    return out;
+  }
+
+  // Cele patru plăci ale primei pagini (vederea `placi`), peste aceleași cereri: observații, taskuri, livrabile, proiecte.
+  function placi(lista) {
+    var grupuri = [['observatii', 'de analizat'], ['taskuri', 'taskurile mele'], ['livrabile', 'livrabile'], ['proiecte', 'proiectele mele']];
+    return grupuri.map(function (g) {
+      var ale = lista.filter(function (x) { return x.grup === g[0]; });
+      return { id: g[0], eticheta: g[1], numar: ale.length, cereri: ale, alarma: g[0] === 'observatii' && ale.length > 0 };
+    });
+  }
+
+  // Sistemul Operațional pe grupuri: macroprocesele cu procesele lor, procesele fără macroproces, apoi grupul
+  // „founderOS”, al proceselor despre program (§7). Fără codul macroprocesului: se recunoaște după nume (§3).
+  function proceseOperational(idx) {
+    var grupuri = [];
+    idx.inst.vederi.operational.map(idx.element).filter(Boolean).forEach(function (r) {
+      if (r.tip === 'macroproces') grupuri.push({ titlu: r.titlu, scop: r.campuri.scop, procese: idx.copii(r.cheie, 'proces'), founderos: false, macroproces: true });
+    });
+    var fara = idx.toate('proces').filter(function (p) { var x = idx.element(p.parinte); return (!x || x.tip !== 'macroproces') && p.campuri.grup !== 'founderos'; });
+    if (fara.length) grupuri.push({ titlu: 'Fără macroproces', scop: '', procese: fara, founderos: false });
+    var ale = idx.toate('proces').filter(function (p) { return p.campuri.grup === 'founderos'; });
+    if (ale.length) grupuri.push({ titlu: 'founderOS', scop: 'Procesele care țin programul în stare. Rulează singure, nevăzute; afli de ele când se opresc.', procese: ale, founderos: true });
+    return grupuri;
+  }
+
+  // Ultima rulare autonomă a unui proces (rulările vin cele mai noi întâi).
+  function ultimaRulare(inst, procesId) { return (inst.rulari || []).filter(function (r) { return r.proces === procesId; })[0] || null; }
+
+  // Ce s-a schimbat la un element al modelului (la un proces, și la activitățile lui), din istoric.
+  function schimbarileElementului(inst, cheie) {
+    var proces = /^proces:/.test(cheie) ? cheie.slice(7) : null;
+    return (inst.schimbari || []).filter(function (s) {
+      return s.elemente.some(function (k) { return k === cheie || (proces && k.indexOf('activitate:' + proces + '/') === 0); });
+    });
+  }
+
+  // Observațiile închise cu „schimbarea modelului” (urmarea `ajustare`) despre un proces sau activitățile lui.
+  function cereriObservatiei(idx, cheie) {
+    var proces = /^proces:/.test(cheie) ? cheie.slice(7) : null;
+    return idx.toate('observatie').filter(function (o) {
+      var d = String(o.campuri.despre || '');
+      return o.campuri.urmare === 'ajustare' && (d === cheie || (proces && d.indexOf('activitate:' + proces + '/') === 0));
+    });
+  }
+
+  // Livrabilele unui proiect și câte sunt acceptate (fără cele anulate).
+  function progresProiect(idx, p) {
+    var toate = idx.toate('livrabil').filter(function (l) { return l.stare !== 'anulat' && proiectulLui(idx, l) === p; });
+    return { total: toate.length, acceptate: toate.filter(function (l) { return l.stare === 'acceptat'; }).length, livrabile: toate };
+  }
+
+  // Un rol al lui founderOS însuși: toate activitățile lui sunt în procese despre founderOS.
+  function rolDespreFounderos(idx, rolId) {
+    var a = idx.toate('activitate').filter(function (x) { return x.campuri.rol === rolId; });
+    return a.length > 0 && a.every(function (x) { var p = idx.element('proces:' + x.id.split('/')[0]); return p && p.campuri.grup === 'founderos'; });
+  }
+
+  // Cine poate primi un task sau un livrabil din aplicație: oamenii (membrii founderOS) și rolurile cu agent.
+  function responsabiliOameni(idx) {
+    return idx.inst.actori.filter(function (a) { return a.tip === 'om' || (a.tip === 'rol' && rolCuAgent(idx, a.id)); })
+      .map(function (a) { return { ref: a.ref, text: a.tip === 'rol' ? 'agentul ' + a.nume + ' (agentul rolului ' + (a.titlu || a.id) + ')' : a.nume }; });
+  }
+
+  // Procesele și activitățile modelului, pentru „Ce se schimbă în model?” la închiderea unui proiect.
+  function elementeDeModel(idx) {
+    var out = [];
+    idx.toate('proces').forEach(function (p) {
+      out.push({ cheie: p.cheie, text: 'Procesul „' + p.titlu + '”' });
+      idx.toate('activitate').filter(function (a) { return a.id.split('/')[0] === p.id; }).forEach(function (a) { out.push({ cheie: a.cheie, text: '  activitatea „' + a.titlu + '” (' + p.titlu + ')' }); });
+    });
+    return out;
+  }
+
+  // ---------- Schema procesului (contractul 1.5) ----------
+
+  // Unde duce ieșirea `e` a deciziei activității `a`, în cuvinte (ca în Zona de lucru).
+  function undeDuce(idx, a, e) {
+    var p = idx.element('proces:' + String(a.id).split('/')[0]);
+    if (e.duce === 'mai-departe') {
+      var princ = p ? idx.copii(p.cheie, 'activitate') : [];
+      var i = princ.map(function (x) { return x.cheie; }).indexOf(a.cheie);
+      var urm = i >= 0 ? princ[i + 1] : null;
+      return urm ? 'mai departe, la „' + urm.titlu + '”' : 'mai departe: cazul se încheie cu rezultatul procesului';
+    }
+    if (e.duce === 'subproces') {
+      var s = e.subproces ? idx.element(e.subproces) : null;
+      return s ? 'ramura „' + (numeSubproces(s) || s.campuri.cand || s.titlu) + '”' : 'o ramură';
+    }
+    if (e.duce === 'sfarsit') {
+      var sf = p ? (p.campuri.sfarsituri || []).filter(function (x) { return x.id === e.sfarsit; })[0] : null;
+      return 'cazul se închide: ' + (sf ? sf.titlu : e.sfarsit || 'sfârșit');
+    }
+    if (e.duce === 'proces') {
+      var q = e.proces ? idx.element(e.proces) : null;
+      return 'cazul trece în procesul „' + (q ? q.titlu : String(e.proces || '').replace(/^proces:/, '')) + '”';
+    }
+    return 'nu se știe unde (ieșirea nu se citește)';
+  }
+
+  // Observațiile deschise despre activitățile unui proces: { <id activitate>: număr } (punctul de pe schemă).
+  function observatiiPeActivitati(idx, procesId) {
+    var out = {};
+    idx.toate('observatie').forEach(function (o) {
+      var d = String(o.campuri.despre || '');
+      if (o.stare === 'inchisa' || d.indexOf('activitate:' + procesId + '/') !== 0) return;
+      var id = d.split('/').slice(-1)[0];
+      out[id] = (out[id] || 0) + 1;
+    });
+    return out;
+  }
+
+  // „nou” și „schimbat” pe schemă: ce a atins ultima schimbare a procesului (activitățile lui), din istoricul Git din
+  // instantaneu; „nou” când fișierul a apărut atunci. { 'a:<id>': { fel, subiect, cine, la } }.
+  function marciProcesului(inst, procesId) {
+    var al = function (k) { return k === 'proces:' + procesId || k.indexOf('activitate:' + procesId + '/') === 0; };
+    var s = (inst.schimbari || []).filter(function (x) { return x.elemente.some(al); })[0];
+    var out = {};
+    if (!s) return out;
+    s.elemente.filter(function (k) { return k.indexOf('activitate:' + procesId + '/') === 0; }).forEach(function (k) {
+      out['a:' + k.split('/').slice(-1)[0]] = { fel: (s.noi || []).indexOf(k) >= 0 ? 'nou' : 'schimbat', subiect: s.subiect, cine: s.cine, la: s.la, commit: s.commit };
+    });
+    return out;
+  }
+
   return {
+    undeDuce: undeDuce, observatiiPeActivitati: observatiiPeActivitati, marciProcesului: marciProcesului,
     rolCuAgent: rolCuAgent,
     CONTRACT: CONTRACT, STARI: STARI, FEL_DE_LUCRU: FEL_DE_LUCRU, FEL_OBSERVATIE: FEL_OBSERVATIE, URMARE: URMARE, PRIORITATE: PRIORITATE, TIPURI: TIPURI,
-    verificaContract: verificaContract, indexeaza: indexeaza, stare: stare, numeActor: numeActor, zi: zi, deschis: deschis,
+    verificaContract: verificaContract, areFounderos: areFounderos, ziLocala: ziLocala, exceptiaAgentului: exceptiaAgentului, versiuneaDeTrimis: versiuneaDeTrimis, tineMinteScrierea: tineMinteScrierea, indexeaza: indexeaza, stare: stare, numeActor: numeActor, zi: zi, deschis: deschis,
     procesulCazului: procesulCazului, activitateaTaskului: activitateaTaskului, felulTaskului: felulTaskului, contextTask: contextTask,
     taskurileLui: taskurileLui, proceseleRolului: proceseleRolului, cazurileProcesului: cazurileProcesului, diferente: diferente,
     despreCe: despreCe, responsabili: responsabili, textPentruChat: textPentruChat,
+    initiale: initiale, inBaza: inBaza, taskurileMeleDinCazuri: taskurileMeleDinCazuri, proceseleZonei: proceseleZonei, cineFace: cineFace,
+    cineFaceParti: cineFaceParti, numeResponsabil: numeResponsabil, titulariRolului: titulariRolului, numeRol: numeRol, deUndeRol: deUndeRol, taskurileColegilorDeRol: taskurileColegilorDeRol, numeSubproces: numeSubproces,
+    activitateaUrmatoare: activitateaUrmatoare, subproceseLaInchidere: subproceseLaInchidere, drumulCazului: drumulCazului,
+    deciziaTaskului: deciziaTaskului, sfarsitulCazului: sfarsitulCazului, folosesteZona: folosesteZona, drumulProcesului: drumulProcesului,
+    cereri: cereri, taskDeProcesFounderos: taskDeProcesFounderos, placi: placi, proceseOperational: proceseOperational, ultimaRulare: ultimaRulare, schimbarileElementului: schimbarileElementului,
+    progresProiect: progresProiect, observatiaTaskului: observatiaTaskului, rolDespreFounderos: rolDespreFounderos, ziRelativa: ziRelativa,
+    responsabiliOameni: responsabiliOameni, elementeDeModel: elementeDeModel, cereriObservatiei: cereriObservatiei,
     teAsteapta: teAsteapta, inlocuiriNevazute: inlocuiriNevazute, cauta: cauta, rularileRolului: rularileRolului, amprenta: amprenta, markdown: markdown, inline: inline,
   };
 }));

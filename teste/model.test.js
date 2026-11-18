@@ -97,7 +97,7 @@ test('macroprocese, divizii, strategii: forma și ordinea', () => {
   assert.deepStrictEqual(m.macroprocese(loc).map((x) => x.id), ['flux-de-valoare', 'oameni', 'administrativ-legal']);
   assert.deepStrictEqual(m.macroprocese(loc)[0], { id: 'flux-de-valoare', titlu: 'Fluxul de Valoare', cod: 'MP01', scop: 'Ce aduce bani.', cale: 'operational/macroprocese/flux-de-valoare.md' });
   assert.deepStrictEqual(m.divizii(loc), [{ id: 'retail', titlu: 'Retail', responsabil: 'om:madalina', cale: 'divizii/retail.md' }]);
-  assert.deepStrictEqual(m.strategii(loc), [{ id: 'digitalizare', titlu: 'Digitalizare și automatizare', descriere: 'Mai puțină hârtie.', cale: 'crestere/strategii/digitalizare.md' }]);
+  assert.deepStrictEqual(m.strategii(loc), [{ id: 'digitalizare', titlu: 'Digitalizare și automatizare', descriere: 'Mai puțină hârtie.', versiune: 1, cale: 'crestere/strategii/digitalizare.md' }]);
 });
 
 test('procese: forma din plan, cu declanșatorul, gazda și subprocesele', () => {
@@ -105,9 +105,14 @@ test('procese: forma din plan, cu declanșatorul, gazda și subprocesele', () =>
   assert.deepStrictEqual(m.procese(loc).map((p) => p.id), ['ofertare', 'verificare-ssm']);
   assert.deepStrictEqual(m.proces(loc, 'ofertare'), {
     id: 'ofertare', titlu: 'Ofertare', macroproces: 'flux-de-valoare', divizie: null, stare: 'activ', rezultat: 'oferta trimisă clientului', model: null,
+    sistemDeLucru: 'baza', adresaCazuri: null, grup: null,
     declansator: { fel: 'om', cadenta: null, fereastra: null, ore: null, ziua: null, de_la: null, subiect_contine: null, verifica_la: null, casuta: null },
     gazda: null, activitati: ['calcul-pret', 'redactare', 'trimitere'],
-    subprocese: [{ id: 'negociere', dupa: 'trimitere', cand: 'clientul cere alt preț', activitati: ['recalculare'], apoi: null }],
+    subprocese: [{ id: 'negociere', titlu: null, dupa: 'trimitere', cand: 'clientul cere alt preț', activitati: ['recalculare'], apoi: null, responsabil: null, rezultat: null, eticheta: null }],
+    // schema (17 nov.): un proces scris înainte n-are cei din afară, sfârșiturile și fazele
+    dinAfara: [], sfarsituri: [], faze: [],
+    // partea a doua: nimic ghicit de agent
+    nesigur: [],
     cale: 'operational/procese/ofertare/proces.md',
   });
   const ssm = m.proces(loc, 'verificare-ssm');
@@ -138,6 +143,8 @@ test('activități: ordinea din proces, felul de lucru, pașii și procedura', (
     intrare: 'cererea clientului', rezultat: 'prețul calculat', unelte: [], citesteDinAfara: false, termenZile: 2,
     pasi: ['Ia cererea: ce vrea clientul', 'Caută în lista de prețuri', 'Calculează „la cheie”', 'Scrie prețul pe două rânduri'],
     procedura: 'Pe larg, cu **atenție**.\n\n### Detalii\n\nRămân în procedură.', cale: 'operational/procese/ofertare/activitati/calcul-pret.md',
+    // schema (17 nov.): fără „asteapta” și decizie; un „###” fără număr e partea întâi a procedurii
+    asteapta: null, decizie: null, pasiProcedurii: [{ numar: 1, titlu: 'Detalii', text: 'Rămân în procedură.' }], nesigur: [],
   });
   // „## Pașii”, numerotat, ca în v1
   assert.deepStrictEqual(a[1].pasi, ['Ia prețul din taskul precedent.', 'Completează șablonul.']);
@@ -228,7 +235,7 @@ test('proiecte și livrabile: forma din plan', () => {
   const loc = yobi();
   assert.deepStrictEqual(m.proiecte(loc), [{
     id: 'implementare-crm', titlu: 'Implementarea CRM', strategie: 'digitalizare', divizie: null, responsabil: 'om:liviu', stare: 'activ',
-    inceput: '2026-11-12', conditii: 'CRM-ul e folosit două săptămâni la rând', etape: ['analiza', 'implementare'],
+    inceput: '2026-11-12', conditii: 'CRM-ul e folosit două săptămâni la rând', etape: ['analiza', 'implementare'], titluriEtape: {},
     inchisLa: null, decizie: null, obiectiv: 'Un singur loc pentru clienți.', versiune: 1, cale: 'crestere/proiecte/implementare-crm/proiect.md',
   }]);
   assert.deepStrictEqual(m.proiect(loc, 'implementare-crm'), m.proiecte(loc)[0]);
@@ -529,4 +536,97 @@ test('organizația de probă (`proba: true` în loc.yaml, pachetul 17): harta o 
   assert.match(h.split('\n## ')[0], /\*\*Organizație de probă\*\*: inventată, nu reală/);
   fs.writeFileSync(path.join(loc, 'loc.yaml'), fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8').replace('proba: true', 'proba: false'));
   assert.doesNotMatch(m.hartaOrganizatiei(loc), /Organizație de probă/);
+});
+
+// ---------- Schema procesului (docs/schema-procesului.md, punctele 4 și 5; 17 nov.) ----------
+
+// „Contractare” pe scurt, în formatul nou: clientul ca decident, o fază, sfârșiturile (cel cu rezultat trimite la
+// „Ofertare”), o decizie cu patru ieșiri, un subproces cu responsabil, procedura pe pași.
+function contractare(loc) {
+  scrie(loc, {
+    'roluri/personalizari/fisa.md': '---\nid: personalizari\nagent: false\nfunctie: "Operator personalizări"\ntitular: luciana\n---\n',
+    'operational/procese/contractare/proces.md': '---\nid: contractare\ntitlu: "Contractare"\nrezultat: "contractul semnat"\nactivitati: [d1, d2, cotatie, contract]\ndin_afara: [{ id: client, titlu: "Clientul" }]\nfaze:\n  - { id: descoperire, titlu: "Descoperire", activitati: [d1, d2] }\nsfarsituri:\n  - { id: semnat, titlu: "Contract semnat", fel: rezultat, proces: ofertare }\n  - { id: pierdut, titlu: "Client pierdut", fel: fara-rezultat }\nsubprocese:\n  - { id: special, titlu: "Dimensiune specială", eticheta: "dimensiune specială", responsabil: personalizari, rezultat: "cotația nouă", cand: "clientul cere altă dimensiune", activitati: [incadrare] }\n---\n',
+    'operational/procese/contractare/activitati/d1.md': '---\nid: d1\ntitlu: "Înregistrarea"\nrol: vanzari\nfel_de_lucru: manual\n---\n',
+    'operational/procese/contractare/activitati/d2.md': '---\nid: d2\ntitlu: "Clarificarea"\nrol: vanzari\nfel_de_lucru: manual\ndecizie:\n  intrebare: "Ni se potrivește?"\n  iesiri:\n    - { eticheta: "da", duce: mai-departe }\n    - { eticheta: "nu", duce: "sfarsit:pierdut" }\n---\n',
+    'operational/procese/contractare/activitati/cotatie.md': '---\nid: cotatie\ntitlu: "Cotație"\nrol: vanzari\nfel_de_lucru: manual\nasteapta: client\ndecizie:\n  intrebare: "Ce răspunde clientul?"\n  ia: client\n  iesiri:\n    - { eticheta: "acceptă", duce: mai-departe }\n    - { eticheta: "dimensiune specială", duce: "subproces:special" }\n    - { eticheta: "nu acceptă", duce: "sfarsit:pierdut" }\n    - { eticheta: "altă ofertă", duce: "proces:ofertare" }\n---\n\n## Pași\n\n1. Alege modelul\n2. Calculează prețul\n\n## Procedura\n\nÎn cel mult o zi.\n\n### 1. Modelul\n\nDin portofoliu.\n\n### 2. Prețul\n\nPe trei cantități.\n',
+    'operational/procese/contractare/activitati/contract.md': '---\nid: contract\ntitlu: "Contractul"\nrol: vanzari\nfel_de_lucru: manual\nasteapta: client\n---\n',
+    'operational/procese/contractare/activitati/incadrare.md': '---\nid: incadrare\ntitlu: "Încadrarea"\nrol: personalizari\nfel_de_lucru: manual\n---\n',
+  });
+  return loc;
+}
+
+test('schema: formatul nou se citește (cei din afară, faze, sfârșituri, decizia, procedura pe pași) și trece verificarea', () => {
+  const loc = contractare(yobi());
+  const p = m.proces(loc, 'contractare');
+  assert.deepStrictEqual(p.dinAfara, [{ id: 'client', titlu: 'Clientul' }]);
+  assert.deepStrictEqual(p.faze, [{ id: 'descoperire', titlu: 'Descoperire', activitati: ['d1', 'd2'] }]);
+  assert.deepStrictEqual(p.sfarsituri, [{ id: 'semnat', titlu: 'Contract semnat', fel: 'rezultat', proces: 'ofertare' }, { id: 'pierdut', titlu: 'Client pierdut', fel: 'fara-rezultat', proces: null }]);
+  assert.deepStrictEqual(p.subprocese[0], { id: 'special', titlu: 'Dimensiune specială', dupa: null, cand: 'clientul cere altă dimensiune', activitati: ['incadrare'], apoi: null, responsabil: 'personalizari', rezultat: 'cotația nouă', eticheta: 'dimensiune specială' });
+  const c = m.activitate(loc, 'contractare', 'cotatie');
+  assert.strictEqual(c.asteapta, 'client');
+  assert.deepStrictEqual(c.decizie.iesiri.map((e) => [e.eticheta, e.duce.fel, e.duce.id]), [['acceptă', 'mai-departe', null], ['dimensiune specială', 'subproces', 'special'], ['nu acceptă', 'sfarsit', 'pierdut'], ['altă ofertă', 'proces', 'ofertare']]);
+  assert.deepStrictEqual([c.decizie.intrebare, c.decizie.ia], ['Ce răspunde clientul?', 'client']);
+  assert.deepStrictEqual(c.pasiProcedurii, [{ numar: 1, titlu: 'Modelul', text: 'Din portofoliu.' }, { numar: 2, titlu: 'Prețul', text: 'Pe trei cantități.' }]);
+  assert.deepStrictEqual(m.tintaIesirii(p, c.decizie.iesiri[1]).subproces.id, 'special');
+  assert.deepStrictEqual(m.verifica(loc), []);
+  // un proces scris înainte (Ofertare) rămâne valid
+  assert.deepStrictEqual(m.proces(loc, 'ofertare').sfarsituri, []);
+});
+
+test('schema: verifica spune ce e greșit în adăugiri (ieșiri fără țintă, faze rupte, „asteapta” necunoscut, două sfârșituri cu rezultat)', () => {
+  const loc = contractare(yobi());
+  scrie(loc, {
+    'operational/procese/contractare/proces.md': '---\nid: contractare\ntitlu: "Contractare"\nactivitati: [d1, d2, cotatie, contract]\ndin_afara: [{ id: client }, { id: client }]\nfaze:\n  - { id: f1, titlu: "Unu", activitati: [d1, cotatie] }\n  - { id: f2, titlu: "Doi", activitati: [incadrare] }\nsfarsituri:\n  - { id: a, fel: rezultat, proces: ofertare }\n  - { id: b, fel: rezultat, proces: nu-exista }\n  - { id: c, fel: ciudat }\nsubprocese:\n  - { id: special, dupa: d1, responsabil: nimeni, cand: "x", activitati: [incadrare] }\n---\n',
+    'operational/procese/contractare/activitati/contract.md': '---\nid: contract\ntitlu: "Contractul"\nrol: vanzari\nasteapta: furnizor\ndecizie:\n  ia: altcineva\n  iesiri:\n    - { eticheta: "da", duce: mai-departe }\n    - { eticheta: "da", duce: "sfarsit:lipsa" }\n    - { eticheta: "x", duce: "proces:contractare" }\n    - { eticheta: "y", duce: "oriunde" }\n---\n',
+  });
+  const v = m.verifica(loc).filter((x) => x.includes('contractare')).join('\n');
+  for (const re of [
+    /cel din afară „client” e scris de mai multe ori/, /faza „f1”: activitățile ei sunt la rând/, /faza „f2”: „incadrare” nu e o activitate principală/,
+    /sfârșitul „b”: procesul „nu-exista” nu există/, /sfârșitul „c”: fel „ciudat”/, /mai multe sfârșituri cu rezultat/,
+    /responsabilul „nimeni” nu e un rol cu fișă/, /„asteapta: furnizor” nu e unul din cei din afară/, /decizia are nevoie de întrebare/,
+    /decizia o ia „altcineva”/, /ieșirea „da” e scrisă de mai multe ori/, /duce la sfârșitul „lipsa”, care nu e în sfarsituri/,
+    /duce la procesul „contractare”, care nu există \(e chiar acesta\)/, /„duce: oriunde” nu se citește/,
+    /ieșirea „dimensiune specială” duce la subprocesul „special”, care are „dupa: d1”/,
+  ]) assert.match(v, re);
+});
+
+test('schema: golurile, calculate din model: cele care opresc lucrul și cele „de lămurit”', () => {
+  const loc = contractare(yobi());
+  assert.deepStrictEqual(m.goluri(loc, m.proces(loc, 'contractare')), [], 'un proces complet nu are goluri');
+  // ofertare, scris înainte: subprocesul fără responsabil e „de lămurit”, nu oprește
+  assert.deepStrictEqual(m.goluri(loc, m.proces(loc, 'ofertare')).map((g) => [g.grav, g.element, g.parte]), [['lamurit', 'subproces:ofertare/negociere', 'rol']]);
+  scrie(loc, {
+    'operational/procese/contractare/activitati/d1.md': '---\nid: d1\ntitlu: "Înregistrarea"\nfel_de_lucru: manual\n---\n',
+    'operational/procese/contractare/activitati/d2.md': '---\nid: d2\ntitlu: "Clarificarea"\nrol: vanzari\nfel_de_lucru: autonom\ndecizie:\n  intrebare: "Ni se potrivește?"\n  iesiri:\n    - { eticheta: "da", duce: mai-departe }\n---\n',
+    'operational/procese/contractare/activitati/incadrare.md': '---\nid: incadrare\ntitlu: "Încadrarea"\nrol: logistica\nfel_de_lucru: manual\n---\n',
+    'roluri/personalizari/fisa.md': '---\nid: personalizari\nagent: false\nfunctie: "Operator personalizări"\n---\n',
+  });
+  const G = m.goluri(loc, m.proces(loc, 'contractare'));
+  assert.deepStrictEqual(G.map((g) => [g.grav, g.element, g.parte]), [
+    ['opreste', 'activitate:contractare/d1', 'rol'],
+    ['lamurit', 'activitate:contractare/d2', null],
+    ['lamurit', 'activitate:contractare/d2', 'decizie'],
+    ['opreste', 'rol:logistica', 'rol'],
+    ['lamurit', 'rol:personalizari', 'rol'],
+  ]);
+  assert.deepStrictEqual(G.map((g) => g.intrebare), [
+    'Cine face „Înregistrarea”?', 'Cu ce unelte lucrează agentul la „Clarificarea”?', 'Ce se întâmplă dacă răspunsul la „Ni se potrivește?” nu e „da”?',
+    'Rolul „logistica” nu are fișă. Cine e și ce face?', 'Cine e titularul rolului „Operator personalizări”?',
+  ]);
+  // într-un proces despre founderOS, activitatea fără rol e a administratorului agenților (§8): de lămurit, nu oprește
+  scrie(loc, { 'operational/procese/contractare/proces.md': fs.readFileSync(path.join(loc, 'operational/procese/contractare/proces.md'), 'utf8').replace('titlu: "Contractare"', 'titlu: "Contractare"\ngrup: founderos') });
+  assert.strictEqual(m.goluri(loc, m.proces(loc, 'contractare'))[0].grav, 'lamurit');
+});
+
+test('fișa rolului, ținută minte între citiri (36a): o schimbare a fișei se vede la citirea următoare; una ștearsă dispare', () => {
+  const loc = locGol();
+  scrie(loc, { 'roluri/vanzari/fisa.md': '---\nid: vanzari\ntitular: madalina\n---\n' });
+  assert.deepStrictEqual(m.titulari(loc, 'vanzari'), ['madalina']);
+  assert.deepStrictEqual(m.titulari(loc, 'vanzari'), ['madalina'], 'a doua citire, la fel');
+  const f = path.join(loc, 'roluri/vanzari/fisa.md');
+  fs.writeFileSync(f, '---\nid: vanzari\ntitular: [madalina, liviu]\n---\n');
+  fs.utimesSync(f, new Date(), new Date(Date.now() + 5000));
+  assert.deepStrictEqual(m.titulari(loc, 'vanzari'), ['madalina', 'liviu']);
+  fs.rmSync(f);
+  assert.deepStrictEqual(m.titulari(loc, 'vanzari'), []);
 });

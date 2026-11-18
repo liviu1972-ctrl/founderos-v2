@@ -234,7 +234,7 @@ function sertare(loc, cine, { proces = null, proiect = null, personal = null } =
   else if (proiect) pune(alDoilea, cale.standardProiect(proiect), loc);
   const cap = [`# ${rol.nume}${rol.functie ? `, ${rol.functie}` : ''}: fișa, caietul${alDoilea ? ` și ${alDoilea.toLowerCase()}` : ''}`];
   // un rol fără agent e doar al omului: fișa lui spune titularul și de ce se ocupă, iar treaba e a titularului
-  if (rol.faraAgent) cap.push(`Rolul e fără agent: treaba e a titularului${rol.titular ? ` (\`${rol.titular}\`)` : ''}. Nu lucrezi cu priceperea lui; îi spui omului a cui e treaba.`);
+  if (rol.faraAgent) cap.push(`Rolul e fără agent: treaba e a ${(rol.titulari || []).length > 1 ? 'titularilor' : 'titularului'}${(rol.titulari || []).length ? ` (${rol.titulari.map((t) => `\`${t}\``).join(', ')})` : ''}. Nu lucrezi cu priceperea lui; îi spui omului a cui e treaba.`);
   // Ce are rolul de făcut înainte de altă treabă stă primul, aici, unde își deschide sertarele: harta încărcată
   // la pornire poate fi cea de dinaintea aducerii la zi, deci semnul din ea nu ajunge singur (probă, 11 nov.).
   if (rol.onboarding) cap.push(`**Înainte de altă treabă:** onboardingul nu e făcut. Începi cu \`${inLoc(`${cale.indrumari(rol.dir)}/onboarding.md`)}\`; la o întrebare urgentă răspunzi întâi la ea.`);

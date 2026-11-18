@@ -1,0 +1,854 @@
+// Schema procesului (docs/schema-procesului.md; raportul 31a): același model, desenat de program. Nimeni nu desenează
+// și nimeni nu aranjează: nu există coordonate salvate; aceeași intrare dă același desen.
+// Funcția de așezare e cea din macheta aprobată (`lucru/machete/f-schema-procesului.html`): `grafDin` → `aseaza` →
+// `deseneaza`. Rescrise pentru aplicație doar: modelul vine din instantaneul contractului 1.5 (`modelDin`), rolurile
+// și procesele dintr-un context, nu din constante; fazele (hotărârea lui Liviu, 10.3) se strâng într-o cutie și se
+// desfac; desenul e un arbore de noduri (`{ t, a, k }`) pe care pagina îl pune cu createElementNS, cu textele ca
+// text, nu ca HTML, iar scoaterea ca imagine îl scrie ca SVG. Măsurarea textului se dă din afară (canvasul paginii);
+// fără ea, o estimare, ca testele din Node să meargă la fel.
+(function (radacina, fabrica) {
+  if (typeof module === 'object' && module.exports) module.exports = fabrica();
+  else radacina.Schema = fabrica();
+}(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const f1 = (n) => Math.round(n * 10) / 10;
+  const scurt = (s, n) => (!s ? '' : s.length <= n ? s : `${s.slice(0, n - 1).replace(/\s+\S*$/, '')}…`);
+  const idDin = (cheie) => String(cheie || '').split(':').slice(1).join(':').split('/').slice(-1)[0];
+
+  // ---------- 1. Modelul, din instantaneul contractului ----------
+
+  // Procesul `procesId`, în forma pe care o desenează funcția (aceea din machetă): activitățile principale, subprocesele,
+  // sfârșiturile, fazele, cei din afară, golurile, și un context cu rolurile și procesele (nume, titulari, agent).
+  function modelDin(idx, procesId) {
+    const p = idx.element(`proces:${procesId}`);
+    if (!p) return null;
+    const A = {};
+    const pune = (a) => {
+      const c = a.campuri;
+      const d = c.decizie;
+      A[idDin(a.cheie)] = {
+        cheie: a.cheie, titlu: a.titlu, rol: c.rol, fel_de_lucru: c.felDeLucru, asteapta: c.asteapta || null, unelte: c.unelte || [], pasi: c.pasi || [],
+        procedura: c.procedura || '', pasiProcedurii: c.pasiProcedurii || [], termen_zile: c.termenZile, intrare: c.intrare, rezultat: c.rezultat,
+        decizie: d ? { intrebare: d.intrebare || '', ia: d.ia, iaDinAfara: d.iaDinAfara, iesiri: d.iesiri.map((e) => ({ eticheta: e.eticheta, duce: { fel: e.duce, id: e.duce === 'subproces' ? idDin(e.subproces) : e.duce === 'sfarsit' ? e.sfarsit : e.duce === 'proces' ? idDin(e.proces) : null } })) } : null,
+      };
+    };
+    const activitati = [];
+    const subprocese = [];
+    for (const x of idx.copii(p.cheie, ['activitate', 'subproces'])) {
+      if (x.tip === 'activitate') { pune(x); activitati.push(idDin(x.cheie)); continue; }
+      const acts = idx.copii(x.cheie, 'activitate');
+      acts.forEach(pune);
+      subprocese.push({
+        id: idDin(x.cheie), cheie: x.cheie, titlu: x.titlu !== idDin(x.cheie) ? x.titlu : null, responsabil: /^rol:/.test(String(x.responsabil)) ? x.responsabil.slice(4) : null,
+        cand: x.campuri.cand, rezultat: x.campuri.rezultat || null, eticheta: x.campuri.eticheta || null,
+        dupa: x.campuri.dupa ? idDin(x.campuri.dupa) : null, apoi: x.campuri.apoi ? idDin(x.campuri.apoi) : null, activitati: acts.map((a) => idDin(a.cheie)),
+      });
+    }
+    const c = p.campuri;
+    // golurile din contract, cu ținta în forma desenului: „a:<id>”, „d:<id>”, „s:<id>”, „banda:rol:<id>”, „sf:rezultat”
+    const goluri = (c.goluri || []).map((g) => {
+      const [tip] = String(g.element).split(':');
+      const id = idDin(g.element);
+      const tinta = tip === 'activitate' ? (g.parte === 'decizie' ? `d:${id}` : `a:${id}`) : tip === 'subproces' ? `s:${id}` : tip === 'rol' ? `banda:rol:${id}` : 'sf:rezultat';
+      return { tinta, intrebare: g.intrebare, grav: g.grav };
+    });
+    return {
+      id: p.id, cheie: p.cheie, titlu: p.titlu, rezultat: c.rezultat, declansator: c.declansator, sistemDeLucru: c.sistemDeLucru,
+      din_afara: (c.dinAfara || []).map((x) => ({ id: x.id, titlu: x.titlu })),
+      sfarsituri: (c.sfarsituri || []).map((s) => ({ id: s.id, titlu: s.titlu, fel: s.fel, proces: s.proces ? idDin(s.proces) : null })),
+      faze: (c.faze || []).map((f) => ({ id: f.id, titlu: f.titlu, activitati: f.activitati.map(idDin) })),
+      activitati, subprocese, activitate: A, goluri,
+    };
+  }
+
+  // Contextul desenului: numele rolurilor (funcția), titularii (numele oamenilor) și agentul; titlurile proceselor.
+  function contextDin(idx) {
+    const nume = (ref) => { const a = idx.actor(ref); return a ? a.nume : String(ref).replace(/^[a-z]+:/, ''); };
+    return {
+      rol(id) {
+        const r = id ? idx.element(`rol:${id}`) : null;
+        if (!r) return null;
+        const c = r.campuri;
+        const t = (c.titulari && c.titulari.length ? c.titulari : c.titular ? [c.titular] : []).map((x) => nume(`om:${x}`));
+        return { titlu: c.functie || r.titlu, titulari: t, agent: c.areAgent ? (c.personaj || r.titlu) : null };
+      },
+      proces(id) { const q = idx.element(`proces:${id}`); return q ? q.titlu : id; },
+    };
+  }
+
+  // ---------- 2. Din model în graf: nodurile, legăturile, ramurile, benzile, fazele ----------
+
+  function textDeclansator(m) {
+    const d = m.declansator || {};
+    if (d.fel === 'om' || !d.fel) return 'pornește un om';
+    return d.text || d.fel;
+  }
+
+  // opt: { desfacute: Set(id subproces), strante: Set(id fază), unSir: true pe telefon (o singură bandă) }
+  function grafDin(m, ctx, opt = {}) {
+    const A = m.activitate || {};
+    const desf = opt.desfacute || new Set();
+    const strante = opt.strante || new Set();
+    const unSir = !!opt.unSir;
+    const afara = new Set((m.din_afara || []).map((x) => x.id));
+    const bandaCui = (c) => (unSir ? 'tot' : c && afara.has(c) ? `afara:${c}` : `rol:${c || '?'}`);
+    // Ordinea benzilor: cei din afară, apoi rolurile, în ordinea în care apar în model (stabilă la desfacere).
+    const ordine = [];
+    const vezi = (b) => { if (!ordine.includes(b)) ordine.push(b); };
+    (m.din_afara || []).forEach((x) => vezi(bandaCui(x.id)));
+    m.activitati.forEach((id) => { const a = A[id]; if (!a) return; vezi(bandaCui(a.rol)); if (a.decizie) vezi(bandaCui(a.decizie.ia || a.rol)); });
+    (m.subprocese || []).forEach((s) => { if (s.responsabil) vezi(bandaCui(s.responsabil)); s.activitati.forEach((id) => A[id] && vezi(bandaCui(A[id].rol))); });
+
+    // fazele: o fază strânsă ține locul activităților ei (și al deciziilor lor) într-o singură cutie
+    const fazaLui = {};
+    (m.faze || []).forEach((f) => f.activitati.forEach((a) => { fazaLui[a] = f; }));
+    const loc = (id) => { const f = fazaLui[id]; return f && strante.has(f.id) ? `f:${f.id}` : null; };
+
+    const noduri = [];
+    const muchii = [];
+    const ramuri = [];
+    const jos = [];
+    const P = [];
+    const N = {};
+    const nod = (n) => { noduri.push(n); N[n.id] = n; return n; };
+    const vii = m.activitati.filter((id) => A[id]);
+    nod({ id: 'start', cheie: 'start', fel: 'start', banda: bandaCui(vii[0] && A[vii[0]].rol), titlu: textDeclansator(m), principal: true });
+    P.push('start');
+    m.activitati.forEach((id) => {
+      const a = A[id];
+      if (!a) return;
+      const f = loc(id);
+      if (f) {
+        if (!N[f]) { const fz = fazaLui[id]; nod({ id: f, cheie: f, fel: 'faza', faza: fz.id, banda: bandaCui(a.rol), titlu: fz.titlu, nr: fz.activitati.length, principal: true }); P.push(f); }
+        return;
+      }
+      nod({ id: `a:${id}`, cheie: `a:${id}`, fel: 'activitate', ref: id, banda: bandaCui(a.rol), titlu: a.titlu, principal: true });
+      P.push(`a:${id}`);
+      if (a.decizie) { nod({ id: `d:${id}`, cheie: `d:${id}`, fel: 'decizie', ref: id, banda: bandaCui(a.decizie.ia || a.rol), titlu: a.decizie.intrebare || '?', principal: true }); P.push(`d:${id}`); }
+    });
+    const sfs = m.sfarsituri || [];
+    const sfRez = sfs.find((s) => s.fel === 'rezultat');
+    const bFinal = bandaCui(vii.length && A[vii[vii.length - 1]].rol);
+    nod({ id: 'sf:rezultat', cheie: 'sf:rezultat', fel: 'sfarsit', banda: bFinal, titlu: (sfRez && sfRez.titlu) || (m.rezultat ? scurt(m.rezultat, 40) : 'Sfârșitul'), principal: true });
+    P.push('sf:rezultat');
+    if (sfRez && sfRez.proces) { const pid = `p:${sfRez.proces}`; nod({ id: pid, cheie: pid, fel: 'proces', banda: bFinal, titlu: ctx.proces(sfRez.proces), proces: sfRez.proces, principal: true }); P.push(pid); }
+
+    // Șirul principal: fiecare nod cu următorul.
+    for (let i = 0; i < P.length - 1; i++) {
+      const de = P[i];
+      let et = null;
+      if (de.startsWith('d:')) { const e = A[de.slice(2)].decizie.iesiri.find((x) => x.duce && x.duce.fel === 'mai-departe'); et = e ? e.eticheta : null; }
+      muchii.push({ de, la: P[i + 1], eticheta: et, principal: true, punctat: de === 'sf:rezultat' });
+    }
+    const urmatorul = (id) => { let k = P.indexOf(id); if (P[k].startsWith('a:') && P[k + 1] === `d:${P[k].slice(2)}`) k++; return P[k + 1] || null; };
+
+    // Ieșirile deciziilor (o decizie dintr-o fază strânsă pleacă din cutia fazei).
+    const plecari = {};
+    m.activitati.forEach((id) => {
+      const a = A[id];
+      if (!a || !a.decizie) return;
+      const d = loc(id) || `d:${id}`;
+      (a.decizie.iesiri || []).forEach((e) => {
+        const t = e.duce || {};
+        if (t.fel === 'sfarsit') {
+          const sf = sfs.find((s) => s.id === t.id);
+          if (sf && sf.fel === 'rezultat') { muchii.push({ de: d, la: 'sf:rezultat', eticheta: e.eticheta }); return; }
+          const nid = `sf:${t.id}@${id}`;
+          nod({ id: nid, cheie: `sf:${t.id}`, fel: 'pierdut', banda: N[d].banda, titlu: (sf && sf.titlu) || t.id, ref: t.id });
+          jos.push({ id: nid, dep: d });
+          muchii.push({ de: d, la: nid, eticheta: e.eticheta, fel: 'V' });
+        } else if (t.fel === 'proces') {
+          const nid = `p:${t.id}@${id}`;
+          nod({ id: nid, cheie: `p:${t.id}`, fel: 'proces', banda: N[d].banda, titlu: ctx.proces(t.id), proces: t.id });
+          jos.push({ id: nid, dep: d });
+          muchii.push({ de: d, la: nid, eticheta: e.eticheta, fel: 'V' });
+        } else if (t.fel === 'subproces') plecari[t.id] = { dep: d, eticheta: e.eticheta };
+      });
+    });
+
+    // Subprocesele: ramuri care pleacă dintr-o ieșire, de sub o activitate (`dupa`) sau de oriunde.
+    (m.subprocese || []).forEach((s) => {
+      let pl = plecari[s.id];
+      if (!pl) {
+        if (s.dupa && A[s.dupa]) {
+          const dep = loc(s.dupa) || (A[s.dupa].decizie ? `d:${s.dupa}` : `a:${s.dupa}`);
+          pl = { dep, eticheta: s.eticheta || scurt(s.cand, 24), dinJos: !A[s.dupa].decizie || !!loc(s.dupa) };
+        } else pl = { dep: 'start', eticheta: 'oricând', punctat: true, dinJos: true };
+      }
+      if (!N[pl.dep]) return;
+      let tinta = null;
+      if (s.apoi && A[s.apoi]) tinta = loc(s.apoi) || `a:${s.apoi}`;
+      else if (pl.dep !== 'start') tinta = urmatorul(pl.dep);
+      const items = [];
+      if (desf.has(s.id)) {
+        s.activitati.forEach((aid) => {
+          const a = A[aid];
+          if (!a) return;
+          const nid = `a:${aid}@${s.id}`;
+          nod({ id: nid, cheie: `a:${aid}`, fel: 'activitate', ref: aid, sub: s.id, banda: bandaCui(a.rol), titlu: a.titlu });
+          items.push(nid);
+        });
+        if (items.length) N[items[0]].primulDin = s.id;
+      } else {
+        nod({ id: `s:${s.id}`, cheie: `s:${s.id}`, fel: 'subproces', sub: s.id, banda: bandaCui(s.responsabil || (A[s.activitati[0]] && A[s.activitati[0]].rol)), titlu: s.titlu || s.cand || s.id });
+        items.push(`s:${s.id}`);
+      }
+      if (!items.length) return;
+      const inline = !!tinta && tinta === urmatorul(pl.dep);
+      ramuri.push({ id: s.id, dep: pl.dep, items, tinta, inline });
+      muchii.push({ de: pl.dep, la: items[0], eticheta: pl.eticheta, plecare: true, dinJos: pl.dinJos, punctat: pl.punctat });
+      for (let i = 0; i < items.length - 1; i++) muchii.push({ de: items[i], la: items[i + 1] });
+      if (tinta) muchii.push({ de: items[items.length - 1], la: tinta, intoarcere: true, eticheta: P.indexOf(tinta) <= P.indexOf(pl.dep) ? 'înapoi' : null });
+    });
+
+    const folosite = new Set(noduri.map((n) => n.banda));
+    const benzi = [...ordine, ...[...folosite].filter((b) => !ordine.includes(b))].filter((b) => folosite.has(b)).map((id) => {
+      if (id === 'tot') return { id, titlu: '' };
+      if (id.startsWith('afara:')) { const x = (m.din_afara || []).find((o) => `afara:${o.id}` === id); return { id, afara: true, titlu: (x && x.titlu) || id.slice(6) }; }
+      const r = id.slice(4);
+      const R = ctx.rol(r);
+      return { id, rol: r, titlu: r === '?' ? 'Fără rol' : (R ? R.titlu : r), titulari: R ? R.titulari : [], agent: R ? R.agent : null };
+    });
+    // fazele desfăcute, cu nodurile lor (activitățile și deciziile), ca desenul să le pună o acoladă deasupra
+    const faze = (m.faze || []).filter((f) => !strante.has(f.id)).map((f) => ({ id: f.id, titlu: f.titlu, noduri: f.activitati.flatMap((a) => [`a:${a}`, `d:${a}`]).filter((x) => N[x]) })).filter((f) => f.noduri.length);
+    return { noduri, muchii, ramuri, jos, P, benzi, N, faze };
+  }
+
+  // ---------- 2b. Diferența dintre două modele: ce apare, ce dispare, ce se schimbă (din machetă, 31a) ----------
+  // Pentru propunere (modelul de acum → cel propus) și pentru „cum a fost” (modelul de atunci → cel de acum). Modelul
+  // desenat e unirea celor două: ce dispare rămâne pe locul lui, tăiat. `dif` are cheile nodurilor („a:<id>”, „d:<id>”,
+  // „s:<id>”, „sf:<id>”) cu „apare”, „dispare” sau „schimbat”; `noi` sunt subprocesele noi (se arată desfăcute).
+
+  const clona = (x) => JSON.parse(JSON.stringify(x));
+  const semnA = (a) => JSON.stringify(a ? { t: a.titlu, r: a.rol, f: a.fel_de_lucru, p: a.pasi, z: a.termen_zile, q: a.procedura, w: a.asteapta, u: a.unelte } : null);
+  const semnD = (d) => JSON.stringify(d ? { q: d.intrebare, ia: d.ia, e: d.iesiri } : null);
+  const semnS = (s) => JSON.stringify(s ? { t: s.titlu, r: s.responsabil, c: s.cand, z: s.rezultat, d: s.dupa, a: s.apoi, l: s.activitati } : null);
+  function uneste(vechi, nou) {
+    const res = [...nou];
+    vechi.forEach((x, k) => {
+      if (res.includes(x)) return;
+      const prev = vechi.slice(0, k).reverse().find((y) => res.includes(y));
+      res.splice(prev ? res.indexOf(prev) + 1 : 0, 0, x);
+    });
+    return res;
+  }
+  function diferenta(vechi, nou) {
+    const dif = {};
+    const noi = new Set();
+    const toateDin = (m) => [...m.activitati, ...(m.subprocese || []).flatMap((s) => s.activitati)];
+    if (!vechi) {
+      toateDin(nou).forEach((id) => { dif[`a:${id}`] = 'apare'; if (nou.activitate[id] && nou.activitate[id].decizie) dif[`d:${id}`] = 'apare'; });
+      (nou.subprocese || []).forEach((s) => { dif[`s:${s.id}`] = 'apare'; });
+      return { model: nou, dif, noi, numar: numara(dif) };
+    }
+    const A0 = vechi.activitate || {};
+    const A1 = nou.activitate || {};
+    const u = clona(nou);
+    u.activitati = uneste(vechi.activitati, nou.activitati);
+    u.activitati.forEach((id) => { if (!A1[id] && A0[id]) { u.activitate[id] = { ...clona(A0[id]), decizie: null, scos: true }; dif[`a:${id}`] = 'dispare'; } });
+    toateDin(nou).forEach((id) => {
+      if (!A0[id]) dif[`a:${id}`] = 'apare';
+      else if (semnA(A0[id]) !== semnA(A1[id])) dif[`a:${id}`] = 'schimbat';
+      const d0 = A0[id] && A0[id].decizie;
+      const d1 = A1[id] && A1[id].decizie;
+      if (d1 && !d0) dif[`d:${id}`] = 'apare';
+      else if (d1 && semnD(d0) !== semnD(d1)) dif[`d:${id}`] = 'schimbat';
+    });
+    (nou.subprocese || []).forEach((s) => {
+      const s0 = (vechi.subprocese || []).find((x) => x.id === s.id);
+      if (!s0) { dif[`s:${s.id}`] = 'apare'; noi.add(s.id); } else if (semnS(s0) !== semnS(s)) dif[`s:${s.id}`] = 'schimbat';
+    });
+    (vechi.subprocese || []).forEach((s0) => {
+      if ((nou.subprocese || []).some((x) => x.id === s0.id)) return;
+      u.subprocese.push({ ...clona(s0), scos: true });
+      dif[`s:${s0.id}`] = 'dispare';
+      s0.activitati.forEach((id) => { if (!A1[id] && A0[id]) { u.activitate[id] = { ...clona(A0[id]), decizie: null, scos: true }; dif[`a:${id}`] = 'dispare'; } });
+    });
+    (nou.sfarsituri || []).forEach((s) => { if (!(vechi.sfarsituri || []).some((x) => x.id === s.id)) dif[`sf:${s.fel === 'rezultat' ? 'rezultat' : s.id}`] = 'apare'; });
+    return { model: u, dif, noi, numar: numara(dif) };
+  }
+  // Câte apar, dispar și se schimbă (activități, decizii, subprocese), pentru rândul în cuvinte.
+  function numara(dif) {
+    const n = { apare: 0, dispare: 0, schimbat: 0 };
+    Object.keys(dif).forEach((k) => { if (/^(a|d|s):/.test(k)) n[dif[k]]++; });
+    return n;
+  }
+  // Graful modelului unit, cu legăturile diferenței: cele noi verzi, cele scoase tăiate.
+  function grafCuDif(v, ctx, opt) {
+    const g = grafDin(v.model, ctx, opt);
+    if (v.vechi) {
+      const g0 = grafDin(v.vechi, ctx, opt);
+      const cheie = (m) => `${m.de}>${m.la}`;
+      const chei0 = new Set(g0.muchii.map(cheie));
+      const chei1 = new Set(g.muchii.map(cheie));
+      g.muchii.forEach((m) => { if (!chei0.has(cheie(m))) m.dif = 'apare'; });
+      g0.muchii.forEach((m) => { if (!chei1.has(cheie(m)) && g.N[m.de] && g.N[m.la]) g.muchii.push({ ...m, fel: m.fel === 'V' ? 'V' : undefined, principal: false, dif: 'dispare', plecare: false, dinJos: false }); });
+    }
+    return g;
+  }
+
+  // ---------- 3. Așezarea: coloane pe pași, benzi pe roluri, rânduri pentru ramuri, trasee ortogonale ----------
+  // Totul se calculează din graf; aceeași intrare dă același desen. Coordonatele se lucrează în (u = de-a lungul,
+  // v = de-a curmezișul) și abia la sfârșit devin (x, y): pe ecran lat, u e orizontal; pe telefon, u e vertical și
+  // schema curge de sus în jos.
+
+  const DIM = {
+    oriz: { activitate: [164, 70], subproces: [164, 70], faza: [164, 70], decizie: [138, 82], start: [108, 70], sfarsit: [112, 70], pierdut: [124, 46], proces: [156, 66] },
+    vert: { activitate: [178, 62], subproces: [178, 62], faza: [178, 62], decizie: [158, 78], start: [178, 44], sfarsit: [178, 44], pierdut: [150, 42], proces: [178, 58] },
+  };
+  const K = {
+    gap: { oriz: 44, vert: 30 }, pista: 9, u0: { oriz: 206, vert: 22 }, v0: { oriz: 0, vert: 16 }, capat: { oriz: 30, vert: 30 }, tag: { oriz: 18, vert: 0 },
+    cor: { oriz: 22, vert: 24 }, corSus: { oriz: 14, vert: 4 }, bandaMin: { oriz: 108, vert: 0 }, cap: 182, faza: { oriz: 34, vert: 30 },
+  };
+  const FONT_ET = '600 12px Inter, "Segoe UI", sans-serif';
+  const FT = '600 15px Inter, "Segoe UI", sans-serif';
+  const FD = '600 13px Inter, "Segoe UI", sans-serif';
+  const FS13 = '400 13px Inter, "Segoe UI", sans-serif';
+
+  // Măsurarea textului: cea a paginii (canvas), sau o estimare din mărimea literelor, la fel de fiecare dată.
+  function estimare(text, font) {
+    const m = /(\d+(?:\.\d+)?)px/.exec(font || '');
+    const px = m ? Number(m[1]) : 13;
+    const gros = /^\s*[6-9]00/.test(font || '') ? 0.6 : 0.55;
+    return String(text).length * px * gros;
+  }
+  function rupe(lat, text, font, w, max = 3) {
+    const cuv = String(text).split(/\s+/);
+    const r = [];
+    let cur = '';
+    cuv.forEach((c) => { const t = cur ? `${cur} ${c}` : c; if (lat(t, font) <= w || !cur) cur = t; else { r.push(cur); cur = c; } });
+    if (cur) r.push(cur);
+    if (r.length > max) {
+      r.length = max;
+      let l = r[max - 1];
+      while (l.length > 1 && lat(`${l}…`, font) > w) l = l.slice(0, -1);
+      r[max - 1] = `${l.replace(/\s+$/, '')}…`;
+    }
+    return r;
+  }
+  function curata(p) { const r = [p[0]]; for (let i = 1; i < p.length; i++) { const l = r[r.length - 1]; if (Math.abs(l[0] - p[i][0]) > 0.01 || Math.abs(l[1] - p[i][1]) > 0.01) r.push(p[i]); } return r; }
+
+  // opt: { orient: 'oriz' | 'vert', masoara(text, font) }
+  function aseaza(g, opt = {}) {
+    const o = opt.orient === 'vert' ? 'vert' : 'oriz';
+    const lat = opt.masoara || estimare;
+    const D = DIM[o];
+    const N = g.N;
+    const marime = (n) => D[n.fel];
+    const along = (n) => (o === 'oriz' ? marime(n)[0] : marime(n)[1]);
+    const across = (n) => (o === 'oriz' ? marime(n)[1] : marime(n)[0]);
+
+    // 1. coloanele: ramurile aceluiași loc stau una după alta (schema crește în lungime, nu în înălțime, 10.1)
+    const ramDe = {};
+    g.ramuri.forEach((r) => (ramDe[r.dep] = ramDe[r.dep] || []).push(r));
+    // o decizie luată în altă bandă (de client) stă în coloana activității ei, deasupra sau dedesubt
+    let c = 0;
+    g.P.forEach((id) => {
+      const n = N[id];
+      const act = id.startsWith('d:') ? N[`a:${id.slice(2)}`] : null;
+      n.col = act && act.banda !== n.banda ? act.col : c;
+      let rez = 0;
+      let off = 0;
+      (ramDe[id] || []).forEach((r) => { r.col0 = n.col + 1 + off; off += r.items.length; if (r.inline) rez = off; });
+      c = n.col + 1 + rez;
+    });
+    g.ramuri.forEach((r) => r.items.forEach((id, k) => { N[id].col = r.col0 + k; }));
+    g.jos.forEach((b) => { N[b.id].col = N[b.dep].col; });
+
+    // 2. rândurile din fiecare bandă: 0 pentru șirul principal, apoi ce atârnă și ramurile
+    const ocup = {};
+    const are = {};
+    const liber = (b, r, cols) => cols.every((cc) => !(ocup[b] && ocup[b][r] && ocup[b][r].has(cc)));
+    const pune = (b, r, cc) => { ocup[b] = ocup[b] || {}; ocup[b][r] = ocup[b][r] || new Set(); ocup[b][r].add(cc); };
+    g.noduri.forEach((n) => { if (n.principal) { n.rand = 0; pune(n.banda, 0, n.col); are[n.banda] = true; } });
+    // ce atârnă de o decizie (un sfârșit fără rezultat): lângă ea, dacă locul e liber în banda ei; altfel dedesubt
+    g.jos.forEach((b) => {
+      const n = N[b.id];
+      const d = N[b.dep];
+      const mu = g.muchii.find((x) => x.de === b.dep && x.la === b.id);
+      const lateral = d.ref && N[`a:${d.ref}`] && N[`a:${d.ref}`].banda !== d.banda;
+      if (lateral && liber(n.banda, 0, [d.col + 1])) { n.col = d.col + 1; n.rand = 0; pune(n.banda, 0, n.col); if (mu) mu.fel = 'A'; return; }
+      let r = 1;
+      while (!liber(n.banda, r, [n.col])) r++;
+      n.rand = r;
+      pune(n.banda, r, n.col);
+    });
+    g.ramuri.forEach((r) => {
+      const peB = {};
+      r.items.forEach((id) => (peB[N[id].banda] = peB[N[id].banda] || []).push(N[id]));
+      Object.keys(peB).forEach((b) => {
+        const ns = peB[b];
+        let rr = are[b] ? 1 : 0;
+        while (!liber(b, rr, ns.map((n) => n.col))) rr++;
+        ns.forEach((n) => { n.rand = rr; pune(b, rr, n.col); });
+      });
+    });
+
+    // 3. felul fiecărui traseu și pistele lui (pe culoarul dintre coloane și pe coridorul de sub rând)
+    const bi = Object.fromEntries(g.benzi.map((b, i) => [b.id, i]));
+    const deasupra = (a, b) => bi[a.banda] < bi[b.banda] || (a.banda === b.banda && a.rand < b.rand);
+    const piste = {};
+    const ia = (k) => { piste[k] = (piste[k] || 0) + 1; return piste[k] - 1; };
+    const latEt = {};
+    g.muchii.forEach((m) => {
+      const s = N[m.de];
+      const t = N[m.la];
+      if (!s || !t) { m.ascunsa = true; return; }
+      const lang = t.col === s.col + 1;
+      let k = m.fel;
+      if (!k) {
+        if (t.col === s.col && s.banda !== t.banda) k = 'W';
+        else if (s.principal && t.principal && t.col > s.col) k = 'A';
+        else if (m.dinJos) {
+          const libera = s.banda === t.banda && t.rand > s.rand && lang && [...Array(t.rand - s.rand - 1)].every((_, i) => liber(s.banda, s.rand + 1 + i, [s.col]));
+          k = libera ? 'D' : 'B';
+        } else if (lang) k = 'A';
+        else if (m.plecare && t.col > s.col) k = 'E';
+        else k = 'C';
+      }
+      m.k = k;
+      const drept = s.banda === t.banda && s.rand === t.rand;
+      if (k === 'A' && !drept) m.g = [`g${s.col}`, ia(`g${s.col}`)];
+      if (k === 'C') {
+        m.g = [`g${s.col}`, ia(`g${s.col}`)];
+        m.sus = deasupra(s, t);
+        const ck = `${t.banda}:${m.sus ? t.rand - 1 : t.rand}`;
+        m.c = [ck, ia(`c${ck}`)];
+        const ik = `i${t.id}${m.sus ? 's' : 'j'}`;
+        m.i = [ik, ia(ik)];
+      }
+      if (k === 'B') { const ck = `${s.banda}:${s.rand}`; m.c = [ck, ia(`c${ck}`)]; m.g = [`g${t.col - 1}`, ia(`g${t.col - 1}`)]; }
+      // E: din dreapta deciziei, pe culoarul ei, pe coridorul de deasupra țintei, apoi pe culoarul dinaintea țintei
+      if (k === 'E') { m.g = [`g${s.col}`, ia(`g${s.col}`)]; const ck = `${t.banda}:${t.rand - 1}`; m.c = [ck, ia(`c${ck}`)]; m.g2 = [`g${t.col - 1}`, ia(`g${t.col - 1}`)]; }
+      if (m.eticheta && k === 'E') { const w = o === 'oriz' ? lat(m.eticheta, FONT_ET) + 26 : 34; latEt[t.col - 1] = Math.max(latEt[t.col - 1] || 0, w); }
+      if (m.eticheta && k === 'A') { const w = o === 'oriz' ? lat(m.eticheta, FONT_ET) + 26 : 34; latEt[s.col] = Math.max(latEt[s.col] || 0, w); }
+    });
+
+    // 4. mărimile coloanelor, culoarelor, rândurilor și coridoarelor
+    const maxCol = Math.max(...g.noduri.map((n) => n.col));
+    const colW = {};
+    g.noduri.forEach((n) => { colW[n.col] = Math.max(colW[n.col] || 0, along(n)); });
+    const gapW = (cc) => Math.max(K.gap[o], 16 + (piste[`g${cc}`] || 0) * K.pista, latEt[cc] || 0);
+    const faraCap = g.benzi.length === 1 && g.benzi[0].id === 'tot';
+    const colL = [];
+    let u = faraCap ? 24 : K.u0[o];
+    for (let cc = 0; cc <= maxCol; cc++) { colL[cc] = u; u += (colW[cc] || 24) + (cc < maxCol ? gapW(cc) : 0); }
+    const totU = u + K.capat[o];
+    const randH = {};
+    g.noduri.forEach((n) => { const k = `${n.banda}:${n.rand}`; randH[k] = Math.max(randH[k] || 0, across(n)); });
+    const corH = (b, r) => Math.max(r < 0 ? K.corSus[o] : K.cor[o], 12 + (piste[`c${b}:${r}`] || 0) * K.pista);
+    const randC = {};
+    const cor = {};
+    // fazele desfăcute au o fâșie a lor deasupra (pe telefon, la stânga)
+    const fasie = g.faze.length ? K.faza[o] : 0;
+    let v = K.v0[o] + fasie;
+    g.benzi.forEach((b) => {
+      const nr = Math.max(0, ...g.noduri.filter((n) => n.banda === b.id).map((n) => n.rand + 1));
+      let vv = 0;
+      const locR = {};
+      const locCor = {};
+      locCor[-1] = [vv, vv + corH(b.id, -1)];
+      vv += corH(b.id, -1);
+      for (let r = 0; r < nr; r++) { vv += K.tag[o]; const h = randH[`${b.id}:${r}`] || 60; locR[r] = vv + h / 2; vv += h; locCor[r] = [vv, vv + corH(b.id, r)]; vv += corH(b.id, r); }
+      const h = Math.max(vv, K.bandaMin[o]);
+      const dv = (h - vv) / 2;
+      Object.keys(locR).forEach((r) => { randC[`${b.id}:${r}`] = v + dv + locR[r]; });
+      Object.keys(locCor).forEach((r) => { cor[`${b.id}:${r}`] = [v + dv + locCor[r][0], v + dv + locCor[r][1]]; });
+      b.v0 = v;
+      b.v1 = v + h;
+      v += h;
+    });
+    const totV = v + (o === 'vert' ? 16 : 0);
+
+    // 5. locul fiecărui nod
+    g.noduri.forEach((n) => {
+      n.u = colL[n.col] + colW[n.col] / 2;
+      n.v = randC[`${n.banda}:${n.rand}`];
+      n.a = along(n);
+      n.b = across(n);
+      const rot = n.fel === 'start' || n.fel === 'sfarsit';
+      n.ha = rot ? 17 : n.a / 2;
+      n.hb = rot ? 17 : n.b / 2;
+    });
+    const gx = (cc, t) => { const n = piste[`g${cc}`] || 1; return colL[cc] + colW[cc] + gapW(cc) / 2 + (t - (n - 1) / 2) * K.pista; };
+    const cy = (ck, t) => { const n = piste[`c${ck}`] || 1; const [a, z] = cor[ck] || [0, 0]; return (a + z) / 2 + (t - (n - 1) / 2) * K.pista; };
+    const off = (ik, t) => { const n = piste[ik] || 1; return (t - (n - 1) / 2) * 16; };
+    const port = (n, p) => (p === 'f' ? [n.u + n.ha, n.v] : p === 's' ? [n.u - n.ha, n.v] : p === 'j' ? [n.u, n.v + n.hb] : [n.u, n.v - n.hb]);
+
+    // 6. traseele
+    g.muchii.forEach((m) => {
+      if (m.ascunsa) return;
+      const s = N[m.de];
+      const t = N[m.la];
+      let p;
+      if (m.k === 'A') { const a = port(s, 'f'); const z = port(t, 's'); if (m.g) { const x = gx(s.col, m.g[1]); p = [a, [x, a[1]], [x, z[1]], z]; } else p = [a, z]; }
+      else if (m.k === 'V') p = [port(s, 'j'), port(t, 'u')];
+      else if (m.k === 'E') { const a = port(s, 'f'); const z = port(t, 's'); const x1 = gx(s.col, m.g[1]); const y = cy(m.c[0], m.c[1]); const x2 = gx(t.col - 1, m.g2[1]); p = [a, [x1, a[1]], [x1, y], [x2, y], [x2, z[1]], z]; }
+      else if (m.k === 'W') p = t.v < s.v ? [port(s, 'u'), port(t, 'j')] : [port(s, 'j'), port(t, 'u')];
+      else if (m.k === 'D') { const a = port(s, 'j'); const z = port(t, 's'); p = [a, [a[0], z[1]], z]; }
+      else if (m.k === 'B') { const a = port(s, 'j'); const z = port(t, 's'); const y = cy(m.c[0], m.c[1]); const x = gx(t.col - 1, m.g[1]); p = [a, [a[0], y], [x, y], [x, z[1]], z]; }
+      else { const a = port(s, 'f'); const x = gx(s.col, m.g[1]); const y = cy(m.c[0], m.c[1]); const tu = t.u + off(m.i[0], m.i[1]); const zv = m.sus ? t.v - t.hb : t.v + t.hb; p = [a, [x, a[1]], [x, y], [tu, y], [tu, zv]]; }
+      m.uv = p;
+    });
+
+    // 7. din (u, v) în (x, y)
+    const xy = ([uu, vv]) => (o === 'oriz' ? [uu, vv] : [vv, uu]);
+    g.noduri.forEach((n) => { [n.x, n.y] = xy([n.u, n.v]); [n.w, n.h] = marime(n); });
+    g.muchii.forEach((m) => { if (m.uv) m.pts = curata(m.uv.map(xy)); });
+    // acolada fiecărei faze desfăcute: de la începutul primei cutii la sfârșitul ultimei, de-a lungul
+    const faze = g.faze.map((f) => {
+      const ns = f.noduri.map((id) => N[id]);
+      return { id: f.id, titlu: f.titlu, u0: Math.min(...ns.map((n) => n.u - n.a / 2)), u1: Math.max(...ns.map((n) => n.u + n.a / 2)), v0: K.v0[o], v1: K.v0[o] + fasie };
+    });
+    // locurile dintre două cutii ale șirului principal, pentru „arătând” (din machetă): pe segmentul dintre ele
+    const locuri = g.muchii.filter((m) => m.principal && m.pts && !m.dif && m.de !== 'sf:rezultat').map((m) => {
+      const [a, b] = m.pts.length > 2 ? [m.pts[1], m.pts[2]] : [m.pts[0], m.pts[1]];
+      const p = m.pts.length > 2 ? (o === 'oriz' ? [a[0], (a[1] + b[1]) / 2] : [(a[0] + b[0]) / 2, a[1]]) : [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      return { de: m.de, la: m.la, x: p[0], y: p[1] };
+    });
+    return { g, orient: o, W: o === 'oriz' ? totU : totV, H: o === 'oriz' ? totV : totU, benzi: g.benzi, cap: o === 'oriz' && !faraCap ? K.cap : 0, faze, masoara: lat, locuri };
+  }
+
+  // ---------- 4. Desenul: un arbore de noduri SVG, din așezare ----------
+  // Un nod e { t: tag, a: atribute, k: copii } sau un text. Pagina îl pune cu createElementNS; `text()` îl scrie ca
+  // SVG (scoaterea ca imagine, amprenta stabilității). Clasele sunt ale lui `stil.css` (`.sc …`), cu culorile temei.
+
+  const E = (t, a, ...k) => ({ t, a: a || {}, k: k.flat(Infinity).filter((x) => x !== null && x !== undefined && x !== false) });
+  const FEL_IC = { manual: 'hand', asistat: 'sparkles', autonom: 'bot' };
+
+  function textLinii(linii, x, yMijloc, lh, cls, anchor = 'start') {
+    const y0 = yMijloc - ((linii.length - 1) * lh) / 2;
+    return linii.map((l, i) => E('text', { class: cls, x: f1(x), y: f1(y0 + i * lh), 'dominant-baseline': 'central', 'text-anchor': anchor }, l));
+  }
+  function cale(pts, r = 8) {
+    let d = `M${f1(pts[0][0])} ${f1(pts[0][1])}`;
+    for (let i = 1; i < pts.length - 1; i++) {
+      const [x0, y0] = pts[i - 1];
+      const [x1, y1] = pts[i];
+      const [x2, y2] = pts[i + 1];
+      const d1 = Math.hypot(x1 - x0, y1 - y0);
+      const d2 = Math.hypot(x2 - x1, y2 - y1);
+      const rr = Math.min(r, d1 / 2, d2 / 2);
+      if (rr < 0.6) { d += ` L${f1(x1)} ${f1(y1)}`; continue; }
+      d += ` L${f1(x1 - ((x1 - x0) / d1) * rr)} ${f1(y1 - ((y1 - y0) / d1) * rr)} Q${f1(x1)} ${f1(y1)} ${f1(x1 + ((x2 - x1) / d2) * rr)} ${f1(y1 + ((y2 - y1) / d2) * rr)}`;
+    }
+    const l = pts[pts.length - 1];
+    return `${d} L${f1(l[0])} ${f1(l[1])}`;
+  }
+  function locEticheta(m) {
+    const p = m.pts;
+    if (!p || p.length < 2) return null;
+    if (m.k === 'A' && p.length === 4) {
+      const [a, b] = [p[1], p[2]];
+      const lv = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (lv >= 50) { const dx = Math.sign(a[0] - b[0]); const dy = Math.sign(a[1] - b[1]); return [b[0] + dx * 22, b[1] + dy * 22]; }
+      return [(p[2][0] + p[3][0]) / 2, (p[2][1] + p[3][1]) / 2 - 12];
+    }
+    if (m.k === 'E' && p.length === 6) return [(p[3][0] + p[4][0]) / 2, (p[3][1] + p[4][1]) / 2];
+    if (p.length === 2) { const x = (p[0][0] + p[1][0]) / 2; const y = (p[0][1] + p[1][1]) / 2; return p[0][1] === p[1][1] ? [x, y - 12] : [x, y]; }
+    let best = 0;
+    let bi = 1;
+    for (let i = 1; i < p.length; i++) { const l = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); if (l > best) { best = l; bi = i; } }
+    return [(p[bi][0] + p[bi - 1][0]) / 2, (p[bi][1] + p[bi - 1][1]) / 2];
+  }
+
+  const golPe = (G, cheie) => (G || []).filter((x) => x.tinta === cheie);
+
+  // Locul unui caz pe schemă (Zona de lucru, raportul 35a), doar de citit. `caz`: { stari: { <id activitate>:
+  // 'gata'|'acum'|'sarit'|… } (drumul cazului), sfarsit (id-ul sfârșitului la care s-a închis), trimis (id-ul
+  // procesului în care a trecut), inchis }. Întoarce starea nodurilor („gata”, „acum”, „sarit”) și muchiile drumului
+  // parcurs: o muchie e parcursă când pleacă dintr-un nod făcut și ajunge într-unul făcut sau în locul de acum.
+  function cazPeGraf(g, m, caz) {
+    const st = (caz && caz.stari) || {};
+    const subA = {};
+    (m.subprocese || []).forEach((s) => { subA[s.id] = s.activitati; });
+    const fazaA = {};
+    (m.faze || []).forEach((f) => { fazaA[f.id] = f.activitati; });
+    const dinLista = (ids) => {
+      const s = ids.map((x) => st[x]).filter(Boolean);
+      if (s.includes('acum')) return 'acum';
+      if (s.includes('gata') && s.every((x) => x === 'gata' || x === 'sarit')) return 'gata';
+      return s.length && s.every((x) => x === 'sarit') ? 'sarit' : null;
+    };
+    const atins = Object.keys(st).some((k) => st[k] === 'gata' || st[k] === 'acum');
+    const rez = (m.sfarsituri || []).find((s) => s.fel === 'rezultat');
+    // închis fără sfârșit scris și fără trimitere: s-a terminat la sfârșitul cu rezultat (ultima activitate)
+    const laRezultat = !!caz && ((caz.sfarsit && rez && caz.sfarsit === rez.id) || (caz.inchis && !caz.sfarsit && !caz.trimis));
+    const noduri = {};
+    g.noduri.forEach((n) => {
+      let s = null;
+      if (n.fel === 'activitate') s = st[n.ref] || null;
+      else if (n.fel === 'decizie') s = st[n.ref] === 'gata' ? 'gata' : null;
+      else if (n.fel === 'subproces') s = dinLista(subA[n.sub] || []);
+      else if (n.fel === 'faza') s = dinLista(fazaA[n.faza] || []);
+      else if (n.fel === 'start') s = atins || (caz && (caz.sfarsit || caz.trimis || caz.inchis)) ? 'gata' : 'acum';
+      else if (n.fel === 'sfarsit') s = laRezultat ? (caz.trimis ? 'gata' : 'acum') : null;
+      else if (n.fel === 'pierdut') s = caz && caz.sfarsit && n.ref === caz.sfarsit ? 'acum' : null;
+      else if (n.fel === 'proces') s = caz && caz.trimis && n.proces === caz.trimis ? 'acum' : null;
+      if (s) noduri[n.id] = s;
+    });
+    const muchii = new Set(g.muchii.filter((mu) => noduri[mu.de] === 'gata' && (noduri[mu.la] === 'gata' || noduri[mu.la] === 'acum')).map((mu) => `${mu.de}>${mu.la}`));
+    return { noduri, muchii };
+  }
+
+  // Locul cazului pe graf, ca text (nodurile „acum”, în ordine): se schimbă doar când cazul s-a mutat. Pânza ține
+  // derularea omului cât locul rămâne același și merge la noul loc după o mutare (36a).
+  function loculCazului(c) {
+    return c && c.noduri ? Object.keys(c.noduri).filter((k) => c.noduri[k] === 'acum').sort().join('|') : '';
+  }
+
+  // o: { model, ctx, titlu, G (golurile care opresc lucrul, cu „?”), marci ({ cheie: { fel: 'nou'|'schimbat' } }),
+  //      obs ({ id activitate: număr }), ales (id-ul nodului ales), zoom, forme(nume) → formele iconiței, stil (text CSS, la scoatere),
+  //      caz (`cazPeGraf`: locul unui caz și drumul parcurs, în Zona de lucru) }
+  function deseneaza(L, o) {
+    const g = L.g;
+    const lat = L.masoara;
+    const vert = L.orient === 'vert';
+    const forme = o.forme || (() => []);
+    const ic = (n, x, y, s) => E('g', { class: 'ic', transform: `translate(${f1(x)} ${f1(y)}) scale(${f1((s / 24) * 100) / 100})`, fill: 'none', stroke: 'currentColor', 'stroke-width': '2.1', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' },
+      forme(n).map(([t, a]) => E(t, a)));
+    const z = o.zoom || 1;
+    const kids = [];
+    if (o.stil) kids.push(E('style', {}, o.stil));
+    kids.push(E('defs', {}, ['', 'bun', 'rau'].map((c) => E('marker', { id: `vf${c}`, viewBox: '0 0 10 10', refX: '9.5', refY: '5', markerWidth: '9', markerHeight: '9', markerUnits: 'userSpaceOnUse', orient: 'auto' }, E('path', { class: `vf ${c}`, d: 'M0,0 L10,5 L0,10 z' })))));
+    kids.push(E('rect', { class: 'banda', x: 0, y: 0, width: f1(L.W), height: f1(L.H) }));
+    // benzile, cu capul lor (pe ecran, capul îl ține și o coloană lipicioasă, în pagină)
+    if (!vert && L.cap) g.benzi.forEach((b, i) => {
+      kids.push(E('rect', { class: `banda${b.afara ? ' afara' : i % 2 ? ' alt' : ''}`, x: 0, y: f1(b.v0), width: f1(L.W), height: f1(b.v1 - b.v0) }));
+      kids.push(E('line', { class: 'hotar', x1: 0, x2: f1(L.W), y1: f1(b.v1), y2: f1(b.v1) }));
+      const cap = [E('rect', { class: `cap-fond${b.afara ? ' afara' : ''}`, x: 0, y: f1(b.v0), width: L.cap, height: f1(b.v1 - b.v0) }), E('line', { class: 'hotar', x1: L.cap, x2: L.cap, y1: f1(b.v0), y2: f1(b.v1) })];
+      let y = b.v0 + 28;
+      rupe(lat, b.titlu, '650 15px Inter', L.cap - 32, 2).forEach((l) => { cap.push(E('text', { class: 't1', x: 18, y: f1(y) }, l)); y += 19; });
+      if (b.afara) cap.push(E('text', { class: 't2', x: 18, y: f1(y + 2) }, 'din afară'));
+      else {
+        cap.push(E('text', { class: 't2', x: 18, y: f1(y + 2) }, b.titulari && b.titulari.length ? b.titulari.join(', ') : 'fără titular'));
+        if (b.agent) cap.push(E('text', { class: 't3', x: 18, y: f1(y + 22) }, `cu agentul ${b.agent}`));
+      }
+      kids.push(E('g', { class: 'cap-banda' }, cap));
+    });
+    // fazele desfăcute: o acoladă cu numele, deasupra (pe telefon, la stânga); un clic o strânge
+    L.faze.forEach((f) => {
+      if (!vert) {
+        kids.push(E('g', { class: 'faza-acolada', 'data-faza': f.id, tabindex: '0', role: 'button', 'aria-label': `Faza ${f.titlu}: strânge` },
+          E('path', { class: 'acolada', d: `M${f1(f.u0)} ${f1(f.v1 - 6)} L${f1(f.u0)} ${f1(f.v0 + 12)} L${f1(f.u1)} ${f1(f.v0 + 12)} L${f1(f.u1)} ${f1(f.v1 - 6)}` }),
+          E('rect', { class: 'faza-et', x: f1(f.u0 + 10), y: f1(f.v0 + 2), width: f1(lat(f.titlu, FONT_ET) + 40), height: 20, rx: 10 }),
+          ic('chevron-down', f.u0 + 14, f.v0 + 5, 14),
+          E('text', { class: 'faza-t', x: f1(f.u0 + 32), y: f1(f.v0 + 12.5), 'dominant-baseline': 'central' }, f.titlu)));
+      } else {
+        kids.push(E('g', { class: 'faza-acolada', 'data-faza': f.id, tabindex: '0', role: 'button', 'aria-label': `Faza ${f.titlu}: strânge` },
+          E('path', { class: 'acolada', d: `M${f1(f.v1 - 4)} ${f1(f.u0)} L${f1(f.v0 + 8)} ${f1(f.u0)} L${f1(f.v0 + 8)} ${f1(f.u1)} L${f1(f.v1 - 4)} ${f1(f.u1)}` }),
+          E('text', { class: 'faza-t', x: f1(f.v0 + 22), y: f1((f.u0 + f.u1) / 2), transform: `rotate(-90 ${f1(f.v0 + 22)} ${f1((f.u0 + f.u1) / 2)})`, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, f.titlu)));
+      }
+    });
+    // traseele
+    const etichete = [];
+    g.muchii.forEach((mu) => {
+      if (!mu.pts) return;
+      const cheie = `${mu.de}>${mu.la}`;
+      const parcurs = !!(o.caz && o.caz.muchii.has(cheie));
+      const vf = mu.dif === 'apare' || parcurs ? 'vfbun' : mu.dif === 'dispare' ? 'vfrau' : 'vf';
+      kids.push(E('path', { class: `m${mu.punctat ? ' punctat' : ''}${mu.dif ? ` dif-${mu.dif}` : ''}${parcurs ? ' parcurs' : ''}${o.locAles === cheie ? ' ales' : ''}`, d: cale(mu.pts), 'marker-end': `url(#${vf})` }));
+      // „arătând”: o fâșie nevăzută, mai lată, pe care se poate da clic (o săgeată de 1,6 px nu se nimerește)
+      if (o.arata && !mu.dif) kids.push(E('path', { class: 'm-loc', d: cale(mu.pts), 'data-muchie': cheie }));
+      if (mu.eticheta) { const p = locEticheta(mu); if (p) etichete.push({ p, t: mu.eticheta, dif: mu.dif }); }
+    });
+    etichete.forEach(({ p, t, dif }) => { const w = lat(t, FONT_ET) + 16; kids.push(E('g', { class: `et${dif ? ` dif-${dif}` : ''}` }, E('rect', { x: f1(p[0] - w / 2), y: f1(p[1] - 11), width: f1(w), height: 22, rx: 11 }), E('text', { x: f1(p[0]), y: f1(p[1] + 0.5), 'text-anchor': 'middle', 'dominant-baseline': 'central' }, t))); });
+    // nodurile
+    g.noduri.forEach((n) => kids.push(nod(n, o, vert, lat, ic)));
+    // locurile dintre cutii, pentru „arătând”: un „+” pe săgeata dintre două cutii
+    // eticheta spune locul (36a: toate cele 17 de pe Contractare spuneau „Aici, între cele două”)
+    const numeNod = (id) => { const n = (g.N || {})[id]; if (!n) return 'cele două'; return n.fel === 'start' ? 'început' : n.fel === 'decizie' ? `decizia „${n.titlu}”` : `„${n.titlu}”`; };
+    if (o.manere) (L.locuri || []).forEach((l, i) => kids.push(E('g', { class: `maner${o.locAles === `${l.de}>${l.la}` ? ' ales' : ''}`, 'data-maner': String(i), tabindex: '0', role: 'button', 'aria-label': `Aici, între ${numeNod(l.de)} și ${numeNod(l.la)}` },
+      E('circle', { cx: f1(l.x), cy: f1(l.y), r: 10 }), ic('plus', l.x - 7, l.y - 7, 14))));
+    return E('svg', { xmlns: 'http://www.w3.org/2000/svg', class: `sc ${L.orient}${o.arata ? ' arata' : ''}`, viewBox: `0 0 ${f1(L.W)} ${f1(L.H)}`, width: f1(L.W * z), height: f1(L.H * z), role: 'img', 'aria-label': `Schema procesului ${o.titlu || o.model.titlu}` }, kids);
+  }
+
+  function nod(n, o, vert, lat, ic) {
+    const m = o.model;
+    const A = m.activitate || {};
+    const x0 = n.x - n.w / 2;
+    const y0 = n.y - n.h / 2;
+    const x1 = n.x + n.w / 2;
+    const a = n.ref ? A[n.ref] : null;
+    const sub = n.sub ? (m.subprocese || []).find((s) => s.id === n.sub) : null;
+    const fel = n.fel === 'activitate' ? ((a && a.fel_de_lucru) || 'asistat') : n.fel === 'subproces' ? ((A[sub && sub.activitati[0]] || {}).fel_de_lucru || 'asistat') : null;
+    const cls = ['nod', `n-${n.fel}`];
+    if (fel) cls.push(`fel-${fel}`);
+    if (o.ales === n.id) cls.push('ales');
+    // diferența (propunerea, „cum a fost”): ce apare, ce dispare, ce se schimbă
+    const dif = (o.dif && (o.dif[n.cheie] || (n.fel === 'subproces' && o.dif[`s:${n.sub}`]))) || null;
+    if (dif) cls.push(`dif-${dif}`);
+    // locul cazului (Zona de lucru): ce s-a făcut, unde e acum, ce s-a sărit
+    const laCaz = o.caz ? o.caz.noduri[n.id] || null : null;
+    if (laCaz) cls.push(`caz-${laCaz}`);
+    const k = [];
+    const etRol = (id) => { const r = o.ctx.rol(id); return r ? r.titlu : null; };
+    if (n.fel === 'activitate' || n.fel === 'subproces' || n.fel === 'faza') {
+      k.push(E('rect', { class: 'corp', x: f1(x0), y: f1(y0), width: n.w, height: n.h, rx: 12 }));
+      if (n.fel === 'subproces') k.push(E('rect', { class: 'corp2', x: f1(x0 + 4), y: f1(y0 + 4), width: n.w - 8, height: n.h - 8, rx: 9 }));
+      if (n.fel === 'faza') k.push(E('rect', { class: 'corp2 faza2', x: f1(x0 + 4), y: f1(y0 + 4), width: n.w - 8, height: n.h - 8, rx: 9 }));
+      k.push(ic(n.fel === 'subproces' ? 'git-branch' : n.fel === 'faza' ? 'list-checks' : (a && a.iconita) || FEL_IC[fel], x0 + 13, n.y - 9, 18));
+      const tw = n.w - 52;
+      let jos = null;
+      let josGol = false;
+      if (n.fel === 'subproces') { const r = sub && sub.responsabil && o.ctx.rol(sub.responsabil); jos = r ? `răspunde ${r.titulari.join(', ') || r.titlu}` : 'cine răspunde?'; josGol = !r; }
+      else if (n.fel === 'faza') jos = `fază · ${n.nr} ${n.nr === 1 ? 'activitate' : 'activități'}`;
+      else if (vert) { const r = a && a.rol && etRol(a.rol); jos = r || 'fără rol'; josGol = !r; }
+      const linii = rupe(lat, n.titlu, FT, tw, jos ? 2 : 3);
+      const lh = 18.5;
+      const tot = linii.length * lh + (jos ? 16 : 0);
+      k.push(textLinii(linii, x0 + 40, n.y - tot / 2 + (linii.length * lh) / 2, lh, 'tt'));
+      if (jos) k.push(E('text', { class: `ts${josGol ? ' gol' : ''}`, x: f1(x0 + 40), y: f1(n.y + tot / 2 - 7), 'dominant-baseline': 'central' }, scurt(jos, 26)));
+      if (a && a.asteapta) k.push(E('g', { class: 'asteapta' }, ic('hourglass', x1 - 20, n.y + n.h / 2 - 20, 13)));
+    } else if (n.fel === 'decizie') {
+      k.push(E('polygon', { class: 'corp', points: `${f1(n.x)},${f1(y0)} ${f1(x1)},${f1(n.y)} ${f1(n.x)},${f1(y0 + n.h)} ${f1(x0)},${f1(n.y)}` }));
+      k.push(textLinii(rupe(lat, n.titlu, FD, n.w * 0.6, 3), n.x, n.y, 15.5, 'tt', 'middle'));
+    } else if (n.fel === 'start' || n.fel === 'sfarsit') {
+      k.push(E('circle', { class: 'corp', cx: f1(n.x), cy: f1(n.y), r: 17 }));
+      if (n.fel === 'sfarsit') k.push(E('circle', { class: 'miez', cx: f1(n.x), cy: f1(n.y), r: 8 }));
+      const cl = n.fel === 'sfarsit' ? 'ts tare' : 'ts';
+      if (vert) k.push(textLinii(rupe(lat, n.titlu, FS13, n.w / 2 + 40, 2), n.x + 26, n.y, 16, cl));
+      else { const l = rupe(lat, n.titlu, FS13, n.w + 18, 3); k.push(textLinii(l, n.x, n.y + 30 + (l.length - 1) * 8, 16, cl, 'middle')); }
+    } else if (n.fel === 'pierdut') {
+      k.push(E('rect', { class: 'corp', x: f1(x0), y: f1(y0), width: n.w, height: n.h, rx: 10 }));
+      k.push(textLinii(rupe(lat, n.titlu, FT, n.w - 16, 2), n.x, n.y, 17, 'tt', 'middle'));
+    } else if (n.fel === 'proces') {
+      k.push(E('rect', { class: 'corp', x: f1(x0), y: f1(y0), width: n.w, height: n.h, rx: 12 }));
+      k.push(ic('external-link', x0 + 13, n.y - 9, 18));
+      k.push(E('text', { class: 'ts', x: f1(x0 + 40), y: f1(n.y - 10), 'dominant-baseline': 'central' }, 'procesul'));
+      k.push(E('text', { class: 'tt', x: f1(x0 + 40), y: f1(n.y + 10), 'dominant-baseline': 'central' }, scurt(n.titlu, 18)));
+    }
+    // semnele: „nou”/„schimbat”/„scos”, „?” (golurile care opresc lucrul și ce a ghicit agentul), observațiile deschise
+    const marca = dif ? { fel: { apare: 'nou', dispare: 'scos', schimbat: 'schimbat' }[dif], dif: true } : o.marci && o.marci[n.cheie];
+    const G = [...golPe(o.G, n.cheie), ...(n.primulDin ? golPe(o.G, `s:${n.primulDin}`) : [])];
+    let dreapta = x1 - 4;
+    if (G.length) {
+      k.push(E('g', { class: 'gol-semn', 'data-gol': n.cheie }, E('circle', { cx: f1(x1 - 4), cy: f1(y0 + 2), r: 12 }), E('text', { x: f1(x1 - 4), y: f1(y0 + 2.5), 'text-anchor': 'middle', 'dominant-baseline': 'central' }, '?')));
+      dreapta = x1 - 22;
+    }
+    if (marca) {
+      const w = lat(marca.fel, '650 11.5px Inter') + 16;
+      k.push(E('g', { class: `pastila ${marca.fel}`, ...(marca.dif ? {} : { 'data-marca': n.cheie }) }, E('rect', { x: f1(dreapta - w), y: f1(y0 - 9), width: f1(w), height: 20, rx: 10 }), E('text', { x: f1(dreapta - w / 2), y: f1(y0 + 1.5), 'text-anchor': 'middle', 'dominant-baseline': 'central' }, marca.fel)));
+    }
+    const nObs = n.fel === 'activitate' ? (o.obs && o.obs[n.ref]) || 0 : 0;
+    if (nObs) k.push(E('g', { class: 'obs-semn', 'data-obs': n.ref }, E('circle', { cx: f1(x0 + 2), cy: f1(y0 + 2), r: 11 }), E('text', { x: f1(x0 + 2), y: f1(y0 + 2.5), 'text-anchor': 'middle', 'dominant-baseline': 'central' }, String(nObs))));
+    const cutie = ['activitate', 'subproces', 'faza', 'pierdut', 'proces'].includes(n.fel);
+    if (laCaz === 'gata' && cutie) k.push(E('g', { class: 'facut' }, E('circle', { cx: f1(x0 + 2), cy: f1(y0 + 2), r: 11 }), ic('check', x0 - 5, y0 - 5, 14)));
+    if (laCaz === 'acum') {
+      const t = 'aici e cazul';
+      const w = lat(t, '700 11.5px Inter') + 16;
+      const xa = cutie ? x0 + 8 : n.x - w / 2;
+      const ya = cutie ? y0 - 22 : n.y - 17 - 26;
+      k.push(E('g', { class: 'aici' }, E('rect', { x: f1(xa), y: f1(ya), width: f1(w), height: 20, rx: 10 }), E('text', { x: f1(xa + w / 2), y: f1(ya + 10.5), 'text-anchor': 'middle', 'dominant-baseline': 'central' }, t)));
+    }
+    if (n.primulDin) {
+      const rs = sub && sub.responsabil && o.ctx.rol(sub.responsabil);
+      const t = `${(sub && (sub.titlu || sub.cand)) || n.sub} · ${rs ? `răspunde ${rs.titulari.join(', ') || rs.titlu}` : 'cine răspunde?'}`;
+      const w = lat(t, '600 12px Inter') + 28;
+      const ys = y0 - (laCaz === 'acum' ? 46 : marca || G.length ? 36 : 25);
+      k.push(E('g', { class: 'eticheta-sub', 'data-sub': n.primulDin, tabindex: '0', role: 'button', 'aria-label': `Strânge subprocesul ${t}` }, E('rect', { x: f1(x0), y: f1(ys), width: f1(w), height: 20, rx: 10 }), ic('chevron-down', x0 + 6, ys + 3, 14), E('text', { x: f1(x0 + 22), y: f1(ys + 10.5), 'dominant-baseline': 'central' }, t)));
+    }
+    return E('g', { class: cls.join(' '), 'data-nod': n.id, tabindex: '0', role: 'button', 'aria-label': n.titlu }, k);
+  }
+
+  // Stilul desenului (din machetă), cu variabilele temei: pe pagină, culorile temei de acum (lumină sau întuneric); la
+  // scoaterea ca imagine, paleta luminoasă (`CULORI`), pe fond alb, ca imaginea să arate la fel oricui.
+  const STIL = `
+.sc { font-family: Inter, "Segoe UI", system-ui, sans-serif; }
+.sc .banda { fill: var(--foaie); } .sc .banda.alt { fill: var(--fond); } .sc .banda.afara { fill: var(--zona); }
+.sc .hotar { stroke: var(--linie); stroke-width: 1; }
+.sc .cap-fond { fill: var(--zona); } .sc .cap-fond.afara { fill: var(--zona-tare); }
+.sc .t1 { font-size: 15px; font-weight: 650; fill: var(--text); } .sc .t2 { font-size: 13.5px; fill: var(--text2); } .sc .t3 { font-size: 13px; font-weight: 550; fill: var(--agent); }
+.sc .m { fill: none; stroke: var(--sageata); stroke-width: 1.6; stroke-linejoin: round; } .sc .m.punctat { stroke-dasharray: 5 4; }
+.sc .vf { fill: var(--sageata); }
+.sc .nod { cursor: pointer; outline: none; }
+.sc .corp { fill: var(--foaie); stroke: var(--linie-tare); stroke-width: 1.3; } .sc .corp2 { fill: none; stroke: var(--linie-tare); stroke-width: 1.2; }
+.sc .fel-asistat .corp { fill: var(--asistat-fond); stroke: var(--asistat-linie); } .sc .fel-asistat .corp2 { stroke: var(--asistat-linie); }
+.sc .fel-autonom .corp { fill: var(--agent-fond); stroke: var(--agent-linie); } .sc .fel-autonom .corp2 { stroke: var(--agent-linie); }
+.sc .n-faza .corp { fill: var(--zona); stroke: var(--text2); stroke-width: 1.4; } .sc .faza2 { stroke: var(--text2); stroke-dasharray: 4 3; }
+.sc .ic { color: var(--sters); } .sc .fel-asistat .ic { color: var(--asistat); } .sc .fel-autonom .ic { color: var(--agent); }
+.sc .tt { font-size: 15px; font-weight: 600; fill: var(--text); }
+.sc .ts { font-size: 12.5px; fill: var(--sters); } .sc .ts.gol { fill: var(--atentie); font-weight: 600; }
+.sc .n-decizie .corp { fill: var(--foaie); stroke: var(--text2); stroke-width: 1.4; } .sc .n-decizie .tt { font-size: 13px; }
+.sc .n-start .corp { fill: var(--accent-fond); stroke: var(--accent); stroke-width: 2; }
+.sc .n-sfarsit .corp { fill: var(--foaie); stroke: var(--text); stroke-width: 3; } .sc .miez { fill: var(--text); }
+.sc .n-start .ts, .sc .n-sfarsit .ts { font-size: 13px; fill: var(--text2); } .sc .n-sfarsit .ts.tare { font-weight: 650; fill: var(--text); }
+.sc .n-pierdut .corp { fill: var(--rau-fond); stroke: var(--rau-linie); } .sc .n-pierdut .tt { fill: var(--rau); font-size: 13.5px; }
+.sc .n-proces .corp { fill: var(--foaie); stroke: var(--text2); stroke-width: 1.4; stroke-dasharray: 6 3; } .sc .n-proces .ic { color: var(--accent); }
+.sc .nod:hover .corp, .sc .nod:focus-visible .corp { stroke: var(--accent); }
+.sc .nod.ales .corp { stroke: var(--accent); stroke-width: 2.8; }
+.sc .pastila { cursor: pointer; } .sc .pastila rect { fill: var(--bun); } .sc .pastila.schimbat rect { fill: var(--atentie-semn); }
+.sc .pastila text { font-size: 11.5px; font-weight: 650; fill: var(--pe-semn); }
+.sc .gol-semn { cursor: pointer; } .sc .gol-semn circle { fill: var(--atentie-semn); stroke: var(--foaie); stroke-width: 2; } .sc .gol-semn text { font-size: 13px; font-weight: 750; fill: var(--pe-semn); }
+.sc .obs-semn { cursor: pointer; } .sc .obs-semn circle { fill: var(--rau); stroke: var(--foaie); stroke-width: 2; } .sc .obs-semn text { font-size: 11.5px; font-weight: 700; fill: var(--pe-semn); }
+.sc .et rect { fill: var(--foaie); stroke: var(--linie-tare); } .sc .et text { font-size: 12px; font-weight: 600; fill: var(--text2); }
+.sc .eticheta-sub { cursor: pointer; } .sc .eticheta-sub rect { fill: var(--text2); } .sc .eticheta-sub text { font-size: 12px; font-weight: 600; fill: var(--foaie); } .sc .eticheta-sub .ic { color: var(--foaie); }
+.sc .faza-acolada { cursor: pointer; } .sc .acolada { fill: none; stroke: var(--text2); stroke-width: 1.4; }
+.sc .faza-et { fill: var(--zona-tare); stroke: var(--linie-tare); } .sc .faza-t { font-size: 12.5px; font-weight: 650; fill: var(--text); } .sc .faza-acolada .ic { color: var(--text2); }
+.sc .asteapta .ic { color: var(--sters); }
+.sc .vf.bun { fill: var(--bun); } .sc .vf.rau { fill: var(--rau); }
+.sc .m.dif-apare { stroke: var(--bun); stroke-width: 2.4; } .sc .m.dif-dispare { stroke: var(--rau); stroke-dasharray: 6 4; stroke-width: 1.8; }
+.sc .m.ales { stroke: var(--accent); stroke-width: 3; }
+.sc .m-loc { fill: none; stroke: transparent; stroke-width: 14; cursor: pointer; pointer-events: stroke; } .sc .m-loc:hover { stroke: var(--accent-fond); }
+.sc .nod.dif-apare .corp { stroke: var(--bun); stroke-width: 2.8; } .sc .nod.dif-schimbat .corp { stroke: var(--atentie-semn); stroke-width: 2.6; }
+.sc .nod.dif-dispare { opacity: .75; } .sc .nod.dif-dispare .corp { stroke: var(--rau); stroke-dasharray: 6 4; fill: var(--foaie); } .sc .nod.dif-dispare .tt { text-decoration: line-through; fill: var(--sters); }
+.sc .pastila.scos rect { fill: var(--rau); }
+.sc .et.dif-apare rect { stroke: var(--bun); } .sc .et.dif-apare text { fill: var(--bun); } .sc .et.dif-dispare text { fill: var(--rau); text-decoration: line-through; }
+.sc .maner { cursor: pointer; opacity: .55; } .sc .maner circle { fill: var(--foaie); stroke: var(--accent); stroke-width: 1.6; } .sc .maner .ic { color: var(--accent); }
+.sc .maner:hover, .sc .maner:focus-visible, .sc .maner.ales { opacity: 1; } .sc .maner.ales circle { fill: var(--accent); } .sc .maner.ales .ic { color: var(--foaie); }
+.sc .m.parcurs { stroke: var(--bun); stroke-width: 3; }
+.sc .nod.caz-gata .corp { stroke: var(--bun); stroke-width: 2.2; }
+.sc .nod.caz-acum .corp { stroke: var(--atentie-semn); stroke-width: 3.2; }
+.sc .nod.caz-sarit { opacity: .5; }
+.sc .facut circle { fill: var(--bun); stroke: var(--foaie); stroke-width: 2; } .sc .facut .ic { color: var(--pe-semn); }
+.sc .aici rect { fill: var(--atentie-semn); } .sc .aici text { font-size: 11.5px; font-weight: 700; fill: var(--pe-semn); }
+`;
+  const CULORI = {
+    fond: '#f6f6f2', foaie: '#ffffff', zona: '#f0f0ea', 'zona-tare': '#e7e7e0', text: '#191d1b', text2: '#3d4541', sters: '#636b67', linie: '#e4e4dd', 'linie-tare': '#d0d1c8',
+    accent: '#17654f', 'accent-fond': '#e4f1eb', 'accent-linie': '#b9dccb', asistat: '#17654f', 'asistat-fond': '#e4f1eb', 'asistat-linie': '#b9dccb', atentie: '#925400', 'atentie-semn': '#c27a10', bun: '#1d6b40', rau: '#b23a30', 'rau-fond': '#fbecea', 'rau-linie': '#efc6c1',
+    agent: '#6646ad', 'agent-fond': '#f0ebfa', 'agent-linie': '#d5c9f0', sageata: '#7d8681', 'pe-semn': '#ffffff',
+  };
+  const stilDeScos = () => STIL.replace(/var\(--([a-z0-9-]+)\)/g, (_, v) => CULORI[v] || '#000000');
+
+  // ---------- 5. Arborele, ca text SVG și ca amprentă ----------
+
+  const escXml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function text(nodul) {
+    if (typeof nodul === 'string') return escXml(nodul);
+    const a = Object.keys(nodul.a).map((k) => ` ${k}="${escXml(nodul.a[k])}"`).join('');
+    return `<${nodul.t}${a}>${nodul.k.map(text).join('')}</${nodul.t}>`;
+  }
+  function amprenta(s) { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h.toString(16); }
+
+  // ---------- 6. Harta proceselor: așezată și desenată cu aceleași funcții ----------
+  // Procesele unui macroproces sunt cutiile, într-o singură bandă; o trimitere (sfârșitul cu „proces”, o ieșire spre
+  // alt proces) e săgeata dintre ele. Fără început și sfârșit: harta nu e un proces. Întoarce { g, model }.
+  function hartaGraf(idx, procese, titlu) {
+    const A = {};
+    const ids = procese.map((p) => p.id);
+    const trimite = {};
+    procese.forEach((p) => {
+      const rez = (p.campuri.sfarsituri || []).find((s) => s.fel === 'rezultat');
+      const spre = [rez && rez.proces, ...idx.copii(p.cheie, 'activitate').flatMap((a) => ((a.campuri.decizie || {}).iesiri || []).map((e) => e.proces))].filter(Boolean).map(idDin);
+      trimite[p.id] = [...new Set(spre)].filter((x) => x !== p.id);
+      A[p.id] = { titlu: p.titlu, rol: null, fel_de_lucru: 'asistat', iconita: 'workflow', cheie: p.cheie };
+    });
+    // ordinea: întâi cele la care nu trimite nimeni, apoi, după fiecare, cele la care trimite (lanțul stă alăturat)
+    const ordonate = [];
+    const pune = (id) => { if (ordonate.includes(id) || !ids.includes(id)) return; ordonate.push(id); trimite[id].forEach(pune); };
+    ids.filter((id) => !ids.some((x) => trimite[x].includes(id))).forEach(pune);
+    ids.forEach(pune);
+    const N = {};
+    const noduri = ordonate.map((id) => (N[`a:${id}`] = { id: `a:${id}`, cheie: `a:${id}`, fel: 'activitate', ref: id, banda: 'tot', titlu: A[id].titlu, principal: true, proces: id }));
+    const muchii = [];
+    ordonate.forEach((id, i) => trimite[id].filter((x) => ordonate.includes(x)).forEach((x) => {
+      const j = ordonate.indexOf(x);
+      muchii.push({ de: `a:${id}`, la: `a:${x}`, principal: j === i + 1, plecare: j !== i + 1 });
+    }));
+    const g = { noduri, muchii, ramuri: [], jos: [], P: noduri.map((n) => n.id), benzi: [{ id: 'tot', titlu: '' }], N, faze: [] };
+    return { g, model: { id: 'harta', titlu, activitati: ordonate, subprocese: [], sfarsituri: [], faze: [], din_afara: [], activitate: A, goluri: [] } };
+  }
+
+  return { modelDin, contextDin, grafDin, aseaza, deseneaza, text, amprenta, estimare, rupe, hartaGraf, golPe, STIL, CULORI, stilDeScos, DIM, K, diferenta, grafCuDif, cazPeGraf, loculCazului };
+}));

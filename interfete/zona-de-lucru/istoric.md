@@ -1,0 +1,25 @@
+# Istoricul Zonei de lucru
+
+## 1.5.0, 18 nov. 2026
+
+Proba cap-coadă pe SalesONE (raportul 36a), pe contractul 1.7. Omul care lucrează doar în Zona de lucru (`aplicatie: zona-de-lucru`, Luciana și Oana) nu mai vede comutatorul spre founderOS și nici „Vezi în founderOS”. Din piesele comune: bifele la rând fără „conflict” cu tine însuți; la „Gata” pe o activitate dintr-un subproces, pagina spune unde merge cazul (înainte: „E ultima activitate”); schema cazului se derulează la noul loc după o mutare.
+
+## 1.4.0, 17 nov. 2026
+
+În ton cu aplicația founderOS, ca două programe din aceeași suită (raportul 35a). Aceeași ramă: meniul în stânga, mereu vizibil (la telefon, o bară sus cu capitolele pe un rând), organizația sus, căutarea, omul jos cu setările lui și agentul personal; capitolele Zonei: „Taskurile mele” și „Procesele”. Aceleași piese, din aceleași fișiere: `comun.css`, `comun.js`, `schema.js`, `schema-vedere.js`, `logica.js`, `iconite.js`, fonturile și licențele sunt copia întocmai a celor din interfața de bază (`node interfata.js comune`; testul `teste/comune.test.js` prinde depărtarea și la `pachet.js verifica`). Aici rămân doar numele, culoarea indigo și piesele Zonei (taskul, comentariile, fișierele, drumul cazului). Comutatorul dintre cele două aplicații, sus, în același loc ca în founderOS. Schema procesului, aceeași ca în founderOS, doar de citit, pe pagina procesului și a cazului („Listă” sau „Schemă”, alegerea omului din `vedere_proces`): la caz, cu locul lui („aici e cazul”), ce s-a făcut și drumul parcurs; clic pe cutie: pașii și procedura; „Vezi în founderOS” în loc de orice schimbare. Aceleași cuvinte: felul de lucru („manual”, „cu agentul”, „singur”), cine face cu omul întâi și butonul de ajutor „Lucrează cu agentul Uhura (agentul rolului Manager de cont)”.
+
+## 1.3.0, 17 nov. 2026
+
+Pe contractul 1.6 (raportul 34a): butonul de ajutor spune numele agentului întâi, ca în aplicația founderOS: „Cere ajutor lui Uhura (agentul rolului Manager de cont)”, „Cere ajutor lui Janice Rand (agentul tău personal)”. Un caz trimis la un proces din alt sistem de lucru arată, și după închidere, unde continuă: procesul, sistemul și adresa de acum (`continuaIn`), nu doar mesajul de la „Gata”.
+
+## 1.2.0, 17 nov. 2026
+
+Pe contractul 1.5 (schema procesului, raportul 33a): la „Gata”, taskul unei activități cu decizie arată întrebarea deciziei și ieșirile ei ca butoane; ieșirea aleasă duce cazul mai departe, la un subproces, la un sfârșit („Client pierdut”) sau la alt proces, iar pagina spune unde a ajuns cazul (și, la un proces din alt sistem de lucru, unde se lucrează). Drumul cazului arată sfârșitul la care a ajuns și cazul în care a fost trimis. Cine face se spune cu omul întâi: „Andreea, Cristina, cu agentul Uhura (agentul rolului Manager de cont)”.
+
+## 1.1.0, 17 nov. 2026
+
+Finisajele cerute de Liviu (raportul 32a): cine face, cu rolul în față; „Cere ajutor agentului rolului: …”; agentul personal al omului, lângă el și pe ce e al lui (un task fără rol, o observație de scris); „Ale rolului tău, la colegi”, cu „Îl iau eu”, la un rol cu mai mulți titulari; felul elementului, mic și gri; subprocesul cu numele lui, nu cu id-ul; după „Închide taskul”, pagina cazului se deschide sus.
+
+## 1.0.0, 17 nov. 2026
+
+Prima versiune, pe contractul 1.4 (tranșa A), după macheta `lucru/machete/e-zona-de-lucru.html`: pornită din interfața de bază 1.3.0, fără capitolele de model, de creștere și de jurnal. Taskurile mele din cazuri, taskul cu checklistul din model și „Cum se face”, „Gata” cu rezultat și ramura aleasă, ajutorul agentului, comentariile, fișierele cazului, procesele cu cazurile lor, deschiderea unui caz, drumul cazului și „Scrie o observație”. Din interfața de bază au rămas conflictul de versiune, recitirea la 30 de secunde, sesiunea rolului și butonul „copiază”. Aspectul (raportul 28a): fontul Inter și iconițele Lucide, copiate în pagină (fisa.md); bara indigo cu semnul, numele, capitolele și omul de la calculator; rândurile pe o foaie, drumul cazului cu pașii bifați, pastile, avatare cu nuanțe, stări goale; lumină și întuneric.

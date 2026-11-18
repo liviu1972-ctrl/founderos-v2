@@ -62,8 +62,9 @@ test('serverul: pagina interfeței de bază, cu cheia ca meta și CSP doar „se
   assert.strictEqual(pagina.headers.get('cache-control'), 'no-store');
   const i = await f.cere('/contract/instantaneu');
   assert.strictEqual(i.cod, 200);
-  assert.strictEqual(i.json.contract, '1.3');
-  assert.deepStrictEqual(i.json.om, { id: 'liviu', nume: 'Liviu' });
+  assert.strictEqual(i.json.contract, '1.7');
+  // 1.4 (17 nov.): și agentul personal al omului, din locul lui personal
+  assert.deepStrictEqual(i.json.om, { id: 'liviu', nume: 'Liviu', primaPagina: 'cerere', vedereProces: 'lista', agentPersonal: { rol: 'personal-asistent', personaj: 'Asistentul', functie: 'Asistent personal' }, aplicatie: 'founderos' });
   assert.ok((await f.cere('/contract/operatii')).json.some((o) => o.nume === 'task.creeaza'));
   assert.strictEqual((await fetch(f.url + 'contract/instantaneu')).status, 403, 'fără cheie');
   assert.strictEqual((await fetch(f.url + 'contract/instantaneu', { headers: { 'x-cheie': 'a'.repeat(64) } })).status, 403, 'cheie greșită');
@@ -110,8 +111,8 @@ test('omul de la calculator: cel din membri.yaml, cu numele lui; serverul îl sp
   const { loc } = organizatie();
   const f = await pornit(t, loc);
   const d = await f.cere('/server/despre');
-  assert.deepStrictEqual(d.json.om, { id: 'liviu', nume: 'Liviu' });
-  assert.deepStrictEqual(d.json.interfata, { id: 'baza', nume: 'Interfața de bază', versiune: I.citeste(I.DIR_BAZA).versiune, dinProgram: true });
+  assert.deepStrictEqual(d.json.om, { id: 'liviu', nume: 'Liviu', primaPagina: 'cerere', vedereProces: 'lista', agentPersonal: { rol: 'personal-asistent', personaj: 'Asistentul', functie: 'Asistent personal' }, aplicatie: 'founderos' });
+  assert.deepStrictEqual(d.json.interfata, { id: 'baza', nume: 'founderOS', versiune: I.citeste(I.DIR_BAZA).versiune, dinProgram: true });
   assert.strictEqual(d.json.comandaChat, `cd "${fs.realpathSync(loc)}"; claude`);
 });
 
@@ -222,14 +223,14 @@ test('o interfață nouă, pornind de la cea de bază: scheletul locului, pagina
   const r = P.nou(loc, 'tabla', { fel: 'interfata', nume: 'Tabla', deLa: 'baza' });
   assert.ok(r.fisiere.includes('pagina/index.html') && r.fisiere.includes('teste/logica.test.js') && r.fisiere.includes('fisa.md'));
   assert.match(fs.readFileSync(path.join(r.dir, 'fisa.md'), 'utf8'), /Pornită de la „baza” \d+\.\d+\.\d+/);
-  assert.match(fs.readFileSync(path.join(r.dir, 'pachet.yaml'), 'utf8'), /contract: "1\.3"/);
+  assert.match(fs.readFileSync(path.join(r.dir, 'pachet.yaml'), 'utf8'), /contract: "1\.7"/);
   const pb = P.verifica(r.dir);
   assert.ok(pb.some((x) => /^pachet\.yaml: \[de completat/.test(x)) && pb.some((x) => /^fisa\.md: \[de completat/.test(x)), pb.join('\n'));
   assert.throws(() => P.nou(loc, 'alta', { fel: 'interfata', deLa: 'nu-exista' }), /nu e în/);
   assert.throws(() => P.nou(loc, 'tabla', { fel: 'interfata' }), /există deja/);
 });
 
-test('verifica: doar serverul contractului, fără rețea, fără date ținute, fără fișiere scrise, fără npm, cu teste care trec', () => {
+test('verifica: doar serverul contractului, fără rețea, fără date ținute, fără fișiere scrise, nimic de instalat la client, cu teste care trec', () => {
   const loc = locPachete();
   const { dir } = P.nou(loc, 'rea', { fel: 'interfata', nume: 'Rea' });
   const pune = (rel, text) => scrie(dir, { [rel]: text });
@@ -245,7 +246,8 @@ test('verifica: doar serverul contractului, fără rețea, fără date ținute, 
     'pagina/f.js': ["fetch('/api/altceva')", 'altceva decât serverul contractului'],
     'pagina/g.js': ["new WebSocket('/x')", 'legătură'],
     'pagina/h.exe': ['MZ', 'nu e un fișier de pagină'],
-    'package.json': ['{}', 'dependențe npm'],
+    'package.json': ['{}', 'nimic de instalat la client'],
+    'pagina/node_modules/x/index.js': ['module.exports = 1;', 'nimic de instalat la client'],
     'server.js': ["'use strict';", 'cod în afara paginii'],
   };
   for (const [rel, [text]] of Object.entries(rele)) pune(rel, text);
@@ -257,8 +259,37 @@ test('verifica: doar serverul contractului, fără rețea, fără date ținute, 
   assert.ok(P.verifica(dir).some((x) => /^teste\/: testele nu trec/.test(x)));
   fs.rmSync(path.join(dir, 'teste'), { recursive: true });
   assert.ok(P.verifica(dir).some((x) => /^teste\/: nu are niciun test/.test(x)));
-  pune('pachet.yaml', fs.readFileSync(path.join(dir, 'pachet.yaml'), 'utf8').replace('contract: "1.3"', 'contract: "2.0"'));
-  assert.ok(P.verifica(dir, { instalare: false }).some((x) => /cere contractul 2\.0, iar programul are 1\.3/.test(x)));
+  pune('pachet.yaml', fs.readFileSync(path.join(dir, 'pachet.yaml'), 'utf8').replace('contract: "1.7"', 'contract: "2.0"'));
+  assert.ok(P.verifica(dir, { instalare: false }).some((x) => /cere contractul 2\.0, iar programul are 1\.7/.test(x)));
+});
+
+test('§18, nimic de instalat la client: o interfață compilată la sursa ei ține sursele și lock-ul în `sursa/`; `pagina/` rămâne fără adrese din afară; instalarea nu duce `sursa/` în organizație', () => {
+  const loc = locPachete();
+  const { dir } = P.nou(loc, 'bogata', { fel: 'interfata', nume: 'Bogată' });
+  const pune = (rel, text) => scrie(dir, { [rel]: text });
+  pune('pachet.yaml', fs.readFileSync(path.join(dir, 'pachet.yaml'), 'utf8').replace(/\[de completat[^\]]*\]/, 'Probă.'));
+  pune('fisa.md', fs.readFileSync(path.join(dir, 'fisa.md'), 'utf8').replace(/\[de completat[^\]]*\]/g, 'x'));
+  // sursele, uneltele de compilare și lock-ul, la autor; bibliotecile instalate acolo nu se citesc
+  pune('sursa/package.json', '{ "private": true, "devDependencies": { "vite": "5.4.0" } }');
+  pune('sursa/src/main.jsx', "import React from 'react';\nexport const App = () => fetch('https://exemplu.ro/api');\n");
+  pune('sursa/vite.config.js', "module.exports = { build: { outDir: '../pagina' } };\n");
+  pune('sursa/node_modules/react/index.js', "fetch('https://exemplu.ro/x');\n");
+  let pb = P.verifica(dir, { instalare: false });
+  assert.ok(pb.some((x) => x.startsWith('sursa/package.json: ') && /lock/.test(x)), `fără lock: refuzat\n${pb.join('\n')}`);
+  pune('sursa/package-lock.json', '{ "lockfileVersion": 3, "packages": { "": {} } }');
+  pb = P.verifica(dir, { instalare: false });
+  assert.deepStrictEqual(pb, [], 'cu lock, sursele trec; node_modules de la sursă nu e citit');
+  // pagina compilată rămâne fără nicio adresă din afară
+  pune('pagina/assets/index-abc.js', "import('https://cdn.exemplu.ro/react.js');\n");
+  pb = P.verifica(dir, { instalare: false });
+  assert.ok(pb.some((x) => x.startsWith('pagina/assets/index-abc.js: ') && /adresă din afară/.test(x)), pb.join('\n'));
+  fs.rmSync(path.join(dir, 'pagina/assets'), { recursive: true });
+  // publicată și instalată: în organizație ajunge pagina, nu sursele
+  assert.strictEqual(P.publica(dir).tag, 'bogata-0.1.0');
+  const org = organizatie().loc;
+  I.instaleaza({ pachet: dir, loc: org, azi: '2026-11-17' });
+  assert.ok(fs.existsSync(path.join(org, 'interfata', 'pagina', 'index.html')));
+  assert.ok(!fs.existsSync(path.join(org, 'interfata', 'sursa')), 'sursa/ rămâne la autor');
 });
 
 test('publicată, instalată într-o organizație și declarată în loc.yaml; serverul o servește; scoasă, revine cea de bază', async (t) => {

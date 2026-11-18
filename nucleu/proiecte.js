@@ -196,7 +196,8 @@ function schimbaProiect(loc, id, input = {}, A) {
     if ('responsabil' in input) d.responsabil = cereActor(input.responsabil, 'responsabil');
     if ('inceput' in input) d.inceput = cereData(input.inceput, 'inceput');
     if ('conditii_finalizare' in input) d.conditii_finalizare = textSau(input.conditii_finalizare);
-    if ('etape' in input) d.etape = cereEtape(input.etape);
+    // etapele date ca id-uri își păstrează titlul scris (contractul 1.4)
+    if ('etape' in input) d.etape = cereEtape(input.etape).map((e) => etapaScrisa({ id: e, titlu: (vechi.titluriEtape || {})[e] || e }));
     if ('stare' in input) d.stare = cereStare(input.stare, model.STARI_PROIECT);
     if ('stare' in input || 'decizie' in input) {
       d.stare = d.stare || vechi.stare;
@@ -271,4 +272,100 @@ function schimbaLivrabil(loc, proiectId, id, input = {}, A) {
   });
 }
 
-module.exports = { creeazaProiect, schimbaProiect, creeazaLivrabil, schimbaLivrabil, esteData, actor, cereId, azi, ACTOR, INCHISE };
+// ---------- Strategia (contractul 1.4) ----------
+// `crestere/strategii/<id>.md`: `id`, `titlu`, `versiune`; corpul e descrierea (§7). Până la 1.4 o scria omul de mână;
+// un fișier fără versiune e la versiunea 1 și o primește la prima schimbare.
+
+const ORDINE_STRATEGIE = ['id', 'versiune', 'titlu', 'creat_de', 'creat_la', 'modificat_de', 'modificat_la'];
+
+function creeazaStrategie(loc, input = {}, A) {
+  const a = actor(A);
+  faraStraine(input, ['titlu', 'descriere'], true);
+  const titlu = cereTitlu(input.titlu, 'Strategia');
+  const id = cereId(input.id, titlu);
+  return subLacat(lacatul(loc), () => {
+    if (fs.existsSync(path.join(loc, cale.strategie(id)))) throw eroare('conflict', `Există deja strategia „${id}”.`);
+    antet.scrie(loc, cale.strategie(id), { id, versiune: 1, titlu, creat_de: a.de, creat_la: moment() }, String(input.descriere || '').trim(), { ordine: ORDINE_STRATEGIE });
+    return strategia(loc, id);
+  });
+}
+
+function schimbaStrategie(loc, id, input = {}, A) {
+  const a = actor(A);
+  const { versiune, ...rest } = input;
+  input = rest;
+  faraStraine(input, ['titlu', 'descriere'], false);
+  return subLacat(lacatul(loc), () => {
+    const vechi = strategia(loc, id);
+    const { date, corp } = antet.citeste(loc, cale.strategie(vechi.id));
+    const v = cereVersiunea({ versiune }, date, `strategie:${vechi.id}`);
+    const d = { ...date, id: vechi.id };
+    if ('titlu' in input) d.titlu = cereTitlu(input.titlu, 'Strategia');
+    const corpNou = 'descriere' in input ? String(input.descriere == null ? '' : input.descriere).trim() : corp;
+    const scris = (x, c) => antet.compune(x, c, { ordine: ORDINE_STRATEGIE });
+    if (scris(d, corpNou) === scris({ ...date, id: vechi.id }, corp)) return vechi;
+    Object.assign(d, { versiune: v + 1, modificat_de: a.de, modificat_la: moment() });
+    antet.scrie(loc, cale.strategie(vechi.id), d, corpNou, { ordine: ORDINE_STRATEGIE });
+    return strategia(loc, vechi.id);
+  });
+}
+
+function strategia(loc, id) {
+  const s = ID.test(String(id)) ? model.strategii(loc).find((x) => x.id === id) : null;
+  if (!s) throw eroare('lipsa', `Nu există strategia „${id}”.`);
+  return s;
+}
+
+// ---------- Etapa (contractul 1.4) ----------
+// Etapele stau în `etape:` al proiectului, în ordine (§7). O etapă cu titlu se scrie `{ id, titlu }`; una scrisă doar
+// cu id-ul (de mână, înainte de 1.4) rămâne așa până i se schimbă titlul. Schimbarea unei etape e o schimbare a
+// proiectului: crește versiunea lui.
+
+const etapaScrisa = (e) => (e.titlu && e.titlu !== e.id ? { id: e.id, titlu: e.titlu } : e.id);
+
+function scrieEtapele(loc, proiectId, versiune, A, schimba) {
+  const a = actor(A);
+  return subLacat(lacatul(loc), () => {
+    const p = model.proiect(loc, proiectId);
+    const { date, corp } = antet.citeste(loc, cale.proiect(p.id));
+    const v = cereVersiunea({ versiune }, date, `proiect:${p.id}`);
+    const etape = p.etape.map((id) => ({ id, titlu: (p.titluriEtape || {})[id] || id }));
+    const ales = schimba(etape, p);
+    const d = { ...date, tip: 'proiect', id: p.id, etape: etape.map(etapaScrisa), versiune: v + 1, modificat_de: a.de, modificat_la: moment() };
+    antet.scrie(loc, cale.proiect(p.id), d, corp, { ordine: ORDINE_PROIECT });
+    return { proiect: p.id, etapa: ales };
+  });
+}
+
+// input: { titlu, id? }; la sfârșitul etapelor. Un proiect închis nu primește etape noi.
+function adaugaEtapa(loc, proiectId, input = {}, A) {
+  const { versiune, ...rest } = input;
+  faraStraine(rest, ['titlu'], true);
+  const titlu = cereTitlu(rest.titlu, 'Etapa');
+  const id = cereId(rest.id, titlu);
+  return scrieEtapele(loc, proiectId, versiune, A, (etape, p) => {
+    if (INCHISE.includes(p.stare)) throw eroare('validare', `Proiectul „${p.id}” e închis (${p.stare}); nu primește etape noi.`);
+    if (etape.some((e) => e.id === id)) throw Object.assign(eroare('conflict', `Proiectul „${p.id}” are deja etapa „${id}”.`), { cheie: `etapa:${p.id}/${id}`, camp: 'id' });
+    etape.push({ id, titlu });
+    return id;
+  });
+}
+
+// input: { titlu?, ordine? (1 = prima) }. Id-ul etapei rămâne: livrabilele trimit la el.
+function schimbaEtapa(loc, proiectId, etapaId, input = {}, A) {
+  const { versiune, ...rest } = input;
+  faraStraine(rest, ['titlu', 'ordine'], false);
+  return scrieEtapele(loc, proiectId, versiune, A, (etape, p) => {
+    const i = etape.findIndex((e) => e.id === etapaId);
+    if (i < 0) throw Object.assign(eroare('lipsa', `Proiectul „${p.id}” nu are etapa „${etapaId}”.`), { camp: 'id' });
+    if ('titlu' in rest) etape[i].titlu = cereTitlu(rest.titlu, 'Etapa');
+    if ('ordine' in rest) {
+      if (!Number.isInteger(rest.ordine) || rest.ordine < 1 || rest.ordine > etape.length) throw Object.assign(eroare('validare', `„ordine” e locul etapei, de la 1 la ${etape.length}.`), { camp: 'ordine' });
+      const [e] = etape.splice(i, 1);
+      etape.splice(rest.ordine - 1, 0, e);
+    }
+    return etapaId;
+  });
+}
+
+module.exports = { creeazaProiect, schimbaProiect, creeazaLivrabil, schimbaLivrabil, creeazaStrategie, schimbaStrategie, adaugaEtapa, schimbaEtapa, esteData, actor, cereId, azi, ACTOR, INCHISE };

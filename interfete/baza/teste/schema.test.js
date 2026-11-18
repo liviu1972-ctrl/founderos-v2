@@ -1,0 +1,266 @@
+'use strict';
+// Schema procesului (raportul 31a, 33a): funcția de așezare a machetei, pe instantaneul din exemplele contractului.
+// Stabilitatea (același model, același desen; o schimbare mică mută puțin) și câteva modele cu rezultatul așteptat.
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const L = require('../pagina/logica.js');
+const S = require('../pagina/schema.js');
+
+const program = process.env.FOUNDEROS_PROGRAM || path.join(__dirname, '..', '..', '..');
+const inst = JSON.parse(fs.readFileSync(path.join(program, 'contract', 'exemple.json'), 'utf8')).instantaneu;
+const idx = L.indexeaza(inst);
+const ctx = S.contextDin(idx);
+
+const deseneaza = (m, opt = {}) => {
+  const g = S.grafDin(m, ctx, opt);
+  const Lz = S.aseaza(g, { orient: opt.orient });
+  return { g, L: Lz, svg: S.text(S.deseneaza(Lz, { model: m, ctx, G: [] })) };
+};
+
+test('modelul din instantaneu: cei din afară, fazele, sfârșiturile, decizia cu ieșirile ei, subprocesul cu responsabil', () => {
+  const m = S.modelDin(idx, 'livrare');
+  assert.deepStrictEqual([m.activitati, m.din_afara, m.faze], [['pregatire', 'predare'], [{ id: 'client', titlu: 'Clientul' }], [{ id: 'expediere', titlu: 'Expediere', activitati: ['pregatire', 'predare'] }]]);
+  assert.deepStrictEqual(m.sfarsituri, [{ id: 'livrat', titlu: 'Livrat', fel: 'rezultat', proces: 'facturare' }, { id: 'refuzat', titlu: 'Refuzat la livrare', fel: 'fara-rezultat', proces: null }]);
+  assert.deepStrictEqual(m.activitate.predare.decizie.iesiri.map((e) => [e.eticheta, e.duce.fel, e.duce.id]), [['primește', 'mai-departe', null], ['returnează', 'subproces', 'retur'], ['refuză', 'sfarsit', 'refuzat']]);
+  assert.deepStrictEqual([m.activitate.predare.asteapta, m.subprocese[0].responsabil, m.subprocese[0].apoi], ['client', 'vanzari', 'pregatire']);
+  assert.strictEqual(S.modelDin(idx, 'nu-exista'), null);
+});
+
+test('stabilitatea: același model dă același desen; desfăcut și strâns la loc, la fel', () => {
+  const m = S.modelDin(idx, 'livrare');
+  const a = deseneaza(m).svg;
+  assert.strictEqual(deseneaza(m).svg, a);
+  assert.strictEqual(S.amprenta(deseneaza(m).svg), S.amprenta(a));
+  // desfăcut, apoi strâns: același desen ca la început
+  assert.notStrictEqual(deseneaza(m, { desfacute: new Set(['retur']) }).svg, a);
+  assert.strictEqual(deseneaza(m, { desfacute: new Set() }).svg, a);
+  // și pe telefon
+  assert.strictEqual(deseneaza(m, { orient: 'vert', unSir: true }).svg, deseneaza(m, { orient: 'vert', unSir: true }).svg);
+});
+
+test('o schimbare mică mută puțin: o activitate adăugată la sfârșit nu mută nimic din ce era înainte', () => {
+  const m = S.modelDin(idx, 'ofertare');
+  const inainte = deseneaza(m).g;
+  const m2 = JSON.parse(JSON.stringify(m));
+  m2.activitati.push('arhivare');
+  m2.activitate.arhivare = { titlu: 'Arhivarea', rol: 'vanzari', fel_de_lucru: 'manual', unelte: [], pasi: [] };
+  const dupa = deseneaza(m2).g;
+  for (const id of ['start', 'a:calcul-pret', 'a:redactare', 'a:trimitere']) assert.deepStrictEqual([dupa.N[id].x, dupa.N[id].y], [inainte.N[id].x, inainte.N[id].y], id);
+  assert.ok(dupa.N['a:arhivare'].x > inainte.N['a:trimitere'].x);
+});
+
+test('așezarea „Livrare”: banda clientului sus, decizia lui în coloana activității, sfârșitul fără rezultat lângă ea, ramura după, trimiterea la capăt', () => {
+  const { g, L: Lz } = deseneaza(S.modelDin(idx, 'livrare'));
+  const N = g.N;
+  assert.deepStrictEqual(g.benzi.map((b) => b.id), ['afara:client', 'rol:vanzari']);
+  assert.deepStrictEqual([g.benzi[0].afara, g.benzi[1].titlu, g.benzi[1].titulari, g.benzi[1].agent], [true, 'Vânzări', ['Mădălina'], 'Vera']);
+  // decizia clientului: în banda lui, în coloana activității „Predarea”
+  assert.deepStrictEqual([N['d:predare'].banda, N['d:predare'].col], ['afara:client', N['a:predare'].col]);
+  assert.ok(N['d:predare'].y < N['a:predare'].y, 'banda clientului e deasupra');
+  // „refuză”: sfârșitul fără rezultat, lângă decizie, în aceeași bandă
+  const refuz = N['sf:refuzat@predare'];
+  assert.deepStrictEqual([refuz.fel, refuz.banda, refuz.col, refuz.rand], ['pierdut', 'afara:client', N['d:predare'].col + 1, 0]);
+  // ramura „Retur”, strânsă, după decizie, cu întoarcerea la „Pregătirea” (înapoi)
+  assert.ok(N['s:retur'].col > N['d:predare'].col);
+  const intoarcere = g.muchii.find((m) => m.de === 's:retur');
+  assert.deepStrictEqual([intoarcere.la, intoarcere.eticheta], ['a:pregatire', 'înapoi']);
+  // sfârșitul cu rezultat, apoi procesul la care trimite
+  assert.deepStrictEqual([N['sf:rezultat'].titlu, N['p:facturare'].titlu], ['Livrat', 'Facturare']);
+  assert.ok(N['p:facturare'].col > N['sf:rezultat'].col);
+  // faza desfăcută: o acoladă peste cele două activități
+  assert.deepStrictEqual(Lz.faze.map((f) => f.titlu), ['Expediere']);
+  assert.ok(Lz.faze[0].u0 <= N['a:pregatire'].x - N['a:pregatire'].w / 2 && Lz.faze[0].u1 >= N['a:predare'].x + N['a:predare'].w / 2);
+  // nicio săgeată nu trece prin cutia altui nod (traseele ortogonale stau pe culoare și coridoare)
+  for (const m of g.muchii.filter((x) => x.pts)) {
+    for (const n of g.noduri.filter((x) => x.id !== m.de && x.id !== m.la)) {
+      for (let i = 1; i < m.pts.length; i++) {
+        const [[ax, ay], [bx, by]] = [m.pts[i - 1], m.pts[i]];
+        const prin = ax === bx ? ax > n.x - n.w / 2 + 1 && ax < n.x + n.w / 2 - 1 && Math.max(ay, by) > n.y - n.h / 2 + 1 && Math.min(ay, by) < n.y + n.h / 2 - 1
+          : ay > n.y - n.h / 2 + 1 && ay < n.y + n.h / 2 - 1 && Math.max(ax, bx) > n.x - n.w / 2 + 1 && Math.min(ax, bx) < n.x + n.w / 2 - 1;
+        assert.ok(!prin, `${m.de} → ${m.la} trece prin ${n.id}`);
+      }
+    }
+  }
+});
+
+test('subprocesul desfăcut: activitățile lui în locul cutiei, cu eticheta lui pe prima și întoarcerea', () => {
+  const { g } = deseneaza(S.modelDin(idx, 'livrare'), { desfacute: new Set(['retur']) });
+  assert.ok(!g.N['s:retur']);
+  const a = g.N['a:primire-retur@retur'];
+  assert.deepStrictEqual([a.fel, a.primulDin, a.sub], ['activitate', 'retur', 'retur']);
+  assert.ok(g.muchii.some((m) => m.de === 'a:primire-retur@retur' && m.la === 'a:pregatire' && m.eticheta === 'înapoi'));
+});
+
+test('faza strânsă: o singură cutie în locul activităților ei; ieșirile deciziilor ei pleacă din cutie', () => {
+  const { g, L: Lz } = deseneaza(S.modelDin(idx, 'livrare'), { strante: new Set(['expediere']) });
+  assert.ok(!g.N['a:pregatire'] && !g.N['a:predare'] && !g.N['d:predare']);
+  assert.deepStrictEqual([g.N['f:expediere'].fel, g.N['f:expediere'].titlu, g.N['f:expediere'].nr], ['faza', 'Expediere', 2]);
+  assert.ok(g.muchii.some((m) => m.de === 'f:expediere' && m.la === 'sf:refuzat@predare'));
+  assert.ok(g.muchii.some((m) => m.de === 'f:expediere' && m.la === 's:retur'));
+  assert.deepStrictEqual(Lz.faze, [], 'o fază strânsă nu are acoladă');
+});
+
+test('un proces scris înaintea schemei („Ofertare”) se desenează ca un șir, cu ramura lui de sub activitate', () => {
+  const { g } = deseneaza(S.modelDin(idx, 'ofertare'));
+  assert.deepStrictEqual(g.P, ['start', 'a:calcul-pret', 'a:redactare', 'a:trimitere', 'sf:rezultat']);
+  assert.deepStrictEqual(g.benzi.map((b) => b.id), ['rol:vanzari']);
+  const pl = g.muchii.find((m) => m.la === 's:negociere');
+  assert.deepStrictEqual([pl.de, pl.dinJos, pl.eticheta], ['a:trimitere', true, 'clientul cere alt preț']);
+  assert.strictEqual(g.N['sf:rezultat'].titlu, 'oferta trimisă clientului');
+});
+
+test('pe telefon: o singură bandă, schema curge de sus în jos', () => {
+  const { g, L: Lz } = deseneaza(S.modelDin(idx, 'livrare'), { orient: 'vert', unSir: true });
+  assert.deepStrictEqual(g.benzi.map((b) => b.id), ['tot']);
+  assert.strictEqual(Lz.cap, 0);
+  const sir = g.P.map((id) => g.N[id]);
+  for (let i = 1; i < sir.length; i++) assert.ok(sir[i].y >= sir[i - 1].y, `${sir[i].id} e sub ${sir[i - 1].id}`);
+  assert.ok(Lz.H > Lz.W);
+});
+
+test('desenul: textele sunt text (escapate la scriere), golurile „?” și semnele stau pe cutia lor', () => {
+  const m = S.modelDin(idx, 'livrare');
+  m.activitate.pregatire.titlu = 'Pregătirea <coletului> & „marfa”';
+  const g = S.grafDin(m, ctx);
+  const Lz = S.aseaza(g);
+  const arbore = S.deseneaza(Lz, { model: m, ctx, G: [{ tinta: 'a:pregatire', intrebare: 'Cine?' }], marci: { 'a:predare': { fel: 'nou' } }, obs: { pregatire: 2 } });
+  const t = S.text(arbore);
+  assert.match(t, /Pregătirea &lt;coletului&gt; &amp;/);
+  assert.doesNotMatch(t, /<coletului>/);
+  const nodul = (id) => arbore.k.find((x) => x.a && x.a['data-nod'] === id);
+  const are = (n, cls) => JSON.stringify(n).includes(`"class":"${cls}"`);
+  assert.ok(are(nodul('a:pregatire'), 'gol-semn') && are(nodul('a:pregatire'), 'obs-semn'));
+  assert.ok(are(nodul('a:predare'), 'pastila nou'));
+  assert.ok(!are(nodul('a:predare'), 'gol-semn'));
+});
+
+test('semnele de pe schemă: „nou” și „schimbat” din ultima schimbare a procesului; observațiile deschise pe activitate; unde duce o ieșire', () => {
+  const copie = JSON.parse(JSON.stringify(inst));
+  copie.schimbari = [
+    { la: '2026-11-17T10:00:00Z', cine: 'Liviu', cum: 'sesiune', autonom: false, elemente: ['activitate:livrare/predare', 'activitate:livrare/primire-retur'], noi: ['activitate:livrare/primire-retur'], subiect: 'Returul', commit: 'abc1234' },
+    { la: '2026-11-16T10:00:00Z', cine: 'Liviu', cum: 'sesiune', autonom: false, elemente: ['activitate:livrare/pregatire'], noi: [], subiect: 'Mai vechi', commit: 'abc0000' },
+  ];
+  assert.deepStrictEqual(Object.entries(L.marciProcesului(copie, 'livrare')).map(([k, v]) => [k, v.fel, v.subiect]), [['a:predare', 'schimbat', 'Returul'], ['a:primire-retur', 'nou', 'Returul']]);
+  assert.deepStrictEqual(L.marciProcesului(copie, 'ofertare'), {});
+  copie.elemente.push({ ...copie.elemente.find((e) => e.tip === 'observatie'), cheie: 'observatie:o-x', id: 'o-x', stare: 'noua', campuri: { ...copie.elemente.find((e) => e.tip === 'observatie').campuri, despre: 'activitate:livrare/predare' } });
+  assert.deepStrictEqual(L.observatiiPeActivitati(L.indexeaza(copie), 'livrare'), { predare: 1 });
+  const predare = idx.element('activitate:livrare/predare');
+  assert.deepStrictEqual(predare.campuri.decizie.iesiri.map((e) => L.undeDuce(idx, predare, e)), ['mai departe: cazul se încheie cu rezultatul procesului', 'ramura „Retur”', 'cazul se închide: Refuzat la livrare']);
+});
+
+test('harta proceselor: o săgeată unde un proces trimite cazurile în altul; fără început și sfârșit', () => {
+  const procese = idx.toate('proces').filter((p) => p.campuri.grup !== 'founderos');
+  const { g, model } = S.hartaGraf(idx, procese, 'Toate');
+  assert.ok(!g.N.start && !g.N['sf:rezultat']);
+  assert.ok(g.muchii.some((m) => m.de === 'a:livrare' && m.la === 'a:facturare'));
+  assert.ok(model.activitati.indexOf('facturare') === model.activitati.indexOf('livrare') + 1, 'cel la care se trimite stă după');
+  const Lz = S.aseaza(g);
+  assert.ok(S.text(S.deseneaza(Lz, { model, ctx })).includes('Livrare'));
+});
+
+// ---------- Partea a doua (2.3.0, contractul 1.6): diferența, propunerea, „cum a fost”, locurile de arătat ----------
+
+const exemple = JSON.parse(fs.readFileSync(path.join(program, 'contract', 'exemple.json'), 'utf8'));
+const cuElemente = (elemente, pid) => L.indexeaza({ ...inst, elemente: inst.elemente.filter((e) => !(e.cheie === `proces:${pid}` || e.cheie.startsWith(`activitate:${pid}/`) || e.cheie.startsWith(`subproces:${pid}/`))).concat(elemente) });
+
+test('diferența dintre două modele: ce apare, ce dispare, ce se schimbă; ce dispare rămâne pe loc, tăiat', () => {
+  const m = S.modelDin(idx, 'ofertare');
+  const nou = JSON.parse(JSON.stringify(m));
+  nou.activitati = ['calcul-pret', 'verificare', 'trimitere'];
+  nou.activitate.verificare = { titlu: 'Verificarea', rol: 'vanzari', fel_de_lucru: 'manual', unelte: [], pasi: [] };
+  delete nou.activitate.redactare;
+  nou.activitate.trimitere = { ...nou.activitate.trimitere, rol: null };
+  const d = S.diferenta(m, nou);
+  assert.deepStrictEqual(d.model.activitati, ['calcul-pret', 'redactare', 'verificare', 'trimitere'], 'scoasa stă unde era, după cea de dinaintea ei');
+  assert.deepStrictEqual([d.dif['a:verificare'], d.dif['a:redactare'], d.dif['a:trimitere'], d.dif['a:calcul-pret']], ['apare', 'dispare', 'schimbat', undefined]);
+  assert.strictEqual(d.model.activitate.redactare.scos, true);
+  assert.deepStrictEqual(d.numar, { apare: 1, dispare: 1, schimbat: 1 });
+  // același model: nicio diferență; un proces nou: totul apare
+  assert.deepStrictEqual(S.diferenta(m, m).dif, {});
+  assert.ok(Object.values(S.diferenta(null, m).dif).every((x) => x === 'apare'));
+  // desenul: clasele diferenței, pastila „scos”, legăturile noi verzi și cele scoase tăiate
+  const g = S.grafCuDif({ model: d.model, vechi: m }, ctx, {});
+  assert.ok(g.muchii.some((x) => x.dif === 'apare'));
+  const svg = S.text(S.deseneaza(S.aseaza(g), { model: d.model, ctx, G: [], dif: d.dif }));
+  for (const c of ['dif-apare', 'dif-dispare', 'dif-schimbat', 'pastila scos', 'pastila nou', 'url(#vfbun)']) assert.ok(svg.includes(c), c);
+});
+
+test('propunerea din exemplele contractului (1.6): desenată peste „Livrare”, cu activitatea nouă și „?” pe ce a ghicit agentul', () => {
+  const [p] = exemple.propuneri.propuneri;
+  const idxP = cuElemente(p.elemente, 'livrare');
+  const nou = S.modelDin(idxP, 'livrare');
+  const d = S.diferenta(S.modelDin(idx, 'livrare'), nou);
+  assert.strictEqual(d.dif['a:verificare'], 'apare');
+  const G = nou.goluri.filter((x) => x.grav === 'nesigur');
+  assert.deepStrictEqual(G.map((x) => [x.tinta, x.intrebare]), [['a:verificare', 'Verifică tot cine pregătește coletul?']]);
+  const svg = S.text(S.deseneaza(S.aseaza(S.grafCuDif({ model: d.model, vechi: S.modelDin(idx, 'livrare') }, ctx, {})), { model: d.model, ctx, G, dif: d.dif }));
+  assert.match(svg, /data-gol="a:verificare"/);
+});
+
+test('„cum a fost” din exemple: „Livrare” de atunci se desenează; diferența până azi e goală (nu s-a schimbat)', () => {
+  const r = exemple.procesLa;
+  const vechi = S.modelDin(cuElemente(r.elemente, 'livrare'), 'livrare');
+  assert.deepStrictEqual(vechi.activitati, ['pregatire', 'predare']);
+  assert.deepStrictEqual(S.diferenta(vechi, S.modelDin(idx, 'livrare')).numar, { apare: 0, dispare: 0, schimbat: 0 });
+});
+
+test('arătând: locurile dintre cutii, săgețile cu loc de clic și „+”-urile, doar când se cere', () => {
+  const m = S.modelDin(idx, 'ofertare');
+  const Lz = S.aseaza(S.grafDin(m, ctx, {}));
+  assert.ok(Lz.locuri.length >= 3);
+  assert.deepStrictEqual(Lz.locuri[0].de, 'start');
+  const fara = S.text(S.deseneaza(Lz, { model: m, ctx, G: [] }));
+  assert.ok(!fara.includes('data-maner') && !fara.includes('data-muchie'));
+  const cu = S.text(S.deseneaza(Lz, { model: m, ctx, G: [], arata: true, manere: true, locAles: `${Lz.locuri[1].de}>${Lz.locuri[1].la}` }));
+  assert.ok(cu.includes('data-maner="0"') && cu.includes('data-muchie="start&gt;a:calcul-pret"'));
+  assert.match(cu, /class="maner ales"/);
+  // 36a: fiecare „+” spune locul lui, nu „între cele două”
+  assert.match(cu, /aria-label="Aici, între început și „[^"]+”"/);
+  assert.ok(!cu.includes('între cele două'));
+  // pe telefon, la fel
+  assert.ok(S.aseaza(S.grafDin(m, ctx, { unSir: true }), { orient: 'vert' }).locuri.length >= 3);
+});
+
+test('locul unui caz pe schemă (Zona de lucru, 35a): ce s-a făcut, unde e acum, drumul parcurs; sfârșitul și trimiterea', () => {
+  const m = S.modelDin(idx, 'livrare');
+  const g = S.grafDin(m, ctx, {});
+  // la predare: pregătirea făcută, predarea acum; drumul, de la început până la predare
+  let c = S.cazPeGraf(g, m, { stari: { pregatire: 'gata', predare: 'acum' } });
+  assert.deepStrictEqual(c.noduri, { start: 'gata', 'a:pregatire': 'gata', 'a:predare': 'acum' });
+  assert.deepStrictEqual([...c.muchii].sort(), ['a:pregatire>a:predare', 'start>a:pregatire']);
+  // închis la „Refuzat la livrare”: sfârșitul fără rezultat e locul lui; decizia, făcută
+  c = S.cazPeGraf(g, m, { stari: { pregatire: 'gata', predare: 'gata' }, sfarsit: 'refuzat', inchis: true });
+  assert.strictEqual(c.noduri['sf:refuzat@predare'], 'acum');
+  assert.strictEqual(c.noduri['d:predare'], 'gata');
+  assert.ok(c.muchii.has('d:predare>sf:refuzat@predare') && !c.muchii.has('d:predare>sf:rezultat'));
+  assert.strictEqual(c.noduri['sf:rezultat'], undefined);
+  // livrat și trimis în facturare: sfârșitul cu rezultat e trecut, procesul următor e locul lui
+  c = S.cazPeGraf(g, m, { stari: { pregatire: 'gata', predare: 'gata' }, sfarsit: 'livrat', trimis: 'facturare', inchis: true });
+  assert.deepStrictEqual([c.noduri['sf:rezultat'], c.noduri['p:facturare']], ['gata', 'acum']);
+  assert.ok(c.muchii.has('d:predare>sf:rezultat') && c.muchii.has('sf:rezultat>p:facturare'));
+  // faza strânsă ține starea activităților ei
+  const gf = S.grafDin(m, ctx, { strante: new Set(['expediere']) });
+  assert.strictEqual(S.cazPeGraf(gf, m, { stari: { pregatire: 'gata', predare: 'acum' } }).noduri['f:expediere'], 'acum');
+  // desenul: semnul „aici e cazul” pe cutia de acum, bifa pe cele făcute, săgețile drumului verzi
+  const Lz = S.aseaza(g);
+  const svg = S.text(S.deseneaza(Lz, { model: m, ctx, G: [], caz: S.cazPeGraf(g, m, { stari: { pregatire: 'gata', predare: 'acum' } }) }));
+  assert.match(svg, /class="nod n-activitate fel-[a-z]+ caz-acum"[^>]*aria-label="Predarea/);
+  assert.ok(svg.includes('aici e cazul') && svg.includes('class="facut"') && (svg.match(/class="m parcurs"/g) || []).length === 2);
+  // fără caz, nimic din toate acestea
+  const fara = S.text(S.deseneaza(Lz, { model: m, ctx, G: [] }));
+  assert.ok(!fara.includes('aici e cazul') && !fara.includes('parcurs') && !fara.includes('caz-'));
+});
+
+test('locul cazului ca semn (36a): același cât cazul stă pe loc, altul după o mutare; derularea omului se ține doar pe el', () => {
+  const m = S.modelDin(idx, 'livrare');
+  const g = S.grafDin(m, ctx, {});
+  const la = (stari, alt) => S.loculCazului(S.cazPeGraf(g, m, Object.assign({ stari }, alt || {})));
+  assert.strictEqual(la({ pregatire: 'acum' }), 'a:pregatire');
+  assert.strictEqual(la({ pregatire: 'acum' }), la({ pregatire: 'acum' }), 'același loc, același semn');
+  assert.notStrictEqual(la({ pregatire: 'gata', predare: 'acum' }), la({ pregatire: 'acum' }), 'cazul s-a mutat');
+  assert.strictEqual(la({ pregatire: 'gata', predare: 'gata' }, { sfarsit: 'refuzat', inchis: true }), 'sf:refuzat@predare');
+  assert.deepStrictEqual([S.loculCazului(null), S.loculCazului({ noduri: {} })], ['', '']);
+});
+

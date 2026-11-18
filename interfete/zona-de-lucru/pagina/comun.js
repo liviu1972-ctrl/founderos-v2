@@ -1,0 +1,463 @@
+// Ce au la fel cele două aplicații (founderOS și Zona de lucru), din aceeași suită: rama (meniul din stânga,
+// organizația sus, comutatorul dintre aplicații, omul jos cu setările lui, căutarea), drumul la serverul contractului,
+// scrierea cu recitire, conflictul de versiune arătat omului, sesiunea rolului pe un element, recitirea la 30 de
+// secunde fără să deseneze peste o ciornă, butonul „copiază”, răspunsul agentului formatat, felul de lucru și cine face.
+// Nu ține date: după fiecare scriere recitește instantaneul. Textele se pun cu textContent, niciodată ca HTML din date.
+// Un singur fișier pentru amândouă (raportul 35a): sursa e în interfața de bază; Zona de lucru are o copie întocmai,
+// adusă cu `node interfata.js comune` (un pachet de interfață e întreg în `pagina/`), iar un test prinde depărtarea.
+(function (radacina) {
+  'use strict';
+
+  radacina.Pagina = function (optiuni) {
+    const L = radacina.Logica;
+    const CHEIE = (document.querySelector('meta[name="founderos-cheie"]') || {}).content || '';
+    const stare = { despre: null, inst: null, idx: null, ciorna: false, agent: {}, mele: {} };
+    const deseneaza = () => optiuni.deseneaza();
+
+    // ---------- Elementele paginii ----------
+
+    function h(tag, atr) {
+      const e = document.createElement(tag);
+      Object.keys(atr || {}).forEach((k) => {
+        const v = atr[k];
+        if (v === null || v === undefined || v === false) return;
+        if (k === 'text') e.textContent = v;
+        else if (k === 'clasa') e.className = v;
+        else if (k.slice(0, 2) === 'la') e.addEventListener(k.slice(2), v);
+        else e.setAttribute(k, v === true ? '' : v);
+      });
+      for (let i = 2; i < arguments.length; i++) adauga(e, arguments[i]);
+      return e;
+    }
+    function adauga(e, c) {
+      if (c === null || c === undefined || c === false) return;
+      if (Array.isArray(c)) { c.forEach((x) => adauga(e, x)); return; }
+      e.appendChild(typeof c === 'string' || typeof c === 'number' ? document.createTextNode(String(c)) : c);
+    }
+    const goleste = (e) => { while (e.firstChild) e.removeChild(e.firstChild); return e; };
+    const camp = (eticheta, control) => h('label', { clasa: 'camp' }, h('span', { text: eticheta }), control);
+    function alege(nume, optiuniLista, ales, cuGol) {
+      const s = h('select', { name: nume });
+      if (cuGol) s.appendChild(h('option', { value: '', text: cuGol }));
+      optiuniLista.forEach((o) => s.appendChild(h('option', { value: o.valoare, text: o.text, selected: o.valoare === ales })));
+      return s;
+    }
+    function valori(form) {
+      const v = {};
+      Array.prototype.forEach.call(form.elements, (x) => {
+        if (!x.name) return;
+        if (x.type === 'checkbox') { if (x.checked) (v[x.name] = v[x.name] || []).push(x.value); return; }
+        if (x.type === 'radio') { if (x.checked) v[x.name] = x.value; return; }
+        v[x.name] = x.value.trim();
+      });
+      return v;
+    }
+    const faraGoale = (o) => { const r = {}; Object.keys(o).forEach((k) => { if (o[k] !== '' && o[k] !== undefined) r[k] = o[k]; }); return r; };
+    // Un panou care se deschide și se închide dintr-un buton (formularele scurte ale paginii). Rămâne deschis la o
+    // redesenare a aceleiași pagini (proba 26: răspunsul agentului apărea într-un panou închis între timp).
+    const deschise = new Set();
+    // O iconiță din setul pachetului (`iconite.js`); fără el, nimic (pagina merge și fără iconițe).
+    const ic = (nume, clasa) => (radacina.Iconita ? radacina.Iconita(nume, clasa) : null);
+    function deschizator(text, continut, clasa, iconita) {
+      const cheie = `${location.hash}|${text}`;
+      const zona = h('div', { clasa: 'deschis', hidden: !deschise.has(cheie) }, continut);
+      const b = h('button', { clasa: clasa || 'buton linie', type: 'button', 'aria-expanded': String(deschise.has(cheie)), laclick: () => {
+        zona.hidden = !zona.hidden;
+        if (zona.hidden) deschise.delete(cheie); else deschise.add(cheie);
+        b.setAttribute('aria-expanded', String(!zona.hidden));
+        if (!zona.hidden) { const f = zona.querySelector('textarea,input[type=text],input:not([type])'); if (f) f.focus(); }
+      } }, iconita ? ic(iconita) : null, h('span', { text }));
+      return { buton: b, zona };
+    }
+    window.addEventListener('hashchange', () => deschise.clear());
+
+    // Inițialele unui om sau ale unui agent, cu explicația la hover și la atingere (machetele din 24a).
+    function avatar(ref, mare) {
+      if (!ref) return null;
+      const a = stare.idx ? stare.idx.actor(ref) : null;
+      const nume = a ? a.nume : String(ref).replace(/^[a-z]+:/, '');
+      const rol = /^rol:/.test(ref);
+      // rolul în față (17 nov.): agentul e al rolului, nu al omului
+      const tip = rol ? `${a && a.titlu ? `agentul ${nume} (agentul rolului ${a.titlu})` : nume}. Lucrează în mandatul rolului.` : /^asistent:/.test(ref) ? `${nume}. Agentul personal: al omului, nu al organizației.` : nume;
+      // o nuanță a omului, aceeași de fiecare dată (din nume), ca oamenii să se deosebească dintr-o privire
+      let n = 0;
+      for (const c of String(nume)) n = (n * 31 + c.charCodeAt(0)) % 997;
+      return h('span', { clasa: `avatar${rol ? ' agent' : ` n${n % 6}`}${mare ? ' mare' : ''}`, tabindex: '0', 'data-tip': tip, text: L.initiale(nume) });
+    }
+    // Felul unui element, cu numele canonic, mic și gri, la fel peste tot (17 nov.): lângă titlu, unde felul nu reiese
+    // din pagină. `sus`: deasupra unui titlu mare de pagină.
+    const felul = (tip, sus) => (tip ? h('span', { clasa: `fel-element${sus ? ' sus' : ''}`, text: L.TIPURI[tip] || tip }) : null);
+    const semn = (text, explicatie, fel, iconita) => h('span', { clasa: `semn${fel ? ` ${fel}` : ''}`, tabindex: '0', 'data-tip': explicatie }, iconita ? ic(iconita) : null, text);
+
+    // ---------- Serverul contractului ----------
+
+    function cere(metoda, cale, corp) {
+      return fetch(cale, { method: metoda, headers: { 'x-cheie': CHEIE, 'Content-Type': 'application/json' }, body: corp === undefined ? undefined : JSON.stringify(corp) })
+        .then((r) => r.json().then((j) => ({ cod: r.status, json: j })));
+    }
+    const operatie = (nume, intrare) => cere('POST', `/contract/operatie/${nume}`, intrare).then((r) => r.json);
+    function incarca() {
+      return cere('GET', '/contract/instantaneu').then((r) => {
+        if (r.json.eroare) throw new Error(r.json.eroare.mesaj);
+        const gresit = L.verificaContract(r.json);
+        if (gresit) throw new Error(gresit);
+        stare.inst = r.json;
+        stare.idx = L.indexeaza(r.json);
+      });
+    }
+
+    // ---------- Anunțurile ----------
+
+    // Un rând jos, care pleacă singur (ce a mers); o eroare stă sus, până o închide omul.
+    function spune(text) {
+      let t = document.getElementById('spune');
+      if (!t) { t = h('div', { id: 'spune', role: 'status' }); document.body.appendChild(t); }
+      t.textContent = text;
+      t.classList.add('vizibil');
+      clearTimeout(t.ceas);
+      t.ceas = setTimeout(() => t.classList.remove('vizibil'), 3600);
+    }
+    function anunta(text, fel) {
+      const a = document.getElementById('anunt');
+      goleste(a);
+      if (!text) { a.hidden = true; return; }
+      a.hidden = false;
+      a.className = `anunt ${fel || 'rau'}`;
+      a.appendChild(h('span', { text }));
+      a.appendChild(h('button', { clasa: 'buton text', type: 'button', 'aria-label': 'Închide', title: 'Închide', laclick: () => anunta(null) }, ic('x') || 'Închide'));
+      if (a.scrollIntoView) a.scrollIntoView({ block: 'nearest' });
+    }
+
+    // O scriere: trimite, iar la reușită recitește instantaneul și desenează din nou. La „conflict”, ciorna omului
+    // rămâne, cu diferența față de ce e acum și cu alegerea lui. `dupa(r)` primește răspunsul reușit.
+    // Scrierile pe același element pleacă una după alta (36a: a doua bifă, trimisă cât prima era pe drum, se pierdea);
+    // o versiune pe care am depășit-o chiar eu (bife la rând, înainte de recitire) pleacă la zi.
+    const coada = {};
+    function scrie(nume, intrare, o = {}) {
+      const cheie = o.citit && o.citit.cheie;
+      if (!cheie) return scrieAcum(nume, intrare, o, null);
+      const rand = (coada[cheie] || Promise.resolve()).then(() => scrieAcum(nume, intrare, o, cheie));
+      coada[cheie] = rand.catch(() => null);
+      return rand;
+    }
+    function scrieAcum(nume, intrare, { citit, mesaj, dupa, faraDesen } = {}, cheie) {
+      if (cheie && intrare && typeof intrare.versiune === 'number') intrare = Object.assign({}, intrare, { versiune: L.versiuneaDeTrimis(stare.mele, cheie, intrare.versiune) });
+      return operatie(nume, intrare).then((r) => {
+        if (!r.eroare && cheie && r.element && r.element.cheie === cheie) L.tineMinteScrierea(stare.mele, cheie, intrare.versiune, r.element.versiune);
+        if (r.eroare && r.eroare.cod === 'conflict' && r.eroare.actual && citit) { conflict(r.eroare, intrare, citit, nume); return r; }
+        if (r.eroare) { anunta(r.eroare.mesaj); return r; }
+        stare.ciorna = false;
+        return incarca().then(() => {
+          const urmeaza = dupa ? dupa(r) : null;
+          if (!faraDesen && urmeaza !== false) deseneaza();
+          if (mesaj) spune(typeof mesaj === 'function' ? mesaj(r) : mesaj);
+          return r;
+        });
+      });
+    }
+
+    // Conflictul de versiune: altcineva a schimbat elementul între timp. Ciorna rămâne; omul vede diferența și alege.
+    function conflict(e, ciorna, citit, nume) {
+      const loc = document.getElementById('conflict');
+      const dif = L.diferente(ciorna, e.actual, citit);
+      goleste(loc);
+      loc.hidden = false;
+      const arata = (d, v) => (v == null ? '' : d.camp === 'stare' ? L.stare({ tip: e.actual.tip, stare: v }) : typeof v === 'object' ? JSON.stringify(v) : String(v));
+      const istoric = (e.actual.campuri && e.actual.campuri.istoric) || [];
+      const ultim = istoric[istoric.length - 1];
+      adauga(loc, [
+        h('h3', { text: `„${e.actual.titlu}” s-a schimbat între timp` }),
+        h('p', { text: `Tu ai citit versiunea ${citit.versiune}, acum e ${e.actual.versiune}. Ce ai scris n-a plecat nicăieri:` }),
+        dif.length ? h('div', { clasa: 'tabel' }, h('table', {}, h('tr', {}, h('th', { text: 'Câmpul' }), h('th', { text: 'Ce ai scris tu' }), h('th', { text: 'Ce e acum' })),
+          dif.map((d) => h('tr', {}, h('td', { text: d.camp }), h('td', { text: arata(d, d.ciorna) }), h('td', { text: arata(d, d.acum) }))))) : null,
+        ultim ? h('p', { clasa: 'mic', text: `Ultima schimbare: ${L.numeActor(stare.idx, ultim.de)}, ${ultim.ce}` }) : null,
+        h('div', { clasa: 'actiuni' },
+          h('button', { clasa: 'buton', type: 'button', text: 'Scrie-o pe a mea peste versiunea de acum', laclick: () => {
+            const din = Object.assign({}, ciorna, { versiune: e.actual.versiune });
+            loc.hidden = true;
+            scrie(nume, din, { citit: e.actual, mesaj: `Am scris peste versiunea ${e.actual.versiune}.` });
+          } }),
+          h('button', { clasa: 'buton linie', type: 'button', text: 'Renunț la ce am scris', laclick: () => { loc.hidden = true; incarca().then(() => { stare.ciorna = false; deseneaza(); spune('Ai renunțat; vezi versiunea de acum.'); }); } })),
+      ]);
+      setTimeout(() => { if (loc.scrollIntoView) loc.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 0);
+    }
+
+    // ---------- Texte ----------
+
+    // Un text de copiat (o comandă, un rând pentru agent), cu butonul „Copiază”; fără clipboard, textul se selectează.
+    function deCopiat(text) {
+      const pre = h('pre', { text });
+      const buton = h('button', { clasa: 'buton text copiaza', type: 'button', text: 'Copiază', laclick: () => {
+        const gata = () => { buton.textContent = 'Copiat'; setTimeout(() => { buton.textContent = 'Copiază'; }, 1500); };
+        const selecteaza = () => {
+          const r = document.createRange();
+          r.selectNodeContents(pre);
+          const s = window.getSelection();
+          s.removeAllRanges();
+          s.addRange(r);
+          let ok = false;
+          try { ok = document.execCommand('copy'); } catch (x) { ok = false; }
+          if (ok) gata(); else buton.textContent = 'Selectat: apasă Ctrl+C';
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(gata, selecteaza);
+        else selecteaza();
+      } });
+      return h('div', { clasa: 'decopiat' }, pre, buton);
+    }
+    const rand = (bucati) => bucati.map((b) => (b.fel === 'tare' ? h('strong', { text: b.text }) : b.fel === 'cursiv' ? h('em', { text: b.text }) : b.fel === 'cod' ? h('code', { text: b.text }) : b.text));
+    function formatat(text) {
+      return L.markdown(text).map((b) => {
+        if (b.fel === 'titlu') return h(b.nivel <= 2 ? 'h4' : 'h5', {}, rand(b.rand));
+        if (b.fel === 'cod') return h('pre', { clasa: 'continut', text: b.text });
+        if (b.fel === 'linie') return h('hr');
+        if (b.fel === 'lista') return h(b.ordonata ? 'ol' : 'ul', {}, b.elemente.map((x) => h('li', {}, x.bifa === null ? null : (x.bifa ? '☑ ' : '☐ '), rand(x.rand))));
+        if (b.fel === 'tabel') return h('div', { clasa: 'tabel' }, h('table', {}, b.randuri.map((r, i) => h('tr', {}, r.map((c) => h(i ? 'td' : 'th', {}, rand(c)))))));
+        return h('p', {}, b.randuri.map((r, i) => [i ? h('br') : null, rand(r)]));
+      });
+    }
+
+    // ---------- Sesiunea rolului pe un element (pachetul 17) ----------
+    // Omul scrie ce vrea; rolul pornește în loc, pe element, cu drepturile unei sesiuni a omului. Pagina îi cere
+    // starea la câteva secunde; la sfârșit arată răspunsul, costul și comanda cu care sesiunea continuă în chat.
+    // `rol` null: o sesiune fără agent (un rol fără agent, un element fără rol). Agentul personal al omului (17 nov.)
+    // pornește la fel, cu `rol: personal-asistent`; `semnul` e actorul arătat lângă titlu (`asistent:<om>`).
+    function agentul({ element, rol, numeRol, placeholder, textInPlus, titlu, semnul }) {
+      const a = stare.agent[element] || null;
+      const ce = h('textarea', { 'aria-label': 'Ce îi ceri', placeholder: placeholder || 'Ce vrei să facă' });
+      ce.addEventListener('input', () => { stare.ciorna = true; });
+      const raspuns = h('div', { clasa: 'raspuns' });
+      const buton = h('button', { clasa: 'buton', type: 'button', laclick: () => {
+        buton.disabled = true;
+        const text = [textInPlus || '', ce.value.trim()].filter(Boolean).join('\n\n');
+        cere('POST', '/server/sesiune', { element, rol: rol || null, text }).then((r) => {
+          if (r.json.eroare) { buton.disabled = false; anunta(r.json.eroare.mesaj); return; }
+          stare.agent[element] = { l: r.json, cerere: ce.value.trim() };
+          stare.ciorna = false;
+          urmareste(element, r.json.id);
+          deseneaza();
+        });
+      } }, ic('send'), h('span', { text: 'Trimite' }));
+      if (a && a.l.stare === 'lucreaza') {
+        buton.disabled = true;
+        adauga(raspuns, h('p', { clasa: 'lucreaza', text: `${numeRol || 'Sesiunea'} lucrează… (pornită la ${new Date(a.l.inceput).toTimeString().slice(0, 5)}). Poți merge prin alte pagini; răspunsul apare aici.` }));
+      } else if (a && a.l.stare === 'gata') {
+        const asteapta = a.l.asteapta || [];
+        adauga(raspuns, [
+          a.cerere ? h('p', { clasa: 'eu', text: `Tu: „${a.cerere}”` }) : null,
+          h('div', { clasa: 'formatat' }, formatat(a.l.text)),
+          asteapta.length ? h('div', { clasa: 'avertisment' }, h('div', {},
+            h('b', { text: `Așteaptă acordul tău (${asteapta.length})` }),
+            h('p', { text: 'Drepturile tale cer acordul pentru acestea, iar din pagină nu ți-l poate cere nimeni: n-au trecut. Continuă sesiunea în chat; acolo aplicația îți cere acordul.' }),
+            h('ul', {}, asteapta.map((x) => h('li', {}, h('code', { text: x.unealta }), x.ce ? ` · ${x.ce}` : ''))))) : null,
+          h('p', { clasa: 'cost', text: `${a.l.cost != null ? `A costat ${a.l.cost.toFixed(2)} $.` : 'Costul nu se știe.'}${a.l.refuzate && a.l.refuzate.length ? ` Uneltele refuzate: ${a.l.refuzate.join(', ')}.` : ''}` }),
+          a.l.continua ? h('details', { clasa: 'lacerere' }, h('summary', { text: 'Continuă în chat' }), deCopiat(a.l.continua)) : null,
+        ]);
+      } else if (a && a.l.stare === 'eroare') adauga(raspuns, h('p', { clasa: 'atentie-text', text: a.l.mesaj }));
+      return h('div', { clasa: 'cu-agentul' },
+        titlu ? h('div', { clasa: 'cap' }, semnul ? avatar(semnul) : rol ? avatar(`rol:${rol}`) : null, h('b', { text: titlu })) : null,
+        ce, buton, raspuns);
+    }
+    function urmareste(element, id) {
+      const o = setInterval(() => {
+        cere('GET', `/server/sesiune/${id}`).then((r) => {
+          const a = stare.agent[element];
+          if (!a || a.l.id !== id) { clearInterval(o); return; }
+          if (r.json.eroare) { clearInterval(o); a.l = { id, stare: 'eroare', mesaj: r.json.eroare.mesaj }; deseneaza(); return; }
+          if (r.json.stare === 'lucreaza') return;
+          clearInterval(o);
+          a.l = r.json;
+          incarca().then(() => { deseneaza(); spune(r.json.stare === 'gata' ? 'Agentul a terminat.' : 'Sesiunea n-a mers.'); });
+        });
+      }, 3000);
+    }
+    const lucreazaAgentul = () => Object.keys(stare.agent).some((k) => stare.agent[k].l.stare === 'lucreaza');
+
+    // ---------- Recitirea la 30 de secunde ----------
+    // Serverul aduce ce au trimis colegii; pagina recitește instantaneul. Peste o ciornă a omului nu se desenează: se
+    // spune doar că s-a schimbat ceva.
+    document.addEventListener('input', (ev) => { if (ev.target && ev.target.form) stare.ciorna = true; });
+    function reciteste() {
+      if (document.hidden) return;
+      cere('POST', '/server/sincronizare').catch(() => {}).then(() => cere('GET', '/contract/instantaneu')).then((r) => {
+        if (!r || r.json.eroare || L.verificaContract(r.json)) return;
+        if (L.amprenta(r.json) === L.amprenta(stare.inst)) return;
+        if (!stare.ciorna && !lucreazaAgentul()) {
+          stare.inst = r.json;
+          stare.idx = L.indexeaza(r.json);
+          const sus = window.scrollY;
+          deseneaza();
+          window.scrollTo(0, sus);
+          spune(`Am adus schimbările colegilor (${new Date().toTimeString().slice(0, 5)}).`);
+          return;
+        }
+        anunta('S-a schimbat ceva în loc între timp. Ce scrii acum poate da conflict; vei putea alege. Apasă „Recitește” când termini.', 'info');
+      });
+    }
+    setInterval(reciteste, 30000);
+    function recitesteAcum() {
+      return cere('POST', '/server/sincronizare').catch(() => {}).then(incarca).then(() => { stare.ciorna = false; deseneaza(); spune('Am recitit locul.'); });
+    }
+
+    // ---------- Explicațiile semnelor: la hover, la atingere și din tastatură (machetele din 24a) ----------
+    (function () {
+      const tip = h('div', { id: 'tip', role: 'tooltip' });
+      document.body.appendChild(tip);
+      let cur = null;
+      const arata = (t) => {
+        cur = t;
+        tip.textContent = t.getAttribute('data-tip');
+        tip.classList.add('vizibil');
+        const r = t.getBoundingClientRect();
+        tip.style.maxWidth = `${Math.min(280, innerWidth - 24)}px`;
+        const x = Math.max(12, Math.min(r.left + r.width / 2 - tip.offsetWidth / 2, innerWidth - tip.offsetWidth - 12));
+        let y = r.top - tip.offsetHeight - 8;
+        if (y < 8) y = r.bottom + 8;
+        tip.style.left = `${x}px`;
+        tip.style.top = `${y + scrollY}px`;
+      };
+      const ascunde = () => { cur = null; tip.classList.remove('vizibil'); };
+      document.addEventListener('mouseover', (e) => { const t = e.target.closest && e.target.closest('[data-tip]'); if (t && t !== cur) arata(t); else if (!t && cur) ascunde(); });
+      document.addEventListener('focusin', (e) => { const t = e.target.closest && e.target.closest('[data-tip]'); if (t) arata(t); });
+      document.addEventListener('focusout', ascunde);
+      addEventListener('scroll', ascunde, { passive: true });
+    }());
+
+    // Agentul personal al omului de la calculator (contractul 1.4, 17 nov.): pe ce e al omului (un task fără rol, o
+    // observație, „Activitatea mea”). Un om fără agent personal nu vede nimic în plus: null.
+    // Butonul spune întâi numele agentului, apoi al cui e (raportul 35a, la fel ca „cine face”): „Lucrează cu Janice
+    // Rand (agentul tău personal)”, „Scrie-o cu Janice Rand (agentul tău personal)”. `verb`: începutul butonului.
+    function agentulMeu({ element, placeholder, textInPlus, verb = 'Lucrează cu' }) {
+      const ap = stare.inst && stare.inst.om.agentPersonal;
+      if (!ap) return null;
+      return deschizator(`${verb} ${ap.personaj} (agentul tău personal)`, agentul({ element, rol: ap.rol, numeRol: ap.personaj, semnul: `asistent:${stare.inst.om.id}`, titlu: `${ap.personaj}, agentul tău personal`, placeholder, textInPlus }), 'buton linie', 'sparkles');
+    }
+    // Ajutorul pe un task, același în amândouă aplicațiile (treaba e ancora, 17 nov.): pe taskul unui rol cu agent,
+    // agentul rolului („Lucrează cu agentul Uhura (agentul rolului Manager de cont)”); pe un task fără rol, agentul
+    // personal al omului, dacă are unul; altfel o sesiune fără agent.
+    function ajutorPeTask({ element, rolId, placeholder, clasa }) {
+      if (!rolId) { const m = agentulMeu({ element, placeholder }); if (m) return m; }
+      const cuAgent = rolId && L.rolCuAgent(stare.idx, rolId) ? rolId : null;
+      const cine = cuAgent ? L.numeResponsabil(stare.idx, `rol:${cuAgent}`) : null;
+      return deschizator(cine ? `Lucrează cu ${cine}` : 'Lucrează într-o sesiune', agentul({ element, rol: cuAgent, numeRol: cuAgent ? L.numeActor(stare.idx, `rol:${cuAgent}`) : 'Sesiunea', titlu: cine || 'Într-o sesiune', placeholder }), clasa || 'buton linie', 'sparkles');
+    }
+
+    // ---------- Felul de lucru și cine face: aceleași cuvinte în amândouă aplicațiile ----------
+
+    const FEL = {
+      manual: ['manual', 'O face titularul rolului, de mână.'], asistat: ['cu agentul', 'O face titularul rolului, cu agentul rolului lângă el.'], autonom: ['singur', 'O face agentul rolului singur, în mandatul lui; excepțiile merg la titular.'],
+    };
+    const ICONITA_FEL = { manual: 'hand', asistat: 'sparkles', autonom: 'bot' };
+    const semnFel = (f) => (FEL[f] ? semn(FEL[f][0], FEL[f][1], `fel-${f}`, ICONITA_FEL[f]) : null);
+    // Cine face o activitate, cu omul întâi (hotărârea lui Liviu, 17 nov.): oamenii, agentul, apoi rolul în paranteză,
+    // ca legătură acolo unde aplicația are pagina rolului (`hrefRol`).
+    function cineFaceEl(a, hrefRol) {
+      const c = L.cineFaceParti(stare.idx, a);
+      const href = c.rol && hrefRol ? hrefRol(c.rol.id) : null;
+      return h('span', {}, c.inainte, c.rol ? (href ? h('a', { href, text: L.numeRol(c.rol) }) : L.numeRol(c.rol)) : null, c.dupa);
+    }
+    // Activitățile unui proces, în ordine, cu subprocesele la locul lor (vederea „Listă”). `hrefActivitate`: pagina
+    // activității, unde aplicația o are; altfel titlul e doar text.
+    function fluxul(p, { hrefActivitate, hrefRol } = {}) {
+      const idx = stare.idx;
+      const rand = (a) => [hrefActivitate ? h('a', { clasa: 'titlu', href: hrefActivitate(a), text: a.titlu }) : h('b', { clasa: 'titlu', text: a.titlu }),
+        h('div', { clasa: 'cine' }, semnFel(a.campuri.felDeLucru), cineFaceEl(a, hrefRol))];
+      return h('ol', { clasa: 'flux' }, idx.copii(p.cheie, ['activitate', 'subproces']).map((x) => {
+        if (x.tip === 'activitate') return h('li', { clasa: 'act' }, rand(x));
+        // subprocesul, cu numele lui pentru om; fără nume scris în proces, doar condiția (raportul 30a: se vedea id-ul)
+        const nume = L.numeSubproces(x);
+        return h('li', {}, h('span', { clasa: 'mic' }, felul('subproces'), nume ? `„${nume}”` : null), h('ul', { clasa: 'ramura' },
+          h('li', { clasa: 'daca', text: `${x.campuri.cand ? `Când ${x.campuri.cand}` : 'Când o cere cine închide taskul'}${x.campuri.apoi ? `; apoi se întoarce la „${(idx.element(x.campuri.apoi) || {}).titlu || ''}”` : ''}.` }),
+          idx.copii(x.cheie, 'activitate').map((a) => h('li', { clasa: 'act' }, rand(a)))));
+      }));
+    }
+
+    // ---------- Rama: aceeași în amândouă aplicațiile (raportul 35a) ----------
+
+    // Meniul din stânga, mereu vizibil: capitolul paginii de acum e marcat (o pagină dinăuntru ține de capitolul ei).
+    function meniul(capitol) {
+      const nav = document.getElementById('meniu');
+      nav.querySelectorAll('a').forEach((a) => {
+        if (a.getAttribute('data-capitol') !== capitol) { a.removeAttribute('aria-current'); return; }
+        a.setAttribute('aria-current', 'page');
+        // la telefon meniul e un rând care alunecă: capitolul de acum se aduce în ecran
+        if (nav.scrollWidth > nav.clientWidth) nav.scrollLeft = Math.max(0, a.offsetLeft - nav.offsetLeft - 12);
+      });
+    }
+
+    // Comutatorul dintre cele două aplicații, sus, sub organizație, în același loc în amândouă. Același server, deci
+    // același om de la calculator. Se arată doar când organizația folosește Zona de lucru (un proces al ei în sistemul
+    // de lucru de bază) și Zona e pornită. `aici`: 'founderos' | 'zona'; `alta`: pagina potrivită din cealaltă
+    // aplicație („#/proces/contractare”), dacă există, altfel prima ei pagină.
+    function comutator(aici, alta) {
+      const c = document.getElementById('comutator');
+      if (!c) return;
+      goleste(c);
+      const zona = stare.despre && stare.despre.zona;
+      // 1.7: cine lucrează doar în Zona de lucru (`aplicatie: zona-de-lucru`) n-are spre ce comuta
+      c.hidden = !(zona && L.folosesteZona(stare.idx) && L.areFounderos(stare.inst));
+      if (c.hidden) return;
+      // `scurt`: numele de pe telefon, unde comutatorul stă în bara de sus, lângă organizație
+      const leg = (care, href, text, scurt) => h('a', { clasa: `app-${care}`, href: care === aici ? (care === 'zona' ? `${zona.adresa}#/` : '/#/') : href, 'aria-current': care === aici ? 'page' : null,
+        'aria-label': care === aici ? `Ești în ${text}` : `Mergi în ${text}`, 'data-scurt': scurt }, h('i', { 'aria-hidden': 'true' }), h('span', { text }));
+      adauga(c, [leg('founderos', `/${alta || '#/'}`, 'founderOS', 'founderOS'), leg('zona', `${zona.adresa}${alta || '#/'}`, 'Zona de lucru', 'Zona')]);
+    }
+
+    // Omul de la calculator, jos în meniu, cu setările lui la un clic. `randuri`: setările aplicației (founderOS: prima
+    // pagină); recitirea și chatul sunt în amândouă. Panoul rămâne deschis la o redesenare (recitirea de la 30 de
+    // secunde nu-l închide).
+    function omulJos(randuri) {
+      const s = document.getElementById('subsol');
+      const ap = stare.inst.om.agentPersonal;
+      const deschis = !!(s.querySelector('details.setarile') || {}).open;
+      goleste(s);
+      adauga(s, h('details', { clasa: 'setarile', open: deschis },
+        h('summary', { 'aria-label': 'Setările tale' }, avatar(`om:${stare.inst.om.id}`), h('span', { clasa: 'cine-sunt' }, h('b', { text: stare.inst.om.nume }), h('small', { text: `${stare.inst.loc.nume}${stare.inst.loc.proba ? ' · probă' : ''}` }),
+          // agentul personal, lângă om (17 nov.): al omului, vine cu el în orice organizație; fără el, nimic în plus
+          ap ? h('small', { clasa: 'agent-personal', 'data-tip': `${ap.personaj}, ${ap.functie.toLowerCase()}: agentul tău personal. E al tău, nu al organizației; te ajută pe ce e al tău.`, text: `agentul tău personal: ${ap.personaj}` }) : null), ic('settings')),
+        h('div', { clasa: 'panou-eu' },
+          // la telefon numele nu se vede în bară: agentul personal se spune și în panou
+          ap ? h('div', { clasa: 'rand-setare agent-in-panou' }, ic('sparkles'), h('span', { text: 'Agentul tău personal' }), h('small', { text: ap.personaj })) : null,
+          h('div', { clasa: 'eticheta-setari', text: 'Setările tale' }),
+          (randuri || []).map((r) => randSetare(r.iconita, r.text, r.atr, r.dreapta)),
+          randSetare('refresh-cw', 'Recitește', { laclick: () => recitesteAcum() }),
+          h('hr'),
+          h('details', {}, h('summary', { clasa: 'rand-setare' }, ic('terminal'), h('span', { text: 'Lucrează în chat' })), deCopiat(stare.despre.comandaChat)))));
+    }
+    const randSetare = (iconita, text, atr, dreapta) => h(atr.href ? 'a' : 'button', Object.assign({ clasa: 'rand-setare' }, atr.href ? {} : { type: 'button' }, atr), ic(iconita), h('span', { text }), dreapta ? h('small', {}, dreapta) : null);
+    // Închiderea panoului de setări la un clic în afara lui sau la Escape.
+    document.addEventListener('click', (ev) => { const d = document.querySelector('details.setarile[open]'); if (d && !d.contains(ev.target)) d.open = false; });
+    document.addEventListener('keydown', (ev) => { const d = document.querySelector('details.setarile[open]'); if (d && ev.key === 'Escape') { d.open = false; d.querySelector('summary').focus(); } });
+
+    // Căutarea din meniu: caută în ce arată pagina; rezultatele, ca rânduri, fiecare cu felul lui. `href(e)`: unde
+    // duce un rezultat în aplicația de acum (null: nu se arată).
+    const cautarea = { text: '' };
+    const campCautare = document.getElementById('cauta');
+    if (campCautare) campCautare.addEventListener('input', (ev) => { cautarea.text = ev.target.value.trim(); deseneaza(); });
+    window.addEventListener('hashchange', () => { cautarea.text = ''; if (campCautare) campCautare.value = ''; });
+    function rezultate(q, href) {
+      const l = L.cauta(stare.idx, q, 60).map((e) => ({ e, href: href(e) })).filter((x) => x.href).slice(0, 30);
+      return [h('h1', { style: 'font-size:28px', text: `Caut „${q}”` }), l.length ? h('ul', { clasa: 'randuri' }, l.map((x) => h('li', {}, felul(x.e.tip), h('a', { href: x.href, text: x.e.titlu }),
+        x.e.stare ? [' ', h('span', { clasa: 'mic', text: L.stare(x.e) })] : null))) : h('p', { clasa: 'mic', text: 'Nimic în ce arată pagina (deschise și închise în ultimele 30 de zile).' })];
+    }
+
+    // Pornirea: cine e omul și ce Zonă are locul (`/server/despre`), instantaneul, apoi rama și pagina. `nume`: numele
+    // aplicației, sub organizație; `inainte`: ce mai citește aplicația înainte de prima desenare.
+    function porneste(nume, inainte) {
+      const app = document.getElementById('app');
+      return cere('GET', '/server/despre').then((r) => {
+        if (r.json.eroare) throw new Error(r.json.eroare.mesaj);
+        stare.despre = r.json;
+        return incarca().then(inainte || (() => null));
+      }).then(() => {
+        document.getElementById('organizatia').textContent = stare.inst.loc.nume;
+        document.getElementById('program').textContent = stare.inst.loc.proba ? `${nume} · probă` : nume;
+        document.getElementById('sigla').textContent = L.initiale(stare.inst.loc.nume);
+        document.title = `${stare.inst.loc.nume} · ${nume}`;
+        deseneaza();
+      }).catch((e) => { goleste(app); app.appendChild(h('p', { clasa: 'atentie-text', text: e.message })); });
+    }
+
+    return { L, stare, h, adauga, goleste, camp, alege, valori, faraGoale, deschizator, ic, avatar, semn, felul, agentulMeu, cere, operatie, incarca, spune, anunta, scrie, conflict, deCopiat, formatat, agentul, recitesteAcum,
+      FEL, semnFel, cineFaceEl, fluxul, meniul, comutator, omulJos, cautarea, rezultate, porneste, ajutorPeTask };
+  };
+}(typeof self !== 'undefined' ? self : this));

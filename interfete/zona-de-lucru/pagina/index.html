@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Zona de lucru</title>
+<link rel="preload" href="fonturi/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="comun.css">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<div class="aplicatie">
+<aside class="lateral">
+  <a class="org" href="#/"><span class="sigla" id="sigla" aria-hidden="true">Z</span><span class="org-text"><span class="nume" id="organizatia">Zona de lucru</span><span class="prog" id="program">Zona de lucru</span></span></a>
+  <nav class="comutator" id="comutator" aria-label="Aplicațiile" hidden></nav>
+  <label class="cauta"><span data-iconita="search"></span><input id="cauta" type="search" placeholder="Caută" aria-label="Caută în pagină" autocomplete="off"></label>
+  <nav class="meniu" id="meniu" aria-label="Capitolele">
+    <a href="#/" data-capitol="taskuri"><span data-iconita="inbox"></span><span>Taskurile mele</span></a>
+    <span class="meniu-titlu" aria-hidden="true">Organizația</span>
+    <a href="#/procese" data-capitol="procese" title="Procesele care se lucrează aici, cu cazurile lor."><span data-iconita="workflow"></span><span>Procesele</span></a>
+  </nav>
+  <div class="eu" id="subsol"></div>
+</aside>
+<div class="continut">
+<div id="anunt" class="anunt" hidden></div>
+<main id="app"><p class="mic incarca">Citesc locul…</p></main>
+</div>
+</div>
+<script src="iconite.js"></script>
+<script src="logica.js"></script>
+<script src="comun.js"></script>
+<script src="schema.js"></script>
+<script src="schema-vedere.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
