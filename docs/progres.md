@@ -195,7 +195,7 @@ Schimbarea e tăiată în două tranșe (hotărârea lui Liviu, 17 nov.; §19, 2
 Hotărârile lui Liviu din 18 nov.: [implementarea pe niveluri](implementare-pe-niveluri.md), Partea a V-a, și [metodologia 1.3](<FounderOS_structura framework v1.3.md>), aprobată; în specificație, §0, §2 (principiile 10 și 12), §3, §4, §6, §7, §8, §9, §13 (Pagina omului, nivelul arătat, contractul 1.8), §17 (F9, S51–S66), §19 (hotărârile 40–56), §20, §21 și §22 (nou). Ordinea e cea din F9. Totul e neconstruit.
 
 - [x] **Specificația, a cincea, pe metodologia 1.3** (18 nov.): bifat doar ca scrisă; trecerea pe viu e la rândurile de mai jos, cu S51–S66
-- [~] **Machetele Paginii omului și ale drumului pe niveluri** (`lucru/machete/h-drumul-pe-niveluri.html`, raportul 38a; în lucru la altă sesiune)
+- [x] **Machetele Paginii omului și ale drumului pe niveluri** (19 nov.; `lucru/machete/g-pagina-omului.html`, raportul 37a, și `lucru/machete/h-drumul-pe-niveluri.html`, raportul `lucru/rapoarte/38a-macheta-drumul-pe-niveluri.md`, capturile în `lucru/rapoarte/38/`): cele șase niveluri, cu „ce se adaugă” la fiecare; 1–3 întregi, 4–6 câte unul-două ecrane; la 1280 și 390, lumină și întuneric, fără erori în consolă. Bifat ca făcute; aprobarea e rândul de mai jos
 - [ ] 👤 Macheta drumului pe niveluri, privită de Liviu, cu cele patru alegeri ale arhitectului de confirmat („Ce rulează singur”, taskul personal scris în organizația proiectului, calendarul ca placă, prima zi fără comutator). Pașii vin cu raportul 38a, de la sesiunea care face macheta
 - [ ] 👤 Materialele Mădălinei pentru metoda agentului Yobi, aduse de Liviu într-o discuție separată. Pașii:
   1. Deschide `C:\dev\founderos-v2\docs\metoda-yobi.md` și citește locurile marcate `[de completat: …]`.
