@@ -16,7 +16,7 @@
 > - Sistemul Agentic primește cele trei feluri de agenți (personali, de rol, agentul metodei), rolurile prefabricate și cele trei straturi ale cunoașterii;
 > - Partea VI, nouă: **implementarea pe niveluri**.
 >
-> Versiunea 1.3 a fost aprobată pe 18 nov. 2026. Recomandările din care a ieșit sunt în [recomandari-metodologie-v1.3.md](recomandari-metodologie-v1.3.md) și în [implementare-pe-niveluri.md](implementare-pe-niveluri.md).
+> Versiunea 1.3 a fost aprobată pe 18 nov. 2026. Pe 19 nov. 2026, Mădălina a confirmat termenul „titular” (titularul rolului, titularii rolului), §12. Recomandările din care a ieșit sunt în [recomandari-metodologie-v1.3.md](recomandari-metodologie-v1.3.md) și în [implementare-pe-niveluri.md](implementare-pe-niveluri.md).
 
 ## 1. Principiul de organizare FounderOS
 
@@ -336,7 +336,7 @@ O organizație poate folosi FounderOS fără niciun agent al ei. Sistemul Agenti
 | Element | Definiție |
 | ----- | ----- |
 | **Rol** | Poziție din organizație care răspunde de activități și de rezultatele lor. Un rol este ocupat de unul sau mai mulți oameni, titularii, și poate avea un agent. |
-| **Titular** | Omul care ocupă rolul. Răspunde de rezultatele rolului și primește tot ce agentul nu poate sau nu are voie să rezolve singur. |
+| **Titular** | Omul care ocupă rolul: „titularul rolului”, iar când sunt mai mulți, „titularii rolului”. Răspunde de rezultatele rolului și primește tot ce agentul nu poate sau nu are voie să rezolve singur. Un om poate fi titular în mai multe roluri. |
 | **Agent** | Inteligența artificială a unui rol: ce știe despre meserie, cum lucrează și ce a învățat în organizație. Un rol are cel mult un agent, același pentru toți oamenii organizației. |
 | **Mandat** | Limitele în care lucrează agentul unui rol: ce face singur, ce face doar cu acordul omului și ce nu face. Mandatul este stabilit de oameni și nu poate fi lărgit de agent. |
 | **Fel de lucru** | Modul în care se execută o activitate: manual, asistat sau autonom. Se stabilește la activitate și arată cine execută taskurile ei. |
@@ -344,11 +344,13 @@ O organizație poate folosi FounderOS fără niciun agent al ei. Sistemul Agenti
 
 Un rol fără agent este un rol exclusiv uman. Un agent fără rol nu există: agentul lucrează întotdeauna în numele unui rol și sub răspunderea titularului.
 
+„Titular” este termen canonic, confirmat de Mădălina pe 19 nov. 2026. Nu se confundă cu responsabilul: titularul ocupă rolul și execută, pe banda rolului din schema procesului; responsabilul răspunde de un proces, de o strategie sau de alt element, ca întreg. Același om poate fi și una, și alta.
+
 ### Cele trei feluri de agenți
 
 | Fel | Al cui e | Ce face |
 | ----- | ----- | ----- |
-| **Agenții personali** | Ai omului. Merg cu el oriunde lucrează. | Asistentul, care vine cu fiecare om, și alții adăugați de el (de exemplu un coach). Lucrează cu emailul, calendarul, mesajele și fișierele omului. |
+| **Agenții personali** | Ai omului. Merg cu el oriunde lucrează. | Asistentul, care vine cu fiecare om, și alții instalați pentru el (de exemplu un coach). Lucrează cu emailul, calendarul, mesajele și fișierele omului. |
 | **Agenții de rol** | Ai organizației. | Fiecare e specializat pe meseria rolului lui. Cu același agent se creează procesele rolului, se schimbă și se execută cazurile lor. Nu există un agent separat pentru execuție. |
 | **Agentul metodei, agentul Yobi** | Al organizației. Vine cu orice organizație, cum asistentul vine cu omul. | Știe metodologia FounderOS: cum se fac corect macroprocesele, procesele, subprocesele și activitățile, cum se leagă și ce roluri au. Participă la orice creare sau schimbare a modelului, ca el să rămână coerent. |
 
