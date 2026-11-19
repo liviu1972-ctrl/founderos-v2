@@ -13,7 +13,11 @@
 // procesul la o dată din trecut (`GET /contract/proces-la`).
 // 1.7 (proba cap-coadă, 36a): `om.aplicatie`, aplicația omului de la calculator (`founderos` sau `zona-de-lucru`, din
 // `membri.yaml`): cine lucrează doar în Zona de lucru nu primește comutatorul și trimiterile spre founderOS.
-const VERSIUNE = '1.7';
+// 1.8 (19 nov., nivelul 1: Pagina omului și pagina agentului, întâi pentru asistent): `loc.nivel`, socotit de program;
+// `instalare`, verificarea nivelului 1 în locul personal; la rol, `unelte`, `onboarding`, `onboardingPasi`, `caiet`
+// și `cost`; la proces, `declansator.cand` (ora ca fereastră), `ultimulRezultat` (cu taskurile propuse și agenda zilei)
+// și `urmatoareaRulare`; la `task.creeaza`, `durataMin`. Adăugirile de nivel 2 din lista §13 vin în contractul următor.
+const VERSIUNE = '1.8';
 const APLICATII_OM = ['founderos', 'zona-de-lucru'];
 // O interfață făcută pentru 1.x merge pe orice 1.y cu y ≥ x: o zecimală e o adăugire (README, „Schimbarea
 // contractului”). Altă cifră mare, sau o zecimală mai mare decât a programului, o oprește.
@@ -55,11 +59,14 @@ const STARI = {
 // { l: 'parte' } o listă de asemenea obiecte.
 const COMUNE = { tip: TIPURI, cheie: 'k', id: 's', titlu: 's', parinte: 'k?', stare: 's?', responsabil: 'a?', divizie: 's?', versiune: 'n?', cale: 's?', campuri: 'o' };
 
+// 1.2: rezultatele unei rulări autonome (`memorie/rulari/`)
+const REZULTATE_RULARE = ['reusita', 'esuata', 'sarita', 'blocata', 'asteapta', 'recuperata'];
+
 // Bucățile din interiorul câmpurilor. La ele se verifică doar cheile de aici; un task adus din v1 poate avea și altele.
 const PARTI = {
   // 1.4: unde se lucrează cazurile procesului (treapta „știe unde”); la baza, `nume` e „Zona de lucru”, fără adresă
   sistem: { id: 's', nume: 's', adresa: 's?' },
-  declansator: { fel: DECLANSATOARE, text: 's', cadenta: 's?', fereastra: 's?', ore: 's?', ziua: 'n?', deLa: 's?', subiectContine: 's?', verificaLa: 's?', casuta: 's?' },
+  declansator: { fel: DECLANSATOARE, text: 's', cand: 's?', cadenta: 's?', fereastra: 's?', ore: 's?', ziua: 'n?', deLa: 's?', subiectContine: 's?', verificaLa: 's?', casuta: 's?' },
   mandat: { faceSingur: '[s]', intreabaOmul: '[s]', nuFace: '[s]' },
   lista: { id: 's', titlu: 's' },
   pas: { id: 's', lista: 's', text: 's', executant: 's?', gata: 'b', bifatDe: 's?', bifatLa: 's?', zi: 's?', promovat: 's?' },
@@ -84,10 +91,24 @@ const PARTI = {
   eroareModel: { cale: 's', mesaj: 's' },
   // 1.6: unde continuă un caz trimis la un proces din alt sistem de lucru
   continuare: { proces: 'k?', titlu: 's', sistem: 's?', adresa: 's?' },
+  // 1.8: caietul agentului (numărat și datat doar unde notele au titluri cu dată), costul lunii, pașii onboardingului
+  caiet: { numar: 'n?', note: { l: 'nota' } },
+  nota: { titlu: 's', data: 's?' },
+  cost: { luna: 's', total: 'n?', faraCost: 'n', rulari: { o: 'costParte' }, sesiuni: { o: 'costParte' } },
+  costParte: { numar: 'n', cost: 'n?' },
+  pasOnboarding: { titlu: 's', facut: 'b' },
+  // 1.8: rezultatul ultimului caz al unui proces cu declanșator automat, cu taskurile propuse și agenda zilei
+  rezultatAutomat: { la: 's', rezultat: [...REZULTATE_RULARE, null], rezumat: 's?', text: 's?', agenda: { l: 'intalnire' }, task: 'k?', propuse: { l: 'propus' } },
+  propus: { titlu: 's', nota: 's?', ziLucru: 's?', durataMin: 'n?', creare: 's', pastrat: 'k?' },
+  intalnire: { ora: 's', titlu: 's' },
+  // 1.8: un pas din verificarea instalării (§22)
+  pasInstalare: { id: 's', titlu: 's', stare: ['facut', 'de_facut'], cum: 's?', optional: 'b', urma: 's?' },
 };
+// 1.8: verificarea instalării nivelului, în locul personal (§22); nivelul locului (§13)
+const INSTALARE = { nivel: 'n', complet: 'b', pasi: { l: 'pasInstalare' } };
+const NIVEL = { numar: 'n', nume: 's' };
 
 // 1.2: o rulare autonomă a unui agent, din `memorie/rulari/` (cele mai noi întâi)
-const REZULTATE_RULARE = ['reusita', 'esuata', 'sarita', 'blocata', 'asteapta', 'recuperata'];
 const RULARE = { la: 's', proces: 's', activitate: 's?', rol: 's?', rezultat: REZULTATE_RULARE, task: 'k?', cost: 'n?', rezumat: 's?' };
 
 // 1.4: o schimbare a Sistemului Operațional (procese, activități, macroprocese), din istoricul Git, ca în raportul lunar:
@@ -116,6 +137,8 @@ const CAMPURI = {
   proces: {
     rezultat: 's?', declansator: { o: 'declansator' }, gazda: 's?', sistemDeLucru: { o: 'sistem' }, grup: [...GRUPURI, null], cazuriDeschise: 'n?',
     dinAfara: { l: 'dinAfara' }, sfarsituri: { l: 'sfarsit' }, faze: { l: 'faza' }, goluri: { l: 'gol' },
+    // 1.8: la un proces cu declanșator automat (altfel null)
+    ultimulRezultat: { o: 'rezultatAutomat', nul: true }, urmatoareaRulare: 's?',
   },
   // 1.5: rezultatul și eticheta; responsabilul (un rol) e în `responsabil`, al formei comune
   subproces: { cand: 's?', dupa: 'k?', apoi: 'k?', rezultat: 's?', eticheta: 's?' },
@@ -141,7 +164,11 @@ const CAMPURI = {
     istoric: { l: 'eveniment' }, descriere: 's', editataInAfara: 'b', inlocuiri: { l: 'inlocuire' },
   },
   observatie: { subiect: 's?', de: 's?', despre: 's?', fel: FELURI_OBSERVATIE, urmare: [...URMARI, null], legatura: 's?', la: 's?', analizataDe: 's?', analizataLa: 's?', inchisaDe: 's?', inchisaLa: 's?', text: 's', inlocuiri: { l: 'inlocuire' }, lamurire: 's?' },
-  rol: { personaj: 's?', functie: 's?', seOcupaDe: 's?', titular: 's?', titulari: '[s]', pachet: 's?', areAgent: 'b', mandat: { o: 'mandat' }, text: 's' },
+  // 1.8: uneltele din fișă, onboardingul (pașii doar la asistentul din locul personal), caietul și costul lunii
+  rol: {
+    personaj: 's?', functie: 's?', seOcupaDe: 's?', titular: 's?', titulari: '[s]', pachet: 's?', areAgent: 'b', mandat: { o: 'mandat' }, text: 's',
+    unelte: '[s]', onboarding: ['de-facut', 'incheiat', null], onboardingPasi: { l: 'pasOnboarding', nul: true }, caiet: { o: 'caiet' }, cost: { o: 'cost', nul: true },
+  },
 };
 
 // ---------- Operațiile ----------
@@ -149,8 +176,9 @@ const CAMPURI = {
 // Lista e fixă. `tip` e tipul elementului din răspuns; `cere` sunt câmpurile obligatorii ale intrării, `poate` cele
 // opționale (la ele, null înseamnă „nimic”); `inPlus` e ce mai are răspunsul pe lângă `element`, `atinse` și `sterse`
 // ('e' = un element sau null, 'b' = adevărat sau fals).
+// 1.8: `durataMin` și la creare (taskul personal, §7: ziua și durata, din „Task nou”)
 const TASK_NOU = {
-  caz: 's', activitate: 's', proiect: 's', livrabil: 's', descriere: 's', pasi: '[*]', termen: 's', ziLucru: 's', solicitant: 's', continua: 's',
+  caz: 's', activitate: 's', proiect: 's', livrabil: 's', descriere: 's', pasi: '[*]', termen: 's', ziLucru: 's', durataMin: 'n', solicitant: 's', continua: 's',
   verificator: 's', participanti: '[s]', prioritate: PRIORITATI, fel: 's', criteriu: 's', creare: 's',
 };
 const TASK_SCHIMBAT = {
@@ -220,6 +248,8 @@ function oValoare(v, spec, unde, P) {
   // { o, nul: true }: obiectul poate fi și null (1.5, decizia unei activități)
   if (eHarta(spec) && spec.o) return v === null && spec.nul ? null : unObiect(v, PARTI[spec.o], unde, false, P);
   if (eHarta(spec)) {
+    // { l, nul: true }: lista poate fi și null (1.8, pașii onboardingului)
+    if (v === null && spec.nul) return null;
     if (!Array.isArray(v)) return P.push(`${unde}: nu e o listă`);
     return v.forEach((x, i) => unObiect(x, PARTI[spec.l], `${unde}[${i}]`, false, P));
   }
@@ -260,9 +290,12 @@ function trimiteri(e) {
 
 function verificaInstantaneu(s, unde = 'instantaneu') {
   const P = [];
-  unObiect(s, { contract: [VERSIUNE], la: 's', loc: 'o', om: 'o', elemente: '[o]', actori: '[o]', vederi: 'o', rulari: '[o]', schimbari: '[o]', erori: '[o]' }, unde, true, P);
+  unObiect(s, { contract: [VERSIUNE], la: 's', loc: 'o', om: 'o', elemente: '[o]', actori: '[o]', vederi: 'o', rulari: '[o]', schimbari: '[o]', instalare: 'o?', erori: '[o]' }, unde, true, P);
   if (P.length) return P;
-  unObiect(s.loc, { id: 's', nume: 's', fel: ['personal', 'organizatie'], limba: 's', repetitie: 'b', proba: 'b' }, `${unde}.loc`, true, P);
+  unObiect(s.loc, { id: 's', nume: 's', fel: ['personal', 'organizatie'], limba: 's', repetitie: 'b', proba: 'b', nivel: 'o' }, `${unde}.loc`, true, P);
+  if (eHarta(s.loc.nivel)) unObiect(s.loc.nivel, NIVEL, `${unde}.loc.nivel`, true, P);
+  // 1.8: verificarea instalării, doar în locul personal
+  if (s.instalare !== null) unObiect(s.instalare, INSTALARE, `${unde}.instalare`, true, P);
   // 1.5: `vedereProces`, pagina unui proces (lista sau schema), aleasă de om
   // 1.7: `aplicatie`, a omului (founderos sau zona-de-lucru)
   unObiect(s.om, { id: 's', nume: 's', primaPagina: PRIMA_PAGINA, vedereProces: VEDERE_PROCES, agentPersonal: '*', aplicatie: APLICATII_OM }, `${unde}.om`, true, P);
@@ -403,7 +436,7 @@ function verificaExemple(ex) {
 }
 
 module.exports = {
-  VERSIUNE, compatibil, RULARE, REZULTATE_RULARE, SCHIMBARE, PRIMA_PAGINA, VEDERE_PROCES, APLICATII_OM, GRUPURI, TIPURI, CODURI, VEDERI, STARI, COMUNE, CAMPURI, PARTI, OPERATII, FELURI_DE_LUCRU, DECLANSATOARE, STARI_TASK_DESCHISE, PRIORITATI, FELURI_OBSERVATIE, URMARI,
+  VERSIUNE, compatibil, RULARE, REZULTATE_RULARE, SCHIMBARE, INSTALARE, NIVEL, PRIMA_PAGINA, VEDERE_PROCES, APLICATII_OM, GRUPURI, TIPURI, CODURI, VEDERI, STARI, COMUNE, CAMPURI, PARTI, OPERATII, FELURI_DE_LUCRU, DECLANSATOARE, STARI_TASK_DESCHISE, PRIORITATI, FELURI_OBSERVATIE, URMARI,
   verificaElement, verificaInstantaneu, verificaRaspuns, verificaEroare, verificaIntrare, verificaExemple, verificaPropuneri, verificaProcesLa, PROPUNERE, PROCES_LA,
 };
 

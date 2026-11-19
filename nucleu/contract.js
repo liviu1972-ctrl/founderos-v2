@@ -18,6 +18,8 @@ const jurnal = require('./jurnal');
 const inlocuiri = require('./inlocuiri');
 const setari = require('./setari');
 const { citesteRoluri } = require('./harta');
+const agentul = require('./agentul');
+const { nivelul } = require('./nivel');
 const { omulDeAici } = require('./om');
 const { ID, cale, dateLoc, citesteYaml, felulLocului, locPersonal } = require('./structura');
 const forma = require('../contract/verifica');
@@ -104,7 +106,7 @@ function rularile(loc, elemente, { tot, prag }) {
   });
 }
 
-function citesteTot(loc, cuErori, doarModel = false) {
+function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
   const E = [];
   const pe = new Map();
   const inchise = new Map();
@@ -145,13 +147,17 @@ function citesteTot(loc, cuErori, doarModel = false) {
       stare: p.stare, divizie: divizia(p.divizie), cale: p.cale,
       campuri: {
         rezultat: p.rezultat,
-        declansator: { fel: d.fel, text: model.declansatorText(d), cadenta: d.cadenta, fereastra: d.fereastra, ore: d.ore || null, ziua: model.ziua(d.ziua), deLa: d.de_la, subiectContine: d.subiect_contine, verificaLa: d.verifica_la, casuta: d.casuta },
+        // 1.8: `cand`, ora ca fereastră, pe limba omului („în fiecare dimineață, între 7 și 9”; §19, 66)
+        declansator: { fel: d.fel, text: model.declansatorText(d), cand: agentul.cand(d), cadenta: d.cadenta, fereastra: d.fereastra, ore: d.ore || null, ziua: model.ziua(d.ziua), deLa: d.de_la, subiectContine: d.subiect_contine, verificaLa: d.verifica_la, casuta: d.casuta },
         gazda: p.gazda,
         // 1.4: unde se lucrează cazurile; numărul celor deschise se știe doar în baza (la alt sistem îl citește legătura, tranșa B)
         sistemDeLucru: { id: s.id, nume: s.nume, adresa: s.adresa }, grup: model.GRUPURI.includes(p.grup) ? p.grup : null,
         cazuriDeschise: s.id === model.BAZA ? 0 : null,
         // 1.5 (schema): se completează mai jos, după ce se știu toate procesele și activitățile
         dinAfara: p.dinAfara.filter((x) => x.id).map((x) => ({ id: x.id, titlu: x.titlu })), sfarsituri: [], faze: [], goluri: [],
+        // 1.8: la un proces cu declanșator automat, rezultatul ultimului caz și, în locul personal, ziua rulării
+        // următoare; se completează mai jos, după cazuri și taskuri
+        ultimulRezultat: null, urmatoareaRulare: null,
       },
     });
   }
@@ -278,6 +284,12 @@ function citesteTot(loc, cuErori, doarModel = false) {
     }, o.stare === 'inchisa' ? o.inchisaLa : undefined);
   }
 
+  // 1.8: rulările de oricând și sesiunile din pagină, pentru costul agenților și ultimul rezultat al proceselor automate
+  const toateRularile = doarModel ? [] : rularile(loc, E, { tot: true });
+  let apasari = [];
+  if (!doarModel) { try { apasari = require('./sesiune-interfata').apasari(loc); } catch { apasari = []; } }
+  const personal = felulLocului(loc) === 'personal';
+
   // --- Rolurile: cele pornite, apoi cele pregătite ---
   let roluri = [];
   try { roluri = citesteRoluri(loc); } catch (e) { erori.push({ cale: 'roluri', mesaj: `fișele rolurilor nu se pot citi (${e.message})` }); }
@@ -291,11 +303,29 @@ function citesteTot(loc, cuErori, doarModel = false) {
         titulari: r.titulari.filter((x) => ID.test(x)), pachet: sir(r.pachet), areAgent: !r.faraAgent,
         mandat: { faceSingur: lista(d.face_singur), intreabaOmul: lista(d.intreaba_omul), nuFace: lista(d.nu_face) },
         text: String(antet.citeste(loc, cale.fisa(r.dir)).corp || ''),
+        // 1.8 (pagina agentului, §13; §19, 66): uneltele cerute de fișă, onboardingul (și, la asistentul din locul
+        // personal, pașii lui, cât îi țin fișierele), caietul și costul lunii în curs
+        unelte: lista(d.unelte), onboarding: ['de-facut', 'incheiat'].includes(sir(d.onboarding)) ? sir(d.onboarding) : null,
+        onboardingPasi: personal && r.dir === 'personal-asistent' ? agentul.mersulOnboardingului(loc) : null,
+        caiet: agentul.caietul(loc, r.dir, { an: acum.getFullYear() }),
+        cost: doarModel ? null : agentul.costul(r.dir, { rulari: toateRularile, apasari, acum }),
       },
     });
   }
 
   for (const [sk, rol] of responsabiliDeRol) if (pe.has(k('rol', rol))) pe.get(sk).responsabil = k('rol', rol);
+
+  // 1.8: ce face singur un agent (§8): la fiecare proces cu declanșator automat, rezultatul ultimului caz; în locul
+  // personal și ziua rulării următoare, din calendarul ceasului
+  if (!doarModel) {
+    let calendarul = [];
+    if (personal) { try { calendarul = require('./ceas').calendar(loc, { acum }); } catch { calendarul = []; } }
+    for (const p of E.filter((e) => e.tip === 'proces' && ['timp', 'email'].includes(e.campuri.declansator.fel))) {
+      p.campuri.ultimulRezultat = agentul.ultimulRezultat(E, p.id, toateRularile);
+      const urm = calendarul.find((x) => x.id === p.id && x.la > acum);
+      p.campuri.urmatoareaRulare = urm ? urm.zi : null;
+    }
+  }
 
   if (cuErori) {
     // fișierele care nu se pot citi și ce ar face programul să greșească: se spun, nu dispar în tăcere
@@ -312,7 +342,7 @@ function citesteTot(loc, cuErori, doarModel = false) {
 // (un părinte numit e mereu în instantaneu). Cu `tot`, toate. Un element închis fără dată cunoscută rămâne.
 function construieste(loc, { tot = false, inchise = ZILE_INCHISE, acum = new Date(), erori: cuErori = true, doarModel = false } = {}) {
   if (!tot && !(Number.isFinite(inchise) && inchise >= 0)) throw eroare('validare', '„inchise” e un număr de zile, de la 0 în sus.', 'inchise');
-  const { E, pe, inchise: inchiseLa, erori } = citesteTot(loc, cuErori, doarModel);
+  const { E, pe, inchise: inchiseLa, erori } = citesteTot(loc, cuErori, doarModel, acum);
   let elemente = E;
   if (!tot) {
     const prag = acum.getTime() - inchise * ZI;
@@ -325,7 +355,8 @@ function construieste(loc, { tot = false, inchise = ZILE_INCHISE, acum = new Dat
   }
   // taskurile unui caz: cele din instantaneu, în ordinea în care au apărut
   for (const t of elemente) if (t.tip === 'task' && t.parinte && pe.get(t.parinte).tip === 'caz') pe.get(t.parinte).campuri.taskuri.push(t.cheie);
-  return { elemente, erori };
+  // `toate`: și elementele închise demult (nivelul locului se socotește din tot ce există)
+  return { elemente, erori, toate: E };
 }
 
 // ---------- Oamenii și actorii ----------
@@ -442,14 +473,15 @@ function eAdmin(loc, om) {
 // optiuni: { tot, inchise (zile), acum, om (id-ul omului de la calculator, altfel cel aflat de program) }
 function instantaneu(loc, optiuni = {}) {
   const acum = optiuni.acum || new Date();
-  const { elemente, erori } = construieste(loc, { tot: optiuni.tot, inchise: optiuni.inchise, acum });
+  const { elemente, erori, toate: tot } = construieste(loc, { tot: optiuni.tot, inchise: optiuni.inchise, acum });
   const eu = omul(loc, optiuni.om);
   const org = elemente[0];
   const chei = (f) => elemente.filter(f).map((e) => e.cheie);
   return {
     contract: VERSIUNE,
     la: moment(acum),
-    loc: { id: org.id, nume: org.titlu, fel: org.campuri.fel, limba: org.campuri.limba, repetitie: dateLoc(loc).repetitie === true, proba: dateLoc(loc).proba === true },
+    // 1.8: nivelul de implementare, socotit din ce există (§13, §22), nescris nicăieri
+    loc: { id: org.id, nume: org.titlu, fel: org.campuri.fel, limba: org.campuri.limba, repetitie: dateLoc(loc).repetitie === true, proba: dateLoc(loc).proba === true, nivel: nivelul(tot, org.campuri.fel) },
     // 1.4: vederea primei pagini, aleasă de om și ținută în locul lui personal (§5, §13)
     // 1.5: și vederea paginii unui proces („lista” sau „schema”), tot a omului
     om: omulInstantaneului(loc, eu),
@@ -467,8 +499,29 @@ function instantaneu(loc, optiuni = {}) {
     rulari: rularile(loc, elemente, { tot: optiuni.tot, prag: acum.getTime() - (Number.isFinite(optiuni.inchise) ? optiuni.inchise : ZILE_INCHISE) * ZI }),
     // 1.4: ce s-a schimbat în Sistemul Operațional, din Git, în aceleași zile ca elementele închise
     schimbari: require('./raport').istoricOperational(loc, { zile: optiuni.tot ? 3650 : Number.isFinite(optiuni.inchise) ? Math.max(optiuni.inchise, 1) : ZILE_INCHISE, acum }),
+    // 1.8: verificarea instalării nivelului (§22), doar în locul personal; fără ea, null
+    instalare: org.campuri.fel === 'personal' ? instalarea(loc) : null,
     erori,
   };
+}
+
+// 1.8: pașii nivelului 1 (§22, „Verificarea”), din `nucleu/instalare.js`, aceeași funcție pe care o citesc
+// `instaleaza.js stare` și asistentul. Doar arată: nu oprește nimic. O verificare care nu merge nu oprește pagina.
+const STARI_PAS = ['facut', 'de_facut'];
+function instalarea(loc) {
+  let I;
+  try { I = require('./instalare'); } catch { return null; }
+  if (typeof I.verificare !== 'function') return null;
+  try {
+    const v = I.verificare(loc);
+    if (!v || !Array.isArray(v.pasi)) return null;
+    return {
+      nivel: Number.isInteger(v.nivel) ? v.nivel : 1, complet: v.complet === true,
+      pasi: v.pasi.filter((p) => p && sir(p.id) && sir(p.titlu)).map((p) => ({
+        id: String(p.id), titlu: String(p.titlu), stare: STARI_PAS.includes(p.stare) ? p.stare : 'de_facut', cum: sir(p.cum), optional: p.optional === true, urma: sir(p.urma),
+      })),
+    };
+  } catch { return null; }
 }
 
 // ---------- Operațiile ----------

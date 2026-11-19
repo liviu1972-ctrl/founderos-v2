@@ -1,9 +1,9 @@
-// Contractul founderOS pentru interfețe, versiunea 1.6: forma datelor dintre program și orice interfață, vizuală sau nu.
+// Contractul founderOS pentru interfețe, versiunea 1.8: forma datelor dintre program și orice interfață, vizuală sau nu.
 // E sursa de adevăr. Regulile și operațiile, pe limba omului: README.md. Exemple complete: exemple.json.
 // Cheile sunt fără diacritice; textele de afișat vin gata scrise, în limba organizației (`loc.limba`).
 // Aceeași formă, ca date pe care programul le rulează fără compilator: verifica.js. Testul le ține la fel.
 
-export type VersiuneContract = '1.7';
+export type VersiuneContract = '1.8';
 /** ^[a-z0-9][a-z0-9-]{0,63}$: numele fișierului sau al folderului; stabil, nu depinde de titlu. */
 export type Id = string;
 /** ISO 8601, UTC: '2026-11-12T09:30:00Z'. */
@@ -54,6 +54,7 @@ export type FelDeclansator = 'om' | 'timp' | 'email';
 export interface Declansator {
   fel: FelDeclansator;
   text: string;                                   // gata scris: „pornit de om”, „lunar, în zi lucrătoare”, „la email de la …”
+  cand: string | null;                            // 1.8: ora ca fereastră, gata scrisă: „în fiecare dimineață, între 7 și 9”; null la pornit de om
   cadenta: string | null;                         // la timp: zilnic | saptamanal | lunar | la-N-zile
   fereastra: string | null;                       // la timp: zi-lucratoare | noaptea | oricand
   ore: string | null;                             // la timp, opțional: intervalul de ore al procesului („7-9”)
@@ -76,6 +77,33 @@ export interface CampuriProces {
   sfarsituri: Sfarsit[];                          // 1.5: sfârșiturile numite: cel cu rezultat și ieșirile fără rezultat
   faze: Faza[];                                   // 1.5: grupuri de activități principale, la rând, cu nume („Descoperire”)
   goluri: Gol[];                                  // 1.5: ce nu spune modelul, calculat de program (docs/schema-procesului.md, punctul 4)
+  ultimulRezultat: RezultatAutomat | null;        // 1.8: la un proces cu declanșator automat, rezultatul ultimului caz (§8); altfel null
+  urmatoareaRulare: Zi | null;                    // 1.8: în locul personal, ziua rulării următoare, din calendarul ceasului; altfel null
+}
+
+/** 1.8: rezultatul ultimului caz al unui proces cu declanșator automat: ce face singur un agent (§8, §13). */
+export interface RezultatAutomat {
+  la: Moment;                                     // începutul ultimei rulări (ora exactă se arată doar aici), altfel ultima scriere a taskului
+  rezultat: RezultatRulare | null;                // al rulării; fără rulare, din starea taskului
+  rezumat: string | null;                         // rezultatul pe un rând: explicația taskului, altfel ultima contribuție sau rândul rulării
+  text: string | null;                            // rezultatul întreg (Markdown): pagina din folderul cazului (`<proces>.md`), altfel ce s-a scris în task
+  agenda: Intalnire[];                            // rândurile din text care încep cu o oră (agenda zilei, la procesul de dimineață)
+  task: Cheie | null;                             // taskul ultimului caz
+  propuse: TaskPropus[];                          // taskurile propuse: partea „## Taskuri propuse” a paginii (sau `materiale` „task-propus” ale unei contribuții)
+}
+/** 1.8: o propunere de task; „Păstrează” o face task personal cu `task.creeaza` și cheia `creare`. */
+export interface TaskPropus {
+  titlu: string;
+  nota: string | null;                            // ce urmează după titlu în rândul propunerii (grupul, de ce)
+  ziLucru: Zi | null;
+  durataMin: number | null;
+  creare: string;                                 // cheia de creare: aceeași păstrare, reluată, nu face al doilea task
+  pastrat: Cheie | null;                          // taskul făcut din ea, dacă a fost păstrată
+}
+/** 1.8: o întâlnire din agenda zilei. */
+export interface Intalnire {
+  ora: string;                                    // „10:00” sau „10:00–10:30”
+  titlu: string;
 }
 
 /** 1.5: cineva din afara organizației, numit la proces (`din_afara`); poate lua o decizie sau poate fi așteptat. */
@@ -371,6 +399,39 @@ export interface CampuriRol {
   areAgent: boolean;                              // false: rol doar al omului
   mandat: Mandat;
   text: string;                                   // 1.2: textul fișei, fără antet (Markdown): responsabilitățile, cum lucrează
+  unelte: string[];                               // 1.8: uneltele cerute de fișă (`unelte`)
+  onboarding: 'de-facut' | 'incheiat' | null;     // 1.8: din fișă; null: rolul n-are onboarding
+  onboardingPasi: PasOnboarding[] | null;         // 1.8: la asistentul din locul personal, pașii minimului din lista lui de confirmări; altfel null
+  caiet: Caiet;                                   // 1.8: notele caietului agentului
+  cost: CostAgent | null;                         // 1.8: costul lunii în curs; null doar într-o propunere de model
+}
+
+/** 1.8: caietul agentului. Notele se numără și se datează doar unde au titluri cu dată (§19, 66); altfel `numar` e
+ *  null, iar `note` sunt ultimele titluri. */
+export interface Caiet {
+  numar: number | null;
+  note: NotaCaiet[];                              // cele mai noi întâi (cel mult 5)
+}
+export interface NotaCaiet {
+  titlu: string;
+  data: Zi | null;
+}
+/** 1.8: costul lunii în curs al agentului unui rol: rulările lui și sesiunile din pagină, fără discuțiile din chat. */
+export interface CostAgent {
+  luna: string;                                   // AAAA-LL
+  total: number | null;                           // în dolari; null când niciun rând nu are costul știut
+  faraCost: number;                               // rânduri al căror cost nu se știe
+  rulari: CostParte;
+  sesiuni: CostParte;
+}
+export interface CostParte {
+  numar: number;
+  cost: number | null;
+}
+/** 1.8: un pas al onboardingului asistentului, cât îl țin fișierele lui. */
+export interface PasOnboarding {
+  titlu: string;
+  facut: boolean;
 }
 
 // ---------- Elementele, pe tip ----------
@@ -460,14 +521,36 @@ export type AplicatieOm = 'founderos' | 'zona-de-lucru';
 export interface Instantaneu {
   contract: VersiuneContract;
   la: Moment;
-  loc: { id: string; nume: string; fel: 'personal' | 'organizatie'; limba: string; repetitie: boolean; proba: boolean };
+  loc: { id: string; nume: string; fel: 'personal' | 'organizatie'; limba: string; repetitie: boolean; proba: boolean; nivel: NivelLoc }; // 1.8: nivelul, socotit
   om: { id: string; nume: string; primaPagina: 'cerere' | 'placi'; vedereProces: 'lista' | 'schema'; agentPersonal: AgentPersonal | null; aplicatie: AplicatieOm }; // 1.4: vederea primei pagini; 1.5: a paginii unui proces; din `personal\setari.yaml`; 1.7: aplicația omului, din `membri.yaml`
   elemente: Element[];
   actori: Actor[];
   vederi: Vederi;
   rulari: Rulare[];                               // 1.2: rulările autonome din aceeași fereastră de zile, cele mai noi întâi
   schimbari: SchimbareModel[];                    // 1.4: ce s-a schimbat în Sistemul Operațional, în aceeași fereastră de zile, cele mai noi întâi
+  instalare: Instalare | null;                    // 1.8: în locul personal, verificarea instalării nivelului (§22); altfel null
   erori: { cale: string; mesaj: string }[];
+}
+
+/** 1.8: nivelul de implementare al locului (§13, §22), socotit de program din ce există și nescris nicăieri: cel mai
+ *  mare dintre 1–5 a cărui condiție e îndeplinită. Locul personal e la 1. */
+export interface NivelLoc {
+  numar: number;                                  // 1–5
+  nume: string;                                   // „Asistentul”, „Organizația”, „Agenții specialiști”, „Execuția asistată”, „Execuția autonomă”
+}
+/** 1.8: verificarea instalării (§22, `nucleu/instalare.js`): ce e făcut și ce lipsește din nivel. Doar arată. */
+export interface Instalare {
+  nivel: number;
+  complet: boolean;
+  pasi: PasInstalare[];
+}
+export interface PasInstalare {
+  id: string;
+  titlu: string;
+  stare: 'facut' | 'de_facut';
+  cum: string | null;                             // „ce faci acum”
+  optional: boolean;                              // nu ține nivelul pe loc („dacă vrei”)
+  urma: string | null;                            // ce a rămas după pas (cum se vede că e făcut)
 }
 
 // ---------- Operațiile ----------
@@ -486,6 +569,7 @@ export interface CreareTask {
   pasi?: (string | { text: string; executant?: RefActor | null; zi?: Zi | null })[] | null;
   termen?: Zi | null;
   ziLucru?: Zi | null;
+  durataMin?: number | null;                      // 1.8: durata, în minute (taskul personal, §7)
   solicitant?: RefActor | null;
   continua?: RefActor | null;
   verificator?: RefActor | null;

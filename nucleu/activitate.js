@@ -21,6 +21,47 @@ const MOTIV_EROARE = 'datele nu se pot citi acum';
 const PROGRAM = path.resolve(__dirname, '..', 'interfata.js');
 
 const scurt = (t) => ({ cheie: t.cheie, id: t.id, titlu: t.titlu, stare: t.stare, termen: t.campuri.termen || null, prioritate: t.campuri.prioritate || null, responsabil: t.responsabil });
+
+// ---------- Pagina omului (nivelul 1, §13): „Activitatea mea”, adunată din toate locurile omului ----------
+// Din fiecare organizație, exact ce arată „Activitatea mea” a ei (`vederi.activitateaMea`): observațiile de care se
+// ocupă, taskurile născute din observații și din livrabile, livrabilele lui și cele de acceptat, proiectele lui,
+// schimbările de model cerute. Din locul personal, taskurile lui, de la ziua lor (`ziLucru`). Fiecare rând spune de
+// unde vine („din Jurnal”, „din proiectul „…””) și pagina lui din aplicația locului (`#/…`). Nimic nu se copiază.
+const STARE_RAND = { noua: 'de analizat', analizata: 'de analizat', de_acceptat: 'de acceptat', in_lucru: 'în lucru', de_facut: 'de făcut', propus: 'propus', activ: 'activ', asteapta: 'așteaptă', de_verificat: 'de verificat' };
+const PAGINA = { observatie: (e) => `#/observatie/${e.id}`, task: (e) => `#/task/${e.id}`, proiect: (e) => `#/proiect/${e.id}`, livrabil: (e) => `#/livrabil/${e.id}` };
+
+function randurile(inst, om, azi) {
+  const pe = new Map(inst.elemente.map((e) => [e.cheie, e]));
+  const personal = inst.loc.fel === 'personal';
+  const proiectul = (e) => { let x = e; while (x && x.tip !== 'proiect') x = pe.get(x.parinte); return x || null; };
+  // un task închide o observație cu „un task”: observația îl ține în `legatura`
+  const dinObservatie = new Set(inst.elemente.filter((o) => o.tip === 'observatie' && o.campuri.urmare === 'task' && o.campuri.legatura).map((o) => o.campuri.legatura));
+  const deUnde = (e) => {
+    if (e.tip === 'observatie') return 'din Jurnal';
+    if (e.tip === 'proiect') return 'din Sistemul de Creștere';
+    const p = proiectul(e);
+    if (e.tip === 'livrabil') return p ? `din proiectul „${p.titlu}”` : 'din Sistemul de Creștere';
+    if (dinObservatie.has(e.id)) return 'din Jurnal';
+    if (p) return `din proiectul „${p.titlu}”`;
+    if (e.campuri.caz) { const c = pe.get(`caz:${e.campuri.caz}`); const pr = c ? pe.get(c.parinte) : null; return pr ? `din procesul „${pr.titlu}”` : 'dintr-un caz'; }
+    return personal ? 'personal' : 'task';
+  };
+  const rand = (e) => ({
+    cheie: e.cheie, tip: e.tip, id: e.id, titlu: e.titlu, stare: e.stare, eticheta: STARE_RAND[e.stare] || null, din: deUnde(e), pagina: PAGINA[e.tip](e),
+    versiune: e.versiune, termen: e.campuri.termen || null, ziLucru: e.campuri.ziLucru || null, durataMin: Number.isInteger(e.campuri.durataMin) ? e.campuri.durataMin : null,
+  });
+  const chei = (inst.vederi.activitateaMea || []).filter((k) => pe.has(k) && PAGINA[pe.get(k).tip]);
+  const toate = chei.map((k) => pe.get(k));
+  // taskurile de la o zi viitoare apar de la ziua lor; în locul personal se numără cele de mâine
+  const deAzi = toate.filter((e) => e.tip !== 'task' || !e.campuri.ziLucru || e.campuri.ziLucru <= azi);
+  const maine = new Date(`${azi}T12:00:00Z`); maine.setUTCDate(maine.getUTCDate() + 1);
+  const ziMaine = maine.toISOString().slice(0, 10);
+  return {
+    randuri: deAzi.map(rand),
+    maine: toate.filter((e) => e.tip === 'task' && e.campuri.ziLucru === ziMaine).length,
+  };
+}
+const ziLocala = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const dupaTermen = (a, b) => String(a.termen || '9999').localeCompare(String(b.termen || '9999'));
 
 function teAsteapta(t, eu) {
@@ -33,8 +74,8 @@ function teAsteapta(t, eu) {
 }
 
 // Un loc: ce îi revine omului în el.
-function inLoc(loc, om) {
-  const inst = C.instantaneu(loc, { inchise: 0, om });
+function inLoc(loc, om, acum = new Date()) {
+  const inst = C.instantaneu(loc, { inchise: 0, om, acum });
   const eu = `om:${om}`;
   const actori = Object.fromEntries(inst.actori.map((a) => [a.ref, a.nume]));
   const nume = (ref) => actori[ref] || String(ref || '').replace(/^[a-z]+:/, '');
@@ -48,6 +89,8 @@ function inLoc(loc, om) {
     te_asteapta: asteapta.sort(dupaTermen).slice(0, MAX_PE_LOC),
     delegate: delegate.sort(dupaTermen).slice(0, MAX_PE_LOC),
     nume: inst.loc.nume, fel: inst.loc.fel, proba: inst.loc.proba,
+    // nivelul 1: rândurile Paginii omului și nivelul locului, arătat discret lângă organizație
+    ...randurile(inst, om, ziLocala(acum)), nivel: inst.loc.nivel,
   };
 }
 
@@ -63,14 +106,17 @@ const comandaPentru = (loc, port) => `node "${PROGRAM}" porneste --loc "${loc}" 
 
 // Toate locurile omului de pe acest calculator; `curent` e locul servit (primul în listă). `port(loc)` dă portul din
 // comanda de deschidere a altui loc; fără el (apelurile fără server), porturile se numără de la 3231.
-function activitatea(curent, om, { port = null } = {}) {
+// `adresa(loc)`: adresa aplicației altui loc, când serverul ei merge deja (Pagina omului o deschide dintr-un clic);
+// altfel null, și rămâne comanda.
+function activitatea(curent, om, { port = null, adresa = () => null, acum = new Date() } = {}) {
   const { aici, ale } = locurileOmului(curent, om);
   const r = [];
   for (const loc of ale) {
     const id = path.basename(loc);
     // ce scrie omul în alt loc, scrie din interfața acelui loc, pe alt port
     const comanda = loc === aici ? null : comandaPentru(loc, port ? port(loc) : 3231 + r.length);
-    try { r.push({ id, curent: loc === aici, comanda, ...inLoc(loc, om) }); } catch { r.push({ id, curent: loc === aici, comanda, eroare: MOTIV_EROARE }); }
+    const unde = { id, curent: loc === aici, comanda, adresa: loc === aici ? null : adresa(loc) };
+    try { r.push({ ...unde, ...inLoc(loc, om, acum) }); } catch { r.push({ ...unde, eroare: MOTIV_EROARE }); }
   }
   return { om, locuri: r };
 }
@@ -84,16 +130,17 @@ async function activitateaCuPorturi(curent, om, { portAici = null, pornite = [],
   const real = (x) => { try { return fs.realpathSync(x).toLowerCase(); } catch { return path.resolve(String(x)).toLowerCase(); } };
   const ocupate = new Set([portAici, ...pornite.map((s) => s.port)].filter((x) => x != null).map(Number));
   const porturi = new Map();
+  const merg = new Set();
   let p = 3231;
   for (const loc of ale) {
     if (loc === aici) continue;
     const merge = pornite.find((s) => real(s.loc) === real(loc));
-    if (merge) { porturi.set(loc, Number(merge.port)); continue; }
+    if (merge) { porturi.set(loc, Number(merge.port)); merg.add(loc); continue; }
     while (ocupate.has(p) || !(await liber(p))) p++;
     porturi.set(loc, p);
     ocupate.add(p);
   }
-  return activitatea(curent, om, { port: (loc) => porturi.get(loc) });
+  return activitatea(curent, om, { port: (loc) => porturi.get(loc), adresa: (loc) => (merg.has(loc) ? `http://127.0.0.1:${porturi.get(loc)}/` : null) });
 }
 
-module.exports = { activitatea, activitateaCuPorturi, inLoc };
+module.exports = { activitatea, activitateaCuPorturi, inLoc, randurile, locurileOmului };

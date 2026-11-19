@@ -107,6 +107,17 @@ function omulProcesului(loc, p) {
   return felulLocului(loc) === 'personal' ? (membri(loc)[0] || omulDeAici(loc).om) : '';
 }
 
+// Alege acest calculator pentru ceasul omului: `calculator_ceas` în `loc.yaml` al spațiului personal (`ceas.js ceas
+// --aici`, instalarea nivelului 1). Întoarce numele scris.
+function alegeCalculatorul(personal, env = process.env) {
+  const p = path.join(personal, 'loc.yaml');
+  const text = fs.readFileSync(p, 'utf8');
+  const nume = calculatorul(env);
+  const rand = `calculator_ceas: ${nume}`;
+  fs.writeFileSync(p, /^calculator_ceas:.*$/m.test(text) ? text.replace(/^calculator_ceas:.*$/m, rand) : `${text.replace(/\n?$/, '\n')}${rand}             # calculatorul pe care bate ceasul omului (§8)\n`);
+  return nume;
+}
+
 // ---------- Registrul: procesele cu declanșator automat ----------
 
 // Când a apărut procesul în loc (făcut de o sesiune sau instalat dintr-un șablon ori pachet): primul commit care a
@@ -671,7 +682,7 @@ function stari(loc, { acum = new Date() } = {}) {
 }
 
 module.exports = {
-  FERESTRE, fereastraLui, IMPLICITE, hash, cheieZi, cadenta, locurile, politica, calculatorul, omulProcesului, citesteProcese, verifica,
+  FERESTRE, fereastraLui, IMPLICITE, hash, cheieZi, cadenta, locurile, politica, calculatorul, alegeCalculatorul, omulProcesului, citesteProcese, verifica,
   randuri, rezultate, scrieRand, pauzaDupaEsecuri, calendar, liniste, codProiect, lacat, costInLacat, scadente,
   incepe, incheie, reia, stari, notaInStare, LIMITA_ATINSA, LIMITA_SPUSA, REZULTATE,
 };

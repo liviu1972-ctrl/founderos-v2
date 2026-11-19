@@ -181,11 +181,7 @@ function main(argv) {
     const personal = R.locurile(aici).find((x) => path.basename(x) === 'personal');
     if (!personal) throw new Error('nu există spațiul personal');
     const p = path.join(personal, 'loc.yaml');
-    if (o.aici) {
-      const text = fs.readFileSync(p, 'utf8');
-      const rand = `calculator_ceas: ${R.calculatorul()}`;
-      fs.writeFileSync(p, /^calculator_ceas:.*$/m.test(text) ? text.replace(/^calculator_ceas:.*$/m, rand) : `${text.replace(/\n?$/, '\n')}${rand}             # calculatorul pe care bate ceasul omului (§8)\n`);
-    }
+    if (o.aici) R.alegeCalculatorul(personal);
     if (o.programare) return process.stdout.write(`${textProgramare(personal)}\n`);
     const ales = String(parseaza(fs.readFileSync(p, 'utf8')).calculator_ceas || '');
     return scrie(o, `Calculatorul acesta: ${R.calculatorul()}. Ales pentru ceas: ${ales || 'niciunul (ceas.js ceas --aici)'}.\nProgramarea: în aplicația Claude, la „Scheduled”, în ${personal}, din oră în oră, în modul „Auto”, cu textul dat de ceas.js ceas --programare.`, { calculator: R.calculatorul(), ales });

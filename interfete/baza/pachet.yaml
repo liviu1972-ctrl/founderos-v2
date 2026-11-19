@@ -1,6 +1,6 @@
 id: baza
 nume: "founderOS"
-descriere: "Aplicația founderOS: Activitatea mea (doar conducere), Sistemul Operațional (doar modelul), Sistemul de Creștere întreg, Rolurile și Jurnalul Operațional, peste contractul founderOS"
-versiune: 2.6.0
+descriere: "Aplicația founderOS: Activitatea mea (doar conducere), Sistemul Operațional (doar modelul), Sistemul de Creștere întreg, Rolurile și Jurnalul Operațional, peste contractul founderOS; pe locul personal, Pagina omului"
+versiune: 2.7.0
 fel: interfata
-contract: "1.7"
+contract: "1.8"

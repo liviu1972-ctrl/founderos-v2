@@ -13,6 +13,21 @@ Ce e de făcut și ce s-a făcut, după [specificație](specificatie.md). Un sin
 
 **Regulile:** un rând se bifează doar când lucrul a trecut pe viu, nu când e scris. Scenariile S1–S24 sunt cele din §17 al specificației. Alegerile tehnice locale se notează la sfârșit, câte un rând.
 
+## Până la ce nivel se poate promite unui client (hotărârea lui Liviu, 19 nov.)
+
+Lucrul merge nivel cu nivel (§22, „Un nivel gata de dat unui client”). Un nivel e gata când are toate cele trei bife; unui client i se promite până la ultimul nivel gata. **Azi: niciunul.**
+
+| Nivelul | Construit | Probat pe fictiv | Trecut de Liviu, după ghid |
+|---|---|---|---|
+| 1. Asistentul | da, 19 nov. | da, 19 nov. (raportul 45a) | 👤 de făcut, pe laptop |
+| 2. Organizația | – | – | – |
+| 3. Agenții specialiști | – | – | – |
+| 4. Execuția asistată | – | – | – |
+| 5. Execuția autonomă | – | – | – |
+| 6. Legătura cu sistemul de lucru | – | – | – |
+
+„Construit” înseamnă aici tot ce cere nivelul, cu ghidul, comanda de instalare și verificarea lui, nu doar motorul. Motorul nivelurilor 2–5 e în bună parte făcut (listele de mai jos); rândurile rămase ale fiecărui nivel sunt la „Implementarea pe niveluri”.
+
 ## Cum e împărțit lucrul (hotărârea lui Liviu, 11 nov. seara)
 
 Trei lucruri, trei liste. Se lucrează la una odată, în ordinea de mai jos.
@@ -203,18 +218,24 @@ Hotărârile lui Liviu din 18 nov.: [implementarea pe niveluri](implementare-pe-
   3. Pune transcrierea și materialele ei (șablonul jurnalului zilnic de activitate, o diagramă) într-un folder și scrie calea lui în chat, la sesiunea arhitectului.
 - [ ] **Metoda agentului Yobi completată** în `metoda-yobi.md`, din materialele Mădălinei, unită cu metodologia
 - [ ] **Pachetul `metoda`** (agentul Yobi), după rețeta `pachet-nou`, publicat; `loc-nou.js --fel organizatie` îl pune pornit, cu titular responsabilul organizației (§7)
-- [ ] **Instalarea pe un calculator gol**: rândul din lista 1, mai sus; fără ea, nivelul 1 nu se poate da unui client
-- [ ] **Nivelul 1, Pagina omului** (§13): aplicația pe locul personal, plăcile implicite, „Activitatea mea” adunată din organizații (`GET /server/activitate` lărgit la observații, livrabile, proiecte și schimbări), placa asistentului („<Personaj>, asistenta ta”, cu „Ce face singur(ă)”), calendarul, „Organizațiile mele”, „Task nou” cu zi și durată; taskul legat de proiectul unei organizații, scris acolo (S52, S54, S57)
-- [ ] **Rândurile la cerere** (§13, „Puțin în față, restul la cerere”; §19, 58): piesa comună a aplicației, rândul închis cu rezumat și semn, desfăcut pe loc, cu starea ținută la redesenare; pusă la Rolurile, la pagina agentului, la pagina omului în organizație și la Jurnalul Operațional (lista, pagina observației, ședința)
-- [ ] **Pagina agentului** (§13; §19, 60; S67): aceeași pentru asistent, agentul Yobi și agenții de rol: „Ce face”, „Ce știe”, „Ce are voie”, „Cât costă”, apoi ce e doar al lui; întâi pentru asistent (nivelul 1), apoi pentru agentul Yobi și agenții de rol; contractul 1.8 cu `unelte`, `onboarding`, `biblioteca`, `caiet` și `cost` la rol
+- [x] **Nivelul 1, construit și probat pe fictiv** (19 nov., rapoartele 43a, 44a și 45a; 425 de teste): `instaleaza.js` (instalarea, `stare`, `noteaza`, `alege`), verificarea (`nucleu/instalare.js`), ghidurile din `docs/niveluri/`, procesele „dimineața” și „seara”, onboardingul condus prin verificare, Pagina omului cu placa „Instalarea”, placa și pagina asistentului, „Task nou”, contractul 1.8, aplicația 2.7.0. Pe Ilinca Marin, cu sesiuni adevărate și fără conectori: instalarea de două ori, onboardingul care notează „nu merge” la email, calendar și Drive fără să inventeze, alegerea dimineții, seara refuzată fără WhatsApp, pașii programării ceasului, taskul dictat (S52), rularea de dimineață blocată cinstit. Neprobat, fiindcă cere contul unui om adevărat: conectorii legați, programarea din „Scheduled”, primul rezultat reușit, WhatsApp
+- [ ] 👤 **Nivelul 1, trecut de Liviu după ghid**, pe laptop, pe un utilizator nou de Windows (proba 3 din §22). Pașii:
+  1. Șterge din Explorer folderul `C:\founderos-n1` (rămas de la proba pe fictiv).
+  2. Deschide [ghidul nivelului 1](niveluri/nivelul-1.md), partea „Proba pe un al doilea utilizator al aceluiași calculator”, și urmează-l de la primul pas, fără să întrebi nimic în afara lui.
+  3. De fiecare dată când un pas nu e limpede sau nu merge, notează numărul pasului și ce ai văzut pe ecran; adu lista în sesiunea arhitectului.
+  4. Uită-te anume la: unde se leagă conectorii în aplicația Claude; dacă aplicația aduce singură comanda Claude Code (pasul 5 din ghid); dacă Ada poate programa singură ceasul; prima dimineață, pe placa Adei.
+- [~] **Instalarea pe un calculator gol**: rândul din lista 1, mai sus; se închide cu pasul lui Liviu de deasupra; fără ea, nivelul 1 nu se poate da unui client
+- [x] **Nivelul 1, Pagina omului** (19 nov., raportul 44a; §13): aplicația pe locul personal, plăcile implicite, „Activitatea mea” adunată din organizații (`GET /server/activitate` lărgit la observații, livrabile, proiecte și schimbări), placa asistentului („<Personaj>, asistenta ta”, cu „Ce face singur(ă)”), calendarul, „Organizațiile mele”, „Task nou” cu zi și durată; taskul legat de proiectul unei organizații, scris acolo (S52, S54, S57)
+- [~] **Rândurile la cerere** (19 nov.: piesa e făcută, `la-cerere.js`, și pusă la pagina agentului; rămân Rolurile și Jurnalul, la nivelul 2; §13, „Puțin în față, restul la cerere”; §19, 58): piesa comună a aplicației, rândul închis cu rezumat și semn, desfăcut pe loc, cu starea ținută la redesenare; pusă la Rolurile, la pagina agentului, la pagina omului în organizație și la Jurnalul Operațional (lista, pagina observației, ședința)
+- [~] **Pagina agentului** (19 nov.: făcută pentru asistent, raportul 44a; rămân agentul Yobi și agenții de rol, la nivelul 2; §13; §19, 60; S67): aceeași pentru asistent, agentul Yobi și agenții de rol: „Ce face”, „Ce știe”, „Ce are voie”, „Cât costă”, apoi ce e doar al lui; întâi pentru asistent (nivelul 1), apoi pentru agentul Yobi și agenții de rol; contractul 1.8 cu `unelte`, `onboarding`, `biblioteca`, `caiet` și `cost` la rol
 - [ ] **Asistentul în organizație** (§13; §19, 63): rândul „<Personaj> e cu tine și aici” în „Activitatea mea” a organizației, poza lui de agent jos în meniu, rândul „În <organizație>” pe pagina lui
-- [ ] **Nivelul 1, procesele gata făcute ale asistentului** (§8): dimineața și seara (WhatsApp), puse de onboarding, cu `citeste_din_afara: true` (S51, S53, S59)
+- [~] **Nivelul 1, procesele gata făcute ale asistentului** (19 nov.: șabloanele și alegerea lor, rapoartele 43a și 45a; rularea reușită, cu email și calendar adevărate, se vede la pasul lui Liviu; §8): dimineața și seara (WhatsApp), puse de onboarding, cu `citeste_din_afara: true` (S51, S53, S59)
 - [ ] **Nivelul 2, responsabilii** (§7): `responsabil` la organizație, macroproces, proces și strategie, cu urcarea; regula „cel mai apropiat responsabil” în aplicație și în „Activitatea mea” (S63)
 - [ ] **Nivelul 2, ședința Jurnalului** (§7, §13): starea `de_discutat`, ședința cu fișierul ei, `jurnal.js de-discutat` și `sedinta`, vederea „Ședința Jurnalului” cu ședințele trecute, pe rânduri la cerere (S62)
 - [ ] **Nivelul 2, Rolurile refăcute** (§13; §19, 59; S68): lista „Pe roluri” (rolul, titularii rolului, agentul sau „fără agent”) și „Pe oameni”; omul și agentul deosebiți la vedere; pagina rolului cu plăcile „Titularii” și „Agentul rolului”, activitățile și procesele de care răspunde; pagina omului în organizație
 - [ ] **Nivelul 2, strategia și ce lipsește** (§7, §13): elementele strategiei, întrebarea la crearea proiectului, grupele „Fără strategie”, „Fără proiect”, „Fără macroproces”, proiectul fără strategie la „De lămurit” (S55, S64)
 - [ ] **Nivelul arătat discret** (§13): socotit din ce există, sub numele organizației și pe Pagina omului (S66)
-- [ ] **Contractul 1.8** (§13), cu exemplele și testul lui
+- [ ] **Contractul 1.9** (§13; nivelul 2), cu exemplele și testul lui (contractul 1.8, al nivelului 1, e construit: rândurile nivelului 1, mai sus)
 - [ ] **Nivelul 3, cine conduce schimbarea unui proces** (§7, punctul 6; §13): „Schimbă vorbind” și sesiunea pe proces, cu agentul rolului care răspunde de proces și cu agentul Yobi coleg; fără el, agentul Yobi (S56, S58)
 - [ ] **Cunoașterea procesului** (§8, §9): standardul dat de program odată cu rolul, și rulării autonome; ce învață rularea despre proces devine observație (S65)
 - [ ] **Organizația pe niveluri, cap-coadă pe fictiv**: S55, S60, S61

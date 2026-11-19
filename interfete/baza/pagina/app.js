@@ -9,6 +9,14 @@
   const { L, stare, h, adauga, goleste, camp, alege, valori, faraGoale, deschizator, ic, avatar, semn, felul, agentulMeu, cere, operatie, incarca, spune, anunta, scrie, deCopiat, agentul, FEL, semnFel } = P;
   const app = document.getElementById('app');
   const pagina = { placa: null, amanate: [], iesiri: {} };
+  // 2.7.0 (nivelul 1): pe locul personal, aplicația e Pagina omului (`omul.js`), cu pagina asistentului; rândurile la
+  // cerere (`la-cerere.js`) sunt piesa comună a aplicației founderOS. Fiind doar ale ei, nu ale suitei, le încarcă
+  // app.js la pornire: `index.html` rămâne același în founderOS și în Zona de lucru (testul pieselor comune al Zonei).
+  let PO = null;
+  const personal = () => !!(PO && stare.inst && stare.inst.loc.fel === 'personal');
+  const incarcaScript = (src) => new Promise((gata) => { const s = document.createElement('script'); s.src = src; s.onload = gata; s.onerror = gata; document.head.appendChild(s); });
+  const pieseleAplicatiei = () => incarcaScript('la-cerere.js').then(() => incarcaScript('omul.js'))
+    .then(() => { if (window.PaginaOmului && window.LaCerere) PO = window.PaginaOmului(P, { randeaza: () => randeaza() }); });
   const IESIRI = {
     lamurire: ['O lămurire', 'Un răspuns scris, și observația se închide.'],
     task: ['Un task', 'Cineva face un lucru o dată.'],
@@ -1339,12 +1347,17 @@
     if (!stare.inst) return;
     const p = (location.hash.slice(1) || '/').split('/').filter(Boolean);
     const q = P.cautarea.text;
-    P.meniul(q ? null : CAPITOL[p[0]] || 'acasa');
+    const pePersonal = personal();
+    // pe locul personal, capitolele organizației apar doar când omul are ceva în ele (§13)
+    if (pePersonal && !PO.areCapitole() && CAPITOL[p[0]] && !['task'].includes(p[0])) p.length = 0;
+    if (!pePersonal) P.meniul(q ? null : CAPITOL[p[0]] || 'acasa');
     let continut;
     deUrmarit = null;
     try {
       if (q) continut = cautare(q);
-      else {
+      else if (pePersonal && (!p[0] || ['placa', 'agent', 'instalare'].includes(p[0]))) {
+        continut = p[0] === 'agent' ? PO.paginaAgentului(p[1]) : PO.acasa(p[0] === 'instalare' ? 'instalare' : p[1] || null);
+      } else {
         switch (p[0]) {
           case 'operational': continut = operational(); break;
           case 'proces': continut = proces(p[1]); break;
@@ -1379,6 +1392,8 @@
     if (stare.inst.erori.length) app.appendChild(h('details', { clasa: 'lacerere' }, h('summary', { clasa: 'mic', text: `Fișiere pe care programul nu le-a putut citi: ${stare.inst.erori.length}` }), h('ul', {}, stare.inst.erori.map((x) => h('li', { clasa: 'mic', text: `${x.cale}: ${x.mesaj}` })))));
     // rama (comun.js): omul jos cu setările lui, comutatorul spre Zona de lucru (la un proces lucrat acolo, pe același proces)
     const v = stare.inst.om.primaPagina;
+    // pe locul personal, Pagina omului are doar vederea „plăci” (macheta aprobată); meniul și omul jos sunt ai ei
+    if (pePersonal) { P.omulJos([]); P.meniul(q ? null : PO.rama(p)); return; }
     P.omulJos([{ iconita: 'layout-grid', text: 'Prima pagină', atr: { laclick: () => alegePrimaPagina(v === 'placi' ? 'cerere' : 'placi') }, dreapta: v === 'placi' ? 'patru plăci' : 'o cerere mare' }]);
     const pr0 = p[0] === 'proces' ? stare.idx.element(`proces:${p[1]}`) : null;
     P.comutator('founderos', pr0 && L.proceseleZonei(stare.idx).some((x) => x.proces === pr0) ? `#/proces/${pr0.id}` : null);
@@ -1405,6 +1420,6 @@
   // tastat, vedea toată aplicația founderOS)
   P.porneste('founderOS', () => {
     if (!L.areFounderos(stare.inst) && stare.despre && stare.despre.zona) { location.replace(`${stare.despre.zona.adresa}#/`); return new Promise(() => null); }
-    return incarcaPropuneri();
+    return Promise.all([incarcaPropuneri(), pieseleAplicatiei()]);
   });
 }());

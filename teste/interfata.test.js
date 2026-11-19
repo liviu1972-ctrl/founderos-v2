@@ -62,7 +62,7 @@ test('serverul: pagina interfeței de bază, cu cheia ca meta și CSP doar „se
   assert.strictEqual(pagina.headers.get('cache-control'), 'no-store');
   const i = await f.cere('/contract/instantaneu');
   assert.strictEqual(i.cod, 200);
-  assert.strictEqual(i.json.contract, '1.7');
+  assert.strictEqual(i.json.contract, '1.8');
   // 1.4 (17 nov.): și agentul personal al omului, din locul lui personal
   assert.deepStrictEqual(i.json.om, { id: 'liviu', nume: 'Liviu', primaPagina: 'cerere', vedereProces: 'lista', agentPersonal: { rol: 'personal-asistent', personaj: 'Asistentul', functie: 'Asistent personal' }, aplicatie: 'founderos' });
   assert.ok((await f.cere('/contract/operatii')).json.some((o) => o.nume === 'task.creeaza'));
@@ -223,7 +223,7 @@ test('o interfață nouă, pornind de la cea de bază: scheletul locului, pagina
   const r = P.nou(loc, 'tabla', { fel: 'interfata', nume: 'Tabla', deLa: 'baza' });
   assert.ok(r.fisiere.includes('pagina/index.html') && r.fisiere.includes('teste/logica.test.js') && r.fisiere.includes('fisa.md'));
   assert.match(fs.readFileSync(path.join(r.dir, 'fisa.md'), 'utf8'), /Pornită de la „baza” \d+\.\d+\.\d+/);
-  assert.match(fs.readFileSync(path.join(r.dir, 'pachet.yaml'), 'utf8'), /contract: "1\.7"/);
+  assert.match(fs.readFileSync(path.join(r.dir, 'pachet.yaml'), 'utf8'), /contract: "1\.8"/);
   const pb = P.verifica(r.dir);
   assert.ok(pb.some((x) => /^pachet\.yaml: \[de completat/.test(x)) && pb.some((x) => /^fisa\.md: \[de completat/.test(x)), pb.join('\n'));
   assert.throws(() => P.nou(loc, 'alta', { fel: 'interfata', deLa: 'nu-exista' }), /nu e în/);
@@ -259,8 +259,8 @@ test('verifica: doar serverul contractului, fără rețea, fără date ținute, 
   assert.ok(P.verifica(dir).some((x) => /^teste\/: testele nu trec/.test(x)));
   fs.rmSync(path.join(dir, 'teste'), { recursive: true });
   assert.ok(P.verifica(dir).some((x) => /^teste\/: nu are niciun test/.test(x)));
-  pune('pachet.yaml', fs.readFileSync(path.join(dir, 'pachet.yaml'), 'utf8').replace('contract: "1.7"', 'contract: "2.0"'));
-  assert.ok(P.verifica(dir, { instalare: false }).some((x) => /cere contractul 2\.0, iar programul are 1\.7/.test(x)));
+  pune('pachet.yaml', fs.readFileSync(path.join(dir, 'pachet.yaml'), 'utf8').replace('contract: "1.8"', 'contract: "2.0"'));
+  assert.ok(P.verifica(dir, { instalare: false }).some((x) => /cere contractul 2\.0, iar programul are 1\.8/.test(x)));
 });
 
 test('§18, nimic de instalat la client: o interfață compilată la sursa ei ține sursele și lock-ul în `sursa/`; `pagina/` rămâne fără adrese din afară; instalarea nu duce `sursa/` în organizație', () => {

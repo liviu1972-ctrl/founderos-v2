@@ -9,7 +9,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { cale, dateLoc } = require('./structura');
+const { cale, dateLoc, membri } = require('./structura');
 const model = require('./model');
 const cazuri = require('./cazuri');
 const jurnal = require('./jurnal');
@@ -258,6 +258,7 @@ function scrieInCaz(loc, caz, nume, continut) {
 
 // ---------- Procesele lunare ale programului ----------
 
+// Tot pe aici se pun, în locul personal, procesele gata făcute ale asistentului (dimineața, seara; §8, §22), alese de om.
 // Raportul lunar și verificarea de securitate sunt procese ale programului, ca consolidarea (§9): șablonul stă în
 // program, instalarea îl pune în Sistemul Operațional al locului, cu rolul care pornește comanda. A doua activitate
 // n-are rol: cazul îl deschide ceasul, deci taskul ei ajunge la administratorul agenților (§8). Rolul (13): într-o
@@ -274,11 +275,13 @@ function instaleazaProcesul(loc, sablon, rolCerut) {
   if (!rol) throw new Error('Spune rolul care pornește comanda: --rol <id>.');
   if (!fs.existsSync(path.join(loc, cale.fisa(rol)))) throw new Error(`Rolul „${rol}” nu are fișă în ${loc}.`);
   const dir = path.join(SABLOANE, sablon);
+  // Gazda (§8): în locul personal, omul locului (procesele asistentului: dimineața, seara); altfel organizația.
+  const gazda = personal ? String(membri(loc)[0] || d.admin_agenti || 'organizatie') : 'organizatie';
   const scrise = [];
   const pune = (rel) => {
     const tinta = path.join(loc, cale.dirProces(sablon), rel);
     fs.mkdirSync(path.dirname(tinta), { recursive: true });
-    let text = fs.readFileSync(path.join(dir, rel), 'utf8').replace(/\{\{rol\}\}/g, rol);
+    let text = fs.readFileSync(path.join(dir, rel), 'utf8').replace(/\{\{rol\}\}/g, rol).replace(/\{\{gazda\}\}/g, gazda);
     // locul personal n-are macroprocesele organizației
     if (personal) text = text.replace(/^macroproces: .*\n/m, '');
     fs.writeFileSync(tinta, text);

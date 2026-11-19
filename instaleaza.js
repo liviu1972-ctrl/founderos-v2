@@ -1,0 +1,132 @@
+#!/usr/bin/env node
+'use strict';
+// Comanda de instalare a unui nivel (§22, „Un nivel gata de dat unui client”), la nivelul 1: face tot ce se poate face
+// fără om și spune la sfârșit ce a mers, ce n-a mers și ce urmează. Rulată a doua oară, nu strică nimic: sare peste ce
+// e făcut. Biblioteca verificării: nucleu/instalare.js.
+//
+//   --nume "<Numele>" --email <adresa> --asistent "<Personaj>" [--om <id>]
+//                              instalarea: Node și Git, identitatea Git (doar dacă lipsește), locul personal, ceasul
+//                              pe acest calculator; apoi verificarea, cu primul pas rămas scris întreg
+//   stare [--json]             verificarea nivelului 1: pașii făcuți și cei rămași
+//   noteaza <pas> --merge | --nu-merge "<ce ai văzut>"
+//                              asistentul notează un conector încercat (email, calendar, drive, whatsapp)
+//   alege [dimineata | seara]  procesele gata făcute ale asistentului: fără nume, lista; cu nume, îl pune în locul personal
+//
+// Rădăcina e folderul în care stă `program` (de regulă C:\founderos); locul personal e `<rădăcina>\personal`.
+// `--radacina <cale>` o dă altfel, doar pentru probe.
+
+const fs = require('fs');
+const path = require('path');
+const { spawnSync } = require('child_process');
+
+const PROGRAM = path.resolve(__dirname);
+const VALORI = ['--nume', '--email', '--asistent', '--om', '--radacina', '--nu-merge'];
+
+function argumente(argv) {
+  const a = { _: [] };
+  for (let i = 0; i < argv.length; i++) {
+    if (VALORI.includes(argv[i])) a[argv[i].slice(2)] = argv[++i];
+    else if (argv[i].startsWith('--')) a[argv[i].slice(2)] = true;
+    else a._.push(argv[i]);
+  }
+  return a;
+}
+
+// Id-ul omului, din prenume: „Ilinca Marin” → ilinca.
+function idDinNume(nume) {
+  const prenume = String(nume || '').trim().split(/\s+/)[0] || '';
+  return prenume.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+
+const git = (args, opt = {}) => spawnSync('git', args, { encoding: 'utf8', windowsHide: true, timeout: 30000, ...opt });
+
+// Instalarea. Întoarce rândurile spuse omului; o oprire (Node vechi, fără Git, date lipsă) aruncă, cu mesajul pentru om.
+function instaleaza(a, { env = process.env } = {}) {
+  const radacina = path.resolve(a.radacina || path.dirname(PROGRAM));
+  const personal = path.join(radacina, 'personal');
+  const spus = [];
+  const major = Number(process.versions.node.split('.')[0]);
+  // Node și Git se verifică întâi, înainte de orice modul al programului.
+  if (major < 22) throw new Error(`Node e prea vechi: ${process.versions.node}. Trebuie 22 sau mai nou: îl instalezi de la nodejs.org (varianta LTS), închizi și redeschizi PowerShell, apoi rulezi din nou comanda.`);
+  const g = git(['--version'], { env });
+  if (g.error || g.status !== 0) throw new Error('Git nu e instalat sau nu se găsește: îl instalezi de la git-scm.com, cu opțiunile implicite, închizi și redeschizi PowerShell, apoi rulezi din nou comanda.');
+  spus.push(`Node ${process.versions.node} și ${String(g.stdout).trim()}: bune.`);
+
+  const exista = fs.existsSync(path.join(personal, 'loc.yaml'));
+  if (!exista && (!a.nume || !a.email || !a.asistent)) throw new Error('Lipsesc datele omului. Comanda întreagă: node instaleaza.js --nume "<Numele>" --email <adresa> --asistent "<Personaj>"');
+  if (a.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(a.email))) throw new Error(`Adresa de email nu arată a adresă: „${a.email}”.`);
+
+  // Identitatea Git globală: doar ce lipsește; una existentă nu se schimbă.
+  for (const [cheie, val] of [['user.name', a.nume], ['user.email', a.email]]) {
+    const are = git(['config', '--global', '--get', cheie], { env });
+    if (are.status === 0 && String(are.stdout).trim()) { spus.push(`Identitatea Git (${cheie}): era deja, „${String(are.stdout).trim()}”.`); continue; }
+    if (!val) { spus.push(`Identitatea Git (${cheie}) lipsește și n-am cu ce o pune: rulezi comanda cu --nume și --email.`); continue; }
+    const r = git(['config', '--global', cheie, String(val)], { env });
+    spus.push(r.status === 0 ? `Identitatea Git (${cheie}): pusă, „${val}”.` : `Identitatea Git (${cheie}) n-a mers: ${String(r.stderr).trim()}`);
+  }
+
+  // Modulele programului cer Node 22; se încarcă după verificare.
+  const { locNou } = require('./loc-nou');
+  const R = require('./nucleu/ceas');
+  const { dateLoc } = require('./nucleu/structura');
+
+  if (exista) spus.push(`Locul personal era deja, în ${personal}: îl las cum e.`);
+  else {
+    const om = a.om || idDinNume(a.nume);
+    if (!om) throw new Error('Nu pot scoate id-ul omului din nume: dă-l cu --om <id> (litere mici, cifre și cratimă).');
+    locNou({ cale: personal, nume: a.nume, fel: 'personal', om, numeOm: a.nume, asistent: a.asistent });
+    spus.push(`Locul personal e făcut, în ${personal}, cu ${a.asistent}; omul are id-ul „${om}”.`);
+  }
+
+  // Ceasul, pe acest calculator, dacă nu e pus pe niciunul; pus pe altul, rămâne acolo (se spune la verificare).
+  const ales = String(dateLoc(personal).calculator_ceas || '');
+  if (!ales) {
+    const nume = R.alegeCalculatorul(personal, env);
+    const c = git(['commit', '-q', '-m', `Ceasul omului, pe calculatorul ${nume}`, '--', 'loc.yaml'], { cwd: personal, env });
+    spus.push(`Ceasul e pus pe acest calculator („${nume}”).${c.status === 0 ? '' : ` Schimbarea n-a putut fi salvată în Git: ${String(c.stderr || c.stdout).trim().slice(0, 200)}`}`);
+  } else spus.push(ales === R.calculatorul(env) ? `Ceasul era deja pus pe acest calculator („${ales}”).` : `Ceasul e pus pe alt calculator („${ales}”): îl las acolo.`);
+  return { radacina, personal, spus };
+}
+
+function main(argv, { env = process.env } = {}) {
+  const a = argumente(argv);
+  const [cmd, pas] = a._;
+  const radacina = path.resolve(a.radacina || path.dirname(PROGRAM));
+  const personal = path.join(radacina, 'personal');
+  const I = () => require('./nucleu/instalare');
+  if (!cmd) {
+    const r = instaleaza(a, { env });
+    const I_ = I();
+    return `${r.spus.map((x) => `- ${x}`).join('\n')}\n\n${I_.text(I_.verificare(personal, { env, program: PROGRAM }))}`;
+  }
+  if (cmd === 'stare') {
+    const v = I().verificare(personal, { env, program: PROGRAM });
+    return a.json ? `${JSON.stringify(v, null, 1)}\n` : I().text(v);
+  }
+  if (cmd === 'noteaza') {
+    if (a.merge === true && a['nu-merge'] !== undefined) throw new Error('Spui fie --merge, fie --nu-merge "<ce ai văzut>".');
+    const merge = a.merge === true ? true : a['nu-merge'] !== undefined ? false : null;
+    const n = I().noteaza(personal, pas, { merge, text: a['nu-merge'] === true ? '' : a['nu-merge'] });
+    return `Notat: ${pas}, ${n.merge ? 'merge' : `nu merge (${n.text})`}, ${I().dataScurta(n.la)}\n`;
+  }
+  if (cmd === 'alege') {
+    if (!pas) {
+      const l = I().proceseDeAles(personal);
+      return `${l.map((p) => `- ${p.id}: ${p.titlu}, ${p.ce}${p.pus ? '; pus deja' : p.sePoate ? '' : `; nu se poate alege acum: ${p.motiv}`}`).join('\n')}\n`;
+    }
+    const r = I().alegeProces(personal, pas);
+    return r.deja ? `Procesul „${pas}” e pus deja; îl schimbi vorbind cu asistentul.\n` : `Procesul „${pas}” e pus în locul personal (${r.fisiere.length} fișiere). Îl rulează ceasul, la ora lui.\n`;
+  }
+  return null;
+}
+
+const AJUTOR = 'Folosire: node instaleaza.js --nume "<Numele>" --email <adresa> --asistent "<Personaj>" [--om <id>] | stare [--json] | noteaza <pas> --merge | --nu-merge "<ce ai văzut>" | alege [dimineata | seara]';
+
+if (require.main === module) {
+  try {
+    const t = main(process.argv.slice(2));
+    if (t === null) { console.log(AJUTOR); process.exitCode = 1; } else process.stdout.write(t);
+  } catch (e) { console.error(e.message); process.exit(1); }
+}
+
+module.exports = { main, instaleaza, idDinNume };

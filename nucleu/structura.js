@@ -90,6 +90,8 @@ const cale = {
   conversatii: () => 'memorie/conversatii',
   sesiuni: () => 'memorie/sesiuni',
   rulari: () => 'memorie/rulari',
+  // ce a verificat asistentul prin conectori, la instalarea unui nivel (§22), în locul personal
+  instalare: () => 'memorie/instalare.yaml',
   roluri: () => 'roluri',
   hartaRoluri: () => 'roluri/harta.md',
   dirRol: (rol) => `roluri/${rol}`,

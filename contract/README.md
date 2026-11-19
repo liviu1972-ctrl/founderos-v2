@@ -1,4 +1,4 @@
-# Contractul founderOS pentru interfețe (versiunea 1.7)
+# Contractul founderOS pentru interfețe (versiunea 1.8)
 
 Forma datelor dintre program și orice interfață, vizuală sau nu (specificația, §13). O interfață e o variantă de afișare și de interacțiune peste acest contract: citește un instantaneu al locului și scrie doar prin lista de operații. Datele stau în fișierele locului, nu în interfață.
 
@@ -7,6 +7,8 @@ Forma datelor dintre program și orice interfață, vizuală sau nu (specificaț
 **1.6 (17 nov., schema procesului, partea a doua), doar adăugiri:** golul are și `grav: nesigur` (ce a scris agentul ghicind, cu întrebarea lui); două citiri noi, „Propunerile” și „Procesul la o dată”, mai jos. Exemplele au și `propuneri` și `procesLa`.
 
 **1.7 (18 nov., proba cap-coadă, raportul 36a), doar adăugire:** la `om`, `aplicatie`: `founderos` (membrii founderOS, implicit) sau `zona-de-lucru` (omul are `aplicatie: zona-de-lucru` în `membri.yaml` și lucrează doar cazurile, în Zona de lucru). O interfață nu-i arată acestuia drumul spre founderOS (comutatorul, „Vezi în founderOS”).
+
+**1.8 (19 nov., nivelul 1: Pagina omului și pagina agentului, întâi pentru asistent; raportul 44a), doar adăugiri:** la `loc`, `nivel` (`{ numar, nume }`, nivelul de implementare socotit de program din ce există, nescris nicăieri: 1 locul personal; la o organizație, cel mai mare dintre 2–5 a cărui condiție e îndeplinită, specificația §13); la instantaneu, `instalare` (în locul personal, verificarea nivelului din `nucleu/instalare.js`: `{ nivel, complet, pasi: [{ id, titlu, stare: facut | de_facut, cum, optional, urma }] }`; altfel null); la `rol`, `unelte` (din fișă), `onboarding` (`de-facut`, `incheiat` sau null, din fișă), `onboardingPasi` (la asistentul din locul personal, pașii minimului din `cunoastere/profil/de-confirmat.md`, `[{ titlu, facut }]`; altfel null), `caiet` (`{ numar, note: [{ titlu, data }] }`: notele numărate și datate doar unde au titluri cu dată; altfel `numar` null și doar titlurile) și `cost` (luna în curs: `{ luna, total, faraCost, rulari: { numar, cost }, sesiuni: { numar, cost } }`, din `memorie/rulari/` și `memorie/interfata/`, fără discuțiile din chat); la `proces`, în `declansator`, `cand` (ora ca fereastră, gata scrisă: „în fiecare dimineață, între 7 și 9”), `ultimulRezultat` (la un proces cu declanșator automat: `{ la, rezultat, rezumat, text, agenda, task, propuse }`, din ultimul caz; `text` e pagina din folderul cazului, `agenda` rândurile ei care încep cu o oră, `propuse` partea „## Taskuri propuse”, fiecare cu `creare` și `pastrat`) și `urmatoareaRulare` (în locul personal, ziua din calendarul ceasului); la `task.creeaza`, `durataMin`. Adăugirile de nivel 2 din lista specificației (responsabilii, ședința, strategia cu elementele ei, biblioteca rolurilor) vin în contractul următor.
 
 | Fișier | Ce conține |
 |---|---|
@@ -48,7 +50,7 @@ Element { tip, cheie, id, titlu, parinte, stare, responsabil, divizie, versiune,
 | `organizatie` | nimic | | | felul locului (`personal` sau `organizatie`), limba |
 | `divizie` | organizația | | responsabilul diviziei | |
 | `macroproces` | organizația | | | codul (`MP01`), scopul |
-| `proces` | macroprocesul, altfel organizația (un proces despre founderOS, mereu organizația) | `activ`, `pauza`, `proba` | | rezultatul, declanșatorul (cu textul lui gata scris), gazda; din 1.4, `sistemDeLucru` (`{ id, nume, adresa }`: unde se lucrează cazurile; la baza, „Zona de lucru”, fără adresă), `grup` (`founderos` sau null) și `cazuriDeschise` (în baza, numărul lor; la alt sistem, null) |
+| `proces` | macroprocesul, altfel organizația (un proces despre founderOS, mereu organizația) | `activ`, `pauza`, `proba` | | rezultatul, declanșatorul (cu textul lui gata scris), gazda; din 1.4, `sistemDeLucru` (`{ id, nume, adresa }`: unde se lucrează cazurile; la baza, „Zona de lucru”, fără adresă), `grup` (`founderos` sau null) și `cazuriDeschise` (în baza, numărul lor; la alt sistem, null); din 1.8, `declansator.cand`, `ultimulRezultat` și `urmatoareaRulare` (ce face singur un agent) |
 | `subproces` | procesul | | | condiția, în cuvinte, și activitatea după care poate urma; din 1.3, `apoi`, activitatea de la care continuă ștafeta după el (o întoarcere) |
 | `activitate` | subprocesul ei, altfel procesul | | rolul | rolul, felul de lucru (`manual`, `asistat`, `autonom`), intrarea, rezultatul, pașii, procedura |
 | `caz` | procesul | `deschis`, `inchis`, `anulat` | | declanșatorul, cine și când l-a deschis, când s-a închis, rezultatul, subprocesele aplicate, taskurile, contextul; din 1.2, fișierele din folderul cazului (`cale`, `nume`, `marime`, și `text` la cele text de cel mult 64 KB) |
@@ -58,7 +60,7 @@ Element { tip, cheie, id, titlu, parinte, stare, responsabil, divizie, versiune,
 | `livrabil` | etapa lui, altfel proiectul | `de_facut`, `in_lucru`, `de_acceptat`, `acceptat`, `anulat` | responsabilul | termenul, criteriile de acceptare, pașii, textul |
 | `task` | cazul, sau livrabilul, sau proiectul, sau nimic | `de_facut`, `in_lucru`, `asteapta`, `de_verificat`, `incheiata`, `anulata` | responsabilul | contractul taskului, întreg: legăturile (`caz`, `activitate`, `proiect`, `livrabil`), checklistul, comentariile, contribuțiile, istoricul; felul de lucru dedus |
 | `observatie` | nimic | `noua`, `analizata`, `inchisa` | | cine a scris-o, felul, despre ce (cheia elementului), urmarea, textul; din 1.4 (17 nov.), `subiect` (dat la scriere; titlul elementului e subiectul, altfel începutul textului) |
-| `rol` | organizația | `pornit`, `pregatit` | titularul (primul) | personajul, funcția, de ce se ocupă, titularul, dacă are agent, mandatul (face singur, întreabă omul, nu face); din 1.2, `text`, fișa întreagă fără antet; din 1.4 (17 nov.), `titulari` (toți, în ordinea din fișă; `titular` e primul) și `pachet` (`<id>@<versiune>`, sau null la un rol scris în organizație) |
+| `rol` | organizația | `pornit`, `pregatit` | titularul (primul) | personajul, funcția, de ce se ocupă, titularul, dacă are agent, mandatul (face singur, întreabă omul, nu face); din 1.2, `text`, fișa întreagă fără antet; din 1.4 (17 nov.), `titulari` (toți, în ordinea din fișă; `titular` e primul) și `pachet` (`<id>@<versiune>`, sau null la un rol scris în organizație); din 1.8, `unelte`, `onboarding`, `onboardingPasi`, `caiet` și `cost` (pagina agentului) |
 
 Câteva lămuriri:
 
@@ -72,12 +74,14 @@ Câteva lămuriri:
 ## Instantaneul
 
 ```
-Instantaneu { contract, la, loc: { id, nume, fel, limba, repetitie, proba }, om: { id, nume, primaPagina }, elemente, actori, vederi, rulari, schimbari, erori }
+Instantaneu { contract, la, loc: { id, nume, fel, limba, repetitie, proba, nivel }, om: { id, nume, primaPagina }, elemente, actori, vederi, rulari, schimbari, instalare, erori }
 ```
 
 - `om` e omul de la calculator. `primaPagina` (1.4): vederea primei pagini pe care a ales-o, `cerere` sau `placi`, din `personal\setari.yaml`; o scrie serverul interfeței (`POST /server/setari`), nu pagina. `agentPersonal` (1.4, 17 nov.): agentul personal al omului, din locul lui personal (`{ rol, personaj, functie }`, cu `rol` = `personal-asistent`), sau null; o interfață îl pornește pe ce e al omului, cu sesiunea din pagină. `aplicatie` (1.7): `founderos` sau `zona-de-lucru`, din rândul omului în `membri.yaml` (fără rând sau fără câmp, `founderos`).
 - `schimbari` (1.4): ce s-a schimbat în Sistemul Operațional (procese, activități, macroprocese), din istoricul Git, în aceeași fereastră de zile ca elementele închise, cele mai noi întâi: `{ la, cine, cum, autonom, elemente, subiect, commit }`, ca în raportul lunar. `elemente` sunt cheile atinse; unul șters între timp poate lipsi din instantaneu.
 - `loc.proba` (1.2): organizația e una de probă, inventată (`proba: true` în `loc.yaml`).
+- `loc.nivel` (1.8): nivelul de implementare, `{ numar, nume }`, socotit de program (specificația §13): 1 „Asistentul” în locul personal; la o organizație, 2 „Organizația”, 3 „Agenții specialiști” (un rol cu agent, pornit, altul decât agentul Yobi), 4 „Execuția asistată” (un caz din baza, cu un task încheiat al unei activități asistate), 5 „Execuția autonomă” (o activitate autonomă într-un proces activ). Procesele despre founderOS nu se socotesc. Nu e o setare și nu se scrie nicăieri.
+- `instalare` (1.8): în locul personal, verificarea nivelului (§22), aceeași pe care o arată `instaleaza.js stare` și pe care o citește asistentul; doar arată, nu oprește nimic. Altfel null.
 - `inlocuiri` (1.3), la task, proiect, livrabil și observație: schimbările unui om înlocuite la unirea a două calculatoare (același câmp, schimbat de doi oameni înainte să sincronizeze; a rămas varianta mai nouă): `{ id, la, camp, valoare, pentru, inlocuitDe, vazuta, text }`. `text` e gata scris pentru `pentru`. Cele nevăzute ale omului se arată la „Te așteaptă”, până la `inlocuire.vazuta`.
 - `rulari` (1.2): rulările autonome ale agenților, din `memorie/rulari/`, cele mai noi întâi, din aceeași fereastră de zile ca elementele închise: `{ la, proces, activitate, rol, rezultat, task, cost, rezumat }`. `activitate` e a taskului la ștafetă; `rol` e al activității rulate; `task` e cheia taskului rulării.
 - `actori` dă numele de afișat: oamenii locului, rolurile lui și asistenții personali ai oamenilor.
@@ -104,7 +108,7 @@ Lista e fixă. Intrarea e un obiect JSON; `null` la un câmp opțional înseamn�
 
 | Operația | Ce face | Cere | Poate primi |
 |---|---|---|---|
-| `task.creeaza` | Creează un task: liber, într-un caz sau într-un proiect | `titlu`, `responsabil` | `caz`, `activitate`, `proiect`, `livrabil`, `descriere`, `pasi`, `termen`, `ziLucru`, `solicitant`, `continua`, `verificator`, `participanti`, `prioritate`, `fel`, `criteriu`, `creare` |
+| `task.creeaza` | Creează un task: liber, într-un caz sau într-un proiect | `titlu`, `responsabil` | `caz`, `activitate`, `proiect`, `livrabil`, `descriere`, `pasi`, `termen`, `ziLucru`, `durataMin` (1.8), `solicitant`, `continua`, `verificator`, `participanti`, `prioritate`, `fel`, `criteriu`, `creare` |
 | `task.modifica` | Schimbă câmpuri; un task închis se redeschide cu o stare deschisă | `id`, `versiune` | `titlu`, `descriere`, `caz`, `activitate`, `proiect`, `livrabil`, `responsabil`, `participanti`, `solicitant`, `continua`, `inceput`, `ziLucru`, `termen`, `durataMin`, `prioritate`, `fel`, `stare`, `motiv`, `verificator`, `criteriu`, `cerinte`, `cerere`, `blocataDe`, `ordine`, `recurenta` |
 | `task.pas` | Adaugă un pas în checklist; cu `pas`, îl corectează sau îl scoate | `id`, `versiune` | `text`, `executant`, `zi`, `lista`, `pas`, `sterge` |
 | `task.bifeaza` | Bifează un pas sau, cu `gata: false`, îl debifează | `id`, `versiune`, `pas` | `gata` |

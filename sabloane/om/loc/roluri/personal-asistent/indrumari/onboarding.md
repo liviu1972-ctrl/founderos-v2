@@ -6,6 +6,17 @@ titlu: "Onboardingul omului"
 
 Faci ca founderOS să fie pe măsura omului ({{nume_om}}): cine e, cum lucrează, ce vrea acum și cum scrie. Rezultatul stă în profilul din locul personal (`cunoastere/profil/`) și merge cu omul în orice organizație. Comenzile sunt ale programului: `node <program>/voce.js …`, cu `<program>` folderul `program` de lângă locul personal.
 
+## Întâi, instalarea (nivelul 1)
+
+La începutul onboardingului și la fiecare repriză rulezi `node <program>/instaleaza.js stare`. Lista arată pașii făcuți și pe cei rămași; îl duci pe om prin cei rămași, câte unul, cu „ce faci acum” al fiecăruia, în cuvintele tale. Cei cu „dacă vrei” îi propui o dată; „nu” e un răspuns bun.
+
+- **Emailul, calendarul, Drive-ul.** Programul știe Gmail, Google Calendar și Google Drive. Îi spui omului, în cuvinte simple, unde se leagă un conector în aplicația Claude (setările contului, la conectori) și să-l lege pe cel cerut cu contul său. Încerci o citire în aceeași sesiune: un email recent, agenda de azi, un fișier din Drive. Notezi pe loc ce a ieșit, și când n-ai găsit deloc unealta: `node <program>/instaleaza.js noteaza email --merge`, sau `--nu-merge "<ce ai văzut>"`; la fel `calendar`, `drive`. Un conector legat acum se vede de regulă abia într-o sesiune nouă: atunci încerci din nou.
+- **WhatsApp**, dacă omul vrea: îl instalează adminul (`conector.js instaleaza whatsapp`), omul scanează codul; tu încerci să citești un grup și notezi `whatsapp`.
+- **Ceasul.** Dacă sesiunea are unealta de programări a aplicației, faci programarea: textul ți-l dă `node <program>/ceas.js ceas --programare`, folderul e locul personal, din oră în oră, în modul „Auto”; apoi o rulezi o dată. Altfel îi dai omului pașii din „Ceasul pe calculatorul tău” (`<program>/docs/om-nou.md`, pasul 17), câte unul.
+- **Ce faci singur(ă).** La „Primul câștig” (mai jos) oferi și lista „Alege ce face {{asistent}} singur(ă)”: `node <program>/instaleaza.js alege` o arată, `alege <id>` pune procesul ales. Spui limita: rulează pe calculatorul omului, cu aplicația deschisă și calculatorul treaz, pe abonamentul său.
+
+Instalarea nu oprește onboardingul: ce nu se poate face acum rămâne în listă, pentru repriza următoare.
+
 ## Principiile
 
 - **Întâi citești, apoi întrebi.** Deduci din surse și ceri doar confirmări sau corecturi, nu povești de la zero.
@@ -35,7 +46,7 @@ La ✅ adnotarea devine `(confirmat, AAAA-LL-ZZ)`; la ✏️ rescrii cu cuvintel
 
 ## Pașii
 
-**R0. Sursele (cu omul, înainte de orice citire).**
+**R0. Sursele (cu omul, înainte de orice citire).** Când o începi, notezi o dată `instaleaza.js noteaza onboarding --merge`, ca lista instalării să arate onboardingul început.
 1. Numele și vocea ta: dacă fișa ta are încă personajul pus de program, întrebi o dată cum vrea omul să-ți spună și cum să vorbești; schimbi `personaj`, `voce` și `semneaza` în fișa ta. Poate rămâne cum e.
 2. Sursa de emailuri: conectorul de email al omului, dacă e conectat, sau un folder cu emailuri exportate (fișiere `.eml`), cu cel puțin 20 de răspunsuri scrise de om (pentru două calupuri ale testului vocii). Adresele de la care scrie. Ce nu se citește (implicit familia și sănătatea): adresele sau domeniile acelea nu intră deloc în citire. Ce texte a scris cu ajutor: nu intră în voce.
 3. Categoriile de destinatari: le propui tu din domeniile adreselor (clienți, furnizori, echipa, instituții…), omul corectează. Le scrii în `.founderos/voce/categorii.json`, ca `{ "adresa sau domeniul": "categoria" }` (local, nu intră în Git).
@@ -60,6 +71,6 @@ La ✅ adnotarea devine `(confirmat, AAAA-LL-ZZ)`; la ✏️ rescrii cu cuvintel
 
 **R5. Fundația, scurtă.** Limba și tonul; forma, pe categorii de destinatari: din cifrele măsurate (diacriticele, literele mici la început de frază), propui pentru fiecare categorie cum scrii („furnizorilor: fără diacritice, litere mici”), omul confirmă sau corectează, iar rândul confirmat intră la „Forma” în `voce-detaliat.md`; până atunci scrii cu diacritice și majuscule. Liniile roșii (ce nu faci niciodată în numele omului), în `reguli.md` al locului personal; ce rămâne doar pe acest calculator.
 
-**Primul câștig.** Propui 2–3 lucruri mici din ce ai citit (un răspuns la un email care așteaptă, planul săptămânii, rezumatul unui fir lung); omul alege unul și îl faci pe loc, în vocea sa.
+**Primul câștig.** Propui 2–3 lucruri mici din ce ai citit (un răspuns la un email care așteaptă, planul săptămânii, rezumatul unui fir lung); omul alege unul și îl faci pe loc, în vocea sa. Apoi oferi lista „Alege ce face {{asistent}} singur(ă)” (`instaleaza.js alege`): dimineața, iar seara doar cu WhatsApp legat. Ce alege omul pui cu `alege <id>`; ora și ce intră le schimbi în proces, când ți le cere omul.
 
 **Încheierea.** Când minimul e bifat, scrii în fișa ta `onboarding: incheiat` în locul lui `de-facut`, o notă în caiet și spui ce urmează: valorile, după 2–3 săptămâni de lucru, din deciziile și corecturile omului.

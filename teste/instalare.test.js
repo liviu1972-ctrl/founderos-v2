@@ -1,0 +1,232 @@
+'use strict';
+// Instalarea nivelului 1 (§22) și verificarea lui (`nucleu/instalare.js`): comanda `instaleaza.js` într-o rădăcină
+// temporară, a doua rulare neschimbătoare, notele asistentului, procesele gata făcute ale asistentului (dimineața,
+// seara; §8) și nivelul complet fără WhatsApp. Scenariul S69 (§17). Identitatea Git globală e una de probă
+// (GIT_CONFIG_GLOBAL), profilul Claude la fel (FOUNDEROS_CLAUDE_HOME): nimic din calculatorul omului nu se atinge.
+const temp = require('./temp');
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { execFileSync, spawnSync } = require('child_process');
+
+const PROGRAM = path.resolve(__dirname, '..');
+const PROFIL = temp('fos-instalare-profil-');
+fs.writeFileSync(path.join(PROFIL, 'gitconfig'), '');
+delete process.env.FOUNDEROS_OM;
+for (const k of ['GIT_AUTHOR_NAME', 'GIT_AUTHOR_EMAIL', 'GIT_COMMITTER_NAME', 'GIT_COMMITTER_EMAIL']) delete process.env[k];
+Object.assign(process.env, {
+  GIT_CONFIG_GLOBAL: path.join(PROFIL, 'gitconfig'), GIT_CONFIG_NOSYSTEM: '1', FOUNDEROS_CLAUDE_HOME: path.join(PROFIL, 'claude'),
+  FOUNDEROS_CALCULATOR: 'calculatorul-ilincai', FOUNDEROS_CLAUDE_CONFIG: path.join(PROFIL, 'claude.json'),
+});
+const I = require('../nucleu/instalare');
+const ceas = require('../nucleu/ceas');
+const model = require('../nucleu/model');
+const T = require('../nucleu/taskuri');
+const { idDinNume } = require('../instaleaza');
+
+const instaleaza = (radacina, ...args) => spawnSync(process.execPath, [path.join(PROGRAM, 'instaleaza.js'), '--radacina', radacina, ...args], { encoding: 'utf8', env: process.env });
+const DATE = ['--nume', 'Ilinca Marin', '--email', 'ilinca@exemplu.test', '--asistent', 'Ada'];
+const stare = (radacina) => JSON.parse(instaleaza(radacina, 'stare', '--json').stdout);
+const pas = (v, id) => v.pasi.find((p) => p.id === id);
+
+// Instantaneul fișierelor unui folder (fără .git), ca să se vadă că a doua rulare nu schimbă nimic.
+function instantaneu(dir) {
+  const r = {};
+  const mergi = (d) => {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      if (e.name === '.git') continue;
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) mergi(p);
+      else r[path.relative(dir, p)] = crypto.createHash('sha1').update(fs.readFileSync(p)).digest('hex');
+    }
+  };
+  mergi(dir);
+  return r;
+}
+
+test('id-ul omului din prenume și data scurtă a urmei', () => {
+  assert.strictEqual(idDinNume('Ilinca Marin'), 'ilinca');
+  assert.strictEqual(idDinNume('  Ștefan-Ion Pop'), 'stefan-ion');
+  assert.strictEqual(idDinNume(''), '');
+  assert.strictEqual(I.dataScurta('2026-11-19'), '19 nov.');
+  assert.strictEqual(I.dataScurta('2027-05-03'), '3 mai');
+  assert.strictEqual(I.dataScurta('2027-09-01T10:00:00Z'), '1 sept.');
+});
+
+test('programul: Node, Git și identitatea Git globală, citite cu mediul dat', () => {
+  const gol = path.join(temp('fos-instalare-git-'), 'gitconfig');
+  fs.writeFileSync(gol, '');
+  const env = { ...process.env, GIT_CONFIG_GLOBAL: gol };
+  const s = I.programul({ env, versiuneNode: '20.11.0' });
+  assert.strictEqual(s.nodeBun, false);
+  assert.ok(s.git);
+  assert.strictEqual(s.nume, null);
+  fs.writeFileSync(gol, '[user]\n\tname = Ilinca Marin\n\temail = ilinca@exemplu.test\n');
+  assert.deepStrictEqual(I.programul({ env, versiuneNode: '22.3.0' }).nume, 'Ilinca Marin');
+  assert.strictEqual(I.programul({ env, versiuneNode: '22.3.0' }).nodeBun, true);
+});
+
+test('S69: instalarea nivelului 1, a doua rulare neschimbătoare, verificarea înainte și după notele asistentului, nivelul complet fără WhatsApp', () => {
+  const radacina = temp('fos-instalare-');
+  const personal = path.join(radacina, 'personal');
+
+  // fără date, pe un calculator fără loc personal: spune ce lipsește, fără să facă nimic
+  const fara = instaleaza(radacina);
+  assert.strictEqual(fara.status, 1);
+  assert.match(fara.stderr, /Lipsesc datele omului/);
+  assert.ok(!fs.existsSync(personal));
+
+  const r = instaleaza(radacina, ...DATE);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.match(r.stdout, /Identitatea Git \(user\.name\): pusă, „Ilinca Marin”/);
+  assert.match(r.stdout, /Locul personal e făcut, .* cu Ada; omul are id-ul „ilinca”/);
+  assert.match(r.stdout, /Ceasul e pus pe acest calculator \(„calculatorul-ilincai”\)/);
+  assert.match(r.stdout, /Instalarea, nivelul 1: 3 din 10 pași\./);
+  // primul pas rămas, scris întreg: folderul, modul și ce se scrie
+  assert.match(r.stdout, /Ce faci acum: Locul personal deschis în aplicația Claude\.\nDeschizi aplicația Claude, fila Code, și alegi folderul .*personal, în modul „Auto”\. Acolo scrii: „Ada, hai să facem onboardingul”\./);
+  assert.match(fs.readFileSync(path.join(PROFIL, 'gitconfig'), 'utf8'), /name = Ilinca Marin/);
+  assert.match(fs.readFileSync(path.join(personal, 'loc.yaml'), 'utf8'), /^calculator_ceas: calculatorul-ilincai/m);
+  assert.strictEqual(execFileSync('git', ['status', '--porcelain'], { cwd: personal, encoding: 'utf8' }).trim(), '', 'totul e comis');
+
+  // a doua rulare: nicio eroare, nimic schimbat
+  const inainte = instantaneu(personal);
+  const cap = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: personal, encoding: 'utf8' });
+  const r2 = instaleaza(radacina, ...DATE);
+  assert.strictEqual(r2.status, 0, r2.stderr);
+  assert.match(r2.stdout, /Locul personal era deja/);
+  assert.match(r2.stdout, /Identitatea Git \(user\.name\): era deja/);
+  assert.deepStrictEqual(instantaneu(personal), inainte);
+  assert.strictEqual(execFileSync('git', ['rev-parse', 'HEAD'], { cwd: personal, encoding: 'utf8' }), cap);
+
+  // verificarea, în forma contractului
+  let v = stare(radacina);
+  assert.deepStrictEqual(Object.keys(v), ['nivel', 'complet', 'pasi']);
+  assert.deepStrictEqual(v.pasi.map((p) => p.id), ['program', 'loc-personal', 'ceas-pus', 'loc-deschis', 'email', 'calendar', 'drive', 'whatsapp', 'ceas-programat', 'onboarding', 'procese', 'primul-rezultat']);
+  for (const p of v.pasi) assert.deepStrictEqual(Object.keys(p), ['id', 'titlu', 'stare', 'cum', 'optional', 'urma']);
+  assert.deepStrictEqual(v.pasi.filter((p) => p.optional).map((p) => p.id), ['drive', 'whatsapp']);
+  assert.deepStrictEqual(v.pasi.filter((p) => p.stare === 'facut').map((p) => p.id), ['program', 'loc-personal', 'ceas-pus']);
+  assert.strictEqual(v.complet, false);
+  assert.strictEqual(pas(v, 'procese').titlu, 'Alege ce face Ada singur(ă): cel puțin un proces gata făcut, pus');
+  assert.match(pas(v, 'email').cum, /„Ada, hai să legăm emailul”/);
+
+  // notele asistentului: emailul merge, calendarul nu încă
+  assert.match(instaleaza(radacina, 'noteaza', 'email', '--merge').stdout, /^Notat: email, merge, \d+ \S+/);
+  assert.match(instaleaza(radacina, 'noteaza', 'calendar', '--nu-merge', 'Calendarul nu apare la conectori').stdout, /nu merge \(Calendarul nu apare la conectori\)/);
+  const gresit = instaleaza(radacina, 'noteaza', 'ceas-pus', '--merge');
+  assert.strictEqual(gresit.status, 1);
+  assert.match(gresit.stderr, /nu e un pas pe care îl notează asistentul/);
+  assert.strictEqual(instaleaza(radacina, 'noteaza', 'drive', '--nu-merge').status, 1, 'la --nu-merge se spune ce s-a văzut');
+  v = stare(radacina);
+  assert.strictEqual(pas(v, 'email').stare, 'facut');
+  assert.match(pas(v, 'email').urma, /^verificat de Ada, \d+ \S+/);
+  assert.strictEqual(pas(v, 'calendar').stare, 'de_facut');
+  assert.match(pas(v, 'calendar').cum, /Ultima încercare, .*: Calendarul nu apare la conectori\./);
+  assert.match(fs.readFileSync(path.join(personal, 'memorie', 'instalare.yaml'), 'utf8'), /^email: \{ merge: true, la: "\d{4}-\d\d-\d\d", de: "Ada" \}$/m);
+  instaleaza(radacina, 'noteaza', 'calendar', '--merge');
+
+  // urmele de pe disc: o sesiune pornită în loc, o bătaie a ceasului programat, onboardingul început
+  const proiect = path.join(PROFIL, 'claude', 'projects', ceas.codProiect(personal));
+  fs.mkdirSync(proiect, { recursive: true });
+  fs.writeFileSync(path.join(proiect, 'sesiune.jsonl'), '{}\n');
+  // o rulare de mână a `ceas.js scadente` nu e programarea: doar bătaia trecută prin frână
+  ceas.scadente(personal);
+  assert.strictEqual(pas(I.verificare(personal), 'ceas-programat').stare, 'de_facut');
+  fs.appendFileSync(path.join(personal, '.git', 'founderos-batai.ndjson'), `${JSON.stringify({ ts: new Date().toISOString(), comanda: 'scadente', origine: 'frana', rulari: 0 })}\n`);
+  const surse = path.join(personal, 'cunoastere', 'profil', 'surse.md');
+  assert.strictEqual(pas(I.verificare(personal), 'onboarding').stare, 'de_facut', 'formularele goale nu sunt un onboarding început');
+  fs.appendFileSync(surse, '\n- Emailul: conectorul Gmail, doar citire (spus de om, 2026-11-19)\n');
+
+  // seara nu se poate alege fără WhatsApp; dimineața da, o singură dată
+  assert.match(instaleaza(radacina, 'alege').stdout, /seara: .*nu se poate alege acum: cere WhatsApp/);
+  const s = instaleaza(radacina, 'alege', 'seara');
+  assert.strictEqual(s.status, 1);
+  assert.match(s.stderr, /„Seara” cere WhatsApp/);
+  assert.match(instaleaza(radacina, 'alege', 'dimineata').stdout, /Procesul „dimineata” e pus în locul personal \(2 fișiere\)/);
+  assert.match(instaleaza(radacina, 'alege', 'dimineata').stdout, /e pus deja/);
+  assert.deepStrictEqual(model.verifica(personal), []);
+
+  v = I.verificare(personal);
+  assert.deepStrictEqual(v.pasi.filter((p) => p.stare === 'de_facut').map((p) => p.id), ['drive', 'whatsapp', 'primul-rezultat']);
+  assert.strictEqual(v.complet, false);
+  assert.match(I.text(v), /Instalarea, nivelul 1: 9 din 10 pași\.[\s\S]*Ce faci acum: Primul rezultat a ajuns pe placa asistentului\.\nNu e nimic de făcut/);
+
+  // prima rulare a procesului de dimineață: rezultatul ei e al taskului cazului, pe placa asistentului
+  const acum = new Date();
+  const l = ceas.incepe(personal, 'dimineata', { acum, program: PROGRAM, oricum: true });
+  assert.strictEqual(l.rol, 'personal-asistent');
+  assert.deepStrictEqual(l.unelte, ['citeste-email', 'citeste-calendar']);
+  ceas.incheie(personal, 'dimineata', { rezultat: 'reusita', rezumat: '12 emailuri, 3 așteaptă răspuns; 2 întâlniri azi, prima la 10:00.', acum });
+  const task = T.toate(personal).find((x) => x.caz === l.caz);
+  assert.strictEqual(task.rezultat, 'reusita');
+
+  v = stare(radacina);
+  assert.strictEqual(v.complet, true, 'complet fără Drive și fără WhatsApp');
+  assert.match(instaleaza(radacina, 'stare').stdout, /^Nivelul 1, complet\./);
+  assert.strictEqual(pas(v, 'whatsapp').stare, 'de_facut');
+});
+
+test('procesele asistentului: șabloanele citesc din afară fără unelte de trimitere; seara se pune doar cu WhatsApp pe calculator', () => {
+  const radacina = temp('fos-instalare-procese-');
+  const personal = path.join(radacina, 'personal');
+  assert.strictEqual(instaleaza(radacina, ...DATE).status, 0);
+  for (const [id, unelte] of [['dimineata', ['citeste-email', 'citeste-calendar']], ['seara', ['citeste-whatsapp']]]) {
+    const dir = path.join(PROGRAM, 'sabloane', 'procese', id, 'activitati');
+    const t = fs.readFileSync(path.join(dir, fs.readdirSync(dir)[0]), 'utf8');
+    assert.match(t, /^citeste_din_afara: true$/m, id);
+    assert.match(t, /^fel_de_lucru: autonom$/m, id);
+    assert.ok(t.includes(`unelte_permise: [${unelte.join(', ')}]`), id);
+  }
+  // WhatsApp, instalat la om (un pachet propriu cu acțiunile din §10)
+  const wa = path.join(personal, 'conectori', 'whatsapp');
+  fs.mkdirSync(wa, { recursive: true });
+  fs.writeFileSync(path.join(wa, 'pachet.yaml'), 'id: whatsapp\nfel: conector\nversiune: 0.1.1\nnume: "WhatsApp"\nforma: propriu\nserver: whatsapp\ncapacitati: [mesagerie]\nal: om\n');
+  fs.writeFileSync(path.join(wa, 'actiuni.yaml'), 'citeste-whatsapp: [list_chats, read_messages]\npregateste-whatsapp: [prepare_operation]\ntrimite-whatsapp: [execute_operation]\n');
+  assert.ok(I.proceseDeAles(personal).every((p) => p.sePoate));
+  assert.deepStrictEqual(I.alegeProces(personal, 'seara').fisiere, ['operational/procese/seara/proces.md', 'operational/procese/seara/activitati/rezuma-seara.md']);
+  assert.throws(() => I.alegeProces(personal, 'pranzul'), /nu e în listă/);
+  const p = model.proces(personal, 'seara');
+  assert.strictEqual(p.gazda, 'ilinca', 'gazda e omul locului (§8)');
+  assert.strictEqual(p.macroproces || null, null);
+  assert.deepStrictEqual(model.verifica(personal), []);
+  assert.deepStrictEqual(I.proceseleAsistentului(personal).map((x) => x.id), ['seara']);
+
+  // `model.js verifica` pe calculatorul gazdei: uneltele lipsă se văd după ce e conectat
+  I.alegeProces(personal, 'dimineata');
+  const verifica = () => spawnSync(process.execPath, [path.join(PROGRAM, 'model.js'), 'verifica'], { cwd: personal, encoding: 'utf8', env: process.env });
+  fs.writeFileSync(process.env.FOUNDEROS_CLAUDE_CONFIG, JSON.stringify({ claudeAiMcpEverConnected: ['claude.ai Gmail', 'claude.ai Google Calendar'], mcpServers: { whatsapp: {} } }));
+  assert.match(verifica().stdout, /Nicio problemă/);
+  fs.writeFileSync(process.env.FOUNDEROS_CLAUDE_CONFIG, '{}');
+  assert.match(verifica().stdout, /pregateste-dimineata\.md: gazda „ilinca” \(acest calculator\) nu are „citeste-email”/);
+});
+
+test('notele asistentului: rescrise în ordinea pașilor, cu ultima încercare a fiecărui pas', () => {
+  const radacina = temp('fos-instalare-note-');
+  const personal = path.join(radacina, 'personal');
+  assert.strictEqual(instaleaza(radacina, ...DATE).status, 0);
+  I.noteaza(personal, 'drive', { merge: false, text: 'Drive-ul nu e legat', acum: new Date(2026, 10, 19) });
+  I.noteaza(personal, 'email', { merge: true, acum: new Date(2026, 10, 20) });
+  I.noteaza(personal, 'drive', { merge: true, acum: new Date(2026, 10, 21) });
+  assert.strictEqual(fs.readFileSync(path.join(personal, 'memorie', 'instalare.yaml'), 'utf8').split('\n').filter((x) => !x.startsWith('#')).join('\n'),
+    'email: { merge: true, la: "2026-11-20", de: "Ada" }\ndrive: { merge: true, la: "2026-11-21", de: "Ada" }\n');
+  assert.deepStrictEqual(I.note(personal).email, { merge: true, la: '2026-11-20', de: 'Ada' });
+  assert.throws(() => I.noteaza(personal, 'email', { merge: 'da' }), /--merge sau --nu-merge/);
+  assert.throws(() => I.verificare(personal, { nivel: 2 }), /Nivelul 2 nu are încă verificare/);
+});
+
+test('fără comanda Claude Code, primul pas rămâne de făcut; onboardingul început, notat de asistent (45a)', () => {
+  const radacina = temp('fos-instalare-claude-');
+  assert.strictEqual(instaleaza(radacina, ...DATE).status, 0);
+  const personal = path.join(radacina, 'personal');
+  const bun = { node: '22.3.0', nodeBun: true, git: '2.50.0', nume: 'Ilinca Marin', email: 'ilinca@exemplu.test' };
+  const fara = pas(I.verificare(personal, { sistem: { ...bun, claude: null } }), 'program');
+  assert.strictEqual(fara.stare, 'de_facut');
+  assert.match(fara.cum, /Claude Code/);
+  assert.strictEqual(pas(I.verificare(personal, { sistem: { ...bun, claude: 'C:/x/claude.exe' } }), 'program').stare, 'facut');
+  // prima repriză doar pune întrebări: asistentul notează începutul, iar pasul se bifează
+  assert.strictEqual(pas(I.verificare(personal, { sistem: bun }), 'onboarding').stare, 'de_facut');
+  I.noteaza(personal, 'onboarding', { merge: true, acum: new Date('2026-11-20T09:00:00') });
+  assert.strictEqual(pas(I.verificare(personal, { sistem: bun }), 'onboarding').stare, 'facut');
+  assert.throws(() => I.noteaza(personal, 'procese', { merge: true }), /nu e un pas pe care îl notează asistentul/);
+});
