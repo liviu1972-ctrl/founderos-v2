@@ -37,6 +37,9 @@
     const avatarAgent = (nume, mare) => h('span', { clasa: `avatar agent${mare ? ' mare' : ''}`, 'aria-hidden': 'true', text: L.initiale(nume) });
     const eticheta = () => h('span', { clasa: 'eticheta-agent', text: 'agent' });
     const inapoi = (href, text) => h('a', { clasa: 'inapoi', href }, ic('arrow-left'), text);
+    // 2.8.0: rândul spre panoul de onboarding („Ce învață Ada despre tine · 3 din 7”; după minim, „Ce știe Ada despre
+    // tine”), din `despre-tine.js`; fără el, nimic
+    const sprePanou = (clasa) => { const pt = A.panou && A.panou(); return pt && ap() ? pt.intrare(clasa) : null; };
 
     // Procesele cu declanșator automat ale locului personal: ce face asistentul singur (§8). Cele despre founderOS nu.
     const proceseAuto = () => idx().toate('proces').filter((p) => ['timp', 'email'].includes(p.campuri.declansator.fel) && p.campuri.grup !== 'founderos');
@@ -227,7 +230,8 @@
         h('section', { clasa: 'cerere' },
           h('div', { clasa: 'de-la' }, a ? avatarAgent(a.personaj, true) : null, h('span', {}, h('b', { text: a ? a.personaj : 'founderOS' }), a ? ' · agentul tău personal ' : '', a ? eticheta() : null)),
           h('h1', { text: 'Ce putem face de azi' }),
-          h('p', { clasa: 'vorba', text: 'Sunt aici pentru ce e al tău: emailul, calendarul, taskurile. Câțiva pași, în ordinea care îți convine.' })),
+          h('p', { clasa: 'vorba', text: 'Sunt aici pentru ce e al tău: emailul, calendarul, taskurile. Câțiva pași, în ordinea care îți convine.' }),
+          sprePanou()),
         h('ol', { clasa: 'pasi-zi' }, pasi,
           pas('Scrie primul tău task', 'Un titlu, ziua în care să apară și cât durează. Atât.', h('div', { clasa: 'actiuni' }, h('button', { clasa: 'buton linie', type: 'button', laclick: () => { pg.formular = true; A.randeaza(); window.scrollTo(0, 0); } }, ic('plus'), h('span', { text: 'Task nou' }))))),
         dictat(),
@@ -310,6 +314,7 @@
         h('div', { clasa: 'cap-agent-placa' }, avatarAgent(a.personaj, true),
           h('div', {}, h('b', { text: `${a.personaj}, ${v.asistent}` }), ' ', eticheta(), h('span', { clasa: 'sub', text: `Ce face ${v.singur}, pentru tine` })),
           h('a', { clasa: 'deschide', href: `#/agent/${ROL_ASISTENT}` }, v.pagina, ic('chevron-right'))),
+        sprePanou(),
         procese.length ? h('ul', { clasa: 'randuri' }, procese.map((p) => randProcesAuto(p, a))) : h('p', { clasa: 'gol' }, ic('bot'), h('b', { text: `${a.personaj} nu face încă nimic ${v.singur}.` }), `Alegi ce face vorbind cu ${v.ea} în chat.`),
         h('p', { clasa: 'linie-linistita' }, ic('message-circle'), h('span', {},
           citesteDoar ? `${a.personaj} doar citește: nu trimite nimic nimănui. ` : '', `Ce face ${v.singur} schimbi vorbind cu ${v.ea} în chat: `, h('q', { text: 'mută rezumatul de seară la 21:00' }), '.')),
@@ -426,17 +431,20 @@
       const titluri = (l) => h('ul', { clasa: 'titluri' }, l.map(([titlu, data]) => h('li', {}, h('span', { text: titlu }), data ? h('span', { clasa: 'cand-mic', text: data }) : null)));
       const strat = (iconita, titlu) => h('h3', { clasa: 'strat' }, ic(iconita), titlu);
       const despre = personal ? 'despre tine' : `despre ${stare.inst.loc.nume}`;
-      const note = c.numar != null ? `${c.numar === 1 ? 'o notă' : `${c.numar} note`} ${despre}` : c.note.length ? `caietul ${despre}` : 'caietul, gol deocamdată';
+      // profilul plin și caietul gol: asistentul știe deja multe despre om, doar că stau în panou (proba paginii, 48a)
+      const dinPanou = personal && A.panou && A.panou() && ap() && A.panou().invatat();
+      const note = c.numar != null ? `${c.numar === 1 ? 'o notă' : `${c.numar} note`} ${despre}` : c.note.length ? `caietul ${despre}` : dinPanou ? 'ce a învățat despre tine' : 'caietul, gol deocamdată';
       const np = t.procese.length;
       return LC.rand({ cheie: 'ce-stie', titlu: 'Ce știe', iconita: 'lightbulb',
         rezumat: [r.campuri.pachet ? 'meseria, din pachet' : null, note, np ? `${np === 1 ? 'un proces' : `${np} procese`}` : null].filter(Boolean).join(' · '),
         corp: () => [
+          personal ? sprePanou('dt-mic') : null,
           strat('package', 'Meseria'),
           // asistentul nu are bibliotecă (§7; §19, 66): fără cărți
           h('p', { clasa: 'mic strat-text', text: r.campuri.pachet ? `Cunoașterea rolului · din pachetul ${r.campuri.pachet}` : personal ? `${r.campuri.functie || 'Asistent personal'} · vine cu founderOS, fără bibliotecă` : 'Scris în organizație, fără bibliotecă' }),
           strat('notebook-pen', personal ? 'Despre tine' : 'Locul'),
           c.note.length ? [h('p', { clasa: 'mic strat-text', text: c.numar != null ? `caietul: ${c.numar === 1 ? 'o notă' : `${c.numar} note`}; cele mai noi` : 'caietul: ultimele titluri, fără date' }), titluri(c.note.map((x) => [x.titlu, x.data ? L.zi(x.data) : null]))]
-            : h('p', { clasa: 'mic strat-text', text: personal ? 'Caietul e gol deocamdată: se umple din onboarding și din ce îi spui.' : 'Caietul e gol deocamdată.' }),
+            : h('p', { clasa: 'mic strat-text', text: dinPanou ? 'Ce a învățat despre tine e în panoul de mai sus. Caietul, unde își notează ce învață din lucru, e gol deocamdată.' : personal ? 'Caietul e gol deocamdată: se umple din onboarding și din ce îi spui.' : 'Caietul e gol deocamdată.' }),
           strat('workflow', personal ? 'Procesele tale' : 'Procesele'),
           np ? titluri(t.procese.map((p) => [p.titlu, personal ? 'procesul tău personal' : null])) : h('p', { clasa: 'mic strat-text', text: 'Niciun proces încă.' }),
         ] });
@@ -575,6 +583,6 @@
       return { operational: 'operational', proces: 'operational', schema: 'operational', activitate: 'operational', crestere: 'crestere', proiect: 'crestere', 'proiect-nou': 'crestere', livrabil: 'crestere', inchide: 'crestere', roluri: 'roluri', rol: 'roluri', jurnal: 'jurnal', observatie: 'jurnal' }[p[0]] || 'acasa';
     }
 
-    return { acasa, paginaAgentului, rama, areCapitole, activitatea };
+    return { acasa, paginaAgentului, rama, areCapitole, activitatea, alCui, vorbe, ap };
   };
 }(typeof self !== 'undefined' ? self : this));

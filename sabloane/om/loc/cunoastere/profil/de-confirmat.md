@@ -21,3 +21,12 @@ Mai târziu, fără să țină minimul: valorile, după 2–3 săptămâni de lu
 3. Ce nu se citește? (implicit: familia și sănătatea)
 4. Ce texte ai scris cu ajutor? Nu intră în voce.
 5. De corectat: categoriile de destinatari, propuse de mine.
+
+## Primul câștig
+
+<!-- Forma rândurilor:
+- Propus: Răspunsul pentru Radu, plăcile se scumpesc de la 1 decembrie · așteaptă de ieri
+- Propus: Planul săptămânii, cu oferta pentru hotel · 5 minute
+- Ales: Răspunsul pentru Radu (spus de om, 2026-11-20)
+- Făcut: ciorna e în chat, în vocea ta; o trimiți tu (făcut, 2026-11-20)
+-->

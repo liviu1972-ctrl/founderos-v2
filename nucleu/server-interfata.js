@@ -12,6 +12,7 @@
 //   GET  /contract/operatii
 //   POST /contract/operatie/<nume>         corpul: intrarea operației (fără `de`: scrie omul de la calculator)
 //   GET  /server/despre                    omul de la calculator, locul, interfața, Zona de lucru, comanda de chat
+//   GET  /server/profil                    1.9: modelul panoului de onboarding (nucleu/profil.js), doar în locul personal
 //   POST /server/setari                    { prima_pagina, vedere_proces }: setările omului, în personal\setari.yaml (§5, 1.4, 1.5)
 //   POST /server/sesiune, GET /server/sesiune/<id>   sesiunea rolului pe un element, cu textul omului (pachetul 17)
 //   GET  /contract/propuneri, GET /contract/proces-la?proces=<id>&la=<zi>   1.6: propunerile; procesul de la o dată
@@ -172,6 +173,11 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
         // §13: Zona de lucru, când e pornită pentru organizație; aplicația founderOS trimite acolo la procesele din baza
         zona: paginaZonei ? { id: zona.id, nume: zona.nume, versiune: zona.versiune, adresa: '/zona/' } : null,
       });
+    }
+    // 1.9: panoul de onboarding („Ce a învățat <asistentul> despre tine”), doar în locul personal; doar citire
+    if (req.method === 'GET' && p === '/server/profil') {
+      if (require('./structura').felulLocului(loc) !== 'personal') return trimite(res, 404, eroare('inexistent', 'Panoul de onboarding e al locului personal.'));
+      try { return trimite(res, 200, require('./profil').panou(loc)); } catch (e) { return trimite(res, 503, eroare('indisponibil', `Profilul nu s-a putut citi: ${e.message}`)); }
     }
     // Setările omului (§5, contractul 1.4): prima pagină, ținută în locul lui personal, nu în browser.
     if (req.method === 'POST' && p === '/server/setari') {

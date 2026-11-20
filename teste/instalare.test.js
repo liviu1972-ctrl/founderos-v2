@@ -85,7 +85,7 @@ test('S69: instalarea nivelului 1, a doua rulare neschimbătoare, verificarea î
   assert.match(r.stdout, /Ceasul e pus pe acest calculator \(„calculatorul-ilincai”\)/);
   assert.match(r.stdout, /Instalarea, nivelul 1: 3 din 10 pași\./);
   // primul pas rămas, scris întreg: folderul, modul și ce se scrie
-  assert.match(r.stdout, /Ce faci acum: Locul personal deschis în aplicația Claude\.\nDeschizi aplicația Claude, fila Code, și alegi folderul .*personal, în modul „Auto”\. Acolo scrii: „Ada, hai să facem onboardingul”\./);
+  assert.match(r.stdout, /Ce faci acum: Locul personal deschis în aplicația Claude\.\nDeschizi aplicația Claude, fila Code, și faci un „environment” nou cu folderul .*personal \(chiar el, nu folderul de deasupra\), în modul „Auto”\. Acolo scrii: „Ada, hai să facem onboardingul”\./);
   assert.match(fs.readFileSync(path.join(PROFIL, 'gitconfig'), 'utf8'), /name = Ilinca Marin/);
   assert.match(fs.readFileSync(path.join(personal, 'loc.yaml'), 'utf8'), /^calculator_ceas: calculatorul-ilincai/m);
   assert.strictEqual(execFileSync('git', ['status', '--porcelain'], { cwd: personal, encoding: 'utf8' }).trim(), '', 'totul e comis');
@@ -99,6 +99,23 @@ test('S69: instalarea nivelului 1, a doua rulare neschimbătoare, verificarea î
   assert.match(r2.stdout, /Identitatea Git \(user\.name\): era deja/);
   assert.deepStrictEqual(instantaneu(personal), inainte);
   assert.strictEqual(execFileSync('git', ['rev-parse', 'HEAD'], { cwd: personal, encoding: 'utf8' }), cap);
+
+  // îndrumările asistentului rămase de la o versiune veche a programului: o rulare din nou le aduce la zi, doar pe ele
+  const ind = path.join(personal, 'roluri', 'personal-asistent', 'indrumari', 'onboarding.md');
+  const deAcum = fs.readFileSync(ind, 'utf8');
+  fs.writeFileSync(ind, '# Onboardingul, varianta veche\n');
+  const fisa = path.join(personal, 'roluri', 'personal-asistent', 'fisa.md');
+  fs.appendFileSync(fisa, '\nO notă a omului în fișă.\n');
+  execFileSync('git', ['commit', '-qam', 'versiunea veche'], { cwd: personal });
+  const r3 = instaleaza(radacina, ...DATE);
+  assert.strictEqual(r3.status, 0, r3.stderr);
+  assert.match(r3.stdout, /Îndrumările asistentului, aduse la zi din program: onboarding\.md\./);
+  assert.strictEqual(fs.readFileSync(ind, 'utf8'), deAcum, 'cu numele Adei și al Ilincăi puse ca la instalare');
+  assert.match(fs.readFileSync(ind, 'utf8'), /Ilinca Marin/);
+  assert.match(fs.readFileSync(fisa, 'utf8'), /O notă a omului în fișă\./, 'fișa nu se atinge');
+  assert.strictEqual(execFileSync('git', ['status', '--porcelain'], { cwd: personal, encoding: 'utf8' }).trim(), '', 'salvat în Git');
+  assert.match(execFileSync('git', ['log', '-1', '--format=%s'], { cwd: personal, encoding: 'utf8' }), /^Îndrumările asistentului, aduse la zi din program \(onboarding\.md\)/);
+  assert.doesNotMatch(instaleaza(radacina, ...DATE).stdout, /Îndrumările asistentului/, 'la zi: nu spune nimic');
 
   // verificarea, în forma contractului
   let v = stare(radacina);

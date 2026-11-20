@@ -59,7 +59,7 @@ test('locul personal al unui om nou: asistentul pornit, cu onboardingul de făcu
   assert.match(ob, /\*\*R5\. Fundația, scurtă\.\*\*[^\n]*forma, pe categorii de destinatari[^\n]*diacriticele, literele mici[^\n]*omul confirmă/);
   assert.doesNotMatch(ob, /\blui \{\{|\blui [A-Z]|\bel\b/);
   assert.match(fs.readFileSync(path.join(PROGRAM, 'docs', 'om-nou.md'), 'utf8'), /cel puțin 20 de răspunsuri ale tale/);
-  for (const f of ['de-confirmat.md', 'profil.md', 'oameni.md', 'stil-de-lucru.md', 'obiective.md', 'surse.md', 'voce.md', 'voce-detaliat.md']) {
+  for (const f of ['de-confirmat.md', 'profil.md', 'oameni.md', 'stil-de-lucru.md', 'obiective.md', 'surse.md', 'voce.md', 'voce-detaliat.md', 'whatsapp.md']) {
     const t = fs.readFileSync(path.join(personal, 'cunoastere', 'profil', f), 'utf8');
     assert.doesNotMatch(t, /\{\{/, `${f}: rămas un loc gol din șablon`);
     assert.doesNotMatch(t, /\blui\b|\bel\b/, `${f}: neutru ca gen`);
@@ -118,7 +118,13 @@ vin duminica la mama, cum se mai simte?`);
   assert.doesNotMatch(corpus, /On Mon|> Bună/, 'fără citate');
   assert.match(corpus, /maine incepem la 7/, 'textul lui, necorectat');
   assert.doesNotMatch(corpus, /mama/);
-  assert.strictEqual(execFileSync('git', ['status', '--porcelain'], { cwd: personal, encoding: 'utf8' }).trim(), '', 'corpusul nu intră în Git');
+  // corpusul nu intră în Git; în profil apar doar cifrele (cifre.yaml), scrise de program
+  assert.strictEqual(execFileSync('git', ['status', '--porcelain'], { cwd: personal, encoding: 'utf8' }).trim(), '?? cunoastere/profil/cifre.yaml', 'corpusul nu intră în Git');
+  const c = require('../nucleu/cifre').citeste(personal);
+  assert.deepStrictEqual([c.emailuri.citite, c.emailuri.adrese, c.emailuri.nu_se_citesc, c.emailuri.citite_pe_ani, c.emailuri.primul_an], [17, 1, 1, { 2026: 17 }, 2026]);
+  assert.strictEqual(c.voce.texte, r.corpus, 'vocea măsurată pe corpus, fără firele testului');
+  assert.strictEqual(c.voce.ore[11], 2, 'ora din antet, în fusul celui care a scris');
+  assert.doesNotMatch(fs.readFileSync(path.join(personal, 'cunoastere', 'profil', 'cifre.yaml'), 'utf8'), /comanda \d|maine incepem|magazin\.test/, 'doar cifre și expresii scurte');
 
   // testul vocii, cap-coadă, prin comandă; rezultatul ajunge în profilul omului
   const p = JSON.parse(node([path.join(PROGRAM, 'voce.js'), 'quiz', 'pregateste'], personal));
@@ -140,8 +146,38 @@ vin duminica la mama, cum se mai simte?`);
   assert.match(detaliat, /Păcălit în medie: 100%/);
   assert.match(detaliat, /semnătura lipsă \(calupul 1; confirmat de om\)/);
   assert.strictEqual((detaliat.match(/quiz-voce:inceput/g) || []).length, 1);
+  // rezultatul testului rămâne în cifre și după ștergerea corpusului: scorul, notele, autorii, fără texte
+  const tv = require('../nucleu/cifre').citeste(personal).test_vocii;
+  assert.deepStrictEqual([tv.calupuri, tv.pacalit, tv.note.length, tv.tradari, tv.note.filter((n) => n.autor === 'tu').length], [1, 100, 10, 1, 5]);
   assert.strictEqual(JSON.parse(node([path.join(PROGRAM, 'voce.js'), 'sterge'], personal)).sters, true);
   assert.ok(!fs.existsSync(v));
+});
+
+test('noteaza: ce știe doar asistentul ajunge în cifre.yaml; costul citirii se măsoară din transcrierea sesiunii, pe surse', () => {
+  const { radacina, personal } = asezare();
+  const v = (...a) => JSON.parse(node([path.join(PROGRAM, 'voce.js'), 'noteaza', ...a], personal));
+  assert.deepStrictEqual(v('calendar', '--intalniri', '148', '--zile', '90', '--de-la', '2026-08-18').intalniri, 148);
+  const t = v('timp', '--zile', '90', '--ore', '190', 'Clienți și oferte=32', 'Mobilier pentru hotel=12');
+  assert.deepStrictEqual(t.parti, [{ nume: 'Clienți și oferte', procent: 32 }, { nume: 'Mobilier pentru hotel', procent: 12 }]);
+  assert.deepStrictEqual(v('inventar', '--trimise-pe-ani', '2007=60,2026=1.900').trimise_pe_ani, { 2007: 60, 2026: 1900 });
+  assert.throws(() => v('timp', '--zile', '90', 'A=70', 'B=60'), /Procentele fac 130/);
+  assert.throws(() => v('calendar', '--zile', '90'), /--intalniri e un număr/);
+  assert.throws(() => v('ceva'), /se notează: inventar, calendar, timp, citire, cost/);
+  // transcrierea sesiunii: tokenii fiecărui răspuns, o singură dată pe răspuns (același id apare de mai multe ori)
+  const dir = path.join(process.env.FOUNDEROS_CLAUDE_HOME, 'projects', require('../nucleu/ceas').codProiect(personal));
+  fs.mkdirSync(dir, { recursive: true });
+  const rand = (id, n) => JSON.stringify({ type: 'assistant', message: { id, usage: { input_tokens: n, cache_read_input_tokens: n * 10, cache_creation_input_tokens: 0, output_tokens: n } } });
+  fs.writeFileSync(path.join(dir, 's1.jsonl'), `${rand('a', 100)}\n${rand('a', 100)}\n`);
+  v('citire', '--porneste');
+  fs.appendFileSync(path.join(dir, 's1.jsonl'), `${rand('b', 1000)}\n{stricat\n`);
+  const c = v('citire', '--gata');
+  assert.deepStrictEqual([c.tokeni, c.pe_surse, c.sursa, c.inceput], [12000, { emailuri: 12000 }, 'sesiune', null]);
+  v('citire', '--porneste', '--sursa', 'whatsapp');
+  fs.appendFileSync(path.join(dir, 's1.jsonl'), `${rand('c', 500)}\n`);
+  assert.deepStrictEqual(v('citire', '--gata', '--sursa', 'whatsapp').pe_surse, { emailuri: 12000, whatsapp: 6000 });
+  assert.strictEqual(v('cost', '--tokeni', '2000000', '--sursa', 'whatsapp').tokeni, 2012000, 'spus de asistent, peste ce era');
+  assert.throws(() => v('citire', '--gata'), /n-a fost pornită/);
+  assert.ok(radacina);
 });
 
 test('importul cere adresele omului', () => {

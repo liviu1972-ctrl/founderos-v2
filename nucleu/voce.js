@@ -8,13 +8,17 @@
 // șterge după test (`sterge`). Din v1 vin regulile: textul omului necorectat (greșelile sunt date), fără citate și
 // semnătură, rezervele (`motivRezerva`), parolele semnalate fără valoare (`semnaleazaParole`), firele din afara
 // eșantionului (skill-ul `dna-ingest`, pașii 4 și 9).
+// Cifrele importului (emailurile omului citite, pe ani; vocea măsurată cu `nucleu/stilometrie.js`, pe corpus) ajung în
+// profil, în `cunoastere/profil/cifre.yaml` (`nucleu/cifre.js`): doar numere și expresii scurte.
 
 const fs = require('fs');
 const crypto = require('crypto');
 const path = require('path');
 const { motivRezerva, semnaleazaParole, aleator } = require('./esantion');
 const q = require('./quiz-voce');
-const { cale } = require('./structura');
+const stilometrie = require('./stilometrie');
+const cifre = require('./cifre');
+const { cale, citesteYaml, ziLocala } = require('./structura');
 
 // ---------------------------------------------------------------- un email
 
@@ -81,9 +85,12 @@ function parseazaEmail(text) {
   for (const [ro, en] of Object.entries(SINONIME)) if (h[ro] !== undefined && h[en] === undefined) h[en] = h[ro];
   const corp = i < 0 ? '' : t.slice(i).replace(/^\r?\n\r?\n/, '');
   const data = h.date ? new Date(h.date) : null;
+  // Ora la care a scris omul: cea din antet, în fusul celui care a scris („09:14 +0300” → 9), nu în UTC.
+  const ora = /\b(\d{1,2}):\d{2}(?::\d{2})?\b/.exec(String(h.date || ''));
   return {
     de: adrese(h.from)[0] || '',
     catre: adrese([h.to, h.cc].filter(Boolean).join(',')),
+    ora: ora && Number(ora[1]) < 24 ? Number(ora[1]) : null,
     data: data && !Number.isNaN(data.getTime()) ? data.toISOString().slice(0, 10) : '',
     subiect: h.subject || '',
     id: (h['message-id'] || '').replace(/[<>\s]/g, ''),
@@ -155,7 +162,7 @@ function citesteFolder(dir, { adrese: aleLui = [], categorii = {}, fara = [] } =
     const text = corpPropriu(m.corp);
     texte.push({
       // id-ul din amprenta întregului Message-ID: un sufix comun (domeniul) făcea id-uri la fel (proba 10)
-      id: crypto.createHash('sha1').update(m.id || m.fisier).digest('hex').slice(0, 10), fisier: m.fisier, data: m.data,
+      id: crypto.createHash('sha1').update(m.id || m.fisier).digest('hex').slice(0, 10), fisier: m.fisier, data: m.data, ora: m.ora,
       categorie: categoria(cel, categorii), text, rezerva: motivRezerva(text),
       primit: parinte ? corpPropriu(parinte.corp) : null,
     });
@@ -190,11 +197,28 @@ function importa(personal, dir, { adrese: aleLui, categorii = {}, fara = [], fir
   const amprenta = Object.fromEntries(Object.entries(peCategorii).map(([c, tx]) => [c, q.amprenta(tx)]));
   const rezerve = {};
   for (const t of r.texte.filter((x) => x.rezerva)) rezerve[t.rezerva] = (rezerve[t.rezerva] || 0) + 1;
+  // Cifrele, în profil (`cifre.yaml`): câte emailuri ale omului s-au citit, pe ani, și vocea măsurată pe corpus (fără
+  // firele testului, ca la amprentă). Doar numere și expresii scurte.
+  const stilometria = stilometrie.masoara(corpus.map((t) => ({ text: t.text, categorie: t.categorie, ora: t.ora, sursa: 'email' })), { nume: numeleOmului(personal) });
+  const peAni = {};
+  for (const t of r.texte) if (/^\d{4}/.test(t.data)) peAni[t.data.slice(0, 4)] = (peAni[t.data.slice(0, 4)] || 0) + 1;
+  const ani = Object.keys(peAni).sort();
+  const azi = ziLocala();
+  cifre.scrie(personal, {
+    emailuri: { la: azi, adrese: aleLui.length, citite: r.texte.length, nu_se_citesc: r.sarite, citite_pe_ani: Object.fromEntries(ani.map((a) => [a, peAni[a]])), primul_an: ani.length ? Number(ani[0]) : null },
+    voce: stilometria ? { la: azi, ...stilometria } : null,
+  }, { inlocuieste: ['voce', 'emailuri.citite_pe_ani'] });
   return {
     mesaje: r.mesaje, nu_se_citesc: r.sarite, primite: r.primite, ale_lui: r.texte.length, rezerve, corpus: corpus.length,
-    fire: fir.length, fire_pentru_test: pentruTest.size, amprenta, parole: r.parole,
-    fisiere: { corpus: path.join(v, 'corpus.md'), fire: path.join(v, 'quiz', 'fire.json') },
+    fire: fir.length, fire_pentru_test: pentruTest.size, amprenta, stilometrie: stilometria, parole: r.parole,
+    fisiere: { corpus: path.join(v, 'corpus.md'), fire: path.join(v, 'quiz', 'fire.json'), cifre: path.join(personal, cale.cifre()) },
   };
+}
+
+// Numele omului, din `membri.yaml` al locului personal: nu se mascează în stilometrie (semnătura lui).
+function numeleOmului(personal) {
+  const m = (citesteYaml(path.join(personal, 'membri.yaml')).membri || [])[0];
+  return m && m.nume ? [String(m.nume)] : [];
 }
 
 function sterge(personal) {
@@ -204,4 +228,4 @@ function sterge(personal) {
   return era;
 }
 
-module.exports = { parseazaEmail, corpPropriu, citesteFolder, categoria, importa, sterge, dirVoce };
+module.exports = { parseazaEmail, corpPropriu, citesteFolder, categoria, importa, sterge, dirVoce, numeleOmului };

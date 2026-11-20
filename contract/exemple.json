@@ -1,7 +1,7 @@
 {
-  "contract": "1.8",
+  "contract": "1.9",
   "instantaneu": {
-    "contract": "1.8",
+    "contract": "1.9",
     "la": "2026-11-19T15:37:00Z",
     "loc": {
       "id": "yobi",
@@ -4311,7 +4311,7 @@
     }
   },
   "propuneri": {
-    "contract": "1.8",
+    "contract": "1.9",
     "propuneri": [
       {
         "id": "p-20261117-318b59",
@@ -4601,7 +4601,7 @@
     ]
   },
   "procesLa": {
-    "contract": "1.8",
+    "contract": "1.9",
     "proces": "livrare",
     "la": "2026-09-01",
     "commit": "7c33bee",
@@ -4815,5 +4815,170 @@
         }
       }
     ]
+  },
+  "panou": {
+    "contract": "1.9",
+    "asistent": { "personaj": "Ada" },
+    "om": { "nume": "Ilinca Marin" },
+    "gol": false,
+    "final": true,
+    "minim": {
+      "gata": 7,
+      "total": 7,
+      "pasi": [
+        { "id": "surse", "titlu": "Sursele", "stare": "gata" },
+        { "id": "cine", "titlu": "Cine ești", "stare": "gata" },
+        { "id": "lucru", "titlu": "Cum lucrezi", "stare": "gata" },
+        { "id": "prioritati", "titlu": "Prioritățile", "stare": "gata" },
+        { "id": "test", "titlu": "Testul vocii", "stare": "gata" },
+        { "id": "fundatie", "titlu": "Fundația", "stare": "gata" },
+        { "id": "castig", "titlu": "Primul câștig", "stare": "gata" }
+      ]
+    },
+    "unelte": [
+      { "id": "email", "titlu": "Gmail", "stare": "merge", "la": "2026-11-20", "text": null },
+      { "id": "calendar", "titlu": "Calendar", "stare": "merge", "la": "2026-11-20", "text": null },
+      { "id": "drive", "titlu": "Drive", "stare": "nu-merge", "la": "2026-11-20", "text": "nu văd unealta" },
+      { "id": "whatsapp", "titlu": "WhatsApp", "stare": "merge", "la": "2026-11-20", "text": null }
+    ],
+    "citit": {
+      "emailuri": {
+        "citite": 312, "adrese": 2, "nuSeCitesc": 4, "primulAn": 2007, "trimise": 2600, "la": "2026-11-20",
+        "peAni": [
+          { "an": 2007, "citite": 1, "trimise": 60 },
+          { "an": 2025, "citite": 54, "trimise": 2300 },
+          { "an": 2026, "citite": 96, "trimise": 240 }
+        ]
+      },
+      "calendar": { "intalniri": 148, "zile": 90, "deLa": "2026-08-18", "panaLa": "2026-11-19" },
+      "cost": { "tokeni": 3100000, "minute": 14, "sursa": "sesiune", "inCurs": false, "peSurse": { "emailuri": 2400000, "whatsapp": 700000 } },
+      "whatsapp": { "deLa": "2025-03-02", "mesaje": 11970, "aleTale": 2420, "grupuri": 2, "conversatii": 15, "citit": true },
+      "limite": [
+        { "text": "N-am deschis: familia și sănătatea", "stare": "spus", "sursa": null, "la": "2026-11-20", "vechi": null }
+      ]
+    },
+    "cine": {
+      "afirmatii": [],
+      "organizatii": [
+        { "text": "Atelier Nord · organizație · o conduci: vânzări, oameni", "stare": "dedus", "sursa": "semnătura a 1 240 de emailuri trimise", "la": null, "vechi": null, "nume": "Atelier Nord", "fel": "organizatie", "alCui": null, "ce": "o conduci: vânzări, oameni" },
+        { "text": "Showroomul nou · proiect, Atelier Nord · chiria, mobilierul de expoziție", "stare": "dedus", "sursa": "58 de emailuri și 21 de întâlniri", "la": null, "vechi": null, "nume": "Showroomul nou", "fel": "proiect", "alCui": "Atelier Nord", "ce": "chiria, mobilierul de expoziție" },
+        { "text": "Brutăria Sud · organizație · asociată, marketingul", "stare": "corectat", "sursa": null, "la": "2026-11-20", "vechi": "asociată, contabilitatea", "nume": "Brutăria Sud", "fel": "organizatie", "alCui": null, "ce": "asociată, marketingul" }
+      ]
+    },
+    "oameni": {
+      "categorii": { "text": "Categoriile: echipa · clienții · furnizorii · partenerii", "stare": "dedus", "sursa": "inventarul pe toți anii", "la": null, "vechi": null, "lista": ["echipa", "clienții", "furnizorii", "partenerii"] },
+      "oameni": [
+        { "text": "Oana, comenzi și documente · Atelier Nord · categoria: echipa · 380 de emailuri, 2017–2026 · vă scrieți: ofertele, comenzile, facturile", "stare": "dedus", "sursa": "380 de emailuri", "la": null, "vechi": null, "nume": "Oana", "rol": "comenzi și documente", "organizatie": "Atelier Nord", "categorie": "echipa", "emailuri": 380, "ani": { "de": 2017, "pana": 2026 }, "ce": "ofertele, comenzile, facturile", "cum": null, "whatsapp": { "mesaje": 800 } },
+        { "text": "Ioana, arhitecta · categoria: partenerii · 140 de emailuri, 2020–2026 · vă scrieți: clienții mari", "stare": "corectat", "sursa": null, "la": "2026-11-20", "vechi": "categoria: clienții", "nume": "Ioana", "rol": "arhitecta", "organizatie": null, "categorie": "partenerii", "emailuri": 140, "ani": { "de": 2020, "pana": 2026 }, "ce": "clienții mari", "cum": null, "whatsapp": null }
+      ]
+    },
+    "timp": {
+      "zile": 90,
+      "ore": 190,
+      "parti": [
+        { "nume": "Clienți și oferte", "procent": 32 },
+        { "nume": "Mobilier pentru hotel", "procent": 12 }
+      ],
+      "observatii": [
+        { "text": "Hotelul e pe primul loc și a primit 12% din timp", "stare": "dedus", "sursa": "calendarul pe 90 de zile", "la": null, "vechi": null }
+      ],
+      "promisiuni": [
+        { "text": "Oferta pentru recepția hotelului", "stare": "confirmat", "sursa": null, "la": "2026-11-20", "vechi": null, "cui": "Sorin, Hotelul Brădet Sus", "panaLa": "2026-11-22" },
+        { "text": "Mostrele de culoare", "stare": "facut", "sursa": null, "la": "2026-11-20", "vechi": null, "cui": "un client", "panaLa": "2026-11-25" }
+      ]
+    },
+    "lucru": {
+      "afirmatii": [
+        { "text": "Scrii dimineața, între 7 și 9, și seara, după 21", "stare": "corectat", "sursa": null, "la": "2026-11-20", "vechi": "Scrii dimineața și seara; așa îți place." }
+      ],
+      "ore": [0, 0, 0, 0, 0, 0, 4, 18, 22, 12, 9, 8, 6, 7, 8, 9, 7, 6, 5, 6, 9, 16, 19, 8]
+    },
+    "voce": {
+      "masurat": {
+        "la": "2026-11-20", "texte": 312, "cuvinte": 20000, "cuvintePeText": 64, "cuvintePeFraza": 11, "fraze": [18, 34, 27, 13, 8],
+        "diacriticeTexte": 38, "diacriticeCuvinte": 9.5, "literaMica": 30, "formalLa1000": 2, "informalLa1000": 4, "exclamariLa100": 0.5, "intrebariLa100": 1, "emojiLa100": 0.1, "englezaProcent": 0.4,
+        "incepe": [{ "text": "Bună ziua", "procent": 41 }, { "text": null, "procent": 31 }],
+        "incheie": [{ "text": "Mulțumesc, Ilinca", "procent": 46 }],
+        "expresii": [{ "text": "facem așa", "de": 41 }],
+        "ore": [0, 0, 0, 0, 0, 0, 4, 18, 22, 12, 9, 8, 6, 7, 8, 9, 7, 6, 5, 6, 9, 16, 19, 8],
+        "peCategorii": [{ "categorie": "echipa", "texte": 120, "cuvintePeFraza": 7, "diacriticeTexte": 12, "literaMica": 70, "incepe": null }]
+      },
+      "categorii": [
+        { "text": "litere mici, liste cu liniuță, fără salut", "stare": "confirmat", "sursa": null, "la": "2026-11-20", "vechi": null, "categorie": "echipa" },
+        { "text": "scurt și sec, fără „vă rog frumos”", "stare": "corectat", "sursa": null, "la": "2026-11-20", "vechi": "politicos, fără diacritice", "categorie": "furnizorii" }
+      ],
+      "mostre": [
+        { "registru": "email", "text": "ok, atunci luam 40 de placi de 18, alb mat. pana joi se poate?" },
+        { "registru": "whatsapp", "text": "vin la 5, pregatiti voi cantul?" }
+      ],
+      "forma": []
+    },
+    "whatsapp": {
+      "la": "2026-11-20", "deLa": "2025-03-02", "mesaje": 11970, "aleTale": 2420, "conversatiiTotal": 15, "grupuriTotal": 2,
+      "grupuri": [
+        { "nume": "Atelier Nord, echipa", "mesaje": 4000, "aleTale": 900, "mesaje90": 600, "aleTale90": 140, "ultima": "2026-11-20", "fel": "scrii-des", "tacutDeLuni": null, "folosire": { "text": "comenzile zilei și cine vine la montaj", "stare": "confirmat", "sursa": null, "la": "2026-11-20", "vechi": null } },
+        { "nume": "Vecinii", "mesaje": 30, "aleTale": 0, "mesaje90": 0, "aleTale90": 0, "ultima": "2026-08-01", "fel": "tacut", "tacutDeLuni": 3, "folosire": null }
+      ],
+      "conversatii": [
+        { "nume": "Oana Pop", "rol": "comenzi și documente", "categorie": "echipa", "mesaje": 800, "aleTale": 400, "ultima": "2026-11-20", "folosire": { "text": "comenzile urgente, din drum", "stare": "dedus", "sursa": "ultimele 50 de mesaje", "la": null, "vechi": null } }
+      ],
+      "ore": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+      "praguri": { "zile": 90, "tacutSub": 10, "scriiDesMesaje": 10, "scriiDesProcent": 10 },
+      "scoase": [
+        { "nume": "Familia", "fel": "grup" },
+        { "nume": "Carmen", "fel": null }
+      ],
+      "importat": { "la": "2026-11-20", "mesaje": 2420, "conversatii": 12, "scoase": 1 },
+      "masurat": {
+        "la": "2026-11-20", "texte": 2420, "cuvinte": 17000, "cuvintePeText": 7, "cuvintePeFraza": 6, "fraze": [60, 30, 8, 2, 0],
+        "diacriticeTexte": 6, "diacriticeCuvinte": 1, "literaMica": 80, "formalLa1000": 0, "informalLa1000": 12, "exclamariLa100": 2, "intrebariLa100": 3, "emojiLa100": 22, "englezaProcent": 1,
+        "incepe": [],
+        "incheie": [{ "text": null, "procent": 100 }],
+        "expresii": [],
+        "ore": null,
+        "peCategorii": []
+      },
+      "afirmatii": [
+        { "text": "Pe WhatsApp scrii mesaje de 7 cuvinte, pe email de 64", "stare": "dedus", "sursa": "2 420 de mesaje ale tale", "la": null, "vechi": null }
+      ]
+    },
+    "prioritati": {
+      "luni": [
+        { "loc": 1, "text": "Mobilierul pentru hotel, livrat în ianuarie", "stare": "corectat", "sursa": null, "la": "2026-11-20", "vechi": "pe locul 2" },
+        { "loc": 2, "text": "Showroomul nou, deschis în februarie", "stare": "confirmat", "sursa": null, "la": "2026-11-20", "vechi": null }
+      ],
+      "an": [
+        { "text": "Seri libere: fără emailuri după 20", "stare": "spus", "sursa": null, "la": "2026-11-20", "vechi": null },
+        { "text": "Un al doilea atelier", "stare": "respins", "sursa": null, "la": "2026-11-20", "vechi": null }
+      ]
+    },
+    "test": {
+      "inCurs": false, "calupuri": 1, "pacalit": 86.4, "titlu": "Dubla de încredere", "mediaTa": 4.4, "mediaAsistent": 3.8,
+      "texte": [
+        { "nr": 1, "nota": 5, "autor": "tu", "categorie": "furnizorii", "primit": null, "text": null },
+        { "nr": 2, "nota": 4, "autor": "asistent", "categorie": "clienții", "primit": null, "text": null }
+      ],
+      "tradari": ["prea politicoasă cu furnizorii"]
+    },
+    "fundatie": {
+      "limba": { "text": "îți scriu în română, pe „tu”", "stare": "confirmat", "sursa": null, "la": "2026-11-20", "vechi": null },
+      "ton": { "text": "direct și cald", "stare": "confirmat", "sursa": null, "la": "2026-11-20", "vechi": null },
+      "nuFac": [
+        { "text": "nu trimit nimic fără să vezi", "stare": "confirmat", "sursa": null, "la": "2026-11-20", "vechi": null },
+        { "text": "nu vorbesc cu clienții despre prețuri fără tine", "stare": "spus", "sursa": null, "la": "2026-11-20", "vechi": null }
+      ],
+      "local": [
+        { "text": "emailurile citite pentru voce; se șterg după test", "stare": "confirmat", "sursa": null, "la": "2026-11-20", "vechi": null }
+      ]
+    },
+    "castig": {
+      "propuse": [
+        { "text": "Răspunsul pentru Radu, plăcile se scumpesc", "nota": "așteaptă de ieri" },
+        { "text": "Planul săptămânii", "nota": "5 minute" }
+      ],
+      "ales": { "text": "Răspunsul pentru Radu", "stare": "spus", "sursa": null, "la": "2026-11-20", "vechi": null },
+      "facut": { "text": "ciorna e în chat, în vocea ta; o trimiți tu", "stare": "facut", "sursa": null, "la": "2026-11-20", "vechi": null },
+      "singur": []
+    }
   }
 }

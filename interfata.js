@@ -3,9 +3,10 @@
 // Interfața unei organizații (§13): serverul local al contractului și interfața instalată. Pachetele de interfață se
 // fac și se publică în locul pachetelor, cu `pachet.js` (felul `interfata`); aici se pornesc și se instalează.
 //
-//   porneste [--loc <org>] [--port 3230] [--deschide]
+//   porneste [--loc <org>] [--port 3230] [--deschide] [--desprins]
 //                       serverul pe 127.0.0.1, cu interfața organizației (cea din loc.yaml, altfel cea de bază);
-//                       rămâne pornit cât e deschisă fereastra. Cu --deschide, deschide și browserul
+//                       rămâne pornit cât e deschisă fereastra. Cu --deschide, deschide și browserul. Cu --desprins,
+//                       serverul merge într-un proces al lui, comanda spune adresa și se încheie (pentru asistent)
 //   opreste [--port 3230]
 //                       oprește serverul pornit pe acest calculator pe portul dat
 //   stare               ce servere de interfață merg pe acest calculator
@@ -118,6 +119,27 @@ async function porneste(a, { deschide = deschideBrowser, scrie = (t) => process.
   return { serv, url, curata };
 }
 
+// Pornirea desprinsă (`--desprins`): serverul merge într-un proces al lui, care nu ține de fereastra sau de sesiunea
+// care l-a pornit. Pentru asistent, la onboarding (proba 49a: pornit în fundalul sesiunii, serverul era
+// oprit odată cu ea, iar panoul rămânea fără date). Comanda așteaptă până răspunde, spune adresa și se încheie.
+async function pornesteDesprins(a, { scrie = (t) => process.stdout.write(t), asteaptaMs = 10000 } = {}) {
+  const loc = path.resolve(a.loc || process.cwd());
+  const port = a.port ?? S.PORT;
+  const url = `http://127.0.0.1:${port}/`;
+  if (await S.verificaInstanta({ loc, port })) { scrie(`Interfața acestui loc merge deja: ${url}\n`); return { existent: true, url }; }
+  const copil = spawn(process.execPath, [__filename, 'porneste', '--loc', loc, '--port', String(port)], { detached: true, stdio: 'ignore', windowsHide: true });
+  copil.unref();
+  const pana = Date.now() + asteaptaMs;
+  while (Date.now() < pana) {
+    await new Promise((r) => setTimeout(r, 250));
+    if (await S.verificaInstanta({ loc, port })) {
+      scrie(`Interfața lui ${path.basename(loc)} merge: ${url}\nRămâne pornită și după ce se închide această fereastră sau sesiune; se oprește cu: node interfata.js opreste${port === S.PORT ? '' : ` --port ${port}`}\n`);
+      return { existent: false, url };
+    }
+  }
+  throw new Error(`Interfața n-a pornit pe portul ${port}: e ocupat de alt serviciu sau de interfața altui loc. Pornește cu alt port (--port ${port + 1}) sau vezi ce merge: node interfata.js stare`);
+}
+
 async function opreste(a, scrie = (t) => process.stdout.write(t)) {
   const port = a.port || S.PORT;
   let s;
@@ -153,6 +175,7 @@ async function main(argv = process.argv.slice(2)) {
   const a = argumente(argv);
   const [comanda, x] = a._;
   const loc = path.resolve(a.loc || process.cwd());
+  if (comanda === 'porneste' && a.desprins) { await pornesteDesprins(a); return 0; }
   if (comanda === 'porneste') { await porneste(a); return null; }
   if (comanda === 'opreste') return opreste(a);
   if (comanda === 'stare') return stare();
@@ -191,4 +214,4 @@ if (require.main === module) {
   main().then((r) => { if (r !== null) process.exit(r); }).catch((e) => { console.error(`interfata: ${e.message}`); process.exit(1); });
 }
 
-module.exports = { main, argumente, porneste, opreste, comandaBrowser, deschideBrowser, DIR_STARE };
+module.exports = { main, argumente, porneste, pornesteDesprins, opreste, comandaBrowser, deschideBrowser, DIR_STARE };

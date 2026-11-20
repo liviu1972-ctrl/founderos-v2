@@ -61,11 +61,13 @@ Tot înainte de vizită: ai aflat că emailul și calendarul omului sunt la Goog
    - Dacă scrie ce lipsește (Node prea vechi, Git negăsit), faci ce scrie acolo și rulezi din nou comanda. Rulată a doua oară, nu strică nimic: sare peste ce e făcut.
    - Dacă scrie că folderul „există și nu e gol”: în `C:\founderos\personal` e altceva decât un loc founderOS. Îl muți în altă parte și rulezi din nou.
 
-8. **Faci ce scrie la „Ce faci acum”.** De regulă: în aplicația Claude, fila Code, alegi folderul `C:\founderos\personal`, modul „Auto”, și scrii „<Personaj>, hai să facem onboardingul”.
+8. **Faci ce scrie la „Ce faci acum”.** Prima dată: în aplicația Claude, fila Code, faci un „environment” nou cu folderul `C:\founderos\personal` (chiar el, nu `C:\founderos`), în modul „Auto”, și scrii propoziția de pe ecran: „<Personaj>, hai să facem onboardingul”. Asistentul vorbește când îl chemi pe nume; la un simplu „bună” răspunde aplicația și îți spune cum îl chemi.
 
 ## De aici conduce programul
 
-Asistentul citește singur lista (`instaleaza.js stare`) și îl duce pe om prin ce a rămas: emailul și calendarul legate, ceasul programat în aplicație, onboardingul, alegerea a ce face singur. Tu rămâi doar pentru WhatsApp, dacă omul îl vrea:
+Asistentul citește singur lista (`instaleaza.js stare`) și îl duce pe om prin ce a rămas: emailul și calendarul legate, ceasul programat în aplicație, onboardingul, alegerea a ce face singur. La începutul onboardingului pornește pagina omului și deschide, în dreapta chatului, panoul „Ce a învățat <Personaj> despre tine”: omul nu scrie nimic în el, panoul se umple pe măsură ce asistentul citește și omul confirmă în chat. Dacă nu se deschide singur, adresa lui e `http://127.0.0.1:3230/#/despre-tine`.
+
+Tu rămâi doar pentru WhatsApp, dacă omul îl vrea. Îl legi înainte de citirea emailurilor, ca asistentul să afle și de acolo cum scrie omul și cum își folosește grupurile:
 
 ```
 node C:\founderos\program\conector.js instaleaza whatsapp --loc C:\founderos\personal
@@ -121,13 +123,13 @@ Ai la îndemână: contul Claude, contul GitHub care are acces la repo-ul progra
    - Rândul „Locul personal deschis în aplicația Claude” poate apărea bifat din prima: aplicația ține minte sesiunile instalării vechi.
    - Dacă scrie ce lipsește, faci ce scrie acolo și rulezi din nou comanda. Rulată a doua oară, nu strică nimic: sare peste ce e făcut.
 
-8. **Deschizi locul personal.** În aplicația Claude, fila Code, alegi folderul `C:\founderos\personal`, modul „Auto”, și scrii, cu numele asistentului tău:
+8. **Deschizi locul personal.** În aplicația Claude, fila Code, faci un „environment” nou cu folderul `C:\founderos\personal` (chiar el, nu `C:\founderos`), în modul „Auto”, și scrii propoziția de pe ecran, de la „Ce faci acum”, cu numele asistentului tău:
 
    ```
    <Personaj>, hai să facem onboardingul
    ```
 
-9. **Mergi după asistent.** El citește lista și te duce prin ce a rămas: emailul, calendarul și Drive legate la loc, ceasul programat în aplicație, onboardingul, alegerea a ce face singur. La fiecare pas îți spune ce ai de făcut; când nu e limpede, îl întrebi pe el, nu ghidul. Un conector abia legat se vede într-o sesiune nouă: când ți-o cere, deschizi una și îi scrii din nou.
+9. **Mergi după asistent.** El citește lista și te duce prin ce a rămas: emailul, calendarul și Drive legate la loc, ceasul programat în aplicație, onboardingul, alegerea a ce face singur. La fiecare pas îți spune ce ai de făcut; când nu e limpede, îl întrebi pe el, nu ghidul. Un conector abia legat se vede într-o sesiune nouă: când ți-o cere, deschizi una și îi scrii din nou. La începutul onboardingului, asistentul deschide în dreapta chatului panoul „Ce a învățat despre tine” (dacă nu se deschide singur: `http://127.0.0.1:3230/#/despre-tine`): nu scrii nimic în el, se umple din ce citește asistentul și din ce îi confirmi în chat. Când ajunge la WhatsApp, faci pasul 11 și te întorci la el: WhatsApp se leagă înainte de citirea emailurilor.
 
 10. **Vezi lista oricând.** În PowerShell:
 

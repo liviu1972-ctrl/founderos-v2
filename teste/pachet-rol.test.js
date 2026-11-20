@@ -209,7 +209,7 @@ test('pachetul nu se pune peste un rol făcut în loc; comanda face agentul și 
   const caleFisa = path.join(loc, 'roluri/ssm-su/fisa.md');
   fs.writeFileSync(caleFisa, fs.readFileSync(caleFisa, 'utf8').replace('stare: pregatit\n', ''));
   comanda();
-  assert.match(fs.readFileSync(path.join(loc, 'roluri/harta.md'), 'utf8'), /- \*\*Tuvok\*\*, Securitatea muncii și situații de urgență[^\n]*Onboardingul nu e făcut: la prima treabă începe cu `roluri\/ssm-su\/indrumari\/onboarding\.md`\.\n/);
+  assert.match(fs.readFileSync(path.join(loc, 'roluri/harta.md'), 'utf8'), /- \*\*Tuvok\*\*, Securitatea muncii și situații de urgență[^\n]*Onboardingul nu e făcut: la prima treabă începe cu `roluri\/ssm-su\/indrumari\/onboarding\.md`\. Când îi spui omului de onboarding, spune-i și cum îl pornește: chemând agentul pe nume \(„Tuvok, hai să facem onboardingul”\)\.\n/);
   assert.ok(fs.existsSync(path.join(loc, '.claude/agents/ssm-su.md')));
   // onboardingul încheiat: rândul dispare din hartă
   fs.writeFileSync(caleFisa, fs.readFileSync(caleFisa, 'utf8').replace('onboarding: de-facut', 'onboarding: incheiat'));

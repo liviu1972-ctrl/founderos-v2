@@ -80,6 +80,9 @@ const cale = {
   voce: () => 'cunoastere/profil/voce.md',
   voceDetaliat: () => 'cunoastere/profil/voce-detaliat.md',
   deConfirmat: () => 'cunoastere/profil/de-confirmat.md',
+  // cifrele profilului (emailuri citite, vocea măsurată, WhatsApp, timpul, costul), scrise doar de comenzile programului
+  cifre: () => 'cunoastere/profil/cifre.yaml',
+  whatsapp: () => 'cunoastere/profil/whatsapp.md',
   // corpusul și testul vocii, doar pe acest calculator, șterse după test
   voceLocal: () => '.founderos/voce',
   metodologie: () => 'cunoastere/metodologie.md',

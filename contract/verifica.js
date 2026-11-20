@@ -16,8 +16,11 @@
 // 1.8 (19 nov., nivelul 1: Pagina omului și pagina agentului, întâi pentru asistent): `loc.nivel`, socotit de program;
 // `instalare`, verificarea nivelului 1 în locul personal; la rol, `unelte`, `onboarding`, `onboardingPasi`, `caiet`
 // și `cost`; la proces, `declansator.cand` (ora ca fereastră), `ultimulRezultat` (cu taskurile propuse și agenda zilei)
-// și `urmatoareaRulare`; la `task.creeaza`, `durataMin`. Adăugirile de nivel 2 din lista §13 vin în contractul următor.
-const VERSIUNE = '1.8';
+// și `urmatoareaRulare`; la `task.creeaza`, `durataMin`.
+// 1.9 (20 nov., panoul de onboarding): o citire nouă a serverului, `GET /server/profil`, în locul personal: modelul
+// panoului „Ce a învățat <asistentul> despre tine” (`PANOU`, din `nucleu/profil.js`). Instantaneul nu se schimbă.
+// Adăugirile de nivel 2 din lista §13 vin în contractul următor (1.10).
+const VERSIUNE = '1.9';
 const APLICATII_OM = ['founderos', 'zona-de-lucru'];
 // O interfață făcută pentru 1.x merge pe orice 1.y cu y ≥ x: o zecimală e o adăugire (README, „Schimbarea
 // contractului”). Altă cifră mare, sau o zecimală mai mare decât a programului, o oprește.
@@ -58,6 +61,14 @@ const STARI = {
 // fi și null. O listă de valori e o mulțime închisă. { o: 'parte' } e un obiect cu forma din PARTI, iar
 // { l: 'parte' } o listă de asemenea obiecte.
 const COMUNE = { tip: TIPURI, cheie: 'k', id: 's', titlu: 's', parinte: 'k?', stare: 's?', responsabil: 'a?', divizie: 's?', versiune: 'n?', cale: 's?', campuri: 'o' };
+
+// 1.9: panoul de onboarding. Starea unei afirmații din profil (adnotarea rândului), a unui pas al minimului, a unei
+// unelte legate, felul unui grup de WhatsApp.
+const STARI_AFIRMATIE = ['dedus', 'confirmat', 'corectat', 'spus', 'respins', 'facut'];
+const AFIRMATIE = { text: 's', stare: [...STARI_AFIRMATIE, null], sursa: 's?', la: 's?', vechi: 's?' };
+const STARI_PAS_MINIM = ['gata', 'acum', 'nu'];
+const STARI_UNEALTA = ['merge', 'nu-merge', 'nelegat'];
+const FELURI_GRUP = ['scrii-des', 'citesti', 'tacut'];
 
 // 1.2: rezultatele unei rulări autonome (`memorie/rulari/`)
 const REZULTATE_RULARE = ['reusita', 'esuata', 'sarita', 'blocata', 'asteapta', 'recuperata'];
@@ -103,6 +114,60 @@ const PARTI = {
   intalnire: { ora: 's', titlu: 's' },
   // 1.8: un pas din verificarea instalării (§22)
   pasInstalare: { id: 's', titlu: 's', stare: ['facut', 'de_facut'], cum: 's?', optional: 'b', urma: 's?' },
+  // 1.9: panoul de onboarding (`GET /server/profil`), zonele și bucățile lor
+  ...{
+    afirmatie: AFIRMATIE,
+    pasMinim: { id: 's', titlu: 's', stare: STARI_PAS_MINIM },
+    minim: { gata: 'n', total: 'n', pasi: { l: 'pasMinim' } },
+    unealta: { id: 's', titlu: 's', stare: STARI_UNEALTA, la: 's?', text: 's?' },
+    citit: { emailuri: { o: 'emailuriCitite', nul: true }, calendar: { o: 'calendarCitit', nul: true }, cost: { o: 'costCitire', nul: true }, whatsapp: { o: 'whatsappCitit', nul: true }, limite: { l: 'afirmatie' } },
+    emailuriCitite: { citite: 'n?', adrese: 'n?', nuSeCitesc: 'n?', primulAn: 'n?', trimise: 'n?', la: 's?', peAni: { l: 'anCitit' } },
+    anCitit: { an: 'n', citite: 'n?', trimise: 'n?' },
+    calendarCitit: { intalniri: 'n?', zile: 'n?', deLa: 's?', panaLa: 's?' },
+    costCitire: { tokeni: 'n?', minute: 'n?', sursa: ['sesiune', 'asistent', null], inCurs: 'b', peSurse: 'o' },
+    whatsappCitit: { deLa: 's?', mesaje: 'n?', aleTale: 'n?', grupuri: 'n?', conversatii: 'n?', citit: 'b' },
+    cine: { afirmatii: { l: 'afirmatie' }, organizatii: { l: 'organizatieOm' } },
+    organizatieOm: { ...AFIRMATIE, nume: 's', fel: ['organizatie', 'proiect', null], alCui: 's?', ce: 's?' },
+    oameni: { categorii: { o: 'categoriiOameni', nul: true }, oameni: { l: 'omProfil' } },
+    categoriiOameni: { ...AFIRMATIE, lista: '[s]' },
+    omProfil: { ...AFIRMATIE, nume: 's', rol: 's?', organizatie: 's?', categorie: 's?', emailuri: 'n?', ani: 'o?', ce: 's?', cum: 's?', whatsapp: 'o?' },
+    timp: { zile: 'n?', ore: 'n?', parti: { l: 'parteTimp' }, observatii: { l: 'afirmatie' }, promisiuni: { l: 'promisiune' } },
+    parteTimp: { nume: 's', procent: 'n?' },
+    promisiune: { ...AFIRMATIE, cui: 's?', panaLa: 's?' },
+    lucru: { afirmatii: { l: 'afirmatie' }, ore: '[*]?' },
+    voce: { masurat: { o: 'masurat', nul: true }, categorii: { l: 'voceCategorie' }, mostre: { l: 'mostra' }, forma: { l: 'afirmatie' } },
+    masurat: {
+      la: 's?', texte: 'n?', cuvinte: 'n?', cuvintePeText: 'n?', cuvintePeFraza: 'n?', fraze: '[*]', diacriticeTexte: 'n?', diacriticeCuvinte: 'n?', literaMica: 'n?',
+      formalLa1000: 'n?', informalLa1000: 'n?', exclamariLa100: 'n?', intrebariLa100: 'n?', emojiLa100: 'n?', englezaProcent: 'n?',
+      incepe: { l: 'formaScrisa' }, incheie: { l: 'formaScrisa' }, expresii: { l: 'expresie' }, ore: '[*]?', peCategorii: { l: 'masuratCategorie' },
+    },
+    formaScrisa: { text: 's?', procent: 'n?' },
+    expresie: { text: 's', de: 'n?' },
+    masuratCategorie: { categorie: 's', texte: 'n?', cuvintePeFraza: 'n?', diacriticeTexte: 'n?', literaMica: 'n?', incepe: 's?' },
+    voceCategorie: { ...AFIRMATIE, categorie: 's?' },
+    mostra: { registru: ['email', 'whatsapp'], text: 's' },
+    whatsapp: {
+      la: 's?', deLa: 's?', mesaje: 'n?', aleTale: 'n?', conversatiiTotal: 'n?', grupuriTotal: 'n?', grupuri: { l: 'grupWhatsapp' }, conversatii: { l: 'conversatieWhatsapp' },
+      ore: '[*]?', praguri: 'o?', scoase: { l: 'scoasaWhatsapp' }, importat: 'o?', masurat: { o: 'masurat', nul: true }, afirmatii: { l: 'afirmatie' },
+    },
+    grupWhatsapp: { nume: 's?', mesaje: 'n?', aleTale: 'n?', mesaje90: 'n?', aleTale90: 'n?', ultima: 's?', fel: [...FELURI_GRUP, null], tacutDeLuni: 'n?', folosire: { o: 'afirmatie', nul: true } },
+    conversatieWhatsapp: { nume: 's?', rol: 's?', categorie: 's?', mesaje: 'n?', aleTale: 'n?', ultima: 's?', folosire: { o: 'afirmatie', nul: true } },
+    scoasaWhatsapp: { nume: 's', fel: ['grup', 'in-doi', null] },
+    prioritati: { luni: { l: 'prioritateProfil' }, an: { l: 'afirmatie' } },
+    prioritateProfil: { ...AFIRMATIE, loc: 'n' },
+    test: { inCurs: 'b', calupuri: 'n?', pacalit: 'n?', titlu: 's?', mediaTa: 'n?', mediaAsistent: 'n?', texte: { l: 'textTest' }, tradari: '[s]' },
+    textTest: { nr: 'n', nota: 'n?', autor: ['tu', 'asistent', null], categorie: 's?', primit: 's?', text: 's?' },
+    fundatie: { limba: { o: 'afirmatie', nul: true }, ton: { o: 'afirmatie', nul: true }, nuFac: { l: 'afirmatie' }, local: { l: 'afirmatie' } },
+    castig: { propuse: { l: 'propunereCastig' }, ales: { o: 'afirmatie', nul: true }, facut: { o: 'afirmatie', nul: true }, singur: '[s]' },
+    propunereCastig: { text: 's', nota: 's?' },
+  },
+};
+// 1.9: modelul panoului de onboarding, `GET /server/profil` (doar în locul personal). O zonă fără date e null.
+const PANOU = {
+  contract: 's', asistent: 'o', om: 'o', gol: 'b', final: 'b', minim: { o: 'minim' }, unelte: { l: 'unealta' },
+  citit: { o: 'citit', nul: true }, cine: { o: 'cine', nul: true }, oameni: { o: 'oameni', nul: true }, timp: { o: 'timp', nul: true }, lucru: { o: 'lucru', nul: true },
+  voce: { o: 'voce', nul: true }, whatsapp: { o: 'whatsapp', nul: true }, prioritati: { o: 'prioritati', nul: true }, test: { o: 'test', nul: true },
+  fundatie: { o: 'fundatie', nul: true }, castig: { o: 'castig', nul: true },
 };
 // 1.8: verificarea instalării nivelului, în locul personal (§22); nivelul locului (§13)
 const INSTALARE = { nivel: 'n', complet: 'b', pasi: { l: 'pasInstalare' } };
@@ -357,6 +422,18 @@ function verificaProcesLa(r, unde = 'procesLa') {
   return P;
 }
 
+// 1.9: răspunsul lui `GET /server/profil`, modelul panoului de onboarding
+function verificaPanou(r, unde = 'panou') {
+  const P = [];
+  unObiect(r, PANOU, unde, true, P);
+  if (P.length) return P;
+  if (r.contract !== VERSIUNE) P.push(`${unde}.contract: „${r.contract}” nu e „${VERSIUNE}”`);
+  unObiect(r.asistent, { personaj: 's?' }, `${unde}.asistent`, true, P);
+  unObiect(r.om, { nume: 's?' }, `${unde}.om`, true, P);
+  if (r.minim.pasi.length !== 7) P.push(`${unde}.minim: are ${r.minim.pasi.length} pași, nu 7`);
+  return P;
+}
+
 function verificaEroare(r, unde = 'eroare') {
   const P = [];
   unObiect(r, { eroare: 'o' }, unde, true, P);
@@ -409,9 +486,10 @@ function verificaIntrare(nume, intrare) {
 // Fișierul de exemple: un instantaneu complet, fiecare operație cu intrarea și răspunsul ei, câte o eroare pe cod.
 function verificaExemple(ex) {
   const P = [];
-  unObiect(ex, { contract: [VERSIUNE], instantaneu: 'o', operatii: 'o', erori: 'o', propuneri: 'o', procesLa: 'o' }, 'exemple', true, P);
+  unObiect(ex, { contract: [VERSIUNE], instantaneu: 'o', operatii: 'o', erori: 'o', propuneri: 'o', procesLa: 'o', panou: 'o' }, 'exemple', true, P);
   if (P.length) return P;
   P.push(...verificaInstantaneu(ex.instantaneu, 'exemple.instantaneu'));
+  P.push(...verificaPanou(ex.panou, 'exemple.panou'));
   P.push(...verificaPropuneri(ex.propuneri, 'exemple.propuneri'));
   if (!ex.propuneri.propuneri.length) P.push('exemple.propuneri: nicio propunere');
   P.push(...verificaProcesLa(ex.procesLa, 'exemple.procesLa'));
@@ -438,6 +516,7 @@ function verificaExemple(ex) {
 module.exports = {
   VERSIUNE, compatibil, RULARE, REZULTATE_RULARE, SCHIMBARE, INSTALARE, NIVEL, PRIMA_PAGINA, VEDERE_PROCES, APLICATII_OM, GRUPURI, TIPURI, CODURI, VEDERI, STARI, COMUNE, CAMPURI, PARTI, OPERATII, FELURI_DE_LUCRU, DECLANSATOARE, STARI_TASK_DESCHISE, PRIORITATI, FELURI_OBSERVATIE, URMARI,
   verificaElement, verificaInstantaneu, verificaRaspuns, verificaEroare, verificaIntrare, verificaExemple, verificaPropuneri, verificaProcesLa, PROPUNERE, PROCES_LA,
+  PANOU, verificaPanou, STARI_AFIRMATIE, STARI_PAS_MINIM, STARI_UNEALTA, FELURI_GRUP,
 };
 
 if (require.main === module) {

@@ -96,12 +96,13 @@ function primaBataie(personal) {
 // Onboardingul e început când fișa nu mai spune „de-facut” sau profilul are semnele lui (îndrumările asistentului):
 // o bifă în minim, o adnotare cu dată sau cu sursă („(confirmat, 2026-11-19)”, „(dedus; sursa: …)” cu sursa
 // scrisă) sau o repriză încheiată. Explicațiile din formulare („(dedus; sursa: …)”) nu se numără.
-const SEMNE_ONBOARDING = /- \[x\]|\((confirmat|spus de om|respins), \d{4}-\d{2}-\d{2}\)|\(dedus; sursa: [^…)]+\)|\*\*Repriza \d+: gata/i;
+const SEMNE_ONBOARDING = /- \[x\]|\((confirmat|spus de om|respins|corectat|făcut), \d{4}-\d{2}-\d{2}[;)]|\(dedus; sursa: [^…)]+\)|\*\*Repriza \d+: gata/i;
 function onboardingInceput(personal, fisa) {
   if (fisa && fisa.onboarding && fisa.onboarding !== 'de-facut') return true;
   const dir = path.join(personal, cale.profil());
   try {
-    return fs.readdirSync(dir).filter((f) => f.endsWith('.md')).some((f) => SEMNE_ONBOARDING.test(fs.readFileSync(path.join(dir, f), 'utf8')));
+    // exemplele formelor din șabloane stau între `<!-- -->`: nu sunt semne
+    return fs.readdirSync(dir).filter((f) => f.endsWith('.md')).some((f) => SEMNE_ONBOARDING.test(fs.readFileSync(path.join(dir, f), 'utf8').replace(/<!--[\s\S]*?-->/g, '')));
   } catch { return false; }
 }
 
@@ -145,7 +146,7 @@ function dinNote(id, cerere) {
   };
 }
 
-const spune = (c, text) => `În locul personal, scrii: „${c.personaj}, ${text}”.`;
+const spune = (c, text) => `În aplicația Claude, în locul personal (${c.caleLoc}), scrii: „${c.personaj}, ${text}”.`;
 
 const NIVEL_1 = [
   {
@@ -181,7 +182,7 @@ const NIVEL_1 = [
     id: 'loc-deschis', titlu: 'Locul personal deschis în aplicația Claude', urma: 'disc',
     verifica: (c) => (sesiunePornita(c.personal)
       ? { facut: true, urma: 'pe disc: o sesiune pornită în loc' }
-      : { facut: false, urma: 'prima sesiune pornită în loc', cum: `Deschizi aplicația Claude, fila Code, și alegi folderul ${c.caleLoc}, în modul „Auto”. Acolo scrii: „${c.personaj}, hai să facem onboardingul”. De aici te conduce ${c.personaj}.` }),
+      : { facut: false, urma: 'prima sesiune pornită în loc', cum: `Deschizi aplicația Claude, fila Code, și faci un „environment” nou cu folderul ${c.caleLoc} (chiar el, nu folderul de deasupra), în modul „Auto”. Acolo scrii: „${c.personaj}, hai să facem onboardingul”. De aici te conduce ${c.personaj}.` }),
   },
   { id: 'email', titlu: 'Emailul legat', urma: 'asistent', verifica: dinNote('email', (c) => `${spune(c, 'hai să legăm emailul')} ${c.personaj} îți spune ce apeși în aplicația Claude și încearcă să citească un email.`) },
   { id: 'calendar', titlu: 'Calendarul legat', urma: 'asistent', verifica: dinNote('calendar', (c) => `${spune(c, 'hai să legăm calendarul')} ${c.personaj} îți spune ce apeși și citește agenda de azi.`) },

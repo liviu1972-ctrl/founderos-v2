@@ -1,9 +1,9 @@
-// Contractul founderOS pentru interfețe, versiunea 1.8: forma datelor dintre program și orice interfață, vizuală sau nu.
+// Contractul founderOS pentru interfețe, versiunea 1.9: forma datelor dintre program și orice interfață, vizuală sau nu.
 // E sursa de adevăr. Regulile și operațiile, pe limba omului: README.md. Exemple complete: exemple.json.
 // Cheile sunt fără diacritice; textele de afișat vin gata scrise, în limba organizației (`loc.limba`).
 // Aceeași formă, ca date pe care programul le rulează fără compilator: verifica.js. Testul le ține la fel.
 
-export type VersiuneContract = '1.8';
+export type VersiuneContract = '1.9';
 /** ^[a-z0-9][a-z0-9-]{0,63}$: numele fișierului sau al folderului; stabil, nu depinde de titlu. */
 export type Id = string;
 /** ISO 8601, UTC: '2026-11-12T09:30:00Z'. */
@@ -901,4 +901,342 @@ export interface Exemple {
   erori: Record<CodEroare, Eroare>;
   propuneri: Propuneri;                           // 1.6
   procesLa: ProcesLa;                             // 1.6
+  panou: Panou;                                   // 1.9: Ilinca Marin, cu profilul complet (date inventate)
+}
+
+// ---------- 1.9: panoul de onboarding (`GET /server/profil`) ----------
+// „Ce a învățat <asistentul> despre tine”, doar în locul personal: modelul îl face programul (`nucleu/profil.js`) din
+// fișierele profilului (`cunoastere/profil/*.md`, rânduri cu formă fixă), din cifrele lui (`cifre.yaml`, scrise doar de
+// comenzile programului), din lista de confirmări, din notele instalării și din testul vocii. Panoul doar citește:
+// omul vorbește cu asistentul în chat, iar panoul se umple. O zonă fără date e null; o listă fără rânduri e goală.
+// Procentele sunt numere întregi de la 0 la 100; zilele, AAAA-LL-ZZ; `ore`, 24 de numere (mesaje pe oră, 0–23).
+
+/** Starea unei afirmații, din adnotarea rândului: `dedus` (de confirmat), `confirmat`, `corectat` (de om; `vechi` e
+ *  textul dinainte, de arătat tăiat), `spus` (de om), `respins` (tăiat), `facut` (o promisiune ținută, primul câștig);
+ *  null: rând fără adnotare, de arătat ca text simplu. */
+export type StareAfirmatie = 'dedus' | 'confirmat' | 'corectat' | 'spus' | 'respins' | 'facut';
+export interface Afirmatie {
+  text: string;
+  stare: StareAfirmatie | null;
+  sursa: string | null;                           // „de unde știu”
+  la: Zi | null;                                  // ziua confirmării, a corecturii…
+  vechi: string | null;                           // la `corectat`, textul dinainte
+}
+
+export interface Panou {
+  contract: VersiuneContract;
+  asistent: { personaj: string | null };          // numele asistentului („Ada”)
+  om: { nume: string | null };
+  gol: boolean;                                   // nimic învățat și nicio unealtă încercată: „Aici apare ce învăț despre tine.”
+  final: boolean;                                 // minimul e gata, 7 din 7
+  minim: Minim;
+  unelte: Unealta[];                              // mereu patru: email, calendar, drive, whatsapp
+  citit: Citit | null;
+  cine: Cine | null;
+  oameni: OameniProfil | null;
+  timp: Timp | null;
+  lucru: Lucru | null;
+  voce: VoceProfil | null;
+  whatsapp: WhatsappProfil | null;
+  prioritati: Prioritati | null;
+  test: TestVocii | null;
+  fundatie: Fundatie | null;
+  castig: Castig | null;
+}
+
+/** Minimul onboardingului: șapte pași, cu numele de pe ecran (Sursele, Cine ești, Cum lucrezi, Prioritățile, Testul
+ *  vocii, Fundația, Primul câștig), din bifele listei de confirmări. `acum`: primul nebifat, după ce a început. */
+export interface Minim {
+  gata: number;
+  total: number;
+  pasi: PasMinim[];
+}
+export interface PasMinim {
+  id: 'surse' | 'cine' | 'lucru' | 'prioritati' | 'test' | 'fundatie' | 'castig';
+  titlu: string;
+  stare: 'gata' | 'acum' | 'nu';
+}
+/** O unealtă, cum a notat-o asistentul la instalare. `text`: ce a văzut când n-a mers, sau „îl leagă administratorul”. */
+export interface Unealta {
+  id: 'email' | 'calendar' | 'drive' | 'whatsapp';
+  titlu: string;
+  stare: 'merge' | 'nu-merge' | 'nelegat';
+  la: Zi | null;
+  text: string | null;
+}
+
+/** „Ce am citit”: emailurile pe ani, calendarul, costul în tokeni, inventarul WhatsApp și limitele citirii. */
+export interface Citit {
+  emailuri: EmailuriCitite | null;
+  calendar: CalendarCitit | null;
+  cost: CostCitire | null;
+  whatsapp: WhatsappCitit | null;                 // inventarul (fără conținut) apare aici înainte de citire
+  limite: Afirmatie[];                            // „N-am deschis: familia și sănătatea”
+}
+export interface EmailuriCitite {
+  citite: number | null;                          // emailuri scrise de om, citite
+  adrese: number | null;
+  nuSeCitesc: number | null;                      // cu adresele scoase de om
+  primulAn: number | null;
+  trimise: number | null;                         // din inventar, toate emailurile trimise
+  la: Zi | null;
+  peAni: AnCitit[];                               // anii, de la cel mai vechi
+}
+export interface AnCitit {
+  an: number;
+  citite: number | null;
+  trimise: number | null;
+}
+export interface CalendarCitit {
+  intalniri: number | null;
+  zile: number | null;
+  deLa: Zi | null;
+  panaLa: Zi | null;
+}
+/** Costul citirii, în tokeni (număr mare: „3,1 mil. tokeni”), din abonamentul omului. */
+export interface CostCitire {
+  tokeni: number | null;
+  minute: number | null;
+  sursa: 'sesiune' | 'asistent' | null;           // măsurat din transcrierea sesiunii sau spus de asistent
+  inCurs: boolean;                                // citirea e pornită
+  peSurse: { emailuri: number | null; whatsapp: number | null };
+}
+export interface WhatsappCitit {
+  deLa: Zi | null;                                // de când are arhiva mesaje
+  mesaje: number | null;
+  aleTale: number | null;
+  grupuri: number | null;
+  conversatii: number | null;
+  citit: boolean;                                 // mesajele omului au fost citite (după întrebarea „e vreuna pe care să nu o citesc?”)
+}
+
+/** „Cine ești”: organizațiile și proiectele omului, cu ce face în fiecare. */
+export interface Cine {
+  afirmatii: Afirmatie[];
+  organizatii: OrganizatieOm[];
+}
+export interface OrganizatieOm {
+  text: string;
+  stare: StareAfirmatie | null;
+  sursa: string | null;
+  la: Zi | null;
+  vechi: string | null;
+  nume: string;
+  fel: 'organizatie' | 'proiect' | null;
+  alCui: string | null;                           // la un proiect, organizația lui
+  ce: string | null;                              // ce face omul acolo
+}
+
+export interface OameniProfil {
+  categorii: CategoriiOameni | null;              // categoriile de destinatari, cu starea lor
+  oameni: OmProfil[];
+}
+export interface CategoriiOameni {
+  text: string;
+  stare: StareAfirmatie | null;
+  sursa: string | null;
+  la: Zi | null;
+  vechi: string | null;
+  lista: string[];
+}
+/** Un om cu care lucrează omul: numele cum îl spune omul și rolul („Oana”, „comenzi și documente”). */
+export interface OmProfil {
+  text: string;
+  stare: StareAfirmatie | null;
+  sursa: string | null;
+  la: Zi | null;
+  vechi: string | null;
+  nume: string;
+  rol: string | null;
+  organizatie: string | null;
+  categorie: string | null;
+  emailuri: number | null;
+  ani: { de: number; pana: number } | null;
+  ce: string | null;                              // pentru ce vă scrieți
+  cum: string | null;                             // cum îi scrie omul
+  whatsapp: { mesaje: number | null } | null;     // „și pe WhatsApp”: e între cei mai deși în doi
+}
+
+/** „Unde îți merge timpul” și „Ce ai promis”. */
+export interface Timp {
+  zile: number | null;
+  ore: number | null;
+  parti: ParteTimp[];
+  observatii: Afirmatie[];
+  promisiuni: Promisiune[];
+}
+export interface ParteTimp {
+  nume: string;
+  procent: number | null;
+}
+export interface Promisiune {
+  text: string;
+  stare: StareAfirmatie | null;
+  sursa: string | null;
+  la: Zi | null;
+  vechi: string | null;
+  cui: string | null;
+  panaLa: Zi | null;
+}
+/** „Cum lucrezi”: afirmațiile și emailurile pe ore. */
+export interface Lucru {
+  afirmatii: Afirmatie[];
+  ore: number[] | null;
+}
+
+/** „Cum scrii”: cifrele măsurate pe emailuri, cum scrie omul fiecărei categorii, mostrele (email și WhatsApp). */
+export interface VoceProfil {
+  masurat: Masurat | null;
+  categorii: VoceCategorie[];
+  mostre: Mostra[];
+  forma: Afirmatie[];
+}
+/** Măsurătorile stilometriei (`nucleu/stilometrie.js`): doar cifre și expresii scurte, fără nume. */
+export interface Masurat {
+  la: Zi | null;
+  texte: number | null;
+  cuvinte: number | null;
+  cuvintePeText: number | null;                   // lungimea unui mesaj
+  cuvintePeFraza: number | null;
+  fraze: number[];                                // procente: ≤5, 6–10, 11–15, 16–20, peste 20 de cuvinte
+  diacriticeTexte: number | null;                 // cât la sută din texte au diacritice (din cele care le-ar cere)
+  diacriticeCuvinte: number | null;
+  literaMica: number | null;                      // cât la sută încep cu literă mică
+  formalLa1000: number | null;
+  informalLa1000: number | null;
+  exclamariLa100: number | null;
+  intrebariLa100: number | null;
+  emojiLa100: number | null;
+  englezaProcent: number | null;
+  incepe: FormaScrisa[];                          // saluturile; `text` null: fără salut
+  incheie: FormaScrisa[];                         // încheierile; `text` null: fără încheiere
+  expresii: Expresie[];
+  ore: number[] | null;
+  peCategorii: MasuratCategorie[];
+}
+export interface FormaScrisa {
+  text: string | null;
+  procent: number | null;
+}
+export interface Expresie {
+  text: string;
+  de: number | null;                              // în câte texte
+}
+export interface MasuratCategorie {
+  categorie: string;
+  texte: number | null;
+  cuvintePeFraza: number | null;
+  diacriticeTexte: number | null;
+  literaMica: number | null;
+  incepe: string | null;
+}
+export interface VoceCategorie {
+  text: string;
+  stare: StareAfirmatie | null;
+  sursa: string | null;
+  la: Zi | null;
+  vechi: string | null;
+  categorie: string | null;
+}
+export interface Mostra {
+  registru: 'email' | 'whatsapp';
+  text: string;
+}
+
+/** „Pe WhatsApp”: grupurile, cei mai deși în doi, ce nu se citește, registrul informal măsurat. */
+export interface WhatsappProfil {
+  la: Zi | null;
+  deLa: Zi | null;
+  mesaje: number | null;
+  aleTale: number | null;
+  conversatiiTotal: number | null;
+  grupuriTotal: number | null;
+  grupuri: GrupWhatsapp[];                        // cele mai vii întâi
+  conversatii: ConversatieWhatsapp[];
+  ore: number[] | null;
+  praguri: { zile: number; tacutSub: number; scriiDesMesaje: number; scriiDesProcent: number } | null;
+  scoase: ScoasaWhatsapp[];                       // „nu o citesc”, de arătat stinse, cu lacăt
+  importat: { la: Zi | null; mesaje: number | null; conversatii: number | null; scoase: number | null } | null;
+  masurat: Masurat | null;
+  afirmatii: Afirmatie[];                         // cum scrie omul pe WhatsApp față de email
+}
+/** Un grup: `scrii-des`, `citesti` („mai mult citești”) sau `tacut` („tăcut de N luni”), pe ultimele 90 de zile. */
+export interface GrupWhatsapp {
+  nume: string | null;
+  mesaje: number | null;
+  aleTale: number | null;
+  mesaje90: number | null;
+  aleTale90: number | null;
+  ultima: Zi | null;
+  fel: 'scrii-des' | 'citesti' | 'tacut' | null;
+  tacutDeLuni: number | null;
+  folosire: Afirmatie | null;                     // la ce îl folosește omul
+}
+/** O conversație în doi; `nume` null când contactul nu are nume (numărul nu se arată). */
+export interface ConversatieWhatsapp {
+  nume: string | null;
+  rol: string | null;                             // din „Oamenii”, după prenume
+  categorie: string | null;
+  mesaje: number | null;
+  aleTale: number | null;
+  ultima: Zi | null;
+  folosire: Afirmatie | null;
+}
+export interface ScoasaWhatsapp {
+  nume: string;
+  fel: 'grup' | 'in-doi' | null;
+}
+
+/** „Prioritățile”: pe 1–3 luni, în ordinea omului, și pe un an. */
+export interface Prioritati {
+  luni: PrioritateProfil[];
+  an: Afirmatie[];
+}
+export interface PrioritateProfil {
+  text: string;
+  stare: StareAfirmatie | null;
+  sursa: string | null;
+  la: Zi | null;
+  vechi: string | null;
+  loc: number;
+}
+
+/** „Testul vocii”: notele, autorii (după dezvăluire), scorul, ce a trădat asistentul. Textele vin doar cât testul e pe
+ *  calculator (`voce.js sterge` le șterge); după, doar notele. */
+export interface TestVocii {
+  inCurs: boolean;
+  calupuri: number | null;
+  pacalit: number | null;                         // procentul: notele asistentului față de ale omului
+  titlu: string | null;
+  mediaTa: number | null;
+  mediaAsistent: number | null;
+  texte: TextTest[];
+  tradari: string[];
+}
+export interface TextTest {
+  nr: number;
+  nota: number | null;
+  autor: 'tu' | 'asistent' | null;                // null până la dezvăluire
+  categorie: string | null;
+  primit: string | null;
+  text: string | null;
+}
+
+export interface Fundatie {
+  limba: Afirmatie | null;
+  ton: Afirmatie | null;
+  nuFac: Afirmatie[];                             // ce nu face asistentul niciodată în numele omului
+  local: Afirmatie[];                             // ce rămâne doar pe calculator
+}
+
+/** „Primul câștig”: ce s-a propus, ce a ales omul, ce s-a făcut; `singur`: procesele pe care le face asistentul singur. */
+export interface Castig {
+  propuse: PropunereCastig[];
+  ales: Afirmatie | null;
+  facut: Afirmatie | null;
+  singur: string[];
+}
+export interface PropunereCastig {
+  text: string;
+  nota: string | null;                            // „așteaptă de ieri”, „5 minute”
 }

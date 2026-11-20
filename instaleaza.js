@@ -2,7 +2,7 @@
 'use strict';
 // Comanda de instalare a unui nivel (§22, „Un nivel gata de dat unui client”), la nivelul 1: face tot ce se poate face
 // fără om și spune la sfârșit ce a mers, ce n-a mers și ce urmează. Rulată a doua oară, nu strică nimic: sare peste ce
-// e făcut. Biblioteca verificării: nucleu/instalare.js.
+// e făcut și aduce la zi îndrumările asistentului din program (doar ele). Biblioteca verificării: nucleu/instalare.js.
 //
 //   --nume "<Numele>" --email <adresa> --asistent "<Personaj>" [--om <id>]
 //                              instalarea: Node și Git, identitatea Git (doar dacă lipsește), locul personal, ceasul
@@ -70,8 +70,11 @@ function instaleaza(a, { env = process.env } = {}) {
   const R = require('./nucleu/ceas');
   const { dateLoc } = require('./nucleu/structura');
 
-  if (exista) spus.push(`Locul personal era deja, în ${personal}: îl las cum e.`);
-  else {
+  if (exista) {
+    spus.push(`Locul personal era deja, în ${personal}: îl las cum e.`);
+    const aduse = aduIndrumari(personal, { env });
+    if (aduse) spus.push(aduse);
+  } else {
     const om = a.om || idDinNume(a.nume);
     if (!om) throw new Error('Nu pot scoate id-ul omului din nume: dă-l cu --om <id> (litere mici, cifre și cratimă).');
     locNou({ cale: personal, nume: a.nume, fel: 'personal', om, numeOm: a.nume, asistent: a.asistent });
@@ -86,6 +89,38 @@ function instaleaza(a, { env = process.env } = {}) {
     spus.push(`Ceasul e pus pe acest calculator („${nume}”).${c.status === 0 ? '' : ` Schimbarea n-a putut fi salvată în Git: ${String(c.stderr || c.stdout).trim().slice(0, 200)}`}`);
   } else spus.push(ales === R.calculatorul(env) ? `Ceasul era deja pus pe acest calculator („${ales}”).` : `Ceasul e pus pe alt calculator („${ales}”): îl las acolo.`);
   return { radacina, personal, spus };
+}
+
+// Îndrumările asistentului (`roluri/personal-asistent/indrumari/`) sunt text al programului: `git pull` aduce programul,
+// dar locul personal are copia de la instalare. O rulare din nou le aduce la zi din șabloane, cu numele asistentului și
+// al omului puse ca la instalare, și le salvează în Git. Doar `indrumari/`: fișa, caietul și profilul nu se ating.
+// Întoarce rândul pentru om, sau null când erau la zi.
+function aduIndrumari(personal, { env = process.env } = {}) {
+  const sursa = path.join(PROGRAM, 'sabloane', 'om', 'loc', 'roluri', 'personal-asistent', 'indrumari');
+  const rol = path.join(personal, 'roluri', 'personal-asistent');
+  if (!fs.existsSync(sursa) || !fs.existsSync(path.join(rol, 'fisa.md'))) return null;
+  const { frontmatter } = require('./nucleu/yaml');
+  const { citesteYaml } = require('./nucleu/structura');
+  const fisa = frontmatter(fs.readFileSync(path.join(rol, 'fisa.md'), 'utf8')).date || {};
+  const membru = (citesteYaml(path.join(personal, 'membri.yaml')).membri || [])[0] || {};
+  const curat = (s) => String(s).replace(/["\r\n]/g, ' ').replace(/\s+/g, ' ').trim();
+  const valori = { asistent: curat(fisa.personaj || 'Asistentul'), nume_om: curat(membru.nume || membru.id || '') };
+  const schimbate = [];
+  for (const f of fs.readdirSync(sursa).filter((x) => x.endsWith('.md')).sort()) {
+    const nou = fs.readFileSync(path.join(sursa, f), 'utf8').replace(/\{\{(\w+)\}\}/g, (m, k) => (k in valori ? valori[k] : m));
+    const tinta = path.join(rol, 'indrumari', f);
+    let vechi = null;
+    try { vechi = fs.readFileSync(tinta, 'utf8'); } catch { /* lipsește */ }
+    if (vechi === nou) continue;
+    fs.mkdirSync(path.dirname(tinta), { recursive: true });
+    fs.writeFileSync(tinta, nou);
+    schimbate.push(f);
+  }
+  if (!schimbate.length) return null;
+  const rel = schimbate.map((f) => `roluri/personal-asistent/indrumari/${f}`);
+  git(['add', '--', ...rel], { cwd: personal, env });
+  const c = git(['commit', '-q', '-m', `Îndrumările asistentului, aduse la zi din program (${schimbate.join(', ')})`, '--', ...rel], { cwd: personal, env });
+  return `Îndrumările asistentului, aduse la zi din program: ${schimbate.join(', ')}.${c.status === 0 ? '' : ` Schimbarea n-a putut fi salvată în Git: ${String(c.stderr || c.stdout).trim().slice(0, 200)}`}`;
 }
 
 function main(argv, { env = process.env } = {}) {
@@ -129,4 +164,4 @@ if (require.main === module) {
   } catch (e) { console.error(e.message); process.exit(1); }
 }
 
-module.exports = { main, instaleaza, idDinNume };
+module.exports = { main, instaleaza, idDinNume, aduIndrumari };

@@ -181,7 +181,7 @@ const Mare = (s) => s[0].toUpperCase() + s.slice(1);
 
 test('tipurile din founderos.d.ts și forma din verifica.js numesc aceleași tipuri, chei și valori', () => {
   assert.deepStrictEqual(uniune('VersiuneContract'), [forma.VERSIUNE]);
-  assert.strictEqual(c.VERSIUNE, '1.8');
+  assert.strictEqual(c.VERSIUNE, '1.9');
   assert.deepStrictEqual(uniune('AplicatieOm'), forma.APLICATII_OM);
   assert.deepStrictEqual(uniune('TipElement'), forma.TIPURI);
   assert.deepStrictEqual(uniune('CodEroare'), forma.CODURI);
@@ -203,6 +203,12 @@ test('tipurile din founderos.d.ts și forma din verifica.js numesc aceleași tip
     replica: 'Replica', eroareModel: 'EroareModel', continuare: 'Continuare',
     // 1.8: pagina agentului și Pagina omului (nivelul 1)
     caiet: 'Caiet', nota: 'NotaCaiet', cost: 'CostAgent', costParte: 'CostParte', pasOnboarding: 'PasOnboarding', rezultatAutomat: 'RezultatAutomat', propus: 'TaskPropus', intalnire: 'Intalnire', pasInstalare: 'PasInstalare',
+    // 1.9: panoul de onboarding
+    afirmatie: 'Afirmatie', pasMinim: 'PasMinim', minim: 'Minim', unealta: 'Unealta', citit: 'Citit', emailuriCitite: 'EmailuriCitite', anCitit: 'AnCitit', calendarCitit: 'CalendarCitit', costCitire: 'CostCitire', whatsappCitit: 'WhatsappCitit',
+    cine: 'Cine', organizatieOm: 'OrganizatieOm', oameni: 'OameniProfil', categoriiOameni: 'CategoriiOameni', omProfil: 'OmProfil', timp: 'Timp', parteTimp: 'ParteTimp', promisiune: 'Promisiune', lucru: 'Lucru',
+    voce: 'VoceProfil', masurat: 'Masurat', formaScrisa: 'FormaScrisa', expresie: 'Expresie', masuratCategorie: 'MasuratCategorie', voceCategorie: 'VoceCategorie', mostra: 'Mostra',
+    whatsapp: 'WhatsappProfil', grupWhatsapp: 'GrupWhatsapp', conversatieWhatsapp: 'ConversatieWhatsapp', scoasaWhatsapp: 'ScoasaWhatsapp', prioritati: 'Prioritati', prioritateProfil: 'PrioritateProfil',
+    test: 'TestVocii', textTest: 'TextTest', fundatie: 'Fundatie', castig: 'Castig', propunereCastig: 'PropunereCastig',
   };
   assert.deepStrictEqual(Object.keys(PARTI), Object.keys(forma.PARTI));
   for (const [parte, nume] of Object.entries(PARTI)) {
@@ -219,6 +225,11 @@ test('tipurile din founderos.d.ts și forma din verifica.js numesc aceleași tip
   // 1.8: nivelul locului și verificarea instalării
   assert.deepStrictEqual(Object.keys(interfata('NivelLoc')), Object.keys(forma.NIVEL));
   assert.deepStrictEqual(Object.keys(interfata('Instalare')), Object.keys(forma.INSTALARE));
+  // 1.9: panoul de onboarding; stările afirmațiilor sunt cele din nucleu/profil.js
+  assert.deepStrictEqual(Object.keys(interfata('Panou')), Object.keys(forma.PANOU));
+  assert.deepStrictEqual(uniune('StareAfirmatie'), forma.STARI_AFIRMATIE);
+  assert.deepStrictEqual(forma.STARI_AFIRMATIE, require('../nucleu/profil').STARI);
+  assert.strictEqual(require('../nucleu/profil').CONTRACT, forma.VERSIUNE);
   // 1.4: schimbările modelului și prima pagină
   assert.deepStrictEqual(Object.keys(interfata('SchimbareModel')), Object.keys(forma.SCHIMBARE));
   // 1.6: propunerea și procesul la o dată; golul „nesigur”
@@ -873,10 +884,13 @@ function exemple16() {
   return { propuneri, procesLa };
 }
 
+// 1.9: panoul de onboarding al profilului complet din `profil-exemplu.js`
+const panouExemplu = () => require('../nucleu/profil').panou(require('./profil-exemplu').complet());
+
 test('contract/exemple.json e ținut la zi: are forma din contract și acoperă toate tipurile, operațiile și codurile de eroare', () => {
   if (process.env.FOUNDEROS_SCRIE_EXEMPLE) {
     const p = poveste();
-    const exemple = { contract: c.VERSIUNE, instantaneu: instantaneu(p.loc), operatii: Object.fromEntries(Object.keys(forma.OPERATII).map((n) => [n, p.operatii[n]])), erori: erorile(p), ...exemple16() };
+    const exemple = { contract: c.VERSIUNE, instantaneu: instantaneu(p.loc), operatii: Object.fromEntries(Object.keys(forma.OPERATII).map((n) => [n, p.operatii[n]])), erori: erorile(p), ...exemple16(), panou: panouExemplu() };
     fs.writeFileSync(EXEMPLE, `${JSON.stringify(exemple, null, 2)}\n`);
   }
   const exemple = JSON.parse(fs.readFileSync(EXEMPLE, 'utf8'));
@@ -887,6 +901,8 @@ test('contract/exemple.json e ținut la zi: are forma din contract și acoperă 
   assert.deepStrictEqual(Object.keys(exemple.erori), forma.CODURI);
   for (const v of Object.keys(forma.VEDERI)) assert.ok(exemple.instantaneu.vederi[v].length > 0, `vederea „${v}” are ceva în exemple`);
   assert.ok(exemple.erori.conflict.eroare.actual && exemple.erori.conflict.eroare.actual.tip === 'task');
+  // 1.9: panoul din exemple e cel pe care îl face programul acum, din profilul complet al Ilincăi (date inventate)
+  assert.deepStrictEqual(exemple.panou, panouExemplu());
   // exemplele au aceleași chei ca un instantaneu făcut acum de program, element cu element pe tip
   const viu = instantaneu(P().loc);
   const chei = (s) => Object.fromEntries(forma.TIPURI.map((t) => [t, Object.keys(s.elemente.find((e) => e.tip === t).campuri)]));
@@ -907,7 +923,7 @@ test('comanda contract.js: instantaneu, operatii, operatie, versiune; JSON la ie
     const r = spawnSync(process.execPath, [path.join(RADACINA, 'contract.js'), ...argumente, '--loc', loc], { encoding: 'utf8', env: { ...process.env, FOUNDEROS_OM: 'Liviu', CLAUDECODE: '' } });
     return { cod: r.status, text: r.stdout, json: (() => { try { return JSON.parse(r.stdout); } catch { return null; } })() };
   };
-  assert.deepStrictEqual(ruleaza('versiune'), { cod: 0, text: '{\n  "contract": "1.8"\n}\n', json: { contract: '1.8' } });
+  assert.deepStrictEqual(ruleaza('versiune'), { cod: 0, text: '{\n  "contract": "1.9"\n}\n', json: { contract: '1.9' } });
   const lista = ruleaza('operatii');
   assert.deepStrictEqual([lista.cod, lista.json.map((o) => o.nume)], [0, Object.keys(forma.OPERATII)]);
   assert.deepStrictEqual(lista.json.find((o) => o.nume === 'task.bifeaza'), { nume: 'task.bifeaza', descriere: forma.OPERATII['task.bifeaza'].descriere, cere: ['id', 'versiune', 'pas'], poate: ['gata'] });
@@ -939,7 +955,7 @@ test('comanda contract.js: instantaneu, operatii, operatie, versiune; JSON la ie
   const s = ruleaza('instantaneu');
   assert.strictEqual(s.cod, 0);
   assert.deepStrictEqual(forma.verificaInstantaneu(s.json), []);
-  assert.deepStrictEqual([s.json.contract, s.json.om, s.json.vederi.taskurileMele], ['1.8', { id: 'liviu', nume: 'Liviu', primaPagina: 'cerere', vedereProces: 'lista', agentPersonal: null, aplicatie: 'founderos' }, [creat.json.element.cheie]]);
+  assert.deepStrictEqual([s.json.contract, s.json.om, s.json.vederi.taskurileMele], ['1.9', { id: 'liviu', nume: 'Liviu', primaPagina: 'cerere', vedereProces: 'lista', agentPersonal: null, aplicatie: 'founderos' }, [creat.json.element.cheie]]);
   // --inchise și --tot
   const T = creat.json.element;
   assert.strictEqual(ruleaza('operatie', 'task.incheie', JSON.stringify({ id: T.id, versiune: 3, rezultat: 'reusita' })).cod, 0);
@@ -949,7 +965,7 @@ test('comanda contract.js: instantaneu, operatii, operatie, versiune; JSON la ie
   // ajutorul, în română; o comandă necunoscută iese cu 1
   const ajutor = ruleaza('ajutor');
   assert.strictEqual(ajutor.cod, 0);
-  assert.match(ajutor.text, /Contractul founderOS pentru interfețe \(versiunea 1.8\)/);
+  assert.match(ajutor.text, /Contractul founderOS pentru interfețe \(versiunea 1.9\)/);
   for (const cuvant of ['instantaneu', 'operatii', 'operatie <nume>', 'versiune', '--inchise <zile>', '--tot']) assert.ok(ajutor.text.includes(cuvant), cuvant);
   assert.strictEqual(ruleaza('altceva').cod, 1);
 });
@@ -1032,7 +1048,8 @@ test('1.2: rulările agenților, fișierele cazului, textul fișei rolului, locu
   assert.strictEqual(forma.compatibil('1.5'), true, '1.5 (schema procesului): o interfață 1.5 (Zona de lucru) merge pe 1.6');
   assert.strictEqual(forma.compatibil('1.6'), true, '1.6 (schema, partea a doua): o interfață 1.6 merge pe 1.7');
   assert.strictEqual(forma.compatibil('1.7'), true, '1.7 (`om.aplicatie`): Zona de lucru, pe 1.7, merge pe 1.8');
-  assert.strictEqual(forma.compatibil('1.8'), true, '1.8 (nivelul 1) e a programului');
-  assert.strictEqual(forma.compatibil('1.9'), false, 'o interfață mai nouă decât programul se oprește');
+  assert.strictEqual(forma.compatibil('1.8'), true, '1.8 (nivelul 1): interfața de bază, pe 1.8, merge pe 1.9');
+  assert.strictEqual(forma.compatibil('1.9'), true, '1.9 (panoul de onboarding) e a programului');
+  assert.strictEqual(forma.compatibil('1.10'), false, 'o interfață mai nouă decât programul se oprește');
   assert.strictEqual(forma.compatibil('2.0'), false);
 });

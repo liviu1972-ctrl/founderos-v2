@@ -12,11 +12,20 @@
   // 2.7.0 (nivelul 1): pe locul personal, aplicația e Pagina omului (`omul.js`), cu pagina asistentului; rândurile la
   // cerere (`la-cerere.js`) sunt piesa comună a aplicației founderOS. Fiind doar ale ei, nu ale suitei, le încarcă
   // app.js la pornire: `index.html` rămâne același în founderOS și în Zona de lucru (testul pieselor comune al Zonei).
+  // 2.8.0: panoul de onboarding („Ce a învățat <asistentul> despre tine”, `#/despre-tine`), tot doar al aplicației:
+  // logica lui (`panou.js`), vederea (`despre-tine.js`) și stilul (`despre-tine.css`), încărcate la fel.
   let PO = null;
+  let PT = null;
   const personal = () => !!(PO && stare.inst && stare.inst.loc.fel === 'personal');
   const incarcaScript = (src) => new Promise((gata) => { const s = document.createElement('script'); s.src = src; s.onload = gata; s.onerror = gata; document.head.appendChild(s); });
-  const pieseleAplicatiei = () => incarcaScript('la-cerere.js').then(() => incarcaScript('omul.js'))
-    .then(() => { if (window.PaginaOmului && window.LaCerere) PO = window.PaginaOmului(P, { randeaza: () => randeaza() }); });
+  const incarcaStil = (href) => new Promise((gata) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; l.onload = gata; l.onerror = gata; document.head.appendChild(l); });
+  const pieseleAplicatiei = () => Promise.all([incarcaScript('la-cerere.js'), incarcaScript('panou.js'), incarcaStil('despre-tine.css')])
+    .then(() => incarcaScript('despre-tine.js')).then(() => incarcaScript('omul.js'))
+    .then(() => {
+      if (window.PanouDespreTine && window.LogicaPanou) PT = window.PanouDespreTine(P, { randeaza: () => randeaza(), omul: () => PO });
+      if (window.PaginaOmului && window.LaCerere) PO = window.PaginaOmului(P, { randeaza: () => randeaza(), panou: () => PT });
+    });
+  const panoul = (p) => personal() && PT && p[0] === 'despre-tine';
   const IESIRI = {
     lamurire: ['O lămurire', 'Un răspuns scris, și observația se închide.'],
     task: ['Un task', 'Cineva face un lucru o dată.'],
@@ -1355,6 +1364,7 @@
     deUrmarit = null;
     try {
       if (q) continut = cautare(q);
+      else if (panoul(p)) continut = PT.pagina();
       else if (pePersonal && (!p[0] || ['placa', 'agent', 'instalare'].includes(p[0]))) {
         continut = p[0] === 'agent' ? PO.paginaAgentului(p[1]) : PO.acasa(p[0] === 'instalare' ? 'instalare' : p[1] || null);
       } else {
@@ -1383,8 +1393,8 @@
     // lățimea paginii (comun.css): listele capitolelor sunt mai late decât paginile de citit
     // (și pagina procesului, ca titlul să nu se mute când omul trece de la „Listă” la „Schemă”)
     app.dataset.lat = !q && ['operational', 'proces', 'crestere', 'roluri', 'jurnal'].includes(p[0]) ? 'lista' : 'citit';
-    // schema în fila ei: fără meniu, pe toată fereastra
-    document.body.classList.toggle('dezlipit', !q && p[0] === 'schema');
+    // schema în fila ei și panoul de onboarding (deschis lângă chat, adesea îngust): fără meniu, pe toată fereastra
+    document.body.classList.toggle('dezlipit', !q && (p[0] === 'schema' || panoul(p)));
     // o trecere scurtă doar când se schimbă pagina, nu la recitirea de la 30 de secunde
     const noua = pagina.ultima !== location.hash + q;
     pagina.ultima = location.hash + q;
@@ -1408,7 +1418,7 @@
     if (/^#\/(proces|schema|observatie|operational)/.test(location.hash)) incarcaPropuneri().then(() => randeaza());
   });
   // fila schemei n-are meniu nici cât se încarcă
-  if (/^#\/schema\//.test(location.hash)) document.body.classList.add('dezlipit');
+  if (/^#\/(schema\/|despre-tine$)/.test(location.hash)) document.body.classList.add('dezlipit');
   // Fila schemei se ține la zi și cu propunerea: omul vorbește cu agentul în altă filă, iar aici apare ce s-a schimbat.
   // Când propunerea s-a schimbat (scrisă, păstrată, lăsată), se recitește și modelul.
   setInterval(() => {
