@@ -75,20 +75,102 @@ Omul scanează codul QR cu telefonul, din WhatsApp, la „Dispozitive asociate�
 
 ## Proba pe un al doilea utilizator al aceluiași calculator
 
-Pentru o probă fără un calculator gol, pe un calculator care are deja founderOS:
+Pentru o probă fără un calculator gol, pe un calculator care are deja founderOS. Partea aceasta se citește singură, de la primul pas la ultimul: nu trimite la pașii de mai sus. Programul se pune în `C:\founderos-ana`, ca să nu se amestece cu `C:\founderos` al celuilalt utilizator.
 
-1. Faci un utilizator nou de Windows: Setări, Conturi, „Alți utilizatori”, „Adăugați un cont”, apoi varianta fără cont Microsoft. Te deconectezi și intri cu el.
-2. Git și Node sunt deja pe calculator, pentru toți utilizatorii: în PowerShell, `git --version` și `node --version` trebuie să răspundă. Dacă nu răspund, le instalezi ca la pașii 2 și 3.
-3. Aplicația Claude o instalezi și intri în ea cu contul de probă (pasul 4), apoi comanda Claude Code (pasul 5): amândouă se instalează pe utilizator, deci cel nou nu le are.
-4. Programul îl aduci în altă rădăcină, ca să nu se amestece cu `C:\founderos` al celuilalt utilizator:
+Ai la îndemână: un cont Claude cu abonament, un cont GitHub care are acces la repo-ul programului și un cont Google de probă (emailul și calendarul pe care le va citi asistentul).
+
+1. **Faci un utilizator nou de Windows.** Setări, Conturi, „Alți utilizatori”, „Adăugați un cont”, „Nu am informațiile de conectare ale acestei persoane”, „Adăugați un utilizator fără cont Microsoft”. Îi dai un nume (`ana`) și o parolă. Apoi: meniul Start, poza contului, „Deconectare”, și intri cu utilizatorul nou. Prima intrare durează un minut-două.
+
+2. **Deschizi PowerShell.** Apeși tasta Windows, scrii `PowerShell` și apeși Enter. Se deschide o fereastră cu un rând care începe cu `PS C:\Users\ana>`. Toate comenzile de mai jos se scriu acolo, câte una, urmate de Enter.
+
+3. **Verifici Git.** Scrii:
 
    ```
-   git clone <adresa repo-ului founderOS> C:\founderos-ana\program
-   node C:\founderos-ana\program\instaleaza.js --nume "<Numele>" --email <adresa> --asistent "<Personaj>"
+   git --version
    ```
 
-   Rădăcina e folderul în care stă `program`, deci locul personal iese în `C:\founderos-ana\personal`. Restul, ca mai sus, cu `C:\founderos-ana` în loc de `C:\founderos`.
-5. Ceasul: fiecare utilizator are ceasul lui, cu aplicația lui deschisă. Pentru probă, ceasul celuilalt utilizator nu se atinge.
+   Vezi `git version 2.…`: Git e pe calculator pentru toți utilizatorii.
+   - Dacă scrie că `git` nu e recunoscut: din browser, git-scm.com, „Download for Windows”, rulezi fișierul descărcat, „Next” la fiecare pas, cu opțiunile implicite, apoi „Install” și „Finish”. Închizi PowerShell, îl deschizi din nou și repeți comanda.
+
+4. **Verifici Node.js.** Scrii:
+
+   ```
+   node --version
+   ```
+
+   Vezi `v22.…` sau un număr mai mare.
+   - Dacă nu e recunoscut sau numărul e mai mic de 22: din browser, nodejs.org, butonul cu „LTS”, rulezi fișierul descărcat, cu opțiunile implicite. Închizi PowerShell, îl deschizi din nou și repeți comanda.
+
+5. **Instalezi aplicația Claude.** Se instalează pe utilizator, deci cel nou nu o are. Din browser, claude.ai/download, varianta pentru Windows; o rulezi. Intri în aplicație cu contul Claude. Sus în aplicație vezi filele, printre ele „Code”.
+   - Dacă nu vezi „Code”: contul nu are abonamentul potrivit; verifici pe claude.ai, la setări, planul contului.
+
+6. **Instalezi comanda Claude Code.** Cu ea pornesc agenții când lucrează singuri; și ea se instalează pe utilizator. Întâi verifici dacă a adus-o aplicația:
+
+   ```
+   claude --version
+   ```
+
+   - Dacă vezi un număr de versiune, treci la pasul 7.
+   - Dacă scrie că `claude` nu e recunoscut, scrii:
+
+     ```
+     irm https://claude.ai/install.ps1 | iex
+     ```
+
+     Închizi PowerShell, îl deschizi din nou și scrii iar `claude --version`. Vezi un număr de versiune.
+   - Apoi scrii `claude`. Dacă cere intrarea în cont, intri cu același cont Claude ca în aplicație. Închizi cu `/exit`.
+
+7. **Aduci programul.** Scrii:
+
+   ```
+   git clone https://github.com/liviu1972-ctrl/founderos-v2.git C:\founderos-ana\program
+   ```
+
+   Se deschide o fereastră de la GitHub: intri cu contul GitHub și apeși „Authorize”. Apoi vezi `Cloning into 'C:\founderos-ana\program'...` și, după câteva secunde, din nou rândul `PS …>`.
+   - „Repository not found” sau „Permission denied”: contul GitHub cu care ai intrat nu are acces la repo. Intri cu cel care are și rulezi din nou comanda.
+   - „destination path already exists”: programul e deja acolo; treci la pasul 8.
+
+8. **Rulezi comanda de instalare.** Pui numele omului de probă, emailul contului Google de probă și numele asistentului:
+
+   ```
+   node C:\founderos-ana\program\instaleaza.js --nume "Ana Pop" --email <adresa de probă> --asistent "Ada"
+   ```
+
+   Comanda verifică Node, Git și comanda Claude Code, pune identitatea Git, face locul personal în `C:\founderos-ana\personal`, cu asistentul Ada, pune ceasul pentru acest utilizator și arată lista nivelului 1: rândurile cu `[x]` sunt făcute, cele cu `[ ]` rămân. Ultimul paragraf, „Ce faci acum”, e primul pas rămas, scris întreg.
+   - Dacă scrie ce lipsește, faci ce scrie acolo și rulezi din nou comanda. Rulată a doua oară, nu strică nimic: sare peste ce e făcut.
+   - Dacă scrie că folderul „există și nu e gol”: în `C:\founderos-ana\personal` e altceva decât un loc founderOS. Îl muți în altă parte și rulezi din nou.
+
+9. **Deschizi locul personal.** În aplicația Claude, fila Code, alegi folderul `C:\founderos-ana\personal`, modul „Auto”, și scrii:
+
+   ```
+   Ada, hai să facem onboardingul
+   ```
+
+10. **Mergi după Ada.** Ea citește lista și te duce prin ce a rămas: emailul și calendarul legate (cu contul Google de probă), ceasul programat în aplicație, onboardingul, alegerea a ce face singură. La fiecare pas îți spune ce ai de făcut; când nu e limpede, o întrebi pe ea, nu ghidul.
+
+11. **Vezi lista oricând.** În PowerShell:
+
+    ```
+    node C:\founderos-ana\program\instaleaza.js stare
+    ```
+
+    Aceeași listă o vezi pe Pagina omului, la placa „Instalarea”.
+
+12. **WhatsApp, doar dacă vrei să-l probezi.** Se leagă un număr adevărat, deci asistentul îi va citi mesajele. În PowerShell:
+
+    ```
+    node C:\founderos-ana\program\conector.js instaleaza whatsapp --loc C:\founderos-ana\personal
+    ```
+
+    Scanezi codul QR cu telefonul, din WhatsApp, la „Dispozitive asociate”.
+
+13. **A doua zi dimineață** intri iar cu utilizatorul de probă și deschizi aplicația Claude: ceasul merge doar cât e deschisă. După prima rulare a procesului ales, ultimul rând din listă primește `[x]` și nivelul e complet: toate rândurile fără „dacă vrei” sunt bifate.
+
+Ceasul celuilalt utilizator nu se atinge: fiecare îl are pe al lui, cu aplicația lui deschisă.
+
+Pe parcurs notezi numărul pasului și ce ai văzut pe ecran oriunde ceva nu e limpede sau nu merge.
+
+Când proba s-a încheiat, utilizatorul de probă se șterge din Setări, Conturi, „Alți utilizatori”, iar folderul `C:\founderos-ana`, din Explorer.
 
 ## Probat
 
