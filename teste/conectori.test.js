@@ -374,6 +374,32 @@ test('dependente_la_om: lock: verifica primește package.json doar cu lock-ul fi
 
 // Raportul 20: rolul cerea „comenzi”, locul pachetelor de pe calculator avea `registru-comenzi`, neinstalat la om, iar
 // `stare` și pornirea sesiunii spuneau „niciun conector cunoscut nu o acoperă”. Acum îl numesc; regulile rămân pe cei instalați.
+// Proba lui Liviu, 20 nov.: pe o instalare nouă, fără locul pachetelor, `conector.js instaleaza whatsapp` spunea
+// „nu e în …\organizatii\pachete\conectori”. WhatsApp vine acum cu programul și se instalează din el.
+test('WhatsApp vine cu programul: se instalează la om fără locul pachetelor și nu e cunoscut înainte de instalare', () => {
+  const r = temp('fos-inclus-');
+  const personal = path.join(r, 'personal');
+  fs.mkdirSync(personal, { recursive: true });
+  fs.writeFileSync(path.join(personal, 'loc.yaml'), 'nume: "Ana"\nfel: personal\n');
+  assert.ok(!C.toate(personal).some((p) => p.id === 'whatsapp'), 'neinstalat: fără reguli și fără „WhatsApp legat”');
+  assert.ok(C.cunoscute(personal).some((p) => p.id === 'whatsapp'), '„ce lipsește” îl poate numi');
+  const sursa = C.sursaDe('whatsapp', path.join(r, 'organizatii', 'pachete'));
+  assert.strictEqual(sursa, path.join(C.INCLUSI, 'whatsapp'));
+  assert.strictEqual(C.sursaDe('nu-exista', path.join(r, 'organizatii', 'pachete')), null);
+  const p = C.instaleaza({ pachet: sursa, personal, azi: '2026-11-20' });
+  const tinta = path.join(personal, 'conectori', 'whatsapp');
+  assert.strictEqual(p.versiune, C.citeste(sursa).versiune);
+  assert.ok(fs.existsSync(path.join(tinta, 'server', 'server.js')) && fs.existsSync(path.join(tinta, 'package-lock.json')));
+  assert.strictEqual(JSON.parse(fs.readFileSync(path.join(tinta, 'pachet.json'), 'utf8')).versiune, p.versiune);
+  assert.ok(Array.isArray(p.unelte) && p.unelte.length > 0, 'uneltele serverului, aflate la instalare');
+  assert.ok(C.toate(personal).some((x) => x.id === 'whatsapp' && Object.hasOwn(x.actiuni, 'citeste-whatsapp')), 'instalat: cunoscut');
+  // locul pachetelor, când e pe calculator și are conectorul, trece înaintea celui din program
+  const dinLoc = path.join(r, 'organizatii', 'pachete', 'conectori', 'whatsapp');
+  fs.mkdirSync(dinLoc, { recursive: true });
+  fs.writeFileSync(path.join(dinLoc, 'pachet.yaml'), 'id: whatsapp\nfel: conector\nversiune: 9.9.9\nforma: propriu\nserver: whatsapp\nal: om\n');
+  assert.strictEqual(C.sursaDe('whatsapp', path.join(r, 'organizatii', 'pachete')), dinLoc);
+});
+
 test('ce lipsește: un conector din locul pachetelor, neinstalat, e numit; regulile nu-l cuprind', () => {
   const r = temp('fos-20-cunoscute-');
   const personal = path.join(r, 'personal');

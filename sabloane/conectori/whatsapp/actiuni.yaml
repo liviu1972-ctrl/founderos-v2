@@ -1,0 +1,6 @@
+# Fiecare unealtă a serverului, la acțiunea ei, cu numele ei întreg, cum îl dă serverul.
+# Citirea nu trimite confirmări de citire. Pregătirea nu are niciun efect în WhatsApp: scrie operația și blocul ei, local.
+# Execuția e singura care face ceva în WhatsApp (trimitere, reacție, ștergere, marcarea ca citit…): `trimite-whatsapp`.
+citeste-whatsapp: [get_status, list_chats, read_messages, search_messages, get_contact, get_attachment, get_history, list_prepared]
+pregateste-whatsapp: [prepare_operation, cancel_operation]
+trimite-whatsapp: [execute_operation]

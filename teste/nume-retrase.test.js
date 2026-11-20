@@ -299,7 +299,10 @@ test('excepțiile: trimiterile la v1 și locurile unde specificația spune ce a 
 // ---------- Programul, șabloanele și specificația ----------
 
 test('șabloanele (`sabloane/**`) nu folosesc nume retrase', () => {
-  const gasite = toate('sabloane').flatMap((f) => inText(f, citeste(f)));
+  // Codul unui conector care vine cu programul (`sabloane/conectori/<id>/…/*.js`) e program, nu text de șablon: la el
+  // se citesc șirurile, ca la restul programului, nu numele câmpurilor din cod (20 nov.).
+  const eCod = (f) => f.startsWith('sabloane/conectori/') && f.endsWith('.js');
+  const gasite = toate('sabloane').flatMap((f) => (eCod(f) ? inProgram(f, citeste(f)) : inText(f, citeste(f))));
   assert.strictEqual(gasite.length, 0, raport(gasite));
 });
 

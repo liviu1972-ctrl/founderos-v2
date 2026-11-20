@@ -92,8 +92,8 @@ function main() {
   if (comanda === 'instaleaza') {
     if (!x) throw new Error('Folosire: node conector.js instaleaza <id> [--sursa <locul pachetelor>]');
     const sursa = path.resolve(a.sursa || path.join(radacina(fs.existsSync(path.join(loc, 'loc.yaml')) ? loc : path.join(loc, 'x')), 'organizatii', 'pachete'));
-    const dirPachet = fs.existsSync(path.join(x, 'pachet.yaml')) ? path.resolve(x) : path.join(sursa, 'conectori', x);
-    if (!fs.existsSync(path.join(dirPachet, 'pachet.yaml'))) throw new Error(`Conectorul „${x}” nu e în ${path.join(sursa, 'conectori')}.`);
+    const dirPachet = fs.existsSync(path.join(x, 'pachet.yaml')) ? path.resolve(x) : C.sursaDe(x, sursa);
+    if (!dirPachet) throw new Error(`Conectorul „${x}” nu e nici în ${path.join(sursa, 'conectori')}, nici printre cei care vin cu programul (${C.INCLUSI}).`);
     const p = C.instaleaza({ pachet: dirPachet, personal, organizatie: a.organizatie ? path.resolve(a.organizatie) : null, om: omulDeAici(personal).om });
     console.log(`Conectorul „${p.id}” ${p.versiune} e instalat în ${path.join(personal, 'conectori', p.id)}.`);
     if (p.forma === 'propriu') {

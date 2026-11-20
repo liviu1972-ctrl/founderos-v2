@@ -16,6 +16,10 @@ const { parseaza } = require('./yaml');
 const { ID, radacina } = require('./structura');
 
 const AI_PROGRAMULUI = path.join(__dirname, '..', 'conectori');
+// Conectorii proprii care vin cu programul, de instalat la om (20 nov.: WhatsApp, cerut de nivelul 1). Nu stau în
+// `conectori/`, fiindcă aceia sunt cunoscuți la orice om, fără instalare; aceștia intră în joc abia instalați. Fiecare
+// e copia unei versiuni publicate în locul pachetelor, unde se face și se probează.
+const INCLUSI = path.join(__dirname, '..', 'sabloane', 'conectori');
 const FORME = ['cont', 'propriu'];
 const AL = ['om', 'organizatie'];
 const lista = (v) => (Array.isArray(v) ? v.map(String) : v ? [String(v)] : []);
@@ -59,8 +63,17 @@ function toate(personal) {
 function cunoscute(personal) {
   const ale = toate(personal);
   const dinLoc = personal ? dinFolder(path.join(radacina(personal), 'organizatii', 'pachete', 'conectori')) : [];
-  return [...ale, ...dinLoc.filter((p) => !ale.some((x) => x.id === p.id))];
+  const alte = [...dinLoc, ...dinFolder(INCLUSI).filter((p) => !dinLoc.some((x) => x.id === p.id))];
+  return [...ale, ...alte.filter((p) => !ale.some((x) => x.id === p.id))];
 }
+
+// De unde se instalează un conector numit doar cu id-ul: din locul pachetelor de pe acest calculator, dacă îl are
+// (acolo poate fi o versiune mai nouă); altfel, din cei care vin cu programul. `null`, dacă nu e nicăieri.
+function sursaDe(id, locPachete) {
+  for (const d of [locPachete && path.join(locPachete, 'conectori', id), path.join(INCLUSI, id)]) if (d && fs.existsSync(path.join(d, 'pachet.yaml'))) return d;
+  return null;
+}
+const eInclus = (dir) => path.dirname(path.resolve(dir)).toLowerCase() === path.resolve(INCLUSI).toLowerCase();
 
 // ---------- Harta acțiunilor ----------
 
@@ -219,16 +232,20 @@ function instaleaza({ pachet, personal, organizatie = null, om = null, azi = req
   if (p.forma === 'cont' && (p.al === 'organizatie' || organizatie)) throw new Error(`Conectorul „${p.id}” e de cont: îl conectează omul în aplicația Claude, cu contul lui, deci e mereu al omului, nu un cont de serviciu al organizației. Contul de serviciu se face cu un conector de forma „propriu”, cu cheia comună în .env (§10).`);
   if (organizatie && p.al !== 'organizatie') throw new Error(`Conectorul „${p.id}” e al omului (\`al: om\`): nu se declară în organizație. Fără --organizatie, se instalează doar la tine.`);
   if (p.al === 'organizatie' && !organizatie) throw new Error(`Conectorul „${p.id}” e al organizației: spune organizația (--organizatie <loc>), unde se declară ca un cont de serviciu.`);
-  const versiuni = P.versiuni(sursa, p.id);
-  if (!versiuni.length) throw new Error(`Conectorul „${p.id}” nu are nicio versiune publicată (\`pachet.js publica ${p.id}\`).`);
-  const versiune = versiuni[versiuni.length - 1];
-  const scos = P.scoateVersiunea(sursa, p.id, versiune);
   const tinta = path.join(personal, 'conectori', p.id);
-  try {
-    fs.rmSync(tinta, { recursive: true, force: true });
-    fs.mkdirSync(path.dirname(tinta), { recursive: true });
-    fs.cpSync(scos, tinta, { recursive: true });
-  } finally { fs.rmSync(scos, { recursive: true, force: true }); }
+  const copiaza = (de) => { fs.rmSync(tinta, { recursive: true, force: true }); fs.mkdirSync(path.dirname(tinta), { recursive: true }); fs.cpSync(de, tinta, { recursive: true }); };
+  let versiune;
+  if (eInclus(sursa)) {
+    // Vine cu programul: folderul e deja o versiune publicată, cea scrisă în `pachet.yaml`; se copiază întocmai.
+    versiune = p.versiune;
+    copiaza(sursa);
+  } else {
+    const versiuni = P.versiuni(sursa, p.id);
+    if (!versiuni.length) throw new Error(`Conectorul „${p.id}” nu are nicio versiune publicată (\`pachet.js publica ${p.id}\`).`);
+    versiune = versiuni[versiuni.length - 1];
+    const scos = P.scoateVersiunea(sursa, p.id, versiune);
+    try { copiaza(scos); } finally { fs.rmSync(scos, { recursive: true, force: true }); }
+  }
   const unelte = p.forma === 'propriu' ? listeazaUnelte(tinta) : null;
   fs.writeFileSync(path.join(tinta, 'pachet.json'), JSON.stringify({ sursa: sursa.replace(/\\/g, '/'), versiune, instalat_la: azi, ...(unelte ? { unelte } : {}) }, null, 2) + '\n');
   if (p.al === 'organizatie') declaraContul(organizatie, p, om, azi);
@@ -295,7 +312,7 @@ function retrageContul(organizatie, id) {
 }
 
 module.exports = {
-  AI_PROGRAMULUI, FORME, AL, citeste, alProgramului, instalatiLa, toate, serverulContului,
+  AI_PROGRAMULUI, INCLUSI, sursaDe, FORME, AL, citeste, alProgramului, instalatiLa, toate, serverulContului,
   reguli, nenumite, pentruRulare, neclasificate, trimiteInAfara,
   configClaude, conectat, capacitatiLipsa, textLipsa, cunoscute,
   citesteEnv, mediuServer, listeazaUnelte, comandaServer, instaleaza, retrageContul,

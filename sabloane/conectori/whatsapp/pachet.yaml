@@ -1,0 +1,12 @@
+id: whatsapp
+fel: conector
+versiune: 1.0.0
+nume: "WhatsApp personal"
+descriere: "WhatsApp-ul omului, ca al doilea dispozitiv asociat: citirea conversațiilor dintr-o arhivă locală și trimiterea, doar cu acordul lui, de fiecare dată."
+reteta: 2
+forma: propriu
+server: whatsapp
+chei: []         # nicio cheie: sesiunea stă în profilul omului (%USERPROFILE%/.founderos/v2/whatsapp), în afara Git
+capacitati: [mesagerie]
+al: om
+dependente_la_om: lock   # excepția de la §18, hotărâtă de Liviu (pachetul 18): whatsapp-web.js la om, din package-lock.json

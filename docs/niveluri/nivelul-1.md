@@ -71,7 +71,13 @@ Asistentul citește singur lista (`instaleaza.js stare`) și îl duce pe om prin
 node C:\founderos\program\conector.js instaleaza whatsapp --loc C:\founderos\personal
 ```
 
-Omul scanează codul QR cu telefonul, din WhatsApp, la „Dispozitive asociate”. Lista o vezi oricând cu `node C:\founderos\program\instaleaza.js stare`. Nivelul e complet când toate rândurile fără „dacă vrei” au `[x]`; cel din urmă se bifează a doua zi dimineață, după prima rulare a procesului ales.
+Conectorul vine cu programul. Comanda instalează biblioteca lui (un minut, cu internet) și îl înregistrează în aplicația Claude. Apoi:
+
+```
+node C:\founderos\personal\conectori\whatsapp\server\whatsapp.js asociaza
+```
+
+Se deschide o fereastră Chrome cu un cod QR. Omul îl scanează cu telefonul, din WhatsApp, la „Dispozitive asociate”, „Asociază un dispozitiv”. PowerShell scrie „Asociat”, apoi mersul sincronizării (câteva minute, cu telefonul pornit) și „Gata”. La sfârșit închizi aplicația Claude și o deschizi din nou. Lista o vezi oricând cu `node C:\founderos\program\instaleaza.js stare`. Nivelul e complet când toate rândurile fără „dacă vrei” au `[x]`; cel din urmă se bifează a doua zi dimineață, după prima rulare a procesului ales.
 
 ## Proba de la zero pe un calculator care are deja founderOS
 
@@ -90,7 +96,7 @@ Ai la îndemână: contul Claude, contul GitHub care are acces la repo-ul progra
 
 4. **Dezlegi conectorii din contul Claude.** În aplicația Claude: numele tău din colțul de jos, „Settings”, „Connectors”. La Gmail, Google Calendar și Google Drive apeși pe rând meniul din dreapta și „Disconnect”. La sfârșit niciunul dintre cele trei nu mai apare ca legat.
    - Cât sunt dezlegați, lipsesc din toate sesiunile contului.
-   - WhatsApp nu e aici: se leagă pe fiecare loc în parte.
+   - WhatsApp nu e aici: se leagă separat, la pasul 11.
    - Dacă meniurile se numesc altfel decât scrie aici, notează cum se numesc.
 
 5. **Deschizi PowerShell.** Apeși tasta Windows, scrii `PowerShell` și apeși Enter. Toate comenzile de mai jos se scriu acolo, câte una, urmate de Enter.
@@ -137,7 +143,13 @@ Ai la îndemână: contul Claude, contul GitHub care are acces la repo-ul progra
     node C:\founderos\program\conector.js instaleaza whatsapp --loc C:\founderos\personal
     ```
 
-    Scanezi codul QR cu telefonul, din WhatsApp, la „Dispozitive asociate”.
+    Conectorul vine cu programul. Comanda instalează biblioteca lui (un minut, cu internet) și îl înregistrează în aplicația Claude. Apoi scrii:
+
+    ```
+    node C:\founderos\personal\conectori\whatsapp\server\whatsapp.js asociaza
+    ```
+
+    Se deschide o fereastră Chrome cu un cod QR. Îl scanezi cu telefonul, din WhatsApp, la „Dispozitive asociate”, „Asociază un dispozitiv”. PowerShell scrie „Asociat”, apoi mersul sincronizării (câteva minute, cu telefonul pornit) și „Gata”. La sfârșit închizi aplicația Claude, o deschizi din nou și îi scrii asistentului să încerce să citească un grup.
 
 12. **A doua zi dimineață** deschizi aplicația Claude: ceasul merge doar cât e deschisă. După prima rulare a procesului ales, ultimul rând din listă primește `[x]` și nivelul e complet: toate rândurile fără „dacă vrei” sunt bifate.
 
