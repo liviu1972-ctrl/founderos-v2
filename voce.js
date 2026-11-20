@@ -6,7 +6,8 @@
 //        citește .eml/.txt/.md, pune local corpusul (textele lui) și firele testului; spune amprenta și parolele găsite
 //   node voce.js plan --de-la AAAA-LL-ZZ [...]      eșantionul pe vechime, pentru citirea printr-un conector (din v1)
 //   node voce.js quiz pregateste [--categorie <c>]  alege 10 fire; asistentul primește doar mesajele primite
-//   node voce.js quiz construieste                  după ce asistentul a scris raspunsuri-os-N.json
+//   node voce.js quiz construieste [--corectii <fisier.json>]   după ce asistentul a scris raspunsuri-os-N.json;
+//        corecturile, { "cuvântul greșit": "cel îndreptat" }, se aplică la fel tuturor textelor calupului
 //   node voce.js quiz vedere | noteaza --text I --nota 1..5 | dezvaluie | tradare --text "…" | stare
 //   node voce.js quiz scrie-voce                     rezultatul în cunoastere/profil/voce-detaliat.md
 //   node voce.js sterge                              șterge corpusul și testul de pe calculator
@@ -79,8 +80,13 @@ function main(argv) {
     switch (sub) {
       case 'pregateste': return json(q.pregateste(dir, { categorie }));
       case 'construieste': {
-        const nr = calup ? Number(calup) : q.citesteStare(dir).calupuri.find((c) => c.stare === 'asteapta-os')?.nr;
-        const r = q.construieste(dir, nr);
+        // calupul care așteaptă; altfel ultimul, pentru o reconstruire cu corecturi (cât n-a primit note)
+        const calupuri = q.citesteStare(dir).calupuri;
+        const nr = calup ? Number(calup) : (calupuri.find((c) => c.stare === 'asteapta-os') || calupuri[calupuri.length - 1])?.nr;
+        // corecturile de mână, din v1: { "amandoua": "amândouă", … }, aplicate la fel tuturor textelor calupului
+        const fisierCorectii = ia('--corectii');
+        const corectii = fisierCorectii ? JSON.parse(fs.readFileSync(path.resolve(fisierCorectii), 'utf8')) : {};
+        const r = q.construieste(dir, nr, { corectii });
         json(r);
         if (!r.valid) process.exitCode = 3;
         return undefined;

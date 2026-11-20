@@ -149,6 +149,12 @@ test('quiz: OS-ul vede doar mesajul primit; calup de 10 cu fiecare fir o dată, 
   // aceeași normalizare: niciun text nu mai are spații duble sau spațiu înainte de virgulă
   assert.ok(v.itemi.every((i) => !/ {2}| ,/.test(i.text) && /^\p{Lu}/u.test(i.text)));
   assert.ok(v.itemi.some((i) => /ă/.test(i.text)), 'diacritice restaurate');
+  // proba 49a: cât n-a primit note, calupul se poate reconstrui cu corecturi de mână, aplicate tuturor textelor
+  q.construieste(dir, 1, { corectii: { confirm: 'adeveresc' } });
+  const v2 = q.vedere(dir, 1);
+  assert.deepStrictEqual(v2.itemi.map((i) => i.nr), v.itemi.map((i) => i.nr), 'aceeași ordine la reconstruire');
+  assert.ok(v2.itemi.some((i) => /adeveresc comanda/.test(i.text)) && !v2.itemi.some((i) => /confirm comanda/.test(i.text)));
+  q.construieste(dir, 1);
   assert.throws(() => q.dezvaluie(dir, 1), /mai lipsesc notele/);
   assert.throws(() => q.noteaza(dir, 1, 1, 6), /1 la 5/);
   for (const i of itemi) {
@@ -233,4 +239,14 @@ test('normalizarea: un text care are deja diacritice nu primește altele din dic
   assert.strictEqual(q.normalizeaza('Atașez varianta a doua. Dacă e bună, o trimit.', { dictionar: d }), 'Atașez varianta a doua. Dacă e bună, o trimit.');
   assert.strictEqual(q.normalizeaza('Ne trimiți factura pe octombrie? Mulțumesc.'), 'Ne trimiți factura pe octombrie? Mulțumesc.');
   assert.strictEqual(q.normalizeaza('va trimit doua variante', { dictionar: d }), 'Vă trimit două variante', 'fără diacritice, se îndreaptă ca înainte');
+});
+
+// Proba 49a: un text scris pe jumătate cu diacritice rămânea pe jumătate („refa-le pe amandoua, te rog, și pune-le
+// inapoi în dosar”), fiindcă dicționarul nu se atinge de un text care are deja diacritice. Ce nu poate ști dicționarul
+// se dă de mână, ca în v1 (`--corectii`): pe cuvânt întreg, cu majuscula păstrată.
+test('corecturile de mână (din v1): pe cuvânt întreg, cu majuscula păstrată, și într-un text care are deja diacritice', () => {
+  const corectii = { refa: 'refă', amandoua: 'amândouă', inapoi: 'înapoi', sa: 'să' };
+  assert.strictEqual(q.normalizeaza('refa-le pe amandoua, te rog, și pune-le inapoi în dosar. Inapoi le vreau, ca sa fie la casa lor.', { corectii }),
+    'Refă-le pe amândouă, te rog, și pune-le înapoi în dosar. Înapoi le vreau, ca să fie la casa lor.');
+  assert.strictEqual(q.normalizeaza('Casa e gata.', { corectii }), 'Casa e gata.', '„sa” nu atinge „casa”');
 });

@@ -93,7 +93,13 @@ function normalizeaza(text, { dictionar = DICTIONAR_IMPLICIT, corectii = {} } = 
       return x;
     }).join(' ').replace(/ +([,.;:!?])/g, '$1').trim();
   }).join('\n').replace(/\n{3,}/g, '\n\n').trim();
-  for (const [de, la] of Object.entries(corectii)) t = t.split(de).join(la);
+  // Corecturile date de mână (`--corectii`, din v1): ce nu poate ști dicționarul. Pe cuvânt întreg, ca „sa” → „să” să
+  // nu atingă „casa”, și cu majuscula cuvântului păstrată („Inapoi” → „Înapoi”).
+  for (const [de, la] of Object.entries(corectii)) {
+    if (!de) continue;
+    const tipar = new RegExp(`(?<![\\p{L}\\p{N}])${String(de).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'giu');
+    t = t.replace(tipar, (m) => (m === String(de) ? String(la) : potrivesteCaz(m, String(la))));
+  }
   t = restaureazaDiacritice(t, dictionar);
   t = t.replace(/^(\P{L}*)(\p{Ll})/u, (m, p, c) => p + c.toUpperCase());
   t = t.replace(/([.!?]\s+)(\p{Ll})/gu, (m, p, c) => p + c.toUpperCase());
@@ -304,7 +310,9 @@ function pregateste(dir, { categorie = null, samanta, exclude = [] } = {}) {
 function construieste(dir, nr, { corectii = {} } = {}) {
   const stare = citesteStare(dir);
   const calup = calupul(stare, nr);
-  if (calup.stare !== 'asteapta-os') throw new Error(`calupul ${nr} e deja construit`);
+  // Se poate reconstrui cât n-a primit nicio notă: după avertismente sau cu corecturi de mână (proba 49a).
+  const fataNote = calup.stare === 'in-curs' && !calup.itemi.some((i) => i.nota != null);
+  if (calup.stare !== 'asteapta-os' && !fataNote) throw new Error(`calupul ${nr} e deja construit și a primit note: nu se mai reface`);
   const fire = new Map(citesteJson(cale(dir, 'fire.json'), []).map((f) => [f.id, f]));
   const raspunsuri = citesteJson(cale(dir, `raspunsuri-os-${nr}.json`), null);
   if (!raspunsuri) throw new Error(`lipsește ${cale(dir, `raspunsuri-os-${nr}.json`)}: răspunsurile asistentului, ca { "<id fir>": "text" }`);
