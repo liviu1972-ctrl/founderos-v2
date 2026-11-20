@@ -2,8 +2,9 @@
 'use strict';
 // Vocea omului (S37): sursele citite întâi, testul vocii, rezultatul în profilul din locul personal.
 // Folosire (din orice loc; lucrează în locul personal al omului, sau în cel dat cu --loc):
-//   node voce.js importa <folder cu emailuri> --adrese a@x.ro[,b@y.ro] [--categorii <fisier.json>] [--fara a@z.ro,domeniu.ro] [--fire 10]
-//        citește .eml/.txt/.md, pune local corpusul (textele lui) și firele testului; spune amprenta și parolele găsite
+//   node voce.js importa <folder cu emailuri> --adrese a@x.ro[,b@y.ro] [--categorii <fisier.json>] [--fara a@z.ro,domeniu.ro] [--fire 20]
+//        citește .eml/.txt/.md, pune local corpusul (textele lui) și firele testului (implicit două calupuri, dacă
+//        sunt destule; altfel unul); spune amprenta, parolele și caracterele invizibile găsite
 //   node voce.js plan --de-la AAAA-LL-ZZ [...]      eșantionul pe vechime, pentru citirea printr-un conector (din v1)
 //   node voce.js quiz pregateste [--categorie <c>]  alege 10 fire; asistentul primește doar mesajele primite
 //   node voce.js quiz construieste [--corectii <fisier.json>]   după ce asistentul a scris raspunsuri-os-N.json;

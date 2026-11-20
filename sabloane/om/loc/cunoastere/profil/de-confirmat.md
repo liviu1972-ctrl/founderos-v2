@@ -12,7 +12,7 @@ E onboardingul tău: tot ce e aici e despre tine, nu despre program. Întâi sur
 - [ ] Fundația: limba, tonul, liniile roșii, ce rămâne doar pe calculatorul tău (R5)
 - [ ] Primul câștig: un lucru mic, făcut pe loc
 
-Mai târziu, fără să țină minimul: valorile, după 2–3 săptămâni de lucru.
+Mai târziu, fără să țină minimul: valorile, după 2–3 săptămâni de lucru, și revizia la 30 de zile.
 
 ## Repriza 0: sursele
 

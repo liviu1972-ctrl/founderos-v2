@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 'use strict';
 // Hook-urile Claude ale unui loc (§18: cel mult trei). Folosire, din `.claude/settings.json`:
-//   node hook.js start   SessionStart: hărțile, metodologia și agenții la zi, conversațiile rămase (și ale sesiunilor închise forțat), aducerea modificărilor
+//   node hook.js start   SessionStart: hărțile, metodologia și agenții la zi, conversațiile rămase (și ale sesiunilor închise forțat), aducerea modificărilor;
+//                        în locul personal, propunerea zilnică a onboardingului cât minimul nu e gata
 //   node hook.js end     SessionEnd: copia brută în arhivă, apoi conversia și trimiterea, în fundal
 // SessionEnd are un buget scurt, deci acolo doar se copiază fișierul; restul rulează detașat.
 
@@ -171,6 +172,24 @@ function repetitie(loc) {
   return date.fel === 'personal' ? `${baza} Rămân doar fișele și caietele rolurilor personale.` : baza;
 }
 
+// Propunerea zilnică a onboardingului (din v1, `hooks/session-start.js`): doar în locul personal, cât minimul nu e
+// gata, cel mult o dată pe zi pe acest calculator. Ziua ultimei propuneri stă local, în afara Git, lângă evidența
+// captărilor (`.git/founderos-onboarding.json`). O eroare aici nu oprește pornirea.
+const stareOnboarding = (loc) => path.join(loc, '.git', 'founderos-onboarding.json');
+function onboardingulZilei(loc, azi = ziLocala()) {
+  try {
+    if (felulLocului(loc) !== 'personal') return '';
+    const A = require('../../nucleu/agentul');
+    let oferitLa = null;
+    try { oferitLa = JSON.parse(fs.readFileSync(stareOnboarding(loc), 'utf8')).oferit || null; } catch { /* prima dată */ }
+    const personaj = (citesteRoluri(loc).find((r) => r.id === 'personal-asistent') || {}).nume;
+    const p = A.propunereaOnboardingului(A.mersulOnboardingului(loc), { azi, pauza: A.pauzaOnboardingului(loc), oferitLa, personaj: personaj || 'asistentul' });
+    if (!p) return '';
+    if (p.oferit && fs.existsSync(path.join(loc, '.git'))) fs.writeFileSync(stareOnboarding(loc), JSON.stringify({ oferit: azi }));
+    return p.text;
+  } catch { return ''; }
+}
+
 function citesteIntrarea() {
   try { return JSON.parse(fs.readFileSync(0, 'utf8') || '{}'); } catch { return {}; }
 }
@@ -209,7 +228,7 @@ function main() {
     // al doilea loc personal pe calculator: agenții lui nu s-au scris (13)
     const refuz = felulLocului(loc) === 'personal' ? refuzPersonal(loc) : null;
     const personal2 = refuz ? `${refuz} Spune-i omului într-un rând.\n` : '';
-    const context = CONTEXT + contextPreferinte(loc, cine) + capacitatiLipsa(loc) + hartaOprita + personal2 + oprit + offline + raportVariante(r.variante || [], r.impacare) + raportUnite(r.unite) + raportInlocuiri(loc, cine);
+    const context = CONTEXT + contextPreferinte(loc, cine) + capacitatiLipsa(loc) + hartaOprita + personal2 + oprit + offline + raportVariante(r.variante || [], r.impacare) + raportUnite(r.unite) + raportInlocuiri(loc, cine) + onboardingulZilei(loc);
     const rep = repetitie(loc);
     if (!rep) { process.stdout.write(context); return; }
     process.stdout.write(JSON.stringify({
@@ -227,4 +246,4 @@ if (require.main === module) {
   try { main(); } catch (e) { process.stderr.write(`founderOS: ${e.message}\n`); }
 }
 
-module.exports = { sincronizeazaSiImpaca, radacina, copiazaTranscrieri, captureazaRamase, raportVariante, raportUnite, raportInlocuiri, contextPreferinte };
+module.exports = { sincronizeazaSiImpaca, radacina, copiazaTranscrieri, captureazaRamase, raportVariante, raportUnite, raportInlocuiri, contextPreferinte, onboardingulZilei };

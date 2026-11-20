@@ -256,12 +256,22 @@ function titlu(procent) {
   return 'Începătorul cu răbdare';
 }
 
-// Rezultatul pe toate calupurile dezvăluite: media păcălirii, calupurile, titlul.
+// Hotărârea pe toate calupurile (din v1, `docs/tehnic/voce.md`): după un calup, verdictul lui (între 60% și 85%,
+// „încă un calup”); de la al doilea, hotărârea e pe media lor: trece de la 85%, altfel vocea mai e de lucru (fără
+// calupuri la nesfârșit).
+function hotarare(procente) {
+  if (!procente.length) return null;
+  const m = medie(procente);
+  if (procente.length === 1) return m >= PRAG_TRECE ? 'trece' : m >= PRAG_INCA ? 'inca-un-calup' : 'mai-e-de-lucru';
+  return m >= PRAG_TRECE ? 'trece' : 'mai-e-de-lucru';
+}
+
+// Rezultatul pe toate calupurile dezvăluite: media păcălirii, calupurile, titlul, hotărârea.
 function rezumat(stare) {
   const gata = stare.calupuri.filter((c) => c.stare === 'dezvaluit');
   const procente = gata.map((c) => c.scor.pacalit_procent).filter((x) => x != null);
   const medieProcent = procente.length ? rotunjeste(medie(procente), 1) : null;
-  return { calupuri: gata.length, pacalit_mediu: medieProcent, titlu: titlu(medieProcent) };
+  return { calupuri: gata.length, pacalit_mediu: medieProcent, titlu: titlu(medieProcent), hotarare: hotarare(procente) };
 }
 
 // ---------------------------------------------------------------- starea pe disc
@@ -419,7 +429,8 @@ function sectiune(stare) {
       const v = { trece: 'trece', 'inca-un-calup': 'încă un calup', 'mai-e-de-lucru': 'mai e de lucru' }[c.scor.verdict] || '';
       linii.push(`| ${c.nr} | ${c.categorie || 'amestecat'} | ${c.scor.media_om} | ${c.scor.media_os} | ${c.scor.pacalit_procent}% | ${v} |`);
     }
-    linii.push('', `Păcălit în medie: ${r.pacalit_mediu}% (pragurile: ${PRAG_TRECE}% trece, ${PRAG_INCA}–${PRAG_TRECE}% încă un calup, sub ${PRAG_INCA}% mai e de lucru). Titlu: ${r.titlu}.`);
+    linii.push('', `Păcălit în medie: ${r.pacalit_mediu}% (pragurile: ${PRAG_TRECE}% trece, ${PRAG_INCA}–${PRAG_TRECE}% încă un calup, apoi hotărârea pe media lor, sub ${PRAG_INCA}% mai e de lucru). Titlu: ${r.titlu}.`);
+    linii.push('', `Hotărârea: ${{ trece: 'trece', 'inca-un-calup': 'încă un calup', 'mai-e-de-lucru': 'vocea mai e de lucru' }[r.hotarare]}.`);
     const forme = stare.calupuri.filter((x) => x.stare === 'dezvaluit' && x.scor.forma).map((x) => `calupul ${x.nr}`);
     if (forme.length) linii.push('', `Atenție: la ${forme.join(', ')} textele reale ale lui au primit sub 3 stele în medie; problema e forma, nu vocea.`);
     linii.push('', '### Ce a trădat-o');
@@ -444,6 +455,6 @@ function scrieVoce(dir, fisier) {
 module.exports = {
   DICTIONAR_IMPLICIT, DIM_CALUP, PRAG_TRECE, PRAG_INCA, DIR_IMPLICIT,
   normalizeaza, invata, densitateDiacritice, greseliLa100, amprenta, rataImitata,
-  alegeFire, distribuie, scor, titlu, rezumat,
+  alegeFire, distribuie, scor, titlu, rezumat, hotarare,
   citesteStare, pregateste, construieste, vedere, noteaza, dezvaluie, tradare, scrieVoce, sectiune,
 };

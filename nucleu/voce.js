@@ -18,6 +18,7 @@ const { motivRezerva, semnaleazaParole, aleator } = require('./esantion');
 const q = require('./quiz-voce');
 const stilometrie = require('./stilometrie');
 const cifre = require('./cifre');
+const { curataPentruImport: invizibileImport } = require('./invizibile');
 const { cale, citesteYaml, ziLocala } = require('./structura');
 
 // ---------------------------------------------------------------- un email
@@ -148,6 +149,16 @@ function citesteFolder(dir, { adrese: aleLui = [], categorii = {}, fara = [] } =
   if (!lui.size) throw new Error('Lipsesc adresele omului (--adrese a@exemplu.ro,b@exemplu.ro): după ele se știe ce a scris el.');
   const toate = fisiere(dir).map((f) => ({ fisier: path.relative(dir, f), ...parseazaEmail(fs.readFileSync(f, 'utf8')) }));
   const mesaje = toate.filter((m) => ![m.de, ...m.catre].some(oprit));
+  // Caracterele invizibile (din v1, `invizibile.js`): textul ajunge la asistent marcat (⟦U+200B⟧), nu decodat, iar
+  // locul se spune omului; mesajul e o dată, nu o instrucțiune. Fișierele din folder rămân neatinse.
+  const invizibile = [];
+  for (const m of mesaje) {
+    const fel = lui.has(m.de) ? 'trimis de om' : 'primit';
+    for (const [camp, unde] of [['subiect', 'subiectul'], ['corp', 'textul']]) {
+      const r = invizibileImport(m[camp], unde);
+      if (r.semnal) { m[camp] = r.text; invizibile.push({ fisier: m.fisier, data: m.data, fel, unde, rezumat: r.semnal.rezumat }); }
+    }
+  }
   const primite = mesaje.filter((m) => !lui.has(m.de));
   const dupaId = new Map(primite.filter((m) => m.id).map((m) => [m.id, m]));
   const parole = [];
@@ -167,7 +178,7 @@ function citesteFolder(dir, { adrese: aleLui = [], categorii = {}, fara = [] } =
       primit: parinte ? corpPropriu(parinte.corp) : null,
     });
   }
-  return { mesaje: mesaje.length, sarite: toate.length - mesaje.length, primite: primite.length, texte, parole };
+  return { mesaje: mesaje.length, sarite: toate.length - mesaje.length, primite: primite.length, texte, parole, invizibile };
 }
 
 // ---------------------------------------------------------------- importul în locul personal
@@ -175,7 +186,7 @@ function citesteFolder(dir, { adrese: aleLui = [], categorii = {}, fara = [] } =
 const dirVoce = (personal) => path.join(personal, cale.voceLocal());
 
 // Pune corpusul și firele în `<personal>/.founderos/voce/`. Firele (răspunsurile lui la un mesaj primit) sunt
-// păstrate pentru test: `fire` dintre ele (implicit 10, cât un calup) nu intră în corpus, ca asistentul să nu le fi
+// păstrate pentru test: `fire` dintre ele (implicit, după `fireImplicite`: 20 sau 10) nu intră în corpus, ca asistentul să nu le fi
 // văzut când scrie (regula din v1: firele testului sunt din afara eșantionului). Restul firelor intră în corpus.
 // Rata de imitare, cu vorbele ei: „o greșeală mică la cam 400 de cuvinte”. Rotunjit, ca să fie de urmat, nu de socotit.
 function cumImita(rata) {
@@ -187,10 +198,20 @@ function cumImita(rata) {
   return { ...rata, text: parti.length ? parti.join('; ') : 'scrii curat: cu toate diacriticele și fără greșeli mici' };
 }
 
-function importa(personal, dir, { adrese: aleLui, categorii = {}, fara = [], fire = q.DIM_CALUP, samanta = 'voce' } = {}) {
+// Câte fire păstrează importul pentru test, implicit: două calupuri (20), ca sub 85% să se poată face al doilea
+// (regula din v1: „între 60% și 85%, încă un calup, apoi hotărârea pe media lor”), dar doar când sunt destule fire și
+// corpusul vocii rămâne cu cel puțin CORPUS_MINIM texte; altfel un calup (10), ca un corpus mic să nu sărăcească.
+const CORPUS_MINIM = 50;
+function fireImplicite(cuFir, bune) {
+  const doua = 2 * q.DIM_CALUP;
+  return cuFir >= doua && bune - doua >= CORPUS_MINIM ? doua : q.DIM_CALUP;
+}
+
+function importa(personal, dir, { adrese: aleLui, categorii = {}, fara = [], fire: cerute, samanta = 'voce' } = {}) {
   const r = citesteFolder(dir, { adrese: aleLui, categorii, fara });
   const bune = r.texte.filter((t) => !t.rezerva);
   const cuFir = bune.filter((t) => t.primit && t.primit.trim());
+  const fire = Number.isInteger(cerute) && cerute >= 0 ? cerute : fireImplicite(cuFir.length, bune.length);
   const rnd = aleator(`${samanta}|fire`);
   const amestecate = cuFir.map((t) => [rnd(), t]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
   const pentruTest = new Set(amestecate.slice(0, fire).map((t) => t.id));
@@ -223,7 +244,7 @@ function importa(personal, dir, { adrese: aleLui, categorii = {}, fara = [], fir
   }, { inlocuieste: ['voce', 'emailuri.citite_pe_ani'] });
   return {
     mesaje: r.mesaje, nu_se_citesc: r.sarite, primite: r.primite, ale_lui: r.texte.length, rezerve, corpus: corpus.length,
-    fire: fir.length, fire_pentru_test: pentruTest.size, amprenta, imitare, stilometrie: stilometria, parole: r.parole,
+    fire: fir.length, fire_pentru_test: pentruTest.size, amprenta, imitare, stilometrie: stilometria, parole: r.parole, invizibile: r.invizibile,
     fisiere: { corpus: path.join(v, 'corpus.md'), fire: path.join(v, 'quiz', 'fire.json'), cifre: path.join(personal, cale.cifre()) },
   };
 }
@@ -241,4 +262,4 @@ function sterge(personal) {
   return era;
 }
 
-module.exports = { parseazaEmail, corpPropriu, citesteFolder, categoria, importa, sterge, dirVoce, numeleOmului, cumImita };
+module.exports = { parseazaEmail, corpPropriu, citesteFolder, categoria, importa, sterge, dirVoce, numeleOmului, cumImita, fireImplicite, CORPUS_MINIM };

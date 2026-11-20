@@ -26,6 +26,7 @@ const fs = require('fs');
 const path = require('path');
 const cifre = require('./cifre');
 const stilometrie = require('./stilometrie');
+const { curataPentruImport } = require('./invizibile');
 const { ziLocala } = require('./structura');
 
 const ZILE = 90;
@@ -202,6 +203,16 @@ function importa(personal, { fara: dati = [], fisier = fisierArhiva(personal), a
   const v = path.join(personal, '.founderos', 'voce');
   fs.mkdirSync(v, { recursive: true });
   fs.writeFileSync(path.join(v, '.gitignore'), '*\n');
+  // Caracterele invizibile (din v1): mesajele și numele conversațiilor ajung la asistent marcate, nu decodate, iar
+  // locul se spune omului; arhiva rămâne neatinsă.
+  const invizibile = [];
+  for (const m of r.lista) {
+    const n = curataPentruImport(m.nume || '', 'numele conversației');
+    const t = curataPentruImport(m.text, 'mesajul');
+    for (const x of [n, t].filter((y) => y.semnal)) invizibile.push({ conversatie: n.text || 'fără nume', zi: zi(m.ts), unde: x.semnal.unde, rezumat: x.semnal.rezumat });
+    if (n.semnal) m.nume = n.text;
+    if (t.semnal) m.text = t.text;
+  }
   const pe = new Map();
   for (const m of r.lista) {
     const k = m.conversatie;
@@ -216,7 +227,7 @@ function importa(personal, { fara: dati = [], fisier = fisierArhiva(personal), a
   const m = stilometrie.masoara(r.lista.map((x) => ({ text: x.text, sursa: 'whatsapp', ora: new Date(x.ts * 1000).getHours(), grup: x.conversatie, categorie: x.grup ? 'grupuri' : 'în doi' })), { nume: require('./voce').numeleOmului(personal) });
   const azi = ziLocala(acum);
   cifre.scrie(personal, { whatsapp: { ...inv, importat: { la: azi, mesaje: r.lista.length, conversatii: pe.size, scoase: r.scoase.length }, voce: m ? { la: azi, ...m } : null } }, { inlocuieste: ['whatsapp.voce'] });
-  return { mesaje: r.lista.length, conversatii: pe.size, scoase: r.scoase, negasite: r.negasite, stilometrie: m, fisier: fCorpus };
+  return { mesaje: r.lista.length, conversatii: pe.size, scoase: r.scoase, negasite: r.negasite, stilometrie: m, invizibile, fisier: fCorpus };
 }
 
 module.exports = { inventar, inventarDin, importa, mesajeleOmului, curata, fisierArhiva, felul, PRAGURI };

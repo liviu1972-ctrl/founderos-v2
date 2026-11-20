@@ -189,6 +189,7 @@ test('quiz: OS-ul vede doar mesajul primit; calup de 10 cu fiecare fir o dată, 
   assert.equal(rez.titlu, 'Ucenicul de condei');
   const continut = fs.readFileSync(fisier, 'utf8');
   assert.match(continut, /Păcălit în medie: 75%/);
+  assert.match(continut, /Hotărârea: încă un calup\./);
   assert.match(continut, /saluturile mai lungi/);
   q.scrieVoce(dir, fisier);
   assert.equal((fs.readFileSync(fisier, 'utf8').match(/quiz-voce:inceput/g) || []).length, 1, 'se rescrie secțiunea, nu se dublează');
@@ -204,6 +205,9 @@ test('quiz: pragurile și titlurile; formă greșită când textele reale primes
   assert.equal(q.titlu(97), 'Gemenul de cerneală');
   assert.equal(q.titlu(90), 'Dubla de încredere');
   assert.equal(q.titlu(40), 'Începătorul cu răbdare');
+  // din v1: între 60% și 85%, încă un calup; de la al doilea, hotărârea pe media lor (trece de la 85%)
+  assert.deepEqual([q.hotarare([]), q.hotarare([90]), q.hotarare([75]), q.hotarare([50])], [null, 'trece', 'inca-un-calup', 'mai-e-de-lucru']);
+  assert.deepEqual([q.hotarare([75, 95]), q.hotarare([75, 80]), q.hotarare([55, 70])], ['trece', 'mai-e-de-lucru', 'mai-e-de-lucru']);
 
   const dir = tmp();
   const f = fire(20).map((x) => ({ ...x, raspuns_om: 'asta e un text tastat gresit ,fara diacritice si cu  greseli deloc normale' }));

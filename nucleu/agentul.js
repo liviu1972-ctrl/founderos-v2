@@ -129,6 +129,33 @@ function mersulOnboardingului(loc) {
   return pasi.length ? pasi : null;
 }
 
+// Rândul `Pauză până la: AAAA-LL-ZZ` din lista de confirmări („nu mă mai întreba”), oriunde în ea; null fără el.
+function pauzaOnboardingului(loc) {
+  let text;
+  try { text = fs.readFileSync(path.join(loc, 'cunoastere', 'profil', 'de-confirmat.md'), 'utf8'); } catch { return null; }
+  const m = /^\s*(?:[-*]\s+)?Pauză până la:?\s*(\d{4}-\d{2}-\d{2})/m.exec(text.replace(/<!--[\s\S]*?-->/g, ''));
+  return m ? m[1] : null;
+}
+
+// Propunerea zilnică a onboardingului, la pornirea sesiunii în locul personal (din v1, `hooks/session-start.js`,
+// `sectiuneOnboarding`): cât minimul nu e gata, sesiunea află „minimul N din 7” și pasul următor și îl propune cel
+// mult o dată pe zi pe acest calculator; „Pauză până la” o oprește până la dată. Funcție pură: ziua ultimei propuneri
+// (`oferitLa`) o ține cine o cheamă, local. → { text, oferit } (oferit: s-a cerut propunerea azi), sau null.
+function propunereaOnboardingului(pasi, { azi, pauza = null, oferitLa = null, personaj = 'asistentul' } = {}) {
+  if (!Array.isArray(pasi) || !pasi.length) return null;
+  const gata = pasi.filter((p) => p.facut).length;
+  if (gata >= pasi.length) return null;
+  const rest = pasi.length - gata;
+  const urmator = pasi.find((p) => !p.facut).titlu;
+  const cap = `founderOS: onboardingul omului, minimul ${gata} din ${pasi.length}; pasul următor: ${urmator.replace(/[.\s]+$/, '')}.`;
+  if (pauza && pauza >= azi) return { text: `${cap} E în pauză până la ${pauza}, la cererea omului: nu-l propui; răspunzi doar dacă omul întreabă.\n`, oferit: false };
+  if (oferitLa === azi) return { text: `${cap} Propunerea de azi s-a făcut deja: nu o repeta; o reiei doar dacă omul cere.\n`, oferit: false };
+  return {
+    text: `${cap} Azi, o singură dată, după ce răspunzi la cererea omului (nu în mijlocul unei treburi), ${personaj} propune într-un rând: „mai sunt ${rest} din minim; pasul următor, cam 10 minute, acum?”. „Nu acum”: nu mai revii azi. „Nu mă mai întreba”: rândul \`Pauză până la: AAAA-LL-ZZ\` în \`cunoastere/profil/de-confirmat.md\` (data spusă de om sau peste două săptămâni). Cum se face: \`roluri/personal-asistent/indrumari/onboarding.md\`.\n`,
+    oferit: true,
+  };
+}
+
 // ---------- Costul ----------
 
 const luna = (d) => { const x = new Date(d); return `${x.getFullYear()}-${doi(x.getMonth() + 1)}`; };
@@ -230,4 +257,4 @@ function agenda(text) {
   return r;
 }
 
-module.exports = { cand, cadentaScurt, caietul, dataDin, noteDinText, mersulOnboardingului, costul, parte, propuse, paginaCazului, cheiePropus, ultimulRezultat, agenda };
+module.exports = { cand, cadentaScurt, caietul, dataDin, noteDinText, mersulOnboardingului, pauzaOnboardingului, propunereaOnboardingului, costul, parte, propuse, paginaCazului, cheiePropus, ultimulRezultat, agenda };
