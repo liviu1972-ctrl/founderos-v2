@@ -109,6 +109,12 @@ vin duminica la mama, cum se mai simte?`);
   assert.strictEqual(r.corpus, 2 + 4);
   assert.deepStrictEqual(Object.keys(r.amprenta).sort(), ['clienti', 'echipa', 'furnizori'].filter((c) => r.amprenta[c]).sort());
   assert.ok(r.amprenta.echipa.diacritice < 0.5, 'textele lui sunt necorectate: lipsa diacriticelor e dată');
+  // din v1 (`rataImitata`), adusă pe 21 nov.: asistentul imită forma omului mult mai rar, cu rata spusă în cuvinte
+  assert.ok(r.imitare.echipa.curat === false && r.imitare.echipa.diacritice_omise > 0 && r.imitare.echipa.diacritice_omise <= (1 - r.amprenta.echipa.diacritice) / 5 + 0.001, 'diacriticele, de 5 ori mai rar');
+  assert.match(r.imitare.echipa.text, /fără diacritice cam un cuvânt din \d+ dintre cele care le cer/);
+  const { cumImita } = require('../nucleu/voce');
+  assert.match(cumImita({ greseli_la_100: 0.25, diacritice_omise: 0, curat: false }).text, /^o greșeală mică .* la cam 400 de cuvinte$/);
+  assert.match(cumImita({ greseli_la_100: 0, diacritice_omise: 0, curat: true }).text, /scrii curat/);
   assert.deepStrictEqual(r.parole, [{ fisier: 'parola.eml', data: '2026-10-01', linie: 3, tip: 'parolă în clar' }]);
   assert.doesNotMatch(JSON.stringify(r), /Zefir#2026/);
   const v = path.join(personal, '.founderos', 'voce');

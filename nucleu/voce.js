@@ -177,6 +177,16 @@ const dirVoce = (personal) => path.join(personal, cale.voceLocal());
 // Pune corpusul și firele în `<personal>/.founderos/voce/`. Firele (răspunsurile lui la un mesaj primit) sunt
 // păstrate pentru test: `fire` dintre ele (implicit 10, cât un calup) nu intră în corpus, ca asistentul să nu le fi
 // văzut când scrie (regula din v1: firele testului sunt din afara eșantionului). Restul firelor intră în corpus.
+// Rata de imitare, cu vorbele ei: „o greșeală mică la cam 400 de cuvinte”. Rotunjit, ca să fie de urmat, nu de socotit.
+function cumImita(rata) {
+  if (!rata || rata.curat) return { ...rata, text: 'scrii curat: cu toate diacriticele și fără greșeli mici' };
+  const rotund = (n) => (n >= 100 ? Math.round(n / 50) * 50 : n >= 20 ? Math.round(n / 10) * 10 : Math.max(2, Math.round(n)));
+  const parti = [];
+  if (rata.greseli_la_100 > 0) parti.push(`o greșeală mică (o majusculă lipsă, un spațiu, o literă) la cam ${rotund(100 / rata.greseli_la_100)} de cuvinte`);
+  if (rata.diacritice_omise > 0) parti.push(`fără diacritice cam un cuvânt din ${rotund(1 / rata.diacritice_omise)} dintre cele care le cer`);
+  return { ...rata, text: parti.length ? parti.join('; ') : 'scrii curat: cu toate diacriticele și fără greșeli mici' };
+}
+
 function importa(personal, dir, { adrese: aleLui, categorii = {}, fara = [], fire = q.DIM_CALUP, samanta = 'voce' } = {}) {
   const r = citesteFolder(dir, { adrese: aleLui, categorii, fara });
   const bune = r.texte.filter((t) => !t.rezerva);
@@ -195,6 +205,9 @@ function importa(personal, dir, { adrese: aleLui, categorii = {}, fara = [], fir
   const peCategorii = {};
   for (const t of corpus) (peCategorii[t.categorie] ||= []).push(t.text);
   const amprenta = Object.fromEntries(Object.entries(peCategorii).map(([c, tx]) => [c, q.amprenta(tx)]));
+  // Cât imită asistentul din forma omului, pe categorii (din v1, `rataImitata`): greșelile mici de 10 ori mai rar,
+  // diacriticele lăsate de 5 ori mai rar; zero unde omul scrie curat. Spus și în cuvinte, ca asistentul să-l poată urma.
+  const imitare = Object.fromEntries(Object.entries(amprenta).map(([c, a]) => [c, cumImita(q.rataImitata(a))]));
   const rezerve = {};
   for (const t of r.texte.filter((x) => x.rezerva)) rezerve[t.rezerva] = (rezerve[t.rezerva] || 0) + 1;
   // Cifrele, în profil (`cifre.yaml`): câte emailuri ale omului s-au citit, pe ani, și vocea măsurată pe corpus (fără
@@ -210,7 +223,7 @@ function importa(personal, dir, { adrese: aleLui, categorii = {}, fara = [], fir
   }, { inlocuieste: ['voce', 'emailuri.citite_pe_ani'] });
   return {
     mesaje: r.mesaje, nu_se_citesc: r.sarite, primite: r.primite, ale_lui: r.texte.length, rezerve, corpus: corpus.length,
-    fire: fir.length, fire_pentru_test: pentruTest.size, amprenta, stilometrie: stilometria, parole: r.parole,
+    fire: fir.length, fire_pentru_test: pentruTest.size, amprenta, imitare, stilometrie: stilometria, parole: r.parole,
     fisiere: { corpus: path.join(v, 'corpus.md'), fire: path.join(v, 'quiz', 'fire.json'), cifre: path.join(personal, cale.cifre()) },
   };
 }
@@ -228,4 +241,4 @@ function sterge(personal) {
   return era;
 }
 
-module.exports = { parseazaEmail, corpPropriu, citesteFolder, categoria, importa, sterge, dirVoce, numeleOmului };
+module.exports = { parseazaEmail, corpPropriu, citesteFolder, categoria, importa, sterge, dirVoce, numeleOmului, cumImita };
