@@ -1569,6 +1569,6 @@ Nivelul 1 e „complet” când toți pașii fără „dacă vrea” sunt făcu�
 
 1. **Construit**: piesele există și testele trec.
 2. **Probat pe fictiv**: scenariile nivelului (§17), pe oameni inventați, de sesiuni.
-3. **Trecut de Liviu**: Liviu instalează nivelul după ghid, pe un calculator sau un utilizator de Windows fără founderOS. Fiecare întrebare pe care trebuie să o pună e un defect al ghidului sau al verificării și se repară acolo.
+3. **Trecut de Liviu**: Liviu instalează nivelul după ghid, pe un calculator sau un utilizator de Windows fără founderOS. Proba se poate face cu contul lui Claude: conectorii țin de cont, așa că îi dezleagă pe toți înainte și îi leagă la loc cu asistentul (20 nov.); neprobată rămâne atunci doar prima intrare a unui cont nou, care se vede la primul client. Fiecare întrebare pe care trebuie să o pună e un defect al ghidului sau al verificării și se repară acolo.
 
 [om-nou.md](om-nou.md) rămâne ghidul omului care intră într-o organizație; partea lui de început trimite la ghidul nivelului 1.

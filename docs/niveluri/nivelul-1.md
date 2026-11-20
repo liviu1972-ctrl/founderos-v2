@@ -77,7 +77,9 @@ Omul scanează codul QR cu telefonul, din WhatsApp, la „Dispozitive asociate�
 
 Pentru o probă fără un calculator gol, pe un calculator care are deja founderOS. Partea aceasta se citește singură, de la primul pas la ultimul: nu trimite la pașii de mai sus. Programul se pune în `C:\founderos-ana`, ca să nu se amestece cu `C:\founderos` al celuilalt utilizator.
 
-Ai la îndemână: un cont Claude cu abonament, un cont GitHub care are acces la repo-ul programului și un cont Google de probă (emailul și calendarul pe care le va citi asistentul).
+Proba se face cu contul tău Claude, fără un al doilea abonament. Conectorii țin de cont, nu de calculator, așa că la pasul 9 îi dezlegi pe toți și îi legi la loc cu asistentul, cum s-ar lega la un client. Asistentul îți va citi emailul și calendarul adevărate; ce notează rămâne în `C:\founderos-ana`, pe care îl ștergi la sfârșit.
+
+Ai la îndemână: contul tău Claude, contul GitHub care are acces la repo-ul programului și contul Google cu emailul și calendarul.
 
 1. **Faci un utilizator nou de Windows.** Setări, Conturi, „Alți utilizatori”, „Adăugați un cont”, „Nu am informațiile de conectare ale acestei persoane”, „Adăugați un utilizator fără cont Microsoft”. Îi dai un nume (`ana`) și o parolă. Apoi: meniul Start, poza contului, „Deconectare”, și intri cu utilizatorul nou. Prima intrare durează un minut-două.
 
@@ -130,25 +132,30 @@ Ai la îndemână: un cont Claude cu abonament, un cont GitHub care are acces la
    - „Repository not found” sau „Permission denied”: contul GitHub cu care ai intrat nu are acces la repo. Intri cu cel care are și rulezi din nou comanda.
    - „destination path already exists”: programul e deja acolo; treci la pasul 8.
 
-8. **Rulezi comanda de instalare.** Pui numele omului de probă, emailul contului Google de probă și numele asistentului:
+8. **Rulezi comanda de instalare.** Pui numele omului de probă, adresa ta de Google și numele asistentului:
 
    ```
-   node C:\founderos-ana\program\instaleaza.js --nume "Ana Pop" --email <adresa de probă> --asistent "Ada"
+   node C:\founderos-ana\program\instaleaza.js --nume "Ana Pop" --email <adresa ta de Google> --asistent "Ada"
    ```
 
    Comanda verifică Node, Git și comanda Claude Code, pune identitatea Git, face locul personal în `C:\founderos-ana\personal`, cu asistentul Ada, pune ceasul pentru acest utilizator și arată lista nivelului 1: rândurile cu `[x]` sunt făcute, cele cu `[ ]` rămân. Ultimul paragraf, „Ce faci acum”, e primul pas rămas, scris întreg.
    - Dacă scrie ce lipsește, faci ce scrie acolo și rulezi din nou comanda. Rulată a doua oară, nu strică nimic: sare peste ce e făcut.
    - Dacă scrie că folderul „există și nu e gol”: în `C:\founderos-ana\personal` e altceva decât un loc founderOS. Îl muți în altă parte și rulezi din nou.
 
-9. **Deschizi locul personal.** În aplicația Claude, fila Code, alegi folderul `C:\founderos-ana\personal`, modul „Auto”, și scrii:
+9. **Dezlegi conectorii din contul Claude.** În aplicația Claude: numele tău din colțul de jos, „Settings”, „Connectors”. La Gmail, Google Calendar și Google Drive apeși pe rând meniul din dreapta și „Disconnect”. La sfârșit niciunul dintre cele trei nu mai apare ca legat.
+   - Cât sunt dezlegați, lipsesc din toate sesiunile contului, și la celălalt utilizator de Windows.
+   - WhatsApp nu e aici: se leagă pe fiecare loc în parte, deci locul de probă nu îl are.
+   - Dacă meniurile se numesc altfel decât scrie aici, notează cum se numesc.
 
-   ```
-   Ada, hai să facem onboardingul
-   ```
+10. **Deschizi locul personal.** În aplicația Claude, fila Code, alegi folderul `C:\founderos-ana\personal`, modul „Auto”, și scrii:
 
-10. **Mergi după Ada.** Ea citește lista și te duce prin ce a rămas: emailul și calendarul legate (cu contul Google de probă), ceasul programat în aplicație, onboardingul, alegerea a ce face singură. La fiecare pas îți spune ce ai de făcut; când nu e limpede, o întrebi pe ea, nu ghidul.
+    ```
+    Ada, hai să facem onboardingul
+    ```
 
-11. **Vezi lista oricând.** În PowerShell:
+11. **Mergi după Ada.** Ea citește lista și te duce prin ce a rămas: emailul, calendarul și Drive legate la loc, ceasul programat în aplicație, onboardingul, alegerea a ce face singură. La fiecare pas îți spune ce ai de făcut; când nu e limpede, o întrebi pe ea, nu ghidul. Un conector abia legat se vede într-o sesiune nouă: când Ada ți-o cere, deschizi una și îi scrii din nou.
+
+12. **Vezi lista oricând.** În PowerShell:
 
     ```
     node C:\founderos-ana\program\instaleaza.js stare
@@ -156,7 +163,7 @@ Ai la îndemână: un cont Claude cu abonament, un cont GitHub care are acces la
 
     Aceeași listă o vezi pe Pagina omului, la placa „Instalarea”.
 
-12. **WhatsApp, doar dacă vrei să-l probezi.** Se leagă un număr adevărat, deci asistentul îi va citi mesajele. În PowerShell:
+13. **Legi WhatsApp.** Se leagă numărul tău, deci asistentul îi va citi mesajele. În PowerShell:
 
     ```
     node C:\founderos-ana\program\conector.js instaleaza whatsapp --loc C:\founderos-ana\personal
@@ -164,13 +171,13 @@ Ai la îndemână: un cont Claude cu abonament, un cont GitHub care are acces la
 
     Scanezi codul QR cu telefonul, din WhatsApp, la „Dispozitive asociate”.
 
-13. **A doua zi dimineață** intri iar cu utilizatorul de probă și deschizi aplicația Claude: ceasul merge doar cât e deschisă. După prima rulare a procesului ales, ultimul rând din listă primește `[x]` și nivelul e complet: toate rândurile fără „dacă vrei” sunt bifate.
+14. **A doua zi dimineață** intri iar cu utilizatorul de probă și deschizi aplicația Claude: ceasul merge doar cât e deschisă. După prima rulare a procesului ales, ultimul rând din listă primește `[x]` și nivelul e complet: toate rândurile fără „dacă vrei” sunt bifate.
 
 Ceasul celuilalt utilizator nu se atinge: fiecare îl are pe al lui, cu aplicația lui deschisă.
 
 Pe parcurs notezi numărul pasului și ce ai văzut pe ecran oriunde ceva nu e limpede sau nu merge.
 
-Când proba s-a încheiat, utilizatorul de probă se șterge din Setări, Conturi, „Alți utilizatori”, iar folderul `C:\founderos-ana`, din Explorer.
+Când proba s-a încheiat, conectorii rămân legați la contul tău, cum i-a legat proba; utilizatorul de probă se șterge din Setări, Conturi, „Alți utilizatori”, iar folderul `C:\founderos-ana`, din Explorer.
 
 ## Probat
 
