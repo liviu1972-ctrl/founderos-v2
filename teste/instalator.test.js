@@ -32,19 +32,63 @@ test('vocea asistentului: cea cerută ajunge în fișă, curățată; fără ea,
   } finally { fs.rmSync(baza, { recursive: true, force: true }); }
 });
 
-test('instalatorul: scriptul e UTF-8 cu BOM, ca Windows PowerShell 5.1 să citească diacriticele', () => {
-  assert.deepStrictEqual([...ps1.subarray(0, 3)], [0xef, 0xbb, 0xbf]);
+// Programul de instalare pentru Slack (pachetul opțional, în spațiul personal), alături de cel al nivelului 1.
+const ps1Slack = fs.readFileSync(path.join(DIR, 'instaleaza-slack.ps1'));
+const textSlack = ps1Slack.toString('utf8');
+const cmdSlack = fs.readFileSync(path.join(DIR, 'instaleaza-slack.cmd'), 'utf8');
+const SCRIPTURI = [['instaleaza-founderos', ps1, text, cmd], ['instaleaza-slack', ps1Slack, textSlack, cmdSlack]];
+const fara = (t) => t.split(/\r?\n/).filter((r) => !r.trim().startsWith('#')).join('\n');
+
+test('instalatorul: scripturile sunt UTF-8 cu BOM, ca Windows PowerShell 5.1 să citească diacriticele', () => {
+  for (const [nume, octeti] of SCRIPTURI) assert.deepStrictEqual([...octeti.subarray(0, 3)], [0xef, 0xbb, 0xbf], nume);
   assert.match(text, /aplicația Claude/);
 });
 
 test('instalatorul: fără operatorii care lipsesc din Windows PowerShell 5.1', () => {
-  const cod = text.split(/\r?\n/).filter((r) => !r.trim().startsWith('#')).join('\n');
-  assert.doesNotMatch(cod, /&&|\|\||\?\?|\?\./);
+  for (const [nume, , t] of SCRIPTURI) assert.doesNotMatch(fara(t), /&&|\|\||\?\?|\?\./, nume);
 });
 
-test('instalatorul: lansatorul pornește scriptul de alături, ocolind oprirea scripturilor doar pentru el', () => {
-  assert.match(cmd, /-ExecutionPolicy Bypass -File "%~dp0instaleaza-founderos\.ps1"/);
-  assert.doesNotMatch(cmd, /[^\x00-\x7f]/, 'lansatorul rămâne ASCII: cmd.exe nu citește UTF-8');
+// PowerShell ia „ ” “ drept ghilimele drepte: într-un text între "…" ele închid textul și restul rândului se pierde (văzut
+// la proba din 21 nov.: „2. În fila ” și atât). Textele cu ghilimele românești stau între '…', cu -f pentru valori.
+test('instalatorul: ghilimelele românești nu stau în texte între ghilimele drepte', () => {
+  for (const [nume, , t] of SCRIPTURI) {
+    for (const rand of fara(t).split('\n')) assert.doesNotMatch(rand, /"[^"']*[„”“][^"']*"/, `${nume}: ${rand.trim()}`);
+  }
+});
+
+test('instalatorul: lansatoarele pornesc scriptul de alături, ocolind oprirea scripturilor doar pentru el, cu argumentele date', () => {
+  for (const [nume, , , c] of SCRIPTURI) {
+    assert.match(c, new RegExp(`-ExecutionPolicy Bypass -File "%~dp0${nume}\\.ps1" %\\*`), nume);
+    assert.doesNotMatch(c, /[^\x00-\x7f]/, `${nume}: lansatorul rămâne ASCII: cmd.exe nu citește UTF-8`);
+  }
+});
+
+test('instalatorul: -DoarVerifica și -Radacina, în ambele scripturi', () => {
+  for (const [nume, , t] of SCRIPTURI) {
+    assert.match(t, /\[switch\]\$DoarVerifica/, nume);
+    assert.match(t, /\[string\]\$Radacina = 'C:\\founderos'/, nume);
+  }
+});
+
+// Comanda Claude Code poate fi instalată fără ca folderul ei să fie în calea Windows (21 nov.): scriptul o caută întâi
+// ca fișier și nu descarcă instalatorul a doua oară.
+test('instalatorul: caută .local\\bin\\claude.exe înainte de a descărca instalatorul comenzii Claude Code', () => {
+  assert.match(text, /\$CLAUDE_DIR = Join-Path \$env:USERPROFILE '\.local\\bin'/);
+  assert.match(text, /\$CLAUDE_EXE = Join-Path \$CLAUDE_DIR 'claude\.exe'/);
+  const cauta = text.indexOf('if (Test-Path $CLAUDE_EXE)');
+  const descarca = text.indexOf("Invoke-RestMethod 'https://claude.ai/install.ps1'");
+  assert.ok(cauta > 0 && descarca > cauta, 'căutarea fișierului vine înaintea descărcării');
+  assert.match(text, /function Pune-Claude-In-Cale/);
+});
+
+test('instalatorul Slack: locul pachetelor de pe GitHub, comenzile pachetului, cheile neafișate', () => {
+  assert.ok(textSlack.includes("$REPO_PACHETE = 'https://github.com/liviu1972-ctrl/founderos-pachete.git'"));
+  assert.match(textSlack, /git clone \$REPO_PACHETE \$PACHETE/);
+  assert.match(textSlack, /git -C \$PACHETE pull --tags/);
+  assert.match(textSlack, /'instaleaza', 'slack', '--loc', \$PERSONAL/);
+  for (const c of ["'manifest'", "'leaga'", "'usa', 'porneste', 'slack'", "'usa', 'stare', 'slack'"]) assert.ok(textSlack.includes(c), c);
+  assert.doesNotMatch(fara(textSlack), /Get-Content|Write-Host \$r\b/, '.env nu se afișează');
+  assert.ok(text.includes('instaleaza-slack.cmd'), 'programul nivelului 1 spune de Slack la sfârșit');
 });
 
 test('instalatorul: aceeași adresă a programului și aceeași comandă de instalare ca în ghid', () => {

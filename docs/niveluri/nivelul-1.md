@@ -17,16 +17,19 @@ Tot înainte de vizită: ai aflat că emailul și calendarul omului sunt la Goog
 
 ## Scurtătura, pe Windows 11: programul de instalare
 
-Pașii 2–7 de mai jos îi face și un program de instalare, pe care îl duci tu pe calculatorul omului (stick sau email): folderul `instalare` din program, cu cele două fișiere ale lui, `instaleaza-founderos.cmd` și `instaleaza-founderos.ps1`.
+Pașii 2–7 de mai jos îi face și un program de instalare, pe care îl duci tu pe calculatorul omului (stick sau email): folderul `instalare` din program, cu fișierele lui, `instaleaza-founderos.cmd` și `instaleaza-founderos.ps1` (nivelul 1), `instaleaza-slack.cmd` și `instaleaza-slack.ps1` (Slack, opțional).
 
 1. Copiezi folderul `instalare` pe calculatorul omului, de exemplu pe Desktop.
-2. Dublu clic pe `instaleaza-founderos.cmd`. Dacă Windows arată „Windows protected your PC”, apeși „More info”, apoi „Run anyway”.
-3. Programul instalează Git, Node.js, aplicația Claude și comanda Claude Code. Ce e deja instalat nu atinge și îți scrie versiunea găsită; aduce la zi doar un Git mai vechi de 2.40 sau un Node.js mai vechi de 22, și îți spune înainte. Când Windows întreabă dacă îngădui schimbări, apeși „Da”.
-4. La „programul founderOS” se deschide o fereastră GitHub: omul intră cu contul lui și apasă „Authorize”.
-5. Programul întreabă numele omului, adresa lui Google, numele asistentului și cum să vorbească asistentul (Enter, dacă lași întrebarea pentru onboarding), apoi face locul personal și arată lista nivelului 1.
-6. Continui de la pasul 8 de mai jos (WhatsApp, dacă omul îl vrea), apoi pasul 9.
+2. Dacă vrei să vezi întâi ce ar face, fără să instaleze ceva: deschizi Terminal în folderul `instalare` și rulezi `.\instaleaza-founderos.cmd -DoarVerifica`. Programul spune, pas cu pas, ce a găsit (cu versiunea) și ce ar face; nu instalează, nu aduce și nu schimbă nimic.
+3. Dublu clic pe `instaleaza-founderos.cmd`. Dacă Windows arată „Windows protected your PC”, apeși „More info”, apoi „Run anyway”.
+4. Programul instalează Git, Node.js, aplicația Claude și comanda Claude Code. Ce e deja instalat nu atinge și îți scrie versiunea găsită; aduce la zi doar un Git mai vechi de 2.40 sau un Node.js mai vechi de 22, și îți spune înainte. Comanda Claude Code o caută întâi în `%USERPROFILE%\.local\bin\claude.exe`: găsită acolo, nu o descarcă din nou, doar îi pune folderul în calea Windows a omului. Când Windows întreabă dacă îngădui schimbări, apeși „Da”.
+5. La „programul founderOS” se deschide o fereastră GitHub: omul intră cu contul lui și apasă „Authorize”.
+6. Programul întreabă numele omului, adresa lui Google, numele asistentului și cum să vorbească asistentul (Enter, dacă lași întrebarea pentru onboarding), apoi face locul personal și arată lista nivelului 1.
+7. Continui de la pasul 8 de mai jos (WhatsApp, dacă omul îl vrea), apoi pasul 9.
 
 Dacă programul se oprește, scrie ce lipsește și ce ai de făcut; pornit din nou, sare peste ce e făcut. Dacă nu merge deloc (un Windows 10 vechi, un calculator cu restricții), faci pașii de mână, de mai jos.
+
+Slack (opțional), după ce omul a deschis locul personal în aplicația Claude: dublu clic pe `instaleaza-slack.cmd` (și el are `-DoarVerifica`). Programul verifică nivelul 1, aduce locul pachetelor de pe GitHub în `<rădăcina>\organizatii\pachete` (sau îl aduce la zi), instalează pachetul `slack` în locul personal, întreabă rolul agentului (implicit `personal-asistent`) și id-ul lui scurt (propune numele asistentului), scrie manifestul aplicației și îl deschide în Notepad, spune pașii din Slack („Create app”, „From a manifest”, „Install to Workspace”, cele două chei), pregătește în `personal\.env` cele două rânduri goale și îl deschide în Notepad, așteaptă ca omul să lipească cheile, apoi leagă aplicația, pornește ușa și arată starea ei. La sfârșit întreabă dacă mai legi un agent personal (coach-ul, `personal-coach`). Cheile nu apar pe ecran; programul verifică doar că rândurile nu mai sunt goale.
 
 ## Pașii
 
