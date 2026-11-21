@@ -19,7 +19,7 @@ Tot înainte de vizită: ai aflat că emailul și calendarul omului sunt la Goog
 
 1. **Deschizi PowerShell.** Apeși tasta Windows, scrii `PowerShell` și apeși Enter. Se deschide o fereastră albastră sau neagră, cu un rând care începe cu `PS C:\Users\...>`. Toate comenzile de mai jos se scriu acolo, câte una, urmate de Enter.
 
-2. **Instalezi Git.** Din browser, git-scm.com, „Download for Windows”, apoi rulezi fișierul descărcat și apeși „Next” la fiecare pas, cu opțiunile implicite, apoi „Install” și „Finish”.
+2. **Instalezi Git.** Din browser, git-scm.com, „Download for Windows”, apoi rulezi fișierul descărcat și apeși „Next” la fiecare pas, cu opțiunile implicite, apoi „Install” și „Finish”. O singură alegere schimbi: la pasul „Choosing the default editor used by Git”, din listă alegi „Use Notepad as Git's default editor” în loc de Vim. Dacă Git deschide vreodată un text de scris, îl deschide în Notepad, nu într-un editor din care omul nu știe să iasă.
    - Închizi PowerShell și îl deschizi din nou (pasul 1), apoi scrii `git --version`. Vezi `git version 2.…`.
    - Dacă scrie că `git` nu e recunoscut: repornești calculatorul și încerci din nou; dacă tot nu, reinstalezi Git.
 
