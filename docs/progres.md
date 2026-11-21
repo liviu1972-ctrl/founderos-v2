@@ -579,6 +579,23 @@ Tot ce se poate face doar cu Liviu. Hotărârea lui (11 nov.): ce cere al doilea
 - [ ] 👤 Liviu deschide interfața de bază pe un loc al lui (pașii din raportul 17)
 - [ ] S17: un om netehnic dă un task unui rol din interfață
 
+### Telefonul: calea platformei și pachetul opțional Slack (21 nov.; §19, 73)
+
+Arhitectura: [arhitectura-slack.md](arhitectura-slack.md). Nu se construiește până nu trec probele; primele două o pot schimba.
+
+- [x] Arhitectura, verificată de două ori și rescrisă ca pachet opțional; cele opt alegeri, confirmate de Liviu (21 nov.); macheta `lucru/machete/k-slack.html`
+- [x] Proba 1, în parte (21 nov.): accesul de la distanță la sesiuni, din aplicația Claude de pe telefon, cu desktopul pornit. Liviu îl folosește deja: a scris arhitectului de pe telefon, în discuția deschisă la desktop, și a răspuns la o fereastră cu variante; acordul la o acțiune îl dă de pe telefon (spus de el, din folosire). Cei zece pași scriși întâi aici au fost scoși: nu era nevoie de ei.
+- [x] Restul probei 1 (21 nov.): Liviu a încercat să pornească de pe telefon o discuție nouă pe desktop și n-a reușit. Hotărârea lui: nu e o problemă mare, ajunge o discuție lăsată deschisă la desktop. Calea de bază e deci „o discuție deschisă cu asistenta, continuată de pe telefon”. Comanda `claude remote-control`, care după documentație ar primi discuții noi, rămâne neîncercată și nu se cere.
+- [x] Probele tehnice, în sesiunea de execuție (raportul 54a, 21 nov.): conectorii de cont într-o sesiune pornită din afara aplicației, țin (18 din 18); o reluare, 3–4 secunde, o singură transcriere; unealta de acord ține la 1, 10 și 30 de minute; termenii Anthropic: cererile altor oameni pe contul unui om, interzise în scris; testele Slack din v1 trec. Hotărârile lui Liviu după probe (21 nov.): totul pe abonamentul Claude Team, niciodată pe cheie de API; în spațiul organizației fiecare om are ușa lui și lucrează pe calculatorul și din abonamentul lui, ca în chat (arhitectura, rescrisă a treia oară în această formă); salvările unui fir se strâng (punctele 9, 13 și 19)
+- [x] Defect găsit de probă, în program, reparat (21 nov., raportul 55a): la o propunere reluată, costul cumulat al sesiunii se scria ca preț al apăsării, deci raportul lunar număra de mai multe ori același cost. Acum o apăsare plătește doar pasul ei (`costulPasului`), iar cumulatul stă în `propunere.json`. Pe viu, pe fictiv, cu repornirea serverului la mijloc: 0,0069 / 0,0029 / 0,0016 $, luna 0,0114 $ (înainte ar fi ieșit 0,0281 $). Hotărârile arhitectului: o propunere începută înainte de reparație are un pas „fără cost”, apoi merge corect; raportul lunar rămâne cu două zecimale
+- [ ] Proba 5: ce vede omul când apasă un buton cu ușa oprită (cere o aplicație Slack adevărată; la construcție)
+- [ ] Arhitectura intră în §7, §10, §11 și §17
+- [ ] În program: discuția de la distanță (lărgirea lui `nucleu/sesiune-interfata.js`) și contractul operațiilor pregătite, cu locul lor pe Pagina omului (S84)
+- [ ] Pachetul `slack` în locul pachetelor: ușa, serverul, manifestele, legarea, pornirea la logare, salvările strânse; testele v1 preluate
+- [ ] Spațiul personal, pe fictiv (S72–S75, S83, S86, S87)
+- [ ] Spațiul organizației, pe fictiv, cu doi oameni pe două calculatoare de probă (S76–S82, S85)
+- [ ] 👤 Spațiul personal al lui Liviu, pe viu
+
 ## F7. Mai mulți oameni și încheierea
 
 - [x] Ghidul scurt de instalare pentru un om nou (12 nov., [om-nou.md](om-nou.md); vezi lista 1)
