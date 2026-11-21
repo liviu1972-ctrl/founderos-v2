@@ -163,7 +163,7 @@ Puține mesaje, fiecare cu ceva de făcut. Ușa nu are o evidență a ei: recite
 - Fiecare fir e o sesiune Claude Code obișnuită, pornită în folderul locului și reluată la fiecare răspuns. Transcrierea e cea nativă, deci conversia și arhiva din §9 o iau ca pe oricare, cu responsabilul în cap și cu „din Slack”.
 - Ușa ține doar legătura fir–sesiune. v1 punea istoria în prompt la fiecare pas, dintr-o bază proprie; aici nu mai e nevoie.
 - **Salvările unui fir se strâng** (hotărârea lui Liviu, 21 nov., după proba B: cu hook-urile de azi, fiecare răspuns ar lăsa un commit și o trimitere la GitHub, adică zeci pe zi dintr-o discuție simplă). Regula:
-  - **Conversația** se salvează o dată pe fir, nu la fiecare răspuns: când firul a tăcut 15 minute, și la oprirea ușii. Între timp, transcrierea se ține la zi doar pe disc. Un fir de zece mesaje lasă un commit, nu zece.
+  - **Conversația** se salvează o dată pe fir, nu la fiecare răspuns: când locul a tăcut 15 minute (niciun fir al lui nu mai mișcă), și la oprirea ușii; un commit acoperă toate firele locului. (La construcție, liniștea ținută pe fir lua în commitul firului tăcut și conversația celui care încă vorbea.) Între timp, transcrierea se ține la zi doar pe disc. Un fir de zece mesaje lasă un commit, nu zece.
   - **Munca** (un task, o observație, un fișier al unui caz) se salvează și pleacă la GitHub imediat, la sfârșitul răspunsului care a făcut-o, ca s-o vadă colegii. Un răspuns care doar a vorbit nu trimite nimic.
   - Ușa pornește sesiunile cu un semn pentru hook-ul de sfârșit (fără hook nou): hook-ul copiază transcrierea, dar lasă salvarea ei pe seama ușii. Sesiunile din chat și din pagină rămân cum sunt.
   - Perechea din v1 (`hooks/sync.js`) se citește înainte de construcție.
