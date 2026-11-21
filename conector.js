@@ -15,6 +15,12 @@
 //                           și declarația contului de serviciu din loc.yaml al organizației
 //   porneste <folder>       lansatorul serverului unui conector propriu: îi dă doar cheile lui, din `.env` al locului
 //                           personal; îl pornește aplicația, nu omul
+//   usa porneste [<id>] [--la-logare] | opreste [<id>] | stare [--json]
+//                           ușa unui conector propriu (`usa:` în pachet.yaml, §10): procesul care stă pornit și ascultă un
+//                           serviciu (Slack); fără id, toate ușile instalate; pornește ascunsă, cu jurnalul în profilul omului
+//   usa la-logare instaleaza | scoate | stare
+//                           scurtătura din folderul Startup care pornește ușile la logarea în Windows, fără fereastră
+//   usa ruleaza <folder>    procesul ușii (îl pornește `usa porneste`, nu omul)
 //
 // Locul e folderul curent sau `--loc <cale>`; locul personal e cel de lângă el (§5).
 
@@ -22,6 +28,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawn, spawnSync } = require('child_process');
 const C = require('./nucleu/conectori');
+const U = require('./nucleu/usa');
 const { locPersonal, radacina } = require('./nucleu/structura');
 const { citesteRoluri } = require('./nucleu/harta');
 const { omulDeAici } = require('./nucleu/om');
@@ -54,12 +61,16 @@ const claude = (...args) => {
 function stare(loc, personal, json) {
   const config = C.configClaude();
   const pachete = C.toate(personal);
-  const randuri = pachete.map((p) => ({ id: p.id, nume: p.nume, forma: p.forma, capacitati: p.capacitati, conectat: C.conectat(p, config), instalare: path.join(p.dir, 'instalare.md') }));
+  // ușa (§10, S86): dacă merge și de când
+  const randuri = pachete.map((p) => ({ id: p.id, nume: p.nume, forma: p.forma, capacitati: p.capacitati, conectat: C.conectat(p, config), instalare: path.join(p.dir, 'instalare.md'), ...(p.usa && p.instalat ? { usa: U.stare(p) } : {}) }));
   const esteLoc = fs.existsSync(path.join(loc, 'loc.yaml'));
   const cunoscute = C.cunoscute(personal);
   const lipsa = esteLoc ? C.capacitatiLipsa(citesteRoluri(loc).filter((r) => !r.pregatit), cunoscute, config) : [];
   if (json) { console.log(JSON.stringify({ conectori: randuri, lipsa }, null, 1)); return 0; }
-  for (const r of randuri) console.log(`${r.conectat ? 'conectat' : 'lipsește'}  ${r.id} (${r.nume}, ${r.forma}): ${r.capacitati.join(', ')}`);
+  for (const r of randuri) {
+    console.log(`${r.conectat ? 'conectat' : 'lipsește'}  ${r.id} (${r.nume}, ${r.forma}): ${r.capacitati.join(', ')}`);
+    if (r.usa) console.log(`          ${U.randStare(r.usa)}`);
+  }
   if (esteLoc) {
     if (!lipsa.length) console.log('\nRolurile locului au toate capacitățile cerute.');
     for (const x of lipsa) {
@@ -72,6 +83,43 @@ function stare(loc, personal, json) {
     }
   }
   return 0;
+}
+
+// Ușile (§10): pornirea, oprirea, starea și pornirea la logare. Comenzile asincrone întorc o promisiune.
+function usa(a, personal) {
+  const [, ce, x] = a._;
+  if (ce === 'ruleaza') {
+    U.ruleaza(path.resolve(x || '')).catch((e) => { console.error(e.message); process.exit(1); });
+    return null;
+  }
+  if (ce === 'la-logare') {
+    const L = require('./nucleu/pornire-la-logare');
+    const s = x === 'instaleaza' ? L.instaleaza(PROGRAM) : x === 'scoate' ? L.scoate(PROGRAM) : L.stare(PROGRAM);
+    console.log(s.exista ? `Ușile pornesc la logarea în Windows, fără fereastră (${s.scurtatura}).` : 'Ușile nu pornesc la logare; le pornește `node conector.js usa la-logare instaleaza`, rulat în Terminal.');
+    return 0;
+  }
+  const toate = U.cuUsa(personal);
+  const alese = x ? toate.filter((p) => p.id === x) : toate;
+  if (x && !alese.length) throw new Error(`Conectorul „${x}” nu e instalat la acest om sau nu are ușă.`);
+  if (ce === 'stare') {
+    const s = alese.map((p) => U.stare(p));
+    if (a.json) console.log(JSON.stringify(s, null, 1));
+    else if (!s.length) console.log('Niciun conector instalat nu are ușă.');
+    else for (const y of s) console.log(`${y.nume}: ${U.randStare(y)}.`);
+    return 0;
+  }
+  if (ce === 'porneste' || ce === 'opreste') {
+    (async () => {
+      for (const p of alese) {
+        const s = ce === 'porneste' ? await U.porneste(p.dir) : await U.opreste(p.dir);
+        if (!a['la-logare'] || !s.merge) console.log(`${p.nume}: ${s.deja ? (s.merge ? 'ușa mergea deja; ' : 'ușa era deja oprită; ') : ''}${U.randStare(s)}.${s.nepornita ? ` Jurnalul ei: ${U.caiUsa(p.id).jurnal}.` : ''}`);
+      }
+      if (!alese.length && !a['la-logare']) console.log('Niciun conector instalat nu are ușă.');
+      process.exit(0);
+    })().catch((e) => { console.error(e.message); process.exit(1); });
+    return null;
+  }
+  throw new Error('Folosire: node conector.js usa porneste [<id>] | opreste [<id>] | stare | la-logare instaleaza|scoate|stare');
 }
 
 function main() {
@@ -89,6 +137,7 @@ function main() {
     return null;
   }
   if (comanda === 'stare') return stare(loc, personal, a.json);
+  if (comanda === 'usa') return usa(a, personal);
   if (comanda === 'instaleaza') {
     if (!x) throw new Error('Folosire: node conector.js instaleaza <id> [--sursa <locul pachetelor>]');
     const sursa = path.resolve(a.sursa || path.join(radacina(fs.existsSync(path.join(loc, 'loc.yaml')) ? loc : path.join(loc, 'x')), 'organizatii', 'pachete'));
@@ -121,6 +170,8 @@ function main() {
     const dir = path.join(personal, 'conectori', x);
     if (!fs.existsSync(path.join(dir, 'pachet.yaml'))) throw new Error(`Conectorul „${x}” nu e instalat la acest om.`);
     const p = C.citeste(dir);
+    // S84: un conector cu ușă se scoate fără să lase o ușă pornită fără pachet
+    if (p.usa && U.stare(p).merge) spawnSync(process.execPath, [__filename, 'usa', 'opreste', p.id, '--loc', personal], { stdio: 'inherit', windowsHide: true });
     if (p.forma === 'propriu' && !a['fara-inregistrare']) { try { claude('mcp', 'remove', '--scope', 'user', p.server); } catch { /* nu era înregistrat */ } }
     fs.rmSync(dir, { recursive: true, force: true });
     console.log(`Conectorul „${x}” a plecat din locul personal${p.forma === 'propriu' ? ' și din aplicație' : ''}. Cheile din .env rămân: le șterge omul, dacă vrea.`);

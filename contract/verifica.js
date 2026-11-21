@@ -22,8 +22,12 @@
 // 1.10 (21 nov., afișarea): tema, mărimea textului și rândurile, ale calculatorului, aceleași în toate interfețele;
 // citirea `GET /server/afisare` și scrierea `POST /server/afisare` (`AFISARE`); foaia și scriptul puse de server în
 // fiecare pagină. Treptele vin în răspuns (din `nucleu/afisare.js`); aici doar forma. Instantaneul nu se schimbă.
-// Adăugirile de nivel 2 din lista §13 vin în contractul următor (1.11).
-const VERSIUNE = '1.10';
+// 1.11 (21 nov., operațiile pregătite; §10, §11, §13; §19, 73): în instantaneul locului personal, `operatiiPregatite`,
+// operațiile conectorilor proprii ai omului care așteaptă acordul lui, fiecare cu blocul de prezentare și amprenta
+// (`OPERATIE_PREGATITA`); în celelalte locuri, null. Operațiile `operatie.executa` (o singură dată, legată de bloc prin
+// amprentă) și `operatie.anuleaza`, care nu întorc un element, ci operația (`faraElement`).
+// Adăugirile de nivel 2 din lista §13 vin în contractul următor (1.12; până pe 21 nov. se numea 1.11).
+const VERSIUNE = '1.11';
 const APLICATII_OM = ['founderos', 'zona-de-lucru'];
 // O interfață făcută pentru 1.x merge pe orice 1.y cu y ≥ x: o zecimală e o adăugire (README, „Schimbarea
 // contractului”). Altă cifră mare, sau o zecimală mai mare decât a programului, o oprește.
@@ -178,6 +182,11 @@ const AFISARE = { contract: 's', alese: 'o', trepte: 'o', pornire: 'o' };
 const ALEGERI_AFISARE = ['tema', 'marime', 'randuri'];
 // 1.8: verificarea instalării nivelului, în locul personal (§22); nivelul locului (§13)
 const INSTALARE = { nivel: 'n', complet: 'b', pasi: { l: 'pasInstalare' } };
+// 1.11: o operație pregătită a unui conector propriu al omului; `prezentare` e blocul arătat omului întocmai (text
+// simplu, pe rânduri), `amprenta` îl leagă de operație: executarea cere amprenta văzută.
+const OPERATIE_PREGATITA = { conector: 's', id: 's', amprenta: 's', prezentare: 's', creata: 's?', expira: 's?' };
+// Răspunsul lui `operatie.executa` și `operatie.anuleaza`, la `operatie`.
+const OPERATIE_FACUTA = { conector: 's', id: 's', stare: ['executata', 'anulata'], deja: 'b' };
 const NIVEL = { numar: 'n', nume: 's' };
 
 // 1.2: o rulare autonomă a unui agent, din `memorie/rulari/` (cele mai noi întâi)
@@ -287,6 +296,9 @@ const OPERATII = {
   'strategie.modifica': { descriere: 'Schimbă titlul sau descrierea unei strategii.', tip: 'strategie', cere: { id: 's', versiune: 'n' }, poate: { titlu: 's', descriere: 's' } },
   'etapa.adauga': { descriere: 'Adaugă o etapă la sfârșitul etapelor unui proiect; „versiune” e a proiectului.', tip: 'etapa', cere: { proiect: 's', titlu: 's' }, poate: { id: 's', versiune: 'n' } },
   'etapa.modifica': { descriere: 'Schimbă titlul unei etape sau locul ei în ordine (1 = prima); „versiune” e a proiectului.', tip: 'etapa', cere: { id: 's', versiune: 'n' }, poate: { titlu: 's', ordine: 'n' } },
+  // 1.11: operațiile pregătite ale omului, doar în locul lui personal și doar de omul de la calculator
+  'operatie.executa': { descriere: 'Execută o operație pregătită a unui conector al omului (un mesaj WhatsApp…), o singură dată, exact cum a văzut-o: „amprenta” e cea din listă.', tip: 'operatie', faraElement: true, cere: { conector: 's', id: 's', amprenta: 's' }, poate: {}, inPlus: { operatie: 'o' } },
+  'operatie.anuleaza': { descriere: 'Anulează o operație pregătită: nu mai pleacă.', tip: 'operatie', faraElement: true, cere: { conector: 's', id: 's' }, poate: {}, inPlus: { operatie: 'o' } },
 };
 
 // ---------- Verificarea ----------
@@ -362,8 +374,13 @@ function trimiteri(e) {
 
 function verificaInstantaneu(s, unde = 'instantaneu') {
   const P = [];
-  unObiect(s, { contract: [VERSIUNE], la: 's', loc: 'o', om: 'o', elemente: '[o]', actori: '[o]', vederi: 'o', rulari: '[o]', schimbari: '[o]', instalare: 'o?', erori: '[o]' }, unde, true, P);
+  unObiect(s, { contract: [VERSIUNE], la: 's', loc: 'o', om: 'o', elemente: '[o]', actori: '[o]', vederi: 'o', rulari: '[o]', schimbari: '[o]', instalare: 'o?', operatiiPregatite: '[o]?', erori: '[o]' }, unde, true, P);
   if (P.length) return P;
+  // 1.11: operațiile pregătite, doar în locul personal
+  if (s.operatiiPregatite !== null) {
+    if (s.loc.fel !== 'personal') P.push(`${unde}.operatiiPregatite: doar locul personal le are; aici e null`);
+    s.operatiiPregatite.forEach((x, i) => unObiect(x, OPERATIE_PREGATITA, `${unde}.operatiiPregatite[${i}]`, true, P));
+  }
   unObiect(s.loc, { id: 's', nume: 's', fel: ['personal', 'organizatie'], limba: 's', repetitie: 'b', proba: 'b', nivel: 'o' }, `${unde}.loc`, true, P);
   if (eHarta(s.loc.nivel)) unObiect(s.loc.nivel, NIVEL, `${unde}.loc.nivel`, true, P);
   // 1.8: verificarea instalării, doar în locul personal
@@ -480,8 +497,14 @@ function verificaRaspuns(nume, r, unde = `raspuns ${nume}`) {
   if (!op) return [`${unde}: „${nume}” nu e o operație a contractului`];
   const P = [];
   const inPlus = op.inPlus || {};
-  unObiect(r, { element: 'o', atinse: '[o]', sterse: '[k]', ...Object.fromEntries(Object.entries(inPlus).map(([c, t]) => [c, t === 'e' ? 'o?' : t])) }, unde, true, P);
+  unObiect(r, { element: op.faraElement ? 'o?' : 'o', atinse: '[o]', sterse: '[k]', ...Object.fromEntries(Object.entries(inPlus).map(([c, t]) => [c, t === 'e' ? 'o?' : t])) }, unde, true, P);
   if (P.length) return P;
+  // 1.11: o operație pregătită nu e un element: răspunsul o are la `operatie`
+  if (op.faraElement) {
+    if (r.element !== null) P.push(`${unde}.element: e null la „${nume}”`);
+    unObiect(r.operatie, OPERATIE_FACUTA, `${unde}.operatie`, true, P);
+    return P;
+  }
   P.push(...verificaElement(r.element, `${unde}.element`));
   if (![].concat(op.tip).includes(r.element.tip)) P.push(`${unde}.element: e „${r.element.tip}”, nu „${[].concat(op.tip).join('” sau „')}”`);
   r.atinse.forEach((e, i) => P.push(...verificaElement(e, `${unde}.atinse[${i}]`)));
@@ -503,7 +526,7 @@ function verificaIntrare(nume, intrare) {
   for (const [c, v] of Object.entries(intrare)) {
     if (c in op.cere) continue;
     if (!(c in op.poate)) {
-      const alElementului = c in COMUNE || [].concat(op.tip).some((t) => c in CAMPURI[t]);
+      const alElementului = c in COMUNE || [].concat(op.tip).some((t) => c in (CAMPURI[t] || {}));
       return alElementului
         ? { cod: 'interzis', mesaj: `Câmpul „${c}” nu se scrie prin „${nume}”.`, camp: c }
         : { cod: 'validare', mesaj: `Câmp necunoscut: „${c}”.`, camp: c };
@@ -516,8 +539,11 @@ function verificaIntrare(nume, intrare) {
 // Fișierul de exemple: un instantaneu complet, fiecare operație cu intrarea și răspunsul ei, câte o eroare pe cod.
 function verificaExemple(ex) {
   const P = [];
-  unObiect(ex, { contract: [VERSIUNE], instantaneu: 'o', operatii: 'o', erori: 'o', propuneri: 'o', procesLa: 'o', panou: 'o', afisare: 'o' }, 'exemple', true, P);
+  unObiect(ex, { contract: [VERSIUNE], instantaneu: 'o', operatii: 'o', erori: 'o', propuneri: 'o', procesLa: 'o', panou: 'o', afisare: 'o', operatiiPregatite: '[o]' }, 'exemple', true, P);
   if (P.length) return P;
+  // 1.11: lista dintr-un loc personal (instantaneul din exemple e al unei organizații, deci null acolo)
+  ex.operatiiPregatite.forEach((x, i) => unObiect(x, OPERATIE_PREGATITA, `exemple.operatiiPregatite[${i}]`, true, P));
+  if (!ex.operatiiPregatite.length) P.push('exemple.operatiiPregatite: nicio operație');
   P.push(...verificaInstantaneu(ex.instantaneu, 'exemple.instantaneu'));
   P.push(...verificaPanou(ex.panou, 'exemple.panou'));
   P.push(...verificaAfisare(ex.afisare, 'exemple.afisare'));
@@ -549,6 +575,7 @@ module.exports = {
   verificaElement, verificaInstantaneu, verificaRaspuns, verificaEroare, verificaIntrare, verificaExemple, verificaPropuneri, verificaProcesLa, PROPUNERE, PROCES_LA,
   PANOU, verificaPanou, STARI_AFIRMATIE, STARI_PAS_MINIM, STARI_UNEALTA, FELURI_GRUP,
   AFISARE, ALEGERI_AFISARE, verificaAfisare,
+  OPERATIE_PREGATITA, OPERATIE_FACUTA,
 };
 
 if (require.main === module) {

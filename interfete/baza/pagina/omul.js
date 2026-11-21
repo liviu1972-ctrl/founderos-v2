@@ -168,8 +168,10 @@
         const ramase = propuseRamase();
         // o rulare care n-a mers se vede de pe placă (S67): altfel omul nu află că dimineața a încercat și de ce
         const nereusite = proceseAuto().filter((p) => p.campuri.ultimulRezultat && ['blocata', 'esuata'].includes(p.campuri.ultimulRezultat.rezultat)).length;
-        const et = nereusite ? (nereusite === 1 ? 'o rulare n-a mers: vezi de ce' : `${nereusite} rulări n-au mers: vezi de ce`) : ramase ? (ramase === 1 ? 'un task propus' : 'taskuri propuse') : 'nimic de ales';
-        lista.push({ id: 'asistent', nr: ramase, titlu: `${a.personaj}, ${vorbe(a.personaj).asistent}`, et: `agent personal · ${et}`, avatar: a.personaj, alarma: ramase > 0 || nereusite > 0 });
+        const deAprobat = (stare.inst.operatiiPregatite || []).length;
+        const et = nereusite ? (nereusite === 1 ? 'o rulare n-a mers: vezi de ce' : `${nereusite} rulări n-au mers: vezi de ce`)
+          : deAprobat ? (deAprobat === 1 ? 'o operație de aprobat' : `${deAprobat} operații de aprobat`) : ramase ? (ramase === 1 ? 'un task propus' : 'taskuri propuse') : 'nimic de ales';
+        lista.push({ id: 'asistent', nr: ramase + deAprobat, titlu: `${a.personaj}, ${vorbe(a.personaj).asistent}`, et: `agent personal · ${et}`, avatar: a.personaj, alarma: ramase > 0 || nereusite > 0 || deAprobat > 0 });
       }
       const dim = procesulDeDimineata();
       const rez = dim && dim.campuri.ultimulRezultat;
@@ -315,10 +317,32 @@
           h('div', {}, h('b', { text: `${a.personaj}, ${v.asistent}` }), ' ', eticheta(), h('span', { clasa: 'sub', text: `Ce face ${v.singur}, pentru tine` })),
           h('a', { clasa: 'deschide', href: `#/agent/${ROL_ASISTENT}` }, v.pagina, ic('chevron-right'))),
         sprePanou(),
+        operatiiDeAprobat(a),
         procese.length ? h('ul', { clasa: 'randuri' }, procese.map((p) => randProcesAuto(p, a))) : h('p', { clasa: 'gol' }, ic('bot'), h('b', { text: `${a.personaj} nu face încă nimic ${v.singur}.` }), `Alegi ce face vorbind cu ${v.ea} în chat.`),
         h('p', { clasa: 'linie-linistita' }, ic('message-circle'), h('span', {},
           citesteDoar ? `${a.personaj} doar citește: nu trimite nimic nimănui. ` : '', `Ce face ${v.singur} schimbi vorbind cu ${v.ea} în chat: `, h('q', { text: 'mută rezumatul de seară la 21:00' }), '.')),
       ];
+    }
+    // 2.10.0 (contractul 1.11; §10, §11; S84): operațiile pregătite de conectorii omului (un răspuns pe WhatsApp), ca pe
+    // cardul din Slack (macheta k): blocul întocmai, „Trimite” (pleacă exact el, fără model), „Schimbă” (în chat, la
+    // asistent) și „Nu”. Operația e a conectorului: aprobată aici, pe card sau în chat, pleacă o singură dată.
+    const pregatite = () => stare.inst.operatiiPregatite || [];
+    function operatiiDeAprobat(a) {
+      const l = pregatite();
+      if (!l.length) return null;
+      return h('div', { clasa: 'rezultat operatii-pregatite' },
+        h('p', {}, h('b', { text: `${a.personaj} a pregătit ${l.length === 1 ? 'o operație' : `${l.length} operații`}` }), '. Pleacă doar ce aprobi, exact cum scrie aici.'),
+        l.map((o) => randOperatie(o, a)));
+    }
+    function randOperatie(o, a) {
+      const schimba = () => { o.cereSchimbare = !o.cereSchimbare; A.randeaza(); };
+      return h('div', { clasa: 'propus operatie' },
+        h('pre', { clasa: 'prezentare', text: o.prezentare }),
+        h('div', { clasa: 'butoane' },
+          h('button', { clasa: 'buton mic', type: 'button', text: 'Trimite', laclick: () => scrie('operatie.executa', { conector: o.conector, id: o.id, amprenta: o.amprenta }, { mesaj: (r) => (r.operatie && r.operatie.deja ? 'Plecase deja; nu s-a trimis a doua oară.' : 'A plecat, exact cum scria.') }) }),
+          h('button', { clasa: 'buton linie mic', type: 'button', text: 'Schimbă', 'aria-expanded': String(Boolean(o.cereSchimbare)), laclick: schimba }),
+          h('button', { clasa: 'buton text mic', type: 'button', text: 'Nu', laclick: () => scrie('operatie.anuleaza', { conector: o.conector, id: o.id }, { mesaj: 'Nu pleacă: operația e anulată.' }) })),
+        o.cereSchimbare ? h('p', { clasa: 'linie-linistita' }, ic('message-circle'), h('span', {}, `Spune-i ${alCui(a.personaj)} în chat ce să schimbe; pregătește o operație nouă, iar pe aceasta o anulezi cu „Nu”.`)) : null);
     }
     const REZ = { reusita: 'reușită', blocata: 'blocată', esuata: 'eșuată', sarita: 'sărită', asteapta: 'așteaptă', recuperata: 'recuperată' };
     // Un proces pe care asistentul îl face singur: cadența (fereastra), ultima rulare (cu ora exactă), rezultatul pe scurt

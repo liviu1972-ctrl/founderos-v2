@@ -140,7 +140,31 @@ function poveste() {
   fa('caz.anuleaza', { id: cazY.element.id, explicatie: 'Clientul a renunțat.' }, MADALINA);
   const cazZ = fa('caz.deschide', { proces: 'ofertare', titlu: 'Ofertă client Z' }, MADALINA);
   fa('caz.inchide', { id: cazZ.element.id, rezultat: 'Oferta s-a dat la telefon.' }, MADALINA);
-  return { loc, operatii, caz: caz.element, t1, t2: incheiat.urmator, inLivrabil, liber, obs, obs2, cazY, cazZ };
+  // 1.11: operațiile pregătite, în locul personal al lui Liviu, cu un conector de probă instalat la el
+  const op = personalCuOperatii();
+  const o1 = OPR.pregateste(op.dir, 'Joi nu pot, vineri da.');
+  const o2 = OPR.pregateste(op.dir, 'Mulțumesc pentru ofertă.');
+  OPR.pregateste(op.dir, 'Revin mâine cu prețul.', { catre: 'Ion Rus' });
+  const lista = caLiviu(() => c.instantaneu(op.personal, { om: 'liviu' }).operatiiPregatite);
+  for (const [nume, intrare] of [['operatie.executa', { conector: 'proba-operatii', id: o1.id, amprenta: o1.amprenta }], ['operatie.anuleaza', { conector: 'proba-operatii', id: o2.id }]]) {
+    operatii[nume] = { intrare, raspuns: bine(caLiviu(() => c.executa(op.personal, nume, intrare, LIVIU)), nume) };
+  }
+  return { loc, operatii, caz: caz.element, t1, t2: incheiat.urmator, inLivrabil, liber, obs, obs2, cazY, cazZ, op, operatiiPregatite: lista };
+}
+
+// 1.11: un loc personal cu conectorul de probă instalat; omul de la calculator e Liviu.
+const OPR = require('./operatii-proba');
+function personalCuOperatii() {
+  const personal = temp('founderos-contract-personal-');
+  scrie(personal, { 'loc.yaml': 'id: personal\nnume: "Liviu"\nfel: personal\nlimba: ro\n', 'membri.yaml': 'membri:\n  - id: liviu\n    nume: Liviu\n    nivel: admin\n' });
+  const dir = temp('founderos-contract-operatii-');
+  OPR.instaleaza(personal, dir);
+  return { personal, dir };
+}
+function caLiviu(fn) {
+  const vechi = process.env.FOUNDEROS_OM;
+  process.env.FOUNDEROS_OM = 'liviu';
+  try { return fn(); } finally { if (vechi === undefined) delete process.env.FOUNDEROS_OM; else process.env.FOUNDEROS_OM = vechi; }
 }
 
 let povestea = null;
@@ -181,7 +205,10 @@ const Mare = (s) => s[0].toUpperCase() + s.slice(1);
 
 test('tipurile din founderos.d.ts și forma din verifica.js numesc aceleași tipuri, chei și valori', () => {
   assert.deepStrictEqual(uniune('VersiuneContract'), [forma.VERSIUNE]);
-  assert.strictEqual(c.VERSIUNE, '1.10');
+  assert.strictEqual(c.VERSIUNE, '1.11');
+  // 1.11: operațiile pregătite
+  assert.deepStrictEqual(Object.keys(interfata('OperatiePregatita')), Object.keys(forma.OPERATIE_PREGATITA));
+  assert.deepStrictEqual(Object.keys(interfata('OperatieFacuta')), Object.keys(forma.OPERATIE_FACUTA));
   assert.deepStrictEqual(uniune('AplicatieOm'), forma.APLICATII_OM);
   assert.deepStrictEqual(uniune('TipElement'), forma.TIPURI);
   assert.deepStrictEqual(uniune('CodEroare'), forma.CODURI);
@@ -221,7 +248,7 @@ test('tipurile din founderos.d.ts și forma din verifica.js numesc aceleași tip
   assert.deepStrictEqual(uniune('FelObservatie'), forma.FELURI_OBSERVATIE);
   assert.deepStrictEqual(uniune('Urmare'), forma.URMARI);
   assert.deepStrictEqual(Object.keys(interfata('Vederi')), Object.keys(forma.VEDERI));
-  assert.deepStrictEqual(Object.keys(interfata('Instantaneu')), ['contract', 'la', 'loc', 'om', 'elemente', 'actori', 'vederi', 'rulari', 'schimbari', 'instalare', 'erori']);
+  assert.deepStrictEqual(Object.keys(interfata('Instantaneu')), ['contract', 'la', 'loc', 'om', 'elemente', 'actori', 'vederi', 'rulari', 'schimbari', 'instalare', 'operatiiPregatite', 'erori']);
   // 1.8: nivelul locului și verificarea instalării
   assert.deepStrictEqual(Object.keys(interfata('NivelLoc')), Object.keys(forma.NIVEL));
   assert.deepStrictEqual(Object.keys(interfata('Instalare')), Object.keys(forma.INSTALARE));
@@ -788,6 +815,9 @@ test('pe drumul rău, fiecare operație dă Eroare cu codul potrivit și nu schi
     ['etapa.modifica', { id: 'implementare-crm/analiza', versiune: 1, titlu: 'Ceva' }, 'conflict', 'versiune'],
     ['etapa.modifica', { id: 'implementare-crm/analiza', ordine: 9 }, 'validare', 'ordine'],
     ['caz.deschide', { proces: 'incasari', titlu: 'Încasarea facturii 112' }, 'validare', 'proces'],
+    // 1.11: operațiile pregătite sunt ale omului, în locul lui personal
+    ['operatie.executa', { conector: 'whatsapp', id: 'wa-aaaaaaaa', amprenta: '1234abcd' }, 'interzis', 'operatie'],
+    ['operatie.anuleaza', { conector: 'whatsapp' }, 'validare', 'id'],
   ];
   assert.deepStrictEqual([...new Set(RELE.map((x) => x[0]))].sort(), Object.keys(forma.OPERATII).sort(), 'fiecare operație are un drum rău');
   for (const [nume, intrare, cod, camp] of RELE) {
@@ -904,7 +934,7 @@ function afisareExemplu() {
 test('contract/exemple.json e ținut la zi: are forma din contract și acoperă toate tipurile, operațiile și codurile de eroare', () => {
   if (process.env.FOUNDEROS_SCRIE_EXEMPLE) {
     const p = poveste();
-    const exemple = { contract: c.VERSIUNE, instantaneu: instantaneu(p.loc), operatii: Object.fromEntries(Object.keys(forma.OPERATII).map((n) => [n, p.operatii[n]])), erori: erorile(p), ...exemple16(), panou: panouExemplu(), afisare: afisareExemplu() };
+    const exemple = { contract: c.VERSIUNE, instantaneu: instantaneu(p.loc), operatii: Object.fromEntries(Object.keys(forma.OPERATII).map((n) => [n, p.operatii[n]])), erori: erorile(p), ...exemple16(), panou: panouExemplu(), afisare: afisareExemplu(), operatiiPregatite: p.operatiiPregatite };
     fs.writeFileSync(EXEMPLE, `${JSON.stringify(exemple, null, 2)}\n`);
   }
   const exemple = JSON.parse(fs.readFileSync(EXEMPLE, 'utf8'));
@@ -939,7 +969,7 @@ test('comanda contract.js: instantaneu, operatii, operatie, versiune; JSON la ie
     const r = spawnSync(process.execPath, [path.join(RADACINA, 'contract.js'), ...argumente, '--loc', loc], { encoding: 'utf8', env: { ...process.env, FOUNDEROS_OM: 'Liviu', CLAUDECODE: '' } });
     return { cod: r.status, text: r.stdout, json: (() => { try { return JSON.parse(r.stdout); } catch { return null; } })() };
   };
-  assert.deepStrictEqual(ruleaza('versiune'), { cod: 0, text: '{\n  "contract": "1.10"\n}\n', json: { contract: '1.10' } });
+  assert.deepStrictEqual(ruleaza('versiune'), { cod: 0, text: '{\n  "contract": "1.11"\n}\n', json: { contract: '1.11' } });
   const lista = ruleaza('operatii');
   assert.deepStrictEqual([lista.cod, lista.json.map((o) => o.nume)], [0, Object.keys(forma.OPERATII)]);
   assert.deepStrictEqual(lista.json.find((o) => o.nume === 'task.bifeaza'), { nume: 'task.bifeaza', descriere: forma.OPERATII['task.bifeaza'].descriere, cere: ['id', 'versiune', 'pas'], poate: ['gata'] });
@@ -971,7 +1001,7 @@ test('comanda contract.js: instantaneu, operatii, operatie, versiune; JSON la ie
   const s = ruleaza('instantaneu');
   assert.strictEqual(s.cod, 0);
   assert.deepStrictEqual(forma.verificaInstantaneu(s.json), []);
-  assert.deepStrictEqual([s.json.contract, s.json.om, s.json.vederi.taskurileMele], ['1.10', { id: 'liviu', nume: 'Liviu', primaPagina: 'cerere', vedereProces: 'lista', agentPersonal: null, aplicatie: 'founderos' }, [creat.json.element.cheie]]);
+  assert.deepStrictEqual([s.json.contract, s.json.om, s.json.vederi.taskurileMele], ['1.11', { id: 'liviu', nume: 'Liviu', primaPagina: 'cerere', vedereProces: 'lista', agentPersonal: null, aplicatie: 'founderos' }, [creat.json.element.cheie]]);
   // --inchise și --tot
   const T = creat.json.element;
   assert.strictEqual(ruleaza('operatie', 'task.incheie', JSON.stringify({ id: T.id, versiune: 3, rezultat: 'reusita' })).cod, 0);
@@ -981,7 +1011,7 @@ test('comanda contract.js: instantaneu, operatii, operatie, versiune; JSON la ie
   // ajutorul, în română; o comandă necunoscută iese cu 1
   const ajutor = ruleaza('ajutor');
   assert.strictEqual(ajutor.cod, 0);
-  assert.match(ajutor.text, /Contractul founderOS pentru interfețe \(versiunea 1\.10\)/);
+  assert.match(ajutor.text, /Contractul founderOS pentru interfețe \(versiunea 1\.11\)/);
   for (const cuvant of ['instantaneu', 'operatii', 'operatie <nume>', 'versiune', '--inchise <zile>', '--tot']) assert.ok(ajutor.text.includes(cuvant), cuvant);
   assert.strictEqual(ruleaza('altceva').cod, 1);
 });
@@ -1066,7 +1096,42 @@ test('1.2: rulările agenților, fișierele cazului, textul fișei rolului, locu
   assert.strictEqual(forma.compatibil('1.7'), true, '1.7 (`om.aplicatie`): Zona de lucru, pe 1.7, merge pe 1.8');
   assert.strictEqual(forma.compatibil('1.8'), true, '1.8 (nivelul 1): interfața de bază, pe 1.8, merge pe 1.9');
   assert.strictEqual(forma.compatibil('1.9'), true, '1.9 (panoul de onboarding): o interfață 1.9 merge pe 1.10');
-  assert.strictEqual(forma.compatibil('1.10'), true, '1.10 (afișarea) e a programului; 10 > 9, nu „1.1”');
-  assert.strictEqual(forma.compatibil('1.11'), false, 'o interfață mai nouă decât programul se oprește');
+  assert.strictEqual(forma.compatibil('1.10'), true, '1.10 (afișarea): o interfață 1.10 merge pe 1.11; 10 > 9, nu „1.1”');
+  assert.strictEqual(forma.compatibil('1.11'), true, '1.11 (operațiile pregătite) e a programului');
+  assert.strictEqual(forma.compatibil('1.12'), false, 'o interfață mai nouă decât programul se oprește');
   assert.strictEqual(forma.compatibil('2.0'), false);
+});
+
+// ---------- 1.11: operațiile pregătite (§10, §11; S72, S84) ----------
+
+test('operațiile pregătite: lista în instantaneul locului personal; executarea o singură dată, cu amprenta văzută; anularea; doar omul de la calculator', () => {
+  const { personal, dir } = personalCuOperatii();
+  const a = OPR.pregateste(dir, 'Da, vin joi.');
+  const b = OPR.pregateste(dir, 'Nu pot.');
+  const s = caLiviu(() => c.instantaneu(personal, { om: 'liviu' }));
+  assert.deepStrictEqual(forma.verificaInstantaneu(s), []);
+  assert.deepStrictEqual(s.operatiiPregatite.map((x) => [x.conector, x.id, x.amprenta]), [['proba-operatii', a.id, a.amprenta], ['proba-operatii', b.id, b.amprenta]]);
+  assert.strictEqual(s.operatiiPregatite[0].prezentare, a.prezentare, 'blocul întocmai');
+  assert.strictEqual(c.instantaneu(P().loc, { om: 'liviu' }).operatiiPregatite, null, 'o organizație nu are operațiile omului');
+  const ex = (nume, intrare, A = LIVIU) => caLiviu(() => c.executa(personal, nume, intrare, A));
+  // altă amprentă (blocul s-a schimbat după ce a fost arătat): nimic trimis
+  assert.strictEqual(ex('operatie.executa', { conector: 'proba-operatii', id: a.id, amprenta: b.amprenta }).eroare.cod, 'conflict');
+  // un agent sau alt om nu aprobă; o organizație nu are operațiile omului
+  assert.strictEqual(ex('operatie.executa', { conector: 'proba-operatii', id: a.id, amprenta: a.amprenta }, { de: 'asistent:liviu' }).eroare.cod, 'interzis');
+  assert.strictEqual(ex('operatie.executa', { conector: 'proba-operatii', id: a.id, amprenta: a.amprenta }, MADALINA).eroare.cod, 'interzis');
+  assert.strictEqual(caLiviu(() => c.executa(P().loc, 'operatie.executa', { conector: 'proba-operatii', id: a.id, amprenta: a.amprenta }, LIVIU)).eroare.cod, 'interzis');
+  assert.deepStrictEqual(OPR.trimise(dir), []);
+  const r = ex('operatie.executa', { conector: 'proba-operatii', id: a.id, amprenta: a.amprenta });
+  assert.deepStrictEqual(forma.verificaRaspuns('operatie.executa', r), []);
+  assert.deepStrictEqual(r.operatie, { conector: 'proba-operatii', id: a.id, stare: 'executata', deja: false });
+  assert.deepStrictEqual(ex('operatie.executa', { conector: 'proba-operatii', id: a.id, amprenta: a.amprenta }).operatie.deja, true, 'a doua apăsare nu repetă');
+  assert.deepStrictEqual(OPR.trimise(dir), [{ id: a.id, text: 'Da, vin joi.' }], 'a plecat o singură dată, exact textul pregătit');
+  assert.strictEqual(ex('operatie.anuleaza', { conector: 'proba-operatii', id: b.id }).operatie.stare, 'anulata');
+  assert.strictEqual(ex('operatie.executa', { conector: 'proba-operatii', id: b.id, amprenta: b.amprenta }).eroare.cod, 'conflict');
+  assert.deepStrictEqual(caLiviu(() => c.instantaneu(personal, { om: 'liviu' })).operatiiPregatite, []);
+  assert.strictEqual(ex('operatie.executa', { conector: 'altul', id: a.id, amprenta: a.amprenta }).eroare.cod, 'inexistent');
+  assert.strictEqual(ex('operatie.executa', { conector: 'proba-operatii', id: a.id }).eroare.cod, 'validare');
+  // fără conector cu operații (S84: pachetul scos), lista e goală, nu o eroare
+  fs.rmSync(path.join(personal, 'conectori'), { recursive: true });
+  assert.deepStrictEqual(caLiviu(() => c.instantaneu(personal, { om: 'liviu' })).operatiiPregatite, []);
 });

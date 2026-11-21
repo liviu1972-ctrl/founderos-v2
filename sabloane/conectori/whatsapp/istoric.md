@@ -1,5 +1,9 @@
 # Istoricul conectorului
 
+## 1.1.0, operațiile pregătite prin contract (21 nov. 2026)
+
+Contractul operațiilor pregătite (§10; §19, 73): `server/operatii-pregatite.js`, cu `lista` (operațiile care așteaptă, cu blocul de prezentare și amprenta, citite din folderul contului, fără să pornească componenta), `executa` (o singură dată, legată de blocul văzut prin amprentă; a doua cerere spune „deja” și nu mai trimite) și `anuleaza` (și cu componenta oprită, direct în operație). Programul le cheamă fără model, ca operația să se aprobe la fel din chat, din Pagina omului și de pe un card din Slack; `pachet.js verifica` le încearcă pe clientul simulat (`proba`). Un test nou. Uneltele, componenta și drepturile nu se schimbă.
+
 ## 1.0.0, după probă (pachetul 21)
 
 Pe viu, pe contul lui Liviu, asociere nouă: 400 din 400 de conversații sincronizate, 0 erori, o singură sincronizare; a doua pornire a cerut doar cele 40 noi (din 440); o sincronizare întreruptă la 208 din 440 s-a reluat cu cele 232 rămase, 0 erori; „la cerere” n-a oprit-o; starea a spus neasociat, întreruptă și la zi. Rolul de probă Uhura (`proba`) a citit starea, numărul conversațiilor și o căutare, iar trimiterea a ajuns la „întreabă” și n-a plecat.

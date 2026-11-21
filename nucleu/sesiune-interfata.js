@@ -315,6 +315,130 @@ function creeazaSesiuni({ loc, om, exe = null, timeoutMs = 10 * 60 * 1000, acum 
   return { porneste, pornestePropunere, stare: (id) => lucrari.get(id) || null, ocupata: () => !!curenta, vie: (id) => !!id && lucrari.has(id) && lucrari.get(id).stare === 'lucreaza' };
 }
 
+// ---------- Discuția de la distanță (§10, §11; §19, 73) ----------
+// Pornirea și reluarea unei sesiuni a omului din afara chatului (o ușă: Slack), în locul dat, ca omul de la calculator:
+// aceleași drepturi ca în chat și în pagină (modul „auto”, setările locului și ale omului). Ce e la „întreabă” nu mai e
+// refuzat ca în pagină: ajunge la unealta de acord a apelantului (`--permission-prompt-tool`), care îi arată omului
+// chemarea întreagă și așteaptă (raportul 54a, proba C). Aceeași piesă ca sesiunea din pagină, nu una nouă:
+//  - textul primului mesaj poartă fața („[din Slack]”, intră în antetul conversației) și, când e cazul, numele
+//    agentului personal chemat („Janice, …”, §7: rolurile personale se cheamă pe nume);
+//  - starea conectorilor contului se citește din primul mesaj al sesiunii (`system/init`, `mcp_servers`); dacă unul
+//    pe care omul l-a conectat vreodată nu e legat, sesiunea pornește din nou o dată (54a, proba A: cam 3 s);
+//  - costul e al pasului (`costulPasului`): la reluare, totalul e cumulat pe toată sesiunea (54a, proba B);
+//  - semnul pentru hook-ul de sfârșit (`FOUNDEROS_SALVARE=apelant`): hook-ul copiază transcrierea și trimite doar
+//    munca; conversația o salvează apelantul o dată pe fir, cu `salveazaDiscutia` (§10, „Salvările unui fir se strâng”).
+
+// Ce ține de conversația unei sesiuni (AGENTS.md): transcrierea, nota sesiunii și starea. Restul e muncă.
+const CAI_CONVERSATIE = ['memorie/conversatii', 'memorie/sesiuni', 'memorie/stare.md'];
+const SEMN_SALVARE = 'apelant';
+const TIMP_DISCUTIE = 45 * 60 * 1000; // acordul poate aștepta 30 de minute (54a), plus lucrul
+
+const argumenteDiscutie = ({ model, sesiune, uneltaAcord, mcpConfig }) => ['-p', '--output-format', 'stream-json', '--verbose', '--permission-mode', 'auto',
+  ...(model ? ['--model', model] : []), ...(sesiune ? ['--resume', sesiune] : []), ...(uneltaAcord ? ['--permission-prompt-tool', uneltaAcord] : []),
+  ...(mcpConfig ? ['--mcp-config', typeof mcpConfig === 'string' ? mcpConfig : JSON.stringify(mcpConfig)] : [])];
+
+// Primul mesaj: fața și, la un agent personal chemat, numele lui în cap (dacă omul nu l-a scris deja).
+function textDiscutie({ text, din = 'Slack', cap = null, sesiune = null }) {
+  const t = String(text || '').trim();
+  if (sesiune) return t;
+  const cuCap = cap && !new RegExp(`^\\s*${String(cap).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'iu').test(t) ? `${cap}, ${t}` : t;
+  return `[din ${din}] ${cuCap}`;
+}
+
+// Conectorii contului pe care omul i-a conectat vreodată: pe ei îi așteaptă o sesiune. În primul mesaj apar cu numele
+// din aplicație („claude.ai Gmail”), nu cu cel al uneltelor (`claude_ai_Gmail`): probat pe 21 nov.
+function conectoriAsteptati(config = require('./conectori').configClaude()) {
+  return (Array.isArray(config.claudeAiMcpEverConnected) ? config.claudeAiMcpEverConnected : []).map(String);
+}
+// Din `mcp_servers` al primului mesaj: cei așteptați care sunt în listă, dar nu s-au legat încă („pending”) sau au
+// căzut („failed”). Unul care lipsește din listă nu mai e în cont (proba din 21 nov.: „conectați vreodată”, dar
+// scoși), iar „needs-auth” nu se repară pornind din nou.
+const conectoriNelegati = (servere, asteptati) => (asteptati || []).filter((n) => {
+  const s = (servere || []).find((x) => x && x.name === n);
+  return Boolean(s) && ['pending', 'failed'].includes(s.status);
+});
+
+// Un apel cu ieșirea pe rânduri (stream-json): `laInit(mesaj)` primește primul mesaj și poate cere oprirea („din nou”).
+function apelFlux({ exe, args, cwd, env, text, timeoutMs, laInit = () => null }) {
+  return new Promise((rezolva, respinge) => {
+    const [cale, ...inainte] = Array.isArray(exe) ? exe : [exe || gasesteClaude()];
+    let p;
+    try { p = spawn(cale, [...inainte, ...args], { cwd, env, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true }); } catch { respinge(eroare('indisponibil', 'Claude Code nu pornește pe acest calculator.')); return; }
+    let tampon = '';
+    let err = '';
+    let init = null;
+    let rezultat = null;
+    let oprit = null;
+    const ceas = setTimeout(() => { oprit = 'timp'; opresteProcesul(p); }, timeoutMs);
+    const rand = (r) => {
+      let j;
+      try { j = JSON.parse(r); } catch { return; }
+      if (j.type === 'system' && j.subtype === 'init' && !init) {
+        init = j;
+        if (laInit(j) === 'din-nou') { oprit = 'din-nou'; opresteProcesul(p); }
+      } else if (j.type === 'result') rezultat = j;
+    };
+    p.stdout.on('data', (d) => {
+      tampon += d;
+      let i;
+      while ((i = tampon.indexOf('\n')) >= 0) { rand(tampon.slice(0, i)); tampon = tampon.slice(i + 1); }
+      if (tampon.length > IESIRE_MAX) tampon = '';
+    });
+    p.stderr.on('data', (d) => { if (err.length < IESIRE_MAX) err += d; });
+    p.on('error', () => { clearTimeout(ceas); respinge(eroare('indisponibil', 'Claude Code nu pornește pe acest calculator.')); });
+    p.on('close', () => {
+      clearTimeout(ceas);
+      if (tampon.trim()) rand(tampon.trim());
+      if (oprit === 'din-nou') return rezolva({ dinNou: true, init });
+      if (oprit === 'timp') return respinge(eroare('indisponibil', 'N-a venit niciun răspuns la timp. Încearcă din nou.'));
+      const tot = `${err}\n${rezultat ? rezultat.result || '' : ''}`;
+      if (LIMITA.test(tot) && (!rezultat || rezultat.is_error)) return respinge(eroare('indisponibil', 'Limita abonamentului Claude e atinsă pentru moment. Încearcă după ce se resetează.'));
+      if (/not logged in|please run \/login|login expired/i.test(tot)) return respinge(eroare('indisponibil', 'Claude Code nu e logat pe acest calculator. Deschide aplicația Claude și loghează-te.'));
+      if (!rezultat || rezultat.is_error || typeof rezultat.result !== 'string') return respinge(eroare('indisponibil', 'N-a venit un răspuns folosibil. Încearcă din nou.'));
+      rezolva({ rezultat, init });
+    });
+    p.stdin.on('error', () => {});
+    p.stdin.end(text);
+  });
+}
+
+// Un pas al discuției: o sesiune nouă (fără `sesiune`) sau reluată. `costInainte`: costul cumulat al sesiunii, ținut de
+// apelant de la pasul dinainte. `om`: { id }. Întoarce { text, sesiune, cost (al pasului), costSesiune, conectori,
+// conectoriLipsa, repornita, asteapta, refuzate, modele }.
+async function discutie({ loc, om, text, sesiune = null, cap = null, din = 'Slack', costInainte = null, uneltaAcord = null, mcpConfig = null,
+  model, asteptati = null, exe = null, timeoutMs = TIMP_DISCUTIE, mediu = {} }) {
+  if (typeof text !== 'string' || !text.trim() || text.length > TEXT_MAX * 4) throw eroare('validare', 'Mesajul omului lipsește sau e prea lung.', 'text');
+  if (cap && !/^[\p{L}'’ .-]{1,40}$/u.test(cap)) throw eroare('validare', 'Numele din cap e numele unui agent.', 'cap');
+  const m = model === undefined ? modele(loc).sesiune : model;
+  const env = mediuCurat({ FOUNDEROS_OM: om.id, FOUNDEROS_SALVARE: SEMN_SALVARE, ...mediu });
+  const deAsteptat = asteptati || conectoriAsteptati();
+  let lipsa = [];
+  let repornita = false;
+  let r;
+  for (let incercare = 0; incercare < 2; incercare++) {
+    const ultima = incercare === 1;
+    r = await apelFlux({ exe, args: argumenteDiscutie({ model: m, sesiune, uneltaAcord, mcpConfig }), cwd: loc, env, text: textDiscutie({ text, din, cap, sesiune }), timeoutMs,
+      laInit: (j) => { lipsa = conectoriNelegati(j.mcp_servers, deAsteptat); return lipsa.length && !ultima ? 'din-nou' : null; } });
+    if (!r.dinNou) break;
+    repornita = true;
+  }
+  const j = r.rezultat;
+  const c = costulPasului({ total: j.total_cost_usd, sesiune, cumulatInainte: costInainte });
+  const servere = (r.init && Array.isArray(r.init.mcp_servers)) ? r.init.mcp_servers : [];
+  return {
+    text: String(j.result).trim(), sesiune: j.session_id || (r.init && r.init.session_id) || sesiune, cost: c.pas, costSesiune: c.cumulat,
+    conectori: Object.fromEntries(servere.filter((x) => x && x.name).map((x) => [x.name, x.status])), conectoriLipsa: lipsa, repornita,
+    ...desparteRefuzurile(loc, j.permission_denials), modele: Object.keys(j.modelUsage || {}),
+  };
+}
+
+// Salvarea conversației unei discuții, o dată pe fir (când firul a tăcut sau la oprirea apelantului): tot ce a rămas
+// nesalvat în loc pleacă într-un commit, apoi la GitHub.
+function salveazaDiscutia({ loc, om, numeOm = om, din = 'Slack', acum = new Date() }) {
+  const { sincronizeaza } = require('./sincronizare');
+  return sincronizeaza(loc, { om, mesaj: `Conversația din ${din}, ${require('./structura').ziLocala(acum)}, ${numeOm}` });
+}
+
 // ---------- Bagheta, din v1 ----------
 
 const CERERI = {
@@ -396,4 +520,5 @@ function creeazaBagheta({ loc, om, exe = null, dir = DIR_BAGHETA, timeoutMs = 60
 module.exports = {
   modele, scrieApasare, apasari, apasarileLunii, textSesiune, argumenteSesiune, rolulElementului, creeazaSesiuni, textPropunere, argumentePropunere, costulPasului, areAgent, reguliIntreaba, potriveste, desparteRefuzurile,
   CERERI, mesajBagheta, argumenteBagheta, pasiDin, valideazaBagheta, creeazaBagheta, MODEL_BAGHETA,
+  discutie, argumenteDiscutie, textDiscutie, conectoriAsteptati, conectoriNelegati, salveazaDiscutia, CAI_CONVERSATIE, SEMN_SALVARE,
 };

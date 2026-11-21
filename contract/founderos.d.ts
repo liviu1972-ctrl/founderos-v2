@@ -1,9 +1,9 @@
-// Contractul founderOS pentru interfețe, versiunea 1.10: forma datelor dintre program și orice interfață, vizuală sau nu.
+// Contractul founderOS pentru interfețe, versiunea 1.11: forma datelor dintre program și orice interfață, vizuală sau nu.
 // E sursa de adevăr. Regulile și operațiile, pe limba omului: README.md. Exemple complete: exemple.json.
 // Cheile sunt fără diacritice; textele de afișat vin gata scrise, în limba organizației (`loc.limba`).
 // Aceeași formă, ca date pe care programul le rulează fără compilator: verifica.js. Testul le ține la fel.
 
-export type VersiuneContract = '1.10';
+export type VersiuneContract = '1.11';
 /** ^[a-z0-9][a-z0-9-]{0,63}$: numele fișierului sau al folderului; stabil, nu depinde de titlu. */
 export type Id = string;
 /** ISO 8601, UTC: '2026-11-12T09:30:00Z'. */
@@ -529,8 +529,30 @@ export interface Instantaneu {
   rulari: Rulare[];                               // 1.2: rulările autonome din aceeași fereastră de zile, cele mai noi întâi
   schimbari: SchimbareModel[];                    // 1.4: ce s-a schimbat în Sistemul Operațional, în aceeași fereastră de zile, cele mai noi întâi
   instalare: Instalare | null;                    // 1.8: în locul personal, verificarea instalării nivelului (§22); altfel null
+  operatiiPregatite: OperatiePregatita[] | null;  // 1.11: în locul personal, operațiile conectorilor omului care așteaptă acordul lui; altfel null
   erori: { cale: string; mesaj: string }[];
 }
+
+/** 1.11 (§10, §11): o operație pregătită de un conector propriu al omului (un mesaj WhatsApp, un răspuns pe Instagram),
+ *  care așteaptă acordul lui. Operația e a conectorului, nu a interfeței: se aprobă la fel din chat, din Pagina omului
+ *  sau de pe un card din Slack. `prezentare` se arată întocmai, ca text simplu (fără formatare): e exact ce pleacă. */
+export interface OperatiePregatita {
+  conector: Id;                                   // conectorul care o ține (`whatsapp`)
+  id: string;
+  amprenta: string;                               // leagă operația de blocul văzut: executarea o cere
+  prezentare: string;                             // blocul de prezentare, pe rânduri, pe limba omului
+  creata: Moment | null;
+  expira: Moment | null;
+}
+/** 1.11: ce s-a făcut cu o operație pregătită; `deja`: fusese executată (sau anulată) înainte, deci nimic nu s-a repetat. */
+export interface OperatieFacuta {
+  conector: Id;
+  id: string;
+  stare: 'executata' | 'anulata';
+  deja: boolean;
+}
+/** 1.11: o operație pregătită nu e un element; răspunsul ei are `element: null` și operația la `operatie`. */
+export type Operatie = null;
 
 /** 1.8: nivelul de implementare al locului (§13, §22), socotit de program din ce există și nescris nicăieri: cel mai
  *  mare dintre 1–5 a cărui condiție e îndeplinită. Locul personal e la 1. */
@@ -767,7 +789,7 @@ export interface CineScrie {
 }
 
 /** Răspunsul unei operații reușite. */
-export interface Raspuns<E extends Element> {
+export interface Raspuns<E extends Element | Operatie> {
   element: E;                                     // elementul creat sau schimbat
   atinse: Element[];                              // celelalte elemente a căror formă s-a schimbat sau care au apărut
   sterse: Cheie[];                                // cheile elementelor care nu mai există (o etapă scoasă din proiect)
@@ -803,6 +825,21 @@ export interface Operatii {
   'strategie.modifica': { intrare: ModificareStrategie; raspuns: Raspuns<Strategie> };
   'etapa.adauga': { intrare: AdaugareEtapa; raspuns: Raspuns<Etapa> };
   'etapa.modifica': { intrare: ModificareEtapa; raspuns: Raspuns<Etapa> };
+  'operatie.executa': { intrare: ExecutareOperatie; raspuns: Raspuns<Operatie> & { operatie: OperatieFacuta } };
+  'operatie.anuleaza': { intrare: AnulareOperatie; raspuns: Raspuns<Operatie> & { operatie: OperatieFacuta } };
+}
+
+/** 1.11: doar în locul personal și doar omul de la calculator (`de` lipsă sau `om:<el>`); altfel `interzis`. O operație
+ *  schimbată după ce a fost arătată (altă amprentă), anulată sau expirată: `conflict`. A doua executare nu repetă nimic
+ *  (`deja: true`). */
+export interface ExecutareOperatie {
+  conector: Id;
+  id: string;
+  amprenta: string;                               // cea din `operatiiPregatite`, a blocului văzut de om
+}
+export interface AnulareOperatie {
+  conector: Id;
+  id: string;
 }
 
 /** 1.4: strategia (`crestere/strategii/<id>.md`); corpul e descrierea. */
@@ -903,6 +940,7 @@ export interface Exemple {
   procesLa: ProcesLa;                             // 1.6
   panou: Panou;                                   // 1.9: Ilinca Marin, cu profilul complet (date inventate)
   afisare: Afisare;                               // 1.10: cu tema și mărimea alese de om, rândurile lăsate programului
+  operatiiPregatite: OperatiePregatita[];         // 1.11: lista dintr-un loc personal (instantaneul de mai sus e al unei organizații)
 }
 
 // ---------- 1.10: afișarea (`GET /server/afisare`, `POST /server/afisare`) ----------

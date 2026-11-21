@@ -1,6 +1,6 @@
 id: whatsapp
 fel: conector
-versiune: 1.0.0
+versiune: 1.1.0
 nume: "WhatsApp personal"
 descriere: "WhatsApp-ul omului, ca al doilea dispozitiv asociat: citirea conversațiilor dintr-o arhivă locală și trimiterea, doar cu acordul lui, de fiecare dată."
 reteta: 2

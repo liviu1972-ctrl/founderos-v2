@@ -55,7 +55,12 @@ function extrage(brut, { subagent = false } = {}) {
       if (!b || typeof b !== 'object') continue;
       if (b.type === 'text' && typeof b.text === 'string' && b.text.trim()) {
         if (rol !== 'model' && /^<(command-|local-command|system-reminder)/.test(b.text.trim())) continue;
-        mesaje.push({ t, rol, text: redacteaza(b.text.trim()) });
+        let tx = b.text.trim();
+        // Discuția de la distanță (§10): primul mesaj al omului începe cu fața de pe care a scris („[din Slack] …”);
+        // semnul trece în antet, iar mesajul rămâne cum l-a scris omul.
+        const din = rol === 'om' && !mesaje.some((x) => x.rol === 'om') ? /^\[din ([\p{L} ]{1,30})\]\s*/u.exec(tx) : null;
+        if (din) { info.din = din[1]; tx = tx.slice(din[0].length); }
+        mesaje.push({ t, rol, text: redacteaza(tx) });
       } else if (b.type === 'tool_use') {
         mesaje.push({ t, rol: 'unealta', text: `${b.name}: ${redacteaza(taie(JSON.stringify(b.input || {}), MAX_INTRARE))}` });
       } else if (b.type === 'image') {
@@ -152,6 +157,7 @@ function text({ info, mesaje }, { loc, om, numeOm, sursa, roluri = [], agent = n
     `modele: [${info.modele.join(', ')}]`,
     // Proveniența (§15): de unde vine textul și de ce e al acestui loc. În v2 o sesiune e a locului în al cărui folder pornește.
     'client: claude-code',
+    ...(info.din ? [`din: ${JSON.stringify(info.din)}`] : []),
     'atribuire: folder',
     `sursa: ${sursa}`,
     '---',

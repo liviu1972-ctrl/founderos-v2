@@ -48,8 +48,10 @@ function stareRepo(loc) {
 // O singură sincronizare odată, pe loc: hook-ul de sfârșit și o sesiune nouă pot porni deodată.
 const subBlocare = (loc, fn) => subLacat(path.join(loc, '.git', 'founderos-sync.lock'), fn, { ocupat: () => ({ rezultat: 'ocupat', variante: [] }) });
 
-function salveaza(loc, mesaj) {
-  git(loc, ['add', '-A']);
+// `fara`: căile (fișiere sau foldere, relative la loc) lăsate nesalvate: la o discuție de la distanță, conversația, pe
+// care o salvează apelantul o dată pe fir (§10, „Salvările unui fir se strâng”).
+function salveaza(loc, mesaj, { fara = [] } = {}) {
+  git(loc, ['add', '-A', '--', '.', ...fara.map((c) => `:(exclude)${c}`)]);
   if (git(loc, ['diff', '--cached', '--quiet']).cod === 0) return false;
   const r = git(loc, ['commit', '-q', '-m', mesaj]);
   if (r.cod !== 0) throw new Error(`Commitul n-a mers: ${r.err}`);
@@ -175,16 +177,27 @@ function uneste(loc, om) {
 // „oprit”: repo-ul nu e într-o stare în care se poate salva (vezi `stareRepo`); nu se atinge nimic, iar motivul se spune omului.
 // `cuSalvare: false` (serverul interfeței): doar aduce și trimite ce e deja comis; lucrul nesalvat al altor sesiuni
 // rămâne al lor.
-function sincronizeaza(loc, { om = 'necunoscut', mesaj = 'Salvare founderOS', timeoutRetea = 30000, cuSalvare = true } = {}) {
+// `fara` (discuția de la distanță): căile care nu se salvează acum; `doarCuMunca`: fără nimic nou de trimis (un răspuns
+// care doar a vorbit), nu se aduce și nu se trimite nimic: { rezultat: 'nimic' }.
+function sincronizeaza(loc, { om = 'necunoscut', mesaj = 'Salvare founderOS', timeoutRetea = 30000, cuSalvare = true, fara = [], doarCuMunca = false } = {}) {
   if (!fs.existsSync(path.join(loc, '.git'))) return { rezultat: 'oprit', motiv: 'locul nu e un repo Git', variante: [] };
   return subBlocare(loc, () => {
     const st = stareRepo(loc);
     if (!st.ok) return { rezultat: 'oprit', motiv: st.motiv, variante: [] };
-    if (cuSalvare) salveaza(loc, mesaj);
-    if (git(loc, ['rev-parse', '--abbrev-ref', '@{u}']).cod !== 0) return { rezultat: 'local', variante: [] };
+    const salvat = cuSalvare ? salveaza(loc, mesaj, { fara }) : false;
+    if (git(loc, ['rev-parse', '--abbrev-ref', '@{u}']).cod !== 0) return { rezultat: salvat || !doarCuMunca ? 'local' : 'nimic', variante: [] };
+    if (doarCuMunca && !salvat && Number(git(loc, ['rev-list', '--count', '@{u}..HEAD']).out.trim() || 0) === 0) return { rezultat: 'nimic', variante: [] };
     if (git(loc, ['fetch', '-q'], { timeout: timeoutRetea }).cod !== 0) return { rezultat: 'offline', variante: [] };
     let adus = Number(git(loc, ['rev-list', '--count', 'HEAD..@{u}']).out.trim() || 0);
-    const { variante, unite } = uneste(loc, om);
+    // Cu căi lăsate nesalvate, Git refuză unirea dacă un coleg a schimbat chiar acele fișiere: atunci se salvează tot
+    // (conversația pleacă mai devreme, nu se pierde nimic) și se unește din nou.
+    let uniri;
+    try { uniri = uneste(loc, om); } catch (e) {
+      if (!fara.length) throw e;
+      salveaza(loc, mesaj);
+      uniri = uneste(loc, om);
+    }
+    const { variante, unite } = uniri;
     const cuUnite = (r) => (unite.length ? { ...r, unite } : r); // `unite` apare doar când s-au unit taskuri
     const inainte = Number(git(loc, ['rev-list', '--count', '@{u}..HEAD']).out.trim() || 0);
     // trimiterea numește ramura urmărită, ca în v1: un `git push` simplu depinde de setările calculatorului

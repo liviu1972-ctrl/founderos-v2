@@ -22,12 +22,15 @@ const conectori = require('../../nucleu/conectori');
 const { parseaza } = require('../../nucleu/yaml');
 
 const PROGRAM = path.resolve(__dirname, '..', '..').replace(/\\/g, '/');
+// Ce ține de conversația unei sesiuni, nu de muncă: transcrierea, nota sesiunii și starea (AGENTS.md). La o discuție de
+// la distanță le salvează apelantul, o dată pe fir.
+const { CAI_CONVERSATIE } = require('../../nucleu/sesiune-interfata');
 
 // Sincronizează și, dacă au rămas variante, lasă taskul de împăcare (salvat la sincronizarea următoare).
-function sincronizeazaSiImpaca(loc, cine, mesaj, timeoutRetea) {
-  const r = sincronizeaza(loc, { om: cine.om, mesaj, timeoutRetea });
+function sincronizeazaSiImpaca(loc, cine, mesaj, timeoutRetea, fara = []) {
+  const r = sincronizeaza(loc, { om: cine.om, mesaj, timeoutRetea, fara });
   const T = taskImpacare(loc, r.variante || [], cine.om);
-  if (T) sincronizeaza(loc, { om: cine.om, mesaj: `Taskul de împăcare: ${T.titlu}`, timeoutRetea });
+  if (T) sincronizeaza(loc, { om: cine.om, mesaj: `Taskul de împăcare: ${T.titlu}`, timeoutRetea, fara });
   return { ...r, impacare: T };
 }
 
@@ -201,6 +204,15 @@ function main() {
     const loc = process.argv[3];
     const cine = omulDeAici(loc);
     captureazaRamase(loc, cine);
+    // Discuția de la distanță (§10, „Salvările unui fir se strâng”): sesiunea pornită de un apelant (ușa) cu semnul
+    // `FOUNDEROS_SALVARE=apelant`. Munca (un task, o observație, un fișier al unui caz) se salvează și pleacă acum;
+    // conversația rămâne pe disc, iar apelantul o salvează o dată pe fir. Un răspuns care doar a vorbit nu trimite nimic.
+    if (process.argv[4] === 'doar-munca') {
+      const r = sincronizeaza(loc, { om: cine.om, mesaj: `Munca din discuția de la distanță, ${ziLocala()}, ${cine.numeOm}`, timeoutRetea: 30000, fara: CAI_CONVERSATIE, doarCuMunca: true });
+      const T = taskImpacare(loc, r.variante || [], cine.om);
+      if (T) sincronizeaza(loc, { om: cine.om, mesaj: `Taskul de împăcare: ${T.titlu}`, timeoutRetea: 30000, fara: CAI_CONVERSATIE });
+      return;
+    }
     sincronizeazaSiImpaca(loc, cine, `Conversația din ${ziLocala()}, ${cine.numeOm}`, 30000);
     return;
   }
@@ -222,13 +234,18 @@ function main() {
     captureazaRamase(loc, cine);
     // O sincronizare care nu merge nu oprește pornirea: sesiunea își primește contextul și află că salvarea e oprită.
     let r;
-    try { r = sincronizeazaSiImpaca(loc, cine, `Salvare la pornirea sesiunii, ${cine.numeOm}`, 10000); } catch (e) { r = { rezultat: 'oprit', motiv: e.message, variante: [] }; }
+    // La o discuție de la distanță (semnul apelantului), conversația rămâne pe disc și aici: altfel fiecare reluare a
+    // firului ar lăsa un commit cu ea (proba din 21 nov.). Ce au trimis colegii se aduce oricum.
+    const fara = process.env.FOUNDEROS_SALVARE === 'apelant' ? CAI_CONVERSATIE : [];
+    try { r = sincronizeazaSiImpaca(loc, cine, `Salvare la pornirea sesiunii, ${cine.numeOm}`, 10000, fara); } catch (e) { r = { rezultat: 'oprit', motiv: e.message, variante: [] }; }
     const oprit = r.rezultat === 'oprit' ? `founderOS: salvarea și sincronizarea locului sunt oprite: ${r.motiv}. Spune-i omului; ce se lucrează acum rămâne doar pe acest calculator până se rezolvă.\n` : '';
     const offline = r.rezultat === 'offline' ? 'founderOS: GitHub nu răspunde acum; ce se lucrează se salvează pe acest calculator și pleacă la prima sincronizare reușită. Spune-i omului într-un rând.\n' : '';
     // al doilea loc personal pe calculator: agenții lui nu s-au scris (13)
     const refuz = felulLocului(loc) === 'personal' ? refuzPersonal(loc) : null;
     const personal2 = refuz ? `${refuz} Spune-i omului într-un rând.\n` : '';
-    const context = CONTEXT + contextPreferinte(loc, cine) + capacitatiLipsa(loc) + hartaOprita + personal2 + oprit + offline + raportVariante(r.variante || [], r.impacare) + raportUnite(r.unite) + raportInlocuiri(loc, cine) + onboardingulZilei(loc);
+    // o ușă instalată și oprită (§10, S86): pe un rând, o dată pentru fiecare oprire
+    const usiOprite = require('../../nucleu/usa').textOprite(locPersonal(loc));
+    const context = CONTEXT + contextPreferinte(loc, cine) + capacitatiLipsa(loc) + hartaOprita + personal2 + oprit + offline + raportVariante(r.variante || [], r.impacare) + raportUnite(r.unite) + raportInlocuiri(loc, cine) + onboardingulZilei(loc) + usiOprite;
     const rep = repetitie(loc);
     if (!rep) { process.stdout.write(context); return; }
     process.stdout.write(JSON.stringify({
@@ -238,7 +255,8 @@ function main() {
   } else if (fel === 'end') {
     if (!intrare.transcript_path || !fs.existsSync(intrare.transcript_path)) return;
     copiazaSesiunea(loc, intrare.transcript_path);
-    spawn(process.execPath, [__filename, 'dupa-sfarsit', loc], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+    const doarMunca = process.env.FOUNDEROS_SALVARE === 'apelant' ? ['doar-munca'] : [];
+    spawn(process.execPath, [__filename, 'dupa-sfarsit', loc, ...doarMunca], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
   }
 }
 

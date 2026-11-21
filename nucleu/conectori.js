@@ -41,6 +41,8 @@ function citeste(dir) {
     capacitati: lista(p.capacitati), al: String(p.al || 'om'), cont: p.cont ? String(p.cont) : null,
     server: forma === 'propriu' ? String(p.server || '') : serverulContului(p.cont), chei: lista(p.chei), actiuni,
     dependente: p.dependente_la_om ? String(p.dependente_la_om) : null,
+    // ușa (§10): un proces care stă pornit și ascultă un serviciu (`usa: server/usa.js`), doar la cel propriu
+    usa: forma === 'propriu' && p.usa ? String(p.usa) : null,
     // uneltele serverului, aflate la instalare (doar la cel propriu): cele fără acțiune merg la „întreabă”
     unelte: instalat && Array.isArray(instalat.unelte) ? instalat.unelte.map(String) : null, instalat,
   };
@@ -187,7 +189,16 @@ function mediuServer(dirInstalat, env = process.env) {
   const personal = path.dirname(path.dirname(path.resolve(dirInstalat)));
   const chei = citesteEnv(path.join(personal, '.env'));
   const m = Object.fromEntries(CHEI_SISTEM.filter((k) => env[k] !== undefined).map((k) => [k, env[k]]));
-  for (const k of p.chei) if (chei[k] !== undefined) m[k] = chei[k];
+  // `PREFIX_*`: toate cheile care încep așa (o cheie pe aplicație, de exemplu la Slack: câte două pe aplicație)
+  for (const k of p.chei) {
+    if (k.endsWith('*')) { for (const [n, v] of Object.entries(chei)) if (n.startsWith(k.slice(0, -1))) m[n] = v; } else if (chei[k] !== undefined) m[k] = chei[k];
+  }
+  // Discuția de la distanță (§10): sesiunea pornită de o ușă își spune firul, ca unealta de acord să pună cardul acolo.
+  // Nu e o cheie: doar id-ul discuției, din mediul sesiunii.
+  if (env.FOUNDEROS_DISCUTIE && /^[\w.:-]{1,200}$/.test(env.FOUNDEROS_DISCUTIE)) m.FOUNDEROS_DISCUTIE = env.FOUNDEROS_DISCUTIE;
+  // folderul datelor conectorului din profilul omului, mutat (probele): `FOUNDEROS_<ID>_DIR`, ca la WhatsApp
+  const dirDate = `FOUNDEROS_${p.id.toUpperCase().replace(/-/g, '_')}_DIR`;
+  if (env[dirDate]) m[dirDate] = env[dirDate];
   // un conector cu biblioteca la om află folderul ei de aici, nu îl ghicește
   if (p.dependente) m.FOUNDEROS_DEPENDENTE = dirDependente(p.id, env);
   return m;

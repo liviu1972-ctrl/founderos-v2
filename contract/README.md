@@ -1,4 +1,4 @@
-# Contractul founderOS pentru interfețe (versiunea 1.10)
+# Contractul founderOS pentru interfețe (versiunea 1.11)
 
 Forma datelor dintre program și orice interfață, vizuală sau nu (specificația, §13). O interfață e o variantă de afișare și de interacțiune peste acest contract: citește un instantaneu al locului și scrie doar prin lista de operații. Datele stau în fișierele locului, nu în interfață.
 
@@ -229,6 +229,14 @@ Trei alegeri ale omului, aceleași în toate interfețele de pe calculator (inte
 4. Nicio măsură în pixeli în afară de liniile de 1–2 px (chenare, contururi), umbre și pragurile de lățime. Un prag scris cu `@media (max-width: …px)` nu urmează litera: ca să urmeze, regula se scrie cu `:where(:root[data-ingust~="900"]) …` (aceeași specificitate). Pragurile `@container` se scriu în `rem` și urmează litera.
 5. **Ecranul scund.** Pe înălțime, fără `@media (max-height)`: ce se strânge pe un ecran scund (un laptop la 125% sau 150%, o fereastră lângă chat) se scrie cu `:where(:root[data-scund~="860"]) …`. Pe un ecran scund, plăcile și capetele de deasupra conținutului se fac joase și stau pe un rând (numărul și numele pe aceeași linie; restul se poate ascunde), ca de la deschidere să se vadă conținutul. Un ecran înalt nu are pragul în atribut, deci nu vede nimic din regulile acestea.
 6. O măsură care stă în geometria unui desen scalat întreg (un SVG cu `viewBox`, o schemă desenată în unitățile ei) poate rămâne în pixeli, cu semnul `px:` într-un comentariu pe același rând (`/* px: în desen */`, `// px: geometria schemei`). Desenul însuși își ia scara din litera rădăcinii.
+
+## Operațiile pregătite (1.11)
+
+**1.11 (21 nov.; §10, §11, §13; §19, 73), doar adăugiri.** Un conector propriu al omului (WhatsApp azi, apoi Instagram) pregătește operații cu efect în afară; operația e a conectorului, nu a interfeței, și se aprobă la fel din chat, din Pagina omului sau de pe un card din Slack.
+
+- **Ce citește o interfață:** în instantaneul locului personal, `operatiiPregatite` (`OperatiePregatita[]`): conectorul, id-ul, amprenta, blocul de prezentare (`prezentare`, de arătat întocmai, ca text simplu: e exact ce pleacă), când a fost pregătită și când expiră. În orice alt loc, `null`. O listă care nu se poate citi (un conector oprit) e goală, nu o eroare.
+- **Ce scrie:** `operatie.executa` (`conector`, `id`, `amprenta`) și `operatie.anuleaza` (`conector`, `id`). Răspunsul are `element: null` și operația la `operatie` (`OperatieFacuta`: starea și `deja`). Doar în locul personal și doar omul de la calculator (`de` lipsă sau `om:<el>`): altfel `interzis`. O amprentă care nu mai e a operației (blocul s-a schimbat după ce a fost arătat), o operație anulată sau expirată: `conflict`, nimic trimis. A doua executare nu repetă nimic: `deja: true`.
+- **De unde vin:** din funcțiile conectorului, `server/operatii-pregatite.js` (`lista`, `executa`, `anuleaza`), chemate de program fără model (`nucleu/operatii-pregatite.js`). De aceea un text străin citit de agent nu poate schimba ce pleacă.
 
 ## Ce nu fixează contractul
 

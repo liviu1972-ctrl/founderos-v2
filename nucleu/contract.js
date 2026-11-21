@@ -501,8 +501,18 @@ function instantaneu(loc, optiuni = {}) {
     schimbari: require('./raport').istoricOperational(loc, { zile: optiuni.tot ? 3650 : Number.isFinite(optiuni.inchise) ? Math.max(optiuni.inchise, 1) : ZILE_INCHISE, acum }),
     // 1.8: verificarea instalării nivelului (§22), doar în locul personal; fără ea, null
     instalare: org.campuri.fel === 'personal' ? instalarea(loc) : null,
+    // 1.11: operațiile pregătite ale conectorilor omului, care așteaptă acordul lui; doar în locul personal
+    operatiiPregatite: org.campuri.fel === 'personal' ? require('./operatii-pregatite').listaSincron(loc) : null,
     erori,
   };
+}
+
+// 1.11: o operație pregătită se execută sau se anulează doar în locul personal și doar de omul de la calculator: contează
+// apăsarea omului al cărui calculator execută, ca în chat (§11). Un agent nu le aprobă prin contract.
+function operatiaOmului(loc, A) {
+  if (dateLoc(loc).fel !== 'personal') throw eroare('interzis', 'Operațiile pregătite sunt ale omului: se aprobă din locul lui personal.', 'operatie');
+  if (A.de !== `om:${omulDeAici(loc).om}`) throw eroare('interzis', 'O operație pregătită o aprobă doar omul de la acest calculator, nu un agent sau alt om.', 'de');
+  return require('./operatii-pregatite');
 }
 
 // 1.8: pașii nivelului 1 (§22, „Verificarea”), din `nucleu/instalare.js`, aceeași funcție pe care o citesc
@@ -606,6 +616,9 @@ const FACE = {
     const r = proiecte.schimbaEtapa(loc, proiect, etapa, i, A);
     return { element: k('etapa', `${r.proiect}/${r.etapa}`) };
   },
+  // 1.11: fără element; operația e a conectorului, care o execută o singură dată, fără model
+  'operatie.executa': (loc, i, A) => ({ element: null, operatie: operatiaOmului(loc, A).sincron(loc, 'executa', i) }),
+  'operatie.anuleaza': (loc, i, A) => ({ element: null, operatie: operatiaOmului(loc, A).sincron(loc, 'anuleaza', i) }),
 };
 
 // Tipurile care au operații de scriere. Restul e modelul, pe care îl schimbă oamenii, din chat.

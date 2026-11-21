@@ -17,7 +17,8 @@ const { clasifica } = require('./verbe');
 const C = require('./conectori');
 
 const VERSIUNE = /^\d+\.\d+\.\d+$/;
-const CHEIE = /^[A-Z][A-Z0-9_]*$/;
+// O cheie, sau un prefix al lor (`SLACK_*`: câte două pe aplicație, numite la legare)
+const CHEIE = /^[A-Z][A-Z0-9_]*(?:_\*)?$/;
 // Ce nu stă la o acțiune de citire, după verbul din numele uneltei (v1, `citireStricta`).
 const NU_E_CITIRE = ['stergere', 'trimitere', 'financiar', 'modificare'];
 const BUILTIN = new Set(builtinModules.flatMap((m) => [m, `node:${m}`]));
@@ -91,7 +92,7 @@ function verifica(dirPachet, { instalare = true, conventii = {} } = {}) {
   const toate = fisiere(dir);
   if (forma === 'propriu') {
     if (!ID.test(String(p.server || ''))) pb('pachet.yaml', `\`server\` („${p.server || ''}”): numele serverului MCP, litere mici, cifre și cratimă`);
-    for (const k of lista(p.chei).filter((x) => !CHEIE.test(x))) pb('pachet.yaml', `cheia „${k}” nu are forma NUME_MARE`);
+    for (const k of lista(p.chei).filter((x) => !CHEIE.test(x))) pb('pachet.yaml', `cheia „${k}” nu are forma NUME_MARE (sau PREFIX_*)`);
     if (!exista('server/server.js')) pb('server/server.js', 'lipsește: serverul conectorului');
     if (!toate.some((r) => /^teste\/[^/]+\.test\.js$/.test(r))) pb('teste/', 'nu are niciun test (`teste/*.test.js`): serverul pe un API simulat, cu o cheie-capcană');
     // Excepția de la §18 (pachetul 18): `dependente_la_om: lock` lasă `package.json` și `package-lock.json` în rădăcina
@@ -111,7 +112,20 @@ function verifica(dirPachet, { instalare = true, conventii = {} } = {}) {
         if (!mod.startsWith('.') && !BUILTIN.has(mod)) pb(rel, `folosește „${mod}”, care nu e al lui Node: un conector propriu nu are dependențe npm${laOm ? '; biblioteca de la om se încarcă cu createRequire, din folderul ei' : ''}`);
       }
     }
+    // Ușa (§10, „Ușa, piesă a unui conector propriu”): un proces care stă pornit pe calculatorul omului și ascultă un
+    // serviciu. Doar cu ce are Node (verificarea de mai sus, pe toate fișierele) și cu teste pe serviciul simulat.
+    if (p.usa != null) {
+      const usa = String(p.usa);
+      if (!/^server\/[a-z0-9][a-z0-9-]*\.js$/.test(usa)) pb('pachet.yaml', `\`usa\` („${usa}”): fișierul ușii, în server/ (de exemplu server/usa.js)`);
+      else if (!exista(usa)) pb(usa, 'lipsește: ușa declarată în pachet.yaml');
+      else {
+        const nume = path.basename(usa, '.js');
+        const cuTest = toate.filter((r) => /^teste\/[^/]+\.test\.js$/.test(r)).some((r) => new RegExp(`require\\(\\s*['"][./]*(?:\\.\\./)?server/${nume}(?:\\.js)?['"]\\s*\\)`).test(text(r)));
+        if (!cuTest) pb('teste/', `niciun test nu încarcă ușa (${usa}): ușa se probează pe serviciul simulat`);
+      }
+    }
   } else if (toate.some((r) => r.startsWith('teste/'))) pb('teste/', 'testele sunt ale serverului unui conector propriu');
+  if (forma !== 'propriu' && p.usa != null) pb('pachet.yaml', '`usa` e doar a unui conector propriu');
 
   // harta acțiunilor
   let actiuni = {};
@@ -154,9 +168,16 @@ function verifica(dirPachet, { instalare = true, conventii = {} } = {}) {
       // fără NODE_TEST_CONTEXT: pornită dintr-un test, verificarea ar raporta testelor de afară și ar ieși mereu cu 0
       const env = { ...process.env };
       delete env.NODE_TEST_CONTEXT;
-      const t = spawnSync(process.execPath, ['--test', ...toate.filter((r) => /^teste\/[^/]+\.test\.js$/.test(r))], { cwd: dir, encoding: 'utf8', timeout: 120000, windowsHide: true, env });
+      const t = spawnSync(process.execPath, ['--test', ...toate.filter((r) => /^teste\/[^/]+\.test\.js$/.test(r))], { cwd: dir, encoding: 'utf8', timeout: 300000, windowsHide: true, env });
       if (t.status !== 0) pb('teste/', `testele nu trec: ${String(t.stdout || t.stderr || '').split('\n').filter((r) => /^not ok|Error|assert/i.test(r)).slice(0, 3).join(' | ') || `cod ${t.status}`}`);
     }
+    // Operațiile pregătite (§10): funcțiile contractului, încercate pe serviciul simulat al pachetului
+    if (exista('server/operatii-pregatite.js')) for (const x of require('./operatii-pregatite').incercaSincron(dir)) pb('server/operatii-pregatite.js', x);
+  }
+  if (!instalare && exista('server/operatii-pregatite.js')) {
+    // fără pornire: măcar funcțiile, citite din text
+    const t = text('server/operatii-pregatite.js');
+    for (const f of ['lista', 'executa', 'anuleaza', 'proba']) if (!new RegExp(`module\\.exports\\s*=\\s*\\{[^}]*\\b${f}\\b`).test(t)) pb('server/operatii-pregatite.js', `nu exportă „${f}”`);
   }
   return probleme;
 }

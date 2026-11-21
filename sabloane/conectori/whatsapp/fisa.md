@@ -12,6 +12,8 @@ Leagă rolurile de WhatsApp-ul tău, ca al doilea dispozitiv asociat telefonului
 
 Execuția unei operații pregătite (`trimite-whatsapp`) cere acordul tău de fiecare dată: fereastra aplicației îți arată blocul întreg, cu destinatarul, numărul, atașamentele și textul. O operație se execută o singură dată; un rezultat neclar nu se reia singur.
 
+Din 1.1.0, operațiile pregătite se aprobă și în afara chatului, pe Pagina ta, la asistent, și de pe un card din Slack, dacă ai pachetul `slack`: programul le cere conectorului fără model (contractul operațiilor pregătite), deci pleacă exact blocul pe care l-ai văzut. Aprobată într-un loc, nu mai pleacă a doua oară din altul.
+
 Citirea nu trimite confirmări de citire și nu te arată „online”.
 
 ## Ce nu face
