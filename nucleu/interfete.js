@@ -157,12 +157,17 @@ function verifica(dirPachet, { instalare = true, conventii = {} } = {}) {
   for (const rel of toate.filter((r) => r.startsWith('sursa/') && /(^|\/)node_modules\//.test(r))) { pb(rel, 'bibliotecile instalate la sursă nu intră în pachet: doar `sursa/package.json` și lock-ul'); break; }
   if (exista('sursa/package.json') && !exista('sursa/package-lock.json')) pb('sursa/package.json', 'fără `sursa/package-lock.json`: versiunile bibliotecilor de la sursă se fixează printr-un lock');
   const pagina = toate.filter((r) => r.startsWith('pagina/'));
+  // 1.10: regula afișării (contract/README.md, „Afișarea (1.10)”), la pachetele care cer 1.10 sau mai nou: în foi și în
+  // cod, nicio măsură în pixeli în afara celor îngăduite și niciun prefers-color-scheme. O verificare a pachetului, nu
+  // o oprire la rulare: o interfață mai veche se deschide ca până acum.
+  const cuAfisarea = (() => { const m = /^(\d+)\.(\d+)$/.exec(p.contract); return !!m && (Number(m[1]) > 1 || Number(m[2]) >= 10); })();
   for (const rel of pagina) {
     const ext = path.extname(rel).toLowerCase();
     if (!TIPURI[ext]) { pb(rel, `nu e un fișier de pagină (${Object.keys(TIPURI).join(' ')})`); continue; }
     if (!TEXT.includes(ext)) continue;
     const t = text(rel);
     for (const o of OPRITE) if (o.re.test(t)) pb(rel, o.ce);
+    if (cuAfisarea && ['.css', '.js', '.mjs'].includes(ext)) for (const a of require('./afisare').abateri(t, ext === '.css' ? '.css' : '.js').slice(0, 5)) pb(rel, `afișarea (contractul 1.10): ${a}`);
     // §13: o Zonă de lucru cheamă doar operațiile pe task, caz și `observatie.adauga`; modelul, proiectele și
     // strategiile nu sunt ale ei. Se caută numele operațiilor contractului scrise în pagină.
     if (p.aplicatie === 'sistem-de-lucru' && ['.js', '.mjs', '.html'].includes(ext)) {

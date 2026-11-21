@@ -13,6 +13,8 @@
 //   POST /contract/operatie/<nume>         corpul: intrarea operației (fără `de`: scrie omul de la calculator)
 //   GET  /server/despre                    omul de la calculator, locul, interfața, Zona de lucru, comanda de chat
 //   GET  /server/profil                    1.9: modelul panoului de onboarding (nucleu/profil.js), doar în locul personal
+//   GET  /server/afisare, POST /server/afisare   1.10: afișarea (tema, mărimea, rândurile), pe calculator (nucleu/afisare.js)
+//   GET  /server/afisare.css, /server/afisare.js  1.10: foaia și scriptul afișării, puse de server în fiecare index.html
 //   POST /server/setari                    { prima_pagina, vedere_proces }: setările omului, în personal\setari.yaml (§5, 1.4, 1.5)
 //   POST /server/sesiune, GET /server/sesiune/<id>   sesiunea rolului pe un element, cu textul omului (pachetul 17)
 //   GET  /contract/propuneri, GET /contract/proces-la?proces=<id>&la=<zi>   1.6: propunerile; procesul de la o dată
@@ -43,6 +45,7 @@ const { creeazaSesiuni, creeazaBagheta, textPropunere, areAgent } = require('./s
 const Pr = require('./propuneri');
 const { sincronizeaza } = require('./sincronizare');
 const { activitateaCuPorturi, locurileOmului } = require('./activitate');
+const A = require('./afisare');
 
 const SERVICIU = 'founderos-interfata';
 const PORT = 3230;
@@ -117,7 +120,8 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
     try { info = fs.statSync(abs); } catch { return trimite(res, 404, eroare('inexistent', 'Nu există.')); }
     if (!info.isFile() || info.size > FISIER_MAX) return trimite(res, 404, eroare('inexistent', 'Nu există.'));
     const date = fs.readFileSync(abs);
-    if (rel === 'index.html') return trimite(res, 200, date.toString('utf8').replace(/<head>/i, `<head><meta name="founderos-cheie" content="${cheie}">`), I.TIPURI[ext]);
+    // 1.10: și afișarea (foaia și scriptul servite), înaintea foilor interfeței, ca nicio interfață să n-o poată uita
+    if (rel === 'index.html') return trimite(res, 200, date.toString('utf8').replace(/<head>/i, `<head>${A.IN_PAGINA(cheie)}`), I.TIPURI[ext]);
     return trimite(res, 200, date, I.TIPURI[ext]);
   }
 
@@ -128,6 +132,10 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
     if (req.headers['sec-fetch-site'] === 'cross-site') return trimite(res, 403, eroare('interzis', 'Cerere din alt site refuzată.'));
     const p = url.pathname;
     if (req.method === 'GET' && p === '/server/sanatate') return trimite(res, 200, { serviciu: SERVICIU, versiune: 1, loc: id, contract: C.VERSIUNE });
+    // 1.10: foaia și scriptul afișării, puse în fiecare pagină; se încarcă din <head>, deci fără cheie (n-au nimic
+    // secret: doar alegerile de afișare de pe calculator). Gazda, originea și cererile din alt site s-au păzit mai sus.
+    if (req.method === 'GET' && p === '/server/afisare.css') return trimite(res, 200, A.css(), 'text/css; charset=utf-8');
+    if (req.method === 'GET' && p === '/server/afisare.js') return trimite(res, 200, A.script(A.citeste()), 'text/javascript; charset=utf-8');
     if (!p.startsWith('/contract/') && !p.startsWith('/server/')) {
       if (req.method !== 'GET') return trimite(res, 405, eroare('validare', 'Pagina se citește, nu se scrie.'));
       return fisier(res, p);
@@ -178,6 +186,13 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
     if (req.method === 'GET' && p === '/server/profil') {
       if (require('./structura').felulLocului(loc) !== 'personal') return trimite(res, 404, eroare('inexistent', 'Panoul de onboarding e al locului personal.'));
       try { return trimite(res, 200, require('./profil').panou(loc)); } catch (e) { return trimite(res, 503, eroare('indisponibil', `Profilul nu s-a putut citi: ${e.message}`)); }
+    }
+    // 1.10: afișarea (tema, mărimea textului, rândurile), pe calculator, aceeași în toate locurile și interfețele lui;
+    // citirea și scrierea, cu aceleași apărări ca operațiile (cheia, originea)
+    if (req.method === 'GET' && p === '/server/afisare') return trimite(res, 200, A.stare());
+    if (req.method === 'POST' && p === '/server/afisare') {
+      const c = await corp(req);
+      try { A.scrie(c); return trimite(res, 200, A.stare()); } catch (e) { return trimite(res, HTTP[e.cod] || 400, eroare(e.cod || 'validare', e.message, e.camp || null)); }
     }
     // Setările omului (§5, contractul 1.4): prima pagină, ținută în locul lui personal, nu în browser.
     if (req.method === 'POST' && p === '/server/setari') {

@@ -1,9 +1,9 @@
-// Contractul founderOS pentru interfețe, versiunea 1.9: forma datelor dintre program și orice interfață, vizuală sau nu.
+// Contractul founderOS pentru interfețe, versiunea 1.10: forma datelor dintre program și orice interfață, vizuală sau nu.
 // E sursa de adevăr. Regulile și operațiile, pe limba omului: README.md. Exemple complete: exemple.json.
 // Cheile sunt fără diacritice; textele de afișat vin gata scrise, în limba organizației (`loc.limba`).
 // Aceeași formă, ca date pe care programul le rulează fără compilator: verifica.js. Testul le ține la fel.
 
-export type VersiuneContract = '1.9';
+export type VersiuneContract = '1.10';
 /** ^[a-z0-9][a-z0-9-]{0,63}$: numele fișierului sau al folderului; stabil, nu depinde de titlu. */
 export type Id = string;
 /** ISO 8601, UTC: '2026-11-12T09:30:00Z'. */
@@ -902,6 +902,49 @@ export interface Exemple {
   propuneri: Propuneri;                           // 1.6
   procesLa: ProcesLa;                             // 1.6
   panou: Panou;                                   // 1.9: Ilinca Marin, cu profilul complet (date inventate)
+  afisare: Afisare;                               // 1.10: cu tema și mărimea alese de om, rândurile lăsate programului
+}
+
+// ---------- 1.10: afișarea (`GET /server/afisare`, `POST /server/afisare`) ----------
+// Trei alegeri ale omului, ale calculatorului (nu ale locului, nu în Git), aceleași în toate interfețele: tema, mărimea
+// textului și rândurile. Treptele, numele lor, procentele și înmulțitorii stau în program (`nucleu/afisare.js`).
+// Serverul pune singur în <head>-ul fiecărei pagini `/server/afisare.css` și `/server/afisare.js`; scriptul pune pe
+// <html>, înainte de primul desen, `data-tema` (`zi` sau `noapte`, rezolvată), `data-marime`, `data-randuri`,
+// `data-ingust` (pragurile de lățime) și `data-scund` (pragul de înălțime, 860), socotite la litera normală, și dă
+// paginii `window.Afisare`. Regula pentru autori: README.md, „Afișarea (1.10)”.
+
+export type TemaAfisare = 'aparat' | 'zi' | 'noapte';
+export type MarimeText = 'mica' | 'normala' | 'mare' | 'foarte-mare';
+export type RanduriAfisare = 'dens' | 'compact' | 'aerisit';
+/** Ce a ales omul; null: alege programul (după lățimea ecranului; tema, după aparat). */
+export interface AlegeriAfisare {
+  tema: TemaAfisare | null;
+  marime: MarimeText | null;
+  randuri: RanduriAfisare | null;
+}
+/** O treaptă, cu numele ei pentru om („Foarte mare”). */
+export interface TreaptaAfisare {
+  id: string;
+  nume: string;
+}
+/** Ce alege programul cât omul n-a ales: sub `prag` pixeli CSS de lățime a ecranului (`screen.width`), `sub`; altfel, `peste`. */
+export interface PornireAfisare {
+  prag: number;
+  sub: { marime: MarimeText; randuri: RanduriAfisare };
+  peste: { marime: MarimeText; randuri: RanduriAfisare };
+  tema: TemaAfisare;
+}
+export interface Afisare {
+  contract: VersiuneContract;
+  alese: AlegeriAfisare;
+  trepte: { tema: TreaptaAfisare[]; marime: TreaptaAfisare[]; randuri: TreaptaAfisare[] };
+  pornire: PornireAfisare;
+}
+/** Scrierea (`POST /server/afisare`): doar ce se schimbă; null întoarce alegerea la program. Răspunsul: `Afisare`. */
+export interface SchimbareAfisare {
+  tema?: TemaAfisare | null;
+  marime?: MarimeText | null;
+  randuri?: RanduriAfisare | null;
 }
 
 // ---------- 1.9: panoul de onboarding (`GET /server/profil`) ----------

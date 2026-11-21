@@ -70,7 +70,7 @@
       mele.length ? h('ul', { clasa: 'randuri' }, mele.map(randTask)) : h('p', { clasa: 'gol' }, ic('circle-check'), h('b', { text: 'Nimic de făcut acum.' }), 'Taskurile noi din cazuri apar aici.'),
       colegi.length ? [h('h2', { text: 'Ale rolului tău, la colegi' }), h('p', { clasa: 'mic', text: 'Rolul are mai mulți titulari. Taskurile acestea sunt la un coleg; le poți lua tu.' }),
         h('ul', { clasa: 'randuri' }, colegi.map(randColeg))] : null,
-      h('p', { clasa: 'mic', style: 'margin-top:28px' }, echipa.length ? `Restul echipei: ${echipa.join(', ')}. ` : '', h('a', { href: '#/procese', text: 'Vezi cazurile' })),
+      h('p', { clasa: 'mic', style: 'margin-top:calc(1.75rem * var(--k-rand))' }, echipa.length ? `Restul echipei: ${echipa.join(', ')}. ` : '', h('a', { href: '#/procese', text: 'Vezi cazurile' })),
     ];
   }
 

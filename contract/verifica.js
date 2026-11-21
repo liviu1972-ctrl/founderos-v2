@@ -19,8 +19,11 @@
 // și `urmatoareaRulare`; la `task.creeaza`, `durataMin`.
 // 1.9 (20 nov., panoul de onboarding): o citire nouă a serverului, `GET /server/profil`, în locul personal: modelul
 // panoului „Ce a învățat <asistentul> despre tine” (`PANOU`, din `nucleu/profil.js`). Instantaneul nu se schimbă.
-// Adăugirile de nivel 2 din lista §13 vin în contractul următor (1.10).
-const VERSIUNE = '1.9';
+// 1.10 (21 nov., afișarea): tema, mărimea textului și rândurile, ale calculatorului, aceleași în toate interfețele;
+// citirea `GET /server/afisare` și scrierea `POST /server/afisare` (`AFISARE`); foaia și scriptul puse de server în
+// fiecare pagină. Treptele vin în răspuns (din `nucleu/afisare.js`); aici doar forma. Instantaneul nu se schimbă.
+// Adăugirile de nivel 2 din lista §13 vin în contractul următor (1.11).
+const VERSIUNE = '1.10';
 const APLICATII_OM = ['founderos', 'zona-de-lucru'];
 // O interfață făcută pentru 1.x merge pe orice 1.y cu y ≥ x: o zecimală e o adăugire (README, „Schimbarea
 // contractului”). Altă cifră mare, sau o zecimală mai mare decât a programului, o oprește.
@@ -169,6 +172,10 @@ const PANOU = {
   voce: { o: 'voce', nul: true }, whatsapp: { o: 'whatsapp', nul: true }, prioritati: { o: 'prioritati', nul: true }, test: { o: 'test', nul: true },
   fundatie: { o: 'fundatie', nul: true }, castig: { o: 'castig', nul: true },
 };
+// 1.10: afișarea, `GET /server/afisare` (și răspunsul scrierii): alegerile omului (null = alege programul), treptele
+// fiecărei alegeri cu numele lor pentru om și regula pornirii după lățimea ecranului.
+const AFISARE = { contract: 's', alese: 'o', trepte: 'o', pornire: 'o' };
+const ALEGERI_AFISARE = ['tema', 'marime', 'randuri'];
 // 1.8: verificarea instalării nivelului, în locul personal (§22); nivelul locului (§13)
 const INSTALARE = { nivel: 'n', complet: 'b', pasi: { l: 'pasInstalare' } };
 const NIVEL = { numar: 'n', nume: 's' };
@@ -434,6 +441,29 @@ function verificaPanou(r, unde = 'panou') {
   return P;
 }
 
+// 1.10: răspunsul lui `GET /server/afisare` și al scrierii lui; o alegere e null sau una dintre treptele ei
+function verificaAfisare(r, unde = 'afisare') {
+  const P = [];
+  unObiect(r, AFISARE, unde, true, P);
+  if (P.length) return P;
+  if (r.contract !== VERSIUNE) P.push(`${unde}.contract: „${r.contract}” nu e „${VERSIUNE}”`);
+  unObiect(r.alese, Object.fromEntries(ALEGERI_AFISARE.map((k) => [k, 's?'])), `${unde}.alese`, true, P);
+  unObiect(r.trepte, Object.fromEntries(ALEGERI_AFISARE.map((k) => [k, '[o]'])), `${unde}.trepte`, true, P);
+  unObiect(r.pornire, { prag: 'n', sub: 'o', peste: 'o', tema: 's' }, `${unde}.pornire`, true, P);
+  if (P.length) return P;
+  const ids = (k) => r.trepte[k].map((t) => t.id);
+  for (const k of ALEGERI_AFISARE) {
+    r.trepte[k].forEach((t, i) => unObiect(t, { id: 's', nume: 's' }, `${unde}.trepte.${k}[${i}]`, true, P));
+    if (r.alese[k] !== null && !ids(k).includes(r.alese[k])) P.push(`${unde}.alese.${k}: „${r.alese[k]}” nu e o treaptă (${ids(k).join(', ')})`);
+  }
+  for (const c of ['sub', 'peste']) {
+    unObiect(r.pornire[c], { marime: 's', randuri: 's' }, `${unde}.pornire.${c}`, true, P);
+    if (!P.length && (!ids('marime').includes(r.pornire[c].marime) || !ids('randuri').includes(r.pornire[c].randuri))) P.push(`${unde}.pornire.${c}: nu sunt trepte`);
+  }
+  if (!ids('tema').includes(r.pornire.tema)) P.push(`${unde}.pornire.tema: „${r.pornire.tema}” nu e o treaptă`);
+  return P;
+}
+
 function verificaEroare(r, unde = 'eroare') {
   const P = [];
   unObiect(r, { eroare: 'o' }, unde, true, P);
@@ -486,10 +516,11 @@ function verificaIntrare(nume, intrare) {
 // Fișierul de exemple: un instantaneu complet, fiecare operație cu intrarea și răspunsul ei, câte o eroare pe cod.
 function verificaExemple(ex) {
   const P = [];
-  unObiect(ex, { contract: [VERSIUNE], instantaneu: 'o', operatii: 'o', erori: 'o', propuneri: 'o', procesLa: 'o', panou: 'o' }, 'exemple', true, P);
+  unObiect(ex, { contract: [VERSIUNE], instantaneu: 'o', operatii: 'o', erori: 'o', propuneri: 'o', procesLa: 'o', panou: 'o', afisare: 'o' }, 'exemple', true, P);
   if (P.length) return P;
   P.push(...verificaInstantaneu(ex.instantaneu, 'exemple.instantaneu'));
   P.push(...verificaPanou(ex.panou, 'exemple.panou'));
+  P.push(...verificaAfisare(ex.afisare, 'exemple.afisare'));
   P.push(...verificaPropuneri(ex.propuneri, 'exemple.propuneri'));
   if (!ex.propuneri.propuneri.length) P.push('exemple.propuneri: nicio propunere');
   P.push(...verificaProcesLa(ex.procesLa, 'exemple.procesLa'));
@@ -517,6 +548,7 @@ module.exports = {
   VERSIUNE, compatibil, RULARE, REZULTATE_RULARE, SCHIMBARE, INSTALARE, NIVEL, PRIMA_PAGINA, VEDERE_PROCES, APLICATII_OM, GRUPURI, TIPURI, CODURI, VEDERI, STARI, COMUNE, CAMPURI, PARTI, OPERATII, FELURI_DE_LUCRU, DECLANSATOARE, STARI_TASK_DESCHISE, PRIORITATI, FELURI_OBSERVATIE, URMARI,
   verificaElement, verificaInstantaneu, verificaRaspuns, verificaEroare, verificaIntrare, verificaExemple, verificaPropuneri, verificaProcesLa, PROPUNERE, PROCES_LA,
   PANOU, verificaPanou, STARI_AFIRMATIE, STARI_PAS_MINIM, STARI_UNEALTA, FELURI_GRUP,
+  AFISARE, ALEGERI_AFISARE, verificaAfisare,
 };
 
 if (require.main === module) {

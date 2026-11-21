@@ -111,7 +111,7 @@
   function primaZi() {
     const org = stare.inst.elemente[0];
     return [
-      h('section', { clasa: 'cerere', style: 'margin-top:20px' },
+      h('section', { clasa: 'cerere', style: 'margin-top:var(--s-5)' },
         h('div', { clasa: 'de-la' }, h('span', {}, h('b', { text: 'Bun venit' }), ` · ${stare.inst.loc.nume}`)),
         h('h1', { text: 'Aici vei conduce organizația.' }),
         h('p', { clasa: 'vorba', text: 'Întâi scriem împreună primele procese: cum lucrați, pas cu pas.' }),
@@ -191,11 +191,13 @@
     const { g: graf, model } = window.Schema.hartaGraf(stare.idx, g.procese, g.titlu);
     const orient = tel() ? 'vert' : 'oriz';
     const Lz = window.Schema.aseaza(graf, { orient, masoara });
-    const svg = inPagina(window.Schema.deseneaza(Lz, { model, ctx: window.Schema.contextDin(stare.idx), forme: window.Iconita ? window.Iconita.forme : null, stil: window.Schema.STIL, titlu: `Harta proceselor: ${g.titlu}` }));
+    // la scara literei omului (contractul 1.10), ca schema procesului
+    const k = VS && VS.scara ? VS.scara() : 1;
+    const svg = inPagina(window.Schema.deseneaza(Lz, { model, ctx: window.Schema.contextDin(stare.idx), forme: window.Iconita ? window.Iconita.forme : null, stil: window.Schema.STIL, titlu: `Harta proceselor: ${g.titlu}`, zoom: k }));
     const deschide = (ev) => { const t = ev.target.closest('[data-nod]'); const n = t && graf.N[t.dataset.nod]; if (n && n.proces) location.hash = `#/proces/${n.proces}`; };
     svg.addEventListener('click', deschide);
     svg.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); deschide(ev); } });
-    return h('div', { clasa: 'sch-panza sch-harta' }, h('div', { clasa: 'sch-derulare' }, h('div', { clasa: 'sch-foaie', style: `width:${Math.round(Lz.W)}px;height:${Math.round(Lz.H)}px` }, svg)));
+    return h('div', { clasa: 'sch-panza sch-harta' }, h('div', { clasa: 'sch-derulare' }, h('div', { clasa: 'sch-foaie', style: `width:${Math.round(Lz.W * k)}px;height:${Math.round(Lz.H * k)}px` }, svg))); // px: geometria schemei
   }
 
   // Cine face o activitate, cu omul întâi, și activitățile procesului în ordine: piesele comune (comun.js), cu
@@ -504,7 +506,7 @@
     const titlu = ist.eroare ? ist.eroare : !ist.date ? 'Caut procesul în istoricul locului…' : ist.dif ? `Ce s-a schimbat de pe ${cand(ist.la)} până acum` : `Așa era procesul pe ${cand(ist.la)}`;
     const sub = ist.eroare ? 'Alege altă zi.' : ist.dif ? 'Ce a apărut de atunci e verde, ce a dispărut e tăiat, ce s-a schimbat e marcat.' : ist.date ? `Desenat din modelul de atunci, din istoricul locului (ultima schimbare de până atunci: ${L.ziRelativa(ist.date.din)}).` : '';
     return h('div', { clasa: 'sch-banner trecut' },
-      h('div', { style: 'flex:1;min-width:220px' }, h('b', { text: titlu }), h('span', { clasa: 'sub', text: sub })),
+      h('div', { style: 'flex:1;min-width:13.75rem' }, h('b', { text: titlu }), h('span', { clasa: 'sub', text: sub })),
       h('label', { clasa: 'sch-zi' }, h('span', { text: 'Ziua' }), data),
       inainte.map((z) => h('button', { clasa: 'buton text mic', type: 'button', title: z.subiect, laclick: () => { ist.la = z.la; ist.date = null; cereIstoricul(p.id); } }, z.text)),
       ist.date ? h('button', { clasa: 'buton linie mic', type: 'button', laclick: () => { ist.dif = !ist.dif; randeaza(); } }, ist.dif ? 'Arată schema de atunci' : 'Arată ce s-a schimbat de atunci') : null,
@@ -525,7 +527,7 @@
     const lucreaza = prop.stare === 'lucreaza';
     const actiuni = lucreaza ? null : [butoanePropunere(prop), din ? h('button', { clasa: 'buton text mic', type: 'button', laclick: () => { pr.arata[p.id] = null; randeaza(); } }, 'Ascunde') : null];
     return h('div', { clasa: `sch-banner propunere${prop.nou ? ' ciorna' : ''}` },
-      h('div', { style: 'flex:1;min-width:240px' },
+      h('div', { style: 'flex:1;min-width:15rem' },
         h('b', { text: prop.nou ? `Ciornă: ${prop.titlu}${prop.imagine ? ', dintr-o imagine' : ''}` : din ? `Propunerea lui ${cine}, din Jurnal` : 'Propunerea ta' }),
         h('span', { clasa: 'sub', text: prop.rezumat || (lucreaza ? 'Agentul lucrează la ea…' : '') }),
         h('span', { clasa: 'sub', text: `${randulSchimbarii(v)} ${prop.nou ? 'Procesul nu e încă în model: păstrat, intră ca proces în probă.' : 'Ce apare e verde, ce dispare e tăiat, ce se schimbă e marcat. Până la „Păstrează”, procesul nu se schimbă pentru ceilalți.'}` }),
@@ -546,7 +548,7 @@
   }
   function bannerAtasata(p, prop) {
     return h('div', { clasa: 'sch-banner atasata' },
-      h('div', { style: 'flex:1;min-width:240px' }, h('b', { text: `${L.numeActor(stare.idx, prop.de)} propune o schimbare` }), h('span', { clasa: 'sub', text: prop.rezumat || '' }),
+      h('div', { style: 'flex:1;min-width:15rem' }, h('b', { text: `${L.numeActor(stare.idx, prop.de)} propune o schimbare` }), h('span', { clasa: 'sub', text: prop.rezumat || '' }),
         h('span', { clasa: 'sub' }, 'Din ', h('a', { href: `#/observatie/${prop.observatie.slice('observatie:'.length)}`, text: 'observația ei din Jurnal' }), '.')),
       h('button', { clasa: 'buton linie mic', type: 'button', laclick: () => { pr.arata[p.id] = prop.id; sch.sertar = null; randeaza(); } }, ic('eye'), h('span', { text: 'Arată pe schemă' })));
   }
@@ -761,7 +763,7 @@
         const sch = deschizator('Schimbă', f, 'buton text');
         const proiecte = idx.copii(s.cheie, 'proiect');
         return h('section', { clasa: 'strategie' }, h('h2', { text: 'Strategia' }), h('div', { clasa: 'strategie-cap' }, h('span', { clasa: 'tinta' }, ic('target')), h('b', { text: s.titlu }), sch.buton),
-          s.campuri.descriere ? h('p', { clasa: 'mic', style: 'margin:6px 0 8px', text: s.campuri.descriere }) : null, sch.zona,
+          s.campuri.descriere ? h('p', { clasa: 'mic', style: 'margin:calc(.375rem * var(--k-rand)) 0 var(--s-2)', text: s.campuri.descriere }) : null, sch.zona,
           proiecte.length ? proiecte.map(cartela) : h('p', { clasa: 'mic', text: 'Niciun proiect sub această strategie.' }));
       }),
       faraStrategie.length ? h('section', { clasa: 'strategie' }, h('h2', { text: 'Fără strategie' }), faraStrategie.map(cartela)) : null,
@@ -883,7 +885,7 @@
     return [
       inapoi('#/crestere', 'Sistemul de Creștere'),
       conflictul(),
-      s ? h('p', { clasa: 'mic', style: 'margin:14px 0 0', text: `Strategia „${s.titlu}”` }) : null,
+      s ? h('p', { clasa: 'mic', style: 'margin:calc(.875rem * var(--k-rand)) 0 0', text: `Strategia „${s.titlu}”` }) : null,
       felul('proiect', true),
       h('h1', { text: p.titlu }),
       h('div', { clasa: 'cazuri' }, stareEl(p), avatar(p.responsabil), h('span', { text: `${L.numeResponsabil(idx, p.responsabil)}${p.campuri.inceput ? ` · din ${L.zi(p.campuri.inceput)}` : ''}` })),
@@ -1150,7 +1152,7 @@
     h('label', { clasa: 'bifa' }, h('input', { type: 'radio', name: 'fel', value: 'incheiat', checked: true }), 'Finalizat: și-a atins obiectivul'),
     h('label', { clasa: 'bifa' }, h('input', { type: 'radio', name: 'fel', value: 'oprit' }), 'Oprit: nu mai merită continuat'),
     camp('Decizia, în cuvintele tale', h('textarea', { name: 'decizie', placeholder: 'de exemplu: avem grila și procedura; prețurile se iau de acum din grilă' })),
-    h('p', { style: 'margin-bottom:4px' }, h('b', { text: 'Ce se schimbă în model?' })),
+    h('p', { style: 'margin-bottom:var(--s-1)' }, h('b', { text: 'Ce se schimbă în model?' })),
     h('p', { clasa: 'mic', text: 'Fiecare schimbare devine un task al tău, legat de proiect; o faci apoi cu agentul, de pe proces sau activitate.' }),
     randuri,
     h('button', { clasa: 'buton text', type: 'button', laclick: () => randuri.appendChild(rand()) }, cuIc('plus', 'Altă schimbare')),
@@ -1328,11 +1330,11 @@
       felul('observatie', true),
       // titlul e subiectul ei, când are unul (raportul 30a); textul întreg urmează
       c.subiect ? h('h1', { text: c.subiect }) : null,
-      h('div', { clasa: 'cazuri', style: c.subiect ? null : 'margin-top:12px' }, avatar(c.de), h('span', { text: `${autor} · ${L.ziRelativa(c.la)} · ${L.FEL_OBSERVATIE[c.fel] || c.fel} · ${L.stare(o)}` })),
+      h('div', { clasa: 'cazuri', style: c.subiect ? null : 'margin-top:var(--s-3)' }, avatar(c.de), h('span', { text: `${autor} · ${L.ziRelativa(c.la)} · ${L.FEL_OBSERVATIE[c.fel] || c.fel} · ${L.stare(o)}` })),
       h('p', { clasa: 'citat', text: c.text }),
       // 2.3.0: schimbarea propusă de un membru fără dreptul de a o păstra, atașată observației
       pr.lista.filter((x) => x.observatie === o.cheie).map((x) => h('div', { clasa: 'sch-banner atasata' },
-        h('div', { style: 'flex:1;min-width:220px' }, h('b', { text: 'Schimbarea propusă' }), h('span', { clasa: 'sub', text: x.rezumat || `O schimbare a procesului „${x.titlu}”.` }),
+        h('div', { style: 'flex:1;min-width:13.75rem' }, h('b', { text: 'Schimbarea propusă' }), h('span', { clasa: 'sub', text: x.rezumat || `O schimbare a procesului „${x.titlu}”.` }),
           h('span', { clasa: 'sub', text: x.poatePastra ? 'O vezi desenată pe schemă, cu ce apare, ce dispare și ce se schimbă; o păstrezi sau nu de acolo.' : 'O păstrează un administrator al organizației.' })),
         x.proces ? h('button', { clasa: 'buton mic', type: 'button', laclick: () => { pr.arata[x.proces] = x.id; if (stare.inst.om.vedereProces !== 'schema') cere('POST', '/server/setari', { vedere_proces: 'schema' }).then(() => incarca()).then(() => { location.hash = `#/proces/${x.proces}`; }); else location.hash = `#/proces/${x.proces}`; } }, ic('workflow'), h('span', { text: 'Vezi-o pe schemă' })) : null)),
       cuAp ? [h('div', { clasa: 'actiuni' }, cuAp.buton), cuAp.zona] : null,

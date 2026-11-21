@@ -308,12 +308,12 @@
         tip.textContent = t.getAttribute('data-tip');
         tip.classList.add('vizibil');
         const r = t.getBoundingClientRect();
-        tip.style.maxWidth = `${Math.min(280, innerWidth - 24)}px`;
+        // lățimea cea mai mare e în foaie (`#tip`, în rem); aici doar locul, măsurat în pagină
         const x = Math.max(12, Math.min(r.left + r.width / 2 - tip.offsetWidth / 2, innerWidth - tip.offsetWidth - 12));
         let y = r.top - tip.offsetHeight - 8;
         if (y < 8) y = r.bottom + 8;
-        tip.style.left = `${x}px`;
-        tip.style.top = `${y + scrollY}px`;
+        tip.style.left = `${x}px`; // px: poziția măsurată în pagină
+        tip.style.top = `${y + scrollY}px`; // px: poziția măsurată în pagină
       };
       const ascunde = () => { cur = null; tip.classList.remove('vizibil'); };
       document.addEventListener('mouseover', (e) => { const t = e.target.closest && e.target.closest('[data-tip]'); if (t && t !== cur) arata(t); else if (!t && cur) ascunde(); });
@@ -418,12 +418,55 @@
           // la telefon numele nu se vede în bară: agentul personal se spune și în panou
           ap ? h('div', { clasa: 'rand-setare agent-in-panou' }, ic('sparkles'), h('span', { text: 'Agentul tău personal' }), h('small', { text: ap.personaj })) : null,
           h('div', { clasa: 'eticheta-setari', text: 'Setările tale' }),
+          blocAfisare(),
           (randuri || []).map((r) => randSetare(r.iconita, r.text, r.atr, r.dreapta)),
           randSetare('refresh-cw', 'Recitește', { laclick: () => recitesteAcum() }),
           h('hr'),
           h('details', {}, h('summary', { clasa: 'rand-setare' }, ic('terminal'), h('span', { text: 'Lucrează în chat' })), deCopiat(stare.despre.comandaChat)))));
     }
     const randSetare = (iconita, text, atr, dreapta) => h(atr.href ? 'a' : 'button', Object.assign({ clasa: 'rand-setare' }, atr.href ? {} : { type: 'button' }, atr), ic(iconita), h('span', { text }), dreapta ? h('small', {}, dreapta) : null);
+
+    // Afișarea (contractul 1.10): tema, mărimea textului și rândurile, aceleași în toate interfețele de pe calculator.
+    // Unealta e a serverului (`window.Afisare`, din /server/afisare.js): pune alegerea pe pagină pe loc și o scrie pe
+    // calculator. Lângă fiecare, mic, ce e ales; ce n-a ales omul, l-a ales programul, „potrivit ecranului”.
+    const ICONITA_TEMA = { aparat: 'monitor', zi: 'sun', noapte: 'moon' };
+    function blocAfisare() {
+      const A = radacina.Afisare;
+      if (!A) return null;
+      const s = A.stare();
+      const mic = (t) => t.charAt(0).toLowerCase() + t.slice(1);
+      const rand = (fel, titlu, iconita, continut) => {
+        const x = s[fel];
+        // ce e ales; dedesubt, când l-a ales programul, de ce
+        const nota = h('small', {}, mic(x.nume), x.deOm || fel === 'tema' ? null : [', ', h('span', { clasa: 'de-cine', text: 'potrivit ecranului' })]);
+        return [
+          h('div', { clasa: 'rand-setare rand-afisare', id: `afisare-${fel}` }, ic(iconita), h('span', { text: titlu }), nota),
+          h('div', { clasa: `alegeri-afisare alegeri-${fel}`, role: 'group', 'aria-labelledby': `afisare-${fel}` }, x.trepte.map((t) => h('button', {
+            type: 'button', clasa: `a-${t.id}`, 'data-afisare': `${fel}:${t.id}`, 'aria-pressed': String(x.valoare === t.id), 'aria-label': t.nume, title: t.nume,
+            laclick: (ev) => { ev.stopPropagation(); alegeAfisare(fel, t.id); },
+          }, continut(t)))),
+        ];
+      };
+      const ales = s.tema.deOm || s.marime.deOm || s.randuri.deOm;
+      return h('div', { clasa: 'afisare' },
+        rand('tema', 'Tema', ICONITA_TEMA[s.tema.acum === 'noapte' ? 'noapte' : 'zi'], (t) => ic(ICONITA_TEMA[t.id]) || t.nume),
+        rand('marime', 'Mărimea textului', 'type', () => 'A'),
+        rand('randuri', 'Rândurile', 'menu', (t) => t.nume),
+        ales ? h('div', { clasa: 'afisare-nota' }, h('button', { type: 'button', 'data-afisare': 'inapoi', title: 'Tema, mărimea și rândurile, cum le alege programul pentru ecranul acesta', laclick: (ev) => { ev.stopPropagation(); alegeAfisare(null); } }, 'Ca la început')) : null,
+        h('hr'));
+    }
+    // O alegere (fel null: toate, „ca la început”): se vede pe loc; pagina se desenează din nou (schema își ia scara din
+    // litera nouă), cu panoul deschis și cu locul tastaturii păstrat.
+    function alegeAfisare(fel, valoare) {
+      const A = radacina.Afisare;
+      const p = fel ? A.alege(fel, valoare) : A.inapoi();
+      p.catch((e) => anunta(`Alegerea se vede aici, dar nu s-a putut ține minte pe calculator: ${e.message}`));
+      const sus = window.scrollY;
+      deseneaza();
+      window.scrollTo(0, sus);
+      const b = document.querySelector(fel ? `[data-afisare="${fel}:${valoare}"]` : '[data-afisare^="tema:"][aria-pressed="true"]');
+      if (b) b.focus();
+    }
     // Închiderea panoului de setări la un clic în afara lui sau la Escape.
     document.addEventListener('click', (ev) => { const d = document.querySelector('details.setarile[open]'); if (d && !d.contains(ev.target)) d.open = false; });
     document.addEventListener('keydown', (ev) => { const d = document.querySelector('details.setarile[open]'); if (d && ev.key === 'Escape') { d.open = false; d.querySelector('summary').focus(); } });
@@ -436,7 +479,7 @@
     window.addEventListener('hashchange', () => { cautarea.text = ''; if (campCautare) campCautare.value = ''; });
     function rezultate(q, href) {
       const l = L.cauta(stare.idx, q, 60).map((e) => ({ e, href: href(e) })).filter((x) => x.href).slice(0, 30);
-      return [h('h1', { style: 'font-size:28px', text: `Caut „${q}”` }), l.length ? h('ul', { clasa: 'randuri' }, l.map((x) => h('li', {}, felul(x.e.tip), h('a', { href: x.href, text: x.e.titlu }),
+      return [h('h1', { style: 'font-size:1.75rem', text: `Caut „${q}”` }), l.length ? h('ul', { clasa: 'randuri' }, l.map((x) => h('li', {}, felul(x.e.tip), h('a', { href: x.href, text: x.e.titlu }),
         x.e.stare ? [' ', h('span', { clasa: 'mic', text: L.stare(x.e) })] : null))) : h('p', { clasa: 'mic', text: 'Nimic în ce arată pagina (deschise și închise în ultimele 30 de zile).' })];
     }
 

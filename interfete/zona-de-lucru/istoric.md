@@ -1,5 +1,11 @@
 # Istoricul Zonei de lucru
 
+## 1.7.0, 21 nov. 2026
+
+Afișarea (contractul 1.10; raportul 52a), ca în aplicația founderOS 2.9.0: tema, mărimea textului și rândurile, din „Setările tale” (piesele comune aduse cu `node interfata.js comune`), aceleași cu ale celorlalte interfețe de pe calculator. `stil.css` trecut pe regulă: măsurile în `rem`, spațiile cu `--k-rand`, noaptea sub `:root[data-tema="noapte"]`, pragul de 640 pe `data-ingust`; firul dintre activitățile din drumul cazului urmează rândurile. Cere contractul 1.10.
+
+Ecranul scund (raportul 53a), tot în 1.7.0, din piesele comune: pe o fereastră mai joasă de 860 de pixeli la litera normală (`data-scund`), capul paginii și meniul sunt mai strânse, meniul arată că se derulează, iar „Setările tale” se deschid alături de meniu și încap fără derulare. Pe un ecran înalt pagina e aceeași.
+
 ## 1.6.0, 18 nov. 2026
 
 Aceleași lățimi de pagină ca în founderOS (`comun.css`), mereu centrate: de citit 860 px; lista proceselor, pagina procesului și a cazului 1150 px. „Deschide separat”, în bara schemei, deschide schema procesului (`#/schema/proces/<id>`) sau a cazului (`#/schema/caz/<id>`, cu „aici e cazul” și drumul parcurs) într-o filă nouă, pe toată fereastra, fără meniu; se ține la zi cu recitirea paginii. Fila se deschide în browserul calculatorului, ca omul s-o mute pe alt ecran; cât e deschisă, în pagină schema stă strânsă într-un rând, cu „Arat-o și aici”, și se întoarce singură când fila se închide.

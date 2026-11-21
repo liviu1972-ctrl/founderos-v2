@@ -8,62 +8,60 @@
   --inel: 0 0 0 3px rgba(67, 56, 202, .22);
   --sigla-1: #4f46e5; --sigla-2: #3730a3;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --accent: #a5a0f7; --accent-plin: #4f46e5; --accent-tare: #5b52f0; --pe-accent: #ffffff; --accent-fond: #26244a; --accent-linie: #3f3a80;
-    --inel: 0 0 0 3px rgba(165, 160, 247, .3);
-  }
+:root[data-tema="noapte"] {
+  --accent: #a5a0f7; --accent-plin: #4f46e5; --accent-tare: #5b52f0; --pe-accent: #ffffff; --accent-fond: #26244a; --accent-linie: #3f3a80;
+  --inel: 0 0 0 3px rgba(165, 160, 247, .3);
 }
 
 /* ---------- taskul ---------- */
 .rand-info { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-3); align-items: center; font-size: var(--t-sub); color: var(--sters); }
 .rand-info a { font-weight: 500; }
-.termen { display: inline-flex; align-items: center; gap: 5px; }
-.termen .iconita { width: 15px; height: 15px; }
+.termen { display: inline-flex; align-items: center; gap: calc(.3125rem * var(--k-rand)); }
+.termen .iconita { width: .9375rem; height: .9375rem; }
 /* 1.5: decizia la „Gata”: întrebarea și ieșirile ca butoane, fiecare cu locul la care duce */
-.intrebare-decizie { margin: var(--s-4) 0 var(--s-2); font-size: 16.5px; }
+.intrebare-decizie { margin: var(--s-4) 0 var(--s-2); font-size: 1.03125rem; }
 .iesiri-gata { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-bottom: var(--s-2); }
-.buton.iesire-gata { height: auto; min-height: 50px; padding: 8px var(--s-4); flex-direction: column; align-items: flex-start; gap: 2px; white-space: normal; text-align: left; max-width: 100%; }
-.buton.iesire-gata .duce { font-weight: 400; font-size: 13.5px; opacity: .85; }
-.completat { display: flex; gap: var(--s-3); align-items: flex-start; background: var(--zona); border-radius: 10px; padding: 12px 14px; font-size: var(--t-sub); margin: 6px 0 var(--s-3); }
-.completat .iconita { color: var(--sters); margin-top: 3px; }
+.buton.iesire-gata { height: auto; min-height: 3.125rem; padding: var(--s-2) var(--s-4); flex-direction: column; align-items: flex-start; gap: calc(.125rem * var(--k-rand)); white-space: normal; text-align: left; max-width: 100%; }
+.buton.iesire-gata .duce { font-weight: 400; font-size: .84375rem; opacity: .85; }
+.completat { display: flex; gap: var(--s-3); align-items: flex-start; background: var(--zona); border-radius: .625rem; padding: var(--s-3) calc(.875rem * var(--k-rand)); font-size: var(--t-sub); margin: calc(.375rem * var(--k-rand)) 0 var(--s-3); }
+.completat .iconita { color: var(--sters); margin-top: calc(.1875rem * var(--k-rand)); }
 .comentariu-nou textarea { margin-top: var(--s-3); }
 
 /* ---------- comentariile și fișierele ---------- */
 .comentarii, .fisiere { list-style: none; padding: 0; margin: 0; background: var(--foaie); border: 1px solid var(--linie); border-radius: var(--r-mare); box-shadow: var(--umbra); overflow: hidden; }
 .comentarii > li, .fisiere > li { border-top: 1px solid var(--linie); }
 .comentarii > li:first-child, .fisiere > li:first-child { border-top: 0; }
-.comentarii li { display: flex; gap: var(--s-3); padding: 14px var(--s-5); }
+.comentarii li { display: flex; gap: var(--s-3); padding: calc(.875rem * var(--k-rand)) var(--s-5); }
 .comentarii li.mic { display: block; }
-.comentarii p { margin: 0 0 2px; }
-.fisiere li { padding: 12px var(--s-5); display: flex; gap: var(--s-3); align-items: flex-start; }
-.fisiere li > .iconita { color: var(--sters); margin-top: 3px; }
+.comentarii p { margin: 0 0 calc(.125rem * var(--k-rand)); }
+.fisiere li { padding: var(--s-3) var(--s-5); display: flex; gap: var(--s-3); align-items: flex-start; }
+.fisiere li > .iconita { color: var(--sters); margin-top: calc(.1875rem * var(--k-rand)); }
 .fisiere details { flex: 1; min-width: 0; }
 .fisiere summary { cursor: pointer; color: var(--accent); font-weight: 500; }
-.fisiere pre { margin-top: var(--s-2); padding: var(--s-3); background: var(--zona); border-radius: 10px; }
-.nota { display: flex; gap: var(--s-3); align-items: flex-start; background: var(--accent-fond); border: 1px solid var(--accent-linie); border-radius: var(--r); padding: 14px var(--s-4); font-size: var(--t-sub); margin: var(--s-4) 0; }
+.fisiere pre { margin-top: var(--s-2); padding: var(--s-3); background: var(--zona); border-radius: .625rem; }
+.nota { display: flex; gap: var(--s-3); align-items: flex-start; background: var(--accent-fond); border: 1px solid var(--accent-linie); border-radius: var(--r); padding: calc(.875rem * var(--k-rand)) var(--s-4); font-size: var(--t-sub); margin: var(--s-4) 0; }
 
 /* ---------- drumul cazului: activitățile cu starea lor în caz ---------- */
 .drum { list-style: none; padding: var(--s-3) var(--s-5); margin: var(--s-3) 0; background: var(--foaie); border: 1px solid var(--linie); border-radius: var(--r-mare); box-shadow: var(--umbra); }
-.drum li { display: flex; gap: 14px; align-items: center; padding: 9px 0; position: relative; }
-.drum li::before { content: ""; position: absolute; left: 15px; top: -9px; height: 18px; width: 2px; background: var(--linie); }
+.drum li { display: flex; gap: calc(.875rem * var(--k-rand)); align-items: center; padding: calc(.5625rem * var(--k-rand)) 0; position: relative; }
+/* firul dintre două activități trece prin spațiul dintre rânduri, deci urmează --k-rand */
+.drum li::before { content: ""; position: absolute; left: .9375rem; top: calc(-.5625rem * var(--k-rand)); height: calc(1.125rem * var(--k-rand)); width: .125rem; background: var(--linie); }
 .drum li:first-child::before { display: none; }
 .drum li.gata::before, .drum li.acum::before { background: var(--bun); }
-.drum .p { width: 32px; height: 32px; border-radius: 50%; flex: none; display: grid; place-items: center; font-size: var(--t-mic); font-weight: 650; border: 2px solid var(--linie-tare); background: var(--foaie); color: var(--sters); position: relative; }
-.drum .p .iconita { width: 16px; height: 16px; stroke-width: 2.6; }
+.drum .p { width: 2rem; height: 2rem; border-radius: 50%; flex: none; display: grid; place-items: center; font-size: var(--t-mic); font-weight: 650; border: 2px solid var(--linie-tare); background: var(--foaie); color: var(--sters); position: relative; }
+.drum .p .iconita { width: 1rem; height: 1rem; stroke-width: 2.6; }
 .drum li.gata .p { background: var(--bun); border-color: var(--bun); color: var(--pe-semn); }
 .drum li.acum .p { border-color: var(--atentie-semn); color: var(--atentie); background: var(--atentie-fond); box-shadow: 0 0 0 4px color-mix(in srgb, var(--atentie-fond) 70%, transparent); }
 .drum li.acum b { color: var(--atentie); }
 .drum li.sarit { opacity: .45; }
-.drum li.ramura { margin-left: 28px; }
+.drum li.ramura { margin-left: calc(1.75rem * var(--k-rand)); }
 .drum li a { color: var(--text); text-decoration: none; }
 .drum li a:hover b { color: var(--accent); }
 .drum .cine { display: block; font-size: var(--t-sub); color: var(--sters); }
-.drum .daca { font-size: var(--t-sub); font-style: italic; color: var(--sters); margin-left: 28px; padding: 4px 0; }
+.drum .daca { font-size: var(--t-sub); font-style: italic; color: var(--sters); margin-left: calc(1.75rem * var(--k-rand)); padding: var(--s-1) 0; }
 .drum .daca::before { display: none; }
 
-@media (max-width: 640px) {
-  .buton.iesire-gata { width: 100%; }
-  .comentarii li, .fisiere li { padding-left: var(--s-4); padding-right: var(--s-4); }
-  .drum { padding: var(--s-2) var(--s-4); }
-}
+/* sub 640 px la litera normală (data-ingust, pus de server; contractul 1.10) */
+:where(:root[data-ingust~="640"]) .buton.iesire-gata { width: 100%; }
+:where(:root[data-ingust~="640"]) .comentarii li, :where(:root[data-ingust~="640"]) .fisiere li { padding-left: var(--s-4); padding-right: var(--s-4); }
+:where(:root[data-ingust~="640"]) .drum { padding: var(--s-2) var(--s-4); }

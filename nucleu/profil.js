@@ -23,7 +23,8 @@ const { frontmatter } = require('./yaml');
 const { cale, citesteYaml } = require('./structura');
 const cifre = require('./cifre');
 
-const CONTRACT = '1.9';
+// versiunea contractului de acum (1.9 a adus panoul; 1.10 doar a adăugat afișarea, panoul rămâne la fel)
+const CONTRACT = require('../contract/verifica').VERSIUNE;
 const STARI = ['dedus', 'confirmat', 'corectat', 'spus', 'respins', 'facut'];
 const fara = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[şș]/g, 's').replace(/[ţț]/g, 't').toLowerCase().trim();
 

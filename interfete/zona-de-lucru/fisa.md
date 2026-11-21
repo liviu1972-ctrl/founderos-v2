@@ -11,6 +11,7 @@ Aplicația sistemului de lucru de bază (§13): a oamenilor care lucrează cazur
 - Procesele care se lucrează aici, cu cazurile lor deschise și încheiate; deschiderea unui caz; cum merge procesul și drumul cazului, ca „Listă” sau „Schemă” (alegerea omului, aceeași ca în founderOS). Schema e a founderOS, doar de citit: la caz, cu locul lui („aici e cazul”), ce s-a făcut și drumul parcurs; clic pe o cutie, pașii și procedura; „?” pe golurile modelului, doar arătate. Schimbarea modelului rămâne în founderOS („Vezi în founderOS”).
 - „Scrie o observație”, de pe task, cu procesul și activitatea completate: ajunge în Jurnalul Operațional din founderOS.
 - La „conflict” arată ce a scris omul și ce e acum; recitește locul la 30 de secunde, fără să deseneze peste ce scrie omul; merge pe lățimea unui telefon.
+- Afișarea (1.7.0, contractul 1.10): tema, mărimea textului și rândurile, din „Setările tale”, aceleași ca în founderOS și în celelalte locuri de pe calculator; pe un ecran scund, capul paginii și meniul se strâng (`data-scund`).
 
 ## Ce nu face
 
@@ -25,11 +26,11 @@ Fără pas de compilare și fără nimic adus din afară la deschidere (§18). A
 | Ce | Unde | Sursa și versiunea | Licența | Cât cântărește |
 |---|---|---|---|---|
 | Fontul Inter, variabil (grosimile 100–900), literele latine și cele românești (ș, ț, ă, â, î) | `pagina/fonturi/inter-latin.woff2`, `inter-latin-ext.woff2` | Inter, versiunea fontului v20, din `@fontsource-variable/inter` 5.3.0 (fișierele `inter-latin-wght-normal` și `inter-latin-ext-wght-normal`), autor Rasmus Andersson | SIL Open Font License 1.1 (`licente/inter-OFL-1.1.txt`) | 48 KB + 85 KB |
-| Iconițele: 60 din setul Lucide, aceleași ca în founderOS | `pagina/iconite.js` | `lucide-react` 1.49.0 (formele SVG din `dist/esm/icons`), scoase cu un script, fără bibliotecă | ISC (`licente/lucide-ISC.txt`) | 12 KB |
+| Iconițele: 65 din setul Lucide, aceleași ca în founderOS | `pagina/iconite.js` | `lucide-react` 1.49.0 (formele SVG din `dist/esm/icons`), scoase cu un script, fără bibliotecă | ISC (`licente/lucide-ISC.txt`) | 12 KB |
 
 **Piesele comune ale suitei** (raportul 35a): `pagina/comun.css`, `comun.js`, `schema.js`, `schema-vedere.js`, `logica.js`, `iconite.js`, fonturile și `licente/` sunt copia întocmai a celor din interfața de bază, care e sursa. Nu se schimbă aici: se schimbă în `interfete/baza/` și se aduc cu `node interfata.js comune`. `teste/comune.test.js` cere copia întocmai (deci și `pachet.js verifica`); o Zonă făcută după rețetă, în afara programului, are copiile ei și testul o sare. Ale Zonei sunt doar `index.html`, `app.js` și `stil.css`.
 
-Culoarea ei e indigo, ca să nu se confunde cu verdele aplicației founderOS; felul „cu agentul” rămâne verde, ca în toată suita. Respectă tema calculatorului (lumină sau întuneric) și `prefers-reduced-motion`.
+Culoarea ei e indigo, ca să nu se confunde cu verdele aplicației founderOS; felul „cu agentul” rămâne verde, ca în toată suita. Urmează regula afișării din contractul 1.10 (tema aleasă de om sau ca aparatul, măsurile în `rem`, spațiile cu `--k-rand`) și `prefers-reduced-motion`.
 
 ## Limitele cunoscute
 

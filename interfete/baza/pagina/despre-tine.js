@@ -135,7 +135,7 @@
         h('div', { clasa: 'dt-cap-sus' }, h('span', { clasa: 'dt-ada', 'aria-hidden': 'true', text: initiala() }),
           h('div', { clasa: 'dt-cap-t' }, h('h1', { text: titlu }), h('div', { clasa: 'dt-sub', text: sub })),
           h('div', { clasa: 'dt-cat-e', 'aria-label': `${gata} din ${total} pași gata` },
-            s('svg', { width: 40, height: 40, viewBox: '0 0 40 40', 'aria-hidden': 'true' }, s('circle', { cx: 20, cy: 20, r: 16, fill: 'none', stroke: 'var(--zona-tare)', 'stroke-width': 5 }), inel),
+            s('svg', { viewBox: '0 0 40 40', style: 'width:2.5rem;height:2.5rem', 'aria-hidden': 'true' }, s('circle', { cx: 20, cy: 20, r: 16, fill: 'none', stroke: 'var(--zona-tare)', 'stroke-width': 5 }), inel),
             h('div', {}, h('b', { text: `${gata} din ${total}` }), 'gata'))),
         h('ol', { clasa: 'dt-pasi' }, pasi));
     }
@@ -385,7 +385,7 @@
         const top = Math.max(0, Math.floor(sus));
         const H = Math.ceil(jos) + 4 - top;
         corp.push(s('svg', { clasa: 'dt-harta', viewBox: `0 ${top} 520 ${H}`, role: 'img', 'aria-label': 'Oamenii cu care lucrezi' }, fire,
-          s('g', { clasa: 'dt-eu' }, s('circle', { cx, cy, r: 22 }), s('text', { x: cx, y: cy + 5, 'text-anchor': 'middle', style: 'font-size:13px', text: 'tu' })), bule));
+          s('g', { clasa: 'dt-eu' }, s('circle', { cx, cy, r: 22 }), s('text', { x: cx, y: cy + 5, 'text-anchor': 'middle', style: 'font-size:13px', text: 'tu' })), bule)); // px: în desen (SVG cu viewBox)
       }
       if (restul.length) corp.push(h('p', { clasa: 'dt-restul' }, h('b', { text: `Încă ${restul.length}: ` }), restul.map((o, i) => [i ? ', ' : '', h('span', { clasa: 'dt-apasa-text', 'data-d': `om:${o.nume}`, role: 'button', tabindex: '0', text: o.emailuri ? `${o.nume} (${LP.numar(o.emailuri)})` : o.nume })])));
       // legenda: categoriile folosite, cu câți oameni; semnul WhatsApp; starea categoriilor
@@ -393,7 +393,7 @@
       const cs = O.categorii;
       const legenda = h('div', { clasa: 'dt-legenda' },
         cats.map((c) => { const n = toti.filter((o) => LP.fara(o.categorie) === LP.fara(c)).length; return h('span', { clasa: 'dt-cat' }, h('i', { style: `background:var(--nuanta-${K.nuanta(c)}t)` }), n ? `${c} · ${n}` : c); }),
-        toti.some((o) => o.whatsapp) ? h('span', { clasa: 'dt-cat' }, s('svg', { width: 18, height: 18, viewBox: '-9 -9 18 18', style: 'margin:-3px -2px -3px -3px', 'aria-hidden': 'true' }, s('g', { clasa: 'dt-wa-semn' }, s('circle', { r: 8 }), s('path', { d: WA_CALE }))), 'și pe WhatsApp') : null,
+        toti.some((o) => o.whatsapp) ? h('span', { clasa: 'dt-cat' }, s('svg', { viewBox: '-9 -9 18 18', style: 'width:1.125rem;height:1.125rem;margin:-.1875rem -.125rem -.1875rem -.1875rem', 'aria-hidden': 'true' }, s('g', { clasa: 'dt-wa-semn' }, s('circle', { r: 8 }), s('path', { d: WA_CALE }))), 'și pe WhatsApp') : null,
         h('span', { style: 'margin-left:auto' }),
         cs && cs.stare ? h('span', { clasa: cls('dt-apasa', anim('categorii')), 'data-d': 'categorii', role: 'button', tabindex: '0', 'aria-expanded': String(deschis('categorii')), title: 'Categoriile' }, eticheta(cs.stare, cs.stare === 'dedus' ? 'categoriile: de confirmat' : null)) : null);
       corp.push(legenda);
@@ -641,8 +641,8 @@
         const oreW = W.ore || Wm.ore;
         const fasie = (et, v, cul) => { const mx = Math.max(1, ...v); return h('div', { clasa: 'dt-reg-ore' }, h('span', { text: et }), v.map((x) => h('i', { style: `background:${cul};opacity:${(0.08 + 0.92 * x / mx).toFixed(2)}` }))); };
         if (oreE && oreW) {
-          reg.push(h('div', { clasa: 'dt-reg-rand dt-unu' }, h('div', {}, h('div', { clasa: 'dt-reg-et', style: 'margin-bottom:5px', text: 'La ce ore' }),
-            fasie('email', oreE, 'var(--tu)'), h('div', { style: 'height:3px' }), fasie('WhatsApp', oreW, 'var(--accent)'),
+          reg.push(h('div', { clasa: 'dt-reg-rand dt-unu' }, h('div', {}, h('div', { clasa: 'dt-reg-et', style: 'margin-bottom:calc(.3125rem * var(--k-rand))', text: 'La ce ore' }),
+            fasie('email', oreE, 'var(--tu)'), h('div', { style: 'height:calc(.1875rem * var(--k-rand))' }), fasie('WhatsApp', oreW, 'var(--accent)'),
             h('div', { clasa: 'dt-reg-ore-ax' }, ['0', '6', '12', '18', '24'].map((t) => h('span', { text: t }))))));
         }
         const mE = ((m.voce && m.voce.mostre) || []).find((x) => x.registru === 'email');

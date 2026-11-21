@@ -57,7 +57,7 @@ async function pornit(t, loc) {
 
 test('Zona de lucru vine cu programul, cu aplicatie: sistem-de-lucru, și trece verificarea', () => {
   const z = I.citeste(I.DIR_ZONA);
-  assert.deepStrictEqual([z.id, z.aplicatie, z.contract, z.fel], ['zona-de-lucru', 'sistem-de-lucru', '1.7', 'interfata']);
+  assert.deepStrictEqual([z.id, z.aplicatie, z.contract, z.fel], ['zona-de-lucru', 'sistem-de-lucru', '1.10', 'interfata']);
   assert.strictEqual(I.citeste(I.DIR_BAZA).aplicatie, 'founderos');
   assert.deepStrictEqual(P.verifica(I.DIR_ZONA), []);
 });
@@ -142,12 +142,13 @@ test('piesele comune ale suitei: Zona are copia întocmai; stil.css al fiecărei
   assert.deepStrictEqual(I.comuneDepartate(dir), ['pagina/comun.js', 'pagina/schema-vedere.js']);
   assert.deepStrictEqual(I.aduComunele(dir), ['pagina/comun.js', 'pagina/schema-vedere.js']);
   assert.deepStrictEqual(I.comuneDepartate(dir), []);
-  // selectorii: niciunul din comun.css nu e scris din nou în stilul unei aplicații (în afară de culorile din :root)
+  // selectorii: niciunul din comun.css nu e scris din nou în stilul unei aplicații (în afară de culorile din :root,
+  // de zi și, din contractul 1.10, de noapte: `:root[data-tema="noapte"]`, unde stătea `@media (prefers-color-scheme)`)
   const selectori = (f) => new Set(fs.readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').match(/[^{}]+(?=\{)/g)
     .map((s) => s.trim()).filter((s) => s && !s.startsWith('@') && !/^(from|to|\d+%)$/.test(s)).flatMap((s) => s.split(',').map((x) => x.trim().replace(/\s+/g, ' '))));
   const comune = selectori(path.join(I.DIR_BAZA, 'pagina', 'comun.css'));
   for (const app of [I.DIR_BAZA, I.DIR_ZONA]) {
-    const dubluri = [...selectori(path.join(app, 'pagina', 'stil.css'))].filter((s) => comune.has(s) && s !== ':root');
+    const dubluri = [...selectori(path.join(app, 'pagina', 'stil.css'))].filter((s) => comune.has(s) && s !== ':root' && s !== ':root[data-tema="noapte"]');
     assert.deepStrictEqual(dubluri, [], `${path.basename(app)}/pagina/stil.css rescrie piese comune`);
   }
   // identitatea: Zona are culoarea ei (indigo), founderOS rămâne pe verdele din comun.css

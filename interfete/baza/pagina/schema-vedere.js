@@ -14,7 +14,21 @@
     const S = radacina.Schema;
     const SVG = 'http://www.w3.org/2000/svg';
     const sch = { desfacute: {}, strante: {}, zoom: {}, ales: null, sertar: null, pas: null, lamurit: false, derulare: {} };
-    const tel = () => window.matchMedia('(max-width: 640px)').matches;
+    // fereastra îngustă, ca în foi: pragul de 640 la litera normală, pus de server pe <html> (contractul 1.10)
+    const ingust = (prag) => (document.documentElement.getAttribute('data-ingust') || '').split(' ').includes(String(prag));
+    const tel = () => ingust(640);
+    // Scara de bază a schemei: litera rădăcinii față de 16 px (contractul 1.10, „Mărimea textului”). Geometria schemei
+    // e în unitățile ei (măsurate cu fontul de 15 px); pe ecran se înmulțește cu scara, deci crește cu litera omului.
+    const scara = () => (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
+    // Cât ocupă pe lățime, lângă schemă, meniul și spațiile paginii: luate din pagină, nu scrise aici.
+    function ocupatLateral() {
+      const cont = document.querySelector('.continut');
+      const cs = cont ? getComputedStyle(cont) : null;
+      const pad = cs ? parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) : 0;
+      const lat = document.querySelector('.lateral');
+      const lateral = !ingust(900) && lat ? lat.getBoundingClientRect().width : 2;
+      return lateral + pad;
+    }
     let canvas = null;
     const masoara = (t, f) => { canvas = canvas || document.createElement('canvas').getContext('2d'); canvas.font = f; return canvas.measureText(String(t)).width; };
     // la încărcarea fontului, măsurătorile se schimbă: schema se desenează o dată din nou
@@ -77,32 +91,37 @@
       const { L: Lz, G } = d;
       // mărirea și derularea se țin pe proces; la un caz, pe caz (fiecare caz se deschide la locul lui)
       const kz = `${p.id}:${orient}${d.caz && x.cheie ? `:${x.cheie}` : ''}${x.plin ? ':plin' : ''}`;
-      // în pagină, schema stă în coloana ei (cel mult 1150 px, lângă meniu); în fila ei („Deschide separat”, x.plin),
-      // ia toată fereastra
-      const lateDisp = x.plin ? window.innerWidth - (tel() ? 18 : 34) : Math.min(window.innerWidth - (tel() ? 34 : window.innerWidth > 900 ? 264 + 80 : 42), 1150);
-      const inaltDisp = x.plin ? Math.max(300, window.innerHeight - (x.plin.ocupat || 170)) : Math.max(360, window.innerHeight - (tel() ? 160 : 250));
-      const potrivit = Math.max(0.2, Math.min(1, (lateDisp - 2) / Lz.W, inaltDisp / Lz.H));
+      // în pagină, schema stă în coloana ei (cel mult 1150 px la litera normală, lângă meniu); în fila ei („Deschide
+      // separat”, x.plin), ia toată fereastra. Lățimea meniului și spațiile paginii se iau din pagină (contractul 1.10:
+      // cresc cu litera), nu se scriu aici.
+      const k = scara();
+      const lateDisp = x.plin ? window.innerWidth - (tel() ? 18 : 34) * k : Math.min(window.innerWidth - ocupatLateral(), 1150 * k);
+      const inaltDisp = x.plin ? Math.max(300, window.innerHeight - (x.plin.ocupat || 170 * k)) : Math.max(360, window.innerHeight - (tel() ? 160 : 250) * k);
+      // mărirea `z` e față de mărimea firească a schemei la litera omului (100% = schema la litera aleasă); pe ecran,
+      // schema are `z * k`
+      const potrivit = Math.max(0.2, Math.min(1, (lateDisp - 2) / (Lz.W * k), inaltDisp / (Lz.H * k)));
       // în fila ei, schema pornește cât încape pe înălțime (fără plafonul de 76% al paginii)
-      if (sch.zoom[kz] == null) sch.zoom[kz] = orient === 'vert' ? Math.min(1, (lateDisp - 2) / Lz.W) : Math.min(1, Math.max(0.6, Math.min(Lz.W > 2400 && !x.plin ? 0.76 : 1, (inaltDisp - (x.plin ? 16 : 0)) / Lz.H)));
+      if (sch.zoom[kz] == null) sch.zoom[kz] = orient === 'vert' ? Math.min(1, (lateDisp - 2) / (Lz.W * k)) : Math.min(1, Math.max(0.6, Math.min(Lz.W > 2400 && !x.plin ? 0.76 : 1, (inaltDisp - (x.plin ? 16 : 0)) / (Lz.H * k))));
       const z = Math.round(sch.zoom[kz] * 100) / 100;
+      const Z = z * k;
       const svg = inPagina(d.arbore);
-      svg.setAttribute('width', String(Math.round(Lz.W * z)));
-      svg.setAttribute('height', String(Math.round(Lz.H * z)));
+      svg.setAttribute('width', String(Math.round(Lz.W * Z)));
+      svg.setAttribute('height', String(Math.round(Lz.H * Z)));
       svg.addEventListener('click', (ev) => clic(ev, p, d, x.alteClicuri));
       svg.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); clic(ev, p, d, x.alteClicuri); } });
       // capetele benzilor: o coloană lipicioasă, ca numele rolului să rămână în vedere la derulare
-      const capete = orient === 'oriz' && Lz.cap ? h('div', { clasa: 'sch-capete', style: `width:${Math.round(Lz.cap * z)}px;height:${Math.round(Lz.H * z)}px` },
-        h('div', { clasa: 'sch-capete-in', style: `width:${Lz.cap}px;height:${Lz.H}px;transform:scale(${z})` }, Lz.benzi.map((b, i) => {
+      const capete = orient === 'oriz' && Lz.cap ? h('div', { clasa: 'sch-capete', style: `width:${Math.round(Lz.cap * Z)}px;height:${Math.round(Lz.H * Z)}px` }, // px: geometria schemei
+        h('div', { clasa: 'sch-capete-in', style: `width:${Lz.cap}px;height:${Lz.H}px;transform:scale(${Z})` }, Lz.benzi.map((b, i) => { // px: geometria schemei
           const golB = S.golPe(G, `banda:${b.id}`);
-          return h('div', { clasa: `sch-cap${b.afara ? ' afara' : ''}`, style: `top:${b.v0}px;height:${b.v1 - b.v0}px;width:${Lz.cap}px;${i % 2 && !b.afara ? 'background:var(--zona)' : ''}` },
+          return h('div', { clasa: `sch-cap${b.afara ? ' afara' : ''}`, style: `top:${b.v0}px;height:${b.v1 - b.v0}px;width:${Lz.cap}px;${i % 2 && !b.afara ? 'background:var(--zona)' : ''}` }, // px: geometria schemei
             h('b', { text: b.titlu }),
             b.afara ? h('span', { clasa: 'cine', text: 'din afară' }) : h('span', { clasa: 'cine', text: b.titulari && b.titulari.length ? b.titulari.join(', ') : 'fără titular' }),
             golB.length ? h('span', { clasa: 'gol' }, h('button', { clasa: 'sch-semn-gol', type: 'button', 'aria-label': 'Întrebarea', laclick: () => { sch.sertar = { fel: 'gol', tinta: `banda:${b.id}`, G: golB }; o.randeaza(); } }, '?'), 'de lămurit')
               : !b.afara && b.agent ? h('span', { clasa: 'ag' }, ic('bot'), `cu agentul ${b.agent}`) : null);
         }))) : null;
-      const foaie = h('div', { clasa: 'sch-foaie', style: `width:${Math.round(Lz.W * z)}px;height:${Math.round(Lz.H * z)}px` }, capete, svg);
-      const mh = x.plin ? inaltDisp : orient === 'vert' ? Math.min(Lz.H * z + 2, window.innerHeight * 0.72) : Math.min(Lz.H * z + 2, inaltDisp + 40);
-      const derulare = h('div', { clasa: 'sch-derulare', style: `height:${Math.round(mh)}px` }, foaie);
+      const foaie = h('div', { clasa: 'sch-foaie', style: `width:${Math.round(Lz.W * Z)}px;height:${Math.round(Lz.H * Z)}px` }, capete, svg); // px: geometria schemei
+      const mh = x.plin ? inaltDisp : orient === 'vert' ? Math.min(Lz.H * Z + 2, window.innerHeight * 0.72) : Math.min(Lz.H * Z + 2, inaltDisp + 40 * k);
+      const derulare = h('div', { clasa: 'sch-derulare', style: `height:${Math.round(mh)}px` }, foaie); // px: înălțimea măsurată a ferestrei
       // derularea rămâne unde a lăsat-o omul când pagina se desenează din nou (desfacere, recitire); la un caz, doar cât
       // cazul stă pe loc: după ce s-a mutat (un task închis, o ieșire aleasă), schema merge la noul loc (36a)
       const semnCaz = S.loculCazului(d.caz);
@@ -144,7 +163,7 @@
         buton: h('button', { clasa: 'buton linie', type: 'button', 'aria-expanded': String(sch.lamurit), laclick: () => { sch.lamurit = !sch.lamurit; o.randeaza(); } }, ic('lightbulb'), h('span', { text: `De lămurit (${l.length})` })),
         zona: sch.lamurit ? h('div', { clasa: 'sch-lamurit' }, h('b', { text: l.length ? 'Ce nu spune încă modelul, fără să oprească lucrul:' : 'Nimic de lămurit.' }),
           l.length ? h('ul', {}, l.map((q) => h('li', { text: q.intrebare }))) : null,
-          h('p', { clasa: 'mic', style: 'margin:6px 0 0', text: cine })) : null,
+          h('p', { clasa: 'mic', style: 'margin:calc(.375rem * var(--k-rand)) 0 0', text: cine })) : null,
       };
     }
     function randGoluri(d) {
@@ -152,7 +171,7 @@
       if (!G.length) return null;
       const nesigure = G.filter((q) => q.grav === 'nesigur').length;
       const opresc = G.length - nesigure;
-      return h('p', { clasa: 'mic', style: 'margin:var(--s-2) 0' }, h('b', { clasa: 'sch-semn-gol', style: 'display:inline-grid;margin-right:6px', text: '?' }),
+      return h('p', { clasa: 'mic', style: 'margin:var(--s-2) 0' }, h('b', { clasa: 'sch-semn-gol', style: 'display:inline-grid;margin-right:calc(.375rem * var(--k-rand))', text: '?' }),
         [opresc ? `${opresc === 1 ? 'un gol oprește' : `${opresc} goluri opresc`} lucrul cazurilor` : null, nesigure ? `${nesigure === 1 ? 'un lucru e ghicit' : `${nesigure} lucruri sunt ghicite`} de agent` : null].filter(Boolean).join('; ').replace(/^./, (c) => c.toUpperCase()), ': apasă pe „?” ca să vezi întrebarea.');
     }
 
@@ -230,7 +249,7 @@
         const hrefRol = a.rol && o.hrefRol ? o.hrefRol(a.rol) : null;
         const laCaz = d.caz ? d.caz.noduri[n.id] : null;
         return panou(cap(sub ? `Activitate în subprocesul „${sub.titlu || sub.cand || sub.id}”` : 'Activitate', a.titlu), corp(
-          h('p', { style: 'display:flex;flex-wrap:wrap;gap:8px;margin:0' }, semnFel(fel), a.asteapta ? semn(`așteaptă ${((m.din_afara.find((q) => q.id === a.asteapta) || { titlu: a.asteapta }).titlu).toLowerCase()}`, 'Activitatea așteaptă pe cineva din afara organizației.', '', 'hourglass') : null,
+          h('p', { style: 'display:flex;flex-wrap:wrap;gap:var(--s-2);margin:0' }, semnFel(fel), a.asteapta ? semn(`așteaptă ${((m.din_afara.find((q) => q.id === a.asteapta) || { titlu: a.asteapta }).titlu).toLowerCase()}`, 'Activitatea așteaptă pe cineva din afara organizației.', '', 'hourglass') : null,
             laCaz === 'acum' ? semn('aici e cazul', 'Cazul are acum un task deschis la această activitate.', 'atentie', 'flag') : laCaz === 'gata' ? semn('făcut', 'Taskul acestei activități s-a încheiat în caz.', 'bun', 'check') : null,
             marca),
           // omul și agentul, în casete separate (hotărârea lui Liviu, 10.4)
@@ -306,7 +325,7 @@
     const butonSeparat = (cheie, hash) => h('button', { clasa: 'buton linie', type: 'button', 'data-tip': 'Schema într-o fereastră a ei, în browserul calculatorului, pe toată fereastra. Se ține singură la zi.', laclick: () => deschideSeparat(cheie, hash) }, ic('external-link'), h('span', { text: 'Deschide separat' }));
     // rândul din locul schemei, cât e deschisă separat
     const stransa = (cheie, text) => h('div', { clasa: 'sch-stransa' }, ic('external-link'),
-      h('div', { style: 'flex:1;min-width:200px' }, h('b', { text: 'Schema e deschisă separat' }), h('span', { clasa: 'sub', text: text || 'O vezi în fereastra ei. Când o închizi, schema se întoarce aici.' })),
+      h('div', { style: 'flex:1;min-width:12.5rem' }, h('b', { text: 'Schema e deschisă separat' }), h('span', { clasa: 'sub', text: text || 'O vezi în fereastra ei. Când o închizi, schema se întoarce aici.' })),
       h('button', { clasa: 'buton linie mic', type: 'button', laclick: () => { sep.aici[cheie] = true; o.randeaza(); } }, ic('eye'), h('span', { text: 'Arat-o și aici' })));
     // Pagina spune, la fiecare desenare, ce schemă urmărește (sau niciuna); `laArata(loc)` primește locul arătat în fila separată.
     function urmareste(cheie, laArata) {
@@ -359,6 +378,6 @@
       ];
     }
 
-    return { sch, tel, masoara, multime, inPagina, vederi, desenul, panza, lamurit, randGoluri, clic, sertar, butonSeparat, separat, cheiaSchemei, eSeparata, stransa, urmareste, semnul, spuneSchimbat };
+    return { sch, tel, scara, masoara, multime, inPagina, vederi, desenul, panza, lamurit, randGoluri, clic, sertar, butonSeparat, separat, cheiaSchemei, eSeparata, stransa, urmareste, semnul, spuneSchimbat };
   };
 }(typeof self !== 'undefined' ? self : this));
