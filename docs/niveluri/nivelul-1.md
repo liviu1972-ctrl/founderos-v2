@@ -43,7 +43,7 @@ Tot înainte de vizită: ai aflat că emailul și calendarul omului sunt la Goog
 6. **Aduci programul.** În PowerShell:
 
    ```
-   git clone <adresa repo-ului founderOS> C:\founderos\program
+   git clone https://github.com/liviu1972-ctrl/founderos-v2.git C:\founderos\program
    ```
 
    Prima dată se deschide o fereastră de la GitHub: omul intră cu contul lui GitHub și apasă „Authorize”. Apoi vezi `Cloning into 'C:\founderos\program'...` și, după câteva secunde, din nou rândul `PS …>`.
