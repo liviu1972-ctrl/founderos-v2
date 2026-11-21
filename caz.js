@@ -38,8 +38,10 @@ const DESCHISE = ['de_facut', 'in_lucru', 'asteapta', 'de_verificat'];
 function cuTaskuri(loc, C) {
   const loc_ = (x) => (C.taskuri.includes(x.id) ? C.taskuri.indexOf(x.id) : C.taskuri.length);
   const ale = t.toate(loc).filter((x) => x.caz === C.id && !x.cos).sort((a, b) => loc_(a) - loc_(b) || String(a.creataLa).localeCompare(String(b.creataLa)));
-  return { ...C, taskuri: ale.map(scurt) };
+  return { ...C, materiale: materiale(C), taskuri: ale.map(scurt) };
 }
+// Folderul materialelor unui caz, lângă el (§7): `operational/cazuri/<an>/<caz>/`.
+const materiale = (C) => (C.cale ? `${String(C.cale).replace(/\\/g, '/').replace(/\.md$/, '')}/` : null);
 
 function main(argv) {
   const iLoc = argv.indexOf('--loc');
@@ -60,7 +62,7 @@ function main(argv) {
     case 'lista': {
       const taskuri = t.toate(loc).filter((x) => x.caz && !x.cos && DESCHISE.includes(x.stare));
       const lista = c.toate(loc).filter((x) => toateFlag || x.stare === 'deschis').sort((a, b) => String(a.deschis_la).localeCompare(String(b.deschis_la))).map((x) => ({
-        id: x.id, proces: x.proces, titlu: x.titlu, stare: x.stare, declansator: x.declansator, deschis_de: x.deschis_de, deschis_la: x.deschis_la,
+        id: x.id, proces: x.proces, titlu: x.titlu, stare: x.stare, declansator: x.declansator, deschis_de: x.deschis_de, deschis_la: x.deschis_la, materiale: materiale(x),
         taskuri_deschise: taskuri.filter((y) => y.caz === x.id).map((y) => ({ id: y.id, activitate: y.activitate, responsabil: y.responsabil, termen: y.termen })),
       }));
       // un fișier de caz care nu se poate citi se spune, nu se sare în tăcere

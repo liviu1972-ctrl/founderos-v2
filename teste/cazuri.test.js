@@ -171,6 +171,10 @@ test('scenariul C: un caz cu trei activități, asistată, autonomă și manual�
   assert.match(trei.descriere, /ciorna ofertei e în Drive, în folderul clientului/);
   assert.strictEqual(R.scadente(personal, { acum: ACUM }).rulari.length, 0);
   const arata = comanda('caz.js', 'madalina', 'arata', d.caz.id);
+  // materialele cazului, lângă el (§7): sesiunea află din comandă unde scrie ce produce pentru caz
+  assert.strictEqual(arata.materiale, `operational/cazuri/${d.caz.id.slice(9, 13)}/${d.caz.id}/`);
+  assert.strictEqual(comanda('caz.js', 'madalina', 'lista')[0].materiale, arata.materiale);
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'adaptoare', 'claude', 'hook.js'), 'utf8'), /ce produci pentru un caz, o ciornă sau un document, e un fișier în materialele lui, folderul \\`materiale\\` din \\`caz\.js arata\\`/, 'sesiunea află la pornire unde scrie ce produce pentru caz');
   assert.deepStrictEqual(arata.taskuri.map((x) => [x.activitate, x.stare, x.responsabil]), [['calcul-pret', 'incheiata', 'om:madalina'], ['redactare', 'incheiata', 'rol:vanzari'], ['trimitere', 'de_facut', 'om:madalina']]);
   assert.deepStrictEqual(comanda('caz.js', 'madalina', 'lista').map((x) => [x.id, x.taskuri_deschise.map((y) => y.activitate)]), [[d.caz.id, ['trimitere']]]);
   // ea trimite oferta și încheie taskul: după ultima activitate, cazul se închide cu rezultatul ei
