@@ -228,10 +228,10 @@ Hotărârile lui Liviu din 18 nov.: [implementarea pe niveluri](implementare-pe-
   1. Închizi sesiunile deschise în `C:\founderos` și ferestrele PowerShell cu pagina sau ceasul.
   2. În Explorer, redenumești `C:\founderos` în `founderos-vechi-2` (`founderos-vechi` există deja).
   3. În aplicația Claude, la „Scheduled”, ștergi `ceas-rutine-founderos`.
-  4. În PowerShell: `C:\dev\founderos-v2\instalare\instaleaza-founderos.cmd -DoarVerifica`. Notezi ce spune la Git, Node.js și Claude: toate trebuie să fie „deja instalat”.
-  5. În Explorer, dublu clic pe `C:\dev\founderos-v2\instalare\instaleaza-founderos.cmd`. Răspunzi la cele patru întrebări. Nu trebuie să apară nicio instalare.
+  4. Ca adminul la un client: copiezi folderul `C:\dev\founderos-v2\instalare` pe Desktop; de aici nu mai atingi `C:\dev`. Deschizi folderul de pe Desktop, scrii `powershell` în bara de adresă din Explorer, Enter, apoi `.\instaleaza-founderos.cmd -DoarVerifica`. Notezi ce spune la Git, Node.js și Claude: toate trebuie să fie „deja instalat”.
+  5. În același folder de pe Desktop, dublu clic pe `instaleaza-founderos.cmd`. Răspunzi la cele patru întrebări. Nu trebuie să apară nicio instalare.
   6. În aplicația Claude, fila Code: un „environment” nou cu folderul `C:\founderos\personal`, în modul „Auto”, și scrii propoziția de pe ecran.
-  7. Dublu clic pe `C:\dev\founderos-v2\instalare\instaleaza-slack.cmd` și faci ce scrie: aplicația din manifest, cele două chei lipite în `.env`, Enter.
+  7. Dublu clic pe `C:\founderos\program\instalare\instaleaza-slack.cmd` (vine cu programul) și faci ce scrie: aplicația din manifest, cele două chei lipite în `.env`, Enter.
   8. Îi scrii asistentei „Bună” în Slack, de pe telefon.
 - [~] **Vocea asistentului, aleasă de om** (21 nov.; §19, 72): `instaleaza.js --voce`, întrebarea din programul de instalare și întrebarea de la începutul onboardingului; testul `instalator`. Nevăzut într-o sesiune adevărată: dacă asistentul întreabă o singură dată și dacă ține vocea aleasă.
 - [ ] 👤 **Programul de instalare, rulat de Liviu pe un calculator gol** (laptopul Elei): pașii 1–6 din [ghid](niveluri/nivelul-1.md), „Scurtătura, pe Windows 11”. Notează unde se oprește și ce scrie pe ecran.
