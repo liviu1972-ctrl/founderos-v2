@@ -15,6 +15,19 @@ Tot înainte de vizită: ai aflat că emailul și calendarul omului sunt la Goog
 
 În ghid, `<Numele>` e numele întreg al omului (Ilinca Marin), `<adresa>` emailul lui, `<Personaj>` numele asistentului (Ada), `<rădăcina>` e `C:\founderos`.
 
+## Scurtătura, pe Windows 11: programul de instalare
+
+Pașii 2–7 de mai jos îi face și un program de instalare, pe care îl duci tu pe calculatorul omului (stick sau email): folderul `instalare` din program, cu cele două fișiere ale lui, `instaleaza-founderos.cmd` și `instaleaza-founderos.ps1`.
+
+1. Copiezi folderul `instalare` pe calculatorul omului, de exemplu pe Desktop.
+2. Dublu clic pe `instaleaza-founderos.cmd`. Dacă Windows arată „Windows protected your PC”, apeși „More info”, apoi „Run anyway”.
+3. Programul instalează Git, Node.js, aplicația Claude și comanda Claude Code. Ce e deja instalat nu atinge și îți scrie versiunea găsită; aduce la zi doar un Git mai vechi de 2.40 sau un Node.js mai vechi de 22, și îți spune înainte. Când Windows întreabă dacă îngădui schimbări, apeși „Da”.
+4. La „programul founderOS” se deschide o fereastră GitHub: omul intră cu contul lui și apasă „Authorize”.
+5. Programul întreabă numele omului, adresa lui Google, numele asistentului și cum să vorbească asistentul (Enter, dacă lași întrebarea pentru onboarding), apoi face locul personal și arată lista nivelului 1.
+6. Continui de la pasul 8 de mai jos (WhatsApp, dacă omul îl vrea), apoi pasul 9.
+
+Dacă programul se oprește, scrie ce lipsește și ce ai de făcut; pornit din nou, sare peste ce e făcut. Dacă nu merge deloc (un Windows 10 vechi, un calculator cu restricții), faci pașii de mână, de mai jos.
+
 ## Pașii
 
 1. **Deschizi PowerShell.** Apeși tasta Windows, scrii `PowerShell` și apeși Enter. Se deschide o fereastră albastră sau neagră, cu un rând care începe cu `PS C:\Users\...>`. Toate comenzile de mai jos se scriu acolo, câte una, urmate de Enter.
@@ -30,14 +43,26 @@ Tot înainte de vizită: ai aflat că emailul și calendarul omului sunt la Goog
 4. **Instalezi aplicația Claude.** Din browser, claude.ai/download, varianta pentru Windows; o rulezi. Omul intră în aplicație cu contul lui Claude (adresa și parola le scrie el). Sus în aplicație vezi filele, printre ele „Code”.
    - Dacă nu vezi „Code”: contul nu are abonamentul potrivit; omul verifică pe claude.ai, la setări, planul contului.
 
-5. **Instalezi comanda Claude Code.** Cu ea pornesc agenții când lucrează singuri; aplicația de la pasul 4 nu o aduce neapărat. În PowerShell:
+5. **Verifici comanda Claude Code și o instalezi doar dacă lipsește.** Cu ea pornesc agenții când lucrează singuri; aplicația de la pasul 4 nu o aduce neapărat. Întâi verifici, într-un PowerShell nou:
+
+   ```
+   claude --version
+   ```
+
+   - Dacă vezi un număr de versiune, comanda există: sari la pasul 6.
+   - Dacă scrie că `claude` nu e recunoscut, o instalezi:
 
    ```
    irm https://claude.ai/install.ps1 | iex
    ```
 
-   - Închizi PowerShell și îl deschizi din nou, apoi scrii `claude --version`. Vezi un număr de versiune.
-   - Dacă `claude --version` răspundea deja înainte de instalare, sari peste pas.
+   - Comanda descarcă un program de câteva sute de MB și nu arată nicio bară de progres: un minut-două pe o legătură bună, până la zece minute pe una lentă. Nu da clic în fereastră cât lucrează: clicul o îngheață, iar un Enter o dezgheață. Dacă vrei să vezi că lucrează: Task Manager (Ctrl+Shift+Esc), fila „Processes”, coloana „Network” la „Windows PowerShell”.
+   - La sfârșit închizi PowerShell, îl deschizi din nou și scrii iar `claude --version`. Vezi un număr de versiune.
+   - Dacă la sfârșit scrie că folderul `.local\bin` nu e în „PATH” și `claude` tot nu e recunoscut, adaugi calea cu comanda de mai jos, apoi deschizi un PowerShell nou:
+
+   ```
+   [Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path','User').TrimEnd(';') + ';' + $env:USERPROFILE + '\.local\bin', 'User')
+   ```
    - La prima pornire, comanda poate cere intrarea în cont: scrii `claude`, omul intră cu același cont Claude ca în aplicație, apoi închizi cu `/exit`.
 
 6. **Aduci programul.** În PowerShell:
@@ -57,29 +82,33 @@ Tot înainte de vizită: ai aflat că emailul și calendarul omului sunt la Goog
    ```
 
    Comanda verifică Node și Git, pune identitatea Git dacă lipsește, face locul personal în `C:\founderos\personal`, cu asistentul numit, pune ceasul pe acest calculator și arată lista nivelului 1: rândurile cu `[x]` sunt făcute, cele cu `[ ]` rămân. Ultimul paragraf, „Ce faci acum”, e primul pas rămas, scris întreg.
+   - Dacă omul știe deja cum vrea să vorbească asistentul, adaugi `--voce "<cum vorbește>"`, de exemplu `--voce "caldă, cu umor"` sau `--voce "ca Janice Rand din Star Trek"`. Fără `--voce`, asistentul întreabă o dată, la începutul onboardingului. Se poate schimba oricând, spunându-i asistentului.
    - Id-ul omului se scoate din prenume (Ilinca → `ilinca`). Dacă vrei altul: adaugi `--om <id>`.
    - Dacă scrie ce lipsește (Node prea vechi, Git negăsit), faci ce scrie acolo și rulezi din nou comanda. Rulată a doua oară, nu strică nimic: sare peste ce e făcut.
    - Dacă scrie că folderul „există și nu e gol”: în `C:\founderos\personal` e altceva decât un loc founderOS. Îl muți în altă parte și rulezi din nou.
 
-8. **Faci ce scrie la „Ce faci acum”.** Prima dată: în aplicația Claude, fila Code, faci un „environment” nou cu folderul `C:\founderos\personal` (chiar el, nu `C:\founderos`), în modul „Auto”, și scrii propoziția de pe ecran: „<Personaj>, hai să facem onboardingul”. Asistentul vorbește când îl chemi pe nume; la un simplu „bună” răspunde aplicația și îți spune cum îl chemi.
+8. **Legi WhatsApp, dacă omul îl vrea.** Acum, înainte de a deschide sesiunea cu asistentul: aplicația Claude pornește conectorul la deschiderea sesiunii, iar asistentul află și de acolo cum scrie omul și cum își folosește grupurile. Dacă omul nu vrea WhatsApp, sari la pasul 9.
+
+   ```
+   node C:\founderos\program\conector.js instaleaza whatsapp --loc C:\founderos\personal
+   ```
+
+   Conectorul vine cu programul. Comanda instalează biblioteca lui (un minut, cu internet) și îl înregistrează în aplicația Claude. Apoi:
+
+   ```
+   node C:\founderos\personal\conectori\whatsapp\server\whatsapp.js asociaza
+   ```
+
+   Se deschide o fereastră Chrome cu un cod QR. Omul îl scanează cu telefonul, din WhatsApp, la „Dispozitive asociate”, „Asociază un dispozitiv”. PowerShell scrie „Asociat”, apoi mersul sincronizării (câteva minute, cu telefonul pornit) și „Gata”. Dacă aplicația Claude era deschisă, o închizi și o deschizi din nou.
+   - Dacă îl legi mai târziu, după pasul 9: rulezi aceleași două comenzi, apoi deschizi o sesiune nouă. Limita e ca WhatsApp să fie legat înainte ca omul să răspundă „da” la „Pornesc?”, adică înainte de citirea emailurilor.
+
+9. **Faci ce scrie la „Ce faci acum”.** Prima dată: în aplicația Claude, fila Code, faci un „environment” nou cu folderul `C:\founderos\personal` (chiar el, nu `C:\founderos`), în modul „Auto”, și scrii propoziția de pe ecran: „<Personaj>, hai să facem onboardingul”. Asistentul vorbește când îl chemi pe nume; la un simplu „bună” răspunde aplicația și îți spune cum îl chemi.
 
 ## De aici conduce programul
 
 Asistentul citește singur lista (`instaleaza.js stare`) și îl duce pe om prin ce a rămas: emailul și calendarul legate, ceasul programat în aplicație, onboardingul, alegerea a ce face singur. La începutul onboardingului pornește pagina omului și deschide, în dreapta chatului, panoul „Ce a învățat <Personaj> despre tine”: omul nu scrie nimic în el, panoul se umple pe măsură ce asistentul citește și omul confirmă în chat. Dacă nu se deschide singur, adresa lui e `http://127.0.0.1:3230/#/despre-tine`.
 
-Tu rămâi doar pentru WhatsApp, dacă omul îl vrea. Îl legi înainte de citirea emailurilor, ca asistentul să afle și de acolo cum scrie omul și cum își folosește grupurile:
-
-```
-node C:\founderos\program\conector.js instaleaza whatsapp --loc C:\founderos\personal
-```
-
-Conectorul vine cu programul. Comanda instalează biblioteca lui (un minut, cu internet) și îl înregistrează în aplicația Claude. Apoi:
-
-```
-node C:\founderos\personal\conectori\whatsapp\server\whatsapp.js asociaza
-```
-
-Se deschide o fereastră Chrome cu un cod QR. Omul îl scanează cu telefonul, din WhatsApp, la „Dispozitive asociate”, „Asociază un dispozitiv”. PowerShell scrie „Asociat”, apoi mersul sincronizării (câteva minute, cu telefonul pornit) și „Gata”. La sfârșit închizi aplicația Claude și o deschizi din nou. Lista o vezi oricând cu `node C:\founderos\program\instaleaza.js stare`. Nivelul e complet când toate rândurile fără „dacă vrei” au `[x]`; cel din urmă se bifează a doua zi dimineață, după prima rulare a procesului ales.
+Lista o vezi oricând cu `node C:\founderos\program\instaleaza.js stare`. Nivelul e complet când toate rândurile fără „dacă vrei” au `[x]`; cel din urmă se bifează a doua zi dimineață, după prima rulare a procesului ales.
 
 ## Proba de la zero pe un calculator care are deja founderOS
 

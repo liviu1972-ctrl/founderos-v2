@@ -55,7 +55,11 @@ function aplicaSablon(loc, { nume, fel, om, numeOm }) {
   return curat;
 }
 
-function locNou({ cale, nume, fel = 'organizatie', om, numeOm, asistent }) {
+// Vocea cu care vine asistentul când omul n-a ales alta (la instalare, cu `--voce`, sau la onboarding). Îndrumarea de
+// onboarding o recunoaște după acest text: cât e neschimbată, asistentul întreabă o dată cum să vorbească.
+const VOCE_IMPLICITA = 'limpede, scurtă, caldă; spune ce a făcut și ce așteaptă de la om';
+
+function locNou({ cale, nume, fel = 'organizatie', om, numeOm, asistent, voce }) {
   if (!cale || !nume || !om) throw new Error('Lipsește calea, --nume sau --om.');
   if (!['personal', 'organizatie'].includes(fel)) throw new Error('--fel e „personal” sau „organizatie”.');
   const loc = path.resolve(cale);
@@ -70,7 +74,9 @@ function locNou({ cale, nume, fel = 'organizatie', om, numeOm, asistent }) {
     fs.copyFileSync(DREPTURI, path.join(loc, 'drepturi.yaml'));
     // personajul și numele ajung între ghilimele în fișă: ghilimelele drepte și rândurile noi l-ar strica
     const curat = (s) => String(s).replace(/["\r\n]/g, ' ').replace(/\s+/g, ' ').trim();
-    copiaza(SABLON_OM, loc, { asistent: curat(asistent || 'Asistentul'), nume_om: curat(numeOm || om) });
+    // vocea e text liber scris de om: pe lângă ghilimele, scoatem și bara inversă, care în YAML între ghilimele e scăpare
+    const voceCurata = curat(String(voce || '').replace(/\\/g, ' ')).slice(0, 300) || VOCE_IMPLICITA;
+    copiaza(SABLON_OM, loc, { asistent: curat(asistent || 'Asistentul'), nume_om: curat(numeOm || om), voce: voceCurata });
   }
   genereaza(loc);
   const refuz = fel === 'personal' ? refuzPersonal(loc) : null;
@@ -90,7 +96,7 @@ function locNou({ cale, nume, fel = 'organizatie', om, numeOm, asistent }) {
 if (require.main === module) {
   const a = argumente(process.argv.slice(2));
   try {
-    const loc = locNou({ cale: a.cale, nume: a.nume, fel: a.fel, om: a.om, numeOm: a['nume-om'], asistent: a.asistent });
+    const loc = locNou({ cale: a.cale, nume: a.nume, fel: a.fel, om: a.om, numeOm: a['nume-om'], asistent: a.asistent, voce: a.voce });
     console.log(`Locul e gata: ${loc}`);
   } catch (e) {
     console.error(e.message);
@@ -98,4 +104,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { locNou, aplicaSablon };
+module.exports = { locNou, aplicaSablon, VOCE_IMPLICITA };

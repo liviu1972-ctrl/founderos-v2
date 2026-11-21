@@ -4,7 +4,7 @@
 // fără om și spune la sfârșit ce a mers, ce n-a mers și ce urmează. Rulată a doua oară, nu strică nimic: sare peste ce
 // e făcut și aduce la zi îndrumările asistentului din program (doar ele). Biblioteca verificării: nucleu/instalare.js.
 //
-//   --nume "<Numele>" --email <adresa> --asistent "<Personaj>" [--om <id>]
+//   --nume "<Numele>" --email <adresa> --asistent "<Personaj>" [--voce "<cum vorbește>"] [--om <id>]
 //                              instalarea: Node și Git, identitatea Git (doar dacă lipsește), locul personal, ceasul
 //                              pe acest calculator; apoi verificarea, cu primul pas rămas scris întreg
 //   stare [--json]             verificarea nivelului 1: pașii făcuți și cei rămași
@@ -20,7 +20,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const PROGRAM = path.resolve(__dirname);
-const VALORI = ['--nume', '--email', '--asistent', '--om', '--radacina', '--nu-merge'];
+const VALORI = ['--nume', '--email', '--asistent', '--voce', '--om', '--radacina', '--nu-merge'];
 
 function argumente(argv) {
   const a = { _: [] };
@@ -77,8 +77,9 @@ function instaleaza(a, { env = process.env } = {}) {
   } else {
     const om = a.om || idDinNume(a.nume);
     if (!om) throw new Error('Nu pot scoate id-ul omului din nume: dă-l cu --om <id> (litere mici, cifre și cratimă).');
-    locNou({ cale: personal, nume: a.nume, fel: 'personal', om, numeOm: a.nume, asistent: a.asistent });
+    locNou({ cale: personal, nume: a.nume, fel: 'personal', om, numeOm: a.nume, asistent: a.asistent, voce: a.voce });
     spus.push(`Locul personal e făcut, în ${personal}, cu ${a.asistent}; omul are id-ul „${om}”.`);
+    spus.push(a.voce ? `${a.asistent} vorbește cum ai cerut: „${String(a.voce).trim()}”. Se poate schimba oricând, spunându-i.` : `${a.asistent} vorbește deocamdată la fel pentru toți; la onboarding întreabă o dată cum să vorbească.`);
   }
 
   // Ceasul, pe acest calculator, dacă nu e pus pe niciunul; pus pe altul, rămâne acolo (se spune la verificare).
@@ -155,7 +156,7 @@ function main(argv, { env = process.env } = {}) {
   return null;
 }
 
-const AJUTOR = 'Folosire: node instaleaza.js --nume "<Numele>" --email <adresa> --asistent "<Personaj>" [--om <id>] | stare [--json] | noteaza <pas> --merge | --nu-merge "<ce ai văzut>" | alege [dimineata | seara]';
+const AJUTOR = 'Folosire: node instaleaza.js --nume "<Numele>" --email <adresa> --asistent "<Personaj>" [--voce "<cum vorbește>"] [--om <id>] | stare [--json] | noteaza <pas> --merge | --nu-merge "<ce ai văzut>" | alege [dimineata | seara]';
 
 if (require.main === module) {
   try {
