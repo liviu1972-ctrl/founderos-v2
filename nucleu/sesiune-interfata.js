@@ -244,11 +244,25 @@ function textPropunere({ om, proces, dir, text, locAles, imagine, continua, prog
 const argumentePropunere = ({ rol, model, dir, sesiune }) => [...argumenteSesiune({ rol, model }), '--add-dir', dir, ...(sesiune ? ['--resume', sesiune] : []),
   '--disallowedTools', 'Edit(./operational/**)', 'Write(./operational/**)'];
 
+// Costul unui pas al sesiunii propunerii. La o sesiune reluată (`--resume`), `total_cost_usd` e cumulat pe toată
+// sesiunea (raportul 54a: 0,0069 → 0,0081 → 0,0087 → 0,0093 $), deci pasul e totalul minus cel de dinainte.
+// `cumulat` e totalul de acum, ținut în propunere pentru cererea următoare. Când totalul de dinainte nu se știe
+// (o propunere începută înainte de reparație), pasul e „fără cost”: mai bine nenumărat decât numărat de două ori.
+const laMilionime = (x) => Math.round(x * 1e6) / 1e6;
+function costulPasului({ total, sesiune = null, cumulatInainte = null }) {
+  if (!Number.isFinite(total) || total < 0) return { pas: null, cumulat: null };
+  if (!sesiune) return { pas: total, cumulat: total };
+  if (!Number.isFinite(cumulatInainte) || cumulatInainte < 0) return { pas: null, cumulat: total };
+  const pas = laMilionime(total - cumulatInainte);
+  return { pas: pas >= 0 ? pas : null, cumulat: total };
+}
+
 function creeazaSesiuni({ loc, om, exe = null, timeoutMs = 10 * 60 * 1000, acum = () => new Date() }) {
   const lucrari = new Map();
   let curenta = null;
-  // Sesiunea pe o propunere: `laGata(j, l)` și `laEroare(err)` scriu în propunere ce a ieșit.
-  function pornestePropunere({ element, rol = null, text, dir, sesiune = null, laGata, laEroare }) {
+  // Sesiunea pe o propunere: `laGata(l)` și `laEroare(l)` scriu în propunere ce a ieșit. `costSesiune`: costul
+  // cumulat al sesiunii reluate, ținut în propunere; `l.costSesiune` e cel nou, de ținut pentru cererea următoare.
+  function pornestePropunere({ element, rol = null, text, dir, sesiune = null, costSesiune = null, laGata, laEroare }) {
     if (curenta) throw eroare('conflict', 'O sesiune pornită din interfață lucrează deja. Așteaptă să termine.');
     if (rol && !ID.test(rol)) throw eroare('validare', '„rol” e id-ul unui rol al locului.', 'rol');
     if (rol && !areAgent(loc, rol)) throw eroare('indisponibil', `Rolul „${rol}” nu are încă agent în acest loc.`, 'rol');
@@ -260,7 +274,8 @@ function creeazaSesiuni({ loc, om, exe = null, timeoutMs = 10 * 60 * 1000, acum 
     curenta = id;
     apel({ exe, args: argumentePropunere({ rol, model, dir, sesiune }), cwd: loc, env: mediuCurat({ FOUNDEROS_OM: om.id }), text, timeoutMs })
       .then((j) => {
-        Object.assign(l, { stare: 'gata', text: String(j.result).trim(), cost: Number.isFinite(j.total_cost_usd) ? j.total_cost_usd : null, sesiune: j.session_id || sesiune || null,
+        const c = costulPasului({ total: j.total_cost_usd, sesiune, cumulatInainte: costSesiune });
+        Object.assign(l, { stare: 'gata', text: String(j.result).trim(), cost: c.pas, costSesiune: c.cumulat, sesiune: j.session_id || sesiune || null,
           ...desparteRefuzurile(loc, j.permission_denials), modele: Object.keys(j.modelUsage || {}) });
         scrieApasare(loc, { fel: 'sesiune', om: `om:${om.id}`, element, model: model || (l.modele[0] || null), cost: l.cost, rezumat: `propunere; ${rol ? `rolul ${rol}` : 'fără rol'}; ${l.text}` });
         try { laGata(l); } catch (e) { Object.assign(l, { stare: 'eroare', mesaj: e.message }); }
@@ -379,6 +394,6 @@ function creeazaBagheta({ loc, om, exe = null, dir = DIR_BAGHETA, timeoutMs = 60
 }
 
 module.exports = {
-  modele, scrieApasare, apasari, apasarileLunii, textSesiune, argumenteSesiune, rolulElementului, creeazaSesiuni, textPropunere, argumentePropunere, areAgent, reguliIntreaba, potriveste, desparteRefuzurile,
+  modele, scrieApasare, apasari, apasarileLunii, textSesiune, argumenteSesiune, rolulElementului, creeazaSesiuni, textPropunere, argumentePropunere, costulPasului, areAgent, reguliIntreaba, potriveste, desparteRefuzurile,
   CERERI, mesajBagheta, argumenteBagheta, pasiDin, valideazaBagheta, creeazaBagheta, MODEL_BAGHETA,
 };

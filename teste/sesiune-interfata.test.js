@@ -197,6 +197,78 @@ test('serverul: sesiunea pornește în fundal (202), pagina îi cere starea; la 
   assert.deepStrictEqual([b.cod, b.json.eroare.camp], [400, 'cerere']);
 });
 
+// ---------- Costul propunerii reluate (raportul 54a) ----------
+// La `--resume`, `total_cost_usd` și `modelUsage` sunt cumulate pe sesiune; doar `usage` e pe pas.
+
+test('costul pasului: prima cerere întreagă; la reluare, totalul minus cel de dinainte; negativ, lipsă sau necunoscut: „fără cost”', () => {
+  assert.deepStrictEqual(SI.costulPasului({ total: 0.0069 }), { pas: 0.0069, cumulat: 0.0069 });
+  assert.deepStrictEqual(SI.costulPasului({ total: 0.0081, sesiune: 's', cumulatInainte: 0.0069 }), { pas: 0.0012, cumulat: 0.0081 });
+  assert.deepStrictEqual(SI.costulPasului({ total: 0.0093, sesiune: 's', cumulatInainte: 0.0093 }), { pas: 0, cumulat: 0.0093 });
+  assert.deepStrictEqual(SI.costulPasului({ total: 0.001, sesiune: 's', cumulatInainte: 0.0093 }), { pas: null, cumulat: 0.001 }, 'negativ: nu se scrie ca preț');
+  assert.deepStrictEqual(SI.costulPasului({ total: 0.0081, sesiune: 's', cumulatInainte: null }), { pas: null, cumulat: 0.0081 }, 'dinainte necunoscut: nenumărat, nu numărat de două ori');
+  assert.deepStrictEqual(SI.costulPasului({ total: undefined, sesiune: 's', cumulatInainte: 0.0069 }), { pas: null, cumulat: null });
+  assert.deepStrictEqual(SI.costulPasului({ total: -1 }), { pas: null, cumulat: null });
+});
+
+// Un „claude” simulat care dă pe rând răspunsurile din șir (unul pe apel) și notează argumentele fiecărui apel.
+function simulatSir(raspunsuri) {
+  const dir = temp('fos-claude-sir-');
+  const jurnal = path.join(dir, 'apeluri.json');
+  const script = path.join(dir, 'claude-sir.js');
+  fs.writeFileSync(script, `const fs=require('fs');let i='';process.stdin.on('data',d=>i+=d);process.stdin.on('end',()=>{
+let l=[];try{l=JSON.parse(fs.readFileSync(${JSON.stringify(jurnal)},'utf8'))}catch{}const r=${JSON.stringify(raspunsuri)}[l.length];
+l.push({args:process.argv.slice(2)});fs.writeFileSync(${JSON.stringify(jurnal)},JSON.stringify(l));process.stdout.write(JSON.stringify(r));});`);
+  return { exe: [process.execPath, script], apeluri: () => JSON.parse(fs.readFileSync(jurnal, 'utf8')) };
+}
+
+test('propunerea cu trei reluări: fiecare apăsare plătește doar pasul ei, și după repornirea serverului; luna are totalul sesiunii', async () => {
+  process.env.FOUNDEROS_PROPUNERI = temp('fos-propuneri-55-');
+  const loc = organizatie();
+  cuRol(loc);
+  // ieșirile din raportul 54a, proba B: același id, cost și modelUsage cumulate
+  const totaluri = [0.0069, 0.0081, 0.0087, 0.0093];
+  const s = simulatSir(totaluri.map((c, i) => ({ type: 'result', is_error: false, result: `Pasul ${i + 1}.`, session_id: 'ses-54a', total_cost_usd: c,
+    modelUsage: { 'claude-haiku-5-5': { costUSD: c } }, usage: { output_tokens: 100 + i } })));
+  const deschide = async () => {
+    const serv = S.creeazaServer({ loc, port: 0, om: 'liviu', claudeExe: s.exe });
+    const url = await serv.porneste();
+    const cheie = /founderos-cheie" content="([a-f0-9]+)/.exec(await (await fetch(url)).text())[1];
+    const cere = async (p, m = 'GET', b) => { const r = await fetch(url.replace(/\/$/, '') + p, { method: m, headers: { 'x-cheie': cheie, 'Content-Type': 'application/json' }, body: b && JSON.stringify(b) }); return { cod: r.status, json: await r.json() }; };
+    const spune = async (corp) => {
+      const r = await cere('/server/propunere', 'POST', corp);
+      assert.strictEqual(r.cod, 202, JSON.stringify(r.json));
+      await asteapta(async () => (await cere(`/server/sesiune/${r.json.lucrare}`)).json.stare !== 'lucreaza');
+      return r.json.propunere;
+    };
+    return { serv, cere, spune };
+  };
+  let a = await deschide();
+  const id = await a.spune({ proces: 'oferte', text: 'Adaugă o verificare a prețului.' });
+  await a.spune({ propunere: id, text: 'Verificarea o face Vera.' });
+  await a.spune({ propunere: id, text: 'Pune-o înainte de redactare.' });
+  await a.serv.opreste();
+  // serverul repornește; sesiunea propunerii și costul ei cumulat stau în propunere.json
+  const meta = JSON.parse(fs.readFileSync(path.join(require('../nucleu/propuneri').dirPropunerii(loc, 'liviu', id), 'propunere.json'), 'utf8'));
+  assert.deepStrictEqual([meta.sesiune, meta.cost_sesiune], ['ses-54a', 0.0087]);
+  a = await deschide();
+  try {
+    await a.spune({ propunere: id, text: 'Și scrie cine aprobă.' });
+    const apeluri = s.apeluri();
+    assert.deepStrictEqual(apeluri.map((x) => (x.args.includes('--resume') ? x.args[x.args.indexOf('--resume') + 1] : null)), [null, 'ses-54a', 'ses-54a', 'ses-54a']);
+    // suma scrisă pe fiecare pas, în memorie/interfata/<luna>.md
+    assert.deepStrictEqual(SI.apasari(loc).map((x) => [x.fel, x.element, x.cost]), [['sesiune', 'proces:oferte', 0.0069], ['sesiune', 'proces:oferte', 0.0012], ['sesiune', 'proces:oferte', 0.0006], ['sesiune', 'proces:oferte', 0.0006]]);
+    // în pagină, costul fiecărui răspuns al agentului e al pasului lui
+    const [p] = (await a.cere('/contract/propuneri')).json.propuneri;
+    assert.deepStrictEqual(p.conversatie.filter((x) => x.de === 'agent').map((x) => x.cost), [0.0069, 0.0012, 0.0006, 0.0006]);
+  } finally { await a.serv.opreste(); }
+  // totalul lunii, în raportul lunar: costul sesiunii o dată (0,0093 $), nu suma totalurilor cumulate (0,033 $)
+  const luna = new Date().toISOString().slice(0, 7);
+  assert.deepStrictEqual(SI.apasarileLunii(loc, luna), { numar: 4, sesiuni: 4, baghete: 0, cost: 0.0093, fara_cost: 0 });
+  const r = raport.raport(loc, { luna });
+  assert.strictEqual(r.interfata.cost, 0.0093);
+  assert.match(raport.text(r), /## Din interfață \(4\)\n\nSesiunile rolurilor: 4; baghetele: 0\.\nCostul: 0\.01 \$\./);
+});
+
 // ---------- Oprirea curată ----------
 
 test('oprirea curată (Windows): serverul primește jetonul din fișierul de stare și se închide singur; altă cheie e refuzată', async () => {

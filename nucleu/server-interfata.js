@@ -356,6 +356,7 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
     const inainte = amprentele(procesId);
     const l = sesiuni.pornestePropunere({
       element: procesId ? `proces:${procesId}` : `propunere:${m.id}`, rol, text: textAgent, dir: m.dir, sesiune: m.sesiune || null,
+      costSesiune: m.sesiune && Number.isFinite(m.cost_sesiune) ? m.cost_sesiune : null,
       laGata: (x) => {
         if (!fs.existsSync(path.join(m.dir, 'propunere.json'))) return; // s-a renunțat între timp
         const mm = Pr.citeste(loc, eu, m.id);
@@ -363,7 +364,10 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
         const dupa = amprentele(procesId);
         const atins = Object.keys({ ...inainte, ...dupa }).filter((k) => inainte[k] !== dupa[k]);
         const avert = atins.length ? `\n\nAtenție: agentul a scris și în modelul din loc (${atins.join(', ')}), nu doar în propunere. Verifică în chat.` : '';
-        Pr.actualizeaza(mm, { stare: 'gata', lucrare: null, sesiune: x.sesiune || mm.sesiune, proces: mm.proces || Pr.proceseleDin(mm)[0] || null, rezumat: primulRand(x.text),
+        // costul cumulat al sesiunii, pentru reluarea următoare (`sesiune-interfata.js`, `costulPasului`); fără cost
+        // spus acum rămâne cel de dinainte, iar pasul următor îl plătește o dată pe acesta
+        const costSesiune = Number.isFinite(x.costSesiune) ? x.costSesiune : Number.isFinite(mm.cost_sesiune) ? mm.cost_sesiune : null;
+        Pr.actualizeaza(mm, { stare: 'gata', lucrare: null, sesiune: x.sesiune || mm.sesiune, cost_sesiune: costSesiune, proces: mm.proces || Pr.proceseleDin(mm)[0] || null, rezumat: primulRand(x.text),
           conversatie: [...(mm.conversatie || []), { de: 'agent', text: `${x.text}${avert}`, la: new Date().toISOString(), cost: x.cost }] });
       },
       laEroare: (x) => { if (fs.existsSync(path.join(m.dir, 'propunere.json'))) Pr.actualizeaza(Pr.citeste(loc, eu, m.id), { stare: 'eroare', lucrare: null, mesaj: x.mesaj }); },
