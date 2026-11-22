@@ -71,11 +71,22 @@ function cunoscute(personal) {
   return [...ale, ...alte.filter((p) => !ale.some((x) => x.id === p.id))];
 }
 
-// De unde se instalează un conector numit doar cu id-ul: din locul pachetelor de pe acest calculator, dacă îl are
-// (acolo poate fi o versiune mai nouă); altfel, din cei care vin cu programul. `null`, dacă nu e nicăieri.
+// De unde se instalează un conector numit doar cu id-ul: din locul pachetelor de pe acest calculator sau din cei care
+// vin cu programul. Când e în amândouă, câștigă versiunea mai nouă: ultima publicată în locul pachetelor față de cea
+// scrisă în copia programului; la egalitate, locul pachetelor. Proba lui Liviu, 22 nov.: programul adus la zi avea
+// WhatsApp 1.2.1, locul pachetelor, neadus la zi, avea 1.1.0, și s-a instalat 1.1.0. `null`, dacă nu e nicăieri.
 function sursaDe(id, locPachete) {
-  for (const d of [locPachete && path.join(locPachete, 'conectori', id), path.join(INCLUSI, id)]) if (d && fs.existsSync(path.join(d, 'pachet.yaml'))) return d;
-  return null;
+  const are = (d) => (d && fs.existsSync(path.join(d, 'pachet.yaml')) ? d : null);
+  const dinLoc = are(locPachete && path.join(locPachete, 'conectori', id));
+  const inclus = are(path.join(INCLUSI, id));
+  if (!dinLoc || !inclus) return dinLoc || inclus;
+  const P = require('./pachete');
+  try {
+    const publicate = P.versiuni(dinLoc, id);
+    const aProgramului = citeste(inclus).versiune;
+    if (publicate.length && P.comparaVersiuni(aProgramului, publicate[publicate.length - 1]) > 0) return inclus;
+  } catch { /* versiuni care nu se pot compara: rămâne locul pachetelor, ca până acum */ }
+  return dinLoc;
 }
 const eInclus = (dir) => path.dirname(path.resolve(dir)).toLowerCase() === path.resolve(INCLUSI).toLowerCase();
 

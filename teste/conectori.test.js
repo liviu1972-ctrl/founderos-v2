@@ -401,6 +401,28 @@ test('WhatsApp vine cu programul: se instalează la om fără locul pachetelor �
   assert.strictEqual(C.sursaDe('whatsapp', path.join(r, 'organizatii', 'pachete')), dinLoc);
 });
 
+// Proba lui Liviu, 22 nov.: programul adus la zi avea WhatsApp 1.2.1, locul pachetelor de pe calculator, neadus la zi,
+// avea publicată doar 1.1.0, iar `conector.js instaleaza whatsapp` a instalat 1.1.0.
+test('conectorul din amândouă locurile: câștigă versiunea mai nouă, a programului sau cea publicată în locul pachetelor', () => {
+  const { spawnSync } = require('node:child_process');
+  const r = temp('fos-versiune-noua-');
+  const loc = path.join(r, 'organizatii', 'pachete');
+  const dinLoc = path.join(loc, 'conectori', 'whatsapp');
+  fs.mkdirSync(dinLoc, { recursive: true });
+  fs.writeFileSync(path.join(dinLoc, 'pachet.yaml'), 'id: whatsapp\nfel: conector\nversiune: 0.0.1\nforma: propriu\nserver: whatsapp\nal: om\n');
+  const git = (...a) => { const x = spawnSync('git', a, { cwd: loc, encoding: 'utf8' }); assert.strictEqual(x.status, 0, x.stderr); };
+  git('init', '-q');
+  git('add', '-A');
+  git('-c', 'user.name=Proba', '-c', 'user.email=proba@exemplu.ro', 'commit', '-q', '-m', 'whatsapp 0.0.1');
+  git('tag', 'whatsapp-0.0.1');
+  assert.strictEqual(C.sursaDe('whatsapp', loc), path.join(C.INCLUSI, 'whatsapp'), 'programul are una mai nouă decât cea publicată în loc');
+  git('tag', 'whatsapp-99.0.0');
+  assert.strictEqual(C.sursaDe('whatsapp', loc), dinLoc, 'locul pachetelor are una mai nouă');
+  git('tag', '-d', 'whatsapp-99.0.0');
+  git('tag', `whatsapp-${C.citeste(path.join(C.INCLUSI, 'whatsapp')).versiune}`);
+  assert.strictEqual(C.sursaDe('whatsapp', loc), dinLoc, 'la egalitate, locul pachetelor');
+});
+
 test('ce lipsește: un conector din locul pachetelor, neinstalat, e numit; regulile nu-l cuprind', () => {
   const r = temp('fos-20-cunoscute-');
   const personal = path.join(r, 'personal');
