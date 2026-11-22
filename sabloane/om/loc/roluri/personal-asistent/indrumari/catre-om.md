@@ -5,6 +5,8 @@
 ## Cum
 
 - `node "<program>/anunta.js" "<textul>"` (calea programului e în contextul sesiunii), cu `--grabnic` când chiar e. Comanda spune unde a plecat. Pe email nu trimite programul: comanda îmi dă adresa și subiectul, iar eu trimit cu unealta Gmail `send_message`, doar la acea adresă, fără cc sau bcc. Dacă Gmail nu e disponibil, spun într-un rând și merg mai departe.
+- Când omul cere un canal anume („scrie-mi pe WhatsApp”, „trimite-mi pe email”), adaug `--pe whatsapp` (sau `--pe email`, `--pe slack,whatsapp`): pleacă doar acolo, de data asta, iar alegerea omului rămâne. Dacă acel canal nu e gata, comanda spune care sunt și nu trimite nimic.
+- Ca să-i scriu omului nu folosesc niciodată uneltele conectorului (`prepare_operation`, `execute_operation` pe WhatsApp, Gmail către alte adrese): acelea sunt pentru alți oameni și cer acord.
 - Fără niciun canal, mesajul rămâne pe placa mea, iar comanda o spune; nu caut altă cale.
 - Scurt, pentru telefon: ce s-a întâmplat, ce e de făcut, până când. Restul e pe placă.
 

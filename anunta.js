@@ -9,6 +9,9 @@
 // comenzile numite ale rulării, doar pentru `personal-asistent`, în locul personal).
 //
 //   node anunta.js "<text>" [--grabnic]           îi scrie omului
+//   node anunta.js "<text>" --pe <canal>[,<canal>…]   doar pe canalele numite, de data asta (omul a cerut un canal
+//                                                 anume); alegerea lui nu se schimbă. Un canal care nu e gata oprește
+//                                                 tot: nu pleacă nimic, iar comanda spune care sunt gata (S103)
 //   node anunta.js --canale                       canalele omului, cele pe care pleacă acum, adresele omului și
 //                                                 destinatarii lui (cui scrie asistentul fără acord, cui niciodată)
 //   node anunta.js --canal <id>[,<id>…]|primul    alegerea omului („Unde vrei să-ți scriu?”), în setari.yaml
@@ -25,14 +28,14 @@ const { locPersonal } = require('./nucleu/structura');
 function argumente(argv) {
   const o = { _: [] };
   for (let i = 0; i < argv.length; i++) {
-    if (['--loc', '--canal', '--adrese'].includes(argv[i])) o[argv[i].slice(2)] = argv[++i];
+    if (['--loc', '--canal', '--adrese', '--pe'].includes(argv[i])) o[argv[i].slice(2)] = argv[++i];
     else if (/^--(grabnic|canale|json|help)$/.test(argv[i])) o[argv[i].slice(2)] = true;
     else o._.push(argv[i]);
   }
   return o;
 }
 
-const FOLOSIRE = 'Folosire: node anunta.js "<text>" [--grabnic]   îi scrie omului pe canalele lui (fără destinatar: e mereu omul)\n  | --canale | --canal <id>[,<id>…]|primul';
+const FOLOSIRE = 'Folosire: node anunta.js "<text>" [--grabnic] [--pe <canal>[,<canal>…]]   îi scrie omului pe canalele lui (fără destinatar: e mereu omul); cu --pe, doar pe cele numite, de data asta\n  | --canale | --canal <id>[,<id>…]|primul';
 const D = require('./nucleu/destinatari');
 // Destinatarii omului, de citit pentru asistent: cui scrie fără acord (cu „pentru”) și cui niciodată.
 function randDestinatari(personal) {
@@ -65,7 +68,8 @@ async function main(argv) {
   if (/^\s*(--?)?(ajutor|help|h)\s*$/i.test(text) || o.help) return iesire(o, FOLOSIRE, { folosire: FOLOSIRE });
   if (!text.trim()) throw new Error(FOLOSIRE);
   if (!O.asistentul(personal)) throw new Error('Doar asistentul personal (personal-asistent) îi scrie omului pe canalele lui, iar locul personal nu-l are pornit.');
-  const r = await O.trimite(personal, { text, grabnic: !!o.grabnic });
+  if (o.pe !== undefined && !String(o.pe || '').trim()) throw new Error('--pe cere unul sau mai multe canale (cele din anunta.js --canale).');
+  const r = await O.trimite(personal, { text, grabnic: !!o.grabnic, pe: o.pe || null });
   return iesire(o, O.textTrimitere(r), r);
 }
 

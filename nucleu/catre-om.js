@@ -167,12 +167,25 @@ function cerereEmail(personal, { text, de, grabnic }) {
 // `faraEmail`: ceasul (emailul îl trimite asistentul, în rulare). Întoarce { trimis, canale: [{ canal, trimis, unde?,
 // asteapta?, nota?, deja?, eroare?, email? }], motiv? }; `email`: ce trimite asistentul, prin Gmail. Fără niciun canal nu
 // aruncă: mesajul rămâne pe placă.
-async function trimite(personal, { text, grabnic = false, cheie = null, faraEmail = false } = {}, { env = process.env, config } = {}) {
+// Canalele unei trimiteri cu `--pe` (22 nov., S103): doar cele numite, dintre canalele gata ale omului (alese sau nu),
+// fără să schimbe alegerea lui. Unul care nu e gata sau nu există oprește tot: aruncă, iar nimic nu pleacă.
+function alegePe(personal, pe, o = {}) {
+  const lista = canale(personal, o);
+  const cerute = [...new Set((Array.isArray(pe) ? pe : String(pe || '').split(',')).map((x) => String(x).trim().toLowerCase()).filter(Boolean))];
+  const gata = lista.map((x) => x.id).join(', ') || 'niciunul';
+  if (!cerute.length) throw eroare('validare', `--pe cere unul sau mai multe canale. Canalele gata ale omului: ${gata}.`, 'pe');
+  const lipsa = cerute.filter((id) => !lista.some((x) => x.id === id));
+  if (lipsa.length) throw eroare('validare', `Canalul ${lipsa.join(', ')} nu e gata. Canalele gata ale omului: ${gata}. Nu s-a trimis nimic.`, 'pe');
+  return { canale: cerute.map((id) => lista.find((x) => x.id === id)), dorit: cerute, lista, lipsa: [] };
+}
+
+async function trimite(personal, { text, grabnic = false, cheie = null, faraEmail = false, pe = null } = {}, { env = process.env, config } = {}) {
   const t = curat(text);
   if (!fs.existsSync(path.join(personal, 'loc.yaml')) || dateLoc(personal).fel !== 'personal') throw eroare('validare', 'Mesajul către om pleacă din locul personal al omului.');
   // configurația Claude a omului (ce e conectat), din mediul dat: `FOUNDEROS_CLAUDE_CONFIG` la probe
   if (!config && env.FOUNDEROS_CLAUDE_CONFIG) { try { config = JSON.parse(fs.readFileSync(env.FOUNDEROS_CLAUDE_CONFIG, 'utf8')); } catch { config = {}; } }
-  const a = alege(personal, { config });
+  // `pe`: doar canalele numite, o dată (S103); altfel cele alese de om
+  const a = pe ? alegePe(personal, pe, { config }) : alege(personal, { config });
   const lipsa = a.lipsa.length ? `Canalele alese care nu sunt instalate sau gata: ${a.lipsa.join(', ')}. ` : '';
   const alese = a.canale.filter((x) => !(faraEmail && x.fel === 'asistent'));
   if (!alese.length) return { trimis: false, canale: [], motiv: `${lipsa}${a.canale.length ? 'Emailul îl trimite asistentul.' : 'Niciun canal către om nu e instalat (Slack, WhatsApp, email): mesajul rămâne pe placa asistentului.'}` };
@@ -331,6 +344,6 @@ if (require.main === module) {
 }
 
 module.exports = {
-  ORDINE, EMAIL, MAX_TEXT, ADRESA, adreseOm, scrieAdrese, canale, emailul, alege, trimite, textTrimitere, trimise, asistentul, curat,
+  ORDINE, EMAIL, MAX_TEXT, ADRESA, adreseOm, scrieAdrese, canale, emailul, alege, alegePe, trimite, textTrimitere, trimise, asistentul, curat,
   textRezultat, dupaRulare, randRulare, sincron, inFundal, incearca, incercaSincron, dirStare,
 };

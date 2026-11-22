@@ -227,6 +227,40 @@ test('securitatea lunară: canalele către om, cu adresele, nu sunt unelte care 
   assert.match(S.text(v), /## Canalele către om\n\nAsistentul îi scrie omului, fără acord, pe: whatsapp \(are: whatsapp, email\)\. Nu se socotesc unelte care trimit în afară/);
 });
 
+test('alegePe: doar canalele numite și gata (alese sau nu), fără dubluri, în ordinea dată; unul negata sau necunoscut oprește tot', () => {
+  const a = om({ canale: ['slack', 'whatsapp'], gmail: true, adrese: 'ela@exemplu.ro' });
+  setari.scrie(a.personal, { canal_catre_om: ['slack'] });
+  cu(a.env, () => {
+    assert.deepStrictEqual(O.alegePe(a.personal, 'slack').canale.map((x) => x.id), ['slack'], 'ales și gata');
+    assert.deepStrictEqual(O.alegePe(a.personal, 'WhatsApp').canale.map((x) => x.id), ['whatsapp'], 'nealese, dar gata');
+    assert.deepStrictEqual(O.alegePe(a.personal, 'email, whatsapp,email').canale.map((x) => x.id), ['email', 'whatsapp'], 'mai multe');
+    assert.throws(() => O.alegePe(a.personal, 'telegram'), (e) => e.camp === 'pe' && /telegram nu e gata\. Canalele gata ale omului: slack, whatsapp, email\. Nu s-a trimis nimic\./.test(e.message), 'necunoscut');
+    assert.throws(() => O.alegePe(a.personal, ''), (e) => e.camp === 'pe');
+    assert.deepStrictEqual(setari.citeste(a.personal).canal_catre_om, ['slack'], 'alegerea omului nu se schimbă');
+  });
+  const b = om({ canale: ['whatsapp'], gmail: false, adrese: 'ela@exemplu.ro' });
+  cu(b.env, () => assert.throws(() => O.alegePe(b.personal, 'whatsapp,email'), /email nu e gata\. Canalele gata ale omului: whatsapp\./, 'negata (Gmail neconectat): nimic, nici pe whatsapp'));
+});
+
+test('S103: un singur canal, o dată: Ela a ales Slack și cere „scrie-mi pe WhatsApp că am ajuns”; mesajul pleacă doar pe WhatsApp, iar alegerea rămâne Slack', () => {
+  const a = om({ canale: ['slack', 'whatsapp'] });
+  setari.scrie(a.personal, { canal_catre_om: ['slack'] });
+  const r = a.anunta('Am ajuns.', '--pe', 'whatsapp');
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.deepStrictEqual(a.primite('whatsapp').map((x) => [x.catre, x.text, x.de]), [['om', 'Am ajuns.', 'Ada']]);
+  assert.deepStrictEqual(a.primite('slack'), [], 'nu și pe Slack');
+  assert.match(r.stdout, /^Am scris omului pe whatsapp, la Ela\.$/m);
+  assert.deepStrictEqual(setari.citeste(a.personal).canal_catre_om, ['slack']);
+  // un canal care nu e gata: eroare, nimic plecat pe niciunul
+  const n = a.anunta('Încă una.', '--pe', 'whatsapp,email');
+  assert.strictEqual(n.status, 1);
+  assert.match(n.stderr, /email nu e gata\. Canalele gata ale omului: slack, whatsapp\. Nu s-a trimis nimic\./);
+  assert.strictEqual(a.primite('whatsapp').length, 1);
+  // fără --pe, pe alegerea omului
+  a.anunta('Bună.');
+  assert.deepStrictEqual([a.primite('slack').length, a.primite('whatsapp').length], [1, 1]);
+});
+
 test('pachet.js verifica: catre_om doar la un conector propriu, cu fișierul lui; încercarea pe serviciul simulat', async () => {
   const P = require('../nucleu/pachet-conector');
   const a = om({ canale: ['whatsapp'] });

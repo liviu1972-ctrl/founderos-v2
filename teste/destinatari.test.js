@@ -67,6 +67,7 @@ test('forma: adresele cu litere mici; un număr de telefon devine <cifre>@c.us; 
   assert.strictEqual(D.whatsapp(FAMILIA), FAMILIA);
   assert.strictEqual(D.whatsapp('123456789012345@lid'), '123456789012345@lid');
   assert.throws(() => D.whatsapp('Familia'), (e) => e.cod === 'validare', 'numele unui grup nu se verifică: se dă id-ul');
+  assert.throws(() => D.whatsapp('0700 000 001'), (e) => e.cod === 'validare' && /prefixul țării/.test(e.message), 'fără prefixul țării n-ar semăna cu id-ul operației');
 });
 
 test('textul listei: se citește înapoi întocmai, cu diacritice, ghilimele și „#”; o intrare stricată se sare', () => {

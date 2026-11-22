@@ -54,6 +54,9 @@ function whatsapp(x) {
   const s = String(x || '').trim().toLowerCase();
   if (WHATSAPP.test(s)) return s;
   const cifre = s.replace(/[\s+().-]/g, '');
+  // un număr scris ca în țară (0728…) n-ar semăna niciodată cu id-ul din operația pregătită (40728…@c.us): destinatarul
+  // ar rămâne la „întreabă” fără să se vadă de ce (Liviu, 22 nov.)
+  if (/^0\d{7,14}$/.test(cifre)) throw eroare('validare', `„${unRand(x, 80)}” e scris fără prefixul țării: scrie-l întreg, de pildă +40 728 000 000, sau dă id-ul conversației din WhatsApp.`, 'whatsapp');
   if (/^\d{8,15}$/.test(cifre)) return `${cifre}@c.us`;
   throw eroare('validare', `„${unRand(x, 80)}” nu e un număr de telefon sau un id de conversație WhatsApp (…@c.us, …@g.us, …@lid).`, 'whatsapp');
 }
