@@ -1601,6 +1601,7 @@
         "campuri": {
           "personaj": null,
           "gen": null,
+          "imagine": null,
           "functie": "Contabilitate",
           "seOcupaDe": "facturile și plățile",
           "titular": "luciana",
@@ -1651,6 +1652,7 @@
         "campuri": {
           "personaj": "Vera",
           "gen": null,
+          "imagine": null,
           "functie": "Vânzări",
           "seOcupaDe": "ofertele, prețurile, relația cu clienții",
           "titular": "madalina",

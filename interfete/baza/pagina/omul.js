@@ -30,19 +30,22 @@
     const ZILE = ['duminică', 'luni', 'marți', 'miercuri', 'joi', 'vineri', 'sâmbătă'];
     // Genul personajului, pentru cuvintele plăcii („asistenta ta”, „singură”): întâi `gen:` din fișa rolului cu acest
     // personaj (22 nov., §13); doar în lipsa lui, din prenume („Ada” feminin, „Tudor” masculin; „Janice” are nevoie de fișă).
-    const genDinFisa = (nume) => {
+    // Un câmp al rolului cu acest personaj, din instantaneu (`gen`, `imagine`); null fără el.
+    const dinFisa = (nume, camp) => {
       const n = String(nume || '').trim();
       if (!n || !stare.idx) return null;
-      const r = idx().toate('rol').find((x) => x.campuri.gen && String(x.campuri.personaj || '').trim() === n);
-      return r ? r.campuri.gen : null;
+      const r = idx().toate('rol').find((x) => x.campuri[camp] && String(x.campuri.personaj || '').trim() === n);
+      return r ? r.campuri[camp] : null;
     };
+    const genDinFisa = (nume) => dinFisa(nume, 'gen');
     const feminin = (nume) => { const g = genDinFisa(nume); return g ? g === 'feminin' : /a$/i.test(prenume(nume)); };
     const vorbe = (nume) => (feminin(nume)
       ? { asistent: 'asistenta ta', singur: 'singură', ea: 'ea', ei: 'ei', pagina: 'Pagina ei' }
       : { asistent: 'asistentul tău', singur: 'singur', ea: 'el', ei: 'lui', pagina: 'Pagina lui' });
     // „Adei”, „lui Tudor”: dativul și genitivul personajului, ca să nu iasă „lui Ada”.
     const alCui = (nume) => (feminin(nume) && /a$/i.test(String(nume)) ? `${String(nume).slice(0, -1)}ei` : `lui ${nume}`);
-    const avatarAgent = (nume, mare) => h('span', { clasa: `avatar agent${mare ? ' mare' : ''}`, 'aria-hidden': 'true', text: L.initiale(nume) });
+    // fața asistentului: poza de lângă fișa lui (`campuri.imagine`, 22 nov.), altfel litera
+    const avatarAgent = (nume, mare) => P.cuPoza(h('span', { clasa: `avatar agent${mare ? ' mare' : ''}`, 'aria-hidden': 'true', text: L.initiale(nume) }), dinFisa(nume, 'imagine'));
     const eticheta = () => h('span', { clasa: 'eticheta-agent', text: 'agent' });
     const inapoi = (href, text) => h('a', { clasa: 'inapoi', href }, ic('arrow-left'), text);
     // 2.8.0: rândul spre panoul de onboarding („Ce învață Ada despre tine · 3 din 7”; după minim, „Ce știe Ada despre
@@ -670,6 +673,6 @@
       return { operational: 'operational', proces: 'operational', schema: 'operational', activitate: 'operational', crestere: 'crestere', proiect: 'crestere', 'proiect-nou': 'crestere', livrabil: 'crestere', inchide: 'crestere', roluri: 'roluri', rol: 'roluri', jurnal: 'jurnal', observatie: 'jurnal' }[p[0]] || 'acasa';
     }
 
-    return { acasa, paginaAgentului, rama, areCapitole, activitatea, alCui, vorbe, ap, setari, peCanale };
+    return { acasa, paginaAgentului, rama, areCapitole, activitatea, alCui, vorbe, ap, setari, peCanale, avatarAgent };
   };
 }(typeof self !== 'undefined' ? self : this));

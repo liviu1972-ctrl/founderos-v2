@@ -239,6 +239,9 @@ p { margin: var(--s-3) 0; }
 .avatar.agent { border-radius: .625rem; background: var(--agent-fond); color: var(--agent); }
 .avatar.mare { width: 3.5rem; height: 3.5rem; font-size: 1.1875rem; }
 .avatar.agent.mare { border-radius: 1rem; }
+/* fața agentului (22 nov.): poza de lângă fișă umple chenarul literei, cu aceleași colțuri, la ambele mărimi */
+.avatar.cu-poza { overflow: hidden; }
+.avatar.cu-poza > img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
 
 /* ---------- listele: rânduri pe o foaie ---------- */
 .randuri { list-style: none; padding: 0; margin: 0; background: var(--foaie); border: 1px solid var(--linie); border-radius: var(--r-mare); box-shadow: var(--umbra); overflow: hidden; }

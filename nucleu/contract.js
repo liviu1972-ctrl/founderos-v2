@@ -301,6 +301,9 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
         personaj: sir(d.personaj),
         // genul personajului (22 nov., §13): `gen:` din fișă, `feminin` sau `masculin`; fără el, null (pagina îl ghicește)
         gen: ['feminin', 'masculin'].find((g) => g === String(d.gen || '').trim().toLowerCase()) || null,
+        // fața agentului (22 nov., §7, §13): `poza.png` (.jpg, .jpeg, .webp) din folderul rolului, ca adresă a serverului,
+        // cu ștampila fișierului; null fără fișier sau peste 2 MB. `poza:` din fișă e altceva: adresa pentru Slack.
+        imagine: imagineaRolului(loc, r.dir),
         functie: sir(r.functie), seOcupaDe: sir(r.seOcupaDe), titular: sir(r.titular),
         // 1.4 (17 nov.): toți titularii, în ordinea din fișă (`titular` e primul), și pachetul din care vine rolul
         titulari: r.titulari.filter((x) => ID.test(x)), pachet: sir(r.pachet), areAgent: !r.faraAgent,
@@ -375,6 +378,13 @@ function omul(loc, dat) {
 // Fișa asistentului personal al omului de la calculator (§7): cu ce nume semnează în fișierele unei organizații.
 function fisaPersonala(loc, functie) {
   try { return antet.citeste(locPersonal(loc), cale.fisa(`personal-${functie}`)).date; } catch { return {}; }
+}
+
+// Fața agentului (22 nov., §7, §13): adresa de la care pagina ia poza rolului, pe serverul acestui loc
+// (`GET /server/poza/<rol>`), cu ștampila fișierului, ca browserul s-o împrospăteze când se schimbă; null fără poză.
+function imagineaRolului(loc, rol) {
+  const p = agentul.pozaRolului(loc, rol);
+  return p ? `/server/poza/${rol}?v=${p.ms}` : null;
 }
 
 // 1.4 (17 nov.): agentul personal al omului de la calculator, al omului, nu al organizației (§7): asistentul din locul

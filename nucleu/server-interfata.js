@@ -15,6 +15,8 @@
 //   GET  /server/profil                    1.9: modelul panoului de onboarding (nucleu/profil.js), doar în locul personal
 //   GET  /server/afisare, POST /server/afisare   1.10: afișarea (tema, mărimea, rândurile), pe calculator (nucleu/afisare.js)
 //   GET  /server/afisare.css, /server/afisare.js  1.10: foaia și scriptul afișării, puse de server în fiecare index.html
+//   GET  /server/poza/<rol>                fața agentului: `roluri/<rol>/poza.png` (.jpg, .jpeg, .webp) al locului, cel
+//                                          mult 2 MB; fără cheie doar din pagina acestui server (un <img>), 22 nov.
 //   POST /server/setari                    { prima_pagina, vedere_proces }: setările omului, în personal\setari.yaml (§5, 1.4, 1.5)
 //   POST /server/sesiune, GET /server/sesiune/<id>   sesiunea rolului pe un element, cu textul omului (pachetul 17)
 //   GET  /contract/propuneri, GET /contract/proces-la?proces=<id>&la=<zi>   1.6: propunerile; procesul de la o dată
@@ -139,6 +141,21 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
     // secret: doar alegerile de afișare de pe calculator). Gazda, originea și cererile din alt site s-au păzit mai sus.
     if (req.method === 'GET' && p === '/server/afisare.css') return trimite(res, 200, A.css(), 'text/css; charset=utf-8');
     if (req.method === 'GET' && p === '/server/afisare.js') return trimite(res, 200, A.script(A.citeste()), 'text/javascript; charset=utf-8');
+    // Fața agentului (22 nov., §7, §13): o cere un <img>, care nu poate trimite cheia. Deci cheia sau o cerere a
+    // browserului din pagina acestui server (`Sec-Fetch-Site: same-origin`; o pagină de pe alt port e „same-site” și se
+    // refuză), cu `Cross-Origin-Resource-Policy: same-origin`. Doar `roluri/<rol>/poza.*` al locului (agentul.pozaRolului).
+    const laPoza = /^\/server\/poza\/([^/]*)$/.exec(p);
+    if (laPoza) {
+      if (req.method !== 'GET') return trimite(res, 405, eroare('validare', 'Poza se citește, nu se scrie.'));
+      if (req.headers['sec-fetch-site'] !== 'same-origin' && !cheiaE(req.headers['x-cheie'])) return trimite(res, 403, eroare('interzis', 'Poza se ia doar din pagina acestui server.'));
+      const gasita = ID.test(laPoza[1]) ? require('./agentul').pozaRolului(loc, laPoza[1]) : null;
+      let date = null;
+      try { date = gasita ? fs.readFileSync(gasita.abs) : null; } catch { date = null; }
+      if (!date || date.length > require('./agentul').POZA_MAX) return trimite(res, 404, eroare('inexistent', 'Rolul n-are poză.'));
+      res.writeHead(200, { 'Content-Type': gasita.tip, 'Content-Length': date.length, 'Cache-Control': 'private, max-age=604800', 'X-Content-Type-Options': 'nosniff', 'Cross-Origin-Resource-Policy': 'same-origin', 'Content-Security-Policy': POLITICA, 'Referrer-Policy': 'no-referrer' });
+      res.end(date);
+      return undefined;
+    }
     if (!p.startsWith('/contract/') && !p.startsWith('/server/')) {
       if (req.method !== 'GET') return trimite(res, 405, eroare('validare', 'Pagina se citește, nu se scrie.'));
       return fisier(res, p);

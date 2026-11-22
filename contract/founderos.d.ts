@@ -392,6 +392,7 @@ export type StareRol = 'pornit' | 'pregatit';
 export interface CampuriRol {
   personaj: string | null;                        // numele cu care e chemat agentul
   gen: 'feminin' | 'masculin' | null;             // 1.11 (22 nov.): genul personajului, `gen:` din fișă; null: nespus (interfața îl ghicește din prenume)
+  imagine: string | null;                         // 1.11 (22 nov.): fața agentului, adresa relativă a pozei de lângă fișă (`/server/poza/<rol>?v=<ștampila>`); null: fără poză (interfața arată litera)
   functie: string | null;
   seOcupaDe: string | null;
   titular: Id | null;                            // omul care ocupă rolul (la mai mulți, primul); același om e și `responsabil`, ca `om:<id>`

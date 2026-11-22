@@ -72,6 +72,32 @@ test('serverul: pagina interfeței de bază, cu cheia ca meta și CSP doar „se
   for (const rau of ['/../loc.yaml', '/%2e%2e/loc.yaml', '/..%5cloc.yaml', '/pachet.yaml', '/nu-exista.js']) assert.strictEqual((await fetch(f.url.replace(/\/$/, '') + rau)).status, 404, rau);
 });
 
+test('poza agentului (22 nov.): `GET /server/poza/<rol>` dă imaginea cu tipul ei, fără cheie doar din pagina serverului; 404 fără poză sau cu id rău', async (t) => {
+  const { loc } = organizatie();
+  const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+  scrie(loc, { 'roluri/vanzari/poza.png': PNG, 'roluri/ssm/poza.jpeg': PNG, 'roluri/calitate/poza.webp': PNG, 'roluri/fara/fisa.md': '---\nid: fara\n---\n' });
+  const f = await pornit(t, loc);
+  const adresa = (rol) => `${f.url.replace(/\/$/, '')}/server/poza/${rol}`;
+  const dinPagina = { 'Sec-Fetch-Site': 'same-origin' };
+  const r = await fetch(adresa('vanzari'), { headers: dinPagina });
+  assert.strictEqual(r.status, 200);
+  assert.strictEqual(r.headers.get('content-type'), 'image/png');
+  assert.strictEqual(r.headers.get('x-content-type-options'), 'nosniff');
+  assert.strictEqual(r.headers.get('cross-origin-resource-policy'), 'same-origin');
+  assert.match(r.headers.get('cache-control'), /max-age=\d+/);
+  assert.ok(Buffer.from(await r.arrayBuffer()).equals(PNG));
+  assert.strictEqual((await fetch(adresa('ssm'), { headers: dinPagina })).headers.get('content-type'), 'image/jpeg');
+  assert.strictEqual((await fetch(adresa('calitate'), { headers: dinPagina })).headers.get('content-type'), 'image/webp');
+  // cu cheia merge și fără antetul browserului; fără niciuna, sau de pe alt port („same-site”) ori alt site, nu
+  assert.strictEqual((await fetch(adresa('vanzari'), { headers: { 'x-cheie': f.cheie } })).status, 200);
+  assert.strictEqual((await fetch(adresa('vanzari'))).status, 403, 'fără cheie și fără pagină');
+  assert.strictEqual((await fetch(adresa('vanzari'), { headers: { 'Sec-Fetch-Site': 'same-site' } })).status, 403, 'alt port');
+  assert.strictEqual((await fetch(adresa('vanzari'), { headers: { 'Sec-Fetch-Site': 'cross-site' } })).status, 403, 'alt site');
+  assert.strictEqual((await fetch(adresa('vanzari'), { method: 'POST', headers: dinPagina })).status, 405);
+  // fără poză, rol care nu există, id rău
+  for (const rau of ['fara', 'nu-exista', '..%2F..%2Floc.yaml', '..%5Cloc.yaml', 'Vanzari', '']) assert.strictEqual((await fetch(adresa(rau), { headers: dinPagina })).status, 404, rau);
+});
+
 test('serverul, din v1: refuză gazde, origini și cereri din alt site', async (t) => {
   const { loc } = organizatie();
   const f = await pornit(t, loc);

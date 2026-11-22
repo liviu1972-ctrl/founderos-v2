@@ -480,7 +480,7 @@ test('un loc cu de toate: fiecare element are forma comună, părinții există 
   assert.deepStrictEqual(E.get('rol:vanzari'), {
     tip: 'rol', cheie: 'rol:vanzari', id: 'vanzari', titlu: 'Vera', parinte: 'organizatie:yobi', stare: 'pornit', responsabil: 'om:madalina', divizie: null, versiune: null, cale: 'roluri/vanzari/fisa.md',
     campuri: {
-      personaj: 'Vera', gen: null, functie: 'Vânzări', seOcupaDe: 'ofertele, prețurile, relația cu clienții', titular: 'madalina', titulari: ['madalina'], pachet: null, areAgent: true, mandat: { faceSingur: ['citeste', 'cauta', 'redacteaza-ciorne'], intreabaOmul: ['trimite-in-afara'], nuFace: ['semneaza-in-numele-organizatiei'] }, text: '# Vânzări',
+      personaj: 'Vera', gen: null, imagine: null, functie: 'Vânzări', seOcupaDe: 'ofertele, prețurile, relația cu clienții', titular: 'madalina', titulari: ['madalina'], pachet: null, areAgent: true, mandat: { faceSingur: ['citeste', 'cauta', 'redacteaza-ciorne'], intreabaOmul: ['trimite-in-afara'], nuFace: ['semneaza-in-numele-organizatiei'] }, text: '# Vânzări',
       // 1.8: fișa nu cere unelte și nu are onboarding; caietul e gol; nicio rulare și nicio sesiune luna aceasta
       unelte: [], onboarding: null, onboardingPasi: null, caiet: { numar: null, note: [] }, cost: { luna: LUNA, total: null, faraCost: 0, rulari: { numar: 0, cost: null }, sesiuni: { numar: 0, cost: null } },
     },
@@ -488,7 +488,7 @@ test('un loc cu de toate: fiecare element are forma comună, părinții există 
   const contabil = E.get('rol:contabil');
   assert.deepStrictEqual([contabil.titlu, contabil.stare, contabil.responsabil], ['Contabilitate', 'pornit', 'om:luciana']);
   assert.deepStrictEqual(contabil.campuri, {
-    personaj: null, gen: null, functie: 'Contabilitate', seOcupaDe: 'facturile și plățile', titular: 'luciana', titulari: ['luciana'], pachet: null, areAgent: false, mandat: { faceSingur: [], intreabaOmul: [], nuFace: [] }, text: '',
+    personaj: null, gen: null, imagine: null, functie: 'Contabilitate', seOcupaDe: 'facturile și plățile', titular: 'luciana', titulari: ['luciana'], pachet: null, areAgent: false, mandat: { faceSingur: [], intreabaOmul: [], nuFace: [] }, text: '',
     unelte: [], onboarding: null, onboardingPasi: null, caiet: { numar: null, note: [] }, cost: { luna: LUNA, total: null, faraCost: 0, rulari: { numar: 0, cost: null }, sesiuni: { numar: 0, cost: null } },
   });
 

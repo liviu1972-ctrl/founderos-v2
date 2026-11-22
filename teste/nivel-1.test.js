@@ -186,6 +186,92 @@ test('genul asistentului pe pagină: întâi fișa, apoi prenumele; genitivul nu
   assert.strictEqual(ctx.PaginaOmului({ L: {}, stare: {}, h: () => null, ic: () => null }, {}).vorbe('Ada').singur, 'singură');
 });
 
+// ---------- poza agentului (22 nov., §7, §13) ----------
+
+// Un PNG de 1×1, valid.
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+
+test('poza agentului în contract: `imagine` cu ștampila fișierului când e poză lângă fișă; null fără ea sau peste 2 MB', () => {
+  const { loc } = personal();
+  const dir = path.join(loc, 'roluri', 'personal-asistent');
+  const imaginea = () => C.instantaneu(loc, { om: 'ilinca' }).elemente.find((e) => e.cheie === 'rol:personal-asistent').campuri.imagine;
+  assert.strictEqual(imaginea(), null, 'fără poză: null');
+  fs.writeFileSync(path.join(dir, 'poza.jpg'), PNG);
+  const cuJpg = imaginea();
+  assert.match(cuJpg, /^\/server\/poza\/personal-asistent\?v=\d+$/);
+  assert.strictEqual(A.pozaRolului(loc, 'personal-asistent').tip, 'image/jpeg');
+  // la mai multe, prima în ordinea png, jpg, jpeg, webp; ștampila e a fișierului ales
+  fs.writeFileSync(path.join(dir, 'poza.png'), PNG);
+  const t = new Date('2026-11-22T10:00:00Z');
+  fs.utimesSync(path.join(dir, 'poza.png'), t, t);
+  assert.strictEqual(imaginea(), `/server/poza/personal-asistent?v=${t.getTime()}`);
+  assert.strictEqual(A.pozaRolului(loc, 'personal-asistent').tip, 'image/png');
+  assert.deepStrictEqual(forma.verificaInstantaneu(C.instantaneu(loc, { om: 'ilinca' })), []);
+  // prea mare: litera rămâne (null), chiar dacă mai e o poză după ea în ordine
+  fs.writeFileSync(path.join(dir, 'poza.png'), Buffer.alloc(A.POZA_MAX + 1));
+  assert.strictEqual(imaginea(), null, 'peste 2 MB: null');
+  // un folder cu numele pozei nu e fișier
+  fs.rmSync(path.join(dir, 'poza.png'));
+  fs.rmSync(path.join(dir, 'poza.jpg'));
+  fs.mkdirSync(path.join(dir, 'poza.png'));
+  assert.strictEqual(imaginea(), null, 'nu e fișier: null');
+  assert.strictEqual(A.pozaRolului(loc, '../personal-asistent'), null, 'id fără separatoare');
+});
+
+// Un DOM de jucărie, cât îi trebuie lui `comun.js` și `omul.js` ca să deseneze un avatar.
+class ElementFals {
+  constructor(tag) { Object.assign(this, { tag, atribute: {}, copii: [], ascultatori: {}, className: '' }); }
+  setAttribute(k, v) { this.atribute[k] = String(v); }
+  getAttribute(k) { return k in this.atribute ? this.atribute[k] : null; }
+  appendChild(c) { this.copii.push(c); return c; }
+  removeChild(c) { this.copii = this.copii.filter((x) => x !== c); return c; }
+  get firstChild() { return this.copii[0] || null; }
+  addEventListener(tip, f) { this.ascultatori[tip] = f; }
+  get textContent() { return this.copii.map((c) => c.textContent).join(''); }
+  set textContent(t) { this.copii = [{ nodeType: 3, textContent: String(t) }]; }
+  get classList() {
+    const lista = () => this.className.split(/\s+/).filter(Boolean);
+    return { add: (c) => { this.className = [...new Set([...lista(), c])].join(' '); }, remove: (c) => { this.className = lista().filter((x) => x !== c).join(' '); }, contains: (c) => lista().includes(c) };
+  }
+}
+function paginaCuDom(roluri) {
+  const vm = require('vm');
+  const nimic = () => {};
+  const ctx = vm.createContext({ setInterval: () => 0, addEventListener: nimic, location: { hash: '' }, LaCerere: () => ({}), window: { addEventListener: nimic },
+    document: { body: new ElementFals('body'), querySelector: () => null, getElementById: () => null, addEventListener: nimic, createElement: (t) => new ElementFals(t), createTextNode: (s) => ({ nodeType: 3, textContent: String(s) }) } });
+  for (const f of ['logica.js', 'comun.js', 'omul.js']) vm.runInContext(fs.readFileSync(path.join(PROGRAM, 'interfete', 'baza', 'pagina', f), 'utf8'), ctx);
+  const P = ctx.Pagina({ deseneaza: nimic });
+  const dupaCheie = Object.fromEntries(roluri.map((r) => [r.cheie, r]));
+  P.stare.idx = { element: (c) => dupaCheie[c] || null, actor: (c) => (dupaCheie[c] ? { nume: dupaCheie[c].campuri.personaj, titlu: 'Asistent personal' } : null), toate: (tip) => (tip === 'rol' ? roluri : []) };
+  return { P, O: ctx.PaginaOmului(P, {}) };
+}
+const rolCuPoza = (personaj, imagine) => ({ tip: 'rol', cheie: 'rol:personal-asistent', id: 'personal-asistent', campuri: { personaj, gen: null, imagine } });
+
+test('poza agentului pe pagină: `<img>` în chenarul literei când rolul are `imagine`; litera fără ea sau când poza nu se încarcă', () => {
+  const ADRESA = '/server/poza/personal-asistent?v=1';
+  const { P, O } = paginaCuDom([rolCuPoza('Ada', ADRESA)]);
+  for (const a of [P.avatar('rol:personal-asistent'), P.avatar('rol:personal-asistent', true), O.avatarAgent('Ada'), O.avatarAgent('Ada', true)]) {
+    assert.ok(a.classList.contains('avatar') && a.classList.contains('agent') && a.classList.contains('cu-poza'), a.className);
+    assert.strictEqual(a.copii.length, 1);
+    const img = a.copii[0];
+    assert.strictEqual(img.tag, 'img');
+    assert.deepStrictEqual([img.getAttribute('src'), img.getAttribute('alt'), img.getAttribute('loading')], [ADRESA, '', 'lazy']);
+    // poza care nu se încarcă: revine litera
+    img.ascultatori.error();
+    assert.strictEqual(a.textContent, 'A');
+    assert.ok(!a.classList.contains('cu-poza'));
+  }
+  // explicația de la hover rămâne
+  assert.match(P.avatar('rol:personal-asistent').getAttribute('data-tip'), /^agentul Ada/);
+  const fara = paginaCuDom([rolCuPoza('Ada', null)]);
+  for (const a of [fara.P.avatar('rol:personal-asistent'), fara.O.avatarAgent('Ada', true)]) {
+    assert.strictEqual(a.textContent, 'A');
+    assert.ok(!a.copii.some((c) => c.tag === 'img'));
+  }
+  // un om nu are poză de agent
+  assert.ok(!P.avatar('om:ilinca').copii.some((c) => c.tag === 'img'));
+});
+
 test('„Păstrează”: o propunere a procesului de seară devine task personal o singură dată (cheia de creare)', () => {
   const { loc } = personal();
   scrie(loc, {

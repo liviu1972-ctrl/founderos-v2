@@ -12,13 +12,40 @@
 //   ultimulRezultat(...)    rezultatul ultimului caz al unui proces cu declanșator automat: textul întreg, taskurile
 //                           propuse și care au fost păstrate (§8, „Ce face asistentul singur pentru om”)
 //   agenda(text)            întâlnirile zilei, din rezultatul procesului de dimineață (placa calendarului, §13)
+//   pozaRolului(loc, rol)   fața agentului în aplicație: `roluri/<rol>/poza.png` (sau .jpg, .jpeg, .webp), pusă de om
+//                           sau de asistent lângă fișă (22 nov., §7, §13)
 
 const fs = require('fs');
 const path = require('path');
 const model = require('./model');
 const antet = require('./antet');
+const { ID } = require('./structura');
 
 const sir = (v) => (v === null || v === undefined || String(v).trim() === '' ? null : String(v).trim());
+
+// ---------- Poza agentului ----------
+
+// Numele fixe, în ordinea în care se caută; primul care există hotărăște (și când e prea mare: atunci rămâne litera).
+const POZE = [['poza.png', 'image/png'], ['poza.jpg', 'image/jpeg'], ['poza.jpeg', 'image/jpeg'], ['poza.webp', 'image/webp']];
+const POZA_MAX = 2 * 1024 * 1024;
+
+// { abs, tip, ms } sau null: doar un fișier obișnuit (nu o legătură), din folderul rolului al acestui loc, de cel mult
+// 2 MB. `ms` e ștampila fișierului (mtime), ca adresa din contract să se schimbe când se schimbă poza.
+function pozaRolului(loc, rol) {
+  if (!ID.test(String(rol || ''))) return null;
+  for (const [nume, tip] of POZE) {
+    const abs = path.join(loc, 'roluri', rol, nume);
+    let info;
+    try { info = fs.lstatSync(abs); } catch { continue; }
+    if (!info.isFile() || info.size > POZA_MAX) return null;
+    try {
+      const radacina = fs.realpathSync(loc);
+      if (!fs.realpathSync(abs).startsWith(radacina + path.sep)) return null;
+    } catch { return null; }
+    return { abs, tip, ms: Math.trunc(info.mtimeMs) };
+  }
+  return null;
+}
 
 // ---------- Fereastra declanșatorului ----------
 
@@ -257,4 +284,4 @@ function agenda(text) {
   return r;
 }
 
-module.exports = { cand, cadentaScurt, caietul, dataDin, noteDinText, mersulOnboardingului, pauzaOnboardingului, propunereaOnboardingului, costul, parte, propuse, paginaCazului, cheiePropus, ultimulRezultat, agenda };
+module.exports = { pozaRolului, POZA_MAX, cand, cadentaScurt, caietul, dataDin, noteDinText, mersulOnboardingului, pauzaOnboardingului, propunereaOnboardingului, costul, parte, propuse, paginaCazului, cheiePropus, ultimulRezultat, agenda };

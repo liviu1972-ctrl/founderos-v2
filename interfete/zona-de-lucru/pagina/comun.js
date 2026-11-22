@@ -82,7 +82,19 @@
       // o nuanță a omului, aceeași de fiecare dată (din nume), ca oamenii să se deosebească dintr-o privire
       let n = 0;
       for (const c of String(nume)) n = (n * 31 + c.charCodeAt(0)) % 997;
-      return h('span', { clasa: `avatar${rol ? ' agent' : ` n${n % 6}`}${mare ? ' mare' : ''}`, tabindex: '0', 'data-tip': tip, text: L.initiale(nume) });
+      const el = rol && stare.idx ? stare.idx.element(ref) : null;
+      return cuPoza(h('span', { clasa: `avatar${rol ? ' agent' : ` n${n % 6}`}${mare ? ' mare' : ''}`, tabindex: '0', 'data-tip': tip, text: L.initiale(nume) }), el && el.campuri ? el.campuri.imagine : null);
+    }
+    // Fața agentului (22 nov., §13): poza de lângă fișa rolului (`campuri.imagine`), în locul literei, în același chenar;
+    // dacă nu se încarcă, revine litera. `alt` gol: numele e alături, iar explicația rămâne la hover.
+    function cuPoza(span, adresa) {
+      if (!span || !adresa) return span;
+      const litere = span.textContent;
+      const img = h('img', { src: adresa, alt: '', loading: 'lazy', decoding: 'async' });
+      img.addEventListener('error', () => { goleste(span).textContent = litere; span.classList.remove('cu-poza'); });
+      goleste(span).appendChild(img);
+      span.classList.add('cu-poza');
+      return span;
     }
     // Felul unui element, cu numele canonic, mic și gri, la fel peste tot (17 nov.): lângă titlu, unde felul nu reiese
     // din pagină. `sus`: deasupra unui titlu mare de pagină.
@@ -500,7 +512,7 @@
       }).catch((e) => { goleste(app); app.appendChild(h('p', { clasa: 'atentie-text', text: e.message })); });
     }
 
-    return { L, stare, h, adauga, goleste, camp, alege, valori, faraGoale, deschizator, ic, avatar, semn, felul, agentulMeu, cere, operatie, incarca, spune, anunta, scrie, conflict, deCopiat, formatat, agentul, recitesteAcum,
+    return { L, stare, h, adauga, goleste, camp, alege, valori, faraGoale, deschizator, ic, avatar, cuPoza, semn, felul, agentulMeu, cere, operatie, incarca, spune, anunta, scrie, conflict, deCopiat, formatat, agentul, recitesteAcum,
       FEL, semnFel, cineFaceEl, fluxul, meniul, comutator, omulJos, cautarea, rezultate, porneste, ajutorPeTask };
   };
 }(typeof self !== 'undefined' ? self : this));
