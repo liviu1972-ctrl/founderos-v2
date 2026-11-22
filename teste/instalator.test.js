@@ -86,7 +86,9 @@ test('instalatorul Slack: locul pachetelor de pe GitHub, comenzile pachetului, c
   assert.match(textSlack, /git clone \$REPO_PACHETE \$PACHETE/);
   assert.match(textSlack, /git -C \$PACHETE pull --tags/);
   assert.match(textSlack, /'instaleaza', 'slack', '--loc', \$PERSONAL/);
-  for (const c of ["'manifest'", "'leaga'", "'usa', 'porneste', 'slack'", "'usa', 'stare', 'slack'"]) assert.ok(textSlack.includes(c), c);
+  for (const c of ["'manifest'", "'leaga'", "'usa', 'porneste', 'slack'"]) assert.ok(textSlack.includes(c), c);
+  // pornirea spune singură starea ușii; a doua chemare scria același rând de două ori (proba lui Liviu, 22 nov.)
+  assert.ok(!textSlack.includes("'usa', 'stare', 'slack'"), 'starea ușii nu se mai cere după pornire');
   assert.doesNotMatch(fara(textSlack), /Get-Content|Write-Host \$r\b/, '.env nu se afișează');
   assert.ok(text.includes('instaleaza-slack.cmd'), 'programul nivelului 1 spune de Slack la sfârșit');
 });
