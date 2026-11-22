@@ -19,6 +19,7 @@ const q = require('./quiz-voce');
 const stilometrie = require('./stilometrie');
 const cifre = require('./cifre');
 const VO = require('./voce-oameni');
+const { ascundeConturi } = require('./conturi');
 const { curataPentruImport: invizibileImport } = require('./invizibile');
 const { cale, citesteYaml, ziLocala } = require('./structura');
 
@@ -165,6 +166,15 @@ function citesteFolder(dir, { adrese: aleLui = [], categorii = {}, fara = [] } =
       if (r.semnal) { m[camp] = r.text; invizibile.push({ fisier: m.fisier, data: m.data, fel, unde, rezumat: r.semnal.rezumat }); }
     }
   }
+  // Numerele de cont și de card devin „[cont]” în tot ce se scrie local (corpusul, firele testului): `nucleu/conturi.js`.
+  let conturi = 0;
+  for (const m of mesaje) {
+    for (const camp of ['subiect', 'corp']) {
+      const c = ascundeConturi(m[camp]);
+      m[camp] = c.text;
+      conturi += c.inlocuite;
+    }
+  }
   const primite = mesaje.filter((m) => !lui.has(m.de));
   const dupaId = new Map(primite.filter((m) => m.id).map((m) => [m.id, m]));
   const parole = [];
@@ -185,15 +195,31 @@ function citesteFolder(dir, { adrese: aleLui = [], categorii = {}, fara = [] } =
       primit: parinte ? corpPropriu(parinte.corp) : null,
     });
   }
-  return { mesaje: mesaje.length, sarite: toate.length - mesaje.length, primite: primite.length, texte, parole, invizibile };
+  return { mesaje: mesaje.length, sarite: toate.length - mesaje.length, primite: primite.length, texte, parole, invizibile, conturi };
 }
 
 // ---------------------------------------------------------------- importul în locul personal
 
 const dirVoce = (personal) => path.join(personal, cale.voceLocal());
 
+// Folderul citirii e în afara Git din prima clipă: rândul lui e în `.gitignore` al locului (din șablon, la instalare;
+// adăugat de `instaleaza.js` rulat din nou și de orice comandă care scrie aici), nu doar în `.gitignore` din folder,
+// care apare abia la prima comandă și pleacă la `sterge`. Asistentul face folderul și singur, la citirea prin
+// conector, înaintea oricărei comenzi (proba lui Liviu, 22 nov.). Doar `.founderos/voce/`: restul din `.founderos`
+// (manifestul migrării) rămâne în Git. Întoarce true când a adăugat rândul.
+const RAND_IGNORAT = '.founderos/voce/';
+function ignoraVoce(personal) {
+  const f = path.join(personal, '.gitignore');
+  let t = '';
+  try { t = fs.readFileSync(f, 'utf8'); } catch { /* lipsește */ }
+  if (/^\/?\.founderos\/voce\/?\s*$/m.test(t)) return false;
+  fs.writeFileSync(f, `${t}${t && !t.endsWith('\n') ? '\n' : ''}\n# Citirea vocii: doar pe acest calculator\n${RAND_IGNORAT}\n`);
+  return true;
+}
+
 // Folderul citirii, gata de scris și în afara Git; întoarce calea lui.
 function pregatesteDirVoce(personal) {
+  ignoraVoce(personal);
   const v = dirVoce(personal);
   fs.mkdirSync(v, { recursive: true });
   fs.writeFileSync(path.join(v, '.gitignore'), '*\n');
@@ -271,7 +297,7 @@ function importa(personal, dir, { adrese: aleLui, categorii = {}, fara = [], fir
   }
   return {
     mesaje: r.mesaje, nu_se_citesc: r.sarite, primite: r.primite, ale_lui: r.texte.length, rezerve, corpus: corpus.length,
-    fire: fir.length, fire_pentru_test: pentruTest.size, amprenta, imitare, stilometrie: stilometria, oameni, parole: r.parole, invizibile: r.invizibile,
+    fire: fir.length, fire_pentru_test: pentruTest.size, amprenta, imitare, stilometrie: stilometria, oameni, parole: r.parole, invizibile: r.invizibile, conturi: r.conturi,
     fisiere: { corpus: path.join(v, 'corpus.md'), fire: path.join(v, 'quiz', 'fire.json'), cifre: path.join(personal, cale.cifre()) },
   };
 }
@@ -289,4 +315,4 @@ function sterge(personal) {
   return era;
 }
 
-module.exports = { parseazaEmail, corpPropriu, citesteFolder, categoria, importa, sterge, dirVoce, pregatesteDirVoce, fisiereEmail: fisiere, numeleOmului, cumImita, fireImplicite, CORPUS_MINIM };
+module.exports = { parseazaEmail, corpPropriu, citesteFolder, categoria, importa, sterge, dirVoce, pregatesteDirVoce, ignoraVoce, fisiereEmail: fisiere, numeleOmului, cumImita, fireImplicite, CORPUS_MINIM };

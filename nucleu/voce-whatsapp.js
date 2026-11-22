@@ -28,6 +28,7 @@ const cifre = require('./cifre');
 const stilometrie = require('./stilometrie');
 const { curataPentruImport } = require('./invizibile');
 const VO = require('./voce-oameni');
+const { ascundeConturi } = require('./conturi');
 const { ziLocala } = require('./structura');
 
 const ZILE = 90;
@@ -204,9 +205,13 @@ function importa(personal, { fara: dati = [], fisier = fisierArhiva(personal), a
   const V = require('./voce');
   const v = V.pregatesteDirVoce(personal);
   // Caracterele invizibile (din v1): mesajele și numele conversațiilor ajung la asistent marcate, nu decodate, iar
-  // locul se spune omului; arhiva rămâne neatinsă.
+  // locul se spune omului; arhiva rămâne neatinsă. Numerele de cont și de card devin „[cont]” (`nucleu/conturi.js`).
   const invizibile = [];
+  let conturi = 0;
   for (const m of r.lista) {
+    const c = ascundeConturi(m.text);
+    m.text = c.text;
+    conturi += c.inlocuite;
     const n = curataPentruImport(m.nume || '', 'numele conversației');
     const t = curataPentruImport(m.text, 'mesajul');
     for (const x of [n, t].filter((y) => y.semnal)) invizibile.push({ conversatie: n.text || 'fără nume', zi: zi(m.ts), unde: x.semnal.unde, rezumat: x.semnal.rezumat });
@@ -245,7 +250,7 @@ function importa(personal, { fara: dati = [], fisier = fisierArhiva(personal), a
     VO.scrieTexte(personal, 'whatsapp', texte);
     oameni = VO.masoara(personal);
   }
-  return { mesaje: r.lista.length, conversatii: pe.size, scoase: r.scoase, negasite: r.negasite, stilometrie: m, invizibile, oameni, fisier: fCorpus };
+  return { mesaje: r.lista.length, conversatii: pe.size, scoase: r.scoase, negasite: r.negasite, stilometrie: m, invizibile, conturi, oameni, fisier: fCorpus };
 }
 
 module.exports = { inventar, inventarDin, importa, mesajeleOmului, curata, fisierArhiva, deschide, scoaseDeja, felul, PRAGURI };

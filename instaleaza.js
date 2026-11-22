@@ -74,6 +74,12 @@ function instaleaza(a, { env = process.env } = {}) {
     spus.push(`Locul personal era deja, în ${personal}: îl las cum e.`);
     const aduse = aduIndrumari(personal, { env });
     if (aduse) spus.push(aduse);
+    // folderul citirii vocii, scos din Git și într-un loc făcut înainte de șablonul care îl scoate
+    if (require('./nucleu/voce').ignoraVoce(personal)) {
+      git(['add', '--', '.gitignore'], { cwd: personal, env });
+      const c = git(['commit', '-q', '-m', 'Folderul citirii vocii (.founderos/voce/), scos din Git', '--', '.gitignore'], { cwd: personal, env });
+      spus.push(`Folderul citirii vocii e scos din Git.${c.status === 0 ? '' : ` Schimbarea n-a putut fi salvată în Git: ${String(c.stderr || c.stdout).trim().slice(0, 200)}`}`);
+    }
   } else {
     const om = a.om || idDinNume(a.nume);
     if (!om) throw new Error('Nu pot scoate id-ul omului din nume: dă-l cu --om <id> (litere mici, cifre și cratimă).');
