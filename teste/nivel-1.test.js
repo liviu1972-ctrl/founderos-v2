@@ -215,6 +215,20 @@ test('S57: „Activitatea mea” adunată: un task personal și o observație di
   assert.deepStrictEqual([b.locuri[1].adresa, /interfata\.js" porneste --loc/.test(b.locuri[1].comanda)], [null, true]);
 });
 
+// Liviu, 22 nov.: după onboarding, fără nicio organizație făcută, vedea locul pachetelor la „Organizațiile mele”.
+test('atelierul (`atelier: true` în loc.yaml) vine marcat în „Activitatea mea”, cu rândurile lui; o organizație obișnuită, nu', () => {
+  const { radacina, loc } = personal();
+  const atelier = path.join(radacina, 'organizatii', 'pachete');
+  const org = path.join(radacina, 'organizatii', 'atelier-nord');
+  locNou(atelier, 'Pachetele de probă', 'organizatie');
+  locNou(org, 'Atelier Nord', 'organizatie');
+  fs.appendFileSync(path.join(atelier, 'loc.yaml'), 'atelier: true\n');
+  const obs = bine(C.executa(atelier, 'observatie.adauga', { text: 'Cartea rolului de vânzări s-a schimbat.', subiect: 'Cartea de vânzări', fel: 'problema' }, { de: 'om:radu', client: 'test' }), 'observație').element;
+  const a = act.activitatea(loc, 'ilinca');
+  assert.deepStrictEqual(a.locuri.map((l) => [l.id, l.fel, l.atelier]), [['personal', 'personal', false], ['atelier-nord', 'organizatie', false], ['pachete', 'organizatie', true]]);
+  assert.deepStrictEqual(a.locuri[2].randuri.map((x) => [x.tip, x.pagina]), [['observatie', `#/observatie/${obs.id}`]], 'ce îl așteaptă în atelier tot ajunge la el');
+});
+
 test('„Task nou” legat de proiectul unei organizații se scrie acolo, prin serverul paginii omului; altfel e refuzat', async () => {
   const { radacina, loc } = personal();
   const org = path.join(radacina, 'organizatii', 'atelier-nord');

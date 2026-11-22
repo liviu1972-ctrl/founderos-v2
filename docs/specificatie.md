@@ -206,7 +206,7 @@ C:\founderos\
   organizatii\
     yobi\
     cartobello\
-    pachete\      locul pachetelor de rol și de conector (§7, §10): o organizație ca oricare alta, unde se fac pachetele
+    pachete\      locul pachetelor de rol și de conector (§7, §10): o organizație, unde se fac pachetele; e atelier (`atelier: true`, §6, §13)
   arhiva\         sursele brute, doar locale (transcrieri întregi, fișiere grele)
 ```
 
@@ -245,7 +245,7 @@ Aceeași pentru locul personal și pentru o organizație. Locul personal e o „
 <loc>\
   AGENTS.md          harta locului, cel mult o pagină (neutră față de model); secțiunea „Cum se lucrează aici” e a programului (§7)
   CLAUDE.md          @AGENTS.md, hărțile și partea legată de Claude a regulilor, scrise de adaptor, fără căi de calculator
-  loc.yaml           nume, fel (personal | organizatie), limba, responsabilul organizației (`responsabil`, F9, §7), administratorul agenților, politica ceasului (§8); la o repetiție, `repetitie: true` și sursa din v1 (§16)
+  loc.yaml           nume, fel (personal | organizatie), limba, responsabilul organizației (`responsabil`, F9, §7), administratorul agenților, politica ceasului (§8); la o repetiție, `repetitie: true` și sursa din v1 (§16); la un atelier, `atelier: true` (§13)
   reguli.md          regulamentul locului, cel mult o pagină
   membri.yaml        oamenii și nivelul fiecăruia (admin | standard | citire)
   harta.md           harta organizației: procesele și proiectele active, făcută din model la pornirea sesiunii (§7)
@@ -1135,7 +1135,7 @@ Prima fereastră a omului (18 nov.; nivelul 1, §22; hotărârile lui Liviu din 
 - **Placa asistentului** (19 nov.; §19, 61; înlocuiește titlul „Ce rulează singur”, alegerea arhitectului din 18 nov.). Asistentul e agent de la nivelul 1 și se arată ca agent: placa „<Personaj>, asistenta ta” (sau „asistentul tău”), cu poza lui de agent și cu numărul taskurilor propuse care așteaptă. Deschisă, arată „Ce face singur(ă)”: procesele locului personal cu declanșator automat (§8), fiecare cu cadența, ultimul rezultat și ziua următoarei rulări; un clic arată rezultatul întreg. Taskurile propuse de un asemenea proces (rezumatul de seară) au „Păstrează”, care face din propunere un task personal. Sus, o legătură spre pagina asistentului. Fără „adaugă un agent” (§19, 62). În prima zi, pasul se cheamă „Alege ce face <Personaj> singur(ă)”.
 - **Pagina asistentului** (19 nov.; §19, 60 și 63): pagina agentului (§13, mai sus), cu felul „agent personal · al tău” și „înapoi” spre Pagina omului; „Ce știe” are stratul „Despre tine” și procesele lui personale. Când omul e membru într-o organizație, un rând la cerere în plus, „În <organizație> · vine cu tine; se ocupă de ale tale”, doar cu ce spune §7: îl chemi pe nume în orice discuție; ajută cu ale omului (taskurile lui din organizație, pe pagina lui, emailul și calendarul lui), semnează răspunsul și se retrage; ce ține de organizație rămâne la agenții rolurilor (agentul Yobi, agenții de rol), iar discuția rămâne a lor; ce învață despre om rămâne al omului, nu al organizației. Se ajunge la ea din placă, din rândul omului de jos din meniu și din „Activitatea mea” a organizației. Agenții personali nu apar în Rolurile organizației.
 - **Calendarul, ca placă a lui** (confirmat de Liviu la machetă, 19 nov.). Pagina nu citește conectorii omului (îi are doar sesiunea), deci placa arată agenda zilei din ultimul rezultat al procesului de dimineață; fără el, placa trimite la calendarul omului (§20).
-- **„Organizațiile mele”**, când există: fiecare organizație în care omul e membru founderOS, cu nivelul ei, discret, și cu trecerea dintr-un clic în aplicația ei.
+- **„Organizațiile mele”**, când există: fiecare organizație în care omul e membru founderOS, cu nivelul ei, discret, și cu trecerea dintr-un clic în aplicația ei. Un atelier nu se numără aici (Liviu, 22 nov.): locul în care se face ceva pentru founderOS, cum e locul pachetelor (§5), are `atelier: true` în `loc.yaml`. Rămâne organizație (ceasul, procesele și Jurnalul lui merg la fel), iar ce îl așteaptă pe om acolo vine în „Activitatea mea”, cu numele locului; dar nu apare la „Organizațiile mele”, nici ca rând „În <organizație>” pe pagina asistentului, și, singur, nu scoate omul din pagina lui de nivelul 1 (prima zi, nivelul de jos).
 - **Capitolele organizației** (Sistemul Operațional, Sistemul de Creștere, Rolurile, Jurnalul Operațional) nu apar pe locul personal cât timp omul nu are nimic în ele: un proces al lui (altul decât cele din grupul „founderOS” și cele pe care asistentul le face singur), o strategie, un proiect, un rol care nu e personal sau o observație.
 - **„Task nou”**: un formular mic, cu titlul, ziua (`ziLucru`), durata (`durataMin`) și, doar dacă omul are proiecte, proiectul. Legat de proiectul unei organizații, taskul se scrie în acea organizație, prin operațiile ei (§7, taskul personal; confirmat de Liviu la machetă, 19 nov.).
 - **Panoul de onboarding: „Ce a învățat <asistentul> despre tine”** (hotărât de Liviu pe 20 nov., la proba nivelului 1; macheta aprobată, `lucru/machete/i-panoul-de-onboarding.html`; §19, 68; contractul 1.9, aplicația 2.8.0). Frameworkul se vinde, iar pentru un client fișierele scrise de asistent nu înseamnă nimic: trebuie să vadă și să simtă ce a înțeles asistentul despre el.

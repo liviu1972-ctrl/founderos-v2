@@ -13,7 +13,7 @@
 const fs = require('fs');
 const path = require('path');
 const C = require('./contract');
-const { locurile, membri } = require('./structura');
+const { locurile, membri, dateLoc } = require('./structura');
 
 const DESCHIS = ['de_facut', 'in_lucru', 'asteapta', 'de_verificat'];
 const MAX_PE_LOC = 200;
@@ -89,6 +89,10 @@ function inLoc(loc, om, acum = new Date()) {
     te_asteapta: asteapta.sort(dupaTermen).slice(0, MAX_PE_LOC),
     delegate: delegate.sort(dupaTermen).slice(0, MAX_PE_LOC),
     nume: inst.loc.nume, fel: inst.loc.fel, proba: inst.loc.proba,
+    // atelierul (`atelier: true` în loc.yaml, §13): locul în care se face ceva pentru founderOS, cum e locul pachetelor.
+    // Rândurile lui vin în „Activitatea mea”, dar Pagina omului nu îl numără la „Organizațiile mele” (Liviu, 22 nov.:
+    // după onboarding, fără nicio organizație făcută, vedea „Pachetele founderOS” acolo).
+    atelier: dateLoc(loc).atelier === true,
     // nivelul 1: rândurile Paginii omului și nivelul locului, arătat discret lângă organizație
     ...randurile(inst, om, ziLocala(acum)), nivel: inst.loc.nivel,
   };

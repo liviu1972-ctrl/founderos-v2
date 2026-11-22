@@ -67,7 +67,10 @@
     setInterval(() => { if (!document.hidden && stare.inst && stare.inst.loc.fel === 'personal') activitatea(true); }, 60000);
     const locuri = () => ((pg.act && pg.act.locuri) || []).filter((x) => !x.eroare);
     const aici = () => locuri().find((x) => x.curent) || null;
-    const organizatii = () => locuri().filter((x) => !x.curent && x.fel === 'organizatie');
+    // Celelalte locuri ale omului dau rânduri în „Activitatea mea”; la organizații nu se numără atelierul
+    // (`atelier: true` în loc.yaml, §13): cu el singur, omul rămâne la pagina lui de nivelul 1.
+    const altele = () => locuri().filter((x) => !x.curent && x.fel === 'organizatie');
+    const organizatii = () => altele().filter((x) => !x.atelier);
 
     // ---------- „Task nou” ----------
 
@@ -124,7 +127,7 @@
       const gata = () => { pg.formular = false; stare.ciorna = false; };
       if (proiect && aici() && locId !== aici().id) {
         // legat de proiectul unei organizații: se scrie acolo, prin operația ei (§7)
-        const org = organizatii().find((x) => x.id === locId);
+        const org = altele().find((x) => x.id === locId);
         cere('POST', '/server/task-organizatie', { loc: locId, titlu: v.titlu, proiect, ziLucru, durataMin }).then((r) => {
           if (r.json.eroare) { anunta(r.json.eroare.mesaj); return; }
           gata(); activitatea(true); A.randeaza();
@@ -140,7 +143,7 @@
 
     // Rândurile de azi: întâi ce vine din organizații, apoi taskurile personale.
     function randurileZilei() {
-      const din = organizatii().flatMap((l) => (l.randuri || []).map((x) => ({ ...x, loc: l })));
+      const din = altele().flatMap((l) => (l.randuri || []).map((x) => ({ ...x, loc: l })));
       const ale = aici() ? (aici().randuri || []).filter((x) => x.tip !== 'proiect').map((x) => ({ ...x, loc: aici() })) : [];
       return { din, ale };
     }
@@ -271,7 +274,7 @@
         orgs.length ? h('p', { clasa: 'mic sub-titlu', text: `Ce vine din ${orgs.length === 1 ? orgs[0].nume : 'organizațiile tale'} se lucrează acolo: un clic îl deschide în aplicația organizației.` }) : null,
         nimic ? h('p', { clasa: 'gol' }, ic('circle-check'), h('b', { text: 'Nimic pentru azi.' }), 'Taskurile tale apar aici din ziua lor.')
           : h('ul', { clasa: 'randuri' }, r.din.map(randDinOrg), r.ale.map(randPersonal)),
-        pg.orgDeschisa ? panouOrg(organizatii().find((x) => x.id === pg.orgDeschisa)) : null,
+        pg.orgDeschisa ? panouOrg(altele().find((x) => x.id === pg.orgDeschisa)) : null,
         !pg.act ? h('p', { clasa: 'mic', text: 'Citesc organizațiile tale…' }) : null,
         maine ? h('p', { clasa: 'mic', text: `Mâine: ${maine === 1 ? 'un task personal' : `${maine} taskuri personale`}.` }) : null,
       ];
