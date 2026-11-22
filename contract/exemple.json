@@ -1600,6 +1600,7 @@
         "cale": "roluri/contabil/fisa.md",
         "campuri": {
           "personaj": null,
+          "gen": null,
           "functie": "Contabilitate",
           "seOcupaDe": "facturile și plățile",
           "titular": "luciana",
@@ -1649,6 +1650,7 @@
         "cale": "roluri/vanzari/fisa.md",
         "campuri": {
           "personaj": "Vera",
+          "gen": null,
           "functie": "Vânzări",
           "seOcupaDe": "ofertele, prețurile, relația cu clienții",
           "titular": "madalina",

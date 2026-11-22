@@ -176,6 +176,11 @@ ul.titluri li:first-child { border-top: 0; }
 .cap-agent-placa .sub { margin: 0; }
 .cap-agent-placa .deschide { display: inline-flex; align-items: center; gap: var(--s-1); font-weight: 600; font-size: var(--t-sub); }
 .cap-agent-placa .deschide .iconita { width: 1rem; height: 1rem; }
+/* poza și numele asistentului duc la pagina lui (22 nov.): mâna, numele subliniat și poza încercuită la trecere */
+.cap-agent-placa a.spre-agent { color: inherit; text-decoration: none; cursor: pointer; }
+.cap-agent-placa a.spre-agent .avatar { cursor: pointer; transition: box-shadow .15s; }
+.cap-agent-placa:has(a.spre-agent:hover) a.spre-agent b, .cap-agent-placa a.spre-agent:focus-visible b { text-decoration: underline; text-underline-offset: .1875rem; text-decoration-thickness: 2px; }
+.cap-agent-placa:has(a.spre-agent:hover) a.spre-agent .avatar { box-shadow: 0 0 0 2px var(--foaie), 0 0 0 4px var(--accent); }
 
 /* ---------- Pagina omului (2.7.0, nivelul 1; omul.js) ---------- */
 .cap-pagina { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); margin: var(--s-4) 0; }

@@ -28,8 +28,15 @@
     const minute = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`);
     const LUNA = ['ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie', 'iulie', 'august', 'septembrie', 'octombrie', 'noiembrie', 'decembrie'];
     const ZILE = ['duminică', 'luni', 'marți', 'miercuri', 'joi', 'vineri', 'sâmbătă'];
-    // Felul personajului, pentru cuvintele plăcii („asistenta ta”, „singură”): din prenume, fiindcă fișa nu-l spune.
-    const feminin = (nume) => /a$/i.test(prenume(nume));
+    // Genul personajului, pentru cuvintele plăcii („asistenta ta”, „singură”): întâi `gen:` din fișa rolului cu acest
+    // personaj (22 nov., §13); doar în lipsa lui, din prenume („Ada” feminin, „Tudor” masculin; „Janice” are nevoie de fișă).
+    const genDinFisa = (nume) => {
+      const n = String(nume || '').trim();
+      if (!n || !stare.idx) return null;
+      const r = idx().toate('rol').find((x) => x.campuri.gen && String(x.campuri.personaj || '').trim() === n);
+      return r ? r.campuri.gen : null;
+    };
+    const feminin = (nume) => { const g = genDinFisa(nume); return g ? g === 'feminin' : /a$/i.test(prenume(nume)); };
     const vorbe = (nume) => (feminin(nume)
       ? { asistent: 'asistenta ta', singur: 'singură', ea: 'ea', ei: 'ei', pagina: 'Pagina ei' }
       : { asistent: 'asistentul tău', singur: 'singur', ea: 'el', ei: 'lui', pagina: 'Pagina lui' });
@@ -345,16 +352,18 @@
       const citesteDoar = procese.length && procese.every((p) => idx().copii(p.cheie, ['activitate']).every((x) => x.campuri.citesteDinAfara));
       // un rând liniștit, doar când azi a plecat ceva fără acord (destinatarii la „permite”); detaliile, pe pagina ei
       const n = trimiseAzi(destinatarii()).length;
+      const spre = `#/agent/${ROL_ASISTENT}`;
       return [
-        h('div', { clasa: 'cap-agent-placa' }, avatarAgent(a.personaj, true),
-          h('div', {}, h('b', { text: `${a.personaj}, ${v.asistent}` }), ' ', eticheta(), h('span', { clasa: 'sub', text: `Ce face ${v.singur}, pentru tine` })),
-          h('a', { clasa: 'deschide', href: `#/agent/${ROL_ASISTENT}` }, v.pagina, ic('chevron-right'))),
+        // poza și numele duc la pagina asistentului (22 nov.); poza e doar pentru mouse, numele e legătura din tastatură
+        h('div', { clasa: 'cap-agent-placa' }, h('a', { clasa: 'spre-agent poza', href: spre, tabindex: '-1', 'aria-hidden': 'true' }, avatarAgent(a.personaj, true)),
+          h('div', {}, h('a', { clasa: 'spre-agent', href: spre }, h('b', { text: `${a.personaj}, ${v.asistent}` })), ' ', eticheta(), h('span', { clasa: 'sub', text: `Ce face ${v.singur}, pentru tine` })),
+          h('a', { clasa: 'deschide', href: spre }, 'Vezi tot', ic('chevron-right'))),
         sprePanou(),
         operatiiDeAprobat(a),
         procese.length ? h('ul', { clasa: 'randuri' }, procese.map((p) => randProcesAuto(p, a))) : h('p', { clasa: 'gol' }, ic('bot'), h('b', { text: `${a.personaj} nu face încă nimic ${v.singur}.` }), `Alegi ce face vorbind cu ${v.ea} în chat.`),
-        n ? h('p', { clasa: 'linie-linistita' }, ic('send'), h('span', {}, `A scris azi fără acord: ${n === 1 ? 'un mesaj' : `${n} mesaje`}. `, h('a', { href: `#/agent/${ROL_ASISTENT}`, text: 'Ce și cui' }))) : null,
+        n ? h('p', { clasa: 'linie-linistita' }, ic('send'), h('span', {}, `A trimis azi ${n === 1 ? 'un mesaj cuiva căruia i-ai dat voie' : `${n} mesaje celor cărora le-ai dat voie`}. `, h('a', { href: spre, text: 'Ce și cui' }))) : null,
         h('p', { clasa: 'linie-linistita' }, ic('message-circle'), h('span', {},
-          // pe ceas; în chat poate scrie fără acord celor puși de om la „permite” (rândul de mai sus, când a scris azi)
+          // pe ceas; în chat poate trimite fără să întrebe celor puși de om la „permite” (rândul de mai sus, când a trimis azi)
           citesteDoar ? `Pe ceas, ${a.personaj} doar citește: nu trimite nimic nimănui. ` : '', `Ce face ${v.singur} schimbi vorbind cu ${v.ea} în chat: `, h('q', { text: 'mută rezumatul de seară la 21:00' }), '.')),
       ];
     }
@@ -523,19 +532,33 @@
       citeste: 'citește', cauta: 'caută', 'redacteaza-ciorne': 'redactează ciorne', 'organizeaza-email': 'organizează emailul', 'trimite-in-afara': 'trimite în afară',
       'scrie-calendar': 'scrie în calendar', sterge: 'șterge', plateste: 'plătește', 'semneaza-in-numele-omului': 'semnează în numele tău', 'semneaza-in-numele-organizatiei': 'semnează în numele organizației',
     };
+    // Cui trimite asistentul fără să întrebe, pe canale (22 nov.): „email: Mădălina (ofertele Sales One); WhatsApp: Ana”.
+    // Un destinatar cu amândouă canalele apare la amândouă; un canal fără nimeni nu se spune; lista goală: „doar ție”.
+    function peCanale(permite) {
+      const cine = (x) => (x.pentru ? `${x.nume} (${x.pentru})` : x.nume);
+      const parti = [['email', 'email'], ['whatsapp', 'WhatsApp']].map(([canal, nume]) => {
+        const l = (permite || []).filter((x) => x[canal]);
+        return l.length ? `${nume}: ${l.map(cine).join(', ')}` : null;
+      }).filter(Boolean);
+      return parti.length ? parti.join('; ') : 'doar ție';
+    }
     function ceAreVoie(r, v) {
       const m = r.campuri.mandat;
-      const lista = (l) => (l.length ? l.map((x) => VORBE_MANDAT[x] || x.replace(/-/g, ' ')).join(', ') : '—');
-      // la asistent (§11, „Destinatarii omului”): cui scrie fără acord, din lista omului, și la cerere ce a plecat așa
+      const personal = /^personal-/.test(r.id);
+      // la asistent (§11, „Destinatarii omului”): cui trimite fără să întrebe, din lista omului, și la cerere ce a plecat așa
       const d = r.id === ROL_ASISTENT ? destinatarii() : null;
-      return LC.rand({ cheie: 'ce-are-voie', titlu: 'Ce are voie', iconita: 'shield-check', rezumat: `ce face ${v.singur} și ce doar cu acordul ${/^personal-/.test(r.id) ? 'tău' : 'omului'}`,
+      // cu cineva la „permite”, „trimite în afară” cu acord înseamnă: altcuiva decât celor din rândul de mai jos
+      const vorba = (x) => (x === 'trimite-in-afara' && d && d.permite.length ? 'trimite altcuiva decât celor de mai jos' : VORBE_MANDAT[x] || x.replace(/-/g, ' '));
+      const lista = (l) => (l.length ? l.map(vorba).join(', ') : '—');
+      return LC.rand({ cheie: 'ce-are-voie', titlu: 'Ce are voie', iconita: 'shield-check', rezumat: `ce face ${v.singur} și ce doar cu acordul ${personal ? 'tău' : 'omului'}`,
         corp: () => [h('dl', { clasa: 'io' },
           h('dt', { text: `Face ${v.singur}` }), h('dd', { text: lista(m.faceSingur) }),
-          h('dt', { text: 'Doar cu acordul omului' }), h('dd', { text: lista(m.intreabaOmul) }),
+          // pe pagina unui agent personal, pagina îi vorbește omului; la agenții unei organizații rămâne „omului”
+          h('dt', { text: personal ? 'Doar cu acordul tău' : 'Doar cu acordul omului' }), h('dd', { text: lista(m.intreabaOmul) }),
           h('dt', { text: 'Nu face' }), h('dd', { text: lista(m.nuFace) }),
-          d ? [h('dt', { text: 'Scrie fără acord' }), h('dd', { text: d.permite.length ? d.permite.map((x) => x.nume).join(', ') : 'nimănui în afară de tine' })] : null,
+          d ? [h('dt', { text: 'Trimite fără să te mai întrebe' }), h('dd', { text: peCanale(d.permite) })] : null,
           h('dt', { text: 'Unelte legate' }), h('dd', { text: uneltele(r) })),
-        d && d.trimise.length ? h('details', { clasa: 'lacerere' }, h('summary', { text: `Ce a trimis fără acord · ${d.trimise.length === 1 ? 'un mesaj' : `${d.trimise.length} mesaje`} în 30 de zile` }),
+        d && d.trimise.length ? h('details', { clasa: 'lacerere' }, h('summary', { text: `Ce a trimis fără să te întrebe · ${d.trimise.length === 1 ? 'un mesaj' : `${d.trimise.length} mesaje`} în 30 de zile` }),
           h('ul', { clasa: 'titluri' }, d.trimise.map((x) => h('li', {}, h('span', { text: `${x.cui.join(', ')}${x.despre ? `: ${x.despre}` : ''}` }), h('span', { clasa: 'cand-mic', text: `${L.ziRelativa(x.la)}, ${ora(x.la)} · ${x.canal === 'whatsapp' ? 'WhatsApp' : 'email'}` }))))) : null] });
     }
     const dolari = (n) => `${Number(n).toFixed(2).replace('.', ',')} $`;
@@ -647,6 +670,6 @@
       return { operational: 'operational', proces: 'operational', schema: 'operational', activitate: 'operational', crestere: 'crestere', proiect: 'crestere', 'proiect-nou': 'crestere', livrabil: 'crestere', inchide: 'crestere', roluri: 'roluri', rol: 'roluri', jurnal: 'jurnal', observatie: 'jurnal' }[p[0]] || 'acasa';
     }
 
-    return { acasa, paginaAgentului, rama, areCapitole, activitatea, alCui, vorbe, ap, setari };
+    return { acasa, paginaAgentului, rama, areCapitole, activitatea, alCui, vorbe, ap, setari, peCanale };
   };
 }(typeof self !== 'undefined' ? self : this));

@@ -246,8 +246,9 @@ const CAMPURI = {
   },
   observatie: { subiect: 's?', de: 's?', despre: 's?', fel: FELURI_OBSERVATIE, urmare: [...URMARI, null], legatura: 's?', la: 's?', analizataDe: 's?', analizataLa: 's?', inchisaDe: 's?', inchisaLa: 's?', text: 's', inlocuiri: { l: 'inlocuire' }, lamurire: 's?' },
   // 1.8: uneltele din fișă, onboardingul (pașii doar la asistentul din locul personal), caietul și costul lunii
+  // 1.11 (22 nov., fără versiune nouă): `gen`, genul personajului din fișă, sau null
   rol: {
-    personaj: 's?', functie: 's?', seOcupaDe: 's?', titular: 's?', titulari: '[s]', pachet: 's?', areAgent: 'b', mandat: { o: 'mandat' }, text: 's',
+    personaj: 's?', gen: ['feminin', 'masculin', null], functie: 's?', seOcupaDe: 's?', titular: 's?', titulari: '[s]', pachet: 's?', areAgent: 'b', mandat: { o: 'mandat' }, text: 's',
     unelte: '[s]', onboarding: ['de-facut', 'incheiat', null], onboardingPasi: { l: 'pasOnboarding', nul: true }, caiet: { o: 'caiet' }, cost: { o: 'cost', nul: true },
   },
 };

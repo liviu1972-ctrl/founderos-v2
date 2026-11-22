@@ -141,6 +141,51 @@ test('S67 (asistentul): pagina asistentei are din contract ce face singură, ce 
   if (s.instalare) assert.ok(s.instalare.pasi.length && s.instalare.pasi.every((x) => ['facut', 'de_facut'].includes(x.stare)));
 });
 
+// ---------- genul personajului (22 nov., §13) ----------
+
+// Pagina omului, încărcată ca în browser (fără DOM): doar vorbele și rândurile care nu desenează nimic.
+function paginaOmului(roluri) {
+  const vm = require('vm');
+  const ctx = vm.createContext({ setInterval: () => 0, LaCerere: () => ({}) });
+  vm.runInContext(fs.readFileSync(path.join(PROGRAM, 'interfete', 'baza', 'pagina', 'omul.js'), 'utf8'), ctx);
+  return ctx.PaginaOmului({ L: {}, stare: { idx: { toate: (tip) => (tip === 'rol' ? roluri : []) } }, h: () => null, ic: () => null }, {});
+}
+const rolCu = (personaj, gen) => ({ tip: 'rol', cheie: 'rol:personal-asistent', id: 'personal-asistent', campuri: { personaj, gen } });
+
+test('genul asistentului: `gen:` din fișă ajunge în contract; feminin sau masculin, altfel null', () => {
+  const { loc } = personal();
+  const fisa = path.join(loc, 'roluri', 'personal-asistent', 'fisa.md');
+  const text = fs.readFileSync(fisa, 'utf8');
+  const genul = () => C.instantaneu(loc, { om: 'ilinca' }).elemente.find((e) => e.cheie === 'rol:personal-asistent').campuri.gen;
+  assert.strictEqual(genul(), null, 'fără rând: null');
+  fs.writeFileSync(fisa, text.replace(/^personaj: .*$/m, 'personaj: "Janice"\ngen: feminin'));
+  const s = C.instantaneu(loc, { om: 'ilinca' });
+  assert.deepStrictEqual(forma.verificaInstantaneu(s), []);
+  assert.strictEqual(genul(), 'feminin');
+  fs.writeFileSync(fisa, text.replace(/^personaj: .*$/m, 'personaj: "Luca"\ngen: Masculin'));
+  assert.strictEqual(genul(), 'masculin');
+  fs.writeFileSync(fisa, text.replace(/^personaj: .*$/m, 'personaj: "Luca"\ngen: neutru'));
+  assert.strictEqual(genul(), null, 'altă valoare: null');
+});
+
+test('genul asistentului pe pagină: întâi fișa, apoi prenumele; genitivul numelui rămâne „lui Janice”', () => {
+  const fem = paginaOmului([rolCu('Janice', 'feminin')]);
+  assert.deepStrictEqual({ ...fem.vorbe('Janice') }, { asistent: 'asistenta ta', singur: 'singură', ea: 'ea', ei: 'ei', pagina: 'Pagina ei' });
+  assert.strictEqual(fem.alCui('Janice'), 'lui Janice');
+  const masc = paginaOmului([rolCu('Luca', 'masculin')]);
+  assert.deepStrictEqual({ ...masc.vorbe('Luca') }, { asistent: 'asistentul tău', singur: 'singur', ea: 'el', ei: 'lui', pagina: 'Pagina lui' });
+  assert.strictEqual(masc.alCui('Luca'), 'lui Luca');
+  // fără `gen`, ghicitul de până acum: „Ada” feminin („Adei”), „Janice” masculin
+  const fara = paginaOmului([rolCu('Ada', null), rolCu('Janice', null)]);
+  assert.strictEqual(fara.vorbe('Ada').asistent, 'asistenta ta');
+  assert.strictEqual(fara.alCui('Ada'), 'Adei');
+  assert.strictEqual(fara.vorbe('Janice').asistent, 'asistentul tău');
+  // fără instantaneu (pagina înainte de prima citire): tot ghicitul
+  const ctx = require('vm').createContext({ setInterval: () => 0, LaCerere: () => ({}) });
+  require('vm').runInContext(fs.readFileSync(path.join(PROGRAM, 'interfete', 'baza', 'pagina', 'omul.js'), 'utf8'), ctx);
+  assert.strictEqual(ctx.PaginaOmului({ L: {}, stare: {}, h: () => null, ic: () => null }, {}).vorbe('Ada').singur, 'singură');
+});
+
 test('„Păstrează”: o propunere a procesului de seară devine task personal o singură dată (cheia de creare)', () => {
   const { loc } = personal();
   scrie(loc, {

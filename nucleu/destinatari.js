@@ -169,8 +169,11 @@ function hotaraste(l, { canal, destinatari = [], adreseOm = [] }) {
   };
 }
 
-// Ce vede asistentul (`anunta.js --canale`) și pagina: numele pe reguli, cu `pentru` la cei de la „permite”.
-const peReguli = (l) => Object.fromEntries(REGULI.map((r) => [r, l.filter((x) => x.regula === r).map((x) => ({ nume: x.nume, ...(x.pentru ? { pentru: x.pentru } : {}) }))]));
+// Ce vede asistentul (`anunta.js --canale`) și pagina: numele pe reguli, cu `pentru` la cei de la „permite”. Cu
+// `canale`, pentru pagină (22 nov.): pe ce canale are fiecare (`email`, `whatsapp`, adevărat sau fals), fără adrese.
+const peReguli = (l, { canale = false } = {}) => Object.fromEntries(REGULI.map((r) => [r, l.filter((x) => x.regula === r).map((x) => ({
+  nume: x.nume, ...(x.pentru ? { pentru: x.pentru } : {}), ...(canale ? { email: x.email.length > 0, whatsapp: x.whatsapp.length > 0 } : {}),
+}))]));
 
 // ---------- Jurnalul trimiterilor fără acord ----------
 

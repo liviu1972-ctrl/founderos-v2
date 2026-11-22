@@ -45,7 +45,7 @@ function puneCheie(text, k, valoare) {
 }
 
 // Alegerile locului din fișă: rămân ale lui la orice aducere la zi.
-const ALE_LOCULUI = ['titular', 'personaj', 'voce', 'stare', 'onboarding', 'schimbari'];
+const ALE_LOCULUI = ['titular', 'personaj', 'gen', 'voce', 'stare', 'onboarding', 'schimbari'];
 // Fișa fără alegerile locului și fără rândul versiunii: partea care e a pachetului.
 const miez = (text) => [...ALE_LOCULUI, 'pachet'].reduce((t, k) => puneCheie(t, k, null), text);
 

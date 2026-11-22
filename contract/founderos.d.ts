@@ -391,9 +391,10 @@ export interface Mandat {
 export type StareRol = 'pornit' | 'pregatit';
 export interface CampuriRol {
   personaj: string | null;                        // numele cu care e chemat agentul
+  gen: 'feminin' | 'masculin' | null;             // 1.11 (22 nov.): genul personajului, `gen:` din fișă; null: nespus (interfața îl ghicește din prenume)
   functie: string | null;
   seOcupaDe: string | null;
-  titular: Id | null;                             // omul care ocupă rolul (la mai mulți, primul); același om e și `responsabil`, ca `om:<id>`
+  titular: Id | null;                            // omul care ocupă rolul (la mai mulți, primul); același om e și `responsabil`, ca `om:<id>`
   titulari: Id[];                                 // 1.4 (17 nov.): toți oamenii care ocupă rolul, în ordinea din fișă; `titular` e primul
   pachet: string | null;                          // 1.4 (17 nov.): pachetul din care vine rolul, `<id>@<versiune>`; null: rol scris în organizație
   areAgent: boolean;                              // false: rol doar al omului

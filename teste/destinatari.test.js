@@ -151,7 +151,7 @@ test('S94: Ela îi spune Adei „Mădălinei îi poți scrie fără să mă înt
   try {
     const cheie = /<meta name="founderos-cheie" content="([a-f0-9]{64})">/.exec(await (await fetch(url)).text())[1];
     const r = await (await fetch(`${url.replace(/\/$/, '')}/server/destinatari`, { headers: { 'x-cheie': cheie } })).json();
-    assert.deepStrictEqual(r.permite, [{ nume: 'Mădălina Ionescu', pentru: 'confirmări de primire, programări' }]);
+    assert.deepStrictEqual(r.permite, [{ nume: 'Mădălina Ionescu', pentru: 'confirmări de primire, programări', email: true, whatsapp: false }]);
     assert.deepStrictEqual(r.trimise.map((y) => y.despre), ['Confirmare: am primit documentele']);
   } finally { await s.opreste(); }
 });
@@ -275,14 +275,55 @@ test('S100: asistentul nu-și scrie singur lista: comanda și fișierele cer fer
   assert.ok(!actiuni.pentruRulare(['scriere-fisiere'], '/p', { rol: 'personal-asistent', catreOm: true }).some((u) => /destinatari/.test(u)));
 });
 
-test('S101: pagina asistentului: „Scrie fără acord” cu numele de la „permite”, la cerere ce a plecat; rândul liniștit de pe placă', () => {
+test('S101: pagina asistentului: „Trimite fără să te mai întrebe” cu destinatarii pe canale, la cerere ce a plecat; rândul liniștit de pe placă', () => {
   const t = fs.readFileSync(path.join(PROGRAM, 'interfete', 'baza', 'pagina', 'omul.js'), 'utf8');
-  assert.match(t, /h\('dt', \{ text: 'Scrie fără acord' \}\)/);
-  assert.match(t, /'nimănui în afară de tine'/);
-  assert.match(t, /Ce a trimis fără acord/);
-  assert.match(t, /A scris azi fără acord: /);
+  assert.match(t, /h\('dt', \{ text: 'Trimite fără să te mai întrebe' \}\), h\('dd', \{ text: peCanale\(d\.permite\) \}\)/);
+  assert.match(t, /Ce a trimis fără să te întrebe · /);
+  assert.match(t, /A trimis azi \$\{n === 1 \? 'un mesaj cuiva căruia i-ai dat voie' : `\$\{n\} mesaje celor cărora le-ai dat voie`\}\. /);
+  assert.match(t, /personal \? 'Doar cu acordul tău' : 'Doar cu acordul omului'/);
+  assert.match(t, /'trimite altcuiva decât celor de mai jos'/);
+  assert.doesNotMatch(t, /Scrie fără acord|A scris azi fără acord|Ce a trimis fără acord/, 'vorbele vechi nu mai sunt');
   assert.match(t, /cere\('GET', '\/server\/destinatari'\)/);
   assert.doesNotMatch(t.slice(t.indexOf('function destinatarii'), t.indexOf('function capOm')), /\d+px/, 'fără pixeli scriși direct');
+});
+
+test('rândul pe canale: amândouă canalele, „pentru” în paranteză, canalul gol nu se spune, lista goală „doar ție”', () => {
+  const vm = require('vm');
+  const ctx = vm.createContext({ setInterval: () => 0, LaCerere: () => ({}) });
+  vm.runInContext(fs.readFileSync(path.join(PROGRAM, 'interfete', 'baza', 'pagina', 'omul.js'), 'utf8'), ctx);
+  const { peCanale } = ctx.PaginaOmului({ L: {}, stare: {}, h: () => null, ic: () => null }, {});
+  assert.strictEqual(peCanale([{ nume: 'Enter Stef', email: true, whatsapp: false }, { nume: 'Tester whatsapp', email: false, whatsapp: true }]), 'email: Enter Stef; WhatsApp: Tester whatsapp');
+  assert.strictEqual(peCanale([{ nume: 'Mădălina', pentru: 'ofertele Sales One', email: true, whatsapp: true }, { nume: 'Familia', email: false, whatsapp: true }]),
+    'email: Mădălina (ofertele Sales One); WhatsApp: Mădălina (ofertele Sales One), Familia');
+  assert.strictEqual(peCanale([{ nume: 'Ana', email: true, whatsapp: false }]), 'email: Ana', 'fără WhatsApp: canalul nu se spune');
+  assert.strictEqual(peCanale([]), 'doar ție');
+});
+
+test('GET /server/destinatari: numele, „pentru” și canalele fiecăruia, fără adrese', async () => {
+  const a = om();
+  D.pune(a.personal, { nume: 'Mădălina', regula: 'permite', email: MADA, whatsapp: '+40 728 000 001', pentru: 'programări' });
+  D.pune(a.personal, { nume: 'Familia', regula: 'permite', whatsapp: '120363000000000001@g.us' });
+  D.pune(a.personal, { nume: 'Vânzătorul', regula: 'refuza', email: 'oferte@magazin.ro' });
+  assert.deepStrictEqual(D.peReguli(D.citeste(a.personal)).permite[0], { nume: 'Mădălina', pentru: 'programări' }, 'fără `canale`, ca înainte (anunta.js --canale)');
+  const S = require('../nucleu/server-interfata');
+  // jurnalul trimiterilor, al omului de probă (serverul îl citește din mediul procesului)
+  const inainte = process.env.FOUNDEROS_CATRE_OM_DIR;
+  process.env.FOUNDEROS_CATRE_OM_DIR = a.env.FOUNDEROS_CATRE_OM_DIR;
+  const s = S.creeazaServer({ loc: a.personal, port: 0, om: 'ela' });
+  const url = await s.porneste();
+  try {
+    const cheie = /<meta name="founderos-cheie" content="([a-f0-9]{64})">/.exec(await (await fetch(url)).text())[1];
+    const r = await fetch(`${url.replace(/\/$/, '')}/server/destinatari`, { headers: { 'x-cheie': cheie } });
+    assert.strictEqual(r.status, 200);
+    const j = await r.json();
+    assert.deepStrictEqual(j.permite, [{ nume: 'Mădălina', pentru: 'programări', email: true, whatsapp: true }, { nume: 'Familia', email: false, whatsapp: true }]);
+    assert.deepStrictEqual(j.refuza, [{ nume: 'Vânzătorul', email: true, whatsapp: false }]);
+    assert.deepStrictEqual(j.trimise, []);
+    assert.doesNotMatch(JSON.stringify(j), /@|40728/, 'nicio adresă și niciun număr');
+  } finally {
+    await s.opreste();
+    if (inainte === undefined) delete process.env.FOUNDEROS_CATRE_OM_DIR; else process.env.FOUNDEROS_CATRE_OM_DIR = inainte;
+  }
 });
 
 test('ruta /server/destinatari: doar în locul personal', async () => {

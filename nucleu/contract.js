@@ -298,7 +298,10 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
     pune('rol', r.dir, r.faraAgent ? r.functie || r.nume : r.nume, org, {
       stare: r.pregatit ? 'pregatit' : 'pornit', responsabil: ID.test(r.titular) ? `om:${r.titular}` : null, cale: cale.fisa(r.dir),
       campuri: {
-        personaj: sir(d.personaj), functie: sir(r.functie), seOcupaDe: sir(r.seOcupaDe), titular: sir(r.titular),
+        personaj: sir(d.personaj),
+        // genul personajului (22 nov., §13): `gen:` din fișă, `feminin` sau `masculin`; fără el, null (pagina îl ghicește)
+        gen: ['feminin', 'masculin'].find((g) => g === String(d.gen || '').trim().toLowerCase()) || null,
+        functie: sir(r.functie), seOcupaDe: sir(r.seOcupaDe), titular: sir(r.titular),
         // 1.4 (17 nov.): toți titularii, în ordinea din fișă (`titular` e primul), și pachetul din care vine rolul
         titulari: r.titulari.filter((x) => ID.test(x)), pachet: sir(r.pachet), areAgent: !r.faraAgent,
         mandat: { faceSingur: lista(d.face_singur), intreabaOmul: lista(d.intreaba_omul), nuFace: lista(d.nu_face) },
