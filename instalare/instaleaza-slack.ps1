@@ -169,7 +169,6 @@ function Leaga-Agent([string]$rolImplicit) {
   if (Legat $id) { Spune ('Aplicația „{0}” e deja legată; n-o leg din nou.' -f $id) }
   else { Node-Sau-Opreste 'Legarea' 'Verifică pașii din Slack și cheile din .env, apoi pornește din nou acest program.' @($SLACK_JS, 'leaga', $id, '--agent', $rol) }
   Node-Sau-Opreste 'Pornirea ușii' 'Pornește din nou acest program; dacă tot nu merge, trimite-i adminului mesajul de mai sus.' @($CONECTOR, 'usa', 'porneste', 'slack', '--loc', $PERSONAL)
-  Node-Sau-Opreste 'Starea ușii' 'Trimite-i adminului mesajul de mai sus.' @($CONECTOR, 'usa', 'stare', 'slack', '--loc', $PERSONAL)
   Spune 'Gata: scrie-i agentului „Bună” în Slack (la „Apps”, aplicația lui). Îți răspunde.'
 }
 
