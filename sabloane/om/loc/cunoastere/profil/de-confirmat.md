@@ -18,7 +18,7 @@ Mai târziu, fără să țină minimul: valorile, după 2–3 săptămâni de lu
 
 1. De la ce adrese scrii?
 2. Unde sunt emailurile: conectorul de email sau un folder cu emailuri exportate?
-3. Ce nu se citește? (implicit: familia și sănătatea)
+3. Mă ocup și de familie, și de sănătate? Amândouă, doar familia, doar sănătatea sau niciuna (implicit: niciuna, nu le citesc).
 4. Ce texte ai scris cu ajutor? Nu intră în voce.
 5. De corectat: categoriile de destinatari, propuse de mine.
 
