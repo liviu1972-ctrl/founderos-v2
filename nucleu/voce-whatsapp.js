@@ -27,6 +27,7 @@ const path = require('path');
 const cifre = require('./cifre');
 const stilometrie = require('./stilometrie');
 const { curataPentruImport } = require('./invizibile');
+const VO = require('./voce-oameni');
 const { ziLocala } = require('./structura');
 
 const ZILE = 90;
@@ -200,9 +201,8 @@ function importa(personal, { fara: dati = [], fisier = fisierArhiva(personal), a
     r = mesajeleOmului(db, { fara });
     inv = inventarDin(db, { acum, fara });
   } finally { db.close(); }
-  const v = path.join(personal, '.founderos', 'voce');
-  fs.mkdirSync(v, { recursive: true });
-  fs.writeFileSync(path.join(v, '.gitignore'), '*\n');
+  const V = require('./voce');
+  const v = V.pregatesteDirVoce(personal);
   // Caracterele invizibile (din v1): mesajele și numele conversațiilor ajung la asistent marcate, nu decodate, iar
   // locul se spune omului; arhiva rămâne neatinsă.
   const invizibile = [];
@@ -227,7 +227,25 @@ function importa(personal, { fara: dati = [], fisier = fisierArhiva(personal), a
   const m = stilometrie.masoara(r.lista.map((x) => ({ text: x.text, sursa: 'whatsapp', ora: new Date(x.ts * 1000).getHours(), grup: x.conversatie, categorie: x.grup ? 'grupuri' : 'în doi' })), { nume: require('./voce').numeleOmului(personal) });
   const azi = ziLocala(acum);
   cifre.scrie(personal, { whatsapp: { ...inv, importat: { la: azi, mesaje: r.lista.length, conversatii: pe.size, scoase: r.scoase.length }, voce: m ? { la: azi, ...m } : null } }, { inlocuieste: ['whatsapp.voce'] });
-  return { mesaje: r.lista.length, conversatii: pe.size, scoase: r.scoase, negasite: r.negasite, stilometrie: m, invizibile, fisier: fCorpus };
+  // Vocea pe oameni (`nucleu/voce-oameni.js`): pentru oamenii aleși la inventar, zilele de mesaje ale omului din
+  // conversația în doi cu fiecare (un text pe zi), apoi măsurarea pe om, cu emailurile citite deja.
+  let oameni = null;
+  const alesi = VO.alesii(personal);
+  if (alesi) {
+    const texte = new Map();
+    for (const o of [...alesi.alesi, ...alesi.rezerve]) {
+      const ids = new Set((o.conversatii || []).map((c) => c.id));
+      const zile = new Map();
+      for (const x of r.lista.filter((y) => ids.has(y.conversatie))) {
+        const z = zi(x.ts);
+        zile.set(z, [...(zile.get(z) || []), x.text]);
+      }
+      texte.set(o.nume, [...zile.entries()].map(([data, t]) => ({ data, text: t.join('\n') })));
+    }
+    VO.scrieTexte(personal, 'whatsapp', texte);
+    oameni = VO.masoara(personal);
+  }
+  return { mesaje: r.lista.length, conversatii: pe.size, scoase: r.scoase, negasite: r.negasite, stilometrie: m, invizibile, oameni, fisier: fCorpus };
 }
 
-module.exports = { inventar, inventarDin, importa, mesajeleOmului, curata, fisierArhiva, felul, PRAGURI };
+module.exports = { inventar, inventarDin, importa, mesajeleOmului, curata, fisierArhiva, deschide, scoaseDeja, felul, PRAGURI };

@@ -73,8 +73,9 @@ function sectiuni(text) {
   for (const linie of curat.split(/\r?\n/)) {
     const h = /^#{2,3}\s+(.*)$/.exec(linie);
     if (h) { s.push({ titlu: fara(h[1]), randuri: [] }); continue; }
-    const r = /^\s*(?:[-*]|(\d+)[.)])\s+(?!\[[ xX]\])(.+)$/.exec(linie);
-    if (r) s[s.length - 1].randuri.push({ text: r[2].trim(), nr: r[1] ? Number(r[1]) : null });
+    const r = /^(\s*)(?:[-*]|(\d+)[.)])\s+(?!\[[ xX]\])(.+)$/.exec(linie);
+    // `sub`: un rând sub altul (indentat), ca vocea unui om sub rândul lui din „Oamenii”
+    if (r) s[s.length - 1].randuri.push({ text: r[3].trim(), nr: r[2] ? Number(r[2]) : null, sub: r[1].replace(/\t/g, '  ').length >= 2 });
   }
   return s;
 }
@@ -119,6 +120,15 @@ function oameni(personal) {
   const lista = [];
   for (const x of r) {
     const a = afirmatie(x.text);
+    // Vocea pe om, sub rândul lui: „cum îi scrii: …” (rândul comun) și „pe WhatsApp: …” / „pe email: …” (abaterea pe
+    // canal, doar când există); panoul le arată împreună, la „Cum îi scrii”.
+    const v = /^(cum ii scrii|pe whatsapp|pe email)\s*:/.exec(fara(a.text));
+    if (x.sub && v && lista.length) {
+      const o = lista[lista.length - 1];
+      const t = v[1] === 'cum ii scrii' ? a.text.slice(a.text.indexOf(':') + 1).trim() : a.text;
+      o.cum = v[1] === 'cum ii scrii' ? (o.cum ? `${t}; ${o.cum}` : t) : (o.cum ? `${o.cum}; ${t}` : t);
+      continue;
+    }
     if (/^categoriile( de destinatari)?:/.test(fara(a.text))) {
       categorii = { ...a, lista: a.text.slice(a.text.indexOf(':') + 1).split(/\s+·\s+|,\s+/).map((c) => c.trim()).filter(Boolean) };
       continue;

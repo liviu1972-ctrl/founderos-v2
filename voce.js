@@ -5,7 +5,12 @@
 //   node voce.js importa <folder cu emailuri> --adrese a@x.ro[,b@y.ro] [--categorii <fisier.json>] [--fara a@z.ro,domeniu.ro] [--fire 20]
 //        citește .eml/.txt/.md, pune local corpusul (textele lui) și firele testului (implicit două calupuri, dacă
 //        sunt destule; altfel unul); spune amprenta, parolele și caracterele invizibile găsite
-//   node voce.js plan --de-la AAAA-LL-ZZ [...]      eșantionul pe vechime, pentru citirea printr-un conector (din v1)
+//   node voce.js oameni alege --antete <fisier.json> | --folder <dir> --adrese … [--fara …] [--fara-whatsapp "…"]
+//        vocea pe oameni: cei 5–10 cărora le scrie cel mai des (zilele de contact pe 24 de luni, email și WhatsApp);
+//        `--antete`: [{ "data": "AAAA-LL-ZZ", "catre": "<antetul Către>" }], emailurile trimise, doar antetele
+//   node voce.js oameni masoara                      cifrele pe oameni din textele citite (o fac singure și importurile)
+//   node voce.js plan --de-la AAAA-LL-ZZ [...]      eșantionul pe vechime, pentru citirea printr-un conector (din v1);
+//        după `oameni alege`, și cota pe oameni (până la 20 de emailuri recente de om)
 //   node voce.js quiz pregateste [--categorie <c>]  alege 10 fire; asistentul primește doar mesajele primite
 //   node voce.js quiz construieste [--corectii <fisier.json>]   după ce asistentul a scris raspunsuri-os-N.json;
 //        corecturile, { "cuvântul greșit": "cel îndreptat" }, se aplică la fel tuturor textelor calupului
@@ -58,7 +63,20 @@ function main(argv) {
   const ia = (n) => { const i = argv.indexOf(n); return i < 0 ? null : argv.splice(i, 2)[1]; };
   const personal = personalDe(path.resolve(ia('--loc') || process.cwd()));
   const [comanda, ...rest] = argv;
-  if (comanda === 'plan') return esantion.main(rest);
+  if (comanda === 'plan') return esantion.main(rest, { oameni: require('./nucleu/voce-oameni').pentruPlan(personal) });
+  if (comanda === 'oameni') {
+    const VO = require('./nucleu/voce-oameni');
+    if (rest[0] === 'masoara') return json(VO.masoara(personal) || { eroare: 'Oamenii nu sunt aleși încă: întâi `voce.js oameni alege`.' });
+    if (rest[0] !== 'alege') throw new Error('oameni: alege [--antete <fisier.json> | --folder <dir>] --adrese … [--fara …] | masoara');
+    const lista = (n) => String(ia(n) || '').split(',').map((a) => a.trim()).filter(Boolean);
+    const fAntete = ia('--antete');
+    const folder = ia('--folder');
+    const arhiva = ia('--arhiva');
+    return json(VO.alegeInLoc(personal, {
+      antete: fAntete ? JSON.parse(fs.readFileSync(path.resolve(fAntete), 'utf8')) : null, folder: folder ? path.resolve(folder) : null,
+      adrese: lista('--adrese'), fara: lista('--fara'), faraWhatsapp: lista('--fara-whatsapp'), arhiva: arhiva ? path.resolve(arhiva) : undefined,
+    }));
+  }
   if (comanda === 'importa') {
     const adrese = String(ia('--adrese') || '').split(',').map((a) => a.trim()).filter(Boolean);
     const fCat = ia('--categorii');

@@ -14,7 +14,7 @@ Cum salută, cum încheie, cât de formal, ce lungime, ce nu face niciodată aco
 -->
 
 ## Persoanele-cheie
-Doar diferențele față de categoria lor, cu numele și rolul.
+Vocea pe om (cei 5–10 cărora le scrie cel mai des) stă în [oameni.md](oameni.md), sub rândul fiecăruia: un rând comun și, doar unde diferă, unul pe canal. Când scrii unui om de acolo, ordinea e: rândul său, apoi categoria sa, apoi vocea generală.
 
 ## Pe situații
 Cum cere, refuză, dă o veste proastă, negociază, mulțumește, revine când nu primește răspuns, își cere scuze.

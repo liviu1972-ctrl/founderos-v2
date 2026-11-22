@@ -244,12 +244,18 @@ function argumente(argv) {
   return opt;
 }
 
-function main(argv) {
+// `oameni`: cota pe oameni a vocii pe oameni (`nucleu/voce-oameni.js`, `pentruPlan`), când sunt aleși; se adaugă planului.
+function main(argv, { oameni = null } = {}) {
   const opt = argumente(argv);
   const plan = planifica(opt);
+  if (oameni && oameni.length) plan.oameni = oameni;
   if (opt.json) {
     process.stdout.write(`${JSON.stringify(plan, null, 2)}\n`);
     return;
+  }
+  if (plan.oameni) {
+    console.log(`Pe oameni (vocea pe oameni): până la ${plan.oameni[0].cota} emailuri recente ale omului către fiecare, cele mai noi întâi; doar cele în care e singurul din „Către” contează.`);
+    for (const o of plan.oameni) console.log(`  ${o.nume}${o.rezerva ? ' (rezervă)' : ''}: ${o.interogare}`);
   }
   const ce = plan.calup === 1 ? 'eșantionul de bază' : `calupul ${plan.calup} (cumulat ${plan.cumulat} din cel mult ${plan.plafon})`;
   console.log(`Eșantionul: ${plan.de_la} → ${plan.pana_la}, sămânța „${plan.samanta}”, scara ${plan.scara}, ferestre de ${plan.fereastra} zile; ${ce}: ${plan.total} texte, plus rezervele.`);

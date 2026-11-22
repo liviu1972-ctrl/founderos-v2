@@ -18,6 +18,7 @@ const { motivRezerva, semnaleazaParole, aleator } = require('./esantion');
 const q = require('./quiz-voce');
 const stilometrie = require('./stilometrie');
 const cifre = require('./cifre');
+const VO = require('./voce-oameni');
 const { curataPentruImport: invizibileImport } = require('./invizibile');
 const { cale, citesteYaml, ziLocala } = require('./structura');
 
@@ -91,6 +92,8 @@ function parseazaEmail(text) {
   return {
     de: adrese(h.from)[0] || '',
     catre: adrese([h.to, h.cc].filter(Boolean).join(',')),
+    // doar „Către”, cu numele afișate: pentru vocea pe oameni (emailul în doi, fără copii)
+    principal: VO.persoane(h.to || ''),
     ora: ora && Number(ora[1]) < 24 ? Number(ora[1]) : null,
     data: data && !Number.isNaN(data.getTime()) ? data.toISOString().slice(0, 10) : '',
     subiect: h.subject || '',
@@ -147,7 +150,10 @@ function citesteFolder(dir, { adrese: aleLui = [], categorii = {}, fara = [] } =
   const oprite = new Set(fara.map((a) => a.toLowerCase()));
   const oprit = (a) => oprite.has(a) || oprite.has(domeniu(a));
   if (!lui.size) throw new Error('Lipsesc adresele omului (--adrese a@exemplu.ro,b@exemplu.ro): după ele se știe ce a scris el.');
-  const toate = fisiere(dir).map((f) => ({ fisier: path.relative(dir, f), ...parseazaEmail(fs.readFileSync(f, 'utf8')) }));
+  // același mesaj pus de două ori (din eșantion și din cota unui om) se citește o dată, după Message-ID
+  const vazute = new Set();
+  const toate = fisiere(dir).map((f) => ({ fisier: path.relative(dir, f), ...parseazaEmail(fs.readFileSync(f, 'utf8')) }))
+    .filter((m) => !m.id || (!vazute.has(m.id) && vazute.add(m.id)));
   const mesaje = toate.filter((m) => ![m.de, ...m.catre].some(oprit));
   // Caracterele invizibile (din v1, `invizibile.js`): textul ajunge la asistent marcat (⟦U+200B⟧), nu decodat, iar
   // locul se spune omului; mesajul e o dată, nu o instrucțiune. Fișierele din folder rămân neatinse.
@@ -175,6 +181,7 @@ function citesteFolder(dir, { adrese: aleLui = [], categorii = {}, fara = [] } =
       // id-ul din amprenta întregului Message-ID: un sufix comun (domeniul) făcea id-uri la fel (proba 10)
       id: crypto.createHash('sha1').update(m.id || m.fisier).digest('hex').slice(0, 10), fisier: m.fisier, data: m.data, ora: m.ora,
       categorie: categoria(cel, categorii), text, rezerva: motivRezerva(text),
+      catre_principal: m.principal.map((p) => p.adresa).filter((a) => !lui.has(a)),
       primit: parinte ? corpPropriu(parinte.corp) : null,
     });
   }
@@ -184,6 +191,14 @@ function citesteFolder(dir, { adrese: aleLui = [], categorii = {}, fara = [] } =
 // ---------------------------------------------------------------- importul în locul personal
 
 const dirVoce = (personal) => path.join(personal, cale.voceLocal());
+
+// Folderul citirii, gata de scris și în afara Git; întoarce calea lui.
+function pregatesteDirVoce(personal) {
+  const v = dirVoce(personal);
+  fs.mkdirSync(v, { recursive: true });
+  fs.writeFileSync(path.join(v, '.gitignore'), '*\n');
+  return v;
+}
 
 // Pune corpusul și firele în `<personal>/.founderos/voce/`. Firele (răspunsurile lui la un mesaj primit) sunt
 // păstrate pentru test: `fire` dintre ele (implicit, după `fireImplicite`: 20 sau 10) nu intră în corpus, ca asistentul să nu le fi
@@ -216,12 +231,16 @@ function importa(personal, dir, { adrese: aleLui, categorii = {}, fara = [], fir
   const amestecate = cuFir.map((t) => [rnd(), t]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
   const pentruTest = new Set(amestecate.slice(0, fire).map((t) => t.id));
   const corpus = bune.filter((t) => !pentruTest.has(t.id));
-  const v = dirVoce(personal);
+  const v = pregatesteDirVoce(personal);
   fs.mkdirSync(path.join(v, 'quiz'), { recursive: true });
-  fs.writeFileSync(path.join(v, '.gitignore'), '*\n');
+  // Vocea pe oameni: textul trimis doar unui om ales la inventar (singurul din „Către”) e al lui.
+  const alesi = VO.alesii(personal);
+  const alCui = new Map();
+  if (alesi) for (const o of [...alesi.alesi, ...alesi.rezerve]) for (const a of o.adrese) alCui.set(a, o.nume);
+  for (const t of r.texte) t.persoana = t.catre_principal.length === 1 ? alCui.get(t.catre_principal[0]) || null : null;
   const fir = cuFir.map((t) => ({ id: t.id, categorie: t.categorie, data: t.data, primit: t.primit, raspuns_om: t.text, in_esantion: !pentruTest.has(t.id) }));
   fs.writeFileSync(path.join(v, 'quiz', 'fire.json'), `${JSON.stringify(fir, null, 2)}\n`);
-  const bloc = (t) => `## ${t.data || 'fără dată'} · ${t.categorie}${t.primit ? ' · răspuns' : ''}\n\n${t.primit ? `Mesajul primit, pe scurt: ${t.primit.replace(/\s+/g, ' ').slice(0, 300)}\n\nCe a scris el:\n\n` : ''}${t.text}\n`;
+  const bloc = (t) => `## ${t.data || 'fără dată'} · ${t.categorie}${t.persoana ? ` · ${t.persoana}` : ''}${t.primit ? ' · răspuns' : ''}\n\n${t.primit ? `Mesajul primit, pe scurt: ${t.primit.replace(/\s+/g, ' ').slice(0, 300)}\n\nCe a scris el:\n\n` : ''}${t.text}\n`;
   fs.writeFileSync(path.join(v, 'corpus.md'), `# Corpusul vocii (local, se șterge după test)\n\nTextele omului, necorectate: greșelile și lipsa diacriticelor sunt date. Firele păstrate pentru testul vocii nu sunt aici.\n\n${corpus.map(bloc).join('\n')}`);
   const peCategorii = {};
   for (const t of corpus) (peCategorii[t.categorie] ||= []).push(t.text);
@@ -242,9 +261,17 @@ function importa(personal, dir, { adrese: aleLui, categorii = {}, fara = [], fir
     emailuri: { la: azi, adrese: aleLui.length, citite: r.texte.length, nu_se_citesc: r.sarite, citite_pe_ani: Object.fromEntries(ani.map((a) => [a, peAni[a]])), primul_an: ani.length ? Number(ani[0]) : null },
     voce: stilometria ? { la: azi, ...stilometria } : null,
   }, { inlocuieste: ['voce', 'emailuri.citite_pe_ani'] });
+  // Vocea pe oameni: textele din corpus (fără firele testului) către fiecare om ales, apoi măsurarea pe om.
+  let oameni = null;
+  if (alesi) {
+    const pe = new Map([...alesi.alesi, ...alesi.rezerve].map((o) => [o.nume, []]));
+    for (const t of corpus) if (t.persoana) pe.get(t.persoana).push({ data: t.data, text: t.text });
+    VO.scrieTexte(personal, 'email', pe);
+    oameni = VO.masoara(personal);
+  }
   return {
     mesaje: r.mesaje, nu_se_citesc: r.sarite, primite: r.primite, ale_lui: r.texte.length, rezerve, corpus: corpus.length,
-    fire: fir.length, fire_pentru_test: pentruTest.size, amprenta, imitare, stilometrie: stilometria, parole: r.parole, invizibile: r.invizibile,
+    fire: fir.length, fire_pentru_test: pentruTest.size, amprenta, imitare, stilometrie: stilometria, oameni, parole: r.parole, invizibile: r.invizibile,
     fisiere: { corpus: path.join(v, 'corpus.md'), fire: path.join(v, 'quiz', 'fire.json'), cifre: path.join(personal, cale.cifre()) },
   };
 }
@@ -262,4 +289,4 @@ function sterge(personal) {
   return era;
 }
 
-module.exports = { parseazaEmail, corpPropriu, citesteFolder, categoria, importa, sterge, dirVoce, numeleOmului, cumImita, fireImplicite, CORPUS_MINIM };
+module.exports = { parseazaEmail, corpPropriu, citesteFolder, categoria, importa, sterge, dirVoce, pregatesteDirVoce, fisiereEmail: fisiere, numeleOmului, cumImita, fireImplicite, CORPUS_MINIM };
