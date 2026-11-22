@@ -140,7 +140,7 @@ function Leaga-Agent([string]$rolImplicit) {
     Spune '2. Pe api.slack.com/apps: „Create app”, „From a manifest”, alegi spațiul, lipești tot textul din Notepad (Ctrl+A, Ctrl+C, apoi Ctrl+V în Slack), „Next”, „Create”.'
     Spune '3. „Install to Workspace”, apoi „Allow”.'
     Spune '4. Cheia botului: „OAuth & Permissions”, „Bot User OAuth Token” (începe cu xoxb-).'
-    Spune '5. Cheia aplicației: „Basic Information”, „App-Level Tokens”, „Generate”, cu permisiunea connections:write (începe cu xapp-).'
+    Spune '5. Cheia aplicației: „Basic Information”, cobori la „App-Level Tokens”, apeși „Generate Token and Scopes”. La „Token Name” scrii „usa”; apeși „Add Scope” și alegi connections:write; apeși „Generate”. Cheia care apare începe cu xapp-: apeși „Copy”, apoi „Done”. „Token rotation” îl lași oprit.'
     Spune '6. Te uiți la „Socket Mode”: „Enable Socket Mode” e pornit, iar în tabel, la „Interactivity & Shortcuts” și la „Event subscriptions”, scrie „Yes”. Manifestul le pornește singur; dacă la „Interactivity & Shortcuts” scrie „No”, intri pe el, îl pornești și apeși „Save Changes” (altfel butoanele de pe carduri nu merg).'
     Spune 'Cheile nu le scrii în chat și nu le trimiți nimănui.'
     Spune ''
