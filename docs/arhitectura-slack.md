@@ -145,7 +145,7 @@ Aceeași regulă pentru amândouă felurile: pe card scrie exact ce se face, con
 
 Puține mesaje, fiecare cu ceva de făcut. Ușa nu are o evidență a ei: recitește locurile omului prin contractul interfețelor (§13), ca o pagină, și îi anunță ce e nou pentru el. Anunțurile nu folosesc modelul.
 
-- În spațiul personal: rezultatul proceselor asistentei (dimineața, seara) și operațiile pregătite, ca carduri.
+- În spațiul personal: operațiile pregătite, ca carduri, și mesajele către om (22 nov., specificația §10, „Canalele către om”): rezultatul proceselor asistentei (dimineața, seara) și ce îi scrie ea, puse de program într-o coadă fără destinatar, pe care ușa o golește în conversația omului cu asistenta. Ușa nu mai anunță singură rezultatele din instantaneu.
 - În spațiul organizației, în conversația omului cu ușa lui: taskul blocat al unei rulări autonome, la titular, cu ce a rămas; un task primit de la altcineva (și de la asistentul cuiva); o observație, la responsabilul ei.
 - Omul fără ușă primește aceleași anunțuri de la ușa administratorului agenților.
 

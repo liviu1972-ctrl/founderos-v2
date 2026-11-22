@@ -614,6 +614,16 @@ Arhitectura: [arhitectura-slack.md](arhitectura-slack.md). Nu se construiește p
 - [ ] 👤 4. Prima pornire după logare, cu aplicația Claude închisă: repornești calculatorul, nu deschizi aplicația, îi scrii lui Janice din Slack; spui dacă a răspuns și dacă a avut emailul
 - [ ] 👤 5. Spațiul Yobi (nivelul 2): pașii 1–5 din aceeași `instalare.md`, la fiecare om cu founderOS; la tine, cu `--admin-agenti`
 
+### Mesajele asistentului către om (22 nov.; §19, 75 și 76)
+
+- [x] Construit (raportul 62a): `anunta.js`, `nucleu/catre-om.js`, paza pe destinatar a emailului (`adaptoare/claude/paza-email.js`, al patrulea hook), canalele alese ca listă în `setari.yaml`, rezultatul proceselor personale trimis de ceas; Slack 0.2.0 și WhatsApp 1.2.1 cu piesa `catre_om`, publicate în clonă, fără push. Pe fictiv, cu `claude -p` pe haiku: rularea de dimineață, rezultatul pe Slack (coadă) și WhatsApp (simulat), o singură dată; un mesaj din sesiune; emailul către om trecut și cel către altă adresă refuzat, și fără om, și cu omul de față (Gmail de probă)
+- [ ] 👤 1. Programul la zi, după ce arhitectul îți spune că e publicat: în Terminal, `git -C C:\founderos\program pull`, apoi `node C:\founderos\program\instaleaza.js` (aduce îndrumarea nouă a asistentului, `catre-om.md`)
+- [ ] 👤 2. WhatsApp la zi: `node C:\founderos\program\conector.js instaleaza whatsapp` (versiunea 1.2.1 vine cu programul)
+- [ ] 👤 3. Slack la zi, după pasul 1 de la Slack (locul pachetelor la loc, cu tagul `slack-0.2.0`): `node C:\founderos\program\conector.js instaleaza slack`, apoi `node C:\founderos\program\conector.js usa opreste slack` și `node C:\founderos\program\conector.js usa porneste slack`
+- [ ] 👤 4. În chat, în locul personal: „Janice, adresele mele de email sunt <adresele tale>; scrie-mi pe Slack, pe WhatsApp și pe email.” Trece dacă îți răspunde cu ce a scris (`anunta.js --adrese` și `--canal slack,whatsapp,email`)
+- [ ] 👤 5. În același chat: „Janice, trimite-mi pe canale un mesaj de probă.” Trece dacă mesajul ajunge o dată în Slack (conversația cu Janice), o dată în WhatsApp (conversația cu tine, cu „Janice:” în față) și o dată pe email, fără să-ți ceară acordul
+- [ ] 👤 6. Mâine, după rularea de dimineață: rezumatul ajunge o singură dată pe fiecare dintre cele trei canale; spune-mi dacă vreunul lipsește sau a venit de două ori
+
 ## F7. Mai mulți oameni și încheierea
 
 - [x] Ghidul scurt de instalare pentru un om nou (12 nov., [om-nou.md](om-nou.md); vezi lista 1)
