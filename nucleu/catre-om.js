@@ -14,7 +14,8 @@
 //  - **emailul**, prin conectorul Gmail al contului: programul nu-l poate chema fără model, deci îl trimite asistentul,
 //    cu unealta Gmail, la adresa omului dată de program. Paza pe destinatar e hook-ul `adaptoare/claude/paza-email.js`:
 //    o trimitere ale cărei adrese sunt toate ale omului trece fără acord; oricare alta, într-o rulare autonomă, e refuzată.
-//    Adresele omului stau în `membri.yaml` al locului personal (`email:`), scrise cu `anunta.js --adrese`.
+//    Adresele omului stau în `membri.yaml` al locului personal (`email:`), scrise cu `destinatari.js eu --email …`, care
+//    cere acordul omului în fereastra aplicației (§11, „Destinatarii omului”).
 //
 // Rezultatul proceselor asistentului (dimineața, seara) ia același drum: ceasul îl trimite la încheierea rulării, pe
 // canalele programului, o singură dată pe canal (cheia rulării, în profilul omului); pe email îl trimite asistentul, la
@@ -50,7 +51,8 @@ function adreseOm(personal) {
   const v = m ? m.email : null;
   return [...new Set((Array.isArray(v) ? v : v ? String(v).split(',') : []).map((x) => String(x).trim().toLowerCase()).filter((x) => ADRESA.test(x)))];
 }
-// Scrie adresele omului în `membri.yaml` (rândul `email:` al omului), confirmate de el (onboardingul, R0).
+// Scrie adresele omului în `membri.yaml` (rândul `email:` al omului), confirmate de el (onboardingul, R0). O cheamă
+// doar `destinatari.js eu`, care stă la „întreabă”: omul apasă în fereastra aplicației.
 function scrieAdrese(personal, lista) {
   const adrese = [...new Set((Array.isArray(lista) ? lista : String(lista || '').split(',')).map((x) => String(x).trim().toLowerCase()).filter(Boolean))];
   if (!adrese.length || !adrese.every((x) => ADRESA.test(x))) throw eroare('validare', 'Adresele omului: una sau mai multe adrese de email, despărțite prin virgulă.', 'adrese');
@@ -93,7 +95,7 @@ function emailul(personal, { config } = {}) {
   const pachete = C.toate(personal).filter((p) => p.forma === 'cont' && (p.actiuni['trimite-email'] || []).length);
   const conectat = pachete.find((p) => C.conectat(p, config || C.configClaude())) || null;
   const adrese = adreseOm(personal);
-  return { gata: Boolean(conectat && adrese.length), conector: conectat, adrese, lipsa: !conectat ? 'conectorul Gmail nu e conectat' : !adrese.length ? 'adresele de email ale omului nu sunt spuse (anunta.js --adrese)' : null };
+  return { gata: Boolean(conectat && adrese.length), conector: conectat, adrese, lipsa: !conectat ? 'conectorul Gmail nu e conectat' : !adrese.length ? 'adresele de email ale omului nu sunt spuse (destinatari.js eu --email)' : null };
 }
 
 // Canalele pe care pleacă un mesaj acum: cele alese de om în `setari.yaml` (`canal_catre_om`), care sunt instalate;

@@ -3,7 +3,8 @@
 // care îl interesează: „Instalarea” (cât nivelul are pași rămași), „Activitatea mea” adunată din organizațiile lui,
 // doar de citit, asistentul („<Personaj>, asistenta ta”, cu ce face singură), calendarul (din rezultatul de dimineață)
 // și „Organizațiile mele”. Pagina agentului e aceeași pentru orice agent (§13): aici o primește asistentul.
-// Nu ține date: citește instantaneul locului personal și `GET /server/activitate`; scrie prin operațiile contractului
+// Nu ține date: citește instantaneul locului personal, `GET /server/activitate` și `GET /server/destinatari` (cui scrie
+// asistentul fără acord, 22 nov., §11); scrie prin operațiile contractului
 // (un task legat de proiectul unei organizații se scrie acolo, prin serverul ei: `POST /server/task-organizatie`).
 (function (radacina) {
   'use strict';
@@ -65,6 +66,22 @@
       }).catch(() => { pg.cerut = false; });
     }
     setInterval(() => { if (!document.hidden && stare.inst && stare.inst.loc.fel === 'personal') activitatea(true); }, 60000);
+    // Destinatarii omului (22 nov., §11; `GET /server/destinatari`, în afara contractului): cui scrie asistentul fără acord
+    // și ce a plecat așa în ultimele 30 de zile. Se cere ca activitatea: la un instantaneu nou, cel mult o dată pe minut.
+    const dg = { date: null, pentru: null, la: 0, cerut: false };
+    function destinatarii() {
+      if (stare.inst.loc.fel !== 'personal' || dg.cerut || (dg.pentru === stare.inst.la && Date.now() - dg.la < 60000)) return dg.date;
+      dg.cerut = true;
+      cere('GET', '/server/destinatari').then((r) => {
+        dg.cerut = false;
+        if (!r.json || r.json.eroare) return;
+        const schimbat = JSON.stringify(r.json) !== JSON.stringify(dg.date);
+        dg.date = r.json; dg.pentru = stare.inst.la; dg.la = Date.now();
+        if (schimbat && !stare.ciorna) A.randeaza();
+      }).catch(() => { dg.cerut = false; });
+      return dg.date;
+    }
+    const trimiseAzi = (d) => ((d && d.trimise) || []).filter((x) => L.ziLocala(x.la) === azi());
     const locuri = () => ((pg.act && pg.act.locuri) || []).filter((x) => !x.eroare);
     const aici = () => locuri().find((x) => x.curent) || null;
     // Celelalte locuri ale omului dau rânduri în „Activitatea mea”; la organizații nu se numără atelierul
@@ -326,6 +343,8 @@
       const v = vorbe(a.personaj);
       const procese = proceseAuto();
       const citesteDoar = procese.length && procese.every((p) => idx().copii(p.cheie, ['activitate']).every((x) => x.campuri.citesteDinAfara));
+      // un rând liniștit, doar când azi a plecat ceva fără acord (destinatarii la „permite”); detaliile, pe pagina ei
+      const n = trimiseAzi(destinatarii()).length;
       return [
         h('div', { clasa: 'cap-agent-placa' }, avatarAgent(a.personaj, true),
           h('div', {}, h('b', { text: `${a.personaj}, ${v.asistent}` }), ' ', eticheta(), h('span', { clasa: 'sub', text: `Ce face ${v.singur}, pentru tine` })),
@@ -333,8 +352,10 @@
         sprePanou(),
         operatiiDeAprobat(a),
         procese.length ? h('ul', { clasa: 'randuri' }, procese.map((p) => randProcesAuto(p, a))) : h('p', { clasa: 'gol' }, ic('bot'), h('b', { text: `${a.personaj} nu face încă nimic ${v.singur}.` }), `Alegi ce face vorbind cu ${v.ea} în chat.`),
+        n ? h('p', { clasa: 'linie-linistita' }, ic('send'), h('span', {}, `A scris azi fără acord: ${n === 1 ? 'un mesaj' : `${n} mesaje`}. `, h('a', { href: `#/agent/${ROL_ASISTENT}`, text: 'Ce și cui' }))) : null,
         h('p', { clasa: 'linie-linistita' }, ic('message-circle'), h('span', {},
-          citesteDoar ? `${a.personaj} doar citește: nu trimite nimic nimănui. ` : '', `Ce face ${v.singur} schimbi vorbind cu ${v.ea} în chat: `, h('q', { text: 'mută rezumatul de seară la 21:00' }), '.')),
+          // pe ceas; în chat poate scrie fără acord celor puși de om la „permite” (rândul de mai sus, când a scris azi)
+          citesteDoar ? `Pe ceas, ${a.personaj} doar citește: nu trimite nimic nimănui. ` : '', `Ce face ${v.singur} schimbi vorbind cu ${v.ea} în chat: `, h('q', { text: 'mută rezumatul de seară la 21:00' }), '.')),
       ];
     }
     // 2.10.0 (contractul 1.11; §10, §11; S84): operațiile pregătite de conectorii omului (un răspuns pe WhatsApp), ca pe
@@ -505,12 +526,17 @@
     function ceAreVoie(r, v) {
       const m = r.campuri.mandat;
       const lista = (l) => (l.length ? l.map((x) => VORBE_MANDAT[x] || x.replace(/-/g, ' ')).join(', ') : '—');
+      // la asistent (§11, „Destinatarii omului”): cui scrie fără acord, din lista omului, și la cerere ce a plecat așa
+      const d = r.id === ROL_ASISTENT ? destinatarii() : null;
       return LC.rand({ cheie: 'ce-are-voie', titlu: 'Ce are voie', iconita: 'shield-check', rezumat: `ce face ${v.singur} și ce doar cu acordul ${/^personal-/.test(r.id) ? 'tău' : 'omului'}`,
-        corp: () => h('dl', { clasa: 'io' },
+        corp: () => [h('dl', { clasa: 'io' },
           h('dt', { text: `Face ${v.singur}` }), h('dd', { text: lista(m.faceSingur) }),
           h('dt', { text: 'Doar cu acordul omului' }), h('dd', { text: lista(m.intreabaOmul) }),
           h('dt', { text: 'Nu face' }), h('dd', { text: lista(m.nuFace) }),
-          h('dt', { text: 'Unelte legate' }), h('dd', { text: uneltele(r) })) });
+          d ? [h('dt', { text: 'Scrie fără acord' }), h('dd', { text: d.permite.length ? d.permite.map((x) => x.nume).join(', ') : 'nimănui în afară de tine' })] : null,
+          h('dt', { text: 'Unelte legate' }), h('dd', { text: uneltele(r) })),
+        d && d.trimise.length ? h('details', { clasa: 'lacerere' }, h('summary', { text: `Ce a trimis fără acord · ${d.trimise.length === 1 ? 'un mesaj' : `${d.trimise.length} mesaje`} în 30 de zile` }),
+          h('ul', { clasa: 'titluri' }, d.trimise.map((x) => h('li', {}, h('span', { text: `${x.cui.join(', ')}${x.despre ? `: ${x.despre}` : ''}` }), h('span', { clasa: 'cand-mic', text: `${L.ziRelativa(x.la)}, ${ora(x.la)} · ${x.canal === 'whatsapp' ? 'WhatsApp' : 'email'}` }))))) : null] });
     }
     const dolari = (n) => `${Number(n).toFixed(2).replace('.', ',')} $`;
     function catCosta(r, v) {

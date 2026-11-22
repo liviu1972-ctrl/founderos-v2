@@ -1,8 +1,8 @@
 # Drepturile omului (§7): ce pot face rolurile și sesiunile sale, pe acțiuni din harta programului
 # (adaptoare/claude/actiuni.js). permite: doar text, ce e normal să treacă (după modul sesiunii); intreaba: cu acordul din fereastra aplicației; refuza: deloc.
-# Modelul pentru un om nou, mai prudent: trimiterea pe email, partajarea și ștergerea sunt refuzate, iar trimiterea pe
-# WhatsApp cere acordul de fiecare dată. Acțiunile unui conector instalat pe care lista nu le numește cer acordul, afară
-# de citiri. Adminul îl poate schimba.
+# Modelul pentru un om nou, mai prudent: trimiterea pe email și pe WhatsApp cere acordul de fiecare dată, partajarea și
+# ștergerea sunt refuzate. Acțiunile unui conector instalat pe care lista nu le numește cer acordul, afară de citiri.
+# Cui îi scrie asistentul fără acord, cu acord sau niciodată se spune pe destinatari, în destinatari.yaml (§11). Adminul îl poate schimba.
 permite: [citeste-email, organizeaza-email, scrie-ciorne, citeste-calendar, citeste-drive, scrie-drive, citeste-whatsapp, pregateste-whatsapp]
-intreaba: [scrie-calendar, trimite-whatsapp]
-refuza: [trimite-email, partajeaza, sterge, sterge-definitiv]
+intreaba: [scrie-calendar, trimite-whatsapp, trimite-email]
+refuza: [partajeaza, sterge, sterge-definitiv]

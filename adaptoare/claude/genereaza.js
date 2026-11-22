@@ -27,10 +27,11 @@ const programRelativ = (loc) => relativ(loc, path.join(radacina(loc), 'program')
 const comanda = (loc, fel) => ({ hooks: [{ type: 'command', command: `node "$CLAUDE_PROJECT_DIR/${programRelativ(loc)}/adaptoare/claude/hook.js" ${fel}` }] });
 // Frâna ceasului (§8, §18), un script mic care lasă să treacă pe loc orice alt mesaj.
 const frana = (loc) => ({ hooks: [{ type: 'command', timeout: 10, command: `node "$CLAUDE_PROJECT_DIR/${programRelativ(loc)}/adaptoare/claude/frana.js"` }] });
-// Paza pe destinatar a emailului (22 nov., §11): pe uneltele de trimitere ale conectorilor de cont, oricum s-ar numi
-// serverul (în aplicație, numele lui se schimbă la o reconectare). O eroare a hook-ului blochează (`onFailure`).
+// Paza pe destinatar (22 nov., §11): pe uneltele de trimitere pe email ale conectorilor de cont, oricum s-ar numi
+// serverul (în aplicație, numele lui se schimbă la o reconectare), și pe execuția unei operații WhatsApp pregătite
+// („Destinatarii omului”). O eroare a hook-ului blochează (`onFailure`).
 const pazaEmail = (loc) => ({ matcher: `^mcp__.*__(${PAZITE.join('|')})$`, hooks: [{ type: 'command', timeout: 10, onFailure: 'block', command: `node "$CLAUDE_PROJECT_DIR/${programRelativ(loc)}/adaptoare/claude/paza-email.js"` }] });
-const PAZITE = require('./paza-email').unelte(conectori.alProgramului());
+const PAZITE = [...require('./paza-email').unelte(conectori.alProgramului()), 'execute_operation'];
 // Profilul Claude al omului; în teste, altul.
 const dirUtilizator = () => process.env.FOUNDEROS_CLAUDE_HOME || path.join(os.homedir(), '.claude');
 
@@ -41,8 +42,8 @@ const dirUtilizator = () => process.env.FOUNDEROS_CLAUDE_HOME || path.join(os.ho
 // „Permite” rămâne text pentru om: ce nu e la „întreabă” sau „refuză” trece după modul sesiunii.
 // Uneltele de trimitere pe email ale conectorilor de cont nu primesc reguli: o regulă `ask` sau `deny` ar trece peste
 // „allow” al pazei pe destinatar (emailul către om), deci regula omului pentru ele o aplică hook-ul `paza-email.js`.
-function reguli(drepturi, pachete) {
-  const r = actiuni.reguli(drepturi, pachete);
+function reguli(drepturi, pachete, o = {}) {
+  const r = actiuni.reguli(drepturi, pachete, o);
   return { allow: [], ask: r.ask, deny: r.deny };
 }
 
@@ -252,7 +253,10 @@ function genereaza(loc) {
   const directoare = path.resolve(personal) !== path.resolve(loc) && fs.existsSync(path.join(personal, 'loc.yaml')) ? [unix(personal)] : [];
   // în locul personal, mesajul asistentului către om (§11) trece fără fereastră: nu e acțiune externă
   const allow = date.fel === 'personal' ? [...CITIRI, ...['Bash', 'PowerShell'].map((s) => `${s}(node "${PROGRAM}/anunta.js":*)`)] : CITIRI;
-  scrieSetariOm(loc, { ...reguli(citesteDrepturi(personal), conectori.toate(personal)), allow }, directoare);
+  const r = reguli(citesteDrepturi(personal), conectori.toate(personal), { whatsappPermis: actiuni.whatsappPermis(personal) });
+  // destinatarii omului (22 nov., §11): comanda care îi schimbă și, ca plasă, fișierele lui cer acordul, în orice loc
+  const plasa = [...actiuni.comenziOm({ personal: date.fel === 'personal' }), ...(fs.existsSync(path.join(personal, 'loc.yaml')) ? actiuni.fisiereOm(personal) : [])];
+  scrieSetariOm(loc, { ...r, ask: [...r.ask, ...plasa], allow }, directoare);
   scrieDacaDifera(path.join(loc, 'CLAUDE.md'), textClaude(date, loc));
   return roluri;
 }

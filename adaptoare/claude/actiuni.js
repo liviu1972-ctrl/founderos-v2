@@ -13,15 +13,25 @@ const C = require('../../nucleu/conectori');
 // Uneltele de trimitere pe email ale conectorilor de cont (`trimite-email`, cu numele generic) nu primesc reguli: le
 // păzește hook-ul `paza-email.js` (22 nov., §11), care lasă emailul către om fără acord și aplică regula omului pentru
 // restul. O regulă `ask` sau `deny` ar trece peste el (documentația Claude Code: regulile bat „allow” al unui hook).
-const pazite = (pachete) => new Set(C.reguli({ intreaba: [], refuza: ['trimite-email'] }, pachete.filter((p) => p.forma === 'cont')).deny);
-function reguli(drepturi, pachete = C.alProgramului()) {
+// La fel execuția unei operații WhatsApp pregătite (`trimite-whatsapp` a conectorilor proprii, cu numele întreg), dar
+// doar când omul are cel puțin un destinatar de WhatsApp la „permite” (`whatsappPermis`, 22 nov., §11, „Destinatarii
+// omului”). Altfel regula din setări rămâne, ca până atunci: o sesiune deschisă înaintea aducerii la zi are matcherul
+// vechi al pazei (fără `execute_operation`), iar regula `ask` din setări e cea probată cu fereastra adevărată.
+const pazite = (pachete, { whatsappPermis = false } = {}) => new Set([
+  ...C.reguli({ intreaba: [], refuza: ['trimite-email'] }, pachete.filter((p) => p.forma === 'cont')).deny,
+  ...(whatsappPermis ? C.reguli({ intreaba: [], refuza: ['trimite-whatsapp'] }, pachete.filter((p) => p.forma === 'propriu')).deny : []),
+]);
+function reguli(drepturi, pachete = C.alProgramului(), o = {}) {
   const r = C.reguli({ permite: drepturi.permite || [], intreaba: drepturi.intreaba || [], refuza: drepturi.refuza || [] }, pachete);
-  const p = pazite(pachete);
+  const p = pazite(pachete, o);
   return { ask: r.ask.filter((u) => !p.has(u)), deny: r.deny.filter((u) => !p.has(u)) };
 }
 
 // Ce refuză omul, pentru o rulare fără om (`--disallowedTools`, §8): aceleași nume ca în aplicație, fără cele păzite.
-const refuzate = (actiuni, pachete = C.alProgramului()) => { const p = pazite(pachete); return C.reguli({ intreaba: [], refuza: actiuni || [] }, pachete).deny.filter((u) => !p.has(u)); };
+const refuzate = (actiuni, pachete = C.alProgramului(), o = {}) => { const p = pazite(pachete, o); return C.reguli({ intreaba: [], refuza: actiuni || [] }, pachete).deny.filter((u) => !p.has(u)); };
+
+// Semnul pentru cele de mai sus: lista omului are un destinatar de WhatsApp la „permite”.
+const whatsappPermis = (personal) => { try { return require('../../nucleu/destinatari').citeste(personal).some((x) => x.regula === 'permite' && x.whatsapp.length > 0); } catch { return false; } };
 
 // O rulare autonomă, pornită de ceas (§8), merge în `dontAsk`: trece doar ce e numit aici, restul e refuzat pe loc.
 // Uneltele de fișiere sunt ale platformei; uneltele conectorilor intră cu numele întreg din `claude -p`
@@ -67,4 +77,20 @@ function pentruRulare(unelte, program, { rol = null, caz = null, pachete = C.alP
   return [...new Set(lista)];
 }
 
-module.exports = { reguli, refuzate, pentruRulare, ALE_PROGRAMULUI };
+// Fișierele omului care hotărăsc cui scrie asistentul (22 nov., §11, „Destinatarii omului”): lista destinatarilor,
+// drepturile și adresele lui. Plasă, nu zid: în sesiune, `Edit` pe ele cere acordul omului (regula `ask` acoperă și
+// `Write`, raportul 54a); într-o rulare autonomă, în locul personal, sunt refuzate. Calea e a acestui calculator,
+// întreagă (`//c/…`), ca regula să țină din orice loc al omului.
+const FISIERE_OM = ['destinatari.yaml', 'drepturi.yaml', 'membri.yaml'];
+const absolut = (p) => `//${String(p).replace(/\\/g, '/').replace(/^([A-Za-z]):/, (_, l) => l.toLowerCase()).replace(/^\/+/, '')}`;
+const fisiereOm = (personal) => FISIERE_OM.map((f) => `Edit(${absolut(personal)}/${f})`);
+// Shell-ul (Bash și PowerShell), la „întreabă”: orice comandă care pomenește `destinatari.js`, `destinatari.yaml` sau
+// `drepturi.yaml`, oricum ar fi scrisă (cu sau fără ghilimele, cu `cd` înainte, cu `node -e`), fiindcă `*` merge oriunde
+// în regulă și regulile `ask` se potrivesc pe orice parte a unei comenzi compuse (documentația Claude Code,
+// „permissions”). `membri.yaml` doar în locul personal: într-o organizație e fișierul ei, de lucru obișnuit. Plasă, nu
+// zid: prinde numele, nu orice ocoliș (o cale construită din bucăți, un script scris întâi într-un fișier).
+const NUME_SHELL = ['destinatari.js', 'destinatari.yaml', 'drepturi.yaml'];
+const comenziOm = ({ personal = false } = {}) => [...NUME_SHELL, ...(personal ? ['membri.yaml'] : [])]
+  .flatMap((n) => ['Bash', 'PowerShell'].map((s) => `${s}(*${n}*)`));
+
+module.exports = { reguli, refuzate, pentruRulare, fisiereOm, comenziOm, whatsappPermis, FISIERE_OM, ALE_PROGRAMULUI };

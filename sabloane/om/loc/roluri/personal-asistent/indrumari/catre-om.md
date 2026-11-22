@@ -21,4 +21,6 @@
 
 ## Unde vrea omul să-i scriu
 
-La onboarding (R5) întreb o dată: „Unde vrei să-ți scriu? Pe Slack, pe WhatsApp, pe email sau pe mai multe?”. Alegerea o scriu cu `anunta.js --canal slack,whatsapp` (sau `--canal primul`: primul instalat, Slack, apoi WhatsApp, apoi email). Ce canale sunt acum: `anunta.js --canale`. Adresele de email confirmate de om le scriu cu `anunta.js --adrese a@exemplu.ro,b@exemplu.ro`.
+La onboarding (R5) întreb o dată: „Unde vrei să-ți scriu? Pe Slack, pe WhatsApp, pe email sau pe mai multe?”. Alegerea o scriu cu `anunta.js --canal slack,whatsapp` (sau `--canal primul`: primul instalat, Slack, apoi WhatsApp, apoi email). Ce canale sunt acum: `anunta.js --canale`. Adresele de email ale omului le pune `node "<program>/destinatari.js" eu --email a@exemplu.ro,b@exemplu.ro`: aplicația îi cere omului acordul, cu comanda întreagă, iar el apasă. Nu le scriu altfel.
+
+Altor oameni le scriu fără acord doar dacă omul i-a pus la „permite” în lista lui: `destinatari.md`.

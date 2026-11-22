@@ -22,6 +22,8 @@
 //   POST /server/propunere/<id>/(pastreaza|renunta|trimite)   „Păstrează” (admin), „Renunță”, „Trimite ca observație”
 //   POST /server/bagheta                   o propunere de text: „mai clar”, „pașii din text”, „gata când” (v1)
 //   POST /server/sincronizare              aduce și trimite, fără să salveze lucrul altor sesiuni
+//   GET  /server/destinatari               destinatarii omului pe reguli și trimiterile fără acord din 30 de zile, doar în
+//                                          locul personal, în afara contractului (22 nov., §11)
 //   GET  /server/activitate                activitatea mea peste toate locurile omului, doar citire (pachetul 19);
 //                                          din 1.8, cu rândurile Paginii omului, nivelul și adresa fiecărui loc
 //   POST /server/task-organizatie          { loc, titlu, proiect, ziLucru?, durataMin? }: taskul personal legat de
@@ -186,6 +188,13 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
     if (req.method === 'GET' && p === '/server/profil') {
       if (require('./structura').felulLocului(loc) !== 'personal') return trimite(res, 404, eroare('inexistent', 'Panoul de onboarding e al locului personal.'));
       try { return trimite(res, 200, require('./profil').panou(loc)); } catch (e) { return trimite(res, 503, eroare('indisponibil', `Profilul nu s-a putut citi: ${e.message}`)); }
+    }
+    // Destinatarii omului (22 nov., §11, §13), în afara contractului, ca `atelier` în `GET /server/activitate`: lista lui
+    // pe reguli și ce a plecat fără acord în ultimele 30 de zile (jurnalul pazei). Doar în locul personal; doar citire.
+    if (req.method === 'GET' && p === '/server/destinatari') {
+      if (require('./structura').felulLocului(loc) !== 'personal') return trimite(res, 404, eroare('inexistent', 'Destinatarii sunt ai locului personal.'));
+      const D = require('./destinatari');
+      try { return trimite(res, 200, { ...D.peReguli(D.citeste(loc)), trimise: D.trimiterile(process.env, { zile: 30 }) }); } catch (e) { return trimite(res, 503, eroare('indisponibil', `Destinatarii nu s-au putut citi: ${e.message}`)); }
     }
     // 1.10: afișarea (tema, mărimea textului, rândurile), pe calculator, aceeași în toate locurile și interfețele lui;
     // citirea și scrierea, cu aceleași apărări ca operațiile (cheia, originea)

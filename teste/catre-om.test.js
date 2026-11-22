@@ -76,7 +76,7 @@ test('canalele: în ordinea Slack, WhatsApp, email; emailul doar cu Gmail conect
     assert.deepStrictEqual([x.canale.map((y) => y.id), x.lipsa], [['whatsapp', 'email'], ['instagram']]);
   });
   const b = om({ canale: ['whatsapp'], gmail: true });
-  cu(b.env, () => assert.deepStrictEqual([O.canale(b.personal).map((x) => x.id), O.emailul(b.personal).lipsa], [['whatsapp'], 'adresele de email ale omului nu sunt spuse (anunta.js --adrese)']));
+  cu(b.env, () => assert.deepStrictEqual([O.canale(b.personal).map((x) => x.id), O.emailul(b.personal).lipsa], [['whatsapp'], 'adresele de email ale omului nu sunt spuse (destinatari.js eu --email)']));
   const c = om({ adrese: 'ela@exemplu.ro' });
   cu(c.env, () => assert.deepStrictEqual([O.canale(c.personal), O.emailul(c.personal).lipsa], [[], 'conectorul Gmail nu e conectat']));
 });

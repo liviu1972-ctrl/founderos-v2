@@ -72,6 +72,9 @@ function locNou({ cale, nume, fel = 'organizatie', om, numeOm, asistent, voce })
   nume = aplicaSablon(loc, { nume, fel, om, numeOm });
   if (fel === 'personal') {
     fs.copyFileSync(DREPTURI, path.join(loc, 'drepturi.yaml'));
+    // destinatarii omului (§11): antetul explicat și lista goală; o schimbă omul, cu destinatari.js
+    const D = require('./nucleu/destinatari');
+    fs.writeFileSync(path.join(loc, D.FISIER), D.text([]));
     // personajul și numele ajung între ghilimele în fișă: ghilimelele drepte și rândurile noi l-ar strica
     const curat = (s) => String(s).replace(/["\r\n]/g, ' ').replace(/\s+/g, ' ').trim();
     // vocea e text liber scris de om: pe lângă ghilimele, scoatem și bara inversă, care în YAML între ghilimele e scăpare

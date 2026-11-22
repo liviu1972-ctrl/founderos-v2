@@ -158,7 +158,27 @@ function verifica(loc, { luna, om, programul = [], program = '', personal = locP
     fise_si_reguli: schimbari.map((x) => ({ ...x, fisiere: x.fisiere.filter((f) => /\/fisa\.md$|^reguli\.md$|^membri\.yaml$/.test(f.fisier)) })).filter((x) => x.fisiere.length),
     roluri: rolurile(loc),
     catre_om: canaleCatreOm(personal, config),
+    destinatari: destinatariiOmului(personal, luna),
   };
+}
+
+// Destinatarii omului (22 nov., §11): cui îi scrie asistentul fără acord și cine a schimbat lista în lună (Git-ul locului
+// personal), lângă membri.yaml. Inventar, nu găsire: lista o schimbă omul, cu acordul din fereastra aplicației.
+function destinatariiOmului(personal, luna) {
+  const gol = { permite: [], refuza: [], schimbari: [] };
+  if (!personal || !fs.existsSync(path.join(personal, 'loc.yaml'))) return gol;
+  try {
+    const D = require('./destinatari');
+    const l = D.citeste(personal);
+    let schimbari = [];
+    if (/^\d{4}-\d{2}$/.test(String(luna || '')) && fs.existsSync(path.join(personal, '.git'))) {
+      const [an, ll] = luna.split('-').map(Number);
+      const urm = ll === 12 ? `${an + 1}-01` : `${an}-${String(ll + 1).padStart(2, '0')}`;
+      const out = require('child_process').execFileSync('git', ['-c', 'core.quotepath=false', 'log', `--since=${luna}-01T00:00:00`, `--until=${urm}-01T00:00:00`, '--format=%aI%x09%an%x09%s', '--', D.FISIER], { cwd: personal, encoding: 'utf8', windowsHide: true });
+      schimbari = out.split('\n').filter(Boolean).map((x) => { const [la, cine, ...s] = x.split('\t'); return { la, cine, subiect: s.join('\t') }; }).reverse();
+    }
+    return { permite: l.filter((x) => x.regula === 'permite').map((x) => x.nume), refuza: l.filter((x) => x.regula === 'refuza').map((x) => x.nume), schimbari };
+  } catch { return gol; }
 }
 
 // Canalele către om (22 nov., §11): pe ce ajunge asistentul la omul lui fără acord. Nu sunt „unelte care trimit în
@@ -214,6 +234,9 @@ function text(v, numeLoc = '') {
   o.push(`Adminii: ${v.admini.join(', ') || 'niciunul'}; administratorul agenților: ${v.admin_agenti || 'nespus'}.`);
   for (const r of v.roluri) o.push(`- ${r.id} · titular ${r.titular || 'niciunul'}${r.pregatit ? ' · pregătit, nepornit' : ''} · ${r.autonome} activități autonome`);
   if (v.fise_si_reguli.length) o.push('', 'Schimbate în lună:', ...v.fise_si_reguli.map((x) => `- ${x.la.slice(0, 10)} · ${x.cine} · ${raport.elemente(x.fisiere)}`));
+  const de = v.destinatari || { permite: [], refuza: [], schimbari: [] };
+  o.push('', `Destinatarii omului (destinatari.yaml): asistentul scrie fără acord ${de.permite.length ? `omului și acestora: ${de.permite.join(', ')}` : 'doar omului însuși'}${de.refuza.length ? `; niciodată: ${de.refuza.join(', ')}` : ''}.`);
+  if (de.schimbari.length) o.push('Lista, schimbată în lună:', ...de.schimbari.map((x) => `- ${String(x.la).slice(0, 10)} · ${x.cine} · ${x.subiect}`));
   return `${o.join('\n')}\n`;
 }
 
@@ -222,4 +245,4 @@ const rezumat = (v) => {
   return `${v.luna}: ${g.length ? `${g.length} găsiri (${[...new Set(g.map((x) => x.fel))].join(', ')})` : 'nicio găsire'}; ${v.procese.length} procese automate, ${v.conectori.conectati.length} conectori conectați, ${v.model.schimbari.length} schimbări de model`;
 };
 
-module.exports = { verifica, gasiri, text, rezumat, secrete, ceLasa, permise, setariUtilizator, cheiPersonale, TIPARE };
+module.exports = { verifica, gasiri, text, rezumat, secrete, ceLasa, permise, setariUtilizator, cheiPersonale, destinatariiOmului, TIPARE };

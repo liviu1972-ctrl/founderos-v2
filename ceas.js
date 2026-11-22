@@ -59,7 +59,7 @@ function gasesteClaude() {
 }
 
 // Mesajul către om (22 nov., §11): rulările asistentului personal, în locul personal, au și `anunta.js` și trimiterea pe
-// email păzită (doar către adresele omului).
+// email păzită (doar către adresele omului). `destinatari.js` nu e al niciunei rulări: lista o schimbă omul, de față.
 const catreOm = (loc, l) => l.rol === 'personal-asistent' && dateLoc(loc).fel === 'personal';
 
 // Rolul pornește fără om (§8, proba 12): modul `dontAsk`, deci tot ce nu e în uneltele activității e refuzat pe loc;
@@ -73,7 +73,9 @@ function argumenteRol(loc, l) {
   try { refuza = parseaza(fs.readFileSync(path.join(locPersonal(loc), 'drepturi.yaml'), 'utf8')).refuza || []; } catch { /* fără drepturi: doar ce refuză locul */ }
   const args = ['-p', l.text, '--agent', l.rol, '--permission-mode', 'dontAsk', '--setting-sources', 'user,project', '--output-format', 'json',
     '--allowedTools', ...actiuni.pentruRulare(l.unelte, PROGRAM, { rol: l.rol, caz: l.caz, pachete, catreOm: catreOm(loc, l) })];
-  const nu = actiuni.refuzate(refuza, pachete);
+  // în locul personal, fișierele care hotărăsc cui scrie asistentul (destinatarii, drepturile, adresele omului) nu se
+  // ating într-o rulare fără om, nici de o activitate cu scriere-fisiere (22 nov., §11, „Destinatarii omului”)
+  const nu = [...actiuni.refuzate(refuza, pachete, { whatsappPermis: actiuni.whatsappPermis(locPersonal(loc)) }),...(dateLoc(loc).fel === 'personal' ? actiuni.fisiereOm(locPersonal(loc)) : [])];
   if (nu.length) args.push('--disallowedTools', ...nu);
   // modelul rulării (13): al procesului sau din loc.yaml, pus în lacăt de `incepe`; fără el, cel implicit al contului
   if (l.model) args.push('--model', l.model);
@@ -91,6 +93,18 @@ function agentulRolului(loc, rol) {
 }
 
 const mediuCurat = () => Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLAUDE|ANTHROPIC)/.test(k)));
+// Semnele ceasului pentru paza trimiterilor (§11): FOUNDEROS_EMAIL_PERMIS și FOUNDEROS_WHATSAPP_PERMIS, doar unei
+// activități cu `trimite-email`, respectiv `trimite-whatsapp`, în `unelte_permise`. Fără ele, într-o rulare fără om
+// pleacă doar emailul către omul însuși (lista destinatarilor nu lărgește nimic aici).
+function mediuRulare(l, baza = mediuCurat()) {
+  const u = l.unelte || [];
+  const e = { ...baza, FOUNDEROS_CEAS: '1' };
+  delete e.FOUNDEROS_EMAIL_PERMIS;
+  delete e.FOUNDEROS_WHATSAPP_PERMIS;
+  if (u.includes('trimite-email')) e.FOUNDEROS_EMAIL_PERMIS = '1';
+  if (u.includes('trimite-whatsapp')) e.FOUNDEROS_WHATSAPP_PERMIS = '1';
+  return e;
+}
 const aRularii = (l, t) => !!l && l.id === t.id && (t.task ? l.stafeta === true && l.task === t.task : !l.stafeta);
 
 function agent(t) {
@@ -98,8 +112,7 @@ function agent(t) {
   if (!aRularii(l, t)) throw new Error(`nu rulează „${t.task ? `${t.id}#${t.task}` : t.id}” acum (întâi ceas.js incepe)`);
   agentulRolului(t.loc, l.rol);
   const p = spawnSync(gasesteClaude(), argumenteRol(t.loc, l), {
-    // FOUNDEROS_EMAIL_PERMIS: paza pe destinatar lasă emailul altcuiva doar unei activități cu `trimite-email` (§11)
-    cwd: t.loc, env: { ...mediuCurat(), FOUNDEROS_CEAS: '1', ...((l.unelte || []).includes('trimite-email') ? { FOUNDEROS_EMAIL_PERMIS: '1' } : {}) }, encoding: 'utf8', timeout: 9 * 60 * 1000, windowsHide: true, maxBuffer: 32 * 1024 * 1024,
+    cwd: t.loc, env: mediuRulare(l), encoding: 'utf8', timeout: 9 * 60 * 1000, windowsHide: true, maxBuffer: 32 * 1024 * 1024,
   });
   if (p.error) throw new Error(`Claude Code nu a rulat: ${p.error.message}`);
   let j;
@@ -214,4 +227,4 @@ if (require.main === module) {
   try { main(process.argv.slice(2)); } catch (e) { console.error(e.message); process.exit(e.cod === 'ocupat' ? 3 : 1); }
 }
 
-module.exports = { MARCAJ, argumenteRol, textProgramare, tinta, agentulRolului };
+module.exports = { MARCAJ, argumenteRol, mediuRulare, textProgramare, tinta, agentulRolului };

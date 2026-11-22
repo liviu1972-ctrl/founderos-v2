@@ -51,7 +51,9 @@ test('rolul personal ajunge la nivel de utilizator, nu în proiect', () => {
 
 test('drepturile omului devin reguli native în settings.local.json; fișa rolului nu scoate unelte', () => {
   const { radacina, acasa, personal } = asezare();
-  assert.match(fs.readFileSync(path.join(personal, 'drepturi.yaml'), 'utf8'), /refuza: \[trimite-email/, 'un om nou pornește cu modelul prudent');
+  // 22 nov. (64c, punctul 6): trimiterea pe email, ca pe WhatsApp, cere acordul; partajarea și ștergerea rămân refuzate
+  assert.match(fs.readFileSync(path.join(personal, 'drepturi.yaml'), 'utf8'), /^intreaba: \[[^\]]*trimite-email[^\]]*\]\nrefuza: \[partajeaza/m, 'un om nou pornește cu modelul prudent');
+  assert.match(fs.readFileSync(path.join(personal, 'destinatari.yaml'), 'utf8'), /^destinatari: \[\]$/m, 'și cu lista destinatarilor goală, cu antetul explicat');
   fs.writeFileSync(path.join(personal, 'drepturi.yaml'), 'permite: [organizeaza-email, trimite-email]\nintreaba: [trimite-email]\nrefuza: [sterge-definitiv, actiune-necunoscuta]\n');
   fs.writeFileSync(path.join(personal, 'roluri', 'personal-asistent', 'fisa.md'), '---\nid: personal-asistent\npersonaj: "Janice Rand"\nnu_face: [sterge-definitiv]\n---\n');
   const org = path.join(radacina, 'organizatii', 'yobi');
@@ -154,9 +156,10 @@ test('setările comune și CLAUDE.md ale unui loc sunt la fel pe orice calculato
   assert.match(a[2], /node \\"\$CLAUDE_PROJECT_DIR\/\.\.\/program\/adaptoare\/claude\/hook\.js\\" start/);
   assert.match(a[1], /în locul lui personal: lista în `\.\.\/\.\.\/personal\/roluri\/harta\.md`, fișele și caietele în `\.\.\/\.\.\/personal\/roluri\/`/);
   assert.match(a[6], /^# Rolurile lui Liviu\n[\s\S]*\n- \*\*Janice Rand\*\*, Asistent personal \(`roluri\/personal-asistent\/`\)\. Îi scrie omului pe canalele lui \(Slack, WhatsApp, email\) cu `anunta\.js`; când și cum: `roluri\/personal-asistent\/indrumari\/catre-om\.md`\.\n$/, 'rolurile personale, în harta locului personal');
-  // paza pe destinatar a emailului (22 nov.): un hook PreToolUse pe uneltele de trimitere, care blochează la eroare
+  // paza pe destinatar (22 nov.): un hook PreToolUse pe uneltele de trimitere, care blochează la eroare; din 64c
+  // (destinatarii omului), și pe execuția unei operații WhatsApp pregătite
   const s = JSON.parse(a[0]);
-  assert.deepStrictEqual(s.hooks.PreToolUse.map((h) => h.matcher), ['^mcp__.*__(forward|reply|send_message)$']);
+  assert.deepStrictEqual(s.hooks.PreToolUse.map((h) => h.matcher), ['^mcp__.*__(forward|reply|send_message|execute_operation)$']);
   assert.strictEqual(s.hooks.PreToolUse[0].hooks[0].onFailure, 'block');
   assert.match(s.hooks.PreToolUse[0].hooks[0].command, /\/program\/adaptoare\/claude\/paza-email\.js"$/);
   assert.match(a[0], /"PowerShell\(git reset --hard:\*\)"/);
