@@ -1405,7 +1405,7 @@
     // rama (comun.js): omul jos cu setările lui, comutatorul spre Zona de lucru (la un proces lucrat acolo, pe același proces)
     const v = stare.inst.om.primaPagina;
     // pe locul personal, Pagina omului are doar vederea „plăci” (macheta aprobată); meniul și omul jos sunt ai ei
-    if (pePersonal) { P.omulJos([]); P.meniul(q ? null : PO.rama(p)); return; }
+    if (pePersonal) { P.omulJos(PO.setari()); P.meniul(q ? null : PO.rama(p)); return; }
     P.omulJos([{ iconita: 'layout-grid', text: 'Prima pagină', atr: { laclick: () => alegePrimaPagina(v === 'placi' ? 'cerere' : 'placi') }, dreapta: v === 'placi' ? 'patru plăci' : 'o cerere mare' }]);
     const pr0 = p[0] === 'proces' ? stare.idx.element(`proces:${p[1]}`) : null;
     P.comutator('founderos', pr0 && L.proceseleZonei(stare.idx).some((x) => x.proces === pr0) ? `#/proces/${pr0.id}` : null);

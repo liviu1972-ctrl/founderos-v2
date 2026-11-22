@@ -7,6 +7,7 @@
 //  - `canal_catre_om` (22 nov.; §10, „Canalele către om”): pe ce canale îi scrie asistentul omului, o listă de canale
 //    (`[slack, whatsapp, email]`; id-ul unui conector cu `catre_om`, sau `email`) sau `primul` (implicit: primul
 //    instalat, în ordinea Slack, WhatsApp, email). Mesajul pleacă pe fiecare canal ales.
+//  - `ateliere` (22 nov.; §13): `ascunse` (implicit) sau `aratate`, pe Pagina omului.
 
 const fs = require('fs');
 const path = require('path');
@@ -20,10 +21,13 @@ const SETARI = {
   // o listă deschisă: canalele vin cu conectorii instalați; unul ales, dar neinstalat, se spune la trimitere
   canal_catre_om: { valori: ['primul'], lista: /^[a-z0-9][a-z0-9-]{0,63}$/, explicatie: 'unde îți scrie asistentul: primul (Slack, apoi WhatsApp, apoi email) sau lista canalelor, de exemplu [slack, whatsapp]' },
 };
+// atelierele (22 nov.; §13): locurile cu `atelier: true`, cum e locul pachetelor. Ascunse, Pagina omului nu le numără la
+// „Organizațiile mele”; arătate, le arată ca pe orice organizație. O are de ales doar omul care e membru într-un atelier.
+SETARI.ateliere = { valori: ['ascunse', 'aratate'], explicatie: 'atelierele (locul pachetelor) pe pagina ta: ascunse sau aratate la „Organizațiile mele”' };
 const PRIMA_PAGINA = SETARI.prima_pagina.valori;
 const VEDERE_PROCES = SETARI.vedere_proces.valori;
 const FISIER = 'setari.yaml';
-const NUME = { prima_pagina: 'prima pagină', vedere_proces: 'pagina procesului', canal_catre_om: 'canalele asistentului' };
+const NUME = { prima_pagina: 'prima pagină', vedere_proces: 'pagina procesului', canal_catre_om: 'canalele asistentului', ateliere: 'atelierele' };
 
 const eroare = (cod, mesaj, camp) => Object.assign(new Error(mesaj), { cod, camp });
 const caleSetari = (loc) => path.join(locPersonal(loc), FISIER);

@@ -70,7 +70,18 @@
     // Celelalte locuri ale omului dau rânduri în „Activitatea mea”; la organizații nu se numără atelierul
     // (`atelier: true` în loc.yaml, §13): cu el singur, omul rămâne la pagina lui de nivelul 1.
     const altele = () => locuri().filter((x) => !x.curent && x.fel === 'organizatie');
-    const organizatii = () => altele().filter((x) => !x.atelier);
+    // Omul care are un atelier poate alege să-l vadă ca pe orice organizație (setarea `ateliere`, jos, la „Setările tale”).
+    const atelierele = () => altele().filter((x) => x.atelier);
+    const aratAtelierele = () => !!pg.act && pg.act.ateliere === 'aratate';
+    const organizatii = () => altele().filter((x) => !x.atelier || aratAtelierele());
+    // Rândul din „Setările tale”: doar la omul care are un atelier.
+    function setari() {
+      if (!atelierele().length) return [];
+      const arat = aratAtelierele();
+      return [{ iconita: 'package', text: 'Atelierele', dreapta: arat ? 'arătate' : 'ascunse', atr: {
+        title: arat ? 'Ascunde atelierele: pagina ta arată ca a unui om fără organizații.' : `Arată ${atelierele().map((x) => x.nume).join(', ')} la „Organizațiile mele”.`,
+        laclick: () => cere('POST', '/server/setari', { ateliere: arat ? 'ascunse' : 'aratate' }).then((r) => { if (r.json && r.json.eroare) { anunta(r.json.eroare.mesaj); return; } activitatea(true); }) } }];
+    }
 
     // ---------- „Task nou” ----------
 
@@ -610,6 +621,6 @@
       return { operational: 'operational', proces: 'operational', schema: 'operational', activitate: 'operational', crestere: 'crestere', proiect: 'crestere', 'proiect-nou': 'crestere', livrabil: 'crestere', inchide: 'crestere', roluri: 'roluri', rol: 'roluri', jurnal: 'jurnal', observatie: 'jurnal' }[p[0]] || 'acasa';
     }
 
-    return { acasa, paginaAgentului, rama, areCapitole, activitatea, alCui, vorbe, ap };
+    return { acasa, paginaAgentului, rama, areCapitole, activitatea, alCui, vorbe, ap, setari };
   };
 }(typeof self !== 'undefined' ? self : this));

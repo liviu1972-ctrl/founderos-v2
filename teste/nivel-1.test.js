@@ -227,6 +227,13 @@ test('atelierul (`atelier: true` în loc.yaml) vine marcat în „Activitatea me
   const a = act.activitatea(loc, 'ilinca');
   assert.deepStrictEqual(a.locuri.map((l) => [l.id, l.fel, l.atelier]), [['personal', 'personal', false], ['atelier-nord', 'organizatie', false], ['pachete', 'organizatie', true]]);
   assert.deepStrictEqual(a.locuri[2].randuri.map((x) => [x.tip, x.pagina]), [['observatie', `#/observatie/${obs.id}`]], 'ce îl așteaptă în atelier tot ajunge la el');
+  // comutatorul „Atelierele” (setarea omului): ascunse implicit; arătate, pagina le numără la „Organizațiile mele”
+  const setari = require('../nucleu/setari');
+  assert.strictEqual(a.ateliere, 'ascunse');
+  setari.scrie(loc, { ateliere: 'aratate' });
+  assert.strictEqual(act.activitatea(loc, 'ilinca').ateliere, 'aratate');
+  assert.match(fs.readFileSync(path.join(loc, 'setari.yaml'), 'utf8'), /^ateliere: aratate /m);
+  assert.throws(() => setari.scrie(loc, { ateliere: 'da' }), (e) => e.cod === 'validare');
 });
 
 test('„Task nou” legat de proiectul unei organizații se scrie acolo, prin serverul paginii omului; altfel e refuzat', async () => {

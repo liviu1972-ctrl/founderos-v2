@@ -122,7 +122,8 @@ function activitatea(curent, om, { port = null, adresa = () => null, acum = new 
     const unde = { id, curent: loc === aici, comanda, adresa: loc === aici ? null : adresa(loc) };
     try { r.push({ ...unde, ...inLoc(loc, om, acum) }); } catch { r.push({ ...unde, eroare: MOTIV_EROARE }); }
   }
-  return { om, locuri: r };
+  // alegerea omului pentru ateliere (`personal\setari.yaml`): pagina le numără la organizații doar când sunt „aratate”
+  return { om, locuri: r, ateliere: require('./setari').citeste(aici).ateliere };
 }
 
 // Porturile din comenzi (raportul 20: se propuneau fără să se știe dacă sunt libere; pe al doilea calculator, portul
