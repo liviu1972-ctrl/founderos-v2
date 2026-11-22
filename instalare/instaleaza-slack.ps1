@@ -141,6 +141,7 @@ function Leaga-Agent([string]$rolImplicit) {
     Spune '3. „Install to Workspace”, apoi „Allow”.'
     Spune '4. Cheia botului: „OAuth & Permissions”, „Bot User OAuth Token” (începe cu xoxb-).'
     Spune '5. Cheia aplicației: „Basic Information”, „App-Level Tokens”, „Generate”, cu permisiunea connections:write (începe cu xapp-).'
+    Spune '6. Te uiți la „Socket Mode”: „Enable Socket Mode” e pornit, iar în tabel, la „Interactivity & Shortcuts” și la „Event subscriptions”, scrie „Yes”. Manifestul le pornește singur; dacă la „Interactivity & Shortcuts” scrie „No”, intri pe el, îl pornești și apeși „Save Changes” (altfel butoanele de pe carduri nu merg).'
     Spune 'Cheile nu le scrii în chat și nu le trimiți nimănui.'
     Spune ''
     # Fără oprirea aceasta, `.env` se deschidea pe loc într-o filă nouă a aceluiași Notepad, peste manifest
