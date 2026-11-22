@@ -70,10 +70,13 @@ test('drepturile omului devin reguli native în settings.local.json; fișa rolul
     }
   }
   assert.ok(!p.allow.some((u) => /\.js" (creeaza|modifica|incheie|deschide|inchide|adauga|instaleaza)/.test(u)), 'nicio comandă care scrie nu trece fără fereastră');
-  assert.ok(p.ask.includes('mcp__*__send_message'), 'întreabă: numele generic');
+  assert.ok(!(p.ask || []).includes('mcp__*__send_message'), 'trimiterea pe email: regula omului o aplică paza pe destinatar, nu o regulă');
+  assert.ok(!p.allow.some((u) => u.includes('/anunta.js"')), 'mesajul către om trece fără fereastră doar în locul personal');
+  const pers = JSON.parse(fs.readFileSync(path.join(personal, '.claude', 'settings.local.json'), 'utf8')).permissions;
+  assert.ok(['Bash', 'PowerShell'].every((s) => pers.allow.some((u) => u.startsWith(`${s}(node "`) && u.endsWith('/anunta.js":*)'))), 'în locul personal, anunta.js trece fără fereastră');
   assert.deepStrictEqual(p.deny, ['mcp__*__delete_draft', 'mcp__*__delete_label']);
   const comun = JSON.parse(fs.readFileSync(path.join(org, '.claude', 'settings.json'), 'utf8'));
-  assert.ok(!JSON.stringify(comun).includes('mcp__'), 'regulile omului nu intră în setările comune ale organizației');
+  assert.ok(!JSON.stringify(comun.permissions).includes('mcp__'), 'regulile omului nu intră în setările comune ale organizației (acolo e doar potrivirea hook-ului de pază)');
   assert.doesNotMatch(fs.readFileSync(path.join(acasa, 'agents', 'personal-asistent.md'), 'utf8'), /disallowedTools/);
 });
 
@@ -92,8 +95,9 @@ test('ce a aprobat omul din aplicație rămâne; ce am scris noi data trecută s
   const d = JSON.parse(fs.readFileSync(p, 'utf8'));
   assert.ok(d.permissions.allow.includes('mcp__6a1c__send_message') && d.permissions.allow.includes('Bash(npm test:*)'), 'aprobările omului rămân');
   assert.strictEqual(d.altceva, true);
-  assert.ok(!d.permissions.ask.includes('mcp__*__delete_label'), 'regula noastră veche a plecat');
-  assert.ok(d.permissions.ask.includes('mcp__*__send_message'), 'și trimiterea rămâne la întreabă, care e mai tare decât permite');
+  assert.ok(!(d.permissions.ask || []).includes('mcp__*__delete_label'), 'regula noastră veche a plecat');
+  // trimiterea pe email: „întreabă” o aplică paza pe destinatar (paza-email.js), nu o regulă care i-ar bate „allow”-ul
+  assert.ok(!(d.permissions.ask || []).includes('mcp__*__send_message'), 'trimiterea pe email o păzește hook-ul');
   assert.strictEqual(d.permissions.deny, undefined);
 });
 
@@ -104,9 +108,13 @@ test('fără drepturi.yaml (omul n-are loc personal), trimiterea și ștergerea 
   locNou(org, 'Yobi', 'organizatie');
   genereaza(org);
   const { permissions: p } = JSON.parse(fs.readFileSync(path.join(org, '.claude', 'settings.local.json'), 'utf8'));
-  for (const u of ['send_message', 'reply', 'forward', 'share_file', 'trash_file', 'delete_event', 'delete_draft']) {
+  for (const u of ['share_file', 'trash_file', 'delete_event', 'delete_draft']) {
     assert.ok(p.ask.includes(`mcp__*__${u}`), `${u} cere acordul`);
   }
+  // trimiterea pe email cere acordul prin paza pe destinatar (modelul prudent are trimite-email la „întreabă”)
+  const { decide } = require('../adaptoare/claude/paza-email');
+  const { citesteDrepturi } = require('../adaptoare/claude/genereaza');
+  assert.strictEqual(decide({ tool_name: 'mcp__x__send_message', tool_input: { to: ['a@b.ro'] } }, { drepturi: citesteDrepturi(path.join(radacina, 'personal')), pazite: ['send_message'] }).decizie, 'ask');
   assert.ok(!p.ask.some((u) => /list_events|search_threads|create_draft/.test(u)), 'citirea și ciornele nu întreabă');
   assert.strictEqual(p.deny, undefined, 'modelul prudent întreabă, nu refuză');
 });
@@ -145,7 +153,12 @@ test('setările comune și CLAUDE.md ale unui loc sunt la fel pe orice calculato
   assert.match(a[0], /node \\"\$CLAUDE_PROJECT_DIR\/\.\.\/\.\.\/program\/adaptoare\/claude\/hook\.js\\" start/);
   assert.match(a[2], /node \\"\$CLAUDE_PROJECT_DIR\/\.\.\/program\/adaptoare\/claude\/hook\.js\\" start/);
   assert.match(a[1], /în locul lui personal: lista în `\.\.\/\.\.\/personal\/roluri\/harta\.md`, fișele și caietele în `\.\.\/\.\.\/personal\/roluri\/`/);
-  assert.match(a[6], /^# Rolurile lui Liviu\n[\s\S]*\n- \*\*Janice Rand\*\*, Asistent personal \(`roluri\/personal-asistent\/`\)\n$/, 'rolurile personale, în harta locului personal');
+  assert.match(a[6], /^# Rolurile lui Liviu\n[\s\S]*\n- \*\*Janice Rand\*\*, Asistent personal \(`roluri\/personal-asistent\/`\)\. Îi scrie omului pe canalele lui \(Slack, WhatsApp, email\) cu `anunta\.js`; când și cum: `roluri\/personal-asistent\/indrumari\/catre-om\.md`\.\n$/, 'rolurile personale, în harta locului personal');
+  // paza pe destinatar a emailului (22 nov.): un hook PreToolUse pe uneltele de trimitere, care blochează la eroare
+  const s = JSON.parse(a[0]);
+  assert.deepStrictEqual(s.hooks.PreToolUse.map((h) => h.matcher), ['^mcp__.*__(forward|reply|send_message)$']);
+  assert.strictEqual(s.hooks.PreToolUse[0].hooks[0].onFailure, 'block');
+  assert.match(s.hooks.PreToolUse[0].hooks[0].command, /\/program\/adaptoare\/claude\/paza-email\.js"$/);
   assert.match(a[0], /"PowerShell\(git reset --hard:\*\)"/);
 });
 

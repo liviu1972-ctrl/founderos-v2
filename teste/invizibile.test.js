@@ -3,7 +3,7 @@
 // Se păstrează: conservarea (nimic legitim nu se marchează), detectarea, marcarea, eticheta, plafoanele, selectorii de
 // variantă, performanța și comanda pentru om (din `tools/invizibile.js`). Nu se preiau testele mecanismelor pe care v2
 // nu le are (hook-ul de după unelte, cel de la mesajul omului, pachetul de pornire, căutarea, poarta inbox-ului): v2 are
-// trei hook-uri (§18), niciunul nu vede rezultatele uneltelor. Importurile programului (emailurile, WhatsApp) au
+// puține hook-uri (§18), niciunul nu vede rezultatele uneltelor. Importurile programului (emailurile, WhatsApp) au
 // testele lor în `voce.test.js` și `voce-whatsapp.test.js`.
 // În acest fișier caracterele invizibile apar doar ca escape-uri (\uXXXX), niciodată literal.
 const test = require('node:test');

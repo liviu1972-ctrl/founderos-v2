@@ -123,7 +123,7 @@ test('prima pagină: POST /server/setari o scrie în personal\\setari.yaml; inst
   const f = await pornit(t, loc);
   assert.strictEqual((await f.cere('/contract/instantaneu')).json.om.primaPagina, 'cerere');
   const r = await f.cere('/server/setari', 'POST', { prima_pagina: 'placi' });
-  assert.deepStrictEqual([r.cod, r.json], [200, { prima_pagina: 'placi', vedere_proces: 'lista' }]);
+  assert.deepStrictEqual([r.cod, r.json], [200, { prima_pagina: 'placi', vedere_proces: 'lista', canal_catre_om: 'primul' }]);
   assert.match(fs.readFileSync(path.join(radacina, 'personal', 'setari.yaml'), 'utf8'), /^prima_pagina: placi/m);
   assert.strictEqual((await f.cere('/contract/instantaneu')).json.om.primaPagina, 'placi');
   assert.deepStrictEqual([(await f.cere('/server/setari', 'POST', { prima_pagina: 'tabel' })).cod, (await f.cere('/server/setari', 'POST', { culoare: 'verde' })).json.eroare.camp], [400, 'culoare']);

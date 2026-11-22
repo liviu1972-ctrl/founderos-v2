@@ -3,7 +3,10 @@
 // și nu în organizație. Aceeași alegere în orice organizație și, prin Git-ul locului personal, pe orice calculator al
 // omului. Scrierea comite doar fișierul setărilor, ca operațiile interfeței (pachetul 17). Setările de azi:
 //  - `prima_pagina` (contractul 1.4, §13): vederea primei pagini în founderOS, `cerere` (implicită) sau `placi`;
-//  - `vedere_proces` (contractul 1.5, schema procesului): pagina unui proces, `lista` (implicită) sau `schema`.
+//  - `vedere_proces` (contractul 1.5, schema procesului): pagina unui proces, `lista` (implicită) sau `schema`;
+//  - `canal_catre_om` (22 nov.; §10, „Canalele către om”): pe ce canale îi scrie asistentul omului, o listă de canale
+//    (`[slack, whatsapp, email]`; id-ul unui conector cu `catre_om`, sau `email`) sau `primul` (implicit: primul
+//    instalat, în ordinea Slack, WhatsApp, email). Mesajul pleacă pe fiecare canal ales.
 
 const fs = require('fs');
 const path = require('path');
@@ -14,20 +17,32 @@ const { locPersonal } = require('./structura');
 const SETARI = {
   prima_pagina: { valori: ['cerere', 'placi'], explicatie: 'prima pagină în founderOS: cerere (o cerere mare) sau placi (patru plăci)' },
   vedere_proces: { valori: ['lista', 'schema'], explicatie: 'pagina unui proces în founderOS: lista sau schema' },
+  // o listă deschisă: canalele vin cu conectorii instalați; unul ales, dar neinstalat, se spune la trimitere
+  canal_catre_om: { valori: ['primul'], lista: /^[a-z0-9][a-z0-9-]{0,63}$/, explicatie: 'unde îți scrie asistentul: primul (Slack, apoi WhatsApp, apoi email) sau lista canalelor, de exemplu [slack, whatsapp]' },
 };
 const PRIMA_PAGINA = SETARI.prima_pagina.valori;
 const VEDERE_PROCES = SETARI.vedere_proces.valori;
 const FISIER = 'setari.yaml';
-const NUME = { prima_pagina: 'prima pagină', vedere_proces: 'pagina procesului' };
+const NUME = { prima_pagina: 'prima pagină', vedere_proces: 'pagina procesului', canal_catre_om: 'canalele asistentului' };
 
 const eroare = (cod, mesaj, camp) => Object.assign(new Error(mesaj), { cod, camp });
 const caleSetari = (loc) => path.join(locPersonal(loc), FISIER);
+
+// Valoarea unei setări, adusă la forma ei, sau null dacă nu e bună. La o setare cu `lista`, o listă de id-uri (și un
+// text „slack, whatsapp” sau un singur id devin listă), fără dubluri; „primul” rămâne text.
+function forma(s, v) {
+  if (s.valori.includes(v)) return v;
+  if (!s.lista) return null;
+  const l = (Array.isArray(v) ? v : typeof v === 'string' ? v.split(',') : []).map((x) => String(x).trim()).filter(Boolean);
+  return l.length && l.every((x) => s.lista.test(x)) ? [...new Set(l)] : null;
+}
+const scris = (v) => (Array.isArray(v) ? `[${v.join(', ')}]` : v);
 
 // Toate setările, cu valorile implicite pentru ce lipsește sau e greșit.
 function citeste(loc) {
   let d = {};
   try { d = parseaza(fs.readFileSync(caleSetari(loc), 'utf8')) || {}; } catch { d = {}; }
-  return Object.fromEntries(Object.entries(SETARI).map(([k, s]) => [k, s.valori.includes(d[k]) ? d[k] : s.valori[0]]));
+  return Object.fromEntries(Object.entries(SETARI).map(([k, s]) => [k, forma(s, d[k]) || s.valori[0]]));
 }
 
 // Scrie una sau mai multe setări; întoarce setările de acum. Locul personal trebuie să existe (cine n-are loc personal
@@ -35,23 +50,25 @@ function citeste(loc) {
 function scrie(loc, cerute = {}) {
   const chei = Object.keys(cerute);
   if (!chei.length) throw eroare('validare', `Spune o setare: ${Object.keys(SETARI).join(', ')}.`, null);
+  const noi = {};
   for (const k of chei) {
     if (!SETARI[k]) throw eroare('validare', `Setare necunoscută: „${k}”.`, k);
-    if (!SETARI[k].valori.includes(cerute[k])) throw eroare('validare', `„${k}” e una dintre: ${SETARI[k].valori.join(', ')}.`, k);
+    noi[k] = forma(SETARI[k], cerute[k]);
+    if (noi[k] === null) throw eroare('validare', `„${k}” e una dintre: ${SETARI[k].valori.join(', ')}${SETARI[k].lista ? ' sau o listă de canale (id-uri)' : ''}.`, k);
   }
   const personal = locPersonal(loc);
   if (!fs.existsSync(path.join(personal, 'loc.yaml'))) throw eroare('indisponibil', 'Nu ai un loc personal pe acest calculator: alegerea nu are unde să se țină.', null);
   const acum = citeste(loc);
-  if (chei.every((k) => acum[k] === cerute[k]) && fs.existsSync(caleSetari(loc))) return acum;
+  if (chei.every((k) => JSON.stringify(acum[k]) === JSON.stringify(noi[k])) && fs.existsSync(caleSetari(loc))) return acum;
   let text = fs.existsSync(caleSetari(loc)) ? fs.readFileSync(caleSetari(loc), 'utf8') : '# Setările mele în aplicațiile founderOS (§5). Le scrie aplicația; se pot schimba și de mână.\n';
   for (const k of chei) {
-    const rand = `${k}: ${cerute[k]}                # ${SETARI[k].explicatie}`;
+    const rand = `${k}: ${scris(noi[k])}                # ${SETARI[k].explicatie}`;
     const re = new RegExp(`^${k}:.*$`, 'm');
     text = re.test(text) ? text.replace(re, rand) : `${text.replace(/\s*$/, '\n')}${rand}\n`;
   }
   fs.writeFileSync(caleSetari(loc), text);
   if (fs.existsSync(path.join(personal, '.git'))) {
-    try { require('./sincronizare').salveazaCai(personal, `Setările: ${chei.map((k) => `${NUME[k]} „${cerute[k]}”`).join(', ')}`, [FISIER]); } catch { /* rămâne pentru salvarea următoare */ }
+    try { require('./sincronizare').salveazaCai(personal, `Setările: ${chei.map((k) => `${NUME[k]} „${scris(noi[k])}”`).join(', ')}`, [FISIER]); } catch { /* rămâne pentru salvarea următoare */ }
   }
   return citeste(loc);
 }

@@ -20,7 +20,8 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const R = require('./nucleu/ceas');
 const { parseaza } = require('./nucleu/yaml');
-const { locPersonal } = require('./nucleu/structura');
+const { locPersonal, dateLoc } = require('./nucleu/structura');
+const catreOmLib = require('./nucleu/catre-om');
 const actiuni = require('./adaptoare/claude/actiuni');
 const conectori = require('./nucleu/conectori');
 const { genereaza } = require('./adaptoare/claude/genereaza');
@@ -57,6 +58,10 @@ function gasesteClaude() {
   return c.find((x) => fs.existsSync(x)) || 'claude';
 }
 
+// Mesajul către om (22 nov., §11): rulările asistentului personal, în locul personal, au și `anunta.js` și trimiterea pe
+// email păzită (doar către adresele omului).
+const catreOm = (loc, l) => l.rol === 'personal-asistent' && dateLoc(loc).fel === 'personal';
+
 // Rolul pornește fără om (§8, proba 12): modul `dontAsk`, deci tot ce nu e în uneltele activității e refuzat pe loc;
 // fără setările locale ale omului (drepturile lui sunt pentru când e de față), dar cu setările locului, din Git,
 // care refuză citirea cheilor și comenzile Git distructive. Ce e la „refuză” în drepturile omului, din spațiul lui
@@ -67,7 +72,7 @@ function argumenteRol(loc, l) {
   let refuza = [];
   try { refuza = parseaza(fs.readFileSync(path.join(locPersonal(loc), 'drepturi.yaml'), 'utf8')).refuza || []; } catch { /* fără drepturi: doar ce refuză locul */ }
   const args = ['-p', l.text, '--agent', l.rol, '--permission-mode', 'dontAsk', '--setting-sources', 'user,project', '--output-format', 'json',
-    '--allowedTools', ...actiuni.pentruRulare(l.unelte, PROGRAM, { rol: l.rol, caz: l.caz, pachete })];
+    '--allowedTools', ...actiuni.pentruRulare(l.unelte, PROGRAM, { rol: l.rol, caz: l.caz, pachete, catreOm: catreOm(loc, l) })];
   const nu = actiuni.refuzate(refuza, pachete);
   if (nu.length) args.push('--disallowedTools', ...nu);
   // modelul rulării (13): al procesului sau din loc.yaml, pus în lacăt de `incepe`; fără el, cel implicit al contului
@@ -93,7 +98,8 @@ function agent(t) {
   if (!aRularii(l, t)) throw new Error(`nu rulează „${t.task ? `${t.id}#${t.task}` : t.id}” acum (întâi ceas.js incepe)`);
   agentulRolului(t.loc, l.rol);
   const p = spawnSync(gasesteClaude(), argumenteRol(t.loc, l), {
-    cwd: t.loc, env: { ...mediuCurat(), FOUNDEROS_CEAS: '1' }, encoding: 'utf8', timeout: 9 * 60 * 1000, windowsHide: true, maxBuffer: 32 * 1024 * 1024,
+    // FOUNDEROS_EMAIL_PERMIS: paza pe destinatar lasă emailul altcuiva doar unei activități cu `trimite-email` (§11)
+    cwd: t.loc, env: { ...mediuCurat(), FOUNDEROS_CEAS: '1', ...((l.unelte || []).includes('trimite-email') ? { FOUNDEROS_EMAIL_PERMIS: '1' } : {}) }, encoding: 'utf8', timeout: 9 * 60 * 1000, windowsHide: true, maxBuffer: 32 * 1024 * 1024,
   });
   if (p.error) throw new Error(`Claude Code nu a rulat: ${p.error.message}`);
   let j;
@@ -140,6 +146,20 @@ function salveazaLocul(loc, mesaj) {
   } catch (e) { return ` Salvarea locului n-a mers: ${e.message}.`; }
 }
 
+// Rezultatul unui proces al locului personal ajunge la om pe canalele lui (22 nov., §8, §10): programul îl trimite pe
+// Slack și WhatsApp, în fundal, o singură dată pe canal; pe email l-a trimis asistentul, în rulare. Întoarce rândul spus.
+function laOm(loc, r, rezumat) {
+  try {
+    let titlu = r.id;
+    try { titlu = require('./nucleu/model').proces(loc, r.id).titlu || r.id; } catch { /* id-ul */ }
+    const m = catreOmLib.dupaRulare(loc, r, { titlu, rezumat });
+    if (!m) return '';
+    const x = catreOmLib.inFundal(loc, m);
+    if (x.sincron) return ` Către om: ${catreOmLib.textTrimitere(x).replace(/\n/g, ' ')}`;
+    return x.pornit ? ` Rezultatul pleacă la om pe ${x.canale.join(', ')}.` : '';
+  } catch (e) { return ` Rezultatul n-a putut pleca la om: ${e.message}.`; }
+}
+
 function scrie(o, text, json) { process.stdout.write(o.json ? `${JSON.stringify(json, null, 1)}\n` : `${text}\n`); }
 
 function main(argv) {
@@ -166,7 +186,8 @@ function main(argv) {
     const r = R.incheie(t.loc, t.id, { rezultat: o.rezultat, rezumat: o.rezumat || '', task: t.task });
     const sync = salveazaLocul(t.loc, `Rularea ceasului: ${ref}, ${r.rezultat}`);
     const mers = r.cazInchis ? `; cazul ${r.caz} s-a închis` : r.urmator ? `; urmează taskul ${r.urmator}` : '';
-    return scrie(o, `Încheiat: ${ref}, ${r.rezultat}; taskul ${r.task}${mers}${r.problema ? `. Cazul nu a înaintat: ${r.problema}` : ''}${r.pauza ? '. Pe pauză după două eșecuri: îl reiei cu ceas.js reia.' : '.'}${sync}`, r);
+    const om = laOm(t.loc, r, o.rezumat || '');
+    return scrie(o, `Încheiat: ${ref}, ${r.rezultat}; taskul ${r.task}${mers}${r.problema ? `. Cazul nu a înaintat: ${r.problema}` : ''}${r.pauza ? '. Pe pauză după două eșecuri: îl reiei cu ceas.js reia.' : '.'}${sync}${om}`, { ...r, catreOm: om || null });
   }
   if (cmd === 'reia') {
     const t = tinta(aici, ref);

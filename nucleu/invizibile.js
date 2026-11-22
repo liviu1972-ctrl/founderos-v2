@@ -12,7 +12,7 @@
 //      (indicatori regionali) trec netulburate. ZWNJ/ZWJ între litere din scripturi care le cer (arabă, devanagari…) și
 //      LRM/RLM într-un text cu litere de la dreapta la stânga se tratează în context, nu ca atac.
 // Doar cod determinist (fără model, fără rețea). Fișierul conține caracterele doar ca escape-uri \uXXXX.
-// În v2 nu există hook după unelte (bugetul de trei hook-uri, §18): funcția e chemată unde programul însuși primește
+// În v2 nu există hook după unelte (hook-uri puține, fiecare cu rostul lui, §18): funcția e chemată unde programul însuși primește
 // text străin (`voce.js importa`, `voce.js whatsapp importa`) și de comanda `invizibile.js`.
 
 const DESCHIS = '⟦'; // ⟦

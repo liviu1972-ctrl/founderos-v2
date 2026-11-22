@@ -55,8 +55,10 @@ function textHarta(roluri, { nume, fel }) {
     // și în timpul onboardingului: o schimbare de formă a unui formular deja început nu trebuie să treacă neobservată (04c)
     const nou = r.schimbari ? ` Pachetul lui a adus schimbări: la prima treabă începe cu \`${cale.schimbariRol(r.dir)}\`, după \`${cale.indrumari(r.dir)}/schimbari.md\`.` : '';
     // o propoziție după `se_ocupa_de` cere punctul lui („…onboardingul lui. Onboardingul nu e făcut”, proba 10)
+    // asistentul îi scrie omului pe canalele lui (22 nov., §11); regula ajunge așa și la locurile personale de dinainte
+    const scrie = fel === 'personal' && r.id === 'personal-asistent' ? ` Îi scrie omului pe canalele lui (Slack, WhatsApp, email) cu \`anunta.js\`; când și cum: \`${cale.indrumari(r.dir)}/catre-om.md\`.` : '';
     const cap = `- **${r.nume}**${functie} (\`${cale.dirRol(r.dir)}/\`)${treburi}`;
-    return `${cap}${(inceput || nou) && !/[.!?]$/.test(cap) ? '.' : ''}${inceput}${nou}`;
+    return `${cap}${(inceput || nou || scrie) && !/[.!?]$/.test(cap) ? '.' : ''}${inceput}${nou}${scrie}`;
   };
   // În locul personal, rolurile personale merg cu omul în orice loc; celelalte lucrează doar aici și se spun separat,
   // ca o sesiune dintr-o organizație, care citește și harta aceasta, să nu le ia drept ale ei.

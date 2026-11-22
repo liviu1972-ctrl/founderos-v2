@@ -124,8 +124,17 @@ function verifica(dirPachet, { instalare = true, conventii = {} } = {}) {
         if (!cuTest) pb('teste/', `niciun test nu încarcă ușa (${usa}): ușa se probează pe serviciul simulat`);
       }
     }
+    // Canalul către om (§10, „Canalele către om”): funcțiile prin care programul îi scrie omului, fără model, cu
+    // destinatarul fix în conector. Se încearcă pe serviciul simulat, mai jos, odată cu serverul.
+    if (p.catre_om != null) {
+      const f = String(p.catre_om);
+      if (!/^server\/[a-z0-9][a-z0-9-]*\.js$/.test(f)) pb('pachet.yaml', `\`catre_om\` („${f}”): fișierul canalului către om, în server/ (de exemplu server/catre-om.js)`);
+      else if (!exista(f)) pb(f, 'lipsește: canalul către om declarat în pachet.yaml');
+      else if (!/module\.exports\s*=\s*\{[^}]*\btrimite\b[^}]*\bproba\b|module\.exports\s*=\s*\{[^}]*\bproba\b[^}]*\btrimite\b/.test(text(f))) pb(f, 'nu exportă „trimite” și „proba”');
+    }
   } else if (toate.some((r) => r.startsWith('teste/'))) pb('teste/', 'testele sunt ale serverului unui conector propriu');
   if (forma !== 'propriu' && p.usa != null) pb('pachet.yaml', '`usa` e doar a unui conector propriu');
+  if (forma !== 'propriu' && p.catre_om != null) pb('pachet.yaml', '`catre_om` e doar a unui conector propriu: programul îl cheamă fără model');
 
   // harta acțiunilor
   let actiuni = {};
@@ -173,6 +182,8 @@ function verifica(dirPachet, { instalare = true, conventii = {} } = {}) {
     }
     // Operațiile pregătite (§10): funcțiile contractului, încercate pe serviciul simulat al pachetului
     if (exista('server/operatii-pregatite.js')) for (const x of require('./operatii-pregatite').incercaSincron(dir)) pb('server/operatii-pregatite.js', x);
+    // Canalul către om: mesajul ajunge o singură dată, doar la om, pe serviciul simulat
+    if (p.catre_om != null && exista(String(p.catre_om))) for (const x of require('./catre-om').incercaSincron(dir)) pb(String(p.catre_om), x);
   }
   if (!instalare && exista('server/operatii-pregatite.js')) {
     // fără pornire: măcar funcțiile, citite din text

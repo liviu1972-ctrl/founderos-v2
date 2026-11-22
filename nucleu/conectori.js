@@ -43,6 +43,8 @@ function citeste(dir) {
     dependente: p.dependente_la_om ? String(p.dependente_la_om) : null,
     // ușa (§10): un proces care stă pornit și ascultă un serviciu (`usa: server/usa.js`), doar la cel propriu
     usa: forma === 'propriu' && p.usa ? String(p.usa) : null,
+    // canalul către om (§10, §11): funcțiile prin care programul îi scrie omului, fără model (`catre_om: server/catre-om.js`)
+    catreOm: forma === 'propriu' && p.catre_om ? String(p.catre_om) : null,
     // uneltele serverului, aflate la instalare (doar la cel propriu): cele fără acțiune merg la „întreabă”
     unelte: instalat && Array.isArray(instalat.unelte) ? instalat.unelte.map(String) : null, instalat,
   };

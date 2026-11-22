@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 'use strict';
-// Hook-urile Claude ale unui loc (§18: cel mult trei). Folosire, din `.claude/settings.json`:
+// Hook-urile Claude ale unui loc (§18: puține, fiecare cu rostul lui; aici pornirea și sfârșitul; frâna ceasului e
+// `frana.js`, paza pe destinatar a emailului e `paza-email.js`). Folosire, din `.claude/settings.json`:
 //   node hook.js start   SessionStart: hărțile, metodologia și agenții la zi, conversațiile rămase (și ale sesiunilor închise forțat), aducerea modificărilor;
 //                        în locul personal, propunerea zilnică a onboardingului cât minimul nu e gata
 //   node hook.js end     SessionEnd: copia brută în arhivă, apoi conversia și trimiterea, în fundal

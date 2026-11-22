@@ -10,10 +10,18 @@ const C = require('../../nucleu/conectori');
 // conector propriu, la „întreabă”. La un conector de cont, numele generic de server (`mcp__*__send_message`), care
 // ține și după o reconectare; la unul propriu, numele întreg. Pentru „permite” nu se scrie nicio regulă, dar lista
 // contează: acțiunile unui conector instalat pe care omul nu le numește nicăieri merg la „întreabă”, afară de citiri.
-const reguli = (drepturi, pachete = C.alProgramului()) => C.reguli({ permite: drepturi.permite || [], intreaba: drepturi.intreaba || [], refuza: drepturi.refuza || [] }, pachete);
+// Uneltele de trimitere pe email ale conectorilor de cont (`trimite-email`, cu numele generic) nu primesc reguli: le
+// păzește hook-ul `paza-email.js` (22 nov., §11), care lasă emailul către om fără acord și aplică regula omului pentru
+// restul. O regulă `ask` sau `deny` ar trece peste el (documentația Claude Code: regulile bat „allow” al unui hook).
+const pazite = (pachete) => new Set(C.reguli({ intreaba: [], refuza: ['trimite-email'] }, pachete.filter((p) => p.forma === 'cont')).deny);
+function reguli(drepturi, pachete = C.alProgramului()) {
+  const r = C.reguli({ permite: drepturi.permite || [], intreaba: drepturi.intreaba || [], refuza: drepturi.refuza || [] }, pachete);
+  const p = pazite(pachete);
+  return { ask: r.ask.filter((u) => !p.has(u)), deny: r.deny.filter((u) => !p.has(u)) };
+}
 
-// Ce refuză omul, pentru o rulare fără om (`--disallowedTools`, §8): aceleași nume ca în aplicație.
-const refuzate = (actiuni, pachete = C.alProgramului()) => C.reguli({ intreaba: [], refuza: actiuni || [] }, pachete).deny;
+// Ce refuză omul, pentru o rulare fără om (`--disallowedTools`, §8): aceleași nume ca în aplicație, fără cele păzite.
+const refuzate = (actiuni, pachete = C.alProgramului()) => { const p = pazite(pachete); return C.reguli({ intreaba: [], refuza: actiuni || [] }, pachete).deny.filter((u) => !p.has(u)); };
 
 // O rulare autonomă, pornită de ceas (§8), merge în `dontAsk`: trece doar ce e numit aici, restul e refuzat pe loc.
 // Uneltele de fișiere sunt ale platformei; uneltele conectorilor intră cu numele întreg din `claude -p`
@@ -42,9 +50,12 @@ const COMENZI_RULARE = ['task.js', 'caz.js', 'jurnal.js', 'cauta.js', 'consolida
 // Cu `rol` și `caz`, agentul scrie și unde scrie orice rulare (§11: „în materialele unui caz … și în caietul lui”):
 // caietul rolului și folderul de materiale al cazului, doar acolo, cu căi față de loc. Fără ele, o activitate fără
 // `scriere-fisiere` îi refuza caietul, deși textul rulării i-l cere (proba S11, 12 nov.).
-function pentruRulare(unelte, program, { rol = null, caz = null, pachete = C.alProgramului() } = {}) {
+// `catreOm` (rulările asistentului personal, în locul personal; 22 nov., §11): mesajul către om, adică `anunta.js` și
+// trimiterea nouă pe email a conectorilor de cont (send_message), pe care paza pe destinatar o lasă doar către om.
+function pentruRulare(unelte, program, { rol = null, caz = null, pachete = C.alProgramului(), catreOm = false } = {}) {
   // Pe Windows, rolul cheamă comenzile prin PowerShell la fel de des ca prin Bash (proba ceasului, 11 nov.): ambele.
-  const comenzi = COMENZI_RULARE.flatMap((c) => ['Bash', 'PowerShell'].map((u) => `${u}(node "${program}/${c}${c.includes('"') ? '' : '"'}:*)`));
+  const comenzi = [...COMENZI_RULARE, ...(catreOm ? ['anunta.js'] : [])].flatMap((c) => ['Bash', 'PowerShell'].map((u) => `${u}(node "${program}/${c}${c.includes('"') ? '' : '"'}:*)`));
+  if (catreOm) comenzi.push(...pachete.filter((p) => p.forma === 'cont' && (p.actiuni['trimite-email'] || []).includes('send_message')).map((p) => `mcp__${p.server}__send_message`));
   const proprii = [...(rol ? [`roluri/${rol}/caiet.md`, `roluri/${rol}/caiet/**`] : []), ...(caz ? [`operational/cazuri/*/${caz}/**`] : [])]
     .flatMap((p) => [`Edit(${p})`, `Write(${p})`]);
   const lista = ['Read', 'Glob', 'Grep', ...comenzi, ...proprii];

@@ -85,9 +85,9 @@ test('strategia: creată și schimbată cu versiunea ei; una scrisă de mână, 
 
 test('prima pagină: implicit „cerere”; aleasă, se ține în personal\\setari.yaml, se comite acolo și ajunge în instantaneu', () => {
   const { personal, loc } = radacina();
-  assert.deepStrictEqual(setari.citeste(loc), { prima_pagina: 'cerere', vedere_proces: 'lista' });
+  assert.deepStrictEqual(setari.citeste(loc), { prima_pagina: 'cerere', vedere_proces: 'lista', canal_catre_om: 'primul' });
   assert.strictEqual(c.instantaneu(loc, { om: 'liviu' }).om.primaPagina, 'cerere');
-  assert.deepStrictEqual(setari.scrie(loc, { prima_pagina: 'placi' }), { prima_pagina: 'placi', vedere_proces: 'lista' });
+  assert.deepStrictEqual(setari.scrie(loc, { prima_pagina: 'placi' }), { prima_pagina: 'placi', vedere_proces: 'lista', canal_catre_om: 'primul' });
   assert.match(fs.readFileSync(path.join(personal, 'setari.yaml'), 'utf8'), /^prima_pagina: placi\b/m);
   assert.match(git(personal, 'log', '-1', '--format=%s', '--', 'setari.yaml'), /Setările: prima pagină „placi”/);
   assert.strictEqual(c.instantaneu(loc, { om: 'liviu' }).om.primaPagina, 'placi');
@@ -95,7 +95,7 @@ test('prima pagină: implicit „cerere”; aleasă, se ține în personal\\seta
   assert.strictEqual((fs.readFileSync(path.join(personal, 'setari.yaml'), 'utf8').match(/^prima_pagina:/gm) || []).length, 1, 'rândul se înlocuiește, nu se adaugă');
   assert.throws(() => setari.scrie(loc, { prima_pagina: 'tabel' }), (e) => e.cod === 'validare');
   // 1.5: pagina procesului, „lista” sau „schema”, tot a omului; celelalte setări rămân
-  assert.deepStrictEqual(setari.scrie(loc, { vedere_proces: 'schema' }), { prima_pagina: 'cerere', vedere_proces: 'schema' });
+  assert.deepStrictEqual(setari.scrie(loc, { vedere_proces: 'schema' }), { prima_pagina: 'cerere', vedere_proces: 'schema', canal_catre_om: 'primul' });
   assert.strictEqual(c.instantaneu(loc, { om: 'liviu' }).om.vedereProces, 'schema');
   assert.match(git(personal, 'log', '-1', '--format=%s', '--', 'setari.yaml'), /Setările: pagina procesului „schema”/);
   assert.throws(() => setari.scrie(loc, { vedere_proces: 'tabel' }), (e) => e.cod === 'validare' && e.camp === 'vedere_proces');

@@ -157,7 +157,19 @@ function verifica(loc, { luna, om, programul = [], program = '', personal = locP
     allow: permise(loc, { program }), model: { schimbari, fara_git: r.fara_git },
     fise_si_reguli: schimbari.map((x) => ({ ...x, fisiere: x.fisiere.filter((f) => /\/fisa\.md$|^reguli\.md$|^membri\.yaml$/.test(f.fisier)) })).filter((x) => x.fisiere.length),
     roluri: rolurile(loc),
+    catre_om: canaleCatreOm(personal, config),
   };
+}
+
+// Canalele către om (22 nov., §11): pe ce ajunge asistentul la omul lui fără acord. Nu sunt „unelte care trimit în
+// afară”: destinatarul e fix (conversația omului, adresele lui), iar emailul trece prin paza pe destinatar.
+function canaleCatreOm(personal, config) {
+  if (!personal || !fs.existsSync(path.join(personal, 'loc.yaml'))) return { canale: [], alese: [], adrese: [] };
+  try {
+    const O = require('./catre-om');
+    const a = O.alege(personal, { config });
+    return { canale: a.lista.map((x) => x.id), alese: a.canale.map((x) => x.id), adrese: O.adreseOm(personal) };
+  } catch { return { canale: [], alese: [], adrese: [] }; }
 }
 
 // Găsirile: ce cere atenția unui admin. Restul e inventar.
@@ -182,6 +194,10 @@ function text(v, numeLoc = '') {
     : `Am trecut prin ${v.secrete.fisiere} fișiere (urmărite și noi, neignorate), după tiparele cheilor cunoscute și după valorile cheilor din \`.env\` personal: ${v.secrete.gasite.length ? `${v.secrete.gasite.length} găsiri, mai sus` : 'nimic'}.`, '');
   o.push('## Conectorii', '', v.conectori.conectati.length ? `Conectați pe acest calculator (la cei de cont: conectați vreodată, §14): ${v.conectori.conectati.map((c) => `${c.id} (${c.forma}${c.al === 'organizatie' ? ', al organizației' : ''})`).join(', ')}.` : 'Niciun conector conectat pe acest calculator.');
   o.push(v.conectori.conturi_de_serviciu.length ? `Conturi de serviciu declarate: ${v.conectori.conturi_de_serviciu.map((c) => `${c.conector} la ${c.la}${c.din ? ` din ${c.din}` : ''}`).join(', ')}.` : 'Niciun cont de serviciu declarat.', '');
+  const co = v.catre_om || { canale: [], alese: [], adrese: [] };
+  o.push('## Canalele către om', '', co.canale.length
+    ? `Asistentul îi scrie omului, fără acord, pe: ${co.alese.join(', ') || 'niciunul ales'} (are: ${co.canale.join(', ')}). Nu se socotesc unelte care trimit în afară: destinatarul e fix (conversația omului cu asistentul, conversația lui cu sine${co.adrese.length ? `, adresele lui: ${co.adrese.join(', ')}` : ''}), iar emailul trece prin paza pe destinatar (hook-ul paza-email.js): altă adresă, într-o rulare fără om, e refuzată.`
+    : 'Niciun canal către om: mesajele asistentului rămân pe placă.', '');
   o.push('## Procesele cu declanșator automat', '');
   if (!v.procese.length) o.push('Niciunul.');
   for (const p of v.procese) o.push(`- ${p.id} · ${p.stare} · ${p.fel} · gazda ${p.gazda || 'nestiută'} · rolul ${p.rol || '—'} · unelte: ${p.unelte.join(', ') || 'doar ale programului'}${p.citeste_din_afara ? ' · citește din afară' : ''}`);

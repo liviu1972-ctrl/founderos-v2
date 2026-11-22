@@ -107,7 +107,8 @@ test('Gmail, Calendar și Drive vin cu programul ca pachete; harta dă aceleași
   for (const p of ale) assert.deepStrictEqual(P.verifica(p.dir), [], p.id);
   assert.deepStrictEqual(ale.map((p) => [p.id, p.server, p.capacitati.join()]).sort(), [['calendar', 'claude_ai_Google_Calendar', 'calendar'], ['drive', 'claude_ai_Google_Drive', 'fisiere'], ['gmail', 'claude_ai_Gmail', 'email']]);
   const r = reguli({ intreaba: ['trimite-email', 'partajeaza', 'sterge'], refuza: ['sterge-definitiv'] });
-  assert.deepStrictEqual(r.ask, ['mcp__*__delete_event', 'mcp__*__forward', 'mcp__*__reply', 'mcp__*__send_message', 'mcp__*__share_file', 'mcp__*__trash_file']);
+  // trimiterea pe email (send_message, reply, forward) nu mai primește reguli: o păzește hook-ul paza-email.js (22 nov., §11)
+  assert.deepStrictEqual(r.ask, ['mcp__*__delete_event', 'mcp__*__share_file', 'mcp__*__trash_file']);
   assert.deepStrictEqual(r.deny, ['mcp__*__delete_draft', 'mcp__*__delete_label']);
   assert.deepStrictEqual(reguli({ intreaba: ['trimite-whatsapp'], refuza: [] }).ask, [], 'fără pachet WhatsApp, acțiunea rămâne text: nicio potrivire generică „executa”');
 });
@@ -171,7 +172,7 @@ test('instalarea la om: din versiunea publicată, cu uneltele serverului; neclas
   assert.deepStrictEqual(pachete.map((x) => x.id).sort(), ['calendar', 'drive', 'gmail', 'registru']);
   const r = reguli({ intreaba: ['trimite-email'], refuza: ['citeste-comenzi'] }, pachete);
   assert.ok(r.ask.includes('mcp__registru__export_orders'), 'unealta neclasificată merge la „întreabă”, cu numele întreg');
-  assert.ok(r.ask.includes('mcp__*__send_message'), 'Gmail rămâne cu numele generic');
+  assert.ok(!r.ask.includes('mcp__*__send_message'), 'trimiterea Gmail o păzește hook-ul, nu o regulă');
   assert.deepStrictEqual(r.deny, ['mcp__registru__get_order', 'mcp__registru__list_orders']);
   assert.ok(!r.ask.concat(r.deny).some((u) => /^mcp__\*__(list_orders|get_order|export_orders)$/.test(u)), 'la cel propriu, nicio potrivire generică');
   assert.deepStrictEqual(refuzate(['citeste-comenzi'], pachete), ['mcp__registru__get_order', 'mcp__registru__list_orders']);
@@ -191,7 +192,7 @@ test('regulile din aplicație: conectorul instalat de om intră în settings.loc
   locNou(org, 'Proba', 'organizatie');
   require('../adaptoare/claude/genereaza').genereaza(org);
   const { permissions: p } = JSON.parse(fs.readFileSync(path.join(org, '.claude', 'settings.local.json'), 'utf8'));
-  assert.ok(p.ask.includes('mcp__registru__export_orders') && p.ask.includes('mcp__*__send_message'), p.ask.join(', '));
+  assert.ok(p.ask.includes('mcp__registru__export_orders') && !p.ask.includes('mcp__*__send_message'), p.ask.join(', '));
   assert.ok(!p.ask.includes('mcp__registru__list_orders'), 'citirea clasificată trece după modul sesiunii');
 });
 
