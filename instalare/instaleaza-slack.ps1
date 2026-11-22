@@ -121,6 +121,8 @@ function Leaga-Agent([string]$rolImplicit) {
   $implicitId = $m.propus
   if (-not $implicitId) { $implicitId = ($rol -replace '^personal-', '') }
   $id = Intreaba 'Id-ul scurt al agentului, cu litere mici, fără diacritice' $implicitId '^[a-z][a-z0-9-]{0,40}$' 'Id-ul are doar litere mici, cifre și cratimă, și începe cu o literă (de exemplu: ada).'
+  # `-match` nu ține seama de litere mari: „Janice” trecea de regulă (proba lui Liviu, 22 nov.).
+  $id = $id.ToLower()
   $k = $id.ToUpper().Replace('-', '_')
   $bot = "SLACK_${k}_BOT"
   $app = "SLACK_${k}_APP"
@@ -140,10 +142,15 @@ function Leaga-Agent([string]$rolImplicit) {
     Spune '4. Cheia botului: „OAuth & Permissions”, „Bot User OAuth Token” (începe cu xoxb-).'
     Spune '5. Cheia aplicației: „Basic Information”, „App-Level Tokens”, „Generate”, cu permisiunea connections:write (începe cu xapp-).'
     Spune 'Cheile nu le scrii în chat și nu le trimiți nimănui.'
+    Spune ''
+    # Fără oprirea aceasta, `.env` se deschidea pe loc într-o filă nouă a aceluiași Notepad, peste manifest
+    # (proba lui Liviu, 22 nov.: „nu am text în Notepad”).
+    $r = Read-Host 'Apasă Enter după ce ai făcut aplicația în Slack și ai instalat-o în spațiu (sau scrie „stop”)'
+    if ("$r".Trim() -eq 'stop') { Opreste 'M-am oprit. Pornește din nou acest program când ai făcut aplicația; ce e făcut se sare.' }
 
     Titlu '5 din 6: cele două chei'
     Pregateste-Env @($bot, $app)
-    Spune ('Deschid {0} în Notepad. Lipești cheia botului după „{1}=” și cheia aplicației după „{2}=”, apoi salvezi (Ctrl+S).' -f $ENV_FISIER, $bot, $app)
+    Spune ('Deschid {0} în Notepad (dacă Notepad e deja deschis, apare ca o filă nouă, lângă manifest). Lipești cheia botului după „{1}=” și cheia aplicației după „{2}=”, apoi salvezi (Ctrl+S).' -f $ENV_FISIER, $bot, $app)
     Deschide $ENV_FISIER
     while ($true) {
       $r = Read-Host 'Apasă Enter după ce ai lipit cheile și ai salvat (sau scrie „stop”)'
