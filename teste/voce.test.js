@@ -255,7 +255,7 @@ test('propunerea zilnică a onboardingului (din v1): minimul N din 7 și pasul u
 
   // la pornirea sesiunii în locul personal: o dată pe zi, ziua ținută local, în afara Git
   const { radacina, personal } = asezare();
-  const porneste = (loc) => execFileSync('node', [path.join(PROGRAM, 'adaptoare', 'claude', 'hook.js'), 'start'], { input: '{}', encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: loc, FOUNDEROS_OM: 'Ana Pop' } });
+  const porneste = (loc) => execFileSync('node', [path.join(PROGRAM, 'adaptoare', 'claude', 'hook.js'), 'start'], { input: '{}', encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: loc, FOUNDEROS_OM: 'Ana Pop', FOUNDEROS_FARA_INTERFATA: '1' } });
   assert.match(porneste(personal), /onboardingul omului, minimul 0 din 7; pasul următor: Sursele: [^\n]*Ada propune într-un rând/);
   assert.ok(fs.existsSync(path.join(personal, '.git', 'founderos-onboarding.json')));
   assert.match(porneste(personal), /Propunerea de azi s-a făcut deja/);

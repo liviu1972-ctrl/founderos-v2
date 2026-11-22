@@ -3,7 +3,8 @@
 // Hook-urile Claude ale unui loc (§18: puține, fiecare cu rostul lui; aici pornirea și sfârșitul; frâna ceasului e
 // `frana.js`, paza pe destinatar a emailului e `paza-email.js`). Folosire, din `.claude/settings.json`:
 //   node hook.js start   SessionStart: hărțile, metodologia și agenții la zi, conversațiile rămase (și ale sesiunilor închise forțat), aducerea modificărilor;
-//                        în locul personal, propunerea zilnică a onboardingului cât minimul nu e gata
+//                        în locul personal, propunerea zilnică a onboardingului cât minimul nu e gata; aplicația
+//                        founderOS a locului, pornită dacă nu merge (doar cu om de față), cu adresa ei în context
 //   node hook.js end     SessionEnd: copia brută în arhivă, apoi conversia și trimiterea, în fundal
 // SessionEnd are un buget scurt, deci acolo doar se copiază fișierul; restul rulează detașat.
 
@@ -194,11 +195,26 @@ function onboardingulZilei(loc, azi = ziLocala()) {
   } catch { return ''; }
 }
 
+// Aplicația founderOS a locului, pornită la începutul sesiunii (Liviu, 22 nov.; §13), ca omul s-o aibă fără comandă.
+// Doar cu un om de față: nu pe ceas (`FOUNDEROS_CEAS=1`, `dontAsk`, ca în `paza-email.js`), nu la o discuție de la
+// distanță (apelantul ține firul; omul nu e la calculator). Nu în teste: `FOUNDEROS_FARA_INTERFATA=1`, iar procesele
+// pornite din `node --test` au `NODE_TEST_CONTEXT`. Așteaptă cel mult ~2 s; o eroare lasă sesiunea fără rândul acesta.
+const faraOm = (intrare, env) => env.FOUNDEROS_CEAS === '1' || intrare.permission_mode === 'dontAsk' || env.FOUNDEROS_SALVARE === 'apelant';
+async function interfataLaPornire(loc, intrare = {}, { env = process.env, asigura = null } = {}) {
+  try {
+    if (faraOm(intrare, env) || env.FOUNDEROS_FARA_INTERFATA === '1' || env.NODE_TEST_CONTEXT) return '';
+    const r = await (asigura || require('../../interfata').asiguraInterfata)(loc);
+    if (r.stare === 'mergea' || r.stare === 'pornita') return `founderOS: aplicația founderOS a acestui loc merge la ${r.url} (${r.stare === 'mergea' ? 'mergea deja' : 'pornită acum'}); i-o dai omului când o cere.\n`;
+    if (r.stare === 'fara-port' || r.stare === 'fara-interfata') return `founderOS: aplicația founderOS a acestui loc n-a pornit (${r.motiv}); dacă omul o cere, îi spui de ce.\n`;
+    return '';
+  } catch { return ''; }
+}
+
 function citesteIntrarea() {
   try { return JSON.parse(fs.readFileSync(0, 'utf8') || '{}'); } catch { return {}; }
 }
 
-function main() {
+async function main() {
   const fel = process.argv[2];
   if (fel === 'dupa-sfarsit') {
     // procesul detașat pornit de „end”
@@ -246,7 +262,9 @@ function main() {
     const personal2 = refuz ? `${refuz} Spune-i omului într-un rând.\n` : '';
     // o ușă instalată și oprită (§10, S86): pe un rând, o dată pentru fiecare oprire
     const usiOprite = require('../../nucleu/usa').textOprite(locPersonal(loc));
-    const context = CONTEXT + contextPreferinte(loc, cine) + capacitatiLipsa(loc) + hartaOprita + personal2 + oprit + offline + raportVariante(r.variante || [], r.impacare) + raportUnite(r.unite) + raportInlocuiri(loc, cine) + onboardingulZilei(loc) + usiOprite;
+    // după sincronizare: serverul își aduce și el locul la zi când pornește, sub același lacăt
+    const aplicatia = await interfataLaPornire(loc, intrare);
+    const context = CONTEXT + aplicatia + contextPreferinte(loc, cine) + capacitatiLipsa(loc) + hartaOprita + personal2 + oprit + offline + raportVariante(r.variante || [], r.impacare) + raportUnite(r.unite) + raportInlocuiri(loc, cine) + onboardingulZilei(loc) + usiOprite;
     const rep = repetitie(loc);
     if (!rep) { process.stdout.write(context); return; }
     process.stdout.write(JSON.stringify({
@@ -262,7 +280,7 @@ function main() {
 }
 
 if (require.main === module) {
-  try { main(); } catch (e) { process.stderr.write(`founderOS: ${e.message}\n`); }
+  main().catch((e) => { process.stderr.write(`founderOS: ${e.message}\n`); });
 }
 
-module.exports = { sincronizeazaSiImpaca, radacina, copiazaTranscrieri, captureazaRamase, raportVariante, raportUnite, raportInlocuiri, contextPreferinte, onboardingulZilei };
+module.exports = { sincronizeazaSiImpaca, radacina, copiazaTranscrieri, captureazaRamase, raportVariante, raportUnite, raportInlocuiri, contextPreferinte, onboardingulZilei, interfataLaPornire };

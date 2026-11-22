@@ -193,7 +193,7 @@ test('la pornirea sesiunii: harta organizației apare când există un proces, m
   cuProces(loc);
   fs.writeFileSync(path.join(loc, 'cunoastere', 'metodologie.md'), '# O variantă veche\n');
   const iesire = execFileSync('node', [path.join(PROGRAM, 'adaptoare', 'claude', 'hook.js'), 'start'],
-    { input: '{}', stdio: ['pipe', 'pipe', 'pipe'], env: { ...ENV, CLAUDE_PROJECT_DIR: loc, FOUNDEROS_OM: 'Liviu' } }).toString();
+    { input: '{}', stdio: ['pipe', 'pipe', 'pipe'], env: { ...ENV, CLAUDE_PROJECT_DIR: loc, FOUNDEROS_OM: 'Liviu', FOUNDEROS_FARA_INTERFATA: '1' } }).toString();
   assert.match(fs.readFileSync(path.join(loc, 'harta.md'), 'utf8'), /Ofertare/);
   assert.match(fs.readFileSync(path.join(loc, 'CLAUDE.md'), 'utf8'), /\n@harta\.md\n/);
   assert.match(fs.readFileSync(path.join(loc, 'cunoastere', 'metodologie.md'), 'utf8'), /^# Metodologia FounderOS, pe scurt\n/);

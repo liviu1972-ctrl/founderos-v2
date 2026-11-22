@@ -209,6 +209,107 @@ test('pornirea desprinsă: comanda se încheie, serverul rămâne, a doua oară 
   assert.strictEqual(await S.verificaInstanta({ loc, port }), false);
 });
 
+// ---------- Aplicația la începutul sesiunii (Liviu, 22 nov.) ----------
+// Pornirea e injectată: niciun test nu lasă în urmă un server desprins.
+
+function lansatorServer(dupa = () => {}) {
+  const apeluri = [];
+  const lanseaza = (exe, args, opt) => { apeluri.push({ exe, args, opt }); dupa(); const c = new EventEmitter(); c.unref = () => { c.unrefuit = true; }; return c; };
+  return { apeluri, lanseaza };
+}
+
+test('aplicația la sesiune: un server viu al acestui loc, pe orice port, rămâne; nu se pornește nimic', async (t) => {
+  const { asiguraInterfata } = require('../interfata');
+  const { loc } = organizatie();
+  const s = S.creeazaServer({ loc, port: 0 });
+  await s.porneste();
+  t.after(() => s.opreste());
+  fs.mkdirSync(process.env.FOUNDEROS_STARE, { recursive: true });
+  const stare = path.join(process.env.FOUNDEROS_STARE, `${s.port}.json`);
+  fs.writeFileSync(stare, JSON.stringify({ pid: process.pid, port: s.port, loc }));
+  t.after(() => fs.rmSync(stare, { force: true }));
+  const L = lansatorServer();
+  const r = await asiguraInterfata(loc, { lanseaza: L.lanseaza });
+  assert.deepStrictEqual(r, { stare: 'mergea', port: s.port, url: `http://127.0.0.1:${s.port}/` });
+  assert.strictEqual(L.apeluri.length, 0);
+  // și când portul e ocupat de acest loc, dar starea lui e în alt folder
+  const ocupat = await asiguraInterfata(loc, { lanseaza: L.lanseaza, pornite: async () => [], porturi: [s.port, s.port], liber: async () => false });
+  assert.deepStrictEqual([ocupat.stare, ocupat.port, L.apeluri.length], ['mergea', s.port, 0]);
+});
+
+test('aplicația la sesiune: 3230 ținut de alt loc, deci 3231; pornită desprins, fără browser, fără variabilele sesiunii', async () => {
+  const { asiguraInterfata } = require('../interfata');
+  const { loc, radacina } = organizatie();
+  let pornit = false;
+  const L = lansatorServer(() => { pornit = true; });
+  const intrebate = [];
+  process.env.CLAUDE_PROJECT_DIR_PROBA = 'x';
+  try {
+    const r = await asiguraInterfata(loc, {
+      lanseaza: L.lanseaza, pasMs: 5,
+      pornite: async () => [{ port: 3230, loc: path.join(radacina, 'personal') }],
+      liber: async (p) => { intrebate.push(p); return true; },
+      verifica: async ({ port }) => pornit && port === 3231,
+    });
+    assert.deepStrictEqual(r, { stare: 'pornita', port: 3231, url: 'http://127.0.0.1:3231/', raspunde: true });
+  } finally { delete process.env.CLAUDE_PROJECT_DIR_PROBA; }
+  assert.deepStrictEqual(intrebate, [3231], 'portul altui loc nu se încearcă');
+  assert.strictEqual(L.apeluri.length, 1);
+  const { exe, args, opt } = L.apeluri[0];
+  assert.strictEqual(exe, process.execPath);
+  assert.deepStrictEqual(args.slice(1), ['porneste', '--loc', fs.realpathSync(loc), '--port', '3231']);
+  assert.ok(!args.includes('--deschide'), 'fără browser');
+  assert.deepStrictEqual([opt.detached, opt.stdio, opt.windowsHide], [true, 'ignore', true]);
+  assert.ok(!Object.keys(opt.env).some((k) => /^(CLAUDE|ANTHROPIC)/.test(k)), 'serverul nu ia variabilele sesiunii');
+  assert.strictEqual(opt.env.FOUNDEROS_STARE, process.env.FOUNDEROS_STARE, 'dar ia folderul de stare');
+});
+
+test('aplicația la sesiune: n-a răspuns în timpul dat, adresa se dă oricum; niciun port liber, nu pornește; o eroare se întoarce, nu se aruncă', async () => {
+  const { asiguraInterfata } = require('../interfata');
+  const { loc } = organizatie();
+  const L = lansatorServer();
+  const incet = await asiguraInterfata(loc, { lanseaza: L.lanseaza, asteaptaMs: 30, pasMs: 5, pornite: async () => [], liber: async () => true, verifica: async () => false });
+  assert.deepStrictEqual(incet, { stare: 'pornita', port: 3230, url: 'http://127.0.0.1:3230/', raspunde: false });
+  const plin = await asiguraInterfata(loc, { lanseaza: L.lanseaza, pornite: async () => [], liber: async () => false, verifica: async () => false });
+  assert.strictEqual(plin.stare, 'fara-port');
+  assert.match(plin.motiv, /3230–3239/);
+  assert.strictEqual(L.apeluri.length, 1, 'fără port, nu se lansează nimic');
+  const cazut = await asiguraInterfata(loc, { pornite: async () => { throw new Error('starea nu se citește'); } });
+  assert.deepStrictEqual(cazut, { stare: 'eroare', motiv: 'starea nu se citește' });
+  const nelansat = await asiguraInterfata(loc, { lanseaza: () => { throw new Error('spawn EPERM'); }, pornite: async () => [], liber: async () => true });
+  assert.strictEqual(nelansat.stare, 'eroare');
+  assert.strictEqual((await asiguraInterfata(path.join(loc, 'nu-exista'))).stare, 'eroare');
+});
+
+test('aplicația la sesiune: un loc a cărui interfață nu se poate servi nu pornește nimic și spune de ce', async () => {
+  const { asiguraInterfata } = require('../interfata');
+  const { loc } = organizatie();
+  fs.appendFileSync(path.join(loc, 'loc.yaml'), 'interfata: lipsa\n');
+  const L = lansatorServer();
+  const r = await asiguraInterfata(loc, { lanseaza: L.lanseaza, pornite: async () => [], liber: async () => true });
+  assert.strictEqual(r.stare, 'fara-interfata');
+  assert.match(r.motiv, /„lipsa”, dar ea nu e instalată/);
+  assert.strictEqual(L.apeluri.length, 0);
+});
+
+test('hook-ul de pornire: rândul cu adresa în context; nu pornește pe ceas, la dontAsk, la discuția de la distanță, în teste; o eroare e înghițită', async () => {
+  const { interfataLaPornire } = require('../adaptoare/claude/hook');
+  const chemari = [];
+  const asigura = (r) => async (loc) => { chemari.push(loc); return r; };
+  assert.strictEqual(await interfataLaPornire('L', {}, { env: {}, asigura: asigura({ stare: 'pornita', port: 3231, url: 'http://127.0.0.1:3231/', raspunde: false }) }),
+    'founderOS: aplicația founderOS a acestui loc merge la http://127.0.0.1:3231/ (pornită acum); i-o dai omului când o cere.\n');
+  assert.match(await interfataLaPornire('L', {}, { env: {}, asigura: asigura({ stare: 'mergea', port: 3230, url: 'http://127.0.0.1:3230/' }) }), /merge la http:\/\/127\.0\.0\.1:3230\/ \(mergea deja\)/);
+  assert.match(await interfataLaPornire('L', {}, { env: {}, asigura: asigura({ stare: 'fara-port', motiv: 'porturile 3230–3239 sunt ocupate' }) }), /n-a pornit \(porturile 3230–3239 sunt ocupate\)/);
+  assert.strictEqual(await interfataLaPornire('L', {}, { env: {}, asigura: asigura({ stare: 'eroare', motiv: 'x' }) }), '');
+  assert.strictEqual(chemari.length, 4);
+  const pornit = asigura({ stare: 'pornita', url: 'u' });
+  for (const [intrare, env] of [[{}, { FOUNDEROS_CEAS: '1' }], [{ permission_mode: 'dontAsk' }, {}], [{}, { FOUNDEROS_SALVARE: 'apelant' }], [{}, { FOUNDEROS_FARA_INTERFATA: '1' }], [{}, { NODE_TEST_CONTEXT: 'child-v8' }]]) {
+    assert.strictEqual(await interfataLaPornire('L', intrare, { env, asigura: pornit }), '', JSON.stringify([intrare, env]));
+  }
+  assert.strictEqual(chemari.length, 4, 'fără om de față, nu se cheamă deloc');
+  assert.strictEqual(await interfataLaPornire('L', {}, { env: {}, asigura: async () => { throw new Error('cade'); } }), '');
+});
+
 test('eroarea browserului, din v1: serverul nou se oprește și portul rămâne liber', async () => {
   const { loc } = organizatie();
   const proba = http.createServer();

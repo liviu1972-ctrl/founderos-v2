@@ -140,6 +140,50 @@ async function pornesteDesprins(a, { scrie = (t) => process.stdout.write(t), ast
   throw new Error(`Interfața n-a pornit pe portul ${port}: e ocupat de alt serviciu sau de interfața altui loc. Pornește cu alt port (--port ${port + 1}) sau vezi ce merge: node interfata.js stare`);
 }
 
+// Aplicația locului, asigurată la începutul unei sesiuni (Liviu, 22 nov.: „când deschid un chat nou, nu pornește
+// interfața automat”; §13). Un server viu al acestui loc, pe orice port, rămâne cum e. Altfel se ia primul port de la
+// 3230 la 3239 care nu e al altui loc și e liber, iar serverul pornește desprins, ca la `--desprins`, fără browser și
+// fără variabilele sesiunii (trăiește mai mult decât ea). Așteaptă cel mult `asteaptaMs` să răspundă; dacă n-a răspuns
+// încă (la pornire, serverul aduce întâi locul la zi), adresa se dă oricum. Nu aruncă: o eroare se întoarce ca stare.
+//   { stare: 'mergea' | 'pornita' | 'fara-port' | 'fara-interfata' | 'eroare', port?, url?, raspunde?, motiv? }
+const PORTURI_SESIUNE = [S.PORT, S.PORT + 9];
+const mediuServer = () => Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLAUDE|ANTHROPIC|NODE_TEST)/.test(k)));
+async function asiguraInterfata(locDat, {
+  lanseaza = spawn, asteaptaMs = 2000, pasMs = 150, porturi = PORTURI_SESIUNE,
+  pornite = S.serverePornite, liber = S.portLiber, verifica = S.verificaInstanta,
+} = {}) {
+  try {
+    const loc = fs.realpathSync(path.resolve(locDat));
+    const adresa = (port) => `http://127.0.0.1:${port}/`;
+    const acelasi = (x) => { try { return fs.realpathSync(x).toLowerCase() === loc.toLowerCase(); } catch { return false; } };
+    const merg = await pornite();
+    const al = merg.find((s) => acelasi(s.loc));
+    if (al) return { stare: 'mergea', port: Number(al.port), url: adresa(al.port) };
+    try { S.interfataDeServit(loc); } catch (e) { return { stare: 'fara-interfata', motiv: e.message }; }
+    const aleAltora = new Set(merg.map((s) => Number(s.port)));
+    let port = null;
+    for (let p = porturi[0]; p <= porturi[1] && port === null; p++) {
+      if (aleAltora.has(p)) continue;
+      if (await liber(p)) port = p;
+      // ocupat: poate chiar de acest loc, pornit cu starea în alt folder
+      else if (await verifica({ loc, port: p })) return { stare: 'mergea', port: p, url: adresa(p) };
+    }
+    if (port === null) return { stare: 'fara-port', motiv: `porturile ${porturi[0]}–${porturi[1]} sunt ocupate` };
+    const copil = lanseaza(process.execPath, [__filename, 'porneste', '--loc', loc, '--port', String(port)], { detached: true, stdio: 'ignore', windowsHide: true, env: mediuServer() });
+    if (copil && typeof copil.on === 'function') copil.on('error', () => {});
+    if (copil && typeof copil.unref === 'function') copil.unref();
+    const pana = Date.now() + asteaptaMs;
+    let raspunde = false;
+    while (!raspunde && Date.now() < pana) {
+      await new Promise((r) => setTimeout(r, pasMs));
+      raspunde = await verifica({ loc, port });
+    }
+    return { stare: 'pornita', port, url: adresa(port), raspunde };
+  } catch (e) {
+    return { stare: 'eroare', motiv: e.message };
+  }
+}
+
 async function opreste(a, scrie = (t) => process.stdout.write(t)) {
   const port = a.port || S.PORT;
   let s;
@@ -214,4 +258,4 @@ if (require.main === module) {
   main().then((r) => { if (r !== null) process.exit(r); }).catch((e) => { console.error(`interfata: ${e.message}`); process.exit(1); });
 }
 
-module.exports = { main, argumente, porneste, pornesteDesprins, opreste, comandaBrowser, deschideBrowser, DIR_STARE };
+module.exports = { main, argumente, porneste, pornesteDesprins, asiguraInterfata, opreste, comandaBrowser, deschideBrowser, DIR_STARE };

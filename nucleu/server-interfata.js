@@ -75,12 +75,19 @@ const eroare = (cod, mesaj, camp = null) => ({ eroare: { cod, mesaj, camp, actua
 // Comanda cu care omul deschide sesiunea în loc: merge și în PowerShell, și în Bash.
 const comandaChat = (loc) => `cd "${loc}"; claude`;
 
-function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claudeExe = null, laOprire = null, deschide = null }) {
-  loc = fs.realpathSync(loc);
+// Interfața pe care o servește locul; aruncă, cu motivul, când nu are ce servi. Aceeași verificare la pornirea
+// serverului și înainte de pornirea lui la începutul sesiunii (`interfata.js`, `asiguraInterfata`).
+function interfataDeServit(loc) {
   if (!fs.existsSync(path.join(loc, 'loc.yaml'))) throw new Error(`${loc} nu e un loc founderOS (lipsește loc.yaml).`);
   const interfata = I.aLocului(loc);
   if (interfata.eroare) throw new Error(interfata.eroare);
   if (!require('../contract/verifica').compatibil(interfata.contract)) throw new Error(`Interfața „${interfata.id}” cere contractul ${interfata.contract}, iar programul are ${C.VERSIUNE}: nu se deschide (contract/README.md, regula 3).`);
+  return interfata;
+}
+
+function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claudeExe = null, laOprire = null, deschide = null }) {
+  loc = fs.realpathSync(loc);
+  const interfata = interfataDeServit(loc);
   const pagina = path.join(interfata.dir, 'pagina');
   // Zona de lucru (§13), la /zona/, doar unde e declarată; una care nu se potrivește nu oprește aplicația founderOS
   let zona = I.aZonei(loc);
@@ -476,4 +483,4 @@ function portLiber(port) {
   });
 }
 
-module.exports = { creeazaServer, verificaInstanta, amprenta, comandaChat, serverePornite, portLiber, dirStare, SERVICIU, PORT, POLITICA };
+module.exports = { creeazaServer, interfataDeServit, verificaInstanta, amprenta, comandaChat, serverePornite, portLiber, dirStare, SERVICIU, PORT, POLITICA };
