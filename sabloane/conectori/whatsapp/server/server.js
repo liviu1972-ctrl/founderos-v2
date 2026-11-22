@@ -109,4 +109,4 @@ function porneste({ intrare = process.stdin, iesire = process.stdout, env = proc
 
 if (require.main === module) porneste();
 
-module.exports = { UNELTE, OP, schema, apeleaza, porneste, text };
+module.exports = { UNELTE, OP, schema, apeleaza, porneste, text, pornesteLaCerere };

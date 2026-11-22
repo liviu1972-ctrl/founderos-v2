@@ -37,6 +37,8 @@ function creeaza(sursa) {
   // Ca în WhatsApp: un mesaj către un contact fără conversație o deschide.
   const conversatia = (chatId) => {
     if (!conv.has(chatId) && contacte.has(chatId)) conv.set(chatId, { id: chatId, nume: contacte.get(chatId).nume, mesaje: [] });
+    // conversația cu tine („Message yourself”)
+    if (!conv.has(chatId) && chatId === eu.id) conv.set(chatId, { id: chatId, nume: eu.nume, mesaje: [] });
     return conv.get(chatId);
   };
 

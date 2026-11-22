@@ -1,8 +1,8 @@
 id: whatsapp
 fel: conector
-versiune: 1.1.0
+versiune: 1.2.1
 nume: "WhatsApp personal"
-descriere: "WhatsApp-ul omului, ca al doilea dispozitiv asociat: citirea conversațiilor dintr-o arhivă locală și trimiterea, doar cu acordul lui, de fiecare dată."
+descriere: "WhatsApp-ul omului, ca al doilea dispozitiv asociat: citirea conversațiilor dintr-o arhivă locală, trimiterea către alții doar cu acordul lui, de fiecare dată, și mesajele asistentului către om, în conversația lui cu sine."
 reteta: 2
 forma: propriu
 server: whatsapp
@@ -10,3 +10,5 @@ chei: []         # nicio cheie: sesiunea stă în profilul omului (%USERPROFILE%
 capacitati: [mesagerie]
 al: om
 dependente_la_om: lock   # excepția de la §18, hotărâtă de Liviu (pachetul 18): whatsapp-web.js la om, din package-lock.json
+# Canalul către om (§10, „Canalele către om”): programul îi scrie omului fără model, doar în conversația lui cu sine.
+catre_om: server/catre-om.js

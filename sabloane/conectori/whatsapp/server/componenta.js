@@ -435,6 +435,22 @@ async function porneste({ om = locuri.CONT, simulat = null, asociere = false, mo
       return { id, stare: 'anulata' };
     },
     executa,
+    // Mesajul către om (§10, „Canalele către om”): îl cere programul, fără model (`catre-om.js`), nu o unealtă MCP. Pleacă
+    // doar în conversația omului cu sine: destinatarul e contul însuși, nu vine din cerere. Fără operație pregătită și
+    // fără acord: nu iese din casă (§11). Așteaptă conexiunea cel mult un minut și jumătate (pornirea „la cerere”).
+    catre_om: async (p) => {
+      const text = typeof (p && p.text) === 'string' ? p.text.trim() : '';
+      if (!text) throw new Error('lipsește textul');
+      if (text.length > 4000) throw new Error('textul are peste 4000 de semne');
+      for (let i = 0; i < 450 && !conectat(); i++) await new Promise((r) => setTimeout(r, 200));
+      if (!conectat()) throw new Error('conexiunea WhatsApp nu e activă');
+      const e = client.eu() || {};
+      const eu = e.id || e.lid;
+      if (!eu) throw new Error('contul propriu nu se cunoaște încă');
+      const r = await client.trimite(eu, { text });
+      jurnal('catre-om', { confirmat: r && r.confirmat !== false });
+      return { id: r && r.id ? r.id : null, catre: 'eu' };
+    },
     sincronizeaza: (p) => sincronizeaza({ adanc: Boolean(p.adanc) }),
     opreste: () => { setTimeout(() => opreste('cerere'), 50); return { stare: 'se oprește' }; },
     // Deconectarea: WhatsApp scoate dispozitivul asociat, apoi sesiunea locală se șterge; revenirea cere QR.

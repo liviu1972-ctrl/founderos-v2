@@ -1,5 +1,13 @@
 # Istoricul conectorului
 
+## 1.2.1, îngroșarea în mesajele către om (22 nov. 2026)
+
+La proba 62a, rezultatul dimineții a ajuns în conversația cu sine cu `**Dimineața**`, cum îl scrie programul pentru Slack; WhatsApp îngroașă cu o singură steluță. `**…**` devine `*…*`. Un test nou.
+
+## 1.2.0, mesajele asistentului către om (22 nov. 2026)
+
+Canalul către om (§10, „Canalele către om”; §11): `server/catre-om.js`, declarat în `pachet.yaml` (`catre_om`). Programul îi scrie omului fără model, în conversația lui cu sine: operația nouă a componentei, `catre_om`, trimite doar la contul propriu (din `client.eu()`), fără operație pregătită și fără acord; nu e o unealtă MCP, deci modelul n-o poate chema. Componenta oprită pornește la cerere. Clientul simulat are conversația cu sine. Trimiterea către alții nu se schimbă (`pregateste-whatsapp` + `trimite-whatsapp`, la „întreabă”). Neprobat pe un cont real: trimiterea către propriul număr (biblioteca o face cu `sendMessage` către contul propriu) și faptul, cunoscut, că telefonul nu sună la un mesaj trimis sieși. Testul nou: `catre-om.test.js`.
+
 ## 1.1.0, operațiile pregătite prin contract (21 nov. 2026)
 
 Contractul operațiilor pregătite (§10; §19, 73): `server/operatii-pregatite.js`, cu `lista` (operațiile care așteaptă, cu blocul de prezentare și amprenta, citite din folderul contului, fără să pornească componenta), `executa` (o singură dată, legată de blocul văzut prin amprentă; a doua cerere spune „deja” și nu mai trimite) și `anuleaza` (și cu componenta oprită, direct în operație). Programul le cheamă fără model, ca operația să se aprobe la fel din chat, din Pagina omului și de pe un card din Slack; `pachet.js verifica` le încearcă pe clientul simulat (`proba`). Un test nou. Uneltele, componenta și drepturile nu se schimbă.
