@@ -221,6 +221,8 @@ test('§7: puterea cărții se scrie în antet (implicit după fel), se citește
   const dir = temp('fos-putere-');
   assert.match(B.textCarte({ titlu: 'L', fel: 'lege', text: 'x' }), /^fel: lege\nputere: obliga$/m);
   assert.match(B.textCarte({ titlu: 'M', fel: 'metoda', seVerifica: 'niciodata', text: 'x' }), /^putere: sfatuieste$/m);
+  // norma și regulamentul (regula casei) obligă, ca legea
+  assert.deepStrictEqual(['norma', 'regulament', 'manual'].map(B.putereImplicita), ['obliga', 'obliga', 'sfatuieste']);
   assert.match(B.textCarte({ titlu: 'D', fel: 'documentatie', putere: 'descrie', text: 'x' }), /^putere: descrie$/m);
   assert.throws(() => B.textCarte({ titlu: 'X', putere: 'porunceste', text: 'x' }), /Puterea cărții/);
   // adăugată de la sursă, cu putere aleasă; verificarea la sursă o păstrează

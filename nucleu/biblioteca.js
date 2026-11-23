@@ -20,10 +20,10 @@ const caiet = require('./caiet');
 const NU_SUNT_CARTI = ['cuprins.md', 'semne.md', 'schimbari.md'];
 
 // Puterea cărții (D §7): cine are dreptate când cartea și locul spun altceva. O carte fără `putere` în antet are
-// puterea felului ei: legea obligă, restul sfătuiește.
+// puterea felului ei: legea, norma și regulamentul obligă, restul sfătuiește.
 const PUTERI = ['obliga', 'sfatuieste', 'descrie'];
 const PUTERI_SCRISE = { obliga: 'obligă', sfatuieste: 'sfătuiește', descrie: 'descrie' };
-const putereImplicita = (fel) => (String(fel || '') === 'lege' ? 'obliga' : 'sfatuieste');
+const putereImplicita = (fel) => (['lege', 'norma', 'regulament'].includes(String(fel || '')) ? 'obliga' : 'sfatuieste');
 const REGULA_PUTERILOR = 'Puterea cărții spune cine are dreptate când cartea și locul spun altceva: la cea care **obligă** (legea, norma, regula casei), cartea; la cea care **sfătuiește** (metoda, manualul, spețele), hotărârea locului, iar abaterea se notează în caiet; la cea care **descrie** (documentația unei unelte, nomenclatorul), sursa, la zi.';
 // După câte zile fără verificare o carte e socotită veche: termenul ei, cu o jumătate de termen îngăduință.
 const ZILE = { lunar: 45, trimestrial: 135, anual: 550 };

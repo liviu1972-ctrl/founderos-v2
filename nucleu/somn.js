@@ -6,7 +6,8 @@
 //   2. pachetul lotului, cu notele pe care le are deja agentul și notele zilei;
 //   3. extragerea (`somn-apeluri.js`): candidații;
 //   4. verificarea și așezarea, în program: adaugă, întărește, înlocuiește, urcă, coboară, retrage;
-//   5. contopirea, doar când o temă tot trece de pagină după o coborâre;
+//   5. o temă peste pagină: întâi contopirea (un apel pe temă), apoi coborârea până încape; o contopire o poate propune
+//      și extragerea, ca înlocuire a mai multor note cu una;
 //   6. nota somnului (`memorie/somn/<data>.md`): fiecare mișcare, cu discuția și vorbele omului;
 //   7. semnul, mutat lot cu lot, doar după ce așezarea lotului a reușit. Un lot căzut se desface întreg.
 // La sfârșit: extrasul din profil (când profilul s-a schimbat) și cuprinsul temelor.
@@ -198,6 +199,10 @@ function context(loc, { cheama, personal, azi, om, numeOm }) {
     // ce conversație a pus sau a întărit fiecare notă, și tema ei: din notele somnului de până acum
     convDe: new Map(),
     temaDe: new Map(),
+    // temele pentru care s-a chemat deja contopirea în această rulare
+    contopite: new Set(),
+    // notele puse în această rulare
+    noi: new Set(),
   };
   for (const m of toate) {
     if (m.discutia && ['adaugă', 'întărește', 'aceeași', 'înlocuiește'].includes(m.miscare)) {
@@ -254,36 +259,58 @@ function rescrie(ctx, agent, u, nota) {
 // Mută nota în istoric (din caiet, din profil) sau marchează preferința înlocuită; întoarce unde a ajuns.
 function scoateLaIstoric(ctx, agent, u, nume, { deNume = null, deFisier = null } = {}) {
   const ist = `istoric/${ctx.an}`;
-  if (u.fel === 'caiet') { C.mutaNota(ctx.loc, agent, nume, u.parte, ist); return `în istoric ${ctx.an}`; }
+  if (u.fel === 'caiet') {
+    // înlocuirea ia și „de reverificat”: nota nu mai e în față
+    const n = C.citesteParte(ctx.loc, agent, u.parte).note.find((x) => x.nume === nume);
+    if (n && n.deReverificat) { const { rand: _r, ...x } = n; C.scrieNota(ctx.loc, agent, u.parte, { ...x, deReverificat: false }); }
+    C.mutaNota(ctx.loc, agent, nume, u.parte, ist);
+    return `în istoric ${ctx.an}`;
+  }
   if (u.fel === 'pref') { D.marcheazaInlocuita(ctx.personal, u.fisier, deFisier || deNume); return `în preferințe (${u.fisier}, înlocuită)`; }
   const n = D.scoateNotaDinFisier(D.caleProfil(ctx.personal, u.fisier), nume);
   if (n) C.scrieNota(ctx.loc, agent, ist, n);
   return `în istoric ${ctx.an}`;
 }
 
-// Locul din pe de rost: dacă e plin, coboară în tema ei nota cea mai de mult neîntărită care nu e spusă de om.
+// Cea mai de mult neîntărită întâi; ce a spus omul coboară ultimul (D §6 pasul 4).
+const vechime = (a, b) => String(a.ultima || a.data).localeCompare(String(b.ultima || b.data)) || String(a.data).localeCompare(String(b.data));
+// Notele puse în această rulare (o notă generală abia făcută are data cazurilor ei) coboară doar dacă nu mai e altceva.
+const deCoborat = (lista, noi = new Set()) => {
+  const om = (n) => cheie(n.provenienta) === 'om';
+  const vechi = lista.filter((n) => !noi.has(n.nume));
+  return [...vechi.filter((n) => !om(n)).sort(vechime), ...vechi.filter(om).sort(vechime), ...lista.filter((n) => noi.has(n.nume)).sort(vechime)];
+};
+
+// Locul din pe de rost: cât e plin, coboară în tema ei nota cea mai de mult neîntărită, întâi dintre cele care nu
+// sunt spuse de om, iar când e plin doar cu vorbele omului, dintre ele.
 function facLocInPeDeRost(ctx, agent, j) {
   const m = T.margini(ctx.rol(agent).treapta);
-  const pdr = C.citesteParte(ctx.loc, agent, 'pe-de-rost');
-  if (pdr.note.length < m.peDeRost) return true;
-  const victima = pdr.note.filter((n) => cheie(n.provenienta) !== 'om').sort((a, b) => String(a.ultima).localeCompare(String(b.ultima)) || String(a.data).localeCompare(String(b.data)))[0];
-  if (!victima) return false;
-  coboaraDinPeDeRost(ctx, agent, victima, j);
-  return true;
+  for (;;) {
+    const pdr = C.citesteParte(ctx.loc, agent, 'pe-de-rost');
+    if (pdr.note.length < m.peDeRost) return;
+    coboaraDinPeDeRost(ctx, agent, deCoborat(pdr.note, ctx.noi)[0], j);
+  }
+}
+
+// Tema în care coboară o notă din pe de rost: a ei; dacă nu se știe sau caietul nu mai are loc de o temă nouă,
+// `diverse`; altfel istoricul.
+function temaDeCoborare(ctx, agent, nume) {
+  const m = T.margini(ctx.rol(agent).treapta);
+  const teme = C.teme(ctx.loc, agent);
+  const loc = (t) => teme.includes(t) || teme.length < m.teme;
+  const a = ctx.temaDe.get(nume);
+  if (a && loc(a)) return a;
+  return loc(TEMA_IMPLICITA) ? TEMA_IMPLICITA : null;
 }
 
 function coboaraDinPeDeRost(ctx, agent, n, j) {
-  const m = T.margini(ctx.rol(agent).treapta);
-  const teme = C.teme(ctx.loc, agent);
-  let tema = ctx.temaDe.get(n.nume) || TEMA_IMPLICITA;
-  if (!teme.includes(tema) && teme.length >= m.teme) tema = null;
-  const spre = tema || `istoric/${ctx.an}`;
-  C.mutaNota(ctx.loc, agent, n.nume, 'pe-de-rost', spre);
+  const tema = temaDeCoborare(ctx, agent, n.nume);
+  C.mutaNota(ctx.loc, agent, n.nume, 'pe-de-rost', tema || `istoric/${ctx.an}`);
   j.miscare('coboară', n.nume, tema ? `din pe de rost în tema „${tema}”` : `din pe de rost în istoric ${ctx.an}`, n.text);
 }
 
 function urca(ctx, agent, n, din, j, motiv) {
-  if (!facLocInPeDeRost(ctx, agent, j)) { j.rand(`\`${n.nume}\` rămâne în tema „${din}”: pe de rost e plin de îndreptări ale omului`); return false; }
+  facLocInPeDeRost(ctx, agent, j);
   C.mutaNota(ctx.loc, agent, n.nume, din, 'pe-de-rost');
   ctx.temaDe.set(n.nume, din);
   j.miscare('urcă', n.nume, `din tema „${din}” în pe de rost (${motiv})`, n.text);
@@ -291,8 +318,6 @@ function urca(ctx, agent, n, din, j, motiv) {
 }
 
 // ---------- 4. Verificarea și așezarea unui candidat ----------
-
-const FARA_NOTA = ['semn', 'de-rezolvat'];
 
 function aseazaCandidat(ctx, agent, c, z, j) {
   const conv = ctx.conversatia(c.conversatia);
@@ -378,29 +403,41 @@ function aseazaCandidat(ctx, agent, c, z, j) {
       j.miscare('aceeași', n.nume, `${undeText(tinta.unde)}, fără întărire: ${convRel ? 'aceeași discuție' : 'fără discuție'}`, n.text, detalii);
       return true;
     }
-    const nou = { ...n, intariri: (n.intariri || 1) + 1, ultima: [n.ultima, data].sort().pop() };
+    // întărită dintr-o discuție nouă, nota nu mai e „de reverificat” (D §6 pasul 4)
+    const nou = { ...n, intariri: (n.intariri || 1) + 1, ultima: [n.ultima, data].sort().pop(), deReverificat: false };
     if (rang(note.PROVENIENTE[prov]) > rang(n.provenienta) && !citit) nou.provenienta = note.PROVENIENTE[prov];
     rescrie(ctx, agent, tinta.unde, nou);
     ctx.leaga(n.nume, convRel);
-    j.miscare('întărește', n.nume, `${undeText(tinta.unde)} (×${nou.intariri})`, n.text, detalii);
+    j.miscare('întărește', n.nume, `${undeText(tinta.unde)} (×${nou.intariri}${n.deReverificat ? ', nu mai e de reverificat' : ''})`, n.text, detalii);
     if (tinta.unde.fel === 'caiet' && tinta.unde.parte !== 'pe-de-rost') {
       if (indreptare && cheie(nou.provenienta) === 'om') urca(ctx, agent, nou, tinta.unde.parte, j, 'îndreptarea omului');
       else if (cheie(nou.provenienta) === 'sursa' && nou.intariri >= 3 && !dinCitit(nou)) urca(ctx, agent, nou, tinta.unde.parte, j, `verificată, a ${nou.intariri}-a întărire`);
     }
     return true;
   }
-  let vechea = null;
-  if (c.inlocuieste) {
-    vechea = inv.get(c.inlocuieste) || null;
-    if (!vechea) j.rand(`„înlocuiește ${c.inlocuieste}” nu s-a luat în seamă: agentul nu are nota${ist.has(c.inlocuieste) ? ' (e deja în istoric)' : ''}`);
-    else if (cheie(vechea.nota.provenienta) === 'om' && prov !== 'om') { j.respins(text, `o deducție nu înlocuiește ce a spus omul (${c.inlocuieste})`, convRel); return false; }
+  // înlocuiește: o notă (omul s-a răzgândit) sau mai multe (contopirea propusă la extragere)
+  const vechile = [];
+  for (const x of c.inlocuieste || []) {
+    const v = inv.get(x);
+    if (v) vechile.push(v);
+    else j.rand(`„înlocuiește ${x}” nu s-a luat în seamă: agentul nu are nota${ist.has(x) ? ' (e deja în istoric)' : ''}`);
   }
+  const contopire = vechile.length >= 2;
+  if (contopire) {
+    let motiv = null;
+    if (vechile.some((v) => cheie(v.nota.provenienta) === 'om')) motiv = 'ce a spus omul nu se contopește';
+    else if (vechile.some((v) => v.unde.fel !== 'caiet')) motiv = 'se strâng doar note ale caietului';
+    else if (scris.length >= vechile.reduce((s, v) => s + v.nota.text.length, 0)) motiv = 'nota generală nu e mai scurtă decât cazurile ei la un loc';
+    if (motiv) { j.respins(text, motiv, convRel); return false; }
+  } else if (vechile.length && cheie(vechile[0].nota.provenienta) === 'om' && prov !== 'om') { j.respins(text, `o deducție nu înlocuiește ce a spus omul (${vechile[0].nota.nume})`, convRel); return false; }
+  const vechea = vechile.length === 1 ? vechile[0] : null;
 
   const ocupate = new Set([...inv.keys(), ...ist]);
   const nota = note.cuNume({
     data, sursa: note.scurt(sursa, note.MAX_SURSA), provenienta: note.PROVENIENTE[prov], text: scris,
-    panaLa: note.eData(c.termen) ? c.termen : null, inlocuieste: vechea ? [vechea.nota.nume] : [],
-    carti: c.carte && /^[^#`·]+#[^`]+$/.test(c.carte) && !/ · /.test(c.carte) ? [c.carte] : [], alte: citit ? [CITIT] : [],
+    panaLa: note.eData(c.termen) ? c.termen : null, inlocuieste: vechile.map((v) => v.nota.nume),
+    carti: [...new Set([...(c.carte && /^[^#`·]+#[^`]+$/.test(c.carte) && !/ · /.test(c.carte) ? [c.carte] : []), ...(contopire ? vechile.flatMap((v) => v.nota.carti || []) : [])])],
+    alte: citit || (contopire && vechile.some((v) => dinCitit(v.nota))) ? [CITIT] : [],
   }, ocupate);
   const pb = note.probleme(nota);
   if (pb.length) { j.respins(text, pb.join('; '), convRel); return false; }
@@ -420,15 +457,21 @@ function aseazaCandidat(ctx, agent, c, z, j) {
     if (temaNoua && teme.length >= m.teme) { j.respins(text, `tema „${tema}” ar fi nouă, iar caietul are deja ${teme.length} teme (cel mult ${m.teme})`, convRel); return false; }
     const inPdr = indreptare || (vechea && vechea.unde.fel === 'caiet' && vechea.unde.parte === 'pe-de-rost' && prov === 'om');
     unde = { fel: 'caiet', parte: tema };
-    if (inPdr && facLocInPeDeRost(ctx, agent, j)) unde = { fel: 'caiet', parte: 'pe-de-rost' };
-    else if (inPdr) j.rand(`„${note.scurt(scris, 80)}” rămâne în tema „${tema}”: pe de rost e plin de îndreptări ale omului`);
+    if (inPdr) { facLocInPeDeRost(ctx, agent, j); unde = { fel: 'caiet', parte: 'pe-de-rost' }; }
     C.scrieNota(ctx.loc, agent, unde.parte, nota);
     ctx.temaDe.set(nota.nume, tema);
     if (unde.parte === 'pe-de-rost') unde.tema = tema;
   }
   ctx.leaga(nota.nume, convRel);
+  ctx.noi.add(nota.nume);
   const undeScris = unde.tema ? `în pe de rost (tema „${unde.tema}”, ${vechea ? 'omul s-a răzgândit' : 'îndreptarea omului'})` : undeText(unde);
-  if (vechea) {
+  if (contopire) {
+    j.miscare('contopește', nota.nume, `${undeScris} (din ${vechile.map((v) => v.nota.nume).join(', ')})`, scris, detalii);
+    for (const v of vechile) {
+      const spre = scoateLaIstoric(ctx, agent, v.unde, v.nota.nume, { deNume: nota.nume });
+      j.miscare('contopită', v.nota.nume, `${spre} (în ${nota.nume})`, v.nota.text);
+    }
+  } else if (vechea) {
     j.miscare('înlocuiește', nota.nume, `${undeScris} (în locul lui ${vechea.nota.nume})`, scris, detalii);
     const spre = scoateLaIstoric(ctx, agent, vechea.unde, vechea.nota.nume, { deNume: nota.nume, deFisier: unde.fisier });
     j.miscare('înlocuită', vechea.nota.nume, `${spre} (de ${nota.nume})`, vechea.nota.text);
@@ -450,22 +493,20 @@ async function intretine(ctx, agent, j) {
   for (;;) {
     const pdr = C.citesteParte(ctx.loc, agent, 'pe-de-rost');
     if (pdr.note.length <= m.peDeRost) break;
-    const v = pdr.note.filter((n) => cheie(n.provenienta) !== 'om').sort((a, b) => String(a.ultima).localeCompare(String(b.ultima)))[0];
-    if (!v) { j.rand(`pe de rost are ${pdr.note.length} rânduri, peste ${m.peDeRost}, toate spuse de om: rămân până le înlocuiește omul`); break; }
-    coboaraDinPeDeRost(ctx, agent, v, j);
+    coboaraDinPeDeRost(ctx, agent, deCoborat(pdr.note, ctx.noi)[0], j);
   }
-  const vechime = (a, b) => String(a.ultima).localeCompare(String(b.ultima)) || String(a.data).localeCompare(String(b.data));
   const coboaraUna = (tema) => {
-    const n = [...C.citesteParte(ctx.loc, agent, tema).note].sort(vechime)[0];
+    const n = deCoborat(C.citesteParte(ctx.loc, agent, tema).note, ctx.noi)[0];
     if (!n) return false;
     C.mutaNota(ctx.loc, agent, n.nume, tema, ist);
     j.miscare('coboară', n.nume, `din tema „${tema}” în istoric ${ctx.an} (tema trecea de pagină)`, n.text);
     return true;
   };
+  // o temă peste pagină: întâi contopirea (cel mult un apel pe temă într-o rulare), apoi, dacă tot nu încape, coboară
   for (const tema of C.teme(ctx.loc, agent)) {
     if (C.citesteParte(ctx.loc, agent, tema).caractere <= m.paginaTemei) continue;
-    coboaraUna(tema);
-    if (C.citesteParte(ctx.loc, agent, tema).caractere > m.paginaTemei) await contopeste(ctx, agent, tema, j);
+    const k = `${agent}/${tema}`;
+    if (!ctx.contopite.has(k)) { ctx.contopite.add(k); await contopeste(ctx, agent, tema, j); }
     while (C.citesteParte(ctx.loc, agent, tema).caractere > m.paginaTemei && coboaraUna(tema)) { /* până încape */ }
   }
   const teme = C.teme(ctx.loc, agent);
@@ -480,7 +521,7 @@ async function contopeste(ctx, agent, tema, j) {
     fel: 'contopire', clasa: T.clasaModelului(ctx.rol(agent).treapta), instructiuni: A.INSTRUCTIUNI_CONTOPIRE, schema: A.SCHEMA_CONTOPIRE,
     text: `Tema „${tema}” din caietul agentului ${ctx.rol(agent).nume}.\n\n${cazuri.map((n) => `- ${n.nume}: ${n.text}`).join('\n')}\n`,
   });
-  if (!r || !Array.isArray(r.generale)) { j.rand(`contopirea temei „${tema}” n-a întors forma cerută; tema s-a strâns doar prin coborâri`); return; }
+  if (!r || !Array.isArray(r.generale)) { j.rand(`contopirea temei „${tema}” n-a întors forma cerută; tema se strânge doar prin coborâri`); return; }
   const folosite = new Set();
   for (const g of r.generale) {
     const t = note.textScris(g && g.text);
@@ -503,6 +544,7 @@ async function contopeste(ctx, agent, tema, j) {
     nota.intariri = Math.max(...alese.map((n) => n.intariri || 1));
     nota.ultima = alese.map((n) => n.ultima || n.data).sort().pop();
     C.scrieNota(ctx.loc, agent, tema, nota);
+    ctx.noi.add(nota.nume);
     j.miscare('contopește', nota.nume, `în tema „${tema}” (din ${alese.map((n) => n.nume).join(', ')})`, t, { prov: note.PROVENIENTE.dedus });
     for (const n of alese) {
       folosite.add(n.nume);
@@ -514,17 +556,43 @@ async function contopeste(ctx, agent, tema, j) {
 
 // ---------- 2–4. Un lot ----------
 
-function textNote(ctx, agent) {
+// Notele existente din pachet (D §6 pasul 2): „pe de rost” întreg și, din teme (cu preferințele și „Aflat în lucru”
+// din profil, unde e locul personal), cele apropiate de lot, cât încap în 12.000 de caractere. Apropierea: cuvinte
+// comune, cu normalizarea căutării din `memorie.js` (fără diacritice, fără terminații, fără cuvintele de legătură).
+const MARGINE_NOTE_LOT = 12000;
+function radacini(text) {
+  const { termeni, fara } = require('./memorie');
+  const r = new Set();
+  for (const w of new Set(fara(String(text)).split(/[^a-z0-9]+/))) if (w.length >= 3) for (const g of termeni(w)) for (const x of g) r.add(x);
+  return r;
+}
+
+function textNote(ctx, agent, deLot) {
   const b = [];
   const pdr = C.citesteParte(ctx.loc, agent, 'pe-de-rost').note;
   b.push('### Pe de rost', ...(pdr.length ? pdr.map((n) => `- ${n.nume}: ${n.text}`) : ['(nimic)']));
-  for (const t of C.teme(ctx.loc, agent)) b.push('', `### Tema „${t}”`, ...C.citesteParte(ctx.loc, agent, t).note.map((n) => `- ${n.nume}: ${n.text}`));
+  const ale = radacini(deLot);
+  const candidate = [];
+  for (const t of C.teme(ctx.loc, agent)) for (const n of C.citesteParte(ctx.loc, agent, t).note) candidate.push({ grup: `### Tema „${t}”`, n, rand: `- ${n.nume}: ${n.text}` });
   if (ctx.personal) {
-    const p = D.preferinte(ctx.personal).filter((x) => !x.inlocuita);
-    if (p.length) b.push('', '### Preferințele omului', ...p.map((x) => `- ${x.nota.nume}: ${x.nota.text}`));
-    const pr = D.noteProfil(ctx.personal, A.FISIERE_PROFIL);
-    if (pr.length) b.push('', '### Despre om (profil, „Aflat în lucru”)', ...pr.map((x) => `- ${x.nota.nume} (${x.fisier}): ${x.nota.text}`));
+    for (const x of D.preferinte(ctx.personal).filter((p) => !p.inlocuita)) candidate.push({ grup: '### Preferințele omului', n: x.nota, rand: `- ${x.nota.nume}: ${x.nota.text}` });
+    for (const x of D.noteProfil(ctx.personal, A.FISIERE_PROFIL)) candidate.push({ grup: '### Despre om (profil, „Aflat în lucru”)', n: x.nota, rand: `- ${x.nota.nume} (${x.fisier}): ${x.nota.text}` });
   }
+  for (const x of candidate) { let s = 0; for (const r of radacini(x.n.text)) if (ale.has(r)) s += 1; x.scor = s; }
+  const alese = candidate.filter((x) => x.scor > 0)
+    .sort((a, c) => c.scor - a.scor || (c.n.intariri || 1) - (a.n.intariri || 1) || String(c.n.ultima || c.n.data).localeCompare(String(a.n.ultima || a.n.data)));
+  const grupuri = new Map();
+  let caractere = 0;
+  for (const x of alese) {
+    const cost = x.rand.length + 1 + (grupuri.has(x.grup) ? 0 : x.grup.length + 2);
+    if (caractere + cost > MARGINE_NOTE_LOT) continue;
+    caractere += cost;
+    if (!grupuri.has(x.grup)) grupuri.set(x.grup, []);
+    grupuri.get(x.grup).push(x.rand);
+  }
+  for (const [g, r] of grupuri) b.push('', g, ...r);
+  const ramase = candidate.length - [...grupuri.values()].reduce((s, r) => s + r.length, 0);
+  if (ramase) b.push('', `(Alte ${ramase} note din teme nu sunt aici: nu par legate de aceste conversații.)`);
   return b.join('\n');
 }
 
@@ -536,7 +604,7 @@ function textLot(ctx, lot, zilei) {
   return [
     `Agentul: ${r.nume} (\`${r.id}\`)${r.functie ? `, ${r.functie}` : ''}, în ${unde}. Azi e ${ctx.azi}.`,
     `Temele caietului (${teme.length} din cel mult ${m.teme}): ${teme.join(', ') || 'niciuna încă'}.`,
-    '', '## Notele pe care le are deja agentul', '', textNote(ctx, lot.agent),
+    '', '## Notele pe care le are deja agentul', '', textNote(ctx, lot.agent, `${lot.text || ''}\n${zilei.map((z) => z.rand).join('\n')}`),
     ...(zilei.length ? ['', '## Notele zilei de așezat', '', ...zilei.map((z) => `- ${z.id}: ${z.rand.replace(/^\s*[-*]\s+/, '')}`)] : []),
     '', '## Conversațiile', '', lot.text || 'Nicio conversație nouă: doar notele zilei.', '',
   ].join('\n');
@@ -559,15 +627,22 @@ async function aseazaLot(ctx, lot, j) {
     if (aseazaCandidat(ctx, agent, c, z, j) && z) acoperite.add(z.id);
   }
   if (!zilei.length) return;
-  // notele zilei: cele neatinse de model ajung în istoric (nu se pierd); fișierul rămâne cu antetul lui
-  const ist = `istoric/${ctx.an}`;
+  // notele zilei cărora modelul nu le-a găsit loc merg în tema `diverse`, ca să nu se piardă (un rând vechi care nu e
+  // notă devine notă dedusă, cu data lui); doar unul care nu poate fi notă (sau fără loc de temă) ajunge în istoric.
+  // Fișierul rămâne cu antetul lui.
   const brute = [];
+  const tema = temaDeCoborare(ctx, agent, null);
   for (const z of zilei.filter((x) => !acoperite.has(x.id))) {
-    if (z.nota && !note.probleme(note.cuNume(z.nota)).length) {
-      const n = note.cuNume(z.nota, new Set([...inventar(ctx, agent).keys(), ...inIstoric(ctx, agent)]));
-      C.scrieNota(ctx.loc, agent, ist, n);
-      j.miscare('neașezată', n.nume, `din notele zilei în istoric ${ctx.an} (modelul n-a așezat-o)`, n.text);
-    } else { brute.push(z.rand.trim()); j.neasezat(z.rand.replace(/^\s*[-*]\s+/, ''), `rând vechi din notele zilei, pus în istoric ${ctx.an}`); }
+    const textRand = z.rand.replace(/^\s*[-*]\s+/, '').trim();
+    const d = (textRand.match(DATA) || [])[0];
+    const baza = z.nota || { data: d && note.eData(d) ? d : ctx.azi, sursa: 'caiet.md vechi', provenienta: note.PROVENIENTE.dedus, text: textRand };
+    const n = note.cuNume(baza, new Set([...inventar(ctx, agent).keys(), ...inIstoric(ctx, agent)]));
+    if (tema && !note.probleme(n).length && !areSecret(n.text)) {
+      C.scrieNota(ctx.loc, agent, tema, n);
+      ctx.temaDe.set(n.nume, tema);
+      j.miscare('adaugă', n.nume, `în tema „${tema}” (nota zilei, fără loc găsit de model)`, n.text, { prov: n.provenienta });
+    } else if (areSecret(textRand)) j.respins('[text cu un secret, nescris aici]', 'rând din notele zilei care pare să conțină un secret: scos');
+    else { brute.push(z.rand.trim()); j.neasezat(textRand, `rând din notele zilei, pus în istoric ${ctx.an}${tema ? '' : ': caietul nu mai are loc de tema „diverse”'}`); }
   }
   D.adaugaInIstoric(ctx.loc, agent, ctx.an, brute);
   const scoase = new Set(zilei.map((z) => z.i));
