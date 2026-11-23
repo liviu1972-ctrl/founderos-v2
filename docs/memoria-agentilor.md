@@ -20,7 +20,7 @@ Orice agent are aceste rafturi, în `roluri/<id>/`. Un raft poate fi gol, dar ex
 
 | Raftul | Fișierele | Al cui e | Cine îl schimbă |
 |---|---|---|---|
-| **Fișa**: mandatul, vocea, treapta de memorie | `fisa.md` | al rolului | doar omul; rândurile de stare (onboardingul, pachetul, schimbările) le scrie programul |
+| **Fișa**: mandatul, vocea, treapta de memorie | `fisa.md` | al rolului | mandatul, doar omul; rândurile de stare (onboardingul, pachetul, schimbările) le scriu programul și agentul |
 | **Cunoașterea meseriei**: ce știe pe de rost de la școală | `cunoastere/` | al pachetului | autorul pachetului |
 | **Cărțile** | `biblioteca/*.md`, `biblioteca/cuprins.md` | ale pachetului; locul își poate adăuga cărțile lui | autorul pachetului; locul, pe ale lui |
 | **Îndrumările**: cum lucrează | `indrumari/` | ale pachetului | autorul pachetului |

@@ -15,7 +15,7 @@ Pe calculatorul adminului:
 
 1. Git, Node.js (versiunea 22 sau mai nouă) și aplicația Claude, cu fila Code.
 2. Programul, în `C:\founderos\program`, ca clonă a repo-ului founderOS. Dacă lipsește: `git clone <adresa repo-ului founderOS> C:\founderos\program`.
-3. Locul personal al omului, în `C:\founderos\personal`, cu `drepturi.yaml`. Dacă lipsește, îl faci la fel ca o organizație, cu `--fel personal` (pasul 1 de mai jos, cu calea `C:\founderos\personal`).
+3. Locul personal al omului, în `C:\founderos\personal`, cu `drepturi.yaml`. Dacă lipsește, îl faci la fel ca o organizație, cu `--fel personal` (pasul 1 de mai jos, cu calea `C:\founderos\personal`). Copia lui pe GitHub e un pas al instalării omului, dus de asistent în onboarding ([om-nou.md](om-nou.md), pasul 18; [memoria-agentilor.md](memoria-agentilor.md) §10).
 4. Identitatea Git a omului (`git config --global user.name` și `user.email`), ca primul commit să meargă.
 
 ## Pașii
@@ -44,7 +44,7 @@ Pe calculatorul adminului:
 
 8. **Lucrul autonom.** Un proces cu declanșator pe timp sau pe email îl rulează ceasul adminului agenților, care trece singur prin toate locurile lui; nu e nimic de făcut pentru organizația nouă. Dacă ceasul nu e încă pornit pe calculatorul acela, pașii sunt în `docs/progres.md`, la „Textul ceasului din aplicație”.
 
-9. **Repo-ul pe GitHub** (când vrei copia și lucrul cu alți oameni): faci un repo privat gol, apoi, în folderul locului: `git remote add origin <adresa>` și `git push -u origin main`. De atunci, sincronizarea merge singură, la pornirea și la sfârșitul fiecărei sesiuni.
+9. **Repo-ul pe GitHub** (când vrei copia și lucrul cu alți oameni): faci un repo privat gol, apoi, în folderul locului: `git remote add origin <adresa>` și `git push -u origin main`. De atunci, sincronizarea merge singură, la pornirea și la sfârșitul fiecărei sesiuni. Până atunci, memoria organizației și a agenților ei stă doar pe acest calculator, iar sesiunea o spune o dată pe zi, într-un rând (23 nov.; [memoria-agentilor.md](memoria-agentilor.md) §10).
 
    Un coleg își aduce locul pe calculatorul lui: îi dai acces la repo, apoi el rulează `git clone <adresa> C:\founderos\organizatii\<id>`. Numele lui din Git (`git config --global user.name`) trebuie să fie numele sau id-ul lui din `membri.yaml`; altfel semnăturile și taskurile lui poartă alt nume. Restul vine la prima sesiune, ca la tine.
 

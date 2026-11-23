@@ -11,7 +11,7 @@ Ghidul pentru omul care intră într-o organizație founderOS (scenariul S37 din
 
 ## Pașii 1–12: nivelul 1
 
-Programul, locul personal cu asistentul și onboardingul se fac după [ghidul nivelului 1](niveluri/nivelul-1.md): adminul îl urmează până la comanda de instalare (`instaleaza.js`), apoi conduce programul, iar asistentul te duce prin restul (conectorii, ceasul, reprizele onboardingului, testul vocii, primul câștig).
+Programul, locul personal cu asistentul și onboardingul se fac după [ghidul nivelului 1](niveluri/nivelul-1.md): adminul îl urmează până la comanda de instalare (`instaleaza.js`), apoi conduce programul, iar asistentul te duce prin restul (conectorii, ceasul, reprizele onboardingului, testul vocii, primul câștig, copia pe GitHub a locului personal, pasul 18).
 
 Sursa de emailuri pentru onboarding, ca asistentul să te cunoască din ce ai scris: conectorul de email al contului tău sau un folder cu emailuri exportate, ca fișiere `.eml` (în Gmail: deschizi emailul, ⋮, „Descarcă mesajul”; în Outlook le tragi dintr-un dosar într-un folder), cu cel puțin 20 de răspunsuri ale tale și mesajele la care ai răspuns. Asistentul te întreabă de ea la început.
 
@@ -38,9 +38,9 @@ Sursa de emailuri pentru onboarding, ca asistentul să te cunoască din ce ai sc
     3. În aplicația Claude, în bara laterală, la „Scheduled”, fă o programare nouă: numele „Ceasul founderOS (<Numele>)”, folderul `C:\founderos\personal`, modul „Auto”, la fiecare oră; lipește textul copiat. Primul rând trebuie să fie „Ești ceasul founderOS.”
     4. Salvează și apasă „Run now”. Ar trebui să scrie ce a rulat sau „Nimic de rulat: …”.
 
-## Opțional
+## Copia locului personal
 
-18. **Copia locului personal pe GitHub**: un repo privat gol, apoi, în `C:\founderos\personal`: `git remote add origin <adresa>` și `git push -u origin main`.
+18. **Copia locului personal pe GitHub**, pas al instalării, dus de asistent (23 nov.; [memoria-agentilor.md](memoria-agentilor.md) §10). Fără ea, memoria ta și a asistentului stă doar pe acest calculator; până e făcută, sesiunea îți spune asta o dată pe zi, într-un rând. Asistentul ți-o propune în onboarding; o poți amâna, nivelul 1 nu așteaptă după ea. Pașii tăi, câte unul: intri pe github.com cu contul tău (sau îți faci unul); faci un depozit nou, privat și gol (fără README), de pildă `founderos-personal`; îi dai asistentului adresa lui; te conectezi în fereastra GitHub, dacă apare. Legarea o face asistentul, în `C:\founderos\personal`: `git remote add origin <adresa>` și `git push -u origin main`. Dacă amâni, ți-o propune din nou la repriza următoare.
 
 ## Probat
 
