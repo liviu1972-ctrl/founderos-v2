@@ -275,8 +275,12 @@ function stareaProcesului(r, lista, cal, acum) {
   const faraAsteptari = lista.filter((x) => x.rezultat !== 'asteapta');
   const ultimEsec = faraAsteptari[faraAsteptari.length - 1];
   const loc = restante.length ? restante[restante.length - 1] : null;
+  // Recuperarea în aceeași zi (23 nov., raportul 69b): la un proces cu `ore`, locul de azi ratat (bătaia din ore n-a
+  // rulat nimic) rulează o singură dată după sfârșitul orelor, până la sfârșitul zilei, ca recuperare. O rulare
+  // tratată azi (reușită, blocată, sărită) a închis deja locul, deci nu se rulează de două ori.
+  const dupaOre = dupaOreAzi(r, loc && loc.zi, acum);
   return {
-    restant: loc, recuperare: !!loc && (restante.length > 1 || loc.zi < azi), urmatorul: locuriR.find((x) => x.la > acum) || null,
+    restant: loc, recuperare: !!loc && (restante.length > 1 || loc.zi < azi || dupaOre), dupaOre, urmatorul: locuriR.find((x) => x.la > acum) || null,
     pauza: r.stare === 'pauza' || pauzaDupaEsecuri(lista), pauzaDupaEsecuri: pauzaDupaEsecuri(lista),
     esuataAzi: !!(ultimEsec && ultimEsec.rezultat === 'esuata' && cheieZi(ultimEsec.inceput) === azi),
     asteaptaAzi: lista.filter((x) => x.rezultat === 'asteapta' && cheieZi(x.inceput) === azi).length,
@@ -306,6 +310,14 @@ function inFereastra(r, acum) {
   if (r.fel === 'email') return true;
   const f = fereastraLui(r);
   return f.zile.includes(acum.getDay()) && acum.getHours() >= f.permis[0] && acum.getHours() < f.permis[1];
+}
+
+// Un loc al zilei `zi` (AAAA-LL-ZZ) se mai poate lua azi, după orele procesului (`ore`, hotărârea 09): ziua e azi și
+// orele s-au încheiat. Ferestrele fără `ore` (cele din v1, de cel puțin 6 ore) rămân pe regula din v1.
+function dupaOreAzi(r, zi, acum) {
+  if (!zi || r.fel === 'email' || !r.ore) return false;
+  const f = fereastraLui(r);
+  return !!f && zi === cheieZi(acum) && acum.getHours() >= f.permis[1];
 }
 
 // Liniștea: nicio altă sesiune n-a scris în transcrierile unui loc în ultimele `minute` (în v1, registrul activității).
@@ -375,7 +387,8 @@ function stafeta(loc, { om, acum, pol, lista }) {
     const n = asteptariAzi(lista, `${p.id}/${a.id}`, taskuri.caleTask(T.id), acum);
     if (model.pregatit(loc, a.rol)) out.amanate.push({ ...y, motiv: NEPORNIT(a.rol) });
     else if (TRIMITE_DIN_AFARA(a)) out.amanate.push({ ...y, motiv: TRIMITE_DIN_AFARA(a) });
-    else if (f && !inFereastra(fr, acum)) out.amanate.push({ ...y, motiv: `în afara ferestrei (${f.text})` });
+    // ca la scadențe: un task făcut azi într-un proces cu `ore` nu mai așteaptă orele de mâine
+    else if (f && !inFereastra(fr, acum) && !dupaOreAzi(fr, T.creataLa ? cheieZi(T.creataLa) : null, acum)) out.amanate.push({ ...y, motiv: `în afara ferestrei (${f.text})` });
     else if (n >= pol.reincercari_pe_zi) out.amanate.push({ ...y, motiv: `oprit azi de ${n} ori de limita abonamentului; reîncerc mâine` });
     else if (p.stare === 'proba') out.proba.push(y);
     else out.gata.push(y);
@@ -386,10 +399,10 @@ function stafeta(loc, { om, acum, pol, lista }) {
 // Ce are de rulat ceasul acum, în locurile omului de pe acest calculator: scadențele proceselor cu declanșator automat
 // și taskurile de ștafetă. Întoarce { rulari, proba, amanate, motiv }; `rulari` e goală când nu e treabă. Fiecare
 // rulare are `ref`: „<loc>/<proces>” la o scadență, „<loc>/<proces>#<task>” la ștafetă.
-function scadente(locCeas, { acum = new Date(), sesiune = null, env = process.env, origine = null } = {}) {
+function scadente(locCeas, { acum = new Date(), sesiune = null, env = process.env, origine = null, nota = {} } = {}) {
   const lista = locurile(locCeas);
   const personal = lista.find((x) => path.basename(x) === 'personal');
-  const gol = (motiv) => { if (personal) noteazaBataia(personal, { comanda: 'scadente', origine, rulari: 0, motiv }); return { la: acum.toISOString(), rulari: [], proba: [], amanate: [], motiv }; };
+  const gol = (motiv) => { if (personal) noteazaBataia(personal, { comanda: 'scadente', origine, ...nota, rulari: 0, motiv }); return { la: acum.toISOString(), rulari: [], proba: [], amanate: [], motiv }; };
   if (!personal) return gol('nu există spațiul personal, unde se alege calculatorul ceasului');
   const om = omulDeAici(personal).om;
   const ales = String(dateLoc(personal).calculator_ceas || '');
@@ -431,7 +444,7 @@ function scadente(locCeas, { acum = new Date(), sesiune = null, env = process.en
       if (model.pregatit(x, r.rol)) { amanate.push({ ...y, motiv: NEPORNIT(r.rol) }); continue; }
       if (TRIMITE_DIN_AFARA(r.activitate)) { amanate.push({ ...y, motiv: TRIMITE_DIN_AFARA(r.activitate) }); continue; }
       if (s.pauzaDupaEsecuri) { amanate.push({ ...y, motiv: 'pe pauză după două eșecuri; îl reia omul (ceas.js reia)' }); continue; }
-      if (!inFereastra(r, acum)) { amanate.push({ ...y, motiv: `în afara ferestrei (${fereastraLui(r).text})` }); continue; }
+      if (!inFereastra(r, acum) && !s.dupaOre) { amanate.push({ ...y, motiv: `în afara ferestrei (${fereastraLui(r).text})` }); continue; }
       if (s.esuataAzi) { amanate.push({ ...y, motiv: r.fel === 'email' ? 'a eșuat în ultima oră; reîncerc mai târziu' : 'a eșuat azi; reîncerc mâine' }); continue; }
       if (s.asteaptaAzi >= polX.reincercari_pe_zi) { amanate.push({ ...y, motiv: `oprit azi de ${s.asteaptaAzi} ori de limita abonamentului; reîncerc mâine` }); continue; }
       if (r.stare === 'proba') { proba.push(y); continue; }
@@ -449,8 +462,11 @@ function scadente(locCeas, { acum = new Date(), sesiune = null, env = process.en
   candidati.sort((a, b) => Date.parse(a.cand) - Date.parse(b.cand) || (a.ref < b.ref ? -1 : 1));
   const alese = candidati.slice(0, pol.max_pe_bataie);
   for (const y of candidati.slice(pol.max_pe_bataie)) amanate.push({ ...y, motiv: 'plafonul bătăii' });
-  noteazaBataia(personal, { comanda: 'scadente', origine, rulari: alese.length, ids: alese.map((y) => y.ref), amanate: amanate.length });
-  return { la: acum.toISOString(), rulari: alese, proba, amanate, motiv: alese.length ? null : peZi ? 'plafonul zilei e atins' : 'niciun proces scadent și niciun task autonom de făcut' };
+  noteazaBataia(personal, { comanda: 'scadente', origine, ...nota, rulari: alese.length, ids: alese.map((y) => y.ref), amanate: amanate.length });
+  // Motivul numește amânările (23 nov., raportul 69b): un proces scadent și amânat nu e „niciun proces scadent”.
+  const spuse = amanate.slice(0, 4).map((y) => `${y.ref} (${y.motiv})`).join('; ') + (amanate.length > 4 ? `; încă ${amanate.length - 4}` : '');
+  const motiv = alese.length ? null : peZi ? 'plafonul zilei e atins' : amanate.length ? `ce e scadent e amânat: ${spuse}` : 'niciun proces scadent și niciun task autonom de făcut';
+  return { la: acum.toISOString(), rulari: alese, proba, amanate, motiv };
 }
 
 // ---------- Rularea: începe, încheie, reia ----------
@@ -689,6 +705,6 @@ function stari(loc, { acum = new Date() } = {}) {
 
 module.exports = {
   FERESTRE, fereastraLui, IMPLICITE, hash, cheieZi, cadenta, locurile, politica, calculatorul, alegeCalculatorul, omulProcesului, citesteProcese, verifica,
-  randuri, rezultate, scrieRand, pauzaDupaEsecuri, calendar, liniste, codProiect, lacat, costInLacat, scadente,
+  randuri, rezultate, scrieRand, pauzaDupaEsecuri, calendar, liniste, codProiect, lacat, costInLacat, scadente, noteazaBataia,
   incepe, incheie, reia, stari, notaInStare, LIMITA_ATINSA, LIMITA_SPUSA, REZULTATE,
 };

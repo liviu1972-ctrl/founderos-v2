@@ -1,5 +1,9 @@
 # Istoricul conectorului
 
+## 1.2.2, citirile așteaptă conexiunea (23 nov. 2026)
+
+Procesul „Seara” din 23 nov. a citit în modul „la cerere” cât starea era „porneste”. A primit arhiva veche de o zi, fără niciun semn, iar `get_status` spunea „la zi”. Conexiunea și sincronizarea au venit la 4 secunde după ultima citire (raportul 69a). Acum citirile (`list_chats`, `read_messages`, `search_messages`, `get_history`, `get_contact`, `get_attachment`) așteaptă starea „conectat” și încheierea primei sincronizări de după pornire, cel mult `asteptare_citire_secunde` (60), sub termenul canalului (120 s). La termen depășit întorc o eroare cu starea și ora până la care e la zi arhiva. O sincronizare de mai târziu nu le ține: ele merg pe arhivă. Dacă prima sincronizare eșuează de tot, citirile spun eroarea ei până la o reluare reușită. Un cont neasociat primește eroarea pe loc. `get_status` are etichetele noi `se_conecteaza` și `sincronizare_esuata`. Modul „la cerere” rămâne implicit. Testul nou: `asteptare-citire.test.js`.
+
 ## 1.2.1, îngroșarea în mesajele către om (22 nov. 2026)
 
 La proba 62a, rezultatul dimineții a ajuns în conversația cu sine cu `**Dimineața**`, cum îl scrie programul pentru Slack; WhatsApp îngroașă cu o singură steluță. `**…**` devine `*…*`. Un test nou.

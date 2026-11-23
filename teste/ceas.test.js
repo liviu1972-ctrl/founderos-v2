@@ -862,3 +862,127 @@ test('S49: taskul blocat al unui proces despre founderOS scrie o observație în
   R.incheie(alt, 'raport', { rezultat: 'blocata', rezumat: 'parola', acum: ACUM });
   assert.deepStrictEqual(J.lista(alt), []);
 });
+
+// ---------- 23 nov. 2026 (raportul 69b): modul verificat de frână, recuperarea în aceeași zi, motivul cu amânările ----------
+
+const bataiaFranei = (personal, intrare) => execFileSync('node', [path.join(RADACINA, 'adaptoare', 'claude', 'frana.js')], {
+  input: JSON.stringify({ prompt: `<scheduled-task name="founderos-ceas">\n${MARCAJ}\nPașii…`, session_id: 's1', cwd: personal, ...intrare }), env: { ...process.env, CLAUDE_PROJECT_DIR: personal },
+}).toString();
+const bataile = (personal) => fs.readFileSync(path.join(personal, '.git', 'founderos-batai.ndjson'), 'utf8').trim().split('\n').map((x) => JSON.parse(x));
+
+test('frâna verifică modul de permisiuni, nu modelul: alt mod decât „auto” oprește bătaia; „auto” și câmpul lipsă trec la scadențe; modul se notează (69b)', () => {
+  const { personal, yobi } = radacina();
+  cuOfertare(yobi);
+  laRedactare(yobi); // e ceva de rulat: un task de ștafetă
+  for (const mod of ['default', 'acceptEdits', 'plan', 'dontAsk', 'bypassPermissions']) {
+    const r = JSON.parse(bataiaFranei(personal, { permission_mode: mod }));
+    assert.strictEqual(r.decision, 'block', mod);
+    assert.match(r.reason, new RegExp(`^Ceasul nu pornește: programarea ceasului rulează în modul „${mod}”, nu în „Auto”.*„Scheduled”.*0 tokeni`));
+  }
+  assert.strictEqual(bataiaFranei(personal, { permission_mode: 'auto' }), '', 'în „auto”, cu treabă, mesajul trece neschimbat');
+  assert.strictEqual(bataiaFranei(personal, {}), '', 'fără câmp, mesajul trece (fail-open)');
+  const note = bataile(personal);
+  assert.deepStrictEqual(note.map((x) => x.mod), ['default', 'acceptEdits', 'plan', 'dontAsk', 'bypassPermissions', 'auto', 'lipsa']);
+  assert.ok(note.slice(0, 5).every((x) => x.comanda === 'frana' && x.rulari === 0));
+  // fără treabă, în „auto”, frâna oprește ca înainte, cu „Nimic de rulat”
+  const gol = radacina();
+  fs.rmSync(path.join(gol.yobi, 'operational'), { recursive: true });
+  assert.match(JSON.parse(bataiaFranei(gol.personal, { permission_mode: 'auto' })).reason, /^Nimic de rulat: niciun proces scadent/);
+});
+
+test('textul programării nu mai cere modelului să-și verifice modul: pașii încep cu scadente (69b)', () => {
+  const text = textProgramare(radacina().personal);
+  assert.doesNotMatch(text, /Auto|permisiuni/);
+  assert.match(text, /Pașii, în ordine:\n1\. Rulezi: node ".*\/ceas\.js" scadente\n/);
+  assert.match(text, /\n2\. Pentru fiecare rulare din listă/);
+  assert.doesNotMatch(text, /\n3\. /);
+});
+
+const DIMINEATA = '---\nid: dimineata\ntitlu: "Dimineața"\nstare: activ\ndeclansator:\n  fel: timp\n  cadenta: zilnic\n  ore: 8-9\ngazda: organizatie\nactivitati: [pregateste]\n---\n';
+function cuDimineata(yobi) {
+  fs.rmSync(path.join(yobi, 'operational', 'procese', 'raport'), { recursive: true, force: true });
+  scrie(yobi, {
+    'operational/procese/dimineata/proces.md': DIMINEATA,
+    'operational/procese/dimineata/activitati/pregateste.md': activitate('pregateste', { titlu: 'Pagina dimineții', unelte: ['citire-fisiere'] }),
+  });
+}
+// Luni, 16 nov. 2026, ora locală. Ziua e în trecut față de ziua testului: un proces necomis „apare” la data fișierului
+// (acum), iar locurile dinaintea apariției lui nu sunt scadențe (13); cu o zi în trecut, apariția nu contează.
+const LUNI = (h, m = 11) => new Date(2026, 10, 16, h, m);
+const MARTI = (h, m = 11) => new Date(2026, 10, 17, h, m);
+
+test('recuperarea în aceeași zi: locul de azi al unui proces cu `ore`, ratat, rulează o dată după ore, până la sfârșitul zilei; fără rulare dublă (69b)', () => {
+  const { personal, yobi } = radacina();
+  cuDimineata(yobi);
+  const rulari = (acum) => R.scadente(personal, { acum }).rulari.map((x) => [x.ref, x.recuperare]);
+  assert.deepStrictEqual(rulari(LUNI(7)), [], 'înainte de ore, locul de azi nu e încă scadent');
+  assert.deepStrictEqual(rulari(LUNI(8)), [['yobi/dimineata', false]], 'în ore, locul obișnuit');
+  // bătaia de la 8:11 n-a rulat nimic (23 nov.: s-a oprit la pasul 1); la 9:11, același loc, ca recuperare
+  assert.deepStrictEqual(rulari(LUNI(9)), [['yobi/dimineata', true]]);
+  assert.deepStrictEqual(rulari(LUNI(23, 50)), [['yobi/dimineata', true]], 'până la sfârșitul zilei');
+  const l = R.incepe(yobi, 'dimineata', { acum: LUNI(9), program: RADACINA });
+  assert.deepStrictEqual([l.recuperare, l.caz], [true, 'dimineata-2026-11-16']);
+  assert.match(l.text, /Este o recuperare/);
+  R.incheie(yobi, 'dimineata', { rezultat: 'blocata', rezumat: 'conectorul lipsă', acum: LUNI(9, 14) });
+  // o singură dată: după o rulare tratată azi (și blocată), nimic până mâine
+  assert.deepStrictEqual(rulari(LUNI(10)), []);
+  assert.deepStrictEqual(rulari(LUNI(23)), []);
+  // mâine, locul zilei, obișnuit, fără coadă de restanțe
+  assert.deepStrictEqual(rulari(MARTI(0)), [], 'locul de mâine încă n-a venit');
+  assert.deepStrictEqual(rulari(MARTI(8)), [['yobi/dimineata', false]]);
+});
+
+test('recuperarea în aceeași zi nu trece peste un eșec de azi și nu atinge locurile din zilele trecute (69b)', () => {
+  const { personal, yobi } = radacina();
+  cuDimineata(yobi);
+  R.incepe(yobi, 'dimineata', { acum: LUNI(8), program: RADACINA });
+  R.incheie(yobi, 'dimineata', { rezultat: 'esuata', rezumat: 'eroare', acum: LUNI(8, 15) });
+  const s = R.scadente(personal, { acum: LUNI(9) });
+  assert.deepStrictEqual([s.rulari.length, s.amanate.map((x) => [x.ref, x.motiv])], [0, [['yobi/dimineata', 'a eșuat azi; reîncerc mâine']]]);
+  // un loc ratat ieri, fără rulare azi: rămâne pe regula de acum (doar în ore), ca recuperare
+  const b = radacina();
+  cuDimineata(b.yobi);
+  R.scrieRand(b.yobi, { inceput: new Date(2026, 10, 14, 8, 11).toISOString(), id: 'dimineata', rezultat: 'reusita' });
+  const marti = (h) => R.scadente(b.personal, { acum: MARTI(h) });
+  assert.deepStrictEqual(R.scadente(b.personal, { acum: MARTI(0) }).amanate.map((x) => [x.ref, x.motiv]), [['yobi/dimineata', 'în afara ferestrei (8–9)']], 'locul de ieri, după miezul nopții: în afara orelor');
+  assert.deepStrictEqual(marti(8).rulari.map((x) => [x.ref, x.recuperare]), [['yobi/dimineata', true]]);
+});
+
+test('ștafeta într-un proces cu `ore`: taskul făcut azi e luat după ore, în aceeași zi; cel de ieri așteaptă orele; fără `ore`, regula veche (69b)', () => {
+  // Taskul primei activități a unui caz deschis de om e de ștafetă. `creataLa` e momentul real al creării (taskuri.js),
+  // deci bătăile se socotesc față de ziua lui locală, nu față de o dată fixă.
+  const deStafeta = (s) => [...s.rulari.filter((x) => x.stafeta).map((x) => [x.task, 'rulare']), ...s.amanate.filter((x) => x.stafeta).map((x) => [x.task, x.motiv])];
+  const { personal, yobi } = radacina();
+  cuDimineata(yobi);
+  const { task: T } = C.deschide(yobi, { proces: 'dimineata', titlu: 'Pagina cerută de om' }, { de: 'om:liviu' });
+  assert.strictEqual(S.gaseste(yobi, T.id).responsabil, 'rol:knowledge');
+  const zi = new Date(T.creataLa);
+  const la = (zile, h) => new Date(zi.getFullYear(), zi.getMonth(), zi.getDate() + zile, h, 11);
+  // (a) făcut azi: la 9:11, după ore, e luat în aceeași zi
+  assert.deepStrictEqual(deStafeta(R.scadente(personal, { acum: la(0, 9) })), [[T.id, 'rulare']]);
+  assert.deepStrictEqual(deStafeta(R.scadente(personal, { acum: la(0, 23) })), [[T.id, 'rulare']]);
+  // (b) făcut ieri: a doua zi la 9:11 rămâne în afara ferestrei, iar la 8:11 e luat
+  assert.deepStrictEqual(deStafeta(R.scadente(personal, { acum: la(1, 9) })), [[T.id, 'în afara ferestrei (8–9)']]);
+  assert.deepStrictEqual(deStafeta(R.scadente(personal, { acum: la(1, 8) })), [[T.id, 'rulare']]);
+  // (c) un proces fără `ore` (fereastra „noaptea”, din v1): taskul de azi așteaptă fereastra, ca înainte
+  const b = radacina();
+  const { task: N } = C.deschide(b.yobi, { proces: 'raport', titlu: 'Raportul cerut de om' }, { de: 'om:liviu' });
+  const zn = new Date(N.creataLa);
+  const lan = (zile, h) => new Date(zn.getFullYear(), zn.getMonth(), zn.getDate() + zile, h, 11);
+  assert.deepStrictEqual(deStafeta(R.scadente(b.personal, { acum: lan(0, 9) })), [[N.id, 'în afara ferestrei (noaptea, 0–6)']]);
+  assert.deepStrictEqual(deStafeta(R.scadente(b.personal, { acum: lan(0, 23) })), [[N.id, 'în afara ferestrei (noaptea, 0–6)']]);
+  assert.deepStrictEqual(deStafeta(R.scadente(b.personal, { acum: lan(1, 2) })), [[N.id, 'rulare']]);
+});
+
+test('motivul unei bătăi fără rulări numește amânările, nu „niciun proces scadent” (69b)', () => {
+  const { personal, yobi } = radacina();
+  cuDimineata(yobi);
+  R.incepe(yobi, 'dimineata', { acum: LUNI(8), program: RADACINA });
+  R.incheie(yobi, 'dimineata', { rezultat: 'esuata', rezumat: 'eroare', acum: LUNI(8, 15) });
+  assert.strictEqual(R.scadente(personal, { acum: LUNI(9) }).motiv, 'ce e scadent e amânat: yobi/dimineata (a eșuat azi; reîncerc mâine)');
+  // raportul de noapte (fereastra din v1, fără `ore`), ratat azi: la 7:30 e amânat, iar frâna o spune
+  const b = radacina();
+  const s = R.scadente(b.personal, { acum: new Date(2026, 10, 11, 7, 30) });
+  assert.strictEqual(s.motiv, 'ce e scadent e amânat: yobi/raport (în afara ferestrei (noaptea, 0–6))');
+  assert.deepStrictEqual(R.scadente(b.personal, { acum: new Date(2026, 10, 11, 23, 30) }).rulari, [], 'fără `ore`, regula din v1: nicio recuperare în aceeași zi');
+});

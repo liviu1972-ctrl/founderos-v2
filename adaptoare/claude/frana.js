@@ -5,6 +5,12 @@
 //  - e al ceasului și nu e nimic de rulat → oprit ({decision: block}), cu motivul: modelul nu pornește, 0 tokeni (S21);
 //  - e al ceasului și e ceva de rulat (o scadență sau un task de ștafetă) → trece neschimbat, iar sesiunea ceasului lucrează.
 // La eroare, mesajul trece (fail-open): frâna doar economisește, iar ceasul își face singur verificarea.
+// Modul de permisiuni (23 nov., raportul 69b) îl verifică frâna, din `permission_mode` al intrării, nu modelul: o
+// programare care nu e în „Auto” ar aștepta un acord pe care nu-l dă nimeni (tura de noapte din v1, 3 oct.), deci
+// bătaia se oprește aici, cu ce are omul de făcut. Fără câmp, bătaia trece. Modul primit (sau „lipsa”) se notează la
+// fiecare bătaie, în `.git/founderos-batai.ndjson`. Modelul nu-și mai judecă singur modul: pe 23 nov., în „Auto”,
+// rularea de la 08:11 s-a oprit fiindcă modelul n-a văzut în context că e în „Auto”.
+const MOD_CEAS = 'auto';
 
 const MARCAJ = 'Ești ceasul founderOS.';
 // Marcajul de dinaintea rescrierii pe metodologie (11 nov. 2026). O programare rămasă cu textul vechi ar chema o
@@ -35,7 +41,13 @@ function main() {
     const path = require('path');
     const R = require('../../nucleu/ceas');
     const loc = path.resolve(process.env.CLAUDE_PROJECT_DIR || intrare.cwd || process.cwd());
-    const r = R.scadente(loc, { sesiune: intrare.session_id || null, origine: 'frana' });
+    const mod = intrare.permission_mode == null || intrare.permission_mode === '' ? 'lipsa' : String(intrare.permission_mode);
+    if (mod !== MOD_CEAS && mod !== 'lipsa') {
+      const motiv = `programarea ceasului rulează în modul „${mod}”, nu în „Auto”`;
+      R.noteazaBataia(loc, { comanda: 'frana', origine: 'frana', mod, rulari: 0, motiv });
+      iesi({ decision: 'block', reason: `Ceasul nu pornește: ${motiv}, deci ar aștepta acorduri pe care nu le dă nimeni. Schimbă modul programării în „Auto”, în aplicația Claude, la „Scheduled”. (Frâna a oprit bătaia fără model; 0 tokeni.)` });
+    }
+    const r = R.scadente(loc, { sesiune: intrare.session_id || null, origine: 'frana', nota: { mod } });
     if (r.rulari.length) iesi(null);
     const proba = r.proba.length ? ` În probă (nu rulează): ${r.proba.map((x) => x.ref).join(', ')}.` : '';
     iesi({ decision: 'block', reason: `Nimic de rulat: ${r.motiv}.${proba} (Frâna ceasului a verificat fără model; 0 tokeni.)` });

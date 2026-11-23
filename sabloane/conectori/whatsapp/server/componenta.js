@@ -155,6 +155,12 @@ async function porneste({ om = locuri.CONT, simulat = null, asociere = false, mo
   // fiecare reîncărcare (5 în proba din 12 nov., deci 5 sincronizări paralele ale acelorași conversații). Un apel cât
   // una e în curs primește aceeași promisiune.
   let sincInCurs = null;
+  // Prima sincronizare de după pornirea componentei s-a încheiat (la zi sau cu erori pe conversații). Doar pe ea o
+  // așteaptă citirile (vezi `asteaptaLaZi`); o sincronizare de mai târziu (la reconectare, cerută, adâncă) nu le ține,
+  // ele merg pe ce e deja în arhivă. Dacă prima eșuează de tot (lista conversațiilor), semnul rămâne nepus și eroarea se
+  // ține aici: citirile o spun, până când o sincronizare reluată (la reconectare sau `whatsapp.js sincronizeaza`) reușește.
+  let primaSincronizareIncheiata = false;
+  let eroarePrimaSincronizare = null;
   function sincronizeaza(o = {}) {
     if (sincInCurs) { jurnal('sincronizare-deja-in-curs', {}); return sincInCurs; }
     sincInCurs = sincronizeazaO(o).finally(() => { sincInCurs = null; ultimaActivitate = Date.now(); });
@@ -178,10 +184,13 @@ async function porneste({ om = locuri.CONT, simulat = null, asociere = false, mo
   // apucat rămâne pentru data viitoare, fără erori. Opririle se socotesc recuperate doar dacă toate au mers.
   async function sincronizeazaO({ adanc = false } = {}) {
     if (!conectat()) throw new Error('conexiunea nu e activă');
+    eroarePrimaSincronizare = null;
     let lista;
     try { lista = await client.conversatii(); } catch (e) {
       jurnal('eroare-sincronizare', { faza: 'conversatii', eroare: detaliu(e) });
-      throw new Error(`lista conversațiilor din WhatsApp Web a eșuat (${detaliu(e).slice(0, 200)})`);
+      const err = new Error(`lista conversațiilor din WhatsApp Web a eșuat (${detaliu(e).slice(0, 200)})`);
+      if (!primaSincronizareIncheiata) eroarePrimaSincronizare = err.message;
+      throw err;
     }
     arhiva.salveazaConversatii(lista);
     const marcaje = arhiva.laZi();
@@ -213,6 +222,7 @@ async function porneste({ om = locuri.CONT, simulat = null, asociere = false, mo
     progres.stare = intrerupta ? 'intrerupta' : erori.length ? 'cu_erori' : 'la_zi';
     progres.sfarsit = new Date().toISOString();
     scrieStare({ sincronizare: progres });
+    if (!intrerupta) primaSincronizareIncheiata = true;
     if (!erori.length && !intrerupta) arhiva.inchideOpriri(pornitLa, true);
     if (!intrerupta) { try { const c = await rezolvaContacte(); jurnal('contacte', c); } catch (e) { jurnal('eroare-contacte', { eroare: detaliu(e) }); } }
     jurnal('sincronizare', { conversatii: lista.length, de_facut: deFacut.length, la_zi: progres.la_zi, noi, adanc, partiale, erori: erori.length, intrerupta, primaEroare: erori[0] ? erori[0].eroare : null });
@@ -375,6 +385,31 @@ async function porneste({ om = locuri.CONT, simulat = null, asociere = false, mo
   }
 
   // ---------- Citirile ----------
+  // Citirile răspund doar cu arhiva la zi: clientul „conectat” și prima sincronizare de după pornire încheiată. Până
+  // atunci așteaptă, cel mult `asteptare_citire_secunde` (60), ca `catre_om`; termenul stă sigur sub cel al canalului
+  // dintre server și componentă (120 s, `ipc.js`). La termen depășit, o eroare cu starea și ora până la care e la zi
+  // arhiva, nu o listă goală. Componenta deja conectată și sincronizată nu întârzie nimic. Incidentul: seara din 23 nov.,
+  // în modul „la cerere”, prima citire a venit cât starea era „porneste” și a primit arhiva veche de o zi, fără niciun
+  // semn; conexiunea și sincronizarea au venit 4 secunde după ultima citire. Doar prima sincronizare ține citirile: o
+  // sincronizare de mai târziu nu le întârzie (arhiva era la zi înainte de ea). Una primă eșuată de tot dă eroarea ei.
+  const arhivaLaZi = () => conectat() && primaSincronizareIncheiata;
+  const panaLa = () => { try { const z = arhiva.istoric().pana_la; return z && z !== '–' ? z : 'niciun mesaj'; } catch { return 'necunoscut'; } };
+  async function asteaptaLaZi() {
+    if (arhivaLaZi()) return;
+    const secunde = cfg.asteptare_citire_secunde || 60;
+    const limita = Date.now() + secunde * 1000;
+    const neasociat = () => ['neasociat', 'asteapta_qr'].includes(String(client.stare()));
+    const esuata = () => Boolean(eroarePrimaSincronizare) && !sincInCurs;
+    while (!arhivaLaZi() && !neasociat() && !esuata() && !oprire && Date.now() < limita) await new Promise((r) => setTimeout(r, 100));
+    if (arhivaLaZi()) return;
+    const zi = panaLa();
+    if (neasociat()) throw new Error(`WhatsApp nu e asociat pe acest calculator: omul rulează \`whatsapp.js asociaza\`; arhiva e la zi doar până la ${zi}`);
+    if (esuata()) throw new Error(`prima sincronizare de după pornire a eșuat: ${eroarePrimaSincronizare}; se reia la reconectare sau cu \`whatsapp.js sincronizeaza\`; arhiva e la zi doar până la ${zi}`);
+    if (oprire) throw new Error(`componenta WhatsApp se oprește; arhiva e la zi doar până la ${zi}`);
+    if (conectat()) throw new Error(`sincronizarea de după pornire nu s-a încheiat în ${secunde} s${progres && progres.stare === 'in_curs' ? ` (${progres.la_zi} din ${progres.total} conversații)` : ''}; arhiva e la zi doar până la ${zi}`);
+    throw new Error(`WhatsApp nu s-a conectat în ${secunde} s (starea: ${client.stare()}); arhiva e la zi doar până la ${zi}`);
+  }
+
   const randMesaj = (m) => ({ id: m.id, ora: arhivaLib.zi(m.ts), de_la: arhiva.autor(m), text: m.text, ...(m.are_media ? { atasament: `${m.media_nume || m.media_tip || 'fișier'}${m.media_octeti ? ` (${m.media_octeti} octeți)` : ''}` } : {}), ...(m.raspuns_la || m.citat_text != null || m.citat_de_la ? { raspuns_la: arhiva.citat(m) } : {}), ...(m.redirectionat ? { redirectionat: true } : {}), ...(m.sters ? { sters: true } : {}), ...(m.editat ? { editat: true } : {}) });
   const ts = (x) => (x == null ? null : /^\d+$/.test(String(x)) ? Number(x) : Math.floor(Date.parse(x) / 1000));
 
@@ -395,7 +430,7 @@ async function porneste({ om = locuri.CONT, simulat = null, asociere = false, mo
   const ops = {
     stare: () => ({
       // `situatie` întâi: ce e de spus omului (pachetul 21)
-      situatie: locuri.situatie(stareDisc, client.stare()), asociat: Boolean(stareDisc.asociat), sincronizare: progres,
+      situatie: locuri.situatie(stareDisc, client.stare(), { sincronizat: primaSincronizareIncheiata, eroare: eroarePrimaSincronizare, panaLa: panaLa() }), asociat: Boolean(stareDisc.asociat), sincronizare: progres,
       om, stare: client.stare(), client: client.tip, mod: modul, pornit: pornitLa, eu: client.eu(), arhiva_simulata: Boolean(simulat || clientDat),
       pregatite: fs.readdirSync(cai.pregatite).filter((f) => f.endsWith('.json')).map((f) => locuri.citesteJson(path.join(cai.pregatite, f), {})).filter((o) => o.stare === 'pregatita').length,
       // Execuțiile, fără conținut: câte, pe stare, și ultimele cinci (id, operația, starea, ora).
@@ -406,6 +441,7 @@ async function porneste({ om = locuri.CONT, simulat = null, asociere = false, mo
       arhiva: (({ mesaje, de_la, pana_la, opriri }) => ({ mesaje, de_la, pana_la, opriri_nerecuperate: opriri.filter((o) => !o.recuperata).length }))(arhiva.istoric()),
     }),
     conversatii: async (p) => {
+      await asteaptaLaZi();
       const vii = conectat() ? await client.conversatii() : [];
       arhiva.salveazaConversatii(vii);
       const necitite = new Map(vii.map((c) => [c.id, c.necitite]));
@@ -414,13 +450,20 @@ async function porneste({ om = locuri.CONT, simulat = null, asociere = false, mo
         .filter((c) => !p.doar_necitite || c.necitite > 0);
     },
     mesaje: async (p) => {
+      await asteaptaLaZi();
       if (conectat()) arhiva.salveazaMesaje(await client.mesaje(p.conversatie, { limita: Math.min(p.limita || 50, 500) }));
       return arhiva.mesaje(p.conversatie, { limita: p.limita || 50, inainte: ts(p.inainte_de), dupa: ts(p.dupa) }).map(randMesaj);
     },
-    cauta: (p) => arhiva.cauta(p.text, { conversatie: p.conversatie || null, limita: p.limita || 30 }).map((m) => ({ conversatie: m.conversatie, ...randMesaj(m) })),
-    contact: async (p) => (conectat() ? client.contact(p.id) : (arhiva.conversatii({ limita: 100000 }).find((c) => c.id === p.id) || (() => { throw new Error(`${p.id} nu e în arhivă, iar conexiunea nu e activă`); })())),
-    atasament: atasamentCitit,
-    istoric: (p) => arhiva.istoric(p.conversatie || null),
+    cauta: async (p) => {
+      await asteaptaLaZi();
+      return arhiva.cauta(p.text, { conversatie: p.conversatie || null, limita: p.limita || 30 }).map((m) => ({ conversatie: m.conversatie, ...randMesaj(m) }));
+    },
+    contact: async (p) => {
+      await asteaptaLaZi();
+      return conectat() ? client.contact(p.id) : (arhiva.conversatii({ limita: 100000 }).find((c) => c.id === p.id) || (() => { throw new Error(`${p.id} nu e în arhivă, iar conexiunea nu e activă`); })());
+    },
+    atasament: async (p) => { await asteaptaLaZi(); return atasamentCitit(p); },
+    istoric: async (p) => { await asteaptaLaZi(); return arhiva.istoric(p.conversatie || null); },
     pregatite: () => fs.readdirSync(cai.pregatite).filter((f) => f.endsWith('.json'))
       .map((f) => locuri.citesteJson(path.join(cai.pregatite, f), {}))
       .filter((o) => o.stare === 'pregatita' && Date.parse(o.expira) > Date.now())

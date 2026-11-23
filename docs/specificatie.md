@@ -783,7 +783,9 @@ Un singur ceas pe gazdă, nu câte o programare pe proces. Ceasul e cel din v1, 
 
 **Ceasul** e o singură programare a aplicației Claude (un „scheduled task”), pe om, pe calculatorul gazdei, din oră în oră, în modul „Auto”, pornită în locul personal. Calculatorul e cel din `calculator_ceas` al locului personal; pe celelalte calculatoare ale omului, ceasul nu rulează nimic. Alegerea calculatorului și textul programării le dă `ceas.js`. Mesajul programării începe cu un rând fix: „Ești ceasul founderOS.” La început există un singur ceas, pe desktopul ținut pornit de Liviu; aplicația trebuie să fie deschisă și calculatorul treaz.
 
-**Frâna la intrare** e un hook `UserPromptSubmit` al programului (`adaptoare/claude/frana.js`). Recunoaște mesajul ceasului după rândul fix și calculează, fără model, ce e de rulat. Dacă nu e nimic, oprește mesajul înainte de model (`decision: block`, cu motivul, pe care omul îl vede în rularea programării): 0 tokeni, probat în v1 pe 16 oct. și pe viu în sute de bătăi. Dacă e ceva de rulat, mesajul trece și aceeași sesiune pornește rulările. La o eroare a frânei, mesajul trece (fail-open), cu un avertisment.
+**Frâna la intrare** e un hook `UserPromptSubmit` al programului (`adaptoare/claude/frana.js`). Recunoaște mesajul ceasului după rândul fix și calculează, fără model, ce e de rulat. Dacă nu e nimic, oprește mesajul înainte de model (`decision: block`, cu motivul, pe care omul îl vede în rularea programării): 0 tokeni, probat în v1 pe 16 oct. și pe viu în sute de bătăi. Dacă e ceva de rulat, mesajul trece și aceeași sesiune pornește rulările. La o eroare a frânei, mesajul trece (fail-open), cu un avertisment. Când nu rulează nimic, motivul numește amânările („ce e scadent e amânat: <rulare> (<motiv>)”), nu „niciun proces scadent” (23 nov., raportul 69b).
+
+**Modul de permisiuni îl verifică frâna, nu modelul** (23 nov., raportul 69b). Ceasul trebuie să ruleze în „Auto”: altfel prima comandă ar aștepta un acord pe care nu-l dă nimeni (tura de noapte din v1, 3 oct.). Frâna citește `permission_mode` din intrarea hook-ului. Un mod primit, altul decât `auto`, oprește bătaia înainte de model, cu ce are omul de făcut. Câmpul lipsă lasă bătaia să treacă. Modul primit (sau „lipsa”) se notează la fiecare bătaie, în `.git/founderos-batai.ndjson`. Textul programării nu mai cere modelului să-și constate modul: pe 23 nov., o rulare în „Auto” s-a oprit fiindcă modelul n-a văzut în context că e în „Auto”.
 
 Lanțul e: **programarea aplicației → frâna (hook, fără model) → sesiunea ceasului numai dacă există muncă.**
 
@@ -801,7 +803,7 @@ Lanțul e: **programarea aplicației → frâna (hook, fără model) → sesiune
 5. Pentru fiecare scadență, sesiunea ceasului deschide cazul și pornește agentul rolului pe taskul primei activități; pentru fiecare task al agentului, pornește agentul pe el (vezi „Pornirea unei rulări autonome”). Referința unei rulări e `<loc>/<proces>` la o scadență și `<loc>/<proces>#<task>` la un task; la un task din alt sistem de lucru, `<task>` e `<sistem>/<id>`.
 6. Notează rularea în `memorie/rulari/<an>-<luna>.md`: un rând pe rulare (când, procesul, rezultatul), cu legătura la taskul ei. Rulările de ștafetă se scriu cu `<proces>/<activitate>` și nu intră în calculul scadențelor. Raport separat nu există: rezultatul e în task.
 
-Calendarul, ferestrele, plafoanele (cel mult 2 rulări pe bătaie și 6 pe zi, de schimbat în `loc.yaml`, la `ceas:`), liniștea, lacătul, recuperarea, pauza după două eșecuri și limita abonamentului sunt cele din v1, neschimbate. Se schimbă doar de unde citește ceasul (din `proces.md` și din sistemul de lucru al procesului, nu dintr-un registru separat) și ce creează (un caz și taskul lui, în sistemul de lucru de bază).
+Calendarul, ferestrele, plafoanele (cel mult 2 rulări pe bătaie și 6 pe zi, de schimbat în `loc.yaml`, la `ceas:`), liniștea, lacătul, recuperarea, pauza după două eșecuri și limita abonamentului sunt cele din v1. Fac excepție orele procesului (`ore`, hotărârea 09) și recuperarea în aceeași zi, de mai jos. Se schimbă doar de unde citește ceasul (din `proces.md` și din sistemul de lucru al procesului, nu dintr-un registru separat) și ce creează (un caz și taskul lui, în sistemul de lucru de bază).
 
 **De ce un singur ceas:**
 
@@ -810,7 +812,16 @@ Calendarul, ferestrele, plafoanele (cel mult 2 rulări pe bătaie și 6 pe zi, d
 - Mutarea în cloud schimbă doar ceasul. Procesele nu se rescriu.
 - Conectorii (Gmail, Drive, Calendar) sunt ai sesiunii aplicației, deci agentul îi are ca omul de la calculator.
 
-**Rulările pierdute.** Când calculatorul a fost oprit, programul vede la prima bătaie ce a rămas în urmă și rulează o singură dată, pe starea de acum (o singură recuperare, ca în v1). Nu ne bazăm pe recuperarea programatorului aplicației. Un proces nou nu recuperează scadențe dinaintea apariției lui în loc (primul commit al `proces.md`, la creare sau la instalare).
+**Rulările pierdute.** Când calculatorul a fost oprit, programul vede la prima bătaie ce a rămas în urmă și rulează o singură dată, pe starea de acum (o singură recuperare, ca în v1). Nu ne bazăm pe recuperarea programatorului aplicației.
+
+**Regula, întreagă** (23 nov., raportul 69b):
+
+- Un loc ratat rulează o singură dată, cu `recuperare: true`, la prima bătaie din fereastra procesului; nu se adună restanțe.
+- La un proces cu `ore`, locul **de azi** ratat rulează și după sfârșitul orelor, la prima bătaie de după, până la sfârșitul zilei locale. De ce: hotărârea 09 (12 nov.) a îngustat fereastra la orele procesului, iar ferestrele din v1 aveau cel puțin 6 ore. Cu `ore: 8-9` rămânea o singură bătaie pe zi, deci orice bătaie ratată pierdea ziua (23 nov.: pagina dimineții).
+- O rulare tratată azi (reușită, blocată, sărită) închide locul, deci nu se rulează de două ori. O rulare eșuată azi se reia mâine, ca înainte.
+- Locurile din zilele trecute și procesele fără `ore` rămân pe regula din v1.
+- Ștafeta unui proces cu `ore` urmează aceeași regulă: un task făcut azi nu așteaptă orele de mâine.
+- Limita, „sfârșitul zilei”, e alegerea de acum; o marjă fixă după ore e varianta de rezervă (în propuneri). Un proces nou nu recuperează scadențe dinaintea apariției lui în loc (primul commit al `proces.md`, la creare sau la instalare).
 
 **Două rulări în același timp.** Dacă o bătaie găsește încă în lucru rularea precedentă a aceluiași proces sau a aceluiași task, nu o pornește a doua oară.
 
