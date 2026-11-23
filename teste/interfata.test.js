@@ -173,7 +173,8 @@ test('pornirea repetată, din v1: același loc pe port e recunoscut fără căi;
   const f = await pornit(t, loc);
   const port = Number(new URL(f.url).port);
   const s = await (await fetch(f.url + 'server/sanatate')).json();
-  assert.deepStrictEqual(Object.keys(s).sort(), ['contract', 'loc', 'serviciu', 'versiune']);
+  assert.deepStrictEqual(Object.keys(s).sort(), ['contract', 'loc', 'pagina', 'serviciu', 'versiune']);
+  assert.strictEqual(s.pagina, null, 'nicio pagină n-a cerut încă nimic cu cheia');
   assert.ok(!JSON.stringify(s).includes(path.basename(loc)), 'fără cale');
   assert.strictEqual(await S.verificaInstanta({ loc, port }), true);
   const deschise = [];
@@ -296,18 +297,27 @@ test('hook-ul de pornire: rândul cu adresa în context; nu pornește pe ceas, l
   const { interfataLaPornire } = require('../adaptoare/claude/hook');
   const chemari = [];
   const asigura = (r) => async (loc) => { chemari.push(loc); return r; };
-  assert.strictEqual(await interfataLaPornire('L', {}, { env: {}, asigura: asigura({ stare: 'pornita', port: 3231, url: 'http://127.0.0.1:3231/', raspunde: false }) }),
+  // browserul, injectat: testele nu deschid nimic
+  const deschise = [];
+  const mut = { deschide: async (u) => { deschise.push(u); }, deschisa: async () => false };
+  assert.strictEqual(await interfataLaPornire('L', {}, { env: {}, ...mut, asigura: asigura({ stare: 'pornita', port: 3231, url: 'http://127.0.0.1:3231/', raspunde: false }) }),
     'founderOS: aplicația founderOS a acestui loc merge la http://127.0.0.1:3231/ (pornită acum); i-o dai omului când o cere.\n');
-  assert.match(await interfataLaPornire('L', {}, { env: {}, asigura: asigura({ stare: 'mergea', port: 3230, url: 'http://127.0.0.1:3230/' }) }), /merge la http:\/\/127\.0\.0\.1:3230\/ \(mergea deja\)/);
-  assert.match(await interfataLaPornire('L', {}, { env: {}, asigura: asigura({ stare: 'fara-port', motiv: 'porturile 3230–3239 sunt ocupate' }) }), /n-a pornit \(porturile 3230–3239 sunt ocupate\)/);
-  assert.strictEqual(await interfataLaPornire('L', {}, { env: {}, asigura: asigura({ stare: 'eroare', motiv: 'x' }) }), '');
+  assert.match(await interfataLaPornire('L', {}, { env: {}, ...mut, asigura: asigura({ stare: 'mergea', port: 3230, url: 'http://127.0.0.1:3230/' }) }), /merge la http:\/\/127\.0\.0\.1:3230\/ \(mergea deja\)/);
+  assert.match(await interfataLaPornire('L', {}, { env: {}, ...mut, asigura: asigura({ stare: 'fara-port', motiv: 'porturile 3230–3239 sunt ocupate' }) }), /n-a pornit \(porturile 3230–3239 sunt ocupate\)/);
+  assert.strictEqual(await interfataLaPornire('L', {}, { env: {}, ...mut, asigura: asigura({ stare: 'eroare', motiv: 'x' }) }), '');
   assert.strictEqual(chemari.length, 4);
+  // browserul (23 nov.): la pornire și când omul n-are fila deschisă; nu când o are; nu când aplicația n-a pornit
+  assert.deepStrictEqual(deschise, ['http://127.0.0.1:3231/', 'http://127.0.0.1:3230/']);
+  await interfataLaPornire('L', {}, { env: {}, ...mut, deschisa: async () => true, asigura: asigura({ stare: 'mergea', port: 3230, url: 'http://127.0.0.1:3230/' }) });
+  assert.strictEqual(deschise.length, 2, 'cu fila deschisă, nu se mai deschide una');
+  assert.match(await interfataLaPornire('L', {}, { env: {}, ...mut, deschide: () => { throw new Error('fără browser'); }, asigura: asigura({ stare: 'pornita', port: 3231, url: 'http://127.0.0.1:3231/' }) }), /pornită acum/);
+  chemari.length = 4;
   const pornit = asigura({ stare: 'pornita', url: 'u' });
   for (const [intrare, env] of [[{}, { FOUNDEROS_CEAS: '1' }], [{ permission_mode: 'dontAsk' }, {}], [{}, { FOUNDEROS_SALVARE: 'apelant' }], [{}, { FOUNDEROS_FARA_INTERFATA: '1' }], [{}, { NODE_TEST_CONTEXT: 'child-v8' }]]) {
     assert.strictEqual(await interfataLaPornire('L', intrare, { env, asigura: pornit }), '', JSON.stringify([intrare, env]));
   }
   assert.strictEqual(chemari.length, 4, 'fără om de față, nu se cheamă deloc');
-  assert.strictEqual(await interfataLaPornire('L', {}, { env: {}, asigura: async () => { throw new Error('cade'); } }), '');
+  assert.strictEqual(await interfataLaPornire('L', {}, { env: {}, ...mut, asigura: async () => { throw new Error('cade'); } }), '');
 });
 
 test('eroarea browserului, din v1: serverul nou se oprește și portul rămâne liber', async () => {

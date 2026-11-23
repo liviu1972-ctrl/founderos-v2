@@ -146,7 +146,21 @@ async function pornesteDesprins(a, { scrie = (t) => process.stdout.write(t), ast
 // fără variabilele sesiunii (trăiește mai mult decât ea). Așteaptă cel mult `asteaptaMs` să răspundă; dacă n-a răspuns
 // încă (la pornire, serverul aduce întâi locul la zi), adresa se dă oricum. Nu aruncă: o eroare se întoarce ca stare.
 //   { stare: 'mergea' | 'pornita' | 'fara-port' | 'fara-interfata' | 'eroare', port?, url?, raspunde?, motiv? }
-const PORTURI_SESIUNE = [S.PORT, S.PORT + 9];
+// Are omul aplicația deschisă într-o filă? Pagina recitește la 30 s (într-o filă din fundal, browserul o rărește spre
+// un minut), deci o cerere cu cheia în ultimele `pragS` secunde înseamnă o filă deschisă. La orice îndoială: nu.
+function paginaDeschisa(port, pragS = 150) {
+  return new Promise((rezolva) => {
+    const req = http.get({ hostname: '127.0.0.1', port, path: '/server/sanatate', timeout: 1500, headers: { Host: `127.0.0.1:${port}` } }, (res) => {
+      let text = '';
+      res.on('data', (b) => { text += b; });
+      res.on('end', () => { try { const s = JSON.parse(text).pagina; rezolva(typeof s === 'number' && s <= pragS); } catch { rezolva(false); } });
+    });
+    req.on('timeout', () => { req.destroy(); rezolva(false); });
+    req.on('error', () => rezolva(false));
+  });
+}
+
+const PORTURI_SESIUNE =[S.PORT, S.PORT + 9];
 const mediuServer = () => Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLAUDE|ANTHROPIC|NODE_TEST)/.test(k)));
 async function asiguraInterfata(locDat, {
   lanseaza = spawn, asteaptaMs = 2000, pasMs = 150, porturi = PORTURI_SESIUNE,
@@ -258,4 +272,4 @@ if (require.main === module) {
   main().then((r) => { if (r !== null) process.exit(r); }).catch((e) => { console.error(`interfata: ${e.message}`); process.exit(1); });
 }
 
-module.exports = { main, argumente, porneste, pornesteDesprins, asiguraInterfata, opreste, comandaBrowser, deschideBrowser, DIR_STARE };
+module.exports = { main, argumente, porneste, pornesteDesprins, asiguraInterfata, paginaDeschisa, opreste, comandaBrowser, deschideBrowser, DIR_STARE };

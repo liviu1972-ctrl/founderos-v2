@@ -200,10 +200,19 @@ function onboardingulZilei(loc, azi = ziLocala()) {
 // distanță (apelantul ține firul; omul nu e la calculator). Nu în teste: `FOUNDEROS_FARA_INTERFATA=1`, iar procesele
 // pornite din `node --test` au `NODE_TEST_CONTEXT`. Așteaptă cel mult ~2 s; o eroare lasă sesiunea fără rândul acesta.
 const faraOm = (intrare, env) => env.FOUNDEROS_CEAS === '1' || intrare.permission_mode === 'dontAsk' || env.FOUNDEROS_SALVARE === 'apelant';
-async function interfataLaPornire(loc, intrare = {}, { env = process.env, asigura = null } = {}) {
+async function interfataLaPornire(loc, intrare = {}, { env = process.env, asigura = null, deschisa = null, deschide = null } = {}) {
   try {
     if (faraOm(intrare, env) || env.FOUNDEROS_FARA_INTERFATA === '1' || env.NODE_TEST_CONTEXT) return '';
     const r = await (asigura || require('../../interfata').asiguraInterfata)(loc);
+    // Browserul (Liviu, 23 nov.: „deschid chat nou și nu se deschide browserul”): se deschide la adresa aplicației doar
+    // dacă omul n-o are deja într-o filă, ca un chat nou să nu adune file. Nu se așteaptă și nu oprește nimic.
+    if (r.stare === 'mergea' || r.stare === 'pornita') {
+      try {
+        const I = require('../../interfata');
+        const are = r.stare === 'mergea' && await (deschisa || I.paginaDeschisa)(r.port);
+        if (!are) Promise.resolve((deschide || I.deschideBrowser)(r.url)).catch(() => {});
+      } catch { /* fără browser, adresa rămâne în context */ }
+    }
     if (r.stare === 'mergea' || r.stare === 'pornita') return `founderOS: aplicația founderOS a acestui loc merge la ${r.url} (${r.stare === 'mergea' ? 'mergea deja' : 'pornită acum'}); i-o dai omului când o cere.\n`;
     if (r.stare === 'fara-port' || r.stare === 'fara-interfata') return `founderOS: aplicația founderOS a acestui loc n-a pornit (${r.motiv}); dacă omul o cere, îi spui de ce.\n`;
     return '';

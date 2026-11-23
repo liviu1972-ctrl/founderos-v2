@@ -113,6 +113,7 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
     req.on('end', () => { try { rezolva(bucati.length ? JSON.parse(Buffer.concat(bucati).toString('utf8')) : {}); } catch { respinge(Object.assign(new Error('Corpul cererii nu e JSON.'), { http: 400 })); } });
     req.on('error', respinge);
   });
+  let paginaLa = 0; // ultima cerere cu cheia paginii
   const cheiaE = (primita) => { const a = Buffer.from(String(primita || '')); const b = Buffer.from(cheie); return a.length === b.length && crypto.timingSafeEqual(a, b); };
 
   // Pagina interfeței: `index.html` primește cheia ca meta (fără script în linie), restul se dă cum e. Sub /zona/,
@@ -143,7 +144,9 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
     if (req.headers.origin && !origini().has(req.headers.origin)) return trimite(res, 403, eroare('interzis', 'Origine nepermisă.'));
     if (req.headers['sec-fetch-site'] === 'cross-site') return trimite(res, 403, eroare('interzis', 'Cerere din alt site refuzată.'));
     const p = url.pathname;
-    if (req.method === 'GET' && p === '/server/sanatate') return trimite(res, 200, { serviciu: SERVICIU, versiune: 1, loc: id, contract: C.VERSIUNE });
+    // `pagina`: de câte secunde a cerut ultima oară ceva o pagină deschisă (cu cheia; pagina recitește la 30 s), sau
+    // null; din ea află pornirea sesiunii dacă omul are aplicația deschisă într-o filă (23 nov.)
+    if (req.method === 'GET' && p === '/server/sanatate') return trimite(res, 200, { serviciu: SERVICIU, versiune: 1, loc: id, contract: C.VERSIUNE, pagina: paginaLa ? Math.round((Date.now() - paginaLa) / 1000) : null });
     // 1.10: foaia și scriptul afișării, puse în fiecare pagină; se încarcă din <head>, deci fără cheie (n-au nimic
     // secret: doar alegerile de afișare de pe calculator). Gazda, originea și cererile din alt site s-au păzit mai sus.
     if (req.method === 'GET' && p === '/server/afisare.css') return trimite(res, 200, A.css(), 'text/css; charset=utf-8');
@@ -178,6 +181,7 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
       return undefined;
     }
     if (!cheiaE(req.headers['x-cheie'])) return trimite(res, 403, eroare('interzis', 'Cheia paginii lipsește sau e greșită: reîncarcă pagina.'));
+    paginaLa = Date.now();
 
     if (req.method === 'GET' && p === '/contract/instantaneu') {
       const inchise = url.searchParams.has('inchise') ? Number(url.searchParams.get('inchise')) : undefined;
