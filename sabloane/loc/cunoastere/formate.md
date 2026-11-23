@@ -16,8 +16,16 @@ unelte: [email, fisiere]           # capacitățile conectorilor (`conector.js s
 face_singur: [citeste, scrie-ciorne]
 intreaba_omul: [trimite-email]
 nu_face: [semneaza]
+memorie: medie                     # opțional, treapta memoriei: mica | medie | mare
 ```
 Corpul: `# <Titlu>`, `## Mandatul`, `## Responsabilități`, `## Cum lucrez`; lângă fișă, `caiet.md`. **Fără agent** (rol al omului): `agent: false`, fără `personaj` și `voce`; numele e `functie`, iar activitățile lui sunt manuale. **Pregătit**: `stare: pregatit`; îl pornești scoțând rândul. Rolul ține de o divizie prin procesele ale căror activități le face. `pachet`, `onboarding`, `schimbari` le scrie programul.
+
+**Nota** din caiet, un rând de cel mult 240 de caractere: `- 2026-11-22 · discuția · spus de om: Pe WhatsApp îi scriu scurt.` Proveniența: `spus de om`, `verificat în sursă` sau `dedus de model`. Coada o pune programul.
+
+**Cartea** are în antet `putere`; când cartea și locul spun altceva:
+- `obliga` (legea, norma): are dreptate cartea;
+- `sfatuieste` (metoda, manualul): are dreptate locul, cu abaterea în caiet;
+- `descrie` (documentația unei unelte): are dreptate sursa, la zi.
 
 **Procesul**, `operational/procese/<id>/proces.md`:
 

@@ -95,7 +95,8 @@ test('pagina formatelor (`cunoastere/formate.md`) e a programului, pe o pagină,
   const loc = locDeProba();
   const p = path.join(loc, 'cunoastere', 'formate.md');
   const sablon = fs.readFileSync(path.join(PROGRAM, 'sabloane', 'loc', 'cunoastere', 'formate.md'), 'utf8');
-  assert.ok(sablon.length <= 3600, `o pagină: ${sablon.length} caractere`);
+  // 3.600, până la treapta, nota și puterea cărții (docs/memoria-agentilor.md §4, §7, §8; raportul 76).
+  assert.ok(sablon.length <= 4200, `o pagină: ${sablon.length} caractere`);
   for (const forma of ['Fișa rolului', 'Procesul', 'Activitatea', 'Divizia', 'Strategia', 'Proiectul', 'livrabilul']) assert.match(sablon, new RegExp(forma));
   // proba 08: sesiunea căuta prin program ferestrele ceasului, semnătura rolului și acțiunile conectorilor în `unelte_permise`
   const { FERESTRE } = require('../nucleu/ceas');
