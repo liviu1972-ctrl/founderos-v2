@@ -65,7 +65,7 @@ O notă e un rând, cu formă fixă:
 | sursa | de unde: discuția, rularea, documentul | cine scrie nota |
 | proveniența | una din trei: **spus de om**, **verificat în sursă**, **dedus de model** | cine scrie nota; programul o coboară la „dedus” când nu se ține |
 | textul | un singur lucru, cel mult 240 de caractere | cine scrie nota |
-| coada | numele notei (`n-…`), de câte ori a fost întărită și când ultima oară; după caz `până la <data>`, `înlocuiește n-…`, `carte: <carte>#<titlu>`, `de reverificat` | doar programul |
+| coada | numele notei (`n-…`), de câte ori a fost întărită și când ultima oară; după caz `până la <data>`, `înlocuiește n-…`, `carte: <carte>#<titlu>`, `de reverificat`, `din conținut citit` | doar programul |
 
 - Ziua, agentul scrie nota fără coadă. Coada o pune programul, la somn; o coadă scrisă de agent nu se ia în seamă.
 - **„Spus de om”** se ține doar dacă programul găsește vorbele omului în mesajele lui din acea discuție. Altfel nota rămâne, ca „dedus de model”. Rezumatele făcute de platformă, notificările și textul pe care programul îl dă unei rulări nu sunt mesaje ale omului.
@@ -107,16 +107,17 @@ Restul nu e treaba lui: ce s-a aflat în treacăt culege somnul. Regula „ce am
 Somnul e un program care cheamă modelul ca pe o funcție. Modelul nu are unelte și nu scrie nimic: primește text și întoarce o listă, într-o formă fixă. Nu e o buclă de agenți (§21 din specificație): e câte un apel pe lot, iar tot ce se scrie scrie programul.
 
 1. **Ce e nou.** Programul ia conversațiile de după semnul ultimului somn. Dacă nu e nimic nou și nicio parte a caietului nu a trecut de margine, se oprește: modelul nu pornește.
-2. **Pachetul.** Din fiecare conversație: mesajele omului și răspunsurile agentului. Din unelte rămân doar numele și fișierul sau adresa atinsă, fără conținutul adus de ele. Lângă, notele pe care le are deja agentul, cu numele lor. Intră discuțiile cu omul, rulările autonome și munca delegată; bătăile ceasului nu intră.
+2. **Pachetul.** Din fiecare conversație: mesajele omului și răspunsurile agentului. Din unelte rămân doar numele și fișierul sau adresa atinsă, fără conținutul adus de ele. Lângă, notele pe care le are deja agentul, cu numele lor: „pe de rost” întreg și, din teme, cele apropiate de lot, cât încap în 12.000 de caractere. Intră discuțiile cu omul, rulările autonome și munca delegată; bătăile ceasului nu intră.
 3. **Extragerea.** Modelul întoarce candidații. Fiecare are: felul (§5), textul, proveniența, vorbele omului (la „spus de om”), agentul, tema, „e aceeași cu nota n-…” sau „înlocuiește nota n-…”, după caz termenul și locul din carte.
 4. **Așezarea**, făcută de program, pe câte o notă:
    - **adaugă** nota nouă la locul ei;
-   - **întărește**: un lucru aflat a doua oară nu adaugă un rând; nota veche primește numărul și data;
+   - **întărește**: un lucru aflat a doua oară nu adaugă un rând; nota veche primește numărul și data. Se numără discuțiile diferite, nu repetările din aceeași discuție. O notă „de reverificat”, întărită dintr-o discuție nouă, pierde semnul;
    - **înlocuiește**: nota veche merge în istoric, cu numele celei noi. Ce a spus omul se înlocuiește doar cu ce spune tot omul;
    - **urcă** „pe de rost”: îndreptarea omului, de la prima; o notă verificată, de la a treia întărire. O deducție nu urcă;
-   - **coboară**, doar când o parte e plină: nota cea mai de mult neîntărită merge o treaptă mai jos (din „pe de rost” în tema ei, din temă în istoric). Ce a spus omul nu coboară din „pe de rost” decât înlocuit de el;
+   - **coboară**, doar când o parte e plină: nota cea mai de mult neîntărită merge o treaptă mai jos (din „pe de rost” în tema ei, din temă în istoric), până când partea încape. Ce a spus omul coboară ultimul: întâi coboară notele verificate; când „pe de rost” e plin doar cu vorbele omului, coboară cea mai de mult neîntărită dintre ele și rămâne în tema ei;
    - **retrage** nota al cărei termen a trecut.
-5. **Contopirea**, doar când o temă tot trece de pagină după coborâri: modelul primește notele temei și întoarce una generală din mai multe cazuri; programul o pune doar dacă e mai scurtă decât ele și le numește, iar cazurile merg în istoric. Ce a spus omul nu se contopește.
+   O notă a zilei căreia modelul nu i-a găsit loc merge în tema `diverse`, ca să nu se piardă.
+5. **Contopirea.** Când o temă trece de pagină, întâi se încearcă strângerea ei: modelul primește notele temei și întoarce note generale, fiecare din mai multe cazuri; programul primește una doar dacă e mai scurtă decât cazurile ei și le numește, iar cazurile merg în istoric. Abia dacă tema tot nu încape, coboară. Ce a spus omul nu se contopește. Modelul poate propune o contopire și la extragere, ca înlocuire a mai multor note cu una.
 6. **Nota somnului**, `memorie/somn/<data>.md`: fiecare mișcare, cu nota, discuția și vorbele omului. De aici se face „Ce am învățat ieri” și tot de aici vede omul, în aplicație, drumul unei note.
 7. **Semnul** (`memorie/somn/semn.json`) se mută doar după ce așezarea a reușit. A doua rulare în aceeași noapte nu schimbă nimic.
 

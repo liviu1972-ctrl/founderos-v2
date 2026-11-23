@@ -271,11 +271,21 @@ function randPachet(m) {
   return null;
 }
 
-// Rândurile noi ale unei conversații, cu indexul mesajului; aceeași unealtă pe aceeași țintă, de mai multe ori la rând,
-// devine un singur rând cu `×N` (o căutare în emailuri repetată nu umple lotul). Tăietura cade doar înaintea unui rând.
+// Ce i s-a cerut unei rulări sau muncii delegate (textul programului, cererea sesiunii): intră doar începutul, ca
+// modelul să știe ce s-a cerut, marcat ca text al programului; nu e niciodată vorba omului (`verificaVorbele` ia doar
+// mesajele cu `rol: om`).
+const MAX_CERERE = 300;
+const randCerere = (m) => `**Cererea programului, nu a omului** (${m.ora}): ${m.text.length > MAX_CERERE ? `${m.text.slice(0, MAX_CERERE).replace(/\s+\S*$/, '')}…` : m.text}`;
+
+// Rândurile noi ale unei conversații, cu indexul mesajului; aceeași unealtă pe aceeași țintă (sau, fără țintă, doar cu
+// numele), de mai multe ori la rând, devine un singur rând cu `×N` (o căutare în emailuri repetată nu umple lotul).
+// Tăietura cade doar înaintea unui rând.
 function randuriNoi(c) {
   const r = [];
+  const cuCerere = c.fel === 'rulare' || c.fel === 'subagent';
+  const prima = cuCerere ? c.mesaje.findIndex((m) => m.rol === 'program' || m.rol === 'sesiune') : -1;
   c.nou.forEach((m, k) => {
+    if (prima >= 0 && c.de + k === prima) { r.push({ index: c.de + k, rand: randCerere(m), unealta: null, ori: 1, cerere: true }); return; }
     const rand = randPachet(m);
     const ultim = r[r.length - 1];
     if (rand && m.rol === 'unealta' && ultim && ultim.unealta === rand) {
@@ -315,7 +325,7 @@ function pachet(loc, { limita = LIMITA_LOT, maxLoturi = Infinity, semn, numeOm =
     const agent = alCui(loc, c, { personal, esteRol, dupaSemnatura });
     if (!agent) { numarate.faraAgent += 1; continue; }
     const randuri = randuriNoi(c);
-    if (!randuri.some((x) => x.rand)) { doarSemn.push({ cale: c.cale, de: c.de, pana: c.mesaje.length, amprenta: amprenta(c.mesaje) }); continue; }
+    if (!randuri.some((x) => x.rand && !x.cerere)) { doarSemn.push({ cale: c.cale, de: c.de, pana: c.mesaje.length, amprenta: amprenta(c.mesaje) }); continue; }
     numarate.intra += 1;
     if (!peAgent.has(agent)) peAgent.set(agent, []);
     peAgent.get(agent).push({ c, randuri });

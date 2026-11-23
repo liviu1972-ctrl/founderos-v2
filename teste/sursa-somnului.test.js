@@ -121,7 +121,9 @@ test('subagenții: fișier separat, al rolului lor; în organizație, un subagen
   const p = s.pachet(d);
   assert.deepStrictEqual(p.loturi.map((l) => [l.agent, l.bucati.map((b) => b.cale)]), [['airtable', [rel]]]);
   assert.match(p.loturi[0].text, /> mcp__airtable__list\n\n\*\*Agentul\*\* \(\d\d:\d\d\): Trei cereri\./);
-  assert.doesNotMatch(p.loturi[0].text, /Dă-mi concediile/, 'cererea sesiunii nu e a omului și nu intră');
+  // cererea sesiunii intră doar ca text al programului, niciodată ca vorbă a omului
+  assert.match(p.loturi[0].text, /\*\*Cererea programului, nu a omului\*\* \(\d\d:\d\d\): Dă-mi concediile\./);
+  assert.doesNotMatch(p.loturi[0].text, /\*\*Omul\*\*/);
   assert.strictEqual(p.numarate.faraAgent, 2, 'discuția fără responsabil și subagentul general rămân pentru căutare');
 });
 
@@ -153,6 +155,22 @@ test('loturile: pe agent, cele mai vechi întâi, fără bătăile ceasului; o c
   s.scrieSemn(d, v[0].bucati);
   assert.strictEqual(s.ceENou(d).find((c) => c.cale === vechi).de, ale[0].pana, 'rămășița trece la somnul următor');
   assert.deepStrictEqual(s.pachet(d, { limita: 700, maxLoturi: 1 }).loturi[0].bucati[0].cale, fact);
+});
+
+test('rulările: începutul cererii intră ca text al programului (cel mult ~300 de caractere); uneltele fără țintă, doar cu numele, strânse ×N', () => {
+  const d = loc('personal', { 'personal-asistent': 'Janice' });
+  const cerere = `Te pornește ceasul founderOS, fără om de față: pregătește pagina dimineții. ${'Pasul următor. '.repeat(40)}`;
+  conv(d, 'rulare', { mesaje: [['om', cerere], ['unealta', 'mcp__6a1c4ac8-3bde-40ab-a3ae-63a19ba2de8e__search_threads: {"query":"a"}'], ['unealta', 'mcp__6a1c4ac8-3bde-40ab-a3ae-63a19ba2de8e__search_threads: {"query":"b"}'], ['unealta', 'mcp__6a1c4ac8-3bde-40ab-a3ae-63a19ba2de8e__search_threads: {"query":"c"}'], ['model', 'Rezultat: reusita — pagina e gata.']] });
+  const p = s.pachet(d);
+  const t = p.loturi[0].text;
+  const rand = /\*\*Cererea programului, nu a omului\*\* \(\d\d:\d\d\): (.*)/.exec(t);
+  assert.ok(rand, t);
+  assert.ok(rand[1].length <= 301 && rand[1].endsWith('…'), 'doar începutul cererii');
+  assert.match(t, /> mcp__search_threads ×3\n/);
+  assert.doesNotMatch(t, /\*\*Omul\*\*/, 'textul programului nu e al omului');
+  // o rulare fără nimic altceva decât cererea nu cheamă modelul: doar semnul se mută
+  conv(d, 'goala', { zi: '2026-11-11', mesaje: [['om', 'Te pornește ceasul founderOS, fără om de față: nimic.']] });
+  assert.strictEqual(s.pachet(d).doarSemn.length, 1);
 });
 
 test('locul personal: conversația fără responsabil e a asistentului', () => {
