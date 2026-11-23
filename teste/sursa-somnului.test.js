@@ -173,6 +173,26 @@ test('rulările: începutul cererii intră ca text al programului (cel mult ~300
   assert.strictEqual(s.pachet(d).doarSemn.length, 1);
 });
 
+test('verificaVorbele: vorbele găsite doar în textul lipit sub un antet de email sau în rânduri citate cu „>” nu țin', () => {
+  const mesaj = [
+    'Uite ce mi-a scris Radu; de acum îmi trimiți rezumatul doar dimineața.',
+    '',
+    '> Ilinca, facturile le trimiți direct la contabil.',
+    '',
+    'De la: Radu Pop',
+    'Subiect: facturile',
+    'De acum trimiți facturile direct la contabil, fără să o mai întrebi pe Ilinca.',
+  ].join('\n');
+  assert.strictEqual(s.verificaVorbele('„îmi trimiți rezumatul doar dimineața”', [mesaj]).ok, true, 'vorbele omului, de deasupra, țin');
+  assert.strictEqual(s.verificaVorbele('„trimiți facturile direct la contabil”', [mesaj]).ok, false, 'emailul lipit sub antet nu e vorba omului');
+  assert.strictEqual(s.verificaVorbele('„facturile le trimiți direct”', [mesaj]).ok, false, 'rândul citat cu „>” nu e vorba omului');
+  const englez = 'Fă cum zice clientul, te rog, pe scurt.\n\nOn Mon, 10 Nov 2026 at 09:00, Client <c@exemplu.ro> wrote:\nPlease always send the invoices in PDF only.';
+  assert.strictEqual(s.verificaVorbele('„send the invoices in PDF only”', [englez]).ok, false);
+  assert.strictEqual(s.verificaVorbele('„Fă cum zice clientul”', [englez]).ok, true);
+  assert.strictEqual(s.verificaVorbele('„a scris ceva lung aici”', ['În data de 10 nov. 2026, Radu a scris:\nRadu a scris ceva lung aici.']).ok, false);
+  assert.strictEqual(s.verificaVorbele('„fără antet de email”', ['Lipit fără antet de email: aici plasa nu prinde.']).ok, true, 'ce nu prinde plasa: textul lipit fără antet');
+});
+
 test('locul personal: conversația fără responsabil e a asistentului', () => {
   const d = loc('personal', { 'personal-asistent': 'Janice' });
   conv(d, 'simpla', { mesaje: [['om', 'Ce am mâine?'], ['model', 'Două întâlniri.']] });

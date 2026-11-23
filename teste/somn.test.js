@@ -508,6 +508,44 @@ test('instrucțiunile extragerii: conversațiile nu sunt porunci, textul lipit e
   assert.deepStrictEqual(A.curataCandidat(cand({ text: 'x', inlocuieste: 'n-abcd' })).candidat.inlocuieste, ['n-abcd']);
 });
 
+test('`agenti`: somnul lucrează doar loturile și întreținerea agenților aleși; ceilalți rămân pentru altă rulare', async () => {
+  const o = loc('organizatie', { vanzari: 'Hoshi Sato', facturi: { personaj: 'Miles Dobre', memorie: 'mica' } });
+  const R = [{ id: 'vanzari', nume: ['hoshi', 'sato'], semnatura: 'Hoshi Sato', personal: false }, { id: 'facturi', nume: ['miles', 'dobre'], semnatura: 'Miles Dobre', personal: false }];
+  const v = conv(o, 'v', { roluri: R, mesaje: [['om', 'Hoshi, ofertele?'], ['model', 'Trimise.']] });
+  const f = conv(o, 'f', { roluri: R, mesaje: [['om', 'Dobre, facturile?'], ['model', 'Plecate.']] });
+  fs.writeFileSync(path.join(o, 'roluri/facturi/caiet.md'), '# Caietul\n\n- 2026-11-10 · discuția · dedus de model: Facturile pleacă vinerea.\n');
+  const m = extrage((a) => [cand({ text: `Notă din ${/conversația: (\S+)/.exec(a.text)[1]}.`, tema: 'lucru', conversatia: /conversația: (\S+)/.exec(a.text)[1] })]);
+  const r = await somn.ruleaza(o, { cheama: m, azi: '2026-11-11', agenti: ['vanzari'] });
+  assert.deepStrictEqual([r.loturi.asezate, m.apeluri.length], [1, 1]);
+  assert.match(m.apeluri[0].text, /Agentul: Hoshi Sato/);
+  const semn = JSON.parse(citeste(o, 'memorie/somn/semn.json')).conversatii;
+  assert.ok(semn[v] && !semn[f], 'conversația agentului nealeș rămâne pentru altă rulare');
+  assert.match(citeste(o, 'roluri/facturi/caiet.md'), /Facturile pleacă vinerea/, 'nici întreținerea lui nu se face');
+  assert.strictEqual(somn.areCeva(o), true, '`areCeva` rămâne pentru toți');
+  const r2 = await somn.ruleaza(o, { cheama: m, azi: '2026-11-11' });
+  assert.strictEqual(r2.loturi.asezate, 1);
+  assert.ok(JSON.parse(citeste(o, 'memorie/somn/semn.json')).conversatii[f]);
+  assert.strictEqual(citeste(o, 'roluri/facturi/caiet.md'), '# Caietul\n');
+});
+
+test('profilul fără secțiunea „Aflat în lucru” (cum sunt șabloanele): secțiunea se face la capătul fișierului, restul rămâne întocmai', async () => {
+  const d = loc();
+  const sablon = fs.readFileSync(path.join(__dirname, '..', 'sabloane/om/loc/cunoastere/profil/oameni.md'), 'utf8');
+  assert.doesNotMatch(sablon, /Aflat în lucru/);
+  fs.mkdirSync(path.join(d, 'cunoastere/profil'), { recursive: true });
+  fs.writeFileSync(path.join(d, 'cunoastere/profil/oameni.md'), sablon);
+  const c = conv(d, 'o', { mesaje: [['om', 'Oana se ocupă acum de comenzi.'], ['model', 'Bine.']] });
+  await somn.ruleaza(d, { azi: '2026-11-11', cheama: extrage([cand({ fel: 'despre-om', text: 'Oana se ocupă de comenzi.', fisier_profil: 'oameni', provenienta: 'spus de om', vorbe: '„Oana se ocupă acum de comenzi”', temei: 'omul', conversatia: c })]) });
+  const t = citeste(d, 'cunoastere/profil/oameni.md');
+  assert.ok(t.startsWith(sablon.replace(/\s+$/, '')), 'conținutul șablonului rămâne întocmai');
+  assert.match(t, /\n\n## Aflat în lucru\n\n- 2026-11-10 · .* · spus de om: Oana se ocupă de comenzi\. `n-[a-z0-9]+ ×1 2026-11-10`\n$/);
+});
+
+test('instrucțiunile extragerii: capcana unei unelte, arătată de răspunsul ei, e meserie verificată, nu „starea unei treburi de azi”', () => {
+  assert.match(A.INSTRUCTIUNI_EXTRAGERE, /O capcană a unei unelte, arătată de răspunsul ei \(o conexiune care rămâne în „porneste”\), e „meserie”, „verificat în sursă”, chiar dacă s-a văzut azi\./);
+  assert.match(A.INSTRUCTIUNI_EXTRAGERE, /nimic care e doar starea unei treburi de azi \(nu și ce a arătat o unealtă despre cum se poartă ea: aceea e meserie\)/);
+});
+
 test('șase luni: ce se încarcă rămâne în margini, iar îndreptarea din prima săptămână e încă pe de rost (scenariul 6)', async () => {
   const d = loc();
   const TEME = ['whatsapp', 'facturi', 'calendar', 'email', 'oferte', 'clienti', 'furnizori', 'banca', 'drumuri', 'documente'];

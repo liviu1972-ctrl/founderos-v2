@@ -13,7 +13,7 @@
 // La sfârșit: extrasul din profil (când profilul s-a schimbat) și cuprinsul temelor.
 //
 //   areCeva(loc, opt)                              adevărat dacă somnul are de lucru
-//   ruleaza(loc, { cheama, personal, azi, maxLoturi = 4, om, numeOm })   → rezumatul
+//   ruleaza(loc, { cheama, personal, azi, maxLoturi = 4, om, numeOm, agenti })   → rezumatul
 //   ceAmInvatat(loc, { de, pana })                 → { n, randuri } pentru „Ce am învățat ieri”
 //   drumulNotei(loc, nume)                         → mișcările unei note, din toate notele somnului
 
@@ -706,28 +706,33 @@ async function extrasDinProfil(ctx, j) {
 
 const ACUM = () => new Date().toTimeString().slice(0, 5);
 
-async function ruleaza(loc, { cheama, personal = null, azi = ziLocala(), maxLoturi = 4, om = null, numeOm = null } = {}) {
+// `agenti`: id-urile rolurilor de lucrat acum (de pildă fără un agent pe treapta mică, al cărui somn e săptămânal);
+// lipsa listei înseamnă toți. Loturile și întreținerea celorlalți rămân pentru o rulare în care sunt aleși.
+async function ruleaza(loc, { cheama, personal = null, azi = ziLocala(), maxLoturi = 4, om = null, numeOm = null, agenti = null } = {}) {
   if (typeof cheama !== 'function') throw new Error('Somnul cere modelul: `cheama({ fel, clasa, instructiuni, text, schema })`.');
   const zi = typeof azi === 'string' ? azi : ziLocala(azi);
   const ctx = context(loc, { cheama, personal, azi: zi, om, numeOm });
   const rez = { nimic: false, azi: zi, nota: cale.notaSomnului(zi), loturi: { asezate: 0, ramase: 0, cazute: 0 }, adaugate: 0, intarite: 0, inlocuite: 0, urcate: 0, coborate: 0, retrase: 0, contopite: 0, respinse: 0, neasezate: 0, semnMutat: [], eroare: null, miscari: [] };
+  const alese_ = Array.isArray(agenti) ? new Set(agenti.map(String)) : null;
+  const ales = (id) => !alese_ || alese_.has(id);
 
   const conversatii = S.ceENou(loc, { numeOm });
   for (const c of conversatii) ctx.conversatii.set(c.cale, c);
   const p = S.pachet(loc, { conversatii, numeOm });
-  const deIntretinut = ctx.roluri.filter((r) => peste(loc, r.id, r.treapta).length).map((r) => r.id);
-  if (!p.loturi.length && !p.doarSemn.length && !deIntretinut.length) return { ...rez, nimic: true };
+  const loturiP = p.loturi.filter((l) => ales(l.agent));
+  const deIntretinut = ctx.roluri.filter((r) => ales(r.id) && peste(loc, r.id, r.treapta).length).map((r) => r.id);
+  if (!loturiP.length && !p.doarSemn.length && !deIntretinut.length) return { ...rez, nimic: true };
 
   const stareInainte = (() => { try { return fs.readFileSync(path.join(loc, cale.stare()), 'utf8'); } catch { return ''; } })();
   const general = [];
   if (p.doarSemn.length) { const s = S.scrieSemn(loc, p.doarSemn); rez.semnMutat.push(...s.mutate); }
-  for (const r of ctx.roluri) for (const x of faraDubluri(ctx, r.id)) general.push(x);
+  for (const r of ctx.roluri.filter((x) => ales(x.id))) for (const x of faraDubluri(ctx, r.id)) general.push(x);
 
   // loturile cu model: ale conversațiilor (primul lot al agentului ia și notele zilei); un agent cu note ale zilei și
   // fără nicio conversație nouă are un lot doar cu ele
   const cuLot = new Set(p.loturi.map((l) => l.agent));
   const vazut = new Set();
-  const loturi = p.loturi.map((l) => { const cuZilei = !vazut.has(l.agent); vazut.add(l.agent); return { ...l, cuZilei }; });
+  const loturi = loturiP.map((l) => { const cuZilei = !vazut.has(l.agent); vazut.add(l.agent); return { ...l, cuZilei }; });
   for (const id of deIntretinut) if (!cuLot.has(id) && randuriZilei(loc, id).randuri.length) loturi.push({ agent: id, text: '', bucati: [], cuZilei: true });
   const alese = loturi.slice(0, maxLoturi);
   rez.loturi.ramase = loturi.length - alese.length;

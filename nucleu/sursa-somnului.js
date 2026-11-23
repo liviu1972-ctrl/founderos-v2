@@ -148,16 +148,34 @@ const curat = (t) => String(t || '')
   .replace(/<(system-reminder|task-notification|agent-message|user-prompt-submit-hook|scheduled-task|bash-[\w-]+|command-[\w-]+|local-command-[\w-]+|environment_context|user_instructions)\b[^>]*>[\s\S]*?<\/\1>/g, ' ')
   .replace(/<pasted_content\b[^>]*>[\s\S]*?<\/pasted_content[^>]*>/g, ' ');
 
+// Textul adus din altă parte și lipit de om în mesaj, scos înainte de căutarea vorbelor. O plasă simplă, nu un zid:
+// prinde rândurile citate cu „>” și tot ce urmează după un antet de email („From:”/„De la:”, „Subject:”/„Subiect:”,
+// „To:”/„Către:”, „-----Original Message-----”, „---------- Forwarded message ---------”, „On … wrote:”,
+// „În data de … a scris:”), la începutul unui rând. Nu prinde un email lipit fără antet, o pagină sau un document
+// lipit ca text simplu, nici un antet scris altfel; pentru ele ține doar instrucțiunea extragerii (temeiul „citit”).
+// Și invers: dacă omul scrie el însuși un rând care începe cu „Subiect:”, ce urmează nu mai e luat ca vorba lui.
+const ANTET_EMAIL = /^\s*(?:(?:from|de la|subject|subiect|to|c[aă]tre|sent|trimis)\s*:\s*\S|-{2,}\s*(?:original message|forwarded message|mesaj (?:original|redirec[tț]ionat))\s*-{2,}|on\s.+\swrote:\s*$|[iî]n data de\s.+\sa scris:\s*$)/i;
+function faraTextAdus(t) {
+  const out = [];
+  for (const r of String(t).split(/\r?\n/)) {
+    if (ANTET_EMAIL.test(r)) break;
+    if (/^\s*>/.test(r)) continue;
+    out.push(r);
+  }
+  return out.join('\n');
+}
+
 // Vorbele țin doar dacă fiecare citat din ele („…” sau "…"; fără ghilimele, tot textul) apare într-un mesaj scris de
-// om în acea conversație. `mesajeleOmului`: șirurile omului sau mesajele despărțite (se iau doar cele cu `rol: om`);
-// un răspuns al agentului, un rând de unealtă sau textul unei rulări nu țin. → { ok, vorbe, lipsa, motiv }
+// om în acea conversație, în afara textului adus din altă parte (`faraTextAdus`). `mesajeleOmului`: șirurile omului
+// sau mesajele despărțite (se iau doar cele cu `rol: om`); un răspuns al agentului, un rând de unealtă sau textul unei
+// rulări nu țin. → { ok, vorbe, lipsa, motiv }
 function verificaVorbele(vorbe, mesajeleOmului) {
   const t = String(vorbe == null ? '' : vorbe);
   const parti = [...t.matchAll(CITATE)].map((m) => m[1] || m[2]);
   const deVerificat = parti.length ? parti : [t];
   const scrise = (mesajeleOmului || [])
     .map((m) => (typeof m === 'string' ? m : m && m.rol === 'om' ? m.text : null))
-    .filter((m) => typeof m === 'string').map((m) => norm(curat(m)));
+    .filter((m) => typeof m === 'string').map((m) => norm(faraTextAdus(curat(m))));
   const lipsa = [];
   let motiv = null;
   for (const p of deVerificat) {
@@ -363,4 +381,4 @@ function pachet(loc, { limita = LIMITA_LOT, maxLoturi = Infinity, semn, numeOm =
   return { loturi: alese, doarSemn, ramase: loturi.length - alese.length, numarate };
 }
 
-module.exports = { desparte, tintaUnealtei, mesajeleOmului, verificaVorbele, amprenta, citesteSemn, scrieSemn, listaConversatii, ceENou, pachet, LIMITA_LOT };
+module.exports = { desparte, tintaUnealtei, mesajeleOmului, verificaVorbele, faraTextAdus, amprenta, citesteSemn, scrieSemn, listaConversatii, ceENou, pachet, LIMITA_LOT };
