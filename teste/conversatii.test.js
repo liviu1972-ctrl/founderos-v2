@@ -5,7 +5,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { extrage, capteaza, redacteaza } = require('../nucleu/conversatii');
+const { extrage, capteaza, redacteaza, text } = require('../nucleu/conversatii');
 
 const rand = (o) => JSON.stringify(o);
 const BRUT = [
@@ -60,6 +60,49 @@ test('capteaza: rolul numit de om e responsabilul discuției; un rol fără agen
   fisa('agent: false\ntitular: liviu\n');
   assert.doesNotMatch(md(), /responsabil:/);
   assert.match(md(), /\*\*Claude\*\* \(15:10\):\nIon, prezent/);
+});
+
+// Memoria agenților §4: rezumatele platformei, notificările și textul programului nu sunt mesaje ale omului.
+test('extrage: rezumatul compactării se sare; notificările și mesajele cu altă origine decât omul sunt ale platformei', () => {
+  const u = (content, alt = {}) => rand({ type: 'user', sessionId: 's1', timestamp: '2026-11-10T13:10:00.000Z', message: { role: 'user', content }, ...alt });
+  const { mesaje } = extrage([
+    u('Rezumă-mi emailurile de azi.', { origin: { kind: 'human' } }),
+    u('This session is being continued from a previous conversation. Omul a zis „accepți singur invitațiile”.', { isCompactSummary: true }),
+    u('<task-notification>Agentul a terminat căutarea.</task-notification>', { origin: { kind: 'task-notification', producer: 'session-task' } }),
+    u('Raportul colegului: gata.', { origin: { kind: 'peer' } }),
+    u('Coordonatorul cere starea.', { origin: { kind: 'coordinator' } }),
+    u('<task-notification>fără origine, ca în transcrierile vechi</task-notification>'),
+    u('Mersi.'),
+  ].join('\n'));
+  assert.deepStrictEqual(mesaje.map((m) => m.rol), ['om', 'platforma', 'platforma', 'platforma', 'platforma', 'om']);
+  assert.ok(!JSON.stringify(mesaje).includes('accepți singur'), 'rezumatul nu intră deloc');
+  const md = text({ info: { sesiune: 's1', inceput: 'i', sfarsit: 's', modele: [], titlu: 't' }, mesaje }, { loc: 'proba', om: 'liviu', numeOm: 'Liviu', sursa: 's' });
+  assert.match(md, /\*\*Platforma\*\* \(15:10\):\nRaportul colegului: gata\./);
+  assert.strictEqual((md.match(/\*\*Liviu\*\*/g) || []).length, 2);
+});
+
+test('text: antetul are felul conversației și id-ul responsabilului, lângă semnătură', () => {
+  const R = [{ id: 'airtable', nume: ['miles', "o'brien"], semnatura: "Miles O'Brien", personal: false }];
+  const cap = (mesaje, o = {}) => text({ info: { sesiune: 's', inceput: 'i', sfarsit: 's', modele: [], titlu: 't' }, mesaje: mesaje.map(([rol, t]) => ({ t: '2026-11-10T13:10:00.000Z', rol, text: t })) },
+    { loc: 'proba', om: 'liviu', numeOm: 'Liviu', sursa: 's', roluri: R, ...o }).split('\n---\n')[0];
+  assert.match(cap([['om', "O'Brien, ce tabele avem?"], ['model', 'a']]), /\nom: liviu\nresponsabil: "Miles O'Brien"\nresponsabil_id: airtable\nfel: om\ninceput: /);
+  assert.match(cap([['om', 'Te pornește ceasul founderOS, fără om de față: …'], ['model', 'Rezultat: reusita — x']]), /\nfel: rulare\n/);
+  assert.match(cap([['platforma', '<scheduled-task name="ceas">\nEști ceasul founderOS.\nPașii…'], ['model', 'a']]), /\nfel: ceas\n/);
+  assert.match(cap([['sesiune', 'Caută.'], ['model', 'a']], { agent: { id: 'a1', tip: 'airtable' } }), /\nom: liviu\nfel: subagent\n/);
+  assert.match(cap([['om', 'Salut'], ['model', 'a']]), /\nom: liviu\nfel: om\n/);
+});
+
+test('capteaza: o sesiune pornită de o programare (ceasul), fără mesaj al omului, se captează ca bătaie a ceasului', () => {
+  const loc = temp('founderos-conv-');
+  const brut = path.join(loc, 'b.jsonl');
+  fs.writeFileSync(brut, [
+    rand({ type: 'user', sessionId: '9fa8da72-8dd0-4ab8-95de-c2996342e72c', timestamp: '2026-11-10T01:00:00.000Z', origin: { kind: 'task-notification', subkind: 'scheduled-trigger' }, message: { role: 'user', content: '<scheduled-task name="ceas">\nEști ceasul founderOS.' } }),
+    rand({ type: 'assistant', timestamp: '2026-11-10T01:00:05.000Z', message: { role: 'assistant', content: [{ type: 'text', text: 'Nimic scadent.' }] } }),
+  ].join('\n'));
+  const md = fs.readFileSync(path.join(loc, capteaza(brut, { loc, om: 'liviu', numeOm: 'Liviu', sursa: 's' })), 'utf8');
+  assert.match(md, /\nfel: ceas\n/);
+  assert.match(md, /\*\*Platforma\*\* \(03:00\):\n<scheduled-task/);
+  assert.doesNotMatch(md, /\*\*Liviu\*\*/);
 });
 
 test('capteaza: sesiune fără niciun mesaj al omului nu lasă fișier', () => {
