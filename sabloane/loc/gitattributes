@@ -3,6 +3,9 @@
 *.ps1 text eol=crlf
 *.cmd text eol=crlf
 
+# Notele zilei ale rolurilor: Git le unește pe rânduri
+roluri/*/caiet.md merge=union
+
 # Fișiere binare
 *.png binary
 *.jpg binary

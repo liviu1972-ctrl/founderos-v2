@@ -8,6 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const { frontmatter } = require('./yaml');
 const { cale } = require('./structura');
+const { treapta } = require('./trepte');
 
 const SABLON = path.join(__dirname, '..', 'sabloane', 'loc', 'AGENTS.md');
 const SECTIUNE = '## Cum se lucrează aici';
@@ -29,7 +30,9 @@ function citesteRoluri(loc) {
     .map((nume) => {
       const { date } = frontmatter(fs.readFileSync(path.join(loc, cale.fisa(nume)), 'utf8'));
       // `agent: false`: rol doar al omului (titularul și de ce se ocupă); lipsa câmpului înseamnă că are agent
-      return { id: date.id || nume, dir: nume, nume: date.personaj || date.nume || nume, voce: date.voce || '', functie: date.functie || '', semneaza: date.semneaza || '', seOcupaDe: String(date.se_ocupa_de || '').trim(), titular: titulariDin(date.titular)[0] || '', titulari: titulariDin(date.titular), pachet: date.pachet ? String(date.pachet) : '', faraAgent: date.agent === false, pregatit: date.stare === 'pregatit', capacitati: (Array.isArray(date.unelte) ? date.unelte : date.unelte ? [date.unelte] : []).map(String), onboarding: date.onboarding === 'de-facut', schimbari: date.schimbari === 'de-citit' };
+      return { id: date.id || nume, dir: nume, nume: date.personaj || date.nume || nume, voce: date.voce || '', functie: date.functie || '', semneaza: date.semneaza || '', seOcupaDe: String(date.se_ocupa_de || '').trim(), titular: titulariDin(date.titular)[0] || '', titulari: titulariDin(date.titular), pachet: date.pachet ? String(date.pachet) : '', faraAgent: date.agent === false, pregatit: date.stare === 'pregatit', capacitati: (Array.isArray(date.unelte) ? date.unelte : date.unelte ? [date.unelte] : []).map(String), onboarding: date.onboarding === 'de-facut', schimbari: date.schimbari === 'de-citit',
+        // treapta de memorie (docs/memoria-agentilor.md §8): „medie” fără rând sau cu o valoare necunoscută
+        treapta: treapta(date.memorie) };
     });
 }
 
@@ -135,6 +138,21 @@ function aduceMetodologia(loc) {
     fs.mkdirSync(path.dirname(path.join(loc, pagina)), { recursive: true });
     scrieDacaDifera(path.join(loc, pagina), fs.readFileSync(path.join(path.dirname(SABLON), pagina), 'utf8'));
   }
+  unesteCaietele(loc);
 }
 
-module.exports = { citesteRoluri, textHarta, scrieHarta, scrieHartaOrganizatiei, aduceReguli, aduceMetodologia, peUnRand, METODOLOGIE, FORMATE };
+// Notele zilei (`roluri/<id>/caiet.md`) le scriu mai mulți colegi în aceeași zi: Git le unește pe rânduri, fără
+// conflict (docs/memoria-agentilor.md §3). Rândul e în `.gitattributes` din șablon; un loc făcut înainte îl primește
+// aici, la pornirea sesiunii, iar sincronizarea îl salvează. Restul fișierului e al locului și nu se atinge.
+// Întoarce true când a adăugat rândul.
+const UNIRE_CAIETE = 'roluri/*/caiet.md merge=union';
+function unesteCaietele(loc) {
+  const f = path.join(loc, '.gitattributes');
+  let t = '';
+  try { t = fs.readFileSync(f, 'utf8'); } catch { /* lipsește: se face */ }
+  if (/^roluri\/\*\/caiet\.md\s+merge=union\s*$/m.test(t)) return false;
+  fs.writeFileSync(f, `${t}${t && !t.endsWith('\n') ? '\n' : ''}${t ? '\n' : ''}# Notele zilei ale rolurilor: Git le unește pe rânduri\n${UNIRE_CAIETE}\n`);
+  return true;
+}
+
+module.exports = { citesteRoluri, textHarta, scrieHarta, scrieHartaOrganizatiei, aduceReguli, aduceMetodologia, unesteCaietele, UNIRE_CAIETE, peUnRand, METODOLOGIE, FORMATE };

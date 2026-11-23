@@ -99,8 +99,21 @@ const cale = {
   hartaRoluri: () => 'roluri/harta.md',
   dirRol: (rol) => `roluri/${rol}`,
   fisa: (rol) => `roluri/${rol}/fisa.md`,
+  // caietul rolului, pe părți (docs/memoria-agentilor.md §3): notele zilei în `caiet.md`; în `caiet/` „pe de rost”,
+  // cuprinsul temelor (făcut de program), temele și istoricul, pe ani
   caiet: (rol) => `roluri/${rol}/caiet.md`,
   dirCaiet: (rol) => `roluri/${rol}/caiet`,
+  peDeRost: (rol) => `roluri/${rol}/caiet/pe-de-rost.md`,
+  cuprinsCaiet: (rol) => `roluri/${rol}/caiet/cuprins.md`,
+  tema: (rol, tema) => `roluri/${rol}/caiet/${tema}.md`,
+  dirIstoricCaiet: (rol) => `roluri/${rol}/caiet/istoric`,
+  istoricCaiet: (rol, an) => `roluri/${rol}/caiet/istoric/${an}.md`,
+  // somnul (D §6): nota fiecărui somn și semnul ultimului
+  somn: () => 'memorie/somn',
+  notaSomnului: (data) => `memorie/somn/${data}.md`,
+  semnSomn: () => 'memorie/somn/semn.json',
+  // extrasul din profil, ținut la zi de somn (D §5)
+  peScurt: () => 'cunoastere/profil/pe-scurt.md',
   schimbariRol: (rol) => `roluri/${rol}/schimbari.md`,
   biblioteca: (rol) => `roluri/${rol}/biblioteca`,
   indrumari: (rol) => `roluri/${rol}/indrumari`,

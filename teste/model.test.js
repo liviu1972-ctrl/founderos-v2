@@ -145,6 +145,8 @@ test('activități: ordinea din proces, felul de lucru, pașii și procedura', (
     procedura: 'Pe larg, cu **atenție**.\n\n### Detalii\n\nRămân în procedură.', cale: 'operational/procese/ofertare/activitati/calcul-pret.md',
     // schema (17 nov.): fără „asteapta” și decizie; un „###” fără număr e partea întâi a procedurii
     asteapta: null, decizie: null, pasiProcedurii: [{ numar: 1, titlu: 'Detalii', text: 'Rămân în procedură.' }], nesigur: [],
+    // memoria agenților (23 nov.): fără `prin:`, activitatea o face agentul cu unelte
+    prin: null,
   });
   // „## Pașii”, numerotat, ca în v1
   assert.deepStrictEqual(a[1].pasi, ['Ia prețul din taskul precedent.', 'Completează șablonul.']);

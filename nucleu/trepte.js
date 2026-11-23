@@ -1,0 +1,47 @@
+'use strict';
+// Treapta de memorie a unui agent (docs/memoria-agentilor.md §8) și marginile memoriei, într-un singur loc: nicio altă
+// parte a programului nu le scrie de mână, ci le citește de aici. Fișa rolului spune treapta (`memorie: mica | medie |
+// mare`); fără rând sau cu o valoare necunoscută, treapta e „medie” (o valoare necunoscută o spune `model.js verifica`).
+
+const IMPLICITA = 'medie';
+
+// Ce diferă între trepte: cât ține „pe de rost”, câte teme, ritmul somnului, clasa modelului somnului și căutarea în
+// istoricul caietului la un răspuns cu urmări (`nu`, `la-cerere`: când cere omul, `singur`).
+const TREPTE = Object.freeze({
+  mica: Object.freeze({ peDeRost: 10, teme: 8, ritm: 'saptamanal', zileIntreSomnuri: 7, trecereDupaTipare: false, model: 'ieftin', cautaInIstoric: 'nu' }),
+  medie: Object.freeze({ peDeRost: 20, teme: 12, ritm: 'zilnic', zileIntreSomnuri: 1, trecereDupaTipare: false, model: 'ieftin', cautaInIstoric: 'la-cerere' }),
+  mare: Object.freeze({ peDeRost: 40, teme: 20, ritm: 'zilnic', zileIntreSomnuri: 1, trecereDupaTipare: true, model: 'bun', cautaInIstoric: 'singur' }),
+});
+const ORDINE = ['mica', 'medie', 'mare'];
+
+// Marginile la fel pe orice treaptă, în caractere sau rânduri.
+const MARGINI = Object.freeze({
+  nota: 240, // textul unei note (D §4)
+  sursa: 80, // sursa unei note
+  paginaTemei: 4000, // o temă a caietului (D §3)
+  noteleZilei: 20, // rândurile din `caiet.md` încărcate (D §3)
+  extras: 800, // `cunoastere/profil/pe-scurt.md` (D §5)
+  peDeRostLaPornire: 3000, // „pe de rost” al asistentului la pornirea oricărei sesiuni, în locul personal (D §6)
+});
+
+const fara = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+
+// Treapta scrisă în fișă, dacă e una cunoscută („Mică” e „mica”), altfel null.
+function cunoscuta(v) {
+  const t = fara(v);
+  return Object.hasOwn(TREPTE, t) ? t : null;
+}
+
+// Treapta de lucru: cea scrisă, sau „medie” când lipsește ori nu e cunoscută.
+const treapta = (v) => cunoscuta(v) || IMPLICITA;
+
+// Tot ce spune treapta, cu marginile comune: { treapta, peDeRost, teme, ritm, …, nota, paginaTemei, … }.
+const margini = (v) => ({ treapta: treapta(v), ...TREPTE[treapta(v)], ...MARGINI });
+
+// Clasa modelului unui apel al somnului: `ieftin` sau `bun`; adaptorul o traduce în modelul platformei.
+const clasaModelului = (v) => TREPTE[treapta(v)].model;
+
+// Treapta cea mai mare dintr-o listă (lotul fără agent ia treapta cea mai mare a agenților locului); lista goală: „medie”.
+const ceaMaiMare = (lista) => (lista && lista.length ? lista.map(treapta).reduce((a, b) => (ORDINE.indexOf(b) > ORDINE.indexOf(a) ? b : a)) : IMPLICITA);
+
+module.exports = { IMPLICITA, TREPTE, ORDINE, MARGINI, cunoscuta, treapta, margini, clasaModelului, ceaMaiMare };

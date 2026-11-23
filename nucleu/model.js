@@ -13,6 +13,9 @@ const { frontmatter } = require('./yaml');
 const { ID, cale, dateLoc, membri, felulLocului } = require('./structura');
 
 const FELURI_DE_LUCRU = ['manual', 'asistat', 'autonom'];
+// Cine face o activitate în locul agentului cu unelte (`prin:`); azi doar programul somnului.
+const PRIN = ['somn'];
+const { cunoscuta, ORDINE, IMPLICITA } = require('./trepte');
 const STARI_PROCES = ['activ', 'pauza', 'proba'];
 const DECLANSATOARE = ['om', 'timp', 'email'];
 const AUTOMATE = ['timp', 'email'];
@@ -326,6 +329,9 @@ function formaActivitate(procesId, id, subproces, d, corp) {
     // schema (17 nov.): pe cine din afară așteaptă activitatea, decizia ei și procedura împărțită pe pași
     asteapta: text(d.asteapta), decizie: decizie(d.decizie), pasiProcedurii: pasiProcedurii(sectiune(corp, 'Procedura')),
     nesigur: nesiguranta(d.nesigur, false),
+    // cine face activitatea autonomă în locul agentului cu unelte (docs/memoria-agentilor.md §6): `somn`, programul
+    // somnului, care cheamă modelul ca pe o funcție
+    prin: text(d.prin),
   };
 }
 
@@ -579,6 +585,7 @@ function verifica(loc) {
       const f = a.rol ? fisa(loc, a.rol) : null;
       if (a.rol && !f) ab(`rolul „${a.rol}” nu are fișă în loc (${cale.fisa(a.rol)})`);
       if (!FELURI_DE_LUCRU.includes(a.felDeLucru)) ab(`fel_de_lucru „${a.felDeLucru}”: ${FELURI_DE_LUCRU.join(', ')}`);
+      if (a.prin && !PRIN.includes(a.prin)) ab(`prin „${a.prin}”: ${PRIN.join(', ')}`);
       if (a.felDeLucru === 'autonom' && !a.rol) ab('o activitate autonomă are nevoie de un rol, al cărui agent o face');
       if (a.felDeLucru === 'autonom' && f && f.agent === false) ab(`rolul „${a.rol}” nu are agent (agent: false), deci activitatea nu poate fi autonomă`);
       const trimit = a.unelte.filter(TRIMITE);
@@ -635,6 +642,8 @@ function verifica(loc) {
   // §7: rolul fără agent e al omului; n-are personaj și voce (raportul 20: Orion i le dăduse)
   for (const r of foldere(loc, 'roluri')) {
     const f = fisa(loc, r);
+    // treapta de memorie (docs/memoria-agentilor.md §8): una necunoscută lucrează ca „medie”, dar se spune
+    if (f && text(f.memorie) && !cunoscuta(f.memorie)) probleme.push(`${cale.fisa(r)}: memorie „${text(f.memorie)}”: ${ORDINE.join(', ')} (fără rând, „${IMPLICITA}”)`);
     // §7: titularii sunt oameni din membri.yaml (unul sau o listă, 17 nov.)
     if (f && exista(loc, 'membri.yaml')) for (const om of titulariDin(f.titular).filter((x) => !membri(loc).includes(x))) probleme.push(`${cale.fisa(r)}: titularul „${om}” nu e un om al locului (membri.yaml)`);
     if (!f || f.agent !== false) continue;
@@ -873,5 +882,5 @@ function hartaOrganizatiei(loc) {
 module.exports = {
   cuSuprapunere, macroprocese, divizii, strategii, procese, proces, activitati, activitate, proiecte, proiect, livrabile, livrabil, titular, titulari, titularPentru, titulariDin, pregatit,
   verifica, avertismente, goluri, tintaIesirii, pasiProcedurii, FELURI_SFARSIT, FELURI_IESIRE, sistemeDeLucru, sistemulProcesului, BAZA, GRUPURI, hartaOrganizatiei, versiunea, pasi, desparte, sectiune, faraSectiune, cadenta, minute, ore, ziua, declansatorText,
-  FELURI_DE_LUCRU, STARI_PROCES, DECLANSATOARE, FERESTRE, STARI_PROIECT, STARI_PROIECT_DESCHISE, STARI_LIVRABIL, STARI_LIVRABIL_DESCHISE, TRIMITE,
+  FELURI_DE_LUCRU, PRIN, STARI_PROCES, DECLANSATOARE, FERESTRE, STARI_PROIECT, STARI_PROIECT_DESCHISE, STARI_LIVRABIL, STARI_LIVRABIL_DESCHISE, TRIMITE,
 };
