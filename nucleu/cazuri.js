@@ -103,27 +103,7 @@ function gaseste(loc, id) {
 function scrie(loc, C) {
   const { context, cale: _, ...date } = C;
   C.cale = antet.scrie(loc, cale.caz(C.id, anul(C.deschis_la)), date, context, { ordine: ORDINE });
-  if (C.stare !== 'deschis') try { randCeasLaZi(loc, C); } catch { /* starea nu oprește închiderea */ }
   return C;
-}
-
-// Rândul cazului din secțiunea ceasului a `memorie/stare.md` („Rulările ceasului”), adus la zi când cazul se închide
-// sau se anulează după rulare, de om sau de ștafetă (13; raportul 09: rămânea „deschis”). Celelalte rânduri nu se ating.
-function randCeasLaZi(loc, C) {
-  const f = path.join(loc, cale.stare());
-  if (!fs.existsSync(f)) return;
-  const text = fs.readFileSync(f, 'utf8');
-  const stare = { inchis: 'închis', anulat: 'anulat' }[C.stare] || C.stare;
-  let inSectiune = false;
-  let schimbat = false;
-  const linii = text.split('\n').map((l) => {
-    if (/^## /.test(l)) inSectiune = l.trim() === '## Rulările ceasului';
-    if (!inSectiune || !l.startsWith(`- \`${C.id}\``)) return l;
-    const nou = l.replace(/: cazul e [^;]+;/, `: cazul e ${stare};`);
-    schimbat = schimbat || nou !== l;
-    return nou;
-  });
-  if (schimbat) fs.writeFileSync(f, linii.join('\n'));
 }
 
 // ---------- Taskul unei activități ----------

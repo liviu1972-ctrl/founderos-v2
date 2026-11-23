@@ -9,7 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { frontmatter, parseaza } = require('./yaml');
-const { cale } = require('./structura');
+const { cale, felulLocului } = require('./structura');
 
 const fara = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -199,12 +199,34 @@ function cauta(loc, intrebare, { max = 30, peZona = 4, zona: doar = null } = {})
 // ---------- Sertarele rolului (§9) ----------
 
 const unix = (p) => p.split(path.sep).join('/');
-const MARGINE_CAIET = 12000;
 
-// Ce are în față un rol când lucrează: fișa, caietul întreg și, dacă se dă procesul sau proiectul, standardul lui;
-// la proces, și activitățile de care răspunde rolul, cu felul de lucru al fiecăreia.
-// Un singur text, ca responsabilul discuției să nu depindă de câte fișiere își amintește modelul să deschidă.
-// Rolul se dă cu id-ul, folderul sau personajul; un rol personal se caută și în locul personal al omului.
+// O notă a caietului, încărcată: fără coadă (numele, întăririle și semnele le ține programul, D §4).
+const randNota = (n) => `- ${n.data} · ${n.sursa} · ${require('./note').provenienta(n.provenienta) || n.provenienta}: ${n.text}`;
+const corpFaraAntet = (text) => String(text).replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, '').trim();
+
+// Ce se încarcă singur la pornirea oricărei sesiuni, în locul personal (D §6 „Dimineața”): extrasul din profil
+// (`cunoastere/profil/pe-scurt.md`) și „pe de rost” al asistentului, fără cozi, cele mai întărite întâi, cât încap
+// împreună în marginea din `trepte.js`. → { extras, note: [text], incarcate: Set (cheile notelor încărcate), ramase }.
+function laPornire(personal) {
+  const T = require('./trepte');
+  const N = require('./note');
+  const max = T.MARGINI.peDeRostLaPornire;
+  let extras = '';
+  try { extras = corpFaraAntet(fs.readFileSync(path.join(personal, cale.peScurt()), 'utf8')); } catch { /* fără extras încă */ }
+  if (extras.length > max) extras = '';
+  let toate = [];
+  try { toate = require('./caiet').citesteParte(personal, 'personal-asistent', 'pe-de-rost').note; } catch { /* fără asistent */ }
+  const note = N.pentruContext(toate, { caractere: max - extras.length });
+  const incarcate = new Set(note.map((t) => N.fara(t)));
+  return { extras, note, incarcate, ramase: toate.filter((n) => !incarcate.has(N.fara(N.scurt(n.text)))).length };
+}
+
+// Ce are în față un rol când lucrează (D §6 „Dimineața”): fișa, „pe de rost”, cuprinsul temelor, notele zilei (cel mult
+// ultimele, după `trepte.js`), cuprinsul bibliotecii și semnele; dacă se dă procesul sau proiectul, standardul lui, iar
+// la proces și activitățile de care răspunde rolul, cu felul de lucru al fiecăreia. Temele, cărțile și istoricul nu se
+// încarcă: un rând spune cum se deschid. Un singur text, ca responsabilul discuției să nu depindă de câte fișiere își
+// amintește modelul să deschidă. Rolul se dă cu id-ul, folderul sau personajul; un rol personal se caută și în locul
+// personal al omului. În locul personal, ce a încărcat pornirea din „pe de rost” al asistentului nu se repetă.
 function sertare(loc, cine, { proces = null, proiect = null, personal = null } = {}) {
   const { citesteRoluri } = require('./harta');
   const la = (s) => fara(s).replace(/[^a-z0-9]+/g, ' ').trim();
@@ -219,15 +241,38 @@ function sertare(loc, cine, { proces = null, proiect = null, personal = null } =
   const { rol, baza } = gasit;
   const inLoc = (r) => (baza === loc ? r : unix(path.join(baza, r)));
   const bucati = [];
-  const pune = (titlu, rel, b = baza) => {
-    const p = path.join(b, rel);
-    if (fs.existsSync(p) && fs.readFileSync(p, 'utf8').trim()) bucati.push({ titlu, fisier: b === loc ? rel : unix(p), text: fs.readFileSync(p, 'utf8').trim() });
-  };
+  const fisierul = (rel, b = baza) => (b === loc ? rel : unix(path.join(b, rel)));
+  const adauga = (titlu, rel, text, b = baza) => { if (String(text || '').trim()) bucati.push({ titlu, fisier: fisierul(rel, b), text: String(text).trim() }); };
+  const citeste = (rel, b = baza) => { try { return fs.readFileSync(path.join(b, rel), 'utf8'); } catch { return ''; } };
+  const pune = (titlu, rel, b = baza) => adauga(titlu, rel, citeste(rel, b), b);
+  const C = require('./caiet');
+  const T = require('./trepte');
+  const N = require('./note');
+  const m = T.margini(rol.treapta);
   pune('Fișa', cale.fisa(rol.dir));
-  const inainte = bucati.length;
-  // ce a scos consolidarea din caiet (`caiet/istoric/`) rămâne în căutare, dar nu mai stă în fața rolului
-  for (const rel of [cale.caiet(rol.dir), ...fisiere(baza, cale.dirCaiet(rol.dir)).filter((f) => !f.includes('/caiet/istoric/'))]) pune('Caietul', rel);
-  const caiet = bucati.slice(inainte).reduce((n, b) => n + b.text.length, 0);
+  // Caietul, pe părți (D §3): „pe de rost” întreg (marginea lui o ține somnul), cuprinsul temelor și notele zilei; temele
+  // și istoricul nu se încarcă. Un caiet fără nicio notă primește doar rândul care spune unde se scrie.
+  const caiet = (() => { try { return C.citesteCaiet(baza, rol.dir); } catch { return null; } })();
+  let incarcate = 0;
+  if (caiet) {
+    // în locul personal, „pe de rost” al asistentului l-a adus deja pornirea, cât a încăput: aici doar restul
+    const dinPornire = rol.id === 'personal-asistent' && felulLocului(loc) === 'personal' ? laPornire(baza).incarcate : null;
+    const peDeRost = caiet.peDeRost.note.filter((n) => !dinPornire || !dinPornire.has(N.fara(N.scurt(n.text))));
+    if (dinPornire && dinPornire.size) adauga('Pe de rost', cale.peDeRost(rol.dir), `Încărcat la pornirea sesiunii (${dinPornire.size} ${dinPornire.size === 1 ? 'notă' : 'note'}, cele mai întărite)${peDeRost.length ? '; aici, restul:' : '; nu mai e nimic.'}\n\n${peDeRost.map(randNota).join('\n')}`);
+    else adauga('Pe de rost', cale.peDeRost(rol.dir), peDeRost.map(randNota).join('\n'));
+    if (caiet.teme.length) {
+      const cuprins = citeste(cale.cuprinsCaiet(rol.dir)) || (() => { try { return C.faCuprins(baza, rol.dir); } catch { return ''; } })();
+      adauga('Cuprinsul temelor', cale.cuprinsCaiet(rol.dir), cuprins.replace(/^# .*\r?\n+/, ''));
+    }
+    const zilei = caiet.zilei.randuri.filter((r) => /^\s*[-*]\s+\S/.test(r));
+    const ultimele = zilei.slice(-m.noteleZilei);
+    if (ultimele.length) adauga('Notele zilei', cale.caiet(rol.dir), `${zilei.length > ultimele.length ? `Ultimele ${ultimele.length}${ultimele.length >= 20 ? ' de' : ''} rânduri; încă ${zilei.length - ultimele.length}, mai vechi, sunt în fișier și le așază somnul.\n\n` : ''}${ultimele.join('\n')}`);
+    incarcate = caiet.peDeRost.note.length + caiet.teme.length + zilei.length;
+  }
+  // biblioteca: cuprinsul ei (făcut de program, și gol) și semnele locului
+  adauga('Biblioteca', `${cale.biblioteca(rol.dir)}/cuprins.md`, citeste(`${cale.biblioteca(rol.dir)}/cuprins.md`).replace(/^# .*\r?\n+/, ''));
+  const semne = citeste(`${cale.biblioteca(rol.dir)}/semne.md`);
+  if (require('./semne').citeste(baza, rol.dir).semne.length || /^\s*-\s+\S/m.test(semne.replace(/_Niciun semn încă\._/g, ''))) pune('Semnele', `${cale.biblioteca(rol.dir)}/semne.md`);
   // al doilea sertar: standardul procesului sau al proiectului la care se lucrează
   const alDoilea = proces ? 'Standardul procesului' : proiect ? 'Standardul proiectului' : null;
   if (proces) pune(alDoilea, cale.standardProces(proces), loc);
@@ -240,8 +285,16 @@ function sertare(loc, cine, { proces = null, proiect = null, personal = null } =
   if (rol.onboarding) cap.push(`**Înainte de altă treabă:** onboardingul nu e făcut. Începi cu \`${inLoc(`${cale.indrumari(rol.dir)}/onboarding.md`)}\`; la o întrebare urgentă răspunzi întâi la ea.`);
   // și în timpul onboardingului, când pachetul a adus schimbări peste formularele deja începute (§7, 04c)
   if (rol.schimbari) cap.push(`**Înainte de altă treabă:** pachetul tău a adus schimbări. Citești intrările noi din \`${inLoc(cale.schimbariRol(rol.dir))}\` și faci pașii din \`${inLoc(`${cale.indrumari(rol.dir)}/schimbari.md`)}\`: ce privește locul, ce se recalculează sau se mută, ce îi spui omului. La sfârșit scoți \`schimbari: de-citit\` din antetul fișei.`);
-  if (bucati.length === inainte) cap.push(`Caietul e gol: ce înveți despre meserie scrii în \`${inLoc(cale.caiet(rol.dir))}\`.`);
-  if (caiet > MARGINE_CAIET) cap.push(`Caietul are ${caiet} de caractere, peste marginea de ${MARGINE_CAIET}: e de strâns la consolidare.`);
+  // ce a schimbat o carte sub semne și note (D §7): de citit din nou înainte să te sprijini pe ele
+  try {
+    const r = require('./biblioteca').deReverificat(baza, rol.dir);
+    const lista = [...r.semne.map((s) => `- semnul ${s.carte}${s.titlu ? `#${s.titlu}` : ''}: ${s.text}`), ...r.note.map((n) => `- nota din ${n.parte === 'pe-de-rost' ? 'pe de rost' : `tema „${n.parte}”`}: ${n.text}`)];
+    if (lista.length) cap.push(`**De reverificat:** cartea s-a schimbat sub ${lista.length === 1 ? 'acesta' : 'acestea'}; recitești locul din carte înainte să te sprijini pe ${lista.length === 1 ? 'el' : 'ele'}.\n${lista.join('\n')}`);
+  } catch { /* fără bibliotecă */ }
+  if (!incarcate) cap.push(`Caietul e gol: ce înveți despre meserie scrii în notele zilei, \`${inLoc(cale.caiet(rol.dir))}\`.`);
+  // cum se deschide ce nu se încarcă, și căutarea în istoric după treapta rolului (D §8)
+  const istoric = { 'la-cerere': ' Istoricul îl cauți când ți-l cere omul.', singur: ' La un răspuns cu urmări (o sumă, un termen, ceva ce pleacă în afară) cauți singur și în istoric, înainte să răspunzi.' }[m.cautaInIstoric] || '';
+  const deschide = `O temă a caietului o deschizi din cuprins (\`${inLoc(cale.dirCaiet(rol.dir))}/<tema>.md\`), când treaba o atinge; o carte, din cuprinsul bibliotecii, căutând în ea locul de care ai nevoie; istoricul (\`caiet/istoric/\`) nu se citește întreg, se caută: \`cauta.js "<întrebarea>" --zona caiet\`.${istoric}`;
   if (proces) {
     // Activitățile nu se încarcă întregi: se spune care sunt ale rolului și cum se lucrează fiecare, iar rolul o
     // deschide pe cea a taskului la care lucrează (pașii ei sunt deja checklistul taskului).
@@ -254,7 +307,8 @@ function sertare(loc, cine, { proces = null, proiect = null, personal = null } =
         : `Rolul nu răspunde de nicio activitate a procesului „${proces}”.`);
     }
   } else if (proiect && !bucati.some((b) => b.titlu === alDoilea)) cap.push(`Proiectul „${proiect}” nu are încă \`standard.md\`.`);
-  return { rol: rol.id, caiet, text: `${cap.join('\n\n')}\n\n${bucati.map((b) => `## ${b.titlu}: \`${b.fisier}\`\n\n${b.text}`).join('\n\n')}\n` };
+  if (!rol.faraAgent) cap.push(deschide);
+  return { rol: rol.id, caiet: incarcate, text: `${cap.join('\n\n')}\n\n${bucati.map((b) => `## ${b.titlu}: \`${b.fisier}\`\n\n${b.text}`).join('\n\n')}\n` };
 }
 
 // Preferințele generale ale omului, pe scurt (§9, al treilea sertar): câte un rând pe notă din
@@ -341,4 +395,4 @@ function deLaConsolidare(loc, azi = new Date()) {
 
 // Așezarea procesului de consolidare (somnul agenților) într-un loc e în `nucleu/consolidare.js`.
 
-module.exports = { fara, radacina, termeni, cauta, sertare, preferinte, fireActive, verificaStare, ultimaConsolidare, deLaConsolidare };
+module.exports = { fara, radacina, termeni, cauta, sertare, laPornire, preferinte, fireActive, verificaStare, ultimaConsolidare, deLaConsolidare };

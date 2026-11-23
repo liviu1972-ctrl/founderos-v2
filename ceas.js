@@ -113,7 +113,8 @@ function rezumatSomn(r, cheama) {
   const loturi = `${r.loturi.asezate} ${r.loturi.asezate === 1 ? 'lot așezat' : 'loturi așezate'}${r.loturi.ramase ? `, ${r.loturi.ramase} pentru somnul următor` : ''}`;
   if (r.nimic) return { rezultat: 'sarita', rezumat: 'nimic nou' };
   if (!r.eroare) return { rezultat: 'reusita', rezumat: `Somnul: ${loturi}; ${miscari}; nota în ${r.nota}` };
-  if (cheama.oprit === 'limita') return { rezultat: 'asteapta', rezumat: `Somnul s-a oprit la limita abonamentului: ${loturi}; lotul început s-a desfăcut, iar semnul a rămas pe loc` };
+  // la limită nu se reîncearcă azi (P5a): locul zilei se închide, iar ce a rămas trece la noaptea următoare
+  if (cheama.oprit === 'limita') return { rezultat: 'sarita', rezumat: `Somnul s-a oprit la limita abonamentului: ${loturi}; lotul început s-a desfăcut, iar restul trece la noaptea următoare` };
   if (cheama.oprit === 'timp') return { rezultat: 'reusita', rezumat: `Somnul: ${loturi}; timpul rulării s-a terminat, restul trece la somnul următor; ${miscari}` };
   return { rezultat: 'esuata', rezumat: `Somnul a căzut: ${r.eroare}` };
 }
@@ -125,14 +126,18 @@ async function somnul(t, l, { pana = Date.now() + 8 * 60 * 1000 } = {}) {
   const cheama = modelSomn.pentruSomn(t.loc, { pana });
   let r;
   try {
-    r = await somn.ruleaza(t.loc, { cheama, personal: locPersonal(t.loc) });
+    // Un agent pe treapta „mică” sărit în noaptea asta (somn-ritm) nu e luat odată cu ceilalți: `agenti` îi lasă pe
+    // dinafară. Fără niciun agent sărit, opțiunea lipsește, adică toți (și loturile fără agent).
+    let agenti;
+    try { const d = require('./nucleu/somn-ritm').deLucru(t.loc); if (d.agenti.some((a) => a.sarit)) agenti = d.agenti.filter((a) => !a.sarit).map((a) => a.id); } catch { agenti = undefined; }
+    r = await somn.ruleaza(t.loc, { cheama, personal: locPersonal(t.loc), ...(agenti ? { agenti } : {}) });
   } catch (e) {
     r = { nimic: false, eroare: e.message, loturi: { asezate: 0, ramase: 0, cazute: 0 } };
   }
   const cost = cheama.cost();
   if (cheama.apeluri.length) R.costInLacat(t.loc, cost);
   const { rezultat, rezumat } = rezumatSomn(r, cheama);
-  if (['reusita', 'sarita'].includes(rezultat)) {
+  if (['reusita', 'sarita'].includes(rezultat) && cheama.oprit !== 'limita') {
     const taskuri = require('./nucleu/taskuri');
     try {
       for (const p of taskuri.gaseste(t.loc, l.task).pasi.filter((x) => !x.gata)) {
@@ -143,7 +148,7 @@ async function somnul(t, l, { pana = Date.now() + 8 * 60 * 1000 } = {}) {
   const modele = [...new Set(cheama.apeluri.flatMap((a) => a.modele || [a.model]))];
   const apeluri = cheama.apeluri.map((a) => `${a.fel} (${a.model}${a.ms ? `, ${Math.round(a.ms / 1000)} s` : ''}${Number.isFinite(a.cost) ? `, ${a.cost.toFixed(3)} $` : ''}${a.eroare ? `, ${a.eroare}` : ''})`);
   const text = `${apeluri.length ? `Apelurile modelului: ${apeluri.join('; ')}.` : 'Modelul nu a fost chemat.'}\nRezultat: ${rezultat} — ${rezumat}`;
-  return { rol: l.rol, text, limita: rezultat === 'asteapta', refuzate: [], cost, modele, sesiune: null, prin: 'somn', rezultat, rezumat, somn: r, apeluri: cheama.apeluri };
+  return { rol: l.rol, text, limita: cheama.oprit === 'limita', refuzate: [], cost, modele, sesiune: null, prin: 'somn', rezultat, rezumat, somn: r, apeluri: cheama.apeluri };
 }
 
 function agent(t) {

@@ -4,7 +4,9 @@
 // `frana.js`, paza pe destinatar a emailului e `paza-email.js`). Folosire, din `.claude/settings.json`:
 //   node hook.js start   SessionStart: hărțile, metodologia și agenții la zi, conversațiile rămase (și ale sesiunilor închise forțat), aducerea modificărilor;
 //                        în locul personal, propunerea zilnică a onboardingului cât minimul nu e gata; aplicația
-//                        founderOS a locului, pornită dacă nu merge (doar cu om de față), cu adresa ei în context
+//                        founderOS a locului, pornită dacă nu merge (doar cu om de față), cu adresa ei în context;
+//                        memoria (docs/memoria-agentilor.md §6): în locul personal extrasul din profil și „pe de rost”
+//                        al asistentului, ce a notat somnul, copia lipsă, rulările căzute; somnul pus unde lipsește
 //   node hook.js end     SessionEnd: copia brută în arhivă, apoi conversia și trimiterea, în fundal
 // SessionEnd are un buget scurt, deci acolo doar se copiază fișierul; restul rulează detașat.
 
@@ -17,8 +19,8 @@ const { capteaza } = require('../../nucleu/conversatii');
 const { sincronizeaza } = require('../../nucleu/sincronizare');
 const { taskImpacare } = require('../../nucleu/taskuri');
 const { omulDeAici } = require('../../nucleu/om');
-const { radacina, locPersonal, felulLocului, ziLocala } = require('../../nucleu/structura');
-const { preferinte } = require('../../nucleu/memorie');
+const { radacina, locPersonal, felulLocului, ziLocala, cale } = require('../../nucleu/structura');
+const { preferinte, laPornire } = require('../../nucleu/memorie');
 const { scrieHartaOrganizatiei, aduceMetodologia, citesteRoluri } = require('../../nucleu/harta');
 const conectori = require('../../nucleu/conectori');
 const { parseaza } = require('../../nucleu/yaml');
@@ -136,9 +138,76 @@ function raportInlocuiri(loc, cine) {
   return `founderOS: unele schimbări ale omului de aici au fost înlocuite la sincronizare de schimbarea unui coleg, mai nouă, în același câmp. Spune-i omului, pe scurt, și întreabă-l dacă vrea să pună valoarea lui înapoi.\n${randuri.join('\n')}\n`;
 }
 
-// Ce află sesiunea la pornire, pe scurt: unde e programul, cu ce comenzi se scrie execuția, cum se citește modelul,
-// cum se caută în memorie și cum se deschid sertarele responsabilului.
-const CONTEXT = `founderOS: programul e în ${PROGRAM}; comenzile lui se cheamă cu \`node "${PROGRAM}/<comanda>"\`. Execuția se scrie doar cu ele, nu cu editarea fișierelor, ca să rămână versiunea și istoricul: taskurile cu \`task.js\`, cazurile proceselor cu \`caz.js\` (ce produci pentru un caz, o ciornă sau un document, e un fișier în materialele lui, folderul \`materiale\` din \`caz.js arata\`; în răspuns spui ce e și unde), proiectele și livrabilele cu \`proiect.js\`, observațiile din Jurnalul Operațional cu \`jurnal.js\` (fiecare își spune subcomenzile la \`ajutor\`). Modelul îl citești cu \`model.js\` (\`harta\`, \`verifica\`) și îl schimbi doar la cererea omului de față. În memoria locului cauți întâi cu \`node "${PROGRAM}/cauta.js" "<întrebarea>"\`; consolidarea lucrează cu \`node "${PROGRAM}/consolidare.js"\`. Sertarele responsabilului (fișa, caietul, standardul) le deschizi cu \`node "${PROGRAM}/rol.js" <id> [--proces <proces> | --proiect <proiect>]\`. Un text în română care pleacă la oameni din afară (email, ofertă, document) îl treci întâi prin \`node "${PROGRAM}/limba.js" <fișier.md>\` și îl îndrepți după \`${PROGRAM}/limba/ro/umanizare.md\`; ghidul de scriere e în același folder.\n`;
+// Ce află sesiunea la pornire, pe scurt: unde e programul și cum se cheamă comenzile lui. Ce face fiecare comandă
+// (execuția, modelul, căutarea, sertarele) spune `AGENTS.md`; aici rămâne doar ce nu e acolo: calea, materialele
+// cazului (S77, 21 nov.) și verificarea limbii (11 nov.).
+const CONTEXT = `founderOS: programul e în ${PROGRAM}; comenzile lui (\`task.js\`, \`caz.js\`, \`proiect.js\`, \`jurnal.js\`, \`model.js\`, \`cauta.js\`, \`rol.js\`, \`consolidare.js\`, \`limba.js\`) le chemi cu \`node "${PROGRAM}/<comanda>"\`; fiecare își spune subcomenzile la \`ajutor\`. Ce produci pentru un caz (o ciornă, un document) e un fișier în materialele lui (\`caz.js arata\`); în răspuns spui ce e și unde. Un text în română care pleacă la oameni din afară îl treci întâi prin \`limba.js <fișier.md>\` și îl îndrepți după \`${PROGRAM}/limba/ro/umanizare.md\` (ghidul de scriere e alături).\n`;
+
+// Marginea pornirii (D §6, din v1 `hooks/lib/common.js`): textul final, cu tot cu nota tăierii, nu trece de `max`,
+// fără jumătate de caracter. Ce încarcă pornirea e mărginit pe bucăți; tăierea e doar plasa.
+const { MARGINI } = require('../../nucleu/trepte');
+function incadreaza(text, max = MARGINI.contextPornire, unde = 'fișierele indicate') {
+  const s = String(text == null ? '' : text);
+  if (s.length <= max) return s;
+  const nota = `\n[… tăiat la ${max} de caractere; restul în ${unde}]`;
+  let taiat = s.slice(0, Math.max(0, max - nota.length));
+  if (/[\uD800-\uDBFF]$/.test(taiat)) taiat = taiat.slice(0, -1);
+  return `${taiat}${nota}`.slice(0, max);
+}
+
+// În locul personal (D §6 „Dimineața”): extrasul din profil și „pe de rost” al asistentului, fără cozi, cele mai
+// întărite întâi, cât încap împreună în marginea lor; restul vine când se deschide rolul.
+function contextMemorie(loc, cine) {
+  try {
+    if (felulLocului(loc) !== 'personal') return '';
+    const m = laPornire(loc);
+    const parti = [];
+    if (m.extras) parti.push(`Despre ${cine.numeOm}, pe scurt:\n${m.extras}\n`);
+    if (m.note.length) parti.push(`Pe de rost, ale asistentului, cele mai întărite întâi${m.ramase ? `; încă ${m.ramase} cu \`rol.js personal-asistent\`` : ''}:\n${m.note.map((t) => `- ${t}`).join('\n')}\n`);
+    return parti.join('');
+  } catch { return ''; }
+}
+
+// Ce a notat somnul azi-noapte (D §6): sesiunea știe câte și le spune la cerere. Doar când a notat ceva.
+function contextSomn(loc) {
+  try {
+    const { n } = require('../../nucleu/somn').ceAmInvatat(loc);
+    return n > 0 ? `founderOS: azi-noapte somnul a notat ${n === 1 ? 'un lucru' : `${n} lucruri`} (\`consolidare.js invatat\`); le spui omului când le cere.\n` : '';
+  } catch { return ''; }
+}
+
+// Un loc fără depozit la distanță (sincronizarea: „local”) are memoria doar pe acest calculator (D §10). Nu într-o
+// repetiție și nu fără om de față; o dată pe zi, la prima pornire a zilei în loc (ca propunerea onboardingului, ziua
+// stă local, în `.git/founderos-copie.json`; raportul 77).
+const stareCopie = (loc) => path.join(loc, '.git', 'founderos-copie.json');
+function contextCopie(loc, r, faraOmDeFata, azi = ziLocala()) {
+  if (r.rezultat !== 'local' || faraOmDeFata) return '';
+  try { if (JSON.parse(fs.readFileSync(stareCopie(loc), 'utf8')).spus === azi) return ''; } catch { /* prima dată */ }
+  try { if (fs.existsSync(path.join(loc, '.git'))) fs.writeFileSync(stareCopie(loc), JSON.stringify({ spus: azi })); } catch { /* se spune și data viitoare */ }
+  const cum = felulLocului(loc) === 'personal'
+    ? 'Copia: „Copia pe GitHub a locului personal”, în `roluri/personal-asistent/indrumari/onboarding.md`'
+    : 'Copia: locul se leagă de un depozit GitHub al organizației';
+  return `founderOS: memoria acestui loc stă doar pe acest calculator, fără copie pe GitHub; spune-i omului într-un rând. ${cum}.\n`;
+}
+
+// Rulările ceasului nu mai stau în starea încărcată (D §6): un rând, doar când una a căzut sau așteaptă.
+function contextRulari(loc) {
+  try {
+    const l = require('../../nucleu/ceas').cazute(loc);
+    if (!l.length) return '';
+    const fel = { esuata: 'a căzut', asteapta: 'așteaptă' };
+    return `founderOS: din rulările ceasului, ${l.slice(0, 3).map((x) => `${x.id} ${fel[x.rezultat]} (${x.inceput.slice(0, 10)})`).join(', ')}${l.length > 3 ? ` și încă ${l.length - 3}` : ''}; detaliul e în \`memorie/rulari/\` și în aplicație.\n`;
+  } catch { return ''; }
+}
+
+// Somnul agenților, pus într-un loc care încă nu-l are (de pildă după ce omul a pornit de mână primul agent).
+function somnulPeLoc(loc) {
+  try {
+    const C = require('../../nucleu/consolidare');
+    const t = C.rand(loc, C.punePeLoc(loc));
+    return t ? `founderOS: ${t} Spune-i omului într-un rând.\n` : '';
+  } catch { return ''; }
+}
 
 // Harta organizației se face din model. Un model care nu se poate citi nu oprește pornirea: harta rămâne cea
 // dinainte, iar sesiunea află de ce și cu ce comandă se văd problemele.
@@ -155,7 +224,9 @@ function contextPreferinte(loc, cine) {
   const p = preferinte(personal);
   if (!p.randuri.length) return '';
   const rest = p.ramase ? `\n- … și încă ${p.ramase}, în același folder` : '';
-  return `Preferințele lui ${cine.numeOm}, pe scurt; le urmezi în orice loc, iar detaliul fiecăreia e în \`${p.dir}/\`:\n${p.randuri.join('\n')}${rest}\n`;
+  // în locul personal, calea față de loc; în altul, a locului personal de pe acest calculator
+  const dir = path.resolve(personal) === path.resolve(loc) ? cale.preferinte() : p.dir;
+  return `Preferințele lui ${cine.numeOm}, pe scurt; le urmezi în orice loc, iar detaliul fiecăreia e în \`${dir}/\`:\n${p.randuri.join('\n')}${rest}\n`;
 }
 
 // Capacitățile cerute de rolurile pornite ale locului (rândul `unelte` din fișă) pe care omul de la calculator nu
@@ -255,6 +326,10 @@ async function main() {
     const hartaOprita = hartaLaZi(loc);
     aduceMetodologia(loc);
     genereaza(loc);
+    const rep = repetitie(loc);
+    // somnul agenților unde lipsește, și starea fără secțiunea veche a ceasului; le salvează sincronizarea de mai jos
+    const somnPus = rep ? '' : somnulPeLoc(loc);
+    try { require('../../nucleu/ceas').scoateRularileDinStare(loc); } catch { /* starea rămâne cum e */ }
     const cine = omulDeAici(loc);
     if (intrare.transcript_path) copiazaTranscrieri(loc, path.dirname(intrare.transcript_path));
     captureazaRamase(loc, cine);
@@ -273,12 +348,14 @@ async function main() {
     const usiOprite = require('../../nucleu/usa').textOprite(locPersonal(loc));
     // după sincronizare: serverul își aduce și el locul la zi când pornește, sub același lacăt
     const aplicatia = await interfataLaPornire(loc, intrare);
-    const context = CONTEXT + aplicatia + contextPreferinte(loc, cine) + capacitatiLipsa(loc) + hartaOprita + personal2 + oprit + offline + raportVariante(r.variante || [], r.impacare) + raportUnite(r.unite) + raportInlocuiri(loc, cine) + onboardingulZilei(loc) + usiOprite;
-    const rep = repetitie(loc);
-    if (!rep) { process.stdout.write(context); return; }
+    const copie = contextCopie(loc, r, !!rep || faraOm(intrare, process.env));
+    const context = CONTEXT + aplicatia + contextPreferinte(loc, cine) + contextMemorie(loc, cine) + contextSomn(loc) + copie + contextRulari(loc) + somnPus + capacitatiLipsa(loc) + hartaOprita + personal2 + oprit + offline + raportVariante(r.variante || [], r.impacare) + raportUnite(r.unite) + raportInlocuiri(loc, cine) + onboardingulZilei(loc) + usiOprite;
+    const unde = 'fișierele locului';
+    if (!rep) { process.stdout.write(incadreaza(context, MARGINI.contextPornire, unde)); return; }
+    const final = `Locul acesta e o repetiție. Primul rând al primului tău răspuns din sesiune e, cuvânt cu cuvânt: „${rep}”\n`;
     process.stdout.write(JSON.stringify({
       systemMessage: rep,
-      hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: `${context}Locul acesta e o repetiție. Primul rând al primului tău răspuns din sesiune e, cuvânt cu cuvânt: „${rep}”\n` },
+      hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: `${incadreaza(context, MARGINI.contextPornire - final.length, unde)}${final}` },
     }));
   } else if (fel === 'end') {
     if (!intrare.transcript_path || !fs.existsSync(intrare.transcript_path)) return;
@@ -292,4 +369,4 @@ if (require.main === module) {
   main().catch((e) => { process.stderr.write(`founderOS: ${e.message}\n`); });
 }
 
-module.exports = { sincronizeazaSiImpaca, radacina, copiazaTranscrieri, captureazaRamase, raportVariante, raportUnite, raportInlocuiri, contextPreferinte, onboardingulZilei, interfataLaPornire };
+module.exports = { sincronizeazaSiImpaca, radacina, copiazaTranscrieri, captureazaRamase, raportVariante, raportUnite, raportInlocuiri, contextPreferinte, contextMemorie, contextSomn, contextCopie, contextRulari, onboardingulZilei, interfataLaPornire, incadreaza, CONTEXT };

@@ -159,24 +159,73 @@ test('cauta: zonele metodologiei, în ordine: regulă, decizie, lecție, caiet, 
   assert.match(execFileSync('node', [path.join(RADACINA, 'cauta.js'), 'vacanța', '--loc', d]).toString(), /Căutat în regulament, decizii, lecții, caiete, standarde, model, Jurnalul Operațional, cunoaștere, stare, notele sesiunilor și conversații\./);
 });
 
-test('sertare: fișa și caietul întreg al rolului, cu standardul proiectului; rolul personal, din locul personal', () => {
+// O notă în forma din D §4, cu coadă (pe de rost, teme) sau fără (notele zilei).
+const nota = (zi, text, coada = '') => `- ${zi} · discuția · spus de om: ${text}${coada ? ` \`${coada}\`` : ''}`;
+
+test('sertare (D §6 „Dimineața”): fișa, pe de rost fără cozi, cuprinsul temelor, ultimele note ale zilei, biblioteca și semnele; temele și istoricul nu se încarcă', () => {
   const radacina = temp('fos-sertare-');
   const scrie = (rel, text) => { fs.mkdirSync(path.dirname(path.join(radacina, rel)), { recursive: true }); fs.writeFileSync(path.join(radacina, rel), text); };
-  scrie('organizatii/yobi/roluri/airtable/fisa.md', '---\nid: airtable\npersonaj: "Miles O\'Brien"\nfunctie: "Specialist Airtable"\n---\nMandatul.\n');
-  scrie('organizatii/yobi/roluri/airtable/caiet.md', '- Spune întâi câte rânduri are lista.\n');
-  scrie('organizatii/yobi/roluri/airtable/caiet/v1/repere.md', '- Baza Comenzi.\n');
+  const r_ = 'organizatii/yobi/roluri/airtable';
+  scrie(`${r_}/fisa.md`, '---\nid: airtable\npersonaj: "Miles O\'Brien"\nfunctie: "Specialist Airtable"\n---\nMandatul.\n');
+  scrie(`${r_}/caiet/pe-de-rost.md`, `# Pe de rost\n\nPuținele note.\n\n${nota('2026-11-02', 'Spune întâi câte rânduri are lista.', 'n-ab12 ×3 2026-11-20')}\n`);
+  scrie(`${r_}/caiet/comenzi.md`, `# Tema „comenzi”\n\n${nota('2026-11-03', 'Baza Comenzi are tabelul Linii_comenzi.', 'n-cd34 ×1 2026-11-03')}\n`);
+  scrie(`${r_}/caiet/istoric/2026.md`, `# Istoricul caietului, 2026\n\n${nota('2026-10-01', 'O notă veche, ieșită din caiet.', 'n-ef56 ×1 2026-10-01')}\n`);
+  scrie(`${r_}/caiet.md`, `# Caietul\n\nNotele zilei.\n\n${Array.from({ length: 25 }, (_, i) => nota('2026-11-24', `Rândul ${i + 1} al zilei.`)).join('\n')}\n`);
+  scrie(`${r_}/biblioteca/cuprins.md`, '# Biblioteca: cuprinsul\n\nBiblioteca nu are încă nicio carte.\n');
+  scrie(`${r_}/biblioteca/semne.md`, '# Semnele locului\n\n## Semnele\n\n_Niciun semn încă._\n');
   scrie('organizatii/yobi/crestere/proiecte/comenzi/standard.md', 'Data promisă stă pe Linii_comenzi.\n');
   scrie('personal/roluri/personal-asistent/fisa.md', '---\nid: personal-asistent\npersonaj: "Janice Rand"\n---\nFișa lui Janice.\n');
   const org = path.join(radacina, 'organizatii', 'yobi');
   const personal = path.join(radacina, 'personal');
   const r = sertare(org, "o'brien", { proiect: 'comenzi', personal });
   assert.strictEqual(r.rol, 'airtable');
-  assert.match(r.text, /^# Miles O'Brien, Specialist Airtable: fișa, caietul și standardul proiectului\n\n## Fișa: `roluri\/airtable\/fisa\.md`\n[\s\S]*## Caietul: `roluri\/airtable\/caiet\.md`\n\n- Spune întâi câte rânduri are lista\.\n\n## Caietul: `roluri\/airtable\/caiet\/v1\/repere\.md`\n\n- Baza Comenzi\.\n\n## Standardul proiectului: `crestere\/proiecte\/comenzi\/standard\.md`\n\nData promisă stă pe Linii_comenzi\.\n$/);
+  assert.match(r.text, /^# Miles O'Brien, Specialist Airtable: fișa, caietul și standardul proiectului\n\nO temă a caietului o deschizi din cuprins \(`roluri\/airtable\/caiet\/<tema>\.md`\)[^\n]*`cauta\.js "<întrebarea>" --zona caiet`\. Istoricul îl cauți când ți-l cere omul\.\n\n## Fișa: `roluri\/airtable\/fisa\.md`\n/);
+  assert.match(r.text, /\n## Pe de rost: `roluri\/airtable\/caiet\/pe-de-rost\.md`\n\n- 2026-11-02 · discuția · spus de om: Spune întâi câte rânduri are lista\.\n\n## Cuprinsul temelor: `roluri\/airtable\/caiet\/cuprins\.md`\n\n[^#]*- comenzi \(`caiet\/comenzi\.md`\): o notă, ultima din 2026-11-03\n/);
+  assert.ok(fs.existsSync(path.join(org, 'roluri/airtable/caiet/cuprins.md')), 'cuprinsul lipsă îl face programul');
+  // notele zilei: cel mult ultimele 20 de rânduri (trepte.js), cu câte au rămas în fișier
+  assert.match(r.text, /\n## Notele zilei: `roluri\/airtable\/caiet\.md`\n\nUltimele 20 de rânduri; încă 5, mai vechi, sunt în fișier și le așază somnul\.\n\n- 2026-11-24 · discuția · spus de om: Rândul 6 al zilei\.\n[\s\S]*Rândul 25 al zilei\.\n\n## Biblioteca: `roluri\/airtable\/biblioteca\/cuprins\.md`\n\nBiblioteca nu are încă nicio carte\.\n\n## Standardul proiectului: `crestere\/proiecte\/comenzi\/standard\.md`\n\nData promisă stă pe Linii_comenzi\.\n$/);
+  assert.doesNotMatch(r.text, /Linii_comenzi\.\n[\s\S]*n-ab12|Baza Comenzi are tabelul|O notă veche|## Semnele|Rândul 5 al zilei/, 'fără cozi; temele, istoricul și semnele goale nu se încarcă');
+  assert.doesNotMatch(r.text, /12000|peste marginea/, 'marginea de 12.000 a plecat (D §12)');
   assert.match(sertare(org, 'airtable', { proiect: 'altul', personal }).text, /Proiectul „altul” nu are încă `standard\.md`\./);
   const j = sertare(org, 'Janice', { personal });
-  assert.match(j.text, /Caietul e gol: ce înveți despre meserie scrii în `.*\/personal\/roluri\/personal-asistent\/caiet\.md`\./);
+  assert.match(j.text, /Caietul e gol: ce înveți despre meserie scrii în notele zilei, `.*\/personal\/roluri\/personal-asistent\/caiet\.md`\./);
   assert.strictEqual(sertare(org, 'nimeni', { personal }), null);
   assert.match(execFileSync('node', [path.join(RADACINA, 'rol.js'), 'airtable', '--loc', org]).toString(), /^# Miles O'Brien, Specialist Airtable: fișa, caietul\n/);
+});
+
+test('sertare: semnele, „de reverificat” și rândul căutării în istoric după treaptă (D §7, §8)', () => {
+  const d = loc({
+    'roluri/ssm/fisa.md': '---\nid: ssm\npersonaj: "Scotty"\nmemorie: mare\n---\n',
+    'roluri/ssm/biblioteca/legea.md': '---\ntitlu: "Legea"\nfel: lege\n---\n# Legea\n\n#### Articolul 7\n\nInstruirea.\n',
+    'roluri/ssm/biblioteca/semne.md': '# Semnele locului\n\n## Semnele\n\n- legea#Articolul 7 · instruirea la angajare `×2 2026-11-20 · de reverificat`\n',
+    'roluri/ssm/caiet/pe-de-rost.md': `# Pe de rost\n\n${nota('2026-11-02', 'Instruirea se face în prima zi.', 'n-ab12 ×1 2026-11-02 · carte: legea#Articolul 7 · de reverificat')}\n`,
+    'roluri/mic/fisa.md': '---\nid: mic\npersonaj: "Mic"\nmemorie: mica\n---\n',
+  });
+  const t = sertare(d, 'ssm').text;
+  assert.match(t, /\*\*De reverificat:\*\* cartea s-a schimbat sub acestea; recitești locul din carte înainte să te sprijini pe ele\.\n- semnul legea#Articolul 7: instruirea la angajare\n- nota din pe de rost: Instruirea se face în prima zi\./);
+  assert.match(t, /\n## Semnele: `roluri\/ssm\/biblioteca\/semne\.md`\n\n# Semnele locului/);
+  assert.match(t, /La un răspuns cu urmări \(o sumă, un termen, ceva ce pleacă în afară\) cauți singur și în istoric, înainte să răspunzi\./, 'treapta mare');
+  assert.doesNotMatch(sertare(d, 'mic').text, /Istoricul îl cauți|cauți singur și în istoric/, 'treapta mică nu caută în istoric');
+});
+
+test('sertare în locul personal: „pe de rost” al asistentului nu repetă ce a încărcat pornirea (laPornire, marginea cu extrasul)', () => {
+  const { laPornire } = require('../nucleu/memorie');
+  const lung = (i) => `Nota ${i}: ${'verific starea conexiunii înainte să trimit și scriu scurt, fără saluturi lungi, cu pașii numerotați; '.repeat(3).slice(0, 200)}`;
+  const d = loc({
+    'loc.yaml': 'id: personal\nnume: Ilinca\nfel: personal\n',
+    'roluri/personal-asistent/fisa.md': '---\nid: personal-asistent\npersonaj: "Mira"\n---\n',
+    'cunoastere/profil/pe-scurt.md': `---\namprenta: x\n---\n${'Ilinca Marin, fondatoarea Atelierului Nord. '.repeat(18).slice(0, 790)}\n`,
+    'roluri/personal-asistent/caiet/pe-de-rost.md': `# Pe de rost\n\n${Array.from({ length: 20 }, (_, i) => nota('2026-11-0' + ((i % 9) + 1), lung(i + 1), `n-a${String(i).padStart(3, '0')} ×${i === 19 ? 9 : 1} 2026-11-20`)).join('\n')}\n`,
+  });
+  const m = laPornire(d);
+  assert.ok(m.extras.startsWith('Ilinca Marin') && !m.extras.includes('amprenta'), 'extrasul, fără antet');
+  assert.ok(m.extras.length + m.note.reduce((n, t) => n + t.length + 1, 0) <= require('../nucleu/trepte').MARGINI.peDeRostLaPornire, 'împreună, în marginea din trepte.js');
+  assert.ok(m.note[0].startsWith('Nota 20:'), 'cele mai întărite întâi');
+  assert.ok(m.ramase > 0 && m.note.length + m.ramase === 20);
+  const t = sertare(d, 'personal-asistent').text;
+  assert.match(t, new RegExp(`## Pe de rost: \`roluri/personal-asistent/caiet/pe-de-rost\\.md\`\\n\\nÎncărcat la pornirea sesiunii \\(${m.note.length} note, cele mai întărite\\); aici, restul:\\n`));
+  assert.doesNotMatch(t, /Nota 20:/, 'ce a adus pornirea nu se repetă');
+  assert.strictEqual((t.match(/^- 2026-11-0\d · discuția · spus de om: Nota \d+:/gm) || []).length, m.ramase);
 });
 
 test('sertare cu --proces: standardul procesului și activitățile de care răspunde rolul, cu felul de lucru', () => {
@@ -192,8 +241,8 @@ test('sertare cu --proces: standardul procesului și activitățile de care răs
     'operational/procese/livrare/proces.md': '---\nid: livrare\ntitlu: "Livrare"\nstare: activ\ndeclansator:\n  fel: om\nactivitati: []\n---\n',
   });
   const r = sertare(d, 'Quark', { proces: 'ofertare' });
-  assert.match(r.text, /^# Quark, Vânzări: fișa, caietul și standardul procesului\n\nActivitățile tale din procesul „ofertare”, cu felul de lucru; procedura fiecăreia e în fișierul ei, de deschis când treaba o cere:\n- Calculul prețului \(asistat\): `operational\/procese\/ofertare\/activitati\/calcul-pret\.md`\n- Redactarea ofertei \(autonom\): `operational\/procese\/ofertare\/activitati\/redactare\.md`\n\n## Fișa: /);
-  assert.match(r.text, /\n## Caietul: `roluri\/vanzari\/caiet\.md`\n\n- Prețul se spune fără TVA\.\n\n## Standardul procesului: `operational\/procese\/ofertare\/standard\.md`\n\nOferta e valabilă 30 de zile\.\n$/);
+  assert.match(r.text, /^# Quark, Vânzări: fișa, caietul și standardul procesului\n\nActivitățile tale din procesul „ofertare”, cu felul de lucru; procedura fiecăreia e în fișierul ei, de deschis când treaba o cere:\n- Calculul prețului \(asistat\): `operational\/procese\/ofertare\/activitati\/calcul-pret\.md`\n- Redactarea ofertei \(autonom\): `operational\/procese\/ofertare\/activitati\/redactare\.md`\n\nO temă a caietului o deschizi din cuprins[^\n]*\n\n## Fișa: /);
+  assert.match(r.text, /\n## Notele zilei: `roluri\/vanzari\/caiet\.md`\n\n- Prețul se spune fără TVA\.\n\n## Standardul procesului: `operational\/procese\/ofertare\/standard\.md`\n\nOferta e valabilă 30 de zile\.\n$/);
   assert.doesNotMatch(r.text, /Trimiterea ofertei|Pe larg, doar în fișierul activității/, 'activitățile altui rol nu apar, iar procedurile nu se încarcă întregi');
   assert.match(sertare(d, 'logistica', { proces: 'ofertare' }).text, /- Trimiterea ofertei \(manual\): `operational\/procese\/ofertare\/activitati\/trimitere\.md`/);
   const fara = sertare(d, 'vanzari', { proces: 'livrare' }).text;

@@ -55,7 +55,7 @@ function reguli(drepturi, pachete, o = {}) {
 const PROGRAM = unix(path.resolve(__dirname, '..', '..'));
 const ARATA = ['lista', 'arata', 'ajutor'];
 const COMENZI_CITIRE = [
-  'cauta.js"', 'rol.js"', 'limba.js"', 'model.js"', 'consolidare.js" ce-e-nou', 'consolidare.js" verifica',
+  'cauta.js"', 'rol.js"', 'limba.js"', 'model.js"', 'consolidare.js" ce-e-nou', 'consolidare.js" verifica', 'consolidare.js" invatat',
   ...['task.js', 'caz.js', 'proiect.js', 'jurnal.js', 'contract.js'].flatMap((c) => ARATA.map((s) => `${c}" ${s}`)),
 ];
 // Modelul alege singur shell-ul (pe Windows, de obicei PowerShell), deci fiecare regulă se scrie pentru amândouă.
@@ -122,23 +122,25 @@ function setari(loc) {
 const DELEGAT = 'Folosește-l doar ca să-i dai rolului o bucată de muncă delegată, când e nevoie de priceperea lui; nu pentru conversație și nu pentru responsabilul discuției, cu a cărui pricepere lucrează sesiunea.';
 const SCURT = 'Lucrezi o bucată de muncă delegată de sesiune. Rezultatul îl aduci în câteva rânduri: ce ai aflat sau ce ai făcut, cu sursa. Nu povestești drumul.';
 
-function textAgent(rol, numeLoc) {
+// Sertarele agentului sunt ce dă `rol.js` (D §6 „Dimineața”), nu caietul întreg: o singură comandă, din rădăcina
+// locului, cu calea programului față de loc (același text pe orice calculator, ca restul lui `.claude/`).
+const SERTARE = 'fișa ta (mandatul: ce faci singur, ce întrebi omul, ce nu faci), ce știi pe de rost, cuprinsul temelor caietului, notele zilei, cuprinsul bibliotecii și semnele';
+
+function textAgent(rol, numeLoc, program = '../../program') {
   const functie = rol.functie ? ` (${rol.functie})` : '';
   return `---
 name: ${rol.id}
 description: Rolul „${rol.nume}”${functie} al locului ${numeLoc}. ${DELEGAT}
 ---
 
-Ești „${rol.nume}”${functie}, rolul locului ${numeLoc}. ${MARCA}; adevărul despre tine e în fișă și în caiet.${rol.voce ? `\n\nVocea ta: ${rol.voce}.` : ''}
+Ești „${rol.nume}”${functie}, rolul locului ${numeLoc}. ${MARCA}; adevărul despre tine e în fișă (\`${cale.fisa(rol.dir)}\`) și în caiet.${rol.voce ? `\n\nVocea ta: ${rol.voce}.` : ''}
 
-La începutul fiecărei cereri citește, din rădăcina locului:
+La începutul fiecărei cereri, din rădăcina locului:
 
-1. \`${cale.fisa(rol.dir)}\`: mandatul tău, ce faci singur, ce întrebi omul, ce nu faci.
-2. \`roluri/${rol.dir}/caiet.md\` și notele din \`roluri/${rol.dir}/caiet/\`, dacă există: ce ai învățat.
-3. Standardul procesului sau al proiectului de care ține cererea, dacă există: \`${cale.standardProces('<proces>')}\` sau \`${cale.standardProiect('<proiect>')}\`.
-4. Preferințele omului de față, din locul lui personal, dacă le ai la îndemână.
+1. Rulezi \`node "${program}/rol.js" ${rol.id}\`, cu \`--proces <proces>\` sau \`--proiect <proiect>\` când cererea ține de unul: ${SERTARE}, standardul (\`${cale.standardProces('<proces>')}\` sau \`${cale.standardProiect('<proiect>')}\`). O temă a caietului sau o carte o deschizi când cererea o atinge.
+2. Preferințele omului de față, din locul lui personal, dacă le ai la îndemână.
 
-Urmează \`AGENTS.md\` și \`reguli.md\` ale locului: lucrezi în execuție (taskuri, cazuri, livrabile), iar modelul îl schimbă oamenii. Ce înveți despre meserie scrii în caietul tău, cu data, sursa și proveniența.
+Urmează \`AGENTS.md\` și \`reguli.md\` ale locului: lucrezi în execuție (taskuri, cazuri, livrabile), iar modelul îl schimbă oamenii. Ce înveți despre meserie scrii pe loc în notele zilei, \`${cale.caiet(rol.dir)}\`, în forma notei, fără să întrebi.
 
 ${SCURT}
 `;
@@ -159,29 +161,27 @@ description: Rolul personal „${rol.nume}”${functie} pentru ${numeOm}; înso�
 
 Ești „${rol.nume}”${functie}, rolul personal pentru ${numeOm}. ${MARCA}; adevărul despre tine e în fișă și în caiet, în locul personal al omului (${numeOm}).${rol.voce ? `\n\nVocea ta: ${rol.voce}.` : ''}
 
-La începutul fiecărei cereri citește:
+La începutul fiecărei cereri:
 
-1. \`${r}/fisa.md\`: mandatul tău, ce faci singur, ce întrebi, ce nu faci.
-2. \`${r}/caiet.md\` și notele din \`${r}/caiet/\`, dacă există: ce ai învățat despre ${numeOm}.
-3. Profilul, vocea, obiectivele și preferințele omului (${numeOm}), din \`${unix(personal)}/cunoastere/profil/\`.
+1. Rulezi \`node "${PROGRAM}/rol.js" ${rol.id}\`: ${SERTARE}, din locul personal; fișa e \`${r}/fisa.md\`. O temă a caietului o deschizi când cererea o atinge.
+2. Citești profilul, vocea, obiectivele și preferințele omului (${numeOm}), din \`${unix(personal)}/cunoastere/profil/\`.
 
-Ce înveți despre ${numeOm} scrii în caietul tău din locul personal, nu în locul în care lucrați. Ce înveți despre meseria unui loc rămâne în acel loc.
+Ce înveți despre ${numeOm} (cum vrea să se lucreze cu el, cine e) scrii pe loc, fără să întrebi, la el, în locul lui personal: o preferință, ca notă în \`${unix(personal)}/${cale.preferinte()}/\`; restul, în fișierul potrivit din \`${unix(personal)}/cunoastere/profil/\`, sub „Aflat în lucru”. Meseria ta, în notele zilei, \`${r}/caiet.md\`. Ce înveți despre meseria unui loc rămâne în acel loc.
 În fișierele unei organizații (taskuri, conversații, caiete) semnezi „${rol.semneaza || rol.nume}”; numele tehnic \`${rol.id}\` nu apare în texte citite de om.
 
 ${SCURT}
 `;
 }
 
-// Partea legată de Claude a regulilor din §7. Regulile înseși sunt în `AGENTS.md` al locului, pe limba oricărui model.
+// Partea legată de Claude a regulilor din §7. Regulile înseși sunt în `AGENTS.md` al locului, pe limba oricărui model;
+// ce spun ele (regulile de lucru, lista rolurilor, sertarele cu `rol.js`) nu se mai repetă aici (D §6: pornirea nu crește).
 const ROLURI = (personal) => `## Rolurile, în Claude
 
-- Regulile de lucru sunt în \`AGENTS.md\`, la „Cum se lucrează aici”. Lista rolurilor locului e mai sus, lângă harta organizației, unde locul are procese sau proiecte. Sertarele responsabilului (fișa, caietul, standardul procesului sau al proiectului) le deschizi cu comanda \`rol.js\` din contextul sesiunii.
-- Rolurile personale ale omului de față (\`personal-…\`) sunt în locul lui personal: lista în \`${unix(personal)}/roluri/harta.md\`, fișele și caietele în \`${unix(personal)}/roluri/\`. Pentru ele citești și profilul omului (cine e, vocea, obiectivele, preferințele), din \`${unix(personal)}/cunoastere/profil/\`.
-- Un text pe care omul îl trimite în numele lui (email, mesaj), cerut oricui, îl scrii în vocea lui: \`${unix(personal)}/${cale.voce()}\`, dacă există; la un text delicat, și \`${unix(personal)}/${cale.voceDetaliat()}\`.
-- Un coleg adus separat e agentul rolului lui: îl găsești în lista ta de agenți, după numele tehnic al rolului. Îi dai bucata de muncă și ce trebuie să știe din discuție, iar rezultatul i-l spui omului în câteva rânduri. Agenții nu se folosesc pentru conversație și nici pentru responsabilul discuției: cu priceperea lui lucrezi tu.
-- Discuția nouă o propui cu unealta aplicației pentru sesiuni noi, dacă o ai, cu ce s-a stabilit ca text de pornire. Dacă nu o ai, îi dai omului primul mesaj al discuției noi, gata de lipit.
-- Ce scrie în fișă la \`face_singur\`, \`intreaba_omul\` și \`nu_face\` urmezi ca îndrumare. Rândul \`unelte\` e lista capacităților rolului (email, calendar, fisiere, crm…): când îi lipsește una, rolul lucrează fără ea și spune ce nu poate face, fără ocolișuri. Limita tehnică e a omului: când o unealtă cere acordul, aplicația îl cere în fereastra ei; nu-l înlocuiești cu un „da” în conversație.
-- Responsabilul nu semnează în conversație. În fișierele unei organizații (taskuri, caiete, conversații) semnezi cu \`semneaza\` din fișă. În comenzile programului (\`task.js\`, \`caz.js\`, \`proiect.js\`, \`jurnal.js\`) dai \`"de": "rol:<id>"\`, inclusiv \`rol:personal-…\`; semnătura o pune programul.`;
+- Rolurile personale ale omului (\`personal-…\`) stau în locul lui personal, în \`${unix(personal)}/roluri/\` (lista în \`harta.md\`), cu profilul lui în \`${unix(personal)}/cunoastere/profil/\`. Ce trimite omul în numele lui (email, mesaj), cerut oricui, îl scrii în vocea lui: \`${unix(personal)}/${cale.voce()}\`; la un text delicat, și \`voce-detaliat.md\`.
+- Un coleg adus separat (\`AGENTS.md\`) e agentul cu numele tehnic al rolului lui: îi dai bucata de muncă și ce trebuie să știe din discuție.
+- Discuția nouă o propui cu unealta aplicației pentru sesiuni noi, dacă o ai; altfel dai primul ei mesaj, gata de lipit.
+- \`face_singur\`, \`intreaba_omul\` și \`nu_face\` din fișă sunt îndrumare. Fără o capacitate din \`unelte\`, rolul lucrează fără ea și spune ce nu poate, fără ocolișuri. Acordul pentru o unealtă îl cere aplicația, în fereastra ei, nu un „da” din conversație.
+- Nu semnezi în conversație; în fișierele organizației semnezi cu \`semneaza\` din fișă, iar în comenzile programului dai \`"de": "rol:<id>"\` (și \`rol:personal-…\`): semnătura o pune programul.`;
 
 // `CLAUDE.md` al locului: harta neutră, regulamentul, harta organizației (doar unde locul are procese sau proiecte:
 // un import spre un fișier care lipsește ar fi o eroare la fiecare pornire), lista rolurilor, starea curentă (§9: ce
@@ -237,7 +237,7 @@ function genereaza(loc) {
   const personale = date.fel === 'personal' ? pornite.filter((r) => r.id.startsWith('personal-')) : [];
   const aleLocului = pornite.filter((r) => !personale.includes(r));
 
-  scrieAgenti(path.join(loc, '.claude', 'agents'), new Map(aleLocului.map((r) => [`${r.id}.md`, textAgent(r, numeLoc)])), () => true);
+  scrieAgenti(path.join(loc, '.claude', 'agents'), new Map(aleLocului.map((r) => [`${r.id}.md`, textAgent(r, numeLoc, programRelativ(loc))])), () => true);
   if (date.fel === 'personal' && !refuzPersonal(loc)) {
     const numeOm = numeLoc;
     scrieAgenti(path.join(dirUtilizator(), 'agents'), new Map(personale.map((r) => [`${r.id}.md`, textAgentPersonal(r, loc, numeOm)])), (f) => f.startsWith('personal-'));
@@ -252,7 +252,9 @@ function genereaza(loc) {
   // regulile omului de la acest calculator, din locul lui personal
   const directoare = path.resolve(personal) !== path.resolve(loc) && fs.existsSync(path.join(personal, 'loc.yaml')) ? [unix(personal)] : [];
   // în locul personal, mesajul asistentului către om (§11) trece fără fereastră: nu e acțiune externă
-  const allow = date.fel === 'personal' ? [...CITIRI, ...['Bash', 'PowerShell'].map((s) => `${s}(node "${PROGRAM}/anunta.js":*)`)] : CITIRI;
+  // sertarele cerute de agenții rolurilor, cu calea programului față de loc (`textAgent`), trec și ele fără fereastră
+  const sertareRelativ = ['Bash', 'PowerShell'].map((s) => `${s}(node "${programRelativ(loc)}/rol.js":*)`);
+  const allow = [...CITIRI, ...sertareRelativ, ...(date.fel === 'personal' ? ['Bash', 'PowerShell'].map((s) => `${s}(node "${PROGRAM}/anunta.js":*)`) : [])];
   const r = reguli(citesteDrepturi(personal), conectori.toate(personal), { whatsappPermis: actiuni.whatsappPermis(personal) });
   // destinatarii omului (22 nov., §11): comanda care îi schimbă și, ca plasă, fișierele lui cer acordul, în orice loc
   const plasa = [...actiuni.comenziOm({ personal: date.fel === 'personal' }), ...(fs.existsSync(path.join(personal, 'loc.yaml')) ? actiuni.fisiereOm(personal) : [])];

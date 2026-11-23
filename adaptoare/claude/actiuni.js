@@ -52,21 +52,23 @@ const ALE_PROGRAMULUI = [...Object.keys(FISIERE), ...Object.keys(COMENZI_NUMITE)
 // Comenzile programului pe care le are orice rulare: execuția (taskul rulării, cazul lui, observațiile din Jurnalul
 // Operațional), căutarea în memorie și consolidarea. Modelul nu e aici: agentul lucrează în execuție, nu în model.
 // Consolidarea doar citește și verifică: `consolidare.js instaleaza` scrie în model (un proces), deci nu e al rulării.
-const COMENZI_RULARE = ['task.js', 'caz.js', 'jurnal.js', 'cauta.js', 'consolidare.js" ce-e-nou', 'consolidare.js" verifica', 'rol.js', 'limba.js'];
+// `consolidare.js invatat` (ce a notat somnul) îl citește pagina dimineții, pentru „Ce am învățat ieri” (raportul 76).
+const COMENZI_RULARE = ['task.js', 'caz.js', 'jurnal.js', 'cauta.js', 'consolidare.js" ce-e-nou', 'consolidare.js" verifica', 'consolidare.js" invatat', 'rol.js', 'limba.js'];
 
 // Uneltele permise ale unei rulări: citirea locului și comenzile programului mereu, plus ce numește `unelte_permise`
 // al activității. Un nume necunoscut nu dă nimic. `pachete`: conectorii cunoscuți (cei ai programului, dacă nu se
 // spune altfel); ceasul dă și pe cei instalați de omul de la calculator, care merg doar pe calculatorul lui (§8).
 // Cu `rol` și `caz`, agentul scrie și unde scrie orice rulare (§11: „în materialele unui caz … și în caietul lui”):
-// caietul rolului și folderul de materiale al cazului, doar acolo, cu căi față de loc. Fără ele, o activitate fără
-// `scriere-fisiere` îi refuza caietul, deși textul rulării i-l cere (proba S11, 12 nov.).
+// notele zilei ale rolului (`caiet.md`; restul caietului îl ține somnul, D §3) și folderul de materiale al cazului, doar
+// acolo, cu căi față de loc. Fără ele, o activitate fără `scriere-fisiere` îi refuza caietul, deși textul rulării i-l
+// cere (proba S11, 12 nov.).
 // `catreOm` (rulările asistentului personal, în locul personal; 22 nov., §11): mesajul către om, adică `anunta.js` și
 // trimiterea nouă pe email a conectorilor de cont (send_message), pe care paza pe destinatar o lasă doar către om.
 function pentruRulare(unelte, program, { rol = null, caz = null, pachete = C.alProgramului(), catreOm = false } = {}) {
   // Pe Windows, rolul cheamă comenzile prin PowerShell la fel de des ca prin Bash (proba ceasului, 11 nov.): ambele.
   const comenzi = [...COMENZI_RULARE, ...(catreOm ? ['anunta.js'] : [])].flatMap((c) => ['Bash', 'PowerShell'].map((u) => `${u}(node "${program}/${c}${c.includes('"') ? '' : '"'}:*)`));
   if (catreOm) comenzi.push(...pachete.filter((p) => p.forma === 'cont' && (p.actiuni['trimite-email'] || []).includes('send_message')).map((p) => `mcp__${p.server}__send_message`));
-  const proprii = [...(rol ? [`roluri/${rol}/caiet.md`, `roluri/${rol}/caiet/**`] : []), ...(caz ? [`operational/cazuri/*/${caz}/**`] : [])]
+  const proprii = [...(rol ? [`roluri/${rol}/caiet.md`] : []), ...(caz ? [`operational/cazuri/*/${caz}/**`] : [])]
     .flatMap((p) => [`Edit(${p})`, `Write(${p})`]);
   const lista = ['Read', 'Glob', 'Grep', ...comenzi, ...proprii];
   for (const x of unelte || []) {

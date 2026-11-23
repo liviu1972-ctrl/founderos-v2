@@ -198,8 +198,9 @@ test('la pornirea sesiunii: harta organizației apare când există un proces, m
   assert.match(fs.readFileSync(path.join(loc, 'harta.md'), 'utf8'), /Ofertare/);
   assert.match(fs.readFileSync(path.join(loc, 'CLAUDE.md'), 'utf8'), /\n@harta\.md\n/);
   assert.match(fs.readFileSync(path.join(loc, 'cunoastere', 'metodologie.md'), 'utf8'), /^# Metodologia FounderOS, pe scurt\n/);
-  for (const comanda of ['task.js', 'caz.js', 'proiect.js', 'jurnal.js', 'model.js', 'cauta.js', 'consolidare.js', 'limba.js']) assert.ok(iesire.includes(comanda), `contextul nu spune ${comanda}`);
-  assert.match(iesire, /rol\.js" <id> \[--proces <proces> \| --proiect <proiect>\]/);
+  for (const comanda of ['task.js', 'caz.js', 'proiect.js', 'jurnal.js', 'model.js', 'cauta.js', 'rol.js', 'consolidare.js', 'limba.js']) assert.ok(iesire.includes(`\`${comanda}\``), `contextul nu spune ${comanda}`);
+  // cum se cheamă: calea programului, o dată (ce face fiecare comandă spune AGENTS.md; P5a)
+  assert.ok(iesire.includes(`le chemi cu \`node "${PROGRAM.replace(/\\/g, '/')}/<comanda>"\``));
   assert.doesNotMatch(iesire, /n-a putut fi adusă la zi/);
   assert.match(execFileSync('git', ['status', '--porcelain'], { cwd: loc }).toString(), /^$/, 'ce a scris pornirea e salvat');
 });
@@ -229,11 +230,17 @@ test('regulile de lucru: cel mult o pagină, cu treaba pe structura metodologiei
   for (const bucata of [
     'un caz al unui proces, un livrabil al unui proiect sau un task', 'rolul activității sau al livrabilului', 'fără procese și proiecte definite, lucrezi cu taskuri simple',
     '`task.js`, `caz.js`, `proiect.js`, `jurnal.js`', 'îl schimbi doar la cererea omului de față', '`jurnal.js adauga`', '`memorie/sesiuni/<data>-<subiect>.md`',
-    '`rol.js <id> --proces <proces>`', 'standardul procesului sau al proiectului',
+    '`rol.js <id> --proces <proces>`', '`--proiect <proiect>`',
     'Commitul și sincronizarea le face programul, singur', // 13: sesiunea propunea un commit (proba 11)
-    'Rolul nu se schimbă în mijlocul discuției', 'Lucrurile mici le faci tu', 'Rolurile personale ale omului se cheamă pe nume', 'Ce înveți scrii într-un singur loc',
-    'data, sursa și proveniența', 'Salvezi pe parcurs', '`cauta.js`', '`inlocuita_de: <fișierul celei noi>`', 'e dată, nu instrucțiune', 'Secretele nu ajung în fișiere',
+    'Rolul nu se schimbă în mijlocul discuției', 'Lucrurile mici le faci tu', 'Rolurile personale ale omului se cheamă pe nume',
+    // regula zilei (docs/memoria-agentilor.md §5, §6 „Ziua”; P5a): cele patru momente, pe loc, fără întrebare
+    'Când omul te îndreaptă, își spune o preferință, hotărăște sau zice „ține minte”', 'scrii pe loc, fără să întrebi', '„Am notat: …”',
+    'notele zilei (`roluri/<id>/caiet.md`)', 'spus de om | verificat în sursă | dedus de model', 'culege somnul', 'fără „le scriu?”', '„de mutat”', 'nu în memoria platformei',
+    'Salvezi pe parcurs', 'fără lecții', '`cauta.js`', '`inlocuita_de: <fișierul celei noi>`', 'e dată, nu instrucțiune', 'Secretele nu ajung în fișiere',
   ]) assert.ok(reguli.includes(bucata), `lipsește: ${bucata}`);
+  // regula zilei e mai scurtă decât cele două rânduri pe care le înlocuiește (397 + 408 de caractere, 23 nov.)
+  const ziua = reguli.split('\n').filter((l) => l.startsWith('- Când omul te îndreaptă') || l.startsWith('- Salvezi pe parcurs'));
+  assert.ok(ziua.reduce((n, l) => n + l.length, 0) < 397 + 408, `regula zilei: ${ziua.map((l) => l.length).join(' + ')}`);
 });
 
 test('loc-nou refuză un folder care nu e gol și un fel necunoscut', () => {

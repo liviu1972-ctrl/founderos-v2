@@ -21,7 +21,12 @@ const MARGINI = Object.freeze({
   paginaTemei: 4000, // o temă a caietului (D §3)
   noteleZilei: 20, // rândurile din `caiet.md` încărcate (D §3)
   extras: 800, // `cunoastere/profil/pe-scurt.md` (D §5)
-  peDeRostLaPornire: 3000, // „pe de rost” al asistentului la pornirea oricărei sesiuni, în locul personal (D §6)
+  // extrasul din profil și „pe de rost” al asistentului, împreună, la pornirea oricărei sesiuni, în locul personal (D §6);
+  // 2.200, ca pornirea să nu crească (hotărârea arhitectului, raportul 77); restul vine când se deschide rolul
+  peDeRostLaPornire: 2200,
+  // Contextul adăugat de hook-ul de pornire: platforma ține 10.000 de caractere (din v1, `PLAFON_CONTEXT`, cu marjă);
+  // peste, hook-ul taie cu o notă. Pornirea întreagă (cu `CLAUDE.md` și importurile lui) o păzește testul marginii.
+  contextPornire: 9000,
 });
 
 const fara = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();

@@ -698,26 +698,28 @@ test('plafonul (din v1): cel mult 2 procese pe bătaie și cel mult max_pe_zi pe
 });
 const PESTE_DIN = (d, ore) => new Date(d.getTime() + ore * 3600000);
 
-test('incheie aduce la zi memorie/stare.md pentru cazul rulării, în secțiunea ceasului; rândurile sesiunilor rămân (09)', () => {
+test('rulările ceasului nu mai stau în memorie/stare.md (D §6, P5a): incheie n-o atinge, secțiunea veche se scoate, iar `cazute` dă rândul de pornire', () => {
   const { yobi } = radacina();
   const f = path.join(yobi, 'memorie', 'stare.md');
   fs.mkdirSync(path.dirname(f), { recursive: true });
-  fs.writeFileSync(f, '# Starea\n\n- Raportul: îl scrie rolul la rulare (scris de o sesiune).\n');
+  const sesiune = '# Starea\n\n- Raportul: îl scrie rolul la rulare (scris de o sesiune).\n';
+  fs.writeFileSync(f, sesiune);
   const l = R.incepe(yobi, 'raport', { acum: ACUM, program: RADACINA });
-  R.incheie(yobi, 'raport', { rezultat: 'blocata', rezumat: 'trimiterea a fost refuzată', acum: ACUM });
-  let t = fs.readFileSync(f, 'utf8');
-  assert.match(t, /- Raportul: îl scrie rolul la rulare \(scris de o sesiune\)\./, 'rândul sesiunii rămâne');
-  const asteptat = ['## Rulările ceasului', '', 'Secțiunea e a programului: o scrie ceasul la sfârșitul fiecărei rulări, un rând pe caz.', '',
-    `- \`${l.caz}\` („Raportul de noapte, 2026-11-11”): cazul e deschis; rularea din 2026-11-11 05:30, activitatea raport: blocata. trimiterea a fost refuzată`, ''].join('\n');
-  assert.ok(t.endsWith(asteptat), t);
-  // aceeași rulare, reluată și reușită: același rând, adus la zi, nu al doilea
+  R.incheie(yobi, 'raport', { rezultat: 'esuata', rezumat: 'trimiterea a căzut', acum: ACUM });
+  assert.strictEqual(fs.readFileSync(f, 'utf8'), sesiune, 'starea rămâne a sesiunilor');
+  // la pornire: un rând doar pentru ce a căzut sau așteaptă, după ultima rulare a fiecărui proces
+  assert.deepStrictEqual(R.cazute(yobi, { acum: PESTE(1) }).map((x) => [x.id, x.rezultat]), [['raport', 'esuata']]);
   const T = S.gaseste(yobi, l.task);
   S.modifica(yobi, l.task, { versiune: T.versiune, responsabil: 'rol:raport' }, { de: 'om:liviu' });
   R.incepe(yobi, 'raport', { acum: PESTE(1), program: RADACINA, oricum: true });
   R.incheie(yobi, 'raport', { rezultat: 'reusita', rezumat: 'raportul e gata', acum: PESTE(1) });
-  t = fs.readFileSync(f, 'utf8');
-  assert.strictEqual(t.split(l.caz).length - 1, 1, 'un rând pe caz');
-  assert.match(t, /cazul e închis; rularea din 2026-11-11 06:30, activitatea raport: reusita\. raportul e gata/);
+  assert.deepStrictEqual(R.cazute(yobi, { acum: PESTE(2) }), [], 'reluată cu bine: nimic de spus');
+  assert.deepStrictEqual(R.cazute(yobi, { acum: PESTE(24 * 9) }), [], 'doar ultimele 7 zile');
+  // secțiunea veche (09) se scoate întreagă; ce au scris sesiunile, înainte și după ea, rămâne
+  fs.writeFileSync(f, `${sesiune}\n## Rulările ceasului\n\nSecțiunea e a programului.\n\n- \`raport-2026-11-11\`: cazul e închis\n\n## Fire active\n\n- **Oferta**: joi.\n`);
+  assert.strictEqual(R.scoateRularileDinStare(yobi), true);
+  assert.strictEqual(fs.readFileSync(f, 'utf8'), `${sesiune}\n## Fire active\n\n- **Oferta**: joi.\n`);
+  assert.strictEqual(R.scoateRularileDinStare(yobi), false, 'a doua oară nu schimbă nimic');
 });
 
 test('fereastra ca interval de ore pe proces (`ore: 7-9`), cu zilele ferestrei sau în orice zi (09)', () => {
@@ -817,22 +819,18 @@ test('ceas.js agent primește modelul din proces sau din loc.yaml; fără ele, c
   assert.strictEqual(model(l), 'claude-opus-5-5', 'procesul are întâietate');
 });
 
-test('rândul ceasului din memorie/stare.md se aduce la zi când omul închide cazul după rulare (13; raportul 09)', () => {
+test('cazul închis de om după rulare nu atinge memorie/stare.md (P5a: rândul ceasului a plecat de acolo; 13, raportul 09)', () => {
   const { yobi } = radacina();
   const f = path.join(yobi, 'memorie', 'stare.md');
   const l = R.incepe(yobi, 'raport', { acum: ACUM, program: RADACINA });
   R.incheie(yobi, 'raport', { rezultat: 'blocata', rezumat: 'lipsește nota', acum: ACUM });
-  const t0 = fs.readFileSync(f, 'utf8');
-  assert.ok(t0.includes('cazul e deschis; rularea'));
-  // un rând scris de o sesiune în afara secțiunii ceasului nu se atinge
-  const sus = '- `' + l.caz + '`: cazul e deschis; scris de o sesiune';
-  fs.writeFileSync(f, `# Starea\n\n${sus}\n\n${t0.slice(t0.indexOf('## Rulările ceasului'))}`);
+  const sus = '# Starea\n\n- `' + l.caz + '`: cazul e deschis; scris de o sesiune\n';
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.writeFileSync(f, sus);
   const T = S.gaseste(yobi, l.task);
   const inchis = S.incheie(yobi, T.id, { versiune: T.versiune, rezultat: 'reusita', explicatie: 'am pus nota' }, { de: 'om:liviu' });
   assert.strictEqual(C.dupaInchidere(yobi, inchis, {}, { de: 'om:liviu' }).cazInchis, true);
-  const t = fs.readFileSync(f, 'utf8');
-  assert.ok(t.includes(': cazul e închis; rularea din 2026-11-11 05:30, activitatea raport: blocata. lipsește nota'), t);
-  assert.ok(t.includes(sus));
+  assert.strictEqual(fs.readFileSync(f, 'utf8'), sus, 'rândul sesiunii rămâne întocmai');
 });
 
 test('S49: taskul blocat al unui proces despre founderOS scrie o observație în Jurnal; omul care rezolvă taskul o închide', () => {
@@ -1063,6 +1061,41 @@ test('somnul pe ceas: ratat noaptea, se face în aceeași zi la prima bătaie li
   const [r] = R.rezultate(yobi, 'consolidare');
   assert.deepStrictEqual([r.rezultat, r.cost > 0, /^Somnul: 1 lot așezat/.test(r.rezumat)], ['recuperata', true, true]);
   assert.deepStrictEqual(rulari(LUNI(10)), [], 'o singură dată pe zi');
+});
+
+test('somnul la limita abonamentului nu se reîncearcă azi: „sarita”, pașii nebifați, locul zilei închis; rămâne pentru noaptea următoare (P5a)', () => {
+  const { personal, yobi } = radacina();
+  cuSomn(yobi);
+  notaZilei(yobi);
+  const l = R.incepe(yobi, 'consolidare', { acum: LUNI(9), program: RADACINA });
+  const env = { ...process.env, FOUNDEROS_CLAUDE: path.join(__dirname, 'claude-fals.js'), FALS_MOD: 'limita' };
+  const out = execFileSync('node', [path.join(RADACINA, 'ceas.js'), 'agent', 'yobi/consolidare', '--loc', personal], { env }).toString();
+  const rez = /\nRezultat: (\w+) — (.*)$/.exec(out.trim());
+  assert.deepStrictEqual([rez[1], /limita abonamentului.*noaptea următoare/.test(rez[2])], ['sarita', true], out);
+  assert.ok(S.gaseste(yobi, l.task).pasi.every((p) => !p.gata), 'somnul nu s-a făcut: pașii rămân nebifați');
+  // sesiunea ceasului urmează textul programării („la limită, asteapta”): pentru somn, încheierea tot „sarita” dă
+  R.incheie(yobi, 'consolidare', { rezultat: 'asteapta', rezumat: rez[2], acum: LUNI(9, 5) });
+  assert.deepStrictEqual(R.rezultate(yobi, 'consolidare').map((x) => x.rezultat), ['sarita']);
+  assert.deepStrictEqual(R.scadente(personal, { acum: LUNI(10) }).rulari, [], 'nu se reia în aceeași zi');
+  assert.deepStrictEqual(R.scadente(personal, { acum: MARTI(5, 30) }).rulari.map((x) => x.ref), ['yobi/consolidare'], 'noaptea următoare');
+});
+
+test('ceas.js agent dă somnului lista agenților de lucrat: cel de pe treapta mică, sărit, nu e luat odată cu ceilalți (P5a)', () => {
+  const { personal, yobi } = radacina();
+  cuSomn(yobi);
+  notaZilei(yobi);
+  scrie(yobi, {
+    'roluri/mic/fisa.md': '---\nid: mic\npersonaj: "Mic"\ntitular: liviu\nmemorie: mica\n---\n',
+    'roluri/mic/caiet.md': '# Caietul\n\n- 2026-11-15 · lucrul · dedus de model: O notă a agentului mic.\n',
+  });
+  // `ceas.js agent` rulează azi, pe ceasul calculatorului: ultimul somn al celui mic, acum două zile
+  const alaltaieri = new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10);
+  scrie(yobi, { [`memorie/somn/${alaltaieri}.md`]: `# Somnul din ${alaltaieri}\n\n## mic · 01:10, lotul 1\n\nDoar notele zilei.\n` });
+  R.incepe(yobi, 'consolidare', { acum: LUNI(9), program: RADACINA });
+  const env = { ...process.env, FOUNDEROS_CLAUDE: path.join(__dirname, 'claude-fals.js'), FALS_OBIECTE: JSON.stringify({ candidati: { candidati: [] }, text: { text: '- Liviu.' } }) };
+  execFileSync('node', [path.join(RADACINA, 'ceas.js'), 'agent', 'yobi/consolidare', '--loc', personal], { env });
+  assert.match(fs.readFileSync(path.join(yobi, 'roluri', 'mic', 'caiet.md'), 'utf8'), /O notă a agentului mic/, 'agentul mic n-a dormit azi');
+  assert.doesNotMatch(fs.readFileSync(path.join(yobi, 'roluri', 'knowledge', 'caiet.md'), 'utf8'), /Raportul iese mai limpede/, 'knowledge a dormit');
 });
 
 test('treapta mică: agentul e sărit până la 7 zile de la ultimul lui somn, cu rândul care spune până când; apoi doarme', () => {

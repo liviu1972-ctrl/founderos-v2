@@ -63,7 +63,9 @@ test('drepturile omului devin reguli native în settings.local.json; fișa rolul
   const { permissions: p } = JSON.parse(fs.readFileSync(path.join(org, '.claude', 'settings.local.json'), 'utf8'));
   // Trec fără fereastră doar comenzile care citesc: cele întregi (căutarea, sertarele, limba, modelul) și, la comenzile
   // execuției, subcomenzile care doar arată. Ce scrie (un task creat, un caz deschis, o observație) nu are regulă.
-  const citire = /^(Bash|PowerShell)\(node ".*\/((cauta|rol|limba|model)\.js"|consolidare\.js" (ce-e-nou|verifica)|(task|caz|proiect|jurnal|contract)\.js" (lista|arata|ajutor)):\*\)$/;
+  // (P5a) și sertarele cerute de agenții rolurilor, cu calea programului față de loc (`../../program/rol.js`)
+  const citire = /^(Bash|PowerShell)\(node ".*\/((cauta|rol|limba|model)\.js"|consolidare\.js" (ce-e-nou|verifica|invatat)|(task|caz|proiect|jurnal|contract)\.js" (lista|arata|ajutor)):\*\)$/;
+  for (const s of ['Bash', 'PowerShell']) assert.ok(p.allow.includes(`${s}(node "../../program/rol.js":*)`), `sertarele agenților, cu calea față de loc, în ${s}`);
   assert.ok(p.allow.every((u) => citire.test(u) || /^Read\(\/\/.*\/\*\*\)$/.test(u)), '„permite” nu devine regulă; trec fără fereastră doar citirile locului și ale programului');
   assert.ok(p.allow.some((u) => u.startsWith('PowerShell(node ') && u.includes('/limba.js"')), 'aceleași citiri și în PowerShell, cu verificarea limbii');
   for (const shell of ['Bash', 'PowerShell']) {
@@ -154,7 +156,7 @@ test('setările comune și CLAUDE.md ale unui loc sunt la fel pe orice calculato
   for (const t of a) assert.ok(!t.includes(unu.radacina.replace(/\\/g, '/')) && !t.includes(unu.radacina), 'nicio cale a calculatorului');
   assert.match(a[0], /node \\"\$CLAUDE_PROJECT_DIR\/\.\.\/\.\.\/program\/adaptoare\/claude\/hook\.js\\" start/);
   assert.match(a[2], /node \\"\$CLAUDE_PROJECT_DIR\/\.\.\/program\/adaptoare\/claude\/hook\.js\\" start/);
-  assert.match(a[1], /în locul lui personal: lista în `\.\.\/\.\.\/personal\/roluri\/harta\.md`, fișele și caietele în `\.\.\/\.\.\/personal\/roluri\/`/);
+  assert.match(a[1], /stau în locul lui personal, în `\.\.\/\.\.\/personal\/roluri\/` \(lista în `harta\.md`\), cu profilul lui în `\.\.\/\.\.\/personal\/cunoastere\/profil\/`/);
   assert.match(a[6], /^# Rolurile lui Liviu\n[\s\S]*\n- \*\*Janice Rand\*\*, Asistent personal \(`roluri\/personal-asistent\/`\)\. Îi scrie omului pe canalele lui \(Slack, WhatsApp, email\) cu `anunta\.js`; când și cum: `roluri\/personal-asistent\/indrumari\/catre-om\.md`\.\n$/, 'rolurile personale, în harta locului personal');
   // paza pe destinatar (22 nov.): un hook PreToolUse pe uneltele de trimitere, care blochează la eroare; din 64c
   // (destinatarii omului), și pe execuția unei operații WhatsApp pregătite
@@ -167,16 +169,19 @@ test('setările comune și CLAUDE.md ale unui loc sunt la fel pe orice calculato
 
 test('o rulare autonomă primește comenzile execuției în Bash și PowerShell, plus uneltele activității; nimic altceva', () => {
   const { pentruRulare } = require('../adaptoare/claude/actiuni');
-  const comenzi = ['task.js"', 'caz.js"', 'jurnal.js"', 'cauta.js"', 'consolidare.js" ce-e-nou', 'consolidare.js" verifica', 'rol.js"', 'limba.js"'].flatMap((c) => [`Bash(node "/p/${c}:*)`, `PowerShell(node "/p/${c}:*)`]);
+  // `consolidare.js invatat`: „Ce am învățat ieri” din pagina dimineții (P5a, raportul 76)
+  const comenzi = ['task.js"', 'caz.js"', 'jurnal.js"', 'cauta.js"', 'consolidare.js" ce-e-nou', 'consolidare.js" verifica', 'consolidare.js" invatat', 'rol.js"', 'limba.js"'].flatMap((c) => [`Bash(node "/p/${c}:*)`, `PowerShell(node "/p/${c}:*)`]);
   assert.ok(!pentruRulare([], '/p').some((u) => u.includes('consolidare.js":*')), 'consolidare.js instaleaza scrie în model: nu e al rulării');
   assert.deepStrictEqual(pentruRulare(['necunoscuta'], '/p'), ['Read', 'Glob', 'Grep', ...comenzi], 'citirea locului și comenzile programului, mereu; un nume necunoscut nu dă nimic');
   assert.ok(!pentruRulare([], '/p').some((u) => /(model|proiect|loc-nou|ceas)\.js/.test(u)), 'agentul lucrează în execuție: modelul și proiectele nu sunt printre comenzile unei rulări');
   const cuUnelte = pentruRulare(['scriere-fisiere', 'scrie-ciorne', 'citeste-drive'], '/p');
   for (const u of ['Edit', 'Write', 'mcp__claude_ai_Gmail__create_draft', 'mcp__claude_ai_Google_Drive__search_files']) assert.ok(cuUnelte.includes(u), u);
   assert.ok(!cuUnelte.some((u) => /send_message|trash/.test(u)), 'doar ce numește activitatea');
-  // caietul rolului și materialele cazului se scriu în orice rulare, doar pe căile lor (§11; proba S11)
+  // notele zilei ale rolului și materialele cazului se scriu în orice rulare, doar pe căile lor (§11; proba S11); restul
+  // caietului (pe de rost, temele, istoricul) îl ține somnul (D §3, P5a)
   const doarCitire = pentruRulare(['citire-fisiere'], '/p', { rol: 'vanzari', caz: 'ofertare-20261112-abcdefgh' });
-  for (const u of ['Edit(roluri/vanzari/caiet.md)', 'Write(roluri/vanzari/caiet/**)', 'Edit(operational/cazuri/*/ofertare-20261112-abcdefgh/**)']) assert.ok(doarCitire.includes(u), u);
+  for (const u of ['Edit(roluri/vanzari/caiet.md)', 'Write(roluri/vanzari/caiet.md)', 'Edit(operational/cazuri/*/ofertare-20261112-abcdefgh/**)']) assert.ok(doarCitire.includes(u), u);
+  assert.ok(!doarCitire.some((u) => u.includes('roluri/vanzari/caiet/')), 'nu pe de rost, temele sau istoricul');
   assert.ok(!doarCitire.includes('Edit') && !doarCitire.includes('Write'), 'scrierea liberă rămâne a activităților cu scriere-fisiere');
 });
 

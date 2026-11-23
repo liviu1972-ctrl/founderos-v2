@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 'use strict';
-// Sertarele unui rol (§9): fișa, caietul întreg și, cu --proces sau --proiect, standardul procesului sau al proiectului,
-// într-un singur text; la --proces, și activitățile procesului de care răspunde rolul, cu felul de lucru.
+// Sertarele unui rol (§9; docs/memoria-agentilor.md §6 „Dimineața”): fișa, „pe de rost”, cuprinsul temelor, notele
+// zilei, cuprinsul bibliotecii și semnele, ce e „de reverificat” și, cu --proces sau --proiect, standardul procesului
+// sau al proiectului, într-un singur text; la --proces, și activitățile procesului de care răspunde rolul.
 // Responsabilul discuției le deschide cu o singură comandă, după ce a fost ales din hărți.
 // Folosire: node rol.js <id sau personaj> [--proces <proces> | --proiect <proiect>] [--loc <cale>]   (implicit: folderul curent)
 

@@ -132,7 +132,7 @@ Reguli de mers:
 ### Dimineața: pornește cu esențialul
 
 - **Când se deschide un rol** (`rol.js`), vin singure: fișa, „pe de rost”, cuprinsul temelor, notele zilei, cuprinsul bibliotecii și semnele. Tema, cartea și istoricul se deschid la nevoie.
-- **În locul personal**, la pornirea oricărei sesiuni se încarcă singure extrasul din profil și „pe de rost” al asistentului, cât încape în 3.000 de caractere, cele mai întărite întâi; restul vine când se deschide rolul. Titlurile preferințelor se încarcă, ca și până acum, în orice loc.
+- **În locul personal**, la pornirea oricărei sesiuni se încarcă singure extrasul din profil și „pe de rost” al asistentului, cât încap împreună în 2.200 de caractere, cele mai întărite întâi; restul vine când se deschide rolul. Titlurile preferințelor se încarcă, ca și până acum, în orice loc.
 - **Omul e anunțat, nu întrebat.** Mesajul de dimineață are „Ce am învățat ieri”, 3–5 rânduri. Sesiunea știe la pornire că somnul a notat N lucruri și le poate spune la cerere. Omul îndreaptă cu un cuvânt, iar îndreptarea e o notă „spus de om”, ca oricare.
 - **Contextul de pornire nu crește**: ce se adaugă aici se scoate din altă parte. Rulările ceasului nu mai stau în starea încărcată; la pornire rămâne un rând doar când o rulare a căzut. Marginea pornirii o ține programul și o păzește un test.
 
@@ -188,7 +188,7 @@ Pagina se construiește după machetă, aleasă de Liviu.
 Memoria unui loc stă în Git. Un loc fără depozit la distanță stă pe un singur calculator.
 
 - Copia pe GitHub a locului personal e un pas al instalării, dus de asistent, cu pașii omului numiți.
-- Până e făcută, sesiunea spune la pornire, într-un rând: memoria stă doar pe acest calculator.
+- Până e făcută, sesiunea spune o dată pe zi, într-un rând: memoria stă doar pe acest calculator.
 
 ## 11. Cum se dovedește
 

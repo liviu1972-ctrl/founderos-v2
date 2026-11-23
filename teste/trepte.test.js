@@ -14,7 +14,7 @@ test('tabelul din D §8: pe de rost, teme, ritmul somnului, modelul, căutarea �
   assert.deepStrictEqual(rand('medie'), [20, 12, 'zilnic', 1, false, 'ieftin', 'la-cerere']);
   assert.deepStrictEqual(rand('mare'), [40, 20, 'zilnic', 1, true, 'bun', 'singur']);
   const m = T.margini('mare');
-  assert.deepStrictEqual([m.paginaTemei, m.noteleZilei, m.nota, m.sursa, m.extras, m.peDeRostLaPornire], [4000, 20, 240, 80, 800, 3000]);
+  assert.deepStrictEqual([m.paginaTemei, m.noteleZilei, m.nota, m.sursa, m.extras, m.peDeRostLaPornire], [4000, 20, 240, 80, 800, 2200]); // 2.200: raportul 77, pornirea nu crește
   assert.throws(() => { T.TREPTE.mare.peDeRost = 1; }, 'marginile nu se schimbă din afară');
 });
 

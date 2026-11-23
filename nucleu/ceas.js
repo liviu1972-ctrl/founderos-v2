@@ -495,7 +495,7 @@ function textRulare(x, a, l, program, loc = null) {
     `Procesul „${x.titlu}” (${x.id}), activitatea „${a.titlu}” (${a.id}), rolul ${a.rol}. Cazul: ${l.caz}.${l.recuperare ? ' Este o recuperare: o singură rulare pentru perioada ratată.' : ''}`,
     `Procedura: ${a.cale}. Taskul rulării: ${l.caleTask} (id ${l.task}); checklistul lui sunt pașii activității${a.pasi.length ? '' : ' (activitatea nu are pași: urmezi procedura)'}.`,
     ...(x.fel === 'email' && !l.stafeta ? [`Declanșatorul: emailurile de la ${x.deLa}${x.subiect ? `, cu „${x.subiect}” în subiect` : ''}, venite după ${l.emailDeLa}${x.casuta && x.casuta !== 'gazda' ? `, în căsuța ${x.casuta}` : ''}. Cele de dinainte au fost tratate la verificarea trecută; nu le iei din nou. Dacă nu e niciunul nou, rezultatul e „sarita”, cu „niciun email nou”.`] : []),
-    `Lucrezi în execuție: scrii în task, în checklistul lui și în caietul rolului. Modelul (procese, activități, roluri, reguli) nu-l schimbi. Ce ar trebui schimbat acolo scrii ca observație în Jurnalul Operațional: node "${program}/jurnal.js" adauga '{\\"subiect\\": \\"<câteva cuvinte>\\", \\"text\\": \\"<ce ai văzut>\\", \\"despre\\": \\"activitate:${x.id}/${a.id}\\", \\"de\\": \\"rol:${a.rol}\\"}'. Subiectul e titlul observației pentru oameni: câteva cuvinte despre problemă, fără id-uri; un caz îl numești cu titlul lui.`,
+    `Lucrezi în execuție: scrii în task și în checklistul lui; ce înveți despre meserie, în notele zilei, \`roluri/${a.rol}/caiet.md\`, în forma notei (\`- <data> · <sursa> · verificat în sursă | dedus de model: <text>\`). Modelul (procese, activități, roluri, reguli) nu-l schimbi. Ce ar trebui schimbat acolo scrii ca observație în Jurnalul Operațional: node "${program}/jurnal.js" adauga '{\\"subiect\\": \\"<câteva cuvinte>\\", \\"text\\": \\"<ce ai văzut>\\", \\"despre\\": \\"activitate:${x.id}/${a.id}\\", \\"de\\": \\"rol:${a.rol}\\"}'. Subiectul e titlul observației pentru oameni: câteva cuvinte despre problemă, fără id-uri; un caz îl numești cu titlul lui.`,
     `Bifezi fiecare pas făcut cu node "${program}/task.js" bifeaza ${l.task} '{\\"versiune\\": <n>, \\"pas\\": \\"<id>\\", \\"de\\": \\"rol:${a.rol}\\"}' (versiunea și id-urile pașilor le vezi cu arata). Un pas deja bifat nu se reface; unul cu efect în afară (o ciornă, un rând într-un tabel) se verifică întâi dacă există deja.`,
     `Un task nou, dacă procedura îl cere: node "${program}/task.js" creeaza '<json pe un rând>' (vezi ajutor). Taskul rulării nu-l închizi tu: îl închide ceasul, după rezultatul tău. Comenzile programului merg doar așa: o singură comandă, care începe cu node "${program}/…", fără variabile, fără ; | && și fără alte comenzi înainte sau după.`,
     'Ai doar uneltele activității: orice altă unealtă e refuzată pe loc. Nu încerci altă cale. Ce n-ai putut face, din orice motiv, notezi exact: ce, de ce, ce mesaj ai primit.',
@@ -606,7 +606,10 @@ function incheie(loc, id, { rezultat, rezumat = '', acum = new Date(), task = nu
   const l = lacat(loc);
   if (!aRularii(l, id, task)) throw eroare(`nu rulează „${task ? `${id}#${task}` : id}” acum (întâi ceas.js incepe)`);
   const laLimita = ['blocata', 'esuata'].includes(rezultat) && LIMITA_SPUSA.test(rezumat);
-  const fin = rezultat === 'reusita' && l.recuperare ? 'recuperata' : laLimita ? 'asteapta' : rezultat;
+  // Somnul oprit de limita abonamentului nu se reîncearcă în aceeași zi (D §6, P5a): rularea se încheie „sarita”, cu
+  // locul zilei închis, iar ce a rămas (semnul n-a trecut de lotul desfăcut) ia somnul din noaptea următoare.
+  const asteapta = laLimita || rezultat === 'asteapta';
+  const fin = rezultat === 'reusita' && l.recuperare ? 'recuperata' : asteapta && l.prin === 'somn' ? 'sarita' : laLimita ? 'asteapta' : rezultat;
   const T = taskuri.gaseste(loc, l.task);
   // Două eșecuri la rând pun procesul pe pauză (din v1). Pauza nu e mută: taskul trece la titular, cu mențiune,
   // ca la „blocata”; în v1 o arăta Puntea, la „Te așteaptă”. La ștafetă pauza nu se aplică (§8).
@@ -646,7 +649,6 @@ function incheie(loc, id, { rezultat, rezumat = '', acum = new Date(), task = nu
     }
   }
   scrieRand(loc, { inceput: l.inceput, id: idRand(l), rezultat: fin, task: l.caleTask, cost: l.cost, rezumat });
-  try { notaInStare(loc, { caz: l.caz, activitate: l.activitate, rezultat: fin, rezumat, la: acum }); } catch { /* starea nu oprește încheierea */ }
   fs.rmSync(caleLacat(loc), { force: true });
   return {
     id, rezultat: fin, inceput: l.inceput, rol: l.rol, task: l.caleTask, caz: l.caz, urmator: inainte.urmator ? inainte.urmator.id : null, cazInchis: inainte.cazInchis,
@@ -666,31 +668,31 @@ function observatieBlocaj(loc, l, rezumat) {
   return jurnal.adauga(loc, { text: `${p.titlu} s-a oprit la „${titlu}”: ${curat(rezumat, 600).replace(/[.\s]+$/, '') || 'agentul nu a putut termina'}. Taskul e la titular, în caz; observația se închide când îl rezolvă.`, despre, fel: 'blocaj', subiect: `${p.id}-blocat` }, { de: `rol:${l.rol}` });
 }
 
-// `memorie/stare.md` după o rulare (hotărârea arhitectului, 09; proba 08: sesiunea următoare găsea „de scris” la un caz
-// închis). Ceasul nu rescrie rândurile scrise de sesiuni: ține o secțiune a lui, „Rulările ceasului”, cu un rând pe caz,
-// cel mai nou sus, cel mult opt. Sesiunea care citește starea vede acolo cum a rămas fiecare caz atins de ceas.
+// Rulările ceasului nu mai stau în `memorie/stare.md`, care se încarcă la pornire (docs/memoria-agentilor.md §6, §12:
+// contextul de pornire nu crește). Au rămas în `memorie/rulari/` și în aplicație; la pornire, un singur rând, doar când
+// o rulare a căzut sau așteaptă (`cazute`). Secțiunea veche, „Rulările ceasului” (09, proba 08), o scoate pornirea.
 const TITLU_RULARI = '## Rulările ceasului';
-function notaInStare(loc, { caz, activitate, rezultat, rezumat, la = new Date() }) {
-  if (!caz) return;
+function scoateRularileDinStare(loc) {
   const f = path.join(loc, cale.stare());
-  const text = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '# Starea locului\n';
-  let C = null;
-  try { C = cazuri.gaseste(loc, caz); } catch { /* cazul lipsă: rândul spune doar rularea */ }
-  const stareC = !C ? 'necunoscut' : { deschis: 'deschis', inchis: 'închis', anulat: 'anulat' }[C.stare] || C.stare;
-  const ora = `${cheieZi(la)} ${String(la.getHours()).padStart(2, '0')}:${String(la.getMinutes()).padStart(2, '0')}`;
-  const cheia = `- \`${caz}\``;
-  const rand = `${cheia}${C ? ` („${curat(C.titlu, 80)}”)` : ''}: cazul e ${stareC}; rularea din ${ora}, activitatea ${activitate}: ${rezultat}. ${curat(rezumat, 220)}`.trim();
+  let text;
+  try { text = fs.readFileSync(f, 'utf8'); } catch { return false; }
   const i = text.indexOf(TITLU_RULARI);
-  const inainte = i < 0 ? text : text.slice(0, i);
-  const dupaTitlu = i < 0 ? '' : text.slice(i + TITLU_RULARI.length);
-  const j = dupaTitlu.search(/\n## /);
-  const sectiune = j < 0 ? dupaTitlu : dupaTitlu.slice(0, j);
-  const rest = j < 0 ? '' : dupaTitlu.slice(j);
-  const vechi = sectiune.split(/\r?\n/).filter((x) => x.startsWith('- ') && !x.startsWith(cheia));
-  const randuri = [rand, ...vechi].slice(0, 8);
-  const nou = `${inainte.replace(/\s*$/, '\n\n')}${TITLU_RULARI}\n\nSecțiunea e a programului: o scrie ceasul la sfârșitul fiecărei rulări, un rând pe caz.\n\n${randuri.join('\n')}\n${rest}`;
-  fs.mkdirSync(path.dirname(f), { recursive: true });
+  if (i < 0) return false;
+  const dupa = text.slice(i + TITLU_RULARI.length);
+  const j = dupa.search(/\n## /);
+  const nou = `${text.slice(0, i).replace(/\s*$/, '\n')}${j < 0 ? '' : `\n${dupa.slice(j + 1)}`}`;
   fs.writeFileSync(f, nou);
+  return true;
+}
+
+// Procesele (și taskurile de ștafetă) a căror ultimă rulare din ultimele `zile` a căzut („esuata”) sau așteaptă
+// („asteapta”): [{ id, rezultat, inceput, rezumat }], cele mai noi întâi.
+function cazute(loc, { acum = new Date(), zile = 7 } = {}) {
+  const de = acum.getTime() - zile * ZI;
+  const ultima = new Map();
+  for (const r of randuri(loc)) if (Date.parse(r.inceput) >= de) ultima.set(r.id, r);
+  return [...ultima.values()].filter((r) => r.rezultat === 'esuata' || r.rezultat === 'asteapta').sort((a, b) => Date.parse(b.inceput) - Date.parse(a.inceput))
+    .map(({ id, rezultat, inceput, rezumat }) => ({ id, rezultat, inceput, rezumat }));
 }
 
 // Reluarea după pauza de eșecuri: un rând „sarita”, care rupe șirul eșecurilor.
@@ -713,5 +715,5 @@ function stari(loc, { acum = new Date() } = {}) {
 module.exports = {
   FERESTRE, fereastraLui, IMPLICITE, hash, cheieZi, cadenta, locurile, politica, calculatorul, alegeCalculatorul, omulProcesului, citesteProcese, verifica,
   randuri, rezultate, scrieRand, pauzaDupaEsecuri, calendar, liniste, codProiect, lacat, costInLacat, scadente, noteazaBataia,
-  incepe, incheie, reia, stari, notaInStare, LIMITA_ATINSA, LIMITA_SPUSA, REZULTATE,
+  incepe, incheie, reia, stari, scoateRularileDinStare, cazute, LIMITA_ATINSA, LIMITA_SPUSA, REZULTATE,
 };
