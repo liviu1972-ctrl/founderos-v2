@@ -448,6 +448,12 @@ function scadente(locCeas, { acum = new Date(), sesiune = null, env = process.en
       if (s.esuataAzi) { amanate.push({ ...y, motiv: r.fel === 'email' ? 'a eșuat în ultima oră; reîncerc mai târziu' : 'a eșuat azi; reîncerc mâine' }); continue; }
       if (s.asteaptaAzi >= polX.reincercari_pe_zi) { amanate.push({ ...y, motiv: `oprit azi de ${s.asteaptaAzi} ori de limita abonamentului; reîncerc mâine` }); continue; }
       if (r.stare === 'proba') { proba.push(y); continue; }
+      // Somnul fără nimic nou (D §6, scenariul 9): programul întreabă, fără model, dacă e ceva de așezat. Fără nimic,
+      // rândul „sarita · nimic nou” închide locul zilei, iar bătaia rămâne goală: frâna o oprește, 0 tokeni.
+      if (r.activitate && r.activitate.prin === 'somn') {
+        const d = require('./somn-ritm').deLucru(x, { azi: cheieZi(acum) });
+        if (!d.are) { scrieRand(x, { inceput: acum.toISOString(), id: r.id, rezultat: 'sarita', rezumat: d.motiv }); continue; }
+      }
       aici.push(y);
     }
     const st = stafeta(x, { om, acum, pol: polX, lista: toateR });
@@ -573,7 +579,8 @@ function incepe(loc, id, { acum = new Date(), program, oricum = false, proba = f
   // Lacătul ține și textul rulării, uneltele și modelul ei: `ceas.js agent` le dă rolului exact cum le-a făcut
   // programul. Modelul (13): al procesului, altfel `model` din loc.yaml; fără niciunul, cel implicit al contului.
   const m = x.model || (typeof dateLoc(loc).model === 'string' && dateLoc(loc).model.trim()) || null;
-  Object.assign(l, { unelte: a.unelte, ...(m ? { model: m } : {}), text: textRulare(x, a, l, program, loc) });
+  // `prin: somn` (D §6): activitatea o face programul somnului, nu agentul cu unelte; `ceas.js agent` îl pornește pe el.
+  Object.assign(l, { unelte: a.unelte, ...(m ? { model: m } : {}), ...(a.prin ? { prin: a.prin } : {}), text: textRulare(x, a, l, program, loc) });
   fs.writeFileSync(caleLacat(loc), `${JSON.stringify(l, null, 2)}\n`);
   return l;
 }

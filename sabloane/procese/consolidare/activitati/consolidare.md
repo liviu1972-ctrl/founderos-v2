@@ -1,36 +1,30 @@
 ---
 id: consolidare
-titlu: "Consolidarea memoriei"
+titlu: "Somnul agenților"
 rol: {{rol}}
 fel_de_lucru: autonom
-intrare: "ce s-a scris în memoria locului de la ultima consolidare"
-rezultat: "notele noi puse unde privesc, starea scurtată și nota consolidării"
-unelte_permise: [citire-fisiere, scriere-fisiere]
+prin: somn                        # o face programul somnului, cu modelul chemat ca funcție, fără unelte
+intrare: "conversațiile de după somnul trecut și notele zilei din caietele agenților"
+rezultat: "ce s-a aflat, așezat în memoria agenților, și nota somnului"
 citeste_din_afara: false
 ---
 
 ## Pași
 
-1. Află ce e nou de la ultima consolidare
-2. Citește ce s-a strâns, conversațiile întâi
-3. Scrie fiecare lucru nou într-un singur loc, cu data, sursa și proveniența
-4. Leagă notele și deciziile noi de cele pe care le înlocuiesc
-5. Rescrie `memorie/stare.md`, fără să pierzi firele active
-6. Scrie nota consolidării
-7. Rulează verificarea până e curată
-8. Strânge caietele trecute de margine
-9. Spune ce ai mutat, ce note ai scris și cât are starea
+1. Ia conversațiile de după somnul trecut
+2. Află din ele, cu modelul, ce s-a aflat
+3. Verifică fiecare lucru aflat și pune-l la locul lui
+4. Strânge temele care au trecut de pagină
+5. Scrie nota somnului și mută semnul
 
 ## Procedura
 
-Activitatea strânge ce s-a învățat de la ultima consolidare, îl pune unde privește și scurtează `memorie/stare.md`. Se lucrează autonom, fără om de față: nu trimiți nimic în afară și nu ceri confirmări. Ce nu e clar rămâne task pentru titularul rolului.
+Activitatea nu o face un agent cu unelte, ci programul somnului (`prin: somn`). Ceasul îl pornește noaptea, între 1 și 5; dacă atunci calculatorul e închis, la prima bătaie liniștită din aceeași zi. Nimeni nu e de față și nimic nu pleacă în afară.
 
-1. Rulează `node "<program>/consolidare.js" ce-e-nou` (calea programului e în contextul sesiunii). Primești data ultimei consolidări și fișierele de memorie schimbate de atunci.
-2. Citește-le, conversațiile întâi. Caută ce s-a hotărât, ce a corectat omul și ce s-a aflat verificând în surse. Ce e deja scris undeva nu se mai scrie.
-3. Fiecare lucru nou îl scrii într-un singur loc, după ce privește: regula locului, pentru toți, în `reguli.md` (doar ce omul a spus ca regulă); meseria, în caietul rolului; ce e propriu unui proces sau unui proiect, în `standard.md` al lui (`operational/procese/<proces>/`, `crestere/proiecte/<proiect>/`); restul, în `cunoastere/`. Fiecare notă are pe un rând data, sursa (calea conversației sau a documentului) și proveniența: spus de om, verificat în sursă sau dedus de model. Reperele notelor vechi nu se șterg. Modelul (procese, activități, proiecte, fișe) nu-l schimbi: ce ar trebui schimbat scrii ca observație, cu `node "<program>/jurnal.js" adauga`.
-4. Când o notă nouă înlocuiește una veche, o rescrii pe cea veche și adaugi la sfârșitul rândului „înlocuiește: <ce scria înainte, pe scurt>”. O hotărâre nouă merge și în `memorie/decizii/`, ca istorie; dacă înlocuiește o decizie veche, scrii în frontmatter-ul celei vechi `inlocuita_de: <fișierul celei noi>`.
-5. Rescrie `memorie/stare.md`, cel mult 3.000 de caractere. Sub „## Fire active” rămâne fiecare fir care încă e în lucru, pe un rând, cu legătura lui și cu același început îngroșat (`**…**`). Un fir încheiat pleacă în nota consolidării. „Decizii în așteptare” rămân toate. În frontmatter pui `consolidat: <data de azi>`.
-6. Scrie `memorie/sesiuni/<data de azi>-consolidare.md`: firele scoase din stare, fiecare cu începutul lui îngroșat și de ce a ieșit (încheiat, mutat într-un task sau într-un proiect), notele noi și ce au înlocuit.
-7. Rulează `node "<program>/consolidare.js" verifica`. Dacă arată legături rupte, le repari. Dacă arată fire pierdute, le pui la loc în stare sau, dacă s-au încheiat, în nota consolidării, și rulezi din nou. Taskul se încheie doar când verificarea e curată.
-8. Un caiet despre care `rol.js <id>` spune că a trecut de margine îl strângi: unești dublurile, păstrezi reperele fiecărei note, iar ce scoți muți în `roluri/<id>/caiet/istoric/`.
-9. Spune în câteva rânduri ce ai mutat, ce note ai scris și câte caractere are acum starea.
+1. Programul ia conversațiile de după semnul somnului trecut, cele mai vechi întâi, în loturi; un lot ține conversațiile unui singur agent. Dacă nu e nimic nou și nicio parte a caietelor nu a trecut de margine, se oprește aici: modelul nu pornește.
+2. Pentru fiecare lot, modelul primește textul conversațiilor și notele pe care le are deja agentul și spune ce s-a aflat: o preferință a omului, ceva despre om, meserie, un semn într-o carte, ceva rămas de rezolvat, ce ține de un proces al locului. Modelul nu are unelte și nu scrie nimic.
+3. Programul verifică fiecare lucru: „spus de om” rămâne doar dacă vorbele omului se găsesc în mesajele lui; ce vine dintr-un email sau dintr-un document citit poate fi un fapt, niciodată o purtare. Apoi îl pune la locul lui: adaugă o notă, o întărește, o înlocuiește, o urcă „pe de rost” sau o coboară când o parte e plină.
+4. O temă a caietului care a trecut de pagină se strânge: notele asemănătoare devin una, iar cazurile merg în istoric.
+5. Tot ce s-a mișcat se scrie în nota somnului, `memorie/somn/<data>.md`, cu discuția și vorbele omului; de acolo se face „Ce am învățat ieri”. Semnul se mută doar după ce lotul s-a așezat. Un lot neterminat (limita abonamentului, timpul rulării) se desface întreg și se reia la somnul următor.
+
+Somnul nu scrie în `fisa.md`, în `reguli.md` și în `standard.md`: regulile le schimbă oamenii. Starea locului (`memorie/stare.md`) doar o verifică, nu o rescrie.

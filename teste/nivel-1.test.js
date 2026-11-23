@@ -321,7 +321,8 @@ test('S54: omul rămâne la nivelul 1: după trei luni, Pagina omului n-are nici
   assert.ok(!s.elemente.some((e) => ['strategie', 'proiect', 'observatie'].includes(e.tip) || (e.tip === 'rol' && !/^personal-/.test(e.id))));
   // fiecare placă are ce arăta: taskurile de azi, rezultatul asistentei, agenda zilei
   assert.strictEqual(a.locuri[0].randuri.length, 3);
-  assert.deepStrictEqual(auto[0].campuri.ultimulRezultat.agenda, [{ ora: '09:00', titlu: 'Ședința de dimineață' }]);
+  // somnul agenților (`consolidare`, grup founderos) e și el în locul personal, dar nu are placă pe pagină
+  assert.deepStrictEqual(auto.find((p) => p.campuri.grup !== 'founderos').campuri.ultimulRezultat.agenda, [{ ora: '09:00', titlu: 'Ședința de dimineață' }]);
 });
 
 test('S57: „Activitatea mea” adunată: un task personal și o observație din organizație, cu „<organizația> · din Jurnal” și trecerea acolo', async () => {

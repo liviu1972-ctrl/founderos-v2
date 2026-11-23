@@ -14,9 +14,9 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 const { locNou, aplicaSablon } = require('./loc-nou');
 const { migreaza, listaProiecte } = require('./nucleu/migrare');
-const { cale, dateLoc, felulLocului, membri } = require('./nucleu/structura');
+const { dateLoc, felulLocului, membri } = require('./nucleu/structura');
 const { genereaza } = require('./adaptoare/claude/genereaza');
-const { rolulCunoasterii, instaleazaConsolidarea } = require('./nucleu/memorie');
+const consolidare = require('./nucleu/consolidare');
 
 const FARA_VALOARE = ['trecere', 'lista-proiecte'];
 
@@ -76,9 +76,9 @@ function main() {
   }
   const r = migreaza({ sursa, loc, repetitie: !a.trecere, titular: a.om, roluri: a.roluri !== undefined ? lista(a.roluri) : null, pregatite: lista(a.pregatite),
     proiecte: a.proiecte !== undefined ? lista(a.proiecte) : null });
-  // Consolidarea memoriei (§9) e procesul rolului care ține cunoașterea; un loc fără un asemenea rol rămâne fără ea.
-  const rolC = rolulCunoasterii(loc, felulLocului(loc));
-  if (rolC && !fs.existsSync(path.join(loc, cale.proces('consolidare')))) instaleazaConsolidarea(loc, rolC);
+  // Somnul agenților (procesul `consolidare`): la agentul Yobi, la rolul care ține cunoașterea sau la primul agent pornit;
+  // un loc fără niciun agent pornit îl primește când pornește primul (docs/memoria-agentilor.md §6).
+  consolidare.punePeLoc(loc);
   genereaza(loc);
   const git = (...x) => execFileSync('git', x, { cwd: loc, stdio: 'pipe' }).toString();
   git('add', '-A');

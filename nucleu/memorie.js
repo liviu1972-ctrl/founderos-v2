@@ -9,7 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { frontmatter, parseaza } = require('./yaml');
-const { cale, dateLoc } = require('./structura');
+const { cale } = require('./structura');
 
 const fara = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -339,29 +339,6 @@ function deLaConsolidare(loc, azi = new Date()) {
   return { de, fisiere: ramase.sort() };
 }
 
-// Consolidarea e un proces al programului (§9): declanșator pe timp, săptămânal, noaptea, cu o singură activitate
-// autonomă, a rolului care ține cunoașterea. Șablonul lui stă în program; instalarea îl pune în locul lui din
-// Sistemul Operațional, cu rolul și gazda completate. Îl pornește ceasul.
-const PROCES = path.join(__dirname, '..', 'sabloane', 'procese', 'consolidare');
+// Așezarea procesului de consolidare (somnul agenților) într-un loc e în `nucleu/consolidare.js`.
 
-function instaleazaConsolidarea(loc, rol) {
-  if (!rol || !fs.existsSync(path.join(loc, cale.fisa(rol)))) throw new Error(`Rolul „${rol}” nu are fișă în ${loc}.`);
-  // Gazda (contul și calculatorul pe care rulează): pentru un rol personal, omul lui; altfel organizația,
-  // adică administratorul agenților.
-  const gazda = /^personal-/.test(rol) ? String(dateLoc(loc).admin_agenti || 'organizatie') : 'organizatie';
-  const pune = (sursa, rel) => {
-    const text = fs.readFileSync(path.join(PROCES, sursa), 'utf8').replace(/\{\{(\w+)\}\}/g, (m, k) => ({ rol, gazda }[k] || m));
-    fs.mkdirSync(path.dirname(path.join(loc, rel)), { recursive: true });
-    fs.writeFileSync(path.join(loc, rel), text);
-    return rel;
-  };
-  return { proces: pune('proces.md', cale.proces('consolidare')), activitate: pune('activitati/consolidare.md', cale.activitate('consolidare', 'consolidare')) };
-}
-
-// Rolul care ține cunoașterea: într-o organizație, cel cu id-ul `knowledge` sau `cunoastere`; în locul personal, asistentul.
-function rolulCunoasterii(loc, fel) {
-  const ids = fel === 'personal' ? ['personal-asistent'] : ['knowledge', 'cunoastere'];
-  return ids.find((id) => fs.existsSync(path.join(loc, cale.fisa(id)))) || null;
-}
-
-module.exports = { instaleazaConsolidarea, rolulCunoasterii, fara, radacina, termeni, cauta, sertare, preferinte, fireActive, verificaStare, ultimaConsolidare, deLaConsolidare };
+module.exports = { fara, radacina, termeni, cauta, sertare, preferinte, fireActive, verificaStare, ultimaConsolidare, deLaConsolidare };

@@ -40,6 +40,8 @@ function main() {
   try {
     r = instaleazaRol({ pachet: dir, sursa: pachet, loc, titular: a.titular, personaj: a.personaj, voce: a.voce, pornit: !!a.pornit, aducereLaZi: a.fara ? false : a.cu ? true : null });
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  // un rol pornit de la instalare poate fi primul agent al organizației: atunci primește somnul agenților
+  const somn = require('./nucleu/consolidare').punePeLoc(loc);
   genereaza(loc);
   if (fs.existsSync(path.join(loc, '.git'))) {
     const git = (...x) => execFileSync('git', x, { cwd: loc, stdio: 'pipe' }).toString();
@@ -48,6 +50,8 @@ function main() {
   }
   console.log(r.dinVersiunea ? `Rolul „${r.id}” adus la zi: ${r.dinVersiunea} → ${r.versiune}` : `Rolul „${r.id}” instalat, versiunea ${r.versiune}`);
   console.log(`  fișiere noi: ${r.noi.length}; aduse la zi: ${r.aduseLaZi.length}; scoase: ${r.scoase.length}`);
+  const randSomn = require('./nucleu/consolidare').rand(loc, somn);
+  if (randSomn) console.log(`  ${randSomn}`);
   if (r.pastrate.length) console.log(`  schimbate de loc și lăsate neatinse: ${r.pastrate.length}\n${r.pastrate.map((x) => `    ${x}`).join('\n')}`);
 }
 

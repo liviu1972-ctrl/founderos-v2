@@ -6,7 +6,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { radacina, termeni, cauta, sertare, preferinte,fireActive, verificaStare, deLaConsolidare, instaleazaConsolidarea, rolulCunoasterii } = require('../nucleu/memorie');
+const { radacina, termeni, cauta, sertare, preferinte,fireActive, verificaStare, deLaConsolidare } = require('../nucleu/memorie');
 
 const RADACINA = path.join(__dirname, '..');
 
@@ -281,64 +281,7 @@ test('deLaConsolidare, pe structura metodologiei: notele sesiunilor, observații
   ]);
 });
 
-test('instaleazaConsolidarea: procesul de consolidare, cu activitatea lui autonomă; rolul și gazda, completate după fel', () => {
-  const { frontmatter } = require('../nucleu/yaml');
-  const org = loc({ 'loc.yaml': 'fel: organizatie\nadmin_agenti: liviu\n', 'roluri/knowledge/fisa.md': '---\nid: knowledge\n---\n' });
-  assert.strictEqual(rolulCunoasterii(org, 'organizatie'), 'knowledge');
-  assert.deepStrictEqual(instaleazaConsolidarea(org, 'knowledge'), { proces: 'operational/procese/consolidare/proces.md', activitate: 'operational/procese/consolidare/activitati/consolidare.md' });
-  const proces = frontmatter(fs.readFileSync(path.join(org, 'operational/procese/consolidare/proces.md'), 'utf8')).date;
-  assert.deepStrictEqual(proces, { id: 'consolidare', titlu: 'Consolidarea memoriei', grup: 'founderos', stare: 'activ', rezultat: proces.rezultat,
-    declansator: { fel: 'timp', cadenta: 'saptamanal', fereastra: 'noaptea' }, gazda: 'organizatie', activitati: ['consolidare'] });
-  const act = frontmatter(fs.readFileSync(path.join(org, 'operational/procese/consolidare/activitati/consolidare.md'), 'utf8'));
-  assert.deepStrictEqual([act.date.id, act.date.rol, act.date.fel_de_lucru, act.date.unelte_permise, act.date.citeste_din_afara], ['consolidare', 'knowledge', 'autonom', ['citire-fisiere', 'scriere-fisiere'], false]);
-  assert.match(act.corp, /## Pași\n\n1\. [^\n]+\n(\d\. [^\n]+\n){8}\n## Procedura\n/, 'nouă pași, apoi procedura');
-  assert.match(act.corp, /consolidare\.js" ce-e-nou[\s\S]*`memorie\/sesiuni\/<data de azi>-consolidare\.md`[\s\S]*consolidare\.js" verifica/);
-  assert.doesNotMatch(`${JSON.stringify(proces)}${act.corp}`, /\{\{|memorie\/jurnal|rutin/i);
-  for (const f of ['rutine', 'roluri/knowledge/proceduri']) assert.ok(!fs.existsSync(path.join(org, f)), `nu mai are ce căuta: ${f}`);
-
-  const personal = loc({ 'loc.yaml': 'fel: personal\nadmin_agenti: liviu\n', 'roluri/personal-asistent/fisa.md': '---\nid: personal-asistent\n---\n' });
-  assert.strictEqual(rolulCunoasterii(personal, 'personal'), 'personal-asistent');
-  instaleazaConsolidarea(personal, 'personal-asistent');
-  assert.match(fs.readFileSync(path.join(personal, 'operational/procese/consolidare/proces.md'), 'utf8'), /^gazda: liviu$/m, 'pentru un rol personal, gazda e omul lui');
-  assert.match(fs.readFileSync(path.join(personal, 'operational/procese/consolidare/activitati/consolidare.md'), 'utf8'), /^rol: personal-asistent$/m);
-  assert.strictEqual(rolulCunoasterii(loc({}), 'organizatie'), null);
-  assert.throws(() => instaleazaConsolidarea(org, 'nu-exista'), /nu are fișă/);
-});
-
-test('procesul de consolidare instalat e citit de model: declanșator pe timp, o activitate autonomă a rolului', () => {
-  const model = require('../nucleu/model');
-  const org = loc({ 'loc.yaml': 'fel: organizatie\nadmin_agenti: liviu\n', 'roluri/knowledge/fisa.md': '---\nid: knowledge\ntitular: liviu\n---\n',
-    'operational/macroprocese/administrativ-legal.md': '---\nid: administrativ-legal\ntitlu: "Administrativ–Legal"\n---\n' });
-  execFileSync('node', [path.join(RADACINA, 'consolidare.js'), 'instaleaza', '--rol', 'knowledge', '--loc', org], { stdio: 'pipe' });
-  const p = model.proces(org, 'consolidare');
-  assert.deepStrictEqual([p.grup, p.macroproces, p.stare, p.declansator.fel, p.declansator.cadenta, p.declansator.fereastra, p.gazda, p.activitati], ['founderos', null, 'activ', 'timp', 'saptamanal', 'noaptea', 'organizatie', ['consolidare']]);
-  const [a] = model.activitati(org, 'consolidare');
-  assert.deepStrictEqual([a.id, a.rol, a.felDeLucru, a.unelte, a.citesteDinAfara, a.pasi.length], ['consolidare', 'knowledge', 'autonom', ['citire-fisiere', 'scriere-fisiere'], false, 9]);
-  assert.match(a.procedura, /Taskul se încheie doar când verificarea e curată\./);
-  assert.deepStrictEqual(model.verifica(org), [], 'modelul nu are nimic de reproșat procesului instalat');
-});
-
-test('S8, comanda: verifica pornește de la starea din ultimul commit și se oprește la un fir pierdut', () => {
-  const d = loc({ 'memorie/stare.md': STARE });
-  git(d, 'init', '-q');
-  git(d, 'add', '-A');
-  git(d, 'commit', '-q', '-m', 'stare');
-  fs.writeFileSync(path.join(d, 'memorie/stare.md'), '---\nconsolidat: 2026-11-10\n---\n\n## Fire active\n- **Taskurile cu Mădălina**: blaturi.\n- **Închiderea lunii**: Recurente.\n');
-  const cmd = (...a) => { try { return { cod: 0, out: execFileSync('node', [path.join(RADACINA, 'consolidare.js'), ...a, '--loc', d], { stdio: 'pipe' }).toString() }; } catch (e) { return { cod: e.status, out: e.stdout.toString() }; } };
-  let r = cmd('verifica');
-  assert.strictEqual(r.cod, 2);
-  assert.deepStrictEqual(JSON.parse(r.out).pierdute, ["Revizia lui O'Brien la început de"]);
-  fs.mkdirSync(path.join(d, 'memorie/sesiuni'), { recursive: true });
-  fs.writeFileSync(path.join(d, 'memorie/sesiuni/2026-11-10-consolidare.md'), "- Revizia lui O'Brien la început de noiembrie: făcută pe 3 nov.\n");
-  r = cmd('verifica');
-  assert.strictEqual(r.cod, 0);
-  assert.strictEqual(JSON.parse(r.out).consolidat, '2026-11-10');
-  // o legătură ruptă în ce a scris consolidarea o oprește
-  fs.appendFileSync(path.join(d, 'memorie/sesiuni/2026-11-10-consolidare.md'), '- [livrabilul](../../crestere/proiecte/crm/livrabile/nu-exista.md)\n');
-  r = cmd('verifica');
-  assert.strictEqual(r.cod, 2);
-  assert.deepStrictEqual(JSON.parse(r.out).legaturiRupte, ['memorie/sesiuni/2026-11-10-consolidare.md → ../../crestere/proiecte/crm/livrabile/nu-exista.md']);
-});
+// Instalarea și cadența consolidării, cu comanda `consolidare.js`, sunt în `teste/consolidare.test.js`.
 
 // Lista procedurilor și a instruirilor unui proiect, pe care o spunea `rol.js --proiect`, a plecat odată cu ierarhia
 // veche: locul ei l-a luat lista activităților rolului, la `--proces` (testul de mai sus). Rămâne trimiterea rolului

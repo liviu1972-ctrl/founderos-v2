@@ -81,6 +81,9 @@ function locNou({ cale, nume, fel = 'organizatie', om, numeOm, asistent, voce })
     const voceCurata = curat(String(voce || '').replace(/\\/g, ' ')).slice(0, 300) || VOCE_IMPLICITA;
     copiaza(SABLON_OM, loc, { asistent: curat(asistent || 'Asistentul'), nume_om: curat(numeOm || om), voce: voceCurata });
   }
+  // Somnul agenților (procesul `consolidare`, docs/memoria-agentilor.md §6): în locul personal, la asistent; o
+  // organizație nouă n-are încă agent pornit, deci îl primește când pornește primul.
+  require('./nucleu/consolidare').punePeLoc(loc);
   genereaza(loc);
   const refuz = fel === 'personal' ? refuzPersonal(loc) : null;
   if (refuz) console.warn(refuz);

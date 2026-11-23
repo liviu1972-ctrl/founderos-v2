@@ -7,7 +7,8 @@
 //
 //   scadente [--sesiune <id>]                 ce are de rulat ceasul acum (gol: nimic, cu motivul)
 //   incepe <rulare> [--oricum] [--proba]      lacătul, cazul și taskul rulării, cu pașii activității
-//   agent <rulare>                            pornește rolul în folderul locului, fără om, doar cu uneltele activității
+//   agent <rulare>                            pornește rolul în folderul locului, fără om, doar cu uneltele activității;
+//                                             la o activitate `prin: somn`, programul somnului, cu modelul ca funcție
 //   incheie <rulare> --rezultat reusita|esuata|sarita|blocata|asteapta --rezumat "…"
 //   reia <loc>/<proces>                       reia un proces pus pe pauză după două eșecuri
 //   stare | verifica                          procesele cu declanșator automat ale fiecărui loc: ultima rulare, următorul loc; problemele modelului
@@ -51,12 +52,10 @@ function tinta(oricare, ref) {
   return { loc, id: m[2], task: m[3] || null };
 }
 
-// Claude Code: FOUNDEROS_CLAUDE, apoi instalările cunoscute, apoi PATH.
-function gasesteClaude() {
-  const c = [process.env.FOUNDEROS_CLAUDE, path.join(os.homedir(), '.local', 'bin', 'claude.exe'), path.join(os.homedir(), '.local', 'bin', 'claude'),
-    path.join(process.env.APPDATA || '', 'npm', 'claude.cmd')].filter(Boolean);
-  return c.find((x) => fs.existsSync(x)) || 'claude';
-}
+// Claude Code (FOUNDEROS_CLAUDE, apoi instalările cunoscute, apoi PATH) și mediul curat: aceleași pentru rol și pentru
+// modelul somnului, din adaptor.
+const modelSomn = require('./adaptoare/claude/model');
+const { gasesteClaude, mediuCurat } = modelSomn;
 
 // Mesajul către om (22 nov., §11): rulările asistentului personal, în locul personal, au și `anunta.js` și trimiterea pe
 // email păzită (doar către adresele omului). `destinatari.js` nu e al niciunei rulări: lista o schimbă omul, de față.
@@ -92,7 +91,6 @@ function agentulRolului(loc, rol) {
   if (!unde.some((f) => fs.existsSync(f))) throw new Error(`rolul „${rol}” nu are agent în ${path.basename(loc)} (fișa lipsește, e pregătit sau are agent: false)`);
 }
 
-const mediuCurat = () => Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLAUDE|ANTHROPIC)/.test(k)));
 // Semnele ceasului pentru paza trimiterilor (§11): FOUNDEROS_EMAIL_PERMIS și FOUNDEROS_WHATSAPP_PERMIS, doar unei
 // activități cu `trimite-email`, respectiv `trimite-whatsapp`, în `unelte_permise`. Fără ele, într-o rulare fără om
 // pleacă doar emailul către omul însuși (lista destinatarilor nu lărgește nimic aici).
@@ -107,9 +105,51 @@ function mediuRulare(l, baza = mediuCurat()) {
 }
 const aRularii = (l, t) => !!l && l.id === t.id && (t.task ? l.stafeta === true && l.task === t.task : !l.stafeta);
 
+// Rezumatul unei rulări a somnului, pe un rând, și rezultatul ei pentru `incheie`.
+function rezumatSomn(r, cheama) {
+  const n = (k, s) => (r[k] ? `${r[k]} ${s}` : null);
+  const miscari = [n('adaugate', 'adăugate'), n('intarite', 'întărite'), n('inlocuite', 'înlocuite'), n('urcate', 'urcate'), n('coborate', 'coborâte'),
+    n('retrase', 'retrase'), n('contopite', 'contopite'), n('respinse', 'respinse')].filter(Boolean).join(', ') || 'nicio notă nouă';
+  const loturi = `${r.loturi.asezate} ${r.loturi.asezate === 1 ? 'lot așezat' : 'loturi așezate'}${r.loturi.ramase ? `, ${r.loturi.ramase} pentru somnul următor` : ''}`;
+  if (r.nimic) return { rezultat: 'sarita', rezumat: 'nimic nou' };
+  if (!r.eroare) return { rezultat: 'reusita', rezumat: `Somnul: ${loturi}; ${miscari}; nota în ${r.nota}` };
+  if (cheama.oprit === 'limita') return { rezultat: 'asteapta', rezumat: `Somnul s-a oprit la limita abonamentului: ${loturi}; lotul început s-a desfăcut, iar semnul a rămas pe loc` };
+  if (cheama.oprit === 'timp') return { rezultat: 'reusita', rezumat: `Somnul: ${loturi}; timpul rulării s-a terminat, restul trece la somnul următor; ${miscari}` };
+  return { rezultat: 'esuata', rezumat: `Somnul a căzut: ${r.eroare}` };
+}
+
+// `prin: somn` (D §6): rularea o face programul somnului, cu modelul chemat ca funcție, fără unelte; nu pornește niciun
+// agent. Pașii taskului se bifează când somnul a mers; costul apelurilor intră în lacăt, ca la un rol.
+async function somnul(t, l, { pana = Date.now() + 8 * 60 * 1000 } = {}) {
+  const somn = require('./nucleu/somn');
+  const cheama = modelSomn.pentruSomn(t.loc, { pana });
+  let r;
+  try {
+    r = await somn.ruleaza(t.loc, { cheama, personal: locPersonal(t.loc) });
+  } catch (e) {
+    r = { nimic: false, eroare: e.message, loturi: { asezate: 0, ramase: 0, cazute: 0 } };
+  }
+  const cost = cheama.cost();
+  if (cheama.apeluri.length) R.costInLacat(t.loc, cost);
+  const { rezultat, rezumat } = rezumatSomn(r, cheama);
+  if (['reusita', 'sarita'].includes(rezultat)) {
+    const taskuri = require('./nucleu/taskuri');
+    try {
+      for (const p of taskuri.gaseste(t.loc, l.task).pasi.filter((x) => !x.gata)) {
+        taskuri.bifeaza(t.loc, l.task, { versiune: taskuri.gaseste(t.loc, l.task).versiune, pas: p.id }, { de: `rol:${l.rol}` });
+      }
+    } catch { /* pașii nebifați nu opresc rularea: o încheie ceasul */ }
+  }
+  const modele = [...new Set(cheama.apeluri.flatMap((a) => a.modele || [a.model]))];
+  const apeluri = cheama.apeluri.map((a) => `${a.fel} (${a.model}${a.ms ? `, ${Math.round(a.ms / 1000)} s` : ''}${Number.isFinite(a.cost) ? `, ${a.cost.toFixed(3)} $` : ''}${a.eroare ? `, ${a.eroare}` : ''})`);
+  const text = `${apeluri.length ? `Apelurile modelului: ${apeluri.join('; ')}.` : 'Modelul nu a fost chemat.'}\nRezultat: ${rezultat} — ${rezumat}`;
+  return { rol: l.rol, text, limita: rezultat === 'asteapta', refuzate: [], cost, modele, sesiune: null, prin: 'somn', rezultat, rezumat, somn: r, apeluri: cheama.apeluri };
+}
+
 function agent(t) {
   const l = R.lacat(t.loc);
   if (!aRularii(l, t)) throw new Error(`nu rulează „${t.task ? `${t.id}#${t.task}` : t.id}” acum (întâi ceas.js incepe)`);
+  if (l.prin === 'somn') return somnul(t, l);
   agentulRolului(t.loc, l.rol);
   const p = spawnSync(gasesteClaude(), argumenteRol(t.loc, l), {
     cwd: t.loc, env: mediuRulare(l), encoding: 'utf8', timeout: 9 * 60 * 1000, windowsHide: true, maxBuffer: 32 * 1024 * 1024,
@@ -139,7 +179,7 @@ Pașii, în ordine:
    Dacă spune „Nimic de rulat”, te oprești într-un rând.
 2. Pentru fiecare rulare din listă (scrisă <loc>/<proces> sau <loc>/<proces>#<task>; o dai întocmai, între ghilimele), pe rând:
    a. ${R_} incepe "<rulare>"
-   b. ${R_} agent "<rulare>"   (pornește rolul în folderul locului; durează câteva minute, deci o rulezi cu timeout de 10 minute)
+   b. ${R_} agent "<rulare>"   (pornește rolul în folderul locului sau, la somn, programul somnului; durează câteva minute, deci o rulezi cu timeout de 10 minute)
    c. ${R_} incheie "<rulare>" --rezultat <reusita|esuata|sarita|blocata|asteapta> --rezumat "<rândul de rezumat al rolului>"
       Rezultatul e cel de pe ultimul rând al rolului („Rezultat: …”). Dacă agentul spune că a atins limita abonamentului, rezultatul e asteapta.
 Nu faci nimic din afara acestor pași; nu creezi, nu schimbi și nu pornești programări ale aplicației.`;
@@ -192,6 +232,9 @@ function main(argv) {
   if (cmd === 'agent') {
     const t = tinta(aici, ref);
     const r = agent(t);
+    if (r && typeof r.then === 'function') {
+      return r.then((x) => scrie(o, `Somnul (${path.basename(t.loc)}, programul, pentru ${x.rol}${x.modele.length ? `; ${x.modele.join(', ')}` : ''}${x.apeluri.length ? `; ${x.cost.toFixed(2)} $` : ''}):\n\n${x.text}`, x));
+    }
     return scrie(o, `Rolul ${r.rol} (${path.basename(t.loc)}${r.modele.length ? `, ${r.modele.join(", ")}` : ""}${Number.isFinite(r.cost) ? `, ${r.cost.toFixed(2)} $` : ""}) a răspuns${r.refuzate.length ? `; refuzate pe loc: ${r.refuzate.map((x) => `${x.unealta} ${x.intrare}`).join('; ')}` : ''}${r.limita ? '; a atins limita abonamentului: încheie cu asteapta' : ''}:\n\n${r.text}`, r);
   }
   if (cmd === 'incheie') {
@@ -226,7 +269,8 @@ function main(argv) {
 }
 
 if (require.main === module) {
-  try { main(process.argv.slice(2)); } catch (e) { console.error(e.message); process.exit(e.cod === 'ocupat' ? 3 : 1); }
+  const cade = (e) => { console.error(e.message); process.exit(e.cod === 'ocupat' ? 3 : 1); };
+  try { Promise.resolve(main(process.argv.slice(2))).catch(cade); } catch (e) { cade(e); }
 }
 
-module.exports = { MARCAJ, argumenteRol, mediuRulare, textProgramare, tinta, agentulRolului };
+module.exports = { MARCAJ, argumenteRol, mediuRulare, textProgramare, tinta, agentulRolului, rezumatSomn, somnul };
