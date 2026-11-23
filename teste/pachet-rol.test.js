@@ -304,6 +304,19 @@ test('scenariul 8 (aducerea la zi a rolului): articolul schimbat marchează doar
   assert.deepStrictEqual(instaleazaRol({ pachet, loc }).deReverificat, []);
 });
 
+test('memoria agenților, §8: treapta de memorie pusă de loc (`memorie: mare`) rămâne după aducerea la zi', () => {
+  const { pachet, loc } = pregateste();
+  instaleazaRol({ pachet, loc });
+  const caleFisa = path.join(loc, 'roluri/ssm-su/fisa.md');
+  fs.writeFileSync(caleFisa, require('../nucleu/pachet-rol').puneCheie(fs.readFileSync(caleFisa, 'utf8'), 'memorie', 'mare'));
+  scrie(pachet, { 'pachet.yaml': 'id: ssm-su\nversiune: 1.1.0\n', 'rol/fisa.md': fisa('Mandatul, versiunea 2.') });
+  const r = instaleazaRol({ pachet, loc });
+  assert.ok(r.aduseLaZi.includes('roluri/ssm-su/fisa.md'), 'fișa e adusă la zi, nu păstrată');
+  const f = fs.readFileSync(caleFisa, 'utf8');
+  assert.match(f, /^memorie: mare$/m);
+  assert.match(f, /Mandatul, versiunea 2\./);
+});
+
 test('pachetul 22, §7: un rol fără agent n-are personaj și voce; instalarea cu --personaj se refuză', () => {
   const { pachet, loc } = pregateste();
   scrie(pachet, { 'rol/fisa.md': '---\nid: ssm-su\nagent: false\nfunctie: "Securitatea muncii"\n---\n\n# SSM\n' });
