@@ -297,17 +297,20 @@ test('hook-ul de pornire: rândul cu adresa în context; nu pornește pe ceas, l
   const { interfataLaPornire } = require('../adaptoare/claude/hook');
   const chemari = [];
   const asigura = (r) => async (loc) => { chemari.push(loc); return r; };
-  const mut = { deschisa: async () => false };
-  const pornita = await interfataLaPornire('L', {}, { env: {}, ...mut, asigura: asigura({ stare: 'pornita', port: 3231, url: 'http://127.0.0.1:3231/', raspunde: false }) });
-  assert.match(pornita, /^founderOS: aplicația founderOS a acestui loc merge la http:\/\/127\.0\.0\.1:3231\/ \(pornită acum\); la primul tău răspuns, dacă ai unealta de browser a aplicației Claude .*o deschizi acolo.*; adresa i-o dai omului când o cere\.\n$/);
+  // browserul, injectat: testele nu deschid nimic
+  const deschise = [];
+  const mut = { deschide: async (u) => { deschise.push(u); }, deschisa: async () => false };
+  assert.strictEqual(await interfataLaPornire('L', {}, { env: {}, ...mut, asigura: asigura({ stare: 'pornita', port: 3231, url: 'http://127.0.0.1:3231/', raspunde: false }) }),
+    'founderOS: aplicația founderOS a acestui loc merge la http://127.0.0.1:3231/ (pornită acum); i-o dai omului când o cere.\n');
   assert.match(await interfataLaPornire('L', {}, { env: {}, ...mut, asigura: asigura({ stare: 'mergea', port: 3230, url: 'http://127.0.0.1:3230/' }) }), /merge la http:\/\/127\.0\.0\.1:3230\/ \(mergea deja\)/);
   assert.match(await interfataLaPornire('L', {}, { env: {}, ...mut, asigura: asigura({ stare: 'fara-port', motiv: 'porturile 3230–3239 sunt ocupate' }) }), /n-a pornit \(porturile 3230–3239 sunt ocupate\)/);
   assert.strictEqual(await interfataLaPornire('L', {}, { env: {}, ...mut, asigura: asigura({ stare: 'eroare', motiv: 'x' }) }), '');
   assert.strictEqual(chemari.length, 4);
-  // pagina lângă chat (23 nov.): agentul o deschide în panoul aplicației; nu când omul o are deja deschisă
-  assert.match(await interfataLaPornire('L', {}, { env: {}, deschisa: async () => true, asigura: asigura({ stare: 'mergea', port: 3230, url: 'http://127.0.0.1:3230/' }) }), /omul o are deja deschisă: nu o mai deschizi/);
-  assert.match(await interfataLaPornire('L', {}, { env: {}, deschisa: async () => { throw new Error('nu răspunde'); }, asigura: asigura({ stare: 'mergea', port: 3230, url: 'http://127.0.0.1:3230/' }) }), /o deschizi acolo/);
-  assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '..', 'adaptoare', 'claude', 'hook.js'), 'utf8'), /deschideBrowser/, 'browserul calculatorului nu se deschide din hook');
+  // browserul (23 nov.): la pornire și când omul n-are fila deschisă; nu când o are; nu când aplicația n-a pornit
+  assert.deepStrictEqual(deschise, ['http://127.0.0.1:3231/', 'http://127.0.0.1:3230/']);
+  await interfataLaPornire('L', {}, { env: {}, ...mut, deschisa: async () => true, asigura: asigura({ stare: 'mergea', port: 3230, url: 'http://127.0.0.1:3230/' }) });
+  assert.strictEqual(deschise.length, 2, 'cu fila deschisă, nu se mai deschide una');
+  assert.match(await interfataLaPornire('L', {}, { env: {}, ...mut, deschide: () => { throw new Error('fără browser'); }, asigura: asigura({ stare: 'pornita', port: 3231, url: 'http://127.0.0.1:3231/' }) }), /pornită acum/);
   chemari.length = 4;
   const pornit = asigura({ stare: 'pornita', url: 'u' });
   for (const [intrare, env] of [[{}, { FOUNDEROS_CEAS: '1' }], [{ permission_mode: 'dontAsk' }, {}], [{}, { FOUNDEROS_SALVARE: 'apelant' }], [{}, { FOUNDEROS_FARA_INTERFATA: '1' }], [{}, { NODE_TEST_CONTEXT: 'child-v8' }]]) {
