@@ -986,3 +986,12 @@ test('motivul unei bătăi fără rulări numește amânările, nu „niciun pro
   assert.strictEqual(s.motiv, 'ce e scadent e amânat: yobi/raport (în afara ferestrei (noaptea, 0–6))');
   assert.deepStrictEqual(R.scadente(b.personal, { acum: new Date(2026, 10, 11, 23, 30) }).rulari, [], 'fără `ore`, regula din v1: nicio recuperare în aceeași zi');
 });
+
+test('ceas.js stare și verifica, în afara unui loc, spun că nu au găsit niciun loc (23 nov.)', () => {
+  const gol = fs.mkdtempSync(path.join(os.tmpdir(), 'fos-fara-loc-'));
+  for (const cmd of ['stare', 'verifica']) {
+    const iesire = execFileSync('node', [path.join(RADACINA, 'ceas.js'), cmd, '--loc', gol], { env: process.env }).toString();
+    assert.match(iesire, /^Niciun loc founderOS în .*--loc <cale>/);
+  }
+  assert.deepStrictEqual(JSON.parse(execFileSync('node', [path.join(RADACINA, 'ceas.js'), 'stare', '--json', '--loc', gol], { env: process.env }).toString()), []);
+});

@@ -209,6 +209,8 @@ function main(argv) {
   if (cmd === 'stare' || cmd === 'verifica') {
     const toate = R.locurile(aici).map((loc) => ({ loc: path.basename(loc), ...(cmd === 'stare' ? { procese: R.stari(loc) } : { probleme: R.verifica(loc) }) }));
     if (cmd === 'verifica' && toate.some((x) => x.probleme.length)) process.exitCode = 1;
+    // În afara unui loc nu tace (23 nov.: `stare` rulată din alt folder a lăsat doar promptul gol).
+    if (!toate.length) return scrie(o, `Niciun loc founderOS în ${aici}: rulează comanda din folderul unui loc sau cu --loc <cale> (de exemplu --loc C:\\founderos\\personal).`, toate);
     return scrie(o, toate.map((x) => `${x.loc}:\n${(x.procese || x.probleme).map((y) => `  ${typeof y === 'string' ? y : `${y.id}: ${y.ultima ? `${y.ultima.rezultat} la ${y.ultima.inceput}` : 'nerulat'}; următorul loc ${y.urmatorul || '—'}${y.pauza ? '; pe pauză' : ''}`}`).join('\n') || '  —'}`).join('\n'), toate);
   }
   if (cmd === 'ceas') {
