@@ -50,7 +50,7 @@ function locPachete() {
 const completeaza = (dir) => {
   for (const rel of ['pachet.yaml', 'rol/fisa.md']) fs.writeFileSync(path.join(dir, rel), fs.readFileSync(path.join(dir, rel), 'utf8').replace(/\[de completat:[^\]]*\]/g, 'completat'));
 };
-const carte = '---\ntitlu: "Metoda"\nfel: metoda\npentru: "cum se face"\nse_verifica: niciodata\n---\n\n# Metoda\n\n## Capitolul 1\n\nText.\n';
+const carte = '---\ntitlu: "Metoda"\nfel: metoda\nputere: sfatuieste\npentru: "cum se face"\nse_verifica: niciodata\n---\n\n# Metoda\n\n## Capitolul 1\n\nText.\n';
 
 test('nou: scheletul aduce ce e la toate și doar piesele spuse „da”; locurile goale rămân cu întrebarea lor', () => {
   const loc = locPachete();
@@ -80,7 +80,9 @@ test('verifica: un pachet completat trece, instalat cu tot cu procese și legăt
   // ce iese din structură: o carte urmărită la sursă fără piesa ei, calendar nedeclarat, marcaj retras,
   // activitate a altui rol, pași nenumerotați, secțiune cerută de convenții, o legătură ruptă, cuprinsul în pachet
   scrie(dir, {
-    'rol/biblioteca/legea.md': '---\ntitlu: "Legea"\nfel: lege\npentru: "x"\nsursa: https://exemplu.ro\nverificat_la: 2026-11-12\nse_verifica: lunar\namprenta: abc\n---\n\n# Legea\n',
+    'rol/biblioteca/legea.md': '---\ntitlu: "Legea"\nfel: lege\nputere: obliga\npentru: "x"\nsursa: https://exemplu.ro\nverificat_la: 2026-11-12\nse_verifica: lunar\namprenta: abc\n---\n\n# Legea\n',
+    'rol/biblioteca/fara-putere.md': '---\ntitlu: "Fără putere"\nfel: metoda\npentru: "x"\nse_verifica: niciodata\n---\n\n# Fără putere\n',
+    'rol/biblioteca/putere-straina.md': '---\ntitlu: "Putere străină"\nfel: metoda\nputere: porunceste\npentru: "x"\nse_verifica: niciodata\n---\n\n# Putere străină\n',
     'rol/biblioteca/cuprins.md': '# Cuprins\n',
     'rol/cunoastere/calendar.md': '# Calendarul\n',
     'rol/cunoastere/meserie.md': '# Meseria\n\nRegula X [SURSĂ].\n',
@@ -91,6 +93,9 @@ test('verifica: un pachet completat trece, instalat cu tot cu procese și legăt
   for (const asteptat of [
     /^rol\/biblioteca\/: cărți urmărite la sursă fără piesa texte-oficiale: legea\.md$/,
     /^rol\/biblioteca\/cuprins\.md: îl face locul/,
+    // puterea cărții (memoria agenților, §7): lipsă sau necunoscută
+    /^rol\/biblioteca\/fara-putere\.md: antetul cărții nu are `putere` \(obliga, sfatuieste, descrie\)$/,
+    /^rol\/biblioteca\/putere-straina\.md: putere „porunceste”: obliga, sfatuieste, descrie$/,
     /^rol\/cunoastere\/calendar\.md: pachetul are calendar, dar nu declară piesa$/,
     /^rol\/cunoastere\/meserie\.md: marcajul „\[SURSĂ\]”: se scrie „\[de verificat\]”$/,
     /^procese\/kaizen-lucru\/activitati\/alta\.md: rol: „altcineva”, nu „kaizen”$/,
@@ -99,6 +104,7 @@ test('verifica: un pachet completat trece, instalat cu tot cu procese și legăt
     /^instalat: .*activitatea nu e numită în proces\.md/,
     /^procese\/kaizen-lucru\/activitati\/alta\.md: legătura „\.\.\/\.\.\/\.\.\/\.\.\/roluri\/kaizen\/lipsa\.md” nu duce nicăieri/,
   ]) assert.ok(pr.some((x) => asteptat.test(x)), `${asteptat}\n${pr.join('\n')}`);
+  assert.ok(!pr.some((x) => /legea\.md: .*putere/.test(x)), 'o putere cunoscută trece');
 });
 
 test('verifica: rețeta crescută face pachetele vechi „de adus la zi”; un pachet fără loc al pachetelor are doar invarianții', () => {

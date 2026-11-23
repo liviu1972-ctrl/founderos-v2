@@ -3,8 +3,10 @@
 // Cărțile din biblioteca unui rol (§7). Biblioteca e un folder: `<pachet>/rol/biblioteca` la sursa unui pachet,
 // `roluri/<id>/biblioteca` într-un loc. Textul unei cărți se copiază întocmai de la sursă, fără model.
 //
-//   adauga <biblioteca> <adresa> --id <nume-scurt> [--pentru "la ce folosește"] [--fel lege] [--se-verifica lunar|trimestrial|anual|niciodata] [--titlu "…"]
-//   verifica <biblioteca> [--toate] [--json]   cărțile ajunse la termen se compară cu sursa; cea schimbată se înlocuiește și se spune ce s-a schimbat
+//   adauga <biblioteca> <adresa> --id <nume-scurt> [--pentru "la ce folosește"] [--fel lege] [--putere obliga|sfatuieste|descrie] [--se-verifica lunar|trimestrial|anual|niciodata] [--titlu "…"]
+//          fără --putere, legea obligă, restul sfătuiește (docs/memoria-agentilor.md §7)
+//   verifica <biblioteca> [--toate] [--json]   cărțile ajunse la termen se compară cu sursa; cea schimbată se înlocuiește și se spune ce s-a schimbat;
+//          într-un loc, semnele și notele caietului de pe părțile schimbate primesc „de reverificat”
 //   cuprins <biblioteca>                       cuprinsul, făcut din antetele cărților
 //
 // Într-un loc, `verifica` sare cărțile venite cu pachetul: acelea se aduc la zi la sursa pachetului, unde se scrie
@@ -14,7 +16,7 @@ const fs = require('fs');
 const path = require('path');
 const B = require('./nucleu/biblioteca');
 
-const VALORI = ['--id', '--pentru', '--fel', '--se-verifica', '--titlu'];
+const VALORI = ['--id', '--pentru', '--fel', '--putere', '--se-verifica', '--titlu'];
 
 async function main() {
   const o = { _: [] };
@@ -30,8 +32,8 @@ async function main() {
 
   if (comanda === 'adauga') {
     if (!adresa) throw new Error('Lipsește adresa cărții.');
-    const r = await B.adaugaCarte(dir, adresa, { id: o.id, pentru: o.pentru || '', fel: o.fel || 'lege', seVerifica: o['se-verifica'] || 'lunar', titlu: o.titlu || null });
-    console.log(`Carte adăugată: ${r.fisier} · ${r.titlu}${r.formaDin ? ` · forma din ${r.formaDin}` : ''} · ${r.marime} de caractere`);
+    const r = await B.adaugaCarte(dir, adresa, { id: o.id, pentru: o.pentru || '', fel: o.fel || 'lege', putere: o.putere || null, seVerifica: o['se-verifica'] || 'lunar', titlu: o.titlu || null });
+    console.log(`Carte adăugată: ${r.fisier} · ${r.titlu} · putere: ${r.putere}${r.formaDin ? ` · forma din ${r.formaDin}` : ''} · ${r.marime} de caractere`);
     return;
   }
   if (comanda === 'verifica') {
@@ -49,6 +51,8 @@ async function main() {
       else {
         console.log(`SCHIMBATĂ    ${r.titlu}: forma din ${r.formaVeche || '?'} → ${r.formaNoua || '?'}`);
         for (const [ce, lista] of [['schimbate', r.schimbate], ['noi', r.noi], ['scoase', r.scoase]]) if (lista.length) console.log(`  ${ce}: ${lista.join('; ')}`);
+        const dr = r.deReverificat;
+        if (dr && (dr.semne.length || dr.note.length)) console.log(`  de reverificat: ${dr.semne.length} ${dr.semne.length === 1 ? 'semn' : 'semne'}, ${dr.note.length} ${dr.note.length === 1 ? 'notă' : 'note'} din caiet`);
       }
     }
     return;

@@ -263,6 +263,47 @@ test('sursa pachetului se ține față de loc: pe alt calculator, aducerea la zi
   assert.deepStrictEqual(aduceLaZiRolurile(loc, { retea: false }), []);
 });
 
+// Memoria agenților, §7, scenariul 8: o carte a rolului schimbată la aducerea la zi pune „de reverificat” pe semnele și
+// pe notele caietului care stau pe partea schimbată, și doar pe ele.
+test('scenariul 8 (aducerea la zi a rolului): articolul schimbat marchează doar semnele și notele de pe el; cartea scoasă, pe toate ale ei', () => {
+  const S = require('../nucleu/semne');
+  const B = require('../nucleu/biblioteca');
+  const Caiet = require('../nucleu/caiet');
+  const carte = (art2) => `---\ntitlu: "Legea 319/2006"\nfel: lege\nputere: obliga\npentru: "SSM"\nse_verifica: niciodata\n---\n\n# Legea 319/2006\n\n## Capitolul I: Dispoziții generale\n\n#### Articolul 1\n\nScopul legii.\n\n## Capitolul III: Obligațiile angajatorilor\n\n#### Articolul 6\n\n${art2}\n\n#### Articolul 7\n\nEvaluarea riscurilor.\n`;
+  const { pachet, loc } = pregateste();
+  scrie(pachet, {
+    'rol/biblioteca/legea-319.md': carte('Angajatorul asigură securitatea.'),
+    'rol/biblioteca/ordinul-1.md': '---\ntitlu: "Ordinul 1"\nfel: lege\nputere: obliga\npentru: "x"\nse_verifica: niciodata\n---\n\n# Ordinul 1\n\n#### Articolul 1\n\nText.\n',
+    'rol/biblioteca/semne.md': '# Semnele locului\n\n## Semnele\n\n_Niciun semn încă._\n',
+    'pachet.yaml': 'id: ssm-su\nversiune: 1.0.0\nnume: "SSM și SU"\nformulare: [biblioteca/semne.md]\n',
+  });
+  instaleazaRol({ pachet, loc, pornit: true });
+  const rol = 'ssm-su';
+  for (const titlu of ['Articolul 1', 'Articolul 6', 'Articolul 7', 'Capitolul III: Obligațiile angajatorilor']) S.puneSemn(loc, rol, { carte: 'legea-319', titlu, text: `folosim ${titlu}`, zi: '2026-11-20' });
+  S.puneSemn(loc, rol, { carte: 'ordinul-1', titlu: 'Articolul 1', text: 'formularul', zi: '2026-11-20' });
+  const nota = (nume, text, carte) => ({ data: '2026-11-20', sursa: 'legea 319', provenienta: 'verificat în sursă', text, nume, carti: [carte] });
+  Caiet.scrieNota(loc, rol, 'instruiri', nota('n-aaaa', 'Angajatorul răspunde de securitate.', 'legea-319#Articolul 6'));
+  Caiet.scrieNota(loc, rol, 'instruiri', nota('n-bbbb', 'Evaluarea riscurilor e obligatorie.', 'legea-319#Articolul 7'));
+  Caiet.scrieNota(loc, rol, 'pe-de-rost', nota('n-cccc', 'Formularul vine din ordin.', 'ordinul-1#Articolul 1'));
+  // versiunea nouă: articolul 6 schimbat, ordinul scos din pachet
+  scrie(pachet, { 'pachet.yaml': 'id: ssm-su\nversiune: 1.1.0\nnume: "SSM și SU"\nformulare: [biblioteca/semne.md]\n', 'rol/biblioteca/legea-319.md': carte('Angajatorul asigură securitatea și sănătatea lucrătorilor.') });
+  fs.rmSync(path.join(pachet, 'rol/biblioteca/ordinul-1.md'));
+  const r = instaleazaRol({ pachet, loc });
+  assert.ok(r.aduseLaZi.includes('roluri/ssm-su/biblioteca/legea-319.md'));
+  assert.deepStrictEqual(r.deReverificat.map((d) => [d.carte, d.semne.length, d.note.map((n) => n.nume)]), [['legea-319', 2, ['n-aaaa']], ['ordinul-1', 1, ['n-cccc']]]);
+  const dr = B.deReverificat(loc, rol);
+  assert.deepStrictEqual(dr.semne.map((s) => `${s.carte}#${s.titlu}`).sort(), ['legea-319#Articolul 6', 'legea-319#Capitolul III: Obligațiile angajatorilor', 'ordinul-1#Articolul 1']);
+  assert.deepStrictEqual(dr.note.map((n) => n.nume).sort(), ['n-aaaa', 'n-cccc']);
+  // semnele sunt ale locului: rândurile nemarcate și textul fișierului rămân
+  const text = citeste(loc, 'roluri/ssm-su/biblioteca/semne.md');
+  assert.match(text, /^- legea-319#Articolul 7 · folosim Articolul 7 `×1 2026-11-20`$/m);
+  assert.match(text, /^- legea-319#Articolul 6 · folosim Articolul 6 `×1 2026-11-20 · de reverificat`$/m);
+  assert.match(text, /^# Semnele locului\n\n## Semnele\n\n- /);
+  // a doua aducere, fără schimbare de carte, nu mai marchează nimic
+  scrie(pachet, { 'pachet.yaml': 'id: ssm-su\nversiune: 1.2.0\nnume: "SSM și SU"\nformulare: [biblioteca/semne.md]\n' });
+  assert.deepStrictEqual(instaleazaRol({ pachet, loc }).deReverificat, []);
+});
+
 test('pachetul 22, §7: un rol fără agent n-are personaj și voce; instalarea cu --personaj se refuză', () => {
   const { pachet, loc } = pregateste();
   scrie(pachet, { 'rol/fisa.md': '---\nid: ssm-su\nagent: false\nfunctie: "Securitatea muncii"\n---\n\n# SSM\n' });

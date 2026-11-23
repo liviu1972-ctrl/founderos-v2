@@ -81,12 +81,14 @@ test('verificarea: cartea neschimbată primește doar data; cea schimbată se î
 
 test('cuprinsul: cărțile pachetului și ale locului, separat; cartea cu verificarea trecută de termen e spusă ca veche', () => {
   const carti = [
-    { fisier: 'legea-1.md', titlu: 'Legea 1', pentru: 'merele', formaDin: '2021-07-25', verificatLa: '2026-01-01', seVerifica: 'lunar', marime: 60000 },
+    { fisier: 'legea-1.md', titlu: 'Legea 1', fel: 'lege', pentru: 'merele', formaDin: '2021-07-25', verificatLa: '2026-01-01', seVerifica: 'lunar', marime: 60000 },
     { fisier: 'kaizen.md', titlu: 'Kaizen', pentru: '', formaDin: '', verificatLa: '', seVerifica: 'niciodata', marime: 4000 },
   ];
   const proaspat = B.textCuprins(carti, { alePachetului: new Set(['legea-1.md']), zi: '2026-01-20' });
-  assert.match(proaspat, /## Cărțile cu care a venit rolul\n\n- \[Legea 1\]\(legea-1\.md\): merele \(forma din 2021-07-25; verificată la 2026-01-01; 60 mii de caractere\)\.\n/);
-  assert.match(proaspat, /## Cărțile adăugate aici[\s\S]*- \[Kaizen\]\(kaizen\.md\) \(carte stabilă; 4 mii de caractere\)\./);
+  assert.match(proaspat, /## Cărțile cu care a venit rolul\n\n- \[Legea 1\]\(legea-1\.md\): merele \(obligă; forma din 2021-07-25; verificată la 2026-01-01; 60 mii de caractere\)\.\n/);
+  assert.match(proaspat, /## Cărțile adăugate aici[\s\S]*- \[Kaizen\]\(kaizen\.md\) \(sfătuiește; carte stabilă; 4 mii de caractere\)\./);
+  // regula celor trei puteri, într-un rând
+  assert.match(proaspat, /^Puterea cărții spune cine are dreptate când cartea și locul spun altceva: [^\n]*\*\*obligă\*\*[^\n]*cartea;[^\n]*\*\*sfătuiește\*\*[^\n]*hotărârea locului[^\n]*\*\*descrie\*\*[^\n]*sursa, la zi\.$/m);
   assert.doesNotMatch(proaspat, /proceduri\//, 'îndrumarea bibliotecii nu mai stă în `proceduri/`');
   assert.doesNotMatch(proaspat, /Veche|vechi/);
   const vechi = B.textCuprins(carti, { alePachetului: new Set(['legea-1.md']), zi: '2026-06-01' });
@@ -184,4 +186,164 @@ test('raportul 20: aducerea la zi a rolului are commitul ei; lucrul nesalvat al 
   assert.match(gl('log', '-1', '--format=%s').trim(), /^Rolul calitate adus la zi din pachet: 1\.0\.0 → 1\.1\.0$/);
   assert.match(gl('show', '--name-only', '--format=', 'HEAD'), /roluri\/calitate\/biblioteca\/legea-1\.md/);
   assert.strictEqual(gl('status', '--porcelain').trim(), '?? nota-nesalvata.md');
+});
+
+// ---------- Memoria agenților, §7: biblioteca la orice agent, puterea, semnele, cartea schimbată ----------
+
+const S = require('../nucleu/semne');
+const Caiet = require('../nucleu/caiet');
+
+test('§7: orice rol cu agent are cuprins, chiar fără cărți; rolul fără agent nu primește nimic; asistentul vine cu raftul gol', () => {
+  const loc = temp('fos-bibgoala-');
+  scrie(loc, {
+    'loc.yaml': 'id: o\nnume: "O"\nfel: organizatie\n',
+    'roluri/vanzari/fisa.md': '---\nid: vanzari\npersonaj: "Uhura"\n---\n\n# Vânzări\n',
+    'roluri/contabil/fisa.md': '---\nid: contabil\nagent: false\ntitular: ana\n---\n\n# Contabil\n',
+  });
+  assert.deepStrictEqual(B.scrieCuprinsuri(loc, '2026-11-23'), ['vanzari']);
+  const cuprins = fs.readFileSync(path.join(loc, 'roluri/vanzari/biblioteca/cuprins.md'), 'utf8');
+  assert.match(cuprins, /^Biblioteca nu are încă nicio carte\.$/m);
+  // fără cărți, cuprinsul nu trimite la semne care încă nu există
+  assert.doesNotMatch(cuprins, /\]\(semne\.md\)/);
+  assert.ok(!fs.existsSync(path.join(loc, 'roluri/contabil/biblioteca')));
+  // un rol scos (fișa ștearsă, de pildă de migrare) nu rămâne în loc doar cu cuprinsul făcut de program
+  fs.rmSync(path.join(loc, 'roluri/vanzari/fisa.md'));
+  assert.deepStrictEqual(B.scrieCuprinsuri(loc, '2026-11-23'), []);
+  assert.ok(!fs.existsSync(path.join(loc, 'roluri/vanzari')));
+  // șablonul asistentului personal: raftul semnelor există, gol
+  const sablon = path.join(__dirname, '..', 'sabloane/om/loc/roluri/personal-asistent/biblioteca/semne.md');
+  const doc = fs.readFileSync(sablon, 'utf8');
+  assert.match(doc, /^# Semnele locului/);
+  assert.strictEqual(doc.split('\n').filter((r) => S.citesteRand(r)).length, 0);
+});
+
+test('§7: puterea cărții se scrie în antet (implicit după fel), se citește, apare în cuprins; o carte veche fără ea are implicitul', async () => {
+  const dir = temp('fos-putere-');
+  assert.match(B.textCarte({ titlu: 'L', fel: 'lege', text: 'x' }), /^fel: lege\nputere: obliga$/m);
+  assert.match(B.textCarte({ titlu: 'M', fel: 'metoda', seVerifica: 'niciodata', text: 'x' }), /^putere: sfatuieste$/m);
+  assert.match(B.textCarte({ titlu: 'D', fel: 'documentatie', putere: 'descrie', text: 'x' }), /^putere: descrie$/m);
+  assert.throws(() => B.textCarte({ titlu: 'X', putere: 'porunceste', text: 'x' }), /Puterea cărții/);
+  // adăugată de la sursă, cu putere aleasă; verificarea la sursă o păstrează
+  const r = await B.adaugaCarte(dir, 'https://exemplu.ro/doc', { id: 'unealta', fel: 'documentatie', putere: 'descrie', ia: async () => pagina(), zi: '2026-01-01' });
+  assert.strictEqual(r.putere, 'descrie');
+  await assert.rejects(B.adaugaCarte(dir, 'https://exemplu.ro/doc', { id: 'alta', putere: 'x', ia: async () => pagina() }), /--putere/);
+  await B.verificaCarti(dir, { toate: true, ia: async () => pagina({ art2: 'Alt text, destul de lung ca să fie altă formă.' }), zi: '2026-02-01' });
+  assert.match(fs.readFileSync(path.join(dir, 'unealta.md'), 'utf8'), /^putere: descrie$/m);
+  // cărțile vechi, fără `putere`: legea obligă, restul sfătuiește; o valoare necunoscută se citește tot cu implicitul
+  scrie(dir, {
+    'veche-lege.md': '---\ntitlu: "Veche"\nfel: lege\nse_verifica: niciodata\n---\n\n# Veche\n',
+    'veche-metoda.md': '---\ntitlu: "Metoda"\nfel: metoda\nse_verifica: niciodata\n---\n\n# Metoda\n',
+    'stricata.md': '---\ntitlu: "Stricată"\nfel: lege\nputere: porunceste\nse_verifica: niciodata\n---\n\n# Stricată\n',
+  });
+  const dupa = Object.fromEntries(B.citesteCarti(dir).map((c) => [c.fisier, [c.putere, c.puterePusa]]));
+  assert.deepStrictEqual(dupa, { 'unealta.md': ['descrie', 'descrie'], 'veche-lege.md': ['obliga', null], 'veche-metoda.md': ['sfatuieste', null], 'stricata.md': ['obliga', 'porunceste'] });
+  assert.match(B.textCuprins(B.citesteCarti(dir), { zi: '2026-02-02' }), /\[Veche\]\(veche-lege\.md\) \(obligă; carte stabilă/);
+});
+
+// Un rând de semn: cartea, locul din ea, la ce îl folosește locul, de câte ori și când ultima oară.
+test('semnele: forma rândului, citită și scrisă; ce nu e rând de semn nu e semn', () => {
+  const r = '- legea-1#Capitolul I: Dispoziții generale · definițiile pe care le folosim la instruire `×3 2026-11-30`';
+  const s = S.citesteRand(r);
+  assert.deepStrictEqual(s, { fel: 'semn', carte: 'legea-1', titlu: 'Capitolul I: Dispoziții generale', text: 'definițiile pe care le folosim la instruire', intariri: 3, ultima: '2026-11-30', deReverificat: false, coada: true });
+  assert.strictEqual(S.scrieRand(s), r);
+  assert.strictEqual(S.scrieRand({ ...s, deReverificat: true }), r.replace('2026-11-30`', '2026-11-30 · de reverificat`'));
+  assert.strictEqual(S.citesteRand(S.scrieRand({ ...s, deReverificat: true })).deReverificat, true);
+  // semnul fără coadă (scris de agent) e întărit o dată
+  assert.deepStrictEqual([S.citesteRand('- legea-1#Articolul 2 · termenul instruirii').intariri, S.citesteRand('- legea-1#Articolul 2 · termenul instruirii').ultima], [1, null]);
+  // „nu ne privește”: o parte mare, sau cartea întreagă
+  const nu = S.citesteRand('- nu ne privește: legea-1 · firma nu are hidranți `2026-11-23`');
+  assert.deepStrictEqual([nu.fel, nu.carte, nu.titlu, nu.text, nu.ultima], ['nu-ne-priveste', 'legea-1', null, 'firma nu are hidranți', '2026-11-23']);
+  assert.strictEqual(S.scrieRand({ ...nu, deReverificat: true }), '- nu ne privește: legea-1 · firma nu are hidranți `2026-11-23 · de reverificat`');
+  // nu sunt semne: textul liber de la onboarding, un semn fără loc în carte, un titlu
+  for (const x of ['- Legea 1, articolul 1: facem instruiri des.', '- legea-1 · fără titlu', '## Securitatea muncii', '_Niciun semn încă._', '- Legea 1#Art 1 · cu majuscule în numele cărții'])
+    assert.strictEqual(S.citesteRand(x), null, x);
+  // un „…” care nu e coada programului rămâne text
+  assert.strictEqual(S.citesteRand('- legea-1#Articolul 2 · folosim `formularul F2`').text, 'folosim `formularul F2`');
+  assert.throws(() => S.scrieRand({ fel: 'semn', carte: 'legea-1', titlu: '', text: 'x' }), (e) => e.cod === 'semn');
+  assert.throws(() => S.scrieRand({ fel: 'semn', carte: 'legea-1', titlu: 'A', text: 'x'.repeat(241) }), /peste 240/);
+});
+
+// Un loc cu un rol, o carte cu două capitole și semnele scrise liber la onboarding (forma formularului din pachete).
+const CARTEA = (art2 = 'La 6 luni.') => `---\ntitlu: "Legea 1"\nfel: lege\nputere: obliga\nsursa: https://legislatie.just.ro/Public/DetaliiDocument/100\nforma_din: 2021-07-25\nverificat_la: 2026-01-01\nse_verifica: lunar\n---\n\n# Legea 1\n\n## Capitolul I: Dispoziții generale\n\n#### Articolul 1\n\nFirma are 17 mere, ținute în depozitul de la parter, numărate la fiecare inventar și trecute în registrul de evidență al firmei, cu data și semnătura celui care a numărat.\n\n## Capitolul II: Instruirea\n\n#### Articolul 2\n\n${art2}\n\n#### Articolul 3\n\nInstruirea se consemnează.\n`;
+const SEMNE_LIBERE = '# Semnele locului\n\nUnde deschid cărțile pentru firma aceasta.\n\n## Securitatea și sănătatea în muncă\n\n- Legea 1, articolul 1: numărăm merele la inventar.\n\n## Situații de urgență\n\n_Niciun semn încă._\n\n## Ce nu privește firma aceasta\n\nPărțile mari din cărți care nu se aplică aici.\n\n_Nimic încă._\n';
+function locCuCarte() {
+  const loc = temp('fos-semne-');
+  scrie(loc, {
+    'loc.yaml': 'id: o\nnume: "O"\nfel: organizatie\n',
+    'roluri/calitate/fisa.md': fisa,
+    'roluri/calitate/biblioteca/legea-1.md': CARTEA(),
+    'roluri/calitate/biblioteca/semne.md': SEMNE_LIBERE,
+  });
+  return loc;
+}
+
+test('semnele: pune, întărește, „nu ne privește”; textul scris liber rămâne întocmai; locul din carte se verifică', () => {
+  const loc = locCuCarte();
+  const p = path.join(loc, 'roluri/calitate/biblioteca/semne.md');
+  // titlul se găsește fără să conteze majusculele și diacriticele și se scrie cum e în carte
+  const a = S.puneSemn(loc, 'calitate', { carte: 'legea-1', titlu: 'articolul 2', text: 'termenul instruirii periodice', zi: '2026-11-20' });
+  assert.deepStrictEqual([a.nou, a.semn.titlu, a.semn.intariri, a.semn.ultima], [true, 'Articolul 2', 1, '2026-11-20']);
+  S.puneSemn(loc, 'calitate', { carte: 'legea-1', titlu: 'Capitolul I: Dispozitii generale', text: 'definițiile', zi: '2026-11-20' });
+  // a doua oară pe același loc: nu un rând nou, ci întărire
+  const b = S.puneSemn(loc, 'calitate', { carte: 'legea-1.md', titlu: 'Articolul 2', text: 'alt text', zi: '2026-11-25' });
+  assert.deepStrictEqual([b.nou, b.semn.intariri, b.semn.ultima, b.semn.text], [false, 2, '2026-11-25', 'termenul instruirii periodice']);
+  assert.deepStrictEqual(S.intaresteSemn(loc, 'calitate', { carte: 'legea-1', titlu: 'ARTICOLUL 2' }, '2026-11-30').intariri, 3);
+  assert.strictEqual(S.intaresteSemn(loc, 'calitate', { carte: 'legea-1', titlu: 'Articolul 3' }), null);
+  S.puneNuNePriveste(loc, 'calitate', { carte: 'legea-1', titlu: 'Capitolul II: Instruirea', text: 'n-avem angajați', zi: '2026-11-20' });
+  // locul din carte trebuie să existe
+  assert.throws(() => S.puneSemn(loc, 'calitate', { carte: 'legea-1', titlu: 'Art. 99', text: 'x' }), /nu are titlul/);
+  assert.throws(() => S.puneSemn(loc, 'calitate', { carte: 'legea-9', titlu: 'Articolul 1', text: 'x' }), /nu e în biblioteca/);
+  const text = fs.readFileSync(p, 'utf8');
+  // semnele noi intră în ultima secțiune dinaintea „Ce nu privește”, în locul rândului-loc; textul liber e neatins
+  assert.strictEqual(text, [
+    '# Semnele locului', '', 'Unde deschid cărțile pentru firma aceasta.', '',
+    '## Securitatea și sănătatea în muncă', '', '- Legea 1, articolul 1: numărăm merele la inventar.', '',
+    '## Situații de urgență', '', '- legea-1#Articolul 2 · termenul instruirii periodice `×3 2026-11-30`',
+    '- legea-1#Capitolul I: Dispoziții generale · definițiile `×1 2026-11-20`', '',
+    '## Ce nu privește firma aceasta', '', 'Părțile mari din cărți care nu se aplică aici.', '',
+    '- nu ne privește: legea-1#Capitolul II: Instruirea · n-avem angajați `2026-11-20`', ''].join('\n'));
+  const doc = S.citeste(loc, 'calitate');
+  assert.deepStrictEqual([doc.semne.length, doc.nuNePrivesc.length], [2, 1]);
+  // un rol fără semne.md: fișierul se face, cu secțiunea semnelor
+  fs.rmSync(p);
+  S.puneSemn(loc, 'calitate', { carte: 'legea-1', titlu: 'Articolul 1', text: 'merele', zi: '2026-11-20' });
+  assert.match(fs.readFileSync(p, 'utf8'), /^# Semnele locului\n\n[^\n]+\n\n## Semnele\n\n- legea-1#Articolul 1 · merele `×1 2026-11-20`\n$/);
+});
+
+test('scenariul 8 (verificarea cărților locului): un articol schimbat pune „de reverificat” doar pe semnele și notele de pe el', async () => {
+  const loc = locCuCarte();
+  const rol = 'calitate';
+  S.puneSemn(loc, rol, { carte: 'legea-1', titlu: 'Articolul 1', text: 'merele', zi: '2026-11-20' });
+  S.puneSemn(loc, rol, { carte: 'legea-1', titlu: 'Articolul 2', text: 'termenul instruirii', zi: '2026-11-20' });
+  S.puneSemn(loc, rol, { carte: 'legea-1', titlu: 'Articolul 3', text: 'registrul', zi: '2026-11-20' });
+  S.puneSemn(loc, rol, { carte: 'legea-1', titlu: 'Capitolul II: Instruirea', text: 'tot capitolul', zi: '2026-11-20' });
+  const nota = (text, carte, extra = {}) => ({ data: '2026-11-20', sursa: 'legea-1', provenienta: 'verificat în sursă', text, nume: null, carti: [carte], ...extra });
+  const n2 = Caiet.scrieNota(loc, rol, 'instruiri', { ...nota('Instruirea periodică se face la 6 luni.', 'legea-1#Articolul 2'), nume: 'n-aaaa', intariri: 2, ultima: '2026-11-21' });
+  Caiet.scrieNota(loc, rol, 'instruiri', { ...nota('Merele se numără la inventar.', 'legea-1#Articolul 1'), nume: 'n-bbbb' });
+  Caiet.scrieNota(loc, rol, 'pe-de-rost', { ...nota('Instruirea se consemnează în registru.', 'legea-1#Articolul 3'), nume: 'n-cccc' });
+  assert.match(n2.rand, /`n-aaaa ×2 2026-11-21 · carte: legea-1#Articolul 2`$/);
+  // cartea se verifică la sursă (`carti.js verifica` pe cărțile locului): s-a schimbat doar articolul 2
+  const nou = B.corpCarte(CARTEA('La 3 luni.'));
+  const [r] = await B.verificaCarti(path.join(loc, 'roluri', rol, 'biblioteca'), { toate: true, ia: async () => `<html><body>${nou}</body></html>`, zi: '2026-12-01' });
+  assert.deepStrictEqual([r.rezultat, r.schimbate, r.noi, r.scoase], ['schimbata', ['Articolul 2'], [], []]);
+  const dr = B.deReverificat(loc, rol);
+  // semnele: articolul 2 și capitolul care îl cuprinde; nu articolele 1 și 3
+  assert.deepStrictEqual(dr.semne.map((s) => s.titlu).sort(), ['Articolul 2', 'Capitolul II: Instruirea']);
+  assert.deepStrictEqual(dr.note.map((n) => [n.parte, n.nume]), [['instruiri', 'n-aaaa']]);
+  assert.deepStrictEqual(r.deReverificat.note.map((n) => n.nume), ['n-aaaa']);
+  // nota marcată își păstrează coada; restul rândurilor caietului rămân
+  const tema = Caiet.citesteParte(loc, rol, 'instruiri').note;
+  assert.deepStrictEqual(tema.map((n) => [n.nume, n.intariri, n.deReverificat]), [['n-aaaa', 2, true], ['n-bbbb', 1, false]]);
+  // agentul redeschide locul: întărirea ia „de reverificat” de pe semn
+  S.intaresteSemn(loc, rol, { carte: 'legea-1', titlu: 'Articolul 2' }, '2026-12-02');
+  assert.deepStrictEqual(B.deReverificat(loc, rol).semne.map((s) => s.titlu), ['Capitolul II: Instruirea']);
+});
+
+test('cartea schimbată, pe titluri: capitolele care cuprind un articol schimbat sau nou sunt și ele atinse', () => {
+  const vechi = B.corpCarte(CARTEA());
+  const nou = B.corpCarte(CARTEA('La 3 luni.'));
+  assert.deepStrictEqual(B.titluriAtinse(vechi, nou).sort(), ['Articolul 2', 'Capitolul II: Instruirea']);
+  const cuArticolNou = vechi.replace('#### Articolul 3', '#### Articolul 1^1\n\nNou.\n\n#### Articolul 3');
+  assert.deepStrictEqual(B.titluriAtinse(vechi, cuArticolNou).sort(), ['Capitolul II: Instruirea']);
+  assert.deepStrictEqual(B.titluriAtinse(vechi, vechi), []);
 });

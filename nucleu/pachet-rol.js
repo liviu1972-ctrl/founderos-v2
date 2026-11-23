@@ -124,6 +124,10 @@ function instaleazaRol({ pachet, loc, titular = null, personaj = null, voce = nu
   // la `proces.md` se compară partea pachetului, fără alegerile locului
   const semnLocal = (rel, tinta) => { const c = curat(fs.readFileSync(tinta)); return amprenta(PROCES_MD.test(rel) ? miezProces(c.toString('utf8')) : c); };
   const neschimbat = (rel, tinta) => vechi.fisiere[rel] && semnLocal(rel, tinta) === vechi.fisiere[rel];
+  // Cărțile rolului înlocuite sau scoase acum: semnele și notele de pe părțile lor primesc „de reverificat” (D §7).
+  const B = require('./biblioteca');
+  const eCarte = (rel) => rel.startsWith(`${cale.biblioteca(id)}/`) && /^[^/]+\.md$/.test(rel.slice(cale.biblioteca(id).length + 1)) && !B.NU_SUNT_CARTI.includes(path.basename(rel));
+  const cartiSchimbate = [];
 
   for (const [rel, deUnde] of aduse) {
     const tinta = path.join(loc, rel);
@@ -207,7 +211,10 @@ function instaleazaRol({ pachet, loc, titular = null, personaj = null, voce = nu
     }
     const semn = amprenta(continut);
     manifest.fisiere[rel] = semn;
-    if (!fs.existsSync(tinta)) { raport.noi.push(rel); } else if (amprenta(curat(fs.readFileSync(tinta))) === semn) { continue; } else if (neschimbat(rel, tinta)) { raport.aduseLaZi.push(rel); } else {
+    if (!fs.existsSync(tinta)) { raport.noi.push(rel); } else if (amprenta(curat(fs.readFileSync(tinta))) === semn) { continue; } else if (neschimbat(rel, tinta)) {
+      raport.aduseLaZi.push(rel);
+      if (eCarte(rel)) cartiSchimbate.push({ fisier: path.basename(rel), vechi: fs.readFileSync(tinta, 'utf8'), nou: continut.toString('utf8') });
+    } else {
       // schimbat de loc: rămâne al lui
       raport.pastrate.push(rel);
       manifest.fisiere[rel] = vechi.fisiere[rel] || semn;
@@ -225,11 +232,18 @@ function instaleazaRol({ pachet, loc, titular = null, personaj = null, voce = nu
     if (!neschimbat(rel, tinta)) { raport.pastrate.push(rel); continue; }
     fs.rmSync(tinta);
     raport.scoase.push(rel);
+    if (eCarte(rel)) cartiSchimbate.push({ fisier: path.basename(rel), vechi: null });
     // folderele rămase goale pleacă și ele: un proces scos din pachet nu lasă un folder fără proces.md
     for (let d = path.dirname(tinta); d.startsWith(path.resolve(loc) + path.sep); d = path.dirname(d)) {
       try { fs.rmdirSync(d); } catch { break; }
     }
   }
+
+  // o carte scoasă din pachet atinge toate semnele și notele de pe ea
+  raport.deReverificat = cartiSchimbate.map((c) => {
+    const titluri = c.vechi == null ? null : B.titluriAtinse(B.corpCarte(c.vechi), B.corpCarte(c.nou));
+    return B.marcheazaCarteaSchimbata(loc, id, c.fisier, titluri);
+  });
 
   fs.writeFileSync(caleManifest, `${JSON.stringify(manifest, null, 1)}\n`);
   return raport;

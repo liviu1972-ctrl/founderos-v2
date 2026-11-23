@@ -21,6 +21,7 @@ const PIESE = ['texte-oficiale', 'carti-de-referinta', 'calendar', 'evidente'];
 const CU_BIBLIOTECA = ['texte-oficiale', 'carti-de-referinta'];
 const FISA_ANTET = ['id', 'personaj', 'voce', 'functie', 'se_ocupa_de', 'face_singur', 'intreaba_omul', 'nu_face'];
 const SE_VERIFICA = ['lunar', 'trimestrial', 'anual', 'niciodata'];
+const { PUTERI } = require('./biblioteca');
 // Fișierele pe care le face programul în loc, nu pachetul.
 const DOAR_IN_LOC = [/^rol\/biblioteca\/cuprins\.md$/, /^rol\/caiet(\.md|\/)/, /^rol\/pachet\.json$/];
 // Convențiile fără un loc al pachetelor (un pachet verificat singur): doar ce cere programul.
@@ -163,6 +164,9 @@ function verifica(dirPachet, { instalare = true } = {}) {
   for (const rel of carti) {
     const d = frontmatter(text(rel)).date || {};
     for (const k of ['titlu', 'fel', 'pentru', 'se_verifica']) if (!d[k]) pb(rel, `antetul cărții nu are \`${k}\``);
+    // puterea cărții (docs/memoria-agentilor.md §7): cine are dreptate când cartea și organizația spun altceva
+    if (!d.putere) pb(rel, `antetul cărții nu are \`putere\` (${PUTERI.join(', ')})`);
+    else if (!PUTERI.includes(String(d.putere))) pb(rel, `putere „${d.putere}”: ${PUTERI.join(', ')}`);
     if (d.se_verifica && !SE_VERIFICA.includes(String(d.se_verifica))) pb(rel, `se_verifica „${d.se_verifica}”: ${SE_VERIFICA.join(', ')}`);
     if (d.se_verifica && d.se_verifica !== 'niciodata') for (const k of ['sursa', 'verificat_la', 'amprenta']) if (!d[k]) pb(rel, `cartea se verifică la sursă, dar antetul nu are \`${k}\``);
   }
