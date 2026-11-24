@@ -96,7 +96,7 @@ E același program și același proces ca la agenți (`consolidare`), cu acelea�
 
 La sfârșit, programul reface starea (§10). Somnul organizației nu scrie în regulament, în standarde, în fișe și în model, și nu scrie nimic despre oameni: preferințele le culege somnul fiecărui om (§3).
 
-- **E somnul locului, nu al unui rol**: merge și într-o organizație fără niciun agent. Discuțiile fără agent intră într-un lot al organizației. Activitatea `prin: somn` merge și fără rol; într-o organizație fără agent, programul o pune fără `rol:`.
+- **E somnul locului, nu al unui rol**: activitatea `prin: somn` n-are rol în niciun loc, personal sau organizație, cu sau fără agenți (hotărârea lui Liviu, 24 nov.: asistenta nu „se ocupă de somn”). Un loc făcut înainte e adus la zi de instalare și de pornirea sesiunii. În aplicație, somnul e un rând al locului, nu apare la „Ce face” și nu intră în costul niciunui agent. Merge și într-o organizație fără niciun agent. Discuțiile fără agent intră într-un lot al organizației. Activitatea `prin: somn` merge și fără rol; într-o organizație fără agent, programul o pune fără `rol:`.
 - **Rulează pe un singur calculator**, al administratorului agenților, iar ceilalți primesc rezultatul prin sincronizare. Înainte să hotărască dacă are ceva de făcut, aduce depozitul, ca să vadă discuțiile colegilor.
 - **Nu scoate ce e deja scris**: regulamentul, paginile de cunoaștere, `organizatia.md` al rolurilor. `organizatia.md` rămâne ce a aflat rolul la onboardingul lui; faptele noi despre organizație merg în cunoașterea locului.
 - **Închiderea unei contraziceri** (§4) o aplică somnul în noaptea următoare: ține vorba aleasă, o trece pe cealaltă în istoric.

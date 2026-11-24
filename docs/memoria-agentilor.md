@@ -130,7 +130,7 @@ Reguli de mers:
 - **În loturi.** O rulare ia un număr mărginit de conversații, cele mai vechi întâi; rămășița trece la somnul următor. Așa prima trecere peste un loc vechi nu lovește limita abonamentului.
 - **Al cui e lotul.** Un lot ține conversațiile unui agent. În locul personal, o conversație fără responsabil e a asistentului. Într-o organizație, în caietul unui rol ajung doar conversațiile care au acel rol ca responsabil; conversațiile fără responsabil fac lotul organizației (24 nov., raportul 87; [memoria-organizatiei.md](memoria-organizatiei.md) §5).
 - **Un singur calculator** face somnul unui loc; celelalte primesc memoria prin sincronizare.
-- **Un singur proces pe loc** (`consolidare`), cu rulările lui în `memorie/rulari/`, ca orice proces. Partea agenților e aici; partea organizației e în documentul ei ([memoria-organizatiei.md](memoria-organizatiei.md) §5, construită pe ramura `memoria-organizatiei`). Starea locului n-o mai verifică somnul: o reface programul după rulare.
+- **Un singur proces pe loc** (`consolidare`), cu rulările lui în `memorie/rulari/`, ca orice proces. E al locului, nu al unui agent (24 nov.): activitatea n-are rol, nu apare la „Ce face” și nu intră în costul niciunui agent; la agent rămâne doar ce a reținut, în „Ce știe”. Partea agenților e aici; partea organizației e în documentul ei ([memoria-organizatiei.md](memoria-organizatiei.md) §5, construită pe ramura `memoria-organizatiei`). Starea locului n-o mai verifică somnul: o reface programul după rulare.
 - Rularea somnului nu lasă conversație, deci nu se citește pe ea însăși și nu pornește alte hook-uri.
 
 ### Dimineața: pornește cu esențialul
