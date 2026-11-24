@@ -250,6 +250,21 @@ test('scenariul 9 (§14), locul personal: după șase luni de lucru inventat, cu
   assert.ok(p.total - stare <= PORNIRE - STARE_77, `pornirea fără stare are ${p.total - stare}: ${p.text}`);
 });
 
+test('cine nu are procesul dimineții vede rândurile lui de dimineață la prima sesiune a zilei, la „ale tale”, în marginea lor; a doua sesiune tace (memoria organizației §6, P7)', async () => {
+  const { loc, pornit, personal } = delta();
+  const K = require('../nucleu/cunoastere');
+  K.facePagina(loc, 'clienti', { proprietar: 'rol:vanzari', azi: '2026-01-10' });
+  await require('../nucleu/verificare-memorie').ruleaza(loc, { cheama: null });
+  assert.ok(!fs.existsSync(path.join(personal, 'operational', 'procese', 'dimineata')), 'Luciana nu are procesul dimineții');
+  const ctx = pornit();
+  const ale = /founderOS: ale tale, Luciana Pop, întâi;[^\n]*\n((?:- [^\n]*\n)+)/.exec(ctx);
+  assert.ok(ale, 'ale tale, la pornire');
+  assert.match(ale[1], /- din memoria organizației, de închis cu un cuvânt \(1; `consolidare\.js raspunde <cheia> "<cuvântul>"`\): Pagina „Clienti” e veche\. \[E tot așa \/ Nu mai e așa: `delta:\d{4}-W\d\d:pagina-veche:clienti`\]/);
+  assert.ok(ale[0].length <= MARGINI.aleTale);
+  assert.ok(pornirea(loc, ctx).total <= MARGINI.pornireOrganizatie);
+  assert.doesNotMatch(pornit(), /din memoria organizației/, 'a doua sesiune a zilei tace');
+});
+
 test('sesiunea pornită dintr-un subfolder al locului pornește ca în loc (memoria organizației §11)', () => {
   const { loc, pornit } = delta();
   require('../nucleu/taskuri').creeaza(loc, { titlu: 'Oferta Lumina', responsabil: 'om:luciana' }, { de: 'om:ilinca' });

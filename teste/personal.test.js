@@ -64,7 +64,7 @@ test('drepturile omului devin reguli native în settings.local.json; fișa rolul
   // Trec fără fereastră doar comenzile care citesc: cele întregi (căutarea, sertarele, limba, modelul) și, la comenzile
   // execuției, subcomenzile care doar arată. Ce scrie (un task creat, un caz deschis, o observație) nu are regulă.
   // (P5a) și sertarele cerute de agenții rolurilor, cu calea programului față de loc (`../../program/rol.js`)
-  const citire = /^(Bash|PowerShell)\(node ".*\/((cauta|rol|limba|model)\.js"|consolidare\.js" (ce-e-nou|verifica|invatat)|(task|caz|proiect|jurnal|contract)\.js" (lista|arata|ajutor)):\*\)$/;
+  const citire = /^(Bash|PowerShell)\(node ".*\/((cauta|rol|limba|model)\.js"|consolidare\.js" (ce-e-nou|verifica|invatat|dimineata)|(task|caz|proiect|jurnal|contract)\.js" (lista|arata|ajutor)):\*\)$/;
   for (const s of ['Bash', 'PowerShell']) assert.ok(p.allow.includes(`${s}(node "../../program/rol.js":*)`), `sertarele agenților, cu calea față de loc, în ${s}`);
   assert.ok(p.allow.every((u) => citire.test(u) || /^Read\(\/\/.*\/\*\*\)$/.test(u)), '„permite” nu devine regulă; trec fără fereastră doar citirile locului și ale programului');
   assert.ok(p.allow.some((u) => u.startsWith('PowerShell(node ') && u.includes('/limba.js"')), 'aceleași citiri și în PowerShell, cu verificarea limbii');
@@ -169,8 +169,9 @@ test('setările comune și CLAUDE.md ale unui loc sunt la fel pe orice calculato
 
 test('o rulare autonomă primește comenzile execuției în Bash și PowerShell, plus uneltele activității; nimic altceva', () => {
   const { pentruRulare } = require('../adaptoare/claude/actiuni');
-  // `consolidare.js invatat`: „Ce am învățat ieri” din pagina dimineții (P5a, raportul 76)
-  const comenzi = ['task.js"', 'caz.js"', 'jurnal.js"', 'cauta.js"', 'consolidare.js" ce-e-nou', 'consolidare.js" verifica', 'consolidare.js" invatat', 'rol.js"', 'limba.js"'].flatMap((c) => [`Bash(node "/p/${c}:*)`, `PowerShell(node "/p/${c}:*)`]);
+  // `consolidare.js invatat`: „Ce am învățat ieri” din pagina dimineții (P5a, raportul 76); `dimineata`: rândurile omului
+  // din organizațiile lui (memoria organizației §6, P7)
+  const comenzi = ['task.js"', 'caz.js"', 'jurnal.js"', 'cauta.js"', 'consolidare.js" ce-e-nou', 'consolidare.js" verifica', 'consolidare.js" invatat', 'consolidare.js" dimineata', 'rol.js"', 'limba.js"'].flatMap((c) => [`Bash(node "/p/${c}:*)`, `PowerShell(node "/p/${c}:*)`]);
   assert.ok(!pentruRulare([], '/p').some((u) => u.includes('consolidare.js":*')), 'consolidare.js instaleaza scrie în model: nu e al rulării');
   assert.deepStrictEqual(pentruRulare(['necunoscuta'], '/p'), ['Read', 'Glob', 'Grep', ...comenzi], 'citirea locului și comenzile programului, mereu; un nume necunoscut nu dă nimic');
   assert.ok(!pentruRulare([], '/p').some((u) => /(model|proiect|loc-nou|ceas)\.js/.test(u)), 'agentul lucrează în execuție: modelul și proiectele nu sunt printre comenzile unei rulări');

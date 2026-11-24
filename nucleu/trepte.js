@@ -46,6 +46,15 @@ const MARGINI = Object.freeze({
   // luni: 15.781 măsurate (raportul 89). Le păzește `teste/pornire.test.js`.
   pornirePersonal: 10911,
   pornireOrganizatie: 16000,
+  // verificarea săptămânală a memoriei (memoria organizației §6, §9): partea hook-ului din pornirea unei organizații,
+  // pentru măsurarea fără sesiune (măsurată 1.167–1.889, raportul 89); o observație e „veche” după 30 de zile; ce are
+  // omul de aflat (o observație a lui închisă, vorba lui care n-a rămas) se arată 30 de zile; modelul primește cel mult
+  // 20 de pagini pe săptămână, prin rotație (ca revizia din v1), și cel mult 12.000 de caractere de note
+  hookOrganizatie: 2000,
+  zileObservatieVeche: 30,
+  zileDeAflat: 30,
+  paginiLaVerificare: 20,
+  noteLaVerificare: 12000,
 });
 
 const fara = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();

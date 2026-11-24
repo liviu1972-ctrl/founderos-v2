@@ -4,7 +4,9 @@
 // Somnul îl pornește noaptea ceasul (procesul `consolidare`, `prin: somn`); aici se rulează și de mână.
 //
 //   somn [--proba]              somnul acum, cu modelul adevărat (adaptoare/claude/model.js); --proba îl rulează pe o
-//                               copie a locului, în temp: nu mută semnul, nu scrie nimic în loc și arată ce ar face
+//                               copie a locului, în temp: nu mută semnul, nu scrie nimic în loc și arată ce ar face.
+//                               Într-o organizație, o dată pe săptămână, și verificarea memoriei; apoi starea locului
+//                               refăcută de program
 //   invatat [--de-la <data>]    rândurile „Ce am învățat ieri” din nota somnului (implicit somnul de azi-noapte), pentru
 //                               mesajul de dimineață; cu --de-la, de la acea zi până azi
 //   tin-de [--organizatie <id>] [--de-la <data>]
@@ -16,6 +18,15 @@
 //                               omul în sursă; se comite și se sincronizează; somnul organizației îl așază
 //   inchide <n-…|toate> [--organizatie <id>] [--din noi|vechi]
 //                               rămâne personal și nu mai e arătat
+//   dimineata [--om <id>] [--de-la <data>]
+//                               rândurile de dimineață ale omului, din toate organizațiile lui de pe calculator și din locul
+//                               lui personal: ce are de închis cu un cuvânt (contrazicerile la care e responsabil,
+//                               constatările verificării memoriei), ce are de aflat, „Țin de”; cele din zilele trecute,
+//                               nehotărâte, într-un rând adunat (memoria organizației §6)
+//   raspunde <cheia|toate> "<alegerea>" [--om <id>] [--organizatie <id>]
+//                               închide un rând cu un cuvânt, în locul organizației lui, din orice loc: alegerea la o
+//                               contrazicere (textul sau numărul ei), „E tot așa” / „Nu mai e așa” la o pagină veche sau o
+//                               notă de reverificat, „am văzut” la restul (cu `toate`, la toate cele care se închid așa)
 //   ce-e-nou                    fișierele de memorie schimbate de la ultima consolidare
 //   verifica                    starea scurtată și legăturile din ce s-a scris, după ultimul commit
 //   instaleaza [--rol <id>]     procesul de consolidare în loc: cu --rol, la acel rol; fără, unde lipsește sau e de forma
@@ -88,6 +99,10 @@ async function somn(loc, { proba = false, cheama = null, azi = ziLocala() } = {}
   const t0 = Date.now();
   try {
     const r = await S.ruleaza(tinta, { cheama: model, personal: pers, azi });
+    // o dată pe săptămână, într-o organizație, și verificarea memoriei (memoria organizației §6), ca pe ceas
+    if (!r.eroare && model.oprit !== 'limita') r.verificare = await require('./nucleu/verificare-memorie').dupaSomn(tinta, { cheama: model, azi });
+    // starea locului o face programul după somn, ca la sfârșitul unei rulări a ceasului (§10)
+    if (!proba) { try { r.stareLocului = require('./nucleu/stare').refa(loc) ? 'refăcută' : null; } catch (e) { r.stareLocului = `nerefăcută: ${e.message}`; } }
     const out = { loc, proba, ms: Date.now() - t0, ...r, apeluri: model.apeluri || [], cost: typeof model.cost === 'function' ? model.cost() : null, oprit: model.oprit || null };
     if (proba) {
       out.arVrea = diferente(loc, tinta);
@@ -101,13 +116,15 @@ async function somn(loc, { proba = false, cheama = null, azi = ziLocala() } = {}
 }
 
 function textSomn(r) {
-  if (r.nimic) return 'Nimic nou: modelul nu a pornit.';
+  const v = r.verificare && r.verificare.facuta ? `Verificarea memoriei (săptămâna ${r.verificare.saptamana}): ${r.verificare.constatari.length === 1 ? 'o constatare' : `${r.verificare.constatari.length} constatări`}, în rândurile de dimineață ale oamenilor lor.` : r.verificare && r.verificare.eroare ? `Verificarea memoriei a căzut: ${r.verificare.eroare}; se reia la somnul următor.` : null;
+  if (r.nimic) return v ? `Nimic nou pentru somn.\n${v}` : 'Nimic nou: modelul nu a pornit.';
   const l = [
     `${r.proba ? 'Proba somnului (pe o copie; locul nu s-a schimbat)' : 'Somnul'}, ${path.basename(r.loc)}, ${Math.round(r.ms / 1000)} s${Number.isFinite(r.cost) ? `, ${r.cost.toFixed(3)} $` : ''}:`,
     `- loturi: ${r.loturi.asezate} așezate, ${r.loturi.cazute} căzute, ${r.loturi.ramase} rămase pentru somnul următor`,
     `- adăugate ${r.adaugate}, întărite ${r.intarite}, înlocuite ${r.inlocuite}, urcate ${r.urcate}, coborâte ${r.coborate}, retrase ${r.retrase}, contopite ${r.contopite}, respinse ${r.respinse}, neașezate ${r.neasezate}${r.tinDe ? `, țin de organizații ${r.tinDe}` : ''}`,
     ...r.apeluri.map((a) => `- apelul ${a.fel} (${a.model}${a.ms ? `, ${(a.ms / 1000).toFixed(1)} s` : ''}${Number.isFinite(a.cost) ? `, ${a.cost.toFixed(3)} $` : ''}, ${a.caractere} de caractere${a.eroare ? `, ${a.eroare}` : ''})`),
     ...(r.eroare ? [`- căzut: ${r.eroare}`] : []),
+    ...(v ? [`- ${v}`] : []),
   ];
   if (r.proba) {
     const d = (x, unde) => [...x.noi.map((f) => `  + ${unde}${f}`), ...x.schimbate.map((f) => `  ~ ${unde}${f}`), ...x.sterse.map((f) => `  - ${unde}${f}`)];
@@ -139,6 +156,14 @@ function textAlegere(r) {
   return l.length ? l.join('\n') : 'Nimic de ales.';
 }
 
+// ---------- Rândurile de dimineață (memoria organizației §6, `nucleu/dimineata.js`) ----------
+
+function textRaspuns(r) {
+  const l = r.facute.map((x) => `- ${x.text}`);
+  for (const o of r.organizatii) if (o.sincronizare && !['sincronizat', 'la-zi', 'local'].includes(o.sincronizare)) l.push(`- ${o.nume}: scris și salvat aici; pleacă la sincronizarea următoare (${o.sincronizare}).`);
+  return l.length ? l.join('\n') : 'Nimic de închis.';
+}
+
 // ---------- Comanda ----------
 
 async function main(argv) {
@@ -149,6 +174,7 @@ async function main(argv) {
   const deLa = ia('--de-la');
   const organizatie = ia('--organizatie');
   const din = ia('--din');
+  const om = ia('--om');
   const json = are('--json');
   const proba = are('--proba');
   const [cmd] = argv;
@@ -173,6 +199,19 @@ async function main(argv) {
     const r = TD.alege(personal, cmd, { toate: ce.includes('toate'), nume: ce.filter((x) => x !== 'toate'), organizatie, din, ...(deLa ? { deLa } : {}) });
     return arata(r, textAlegere(r));
   }
+  if (cmd === 'dimineata') {
+    if (deLa && !/^\d{4}-\d{2}-\d{2}$/.test(deLa)) throw new Error('--de-la e o zi: AAAA-LL-ZZ');
+    const D = require('./nucleu/dimineata');
+    const r = D.dimineata(loc, { om, ...(deLa ? { deLa } : {}) });
+    return arata(r, D.text(r));
+  }
+  if (cmd === 'raspunde') {
+    const [cheie, ...rest] = argv.slice(1);
+    if (!cheie || !rest.length) throw new Error('Folosire: consolidare.js raspunde <cheia rândului | toate> "<alegerea>" [--om <id>] [--organizatie <id>]');
+    const D = require('./nucleu/dimineata');
+    const r = D.raspunde(loc, cheie, rest.join(' '), { om, organizatie });
+    return arata(r, textRaspuns(r));
+  }
   if (cmd === 'ce-e-nou') return arata(deLaConsolidare(loc));
   if (cmd === 'verifica') {
     const r = verifica(loc);
@@ -184,7 +223,7 @@ async function main(argv) {
     const C = require('./nucleu/consolidare');
     return arata(rol ? C.instaleaza(loc, rol) : C.punePeLoc(loc));
   }
-  throw new Error('Folosire: node consolidare.js somn [--proba] | invatat [--de-la <data>] | tin-de [--organizatie <id>] | du <n-…|toate> | inchide <n-…|toate> [--organizatie <id>] [--din noi|vechi] | ce-e-nou | verifica | instaleaza [--rol <id>]   [--loc <cale>] [--json]');
+  throw new Error('Folosire: node consolidare.js somn [--proba] | invatat [--de-la <data>] | dimineata [--om <id>] [--de-la <data>] | raspunde <cheia|toate> "<alegerea>" [--om <id>] | tin-de [--organizatie <id>] | du <n-…|toate> | inchide <n-…|toate> [--organizatie <id>] [--din noi|vechi] | ce-e-nou | verifica | instaleaza [--rol <id>]   [--loc <cale>] [--json]');
 }
 
 if (require.main === module) main(process.argv.slice(2)).catch((e) => { console.error(e.message); process.exit(1); });

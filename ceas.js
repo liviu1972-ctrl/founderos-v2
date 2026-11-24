@@ -111,8 +111,11 @@ function rezumatSomn(r, cheama) {
   const miscari = [n('adaugate', 'adăugate'), n('intarite', 'întărite'), n('inlocuite', 'înlocuite'), n('urcate', 'urcate'), n('coborate', 'coborâte'),
     n('retrase', 'retrase'), n('contopite', 'contopite'), n('respinse', 'respinse')].filter(Boolean).join(', ') || 'nicio notă nouă';
   const loturi = `${r.loturi.asezate} ${r.loturi.asezate === 1 ? 'lot așezat' : 'loturi așezate'}${r.loturi.ramase ? `, ${r.loturi.ramase} pentru somnul următor` : ''}`;
+  // verificarea săptămânală a memoriei (memoria organizației §6), făcută după somn
+  const v = r.verificare && r.verificare.facuta ? `; verificarea memoriei: ${r.verificare.constatari.length === 1 ? 'o constatare' : `${r.verificare.constatari.length} constatări`}` : '';
+  if (r.nimic && v) return { rezultat: 'reusita', rezumat: `Somnul: nimic nou${v}; nota în ${r.verificare.nota}` };
   if (r.nimic) return { rezultat: 'sarita', rezumat: 'nimic nou' };
-  if (!r.eroare) return { rezultat: 'reusita', rezumat: `Somnul: ${loturi}; ${miscari}; nota în ${r.nota}` };
+  if (!r.eroare) return { rezultat: 'reusita', rezumat: `Somnul: ${loturi}; ${miscari}${v}; nota în ${r.nota}` };
   // la limită nu se reîncearcă azi (P5a): locul zilei se închide, iar ce a rămas trece la noaptea următoare
   if (cheama.oprit === 'limita') return { rezultat: 'sarita', rezumat: `Somnul s-a oprit la limita abonamentului: ${loturi}; lotul început s-a desfăcut, iar restul trece la noaptea următoare` };
   if (cheama.oprit === 'timp') return { rezultat: 'reusita', rezumat: `Somnul: ${loturi}; timpul rulării s-a terminat, restul trece la somnul următor; ${miscari}` };
@@ -131,6 +134,8 @@ async function somnul(t, l, { pana = Date.now() + 8 * 60 * 1000 } = {}) {
     let agenti;
     try { const d = require('./nucleu/somn-ritm').deLucru(t.loc); if (d.agenti.some((a) => a.sarit)) agenti = d.agenti.filter((a) => !a.sarit).map((a) => a.id); } catch { agenti = undefined; }
     r = await somn.ruleaza(t.loc, { cheama, personal: locPersonal(t.loc), ...(agenti ? { agenti } : {}) });
+    // o dată pe săptămână, într-o organizație, și verificarea memoriei; una căzută se reia la somnul următor
+    if (!r.eroare && cheama.oprit !== 'limita') r.verificare = await require('./nucleu/verificare-memorie').dupaSomn(t.loc, { cheama });
   } catch (e) {
     r = { nimic: false, eroare: e.message, loturi: { asezate: 0, ramase: 0, cazute: 0 } };
   }

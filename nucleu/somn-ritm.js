@@ -34,8 +34,9 @@ function sarit(loc, agent, treapta, azi) {
   return { ultimul: u, urmatorul: new Date((nrZi(u) + z) * ZI).toISOString().slice(0, 10) };
 }
 
-// Ce are somnul de lucru azi: { are, motiv, agenti: [{ id, treapta, deLucru, sarit }], doarSemn }. `are` e fals când
-// nimic nu e nou și nicio parte nu e peste margine, sau când tot ce e de lucru e al agenților săriți.
+// Ce are somnul de lucru azi: { are, motiv, agenti: [{ id, treapta, deLucru, sarit }], doarSemn, verificare }. `are` e
+// fals când nimic nu e nou, nicio parte nu e peste margine și verificarea memoriei nu e de făcut săptămâna asta, sau
+// când tot ce e de lucru e al agenților săriți.
 function deLucru(loc, { azi = ziLocala(), numeOm = null } = {}) {
   const S = require('./sursa-somnului');
   const somn = require('./somn');
@@ -56,11 +57,14 @@ function deLucru(loc, { azi = ziLocala(), numeOm = null } = {}) {
   const faraAgent = p.loturi.some((l) => !l.agent) || somn.areOrganizatia(loc);
   const deFacut = agenti.filter((a) => a.deLucru && !a.sarit);
   const sariti = agenti.filter((a) => a.deLucru && a.sarit);
-  const are = deFacut.length > 0 || faraAgent || p.doarSemn.length > 0;
+  // verificarea săptămânală a memoriei unei organizații (memoria organizației §6): o face somnul, o dată pe săptămână
+  let verificare = false;
+  try { verificare = require('./verificare-memorie').deFacut(loc, azi); } catch { verificare = false; }
+  const are = deFacut.length > 0 || faraAgent || p.doarSemn.length > 0 || verificare;
   const motiv = are ? null : sariti.length
     ? `nimic nou; treapta mică: ${sariti.map((a) => `${a.id} până pe ${a.sarit.urmatorul}`).join(', ')}`
     : 'nimic nou';
-  return { are, motiv, agenti, doarSemn: p.doarSemn.length };
+  return { are, motiv, agenti, doarSemn: p.doarSemn.length, verificare };
 }
 
 module.exports = { ultimulSomn, sarit, deLucru };

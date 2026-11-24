@@ -195,10 +195,13 @@ const { MARGINI } = require('../../nucleu/trepte');
 const stareaLocului = require('../../nucleu/stare');
 const { incadreaza } = stareaLocului;
 
-// „Ale tale” (memoria organizației §10): ce e al omului de la calculator, întâi, înaintea stării. O eroare aici nu
-// oprește pornirea.
-function contextAleTale(loc, cine) {
-  try { return stareaLocului.aleTale(loc, cine.om, { numeOm: cine.numeOm }); } catch { return ''; }
+// „Ale tale” (memoria organizației §10): ce e al omului de la calculator, întâi, înaintea stării. Cine nu are procesul
+// dimineții vede aici, la prima sesiune a zilei, și rândurile lui de dimineață (§6), în aceeași margine; doar cu om de
+// față. O eroare aici nu oprește pornirea.
+function contextAleTale(loc, cine, { cuDimineata = false } = {}) {
+  let dimineata = null;
+  if (cuDimineata) { try { const D = require('../../nucleu/dimineata'); dimineata = D.randPornire(D.laPornire(loc, cine.om)); } catch { dimineata = null; } }
+  try { return stareaLocului.aleTale(loc, cine.om, { numeOm: cine.numeOm, dimineata }); } catch { return ''; }
 }
 
 // Starea locului o face programul (§10), înainte ca sesiunea să se salveze: la sfârșitul sesiunii și al rulărilor.
@@ -417,7 +420,7 @@ async function main() {
     // după sincronizare: serverul își aduce și el locul la zi când pornește, sub același lacăt
     const aplicatia = await interfataLaPornire(loc, intrare);
     const copie = contextCopie(loc, r, !!rep || faraOm(intrare, process.env));
-    const context = CONTEXT + aplicatia + contextAleTale(loc, cine) + contextPreferinte(loc, cine) + contextMemorie(loc, cine) + copie + somnPus + capacitatiLipsa(loc) + hartaOprita + personal2 + oprit + offline + raportVariante(r.variante || [], r.impacare) + raportUnite(r.unite) + raportInlocuiri(loc, cine) + onboardingulZilei(loc) + usiOprite;
+    const context = CONTEXT + aplicatia + contextAleTale(loc, cine, { cuDimineata: !rep && !faraOm(intrare, process.env) }) + contextPreferinte(loc, cine) + contextMemorie(loc, cine) + copie + somnPus + capacitatiLipsa(loc) + hartaOprita + personal2 + oprit + offline + raportVariante(r.variante || [], r.impacare) + raportUnite(r.unite) + raportInlocuiri(loc, cine) + onboardingulZilei(loc) + usiOprite;
     const unde = 'fișierele locului';
     if (!rep) { process.stdout.write(incadreaza(context, MARGINI.contextPornire, unde)); return; }
     const final = `Locul acesta e o repetiție. Primul rând al primului tău răspuns din sesiune e, cuvânt cu cuvânt: „${rep}”\n`;

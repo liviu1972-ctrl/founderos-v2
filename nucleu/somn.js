@@ -1437,4 +1437,4 @@ async function ruleaza(loc, { cheama, personal = null, azi = ziLocala(), maxLotu
   return rez;
 }
 
-module.exports = { areCeva, areOrganizatia, ruleaza, ceAmInvatat, drumulNotei, miscarile, randuriZilei, peste, rescrise, areSecret, deAnuntat, alegereaOmului, AMANDOUA, ORGANIZATIA };
+module.exports = { areCeva, areOrganizatia, ruleaza, ceAmInvatat, drumulNotei, miscarile, randuriZilei, peste, rescrise, areSecret, deAnuntat, alegereaOmului, scrieInNotaSomnului, AMANDOUA, ORGANIZATIA };

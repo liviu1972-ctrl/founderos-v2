@@ -372,6 +372,6 @@ function deReverificat(loc, rol) {
 }
 
 module.exports = {
-  NU_SUNT_CARTI, PUTERI, putereImplicita, citesteCarti, eVeche, textCuprins, scrieCuprinsuri, dinPortal, adaugaCarte, verificaCarti, amprenta,
+  NU_SUNT_CARTI, PUTERI, putereImplicita, citesteCarti, eVeche, ZILE, textCuprins, scrieCuprinsuri, dinPortal, adaugaCarte, verificaCarti, amprenta,
   textCarte, corpCarte, diferente, titluriCuNivel, titluriCarte, titluriAtinse, rolDinBiblioteca, marcheazaCarteaSchimbata, deReverificat,
 };

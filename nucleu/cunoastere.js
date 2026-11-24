@@ -18,7 +18,8 @@
 //   pagini(loc)                                 subiectele, în ordine
 //   antet(loc, subiect)                         { titlu, proprietar, seVerifica, verificatLa } sau null
 //   facePagina(loc, subiect, { titlu, proprietar, azi })   o pagină nouă, cu antetul; una care există rămâne
-//   reinnoieste(loc, subiect, zi)               `verificat_la: <zi>`; întoarce true dacă s-a schimbat
+//   reinnoieste(loc, subiect, zi, { de })       `verificat_la: <zi>` (și `verificat_de`, la vorba unui om); true dacă s-a schimbat
+//   termen(loc, subiect)                        ziua până la care trebuia verificată
 //   veche(loc, subiect, zi)                     termenul a trecut
 //   inventar(loc)                               Map nume → { pagina, nota }, notele din față
 //   faCuprins(loc, { zi })                      `cunoastere/cuprins.md`, un rând pe pagină
@@ -80,6 +81,7 @@ function antet(loc, subiect) {
     proprietar: date.proprietar ? String(date.proprietar) : null,
     seVerifica: date.se_verifica ? String(date.se_verifica) : null,
     verificatLa: zi(date.verificat_la),
+    verificatDe: date.verificat_de ? String(date.verificat_de) : null,
   };
 }
 
@@ -96,21 +98,32 @@ function facePagina(loc, subiect, { titlu = null, proprietar = null, azi = ziLoc
 }
 
 // `verificat_la` adus la ziua dată (o verificare în sursă sau vorba proprietarului); doar înainte, niciodată înapoi.
-function reinnoieste(loc, subiect, ziua) {
+// `de`: cine a spus-o (`om:<id>`), când e vorba unui om, la rândul „pagina e veche” din dimineața lui (§7); se scrie
+// `verificat_de`. O verificare în sursă (somnul) scoate `verificat_de`: termenul nu mai e al vorbei unui om.
+function reinnoieste(loc, subiect, ziua, { de = null } = {}) {
   const rel = RADACINA.caleParte(subiect);
   const t = citeste(loc, rel);
   if (t == null) return false;
   const cap = /^---(\r?\n)([\s\S]*?)\r?\n---/.exec(t);
   if (!cap) return false;
   const nl = cap[1];
-  const linii = cap[2].split(/\r?\n/);
+  const linii = cap[2].split(/\r?\n/).filter((l) => !/^verificat_de:/.test(l));
   const i = linii.findIndex((l) => /^verificat_la:/.test(l));
   const acum = i >= 0 ? zi(linii[i].replace(/^verificat_la:\s*/, '').replace(/["']/g, '')) : null;
   if (acum && acum >= ziua) return false;
   if (i >= 0) linii[i] = `verificat_la: ${ziua}`;
   else linii.push(`verificat_la: ${ziua}`);
+  if (de) linii.splice(linii.findIndex((l) => /^verificat_la:/.test(l)) + 1, 0, `verificat_de: ${de}`);
   scrieAtomic(path.join(loc, rel), `---${nl}${linii.join(nl)}${nl}---${t.slice(cap[0].length)}`);
   return true;
+}
+
+// Până când trebuia verificată pagina: `verificat_la` plus termenul ei (ca la cărți, `biblioteca.eVeche`), sau null.
+function termen(loc, subiect) {
+  const a = antet(loc, subiect);
+  const zile = a && require('./biblioteca').ZILE[a.seVerifica];
+  if (!zile || !a.verificatLa) return null;
+  return new Date(Date.parse(a.verificatLa) + zile * 864e5).toISOString().slice(0, 10);
 }
 
 function veche(loc, subiect, ziua = ziLocala()) {
@@ -142,4 +155,4 @@ function faCuprins(loc, { zi: ziua = ziLocala() } = {}) {
   return text;
 }
 
-module.exports = { RADACINA, REZERVATE, ZILEI, CUPRINS, SE_VERIFICA, eSubiect, titluDin, pagini, antet, facePagina, reinnoieste, veche, inventar, faCuprins };
+module.exports = { RADACINA, REZERVATE, ZILEI, CUPRINS, SE_VERIFICA, eSubiect, titluDin, pagini, antet, facePagina, reinnoieste, termen, veche, inventar, faCuprins };

@@ -305,25 +305,31 @@ function refa(loc, { acum = new Date() } = {}) {
 // om, prin asistentul lui sau ca titular al rolului), ce are de hotărât ca responsabil (observațiile deschise de care se
 // ocupă, `responsabil.js`) și ce i-a lăsat ultimul somn. Restul e în stare. În locul personal și într-o organizație cu
 // un singur om, starea e toată a lui: nimic aici.
-function aleTale(loc, om, { numeOm = null, acum = new Date() } = {}) {
+// `dimineata`: rândurile de dimineață ale omului care nu are procesul dimineții (`dimineata.laPornire`, memoria
+// organizației §6), deja făcute rând (`dimineata.randPornire`); intră aici, în marginea lui „ale tale”, și într-o
+// organizație cu un singur om.
+function aleTale(loc, om, { numeOm = null, acum = new Date(), dimineata = null } = {}) {
   if (felulLocului(loc) === 'personal') return '';
   const membri = oamenii(loc);
-  if (membri.length < 2 || !membri.some((m) => m.id === om)) return '';
+  if (!membri.some((m) => m.id === om) || (membri.length < 2 && !dimineata)) return '';
   const nume = numeOm || membri.find((m) => m.id === om).nume;
-  const model = require('./model');
-  const roluri = incearca(() => require('./harta').citesteRoluri(loc), []).filter((r) => model.titulari(loc, r.id).includes(om)).map((r) => r.id);
-  const alLui = (a) => { const m = /^(om|asistent|rol):(.+)$/.exec(String(a || '')); return !!m && (m[1] === 'rol' ? roluri.includes(m[2]) : m[2] === om); };
   const randuri = [];
-  const taskuri = taskurileDeschise(loc).filter((t) => alLui(t.responsabil)).sort(ordineTask);
-  if (taskuri.length) randuri.push(`- taskurile tale (${taskuri.length}): ${taskuri.map(titluTask).join('; ')}`);
-  const R = require('./responsabil');
-  const deHotarat = observatiileDeschise(loc).filter((o) => incearca(() => R.cine(loc, o.despre).seOcupa.oameni.includes(om), false));
-  if (deHotarat.length) {
-    randuri.push(`- de hotărât de tine, ca responsabil (${deHotarat.length}): ${deHotarat.map((o) => `${titluObs(o)} (\`${o.id}\`, ${STARE_OBS[o.stare]}${o.alegeri.length ? `; se închide cu o alegere: ${o.alegeri.map((x, i) => `${i + 1}. ${scurt(x, 40)}`).join(', ')}` : ''})`).join('; ')}`);
+  if (membri.length >= 2) {
+    const model = require('./model');
+    const roluri = incearca(() => require('./harta').citesteRoluri(loc), []).filter((r) => model.titulari(loc, r.id).includes(om)).map((r) => r.id);
+    const alLui = (a) => { const m = /^(om|asistent|rol):(.+)$/.exec(String(a || '')); return !!m && (m[1] === 'rol' ? roluri.includes(m[2]) : m[2] === om); };
+    const taskuri = taskurileDeschise(loc).filter((t) => alLui(t.responsabil)).sort(ordineTask);
+    if (taskuri.length) randuri.push(`- taskurile tale (${taskuri.length}): ${taskuri.map(titluTask).join('; ')}`);
+    const R = require('./responsabil');
+    const deHotarat = observatiileDeschise(loc).filter((o) => incearca(() => R.cine(loc, o.despre).seOcupa.oameni.includes(om), false));
+    if (deHotarat.length) {
+      randuri.push(`- de hotărât de tine, ca responsabil (${deHotarat.length}): ${deHotarat.map((o) => `${titluObs(o)} (\`${o.id}\`, ${STARE_OBS[o.stare]}${o.alegeri.length ? `; se închide cu o alegere: ${o.alegeri.map((x, i) => `${i + 1}. ${scurt(x, 40)}`).join(', ')}` : ''})`).join('; ')}`);
+    }
+    const somn = ultimulSomn(loc);
+    const anunt = somn ? somn.deAnuntat.filter((x) => x.om === om) : [];
+    if (anunt.length) randuri.push(`- de la somnul din ${somn.data}: ${anunt.map((x) => scurt(x.text, 160)).join('; ')}`);
   }
-  const somn = ultimulSomn(loc);
-  const anunt = somn ? somn.deAnuntat.filter((x) => x.om === om) : [];
-  if (anunt.length) randuri.push(`- de la somnul din ${somn.data}: ${anunt.map((x) => scurt(x.text, 160)).join('; ')}`);
+  if (dimineata) randuri.push(`- ${dimineata}`);
   if (!randuri.length) return '';
   const capul = `founderOS: ale tale, ${nume}, întâi; restul e în starea locului (\`${cale.stare()}\`):\n`;
   const lim = MARGINI.aleTale - capul.length - 1;

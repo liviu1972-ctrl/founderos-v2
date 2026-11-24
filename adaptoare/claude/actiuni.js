@@ -52,8 +52,10 @@ const ALE_PROGRAMULUI = [...Object.keys(FISIERE), ...Object.keys(COMENZI_NUMITE)
 // Comenzile programului pe care le are orice rulare: execuția (taskul rulării, cazul lui, observațiile din Jurnalul
 // Operațional), căutarea în memorie și consolidarea. Modelul nu e aici: agentul lucrează în execuție, nu în model.
 // Consolidarea doar citește și verifică: `consolidare.js instaleaza` scrie în model (un proces), deci nu e al rulării.
-// `consolidare.js invatat` (ce a notat somnul) îl citește pagina dimineții, pentru „Ce am învățat ieri” (raportul 76).
-const COMENZI_RULARE = ['task.js', 'caz.js', 'jurnal.js', 'cauta.js', 'consolidare.js" ce-e-nou', 'consolidare.js" verifica', 'consolidare.js" invatat', 'rol.js', 'limba.js'];
+// `consolidare.js invatat` (ce a notat somnul) îl citește pagina dimineții, pentru „Ce am învățat ieri” (raportul 76);
+// `consolidare.js dimineata` (rândurile omului din organizațiile lui și „Țin de”), la fel: doar citește (memoria
+// organizației §6). Închiderea unui rând (`raspunde`) o rulează asistentul cu omul de față, nu rularea.
+const COMENZI_RULARE = ['task.js', 'caz.js', 'jurnal.js', 'cauta.js', 'consolidare.js" ce-e-nou', 'consolidare.js" verifica', 'consolidare.js" invatat', 'consolidare.js" dimineata', 'rol.js', 'limba.js'];
 
 // Uneltele permise ale unei rulări: citirea locului și comenzile programului mereu, plus ce numește `unelte_permise`
 // al activității. Un nume necunoscut nu dă nimic. `pachete`: conectorii cunoscuți (cei ai programului, dacă nu se

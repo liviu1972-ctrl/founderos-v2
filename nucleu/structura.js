@@ -118,6 +118,10 @@ const cale = {
   // lista „Țin de <organizație>” (docs/memoria-organizatiei.md §3)
   semnSomnOrganizatiei: (org) => `memorie/somn/organizatii/${org}.json`,
   tinDe: () => 'memorie/tin-de.md',
+  // într-o organizație (memoria organizației §6): semnul verificării săptămânale a memoriei, cu constatările ei, și ce a
+  // închis fiecare om din rândurile lui de dimineață cu „am văzut” (un fișier pe om, scris doar pentru el)
+  semnVerificare: () => 'memorie/somn/verificare.json',
+  vazutDimineata: (om) => `memorie/dimineata/${om}.json`,
   // extrasul din profil, ținut la zi de somn (D §5)
   peScurt: () => 'cunoastere/profil/pe-scurt.md',
   schimbariRol: (rol) => `roluri/${rol}/schimbari.md`,

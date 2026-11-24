@@ -119,7 +119,7 @@ Fiecare constatare ajunge la responsabilul cel mai apropiat, ca rând în mesaju
 
 - **O pagină pe subiect** (`cunoastere/<subiect>.md`), cu note în forma din documentul agenților: data, sursa, proveniența, textul.
 - **Proprietar și termen**, în antet, ca la cărți: `proprietar: rol:<id>`, `se_verifica`, `verificat_la`. O pagină cu termenul trecut apare „veche”, iar proprietarul primește un rând dimineața.
-- **Paginile le scrie doar somnul.** Ziua, agentul scrie faptul în notele zilei ale locului, `cunoastere/notele-zilei.md` (se unesc pe rânduri între oameni), iar somnul îl așază pe pagina subiectului. Așa o pagină nu are niciodată două variante de împăcat.
+- **Paginile le scrie doar programul**: somnul, noaptea, și închiderea unui rând cu vorba proprietarului („E tot așa” scrie în antet `verificat_la` și `verificat_de`). Ziua, agentul scrie faptul în notele zilei ale locului, `cunoastere/notele-zilei.md` (se unesc pe rânduri între oameni), iar somnul îl așază pe pagina subiectului. Așa o pagină nu are niciodată două variante de împăcat.
 - **O pagină nouă** primește ca proprietar rolul din discuția în care s-a aflat faptul, altfel responsabilul organizației, și verificare o dată pe trimestru.
 - **Verificarea la folosire.** Când un agent folosește un fapt într-un răspuns cu urmări, îi verifică sursa și scrie în notele zilei o notă „verificat în sursă”. Somnul o ia ca întărire și reînnoiește termenul paginii; dacă faptul nu se mai ține, nota e înlocuită sau marcată „de reverificat”. Doar citirea nu reînnoiește nimic.
 - **Proprietarul reînnoiește termenul cu vorba lui.** La rândul „pagina e veche” din dimineața lui, „E tot așa” reînnoiește termenul, ca verificare spusă de om; „Nu mai e așa” deschide discuția.
@@ -151,6 +151,7 @@ Fiecare constatare ajunge la responsabilul cel mai apropiat, ca rând în mesaju
 ## 11. Ce are sesiunea în față
 
 - **La pornire**, în locul organizației: regulamentul, hărțile, starea și titlurile preferințelor omului. Marginea o ține programul și o păzește un test, și pentru organizație, nu doar pentru locul personal. Un regulament trecut de o pagină se încarcă tăiat, cu o notă care spune că restul e în `reguli.md` (ca în v1); fișierul rămâne întreg, iar responsabilul organizației primește rândul la verificare (§6).
+- **Marginile pornirii** (hotărârea arhitectului, 24 nov., după măsurătorile din raportul 89): starea are o pagină, 3.000 de caractere, peste tot. În locul personal, pornirea fără stare rămâne sub 10.395 de caractere, deci cu starea cel mult 13.395 (înainte, 10.911, măsurată cu o stare de 516). Într-o organizație, cel mult 16.000, cu regulamentul tăiat la 4.500. După șase luni de lucru inventat: 12.674 în locul personal, 15.781 în organizație.
 - **Nota discuției își numește conversația** (`conversatia:` în antet), ca somnul să știe care discuție nu are notă.
 - **Când se deschide un rol**: ce spune documentul agenților, plus standardul procesului sau al proiectului, dat de program de fiecare dată când treaba ține de el.
 - **Restul**, prin căutare, care vede și cunoașterea rolurilor, „despre loc” și cuprinsurile bibliotecilor.

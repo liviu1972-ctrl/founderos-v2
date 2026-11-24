@@ -57,7 +57,7 @@ function reguli(drepturi, pachete, o = {}) {
 const PROGRAM = unix(path.resolve(__dirname, '..', '..'));
 const ARATA = ['lista', 'arata', 'ajutor'];
 const COMENZI_CITIRE = [
-  'cauta.js"', 'rol.js"', 'limba.js"', 'model.js"', 'consolidare.js" ce-e-nou', 'consolidare.js" verifica', 'consolidare.js" invatat',
+  'cauta.js"', 'rol.js"', 'limba.js"', 'model.js"', 'consolidare.js" ce-e-nou', 'consolidare.js" verifica', 'consolidare.js" invatat', 'consolidare.js" dimineata',
   ...['task.js', 'caz.js', 'proiect.js', 'jurnal.js', 'contract.js'].flatMap((c) => ARATA.map((s) => `${c}" ${s}`)),
 ];
 // Modelul alege singur shell-ul (pe Windows, de obicei PowerShell), deci fiecare regulă se scrie pentru amândouă.
