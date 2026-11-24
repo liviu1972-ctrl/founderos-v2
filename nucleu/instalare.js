@@ -120,6 +120,71 @@ function primulRezultat(personal, ids) {
 // Conectorul WhatsApp e pe acest calculator: un pachet cunoscut cu acțiunea `citeste-whatsapp` (§10).
 const areWhatsapp = (personal) => conectori.toate(personal).some((p) => Object.hasOwn(p.actiuni, 'citeste-whatsapp'));
 
+// ---------- Copia memoriei (hotărârea lui Liviu, 24 nov.) ----------
+// Locul personal e un depozit Git; fără o copie la distanță, memoria omului (profilul, caietul, conversațiile) stă doar
+// pe acest calculator. Pasul e făcut când locul are depozit la distanță (aceeași verificare ca pornirea sesiunii,
+// `memoria-agentului.copia`) și ultimul lui commit a ajuns acolo, după ce știe Git-ul locului de la ultima trimitere
+// (fără rețea: verificarea doar citește).
+
+// Adresa fără cont și parolă, dacă le are (`https://cont:cheie@github.com/...`): așa se arată omului.
+const faraParola = (a) => String(a || '').replace(/^([a-z+]+:\/\/)[^@/]+@/i, '$1');
+
+// { copie: true | false | null, neurcate, adresa }: `copie` ca la `memoria-agentului.copia`; `neurcate`, commiturile
+// locului care n-au ajuns la depozit.
+function copiaMemoriei(personal) {
+  const copie = require('./memoria-agentului').copia(personal);
+  if (!copie) return { copie, neurcate: null, adresa: null };
+  const S = require('./sincronizare');
+  const st = S.stareRepo(personal);
+  const n = S.git(personal, ['rev-list', '--count', '@{u}..HEAD']);
+  const url = st.ok && st.remote ? S.git(personal, ['remote', 'get-url', st.remote]) : null;
+  return { copie, neurcate: n.cod === 0 ? Number(n.out.trim()) : null, adresa: url && url.cod === 0 ? faraParola(url.out.trim()) : null };
+}
+
+// Adresele pe care le leagă `instaleaza.js copie`: GitHub (sau alt server) prin https ori ssh, și un depozit local
+// (`file://`, la probe). Nimic care să înceapă cu „-” (ar fi o opțiune a lui Git).
+const ADRESA = /^(https:\/\/[^\s"'<>]+|ssh:\/\/[^\s"'<>]+|git@[\w.-]+:[^\s"'<>]+|file:\/\/[^\s"'<>]+)$/i;
+// Git poate cere contul GitHub o dată, în fereastra lui (Git Credential Manager); în terminal nu întreabă nimic.
+const CU_CONT = { GCM_INTERACTIVE: 'auto' };
+
+// Leagă locul personal de un depozit gol de la `adresa` și urcă memoria, cu urmărirea ramurii (ca `git remote add
+// origin <adresa>` și `git push -u origin main`). Rulată din nou, doar urcă ce a rămas. Se oprește, fără să atingă
+// nimic, când locul e legat de alt depozit sau când depozitul are commituri care nu sunt ale locului (un README făcut
+// la creare). Întoarce { adresa, ramura, nou, urcate }.
+function leagaCopia(personal, adresa, { timeout = 180000 } = {}) {
+  const S = require('./sincronizare');
+  const a = String(adresa || '').trim();
+  if (!ADRESA.test(a)) throw new Error(`„${a}” nu arată a adresă de depozit. Pe github.com, la depozitul nou, butonul „Code” dă adresa, de forma https://github.com/<cont>/founderos-personal.git.`);
+  if (!fs.existsSync(path.join(personal, 'loc.yaml'))) throw new Error(`Nu există locul personal: ${personal}`);
+  if (dateLoc(personal).fel !== 'personal') throw new Error('Copia memoriei se leagă de aici doar pentru locul personal.');
+  return require('./lacat').subLacat(path.join(personal, '.git', 'founderos-sync.lock'), () => {
+    const st = S.stareRepo(personal);
+    if (!st.ok) throw new Error(`Nu pot lega locul: ${st.motiv}.`);
+    const remote = st.remote || 'origin';
+    const g = (args, opt = {}) => S.git(personal, args, opt);
+    const are = g(['remote', 'get-url', remote]);
+    const acum = are.cod === 0 ? are.out.trim() : null;
+    if (acum && acum !== a) throw new Error(`Locul personal e legat deja de alt depozit (${faraParola(acum)}). Nu-l leg și de ${faraParola(a)}: ar fi două copii care nu se știu una pe alta. Dacă cel vechi nu mai e bun, îl scoate cineva care știe Git (git remote remove ${remote}), apoi se rulează din nou.`);
+    const ls = g(['ls-remote', '--heads', a], { timeout, env: CU_CONT });
+    if (ls.cod !== 0) throw new Error(`Nu ajung la depozitul de la ${faraParola(a)}: ${ls.err.split('\n')[0] || 'Git n-a spus de ce'}. Verifici adresa, că depozitul există și că ești logat(ă) pe github.com.`);
+    // Fiecare ramură a depozitului trebuie să fie din istoria locului: altfel are munca altcuiva (sau un README).
+    const capete = ls.out.split('\n').map((l) => l.trim().split(/\s+/)).filter((x) => x.length === 2);
+    const straine = capete.filter(([sha]) => g(['merge-base', '--is-ancestor', sha, 'HEAD']).cod !== 0);
+    if (straine.length) throw new Error(`Depozitul de la ${faraParola(a)} nu e gol: are commituri care nu sunt ale acestui loc (de pildă un README făcut la creare). Nu urc peste ele. Faci pe github.com un depozit nou, privat și gol (fără README), și dai adresa lui.`);
+    const acolo = capete.find(([, ref]) => ref === `refs/heads/${st.ramura}`);
+    const urcate = Number(g(['rev-list', '--count', acolo ? `${acolo[0]}..HEAD` : 'HEAD']).out.trim() || 0);
+    if (!acum) {
+      const r = g(['remote', 'add', remote, a]);
+      if (r.cod !== 0) throw new Error(`Legarea n-a mers: ${r.err}`);
+    }
+    const p = g(['push', '-q', '-u', remote, st.ramura], { timeout, env: CU_CONT });
+    if (p.cod !== 0) throw new Error(`Locul e legat de ${faraParola(a)}, dar urcarea n-a mers: ${p.err.split('\n')[0]}. Se încearcă din nou cu aceeași comandă; nu strică nimic.`);
+    const c = copiaMemoriei(personal);
+    if (!c.copie || c.neurcate !== 0) throw new Error(`Urcarea a mers, dar Git-ul locului nu vede încă ramura urmărită (${st.ramura}). Se rulează din nou aceeași comandă.`);
+    return { adresa: faraParola(a), ramura: st.ramura, nou: !acum, urcate };
+  }, { ocupat: () => { throw new Error('Locul se sincronizează chiar acum; încerci din nou peste un minut.'); } });
+}
+
 // ---------- Contextul și pașii ----------
 
 function context(personal, { env = process.env, program = PROGRAM, sistem = null } = {}) {
@@ -215,6 +280,17 @@ const NIVEL_1 = [
       const p = proceseleAsistentului(c.personal);
       return p.length ? { facut: true, urma: `pe disc: ${p.map((x) => `„${x.titlu}”`).join(', ')}` }
         : { facut: false, urma: 'pe disc', cum: `${spune(c, 'ce poți face singur(ă) pentru mine?')} Îți dă lista: dimineața (emailurile de peste noapte și agenda zilei) și seara (rezumatul grupurilor de WhatsApp, doar cu WhatsApp legat).` };
+    },
+  },
+  {
+    id: 'copie', titlu: 'Copia memoriei, în afara calculatorului', urma: 'disc',
+    verifica: (c) => {
+      const k = copiaMemoriei(c.personal);
+      if (k.copie && k.neurcate === 0) return { facut: true, urma: `pe disc: legat de ${k.adresa || 'depozitul de la distanță'}, ultimul commit e acolo` };
+      if (k.copie) {
+        return { facut: false, urma: 'pe disc', cum: `Locul e legat de ${k.adresa || 'depozitul de la distanță'}, dar ${k.neurcate === 1 ? 'un commit n-a ajuns' : `${k.neurcate ?? 'câteva'} commituri n-au ajuns`} acolo. Pleacă singure la sfârșitul sesiunii; dacă rămân, ${spune(c, 'hai să facem copia memoriei').replace(/^În/, 'în')} ${c.personaj} le urcă și îți spune ce a mers.` };
+      }
+      return { facut: false, urma: 'pe disc', cum: `Pe github.com faci un depozit nou, privat și gol (fără README), de pildă „founderos-personal”, și copiezi adresa lui. Apoi, ${spune(c, 'hai să facem copia memoriei').replace(/^În/, 'în')} ${c.personaj} leagă locul de depozit (instaleaza.js copie <adresa>), urcă memoria și îți spune când a ajuns. În depozit ajung și conversațiile tale cu ${c.personaj}, de aceea e privat; secretele (fișierele .env) nu pleacă.` };
     },
   },
   {
@@ -315,5 +391,5 @@ function text(v) {
 
 module.exports = {
   verificare, noteaza, text, programul, note, deLaAsistent, dataScurta, areWhatsapp, proceseleAsistentului,
-  proceseDeAles, alegeProces, PROCESE_ASISTENT, NIVELURI, NODE_MINIM,
+  proceseDeAles, alegeProces, copiaMemoriei, leagaCopia, PROCESE_ASISTENT, NIVELURI, NODE_MINIM,
 };

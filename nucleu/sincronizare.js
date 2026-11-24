@@ -20,8 +20,9 @@ const CALE_ANTET = /^(crestere\/proiecte\/[a-z0-9][a-z0-9-]*\/(proiect|livrabile
 // Apelul Git din v1 (`hooks/lib/git.js`): fără prompturi și editoare, fiindcă hook-urile rulează fără terminal,
 // și cu loc pentru fișiere mari; cu 1 MB, cât e implicit, conținutul unui fișier mare în conflict nu se putea citi.
 const ENV_GIT = { GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never', GIT_EDITOR: 'true', GIT_SEQUENCE_EDITOR: 'true', GIT_MERGE_AUTOEDIT: 'no' };
-function git(loc, args, { timeout = 60000, binar = false } = {}) {
-  const r = spawnSync('git', ['-C', loc, ...args], { encoding: binar ? 'buffer' : 'utf8', timeout, windowsHide: true, maxBuffer: 64 * 1024 * 1024, env: { ...process.env, ...ENV_GIT } });
+// `env`: ce se schimbă față de mediul de mai sus (legarea copiei lasă Git să ceară o dată contul GitHub, în fereastra lui).
+function git(loc, args, { timeout = 60000, binar = false, env = {} } = {}) {
+  const r = spawnSync('git', ['-C', loc, ...args], { encoding: binar ? 'buffer' : 'utf8', timeout, windowsHide: true, maxBuffer: 64 * 1024 * 1024, env: { ...process.env, ...ENV_GIT, ...env } });
   return { cod: r.status == null ? -1 : r.status, out: r.stdout || (binar ? Buffer.alloc(0) : ''), err: `${r.stderr || ''}${r.error ? ` ${r.error.message}` : ''}`.trim() };
 }
 
@@ -240,4 +241,4 @@ function sincronizeaza(loc, { om = 'necunoscut', mesaj = 'Salvare founderOS', ti
   });
 }
 
-module.exports = { sincronizeaza, salveaza, salveazaCai, nesalvate, scrisDe, git };
+module.exports = { sincronizeaza, salveaza, salveazaCai, nesalvate, scrisDe, git, stareRepo };

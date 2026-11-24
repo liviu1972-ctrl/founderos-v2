@@ -12,6 +12,8 @@
 //   noteaza <pas> --merge | --nu-merge "<ce ai văzut>"
 //                              asistentul notează un conector încercat (email, calendar, drive, whatsapp)
 //   alege [dimineata | seara]  procesele gata făcute ale asistentului: fără nume, lista; cu nume, îl pune în locul personal
+//   copie <adresa>             copia memoriei: leagă locul personal de un depozit gol (privat, pe GitHub) și urcă memoria;
+//                              a doua oară doar urcă ce a rămas; un depozit care nu e gol sau e al altui loc: oprire
 //
 // Rădăcina e folderul în care stă `program` (de regulă C:\founderos); locul personal e `<rădăcina>\personal`.
 // `--radacina <cale>` o dă altfel, doar pentru probe.
@@ -180,10 +182,17 @@ function main(argv, { env = process.env } = {}) {
     const r = I().alegeProces(personal, pas);
     return r.deja ? `Procesul „${pas}” e pus deja; îl schimbi vorbind cu asistentul.\n` : `Procesul „${pas}” e pus în locul personal (${r.fisiere.length} fișiere). Îl rulează ceasul, la ora lui.\n`;
   }
+  if (cmd === 'copie') {
+    if (!pas) throw new Error('Spune adresa depozitului: node instaleaza.js copie <adresa> (pe github.com, butonul „Code” al depozitului nou).');
+    const r = I().leagaCopia(personal, pas);
+    const cate = r.urcate === 1 ? 'un commit' : `${r.urcate} commituri`;
+    if (!r.nou) return r.urcate ? `Locul personal era deja legat de ${r.adresa}; am urcat ce rămăsese (${cate}). Ultimul commit e acolo.\n` : `Locul personal era deja legat de ${r.adresa}, iar ultimul commit e acolo. N-am schimbat nimic.\n`;
+    return `Locul personal e legat de ${r.adresa} (ramura ${r.ramura}) și memoria a ajuns acolo (${cate}). De acum, fiecare sesiune își trimite singură munca, la pornire și la sfârșit.\nÎn depozit sunt și conversațiile cu asistentul, de aceea rămâne privat; secretele (fișierele .env) nu pleacă.\n`;
+  }
   return null;
 }
 
-const AJUTOR = 'Folosire: node instaleaza.js --nume "<Numele>" --email <adresa> --asistent "<Personaj>" [--voce "<cum vorbește>"] [--om <id>] | stare [--json] | noteaza <pas> --merge | --nu-merge "<ce ai văzut>" | alege [dimineata | seara]';
+const AJUTOR = 'Folosire: node instaleaza.js --nume "<Numele>" --email <adresa> --asistent "<Personaj>" [--voce "<cum vorbește>"] [--om <id>] | stare [--json] | noteaza <pas> --merge | --nu-merge "<ce ai văzut>" | alege [dimineata | seara] | copie <adresa>';
 
 if (require.main === module) {
   try {

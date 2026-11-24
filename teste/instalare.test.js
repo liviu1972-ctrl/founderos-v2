@@ -30,6 +30,8 @@ const instaleaza = (radacina, ...args) => spawnSync(process.execPath, [path.join
 const DATE = ['--nume', 'Ilinca Marin', '--email', 'ilinca@exemplu.test', '--asistent', 'Ada'];
 const stare = (radacina) => JSON.parse(instaleaza(radacina, 'stare', '--json').stdout);
 const pas = (v, id) => v.pasi.find((p) => p.id === id);
+// Un depozit local ca adresă `file://` (în locul unui depozit de pe GitHub).
+const adresa = (dir) => `file:///${dir.replace(/\\/g, '/').replace(/^\/+/, '')}`;
 
 // Instantaneul fișierelor unui folder (fără .git), ca să se vadă că a doua rulare nu schimbă nimic.
 function instantaneu(dir) {
@@ -83,7 +85,7 @@ test('S69: instalarea nivelului 1, a doua rulare neschimbătoare, verificarea î
   assert.match(r.stdout, /Identitatea Git \(user\.name\): pusă, „Ilinca Marin”/);
   assert.match(r.stdout, /Locul personal e făcut, .* cu Ada; omul are id-ul „ilinca”/);
   assert.match(r.stdout, /Ceasul e pus pe acest calculator \(„calculatorul-ilincai”\)/);
-  assert.match(r.stdout, /Instalarea, nivelul 1: 3 din 10 pași\./);
+  assert.match(r.stdout, /Instalarea, nivelul 1: 3 din 11 pași\./);
   // primul pas rămas, scris întreg: folderul, modul și ce se scrie
   assert.match(r.stdout, /Ce faci acum: Locul personal deschis în aplicația Claude\.\nDeschizi aplicația Claude, fila Code, și faci un „environment” nou cu folderul .*personal \(chiar el, nu folderul de deasupra\), în modul „Auto”\. Acolo scrii: „Ada, hai să facem onboardingul”\./);
   assert.match(fs.readFileSync(path.join(PROFIL, 'gitconfig'), 'utf8'), /name = Ilinca Marin/);
@@ -120,7 +122,7 @@ test('S69: instalarea nivelului 1, a doua rulare neschimbătoare, verificarea î
   // verificarea, în forma contractului
   let v = stare(radacina);
   assert.deepStrictEqual(Object.keys(v), ['nivel', 'complet', 'pasi']);
-  assert.deepStrictEqual(v.pasi.map((p) => p.id), ['program', 'loc-personal', 'ceas-pus', 'loc-deschis', 'email', 'calendar', 'drive', 'whatsapp', 'ceas-programat', 'onboarding', 'procese', 'primul-rezultat']);
+  assert.deepStrictEqual(v.pasi.map((p) => p.id), ['program', 'loc-personal', 'ceas-pus', 'loc-deschis', 'email', 'calendar', 'drive', 'whatsapp', 'ceas-programat', 'onboarding', 'procese', 'copie', 'primul-rezultat']);
   for (const p of v.pasi) assert.deepStrictEqual(Object.keys(p), ['id', 'titlu', 'stare', 'cum', 'optional', 'urma']);
   assert.deepStrictEqual(v.pasi.filter((p) => p.optional).map((p) => p.id), ['drive', 'whatsapp']);
   assert.deepStrictEqual(v.pasi.filter((p) => p.stare === 'facut').map((p) => p.id), ['program', 'loc-personal', 'ceas-pus']);
@@ -165,9 +167,16 @@ test('S69: instalarea nivelului 1, a doua rulare neschimbătoare, verificarea î
   assert.deepStrictEqual(model.verifica(personal), []);
 
   v = I.verificare(personal);
-  assert.deepStrictEqual(v.pasi.filter((p) => p.stare === 'de_facut').map((p) => p.id), ['drive', 'whatsapp', 'primul-rezultat']);
+  assert.deepStrictEqual(v.pasi.filter((p) => p.stare === 'de_facut').map((p) => p.id), ['drive', 'whatsapp', 'copie', 'primul-rezultat']);
   assert.strictEqual(v.complet, false);
-  assert.match(I.text(v), /Instalarea, nivelul 1: 9 din 10 pași\.[\s\S]*Ce faci acum: Primul rezultat a ajuns pe placa asistentului\.\nNu e nimic de făcut/);
+  assert.match(I.text(v), /Instalarea, nivelul 1: 9 din 11 pași\.[\s\S]*Ce faci acum: Copia memoriei, în afara calculatorului\.\nPe github\.com faci un depozit nou, privat și gol \(fără README\)/);
+  // copia memoriei, într-un depozit gol de probă
+  const depozit = path.join(temp('fos-instalare-depozit-'), 'founderos-personal.git');
+  execFileSync('git', ['init', '-q', '--bare', depozit]);
+  assert.match(instaleaza(radacina, 'copie', adresa(depozit)).stdout, /e legat de .* și memoria a ajuns acolo/);
+  v = I.verificare(personal);
+  assert.deepStrictEqual(v.pasi.filter((p) => p.stare === 'de_facut').map((p) => p.id), ['drive', 'whatsapp', 'primul-rezultat']);
+  assert.match(I.text(v), /Instalarea, nivelul 1: 10 din 11 pași\.[\s\S]*Ce faci acum: Primul rezultat a ajuns pe placa asistentului\.\nNu e nimic de făcut/);
 
   // prima rulare a procesului de dimineață: rezultatul ei e al taskului cazului, pe placa asistentului
   const acum = new Date();
@@ -230,6 +239,81 @@ test('notele asistentului: rescrise în ordinea pașilor, cu ultima încercare a
   assert.deepStrictEqual(I.note(personal).email, { merge: true, la: '2026-11-20', de: 'Ada' });
   assert.throws(() => I.noteaza(personal, 'email', { merge: 'da' }), /--merge sau --nu-merge/);
   assert.throws(() => I.verificare(personal, { nivel: 2 }), /Nivelul 2 nu are încă verificare/);
+});
+
+test('copia memoriei (24 nov.): nefăcută fără depozit și cu commituri neurcate, făcută după legare; legarea a doua oară, alt depozit, depozit negol, adresă greșită', () => {
+  const radacina = temp('fos-instalare-copie-');
+  const personal = path.join(radacina, 'personal');
+  assert.strictEqual(instaleaza(radacina, ...DATE).status, 0);
+  const git = (...a) => execFileSync('git', a, { cwd: personal, encoding: 'utf8' }).trim();
+
+  // fără depozit la distanță: de făcut, cu ce face omul pe github.com și ce îi spune asistentului
+  let p = pas(I.verificare(personal), 'copie');
+  assert.strictEqual(p.stare, 'de_facut');
+  assert.strictEqual(p.optional, false);
+  assert.match(p.cum, /^Pe github\.com faci un depozit nou, privat și gol \(fără README\), de pildă „founderos-personal”/);
+  assert.match(p.cum, /scrii: „Ada, hai să facem copia memoriei”\. Ada leagă locul de depozit \(instaleaza\.js copie <adresa>\), urcă memoria și îți spune când a ajuns\./);
+  assert.match(p.cum, /conversațiile tale cu Ada, de aceea e privat; secretele \(fișierele \.env\) nu pleacă\./);
+  assert.deepStrictEqual(I.copiaMemoriei(personal), { copie: false, neurcate: null, adresa: null });
+
+  // adresa greșită și lipsă: oprire, nimic legat
+  const gresita = instaleaza(radacina, 'copie', '--help');
+  assert.strictEqual(gresita.status, 1);
+  assert.match(instaleaza(radacina, 'copie', 'github.com/ilinca/x').stderr, /nu arată a adresă de depozit/);
+  assert.match(instaleaza(radacina, 'copie').stderr, /Spune adresa depozitului/);
+  assert.strictEqual(git('remote'), '');
+
+  // un depozit care nu e gol (un README făcut la creare): oprire, fără să lege sau să urce ceva
+  const strain = path.join(temp('fos-instalare-strain-'), 'cu-readme.git');
+  execFileSync('git', ['init', '-q', '--bare', strain]);
+  const lucru = temp('fos-instalare-readme-');
+  execFileSync('git', ['clone', '-q', strain, lucru], { stdio: 'ignore' });
+  fs.writeFileSync(path.join(lucru, 'README.md'), '# founderos-personal\n');
+  execFileSync('git', ['-C', lucru, 'add', '-A']);
+  execFileSync('git', ['-C', lucru, '-c', 'user.name=GitHub', '-c', 'user.email=gh@exemplu.test', 'commit', '-qm', 'Initial commit']);
+  execFileSync('git', ['-C', lucru, 'push', '-q', 'origin', 'HEAD:main']);
+  const negol = instaleaza(radacina, 'copie', adresa(strain));
+  assert.strictEqual(negol.status, 1);
+  assert.match(negol.stderr, /nu e gol: are commituri care nu sunt ale acestui loc \(de pildă un README făcut la creare\)\. Nu urc peste ele\./);
+  assert.strictEqual(git('remote'), '', 'nelegat');
+  assert.strictEqual(execFileSync('git', ['-C', strain, 'rev-list', '--count', 'main'], { encoding: 'utf8' }).trim(), '1', 'depozitul neatins');
+
+  // depozitul gol: legat, urcat, cu urmărirea ramurii
+  const depozit = path.join(temp('fos-instalare-depozit-'), 'founderos-personal.git');
+  execFileSync('git', ['init', '-q', '--bare', depozit]);
+  const cap = git('rev-parse', 'HEAD');
+  const r = instaleaza(radacina, 'copie', adresa(depozit));
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.match(r.stdout, /^Locul personal e legat de file:\/\/\/.*founderos-personal\.git \(ramura main\) și memoria a ajuns acolo \(\d+ commituri\)\./);
+  assert.match(r.stdout, /secretele \(fișierele \.env\) nu pleacă/);
+  assert.strictEqual(execFileSync('git', ['-C', depozit, 'rev-parse', 'main'], { encoding: 'utf8' }).trim(), cap);
+  assert.strictEqual(git('rev-parse', '--abbrev-ref', '@{u}'), 'origin/main');
+  p = pas(I.verificare(personal), 'copie');
+  assert.strictEqual(p.stare, 'facut');
+  assert.match(p.urma, /^pe disc: legat de file:\/\/\/.*founderos-personal\.git, ultimul commit e acolo$/);
+
+  // a doua rulare: nimic schimbat
+  const r2 = instaleaza(radacina, 'copie', adresa(depozit));
+  assert.strictEqual(r2.status, 0, r2.stderr);
+  assert.match(r2.stdout, /era deja legat de .*, iar ultimul commit e acolo\. N-am schimbat nimic\./);
+
+  // un commit neurcat: de făcut; comanda îl urcă
+  fs.writeFileSync(path.join(personal, 'nota.md'), 'o notă\n');
+  git('add', 'nota.md');
+  git('commit', '-qm', 'o notă');
+  p = pas(I.verificare(personal), 'copie');
+  assert.strictEqual(p.stare, 'de_facut');
+  assert.match(p.cum, /^Locul e legat de file:\/\/\/.*, dar un commit n-a ajuns acolo\. Pleacă singure la sfârșitul sesiunii; dacă rămân, în aplicația Claude/);
+  assert.match(instaleaza(radacina, 'copie', adresa(depozit)).stdout, /era deja legat .*; am urcat ce rămăsese \(un commit\)\./);
+  assert.strictEqual(pas(I.verificare(personal), 'copie').stare, 'facut');
+
+  // alt depozit, cu locul deja legat: oprire, legătura rămâne
+  const altul = path.join(temp('fos-instalare-altul-'), 'altul.git');
+  execFileSync('git', ['init', '-q', '--bare', altul]);
+  const dublu = instaleaza(radacina, 'copie', adresa(altul));
+  assert.strictEqual(dublu.status, 1);
+  assert.match(dublu.stderr, /e legat deja de alt depozit/);
+  assert.strictEqual(git('remote', 'get-url', 'origin'), adresa(depozit));
 });
 
 test('fără comanda Claude Code, primul pas rămâne de făcut; onboardingul început, notat de asistent (45a)', () => {

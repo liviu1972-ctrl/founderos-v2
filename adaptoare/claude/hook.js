@@ -252,7 +252,7 @@ function contextCopie(loc, r, faraOmDeFata, azi = ziLocala()) {
   try { if (JSON.parse(fs.readFileSync(stareCopie(loc), 'utf8')).spus === azi) return ''; } catch { /* prima dată */ }
   try { if (fs.existsSync(path.join(loc, '.git'))) fs.writeFileSync(stareCopie(loc), JSON.stringify({ spus: azi })); } catch { /* se spune și data viitoare */ }
   const cum = felulLocului(loc) === 'personal'
-    ? 'Copia: „Copia pe GitHub a locului personal”, în `roluri/personal-asistent/indrumari/onboarding.md`'
+    ? 'Copia: „Copia pe GitHub a locului personal”, în `roluri/personal-asistent/indrumari/onboarding.md`; legarea, cu `instaleaza.js copie <adresa>`'
     : 'Copia: locul se leagă de un depozit GitHub al organizației';
   return `founderOS: memoria acestui loc stă doar pe acest calculator, fără copie pe GitHub; spune-i omului într-un rând. ${cum}.\n`;
 }
