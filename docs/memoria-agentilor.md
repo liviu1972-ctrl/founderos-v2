@@ -84,14 +84,15 @@ O notă e un rând, cu formă fixă:
 | Cine e omul: organizațiile, oamenii, obiectivele lui | fișierul potrivit din `cunoastere/profil/`, sub „Aflat în lucru” | agentul, somnul |
 | Meseria: unelte, canale, capcane, ce a mers | caietul rolului | agentul, somnul |
 | Ce folosește locul dintr-o carte | `biblioteca/semne.md` | agentul, somnul |
-| Ceva rămas de rezolvat | un task; unde nu sunt taskuri, „Fire active” din `memorie/stare.md` | agentul, somnul |
+| Ceva de făcut, spus limpede de om, cu cine și până când | un task | agentul, somnul |
+| Un fir rămas deschis, fără om și termen | nota discuției, la „de unde se continuă”; programul nu face task din el ([memoria-organizatiei.md](memoria-organizatiei.md) §1, principiul 8, și §10) | sesiunea; somnul, unde nota lipsește |
 | O regulă a locului, spusă de om | `reguli.md` | doar agentul, ziua, din vorbele omului |
 | Ce ține de un proces sau de un proiect, lucrat cu omul | `standard.md` al lui | doar agentul, cu omul de față |
 | Ce ține de un proces sau de un proiect, aflat de somn | o observație în Jurnalul Operațional, de la agent, despre acel proces | somnul |
 | Ce a aflat agentul despre organizație | `organizatia.md` | doar agentul |
 | Mandatul | `fisa.md` | doar omul |
 
-Somnul nu scrie în `fisa.md`, în `reguli.md` și în `standard.md`: ele sunt regulile după care se lucrează, iar regulile le schimbă oamenii. O regulă spusă de om și scăpată ziua ajunge „pe de rost”, ca îndreptare a omului, și e spusă dimineața. Ce a scris agentul ziua în `reguli.md` și în profil somnul vede și nu mai scoate a doua oară. Unde locul nu are Jurnal Operațional, lecția despre un proces rămâne în caiet.
+Somnul nu scrie în `fisa.md`, în `reguli.md` și în `standard.md`: ele sunt regulile după care se lucrează, iar regulile le schimbă oamenii. O regulă spusă de om și scăpată ziua ajunge „pe de rost”, ca îndreptare a omului, și e spusă dimineața. Ce a scris agentul ziua în `reguli.md` și în profil somnul vede și nu mai scoate a doua oară. Unde locul nu are Jurnal Operațional, lecția despre un proces rămâne în caiet. Într-o organizație, regula o scrie agentul doar la vorba celui care răspunde de ea; spusă de altcineva, devine observație ([memoria-organizatiei.md](memoria-organizatiei.md) §4).
 
 Extrasul din profil, `cunoastere/profil/pe-scurt.md` (cel mult 800 de caractere: cine e omul, organizațiile lui, oamenii apropiați), îl ține somnul la zi când se schimbă profilul.
 
