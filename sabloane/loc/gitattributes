@@ -3,8 +3,9 @@
 *.ps1 text eol=crlf
 *.cmd text eol=crlf
 
-# Notele zilei ale rolurilor: Git le unește pe rânduri
+# Notele zilei ale rolurilor și ale locului: Git le unește pe rânduri
 roluri/*/caiet.md merge=union
+cunoastere/notele-zilei.md merge=union
 
 # Fișiere binare
 *.png binary

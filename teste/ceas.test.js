@@ -1024,6 +1024,33 @@ test('somnul fără nimic nou: scadente scrie „sarita · nimic nou” fără m
   assert.deepStrictEqual(R.scadente(personal, { acum: MARTI(5, 30) }).rulari.map((x) => x.ref), ['yobi/consolidare']);
 });
 
+test('somnul aduce depozitul înainte să hotărască „nimic nou”: discuția unei colege, venită prin sincronizare, e de lucru (memoria organizației §5, riscul 1)', () => {
+  const { r, personal, yobi } = radacina();
+  cuSomn(yobi);
+  const g = (cwd, ...a) => execFileSync('git', ['-c', 'user.name=P', '-c', 'user.email=p@example.com', '-c', 'commit.gpgsign=false', ...a], { cwd, stdio: 'pipe' }).toString();
+  const depozit = path.join(r, 'depozite', 'yobi.git');
+  fs.mkdirSync(depozit, { recursive: true });
+  g(depozit, 'init', '-q', '--bare', '-b', 'main');
+  g(yobi, 'checkout', '-q', '-b', 'main');
+  g(yobi, 'add', '-A');
+  g(yobi, 'commit', '-q', '-m', 'locul');
+  g(yobi, 'remote', 'add', 'origin', depozit);
+  g(yobi, 'push', '-q', '-u', 'origin', 'main');
+  // Mădălina lucrează pe calculatorul ei: o discuție fără agent, trimisă în depozit
+  const coleg = path.join(r, 'madalina', 'yobi');
+  fs.mkdirSync(path.dirname(coleg), { recursive: true });
+  g(path.dirname(coleg), 'clone', '-q', depozit, 'yobi');
+  require('./memoria-exemplu').conversatia(coleg, 'furnizorul', { zi: '2026-11-15', om: 'madalina', numeOm: 'Mădălina', mesaje: [['om', 'Hârtia o luăm de acum de la Arca.'], ['model', 'Bine.']] });
+  g(coleg, 'add', '-A');
+  g(coleg, 'commit', '-q', '-m', 'discuția Mădălinei');
+  g(coleg, 'push', '-q');
+  assert.strictEqual(require('../nucleu/somn-ritm').deLucru(yobi).are, false, 'pe calculatorul ceasului, încă nimic nou');
+  const s = R.scadente(personal, { acum: LUNI(5, 30) });
+  assert.deepStrictEqual(s.rulari.map((x) => x.ref), ['yobi/consolidare'], 'adus depozitul, somnul are de lucru');
+  assert.ok(fs.existsSync(path.join(yobi, 'memorie', 'conversatii', '2026', '11', '2026-11-15-furnizorul.md')));
+  assert.deepStrictEqual(R.rezultate(yobi, 'consolidare'), [], 'nicio „sarita · nimic nou”');
+});
+
 test('somnul pe ceas: ratat noaptea, se face în aceeași zi la prima bătaie liniștită; `ceas.js agent` pornește programul somnului, nu un agent (scenariul 7)', () => {
   const { personal, yobi } = radacina();
   cuSomn(yobi);

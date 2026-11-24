@@ -385,7 +385,7 @@ test('destinațiile: preferința, profilul, taskul, observația, semnul, nota sp
   const r = await somn.ruleaza(d, { azi: '2026-11-11', cheama: extrage([
     cand({ fel: 'preferinta', text: 'Rezumatul îl primește dimineața, la 8.', titlu: 'Rezumatul: dimineața, la 8', provenienta: 'spus de om', vorbe: '„primesc rezumatul dimineața, la 8”', temei: 'omul', conversatia: c }),
     cand({ fel: 'despre-om', text: 'Oana se ocupă de comenzi.', fisier_profil: 'oameni', provenienta: 'spus de om', vorbe: '„Oana se ocupă acum de comenzi”', temei: 'omul', conversatia: c }),
-    cand({ fel: 'de-rezolvat', text: 'Oferta pentru Lumina, de trimis.', termen: '2026-11-14', provenienta: 'spus de om', vorbe: '„trebuie trimisă oferta la Lumina”', temei: 'omul', conversatia: c }),
+    cand({ fel: 'de-rezolvat', text: 'Oferta pentru Lumina, de trimis.', termen: '2026-11-14', cine: 'ilinca', provenienta: 'spus de om', vorbe: '„trebuie trimisă oferta la Lumina”', temei: 'omul', conversatia: c }),
     cand({ fel: 'proces', text: 'La facturare, adresa clientului se verifică înainte de trimitere.', despre: 'proces:facturare', conversatia: c }),
     cand({ fel: 'semn', text: 'limita zilnică de mesaje', carte: 'ghid-whatsapp#Limitele', temei: 'lucru', conversatia: c }),
     cand({ fel: 'semn', text: 'nicio carte', carte: 'nu-exista#Ceva', conversatia: c }),
@@ -397,7 +397,7 @@ test('destinațiile: preferința, profilul, taskul, observația, semnul, nota sp
   assert.match(citeste(d, 'cunoastere/profil/preferinte/rezumatul-dimineata-la-8.md'), /^---\ntitlu: "Rezumatul: dimineața, la 8"\n---\n\n- 2026-11-10 · discuția „zi” · spus de om: Rezumatul îl primește dimineața, la 8\. `n-/);
   assert.match(citeste(d, 'cunoastere/profil/oameni.md'), /## Aflat în lucru\n\n- 2026-11-10 · .* · spus de om: Oana se ocupă de comenzi\. `n-/);
   const T = require('../nucleu/taskuri').toate(d);
-  assert.deepStrictEqual(T.map((t) => [t.titlu, t.responsabil, t.termen, /^somn:n-/.test(t.creare)]), [['Oferta pentru Lumina, de trimis.', `rol:${AS}`, '2026-11-14', true]]);
+  assert.deepStrictEqual(T.map((t) => [t.titlu, t.responsabil, t.termen, /^somn:n-/.test(t.creare)]), [['Oferta pentru Lumina, de trimis.', 'om:ilinca', '2026-11-14', true]]);
   const O = require('../nucleu/jurnal').lista(d);
   assert.deepStrictEqual(O.map((o) => [o.de, o.despre]), [[`rol:${AS}`, 'proces:facturare']]);
   assert.match(citeste(d, `roluri/${AS}/biblioteca/semne.md`), /ghid-whatsapp#Limitele · limita zilnică de mesaje `×1 2026-11-10`/);
@@ -405,33 +405,52 @@ test('destinațiile: preferința, profilul, taskul, observația, semnul, nota sp
   for (const [f, t] of neatinse) assert.strictEqual(citeste(d, f), t, f);
   assert.strictEqual(fs.existsSync(path.join(d, `roluri/${AS}/organizatia.md`)), false);
 
-  // fără taskuri și fără Jurnal Operațional: „Fire active” și caietul
+  // fără taskuri și fără Jurnal Operațional: un fir fără om și termen nu devine nimic (memoria organizației §1,
+  // principiul 8): starea rămâne neatinsă, „Fire active” nu mai e o destinație; lecția despre proces, în caiet
   const e = loc();
+  const stare = citeste(e, 'memorie/stare.md');
   const c2 = conv(e, 'zi', { mesaje: [['om', 'Oferta la Lumina până vineri.'], ['model', 'Bine.']] });
   await somn.ruleaza(e, { azi: '2026-11-11', cheama: extrage([
     cand({ fel: 'de-rezolvat', text: 'Oferta pentru Lumina, de trimis până vineri.', conversatia: c2 }),
     cand({ fel: 'proces', text: 'La facturare, adresa clientului se verifică înainte.', tema: 'facturare', conversatia: c2 }),
   ]) });
-  assert.match(citeste(e, 'memorie/stare.md'), /## Fire active\n\n- \*\*Oferta Lumina\*\*: aștept răspunsul\n- Oferta pentru Lumina, de trimis până vineri\. \(aflat de somn, 2026-11-10\)\n/);
+  assert.strictEqual(citeste(e, 'memorie/stare.md'), stare);
+  assert.match(notaSomnului(e, '2026-11-11'), /fără task: „Oferta pentru Lumina, de trimis până vineri\.” \(nu l-a spus omul, cu vorbele lui\); firul rămâne în nota discuției/);
   assert.deepStrictEqual(parte(e, 'facturare').map((n) => n.text), ['La facturare, adresa clientului se verifică înainte.']);
 });
 
-test('organizația: ce ține de om ajunge în locul personal doar din conversațiile omului acestui calculator; clasa modelului e a treptei agentului', async () => {
+// Din v1, `tests/mecanism-lectii.test.js:147` („profilul «organizație»: doar memoria OS-ului, fără preferințele
+// proprietarului”), adaptat: somnul organizației nu vede și nu scrie preferințele omului (le culege somnul lui, §3).
+test('organizația (din v1, mecanism-lectii:147): lotul nu are preferințele omului și somnul nu scrie nimic despre oameni, nici ale administratorului; clasa modelului e a treptei agentului', async () => {
   const radacina = temp('founderos-somn3-r-');
   const pers = loc('personal', { [AS]: 'Janice' }, { dir: path.join(radacina, 'personal') });
+  fs.mkdirSync(path.join(pers, 'cunoastere/profil/preferinte'), { recursive: true });
+  fs.writeFileSync(path.join(pers, 'cunoastere/profil/preferinte/scurt.md'), '---\ntitlu: "Scurt"\n---\n\n- 2026-11-01 · discuția · spus de om: PREFERINTA-PROPRIETAR, ofertele scurte. `n-scur ×1 2026-11-01`\n');
   const org = loc('organizatie', { vanzari: { personaj: 'Hoshi Sato', memorie: 'mare' } }, { dir: path.join(radacina, 'organizatii', 'yobi'), membri: [['ilinca', 'Ilinca Marin'], ['radu', 'Radu Pop']] });
+  C.scrieNota(org, 'vanzari', 'oferte', note.cuNume({ data: '2026-11-01', sursa: 'discuția', provenienta: 'verificat în sursă', text: 'PROCEDURA-ORG: ofertele pleacă din Drive.' }));
   const R = [{ id: 'vanzari', nume: ['hoshi', 'sato'], semnatura: 'Hoshi Sato', personal: false }];
-  const a = conv(org, 'ilinca', { roluri: R, mesaje: [['om', 'Hoshi, mie îmi trimiți ofertele în PDF, te rog.'], ['model', 'Bine.']] });
+  const a = conv(org, 'ilinca', { roluri: R, mesaje: [['om', 'Hoshi, mie îmi trimiți ofertele în PDF, te rog. Ofertele scurte.'], ['model', 'Bine.']] });
   const b = conv(org, 'radu', { roluri: R, om: 'radu', numeOm: 'Radu Pop', mesaje: [['om', 'Hoshi, mie îmi trimiți ofertele în Word.'], ['model', 'Bine.']] });
   const m = extrage([
     cand({ fel: 'preferinta', text: 'Ofertele le primește în PDF.', titlu: 'Ofertele în PDF', provenienta: 'spus de om', vorbe: '„îmi trimiți ofertele în PDF”', temei: 'omul', conversatia: a }),
     cand({ fel: 'preferinta', text: 'Ofertele le primește în Word.', titlu: 'Ofertele în Word', provenienta: 'spus de om', vorbe: '„îmi trimiți ofertele în Word”', temei: 'omul', conversatia: b }),
+    cand({ fel: 'despre-om', text: 'Radu lucrează la vânzări.', fisier_profil: 'oameni', conversatia: b }),
   ]);
+  const inainte = fs.readdirSync(path.join(pers, 'cunoastere/profil/preferinte'));
   const r = await somn.ruleaza(org, { cheama: m, personal: pers, azi: '2026-11-11' });
-  assert.deepStrictEqual([r.adaugate, r.neasezate], [1, 1]);
+  assert.deepStrictEqual([r.adaugate, r.neasezate], [0, 3]);
   assert.strictEqual(m.apeluri[0].clasa, 'bun', 'treapta „mare” cheamă modelul bun');
-  assert.deepStrictEqual(fs.readdirSync(path.join(pers, 'cunoastere/profil/preferinte')), ['ofertele-in-pdf.md']);
-  assert.match(notaSomnului(org, '2026-11-11'), /\*\*neașezat\*\*: „Ofertele le primește în Word\.” · ține de om, iar conversația nu e a omului acestui calculator/);
+  const t = m.apeluri[0].text;
+  assert.match(t, /PROCEDURA-ORG/, 'memoria organizației intră');
+  assert.doesNotMatch(t, /PREFERINTA-PROPRIETAR/, 'preferințele administratorului nu intră');
+  assert.match(m.apeluri[0].instructiuni, /Despre oameni nu scoți nimic aici/);
+  assert.deepStrictEqual(fs.readdirSync(path.join(pers, 'cunoastere/profil/preferinte')), inainte, 'locul personal neatins');
+  assert.strictEqual(fs.existsSync(path.join(pers, 'cunoastere/profil/oameni.md')), false);
+  assert.match(notaSomnului(org, '2026-11-11'), /\*\*neașezat\*\*: „Ofertele le primește în PDF\.” · ține de om: îl culege somnul omului, în locul lui personal/);
+  // în locul personal, preferința se scrie, ca înainte
+  const c = conv(pers, 'p', { mesaje: [['om', 'Îmi trimiți ofertele în PDF, te rog.'], ['model', 'Bine.']] });
+  await somn.ruleaza(pers, { azi: '2026-11-11', cheama: extrage([cand({ fel: 'preferinta', text: 'Ofertele le primește în PDF.', titlu: 'Ofertele în PDF', provenienta: 'spus de om', vorbe: '„trimiți ofertele în PDF”', temei: 'omul', conversatia: c })]) });
+  assert.ok(fs.readdirSync(path.join(pers, 'cunoastere/profil/preferinte')).includes('ofertele-in-pdf.md'));
 });
 
 test('respingerile: peste 240 de caractere, fără formă, cu un secret, temă nouă peste margine, trimitere la o notă care nu există', async () => {

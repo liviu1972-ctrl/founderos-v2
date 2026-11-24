@@ -1,9 +1,11 @@
 'use strict';
-// Destinațiile somnului (docs/memoria-agentilor.md §5), în afara părților caietului, pe care le scrie `caiet.js`:
-// preferințele omului (un fișier pe preferință), „Aflat în lucru” din profil, „Fire active” din `memorie/stare.md`,
-// taskul, observația din Jurnalul Operațional (prin `jurnal.js`), semnele (prin `semne.js`, al cărților) și rândurile
-// vechi puse în istoricul caietului. Plus tranzacția lotului: ce s-a scris se desface dacă lotul cade la mijloc.
-// Nimic de aici nu scrie în `fisa.md`, `reguli.md`, `standard.md` sau `organizatia.md`.
+// Destinațiile somnului (docs/memoria-agentilor.md §5; docs/memoria-organizatiei.md §5), în afara părților caietului,
+// pe care le scrie `caiet.js`, și a paginilor de cunoaștere și a hotărârilor (`cunoastere.js`, `decizii.js`):
+// preferințele omului (un fișier pe preferință), „Aflat în lucru” din profil, taskul (doar cu om și termen),
+// observația din Jurnalul Operațional (prin `jurnal.js`), nota discuției, semnele (prin `semne.js`, al cărților) și
+// rândurile vechi puse în istoricul caietului. Plus tranzacția lotului: ce s-a scris se desface dacă lotul cade la
+// mijloc. Nimic de aici nu scrie în `fisa.md`, `reguli.md`, `standard.md` sau `organizatia.md`; programul nu face
+// taskuri din fire (memoria organizației §1, principiul 8), deci „Fire active” nu mai e o destinație.
 
 const fs = require('fs');
 const path = require('path');
@@ -31,15 +33,17 @@ function fisiereSub(abs) {
 }
 
 // Ține copia fișierelor pe care le poate atinge un lot: caietul agenților, semnele, starea, nota somnului și semnul,
-// profilul omului; din taskuri și din Jurnalul Operațional, doar lista (somnul acolo doar adaugă). `anuleaza()` pune
-// totul la loc: un lot căzut nu lasă jumătăți și nu mută semnul.
-function tranzactie(loc, { agenti = [], personal = null, azi } = {}) {
+// profilul omului, Jurnalul Operațional (o constatare se adaugă la o observație deschisă) și, într-o organizație,
+// cunoașterea locului și hotărârile; din taskuri și din notele discuțiilor, doar lista (somnul acolo doar adaugă).
+// `anuleaza()` pune totul la loc: un lot căzut nu lasă jumătăți și nu mută semnul.
+function tranzactie(loc, { agenti = [], personal = null, azi, organizatie = false } = {}) {
   const intregi = [...new Set([
     ...agenti.flatMap((a) => [cale.caiet(a), cale.dirCaiet(a), `${cale.biblioteca(a)}/semne.md`]).map((r) => path.join(loc, r)),
-    path.join(loc, cale.stare()), path.join(loc, cale.semnSomn()), path.join(loc, cale.notaSomnului(azi)),
+    path.join(loc, cale.stare()), path.join(loc, cale.semnSomn()), path.join(loc, cale.notaSomnului(azi)), path.join(loc, cale.jurnal()),
+    ...(organizatie ? [cale.cunoastere(), cale.decizii()].map((r) => path.join(loc, r)) : []),
     ...(personal ? [path.join(personal, cale.profil())] : []),
   ])];
-  const doarNoi = [cale.taskuri(), cale.jurnal()].map((r) => path.join(loc, r));
+  const doarNoi = [cale.taskuri(), cale.sesiuni()].map((r) => path.join(loc, r));
   const copie = new Map();
   for (const d of intregi) for (const f of fisiereSub(d)) copie.set(f, fs.readFileSync(f));
   const existente = new Set(doarNoi.flatMap(fisiereSub));
@@ -164,52 +168,51 @@ function noteProfil(personal, fisiere) {
 
 const scrieInProfil = (personal, fisier, nota) => scrieNotaInFisier(caleProfil(personal, fisier), nota, { sectiune: SECTIUNE_PROFIL, cap: [`# ${fisier}`] });
 
-// ---------- „Fire active” din `memorie/stare.md` ----------
-
-function adaugaFir(loc, text, data) {
-  const abs = path.join(loc, cale.stare());
-  const doc = citesteFisier(abs);
-  const cheie = note.fara(text);
-  if (doc.randuri.some((r) => note.fara(r).includes(cheie))) return false;
-  const randuri = doc.exista ? [...doc.randuri] : ['# Starea locului', ''];
-  let i = randuri.findIndex((r) => /^#{1,4}\s+fire(le)? active/i.test(note.fara(r)));
-  if (i < 0) {
-    while (randuri.length && randuri[randuri.length - 1] === '') randuri.pop();
-    randuri.push('', '## Fire active', '');
-    i = randuri.length - 2;
-  }
-  let j = i + 1;
-  while (j < randuri.length && !/^#{1,4}\s/.test(randuri[j])) j += 1;
-  while (j > i + 1 && randuri[j - 1] === '') j -= 1;
-  if (j === i + 1) { randuri.splice(j, 0, ''); j += 1; }
-  randuri.splice(j, 0, `- ${note.textScris(text)} (aflat de somn, ${data})`);
-  scrieRanduri(doc, randuri);
-  return true;
-}
-
 // ---------- Taskul și observația ----------
 
 const areTaskuri = (loc) => fs.existsSync(path.join(loc, cale.taskuri()));
 const areJurnal = (loc) => fs.existsSync(path.join(loc, cale.jurnal()));
 
-// Taskul cu cheia creării `somn:<numele notei>`: același candidat, reluat, găsește taskul existent.
-function adaugaTask(loc, { nume, text, agent, termen, descriere }) {
+// Taskul cu cheia creării `somn:<numele notei>`: același candidat, reluat, găsește taskul existent. `responsabil` e
+// cel spus de om („om:<id>” sau „rol:<id>”), iar termenul e cel spus de el: altfel somnul nu face task.
+function adaugaTask(loc, { nume, text, responsabil, termen, descriere }) {
   const T = require('./taskuri');
-  const t = T.creeaza(loc, { titlu: note.textScris(text), responsabil: `rol:${agent}`, termen: note.eData(termen) ? termen : null, creare: `somn:${nume}`, descriere }, { de: 'sistem' });
+  const t = T.creeaza(loc, { titlu: note.textScris(text), responsabil, termen, creare: `somn:${nume}`, descriere }, { de: 'sistem' });
   return t.id;
 }
 
-const DESPRE = /^(proces|proiect):[a-z0-9][a-z0-9-]{0,63}$/;
-// Observația din Jurnalul Operațional, de la agent, despre proces; aceeași observație (același text, de la același
-// agent) nu se scrie a doua oară.
-function adaugaObservatie(loc, { text, agent, despre, fel }) {
+// Observația din Jurnalul Operațional, de la `de` (agentul, `rol:<id>`, sau `sistem`, la lotul organizației), despre
+// elementul dat (`despre`, în forma din `jurnal.DESPRE`; altfel organizația); aceeași observație (același text, de la
+// același autor) nu se scrie a doua oară.
+function adaugaObservatie(loc, { text, de, despre, fel }) {
   const J = require('./jurnal');
-  const de = `rol:${agent}`;
   const t = note.textScris(text);
   const existenta = J.lista(loc).find((o) => o.de === de && note.fara(o.text) === note.fara(t));
   if (existenta) return { id: existenta.id, noua: false };
-  const o = J.adauga(loc, { text: t, fel: fel || 'oportunitate', despre: DESPRE.test(String(despre || '')) ? despre : null }, { de });
+  const o = J.adauga(loc, { text: t, fel: fel || 'oportunitate', despre: J.DESPRE.test(String(despre || '')) ? despre : null }, { de });
   return { id: o.id, noua: true };
+}
+
+// ---------- Nota discuției (memoria organizației §5, §11) ----------
+
+// Nota unei discuții fără notă, scrisă de somn în `memorie/sesiuni/<data>-<subiect>.md`, cu `conversatia:` în antet,
+// ca să nu mai fie socotită fără notă. → { cale, noua }
+function scrieNotaDiscutiei(loc, { data, titlu, randuri, conversatia, om = null, numeOm = null, discutia = null }) {
+  const antet = require('./antet');
+  const { conversatiiCuNota } = require('./sursa-somnului');
+  const dir = cale.sesiuni();
+  if (conversatiiCuNota(loc).has(conversatia)) return { cale: null, noua: false };
+  const t = note.textScris(titlu).slice(0, 150);
+  const baza = slug(t).slice(0, 60).replace(/-+$/, '') || 'discutia';
+  let rel = `${dir}/${data}-${baza}.md`;
+  for (let n = 2; fs.existsSync(path.join(loc, rel)); n++) rel = `${dir}/${data}-${baza}-${n}.md`;
+  const corp = [
+    `# ${t}`, '',
+    `Nota discuției${discutia ? ` „${discutia}”` : ''}${numeOm ? `, cu ${numeOm}` : ''}, scrisă de somn: discuția nu avea notă.`, '',
+    ...randuri.map((r) => `- ${note.textScris(r)}`),
+  ].join('\n');
+  antet.scrie(loc, rel, { conversatia, data, om: om ? `om:${om}` : undefined, scrisa_de: 'somn' }, corp, { ordine: ['conversatia', 'data', 'om', 'scrisa_de'] });
+  return { cale: rel, noua: true };
 }
 
 // ---------- Semnele: singurul loc legat de cărți (`semne.js`, P7) ----------
@@ -237,5 +240,5 @@ function adaugaInIstoric(loc, agent, an, randuri) {
 module.exports = {
   tranzactie, citesteFisier, scrieNotaInFisier, scoateNotaDinFisier,
   preferinte, scriePreferinta, marcheazaInlocuita, noteProfil, scrieInProfil, caleProfil, SECTIUNE_PROFIL,
-  adaugaFir, areTaskuri, areJurnal, adaugaTask, adaugaObservatie, puneSemn, adaugaInIstoric,
+  areTaskuri, areJurnal, adaugaTask, adaugaObservatie, scrieNotaDiscutiei, puneSemn, adaugaInIstoric,
 };

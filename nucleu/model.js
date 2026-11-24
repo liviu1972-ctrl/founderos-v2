@@ -591,7 +591,8 @@ function verifica(loc) {
       if (a.rol && !f) ab(`rolul „${a.rol}” nu are fișă în loc (${cale.fisa(a.rol)})`);
       if (!FELURI_DE_LUCRU.includes(a.felDeLucru)) ab(`fel_de_lucru „${a.felDeLucru}”: ${FELURI_DE_LUCRU.join(', ')}`);
       if (a.prin && !PRIN.includes(a.prin)) ab(`prin „${a.prin}”: ${PRIN.join(', ')}`);
-      if (a.felDeLucru === 'autonom' && !a.rol) ab('o activitate autonomă are nevoie de un rol, al cărui agent o face');
+      // somnul organizației (`prin: somn`) îl face programul, nu un agent: merge și fără rol (memoria organizației §5)
+      if (a.felDeLucru === 'autonom' && !a.rol && a.prin !== 'somn') ab('o activitate autonomă are nevoie de un rol, al cărui agent o face');
       if (a.felDeLucru === 'autonom' && f && f.agent === false) ab(`rolul „${a.rol}” nu are agent (agent: false), deci activitatea nu poate fi autonomă`);
       const trimit = a.unelte.filter(TRIMITE);
       if (a.citesteDinAfara && trimit.length) ab(`citește din afară, deci nu poate avea în unelte_permise acțiuni care trimit în afară (${trimit.join(', ')})`);

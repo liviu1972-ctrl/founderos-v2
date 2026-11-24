@@ -341,14 +341,51 @@ function randuriNoi(c, scurt) {
 }
 
 const ziua = (c) => String(c.antet.inceput || '').slice(0, 10) || (/\/(\d{4}-\d{2}-\d{2})-/.exec(c.cale) || [])[1] || '';
-const capConversatie = (c, de) => `## ${c.titlu || 'Fără titlu'}\nconversația: ${c.cale} · ${c.fel} · ${ziua(c)}${de ? ` · continuare, de la mesajul ${de + 1}` : ''}\n`;
+// `extra`: ce mai spune capul, într-o organizație: omul conversației și „fără notă” la o discuție care n-are notă.
+const capConversatie = (c, de, extra = '') => `## ${c.titlu || 'Fără titlu'}\nconversația: ${c.cale} · ${c.fel} · ${ziua(c)}${extra}${de ? ` · continuare, de la mesajul ${de + 1}` : ''}\n`;
+
+// Conversațiile care au notă (memoria organizației §11): cele numite la `conversatia:` în antetul unei note din
+// `memorie/sesiuni/`, ca valoare sau ca listă.
+function conversatiiCuNota(loc) {
+  const dir = path.join(loc, cale.sesiuni());
+  const out = new Set();
+  let fis = [];
+  try { fis = fs.readdirSync(dir).filter((f) => f.endsWith('.md')); } catch { return out; }
+  for (const f of fis) {
+    let t;
+    try { t = fs.readFileSync(path.join(dir, f), 'utf8'); } catch { continue; }
+    const cap = /^---\r?\n([\s\S]*?)\r?\n---/.exec(t);
+    const r = cap && /^conversatia:[ \t]*(.+)$/m.exec(cap[1]);
+    if (!r) continue;
+    const v = r[1].trim();
+    for (const x of (v.startsWith('[') ? v.replace(/^\[|\]$/g, '').split(',') : [v])) { const c = x.trim().replace(/^["']|["']$/g, ''); if (c) out.add(c); }
+  }
+  return out;
+}
+
+// Omul unei conversații, într-o organizație: id-ul din antet și numele din `membri.yaml` al locului.
+function omulConversatiei(c, membri) {
+  const id = String((c.antet && c.antet.om) || '').trim();
+  if (!id) return null;
+  const m = membri.find((x) => x && String(x.id) === id);
+  return { id, nume: m && m.nume ? String(m.nume) : id };
+}
 
 // Pachetele somnului: conversațiile de după semn, grupate pe agent, cele mai vechi întâi, în loturi de cel mult
 // `limita` caractere; o conversație mai mare decât un lot se taie la granița unui mesaj. Bătăile ceasului nu intră;
 // rulările și subagenții intră cu răspunsurile agentului și uneltele. Fiecare lot are bucățile lui, pentru `scrieSemn`.
+// Într-o organizație, discuțiile fără agent fac lotul organizației (`agent: null`; memoria organizației §5), iar capul
+// fiecărei conversații îi numește omul și spune dacă e o discuție fără notă.
 // → { loturi: [{ agent, text, caractere, bucati }], doarSemn, ramase, numarate }
 function pachet(loc, { limita = LIMITA_LOT, maxLoturi = Infinity, semn, numeOm = null, conversatii = null, acasa = os.homedir() } = {}) {
   const personal = felulLocului(loc) === 'personal';
+  const membri = personal ? [] : membrii(loc);
+  const cuNota = personal ? null : conversatiiCuNota(loc);
+  const extra = (c) => {
+    if (personal) return '';
+    const om = omulConversatiei(c, membri);
+    return `${om ? ` · omul: ${om.nume}` : ''}${c.fel === 'om' && !cuNota.has(c.cale) ? ' · fără notă' : ''}`;
+  };
   const scurt = scurtatorCai(loc, acasa);
   const esteRol = (id) => Boolean(id) && /^[\w-]{1,64}$/.test(id) && fs.existsSync(path.join(loc, cale.fisa(id)));
   let chemabile = null;
@@ -366,7 +403,7 @@ function pachet(loc, { limita = LIMITA_LOT, maxLoturi = Infinity, semn, numeOm =
     if (c.fel === 'ceas') { numarate.ceas += 1; continue; }
     if (!c.nou.length) { numarate.nimicNou += 1; continue; }
     const agent = alCui(loc, c, { personal, esteRol, dupaSemnatura });
-    if (!agent) { numarate.faraAgent += 1; continue; }
+    if (!agent) numarate.faraAgent += 1;
     const randuri = randuriNoi(c, scurt);
     if (!randuri.some((x) => x.rand && !x.cerere)) { doarSemn.push({ cale: c.cale, de: c.de, pana: c.mesaje.length, amprenta: amprenta(c.mesaje) }); continue; }
     numarate.intra += 1;
@@ -381,19 +418,20 @@ function pachet(loc, { limita = LIMITA_LOT, maxLoturi = Infinity, semn, numeOm =
     const lotNou = (cand) => { lot = { agent, text: '', caractere: 0, bucati: [], cand }; loturi.push(lot); };
     for (const { c, randuri } of lista) {
       const cand = String(c.antet.inceput || ziua(c));
-      const marime = capConversatie(c, c.de).length + randuri.reduce((s, x) => s + (x.rand ? x.rand.length + 2 : 0), 0) + 1;
+      const x = extra(c);
+      const marime = capConversatie(c, c.de, x).length + randuri.reduce((s, y) => s + (y.rand ? y.rand.length + 2 : 0), 0) + 1;
       if (!lot || (lot.caractere && lot.caractere + marime > limita)) lotNou(cand);
       let de = c.de;
-      let bucata = capConversatie(c, de);
+      let bucata = capConversatie(c, de, x);
       for (const { index, rand } of randuri) {
         const adaos = rand ? `${rand}\n\n` : '';
         // conversația nu mai încape: se taie aici, la granița mesajului, și merge mai departe în lotul următor
-        if (adaos && lot.caractere + bucata.length + adaos.length + 1 > limita && bucata.length > capConversatie(c, de).length) {
+        if (adaos && lot.caractere + bucata.length + adaos.length + 1 > limita && bucata.length > capConversatie(c, de, x).length) {
           lot.text += `${bucata}\n`; lot.caractere = lot.text.length;
           lot.bucati.push({ cale: c.cale, de, pana: index, amprenta: amprenta(c.mesaje, index) });
           lotNou(cand);
           de = index;
-          bucata = capConversatie(c, de);
+          bucata = capConversatie(c, de, x);
         }
         bucata += adaos;
       }
@@ -406,4 +444,4 @@ function pachet(loc, { limita = LIMITA_LOT, maxLoturi = Infinity, semn, numeOm =
   return { loturi: alese, doarSemn, ramase: loturi.length - alese.length, numarate };
 }
 
-module.exports = { desparte, tintaUnealtei, mesajeleOmului, verificaVorbele, faraTextAdus, amprenta, citesteSemn, scrieSemn, listaConversatii, ceENou, pachet, scurtatorCai, LIMITA_LOT };
+module.exports = { desparte, tintaUnealtei, mesajeleOmului, verificaVorbele, faraTextAdus, amprenta, citesteSemn, scrieSemn, listaConversatii, ceENou, pachet, scurtatorCai, conversatiiCuNota, omulConversatiei, membrii, LIMITA_LOT };

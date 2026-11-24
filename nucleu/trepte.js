@@ -20,6 +20,11 @@ const MARGINI = Object.freeze({
   sursa: 80, // sursa unei note
   paginaTemei: 4000, // o temă a caietului (D §3)
   noteleZilei: 20, // rândurile din `caiet.md` încărcate (D §3)
+  // memoria organizației: o pagină de cunoaștere are marginea unei teme (§7, „o pagină pe subiect”); nota discuției
+  // scrisă de somn, cel mult 5 rânduri (§5: 3–5); în lotul somnului, cel mult 40 de hotărâri valabile, cele mai noi
+  paginaCunoasterii: 4000,
+  randuriNotaDiscutiei: 5,
+  hotarariInLot: 40,
   extras: 800, // `cunoastere/profil/pe-scurt.md` (D §5)
   // extrasul din profil și „pe de rost” al asistentului, împreună, la pornirea oricărei sesiuni, în locul personal (D §6);
   // 2.200, ca pornirea să nu crească (hotărârea arhitectului, raportul 77); restul vine când se deschide rolul

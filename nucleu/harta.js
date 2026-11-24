@@ -141,18 +141,20 @@ function aduceMetodologia(loc) {
   unesteCaietele(loc);
 }
 
-// Notele zilei (`roluri/<id>/caiet.md`) le scriu mai mulți colegi în aceeași zi: Git le unește pe rânduri, fără
-// conflict (docs/memoria-agentilor.md §3). Rândul e în `.gitattributes` din șablon; un loc făcut înainte îl primește
-// aici, la pornirea sesiunii, iar sincronizarea îl salvează. Restul fișierului e al locului și nu se atinge.
-// Întoarce true când a adăugat rândul.
+// Notele zilei (`roluri/<id>/caiet.md`, și ale locului, `cunoastere/notele-zilei.md`) le scriu mai mulți colegi în
+// aceeași zi: Git le unește pe rânduri, fără conflict (docs/memoria-agentilor.md §3; memoria organizației §4). Rândurile
+// sunt în `.gitattributes` din șablon; un loc făcut înainte le primește aici, la pornirea sesiunii, iar sincronizarea
+// le salvează. Restul fișierului e al locului și nu se atinge. Întoarce true când a adăugat ceva.
 const UNIRE_CAIETE = 'roluri/*/caiet.md merge=union';
+const UNIRE_ZILEI_LOC = 'cunoastere/notele-zilei.md merge=union';
 function unesteCaietele(loc) {
   const f = path.join(loc, '.gitattributes');
   let t = '';
   try { t = fs.readFileSync(f, 'utf8'); } catch { /* lipsește: se face */ }
-  if (/^roluri\/\*\/caiet\.md\s+merge=union\s*$/m.test(t)) return false;
-  fs.writeFileSync(f, `${t}${t && !t.endsWith('\n') ? '\n' : ''}${t ? '\n' : ''}# Notele zilei ale rolurilor: Git le unește pe rânduri\n${UNIRE_CAIETE}\n`);
+  const lipsa = [UNIRE_CAIETE, UNIRE_ZILEI_LOC].filter((r) => !new RegExp(`^${r.split(' ')[0].replace(/[.*/]/g, (c) => `\\${c}`)}\\s+merge=union\\s*$`, 'm').test(t));
+  if (!lipsa.length) return false;
+  fs.writeFileSync(f, `${t}${t && !t.endsWith('\n') ? '\n' : ''}${t ? '\n' : ''}# Notele zilei ale rolurilor și ale locului: Git le unește pe rânduri\n${lipsa.join('\n')}\n`);
   return true;
 }
 
-module.exports = { citesteRoluri, textHarta, scrieHarta, scrieHartaOrganizatiei, aduceReguli, aduceMetodologia, unesteCaietele, UNIRE_CAIETE, peUnRand, METODOLOGIE, FORMATE };
+module.exports = { citesteRoluri, textHarta, scrieHarta, scrieHartaOrganizatiei, aduceReguli, aduceMetodologia, unesteCaietele, UNIRE_CAIETE, UNIRE_ZILEI_LOC, peUnRand, METODOLOGIE, FORMATE };

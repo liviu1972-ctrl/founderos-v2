@@ -17,6 +17,9 @@
 //   scoateNote(loc, rol, parte, alege)     scoate notele alese (nume sau funcție); le întoarce
 //   mutaNota(loc, rol, alege, din, inParte)   mută notele alese; le întoarce
 //   faCuprins(loc, rol)                    scrie `caiet/cuprins.md` (un rând pe temă) și întoarce textul
+//
+// Aceleași funcții merg pe altă rădăcină (memoria organizației §7, cunoașterea locului): în locul id-ului rolului se dă
+// un obiect `{ caleParte(parte), cap(parte), dirTeme, dirIstoric, eTema(nume) }` (`nucleu/cunoastere.js`).
 
 const fs = require('fs');
 const path = require('path');
@@ -26,20 +29,28 @@ const note = require('./note');
 const REZERVATE = ['pe-de-rost', 'cuprins', 'istoric', 'zilei'];
 const eTema = (n) => ID.test(String(n || '')) && !REZERVATE.includes(String(n));
 
-function verificaRol(rol) {
+// Rădăcina caietului unui rol: unde stă fiecare parte.
+function alRolului(rol) {
   if (!ID.test(String(rol || ''))) throw Object.assign(new Error(`„${rol}” nu e id-ul unui rol.`), { cod: 'rol' });
+  return {
+    eTema,
+    cap,
+    dirTeme: cale.dirCaiet(rol),
+    dirIstoric: cale.dirIstoricCaiet(rol),
+    caleParte(parte) {
+      if (parte === 'pe-de-rost') return cale.peDeRost(rol);
+      if (parte === 'zilei') return cale.caiet(rol);
+      const m = /^istoric\/(\d{4})$/.exec(String(parte || ''));
+      if (m) return cale.istoricCaiet(rol, m[1]);
+      if (eTema(parte)) return cale.tema(rol, parte);
+      throw Object.assign(new Error(`„${parte}” nu e o parte a caietului (pe-de-rost, zilei, istoric/<an> sau numele unei teme: litere mici, cifre și cratimă).`), { cod: 'parte' });
+    },
+  };
 }
+const radacina = (rol) => (rol && typeof rol === 'object' ? rol : alRolului(rol));
 
 // Calea relativă (la loc) a unei părți a caietului.
-function caleParte(rol, parte) {
-  verificaRol(rol);
-  if (parte === 'pe-de-rost') return cale.peDeRost(rol);
-  if (parte === 'zilei') return cale.caiet(rol);
-  const m = /^istoric\/(\d{4})$/.exec(String(parte || ''));
-  if (m) return cale.istoricCaiet(rol, m[1]);
-  if (eTema(parte)) return cale.tema(rol, parte);
-  throw Object.assign(new Error(`„${parte}” nu e o parte a caietului (pe-de-rost, zilei, istoric/<an> sau numele unei teme: litere mici, cifre și cratimă).`), { cod: 'parte' });
-}
+const caleParte = (rol, parte) => radacina(rol).caleParte(parte);
 
 // Capul unui fișier nou al unei părți.
 function cap(parte) {
@@ -84,7 +95,7 @@ function scrieParte(loc, doc, randuri) {
 function scrieNota(loc, rol, parte, nota) {
   const rand = note.scrieRand(nota);
   const doc = citesteParte(loc, rol, parte);
-  const randuri = doc.exista ? [...doc.randuri] : [...cap(parte), ''];
+  const randuri = doc.exista ? [...doc.randuri] : [...radacina(rol).cap(parte), ''];
   const vechea = nota.nume ? doc.note.find((n) => n.nume === nota.nume) : null;
   if (vechea) randuri[vechea.rand] = rand;
   else {
@@ -143,8 +154,8 @@ function numeMd(dir) {
   try { return fs.readdirSync(dir, { withFileTypes: true }).filter((d) => d.isFile() && d.name.endsWith('.md')).map((d) => d.name.slice(0, -3)).sort(); } catch { return []; }
 }
 
-const teme = (loc, rol) => { verificaRol(rol); return numeMd(path.join(loc, cale.dirCaiet(rol))).filter(eTema); };
-const aniIstoric = (loc, rol) => { verificaRol(rol); return numeMd(path.join(loc, cale.dirIstoricCaiet(rol))).filter((a) => /^\d{4}$/.test(a)); };
+const teme = (loc, rol) => { const r = radacina(rol); return numeMd(path.join(loc, r.dirTeme)).filter(r.eTema); };
+const aniIstoric = (loc, rol) => numeMd(path.join(loc, radacina(rol).dirIstoric)).filter((a) => /^\d{4}$/.test(a));
 
 function citesteCaiet(loc, rol) {
   return { peDeRost: citesteParte(loc, rol, 'pe-de-rost'), zilei: citesteParte(loc, rol, 'zilei'), teme: teme(loc, rol).map((t) => citesteParte(loc, rol, t)) };
@@ -167,4 +178,4 @@ function faCuprins(loc, rol) {
   return text;
 }
 
-module.exports = { REZERVATE, eTema, caleParte, citesteParte, citesteCaiet, teme, aniIstoric, scrieNota, rescrieNota, scoateNote, mutaNota, faCuprins };
+module.exports = { REZERVATE, eTema, radacina, caleParte, citesteParte, citesteCaiet, teme, aniIstoric, scrieNota, rescrieNota, scoateNote, mutaNota, faCuprins };

@@ -5,7 +5,9 @@
 //
 //   rolulSomnului(loc)      al cui e: în locul personal, asistentul; într-o organizație, agentul Yobi (`metoda`), altfel
 //                           rolul care ține cunoașterea, altfel primul agent pornit; fără niciun agent pornit, null
-//   instaleaza(loc, rol)    scrie procesul și activitatea din șablon, cu rolul și gazda completate
+//   instaleaza(loc, rol)    scrie procesul și activitatea din șablon, cu rolul și gazda completate; într-o organizație
+//                           fără niciun agent, `rol` e null și activitatea n-are rol: o face programul somnului
+//                           (memoria organizației §5: somnul e al locului, nu al unui rol)
 //   punePeLoc(loc)          o singură dată, fără să strice: îl pune unde lipsește, aduce la forma nouă procesul de
 //                           dinainte (care pornea un agent cu unelte), păstrând starea, gazda și rolul lui; altfel nimic
 
@@ -40,12 +42,15 @@ function scrie(loc, rel, text) {
 }
 
 function instaleaza(loc, rol, { gazda = null, stare = null } = {}) {
-  if (!rol || !fs.existsSync(path.join(loc, cale.fisa(rol)))) throw new Error(`Rolul „${rol}” nu are fișă în ${loc}.`);
-  const valori = { rol, gazda: gazda || gazdaPentru(loc, rol) };
+  const faraRol = rol == null && felulLocului(loc) !== 'personal';
+  if (!faraRol && (!rol || !fs.existsSync(path.join(loc, cale.fisa(rol))))) throw new Error(`Rolul „${rol}” nu are fișă în ${loc}.`);
+  const valori = { rol: rol || '', gazda: gazda || gazdaPentru(loc, rol || '') };
   const din = (sursa) => fs.readFileSync(path.join(SABLON, sursa), 'utf8').replace(/\{\{(\w+)\}\}/g, (m, k) => (k in valori ? valori[k] : m));
   let proces = din('proces.md');
   if (stare && stare !== 'activ') proces = proces.replace(/^stare: activ$/m, `stare: ${stare}`);
-  return { proces: scrie(loc, cale.proces(ID), proces), activitate: scrie(loc, cale.activitate(ID, ID), din(`activitati/${ID}.md`)) };
+  // fără agent, rândul `rol:` lipsește: activitatea o face programul somnului, nu un agent
+  const activitate = faraRol ? din(`activitati/${ID}.md`).replace(/^rol: *\r?\n/m, '') : din(`activitati/${ID}.md`);
+  return { proces: scrie(loc, cale.proces(ID), proces), activitate: scrie(loc, cale.activitate(ID, ID), activitate) };
 }
 
 const citeste = (loc, rel) => { try { return frontmatter(fs.readFileSync(path.join(loc, rel), 'utf8')).date || {}; } catch { return null; } };
@@ -60,7 +65,8 @@ function punePeLoc(loc) {
     if (a && String(a.prin || '') === 'somn') return { deja: true, rol: String(a.rol || '') };
     // forma de dinainte (un agent cu unelte, săptămânal): rolul ei rămâne dacă are încă agent pornit
     const vechi = a && a.rol && roluriPornite(loc).some((r) => r.id === String(a.rol)) ? String(a.rol) : rolulSomnului(loc);
-    if (!vechi) return { faraAgent: true };
+    const org = felulLocului(loc) !== 'personal';
+    if (!vechi && !org) return { faraAgent: true };
     for (const f of fs.readdirSync(path.join(loc, cale.activitati(ID))).filter((x) => x.endsWith('.md') && x !== `${ID}.md`)) {
       fs.rmSync(path.join(loc, cale.activitati(ID), f), { force: true });
     }
@@ -68,15 +74,16 @@ function punePeLoc(loc) {
     return { adus: true, rol: vechi, fisiere };
   }
   const rol = rolulSomnului(loc);
-  if (!rol) return { faraAgent: true };
+  // o organizație fără niciun agent are și ea somnul: al locului, fără rol (memoria organizației §5)
+  if (!rol && felulLocului(loc) === 'personal') return { faraAgent: true };
   return { pus: true, rol, fisiere: instaleaza(loc, rol) };
 }
 
 // Rândul pentru om, după `punePeLoc`; null când n-a fost nimic de făcut.
 function rand(loc, r) {
   const nume = path.basename(loc);
-  if (r.pus) return `Somnul agenților e pus în ${nume}, la ${r.rol}: rulează noaptea, între 1 și 5.`;
-  if (r.adus) return `Consolidarea din ${nume} e adusă la forma nouă: somnul agenților, zilnic, noaptea, la ${r.rol}.`;
+  if (r.pus) return r.rol ? `Somnul agenților e pus în ${nume}, la ${r.rol}: rulează noaptea, între 1 și 5.` : `Somnul organizației e pus în ${nume}: rulează noaptea, între 1 și 5, fără niciun agent.`;
+  if (r.adus) return `Consolidarea din ${nume} e adusă la forma nouă: somnul agenților, zilnic, noaptea, la ${r.rol || 'programul somnului, fără agent'}.`;
   return null;
 }
 

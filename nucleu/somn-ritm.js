@@ -42,8 +42,7 @@ function deLucru(loc, { azi = ziLocala(), numeOm = null } = {}) {
   let roluri = [];
   try { roluri = require('./harta').citesteRoluri(loc).filter((r) => !r.faraAgent); } catch { roluri = []; }
   const p = S.pachet(loc, { numeOm });
-  const ids = new Set([...roluri.map((r) => r.id), ...p.loturi.map((l) => l.agent).filter(Boolean)]);
-  const toate = somn.miscarile(loc);
+  const ids = new Set([...roluri.map((r) => r.id), ...p.loturi.map((l) => l.agent).filter(Boolean)]);  const toate = somn.miscarile(loc);
   const agenti = [...ids].map((id) => {
     const r = roluri.find((x) => x.id === id);
     const treapta = r ? r.treapta : T.IMPLICITA;
@@ -53,7 +52,8 @@ function deLucru(loc, { azi = ziLocala(), numeOm = null } = {}) {
     const rescrise = r ? somn.rescrise(loc, id, toate) : [];
     return { id, treapta, deLucru: areLot || peste.length > 0 || rescrise.length > 0, sarit: sarit(loc, id, treapta, azi) };
   });
-  const faraAgent = p.loturi.some((l) => !l.agent);
+  // lotul organizației: discuțiile fără agent, notele zilei ale locului, o contrazicere închisă de aplicat
+  const faraAgent = p.loturi.some((l) => !l.agent) || somn.areOrganizatia(loc);
   const deFacut = agenti.filter((a) => a.deLucru && !a.sarit);
   const sariti = agenti.filter((a) => a.deLucru && a.sarit);
   const are = deFacut.length > 0 || faraAgent || p.doarSemn.length > 0;

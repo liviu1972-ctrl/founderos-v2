@@ -126,15 +126,23 @@ test('cuprinsul temelor: un rând pe temă, cu câte note și data ultimei; nesc
 test('notele zilei: `.gitattributes` le unește pe rânduri; doi colegi care scriu în aceeași zi nu se calcă', () => {
   const sablon = fs.readFileSync(path.join(__dirname, '..', 'sabloane', 'loc', 'gitattributes'), 'utf8');
   assert.match(sablon, /^roluri\/\*\/caiet\.md merge=union$/m);
+  // și notele zilei ale locului (memoria organizației §4, §7)
+  assert.match(sablon, /^cunoastere\/notele-zilei\.md merge=union$/m);
   const { unesteCaietele } = require('../nucleu/harta');
-  // un loc făcut înainte primește rândul o singură dată, fără să-și piardă ce avea
+  // un loc făcut înainte primește rândurile o singură dată, fără să-și piardă ce avea
   const vechi = temp('fos-caiet-git-');
   fs.writeFileSync(path.join(vechi, '.gitattributes'), '* text=auto eol=lf');
   assert.strictEqual(unesteCaietele(vechi), true);
   assert.strictEqual(unesteCaietele(vechi), false);
   const ga = fs.readFileSync(path.join(vechi, '.gitattributes'), 'utf8');
   assert.ok(ga.startsWith('* text=auto eol=lf\n'));
-  assert.strictEqual(ga.match(/merge=union/g).length, 1);
+  assert.strictEqual(ga.match(/^roluri\/\*\/caiet\.md merge=union$/gm).length, 1);
+  assert.strictEqual(ga.match(/^cunoastere\/notele-zilei\.md merge=union$/gm).length, 1);
+  // un loc care avea doar rândul caietelor îl primește doar pe al locului
+  const doarCaiete = temp('fos-caiet-git-');
+  fs.writeFileSync(path.join(doarCaiete, '.gitattributes'), 'roluri/*/caiet.md merge=union\n');
+  assert.strictEqual(unesteCaietele(doarCaiete), true);
+  assert.strictEqual(fs.readFileSync(path.join(doarCaiete, '.gitattributes'), 'utf8').match(/merge=union/g).length, 2);
 
   const git = (cwd, ...a) => execFileSync('git', ['-c', 'user.name=Proba', '-c', 'user.email=proba@exemplu.test', '-c', 'commit.gpgsign=false', ...a], { cwd, stdio: 'pipe' }).toString();
   const loc = temp('fos-caiet-git-');

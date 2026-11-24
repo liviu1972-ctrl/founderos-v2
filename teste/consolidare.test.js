@@ -76,7 +76,7 @@ test('rolulSomnului: în locul personal, asistentul; în organizație, Yobi (`me
   assert.strictEqual(C.rolulSomnului(org({ metoda: 'stare: pregatit\n', arhiva: 'agent: false\n' })), null);
 });
 
-test('locul nou: cel personal are somnul la asistent; organizația nouă îl primește când pornește primul agent, o singură dată', () => {
+test('locul nou: cel personal are somnul la asistent; organizația nouă îl are de la început, fără agent (P4c); cu un agent pornit, la el', () => {
   const r = temp('fos-consolidare-rad-');
   const personal = path.join(r, 'personal');
   execFileSync('node', [path.join(RADACINA, 'loc-nou.js'), personal, '--nume', 'Ilinca Marin', '--fel', 'personal', '--om', 'ilinca', '--nume-om', 'Ilinca Marin', '--asistent', 'Janice'], { stdio: 'pipe' });
@@ -84,19 +84,35 @@ test('locul nou: cel personal are somnul la asistent; organizația nouă îl pri
   assert.match(citeste(personal, A), /^prin: somn/m);
   assert.strictEqual(git(personal, 'status', '--porcelain'), '', 'e în commitul locului');
 
+  // organizația fără niciun agent: somnul e al locului, activitatea n-are rol (memoria organizației §5)
   const org = path.join(r, 'organizatii', 'zarva');
   execFileSync('node', [path.join(RADACINA, 'loc-nou.js'), org, '--nume', 'Zarva', '--fel', 'organizatie', '--om', 'ilinca'], { stdio: 'pipe' });
-  assert.strictEqual(citeste(org, P), null, 'fără niciun agent, fără somn');
-  assert.deepStrictEqual(C.punePeLoc(org), { faraAgent: true });
-  fs.mkdirSync(path.join(org, 'roluri', 'birou'), { recursive: true });
-  fs.writeFileSync(path.join(org, 'roluri', 'birou', 'fisa.md'), fisa('birou', 'stare: pregatit\n'));
-  assert.deepStrictEqual(C.punePeLoc(org), { faraAgent: true }, 'un rol pregătit nu e încă agent');
-  fs.writeFileSync(path.join(org, 'roluri', 'birou', 'fisa.md'), fisa('birou'));
-  const pus = C.punePeLoc(org);
+  assert.match(citeste(org, A), /^prin: somn/m);
+  assert.doesNotMatch(citeste(org, A), /^rol:/m, 'fără rol');
+  assert.strictEqual(git(org, 'status', '--porcelain'), '', 'e în commitul locului');
+  assert.deepStrictEqual(C.punePeLoc(org), { deja: true, rol: '' });
+  const model = require('../nucleu/model');
+  assert.deepStrictEqual(model.verifica(org).filter((m) => m.includes('consolidare')), [], 'modelul nu cere rol activității făcute de somn');
+  const R = require('../nucleu/ceas');
+  const [p] = R.citesteProcese(org);
+  assert.deepStrictEqual([p.id, p.rol, p.autonom], ['consolidare', null, true], 'ceasul o vede ca autonomă');
+  assert.strictEqual(C.rand(org, { pus: true, rol: null }), 'Somnul organizației e pus în zarva: rulează noaptea, între 1 și 5, fără niciun agent.');
+
+  // o organizație veche, fără somn, care are acum un agent pornit: îl primește la el, o singură dată
+  const alta = path.join(r, 'organizatii', 'alta');
+  execFileSync('node', [path.join(RADACINA, 'loc-nou.js'), alta, '--nume', 'Alta', '--fel', 'organizatie', '--om', 'ilinca'], { stdio: 'pipe' });
+  fs.rmSync(path.join(alta, 'operational', 'procese', 'consolidare'), { recursive: true });
+  fs.mkdirSync(path.join(alta, 'roluri', 'birou'), { recursive: true });
+  fs.writeFileSync(path.join(alta, 'roluri', 'birou', 'fisa.md'), fisa('birou', 'stare: pregatit\n'));
+  const faraAgent = C.punePeLoc(alta);
+  assert.deepStrictEqual([faraAgent.pus, faraAgent.rol], [true, null], 'un rol pregătit nu e încă agent: somnul fără rol');
+  fs.rmSync(path.join(alta, 'operational', 'procese', 'consolidare'), { recursive: true });
+  fs.writeFileSync(path.join(alta, 'roluri', 'birou', 'fisa.md'), fisa('birou'));
+  const pus = C.punePeLoc(alta);
   assert.deepStrictEqual([pus.pus, pus.rol], [true, 'birou']);
-  const dupa = citeste(org, P);
-  assert.deepStrictEqual(C.punePeLoc(org), { deja: true, rol: 'birou' });
-  assert.strictEqual(citeste(org, P), dupa, 'a doua oară nu schimbă nimic');
+  const dupa = citeste(alta, P);
+  assert.deepStrictEqual(C.punePeLoc(alta), { deja: true, rol: 'birou' });
+  assert.strictEqual(citeste(alta, P), dupa, 'a doua oară nu schimbă nimic');
 });
 
 test('locul vechi: consolidarea de dinainte (agent cu unelte, săptămânal) e adusă la forma nouă la aducerea la zi, cu starea, gazda și rolul ei; o dată', () => {

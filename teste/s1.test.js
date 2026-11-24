@@ -170,9 +170,10 @@ test('harta organizației: are macroprocesele și într-un loc gol, apoi procese
   const loc = locDeProba();
   const harta = path.join(loc, 'harta.md');
   const claude = () => fs.readFileSync(path.join(loc, 'CLAUDE.md'), 'utf8');
-  // un loc gol are doar cele patru macroprocese din șablon: harta le spune (12 nov.: „ce e locul acesta” le vede)
+  // un loc gol are doar cele patru macroprocese din șablon: harta le spune (12 nov.: „ce e locul acesta” le vede);
+  // de procese are doar somnul locului, al programului, pus și fără niciun agent (memoria organizației §5, P4c)
   assert.strictEqual(scrieHartaOrganizatiei(loc), true);
-  assert.match(fs.readFileSync(harta, 'utf8'), /Macroprocesele organizației \(4\): .*Când omul întreabă ce e locul, le spui și pe ele\.\n\nNu are încă procese sau proiecte active\.\n$/);
+  assert.match(fs.readFileSync(harta, 'utf8'), /Macroprocesele organizației \(4\): .*Când omul întreabă ce e locul, le spui și pe ele\.\n\n## Sistemul Operațional\n\n### founderOS [^\n]*\n\n- \*\*Consolidarea memoriei\*\* \(`consolidare`\), zilnic, între 1 și 5: Somnul locului \(fără rol, autonom\)\n$/);
 
   cuProces(loc);
   assert.strictEqual(scrieHartaOrganizatiei(loc), true);
@@ -182,6 +183,7 @@ test('harta organizației: are macroprocesele și într-un loc gol, apoi procese
   assert.match(claude(), /^@AGENTS\.md\n\n@reguli\.md\n\n@harta\.md\n\n@roluri\/harta\.md\n\n@memorie\/stare\.md\n\n/, 'harta organizației, importată lângă harta rolurilor');
 
   fs.rmSync(path.join(loc, 'operational', 'procese', 'ofertare'), { recursive: true });
+  fs.rmSync(path.join(loc, 'operational', 'procese', 'consolidare'), { recursive: true });
   fs.rmSync(path.join(loc, 'operational', 'macroprocese'), { recursive: true });
   assert.strictEqual(scrieHartaOrganizatiei(loc), false);
   genereaza(loc);

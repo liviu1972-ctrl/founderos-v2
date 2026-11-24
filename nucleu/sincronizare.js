@@ -114,9 +114,9 @@ function caleLibera(loc, cale) {
 }
 
 // Fișierele făcute de program la pornirea sesiunii, din fișe, șabloane și procesele locului (harta organizației, din
-// rădăcină): nu le scrie nimeni de mână, deci la conflict rămâne varianta de aici, făcută chiar acum, fără variantă
-// alături și fără task de împăcare.
-const GENERAT = /^(CLAUDE\.md|harta\.md|roluri\/harta\.md|\.claude\/settings\.json|\.claude\/agents\/[^/]+\.md)$/;
+// rădăcină), și cuprinsul cunoașterii locului, făcut de somn: nu le scrie nimeni de mână, deci la conflict rămâne
+// varianta de aici, făcută chiar acum, fără variantă alături și fără task de împăcare.
+const GENERAT = /^(CLAUDE\.md|harta\.md|roluri\/harta\.md|cunoastere\/cuprins\.md|\.claude\/settings\.json|\.claude\/agents\/[^/]+\.md)$/;
 
 // Unește @{u} în ramura curentă. La conflict, fișierul rămâne cu varianta de pe GitHub,
 // iar varianta de aici se pune alături; un task se unește câmp cu câmp, fără variantă.

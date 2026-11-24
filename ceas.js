@@ -141,7 +141,7 @@ async function somnul(t, l, { pana = Date.now() + 8 * 60 * 1000 } = {}) {
     const taskuri = require('./nucleu/taskuri');
     try {
       for (const p of taskuri.gaseste(t.loc, l.task).pasi.filter((x) => !x.gata)) {
-        taskuri.bifeaza(t.loc, l.task, { versiune: taskuri.gaseste(t.loc, l.task).versiune, pas: p.id }, { de: `rol:${l.rol}` });
+        taskuri.bifeaza(t.loc, l.task, { versiune: taskuri.gaseste(t.loc, l.task).versiune, pas: p.id }, { de: l.rol ? `rol:${l.rol}` : 'sistem' });
       }
     } catch { /* pașii nebifați nu opresc rularea: o încheie ceasul */ }
   }
@@ -226,7 +226,7 @@ function main(argv) {
   const [cmd, ref] = o._;
   if (cmd === 'scadente') {
     const r = R.scadente(aici, { sesiune: o.sesiune || null });
-    return scrie(o, r.rulari.length ? `De rulat:\n${r.rulari.map((x) => `  ${x.ref} (${x.rol})${x.recuperare ? ', recuperare' : ''}${x.stafeta ? `, taskul „${x.titlu}”` : ''}`).join('\n')}` : `Nimic de rulat: ${r.motiv}.`, r);
+    return scrie(o, r.rulari.length ? `De rulat:\n${r.rulari.map((x) => `  ${x.ref} (${x.rol || 'somnul organizației'})${x.recuperare ? ', recuperare' : ''}${x.stafeta ? `, taskul „${x.titlu}”` : ''}`).join('\n')}` : `Nimic de rulat: ${r.motiv}.`, r);
   }
   if (cmd === 'incepe') {
     const t = tinta(aici, ref);
@@ -238,7 +238,7 @@ function main(argv) {
     const t = tinta(aici, ref);
     const r = agent(t);
     if (r && typeof r.then === 'function') {
-      return r.then((x) => scrie(o, `Somnul (${path.basename(t.loc)}, programul, pentru ${x.rol}${x.modele.length ? `; ${x.modele.join(', ')}` : ''}${x.apeluri.length ? `; ${x.cost.toFixed(2)} $` : ''}):\n\n${x.text}`, x));
+      return r.then((x) => scrie(o, `Somnul (${path.basename(t.loc)}, programul, pentru ${x.rol || 'organizație'}${x.modele.length ? `; ${x.modele.join(', ')}` : ''}${x.apeluri.length ? `; ${x.cost.toFixed(2)} $` : ''}):\n\n${x.text}`, x));
     }
     return scrie(o, `Rolul ${r.rol} (${path.basename(t.loc)}${r.modele.length ? `, ${r.modele.join(", ")}` : ""}${Number.isFinite(r.cost) ? `, ${r.cost.toFixed(2)} $` : ""}) a răspuns${r.refuzate.length ? `; refuzate pe loc: ${r.refuzate.map((x) => `${x.unealta} ${x.intrare}`).join('; ')}` : ''}${r.limita ? '; a atins limita abonamentului: încheie cu asteapta' : ''}:\n\n${r.text}`, r);
   }

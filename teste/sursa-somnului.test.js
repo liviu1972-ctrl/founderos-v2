@@ -112,19 +112,23 @@ test('semnul: neschimbatul nu se ia din nou, crescutul dă doar mesajele noi, pr
   assert.deepStrictEqual([reluata.de, reluata.nou.length, reluata.reluata], [0, 4, true]);
 });
 
-test('subagenții: fișier separat, al rolului lor; în organizație, un subagent care nu e rol rămâne doar pentru căutare', () => {
+test('subagenții: fișier separat, al rolului lor; în organizație, discuția fără responsabil și subagentul care nu e rol intră în lotul organizației', () => {
   const d = loc('organizatie', { airtable: "Miles O'Brien" });
   const roluri = [{ id: 'airtable', nume: ['miles', "o'brien"], semnatura: "Miles O'Brien", personal: false }];
   conv(d, 'a-sesiunea', { mesaje: [['om', 'Ce concedii avem?'], ['model', 'Întreb colegul.']] });
   const rel = conv(d, 'a-sesiunea-agent-a1', { agent: { id: 'a1', tip: 'airtable', descriere: 'Concedii' }, roluri, mesaje: [['sesiune', 'Dă-mi concediile.'], ['unealta', 'mcp__airtable__list: {"tabel":"Concedii"}'], ['model', 'Trei cereri.']] });
   conv(d, 'b-explorare-agent-b1', { agent: { id: 'b1', tip: 'general-purpose' }, mesaje: [['sesiune', 'Caută.'], ['model', 'Găsit.']] });
   const p = s.pachet(d);
-  assert.deepStrictEqual(p.loturi.map((l) => [l.agent, l.bucati.map((b) => b.cale)]), [['airtable', [rel]]]);
-  assert.match(p.loturi[0].text, /> mcp__airtable__list\n\n\*\*Agentul\*\* \(\d\d:\d\d\): Trei cereri\./);
+  const al = (a) => p.loturi.find((l) => l.agent === a);
+  assert.deepStrictEqual(p.loturi.map((l) => [l.agent, l.bucati.map((b) => b.cale)]).sort((x, y) => String(x[0]).localeCompare(String(y[0]))),
+    [['airtable', [rel]], [null, ['memorie/conversatii/2026/11/2026-11-10-a-sesiunea.md', 'memorie/conversatii/2026/11/2026-11-10-b-explorare-agent-b1.md']]]);
+  assert.match(al('airtable').text, /> mcp__airtable__list\n\n\*\*Agentul\*\* \(\d\d:\d\d\): Trei cereri\./);
   // cererea sesiunii intră doar ca text al programului, niciodată ca vorbă a omului
-  assert.match(p.loturi[0].text, /\*\*Cererea programului, nu a omului\*\* \(\d\d:\d\d\): Dă-mi concediile\./);
-  assert.doesNotMatch(p.loturi[0].text, /\*\*Omul\*\*/);
-  assert.strictEqual(p.numarate.faraAgent, 2, 'discuția fără responsabil și subagentul general rămân pentru căutare');
+  assert.match(al('airtable').text, /\*\*Cererea programului, nu a omului\*\* \(\d\d:\d\d\): Dă-mi concediile\./);
+  assert.doesNotMatch(al('airtable').text, /\*\*Omul\*\*/);
+  assert.strictEqual(p.numarate.faraAgent, 2, 'discuția fără responsabil și subagentul general: lotul organizației (memoria organizației §5)');
+  // capul fiecărei conversații din organizație numește omul și spune dacă discuția n-are notă
+  assert.match(al(null).text, /conversația: memorie\/conversatii\/2026\/11\/2026-11-10-a-sesiunea\.md · om · 2026-11-10 · omul: [^·\n]+ · fără notă\n/);
 });
 
 test('loturile: pe agent, cele mai vechi întâi, fără bătăile ceasului; o conversație mare se taie la granița unui mesaj', () => {
