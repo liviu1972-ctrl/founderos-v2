@@ -211,10 +211,13 @@ function creeaza({ om, vizibil = false, env = process.env } = {}) {
       if (r.erori.length) emite('eveniment', { tip: 'erori_lista', numar: r.erori.length, prima: r.erori[0] });
       return r.lista;
     },
+    // Fiecare mesaj citit primește conversația din care a fost citit, cum o ține pagina (nu from/to). O conversație pe care
+    // pagina n-o are dă eroarea cu cod `conversatie_necunoscuta` (citire-pagina.js).
     async mesaje(chatId, { limita = 50 } = {}) {
       const r = await client.pupPage.evaluate(pagina.mesaje, chatId, limita);
+      if (r && r.necunoscuta) throw pagina.conversatieNecunoscuta(chatId);
       if (r.eroareIncarcare) emite('eveniment', { tip: 'incarcare_partiala', eroare: r.eroareIncarcare });
-      const lista = r.mesaje.map(pagina.forma);
+      const lista = r.mesaje.map((m) => pagina.forma(m, r.conversatie || chatId));
       if (diagnostice < 3) {
         diagnostice++;
         emite('eveniment', { tip: 'diag_mesaje', gasite: r.mesaje.length, faraId: lista.filter((m) => !m.id).length, faraConversatie: lista.filter((m) => !m.conversatie).length, ...r.diag });
@@ -224,11 +227,15 @@ function creeaza({ om, vizibil = false, env = process.env } = {}) {
     },
     async maiVechi(chatId, { limita = 5000 } = {}) {
       const r = await client.pupPage.evaluate(pagina.mesaje, chatId, limita);
-      return { mesaje: r.mesaje.map(pagina.forma), inceputAtins: Boolean(r.inceput), partial: Boolean(r.partial) };
+      if (r && r.necunoscuta) throw pagina.conversatieNecunoscuta(chatId);
+      return { mesaje: r.mesaje.map((m) => pagina.forma(m, r.conversatie || chatId)), inceputAtins: Boolean(r.inceput), partial: Boolean(r.partial) };
     },
-    // Numele pentru o listă de id-uri de persoane (`@lid` sau `@c.us`): întâi harta `@lid` → număr din bibliotecă
-    // (`getContactLidAndPhone`), apoi numele din colecția de contacte a paginii, pe id și pe celălalt id al lui. Întoarce
-    // `[{ id, nume, push, alias }]`; ce nu se știe rămâne null. Diagnosticul din jurnal are doar numere.
+    // Numele pentru o listă de id-uri de persoane (`@lid` sau `@c.us`): întâi harta `@lid` ↔ număr din bibliotecă
+    // (`getContactLidAndPhone`), apoi numele din colecția de contacte a paginii, pe id și pe celălalt id al lui. Harta se
+    // cere doar pentru `@lid`: pentru un număr fără pereche știută, biblioteca 1.34.7 întreabă serverul WhatsApp dacă
+    // numărul există (`queryWidExists`), câte 50 deodată, iar sute de asemenea întrebări arată a verificare de numere în
+    // masă. Perechea unui număr se află din `@lid`-ul lui (harta se ține în ambele sensuri) sau din contactul paginii.
+    // Întoarce `[{ id, nume, push, alias }]`; ce nu se știe rămâne null. Diagnosticul din jurnal are doar numere.
     async contacte(ids) {
       const lista = [...new Set((ids || []).filter(Boolean))];
       const harta = new Map();
@@ -238,7 +245,11 @@ function creeaza({ om, vizibil = false, env = process.env } = {}) {
         for (let i = 0; i < lids.length; i += 50) {
           try {
             const r = await client.getContactLidAndPhone(lids.slice(i, i + 50));
-            for (const x of Array.isArray(r) ? r : []) if (x && x.lid && x.pn) harta.set(sid(x.lid), sid(x.pn));
+            for (const x of Array.isArray(r) ? r : []) {
+              if (!x || !x.lid || !x.pn) continue;
+              harta.set(sid(x.lid), sid(x.pn));
+              harta.set(sid(x.pn), sid(x.lid));
+            }
           } catch (e) { eroareHarta = String((e && e.message) || e).slice(0, 120); }
         }
       }

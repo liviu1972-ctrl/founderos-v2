@@ -1,5 +1,9 @@
 # Istoricul conectorului
 
+## 1.2.3, o discuție sub două id-uri (24 nov. 2026)
+
+WhatsApp Web ține unele discuții unu la unu sub `…@lid`, dar mesajele lor mai vechi au from/to pe număr (`…@c.us`). Citirea din pagină punea conversația din from/to, așa că discuția stătea ruptă în arhivă sub două id-uri, iar `read_messages` pe număr cădea cu „nu e în WhatsApp Web” fără să mai citească arhiva. Acum mesajul citit din pagină e al conversației din care a fost citit; recitirea îl mută acolo (evenimentele nu mută nimic). La citire, id-ul și aliasul lui din `contacte` sunt aceeași conversație: `read_messages`, `search_messages` cu filtru, `get_history` și `list_chats` (un singur rând, sub id-ul din listă). Aliasul se cere și pentru conversațiile care nu-l au, nu doar pentru autori; harta bibliotecii se cere și pentru numere. Dacă pagina nu știe id-ul cerut, se încearcă aliasul; dacă nici așa, eroarea merge în jurnal și se întoarce arhiva. Testul nou: `doua-iduri.test.js`.
+
 ## 1.2.2, citirile așteaptă conexiunea (23 nov. 2026)
 
 Procesul „Seara” din 23 nov. a citit în modul „la cerere” cât starea era „porneste”. A primit arhiva veche de o zi, fără niciun semn, iar `get_status` spunea „la zi”. Conexiunea și sincronizarea au venit la 4 secunde după ultima citire (raportul 69a). Acum citirile (`list_chats`, `read_messages`, `search_messages`, `get_history`, `get_contact`, `get_attachment`) așteaptă starea „conectat” și încheierea primei sincronizări de după pornire, cel mult `asteptare_citire_secunde` (60), sub termenul canalului (120 s). La termen depășit întorc o eroare cu starea și ora până la care e la zi arhiva. O sincronizare de mai târziu nu le ține: ele merg pe arhivă. Dacă prima sincronizare eșuează de tot, citirile spun eroarea ei până la o reluare reușită. Un cont neasociat primește eroarea pe loc. `get_status` are etichetele noi `se_conecteaza` și `sincronizare_esuata`. Modul „la cerere” rămâne implicit. Testul nou: `asteptare-citire.test.js`.

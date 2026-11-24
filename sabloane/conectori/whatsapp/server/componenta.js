@@ -21,6 +21,7 @@ const locuri = require('./locuri.js');
 const operatii = require('./operatii.js');
 const ipc = require('./ipc.js');
 const arhivaLib = require('./arhiva.js');
+const pagina = require('./citire-pagina.js');
 
 const VALABILITATE_PREGATITA_MS = 12 * 3600 * 1000;
 const MAX_ATASAMENT = 16 * 1024 * 1024;
@@ -206,7 +207,7 @@ async function porneste({ om = locuri.CONT, simulat = null, asociere = false, mo
       try {
         const r = adanc ? await client.maiVechi(c.id) : { mesaje: await mesajeNoi(c, marcaje.get(c.id)), inceputAtins: false };
         if (r.partial || r.mesaje.partial) partiale++;
-        noi += arhiva.salveazaMesaje(r.mesaje);
+        noi += arhiva.salveazaMesaje(r.mesaje, { dinPagina: true });
         const ts = r.mesaje.map((m) => m.ts).filter(Boolean);
         if (ts.length) arhiva.noteazaSincronizare(c.id, Math.min(...ts), Math.max(...ts), r.inceputAtins);
         arhiva.noteazaLaZi(c.id, Math.max(c.ultimul_ts || 0, ...ts));
@@ -267,7 +268,7 @@ async function porneste({ om = locuri.CONT, simulat = null, asociere = false, mo
   async function numeleTintelor(op) {
     const p = op.parametri;
     const nume = {};
-    const dinArhiva = (id) => { const c = arhiva.conversatii({ limita: 100000 }).find((x) => x.id === id); return c ? c.nume : null; };
+    const dinArhiva = (id) => { const k = arhiva.canonic(id); const c = arhiva.conversatii({ limita: 100000 }).find((x) => x.id === k); return c ? c.nume : null; };
     for (const k of ['catre', 'conversatie', 'grup']) {
       if (!p[k]) continue;
       if (conectat()) {
@@ -449,9 +450,28 @@ async function porneste({ om = locuri.CONT, simulat = null, asociere = false, mo
         .map((c) => ({ id: c.id, nume: c.nume, grup: Boolean(c.grup), ultimul: arhivaLib.zi(c.ultimul_ts), necitite: necitite.get(c.id) || 0 }))
         .filter((c) => !p.doar_necitite || c.necitite > 0);
     },
+    // Întâi ce e nou în pagină, apoi arhiva. Dacă pagina nu cunoaște id-ul cerut (o discuție ținută sub celălalt id al
+    // persoanei), se încearcă aliasul lui; dacă nici așa, eroarea paginii merge în jurnal, iar arhiva se întoarce oricum.
+    // Un id pe care nu-l știe nici pagina, nici arhiva (de exemplu scris greșit) rămâne eroare: un rezultat gol ar arăta ca
+    // o discuție fără mesaje. Celelalte erori ale paginii rămân erori.
     mesaje: async (p) => {
       await asteaptaLaZi();
-      if (conectat()) arhiva.salveazaMesaje(await client.mesaje(p.conversatie, { limita: Math.min(p.limita || 50, 500) }));
+      if (conectat()) {
+        const limita = Math.min(p.limita || 50, 500);
+        let citite = null;
+        let necunoscuta = null;
+        for (const id of arhiva.iduri(p.conversatie)) {
+          try { citite = await client.mesaje(id, { limita }); break; } catch (e) {
+            if (!pagina.esteNecunoscuta(e)) throw e;
+            necunoscuta = e;
+          }
+        }
+        if (citite) arhiva.salveazaMesaje(citite, { dinPagina: true });
+        else if (necunoscuta) {
+          if (!arhiva.istoric(p.conversatie).mesaje) throw necunoscuta;
+          jurnal('conversatie-necunoscuta-paginii', { conversatie: p.conversatie, incercate: arhiva.iduri(p.conversatie).length, eroare: necunoscuta.message.slice(0, 200) });
+        }
+      }
       return arhiva.mesaje(p.conversatie, { limita: p.limita || 50, inainte: ts(p.inainte_de), dupa: ts(p.dupa) }).map(randMesaj);
     },
     cauta: async (p) => {

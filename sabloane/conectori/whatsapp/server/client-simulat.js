@@ -6,9 +6,14 @@
 // necitite, inceput_disponibil (câte mesaje vechi se văd doar la cerere), mesaje: [{ id, ts, de_la, text, media,
 // raspuns_la (id-ul sau „stanza” mesajului citat), citat: { de_la, text } (copia citatului, ca în WhatsApp) }] }],
 // defecte: { <operație>: 'eroare' | 'neclar' } }.
+// Discuțiile ținute de WhatsApp Web sub `@lid`: conversația are id-ul `…@lid` și `numar` (`…@c.us`), iar mesajele ei cu
+// `pe_numar: true` poartă numărul în from/to. Ca la adaptorul real: citirea din pagină (`mesaje`, `maiVechi`) dă fiecărui
+// mesaj conversația din care a fost citit, evenimentul (`mesaj`) pe cea din from/to; o conversație pe care „pagina” n-o
+// are (de exemplu numărul unei discuții ținute sub `@lid`) dă eroarea cu cod `conversatie_necunoscuta`.
 'use strict';
 const fs = require('node:fs');
 const crypto = require('node:crypto');
+const { conversatieNecunoscuta } = require('./citire-pagina.js');
 
 function creeaza(sursa) {
   const date = typeof sursa === 'string' ? JSON.parse(fs.readFileSync(sursa, 'utf8')) : JSON.parse(JSON.stringify(sursa || {}));
@@ -26,8 +31,9 @@ function creeaza(sursa) {
     if (defecte[op] === 'eroare') throw new Error(`eroare simulată la ${op}`);
     if (defecte[op] === 'neclar') throw Object.assign(new Error(`rezultat neclar simulat la ${op}`), { neclar: true });
   };
-  const forma = (c, m) => ({
-    id: m.id, conversatie: c.id, ts: m.ts, de_la: m.de_la || (m.eu ? eu.id : c.id), de_la_nume: m.de_la_nume || (contacte.get(m.de_la) || {}).nume || null,
+  // `eveniment`: forma unui `message_create`, cu conversația din from/to (numărul, la mesajele `pe_numar`).
+  const forma = (c, m, eveniment = false) => ({
+    id: m.id, conversatie: eveniment && m.pe_numar && c.numar ? c.numar : c.id, ts: m.ts, de_la: m.de_la || (m.eu ? eu.id : c.id), de_la_nume: m.de_la_nume || (contacte.get(m.de_la) || {}).nume || null,
     eu: Boolean(m.eu), tip: m.media ? 'media' : 'text', text: m.text || '', media: m.media ? { nume: m.media.nume, tip: m.media.tip, octeti: m.media.octeti } : null,
     raspuns_la: m.raspuns_la || null, citat: m.citat || null, redirectionat: Boolean(m.redirectionat),
   });
@@ -63,12 +69,14 @@ function creeaza(sursa) {
       }).sort((a, b) => (b.ultimul_ts || 0) - (a.ultimul_ts || 0));
     },
     async mesaje(chatId, { limita = 50 } = {}) {
-      const c = cere(conv.get(chatId), `conversația ${chatId}`);
+      const c = conv.get(chatId);
+      if (!c) throw conversatieNecunoscuta(chatId);
       return vizibile(c).slice(-limita).map((m) => forma(c, m));
     },
     // Istoricul mai vechi: tot ce are telefonul pentru conversație (în simulare, toate mesajele).
     async maiVechi(chatId) {
-      const c = cere(conv.get(chatId), `conversația ${chatId}`);
+      const c = conv.get(chatId);
+      if (!c) throw conversatieNecunoscuta(chatId);
       return { mesaje: c.mesaje.map((m) => forma(c, m)), inceputAtins: true };
     },
     async contact(cid) {
@@ -107,7 +115,7 @@ function creeaza(sursa) {
       const m = { id: nouId(), ts: Math.floor(Date.now() / 1000), eu: true, text, raspuns_la: raspunsLa, media: atasamente[0] ? { nume: atasamente[0].nume, tip: atasamente[0].tip, octeti: atasamente[0].octeti } : null };
       c.mesaje.push(m);
       efecte.push({ tip: 'trimis', catre: chatId, text, atasamente: atasamente.map((a) => a.nume), raspunsLa });
-      emite('mesaj', forma(c, m));
+      emite('mesaj', forma(c, m, true));
       return { id: m.id };
     },
     async redirectioneaza(msgId, chatId) { cere(cauta(msgId), `mesajul ${msgId}`); cere(conversatia(chatId), `conversația ${chatId}`); defect('redirectioneaza'); efecte.push({ tip: 'redirectionat', mesaj: msgId, catre: chatId }); return { ok: true }; },
@@ -124,8 +132,13 @@ function creeaza(sursa) {
       const c = cere(conv.get(chatId), `conversația ${chatId}`);
       const m = { id: nouId(), ts: Math.floor(Date.now() / 1000), de_la: chatId, text, raspuns_la, citat };
       c.mesaje.push(m);
-      emite('mesaj', forma(c, m));
+      emite('mesaj', forma(c, m, true));
       return m.id;
+    },
+    // Doar pentru probe: un mesaj deja știut, trimis din nou ca eveniment (cum îl dă `message_create`, cu from/to).
+    reemite(msgId) {
+      const { c, m } = cere(cauta(msgId), `mesajul ${msgId}`);
+      emite('mesaj', forma(c, m, true));
     },
   };
 }

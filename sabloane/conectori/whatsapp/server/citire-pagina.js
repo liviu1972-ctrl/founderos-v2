@@ -36,12 +36,14 @@ function conversatii() {
 }
 
 // În pagină: ultimele `limita` mesaje ale unei conversații; cere telefonului mesajele mai vechi cât lipsesc. Fără
-// notificările de sistem. Textul unui mesaj cu fișier e legenda lui (corpul ar fi miniatura).
+// notificările de sistem. Textul unui mesaj cu fișier e legenda lui (corpul ar fi miniatura). Întoarce și id-ul
+// conversației cum îl ține pagina (`conversatie`): mesajele citite de aici sunt ale ei, oricare le-ar fi from/to. O
+// conversație pe care pagina n-o are întoarce `{ necunoscuta: true }`, nu o eroare (adaptorul o face eroarea cu cod).
 async function mesaje(chatId, limita) {
   const C = window.require('WAWebCollections');
   const wid = window.require('WAWebWidFactory').createWid(chatId);
   const chat = C.Chat.get(wid);
-  if (!chat) throw new Error(`conversatia ${chatId} nu e in WhatsApp Web`);
+  if (!chat) return { necunoscuta: true };
   const ser = (k) => { if (k == null) return null; if (typeof k === 'string') return k; if (typeof k._serialized === 'string') return k._serialized; const s = typeof k.toString === 'function' ? k.toString() : ''; return s && s !== '[object Object]' ? s : null; };
   let msgs = chat.msgs.getModelsArray();
   let partial = false;
@@ -74,6 +76,7 @@ async function mesaje(chatId, limita) {
   msgs = msgs.filter((m) => m && !m.isNotification).sort((a, b) => (a.t || 0) - (b.t || 0));
   if (limita > 0) msgs = msgs.slice(-limita);
   return {
+    conversatie: ser(chat.id),
     partial,
     inceput,
     eroareIncarcare,
@@ -259,14 +262,20 @@ function citat(participant, q) {
   return { de_la: participant || null, text: text == null ? null : String(text).slice(0, MAX_CITAT) };
 }
 
-// În Node: forma comună a mesajelor (aceeași ca a clientului simulat).
-function forma(m) {
+// În Node: forma comună a mesajelor (aceeași ca a clientului simulat). `conversatie`: id-ul conversației din care a fost
+// citit mesajul, cum îl ține pagina; fără el, cel din from/to (care la discuțiile ținute sub `@lid` poate fi numărul).
+function forma(m, conversatie = null) {
   return {
-    id: m.id, conversatie: m.fromMe ? m.to : m.from, ts: m.t, de_la: m.author || m.from, de_la_nume: m.notifyName, eu: m.fromMe,
+    id: m.id, conversatie: (typeof conversatie === 'string' && conversatie) || (m.fromMe ? m.to : m.from), ts: m.t, de_la: m.author || m.from, de_la_nume: m.notifyName, eu: m.fromMe,
     tip: m.cuFisier ? 'media' : m.type || 'text', text: m.text || '',
     media: m.cuFisier ? { nume: m.filename || m.type, tip: m.mimetype, octeti: m.size } : null,
     raspuns_la: m.quoted, citat: m.quoted ? citat(m.quotedParticipant, m.quotedMsg) : null, redirectionat: m.isForwarded,
   };
 }
 
-module.exports = { conversatii, mesaje, contacte, trimisRecent, eu, descarca, forma, citat };
+// În Node: eroarea „conversația nu e în WhatsApp Web”, recunoscută după cod (`CONVERSATIE_NECUNOSCUTA`), nu după text.
+const CONVERSATIE_NECUNOSCUTA = 'conversatie_necunoscuta';
+const conversatieNecunoscuta = (chatId) => Object.assign(new Error(`conversatia ${chatId} nu e in WhatsApp Web`), { cod: CONVERSATIE_NECUNOSCUTA });
+const esteNecunoscuta = (e) => Boolean(e && e.cod === CONVERSATIE_NECUNOSCUTA);
+
+module.exports = { conversatii, mesaje, contacte, trimisRecent, eu, descarca, forma, citat, conversatieNecunoscuta, esteNecunoscuta, CONVERSATIE_NECUNOSCUTA };
