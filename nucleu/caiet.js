@@ -13,6 +13,7 @@
 //   citesteCaiet(loc, rol)                 { peDeRost, zilei, teme: [parte] } (fără istoric: el nu se încarcă)
 //   teme(loc, rol), aniIstoric(loc, rol)   numele temelor, anii istoricului
 //   scrieNota(loc, rol, parte, nota)       adaugă nota sau o înlocuiește pe cea cu același nume; { cale, rand }
+//   rescrieNota(loc, rol, parte, nume, nota)   pune pe rândul notei `nume` altă notă (o înlocuire pe loc)
 //   scoateNote(loc, rol, parte, alege)     scoate notele alese (nume sau funcție); le întoarce
 //   mutaNota(loc, rol, alege, din, inParte)   mută notele alese; le întoarce
 //   faCuprins(loc, rol)                    scrie `caiet/cuprins.md` (un rând pe temă) și întoarce textul
@@ -97,6 +98,19 @@ function scrieNota(loc, rol, parte, nota) {
   return { cale: doc.cale, rand };
 }
 
+// Rescrie pe loc rândul notei `nume` cu o altă notă (cu alt nume: o înlocuire pe același rând); restul rândurilor
+// rămân întocmai. → { cale, rand }, sau null dacă partea nu are nota.
+function rescrieNota(loc, rol, parte, nume, nota) {
+  const rand = note.scrieRand(nota);
+  const doc = citesteParte(loc, rol, parte);
+  const vechea = doc.note.find((n) => n.nume === nume);
+  if (!vechea) return null;
+  const randuri = [...doc.randuri];
+  randuri[vechea.rand] = rand;
+  scrieParte(loc, doc, randuri);
+  return { cale: doc.cale, rand };
+}
+
 const alegator = (alege) => (typeof alege === 'function' ? alege : (n) => n.nume === alege);
 
 // Scoate din parte notele alese (un nume sau o funcție pe notă) și le întoarce; restul rândurilor rămân întocmai.
@@ -153,4 +167,4 @@ function faCuprins(loc, rol) {
   return text;
 }
 
-module.exports = { REZERVATE, eTema, caleParte, citesteParte, citesteCaiet, teme, aniIstoric, scrieNota, scoateNote, mutaNota, faCuprins };
+module.exports = { REZERVATE, eTema, caleParte, citesteParte, citesteCaiet, teme, aniIstoric, scrieNota, rescrieNota, scoateNote, mutaNota, faCuprins };

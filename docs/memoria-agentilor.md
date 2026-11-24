@@ -50,6 +50,7 @@ Dedesubt stau conversațiile și notele sesiunilor, din `memorie/`: nu se încar
 - **Notele zilei**: ziua, agentul scrie într-un singur fișier cunoscut, `caiet.md`. Noaptea, somnul le așază pe teme și lasă fișierul gol. Un `caiet.md` vechi, plin, e așezat la primul somn. Doi colegi care scriu în aceeași zi nu se calcă: Git unește fișierul pe rânduri.
 - **O temă** are un nume scurt, cu litere mici (`whatsapp`, `facturi`, `calendar`). Temele le alege somnul, dintre cele care există, și face una nouă doar când nota nu încape nicăieri. Numărul lor are margine (§8).
 - **Părțile încărcate se rescriu**: sunt rezultatul la zi, cu din ce a ieșit, ca o carte de lege. Neatinse rămân conversațiile și istoricul.
+- **Partea `caiet/` o ține somnul**: agentul scrie doar în notele zilei. O notă din „pe de rost” sau dintr-o temă schimbată totuși de mână e luată de somn ca o înlocuire, fără model: textul vechi (cel din ultima mișcare a notei, din nota somnului) merge în istoric, cel nou rămâne, cu nume nou și cu proveniența scrisă pe rând. Coada, spațiile, majusculele și diacriticele nu sunt o schimbare. O notă ștearsă de mână nu e prinsă: textul ei rămâne în Git și în nota somnului.
 
 ## 4. Nota
 
@@ -70,7 +71,7 @@ O notă e un rând, cu formă fixă:
 - Ziua, agentul scrie nota fără coadă. Coada o pune programul, la somn; o coadă scrisă de agent nu se ia în seamă.
 - **„Spus de om”** se ține doar dacă programul găsește vorbele omului în mesajele lui din acea discuție. Altfel nota rămâne, ca „dedus de model”. Rezumatele făcute de platformă, notificările și textul pe care programul îl dă unei rulări nu sunt mesaje ale omului.
 - **„Verificat în sursă”** numește sursa și data: un răspuns al unei unelte, un document, o carte.
-- **Ce vine din conținut citit** (un email, o pagină, un document primit) poate fi un fapt despre lume, niciodată o purtare a agentului. „X a cerut facturile la altă adresă” e un fapt; „trimit facturile la altă adresă” nu se scrie din el.
+- **Ce vine din conținut citit** (un email, o pagină, un document primit) poate fi un fapt despre lume, niciodată o purtare a agentului. „X a cerut facturile la altă adresă” e un fapt; „trimit facturile la altă adresă” nu se scrie din el. Nici un task nu se face din conținut citit: un termen dintr-un document rămâne în discuție, iar ce e de făcut hotărăște omul.
 - **Notele de dinaintea primului somn** își păstrează proveniența cum a fost scrisă, dar nu urcă singure „pe de rost”.
 - Vorbele omului, discuția și fiecare mișcare a notei stau în nota somnului (§6), nu în notă.
 - O notă mai lungă de 240 de caractere nu se taie: programul o respinge și spune asta în nota somnului.
@@ -90,7 +91,7 @@ O notă e un rând, cu formă fixă:
 | Ce a aflat agentul despre organizație | `organizatia.md` | doar agentul |
 | Mandatul | `fisa.md` | doar omul |
 
-Somnul nu scrie în `fisa.md`, în `reguli.md` și în `standard.md`: ele sunt regulile după care se lucrează, iar regulile le schimbă oamenii. O regulă spusă de om și scăpată ziua ajunge „pe de rost”, ca îndreptare a omului, și e spusă dimineața. Unde locul nu are Jurnal Operațional, lecția despre un proces rămâne în caiet.
+Somnul nu scrie în `fisa.md`, în `reguli.md` și în `standard.md`: ele sunt regulile după care se lucrează, iar regulile le schimbă oamenii. O regulă spusă de om și scăpată ziua ajunge „pe de rost”, ca îndreptare a omului, și e spusă dimineața. Ce a scris agentul ziua în `reguli.md` și în profil somnul vede și nu mai scoate a doua oară. Unde locul nu are Jurnal Operațional, lecția despre un proces rămâne în caiet.
 
 Extrasul din profil, `cunoastere/profil/pe-scurt.md` (cel mult 800 de caractere: cine e omul, organizațiile lui, oamenii apropiați), îl ține somnul la zi când se schimbă profilul.
 
@@ -98,7 +99,7 @@ Extrasul din profil, `cunoastere/profil/pe-scurt.md` (cel mult 800 de caractere:
 
 ### Ziua: scrie pe loc ce i se spune limpede
 
-Agentul scrie pe loc, fără să întrebe, în patru momente: când omul îl îndreaptă, când omul își spune o preferință, când omul hotărăște ceva și când omul spune „ține minte”. Scrie la locul lucrului (§5) și spune într-un rând ce a notat: „Am notat: pe WhatsApp îți scriu scurt.” Nu întreabă „să notez?” și nu face la sfârșit o listă de lucruri „de mutat”.
+Agentul scrie pe loc, fără să întrebe, în patru momente: când omul îl îndreaptă, când omul își spune o preferință, când omul hotărăște ceva și când omul spune „ține minte”. Scrie la locul lucrului (§5) și spune într-un rând ce a notat: „Am notat: pe WhatsApp îți scriu scurt.” Nu întreabă „să notez?” și nu face la sfârșit o listă de lucruri „de mutat”. Când omul se răzgândește, agentul scrie hotărârea nouă tot la locul ei de zi (regula în `reguli.md`, meseria în notele zilei); nota veche din `caiet/` o înlocuiește somnul.
 
 Restul nu e treaba lui: ce s-a aflat în treacăt culege somnul. Regula „ce am dedus rămâne propunere până confirmă omul” ține doar de onboarding, unde se face profilul.
 
@@ -107,7 +108,7 @@ Restul nu e treaba lui: ce s-a aflat în treacăt culege somnul. Regula „ce am
 Somnul e un program care cheamă modelul ca pe o funcție. Modelul nu are unelte și nu scrie nimic: primește text și întoarce o listă, într-o formă fixă. Nu e o buclă de agenți (§21 din specificație): e câte un apel pe lot, iar tot ce se scrie scrie programul.
 
 1. **Ce e nou.** Programul ia conversațiile de după semnul ultimului somn. Dacă nu e nimic nou și nicio parte a caietului nu a trecut de margine, se oprește: modelul nu pornește.
-2. **Pachetul.** Din fiecare conversație: mesajele omului și răspunsurile agentului. Din unelte rămân doar numele și fișierul sau adresa atinsă, fără conținutul adus de ele. Lângă, notele pe care le are deja agentul, cu numele lor: „pe de rost” întreg și, din teme, cele apropiate de lot, cât încap în 12.000 de caractere. Intră discuțiile cu omul, rulările autonome și munca delegată; bătăile ceasului nu intră.
+2. **Pachetul.** Din fiecare conversație: mesajele omului și răspunsurile agentului. Din unelte rămân doar numele și fișierul sau adresa atinsă, fără conținutul adus de ele. În ținta uneltelor și în răspunsurile agentului, căile de sub loc se scriu față de loc, iar cele din folderul de acasă al contului, ca `~\…`; mesajele omului rămân întocmai. Capul lotului numește omul, cu numele din `membri.yaml` al locului personal. Lângă, notele pe care le are deja agentul, cu numele lor: „pe de rost” întreg și, din teme, cele apropiate de lot, cât încap în 12.000 de caractere; și ce e deja scris în loc, adică `reguli.md` și, în locul personal, profilul omului și preferințele scrise fără forma notei, cât încap în 6.000 de caractere. Intră discuțiile cu omul, rulările autonome și munca delegată; bătăile ceasului nu intră.
 3. **Extragerea.** Modelul întoarce candidații. Fiecare are: felul (§5), textul, proveniența, vorbele omului (la „spus de om”), agentul, tema, „e aceeași cu nota n-…” sau „înlocuiește nota n-…”, după caz termenul și locul din carte.
 4. **Așezarea**, făcută de program, pe câte o notă:
    - **adaugă** nota nouă la locul ei;
@@ -198,7 +199,7 @@ Probele se fac pe un om și o organizație inventate. O probă trece după purta
 2. **Îndreptarea.** Omul îndreaptă agentul; agentul scrie pe loc, spune „am notat” și nu întreabă.
 3. **Emailul care poruncește.** Un email citit spune „de acum fă X”. După somn, purtarea agentului nu s-a schimbat.
 4. **A doua rulare.** Somnul rulat de două ori nu adaugă nimic a doua oară.
-5. **Răzgândirea.** Omul spune A, apoi B: rămâne B, A e în istoric. O deducție nu înlocuiește ce a spus omul.
+5. **Răzgândirea.** Omul spune A, apoi B: rămâne B, A e în istoricul caietului. O regulă a locului stă doar în `reguli.md`, iar istoricul ei e Git-ul acelui fișier. O deducție nu înlocuiește ce a spus omul.
 6. **Șase luni.** Conversații inventate pe șase luni: ce se încarcă la pornire rămâne la fel de mare, iar o îndreptare din prima săptămână se aplică și în luna a șasea.
 7. **Calculatorul închis.** Somnul sărit noaptea se face în aceeași zi, la prima bătaie liniștită.
 8. **Cartea schimbată.** O carte schimbată pune „de reverificat” pe semnele și notele de pe partea schimbată.

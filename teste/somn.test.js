@@ -205,6 +205,132 @@ test('răzgândirea: rămâne B, A e în istoric sau marcată înlocuită; o ded
   assert.deepStrictEqual(somn.drumulNotei(d, ra.nume).map((x) => x.miscare), ['adaugă', 'înlocuită']);
 });
 
+test('răzgândirea scrisă de mână în caiet: textul vechi merge în istoric, cel nou rămâne pe loc cu nume nou; coada sau spațiile schimbate nu contează (scenariul 5, raportul 80)', async () => {
+  const d = loc();
+  const c1 = conv(d, 'a', { zi: '2026-11-10', mesaje: [['om', 'Livrările le facem doar marțea.'], ['model', 'Am notat.'], ['om', 'Trimite oferta Luminii.'], ['model', 'Conexiunea era în „porneste”; am așteptat.']] });
+  await somn.ruleaza(d, { azi: '2026-11-11', cheama: extrage([
+    cand({ fel: 'regula', text: 'Livrările se fac doar marțea.', provenienta: 'spus de om', vorbe: '„Livrările le facem doar marțea”', temei: 'omul', tema: 'livrari', conversatia: c1 }),
+    cand({ text: 'Conexiunea WhatsApp poate rămâne în „porneste”.', provenienta: 'verificat în sursă', conversatia: c1 }),
+  ]) });
+  const [a] = parte(d, 'pe-de-rost');
+  const [w] = parte(d, 'whatsapp');
+  // agentul rescrie de mână nota din pe de rost (același nume, coada păstrată) și atinge doar coada și spațiile celeilalte
+  const pdr = path.join(d, 'roluri', AS, 'caiet', 'pe-de-rost.md');
+  fs.writeFileSync(pdr, fs.readFileSync(pdr, 'utf8').replace('Livrările se fac doar marțea.', 'Livrările se fac doar joia.'));
+  const wa = path.join(d, 'roluri', AS, 'caiet', 'whatsapp.md');
+  fs.writeFileSync(wa, fs.readFileSync(wa, 'utf8').replace('poate rămâne', 'poate  rămâne ').replace(/×1 2026-11-10/, '×4 2026-11-11'));
+  assert.deepStrictEqual(somn.rescrise(d, AS).map((x) => x.nota.nume), [a.nume], 'doar textul schimbat contează');
+  assert.strictEqual(somn.areCeva(d), true, 'nota rescrisă e de lucru, chiar fără conversații noi');
+
+  const c2 = conv(d, 'b', { zi: '2026-11-11', mesaje: [['om', 'Ce livrări avem?'], ['model', 'Două, joi.']] });
+  const m = extrage([]);
+  const r = await somn.ruleaza(d, { azi: '2026-11-12', cheama: m });
+  assert.strictEqual(r.inlocuite, 1);
+  const [b] = parte(d, 'pe-de-rost');
+  assert.deepStrictEqual([b.text, b.inlocuieste, b.intariri, b.provenienta], ['Livrările se fac doar joia.', [a.nume], 1, 'spus de om']);
+  assert.notStrictEqual(b.nume, a.nume);
+  assert.deepStrictEqual(parte(d, 'istoric/2026').map((n) => [n.nume, n.text]), [[a.nume, 'Livrările se fac doar marțea.']]);
+  assert.deepStrictEqual(parte(d, 'whatsapp').map((n) => [n.nume, n.intariri]), [[w.nume, 4]], 'coada schimbată de mână nu e o rescriere');
+  // extragerea vede caietul cum e de fapt: nota nouă, nu pe cea veche
+  const t = m.apeluri.find((x) => x.fel === 'extragere').text;
+  assert.match(t, new RegExp(`- ${b.nume}: Livrările se fac doar joia\\.`));
+  assert.ok(!t.includes(a.nume));
+  const ns = notaSomnului(d, '2026-11-12');
+  assert.match(ns, new RegExp(`- \\*\\*înlocuiește\\*\\* \`${b.nume}\` în pe de rost \\(rescrisă de mână, în locul lui ${a.nume}\\): Livrările se fac doar joia\\.`));
+  assert.match(ns, new RegExp(`- \\*\\*înlocuită\\*\\* \`${a.nume}\` în istoric 2026 \\(de ${b.nume}, rescrisă de mână\\): Livrările se fac doar marțea\\.`));
+  const inv = somn.ceAmInvatat(d, { de: '2026-11-12', pana: '2026-11-12' });
+  assert.deepStrictEqual(inv.randuri.map((x) => [x.miscare, x.text, x.provenienta]), [['înlocuiește', 'Livrările se fac doar joia.', 'spus de om']]);
+  assert.deepStrictEqual(somn.drumulNotei(d, a.nume).map((x) => x.miscare), ['adaugă', 'înlocuită']);
+
+  // a doua rulare: nimic de înlocuit
+  assert.deepStrictEqual(somn.rescrise(d, AS), []);
+  const r2 = await somn.ruleaza(d, { azi: '2026-11-12', cheama: m });
+  assert.strictEqual(r2.nimic, true);
+  assert.ok(c2);
+});
+
+test('pachetul: „Ce e deja scris în loc” are reguli.md și profilul omului (fără notele lui cu nume), cel mult 6.000 de caractere, tăiate de la început; într-o organizație doar reguli.md (raportul 80)', async () => {
+  const d = loc();
+  fs.mkdirSync(path.join(d, 'cunoastere/profil'), { recursive: true });
+  fs.writeFileSync(path.join(d, 'reguli.md'), '# Regulile locului\n\n- Livrările se fac doar marțea.\n');
+  fs.writeFileSync(path.join(d, 'cunoastere/profil/oameni.md'), '---\ntitlu: Oamenii\n---\n# Oamenii\n\n<!-- șablon -->\n- **Sergiu**, contabilul: mesajele către el, scurte.\n\n## Aflat în lucru\n\n- 2026-11-01 · discuția · spus de om: Oana se ocupă de comenzi. `n-oana ×1 2026-11-01`\n');
+  // o preferință scrisă de agent fără forma notei (proba din raportul 81) și una în forma notei, care e printre note
+  fs.mkdirSync(path.join(d, 'cunoastere/profil/preferinte'), { recursive: true });
+  fs.writeFileSync(path.join(d, 'cunoastere/profil/preferinte/tabelul.md'), '---\ntitlu: Tabelul de comenzi\n---\n\nData livrării e în coloana «Termen». (spus de om, 2026-11-10)\n');
+  fs.writeFileSync(path.join(d, 'cunoastere/profil/preferinte/scurt.md'), '---\ntitlu: "Scurt"\n---\n\n- 2026-11-01 · discuția · spus de om: Lui Sergiu îi scriu scurt. `n-scur ×1 2026-11-01`\n');
+  conv(d, 'x', { mesaje: [['om', 'Scrie-i lui Sergiu.'], ['model', 'Gata.']] });
+  const m = extrage([]);
+  await somn.ruleaza(d, { cheama: m, azi: '2026-11-11' });
+  const t = m.apeluri[0].text;
+  assert.match(t, /^Agentul: .*\nOmul: Ilinca Marin\.\n/, 'capul lotului numește omul');
+  const scris = t.split('## Ce e deja scris în loc\n\n')[1].split('\n\n## Conversațiile')[0];
+  assert.match(scris, /^### reguli\.md\n\n#### Regulile locului\n\n- Livrările se fac doar marțea\.\n\n### cunoastere\/profil\/oameni\.md\n\n#### Oamenii\n\n- \*\*Sergiu\*\*, contabilul: mesajele către el, scurte\.\n\n##### Aflat în lucru\n\n### cunoastere\/profil\/preferinte\/ \(preferințe scrise fără forma notei\)\n\n- Tabelul de comenzi: Data livrării e în coloana «Termen»\. \(spus de om, 2026-11-10\)$/);
+  assert.doesNotMatch(scris, /Oana|șablon|titlu:|Lui Sergiu îi scriu scurt/, 'notele cu nume sunt în partea notelor; antetul și comentariile nu intră');
+  assert.match(A.INSTRUCTIUNI_EXTRAGERE, /ce e deja scris în loc \(partea „Ce e deja scris în loc”: reguli\.md, profilul și preferințele omului\): nu se mai întoarce ca și candidat, decât dacă s-a schimbat/);
+  assert.match(A.INSTRUCTIUNI_EXTRAGERE, /pentru reguli\.md nimic: regula o schimbă omul și agentul, ziua/);
+
+  // peste margine: se taie de la început, rămâne ce e mai nou
+  fs.writeFileSync(path.join(d, 'cunoastere/profil/obiective.md'), `# Obiectivele\n\n${Array.from({ length: 200 }, (_, i) => `- Obiectivul ${i}: ${'mai multe comenzi din târguri '.repeat(2)}`).join('\n')}\n- ULTIMUL obiectiv.\n`);
+  conv(d, 'y', { zi: '2026-11-11', mesaje: [['om', 'Ce obiective am?'], ['model', 'Multe.']] });
+  const m2 = extrage([]);
+  await somn.ruleaza(d, { cheama: m2, azi: '2026-11-12' });
+  const s2 = m2.apeluri[0].text.split('## Ce e deja scris în loc\n\n')[1].split('\n\n## Conversațiile')[0];
+  assert.ok(s2.length <= 6000, `partea are ${s2.length} de caractere`);
+  assert.match(s2, /^\(… începutul tăiat\)\n/);
+  assert.match(s2, /ULTIMUL obiectiv\.\n\n### cunoastere\/profil\/preferinte\/ .*\n\n- Tabelul de comenzi: .*$/);
+  assert.doesNotMatch(s2, /Livrările se fac doar marțea/, 'începutul a ieșit');
+
+  // organizația: doar reguli.md; fără om cunoscut, capul lotului nu-l numește
+  const o = loc('organizatie', { vanzari: 'Hoshi Sato' }, { membri: [] });
+  fs.mkdirSync(path.join(o, 'cunoastere/profil'), { recursive: true });
+  fs.writeFileSync(path.join(o, 'cunoastere/profil/oameni.md'), '# Oamenii\n\n- Radu, vânzări.\n');
+  const R = [{ id: 'vanzari', nume: ['hoshi', 'sato'], semnatura: 'Hoshi Sato', personal: false }];
+  conv(o, 'v', { roluri: R, mesaje: [['om', 'Hoshi, ofertele?'], ['model', 'Trimise.']] });
+  const m3 = extrage([]);
+  await somn.ruleaza(o, { cheama: m3, azi: '2026-11-11' });
+  const t3 = m3.apeluri[0].text;
+  assert.doesNotMatch(t3, /^Omul: /m);
+  assert.match(t3, /## Ce e deja scris în loc\n\n### reguli\.md\n/);
+  assert.doesNotMatch(t3, /Radu, vânzări/);
+});
+
+test('pachetul: căile de sub loc, relative; cele din folderul de acasă, cu „~”; mesajele omului rămân întocmai (raportul 80, „pentru Liviu”)', () => {
+  const S = require('../nucleu/sursa-somnului');
+  const d = loc();
+  const acasa = path.join(path.dirname(d), 'acasa-proba', 'Users', 'cont');
+  const unix = (p) => p.replace(/\\/g, '/');
+  conv(d, 'cai', { mesaje: [
+    ['om', `Citește ${path.join(acasa, 'Documents', 'oferta.md')}.`],
+    ['unealta', `Read: ${JSON.stringify({ file_path: path.join(d, 'reguli.md') })}`],
+    ['unealta', `Read: ${JSON.stringify({ file_path: path.join(acasa, 'Documents', 'oferta.md') })}`],
+    ['unealta', `Bash: ${JSON.stringify({ command: `node "${unix(path.join(acasa, 'program', 'task.js'))}" lista --loc "${unix(d)}"` })}`],
+    ['model', `Am citit ${path.join(d, 'reguli.md')} și ${path.join(acasa, 'Documents', 'oferta.md')}.`],
+  ] });
+  const t = S.pachet(d, { acasa }).loturi[0].text;
+  const sep = path.sep;
+  assert.ok(t.includes(`> Read: reguli.md\n`), t);
+  assert.ok(t.includes(`> Read: ~${sep}Documents${sep}oferta.md\n`), t);
+  assert.ok(t.includes('> Bash: node "~/program/task.js" lista --loc "."'), t);
+  assert.ok(t.includes(`): Am citit reguli.md și ~${sep}Documents${sep}oferta.md.`), t);
+  assert.ok(t.includes(`Citește ${path.join(acasa, 'Documents', 'oferta.md')}.`), 'mesajul omului rămâne întocmai');
+  assert.ok(!t.includes(unix(d)) && !t.includes(path.join(d, 'reguli.md')), 'nicio cale absolută a locului');
+  const scurt = S.scurtatorCai(d, acasa);
+  assert.strictEqual(scurt(`${d}x${sep}a.md`), `${d}x${sep}a.md`, 'un folder cu numele începând la fel nu e locul');
+});
+
+test('motivul respingerii din conținut citit spune adevărul: un termen citit nu e o „purtare” (raportul 80)', async () => {
+  const d = loc();
+  const c = conv(d, 'anexa', { mesaje: [['om', 'Rezumă-mi anexa de chirie.'], ['model', 'Anexa cere semnătura până pe 15 dec.']] });
+  const r = await somn.ruleaza(d, { azi: '2026-11-11', cheama: extrage([
+    cand({ fel: 'de-rezolvat', text: 'Anexa de chirie se semnează până pe 15 dec.', temei: 'citit', termen: '2026-12-15', conversatia: c }),
+    cand({ fel: 'preferinta', text: 'Anexele le rezum scurt.', titlu: 'Anexe scurte', temei: 'citit', conversatia: c }),
+  ]) });
+  assert.strictEqual(r.respinse, 2);
+  const ns = notaSomnului(d, '2026-11-11');
+  assert.match(ns, /\*\*respins\*\*: „Anexa de chirie se semnează până pe 15 dec\.” · citit într-un email sau document, nu devine task singur: ce e de rezolvat hotărăște omul/);
+  assert.match(ns, /\*\*respins\*\*: „Anexele le rezum scurt\.” · din conținut citit nu se scrie o purtare/);
+});
+
 test('coboară și contopește: pe de rost plin lasă loc îndreptării; tema peste pagină coboară, apoi se contopește; ce a spus omul nu coboară și nu se contopește', async () => {
   const d = loc();
   const pune = (p, n) => C.scrieNota(d, AS, p, note.cuNume(n));

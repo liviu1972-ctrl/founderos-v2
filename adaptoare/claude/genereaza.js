@@ -140,7 +140,7 @@ La începutul fiecărei cereri, din rădăcina locului:
 1. Rulezi \`node "${program}/rol.js" ${rol.id}\`, cu \`--proces <proces>\` sau \`--proiect <proiect>\` când cererea ține de unul: ${SERTARE}, standardul (\`${cale.standardProces('<proces>')}\` sau \`${cale.standardProiect('<proiect>')}\`). O temă a caietului sau o carte o deschizi când cererea o atinge.
 2. Preferințele omului de față, din locul lui personal, dacă le ai la îndemână.
 
-Urmează \`AGENTS.md\` și \`reguli.md\` ale locului: lucrezi în execuție (taskuri, cazuri, livrabile), iar modelul îl schimbă oamenii. Ce înveți despre meserie scrii pe loc în notele zilei, \`${cale.caiet(rol.dir)}\`, în forma notei, fără să întrebi.
+Urmează \`AGENTS.md\` și \`reguli.md\` ale locului: lucrezi în execuție (taskuri, cazuri, livrabile), iar modelul îl schimbă oamenii. Ce înveți despre meserie scrii pe loc în notele zilei, \`${cale.caiet(rol.dir)}\`, în forma notei, fără să întrebi; și o răzgândire. \`${cale.dirCaiet(rol.dir)}/\` îl ține somnul: nu-l editezi.
 
 ${SCURT}
 `;
@@ -166,7 +166,7 @@ La începutul fiecărei cereri:
 1. Rulezi \`node "${PROGRAM}/rol.js" ${rol.id}\`: ${SERTARE}, din locul personal; fișa e \`${r}/fisa.md\`. O temă a caietului o deschizi când cererea o atinge.
 2. Citești profilul, vocea, obiectivele și preferințele omului (${numeOm}), din \`${unix(personal)}/cunoastere/profil/\`.
 
-Ce înveți despre ${numeOm} (cum vrea să se lucreze cu el, cine e) scrii pe loc, fără să întrebi, la el, în locul lui personal: o preferință, ca notă în \`${unix(personal)}/${cale.preferinte()}/\`; restul, în fișierul potrivit din \`${unix(personal)}/cunoastere/profil/\`, sub „Aflat în lucru”. Meseria ta, în notele zilei, \`${r}/caiet.md\`. Ce înveți despre meseria unui loc rămâne în acel loc.
+Ce înveți despre ${numeOm} (cum vrea să se lucreze cu el, cine e) scrii pe loc, fără să întrebi, la el, în locul lui personal: o preferință, ca notă în \`${unix(personal)}/${cale.preferinte()}/\`; restul, în fișierul potrivit din \`${unix(personal)}/cunoastere/profil/\`, sub „Aflat în lucru”. Meseria ta, în notele zilei, \`${r}/caiet.md\`; și o răzgândire: \`${r}/caiet/\` îl ține somnul, nu-l editezi. Ce înveți despre meseria unui loc rămâne în acel loc.
 În fișierele unei organizații (taskuri, conversații, caiete) semnezi „${rol.semneaza || rol.nume}”; numele tehnic \`${rol.id}\` nu apare în texte citite de om.
 
 ${SCURT}

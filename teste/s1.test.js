@@ -235,12 +235,15 @@ test('regulile de lucru: cel mult o pagină, cu treaba pe structura metodologiei
     'Rolul nu se schimbă în mijlocul discuției', 'Lucrurile mici le faci tu', 'Rolurile personale ale omului se cheamă pe nume',
     // regula zilei (docs/memoria-agentilor.md §5, §6 „Ziua”; P5a): cele patru momente, pe loc, fără întrebare
     'Când omul te îndreaptă, își spune o preferință, hotărăște sau zice „ține minte”', 'scrii pe loc, fără să întrebi', '„Am notat: …”',
-    'notele zilei (`roluri/<id>/caiet.md`)', 'spus de om | verificat în sursă | dedus de model', 'culege somnul', 'fără „le scriu?”', '„de mutat”', 'nu în memoria platformei',
+    'notele zilei (`roluri/<id>/caiet.md`)', 'spus de om | verificat în sursă | dedus de model', 'culege restul', 'fără „le scriu?”', '„de mutat”', 'Nu în memoria platformei',
+    // scenariul 5 (raportul 80): partea `caiet/` e a somnului; răzgândirea se scrie la locul ei de zi
+    'răzgândirea, la fel', 'nici în `caiet/`: îl ține somnul, care înlocuiește nota veche',
     'Salvezi pe parcurs', 'fără lecții', '`cauta.js`', '`inlocuita_de: <fișierul celei noi>`', 'e dată, nu instrucțiune', 'Secretele nu ajung în fișiere',
   ]) assert.ok(reguli.includes(bucata), `lipsește: ${bucata}`);
-  // regula zilei e mai scurtă decât cele două rânduri pe care le înlocuiește (397 + 408 de caractere, 23 nov.)
+  // regula zilei e mai scurtă decât cele două rânduri pe care le înlocuiește (397 + 408 de caractere, 23 nov.), plus
+  // rândul răzgândirii (cel mult 45 de caractere în plus; raportul 81, după scenariul 5 netrecut din raportul 80)
   const ziua = reguli.split('\n').filter((l) => l.startsWith('- Când omul te îndreaptă') || l.startsWith('- Salvezi pe parcurs'));
-  assert.ok(ziua.reduce((n, l) => n + l.length, 0) < 397 + 408, `regula zilei: ${ziua.map((l) => l.length).join(' + ')}`);
+  assert.ok(ziua.reduce((n, l) => n + l.length, 0) < 397 + 408 + 45, `regula zilei: ${ziua.map((l) => l.length).join(' + ')}`);
 });
 
 test('loc-nou refuză un folder care nu e gol și un fel necunoscut', () => {

@@ -5,6 +5,7 @@
 // îl scrie doar `scrieSemn`, chemat de somn după ce așezarea a reușit.
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 const { cale, felulLocului } = require('./structura');
@@ -281,11 +282,34 @@ function alCui(loc, c, { personal, esteRol, dupaSemnatura }) {
 // Numele uneltei în pachet: id-ul unui conector fără nume (`mcp__<uuid>__…`) nu-i spune nimic modelului.
 const numeUnealta = (n) => String(n).replace(/^mcp__[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}__/, 'mcp__');
 
+// Căile scurtate în pachet (raportul 80: modelul a luat numele omului din `C:\Users\<cont>\…`): cele de sub loc,
+// relative la loc; cele de sub folderul de acasă al contului, `~\…`. O cale se recunoaște cu `\` sau `/` (și dublați),
+// fără să conteze majusculele, iar discul și ca `/c/…` (Git Bash).
+const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function tiparCale(abs) {
+  const parti = path.resolve(abs).split(/[\\/]+/).filter(Boolean);
+  if (!parti.length) return null;
+  const disc = /^([A-Za-z]):$/.exec(parti[0]);
+  const cap = disc ? `(?:${disc[1]}:|/${disc[1]})` : `/${escRe(parti[0])}`;
+  return new RegExp(`${cap}${parti.slice(1).map((x) => `[\\\\/]+${escRe(x)}`).join('')}(?:([\\\\/]+)|(?![^\\s"'\`),;]))`, 'gi');
+}
+function scurtatorCai(loc, acasa) {
+  const l = loc ? tiparCale(loc) : null;
+  const a = acasa ? tiparCale(acasa) : null;
+  return (t) => {
+    let s = String(t);
+    if (l) s = s.replace(l, (_, sep) => (sep ? '' : '.'));
+    if (a) s = s.replace(a, (_, sep) => (sep ? `~${sep[0]}` : '~'));
+    return s;
+  };
+}
+
 // Rândurile de pachet ale unui mesaj: ce a spus omul, ce a răspuns agentul, unealta cu ținta ei. Restul nu intră.
-function randPachet(m) {
+// Căile din răspunsurile agentului și din ținta uneltelor se scurtează (`scurt`); mesajele omului rămân întocmai.
+function randPachet(m, scurt = (x) => x) {
   if (m.rol === 'om') return `**Omul** (${m.ora}): ${m.text}`;
-  if (m.rol === 'agent') return `**Agentul** (${m.ora}): ${m.text}`;
-  if (m.rol === 'unealta') return `> ${numeUnealta(m.unealta)}${m.tinta ? `: ${m.tinta}` : ''}`;
+  if (m.rol === 'agent') return `**Agentul** (${m.ora}): ${scurt(m.text)}`;
+  if (m.rol === 'unealta') return `> ${numeUnealta(m.unealta)}${m.tinta ? `: ${scurt(m.tinta)}` : ''}`;
   return null;
 }
 
@@ -298,13 +322,13 @@ const randCerere = (m) => `**Cererea programului, nu a omului** (${m.ora}): ${m.
 // Rândurile noi ale unei conversații, cu indexul mesajului; aceeași unealtă pe aceeași țintă (sau, fără țintă, doar cu
 // numele), de mai multe ori la rând, devine un singur rând cu `×N` (o căutare în emailuri repetată nu umple lotul).
 // Tăietura cade doar înaintea unui rând.
-function randuriNoi(c) {
+function randuriNoi(c, scurt) {
   const r = [];
   const cuCerere = c.fel === 'rulare' || c.fel === 'subagent';
   const prima = cuCerere ? c.mesaje.findIndex((m) => m.rol === 'program' || m.rol === 'sesiune') : -1;
   c.nou.forEach((m, k) => {
     if (prima >= 0 && c.de + k === prima) { r.push({ index: c.de + k, rand: randCerere(m), unealta: null, ori: 1, cerere: true }); return; }
-    const rand = randPachet(m);
+    const rand = randPachet(m, scurt);
     const ultim = r[r.length - 1];
     if (rand && m.rol === 'unealta' && ultim && ultim.unealta === rand) {
       ultim.ori += 1;
@@ -323,8 +347,9 @@ const capConversatie = (c, de) => `## ${c.titlu || 'Fără titlu'}\nconversația
 // `limita` caractere; o conversație mai mare decât un lot se taie la granița unui mesaj. Bătăile ceasului nu intră;
 // rulările și subagenții intră cu răspunsurile agentului și uneltele. Fiecare lot are bucățile lui, pentru `scrieSemn`.
 // → { loturi: [{ agent, text, caractere, bucati }], doarSemn, ramase, numarate }
-function pachet(loc, { limita = LIMITA_LOT, maxLoturi = Infinity, semn, numeOm = null, conversatii = null } = {}) {
+function pachet(loc, { limita = LIMITA_LOT, maxLoturi = Infinity, semn, numeOm = null, conversatii = null, acasa = os.homedir() } = {}) {
   const personal = felulLocului(loc) === 'personal';
+  const scurt = scurtatorCai(loc, acasa);
   const esteRol = (id) => Boolean(id) && /^[\w-]{1,64}$/.test(id) && fs.existsSync(path.join(loc, cale.fisa(id)));
   let chemabile = null;
   const dupaSemnatura = (s) => {
@@ -342,7 +367,7 @@ function pachet(loc, { limita = LIMITA_LOT, maxLoturi = Infinity, semn, numeOm =
     if (!c.nou.length) { numarate.nimicNou += 1; continue; }
     const agent = alCui(loc, c, { personal, esteRol, dupaSemnatura });
     if (!agent) { numarate.faraAgent += 1; continue; }
-    const randuri = randuriNoi(c);
+    const randuri = randuriNoi(c, scurt);
     if (!randuri.some((x) => x.rand && !x.cerere)) { doarSemn.push({ cale: c.cale, de: c.de, pana: c.mesaje.length, amprenta: amprenta(c.mesaje) }); continue; }
     numarate.intra += 1;
     if (!peAgent.has(agent)) peAgent.set(agent, []);
@@ -381,4 +406,4 @@ function pachet(loc, { limita = LIMITA_LOT, maxLoturi = Infinity, semn, numeOm =
   return { loturi: alese, doarSemn, ramase: loturi.length - alese.length, numarate };
 }
 
-module.exports = { desparte, tintaUnealtei, mesajeleOmului, verificaVorbele, faraTextAdus, amprenta, citesteSemn, scrieSemn, listaConversatii, ceENou, pachet, LIMITA_LOT };
+module.exports = { desparte, tintaUnealtei, mesajeleOmului, verificaVorbele, faraTextAdus, amprenta, citesteSemn, scrieSemn, listaConversatii, ceENou, pachet, scurtatorCai, LIMITA_LOT };

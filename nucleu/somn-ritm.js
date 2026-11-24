@@ -43,12 +43,15 @@ function deLucru(loc, { azi = ziLocala(), numeOm = null } = {}) {
   try { roluri = require('./harta').citesteRoluri(loc).filter((r) => !r.faraAgent); } catch { roluri = []; }
   const p = S.pachet(loc, { numeOm });
   const ids = new Set([...roluri.map((r) => r.id), ...p.loturi.map((l) => l.agent).filter(Boolean)]);
+  const toate = somn.miscarile(loc);
   const agenti = [...ids].map((id) => {
     const r = roluri.find((x) => x.id === id);
     const treapta = r ? r.treapta : T.IMPLICITA;
     const areLot = p.loturi.some((l) => l.agent === id);
     const peste = r ? somn.peste(loc, id, treapta) : [];
-    return { id, treapta, deLucru: areLot || peste.length > 0, sarit: sarit(loc, id, treapta, azi) };
+    // o notă rescrisă de mână în `caiet/` se înlocuiește fără model, dar tot la somn
+    const rescrise = r ? somn.rescrise(loc, id, toate) : [];
+    return { id, treapta, deLucru: areLot || peste.length > 0 || rescrise.length > 0, sarit: sarit(loc, id, treapta, azi) };
   });
   const faraAgent = p.loturi.some((l) => !l.agent);
   const deFacut = agenti.filter((a) => a.deLucru && !a.sarit);
