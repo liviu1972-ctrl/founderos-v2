@@ -135,11 +135,12 @@ test('salvarea doar a muncii: dacă un coleg a schimbat chiar fișierele lăsate
   const { l, gh } = locCuGitHub();
   const coleg = path.join(path.dirname(l), 'coleg');
   execFileSync('git', ['clone', '-q', gh, coleg]);
-  fs.mkdirSync(path.join(coleg, 'memorie'), { recursive: true });
-  fs.writeFileSync(path.join(coleg, 'memorie', 'stare.md'), 'a colegului');
+  // nota discuției (starea o face acum programul și nu lasă variante: memoria organizației §10, raportul 89)
+  fs.mkdirSync(path.join(coleg, 'memorie', 'sesiuni'), { recursive: true });
+  fs.writeFileSync(path.join(coleg, 'memorie', 'sesiuni', '2026-11-21-fir.md'), 'a colegului');
   git(coleg, 'add', '-A'); git(coleg, 'commit', '-q', '-m', 'coleg'); git(coleg, 'push', '-q');
-  fs.mkdirSync(path.join(l, 'memorie'), { recursive: true });
-  fs.writeFileSync(path.join(l, 'memorie', 'stare.md'), 'a mea');
+  fs.mkdirSync(path.join(l, 'memorie', 'sesiuni'), { recursive: true });
+  fs.writeFileSync(path.join(l, 'memorie', 'sesiuni', '2026-11-21-fir.md'), 'a mea');
   fs.mkdirSync(path.join(l, 'taskuri'));
   fs.writeFileSync(path.join(l, 'taskuri', 't.md'), 'task');
   const r = S.sincronizeaza(l, { om: 'ela', mesaj: 'munca', fara: SI.CAI_CONVERSATIE, doarCuMunca: true });

@@ -41,7 +41,8 @@ function tranzactie(loc, { agenti = [], personal = null, azi, organizatie = fals
     ...agenti.flatMap((a) => [cale.caiet(a), cale.dirCaiet(a), `${cale.biblioteca(a)}/semne.md`]).map((r) => path.join(loc, r)),
     path.join(loc, cale.stare()), path.join(loc, cale.semnSomn()), path.join(loc, cale.notaSomnului(azi)), path.join(loc, cale.jurnal()),
     ...(organizatie ? [cale.cunoastere(), cale.decizii()].map((r) => path.join(loc, r)) : []),
-    ...(personal ? [path.join(personal, cale.profil())] : []),
+    // în locul personal: lista „Țin de” și semnele pe conversațiile omului din organizațiile lui
+    ...(personal ? [path.join(personal, cale.profil()), path.join(personal, cale.tinDe()), path.join(personal, path.dirname(cale.semnSomnOrganizatiei('x')))] : []),
   ])];
   const doarNoi = [cale.taskuri(), cale.sesiuni()].map((r) => path.join(loc, r));
   const copie = new Map();

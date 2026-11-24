@@ -1,5 +1,5 @@
 # Starea locului „{{nume}}”
 
-Ce e în lucru acum. Cel mult o pagină; se rescrie la sfârșitul unei bucăți de lucru.
+Starea o face programul, la sfârșitul fiecărei sesiuni și rulări; nu se scrie de mână.
 
 Nimic în lucru încă.

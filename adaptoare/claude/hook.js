@@ -6,9 +6,11 @@
 //                        în locul personal, propunerea zilnică a onboardingului cât minimul nu e gata; aplicația
 //                        founderOS a locului, pornită dacă nu merge (doar cu om de față), cu adresa ei în context;
 //                        memoria (docs/memoria-agentilor.md §6): în locul personal extrasul din profil și „pe de rost”
-//                        al asistentului, ce a notat somnul, copia lipsă, rulările căzute; somnul pus unde lipsește
+//                        al asistentului, copia lipsă; somnul pus unde lipsește; într-o organizație, „ale tale”, întâi
+//                        (memoria organizației §10, §11); ce a notat somnul și rulările căzute sunt în starea locului
 //   node hook.js end     SessionEnd: copia brută în arhivă (și a unei sesiuni pornite dintr-un subfolder al locului),
-//                        apoi conversia, nota discuției legată de conversația ei și trimiterea, în fundal
+//                        apoi conversia, nota discuției legată de conversația ei, starea locului refăcută și trimiterea,
+//                        în fundal. Amândouă urcă dintr-un subfolder până la locul care îl cuprinde.
 // SessionEnd are un buget scurt, deci acolo doar se copiază fișierul; restul rulează detașat.
 
 const fs = require('fs');
@@ -187,15 +189,21 @@ function raportInlocuiri(loc, cine) {
 const CONTEXT = `founderOS: programul e în ${PROGRAM}; comenzile lui (\`task.js\`, \`caz.js\`, \`proiect.js\`, \`jurnal.js\`, \`model.js\`, \`cauta.js\`, \`rol.js\`, \`consolidare.js\`, \`limba.js\`) le chemi cu \`node "${PROGRAM}/<comanda>"\`; fiecare își spune subcomenzile la \`ajutor\`. Ce produci pentru un caz (o ciornă, un document) e un fișier în materialele lui (\`caz.js arata\`); în răspuns spui ce e și unde. Un text în română care pleacă la oameni din afară îl treci întâi prin \`limba.js <fișier.md>\` și îl îndrepți după \`${PROGRAM}/limba/ro/umanizare.md\` (ghidul de scriere e alături).\n`;
 
 // Marginea pornirii (D §6, din v1 `hooks/lib/common.js`): textul final, cu tot cu nota tăierii, nu trece de `max`,
-// fără jumătate de caracter. Ce încarcă pornirea e mărginit pe bucăți; tăierea e doar plasa.
+// fără jumătate de caracter. Ce încarcă pornirea e mărginit pe bucăți; tăierea e doar plasa. Funcția stă lângă starea
+// locului (`nucleu/stare.js`), ca s-o folosească și `CLAUDE.md` la regulamentul tăiat.
 const { MARGINI } = require('../../nucleu/trepte');
-function incadreaza(text, max = MARGINI.contextPornire, unde = 'fișierele indicate') {
-  const s = String(text == null ? '' : text);
-  if (s.length <= max) return s;
-  const nota = `\n[… tăiat la ${max} de caractere; restul în ${unde}]`;
-  let taiat = s.slice(0, Math.max(0, max - nota.length));
-  if (/[\uD800-\uDBFF]$/.test(taiat)) taiat = taiat.slice(0, -1);
-  return `${taiat}${nota}`.slice(0, max);
+const stareaLocului = require('../../nucleu/stare');
+const { incadreaza } = stareaLocului;
+
+// „Ale tale” (memoria organizației §10): ce e al omului de la calculator, întâi, înaintea stării. O eroare aici nu
+// oprește pornirea.
+function contextAleTale(loc, cine) {
+  try { return stareaLocului.aleTale(loc, cine.om, { numeOm: cine.numeOm }); } catch { return ''; }
+}
+
+// Starea locului o face programul (§10), înainte ca sesiunea să se salveze: la sfârșitul sesiunii și al rulărilor.
+function refaStarea(loc) {
+  try { stareaLocului.refa(loc); } catch (e) { process.stderr.write(`founderOS: starea locului n-a putut fi refăcută: ${e.message}\n`); }
 }
 
 // În locul personal (D §6 „Dimineața”): extrasul din profil și „pe de rost” al asistentului, fără cozi, cele mai
@@ -211,7 +219,8 @@ function contextMemorie(loc, cine) {
   } catch { return ''; }
 }
 
-// Ce a notat somnul azi-noapte (D §6): sesiunea știe câte și le spune la cerere. Doar când a notat ceva.
+// Ce a notat somnul azi-noapte (D §6): sesiunea știe câte și le spune la cerere. Doar când a notat ceva. De la memoria
+// organizației (§10), rândul îl are starea făcută de program („Ultimul somn”), deci pornirea nu-l mai repetă.
 function contextSomn(loc) {
   try {
     const { n } = require('../../nucleu/somn').ceAmInvatat(loc);
@@ -233,7 +242,8 @@ function contextCopie(loc, r, faraOmDeFata, azi = ziLocala()) {
   return `founderOS: memoria acestui loc stă doar pe acest calculator, fără copie pe GitHub; spune-i omului într-un rând. ${cum}.\n`;
 }
 
-// Rulările ceasului nu mai stau în starea încărcată (D §6): un rând, doar când una a căzut sau așteaptă.
+// Rulările ceasului nu mai stau în starea încărcată (D §6): un rând, doar când una a căzut sau așteaptă. De la memoria
+// organizației (§10), rândul îl are starea făcută de program („Rulările căzute”), deci pornirea nu-l mai repetă.
 function contextRulari(loc) {
   try {
     const l = require('../../nucleu/ceas').cazute(loc);
@@ -355,6 +365,7 @@ async function main() {
     const loc = process.argv[3];
     const cine = omulDeAici(loc);
     captureazaRamase(loc, cine);
+    refaStarea(loc);
     // Discuția de la distanță (§10, „Salvările unui fir se strâng”): sesiunea pornită de un apelant (ușa) cu semnul
     // `FOUNDEROS_SALVARE=apelant`. Munca (un task, o observație, un fișier al unui caz) se salvează și pleacă acum;
     // conversația rămâne pe disc, iar apelantul o salvează o dată pe fir. Un răspuns care doar a vorbit nu trimite nimic.
@@ -369,8 +380,9 @@ async function main() {
   }
   const intrare = citesteIntrarea();
   const pornit = path.resolve(process.env.CLAUDE_PROJECT_DIR || intrare.cwd || process.cwd());
-  // la sfârșit, o sesiune pornită dintr-un subfolder al locului e a locului (ca în v1): se urcă până la `loc.yaml`
-  const loc = fel === 'end' ? loculDin(pornit) || pornit : pornit;
+  // o sesiune pornită dintr-un subfolder al locului e a locului (ca în v1), la pornire și la sfârșit: se urcă până la
+  // `loc.yaml` (memoria organizației §11)
+  const loc = loculDin(pornit) || pornit;
   if (!fs.existsSync(path.join(loc, 'loc.yaml'))) return; // nu e un loc founderOS
 
   if (fel === 'start') {
@@ -405,7 +417,7 @@ async function main() {
     // după sincronizare: serverul își aduce și el locul la zi când pornește, sub același lacăt
     const aplicatia = await interfataLaPornire(loc, intrare);
     const copie = contextCopie(loc, r, !!rep || faraOm(intrare, process.env));
-    const context = CONTEXT + aplicatia + contextPreferinte(loc, cine) + contextMemorie(loc, cine) + contextSomn(loc) + copie + contextRulari(loc) + somnPus + capacitatiLipsa(loc) + hartaOprita + personal2 + oprit + offline + raportVariante(r.variante || [], r.impacare) + raportUnite(r.unite) + raportInlocuiri(loc, cine) + onboardingulZilei(loc) + usiOprite;
+    const context = CONTEXT + aplicatia + contextAleTale(loc, cine) + contextPreferinte(loc, cine) + contextMemorie(loc, cine) + copie + somnPus + capacitatiLipsa(loc) + hartaOprita + personal2 + oprit + offline + raportVariante(r.variante || [], r.impacare) + raportUnite(r.unite) + raportInlocuiri(loc, cine) + onboardingulZilei(loc) + usiOprite;
     const unde = 'fișierele locului';
     if (!rep) { process.stdout.write(incadreaza(context, MARGINI.contextPornire, unde)); return; }
     const final = `Locul acesta e o repetiție. Primul rând al primului tău răspuns din sesiune e, cuvânt cu cuvânt: „${rep}”\n`;
@@ -425,4 +437,4 @@ if (require.main === module) {
   main().catch((e) => { process.stderr.write(`founderOS: ${e.message}\n`); });
 }
 
-module.exports = { sincronizeazaSiImpaca, radacina, copiazaTranscrieri, captureazaRamase, loculDin, raportVariante, raportUnite, raportInlocuiri, contextPreferinte, contextMemorie, contextSomn, contextCopie, contextRulari, onboardingulZilei, interfataLaPornire, incadreaza, CONTEXT };
+module.exports = { sincronizeazaSiImpaca, radacina, copiazaTranscrieri, captureazaRamase, loculDin, raportVariante, raportUnite, raportInlocuiri, contextPreferinte, contextMemorie, contextSomn, contextCopie, contextRulari, contextAleTale, refaStarea, onboardingulZilei, interfataLaPornire, incadreaza, CONTEXT };

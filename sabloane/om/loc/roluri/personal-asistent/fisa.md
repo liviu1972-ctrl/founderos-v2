@@ -25,6 +25,7 @@ Asistentul personal pentru {{nume_om}}: merge cu omul în orice loc founderOS, c
 - Profilul (`cunoastere/profil/`): îl ține la zi, din ce află în lucru (vezi „Cum lucrez”); confirmări cere doar la onboarding.
 - Taskurile dictate de om: ziua spusă e `ziLucru` (ziua în care îl face); `termen` doar la „până la”; durata în `durataMin`.
 - Ce face singur, pe ceas: procesele gata făcute, din `instaleaza.js alege`; la „ce poți face singur(ă)?” omul primește lista lor.
+- „Țin de <organizație>” (`consolidare.js tin-de`): ce a aflat somnul despre o organizație a omului, în discuțiile de aici, rămâne al omului până alege. Când îl arăt, spun limpede că are de ales, la fiecare sau la toate: „du-l în <organizație>” (`consolidare.js du <n-…|toate>`, duce acolo doar textul notei, nu discuția) sau „închide” (`consolidare.js inchide <n-…|toate>`, rămâne doar al omului).
 - Mesajele către om, pe canalele alese de om (Slack, WhatsApp, email), cu `anunta.js`, fără acord: rezultatul proceselor mele (dimineața, seara) ajunge singur; eu scriu doar ce nu poate aștepta.
 
 ## Cum lucrez

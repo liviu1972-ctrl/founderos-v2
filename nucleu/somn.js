@@ -29,6 +29,7 @@ const A = require('./somn-apeluri');
 const D = require('./somn-asezare');
 const K = require('./cunoastere');
 const H = require('./decizii');
+const TD = require('./tin-de');
 const { slug } = require('./om');
 
 // Lotul organizației (memoria organizației §5): discuțiile fără agent, cu notele zilei ale locului. În nota somnului
@@ -95,10 +96,12 @@ function areCeva(loc, { semn, numeOm = null } = {}) {
 const MISCARE = /^- \*\*([^*]+)\*\* `(n-[a-z0-9]{4,16})` ([^:]*): (.*)$/;
 const DETALII = /^ {2}- (spus de om|verificat în sursă|dedus de model)(.*)$/;
 const AGENT = /^## ([a-z0-9][a-z0-9-]{0,63})(?: · .*)?$/;
-const CONTOR = { adaugă: 'adaugate', întărește: 'intarite', înlocuiește: 'inlocuite', urcă: 'urcate', coboară: 'coborate', retrage: 'retrase', contopește: 'contopite' };
+// „ține de”: un fapt despre o organizație a omului, pus în lista „Țin de <organizație>” a locului personal; nu e o
+// notă învățată, deci nu intră în „Ce am învățat ieri”.
+const CONTOR = { adaugă: 'adaugate', întărește: 'intarite', înlocuiește: 'inlocuite', urcă: 'urcate', coboară: 'coborate', retrage: 'retrase', contopește: 'contopite', 'ține de': 'tinDe' };
 
 function jurnalNou(agent, eticheta) {
-  const numar = { adaugate: 0, intarite: 0, inlocuite: 0, urcate: 0, coborate: 0, retrase: 0, contopite: 0, respinse: 0, neasezate: 0 };
+  const numar = { adaugate: 0, intarite: 0, inlocuite: 0, urcate: 0, coborate: 0, retrase: 0, contopite: 0, respinse: 0, neasezate: 0, tinDe: 0 };
   const randuri = [];
   const miscari = [];
   return {
@@ -268,6 +271,9 @@ function context(loc, { cheama, personal: _personal, azi, om, numeOm }) {
     conversatii.set(rel, c);
     return c;
   };
+  // în locul personal: organizațiile omului de pe acest calculator, ale căror discuții le citește somnul lui și
+  // despre care un fapt aflat aici merge în „Țin de <organizație>” (memoria organizației §3)
+  ctx.organizatiileOmului = personalLoc && ctx.om ? S.organizatiileOmului(loc, { om: ctx.om, numeOm: ctx.numeleOmului }) : [];
   ctx.leaga = (nume, conv) => { if (!conv) return; if (!ctx.convDe.has(nume)) ctx.convDe.set(nume, new Set()); ctx.convDe.get(nume).add(conv); };
   // ce ține de om se scrie doar în locul lui personal, de somnul lui
   ctx.alOmului = () => personalLoc;
@@ -408,8 +414,11 @@ function aseazaCandidat(ctx, agent, c, z, j) {
   const convRel = conv ? conv.cale : null;
   let data = (conv && ziuaConv(conv)) || ctx.azi;
   let text = c.text;
-  const omConv = ctx.omulConv(conv);
-  let sursa = c.sursa || (conv ? `${conv.fel === 'om' ? 'discuția' : conv.fel === 'subagent' ? 'munca delegată' : 'rularea'} „${conv.titlu || 'fără titlu'}”` : 'somnul');
+  // o notă a zilei a organizației adusă de om din locul lui personal („Țin de”, memoria organizației §3): omul e cel din
+  // sursa ei, iar proveniența rămâne cum a găsit-o somnul lui, în discuția lui
+  const adusDe = ctx.organizatie && z && z.nota && TD.eAdus(z.nota.sursa) ? ctx.omulNotei(z.nota) : null;
+  const omConv = ctx.omulConv(conv) || adusDe;
+  let sursa = c.sursa || (conv ? `${conv.fel === 'om' ? 'discuția' : conv.fel === 'subagent' ? 'munca delegată' : 'rularea'} „${conv.titlu || 'fără titlu'}”${conv.organizatie ? `, în ${conv.organizatie.nume}` : ''}` : 'somnul');
   // într-o organizație, sursa notei numește omul („spus de Luciana”, memoria organizației §4)
   if (omConv && !String(sursa).startsWith(`${omConv.nume}, `)) sursa = `${omConv.nume}, ${sursa}`;
   let prov = cheie(c.provenienta);
@@ -425,13 +434,16 @@ function aseazaCandidat(ctx, agent, c, z, j) {
   const citit = c.temei === 'citit';
   if (citit && (!DIN_CITIT.includes(c.fel) || c.indreptare)) { j.respins(text, motivCitit(c), convRel); return false; }
   if (citit && prov === 'om') prov = 'sursa';
-  // felurile doar ale organizației, într-un loc personal; despre oameni, într-o organizație (le culege somnul omului)
-  if (!ctx.organizatie && A.DOAR_ORGANIZATIE.includes(c.fel)) { j.neasezat(text, `„${c.fel}” e doar al unei organizații: în locul personal, ce s-a aflat e al omului`); return false; }
+  // din discuțiile omului dintr-o organizație, somnul lui ia doar ce ține de om (memoria organizației §3)
+  if (conv && conv.organizatie && !['preferinta', 'despre-om'].includes(c.fel)) { j.neasezat(text, `discuția e în ${conv.organizatie.nume}: de aici somnul omului ia doar ce ține de om; restul îl culege somnul organizației`); return false; }
+  // felurile doar ale organizației, într-un loc personal (afară de faptul despre o organizație a omului, care merge în
+  // „Țin de”); despre oameni, într-o organizație (le culege somnul omului)
+  if (!ctx.organizatie && A.DOAR_ORGANIZATIE.includes(c.fel) && !(c.fel === 'fapt' && ctx.personalLoc)) { j.neasezat(text, `„${c.fel}” e doar al unei organizații: în locul personal, ce s-a aflat e al omului`); return false; }
   if (ctx.organizatie && ['preferinta', 'despre-om'].includes(c.fel)) { j.neasezat(text, 'ține de om: îl culege somnul omului, în locul lui personal, nu somnul organizației'); return false; }
 
   // „spus de om” ține doar cu vorbele omului găsite în mesajele lui din acea conversație
   let vorbe = null;
-  if (prov === 'om' && !vechi) {
+  if (prov === 'om' && !vechi && !adusDe) {
     let motiv = null;
     if (!conv) motiv = 'conversația nu e numită sau nu există';
     else if (!c.vorbe) motiv = 'fără vorbele omului';
@@ -454,7 +466,8 @@ function aseazaCandidat(ctx, agent, c, z, j) {
   const m = T.margini(ctx.rol(agent).treapta);
   const info = { c, conv, convRel, data, sursa, prov, vorbe, citit, scris, text, nume0, detalii, omConv, z, j };
 
-  // ---- ce e doar al organizației: faptul, hotărârea, nota discuției ----
+  // ---- ce e doar al organizației: faptul, hotărârea, nota discuției; în locul personal, faptul ține de o organizație ----
+  if (fel === 'fapt' && ctx.personalLoc) return aseazaTinDe(ctx, info);
   if (fel === 'fapt') return aseazaFapt(ctx, agent, info);
   if (fel === 'hotarare') return aseazaHotarare(ctx, agent, info);
   if (fel === 'nota-discutiei') return aseazaNotaDiscutiei(ctx, info);
@@ -829,6 +842,33 @@ function aseazaNotaDiscutiei(ctx, { c, conv, convRel, data, scris, text, nume0, 
   return true;
 }
 
+// ---------- Locul personal: ce ține de o organizație a omului (memoria organizației §3) ----------
+
+// Un fapt despre o organizație a omului, aflat într-o discuție personală: rămâne personal, în lista „Țin de
+// <organizație>” (`memorie/tin-de.md`), până alege omul. Nu trece nimic singur și nu se scrie nimic în organizație.
+function aseazaTinDe(ctx, { c, convRel, data, sursa, prov, citit, scris, text, nume0, detalii, j }) {
+  const id = String(c.organizatie || '').trim();
+  const org = ctx.organizatiileOmului.find((o) => o.id === id);
+  if (!org) {
+    j.neasezat(text, !id ? 'un fapt despre o organizație, fără organizația lui: în locul personal, ce s-a aflat e al omului' : `„${id}” nu e o organizație a omului de pe acest calculator`);
+    return false;
+  }
+  const lista = TD.citeste(ctx.loc);
+  const deja = (c.aceeasi && lista.find((x) => x.nume === c.aceeasi)) || lista.find((x) => x.nume === nume0);
+  if (deja) {
+    const stare = deja.stare === 'nehotarat' ? 'nehotărât' : deja.stare === 'dus' ? `dus pe ${deja.cand}` : `închis pe ${deja.cand}`;
+    j.miscare('aceeași', deja.nume, `în „Țin de”, fără schimbare (${stare})`, deja.text, detalii);
+    return true;
+  }
+  const nota = note.cuNume({ data, sursa: note.scurt(sursa, note.MAX_SURSA), provenienta: note.PROVENIENTE[prov], text: scris, alte: citit ? [CITIT] : [] }, new Set(lista.map((x) => x.nume)));
+  const pb = note.probleme(nota);
+  if (pb.length) { j.respins(text, pb.join('; '), convRel); return false; }
+  TD.adauga(ctx.loc, { nota, organizatie: org.id, aflat: ctx.azi, conversatia: convRel });
+  ctx.leaga(nota.nume, convRel);
+  j.miscare('ține de', nota.nume, `în „Țin de ${org.nume}” (\`${cale.tinDe()}\`), nehotărât`, scris, detalii);
+  return true;
+}
+
 // ---------- Memoria organizației: unde e o notă, închiderile aplicate ----------
 
 // Unde e o notă din față: în caietul unui rol (pe de rost, o temă) sau pe o pagină de cunoaștere. → { fel, agent?, parte }
@@ -1052,6 +1092,10 @@ function textNote(ctx, agent, deLot) {
     for (const x of D.preferinte(ctx.personal).filter((p) => !p.inlocuita)) candidate.push({ grup: '### Preferințele omului', n: x.nota, rand: `- ${x.nota.nume}: ${x.nota.text}` });
     for (const x of D.noteProfil(ctx.personal, A.FISIERE_PROFIL)) candidate.push({ grup: '### Despre om (profil, „Aflat în lucru”)', n: x.nota, rand: `- ${x.nota.nume} (${x.fisier}): ${x.nota.text}` });
   }
+  // ce ține deja de organizațiile omului, ca să nu fie pus a doua oară (și cele duse sau închise)
+  if (ctx.personalLoc && ctx.organizatiileOmului.length) {
+    for (const x of TD.citeste(ctx.loc)) candidate.push({ grup: `### Țin de organizațiile omului (\`${cale.tinDe()}\`)`, n: x.nota, rand: `- ${x.nume} (ține de ${x.organizatie}, ${x.stare === 'nehotarat' ? 'nehotărât' : x.stare === 'dus' ? 'dus' : 'închis'}): ${x.text}` });
+  }
   for (const x of candidate) { let s = 0; for (const r of radacini(x.n.text)) if (ale.has(r)) s += 1; x.scor = s; }
   const alese = candidate.filter((x) => x.scor > 0)
     .sort((a, c) => c.scor - a.scor || (c.n.intariri || 1) - (a.n.intariri || 1) || String(c.n.ultima || c.n.data).localeCompare(String(a.n.ultima || a.n.data)));
@@ -1138,6 +1182,7 @@ function textLot(ctx, lot, zilei) {
       (() => { const teme = C.teme(ctx.loc, lot.agent); return `Temele caietului (${teme.length} din cel mult ${m.teme}): ${teme.join(', ') || 'niciuna încă'}.`; })()]
     : [`Lotul organizației: discuțiile fără agent din ${unde} și notele zilei ale locului. Azi e ${ctx.azi}.`];
   if (ctx.organizatie) cap.push(`Oamenii: fiecare conversație își numește omul („omul: …”). ${ctx.singur ? 'Organizația are un singur om.' : `Organizația are ${ctx.oameni.length} oameni: ${ctx.oameni.map((o) => o.nume).join(', ')}.`}`);
+  if (ctx.personalLoc && ctx.organizatiileOmului.length) cap.push(`Organizațiile omului de pe acest calculator (id: nume): ${ctx.organizatiileOmului.map((o) => `${o.id}: ${o.nume}`).join('; ')}.`);
   return [
     ...cap,
     '', lot.agent ? '## Notele pe care le are deja agentul' : '## Notele pe care le are deja organizația', '', textNote(ctx, lot.agent, `${lot.text || ''}\n${zilei.map((z) => z.rand).join('\n')}`),
@@ -1152,7 +1197,7 @@ async function aseazaLot(ctx, lot, j) {
   // notele zilei: ale agentului (`caiet.md`) sau, la lotul organizației, ale locului (`cunoastere/notele-zilei.md`)
   const radZilei = agent || K.RADACINA;
   const { doc, randuri: zilei } = lot.cuZilei ? randuriZilei(ctx.loc, radZilei) : { doc: null, randuri: [] };
-  const r = await ctx.cheama({ fel: 'extragere', clasa: T.clasaModelului(ctx.rol(agent).treapta), instructiuni: ctx.organizatie ? A.instructiuniExtragere({ organizatie: true }) : A.INSTRUCTIUNI_EXTRAGERE, text: textLot(ctx, lot, zilei), schema: A.SCHEMA_EXTRAGERE });
+  const r = await ctx.cheama({ fel: 'extragere', clasa: T.clasaModelului(ctx.rol(agent).treapta), instructiuni: ctx.organizatie ? A.instructiuniExtragere({ organizatie: true }) : ctx.organizatiileOmului.length ? A.instructiuniExtragere({ cuOrganizatii: true }) : A.INSTRUCTIUNI_EXTRAGERE, text: textLot(ctx, lot, zilei), schema: A.SCHEMA_EXTRAGERE });
   if (!r || !Array.isArray(r.candidati)) throw new Error('răspunsul extragerii nu are forma cerută (lipsește lista „candidati”)');
   const acoperite = new Set();
   for (const brut of r.candidati) {
@@ -1283,11 +1328,12 @@ async function ruleaza(loc, { cheama, personal = null, azi = ziLocala(), maxLotu
   if (typeof cheama !== 'function') throw new Error('Somnul cere modelul: `cheama({ fel, clasa, instructiuni, text, schema })`.');
   const zi = typeof azi === 'string' ? azi : ziLocala(azi);
   const ctx = context(loc, { cheama, personal, azi: zi, om, numeOm });
-  const rez = { nimic: false, azi: zi, nota: cale.notaSomnului(zi), loturi: { asezate: 0, ramase: 0, cazute: 0 }, adaugate: 0, intarite: 0, inlocuite: 0, urcate: 0, coborate: 0, retrase: 0, contopite: 0, respinse: 0, neasezate: 0, semnMutat: [], eroare: null, miscari: [] };
+  const rez = { nimic: false, azi: zi, nota: cale.notaSomnului(zi), loturi: { asezate: 0, ramase: 0, cazute: 0 }, adaugate: 0, intarite: 0, inlocuite: 0, urcate: 0, coborate: 0, retrase: 0, contopite: 0, respinse: 0, neasezate: 0, tinDe: 0, semnMutat: [], eroare: null, miscari: [] };
   const alese_ = Array.isArray(agenti) ? new Set(agenti.map(String)) : null;
   const ales = (id) => !alese_ || alese_.has(id);
 
-  const conversatii = S.ceENou(loc, { numeOm });
+  // în locul personal, și discuțiile omului din organizațiile lui (memoria organizației §3)
+  const conversatii = S.conversatiileSomnului(loc, { numeOm });
   for (const c of conversatii) ctx.conversatii.set(c.cale, c);
   const p = S.pachet(loc, { conversatii, numeOm });
   // lotul organizației (agent null) nu e al unui agent: îl ia orice rulare
@@ -1383,7 +1429,7 @@ async function ruleaza(loc, { cheama, personal = null, azi = ziLocala(), maxLotu
   scrieInNotaSomnului(loc, zi, [
     `## Pe scurt · ${ACUM()}`, '',
     `- loturi: ${rez.loturi.asezate} așezate, ${rez.loturi.cazute} căzute, ${rez.loturi.ramase} rămase pentru somnul următor`,
-    `- adăugate ${rez.adaugate}, întărite ${rez.intarite}, înlocuite ${rez.inlocuite}, urcate ${rez.urcate}, coborâte ${rez.coborate}, retrase ${rez.retrase}, contopite ${rez.contopite}, respinse ${rez.respinse}, neașezate ${rez.neasezate}`,
+    `- adăugate ${rez.adaugate}, întărite ${rez.intarite}, înlocuite ${rez.inlocuite}, urcate ${rez.urcate}, coborâte ${rez.coborate}, retrase ${rez.retrase}, contopite ${rez.contopite}, respinse ${rez.respinse}, neașezate ${rez.neasezate}${rez.tinDe ? `, țin de organizații ${rez.tinDe}` : ''}`,
     ...general.map((x) => `- ${x}`),
     ...(rez.eroare ? [`- **căzut**: ${rez.eroare}; ce lotul începuse s-a desfăcut, iar semnul a rămas pe loc`] : []),
     `- starea locului, verificată, nerescrisă: ${v.fire} fire active${v.pierdute.length ? `, pierdute: ${v.pierdute.join(', ')}` : ''}; ${v.caractere} de caractere${v.inLimita ? '' : ', peste limită'}`,

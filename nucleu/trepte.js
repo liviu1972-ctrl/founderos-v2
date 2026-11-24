@@ -32,6 +32,20 @@ const MARGINI = Object.freeze({
   // Contextul adăugat de hook-ul de pornire: platforma ține 10.000 de caractere (din v1, `PLAFON_CONTEXT`, cu marjă);
   // peste, hook-ul taie cu o notă. Pornirea întreagă (cu `CLAUDE.md` și importurile lui) o păzește testul marginii.
   contextPornire: 9000,
+  // memoria organizației (§10, §11): „o pagină” (§18, ca `AGENTS.md`) e marginea regulamentului încărcat la pornire; mai
+  // lung, se încarcă tăiat, cu notă, iar fișierul rămâne întreg. Starea, făcută de program, ține cât ținea scrisă de mână
+  // (3.000); „ale tale” (ce e al omului de la calculator, pus de pornire înaintea stării) are rândul ei, scurt. Un fir al
+  // unei discuții fără mișcare de 14 zile iese din stare și rămâne în nota discuției.
+  pagina: 4500,
+  stare: 3000,
+  aleTale: 1200,
+  zileFir: 14,
+  // Pornirea întreagă (`CLAUDE.md` cu importurile lui, plus contextul hook-ului): în locul personal, cât era înainte de
+  // memoria agenților (raportul 77, măsurată cu o stare de 516 caractere: 10.911; starea făcută de program crește peste
+  // ea până la pagina ei); în organizație, pe Delta inventată, cu regulamentul tăiat la pagină și starea plină după șase
+  // luni: 15.781 măsurate (raportul 89). Le păzește `teste/pornire.test.js`.
+  pornirePersonal: 10911,
+  pornireOrganizatie: 16000,
 });
 
 const fara = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();

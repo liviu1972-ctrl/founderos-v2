@@ -84,6 +84,8 @@ function locNou({ cale, nume, fel = 'organizatie', om, numeOm, asistent, voce })
   // Somnul agenților (procesul `consolidare`, docs/memoria-agentilor.md §6): în locul personal, la asistent; o
   // organizație nouă n-are încă agent pornit, deci îl primește când pornește primul.
   require('./nucleu/consolidare').punePeLoc(loc);
+  // starea locului o face programul (memoria organizației §10), de la început
+  require('./nucleu/stare').refa(loc);
   genereaza(loc);
   const refuz = fel === 'personal' ? refuzPersonal(loc) : null;
   if (refuz) console.warn(refuz);

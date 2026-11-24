@@ -114,6 +114,10 @@ const cale = {
   somn: () => 'memorie/somn',
   notaSomnului: (data) => `memorie/somn/${data}.md`,
   semnSomn: () => 'memorie/somn/semn.json',
+  // în locul personal: semnul somnului omului pe conversațiile lui dintr-o organizație, câte unul pe organizație, și
+  // lista „Țin de <organizație>” (docs/memoria-organizatiei.md §3)
+  semnSomnOrganizatiei: (org) => `memorie/somn/organizatii/${org}.json`,
+  tinDe: () => 'memorie/tin-de.md',
   // extrasul din profil, ținut la zi de somn (D §5)
   peScurt: () => 'cunoastere/profil/pe-scurt.md',
   schimbariRol: (rol) => `roluri/${rol}/schimbari.md`,

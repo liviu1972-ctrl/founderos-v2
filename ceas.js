@@ -245,6 +245,8 @@ function main(argv) {
   if (cmd === 'incheie') {
     const t = tinta(aici, ref);
     const r = R.incheie(t.loc, t.id, { rezultat: o.rezultat, rezumat: o.rezumat || '', task: t.task });
+    // starea locului o face programul la sfârșitul oricărei rulări, deci și după somn (memoria organizației §10)
+    try { require('./nucleu/stare').refa(t.loc); } catch { /* starea rămâne cea de dinainte; o reface sesiunea următoare */ }
     const sync = salveazaLocul(t.loc, `Rularea ceasului: ${ref}, ${r.rezultat}`);
     const mers = r.cazInchis ? `; cazul ${r.caz} s-a închis` : r.urmator ? `; urmează taskul ${r.urmator}` : '';
     const om = laOm(t.loc, r, o.rezumat || '');

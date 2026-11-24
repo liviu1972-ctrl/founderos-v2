@@ -17,6 +17,8 @@ const { citesteRoluri, scrieHarta, aduceReguli } = require('../../nucleu/harta')
 const { scrieCuprinsuri } = require('../../nucleu/biblioteca');
 const actiuni = require('./actiuni');
 const conectori = require('../../nucleu/conectori');
+const { MARGINI } = require('../../nucleu/trepte');
+const { incadreaza } = require('../../nucleu/stare');
 
 const MARCA = 'Fișierul acesta e generat';
 const unix = (p) => p.replace(/\\/g, '/');
@@ -187,9 +189,19 @@ const ROLURI = (personal) => `## Rolurile, în Claude
 // un import spre un fișier care lipsește ar fi o eroare la fiecare pornire), lista rolurilor, starea curentă (§9: ce
 // e în lucru e în fața sesiunii de la primul răspuns și după compactare), partea legată de Claude și, cât locul e o
 // repetiție (§16), regula primului rând.
+// Regulamentul se încarcă întreg cât încape pe o pagină; mai lung, se încarcă tăiat, cu o notă că restul e în
+// `reguli.md` (memoria organizației §11, ca în v1 constituția), iar fișierul rămâne întreg. Tăierea stă aici, în
+// `CLAUDE.md`, nu în hook: e aceeași pe orice calculator și nu ia din marginea contextului adăugat de hook.
+function regulamentul(loc) {
+  let t = '';
+  try { t = fs.readFileSync(path.join(loc, cale.reguli()), 'utf8'); } catch { return '@reguli.md'; }
+  if (t.length <= MARGINI.pagina) return '@reguli.md';
+  return `## Regulamentul locului (\`reguli.md\`), tăiat la o pagină\n\n${incadreaza(t.replace(/\s*$/, ''), MARGINI.pagina, '`reguli.md`, întreg; îl citești când treaba îl atinge')}`;
+}
+
 function textClaude(date, loc) {
   const harta = fs.existsSync(path.join(loc, cale.harta())) ? [`@${cale.harta()}`] : [];
-  const parti = ['@AGENTS.md', '@reguli.md', ...harta, '@roluri/harta.md', '@memorie/stare.md', ROLURI(relativ(loc, locPersonal(loc)))];
+  const parti = ['@AGENTS.md', regulamentul(loc), ...harta, '@roluri/harta.md', '@memorie/stare.md', ROLURI(relativ(loc, locPersonal(loc)))];
   if (date.repetitie === true) {
     const rand = `Repetiție: ce lucrezi aici se pierde la refacerea copiei.${date.fel === 'personal' ? ' Rămân doar fișele și caietele rolurilor personale.' : ''}`;
     parti.push(`Locul acesta e o repetiție a unui OS din founderOS v1. Primul tău răspuns din fiecare sesiune începe, pe un rând separat, cu: „${rand}”`);

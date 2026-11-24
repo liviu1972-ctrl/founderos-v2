@@ -615,6 +615,10 @@ test('ceas.js: scadente, incepe și incheie cu referința de ștafetă; ceas --a
   // §8, pasul 5 al unei rulări: programul salvează repo-ul locului (proba S30: încheierea rămânea necomisă)
   assert.strictEqual(execFileSync('git', ['status', '--porcelain'], { cwd: yobi }).toString(), '');
   assert.match(execFileSync('git', ['log', '-1', '--format=%s'], { cwd: yobi }).toString(), new RegExp(`^Rularea ceasului: ${ref}, reusita`));
+  // starea locului o face programul la sfârșitul rulării, și pleacă odată cu ea (memoria organizației §10, P6)
+  const stare = fs.readFileSync(path.join(yobi, 'memorie', 'stare.md'), 'utf8');
+  assert.match(stare, /Starea o face programul/);
+  assert.match(stare, /## Cazurile în lucru: 1\n\n- `ofertare`: /);
   assert.match(ceas('stare'), /yobi:\n {2}—/);
   assert.match(ceas('verifica'), /personal:\n {2}—\nyobi:\n {2}—/);
 });
@@ -706,7 +710,7 @@ test('rulările ceasului nu mai stau în memorie/stare.md (D §6, P5a): incheie 
   fs.writeFileSync(f, sesiune);
   const l = R.incepe(yobi, 'raport', { acum: ACUM, program: RADACINA });
   R.incheie(yobi, 'raport', { rezultat: 'esuata', rezumat: 'trimiterea a căzut', acum: ACUM });
-  assert.strictEqual(fs.readFileSync(f, 'utf8'), sesiune, 'starea rămâne a sesiunilor');
+  assert.strictEqual(fs.readFileSync(f, 'utf8'), sesiune, 'rularea nu scrie în stare; starea o reface programul, după încheiere (`ceas.js incheie`, memoria organizației §10)');
   // la pornire: un rând doar pentru ce a căzut sau așteaptă, după ultima rulare a fiecărui proces
   assert.deepStrictEqual(R.cazute(yobi, { acum: PESTE(1) }).map((x) => [x.id, x.rezultat]), [['raport', 'esuata']]);
   const T = S.gaseste(yobi, l.task);

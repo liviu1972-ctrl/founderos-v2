@@ -196,33 +196,51 @@ function amprenta(mesaje, n = mesaje.length) {
   return h.digest('hex').slice(0, 16);
 }
 
-function citesteSemn(loc) {
+// `fisier`: semnul locului (implicit) sau, în locul personal, semnul pe conversațiile omului dintr-o organizație.
+function citesteSemn(loc, fisier = caleSemn()) {
   try {
-    const s = JSON.parse(fs.readFileSync(path.join(loc, caleSemn()), 'utf8'));
+    const s = JSON.parse(fs.readFileSync(path.join(loc, fisier), 'utf8'));
     return { conversatii: s && typeof s.conversatii === 'object' && s.conversatii ? s.conversatii : {} };
   } catch { return { conversatii: {} }; }
 }
 
+// O conversație a omului dintr-o organizație, citită de somnul lui: în pachet și în semn are calea
+// `organizatii/<org>/memorie/conversatii/…`; semnul ei stă în locul personal, într-un fișier al organizației, cu calea
+// din organizație (memoria organizației §3: „cu un semn pe organizație ținut în locul personal”).
+const DIN_ORGANIZATIE = /^organizatii\/([a-z0-9][a-z0-9-]{0,63})\/(memorie\/conversatii\/.+)$/;
+
 // Mută semnul pentru bucățile unui lot așezat: { cale, de, pana, amprenta }. O bucată se pune doar peste semnul din
 // care a fost făcută (`de` e numărul de acolo; 0 la o conversație nouă sau reluată), deci o a doua chemare cu același
-// lot nu schimbă nimic, iar o bucată a cărei bucată dinainte n-a fost așezată nu sare peste ea. → { mutate, sarite }
+// lot nu schimbă nimic, iar o bucată a cărei bucată dinainte n-a fost așezată nu sare peste ea. Bucățile conversațiilor
+// dintr-o organizație merg în semnul organizației lor. → { mutate, sarite }
 function scrieSemn(loc, bucati) {
-  const semn = citesteSemn(loc);
+  const grupe = new Map();
+  for (const b of bucati || []) {
+    const m = DIN_ORGANIZATIE.exec(b.cale);
+    const fisier = m ? (cale.semnSomnOrganizatiei ? cale.semnSomnOrganizatiei(m[1]) : `memorie/somn/organizatii/${m[1]}.json`) : caleSemn();
+    if (!grupe.has(fisier)) grupe.set(fisier, []);
+    grupe.get(fisier).push({ b, cheie: m ? m[2] : b.cale });
+  }
   const mutate = [];
   const sarite = [];
-  for (const b of bucati || []) {
-    const acum = semn.conversatii[b.cale];
-    const aceeasi = acum && acum.mesaje === b.pana && acum.amprenta === b.amprenta;
-    if (aceeasi) continue;
-    if (b.de !== 0 && !(acum && acum.mesaje === b.de)) { sarite.push(b.cale); continue; }
-    semn.conversatii[b.cale] = { mesaje: b.pana, amprenta: b.amprenta };
-    mutate.push(b.cale);
-  }
-  if (mutate.length) {
-    const ordonat = Object.fromEntries(Object.keys(semn.conversatii).sort().map((k) => [k, semn.conversatii[k]]));
-    const p = path.join(loc, caleSemn());
-    fs.mkdirSync(path.dirname(p), { recursive: true });
-    fs.writeFileSync(p, `${JSON.stringify({ conversatii: ordonat }, null, 2)}\n`);
+  for (const [fisier, lista] of grupe) {
+    const semn = citesteSemn(loc, fisier);
+    let schimbat = false;
+    for (const { b, cheie } of lista) {
+      const acum = semn.conversatii[cheie];
+      const aceeasi = acum && acum.mesaje === b.pana && acum.amprenta === b.amprenta;
+      if (aceeasi) continue;
+      if (b.de !== 0 && !(acum && acum.mesaje === b.de)) { sarite.push(b.cale); continue; }
+      semn.conversatii[cheie] = { mesaje: b.pana, amprenta: b.amprenta };
+      mutate.push(b.cale);
+      schimbat = true;
+    }
+    if (schimbat) {
+      const ordonat = Object.fromEntries(Object.keys(semn.conversatii).sort().map((k) => [k, semn.conversatii[k]]));
+      const p = path.join(loc, fisier);
+      fs.mkdirSync(path.dirname(p), { recursive: true });
+      fs.writeFileSync(p, `${JSON.stringify({ conversatii: ordonat }, null, 2)}\n`);
+    }
   }
   return { mutate, sarite };
 }
@@ -251,12 +269,14 @@ function membrii(loc) {
 
 // Conversațiile locului, fiecare cu partea nouă față de semn: { cale, antet, titlu, fel, mesaje, de, nou, reluata }.
 // O conversație continuată (același prefix) dă doar mesajele de după semn; una cu prefixul schimbat se reia întreagă.
-function ceENou(loc, { semn = citesteSemn(loc), numeOm = null } = {}) {
+// `filtru(md)`: doar conversațiile al căror text trece (omul din antet, la conversațiile dintr-o organizație).
+function ceENou(loc, { semn = citesteSemn(loc), numeOm = null, filtru = null } = {}) {
   const membri = membrii(loc);
   const r = [];
   for (const rel of listaConversatii(loc)) {
     let md;
     try { md = fs.readFileSync(path.join(loc, rel), 'utf8'); } catch { continue; }
+    if (filtru && !filtru(md)) continue;
     const c = desparte(md, { numeOm, membri });
     const s = semn.conversatii[rel];
     const tine = s && Number.isInteger(s.mesaje) && s.mesaje <= c.mesaje.length && amprenta(c.mesaje, s.mesaje) === s.amprenta;
@@ -266,11 +286,73 @@ function ceENou(loc, { semn = citesteSemn(loc), numeOm = null } = {}) {
   return r;
 }
 
+// ---------- Discuțiile omului din organizațiile lui (memoria organizației §3) ----------
+
+// Omul locului personal: { id, nume }, din `membri.yaml` (primul membru), altfel din `admin_agenti`; sau null.
+function omulLocului(personal) {
+  const m = membrii(personal).find((x) => x && x.id);
+  if (m) return { id: String(m.id), nume: m.nume ? String(m.nume) : String(m.id) };
+  const a = require('./structura').dateLoc(personal).admin_agenti;
+  return a ? { id: String(a), nume: String(a) } : null;
+}
+
+// Organizațiile omului de pe acest calculator, adică clonele de sub `<rădăcină>\organizatii\` în care omul e membru
+// (după id sau după nume): [{ id, nume, loc, membru: { id, nume } }]. Doar pentru locul personal al unei rădăcini.
+function organizatiileOmului(personal, { om = null, numeOm = null } = {}) {
+  const { locPersonal, locurile, dateLoc } = require('./structura');
+  if (path.resolve(locPersonal(personal)) !== path.resolve(personal)) return [];
+  const eu = om ? { id: String(om), nume: numeOm ? String(numeOm) : null } : omulLocului(personal);
+  if (!eu) return [];
+  const out = [];
+  for (const loc of locurile(personal)) {
+    if (path.resolve(loc) === path.resolve(personal) || felulLocului(loc) === 'personal') continue;
+    const lista = membrii(loc).filter((x) => x && x.id);
+    const m = lista.find((x) => String(x.id) === eu.id) || (eu.nume ? lista.find((x) => x.nume && slug(String(x.nume)) === slug(eu.nume)) : null);
+    if (!m) continue;
+    const id = path.basename(loc);
+    out.push({ id, nume: String(dateLoc(loc).nume || id), loc, membru: { id: String(m.id), nume: m.nume ? String(m.nume) : String(m.id) } });
+  }
+  return out;
+}
+
+// Omul din antetul unei conversații (`om: …`), citit fără să se despartă conversația.
+const omulDinAntet = (md) => {
+  const cap = /^---\r?\n([\s\S]*?)\r?\n---/.exec(String(md));
+  const r = cap && /^om:[ \t]*"?([^"\r\n]*?)"?[ \t]*$/m.exec(cap[1]);
+  return r ? r[1].trim() : null;
+};
+
+// Conversațiile omului din organizațiile lui de pe acest calculator, cu partea nouă față de semnul organizației din
+// locul personal. Doar discuțiile lui cu agenții (`fel: om`, `om:` din antet), nu ale colegilor, nici rulările.
+// Calea fiecăreia e `organizatii/<org>/memorie/conversatii/…`, iar `organizatie` îi numește organizația.
+function ceENouDinOrganizatii(personal, { om = null, numeOm = null } = {}) {
+  const out = [];
+  for (const org of organizatiileOmului(personal, { om, numeOm })) {
+    const semn = citesteSemn(personal, cale.semnSomnOrganizatiei(org.id));
+    const filtru = (md) => omulDinAntet(md) === org.membru.id;
+    for (const c of ceENou(org.loc, { semn, numeOm: org.membru.nume, filtru })) {
+      if (c.fel !== 'om') continue;
+      out.push({ ...c, cale: `organizatii/${org.id}/${c.cale}`, organizatie: { id: org.id, nume: org.nume, loc: org.loc } });
+    }
+  }
+  return out;
+}
+
+// Conversațiile somnului unui loc: ale locului și, în locul personal, ale omului din organizațiile lui.
+function conversatiileSomnului(loc, { semn, numeOm = null } = {}) {
+  const ale = ceENou(loc, { semn, numeOm });
+  if (felulLocului(loc) !== 'personal') return ale;
+  const eu = omulLocului(loc);
+  return eu ? [...ale, ...ceENouDinOrganizatii(loc, { om: eu.id, numeOm: numeOm || eu.nume })] : ale;
+}
+
 // ---------- Pachetul ----------
 
 // Al cui e conversația: responsabilul (id, apoi semnătura), la subagent rolul lui; în locul personal, una fără
 // responsabil e a asistentului; într-o organizație rămâne a nimănui (doar pentru căutare).
 function alCui(loc, c, { personal, esteRol, dupaSemnatura }) {
+  // discuția omului dintr-o organizație, citită de somnul lui: a asistentului, care culege doar ce ține de om
+  if (c.organizatie) return ASISTENT;
   const a = c.antet;
   let id = null;
   if (c.fel === 'subagent') id = esteRol(a.agent) ? a.agent : null;
@@ -382,11 +464,19 @@ function pachet(loc, { limita = LIMITA_LOT, maxLoturi = Infinity, semn, numeOm =
   const membri = personal ? [] : membrii(loc);
   const cuNota = personal ? null : conversatiiCuNota(loc);
   const extra = (c) => {
+    if (c.organizatie) return ` · din organizația „${c.organizatie.nume}” (${c.organizatie.id})`;
     if (personal) return '';
     const om = omulConversatiei(c, membri);
     return `${om ? ` · omul: ${om.nume}` : ''}${c.fel === 'om' && !cuNota.has(c.cale) ? ' · fără notă' : ''}`;
   };
   const scurt = scurtatorCai(loc, acasa);
+  // la o conversație dintr-o organizație, căile se scurtează față de locul ei
+  const scurtOrg = new Map();
+  const scurtPentru = (c) => {
+    if (!c.organizatie) return scurt;
+    if (!scurtOrg.has(c.organizatie.id)) scurtOrg.set(c.organizatie.id, scurtatorCai(c.organizatie.loc, acasa));
+    return scurtOrg.get(c.organizatie.id);
+  };
   const esteRol = (id) => Boolean(id) && /^[\w-]{1,64}$/.test(id) && fs.existsSync(path.join(loc, cale.fisa(id)));
   let chemabile = null;
   const dupaSemnatura = (s) => {
@@ -394,7 +484,7 @@ function pachet(loc, { limita = LIMITA_LOT, maxLoturi = Infinity, semn, numeOm =
     const r = chemabile.find((x) => x.semnatura === s);
     return r ? r.id : null;
   };
-  const toate = conversatii || ceENou(loc, { semn, numeOm });
+  const toate = conversatii || conversatiileSomnului(loc, { semn, numeOm });
   const numarate = { conversatii: toate.length, feluri: {}, nimicNou: 0, ceas: 0, faraAgent: 0, intra: 0 };
   const peAgent = new Map();
   const doarSemn = [];
@@ -404,7 +494,7 @@ function pachet(loc, { limita = LIMITA_LOT, maxLoturi = Infinity, semn, numeOm =
     if (!c.nou.length) { numarate.nimicNou += 1; continue; }
     const agent = alCui(loc, c, { personal, esteRol, dupaSemnatura });
     if (!agent) numarate.faraAgent += 1;
-    const randuri = randuriNoi(c, scurt);
+    const randuri = randuriNoi(c, scurtPentru(c));
     if (!randuri.some((x) => x.rand && !x.cerere)) { doarSemn.push({ cale: c.cale, de: c.de, pana: c.mesaje.length, amprenta: amprenta(c.mesaje) }); continue; }
     numarate.intra += 1;
     if (!peAgent.has(agent)) peAgent.set(agent, []);
@@ -444,4 +534,7 @@ function pachet(loc, { limita = LIMITA_LOT, maxLoturi = Infinity, semn, numeOm =
   return { loturi: alese, doarSemn, ramase: loturi.length - alese.length, numarate };
 }
 
-module.exports = { desparte, tintaUnealtei, mesajeleOmului, verificaVorbele, faraTextAdus, amprenta, citesteSemn, scrieSemn, listaConversatii, ceENou, pachet, scurtatorCai, conversatiiCuNota, omulConversatiei, membrii, LIMITA_LOT };
+module.exports = {
+  desparte, tintaUnealtei, mesajeleOmului, verificaVorbele, faraTextAdus, amprenta, citesteSemn, scrieSemn, listaConversatii, ceENou, pachet, scurtatorCai,
+  conversatiiCuNota, omulConversatiei, membrii, omulLocului, organizatiileOmului, ceENouDinOrganizatii, conversatiileSomnului, LIMITA_LOT,
+};

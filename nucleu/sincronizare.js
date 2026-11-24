@@ -114,16 +114,30 @@ function caleLibera(loc, cale) {
 }
 
 // Fișierele făcute de program la pornirea sesiunii, din fișe, șabloane și procesele locului (harta organizației, din
-// rădăcină), și cuprinsul cunoașterii locului, făcut de somn: nu le scrie nimeni de mână, deci la conflict rămâne
-// varianta de aici, făcută chiar acum, fără variantă alături și fără task de împăcare.
-const GENERAT = /^(CLAUDE\.md|harta\.md|roluri\/harta\.md|cunoastere\/cuprins\.md|\.claude\/settings\.json|\.claude\/agents\/[^/]+\.md)$/;
+// rădăcină), cuprinsul cunoașterii locului, făcut de somn, și starea locului (memoria organizației §10): nu le scrie
+// nimeni de mână, deci la conflict rămâne varianta de aici, fără variantă alături și fără task de împăcare. Starea se
+// reface apoi din ce s-a unit (`refaStareaDupaUnire`).
+const GENERAT = /^(CLAUDE\.md|harta\.md|roluri\/harta\.md|cunoastere\/cuprins\.md|memorie\/stare\.md|\.claude\/settings\.json|\.claude\/agents\/[^/]+\.md)$/;
+const STARE = 'memorie/stare.md';
+
+// După o unire cu două părți care aveau stări diferite (doi oameni în aceeași zi), starea unită, fie din conflict, fie
+// unită pe rânduri de Git, nu e a nimănui: programul o reface din taskurile, cazurile și notele unite și o salvează.
+function refaStareaDupaUnire(loc, inainte) {
+  const dupa = git(loc, ['rev-parse', 'HEAD']).out.trim();
+  if (!dupa || dupa === inainte || git(loc, ['rev-parse', '-q', '--verify', 'HEAD^2']).cod !== 0) return false;
+  if (git(loc, ['diff', '--quiet', 'HEAD^1', 'HEAD^2', '--', STARE]).cod === 0) return false;
+  let r;
+  try { r = require('./stare').refa(loc); } catch { return false; }
+  return salveazaCai(loc, 'Starea locului, refăcută după unire', [STARE, r && r.pastrata]);
+}
 
 // Unește @{u} în ramura curentă. La conflict, fișierul rămâne cu varianta de pe GitHub,
 // iar varianta de aici se pune alături; un task se unește câmp cu câmp, fără variantă.
 // Întoarce { variante, unite }: variantele create și taskurile unite ({ cale, id, titlu, suprapuneri }).
 function uneste(loc, om) {
+  const inainte = git(loc, ['rev-parse', 'HEAD']).out.trim();
   const m = git(loc, ['merge', '--no-edit', '-q', '@{u}']);
-  if (m.cod === 0) return { variante: [], unite: [] };
+  if (m.cod === 0) { refaStareaDupaUnire(loc, inainte); return { variante: [], unite: [] }; }
   // Ce variante are fiecare fișier în conflict (2 = de aici, 3 = de pe GitHub). Numele se citesc cu `-z`, ca în v1:
   // altfel o cale cu diacritice vine între ghilimele și nu mai e găsită.
   const etape = new Map();
@@ -170,6 +184,7 @@ function uneste(loc, om) {
   for (const v of variante) git(loc, ['add', '-A', '--', v.varianta]);
   const c = git(loc, ['commit', '-q', '--no-edit']);
   if (c.cod !== 0) throw new Error(`Commitul unirii n-a mers: ${c.err}`);
+  refaStareaDupaUnire(loc, inainte);
   return { variante, unite };
 }
 
