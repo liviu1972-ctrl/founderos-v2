@@ -192,7 +192,7 @@ Pagina e construită după varianta B, aleasă de Liviu pe 24 nov. (`lucru/mache
 
 Memoria unui loc stă în Git. Un loc fără depozit la distanță stă pe un singur calculator.
 
-- Copia pe GitHub a locului personal e un pas al instalării, dus de asistent, cu pașii omului numiți.
+- Copia pe GitHub a locului personal e un pas verificat al instalării nivelului 1 (hotărârea lui Liviu, 24 nov.; raportul 96): „Copia memoriei, în afara calculatorului”. Fără ea, nivelul nu iese „complet”. Omul face un depozit privat și gol, iar asistentul leagă locul cu `instaleaza.js copie <adresa>`, care se oprește dacă depozitul nu e gol. Arhiva brută a conversațiilor (`<rădăcina>\arhiva`) nu intră în copie și nu se poate reface din Git.
 - Până e făcută, sesiunea spune o dată pe zi, într-un rând: memoria stă doar pe acest calculator.
 
 ## 11. Cum se dovedește
