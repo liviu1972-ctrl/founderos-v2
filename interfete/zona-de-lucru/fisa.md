@@ -26,7 +26,7 @@ Fără pas de compilare și fără nimic adus din afară la deschidere (§18). A
 | Ce | Unde | Sursa și versiunea | Licența | Cât cântărește |
 |---|---|---|---|---|
 | Fontul Inter, variabil (grosimile 100–900), literele latine și cele românești (ș, ț, ă, â, î) | `pagina/fonturi/inter-latin.woff2`, `inter-latin-ext.woff2` | Inter, versiunea fontului v20, din `@fontsource-variable/inter` 5.3.0 (fișierele `inter-latin-wght-normal` și `inter-latin-ext-wght-normal`), autor Rasmus Andersson | SIL Open Font License 1.1 (`licente/inter-OFL-1.1.txt`) | 48 KB + 85 KB |
-| Iconițele: 65 din setul Lucide, aceleași ca în founderOS | `pagina/iconite.js` | `lucide-react` 1.49.0 (formele SVG din `dist/esm/icons`), scoase cu un script, fără bibliotecă | ISC (`licente/lucide-ISC.txt`) | 12 KB |
+| Iconițele: 67 din setul Lucide, aceleași ca în founderOS | `pagina/iconite.js` | `lucide-react` 1.49.0 (formele SVG din `dist/esm/icons`), scoase cu un script, fără bibliotecă | ISC (`licente/lucide-ISC.txt`) | 12 KB |
 
 **Piesele comune ale suitei** (raportul 35a): `pagina/comun.css`, `comun.js`, `schema.js`, `schema-vedere.js`, `logica.js`, `iconite.js`, fonturile și `licente/` sunt copia întocmai a celor din interfața de bază, care e sursa. Nu se schimbă aici: se schimbă în `interfete/baza/` și se aduc cu `node interfata.js comune`. `teste/comune.test.js` cere copia întocmai (deci și `pachet.js verifica`); o Zonă făcută după rețetă, în afara programului, are copiile ei și testul o sare. Ale Zonei sunt doar `index.html`, `app.js` și `stil.css`.
 

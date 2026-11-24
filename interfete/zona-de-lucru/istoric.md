@@ -1,5 +1,9 @@
 # Istoricul Zonei de lucru
 
+## 1.7.1, 24 nov. 2026
+
+Piesele comune aduse din aplicația founderOS 2.11.0 (`node interfata.js comune`): două iconițe noi în `iconite.js` (book-open, arrow-down), pentru memoria agentului. Zona nu le folosește încă; nimic altceva nu se schimbă. Cere tot contractul 1.10.
+
 ## 1.7.0, 21 nov. 2026
 
 Afișarea (contractul 1.10; raportul 52a), ca în aplicația founderOS 2.9.0: tema, mărimea textului și rândurile, din „Setările tale” (piesele comune aduse cu `node interfata.js comune`), aceleași cu ale celorlalte interfețe de pe calculator. `stil.css` trecut pe regulă: măsurile în `rem`, spațiile cu `--k-rand`, noaptea sub `:root[data-tema="noapte"]`, pragul de 640 pe `data-ingust`; firul dintre activitățile din drumul cazului urmează rândurile. Cere contractul 1.10.

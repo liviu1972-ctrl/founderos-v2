@@ -13,6 +13,8 @@
 //   POST /contract/operatie/<nume>         corpul: intrarea operației (fără `de`: scrie omul de la calculator)
 //   GET  /server/despre                    omul de la calculator, locul, interfața, Zona de lucru, comanda de chat
 //   GET  /server/profil                    1.9: modelul panoului de onboarding (nucleu/profil.js), doar în locul personal
+//   GET  /server/memorie?rol=<id>[&istoric=1&cauta=<cuvinte>]   1.12: memoria agentului unui rol (doar citire), la
+//                                          cerere; cu `istoric=1`, istoricul caietului, cu căutare
 //   GET  /server/afisare, POST /server/afisare   1.10: afișarea (tema, mărimea, rândurile), pe calculator (nucleu/afisare.js)
 //   GET  /server/afisare.css, /server/afisare.js  1.10: foaia și scriptul afișării, puse de server în fiecare index.html
 //   GET  /server/poza/<rol>                fața agentului: `roluri/<rol>/poza.png` (.jpg, .jpeg, .webp) al locului, cel
@@ -217,6 +219,13 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
     if (req.method === 'GET' && p === '/server/profil') {
       if (require('./structura').felulLocului(loc) !== 'personal') return trimite(res, 404, eroare('inexistent', 'Panoul de onboarding e al locului personal.'));
       try { return trimite(res, 200, require('./profil').panou(loc)); } catch (e) { return trimite(res, 503, eroare('indisponibil', `Profilul nu s-a putut citi: ${e.message}`)); }
+    }
+    // 1.12: memoria agentului unui rol (memoria-agentilor.md §9), la cerere, pentru pagina memoriei; cu `istoric=1`,
+    // istoricul caietului, cu `cauta`. Doar citire; în orice loc.
+    if (req.method === 'GET' && p === '/server/memorie') {
+      try {
+        return trimite(res, 200, C.memoriaRolului(loc, url.searchParams.get('rol') || '', { istoric: url.searchParams.get('istoric') === '1', cauta: url.searchParams.get('cauta') || '' }));
+      } catch (e) { return trimite(res, HTTP[e.cod] || 503, eroare(HTTP[e.cod] ? e.cod : 'indisponibil', e.cod ? e.message : `Memoria nu s-a putut citi: ${e.message}`, e.camp || null)); }
     }
     // Destinatarii omului (22 nov., §11, §13), în afara contractului, ca `atelier` în `GET /server/activitate`: lista lui
     // pe reguli și ce a plecat fără acord în ultimele 30 de zile (jurnalul pazei). Doar în locul personal; doar citire.

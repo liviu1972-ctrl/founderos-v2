@@ -495,7 +495,12 @@
       if (dec.fel === 'email') return 'la email';
       return { zilnic: 'în fiecare zi', saptamanal: 'în fiecare săptămână', lunar: 'în fiecare lună' }[dec.cadenta] || (/^la-(\d+)-zile$/.exec(dec.cadenta || '') ? `la ${/^la-(\d+)-zile$/.exec(dec.cadenta)[1]} zile` : null);
     }
+    // 2.11.0 (contractul 1.12; memoria-agentilor.md §9, varianta B): „Ce știe” rămâne scurt, cu drumul spre pagina
+    // memoriei (`memoria.js`); fără ea (o pagină mai veche a programului), rândul de dinainte.
+    const PM = () => (A.memoria ? A.memoria() : null);
     function ceStie(r) {
+      const pm = PM();
+      if (pm && r.campuri.memorie) return pm.ceStie(r, { href: `#/agent/${r.id}/memorie`, panou: /^personal-/.test(r.id) ? sprePanou('dt-mic') : null });
       const personal = /^personal-/.test(r.id);
       const c = r.campuri.caiet || { numar: null, note: [] };
       const t = treburile(r);
@@ -599,11 +604,13 @@
           h('li', {}, ic('users'), h('span', { text: 'Ce ține de organizație rămâne la agenții rolurilor (agentul Yobi, agenții de rol), iar discuția rămâne a lor.' })),
           h('li', {}, ic('shield-check'), h('span', { text: 'Ce învață despre tine rămâne al tău, nu al organizației.' }))) });
     }
-    function paginaAgentului(rolId) {
+    function paginaAgentului(rolId, sub) {
       const r = idx().element(`rol:${rolId}`);
       if (!r || !r.campuri.areAgent) return [inapoi('#/', 'Pagina ta'), h('h1', { text: 'Agentul nu e aici' })];
       const personal = /^personal-/.test(r.id);
       const nume = r.campuri.personaj || r.titlu;
+      // 2.11.0: pagina memoriei agentului, cu drum înapoi la pagina lui
+      if (sub === 'memorie' && PM()) return PM().pagina(r, { inapoi: { href: `#/agent/${rolId}`, text: nume } });
       const v = vorbe(nume);
       const orgs = organizatii();
       // la asistent, fraza machetei (fișa lui vorbește despre om la persoana a treia); la un rol, din fișă
@@ -613,7 +620,7 @@
       return [
         inapoi(personal ? '#/placa/asistent' : '#/roluri', personal ? 'Pagina ta' : 'Rolurile'),
         felul(personal ? 'agent personal · al tău' : `agent · al rolului ${r.campuri.functie || r.titlu}`, true),
-        h('div', { clasa: 'cap-cu-avatar' }, avatarAgent(nume, true), h('h1', { text: nume }), eticheta()),
+        h('div', { clasa: 'cap-cu-avatar' }, avatarAgent(nume, true), h('h1', { text: nume }), eticheta(), PM() ? PM().semnTreapta(r) : null),
         h('p', { clasa: 'fraza', text: fraza }),
         h('p', { clasa: 'mic', text: despre }),
         LC.randuri([ceFace(r, v), ceStie(r), ceAreVoie(r, v), catCosta(r, v), onboardingul(r, v), ...(personal ? orgs.map((l) => inOrganizatie(l, nume)) : [])]),
@@ -673,6 +680,6 @@
       return { operational: 'operational', proces: 'operational', schema: 'operational', activitate: 'operational', crestere: 'crestere', proiect: 'crestere', 'proiect-nou': 'crestere', livrabil: 'crestere', inchide: 'crestere', roluri: 'roluri', rol: 'roluri', jurnal: 'jurnal', observatie: 'jurnal' }[p[0]] || 'acasa';
     }
 
-    return { acasa, paginaAgentului, rama, areCapitole, activitatea, alCui, vorbe, ap, setari, peCanale, avatarAgent };
+    return { acasa, paginaAgentului, rama, areCapitole, activitatea, alCui, vorbe, ap, setari, peCanale, avatarAgent, sprePanou };
   };
 }(typeof self !== 'undefined' ? self : this));

@@ -19,6 +19,7 @@ const inlocuiri = require('./inlocuiri');
 const setari = require('./setari');
 const { citesteRoluri } = require('./harta');
 const agentul = require('./agentul');
+const memoriaAgentului = require('./memoria-agentului');
 const { nivelul } = require('./nivel');
 const { omulDeAici } = require('./om');
 const { ID, cale, dateLoc, citesteYaml, felulLocului, locPersonal } = require('./structura');
@@ -293,6 +294,15 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
   // --- Rolurile: cele pornite, apoi cele pregătite ---
   let roluri = [];
   try { roluri = citesteRoluri(loc); } catch (e) { erori.push({ cale: 'roluri', mesaj: `fișele rolurilor nu se pot citi (${e.message})` }); }
+  // 1.12 (memoria agenților, §9): ce e la fel pentru toți agenții locului (mișcările somnului, starea lui, copia), o dată
+  let stareMemorie = null;
+  const memoria = (r) => {
+    if (doarModel || r.faraAgent) return null;
+    try {
+      if (!stareMemorie) stareMemorie = memoriaAgentului.stareaLocului(loc, { acum, rulari: toateRularile });
+      return memoriaAgentului.rezumat(loc, r.dir, { treapta: r.treapta, personal: personal ? loc : null, stare: stareMemorie, acum });
+    } catch (e) { erori.push({ cale: cale.dirRol(r.dir), mesaj: `memoria agentului nu se poate citi (${e.message})` }); return null; }
+  };
   for (const r of [...roluri.filter((x) => !x.pregatit), ...roluri.filter((x) => x.pregatit)]) {
     const d = antet.citeste(loc, cale.fisa(r.dir)).date;
     pune('rol', r.dir, r.faraAgent ? r.functie || r.nume : r.nume, org, {
@@ -315,6 +325,9 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
         onboardingPasi: personal && r.dir === 'personal-asistent' ? agentul.mersulOnboardingului(loc) : null,
         caiet: agentul.caietul(loc, r.dir, { an: acum.getFullYear() }),
         cost: doarModel ? null : agentul.costul(r.dir, { rulari: toateRularile, apasari, acum }),
+        // 1.12: rezumatul memoriei agentului (numerele pe părți, treapta și marginile ei, ultimul somn, copia); memoria
+        // întreagă se citește la cerere (`GET /server/memorie`). Null la un rol fără agent și într-o propunere de model.
+        memorie: memoria(r),
       },
     });
   }
@@ -722,6 +735,18 @@ function procesLa(loc, id, la) {
   return { contract: VERSIUNE, ...require('./propuneri').procesLa(loc, id, la) };
 }
 
+// 1.12 (memoria agenților, §9): memoria întreagă a agentului unui rol, la cerere, când omul deschide pagina memoriei;
+// cu `istoric`, doar istoricul caietului, cu căutarea în el. Doar citire. Un rol fără agent sau necunoscut: `inexistent`.
+const CAUTA_MAX = 200;
+function memoriaRolului(loc, rol, { istoric = false, cauta = '', acum = new Date() } = {}) {
+  const r = ID.test(String(rol || '')) ? citesteRoluri(loc).find((x) => x.dir === rol) : null;
+  if (!r || r.faraAgent) throw Object.assign(new Error(`Rolul „${rol}” nu are agent în acest loc.`), { cod: 'inexistent', camp: 'rol' });
+  if (String(cauta).length > CAUTA_MAX) throw Object.assign(new Error(`„cauta” are cel mult ${CAUTA_MAX} de caractere.`), { cod: 'validare', camp: 'cauta' });
+  const personal = felulLocului(loc) === 'personal' ? loc : null;
+  if (istoric) return { contract: VERSIUNE, rol: r.dir, istoric: memoriaAgentului.istoricul(loc, r.dir, { cauta, personal }) };
+  return { contract: VERSIUNE, rol: r.dir, ...memoriaAgentului.memoria(loc, r.dir, { treapta: r.treapta, personal, acum }) };
+}
+
 // Lista operațiilor, pentru o interfață sau pentru om: numele, un rând de descriere și câmpurile intrării.
 const operatii = () => Object.entries(forma.OPERATII).map(([nume, o]) => ({ nume, descriere: o.descriere, cere: Object.keys(o.cere), poate: Object.keys(o.poate) }));
 
@@ -746,4 +771,4 @@ function cine(loc, json = {}) {
   return { A: { ...A, client: sir(client) || (process.env.CLAUDECODE ? 'claude' : 'chat'), sesiune: sir(sesiune), rol: sir(rol) }, intrare };
 }
 
-module.exports = { VERSIUNE, ZILE_INCHISE, instantaneu, executa, operatii, cine, eroarea, activitateaMea, eAdmin, construieste, omul, omulInstantaneului, membrii, propunerile, procesLa };
+module.exports = { VERSIUNE, ZILE_INCHISE, instantaneu, executa, operatii, cine, eroarea, activitateaMea, eAdmin, construieste, omul, omulInstantaneului, membrii, propunerile, procesLa, memoriaRolului };

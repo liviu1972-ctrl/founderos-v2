@@ -14,17 +14,30 @@
   // app.js la pornire: `index.html` rămâne același în founderOS și în Zona de lucru (testul pieselor comune al Zonei).
   // 2.8.0: panoul de onboarding („Ce a învățat <asistentul> despre tine”, `#/despre-tine`), tot doar al aplicației:
   // logica lui (`panou.js`), vederea (`despre-tine.js`) și stilul (`despre-tine.css`), încărcate la fel.
+  // 2.11.0: memoria agentului (contractul 1.12; memoria-agentilor.md §9): logica (`memoria-logica.js`), vederea
+  // (`memoria.js`) și stilul (`memoria.css`), la fel: pagina memoriei, a oricărui agent, și rândul „Ce știe”.
   let PO = null;
   let PT = null;
+  let PM = null;
   const personal = () => !!(PO && stare.inst && stare.inst.loc.fel === 'personal');
   const incarcaScript = (src) => new Promise((gata) => { const s = document.createElement('script'); s.src = src; s.onload = gata; s.onerror = gata; document.head.appendChild(s); });
   const incarcaStil = (href) => new Promise((gata) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; l.onload = gata; l.onerror = gata; document.head.appendChild(l); });
-  const pieseleAplicatiei = () => Promise.all([incarcaScript('la-cerere.js'), incarcaScript('panou.js'), incarcaStil('despre-tine.css')])
-    .then(() => incarcaScript('despre-tine.js')).then(() => incarcaScript('omul.js'))
+  const pieseleAplicatiei = () => Promise.all([incarcaScript('la-cerere.js'), incarcaScript('panou.js'), incarcaScript('memoria-logica.js'), incarcaStil('despre-tine.css'), incarcaStil('memoria.css')])
+    .then(() => Promise.all([incarcaScript('despre-tine.js'), incarcaScript('memoria.js')])).then(() => incarcaScript('omul.js'))
     .then(() => {
       if (window.PanouDespreTine && window.LogicaPanou) PT = window.PanouDespreTine(P, { randeaza: () => randeaza(), omul: () => PO });
-      if (window.PaginaOmului && window.LaCerere) PO = window.PaginaOmului(P, { randeaza: () => randeaza(), panou: () => PT });
+      if (window.PaginaMemoriei && window.LogicaMemoriei && window.LaCerere) {
+        PM = window.PaginaMemoriei(P, { randeaza: () => randeaza(), avatar: (r) => (PO && personal() ? PO.avatarAgent(r.campuri.personaj || r.titlu) : avatar(`rol:${r.id}`)), sprePanou: () => (PO && personal() ? PO.sprePanou('dt-mic') : null) });
+      }
+      if (window.PaginaOmului && window.LaCerere) PO = window.PaginaOmului(P, { randeaza: () => randeaza(), panou: () => PT, memoria: () => PM });
     });
+  // Pagina memoriei unui agent al organizației (§13: aceeași la orice agent). Organizația n-are încă pagina agentului
+  // (F9), deci drumul înapoi duce la pagina rolului.
+  function memoriaAgentului(id) {
+    const r = stare.idx.element(`rol:${id}`);
+    if (!r || !PM) return [inapoi('#/roluri', 'Rolurile'), h('h1', { text: 'Agentul nu e aici' })];
+    return PM.pagina(r, { inapoi: { href: `#/rol/${id}`, text: L.numeRol(r) } });
+  }
   const panoul = (p) => personal() && PT && p[0] === 'despre-tine';
   const IESIRI = {
     lamurire: ['O lămurire', 'Un răspuns scris, și observația se închide.'],
@@ -1208,6 +1221,8 @@
       h('div', { clasa: 'oameni-rol' }, L.titulariRolului(r).length ? L.titulariRolului(r).map((x) => h('span', { clasa: 'persoana' }, avatar(`om:${x}`), h('span', {}, h('small', { text: 'Titular' }), h('b', { text: L.numeActor(idx, `om:${x}`) })))) : h('span', { clasa: 'persoana', text: 'Fără titular' }),
         c.areAgent ? h('span', { clasa: 'persoana' }, avatar(`rol:${id}`), h('span', {}, h('small', { text: 'Agentul rolului' }), h('b', { text: c.personaj || r.titlu }))) : h('span', { clasa: 'persoana mic', text: L.titulariRolului(r).length ? 'fără agent: rolul e doar al oamenilor lui' : 'fără agent și fără titular: activitățile lui n-are cine să le facă' })),
       h('p', { clasa: 'mic', text: `Rolul e ${L.deUndeRol(r)}.${c.areAgent ? ` Agentul e al rolului, nu al unui om: același pentru ${L.titulariRolului(r).length > 1 ? 'toți titularii' : 'oricine ocupă rolul'}, și rămâne când pleacă un om.` : ''}` }),
+      // 2.11.0: memoria agentului rolului, pe pagina ei (contractul 1.12)
+      c.areAgent && c.memorie && PM ? h('p', {}, h('a', { clasa: 'deschide', href: `#/agent/${id}/memorie` }, `Ce știe ${c.personaj || r.titlu}: ${window.LogicaMemoriei.rezumatCeStie(c.memorie, azi(), c.pachet)}`, ic('chevron-right'))) : null,
       c.areAgent ? [h('h2', { text: `Mandatul lui ${c.personaj || r.titlu}` }), h('dl', { clasa: 'io' },
         h('dt', { text: 'Face singur' }), h('dd', { text: c.mandat.faceSingur.join(', ') || '—' }),
         c.mandat.intreabaOmul.length ? [h('dt', { text: 'Doar cu acordul omului' }), h('dd', { text: c.mandat.intreabaOmul.join(', ') })] : null,
@@ -1360,7 +1375,7 @@
     const q = P.cautarea.text;
     const pePersonal = personal();
     // pe locul personal, capitolele organizației apar doar când omul are ceva în ele (§13)
-    if (pePersonal && !PO.areCapitole() && CAPITOL[p[0]] && !['task'].includes(p[0])) p.length = 0;
+    if (pePersonal && !PO.areCapitole() && CAPITOL[p[0]] && !['task', 'agent'].includes(p[0])) p.length = 0;
     if (!pePersonal) P.meniul(q ? null : CAPITOL[p[0]] || 'acasa');
     let continut;
     deUrmarit = null;
@@ -1368,7 +1383,7 @@
       if (q) continut = cautare(q);
       else if (panoul(p)) continut = PT.pagina();
       else if (pePersonal && (!p[0] || ['placa', 'agent', 'instalare'].includes(p[0]))) {
-        continut = p[0] === 'agent' ? PO.paginaAgentului(p[1]) : PO.acasa(p[0] === 'instalare' ? 'instalare' : p[1] || null);
+        continut = p[0] === 'agent' ? PO.paginaAgentului(p[1], p[2]) : PO.acasa(p[0] === 'instalare' ? 'instalare' : p[1] || null);
       } else {
         switch (p[0]) {
           case 'operational': continut = operational(); break;
@@ -1383,6 +1398,7 @@
           case 'inchide': continut = inchide(p[1]); break;
           case 'roluri': continut = roluri(); break;
           case 'rol': continut = rol(p[1]); break;
+          case 'agent': continut = p[2] === 'memorie' ? memoriaAgentului(p[1]) : rol(p[1]); break;
           case 'jurnal': continut = jurnal(); break;
           case 'observatie': continut = observatie(p[1]); break;
           default: continut = acasa();
@@ -1412,7 +1428,7 @@
   }
 
   // Capitolul din meniu al fiecărei pagini (o pagină dinăuntru ține de capitolul ei).
-  const CAPITOL = { operational: 'operational', proces: 'operational', schema: 'operational', activitate: 'operational', crestere: 'crestere', proiect: 'crestere', 'proiect-nou': 'crestere', livrabil: 'crestere', inchide: 'crestere', roluri: 'roluri', rol: 'roluri', jurnal: 'jurnal', observatie: 'jurnal' };
+  const CAPITOL = { operational: 'operational', proces: 'operational', schema: 'operational', activitate: 'operational', crestere: 'crestere', proiect: 'crestere', 'proiect-nou': 'crestere', livrabil: 'crestere', inchide: 'crestere', roluri: 'roluri', rol: 'roluri', agent: 'roluri', jurnal: 'jurnal', observatie: 'jurnal' };
 
   window.addEventListener('hashchange', () => {
     stare.ciorna = false; anunta(null); randeaza(); window.scrollTo(0, 0);

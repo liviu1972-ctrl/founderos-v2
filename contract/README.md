@@ -1,4 +1,4 @@
-# Contractul founderOS pentru interfețe (versiunea 1.11)
+# Contractul founderOS pentru interfețe (versiunea 1.12)
 
 Forma datelor dintre program și orice interfață, vizuală sau nu (specificația, §13). O interfață e o variantă de afișare și de interacțiune peste acest contract: citește un instantaneu al locului și scrie doar prin lista de operații. Datele stau în fișierele locului, nu în interfață.
 
@@ -237,6 +237,15 @@ Trei alegeri ale omului, aceleași în toate interfețele de pe calculator (inte
 - **Ce citește o interfață:** în instantaneul locului personal, `operatiiPregatite` (`OperatiePregatita[]`): conectorul, id-ul, amprenta, blocul de prezentare (`prezentare`, de arătat întocmai, ca text simplu: e exact ce pleacă), când a fost pregătită și când expiră. În orice alt loc, `null`. O listă care nu se poate citi (un conector oprit) e goală, nu o eroare.
 - **Ce scrie:** `operatie.executa` (`conector`, `id`, `amprenta`) și `operatie.anuleaza` (`conector`, `id`). Răspunsul are `element: null` și operația la `operatie` (`OperatieFacuta`: starea și `deja`). Doar în locul personal și doar omul de la calculator (`de` lipsă sau `om:<el>`): altfel `interzis`. O amprentă care nu mai e a operației (blocul s-a schimbat după ce a fost arătat), o operație anulată sau expirată: `conflict`, nimic trimis. A doua executare nu repetă nimic: `deja: true`.
 - **De unde vin:** din funcțiile conectorului, `server/operatii-pregatite.js` (`lista`, `executa`, `anuleaza`), chemate de program fără model (`nucleu/operatii-pregatite.js`). De aceea un text străin citit de agent nu poate schimba ce pleacă.
+
+## Memoria agentului (1.12)
+
+**1.12 (24 nov.; memoria-agentilor.md §9; §13, pagina agentului), doar adăugiri.** Omul vede ce știe un agent; nu scrie nimic în memoria lui.
+
+- **La rol, în instantaneu,** `memorie` (`MemorieRezumat`), sau null la un rol fără agent și într-o propunere de model: treapta și marginile ei (din `nucleu/trepte.js`, nescrise de mână nicăieri altundeva), câte note pe de rost, câte teme și câte note în ele, câte note ale zilei așteaptă somnul, câte în istoric, ce știe despre om (profilul, în locul personal) sau despre organizație (`organizatia.md`), câte cărți (câte vechi), câte semne, câte lucruri „de reverificat”, ultimul somn al locului (`ultima`, `noptiFara`; și o rulare „nimic nou” e somn făcut), ce a adus ultima noapte agentului și dacă locul are copie la distanță (`copie`: aceeași verificare ca la pornirea sesiunii; null fără Git). Doar numere și zile: instantaneul nu crește cu memoria.
+- **Memoria întreagă, la cerere:** `GET /server/memorie?rol=<id>` → `MemorieAgent`: nopțile cu mișcări (cel mult 10, cele mai noi întâi), notele pe de rost, temele, „Despre tine” sau „Despre organizație”, cărțile cu puterea lor (`obliga`, `sfatuieste`, `descrie`, din antet), semnele și ce nu privește locul. O notă (`NotaMemorie`) are textul, proveniența, întăririle, ziua aflării și a ultimei întăriri, partea în care stă, de unde vine (titlul și ziua discuției, citite din capul fișierului conversației; fără fișier, ziua și atât; vorbele omului, unde somnul le-a găsit), drumul ei din notele somnului (`memorie/somn/<data>.md`), gata scris, și ce a înlocuit. Un pas pe care programul nu-l ține nu apare. Numele notei (`n-…`) e doar pentru verificare.
+- **Istoricul, la cerere:** `GET /server/memorie?rol=<id>&istoric=1&cauta=<cuvinte>` → `IstoricMemorieAgent`: notele ieșite din față, cele ieșite mai de curând întâi, cel mult 200, cu căutarea din v1 (fără diacritice; toate cuvintele, cel mult 8, trebuie să fie în notă).
+- Un rol necunoscut sau fără agent: `inexistent`; o căutare mai lungă de 200 de caractere: `validare`. Exemplele au și `memorie` și `istoricMemorie`.
 
 ## Ce nu fixează contractul
 

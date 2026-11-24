@@ -174,15 +174,16 @@ Fișa rolului spune treapta: `memorie: mica | medie | mare`. Fără rând, e „
 
 ## 9. Cum se vede în aplicație
 
-Memoria stă în rândul „Ce știe” al paginii agentului, aceeași la orice agent. Pe prima pagină nu apare nimic nou.
+Memoria se deschide din rândul „Ce știe” al paginii agentului și are pagina ei, aceeași la orice agent. Pe prima pagină nu apare nimic nou.
 
-- Rezumatul rândului: câte pe de rost, câte teme, câte cărți, ce a adus ultimul somn. Lângă numele agentului, treapta.
-- Desfăcut, șase rânduri închise, mereu în aceeași ordine: „Învățat de curând” (pe nopți), „Pe de rost”, „Temele caietului”, „Despre tine” (la un rol, „Despre organizație”), „Cărțile și semnele”, „Istoricul” (cu căutare).
-- O notă e un rând: textul, apoi trei semne cu explicație la hover (proveniența, de câte ori a fost întărită, data). La apăsare se desface pe loc: din ce discuție vine, cu vorbele omului, drumul ei între părțile caietului și ce a înlocuit.
-- Sortarea: cele mai folosite, cele mai noi, după proveniență. Un filtru: „doar deduse”.
+- „Ce știe” rămâne scurt: rezumatul (câte pe de rost, câte teme, câte cărți), ce a reținut ultima noapte și „Vezi tot ce știe <agentul>”. Lângă numele agentului, treapta.
+- Pagina memoriei, cu drum înapoi la agent: șase rânduri închise, mereu în aceeași ordine: „Învățat de curând” (pe nopți), „Pe de rost”, „Temele caietului”, „Despre tine” (la un rol, „Despre organizație”), „Cărțile și semnele”, „Istoricul” (cu căutare). Toate șase se văd la deschidere, și pe laptop, și lângă chat.
+- O notă e un rând: textul, apoi trei semne cu explicație la hover (proveniența, de câte ori a fost întărită, data). La apăsare se desface pe loc: din ce discuție vine, cu vorbele omului, drumul ei între părțile caietului și ce a înlocuit. Numele notei apare doar la „Pentru verificare”.
+- Sortarea: cele mai întărite, cele mai noi, după proveniență. Programul nu numără de câte ori folosește agentul o notă. Un filtru: „doar deduse”.
+- Stările: un agent nou are rândurile goale, fiecare spunând ce va fi acolo; somnul sărit se arată de la două nopți; „memoria stă doar pe acest calculator” e un rând liniștit, în „Ce știe” și sub cele șase rânduri.
 - **Pagina nu editează note.** „Nu e așa” deschide discuția cu agentul, cu nota citată; îndreptarea o spune omul și merge pe drumul oricărei îndreptări.
 
-Pagina se construiește după machetă, aleasă de Liviu.
+Pagina e construită după varianta B, aleasă de Liviu pe 24 nov. (`lucru/machete/f-memoria-agentului-b.html`).
 
 ## 10. Copia memoriei
 

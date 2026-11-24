@@ -26,8 +26,12 @@
 // operațiile conectorilor proprii ai omului care așteaptă acordul lui, fiecare cu blocul de prezentare și amprenta
 // (`OPERATIE_PREGATITA`); în celelalte locuri, null. Operațiile `operatie.executa` (o singură dată, legată de bloc prin
 // amprentă) și `operatie.anuleaza`, care nu întorc un element, ci operația (`faraElement`).
-// Adăugirile de nivel 2 din lista §13 vin în contractul următor (1.12; până pe 21 nov. se numea 1.11).
-const VERSIUNE = '1.11';
+// 1.12 (24 nov., memoria agenților, memoria-agentilor.md §9): la rol, `memorie`, rezumatul memoriei agentului (numerele
+// pe părți, treapta și marginile ei, ultimul somn și starea lui, copia), sau null la un rol fără agent; o citire nouă a
+// serverului, `GET /server/memorie?rol=<id>`, memoria întreagă, la cerere (`MEMORIE`), și, cu `istoric=1&cauta=…`,
+// istoricul caietului (`ISTORIC_MEMORIE`). Pagina nu scrie nimic în memorie.
+// Adăugirile de nivel 2 din lista §13 vin în contractul următor (1.13; până pe 21 nov. se numea 1.11, până pe 24 nov. 1.12).
+const VERSIUNE = '1.12';
 const APLICATII_OM = ['founderos', 'zona-de-lucru'];
 // O interfață făcută pentru 1.x merge pe orice 1.y cu y ≥ x: o zecimală e o adăugire (README, „Schimbarea
 // contractului”). Altă cifră mare, sau o zecimală mai mare decât a programului, o oprește.
@@ -77,6 +81,13 @@ const STARI_PAS_MINIM = ['gata', 'acum', 'nu'];
 const STARI_UNEALTA = ['merge', 'nu-merge', 'nelegat'];
 const FELURI_GRUP = ['scrii-des', 'citesti', 'tacut'];
 
+// 1.12: memoria agentului. Treapta (memoria-agentilor.md §8); proveniența unei note (§4: spus de om, verificat în sursă,
+// dedus de model); partea în care stă nota acum; felul unei mișcări din drumul ei (din notele somnului, §6).
+const T_MEMORIE = ['mica', 'medie', 'mare'];
+const PROVENIENTE_NOTA = ['om', 'sursa', 'dedus'];
+const PARTI_MEMORIE = ['pe-de-rost', 'tema', 'preferinta', 'profil', 'istoric', 'necunoscut'];
+const MISCARI_NOTA = ['adaugat', 'intarit', 'inlocuit', 'inlocuita', 'urcat', 'coborat', 'retras', 'contopit', 'contopita'];
+
 // 1.2: rezultatele unei rulări autonome (`memorie/rulari/`)
 const REZULTATE_RULARE = ['reusita', 'esuata', 'sarita', 'blocata', 'asteapta', 'recuperata'];
 
@@ -119,6 +130,34 @@ const PARTI = {
   rezultatAutomat: { la: 's', rezultat: [...REZULTATE_RULARE, null], rezumat: 's?', text: 's?', agenda: { l: 'intalnire' }, task: 'k?', propuse: { l: 'propus' } },
   propus: { titlu: 's', nota: 's?', ziLucru: 's?', durataMin: 'n?', creare: 's', pastrat: 'k?' },
   intalnire: { ora: 's', titlu: 's' },
+  // 1.12: memoria agentului. Rezumatul, la rol, în instantaneu; restul, în răspunsul lui `GET /server/memorie`.
+  memorieRezumat: {
+    treapta: T_MEMORIE, margini: { o: 'marginiMemorie' }, peDeRost: 'n', teme: 'n', noteInTeme: 'n', noteleZilei: 'n', istoric: 'n',
+    despre: { o: 'despreRezumat' }, carti: 'n', cartiVechi: 'n', semne: 'n', deReverificat: 'n', somn: { o: 'somnRezumat' }, copie: 'b?',
+  },
+  marginiMemorie: { peDeRost: 'n', teme: 'n' },
+  despreRezumat: { fel: ['profil', 'organizatie'], peScurt: 'b', preferinte: 'n', aflat: 'n', randuri: 'n' },
+  somnRezumat: { ultima: 's?', noptiFara: 'n?', ultimaNoapte: { o: 'noapteAdusa', nul: true } },
+  noapteAdusa: { data: 's', noi: 'n', schimbari: 'n' },
+  notaMemorie: {
+    nume: 's?', text: 's', data: 's', sursa: 's', provenienta: [...PROVENIENTE_NOTA, null], intariri: 'n', ultima: 's', panaLa: 's?', carti: '[s]', deReverificat: 'b', dinCitit: 'b',
+    parte: PARTI_MEMORIE, tema: 's?', deUnde: { o: 'deUndeNota' }, drum: { l: 'pasDrum' }, inlocuieste: { l: 'notaVeche' }, iesita: { o: 'iesitaNota', nul: true },
+  },
+  deUndeNota: { discutia: { o: 'discutiaNota', nul: true }, vorbe: 's?' },
+  discutiaNota: { titlu: 's?', zi: 's?', om: 's?' },
+  pasDrum: { la: 's', fel: MISCARI_NOTA, text: 's' },
+  notaVeche: { nume: 's', text: 's', provenienta: [...PROVENIENTE_NOTA, null], data: 's?' },
+  iesitaNota: { fel: [...MISCARI_NOTA, null], la: 's?', inlocuitaDe: 's?' },
+  noapte: { data: 's', miscari: { l: 'miscareNoapte' } },
+  miscareNoapte: { fel: '[s]', nota: { o: 'notaMemorie' } },
+  temaMemorie: { tema: 's', note: { l: 'notaMemorie' } },
+  despreMemorie: { fel: ['profil', 'organizatie'], peScurt: 's?', preferinte: { l: 'notaMemorie' }, faraForma: { l: 'faraForma' }, aflat: { l: 'notaMemorie' }, randuri: { l: 'randOrganizatie' } },
+  faraForma: { titlu: 's?', text: 's' },
+  randOrganizatie: { text: 's', data: 's?', sectiune: 's?' },
+  carteMemorie: { carte: 's', titlu: 's', putere: ['obliga', 'sfatuieste', 'descrie'], dinPachet: 'b?', seVerifica: 's', verificatLa: 's?', formaDin: 's?', veche: 'b', deReverificat: 'n' },
+  semnMemorie: { carte: 's', titluCarte: 's', loc: 's', text: 's', intariri: 'n', ultima: 's?', deReverificat: 'b' },
+  nuNePriveste: { carte: 's', titluCarte: 's', loc: 's?', text: 's' },
+  istoricMemorie: { total: 'n', gasite: 'n', note: { l: 'notaMemorie' }, cauta: 's' },
   // 1.8: un pas din verificarea instalării (§22)
   pasInstalare: { id: 's', titlu: 's', stare: ['facut', 'de_facut'], cum: 's?', optional: 'b', urma: 's?' },
   // 1.9: panoul de onboarding (`GET /server/profil`), zonele și bucățile lor
@@ -251,8 +290,17 @@ const CAMPURI = {
   rol: {
     personaj: 's?', gen: ['feminin', 'masculin', null], imagine: 's?', functie: 's?', seOcupaDe: 's?', titular: 's?', titulari: '[s]', pachet: 's?', areAgent: 'b', mandat: { o: 'mandat' }, text: 's',
     unelte: '[s]', onboarding: ['de-facut', 'incheiat', null], onboardingPasi: { l: 'pasOnboarding', nul: true }, caiet: { o: 'caiet' }, cost: { o: 'cost', nul: true },
+    // 1.12: rezumatul memoriei agentului; null la un rol fără agent și într-o propunere de model
+    memorie: { o: 'memorieRezumat', nul: true },
   },
 };
+
+// 1.12: memoria întreagă a agentului unui rol, `GET /server/memorie?rol=<id>`, și istoricul caietului, cu `istoric=1`
+const MEMORIE = {
+  contract: 's', rol: 's', rezumat: { o: 'memorieRezumat' }, nopti: { l: 'noapte' }, peDeRost: { l: 'notaMemorie' }, teme: { l: 'temaMemorie' },
+  despre: { o: 'despreMemorie' }, carti: { l: 'carteMemorie' }, semne: { l: 'semnMemorie' }, nuNePrivesc: { l: 'nuNePriveste' },
+};
+const ISTORIC_MEMORIE = { contract: 's', rol: 's', istoric: { o: 'istoricMemorie' } };
 
 // ---------- Operațiile ----------
 
@@ -483,6 +531,20 @@ function verificaAfisare(r, unde = 'afisare') {
   return P;
 }
 
+// 1.12: răspunsul lui `GET /server/memorie?rol=<id>` (memoria întreagă) și al lui `…&istoric=1` (istoricul)
+function verificaMemorie(r, unde = 'memorie') {
+  const P = [];
+  unObiect(r, MEMORIE, unde, true, P);
+  if (!P.length && r.contract !== VERSIUNE) P.push(`${unde}.contract: „${r.contract}” nu e „${VERSIUNE}”`);
+  return P;
+}
+function verificaIstoricMemorie(r, unde = 'istoricMemorie') {
+  const P = [];
+  unObiect(r, ISTORIC_MEMORIE, unde, true, P);
+  if (!P.length && r.contract !== VERSIUNE) P.push(`${unde}.contract: „${r.contract}” nu e „${VERSIUNE}”`);
+  return P;
+}
+
 function verificaEroare(r, unde = 'eroare') {
   const P = [];
   unObiect(r, { eroare: 'o' }, unde, true, P);
@@ -541,8 +603,13 @@ function verificaIntrare(nume, intrare) {
 // Fișierul de exemple: un instantaneu complet, fiecare operație cu intrarea și răspunsul ei, câte o eroare pe cod.
 function verificaExemple(ex) {
   const P = [];
-  unObiect(ex, { contract: [VERSIUNE], instantaneu: 'o', operatii: 'o', erori: 'o', propuneri: 'o', procesLa: 'o', panou: 'o', afisare: 'o', operatiiPregatite: '[o]' }, 'exemple', true, P);
+  unObiect(ex, { contract: [VERSIUNE], instantaneu: 'o', operatii: 'o', erori: 'o', propuneri: 'o', procesLa: 'o', panou: 'o', afisare: 'o', operatiiPregatite: '[o]', memorie: 'o', istoricMemorie: 'o' }, 'exemple', true, P);
   if (P.length) return P;
+  // 1.12: memoria unui agent, cu cel puțin o notă cu drum și o noapte
+  P.push(...verificaMemorie(ex.memorie, 'exemple.memorie'));
+  P.push(...verificaIstoricMemorie(ex.istoricMemorie, 'exemple.istoricMemorie'));
+  if (!P.length && !ex.memorie.nopti.length) P.push('exemple.memorie: nicio noapte');
+  if (!P.length && !ex.memorie.peDeRost.some((n) => n.drum.length)) P.push('exemple.memorie: nicio notă pe de rost cu drum');
   // 1.11: lista dintr-un loc personal (instantaneul din exemple e al unei organizații, deci null acolo)
   ex.operatiiPregatite.forEach((x, i) => unObiect(x, OPERATIE_PREGATITA, `exemple.operatiiPregatite[${i}]`, true, P));
   if (!ex.operatiiPregatite.length) P.push('exemple.operatiiPregatite: nicio operație');
@@ -578,6 +645,7 @@ module.exports = {
   PANOU, verificaPanou, STARI_AFIRMATIE, STARI_PAS_MINIM, STARI_UNEALTA, FELURI_GRUP,
   AFISARE, ALEGERI_AFISARE, verificaAfisare,
   OPERATIE_PREGATITA, OPERATIE_FACUTA,
+  MEMORIE, ISTORIC_MEMORIE, verificaMemorie, verificaIstoricMemorie, T_MEMORIE, PROVENIENTE_NOTA, PARTI_MEMORIE, MISCARI_NOTA,
 };
 
 if (require.main === module) {

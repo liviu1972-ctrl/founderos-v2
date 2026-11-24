@@ -1,7 +1,7 @@
 {
-  "contract": "1.11",
+  "contract": "1.12",
   "instantaneu": {
-    "contract": "1.11",
+    "contract": "1.12",
     "la": "2026-11-21T16:31:11Z",
     "loc": {
       "id": "yobi",
@@ -1635,7 +1635,8 @@
               "numar": 0,
               "cost": null
             }
-          }
+          },
+          "memorie": null
         }
       },
       {
@@ -1694,6 +1695,39 @@
               "numar": 0,
               "cost": null
             }
+          },
+          "memorie": {
+            "treapta": "medie",
+            "margini": {
+              "peDeRost": 20,
+              "teme": 12
+            },
+            "peDeRost": 4,
+            "teme": 2,
+            "noteInTeme": 5,
+            "noteleZilei": 1,
+            "istoric": 2,
+            "despre": {
+              "fel": "organizatie",
+              "peScurt": false,
+              "preferinte": 0,
+              "aflat": 0,
+              "randuri": 3
+            },
+            "carti": 1,
+            "cartiVechi": 0,
+            "semne": 2,
+            "deReverificat": 0,
+            "somn": {
+              "ultima": "2026-11-12",
+              "noptiFara": 0,
+              "ultimaNoapte": {
+                "data": "2026-11-12",
+                "noi": 1,
+                "schimbari": 1
+              }
+            },
+            "copie": true
           }
         }
       }
@@ -4351,7 +4385,7 @@
     }
   },
   "propuneri": {
-    "contract": "1.11",
+    "contract": "1.12",
     "propuneri": [
       {
         "id": "p-20261117-196023",
@@ -4641,7 +4675,7 @@
     ]
   },
   "procesLa": {
-    "contract": "1.11",
+    "contract": "1.12",
     "proces": "livrare",
     "la": "2026-09-01",
     "commit": "7c33bee",
@@ -4857,7 +4891,7 @@
     ]
   },
   "panou": {
-    "contract": "1.11",
+    "contract": "1.12",
     "asistent": {
       "personaj": "Ada"
     },
@@ -5564,7 +5598,7 @@
     }
   },
   "afisare": {
-    "contract": "1.11",
+    "contract": "1.12",
     "alese": {
       "tema": "noapte",
       "marime": "mare",
@@ -5656,5 +5690,414 @@
       "creata": "2026-11-21T08:00:09Z",
       "expira": "2026-11-22T08:00:00Z"
     }
-  ]
+  ],
+  "memorie": {
+    "contract": "1.12",
+    "rol": "personal-asistent",
+    "rezumat": {
+      "treapta": "medie",
+      "margini": {
+        "peDeRost": 20,
+        "teme": 12
+      },
+      "peDeRost": 3,
+      "teme": 1,
+      "noteInTeme": 2,
+      "noteleZilei": 0,
+      "istoric": 1,
+      "despre": {
+        "fel": "profil",
+        "peScurt": true,
+        "preferinte": 1,
+        "aflat": 1,
+        "randuri": 0
+      },
+      "carti": 0,
+      "cartiVechi": 0,
+      "semne": 0,
+      "deReverificat": 0,
+      "somn": {
+        "ultima": "2026-11-22",
+        "noptiFara": 0,
+        "ultimaNoapte": {
+          "data": "2026-11-22",
+          "noi": 0,
+          "schimbari": 2
+        }
+      },
+      "copie": null
+    },
+    "nopti": [
+      {
+        "data": "2026-11-22",
+        "miscari": [
+          {
+            "fel": [
+              "inlocuit"
+            ],
+            "nota": {
+              "nume": "n-pz0x",
+              "text": "Ședințele de luni cu tura de zi le pun la 9:30, nu la 10.",
+              "data": "2026-11-21",
+              "sursa": "discuția „Ședința de luni”",
+              "provenienta": "om",
+              "intariri": 1,
+              "ultima": "2026-11-21",
+              "panaLa": null,
+              "carti": [],
+              "deReverificat": false,
+              "dinCitit": false,
+              "parte": "pe-de-rost",
+              "tema": "calendar",
+              "deUnde": {
+                "discutia": {
+                  "titlu": "Ședința de luni",
+                  "zi": "2026-11-21",
+                  "om": "ilinca"
+                },
+                "vorbe": "de acum ședința de luni e la 9:30, nu mai e la 10"
+              },
+              "drum": [
+                {
+                  "la": "2026-11-22",
+                  "fel": "inlocuit",
+                  "text": "Pusă pe de rost, în locul celei vechi: te-ai răzgândit."
+                }
+              ],
+              "inlocuieste": [
+                {
+                  "nume": "n-a98b",
+                  "text": "Ședințele de luni cu tura de zi le pun la 10.",
+                  "provenienta": "om",
+                  "data": "2026-11-19"
+                }
+              ],
+              "iesita": null
+            }
+          },
+          {
+            "fel": [
+              "intarit",
+              "urcat"
+            ],
+            "nota": {
+              "nume": "n-ovxe",
+              "text": "Legătura cu WhatsApp poate rămâne „în pornire”; verific întâi starea, apoi trimit.",
+              "data": "2026-11-19",
+              "sursa": "răspunsul legăturii WhatsApp",
+              "provenienta": "sursa",
+              "intariri": 3,
+              "ultima": "2026-11-21",
+              "panaLa": null,
+              "carti": [],
+              "deReverificat": false,
+              "dinCitit": false,
+              "parte": "pe-de-rost",
+              "tema": "whatsapp",
+              "deUnde": {
+                "discutia": {
+                  "titlu": "Factura de la Antalis",
+                  "zi": "2026-11-19",
+                  "om": "ilinca"
+                },
+                "vorbe": null
+              },
+              "drum": [
+                {
+                  "la": "2026-11-20",
+                  "fel": "adaugat",
+                  "text": "Adăugată în tema „whatsapp”."
+                },
+                {
+                  "la": "2026-11-21",
+                  "fel": "intarit",
+                  "text": "Întărită, a 2-a oară: în discuția „Factura de curent”."
+                },
+                {
+                  "la": "2026-11-22",
+                  "fel": "intarit",
+                  "text": "Întărită, a 3-a oară: în discuția „Ședința de luni”."
+                },
+                {
+                  "la": "2026-11-22",
+                  "fel": "urcat",
+                  "text": "Urcată pe de rost: verificată, la a 3-a întărire."
+                }
+              ],
+              "inlocuieste": [],
+              "iesita": null
+            }
+          }
+        ]
+      }
+    ],
+    "peDeRost": [
+      {
+        "nume": "n-5iq2",
+        "text": "Facturile pentru Tipografia Delta le trimit la Mădălina, nu la Ilinca.",
+        "data": "2026-11-19",
+        "sursa": "discuția „Factura de la Antalis”",
+        "provenienta": "om",
+        "intariri": 2,
+        "ultima": "2026-11-20",
+        "panaLa": null,
+        "carti": [],
+        "deReverificat": false,
+        "dinCitit": false,
+        "parte": "pe-de-rost",
+        "tema": "facturi",
+        "deUnde": {
+          "discutia": {
+            "titlu": "Factura de la Antalis",
+            "zi": "2026-11-19",
+            "om": "ilinca"
+          },
+          "vorbe": "tot ce e factură pentru tipografie merge direct la ea"
+        },
+        "drum": [
+          {
+            "la": "2026-11-20",
+            "fel": "adaugat",
+            "text": "Pusă pe de rost: o îndreptare de la tine ține de la prima."
+          },
+          {
+            "la": "2026-11-21",
+            "fel": "intarit",
+            "text": "Întărită, a 2-a oară: în discuția „Factura de curent”."
+          }
+        ],
+        "inlocuieste": [],
+        "iesita": null
+      },
+      {
+        "nume": "n-pz0x",
+        "text": "Ședințele de luni cu tura de zi le pun la 9:30, nu la 10.",
+        "data": "2026-11-21",
+        "sursa": "discuția „Ședința de luni”",
+        "provenienta": "om",
+        "intariri": 1,
+        "ultima": "2026-11-21",
+        "panaLa": null,
+        "carti": [],
+        "deReverificat": false,
+        "dinCitit": false,
+        "parte": "pe-de-rost",
+        "tema": "calendar",
+        "deUnde": {
+          "discutia": {
+            "titlu": "Ședința de luni",
+            "zi": "2026-11-21",
+            "om": "ilinca"
+          },
+          "vorbe": "de acum ședința de luni e la 9:30, nu mai e la 10"
+        },
+        "drum": [
+          {
+            "la": "2026-11-22",
+            "fel": "inlocuit",
+            "text": "Pusă pe de rost, în locul celei vechi: te-ai răzgândit."
+          }
+        ],
+        "inlocuieste": [
+          {
+            "nume": "n-a98b",
+            "text": "Ședințele de luni cu tura de zi le pun la 10.",
+            "provenienta": "om",
+            "data": "2026-11-19"
+          }
+        ],
+        "iesita": null
+      }
+    ],
+    "teme": [
+      {
+        "tema": "email",
+        "note": [
+          {
+            "nume": "n-wcq3",
+            "text": "Lunea vin cele mai multe emailuri; rezumatul de luni iese mai lung.",
+            "data": "2026-11-19",
+            "sursa": "discuția „Factura de la Antalis”",
+            "provenienta": "dedus",
+            "intariri": 1,
+            "ultima": "2026-11-19",
+            "panaLa": null,
+            "carti": [],
+            "deReverificat": false,
+            "dinCitit": false,
+            "parte": "tema",
+            "tema": "email",
+            "deUnde": {
+              "discutia": {
+                "titlu": "Factura de la Antalis",
+                "zi": "2026-11-19",
+                "om": "ilinca"
+              },
+              "vorbe": null
+            },
+            "drum": [
+              {
+                "la": "2026-11-20",
+                "fel": "adaugat",
+                "text": "Adăugată în tema „email”."
+              }
+            ],
+            "inlocuieste": [],
+            "iesita": null
+          }
+        ]
+      }
+    ],
+    "despre": {
+      "fel": "profil",
+      "peScurt": "Ilinca Marin conduce Tipografia Delta; lucrează cu Mădălina (facturi) și cu Radu (tura de zi).",
+      "preferinte": [
+        {
+          "nume": "n-kzug",
+          "text": "Pe WhatsApp îi scriu Ilincăi scurt, fără formule.",
+          "data": "2026-11-19",
+          "sursa": "discuția „Factura de la Antalis”",
+          "provenienta": "om",
+          "intariri": 1,
+          "ultima": "2026-11-19",
+          "panaLa": null,
+          "carti": [],
+          "deReverificat": false,
+          "dinCitit": false,
+          "parte": "preferinta",
+          "tema": null,
+          "deUnde": {
+            "discutia": {
+              "titlu": "Factura de la Antalis",
+              "zi": "2026-11-19",
+              "om": "ilinca"
+            },
+            "vorbe": "pe whatsapp scrie-mi scurt, fără formule"
+          },
+          "drum": [
+            {
+              "la": "2026-11-20",
+              "fel": "adaugat",
+              "text": "Adăugată la preferințele tale."
+            }
+          ],
+          "inlocuieste": [],
+          "iesita": null
+        }
+      ],
+      "faraForma": [],
+      "aflat": [
+        {
+          "nume": "n-sxrf",
+          "text": "Radu e șeful turei de zi la tipografie.",
+          "data": "2026-11-19",
+          "sursa": "discuția „Factura de la Antalis”",
+          "provenienta": "dedus",
+          "intariri": 1,
+          "ultima": "2026-11-19",
+          "panaLa": null,
+          "carti": [],
+          "deReverificat": false,
+          "dinCitit": false,
+          "parte": "profil",
+          "tema": "oameni",
+          "deUnde": {
+            "discutia": {
+              "titlu": "Factura de la Antalis",
+              "zi": "2026-11-19",
+              "om": "ilinca"
+            },
+            "vorbe": null
+          },
+          "drum": [
+            {
+              "la": "2026-11-20",
+              "fel": "adaugat",
+              "text": "Adăugată în profil, la „Aflat în lucru”."
+            }
+          ],
+          "inlocuieste": [],
+          "iesita": null
+        }
+      ],
+      "randuri": []
+    },
+    "carti": [
+      {
+        "carte": "ghidul-calendarului",
+        "titlu": "Ghidul calendarului",
+        "putere": "descrie",
+        "dinPachet": null,
+        "seVerifica": "trimestrial",
+        "verificatLa": "2026-10-20",
+        "formaDin": null,
+        "veche": false,
+        "deReverificat": 0
+      }
+    ],
+    "semne": [
+      {
+        "carte": "ghidul-calendarului",
+        "titluCarte": "Ghidul calendarului",
+        "loc": "Invitațiile repetate",
+        "text": "ședința de luni cu tura de zi",
+        "intariri": 2,
+        "ultima": "2026-11-21",
+        "deReverificat": false
+      }
+    ],
+    "nuNePrivesc": []
+  },
+  "istoricMemorie": {
+    "contract": "1.12",
+    "rol": "personal-asistent",
+    "istoric": {
+      "total": 1,
+      "gasite": 1,
+      "note": [
+        {
+          "nume": "n-a98b",
+          "text": "Ședințele de luni cu tura de zi le pun la 10.",
+          "data": "2026-11-19",
+          "sursa": "discuția „Factura de la Antalis”",
+          "provenienta": "om",
+          "intariri": 1,
+          "ultima": "2026-11-19",
+          "panaLa": null,
+          "carti": [],
+          "deReverificat": false,
+          "dinCitit": false,
+          "parte": "istoric",
+          "tema": null,
+          "deUnde": {
+            "discutia": {
+              "titlu": "Factura de la Antalis",
+              "zi": "2026-11-19",
+              "om": "ilinca"
+            },
+            "vorbe": "ședința de luni cu tura de zi pune-o la 10"
+          },
+          "drum": [
+            {
+              "la": "2026-11-20",
+              "fel": "adaugat",
+              "text": "Pusă pe de rost: o îndreptare de la tine ține de la prima."
+            },
+            {
+              "la": "2026-11-22",
+              "fel": "inlocuita",
+              "text": "Înlocuită; a trecut în istoric."
+            }
+          ],
+          "inlocuieste": [],
+          "iesita": {
+            "fel": "inlocuita",
+            "la": "2026-11-22",
+            "inlocuitaDe": "n-pz0x"
+          }
+        }
+      ],
+      "cauta": "sedint"
+    }
+  }
 }

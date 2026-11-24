@@ -1,9 +1,9 @@
-// Contractul founderOS pentru interfețe, versiunea 1.11: forma datelor dintre program și orice interfață, vizuală sau nu.
+// Contractul founderOS pentru interfețe, versiunea 1.12: forma datelor dintre program și orice interfață, vizuală sau nu.
 // E sursa de adevăr. Regulile și operațiile, pe limba omului: README.md. Exemple complete: exemple.json.
 // Cheile sunt fără diacritice; textele de afișat vin gata scrise, în limba organizației (`loc.limba`).
 // Aceeași formă, ca date pe care programul le rulează fără compilator: verifica.js. Testul le ține la fel.
 
-export type VersiuneContract = '1.11';
+export type VersiuneContract = '1.12';
 /** ^[a-z0-9][a-z0-9-]{0,63}$: numele fișierului sau al folderului; stabil, nu depinde de titlu. */
 export type Id = string;
 /** ISO 8601, UTC: '2026-11-12T09:30:00Z'. */
@@ -406,6 +406,186 @@ export interface CampuriRol {
   onboardingPasi: PasOnboarding[] | null;         // 1.8: la asistentul din locul personal, pașii minimului din lista lui de confirmări; altfel null
   caiet: Caiet;                                   // 1.8: notele caietului agentului
   cost: CostAgent | null;                         // 1.8: costul lunii în curs; null doar într-o propunere de model
+  memorie: MemorieRezumat | null;                 // 1.12: rezumatul memoriei agentului; null la un rol fără agent și într-o propunere de model
+}
+
+// ---------- 1.12: memoria agentului (memoria-agentilor.md §9) ----------
+// La rol, doar rezumatul; memoria întreagă se citește la cerere, cu `GET /server/memorie?rol=<id>` (`MemorieAgent`), iar
+// istoricul caietului cu `GET /server/memorie?rol=<id>&istoric=1&cauta=<cuvinte>` (`IstoricMemorieAgent`). Doar citire:
+// interfața nu scrie nimic în memorie. Marginile vin din program (`nucleu/trepte.js`); zilele sunt AAAA-LL-ZZ.
+
+export type TreaptaMemorie = 'mica' | 'medie' | 'mare';
+/** Proveniența unei note (§4): spus de om, verificat în sursă, dedus de model. */
+export type ProvenientaNota = 'om' | 'sursa' | 'dedus';
+/** Unde stă nota acum: pe de rost, într-o temă, în preferințele omului, în profilul lui („Aflat în lucru”), în istoric;
+ *  `necunoscut`: o notă din notele somnului care nu mai e nicăieri în memorie. */
+export type ParteMemorie = 'pe-de-rost' | 'tema' | 'preferinta' | 'profil' | 'istoric' | 'necunoscut';
+/** O mișcare a notei, din notele somnului (`memorie/somn/<data>.md`). */
+export type MiscareNota = 'adaugat' | 'intarit' | 'inlocuit' | 'inlocuita' | 'urcat' | 'coborat' | 'retras' | 'contopit' | 'contopita';
+
+export interface MemorieRezumat {
+  treapta: TreaptaMemorie;                        // din fișă (`memorie:`), „medie” fără rând
+  margini: MarginiMemorie;                        // ale treptei
+  peDeRost: number;                               // note pe de rost
+  teme: number;                                   // teme cu note
+  noteInTeme: number;
+  noteleZilei: number;                            // rânduri în `caiet.md`, de așezat la noapte
+  istoric: number;                                // note în istoricul caietului
+  despre: DespreRezumat;
+  carti: number;
+  cartiVechi: number;                             // verificarea a trecut de termen
+  semne: number;
+  deReverificat: number;                          // note și semne „de reverificat”
+  somn: SomnRezumat;
+  copie: boolean | null;                          // locul are depozit la distanță; false: memoria stă doar pe acest calculator; null: fără Git
+}
+export interface MarginiMemorie {
+  peDeRost: number;
+  teme: number;
+}
+export interface DespreRezumat {
+  fel: 'profil' | 'organizatie';                  // în locul personal, profilul omului; într-o organizație, `organizatia.md`
+  peScurt: boolean;                               // profil: are extrasul
+  preferinte: number;                             // profil
+  aflat: number;                                  // profil: „Aflat în lucru”
+  randuri: number;                                // organizație
+}
+export interface SomnRezumat {
+  ultima: Zi | null;                              // ultima noapte în care somnul locului a mers (și „nimic nou” e somn făcut)
+  noptiFara: number | null;                       // nopți trecute de atunci fără somn; null: nu s-a făcut niciodată
+  ultimaNoapte: NoapteAdusa | null;               // ce a adus ultimul somn agentului
+}
+export interface NoapteAdusa {
+  data: Zi;
+  noi: number;
+  schimbari: number;
+}
+
+/** O notă, cum o arată pagina: textul, cele trei semne (proveniența, întăririle, ziua) și, desfăcută, de unde vine și
+ *  drumul ei. Numele (`n-…`) e doar pentru verificare. */
+export interface NotaMemorie {
+  nume: string | null;                            // null: o notă scrisă fără coadă
+  text: string;
+  data: Zi;                                       // ziua aflării
+  sursa: string;
+  provenienta: ProvenientaNota | null;
+  intariri: number;                               // din câte discuții a reieșit (1: o singură dată)
+  ultima: Zi;                                     // ultima întărire
+  panaLa: Zi | null;
+  carti: string[];                                // `<carte>#<titlu>`
+  deReverificat: boolean;
+  dinCitit: boolean;                              // scoasă din conținut citit (un email, un document)
+  parte: ParteMemorie;
+  tema: string | null;                            // tema caietului (la pe de rost, tema din care vine); la profil, fișierul
+  deUnde: DeUndeNota;
+  drum: PasDrum[];                                // noaptea și ce s-a întâmplat, pe limba omului
+  inlocuieste: NotaVeche[];
+  iesita: IesitaNota | null;                      // doar în istoric
+}
+export interface DeUndeNota {
+  discutia: DiscutiaNotei | null;                 // din capul conversației; fără fișier, ziua și atât
+  vorbe: string | null;                           // vorbele omului, unde somnul le-a găsit în mesajele lui
+}
+export interface DiscutiaNotei {
+  titlu: string | null;
+  zi: Zi | null;
+  om: Id | null;                                  // omul conversației, din antetul ei
+}
+export interface PasDrum {
+  la: Zi;                                         // ziua somnului (noaptea spre ea)
+  fel: MiscareNota;
+  text: string;                                   // gata de afișat
+}
+export interface NotaVeche {
+  nume: string;
+  text: string;
+  provenienta: ProvenientaNota | null;
+  data: Zi | null;
+}
+export interface IesitaNota {
+  fel: MiscareNota | null;
+  la: Zi | null;
+  inlocuitaDe: string | null;                     // numele notei care a luat-o locul
+}
+export interface NoapteMemorie {
+  data: Zi;
+  miscari: MiscareNoapte[];
+}
+export interface MiscareNoapte {
+  fel: MiscareNota[];                             // „înlocuit” și „urcat” pe același rând
+  nota: NotaMemorie;
+}
+export interface TemaMemorie {
+  tema: string;
+  note: NotaMemorie[];
+}
+export interface DespreMemorie {
+  fel: 'profil' | 'organizatie';
+  peScurt: string | null;                         // extrasul din profil
+  preferinte: NotaMemorie[];
+  faraForma: PreferintaFaraForma[];               // preferințe scrise fără forma notei, cum sunt
+  aflat: NotaMemorie[];                           // „Aflat în lucru” din profil
+  randuri: RandOrganizatie[];                     // `organizatia.md`
+}
+export interface PreferintaFaraForma {
+  titlu: string | null;
+  text: string;
+}
+export interface RandOrganizatie {
+  text: string;
+  data: Zi | null;                                // un rând fără dată se arată fără dată
+  sectiune: string | null;
+}
+export interface CarteMemorie {
+  carte: Id;
+  titlu: string;
+  putere: 'obliga' | 'sfatuieste' | 'descrie';
+  dinPachet: boolean | null;                      // null: rolul n-are pachet
+  seVerifica: string;                             // lunar, trimestrial, anual, niciodata
+  verificatLa: Zi | null;
+  formaDin: Zi | null;
+  veche: boolean;
+  deReverificat: number;                          // semne de reverificat pe ea
+}
+export interface SemnMemorie {
+  carte: Id;
+  titluCarte: string;
+  loc: string;                                    // titlul din carte
+  text: string;                                   // la ce îl folosește locul
+  intariri: number;
+  ultima: Zi | null;
+  deReverificat: boolean;
+}
+export interface NuNePriveste {
+  carte: Id;
+  titluCarte: string;
+  loc: string | null;
+  text: string;
+}
+export interface IstoricMemorie {
+  total: number;
+  gasite: number;
+  note: NotaMemorie[];                            // cel mult 200, ieșite mai de curând întâi
+  cauta: string;
+}
+
+export interface MemorieAgent {
+  contract: VersiuneContract;
+  rol: Id;
+  rezumat: MemorieRezumat;
+  nopti: NoapteMemorie[];                         // cele mai noi întâi (cel mult 10)
+  peDeRost: NotaMemorie[];
+  teme: TemaMemorie[];
+  despre: DespreMemorie;
+  carti: CarteMemorie[];
+  semne: SemnMemorie[];
+  nuNePrivesc: NuNePriveste[];
+}
+
+export interface IstoricMemorieAgent {
+  contract: VersiuneContract;
+  rol: Id;
+  istoric: IstoricMemorie;
 }
 
 /** 1.8: caietul agentului. Notele se numără și se datează doar unde au titluri cu dată (§19, 66); altfel `numar` e
@@ -943,6 +1123,8 @@ export interface Exemple {
   panou: Panou;                                   // 1.9: Ilinca Marin, cu profilul complet (date inventate)
   afisare: Afisare;                               // 1.10: cu tema și mărimea alese de om, rândurile lăsate programului
   operatiiPregatite: OperatiePregatita[];         // 1.11: lista dintr-un loc personal (instantaneul de mai sus e al unei organizații)
+  memorie: MemorieAgent;                          // 1.12: memoria asistentei Ilincăi Marin (date inventate)
+  istoricMemorie: IstoricMemorieAgent;            // 1.12: istoricul ei, cu o căutare
 }
 
 // ---------- 1.10: afișarea (`GET /server/afisare`, `POST /server/afisare`) ----------
