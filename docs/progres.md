@@ -298,6 +298,22 @@ Hotărârea lui Liviu și a arhitectului: [memoria-agentilor.md](memoria-agentil
 - [ ] 👤 4. Copia pe GitHub a locului personal: pas al instalării, dus de Janice; nu ține nivelul 1 pe loc, deci îl poți amâna, iar până îl faci, sesiunea îți amintește o dată pe zi că memoria stă doar pe acest calculator. În Terminal, `git -C C:\founderos\personal remote -v`; dacă nu arată nicio adresă, în chat, în locul personal: „Janice, hai să facem copia pe GitHub a locului personal.” Urmezi pașii ei: intri pe github.com cu contul tău, faci un depozit nou, privat și gol (fără README), de pildă `founderos-personal`, îi dai adresa lui și te conectezi în fereastra GitHub, dacă apare. Trece dacă `git -C C:\founderos\personal remote -v` arată adresa, iar a doua zi primul chat nu mai spune că memoria stă doar pe acest calculator
 - [ ] 👤 5. Citește propunerea pentru memoria organizației, `C:\dev\founderos-v2\docs\memoria-organizatiei.md`, și răspunde în sesiunea arhitectului la cele opt hotărâri din §16 a ei („da”, „nu” sau ce ai vrea altfel, la fiecare)
 
+### Memoria organizației (24 nov.)
+
+Hotărârea lui Liviu și a arhitectului: [memoria-organizatiei.md](memoria-organizatiei.md), cu răspunsurile lui Liviu la cele opt hotărâri (§16). Planul de construcție: raportul 83. Se lucrează pe ramura `memoria-organizatiei`. „Pe viu” înseamnă aici: pe organizația inventată „Tipografia Delta”, cu oameni inventați și cu modelul adevărat.
+
+- [x] **Hotărârea, în document** (24 nov.): propunerea, răspunsurile lui Liviu și hotărârile arhitectului la cele 15 locuri unde se lovea de cod și de specificație (raportul 83). Bifat doar ca scris
+- [x] **Macheta** (24 nov., raportul 84; `lucru/machete/m-memoria-organizatiei.html`), aprobată de Liviu („rămâne așa”): pagina organizației cu „Ce știe organizația”, pagina memoriei cu cinci rânduri, contrazicerea care se închide cu un cuvânt (în dimineață și în Jurnal), „Țin de <organizație>” în dimineața omului, rândurile verificării săptămânale
+- [ ] **MO-P1. Responsabilul și ședința**: cel mai apropiat responsabil, cu urcare; ședința Jurnalului cu urma ei; observația cu alegeri și recomandare
+- [ ] **MO-P2. Căutarea**: „retras”, „veche”, zonele noi
+- [ ] **MO-P3. Captarea**: transcrierea micșorată, subfolderul, `conversatia:` în nota discuției
+- [ ] **MO-P4. Somnul organizației**: lotul organizației, faptele, hotărârile, nota discuției, contrazicerile; merge fără agent; aduce întâi depozitul
+- [ ] **MO-P5. Somnul omului**: discuțiile lui din organizații; „Țin de <organizație>”, cu „du-l” și „închide”
+- [ ] **MO-P6. Starea și pornirea**: starea făcută de program, fără taskuri din fire; marginea pornirii și pentru organizație
+- [ ] **MO-P7. Verificarea săptămânală și dimineața**
+- [ ] **MO-P8. Paginile**, după machetă
+- [ ] **Cele nouă scenarii, pe viu** (§14 din hotărâre)
+
 ## Lista 2. Pachetele de roluri
 
 - [~] **`ssm-su`**, versiunea 3.0.0 (12 nov.: pe rețeta 1, trece `pachet.js verifica`, publicată ca tag `ssm-su-3.0.0`; locul de probă a trecut singur de la 2.0.0, cu `firma.md` neatins de loc înlocuit de `organizatia.md`), cu 27 de cărți. Probat pe viu: instalarea, pornirea, răspunsul din lege, aducerea la zi la pornirea sesiunii și, din 11 nov. seara, cartea venită schimbată de la sursă (mai jos).

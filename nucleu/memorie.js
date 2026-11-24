@@ -63,8 +63,8 @@ function termeni(intrebare, loc = null) {
 }
 
 // Ordinea în care se caută: întâi regula de azi, apoi deciziile (istorie) și lecțiile aduse din v1, ce au învățat
-// rolurile, standardele proceselor și ale proiectelor, modelul, Jurnalul Operațional, cunoașterea, starea și notele
-// sesiunilor, la urmă conversațiile. Execuția (taskurile și cazurile) nu se caută aici: se citește cu comenzile ei.
+// rolurile, standardele proceselor și ale proiectelor, modelul, Jurnalul Operațional, cunoașterea locului, ce știu
+// rolurile (despre loc, meseria, cuprinsul bibliotecii), starea și notele sesiunilor, la urmă conversațiile. Execuția (taskurile și cazurile) nu se caută aici: se citește cu comenzile ei.
 const ZONE = [
   ['regula', () => [cale.reguli()]],
   ['decizie', (loc) => fisiere(loc, cale.decizii())],
@@ -75,7 +75,13 @@ const ZONE = [
   // întreg); standardele au zona lor, dinainte
   ['model', (loc) => { const std = new Set(standarde(loc)); return [...fisiere(loc, cale.procese()), ...fisiere(loc, cale.proiecte())].filter((f) => !std.has(f)); }],
   ['jurnal', (loc) => fisiere(loc, cale.jurnal())],
+  // cunoașterea locului: paginile pe subiect și notele zilei ale locului (`cunoastere/notele-zilei.md`)
   ['cunoastere', (loc) => fisiere(loc, cale.cunoastere())],
+  // ce știu rolurile (memoria organizației §11): ce a aflat fiecare despre loc la onboarding (`organizatia.md`),
+  // cunoașterea meseriei venită cu pachetul (`roluri/*/cunoastere/`) și cuprinsul bibliotecii; cărțile nu se caută întregi
+  ['despre-loc', (loc) => peRoluri(loc, (r) => [`${cale.dirRol(r)}/organizatia.md`])],
+  ['meserie', (loc) => peRoluri(loc, (r) => fisiere(loc, `${cale.dirRol(r)}/cunoastere`))],
+  ['biblioteca', (loc) => peRoluri(loc, (r) => [`${cale.biblioteca(r)}/cuprins.md`])],
   ['stare', () => [cale.stare()]],
   ['sesiune', (loc) => fisiere(loc, cale.sesiuni())],
   ['conversatie', (loc) => fisiere(loc, cale.conversatii())],
@@ -102,6 +108,12 @@ function subRoluri(loc) {
   ]);
 }
 
+function peRoluri(loc, ale) {
+  const dir = path.join(loc, cale.roluri());
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).flatMap((d) => ale(d.name));
+}
+
 // Standardele: ce e propriu fiecărui proces și fiecărui proiect (al doilea sertar al rolului).
 function standarde(loc) {
   const din = (rel, standard) => {
@@ -122,7 +134,8 @@ function dataSursei(rel, text) {
 }
 
 // Ce mai e valabil dintr-o notă (§9): o decizie înlocuită sau retrasă rămâne ca istorie, dar căutarea o spune.
-// Semnul v2 e `inlocuita_de:` sau `retrasa:` în frontmatter; se citesc și cele din v1 (`superseded_by`, `lifecycle`).
+// Semnul v2 e `inlocuita_de:` sau `retrasa:` în frontmatter (`retras:` la o pagină de cunoaștere, memoria organizației
+// §7); se citesc și cele din v1 (`superseded_by`, `lifecycle`).
 function stareaNotei(text) {
   const cap = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
   if (!cap) return null;
@@ -130,8 +143,27 @@ function stareaNotei(text) {
   const de = camp('inlocuita_de', 'superseded_by');
   const ciclu = camp('lifecycle');
   if (de || ciclu === 'superseded') return { fel: 'inlocuita', de };
-  if (camp('retrasa', 'retracted_at') || ciclu === 'retracted') return { fel: 'retrasa', de: null };
+  if (camp('retrasa', 'retras', 'retracted_at') || ciclu === 'retracted') return { fel: 'retrasa', de: null };
   return null;
+}
+
+// O notă în forma din memoria agenților §4, de pe un rând: { data, sursa, provenienta, retrasa, deReverificat }, sau
+// null. Retragerea stă în coada notei, pusă de program (`… · retras 2026-11-24`).
+function notaDinRand(rand) {
+  const N = require('./note');
+  const n = N.citesteRand(rand);
+  if (!n) return null;
+  const retrasa = n.alte.some((a) => /^retras/.test(fara(a)));
+  return { data: n.data, sursa: n.sursa, provenienta: N.provenienta(n.provenienta) || n.provenienta, text: n.text, retrasa, deReverificat: n.deReverificat };
+}
+
+// O pagină cu termen de verificare (`se_verifica`, `verificat_la` în antet, ca la cărți) e veche când termenul a trecut.
+function paginaVeche(text, zi) {
+  const cap = /^---\r?\n[\s\S]*?\r?\n---/.exec(text);
+  if (!cap || !/^se_verifica:/m.test(cap[0])) return false;
+  const { date } = frontmatter(text);
+  const ziua = (v) => (v instanceof Date ? v.toISOString().slice(0, 10) : v ? String(v).slice(0, 10) : null);
+  return require('./biblioteca').eVeche({ seVerifica: String(date.se_verifica || ''), verificatLa: ziua(date.verificat_la) }, zi || undefined);
 }
 
 // Bucata dintr-un rând lung care conține potrivirea (din v1): cel mult 240 de caractere, în jurul primului cuvânt găsit.
@@ -148,11 +180,17 @@ function fragment(rand, t) {
 // în aceeași zonă, întâi ce e încă valabil, apoi cele mai noi. Un rând intră dacă are cel puțin jumătate din cuvinte
 // (minim unul). Fiecare zonă dă întâi cel mult `peZona` fișiere, ca una mare (deciziile) să nu le acopere pe
 // celelalte; locurile rămase până la `max` se umplu în ordinea zonelor. `ramase` spune câte n-au încăput, pe zone.
-function cauta(loc, intrebare, { max = 30, peZona = 4, zona: doar = null } = {}) {
+// Ce e retras (memoria organizației §7: o pagină cu `retras:`/`retrasa:` în antet, o notă cu „retras” în coadă) iese din
+// căutarea obișnuită și se numără în `retrase`; `toate` le arată, cu semnul lor. Hotărârile sunt istorie: una înlocuită
+// sau retrasă se arată mereu, după cele valabile, cu starea ei. Un rând în forma notei (memoria agenților §4) se
+// potrivește singur, cu numele paginii, și își arată data, sursa și proveniența (`nota`). O pagină cu termenul de
+// verificare trecut are `veche`.
+function cauta(loc, intrebare, { max = 30, peZona = 4, zona: doar = null, toate = false, azi = null } = {}) {
   const t = termeni(intrebare, loc);
-  if (!t.length) return { termeni: [], rezultate: [], ramase: {} };
+  if (!t.length) return { termeni: [], rezultate: [], ramase: {}, retrase: 0 };
   const prag = Math.max(1, Math.ceil(t.length / 2));
   const peZone = [];
+  let retrase = 0;
   ZONE.forEach(([zona, lista], ordine) => {
     if (doar && zona !== doar) return;
     const dinZona = [];
@@ -168,20 +206,38 @@ function cauta(loc, intrebare, { max = 30, peZona = 4, zona: doar = null } = {})
       const titlu = (/^(?:title|titlu):[ \t]*["']?(.+?)["']?[ \t]*$/m.exec((/^---\r?\n([\s\S]*?)\r?\n---/.exec(text) || [])[1] || '') || [])[1] || '';
       const nume = are(curat(`${path.basename(rel, '.md')} ${titlu}`));
       const inTitlu = nume.filter(Boolean).length;
+      const stare = stareaNotei(text);
+      const ascunsa = stare && stare.fel === 'retrasa' && zona !== 'decizie' && !toate;
       const gasite = nume.slice();
       const randuri = [];
+      let cuvinteNote = 0;
+      let ascunseAici = 0;
       text.split('\n').forEach((r, i) => {
         const a = are(curat(r));
         const potriviri = a.filter(Boolean).length;
         if (!potriviri) return;
+        const nota = notaDinRand(r);
+        if (nota) {
+          // rând cu rând: cuvintele notei, cu numele paginii; ea singură trebuie să ajungă la prag
+          const cuvinte = a.filter((x, k) => x || nume[k]).length;
+          if (cuvinte < prag) return;
+          if (nota.retrasa && !toate) { ascunseAici += 1; return; }
+          cuvinteNote = Math.max(cuvinteNote, cuvinte);
+          randuri.push({ rand: i + 1, potriviri, cuvinte, text: nota.text, nota: { data: nota.data, sursa: nota.sursa, provenienta: nota.provenienta, ...(nota.retrasa ? { retrasa: true } : {}), ...(nota.deReverificat ? { deReverificat: true } : {}) } });
+          return;
+        }
         a.forEach((x, k) => { if (x) gasite[k] = true; });
         randuri.push({ rand: i + 1, potriviri, text: fragment(r, t) });
       });
-      const cuvinte = gasite.filter(Boolean).length;
-      if (cuvinte >= prag && randuri.length) {
-        randuri.sort((a, b) => b.potriviri - a.potriviri || a.rand - b.rand);
-        dinZona.push({ zona, ordine, fisier: rel, data: dataSursei(rel, text), stare: stareaNotei(text), cuvinte, din: t.length, inTitlu, potriviri: randuri[0].potriviri, randuri: randuri.slice(0, 3) });
-      }
+      const dinText = gasite.filter(Boolean).length >= prag;
+      const luate = randuri.filter((r) => r.nota || dinText);
+      const cuvinte = Math.max(cuvinteNote, dinText ? gasite.filter(Boolean).length : 0);
+      if (!luate.length) { if (!ascunsa) retrase += ascunseAici; continue; }
+      if (ascunsa) { retrase += 1; continue; }
+      retrase += ascunseAici;
+      luate.sort((a, b) => (b.cuvinte || 0) - (a.cuvinte || 0) || b.potriviri - a.potriviri || a.rand - b.rand);
+      const veche = paginaVeche(text, azi);
+      dinZona.push({ zona, ordine, fisier: rel, data: dataSursei(rel, text), stare, ...(veche ? { veche } : {}), cuvinte, din: t.length, inTitlu, potriviri: luate[0].potriviri, randuri: luate.slice(0, 3) });
     }
     dinZona.sort((a, b) => Boolean(a.stare) - Boolean(b.stare) || b.cuvinte - a.cuvinte || b.inTitlu - a.inTitlu || b.potriviri - a.potriviri || String(b.data).localeCompare(String(a.data)));
     peZone.push(dinZona);
@@ -193,7 +249,7 @@ function cauta(loc, intrebare, { max = 30, peZona = 4, zona: doar = null } = {})
   const rezultate = peZone.flatMap((z, i) => z.slice(0, luate[i])).slice(0, max);
   const ramase = {};
   peZone.forEach((z) => { const n = z.length - rezultate.filter((r) => z[0] && r.zona === z[0].zona).length; if (n > 0) ramase[z[0].zona] = n; });
-  return { termeni: t.map((g) => g.join('/')), rezultate, ramase };
+  return { termeni: t.map((g) => g.join('/')), rezultate, ramase, retrase };
 }
 
 // ---------- Sertarele rolului (§9) ----------

@@ -156,7 +156,7 @@ test('cauta: zonele metodologiei, în ordine: regulă, decizie, lecție, caiet, 
   assert.ok(!r.some((x) => /^(taskuri|operational\/cazuri|memorie\/rulari)\//.test(x.fisier)), 'taskurile, cazurile și rulările nu se caută');
   const iesire = execFileSync('node', [path.join(RADACINA, 'cauta.js'), 'garanția', '--loc', d, '--zona', 'jurnal']).toString();
   assert.match(iesire, /^\[jurnal\] jurnal-operational\/2026\/2026-11-12-garantie-lipsa\.md \(2026-11-12\)\n/);
-  assert.match(execFileSync('node', [path.join(RADACINA, 'cauta.js'), 'vacanța', '--loc', d]).toString(), /Căutat în regulament, decizii, lecții, caiete, standarde, model, Jurnalul Operațional, cunoaștere, stare, notele sesiunilor și conversații\./);
+  assert.match(execFileSync('node', [path.join(RADACINA, 'cauta.js'), 'vacanța', '--loc', d]).toString(), /Căutat în regulament, decizii, lecții, caiete, standarde, model, Jurnalul Operațional, cunoașterea locului, ce știu rolurile, cuprinsurile bibliotecilor, stare, notele sesiunilor și conversații\./);
 });
 
 // O notă în forma din D §4, cu coadă (pe de rost, teme) sau fără (notele zilei).

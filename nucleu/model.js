@@ -193,10 +193,15 @@ function unul(loc, rel, face, erori) {
 const simple = (dir, caleDe, face) => (loc, erori) => fisiere(loc, dir)
   .map((id) => unul(loc, caleDe(id), (d, corp) => ({ id, titlu: text(d.titlu) || id, ...face(d, corp), cale: caleDe(id) }), erori)).filter(Boolean);
 
-const citesteMacroprocese = simple(cale.macroprocese(), cale.macroproces, (d, corp) => ({ cod: text(d.cod), scop: corp.trim() }));
+// `responsabil` (metodologia 1.3, §2; memoria organizației, P1): `om:<id>` sau `rol:<id>`, null când nu e scris;
+// cel mai apropiat responsabil, cu urcarea, îl socotește `responsabil.js`
+const citesteMacroprocese = simple(cale.macroprocese(), cale.macroproces, (d, corp) => ({ cod: text(d.cod), responsabil: text(d.responsabil), scop: corp.trim() }));
 const citesteDivizii = simple('divizii', cale.divizie, (d) => ({ responsabil: text(d.responsabil) }));
 // 1.4: strategia se scrie și prin contract, deci are versiune (un fișier scris de mână, fără ea, e la 1)
-const citesteStrategii = simple(cale.strategii(), cale.strategie, (d, corp) => ({ descriere: corp.trim(), versiune: versiunea(d) }));
+const citesteStrategii = simple(cale.strategii(), cale.strategie, (d, corp) => ({ responsabil: text(d.responsabil), descriere: corp.trim(), versiune: versiunea(d) }));
+
+// Responsabilul organizației, din `loc.yaml` (`responsabil: om:<id>`); null când nu e scris.
+const responsabilOrganizatie = (loc) => text(dateLoc(loc).responsabil);
 
 // Macroprocesele, în ordinea codului lor (MP01…), apoi a id-ului.
 const macroprocese = (loc) => citesteMacroprocese(loc).sort((a, b) => (a.cod || '~').localeCompare(b.cod || '~') || a.id.localeCompare(b.id));
@@ -251,7 +256,7 @@ function pasiProcedurii(procedura) {
 function formaProces(id, d) {
   const dec = declansator(d.declansator);
   return {
-    id, titlu: text(d.titlu) || id, macroproces: text(d.macroproces), divizie: text(d.divizie), stare: text(d.stare) || 'activ',
+    id, titlu: text(d.titlu) || id, macroproces: text(d.macroproces), divizie: text(d.divizie), responsabil: text(d.responsabil), stare: text(d.stare) || 'activ',
     rezultat: text(d.rezultat), declansator: dec,
     // §7 (17 nov.): unde îi stau cazurile; lipsa înseamnă sistemul de lucru de bază. `grup: founderos`: proces despre program.
     sistemDeLucru: text(d.sistem_de_lucru) || BAZA, adresaCazuri: text(d.adresa_cazuri), grup: text(d.grup),
@@ -880,7 +885,7 @@ function hartaOrganizatiei(loc) {
 }
 
 module.exports = {
-  cuSuprapunere, macroprocese, divizii, strategii, procese, proces, activitati, activitate, proiecte, proiect, livrabile, livrabil, titular, titulari, titularPentru, titulariDin, pregatit,
+  cuSuprapunere, macroprocese, divizii, strategii, responsabilOrganizatie, procese, proces, activitati, activitate, proiecte, proiect, livrabile, livrabil, titular, titulari, titularPentru, titulariDin, pregatit,
   verifica, avertismente, goluri, tintaIesirii, pasiProcedurii, FELURI_SFARSIT, FELURI_IESIRE, sistemeDeLucru, sistemulProcesului, BAZA, GRUPURI, hartaOrganizatiei, versiunea, pasi, desparte, sectiune, faraSectiune, cadenta, minute, ore, ziua, declansatorText,
   FELURI_DE_LUCRU, PRIN, STARI_PROCES, DECLANSATOARE, FERESTRE, STARI_PROIECT, STARI_PROIECT_DESCHISE, STARI_LIVRABIL, STARI_LIVRABIL_DESCHISE, TRIMITE,
 };

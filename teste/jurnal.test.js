@@ -31,6 +31,7 @@ test('observație nouă: fișierul în forma din plan, cu id din zi și subiect'
     id, subiect: 'Preț lipsă', de: 'rol:vanzari', despre: 'proces:ofertare', fel: 'blocaj', stare: 'noua', urmare: null, legatura: null, la: null,
     analizataDe: null, analizataLa: null, inchisaDe: null, inchisaLa: null, versiune: 1,
     text: 'A treia ofertă întârziată: lipsește prețul din „lista de prețuri”.', lamurire: null, cale: `jurnal-operational/${id.slice(0, 4)}/${id}.md`,
+    deDiscutatDe: null, deDiscutatLa: null, sedinta: null, vorbe: [], recomandare: null, motiv: null, alegeri: [], alegere: null, adaugari: [],
   });
   assert.match(O.la, MOMENT);
   const { date, corp } = antet.citeste(loc, O.cale);
@@ -137,7 +138,7 @@ test('lista: după stare, în ordinea zilelor; variantele sincronizării și fi�
   assert.deepStrictEqual(j.lista(loc, { stare: 'noua' }).map((o) => o.id), ['2025-12-30-arhiva']);
   assert.deepStrictEqual(j.lista(loc, { stare: j.STARI_DESCHISE }).map((o) => o.id), ['2025-12-30-arhiva', '2026-11-12-pret-lipsa']);
   assert.deepStrictEqual(j.lista(loc, { stare: 'inchisa' }).map((o) => o.text), ['Text 2026-03-01-sablon.']);
-  assert.throws(() => j.lista(loc, { stare: 'deschisa' }), validare(/Starea unei observații e una dintre: noua, analizata, inchisa/));
+  assert.throws(() => j.lista(loc, { stare: 'deschisa' }), validare(/Starea unei observații e una dintre: noua, analizata, de_discutat, inchisa/));
   // ce nu se poate citi se spune, nu dispare
   assert.deepStrictEqual(j.ilizibile(loc).map((e) => e.cale), ['jurnal-operational/2026/2026-11-13-stricata.md', 'jurnal-operational/2026/2026-11-14-nota.md']);
   assert.match(j.ilizibile(loc)[1].mesaj, /nu e o observație/);
@@ -192,4 +193,156 @@ test('§7: o observație o scrie oricine, dar o analizează și o închide un om
   assert.throws(() => j.analizeaza(loc, o.id, VANZARI), validare(/un om/));
   assert.throws(() => j.inchide(loc, o.id, { urmare: 'nimic' }, { de: 'sistem' }), validare(/un om/));
   assert.strictEqual(j.inchide(loc, o.id, { urmare: 'nimic' }, LIVIU).stare, 'inchisa');
+});
+
+// ---------- Memoria organizației (P1) ----------
+
+const CONTRAZICERE = {
+  text: 'Luciana și Andreea i-au spus lui Nog lucruri diferite despre reducerea la clienții vechi.', despre: 'rol:vanzari', subiect: 'Reducerea la clienții vechi',
+  vorbe: [{ om: 'luciana', text: 'Reducerea e 5% la toți clienții vechi.' }, { om: 'om:andreea', text: 'Reducerea e 10% doar peste 3 comenzi.' }],
+  alegeri: ['rămâne a Lucianei', 'rămâne a Andreei', 'amândouă, fiecare la cazul ei'], recomandare: 'amândouă, fiecare la cazul ei', motiv: 'Țin de cazuri diferite: clientul cu 3 comenzi și restul.',
+};
+
+test('despre: și un rol, un subproces, un macroproces, o strategie', () => {
+  const loc = locGol();
+  for (const despre of ['rol:vanzari', 'subproces:ofertare/negociere', 'macroproces:flux-de-valoare', 'strategie:digitalizare']) {
+    assert.strictEqual(j.adauga(loc, { text: 'Ceva.', despre, subiect: 'despre' }, VANZARI).despre, despre);
+  }
+  assert.throws(() => j.adauga(loc, { text: 'Ceva.', despre: 'rol:' }, VANZARI), validare(/„rol:<id>”/));
+});
+
+test('observația cu vorbe, alegeri și recomandare: antetul și verificările', () => {
+  const loc = locGol();
+  const O = j.adauga(loc, CONTRAZICERE, { de: 'sistem' });
+  assert.deepStrictEqual([O.vorbe, O.alegeri, O.recomandare, O.motiv, O.alegere], [
+    [{ om: 'luciana', text: 'Reducerea e 5% la toți clienții vechi.' }, { om: 'andreea', text: 'Reducerea e 10% doar peste 3 comenzi.' }],
+    CONTRAZICERE.alegeri, CONTRAZICERE.recomandare, CONTRAZICERE.motiv, null]);
+  const { date } = antet.citeste(loc, O.cale);
+  assert.deepStrictEqual(Object.keys(date), ['tip', 'id', 'versiune', 'subiect', 'de', 'despre', 'fel', 'stare', 'urmare', 'legatura', 'la', 'vorbe', 'recomandare', 'motiv', 'alegeri']);
+  assert.match(fs.readFileSync(path.join(loc, O.cale), 'utf8'), /\nvorbe:\n {2}- \{ om: luciana, text: "Reducerea e 5% la toți clienții vechi\." \}\n/);
+  const refuza = (input, re) => assert.throws(() => j.adauga(loc, { text: 'Ceva.', ...input }, VANZARI), validare(re), JSON.stringify(input));
+  refuza({ alegeri: ['una'] }, /între 2 și 6 alegeri/);
+  refuza({ alegeri: ['a', 'b', 'c', 'd', 'e', 'f', 'g'] }, /între 2 și 6 alegeri/);
+  refuza({ alegeri: 'a, b' }, /listă de texte/);
+  refuza({ alegeri: ['a', 'b'], recomandare: 'c' }, /Recomandarea e una din alegeri/);
+  refuza({ motiv: 'pentru că' }, /„motiv” însoțește recomandarea/);
+  refuza({ vorbe: [{ om: 'Luciana Pop', text: 'x' }] }, /„om” e id-ul unui om/);
+  refuza({ vorbe: [{ om: 'luciana' }] }, /listă de \{ om, text \}/);
+});
+
+test('închiderea cu alegerea făcută, într-un singur pas: textul, numărul sau cuvântul ei; cine a scris află cum s-a închis', () => {
+  const loc = locGol();
+  const O = j.adauga(loc, CONTRAZICERE, { de: 'sistem' });
+  assert.throws(() => j.inchide(loc, O.id, { alegere: 'altceva' }, LIVIU), validare(/Alegerea e una din: 1\. „rămâne a Lucianei”, 2\. „rămâne a Andreei”, 3\./));
+  assert.throws(() => j.inchide(loc, O.id, { alegere: 4 }, LIVIU), validare(/Alegerea e una din/));
+  assert.throws(() => j.inchide(loc, O.id, { alegere: 1 }, { de: 'rol:vanzari' }), validare(/un om/));
+  const I = j.inchide(loc, O.id, { alegere: 2 }, LIVIU);
+  assert.deepStrictEqual([I.stare, I.urmare, I.alegere, I.inchisaDe], ['inchisa', 'nimic', 'rămâne a Andreei', 'om:liviu']);
+  assert.match(I.inchisaLa, MOMENT);
+  assert.deepStrictEqual(Object.keys(antet.citeste(loc, O.cale).date).slice(8, 10), ['urmare', 'alegere']);
+  // cuvântul alegerii, fără grijă la litere mari; și cu o urmare spusă
+  const b = j.adauga(loc, { ...CONTRAZICERE, subiect: 'a doua' }, { de: 'sistem' });
+  assert.strictEqual(j.inchide(loc, b.id, { alegere: 'Rămâne a Lucianei', urmare: 'ajustare' }, LIVIU).urmare, 'ajustare');
+  // fără alegeri, alegerea nu are sens; fără urmare și fără alegere, închiderea cere urmarea, ca înainte
+  const c = j.adauga(loc, { text: 'Simplă.' }, VANZARI);
+  assert.throws(() => j.inchide(loc, c.id, { alegere: '1' }, LIVIU), validare(/nu are alegeri/));
+  assert.throws(() => j.inchide(loc, c.id, { alegere: '' }, LIVIU), validare(/cere „urmare”/));
+  // cine a scris-o și cine a adăugat la ea; închiderile după un moment, pentru rândul de dimineață
+  assert.deepStrictEqual(j.autori(j.gaseste(loc, O.id)), ['sistem']);
+  assert.deepStrictEqual(j.inchiseDupa(loc, '2000-01-01T00:00:00Z').map((o) => o.id).sort(), [O.id, b.id].sort());
+  assert.deepStrictEqual(j.inchiseDupa(loc, '2999-01-01T00:00:00Z'), []);
+});
+
+test('de discutat: pusă de un om pentru ședință; rămâne deschisă; se închide ca oricare', () => {
+  const loc = locGol();
+  const O = j.adauga(loc, { text: 'Lista de prețuri trebuie refăcută de tot.', despre: 'proces:ofertare' }, VANZARI);
+  assert.throws(() => j.deDiscutat(loc, O.id, VANZARI), validare(/un om/));
+  const D = j.deDiscutat(loc, O.id, LIVIU);
+  assert.deepStrictEqual([D.stare, D.deDiscutatDe, D.versiune], ['de_discutat', 'om:liviu', 2]);
+  assert.match(D.deDiscutatLa, MOMENT);
+  // a doua oară și analiza nu schimbă nimic
+  assert.deepStrictEqual([j.deDiscutat(loc, O.id, LIVIU).versiune, j.analizeaza(loc, O.id, LIVIU).versiune], [2, 2]);
+  assert.deepStrictEqual(j.lista(loc, { stare: j.STARI_DESCHISE }).map((o) => o.id), [O.id]);
+  assert.deepStrictEqual(j.lista(loc, { stare: 'de_discutat' }).map((o) => o.id), [O.id]);
+  const I = j.inchide(loc, O.id, { urmare: 'proiect', legatura: 'lista-de-preturi' }, LIVIU);
+  assert.deepStrictEqual([I.stare, I.deDiscutatDe], ['inchisa', 'om:liviu']);
+  assert.deepStrictEqual(Object.keys(antet.citeste(loc, O.cale).date).slice(-4), ['de_discutat_de', 'de_discutat_la', 'inchisa_de', 'inchisa_la']);
+  assert.throws(() => j.deDiscutat(loc, O.id, LIVIU), validare(/e închisă/));
+});
+
+test('adauga-la: constatarea nouă intră în observația deschisă, nu face alta; aceeași, a doua oară, nu se mai adaugă', () => {
+  const loc = locGol();
+  const O = j.adauga(loc, { ...CONTRAZICERE, vorbe: CONTRAZICERE.vorbe.slice(0, 1), alegeri: undefined, recomandare: undefined, motiv: undefined }, { de: 'sistem' });
+  const A1 = j.adaugaLa(loc, O.id, { text: 'Și Radu a spus altceva: 7%.', vorbe: [{ om: 'radu', text: 'Reducerea e 7%.' }, CONTRAZICERE.vorbe[0]], alegeri: ['rămâne a Lucianei', 'rămâne a lui Radu'], recomandare: 'rămâne a Lucianei', motiv: 'E responsabilul ofertării.' }, { de: 'rol:vanzari' });
+  assert.deepStrictEqual([A1.vorbe.map((v) => v.om), A1.alegeri, A1.recomandare, A1.adaugari.map((x) => x.de), A1.versiune], [['luciana', 'radu'], ['rămâne a Lucianei', 'rămâne a lui Radu'], 'rămâne a Lucianei', ['rol:vanzari'], 2]);
+  assert.match(A1.text, /^Luciana și Andreea[\s\S]*\n\n\*\*Adăugat la \d{4}-\d{2}-\d{2}, de rol:vanzari:\*\* Și Radu a spus altceva: 7%\.$/);
+  // captarea repetată (v1): aceeași constatare nu se mai adaugă și nu schimbă versiunea
+  assert.strictEqual(j.adaugaLa(loc, O.id, { text: 'Și Radu a spus altceva: 7%.', vorbe: [{ om: 'radu', text: 'Reducerea e 7%.' }] }, { de: 'sistem' }).versiune, 2);
+  // o alegere în plus se adaugă la listă; recomandarea rămâne verificată pe toată lista
+  assert.deepStrictEqual(j.adaugaLa(loc, O.id, { text: 'Andreea: 10%.', alegeri: ['rămâne a Andreei'] }, { de: 'om:andreea' }).alegeri, ['rămâne a Lucianei', 'rămâne a lui Radu', 'rămâne a Andreei']);
+  assert.throws(() => j.adaugaLa(loc, O.id, { text: 'Altceva.', recomandare: 'nimic din toate' }, VANZARI), validare(/Recomandarea e una din alegeri/));
+  assert.throws(() => j.adaugaLa(loc, O.id, { text: '' }, VANZARI), validare(/are nevoie de „text”/));
+  assert.deepStrictEqual(j.autori(j.gaseste(loc, O.id)), ['sistem', 'rol:vanzari', 'om:andreea']);
+  assert.strictEqual(j.lista(loc).length, 1);
+  // închisă, o constatare nouă face o observație nouă
+  j.inchide(loc, O.id, { alegere: 1 }, LIVIU);
+  assert.throws(() => j.adaugaLa(loc, O.id, { text: 'Încă una.' }, VANZARI), validare(/e închisă; o constatare nouă face o observație nouă/));
+});
+
+test('aduna: pe un subiect deschis se adaugă; pe altul, despre alt element sau după închidere, face observație nouă', () => {
+  const loc = locGol();
+  const a = j.aduna(loc, { text: 'Prețul lipsește din ofertă.', subiect: 'Preț lipsă', despre: 'proces:ofertare' }, VANZARI);
+  const b = j.aduna(loc, { text: 'A doua ofertă fără preț.', subiect: 'preț lipsă', despre: 'proces:ofertare' }, { de: 'rol:ssm' });
+  assert.deepStrictEqual([a.adaugata, b.adaugata, b.observatie.id, b.observatie.adaugari.map((x) => x.de)], [false, true, a.observatie.id, ['rol:ssm']]);
+  assert.strictEqual(j.aduna(loc, { text: 'Prețul lipsește din proiect.', subiect: 'Preț lipsă', despre: 'proiect:crm' }, VANZARI).adaugata, false);
+  assert.strictEqual(j.deschisaPe(loc, { subiect: 'Preț lipsă', despre: 'proces:ofertare' }).id, a.observatie.id);
+  j.inchide(loc, a.observatie.id, { urmare: 'nimic' }, LIVIU);
+  const c = j.aduna(loc, { text: 'Iar lipsește prețul.', subiect: 'Preț lipsă', despre: 'proces:ofertare' }, VANZARI);
+  // „-2” e cea despre proiect
+  assert.deepStrictEqual([c.adaugata, c.observatie.id], [false, `${a.observatie.id}-3`]);
+  // și sufixul „-2” e același subiect
+  assert.strictEqual(j.aduna(loc, { text: 'Încă o dată.', subiect: 'Preț lipsă', despre: 'proces:ofertare' }, VANZARI).observatie.id, c.observatie.id);
+});
+
+test('unirea a două calculatoare: două constatări adăugate deodată rămân amândouă, cu vorbele și autorii lor', () => {
+  const unire = require('../nucleu/unire-antet');
+  const loc = locGol();
+  const O = j.adauga(loc, { ...CONTRAZICERE, vorbe: CONTRAZICERE.vorbe.slice(0, 1), alegeri: undefined, recomandare: undefined, motiv: undefined }, { de: 'sistem' });
+  const baza = fs.readFileSync(path.join(loc, O.cale), 'utf8');
+  j.adaugaLa(loc, O.id, { text: 'Constatarea de aici.', vorbe: [{ om: 'radu', text: '7%.' }] }, { de: 'rol:vanzari' });
+  const a = fs.readFileSync(path.join(loc, O.cale), 'utf8');
+  fs.writeFileSync(path.join(loc, O.cale), baza);
+  j.adaugaLa(loc, O.id, { text: 'Constatarea de pe GitHub.', vorbe: [{ om: 'andreea', text: '10%.' }] }, { de: 'om:andreea' });
+  const g = fs.readFileSync(path.join(loc, O.cale), 'utf8');
+  const r = unire.uneste({ baza, a, g, oameni: { a: 'liviu', g: 'andreea' } });
+  assert.deepStrictEqual(r.suprapuneri, []);
+  fs.writeFileSync(path.join(loc, O.cale), r.text);
+  const U = j.gaseste(loc, O.id);
+  assert.deepStrictEqual([U.vorbe.map((v) => v.om), U.adaugari.map((x) => x.de).sort(), U.versiune], [['luciana', 'andreea', 'radu'], ['om:andreea', 'rol:vanzari'], 3]);
+  assert.match(U.text, /Constatarea de pe GitHub\.[\s\S]*Constatarea de aici\./);
+});
+
+test('comanda jurnal.js: de-discutat, adauga-la, inchide cu alegere, lista --al, cine', () => {
+  const loc = temp('founderos-jurnal-');
+  fs.mkdirSync(path.join(loc, '.git'));
+  for (const [rel, t] of Object.entries({
+    'loc.yaml': 'id: delta\nfel: organizatie\nresponsabil: om:liviu\nadmin_agenti: liviu\n',
+    'membri.yaml': 'membri:\n  - id: liviu\n  - id: madalina\n',
+    'roluri/vanzari/fisa.md': '---\nid: vanzari\ntitular: madalina\n---\n',
+    'operational/procese/ofertare/proces.md': '---\nid: ofertare\nresponsabil: rol:vanzari\nactivitati: [calcul-pret]\n---\n',
+  })) { fs.mkdirSync(path.dirname(path.join(loc, rel)), { recursive: true }); fs.writeFileSync(path.join(loc, rel), t); }
+  const O = comanda(loc, 'adauga', JSON.stringify({ ...CONTRAZICERE, despre: 'activitate:ofertare/calcul-pret', de: 'rol:vanzari' }));
+  const P = comanda(loc, 'adauga', JSON.stringify({ text: 'Despre organizație.' }));
+  const id = O.json.id;
+  assert.deepStrictEqual(comanda(loc, 'lista', '--al', 'madalina').json.map((o) => o.id), [id]);
+  assert.deepStrictEqual(comanda(loc, 'lista', '--al', 'om:liviu').json.map((o) => o.id), [P.json.id]);
+  const C = comanda(loc, 'cine', id).json;
+  assert.deepStrictEqual([C.seOcupa.om, C.seOcupa.rol, C.vad.map((x) => x.om)], ['madalina', 'vanzari', ['liviu']]);
+  const A = comanda(loc, 'adauga-la', id, JSON.stringify({ text: 'O constatare în plus.' }));
+  assert.deepStrictEqual([A.cod, A.json.adaugari.map((x) => x.de)], [0, ['om:liviu']]);
+  assert.strictEqual(comanda(loc, 'de-discutat', id).json.stare, 'de_discutat');
+  const I = comanda(loc, 'inchide', id, '{"alegere": 3}');
+  assert.deepStrictEqual([I.cod, I.json.stare, I.json.alegere, I.json.urmare], [0, 'inchisa', 'amândouă, fiecare la cazul ei', 'nimic']);
+  // nimic de aici nu face taskuri
+  assert.ok(!fs.existsSync(path.join(loc, 'taskuri')));
 });

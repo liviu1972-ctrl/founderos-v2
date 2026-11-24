@@ -95,16 +95,16 @@ test('macroprocese, divizii, strategii: forma și ordinea', () => {
   scrie(loc, { 'divizii/retail.md': '---\nid: retail\ntitlu: "Retail"\nresponsabil: om:madalina\n---\n' });
   // în ordinea codului, nu a numelui de fișier
   assert.deepStrictEqual(m.macroprocese(loc).map((x) => x.id), ['flux-de-valoare', 'oameni', 'administrativ-legal']);
-  assert.deepStrictEqual(m.macroprocese(loc)[0], { id: 'flux-de-valoare', titlu: 'Fluxul de Valoare', cod: 'MP01', scop: 'Ce aduce bani.', cale: 'operational/macroprocese/flux-de-valoare.md' });
+  assert.deepStrictEqual(m.macroprocese(loc)[0], { id: 'flux-de-valoare', titlu: 'Fluxul de Valoare', cod: 'MP01', responsabil: null, scop: 'Ce aduce bani.', cale: 'operational/macroprocese/flux-de-valoare.md' });
   assert.deepStrictEqual(m.divizii(loc), [{ id: 'retail', titlu: 'Retail', responsabil: 'om:madalina', cale: 'divizii/retail.md' }]);
-  assert.deepStrictEqual(m.strategii(loc), [{ id: 'digitalizare', titlu: 'Digitalizare și automatizare', descriere: 'Mai puțină hârtie.', versiune: 1, cale: 'crestere/strategii/digitalizare.md' }]);
+  assert.deepStrictEqual(m.strategii(loc), [{ id: 'digitalizare', titlu: 'Digitalizare și automatizare', responsabil: null, descriere: 'Mai puțină hârtie.', versiune: 1, cale: 'crestere/strategii/digitalizare.md' }]);
 });
 
 test('procese: forma din plan, cu declanșatorul, gazda și subprocesele', () => {
   const loc = yobi();
   assert.deepStrictEqual(m.procese(loc).map((p) => p.id), ['ofertare', 'verificare-ssm']);
   assert.deepStrictEqual(m.proces(loc, 'ofertare'), {
-    id: 'ofertare', titlu: 'Ofertare', macroproces: 'flux-de-valoare', divizie: null, stare: 'activ', rezultat: 'oferta trimisă clientului', model: null,
+    id: 'ofertare', titlu: 'Ofertare', macroproces: 'flux-de-valoare', divizie: null, responsabil: null, stare: 'activ', rezultat: 'oferta trimisă clientului', model: null,
     sistemDeLucru: 'baza', adresaCazuri: null, grup: null,
     declansator: { fel: 'om', cadenta: null, fereastra: null, ore: null, ziua: null, de_la: null, subiect_contine: null, verifica_la: null, casuta: null },
     gazda: null, activitati: ['calcul-pret', 'redactare', 'trimitere'],

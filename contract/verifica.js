@@ -63,7 +63,8 @@ const STARI = {
   proiect: ['propus', 'activ', 'incheiat', 'oprit'],
   livrabil: ['de_facut', 'in_lucru', 'de_acceptat', 'acceptat', 'anulat'],
   task: [...STARI_TASK_DESCHISE, 'incheiata', 'anulata'],
-  observatie: ['noua', 'analizata', 'inchisa'],
+  // 24 nov. (memoria organizației, P1; fără versiune nouă): `de_discutat`, pusă pentru ședința Jurnalului
+  observatie: ['noua', 'analizata', 'de_discutat', 'inchisa'],
   rol: ['pornit', 'pregatit'],
 };
 

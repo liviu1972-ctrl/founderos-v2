@@ -362,7 +362,7 @@ export interface CampuriTask {
   inlocuiri: Inlocuire[];                         // 1.3: din istoric (evenimentele „suprapunere” cu `inlocuire`)
 }
 
-export type StareObservatie = 'noua' | 'analizata' | 'inchisa';
+export type StareObservatie = 'noua' | 'analizata' | 'de_discutat' | 'inchisa';
 export type FelObservatie = 'problema' | 'blocaj' | 'neconformitate' | 'oportunitate';
 export type Urmare = 'ajustare' | 'task' | 'proiect' | 'strategie' | 'nimic';
 export interface CampuriObservatie {

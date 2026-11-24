@@ -7,7 +7,8 @@
 //                        founderOS a locului, pornită dacă nu merge (doar cu om de față), cu adresa ei în context;
 //                        memoria (docs/memoria-agentilor.md §6): în locul personal extrasul din profil și „pe de rost”
 //                        al asistentului, ce a notat somnul, copia lipsă, rulările căzute; somnul pus unde lipsește
-//   node hook.js end     SessionEnd: copia brută în arhivă, apoi conversia și trimiterea, în fundal
+//   node hook.js end     SessionEnd: copia brută în arhivă (și a unei sesiuni pornite dintr-un subfolder al locului),
+//                        apoi conversia, nota discuției legată de conversația ei și trimiterea, în fundal
 // SessionEnd are un buget scurt, deci acolo doar se copiază fișierul; restul rulează detașat.
 
 const fs = require('fs');
@@ -15,7 +16,7 @@ const path = require('path');
 const { spawn } = require('child_process');
 const { genereaza, refuzPersonal } = require('./genereaza');
 const { aduceLaZiRolurile } = require('../../nucleu/pachet-rol');
-const { capteaza } = require('../../nucleu/conversatii');
+const { capteaza, noteleScrise, leagaNota } = require('../../nucleu/conversatii');
 const { sincronizeaza } = require('../../nucleu/sincronizare');
 const { taskImpacare } = require('../../nucleu/taskuri');
 const { omulDeAici } = require('../../nucleu/om');
@@ -43,16 +44,55 @@ const sursaRel = (loc, f) => path.relative(radacina(loc), f).split(path.sep).joi
 const evidenta = (loc) => path.join(loc, '.git', 'founderos-captate.json');
 
 // Copia brută a transcrierilor locului, din folderul platformei. La pornire le prinde și pe cele
-// ale sesiunilor care nu s-au închis curat (aplicație închisă forțat, calculator oprit).
+// ale sesiunilor care nu s-au închis curat (aplicație închisă forțat, calculator oprit), și pe ale sesiunilor pornite
+// dintr-un subfolder al locului, pe care platforma le ține într-un folder al lor (ca în v1, `alOS`).
 function copiazaTranscrieri(loc, dirPlatforma) {
   if (!dirPlatforma || !fs.existsSync(dirPlatforma)) return;
-  for (const e of fs.readdirSync(dirPlatforma, { withFileTypes: true })) {
-    if (e.isFile() && e.name.endsWith('.jsonl')) copiazaSesiunea(loc, path.join(dirPlatforma, e.name));
-    else if (e.isDirectory()) copiazaSubagentii(loc, dirPlatforma, e.name); // și ai unei sesiuni al cărei fișier a dispărut
-  }
+  const din = (dir, cuCwd) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (e.isFile() && e.name.endsWith('.jsonl')) { if (!cuCwd || alLocului(path.join(dir, e.name), loc)) copiazaSesiunea(loc, path.join(dir, e.name)); }
+      else if (e.isDirectory() && !cuCwd) copiazaSubagentii(loc, dir, e.name); // și ai unei sesiuni al cărei fișier a dispărut
+    }
+  };
+  din(dirPlatforma, false);
+  for (const d of subfoldereleLocului(loc, dirPlatforma)) din(d, true);
 }
 
-const maiNoua = (sursa, tinta) => !fs.existsSync(tinta) || fs.statSync(tinta).mtimeMs < fs.statSync(sursa).mtimeMs;
+// Folderele platformei ale sesiunilor pornite din locul însuși sau dintr-un subfolder al lui: Claude Code le numește
+// după cale, cu orice caracter în afară de litere și cifre înlocuit cu „-”. Un alt loc cu nume care începe la fel
+// (`proba` și `proba-2`) are același început, deci fiecare transcriere de acolo se ia doar dacă a lucrat în loc.
+const codProiect = (dir) => path.resolve(dir).replace(/[^a-zA-Z0-9]/g, '-');
+function subfoldereleLocului(loc, dirPlatforma) {
+  const proiecte = path.dirname(dirPlatforma);
+  const cod = codProiect(loc).toLowerCase();
+  let toate = [];
+  try { toate = fs.readdirSync(proiecte, { withFileTypes: true }).filter((d) => d.isDirectory()); } catch { return []; }
+  return toate.map((d) => path.join(proiecte, d.name))
+    .filter((d) => path.resolve(d) !== path.resolve(dirPlatforma) && (path.basename(d).toLowerCase() === cod || path.basename(d).toLowerCase().startsWith(`${cod}-`)));
+}
+
+// Transcrierea a lucrat în loc: folderul ei de lucru (`cwd`, din primele rânduri) e locul sau un subfolder al lui.
+function alLocului(caleJsonl, loc) {
+  let inceput = '';
+  try { const fd = fs.openSync(caleJsonl, 'r'); const b = Buffer.alloc(65536); const n = fs.readSync(fd, b, 0, b.length, 0); fs.closeSync(fd); inceput = b.toString('utf8', 0, n); } catch { return false; }
+  for (const linie of inceput.split('\n')) {
+    let e;
+    try { e = JSON.parse(linie); } catch { continue; }
+    if (typeof e.cwd !== 'string') continue;
+    const r = path.relative(path.resolve(loc), path.resolve(e.cwd));
+    return !r.startsWith('..') && !path.isAbsolute(r);
+  }
+  return false;
+}
+
+// Copia brută se înlocuiește doar cu o transcriere mai nouă și cel puțin la fel de mare: una micșorată (din v1: după
+// compactare sau o reluare, platforma poate lăsa un fișier mai mic) nu strică ce s-a captat deja.
+const maiNoua = (sursa, tinta) => {
+  if (!fs.existsSync(tinta)) return true;
+  const s = fs.statSync(sursa);
+  const t = fs.statSync(tinta);
+  return t.mtimeMs < s.mtimeMs && s.size >= t.size;
+};
 
 // Transcrierea unei sesiuni și ale subagenților ei. Platforma le ține pe ale subagenților (colegii aduși separat, §7)
 // în `<sesiune>/subagents/agent-<id>.jsonl`, cu tipul și descrierea în `agent-<id>.meta.json`; în arhivă stau lângă
@@ -98,8 +138,11 @@ function captureazaRamase(loc, cine) {
     const mtime = fs.statSync(abs).mtimeMs;
     if (vazute[f] === mtime) continue;
     try {
-      const rel = capteaza(abs, { loc, ...cine, sursa: sursaRel(loc, abs), agent: agentul(abs) });
+      const agent = agentul(abs);
+      const rel = capteaza(abs, { loc, ...cine, sursa: sursaRel(loc, abs), agent });
       if (rel) scrise.push(rel);
+      // nota discuției scrisă în sesiune își numește conversația (memoria organizației §11)
+      if (rel && !agent) for (const nota of noteleScrise(fs.readFileSync(abs, 'utf8'), loc)) leagaNota(loc, nota, rel);
       vazute[f] = mtime;
     } catch (e) {
       process.stderr.write(`founderOS: n-am putut capta ${f}: ${e.message}\n`);
@@ -290,6 +333,17 @@ async function interfataLaPornire(loc, intrare = {}, { env = process.env, asigur
   } catch { return ''; }
 }
 
+// Locul care cuprinde un folder: el însuși sau cel mai apropiat părinte cu `loc.yaml`; null dacă nu e niciunul.
+function loculDin(dir) {
+  let d = path.resolve(dir);
+  for (;;) {
+    if (fs.existsSync(path.join(d, 'loc.yaml'))) return d;
+    const sus = path.dirname(d);
+    if (sus === d) return null;
+    d = sus;
+  }
+}
+
 function citesteIntrarea() {
   try { return JSON.parse(fs.readFileSync(0, 'utf8') || '{}'); } catch { return {}; }
 }
@@ -314,7 +368,9 @@ async function main() {
     return;
   }
   const intrare = citesteIntrarea();
-  const loc = path.resolve(process.env.CLAUDE_PROJECT_DIR || intrare.cwd || process.cwd());
+  const pornit = path.resolve(process.env.CLAUDE_PROJECT_DIR || intrare.cwd || process.cwd());
+  // la sfârșit, o sesiune pornită dintr-un subfolder al locului e a locului (ca în v1): se urcă până la `loc.yaml`
+  const loc = fel === 'end' ? loculDin(pornit) || pornit : pornit;
   if (!fs.existsSync(path.join(loc, 'loc.yaml'))) return; // nu e un loc founderOS
 
   if (fel === 'start') {
@@ -369,4 +425,4 @@ if (require.main === module) {
   main().catch((e) => { process.stderr.write(`founderOS: ${e.message}\n`); });
 }
 
-module.exports = { sincronizeazaSiImpaca, radacina, copiazaTranscrieri, captureazaRamase, raportVariante, raportUnite, raportInlocuiri, contextPreferinte, contextMemorie, contextSomn, contextCopie, contextRulari, onboardingulZilei, interfataLaPornire, incadreaza, CONTEXT };
+module.exports = { sincronizeazaSiImpaca, radacina, copiazaTranscrieri, captureazaRamase, loculDin, raportVariante, raportUnite, raportInlocuiri, contextPreferinte, contextMemorie, contextSomn, contextCopie, contextRulari, onboardingulZilei, interfataLaPornire, incadreaza, CONTEXT };

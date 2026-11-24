@@ -73,6 +73,7 @@ Regulile graniței:
   - Dacă cele două vorbe se împacă (țin de cazuri diferite), le ține pe amândouă, fiecare cu cazul ei, fără să întrebe pe nimeni.
   - Dacă unul dintre cei doi răspunde de lucrul acela (regula de mai jos), rămâne vorba lui, iar celălalt află printr-un rând dimineața.
   - Altfel, rămân amândouă și somnul scrie o observație pentru responsabilul cel mai apropiat (regula din metodologie), făcută ca să se închidă repede: cele două vorbe, cu oamenii lor; recomandarea agentului, cu motivul într-un rând; alegeri simple, „rămâne a Lucianei”, „rămâne a Andreei”, „amândouă, fiecare la cazul ei”. Responsabilul o închide cu un cuvânt, din mesajul de dimineață sau în ședință.
+  - Recomandarea se sprijină doar pe ce e în memorie (note, hotărâri, regulament): somnul nu are unelte și nu numără comenzi sau cazuri. Unde memoria nu spune nimic, observația vine fără recomandare.
   - Contrazicerile despre același subiect sau cu același responsabil se adună într-o singură observație; una nouă pe un subiect deja deschis se adaugă la cea deschisă.
 - **O regulă o poate spune doar cine răspunde de ea**: responsabilul organizației pentru regulament, responsabilul procesului pentru standard, titularul rolului pentru meseria rolului (caietul). Ce spune altcineva despre un proces e o observație; despre meseria unui rol, o observație despre acel rol, care merge la titular și, fără el, la responsabilul organizației.
 - **Cine e responsabilul** se află cu regula din metodologie, „cel mai apropiat responsabil”, cu urcare până la responsabilul organizației (`responsabil` din `loc.yaml`); unde nu e scris, e administratorul agenților. Într-o organizație cu un singur om, el răspunde de toate: regula se scrie pe loc, ca în locul personal, și nu apare nicio observație de contrazicere.
@@ -120,6 +121,7 @@ Fiecare constatare ajunge la responsabilul cel mai apropiat, ca rând în mesaju
 - **Paginile le scrie doar somnul.** Ziua, agentul scrie faptul în notele zilei ale locului, `cunoastere/notele-zilei.md` (se unesc pe rânduri între oameni), iar somnul îl așază pe pagina subiectului. Așa o pagină nu are niciodată două variante de împăcat.
 - **O pagină nouă** primește ca proprietar rolul din discuția în care s-a aflat faptul, altfel responsabilul organizației, și verificare o dată pe trimestru.
 - **Verificarea la folosire.** Când un agent folosește un fapt într-un răspuns cu urmări, îi verifică sursa și scrie în notele zilei o notă „verificat în sursă”. Somnul o ia ca întărire și reînnoiește termenul paginii; dacă faptul nu se mai ține, nota e înlocuită sau marcată „de reverificat”. Doar citirea nu reînnoiește nimic.
+- **Proprietarul reînnoiește termenul cu vorba lui.** La rândul „pagina e veche” din dimineața lui, „E tot așa” reînnoiește termenul, ca verificare spusă de om; „Nu mai e așa” deschide discuția.
 - **Un fapt la care se renunță** primește „retras”, cu data, și iese din căutarea obișnuită.
 - **Cuprinsul** îl face programul.
 

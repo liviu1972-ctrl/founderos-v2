@@ -226,6 +226,57 @@ function capteaza(caleBrut, { loc, om, numeOm, sursa, agent = null }) {
   return path.relative(loc, p).split(path.sep).join('/');
 }
 
+// Notele discuției (`memorie/sesiuni/<data>-<subiect>.md`) scrise în sesiune (memoria organizației §11): fișierele pe
+// care sesiunea însăși (nu un subagent) le-a scris sau schimbat cu uneltele de editare, în acest loc. Agentul nu are
+// nimic de făcut în plus: nota se recunoaște după unealta care a scris-o. → [calea față de loc, cu „/”].
+const UNELTE_DE_SCRIS = new Set(['Write', 'Edit', 'MultiEdit']);
+function noteleScrise(brut, loc) {
+  const gasite = new Set();
+  let cwd = null;
+  for (const linie of String(brut).split('\n')) {
+    if (!linie.trim()) continue;
+    let e;
+    try { e = JSON.parse(linie); } catch { continue; }
+    if (!cwd && typeof e.cwd === 'string') cwd = e.cwd;
+    if (e.type !== 'assistant' || e.isSidechain || !e.message || !Array.isArray(e.message.content)) continue;
+    for (const b of e.message.content) {
+      if (!b || b.type !== 'tool_use' || !UNELTE_DE_SCRIS.has(b.name) || !b.input || typeof b.input.file_path !== 'string') continue;
+      const abs = path.resolve(cwd || loc, b.input.file_path);
+      const rel = path.relative(loc, abs).split(path.sep).join('/');
+      if (/^memorie\/sesiuni\/[^/]+\.md$/.test(rel) && !/\/README\.md$/i.test(rel)) gasite.add(rel);
+    }
+  }
+  return [...gasite];
+}
+
+// Antetul notei discuției primește `conversatia: <fișierul conversației>`, ca somnul să afle care discuție nu are notă.
+// O notă scrisă în mai multe sesiuni le numește pe toate (`conversatia: [a, b]`). Restul notei rămâne cum e.
+// → true dacă nota s-a schimbat.
+function leagaNota(loc, relNota, relConversatie) {
+  const p = path.join(loc, relNota);
+  if (!fs.existsSync(p)) return false;
+  const text = fs.readFileSync(p, 'utf8');
+  const nl = text.includes('\r\n') ? '\r\n' : '\n';
+  const cap = /^---\r?\n([\s\S]*?)\r?\n---(\r?\n|$)/.exec(text);
+  let nou;
+  if (!cap) nou = `---${nl}conversatia: ${relConversatie}${nl}---${nl}${text}`;
+  else {
+    const linii = cap[1].split(/\r?\n/);
+    const i = linii.findIndex((l) => /^conversatia:/.test(l));
+    if (i < 0) linii.push(`conversatia: ${relConversatie}`);
+    else {
+      const v = linii[i].replace(/^conversatia:\s*/, '').trim();
+      const are = v.startsWith('[') ? v.replace(/^\[|\]$/g, '').split(',').map((x) => x.trim().replace(/^["']|["']$/g, '')).filter(Boolean) : [v.replace(/^["']|["']$/g, '')].filter(Boolean);
+      if (are.includes(relConversatie)) return false;
+      linii[i] = `conversatia: [${[...are, relConversatie].join(', ')}]`;
+    }
+    nou = `---${nl}${linii.join(nl)}${nl}---${cap[2] || nl}${text.slice(cap[0].length)}`;
+  }
+  if (nou === text) return false;
+  fs.writeFileSync(p, nou);
+  return true;
+}
+
 // O conversație din arhiva v1 (`memory/arhiva/conversatii/*.ndjson`: un antet, apoi câte un mesaj pe rând) ca text,
 // în forma conversațiilor v2: ce a spus omul și ce a răspuns modelul, cu uneltele pe un rând scurt și fără
 // rezultatele lor. Brutul rămâne în OS-ul v1, la calea din `sursa`. Un rând necunoscut se sare.
@@ -250,4 +301,4 @@ function dinV1(ndjson, { sursa }) {
   return `${cap.join('\n')}${corp.join('\n\n')}\n`;
 }
 
-module.exports = { extrage, text, capteaza, redacteaza, slug, dinV1, felul, roluriChemabile, PLATFORMA };
+module.exports = { extrage, text, capteaza, redacteaza, slug, dinV1, felul, roluriChemabile, noteleScrise, leagaNota, PLATFORMA };

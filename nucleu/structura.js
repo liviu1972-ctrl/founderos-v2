@@ -89,6 +89,8 @@ const cale = {
   formate: () => 'cunoastere/formate.md',
   stare: () => 'memorie/stare.md',
   decizii: () => 'memorie/decizii',
+  // urma unei ședințe a Jurnalului e o hotărâre (docs/memoria-organizatiei.md §8): <AAAA-LL-ZZ>-sedinta-<zona>
+  sedinta: (id) => `memorie/decizii/${id}.md`,
   lectii: () => 'memorie/lectii',
   conversatii: () => 'memorie/conversatii',
   sesiuni: () => 'memorie/sesiuni',

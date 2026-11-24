@@ -15,8 +15,11 @@ const TIPURI = ['proiect', 'livrabil', 'observatie'];
 const UNITATI = {
   proiect: { stare: ['stare', 'inchis_la', 'decizie', 'inchis_de'] },
   livrabil: {},
-  observatie: { stare: ['stare', 'urmare', 'legatura', 'analizata_de', 'analizata_la', 'inchisa_de', 'inchisa_la'] },
+  observatie: { stare: ['stare', 'urmare', 'alegere', 'legatura', 'sedinta', 'analizata_de', 'analizata_la', 'de_discutat_de', 'de_discutat_la', 'inchisa_de', 'inchisa_la'] },
 };
+// Listele la care doi oameni doar adaugă (memoria organizației, P1): se unesc rând cu rând, fără dubluri, în ordinea
+// în care au apărut; nimic nu se pierde când doi adaugă deodată la aceeași observație.
+const ADAUGATE = { observatie: ['vorbe', 'alegeri', 'adaugari'] };
 const NEUNITE = new Set(['tip', 'id', 'versiune', 'creat_de', 'creat_la', 'modificat_de', 'modificat_la', 'inlocuiri', 'de', 'la']);
 const ETICHETE = { stare: 'starea', titlu: 'titlul', responsabil: 'responsabilul', termen: 'termenul', etapa: 'etapa', strategie: 'strategia', divizie: 'divizia',
   inceput: 'începutul', conditii_finalizare: 'condițiile de finalizare', criterii_acceptare: 'criteriile de acceptare', etape: 'etapele', despre: 'despre ce e', fel: 'felul', text: 'textul' };
@@ -95,16 +98,26 @@ function uneste({ baza, a, g, oameni = {} }) {
     const v = t.conflict ? u(nou) : t.v;
     for (const k of chei) { if (v[k] === null && !(k in da) && !(k in dg)) delete d[k]; else d[k] = v[k]; }
   }
+  const adaugate = new Set(ADAUGATE[da.tip] || []);
   for (const k of ordinea) {
     if (NEUNITE.has(k) || inUnitate.has(k)) continue;
+    if (adaugate.has(k)) {
+      const l = (x) => (Array.isArray(x) ? x : []);
+      const vazute = new Set();
+      const v = [...l(db[k]), ...l(dg[k]), ...l(da[k])].filter((x) => { const s = stabil(x); if (vazute.has(s)) return false; vazute.add(s); return true; });
+      if (v.length) d[k] = v; else delete d[k];
+      continue;
+    }
     const t = treiCai(db[k], da[k], dg[k]);
     if (t.conflict) noteaza(ETICHETE[k] || k, maiNouA ? dg[k] : da[k]);
     const v = t.conflict ? nou[k] : t.v;
     if (v === undefined) delete d[k]; else d[k] = v;
   }
   const tc = treiCai(B.corp, A.corp, G.corp);
-  if (tc.conflict) noteaza(ETICHETE.text, maiNouA ? G.corp : A.corp);
-  const corp = tc.conflict ? (maiNouA ? A.corp : G.corp) : tc.v;
+  // la o observație, două constatări adăugate deodată la sfârșitul textului (`adaugaLa`) se păstrează amândouă
+  const doarAdaugat = da.tip === 'observatie' && tc.conflict && A.corp.startsWith(B.corp) && G.corp.startsWith(B.corp);
+  if (tc.conflict && !doarAdaugat) noteaza(ETICHETE.text, maiNouA ? G.corp : A.corp);
+  const corp = doarAdaugat ? `${G.corp}${A.corp.slice(B.corp.length)}` : tc.conflict ? (maiNouA ? A.corp : G.corp) : tc.v;
   const vb = (x) => (Number.isInteger(x.versiune) ? x.versiune : 1);
   d.versiune = Math.max(vb(da), vb(dg)) + 1;
   const lista = [...unesteInlocuiri(db.inlocuiri, da.inlocuiri, dg.inlocuiri), ...randuri];

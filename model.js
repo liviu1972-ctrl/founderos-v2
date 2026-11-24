@@ -14,6 +14,10 @@ const AJUTOR = `Modelul organizației founderOS: Sistemul Operațional și Siste
   verifica --propunere <folder>      la fel, pe copia procesului dintr-o propunere făcută din aplicație (doar procesele ei)
   procese                            procesele, ca JSON
   proiecte                           proiectele, ca JSON (un proiect cu livrabilele lui: proiect.js arata <id>)
+  responsabil [<element>]            cine răspunde de element, cu urcare (metodologia, §9), și cine vede de deasupra, ca JSON;
+                                     <element>: proces:<id>, activitate:<proces>/<id>, subproces:<proces>/<id>, caz:<id>,
+                                     macroproces:<id>, strategie:<id>, proiect:<id>, livrabil:<proiect>/<id>, rol:<id>;
+                                     fără el, organizația
 
 Modelul îl schimbă oamenii, în fișierele din operational/ și crestere/; proiectele și livrabilele se scriu cu proiect.js.`;
 
@@ -43,6 +47,11 @@ function main(argv) {
     }
     case 'procese': return { json: m.procese(loc), cod: 0 };
     case 'proiecte': return { json: m.proiecte(loc), cod: 0 };
+    case 'responsabil': {
+      const r = require('./nucleu/responsabil');
+      if (argv[1] && !r.element(argv[1])) throw Object.assign(new Error(`„${argv[1]}” nu e un element: proces:<id>, activitate:<proces>/<id>, subproces:<proces>/<id>, caz:<id>, macroproces:<id>, strategie:<id>, proiect:<id>, livrabil:<proiect>/<id>, rol:<id> sau organizatie.`), { cod: 'validare' });
+      return { json: r.cine(loc, argv[1]), cod: 0 };
+    }
     default: return null;
   }
 }

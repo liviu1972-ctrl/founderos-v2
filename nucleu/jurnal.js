@@ -2,9 +2,16 @@
 // Jurnalul Operațional (planul rescrierii, §3): observațiile din execuție, câte un fișier în
 // `jurnal-operational/<an>/<AAAA-LL-ZZ>-<subiect>.md`. Aici scrie și agentul, când vede ceva de schimbat în model:
 // el lucrează în execuție, iar procesele, activitățile și proiectele le schimbă oamenii (arhitectura, §4, regula 5).
-// O observație trece prin trei stări: nouă, analizată, închisă; la închidere se spune ce a ieșit din ea (o ajustare,
-// un task, un proiect, o informație pentru strategie sau nimic). Actorul, erorile cu cod și scrierea sub blocare
-// sunt cele de la taskuri.
+// O observație trece prin stările: nouă, analizată, de discutat (pusă pentru ședința Jurnalului), închisă; la
+// închidere se spune ce a ieșit din ea (o ajustare, un task, un proiect, o informație pentru strategie sau nimic).
+// Actorul, erorile cu cod și scrierea sub blocare sunt cele de la taskuri.
+//
+// Memoria organizației (docs/memoria-organizatiei.md §4, §9): o observație poate fi despre un rol (`rol:<id>`) și poate
+// purta două vorbe care se contrazic, cu oamenii lor (`vorbe`), alegeri simple (`alegeri`) și recomandarea agentului cu
+// motivul ei (`recomandare`, `motiv`); se închide atunci într-un singur pas, cu alegerea făcută (`alegere`). O constatare
+// nouă pe un subiect deja deschis se adaugă la observația deschisă (`adaugaLa`, `aduna`), nu face alta. Cine a scris-o
+// (`de` și `adaugari`) află cum s-a închis din antet: `inchisa_de`, `inchisa_la`, `urmare`, `alegere`, `sedinta`.
+// Nimic de aici nu face taskuri.
 
 const fs = require('fs');
 const path = require('path');
@@ -14,15 +21,18 @@ const { subLacat } = require('./lacat');
 const { slug } = require('./om');
 
 const FELURI = ['problema', 'blocaj', 'neconformitate', 'oportunitate'];
-const STARI = ['noua', 'analizata', 'inchisa'];
-const STARI_DESCHISE = ['noua', 'analizata'];
+const STARI = ['noua', 'analizata', 'de_discutat', 'inchisa'];
+const STARI_DESCHISE = ['noua', 'analizata', 'de_discutat'];
 const URMARI = ['ajustare', 'task', 'proiect', 'strategie', 'nimic'];
-const ORDINE = ['tip', 'id', 'versiune', 'subiect', 'de', 'despre', 'fel', 'stare', 'urmare', 'legatura', 'la', 'analizata_de', 'analizata_la', 'inchisa_de', 'inchisa_la'];
+const ORDINE = ['tip', 'id', 'versiune', 'subiect', 'de', 'despre', 'fel', 'stare', 'urmare', 'alegere', 'legatura', 'sedinta', 'la',
+  'vorbe', 'recomandare', 'motiv', 'alegeri', 'adaugari', 'analizata_de', 'analizata_la', 'de_discutat_de', 'de_discutat_la', 'inchisa_de', 'inchisa_la'];
 const ACTOR = /^(om|rol|asistent):[a-z0-9][a-z0-9-]{0,63}$/;
 const ID_OBSERVATIE = /^\d{4}-\d{2}-\d{2}-[a-z0-9][a-z0-9-]{0,63}$/;
 // Despre ce e observația: se verifică forma, nu existența (procesul poate fi tocmai cel care lipsește).
 const id = ID.source.slice(1, -1);
-const DESPRE = new RegExp(`^(?:proces:${id}|activitate:${id}/${id}|caz:${ID_CAZ.source.slice(1, -1)}|proiect:${id}|livrabil:${id}/${id})$`);
+const DESPRE = new RegExp(`^(?:(?:proces|macroproces|strategie|proiect|rol):${id}|(?:activitate|subproces|livrabil):${id}/${id}|caz:${ID_CAZ.source.slice(1, -1)})$`);
+const MAX_ALEGERI = 6;
+const MAX_RAND = 300;
 
 const eroare = (cod, mesaj) => Object.assign(new Error(mesaj), { cod });
 const moment = (d = new Date()) => d.toISOString().replace(/\.\d{3}Z$/, 'Z');
@@ -30,6 +40,8 @@ const moment = (d = new Date()) => d.toISOString().replace(/\.\d{3}Z$/, 'Z');
 const azi = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const gol = (v) => v === null || v === undefined || String(v).trim() === '';
 const text = (v) => (gol(v) ? null : String(v).trim());
+const eHarta = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const peRand = (v) => String(v).replace(/\s+/g, ' ').trim();
 
 function actor(A = {}) {
   if (A.de !== 'sistem' && !ACTOR.test(String(A.de))) throw eroare('validare', `Cine scrie trebuie să fie „om:<id>”, „rol:<id>”, „asistent:<id>” sau „sistem”, nu „${A.de}”.`);
@@ -46,6 +58,11 @@ function unOm(A) {
 const lacatul = (loc) => path.join(loc, '.git', 'founderos-jurnal.lock');
 const exista = (loc, rel) => fs.existsSync(path.join(loc, rel));
 
+// Vorbele care se contrazic: [{ om, text }], omul fără „om:”. Alegerile: texte scurte, pe un rând.
+const vorbeDin = (v) => (Array.isArray(v) ? v : []).filter(eHarta).map((x) => ({ om: text(x.om), text: text(x.text) })).filter((x) => x.om && x.text);
+const alegeriDin = (v) => (Array.isArray(v) ? v : []).map(text).filter(Boolean);
+const adaugariDin = (v) => (Array.isArray(v) ? v : []).filter(eHarta).map((x) => ({ de: text(x.de), la: text(x.la) })).filter((x) => x.de);
+
 function citeste(loc, rel) {
   const { date: d, corp } = antet.citeste(loc, rel);
   if (d.tip !== 'observatie') throw new Error(`${rel} nu e o observație`);
@@ -56,6 +73,10 @@ function citeste(loc, rel) {
     // contractul 1.4: lămurirea scrisă la închidere stă în corp, sub „## Lămurirea”; textul observației e restul
     text: TITLU_LAMURIRE.test(corp) ? require('./model').faraSectiune(corp, 'Lămurirea') : corp,
     lamurire: TITLU_LAMURIRE.test(corp) ? require('./model').sectiune(corp, 'Lămurirea') || null : null, cale: rel,
+    // memoria organizației (P1)
+    deDiscutatDe: text(d.de_discutat_de), deDiscutatLa: text(d.de_discutat_la), sedinta: text(d.sedinta),
+    vorbe: vorbeDin(d.vorbe), recomandare: text(d.recomandare), motiv: text(d.motiv), alegeri: alegeriDin(d.alegeri), alegere: text(d.alegere),
+    adaugari: adaugariDin(d.adaugari),
   };
 }
 const TITLU_LAMURIRE = /^##[ \t]+Lămurirea[ \t]*$/m;
@@ -93,8 +114,34 @@ function gaseste(loc, idObs) {
 
 // Subiectul nespus se ia din primele cuvinte ale textului.
 const subiectDin = (t) => t.split(/\s+/).slice(0, 5).join(' ');
+const subiectul = (input, t) => slug(text(input.subiect) || subiectDin(t)).slice(0, 48).replace(/-+$/, '');
 
-// input: { text, fel? (implicit problema), despre?, subiect? }
+// Vorbele, alegerile și recomandarea din intrare, verificate: { vorbe?, alegeri?, recomandare?, motiv? }, doar ce s-a dat.
+function deHotarat(input, inainte = {}) {
+  const out = {};
+  if (input.vorbe !== undefined) {
+    if (!Array.isArray(input.vorbe) || input.vorbe.some((x) => !eHarta(x) || gol(x.om) || gol(x.text))) throw eroare('validare', '„vorbe” e o listă de { om, text }: ce a spus fiecare om.');
+    out.vorbe = input.vorbe.map((x) => {
+      const om = String(x.om).trim().replace(/^om:/, '');
+      if (!ID.test(om)) throw eroare('validare', `În „vorbe”, „om” e id-ul unui om („luciana” sau „om:luciana”), nu „${x.om}”.`);
+      return { om, text: peRand(x.text).slice(0, MAX_RAND) };
+    });
+  }
+  if (input.alegeri !== undefined) {
+    if (!Array.isArray(input.alegeri) || input.alegeri.some(gol)) throw eroare('validare', '„alegeri” e o listă de texte scurte, câte unul pe alegere.');
+    out.alegeri = [...new Set(input.alegeri.map((x) => peRand(x).slice(0, MAX_RAND)))];
+    if (out.alegeri.length < 2 || out.alegeri.length > MAX_ALEGERI) throw eroare('validare', `O observație are între 2 și ${MAX_ALEGERI} alegeri, nu ${out.alegeri.length}.`);
+  }
+  if (input.recomandare !== undefined) out.recomandare = gol(input.recomandare) ? undefined : peRand(input.recomandare).slice(0, MAX_RAND);
+  if (input.motiv !== undefined) out.motiv = gol(input.motiv) ? undefined : peRand(input.motiv).slice(0, MAX_RAND);
+  const alegeri = out.alegeri || inainte.alegeri || [];
+  const rec = 'recomandare' in out ? out.recomandare : inainte.recomandare;
+  if (rec && alegeri.length && !alegeri.includes(rec)) throw eroare('validare', `Recomandarea e una din alegeri (${alegeri.map((x) => `„${x}”`).join(', ')}), nu „${rec}”.`);
+  if (out.motiv && !rec) throw eroare('validare', '„motiv” însoțește recomandarea: fără „recomandare”, nu are la ce se referi.');
+  return out;
+}
+
+// input: { text, fel? (implicit problema), despre?, subiect?, vorbe?, alegeri?, recomandare?, motiv? }
 // Id-ul: <AAAA-LL-ZZ>-<subiectul, fără diacritice>; al doilea cu același subiect în aceeași zi primește „-2”.
 function adauga(loc, input = {}, A) {
   const a = actor(A);
@@ -103,21 +150,22 @@ function adauga(loc, input = {}, A) {
   const fel = gol(input.fel) ? 'problema' : input.fel;
   if (!FELURI.includes(fel)) throw eroare('validare', `Felul observației e unul dintre: ${FELURI.join(', ')}; nu „${fel}”.`);
   const despre = text(input.despre);
-  if (despre && !DESPRE.test(despre)) throw eroare('validare', `„despre” e „proces:<id>”, „activitate:<proces>/<id>”, „caz:<id>”, „proiect:<id>” sau „livrabil:<proiect>/<id>”; nu „${despre}”.`);
-  const subiect = slug(text(input.subiect) || subiectDin(t)).slice(0, 48).replace(/-+$/, '');
+  if (despre && !DESPRE.test(despre)) throw eroare('validare', `„despre” e „proces:<id>”, „activitate:<proces>/<id>”, „subproces:<proces>/<id>”, „macroproces:<id>”, „caz:<id>”, „strategie:<id>”, „proiect:<id>”, „livrabil:<proiect>/<id>” sau „rol:<id>”; nu „${despre}”.`);
+  const subiect = subiectul(input, t);
   if (!subiect) throw eroare('validare', 'Din text nu iese un subiect pentru numele fișierului; dă-l la „subiect”.');
+  const h = deHotarat(input);
   return subLacat(lacatul(loc), () => {
     const zi = azi();
     let idObs = `${zi}-${subiect}`;
     for (let n = 2; exista(loc, cale.observatie(idObs)); n++) idObs = `${zi}-${subiect}-${n}`;
     // subiectul dat se ține (raportul 30a): e titlul observației în aplicații; nedat, titlul e începutul textului
-    const d = { tip: 'observatie', id: idObs, versiune: 1, subiect: text(input.subiect) || undefined, de: a.de, despre, fel, stare: 'noua', urmare: null, legatura: null, la: moment() };
+    const d = { tip: 'observatie', id: idObs, versiune: 1, subiect: text(input.subiect) || undefined, de: a.de, despre, fel, stare: 'noua', urmare: null, legatura: null, la: moment(), ...h };
     antet.scrie(loc, cale.observatie(idObs), d, t, { ordine: ORDINE });
     return gaseste(loc, idObs);
   });
 }
 
-// Schimbă antetul unei observații sub blocare; textul ei rămâne cum a fost scris.
+// Schimbă antetul unei observații sub blocare; textul ei rămâne cum a fost scris, afară de `corpul`.
 // Versiunea trimisă trebuie să fie cea de acum (§13); fără ea (din chat), nu se verifică.
 function schimba(loc, idObs, aplica, versiune, corpul = (c) => c) {
   return subLacat(lacatul(loc), () => {
@@ -127,35 +175,123 @@ function schimba(loc, idObs, aplica, versiune, corpul = (c) => c) {
     const d = aplica(o, { ...date });
     if (!d) return o;
     d.versiune = o.versiune + 1;
-    antet.scrie(loc, o.cale, d, corpul(corp), { ordine: ORDINE });
+    antet.scrie(loc, o.cale, d, corpul(corp, o), { ordine: ORDINE });
     return gaseste(loc, idObs);
   });
 }
 
-// O observație nouă devine analizată: cineva a citit-o și a cântărit-o. Analizată deja, rămâne cum e.
+// O observație nouă devine analizată: cineva a citit-o și a cântărit-o. Analizată deja (sau pusă de discutat), rămâne cum e.
 function analizeaza(loc, idObs, A, versiune) {
   const a = unOm(A);
   return schimba(loc, idObs, (o, d) => {
     if (o.stare === 'inchisa') throw eroare('validare', `Observația „${o.id}” e închisă.`);
-    if (o.stare === 'analizata') return null;
+    if (o.stare !== 'noua') return null;
     return { ...d, stare: 'analizata', analizata_de: a.de, analizata_la: moment() };
   }, versiune);
 }
 
+// Responsabilul socotește că e nevoie de un proiect sau de schimbarea modelului: o pune de discutat, pentru următoarea
+// ședință a Jurnalului (metodologia, §9). E o regulă a aplicațiilor și a sesiunii, nu o oprire aici: o închidere din
+// chat nu se refuză (specificația, §7).
+function deDiscutat(loc, idObs, A, versiune) {
+  const a = unOm(A);
+  return schimba(loc, idObs, (o, d) => {
+    if (o.stare === 'inchisa') throw eroare('validare', `Observația „${o.id}” e închisă.`);
+    if (o.stare === 'de_discutat') return null;
+    return { ...d, stare: 'de_discutat', de_discutat_de: a.de, de_discutat_la: moment() };
+  }, versiune);
+}
+
+// Alegerea dată la închidere: textul uneia din alegeri sau numărul ei (de la 1), ca omul s-o poată spune „cu un cuvânt”.
+function alegereaDin(o, v) {
+  const s = peRand(v);
+  if (!o.alegeri.length) throw eroare('validare', `Observația „${o.id}” nu are alegeri; se închide cu „urmare”.`);
+  const n = /^\d{1,2}$/.test(s) ? Number(s) : null;
+  const gasita = n ? o.alegeri[n - 1] : o.alegeri.find((x) => x === s) || o.alegeri.find((x) => x.toLowerCase() === s.toLowerCase());
+  if (!gasita) throw eroare('validare', `Alegerea e una din: ${o.alegeri.map((x, i) => `${i + 1}. „${x}”`).join(', ')}; nu „${s}”.`);
+  return gasita;
+}
+
 // input: { urmare: ajustare | task | proiect | strategie | nimic, legatura?: id-ul taskului sau al proiectului născut din ea,
-//          lamurire?: textul lămuririi (1.4: prima din cele patru ieșiri din aplicație, scrisă ca urmarea „nimic”, §7) }
+//          lamurire?: textul lămuririi (1.4: prima din cele patru ieșiri din aplicație, scrisă ca urmarea „nimic”, §7),
+//          alegere?: una din alegerile observației (textul sau numărul ei); fără „urmare”, urmarea e „nimic”,
+//          sedinta?: id-ul ședinței în care s-a hotărât (îl pune ședința) }
 function inchide(loc, idObs, input = {}, A) {
   const a = unOm(A);
-  if (!URMARI.includes(input.urmare)) throw eroare('validare', `Închiderea cere „urmare”: ${URMARI.join(', ')}.`);
+  const cuAlegere = !gol(input.alegere);
+  if (!URMARI.includes(input.urmare) && !(cuAlegere && gol(input.urmare))) throw eroare('validare', `Închiderea cere „urmare”: ${URMARI.join(', ')}.`);
+  const urmare = gol(input.urmare) ? 'nimic' : input.urmare;
   const lamurire = text(input.lamurire);
   const corpul = lamurire ? (c) => `${String(c || '').replace(/\s*$/, '')}\n\n## Lămurirea\n\n${lamurire}\n` : undefined;
   const legatura = text(input.legatura);
   if (legatura && !ID_TASK.test(legatura) && !ID.test(legatura)) throw eroare('validare', `„legatura” e id-ul unui task sau al unui proiect; nu „${legatura}”.`);
-  if (legatura && input.urmare === 'task' && !ID_TASK.test(legatura)) throw eroare('validare', `La urmarea „task”, „legatura” e id-ul taskului (t-AAAALLZZ-xxxxxxxx); nu „${legatura}”.`);
+  if (legatura && urmare === 'task' && !ID_TASK.test(legatura)) throw eroare('validare', `La urmarea „task”, „legatura” e id-ul taskului (t-AAAALLZZ-xxxxxxxx); nu „${legatura}”.`);
+  const sedinta = text(input.sedinta);
   return schimba(loc, idObs, (o, d) => {
     if (o.stare === 'inchisa') throw eroare('validare', `Observația „${o.id}” e deja închisă (urmare: ${o.urmare || 'nespusă'}).`);
-    return { ...d, stare: 'inchisa', urmare: input.urmare, legatura, inchisa_de: a.de, inchisa_la: moment() };
+    const alegere = cuAlegere ? alegereaDin(o, input.alegere) : undefined;
+    return { ...d, stare: 'inchisa', urmare, alegere, legatura, sedinta: sedinta || d.sedinta || undefined, inchisa_de: a.de, inchisa_la: moment() };
   }, input.versiune, corpul);
 }
 
-module.exports = { adauga, lista, analizeaza, inchide, gaseste, ilizibile, FELURI, STARI, STARI_DESCHISE, URMARI, ID_OBSERVATIE };
+// O constatare nouă la o observație deschisă: textul se adaugă la sfârșitul ei, cu ziua și cine a spus-o; vorbele și
+// alegerile noi se adaugă la cele de acum, fără dubluri; recomandarea nouă o înlocuiește pe cea veche. Aceeași
+// constatare, venită a doua oară (somnul rulat de două ori, captarea repetată din v1), nu se mai adaugă.
+// input: { text, vorbe?, alegeri?, recomandare?, motiv? }
+function adaugaLa(loc, idObs, input = {}, A) {
+  const a = actor(A);
+  const t = text(input.text);
+  if (!t) throw eroare('validare', 'Constatarea are nevoie de „text”: ce s-a văzut în plus.');
+  return schimba(loc, idObs, (o, d) => {
+    if (o.stare === 'inchisa') throw eroare('validare', `Observația „${o.id}” e închisă; o constatare nouă face o observație nouă.`);
+    // alegerile: cele de acum, apoi cele noi (verificate împreună, ca listă întreagă)
+    const alegeri = input.alegeri === undefined ? [...o.alegeri] : deHotarat({ alegeri: [...o.alegeri, ...(Array.isArray(input.alegeri) ? input.alegeri : [input.alegeri])] }).alegeri;
+    const h = deHotarat({ vorbe: input.vorbe, recomandare: input.recomandare, motiv: input.motiv }, { alegeri, recomandare: o.recomandare });
+    const vorbe = [...o.vorbe];
+    for (const v of h.vorbe || []) if (!vorbe.some((x) => x.om === v.om && x.text === v.text)) vorbe.push(v);
+    const nou = !o.text.includes(t);
+    const schimbate = nou || vorbe.length !== o.vorbe.length || alegeri.length !== o.alegeri.length || ('recomandare' in h && h.recomandare !== (o.recomandare || undefined)) || ('motiv' in h && h.motiv !== (o.motiv || undefined));
+    if (!schimbate) return null;
+    const r = { ...d };
+    if (vorbe.length) r.vorbe = vorbe;
+    if (alegeri.length) r.alegeri = alegeri;
+    if ('recomandare' in h) r.recomandare = h.recomandare;
+    if ('motiv' in h) r.motiv = h.motiv;
+    if (nou) r.adaugari = [...o.adaugari, { de: a.de, la: moment() }];
+    return r;
+  }, input.versiune, (c, o) => (o.text.includes(t) ? c : `${String(c || '').replace(/\s*$/, '')}\n\n**Adăugat la ${azi()}, de ${a.de}:** ${t}\n`));
+}
+
+// Subiectul unei observații, cum e în id (fără zi și fără sufixul „-2”).
+const peSubiect = (o, s) => { const rest = o.id.slice(11); return rest === s || new RegExp(`^${s}-\\d+$`).test(rest); };
+
+// Observația deschisă pe același subiect (și despre același element, când e spus), sau null.
+function deschisaPe(loc, { subiect, text: t, despre } = {}) {
+  const s = subiectul({ subiect }, String(t || ''));
+  if (!s) return null;
+  const d = text(despre);
+  return lista(loc, { stare: STARI_DESCHISE }).find((o) => peSubiect(o, s) && (o.despre || null) === d) || null;
+}
+
+// Pentru somn și pentru agenți: dacă subiectul e deja deschis, constatarea se adaugă acolo; altfel, observație nouă.
+// Întoarce { observatie, adaugata }.
+function aduna(loc, input = {}, A) {
+  const o = deschisaPe(loc, input);
+  if (!o) return { observatie: adauga(loc, input, A), adaugata: false };
+  const { subiect, fel, despre, ...rest } = input;
+  return { observatie: adaugaLa(loc, o.id, rest, A), adaugata: true };
+}
+
+// Cine a scris observația, ca să afle cum s-a închis: autorul ei și cei care au adăugat constatări, fiecare o dată.
+const autori = (o) => [...new Set([o.de, ...o.adaugari.map((x) => x.de)].filter(Boolean))];
+
+// Observațiile închise după un moment (pentru rândul de dimineață al autorilor): cine, când, cu ce ieșire.
+const inchiseDupa = (loc, dupa) => lista(loc, { stare: 'inchisa' }).filter((o) => o.inchisaLa && (!dupa || o.inchisaLa > dupa));
+
+// Cine se ocupă de observație și cine o vede (metodologia, §9), socotit din `despre`, fără să fie scris în ea.
+const cine = (loc, o) => require('./responsabil').cine(loc, o.despre);
+
+module.exports = {
+  adauga, adaugaLa, aduna, deschisaPe, lista, analizeaza, deDiscutat, inchide, gaseste, ilizibile, autori, inchiseDupa, cine,
+  FELURI, STARI, STARI_DESCHISE, URMARI, ID_OBSERVATIE, DESPRE,
+};
