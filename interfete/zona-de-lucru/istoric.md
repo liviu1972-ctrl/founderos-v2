@@ -1,5 +1,9 @@
 # Istoricul Zonei de lucru
 
+## 1.7.3, 24 nov. 2026
+
+Piesele comune aduse din aplicația founderOS 2.13.1 (`node interfata.js comune`): în `logica.js`, `randulPersonal` (cum se desenează un rând al locului personal în „Activitatea mea”). Zona nu-l folosește; nimic nu se schimbă în ea. Cere tot contractul 1.10.
+
 ## 1.7.2, 24 nov. 2026
 
 Piesele comune aduse din aplicația founderOS 2.12.0 (`node interfata.js comune`): în `logica.js`, eticheta stării „de discutat” a unei observații (pusă pentru ședința Jurnalului). Zona o arată unde arată starea; nimic altceva nu se schimbă. Cere tot contractul 1.10.

@@ -1,5 +1,9 @@
 # Istoricul interfeței de bază
 
+## 2.13.1, 24 nov. 2026
+
+În „Activitatea mea” a locului personal, un rând se desenează după felul lui (Liviu, 24 nov.: observațiile din Jurnalul personal apăreau ca taskuri, iar la clic „Taskul nu e aici”). Taskul rămâne cu bifa „Gata” și durata; observația și livrabilul duc la pagina lor (`#/observatie/<id>`, `#/livrabil/<id>`), au în dreapta eticheta stării („de analizat”, „de acceptat”) și n-au bifă: o observație se închide din pagina ei, cu o urmare aleasă. Locul bifei rămâne gol, ca titlurile să stea în aceeași coloană. În `logica.js` (piesă comună), `randulPersonal`. Cere tot contractul 1.13.
+
 ## 2.13.0, 24 nov. 2026
 
 Somnul locului (hotărârea lui Liviu, 24 nov.; raportul 95): somnul e al locului, al programului, niciodată al unui agent. Nu mai apare la „Ce face” al niciunui agent, nici în „Ultimele rulări” și în „Cât costă” ale lui, nici la rolul unei organizații: programul nu mai dă rol activității și rulărilor somnului, nici într-un loc vechi. Somnul se arată într-un singur rând liniștit al locului, „founderOS pune memoria în ordine în fiecare noapte, între 1 și 5.”, cu ultima rulare și costul ei: pe pagina organizației, sub rânduri, și, în locul personal, sub pașii instalării (`#/placa/instalare`). La agent rămâne doar rezultatul, în „Ce știe”. Textele memoriei spun că founderOS pune memoria în ordine (semnul treptei, semnul somnului sărit, avertismentul); observațiile fără agent vin de la „Somnul locului”. În `memoria-logica.js`, `somnulLocului`. Cere tot contractul 1.13.

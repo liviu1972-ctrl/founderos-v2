@@ -330,14 +330,18 @@
         maine ? h('p', { clasa: 'mic', text: `Mâine: ${maine === 1 ? 'un task personal' : `${maine} taskuri personale`}.` }) : null,
       ];
     }
+    // Un rând al locului personal: taskul, cu bifa „Gata”; observația și livrabilul, pe pagina lor, cu starea în
+    // dreapta și fără bifă (o observație se închide din pagina ei, cu o urmare aleasă). Hotărârea e în `L.randulPersonal`.
     function randPersonal(x) {
       const el = idx().element(x.cheie);
-      const intarziat = x.ziLucru && x.ziLucru < azi();
+      const r = L.randulPersonal(x, azi());
+      const dreapta = r.stare ? h('span', { clasa: `stare ${r.stare.cere ? 'cere' : ''}`, text: r.stare.text }) : r.durataMin ? h('span', { clasa: 'cand', text: minute(r.durataMin) }) : null;
       return h('li', { clasa: 'cu-legatura cu-bulina' },
-        el && el.versiune != null ? h('button', { clasa: 'bifa-task', type: 'button', title: 'Gata', 'aria-label': `Gata: ${x.titlu}`, laclick: () => scrie('task.incheie', { id: x.id, versiune: el.versiune, rezultat: 'reusita' }, { citit: el, mesaj: 'Bifat: gata.', dupa: () => activitatea(true) }) }, ic('check')) : null,
-        h('a', { clasa: 'rand-legatura', href: `#/task/${x.id}` },
-          h('div', {}, h('span', { clasa: 't' }, felul('task'), x.titlu), h('span', { clasa: 'c' }, h('span', { clasa: 'loc personal', text: x.din === 'personal' ? 'personal' : x.din }), intarziat ? ` · de ${L.ziRelativa(x.ziLucru)}` : '')),
-          x.durataMin ? h('span', { clasa: 'cand', text: minute(x.durataMin) }) : null, ic('chevron-right')));
+        r.bifa && el && el.versiune != null ? h('button', { clasa: 'bifa-task', type: 'button', title: 'Gata', 'aria-label': `Gata: ${x.titlu}`, laclick: () => scrie('task.incheie', { id: x.id, versiune: el.versiune, rezultat: 'reusita' }, { citit: el, mesaj: 'Bifat: gata.', dupa: () => activitatea(true) }) }, ic('check'))
+          : h('span', { clasa: 'bifa-loc', 'aria-hidden': 'true' }),
+        h('a', { clasa: 'rand-legatura', href: r.pagina },
+          h('div', {}, h('span', { clasa: 't' }, felul(r.fel), x.titlu), h('span', { clasa: 'c' }, h('span', { clasa: 'loc personal', text: x.din === 'personal' ? 'personal' : x.din }), r.intarziat ? ` · de ${L.ziRelativa(x.ziLucru)}` : '')),
+          dreapta, ic('chevron-right')));
     }
     // Un rând din organizație: doar de citit aici; un clic îl deschide în aplicația organizației, la acel element.
     function randDinOrg(x) {

@@ -732,7 +732,24 @@
     return out;
   }
 
+  // Un rând al locului personal în „Activitatea mea” (rândurile din `nucleu/activitate.js`, `randurile`): felul lui,
+  // pagina lui, bifa „Gata” (`task.incheie`) doar la task și ce stă în dreapta: la task durata, altfel eticheta stării.
+  // Incidentul (Liviu, 24 nov.): observațiile din Jurnalul personal apăreau ca taskuri, cu bifa care încheia un task.
+  // `azi`: ziua locală (AAAA-LL-ZZ); „întârziat” doar la un task cu ziua de lucru trecută.
+  function randulPersonal(x, azi) {
+    var task = x.tip === 'task';
+    return {
+      fel: x.tip,
+      pagina: x.pagina || '#/' + x.tip + '/' + x.id,
+      bifa: task,
+      stare: !task && x.eticheta ? { text: x.eticheta, cere: ['de acceptat', 'de analizat'].indexOf(x.eticheta) >= 0 } : null,
+      durataMin: task && x.durataMin ? x.durataMin : null,
+      intarziat: !!(task && x.ziLucru && azi && x.ziLucru < azi),
+    };
+  }
+
   return {
+    randulPersonal: randulPersonal,
     undeDuce: undeDuce, observatiiPeActivitati: observatiiPeActivitati, marciProcesului: marciProcesului,
     rolCuAgent: rolCuAgent,
     CONTRACT: CONTRACT, STARI: STARI, FEL_DE_LUCRU: FEL_DE_LUCRU, FEL_OBSERVATIE: FEL_OBSERVATIE, URMARE: URMARE, PRIORITATE: PRIORITATE, TIPURI: TIPURI,

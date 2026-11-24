@@ -347,6 +347,18 @@ test('S57: „Activitatea mea” adunată: un task personal și o observație di
   assert.deepStrictEqual([b.locuri[1].adresa, /interfata\.js" porneste --loc/.test(b.locuri[1].comanda)], [null, true]);
 });
 
+// Liviu, 24 nov.: observațiile din Jurnalul locului personal apăreau în „Activitatea mea” ca taskuri („Taskul nu e aici”).
+test('locul personal: o observație deschisă din Jurnal vine ca observație, cu pagina ei și „de analizat”; taskul de azi, ca task', () => {
+  const { loc } = personal();
+  const obs = bine(C.executa(loc, 'observatie.adauga', { text: 'Furnizorul de lemn întârzie mereu.', subiect: 'Lemnul întârzie', fel: 'problema' }, ILINCA), 'observație').element;
+  const t = bine(C.executa(loc, 'task.creeaza', { titlu: 'Sun furnizorul', responsabil: 'om:ilinca', ziLucru: zi(new Date()), durataMin: 15 }, ILINCA), 'task').element;
+  const r = act.randurile(C.instantaneu(loc, { om: 'ilinca' }), 'ilinca', zi(new Date())).randuri;
+  const o = r.find((x) => x.id === obs.id);
+  assert.deepStrictEqual([o.tip, o.pagina, o.eticheta], ['observatie', `#/observatie/${obs.id}`, 'de analizat']);
+  const x = r.find((y) => y.id === t.id);
+  assert.deepStrictEqual([x.tip, x.pagina], ['task', `#/task/${t.id}`]);
+});
+
 // Liviu, 22 nov.: după onboarding, fără nicio organizație făcută, vedea locul pachetelor la „Organizațiile mele”.
 test('atelierul (`atelier: true` în loc.yaml) vine marcat în „Activitatea mea”, cu rândurile lui; o organizație obișnuită, nu', () => {
   const { radacina, loc } = personal();

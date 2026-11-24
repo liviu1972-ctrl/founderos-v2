@@ -387,3 +387,15 @@ test('cine primește un task din aplicație (oamenii și rolurile cu agent) și 
   assert.deepStrictEqual(m.slice(0, 2).map((x) => x.cheie), ['proces:facturare', 'activitate:facturare/emitere']);
   assert.ok(m.some((x) => x.cheie === 'activitate:ofertare/recalculare'), 'și activitățile ramurilor');
 });
+
+// Liviu, 24 nov.: observațiile din Jurnalul personal apăreau în „Activitatea mea” ca taskuri, cu bifa care încheia un task.
+test('rândul personal: taskul are bifa și durata; observația și livrabilul, pagina lor și starea, fără bifă', () => {
+  const t = L.randulPersonal({ tip: 'task', id: 't1', pagina: '#/task/t1', ziLucru: '2026-11-20', durataMin: 30, eticheta: 'de făcut' }, '2026-11-24');
+  assert.deepStrictEqual(t, { fel: 'task', pagina: '#/task/t1', bifa: true, stare: null, durataMin: 30, intarziat: true });
+  assert.strictEqual(L.randulPersonal({ tip: 'task', id: 't2', ziLucru: '2026-11-24' }, '2026-11-24').intarziat, false);
+  const o = L.randulPersonal({ tip: 'observatie', id: 'o1', pagina: '#/observatie/o1', eticheta: 'de analizat', ziLucru: '2026-11-01', durataMin: 10 }, '2026-11-24');
+  assert.deepStrictEqual(o, { fel: 'observatie', pagina: '#/observatie/o1', bifa: false, stare: { text: 'de analizat', cere: true }, durataMin: null, intarziat: false });
+  const l = L.randulPersonal({ tip: 'livrabil', id: 'p/l', pagina: '#/livrabil/p/l', eticheta: 'de acceptat' }, '2026-11-24');
+  assert.deepStrictEqual([l.fel, l.pagina, l.bifa, l.stare], ['livrabil', '#/livrabil/p/l', false, { text: 'de acceptat', cere: true }]);
+  assert.deepStrictEqual(L.randulPersonal({ tip: 'livrabil', id: 'p/m', pagina: '#/livrabil/p/m', eticheta: 'în lucru' }).stare, { text: 'în lucru', cere: false });
+});

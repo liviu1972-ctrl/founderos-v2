@@ -206,6 +206,8 @@ ul.titluri li:first-child { border-top: 0; }
 .bifa-task { width: 1.375rem; height: 1.375rem; margin-left: var(--s-5); border-radius: 50%; border: 2px solid var(--accent-linie); flex: none; background: none; padding: 0; cursor: pointer; display: grid; place-items: center; color: transparent; }
 .bifa-task:hover { border-color: var(--accent); color: var(--accent); }
 .bifa-task .iconita { width: .8125rem; height: .8125rem; stroke-width: 3; }
+/* rândul fără bifă (observația, livrabilul) ține locul bifei, ca titlurile să stea în aceeași coloană */
+.bifa-loc { width: 1.375rem; margin-left: var(--s-5); flex: none; }
 .randuri .rand.sus { align-items: flex-start; }
 .rezultat { margin-top: var(--s-3); padding: var(--s-3) var(--s-4); background: var(--zona); border-radius: var(--r); font-size: var(--t-sub); color: var(--text2); }
 .rezultat p { margin: 0 0 calc(.375rem * var(--k-rand)); } .rezultat > p:last-child { margin: 0; }
@@ -265,7 +267,7 @@ ul.titluri li:first-child { border-top: 0; }
 :where(:root[data-ingust~="640"]) .pasi-zi > li::before { left: 1rem; top: var(--s-4); }
 :where(:root[data-ingust~="640"]) .ora { min-width: 0; }
 :where(:root[data-ingust~="640"]) .randuri .rand.calendar { flex-direction: column; align-items: flex-start; gap: calc(.125rem * var(--k-rand)); }
-:where(:root[data-ingust~="640"]) .bifa-task { margin-left: var(--s-4); }
+:where(:root[data-ingust~="640"]) .bifa-task, :where(:root[data-ingust~="640"]) .bifa-loc { margin-left: var(--s-4); }
 :where(:root[data-ingust~="640"]) details.desface > summary { flex-wrap: wrap; padding: var(--s-3) var(--s-4); gap: calc(.375rem * var(--k-rand)) var(--s-3); }
 :where(:root[data-ingust~="640"]) details.desface > summary > .tip-element { display: none; }
 :where(:root[data-ingust~="640"]) details.desface > summary > .desface-t { flex-basis: calc(100% - 2.125rem); }
