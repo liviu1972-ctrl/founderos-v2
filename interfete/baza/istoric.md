@@ -1,5 +1,9 @@
 # Istoricul interfeței de bază
 
+## 2.14.0, 24 nov. 2026
+
+Taskurile propuse de asistent au trei alegeri (hotărârea lui Liviu, 24 nov.: unele le făcuse deja, altele nu meritau un task). Pe placa asistentului, lângă „Păstrează”, două butoane mici de text: „Am făcut deja” și „Nu e cazul”. Niciunul nu creează un task: rândul se liniștește și arată ce s-a ales („Făcut deja”, „Lăsat: nu e cazul”), cu „Anulează”, care îl face iar de ales, fără dialog. Cifra plăcii („taskuri propuse”) numără doar propunerile fără nicio alegere. Scrierea, prin `propus.lasa` (contractul 1.14), pe taskul rulării care a propus; rularea următoare a asistentei le citește de acolo. Cere contractul 1.14.
+
 ## 2.13.1, 24 nov. 2026
 
 În „Activitatea mea” a locului personal, un rând se desenează după felul lui (Liviu, 24 nov.: observațiile din Jurnalul personal apăreau ca taskuri, iar la clic „Taskul nu e aici”). Taskul rămâne cu bifa „Gata” și durata; observația și livrabilul duc la pagina lor (`#/observatie/<id>`, `#/livrabil/<id>`), au în dreapta eticheta stării („de analizat”, „de acceptat”) și n-au bifă: o observație se închide din pagina ei, cu o urmare aleasă. Locul bifei rămâne gol, ca titlurile să stea în aceeași coloană. În `logica.js` (piesă comună), `randulPersonal`. Cere tot contractul 1.13.

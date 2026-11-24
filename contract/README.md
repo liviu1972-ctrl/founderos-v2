@@ -1,4 +1,4 @@
-# Contractul founderOS pentru interfețe (versiunea 1.13)
+# Contractul founderOS pentru interfețe (versiunea 1.14)
 
 Forma datelor dintre program și orice interfață, vizuală sau nu (specificația, §13). O interfață e o variantă de afișare și de interacțiune peste acest contract: citește un instantaneu al locului și scrie doar prin lista de operații. Datele stau în fișierele locului, nu în interfață.
 
@@ -138,6 +138,7 @@ Lista e fixă. Intrarea e un obiect JSON; `null` la un câmp opțional înseamn�
 | `observatie.alege` | 1.13: închide o observație care are alegeri cu una din ele (textul sau numărul); urmarea e „nimic” | `id`, `versiune`, `alegere` | |
 | `dimineata.raspunde` | 1.13: închide un rând de dimineață al omului cu un cuvânt; mai jos, la „Memoria organizației” | `cheie`, `alegere` | |
 | `tinde.du`, `tinde.inchide` | 1.13: „Țin de <organizație>”, din locul personal; mai jos | | `nume`, `toate`, `organizatie`, `din` |
+| `propus.lasa` | 1.14: lasă fără task o propunere a unei rulări („Am făcut deja”, „Nu e cazul”) sau, fără alegere, o readuce; mai jos | `cheie` | `alegere` |
 
 - `id` e `id`-ul elementului, așa cum vine în instantaneu. La `livrabil.modifica` e deci cel compus, `<proiect>/<livrabil>`. La creare, `id` e numele nou (la livrabil, numele lui în proiect); fără el, iese din titlu.
 - `task.modifica` primește doar o stare deschisă; încheierea și anularea se fac cu `task.incheie`. Explicația e obligatorie, în afară de reușită. Starea `asteapta` cere `motiv`.
@@ -261,6 +262,13 @@ Trei alegeri ale omului, aceleași în toate interfețele de pe calculator (inte
 - **Rândurile de dimineață, la cerere:** `GET /server/dimineata` → `Dimineata`, forma lui `consolidare.js dimineata --json`, fără comenzile de chat: `deInchis` (adunate pe subiect, contrazicerile întâi), `deAflat`, `adunate` (cele din zilele trecute, un rând pe organizație), `tinDe`. Într-o organizație, doar rândurile ei și fără „Țin de”; în locul personal, și „Țin de”.
 - **Ce scrie:** `observatie.alege` (`id`, `versiune`, `alegere`): ca `jurnal.js inchide <id> '{"alegere": …}'`; somnul aplică alegerea noaptea. `dimineata.raspunde` (`cheie`, `alegere`): ca `consolidare.js raspunde`, în organizația rândului, cu scrierea comisă și trimisă; doar omul (sau asistentul lui), nu agentul unui rol (`interzis`); un rând închis deja sau care nu se mai ține: `inexistent`; o alegere care nu e a rândului: `validare`. `tinde.du` și `tinde.inchide` (`nume`, unul sau o listă, sau `toate`, cu `organizatie` și `din: noi | vechi`): ca `consolidare.js du | inchide`; doar în locul personal (altfel `interzis`, câmpul `operatie`) și doar de omul lui (altfel `interzis`, câmpul `de`); o organizație care nu e pe calculator: `indisponibil`, nimic dus pe jumătate. Răspunsul acestor trei are `element: null` și ce s-a făcut la `raspuns`, respectiv `tinDe`; observațiile atinse vin în `atinse`.
 - Exemplele au și `memorieOrganizatie` și `dimineata` (Tipografia Delta, inventată, făcută prin somn cu modelul fals).
+
+## Propunerile lăsate (1.14)
+
+**1.14 (24 nov., hotărârea lui Liviu), doar adăugiri.** O propunere de task din ultimul rezultat al unui proces automat (`proces.campuri.ultimulRezultat.propuse`) se păstrează, ca până acum, cu `task.creeaza` și cheia `creare`, sau se lasă fără task: „Am făcut deja” sau „Nu e cazul”.
+
+- **În instantaneu,** fiecare propunere are și `lasat`: null sau `{ alegere: facut | nu-e-cazul, la }`.
+- **Ce scrie:** `propus.lasa` (`cheie`, cea din `creare`; `alegere`: `facut` sau `nu-e-cazul`; fără ea, sau cu null, alegerea se anulează și propunerea revine). Se scrie pe taskul rulării care poartă propunerile, ca eveniment `propus` în istoricul lui (cu `propus`, cheia, și `alegere`); ultimul eveniment pe o cheie hotărăște. Răspunsul e taskul rulării, iar procesul, cu rezultatul lui la zi, vine în `atinse`. O cheie care nu e în ultimul rezultat al unui proces: `inexistent`, câmpul `cheie`; o propunere păstrată deja: `validare`. Aceeași alegere, reluată, nu schimbă nimic. Rularea următoare a agentului citește alegerile din istoricul taskurilor (rândurile „A lăsat propunerea …”).
 
 ## Ce nu fixează contractul
 

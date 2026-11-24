@@ -471,5 +471,41 @@ function amVazut(loc, id, idInlocuire, A) {
   });
 }
 
-module.exports = { citeste, toate, ilizibile, gaseste, creeaza, modifica, adaugaPas, schimbaPas, bifeaza, comenteaza, contribuie, incheie, taskImpacare, amVazut, compune, caleTask,
+// Propunerile de task lăsate de om (hotărârea lui Liviu, 24 nov.): pe placa asistentului, o propunere a unei rulări se
+// păstrează (un task nou, cu cheia de creare) sau se lasă: „Am făcut deja” (`facut`) ori „Nu e cazul” (`nu-e-cazul`).
+// Lăsarea se scrie pe taskul rulării, ca eveniment „propus” în istoric, cu cheia propunerii și alegerea (null: anulată),
+// ca „vazuta” de la `amVazut`: fără o cheie nouă pe disc, iar istoricul se unește singur între două calculatoare.
+const ALEGERI_PROPUS = ['facut', 'nu-e-cazul'];
+// Alegerea de acum a fiecărei propuneri lăsate: ultimul eveniment pe cheia ei hotărăște. → Map(cheie → { alegere, la, de })
+function propuseLasate(istoric) {
+  const m = new Map();
+  for (const e of Array.isArray(istoric) ? istoric : []) {
+    if (!e || e.tip !== 'propus' || typeof e.propus !== 'string') continue;
+    if (ALEGERI_PROPUS.includes(e.alegere)) m.set(e.propus, { alegere: e.alegere, la: String(e.la), de: String(e.de) });
+    else m.delete(e.propus);
+  }
+  return m;
+}
+// Lasă (sau, cu `alegere` null, readuce) propunerea `propus` a taskului `id`; `titlu` e al propunerii, pentru istoric.
+// Aceeași alegere, reluată, nu scrie nimic.
+function lasaPropus(loc, id, { propus, alegere = null, titlu = '' }, A) {
+  const a = actor(A);
+  if (alegere !== null && !ALEGERI_PROPUS.includes(alegere)) throw eroare('validare', `Alegerea e ${ALEGERI_PROPUS.join(' sau ')}; fără ea, alegerea se anulează.`);
+  return subLacat(lacatul(loc), () => {
+    const S = gaseste(loc, id);
+    const acum = propuseLasate(S.istoric).get(propus);
+    if ((acum ? acum.alegere : null) === alegere) return S;
+    const nou = clona(S);
+    const t = String(titlu || propus);
+    eveniment(nou, 'propus', alegere === 'facut' ? `A lăsat propunerea „${t}”: făcut deja.` : alegere ? `A lăsat propunerea „${t}”: nu e cazul.` : `A anulat alegerea la propunerea „${t}”.`, a);
+    Object.assign(nou.istoric[nou.istoric.length - 1], { propus, alegere });
+    nou.versiune = S.versiune + 1;
+    nou.actualizata = moment();
+    nou.modificataDe = a.de;
+    scrie(loc, nou);
+    return nou;
+  });
+}
+
+module.exports = { citeste, toate, ilizibile, gaseste, creeaza, modifica, adaugaPas, schimbaPas, bifeaza, comenteaza, contribuie, incheie, taskImpacare, amVazut, ALEGERI_PROPUS, propuseLasate, lasaPropus, compune, caleTask,
   CHEI, PARINTI, LISTE_DE_OBIECTE, ID_TASK, stabil, val };

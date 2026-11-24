@@ -241,7 +241,8 @@ const cheiePropus = (taskId, i) => `propus:${taskId}/${i + 1}`;
 
 // Ultimul rezultat al procesului `procesId`: al taskului din ultimul caz deschis (§8). `elemente`: toate elementele
 // locului (taskurile cu contribuțiile lor); `rulari`: rulările locului, cele mai noi întâi.
-// → { la, rezultat, rezumat, text, agenda, task, propuse: [{ titlu, nota, ziLucru, durataMin, creare, pastrat }] } sau null.
+// → { la, rezultat, rezumat, text, agenda, task, propuse: [{ titlu, nota, ziLucru, durataMin, creare, pastrat, lasat }] } sau null.
+// `lasat`: null sau { alegere: facut | nu-e-cazul, la }, ce a ales omul în loc de „Păstrează” (24 nov.).
 function ultimulRezultat(elemente, procesId, rulari = []) {
   const cazuri = elemente.filter((e) => e.tip === 'caz' && e.campuri.proces === procesId)
     .sort((a, b) => String(b.campuri.deschisLa).localeCompare(String(a.campuri.deschisLa)));
@@ -259,6 +260,9 @@ function ultimulRezultat(elemente, procesId, rulari = []) {
   const text = pagina || ultimaContributie || rezumat;
   const create = new Map(elemente.filter((e) => e.tip === 'task' && e.campuri.creare).map((e) => [e.campuri.creare, e.cheie]));
   const rulareaCazului = rul && t && rul.task === t.cheie ? rul : null;
+  // 24 nov. (hotărârea lui Liviu): ce a lăsat omul („Am făcut deja”, „Nu e cazul”), din istoricul taskului rulării
+  const lasate = t ? require('./taskuri').propuseLasate(t.campuri.istoric) : new Map();
+  const lasat = (k) => { const x = lasate.get(k); return x ? { alegere: x.alegere, la: x.la } : null; };
   return {
     la: (rulareaCazului && rulareaCazului.la) || (t && sir(t.campuri.actualizata)) || caz.campuri.deschisLa,
     rezultat: rulareaCazului ? rulareaCazului.rezultat : t && t.stare === 'incheiata' ? (t.campuri.rezultat === 'nereusita' ? 'esuata' : 'reusita') : null,
@@ -266,7 +270,7 @@ function ultimulRezultat(elemente, procesId, rulari = []) {
     text: text || null,
     agenda: agenda(text),
     task: t ? t.cheie : null,
-    propuse: t ? propuse(t, pagina).map((p, i) => ({ ...p, creare: cheiePropus(t.id, i), pastrat: create.get(cheiePropus(t.id, i)) || null })) : [],
+    propuse: t ? propuse(t, pagina).map((p, i) => ({ ...p, creare: cheiePropus(t.id, i), pastrat: create.get(cheiePropus(t.id, i)) || null, lasat: lasat(cheiePropus(t.id, i)) })) : [],
   };
 }
 

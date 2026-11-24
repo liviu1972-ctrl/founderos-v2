@@ -221,6 +221,10 @@ ul.titluri li:first-child { border-top: 0; }
 .propus .c { font-size: var(--t-mic); color: var(--sters); }
 .propus .ales { font-size: var(--t-mic); font-weight: 600; color: var(--bun); display: inline-flex; gap: calc(.375rem * var(--k-rand)); align-items: center; }
 .propus .ales .iconita { width: .9375rem; height: .9375rem; }
+/* 2.14.0: o propunere lăsată fără task („Făcut deja”, „Lăsat: nu e cazul”), mai liniștită decât una păstrată */
+.propus .ales.lasat { color: var(--sters); font-weight: 400; }
+/* alegerile stau împreună: pe un ecran îngust coboară toate sub text, nu una singură */
+.propus .alegeri-propus { display: inline-flex; align-items: center; gap: var(--s-2); flex: none; }
 /* 2.10.0: operația pregătită, cu blocul întocmai (text simplu, pe rânduri) și butoanele cardului */
 .propus.operatie { flex-direction: column; align-items: stretch; }
 .propus.operatie .prezentare { margin: 0; padding: calc(.625rem * var(--k-rand)) var(--s-3); white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; font-size: var(--t-mic); color: var(--text); background: var(--fond); border-left: .1875rem solid var(--accent-linie); border-radius: var(--r-mic); }

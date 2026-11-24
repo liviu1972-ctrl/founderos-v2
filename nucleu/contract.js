@@ -731,7 +731,25 @@ const FACE = {
   // 1.13 (§3): „Țin de <organizație>”, doar în locul personal, doar de omul lui, ca `consolidare.js du|inchide`
   'tinde.du': (loc, i, A) => ({ element: null, tinDe: tinDe(loc, A).du(loc, alegereaTinDe(i)) }),
   'tinde.inchide': (loc, i, A) => ({ element: null, tinDe: tinDe(loc, A).inchide(loc, alegereaTinDe(i)) }),
+  // 1.14 (hotărârea lui Liviu, 24 nov.): o propunere de task a unei rulări, lăsată fără task („Am făcut deja”, „Nu e
+  // cazul”) sau, fără alegere, readusă; se scrie pe taskul rulării, în istoricul lui
+  'propus.lasa': (loc, i, A) => {
+    const p = propunerea(loc, i.cheie);
+    if (p.pastrat) throw eroare('validare', `Propunerea „${p.titlu}” e păstrată deja: e taskul ${p.pastrat}.`, 'cheie');
+    return { element: k('task', taskuri.lasaPropus(loc, p.task, { propus: p.creare, alegere: i.alegere == null ? null : i.alegere, titlu: p.titlu }, A).id) };
+  },
 };
+
+// 1.14: propunerea cu cheia `propus:<task>/<n>`, din ultimul rezultat al unui proces automat (ce arată placa
+// asistentului), cu taskul rulării care o poartă; altfel `inexistent`.
+function propunerea(loc, cheie) {
+  for (const e of toate(loc)) {
+    const r = e.tip === 'proces' ? e.campuri.ultimulRezultat : null;
+    const p = r && r.task ? (r.propuse || []).find((x) => x.creare === cheie) : null;
+    if (p) return { ...p, task: r.task.replace(/^task:/, '') };
+  }
+  throw eroare('inexistent', `Nu e nicio propunere „${cheie}” în ultimul rezultat al unui proces.`, 'cheie');
+}
 
 // 1.13: omul în numele căruia se închide un rând de dimineață: omul care scrie sau omul asistentului lui. Un agent al
 // unui rol nu închide rândurile cuiva.

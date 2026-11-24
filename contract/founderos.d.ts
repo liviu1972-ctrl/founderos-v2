@@ -1,9 +1,9 @@
-// Contractul founderOS pentru interfețe, versiunea 1.13: forma datelor dintre program și orice interfață, vizuală sau nu.
+// Contractul founderOS pentru interfețe, versiunea 1.14: forma datelor dintre program și orice interfață, vizuală sau nu.
 // E sursa de adevăr. Regulile și operațiile, pe limba omului: README.md. Exemple complete: exemple.json.
 // Cheile sunt fără diacritice; textele de afișat vin gata scrise, în limba organizației (`loc.limba`).
 // Aceeași formă, ca date pe care programul le rulează fără compilator: verifica.js. Testul le ține la fel.
 
-export type VersiuneContract = '1.13';
+export type VersiuneContract = '1.14';
 /** ^[a-z0-9][a-z0-9-]{0,63}$: numele fișierului sau al folderului; stabil, nu depinde de titlu. */
 export type Id = string;
 /** ISO 8601, UTC: '2026-11-12T09:30:00Z'. */
@@ -99,6 +99,12 @@ export interface TaskPropus {
   durataMin: number | null;
   creare: string;                                 // cheia de creare: aceeași păstrare, reluată, nu face al doilea task
   pastrat: Cheie | null;                          // taskul făcut din ea, dacă a fost păstrată
+  lasat: PropunereLasata | null;                  // 1.14: lăsată fără task de om (`propus.lasa`), sau null
+}
+/** 1.14: o propunere lăsată fără task: „Am făcut deja” (`facut`) sau „Nu e cazul” (`nu-e-cazul`), și când. */
+export interface PropunereLasata {
+  alegere: 'facut' | 'nu-e-cazul';
+  la: Moment;
 }
 /** 1.8: o întâlnire din agenda zilei. */
 export interface Intalnire {
@@ -308,11 +314,13 @@ export interface Contributie {
 export interface Eveniment {
   la: Moment;
   de: RefActor | 'sistem';
-  tip: string;                                    // creare, campuri, stare, responsabil, pas, comentariu, contributie, incheiere, redeschidere, suprapunere
+  tip: string;                                    // creare, campuri, stare, responsabil, pas, comentariu, contributie, incheiere, redeschidere, suprapunere, propus (1.14)
   ce: string;
   client: string | null;
   sesiune?: string;
   rol?: string;
+  propus?: string;                                // 1.14, la „propus”: cheia propunerii lăsate
+  alegere?: 'facut' | 'nu-e-cazul' | null;        // 1.14, la „propus”: alegerea; null, anulată
 }
 export interface CampuriTask {
   contract: 'task-v1';
@@ -1290,6 +1298,7 @@ export interface Operatii {
   'dimineata.raspunde': { intrare: RaspunsRand; raspuns: Raspuns<Operatie> & { raspuns: RaspunsDimineata } };
   'tinde.du': { intrare: AlegereTinDe; raspuns: Raspuns<Operatie> & { tinDe: AlesTinDe } };
   'tinde.inchide': { intrare: AlegereTinDe; raspuns: Raspuns<Operatie> & { tinDe: AlesTinDe } };
+  'propus.lasa': { intrare: LasarePropus; raspuns: Raspuns<Task> };
 }
 
 /** 1.13: o observație cu alegeri se închide cu una din ele (textul sau numărul ei, de la 1); urmarea e „nimic”, iar
@@ -1314,6 +1323,14 @@ export interface AlegereTinDe {
   toate?: boolean;
   organizatie?: string;
   din?: 'noi' | 'vechi';
+}
+/** 1.14: o propunere de task din ultimul rezultat al unui proces automat (`cheie` e `creare` a ei), lăsată fără task;
+ *  fără `alegere` (sau cu null), alegerea se anulează și propunerea revine. Se scrie pe taskul rulării, ca eveniment
+ *  „propus” în istoric (cu `propus` și `alegere`); răspunsul e taskul rulării. O cheie care nu e în ultimul rezultat:
+ *  `inexistent`; o propunere păstrată deja: `validare`. Aceeași alegere, reluată, nu schimbă nimic. */
+export interface LasarePropus {
+  cheie: string;
+  alegere?: 'facut' | 'nu-e-cazul' | null;
 }
 
 /** 1.11: doar în locul personal și doar omul de la calculator (`de` lipsă sau `om:<el>`); altfel `interzis`. O operație

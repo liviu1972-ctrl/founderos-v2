@@ -186,7 +186,7 @@
       return { din, ale };
     }
     const durataTotala = ({ din, ale }) => [...din, ...ale].reduce((s, x) => s + (x.durataMin || 0), 0);
-    const propuseRamase = () => proceseAuto().reduce((s, p) => s + ((p.campuri.ultimulRezultat && p.campuri.ultimulRezultat.propuse) || []).filter((x) => !x.pastrat).length, 0);
+    const propuseRamase = () => proceseAuto().reduce((s, p) => s + ((p.campuri.ultimulRezultat && p.campuri.ultimulRezultat.propuse) || []).filter((x) => !x.pastrat && !x.lasat).length, 0);
 
     // Pașii instalării se numără fără cei „dacă vrei” (§13, §22): ca în `instaleaza.js stare`.
     const numarPasi = (ins) => { const t = ins.pasi.filter((x) => !x.optional); return { facuti: t.filter((x) => x.stare === 'facut').length, din: t.length }; };
@@ -412,7 +412,7 @@
     }
     const REZ = { reusita: 'reușită', blocata: 'blocată', esuata: 'eșuată', sarita: 'sărită', asteapta: 'așteaptă', recuperata: 'recuperată' };
     // Un proces pe care asistentul îl face singur: cadența (fereastra), ultima rulare (cu ora exactă), rezultatul pe scurt
-    // și, la un clic, întreg; taskurile propuse, cu „Păstrează”.
+    // și, la un clic, întreg; taskurile propuse, cu „Păstrează”, „Am făcut deja” și „Nu e cazul”.
     function randProcesAuto(p, a) {
       const r = p.campuri.ultimulRezultat;
       const dec = p.campuri.declansator;
@@ -428,13 +428,21 @@
         propuse.length ? h('div', { clasa: 'rezultat' }, h('p', {}, h('b', { text: `${a.personaj} propune ${propuse.length === 1 ? 'un task' : `${propuse.length} taskuri`}` }), '. Ce păstrezi apare în Activitatea mea.'),
           propuse.map((x) => randPropus(x))) : null)));
     }
+    // 2.14.0 (Liviu, 24 nov.): lângă „Păstrează”, „Am făcut deja” și „Nu e cazul”, mici: nu se creează niciun task, iar
+    // rândul arată liniștit ce s-a ales, cu „Anulează” (un clic greșit se întoarce, fără dialog). `propus.lasa`, 1.14.
     function randPropus(x) {
       const cand = x.ziLucru ? (x.ziLucru === azi() ? 'azi' : `pe ${L.zi(x.ziLucru)}`) : 'azi';
+      const lasa = (alegere, mesaj) => scrie('propus.lasa', alegere ? { cheie: x.creare, alegere } : { cheie: x.creare }, { mesaj });
+      const facut = x.lasat && x.lasat.alegere === 'facut';
       return h('div', { clasa: 'propus' },
         h('div', {}, h('span', { clasa: 't' }, felul('task propus'), x.titlu), h('span', { clasa: 'c', text: [x.nota, x.ziLucru ? cand : null, x.durataMin ? minute(x.durataMin) : null].filter(Boolean).join(' · ') })),
         x.pastrat ? h('span', { clasa: 'ales' }, ic('check'), `Păstrat: apare ${cand} în Activitatea mea`)
-          : h('button', { clasa: 'buton linie mic', type: 'button', text: 'Păstrează', laclick: () => scrie('task.creeaza', Object.assign({ titlu: x.titlu, responsabil: `om:${stare.inst.om.id}`, creare: x.creare, ziLucru: x.ziLucru || azi() }, x.durataMin ? { durataMin: x.durataMin } : {}),
-            { mesaj: 'Taskul a trecut în Activitatea mea. Nimic nu s-a trimis.', dupa: () => activitatea(true) }) }));
+          : x.lasat ? h('span', { clasa: 'alegeri-propus' }, h('span', { clasa: 'ales lasat' }, ic(facut ? 'check' : 'minus'), facut ? 'Făcut deja' : 'Lăsat: nu e cazul'),
+            h('button', { clasa: 'buton text mic', type: 'button', text: 'Anulează', laclick: () => lasa(null, 'Propunerea e iar de ales.') }))
+            : h('span', { clasa: 'alegeri-propus' }, h('button', { clasa: 'buton linie mic', type: 'button', text: 'Păstrează', laclick: () => scrie('task.creeaza', Object.assign({ titlu: x.titlu, responsabil: `om:${stare.inst.om.id}`, creare: x.creare, ziLucru: x.ziLucru || azi() }, x.durataMin ? { durataMin: x.durataMin } : {}),
+              { mesaj: 'Taskul a trecut în Activitatea mea. Nimic nu s-a trimis.', dupa: () => activitatea(true) }) }),
+            h('button', { clasa: 'buton text mic', type: 'button', text: 'Am făcut deja', laclick: () => lasa('facut', 'Notat: făcut deja. Nu s-a creat niciun task.') }),
+            h('button', { clasa: 'buton text mic', type: 'button', text: 'Nu e cazul', laclick: () => lasa('nu-e-cazul', 'Notat: nu e cazul. Nu s-a creat niciun task.') })));
     }
 
     function continutCalendar() {

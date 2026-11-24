@@ -36,9 +36,12 @@
 // la observație, `vorbe`, `alegeri`, `recomandare`, `motiv`, `alegere`, `sedinta` și `seOcupa`. Două citiri noi ale
 // serverului, la cerere: `GET /server/memoria-organizatiei` (`MEMORIE_ORGANIZATIE`) și `GET /server/dimineata`
 // (`DIMINEATA`). Patru operații: `observatie.alege`, `dimineata.raspunde`, `tinde.du`, `tinde.inchide`.
-// Adăugirile de nivel 2 din lista §13 vin în contractul următor (1.14; până pe 21 nov. se numea 1.11, până pe 24 nov. 1.12,
-// apoi 1.13, până la memoria organizației).
-const VERSIUNE = '1.13';
+// 1.14 (24 nov., hotărârea lui Liviu): la o propunere de task din ultimul rezultat al unui proces automat, `lasat`
+// (null sau `{ alegere: facut | nu-e-cazul, la }`); operația `propus.lasa`, care o lasă fără task sau, fără alegere, o
+// readuce. Se scrie pe taskul rulării, ca eveniment „propus” în istoric.
+// Adăugirile de nivel 2 din lista §13 vin în contractul următor (1.15; până pe 21 nov. se numea 1.11, până pe 24 nov. 1.12,
+// apoi 1.13, apoi 1.14, până la propunerile lăsate).
+const VERSIUNE = '1.14';
 const APLICATII_OM = ['founderos', 'zona-de-lucru'];
 // O interfață făcută pentru 1.x merge pe orice 1.y cu y ≥ x: o zecimală e o adăugire (README, „Schimbarea
 // contractului”). Altă cifră mare, sau o zecimală mai mare decât a programului, o oprește.
@@ -141,7 +144,9 @@ const PARTI = {
   pasOnboarding: { titlu: 's', facut: 'b' },
   // 1.8: rezultatul ultimului caz al unui proces cu declanșator automat, cu taskurile propuse și agenda zilei
   rezultatAutomat: { la: 's', rezultat: [...REZULTATE_RULARE, null], rezumat: 's?', text: 's?', agenda: { l: 'intalnire' }, task: 'k?', propuse: { l: 'propus' } },
-  propus: { titlu: 's', nota: 's?', ziLucru: 's?', durataMin: 'n?', creare: 's', pastrat: 'k?' },
+  propus: { titlu: 's', nota: 's?', ziLucru: 's?', durataMin: 'n?', creare: 's', pastrat: 'k?', lasat: { o: 'lasat', nul: true } },
+  // 1.14: propunerea lăsată fără task de om, și când
+  lasat: { alegere: ['facut', 'nu-e-cazul'], la: 's' },
   intalnire: { ora: 's', titlu: 's' },
   // 1.12: memoria agentului. Rezumatul, la rol, în instantaneu; restul, în răspunsul lui `GET /server/memorie`.
   memorieRezumat: {
@@ -421,6 +426,8 @@ const OPERATII = {
   'dimineata.raspunde': { descriere: 'Închide un rând de dimineață al omului cu un cuvânt (una din alegerile rândului; „toate” cu „am văzut”), în organizația lui.', tip: 'operatie', faraElement: true, cere: { cheie: 's', alegere: 's' }, poate: {}, inPlus: { raspuns: { o: 'raspunsDimineata' } } },
   'tinde.du': { descriere: 'Duce în organizație ce ține de ea, din locul personal: doar textul notei, cu omul în sursă. „nume” (unul sau o listă) sau „toate”.', tip: 'operatie', faraElement: true, cere: {}, poate: { nume: '*', toate: 'b', organizatie: 's', din: ['noi', 'vechi'] }, inPlus: { tinDe: { o: 'alesTinDe' } } },
   'tinde.inchide': { descriere: 'Lasă doar al omului ce ține de o organizație: nu se mai arată. „nume” (unul sau o listă) sau „toate”.', tip: 'operatie', faraElement: true, cere: {}, poate: { nume: '*', toate: 'b', organizatie: 's', din: ['noi', 'vechi'] }, inPlus: { tinDe: { o: 'alesTinDe' } } },
+  // 1.14: o propunere de task a unei rulări, lăsată fără task; răspunsul e taskul rulării, care o poartă
+  'propus.lasa': { descriere: 'Lasă fără task o propunere a unei rulări („cheie”, cea din „creare”): „facut” (făcut deja) sau „nu-e-cazul”; fără „alegere”, o readuce.', tip: 'task', cere: { cheie: 's' }, poate: { alegere: ['facut', 'nu-e-cazul'] } },
 };
 
 // ---------- Verificarea ----------

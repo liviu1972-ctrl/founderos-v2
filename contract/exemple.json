@@ -1,8 +1,8 @@
 {
-  "contract": "1.13",
+  "contract": "1.14",
   "instantaneu": {
-    "contract": "1.13",
-    "la": "2026-11-24T08:44:40Z",
+    "contract": "1.14",
+    "la": "2026-11-24T18:51:30Z",
     "loc": {
       "id": "yobi",
       "nume": "Yobi",
@@ -586,25 +586,25 @@
       },
       {
         "tip": "caz",
-        "cheie": "caz:ofertare-20261124-agui4bvb",
-        "id": "ofertare-20261124-agui4bvb",
+        "cheie": "caz:ofertare-20261124-238z8hca",
+        "id": "ofertare-20261124-238z8hca",
         "titlu": "Ofertă client Z",
         "parinte": "proces:ofertare",
         "stare": "inchis",
         "responsabil": null,
         "divizie": "retail",
         "versiune": null,
-        "cale": "operational/cazuri/2026/ofertare-20261124-agui4bvb.md",
+        "cale": "operational/cazuri/2026/ofertare-20261124-238z8hca.md",
         "campuri": {
           "proces": "ofertare",
           "declansator": "om",
           "deschisDe": "om:madalina",
-          "deschisLa": "2026-11-24T08:44:39Z",
-          "inchisLa": "2026-11-24T08:44:39Z",
+          "deschisLa": "2026-11-24T18:51:28Z",
+          "inchisLa": "2026-11-24T18:51:28Z",
           "rezultat": "Oferta s-a dat la telefon.",
           "subprocese": [],
           "taskuri": [
-            "task:t-20261124-u8z9yiis"
+            "task:t-20261124-ztvnu8m3"
           ],
           "context": "",
           "fisiere": [],
@@ -616,25 +616,25 @@
       },
       {
         "tip": "caz",
-        "cheie": "caz:ofertare-20261124-rn6mg48b",
-        "id": "ofertare-20261124-rn6mg48b",
+        "cheie": "caz:ofertare-20261124-dtqpn39q",
+        "id": "ofertare-20261124-dtqpn39q",
         "titlu": "Ofertă client Y",
         "parinte": "proces:ofertare",
         "stare": "anulat",
         "responsabil": null,
         "divizie": "retail",
         "versiune": null,
-        "cale": "operational/cazuri/2026/ofertare-20261124-rn6mg48b.md",
+        "cale": "operational/cazuri/2026/ofertare-20261124-dtqpn39q.md",
         "campuri": {
           "proces": "ofertare",
           "declansator": "om",
           "deschisDe": "om:madalina",
-          "deschisLa": "2026-11-24T08:44:38Z",
-          "inchisLa": "2026-11-24T08:44:38Z",
+          "deschisLa": "2026-11-24T18:51:28Z",
+          "inchisLa": "2026-11-24T18:51:28Z",
           "rezultat": "Clientul a renunțat.",
           "subprocese": [],
           "taskuri": [
-            "task:t-20261124-xxtq5p87"
+            "task:t-20261124-5pxh9yvt"
           ],
           "context": "",
           "fisiere": [],
@@ -646,26 +646,26 @@
       },
       {
         "tip": "caz",
-        "cheie": "caz:ofertare-20261124-w3vmjg95",
-        "id": "ofertare-20261124-w3vmjg95",
+        "cheie": "caz:ofertare-20261124-4csk462n",
+        "id": "ofertare-20261124-4csk462n",
         "titlu": "Ofertă client X",
         "parinte": "proces:ofertare",
         "stare": "deschis",
         "responsabil": null,
         "divizie": "retail",
         "versiune": null,
-        "cale": "operational/cazuri/2026/ofertare-20261124-w3vmjg95.md",
+        "cale": "operational/cazuri/2026/ofertare-20261124-4csk462n.md",
         "campuri": {
           "proces": "ofertare",
           "declansator": "om",
           "deschisDe": "om:madalina",
-          "deschisLa": "2026-11-24T08:44:35Z",
+          "deschisLa": "2026-11-24T18:51:25Z",
           "inchisLa": null,
           "rezultat": null,
           "subprocese": [],
           "taskuri": [
-            "task:t-20261124-cbn2acwv",
-            "task:t-20261124-pntsc8ik"
+            "task:t-20261124-y2g5harb",
+            "task:t-20261124-kip58fiu"
           ],
           "context": "Clientul X cere 200 de bucăți până la sfârșitul lunii.",
           "fisiere": [],
@@ -807,18 +807,18 @@
       },
       {
         "tip": "task",
-        "cheie": "task:t-20261124-cbn2acwv",
-        "id": "t-20261124-cbn2acwv",
+        "cheie": "task:t-20261124-y2g5harb",
+        "id": "t-20261124-y2g5harb",
         "titlu": "Calculul prețului: Ofertă client X",
-        "parinte": "caz:ofertare-20261124-w3vmjg95",
+        "parinte": "caz:ofertare-20261124-4csk462n",
         "stare": "incheiata",
         "responsabil": "om:madalina",
         "divizie": "retail",
         "versiune": 6,
-        "cale": "taskuri/2026/t-20261124-cbn2acwv.md",
+        "cale": "taskuri/2026/t-20261124-y2g5harb.md",
         "campuri": {
           "contract": "task-v1",
-          "caz": "ofertare-20261124-w3vmjg95",
+          "caz": "ofertare-20261124-4csk462n",
           "activitate": "calcul-pret",
           "proiect": null,
           "livrabil": null,
@@ -850,18 +850,18 @@
           ],
           "pasi": [
             {
-              "id": "p2m87qe",
+              "id": "p22fw2q",
               "lista": "l1",
               "text": "Ia cererea clientului",
               "executant": null,
               "gata": true,
               "bifatDe": "om:madalina",
-              "bifatLa": "2026-11-24T08:44:36Z",
+              "bifatLa": "2026-11-24T18:51:25Z",
               "zi": null,
               "promovat": null
             },
             {
-              "id": "pnhk44k",
+              "id": "piucaht",
               "lista": "l1",
               "text": "Caută în lista de prețuri",
               "executant": null,
@@ -872,7 +872,7 @@
               "promovat": null
             },
             {
-              "id": "pkv2dj6",
+              "id": "p62jx6k",
               "lista": "l1",
               "text": "Scrie prețul în task",
               "executant": null,
@@ -883,7 +883,7 @@
               "promovat": null
             },
             {
-              "id": "pct52gp",
+              "id": "p4dnx8g",
               "lista": "l1",
               "text": "Verifică discountul de volum",
               "executant": null,
@@ -897,8 +897,8 @@
           "legaturi": [],
           "contributii": [
             {
-              "id": "cwsfq2tyrk",
-              "la": "2026-11-24T08:44:36Z",
+              "id": "cgu5ummpue",
+              "la": "2026-11-24T18:51:25Z",
               "actor": "rol:vanzari",
               "executie": {
                 "client": "test",
@@ -910,7 +910,7 @@
               "stare": "gata",
               "pas": null,
               "materiale": [],
-              "amprentaCerere": "943595c5bf5d"
+              "amprentaCerere": "c14c6dc3dd8f"
             }
           ],
           "verificari": [],
@@ -918,8 +918,8 @@
           "actiuni": [],
           "comentarii": [
             {
-              "id": "kgypqw8mpx",
-              "la": "2026-11-24T08:44:36Z",
+              "id": "kbdbks4fkg",
+              "la": "2026-11-24T18:51:25Z",
               "de": "om:liviu",
               "text": "Prețul de listă e cel din octombrie.",
               "mentiuni": [
@@ -929,47 +929,47 @@
           ],
           "cos": null,
           "creataDe": "om:madalina",
-          "creataLa": "2026-11-24T08:44:35Z",
+          "creataLa": "2026-11-24T18:51:25Z",
           "creataPrin": {
             "canal": "chat",
             "client": "test",
             "sesiune": null,
             "rol": null
           },
-          "creare": "caz:ofertare-20261124-w3vmjg95/calcul-pret",
-          "actualizata": "2026-11-24T08:44:36Z",
+          "creare": "caz:ofertare-20261124-4csk462n/calcul-pret",
+          "actualizata": "2026-11-24T18:51:25Z",
           "modificataDe": "om:madalina",
           "istoric": [
             {
-              "la": "2026-11-24T08:44:35Z",
+              "la": "2026-11-24T18:51:25Z",
               "de": "om:madalina",
               "tip": "creare",
-              "ce": "A creat taskul în cazul ofertare-20261124-w3vmjg95.",
+              "ce": "A creat taskul în cazul ofertare-20261124-4csk462n.",
               "client": "test"
             },
             {
-              "la": "2026-11-24T08:44:36Z",
+              "la": "2026-11-24T18:51:25Z",
               "de": "om:madalina",
               "tip": "pas",
               "ce": "A bifat pasul „Ia cererea clientului”.",
               "client": "test"
             },
             {
-              "la": "2026-11-24T08:44:36Z",
+              "la": "2026-11-24T18:51:25Z",
               "de": "om:madalina",
               "tip": "pas",
               "ce": "A adăugat pasul „Verifică discountul de volum”.",
               "client": "test"
             },
             {
-              "la": "2026-11-24T08:44:36Z",
+              "la": "2026-11-24T18:51:25Z",
               "de": "om:liviu",
               "tip": "comentariu",
               "ce": "A comentat.",
               "client": "test"
             },
             {
-              "la": "2026-11-24T08:44:36Z",
+              "la": "2026-11-24T18:51:25Z",
               "de": "rol:vanzari",
               "tip": "contributie",
               "ce": "rol:vanzari (gata): Am calculat prețul pe trei variante de volum.",
@@ -977,14 +977,14 @@
               "sesiune": "sesiune-1"
             },
             {
-              "la": "2026-11-24T08:44:36Z",
+              "la": "2026-11-24T18:51:25Z",
               "de": "om:madalina",
               "tip": "incheiere",
               "ce": "A încheiat taskul: reușită. Preț: 1.200 lei pe bucată, cu 5% discount de volum..",
               "client": "test"
             }
           ],
-          "descriere": "Activitatea „Calculul prețului” din procesul „Ofertare”, în cazul „Ofertă client X” (ofertare-20261124-w3vmjg95).\n\nIntrare: cererea clientului\n\nRezultat așteptat: prețul calculat\n\nProcedura: operational/procese/ofertare/activitati/calcul-pret.md",
+          "descriere": "Activitatea „Calculul prețului” din procesul „Ofertare”, în cazul „Ofertă client X” (ofertare-20261124-4csk462n).\n\nIntrare: cererea clientului\n\nRezultat așteptat: prețul calculat\n\nProcedura: operational/procese/ofertare/activitati/calcul-pret.md",
           "editataInAfara": false,
           "felDeLucru": "om",
           "inlocuiri": []
@@ -992,18 +992,18 @@
       },
       {
         "tip": "task",
-        "cheie": "task:t-20261124-pntsc8ik",
-        "id": "t-20261124-pntsc8ik",
+        "cheie": "task:t-20261124-kip58fiu",
+        "id": "t-20261124-kip58fiu",
         "titlu": "Redactarea ofertei: Ofertă client X",
-        "parinte": "caz:ofertare-20261124-w3vmjg95",
+        "parinte": "caz:ofertare-20261124-4csk462n",
         "stare": "de_facut",
         "responsabil": "rol:vanzari",
         "divizie": "retail",
         "versiune": 1,
-        "cale": "taskuri/2026/t-20261124-pntsc8ik.md",
+        "cale": "taskuri/2026/t-20261124-kip58fiu.md",
         "campuri": {
           "contract": "task-v1",
-          "caz": "ofertare-20261124-w3vmjg95",
+          "caz": "ofertare-20261124-4csk462n",
           "activitate": "redactare",
           "proiect": null,
           "livrabil": null,
@@ -1035,7 +1035,7 @@
           ],
           "pasi": [
             {
-              "id": "pbsju2e",
+              "id": "pvjtk73",
               "lista": "l1",
               "text": "Ia prețul din taskul precedent",
               "executant": null,
@@ -1046,7 +1046,7 @@
               "promovat": null
             },
             {
-              "id": "pc5fpum",
+              "id": "pbwukwj",
               "lista": "l1",
               "text": "Completează șablonul de ofertă",
               "executant": null,
@@ -1065,26 +1065,26 @@
           "comentarii": [],
           "cos": null,
           "creataDe": "om:madalina",
-          "creataLa": "2026-11-24T08:44:36Z",
+          "creataLa": "2026-11-24T18:51:25Z",
           "creataPrin": {
             "canal": "chat",
             "client": "test",
             "sesiune": null,
             "rol": null
           },
-          "creare": "caz:ofertare-20261124-w3vmjg95/redactare",
-          "actualizata": "2026-11-24T08:44:36Z",
+          "creare": "caz:ofertare-20261124-4csk462n/redactare",
+          "actualizata": "2026-11-24T18:51:25Z",
           "modificataDe": "om:madalina",
           "istoric": [
             {
-              "la": "2026-11-24T08:44:36Z",
+              "la": "2026-11-24T18:51:25Z",
               "de": "om:madalina",
               "tip": "creare",
-              "ce": "A creat taskul în cazul ofertare-20261124-w3vmjg95.",
+              "ce": "A creat taskul în cazul ofertare-20261124-4csk462n.",
               "client": "test"
             }
           ],
-          "descriere": "Activitatea „Redactarea ofertei” din procesul „Ofertare”, în cazul „Ofertă client X” (ofertare-20261124-w3vmjg95).\n\nIntrare: prețul calculat\n\nRezultat așteptat: ciorna ofertei, în Drive\n\nProcedura: operational/procese/ofertare/activitati/redactare.md\n\nRezultatul taskului dinainte („Calculul prețului: Ofertă client X”, t-20261124-cbn2acwv): Preț: 1.200 lei pe bucată, cu 5% discount de volum.",
+          "descriere": "Activitatea „Redactarea ofertei” din procesul „Ofertare”, în cazul „Ofertă client X” (ofertare-20261124-4csk462n).\n\nIntrare: prețul calculat\n\nRezultat așteptat: ciorna ofertei, în Drive\n\nProcedura: operational/procese/ofertare/activitati/redactare.md\n\nRezultatul taskului dinainte („Calculul prețului: Ofertă client X”, t-20261124-y2g5harb): Preț: 1.200 lei pe bucată, cu 5% discount de volum.",
           "editataInAfara": false,
           "felDeLucru": "autonom",
           "inlocuiri": []
@@ -1092,15 +1092,15 @@
       },
       {
         "tip": "task",
-        "cheie": "task:t-20261124-n4z64muc",
-        "id": "t-20261124-n4z64muc",
+        "cheie": "task:t-20261124-eqkpkyva",
+        "id": "t-20261124-eqkpkyva",
         "titlu": "Adună câmpurile din ofertele vechi",
         "parinte": "livrabil:implementare-crm/lista-campuri",
         "stare": "de_facut",
         "responsabil": "om:madalina",
         "divizie": null,
         "versiune": 1,
-        "cale": "taskuri/2026/t-20261124-n4z64muc.md",
+        "cale": "taskuri/2026/t-20261124-eqkpkyva.md",
         "campuri": {
           "contract": "task-v1",
           "caz": null,
@@ -1135,7 +1135,7 @@
           ],
           "pasi": [
             {
-              "id": "pcknbqc",
+              "id": "pg5y9az",
               "lista": "l1",
               "text": "Deschide ultimele zece oferte",
               "executant": null,
@@ -1146,7 +1146,7 @@
               "promovat": null
             },
             {
-              "id": "pu95vzk",
+              "id": "pvztnwc",
               "lista": "l1",
               "text": "Notează câmpurile folosite",
               "executant": null,
@@ -1165,7 +1165,7 @@
           "comentarii": [],
           "cos": null,
           "creataDe": "om:liviu",
-          "creataLa": "2026-11-24T08:44:37Z",
+          "creataLa": "2026-11-24T18:51:27Z",
           "creataPrin": {
             "canal": "chat",
             "client": "test",
@@ -1173,11 +1173,11 @@
             "rol": null
           },
           "creare": null,
-          "actualizata": "2026-11-24T08:44:37Z",
+          "actualizata": "2026-11-24T18:51:27Z",
           "modificataDe": "om:liviu",
           "istoric": [
             {
-              "la": "2026-11-24T08:44:37Z",
+              "la": "2026-11-24T18:51:27Z",
               "de": "om:liviu",
               "tip": "creare",
               "ce": "A creat taskul în proiectul implementare-crm.",
@@ -1192,15 +1192,15 @@
       },
       {
         "tip": "task",
-        "cheie": "task:t-20261124-spgv99sr",
-        "id": "t-20261124-spgv99sr",
+        "cheie": "task:t-20261124-tugirq4h",
+        "id": "t-20261124-tugirq4h",
         "titlu": "Sună la bancă pentru cardul nou",
         "parinte": null,
         "stare": "in_lucru",
         "responsabil": "om:liviu",
         "divizie": null,
         "versiune": 2,
-        "cale": "taskuri/2026/t-20261124-spgv99sr.md",
+        "cale": "taskuri/2026/t-20261124-tugirq4h.md",
         "campuri": {
           "contract": "task-v1",
           "caz": null,
@@ -1242,7 +1242,7 @@
           "comentarii": [],
           "cos": null,
           "creataDe": "om:liviu",
-          "creataLa": "2026-11-24T08:44:37Z",
+          "creataLa": "2026-11-24T18:51:27Z",
           "creataPrin": {
             "canal": "chat",
             "client": "test",
@@ -1250,25 +1250,25 @@
             "rol": null
           },
           "creare": null,
-          "actualizata": "2026-11-24T08:44:37Z",
+          "actualizata": "2026-11-24T18:51:27Z",
           "modificataDe": "om:liviu",
           "istoric": [
             {
-              "la": "2026-11-24T08:44:37Z",
+              "la": "2026-11-24T18:51:27Z",
               "de": "om:liviu",
               "tip": "creare",
               "ce": "A creat taskul.",
               "client": "test"
             },
             {
-              "la": "2026-11-24T08:44:37Z",
+              "la": "2026-11-24T18:51:27Z",
               "de": "om:liviu",
               "tip": "campuri",
               "ce": "A schimbat „prioritate”: normala → ridicata.",
               "client": "test"
             },
             {
-              "la": "2026-11-24T08:44:37Z",
+              "la": "2026-11-24T18:51:27Z",
               "de": "om:liviu",
               "tip": "stare",
               "ce": "Starea: de_facut → in_lucru.",
@@ -1283,18 +1283,18 @@
       },
       {
         "tip": "task",
-        "cheie": "task:t-20261124-xxtq5p87",
-        "id": "t-20261124-xxtq5p87",
+        "cheie": "task:t-20261124-5pxh9yvt",
+        "id": "t-20261124-5pxh9yvt",
         "titlu": "Calculul prețului: Ofertă client Y",
-        "parinte": "caz:ofertare-20261124-rn6mg48b",
+        "parinte": "caz:ofertare-20261124-dtqpn39q",
         "stare": "anulata",
         "responsabil": "om:madalina",
         "divizie": "retail",
         "versiune": 2,
-        "cale": "taskuri/2026/t-20261124-xxtq5p87.md",
+        "cale": "taskuri/2026/t-20261124-5pxh9yvt.md",
         "campuri": {
           "contract": "task-v1",
-          "caz": "ofertare-20261124-rn6mg48b",
+          "caz": "ofertare-20261124-dtqpn39q",
           "activitate": "calcul-pret",
           "proiect": null,
           "livrabil": null,
@@ -1326,7 +1326,7 @@
           ],
           "pasi": [
             {
-              "id": "pak57yz",
+              "id": "pe9zut5",
               "lista": "l1",
               "text": "Ia cererea clientului",
               "executant": null,
@@ -1337,7 +1337,7 @@
               "promovat": null
             },
             {
-              "id": "p4ayerh",
+              "id": "pcjfn55",
               "lista": "l1",
               "text": "Caută în lista de prețuri",
               "executant": null,
@@ -1348,7 +1348,7 @@
               "promovat": null
             },
             {
-              "id": "p22zv6i",
+              "id": "p2e6mms",
               "lista": "l1",
               "text": "Scrie prețul în task",
               "executant": null,
@@ -1367,33 +1367,33 @@
           "comentarii": [],
           "cos": null,
           "creataDe": "om:madalina",
-          "creataLa": "2026-11-24T08:44:38Z",
+          "creataLa": "2026-11-24T18:51:28Z",
           "creataPrin": {
             "canal": "chat",
             "client": "test",
             "sesiune": null,
             "rol": null
           },
-          "creare": "caz:ofertare-20261124-rn6mg48b/calcul-pret",
-          "actualizata": "2026-11-24T08:44:38Z",
+          "creare": "caz:ofertare-20261124-dtqpn39q/calcul-pret",
+          "actualizata": "2026-11-24T18:51:28Z",
           "modificataDe": "om:madalina",
           "istoric": [
             {
-              "la": "2026-11-24T08:44:38Z",
+              "la": "2026-11-24T18:51:28Z",
               "de": "om:madalina",
               "tip": "creare",
-              "ce": "A creat taskul în cazul ofertare-20261124-rn6mg48b.",
+              "ce": "A creat taskul în cazul ofertare-20261124-dtqpn39q.",
               "client": "test"
             },
             {
-              "la": "2026-11-24T08:44:38Z",
+              "la": "2026-11-24T18:51:28Z",
               "de": "om:madalina",
               "tip": "incheiere",
               "ce": "A anulat taskul: Clientul a renunțat.",
               "client": "test"
             }
           ],
-          "descriere": "Activitatea „Calculul prețului” din procesul „Ofertare”, în cazul „Ofertă client Y” (ofertare-20261124-rn6mg48b).\n\nIntrare: cererea clientului\n\nRezultat așteptat: prețul calculat\n\nProcedura: operational/procese/ofertare/activitati/calcul-pret.md",
+          "descriere": "Activitatea „Calculul prețului” din procesul „Ofertare”, în cazul „Ofertă client Y” (ofertare-20261124-dtqpn39q).\n\nIntrare: cererea clientului\n\nRezultat așteptat: prețul calculat\n\nProcedura: operational/procese/ofertare/activitati/calcul-pret.md",
           "editataInAfara": false,
           "felDeLucru": "om",
           "inlocuiri": []
@@ -1401,18 +1401,18 @@
       },
       {
         "tip": "task",
-        "cheie": "task:t-20261124-u8z9yiis",
-        "id": "t-20261124-u8z9yiis",
+        "cheie": "task:t-20261124-ztvnu8m3",
+        "id": "t-20261124-ztvnu8m3",
         "titlu": "Calculul prețului: Ofertă client Z",
-        "parinte": "caz:ofertare-20261124-agui4bvb",
+        "parinte": "caz:ofertare-20261124-238z8hca",
         "stare": "de_facut",
         "responsabil": "om:madalina",
         "divizie": "retail",
         "versiune": 1,
-        "cale": "taskuri/2026/t-20261124-u8z9yiis.md",
+        "cale": "taskuri/2026/t-20261124-ztvnu8m3.md",
         "campuri": {
           "contract": "task-v1",
-          "caz": "ofertare-20261124-agui4bvb",
+          "caz": "ofertare-20261124-238z8hca",
           "activitate": "calcul-pret",
           "proiect": null,
           "livrabil": null,
@@ -1444,7 +1444,7 @@
           ],
           "pasi": [
             {
-              "id": "ps7ngve",
+              "id": "p6eakyk",
               "lista": "l1",
               "text": "Ia cererea clientului",
               "executant": null,
@@ -1455,7 +1455,7 @@
               "promovat": null
             },
             {
-              "id": "pdxks3s",
+              "id": "p74yzzw",
               "lista": "l1",
               "text": "Caută în lista de prețuri",
               "executant": null,
@@ -1466,7 +1466,7 @@
               "promovat": null
             },
             {
-              "id": "ptn9y22",
+              "id": "pxehrvr",
               "lista": "l1",
               "text": "Scrie prețul în task",
               "executant": null,
@@ -1485,26 +1485,26 @@
           "comentarii": [],
           "cos": null,
           "creataDe": "om:madalina",
-          "creataLa": "2026-11-24T08:44:39Z",
+          "creataLa": "2026-11-24T18:51:28Z",
           "creataPrin": {
             "canal": "chat",
             "client": "test",
             "sesiune": null,
             "rol": null
           },
-          "creare": "caz:ofertare-20261124-agui4bvb/calcul-pret",
-          "actualizata": "2026-11-24T08:44:39Z",
+          "creare": "caz:ofertare-20261124-238z8hca/calcul-pret",
+          "actualizata": "2026-11-24T18:51:28Z",
           "modificataDe": "om:madalina",
           "istoric": [
             {
-              "la": "2026-11-24T08:44:39Z",
+              "la": "2026-11-24T18:51:28Z",
               "de": "om:madalina",
               "tip": "creare",
-              "ce": "A creat taskul în cazul ofertare-20261124-agui4bvb.",
+              "ce": "A creat taskul în cazul ofertare-20261124-238z8hca.",
               "client": "test"
             }
           ],
-          "descriere": "Activitatea „Calculul prețului” din procesul „Ofertare”, în cazul „Ofertă client Z” (ofertare-20261124-agui4bvb).\n\nIntrare: cererea clientului\n\nRezultat așteptat: prețul calculat\n\nProcedura: operational/procese/ofertare/activitati/calcul-pret.md",
+          "descriere": "Activitatea „Calculul prețului” din procesul „Ofertare”, în cazul „Ofertă client Z” (ofertare-20261124-238z8hca).\n\nIntrare: cererea clientului\n\nRezultat așteptat: prețul calculat\n\nProcedura: operational/procese/ofertare/activitati/calcul-pret.md",
           "editataInAfara": false,
           "felDeLucru": "om",
           "inlocuiri": []
@@ -1528,7 +1528,7 @@
           "fel": "problema",
           "urmare": null,
           "legatura": null,
-          "la": "2026-11-24T08:44:38Z",
+          "la": "2026-11-24T18:51:27Z",
           "analizataDe": null,
           "analizataLa": null,
           "inchisaDe": null,
@@ -1542,7 +1542,7 @@
               "valoare": "proces:ofertare",
               "pentru": "om:liviu",
               "inlocuitDe": "om:madalina",
-              "vazuta": "2026-11-24T08:44:38Z",
+              "vazuta": "2026-11-24T18:51:28Z",
               "text": "Schimbarea ta la „despre ce e” a fost înlocuită de Mădălina. Valoarea ta era: proces:ofertare"
             },
             {
@@ -1586,11 +1586,11 @@
           "fel": "blocaj",
           "urmare": "proiect",
           "legatura": "implementare-crm",
-          "la": "2026-11-24T08:44:37Z",
+          "la": "2026-11-24T18:51:27Z",
           "analizataDe": "om:liviu",
-          "analizataLa": "2026-11-24T08:44:38Z",
+          "analizataLa": "2026-11-24T18:51:27Z",
           "inchisaDe": "om:liviu",
-          "inchisaLa": "2026-11-24T08:44:38Z",
+          "inchisaLa": "2026-11-24T18:51:28Z",
           "text": "A treia ofertă întârziată: lipsește prețul din lista de prețuri.",
           "inlocuiri": [],
           "lamurire": null,
@@ -1829,11 +1829,11 @@
         "rol:vanzari"
       ],
       "taskurileMele": [
-        "task:t-20261124-spgv99sr"
+        "task:t-20261124-tugirq4h"
       ],
       "activitateaMea": [
         "observatie:2026-11-24-sablonul-de-oferta-nu-are",
-        "task:t-20261124-spgv99sr",
+        "task:t-20261124-tugirq4h",
         "livrabil:implementare-crm/import",
         "proiect:implementare-crm"
       ]
@@ -1896,15 +1896,15 @@
       "raspuns": {
         "element": {
           "tip": "task",
-          "cheie": "task:t-20261124-n4z64muc",
-          "id": "t-20261124-n4z64muc",
+          "cheie": "task:t-20261124-eqkpkyva",
+          "id": "t-20261124-eqkpkyva",
           "titlu": "Adună câmpurile din ofertele vechi",
           "parinte": "livrabil:implementare-crm/lista-campuri",
           "stare": "de_facut",
           "responsabil": "om:madalina",
           "divizie": null,
           "versiune": 1,
-          "cale": "taskuri/2026/t-20261124-n4z64muc.md",
+          "cale": "taskuri/2026/t-20261124-eqkpkyva.md",
           "campuri": {
             "contract": "task-v1",
             "caz": null,
@@ -1939,7 +1939,7 @@
             ],
             "pasi": [
               {
-                "id": "pcknbqc",
+                "id": "pg5y9az",
                 "lista": "l1",
                 "text": "Deschide ultimele zece oferte",
                 "executant": null,
@@ -1950,7 +1950,7 @@
                 "promovat": null
               },
               {
-                "id": "pu95vzk",
+                "id": "pvztnwc",
                 "lista": "l1",
                 "text": "Notează câmpurile folosite",
                 "executant": null,
@@ -1969,7 +1969,7 @@
             "comentarii": [],
             "cos": null,
             "creataDe": "om:liviu",
-            "creataLa": "2026-11-24T08:44:37Z",
+            "creataLa": "2026-11-24T18:51:27Z",
             "creataPrin": {
               "canal": "chat",
               "client": "test",
@@ -1977,11 +1977,11 @@
               "rol": null
             },
             "creare": null,
-            "actualizata": "2026-11-24T08:44:37Z",
+            "actualizata": "2026-11-24T18:51:27Z",
             "modificataDe": "om:liviu",
             "istoric": [
               {
-                "la": "2026-11-24T08:44:37Z",
+                "la": "2026-11-24T18:51:27Z",
                 "de": "om:liviu",
                 "tip": "creare",
                 "ce": "A creat taskul în proiectul implementare-crm.",
@@ -2000,7 +2000,7 @@
     },
     "task.modifica": {
       "intrare": {
-        "id": "t-20261124-spgv99sr",
+        "id": "t-20261124-tugirq4h",
         "versiune": 1,
         "prioritate": "ridicata",
         "stare": "in_lucru"
@@ -2008,15 +2008,15 @@
       "raspuns": {
         "element": {
           "tip": "task",
-          "cheie": "task:t-20261124-spgv99sr",
-          "id": "t-20261124-spgv99sr",
+          "cheie": "task:t-20261124-tugirq4h",
+          "id": "t-20261124-tugirq4h",
           "titlu": "Sună la bancă pentru cardul nou",
           "parinte": null,
           "stare": "in_lucru",
           "responsabil": "om:liviu",
           "divizie": null,
           "versiune": 2,
-          "cale": "taskuri/2026/t-20261124-spgv99sr.md",
+          "cale": "taskuri/2026/t-20261124-tugirq4h.md",
           "campuri": {
             "contract": "task-v1",
             "caz": null,
@@ -2058,7 +2058,7 @@
             "comentarii": [],
             "cos": null,
             "creataDe": "om:liviu",
-            "creataLa": "2026-11-24T08:44:37Z",
+            "creataLa": "2026-11-24T18:51:27Z",
             "creataPrin": {
               "canal": "chat",
               "client": "test",
@@ -2066,25 +2066,25 @@
               "rol": null
             },
             "creare": null,
-            "actualizata": "2026-11-24T08:44:37Z",
+            "actualizata": "2026-11-24T18:51:27Z",
             "modificataDe": "om:liviu",
             "istoric": [
               {
-                "la": "2026-11-24T08:44:37Z",
+                "la": "2026-11-24T18:51:27Z",
                 "de": "om:liviu",
                 "tip": "creare",
                 "ce": "A creat taskul.",
                 "client": "test"
               },
               {
-                "la": "2026-11-24T08:44:37Z",
+                "la": "2026-11-24T18:51:27Z",
                 "de": "om:liviu",
                 "tip": "campuri",
                 "ce": "A schimbat „prioritate”: normala → ridicata.",
                 "client": "test"
               },
               {
-                "la": "2026-11-24T08:44:37Z",
+                "la": "2026-11-24T18:51:27Z",
                 "de": "om:liviu",
                 "tip": "stare",
                 "ce": "Starea: de_facut → in_lucru.",
@@ -2103,25 +2103,25 @@
     },
     "task.pas": {
       "intrare": {
-        "id": "t-20261124-cbn2acwv",
+        "id": "t-20261124-y2g5harb",
         "versiune": 2,
         "text": "Verifică discountul de volum"
       },
       "raspuns": {
         "element": {
           "tip": "task",
-          "cheie": "task:t-20261124-cbn2acwv",
-          "id": "t-20261124-cbn2acwv",
+          "cheie": "task:t-20261124-y2g5harb",
+          "id": "t-20261124-y2g5harb",
           "titlu": "Calculul prețului: Ofertă client X",
-          "parinte": "caz:ofertare-20261124-w3vmjg95",
+          "parinte": "caz:ofertare-20261124-4csk462n",
           "stare": "de_facut",
           "responsabil": "om:madalina",
           "divizie": "retail",
           "versiune": 3,
-          "cale": "taskuri/2026/t-20261124-cbn2acwv.md",
+          "cale": "taskuri/2026/t-20261124-y2g5harb.md",
           "campuri": {
             "contract": "task-v1",
-            "caz": "ofertare-20261124-w3vmjg95",
+            "caz": "ofertare-20261124-4csk462n",
             "activitate": "calcul-pret",
             "proiect": null,
             "livrabil": null,
@@ -2153,18 +2153,18 @@
             ],
             "pasi": [
               {
-                "id": "p2m87qe",
+                "id": "p22fw2q",
                 "lista": "l1",
                 "text": "Ia cererea clientului",
                 "executant": null,
                 "gata": true,
                 "bifatDe": "om:madalina",
-                "bifatLa": "2026-11-24T08:44:36Z",
+                "bifatLa": "2026-11-24T18:51:25Z",
                 "zi": null,
                 "promovat": null
               },
               {
-                "id": "pnhk44k",
+                "id": "piucaht",
                 "lista": "l1",
                 "text": "Caută în lista de prețuri",
                 "executant": null,
@@ -2175,7 +2175,7 @@
                 "promovat": null
               },
               {
-                "id": "pkv2dj6",
+                "id": "p62jx6k",
                 "lista": "l1",
                 "text": "Scrie prețul în task",
                 "executant": null,
@@ -2186,7 +2186,7 @@
                 "promovat": null
               },
               {
-                "id": "pct52gp",
+                "id": "p4dnx8g",
                 "lista": "l1",
                 "text": "Verifică discountul de volum",
                 "executant": null,
@@ -2205,40 +2205,40 @@
             "comentarii": [],
             "cos": null,
             "creataDe": "om:madalina",
-            "creataLa": "2026-11-24T08:44:35Z",
+            "creataLa": "2026-11-24T18:51:25Z",
             "creataPrin": {
               "canal": "chat",
               "client": "test",
               "sesiune": null,
               "rol": null
             },
-            "creare": "caz:ofertare-20261124-w3vmjg95/calcul-pret",
-            "actualizata": "2026-11-24T08:44:36Z",
+            "creare": "caz:ofertare-20261124-4csk462n/calcul-pret",
+            "actualizata": "2026-11-24T18:51:25Z",
             "modificataDe": "om:madalina",
             "istoric": [
               {
-                "la": "2026-11-24T08:44:35Z",
+                "la": "2026-11-24T18:51:25Z",
                 "de": "om:madalina",
                 "tip": "creare",
-                "ce": "A creat taskul în cazul ofertare-20261124-w3vmjg95.",
+                "ce": "A creat taskul în cazul ofertare-20261124-4csk462n.",
                 "client": "test"
               },
               {
-                "la": "2026-11-24T08:44:36Z",
+                "la": "2026-11-24T18:51:25Z",
                 "de": "om:madalina",
                 "tip": "pas",
                 "ce": "A bifat pasul „Ia cererea clientului”.",
                 "client": "test"
               },
               {
-                "la": "2026-11-24T08:44:36Z",
+                "la": "2026-11-24T18:51:25Z",
                 "de": "om:madalina",
                 "tip": "pas",
                 "ce": "A adăugat pasul „Verifică discountul de volum”.",
                 "client": "test"
               }
             ],
-            "descriere": "Activitatea „Calculul prețului” din procesul „Ofertare”, în cazul „Ofertă client X” (ofertare-20261124-w3vmjg95).\n\nIntrare: cererea clientului\n\nRezultat așteptat: prețul calculat\n\nProcedura: operational/procese/ofertare/activitati/calcul-pret.md",
+            "descriere": "Activitatea „Calculul prețului” din procesul „Ofertare”, în cazul „Ofertă client X” (ofertare-20261124-4csk462n).\n\nIntrare: cererea clientului\n\nRezultat așteptat: prețul calculat\n\nProcedura: operational/procese/ofertare/activitati/calcul-pret.md",
             "editataInAfara": false,
             "felDeLucru": "om",
             "inlocuiri": []
@@ -2250,25 +2250,25 @@
     },
     "task.bifeaza": {
       "intrare": {
-        "id": "t-20261124-cbn2acwv",
+        "id": "t-20261124-y2g5harb",
         "versiune": 1,
-        "pas": "p2m87qe"
+        "pas": "p22fw2q"
       },
       "raspuns": {
         "element": {
           "tip": "task",
-          "cheie": "task:t-20261124-cbn2acwv",
-          "id": "t-20261124-cbn2acwv",
+          "cheie": "task:t-20261124-y2g5harb",
+          "id": "t-20261124-y2g5harb",
           "titlu": "Calculul prețului: Ofertă client X",
-          "parinte": "caz:ofertare-20261124-w3vmjg95",
+          "parinte": "caz:ofertare-20261124-4csk462n",
           "stare": "de_facut",
           "responsabil": "om:madalina",
           "divizie": "retail",
           "versiune": 2,
-          "cale": "taskuri/2026/t-20261124-cbn2acwv.md",
+          "cale": "taskuri/2026/t-20261124-y2g5harb.md",
           "campuri": {
             "contract": "task-v1",
-            "caz": "ofertare-20261124-w3vmjg95",
+            "caz": "ofertare-20261124-4csk462n",
             "activitate": "calcul-pret",
             "proiect": null,
             "livrabil": null,
@@ -2300,18 +2300,18 @@
             ],
             "pasi": [
               {
-                "id": "p2m87qe",
+                "id": "p22fw2q",
                 "lista": "l1",
                 "text": "Ia cererea clientului",
                 "executant": null,
                 "gata": true,
                 "bifatDe": "om:madalina",
-                "bifatLa": "2026-11-24T08:44:36Z",
+                "bifatLa": "2026-11-24T18:51:25Z",
                 "zi": null,
                 "promovat": null
               },
               {
-                "id": "pnhk44k",
+                "id": "piucaht",
                 "lista": "l1",
                 "text": "Caută în lista de prețuri",
                 "executant": null,
@@ -2322,7 +2322,7 @@
                 "promovat": null
               },
               {
-                "id": "pkv2dj6",
+                "id": "p62jx6k",
                 "lista": "l1",
                 "text": "Scrie prețul în task",
                 "executant": null,
@@ -2341,33 +2341,33 @@
             "comentarii": [],
             "cos": null,
             "creataDe": "om:madalina",
-            "creataLa": "2026-11-24T08:44:35Z",
+            "creataLa": "2026-11-24T18:51:25Z",
             "creataPrin": {
               "canal": "chat",
               "client": "test",
               "sesiune": null,
               "rol": null
             },
-            "creare": "caz:ofertare-20261124-w3vmjg95/calcul-pret",
-            "actualizata": "2026-11-24T08:44:36Z",
+            "creare": "caz:ofertare-20261124-4csk462n/calcul-pret",
+            "actualizata": "2026-11-24T18:51:25Z",
             "modificataDe": "om:madalina",
             "istoric": [
               {
-                "la": "2026-11-24T08:44:35Z",
+                "la": "2026-11-24T18:51:25Z",
                 "de": "om:madalina",
                 "tip": "creare",
-                "ce": "A creat taskul în cazul ofertare-20261124-w3vmjg95.",
+                "ce": "A creat taskul în cazul ofertare-20261124-4csk462n.",
                 "client": "test"
               },
               {
-                "la": "2026-11-24T08:44:36Z",
+                "la": "2026-11-24T18:51:25Z",
                 "de": "om:madalina",
                 "tip": "pas",
                 "ce": "A bifat pasul „Ia cererea clientului”.",
                 "client": "test"
               }
             ],
-            "descriere": "Activitatea „Calculul prețului” din procesul „Ofertare”, în cazul „Ofertă client X” (ofertare-20261124-w3vmjg95).\n\nIntrare: cererea clientului\n\nRezultat așteptat: prețul calculat\n\nProcedura: operational/procese/ofertare/activitati/calcul-pret.md",
+            "descriere": "Activitatea „Calculul prețului” din procesul „Ofertare”, în cazul „Ofertă client X” (ofertare-20261124-4csk462n).\n\nIntrare: cererea clientului\n\nRezultat așteptat: prețul calculat\n\nProcedura: operational/procese/ofertare/activitati/calcul-pret.md",
             "editataInAfara": false,
             "felDeLucru": "om",
             "inlocuiri": []
@@ -2379,7 +2379,7 @@
     },
     "task.comenteaza": {
       "intrare": {
-        "id": "t-20261124-cbn2acwv",
+        "id": "t-20261124-y2g5harb",
         "text": "Prețul de listă e cel din octombrie.",
         "mentiuni": [
           "om:madalina"
@@ -2388,18 +2388,18 @@
       "raspuns": {
         "element": {
           "tip": "task",
-          "cheie": "task:t-20261124-cbn2acwv",
-          "id": "t-20261124-cbn2acwv",
+          "cheie": "task:t-20261124-y2g5harb",
+          "id": "t-20261124-y2g5harb",
           "titlu": "Calculul prețului: Ofertă client X",
-          "parinte": "caz:ofertare-20261124-w3vmjg95",
+          "parinte": "caz:ofertare-20261124-4csk462n",
           "stare": "de_facut",
           "responsabil": "om:madalina",
           "divizie": "retail",
           "versiune": 4,
-          "cale": "taskuri/2026/t-20261124-cbn2acwv.md",
+          "cale": "taskuri/2026/t-20261124-y2g5harb.md",
           "campuri": {
             "contract": "task-v1",
-            "caz": "ofertare-20261124-w3vmjg95",
+            "caz": "ofertare-20261124-4csk462n",
             "activitate": "calcul-pret",
             "proiect": null,
             "livrabil": null,
@@ -2431,18 +2431,18 @@
             ],
             "pasi": [
               {
-                "id": "p2m87qe",
+                "id": "p22fw2q",
                 "lista": "l1",
                 "text": "Ia cererea clientului",
                 "executant": null,
                 "gata": true,
                 "bifatDe": "om:madalina",
-                "bifatLa": "2026-11-24T08:44:36Z",
+                "bifatLa": "2026-11-24T18:51:25Z",
                 "zi": null,
                 "promovat": null
               },
               {
-                "id": "pnhk44k",
+                "id": "piucaht",
                 "lista": "l1",
                 "text": "Caută în lista de prețuri",
                 "executant": null,
@@ -2453,7 +2453,7 @@
                 "promovat": null
               },
               {
-                "id": "pkv2dj6",
+                "id": "p62jx6k",
                 "lista": "l1",
                 "text": "Scrie prețul în task",
                 "executant": null,
@@ -2464,7 +2464,7 @@
                 "promovat": null
               },
               {
-                "id": "pct52gp",
+                "id": "p4dnx8g",
                 "lista": "l1",
                 "text": "Verifică discountul de volum",
                 "executant": null,
@@ -2482,8 +2482,8 @@
             "actiuni": [],
             "comentarii": [
               {
-                "id": "kgypqw8mpx",
-                "la": "2026-11-24T08:44:36Z",
+                "id": "kbdbks4fkg",
+                "la": "2026-11-24T18:51:25Z",
                 "de": "om:liviu",
                 "text": "Prețul de listă e cel din octombrie.",
                 "mentiuni": [
@@ -2493,47 +2493,47 @@
             ],
             "cos": null,
             "creataDe": "om:madalina",
-            "creataLa": "2026-11-24T08:44:35Z",
+            "creataLa": "2026-11-24T18:51:25Z",
             "creataPrin": {
               "canal": "chat",
               "client": "test",
               "sesiune": null,
               "rol": null
             },
-            "creare": "caz:ofertare-20261124-w3vmjg95/calcul-pret",
-            "actualizata": "2026-11-24T08:44:36Z",
+            "creare": "caz:ofertare-20261124-4csk462n/calcul-pret",
+            "actualizata": "2026-11-24T18:51:25Z",
             "modificataDe": "om:liviu",
             "istoric": [
               {
-                "la": "2026-11-24T08:44:35Z",
+                "la": "2026-11-24T18:51:25Z",
                 "de": "om:madalina",
                 "tip": "creare",
-                "ce": "A creat taskul în cazul ofertare-20261124-w3vmjg95.",
+                "ce": "A creat taskul în cazul ofertare-20261124-4csk462n.",
                 "client": "test"
               },
               {
-                "la": "2026-11-24T08:44:36Z",
+                "la": "2026-11-24T18:51:25Z",
                 "de": "om:madalina",
                 "tip": "pas",
                 "ce": "A bifat pasul „Ia cererea clientului”.",
                 "client": "test"
               },
               {
-                "la": "2026-11-24T08:44:36Z",
+                "la": "2026-11-24T18:51:25Z",
                 "de": "om:madalina",
                 "tip": "pas",
                 "ce": "A adăugat pasul „Verifică discountul de volum”.",
                 "client": "test"
               },
               {
-                "la": "2026-11-24T08:44:36Z",
+                "la": "2026-11-24T18:51:25Z",
                 "de": "om:liviu",
                 "tip": "comentariu",
                 "ce": "A comentat.",
                 "client": "test"
               }
             ],
-            "descriere": "Activitatea „Calculul prețului” din procesul „Ofertare”, în cazul „Ofertă client X” (ofertare-20261124-w3vmjg95).\n\nIntrare: cererea clientului\n\nRezultat așteptat: prețul calculat\n\nProcedura: operational/procese/ofertare/activitati/calcul-pret.md",
+            "descriere": "Activitatea „Calculul prețului” din procesul „Ofertare”, în cazul „Ofertă client X” (ofertare-20261124-4csk462n).\n\nIntrare: cererea clientului\n\nRezultat așteptat: prețul calculat\n\nProcedura: operational/procese/ofertare/activitati/calcul-pret.md",
             "editataInAfara": false,
             "felDeLucru": "om",
             "inlocuiri": []
@@ -2545,25 +2545,25 @@
     },
     "task.contribuie": {
       "intrare": {
-        "id": "t-20261124-cbn2acwv",
+        "id": "t-20261124-y2g5harb",
         "rezumat": "Am calculat prețul pe trei variante de volum.",
         "stare": "gata"
       },
       "raspuns": {
         "element": {
           "tip": "task",
-          "cheie": "task:t-20261124-cbn2acwv",
-          "id": "t-20261124-cbn2acwv",
+          "cheie": "task:t-20261124-y2g5harb",
+          "id": "t-20261124-y2g5harb",
           "titlu": "Calculul prețului: Ofertă client X",
-          "parinte": "caz:ofertare-20261124-w3vmjg95",
+          "parinte": "caz:ofertare-20261124-4csk462n",
           "stare": "de_facut",
           "responsabil": "om:madalina",
           "divizie": "retail",
           "versiune": 5,
-          "cale": "taskuri/2026/t-20261124-cbn2acwv.md",
+          "cale": "taskuri/2026/t-20261124-y2g5harb.md",
           "campuri": {
             "contract": "task-v1",
-            "caz": "ofertare-20261124-w3vmjg95",
+            "caz": "ofertare-20261124-4csk462n",
             "activitate": "calcul-pret",
             "proiect": null,
             "livrabil": null,
@@ -2595,18 +2595,18 @@
             ],
             "pasi": [
               {
-                "id": "p2m87qe",
+                "id": "p22fw2q",
                 "lista": "l1",
                 "text": "Ia cererea clientului",
                 "executant": null,
                 "gata": true,
                 "bifatDe": "om:madalina",
-                "bifatLa": "2026-11-24T08:44:36Z",
+                "bifatLa": "2026-11-24T18:51:25Z",
                 "zi": null,
                 "promovat": null
               },
               {
-                "id": "pnhk44k",
+                "id": "piucaht",
                 "lista": "l1",
                 "text": "Caută în lista de prețuri",
                 "executant": null,
@@ -2617,7 +2617,7 @@
                 "promovat": null
               },
               {
-                "id": "pkv2dj6",
+                "id": "p62jx6k",
                 "lista": "l1",
                 "text": "Scrie prețul în task",
                 "executant": null,
@@ -2628,7 +2628,7 @@
                 "promovat": null
               },
               {
-                "id": "pct52gp",
+                "id": "p4dnx8g",
                 "lista": "l1",
                 "text": "Verifică discountul de volum",
                 "executant": null,
@@ -2642,8 +2642,8 @@
             "legaturi": [],
             "contributii": [
               {
-                "id": "cwsfq2tyrk",
-                "la": "2026-11-24T08:44:36Z",
+                "id": "cgu5ummpue",
+                "la": "2026-11-24T18:51:25Z",
                 "actor": "rol:vanzari",
                 "executie": {
                   "client": "test",
@@ -2655,7 +2655,7 @@
                 "stare": "gata",
                 "pas": null,
                 "materiale": [],
-                "amprentaCerere": "943595c5bf5d"
+                "amprentaCerere": "c14c6dc3dd8f"
               }
             ],
             "verificari": [],
@@ -2663,8 +2663,8 @@
             "actiuni": [],
             "comentarii": [
               {
-                "id": "kgypqw8mpx",
-                "la": "2026-11-24T08:44:36Z",
+                "id": "kbdbks4fkg",
+                "la": "2026-11-24T18:51:25Z",
                 "de": "om:liviu",
                 "text": "Prețul de listă e cel din octombrie.",
                 "mentiuni": [
@@ -2674,47 +2674,47 @@
             ],
             "cos": null,
             "creataDe": "om:madalina",
-            "creataLa": "2026-11-24T08:44:35Z",
+            "creataLa": "2026-11-24T18:51:25Z",
             "creataPrin": {
               "canal": "chat",
               "client": "test",
               "sesiune": null,
               "rol": null
             },
-            "creare": "caz:ofertare-20261124-w3vmjg95/calcul-pret",
-            "actualizata": "2026-11-24T08:44:36Z",
+            "creare": "caz:ofertare-20261124-4csk462n/calcul-pret",
+            "actualizata": "2026-11-24T18:51:25Z",
             "modificataDe": "rol:vanzari",
             "istoric": [
               {
-                "la": "2026-11-24T08:44:35Z",
+                "la": "2026-11-24T18:51:25Z",
                 "de": "om:madalina",
                 "tip": "creare",
-                "ce": "A creat taskul în cazul ofertare-20261124-w3vmjg95.",
+                "ce": "A creat taskul în cazul ofertare-20261124-4csk462n.",
                 "client": "test"
               },
               {
-                "la": "2026-11-24T08:44:36Z",
+                "la": "2026-11-24T18:51:25Z",
                 "de": "om:madalina",
                 "tip": "pas",
                 "ce": "A bifat pasul „Ia cererea clientului”.",
                 "client": "test"
               },
               {
-                "la": "2026-11-24T08:44:36Z",
+                "la": "2026-11-24T18:51:25Z",
                 "de": "om:madalina",
                 "tip": "pas",
                 "ce": "A adăugat pasul „Verifică discountul de volum”.",
                 "client": "test"
               },
               {
-                "la": "2026-11-24T08:44:36Z",
+                "la": "2026-11-24T18:51:25Z",
                 "de": "om:liviu",
                 "tip": "comentariu",
                 "ce": "A comentat.",
                 "client": "test"
               },
               {
-                "la": "2026-11-24T08:44:36Z",
+                "la": "2026-11-24T18:51:25Z",
                 "de": "rol:vanzari",
                 "tip": "contributie",
                 "ce": "rol:vanzari (gata): Am calculat prețul pe trei variante de volum.",
@@ -2722,7 +2722,7 @@
                 "sesiune": "sesiune-1"
               }
             ],
-            "descriere": "Activitatea „Calculul prețului” din procesul „Ofertare”, în cazul „Ofertă client X” (ofertare-20261124-w3vmjg95).\n\nIntrare: cererea clientului\n\nRezultat așteptat: prețul calculat\n\nProcedura: operational/procese/ofertare/activitati/calcul-pret.md",
+            "descriere": "Activitatea „Calculul prețului” din procesul „Ofertare”, în cazul „Ofertă client X” (ofertare-20261124-4csk462n).\n\nIntrare: cererea clientului\n\nRezultat așteptat: prețul calculat\n\nProcedura: operational/procese/ofertare/activitati/calcul-pret.md",
             "editataInAfara": false,
             "felDeLucru": "om",
             "inlocuiri": []
@@ -2734,7 +2734,7 @@
     },
     "task.incheie": {
       "intrare": {
-        "id": "t-20261124-cbn2acwv",
+        "id": "t-20261124-y2g5harb",
         "versiune": 5,
         "rezultat": "reusita",
         "explicatie": "Preț: 1.200 lei pe bucată, cu 5% discount de volum."
@@ -2742,18 +2742,18 @@
       "raspuns": {
         "element": {
           "tip": "task",
-          "cheie": "task:t-20261124-cbn2acwv",
-          "id": "t-20261124-cbn2acwv",
+          "cheie": "task:t-20261124-y2g5harb",
+          "id": "t-20261124-y2g5harb",
           "titlu": "Calculul prețului: Ofertă client X",
-          "parinte": "caz:ofertare-20261124-w3vmjg95",
+          "parinte": "caz:ofertare-20261124-4csk462n",
           "stare": "incheiata",
           "responsabil": "om:madalina",
           "divizie": "retail",
           "versiune": 6,
-          "cale": "taskuri/2026/t-20261124-cbn2acwv.md",
+          "cale": "taskuri/2026/t-20261124-y2g5harb.md",
           "campuri": {
             "contract": "task-v1",
-            "caz": "ofertare-20261124-w3vmjg95",
+            "caz": "ofertare-20261124-4csk462n",
             "activitate": "calcul-pret",
             "proiect": null,
             "livrabil": null,
@@ -2785,18 +2785,18 @@
             ],
             "pasi": [
               {
-                "id": "p2m87qe",
+                "id": "p22fw2q",
                 "lista": "l1",
                 "text": "Ia cererea clientului",
                 "executant": null,
                 "gata": true,
                 "bifatDe": "om:madalina",
-                "bifatLa": "2026-11-24T08:44:36Z",
+                "bifatLa": "2026-11-24T18:51:25Z",
                 "zi": null,
                 "promovat": null
               },
               {
-                "id": "pnhk44k",
+                "id": "piucaht",
                 "lista": "l1",
                 "text": "Caută în lista de prețuri",
                 "executant": null,
@@ -2807,7 +2807,7 @@
                 "promovat": null
               },
               {
-                "id": "pkv2dj6",
+                "id": "p62jx6k",
                 "lista": "l1",
                 "text": "Scrie prețul în task",
                 "executant": null,
@@ -2818,7 +2818,7 @@
                 "promovat": null
               },
               {
-                "id": "pct52gp",
+                "id": "p4dnx8g",
                 "lista": "l1",
                 "text": "Verifică discountul de volum",
                 "executant": null,
@@ -2832,8 +2832,8 @@
             "legaturi": [],
             "contributii": [
               {
-                "id": "cwsfq2tyrk",
-                "la": "2026-11-24T08:44:36Z",
+                "id": "cgu5ummpue",
+                "la": "2026-11-24T18:51:25Z",
                 "actor": "rol:vanzari",
                 "executie": {
                   "client": "test",
@@ -2845,7 +2845,7 @@
                 "stare": "gata",
                 "pas": null,
                 "materiale": [],
-                "amprentaCerere": "943595c5bf5d"
+                "amprentaCerere": "c14c6dc3dd8f"
               }
             ],
             "verificari": [],
@@ -2853,8 +2853,8 @@
             "actiuni": [],
             "comentarii": [
               {
-                "id": "kgypqw8mpx",
-                "la": "2026-11-24T08:44:36Z",
+                "id": "kbdbks4fkg",
+                "la": "2026-11-24T18:51:25Z",
                 "de": "om:liviu",
                 "text": "Prețul de listă e cel din octombrie.",
                 "mentiuni": [
@@ -2864,47 +2864,47 @@
             ],
             "cos": null,
             "creataDe": "om:madalina",
-            "creataLa": "2026-11-24T08:44:35Z",
+            "creataLa": "2026-11-24T18:51:25Z",
             "creataPrin": {
               "canal": "chat",
               "client": "test",
               "sesiune": null,
               "rol": null
             },
-            "creare": "caz:ofertare-20261124-w3vmjg95/calcul-pret",
-            "actualizata": "2026-11-24T08:44:36Z",
+            "creare": "caz:ofertare-20261124-4csk462n/calcul-pret",
+            "actualizata": "2026-11-24T18:51:25Z",
             "modificataDe": "om:madalina",
             "istoric": [
               {
-                "la": "2026-11-24T08:44:35Z",
+                "la": "2026-11-24T18:51:25Z",
                 "de": "om:madalina",
                 "tip": "creare",
-                "ce": "A creat taskul în cazul ofertare-20261124-w3vmjg95.",
+                "ce": "A creat taskul în cazul ofertare-20261124-4csk462n.",
                 "client": "test"
               },
               {
-                "la": "2026-11-24T08:44:36Z",
+                "la": "2026-11-24T18:51:25Z",
                 "de": "om:madalina",
                 "tip": "pas",
                 "ce": "A bifat pasul „Ia cererea clientului”.",
                 "client": "test"
               },
               {
-                "la": "2026-11-24T08:44:36Z",
+                "la": "2026-11-24T18:51:25Z",
                 "de": "om:madalina",
                 "tip": "pas",
                 "ce": "A adăugat pasul „Verifică discountul de volum”.",
                 "client": "test"
               },
               {
-                "la": "2026-11-24T08:44:36Z",
+                "la": "2026-11-24T18:51:25Z",
                 "de": "om:liviu",
                 "tip": "comentariu",
                 "ce": "A comentat.",
                 "client": "test"
               },
               {
-                "la": "2026-11-24T08:44:36Z",
+                "la": "2026-11-24T18:51:25Z",
                 "de": "rol:vanzari",
                 "tip": "contributie",
                 "ce": "rol:vanzari (gata): Am calculat prețul pe trei variante de volum.",
@@ -2912,14 +2912,14 @@
                 "sesiune": "sesiune-1"
               },
               {
-                "la": "2026-11-24T08:44:36Z",
+                "la": "2026-11-24T18:51:25Z",
                 "de": "om:madalina",
                 "tip": "incheiere",
                 "ce": "A încheiat taskul: reușită. Preț: 1.200 lei pe bucată, cu 5% discount de volum..",
                 "client": "test"
               }
             ],
-            "descriere": "Activitatea „Calculul prețului” din procesul „Ofertare”, în cazul „Ofertă client X” (ofertare-20261124-w3vmjg95).\n\nIntrare: cererea clientului\n\nRezultat așteptat: prețul calculat\n\nProcedura: operational/procese/ofertare/activitati/calcul-pret.md",
+            "descriere": "Activitatea „Calculul prețului” din procesul „Ofertare”, în cazul „Ofertă client X” (ofertare-20261124-4csk462n).\n\nIntrare: cererea clientului\n\nRezultat așteptat: prețul calculat\n\nProcedura: operational/procese/ofertare/activitati/calcul-pret.md",
             "editataInAfara": false,
             "felDeLucru": "om",
             "inlocuiri": []
@@ -2928,26 +2928,26 @@
         "atinse": [
           {
             "tip": "caz",
-            "cheie": "caz:ofertare-20261124-w3vmjg95",
-            "id": "ofertare-20261124-w3vmjg95",
+            "cheie": "caz:ofertare-20261124-4csk462n",
+            "id": "ofertare-20261124-4csk462n",
             "titlu": "Ofertă client X",
             "parinte": "proces:ofertare",
             "stare": "deschis",
             "responsabil": null,
             "divizie": "retail",
             "versiune": null,
-            "cale": "operational/cazuri/2026/ofertare-20261124-w3vmjg95.md",
+            "cale": "operational/cazuri/2026/ofertare-20261124-4csk462n.md",
             "campuri": {
               "proces": "ofertare",
               "declansator": "om",
               "deschisDe": "om:madalina",
-              "deschisLa": "2026-11-24T08:44:35Z",
+              "deschisLa": "2026-11-24T18:51:25Z",
               "inchisLa": null,
               "rezultat": null,
               "subprocese": [],
               "taskuri": [
-                "task:t-20261124-cbn2acwv",
-                "task:t-20261124-pntsc8ik"
+                "task:t-20261124-y2g5harb",
+                "task:t-20261124-kip58fiu"
               ],
               "context": "Clientul X cere 200 de bucăți până la sfârșitul lunii.",
               "fisiere": [],
@@ -2959,18 +2959,18 @@
           },
           {
             "tip": "task",
-            "cheie": "task:t-20261124-pntsc8ik",
-            "id": "t-20261124-pntsc8ik",
+            "cheie": "task:t-20261124-kip58fiu",
+            "id": "t-20261124-kip58fiu",
             "titlu": "Redactarea ofertei: Ofertă client X",
-            "parinte": "caz:ofertare-20261124-w3vmjg95",
+            "parinte": "caz:ofertare-20261124-4csk462n",
             "stare": "de_facut",
             "responsabil": "rol:vanzari",
             "divizie": "retail",
             "versiune": 1,
-            "cale": "taskuri/2026/t-20261124-pntsc8ik.md",
+            "cale": "taskuri/2026/t-20261124-kip58fiu.md",
             "campuri": {
               "contract": "task-v1",
-              "caz": "ofertare-20261124-w3vmjg95",
+              "caz": "ofertare-20261124-4csk462n",
               "activitate": "redactare",
               "proiect": null,
               "livrabil": null,
@@ -3002,7 +3002,7 @@
               ],
               "pasi": [
                 {
-                  "id": "pbsju2e",
+                  "id": "pvjtk73",
                   "lista": "l1",
                   "text": "Ia prețul din taskul precedent",
                   "executant": null,
@@ -3013,7 +3013,7 @@
                   "promovat": null
                 },
                 {
-                  "id": "pc5fpum",
+                  "id": "pbwukwj",
                   "lista": "l1",
                   "text": "Completează șablonul de ofertă",
                   "executant": null,
@@ -3032,26 +3032,26 @@
               "comentarii": [],
               "cos": null,
               "creataDe": "om:madalina",
-              "creataLa": "2026-11-24T08:44:36Z",
+              "creataLa": "2026-11-24T18:51:25Z",
               "creataPrin": {
                 "canal": "chat",
                 "client": "test",
                 "sesiune": null,
                 "rol": null
               },
-              "creare": "caz:ofertare-20261124-w3vmjg95/redactare",
-              "actualizata": "2026-11-24T08:44:36Z",
+              "creare": "caz:ofertare-20261124-4csk462n/redactare",
+              "actualizata": "2026-11-24T18:51:25Z",
               "modificataDe": "om:madalina",
               "istoric": [
                 {
-                  "la": "2026-11-24T08:44:36Z",
+                  "la": "2026-11-24T18:51:25Z",
                   "de": "om:madalina",
                   "tip": "creare",
-                  "ce": "A creat taskul în cazul ofertare-20261124-w3vmjg95.",
+                  "ce": "A creat taskul în cazul ofertare-20261124-4csk462n.",
                   "client": "test"
                 }
               ],
-              "descriere": "Activitatea „Redactarea ofertei” din procesul „Ofertare”, în cazul „Ofertă client X” (ofertare-20261124-w3vmjg95).\n\nIntrare: prețul calculat\n\nRezultat așteptat: ciorna ofertei, în Drive\n\nProcedura: operational/procese/ofertare/activitati/redactare.md\n\nRezultatul taskului dinainte („Calculul prețului: Ofertă client X”, t-20261124-cbn2acwv): Preț: 1.200 lei pe bucată, cu 5% discount de volum.",
+              "descriere": "Activitatea „Redactarea ofertei” din procesul „Ofertare”, în cazul „Ofertă client X” (ofertare-20261124-4csk462n).\n\nIntrare: prețul calculat\n\nRezultat așteptat: ciorna ofertei, în Drive\n\nProcedura: operational/procese/ofertare/activitati/redactare.md\n\nRezultatul taskului dinainte („Calculul prețului: Ofertă client X”, t-20261124-y2g5harb): Preț: 1.200 lei pe bucată, cu 5% discount de volum.",
               "editataInAfara": false,
               "felDeLucru": "autonom",
               "inlocuiri": []
@@ -3061,18 +3061,18 @@
         "sterse": [],
         "urmator": {
           "tip": "task",
-          "cheie": "task:t-20261124-pntsc8ik",
-          "id": "t-20261124-pntsc8ik",
+          "cheie": "task:t-20261124-kip58fiu",
+          "id": "t-20261124-kip58fiu",
           "titlu": "Redactarea ofertei: Ofertă client X",
-          "parinte": "caz:ofertare-20261124-w3vmjg95",
+          "parinte": "caz:ofertare-20261124-4csk462n",
           "stare": "de_facut",
           "responsabil": "rol:vanzari",
           "divizie": "retail",
           "versiune": 1,
-          "cale": "taskuri/2026/t-20261124-pntsc8ik.md",
+          "cale": "taskuri/2026/t-20261124-kip58fiu.md",
           "campuri": {
             "contract": "task-v1",
-            "caz": "ofertare-20261124-w3vmjg95",
+            "caz": "ofertare-20261124-4csk462n",
             "activitate": "redactare",
             "proiect": null,
             "livrabil": null,
@@ -3104,7 +3104,7 @@
             ],
             "pasi": [
               {
-                "id": "pbsju2e",
+                "id": "pvjtk73",
                 "lista": "l1",
                 "text": "Ia prețul din taskul precedent",
                 "executant": null,
@@ -3115,7 +3115,7 @@
                 "promovat": null
               },
               {
-                "id": "pc5fpum",
+                "id": "pbwukwj",
                 "lista": "l1",
                 "text": "Completează șablonul de ofertă",
                 "executant": null,
@@ -3134,26 +3134,26 @@
             "comentarii": [],
             "cos": null,
             "creataDe": "om:madalina",
-            "creataLa": "2026-11-24T08:44:36Z",
+            "creataLa": "2026-11-24T18:51:25Z",
             "creataPrin": {
               "canal": "chat",
               "client": "test",
               "sesiune": null,
               "rol": null
             },
-            "creare": "caz:ofertare-20261124-w3vmjg95/redactare",
-            "actualizata": "2026-11-24T08:44:36Z",
+            "creare": "caz:ofertare-20261124-4csk462n/redactare",
+            "actualizata": "2026-11-24T18:51:25Z",
             "modificataDe": "om:madalina",
             "istoric": [
               {
-                "la": "2026-11-24T08:44:36Z",
+                "la": "2026-11-24T18:51:25Z",
                 "de": "om:madalina",
                 "tip": "creare",
-                "ce": "A creat taskul în cazul ofertare-20261124-w3vmjg95.",
+                "ce": "A creat taskul în cazul ofertare-20261124-4csk462n.",
                 "client": "test"
               }
             ],
-            "descriere": "Activitatea „Redactarea ofertei” din procesul „Ofertare”, în cazul „Ofertă client X” (ofertare-20261124-w3vmjg95).\n\nIntrare: prețul calculat\n\nRezultat așteptat: ciorna ofertei, în Drive\n\nProcedura: operational/procese/ofertare/activitati/redactare.md\n\nRezultatul taskului dinainte („Calculul prețului: Ofertă client X”, t-20261124-cbn2acwv): Preț: 1.200 lei pe bucată, cu 5% discount de volum.",
+            "descriere": "Activitatea „Redactarea ofertei” din procesul „Ofertare”, în cazul „Ofertă client X” (ofertare-20261124-4csk462n).\n\nIntrare: prețul calculat\n\nRezultat așteptat: ciorna ofertei, în Drive\n\nProcedura: operational/procese/ofertare/activitati/redactare.md\n\nRezultatul taskului dinainte („Calculul prețului: Ofertă client X”, t-20261124-y2g5harb): Preț: 1.200 lei pe bucată, cu 5% discount de volum.",
             "editataInAfara": false,
             "felDeLucru": "autonom",
             "inlocuiri": []
@@ -3173,25 +3173,25 @@
       "raspuns": {
         "element": {
           "tip": "caz",
-          "cheie": "caz:ofertare-20261124-w3vmjg95",
-          "id": "ofertare-20261124-w3vmjg95",
+          "cheie": "caz:ofertare-20261124-4csk462n",
+          "id": "ofertare-20261124-4csk462n",
           "titlu": "Ofertă client X",
           "parinte": "proces:ofertare",
           "stare": "deschis",
           "responsabil": null,
           "divizie": "retail",
           "versiune": null,
-          "cale": "operational/cazuri/2026/ofertare-20261124-w3vmjg95.md",
+          "cale": "operational/cazuri/2026/ofertare-20261124-4csk462n.md",
           "campuri": {
             "proces": "ofertare",
             "declansator": "om",
             "deschisDe": "om:madalina",
-            "deschisLa": "2026-11-24T08:44:35Z",
+            "deschisLa": "2026-11-24T18:51:25Z",
             "inchisLa": null,
             "rezultat": null,
             "subprocese": [],
             "taskuri": [
-              "task:t-20261124-cbn2acwv"
+              "task:t-20261124-y2g5harb"
             ],
             "context": "Clientul X cere 200 de bucăți până la sfârșitul lunii.",
             "fisiere": [],
@@ -3253,18 +3253,18 @@
           },
           {
             "tip": "task",
-            "cheie": "task:t-20261124-cbn2acwv",
-            "id": "t-20261124-cbn2acwv",
+            "cheie": "task:t-20261124-y2g5harb",
+            "id": "t-20261124-y2g5harb",
             "titlu": "Calculul prețului: Ofertă client X",
-            "parinte": "caz:ofertare-20261124-w3vmjg95",
+            "parinte": "caz:ofertare-20261124-4csk462n",
             "stare": "de_facut",
             "responsabil": "om:madalina",
             "divizie": "retail",
             "versiune": 1,
-            "cale": "taskuri/2026/t-20261124-cbn2acwv.md",
+            "cale": "taskuri/2026/t-20261124-y2g5harb.md",
             "campuri": {
               "contract": "task-v1",
-              "caz": "ofertare-20261124-w3vmjg95",
+              "caz": "ofertare-20261124-4csk462n",
               "activitate": "calcul-pret",
               "proiect": null,
               "livrabil": null,
@@ -3296,7 +3296,7 @@
               ],
               "pasi": [
                 {
-                  "id": "p2m87qe",
+                  "id": "p22fw2q",
                   "lista": "l1",
                   "text": "Ia cererea clientului",
                   "executant": null,
@@ -3307,7 +3307,7 @@
                   "promovat": null
                 },
                 {
-                  "id": "pnhk44k",
+                  "id": "piucaht",
                   "lista": "l1",
                   "text": "Caută în lista de prețuri",
                   "executant": null,
@@ -3318,7 +3318,7 @@
                   "promovat": null
                 },
                 {
-                  "id": "pkv2dj6",
+                  "id": "p62jx6k",
                   "lista": "l1",
                   "text": "Scrie prețul în task",
                   "executant": null,
@@ -3337,26 +3337,26 @@
               "comentarii": [],
               "cos": null,
               "creataDe": "om:madalina",
-              "creataLa": "2026-11-24T08:44:35Z",
+              "creataLa": "2026-11-24T18:51:25Z",
               "creataPrin": {
                 "canal": "chat",
                 "client": "test",
                 "sesiune": null,
                 "rol": null
               },
-              "creare": "caz:ofertare-20261124-w3vmjg95/calcul-pret",
-              "actualizata": "2026-11-24T08:44:35Z",
+              "creare": "caz:ofertare-20261124-4csk462n/calcul-pret",
+              "actualizata": "2026-11-24T18:51:25Z",
               "modificataDe": "om:madalina",
               "istoric": [
                 {
-                  "la": "2026-11-24T08:44:35Z",
+                  "la": "2026-11-24T18:51:25Z",
                   "de": "om:madalina",
                   "tip": "creare",
-                  "ce": "A creat taskul în cazul ofertare-20261124-w3vmjg95.",
+                  "ce": "A creat taskul în cazul ofertare-20261124-4csk462n.",
                   "client": "test"
                 }
               ],
-              "descriere": "Activitatea „Calculul prețului” din procesul „Ofertare”, în cazul „Ofertă client X” (ofertare-20261124-w3vmjg95).\n\nIntrare: cererea clientului\n\nRezultat așteptat: prețul calculat\n\nProcedura: operational/procese/ofertare/activitati/calcul-pret.md",
+              "descriere": "Activitatea „Calculul prețului” din procesul „Ofertare”, în cazul „Ofertă client X” (ofertare-20261124-4csk462n).\n\nIntrare: cererea clientului\n\nRezultat așteptat: prețul calculat\n\nProcedura: operational/procese/ofertare/activitati/calcul-pret.md",
               "editataInAfara": false,
               "felDeLucru": "om",
               "inlocuiri": []
@@ -3366,18 +3366,18 @@
         "sterse": [],
         "task": {
           "tip": "task",
-          "cheie": "task:t-20261124-cbn2acwv",
-          "id": "t-20261124-cbn2acwv",
+          "cheie": "task:t-20261124-y2g5harb",
+          "id": "t-20261124-y2g5harb",
           "titlu": "Calculul prețului: Ofertă client X",
-          "parinte": "caz:ofertare-20261124-w3vmjg95",
+          "parinte": "caz:ofertare-20261124-4csk462n",
           "stare": "de_facut",
           "responsabil": "om:madalina",
           "divizie": "retail",
           "versiune": 1,
-          "cale": "taskuri/2026/t-20261124-cbn2acwv.md",
+          "cale": "taskuri/2026/t-20261124-y2g5harb.md",
           "campuri": {
             "contract": "task-v1",
-            "caz": "ofertare-20261124-w3vmjg95",
+            "caz": "ofertare-20261124-4csk462n",
             "activitate": "calcul-pret",
             "proiect": null,
             "livrabil": null,
@@ -3409,7 +3409,7 @@
             ],
             "pasi": [
               {
-                "id": "p2m87qe",
+                "id": "p22fw2q",
                 "lista": "l1",
                 "text": "Ia cererea clientului",
                 "executant": null,
@@ -3420,7 +3420,7 @@
                 "promovat": null
               },
               {
-                "id": "pnhk44k",
+                "id": "piucaht",
                 "lista": "l1",
                 "text": "Caută în lista de prețuri",
                 "executant": null,
@@ -3431,7 +3431,7 @@
                 "promovat": null
               },
               {
-                "id": "pkv2dj6",
+                "id": "p62jx6k",
                 "lista": "l1",
                 "text": "Scrie prețul în task",
                 "executant": null,
@@ -3450,26 +3450,26 @@
             "comentarii": [],
             "cos": null,
             "creataDe": "om:madalina",
-            "creataLa": "2026-11-24T08:44:35Z",
+            "creataLa": "2026-11-24T18:51:25Z",
             "creataPrin": {
               "canal": "chat",
               "client": "test",
               "sesiune": null,
               "rol": null
             },
-            "creare": "caz:ofertare-20261124-w3vmjg95/calcul-pret",
-            "actualizata": "2026-11-24T08:44:35Z",
+            "creare": "caz:ofertare-20261124-4csk462n/calcul-pret",
+            "actualizata": "2026-11-24T18:51:25Z",
             "modificataDe": "om:madalina",
             "istoric": [
               {
-                "la": "2026-11-24T08:44:35Z",
+                "la": "2026-11-24T18:51:25Z",
                 "de": "om:madalina",
                 "tip": "creare",
-                "ce": "A creat taskul în cazul ofertare-20261124-w3vmjg95.",
+                "ce": "A creat taskul în cazul ofertare-20261124-4csk462n.",
                 "client": "test"
               }
             ],
-            "descriere": "Activitatea „Calculul prețului” din procesul „Ofertare”, în cazul „Ofertă client X” (ofertare-20261124-w3vmjg95).\n\nIntrare: cererea clientului\n\nRezultat așteptat: prețul calculat\n\nProcedura: operational/procese/ofertare/activitati/calcul-pret.md",
+            "descriere": "Activitatea „Calculul prețului” din procesul „Ofertare”, în cazul „Ofertă client X” (ofertare-20261124-4csk462n).\n\nIntrare: cererea clientului\n\nRezultat așteptat: prețul calculat\n\nProcedura: operational/procese/ofertare/activitati/calcul-pret.md",
             "editataInAfara": false,
             "felDeLucru": "om",
             "inlocuiri": []
@@ -3479,31 +3479,31 @@
     },
     "caz.inchide": {
       "intrare": {
-        "id": "ofertare-20261124-agui4bvb",
+        "id": "ofertare-20261124-238z8hca",
         "rezultat": "Oferta s-a dat la telefon."
       },
       "raspuns": {
         "element": {
           "tip": "caz",
-          "cheie": "caz:ofertare-20261124-agui4bvb",
-          "id": "ofertare-20261124-agui4bvb",
+          "cheie": "caz:ofertare-20261124-238z8hca",
+          "id": "ofertare-20261124-238z8hca",
           "titlu": "Ofertă client Z",
           "parinte": "proces:ofertare",
           "stare": "inchis",
           "responsabil": null,
           "divizie": "retail",
           "versiune": null,
-          "cale": "operational/cazuri/2026/ofertare-20261124-agui4bvb.md",
+          "cale": "operational/cazuri/2026/ofertare-20261124-238z8hca.md",
           "campuri": {
             "proces": "ofertare",
             "declansator": "om",
             "deschisDe": "om:madalina",
-            "deschisLa": "2026-11-24T08:44:39Z",
-            "inchisLa": "2026-11-24T08:44:39Z",
+            "deschisLa": "2026-11-24T18:51:28Z",
+            "inchisLa": "2026-11-24T18:51:28Z",
             "rezultat": "Oferta s-a dat la telefon.",
             "subprocese": [],
             "taskuri": [
-              "task:t-20261124-u8z9yiis"
+              "task:t-20261124-ztvnu8m3"
             ],
             "context": "",
             "fisiere": [],
@@ -3569,31 +3569,31 @@
     },
     "caz.anuleaza": {
       "intrare": {
-        "id": "ofertare-20261124-rn6mg48b",
+        "id": "ofertare-20261124-dtqpn39q",
         "explicatie": "Clientul a renunțat."
       },
       "raspuns": {
         "element": {
           "tip": "caz",
-          "cheie": "caz:ofertare-20261124-rn6mg48b",
-          "id": "ofertare-20261124-rn6mg48b",
+          "cheie": "caz:ofertare-20261124-dtqpn39q",
+          "id": "ofertare-20261124-dtqpn39q",
           "titlu": "Ofertă client Y",
           "parinte": "proces:ofertare",
           "stare": "anulat",
           "responsabil": null,
           "divizie": "retail",
           "versiune": null,
-          "cale": "operational/cazuri/2026/ofertare-20261124-rn6mg48b.md",
+          "cale": "operational/cazuri/2026/ofertare-20261124-dtqpn39q.md",
           "campuri": {
             "proces": "ofertare",
             "declansator": "om",
             "deschisDe": "om:madalina",
-            "deschisLa": "2026-11-24T08:44:38Z",
-            "inchisLa": "2026-11-24T08:44:38Z",
+            "deschisLa": "2026-11-24T18:51:28Z",
+            "inchisLa": "2026-11-24T18:51:28Z",
             "rezultat": "Clientul a renunțat.",
             "subprocese": [],
             "taskuri": [
-              "task:t-20261124-xxtq5p87"
+              "task:t-20261124-5pxh9yvt"
             ],
             "context": "",
             "fisiere": [],
@@ -3655,18 +3655,18 @@
           },
           {
             "tip": "task",
-            "cheie": "task:t-20261124-xxtq5p87",
-            "id": "t-20261124-xxtq5p87",
+            "cheie": "task:t-20261124-5pxh9yvt",
+            "id": "t-20261124-5pxh9yvt",
             "titlu": "Calculul prețului: Ofertă client Y",
-            "parinte": "caz:ofertare-20261124-rn6mg48b",
+            "parinte": "caz:ofertare-20261124-dtqpn39q",
             "stare": "anulata",
             "responsabil": "om:madalina",
             "divizie": "retail",
             "versiune": 2,
-            "cale": "taskuri/2026/t-20261124-xxtq5p87.md",
+            "cale": "taskuri/2026/t-20261124-5pxh9yvt.md",
             "campuri": {
               "contract": "task-v1",
-              "caz": "ofertare-20261124-rn6mg48b",
+              "caz": "ofertare-20261124-dtqpn39q",
               "activitate": "calcul-pret",
               "proiect": null,
               "livrabil": null,
@@ -3698,7 +3698,7 @@
               ],
               "pasi": [
                 {
-                  "id": "pak57yz",
+                  "id": "pe9zut5",
                   "lista": "l1",
                   "text": "Ia cererea clientului",
                   "executant": null,
@@ -3709,7 +3709,7 @@
                   "promovat": null
                 },
                 {
-                  "id": "p4ayerh",
+                  "id": "pcjfn55",
                   "lista": "l1",
                   "text": "Caută în lista de prețuri",
                   "executant": null,
@@ -3720,7 +3720,7 @@
                   "promovat": null
                 },
                 {
-                  "id": "p22zv6i",
+                  "id": "p2e6mms",
                   "lista": "l1",
                   "text": "Scrie prețul în task",
                   "executant": null,
@@ -3739,33 +3739,33 @@
               "comentarii": [],
               "cos": null,
               "creataDe": "om:madalina",
-              "creataLa": "2026-11-24T08:44:38Z",
+              "creataLa": "2026-11-24T18:51:28Z",
               "creataPrin": {
                 "canal": "chat",
                 "client": "test",
                 "sesiune": null,
                 "rol": null
               },
-              "creare": "caz:ofertare-20261124-rn6mg48b/calcul-pret",
-              "actualizata": "2026-11-24T08:44:38Z",
+              "creare": "caz:ofertare-20261124-dtqpn39q/calcul-pret",
+              "actualizata": "2026-11-24T18:51:28Z",
               "modificataDe": "om:madalina",
               "istoric": [
                 {
-                  "la": "2026-11-24T08:44:38Z",
+                  "la": "2026-11-24T18:51:28Z",
                   "de": "om:madalina",
                   "tip": "creare",
-                  "ce": "A creat taskul în cazul ofertare-20261124-rn6mg48b.",
+                  "ce": "A creat taskul în cazul ofertare-20261124-dtqpn39q.",
                   "client": "test"
                 },
                 {
-                  "la": "2026-11-24T08:44:38Z",
+                  "la": "2026-11-24T18:51:28Z",
                   "de": "om:madalina",
                   "tip": "incheiere",
                   "ce": "A anulat taskul: Clientul a renunțat.",
                   "client": "test"
                 }
               ],
-              "descriere": "Activitatea „Calculul prețului” din procesul „Ofertare”, în cazul „Ofertă client Y” (ofertare-20261124-rn6mg48b).\n\nIntrare: cererea clientului\n\nRezultat așteptat: prețul calculat\n\nProcedura: operational/procese/ofertare/activitati/calcul-pret.md",
+              "descriere": "Activitatea „Calculul prețului” din procesul „Ofertare”, în cazul „Ofertă client Y” (ofertare-20261124-dtqpn39q).\n\nIntrare: cererea clientului\n\nRezultat așteptat: prețul calculat\n\nProcedura: operational/procese/ofertare/activitati/calcul-pret.md",
               "editataInAfara": false,
               "felDeLucru": "om",
               "inlocuiri": []
@@ -3971,7 +3971,7 @@
             "fel": "blocaj",
             "urmare": null,
             "legatura": null,
-            "la": "2026-11-24T08:44:37Z",
+            "la": "2026-11-24T18:51:27Z",
             "analizataDe": null,
             "analizataLa": null,
             "inchisaDe": null,
@@ -4018,9 +4018,9 @@
             "fel": "blocaj",
             "urmare": null,
             "legatura": null,
-            "la": "2026-11-24T08:44:37Z",
+            "la": "2026-11-24T18:51:27Z",
             "analizataDe": "om:liviu",
-            "analizataLa": "2026-11-24T08:44:38Z",
+            "analizataLa": "2026-11-24T18:51:27Z",
             "inchisaDe": null,
             "inchisaLa": null,
             "text": "A treia ofertă întârziată: lipsește prețul din lista de prețuri.",
@@ -4067,11 +4067,11 @@
             "fel": "blocaj",
             "urmare": "proiect",
             "legatura": "implementare-crm",
-            "la": "2026-11-24T08:44:37Z",
+            "la": "2026-11-24T18:51:27Z",
             "analizataDe": "om:liviu",
-            "analizataLa": "2026-11-24T08:44:38Z",
+            "analizataLa": "2026-11-24T18:51:27Z",
             "inchisaDe": "om:liviu",
-            "inchisaLa": "2026-11-24T08:44:38Z",
+            "inchisaLa": "2026-11-24T18:51:28Z",
             "text": "A treia ofertă întârziată: lipsește prețul din lista de prețuri.",
             "inlocuiri": [],
             "lamurire": null,
@@ -4112,7 +4112,7 @@
             "fel": "problema",
             "urmare": null,
             "legatura": null,
-            "la": "2026-11-24T08:44:38Z",
+            "la": "2026-11-24T18:51:27Z",
             "analizataDe": null,
             "analizataLa": null,
             "inchisaDe": null,
@@ -4126,7 +4126,7 @@
                 "valoare": "proces:ofertare",
                 "pentru": "om:liviu",
                 "inlocuitDe": "om:madalina",
-                "vazuta": "2026-11-24T08:44:38Z",
+                "vazuta": "2026-11-24T18:51:28Z",
                 "text": "Schimbarea ta la „despre ce e” a fost înlocuită de Mădălina. Valoarea ta era: proces:ofertare"
               },
               {
@@ -4301,7 +4301,7 @@
     "operatie.executa": {
       "intrare": {
         "conector": "proba-operatii",
-        "id": "op-001",
+        "id": "op-007",
         "amprenta": "eb9873af"
       },
       "raspuns": {
@@ -4310,7 +4310,7 @@
         "sterse": [],
         "operatie": {
           "conector": "proba-operatii",
-          "id": "op-001",
+          "id": "op-007",
           "stare": "executata",
           "deja": false
         }
@@ -4319,7 +4319,7 @@
     "operatie.anuleaza": {
       "intrare": {
         "conector": "proba-operatii",
-        "id": "op-002"
+        "id": "op-008"
       },
       "raspuns": {
         "element": null,
@@ -4327,7 +4327,7 @@
         "sterse": [],
         "operatie": {
           "conector": "proba-operatii",
-          "id": "op-002",
+          "id": "op-008",
           "stare": "anulata",
           "deja": false
         }
@@ -4358,11 +4358,11 @@
             "fel": "problema",
             "urmare": "nimic",
             "legatura": null,
-            "la": "2026-11-24T08:44:39Z",
+            "la": "2026-11-24T18:51:29Z",
             "analizataDe": null,
             "analizataLa": null,
             "inchisaDe": "om:liviu",
-            "inchisaLa": "2026-11-24T08:44:39Z",
+            "inchisaLa": "2026-11-24T18:51:29Z",
             "text": "Luciana Pop și Andreea Stan au spus lucruri diferite. Rămân amândouă până alege responsabilul.",
             "inlocuiri": [],
             "lamurire": null,
@@ -4420,11 +4420,11 @@
               "fel": "problema",
               "urmare": "nimic",
               "legatura": null,
-              "la": "2026-11-24T08:44:39Z",
+              "la": "2026-11-24T18:51:29Z",
               "analizataDe": null,
               "analizataLa": null,
               "inchisaDe": "om:liviu",
-              "inchisaLa": "2026-11-24T08:44:39Z",
+              "inchisaLa": "2026-11-24T18:51:29Z",
               "text": "Luciana Pop și Andreea Stan au spus lucruri diferite. Rămân amândouă până alege responsabilul.",
               "inlocuiri": [],
               "lamurire": null,
@@ -4538,6 +4538,189 @@
           }
         }
       }
+    },
+    "propus.lasa": {
+      "intrare": {
+        "cheie": "propus:t-20261124-qk92phqq/1",
+        "alegere": "facut"
+      },
+      "raspuns": {
+        "element": {
+          "tip": "task",
+          "cheie": "task:t-20261124-qk92phqq",
+          "id": "t-20261124-qk92phqq",
+          "titlu": "Rezumatul serii: Seara",
+          "parinte": "caz:seara-20261124-yc5dprzm",
+          "stare": "incheiata",
+          "responsabil": "rol:personal-asistent",
+          "divizie": null,
+          "versiune": 3,
+          "cale": "taskuri/2026/t-20261124-qk92phqq.md",
+          "campuri": {
+            "contract": "task-v1",
+            "caz": "seara-20261124-yc5dprzm",
+            "activitate": "rezuma",
+            "proiect": null,
+            "livrabil": null,
+            "participanti": [],
+            "solicitant": null,
+            "continua": null,
+            "continuaMotiv": null,
+            "inceput": null,
+            "ziLucru": null,
+            "termen": null,
+            "durataMin": null,
+            "prioritate": "normala",
+            "fel": null,
+            "motiv": null,
+            "verificator": null,
+            "rezultat": "reusita",
+            "explicatie": "1 grup, 2 taskuri propuse",
+            "criteriu": null,
+            "cerinte": [],
+            "cerere": null,
+            "blocataDe": null,
+            "ordine": null,
+            "recurenta": null,
+            "liste": [
+              {
+                "id": "l1",
+                "titlu": ""
+              }
+            ],
+            "pasi": [],
+            "legaturi": [],
+            "contributii": [],
+            "verificari": [],
+            "predare": null,
+            "actiuni": [],
+            "comentarii": [],
+            "cos": null,
+            "creataDe": "om:liviu",
+            "creataLa": "2026-11-24T18:51:29Z",
+            "creataPrin": {
+              "canal": "chat",
+              "client": "test",
+              "sesiune": null,
+              "rol": null
+            },
+            "creare": "caz:seara-20261124-yc5dprzm/rezuma",
+            "actualizata": "2026-11-24T18:51:30Z",
+            "modificataDe": "om:liviu",
+            "istoric": [
+              {
+                "la": "2026-11-24T18:51:29Z",
+                "de": "om:liviu",
+                "tip": "creare",
+                "ce": "A creat taskul în cazul seara-20261124-yc5dprzm.",
+                "client": "test"
+              },
+              {
+                "la": "2026-11-24T18:51:29Z",
+                "de": "rol:personal-asistent",
+                "tip": "incheiere",
+                "ce": "A încheiat taskul: reușită. 1 grup, 2 taskuri propuse.",
+                "client": "test"
+              },
+              {
+                "la": "2026-11-24T18:51:30Z",
+                "de": "om:liviu",
+                "tip": "propus",
+                "ce": "A lăsat propunerea „Plătește interfonul”: făcut deja.",
+                "client": "test",
+                "propus": "propus:t-20261124-qk92phqq/1",
+                "alegere": "facut"
+              }
+            ],
+            "descriere": "Activitatea „Rezumatul serii” din procesul „Seara”, în cazul „Seara” (seara-20261124-yc5dprzm).\n\nProcedura: operational/procese/seara/activitati/rezuma.md",
+            "editataInAfara": false,
+            "felDeLucru": "autonom",
+            "inlocuiri": []
+          }
+        },
+        "atinse": [
+          {
+            "tip": "proces",
+            "cheie": "proces:seara",
+            "id": "seara",
+            "titlu": "Seara",
+            "parinte": "organizatie:personal",
+            "stare": "activ",
+            "responsabil": null,
+            "divizie": null,
+            "versiune": null,
+            "cale": "operational/procese/seara/proces.md",
+            "campuri": {
+              "rezultat": null,
+              "declansator": {
+                "fel": "timp",
+                "text": "zilnic, între 19 și 21",
+                "cand": "în fiecare seară, între 19 și 21",
+                "cadenta": "zilnic",
+                "fereastra": null,
+                "ore": "19-21",
+                "ziua": null,
+                "deLa": null,
+                "subiectContine": null,
+                "verificaLa": null,
+                "casuta": null
+              },
+              "gazda": "liviu",
+              "sistemDeLucru": {
+                "id": "baza",
+                "nume": "Zona de lucru",
+                "adresa": null
+              },
+              "grup": null,
+              "cazuriDeschise": 0,
+              "dinAfara": [],
+              "sfarsituri": [],
+              "faze": [],
+              "goluri": [
+                {
+                  "grav": "lamurit",
+                  "element": "proces:seara",
+                  "parte": null,
+                  "intrebare": "Cu ce se termină „Seara” când merge bine?"
+                }
+              ],
+              "ultimulRezultat": {
+                "la": "2026-11-24T18:51:30Z",
+                "rezultat": "reusita",
+                "rezumat": "1 grup, 2 taskuri propuse",
+                "text": "## Grupurile\n\n- Blocul\n\n## Taskuri propuse\n\n- Plătește interfonul · Bloc · până duminică\n- Confirmă ședința\n",
+                "agenda": [],
+                "task": "task:t-20261124-qk92phqq",
+                "propuse": [
+                  {
+                    "titlu": "Plătește interfonul",
+                    "nota": "Bloc · până duminică",
+                    "ziLucru": null,
+                    "durataMin": null,
+                    "creare": "propus:t-20261124-qk92phqq/1",
+                    "pastrat": null,
+                    "lasat": {
+                      "alegere": "facut",
+                      "la": "2026-11-24T18:51:30Z"
+                    }
+                  },
+                  {
+                    "titlu": "Confirmă ședința",
+                    "nota": null,
+                    "ziLucru": null,
+                    "durataMin": null,
+                    "creare": "propus:t-20261124-qk92phqq/2",
+                    "pastrat": null,
+                    "lasat": null
+                  }
+                ]
+              },
+              "urmatoareaRulare": "2026-11-25"
+            }
+          }
+        ],
+        "sterse": []
+      }
     }
   },
   "erori": {
@@ -4556,15 +4739,15 @@
         "camp": "versiune",
         "actual": {
           "tip": "task",
-          "cheie": "task:t-20261124-spgv99sr",
-          "id": "t-20261124-spgv99sr",
+          "cheie": "task:t-20261124-tugirq4h",
+          "id": "t-20261124-tugirq4h",
           "titlu": "Sună la bancă pentru cardul nou",
           "parinte": null,
           "stare": "in_lucru",
           "responsabil": "om:liviu",
           "divizie": null,
           "versiune": 2,
-          "cale": "taskuri/2026/t-20261124-spgv99sr.md",
+          "cale": "taskuri/2026/t-20261124-tugirq4h.md",
           "campuri": {
             "contract": "task-v1",
             "caz": null,
@@ -4606,7 +4789,7 @@
             "comentarii": [],
             "cos": null,
             "creataDe": "om:liviu",
-            "creataLa": "2026-11-24T08:44:37Z",
+            "creataLa": "2026-11-24T18:51:27Z",
             "creataPrin": {
               "canal": "chat",
               "client": "test",
@@ -4614,25 +4797,25 @@
               "rol": null
             },
             "creare": null,
-            "actualizata": "2026-11-24T08:44:37Z",
+            "actualizata": "2026-11-24T18:51:27Z",
             "modificataDe": "om:liviu",
             "istoric": [
               {
-                "la": "2026-11-24T08:44:37Z",
+                "la": "2026-11-24T18:51:27Z",
                 "de": "om:liviu",
                 "tip": "creare",
                 "ce": "A creat taskul.",
                 "client": "test"
               },
               {
-                "la": "2026-11-24T08:44:37Z",
+                "la": "2026-11-24T18:51:27Z",
                 "de": "om:liviu",
                 "tip": "campuri",
                 "ce": "A schimbat „prioritate”: normala → ridicata.",
                 "client": "test"
               },
               {
-                "la": "2026-11-24T08:44:37Z",
+                "la": "2026-11-24T18:51:27Z",
                 "de": "om:liviu",
                 "tip": "stare",
                 "ce": "Starea: de_facut → in_lucru.",
@@ -4673,10 +4856,10 @@
     }
   },
   "propuneri": {
-    "contract": "1.13",
+    "contract": "1.14",
     "propuneri": [
       {
-        "id": "p-20261117-1ece61",
+        "id": "p-20261117-5fce0c",
         "proces": "livrare",
         "titlu": "Livrare",
         "nou": false,
@@ -4963,7 +5146,7 @@
     ]
   },
   "procesLa": {
-    "contract": "1.13",
+    "contract": "1.14",
     "proces": "livrare",
     "la": "2026-09-01",
     "commit": "7c33bee",
@@ -5179,7 +5362,7 @@
     ]
   },
   "panou": {
-    "contract": "1.13",
+    "contract": "1.14",
     "asistent": {
       "personaj": "Ada"
     },
@@ -5886,7 +6069,7 @@
     }
   },
   "afisare": {
-    "contract": "1.13",
+    "contract": "1.14",
     "alese": {
       "tema": "noapte",
       "marime": "mare",
@@ -5956,31 +6139,31 @@
   "operatiiPregatite": [
     {
       "conector": "proba-operatii",
-      "id": "op-001",
+      "id": "op-007",
       "amprenta": "eb9873af",
       "prezentare": "Mesaj: un răspuns\nCătre: Maria Pop\nTextul:\nJoi nu pot, vineri da.",
-      "creata": "2026-11-21T08:00:01Z",
+      "creata": "2026-11-21T08:00:07Z",
       "expira": "2026-11-22T08:00:00Z"
     },
     {
       "conector": "proba-operatii",
-      "id": "op-002",
+      "id": "op-008",
       "amprenta": "9b0dd2d5",
       "prezentare": "Mesaj: un răspuns\nCătre: Maria Pop\nTextul:\nMulțumesc pentru ofertă.",
-      "creata": "2026-11-21T08:00:02Z",
+      "creata": "2026-11-21T08:00:08Z",
       "expira": "2026-11-22T08:00:00Z"
     },
     {
       "conector": "proba-operatii",
-      "id": "op-003",
+      "id": "op-009",
       "amprenta": "63effd55",
       "prezentare": "Mesaj: un răspuns\nCătre: Ion Rus\nTextul:\nRevin mâine cu prețul.",
-      "creata": "2026-11-21T08:00:03Z",
+      "creata": "2026-11-21T08:00:09Z",
       "expira": "2026-11-22T08:00:00Z"
     }
   ],
   "memorie": {
-    "contract": "1.13",
+    "contract": "1.14",
     "rol": "personal-asistent",
     "rezumat": {
       "treapta": "medie",
@@ -6337,7 +6520,7 @@
     "nuNePrivesc": []
   },
   "istoricMemorie": {
-    "contract": "1.13",
+    "contract": "1.14",
     "rol": "personal-asistent",
     "istoric": {
       "total": 1,
@@ -6389,7 +6572,7 @@
     }
   },
   "memorieOrganizatie": {
-    "contract": "1.13",
+    "contract": "1.14",
     "rezumat": {
       "responsabil": "om:luciana",
       "regulament": {
@@ -6465,7 +6648,7 @@
                   "zi": "2026-11-23",
                   "om": "andreea"
                 },
-                "vorbe": "„la broșuri promitem 7 zile, ca să avem rezervă la legătorie”"
+                "vorbe": "la broșuri promitem 7 zile, ca să avem rezervă la legătorie"
               },
               "drum": [
                 {
@@ -6637,7 +6820,7 @@
                   "zi": "2026-11-21",
                   "om": "sergiu"
                 },
-                "vorbe": "„Antalis livrează hârtia în 2 zile lucrătoare”"
+                "vorbe": "Antalis livrează hârtia în 2 zile lucrătoare"
               },
               "drum": [
                 {
@@ -6689,7 +6872,7 @@
                   "zi": "2026-11-21",
                   "om": "sergiu"
                 },
-                "vorbe": "„Antalis livrează hârtia în 2 zile lucrătoare”"
+                "vorbe": "Antalis livrează hârtia în 2 zile lucrătoare"
               },
               "drum": [
                 {
@@ -6736,7 +6919,7 @@
                   "zi": "2026-11-21",
                   "om": "sergiu"
                 },
-                "vorbe": "„cartonul gros îl comanzi cu o săptămână înainte, ei nu-l au pe stoc”"
+                "vorbe": "cartonul gros îl comanzi cu o săptămână înainte, ei nu-l au pe stoc"
               },
               "drum": [
                 {
@@ -6783,7 +6966,7 @@
                   "zi": "2026-11-21",
                   "om": "luciana"
                 },
-                "vorbe": "„la broșuri le spunem 5 zile lucrătoare, nu mai mult”"
+                "vorbe": "la broșuri le spunem 5 zile lucrătoare, nu mai mult"
               },
               "drum": [
                 {
@@ -6895,7 +7078,7 @@
                   "zi": "2026-06-30",
                   "om": "sergiu"
                 },
-                "vorbe": "„revizia la ghilotină e din șase în șase luni, următoarea în decembrie”"
+                "vorbe": "revizia la ghilotină e din șase în șase luni, următoarea în decembrie"
               },
               "drum": [
                 {
@@ -7039,7 +7222,7 @@
                 "zi": "2026-11-21",
                 "om": "sergiu"
               },
-              "vorbe": "„Antalis livrează hârtia în 2 zile lucrătoare”"
+              "vorbe": "Antalis livrează hârtia în 2 zile lucrătoare"
             },
             "drum": [
               {
@@ -7074,7 +7257,7 @@
                 "zi": "2026-11-21",
                 "om": "sergiu"
               },
-              "vorbe": "„cartonul gros îl comanzi cu o săptămână înainte, ei nu-l au pe stoc”"
+              "vorbe": "cartonul gros îl comanzi cu o săptămână înainte, ei nu-l au pe stoc"
             },
             "drum": [
               {
@@ -7229,7 +7412,7 @@
                 "zi": "2026-06-30",
                 "om": "sergiu"
               },
-              "vorbe": "„revizia la ghilotină e din șase în șase luni, următoarea în decembrie”"
+              "vorbe": "revizia la ghilotină e din șase în șase luni, următoarea în decembrie"
             },
             "drum": [
               {
@@ -7314,7 +7497,7 @@
                 "zi": "2026-11-21",
                 "om": "luciana"
               },
-              "vorbe": "„la broșuri le spunem 5 zile lucrătoare, nu mai mult”"
+              "vorbe": "la broșuri le spunem 5 zile lucrătoare, nu mai mult"
             },
             "drum": [
               {
@@ -7349,7 +7532,7 @@
                 "zi": "2026-11-23",
                 "om": "andreea"
               },
-              "vorbe": "„la broșuri promitem 7 zile, ca să avem rezervă la legătorie”"
+              "vorbe": "la broșuri promitem 7 zile, ca să avem rezervă la legătorie"
             },
             "drum": [
               {
@@ -7407,7 +7590,7 @@
     ]
   },
   "dimineata": {
-    "contract": "1.13",
+    "contract": "1.14",
     "om": {
       "id": "sergiu",
       "nume": "Sergiu Ene"
