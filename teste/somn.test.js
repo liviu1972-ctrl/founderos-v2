@@ -97,6 +97,15 @@ test('adaugă: nota în temă, cu coada; nota somnului cu discuția; semnul muta
   assert.deepStrictEqual(['memorie/somn/semn.json', 'memorie/somn/2026-11-11.md', 'roluri/personal-asistent/caiet/whatsapp.md'].map((f) => citeste(d, f)), inainte);
 });
 
+test('data notei e ziua locală a conversației, nu ziua UTC a începutului (proba din 24 nov., raportul 80)', async () => {
+  const d = loc();
+  // 23:21 UTC e deja ziua următoare în România: conversia a numit fișierul după ziua locală
+  const rel = conv(d, 'noaptea', { zi: '2026-11-23', ora: '23:21', mesaje: [['om', 'Ce taskuri am?'], ['model', 'task.js lista a dat un task la „ilizibile”.']] });
+  await somn.ruleaza(d, { cheama: extrage([cand({ text: 'task.js lista lasă la „ilizibile” un task cu o cheie necunoscută în antet.', provenienta: 'verificat în sursă', conversatia: rel, tema: 'taskuri' })]), azi: '2026-11-24' });
+  const [n] = parte(d, 'taskuri');
+  assert.strictEqual(n.data, require('../nucleu/structura').ziLocala(new Date('2026-11-23T23:21:00.000Z')));
+});
+
 test('întărește: se numără pe discuții diferite, nu pe repetări; a treia întărire a unei note verificate o urcă pe de rost', async () => {
   const d = loc();
   const c1 = conv(d, 'unu', { zi: '2026-11-10', mesaje: [['om', 'Trimite oferta.'], ['model', 'Conexiunea era blocată; am așteptat.']] });

@@ -181,7 +181,14 @@ const drumulNotei = (loc, nume) => miscarile(loc).filter((m) => m.nume === nume)
 
 // ---------- Somnul ----------
 
-const ziuaConv = (c) => (String((c.antet && c.antet.inceput) || '').slice(0, 10).match(DATA) || String(c.cale || '').match(DATA) || [null])[0];
+// Ziua locală a conversației: `inceput` e un moment UTC („…T23:21Z”), deci după miezul nopții ar da ziua de ieri
+// (proba din 24 nov., raportul 80); fără moment, ziua din antet sau din numele fișierului, care e deja locală.
+function ziuaConv(c) {
+  const inc = String((c.antet && c.antet.inceput) || '');
+  const t = /T\d{2}:\d{2}/.test(inc) ? new Date(inc) : null;
+  if (t && !Number.isNaN(t.getTime())) return ziLocala(t);
+  return (inc.slice(0, 10).match(DATA) || String(c.cale || '').match(DATA) || [null])[0];
+}
 
 function context(loc, { cheama, personal, azi, om, numeOm }) {
   const personalLoc = felulLocului(loc) === 'personal';
