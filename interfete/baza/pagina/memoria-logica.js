@@ -178,8 +178,38 @@
     return 'Omul îți spune, din pagina memoriei tale, despre nota „' + n.text + '” (' + (n.nume || 'fără nume') + ', ' + undeE(n) + ', ' + (PROV_TEHNIC[n.provenienta] || 'dedus de model') + ', aflată pe ' + zi(n.data, azi) + '): nu e așa. Ce e de fapt, îți spune mai jos.';
   }
 
+  // ---------- somnul locului (24 nov.) ----------
+
+  // Somnul e al locului, al programului, niciodată al unui agent: nu apare la „Ce face” și nici în costul vreunui agent,
+  // ci într-un singur rând liniștit al locului (pagina organizației; în locul personal, la instalare). Din instantaneu:
+  // procesul somnului (`consolidare`, al programului) și ultima lui rulare, cu costul ei.
+  // → { text, ultima, rau } sau null, când locul n-are somnul.
+  var PROCES_SOMN = 'consolidare';
+  function ziSiOra(la, acum) {
+    var d = new Date(la);
+    if (isNaN(d.getTime())) return '';
+    var a = acum ? new Date(acum) : new Date();
+    var z = function (x) { return new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(); };
+    var n = Math.round((z(a) - z(d)) / 86400000);
+    var cand = n === 0 ? (d.getHours() < 6 ? 'azi-noapte' : 'azi') : n === 1 ? 'ieri' : d.getDate() + ' ' + LUNI[d.getMonth()] + (d.getFullYear() !== a.getFullYear() ? ' ' + d.getFullYear() : '');
+    return cand + ', la ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2);
+  }
+  function somnulLocului(inst, acum) {
+    var p = ((inst && inst.elemente) || []).filter(function (e) { return e.tip === 'proces' && e.id === PROCES_SOMN && e.campuri && e.campuri.grup === 'founderos'; })[0];
+    if (!p) return null;
+    var cand = (p.campuri.declansator && p.campuri.declansator.cand) || 'în fiecare noapte';
+    var text = 'founderOS pune memoria în ordine ' + cand + '.';
+    var u = (inst.rulari || []).filter(function (r) { return r.proces === PROCES_SOMN; })[0];
+    if (!u) return { text: text, ultima: 'n-a rulat încă', rau: false };
+    var rez = String(u.rezumat || '');
+    var cum = u.rezultat === 'esuata' ? 'a căzut' : u.rezultat === 'asteapta' ? 'așteaptă limita abonamentului'
+      : u.rezultat === 'sarita' ? (/limita/.test(rez) ? 'oprit la limita abonamentului' : 'nimic nou, fără model') : null;
+    var cost = typeof u.cost === 'number' && isFinite(u.cost) ? u.cost.toFixed(2).replace('.', ',') + ' $' : null;
+    return { text: text, ultima: ['ultima dată: ' + ziSiOra(u.la, acum), cum, cost].filter(Boolean).join(' · '), rau: u.rezultat === 'esuata' };
+  }
+
   return {
-    LUNI: LUNI, NOPTI_SEMN: NOPTI_SEMN, ORDINI: ORDINI, MISCARI: MISCARI,
+    LUNI: LUNI, NOPTI_SEMN: NOPTI_SEMN, ORDINI: ORDINI, MISCARI: MISCARI, somnulLocului: somnulLocului,
     zi: zi, cate: cate, note: note, fp: fp, numeTema: numeTema, provenienta: provenienta,
     ordoneaza: ordoneaza, filtreaza: filtreaza, peProvenienta: peProvenienta, lista: lista, ultimaZi: ultimaZi,
     etichetaNoapte: etichetaNoapte, ceAdus: ceAdus, ultimulSomn: ultimulSomn, somnSarit: somnSarit, lucruri: lucruri, gol: gol,

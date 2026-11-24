@@ -76,8 +76,7 @@ function main() {
   }
   const r = migreaza({ sursa, loc, repetitie: !a.trecere, titular: a.om, roluri: a.roluri !== undefined ? lista(a.roluri) : null, pregatite: lista(a.pregatite),
     proiecte: a.proiecte !== undefined ? lista(a.proiecte) : null });
-  // Somnul agenților (procesul `consolidare`): la agentul Yobi, la rolul care ține cunoașterea sau la primul agent pornit;
-  // un loc fără niciun agent pornit îl primește când pornește primul (docs/memoria-agentilor.md §6).
+  // Somnul locului (procesul `consolidare`, docs/memoria-agentilor.md §6): al locului, fără rol.
   consolidare.punePeLoc(loc);
   genereaza(loc);
   const git = (...x) => execFileSync('git', x, { cwd: loc, stdio: 'pipe' }).toString();

@@ -34,6 +34,8 @@ const TASK_DESCHIS = forma.STARI_TASK_DESCHISE;
 const RANG = { urgenta: 0, ridicata: 1, normala: 2 };
 const ZI = 86400000;
 const ZILE_INCHISE = 30;
+// Procesul somnului locului (al programului, `grup: founderos`): rulările lui nu sunt ale niciunui agent.
+const SOMN = require('./consolidare').ID;
 // Numele din contract ale câmpurilor care pe disc se scriu altfel.
 const PE_DISC = { conditiiFinalizare: 'conditii_finalizare', criteriiAcceptare: 'criterii_acceptare' };
 
@@ -96,6 +98,10 @@ function rularile(loc, elemente, { tot, prag }) {
   try { randuri = require('./ceas').randuri(loc); } catch { return []; }
   const pe = new Map(elemente.map((e) => [e.cheie, e]));
   const rolul = (proces, activitate) => {
+    // somnul e al locului, niciodată al unui rol (24 nov.): rulările lui nu stau la niciun agent și nu intră în costul
+    // lui, nici într-un loc vechi, cu rolul rămas pe activitate
+    const p = pe.get(k('proces', proces));
+    if (proces === SOMN && p && p.campuri.grup === 'founderos') return null;
     const a = activitate ? pe.get(k('activitate', `${proces}/${activitate}`))
       : elemente.find((e) => e.tip === 'activitate' && e.id.startsWith(`${proces}/`) && e.campuri.felDeLucru === 'autonom');
     return a ? a.campuri.rol : null;
@@ -178,10 +184,12 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
         proces: e.duce.fel === 'proces' ? daca('proces', e.duce.id) : null,
       })),
     });
+    // somnul locului n-are rol (24 nov.): nici într-un loc vechi, cu rolul rămas pe activitate până la aducerea la zi
+    const alSomnului = p.id === SOMN && p.grup === 'founderos';
     const activitatea = (a, parinte) => pune('activitate', `${p.id}/${a.id}`, a.titlu, parinte, {
-      responsabil: a.rol && ID.test(a.rol) ? `rol:${a.rol}` : null, divizie: dv, cale: a.cale,
+      responsabil: !alSomnului && a.rol && ID.test(a.rol) ? `rol:${a.rol}` : null, divizie: dv, cale: a.cale,
       campuri: {
-        rol: a.rol, felDeLucru: a.felDeLucru, intrare: a.intrare, rezultat: a.rezultat, pasi: a.pasi, procedura: a.procedura, unelte: a.unelte, citesteDinAfara: a.citesteDinAfara, termenZile: a.termenZile,
+        rol: alSomnului ? null : a.rol, felDeLucru: a.felDeLucru, intrare: a.intrare, rezultat: a.rezultat, pasi: a.pasi, procedura: a.procedura, unelte: a.unelte, citesteDinAfara: a.citesteDinAfara, termenZile: a.termenZile,
         asteapta: a.asteapta, decizie: decizia(a.decizie), pasiProcedurii: a.pasiProcedurii,
       },
     });

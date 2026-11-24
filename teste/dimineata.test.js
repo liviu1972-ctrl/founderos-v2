@@ -366,8 +366,8 @@ test('pe ceas: somnul fără nimic nou, dar cu verificarea făcută, e o rulare 
   const baza = { loturi: { asezate: 0, ramase: 0, cazute: 0 }, nota: `memorie/somn/${AZI}.md` };
   assert.deepStrictEqual(rezumatSomn({ ...baza, nimic: true }, {}), { rezultat: 'sarita', rezumat: 'nimic nou' });
   assert.deepStrictEqual(rezumatSomn({ ...baza, nimic: true, verificare: { facuta: true, constatari: [{}, {}], nota: baza.nota } }, {}),
-    { rezultat: 'reusita', rezumat: `Somnul: nimic nou; verificarea memoriei: 2 constatări; nota în ${baza.nota}` });
-  assert.match(rezumatSomn({ ...baza, loturi: { asezate: 1, ramase: 0, cazute: 0 }, adaugate: 1, verificare: { facuta: true, constatari: [{}] } }, {}).rezumat, /^Somnul: 1 lot așezat; 1 adăugate; verificarea memoriei: o constatare; nota în /);
+    { rezultat: 'reusita', rezumat: `Somnul locului: nimic nou; verificarea memoriei: 2 constatări; nota în ${baza.nota}` });
+  assert.match(rezumatSomn({ ...baza, loturi: { asezate: 1, ramase: 0, cazute: 0 }, adaugate: 1, verificare: { facuta: true, constatari: [{}] } }, {}).rezumat, /^Somnul locului: 1 lot așezat; 1 adăugate; verificarea memoriei: o constatare; nota în /);
 });
 
 test('comenzile: `consolidare.js dimineata --om … --json` din locul personal, cu „Țin de”; `raspunde` închide în organizație', async () => {

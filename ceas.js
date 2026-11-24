@@ -113,13 +113,14 @@ function rezumatSomn(r, cheama) {
   const loturi = `${r.loturi.asezate} ${r.loturi.asezate === 1 ? 'lot așezat' : 'loturi așezate'}${r.loturi.ramase ? `, ${r.loturi.ramase} pentru somnul următor` : ''}`;
   // verificarea săptămânală a memoriei (memoria organizației §6), făcută după somn
   const v = r.verificare && r.verificare.facuta ? `; verificarea memoriei: ${r.verificare.constatari.length === 1 ? 'o constatare' : `${r.verificare.constatari.length} constatări`}` : '';
-  if (r.nimic && v) return { rezultat: 'reusita', rezumat: `Somnul: nimic nou${v}; nota în ${r.verificare.nota}` };
+  // rândul din `memorie/rulari/` numește rularea „Somnul locului”, fără nume de agent (24 nov.)
+  if (r.nimic && v) return { rezultat: 'reusita', rezumat: `Somnul locului: nimic nou${v}; nota în ${r.verificare.nota}` };
   if (r.nimic) return { rezultat: 'sarita', rezumat: 'nimic nou' };
-  if (!r.eroare) return { rezultat: 'reusita', rezumat: `Somnul: ${loturi}; ${miscari}${v}; nota în ${r.nota}` };
+  if (!r.eroare) return { rezultat: 'reusita', rezumat: `Somnul locului: ${loturi}; ${miscari}${v}; nota în ${r.nota}` };
   // la limită nu se reîncearcă azi (P5a): locul zilei se închide, iar ce a rămas trece la noaptea următoare
-  if (cheama.oprit === 'limita') return { rezultat: 'sarita', rezumat: `Somnul s-a oprit la limita abonamentului: ${loturi}; lotul început s-a desfăcut, iar restul trece la noaptea următoare` };
-  if (cheama.oprit === 'timp') return { rezultat: 'reusita', rezumat: `Somnul: ${loturi}; timpul rulării s-a terminat, restul trece la somnul următor; ${miscari}` };
-  return { rezultat: 'esuata', rezumat: `Somnul a căzut: ${r.eroare}` };
+  if (cheama.oprit === 'limita') return { rezultat: 'sarita', rezumat: `Somnul locului s-a oprit la limita abonamentului: ${loturi}; lotul început s-a desfăcut, iar restul trece la noaptea următoare` };
+  if (cheama.oprit === 'timp') return { rezultat: 'reusita', rezumat: `Somnul locului: ${loturi}; timpul rulării s-a terminat, restul trece la somnul următor; ${miscari}` };
+  return { rezultat: 'esuata', rezumat: `Somnul locului a căzut: ${r.eroare}` };
 }
 
 // `prin: somn` (D §6): rularea o face programul somnului, cu modelul chemat ca funcție, fără unelte; nu pornește niciun
@@ -232,19 +233,19 @@ function main(argv) {
   const [cmd, ref] = o._;
   if (cmd === 'scadente') {
     const r = R.scadente(aici, { sesiune: o.sesiune || null });
-    return scrie(o, r.rulari.length ? `De rulat:\n${r.rulari.map((x) => `  ${x.ref} (${x.rol || 'somnul organizației'})${x.recuperare ? ', recuperare' : ''}${x.stafeta ? `, taskul „${x.titlu}”` : ''}`).join('\n')}` : `Nimic de rulat: ${r.motiv}.`, r);
+    return scrie(o, r.rulari.length ? `De rulat:\n${r.rulari.map((x) => `  ${x.ref} (${x.rol || 'Somnul locului'})${x.recuperare ? ', recuperare' : ''}${x.stafeta ? `, taskul „${x.titlu}”` : ''}`).join('\n')}` : `Nimic de rulat: ${r.motiv}.`, r);
   }
   if (cmd === 'incepe') {
     const t = tinta(aici, ref);
     const sync = salveazaLocul(t.loc, `Înaintea rulării ceasului: ${ref}`);
     const r = R.incepe(t.loc, t.id, { program: PROGRAM, oricum: !!o.oricum, proba: !!o.proba, task: t.task });
-    return scrie(o, `Început: ${ref} (${r.rol || 'somnul organizației'}), ${r.caz ? `cazul ${r.caz}, taskul ${r.caleTask}` : 'fără caz și fără task'}, lacătul până la ${r.expira}.${sync}\n\n${r.text}`, r);
+    return scrie(o, `Început: ${ref} (${r.rol || 'Somnul locului'}), ${r.caz ? `cazul ${r.caz}, taskul ${r.caleTask}` : 'fără caz și fără task'}, lacătul până la ${r.expira}.${sync}\n\n${r.text}`, r);
   }
   if (cmd === 'agent') {
     const t = tinta(aici, ref);
     const r = agent(t);
     if (r && typeof r.then === 'function') {
-      return r.then((x) => scrie(o, `Somnul (${path.basename(t.loc)}, programul, pentru ${x.rol || 'organizație'}${x.modele.length ? `; ${x.modele.join(', ')}` : ''}${x.apeluri.length ? `; ${x.cost.toFixed(2)} $` : ''}):\n\n${x.text}`, x));
+      return r.then((x) => scrie(o, `Somnul locului (${path.basename(t.loc)}, făcut de program${x.modele.length ? `; ${x.modele.join(', ')}` : ''}${x.apeluri.length ? `; ${x.cost.toFixed(2)} $` : ''}):\n\n${x.text}`, x));
     }
     return scrie(o, `Rolul ${r.rol} (${path.basename(t.loc)}${r.modele.length ? `, ${r.modele.join(", ")}` : ""}${Number.isFinite(r.cost) ? `, ${r.cost.toFixed(2)} $` : ""}) a răspuns${r.refuzate.length ? `; refuzate pe loc: ${r.refuzate.map((x) => `${x.unealta} ${x.intrare}`).join('; ')}` : ''}${r.limita ? '; a atins limita abonamentului: încheie cu asteapta' : ''}:\n\n${r.text}`, r);
   }

@@ -92,3 +92,21 @@ test('nota desfăcută: numele ei doar la „Pentru verificare”; „Nu e așa�
   assert.strictEqual(LM.provenienta({ provenienta: 'sursa' }, true), 'verificat');
   assert.deepStrictEqual(Object.keys(LM.MISCARI).sort(), ['adaugat', 'coborat', 'contopit', 'contopita', 'inlocuit', 'inlocuita', 'intarit', 'retras', 'urcat']);
 });
+
+// 2.13.0 (24 nov.): somnul e al locului, nu al unui agent; un singur rând liniștit, cu ultima rulare și costul ei.
+test('somnul locului: rândul programului, cu ultima rulare (azi-noapte, ieri, nimic nou, căzut) și costul ei; fără proces, nimic', () => {
+  const proces = { tip: 'proces', id: 'consolidare', campuri: { grup: 'founderos', declansator: { cand: 'în fiecare noapte, între 1 și 5' } } };
+  const acum = new Date(2026, 10, 24, 10, 0);
+  const la = (zi, ora, min) => new Date(2026, 10, zi, ora, min).toISOString();
+  const inst = (rulari) => ({ elemente: [proces], rulari });
+  assert.strictEqual(LM.somnulLocului({ elemente: [], rulari: [] }, acum), null, 'un loc fără somn');
+  assert.strictEqual(LM.somnulLocului({ elemente: [{ ...proces, campuri: { ...proces.campuri, grup: null } }], rulari: [] }, acum), null, 'un proces „consolidare” al locului nu e somnul');
+  assert.deepStrictEqual(LM.somnulLocului(inst([]), acum), { text: 'founderOS pune memoria în ordine în fiecare noapte, între 1 și 5.', ultima: 'n-a rulat încă', rau: false });
+  const r = (o) => ({ proces: 'consolidare', activitate: null, rol: null, task: null, rezumat: null, cost: null, ...o });
+  assert.strictEqual(LM.somnulLocului(inst([r({ la: la(24, 2, 7), rezultat: 'reusita', cost: 0.0412 })]), acum).ultima, 'ultima dată: azi-noapte, la 2:07 · 0,04 $');
+  assert.strictEqual(LM.somnulLocului(inst([r({ la: la(23, 3, 15), rezultat: 'sarita', rezumat: 'nimic nou' })]), acum).ultima, 'ultima dată: ieri, la 3:15 · nimic nou, fără model');
+  const cazut = LM.somnulLocului(inst([r({ la: la(20, 1, 30), rezultat: 'esuata', rezumat: 'Somnul locului a căzut: x' })]), acum);
+  assert.deepStrictEqual([cazut.ultima, cazut.rau], ['ultima dată: 20 nov., la 1:30 · a căzut', true]);
+  // doar rularea somnului, cea mai nouă (rulările vin cele mai noi întâi)
+  assert.strictEqual(LM.somnulLocului(inst([r({ proces: 'dimineata', la: la(24, 8, 0), rezultat: 'reusita', cost: 1 }), r({ la: la(24, 1, 5), rezultat: 'reusita', cost: 0.1 }), r({ la: la(23, 1, 5), rezultat: 'reusita', cost: 0.2 })]), acum).ultima, 'ultima dată: azi-noapte, la 1:05 · 0,10 $');
+});

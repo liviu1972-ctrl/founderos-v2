@@ -159,7 +159,7 @@
       const x = memoria();
       const noapte = x.date && x.date.nopti[0];
       return LC.rand({ cheie: 'ce-stie', titlu: 'Ce știe organizația', iconita: 'lightbulb', rezumat: LO.rezumatCeStie(rez, azi()),
-        corp: () => (LO.gol(rez) ? [h('p', { text: `Nimic învățat încă. ${numeOrg()} învață din discuțiile voastre: ce se hotărăște, ce se află despre clienți, produse, cine ce face. Somnul organizației le pune în ordine în fiecare noapte.` }),
+        corp: () => (LO.gol(rez) ? [h('p', { text: `Nimic învățat încă. ${numeOrg()} învață din discuțiile voastre: ce se hotărăște, ce se află despre clienți, produse, cine ce face. founderOS le pune în ordine în fiecare noapte.` }),
           h('a', { clasa: 'deschide mare', href: '#/organizatia/memorie' }, 'Vezi ce va ști aici', ic('chevron-right'))]
           : [h('p', { text: LO.frazaCeStie(rez) }),
             noapte ? [strat('moon', `${LO.mare(LO.eticheta(noapte.data, azi()))} a reținut`),
@@ -194,11 +194,17 @@
       return LC.rand({ cheie: 'nivel', titlu: 'Nivelul', iconita: 'list-checks', rezumat: `Nivelul ${n.numar}, ${n.nume}`,
         corp: () => h('p', { clasa: 'mic', text: 'Nivelul îl socotește programul din ce există în organizație; nu se scrie nicăieri.' }) });
     }
+    // Somnul locului (2.13.0): al programului, nu al unui agent; un rând liniștit, sub rânduri.
+    function randulSomnului() {
+      const s = radacina.LogicaMemoriei.somnulLocului(stare.inst);
+      return s ? h('p', { clasa: 'linie-linistita somnul-locului' }, ic('moon'), h('span', {}, `${s.text} `, h('span', { clasa: s.rau ? 'stare rau' : 'cand-mic', text: s.ultima }))) : null;
+    }
     function paginaOrganizatiei() {
       return [
         h('span', { clasa: 'fel-element sus', text: 'organizația' }),
         h('div', { clasa: 'cap-cu-avatar' }, sigla('mare'), h('h1', { text: numeOrg() })),
         LC.randuri([ceStie(), oamenii(), nivelul()]),
+        randulSomnului(),
       ];
     }
 
@@ -316,11 +322,11 @@
     // ---------- 3. două vorbe diferite: o cerere mare sau un rând ----------
 
     const amandoua = (alegeri) => (alegeri || []).find((a) => /^amândouă/i.test(a)) || null;
-    // De la cine vine: agentul care le-a auzit (al rolului), altfel somnul organizației.
+    // De la cine vine: agentul care le-a auzit (al rolului), altfel somnul locului (al programului).
     function deLa(o) {
       const de = o ? String(o.campuri.de || '') : '';
       const r = /^rol:/.test(de) ? stare.idx.element(de) : null;
-      return r ? { nume: r.campuri.personaj || r.titlu, rol: r.campuri.functie || r.titlu, ref: de } : { nume: 'Somnul organizației', rol: null, ref: null };
+      return r ? { nume: r.campuri.personaj || r.titlu, rol: r.campuri.functie || r.titlu, ref: de } : { nume: 'Somnul locului', rol: null, ref: null };
     }
     // Despre ce e, pe limba omului: „procesul „Producția””.
     const ARTICULAT = { proces: 'procesul', subproces: 'subprocesul', activitate: 'activitatea', macroproces: 'macroprocesul', caz: 'cazul', proiect: 'proiectul', livrabil: 'livrabilul', strategie: 'strategia', rol: 'rolul' };

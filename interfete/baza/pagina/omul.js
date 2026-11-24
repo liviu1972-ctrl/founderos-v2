@@ -291,9 +291,15 @@
 
     // ---------- conținutul plăcilor ----------
 
+    // Somnul locului (2.13.0): al programului, nu al asistentei; un rând liniștit, sub pașii instalării. Fără logica
+    // memoriei (o pagină mai veche a programului), lipsește.
+    function randulSomnului() {
+      const s = radacina.LogicaMemoriei ? radacina.LogicaMemoriei.somnulLocului(stare.inst) : null;
+      return s ? h('p', { clasa: 'linie-linistita somnul-locului' }, ic('moon'), h('span', {}, `${s.text} `, h('span', { clasa: s.rau ? 'stare rau' : 'cand-mic', text: s.ultima }))) : null;
+    }
     function continutInstalare() {
       const ins = stare.inst.instalare;
-      if (!ins) return h('p', { clasa: 'mic', text: 'Verificarea instalării nu e în program încă.' });
+      if (!ins) return [h('p', { clasa: 'mic', text: 'Verificarea instalării nu e în program încă.' }), randulSomnului()];
       const { facuti, din } = numarPasi(ins);
       const primul = ins.pasi.find((x) => x.stare !== 'facut' && !x.optional) || ins.pasi.find((x) => x.stare !== 'facut');
       return [
@@ -304,6 +310,7 @@
             x === primul && x.cum ? h('span', { clasa: 'sub acum' }, h('b', { text: 'Ce faci acum: ' }), x.cum) : x.stare !== 'facut' && x.cum ? h('span', { clasa: 'sub', text: x.cum }) : null,
             x.stare === 'facut' && x.urma ? h('span', { clasa: 'sub', text: x.urma }) : null))))),
         ap() ? h('p', { clasa: 'linie-linistita' }, ic('message-circle'), h('span', {}, `${ap().personaj} te duce prin pașii rămași, în chat: `, h('q', { text: 'ce mai am de făcut la instalare?' }), '.')) : null,
+        randulSomnului(),
       ];
     }
 

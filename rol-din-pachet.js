@@ -40,7 +40,7 @@ function main() {
   try {
     r = instaleazaRol({ pachet: dir, sursa: pachet, loc, titular: a.titular, personaj: a.personaj, voce: a.voce, pornit: !!a.pornit, aducereLaZi: a.fara ? false : a.cu ? true : null });
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
-  // un rol pornit de la instalare poate fi primul agent al organizației: atunci primește somnul agenților
+  // somnul locului, unde lipsește încă (un loc făcut înainte de el); e al locului, nu al rolului instalat
   const somn = require('./nucleu/consolidare').punePeLoc(loc);
   genereaza(loc);
   if (fs.existsSync(path.join(loc, '.git'))) {

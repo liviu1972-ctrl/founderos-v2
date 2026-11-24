@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-// Consolidarea memoriei unui loc: somnul agenților (docs/memoria-agentilor.md §6) și ce verifică programul în jurul lui.
+// Consolidarea memoriei unui loc: somnul locului (docs/memoria-agentilor.md §6) și ce verifică programul în jurul lui.
 // Somnul îl pornește noaptea ceasul (procesul `consolidare`, `prin: somn`); aici se rulează și de mână.
 //
 //   somn [--proba]              somnul acum, cu modelul adevărat (adaptoare/claude/model.js); --proba îl rulează pe o
@@ -29,8 +29,9 @@
 //                               notă de reverificat, „am văzut” la restul (cu `toate`, la toate cele care se închid așa)
 //   ce-e-nou                    fișierele de memorie schimbate de la ultima consolidare
 //   verifica                    starea scurtată și legăturile din ce s-a scris, după ultimul commit
-//   instaleaza [--rol <id>]     procesul de consolidare în loc: cu --rol, la acel rol; fără, unde lipsește sau e de forma
-//                               veche, la rolul ales de program (asistentul, agentul Yobi, cel al cunoașterii, primul pornit)
+//   instaleaza                  somnul locului (procesul de consolidare), fără rol: îl pune unde lipsește, aduce la forma
+//                               nouă pe cel vechi și scoate `rol:` de pe activitatea de somn făcută înainte de 24 nov.;
+//                               schimbarea are commitul ei. A doua oară nu mai schimbă nimic.
 // Comun: --loc <cale> (implicit folderul curent), --json.
 
 const fs = require('fs');
@@ -193,7 +194,6 @@ async function main(argv) {
   const ia = (n) => { const i = argv.indexOf(n); return i < 0 ? null : argv.splice(i, 2)[1]; };
   const are = (n) => { const i = argv.indexOf(n); if (i < 0) return false; argv.splice(i, 1); return true; };
   const loc = path.resolve(ia('--loc') || process.cwd());
-  const rol = ia('--rol');
   const deLa = ia('--de-la');
   const organizatie = ia('--organizatie');
   const din = ia('--din');
@@ -246,9 +246,11 @@ async function main(argv) {
   }
   if (cmd === 'instaleaza') {
     const C = require('./nucleu/consolidare');
-    return arata(rol ? C.instaleaza(loc, rol) : C.punePeLoc(loc));
+    const r = C.punePeLoc(loc);
+    const s = C.salveaza(loc, r);
+    return arata({ ...r, ...(s ? { salvat: s.ok, ...(s.eroare ? { eroare: s.eroare } : {}) } : {}) }, C.rand(loc, r) || 'Somnul locului e deja la zi.');
   }
-  throw new Error('Folosire: node consolidare.js somn [--proba] | invatat [--de-la <data>] | dimineata [--om <id>] [--de-la <data>] | raspunde <cheia|toate> "<alegerea>" [--om <id>] | tin-de [--organizatie <id>] | du <n-…|toate> | inchide <n-…|toate> [--organizatie <id>] [--din noi|vechi] | ce-e-nou | verifica | instaleaza [--rol <id>]   [--loc <cale>] [--json]');
+  throw new Error('Folosire: node consolidare.js somn [--proba] | invatat [--de-la <data>] | dimineata [--om <id>] [--de-la <data>] | raspunde <cheia|toate> "<alegerea>" [--om <id>] | tin-de [--organizatie <id>] | du <n-…|toate> | inchide <n-…|toate> [--organizatie <id>] [--din noi|vechi] | ce-e-nou | verifica | instaleaza   [--loc <cale>] [--json]');
 }
 
 if (require.main === module) main(process.argv.slice(2)).catch((e) => { console.error(e.message); process.exit(1); });

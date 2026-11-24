@@ -83,18 +83,18 @@
       const m = r.campuri.memorie;
       if (!m) return null;
       const a = cine(r);
-      return h('span', { clasa: 'semn treapta', tabindex: '0', 'data-tip': `Treapta memoriei: ${m.treapta === 'mica' ? 'mică' : m.treapta}. Ține pe de rost cel mult ${m.margini.peDeRost} de note și cel mult ${m.margini.teme} teme; ${m.treapta === 'mica' ? 'pune ordine o dată pe săptămână' : 'pune ordine în fiecare noapte'}. ${a.personal ? 'Toți agenții pornesc' : 'Agenții pornesc'} pe „medie”.`, text: `memorie ${m.treapta === 'mica' ? 'mică' : m.treapta}` });
+      return h('span', { clasa: 'semn treapta', tabindex: '0', 'data-tip': `Treapta memoriei: ${m.treapta === 'mica' ? 'mică' : m.treapta}. Ține pe de rost cel mult ${m.margini.peDeRost} de note și cel mult ${m.margini.teme} teme; founderOS îi pune memoria în ordine ${m.treapta === 'mica' ? 'o dată pe săptămână' : 'în fiecare noapte'}. ${a.personal ? 'Toți agenții pornesc' : 'Agenții pornesc'} pe „medie”.`, text: `memorie ${m.treapta === 'mica' ? 'mică' : m.treapta}` });
     }
     function semnSarit(r) {
       const s = LM.somnSarit(r.campuri.memorie, azi());
-      return s ? h('span', { clasa: 'stare cere', tabindex: '0', 'data-tip': `În fiecare noapte, ${cine(r).nume} pune în ordine ce a învățat ziua (îi spunem „somnul”). ${LM.fp(`N-a mai făcut-o din noaptea spre ${s.ultima}`)}`, text: s.text }) : null;
+      return s ? h('span', { clasa: 'stare cere', tabindex: '0', 'data-tip': `În fiecare noapte, founderOS pune în ordine ce a învățat ${cine(r).nume} ziua (îi spunem „somnul locului”). ${LM.fp(`N-a mai făcut-o din noaptea spre ${s.ultima}`)}`, text: s.text }) : null;
     }
     function avertismentSarit(r) {
       const s = LM.somnSarit(r.campuri.memorie, azi());
       if (!s) return null;
       const a = cine(r);
       return h('div', { clasa: 'avertisment mic-av' }, ic('triangle-alert'), h('div', {},
-        h('b', { text: `Nu a mai pus ordine de ${s.n} nopți.` }),
+        h('b', { text: `Memoria n-a mai fost pusă în ordine de ${s.n} nopți.` }),
         ` ${LM.fp(`Ultima oară, în noaptea spre ${s.ultima}`)} Se face noaptea, când calculatorul pe care rulează e deschis, sau a doua zi, la prima pornire. Ce a notat între timp nu se pierde. Dacă ${a.personal ? 'calculatorul tău' : 'calculatorul'} a fost deschis, spune-i ${a.fem && /a$/i.test(a.nume) ? a.al : `lui ${a.nume}`} să vadă de ce.`));
     }
     function linieCopie(r) {

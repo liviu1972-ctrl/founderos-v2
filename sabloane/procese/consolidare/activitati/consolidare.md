@@ -1,9 +1,8 @@
 ---
 id: consolidare
 titlu: "Somnul locului"
-rol: {{rol}}
 fel_de_lucru: autonom
-prin: somn                        # o face programul somnului, cu modelul chemat ca funcție, fără unelte
+prin: somn                        # o face programul somnului, cu modelul chemat ca funcție, fără unelte și fără rol: e al locului
 intrare: "conversațiile de după somnul trecut, notele zilei din caietele agenților și ale locului"
 rezultat: "ce s-a aflat, așezat în memoria agenților și a organizației, și nota somnului"
 citeste_din_afara: false

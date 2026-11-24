@@ -268,11 +268,14 @@ function contextRulari(loc) {
   } catch { return ''; }
 }
 
-// Somnul agenților, pus într-un loc care încă nu-l are (de pildă după ce omul a pornit de mână primul agent).
+// Somnul locului, pus într-un loc care încă nu-l are, sau scos de la rolul de care era agățat (înainte de 24 nov.), cu
+// commitul lui: altfel l-ar lua salvarea de la pornire, cu alt nume.
 function somnulPeLoc(loc) {
   try {
     const C = require('../../nucleu/consolidare');
-    const t = C.rand(loc, C.punePeLoc(loc));
+    const r = C.punePeLoc(loc);
+    const t = C.rand(loc, r);
+    if (t) C.salveaza(loc, r);
     return t ? `founderOS: ${t} Spune-i omului într-un rând.\n` : '';
   } catch { return ''; }
 }
@@ -410,7 +413,8 @@ async function main() {
     aduceMetodologia(loc);
     genereaza(loc);
     const rep = repetitie(loc);
-    // somnul agenților unde lipsește, și starea fără secțiunea veche a ceasului; le salvează sincronizarea de mai jos
+    // somnul locului unde lipsește sau e încă la un rol (cu commitul lui), și starea fără secțiunea veche a ceasului, pe
+    // care o salvează sincronizarea de mai jos
     const somnPus = rep ? '' : somnulPeLoc(loc);
     try { require('../../nucleu/ceas').scoateRularileDinStare(loc); } catch { /* starea rămâne cum e */ }
     const cine = omulDeAici(loc);

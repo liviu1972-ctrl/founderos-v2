@@ -1000,12 +1000,12 @@ test('ceas.js stare și verifica, în afara unui loc, spun că nu au găsit nici
 
 // ---------- Somnul agenților pe ceas (docs/memoria-agentilor.md §6, P4) ----------
 
-// Organizația Yobi cu procesul `consolidare` din șablon (zilnic, `ore: 1-5`, activitatea `prin: somn` a lui knowledge),
+// Organizația Yobi cu procesul `consolidare` din șablon (zilnic, `ore: 1-5`, activitatea `prin: somn`, a locului),
 // fără raportul de noapte.
 function cuSomn(yobi, { memorie = null } = {}) {
   fs.rmSync(path.join(yobi, 'operational', 'procese', 'raport'), { recursive: true, force: true });
   if (memorie) scrie(yobi, { 'roluri/knowledge/fisa.md': `---\nid: knowledge\ntitular: liviu\nmemorie: ${memorie}\n---\n` });
-  require('../nucleu/consolidare').instaleaza(yobi, 'knowledge');
+  require('../nucleu/consolidare').instaleaza(yobi);
 }
 // o notă a zilei în caietul lui knowledge: somnul are ce așeza
 const notaZilei = (yobi) => scrie(yobi, { 'roluri/knowledge/caiet.md': '# Caietul\n\n- 2026-11-15 · raportul de noapte · dedus de model: Raportul iese mai limpede dacă citesc întâi notele.\n' });
@@ -1067,7 +1067,7 @@ test('somnul pe ceas: ratat noaptea, se face în aceeași zi la prima bătaie li
   assert.deepStrictEqual(rulari(LUNI(9)), [['yobi/consolidare', true]], 'calculatorul a fost închis noaptea: la prima bătaie de după, recuperare');
   assert.deepStrictEqual(rulari(LUNI(23, 50)), [['yobi/consolidare', true]], 'până la sfârșitul zilei');
   const l = R.incepe(yobi, 'consolidare', { acum: LUNI(9), program: RADACINA });
-  assert.deepStrictEqual([l.prin, l.recuperare, l.rol], ['somn', true, 'knowledge']);
+  assert.deepStrictEqual([l.prin, l.recuperare, l.rol], ['somn', true, null], 'somnul e al locului: fără rol');
   // raportul 93 (principiul 8): întreținerea memoriei nu face caz și task; rămâne doar rândul rulării
   assert.deepStrictEqual([l.caz, l.task, l.caleTask], [null, null, null]);
   assert.strictEqual(fs.existsSync(path.join(yobi, 'operational', 'cazuri')), false, 'niciun caz');
@@ -1079,9 +1079,10 @@ test('somnul pe ceas: ratat noaptea, se face în aceeași zi la prima bătaie li
     text: { text: '- Liviu.' },
   }) };
   const out = execFileSync('node', [path.join(RADACINA, 'ceas.js'), 'agent', 'yobi/consolidare', '--loc', personal], { env }).toString();
-  assert.match(out, /^Somnul \(yobi, programul, pentru knowledge/);
+  assert.match(out, /^Somnul locului \(yobi, făcut de program/);
+  assert.doesNotMatch(out.split('\n')[0], /knowledge/, 'fără nume de agent');
   const rez = /\nRezultat: (\w+) — (.*)$/.exec(out.trim());
-  assert.deepStrictEqual([rez[1], /^Somnul: 1 lot așezat; /.test(rez[2])], ['reusita', true], out);
+  assert.deepStrictEqual([rez[1], /^Somnul locului: 1 lot așezat; /.test(rez[2])], ['reusita', true], out);
   const apeluri = fs.readFileSync(jurnal, 'utf8').trim().split('\n').map((x) => JSON.parse(x));
   assert.ok(apeluri.length >= 1);
   for (const a of apeluri) {
@@ -1094,7 +1095,8 @@ test('somnul pe ceas: ratat noaptea, se face în aceeași zi la prima bătaie li
   const inch = R.incheie(yobi, 'consolidare', { rezultat: rez[1], rezumat: rez[2], acum: LUNI(9, 5) });
   assert.deepStrictEqual([inch.task, inch.caz, inch.cazInchis], [null, null, false]);
   const [r] = R.rezultate(yobi, 'consolidare');
-  assert.deepStrictEqual([r.rezultat, r.cost > 0, /^Somnul: 1 lot așezat/.test(r.rezumat), r.task], ['recuperata', true, true, null]);
+  assert.deepStrictEqual([r.rezultat, r.cost > 0, /^Somnul locului: 1 lot așezat/.test(r.rezumat), r.task], ['recuperata', true, true, null]);
+  assert.match(fs.readFileSync(path.join(yobi, 'memorie', 'rulari', '2026-11.md'), 'utf8'), /^- \S+ · consolidare · recuperata · [\d.]+ \$ · Somnul locului: 1 lot așezat/m, 'rândul din memorie/rulari, fără nume de agent');
   assert.deepStrictEqual(S.toate(yobi), [], 'niciun task nici după încheiere');
   assert.strictEqual(R.lacat(yobi), null);
   assert.deepStrictEqual(rulari(LUNI(10)), [], 'o singură dată pe zi');

@@ -144,8 +144,9 @@ function intrare(loc, p) {
     // Pe email (§8, punctul 13 al lui Liviu): frâna lasă bătaia să treacă la `verifica_la`, iar rolul caută în căsuță.
     deLa: dec.de_la, subiect: dec.subiect_contine, verificaLa: minute(dec.verifica_la), casuta: dec.casuta,
     // Prima activitate, care trebuie să fie autonomă: din ea vin rolul, uneltele și pașii rulării.
-    // `prin: somn` merge și fără rol: îl face programul somnului (memoria organizației §5)
-    activitate: a, rol: a ? a.rol : null, unelte: a ? a.unelte : [], autonom: !!(a && a.felDeLucru === 'autonom' && (a.rol || a.prin === 'somn')),
+    // `prin: somn` îl face programul somnului, fără rol: somnul e al locului, niciodată al unui rol (24 nov.); un rol
+    // rămas pe activitatea unui loc vechi nu se ia în seamă (nici la rulare, nici în rândul ei)
+    activitate: a, rol: a && a.prin !== 'somn' ? a.rol : null, unelte: a ? a.unelte : [], autonom: !!(a && a.felDeLucru === 'autonom' && (a.rol || a.prin === 'somn')),
   };
 }
 

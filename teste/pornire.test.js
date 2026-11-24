@@ -71,7 +71,7 @@ test('la pornire: ce a notat somnul și rulările căzute (în stare), memoria d
   const { loc, env, scrie } = locPersonal();
   const azi = require('../nucleu/structura').ziLocala();
   let ctx = hook(loc, env);
-  assert.doesNotMatch(ctx, /somnul a notat|din rulările ceasului|Somnul agenților e pus/, 'nimic de spus');
+  assert.doesNotMatch(ctx, /somnul a notat|din rulările ceasului|Somnul locului e pus|Somnul din/, 'nimic de spus');
   assert.match(ctx, /founderOS: memoria acestui loc stă doar pe acest calculator, fără copie pe GitHub; spune-i omului într-un rând\. Copia: „Copia pe GitHub a locului personal”/);
   // o dată pe zi: a doua pornire a zilei tace (raportul 77); fără om de față (ceasul) tace oricum
   assert.doesNotMatch(hook(loc, env), /stă doar pe acest calculator/, 'a doua pornire a zilei');
@@ -92,9 +92,21 @@ test('la pornire: ce a notat somnul și rulările căzute (în stare), memoria d
   assert.match(stare, /## Rulările căzute\n\n- `seara` a căzut \(\d{4}-\d{2}-\d{2}\): conexiunea a căzut\n/);
   assert.match(stare, new RegExp(`## Ultimul somn\\n\\n- ${azi}: ${n === 1 ? 'un lucru notat' : `${n} lucruri notate`} \\(\`consolidare\\.js invatat\`; le spui omului când le cere\\)\\n`));
   execFileSync('git', ['checkout', '--', 'memorie/stare.md'], { cwd: loc });
-  assert.match(ctx, /founderOS: Somnul agenților e pus în personal, la personal-asistent/);
+  assert.match(ctx, /founderOS: Somnul locului e pus în personal: founderOS pune memoria în ordine în fiecare noapte/);
   assert.ok(fs.existsSync(path.join(loc, 'operational', 'procese', 'consolidare', 'proces.md')), 'procesul e la loc');
   assert.match(execFileSync('git', ['status', '--porcelain'], { cwd: loc }).toString(), /^$/, 'ce a pus pornirea e salvat');
+
+  // un loc făcut înainte de 24 nov.: somnul agățat de asistentă. Pornirea îl face al locului, cu commitul lui, o dată.
+  const act = path.join(loc, 'operational', 'procese', 'consolidare', 'activitati', 'consolidare.md');
+  fs.writeFileSync(act, fs.readFileSync(act, 'utf8').replace(/^titlu: .*$/m, 'titlu: "Somnul agenților"\nrol: personal-asistent'));
+  execFileSync('git', ['commit', '-qam', 'somnul la asistentă, ca înainte de 24 nov.'], { cwd: loc, env });
+  ctx = hook(loc, env);
+  assert.match(ctx, /founderOS: Somnul din personal e acum al locului, nu al rolului personal-asistent: founderOS pune memoria în ordine în fiecare noapte\. Spune-i omului într-un rând\./);
+  assert.doesNotMatch(fs.readFileSync(act, 'utf8'), /^rol:/m);
+  assert.match(fs.readFileSync(act, 'utf8'), /^titlu: "Somnul locului"$/m);
+  const subiecte = execFileSync('git', ['log', '--format=%s'], { cwd: loc }).toString();
+  assert.match(subiecte, /^Somnul locului: activitatea de somn e a locului, fără rol$/m, 'commitul lui');
+  assert.doesNotMatch(hook(loc, env), /Somnul din personal/, 'a doua pornire nu mai are ce face');
 });
 
 test('un pachet mic rămâne întreg; pornirea întreagă a unui loc personal cu pe de rost plin nu trece de cât era (D §6)', () => {

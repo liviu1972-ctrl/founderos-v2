@@ -449,6 +449,6 @@ function deLaConsolidare(loc, azi = new Date()) {
   return { de, fisiere: ramase.sort() };
 }
 
-// Așezarea procesului de consolidare (somnul agenților) într-un loc e în `nucleu/consolidare.js`.
+// Așezarea procesului de consolidare (somnul locului) într-un loc e în `nucleu/consolidare.js`.
 
 module.exports = { fara, radacina, termeni, cauta, sertare, laPornire, preferinte, fireActive, verificaStare, ultimaConsolidare, deLaConsolidare };

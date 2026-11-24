@@ -2,7 +2,7 @@
 'use strict';
 // Comanda de instalare a unui nivel (§22, „Un nivel gata de dat unui client”), la nivelul 1: face tot ce se poate face
 // fără om și spune la sfârșit ce a mers, ce n-a mers și ce urmează. Rulată a doua oară, nu strică nimic: sare peste ce
-// e făcut, aduce la zi îndrumările asistentului din program și pune somnul agenților în locurile care nu-l au încă.
+// e făcut, aduce la zi îndrumările asistentului din program și pune somnul locului (fără rol) în fiecare loc.
 // Biblioteca verificării: nucleu/instalare.js.
 //
 //   --nume "<Numele>" --email <adresa> --asistent "<Personaj>" [--voce "<cum vorbește>"] [--om <id>]
@@ -132,22 +132,21 @@ function aduIndrumari(personal, { env = process.env } = {}) {
   return `Îndrumările asistentului, aduse la zi din program: ${schimbate.join(', ')}.${c.status === 0 ? '' : ` Schimbarea n-a putut fi salvată în Git: ${String(c.stderr || c.stdout).trim().slice(0, 200)}`}`;
 }
 
-// Somnul agenților (procesul `consolidare`, docs/memoria-agentilor.md §6), în locurile făcute înainte de el: la aducerea la
-// zi a programului, fiecare loc de sub rădăcină îl primește o singură dată, fără să se strice ce are (`punePeLoc`), și
-// schimbarea se salvează în Git-ul locului. Întoarce rândurile pentru om.
+// Somnul locului (procesul `consolidare`, docs/memoria-agentilor.md §6), în locurile făcute înainte: la aducerea la zi a
+// programului, fiecare loc de sub rădăcină îl primește o singură dată, fără să se strice ce are (`punePeLoc`); unde
+// activitatea de somn era agățată de un rol (înainte de 24 nov.), rolul pleacă și titlul se aduce la zi. Schimbarea are
+// commitul ei în Git-ul locului. Întoarce rândurile pentru om.
 function aduSomnul(personal, { env = process.env } = {}) {
   const C = require('./nucleu/consolidare');
   const { locurile } = require('./nucleu/structura');
   const spus = [];
   for (const loc of locurile(personal)) {
     let r;
-    try { r = C.punePeLoc(loc); } catch (e) { spus.push(`Somnul agenților nu s-a putut pune în ${path.basename(loc)}: ${e.message}`); continue; }
+    try { r = C.punePeLoc(loc); } catch (e) { spus.push(`Somnul locului nu s-a putut pune în ${path.basename(loc)}: ${e.message}`); continue; }
     const rand = C.rand(loc, r);
     if (!rand) continue;
-    const rel = Object.values(r.fisiere);
-    git(['add', '-A', '--', path.dirname(rel[0])], { cwd: loc, env });
-    const c = git(['commit', '-q', '-m', r.pus ? 'Somnul agenților (procesul consolidare), pus de program' : 'Consolidarea, adusă la forma nouă: somnul agenților', '--', path.dirname(rel[0])], { cwd: loc, env });
-    spus.push(`${rand}${c.status === 0 ? '' : ` Schimbarea n-a putut fi salvată în Git: ${String(c.stderr || c.stdout).trim().slice(0, 200)}`}`);
+    const s = C.salveaza(loc, r, { env });
+    spus.push(`${rand}${!s || s.ok ? '' : ` Schimbarea n-a putut fi salvată în Git: ${s.eroare}`}`);
   }
   return spus;
 }
