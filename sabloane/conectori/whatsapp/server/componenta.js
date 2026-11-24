@@ -162,10 +162,70 @@ async function porneste({ om = locuri.CONT, simulat = null, asociere = false, mo
   // ține aici: citirile o spun, până când o sincronizare reluată (la reconectare sau `whatsapp.js sincronizeaza`) reușește.
   let primaSincronizareIncheiata = false;
   let eroarePrimaSincronizare = null;
+  // Sincronizarea adâncă a unei singure conversații (`whatsapp.js sincronizeaza --adanc --conversatie <id>`) așteaptă
+  // sincronizarea în curs, apoi rulează ea: rezultatul celeilalte nu e al ei.
   function sincronizeaza(o = {}) {
+    if (sincInCurs && o.adanc && o.conversatie) return sincInCurs.catch(() => {}).then(() => sincronizeaza(o));
     if (sincInCurs) { jurnal('sincronizare-deja-in-curs', {}); return sincInCurs; }
-    sincInCurs = sincronizeazaO(o).finally(() => { sincInCurs = null; ultimaActivitate = Date.now(); });
+    sincInCurs = (o.adanc && o.conversatie ? sincronizeazaUna(o.conversatie) : sincronizeazaO(o)).finally(() => { sincInCurs = null; ultimaActivitate = Date.now(); });
     return sincInCurs;
+  }
+
+  // ---------- Istoricul mai vechi al unei singure conversații ----------
+  // Din v1 vine doar sincronizarea adâncă a tuturor conversațiilor (`--adanc`: sute de conversații, până la o oră). Aici,
+  // aceeași cerere către pagină (`maiVechi`), pe o singură conversație, sub oricare dintre id-urile ei (cel pe care îl știe
+  // pagina): mesajele se salvează ca citite din pagină, iar perioada citită și începutul atins se notează sub id-ul canonic.
+  const noteazaCitirea = (conversatie, lista, inceput) => {
+    const t = (lista || []).map((m) => m.ts).filter(Boolean);
+    if (t.length) arhiva.noteazaSincronizare(arhiva.canonic(conversatie), Math.min(...t), Math.max(...t), inceput);
+  };
+  async function adancUna(conversatie, { limita = null } = {}) {
+    let r = null;
+    let necunoscuta = null;
+    for (const id of arhiva.iduri(conversatie)) {
+      try { r = await client.maiVechi(id, limita ? { limita } : {}); break; } catch (e) {
+        if (!pagina.esteNecunoscuta(e)) throw e;
+        necunoscuta = e;
+      }
+    }
+    if (!r) throw necunoscuta || pagina.conversatieNecunoscuta(conversatie);
+    const noi = arhiva.salveazaMesaje(r.mesaje, { dinPagina: true });
+    noteazaCitirea(conversatie, r.mesaje, r.inceputAtins);
+    return { noi, citite: r.mesaje.length, inceputAtins: Boolean(r.inceputAtins), partial: Boolean(r.partial) };
+  }
+  async function sincronizeazaUna(conversatie) {
+    if (!conectat()) throw new Error('conexiunea nu e activă');
+    const r = await adancUna(conversatie);
+    const k = arhiva.canonic(conversatie);
+    jurnal('sincronizare', { conversatie: k, adanc: true, noi: r.noi, citite: r.citite, inceput: r.inceputAtins, partial: r.partial });
+    return { conversatie: k, adanc: true, mesaje_noi: r.noi, mesaje: arhiva.istoric(conversatie).mesaje, inceput_atins: arhiva.inceputAtins(conversatie), partiale: r.partial ? 1 : 0, erori: 0 };
+  }
+
+  // Citirea înapoi în timp (`read_messages` cu `inainte_de`): când arhiva nu are destule mesaje înaintea acelui moment și
+  // începutul conversației nu e atins, se cere paginii istoricul mai vechi al conversației, o singură dată pe cerere. Pagina
+  // încarcă până are `limita` mesaje în total, deci adâncimea cerută e cât e deja arhivat plus un pas (500, cât dă o
+  // cerere). Așteptarea are un termen (`istoric_adanc_secunde`, 45 s): cu așteptarea conexiunii (cel mult 60 s) rămâne
+  // sub termenul canalului (120 s, `ipc.js`). Dacă pagina nu termină în termen, citirea răspunde din arhivă, iar ce vine
+  // după se salvează oricum (citirea următoare îl găsește). O cerere în curs pentru aceeași conversație nu se dublează.
+  const PAS_ADANC = 500;
+  const adanciInCurs = new Map();
+  async function aduMaiVechi(conversatie, { limita, inainte }) {
+    if (arhiva.inceputAtins(conversatie)) return;
+    if (arhiva.mesaje(conversatie, { limita, inainte }).length >= limita) return;
+    const k = arhiva.canonic(conversatie);
+    let lucru = adanciInCurs.get(k);
+    if (!lucru) {
+      const adancime = arhiva.istoric(conversatie).mesaje + PAS_ADANC;
+      lucru = adancUna(conversatie, { limita: adancime })
+        .then((r) => { jurnal('istoric-adus', { conversatie: k, adancime, noi: r.noi, inceput: r.inceputAtins, partial: r.partial }); })
+        .catch((e) => { jurnal('eroare-istoric-adanc', { conversatie: k, eroare: detaliu(e) }); })
+        .finally(() => { adanciInCurs.delete(k); ultimaActivitate = Date.now(); });
+      adanciInCurs.set(k, lucru);
+    }
+    let ceas = null;
+    const termen = new Promise((r) => { ceas = setTimeout(r, (cfg.istoric_adanc_secunde || 45) * 1000); });
+    await Promise.race([lucru, termen]);
+    clearTimeout(ceas);
   }
 
   // Câte mesaje se cer unei conversații: la prima sincronizare `limita_sincronizare`; la una deja la zi, doar ce e nou
@@ -412,7 +472,20 @@ async function porneste({ om = locuri.CONT, simulat = null, asociere = false, mo
   }
 
   const randMesaj = (m) => ({ id: m.id, ora: arhivaLib.zi(m.ts), de_la: arhiva.autor(m), text: m.text, ...(m.are_media ? { atasament: `${m.media_nume || m.media_tip || 'fișier'}${m.media_octeti ? ` (${m.media_octeti} octeți)` : ''}` } : {}), ...(m.raspuns_la || m.citat_text != null || m.citat_de_la ? { raspuns_la: arhiva.citat(m) } : {}), ...(m.redirectionat ? { redirectionat: true } : {}), ...(m.sters ? { sters: true } : {}), ...(m.editat ? { editat: true } : {}) });
-  const ts = (x) => (x == null ? null : /^\d+$/.test(String(x)) ? Number(x) : Math.floor(Date.parse(x) / 1000));
+  // Un moment din cerere: secunde, o dată ISO sau ora cum o arată citirile (`ora`, „AAAA-LL-ZZ HH:MM”, în UTC, ca `zi`).
+  // Ora citirilor se citește în UTC (`Date.parse` ar lua-o drept oră locală și ar sări ore întregi la mersul înapoi) și cu
+  // tot minutul ei: `inainte_de` (pana) până la sfârșitul minutului, `dupa` de la începutul lui. Mesajele din acel minut se
+  // pot repeta între două pagini, dar nu se pierd.
+  const ts = (x, { pana = false } = {}) => {
+    if (x == null) return null;
+    const s = String(x).trim();
+    if (/^\d+$/.test(s)) return Number(s);
+    const ora = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})$/.exec(s);
+    if (ora) { const t = Math.floor(Date.parse(`${ora[1]}T${ora[2]}:00Z`) / 1000); return pana ? t + 60 : t - 1; }
+    const t = Date.parse(s);
+    if (Number.isNaN(t)) throw new Error(`„${s}” nu e o dată: dă ora cum o arată citirile („AAAA-LL-ZZ HH:MM”), o dată ISO sau secunde`);
+    return Math.floor(t / 1000);
+  };
 
   async function atasamentCitit({ mesaj }) {
     let m;
@@ -453,11 +526,14 @@ async function porneste({ om = locuri.CONT, simulat = null, asociere = false, mo
     // Întâi ce e nou în pagină, apoi arhiva. Dacă pagina nu cunoaște id-ul cerut (o discuție ținută sub celălalt id al
     // persoanei), se încearcă aliasul lui; dacă nici așa, eroarea paginii merge în jurnal, iar arhiva se întoarce oricum.
     // Un id pe care nu-l știe nici pagina, nici arhiva (de exemplu scris greșit) rămâne eroare: un rezultat gol ar arăta ca
-    // o discuție fără mesaje. Celelalte erori ale paginii rămân erori.
+    // o discuție fără mesaje. Celelalte erori ale paginii rămân erori. Citirea se notează (perioada și, dacă pagina a ajuns
+    // acolo, începutul conversației), ca `get_history` să spună adevărul. Cu `inainte_de`, ce lipsește din arhivă se cere
+    // paginii (`aduMaiVechi`).
     mesaje: async (p) => {
       await asteaptaLaZi();
+      const limita = Math.min(p.limita || 50, 500);
+      const inainte = ts(p.inainte_de, { pana: true });
       if (conectat()) {
-        const limita = Math.min(p.limita || 50, 500);
         let citite = null;
         let necunoscuta = null;
         for (const id of arhiva.iduri(p.conversatie)) {
@@ -466,13 +542,16 @@ async function porneste({ om = locuri.CONT, simulat = null, asociere = false, mo
             necunoscuta = e;
           }
         }
-        if (citite) arhiva.salveazaMesaje(citite, { dinPagina: true });
-        else if (necunoscuta) {
+        if (citite) {
+          arhiva.salveazaMesaje(citite, { dinPagina: true });
+          noteazaCitirea(p.conversatie, citite, citite.inceput);
+          if (inainte != null) await aduMaiVechi(p.conversatie, { limita, inainte });
+        } else if (necunoscuta) {
           if (!arhiva.istoric(p.conversatie).mesaje) throw necunoscuta;
           jurnal('conversatie-necunoscuta-paginii', { conversatie: p.conversatie, incercate: arhiva.iduri(p.conversatie).length, eroare: necunoscuta.message.slice(0, 200) });
         }
       }
-      return arhiva.mesaje(p.conversatie, { limita: p.limita || 50, inainte: ts(p.inainte_de), dupa: ts(p.dupa) }).map(randMesaj);
+      return arhiva.mesaje(p.conversatie, { limita, inainte, dupa: ts(p.dupa) }).map(randMesaj);
     },
     cauta: async (p) => {
       await asteaptaLaZi();
@@ -514,7 +593,7 @@ async function porneste({ om = locuri.CONT, simulat = null, asociere = false, mo
       jurnal('catre-om', { confirmat: r && r.confirmat !== false });
       return { id: r && r.id ? r.id : null, catre: 'eu' };
     },
-    sincronizeaza: (p) => sincronizeaza({ adanc: Boolean(p.adanc) }),
+    sincronizeaza: (p) => sincronizeaza({ adanc: Boolean(p.adanc), conversatie: p.conversatie ? String(p.conversatie) : null }),
     opreste: () => { setTimeout(() => opreste('cerere'), 50); return { stare: 'se oprește' }; },
     // Deconectarea: WhatsApp scoate dispozitivul asociat, apoi sesiunea locală se șterge; revenirea cere QR.
     deconecteaza: async () => {
@@ -545,7 +624,7 @@ async function porneste({ om = locuri.CONT, simulat = null, asociere = false, mo
     const inactiv = (cfg.inactivitate_minute || 15) * 60 * 1000;
     // Inactivitatea nu se numără cât componenta se conectează (pornirea, încărcarea paginii) sau sincronizează:
     // ceasul pornește din nou după ele (proba pe viu din 12 nov.: cu 3 secunde, se oprea înainte de „conectat”).
-    const ocupata = () => sincInCurs || /^(porneste|autentificat|se_incarca)/.test(String(client.stare()));
+    const ocupata = () => sincInCurs || adanciInCurs.size || /^(porneste|autentificat|se_incarca)/.test(String(client.stare()));
     ceasuri.push(setInterval(() => {
       if (ocupata()) { ultimaActivitate = Date.now(); return; }
       if (Date.now() - ultimaActivitate > inactiv) opreste('inactivitate');

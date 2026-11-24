@@ -212,7 +212,8 @@ function creeaza({ om, vizibil = false, env = process.env } = {}) {
       return r.lista;
     },
     // Fiecare mesaj citit primește conversația din care a fost citit, cum o ține pagina (nu from/to). O conversație pe care
-    // pagina n-o are dă eroarea cu cod `conversatie_necunoscuta` (citire-pagina.js).
+    // pagina n-o are dă eroarea cu cod `conversatie_necunoscuta` (citire-pagina.js). Lista poartă `partial` (încărcarea
+    // mesajelor vechi a căzut) și `inceput` (s-a ajuns la începutul conversației), ca proprietăți ale ei.
     async mesaje(chatId, { limita = 50 } = {}) {
       const r = await client.pupPage.evaluate(pagina.mesaje, chatId, limita);
       if (r && r.necunoscuta) throw pagina.conversatieNecunoscuta(chatId);
@@ -223,6 +224,8 @@ function creeaza({ om, vizibil = false, env = process.env } = {}) {
         emite('eveniment', { tip: 'diag_mesaje', gasite: r.mesaje.length, faraId: lista.filter((m) => !m.id).length, faraConversatie: lista.filter((m) => !m.conversatie).length, ...r.diag });
       }
       if (r.partial) lista.partial = true;
+      // Pagina a cerut mesaje mai vechi și nu mai erau: s-a ajuns la începutul conversației (componenta îl notează).
+      if (r.inceput) lista.inceput = true;
       return lista;
     },
     async maiVechi(chatId, { limita = 5000 } = {}) {

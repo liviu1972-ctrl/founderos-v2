@@ -3,7 +3,7 @@
 // afară (trimitere, confirmare de citire, prezență, reacție, ștergere) se notează în `efecte`, ca probele să vadă ce s-ar
 // fi întâmplat. Nu deschide nicio conexiune. Simularea nu dovedește comportamentul serviciului WhatsApp.
 // Fișierul: { eu: { id, nume }, contacte: [{ id, nume, numar }], conversatii: [{ id, nume, grup, participanti,
-// necitite, inceput_disponibil (câte mesaje vechi se văd doar la cerere), mesaje: [{ id, ts, de_la, text, media,
+// necitite, inceput_disponibil (câte mesaje vechi se văd doar la cerere, prin `maiVechi`), mesaje: [{ id, ts, de_la, text, media,
 // raspuns_la (id-ul sau „stanza” mesajului citat), citat: { de_la, text } (copia citatului, ca în WhatsApp) }] }],
 // defecte: { <operație>: 'eroare' | 'neclar' } }.
 // Discuțiile ținute de WhatsApp Web sub `@lid`: conversația are id-ul `…@lid` și `numar` (`…@c.us`), iar mesajele ei cu
@@ -68,16 +68,22 @@ function creeaza(sursa) {
         return { id: c.id, nume: c.nume, grup: Boolean(c.grup), necitite: c.necitite || 0, ultimul_ts: ult ? ult.ts : null, ultimul_text: ult ? ult.text || '' : '' };
       }).sort((a, b) => (b.ultimul_ts || 0) - (a.ultimul_ts || 0));
     },
+    // Ca pagina: lista poartă `inceput` când s-au cerut mai multe mesaje decât are conversația și nu mai sunt altele
+    // (în simulare, când nu are mesaje vechi văzute doar la cerere).
     async mesaje(chatId, { limita = 50 } = {}) {
       const c = conv.get(chatId);
       if (!c) throw conversatieNecunoscuta(chatId);
-      return vizibile(c).slice(-limita).map((m) => forma(c, m));
+      const v = vizibile(c);
+      const lista = v.slice(-limita).map((m) => forma(c, m));
+      if (v.length < limita && v.length === c.mesaje.length) lista.inceput = true;
+      return lista;
     },
-    // Istoricul mai vechi: tot ce are telefonul pentru conversație (în simulare, toate mesajele).
-    async maiVechi(chatId) {
+    // Istoricul mai vechi: ce are telefonul pentru conversație (în simulare, toate mesajele), cel mult ultimele `limita`;
+    // începutul e atins când au încăput toate (ca pagina: a cerut mai multe decât erau).
+    async maiVechi(chatId, { limita = 5000 } = {}) {
       const c = conv.get(chatId);
       if (!c) throw conversatieNecunoscuta(chatId);
-      return { mesaje: c.mesaje.map((m) => forma(c, m)), inceputAtins: true };
+      return { mesaje: c.mesaje.slice(-limita).map((m) => forma(c, m)), inceputAtins: c.mesaje.length < limita };
     },
     async contact(cid) {
       const c = contacte.get(cid);

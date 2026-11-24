@@ -27,6 +27,7 @@ function schema(parametri) {
 }
 
 const DESCRIERI_EXTRA = {
+  read_messages: ' Înapoi în timp: `inainte_de` cu ora celui mai vechi mesaj primit, câte cel mult 500 pe cerere (mesajele din acel minut pot reveni). Mesajele mai vechi pe care arhiva nu le are se aduc singure din WhatsApp, cu conexiunea pornită; `get_history` spune dacă s-a ajuns la începutul conversației.',
   prepare_operation: ` Operațiile: ${Object.entries(operatii.OPERATII).map(([k, v]) => `${k} (${v.ce}${v.actiuni ? `; acțiuni: ${v.actiuni.join(', ')}` : ''})`).join('; ')}. Pentru „trimite”: catre (numărul, numele unic sau id-ul conversației), text, raspuns_la (id-ul mesajului citat). Atașamentele, redirecționarea și blocarea nu se oferă: sunt stricate în biblioteca de acum.`,
 };
 const UNELTE = operatii.UNELTE.map((u) => ({ name: u.nume, description: u.ce + (DESCRIERI_EXTRA[u.nume] || ''), inputSchema: schema(u.parametri) }));

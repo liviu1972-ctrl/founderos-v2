@@ -298,6 +298,12 @@ function deschide(dir) {
   }
 
   const noteazaSincronizare = (conversatie, primul, ultimul, complet) => st.sinc.run(conversatie, primul, ultimul, complet ? 1 : 0, acum());
+  // S-a ajuns la începutul conversației (sub oricare dintre id-urile ei): WhatsApp nu mai are mesaje mai vechi de dat.
+  const inceputAtins = (conversatie) => {
+    const ids = iduri(conversatie);
+    if (!ids.length) return false;
+    return Boolean(db.prepare(`SELECT 1 FROM sincronizare WHERE complet = 1 AND conversatie IN (${ids.map(() => '?').join(', ')}) LIMIT 1`).get(...ids));
+  };
   // Conversația e la zi până la `ts` (pachetul 21); `laZi()` dă harta conversație → ts, pentru toate.
   const noteazaLaZi = (conversatie, ts) => db.prepare(`INSERT INTO sincronizare (conversatie, la_zi_ts, actualizat) VALUES (?, ?, ?)
     ON CONFLICT(conversatie) DO UPDATE SET la_zi_ts = MAX(COALESCE(sincronizare.la_zi_ts, 0), excluded.la_zi_ts), actualizat = excluded.actualizat`).run(conversatie, ts == null ? 0 : ts, acum());
@@ -342,7 +348,7 @@ function deschide(dir) {
     ON CONFLICT(id) DO UPDATE SET stare = excluded.stare, executata = excluded.executata, rezultat = excluded.rezultat`).run(op.id, op.operatie, op.prezentare, stare, acum(), rezultat == null ? null : JSON.stringify(rezultat));
 
   return {
-    db, iduri, canonic, salveazaMesaje, salveazaConversatii, editeaza, marcheazaSters, mesaje, mesaj, citat, autor, nume, salveazaContacte, deRezolvat, cauta, conversatii, noteazaSincronizare, noteazaLaZi, laZi, istoric, meta,
+    db, iduri, canonic, salveazaMesaje, salveazaConversatii, editeaza, marcheazaSters, mesaje, mesaj, citat, autor, nume, salveazaContacte, deRezolvat, cauta, conversatii, noteazaSincronizare, inceputAtins, noteazaLaZi, laZi, istoric, meta,
     deschideOprire, inchideOpriri, noteazaExecutata, inchide: () => db.close(),
   };
 }

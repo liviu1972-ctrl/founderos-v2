@@ -5,6 +5,7 @@
 //   node whatsapp.js asociaza        (Chrome se deschide vizibil; scanezi codul QR din fereastra lui)
 //   node whatsapp.js opreste
 //   node whatsapp.js sincronizeaza [--adanc]
+//   node whatsapp.js sincronizeaza --adanc --conversatie <id>   (tot istoricul unei singure conversații)
 //   node whatsapp.js deconecteaza    (scoate dispozitivul din WhatsApp și șterge sesiunea locală)
 // Comanda nu citește și nu trimite mesaje: asta o face sesiunea, prin serverul MCP. Nu afișează niciodată codul QR,
 // cheia canalului sau conținutul sesiunii.
@@ -138,8 +139,18 @@ async function main() {
   }
 
   if (cmd === 'sincronizeaza') {
+    const adanc = argv.includes('--adanc');
+    const i = argv.indexOf('--conversatie');
+    const conversatie = i >= 0 ? argv[i + 1] : null;
+    if (i >= 0 && (!conversatie || conversatie.startsWith('--'))) throw new Error('după --conversatie vine id-ul conversației (oricare dintre cele două ale persoanei, de exemplu 407…@c.us sau …@lid)');
+    if (conversatie && !adanc) throw new Error('--conversatie merge doar cu --adanc: `whatsapp.js sincronizeaza --adanc --conversatie <id>`');
     if (!fs.existsSync(cai.conexiune)) { pornesteProces(); if (!(await asteaptaPornirea())) throw new Error('componenta nu a pornit'); await asteapta(5000); }
-    const r = await ipc.cere(OM, 'sincronizeaza', { adanc: argv.includes('--adanc') }, { timpMs: 60 * 60 * 1000 });
+    const r = await ipc.cere(OM, 'sincronizeaza', { adanc, ...(conversatie ? { conversatie } : {}) }, { timpMs: 60 * 60 * 1000 });
+    if (conversatie) {
+      console.log(`Sincronizat în adâncime: conversația ${r.conversatie}, ${r.mesaje_noi} mesaje noi; în arhivă ${r.mesaje} mesaje. ${r.inceput_atins ? 'S-a ajuns la începutul conversației.' : 'Începutul conversației nu e atins încă.'}`);
+      if (r.partiale) console.log('- WhatsApp Web n-a putut încărca tot istoricul cerut; ce a venit e în arhivă, iar comanda se poate relua.');
+      return;
+    }
     console.log(`Sincronizat${r.adanc ? ' în adâncime' : ''}: ${r.conversatii} conversații, ${r.mesaje_noi} mesaje noi în arhivă.`);
     if (r.partiale) console.log(`- ${r.partiale} conversații doar cu mesajele deja încărcate în WhatsApp Web.`);
     if (r.erori) console.log(`- ${r.erori} conversații cu eroare (fără conținut în jurnal).`);
