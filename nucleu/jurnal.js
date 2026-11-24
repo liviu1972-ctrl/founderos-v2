@@ -151,7 +151,9 @@ function adauga(loc, input = {}, A) {
   if (!FELURI.includes(fel)) throw eroare('validare', `Felul observației e unul dintre: ${FELURI.join(', ')}; nu „${fel}”.`);
   const despre = text(input.despre);
   if (despre && !DESPRE.test(despre)) throw eroare('validare', `„despre” e „proces:<id>”, „activitate:<proces>/<id>”, „subproces:<proces>/<id>”, „macroproces:<id>”, „caz:<id>”, „strategie:<id>”, „proiect:<id>”, „livrabil:<proiect>/<id>” sau „rol:<id>”; nu „${despre}”.`);
-  const subiect = subiectul(input, t);
+  // `cheie` (somnul, raportul 93): subiectul după care se adună observațiile și din care se face id-ul, când titlul dat
+  // la „subiect” e altul (întrebarea pe limba omului, la o contrazicere)
+  const subiect = subiectul({ subiect: text(input.cheie) || input.subiect }, t);
   if (!subiect) throw eroare('validare', 'Din text nu iese un subiect pentru numele fișierului; dă-l la „subiect”.');
   const h = deHotarat(input);
   return subLacat(lacatul(loc), () => {
@@ -266,11 +268,22 @@ function adaugaLa(loc, idObs, input = {}, A) {
 const peSubiect = (o, s) => { const rest = o.id.slice(11); return rest === s || new RegExp(`^${s}-\\d+$`).test(rest); };
 
 // Observația deschisă pe același subiect (și despre același element, când e spus), sau null.
-function deschisaPe(loc, { subiect, text: t, despre } = {}) {
-  const s = subiectul({ subiect }, String(t || ''));
+function deschisaPe(loc, { subiect, cheie, text: t, despre } = {}) {
+  const s = subiectul({ subiect: text(cheie) || subiect }, String(t || ''));
   if (!s) return null;
   const d = text(despre);
   return lista(loc, { stare: STARI_DESCHISE }).find((o) => peSubiect(o, s) && (o.despre || null) === d) || null;
+}
+
+// Observația închisă de curând (în ultimele `zile`) pe același subiect și despre același element, sau null: somnul nu
+// scrie alta pe un subiect abia închis (raportul 93; memoria organizației §1, principiul 8).
+function inchisaDeCurandPe(loc, { subiect, cheie, text: t, despre } = {}, { zile = 30, acum = new Date() } = {}) {
+  const s = subiectul({ subiect: text(cheie) || subiect }, String(t || ''));
+  if (!s) return null;
+  const d = text(despre);
+  const prag = acum.getTime() - zile * 864e5;
+  return lista(loc, { stare: 'inchisa' }).filter((o) => peSubiect(o, s) && (o.despre || null) === d && o.inchisaLa && Date.parse(o.inchisaLa) >= prag)
+    .sort((a, b) => String(a.inchisaLa).localeCompare(String(b.inchisaLa))).pop() || null;
 }
 
 // Pentru somn și pentru agenți: dacă subiectul e deja deschis, constatarea se adaugă acolo; altfel, observație nouă.
@@ -278,7 +291,7 @@ function deschisaPe(loc, { subiect, text: t, despre } = {}) {
 function aduna(loc, input = {}, A) {
   const o = deschisaPe(loc, input);
   if (!o) return { observatie: adauga(loc, input, A), adaugata: false };
-  const { subiect, fel, despre, ...rest } = input;
+  const { subiect, cheie, fel, despre, ...rest } = input;
   return { observatie: adaugaLa(loc, o.id, rest, A), adaugata: true };
 }
 
@@ -292,6 +305,6 @@ const inchiseDupa = (loc, dupa) => lista(loc, { stare: 'inchisa' }).filter((o) =
 const cine = (loc, o) => require('./responsabil').cine(loc, o.despre);
 
 module.exports = {
-  adauga, adaugaLa, aduna, deschisaPe, lista, analizeaza, deDiscutat, inchide, gaseste, ilizibile, autori, inchiseDupa, cine,
+  adauga, adaugaLa, aduna, deschisaPe, inchisaDeCurandPe, lista, analizeaza, deDiscutat, inchide, gaseste, ilizibile, autori, inchiseDupa, cine,
   FELURI, STARI, STARI_DESCHISE, URMARI, ID_OBSERVATIE, DESPRE,
 };

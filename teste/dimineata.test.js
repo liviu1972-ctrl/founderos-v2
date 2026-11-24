@@ -138,6 +138,12 @@ test('scenariul 4 (§14): lecția unei rulări devine observație, se închide �
   assert.match(d.deAflat[0].text, /^Observația ta „Pretul vine tarziu” s-a închis: Ilinca a făcut din ea un task, la ședință\.$/);
   assert.deepStrictEqual(D.dimineata(org, { om: 'luciana', zi: plus(AZI, 2) }).adunate.map((x) => x.n), [1]);
   assert.strictEqual(D.dimineata(org, { om: 'andreea', zi: maine }).deAflat.length, 0, 'Andreea n-a scris-o');
+  // raportul 93: o lămurire care se termină cu punct nu lasă două puncte la capătul rândului
+  const o2 = J.adauga(org, { text: 'Hârtia vine târziu.', subiect: 'hartia tarziu' }, { de: 'rol:vanzari' });
+  const s2 = SD.incepe(org, {}, { de: 'om:ilinca' }).sedinta;
+  SD.hotaraste(org, s2.id, o2.id, { urmare: 'nimic', lamurire: 'Comandăm cu o săptămână înainte.' }, { de: 'om:ilinca' });
+  const r2 = D.dimineata(org, { om: 'luciana', zi: maine }).deAflat.find((x) => x.observatie === o2.id);
+  assert.strictEqual(r2.text, 'Observația ta „Hartia tarziu” s-a închis: Ilinca a închis-o fără urmare, la ședință: Comandăm cu o săptămână înainte.');
 
   // „de anunțat” din nota somnului: vorba Andreei n-a rămas, a rămas a responsabilului
   scrie(org, `memorie/somn/${AZI}.md`, `# Somnul din ${AZI}\n\n## organizatie · 01:10, lotul 1\n\n- **de anunțat** \`om:andreea\`: Luciana, care răspunde de lucrul acesta, a spus altceva decât tine: „Mostrele merg doar la cerere”.\n`);
@@ -378,4 +384,60 @@ test('comenzile: `consolidare.js dimineata --om … --json` din locul personal, 
   const [r] = d.deInchis[0].randuri;
   assert.match(cli('raspunde', r.cheie, 'E tot așa'), /^- Pagina „Clienti” e verificată de tine azi/);
   assert.strictEqual(cli('dimineata'), 'Nimic de închis și nimic de aflat din organizațiile tale.\n');
+});
+
+// Proba 92: constatările și observațiile le scrie somnul pe calculatorul administratorului; Luciana, pe calculatorul ei,
+// le vede dimineața doar dacă clona ei e adusă la zi. `dimineata` aduce întâi organizațiile omului, fără salvare.
+test('pe calculatorul altui om: `consolidare.js dimineata` aduce întâi organizațiile lui, ca rândul scris de somn la administrator să ajungă la el (proba 92)', async () => {
+  const git = (cwd, ...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd, stdio: 'pipe' }).toString();
+  // calculatorul Ilincăi: Delta, cu depozitul la distanță
+  const { r: rad, org } = radacina();
+  const gh = path.join(rad, 'delta.git');
+  execFileSync('git', ['init', '-q', '--bare', '-b', 'main', gh]);
+  git(org, 'init', '-q', '-b', 'main'); git(org, 'add', '-A'); git(org, 'commit', '-q', '-m', 'Delta');
+  git(org, 'remote', 'add', 'origin', gh); git(org, 'push', '-q', '-u', 'origin', 'main');
+  // calculatorul Lucianei: locul ei personal și clona Deltei, adusă acum
+  const luc = temp('fos-dimineata-luciana-');
+  scrie(luc, 'personal/loc.yaml', 'id: personal\nnume: Luciana Pop\nfel: personal\nadmin_agenti: luciana\n');
+  scrie(luc, 'personal/membri.yaml', 'membri:\n  - id: luciana\n    nume: Luciana Pop\n');
+  fs.mkdirSync(path.join(luc, 'organizatii'), { recursive: true });
+  const clona = path.join(luc, 'organizatii', 'delta');
+  execFileSync('git', ['clone', '-q', gh, clona]);
+  git(clona, 'config', 'user.name', 'Luciana Pop');
+  git(clona, 'config', 'user.email', 'luciana@example.com');
+  // noaptea, la Ilinca: somnul scrie o contrazicere despre meseria Vânzărilor, de care răspunde Luciana, și o trimite
+  J.adauga(org, { text: 'Două vorbe despre pierderi.', subiect: 'vorbe diferite despre hartie', fel: 'problema', despre: 'rol:vanzari', vorbe: [{ om: 'andreea', text: 'pierderi 5%' }, { om: 'ilinca', text: 'pierderi 8%' }], alegeri: ['rămâne ce a spus Andreea', 'rămâne ce a spus Ilinca', somn.AMANDOUA] }, { de: 'sistem' });
+  git(org, 'add', '-A'); git(org, 'commit', '-q', '-m', 'Somnul'); git(org, 'push', '-q');
+  const cli = (...a) => JSON.parse(execFileSync('node', [path.join(PROGRAM, 'consolidare.js'), ...a, '--loc', path.join(luc, 'personal'), '--json'], { stdio: 'pipe' }).toString());
+  const d = cli('dimineata', '--om', 'luciana');
+  assert.strictEqual(d.n.deInchis, 1, 'rândul scris la Ilinca ajunge în dimineața Lucianei');
+  assert.strictEqual(deFel(d, 'contrazicere')[0].vorbe.length, 2);
+  assert.strictEqual(git(clona, 'status', '--porcelain'), '', 'fără salvare și fără nimic lăsat în urmă');
+});
+
+// Raportul 93 (punctul 2 al probei 92): fără procesul dimineții, asistentul personal întrebat „ce am de închis?” nu
+// găsea nimic. La prima sesiune a zilei în locul personal, pornirea spune câte sunt și comanda; a doua sesiune tace.
+test('în locul personal, prima sesiune a zilei spune într-un rând câte rânduri de dimineață are omul în organizațiile lui și comanda; a doua tace; fără rânduri, nimic (raportul 93)', async () => {
+  const { contextDimineataPersonal } = require('../adaptoare/claude/hook');
+  const { org, personal } = radacina();
+  fs.mkdirSync(path.join(personal, '.git'), { recursive: true });
+  pagina(org, 'clienti', { proprietar: 'om:ilinca', verificat: '2026-01-10', note: [{ text: 'Lumina plătește facturile la 30 de zile.' }] });
+  await V.ruleaza(org, { cheama: model(), azi: AZI });
+  const adusa = [];
+  const r = D.laPornirePersonal(personal, 'ilinca', { adu: (l) => adusa.push(path.resolve(l)) });
+  assert.deepStrictEqual(adusa, [path.resolve(org)], 'organizația se aduce întâi');
+  assert.deepStrictEqual(r, { n: { deInchis: 1, deAflat: 0, adunate: 0, tinDe: 0 }, organizatii: ['Delta'] });
+  assert.strictEqual(D.laPornirePersonal(personal, 'ilinca'), null, 'a doua sesiune a zilei tace');
+  const t = D.randPornirePersonal(r);
+  assert.strictEqual(t, 'founderOS: din memoria organizațiilor (Delta), omul are 1 de închis cu un cuvânt. Când le cere, i le arăți cu `consolidare.js dimineata`, cu alegerile, și închizi ce alege cu `consolidare.js raspunde <cheia> "<alegerea>"`.\n');
+  assert.ok(t.length < 300);
+  // prin pornire, o dată pe zi; în organizație, nimic de aici
+  fs.rmSync(path.join(personal, '.git', 'founderos-dimineata.json'));
+  assert.match(contextDimineataPersonal(personal, { om: 'ilinca', numeOm: 'Ilinca Marin' }), /^founderOS: din memoria organizațiilor \(Delta\), omul are 1 de închis/);
+  assert.strictEqual(contextDimineataPersonal(personal, { om: 'ilinca', numeOm: 'Ilinca Marin' }), '');
+  assert.strictEqual(contextDimineataPersonal(org, { om: 'ilinca', numeOm: 'Ilinca Marin' }), '');
+  // fără rânduri: nimic
+  const gol = radacina();
+  fs.mkdirSync(path.join(gol.personal, '.git'), { recursive: true });
+  assert.strictEqual(D.laPornirePersonal(gol.personal, 'ilinca'), null);
 });

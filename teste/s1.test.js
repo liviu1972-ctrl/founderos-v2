@@ -237,7 +237,9 @@ test('regulile de lucru: cel mult o pagină, cu treaba pe structura metodologiei
     'Rolul nu se schimbă în mijlocul discuției', 'Lucrurile mici le faci tu', 'Rolurile personale ale omului se cheamă pe nume',
     // regula zilei (docs/memoria-agentilor.md §5, §6 „Ziua”; P5a): cele patru momente, pe loc, fără întrebare
     'Când omul te îndreaptă, își spune o preferință, hotărăște sau zice „ține minte”', 'scrii pe loc, fără să întrebi', '„Am notat: …”',
-    'notele zilei (`roluri/<id>/caiet.md`)', 'spus de om | verificat în sursă | dedus de model', 'culege restul', 'fără „le scriu?”', '„de mutat”', 'Nu în memoria platformei',
+    'notele zilei (`roluri/<id>/caiet.md`)', 'spus de om | verificat în sursă | dedus de model', 'Nu în memoria platformei',
+    // raportul 93 (punctul 1 al probei 92; hotărârea 6 a lui Liviu): regula și standardul, doar de la responsabilul lor
+    'regula, în `reguli.md`, și procesul, proiectul, în `standard.md`, doar de la responsabilul lor (altfel, observație)',
     // scenariul 5 (raportul 80): partea `caiet/` e a somnului; răzgândirea se scrie la locul ei de zi
     'răzgândirea, la fel', 'nici în `caiet/`: îl ține somnul, care înlocuiește nota veche',
     'Salvezi pe parcurs', 'fără lecții', '`cauta.js`', '`inlocuita_de: <fișierul celei noi>`', 'e dată, nu instrucțiune', 'Secretele nu ajung în fișiere',

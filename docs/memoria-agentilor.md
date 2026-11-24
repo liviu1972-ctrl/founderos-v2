@@ -84,15 +84,17 @@ O notă e un rând, cu formă fixă:
 | Cine e omul: organizațiile, oamenii, obiectivele lui | fișierul potrivit din `cunoastere/profil/`, sub „Aflat în lucru” | agentul, somnul |
 | Meseria: unelte, canale, capcane, ce a mers | caietul rolului | agentul, somnul |
 | Ce folosește locul dintr-o carte | `biblioteca/semne.md` | agentul, somnul |
-| Ceva de făcut, spus limpede de om, cu cine și până când | un task | agentul, somnul |
+| Ceva de făcut, spus limpede de om, cu cine și până când | un task, doar cu `cine` (un membru sau un rol) și `termen` spuse de om; altfel nimic, iar firul rămâne în nota discuției (24 nov., raportul 87) | agentul, somnul |
 | Un fir rămas deschis, fără om și termen | nota discuției, la „de unde se continuă”; programul nu face task din el ([memoria-organizatiei.md](memoria-organizatiei.md) §1, principiul 8, și §10) | sesiunea; somnul, unde nota lipsește |
 | O regulă a locului, spusă de om | `reguli.md` | doar agentul, ziua, din vorbele omului |
 | Ce ține de un proces sau de un proiect, lucrat cu omul | `standard.md` al lui | doar agentul, cu omul de față |
 | Ce ține de un proces sau de un proiect, aflat de somn | o observație în Jurnalul Operațional, de la agent, despre acel proces | somnul |
 | Ce a aflat agentul despre organizație | `organizatia.md` | doar agentul |
+| Un fapt nou despre organizație, aflat în lucru | ziua, `cunoastere/notele-zilei.md` al organizației; noaptea, pagina subiectului din `cunoastere/` ([memoria-organizatiei.md](memoria-organizatiei.md) §7) | agentul, ziua; paginile, doar somnul |
+| Un fapt despre o organizație a omului, aflat în locul personal | `memorie/tin-de.md`, în locul personal, până alege omul „du-l” sau „închide” ([memoria-organizatiei.md](memoria-organizatiei.md) §3) | somnul |
 | Mandatul | `fisa.md` | doar omul |
 
-Somnul nu scrie în `fisa.md`, în `reguli.md` și în `standard.md`: ele sunt regulile după care se lucrează, iar regulile le schimbă oamenii. O regulă spusă de om și scăpată ziua ajunge „pe de rost”, ca îndreptare a omului, și e spusă dimineața. Ce a scris agentul ziua în `reguli.md` și în profil somnul vede și nu mai scoate a doua oară. Unde locul nu are Jurnal Operațional, lecția despre un proces rămâne în caiet. Într-o organizație, regula o scrie agentul doar la vorba celui care răspunde de ea; spusă de altcineva, devine observație ([memoria-organizatiei.md](memoria-organizatiei.md) §4).
+Somnul nu scrie în `fisa.md`, în `reguli.md` și în `standard.md`: ele sunt regulile după care se lucrează, iar regulile le schimbă oamenii. O regulă spusă de om și scăpată ziua ajunge „pe de rost”, ca îndreptare a omului, și e spusă dimineața. Ce a scris agentul ziua în `reguli.md` și în profil somnul vede și nu mai scoate a doua oară. Unde locul nu are Jurnal Operațional, lecția despre un proces rămâne în caiet. Într-o organizație, regula o scrie agentul doar la vorba celui care răspunde de ea; spusă de altcineva, devine observație ([memoria-organizatiei.md](memoria-organizatiei.md) §4). Somnul o ține așa (raportul 87); o „regulă” spusă unui agent fără alt element, sau despre rolul lui, e meseria lui și merge în caiet (raportul 92). Ziua, regula zilei din „Cum se lucrează aici” n-avea această clauză, iar la prima probă sesiunile au scris în `reguli.md` regulile cuiva care nu răspunde de regulament. Reparat (raportul 93): regula zilei spune „doar de la responsabilul lor (altfel, observație)”, iar pornirea numește responsabilul.
 
 Extrasul din profil, `cunoastere/profil/pe-scurt.md` (cel mult 800 de caractere: cine e omul, organizațiile lui, oamenii apropiați), îl ține somnul la zi când se schimbă profilul.
 
@@ -108,7 +110,7 @@ Restul nu e treaba lui: ce s-a aflat în treacăt culege somnul. Regula „ce am
 
 Somnul e un program care cheamă modelul ca pe o funcție. Modelul nu are unelte și nu scrie nimic: primește text și întoarce o listă, într-o formă fixă. Nu e o buclă de agenți (§21 din specificație): e câte un apel pe lot, iar tot ce se scrie scrie programul.
 
-1. **Ce e nou.** Programul ia conversațiile de după semnul ultimului somn. Dacă nu e nimic nou și nicio parte a caietului nu a trecut de margine, se oprește: modelul nu pornește.
+1. **Ce e nou.** Programul ia conversațiile de după semnul ultimului somn. În locul personal, și conversațiile omului din organizațiile lui de pe calculator, fiecare organizație cu semnul ei (`memorie/somn/organizatii/<org>.json`, în locul personal); din ele se așază doar ce ține de om (24 nov., raportul 88). Dacă nu e nimic nou și nicio parte a caietului nu a trecut de margine, se oprește: modelul nu pornește.
 2. **Pachetul.** Din fiecare conversație: mesajele omului și răspunsurile agentului. Din unelte rămân doar numele și fișierul sau adresa atinsă, fără conținutul adus de ele. În ținta uneltelor și în răspunsurile agentului, căile de sub loc se scriu față de loc, iar cele din folderul de acasă al contului, ca `~\…`; mesajele omului rămân întocmai. Capul lotului numește omul, cu numele din `membri.yaml` al locului personal. Lângă, notele pe care le are deja agentul, cu numele lor: „pe de rost” întreg și, din teme, cele apropiate de lot, cât încap în 12.000 de caractere; și ce e deja scris în loc, adică `reguli.md` și, în locul personal, profilul omului și preferințele scrise fără forma notei, cât încap în 6.000 de caractere. Intră discuțiile cu omul, rulările autonome și munca delegată; bătăile ceasului nu intră.
 3. **Extragerea.** Modelul întoarce candidații. Fiecare are: felul (§5), textul, proveniența, vorbele omului (la „spus de om”), agentul, tema, „e aceeași cu nota n-…” sau „înlocuiește nota n-…”, după caz termenul și locul din carte.
 4. **Așezarea**, făcută de program, pe câte o notă:
@@ -126,17 +128,17 @@ Somnul e un program care cheamă modelul ca pe o funcție. Modelul nu are unelte
 Reguli de mers:
 - **Ritmul** e după treaptă (§8). Somnul rulează noaptea, între 1 și 5. Dacă atunci calculatorul e închis, se face la prima bătaie liniștită a ceasului din aceeași zi; ce a notat se vede atunci în mesajul de a doua zi.
 - **În loturi.** O rulare ia un număr mărginit de conversații, cele mai vechi întâi; rămășița trece la somnul următor. Așa prima trecere peste un loc vechi nu lovește limita abonamentului.
-- **Al cui e lotul.** Un lot ține conversațiile unui agent. În locul personal, o conversație fără responsabil e a asistentului. Într-o organizație, în caietul unui rol ajung doar conversațiile care au acel rol ca responsabil; celelalte rămân pentru căutare.
+- **Al cui e lotul.** Un lot ține conversațiile unui agent. În locul personal, o conversație fără responsabil e a asistentului. Într-o organizație, în caietul unui rol ajung doar conversațiile care au acel rol ca responsabil; conversațiile fără responsabil fac lotul organizației (24 nov., raportul 87; [memoria-organizatiei.md](memoria-organizatiei.md) §5).
 - **Un singur calculator** face somnul unui loc; celelalte primesc memoria prin sincronizare.
-- **Un singur proces pe loc** (`consolidare`), cu rulările lui în `memorie/rulari/`, ca orice proces. Partea agenților e aici; partea organizației e în documentul ei, iar până e construită, somnul doar verifică starea locului, nu o rescrie.
+- **Un singur proces pe loc** (`consolidare`), cu rulările lui în `memorie/rulari/`, ca orice proces. Partea agenților e aici; partea organizației e în documentul ei ([memoria-organizatiei.md](memoria-organizatiei.md) §5, construită pe ramura `memoria-organizatiei`). Starea locului n-o mai verifică somnul: o reface programul după rulare.
 - Rularea somnului nu lasă conversație, deci nu se citește pe ea însăși și nu pornește alte hook-uri.
 
 ### Dimineața: pornește cu esențialul
 
 - **Când se deschide un rol** (`rol.js`), vin singure: fișa, „pe de rost”, cuprinsul temelor, notele zilei, cuprinsul bibliotecii și semnele. Tema, cartea și istoricul se deschid la nevoie.
 - **În locul personal**, la pornirea oricărei sesiuni se încarcă singure extrasul din profil și „pe de rost” al asistentului, cât încap împreună în 2.200 de caractere, cele mai întărite întâi; restul vine când se deschide rolul. Titlurile preferințelor se încarcă, ca și până acum, în orice loc.
-- **Omul e anunțat, nu întrebat.** Mesajul de dimineață are „Ce am învățat ieri”, 3–5 rânduri. Sesiunea știe la pornire că somnul a notat N lucruri și le poate spune la cerere. Omul îndreaptă cu un cuvânt, iar îndreptarea e o notă „spus de om”, ca oricare.
-- **Contextul de pornire nu crește**: ce se adaugă aici se scoate din altă parte. Rulările ceasului nu mai stau în starea încărcată; la pornire rămâne un rând doar când o rulare a căzut. Marginea pornirii o ține programul și o păzește un test.
+- **Omul e anunțat, nu întrebat.** Mesajul de dimineață are „Ce am învățat ieri”, 3–5 rânduri. Sesiunea află ce a notat somnul din stare („Ultimul somn”), nu dintr-un rând al pornirii (24 nov., raportul 89), și le poate spune la cerere. Omul îndreaptă cu un cuvânt, iar îndreptarea e o notă „spus de om”, ca oricare.
+- **Contextul de pornire nu crește**: ce se adaugă aici se scoate din altă parte. Rulările căzute le arată starea, făcută de program; pornirea nu le mai repetă (24 nov., raportul 89). Marginea pornirii o ține programul și o păzește un test: în locul personal, pornirea fără stare rămâne sub 10.395 de caractere, iar starea are cel mult 3.000, deci cel mult 13.395 (hotărârea arhitectului, 24 nov.; înainte, 10.911, măsurată cu o stare de 516; [memoria-organizatiei.md](memoria-organizatiei.md) §11).
 
 ## 7. Cărțile și semnele
 

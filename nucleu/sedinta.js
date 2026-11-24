@@ -79,10 +79,19 @@ function sedinte(loc) {
 }
 
 // Textul urmei, făcut din antet: cine a fost, ce s-a hotărât la fiecare observație, notițele.
+// Oamenii cu numele lor din `membri.yaml` („Ilinca Marin”, nu „om:ilinca”; raportul 93), altfel id-ul.
+function numeOm(loc, x) {
+  const id = String(x).replace(/^om:/, '');
+  const m = require('./om').membrul(loc, id);
+  return m && m.nume ? String(m.nume) : id;
+}
+// Un singur punct la capăt: o hotărâre care se termină deja cu semn de punctuație nu mai primește altul (raportul 93).
+const cuPunct = (t) => (/[.!?…]$/.test(t) ? t : `${t}.`);
+
 function corpul(loc, s) {
-  const L = [`# ${s.titlu}`, '', `Ținută de ${s.tinutaDe}; au fost: ${s.auFost.join(', ')}.`, '', '## Ce s-a hotărât', ''];
+  const L = [`# ${s.titlu}`, '', `Ținută de ${numeOm(loc, s.tinutaDe)}; au fost: ${s.auFost.map((x) => numeOm(loc, x)).join(', ')}.`, '', '## Ce s-a hotărât', ''];
   if (!s.observatii.length) L.push('Încă nimic.');
-  for (const x of s.observatii) L.push(`- „${titluObservatie(loc, x.id)}” (\`${x.id}\`): ${x.hotarare}${x.urmare ? ` (ieșirea: ${URMARE_TEXT[x.urmare] || x.urmare}${x.legatura ? `, ${x.legatura}` : ''})` : ''}.`);
+  for (const x of s.observatii) L.push(cuPunct(`- „${titluObservatie(loc, x.id)}” (\`${x.id}\`): ${x.urmare ? String(x.hotarare).replace(/[.\s]+$/, '') : x.hotarare}${x.urmare ? ` (ieșirea: ${URMARE_TEXT[x.urmare] || x.urmare}${x.legatura ? `, ${x.legatura}` : ''})` : ''}`));
   if (s.note) L.push('', '## Notițele', '', s.note);
   return L.join('\n');
 }

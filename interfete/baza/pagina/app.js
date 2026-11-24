@@ -16,20 +16,25 @@
   // logica lui (`panou.js`), vederea (`despre-tine.js`) și stilul (`despre-tine.css`), încărcate la fel.
   // 2.11.0: memoria agentului (contractul 1.12; memoria-agentilor.md §9): logica (`memoria-logica.js`), vederea
   // (`memoria.js`) și stilul (`memoria.css`), la fel: pagina memoriei, a oricărui agent, și rândul „Ce știe”.
+  // 2.12.0: memoria organizației (contractul 1.13; memoria-organizatiei.md §12): logica (`memoria-org-logica.js`) și
+  // vederea (`memoria-org.js`), la fel: pagina organizației, pagina memoriei ei, rândurile care se închid cu un cuvânt
+  // (în „Activitatea mea” și în Jurnal) și „Țin de <organizație>” pe Pagina omului; stilul, în `memoria.css`.
   let PO = null;
   let PT = null;
   let PM = null;
+  let MO = null;
   const personal = () => !!(PO && stare.inst && stare.inst.loc.fel === 'personal');
   const incarcaScript = (src) => new Promise((gata) => { const s = document.createElement('script'); s.src = src; s.onload = gata; s.onerror = gata; document.head.appendChild(s); });
   const incarcaStil = (href) => new Promise((gata) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; l.onload = gata; l.onerror = gata; document.head.appendChild(l); });
-  const pieseleAplicatiei = () => Promise.all([incarcaScript('la-cerere.js'), incarcaScript('panou.js'), incarcaScript('memoria-logica.js'), incarcaStil('despre-tine.css'), incarcaStil('memoria.css')])
-    .then(() => Promise.all([incarcaScript('despre-tine.js'), incarcaScript('memoria.js')])).then(() => incarcaScript('omul.js'))
+  const pieseleAplicatiei = () => Promise.all([incarcaScript('la-cerere.js'), incarcaScript('panou.js'), incarcaScript('memoria-logica.js'), incarcaScript('memoria-org-logica.js'), incarcaStil('despre-tine.css'), incarcaStil('memoria.css')])
+    .then(() => Promise.all([incarcaScript('despre-tine.js'), incarcaScript('memoria.js'), incarcaScript('memoria-org.js')])).then(() => incarcaScript('omul.js'))
     .then(() => {
       if (window.PanouDespreTine && window.LogicaPanou) PT = window.PanouDespreTine(P, { randeaza: () => randeaza(), omul: () => PO });
       if (window.PaginaMemoriei && window.LogicaMemoriei && window.LaCerere) {
         PM = window.PaginaMemoriei(P, { randeaza: () => randeaza(), avatar: (r) => (PO && personal() ? PO.avatarAgent(r.campuri.personaj || r.titlu) : avatar(`rol:${r.id}`)), sprePanou: () => (PO && personal() ? PO.sprePanou('dt-mic') : null) });
       }
-      if (window.PaginaOmului && window.LaCerere) PO = window.PaginaOmului(P, { randeaza: () => randeaza(), panou: () => PT, memoria: () => PM });
+      if (PM && window.PaginaMemorieiOrganizatiei && window.LogicaMemorieiOrganizatiei) MO = window.PaginaMemorieiOrganizatiei(P, { randeaza: () => randeaza(), memoria: () => PM });
+      if (window.PaginaOmului && window.LaCerere) PO = window.PaginaOmului(P, { randeaza: () => randeaza(), panou: () => PT, memoria: () => PM, memoriaOrg: () => MO });
     });
   // Pagina memoriei unui agent al organizației (§13: aceeași la orice agent). Organizația n-are încă pagina agentului
   // (F9), deci drumul înapoi duce la pagina rolului.
@@ -71,6 +76,19 @@
     let lista = L.cereri(idx, stare.inst.om.id);
     // „Mai târziu” mută o cerere la coadă, cât e deschisă pagina (nimic nu se ține în browser)
     lista = lista.filter((x) => !pagina.amanate.includes(x.element.cheie)).concat(pagina.amanate.map((k) => lista.find((x) => x.element.cheie === k)).filter(Boolean));
+    // 2.12.0 (memoria organizației §1, principiul 8; §6): rândurile care se închid cu un cuvânt. Două vorbe diferite
+    // sunt o cerere mare când sunt primul lucru; altfel, un rând sub „Se închid cu un cuvânt”, cu constatările
+    // verificării. Observația lor nu se mai arată a doua oară, ca cerere de analizat.
+    const LO = window.LogicaMemorieiOrganizatiei;
+    const dm = MO && LO ? LO.despartite(MO.dimineata().date) : null;
+    const ord = dm ? LO.ordinea(lista, dm.contraziceri) : { mare: null, contraziceriRand: [], cereri: lista };
+    const amanata = ord.mare && pagina.amanate.includes(`observatie:${ord.mare.observatie}`);
+    const contraMare = amanata ? null : ord.mare;
+    const contraRanduri = amanata ? [ord.mare, ...ord.contraziceriRand] : ord.contraziceriRand;
+    lista = ord.cereri;
+    const unCuvant = dm ? MO.sectiuneUnCuvant({ contraziceri: contraRanduri, randuri: dm.unCuvant, adunate: dm.adunate, cuCererea: contraMare }) : null;
+    const deAflat = dm ? MO.deAflat(dm.deAflat) : null;
+    const nrMemorie = dm ? (ord.mare ? 1 : 0) + ord.contraziceriRand.length + dm.unCuvant.length : 0;
     const vedere = stare.inst.om.primaPagina === 'placi' ? 'placi' : 'cerere';
     const schimbat = (stare.inst.schimbari || [])[0];
     const linie = schimbat ? h('p', { clasa: 'linie-linistita' }, ic('history'), h('span', {}, 'S-a schimbat în model: ', legaturaElement(schimbat.elemente[0], schimbat.subiect), ` (${schimbat.cine}, ${L.ziRelativa(schimbat.la)}).`)) : null;
@@ -89,24 +107,33 @@
         h('div', { clasa: 'placi' }, placi.map((p) => h('button', { clasa: 'placa', type: 'button', 'aria-expanded': String(pagina.placa === p.id), laclick: () => { pagina.placa = pagina.placa === p.id ? null : p.id; randeaza(); } },
           h('span', { clasa: 'sus' }, h('span', { clasa: `nr${p.alarma ? ' alarma' : ''}`, text: String(p.numar) }), ic(ICONITA_PLACA[p.id])), h('span', { clasa: 'et', text: p.eticheta })))),
         h('div', { clasa: 'lista-placa' }, deschisa ? (deschisa.cereri.length ? h('ul', { clasa: 'randuri' }, deschisa.cereri.map(randCerere)) : h('p', { clasa: 'mic', text: 'Nimic aici.' })) : null),
+        contraMare ? MO.contraCerere(contraMare) : null, unCuvant, deAflat,
         ajutor, linie, comuta,
       ];
     }
-    if (!lista.length) return [salutul(), h('section', { clasa: 'cerere' }, h('div', { clasa: 'de-la' }, ic('circle-check'), h('span', { text: 'Totul e la zi' })), h('h1', { text: 'Nimic nu așteaptă o hotărâre de-a ta.' }), h('p', { clasa: 'mic', text: 'Observațiile noi, livrabilele de acceptat și taskurile tale apar aici.' })), ajutor, linie, comuta];
-    const c = lista[0];
-    const nume = c.cine ? L.numeActor(idx, c.cine) : 'founderOS';
+    const total = lista.length + nrMemorie;
+    if (!lista.length && !contraMare) {
+      return [salutul(nrMemorie ? ` Ai ${nrMemorie === 1 ? 'un lucru' : `${nrMemorie} lucruri`} de închis cu un cuvânt.` : ''),
+        nrMemorie ? null : h('section', { clasa: 'cerere' }, h('div', { clasa: 'de-la' }, ic('circle-check'), h('span', { text: 'Totul e la zi' })), h('h1', { text: 'Nimic nu așteaptă o hotărâre de-a ta.' }), h('p', { clasa: 'mic', text: 'Observațiile noi, livrabilele de acceptat și taskurile tale apar aici.' })),
+        unCuvant, deAflat, ajutor, linie, comuta];
+    }
+    const c = contraMare ? null : lista[0];
+    const nume = c && c.cine ? L.numeActor(idx, c.cine) : 'founderOS';
+    const apoi = contraMare ? lista : lista.slice(1);
     return [
-      salutul(` Ai ${lista.length === 1 ? 'un lucru' : `${lista.length} lucruri`} de conducere.`),
-      h('section', { clasa: 'cerere' },
-        h('div', { clasa: 'de-la' }, avatar(c.cine), h('span', {}, h('b', { text: /^rol:/.test(String(c.cine)) ? L.numeResponsabil(idx, c.cine) : nume }), ` · ${c.fel}`)),
-        h('h1', { text: c.titlu }),
-        c.vorba ? h('p', { clasa: 'vorba', text: c.vorba.length > 240 ? `${c.vorba.slice(0, 239)}…` : c.vorba }) : null,
-        h('div', { clasa: 'actiuni' },
-          c.inlocuire ? h('button', { clasa: 'buton mare', type: 'button', laclick: () => scrie('inlocuire.vazuta', { cheie: c.element.cheie, id: c.inlocuire.id }, { mesaj: 'Notat.' }) }, cuIc('check', 'Am văzut'))
-            : h('a', { clasa: 'buton mare', href: c.href }, h('span', { text: c.buton }), ic('chevron-right')),
-          lista.length > 1 ? h('button', { clasa: 'buton text', type: 'button', text: 'Mai târziu', laclick: () => { pagina.amanate = pagina.amanate.filter((k) => k !== c.element.cheie).concat([c.element.cheie]); randeaza(); spune('Cererea s-a mutat la coadă.'); } }) : null)),
-      lista.length > 1 ? h('section', { clasa: 'apoi' }, h('h2', { text: 'Apoi' }), h('ul', {}, lista.slice(1).map((x) => h('li', {}, h('a', { href: x.href }, avatar(x.cine), h('span', { clasa: 't' }, felul(x.element.tip), x.titlu), h('span', { clasa: 'cand', text: x.cand }), ic('chevron-right')))))) : null,
-      ajutor, linie, comuta,
+      salutul(` Ai ${total === 1 ? 'un lucru' : `${total} lucruri`} de conducere.`),
+      contraMare ? MO.contraCerere(contraMare, { maiTarziu: total > 1 ? () => { pagina.amanate = pagina.amanate.concat([`observatie:${contraMare.observatie}`]); randeaza(); spune('Rămâne aici, tot un rând, sub „Se închid cu un cuvânt”.'); } : null })
+        : h('section', { clasa: 'cerere' },
+          h('div', { clasa: 'de-la' }, avatar(c.cine), h('span', {}, h('b', { text: /^rol:/.test(String(c.cine)) ? L.numeResponsabil(idx, c.cine) : nume }), ` · ${c.fel}`)),
+          h('h1', { text: c.titlu }),
+          c.vorba ? h('p', { clasa: 'vorba', text: c.vorba.length > 240 ? `${c.vorba.slice(0, 239)}…` : c.vorba }) : null,
+          h('div', { clasa: 'actiuni' },
+            c.inlocuire ? h('button', { clasa: 'buton mare', type: 'button', laclick: () => scrie('inlocuire.vazuta', { cheie: c.element.cheie, id: c.inlocuire.id }, { mesaj: 'Notat.' }) }, cuIc('check', 'Am văzut'))
+              : h('a', { clasa: 'buton mare', href: c.href }, h('span', { text: c.buton }), ic('chevron-right')),
+            lista.length > 1 ? h('button', { clasa: 'buton text', type: 'button', text: 'Mai târziu', laclick: () => { pagina.amanate = pagina.amanate.filter((k) => k !== c.element.cheie).concat([c.element.cheie]); randeaza(); spune('Cererea s-a mutat la coadă.'); } }) : null)),
+      unCuvant,
+      apoi.length ? h('section', { clasa: 'apoi' }, h('h2', { text: 'Apoi' }), h('ul', {}, apoi.map((x) => h('li', {}, h('a', { href: x.href }, avatar(x.cine), h('span', { clasa: 't' }, felul(x.element.tip), x.titlu), h('span', { clasa: 'cand', text: x.cand }), ic('chevron-right')))))) : null,
+      deAflat, ajutor, linie, comuta,
     ];
   }
   function randCerere(x) {
@@ -1257,7 +1284,9 @@
   function randObservatie(o) {
     return h('li', {}, h('div', { clasa: 'rand' }, avatar(o.campuri.de), h('div', {}, h('a', { clasa: 'titlu', href: `#/observatie/${o.id}`, text: o.titlu }),
       h('span', { clasa: 'sub', text: `${L.numeResponsabil(stare.idx, o.campuri.de)}${o.campuri.despre ? ` · ${despreText(o.campuri.despre)}` : ''} · ${L.ziRelativa(o.campuri.la)}` }),
-      o.campuri.urmare ? h('span', { clasa: 'sub', text: `→ ${URMARE[o.campuri.urmare] || o.campuri.urmare}` }) : null)));
+      o.campuri.urmare ? h('span', { clasa: 'sub', text: `→ ${URMARE[o.campuri.urmare] || o.campuri.urmare}${o.campuri.alegere ? `: ${o.campuri.alegere}` : ''}` }) : null),
+      // 2.12.0: starea „de discutat” (pusă pentru ședința Jurnalului) se vede pe rând
+      o.stare === 'de_discutat' ? h('span', { clasa: 'stare cere', text: L.stare(o) }) : null));
   }
 
   function jurnal() {
@@ -1278,12 +1307,17 @@
       textInPlus: 'Omul vrea să scrie o observație în Jurnalul Operațional. Ajută-l s-o spună limpede, cu un subiect scurt și despre ce proces, activitate sau proiect e; scrie-o cu jurnal.js adauga (cu subiect) doar după ce o acceptă.' });
     const deschise = toate.filter((o) => o.stare !== 'inchisa');
     const inchise = toate.filter((o) => o.stare === 'inchisa');
+    // 2.12.0 (memoria organizației §4, §9): sus, ce se închide cu un cuvânt (două vorbe diferite), apoi celelalte
+    const g = MO ? MO.grupJurnal(deschise) : { sectiune: null, chei: [] };
+    const celelalte = deschise.filter((o) => !g.chei.includes(o.cheie));
     return [
       h('h1', { text: 'Jurnalul Operațional' }),
       h('p', { clasa: 'fraza', text: 'Ce a observat cineva, om sau agent, și merită schimbat. Problemele obișnuite ale unui caz rămân în caz; aici vin doar cele de sistem.' }),
       h('div', { clasa: 'actiuni' }, scrieO.buton, cuAp ? cuAp.buton : null), scrieO.zona, cuAp ? cuAp.zona : null,
       h('h2', { text: 'De analizat' }),
-      deschise.length ? h('ul', { clasa: 'randuri' }, deschise.map(randObservatie)) : h('p', { clasa: 'gol' }, ic('circle-check'), h('b', { text: 'Nimic de analizat.' })),
+      g.sectiune,
+      g.sectiune && celelalte.length ? h('div', { clasa: 'subgrup-t' }, 'Celelalte', h('span', { clasa: 'cand-mic', text: String(celelalte.length) })) : null,
+      celelalte.length ? h('ul', { clasa: 'randuri' }, celelalte.map(randObservatie)) : g.sectiune ? null : h('p', { clasa: 'gol' }, ic('circle-check'), h('b', { text: 'Nimic de analizat.' })),
       inchise.length ? [h('h2', { text: 'Închise, în ultimele 30 de zile' }), h('ul', { clasa: 'randuri' }, inchise.map(randObservatie))] : null,
     ];
   }
@@ -1401,6 +1435,8 @@
           case 'agent': continut = p[2] === 'memorie' ? memoriaAgentului(p[1]) : rol(p[1]); break;
           case 'jurnal': continut = jurnal(); break;
           case 'observatie': continut = observatie(p[1]); break;
+          // 2.12.0: pagina organizației și pagina memoriei ei (cu o pagină a cunoașterii deschisă, din „Deschide-o”)
+          case 'organizatia': continut = !MO ? acasa() : p[1] === 'memorie' ? MO.paginaMemoriei(p[2] || null) : MO.paginaOrganizatiei(); break;
           default: continut = acasa();
         }
       }
@@ -1422,13 +1458,17 @@
     const v = stare.inst.om.primaPagina;
     // pe locul personal, Pagina omului are doar vederea „plăci” (macheta aprobată); meniul și omul jos sunt ai ei
     if (pePersonal) { P.omulJos(PO.setari()); P.meniul(q ? null : PO.rama(p)); return; }
+    // 2.12.0: numele organizației, sus în meniu, duce la pagina ei (index.html rămâne cel comun cu Zona de lucru)
+    const sus = document.querySelector('.lateral a.org');
+    if (sus && MO) sus.setAttribute('href', '#/organizatia');
     P.omulJos([{ iconita: 'layout-grid', text: 'Prima pagină', atr: { laclick: () => alegePrimaPagina(v === 'placi' ? 'cerere' : 'placi') }, dreapta: v === 'placi' ? 'patru plăci' : 'o cerere mare' }]);
     const pr0 = p[0] === 'proces' ? stare.idx.element(`proces:${p[1]}`) : null;
     P.comutator('founderos', pr0 && L.proceseleZonei(stare.idx).some((x) => x.proces === pr0) ? `#/proces/${pr0.id}` : null);
   }
 
   // Capitolul din meniu al fiecărei pagini (o pagină dinăuntru ține de capitolul ei).
-  const CAPITOL = { operational: 'operational', proces: 'operational', schema: 'operational', activitate: 'operational', crestere: 'crestere', proiect: 'crestere', 'proiect-nou': 'crestere', livrabil: 'crestere', inchide: 'crestere', roluri: 'roluri', rol: 'roluri', agent: 'roluri', jurnal: 'jurnal', observatie: 'jurnal' };
+  // 2.12.0: pagina organizației nu e un capitol din meniu: nimic marcat
+  const CAPITOL = { operational: 'operational', proces: 'operational', schema: 'operational', activitate: 'operational', crestere: 'crestere', proiect: 'crestere', 'proiect-nou': 'crestere', livrabil: 'crestere', inchide: 'crestere', roluri: 'roluri', rol: 'roluri', agent: 'roluri', jurnal: 'jurnal', observatie: 'jurnal', organizatia: 'organizatia' };
 
   window.addEventListener('hashchange', () => {
     stare.ciorna = false; anunta(null); randeaza(); window.scrollTo(0, 0);

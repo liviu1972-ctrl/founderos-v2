@@ -23,7 +23,7 @@ function delta() {
   for (const [rel, t] of Object.entries({
     '.git/.gol': '',
     'loc.yaml': 'id: delta\nfel: organizatie\nresponsabil: om:liviu\nadmin_agenti: liviu\n',
-    'membri.yaml': 'membri:\n  - id: liviu\n    nivel: admin\n  - id: madalina\n',
+    'membri.yaml': 'membri:\n  - id: liviu\n    nume: Liviu Test\n    nivel: admin\n  - id: madalina\n',
     'roluri/vanzari/fisa.md': '---\nid: vanzari\ntitular: madalina\n---\n',
     'operational/macroprocese/flux-de-valoare.md': '---\nid: flux-de-valoare\ntitlu: "Fluxul de Valoare"\n---\n',
     'operational/procese/ofertare/proces.md': '---\nid: ofertare\ntitlu: "Ofertare"\nmacroproces: flux-de-valoare\nresponsabil: rol:vanzari\nactivitati: [calcul-pret]\nsubprocese:\n  - { id: negociere, activitati: [recalculare] }\n---\n',
@@ -92,7 +92,10 @@ test('ședința: începe, hotărăște la fiecare observație, se încheie; urma
   assert.deepStrictEqual(Object.keys(date), ['tip', 'id', 'versiune', 'titlu', 'zona', 'tinuta_de', 'au_fost', 'data', 'stare', 'observatii', 'la', 'incheiata_la']);
   assert.deepStrictEqual([date.tip, date.data, date.observatii[0]], ['sedinta', azi(), { id: o.proces.id, urmare: 'proiect', legatura: 'lista-de-preturi', hotarare: 'facem lista de prețuri la zi' }]);
   assert.match(corp, /^# Ședința Jurnalului: procesul „Ofertare”/);
-  assert.match(corp, /Ținută de om:liviu; au fost: om:liviu, om:madalina\./);
+  // raportul 93: oamenii cu numele lor (fără nume, id-ul), un singur punct la capătul rândului
+  assert.match(corp, /Ținută de Liviu Test; au fost: Liviu Test, madalina\./);
+  assert.match(corp, /: Recalcularea se face din aceeași listă \(ieșirea: lămurire\)\.\n/);
+  assert.doesNotMatch(corp, /\.\.|\. \(/);
   assert.match(corp, new RegExp(`- „proces” \\(\`${o.proces.id}\`\\): facem lista de prețuri la zi \\(ieșirea: un proiect, lista-de-preturi\\)\\.`));
   assert.match(corp, /## Notițele\n\nAm discutat ofertarea/);
   assert.deepStrictEqual(s.sedinte(loc).map((x) => [x.id, x.stare]), [[idS, 'incheiata'], [`${idS}-2`, 'deschisa']]);

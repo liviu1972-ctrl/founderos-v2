@@ -111,3 +111,92 @@ ul.titluri.scurt .ce.adaugat { background: var(--bun-fond); color: var(--bun); }
 ul.titluri.scurt .ce.urcat { background: var(--accent-fond); color: var(--accent); }
 ul.titluri.scurt .ce.inlocuit { background: var(--atentie-fond); color: var(--atentie); }
 .desface-in .deschide.mare { font-size: var(--t-baza); margin-top: var(--s-3); }
+
+/* ---------- 2.12.0: memoria organizației (contractul 1.13; macheta m, lucru/machete/m-memoria-organizatiei.html) ---------- */
+.avatar.org-sigla { border-radius: 1rem; background: var(--nuanta-2); color: var(--nuanta-2t); cursor: default; }
+.avatar.mic-a { width: 1.5rem; height: 1.5rem; font-size: .625rem; box-shadow: none; }
+.ps.om .nume-om { font-weight: 650; }
+.org-cap-mic { display: flex; align-items: center; gap: var(--s-2); }
+.regulament.formatat { margin: var(--s-2) 0 0; padding: var(--s-3) var(--s-4); background: var(--foaie); border: 1px solid var(--linie); border-radius: var(--r); font-size: var(--t-sub); }
+.regulament.formatat > :first-child { margin-top: 0; }
+.regulament.formatat > :last-child { margin-bottom: 0; }
+
+/* două vorbe diferite: un singur rând, cu vorbele, recomandarea și alegerile */
+.contra { background: var(--foaie); border: 1px solid var(--linie); border-radius: var(--r-mare); box-shadow: var(--umbra); padding: var(--s-4) var(--s-5); }
+.contra + .contra { margin-top: var(--s-3); }
+.contra-cap { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-3); }
+.contra-cap > .tip-element { display: inline-grid; place-items: center; width: 2.125rem; height: 2.125rem; border-radius: .625rem; background: var(--atentie-fond); color: var(--atentie); flex: none; }
+.contra-cap > .tip-element .iconita { width: 1.125rem; height: 1.125rem; }
+.contra-cap > div { flex: 1 1 14rem; min-width: 0; }
+.contra-cap b { display: block; font-weight: 650; font-size: var(--t-baza); line-height: 1.35; }
+.contra-cap .sub { margin-top: 0; font-size: var(--t-mic); }
+.vorbe-doua { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); margin: var(--s-3) 0; }
+.vorba-om { margin: 0; padding: var(--s-2) var(--s-3); background: color-mix(in srgb, var(--zona) 55%, transparent); border-left: .1875rem solid var(--linie-tare); border-radius: 0 var(--r-mic) var(--r-mic) 0; font-size: var(--t-sub); color: var(--text); }
+.vorba-om.aleasa { border-left-color: var(--bun); background: var(--bun-fond); }
+.vorba-om .cine { display: flex; align-items: center; gap: var(--s-2); font-size: var(--t-mic); color: var(--sters); margin-bottom: calc(.25rem * var(--k-rand)); }
+.vorba-om .cine b { color: var(--text); font-weight: 650; }
+.vorba-om q { display: block; line-height: 1.45; }
+.recomanda { display: flex; gap: var(--s-2); align-items: baseline; margin: 0 0 var(--s-3); font-size: var(--t-sub); color: var(--text2); }
+.recomanda > .iconita { align-self: center; flex: none; width: 1rem; height: 1rem; color: var(--agent); }
+.recomanda b { color: var(--text); font-weight: 650; }
+.alegeri-contra { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.inchis-linie { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-2); align-items: baseline; margin: var(--s-2) 0 0; font-size: var(--t-sub); color: var(--text2); }
+.inchis-linie > .iconita { align-self: center; flex: none; width: 1.125rem; height: 1.125rem; color: var(--bun); }
+.inchis-linie b { color: var(--bun); font-weight: 650; }
+/* în cererea mare a dimineții: aceeași piesă, mai mare */
+.cerere .vorbe-doua { margin: var(--s-4) 0; }
+.cerere .vorba-om { font-size: var(--t-baza); padding: var(--s-3) var(--s-4); }
+.cerere .recomanda { font-size: var(--t-baza); }
+.cerere h1.contra-h { margin: var(--s-4) 0 var(--s-2); }
+.cerere .alegeri-contra { margin-top: var(--s-4); }
+:where(:root[data-ingust~="640"]) .vorbe-doua { grid-template-columns: minmax(0, 1fr); gap: var(--s-2); }
+:where(:root[data-scund~="860"]) .cerere .vorbe-doua { margin: var(--s-3) 0; }
+:where(:root[data-scund~="860"]) .cerere .alegeri-contra { margin-top: var(--s-3); }
+:where(:root[data-scund~="860"]) .cerere h1.contra-h { margin: var(--s-3) 0 var(--s-1); }
+
+/* rândurile care se închid cu un cuvânt (verificarea memoriei) */
+.sect-mem { margin-top: var(--s-7); }
+.sect-mem > h2 { margin: 0 0 var(--s-1); display: flex; align-items: center; gap: var(--s-2); }
+.sect-mem > h2 .iconita { width: 1.0625rem; height: 1.0625rem; color: var(--sters); }
+.sect-mem > .mic { margin: 0 0 var(--s-3); }
+.randuri.un-cuvant > li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); }
+.randuri.un-cuvant > li > .rand { flex: 1 1 18rem; }
+.randuri.un-cuvant .t { font-weight: 600; display: block; line-height: 1.4; }
+.randuri.un-cuvant .alegeri-mici { display: flex; flex-wrap: wrap; gap: var(--s-2); flex: none; }
+.randuri.un-cuvant .tip-element.atentie { background: var(--atentie-fond); color: var(--atentie); }
+.randuri.un-cuvant .tip-element.bun { background: var(--bun-fond); color: var(--bun); }
+.subgrup-t { display: flex; align-items: baseline; gap: var(--s-2); margin: var(--s-4) 0 var(--s-2); font-size: var(--t-sub); font-weight: 650; color: var(--text2); }
+.subgrup-t .cand-mic { font-weight: 500; }
+
+/* „Țin de <organizație>”, în locul personal */
+.tin-de { margin-top: var(--s-4); padding: var(--s-4) var(--s-5); background: var(--foaie); border: 1px solid var(--linie); border-radius: var(--r-mare); box-shadow: var(--umbra); }
+.tin-de > h3 { display: flex; align-items: center; gap: var(--s-2); margin: 0; font-size: var(--t-mare); font-weight: 650; }
+.tin-de > h3 .sigla-mica { width: 1.75rem; height: 1.75rem; border-radius: .5rem; font-size: .6875rem; }
+.tin-de > p.intro { margin: var(--s-2) 0 var(--s-3); color: var(--text2); }
+.tin-de .alegeri-toate { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin: var(--s-2) 0 var(--s-3); }
+.tin-de .alegeri-toate > span { font-size: var(--t-mic); color: var(--sters); }
+ul.tin { list-style: none; margin: 0; padding: 0; border: 1px solid var(--linie); border-radius: var(--r); overflow: hidden; }
+ul.tin > li + li { border-top: 1px solid var(--linie); }
+ul.tin > li > .nota { padding-bottom: var(--s-1); cursor: default; }
+ul.tin .alegeri-mici { display: flex; flex-wrap: wrap; gap: var(--s-2); padding: 0 var(--s-4) var(--s-3); }
+ul.tin .facut { display: flex; gap: var(--s-2); align-items: baseline; margin: 0; padding: var(--s-2) var(--s-4); font-size: var(--t-sub); color: var(--text2); }
+ul.tin .facut .iconita { align-self: center; width: 1rem; height: 1rem; flex: none; color: var(--bun); }
+ul.tin .facut.inchis .iconita { color: var(--sters); }
+.adunat { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); margin-top: var(--s-3); padding: var(--s-3) var(--s-4); border: 1px dashed var(--linie-tare); border-radius: var(--r); font-size: var(--t-sub); }
+.adunat > div { flex: 1 1 14rem; min-width: 0; }
+.adunat b { font-weight: 650; }
+.adunat .sub { font-size: var(--t-mic); }
+.adunat .alegeri-mici { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.adunat ul.tin, .adunat ul.randuri { flex-basis: 100%; }
+
+/* cunoașterea: pagini pe subiect, cu proprietar și termen */
+details.tema > summary .st { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+details.tema > summary .st .sub { margin: 0; font-size: var(--t-mic); }
+details.tema > summary .dr { display: inline-flex; align-items: center; gap: var(--s-2); flex: none; }
+details.tema > summary .dr .c { margin-left: 0; }
+.antet-pagina { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); padding: var(--s-2) var(--s-4); border-top: 1px solid var(--linie); font-size: var(--t-mic); color: var(--sters); background: color-mix(in srgb, var(--zona) 35%, transparent); }
+.antet-pagina b { color: var(--text2); font-weight: 600; }
+.antet-pagina .veche-t { color: var(--atentie); font-weight: 600; }
+:where(:root[data-ingust~="640"]) details.tema > summary { flex-wrap: wrap; }
+:where(:root[data-ingust~="640"]) details.tema > summary .st { flex-basis: calc(100% - 2rem); }
+:where(:root[data-ingust~="640"]) details.tema > summary .dr { margin-left: 0; }

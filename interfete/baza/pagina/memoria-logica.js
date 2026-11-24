@@ -159,6 +159,8 @@
   }
   // Partea în care stă nota, pentru „Pentru verificare”.
   function undeE(n) {
+    // 2.12.0: o notă de pe o pagină a cunoașterii organizației
+    if (n.pagina) return 'cunoastere/' + n.pagina + '.md' + (n.parte === 'istoric' ? ' (acum în istoric)' : '');
     if (n.parte === 'pe-de-rost') return 'pe de rost' + (n.tema ? ' (tema ' + n.tema + ')' : '');
     if (n.parte === 'tema') return 'tema ' + n.tema;
     if (n.parte === 'preferinta') return 'preferințe';

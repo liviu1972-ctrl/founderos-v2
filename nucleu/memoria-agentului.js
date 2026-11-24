@@ -90,10 +90,16 @@ function pasul(m, { personal = true, discutia: d = null } = {}) {
   if (!fel) return null;
   const u = String(m.unde || '');
   const tema = (/tema „([^”]+)”/.exec(u) || [])[1] || null;
+  // 1.13: o pagină a cunoașterii locului (memoria organizației §7), scrisă de somnul organizației
+  const pagina = (/pagina „([^”]+)”/.exec(u) || [])[1] || null;
   const tu = personal ? 'tine' : 'om';
   const inDiscutie = d && d.titlu ? `în discuția „${d.titlu}”` : null;
   let text;
-  if (fel === 'adaugat') {
+  if (pagina && ['adaugat', 'inlocuit', 'retras'].includes(fel)) {
+    if (fel === 'adaugat') text = /notele zilei/.test(u) ? `Scrisă pe loc, în notele zilei; somnul a pus-o pe pagina „${pagina}”.` : `Pusă pe pagina „${pagina}”${inDiscutie ? `, ${inDiscutie}` : ''}.`;
+    else if (fel === 'inlocuit') text = `A luat locul unei note vechi, pe pagina „${pagina}”.`;
+    else text = `Retrasă de pe pagina „${pagina}”; a trecut în istoricul cunoașterii.`;
+  } else if (fel === 'adaugat') {
     if (/^în pe de rost/.test(u)) text = /răzgândit/.test(u) ? `Pusă pe de rost: ${personal ? 'te-ai răzgândit' : 'omul s-a răzgândit'}, iar ce spune omul ține de la prima.` : `Pusă pe de rost: o îndreptare de la ${tu} ține de la prima.`;
     else if (/^în preferințe/.test(u)) text = personal ? 'Adăugată la preferințele tale.' : 'Adăugată la preferințele omului.';
     else if (/^în profil/.test(u)) text = 'Adăugată în profil, la „Aflat în lucru”.';
@@ -114,7 +120,7 @@ function pasul(m, { personal = true, discutia: d = null } = {}) {
     else if (/^în pe de rost/.test(u)) text = `Pusă pe de rost, în locul celei vechi${/răzgândit/.test(u) ? `: ${personal ? 'te-ai răzgândit' : 'omul s-a răzgândit'}` : ''}.`;
     else text = tema ? `A luat locul unei note vechi, în tema „${tema}”.` : 'A luat locul unei note vechi.';
   }
-  else if (fel === 'inlocuita') text = /rescrisă de mână/.test(u) ? 'Rescrisă de mână; textul vechi a trecut în istoric.' : 'Înlocuită; a trecut în istoric.';
+  else if (fel === 'inlocuita') text = /rescrisă de mână/.test(u) ? 'Rescrisă de mână; textul vechi a trecut în istoric.' : /\(observația [^,]+, închisă cu „([^”]+)”/.test(u) ? `Trecută în istoric: observația s-a închis cu „${/închisă cu „([^”]+)”/.exec(u)[1]}”.` : 'Înlocuită; a trecut în istoric.';
   else if (fel === 'retras') text = 'Retrasă în istoric: termenul ei a trecut.';
   else if (fel === 'contopit') text = 'Strânsă din mai multe note, într-una mai generală.';
   else text = 'Strânsă cu altele într-o notă mai generală; a trecut în istoric.';

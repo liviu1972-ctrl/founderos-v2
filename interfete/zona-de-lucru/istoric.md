@@ -1,5 +1,9 @@
 # Istoricul Zonei de lucru
 
+## 1.7.2, 24 nov. 2026
+
+Piesele comune aduse din aplicația founderOS 2.12.0 (`node interfata.js comune`): în `logica.js`, eticheta stării „de discutat” a unei observații (pusă pentru ședința Jurnalului). Zona o arată unde arată starea; nimic altceva nu se schimbă. Cere tot contractul 1.10.
+
 ## 1.7.1, 24 nov. 2026
 
 Piesele comune aduse din aplicația founderOS 2.11.0 (`node interfata.js comune`): două iconițe noi în `iconite.js` (book-open, arrow-down), pentru memoria agentului. Zona nu le folosește încă; nimic altceva nu se schimbă. Cere tot contractul 1.10.

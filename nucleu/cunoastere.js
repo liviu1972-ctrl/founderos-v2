@@ -97,6 +97,35 @@ function facePagina(loc, subiect, { titlu = null, proprietar = null, azi = ziLoc
   return true;
 }
 
+// Titlul paginii, cum îl spune un om („Mașinile”, nu „Masini”; raportul 93, după paginile din raportul 91): îl dă
+// modelul odată cu subiectul. Numele fișierului rămâne subiectul, fără diacritice. Un titlu trebuie să înceapă ca
+// subiectul (fără diacritice, cel puțin primele patru litere), ca textul unei note să nu ajungă titlu. → titlul bun sau null
+function titluBun(subiect, titlu) {
+  const t = String(titlu || '').replace(/["\r\n]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!t || t.length > 60) return null;
+  const fara = t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+/, '');
+  const n = Math.min(4, String(subiect).length);
+  return fara.slice(0, n) === String(subiect).slice(0, n) ? t : null;
+}
+
+// Pune titlul omului pe o pagină care are încă titlul făcut din subiect; unul ales deja (de om sau de somn) rămâne.
+// → true dacă l-a schimbat
+function puneTitlu(loc, subiect, titlu) {
+  const t = titluBun(subiect, titlu);
+  const rel = RADACINA.caleParte(subiect);
+  const text = citeste(loc, rel);
+  if (!t || text == null) return false;
+  const a = antet(loc, subiect);
+  if (!a || a.titlu !== titluDin(subiect) || t === a.titlu) return false;
+  const cap = /^---(\r?\n)([\s\S]*?)\r?\n---/.exec(text);
+  if (!cap) return false;
+  const nl = cap[1];
+  const linii = cap[2].split(/\r?\n/).filter((l) => !/^titlu:/.test(l));
+  const dupa = text.slice(cap[0].length).replace(new RegExp(`^(\\s*)# ${a.titlu.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[ \\t]*$`, 'm'), `$1# ${t}`);
+  scrieAtomic(path.join(loc, rel), `---${nl}titlu: "${t}"${nl}${linii.join(nl)}${nl}---${dupa}`);
+  return true;
+}
+
 // `verificat_la` adus la ziua dată (o verificare în sursă sau vorba proprietarului); doar înainte, niciodată înapoi.
 // `de`: cine a spus-o (`om:<id>`), când e vorba unui om, la rândul „pagina e veche” din dimineața lui (§7); se scrie
 // `verificat_de`. O verificare în sursă (somnul) scoate `verificat_de`: termenul nu mai e al vorbei unui om.
@@ -155,4 +184,4 @@ function faCuprins(loc, { zi: ziua = ziLocala() } = {}) {
   return text;
 }
 
-module.exports = { RADACINA, REZERVATE, ZILEI, CUPRINS, SE_VERIFICA, eSubiect, titluDin, pagini, antet, facePagina, reinnoieste, termen, veche, inventar, faCuprins };
+module.exports = { RADACINA, REZERVATE, ZILEI, CUPRINS, SE_VERIFICA, eSubiect, titluDin, titluBun, puneTitlu, pagini, antet, facePagina, reinnoieste, termen, veche, inventar, faCuprins };

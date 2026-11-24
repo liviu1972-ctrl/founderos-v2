@@ -277,11 +277,25 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
   }
 
   // --- Jurnalul Operațional: cele mai noi întâi ---
+  // 1.13 (memoria organizației §4, §9): cine se ocupă de o observație deschisă (cel mai apropiat responsabil, socotit
+  // din `despre`, cu oamenii lui), o dată pe `despre`
+  const seOcupa = new Map();
+  const seOcupaDe = (despre) => {
+    const k0 = despre || '';
+    if (!seOcupa.has(k0)) { try { seOcupa.set(k0, require('./responsabil').cine(loc, despre).seOcupa.oameni.map((x) => `om:${x}`)); } catch { seOcupa.set(k0, []); } }
+    return seOcupa.get(k0);
+  };
   for (const o of (doarModel ? [] : jurnal.lista(loc)).sort((a, b) => String(b.la).localeCompare(String(a.la)) || b.id.localeCompare(a.id))) {
     // titlul e subiectul, când a fost dat (raportul 30a: se arăta începutul textului); altfel începutul textului
     pune('observatie', o.id, o.subiect || inceputul(o.text) || o.id, null, {
       stare: o.stare, versiune: o.versiune, cale: o.cale,
-      campuri: { subiect: o.subiect || null, de: o.de, despre: o.despre, fel: o.fel, urmare: o.urmare, legatura: o.legatura, la: o.la, analizataDe: o.analizataDe, analizataLa: o.analizataLa, inchisaDe: o.inchisaDe, inchisaLa: o.inchisaLa, text: o.text, inlocuiri: dinAntet(o.cale), lamurire: o.lamurire },
+      campuri: {
+        subiect: o.subiect || null, de: o.de, despre: o.despre, fel: o.fel, urmare: o.urmare, legatura: o.legatura, la: o.la, analizataDe: o.analizataDe, analizataLa: o.analizataLa, inchisaDe: o.inchisaDe, inchisaLa: o.inchisaLa, text: o.text, inlocuiri: dinAntet(o.cale), lamurire: o.lamurire,
+        // 1.13: vorbele diferite cu oamenii lor, alegerile, recomandarea cu motivul, alegerea de la închidere, ședința
+        // în care s-a hotărât și cine se ocupă (doar la cele deschise)
+        vorbe: o.vorbe.map((v) => ({ om: `om:${v.om}`, nume: numeOm.get(`om:${v.om}`) || v.om, text: v.text })), alegeri: o.alegeri, recomandare: o.recomandare, motiv: o.motiv, alegere: o.alegere,
+        sedinta: o.sedinta, seOcupa: o.stare === 'inchisa' ? [] : seOcupaDe(o.despre),
+      },
     }, o.stare === 'inchisa' ? o.inchisaLa : undefined);
   }
 
@@ -529,8 +543,63 @@ function instantaneu(loc, optiuni = {}) {
     instalare: org.campuri.fel === 'personal' ? instalarea(loc) : null,
     // 1.11: operațiile pregătite ale conectorilor omului, care așteaptă acordul lui; doar în locul personal
     operatiiPregatite: org.campuri.fel === 'personal' ? require('./operatii-pregatite').listaSincron(loc) : null,
+    // 1.13 (memoria organizației §12): rezumatul memoriei organizației, într-o organizație; în locul personal, null
+    memorieOrganizatie: org.campuri.fel === 'personal' ? null : memoriaOrg(loc, acum, erori),
+    // 1.13 (§1, principiul 8; §3, §6): câte rânduri are omul de la calculator de închis cu un cuvânt și de aflat, aici;
+    // în locul personal, câte lucruri țin de organizațiile lui, nehotărâte
+    dimineata: dimineataPeScurt(loc, eu, acum),
     erori,
   };
+}
+
+// 1.13: rezumatul memoriei organizației; o memorie care nu se poate citi nu oprește instantaneul, se spune la erori.
+function memoriaOrg(loc, acum, erori) {
+  try { return require('./memoria-organizatiei').rezumat(loc, { acum }); } catch (e) { erori.push({ cale: 'memorie', mesaj: `memoria organizației nu se poate citi (${e.message})` }); return null; }
+}
+
+// 1.13: rândurile de dimineață ale omului de la calculator, numărate (cele de azi rând cu rând, cele din zilele trecute
+// într-un rând adunat). Într-o organizație, doar ale ei; în locul personal, doar „Țin de”. Un om care nu e membru: null.
+const DE_AFLAT = ['observatie-inchisa', 'de-anuntat'];
+function dimineataPeScurt(loc, eu, acum) {
+  const zi = require('./structura').ziLocala(acum);
+  try {
+    if (felulLocului(loc) === 'personal') return { deInchis: null, deAflat: null, adunate: null, tinDe: require('./tin-de').lista(loc, { deLa: zi }).nehotarate };
+    const m = membrii(loc).find((x) => x.id === eu.id);
+    if (!m) return null;
+    const r = require('./dimineata').randuriOrganizatie(loc, { id: m.id, nume: m.nume }, { zi });
+    const nou = (x) => String(x.din || '') >= zi;
+    return { deInchis: r.filter((x) => nou(x) && !DE_AFLAT.includes(x.fel)).length, deAflat: r.filter((x) => nou(x) && DE_AFLAT.includes(x.fel)).length, adunate: r.filter((x) => !nou(x)).length, tinDe: null };
+  } catch { return null; }
+}
+
+// 1.13: rândurile de dimineață, la cerere (`GET /server/dimineata`), în forma lui `consolidare.js dimineata --json`, fără
+// comenzile de chat. Într-o organizație, doar rândurile ei, fără „Țin de”; în locul personal, „Țin de” și rândurile din
+// organizațiile omului de pe calculator.
+function dimineataOmului(loc, { om, acum = new Date() } = {}) {
+  const D = require('./dimineata');
+  const zi = require('./structura').ziLocala(acum);
+  const fara = (r) => { const { comenzi: _c, ...x } = r; return x; };
+  let d;
+  try { d = D.dimineata(loc, { om, zi }); } catch (e) {
+    if (e.cod !== 'validare') throw e;
+    return { contract: VERSIUNE, om: { id: String(om || ''), nume: String(om || '') }, zi, deInchis: [], deAflat: [], adunate: [], tinDe: null, n: { deInchis: 0, deAflat: 0, adunate: 0, tinDe: 0 } };
+  }
+  const personal = felulLocului(loc) === 'personal';
+  const aici = path.basename(path.resolve(loc));
+  const alAici = (x) => personal || x.organizatie === aici;
+  const deInchis = d.deInchis.filter(alAici).map((g) => ({ ...g, randuri: g.randuri.map(fara) }));
+  const deAflat = d.deAflat.filter(alAici).map(fara);
+  const adunate = d.adunate.filter(alAici).map((a) => ({ ...a, randuri: a.randuri.map(fara) }));
+  const tinDe = personal ? d.tinDe : null;
+  return {
+    contract: VERSIUNE, om: d.om, zi: d.zi, deInchis, deAflat, adunate, tinDe,
+    n: { deInchis: deInchis.reduce((s, g) => s + g.randuri.length, 0), deAflat: deAflat.length, adunate: adunate.reduce((s, a) => s + a.n, 0), tinDe: tinDe ? tinDe.nehotarate : 0 },
+  };
+}
+
+// 1.13: memoria întreagă a organizației, la cerere (`GET /server/memoria-organizatiei`). Doar citire.
+function memoriaOrganizatiei(loc, { acum = new Date() } = {}) {
+  return { contract: VERSIUNE, ...require('./memoria-organizatiei').memoria(loc, { acum }) };
 }
 
 // 1.11: o operație pregătită se execută sau se anulează doar în locul personal și doar de omul de la calculator: contează
@@ -645,7 +714,36 @@ const FACE = {
   // 1.11: fără element; operația e a conectorului, care o execută o singură dată, fără model
   'operatie.executa': (loc, i, A) => ({ element: null, operatie: operatiaOmului(loc, A).sincron(loc, 'executa', i) }),
   'operatie.anuleaza': (loc, i, A) => ({ element: null, operatie: operatiaOmului(loc, A).sincron(loc, 'anuleaza', i) }),
+  // 1.13 (memoria organizației §4, §9): o observație cu alegeri (două vorbe diferite) se închide cu una din ele, ca
+  // `jurnal.js inchide <id> '{"alegere": …}'`; somnul o aplică noaptea
+  'observatie.alege': (loc, i, A) => ({ element: k('observatie', jurnal.inchide(loc, i.id, { alegere: i.alegere, versiune: i.versiune }, A).id) }),
+  // 1.13 (§6, §7, §9): un rând de dimineață se închide cu un cuvânt, ca `consolidare.js raspunde <cheie> "<alegere>"`,
+  // în organizația lui, cu scrierea comisă și trimisă pe drumul programului
+  'dimineata.raspunde': (loc, i, A) => ({ element: null, raspuns: require('./dimineata').raspunde(loc, i.cheie, i.alegere, { om: omulScrierii(A) }) }),
+  // 1.13 (§3): „Țin de <organizație>”, doar în locul personal, doar de omul lui, ca `consolidare.js du|inchide`
+  'tinde.du': (loc, i, A) => ({ element: null, tinDe: tinDe(loc, A).du(loc, alegereaTinDe(i)) }),
+  'tinde.inchide': (loc, i, A) => ({ element: null, tinDe: tinDe(loc, A).inchide(loc, alegereaTinDe(i)) }),
 };
+
+// 1.13: omul în numele căruia se închide un rând de dimineață: omul care scrie sau omul asistentului lui. Un agent al
+// unui rol nu închide rândurile cuiva.
+function omulScrierii(A) {
+  const m = /^(?:om|asistent):([a-z0-9][a-z0-9-]{0,63})$/.exec(String(A.de || ''));
+  if (!m) throw eroare('interzis', 'Un rând de dimineață îl închide omul lui (sau asistentul lui, la vorba lui), nu un agent al unui rol.', 'de');
+  return m[1];
+}
+// 1.13: „Țin de” e al omului: doar în locul lui personal și doar de el (ca operațiile pregătite, 1.11).
+function tinDe(loc, A) {
+  if (dateLoc(loc).fel !== 'personal') throw eroare('interzis', '„Țin de” stă în locul personal al omului: se alege de acolo.', 'operatie');
+  const om = omulDeAici(loc).om;
+  if (A.de !== `om:${om}` && A.de !== `asistent:${om}`) throw eroare('interzis', 'Ce ține de o organizație duce sau închide doar omul locului personal.', 'de');
+  return require('./tin-de');
+}
+function alegereaTinDe(i) {
+  const nume = [].concat(i.nume == null ? [] : i.nume).map(String).filter(Boolean);
+  if (!nume.length && i.toate !== true) throw eroare('validare', 'Spune ce: „nume” (unul sau o listă de n-…) sau „toate”: true.', 'nume');
+  return { nume, toate: i.toate === true, organizatie: i.organizatie || null, din: i.din || null };
+}
 
 // Tipurile care au operații de scriere. Restul e modelul, pe care îl schimbă oamenii, din chat.
 const SCRISE = [...new Set(Object.keys(forma.OPERATII).map((n) => n.split('.')[0]))];
@@ -771,4 +869,4 @@ function cine(loc, json = {}) {
   return { A: { ...A, client: sir(client) || (process.env.CLAUDECODE ? 'claude' : 'chat'), sesiune: sir(sesiune), rol: sir(rol) }, intrare };
 }
 
-module.exports = { VERSIUNE, ZILE_INCHISE, instantaneu, executa, operatii, cine, eroarea, activitateaMea, eAdmin, construieste, omul, omulInstantaneului, membrii, propunerile, procesLa, memoriaRolului };
+module.exports = { VERSIUNE, ZILE_INCHISE, instantaneu, executa, operatii, cine, eroarea, activitateaMea, eAdmin, construieste, omul, omulInstantaneului, membrii, propunerile, procesLa, memoriaRolului, memoriaOrganizatiei, dimineataOmului, dimineataPeScurt };

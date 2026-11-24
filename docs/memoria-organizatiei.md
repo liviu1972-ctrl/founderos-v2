@@ -61,8 +61,8 @@ Ce a devenit fiecare nivel din v1:
 Regulile graniței:
 
 - **Locul discuției hotărăște.** Ce s-a spus într-o discuție a organizației e al organizației (hotărârea lui Liviu, §9 din specificație). Cine vrea ca un lucru să rămână personal îl discută în locul lui personal.
-- **Ce ține de om îl culege somnul omului.** Preferințele și faptele despre un om, spuse de el într-o discuție a organizației, merg în locul lui personal și pleacă odată cu el (metodologia §17). Le culege somnul lui, pe calculatorul lui, din discuțiile lui. Somnul organizației nu scrie despre oameni mai mult decât numele și rolul.
-- **Din personal în organizație se trece doar cu vorba omului.** Un fapt despre organizație aflat într-o discuție personală rămâne personal. Mesajul de dimineață îl arată sub „Țin de <organizație>”, iar asistentul spune limpede că omul are de ales, la fiecare sau la toate deodată: „du-l în <organizație>” sau „închide”. La „du-l”, asistentul duce acolo textul notei, nu conversația. La „închide”, lucrul rămâne personal și nu mai e arătat. Ce n-a primit răspuns nu se repetă rând cu rând: rămâne un singur rând adunat, „N lucruri țin de <organizație>, nehotărâte”. Niciun produs cercetat nu trece singur ceva de la un om în memoria comună.
+- **Ce ține de om îl culege somnul omului.** Preferințele și faptele despre un om, spuse de el într-o discuție a organizației, merg în locul lui personal și pleacă odată cu el (metodologia §17). Le culege somnul lui, pe calculatorul lui, din discuțiile lui. Somnul organizației nu scrie despre oameni mai mult decât numele și rolul. Semnul somnului omului pe discuțiile lui dintr-o organizație stă în locul personal, `memorie/somn/organizatii/<org>.json`.
+- **Din personal în organizație se trece doar cu vorba omului.** Un fapt despre organizație aflat într-o discuție personală rămâne personal. Mesajul de dimineață îl arată sub „Țin de <organizație>”, iar asistentul spune limpede că omul are de ales, la fiecare sau la toate deodată: „du-l în <organizație>” sau „închide”. La „du-l”, asistentul duce acolo textul notei, nu conversația. La „închide”, lucrul rămâne personal și nu mai e arătat. Ce n-a primit răspuns nu se repetă rând cu rând: rămâne un singur rând adunat, „N lucruri țin de <organizație>, nehotărâte”. Niciun produs cercetat nu trece singur ceva de la un om în memoria comună. Lista e `memorie/tin-de.md`, în locul personal. La „du-l”, textul notei ajunge în `cunoastere/notele-zilei.md` al organizației, cu sursa „<Nume>, adus din locul personal, …”, iar somnul organizației îi păstrează proveniența.
 - **Agenții rolurilor nu citesc locul personal al nimănui.** Primesc doar titlurile preferințelor omului cu care lucrează, ca până acum.
 - **Scurgerile se opresc prin despărțire, nu prin filtru.** De aceea locul personal și locul organizației rămân depozite separate.
 
@@ -75,9 +75,10 @@ Regulile graniței:
   - Altfel, rămân amândouă și somnul scrie o observație pentru responsabilul cel mai apropiat (regula din metodologie), făcută ca să se închidă repede: cele două vorbe, cu oamenii lor; recomandarea agentului, cu motivul într-un rând; alegeri simple, „rămâne a Lucianei”, „rămâne a Andreei”, „amândouă, fiecare la cazul ei”. Responsabilul o închide cu un cuvânt, din mesajul de dimineață sau în ședință.
   - Recomandarea se sprijină doar pe ce e în memorie (note, hotărâri, regulament): somnul nu are unelte și nu numără comenzi sau cazuri. Unde memoria nu spune nimic, observația vine fără recomandare.
   - Contrazicerile despre același subiect sau cu același responsabil se adună într-o singură observație; una nouă pe un subiect deja deschis se adaugă la cea deschisă.
+  - Modelul semnalează o contrazicere punând la `inlocuieste` nota altui om, iar împăcarea în `impacare`; recomandarea se primește doar cu `sprijin`: numele unei note, id-ul unei hotărâri sau `reguli.md`. Cel care a pierdut în fața responsabilului e scris în nota somnului ca „de anunțat”.
 - **O regulă o poate spune doar cine răspunde de ea**: responsabilul organizației pentru regulament, responsabilul procesului pentru standard. Ce spune altcineva despre un proces e o observație.
 - **Meseria unui rol o poate îndrepta oricine lucrează cu agentul**: caietul sfătuiește, nu obligă, iar nota își arată omul. La o contrazicere despre meserie, răspunde titularul rolului: rămâne vorba lui; fără titular, responsabilul organizației.
-- **Cine e responsabilul** se află cu regula din metodologie, „cel mai apropiat responsabil”, cu urcare până la responsabilul organizației (`responsabil` din `loc.yaml`); unde nu e scris, e administratorul agenților. Într-o organizație cu un singur om, el răspunde de toate: regula se scrie pe loc, ca în locul personal, și nu apare nicio observație de contrazicere.
+- **Cine e responsabilul** se află cu regula din metodologie, „cel mai apropiat responsabil”, cu urcare până la responsabilul organizației (`responsabil` din `loc.yaml`); unde nu e scris, e administratorul agenților. Într-o organizație cu un singur om, el răspunde de toate: regula se scrie pe loc, ca în locul personal, și nu apare nicio observație de contrazicere. Într-o organizație cu mai mulți oameni, pornirea sesiunii spune într-un rând cine răspunde de regulament. O regulă ajunsă totuși în regulament sau într-un standard la vorba altcuiva o vede somnul, din commit, și scrie o observație pentru responsabil, fără să atingă fișierul (raportul 93).
 - **Întărirea numără discuții și oameni diferiți**, nu repetări.
 - **Fișierele care s-ar călca nu se mai scriu de mână de doi oameni**: starea o face programul; taskurile, proiectele și observațiile se unesc singure, câmp cu câmp (există); notele zilei se unesc pe rânduri; o hotărâre are fișierul ei.
 - **Schimbarea titularului nu schimbă rolul**: agentul, mandatul și caietul rămân (metodologia §17).
@@ -95,7 +96,7 @@ E același program și același proces ca la agenți (`consolidare`), cu acelea�
 
 La sfârșit, programul reface starea (§10). Somnul organizației nu scrie în regulament, în standarde, în fișe și în model, și nu scrie nimic despre oameni: preferințele le culege somnul fiecărui om (§3).
 
-- **E somnul locului, nu al unui rol**: merge și într-o organizație fără niciun agent. Discuțiile fără agent intră într-un lot al organizației.
+- **E somnul locului, nu al unui rol**: merge și într-o organizație fără niciun agent. Discuțiile fără agent intră într-un lot al organizației. Activitatea `prin: somn` merge și fără rol; într-o organizație fără agent, programul o pune fără `rol:`.
 - **Rulează pe un singur calculator**, al administratorului agenților, iar ceilalți primesc rezultatul prin sincronizare. Înainte să hotărască dacă are ceva de făcut, aduce depozitul, ca să vadă discuțiile colegilor.
 - **Nu scoate ce e deja scris**: regulamentul, paginile de cunoaștere, `organizatia.md` al rolurilor. `organizatia.md` rămâne ce a aflat rolul la onboardingul lui; faptele noi despre organizație merg în cunoașterea locului.
 - **Închiderea unei contraziceri** (§4) o aplică somnul în noaptea următoare: ține vorba aleasă, o trece pe cealaltă în istoric.
@@ -113,6 +114,8 @@ O dată pe săptămână, somnul face și o verificare. Raportează, nu rescrie:
 
 - regulamentul trecut de o pagină.
 
+Verificarea o pornește somnul, după loturi, o dată pe săptămână, cu semnul `memorie/somn/verificare.json`, care ține constatările săptămânii; fără nimic de verificat, nu pornește. Ce cere schimbarea regulamentului devine observația „verificarea memoriei: regulamentul”. Rândurile: `consolidare.js dimineata`; închiderea: `consolidare.js raspunde <cheia> "<cuvântul>"`; „am văzut” se ține în `memorie/dimineata/<om>.json` al organizației.
+
 Fiecare constatare ajunge la responsabilul cel mai apropiat, ca rând în mesajul lui de dimineață; ce cere o schimbare a modelului devine observație. Nu se face o listă separată de „probleme ale memoriei”. Cine nu are procesul dimineții vede rândurile lui la prima sesiune a zilei în organizație, la „ale tale” (§10). Un rând din dimineață se închide cu vorba omului: asistentul rulează închiderea în locul organizației.
 
 ## 7. Cunoașterea locului
@@ -122,21 +125,21 @@ Fiecare constatare ajunge la responsabilul cel mai apropiat, ca rând în mesaju
 - **Paginile le scrie doar programul**: somnul, noaptea, și închiderea unui rând cu vorba proprietarului („E tot așa” scrie în antet `verificat_la` și `verificat_de`). Ziua, agentul scrie faptul în notele zilei ale locului, `cunoastere/notele-zilei.md` (se unesc pe rânduri între oameni), iar somnul îl așază pe pagina subiectului. Așa o pagină nu are niciodată două variante de împăcat.
 - **O pagină nouă** primește ca proprietar rolul din discuția în care s-a aflat faptul, altfel responsabilul organizației, și verificare o dată pe trimestru.
 - **Verificarea la folosire.** Când un agent folosește un fapt într-un răspuns cu urmări, îi verifică sursa și scrie în notele zilei o notă „verificat în sursă”. Somnul o ia ca întărire și reînnoiește termenul paginii; dacă faptul nu se mai ține, nota e înlocuită sau marcată „de reverificat”. Doar citirea nu reînnoiește nimic.
-- **Proprietarul reînnoiește termenul cu vorba lui.** La rândul „pagina e veche” din dimineața lui, „E tot așa” reînnoiește termenul, ca verificare spusă de om; „Nu mai e așa” deschide discuția.
-- **Un fapt la care se renunță** primește „retras”, cu data, trece în `cunoastere/istoric/<an>.md` și iese din căutarea obișnuită. Tot acolo trec notele înlocuite și cele coborâte de pe o pagină trecută de margine (întâi cele care nu sunt spuse de om). Paginile nu se contopesc.
+- **Proprietarul reînnoiește termenul cu vorba lui.** La rândul „pagina e veche” din dimineața lui, „E tot așa” reînnoiește termenul, ca verificare spusă de om; „Nu mai e așa” deschide discuția. „E tot așa” scrie `verificat_la` și `verificat_de`; „Nu mai e așa” face notele paginii „de reverificat”; la o notă de reverificat, „Nu mai e așa” o retrage. Le scrie programul, la vorba proprietarului; notele noi, doar somnul. În aplicație, la pagina veche: „E tot așa” și „Deschide-o”; „Nu mai e așa”, în chat.
+- **Un fapt la care se renunță** primește „retras”, cu data (pe o pagină, `retras: <data>` în antet; pe o notă, `retras <data>` în coadă, pus de program), trece în `cunoastere/istoric/<an>.md` și iese din căutarea obișnuită. Tot acolo trec notele înlocuite și cele coborâte de pe o pagină trecută de margine (întâi cele care nu sunt spuse de om). Paginile nu se contopesc.
 - **Cuprinsul** îl face programul.
 
 ## 8. Hotărârile
 
 - Un fișier pe hotărâre, cu data, cine a hotărât, vorbele lui și ce a schimbat. Nu se rescrie: primește „înlocuită de” sau „retrasă”.
-- Sunt istorie. Regula curentă stă în regulament, în standarde și în fișe.
+- Sunt istorie. Regula curentă stă în regulament, în standarde și în fișe. O hotărâre înlocuită sau retrasă rămâne în căutarea obișnuită, după cele valabile, cu starea ei; doar celelalte lucruri retrase se ascund și se numără.
 - Când o hotărâre schimbă o regulă, sesiunea schimbă regulamentul în același pas, cu omul de față. Dacă n-a făcut-o, verificarea memoriei (§6) o spune.
 - Urma unei ședințe a Jurnalului e tot aici: ce s-a hotărât la fiecare observație.
 
 ## 9. Jurnalul Operațional, ca memorie
 
 - **Lecțiile organizației trăiesc aici**, nu pe un raft al lor: o lecție a organizației e ceva de schimbat.
-- **Orice observație se închide** cu una din cele patru ieșiri din metodologie, iar cine a scris-o află ce s-a făcut cu ea, printr-un rând dimineața. Sistemele de lecții ale altora au murit exact aici: observat, dar neînvățat, și fără răspuns către cel care a semnalat.
+- **Orice observație se închide** cu una din cele patru ieșiri din metodologie, iar cine a scris-o află ce s-a făcut cu ea, printr-un rând dimineața. Cine a scris observația (sau titularul rolului care a scris-o) și cei ale căror vorbe le poartă află dimineața, 30 de zile. Sistemele de lecții ale altora au murit exact aici: observat, dar neînvățat, și fără răspuns către cel care a semnalat.
 - **O observație veche și neînchisă se arată**, la responsabilul ei și la cei de deasupra.
 - Ședința lasă urma ei în hotărâri (§8).
 
@@ -147,18 +150,19 @@ Fiecare constatare ajunge la responsabilul cel mai apropiat, ca rând în mesaju
 - **Programul nu face taskuri din fire.** Un task apare doar ca până acum: când îl cere omul sau când e ceva de făcut, cu om și termen. Un fir deschis al unei discuții („continuăm mâine”) stă în nota ei, la „de unde se continuă”, iar starea îl arată ca un rând cu trimitere la notă. Un fir fără mișcare de 14 zile iese din stare și rămâne în notă.
 - Fișierul e același pentru toți și e trecut între cele făcute de program, care nu se împacă de mână. „Ale tale” le pune pornirea sesiunii, pentru omul de la calculator: întâi ale lui, apoi restul.
 - Așa fișierul nu mai are două variante când lucrează doi oameni și nu mai trece de margine.
+- Starea arată și ultimul somn și rularea căzută; pornirea nu le mai repetă. Un fir e rândul de sub „De unde se continuă” (sau „Ce a rămas”) din nota discuției; mișcarea lui e data notei, din nume sau din `data`. După o unire în care cele două părți aveau stări diferite, sincronizarea o reface și o salvează. Starea scrisă de mână a unui loc vechi trece, la prima refacere, întreagă în `memorie/sesiuni/<zi>-starea-scrisa-de-mana.md`.
 
 ## 11. Ce are sesiunea în față
 
-- **La pornire**, în locul organizației: regulamentul, hărțile, starea și titlurile preferințelor omului. Marginea o ține programul și o păzește un test, și pentru organizație, nu doar pentru locul personal. Un regulament trecut de o pagină se încarcă tăiat, cu o notă care spune că restul e în `reguli.md` (ca în v1); fișierul rămâne întreg, iar responsabilul organizației primește rândul la verificare (§6).
+- **La pornire**, în locul organizației: regulamentul, hărțile, starea și titlurile preferințelor omului. Marginea o ține programul și o păzește un test, și pentru organizație, nu doar pentru locul personal. Un regulament trecut de o pagină (4.500 de caractere) se încarcă tăiat, în `CLAUDE.md`, cu o notă care spune că restul e în `reguli.md` (ca în v1); fișierul rămâne întreg, iar responsabilul organizației primește rândul la verificare (§6).
 - **Marginile pornirii** (hotărârea arhitectului, 24 nov., după măsurătorile din raportul 89): starea are o pagină, 3.000 de caractere, peste tot. În locul personal, pornirea fără stare rămâne sub 10.395 de caractere, deci cu starea cel mult 13.395 (înainte, 10.911, măsurată cu o stare de 516). Într-o organizație, cel mult 16.000, cu regulamentul tăiat la 4.500. După șase luni de lucru inventat: 12.674 în locul personal, 15.781 în organizație.
-- **Nota discuției își numește conversația** (`conversatia:` în antet), ca somnul să știe care discuție nu are notă.
+- **Nota discuției își numește conversația** (`conversatia:` în antet), ca somnul să știe care discuție nu are notă. O pune programul la captare, după unealta cu care sesiunea a scris nota; o notă scrisă în mai multe discuții le numește pe toate.
 - **Când se deschide un rol**: ce spune documentul agenților, plus standardul procesului sau al proiectului, dat de program de fiecare dată când treaba ține de el.
-- **Restul**, prin căutare, care vede și cunoașterea rolurilor, „despre loc” și cuprinsurile bibliotecilor.
+- **Restul**, prin căutare, care vede și cunoașterea rolurilor, „despre loc” și cuprinsurile bibliotecilor (zonele `meserie`, `despre-loc`, `biblioteca`).
 
 ## 12. Cum se vede în aplicație
 
-Un rând „Ce știe organizația”, pe pagina organizației, cu rânduri închise: „Învățat de curând”, „Regulamentul”, „Hotărârile”, „Cunoașterea” (cu proprietarul, termenul și semnul „veche”), „Standardele proceselor”. Jurnalul Operațional are deja pagina lui. Nimic nu se editează din pagină. Se construiește după machetă.
+Un rând „Ce știe organizația”, pe pagina organizației, cu rânduri închise: „Învățat de curând”, „Regulamentul”, „Hotărârile”, „Cunoașterea” (cu proprietarul, termenul și semnul „veche”), „Standardele proceselor”. Jurnalul Operațional are deja pagina lui. Nimic nu se editează din pagină. Construit după macheta m (24 nov.), interfața 2.12.0: pagina organizației, la numele ei, cu „Ce știe organizația” scurt; pagina memoriei, `#/organizatia/memorie`; rândurile de un cuvânt în „Activitatea mea” și sus în Jurnal; „Țin de” în placa asistentului.
 
 ## 13. Pe niveluri
 

@@ -31,7 +31,7 @@ const NICIUNUL = 't-20260101-aaaaaaaa';
 
 // Din 1.1, proiectul, livrabilul și observația se schimbă cu versiunea citită (§13). Povestea și drumurile rele o pun
 // pe cea de acum, ca fiecare să ajungă la ce verifică; conflictul de versiune are testul lui.
-const CU_VERSIUNE = { 'proiect.modifica': 'proiect', 'livrabil.modifica': 'livrabil', 'observatie.analizeaza': 'observatie', 'observatie.inchide': 'observatie', 'strategie.modifica': 'strategie', 'etapa.modifica': 'proiect' };
+const CU_VERSIUNE = { 'proiect.modifica': 'proiect', 'livrabil.modifica': 'livrabil', 'observatie.analizeaza': 'observatie', 'observatie.inchide': 'observatie', 'observatie.alege': 'observatie', 'strategie.modifica': 'strategie', 'etapa.modifica': 'proiect' };
 function cuVersiunea(loc, nume, intrare) {
   const tip = CU_VERSIUNE[nume];
   if (!tip || !intrare || intrare.versiune !== undefined) return intrare;
@@ -149,7 +149,48 @@ function poveste() {
   for (const [nume, intrare] of [['operatie.executa', { conector: 'proba-operatii', id: o1.id, amprenta: o1.amprenta }], ['operatie.anuleaza', { conector: 'proba-operatii', id: o2.id }]]) {
     operatii[nume] = { intrare, raspuns: bine(caLiviu(() => c.executa(op.personal, nume, intrare, LIVIU)), nume) };
   }
-  return { loc, operatii, caz: caz.element, t1, t2: incheiat.urmator, inLivrabil, liber, obs, obs2, cazY, cazZ, op, operatiiPregatite: lista };
+  // 1.13: memoria organizației, pe o rădăcină cu locul personal al lui Liviu și organizația Delta (id-ul ei e numele
+  // folderului: în exemple nu ajunge nicio cale)
+  const d = radacinaDelta();
+  const oa = contrazicere(d.org, 'vorbe diferite despre termene');
+  const ob = contrazicere(d.org, 'vorbe diferite despre oferte');
+  const fa13 = (nume, intrare, unde) => { operatii[nume] = { intrare, raspuns: bine(caLiviu(() => c.executa(unde, nume, intrare, LIVIU)), nume) }; };
+  fa13('observatie.alege', { id: oa.id, versiune: 1, alegere: '2' }, d.org);
+  fa13('dimineata.raspunde', { cheie: `delta:contrazicere:${ob.id}`, alegere: 'amândouă, fiecare la cazul ei' }, d.org);
+  const [n1, n2] = ['Editura Nord plătește la 45 de zile, nu la 30.', 'Brutăria Sud vrea facturile pe adresa din Pipera.'].map((text) => {
+    const nota = note.cuNume({ data: '2026-11-23', sursa: 'discuția „Planul săptămânii”', provenienta: 'spus de om', text });
+    TD.adauga(d.personal, { nota, organizatie: 'delta', aflat: AZI_LOCAL });
+    return nota;
+  });
+  fa13('tinde.du', { nume: n1.nume }, d.personal);
+  fa13('tinde.inchide', { nume: [n2.nume] }, d.personal);
+  return { loc, operatii, caz: caz.element, t1, t2: incheiat.urmator, inLivrabil, liber, obs, obs2, cazY, cazZ, op, operatiiPregatite: lista, delta: d };
+}
+
+// 1.13: locul personal al lui Liviu și organizația Delta, de pe același calculator; Liviu e responsabilul ei.
+const note = require('../nucleu/note');
+const TD = require('../nucleu/tin-de');
+const AZI_LOCAL = require('../nucleu/structura').ziLocala();
+function radacinaDelta() {
+  const r = temp('founderos-contract-delta-');
+  const personal = path.join(r, 'personal');
+  const org = path.join(r, 'organizatii', 'delta');
+  scrie(personal, { 'loc.yaml': 'id: personal\nnume: "Liviu"\nfel: personal\nlimba: ro\n', 'membri.yaml': 'membri:\n  - id: liviu\n    nume: Liviu\n    nivel: admin\n' });
+  scrie(org, {
+    'loc.yaml': 'id: delta\nnume: "Delta"\nfel: organizatie\nlimba: ro\nadmin_agenti: liviu\n',
+    'membri.yaml': 'membri:\n  - id: liviu\n    nume: Liviu\n    nivel: admin\n  - id: luciana\n    nume: Luciana Pop\n    nivel: standard\n  - id: andreea\n    nume: Andreea Stan\n    nivel: standard\n',
+    'reguli.md': '# Regulamentul\n\n- Nicio comandă fără „bun de tipar”.\n',
+  });
+  fs.mkdirSync(path.join(org, 'jurnal-operational'), { recursive: true });
+  return { r, personal, org };
+}
+// Două vorbe diferite, cum le scrie somnul (§4): vorbele, alegerile, recomandarea cu motivul.
+function contrazicere(org, subiect) {
+  return jurnal.adauga(org, {
+    subiect, fel: 'problema', text: 'Luciana Pop și Andreea Stan au spus lucruri diferite. Rămân amândouă până alege responsabilul.',
+    vorbe: [{ om: 'luciana', text: 'la broșuri le spunem 5 zile lucrătoare' }, { om: 'andreea', text: 'la broșuri promitem 7 zile' }],
+    alegeri: ['rămâne ce a spus Luciana', 'rămâne ce a spus Andreea', 'amândouă, fiecare la cazul ei'], recomandare: 'rămâne ce a spus Andreea', motiv: 'legătoria scoate cel mult 1.200 de broșuri pe zi (n-abcd)',
+  }, { de: 'sistem' });
 }
 
 // 1.11: un loc personal cu conectorul de probă instalat; omul de la calculator e Liviu.
@@ -205,7 +246,13 @@ const Mare = (s) => s[0].toUpperCase() + s.slice(1);
 
 test('tipurile din founderos.d.ts și forma din verifica.js numesc aceleași tipuri, chei și valori', () => {
   assert.deepStrictEqual(uniune('VersiuneContract'), [forma.VERSIUNE]);
-  assert.strictEqual(c.VERSIUNE, '1.12');
+  assert.strictEqual(c.VERSIUNE, '1.13');
+  // 1.13: memoria organizației (la cerere) și rândurile de dimineață; felurile rândurilor sunt ale verificării
+  assert.deepStrictEqual(Object.keys(interfata('MemorieOrganizatie')), Object.keys(forma.MEMORIE_ORGANIZATIE));
+  assert.deepStrictEqual(Object.keys(interfata('Dimineata')), Object.keys(forma.DIMINEATA));
+  assert.deepStrictEqual(uniune('CeOrganizatie'), forma.CE_ORGANIZATIE);
+  assert.deepStrictEqual(uniune('FelRandDimineata'), forma.FELURI_RAND);
+  assert.deepStrictEqual(forma.FELURI_RAND.slice(1, -2).sort(), [...require('../nucleu/verificare-memorie').FELURI].sort(), 'felurile constatărilor sunt ale verificării');
   // 1.12: memoria agentului, la rol (rezumatul) și la cerere (memoria întreagă, istoricul)
   assert.deepStrictEqual(Object.keys(interfata('MemorieAgent')), Object.keys(forma.MEMORIE));
   assert.deepStrictEqual(Object.keys(interfata('IstoricMemorieAgent')), Object.keys(forma.ISTORIC_MEMORIE));
@@ -245,6 +292,13 @@ test('tipurile din founderos.d.ts și forma din verifica.js numesc aceleași tip
     notaMemorie: 'NotaMemorie', deUndeNota: 'DeUndeNota', discutiaNota: 'DiscutiaNotei', pasDrum: 'PasDrum', notaVeche: 'NotaVeche', iesitaNota: 'IesitaNota',
     noapte: 'NoapteMemorie', miscareNoapte: 'MiscareNoapte', temaMemorie: 'TemaMemorie', despreMemorie: 'DespreMemorie', faraForma: 'PreferintaFaraForma', randOrganizatie: 'RandOrganizatie',
     carteMemorie: 'CarteMemorie', semnMemorie: 'SemnMemorie', nuNePriveste: 'NuNePriveste', istoricMemorie: 'IstoricMemorie',
+    // 1.13: memoria organizației și rândurile de dimineață
+    memorieOrganizatieRezumat: 'MemorieOrganizatieRezumat', regulamentRezumat: 'RegulamentRezumat', hotarariRezumat: 'HotarariRezumat', hotarareUltima: 'HotarareUltima',
+    cunoastereRezumat: 'CunoastereRezumat', standardeRezumat: 'StandardeRezumat', somnOrganizatie: 'SomnOrganizatie', noapteOrganizatie: 'NoapteOrganizatie',
+    notaOrganizatie: 'NotaOrganizatie', noapteMemorieOrg: 'NoapteMemorieOrganizatie', miscareOrganizatie: 'MiscareOrganizatie', regulament: 'Regulament', hotarare: 'Hotarare',
+    paginaCunoastere: 'PaginaCunoastere', standard: 'StandardProces', vorba: 'Vorba', dimineataRezumat: 'DimineataRezumat', dimineataNumar: 'DimineataNumar',
+    randDimineata: 'RandDimineata', grupDimineata: 'GrupDimineata', adunatDimineata: 'AdunatDimineata', tinDeLista: 'TinDeLista', tinDeOrganizatie: 'TinDeOrganizatie',
+    tinDeLucru: 'TinDeLucru', raspunsDimineata: 'RaspunsDimineata', facutDimineata: 'FacutDimineata', alesTinDe: 'AlesTinDe',
     pasInstalare: 'PasInstalare',
     // 1.9: panoul de onboarding
     afirmatie: 'Afirmatie', pasMinim: 'PasMinim', minim: 'Minim', unealta: 'Unealta', citit: 'Citit', emailuriCitite: 'EmailuriCitite', anCitit: 'AnCitit', calendarCitit: 'CalendarCitit', costCitire: 'CostCitire', whatsappCitit: 'WhatsappCitit',
@@ -264,7 +318,7 @@ test('tipurile din founderos.d.ts și forma din verifica.js numesc aceleași tip
   assert.deepStrictEqual(uniune('FelObservatie'), forma.FELURI_OBSERVATIE);
   assert.deepStrictEqual(uniune('Urmare'), forma.URMARI);
   assert.deepStrictEqual(Object.keys(interfata('Vederi')), Object.keys(forma.VEDERI));
-  assert.deepStrictEqual(Object.keys(interfata('Instantaneu')), ['contract', 'la', 'loc', 'om', 'elemente', 'actori', 'vederi', 'rulari', 'schimbari', 'instalare', 'operatiiPregatite', 'erori']);
+  assert.deepStrictEqual(Object.keys(interfata('Instantaneu')), ['contract', 'la', 'loc', 'om', 'elemente', 'actori', 'vederi', 'rulari', 'schimbari', 'instalare', 'operatiiPregatite', 'memorieOrganizatie', 'dimineata', 'erori']);
   // 1.8: nivelul locului și verificarea instalării
   assert.deepStrictEqual(Object.keys(interfata('NivelLoc')), Object.keys(forma.NIVEL));
   assert.deepStrictEqual(Object.keys(interfata('Instalare')), Object.keys(forma.INSTALARE));
@@ -842,6 +896,12 @@ test('pe drumul rău, fiecare operație dă Eroare cu codul potrivit și nu schi
     // 1.11: operațiile pregătite sunt ale omului, în locul lui personal
     ['operatie.executa', { conector: 'whatsapp', id: 'wa-aaaaaaaa', amprenta: '1234abcd' }, 'interzis', 'operatie'],
     ['operatie.anuleaza', { conector: 'whatsapp' }, 'validare', 'id'],
+    // 1.13: o observație fără alegeri nu se închide cu o alegere; un rând de dimineață care nu e; „Țin de” e al locului personal
+    ['observatie.alege', { id: obs2.id, alegere: '1' }, 'validare', undefined],
+    ['observatie.alege', { id: obs2.id, versiune: V }, 'validare', 'alegere'],
+    ['dimineata.raspunde', { cheie: 'yobi:contrazicere:nu-e', alegere: 'am văzut' }, 'inexistent', undefined],
+    ['tinde.du', { nume: 'n-abcd' }, 'interzis', 'operatie'],
+    ['tinde.inchide', {}, 'interzis', 'operatie'],
   ];
   assert.deepStrictEqual([...new Set(RELE.map((x) => x[0]))].sort(), Object.keys(forma.OPERATII).sort(), 'fiecare operație are un drum rău');
   for (const [nume, intrare, cod, camp] of RELE) {
@@ -955,10 +1015,22 @@ function afisareExemplu() {
   return A.stare(dir);
 }
 
-test('contract/exemple.json e ținut la zi: are forma din contract și acoperă toate tipurile, operațiile și codurile de eroare', () => {
+// 1.13: memoria Tipografiei Delta (inventată), făcută prin somn cu modelul fals, și dimineața lui Sergiu, cu două vorbe
+// diferite de închis; fără căi: Delta stă în `organizatii/delta`.
+async function exemple113() {
+  const X = require('./memoria-organizatiei-exemplu');
+  const r = X.radacina(temp('founderos-contract-mo-'));
+  await X.memoria(r);
+  return { memorieOrganizatie: c.memoriaOrganizatiei(r.org), dimineata: c.dimineataOmului(r.org, { om: 'sergiu' }) };
+}
+
+test('contract/exemple.json e ținut la zi: are forma din contract și acoperă toate tipurile, operațiile și codurile de eroare', async () => {
   if (process.env.FOUNDEROS_SCRIE_EXEMPLE) {
     const p = poveste();
-    const exemple = { contract: c.VERSIUNE, instantaneu: instantaneu(p.loc), operatii: Object.fromEntries(Object.keys(forma.OPERATII).map((n) => [n, p.operatii[n]])), erori: erorile(p), ...exemple16(), panou: panouExemplu(), afisare: afisareExemplu(), operatiiPregatite: p.operatiiPregatite };
+    const vechi = JSON.parse(fs.readFileSync(EXEMPLE, 'utf8'));
+    const exemple = { contract: c.VERSIUNE, instantaneu: instantaneu(p.loc), operatii: Object.fromEntries(Object.keys(forma.OPERATII).map((n) => [n, p.operatii[n]])), erori: erorile(p), ...exemple16(), panou: panouExemplu(), afisare: afisareExemplu(), operatiiPregatite: p.operatiiPregatite,
+      // 1.12: memoria agentului, păstrată din exemplele de dinainte (făcută de memoria-exemplu.js), la versiunea de acum
+      memorie: { ...vechi.memorie, contract: c.VERSIUNE }, istoricMemorie: { ...vechi.istoricMemorie, contract: c.VERSIUNE }, ...(await exemple113()) };
     fs.writeFileSync(EXEMPLE, `${JSON.stringify(exemple, null, 2)}\n`);
   }
   const exemple = JSON.parse(fs.readFileSync(EXEMPLE, 'utf8'));
@@ -993,7 +1065,7 @@ test('comanda contract.js: instantaneu, operatii, operatie, versiune; JSON la ie
     const r = spawnSync(process.execPath, [path.join(RADACINA, 'contract.js'), ...argumente, '--loc', loc], { encoding: 'utf8', env: { ...process.env, FOUNDEROS_OM: 'Liviu', CLAUDECODE: '' } });
     return { cod: r.status, text: r.stdout, json: (() => { try { return JSON.parse(r.stdout); } catch { return null; } })() };
   };
-  assert.deepStrictEqual(ruleaza('versiune'), { cod: 0, text: '{\n  "contract": "1.12"\n}\n', json: { contract: '1.12' } });
+  assert.deepStrictEqual(ruleaza('versiune'), { cod: 0, text: '{\n  "contract": "1.13"\n}\n', json: { contract: '1.13' } });
   const lista = ruleaza('operatii');
   assert.deepStrictEqual([lista.cod, lista.json.map((o) => o.nume)], [0, Object.keys(forma.OPERATII)]);
   assert.deepStrictEqual(lista.json.find((o) => o.nume === 'task.bifeaza'), { nume: 'task.bifeaza', descriere: forma.OPERATII['task.bifeaza'].descriere, cere: ['id', 'versiune', 'pas'], poate: ['gata'] });
@@ -1025,7 +1097,7 @@ test('comanda contract.js: instantaneu, operatii, operatie, versiune; JSON la ie
   const s = ruleaza('instantaneu');
   assert.strictEqual(s.cod, 0);
   assert.deepStrictEqual(forma.verificaInstantaneu(s.json), []);
-  assert.deepStrictEqual([s.json.contract, s.json.om, s.json.vederi.taskurileMele], ['1.12', { id: 'liviu', nume: 'Liviu', primaPagina: 'cerere', vedereProces: 'lista', agentPersonal: null, aplicatie: 'founderos' }, [creat.json.element.cheie]]);
+  assert.deepStrictEqual([s.json.contract, s.json.om, s.json.vederi.taskurileMele], ['1.13', { id: 'liviu', nume: 'Liviu', primaPagina: 'cerere', vedereProces: 'lista', agentPersonal: null, aplicatie: 'founderos' }, [creat.json.element.cheie]]);
   // --inchise și --tot
   const T = creat.json.element;
   assert.strictEqual(ruleaza('operatie', 'task.incheie', JSON.stringify({ id: T.id, versiune: 3, rezultat: 'reusita' })).cod, 0);
@@ -1035,7 +1107,7 @@ test('comanda contract.js: instantaneu, operatii, operatie, versiune; JSON la ie
   // ajutorul, în română; o comandă necunoscută iese cu 1
   const ajutor = ruleaza('ajutor');
   assert.strictEqual(ajutor.cod, 0);
-  assert.match(ajutor.text, /Contractul founderOS pentru interfețe \(versiunea 1\.12\)/);
+  assert.match(ajutor.text, /Contractul founderOS pentru interfețe \(versiunea 1\.13\)/);
   for (const cuvant of ['instantaneu', 'operatii', 'operatie <nume>', 'versiune', '--inchise <zile>', '--tot']) assert.ok(ajutor.text.includes(cuvant), cuvant);
   assert.strictEqual(ruleaza('altceva').cod, 1);
 });
@@ -1122,8 +1194,9 @@ test('1.2: rulările agenților, fișierele cazului, textul fișei rolului, locu
   assert.strictEqual(forma.compatibil('1.9'), true, '1.9 (panoul de onboarding): o interfață 1.9 merge pe 1.10');
   assert.strictEqual(forma.compatibil('1.10'), true, '1.10 (afișarea): o interfață 1.10 merge pe 1.11; 10 > 9, nu „1.1”');
   assert.strictEqual(forma.compatibil('1.11'), true, '1.11 (operațiile pregătite): o interfață 1.11 merge pe 1.12');
-  assert.strictEqual(forma.compatibil('1.12'), true, '1.12 (memoria agentului) e a programului');
-  assert.strictEqual(forma.compatibil('1.13'), false, 'o interfață mai nouă decât programul se oprește');
+  assert.strictEqual(forma.compatibil('1.12'), true, '1.12 (memoria agentului): o interfață 1.12 merge pe 1.13');
+  assert.strictEqual(forma.compatibil('1.13'), true, '1.13 (memoria organizației) e a programului');
+  assert.strictEqual(forma.compatibil('1.14'), false, 'o interfață mai nouă decât programul se oprește');
   assert.strictEqual(forma.compatibil('2.0'), false);
 });
 

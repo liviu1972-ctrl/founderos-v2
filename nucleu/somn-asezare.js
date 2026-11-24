@@ -40,6 +40,8 @@ function tranzactie(loc, { agenti = [], personal = null, azi, organizatie = fals
   const intregi = [...new Set([
     ...agenti.flatMap((a) => [cale.caiet(a), cale.dirCaiet(a), `${cale.biblioteca(a)}/semne.md`]).map((r) => path.join(loc, r)),
     path.join(loc, cale.stare()), path.join(loc, cale.semnSomn()), path.join(loc, cale.notaSomnului(azi)), path.join(loc, cale.jurnal()),
+    // notele zilei ale locului (și în locul personal, raportul 93)
+    path.join(loc, cale.cunoastere(), 'notele-zilei.md'),
     ...(organizatie ? [cale.cunoastere(), cale.decizii()].map((r) => path.join(loc, r)) : []),
     // în locul personal: lista „Țin de” și semnele pe conversațiile omului din organizațiile lui
     ...(personal ? [path.join(personal, cale.profil()), path.join(personal, cale.tinDe()), path.join(personal, path.dirname(cale.semnSomnOrganizatiei('x')))] : []),

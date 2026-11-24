@@ -496,6 +496,8 @@ function gaseste(loc, id) {
 
 // Textul dat rolului. `x` e procesul (titlu, id, fel, deLa, subiect, casuta), `a` activitatea, `l` lacătul rulării.
 function textRulare(x, a, l, program, loc = null) {
+  // somnul îl face programul, fără agent, fără caz și fără task (raportul 93): textul e doar pentru cine citește lacătul
+  if (a.prin === 'somn') return `Procesul „${x.titlu}” (${x.id}): somnul îl face programul (\`ceas.js agent\`), cu modelul chemat ca funcție, fără unelte. Nu are caz și nu are task; rămâne doar rândul din \`memorie/rulari/\`.`;
   // asistentul personal îi poate scrie omului (22 nov., §11): când și cum, după canalele omului (emailul îl trimite el)
   let catreOm = [];
   if (loc && a.rol === 'personal-asistent' && dateLoc(loc).fel === 'personal') {
@@ -536,6 +538,7 @@ function incepe(loc, id, { acum = new Date(), program, oricum = false, proba = f
   let l;
   let x;
   let a;
+  let s;
   if (task) {
     const T = taskuri.gaseste(loc, task);
     if (!T.caz || !T.activitate) throw eroare(`taskul ${task} nu e al unei activități dintr-un caz`);
@@ -567,9 +570,17 @@ function incepe(loc, id, { acum = new Date(), program, oricum = false, proba = f
     if (model.pregatit(loc, r.rol)) throw eroare(NEPORNIT(r.rol));
     if (TRIMITE_DIN_AFARA(r.activitate)) throw eroare(TRIMITE_DIN_AFARA(r.activitate));
     if (!seCalculeaza(r)) throw eroare(`procesul „${id}” are probleme în model: declanșatorul nu se citește sau prima activitate nu e autonomă (ceas.js verifica)`);
-    const s = stareaOricarui(r, lista, calendar(loc, { acum, pol }), acum);
+    s = stareaOricarui(r, lista, calendar(loc, { acum, pol }), acum);
     if (s.asteaptaAzi >= pol.reincercari_pe_zi && !oricum) throw eroare(`procesul „${id}” a fost oprit azi de ${s.asteaptaAzi} ori de limita abonamentului; ceasul îl reia mâine`);
     if (!s.restant && !oricum) throw eroare(`procesul „${id}” nu e scadent (următorul loc: ${s.urmatorul ? s.urmatorul.la.toISOString() : 'necunoscut'}); --oricum pentru o rulare în afara locului`);
+    // `prin: somn` (raportul 93; memoria organizației §1, principiul 8): întreținerea memoriei nu face caz și task;
+    // rularea lasă doar rândul din `memorie/rulari/`. Cazurile și taskurile somnului de dinainte rămân cum sunt.
+    x = r;
+    a = r.activitate;
+    if (a.prin === 'somn') l = { id, rol: r.rol, inceput: acum.toISOString(), expira, recuperare: s.recuperare, caz: null, activitate: a.id, task: null, caleTask: null };
+  }
+  if (!l) {
+    const r = x;
     // Cazul scadenței are id determinist: `<proces>-<AAAA-LL-ZZ>` la timp, `<proces>-<AAAA-LL-ZZ>t<HH>` la email (în v1,
     // cheia rulării). Aceeași scadență, reluată, găsește același caz și același task, cu pașii bifați (S20).
     // O rulare oprită („asteapta”, „esuata”) se reia pe același caz și același task (§8), și când bătaia următoare cade
@@ -585,8 +596,6 @@ function incepe(loc, id, { acum = new Date(), program, oricum = false, proba = f
       context: `Deschis de ceas, la scadența din ${zi.replace('T', ', ora ')}${s.recuperare ? ' (recuperare: o singură rulare pentru perioada ratată)' : ''}.`,
     }, SISTEM);
     if (!T) throw eroare(`cazul ${C.id} există, dar nu are taskul primei activități (caz.js arata ${C.id})`);
-    x = r;
-    a = r.activitate;
     l = { id, rol: r.rol, inceput: acum.toISOString(), expira, recuperare: s.recuperare, caz: C.id, activitate: a.id, task: T.id, caleTask: taskuri.caleTask(T.id), ...(r.fel === 'email' ? { emailDeLa: s.deLa } : {}) };
   }
   // Lacătul ține și textul rulării, uneltele și modelul ei: `ceas.js agent` le dă rolului exact cum le-a făcut
@@ -623,6 +632,12 @@ function incheie(loc, id, { rezultat, rezumat = '', acum = new Date(), task = nu
   // locul zilei închis, iar ce a rămas (semnul n-a trecut de lotul desfăcut) ia somnul din noaptea următoare.
   const asteapta = laLimita || rezultat === 'asteapta';
   const fin = rezultat === 'reusita' && l.recuperare ? 'recuperata' : asteapta && l.prin === 'somn' ? 'sarita' : laLimita ? 'asteapta' : rezultat;
+  // somnul fără task (raportul 93): doar rândul rulării; două eșecuri la rând pun procesul pe pauză, ca la oricare
+  if (!l.task) {
+    scrieRand(loc, { inceput: l.inceput, id: idRand(l), rezultat: fin, task: null, cost: l.cost, rezumat });
+    fs.rmSync(caleLacat(loc), { force: true });
+    return { id, rezultat: fin, inceput: l.inceput, rol: l.rol, task: null, caz: null, urmator: null, cazInchis: false, pauza: pauzaDupaEsecuri(rezultate(loc, id)) };
+  }
   const T = taskuri.gaseste(loc, l.task);
   // Două eșecuri la rând pun procesul pe pauză (din v1). Pauza nu e mută: taskul trece la titular, cu mențiune,
   // ca la „blocata”; în v1 o arăta Puntea, la „Te așteaptă”. La ștafetă pauza nu se aplică (§8).

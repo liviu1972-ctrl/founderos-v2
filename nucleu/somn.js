@@ -35,6 +35,7 @@ const { slug } = require('./om');
 // Lotul organizației (memoria organizației §5): discuțiile fără agent, cu notele zilei ale locului. În nota somnului
 // secțiunea lui se numește așa.
 const ORGANIZATIA = 'organizatie';
+const ASISTENT_PERSONAL = 'personal-asistent';
 const PAGINA_IMPLICITA = 'diverse';
 
 const CITIT = 'din conținut citit';
@@ -253,6 +254,8 @@ function context(loc, { cheama, personal: _personal, azi, om, numeOm }) {
     contopite: new Set(),
     // notele puse în această rulare
     noi: new Set(),
+    // rolurile în caietul cărora a scris lotul organizației (meseria din notele zilei ale locului)
+    atinsiZilei: new Set(),
   };
   for (const m of toate) {
     if (m.discutia && ['adaugă', 'întărește', 'aceeași', 'înlocuiește'].includes(m.miscare)) {
@@ -409,6 +412,24 @@ function cineFace(ctx, cine) {
   return null;
 }
 
+// Ce numește modelul la „aceeasi_cu” pentru o notă a zilei care e deja scrisă: `reguli.md` (cu ceva în el) sau id-ul
+// unei hotărâri valabile.
+function dejaScris(ctx, aceeasi) {
+  const s = String(aceeasi || '').trim();
+  if (!s) return false;
+  if (s === cale.reguli()) return fs.existsSync(path.join(ctx.loc, cale.reguli()));
+  const id = s.replace(/\.md$/, '');
+  return H.ID_HOTARARE.test(id) && H.valabile(ctx.loc).some((h) => h.id === id);
+}
+
+// Rolul unei note a zilei a locului care e meserie: cel numit de model (`rol:<id>`), altfel al discuției ei; doar unul
+// care are agent în loc.
+function rolulNotei(ctx, despre, conv) {
+  const e = (id) => (id && ctx.roluri.some((r) => r.id === id) ? id : null);
+  const m = /^rol:(.+)$/.exec(String(despre || ''));
+  return e(m && m[1]) || e(conv && conv.antet && conv.antet.responsabil_id) || e(conv && conv.antet && conv.antet.agent) || null;
+}
+
 function aseazaCandidat(ctx, agent, c, z, j) {
   const conv = ctx.conversatia(c.conversatia);
   const convRel = conv ? conv.cale : null;
@@ -419,17 +440,24 @@ function aseazaCandidat(ctx, agent, c, z, j) {
   const adusDe = ctx.organizatie && z && z.nota && TD.eAdus(z.nota.sursa) ? ctx.omulNotei(z.nota) : null;
   const omConv = ctx.omulConv(conv) || adusDe;
   let sursa = c.sursa || (conv ? `${conv.fel === 'om' ? 'discuția' : conv.fel === 'subagent' ? 'munca delegată' : 'rularea'} „${conv.titlu || 'fără titlu'}”${conv.organizatie ? `, în ${conv.organizatie.nume}` : ''}` : 'somnul');
-  // într-o organizație, sursa notei numește omul („spus de Luciana”, memoria organizației §4)
-  if (omConv && !String(sursa).startsWith(`${omConv.nume}, `)) sursa = `${omConv.nume}, ${sursa}`;
   let prov = cheie(c.provenienta);
   let vechi = false;
   if (z && z.nota) { ({ data, sursa, text } = z.nota); prov = cheie(z.nota.provenienta); vechi = ctx.primulSomn; }
   else if (z) { const d = (z.rand.match(DATA) || [])[0]; data = d && note.eData(d) ? d : ctx.azi; sursa = agent ? 'caiet.md vechi' : 'notele zilei ale locului'; }
+  // într-o organizație, sursa notei numește omul („spus de Luciana”, memoria organizației §4), și la o notă a zilei
+  // așezată cu discuția ei: altfel omul se pierde, iar vorba lui o poate înlocui oricine (proba 92)
+  if (omConv && !String(sursa).startsWith(`${omConv.nume}, `)) sursa = `${omConv.nume}, ${sursa}`;
   const scris = note.textScris(text);
   if (!scris) { j.respins(text, 'fără text', convRel); return false; }
   if (scris.length > note.MAX_TEXT) { j.respins(text, `are ${scris.length} de caractere, peste ${note.MAX_TEXT}: o notă e un singur lucru; nu se taie`, convRel); return false; }
   if (areSecret(scris) || (c.randuri || []).some(areSecret)) { j.respins('[text cu un secret, nescris aici]', 'pare să conțină un secret (cheie, cont, parolă)', convRel); return false; }
 
+  // o notă a zilei care spune doar ce e deja în regulament sau într-o hotărâre valabilă (raportul 93): se lasă deoparte,
+  // nu ajunge pe o pagină; nota somnului o spune
+  if (z && ctx.organizatie && dejaScris(ctx, c.aceeasi)) {
+    j.rand(`nota zilei „${note.scurt(scris, 120)}” spune ce e deja ${c.aceeasi === cale.reguli() ? 'în `reguli.md`' : `în hotărârea \`${String(c.aceeasi).replace(/\.md$/, '')}\``}: lăsată deoparte, nescrisă a doua oară`);
+    return true;
+  }
   // conținutul citit dă doar fapte: niciodată preferință, regulă sau îndreptare; nu e vorba omului și nu urcă
   const citit = c.temei === 'citit';
   if (citit && (!DIN_CITIT.includes(c.fel) || c.indreptare)) { j.respins(text, motivCitit(c), convRel); return false; }
@@ -455,8 +483,18 @@ function aseazaCandidat(ctx, agent, c, z, j) {
   const nume0 = note.nume(data, scris);
   // O regulă o spune doar cine răspunde de ea (memoria organizației §4): spusă de altcineva, într-o organizație, e o
   // observație; spusă de responsabil, rămâne cum e (în caietul agentului, pe de rost), iar fără agent e o hotărâre.
-  if (fel === 'regula' && prov === 'om' && ctx.organizatie && omConv) {
-    const despre = require('./responsabil').element(c.despre) || 'organizatie';
+  // În lotul unui agent, o regulă fără element (sau despre rolul lui) e meseria lui: „Meseria unui rol o poate îndrepta
+  // oricine lucrează cu agentul” (§4), deci merge în caiet, ca îndreptare; la o contrazicere răspunde titularul.
+  const despreScris = c.despre ? require('./responsabil').element(c.despre) : null;
+  // un fapt de meserie pus de sesiune în notele zilei ale locului merge în caietul rolului din discuția lui, nu pe o
+  // pagină a locului (raportul 93)
+  if (!agent && z && ctx.organizatie && (fel === 'meserie' || (fel === 'regula' && /^rol:/.test(despreScris || '')))) {
+    const rol = rolulNotei(ctx, despreScris, conv);
+    if (rol) { ctx.atinsiZilei.add(rol); return aseazaCandidat(ctx, rol, { ...c, despre: null }, z, j); }
+  }
+  const meseriaAgentului = Boolean(agent) && (!despreScris || despreScris === `rol:${agent}`);
+  if (fel === 'regula' && prov === 'om' && ctx.organizatie && omConv && !meseriaAgentului) {
+    const despre = despreScris || 'organizatie';
     const raspunde = ctx.singur || require('./responsabil').raspunde(ctx.loc, despre, omConv.id);
     if (!raspunde) return regulaAltuia(ctx, agent, { c, despre, omConv, scris, text, vorbe, nume0, detalii, j });
     if (!agent) fel = 'hotarare';
@@ -500,9 +538,16 @@ function aseazaCandidat(ctx, agent, c, z, j) {
     return true;
   }
   if (fel === 'observatie' && D.areJurnal(ctx.loc)) {
-    let o;
-    try { o = D.adaugaObservatie(ctx.loc, { text: scris, de: agent ? `rol:${agent}` : 'sistem', despre: c.despre, fel: c.felObservatie }); } catch (e) { j.neasezat(text, `observația nu s-a putut scrie: ${e.message}`); return false; }
-    j.miscare(o.noua ? 'adaugă' : 'aceeași', nume0, `în Jurnalul Operațional (${o.id})`, scris, detalii);
+    const J = require('./jurnal');
+    const de = agent ? `rol:${agent}` : 'sistem';
+    const despre = J.DESPRE.test(String(c.despre || '')) ? c.despre : null;
+    // aceeași constatare, scrisă deja (somnul rulat de două ori): nimic nou
+    const existenta = J.lista(ctx.loc).find((o) => o.de === de && note.fara(o.text) === note.fara(scris));
+    if (existenta) { j.miscare('aceeași', nume0, `în Jurnalul Operațional (${existenta.id})`, scris, detalii); return true; }
+    let r;
+    try { r = observatiaSomnului(ctx, { cheie: c.tema || null, text: scris, fel: c.felObservatie || 'oportunitate', despre, aceeasi: c.aceeasi }, { de }, j); } catch (e) { j.neasezat(text, `observația nu s-a putut scrie: ${e.message}`); return false; }
+    if (r.oprita) return true;
+    j.miscare(r.adaugata ? 'aceeași' : 'adaugă', nume0, `în Jurnalul Operațional (${r.observatie.id}${r.adaugata ? ', adăugată la cea deschisă' : ''})`, scris, detalii);
     return true;
   }
   if ((fel === 'preferinta' || fel === 'despre-om') && !ctx.alOmului(conv)) {
@@ -644,7 +689,7 @@ function cantareste(ctx, { c, vechea, omNou, vorbe, scris, despre, subiect, agen
   if (!ctx.organizatie || ctx.singur || !omNou || !omVechi || omVechi.id === omNou.id) return { hot: 'inlocuieste' };
   const R = require('./responsabil');
   if (c.impacare) {
-    j.rand(`vorbele lui ${omVechi.nume} (\`${vechea.nume}\`) și ale lui ${omNou.nume} se împacă: rămân amândouă, fiecare cu cazul ei (${note.scurt(c.impacare, 160)})`);
+    j.rand(`ce au spus ${omVechi.nume} (\`${vechea.nume}\`) și ${omNou.nume} se împacă: rămân amândouă, fiecare cu cazul ei (${note.scurt(c.impacare, 160)})`);
     return { hot: 'amandoua' };
   }
   const el = R.element(despre) || 'organizatie';
@@ -655,8 +700,9 @@ function cantareste(ctx, { c, vechea, omNou, vorbe, scris, despre, subiect, agen
     return { hot: 'inlocuieste' };
   }
   if (rVechi && !rNou) {
-    j.rand(`vorba lui ${omNou.nume} („${note.scurt(scris, 100)}”) nu o înlocuiește pe a lui ${omVechi.nume} (\`${vechea.nume}\`): el răspunde de lucrul acesta`);
-    j.deAnuntat(omNou.id, `${omVechi.nume} răspunde de lucrul acesta și a spus altceva: „${note.scurt(vechea.text, 160)}”. Rămâne vorba lui; a ta nu s-a scris.`);
+    // fără „el”/„lui”: omul poate fi femeie sau bărbat (proba 92: „Rămâne vorba lui”, despre Luciana)
+    j.rand(`ce a spus ${omNou.nume} („${note.scurt(scris, 100)}”) nu înlocuiește ce a spus ${omVechi.nume} (\`${vechea.nume}\`): ${omVechi.nume} răspunde de lucrul acesta`);
+    j.deAnuntat(omNou.id, `${omVechi.nume} răspunde de lucrul acesta și a spus altceva: „${note.scurt(vechea.text, 160)}”. Rămâne ce a spus ${prenume(omVechi.nume)}; a ta nu s-a scris.`);
     return { hot: 'ramane' };
   }
   const dupa = (numeNou) => {
@@ -672,8 +718,11 @@ function cantareste(ctx, { c, vechea, omNou, vorbe, scris, despre, subiect, agen
     const cui = agent ? `, lui ${ctx.rol(agent).nume}` : '';
     const t = `${omVechi.nume} și ${omNou.nume} au spus lucruri diferite despre „${subiect}”${cui}. Notele: \`${vechea.nume}\` (om:${omVechi.id}) · \`${numeNou}\` (om:${omNou.id}). Rămân amândouă până alege responsabilul.`;
     try {
+      // titlul: întrebarea pe limba omului, dată de model („La broșuri: 5 zile sau 7?”; raportul 93); se adună tot pe
+      // subiectul programului
+      const intrebare = c.intrebare && c.intrebare.length <= 100 && !/[\r\n]/.test(c.intrebare) ? c.intrebare : null;
       const r = J.aduna(ctx.loc, {
-        subiect: `vorbe diferite despre ${subiect}`, text: t, fel: 'problema', despre: el === 'organizatie' ? null : el,
+        cheie: `vorbe diferite despre ${subiect}`, subiect: intrebare || `vorbe diferite despre ${subiect}`, text: t, fel: 'problema', despre: el === 'organizatie' ? null : el,
         vorbe: [{ om: omVechi.id, text: vorbeleNotei(ctx, vechea) }, { om: omNou.id, text: vorbe ? faraGhilimele(vorbe) : scris }],
         alegeri, ...(recomandare ? { recomandare, motiv } : {}),
       }, { de: agent ? `rol:${agent}` : 'sistem' });
@@ -683,17 +732,46 @@ function cantareste(ctx, { c, vechea, omNou, vorbe, scris, despre, subiect, agen
   return { hot: 'amandoua', dupa };
 }
 
+// O observație scrisă de somn se adună pe subiect, ca o contrazicere (raportul 93; principiul 8): pe un subiect cu o
+// observație deschisă (numită de model la „aceeasi_cu” sau cu același subiect și element) se adaugă la ea; pe unul
+// închis în ultimele 30 de zile nu se scrie alta, iar nota somnului o spune. `input`: { cheie, subiect?, text, fel,
+// despre, vorbe?, aceeasi? } → { observatie, adaugata } sau { oprita: observația închisă }
+const ZILE_INCHISA_DE_CURAND = 30;
+function observatiaSomnului(ctx, input, A, j) {
+  const J = require('./jurnal');
+  const { aceeasi, ...rest } = input;
+  const acum = new Date(`${ctx.azi}T12:00:00`);
+  const oprita = (o) => {
+    j.rand(`„${note.scurt(input.text, 100)}” nu e o observație nouă: ${o.id}, pe același subiect, s-a închis pe ${ziLocala(new Date(o.inchisaLa))}${o.alegere ? ` cu „${o.alegere}”` : o.urmare ? ` (${o.urmare})` : ''}`);
+    return { oprita: o };
+  };
+  if (aceeasi && J.ID_OBSERVATIE.test(aceeasi)) {
+    let o = null;
+    try { o = J.gaseste(ctx.loc, aceeasi); } catch { o = null; }
+    if (o && o.stare !== 'inchisa') return { observatie: J.adaugaLa(ctx.loc, o.id, { text: rest.text, ...(rest.vorbe ? { vorbe: rest.vorbe } : {}) }, A), adaugata: true };
+    if (o && o.inchisaLa && Date.parse(o.inchisaLa) >= acum.getTime() - ZILE_INCHISA_DE_CURAND * 864e5) return oprita(o);
+  }
+  if (!J.deschisaPe(ctx.loc, rest)) {
+    const inchisa = J.inchisaDeCurandPe(ctx.loc, rest, { zile: ZILE_INCHISA_DE_CURAND, acum });
+    if (inchisa) return oprita(inchisa);
+  }
+  return J.aduna(ctx.loc, rest, A);
+}
+
 // O regulă spusă de cine nu răspunde de ea (§4): o observație despre elementul ei (regulamentul: organizația), pentru
 // responsabilul lui; nimic în caiet sau în hotărâri.
 function regulaAltuia(ctx, agent, { c, despre, omConv, scris, text, vorbe, nume0, detalii, j }) {
   const resp = require('./responsabil').responsabil(ctx.loc, despre);
   if (!D.areJurnal(ctx.loc)) { j.neasezat(text, `regula spusă de ${omConv.nume}, care nu răspunde de ea, iar locul nu are Jurnal Operațional`); return false; }
   const spus = vorbe ? faraGhilimele(vorbe) : scris;
-  const t = `${omConv.nume} a spus o regulă: „${note.scurt(spus, 200)}”. De ${despre === 'organizatie' ? 'regulament' : despre} răspunde ${resp.om || 'responsabilul organizației'}: regula o scrie el, dacă e de scris.`;
+  // responsabilul, cu numele lui din `membri.yaml` (proba 92: „răspunde ilinca: regula o scrie el”)
+  const numeResp = resp.om ? ((ctx.oameni || []).find((x) => x.id === resp.om) || {}).nume || resp.om : 'responsabilul organizației';
+  const t = `${omConv.nume} a spus o regulă: „${note.scurt(spus, 200)}”. De ${despre === 'organizatie' ? 'regulament' : despre} răspunde ${numeResp}: regula se scrie doar cu vorba responsabilului, dacă e de scris.`;
   let o;
   try {
-    o = require('./jurnal').aduna(ctx.loc, { subiect: `regula spusă de ${prenume(omConv.nume)}: ${scris.split(/\s+/).slice(0, 4).join(' ')}`, text: t, fel: 'oportunitate', despre: despre === 'organizatie' ? null : despre, vorbe: [{ om: omConv.id, text: spus }] }, { de: agent ? `rol:${agent}` : 'sistem' });
+    o = observatiaSomnului(ctx, { subiect: `regula spusă de ${prenume(omConv.nume)}: ${scris.split(/\s+/).slice(0, 4).join(' ')}`, text: t, fel: 'oportunitate', despre: despre === 'organizatie' ? null : despre, vorbe: [{ om: omConv.id, text: spus }] }, { de: agent ? `rol:${agent}` : 'sistem' }, j);
   } catch (e) { j.neasezat(text, `observația nu s-a putut scrie: ${e.message}`); return false; }
+  if (o.oprita) return true;
   j.miscare(o.adaugata ? 'aceeași' : 'adaugă', nume0, `în Jurnalul Operațional (${o.observatie.id}, regula spusă de cine nu răspunde de ea)`, scris, detalii);
   return true;
 }
@@ -789,8 +867,10 @@ function aseazaFapt(ctx, agent, { c, conv, convRel, data, sursa, prov, vorbe, ci
   }, new Set([...inv.keys(), ...ist]));
   const pb = note.probleme(nota);
   if (pb.length) { j.respins(text, pb.join('; '), convRel); return false; }
-  const noua = K.facePagina(ctx.loc, pagina, { proprietar: proprietarNou(ctx, agent, conv), azi: ctx.azi });
-  if (noua) j.rand(`pagina nouă „${pagina}” (\`${K.RADACINA.caleParte(pagina)}\`), cu proprietarul ${K.antet(ctx.loc, pagina).proprietar || 'nescris'} și verificare trimestrială`);
+  // titlul paginii cum îl spune un om, cu diacritice, dat de model odată cu subiectul (raportul 93)
+  const noua = K.facePagina(ctx.loc, pagina, { titlu: K.titluBun(pagina, c.titlu), proprietar: proprietarNou(ctx, agent, conv), azi: ctx.azi });
+  if (noua) j.rand(`pagina nouă „${pagina}” (\`${K.RADACINA.caleParte(pagina)}\`), „${K.antet(ctx.loc, pagina).titlu}”, cu proprietarul ${K.antet(ctx.loc, pagina).proprietar || 'nescris'} și verificare trimestrială`);
+  else if (c.titlu && K.puneTitlu(ctx.loc, pagina, c.titlu)) j.rand(`pagina „${pagina}” are acum titlul „${K.antet(ctx.loc, pagina).titlu}”`);
   C.scrieNota(ctx.loc, R, pagina, nota);
   ctx.leaga(nota.nume, disc);
   ctx.noi.add(nota.nume);
@@ -910,18 +990,27 @@ function aplicaInchiderile(ctx, j) {
       if (u.fel === 'pagina') C.mutaNota(ctx.loc, K.RADACINA, p.nume, u.parte, `istoric/${ctx.an}`);
       else C.mutaNota(ctx.loc, u.agent, p.nume, u.parte, `istoric/${ctx.an}`);
       const unde = u.fel === 'pagina' ? `de pe pagina „${u.parte}” în istoricul cunoașterii ${ctx.an}` : `din caietul lui ${u.agent} (${u.parte === 'pe-de-rost' ? 'pe de rost' : `tema „${u.parte}”`}) în istoric ${ctx.an}`;
-      j.miscare('înlocuită', p.nume, `${unde} (observația ${o.id}, închisă cu „${o.alegere}”, rămâne vorba lui ${castiga.nume})`, n ? n.text : p.nume);
+      j.miscare('înlocuită', p.nume, `${unde} (observația ${o.id}, închisă cu „${o.alegere}”: rămâne ce a spus ${castiga.nume})`, n ? n.text : p.nume);
     }
   }
   return agenti;
 }
 
 // Ce are organizația de lucru fără conversații noi: notele zilei ale locului sau o închidere de aplicat.
+// În locul personal: notele zilei ale locului, scrise de sesiune, pe care le consumă somnul omului (raportul 93).
 function areOrganizatia(loc) {
-  if (felulLocului(loc) === 'personal') return false;
+  if (felulLocului(loc) === 'personal') return randuriZilei(loc, K.RADACINA).randuri.length > 0;
   if (randuriZilei(loc, K.RADACINA).randuri.length) return true;
   const ctx = { loc, organizatie: true, oameni: S.membrii(loc).filter((x) => x && x.id).map((x) => ({ id: String(x.id), nume: x.nume ? String(x.nume) : String(x.id) })), roluri: roluriLoc(loc) };
-  return inchideriDeAplicat(ctx).length > 0;
+  if (inchideriDeAplicat(ctx).length > 0) return true;
+  return scrieriDeVazut({ ...ctx, singur: ctx.oameni.length === 1 }).length > 0;
+}
+
+// Regulile scrise ziua fără responsabil (raportul 93, plasa): commiturile de după ultimul somn care au schimbat
+// `reguli.md` sau un `standard.md`, al căror autor nu răspunde de el. Într-o organizație cu un singur om, nimic.
+function scrieriDeVazut(ctx) {
+  if (!ctx.organizatie || ctx.singur || !D.areJurnal(ctx.loc)) return [];
+  try { return require('./plasa-regulilor').deVazut(ctx.loc); } catch { return []; }
 }
 
 // Întreținerea paginilor: termenul unei note trecut → retrasă; o pagină peste margine → coboară cea mai de mult
@@ -1120,6 +1209,12 @@ function textNote(ctx, agent, deLot) {
 // notele agentului. Cel mult 6.000 de caractere, peste marginea notelor; ce nu încape se taie de la început, deci
 // rămâne ce e mai nou. Preferințele nu sunt aici: ele sunt note, în partea notelor.
 const MARGINE_SCRIS_IN_LOC = 6000;
+function observatiiDeVazut(ctx) {
+  const prag = Date.parse(`${ctx.azi}T12:00:00`) - ZILE_INCHISA_DE_CURAND * 864e5;
+  let toate = [];
+  try { toate = require('./jurnal').lista(ctx.loc); } catch { return []; }
+  return toate.filter((o) => o.stare !== 'inchisa' || (o.inchisaLa && Date.parse(o.inchisaLa) >= prag)).slice(-20);
+}
 const TAIAT = '(… începutul tăiat)';
 function textScrisInLoc(ctx) {
   const fis = [cale.reguli(), ...(ctx.personalLoc ? A.FISIERE_PROFIL.map((f) => `${cale.profil()}/${f}.md`) : [])];
@@ -1137,6 +1232,9 @@ function textScrisInLoc(ctx) {
     if (pg.length) bucati.push(`### Cuprinsul cunoașterii (${K.CUPRINS})\n\n${pg.map((p) => { const a = K.antet(ctx.loc, p) || {}; return `- ${p}: ${a.titlu || p}, ${C.citesteParte(ctx.loc, K.RADACINA, p).note.length} note`; }).join('\n')}`);
     const h = H.valabile(ctx.loc).slice(-T.MARGINI.hotarariInLot);
     if (h.length) bucati.push(`### Hotărârile valabile (${cale.decizii()}/)\n\n${h.map((x) => `- ${x.id}: ${x.titlu}`).join('\n')}`);
+    // observațiile deschise și cele închise de curând (raportul 93): una nouă pe același lucru se adună la ele
+    const obs = D.areJurnal(ctx.loc) ? observatiiDeVazut(ctx) : [];
+    if (obs.length) bucati.push(`### Observațiile din Jurnal (deschise și închise în ultimele ${ZILE_INCHISA_DE_CURAND} de zile)\n\n${obs.map((o) => `- ${o.id} (${o.stare === 'inchisa' ? `închisă pe ${ziLocala(new Date(o.inchisaLa))}` : 'deschisă'}${o.despre ? `, despre ${o.despre}` : ''}): ${note.scurt(o.subiect || o.text, 120)}`).join('\n')}`);
   }
   for (const rel of fis) {
     let t;
@@ -1180,14 +1278,14 @@ function textLot(ctx, lot, zilei) {
   const cap = lot.agent
     ? [`Agentul: ${r.nume} (\`${r.id}\`)${r.functie ? `, ${r.functie}` : ''}, în ${unde}. Azi e ${ctx.azi}.`, ...(ctx.numeleOmului ? [`Omul: ${ctx.numeleOmului}.`] : []),
       (() => { const teme = C.teme(ctx.loc, lot.agent); return `Temele caietului (${teme.length} din cel mult ${m.teme}): ${teme.join(', ') || 'niciuna încă'}.`; })()]
-    : [`Lotul organizației: discuțiile fără agent din ${unde} și notele zilei ale locului. Azi e ${ctx.azi}.`];
+    : [`Lotul organizației: discuțiile fără agent din ${unde} și notele zilei ale locului. Azi e ${ctx.azi}.`, ...(ctx.organizatie && ctx.roluri.length ? [`Rolurile locului (id: nume): ${ctx.roluri.map((r) => `${r.id}: ${r.nume}${r.functie ? `, ${r.functie}` : ''}`).join('; ')}.`] : [])];
   if (ctx.organizatie) cap.push(`Oamenii: fiecare conversație își numește omul („omul: …”). ${ctx.singur ? 'Organizația are un singur om.' : `Organizația are ${ctx.oameni.length} oameni: ${ctx.oameni.map((o) => o.nume).join(', ')}.`}`);
   if (ctx.personalLoc && ctx.organizatiileOmului.length) cap.push(`Organizațiile omului de pe acest calculator (id: nume): ${ctx.organizatiileOmului.map((o) => `${o.id}: ${o.nume}`).join('; ')}.`);
   return [
     ...cap,
     '', lot.agent ? '## Notele pe care le are deja agentul' : '## Notele pe care le are deja organizația', '', textNote(ctx, lot.agent, `${lot.text || ''}\n${zilei.map((z) => z.rand).join('\n')}`),
     ...(scris ? ['', '## Ce e deja scris în loc', '', scris] : []),
-    ...(zilei.length ? ['', lot.agent ? '## Notele zilei de așezat' : '## Notele zilei ale locului de așezat (`cunoastere/notele-zilei.md`)', '', ...zilei.map((z) => `- ${z.id}: ${z.rand.replace(/^\s*[-*]\s+/, '')}`)] : []),
+    ...(zilei.length ? ['', lot.zileiLocului ? '## Notele zilei ale locului personal de așezat (`cunoastere/notele-zilei.md`)' : lot.agent ? '## Notele zilei de așezat' : '## Notele zilei ale locului de așezat (`cunoastere/notele-zilei.md`)', '', ...zilei.map((z) => `- ${z.id}: ${z.rand.replace(/^\s*[-*]\s+/, '')}`)] : []),
     '', '## Conversațiile', '', lot.text || 'Nicio conversație nouă: doar notele zilei.', '',
   ].join('\n');
 }
@@ -1195,7 +1293,7 @@ function textLot(ctx, lot, zilei) {
 async function aseazaLot(ctx, lot, j) {
   const agent = lot.agent;
   // notele zilei: ale agentului (`caiet.md`) sau, la lotul organizației, ale locului (`cunoastere/notele-zilei.md`)
-  const radZilei = agent || K.RADACINA;
+  const radZilei = lot.zileiLocului ? K.RADACINA : agent || K.RADACINA;
   const { doc, randuri: zilei } = lot.cuZilei ? randuriZilei(ctx.loc, radZilei) : { doc: null, randuri: [] };
   const r = await ctx.cheama({ fel: 'extragere', clasa: T.clasaModelului(ctx.rol(agent).treapta), instructiuni: ctx.organizatie ? A.instructiuniExtragere({ organizatie: true }) : ctx.organizatiileOmului.length ? A.instructiuniExtragere({ cuOrganizatii: true }) : A.INSTRUCTIUNI_EXTRAGERE, text: textLot(ctx, lot, zilei), schema: A.SCHEMA_EXTRAGERE });
   if (!r || !Array.isArray(r.candidati)) throw new Error('răspunsul extragerii nu are forma cerută (lipsește lista „candidati”)');
@@ -1230,7 +1328,7 @@ async function aseazaLot(ctx, lot, j) {
     else { brute.push(z.rand.trim()); j.neasezat(textRand, `rând din notele zilei, pus în istoric ${ctx.an}${tema ? '' : ': caietul nu mai are loc de tema „diverse”'}`); }
   }
   D.adaugaInIstoric(ctx.loc, agent, ctx.an, brute);
-  scoateZilei(ctx, agent, zilei, doc);
+  scoateZilei(ctx, radZilei, zilei, doc);
 }
 
 // Notele zilei citite ies din fișier; fișierul a putut primi rânduri noi între timp, deci se scot doar rândurile citite,
@@ -1246,12 +1344,38 @@ function scoateZilei(ctx, rad, zilei, doc) {
   fs.renameSync(`${abs}.tmp`, abs);
 }
 
+// Rândurile regulamentului și hotărârile valabile (titlul și „Ce a schimbat”), cu rădăcinile cuvintelor lor.
+function scriseDeja(ctx) {
+  const out = [];
+  let reguli = '';
+  try { reguli = fs.readFileSync(path.join(ctx.loc, cale.reguli()), 'utf8'); } catch { /* fără regulament */ }
+  for (const r of reguli.split(/\r?\n/)) if (/^\s*[-*]\s+\S/.test(r)) out.push({ unde: 'în `reguli.md`', r: radacini(r) });
+  for (const h of H.valabile(ctx.loc)) {
+    const ce = (/## Ce a schimbat\s+([\s\S]*?)(?:\n## |$)/.exec(h.text || '') || [])[1] || '';
+    out.push({ unde: `în hotărârea \`${h.id}\``, r: radacini(`${h.titlu}\n${ce}`) });
+  }
+  return out;
+}
+// O notă e deja scrisă când cel puțin 60% din cuvintele ei (rădăcinile, cel puțin trei) sunt într-un singur rând al
+// regulamentului sau într-o singură hotărâre. → unde, sau null
+function dejaScrisaCaText(scrise, text) {
+  const ale = radacini(text);
+  if (ale.size < 3) return null;
+  for (const s of scrise) { let n = 0; for (const x of ale) if (s.r.has(x)) n += 1; if (n / ale.size >= 0.6) return s.unde; }
+  return null;
+}
+
 // Notele zilei ale locului cărora modelul nu le-a găsit loc merg pe pagina `diverse`, ca fapte, ca să nu se piardă;
 // un rând care nu poate fi notă ajunge, întocmai, în istoricul cunoașterii.
 function golesteZileiLocului(ctx, zilei, acoperite, doc, j) {
   const brute = [];
+  const scrise = scriseDeja(ctx);
   for (const z of zilei.filter((x) => !acoperite.has(x.id))) {
     const textRand = z.rand.replace(/^\s*[-*]\s+/, '').trim();
+    // plasa, fără model (raportul 93): o notă care repetă un rând din regulament sau o hotărâre valabilă nu ajunge pe
+    // `diverse`; se lasă deoparte, iar nota somnului o spune
+    const dubla = dejaScrisaCaText(scrise, z.nota ? z.nota.text : textRand);
+    if (dubla) { j.rand(`nota zilei „${note.scurt(z.nota ? z.nota.text : textRand, 120)}” spune ce e deja ${dubla}: lăsată deoparte, nescrisă pe „${PAGINA_IMPLICITA}”`); continue; }
     const d = (textRand.match(DATA) || [])[0];
     const baza = z.nota || { data: d && note.eData(d) ? d : ctx.azi, sursa: 'notele zilei ale locului', provenienta: note.PROVENIENTE.dedus, text: textRand };
     const n = note.cuNume(baza, new Set([...K.inventar(ctx.loc).keys(), ...inIstoricCunoastere(ctx)]));
@@ -1340,9 +1464,11 @@ async function ruleaza(loc, { cheama, personal = null, azi = ziLocala(), maxLotu
   const loturiP = p.loturi.filter((l) => !l.agent || ales(l.agent));
   const deIntretinut = ctx.roluri.filter((r) => ales(r.id) && peste(loc, r.id, r.treapta).length).map((r) => r.id);
   const cuRescrise = ctx.roluri.filter((r) => ales(r.id) && rescrise(loc, r.id, ctx.toate).length).map((r) => r.id);
-  const zileiLoc = ctx.organizatie && randuriZilei(loc, K.RADACINA).randuri.length > 0;
+  // notele zilei ale locului: ale organizației sau, în locul personal, scrise de sesiune (raportul 93)
+  const zileiLoc = randuriZilei(loc, K.RADACINA).randuri.length > 0;
   const deAplicat = inchideriDeAplicat(ctx);
-  if (!loturiP.length && !p.doarSemn.length && !deIntretinut.length && !cuRescrise.length && !zileiLoc && !deAplicat.length) return { ...rez, nimic: true };
+  const scrieri = scrieriDeVazut(ctx);
+  if (!loturiP.length && !p.doarSemn.length && !deIntretinut.length && !cuRescrise.length && !zileiLoc && !deAplicat.length && !scrieri.length) return { ...rez, nimic: true };
 
   const stareInainte = (() => { try { return fs.readFileSync(path.join(loc, cale.stare()), 'utf8'); } catch { return ''; } })();
   const general = [];
@@ -1355,7 +1481,10 @@ async function ruleaza(loc, { cheama, personal = null, azi = ziLocala(), maxLotu
   const vazut = new Set();
   const loturi = loturiP.map((l) => { const cuZilei = !vazut.has(l.agent); vazut.add(l.agent); return { ...l, cuZilei }; });
   for (const id of deIntretinut) if (!cuLot.has(id) && randuriZilei(loc, id).randuri.length) loturi.push({ agent: id, text: '', bucati: [], cuZilei: true });
-  if (zileiLoc && !cuLot.has(null)) loturi.push({ agent: null, text: '', bucati: [], cuZilei: true });
+  if (zileiLoc && ctx.organizatie && !cuLot.has(null)) loturi.push({ agent: null, text: '', bucati: [], cuZilei: true });
+  // în locul personal, notele zilei ale locului le așază asistentul, într-un lot al lor: ce e despre o organizație a
+  // omului trece la „Țin de”, restul la profil sau la caiet
+  if (zileiLoc && ctx.personalLoc) loturi.push({ agent: ASISTENT_PERSONAL, text: '', bucati: [], cuZilei: true, zileiLocului: true });
   const alese = loturi.slice(0, maxLoturi);
   rez.loturi.ramase = loturi.length - alese.length;
   const atinsi = new Set();
@@ -1367,6 +1496,13 @@ async function ruleaza(loc, { cheama, personal = null, azi = ziLocala(), maxLotu
     const j = jurnalNou(ORGANIZATIA, `${ACUM()}, închiderile aplicate`);
     const tr = tranzactia(ctx.roluri.map((r) => r.id));
     try { for (const a of aplicaInchiderile(ctx, j)) atinsi.add(a); scrieJurnal(loc, zi, j); adauga(j); } catch (e) { tr.anuleaza(); rez.eroare = `închiderile aplicate au căzut: ${e.message}`; }
+  }
+
+  // regulile scrise ziua de cine nu răspunde de ele: o observație pentru responsabil, fără model; fișierul nu se atinge
+  if (scrieri.length && !rez.eroare) {
+    const j = jurnalNou(ORGANIZATIA, `${ACUM()}, regulile scrise fără responsabil`);
+    const tr = tranzactia([]);
+    try { rez.reguliFaraResponsabil = require('./plasa-regulilor').observa(loc, scrieri, j).length; scrieJurnal(loc, zi, j); adauga(j); } catch (e) { tr.anuleaza(); rez.eroare = `plasa regulilor a căzut: ${e.message}`; }
   }
 
   // notele rescrise de mână se înlocuiesc întâi, fără model, ca extragerea să vadă caietul cum e de fapt
@@ -1382,7 +1518,8 @@ async function ruleaza(loc, { cheama, personal = null, azi = ziLocala(), maxLotu
   for (const lot of rez.eroare ? [] : alese) {
     k += 1;
     const j = jurnalNou(lot.agent || ORGANIZATIA, `${ACUM()}, lotul ${k}`);
-    const tr = tranzactia(lot.agent ? [lot.agent] : []);
+    // lotul organizației poate scrie meseria din notele zilei ale locului în caietul unui rol: le ține pe toate
+    const tr = tranzactia(lot.agent ? [lot.agent] : ctx.roluri.map((r) => r.id));
     try {
       await aseazaLot(ctx, lot, j);
       if (lot.agent) await intretine(ctx, lot.agent, j);
@@ -1393,6 +1530,7 @@ async function ruleaza(loc, { cheama, personal = null, azi = ziLocala(), maxLotu
       rez.semnMutat.push(...s.mutate);
       rez.loturi.asezate += 1;
       if (lot.agent) atinsi.add(lot.agent);
+      for (const id of ctx.atinsiZilei) atinsi.add(id);
       adauga(j);
     } catch (e) {
       tr.anuleaza();

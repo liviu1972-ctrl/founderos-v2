@@ -15,6 +15,8 @@
 //   GET  /server/profil                    1.9: modelul panoului de onboarding (nucleu/profil.js), doar în locul personal
 //   GET  /server/memorie?rol=<id>[&istoric=1&cauta=<cuvinte>]   1.12: memoria agentului unui rol (doar citire), la
 //                                          cerere; cu `istoric=1`, istoricul caietului, cu căutare
+//   GET  /server/memoria-organizatiei      1.13: memoria întreagă a organizației (doar citire), la cerere
+//   GET  /server/dimineata                 1.13: rândurile de dimineață ale omului de la calculator (și „Țin de”, în personal)
 //   GET  /server/afisare, POST /server/afisare   1.10: afișarea (tema, mărimea, rândurile), pe calculator (nucleu/afisare.js)
 //   GET  /server/afisare.css, /server/afisare.js  1.10: foaia și scriptul afișării, puse de server în fiecare index.html
 //   GET  /server/poza/<rol>                fața agentului: `roluri/<rol>/poza.png` (.jpg, .jpeg, .webp) al locului, cel
@@ -226,6 +228,15 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
       try {
         return trimite(res, 200, C.memoriaRolului(loc, url.searchParams.get('rol') || '', { istoric: url.searchParams.get('istoric') === '1', cauta: url.searchParams.get('cauta') || '' }));
       } catch (e) { return trimite(res, HTTP[e.cod] || 503, eroare(HTTP[e.cod] ? e.cod : 'indisponibil', e.cod ? e.message : `Memoria nu s-a putut citi: ${e.message}`, e.camp || null)); }
+    }
+    // 1.13: memoria organizației (memoria-organizatiei.md §12), la cerere, pentru pagina ei; doar citire, doar într-o
+    // organizație. Rândurile de dimineață ale omului de la calculator (§1, principiul 8; §3, §6, §7, §9): într-o
+    // organizație, ale ei; în locul personal, și „Țin de”.
+    if (req.method === 'GET' && p === '/server/memoria-organizatiei') {
+      try { return trimite(res, 200, C.memoriaOrganizatiei(loc)); } catch (e) { return trimite(res, HTTP[e.cod] || 503, eroare(HTTP[e.cod] ? e.cod : 'indisponibil', e.cod ? e.message : `Memoria organizației nu s-a putut citi: ${e.message}`, e.camp || null)); }
+    }
+    if (req.method === 'GET' && p === '/server/dimineata') {
+      try { return trimite(res, 200, C.dimineataOmului(loc, { om: eu })); } catch (e) { return trimite(res, HTTP[e.cod] || 503, eroare(HTTP[e.cod] ? e.cod : 'indisponibil', e.cod ? e.message : `Rândurile de dimineață nu s-au putut citi: ${e.message}`, e.camp || null)); }
     }
     // Destinatarii omului (22 nov., §11, §13), în afara contractului, ca `atelier` în `GET /server/activitate`: lista lui
     // pe reguli și ce a plecat fără acord în ultimele 30 de zile (jurnalul pazei). Doar în locul personal; doar citire.

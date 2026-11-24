@@ -18,7 +18,8 @@
     caz: { deschis: 'deschis', inchis: 'închis', anulat: 'anulat' },
     proiect: { propus: 'propus', activ: 'activ', incheiat: 'încheiat', oprit: 'oprit' },
     livrabil: { de_facut: 'de făcut', in_lucru: 'în lucru', de_acceptat: 'de acceptat', acceptat: 'acceptat', anulat: 'anulat' },
-    observatie: { noua: 'nouă', analizata: 'analizată', inchisa: 'închisă' },
+    // 1.13: „de discutat”, pusă pentru ședința Jurnalului (memoria organizației, P1)
+    observatie: { noua: 'nouă', analizata: 'analizată', de_discutat: 'de discutat', inchisa: 'închisă' },
     proces: { activ: 'activ', pauza: 'în pauză', proba: 'în probă' },
     rol: { pornit: 'pornit', pregatit: 'pregătit' },
   };

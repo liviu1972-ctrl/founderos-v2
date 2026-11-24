@@ -158,6 +158,29 @@ function textAlegere(r) {
 
 // ---------- Rândurile de dimineață (memoria organizației §6, `nucleu/dimineata.js`) ----------
 
+// Organizațiile omului de pe acest calculator, aduse la zi înainte de rândurile de dimineață (proba 92): constatările
+// verificării, observațiile și „de anunțat” le scrie somnul pe calculatorul administratorului, iar clona omului le are
+// doar după o sincronizare. Fără salvare (lucrul nesalvat rămâne al sesiunii lui), ca înaintea somnului; o aducere care
+// nu merge (fără depozit, fără internet) nu oprește nimic. → [{ id, rezultat }]
+function aduOrganizatiile(loc, om) {
+  const out = [];
+  let orgs = [];
+  try {
+    const S = require('./nucleu/sursa-somnului');
+    const personal = felulLocului(loc) === 'personal' ? loc : locPersonal(loc);
+    const eu = om ? { om: String(om) } : { om: (S.omulLocului(personal) || {}).id || null };
+    orgs = fs.existsSync(path.join(personal, 'loc.yaml')) ? S.organizatiileOmului(personal, eu.om ? { om: eu.om } : {}) : [];
+    if (felulLocului(loc) !== 'personal' && !orgs.some((o) => path.resolve(o.loc) === path.resolve(loc))) orgs.push({ id: path.basename(loc), loc });
+  } catch { return out; }
+  const { sincronizeaza } = require('./nucleu/sincronizare');
+  for (const o of orgs) {
+    let r;
+    try { r = sincronizeaza(o.loc, { om: om || 'necunoscut', cuSalvare: false, mesaj: 'Înaintea rândurilor de dimineață: depozitul adus', timeoutRetea: 15000 }); } catch (e) { r = { rezultat: 'eroare', motiv: e.message }; }
+    out.push({ id: o.id, rezultat: r ? r.rezultat : null });
+  }
+  return out;
+}
+
 function textRaspuns(r) {
   const l = r.facute.map((x) => `- ${x.text}`);
   for (const o of r.organizatii) if (o.sincronizare && !['sincronizat', 'la-zi', 'local'].includes(o.sincronizare)) l.push(`- ${o.nume}: scris și salvat aici; pleacă la sincronizarea următoare (${o.sincronizare}).`);
@@ -202,6 +225,7 @@ async function main(argv) {
   if (cmd === 'dimineata') {
     if (deLa && !/^\d{4}-\d{2}-\d{2}$/.test(deLa)) throw new Error('--de-la e o zi: AAAA-LL-ZZ');
     const D = require('./nucleu/dimineata');
+    aduOrganizatiile(loc, om);
     const r = D.dimineata(loc, { om, ...(deLa ? { deLa } : {}) });
     return arata(r, D.text(r));
   }
@@ -209,6 +233,7 @@ async function main(argv) {
     const [cheie, ...rest] = argv.slice(1);
     if (!cheie || !rest.length) throw new Error('Folosire: consolidare.js raspunde <cheia rândului | toate> "<alegerea>" [--om <id>] [--organizatie <id>]');
     const D = require('./nucleu/dimineata');
+    aduOrganizatiile(loc, om);
     const r = D.raspunde(loc, cheie, rest.join(' '), { om, organizatie });
     return arata(r, textRaspuns(r));
   }

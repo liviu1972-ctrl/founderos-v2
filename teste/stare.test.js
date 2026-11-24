@@ -138,11 +138,14 @@ test('„ale tale”: taskurile omului (și ale rolului lui), ce are de hotărâ
   assert.match(t, /^founderOS: ale tale, Luciana Pop, întâi; restul e în starea locului \(`memorie\/stare\.md`\):\n/);
   assert.match(t, /- taskurile tale \(2\): „Oferta Lumina”, până pe [\d-]+; „Factura Atlas”\n/, 'ale ei și ale rolului ei');
   assert.match(t, new RegExp(`- de hotărât de tine, ca responsabil \\(1\\): „termenul de plata” \\(\`${o.id}\`, nouă; se închide cu o alegere: 1\\. 30 de zile, 2\\. 15 zile\\)\\n`));
-  assert.match(t, /- de la somnul din [\d-]+: Andreea a spus altfel despre plată\n$/);
+  assert.match(t, /- de la somnul din [\d-]+: Andreea a spus altfel despre plată\n/);
+  // raportul 93: cine răspunde de regulament, ultimul, ca agentul să nu scrie în `reguli.md` la vorba oricui
+  assert.match(t, /\n- de regulament \(`reguli\.md`\) răspunde Ilinca Marin, nu tu: o regulă spusă de tine nu o scrii în `reguli\.md`, ci ca observație pentru Ilinca Marin \(`jurnal\.js adauga`\); la fel standardul unui proces, al cărui responsabil îl afli cu `model\.js responsabil proces:<id>`\.\n$/);
   assert.doesNotMatch(t, /Inventarul|altceva/);
   assert.ok(t.length <= MARGINI.aleTale);
   // Ilinca, responsabilul organizației: observația fără „despre” e a ei
   assert.match(St.aleTale(d, 'ilinca'), /„altceva”/);
+  assert.match(St.aleTale(d, 'ilinca'), /- de regulament \(`reguli\.md`\) răspunzi tu: o regulă spusă de tine o scrii acolo pe loc;/);
   assert.strictEqual(St.aleTale(d, 'necunoscut'), '', 'un om care nu e membru');
   scrie('membri.yaml', 'membri:\n  - id: luciana\n    nume: Luciana Pop\n');
   assert.strictEqual(St.aleTale(d, 'luciana'), '', 'cu un singur om, starea e toată a lui');

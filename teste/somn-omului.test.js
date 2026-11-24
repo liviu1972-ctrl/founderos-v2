@@ -227,3 +227,30 @@ test('lista: cele noi rând cu rând, cele din zilele trecute într-un singur r�
   assert.throws(() => TD.du(personal, { nume: x.nume }), (e) => e.cod === 'indisponibil');
   assert.strictEqual(TD.citeste(personal).find((y) => y.nume === x.nume).stare, 'nehotarat');
 });
+
+// Raportul 93 (punctul 6 al probei 92): în locul personal, rândurile din `cunoastere/notele-zilei.md`, scrise ziua de
+// sesiune, nu le consuma nimeni. Le consumă somnul omului, ca orice lucru aflat.
+test('notele zilei ale locului personal le consumă somnul omului: ce e despre o organizație a lui trece la „Țin de”, restul la profil sau la caiet; fișierul se golește (raportul 93)', async () => {
+  const { personal, delta } = radacina();
+  fs.mkdirSync(path.join(personal, '.git'), { recursive: true });
+  fs.mkdirSync(path.join(personal, 'cunoastere'), { recursive: true });
+  fs.writeFileSync(path.join(personal, 'cunoastere/notele-zilei.md'), '# Notele zilei ale locului\n\n- 2026-11-23 · discuția „planul” · dedus de model: Delta lucrează cu Antalis pentru hârtie.\n- 2026-11-23 · discuția „planul” · dedus de model: Andreea preferă rapoartele lunea.\n- 2026-11-23 · discuția „planul” · dedus de model: Ceva fără loc.\n');
+  assert.strictEqual(somn.areCeva(personal), true, 'notele zilei ale locului personal sunt de lucru');
+  assert.strictEqual(require('../nucleu/somn-ritm').deLucru(personal).are, true, 'și pentru ceas');
+  const inainte = instantaneu(delta);
+  const m = model((x) => {
+    assert.match(x.text, /## Notele zilei ale locului personal de așezat \(`cunoastere\/notele-zilei\.md`\)\n\n- z-1: /);
+    return [
+      cand({ fel: 'fapt', organizatie: 'delta', text: 'Delta lucrează cu Antalis pentru hârtie.', provenienta: 'dedus de model', temei: 'lucru', din_zilei: 'z-1', conversatia: null }),
+      cand({ fel: 'despre-om', fisier_profil: 'stil-de-lucru', text: 'Andreea preferă rapoartele lunea.', provenienta: 'dedus de model', temei: 'lucru', din_zilei: 'z-2', conversatia: null }),
+    ];
+  });
+  const r = await somn.ruleaza(personal, { cheama: m, azi: '2026-11-24' });
+  assert.strictEqual(r.eroare, null);
+  assert.deepStrictEqual(TD.citeste(personal).map((x) => [x.organizatie, x.text, x.stare]), [['delta', 'Delta lucrează cu Antalis pentru hârtie.', 'nehotarat']]);
+  assert.match(citeste(personal, 'cunoastere/profil/stil-de-lucru.md') || '', /Andreea preferă rapoartele lunea/);
+  assert.match(C.citesteParte(personal, 'personal-asistent', 'diverse').note.map((n) => n.text).join('\n'), /Ceva fără loc/, 'restul, în caietul asistentului');
+  assert.strictEqual(citeste(personal, 'cunoastere/notele-zilei.md').split('\n').filter((x) => x.startsWith('- ')).length, 0, 'golite');
+  assert.deepStrictEqual(instantaneu(delta), inainte, 'nimic nu trece singur în organizație');
+  assert.strictEqual(somn.areCeva(personal), false);
+});

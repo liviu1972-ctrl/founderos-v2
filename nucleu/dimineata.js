@@ -137,7 +137,8 @@ function randuriOrganizatie(loc, membru, { zi = ziLocala() } = {}) {
     if (vorba && o.alegere) ta = o.alegere === require('./somn').alegereaOmului({ nume: nume(m) }) ? ' Vorba ta rămâne.' : o.alegere === require('./somn').AMANDOUA ? ' Rămân amândouă, fiecare la cazul ei.' : ' Vorba ta trece în istoric.';
     out.push({
       cheie: `inchisa:${o.id}`, fel: 'observatie-inchisa', subiect: `observatie:${o.id}`, titlu: mare(titlu),
-      text: `${autor ? `Observația ta „${mare(titlu)}”` : `„${mare(titlu)}”`} s-a închis: ${cum(o, cine)}.${ta}`, detaliu: null,
+      // un singur punct la capăt, și când lămurirea se termină cu el (raportul 93)
+      text: `${autor ? `Observația ta „${mare(titlu)}”` : `„${mare(titlu)}”`} s-a închis: ${cum(o, cine).replace(/[.\s]+$/, '')}${/…$/.test(cum(o, cine)) ? '' : '.'}${ta}`, detaliu: null,
       // o închidere de ziua e de aflat în dimineața de după (și, dacă omul se uită, chiar în ziua ei)
       din: plusZile(ziLocala(new Date(o.inchisaLa)), 1), observatie: o.id, alegere: o.alegere || null, urmare: o.urmare || null,
       alegeri: [AM_VAZUT], recomandare: null, motiv: null,
@@ -358,6 +359,32 @@ function laPornire(loc, om, { zi = ziLocala(), marcheaza = true } = {}) {
   return randuri;
 }
 
+// În locul personal, la prima sesiune a zilei (raportul 93, punctul 2 al probei 92): fără rândul acesta, asistentul
+// întrebat „ce am de închis?” căuta și nu găsea nimic. Pornirea spune doar câte sunt și comanda; rândurile, cu
+// alegerile, le arată asistentul la cerere. Organizațiile se aduc întâi, fără salvare (ca `consolidare.js dimineata`),
+// doar la prima sesiune a zilei; ziua se ține local, în `.git/` al locului personal. → { n, organizatii } sau null
+function laPornirePersonal(personal, om, { zi = ziLocala(), marcheaza = true, adu = null } = {}) {
+  if (felulLocului(personal) !== 'personal' || !om || !fs.existsSync(path.join(personal, '.git'))) return null;
+  let s = {};
+  try { s = JSON.parse(fs.readFileSync(SEMN_PORNIRE(personal), 'utf8')) || {}; } catch { s = {}; }
+  if (s[om] === zi) return null;
+  if (marcheaza) { s[om] = zi; incearca(() => fs.writeFileSync(SEMN_PORNIRE(personal), JSON.stringify(s)), null); }
+  const { orgs } = locurile(personal, { om });
+  if (adu) for (const o of orgs) incearca(() => adu(o.loc), null);
+  const d = dimineata(personal, { om, zi });
+  const n = { deInchis: d.n.deInchis, deAflat: d.n.deAflat, adunate: d.n.adunate, tinDe: d.n.tinDe };
+  if (!n.deInchis && !n.deAflat && !n.adunate && !n.tinDe) return null;
+  const cu = new Set([...d.deInchis.map((g) => g.numeOrganizatie), ...d.deAflat.map((r) => r.numeOrganizatie), ...d.adunate.map((a) => a.numeOrganizatie)]);
+  return { n, organizatii: [...cu] };
+}
+
+function randPornirePersonal(r) {
+  if (!r) return null;
+  const { n } = r;
+  const parti = [n.deInchis ? `${n.deInchis} de închis cu un cuvânt` : null, n.deAflat ? `${n.deAflat} de aflat` : null, n.adunate ? `${n.adunate} din zilele trecute` : null, n.tinDe ? `${n.tinDe} care țin de o organizație, nehotărâte` : null].filter(Boolean);
+  return `founderOS: din memoria organizațiilor${r.organizatii.length ? ` (${r.organizatii.join(', ')})` : ''}, omul are ${parti.join(', ')}. Când le cere, i le arăți cu \`consolidare.js dimineata\`, cu alegerile, și închizi ce alege cu \`consolidare.js raspunde <cheia> "<alegerea>"\`.\n`;
+}
+
 // Rândul pentru „ale tale”: cel mult patru, apoi câte au rămas.
 function randPornire(randuri) {
   if (!randuri.length) return null;
@@ -384,4 +411,4 @@ function text(d) {
   return b.join('\n').trim() || 'Nimic de închis și nimic de aflat din organizațiile tale.';
 }
 
-module.exports = { AM_VAZUT, E_TOT_ASA, NU_MAI_E, dimineata, raspunde, laPornire, randPornire, randuriOrganizatie, citesteVazut, text, areDimineata };
+module.exports = { AM_VAZUT, E_TOT_ASA, NU_MAI_E, dimineata, raspunde, laPornire, randPornire, laPornirePersonal, randPornirePersonal, randuriOrganizatie, citesteVazut, text, areDimineata };

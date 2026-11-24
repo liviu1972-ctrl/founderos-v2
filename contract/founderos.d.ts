@@ -1,9 +1,9 @@
-// Contractul founderOS pentru interfețe, versiunea 1.12: forma datelor dintre program și orice interfață, vizuală sau nu.
+// Contractul founderOS pentru interfețe, versiunea 1.13: forma datelor dintre program și orice interfață, vizuală sau nu.
 // E sursa de adevăr. Regulile și operațiile, pe limba omului: README.md. Exemple complete: exemple.json.
 // Cheile sunt fără diacritice; textele de afișat vin gata scrise, în limba organizației (`loc.limba`).
 // Aceeași formă, ca date pe care programul le rulează fără compilator: verifica.js. Testul le ține la fel.
 
-export type VersiuneContract = '1.12';
+export type VersiuneContract = '1.13';
 /** ^[a-z0-9][a-z0-9-]{0,63}$: numele fișierului sau al folderului; stabil, nu depinde de titlu. */
 export type Id = string;
 /** ISO 8601, UTC: '2026-11-12T09:30:00Z'. */
@@ -380,6 +380,20 @@ export interface CampuriObservatie {
   text: string;
   inlocuiri: Inlocuire[];                         // 1.3
   lamurire: string | null;                        // 1.4: lămurirea scrisă la închidere (ieșirea „o lămurire”, urmarea „nimic”)
+  // 1.13 (memoria organizației §4, §9): două vorbe diferite, scrise de somn ca să se închidă cu un cuvânt
+  vorbe: Vorba[];                                 // ce a spus fiecare om; altfel listă goală
+  alegeri: string[];                              // 2–6 alegeri scurte („rămâne ce a spus Luciana”); altfel listă goală
+  recomandare: string | null;                     // una din alegeri, doar când memoria o sprijină
+  motiv: string | null;                           // motivul recomandării, într-un rând
+  alegere: string | null;                         // alegerea de la închidere (`observatie.alege`)
+  sedinta: string | null;                         // ședința Jurnalului în care s-a hotărât (id-ul urmei ei)
+  seOcupa: RefActor[];                            // cine se ocupă: cel mai apropiat responsabil, socotit, cu oamenii lui (`om:<id>`); la una închisă, nimeni
+}
+/** 1.13: o vorbă dintr-o observație cu două vorbe diferite. */
+export interface Vorba {
+  om: RefActor;                                   // `om:<id>`
+  nume: string;                                   // numele omului, din `membri.yaml`
+  text: string;                                   // vorbele lui, cum le-a găsit somnul
 }
 
 /** Mandatul agentului unui rol: îndrumare pentru model, nu o restricție tehnică. */
@@ -712,7 +726,270 @@ export interface Instantaneu {
   schimbari: SchimbareModel[];                    // 1.4: ce s-a schimbat în Sistemul Operațional, în aceeași fereastră de zile, cele mai noi întâi
   instalare: Instalare | null;                    // 1.8: în locul personal, verificarea instalării nivelului (§22); altfel null
   operatiiPregatite: OperatiePregatita[] | null;  // 1.11: în locul personal, operațiile conectorilor omului care așteaptă acordul lui; altfel null
+  memorieOrganizatie: MemorieOrganizatieRezumat | null; // 1.13: într-o organizație, rezumatul memoriei ei; în locul personal, null
+  dimineata: DimineataRezumat | null;             // 1.13: rândurile omului de la calculator, numărate; null: omul nu e membru aici
   erori: { cale: string; mesaj: string }[];
+}
+
+// ---------- 1.13: memoria organizației (docs/memoria-organizatiei.md §12) ----------
+
+/** Rezumatul memoriei unei organizații, în instantaneu. Memoria întreagă: `GET /server/memoria-organizatiei`. */
+export interface MemorieOrganizatieRezumat {
+  responsabil: RefActor | null;                   // responsabilul organizației (`om:<id>`), socotit: el schimbă regulamentul
+  regulament: RegulamentRezumat;
+  hotarari: HotarariRezumat;
+  cunoastere: CunoastereRezumat;
+  standarde: StandardeRezumat;
+  somn: SomnOrganizatie;
+}
+export interface RegulamentRezumat {
+  reguli: number;                                 // rândurile de listă din `reguli.md`
+  caractere: number;
+  peste: boolean;                                 // trece de o pagină (4.500): la pornire se încarcă tăiat
+  schimbatLa: Zi | null;                          // ultima schimbare, din Git; null fără depozit
+  schimbatDe: Id | null;                          // omul, când numele din Git e al unui membru
+}
+export interface HotarariRezumat {
+  numar: number;
+  valabile: number;                               // fără cele înlocuite sau retrase
+  ultima: HotarareUltima | null;
+}
+export interface HotarareUltima {
+  data: Zi | null;
+  de: RefActor | null;
+}
+export interface CunoastereRezumat {
+  pagini: number;
+  note: number;                                   // faptele de pe pagini
+  vechi: number;                                  // pagini cu termenul de verificare trecut
+}
+export interface StandardeRezumat {
+  procese: number;                                // procesele organizației (fără cele despre founderOS)
+  cuStandard: number;                             // cele care au `standard.md`
+  schimbatLa: Zi | null;                          // ultima schimbare a unui standard, din Git
+}
+export interface SomnOrganizatie {
+  ultima: Zi | null;                              // ultima noapte în care somnul locului a mers
+  noptiFara: number | null;
+  ultimaNoapte: NoapteOrganizatie | null;         // ce a pus ultima noapte în memoria organizației
+}
+export interface NoapteOrganizatie {
+  data: Zi;
+  fapte: number;                                  // fapte noi pe paginile cunoașterii
+  schimbari: number;                              // alte mișcări ale faptelor (întărite, înlocuite, retrase)
+  hotarari: number;
+  observatii: number;                             // și vorbele diferite
+  note: number;                                   // notele discuțiilor scrise de somn
+}
+
+/** Memoria întreagă a organizației, `GET /server/memoria-organizatiei`. Doar citire. */
+export interface MemorieOrganizatie {
+  contract: VersiuneContract;
+  rezumat: MemorieOrganizatieRezumat;
+  nopti: NoapteMemorieOrganizatie[];              // cele mai noi întâi (cel mult 10)
+  regulament: Regulament;
+  hotarari: Hotarare[];                           // cele mai noi întâi
+  cunoastere: PaginaCunoastere[];
+  standarde: StandardProces[];
+}
+export interface NoapteMemorieOrganizatie {
+  data: Zi;
+  miscari: MiscareOrganizatie[];
+}
+export type CeOrganizatie = 'fapt' | 'hotarare' | 'observatie' | 'nota-discutiei';
+export interface MiscareOrganizatie {
+  fel: string[];                                  // adaugat, intarit, inlocuit, retras, hotarare, observatie, contrazicere, nota
+  ce: CeOrganizatie;
+  text: string;                                   // textul scris de somn
+  subiect: string | null;                         // la vorbele diferite, subiectul lor
+  pagina: Id | null;                              // la un fapt, subiectul paginii
+  hotarare: string | null;                        // id-ul hotărârii
+  observatie: string | null;                      // id-ul observației
+  cale: string | null;                            // la nota discuției, calea ei
+  nota: NotaOrganizatie | null;                   // la un fapt, nota de acum
+}
+export interface Regulament {
+  reguli: number;
+  caractere: number;
+  peste: boolean;
+  schimbatLa: Zi | null;
+  schimbatDe: Id | null;
+  text: string | null;                            // `reguli.md` întocmai (null: nu există); se arată cum e scris
+}
+export interface Hotarare {
+  id: string;                                     // numele fișierului din `memorie/decizii/`, fără `.md`
+  titlu: string;
+  data: Zi | null;
+  hotaratDe: RefActor | null;
+  numeOm: string | null;
+  vorbe: string | null;                           // vorbele omului, de sub „Vorbele”
+  ceASchimbat: string | null;
+  discutia: DiscutiaNotei | null;
+  inlocuieste: string | null;                     // hotărârea pe care a înlocuit-o
+  inlocuitaDe: string | null;
+  retrasa: string | null;
+}
+export interface PaginaCunoastere {
+  subiect: Id;
+  titlu: string;
+  proprietar: RefActor | null;                    // `rol:<id>` sau `om:<id>`
+  numeProprietar: string | null;                  // omul (la un rol, titularul lui)
+  seVerifica: string | null;                      // lunar, trimestrial, …
+  verificatLa: Zi | null;
+  verificatDe: RefActor | null;                   // la „E tot așa” spus de proprietar
+  termen: Zi | null;                              // până când trebuia verificată
+  veche: boolean;
+  numarNote: number;
+  ultima: Zi | null;                              // ultima zi atinsă de o notă
+  note: NotaOrganizatie[];
+}
+/** O notă de pe o pagină a cunoașterii: forma notei agentului, cu omul care a spus-o și pagina ei. */
+export interface NotaOrganizatie {
+  nume: string | null;
+  text: string;
+  data: Zi;
+  sursa: string;
+  provenienta: ProvenientaNota | null;
+  intariri: number;
+  ultima: Zi;
+  deReverificat: boolean;
+  parte: ParteMemorie;                            // „tema” (pe pagină), „istoric” sau „necunoscut”
+  deUnde: DeUndeNota;
+  drum: PasDrum[];
+  inlocuieste: NotaVeche[];
+  iesita: IesitaNota | null;
+  om: Id | null;                                  // omul care a spus-o (din discuție sau din sursă), dacă e membru
+  numeOm: string | null;
+  pagina: Id | null;
+  panaLa?: Zi | null;
+  carti?: string[];
+  dinCitit?: boolean;
+  tema?: string | null;
+}
+export interface StandardProces {
+  proces: Id;
+  titlu: string;
+  areStandard: boolean;                           // are `operational/procese/<id>/standard.md`
+  reguli: number;                                 // rândurile de listă din standard
+  responsabil: RefActor | null;                   // cel mai apropiat responsabil al procesului
+  numeResponsabil: string | null;
+  schimbatLa: Zi | null;                          // din Git
+}
+
+// ---------- 1.13: rândurile de dimineață (§1, principiul 8; §3, §6, §7, §9) ----------
+
+export interface DimineataRezumat {
+  deInchis: number | null;                        // de închis cu un cuvânt, de azi (în locul personal, null)
+  deAflat: number | null;                         // de aflat, de azi
+  adunate: number | null;                         // din zilele trecute, într-un rând adunat
+  tinDe: number | null;                           // în locul personal: lucrurile care țin de organizații, nehotărâte
+}
+/** `GET /server/dimineata`: într-o organizație, rândurile omului din ea; în locul personal, și „Țin de”. */
+export interface Dimineata {
+  contract: VersiuneContract;
+  om: { id: Id; nume: string };
+  zi: Zi;
+  deInchis: GrupDimineata[];                      // pe subiect, contrazicerile întâi
+  deAflat: RandDimineata[];
+  adunate: AdunatDimineata[];                     // cele din zilele trecute, câte un rând pe organizație
+  tinDe: TinDeLista | null;
+  n: DimineataNumar;
+}
+export interface DimineataNumar {
+  deInchis: number;
+  deAflat: number;
+  adunate: number;
+  tinDe: number;
+}
+export type FelRandDimineata = 'contrazicere' | 'regulament-si-hotarare' | 'note-care-se-contrazic' | 'pagina-negasita' | 'pagina-veche' | 'nota-de-reverificat' | 'observatie-veche' | 'regulament-lung' | 'pornire-peste-margine' | 'observatie-inchisa' | 'de-anuntat';
+/** Un rând de dimineață, în forma lui `consolidare.js dimineata --json` (fără comenzile de chat). Se închide cu
+ *  `dimineata.raspunde`, cu `cheie` și una din `alegeri`. */
+export interface RandDimineata {
+  cheie: string;                                  // `<organizație>:<cheia locală>`
+  cheieLocala: string;
+  fel: FelRandDimineata;
+  felul: 'de-inchis' | 'de-aflat';
+  organizatie: Id;
+  numeOrganizatie: string;
+  subiect: string;                                // `observatie:<id>`, `pagina:<subiect>`, `regulamentul`…
+  titlu: string | null;
+  text: string;
+  detaliu: string | null;
+  din: Zi | null;
+  nou: boolean;                                   // de azi (altfel, în rândul adunat)
+  alegeri: string[];                              // contrazicerea: ale observației; pagina veche, nota: „E tot așa”, „Nu mai e așa”; restul: „am văzut”
+  recomandare: string | null;
+  motiv: string | null;
+  // după fel
+  observatie?: string;                            // contrazicere, observatie-inchisa, observatie-veche, regulament-…
+  vorbe?: { om: Id; nume: string; text: string }[]; // contrazicere
+  pagina?: Id;                                    // pagina-veche, pagina-negasita
+  titluPagina?: string;
+  proprietar?: RefActor | null;
+  termen?: Zi | null;
+  nota?: string;                                  // nota-de-reverificat
+  textNota?: string;
+  unde?: { fel: string; parte: string; rol?: Id };
+  alegere?: string | null;                        // observatie-inchisa
+  urmare?: string | null;
+  zile?: number;                                  // observatie-veche
+}
+export interface GrupDimineata {
+  organizatie: Id;
+  numeOrganizatie: string;
+  subiect: string;
+  titlu: string;
+  randuri: RandDimineata[];
+}
+export interface AdunatDimineata {
+  organizatie: Id;
+  numeOrganizatie: string;
+  n: number;
+  text: string;                                   // „3 lucruri din Delta așteaptă un cuvânt de la tine, din zilele trecute”
+  chei: string[];
+  randuri: RandDimineata[];
+}
+/** „Țin de <organizație>” (§3): în locul personal, ce a aflat somnul omului despre organizațiile lui. */
+export interface TinDeLista {
+  organizatii: TinDeOrganizatie[];
+  nehotarate: number;
+}
+export interface TinDeOrganizatie {
+  id: Id;
+  nume: string;
+  peCalculator: boolean;                          // organizația e pe acest calculator (altfel nu se poate duce acum)
+  noi: TinDeLucru[];                              // aflate azi, rând cu rând
+  vechi: TinDeLucru[];                            // din zilele trecute
+  adunat: string | null;                          // „4 lucruri țin de Delta, nehotărâte”
+}
+export interface TinDeLucru {
+  nume: string;                                   // `n-…`, numele notei
+  text: string;
+  sursa: string;
+  provenienta: string;                            // „spus de om”, „verificat în sursă”, „dedus de model”
+  data: Zi;
+  aflat: Zi | null;
+  conversatia: string | null;
+}
+/** Răspunsul lui `dimineata.raspunde`. */
+export interface RaspunsDimineata {
+  cheie: string;
+  facute: FacutDimineata[];
+  organizatii: { id: Id; nume: string; salvat?: boolean; sincronizare?: string | null }[];
+}
+export interface FacutDimineata {
+  cheie: string;
+  fel: string;
+  alegere: string;
+  text: string;                                   // ce s-a făcut, pe limba omului
+}
+/** Răspunsul lui `tinde.du` și `tinde.inchide`. */
+export interface AlesTinDe {
+  ce: 'du' | 'inchide';
+  alese: { nume: string; text: string; organizatie: Id }[];
+  sarite: { nume: string; motiv: string }[];
+  organizatii: { id: Id; nume: string; randuri: number }[];
+  personal: object | null;
 }
 
 /** 1.11 (§10, §11): o operație pregătită de un conector propriu al omului (un mesaj WhatsApp, un răspuns pe Instagram),
@@ -1009,6 +1286,34 @@ export interface Operatii {
   'etapa.modifica': { intrare: ModificareEtapa; raspuns: Raspuns<Etapa> };
   'operatie.executa': { intrare: ExecutareOperatie; raspuns: Raspuns<Operatie> & { operatie: OperatieFacuta } };
   'operatie.anuleaza': { intrare: AnulareOperatie; raspuns: Raspuns<Operatie> & { operatie: OperatieFacuta } };
+  'observatie.alege': { intrare: AlegereObservatie; raspuns: Raspuns<Observatie> };
+  'dimineata.raspunde': { intrare: RaspunsRand; raspuns: Raspuns<Operatie> & { raspuns: RaspunsDimineata } };
+  'tinde.du': { intrare: AlegereTinDe; raspuns: Raspuns<Operatie> & { tinDe: AlesTinDe } };
+  'tinde.inchide': { intrare: AlegereTinDe; raspuns: Raspuns<Operatie> & { tinDe: AlesTinDe } };
+}
+
+/** 1.13: o observație cu alegeri se închide cu una din ele (textul sau numărul ei, de la 1); urmarea e „nimic”, iar
+ *  somnul aplică alegerea noaptea. Fără alegeri: `validare`. */
+export interface AlegereObservatie {
+  id: string;
+  versiune: number;
+  alegere: string;
+}
+/** 1.13: un rând de dimineață al omului care scrie (`om:<id>` sau asistentul lui; un agent al unui rol: `interzis`),
+ *  închis cu una din alegerile lui; `cheie: "toate"` cu „am văzut” închide tot ce se închide așa. Un rând închis deja
+ *  sau care nu se mai ține: `inexistent`. Scrierea se comite și se trimite în organizația rândului. */
+export interface RaspunsRand {
+  cheie: string;
+  alegere: string;
+}
+/** 1.13: „Țin de”, doar în locul personal și doar de omul lui; altfel `interzis`. `nume` (un `n-…` sau o listă) sau
+ *  `toate`, după caz ale unei organizații și doar cele noi sau doar cele din zilele trecute. O organizație care nu e
+ *  pe calculator: `indisponibil`, și nu se duce nimic pe jumătate. */
+export interface AlegereTinDe {
+  nume?: string | string[];
+  toate?: boolean;
+  organizatie?: string;
+  din?: 'noi' | 'vechi';
 }
 
 /** 1.11: doar în locul personal și doar omul de la calculator (`de` lipsă sau `om:<el>`); altfel `interzis`. O operație
@@ -1125,6 +1430,8 @@ export interface Exemple {
   operatiiPregatite: OperatiePregatita[];         // 1.11: lista dintr-un loc personal (instantaneul de mai sus e al unei organizații)
   memorie: MemorieAgent;                          // 1.12: memoria asistentei Ilincăi Marin (date inventate)
   istoricMemorie: IstoricMemorieAgent;            // 1.12: istoricul ei, cu o căutare
+  memorieOrganizatie: MemorieOrganizatie;         // 1.13: memoria organizației Delta (date inventate)
+  dimineata: Dimineata;                           // 1.13: dimineața responsabilei, cu două vorbe diferite de închis
 }
 
 // ---------- 1.10: afișarea (`GET /server/afisare`, `POST /server/afisare`) ----------

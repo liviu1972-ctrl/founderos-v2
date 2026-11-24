@@ -142,7 +142,8 @@ async function somnul(t, l, { pana = Date.now() + 8 * 60 * 1000 } = {}) {
   const cost = cheama.cost();
   if (cheama.apeluri.length) R.costInLacat(t.loc, cost);
   const { rezultat, rezumat } = rezumatSomn(r, cheama);
-  if (['reusita', 'sarita'].includes(rezultat) && cheama.oprit !== 'limita') {
+  // somnul de acum nu are task (raportul 93); un lacăt de dinainte, cu task, își bifează încă pașii
+  if (l.task && ['reusita', 'sarita'].includes(rezultat) && cheama.oprit !== 'limita') {
     const taskuri = require('./nucleu/taskuri');
     try {
       for (const p of taskuri.gaseste(t.loc, l.task).pasi.filter((x) => !x.gata)) {
@@ -237,7 +238,7 @@ function main(argv) {
     const t = tinta(aici, ref);
     const sync = salveazaLocul(t.loc, `Înaintea rulării ceasului: ${ref}`);
     const r = R.incepe(t.loc, t.id, { program: PROGRAM, oricum: !!o.oricum, proba: !!o.proba, task: t.task });
-    return scrie(o, `Început: ${ref} (${r.rol}), cazul ${r.caz}, taskul ${r.caleTask}, lacătul până la ${r.expira}.${sync}\n\n${r.text}`, r);
+    return scrie(o, `Început: ${ref} (${r.rol || 'somnul organizației'}), ${r.caz ? `cazul ${r.caz}, taskul ${r.caleTask}` : 'fără caz și fără task'}, lacătul până la ${r.expira}.${sync}\n\n${r.text}`, r);
   }
   if (cmd === 'agent') {
     const t = tinta(aici, ref);
@@ -255,7 +256,7 @@ function main(argv) {
     const sync = salveazaLocul(t.loc, `Rularea ceasului: ${ref}, ${r.rezultat}`);
     const mers = r.cazInchis ? `; cazul ${r.caz} s-a închis` : r.urmator ? `; urmează taskul ${r.urmator}` : '';
     const om = laOm(t.loc, r, o.rezumat || '');
-    return scrie(o, `Încheiat: ${ref}, ${r.rezultat}; taskul ${r.task}${mers}${r.problema ? `. Cazul nu a înaintat: ${r.problema}` : ''}${r.pauza ? '. Pe pauză după două eșecuri: îl reiei cu ceas.js reia.' : '.'}${sync}${om}`, { ...r, catreOm: om || null });
+    return scrie(o, `Încheiat: ${ref}, ${r.rezultat}${r.task ? `; taskul ${r.task}` : '; rândul e în memorie/rulari/'}${mers}${r.problema ? `. Cazul nu a înaintat: ${r.problema}` : ''}${r.pauza ? '. Pe pauză după două eșecuri: îl reiei cu ceas.js reia.' : '.'}${sync}${om}`, { ...r, catreOm: om || null });
   }
   if (cmd === 'reia') {
     const t = tinta(aici, ref);

@@ -1,4 +1,4 @@
-# Contractul founderOS pentru interfețe (versiunea 1.12)
+# Contractul founderOS pentru interfețe (versiunea 1.13)
 
 Forma datelor dintre program și orice interfață, vizuală sau nu (specificația, §13). O interfață e o variantă de afișare și de interacțiune peste acest contract: citește un instantaneu al locului și scrie doar prin lista de operații. Datele stau în fișierele locului, nu în interfață.
 
@@ -78,7 +78,7 @@ Câteva lămuriri:
 ## Instantaneul
 
 ```
-Instantaneu { contract, la, loc: { id, nume, fel, limba, repetitie, proba, nivel }, om: { id, nume, primaPagina }, elemente, actori, vederi, rulari, schimbari, instalare, erori }
+Instantaneu { contract, la, loc: { id, nume, fel, limba, repetitie, proba, nivel }, om: { id, nume, primaPagina }, elemente, actori, vederi, rulari, schimbari, instalare, operatiiPregatite, memorieOrganizatie, dimineata, erori }
 ```
 
 - `om` e omul de la calculator. `primaPagina` (1.4): vederea primei pagini pe care a ales-o, `cerere` sau `placi`, din `personal\setari.yaml`; o scrie serverul interfeței (`POST /server/setari`), nu pagina. `agentPersonal` (1.4, 17 nov.): agentul personal al omului, din locul lui personal (`{ rol, personaj, functie }`, cu `rol` = `personal-asistent`), sau null; o interfață îl pornește pe ce e al omului, cu sesiunea din pagină. `aplicatie` (1.7): `founderos` sau `zona-de-lucru`, din rândul omului în `membri.yaml` (fără rând sau fără câmp, `founderos`).
@@ -134,6 +134,10 @@ Lista e fixă. Intrarea e un obiect JSON; `null` la un câmp opțional înseamn�
 | `strategie.modifica` | 1.4: schimbă titlul sau descrierea unei strategii | `id`, `versiune` | `titlu`, `descriere` |
 | `etapa.adauga` | 1.4: adaugă o etapă la sfârșitul etapelor proiectului; proiectul apare în `atinse` | `proiect`, `titlu` | `id`, `versiune` (a proiectului) |
 | `etapa.modifica` | 1.4: schimbă titlul unei etape sau locul ei (`ordine`, de la 1); `id` e `<proiect>/<etapă>`, `versiune` e a proiectului | `id`, `versiune` | `titlu`, `ordine` |
+| `operatie.executa`, `operatie.anuleaza` | 1.11: mai jos, la „Operațiile pregătite” | | |
+| `observatie.alege` | 1.13: închide o observație care are alegeri cu una din ele (textul sau numărul); urmarea e „nimic” | `id`, `versiune`, `alegere` | |
+| `dimineata.raspunde` | 1.13: închide un rând de dimineață al omului cu un cuvânt; mai jos, la „Memoria organizației” | `cheie`, `alegere` | |
+| `tinde.du`, `tinde.inchide` | 1.13: „Țin de <organizație>”, din locul personal; mai jos | | `nume`, `toate`, `organizatie`, `din` |
 
 - `id` e `id`-ul elementului, așa cum vine în instantaneu. La `livrabil.modifica` e deci cel compus, `<proiect>/<livrabil>`. La creare, `id` e numele nou (la livrabil, numele lui în proiect); fără el, iese din titlu.
 - `task.modifica` primește doar o stare deschisă; încheierea și anularea se fac cu `task.incheie`. Explicația e obligatorie, în afară de reușită. Starea `asteapta` cere `motiv`.
@@ -246,6 +250,17 @@ Trei alegeri ale omului, aceleași în toate interfețele de pe calculator (inte
 - **Memoria întreagă, la cerere:** `GET /server/memorie?rol=<id>` → `MemorieAgent`: nopțile cu mișcări (cel mult 10, cele mai noi întâi), notele pe de rost, temele, „Despre tine” sau „Despre organizație”, cărțile cu puterea lor (`obliga`, `sfatuieste`, `descrie`, din antet), semnele și ce nu privește locul. O notă (`NotaMemorie`) are textul, proveniența, întăririle, ziua aflării și a ultimei întăriri, partea în care stă, de unde vine (titlul și ziua discuției, citite din capul fișierului conversației; fără fișier, ziua și atât; vorbele omului, unde somnul le-a găsit), drumul ei din notele somnului (`memorie/somn/<data>.md`), gata scris, și ce a înlocuit. Un pas pe care programul nu-l ține nu apare. Numele notei (`n-…`) e doar pentru verificare.
 - **Istoricul, la cerere:** `GET /server/memorie?rol=<id>&istoric=1&cauta=<cuvinte>` → `IstoricMemorieAgent`: notele ieșite din față, cele ieșite mai de curând întâi, cel mult 200, cu căutarea din v1 (fără diacritice; toate cuvintele, cel mult 8, trebuie să fie în notă).
 - Un rol necunoscut sau fără agent: `inexistent`; o căutare mai lungă de 200 de caractere: `validare`. Exemplele au și `memorie` și `istoricMemorie`.
+
+## Memoria organizației (1.13)
+
+**1.13 (24 nov.; docs/memoria-organizatiei.md §3, §4, §6, §7, §9, §12), doar adăugiri.** Omul vede ce știe organizația; nu editează nimic din memorie. Ce cere hotărârea lui (două vorbe diferite, constatările verificării săptămânale, ce ține de o organizație în locul lui personal) se închide cu un cuvânt, prin operații.
+
+- **În instantaneu, rezumatele.** `memorieOrganizatie` (`MemorieOrganizatieRezumat`), într-o organizație; în locul personal, null: responsabilul organizației (socotit), regulamentul (câte reguli, câte caractere, dacă trece de o pagină, ultima schimbare din Git), hotărârile (câte, câte valabile, ultima), cunoașterea (pagini, fapte, câte vechi), standardele proceselor (câte procese, câte au `standard.md`, ultima schimbare) și somnul locului (ultima noapte, câte nopți fără, ce a pus ultima noapte în memoria organizației). `dimineata` (`DimineataRezumat`): câte rânduri are omul de la calculator aici, de închis și de aflat azi și din zilele trecute; în locul personal, câte lucruri țin de organizațiile lui, nehotărâte; null când omul nu e membru.
+- **La observație,** `vorbe` (`[{ om, nume, text }]`), `alegeri`, `recomandare` (una din alegeri, doar cu sprijin în memorie), `motiv`, `alegere` (de la închidere), `sedinta` și `seOcupa` (cel mai apropiat responsabil, socotit din `despre`, cu oamenii lui; la una închisă, gol). Starea `de_discutat` (pusă pentru ședința Jurnalului) e a contractului din 24 nov. Interfața alege eticheta („de discutat”).
+- **Memoria întreagă, la cerere:** `GET /server/memoria-organizatiei` → `MemorieOrganizatie`: nopțile (cel mult 10), cu ce a atins somnul în memoria organizației (un fapt de pe o pagină, cu nota lui; o hotărâre; o observație, și vorbele diferite; nota unei discuții); regulamentul cum e scris în `reguli.md`, întocmai (se arată cum e: nu are altă formă); hotărârile, cele mai noi întâi, cu vorbele omului și ce a schimbat; paginile cunoașterii cu proprietarul, termenul, „veche” și notele lor, fiecare notă cu omul care a spus-o (din discuție sau din sursă); standardele proceselor (câte reguli, cine răspunde, ultima schimbare). În locul personal: `inexistent`.
+- **Rândurile de dimineață, la cerere:** `GET /server/dimineata` → `Dimineata`, forma lui `consolidare.js dimineata --json`, fără comenzile de chat: `deInchis` (adunate pe subiect, contrazicerile întâi), `deAflat`, `adunate` (cele din zilele trecute, un rând pe organizație), `tinDe`. Într-o organizație, doar rândurile ei și fără „Țin de”; în locul personal, și „Țin de”.
+- **Ce scrie:** `observatie.alege` (`id`, `versiune`, `alegere`): ca `jurnal.js inchide <id> '{"alegere": …}'`; somnul aplică alegerea noaptea. `dimineata.raspunde` (`cheie`, `alegere`): ca `consolidare.js raspunde`, în organizația rândului, cu scrierea comisă și trimisă; doar omul (sau asistentul lui), nu agentul unui rol (`interzis`); un rând închis deja sau care nu se mai ține: `inexistent`; o alegere care nu e a rândului: `validare`. `tinde.du` și `tinde.inchide` (`nume`, unul sau o listă, sau `toate`, cu `organizatie` și `din: noi | vechi`): ca `consolidare.js du | inchide`; doar în locul personal (altfel `interzis`, câmpul `operatie`) și doar de omul lui (altfel `interzis`, câmpul `de`); o organizație care nu e pe calculator: `indisponibil`, nimic dus pe jumătate. Răspunsul acestor trei are `element: null` și ce s-a făcut la `raspuns`, respectiv `tinDe`; observațiile atinse vin în `atinse`.
+- Exemplele au și `memorieOrganizatie` și `dimineata` (Tipografia Delta, inventată, făcută prin somn cu modelul fals).
 
 ## Ce nu fixează contractul
 

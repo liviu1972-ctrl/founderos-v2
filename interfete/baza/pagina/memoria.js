@@ -34,6 +34,8 @@
         al: fem && /a$/i.test(String(nume)) ? `${String(nume).slice(0, -1)}ei` : `lui ${nume}`,
         singur: fem ? 'singură' : 'singur', o: fem ? 'o' : 'îl', ei: fem ? 'ei' : 'lui',
         org: stare.inst.loc.nume,
+        // 2.12.0: memoria organizației folosește aceleași note, pe un „rol” al ei (`alOrganizatiei`), fără agent anume
+        alOrg: !!r.alOrganizatiei,
       };
     }
     const prov = (n, a) => LM.provenienta(n, a.personal);
@@ -105,11 +107,15 @@
     }
 
     // cele trei semne ale unei note
+    // 2.12.0: în memoria organizației (`a.org`), la mai mulți oameni, semnul poartă și prenumele omului (macheta m)
+    const omulNotei = (n) => n.numeOm || (n.deUnde && n.deUnde.discutia && n.deUnde.discutia.om ? L.numeActor(stare.idx, `om:${n.deUnde.discutia.om}`) : null);
     function semnProv(n, a) {
       if (n.provenienta === 'om') {
-        const omul = n.deUnde && n.deUnde.discutia && n.deUnde.discutia.om ? L.numeActor(stare.idx, `om:${n.deUnde.discutia.om}`) : null;
-        const t = a.personal ? `Spus de tine: vorbele tale sunt în discuție. Ce spui tu stă deasupra a ce deduce ${a.nume}.` : `Spus de ${omul || 'om'}: vorbele lui sunt în discuție. Stau deasupra a ce deduce ${a.nume}.`;
-        return h('span', { clasa: 'ps om', tabindex: '0', 'data-tip': t, 'aria-label': prov(n, a) }, ic('user'));
+        const omul = omulNotei(n);
+        const pre = omul ? String(omul).split(/\s+/)[0] : null;
+        const t = a.personal ? `Spus de tine: vorbele tale sunt în discuție. Ce spui tu stă deasupra a ce deduce ${a.nume}.`
+          : a.alOrg ? `Spus de ${pre || 'un om'}: vorbele sunt în discuție. Ce spune un om stă deasupra a ce deduce un agent.` : `Spus de ${omul || 'om'}: vorbele lui sunt în discuție. Stau deasupra a ce deduce ${a.nume}.`;
+        return h('span', { clasa: 'ps om', tabindex: '0', 'data-tip': t, 'aria-label': a.alOrg && pre ? `spus de ${pre}` : prov(n, a) }, ic('user'), a.alOrg && pre ? h('span', { clasa: 'nume-om', text: pre }) : null);
       }
       if (n.provenienta === 'sursa') return h('span', { clasa: 'ps sursa', tabindex: '0', 'data-tip': `Verificat: ${a.nume} a văzut-o în ${n.sursa || 'sursă'}.`, 'aria-label': 'verificat' }, ic('circle-check'));
       return h('span', { clasa: 'ps dedus', tabindex: '0', 'data-tip': `Dedus: ${a.nume} a tras ${a.singur} concluzia. Nu înlocuiește ce ${a.personal ? 'ai spus tu' : 'a spus omul'} și nu urcă pe de rost.`, 'aria-label': 'dedus' }, ic('sparkles'));
@@ -150,7 +156,7 @@
       const d = n.deUnde || {};
       const disc = d.discutia;
       const dinDiscutie = disc && (disc.titlu || disc.zi) ? LM.fp(`Din discuția ${disc.titlu ? `„${disc.titlu}”` : ''}${disc.zi ? `${disc.titlu ? ', ' : 'din '}${zi(disc.zi)}` : ''}`) : null;
-      const omul = disc && disc.om && !a.personal ? L.numeActor(stare.idx, `om:${disc.om}`) : null;
+      const omul = a.alOrg && n.numeOm ? String(n.numeOm).split(/\s+/)[0] : disc && disc.om && !a.personal ? L.numeActor(stare.idx, `om:${disc.om}`) : null;
       const cartea = (c) => { const [carte, ...loc] = String(c).split('#'); const x = (mem[r.id] && mem[r.id].date && mem[r.id].date.carti || []).find((y) => y.carte === carte); return `„${x ? x.titlu : carte}”${loc.length ? `, la „${loc.join('#')}”` : ''}`; };
       const vii = mem[r.id] && mem[r.id].date ? [...mem[r.id].date.peDeRost, ...mem[r.id].date.teme.flatMap((t) => t.note)] : [];
       const noua = n.iesita && n.iesita.inlocuitaDe ? vii.find((x) => x.nume === n.iesita.inlocuitaDe) : null;
@@ -190,6 +196,13 @@
     // cu nota citată; îndreptarea o spune omul și merge pe drumul oricărei îndreptări. Pagina nu schimbă nota.
     function zonaNuEAsa(r, n) {
       const a = cine(r);
+      // 2.12.0: în memoria organizației, discuția e o sesiune pe organizație (cu agentul rolului proprietar, când are)
+      if (r.alOrganizatiei) {
+        const x = r.nuEAsa(n);
+        return h('div', { clasa: 'nu-e-asa' },
+          h('p', { clasa: 'mic' }, `Spui ce e de fapt; vorba ta se scrie cu numele tău, iar la noapte somnul o pune în locul celei vechi, care nu se pierde. Pleacă împreună cu nota: `, h('q', { text: n.text })),
+          P.agentul({ element: x.element, rol: x.rol, numeRol: x.nume, titlu: `${x.nume}, despre această notă`, placeholder: 'Ce e de fapt? De exemplu: nu mai e așa de luna trecută; acum…', textInPlus: `${LM.nuEAsa(n, azi()).replace('din pagina memoriei tale', 'din pagina memoriei organizației')} Faptul nou îl scrii în cunoastere/notele-zilei.md, ca spus de om.` }));
+      }
       return h('div', { clasa: 'nu-e-asa' },
         h('p', { clasa: 'mic' }, `Îi spui lui ${a.nume} ce e de fapt; ${a.ei === 'ei' ? 'ea' : 'el'} notează îndreptarea, ca pe oricare, iar la noapte nota veche trece în istoric. Pleacă împreună cu nota: `, h('q', { text: n.text })),
         P.agentul({ element: `rol:${r.id}`, rol: r.id, numeRol: a.nume, titlu: `${a.nume}, despre această notă`, placeholder: 'Ce e de fapt? De exemplu: nu mai e așa de luna trecută; acum…', textInPlus: LM.nuEAsa(n, azi()) }));
@@ -356,6 +369,7 @@
           panou || null] });
     }
 
-    return { ceStie, pagina, semnTreapta, memoria, cine };
+    // 2.12.0: nota cu cele trei semne și legenda, pentru memoria organizației (`memoria-org.js`), fără a le scrie a doua oară
+    return { ceStie, pagina, semnTreapta, memoria, cine, nota, legenda };
   };
 }(typeof self !== 'undefined' ? self : this));

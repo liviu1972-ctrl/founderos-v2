@@ -301,6 +301,15 @@ function refa(loc, { acum = new Date() } = {}) {
 
 // ---------- Ale tale ----------
 
+// Rândul responsabilului, într-o organizație cu mai mulți oameni: cine răspunde de regulament și cum se află
+// responsabilul unui proces. Regula și standardul se scriu doar la vorba lor (memoria organizației §3, §4).
+function randResponsabil(loc, om, membri) {
+  const r = incearca(() => require('./responsabil').responsabil(loc, 'organizatie'), null);
+  const nume = r && r.om ? (membri.find((m) => m.id === r.om) || {}).nume || r.om : 'responsabilul organizației';
+  if (r && r.om === om) return `- de regulament (\`reguli.md\`) răspunzi tu: o regulă spusă de tine o scrii acolo pe loc; de un proces răspunde responsabilul lui (\`model.js responsabil proces:<id>\`), iar standardul lui îl scrii doar la vorba lui.`;
+  return `- de regulament (\`reguli.md\`) răspunde ${nume}, nu tu: o regulă spusă de tine nu o scrii în \`reguli.md\`, ci ca observație pentru ${nume} (\`jurnal.js adauga\`); la fel standardul unui proces, al cărui responsabil îl afli cu \`model.js responsabil proces:<id>\`.`;
+}
+
 // Ce e al omului de la calculator, pentru pornirea sesiunii într-o organizație cu mai mulți oameni: taskurile lui (ca
 // om, prin asistentul lui sau ca titular al rolului), ce are de hotărât ca responsabil (observațiile deschise de care se
 // ocupă, `responsabil.js`) și ce i-a lăsat ultimul somn. Restul e în stare. În locul personal și într-o organizație cu
@@ -330,6 +339,9 @@ function aleTale(loc, om, { numeOm = null, acum = new Date(), dimineata = null }
     if (anunt.length) randuri.push(`- de la somnul din ${somn.data}: ${anunt.map((x) => scurt(x.text, 160)).join('; ')}`);
   }
   if (dimineata) randuri.push(`- ${dimineata}`);
+  // Cine răspunde de regulament (raportul 93; memoria organizației §3, §4): regula o scrie sesiunea doar la vorba
+  // responsabilului ei, deci agentul îl află fără să caute. Rândul vine ultimul, ca rândurile omului să rămână întâi.
+  if (membri.length >= 2) randuri.push(randResponsabil(loc, om, membri));
   if (!randuri.length) return '';
   const capul = `founderOS: ale tale, ${nume}, întâi; restul e în starea locului (\`${cale.stare()}\`):\n`;
   const lim = MARGINI.aleTale - capul.length - 1;

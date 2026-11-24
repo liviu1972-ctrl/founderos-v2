@@ -210,9 +210,12 @@
         // o rulare care n-a mers se vede de pe placă (S67): altfel omul nu află că dimineața a încercat și de ce
         const nereusite = proceseAuto().filter((p) => p.campuri.ultimulRezultat && ['blocata', 'esuata'].includes(p.campuri.ultimulRezultat.rezultat)).length;
         const deAprobat = (stare.inst.operatiiPregatite || []).length;
+        // 2.12.0 (memoria organizației §3): ce ține de organizațiile omului, nehotărât, e tot de ales, la asistent
+        const mo = A.memoriaOrg && A.memoriaOrg();
+        const tin = mo ? mo.tinDeNumar() : 0;
         const et = nereusite ? (nereusite === 1 ? 'o rulare n-a mers: vezi de ce' : `${nereusite} rulări n-au mers: vezi de ce`)
-          : deAprobat ? (deAprobat === 1 ? 'o operație de aprobat' : `${deAprobat} operații de aprobat`) : ramase ? (ramase === 1 ? 'un task propus' : 'taskuri propuse') : 'nimic de ales';
-        lista.push({ id: 'asistent', nr: ramase + deAprobat, titlu: `${a.personaj}, ${vorbe(a.personaj).asistent}`, et: `agent personal · ${et}`, avatar: a.personaj, alarma: ramase > 0 || nereusite > 0 || deAprobat > 0 });
+          : deAprobat ? (deAprobat === 1 ? 'o operație de aprobat' : `${deAprobat} operații de aprobat`) : tin ? mo.etichetaTinDe() : ramase ? (ramase === 1 ? 'un task propus' : 'taskuri propuse') : 'nimic de ales';
+        lista.push({ id: 'asistent', nr: ramase + deAprobat + tin, titlu: `${a.personaj}, ${vorbe(a.personaj).asistent}`, et: `agent personal · ${et}`, avatar: a.personaj, alarma: ramase > 0 || nereusite > 0 || deAprobat > 0 || tin > 0 });
       }
       const dim = procesulDeDimineata();
       const rez = dim && dim.campuri.ultimulRezultat;
@@ -229,6 +232,9 @@
       activitatea();
       if (!placa && primaZi()) return paginaPrimaZi();
       const lista = placile();
+      // 2.12.0: cât ceva ține de o organizație, nehotărât, placa asistentului stă deschisă de la început (macheta m)
+      const mo = A.memoriaOrg && A.memoriaOrg();
+      if (!placa && mo && mo.tinDeDeschis() && lista.some((x) => x.id === 'asistent')) placa = 'asistent';
       // lista instalării rămâne la îndemână și după ce nivelul e complet (din setări), fără placă
       const deschisa = lista.find((x) => x.id === placa) || (placa === 'instalare' && stare.inst.instalare) ? placa : null;
       const CONTINUT = { instalare: continutInstalare, activitate: continutActivitate, asistent: continutAsistent, calendar: continutCalendar, organizatii: continutOrganizatii };
@@ -363,6 +369,8 @@
           h('a', { clasa: 'deschide', href: spre }, 'Vezi tot', ic('chevron-right'))),
         sprePanou(),
         operatiiDeAprobat(a),
+        // 2.12.0 (memoria organizației §3): „Țin de <organizație>”, de ales cu un clic
+        A.memoriaOrg && A.memoriaOrg() ? A.memoriaOrg().tinDe(a.personaj) : null,
         procese.length ? h('ul', { clasa: 'randuri' }, procese.map((p) => randProcesAuto(p, a))) : h('p', { clasa: 'gol' }, ic('bot'), h('b', { text: `${a.personaj} nu face încă nimic ${v.singur}.` }), `Alegi ce face vorbind cu ${v.ea} în chat.`),
         n ? h('p', { clasa: 'linie-linistita' }, ic('send'), h('span', {}, `A trimis azi ${n === 1 ? 'un mesaj cuiva căruia i-ai dat voie' : `${n} mesaje celor cărora le-ai dat voie`}. `, h('a', { href: spre, text: 'Ce și cui' }))) : null,
         h('p', { clasa: 'linie-linistita' }, ic('message-circle'), h('span', {},

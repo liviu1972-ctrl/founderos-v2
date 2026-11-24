@@ -204,6 +204,18 @@ function contextAleTale(loc, cine, { cuDimineata = false } = {}) {
   try { return stareaLocului.aleTale(loc, cine.om, { numeOm: cine.numeOm, dimineata }); } catch { return ''; }
 }
 
+// În locul personal, la prima sesiune a zilei (raportul 93): câte rânduri de dimineață are omul în organizațiile lui și
+// comanda care le arată. Organizațiile se aduc întâi, fără salvare, ca să se vadă ce a scris somnul pe calculatorul
+// administratorului. Doar cu om de față; o eroare aici nu oprește pornirea.
+function contextDimineataPersonal(loc, cine) {
+  try {
+    if (felulLocului(loc) !== 'personal') return '';
+    const D = require('../../nucleu/dimineata');
+    const adu = (org) => sincronizeaza(org, { om: cine.om, cuSalvare: false, mesaj: 'Înaintea rândurilor de dimineață: depozitul adus', timeoutRetea: 10000 });
+    return D.randPornirePersonal(D.laPornirePersonal(loc, cine.om, { adu })) || '';
+  } catch { return ''; }
+}
+
 // Starea locului o face programul (§10), înainte ca sesiunea să se salveze: la sfârșitul sesiunii și al rulărilor.
 function refaStarea(loc) {
   try { stareaLocului.refa(loc); } catch (e) { process.stderr.write(`founderOS: starea locului n-a putut fi refăcută: ${e.message}\n`); }
@@ -420,7 +432,8 @@ async function main() {
     // după sincronizare: serverul își aduce și el locul la zi când pornește, sub același lacăt
     const aplicatia = await interfataLaPornire(loc, intrare);
     const copie = contextCopie(loc, r, !!rep || faraOm(intrare, process.env));
-    const context = CONTEXT + aplicatia + contextAleTale(loc, cine, { cuDimineata: !rep && !faraOm(intrare, process.env) }) + contextPreferinte(loc, cine) + contextMemorie(loc, cine) + copie + somnPus + capacitatiLipsa(loc) + hartaOprita + personal2 + oprit + offline + raportVariante(r.variante || [], r.impacare) + raportUnite(r.unite) + raportInlocuiri(loc, cine) + onboardingulZilei(loc) + usiOprite;
+    const cuOm = !rep && !faraOm(intrare, process.env);
+    const context = CONTEXT + aplicatia + contextAleTale(loc, cine, { cuDimineata: cuOm }) + (cuOm ? contextDimineataPersonal(loc, cine) : '') + contextPreferinte(loc, cine) + contextMemorie(loc, cine) + copie + somnPus + capacitatiLipsa(loc) + hartaOprita + personal2 + oprit + offline + raportVariante(r.variante || [], r.impacare) + raportUnite(r.unite) + raportInlocuiri(loc, cine) + onboardingulZilei(loc) + usiOprite;
     const unde = 'fișierele locului';
     if (!rep) { process.stdout.write(incadreaza(context, MARGINI.contextPornire, unde)); return; }
     const final = `Locul acesta e o repetiție. Primul rând al primului tău răspuns din sesiune e, cuvânt cu cuvânt: „${rep}”\n`;
@@ -440,4 +453,4 @@ if (require.main === module) {
   main().catch((e) => { process.stderr.write(`founderOS: ${e.message}\n`); });
 }
 
-module.exports = { sincronizeazaSiImpaca, radacina, copiazaTranscrieri, captureazaRamase, loculDin, raportVariante, raportUnite, raportInlocuiri, contextPreferinte, contextMemorie, contextSomn, contextCopie, contextRulari, contextAleTale, refaStarea, onboardingulZilei, interfataLaPornire, incadreaza, CONTEXT };
+module.exports = { sincronizeazaSiImpaca, radacina, copiazaTranscrieri, captureazaRamase, loculDin, raportVariante, raportUnite, raportInlocuiri, contextPreferinte, contextMemorie, contextSomn, contextCopie, contextRulari, contextAleTale, contextDimineataPersonal, refaStarea, onboardingulZilei, interfataLaPornire, incadreaza, CONTEXT };

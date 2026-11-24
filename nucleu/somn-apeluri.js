@@ -71,6 +71,7 @@ const SCHEMA_EXTRAGERE = {
           recomandare: { type: ['string', 'null'], enum: [...RECOMANDARI, null] },
           motiv: sir,
           sprijin: sir,
+          intrebare: sir,
           organizatie: sir,
         },
       },
@@ -91,7 +92,8 @@ const IN_PERSONAL = `
 În locul personal, cu organizațiile omului (capul lotului le numește):
 - Conversațiile din organizații au în cap „din organizația …”: din ele scoți doar „preferinta” și „despre-om”, ce ține de om. Restul îl culege somnul organizației.
 - „fapt”: doar din discuțiile din locul personal, despre una din organizațiile omului; „organizatie”: id-ul ei, din capul lotului. Rămâne al omului până îl duce el în organizație; nu-l mai pui și ca „meserie”.
-- „aceeasi_cu” poate numi și un lucru din „Țin de organizațiile omului”, când e același.`;
+- „aceeasi_cu” poate numi și un lucru din „Țin de organizațiile omului”, când e același.
+- Notele zilei ale locului personal (\`cunoastere/notele-zilei.md\`), scrise ziua de sesiune: una despre o organizație a omului e „fapt”, cu „organizatie”; restul e „despre-om”, „preferinta” sau „meserie”, ca orice lucru aflat.`;
 
 // Partea din instrucțiuni care e doar a unei organizații (memoria organizației §3–§5, §8).
 const IN_ORGANIZATIE = `
@@ -99,13 +101,15 @@ const IN_ORGANIZATIE = `
 Într-o organizație (capul lotului o spune):
 - Fiecare conversație își numește omul („omul: …”, în capul ei); în același lot pot fi mai mulți oameni, iar „Omul” dintr-o conversație e cel numit la ea. Lotul „organizației” ține discuțiile fără agent: din ele nu iese „meserie”.
 - „Ce e deja scris în loc” are aici reguli.md, ce a aflat fiecare rol despre organizație (organizatia.md), cuprinsul cunoașterii și hotărârile valabile: ce e scris acolo nu se mai întoarce. Faptele de pe pagini sunt printre notele de mai sus, cu numele lor.
-- „fapt”: tema e subiectul paginii din cunoașterea locului (litere mici, cratimă), unul din cuprinsul cunoașterii sau unul nou. Un fapt la care s-a renunțat, fără altul în loc: „retrage” cu numele notei, iar textul spune de ce.
+- „fapt”: tema e subiectul paginii din cunoașterea locului (litere mici, cratimă), unul din cuprinsul cunoașterii sau unul nou; „titlu”: titlul paginii cum îl spune un om, cu diacritice („Mașinile”, „Hârtia”). Un fapt la care s-a renunțat, fără altul în loc: „retrage” cu numele notei, iar textul spune de ce.
+- Notele zilei ale locului: una care spune doar ce e deja în reguli.md sau într-o hotărâre valabilă o întorci cu „aceeasi_cu”: „reguli.md” sau id-ul hotărârii. Una care e meseria unui rol (cum își face rolul treaba) e „meserie”, cu despre: „rol:<id>”, rolul din discuția ei.
 - „hotarare”: ce a hotărât un om, „spus de om”, cu vorbele lui exacte în „vorbe”; titlu: un rând; text: ce a schimbat. Dacă înlocuiește o hotărâre valabilă, „inlocuieste” cu id-ul ei.
 - „nota-discutiei”: pentru fiecare discuție marcată „fără notă”, un candidat cu „conversatia”, titlu (un rând), text (același titlu) și „randuri”: 3–${MARGINI.randuriNotaDiscutiei} rânduri, ce s-a făcut, ce s-a hotărât, ce a rămas și de unde se continuă.
-- „observatie”: despre: „proces:<id>”, „activitate:<proces>/<id>”, „proiect:<id>”, „rol:<id>”, sau nimic pentru regulament.
-- „regula”: cu vorbele omului; programul vede dacă cel care a spus-o răspunde de ea.
+- „observatie”: despre: „proces:<id>”, „activitate:<proces>/<id>”, „proiect:<id>”, „rol:<id>”, sau nimic pentru regulament. Dacă e despre același lucru ca o observație din Jurnal (din „Ce e deja scris în loc”), „aceeasi_cu” e id-ul ei.
+- „regula”: cu vorbele omului. despre: „organizatie” când e o regulă a întregii organizații (regulamentul), „proces:<id>” când e a unui proces; fără despre, într-un lot al unui agent, e meseria agentului, pe care o poate îndrepta oricine lucrează cu el. La o regulă a organizației sau a unui proces, programul vede dacă cel care a spus-o răspunde de ea.
 - Despre oameni nu scoți nimic aici („preferinta”, „despre-om”): le culege somnul fiecărui om, în locul lui personal.
-- Când un om spune altceva decât a spus alt om (nota are numele lui în paranteză), pui la „inlocuieste” nota aceea. Dacă cele două se împacă (țin de cazuri diferite), spui în „impacare” cazul fiecăreia, iar textul nou își numește cazul. Altfel, dacă memoria de mai sus (o notă, o hotărâre, reguli.md) sprijină una din ele: „recomandare” („veche”, „noua” sau „amandoua”), „motiv” într-un rând și „sprijin”: numele notei, id-ul hotărârii sau „reguli.md”. Fără sprijin în memorie, fără recomandare.`;
+- Cuvântul cu care omul închide un rând de dimineață („E tot așa”, „Nu mai e așa”, „rămâne ce a spus …”, „am văzut”) l-a scris deja programul: din el nu întorci nimic, nici întărire.
+- Când un om spune altceva decât a spus alt om (nota are numele lui în paranteză), pui la „inlocuieste” nota aceea. Dacă cele două se împacă (țin de cazuri diferite), spui în „impacare” cazul fiecăreia, iar textul nou își numește cazul. Altfel, dacă memoria de mai sus (o notă, o hotărâre, reguli.md) sprijină una din ele: „recomandare” („veche”, „noua” sau „amandoua”), „motiv” într-un rând și „sprijin”: numele notei, id-ul hotărârii sau „reguli.md”. Fără sprijin în memorie, fără recomandare. Tot atunci, „intrebare”: ce are de ales responsabilul, ca întrebare scurtă, pe limba omului („La broșuri: 5 zile sau 7?”).`;
 
 function instructiuniExtragere({ organizatie = false, cuOrganizatii = false } = {}) {
   return `Ești somnul unui agent founderOS. Citești conversațiile de mai jos și spui ce a aflat agentul din ele care merită ținut minte. Nu scrii nimic: întorci doar lista de candidați, în forma cerută.
@@ -188,7 +192,7 @@ function curataCandidat(c0) {
       despre: textSauNull(c.despre), felObservatie: FELURI_OBSERVATIE.includes(c.fel_observatie) ? c.fel_observatie : null, zilei: textSauNull(c.din_zilei),
       cine: textSauNull(c.cine), randuri: (Array.isArray(c.randuri) ? c.randuri : []).map(textSauNull).filter(Boolean), retrage: listaDe(c.retrage),
       impacare: textSauNull(c.impacare), recomandare: RECOMANDARI.includes(c.recomandare) ? c.recomandare : null, motiv: textSauNull(c.motiv), sprijin: textSauNull(c.sprijin),
-      organizatie: textSauNull(c.organizatie),
+      organizatie: textSauNull(c.organizatie), intrebare: textSauNull(c.intrebare),
     },
   };
 }

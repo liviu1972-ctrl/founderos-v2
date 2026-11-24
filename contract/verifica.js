@@ -30,8 +30,15 @@
 // pe părți, treapta și marginile ei, ultimul somn și starea lui, copia), sau null la un rol fără agent; o citire nouă a
 // serverului, `GET /server/memorie?rol=<id>`, memoria întreagă, la cerere (`MEMORIE`), și, cu `istoric=1&cauta=…`,
 // istoricul caietului (`ISTORIC_MEMORIE`). Pagina nu scrie nimic în memorie.
-// Adăugirile de nivel 2 din lista §13 vin în contractul următor (1.13; până pe 21 nov. se numea 1.11, până pe 24 nov. 1.12).
-const VERSIUNE = '1.12';
+// 1.13 (24 nov., memoria organizației, docs/memoria-organizatiei.md §3, §4, §6, §7, §9, §12): în instantaneu,
+// `memorieOrganizatie` (rezumatul memoriei unei organizații; null în locul personal) și `dimineata` (câte rânduri are
+// omul de la calculator de închis cu un cuvânt și de aflat; în locul personal, câte lucruri țin de organizațiile lui);
+// la observație, `vorbe`, `alegeri`, `recomandare`, `motiv`, `alegere`, `sedinta` și `seOcupa`. Două citiri noi ale
+// serverului, la cerere: `GET /server/memoria-organizatiei` (`MEMORIE_ORGANIZATIE`) și `GET /server/dimineata`
+// (`DIMINEATA`). Patru operații: `observatie.alege`, `dimineata.raspunde`, `tinde.du`, `tinde.inchide`.
+// Adăugirile de nivel 2 din lista §13 vin în contractul următor (1.14; până pe 21 nov. se numea 1.11, până pe 24 nov. 1.12,
+// apoi 1.13, până la memoria organizației).
+const VERSIUNE = '1.13';
 const APLICATII_OM = ['founderos', 'zona-de-lucru'];
 // O interfață făcută pentru 1.x merge pe orice 1.y cu y ≥ x: o zecimală e o adăugire (README, „Schimbarea
 // contractului”). Altă cifră mare, sau o zecimală mai mare decât a programului, o oprește.
@@ -88,6 +95,11 @@ const T_MEMORIE = ['mica', 'medie', 'mare'];
 const PROVENIENTE_NOTA = ['om', 'sursa', 'dedus'];
 const PARTI_MEMORIE = ['pe-de-rost', 'tema', 'preferinta', 'profil', 'istoric', 'necunoscut'];
 const MISCARI_NOTA = ['adaugat', 'intarit', 'inlocuit', 'inlocuita', 'urcat', 'coborat', 'retras', 'contopit', 'contopita'];
+
+// 1.13: ce a atins somnul în memoria organizației (un fapt de pe o pagină, o hotărâre, o observație, nota unei discuții)
+// și felurile rândurilor de dimineață (`nucleu/dimineata.js`, `nucleu/verificare-memorie.js`)
+const CE_ORGANIZATIE = ['fapt', 'hotarare', 'observatie', 'nota-discutiei'];
+const FELURI_RAND = ['contrazicere', 'regulament-si-hotarare', 'note-care-se-contrazic', 'pagina-negasita', 'pagina-veche', 'nota-de-reverificat', 'observatie-veche', 'regulament-lung', 'pornire-peste-margine', 'observatie-inchisa', 'de-anuntat'];
 
 // 1.2: rezultatele unei rulări autonome (`memorie/rulari/`)
 const REZULTATE_RULARE = ['reusita', 'esuata', 'sarita', 'blocata', 'asteapta', 'recuperata'];
@@ -159,6 +171,42 @@ const PARTI = {
   semnMemorie: { carte: 's', titluCarte: 's', loc: 's', text: 's', intariri: 'n', ultima: 's?', deReverificat: 'b' },
   nuNePriveste: { carte: 's', titluCarte: 's', loc: 's?', text: 's' },
   istoricMemorie: { total: 'n', gasite: 'n', note: { l: 'notaMemorie' }, cauta: 's' },
+  // 1.13: memoria organizației. Rezumatul, în instantaneu; restul, în răspunsul lui `GET /server/memoria-organizatiei`.
+  memorieOrganizatieRezumat: {
+    responsabil: 's?', regulament: { o: 'regulamentRezumat' }, hotarari: { o: 'hotarariRezumat' }, cunoastere: { o: 'cunoastereRezumat' }, standarde: { o: 'standardeRezumat' },
+    somn: { o: 'somnOrganizatie' },
+  },
+  regulamentRezumat: { reguli: 'n', caractere: 'n', peste: 'b', schimbatLa: 's?', schimbatDe: 's?' },
+  hotarariRezumat: { numar: 'n', valabile: 'n', ultima: { o: 'hotarareUltima', nul: true } },
+  hotarareUltima: { data: 's?', de: 's?' },
+  cunoastereRezumat: { pagini: 'n', note: 'n', vechi: 'n' },
+  standardeRezumat: { procese: 'n', cuStandard: 'n', schimbatLa: 's?' },
+  somnOrganizatie: { ultima: 's?', noptiFara: 'n?', ultimaNoapte: { o: 'noapteOrganizatie', nul: true } },
+  noapteOrganizatie: { data: 's', fapte: 'n', schimbari: 'n', hotarari: 'n', observatii: 'n', note: 'n' },
+  // o notă de pe o pagină a cunoașterii: forma notei agentului, plus omul care a spus-o și pagina ei
+  notaOrganizatie: { nume: 's?', text: 's', data: 's', sursa: 's', provenienta: [...PROVENIENTE_NOTA, null], intariri: 'n', ultima: 's', deReverificat: 'b', parte: PARTI_MEMORIE, deUnde: { o: 'deUndeNota' }, drum: { l: 'pasDrum' }, inlocuieste: { l: 'notaVeche' }, iesita: { o: 'iesitaNota', nul: true }, om: 's?', numeOm: 's?', pagina: 's?' },
+  noapteMemorieOrg: { data: 's', miscari: { l: 'miscareOrganizatie' } },
+  miscareOrganizatie: { fel: '[s]', ce: CE_ORGANIZATIE, text: 's', subiect: 's?', pagina: 's?', hotarare: 's?', observatie: 's?', cale: 's?', nota: { o: 'notaOrganizatie', nul: true } },
+  regulament: { reguli: 'n', caractere: 'n', peste: 'b', schimbatLa: 's?', schimbatDe: 's?', text: 's?' },
+  hotarare: { id: 's', titlu: 's', data: 's?', hotaratDe: 's?', numeOm: 's?', vorbe: 's?', ceASchimbat: 's?', discutia: { o: 'discutiaNota', nul: true }, inlocuieste: 's?', inlocuitaDe: 's?', retrasa: 's?' },
+  paginaCunoastere: { subiect: 's', titlu: 's', proprietar: 's?', numeProprietar: 's?', seVerifica: 's?', verificatLa: 's?', verificatDe: 's?', termen: 's?', veche: 'b', numarNote: 'n', ultima: 's?', note: { l: 'notaOrganizatie' } },
+  standard: { proces: 's', titlu: 's', areStandard: 'b', reguli: 'n', responsabil: 's?', numeResponsabil: 's?', schimbatLa: 's?' },
+  // 1.13: o vorbă dintr-o observație cu două vorbe diferite
+  vorba: { om: 's', nume: 's', text: 's' },
+  // 1.13: rândurile de dimineață (`dimineata.js`), cu felul lor; după fel, rândul mai are câmpurile lui (vorbele
+  // contrazicerii, pagina veche, nota de reverificat…), în forma lui `consolidare.js dimineata --json`
+  dimineataRezumat: { deInchis: 'n?', deAflat: 'n?', adunate: 'n?', tinDe: 'n?' },
+  dimineataNumar: { deInchis: 'n', deAflat: 'n', adunate: 'n', tinDe: 'n' },
+  randDimineata: { cheie: 's', cheieLocala: 's', fel: FELURI_RAND, felul: ['de-inchis', 'de-aflat'], organizatie: 's', numeOrganizatie: 's', subiect: 's', titlu: 's?', text: 's', detaliu: 's?', din: 's?', nou: 'b', alegeri: '[s]', recomandare: 's?', motiv: 's?' },
+  grupDimineata: { organizatie: 's', numeOrganizatie: 's', subiect: 's', titlu: 's', randuri: { l: 'randDimineata' } },
+  adunatDimineata: { organizatie: 's', numeOrganizatie: 's', n: 'n', text: 's', chei: '[s]', randuri: { l: 'randDimineata' } },
+  tinDeLista: { organizatii: { l: 'tinDeOrganizatie' }, nehotarate: 'n' },
+  tinDeOrganizatie: { id: 's', nume: 's', peCalculator: 'b', noi: { l: 'tinDeLucru' }, vechi: { l: 'tinDeLucru' }, adunat: 's?' },
+  tinDeLucru: { nume: 's', text: 's', sursa: 's', provenienta: 's', data: 's', aflat: 's?', conversatia: 's?' },
+  // răspunsurile operațiilor: `dimineata.raspunde` și `tinde.du`/`tinde.inchide`
+  raspunsDimineata: { cheie: 's', facute: { l: 'facutDimineata' }, organizatii: '[o]' },
+  facutDimineata: { cheie: 's', fel: 's', alegere: 's', text: 's' },
+  alesTinDe: { ce: ['du', 'inchide'], alese: '[o]', sarite: '[o]', organizatii: '[o]', personal: 'o?' },
   // 1.8: un pas din verificarea instalării (§22)
   pasInstalare: { id: 's', titlu: 's', stare: ['facut', 'de_facut'], cum: 's?', optional: 'b', urma: 's?' },
   // 1.9: panoul de onboarding (`GET /server/profil`), zonele și bucățile lor
@@ -284,7 +332,12 @@ const CAMPURI = {
     comentarii: { l: 'comentariu' }, cos: 'o?', creataDe: 's', creataLa: 's', creataPrin: 'o?', creare: 's?', actualizata: 's', modificataDe: 's',
     istoric: { l: 'eveniment' }, descriere: 's', editataInAfara: 'b', inlocuiri: { l: 'inlocuire' },
   },
-  observatie: { subiect: 's?', de: 's?', despre: 's?', fel: FELURI_OBSERVATIE, urmare: [...URMARI, null], legatura: 's?', la: 's?', analizataDe: 's?', analizataLa: 's?', inchisaDe: 's?', inchisaLa: 's?', text: 's', inlocuiri: { l: 'inlocuire' }, lamurire: 's?' },
+  // 1.13: vorbele diferite (cu oamenii lor), alegerile, recomandarea și motivul ei, alegerea de la închidere, ședința
+  // și cine se ocupă de ea (`om:<id>`, cel mai apropiat responsabil, socotit; la una închisă, nimeni)
+  observatie: {
+    subiect: 's?', de: 's?', despre: 's?', fel: FELURI_OBSERVATIE, urmare: [...URMARI, null], legatura: 's?', la: 's?', analizataDe: 's?', analizataLa: 's?', inchisaDe: 's?', inchisaLa: 's?', text: 's', inlocuiri: { l: 'inlocuire' }, lamurire: 's?',
+    vorbe: { l: 'vorba' }, alegeri: '[s]', recomandare: 's?', motiv: 's?', alegere: 's?', sedinta: 's?', seOcupa: '[s]',
+  },
   // 1.8: uneltele din fișă, onboardingul (pașii doar la asistentul din locul personal), caietul și costul lunii
   // 1.11 (22 nov., fără versiune nouă): `gen`, genul personajului din fișă, sau null; `imagine`, adresa pozei
   // agentului (`roluri/<rol>/poza.png` pe serverul locului), sau null
@@ -302,6 +355,18 @@ const MEMORIE = {
   despre: { o: 'despreMemorie' }, carti: { l: 'carteMemorie' }, semne: { l: 'semnMemorie' }, nuNePrivesc: { l: 'nuNePriveste' },
 };
 const ISTORIC_MEMORIE = { contract: 's', rol: 's', istoric: { o: 'istoricMemorie' } };
+// 1.13: memoria întreagă a unei organizații, `GET /server/memoria-organizatiei`: nopțile somnului, regulamentul cum e
+// scris, hotărârile, paginile cunoașterii cu notele lor și standardele proceselor
+const MEMORIE_ORGANIZATIE = {
+  contract: 's', rezumat: { o: 'memorieOrganizatieRezumat' }, nopti: { l: 'noapteMemorieOrg' }, regulament: { o: 'regulament' }, hotarari: { l: 'hotarare' },
+  cunoastere: { l: 'paginaCunoastere' }, standarde: { l: 'standard' },
+};
+// 1.13: rândurile de dimineață ale omului de la calculator, `GET /server/dimineata`: de închis (adunate pe subiect), de
+// aflat, cele din zilele trecute (un rând adunat pe organizație) și, în locul personal, „Țin de”
+const DIMINEATA = {
+  contract: 's', om: 'o', zi: 's', deInchis: { l: 'grupDimineata' }, deAflat: { l: 'randDimineata' }, adunate: { l: 'adunatDimineata' }, tinDe: { o: 'tinDeLista', nul: true },
+  n: { o: 'dimineataNumar' },
+};
 
 // ---------- Operațiile ----------
 
@@ -350,6 +415,12 @@ const OPERATII = {
   // 1.11: operațiile pregătite ale omului, doar în locul lui personal și doar de omul de la calculator
   'operatie.executa': { descriere: 'Execută o operație pregătită a unui conector al omului (un mesaj WhatsApp…), o singură dată, exact cum a văzut-o: „amprenta” e cea din listă.', tip: 'operatie', faraElement: true, cere: { conector: 's', id: 's', amprenta: 's' }, poate: {}, inPlus: { operatie: 'o' } },
   'operatie.anuleaza': { descriere: 'Anulează o operație pregătită: nu mai pleacă.', tip: 'operatie', faraElement: true, cere: { conector: 's', id: 's' }, poate: {}, inPlus: { operatie: 'o' } },
+  // 1.13: memoria organizației. O observație cu alegeri (două vorbe diferite) se închide cu una; un rând de dimineață se
+  // închide cu un cuvânt; „Țin de” se duce în organizație sau se închide, doar în locul personal, doar de omul lui.
+  'observatie.alege': { descriere: 'Închide o observație care are alegeri (două vorbe diferite) cu una din ele: textul sau numărul ei; somnul o aplică noaptea.', tip: 'observatie', cere: { id: 's', versiune: 'n', alegere: 's' }, poate: {} },
+  'dimineata.raspunde': { descriere: 'Închide un rând de dimineață al omului cu un cuvânt (una din alegerile rândului; „toate” cu „am văzut”), în organizația lui.', tip: 'operatie', faraElement: true, cere: { cheie: 's', alegere: 's' }, poate: {}, inPlus: { raspuns: { o: 'raspunsDimineata' } } },
+  'tinde.du': { descriere: 'Duce în organizație ce ține de ea, din locul personal: doar textul notei, cu omul în sursă. „nume” (unul sau o listă) sau „toate”.', tip: 'operatie', faraElement: true, cere: {}, poate: { nume: '*', toate: 'b', organizatie: 's', din: ['noi', 'vechi'] }, inPlus: { tinDe: { o: 'alesTinDe' } } },
+  'tinde.inchide': { descriere: 'Lasă doar al omului ce ține de o organizație: nu se mai arată. „nume” (unul sau o listă) sau „toate”.', tip: 'operatie', faraElement: true, cere: {}, poate: { nume: '*', toate: 'b', organizatie: 's', din: ['noi', 'vechi'] }, inPlus: { tinDe: { o: 'alesTinDe' } } },
 };
 
 // ---------- Verificarea ----------
@@ -425,8 +496,10 @@ function trimiteri(e) {
 
 function verificaInstantaneu(s, unde = 'instantaneu') {
   const P = [];
-  unObiect(s, { contract: [VERSIUNE], la: 's', loc: 'o', om: 'o', elemente: '[o]', actori: '[o]', vederi: 'o', rulari: '[o]', schimbari: '[o]', instalare: 'o?', operatiiPregatite: '[o]?', erori: '[o]' }, unde, true, P);
+  unObiect(s, { contract: [VERSIUNE], la: 's', loc: 'o', om: 'o', elemente: '[o]', actori: '[o]', vederi: 'o', rulari: '[o]', schimbari: '[o]', instalare: 'o?', operatiiPregatite: '[o]?', memorieOrganizatie: { o: 'memorieOrganizatieRezumat', nul: true }, dimineata: { o: 'dimineataRezumat', nul: true }, erori: '[o]' }, unde, true, P);
   if (P.length) return P;
+  // 1.13: memoria organizației e a unei organizații
+  if (s.memorieOrganizatie !== null && s.loc.fel === 'personal') P.push(`${unde}.memorieOrganizatie: locul personal n-o are; aici e null`);
   // 1.11: operațiile pregătite, doar în locul personal
   if (s.operatiiPregatite !== null) {
     if (s.loc.fel !== 'personal') P.push(`${unde}.operatiiPregatite: doar locul personal le are; aici e null`);
@@ -546,6 +619,22 @@ function verificaIstoricMemorie(r, unde = 'istoricMemorie') {
   return P;
 }
 
+// 1.13: răspunsul lui `GET /server/memoria-organizatiei` și al lui `GET /server/dimineata`
+function verificaMemorieOrganizatie(r, unde = 'memorieOrganizatie') {
+  const P = [];
+  unObiect(r, MEMORIE_ORGANIZATIE, unde, true, P);
+  if (!P.length && r.contract !== VERSIUNE) P.push(`${unde}.contract: „${r.contract}” nu e „${VERSIUNE}”`);
+  return P;
+}
+function verificaDimineata(r, unde = 'dimineata') {
+  const P = [];
+  unObiect(r, DIMINEATA, unde, true, P);
+  if (P.length) return P;
+  if (r.contract !== VERSIUNE) P.push(`${unde}.contract: „${r.contract}” nu e „${VERSIUNE}”`);
+  unObiect(r.om, { id: 's', nume: 's' }, `${unde}.om`, true, P);
+  return P;
+}
+
 function verificaEroare(r, unde = 'eroare') {
   const P = [];
   unObiect(r, { eroare: 'o' }, unde, true, P);
@@ -565,9 +654,11 @@ function verificaRaspuns(nume, r, unde = `raspuns ${nume}`) {
   unObiect(r, { element: op.faraElement ? 'o?' : 'o', atinse: '[o]', sterse: '[k]', ...Object.fromEntries(Object.entries(inPlus).map(([c, t]) => [c, t === 'e' ? 'o?' : t])) }, unde, true, P);
   if (P.length) return P;
   // 1.11: o operație pregătită nu e un element: răspunsul o are la `operatie`
+  // 1.13: și rândurile de dimineață și „Țin de”, cu răspunsul lor la `raspuns`, respectiv `tinDe`
   if (op.faraElement) {
     if (r.element !== null) P.push(`${unde}.element: e null la „${nume}”`);
-    unObiect(r.operatie, OPERATIE_FACUTA, `${unde}.operatie`, true, P);
+    if (op.inPlus && op.inPlus.operatie) unObiect(r.operatie, OPERATIE_FACUTA, `${unde}.operatie`, true, P);
+    r.atinse.forEach((e, i) => P.push(...verificaElement(e, `${unde}.atinse[${i}]`)));
     return P;
   }
   P.push(...verificaElement(r.element, `${unde}.element`));
@@ -604,8 +695,16 @@ function verificaIntrare(nume, intrare) {
 // Fișierul de exemple: un instantaneu complet, fiecare operație cu intrarea și răspunsul ei, câte o eroare pe cod.
 function verificaExemple(ex) {
   const P = [];
-  unObiect(ex, { contract: [VERSIUNE], instantaneu: 'o', operatii: 'o', erori: 'o', propuneri: 'o', procesLa: 'o', panou: 'o', afisare: 'o', operatiiPregatite: '[o]', memorie: 'o', istoricMemorie: 'o' }, 'exemple', true, P);
+  unObiect(ex, { contract: [VERSIUNE], instantaneu: 'o', operatii: 'o', erori: 'o', propuneri: 'o', procesLa: 'o', panou: 'o', afisare: 'o', operatiiPregatite: '[o]', memorie: 'o', istoricMemorie: 'o', memorieOrganizatie: 'o', dimineata: 'o' }, 'exemple', true, P);
   if (P.length) return P;
+  // 1.13: memoria unei organizații, cu o noapte, o pagină cu note și o hotărâre; dimineața, cu o contrazicere
+  P.push(...verificaMemorieOrganizatie(ex.memorieOrganizatie, 'exemple.memorieOrganizatie'));
+  P.push(...verificaDimineata(ex.dimineata, 'exemple.dimineata'));
+  if (!P.length && !ex.memorieOrganizatie.nopti.length) P.push('exemple.memorieOrganizatie: nicio noapte');
+  if (!P.length && !ex.memorieOrganizatie.cunoastere.some((p) => p.note.length)) P.push('exemple.memorieOrganizatie: nicio pagină cu note');
+  if (!P.length && !ex.memorieOrganizatie.hotarari.length) P.push('exemple.memorieOrganizatie: nicio hotărâre');
+  if (!P.length && !ex.dimineata.deInchis.some((g) => g.randuri.some((r) => r.fel === 'contrazicere'))) P.push('exemple.dimineata: nicio contrazicere');
+  if (!P.length && !(ex.operatii['observatie.alege'] && ex.operatii['observatie.alege'].raspuns.element.campuri.alegere)) P.push('exemple.operatii.observatie.alege: observația nu e închisă cu o alegere');
   // 1.12: memoria unui agent, cu cel puțin o notă cu drum și o noapte
   P.push(...verificaMemorie(ex.memorie, 'exemple.memorie'));
   P.push(...verificaIstoricMemorie(ex.istoricMemorie, 'exemple.istoricMemorie'));
@@ -647,6 +746,7 @@ module.exports = {
   AFISARE, ALEGERI_AFISARE, verificaAfisare,
   OPERATIE_PREGATITA, OPERATIE_FACUTA,
   MEMORIE, ISTORIC_MEMORIE, verificaMemorie, verificaIstoricMemorie, T_MEMORIE, PROVENIENTE_NOTA, PARTI_MEMORIE, MISCARI_NOTA,
+  MEMORIE_ORGANIZATIE, DIMINEATA, verificaMemorieOrganizatie, verificaDimineata, CE_ORGANIZATIE, FELURI_RAND,
 };
 
 if (require.main === module) {
