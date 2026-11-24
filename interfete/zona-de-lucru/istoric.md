@@ -1,5 +1,9 @@
 # Istoricul Zonei de lucru
 
+## 1.8.0, 24 nov. 2026
+
+Piesele comune aduse din aplicația founderOS 2.15.0 (`node interfata.js comune`): butonul „Reîmprospătează”, lângă căutare, și recitirea singură o dată la 5 minute, doar cât omul nu scrie (hotărârea lui Liviu, 24 nov.). În Zonă recitește instantaneul; rândul „Recitește” din setări a plecat. Tot de acolo, harta numelor afișate pe locul personal (`felulAfisat`, `capitolAfisat` în `logica.js`; `felul` din `comun.js` după felul locului; hotărârea lui Liviu, 24 nov.): Zona lucrează în organizații, unde numele rămân cele canonice; nimic nu se schimbă în ea. Cere tot contractul 1.10.
+
 ## 1.7.3, 24 nov. 2026
 
 Piesele comune aduse din aplicația founderOS 2.13.1 (`node interfata.js comune`): în `logica.js`, `randulPersonal` (cum se desenează un rând al locului personal în „Activitatea mea”). Zona nu-l folosește; nimic nu se schimbă în ea. Cere tot contractul 1.10.

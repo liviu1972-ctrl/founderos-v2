@@ -1,7 +1,7 @@
 // Ce au la fel cele două aplicații (founderOS și Zona de lucru), din aceeași suită: rama (meniul din stânga,
 // organizația sus, comutatorul dintre aplicații, omul jos cu setările lui, căutarea), drumul la serverul contractului,
 // scrierea cu recitire, conflictul de versiune arătat omului, sesiunea rolului pe un element, recitirea la 30 de
-// secunde fără să deseneze peste o ciornă, butonul „copiază”, răspunsul agentului formatat, felul de lucru și cine face.
+// secunde fără să deseneze peste o ciornă, reîmprospătarea (butonul de lângă căutare și ceasul de 5 minute), butonul „copiază”, răspunsul agentului formatat, felul de lucru și cine face.
 // Nu ține date: după fiecare scriere recitește instantaneul. Textele se pun cu textContent, niciodată ca HTML din date.
 // Un singur fișier pentru amândouă (raportul 35a): sursa e în interfața de bază; Zona de lucru are o copie întocmai,
 // adusă cu `node interfata.js comune` (un pachet de interfață e întreg în `pagina/`), iar un test prinde depărtarea.
@@ -97,8 +97,9 @@
       return span;
     }
     // Felul unui element, cu numele canonic, mic și gri, la fel peste tot (17 nov.): lângă titlu, unde felul nu reiese
-    // din pagină. `sus`: deasupra unui titlu mare de pagină.
-    const felul = (tip, sus) => (tip ? h('span', { clasa: `fel-element${sus ? ' sus' : ''}`, text: L.TIPURI[tip] || tip }) : null);
+    // din pagină. `sus`: deasupra unui titlu mare de pagină. Eticheta e a felului locului (`L.felulAfisat`: pe locul
+    // personal, „rutină”, „arie a vieții”, „propunere de schimbare”); `felLoc` o alege altfel (un rând din organizație).
+    const felul = (tip, sus, felLoc) => (tip ? h('span', { clasa: `fel-element${sus ? ' sus' : ''}`, text: L.felulAfisat(tip, felLoc || (stare.inst && stare.inst.loc ? stare.inst.loc.fel : null)) }) : null);
     const semn = (text, explicatie, fel, iconita) => h('span', { clasa: `semn${fel ? ` ${fel}` : ''}`, tabindex: '0', 'data-tip': explicatie }, iconita ? ic(iconita) : null, text);
 
     // ---------- Serverul contractului ----------
@@ -302,13 +303,88 @@
           spune(`Am adus schimbările colegilor (${new Date().toTimeString().slice(0, 5)}).`);
           return;
         }
-        anunta('S-a schimbat ceva în loc între timp. Ce scrii acum poate da conflict; vei putea alege. Apasă „Recitește” când termini.', 'info');
-      });
+        anunta('S-a schimbat ceva în loc între timp. Ce scrii acum poate da conflict; vei putea alege. Apasă „Reîmprospătează”, lângă căutare, când termini.', 'info');
+      }).catch(() => null); // serverul oprit: pagina rămâne cum e, fără o eroare la fiecare 30 de secunde
     }
     setInterval(reciteste, 30000);
-    function recitesteAcum() {
-      return cere('POST', '/server/sincronizare').catch(() => {}).then(incarca).then(() => { stare.ciorna = false; deseneaza(); spune('Am recitit locul.'); });
+
+    // ---------- Reîmprospătarea: la cerere și o dată la 5 minute (hotărârea lui Liviu, 24 nov.) ----------
+    // Ce scrie o sesiune de chat în loc (un task, o rutină, o observație) apare fără reîncărcarea paginii. Recitirea de
+    // la 30 de secunde desenează doar când se schimbă cheia, versiunea sau starea unui element; aici se compară tot
+    // instantaneul (L.instantaneuLaFel), plus ce mai citește aplicația (`optiuni.reciteste()`: o promisiune cu „s-a
+    // schimbat ceva”, de pildă „Activitatea mea” adunată și propunerile). Butonul, lângă căutare, desenează pe loc;
+    // ceasul, doar cât omul nu scrie (L.deRedesenat), altfel încearcă la bătaia următoare. Adresa și derularea rămân.
+    const REIMPROSPATARE_MS = 5 * 60 * 1000;
+    const reimp = { la: Date.now(), merge: false, restanta: false, buton: null };
+    const CAMP = 'textarea, select, [contenteditable]:not([contenteditable="false"]), input:not([type=button]):not([type=submit]):not([type=reset]):not([type=checkbox]):not([type=radio]):not([type=hidden])';
+    const focusInCamp = () => { const a = document.activeElement; return !!(a && a.matches && a.matches(CAMP)); };
+    // Un câmp al paginii schimbat de om față de cum l-a desenat pagina (o redesenare l-ar pierde).
+    function scrisNetrimis() {
+      const app = document.getElementById('app');
+      if (!app || !app.querySelectorAll) return false;
+      return Array.prototype.some.call(app.querySelectorAll('input, textarea, select'), (x) => {
+        if (x.type === 'checkbox' || x.type === 'radio') return x.checked !== x.defaultChecked;
+        if (x.tagName === 'SELECT') {
+          const o = Array.prototype.slice.call(x.options);
+          if (x.multiple) return o.some((p) => p.selected !== p.defaultSelected);
+          const i = o.findIndex((p) => p.defaultSelected);
+          return o.length > 0 && x.selectedIndex !== (i < 0 ? 0 : i);
+        }
+        if (/^(button|submit|reset|hidden)$/.test(x.type)) return false;
+        return x.value !== x.defaultValue;
+      });
     }
+    const dialogDeschis = () => lucreazaAgentul() || !!document.querySelector('#conflict:not([hidden]), dialog[open], [role="dialog"], details.setarile[open], .deschis:not([hidden]) .cu-agentul');
+    function semnButon(fel) {
+      const b = reimp.buton;
+      if (!b) return;
+      b.disabled = fel === 'lucreaza';
+      b.classList[fel === 'lucreaza' ? 'add' : 'remove']('lucreaza');
+      b.classList[fel === 'n-a-mers' ? 'add' : 'remove']('n-a-mers');
+      b.setAttribute('title', fel === 'n-a-mers' ? 'Nu s-a putut reciti locul: serverul aplicației nu răspunde. Apasă ca să încerci din nou.' : 'Reîmprospătează');
+    }
+    // `laCerere`: butonul (aduce și ce au trimis colegii, desenează oricum și spune „La zi.”); altfel, ceasul.
+    function reimprospateaza(laCerere) {
+      if (reimp.merge || !stare.inst) return Promise.resolve(false);
+      reimp.merge = true;
+      semnButon('lucreaza');
+      const inainte = laCerere ? cere('POST', '/server/sincronizare').catch(() => null) : Promise.resolve();
+      return inainte.then(() => cere('GET', '/contract/instantaneu')).then((r) => {
+        if (r.json.eroare) throw new Error(r.json.eroare.mesaj);
+        if (L.verificaContract(r.json)) throw new Error(L.verificaContract(r.json));
+        const extra = optiuni.reciteste ? Promise.resolve().then(optiuni.reciteste).catch(() => false) : Promise.resolve(false);
+        return extra.then((altceva) => {
+          reimp.la = Date.now();
+          const schimbat = !L.instantaneuLaFel(r.json, stare.inst) || !!altceva || reimp.restanta;
+          const da = laCerere || L.deRedesenat({ ascunsa: document.hidden, focusInCamp: focusInCamp(), scrisNetrimis: scrisNetrimis(), dialogDeschis: dialogDeschis(), schimbat });
+          semnButon(null);
+          // sărită cât omul scrie: ce s-a citit deja pe lângă instantaneu se desenează la bătaia următoare
+          if (!da) { reimp.restanta = schimbat; return false; }
+          reimp.restanta = false;
+          stare.inst = r.json;
+          stare.idx = L.indexeaza(r.json);
+          if (laCerere) stare.ciorna = false;
+          const sus = window.scrollY;
+          deseneaza();
+          window.scrollTo(0, sus);
+          if (laCerere) spune('La zi.');
+          return true;
+        });
+      }).catch(() => { semnButon('n-a-mers'); return false; }).then((x) => { reimp.merge = false; return x; });
+    }
+    setInterval(() => { if (!document.hidden) reimprospateaza(false); }, REIMPROSPATARE_MS);
+    // înapoi în filă după mai mult de 5 minute: o recitire
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - reimp.la > REIMPROSPATARE_MS) reimprospateaza(false); });
+    // Butonul, în rama din `index.html`, lângă căutare: căutarea și el stau pe un rând (`.cauta-rand`).
+    (function () {
+      const cauta = document.querySelector('.lateral .cauta');
+      if (!cauta || !cauta.parentNode) return;
+      const rand = h('div', { clasa: 'cauta-rand' });
+      cauta.parentNode.insertBefore(rand, cauta);
+      rand.appendChild(cauta);
+      reimp.buton = h('button', { clasa: 'reimprospateaza', type: 'button', title: 'Reîmprospătează', 'aria-label': 'Reîmprospătează', laclick: () => reimprospateaza(true) }, ic('refresh-cw') || '↻');
+      rand.appendChild(reimp.buton);
+    }());
 
     // ---------- Explicațiile semnelor: la hover, la atingere și din tastatură (machetele din 24a) ----------
     (function () {
@@ -415,7 +491,7 @@
     }
 
     // Omul de la calculator, jos în meniu, cu setările lui la un clic. `randuri`: setările aplicației (founderOS: prima
-    // pagină); recitirea și chatul sunt în amândouă. Panoul rămâne deschis la o redesenare (recitirea de la 30 de
+    // pagină); chatul e în amândouă (reîmprospătarea stă lângă căutare, 24 nov.). Panoul rămâne deschis la o redesenare (recitirea de la 30 de
     // secunde nu-l închide).
     function omulJos(randuri) {
       const s = document.getElementById('subsol');
@@ -432,7 +508,6 @@
           h('div', { clasa: 'eticheta-setari', text: 'Setările tale' }),
           blocAfisare(),
           (randuri || []).map((r) => randSetare(r.iconita, r.text, r.atr, r.dreapta)),
-          randSetare('refresh-cw', 'Recitește', { laclick: () => recitesteAcum() }),
           h('hr'),
           h('details', {}, h('summary', { clasa: 'rand-setare' }, ic('terminal'), h('span', { text: 'Lucrează în chat' })), deCopiat(stare.despre.comandaChat)))));
     }
@@ -512,7 +587,7 @@
       }).catch((e) => { goleste(app); app.appendChild(h('p', { clasa: 'atentie-text', text: e.message })); });
     }
 
-    return { L, stare, h, adauga, goleste, camp, alege, valori, faraGoale, deschizator, ic, avatar, cuPoza, semn, felul, agentulMeu, cere, operatie, incarca, spune, anunta, scrie, conflict, deCopiat, formatat, agentul, recitesteAcum,
+    return { L, stare, h, adauga, goleste, camp, alege, valori, faraGoale, deschizator, ic, avatar, cuPoza, semn, felul, agentulMeu, cere, operatie, incarca, spune, anunta, scrie, conflict, deCopiat, formatat, agentul, reimprospateaza,
       FEL, semnFel, cineFaceEl, fluxul, meniul, comutator, omulJos, cautarea, rezultate, porneste, ajutorPeTask };
   };
 }(typeof self !== 'undefined' ? self : this));

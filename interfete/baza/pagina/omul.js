@@ -10,7 +10,7 @@
   'use strict';
 
   radacina.PaginaOmului = function (P, A) {
-    const { L, stare, h, ic, felul, cere, scrie, spune, anunta, deCopiat, formatat, valori } = P;
+    const { L, stare, h, ic, felul, cere, operatie, scrie, spune, anunta, deCopiat, formatat, valori } = P;
     const LC = radacina.LaCerere(P);
     const pg = { formular: false, act: null, actPentru: null, actLa: 0, cerut: false, orgDeschisa: null };
     const ROL_ASISTENT = 'personal-asistent';
@@ -56,11 +56,18 @@
     const proceseAuto = () => idx().toate('proces').filter((p) => ['timp', 'email'].includes(p.campuri.declansator.fel) && p.campuri.grup !== 'founderos');
     // Procesul de dimineață: cel numit așa sau primul care rulează înainte de prânz.
     const procesulDeDimineata = () => { const l = proceseAuto(); return l.find((p) => p.id === 'dimineata') || l.find((p) => /^\s*\d+/.test(p.campuri.declansator.ore || '') && parseInt(p.campuri.declansator.ore, 10) < 12) || null; };
-    // Capitolele organizației (§13): pe locul personal apar doar cât omul are ceva în ele.
-    function areCapitole() {
-      const auto = new Set(proceseAuto().map((p) => p.id));
-      return idx().toate('proces').some((p) => p.campuri.grup !== 'founderos' && !auto.has(p.id)) || idx().toate('strategie').length > 0 || idx().toate('proiect').length > 0
-        || idx().toate('observatie').length > 0 || idx().toate('rol').some((r) => !/^personal-/.test(r.id));
+    // „Ale tale” (hotărârea lui Liviu, 24 nov.): „Rutinele mele” de la prima rutină (și cele pe care asistentul le face
+    // singur se numără; somnul locului, din grupul founderos, nu), „Proiectele mele” de la primul proiect sau prima arie.
+    const areRutine = () => idx().toate('proces').some((p) => p.campuri.grup !== 'founderos');
+    const areProiecte = () => idx().toate('proiect').length > 0 || idx().toate('strategie').length > 0;
+    // Asistenții omului: rolurile personale cu agent; asistentul principal întâi.
+    const asistentii = () => idx().toate('rol').filter((r) => /^personal-/.test(r.id) && r.campuri.areAgent)
+      .sort((x, y) => (x.id === ROL_ASISTENT ? -1 : y.id === ROL_ASISTENT ? 1 : 0));
+    // Drumul unei adrese pe locul personal: ce n-are capitol aici duce la pagina asistentului. Rolurile sunt asistenții.
+    function drum(p) {
+      if (p[0] === 'roluri') return ['agent', ROL_ASISTENT];
+      if (p[0] === 'rol') return ['agent', /^personal-/.test(p[1] || '') ? p[1] : ROL_ASISTENT];
+      return p;
     }
 
     // „Activitatea mea” adunată (`GET /server/activitate`): se cere la un instantaneu nou și cel mult o dată pe minut.
@@ -90,6 +97,20 @@
         if (schimbat && !stare.ciorna) A.randeaza();
       }).catch(() => { dg.cerut = false; });
       return dg.date;
+    }
+    // Reîmprospătarea (comun.js; hotărârea lui Liviu, 24 nov.): activitatea adunată și destinatarii, forțat, fără desen;
+    // desenează cine cheamă. Întoarce dacă s-a schimbat ceva; o cerere nereușită lasă ce era.
+    function reimprospateaza() {
+      const ia = (cale, vechi, pune) => cere('GET', cale).then((r) => {
+        if (!r.json || r.json.eroare) return false;
+        const schimbat = JSON.stringify(r.json) !== JSON.stringify(vechi());
+        pune(r.json);
+        return schimbat;
+      }).catch(() => false);
+      return Promise.all([
+        ia('/server/activitate', () => pg.act, (j) => { pg.act = j; pg.actPentru = stare.inst.la; pg.actLa = Date.now(); }),
+        ia('/server/destinatari', () => dg.date, (j) => { dg.date = j; dg.pentru = stare.inst.la; dg.la = Date.now(); }),
+      ]).then((l) => l.some(Boolean));
     }
     const trimiseAzi = (d) => ((d && d.trimise) || []).filter((x) => L.ziLocala(x.la) === azi());
     const locuri = () => ((pg.act && pg.act.locuri) || []).filter((x) => !x.eroare);
@@ -187,6 +208,15 @@
     }
     const durataTotala = ({ din, ale }) => [...din, ...ale].reduce((s, x) => s + (x.durataMin || 0), 0);
     const propuseRamase = () => proceseAuto().reduce((s, p) => s + ((p.campuri.ultimulRezultat && p.campuri.ultimulRezultat.propuse) || []).filter((x) => !x.pastrat && !x.lasat).length, 0);
+    // Propunerile de schimbare (hotărârea lui Liviu, 24 nov.): observațiile deschise ale locului personal, de ales pe
+    // pagina asistentului.
+    const propuneriDeschise = () => idx().toate('observatie').filter((o) => o.stare !== 'inchisa');
+    // Eticheta plăcii pentru ce e de ales: taskuri propuse, propuneri de schimbare sau amândouă.
+    function etDeAles(taskuri, propuneri) {
+      if (taskuri && propuneri) return `${taskuri + propuneri} propuneri`;
+      if (propuneri) return propuneri === 1 ? 'o propunere de schimbare' : `${propuneri} propuneri de schimbare`;
+      return taskuri === 1 ? 'un task propus' : 'taskuri propuse';
+    }
 
     // Pașii instalării se numără fără cei „dacă vrei” (§13, §22): ca în `instaleaza.js stare`.
     const numarPasi = (ins) => { const t = ins.pasi.filter((x) => !x.optional); return { facuti: t.filter((x) => x.stare === 'facut').length, din: t.length }; };
@@ -207,6 +237,7 @@
       const a = ap();
       if (a) {
         const ramase = propuseRamase();
+        const schimbari = propuneriDeschise().length;
         // o rulare care n-a mers se vede de pe placă (S67): altfel omul nu află că dimineața a încercat și de ce
         const nereusite = proceseAuto().filter((p) => p.campuri.ultimulRezultat && ['blocata', 'esuata'].includes(p.campuri.ultimulRezultat.rezultat)).length;
         const deAprobat = (stare.inst.operatiiPregatite || []).length;
@@ -214,8 +245,8 @@
         const mo = A.memoriaOrg && A.memoriaOrg();
         const tin = mo ? mo.tinDeNumar() : 0;
         const et = nereusite ? (nereusite === 1 ? 'o rulare n-a mers: vezi de ce' : `${nereusite} rulări n-au mers: vezi de ce`)
-          : deAprobat ? (deAprobat === 1 ? 'o operație de aprobat' : `${deAprobat} operații de aprobat`) : tin ? mo.etichetaTinDe() : ramase ? (ramase === 1 ? 'un task propus' : 'taskuri propuse') : 'nimic de ales';
-        lista.push({ id: 'asistent', nr: ramase + deAprobat + tin, titlu: `${a.personaj}, ${vorbe(a.personaj).asistent}`, et: `agent personal · ${et}`, avatar: a.personaj, alarma: ramase > 0 || nereusite > 0 || deAprobat > 0 || tin > 0 });
+          : deAprobat ? (deAprobat === 1 ? 'o operație de aprobat' : `${deAprobat} operații de aprobat`) : tin ? mo.etichetaTinDe() : ramase || schimbari ? etDeAles(ramase, schimbari) : 'nimic de ales';
+        lista.push({ id: 'asistent', nr: ramase + schimbari + deAprobat + tin, titlu: `${a.personaj}, ${vorbe(a.personaj).asistent}`, et: `agent personal · ${et}`, avatar: a.personaj, alarma: ramase > 0 || schimbari > 0 || nereusite > 0 || deAprobat > 0 || tin > 0 });
       }
       const dim = procesulDeDimineata();
       const rez = dim && dim.campuri.ultimulRezultat;
@@ -348,7 +379,8 @@
       const l = x.loc;
       const dreapta = x.eticheta && x.tip !== 'task' ? h('span', { clasa: `stare ${['de acceptat', 'de analizat'].includes(x.eticheta) ? 'cere' : ''}`, text: x.eticheta }) : x.durataMin ? h('span', { clasa: 'cand', text: minute(x.durataMin) }) : null;
       const continut = [h('span', { clasa: 'sigla-mica', 'aria-hidden': 'true', text: L.initiale(l.nume) }),
-        h('div', {}, h('span', { clasa: 't' }, felul(x.tip), x.titlu), h('span', { clasa: 'c' }, h('span', { clasa: 'loc', text: l.nume }), ` · ${x.din}`)),
+        // eticheta organizației: acolo o observație e observație, nu propunere de schimbare
+        h('div', {}, h('span', { clasa: 't' }, felul(x.tip, false, 'organizatie'), x.titlu), h('span', { clasa: 'c' }, h('span', { clasa: 'loc', text: l.nume }), ` · ${x.din}`)),
         dreapta, ic('external-link')];
       const tip = `Doar de citit aici. Un clic îl deschide în ${l.nume}.`;
       return h('li', { clasa: 'cu-legatura' }, l.adresa
@@ -380,6 +412,7 @@
           h('a', { clasa: 'deschide', href: spre }, 'Vezi tot', ic('chevron-right'))),
         sprePanou(),
         operatiiDeAprobat(a),
+        propunerileDeSchimbare(a),
         // 2.12.0 (memoria organizației §3): „Țin de <organizație>”, de ales cu un clic
         A.memoriaOrg && A.memoriaOrg() ? A.memoriaOrg().tinDe(a.personaj) : null,
         procese.length ? h('ul', { clasa: 'randuri' }, procese.map((p) => randProcesAuto(p, a))) : h('p', { clasa: 'gol' }, ic('bot'), h('b', { text: `${a.personaj} nu face încă nimic ${v.singur}.` }), `Alegi ce face vorbind cu ${v.ea} în chat.`),
@@ -445,6 +478,89 @@
             h('button', { clasa: 'buton text mic', type: 'button', text: 'Nu e cazul', laclick: () => lasa('nu-e-cazul', 'Notat: nu e cazul. Nu s-a creat niciun task.') })));
     }
 
+    // ---------- propunerile de schimbare (hotărârea lui Liviu, 24 nov.) ----------
+    // Pe locul personal, o observație (din Jurnal, cu numele canonic) se arată ca „propunere de schimbare”: ce propune
+    // asistentul să se schimbe la o rutină sau la felul lui de lucru. Trei alegeri, cu un clic: „Schimbă așa” (pagina
+    // propunerii, pe schimbarea cu agentul, ca în Jurnalul unei organizații), „Fă un task” (`task.creeaza`, apoi
+    // `observatie.inchide` cu `urmare: task`) și „Nu e cazul” (`observatie.inchide` cu `urmare: nimic`).
+    const ARTICULAT = { proces: 'rutina', activitate: 'pasul', strategie: 'aria', proiect: 'proiectul', livrabil: 'livrabilul', task: 'taskul', caz: 'rularea' };
+    // Blocajul somnului (sau al altui proces al programului, nucleu/ceas.js): procesul din grupul founderos, din cazul lui.
+    function procesOprit(o) {
+      if (o.campuri.fel !== 'blocaj' || !/^caz:/.test(String(o.campuri.despre || ''))) return null;
+      const caz = String(o.campuri.despre).slice(4);
+      return idx().toate('proces').find((p) => p.campuri.grup === 'founderos' && caz.indexOf(`${p.id}-`) === 0) || null;
+    }
+    const titluPropunere = (o) => { const p = procesOprit(o); return p ? (p.id === 'consolidare' ? 'Somnul locului s-a oprit' : `„${p.titlu}” s-a oprit`) : o.titlu; };
+    // Rutina (procesul) sau pasul (activitatea) pe care l-ar schimba „Schimbă așa”; null: nu e despre o rutină.
+    function deSchimbat(o) {
+      const d = o.campuri.despre ? idx().element(o.campuri.despre) : null;
+      if (!d || procesOprit(o)) return null;
+      if (['proces', 'activitate'].includes(d.tip)) return d;
+      return d.tip === 'caz' ? idx().element(d.parinte) : null;
+    }
+    function despreRutina(o) {
+      const d = o.campuri.despre ? idx().element(o.campuri.despre) : null;
+      if (!d) return null;
+      if (d.tip === 'activitate') { const p = idx().element(`proces:${d.id.split('/')[0]}`); return `la rutina „${p ? p.titlu : d.id.split('/')[0]}”, pasul „${d.titlu}”`; }
+      if (d.tip === 'caz') { const p = idx().element(d.parinte); return p ? `la rutina „${p.titlu}”` : null; }
+      if (d.tip === 'rol') return `la ${d.campuri.personaj || d.titlu}`;
+      return `la ${ARTICULAT[d.tip] || L.felulAfisat(d.tip, 'personal')} „${d.titlu}”`;
+    }
+    function alegePropunerea(o, ce) {
+      if (ce === 'schimba') { location.hash = `#/observatie/${o.id}/schimba`; return Promise.resolve(null); }
+      if (ce === 'nimic') return scrie('observatie.inchide', { id: o.id, versiune: o.versiune, urmare: 'nimic', lamurire: 'Nu e cazul.' }, { citit: o, mesaj: 'Lăsată: nu e cazul.', dupa: () => activitatea(true) });
+      return operatie('task.creeaza', { titlu: titluPropunere(o), responsabil: `om:${stare.inst.om.id}`, ziLucru: azi(), descriere: o.campuri.text }).then((r) => {
+        if (r.eroare) { anunta(r.eroare.mesaj); return r; }
+        return scrie('observatie.inchide', { id: o.id, versiune: o.versiune, urmare: 'task', legatura: r.element.id }, { citit: o, mesaj: `„${r.element.titlu}” apare azi în Activitatea mea.`, dupa: () => activitatea(true) });
+      });
+    }
+    function randPropunere(o, a) {
+      const oprit = procesOprit(o);
+      const scurt = (t) => (t.length > 160 ? `${t.slice(0, 159)}…` : t);
+      return h('div', { clasa: 'propus' },
+        h('div', {}, h('a', { clasa: 't', href: `#/observatie/${o.id}` }, felul('observatie'), titluPropunere(o)),
+          h('span', { clasa: 'c', text: oprit ? scurt(String(o.campuri.text || '')) : [despreRutina(o), `de la ${L.numeActor(idx(), o.campuri.de) || a.personaj}`, L.ziRelativa(o.campuri.la)].filter(Boolean).join(' · ') })),
+        h('span', { clasa: 'alegeri-propus' },
+          deSchimbat(o) ? h('button', { clasa: 'buton linie mic', type: 'button', text: 'Schimbă așa', laclick: () => alegePropunerea(o, 'schimba') }) : null,
+          h('button', { clasa: `buton ${deSchimbat(o) ? 'text' : 'linie'} mic`, type: 'button', text: 'Fă un task', laclick: () => alegePropunerea(o, 'task') }),
+          h('button', { clasa: 'buton text mic', type: 'button', text: 'Nu e cazul', laclick: () => alegePropunerea(o, 'nimic') })));
+    }
+    function propunerileDeSchimbare(a) {
+      const l = propuneriDeschise();
+      const toate = idx().toate('observatie').length;
+      if (!toate) return null;
+      return h('div', { clasa: 'rezultat propuneri-schimbare' },
+        l.length ? [h('p', {}, h('b', { text: `${a.personaj} propune ${l.length === 1 ? 'o schimbare' : `${l.length} schimbări`}` }), '. Alegi cu un clic.'), l.map((o) => randPropunere(o, a))] : null,
+        h('p', { clasa: 'mic' }, h('a', { href: '#/jurnal', text: 'Toate propunerile' })));
+    }
+
+    // ---------- „Rutinele mele” (`#/operational` pe locul personal) ----------
+    // Două grupuri: ce face omul (procesele fără declanșator automat) și ce face asistentul singur (`proceseAuto`).
+    // Somnul locului (grupul founderos) nu apare.
+    function rutinele() {
+      const a = ap();
+      const v = vorbe(a ? a.personaj : '');
+      const auto = proceseAuto();
+      const aleMele = idx().toate('proces').filter((p) => p.campuri.grup !== 'founderos' && !auto.includes(p));
+      const nume = a ? a.personaj : 'Asistentul';
+      return [
+        h('h1', { text: L.capitolAfisat('operational', 'personal') }),
+        h('p', { clasa: 'fraza', text: `Ce faci tu, pas cu pas, și ce face ${nume} ${v.singur}, pentru tine.` }),
+        h('h2', { text: 'Ce fac eu' }),
+        aleMele.length ? h('ul', { clasa: 'randuri' }, aleMele.map((p) => h('li', {}, h('a', { clasa: 'rand-legatura', href: `#/proces/${p.id}` },
+          h('span', { clasa: 'tip-element' }, ic('workflow')), h('div', {}, h('span', { clasa: 't' }, felul('proces'), p.titlu), p.campuri.rezultat ? h('span', { clasa: 'sub', text: p.campuri.rezultat }) : null), ic('chevron-right')))))
+          : h('p', { clasa: 'linie-linistita' }, ic('message-circle'), h('span', {}, `O rutină nouă o faci vorbind cu ${nume}, în chat: `, h('q', { text: 'fă-mi o rutină pentru plata facturilor, la începutul lunii' }), '.')),
+        h('h2', { text: `Ce face ${nume} ${v.singur}` }),
+        auto.length ? h('ul', { clasa: 'randuri' }, auto.map((p) => {
+          const r = p.campuri.ultimulRezultat;
+          const dec = p.campuri.declansator;
+          return h('li', {}, h('a', { clasa: 'rand-legatura', href: '#/placa/asistent' },
+            h('span', { clasa: 'tip-element' }, ic('repeat')), h('div', {}, h('span', { clasa: 't' }, felul('proces'), p.titlu),
+              h('span', { clasa: 'sub', text: [dec.cand || dec.text, r ? `a rulat ${L.ziRelativa(r.la)}, la ${ora(r.la)}` : 'n-a rulat încă'].filter(Boolean).join(' · ') })), ic('chevron-right')));
+        })) : h('p', { clasa: 'linie-linistita' }, ic('bot'), h('span', {}, `${nume} nu face încă nimic ${v.singur}. Alegi ce face vorbind cu ${v.ea} în chat.`)),
+      ];
+    }
+
     function continutCalendar() {
       const dim = procesulDeDimineata();
       const r = dim && dim.campuri.ultimulRezultat;
@@ -507,7 +623,7 @@
           const scurt = u ? u.rezumat || (u.text ? String(u.text).split(/\r?\n/).map((x) => x.replace(/^[#>*\-\s]+|\*\*/g, '').trim()).find(Boolean) : null) : null;
           return treaba(p.titlu, [p.campuri.declansator.cand || p.campuri.declansator.text, u ? `ultima: ${L.ziRelativa(u.la)}, la ${ora(u.la)}` : 'n-a rulat încă', scurt ? (scurt.length > 90 ? `${scurt.slice(0, 89)}…` : scurt) : null].filter(Boolean).join(' · '));
         })) : h('p', { clasa: 'mic', text: /^personal-/.test(r.id) ? `Nimic deocamdată. Alegi ce face ${v.singur} vorbind cu ${v.ea} în chat.` : 'Nimic deocamdată. La o organizație, lucrul singur e o activitate autonomă; vine la nivelul 5.' }),
-        t.cuOmul.length ? [strat('sparkles', /^personal-/.test(r.id) ? 'Cu tine' : 'Cu titularul'), h('ul', { clasa: 'randuri' }, t.cuOmul.map((a) => h('li', {}, h('div', { clasa: 'rand' }, h('span', { clasa: 'tip-element' }, ic('sparkles')), h('div', {}, h('span', { text: `„${a.titlu}”` }), h('span', { clasa: 'sub', text: `în procesul „${(idx().element(`proces:${a.id.split('/')[0]}`) || {}).titlu || ''}”` }))))))] : null,
+        t.cuOmul.length ? [strat('sparkles', /^personal-/.test(r.id) ? 'Cu tine' : 'Cu titularul'), h('ul', { clasa: 'randuri' }, t.cuOmul.map((a) => h('li', {}, h('div', { clasa: 'rand' }, h('span', { clasa: 'tip-element' }, ic('sparkles')), h('div', {}, h('span', { text: `„${a.titlu}”` }), h('span', { clasa: 'sub', text: `${/^personal-/.test(r.id) ? 'în rutina' : 'în procesul'} „${(idx().element(`proces:${a.id.split('/')[0]}`) || {}).titlu || ''}”` }))))))] : null,
         rulari.length ? [strat('history', 'Ultimele rulări'), h('ul', { clasa: 'randuri' }, rulari.slice(0, 5).map((x) => {
           const p = idx().element(`proces:${x.proces}`);
           const tk = x.task ? idx().element(x.task) : null;
@@ -539,7 +655,7 @@
       const note = c.numar != null ? `${c.numar === 1 ? 'o notă' : `${c.numar} note`} ${despre}` : c.note.length ? `caietul ${despre}` : dinPanou ? 'ce a învățat despre tine' : 'caietul, gol deocamdată';
       const np = t.procese.length;
       return LC.rand({ cheie: 'ce-stie', titlu: 'Ce știe', iconita: 'lightbulb',
-        rezumat: [r.campuri.pachet ? 'meseria, din pachet' : null, note, np ? `${np === 1 ? 'un proces' : `${np} procese`}` : null].filter(Boolean).join(' · '),
+        rezumat: [r.campuri.pachet ? 'meseria, din pachet' : null, note, np ? (personal ? `${np === 1 ? 'o rutină' : `${np} rutine`}` : `${np === 1 ? 'un proces' : `${np} procese`}`) : null].filter(Boolean).join(' · '),
         corp: () => [
           personal ? sprePanou('dt-mic') : null,
           strat('package', 'Meseria'),
@@ -548,8 +664,8 @@
           strat('notebook-pen', personal ? 'Despre tine' : 'Locul'),
           c.note.length ? [h('p', { clasa: 'mic strat-text', text: c.numar != null ? `caietul: ${c.numar === 1 ? 'o notă' : `${c.numar} note`}; cele mai noi` : 'caietul: ultimele titluri, fără date' }), titluri(c.note.map((x) => [x.titlu, x.data ? L.zi(x.data) : null]))]
             : h('p', { clasa: 'mic strat-text', text: dinPanou ? 'Ce a învățat despre tine e în panoul de mai sus. Caietul, unde își notează ce învață din lucru, e gol deocamdată.' : personal ? 'Caietul e gol deocamdată: se umple din onboarding și din ce îi spui.' : 'Caietul e gol deocamdată.' }),
-          strat('workflow', personal ? 'Procesele tale' : 'Procesele'),
-          np ? titluri(t.procese.map((p) => [p.titlu, personal ? 'procesul tău personal' : null])) : h('p', { clasa: 'mic strat-text', text: 'Niciun proces încă.' }),
+          strat('workflow', personal ? 'Rutinele tale' : 'Procesele'),
+          np ? titluri(t.procese.map((p) => [p.titlu, personal ? 'rutina ta' : null])) : h('p', { clasa: 'mic strat-text', text: personal ? 'Nicio rutină încă.' : 'Niciun proces încă.' }),
         ] });
     }
     // „Unelte legate”: la asistent, ce a notat verificarea instalării (§19, 66); altfel, uneltele cerute de fișă.
@@ -650,14 +766,16 @@
         h('div', { clasa: 'cap-cu-avatar' }, avatarAgent(nume, true), h('h1', { text: nume }), eticheta(), PM() ? PM().semnTreapta(r) : null),
         h('p', { clasa: 'fraza', text: fraza }),
         h('p', { clasa: 'mic', text: despre }),
+        // propunerile de schimbare (24 nov.): pe pagina asistentului principal, ca pe placa lui
+        r.id === ROL_ASISTENT && ap() ? propunerileDeSchimbare(ap()) : null,
         LC.randuri([ceFace(r, v), ceStie(r), ceAreVoie(r, v), catCosta(r, v), onboardingul(r, v), ...(personal ? orgs.map((l) => inOrganizatie(l, nume)) : [])]),
       ];
     }
 
     // ---------- rama, pe locul personal ----------
 
-    // Meniul: Acasă, plăcile, organizațiile (fiecare se deschide în aplicația ei) și, doar când omul are ceva în ele,
-    // capitolele. Sus: founderOS, locul tău personal. Jos, sub om: „Nivelul 1 · Asistentul”, cât n-are nicio organizație.
+    // Meniul: Acasă, „Activitatea mea”, calendarul, asistenții, „Ale tale” (rutinele și proiectele, cât are) și
+    // organizațiile (fiecare se deschide în aplicația ei). Sus: founderOS, locul tău personal. Jos, sub om: „Nivelul 1 · Asistentul”, cât n-are nicio organizație.
     function rama(p) {
       activitatea();
       const a = ap();
@@ -667,16 +785,26 @@
       const orgs = organizatii();
       const leg = (href, capitol, iconita, text, extra) => h('a', Object.assign({ href, 'data-capitol': capitol }, extra || {}), ic(iconita), h('span', { text }));
       P.goleste(nav);
+      // Asistenții (hotărârea lui Liviu, 24 nov.): câte un rând pentru fiecare rol personal cu agent; cel principal duce
+      // la placa lui, ceilalți la pagina agentului. Fără „Rolurile” și fără „Jurnalul Operațional” pe locul personal.
+      const ai = asistentii();
+      const randAsistent = (r) => {
+        const principal = r.id === ROL_ASISTENT;
+        const nume = principal && a ? a.personaj : r.campuri.personaj || r.titlu;
+        const ce = principal ? vorbe(nume).asistent : String(r.campuri.functie || 'asistent').toLowerCase();
+        return leg(principal ? '#/placa/asistent' : `#/agent/${r.id}`, principal ? 'asistent' : `agent-${r.id}`, 'bot', `${nume}, ${ce}`);
+      };
+      const ale = [areRutine() ? leg('#/operational', 'operational', 'workflow', L.capitolAfisat('operational', 'personal')) : null,
+        areProiecte() ? leg('#/crestere', 'crestere', 'trending-up', L.capitolAfisat('crestere', 'personal')) : null].filter(Boolean);
       P.adauga(nav, [
         leg('#/', 'acasa', 'house', 'Acasă'),
         leg('#/placa/activitate', 'activitate', 'square-check-big', 'Activitatea mea'),
-        a ? leg('#/placa/asistent', 'asistent', 'bot', `${a.personaj}, ${vorbe(a.personaj).asistent}`) : null,
         leg('#/placa/calendar', 'calendar', 'calendar', 'Calendarul'),
+        ai.length || a ? [h('span', { clasa: 'meniu-titlu', 'aria-hidden': 'true', text: 'Asistenții tăi' }),
+          ai.length ? ai.map(randAsistent) : leg('#/placa/asistent', 'asistent', 'bot', `${a.personaj}, ${vorbe(a.personaj).asistent}`)] : null,
+        ale.length ? [h('span', { clasa: 'meniu-titlu', 'aria-hidden': 'true', text: 'Ale tale' }), ale] : null,
         orgs.length ? [h('span', { clasa: 'meniu-titlu', 'aria-hidden': 'true', text: 'Organizațiile mele' }), orgs.map((l) => h('a', l.adresa ? { href: l.adresa, target: '_blank', rel: 'noopener', title: `Se deschide aplicația ${l.nume}, în fila ei.` } : { href: '#/placa/organizatii' },
           h('span', { clasa: 'sigla-mica', 'aria-hidden': 'true', text: L.initiale(l.nume) }), h('span', { text: l.nume }), (l.randuri || []).length ? h('span', { clasa: 'numar', text: String(l.randuri.length) }) : null))] : null,
-        areCapitole() ? [h('span', { clasa: 'meniu-titlu', 'aria-hidden': 'true', text: 'Ale tale' }),
-          leg('#/operational', 'operational', 'workflow', 'Sistemul Operațional'), leg('#/crestere', 'crestere', 'trending-up', 'Sistemul de Creștere'),
-          leg('#/roluri', 'roluri', 'users', 'Rolurile'), leg('#/jurnal', 'jurnal', 'notebook-pen', 'Jurnalul Operațional')] : null,
       ]);
       // omul jos: numele locului personal e chiar numele omului; în locul lui, nivelul, discret
       const cine = document.querySelector('#subsol .cine-sunt');
@@ -702,11 +830,12 @@
     function capitol(p) {
       if (!p[0]) return 'acasa';
       if (p[0] === 'placa') return p[1] === 'instalare' || p[1] === 'organizatii' ? 'acasa' : p[1];
-      if (p[0] === 'agent') return 'asistent';
+      if (p[0] === 'agent') return !p[1] || p[1] === ROL_ASISTENT ? 'asistent' : `agent-${p[1]}`;
       if (p[0] === 'task') return 'activitate';
-      return { operational: 'operational', proces: 'operational', schema: 'operational', activitate: 'operational', crestere: 'crestere', proiect: 'crestere', 'proiect-nou': 'crestere', livrabil: 'crestere', inchide: 'crestere', roluri: 'roluri', rol: 'roluri', jurnal: 'jurnal', observatie: 'jurnal' }[p[0]] || 'acasa';
+      // propunerile de schimbare țin de asistent
+      return { operational: 'operational', proces: 'operational', schema: 'operational', activitate: 'operational', crestere: 'crestere', proiect: 'crestere', 'proiect-nou': 'crestere', livrabil: 'crestere', inchide: 'crestere', roluri: 'asistent', rol: 'asistent', jurnal: 'asistent', observatie: 'asistent' }[p[0]] || 'acasa';
     }
 
-    return { acasa, paginaAgentului, rama, areCapitole, activitatea, alCui, vorbe, ap, setari, peCanale, avatarAgent, sprePanou };
+    return { acasa, paginaAgentului, rama, drum, rutinele, alegePropunerea, propuneriDeschise, areRutine, areProiecte, activitatea, reimprospateaza, alCui, vorbe, ap, setari, peCanale, avatarAgent, sprePanou };
   };
 }(typeof self !== 'undefined' ? self : this));

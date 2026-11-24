@@ -246,6 +246,44 @@ function paginaCuDom(roluri) {
   P.stare.idx = { element: (c) => dupaCheie[c] || null, actor: (c) => (dupaCheie[c] ? { nume: dupaCheie[c].campuri.personaj, titlu: 'Asistent personal' } : null), toate: (tip) => (tip === 'rol' ? roluri : []) };
   return { P, O: ctx.PaginaOmului(P, {}) };
 }
+test('butonul „Reîmprospătează” (Liviu, 24 nov.): lângă căutare; un clic recitește locul și desenează pagina, fără reîncărcare', async () => {
+  const vm = require('vm');
+  const nimic = () => {};
+  const lateral = new ElementFals('aside');
+  const cauta = new ElementFals('label');
+  cauta.className = 'cauta';
+  cauta.parentNode = lateral;
+  lateral.copii.push(cauta);
+  lateral.insertBefore = (nou, inainte) => { lateral.copii.splice(lateral.copii.indexOf(inainte), 0, nou); return nou; };
+  const inst = JSON.parse(fs.readFileSync(path.join(PROGRAM, 'contract', 'exemple.json'), 'utf8')).instantaneu;
+  const cereri = [];
+  const fetch = (cale, o) => { cereri.push(`${o.method} ${cale}`); return Promise.resolve({ status: 200, json: () => Promise.resolve(cale === '/contract/instantaneu' ? { ...inst, la: 'acum' } : {}) }); };
+  const ctx = vm.createContext({ setInterval: () => 0, setTimeout: () => 0, clearTimeout: nimic, addEventListener: nimic, fetch, location: { hash: '' }, window: { addEventListener: nimic, scrollY: 0, scrollTo: nimic },
+    document: { body: new ElementFals('body'), querySelector: (s) => (s === '.lateral .cauta' ? cauta : null), getElementById: () => null, addEventListener: nimic, createElement: (t) => new ElementFals(t), createTextNode: (s) => ({ nodeType: 3, textContent: String(s) }) } });
+  for (const f of ['logica.js', 'comun.js']) vm.runInContext(fs.readFileSync(path.join(PROGRAM, 'interfete', 'baza', 'pagina', f), 'utf8'), ctx);
+  let desenari = 0;
+  let extra = 0;
+  const P = ctx.Pagina({ deseneaza: () => { desenari += 1; }, reciteste: () => { extra += 1; return Promise.resolve(false); } });
+  // căutarea și butonul stau pe un rând, în locul căutării
+  const rand = lateral.copii[0];
+  assert.strictEqual(rand.className, 'cauta-rand');
+  assert.strictEqual(rand.copii[0], cauta);
+  const buton = rand.copii[1];
+  assert.deepStrictEqual([buton.tag, buton.getAttribute('aria-label'), buton.getAttribute('title'), buton.getAttribute('type')], ['button', 'Reîmprospătează', 'Reîmprospătează', 'button']);
+  P.stare.inst = inst;
+  P.stare.ciorna = true;
+  assert.strictEqual(await buton.ascultatori.click(), true);
+  assert.deepStrictEqual(cereri, ['POST /server/sincronizare', 'GET /contract/instantaneu']);
+  assert.deepStrictEqual([desenari, extra, P.stare.inst.la, P.stare.ciorna, buton.disabled], [1, 1, 'acum', false, false]);
+  assert.strictEqual(ctx.document.body.copii.find((c) => c.getAttribute('id') === 'spune').textContent, 'La zi.');
+  // serverul oprit: pagina rămâne cum e, iar butonul arată discret că n-a mers
+  ctx.fetch = () => Promise.reject(new Error('oprit'));
+  assert.strictEqual(await buton.ascultatori.click(), false);
+  assert.strictEqual(desenari, 1);
+  assert.ok(buton.classList.contains('n-a-mers'));
+  assert.match(buton.getAttribute('title'), /nu răspunde/);
+});
+
 const rolCuPoza = (personaj, imagine) => ({ tip: 'rol', cheie: 'rol:personal-asistent', id: 'personal-asistent', campuri: { personaj, gen: null, imagine } });
 
 test('poza agentului pe pagină: `<img>` în chenarul literei când rolul are `imagine`; litera fără ea sau când poza nu se încarcă', () => {
@@ -371,11 +409,21 @@ test('S54: omul rămâne la nivelul 1: după trei luni, Pagina omului n-are nici
   const s = C.instantaneu(loc, { om: 'ilinca' });
   const a = act.activitatea(loc, 'ilinca');
   assert.deepStrictEqual([s.loc.nivel.numar, a.locuri.length, a.locuri[0].fel], [1, 1, 'personal'], 'nicio organizație');
-  // capitolele organizației nu apar: niciun proces în afara celor pe care asistenta le face singură, nicio strategie,
-  // niciun proiect, nicio observație, niciun rol care nu e personal
+  // niciun proces în afara celor pe care asistenta le face singură, nicio strategie, niciun proiect, niciun rol care nu
+  // e personal
   const auto = s.elemente.filter((e) => e.tip === 'proces' && ['timp', 'email'].includes(e.campuri.declansator.fel));
   assert.ok(s.elemente.filter((e) => e.tip === 'proces').every((p) => auto.includes(p)));
-  assert.ok(!s.elemente.some((e) => ['strategie', 'proiect', 'observatie'].includes(e.tip) || (e.tip === 'rol' && !/^personal-/.test(e.id))));
+  assert.ok(!s.elemente.some((e) => ['strategie', 'proiect'].includes(e.tip) || (e.tip === 'rol' && !/^personal-/.test(e.id))));
+  // o observație scrisă de asistentă (24 nov.): o propunere de schimbare, pe pagina ei, nu un capitol
+  const o = bine(C.executa(loc, 'observatie.adauga', { text: 'Agenda ar fi mai bună cu drumul spre birou.', subiect: 'Drumul în agendă', fel: 'oportunitate', despre: 'proces:dimineata' }, ADA), 'observație').element;
+  const pag = aplicatiaPersonala(loc);
+  const meniu = pag.randuri().map((x) => x[1]);
+  // meniul: „Rutinele mele”, cu rutinele asistentei; fără „Proiectele mele” cât n-are proiecte; niciun nume de organizație
+  assert.deepStrictEqual(meniu, ['Acasă', 'Activitatea mea', 'Calendarul', 'Asistenții tăi', 'Ada, asistenta ta', 'Ale tale', 'Rutinele mele']);
+  // nicio parte goală: „Rutinele mele” are rutina asistentei, iar propunerea e pe placa ei, cu alegerile
+  assert.match(pag.O.rutinele().map((e) => e.textContent).join(' | '), /Ce face Ada singură \| rutinăDimineața/);
+  const placa = pag.O.acasa('asistent');
+  assert.ok(gaseste(placa, (e) => e.className === 'propus' && e.textContent.includes('Drumul în agendă')).length, `propunerea ${o.id}, pe placa Adei`);
   // fiecare placă are ce arăta: taskurile de azi, rezultatul asistentei, agenda zilei
   assert.strictEqual(a.locuri[0].randuri.length, 3);
   // somnul agenților (`consolidare`, grup founderos) e și el în locul personal, dar nu are placă pe pagină
@@ -456,4 +504,166 @@ test('„Task nou” legat de proiectul unei organizații se scrie acolo, prin s
     assert.strictEqual((await trimite({ loc: 'atelier-nord', titlu: 'Fără proiect' })).cod, 400, 'fără proiect, nu se scrie acolo');
     assert.strictEqual((await trimite({ loc: 'alta', titlu: 'X', proiect: 'calitate' })).cod, 400, 'doar o organizație a omului');
   } finally { await serv.opreste(); }
+});
+
+// ---------- locul personal, cu nume pe măsura omului (hotărârea lui Liviu, 24 nov.) ----------
+
+// Pagina omului pe un loc adevărat: instantaneul și operațiile merg prin contract, ca prin serverul paginii.
+function aplicatiaPersonala(loc) {
+  const vm = require('vm');
+  const nimic = () => {};
+  const meniu = new ElementFals('nav');
+  const adresa = { hash: '' };
+  const fetch = (cale, o) => {
+    const corp = o && o.body ? JSON.parse(o.body) : undefined;
+    const j = cale === '/contract/instantaneu' ? C.instantaneu(loc, { om: 'ilinca' }) : cale.startsWith('/contract/operatie/') ? C.executa(loc, cale.slice('/contract/operatie/'.length), corp, ILINCA) : {};
+    return Promise.resolve({ status: 200, json: () => Promise.resolve(JSON.parse(JSON.stringify(j))) });
+  };
+  const ctx = vm.createContext({ setInterval: () => 0, setTimeout: () => 0, clearTimeout: nimic, addEventListener: nimic, fetch, location: adresa, LaCerere: () => ({ rand: () => null, randuri: () => null }), window: { addEventListener: nimic, scrollY: 0, scrollTo: nimic },
+    document: { body: new ElementFals('body'), querySelector: () => null, getElementById: (id) => (id === 'meniu' ? meniu : null), addEventListener: nimic, createElement: (t) => new ElementFals(t), createTextNode: (s) => ({ nodeType: 3, textContent: String(s) }) } });
+  for (const f of ['logica.js', 'comun.js', 'omul.js']) vm.runInContext(fs.readFileSync(path.join(PROGRAM, 'interfete', 'baza', 'pagina', f), 'utf8'), ctx);
+  const P = ctx.Pagina({ deseneaza: nimic });
+  const O = ctx.PaginaOmului(P, { randeaza: nimic });
+  const incarca = () => { P.stare.inst = JSON.parse(JSON.stringify(C.instantaneu(loc, { om: 'ilinca' }))); P.stare.idx = ctx.Logica.indexeaza(P.stare.inst); };
+  incarca();
+  // rândurile meniului: [adresa, textul]; titlurile grupurilor, cu adresa null
+  const randuri = () => { incarca(); O.rama([]); return meniu.copii.map((c) => [c.getAttribute('href'), c.textContent]); };
+  return { P, O, adresa, incarca, randuri };
+}
+// Elementele unui desen, în adâncime, după o condiție.
+const gaseste = (x, cond) => (Array.isArray(x) ? x : [x]).flatMap((e) => (!e || typeof e !== 'object' ? [] : [...(cond(e) ? [e] : []), ...gaseste(e.copii || [], cond)]));
+
+test('etichetele afișate, după felul locului: pe locul personal „rutină”, „arie a vieții”, „propunere de schimbare”; în organizație, ca înainte', () => {
+  const L = require('../interfete/baza/pagina/logica');
+  assert.deepStrictEqual(['proces', 'strategie', 'observatie', 'proiect', 'livrabil', 'task', 'task propus'].map((t) => L.felulAfisat(t, 'personal')),
+    ['rutină', 'arie a vieții', 'propunere de schimbare', 'proiect', 'livrabil', 'task', 'task propus']);
+  for (const fel of ['organizatie', null, undefined]) {
+    assert.deepStrictEqual(Object.keys(L.TIPURI).map((t) => L.felulAfisat(t, fel)), Object.values(L.TIPURI), 'în organizație, numele canonice');
+  }
+  assert.deepStrictEqual(['operational', 'crestere', 'jurnal', 'strategii', 'roluri'].map((c) => L.capitolAfisat(c, 'personal')), ['Rutinele mele', 'Proiectele mele', 'Propuneri de schimbare', 'Ariile vieții', 'Rolurile']);
+  assert.deepStrictEqual(['operational', 'crestere', 'jurnal', 'roluri'].map((c) => L.capitolAfisat(c, 'organizatie')), ['Sistemul Operațional', 'Sistemul de Creștere', 'Jurnalul Operațional', 'Rolurile']);
+  // Zona de lucru are aceeași hartă (piesa comună)
+  assert.strictEqual(require('../interfete/zona-de-lucru/pagina/logica').felulAfisat('proces', 'personal'), 'rutină');
+});
+
+test('meniul locului personal: „Asistenții tăi”; „Ale tale” cu „Rutinele mele” de la prima rutină și „Proiectele mele” de la primul proiect; fără „Rolurile” și fără Jurnal', () => {
+  const { loc } = personal();
+  const a = aplicatiaPersonala(loc);
+  const fara = ['Sistemul Operațional', 'Sistemul de Creștere', 'Rolurile', 'Jurnalul Operațional'];
+  const text = (r) => r.map((x) => x[1]);
+  let r = a.randuri();
+  assert.deepStrictEqual(r.slice(0, 5), [['#/', 'Acasă'], ['#/placa/activitate', 'Activitatea mea'], ['#/placa/calendar', 'Calendarul'], [null, 'Asistenții tăi'], ['#/placa/asistent', 'Ada, asistenta ta']]);
+  assert.ok(!text(r).includes('Ale tale'), 'nimic al lui încă: fără „Ale tale”');
+  // procesele pe care asistenta le face singură se numără: „Rutinele mele” da, „Proiectele mele” nu
+  scrie(loc, DIMINEATA);
+  r = a.randuri();
+  assert.deepStrictEqual(r.slice(5), [[null, 'Ale tale'], ['#/operational', 'Rutinele mele']]);
+  // o observație pe disc nu deschide nimic în meniu
+  bine(C.executa(loc, 'observatie.adauga', { text: 'Agenda de dimineață ar fi mai bună cu drumul spre birou.', subiect: 'Drumul în agendă', fel: 'oportunitate', despre: 'proces:dimineata' }, ADA), 'observație');
+  r = a.randuri();
+  for (const t of fara) assert.ok(!text(r).includes(t), `fără „${t}”`);
+  assert.ok(!text(r).includes('Proiectele mele'));
+  // primul proiect (sau prima arie): „Proiectele mele”
+  bine(C.executa(loc, 'proiect.creeaza', { titlu: 'Maratonul', responsabil: 'om:ilinca' }, ILINCA), 'proiect');
+  r = a.randuri();
+  assert.deepStrictEqual(r.slice(5), [[null, 'Ale tale'], ['#/operational', 'Rutinele mele'], ['#/crestere', 'Proiectele mele']]);
+  for (const t of fara) assert.ok(!text(r).includes(t), `fără „${t}”`);
+});
+
+test('adresele locului personal: rolurile duc la asistent; „Rutinele mele”, Jurnalul și propunerea rămân, cu numele lor', () => {
+  const { loc } = personal();
+  scrie(loc, DIMINEATA);
+  const a = aplicatiaPersonala(loc);
+  assert.deepStrictEqual([['roluri'], ['rol', 'personal-asistent'], ['rol', 'altceva'], ['jurnal'], ['operational'], ['observatie', 'x', 'schimba'], ['task', 't']].map((p) => [...a.O.drum(p)]),
+    [['agent', 'personal-asistent'], ['agent', 'personal-asistent'], ['agent', 'personal-asistent'], ['jurnal'], ['operational'], ['observatie', 'x', 'schimba'], ['task', 't']]);
+  // „Rutinele mele”: ce face omul (gol, cu rândul liniștit) și ce face Ada singură; somnul locului nu apare
+  const pagina = a.O.rutinele();
+  const tot = pagina.map((e) => e.textContent).join(' | ');
+  assert.match(tot, /^Rutinele mele \| .* \| Ce fac eu \| O rutină nouă o faci vorbind cu Ada, în chat: fă-mi o rutină [^|]+\. \| Ce face Ada singură \| rutinăDimineața/);
+  assert.doesNotMatch(tot, /Somnul|consolidare/i);
+  // o rutină a omului (fără declanșator automat) trece la „Ce fac eu”, cu pagina ei
+  scrie(loc, { 'operational/procese/facturi/proces.md': '---\nid: facturi\ntitlu: "Plata facturilor"\nstare: activ\ndeclansator:\n  fel: om\nactivitati: []\n---\n' });
+  a.incarca();
+  const leg = gaseste(a.O.rutinele(), (e) => e.tag === 'a' && e.getAttribute('href') === '#/proces/facturi');
+  assert.strictEqual(leg.length, 1);
+  assert.match(leg[0].textContent, /^rutinăPlata facturilor/);
+});
+
+test('propunerile de schimbare, pe placa asistentei: trei alegeri; „Nu e cazul” închide cu `nimic`, „Fă un task” face taskul și închide cu `task`; cifra plăcii scade', async () => {
+  const { loc } = personal();
+  scrie(loc, DIMINEATA);
+  const o1 = bine(C.executa(loc, 'observatie.adauga', { text: 'Agenda de dimineață ar fi mai bună cu drumul spre birou.', subiect: 'Drumul în agendă', fel: 'oportunitate', despre: 'proces:dimineata' }, ADA), 'o1').element;
+  const o2 = bine(C.executa(loc, 'observatie.adauga', { text: 'Cererea de la bancă așteaptă de o săptămână.', subiect: 'Sună la bancă', fel: 'problema', despre: 'activitate:dimineata/pregateste' }, ADA), 'o2').element;
+  const a = aplicatiaPersonala(loc);
+  const placa = () => { a.incarca(); const d = a.O.acasa('asistent'); const p = gaseste(d, (e) => e.tag === 'button' && /\bplaca\b/.test(e.className) && /Ada, asistenta ta/.test(e.textContent))[0]; return { d, nr: gaseste(p, (e) => /^nr\b/.test(e.className))[0].textContent, et: p.textContent }; };
+  let p = placa();
+  assert.strictEqual(p.nr, '2');
+  assert.match(p.et, /2 propuneri de schimbare/);
+  const randuri = gaseste(p.d, (e) => e.className === 'propus');
+  assert.strictEqual(randuri.length, 2);
+  const r1 = randuri.find((e) => /Drumul în agendă/.test(e.textContent));
+  assert.match(r1.textContent, /^propunere de schimbareDrumul în agendă.*la rutina „Dimineața”/);
+  assert.deepStrictEqual(gaseste(r1, (e) => e.tag === 'button').map((b) => b.textContent), ['Schimbă așa', 'Fă un task', 'Nu e cazul']);
+  assert.strictEqual(gaseste(r1, (e) => e.tag === 'a')[0].getAttribute('href'), `#/observatie/${o1.id}`);
+  // „Schimbă așa”: pagina propunerii, pe ieșirea schimbării cu agentul
+  await gaseste(r1, (e) => e.tag === 'button' && e.textContent === 'Schimbă așa')[0].ascultatori.click();
+  assert.strictEqual(a.adresa.hash, `#/observatie/${o1.id}/schimba`);
+  // „Nu e cazul”
+  await gaseste(r1, (e) => e.tag === 'button' && e.textContent === 'Nu e cazul')[0].ascultatori.click();
+  const j = require('../nucleu/jurnal');
+  assert.deepStrictEqual([j.gaseste(loc, o1.id).stare, j.gaseste(loc, o1.id).urmare], ['inchisa', 'nimic']);
+  p = placa();
+  assert.strictEqual(p.nr, '1');
+  assert.match(p.et, /o propunere de schimbare/);
+  // „Fă un task”: taskul omului, de azi, cu textul propunerii; propunerea se închide legată de el
+  const r2 = gaseste(p.d, (e) => e.className === 'propus')[0];
+  assert.match(r2.textContent, /la rutina „Dimineața”, pasul „Pagina dimineții”/);
+  await gaseste(r2, (e) => e.tag === 'button' && e.textContent === 'Fă un task')[0].ascultatori.click();
+  const inchisa = j.gaseste(loc, o2.id);
+  assert.deepStrictEqual([inchisa.stare, inchisa.urmare], ['inchisa', 'task']);
+  const t = taskuri.gaseste(loc, inchisa.legatura);
+  assert.deepStrictEqual([t.titlu, t.responsabil, t.ziLucru], ['Sună la bancă', 'om:ilinca', zi(new Date())]);
+  assert.match(t.descriere || fs.readFileSync(path.join(loc, t.cale), 'utf8'), /Cererea de la bancă/);
+  p = placa();
+  assert.strictEqual(p.nr, '0');
+  assert.strictEqual(gaseste(p.d, (e) => e.className === 'propus').length, 0);
+  // „Toate propunerile” rămâne, spre lista întreagă
+  assert.strictEqual(gaseste(p.d, (e) => e.tag === 'a' && e.textContent === 'Toate propunerile')[0].getAttribute('href'), '#/jurnal');
+});
+
+test('blocajul somnului, pe placa asistentei: „Somnul locului s-a oprit”, fără „Schimbă așa”', () => {
+  const { loc } = personal();
+  const caz = bine(C.executa(loc, 'caz.deschide', { proces: 'consolidare', titlu: 'Somnul' }, ILINCA), 'caz').element;
+  bine(C.executa(loc, 'observatie.adauga', { text: 'Somnul locului s-a oprit la „Consolidarea”: memoria e prea mare.', subiect: 'consolidare-blocat', fel: 'blocaj', despre: `caz:${caz.id}` }, ADA), 'blocaj');
+  const a = aplicatiaPersonala(loc);
+  const rand = gaseste(a.O.acasa('asistent'), (e) => e.className === 'propus')[0];
+  assert.match(rand.textContent, /^propunere de schimbareSomnul locului s-a oprit/);
+  assert.deepStrictEqual(gaseste(rand, (e) => e.tag === 'button').map((b) => b.textContent), ['Fă un task', 'Nu e cazul']);
+});
+
+test('regulile agentului: locul personal primește varianta lui (la facere și la aducerea la zi); o organizație, textul de până acum', () => {
+  const { genereaza } = require('../adaptoare/claude/genereaza');
+  const sectiunea = (t) => /## Cum se lucrează aici\n[\s\S]*$/.exec(t)[0].trimEnd();
+  const SABLON_ORG = fs.readFileSync(path.join(PROGRAM, 'sabloane', 'loc', 'AGENTS.md'), 'utf8');
+  const SABLON_PERS = fs.readFileSync(path.join(PROGRAM, 'sabloane', 'om', 'loc', 'AGENTS.md'), 'utf8');
+  // bugetul (§18): o pagină, cât varianta organizației
+  assert.ok(SABLON_PERS.length <= SABLON_ORG.length, `varianta personală are ${SABLON_PERS.length} de caractere`);
+  const { radacina, loc } = personal();
+  const p = path.join(loc, 'AGENTS.md');
+  const text = fs.readFileSync(p, 'utf8');
+  assert.strictEqual(sectiunea(text), sectiunea(SABLON_PERS));
+  assert.match(text, /„propunere de schimbare”/);
+  assert.match(text, /jurnal\.js adauga '<json>' --loc <calea lui>/);
+  assert.match(text, /^# Ilinca Marin\n\nHarta locului „Ilinca Marin” \(personal\)/);
+  assert.doesNotMatch(text, /\{\{/);
+  // un loc personal făcut înainte, cu regulile organizației: la chemarea următoare primește varianta lui
+  fs.writeFileSync(p, text.replace(sectiunea(text), sectiunea(SABLON_ORG)));
+  genereaza(loc);
+  assert.strictEqual(sectiunea(fs.readFileSync(p, 'utf8')), sectiunea(SABLON_PERS));
+  // o organizație rămâne cu textul ei
+  const org = path.join(radacina, 'organizatii', 'atelier-nord');
+  locNou(org, 'Atelier Nord', 'organizatie');
+  assert.strictEqual(sectiunea(fs.readFileSync(path.join(org, 'AGENTS.md'), 'utf8')), sectiunea(SABLON_ORG));
+  genereaza(org);
+  assert.strictEqual(sectiunea(fs.readFileSync(path.join(org, 'AGENTS.md'), 'utf8')), sectiunea(SABLON_ORG));
 });

@@ -79,7 +79,9 @@ function locNou({ cale, nume, fel = 'organizatie', om, numeOm, asistent, voce })
     const curat = (s) => String(s).replace(/["\r\n]/g, ' ').replace(/\s+/g, ' ').trim();
     // vocea e text liber scris de om: pe lângă ghilimele, scoatem și bara inversă, care în YAML între ghilimele e scăpare
     const voceCurata = curat(String(voce || '').replace(/\\/g, ' ')).slice(0, 300) || VOCE_IMPLICITA;
-    copiaza(SABLON_OM, loc, { asistent: curat(asistent || 'Asistentul'), nume_om: curat(numeOm || om), voce: voceCurata });
+    // `AGENTS.md` al locului personal (24 nov.) îl înlocuiește pe cel al organizației: propunerile de schimbare,
+    // problemele programului spre atelier
+    copiaza(SABLON_OM, loc, { asistent: curat(asistent || 'Asistentul'), nume_om: curat(numeOm || om), voce: voceCurata, nume, fel });
   }
   // Somnul locului (procesul `consolidare`, docs/memoria-agentilor.md §6): de la început, în orice loc, fără rol.
   require('./nucleu/consolidare').punePeLoc(loc);

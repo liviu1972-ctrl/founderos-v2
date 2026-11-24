@@ -103,6 +103,16 @@ a:hover { color: var(--legatura-peste); }
 .cauta .iconita { width: 1.0625rem; height: 1.0625rem; }
 #cauta { flex: 1; min-width: 0; border: 0; background: none; font: .9375rem var(--sans); color: var(--text); padding: 0; margin: 0; outline: none; }
 #cauta::-webkit-search-cancel-button { cursor: pointer; }
+/* reîmprospătarea (24 nov.): o iconiță discretă lângă căutare; se învârte cât citește, se înroșește când n-a mers */
+.cauta-rand { display: flex; align-items: center; gap: var(--s-2); }
+.cauta-rand .cauta { flex: 1; min-width: 0; }
+.reimprospateaza { flex: none; width: 2.5rem; height: 2.5rem; display: grid; place-items: center; padding: 0; border: 1px solid var(--linie); border-radius: var(--r); background: var(--fond); color: var(--sters); cursor: pointer; transition: color var(--durata), border-color var(--durata); }
+.reimprospateaza:hover { color: var(--text); border-color: var(--linie-tare); }
+.reimprospateaza:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--inel); }
+.reimprospateaza .iconita { width: 1.0625rem; height: 1.0625rem; }
+.reimprospateaza.lucreaza { cursor: progress; }
+.reimprospateaza.lucreaza .iconita { animation: roteste 1s linear infinite; }
+.reimprospateaza.n-a-mers { color: var(--rau); border-color: var(--rau-linie); }
 /* pe un ecran scund, la literă mare, meniul se derulează (51a): restul ramei rămâne întreg, omul de jos în ecran */
 .lateral > * { flex-shrink: 0; }
 .meniu { display: flex; flex-direction: column; gap: calc(.125rem * var(--k-rand)); flex-shrink: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: .1875rem; margin: -.1875rem; }
@@ -390,6 +400,9 @@ pre { white-space: pre-wrap; word-break: break-word; font: .84375rem/1.5 ui-mono
 :where(:root[data-ingust~="900"]) .comutator a[aria-current="page"] { display: none; }
 :where(:root[data-ingust~="900"]) .comutator a { padding: 0 var(--s-3); height: 2.375rem; border: 1px solid var(--linie-tare); border-radius: 6.1875rem; background: var(--foaie); }
 :where(:root[data-ingust~="900"]) .cauta { grid-area: cauta; width: 9.375rem; height: 2.375rem; }
+:where(:root[data-ingust~="900"]) .cauta-rand { grid-area: cauta; }
+:where(:root[data-ingust~="900"]) .cauta-rand .cauta { flex: none; }
+:where(:root[data-ingust~="900"]) .reimprospateaza { width: 2.375rem; height: 2.375rem; }
 :where(:root[data-ingust~="900"]) .eu { grid-area: eu; margin: 0; border: 0; padding: 0; }
 :where(:root[data-ingust~="900"]) .eu .cine-sunt, :where(:root[data-ingust~="900"]) .eu summary > .iconita { display: none; }
 :where(:root[data-ingust~="900"]) .eu > details > summary { padding: calc(.125rem * var(--k-rand)); border-radius: 50%; }

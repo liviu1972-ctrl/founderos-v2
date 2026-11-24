@@ -218,6 +218,10 @@ ul.titluri li:first-child { border-top: 0; }
 .rezultat > p + .propus { border-top: 0; }
 .propus > div { flex: 1 1 16.25rem; min-width: 0; }
 .propus .t { font-weight: 600; color: var(--text); display: block; }
+/* titlul unei propuneri de schimbare e legătură spre pagina ei: eticheta felului rămâne nesubliniată */
+.propus a.t { text-decoration: none; }
+.propus a.t:hover { text-decoration: underline; }
+.propus a.t .fel-element { display: inline-block; }
 .propus .c { font-size: var(--t-mic); color: var(--sters); }
 .propus .ales { font-size: var(--t-mic); font-weight: 600; color: var(--bun); display: inline-flex; gap: calc(.375rem * var(--k-rand)); align-items: center; }
 .propus .ales .iconita { width: .9375rem; height: .9375rem; }

@@ -5,7 +5,7 @@
 // date: citește instantaneul și scrie prin operațiile contractului; textele se pun cu textContent.
 (function () {
   'use strict';
-  const P = window.Pagina({ deseneaza: () => randeaza() });
+  const P = window.Pagina({ deseneaza: () => randeaza(), reciteste: () => recitesteAplicatia() });
   const { L, stare, h, adauga, goleste, camp, alege, valori, faraGoale, deschizator, ic, avatar, semn, felul, agentulMeu, cere, operatie, incarca, spune, anunta, scrie, deCopiat, agentul, FEL, semnFel } = P;
   const app = document.getElementById('app');
   const pagina = { placa: null, amanate: [], iesiri: {} };
@@ -24,6 +24,11 @@
   let PM = null;
   let MO = null;
   const personal = () => !!(PO && stare.inst && stare.inst.loc.fel === 'personal');
+  // Numele afișate (hotărârea lui Liviu, 24 nov.): pe locul personal, „Rutinele mele”, „rutină”, „Ariile vieții”,
+  // „propunere de schimbare”; într-o organizație, cele canonice. Harta e una singură, în logica.js.
+  const felLoc = () => (stare.inst && stare.inst.loc ? stare.inst.loc.fel : null);
+  const cap = (c) => L.capitolAfisat(c, felLoc());
+  const tipText = (tip) => L.felulAfisat(tip, felLoc());
   const incarcaScript = (src) => new Promise((gata) => { const s = document.createElement('script'); s.src = src; s.onload = gata; s.onerror = gata; document.head.appendChild(s); });
   const incarcaStil = (href) => new Promise((gata) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; l.onload = gata; l.onerror = gata; document.head.appendChild(l); });
   const pieseleAplicatiei = () => Promise.all([incarcaScript('la-cerere.js'), incarcaScript('panou.js'), incarcaScript('memoria-logica.js'), incarcaScript('memoria-org-logica.js'), incarcaStil('despre-tine.css'), incarcaStil('memoria.css')])
@@ -50,6 +55,12 @@
     proiect: ['Un proiect', 'Ceva mai mare, cu livrabile, în Sistemul de Creștere.'],
     model: ['Schimbarea modelului', 'Procesul sau activitatea se schimbă, cu agentul.'],
   };
+  // Ieșirile unei propuneri de schimbare, pe locul personal (hotărârea lui Liviu, 24 nov.): fără proiect, fără ședință.
+  const IESIRI_PERSONAL = (nume) => ({
+    model: ['Schimbă așa', `Rutina sau felul de lucru se schimbă, cu ${nume}.`],
+    task: ['Fă un task', 'Un lucru de făcut o dată, în Activitatea mea.'],
+    lamurire: ['Nu e cazul', 'Se închide; un rând de lămurire, dacă vrei.'],
+  });
   const URMARE = { nimic: 'O lămurire', task: 'Un task', proiect: 'Un proiect', ajustare: 'Schimbarea modelului', strategie: 'O informație pentru strategie' };
   const STARE_CLASA = { activ: 'ok', acceptat: 'ok', de_acceptat: 'cere', propus: '', incheiat: 'ok', oprit: '' };
 
@@ -170,6 +181,8 @@
   function hrefElement(cheie) {
     const [tip, id] = [String(cheie).split(':')[0], String(cheie).slice(String(cheie).indexOf(':') + 1)];
     if (!stare.idx.element(cheie)) return null;
+    // pe locul personal, un rol e un asistent: pagina agentului lui
+    if (tip === 'rol' && personal()) return `#/agent/${id}`;
     return { proces: `#/proces/${id}`, activitate: `#/activitate/${id}`, proiect: `#/proiect/${id}`, livrabil: `#/livrabil/${id}`, task: `#/task/${id}`, observatie: `#/observatie/${id}`, rol: `#/rol/${id}`, strategie: '#/crestere', etapa: `#/proiect/${id.split('/')[0]}`, macroproces: '#/operational', caz: '#/operational' }[tip] || null;
   }
   function legaturaElement(cheie, text) {
@@ -260,6 +273,8 @@
     } }, camp('Ce ai observat?', h('textarea', { name: 'text', placeholder: 'de exemplu: clienții întreabă de două ori de termen' })),
     camp('Felul', alege('fel', Object.keys(L.FEL_OBSERVATIE).map((k) => ({ valoare: k, text: L.FEL_OBSERVATIE[k] })), 'problema')),
     h('p', { clasa: 'mic', text: `Pleacă în Jurnal cu ${L.TIPURI[e.tip]} „${e.titlu}”, deja completat.` }), h('button', { clasa: 'buton', type: 'submit' }, cuIc('send', 'Trimite în Jurnal')));
+    // pe locul personal nu e Jurnal de scris (24 nov.): propunerile de schimbare le face asistentul
+    if (personal()) return [h('div', { clasa: 'actiuni' }, ag.buton), ag.zona];
     const obs = deschizator('Scrie o observație', form, 'buton linie', 'lightbulb');
     return [h('div', { clasa: 'actiuni' }, ag.buton, obs.buton), ag.zona, obs.zona];
   }
@@ -280,10 +295,10 @@
     const ciorna = !real ? propunereaMea(id) : null;
     const idx = ciorna ? idxCu(ciorna.elemente, [id]) : stare.idx;
     const p = idx.element(`proces:${id}`);
-    if (!p) return [inapoi('#/operational', 'Sistemul Operațional'), h('h1', { text: 'Procesul nu e aici' })];
+    if (!p) return [inapoi('#/operational', cap('operational')), h('h1', { text: 'Procesul nu e aici' })];
     if (ciorna) {
       const img = pr.imagineNoua;
-      return [inapoi('#/operational', 'Sistemul Operațional'), felul('proces', true), h('h1', { text: `Ciornă: ${p.titlu}` }),
+      return [inapoi('#/operational', cap('operational')), felul('proces', true), h('h1', { text: `Ciornă: ${p.titlu}` }),
         h('p', { clasa: 'fraza', text: 'Agentul a citit imaginea și a scris ciorna procesului. Unde imaginea nu spune destul, a pus „?”. Ciorna nu e încă în modelul organizației.' }),
         img ? h('figure', { clasa: 'sch-imagine' }, h('img', { src: img.url, alt: 'Imaginea adusă' }), h('figcaption', { text: `Imaginea adusă: ${img.nume}` })) : null,
         window.Schema ? schemaProcesului(p) : null];
@@ -296,12 +311,13 @@
     const urmator = rez && rez.proces ? idx.element(rez.proces) : null;
     const areActivitati = idx.copii(p.cheie, ['activitate', 'subproces']).length > 0;
     return [
-      inapoi('#/operational', 'Sistemul Operațional'),
+      inapoi('#/operational', cap('operational')),
       felul('proces', true),
       h('h1', { text: p.titlu }),
       h('p', { clasa: 'fraza' }, `Pornește ${p.campuri.declansator.fel === 'om' ? 'când îl deschide un om' : p.campuri.declansator.text}.${p.campuri.rezultat ? ` Se termină cu: ${p.campuri.rezultat}.` : ''}`,
         urmator ? [' Apoi cazul trece în ', h('a', { href: `#/proces/${urmator.id}`, text: urmator.titlu }), '.'] : null),
-      undeCazuri(p),
+      // pe locul personal, rutina e a omului: fără unde se lucrează cazurile
+      personal() ? null : undeCazuri(p),
       p.campuri.grup !== 'founderos' && p.campuri.sistemDeLucru && p.campuri.sistemDeLucru.id !== 'baza' && idx.toate('activitate').some((a) => a.id.split('/')[0] === id && a.campuri.felDeLucru === 'autonom')
         ? h('div', { clasa: 'avertisment', text: 'O activitate autonomă a acestui proces nu rulează încă: agentul lucrează în alt sistem de lucru abia cu legătura care lucrează (tranșa B). Până atunci, o face titularul rolului.' }) : null,
       areActivitati ? vederiProces(vedere) : h('h2', { text: 'Activitățile, în ordine' }),
@@ -345,6 +361,13 @@
       const n = pr.nou && pr.lista.find((x) => x.id === pr.nou);
       if (n && n.stare !== 'lucreaza' && n.proces) { pr.nou = null; location.hash = `#/proces/${n.proces}`; }
     }).catch(() => {});
+  }
+  // Reîmprospătarea (comun.js; hotărârea lui Liviu, 24 nov.): ce mai citește aplicația pe lângă instantaneu, propunerile
+  // și, pe Pagina omului, „Activitatea mea” adunată și destinatarii. Întoarce dacă s-a schimbat ceva; nu desenează.
+  function recitesteAplicatia() {
+    const inainte = JSON.stringify(pr.lista);
+    return Promise.all([incarcaPropuneri().then(() => JSON.stringify(pr.lista) !== inainte), personal() && PO.reimprospateaza ? PO.reimprospateaza() : false])
+      .then((l) => l.some(Boolean));
   }
   function urmaresteLucrarea(id) {
     if (pr.urmarite.has(id)) return;
@@ -748,7 +771,7 @@
     const idx = stare.idx;
     const a = idx.element(`activitate:${pid}/${aid}`);
     const p = idx.element(`proces:${pid}`);
-    if (!a) return [inapoi('#/operational', 'Sistemul Operațional'), h('h1', { text: 'Activitatea nu e aici' })];
+    if (!a) return [inapoi('#/operational', cap('operational')), h('h1', { text: 'Activitatea nu e aici' })];
     const sub = idx.element(a.parinte);
     return [
       inapoi(`#/proces/${pid}`, p ? p.titlu : 'Procesul'),
@@ -778,18 +801,23 @@
   function crestere() {
     const idx = stare.idx;
     const radacini = stare.inst.vederi.crestere.map(idx.element).filter(Boolean);
+    // pe locul personal (24 nov.): „Proiectele mele”, cu strategiile numite „Ariile vieții”, sus, și proiectele lor
+    const pe = personal();
+    const T = pe ? { lipsa: 'Aria are nevoie de un nume.', creata: (t) => `Aria „${t}” e creată.`, nume: 'Numele ariei', exemplu: 'de exemplu: sănătate', creeaza: 'Creează aria', noua: 'Arie nouă', schimbata: 'Aria e schimbată.', una: null, fara: 'Fără arie', niciun: 'Niciun proiect în această arie.', gol: 'Nicio arie și niciun proiect.' }
+      : { lipsa: 'Strategia are nevoie de un nume.', creata: (t) => `Strategia „${t}” e creată.`, nume: 'Numele strategiei', exemplu: 'de exemplu: Clienți care revin', creeaza: 'Creează strategia', noua: 'Strategie nouă', schimbata: 'Strategia e schimbată.', una: 'Strategia', fara: 'Fără strategie', niciun: 'Niciun proiect sub această strategie.', gol: 'Nicio strategie și niciun proiect.' };
     const form = h('form', { clasa: 'formular', lasubmit: (ev) => {
       ev.preventDefault();
       const v = valori(form);
-      if (!v.titlu) { anunta('Strategia are nevoie de un nume.'); return; }
-      scrie('strategie.creeaza', faraGoale({ titlu: v.titlu, descriere: v.descriere }), { mesaj: `Strategia „${v.titlu}” e creată.` });
-    } }, camp('Numele strategiei', h('input', { type: 'text', name: 'titlu', placeholder: 'de exemplu: Clienți care revin' })), camp('Ce urmărește', h('textarea', { name: 'descriere' })), h('button', { clasa: 'buton', type: 'submit', text: 'Creează strategia' }));
-    const strategieNoua = deschizator('Strategie nouă', form, 'buton linie', 'target');
+      if (!v.titlu) { anunta(T.lipsa); return; }
+      scrie('strategie.creeaza', faraGoale({ titlu: v.titlu, descriere: v.descriere }), { mesaj: T.creata(v.titlu) });
+    } }, camp(T.nume, h('input', { type: 'text', name: 'titlu', placeholder: T.exemplu })), camp('Ce urmărește', h('textarea', { name: 'descriere' })), h('button', { clasa: 'buton', type: 'submit', text: T.creeaza }));
+    const strategieNoua = deschizator(T.noua, form, 'buton linie', 'target');
     const faraStrategie = radacini.filter((r) => r.tip === 'proiect');
     return [
-      h('h1', { text: 'Sistemul de Creștere' }),
-      h('p', { clasa: 'fraza', text: `Ce schimbă ${stare.inst.loc.nume}: strategiile și proiectele lor. Aici se lucrează proiectele, cu agenții.` }),
+      h('h1', { text: cap('crestere') }),
+      h('p', { clasa: 'fraza', text: pe ? 'Ariile vieții tale (familie, business, sănătate, financiar) și proiectele din fiecare.' : `Ce schimbă ${stare.inst.loc.nume}: strategiile și proiectele lor. Aici se lucrează proiectele, cu agenții.` }),
       h('div', { clasa: 'actiuni' }, h('a', { clasa: 'buton', href: '#/proiect-nou' }, cuIc('plus', 'Proiect nou')), strategieNoua.buton), strategieNoua.zona,
+      pe && radacini.some((r) => r.tip === 'strategie') ? h('h2', { text: cap('strategii') }) : null,
       radacini.filter((r) => r.tip === 'strategie').map((s) => {
         const f = h('form', { clasa: 'formular', lasubmit: (ev) => {
           ev.preventDefault();
@@ -798,16 +826,16 @@
           if (v.titlu && v.titlu !== s.titlu) ciorna.titlu = v.titlu;
           if (v.descriere !== s.campuri.descriere) ciorna.descriere = v.descriere;
           if (Object.keys(ciorna).length === 2) { anunta('N-ai schimbat nimic.'); return; }
-          scrie('strategie.modifica', ciorna, { citit: s, mesaj: 'Strategia e schimbată.' });
+          scrie('strategie.modifica', ciorna, { citit: s, mesaj: T.schimbata });
         } }, camp('Numele', h('input', { type: 'text', name: 'titlu', value: s.titlu })), camp('Ce urmărește', h('textarea', { name: 'descriere' }, s.campuri.descriere)), h('button', { clasa: 'buton', type: 'submit', text: 'Salvează' }));
         const sch = deschizator('Schimbă', f, 'buton text');
         const proiecte = idx.copii(s.cheie, 'proiect');
-        return h('section', { clasa: 'strategie' }, h('h2', { text: 'Strategia' }), h('div', { clasa: 'strategie-cap' }, h('span', { clasa: 'tinta' }, ic('target')), h('b', { text: s.titlu }), sch.buton),
+        return h('section', { clasa: 'strategie' }, T.una ? h('h2', { text: T.una }) : null, h('div', { clasa: 'strategie-cap' }, h('span', { clasa: 'tinta' }, ic('target')), h('b', { text: s.titlu }), sch.buton),
           s.campuri.descriere ? h('p', { clasa: 'mic', style: 'margin:calc(.375rem * var(--k-rand)) 0 var(--s-2)', text: s.campuri.descriere }) : null, sch.zona,
-          proiecte.length ? proiecte.map(cartela) : h('p', { clasa: 'mic', text: 'Niciun proiect sub această strategie.' }));
+          proiecte.length ? proiecte.map(cartela) : h('p', { clasa: 'mic', text: T.niciun }));
       }),
-      faraStrategie.length ? h('section', { clasa: 'strategie' }, h('h2', { text: 'Fără strategie' }), faraStrategie.map(cartela)) : null,
-      !radacini.length ? h('p', { clasa: 'gol' }, ic('trending-up'), h('b', { text: 'Nicio strategie și niciun proiect.' }), 'Primul proiect îl creezi când știi ce vrei să schimbi.') : null,
+      faraStrategie.length ? h('section', { clasa: 'strategie' }, h('h2', { text: T.fara }), faraStrategie.map(cartela)) : null,
+      !radacini.length ? h('p', { clasa: 'gol' }, ic('trending-up'), h('b', { text: T.gol }), pe ? 'Un proiect sau o arie nouă le faci de aici sau vorbind cu asistentul, în chat.' : 'Primul proiect îl creezi când știi ce vrei să schimbi.') : null,
     ];
   }
 
@@ -837,7 +865,7 @@
       });
     } },
     camp('Numele', h('input', { type: 'text', name: 'titlu', placeholder: 'de exemplu: Bunul de tipar în două zile' })),
-    camp('Strategia', alege('strategie', idx.toate('strategie').map((s) => ({ valoare: s.id, text: s.titlu })), '', '— fără strategie —')),
+    camp(personal() ? 'Aria vieții' : 'Strategia', alege('strategie', idx.toate('strategie').map((s) => ({ valoare: s.id, text: s.titlu })), '', personal() ? '— fără arie —' : '— fără strategie —')),
     camp('Ce vrei să obții?', h('input', { type: 'text', name: 'obiectiv', placeholder: 'de exemplu: niciun logo nu stă peste două zile la client' })),
     h('button', { clasa: 'buton text', type: 'button', text: 'Mai multe câmpuri', hidden: !!obs, laclick: (ev) => { mai.hidden = !mai.hidden; ev.target.hidden = true; } }),
     mai,
@@ -846,7 +874,7 @@
     const cuAgent = deschizator('Scrie-l cu agentul', agentul({ element: obs ? obs.cheie : stare.inst.elemente[0].cheie, rol: null, numeRol: 'Sesiunea', titlu: 'Într-o sesiune',
       placeholder: 'de exemplu: fă-mi un proiect din observația cu logourile, cu două livrabile', textInPlus: 'Omul vrea un proiect nou în Sistemul de Creștere. Propune-i numele, obiectivul, etapele și livrabilele; creează-l cu proiect.js abia după ce le acceptă.' }), 'buton linie', 'sparkles');
     return [
-      inapoi('#/crestere', 'Sistemul de Creștere'),
+      inapoi('#/crestere', cap('crestere')),
       h('h1', { text: 'Proiect nou' }),
       obs ? h('p', { clasa: 'mic' }, 'Din observația ', h('a', { href: `#/observatie/${obs.id}`, text: `„${obs.titlu}”` }), '. La creare, observația se închide cu proiectul.') : null,
       form, h('div', { clasa: 'actiuni' }, cuAgent.buton), cuAgent.zona,
@@ -873,7 +901,7 @@
   function proiect(id) {
     const idx = stare.idx;
     const p = idx.element(`proiect:${id}`);
-    if (!p) return [inapoi('#/crestere', 'Sistemul de Creștere'), h('h1', { text: 'Proiectul nu e aici' })];
+    if (!p) return [inapoi('#/crestere', cap('crestere')), h('h1', { text: 'Proiectul nu e aici' })];
     const s = p.parinte && /^strategie:/.test(p.parinte) ? idx.element(p.parinte) : null;
     const deschis = ['propus', 'activ'].includes(p.stare);
     const dinObs = idx.toate('observatie').find((o) => o.campuri.urmare === 'proiect' && o.campuri.legatura === p.id);
@@ -919,13 +947,13 @@
     } }, camp('Numele', h('input', { type: 'text', name: 'titlu', value: p.titlu })), camp('Obiectivul', h('textarea', { name: 'obiectiv' }, p.campuri.obiectiv || '')),
     camp('Se termină când', h('input', { type: 'text', name: 'conditiiFinalizare', value: p.campuri.conditiiFinalizare || '' })),
     camp('Responsabilul', alege('responsabil', oameni().filter((o) => /^om:/.test(o.valoare)), p.responsabil)),
-    camp('Strategia', alege('strategie', idx.toate('strategie').map((x) => ({ valoare: x.id, text: x.titlu })), s ? s.id : '', '— fără strategie —')),
+    camp(personal() ? 'Aria vieții' : 'Strategia', alege('strategie', idx.toate('strategie').map((x) => ({ valoare: x.id, text: x.titlu })), s ? s.id : '', personal() ? '— fără arie —' : '— fără strategie —')),
     h('button', { clasa: 'buton', type: 'submit', text: 'Salvează' }));
     const schimba = deschizator('Schimbă proiectul', fSchimba, 'buton text', 'pencil');
     return [
-      inapoi('#/crestere', 'Sistemul de Creștere'),
+      inapoi('#/crestere', cap('crestere')),
       conflictul(),
-      s ? h('p', { clasa: 'mic', style: 'margin:calc(.875rem * var(--k-rand)) 0 0', text: `Strategia „${s.titlu}”` }) : null,
+      s ? h('p', { clasa: 'mic', style: 'margin:calc(.875rem * var(--k-rand)) 0 0', text: `${personal() ? 'Aria vieții' : 'Strategia'} „${s.titlu}”` }) : null,
       felul('proiect', true),
       h('h1', { text: p.titlu }),
       h('div', { clasa: 'cazuri' }, stareEl(p), avatar(p.responsabil), h('span', { text: `${L.numeResponsabil(idx, p.responsabil)}${p.campuri.inceput ? ` · din ${L.zi(p.campuri.inceput)}` : ''}` })),
@@ -957,7 +985,7 @@
     const idx = stare.idx;
     const l = idx.element(`livrabil:${pid}/${lid}`);
     const p = idx.element(`proiect:${pid}`);
-    if (!l) return [inapoi('#/crestere', 'Sistemul de Creștere'), h('h1', { text: 'Livrabilul nu e aici' })];
+    if (!l) return [inapoi('#/crestere', cap('crestere')), h('h1', { text: 'Livrabilul nu e aici' })];
     const taskuri = idx.copii(l.cheie, 'task');
     const fTask = h('form', { clasa: 'formular', lasubmit: (ev) => {
       ev.preventDefault();
@@ -1160,7 +1188,7 @@
   function inchide(id) {
     const idx = stare.idx;
     const p = idx.element(`proiect:${id}`);
-    if (!p) return [inapoi('#/crestere', 'Sistemul de Creștere'), h('h1', { text: 'Proiectul nu e aici' })];
+    if (!p) return [inapoi('#/crestere', cap('crestere')), h('h1', { text: 'Proiectul nu e aici' })];
     const pr = L.progresProiect(idx, p);
     const neacceptate = pr.livrabile.filter((l) => l.stare !== 'acceptat');
     const model = L.elementeDeModel(idx);
@@ -1279,12 +1307,17 @@
   // Despre ce e o observație, cu felul elementului: „activitatea „Proforma și avansul””.
   function despreText(cheie) {
     const e = stare.idx.element(cheie);
-    return e ? `${L.TIPURI[e.tip]} „${e.titlu}”` : cheie;
+    return e ? `${tipText(e.tip)} „${e.titlu}”` : cheie;
   }
+  // Ce a ieșit dintr-o propunere de schimbare, pe locul personal (24 nov.)
+  const URMARE_PERSONAL = { nimic: 'Nu e cazul', task: 'Un task', ajustare: 'Schimbată așa' };
+  const urmarea = (u) => (personal() && URMARE_PERSONAL[u]) || URMARE[u] || u;
+  // Pe locul personal, drumul înapoi de la propunerile de schimbare: pagina asistentului.
+  const inapoiJurnal = () => (personal() ? inapoi('#/placa/asistent', stare.inst.om.agentPersonal ? stare.inst.om.agentPersonal.personaj : 'Pagina ta') : inapoi('#/jurnal', 'Jurnalul Operațional'));
   function randObservatie(o) {
     return h('li', {}, h('div', { clasa: 'rand' }, avatar(o.campuri.de), h('div', {}, h('a', { clasa: 'titlu', href: `#/observatie/${o.id}`, text: o.titlu }),
       h('span', { clasa: 'sub', text: `${L.numeResponsabil(stare.idx, o.campuri.de)}${o.campuri.despre ? ` · ${despreText(o.campuri.despre)}` : ''} · ${L.ziRelativa(o.campuri.la)}` }),
-      o.campuri.urmare ? h('span', { clasa: 'sub', text: `→ ${URMARE[o.campuri.urmare] || o.campuri.urmare}${o.campuri.alegere ? `: ${o.campuri.alegere}` : ''}` }) : null),
+      o.campuri.urmare ? h('span', { clasa: 'sub', text: `→ ${urmarea(o.campuri.urmare)}${o.campuri.alegere ? `: ${o.campuri.alegere}` : ''}` }) : null),
       // 2.12.0: starea „de discutat” (pusă pentru ședința Jurnalului) se vede pe rând
       o.stare === 'de_discutat' ? h('span', { clasa: 'stare cere', text: L.stare(o) }) : null));
   }
@@ -1292,6 +1325,21 @@
   function jurnal() {
     const idx = stare.idx;
     const toate = stare.inst.vederi.jurnal.map(idx.element).filter(Boolean);
+    // pe locul personal (24 nov.): „Propuneri de schimbare”, toate, fără ședință și fără „Scrie o observație”; se aleg
+    // pe pagina asistentului, cu un clic, sau pe pagina fiecăreia
+    if (personal()) {
+      const ap = stare.inst.om.agentPersonal;
+      const deschiseP = toate.filter((o) => o.stare !== 'inchisa');
+      const inchiseP = toate.filter((o) => o.stare === 'inchisa');
+      return [
+        inapoiJurnal(),
+        h('h1', { text: cap('jurnal') }),
+        h('p', { clasa: 'fraza', text: `Ce ${ap ? ap.personaj : 'asistentul'} propune să schimbi la rutinele tale și la felul de lucru. Le alegi pe pagina asistentului, cu un clic, sau pe pagina fiecăreia.` }),
+        h('h2', { text: 'De ales' }),
+        deschiseP.length ? h('ul', { clasa: 'randuri' }, deschiseP.map(randObservatie)) : h('p', { clasa: 'gol' }, ic('circle-check'), h('b', { text: 'Nimic de ales.' })),
+        inchiseP.length ? [h('h2', { text: 'Alese, în ultimele 30 de zile' }), h('ul', { clasa: 'randuri' }, inchiseP.map(randObservatie))] : null,
+      ];
+    }
     const form = h('form', { clasa: 'formular', lasubmit: (ev) => {
       ev.preventDefault();
       const v = valori(form);
@@ -1322,59 +1370,74 @@
     ];
   }
 
-  function observatie(id) {
+  function observatie(id, sub) {
     const idx = stare.idx;
     const o = idx.element(`observatie:${id}`);
-    if (!o) return [inapoi('#/jurnal', 'Jurnalul Operațional'), h('h1', { text: 'Observația nu e aici' })];
+    if (!o) return [inapoiJurnal(), h('h1', { text: 'Observația nu e aici' })];
     const c = o.campuri;
     const despre = c.despre ? idx.element(c.despre) : null;
     const autor = L.numeResponsabil(idx, c.de);
     const deschisa = o.stare !== 'inchisa';
     const panouri = {};
-    // 1. o lămurire
+    // pe locul personal (24 nov.): o „propunere de schimbare”, cu trei ieșiri: „Schimbă așa”, „Fă un task”, „Nu e cazul”
+    const pe0 = personal();
+    const ap = stare.inst.om.agentPersonal;
+    // 1. o lămurire (pe locul personal, „Nu e cazul”, cu lămurirea doar dacă omul vrea)
     const fL = h('form', { lasubmit: (ev) => {
       ev.preventDefault();
       const v = valori(fL);
-      if (!v.lamurire) { anunta('Scrie lămurirea.'); return; }
-      scrie('observatie.inchide', { id: o.id, versiune: o.versiune, urmare: 'nimic', lamurire: v.lamurire }, { citit: o, mesaj: 'Observația s-a închis cu lămurirea ta.' });
-    } }, camp('Răspunsul', h('textarea', { name: 'lamurire', placeholder: 'de exemplu: până la 10%, managerul de vânzări; peste, fondatorul' })), h('button', { clasa: 'buton', type: 'submit', text: 'Închide cu lămurirea' }));
-    // 2. un task
+      if (!v.lamurire && !pe0) { anunta('Scrie lămurirea.'); return; }
+      scrie('observatie.inchide', { id: o.id, versiune: o.versiune, urmare: 'nimic', lamurire: v.lamurire || 'Nu e cazul.' }, { citit: o, mesaj: pe0 ? 'Lăsată: nu e cazul.' : 'Observația s-a închis cu lămurirea ta.' });
+    } }, pe0 ? camp('De ce, dacă vrei', h('textarea', { name: 'lamurire', placeholder: 'de exemplu: rezumatul de seară e bine așa' }))
+      : camp('Răspunsul', h('textarea', { name: 'lamurire', placeholder: 'de exemplu: până la 10%, managerul de vânzări; peste, fondatorul' })), h('button', { clasa: 'buton', type: 'submit', text: pe0 ? 'Nu e cazul' : 'Închide cu lămurirea' }));
+    // 2. un task (pe locul personal, al omului, de azi, în „Activitatea mea”)
     const fT = h('form', { lasubmit: (ev) => {
       ev.preventDefault();
       const v = valori(fT);
       if (!v.titlu) { anunta('Spune ce e de făcut.'); return; }
       const legat = despre && despre.tip === 'proiect' ? { proiect: despre.id } : despre && despre.tip === 'livrabil' ? { proiect: despre.id.split('/')[0], livrabil: despre.id.split('/')[1] } : {};
-      operatie('task.creeaza', faraGoale(Object.assign({ titlu: v.titlu, responsabil: v.responsabil, termen: v.termen, solicitant: eu(), descriere: textDin(o) }, legat))).then((r) => {
+      const intrare = pe0 ? Object.assign({ titlu: v.titlu, responsabil: eu(), ziLucru: azi(), descriere: c.text }, legat)
+        : faraGoale(Object.assign({ titlu: v.titlu, responsabil: v.responsabil, termen: v.termen, solicitant: eu(), descriere: textDin(o) }, legat));
+      operatie('task.creeaza', intrare).then((r) => {
         if (r.eroare) { anunta(r.eroare.mesaj); return null; }
-        return scrie('observatie.inchide', { id: o.id, versiune: o.versiune, urmare: 'task', legatura: r.element.id }, { citit: o, mesaj: `Taskul „${r.element.titlu}” e creat, la ${L.numeActor(stare.idx, r.element.responsabil)}; observația s-a închis cu el.` });
+        return scrie('observatie.inchide', { id: o.id, versiune: o.versiune, urmare: 'task', legatura: r.element.id }, { citit: o, mesaj: pe0 ? `„${r.element.titlu}” apare azi în Activitatea mea.` : `Taskul „${r.element.titlu}” e creat, la ${L.numeActor(stare.idx, r.element.responsabil)}; observația s-a închis cu el.` });
       });
-    } }, camp('Ce e de făcut?', h('input', { type: 'text', name: 'titlu' })), camp('Cine?', alege('responsabil', oameni(), eu())), camp('Până când?', h('input', { type: 'date', name: 'termen' })),
-    h('p', { clasa: 'mic', text: 'Pentru cineva care nu e membru, taskul trimis în sistemul lui de lucru e tranșa B; azi îl primesc membrii și agenții.' }),
-    h('button', { clasa: 'buton', type: 'submit', text: 'Creează taskul' }));
+    } }, pe0 ? [camp('Ce e de făcut?', h('input', { type: 'text', name: 'titlu', value: o.titlu })), h('p', { clasa: 'mic', text: 'Apare azi în Activitatea mea.' })]
+      : [camp('Ce e de făcut?', h('input', { type: 'text', name: 'titlu' })), camp('Cine?', alege('responsabil', oameni(), eu())), camp('Până când?', h('input', { type: 'date', name: 'termen' })),
+        h('p', { clasa: 'mic', text: 'Pentru cineva care nu e membru, taskul trimis în sistemul lui de lucru e tranșa B; azi îl primesc membrii și agenții.' })],
+    h('button', { clasa: 'buton', type: 'submit', text: pe0 ? 'Fă taskul' : 'Creează taskul' }));
     // 3. un proiect
     const pP = h('div', {}, h('p', { style: 'margin-top:0', text: 'Se deschide formularul de proiect, cu observația deja legată; la creare, observația se închide cu el.' }), h('a', { clasa: 'buton', href: `#/proiect-nou/${o.id}`, text: 'Proiect nou din observație' }));
     // 4. schimbarea modelului: cu agentul, pe procesul sau activitatea despre care e, apoi închiderea
     const pe = despre && ['proces', 'activitate'].includes(despre.tip) ? despre : despre && despre.tip === 'caz' ? idx.element(despre.parinte) : null;
+    // pe locul personal, schimbarea o face asistentul omului, cu aceeași sesiune pornită din pagină
+    const cuAsistentul = pe0 && ap;
     const pM = h('div', {},
-      pe ? [h('p', { style: 'margin-top:0', text: `Pornești agentul pe ${L.TIPURI[pe.tip]} „${pe.titlu}”, cu observația ca punct de plecare. Schimbarea apare apoi la ${L.TIPURI[pe.tip]}, cu observația ca motiv.` }),
-        agentul({ element: pe.cheie, rol: agentulRolului(pe.tip === 'activitate' ? pe.campuri.rol : null), numeRol: 'Agentul', titlu: 'Schimbă cu agentul', placeholder: 'ce schimbi, de exemplu: procesul primește activitatea „Aprobare reducere”, a rolului Conducere', textInPlus: `${textDin(o)}. Omul vrea să schimbe modelul din cauza ei. Arată-i schimbarea înainte s-o scrii; scrie-o doar după ce o acceptă.` })]
-        : h('p', { style: 'margin-top:0' }, 'Observația nu e despre un proces sau o activitate. Deschide procesul de schimbat din ', h('a', { href: '#/operational', text: 'Sistemul Operațional' }), ' și pornește agentul de acolo.'),
-      h('button', { clasa: 'buton linie', type: 'button', text: 'Închide: modelul s-a schimbat', laclick: () => scrie('observatie.inchide', { id: o.id, versiune: o.versiune, urmare: 'ajustare' }, { citit: o, mesaj: 'Observația s-a închis cu schimbarea modelului.' }) }));
+      pe ? [h('p', { style: 'margin-top:0', text: cuAsistentul ? `Pornești ${ap.personaj} pe ${pe.tip === 'proces' ? 'rutina' : 'pasul'} „${pe.titlu}”, cu propunerea ca punct de plecare. Îți arată schimbarea înainte s-o scrie.`
+        : `Pornești agentul pe ${L.TIPURI[pe.tip]} „${pe.titlu}”, cu observația ca punct de plecare. Schimbarea apare apoi la ${L.TIPURI[pe.tip]}, cu observația ca motiv.` }),
+        agentul({ element: pe.cheie, rol: cuAsistentul ? ap.rol : agentulRolului(pe.tip === 'activitate' ? pe.campuri.rol : null), numeRol: cuAsistentul ? ap.personaj : 'Agentul', titlu: cuAsistentul ? `Schimbă cu ${ap.personaj}` : 'Schimbă cu agentul', semnul: cuAsistentul ? `asistent:${stare.inst.om.id}` : undefined,
+          placeholder: cuAsistentul ? 'ce schimbi, de exemplu: mută rezumatul de seară la 21:00' : 'ce schimbi, de exemplu: procesul primește activitatea „Aprobare reducere”, a rolului Conducere', textInPlus: `${textDin(o)}. Omul vrea să schimbe modelul din cauza ei. Arată-i schimbarea înainte s-o scrii; scrie-o doar după ce o acceptă.` })]
+        : h('p', { style: 'margin-top:0' }, pe0 ? 'Propunerea nu e despre o rutină. Deschide rutina de schimbat din ' : 'Observația nu e despre un proces sau o activitate. Deschide procesul de schimbat din ', h('a', { href: '#/operational', text: cap('operational') }), ' și pornește agentul de acolo.'),
+      h('button', { clasa: 'buton linie', type: 'button', text: pe0 ? 'Închide: s-a schimbat așa' : 'Închide: modelul s-a schimbat', laclick: () => scrie('observatie.inchide', { id: o.id, versiune: o.versiune, urmare: 'ajustare' }, { citit: o, mesaj: pe0 ? 'Propunerea s-a închis cu schimbarea.' : 'Observația s-a închis cu schimbarea modelului.' }) }));
     Object.assign(panouri, { lamurire: fL, task: fT, proiect: pP, model: pM });
+    // pe locul personal: trei ieșiri, fără proiect și fără ședință
+    const iesiri = pe0 ? IESIRI_PERSONAL(ap ? ap.personaj : 'asistentul') : IESIRI;
+    // „Schimbă așa” de pe pagina asistentului deschide propunerea pe această ieșire (`#/observatie/<id>/schimba`)
+    if (sub === 'schimba' && !pagina.iesiri[o.id]) pagina.iesiri[o.id] = 'model';
     // ieșirea aleasă rămâne aleasă la o redesenare (proba 26: sesiunea agentului o închidea)
     const aleasa = pagina.iesiri[o.id] || null;
-    const zone = Object.keys(panouri).map((k) => h('div', { clasa: 'formular', 'data-panou': k, hidden: k !== aleasa }, panouri[k]));
-    const butoane = Object.keys(IESIRI).map((k) => h('button', { clasa: 'iesire', type: 'button', 'aria-pressed': String(k === aleasa), laclick: (ev) => {
+    const zone = Object.keys(panouri).filter((k) => iesiri[k]).map((k) => h('div', { clasa: 'formular', 'data-panou': k, hidden: k !== aleasa }, panouri[k]));
+    const butoane = Object.keys(iesiri).map((k) => h('button', { clasa: 'iesire', type: 'button', 'aria-pressed': String(k === aleasa), laclick: (ev) => {
       pagina.iesiri[o.id] = k;
       butoane.forEach((b) => b.setAttribute('aria-pressed', String(b === ev.currentTarget)));
       zone.forEach((z) => { z.hidden = z.getAttribute('data-panou') !== k; });
-    } }, ic(ICONITA_IESIRE[k]), h('span', {}, h('b', { text: IESIRI[k][0] }), h('small', { text: IESIRI[k][1] }))));
+    } }, ic(ICONITA_IESIRE[k]), h('span', {}, h('b', { text: iesiri[k][0] }), h('small', { text: iesiri[k][1] }))));
     // legătura e un task (și la taskul blocat rezolvat, S49) sau un proiect
     const leg = c.legatura ? legaturaElement(/^t-\d{8}-/.test(c.legatura) ? `task:${c.legatura}` : `proiect:${c.legatura}`) : null;
     // analiza unei observații e treaba omului: o poate face cu agentul lui personal (17 nov.)
     const cuAp = deschisa ? agentulMeu({ element: o.cheie, verb: 'Analizeaz-o cu', placeholder: 'de exemplu: ce s-ar schimba dacă o rezolvăm cu un task?' }) : null;
     return [
-      inapoi('#/jurnal', 'Jurnalul Operațional'),
+      inapoiJurnal(),
       conflictul(),
       felul('observatie', true),
       // titlul e subiectul ei, când are unul (raportul 30a); textul întreg urmează
@@ -1387,11 +1450,11 @@
           h('span', { clasa: 'sub', text: x.poatePastra ? 'O vezi desenată pe schemă, cu ce apare, ce dispare și ce se schimbă; o păstrezi sau nu de acolo.' : 'O păstrează un administrator al organizației.' })),
         x.proces ? h('button', { clasa: 'buton mic', type: 'button', laclick: () => { pr.arata[x.proces] = x.id; if (stare.inst.om.vedereProces !== 'schema') cere('POST', '/server/setari', { vedere_proces: 'schema' }).then(() => incarca()).then(() => { location.hash = `#/proces/${x.proces}`; }); else location.hash = `#/proces/${x.proces}`; } }, ic('workflow'), h('span', { text: 'Vezi-o pe schemă' })) : null)),
       cuAp ? [h('div', { clasa: 'actiuni' }, cuAp.buton), cuAp.zona] : null,
-      despre ? h('p', { clasa: 'mic' }, `Despre ${L.TIPURI[despre.tip]} `, legaturaElement(despre.cheie), '.') : c.despre ? h('p', { clasa: 'mic', text: `Despre ${c.despre}.` }) : null,
+      despre ? h('p', { clasa: 'mic' }, `Despre ${tipText(despre.tip)} `, legaturaElement(despre.cheie), '.') : c.despre ? h('p', { clasa: 'mic', text: `Despre ${c.despre}.` }) : null,
       deschisa ? [
-        o.stare === 'noua' ? h('p', {}, h('button', { clasa: 'buton text', type: 'button', laclick: () => scrie('observatie.analizeaza', { id: o.id, versiune: o.versiune }, { citit: o, mesaj: 'Observația e analizată.' }) }, cuIc('eye', 'Am citit-o: analizată'))) : null,
-        h('h2', { text: 'Ce iese din ea?' }), h('div', { clasa: 'iesiri' }, butoane), zone]
-        : [h('h2', { text: 'Ce a ieșit' }), h('div', { clasa: 'detaliu' }, h('b', { text: `${URMARE[c.urmare] || c.urmare}. ` }), leg, c.lamurire ? h('p', { text: c.lamurire }) : null,
+        o.stare === 'noua' && !pe0 ? h('p', {}, h('button', { clasa: 'buton text', type: 'button', laclick: () => scrie('observatie.analizeaza', { id: o.id, versiune: o.versiune }, { citit: o, mesaj: 'Observația e analizată.' }) }, cuIc('eye', 'Am citit-o: analizată'))) : null,
+        h('h2', { text: pe0 ? 'Ce alegi?' : 'Ce iese din ea?' }), h('div', { clasa: 'iesiri' }, butoane), zone]
+        : [h('h2', { text: pe0 ? 'Ce ai ales' : 'Ce a ieșit' }), h('div', { clasa: 'detaliu' }, h('b', { text: `${urmarea(c.urmare)}. ` }), leg, c.lamurire ? h('p', { text: c.lamurire }) : null,
           h('p', { clasa: 'mic', text: `Închisă de ${L.numeActor(idx, c.inchisaDe)}, ${L.ziRelativa(c.inchisaLa)}.` }))],
     ];
   }
@@ -1405,19 +1468,18 @@
 
   function randeaza() {
     if (!stare.inst) return;
-    const p = (location.hash.slice(1) || '/').split('/').filter(Boolean);
-    const q = P.cautarea.text;
     const pePersonal = personal();
-    // pe locul personal, capitolele organizației apar doar când omul are ceva în ele (§13)
-    if (pePersonal && !PO.areCapitole() && CAPITOL[p[0]] && !['task', 'agent'].includes(p[0])) p.length = 0;
+    // pe locul personal (hotărârea lui Liviu, 24 nov.): rolurile sunt asistenții, iar rolul personal are pagina agentului
+    const p = pePersonal ? PO.drum((location.hash.slice(1) || '/').split('/').filter(Boolean)) : (location.hash.slice(1) || '/').split('/').filter(Boolean);
+    const q = P.cautarea.text;
     if (!pePersonal) P.meniul(q ? null : CAPITOL[p[0]] || 'acasa');
     let continut;
     deUrmarit = null;
     try {
       if (q) continut = cautare(q);
       else if (panoul(p)) continut = PT.pagina();
-      else if (pePersonal && (!p[0] || ['placa', 'agent', 'instalare'].includes(p[0]))) {
-        continut = p[0] === 'agent' ? PO.paginaAgentului(p[1], p[2]) : PO.acasa(p[0] === 'instalare' ? 'instalare' : p[1] || null);
+      else if (pePersonal && (!p[0] || ['placa', 'agent', 'instalare', 'operational'].includes(p[0]))) {
+        continut = p[0] === 'agent' ? PO.paginaAgentului(p[1], p[2]) : p[0] === 'operational' ? PO.rutinele() : PO.acasa(p[0] === 'instalare' ? 'instalare' : p[1] || null);
       } else {
         switch (p[0]) {
           case 'operational': continut = operational(); break;
@@ -1434,7 +1496,7 @@
           case 'rol': continut = rol(p[1]); break;
           case 'agent': continut = p[2] === 'memorie' ? memoriaAgentului(p[1]) : rol(p[1]); break;
           case 'jurnal': continut = jurnal(); break;
-          case 'observatie': continut = observatie(p[1]); break;
+          case 'observatie': continut = observatie(p[1], p[2]); break;
           // 2.12.0: pagina organizației și pagina memoriei ei (cu o pagină a cunoașterii deschisă, din „Deschide-o”)
           case 'organizatia': continut = !MO ? acasa() : p[1] === 'memorie' ? MO.paginaMemoriei(p[2] || null) : MO.paginaOrganizatiei(); break;
           default: continut = acasa();

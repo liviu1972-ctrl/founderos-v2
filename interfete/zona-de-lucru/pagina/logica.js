@@ -32,6 +32,22 @@
     activitate: 'activitate', caz: 'caz', strategie: 'strategie', proiect: 'proiect', etapa: 'etapă', livrabil: 'livrabil',
     task: 'task', observatie: 'observație', rol: 'rol',
   };
+  // Locul personal (hotărârea lui Liviu, 24 nov.): aceeași structură ca o organizație, cu nume pe măsura unui om. Numele
+  // canonice rămân în date, în contract și în adrese; se schimbă doar ce se afișează, de aici, într-un singur loc.
+  var TIPURI_PERSONAL = { proces: 'rutină', strategie: 'arie a vieții', observatie: 'propunere de schimbare' };
+  var CAPITOLE = { operational: 'Sistemul Operațional', crestere: 'Sistemul de Creștere', roluri: 'Rolurile', jurnal: 'Jurnalul Operațional', strategii: 'Strategiile' };
+  var CAPITOLE_PERSONAL = { operational: 'Rutinele mele', crestere: 'Proiectele mele', jurnal: 'Propuneri de schimbare', strategii: 'Ariile vieții' };
+  // Eticheta afișată a felului unui element, după felul locului (`personal` sau `organizatie`); un text care nu e un
+  // tip („task propus”) rămâne cum e.
+  function felulAfisat(tip, felLoc) {
+    if (felLoc === 'personal' && TIPURI_PERSONAL[tip]) return TIPURI_PERSONAL[tip];
+    return TIPURI[tip] || tip;
+  }
+  // Numele afișat al unui capitol (`operational`, `crestere`, `roluri`, `jurnal`, `strategii`), după felul locului.
+  function capitolAfisat(capitol, felLoc) {
+    if (felLoc === 'personal' && CAPITOLE_PERSONAL[capitol]) return CAPITOLE_PERSONAL[capitol];
+    return CAPITOLE[capitol] || capitol;
+  }
   var TASK_DESCHIS = ['de_facut', 'in_lucru', 'asteapta', 'de_verificat'];
   var LUNI = ['ian.', 'feb.', 'mar.', 'apr.', 'mai', 'iun.', 'iul.', 'aug.', 'sept.', 'oct.', 'nov.', 'dec.'];
 
@@ -115,6 +131,21 @@
 
   // Instantaneul s-a schimbat (recitirea la 30 de secunde)? Se compară elementele, nu momentul citirii.
   function amprenta(inst) { return JSON.stringify([inst.elemente.map(function (e) { return [e.cheie, e.versiune, e.stare]; }), (inst.rulari || []).length]); }
+
+  // Reîmprospătarea (hotărârea lui Liviu, 24 nov.): la cerere și o dată la 5 minute. Se compară tot instantaneul, fără
+  // momentul citirii: amprenta de mai sus nu vede ce se schimbă fără o versiune nouă (un proces scris de mână de
+  // sesiunea de chat, rezultatul unei rulări, un comentariu, „dimineața”, operațiile pregătite).
+  function instantaneuLaFel(a, b) {
+    if (!a || !b) return false;
+    var fara = function (x) { var c = {}; Object.keys(x).forEach(function (k) { if (k !== 'la') c[k] = x[k]; }); return JSON.stringify(c); };
+    return fara(a) === fara(b);
+  }
+  // Redesenez acum, la reîmprospătarea de la 5 minute? Nu cât fila e ascunsă, cât omul are focusul într-un câmp, cât
+  // are ceva scris și netrimis, cât e deschis un dialog sau lucrează un agent pornit din pagină; nici când nu s-a
+  // schimbat nimic. `s`: { ascunsa, focusInCamp, scrisNetrimis, dialogDeschis, schimbat }.
+  function deRedesenat(s) {
+    return !!(s && !s.ascunsa && !s.focusInCamp && !s.scrisNetrimis && !s.dialogDeschis && s.schimbat);
+  }
 
   // Indexul instantaneului: elementul după cheie și copiii fiecărui element, în ordinea din `elemente` (regula „frații
   // se afișează în ordinea din elemente”).
@@ -749,7 +780,7 @@
   }
 
   return {
-    randulPersonal: randulPersonal,
+    randulPersonal: randulPersonal, felulAfisat: felulAfisat, capitolAfisat: capitolAfisat,
     undeDuce: undeDuce, observatiiPeActivitati: observatiiPeActivitati, marciProcesului: marciProcesului,
     rolCuAgent: rolCuAgent,
     CONTRACT: CONTRACT, STARI: STARI, FEL_DE_LUCRU: FEL_DE_LUCRU, FEL_OBSERVATIE: FEL_OBSERVATIE, URMARE: URMARE, PRIORITATE: PRIORITATE, TIPURI: TIPURI,
@@ -764,6 +795,6 @@
     cereri: cereri, taskDeProcesFounderos: taskDeProcesFounderos, placi: placi, proceseOperational: proceseOperational, ultimaRulare: ultimaRulare, schimbarileElementului: schimbarileElementului,
     progresProiect: progresProiect, observatiaTaskului: observatiaTaskului, rolDespreFounderos: rolDespreFounderos, ziRelativa: ziRelativa,
     responsabiliOameni: responsabiliOameni, elementeDeModel: elementeDeModel, cereriObservatiei: cereriObservatiei,
-    teAsteapta: teAsteapta, inlocuiriNevazute: inlocuiriNevazute, cauta: cauta, rularileRolului: rularileRolului, amprenta: amprenta, markdown: markdown, inline: inline,
+    teAsteapta: teAsteapta, inlocuiriNevazute: inlocuiriNevazute, cauta: cauta, rularileRolului: rularileRolului, amprenta: amprenta, instantaneuLaFel: instantaneuLaFel, deRedesenat: deRedesenat, markdown: markdown, inline: inline,
   };
 }));

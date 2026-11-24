@@ -7,10 +7,13 @@
 const fs = require('fs');
 const path = require('path');
 const { frontmatter } = require('./yaml');
-const { cale } = require('./structura');
+const { cale, felulLocului } = require('./structura');
 const { treapta } = require('./trepte');
 
 const SABLON = path.join(__dirname, '..', 'sabloane', 'loc', 'AGENTS.md');
+// Locul personal are varianta lui (hotărârea lui Liviu, 24 nov.): observațiile sunt propunerile de schimbare ale
+// asistentului, iar problemele programului merg în Jurnalul atelierului, nu aici.
+const SABLON_PERSONAL = path.join(__dirname, '..', 'sabloane', 'om', 'loc', 'AGENTS.md');
 const SECTIUNE = '## Cum se lucrează aici';
 const METODOLOGIE = cale.metodologie();
 // Forma fișierelor pe care le scriu oamenii (fișa, procesul, activitatea…), pe o pagină: sesiunea n-o mai caută prin
@@ -114,11 +117,12 @@ function sectiune(text) {
 }
 
 // Regulile de lucru sunt ale programului: secțiunea „Cum se lucrează aici” din `AGENTS.md` al locului
-// se aduce la zi din șablon. Restul fișierului e al locului și nu se atinge.
+// se aduce la zi din șablon, cel al felului locului (personal sau organizație). Restul fișierului e al locului și nu
+// se atinge.
 function aduceReguli(loc) {
   const p = path.join(loc, 'AGENTS.md');
   if (!fs.existsSync(p)) return;
-  const sablon = fs.readFileSync(SABLON, 'utf8');
+  const sablon = fs.readFileSync(felulLocului(loc) === 'personal' ? SABLON_PERSONAL : SABLON, 'utf8');
   const s = sectiune(sablon);
   const reguli = sablon.slice(s.inceput, s.sfarsit).trimEnd();
   const text = fs.readFileSync(p, 'utf8');

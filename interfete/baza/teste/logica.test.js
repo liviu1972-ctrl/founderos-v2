@@ -241,6 +241,27 @@ test('rulările unui rol și amprenta instantaneului (recitirea la 30 de secunde
   assert.notStrictEqual(L.amprenta(inst), L.amprenta(schimbat));
 });
 
+test('reîmprospătarea (Liviu, 24 nov.): instantaneul se compară întreg, fără momentul citirii', () => {
+  assert.ok(L.instantaneuLaFel(inst, { ...inst, la: 'altă dată' }), 'momentul citirii nu contează');
+  // o schimbare fără versiune nouă (un proces scris de mână, rezultatul unei rulări): amprenta n-o vede, comparația da
+  const faraVersiune = { ...inst, elemente: inst.elemente.map((e, i) => (i === 1 ? { ...e, titlu: `${e.titlu} (schimbat)` } : e)) };
+  assert.strictEqual(L.amprenta(inst), L.amprenta(faraVersiune));
+  assert.ok(!L.instantaneuLaFel(inst, faraVersiune));
+  assert.ok(!L.instantaneuLaFel(inst, { ...inst, dimineata: { altceva: 1 } }), 'și ce e în afara elementelor');
+  assert.ok(!L.instantaneuLaFel(inst, null) && !L.instantaneuLaFel(null, inst));
+});
+
+test('reîmprospătarea de la 5 minute: redesenez doar cât omul nu scrie și doar când s-a schimbat ceva', () => {
+  const liber = { ascunsa: false, focusInCamp: false, scrisNetrimis: false, dialogDeschis: false, schimbat: true };
+  assert.strictEqual(L.deRedesenat(liber), true);
+  assert.strictEqual(L.deRedesenat({ ...liber, focusInCamp: true }), false, 'focus într-un câmp');
+  assert.strictEqual(L.deRedesenat({ ...liber, scrisNetrimis: true }), false, 'un formular cu ceva scris și netrimis');
+  assert.strictEqual(L.deRedesenat({ ...liber, ascunsa: true }), false, 'fila ascunsă');
+  assert.strictEqual(L.deRedesenat({ ...liber, dialogDeschis: true }), false, 'un dialog sau un agent care lucrează');
+  assert.strictEqual(L.deRedesenat({ ...liber, schimbat: false }), false, 'instantaneul neschimbat');
+  assert.strictEqual(L.deRedesenat(null), false);
+});
+
 test('răspunsul agentului (pachetul 19): Markdown desfăcut în blocuri, fără semne rămase; HTML-ul din text rămâne text', () => {
   const b = L.markdown('## Ce am făcut\n\nAm bifat **doi pași** și am scris `task.js`.\nRândul doi, *cursiv*.\n\n- primul\n- [x] al doilea\n  continuat\n1. unu\n2. doi\n\n| Pas | Cine |\n|---|---|\n| bifat | **Hobbs** |\n\n```\ncod <b>\n```\n<script>x</script>');
   assert.deepStrictEqual(b.map((x) => x.fel), ['titlu', 'paragraf', 'lista', 'lista', 'tabel', 'cod', 'paragraf']);
