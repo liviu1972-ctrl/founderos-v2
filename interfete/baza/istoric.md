@@ -1,5 +1,9 @@
 # Istoricul interfeței de bază
 
+## 2.15.1, 25 nov. 2026
+
+Pe locul personal, „Proiectele mele” e în meniu de la început, și gol (hotărârea lui Liviu, 25 nov.): omul face primul proiect sau prima arie a vieții de pe pagina ei, fără să treacă prin chat. „Rutinele mele” apare tot de la prima rutină. Cere tot contractul 1.14.
+
 ## 2.15.0, 24 nov. 2026
 
 Reîmprospătarea (hotărârea lui Liviu, 24 nov.: ce scria chatul în loc nu se vedea fără reîncărcarea paginii). Recitirea de la 30 de secunde desena doar când se schimba cheia, versiunea sau starea unui element, deci nu vedea ce se scrie fără o versiune nouă: un proces (o rutină) scris de mână de sesiune, rezultatul unei rulări, „dimineața”, operațiile pregătite. Acum, în rama comună, lângă căutare, o iconiță „Reîmprospătează” (`refresh-cw`): un clic aduce ce au trimis colegii, recitește instantaneul și ce mai citește aplicația (propunerile; pe Pagina omului, „Activitatea mea” adunată și destinatarii), apoi desenează pagina pe loc, pe aceeași adresă și la aceeași derulare, și spune „La zi.”. Cât citește, iconița se învârte; când serverul nu răspunde, se înroșește, cu explicația la hover. Aceeași recitire pornește singură o dată la 5 minute (`REIMPROSPATARE_MS`) și la revenirea în filă după mai mult de 5 minute; desenează doar când s-a schimbat ceva (tot instantaneul, fără momentul citirii) și doar cât omul nu scrie: nu cu fila ascunsă, nu cu focusul într-un câmp, nu cu un câmp schimbat și netrimis, nu cu un dialog, cu un panou de agent deschis sau cu un agent care lucrează; altfel încearcă la bătaia următoare. Rândul „Recitește” din setări a plecat (butonul îl ține locul). Recitirea de la 30 de secunde nu mai aruncă o eroare în consolă când serverul e oprit. În `logica.js` (piesă comună), `instantaneuLaFel` și `deRedesenat`. Cere tot contractul 1.14.

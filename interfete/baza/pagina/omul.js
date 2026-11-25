@@ -795,7 +795,8 @@
         return leg(principal ? '#/placa/asistent' : `#/agent/${r.id}`, principal ? 'asistent' : `agent-${r.id}`, 'bot', `${nume}, ${ce}`);
       };
       const ale = [areRutine() ? leg('#/operational', 'operational', 'workflow', L.capitolAfisat('operational', 'personal')) : null,
-        areProiecte() ? leg('#/crestere', 'crestere', 'trending-up', L.capitolAfisat('crestere', 'personal')) : null].filter(Boolean);
+        // „Proiectele mele” e în meniu de la început, și gol (hotărârea lui Liviu, 25 nov.): de aici se face primul proiect
+        leg('#/crestere', 'crestere', 'trending-up', L.capitolAfisat('crestere', 'personal'))].filter(Boolean);
       P.adauga(nav, [
         leg('#/', 'acasa', 'house', 'Acasă'),
         leg('#/placa/activitate', 'activitate', 'square-check-big', 'Activitatea mea'),

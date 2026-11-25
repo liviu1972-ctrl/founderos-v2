@@ -418,8 +418,8 @@ test('S54: omul rămâne la nivelul 1: după trei luni, Pagina omului n-are nici
   const o = bine(C.executa(loc, 'observatie.adauga', { text: 'Agenda ar fi mai bună cu drumul spre birou.', subiect: 'Drumul în agendă', fel: 'oportunitate', despre: 'proces:dimineata' }, ADA), 'observație').element;
   const pag = aplicatiaPersonala(loc);
   const meniu = pag.randuri().map((x) => x[1]);
-  // meniul: „Rutinele mele”, cu rutinele asistentei; fără „Proiectele mele” cât n-are proiecte; niciun nume de organizație
-  assert.deepStrictEqual(meniu, ['Acasă', 'Activitatea mea', 'Calendarul', 'Asistenții tăi', 'Ada, asistenta ta', 'Ale tale', 'Rutinele mele']);
+  // meniul: „Rutinele mele”, cu rutinele asistentei; „Proiectele mele”, de la început (25 nov.); niciun nume de organizație
+  assert.deepStrictEqual(meniu, ['Acasă', 'Activitatea mea', 'Calendarul', 'Asistenții tăi', 'Ada, asistenta ta', 'Ale tale', 'Rutinele mele', 'Proiectele mele']);
   // nicio parte goală: „Rutinele mele” are rutina asistentei, iar propunerea e pe placa ei, cu alegerile
   assert.match(pag.O.rutinele().map((e) => e.textContent).join(' | '), /Ce face Ada singură \| rutinăDimineața/);
   const placa = pag.O.acasa('asistent');
@@ -546,24 +546,23 @@ test('etichetele afișate, după felul locului: pe locul personal „rutină”,
   assert.strictEqual(require('../interfete/zona-de-lucru/pagina/logica').felulAfisat('proces', 'personal'), 'rutină');
 });
 
-test('meniul locului personal: „Asistenții tăi”; „Ale tale” cu „Rutinele mele” de la prima rutină și „Proiectele mele” de la primul proiect; fără „Rolurile” și fără Jurnal', () => {
+test('meniul locului personal: „Asistenții tăi”; „Ale tale” cu „Rutinele mele” de la prima rutină și „Proiectele mele” de la început (Liviu, 25 nov.); fără „Rolurile” și fără Jurnal', () => {
   const { loc } = personal();
   const a = aplicatiaPersonala(loc);
   const fara = ['Sistemul Operațional', 'Sistemul de Creștere', 'Rolurile', 'Jurnalul Operațional'];
   const text = (r) => r.map((x) => x[1]);
   let r = a.randuri();
   assert.deepStrictEqual(r.slice(0, 5), [['#/', 'Acasă'], ['#/placa/activitate', 'Activitatea mea'], ['#/placa/calendar', 'Calendarul'], [null, 'Asistenții tăi'], ['#/placa/asistent', 'Ada, asistenta ta']]);
-  assert.ok(!text(r).includes('Ale tale'), 'nimic al lui încă: fără „Ale tale”');
-  // procesele pe care asistenta le face singură se numără: „Rutinele mele” da, „Proiectele mele” nu
+  assert.deepStrictEqual(r.slice(5), [[null, 'Ale tale'], ['#/crestere', 'Proiectele mele']], 'nimic al lui încă: doar „Proiectele mele”, gol');
+  // procesele pe care asistenta le face singură se numără: de la prima rutină, „Rutinele mele”
   scrie(loc, DIMINEATA);
   r = a.randuri();
-  assert.deepStrictEqual(r.slice(5), [[null, 'Ale tale'], ['#/operational', 'Rutinele mele']]);
+  assert.deepStrictEqual(r.slice(5), [[null, 'Ale tale'], ['#/operational', 'Rutinele mele'], ['#/crestere', 'Proiectele mele']]);
   // o observație pe disc nu deschide nimic în meniu
   bine(C.executa(loc, 'observatie.adauga', { text: 'Agenda de dimineață ar fi mai bună cu drumul spre birou.', subiect: 'Drumul în agendă', fel: 'oportunitate', despre: 'proces:dimineata' }, ADA), 'observație');
   r = a.randuri();
   for (const t of fara) assert.ok(!text(r).includes(t), `fără „${t}”`);
-  assert.ok(!text(r).includes('Proiectele mele'));
-  // primul proiect (sau prima arie): „Proiectele mele”
+  // primul proiect: meniul rămâne același
   bine(C.executa(loc, 'proiect.creeaza', { titlu: 'Maratonul', responsabil: 'om:ilinca' }, ILINCA), 'proiect');
   r = a.randuri();
   assert.deepStrictEqual(r.slice(5), [[null, 'Ale tale'], ['#/operational', 'Rutinele mele'], ['#/crestere', 'Proiectele mele']]);
