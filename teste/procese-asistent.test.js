@@ -127,3 +127,21 @@ test('S53c: procesele puse înainte se aduc la forma nouă, cu orele omului; o p
   assert.match(I.aduProceseleLaZi(alt), /^„Seara” are procedura schimbată de om, deci n-a fost adusă la forma nouă/);
   assert.strictEqual(fs.readFileSync(path.join(dir, 'activitati', 'rezuma-seara.md'), 'utf8'), schimbata);
 });
+
+test('pozele din grupuri (Liviu, 26 nov.; propunerea din 22 nov.): dimineața le deschide cu get_attachment, iar forma de ieri se aduce la zi', () => {
+  const dim = fs.readFileSync(path.join(PROGRAM, 'sabloane', 'procese', 'dimineata', 'activitati', 'pregateste-dimineata.md'), 'utf8');
+  assert.match(dim, /\*\*Pozele și documentele:\*\* un mesaj cu atașament .* îl deschizi cu `get_attachment`/);
+  assert.match(dim, /Cel mult 10 atașamente pe dimineață/);
+  // unealta e în citirea WhatsApp, deci rularea o are
+  const wa = fs.readFileSync(path.join(PROGRAM, 'sabloane', 'conectori', 'whatsapp', 'actiuni.yaml'), 'utf8');
+  assert.match(wa, /^citeste-whatsapp: \[[^\]]*\bget_attachment\b/m);
+  // un loc cu dimineața de ieri (fără poze) o primește pe cea nouă
+  const personal = locPersonal();
+  I.alegeProces(personal, 'dimineata');
+  const rel = 'operational/procese/dimineata/activitati/pregateste-dimineata.md';
+  fs.writeFileSync(path.join(personal, rel), fs.readFileSync(path.join(VECHI, 'pregateste-dimineata-26-nov.md'), 'utf8').replace('{{rol}}', 'personal-asistent'));
+  git(personal, 'add', '-A');
+  git(personal, 'commit', '-qm', 'dimineața de ieri');
+  assert.match(I.aduProceseleLaZi(personal), /^„Dimineața” e adusă la forma nouă/);
+  assert.match(citeste(personal, rel), /get_attachment/);
+});
