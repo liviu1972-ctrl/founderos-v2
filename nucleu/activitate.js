@@ -30,24 +30,68 @@ const scurt = (t) => ({ cheie: t.cheie, id: t.id, titlu: t.titlu, stare: t.stare
 const STARE_RAND = { noua: 'de analizat', analizata: 'de analizat', de_acceptat: 'de acceptat', in_lucru: 'în lucru', de_facut: 'de făcut', propus: 'propus', activ: 'activ', asteapta: 'așteaptă', de_verificat: 'de verificat' };
 const PAGINA = { observatie: (e) => `#/observatie/${e.id}`, task: (e) => `#/task/${e.id}`, proiect: (e) => `#/proiect/${e.id}`, livrabil: (e) => `#/livrabil/${e.id}` };
 
-function randurile(inst, om, azi) {
+// De unde vine un rând al locului personal (Liviu, 26 nov.: „să scrie de unde vine taskul: email…, WhatsApp, grupul”),
+// după „personal”: taskul păstrat dintr-o rulare a asistentului ia începutul notei propunerii („email de la Ana”,
+// „grupul Blocul”; cele din procesul de seară de dinainte de 26 nov. numeau doar grupul, deci „WhatsApp, <grup>”);
+// cel scris de asistent, „de la <personaj>”; propunerea de schimbare, „de la <cine a scris-o>”. null: nimic de spus.
+// `sursa(loc, inst)` întoarce funcția pe element; citirile de pe disc (taskul rulării, pagina cazului) se țin minte.
+function sursa(loc, inst) {
+  const actori = new Map((inst.actori || []).map((a) => [a.ref, a.nume]));
+  const personaj = (ref) => { const x = actori.get(ref); return x ? String(x).split(/\s*[(,]/)[0].trim() : null; };
+  const pagini = new Map();
+  const propuneri = (runId) => {
+    if (pagini.has(runId)) return pagini.get(runId);
+    let r = { proces: null, propuse: [] };
+    try {
+      const t = require('./taskuri').gaseste(loc, runId);
+      const c = require('./cazuri').gaseste(loc, t.caz);
+      const pagina = fs.readFileSync(path.join(loc, c.cale.replace(/\.md$/, ''), `${c.proces}.md`), 'utf8');
+      r = { proces: c.proces, propuse: require('./agentul').propuse(null, pagina) };
+    } catch { /* fără pagină: nimic de spus */ }
+    pagini.set(runId, r);
+    return r;
+  };
+  return (e) => {
+    if (e.tip === 'observatie') return e.campuri.de ? (personaj(e.campuri.de) ? `de la ${personaj(e.campuri.de)}` : null) : null;
+    if (e.tip !== 'task') return null;
+    const m = /^propus:(t-[a-z0-9-]+)\/(\d+)$/.exec(String(e.campuri.creare || ''));
+    if (m) {
+      const p = propuneri(m[1]);
+      const x = p.propuse[Number(m[2]) - 1];
+      const unde = x && x.nota ? x.nota.split(/\s+·\s+/)[0].trim() : null;
+      if (!unde) return null;
+      if (/^(grupul|whatsapp)\b/i.test(unde)) return `WhatsApp, ${unde.replace(/^whatsapp[,:]?\s*/i, '')}`;
+      if (/^e-?mail\b/i.test(unde)) return unde;
+      return p.proces === 'seara' ? `WhatsApp, ${unde}` : unde;
+    }
+    if (/^asistent:/.test(String(e.campuri.creataDe || ''))) {
+      const ap = (inst.om && inst.om.agentPersonal) || null;
+      return ap && ap.personaj ? `de la ${ap.personaj}` : null;
+    }
+    return null;
+  };
+}
+
+function randurile(inst, om, azi, deUndeVine = () => null) {
   const pe = new Map(inst.elemente.map((e) => [e.cheie, e]));
   const personal = inst.loc.fel === 'personal';
   const proiectul = (e) => { let x = e; while (x && x.tip !== 'proiect') x = pe.get(x.parinte); return x || null; };
   // un task închide o observație cu „un task”: observația îl ține în `legatura`
   const dinObservatie = new Set(inst.elemente.filter((o) => o.tip === 'observatie' && o.campuri.urmare === 'task' && o.campuri.legatura).map((o) => o.campuri.legatura));
   const deUnde = (e) => {
-    if (e.tip === 'observatie') return 'din Jurnal';
+    // în locul personal, Jurnalul e al propunerilor de schimbare ale asistentului: rândul e „personal”, cu cine a scris-o
+    if (e.tip === 'observatie') return personal ? 'personal' : 'din Jurnal';
     if (e.tip === 'proiect') return 'din Sistemul de Creștere';
     const p = proiectul(e);
     if (e.tip === 'livrabil') return p ? `din proiectul „${p.titlu}”` : 'din Sistemul de Creștere';
-    if (dinObservatie.has(e.id)) return 'din Jurnal';
+    if (dinObservatie.has(e.id)) return personal ? 'personal' : 'din Jurnal';
     if (p) return `din proiectul „${p.titlu}”`;
     if (e.campuri.caz) { const c = pe.get(`caz:${e.campuri.caz}`); const pr = c ? pe.get(c.parinte) : null; return pr ? `din procesul „${pr.titlu}”` : 'dintr-un caz'; }
     return personal ? 'personal' : 'task';
   };
   const rand = (e) => ({
     cheie: e.cheie, tip: e.tip, id: e.id, titlu: e.titlu, stare: e.stare, eticheta: STARE_RAND[e.stare] || null, din: deUnde(e), pagina: PAGINA[e.tip](e),
+    ...(personal ? { sursa: (dinObservatie.has(e.id) ? 'din propunerile de schimbare' : deUndeVine(e)) || null } : {}),
     versiune: e.versiune, termen: e.campuri.termen || null, ziLucru: e.campuri.ziLucru || null, durataMin: Number.isInteger(e.campuri.durataMin) ? e.campuri.durataMin : null,
   });
   const chei = (inst.vederi.activitateaMea || []).filter((k) => pe.has(k) && PAGINA[pe.get(k).tip]);
@@ -94,7 +138,7 @@ function inLoc(loc, om, acum = new Date()) {
     // după onboarding, fără nicio organizație făcută, vedea „Pachetele founderOS” acolo).
     atelier: dateLoc(loc).atelier === true,
     // nivelul 1: rândurile Paginii omului și nivelul locului, arătat discret lângă organizație
-    ...randurile(inst, om, ziLocala(acum)), nivel: inst.loc.nivel,
+    ...randurile(inst, om, ziLocala(acum), inst.loc.fel === 'personal' ? sursa(loc, inst) : undefined), nivel: inst.loc.nivel,
   };
 }
 

@@ -229,6 +229,22 @@ ul.titluri li:first-child { border-top: 0; }
 .propus .ales.lasat { color: var(--sters); font-weight: 400; }
 /* alegerile stau împreună: pe un ecran îngust coboară toate sub text, nu una singură */
 .propus .alegeri-propus { display: inline-flex; align-items: center; gap: var(--s-2); flex: none; }
+/* 2.17.0 (Liviu, 26 nov.): rândurile strânse ale plăcii asistentului: un rând, cu săgeata; la clic, mai mult */
+details.rand-strans > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: calc(.875rem * var(--k-rand)); }
+details.rand-strans > summary::-webkit-details-marker { display: none; }
+details.rand-strans > summary > div { flex: 1; min-width: 0; }
+details.rand-strans > summary > .iconita:last-child { flex: none; width: 1rem; height: 1rem; color: var(--sters); transition: transform var(--durata); }
+details.rand-strans[open] > summary > .iconita:last-child { transform: rotate(90deg); }
+details.rand-strans > summary:hover b { text-decoration: underline; }
+details.rand-strans .cand-rulat { font-weight: 400; color: var(--sters); }
+details.rand-strans .sub.scurt { display: block; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+details.rand-strans > .mai-mult { padding: var(--s-2) 0 0 calc(2.125rem + .875rem * var(--k-rand)); }
+details.rand-strans > .mai-mult > .sub { display: block; margin: 0 0 var(--s-2); }
+.randuri li > .rezultat.de-ales { margin-left: calc(2.125rem + .875rem * var(--k-rand)); }
+details.propuneri-schimbare > summary .tip-element { display: inline-grid; place-items: center; width: 2.125rem; height: 2.125rem; border-radius: .625rem; background: var(--foaie); color: var(--text2); flex: none; }
+details.propuneri-schimbare > summary .tip-element .iconita { width: 1.125rem; height: 1.125rem; }
+details.propuneri-schimbare > .mai-mult { padding-left: 0; }
+details.propuneri-schimbare > .mai-mult > .propus:first-child { border-top: 0; }
 /* 2.10.0: operația pregătită, cu blocul întocmai (text simplu, pe rânduri) și butoanele cardului */
 .propus.operatie { flex-direction: column; align-items: stretch; }
 .propus.operatie .prezentare { margin: 0; padding: calc(.625rem * var(--k-rand)) var(--s-3); white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; font-size: var(--t-mic); color: var(--text); background: var(--fond); border-left: .1875rem solid var(--accent-linie); border-radius: var(--r-mic); }

@@ -666,3 +666,46 @@ test('regulile agentului: locul personal primește varianta lui (la facere și l
   genereaza(org);
   assert.strictEqual(sectiunea(fs.readFileSync(path.join(org, 'AGENTS.md'), 'utf8')), sectiunea(SABLON_ORG));
 });
+
+// ---------- 2.17.0 (Liviu, 26 nov.): placa strânsă, de unde vine taskul, titlurile scrise ca nume de fișier ----------
+
+test('S53d: placa asistentei strânsă; ce e de ales rămâne deschis; fiecare task personal spune de unde vine', () => {
+  const { loc } = personal();
+  scrie(loc, DIMINEATA);
+  const caz = rulareDimineata(loc, { rezumat: '3 emailuri, 1 așteaptă răspuns.', pagina: '## Taskuri propuse\n\n- Trimite extrasul Anei · email de la Ana · îl cere azi\n- Confirmă ședința de bloc · grupul Blocul · ai promis ieri\n- Sună la bancă · email de la bancă · azi\n' });
+  const k = (i) => `propus:${caz.task.id}/${i}`;
+  bine(C.executa(loc, 'task.creeaza', { titlu: 'Trimite extrasul Anei', responsabil: 'om:ilinca', creare: k(1), ziLucru: zi(new Date()) }, ILINCA), 'păstrat');
+  bine(C.executa(loc, 'propus.lasa', { cheie: k(2), alegere: 'facut' }, ILINCA), 'făcut deja');
+  bine(C.executa(loc, 'task.creeaza', { titlu: 'Cere oferta pentru nuc', responsabil: 'om:ilinca', ziLucru: zi(new Date()) }, { de: 'asistent:ilinca', client: 'test' }), 'scris de asistentă');
+  bine(C.executa(loc, 'observatie.adauga', { text: 'Agenda ar fi mai bună cu drumul spre birou.', subiect: 'Drumul în agendă', fel: 'oportunitate', despre: 'proces:dimineata' }, ADA), 'observație');
+
+  // „Activitatea mea”: „personal · <de unde>”
+  const r = Object.fromEntries(act.activitatea(loc, 'ilinca').locuri[0].randuri.map((x) => [x.titlu, [x.din, x.sursa]]));
+  assert.deepStrictEqual(r['Trimite extrasul Anei'], ['personal', 'email de la Ana']);
+  assert.deepStrictEqual(r['Cere oferta pentru nuc'], ['personal', 'de la Ada']);
+  assert.deepStrictEqual(r['Drumul în agendă'], ['personal', 'de la Ada'], 'propunerea de schimbare: a cui, nu „din Jurnal”');
+
+  // placa: rutina e un rând strâns; ce e ales stă înăuntru, ce e de ales rămâne deschis
+  const pag = aplicatiaPersonala(loc);
+  const placa = pag.O.acasa('asistent');
+  const [rutina] = gaseste(placa, (e) => e.tag === 'details' && /rand-strans/.test(e.className) && !/propuneri/.test(e.className) && e.textContent.includes('Dimineața'));
+  assert.ok(rutina, 'rutina, ca rând strâns');
+  assert.strictEqual(rutina.getAttribute('open'), null, 'strânsă la deschidere');
+  assert.match(rutina.copii[0].textContent, /Dimineața · azi, \d{1,2}:\d{2}3 emailuri, 1 așteaptă răspuns\.2 taskuri propuse, alese$/);
+  const [deAles] = gaseste(placa, (e) => /de-ales/.test(e.className));
+  assert.match(deAles.textContent, /Ada propune un task.*Sună la bancă/);
+  assert.ok(!deAles.textContent.includes('Trimite extrasul Anei'), 'cel păstrat stă în rândul strâns');
+  // propunerile de schimbare: un rând, „Ada propune o schimbare · de ales”
+  const [prop] = gaseste(placa, (e) => e.tag === 'details' && /propuneri-schimbare/.test(e.className));
+  assert.match(prop.copii[0].textContent, /^Ada propune o schimbarede ales/);
+  assert.ok(gaseste(prop, (e) => e.className === 'propus' && e.textContent.includes('Drumul în agendă')).length);
+});
+
+test('titlul unei observații: subiectul scris ca nume de fișier nu e titlu; se ia textul', () => {
+  const t = C.titluObservatie;
+  assert.strictEqual(t({ subiect: 'Rezumatul serii fără WhatsApp', text: 'x' }), 'Rezumatul serii fără WhatsApp');
+  assert.strictEqual(t({ subiect: 'activitatea-mea-arata-observatiile-ca-taskuri', text: 'Activitatea mea arăta observațiile ca taskuri, cu bifa.' }), 'Activitatea mea arăta observațiile ca taskuri, cu bifa.');
+  assert.strictEqual(t({ subiect: 'ceasul-sare-dimineata', text: '' }), 'Ceasul sare dimineata');
+  assert.strictEqual(t({ subiect: null, text: '', id: '2026-11-26-citire' }), '2026 11 26 citire');
+  assert.strictEqual(t({ subiect: 'Somnul', text: 'x' }), 'Somnul', 'un cuvânt fără cratimă rămâne');
+});

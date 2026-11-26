@@ -53,6 +53,17 @@ function inceputul(text, max = 80) {
   const t = String(text || '').replace(/\s+/g, ' ').trim();
   return t.length <= max ? t : `${t.slice(0, max - 1).trimEnd()}…`;
 }
+// Titlul unei observații: subiectul, dacă e scris pentru oameni; unul scris ca nume de fișier (litere mici legate cu
+// cratimă), începutul textului; fără text, subiectul cu spații.
+const CA_FISIER = /^[a-z0-9]+(?:-[a-z0-9]+)+$/;
+function titluObservatie(o) {
+  const s = String(o.subiect || '').trim();
+  if (s && !CA_FISIER.test(s)) return s;
+  const t = inceputul(o.text);
+  if (t) return t;
+  const x = (s || o.id).replace(/-/g, ' ');
+  return x.charAt(0).toUpperCase() + x.slice(1);
+}
 
 // Când s-a scris ultima dată un fișier cu antet (un livrabil închis nu are altă dată a închiderii).
 function ultimaScriere(loc, rel) {
@@ -294,8 +305,9 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
     return seOcupa.get(k0);
   };
   for (const o of (doarModel ? [] : jurnal.lista(loc)).sort((a, b) => String(b.la).localeCompare(String(a.la)) || b.id.localeCompare(a.id))) {
-    // titlul e subiectul, când a fost dat (raportul 30a: se arăta începutul textului); altfel începutul textului
-    pune('observatie', o.id, o.subiect || inceputul(o.text) || o.id, null, {
+    // titlul e subiectul, când a fost dat (raportul 30a: se arăta începutul textului); altfel începutul textului. Un
+    // subiect scris ca nume de fișier („activitatea-mea-arata-…”, Liviu, 26 nov.) nu e titlu: se ia textul
+    pune('observatie', o.id, titluObservatie(o), null, {
       stare: o.stare, versiune: o.versiune, cale: o.cale,
       campuri: {
         subiect: o.subiect || null, de: o.de, despre: o.despre, fel: o.fel, urmare: o.urmare, legatura: o.legatura, la: o.la, analizataDe: o.analizataDe, analizataLa: o.analizataLa, inchisaDe: o.inchisaDe, inchisaLa: o.inchisaLa, text: o.text, inlocuiri: dinAntet(o.cale), lamurire: o.lamurire,
@@ -895,4 +907,4 @@ function cine(loc, json = {}) {
   return { A: { ...A, client: sir(client) || (process.env.CLAUDECODE ? 'claude' : 'chat'), sesiune: sir(sesiune), rol: sir(rol) }, intrare };
 }
 
-module.exports = { VERSIUNE, ZILE_INCHISE, instantaneu, executa, operatii, cine, eroarea, activitateaMea, eAdmin, construieste, omul, omulInstantaneului, membrii, propunerile, procesLa, memoriaRolului, memoriaOrganizatiei, dimineataOmului, dimineataPeScurt };
+module.exports = { VERSIUNE, ZILE_INCHISE, instantaneu, executa, operatii, cine, eroarea, activitateaMea, eAdmin, construieste, omul, omulInstantaneului, membrii, propunerile, procesLa, memoriaRolului, memoriaOrganizatiei, dimineataOmului, dimineataPeScurt, titluObservatie };

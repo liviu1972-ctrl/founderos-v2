@@ -1322,6 +1322,15 @@
       o.stare === 'de_discutat' ? h('span', { clasa: 'stare cere', text: L.stare(o) }) : null));
   }
 
+  // „: 8 nu e cazul, 1 schimbată așa”, din urmările propunerilor alese, cele mai dese întâi
+  const URMARE_NUMAR = { nimic: ['nu e cazul', 'nu e cazul'], task: ['făcută task', 'făcute task'], ajustare: ['schimbată așa', 'schimbate așa'] };
+  function rezumatUrmari(l) {
+    const n = new Map();
+    for (const o of l) { const u = o.campuri.urmare || 'altfel'; n.set(u, (n.get(u) || 0) + 1); }
+    const parti = [...n.entries()].sort((a, b) => b[1] - a[1]).map(([u, k]) => `${k} ${(URMARE_NUMAR[u] || ['închisă altfel', 'închise altfel'])[k === 1 ? 0 : 1]}`);
+    return parti.length ? `: ${parti.join(', ')}` : '';
+  }
+
   function jurnal() {
     const idx = stare.idx;
     const toate = stare.inst.vederi.jurnal.map(idx.element).filter(Boolean);
@@ -1337,7 +1346,8 @@
         h('p', { clasa: 'fraza', text: `Ce ${ap ? ap.personaj : 'asistentul'} propune să schimbi la rutinele tale și la felul de lucru. Le alegi pe pagina asistentului, cu un clic, sau pe pagina fiecăreia.` }),
         h('h2', { text: 'De ales' }),
         deschiseP.length ? h('ul', { clasa: 'randuri' }, deschiseP.map(randObservatie)) : h('p', { clasa: 'gol' }, ic('circle-check'), h('b', { text: 'Nimic de ales.' })),
-        inchiseP.length ? [h('h2', { text: 'Alese, în ultimele 30 de zile' }), h('ul', { clasa: 'randuri' }, inchiseP.map(randObservatie))] : null,
+        // 2.17.0 (Liviu, 26 nov.): ce e deja ales stă strâns, într-un rând cu număr; lista, la un clic
+        inchiseP.length ? h('details', { clasa: 'lacerere alese-strans' }, h('summary', { text: `Alese, în ultimele 30 de zile · ${inchiseP.length}${rezumatUrmari(inchiseP)}` }), h('ul', { clasa: 'randuri' }, inchiseP.map(randObservatie))) : null,
       ];
     }
     const form = h('form', { clasa: 'formular', lasubmit: (ev) => {

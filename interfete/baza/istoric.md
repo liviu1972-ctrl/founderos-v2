@@ -1,5 +1,9 @@
 # Istoricul interfeței de bază
 
+## 2.17.0, 26 nov. 2026
+
+Puțin la început, restul la clic (hotărârea lui Liviu, 26 nov., după macheta din sesiune). Pe placa asistentului, propunerile de schimbare sunt un rând cu „de ales”, iar fiecare rutină e un rând (când a rulat, rezultatul pe un rând, câte taskuri propuse sunt alese); la clic, cadența, rezultatul întreg și taskurile deja alese. Taskurile propuse încă nealese rămân deschise. Pe „Propuneri de schimbare”, cele alese în ultimele 30 de zile sunt un rând cu număr. În „Activitatea mea” a Paginii omului, rândul personal spune de unde vine: „personal · email de la Ana”, „personal · WhatsApp, 12 C Părinți”, „personal · de la Janice”. Titlurile observațiilor scrise ca nume de fișier se arată cu începutul textului. Cere tot contractul 1.14.
+
 ## 2.16.0, 26 nov. 2026
 
 Versiunea programului, discret jos în meniu (hotărârea lui Liviu, 26 nov.): sub om, un rând mic și gri, „founderOS 2.0.276”; un clic arată ziua ultimei schimbări, aplicația, contractul și commitul. La telefon, unde rândul de sub om nu se vede, versiunea stă la capătul panoului „Setările tale”. Vine de la server, în `GET /server/despre` (`program`); un server vechi, fără ea, nu desenează nimic. Piesa e comună (`comun.js`, `comun.css`), deci o are și Zona de lucru. Cere tot contractul 1.14.

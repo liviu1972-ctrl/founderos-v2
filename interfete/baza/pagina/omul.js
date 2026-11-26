@@ -371,7 +371,7 @@
         r.bifa && el && el.versiune != null ? h('button', { clasa: 'bifa-task', type: 'button', title: 'Gata', 'aria-label': `Gata: ${x.titlu}`, laclick: () => scrie('task.incheie', { id: x.id, versiune: el.versiune, rezultat: 'reusita' }, { citit: el, mesaj: 'Bifat: gata.', dupa: () => activitatea(true) }) }, ic('check'))
           : h('span', { clasa: 'bifa-loc', 'aria-hidden': 'true' }),
         h('a', { clasa: 'rand-legatura', href: r.pagina },
-          h('div', {}, h('span', { clasa: 't' }, felul(r.fel), x.titlu), h('span', { clasa: 'c' }, h('span', { clasa: 'loc personal', text: x.din === 'personal' ? 'personal' : x.din }), r.intarziat ? ` · de ${L.ziRelativa(x.ziLucru)}` : '')),
+          h('div', {}, h('span', { clasa: 't' }, felul(r.fel), x.titlu), h('span', { clasa: 'c' }, h('span', { clasa: 'loc personal', text: x.din === 'personal' ? 'personal' : x.din }), x.sursa ? ` · ${x.sursa}` : '', r.intarziat ? ` · de ${L.ziRelativa(x.ziLucru)}` : '')),
           dreapta, ic('chevron-right')));
     }
     // Un rând din organizație: doar de citit aici; un clic îl deschide în aplicația organizației, la acel element.
@@ -444,22 +444,35 @@
         o.cereSchimbare ? h('p', { clasa: 'linie-linistita' }, ic('message-circle'), h('span', {}, `Spune-i ${alCui(a.personaj)} în chat ce să schimbe; pregătește o operație nouă, iar pe aceasta o anulezi cu „Nu”.`)) : null);
     }
     const REZ = { reusita: 'reușită', blocata: 'blocată', esuata: 'eșuată', sarita: 'sărită', asteapta: 'așteaptă', recuperata: 'recuperată' };
-    // Un proces pe care asistentul îl face singur: cadența (fereastra), ultima rulare (cu ora exactă), rezultatul pe scurt
-    // și, la un clic, întreg; taskurile propuse, cu „Păstrează”, „Am făcut deja” și „Nu e cazul”.
+    // Un proces pe care asistentul îl face singur, strâns (Liviu, 26 nov.: „inițial puțin, apoi la clic mai mult”): un rând
+    // cu numele, când a rulat și rezultatul pe un rând; la un clic, cadența, următoarea rulare, rezultatul întreg și
+    // taskurile propuse deja alese. Ce așteaptă o alegere (taskurile propuse nealese) rămâne deschis, sub rând, cu
+    // „Păstrează”, „Am făcut deja” și „Nu e cazul”. Rândul deschis rămâne deschis la recitire (`pg.deschise`).
     function randProcesAuto(p, a) {
       const r = p.campuri.ultimulRezultat;
       const dec = p.campuri.declansator;
-      const sub = [dec.cand || dec.text, r ? `a rulat ${L.ziRelativa(r.la)}, la ${ora(r.la)}` : 'n-a rulat încă', p.campuri.urmatoareaRulare ? `următoarea: ${L.ziRelativa(p.campuri.urmatoareaRulare) === 'azi' ? 'azi' : L.zi(p.campuri.urmatoareaRulare)}` : null].filter(Boolean).join(' · ');
+      const cand = r ? `${L.ziRelativa(r.la)}, ${ora(r.la)}` : 'n-a rulat încă';
+      const cadenta = [dec.cand || dec.text, p.campuri.urmatoareaRulare ? `următoarea: ${L.ziRelativa(p.campuri.urmatoareaRulare) === 'azi' ? 'azi' : L.zi(p.campuri.urmatoareaRulare)}` : null].filter(Boolean).join(' · ');
       const rau = r && ['blocata', 'esuata'].includes(r.rezultat);
       // pe scurt: rândul rezultatului; întreg (pagina din folderul cazului), la un clic
-      const scurt = r && r.rezumat ? [r.rezumat] : r && r.text ? String(r.text).split(/\r?\n/).map((x) => x.replace(/^[#>*\-\s]+|\*\*/g, '').trim()).filter(Boolean).slice(0, 2) : [];
+      const scurt = r && r.rezumat ? r.rezumat : r && r.text ? String(r.text).split(/\r?\n/).map((x) => x.replace(/^[#>*\-\s]+|\*\*/g, '').trim()).filter(Boolean)[0] || '' : '';
       const propuse = r ? r.propuse || [] : [];
-      return h('li', {}, h('div', { clasa: 'rand sus' }, h('span', { clasa: 'tip-element' }, ic('repeat')), h('div', {},
-        h('span', { clasa: 't' }, felul('proces'), h('b', { text: p.titlu })), h('span', { clasa: 'sub' }, sub, rau ? [' ', h('span', { clasa: 'stare rau', text: REZ[r.rezultat] })] : null),
-        r && (r.text || r.rezumat) ? h('div', { clasa: 'rezultat' }, scurt.map((x) => h('p', { text: x })),
-          r.text && r.text !== r.rezumat ? h('details', { clasa: 'lacerere' }, h('summary', { text: 'Rezultatul întreg' }), h('div', { clasa: 'formatat' }, formatat(r.text))) : null) : null,
-        propuse.length ? h('div', { clasa: 'rezultat' }, h('p', {}, h('b', { text: `${a.personaj} propune ${propuse.length === 1 ? 'un task' : `${propuse.length} taskuri`}` }), '. Ce păstrezi apare în Activitatea mea.'),
-          propuse.map((x) => randPropus(x))) : null)));
+      const deAles = propuse.filter((x) => !x.pastrat && !x.lasat);
+      const alese = propuse.filter((x) => x.pastrat || x.lasat);
+      const cheie = `proces:${p.id}`;
+      pg.deschise = pg.deschise || {};
+      return h('li', {}, h('details', { clasa: 'rand-strans', open: !!pg.deschise[cheie], latoggle: (ev) => { pg.deschise[cheie] = ev.target.open; } },
+        h('summary', { clasa: 'rand sus' }, h('span', { clasa: 'tip-element' }, ic('repeat')), h('div', {},
+          h('span', { clasa: 't' }, felul('proces'), h('b', { text: p.titlu }), h('span', { clasa: 'cand-rulat', text: ` · ${cand}` }), rau ? [' ', h('span', { clasa: 'stare rau', text: REZ[r.rezultat] })] : null),
+          scurt ? h('span', { clasa: 'sub scurt', text: scurt }) : null),
+          alese.length ? h('span', { clasa: 'stare tip', text: `${alese.length === 1 ? 'un task propus, ales' : `${alese.length} taskuri propuse, alese`}` }) : null,
+          ic('chevron-right')),
+        h('div', { clasa: 'mai-mult' },
+          h('p', { clasa: 'sub', text: cadenta }),
+          r && r.text && r.text !== r.rezumat ? h('details', { clasa: 'lacerere' }, h('summary', { text: 'Rezultatul întreg' }), h('div', { clasa: 'formatat' }, formatat(r.text))) : null,
+          alese.length ? h('div', { clasa: 'rezultat' }, alese.map((x) => randPropus(x))) : null)),
+        deAles.length ? h('div', { clasa: 'rezultat de-ales' }, h('p', {}, h('b', { text: `${a.personaj} propune ${deAles.length === 1 ? 'un task' : `${deAles.length} taskuri`}` }), '. Ce păstrezi apare în Activitatea mea.'),
+          deAles.map((x) => randPropus(x))) : null);
     }
     // 2.14.0 (Liviu, 24 nov.): lângă „Păstrează”, „Am făcut deja” și „Nu e cazul”, mici: nu se creează niciun task, iar
     // rândul arată liniștit ce s-a ales, cu „Anulează” (un clic greșit se întoarce, fără dialog). `propus.lasa`, 1.14.
@@ -525,13 +538,20 @@
           h('button', { clasa: `buton ${deSchimbat(o) ? 'text' : 'linie'} mic`, type: 'button', text: 'Fă un task', laclick: () => alegePropunerea(o, 'task') }),
           h('button', { clasa: 'buton text mic', type: 'button', text: 'Nu e cazul', laclick: () => alegePropunerea(o, 'nimic') })));
     }
+    // Strânse într-un rând (Liviu, 26 nov.): „<Personaj> propune N schimbări”, cu „de ales”; la un clic, fiecare, cu
+    // alegerile ei. Fără nimic de ales, doar legătura spre toate.
     function propunerileDeSchimbare(a) {
       const l = propuneriDeschise();
       const toate = idx().toate('observatie').length;
       if (!toate) return null;
-      return h('div', { clasa: 'rezultat propuneri-schimbare' },
-        l.length ? [h('p', {}, h('b', { text: `${a.personaj} propune ${l.length === 1 ? 'o schimbare' : `${l.length} schimbări`}` }), '. Alegi cu un clic.'), l.map((o) => randPropunere(o, a))] : null,
-        h('p', { clasa: 'mic' }, h('a', { href: '#/jurnal', text: 'Toate propunerile' })));
+      const legatura = h('p', { clasa: 'mic' }, h('a', { href: '#/jurnal', text: 'Toate propunerile' }));
+      if (!l.length) return h('div', { clasa: 'rezultat propuneri-schimbare' }, legatura);
+      pg.deschise = pg.deschise || {};
+      return h('details', { clasa: 'rezultat propuneri-schimbare rand-strans', open: !!pg.deschise.propuneri, latoggle: (ev) => { pg.deschise.propuneri = ev.target.open; } },
+        h('summary', { clasa: 'rand' }, h('span', { clasa: 'tip-element' }, ic('lightbulb')),
+          h('div', {}, h('span', { clasa: 't' }, h('b', { text: `${a.personaj} propune ${l.length === 1 ? 'o schimbare' : `${l.length} schimbări`}` }))),
+          h('span', { clasa: 'stare cere', text: 'de ales' }), ic('chevron-right')),
+        h('div', { clasa: 'mai-mult' }, l.map((o) => randPropunere(o, a)), legatura));
     }
 
     // ---------- „Rutinele mele” (`#/operational` pe locul personal) ----------
