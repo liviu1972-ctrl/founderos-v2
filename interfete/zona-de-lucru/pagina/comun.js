@@ -498,7 +498,7 @@
       const ap = stare.inst.om.agentPersonal;
       const deschis = !!(s.querySelector('details.setarile') || {}).open;
       goleste(s);
-      adauga(s, h('details', { clasa: 'setarile', open: deschis },
+      adauga(s, [h('details', { clasa: 'setarile', open: deschis },
         h('summary', { 'aria-label': 'Setările tale' }, avatar(`om:${stare.inst.om.id}`), h('span', { clasa: 'cine-sunt' }, h('b', { text: stare.inst.om.nume }), h('small', { text: `${stare.inst.loc.nume}${stare.inst.loc.proba ? ' · probă' : ''}` }),
           // agentul personal, lângă om (17 nov.): al omului, vine cu el în orice organizație; fără el, nimic în plus
           ap ? h('small', { clasa: 'agent-personal', 'data-tip': `${ap.personaj}, ${ap.functie.toLowerCase()}: agentul tău personal. E al tău, nu al organizației; te ajută pe ce e al tău.`, text: `agentul tău personal: ${ap.personaj}` }) : null), ic('settings')),
@@ -509,7 +509,19 @@
           blocAfisare(),
           (randuri || []).map((r) => randSetare(r.iconita, r.text, r.atr, r.dreapta)),
           h('hr'),
-          h('details', {}, h('summary', { clasa: 'rand-setare' }, ic('terminal'), h('span', { text: 'Lucrează în chat' })), deCopiat(stare.despre.comandaChat)))));
+          h('details', {}, h('summary', { clasa: 'rand-setare' }, ic('terminal'), h('span', { text: 'Lucrează în chat' })), deCopiat(stare.despre.comandaChat)),
+          // la telefon rândul de sub om nu se vede: versiunea stă la capătul panoului
+          versiuneaProgramului('versiune-in-panou'))),
+        versiuneaProgramului('versiune-program')]);
+    }
+    // Versiunea programului (26 nov., hotărârea lui Liviu): un rând mic, gri, jos în meniu, „founderOS 2.0.276”; un clic
+    // arată ziua ultimei schimbări, aplicația, contractul și commitul. Un server vechi, fără ea, nu desenează nimic.
+    function versiuneaProgramului(clasa) {
+      const p = stare.despre && stare.despre.program;
+      if (!p || !p.versiune) return null;
+      const d = stare.despre;
+      const detalii = [p.data ? `din ${L.zi(p.data)}` : null, d.interfata ? `${d.interfata.nume} ${d.interfata.versiune}` : null, d.contract ? `contractul ${d.contract}` : null, p.commit].filter(Boolean).join(' · ');
+      return h('details', { clasa }, h('summary', { text: `founderOS ${p.versiune}`, title: 'Versiunea programului: un clic, pentru detalii' }), h('small', { text: detalii }));
     }
     const randSetare = (iconita, text, atr, dreapta) => h(atr.href ? 'a' : 'button', Object.assign({ clasa: 'rand-setare' }, atr.href ? {} : { type: 'button' }, atr), ic(iconita), h('span', { text }), dreapta ? h('small', {}, dreapta) : null);
 

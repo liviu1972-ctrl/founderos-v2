@@ -1,5 +1,9 @@
 # Istoricul interfeței de bază
 
+## 2.16.0, 26 nov. 2026
+
+Versiunea programului, discret jos în meniu (hotărârea lui Liviu, 26 nov.): sub om, un rând mic și gri, „founderOS 2.0.276”; un clic arată ziua ultimei schimbări, aplicația, contractul și commitul. La telefon, unde rândul de sub om nu se vede, versiunea stă la capătul panoului „Setările tale”. Vine de la server, în `GET /server/despre` (`program`); un server vechi, fără ea, nu desenează nimic. Piesa e comună (`comun.js`, `comun.css`), deci o are și Zona de lucru. Cere tot contractul 1.14.
+
 ## 2.15.2, 26 nov. 2026
 
 Prima zi, pasul „Alege ce face … singur(ă)” spune ce fac acum procesele asistentului (hotărârea lui Liviu, 26 nov.): dimineața, tot ce a venit, cu taskuri propuse; seara, rezumatul zilei. Taskurile propuse ale dimineții se arată pe placa asistentului la fel ca cele de seară de până acum, fără nicio schimbare în pagină. Cere tot contractul 1.14.

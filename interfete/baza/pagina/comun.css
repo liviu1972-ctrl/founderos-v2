@@ -143,6 +143,15 @@ a:hover { color: var(--legatura-peste); }
 .eu .cine-sunt { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.3; }
 .eu .cine-sunt b { font-size: .9375rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .eu .cine-sunt small { font-size: var(--t-meta); color: var(--sters); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* versiunea programului (26 nov.): un rând mic, gri, sub om; detaliul la un clic. La telefon, la capătul panoului. */
+.eu .versiune-program, .panou-eu .versiune-in-panou { font-size: var(--t-meta); color: var(--sters); }
+.eu .versiune-program { padding: var(--s-1) var(--s-2) 0; }
+.panou-eu .versiune-in-panou { display: none; padding: var(--s-2) var(--s-3) var(--s-1); }
+.eu .versiune-program > summary, .panou-eu .versiune-in-panou > summary { list-style: none; cursor: pointer; width: fit-content; }
+.eu .versiune-program > summary::-webkit-details-marker, .panou-eu .versiune-in-panou > summary::-webkit-details-marker { display: none; }
+.eu > details.versiune-program > summary, .eu > details.versiune-program[open] > summary { display: block; padding: 0; border-radius: 0; background: none; }
+.eu > details.versiune-program > summary:hover, .panou-eu .versiune-in-panou > summary:hover { color: var(--text); background: none; }
+.eu .versiune-program small, .panou-eu .versiune-in-panou small { display: block; margin-top: var(--s-1); line-height: 1.4; }
 .eu .cine-sunt small.agent-personal { display: block; white-space: normal; overflow: visible; line-height: 1.3; margin-top: calc(.125rem * var(--k-rand)); }
 .eu summary > .iconita { color: var(--sters); width: 1.125rem; height: 1.125rem; }
 .eu .panou-eu { position: absolute; left: 0; right: 0; bottom: calc(100% + .375rem); max-height: calc(100vh - 7rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; background: var(--foaie); border: 1px solid var(--linie); border-radius: var(--r-mare); box-shadow: var(--umbra-panou); padding: var(--s-2); z-index: 25; animation: apare var(--durata) var(--curba); }
@@ -406,6 +415,8 @@ pre { white-space: pre-wrap; word-break: break-word; font: .84375rem/1.5 ui-mono
 :where(:root[data-ingust~="900"]) .eu { grid-area: eu; margin: 0; border: 0; padding: 0; }
 :where(:root[data-ingust~="900"]) .eu .cine-sunt, :where(:root[data-ingust~="900"]) .eu summary > .iconita { display: none; }
 :where(:root[data-ingust~="900"]) .eu > details > summary { padding: calc(.125rem * var(--k-rand)); border-radius: 50%; }
+:where(:root[data-ingust~="900"]) .eu .versiune-program { display: none; }
+:where(:root[data-ingust~="900"]) .panou-eu .versiune-in-panou { display: block; }
 :where(:root[data-ingust~="900"]) .eu .panou-eu { position: absolute; left: auto; right: 0; bottom: auto; top: calc(100% + .5rem); width: min(20rem, calc(100vw - 2rem)); }
 :where(:root[data-ingust~="900"]) .meniu { grid-area: meniu; flex-direction: row; gap: calc(.125rem * var(--k-rand)); overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--s-4)); padding: 0 var(--s-4) 0; }
 :where(:root[data-ingust~="900"]) .meniu::-webkit-scrollbar { display: none; }

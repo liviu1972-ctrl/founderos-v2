@@ -190,7 +190,7 @@ test('S69: instalarea nivelului 1, a doua rulare neschimbătoare, verificarea î
 
   v = stare(radacina);
   assert.strictEqual(v.complet, true, 'complet fără Drive și fără WhatsApp');
-  assert.match(instaleaza(radacina, 'stare').stdout, /^Nivelul 1, complet\./);
+  assert.match(instaleaza(radacina, 'stare').stdout, /^founderOS 2\.\d+\.\d+\nNivelul 1, complet\./, 'versiunea programului, pe primul rând');
   assert.strictEqual(pas(v, 'whatsapp').stare, 'de_facut');
 });
 

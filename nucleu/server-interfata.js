@@ -11,7 +11,7 @@
 //   GET  /contract/instantaneu[?inchise=<zile>|?tot=1]
 //   GET  /contract/operatii
 //   POST /contract/operatie/<nume>         corpul: intrarea operației (fără `de`: scrie omul de la calculator)
-//   GET  /server/despre                    omul de la calculator, locul, interfața, Zona de lucru, comanda de chat
+//   GET  /server/despre                    omul de la calculator, locul, interfața, Zona de lucru, comanda de chat, versiunea programului
 //   GET  /server/profil                    1.9: modelul panoului de onboarding (nucleu/profil.js), doar în locul personal
 //   GET  /server/memorie?rol=<id>[&istoric=1&cauta=<cuvinte>]   1.12: memoria agentului unui rol (doar citire), la
 //                                          cerere; cu `istoric=1`, istoricul caietului, cu căutare
@@ -215,6 +215,8 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
         om, loc: { id: path.basename(loc), cale: loc }, interfata: { id: interfata.id, nume: interfata.nume, versiune: interfata.versiune, dinProgram: interfata.dinProgram }, contract: C.VERSIUNE, comandaChat: comandaChat(loc),
         // §13: Zona de lucru, când e pornită pentru organizație; aplicația founderOS trimite acolo la procesele din baza
         zona: paginaZonei ? { id: zona.id, nume: zona.nume, versiune: zona.versiune, adresa: '/zona/' } : null,
+        // versiunea programului (26 nov.), discret jos în meniu: „founderOS 2.0.276”
+        program: require('./versiune').versiune(),
       });
     }
     // 1.9: panoul de onboarding („Ce a învățat <asistentul> despre tine”), doar în locul personal; doar citire

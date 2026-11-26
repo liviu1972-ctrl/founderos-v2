@@ -169,7 +169,8 @@ function main(argv, { env = process.env } = {}) {
   }
   if (cmd === 'stare') {
     const v = I().verificare(personal, { env, program: PROGRAM });
-    return a.json ? `${JSON.stringify(v, null, 1)}\n` : I().text(v);
+    // versiunea programului (26 nov.), pe primul rând: „founderOS 2.0.276”
+    return a.json ? `${JSON.stringify(v, null, 1)}\n` : `${require('./nucleu/versiune').text(PROGRAM)}\n${I().text(v)}`;
   }
   if (cmd === 'noteaza') {
     if (a.merge === true && a['nu-merge'] !== undefined) throw new Error('Spui fie --merge, fie --nu-merge "<ce ai văzut>".');

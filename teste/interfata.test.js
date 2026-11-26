@@ -140,6 +140,7 @@ test('omul de la calculator: cel din membri.yaml, cu numele lui; serverul îl sp
   assert.deepStrictEqual(d.json.om, { id: 'liviu', nume: 'Liviu', primaPagina: 'cerere', vedereProces: 'lista', agentPersonal: { rol: 'personal-asistent', personaj: 'Asistentul', functie: 'Asistent personal' }, aplicatie: 'founderos' });
   assert.deepStrictEqual(d.json.interfata, { id: 'baza', nume: 'founderOS', versiune: I.citeste(I.DIR_BAZA).versiune, dinProgram: true });
   assert.strictEqual(d.json.comandaChat, `cd "${fs.realpathSync(loc)}"; claude`);
+  assert.deepStrictEqual(d.json.program, require('../nucleu/versiune').versiune(), 'versiunea programului (26 nov.)');
 });
 
 test('1.9: panoul de onboarding, la /server/profil: în locul personal, cu forma contractului; cere cheia; în organizație nu există', async (t) => {
