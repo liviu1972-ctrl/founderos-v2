@@ -23,7 +23,7 @@ function unelteLipsa(loc, { om, program = [], pachete = C.toate(locPersonal(loc)
       try { a = model.activitate(loc, p.id, id); } catch { continue; }
       if (!a || a.felDeLucru !== 'autonom') continue;
       for (const x of a.unelte) {
-        if (ale.has(x)) continue;
+        if (ale.has(x) || (a.unelteOptionale || []).includes(x)) continue;
         const au = pachete.filter((k) => Object.hasOwn(k.actiuni, x));
         if (au.some((k) => C.conectat(k, config))) continue;
         lipsa.push({ proces: p.id, activitate: id, cale: cale.activitate(p.id, id), gazda, actiune: x, pachete: au.map((k) => k.id) });

@@ -328,7 +328,10 @@ function formaActivitate(procesId, id, subproces, d, corp) {
   return {
     id, proces: procesId, subproces, titlu: text(d.titlu) || id, rol: text(d.rol),
     felDeLucru: text(d.fel_de_lucru) || 'asistat', intrare: text(d.intrare), rezultat: text(d.rezultat),
-    unelte: lista(d.unelte_permise), citesteDinAfara: d.citeste_din_afara === true,
+    // `unelte_daca_exista` (26 nov.): unelte permise ca celelalte, dar a căror lipsă pe calculatorul gazdei nu e o
+    // problemă (dimineața citește WhatsApp doar dacă e legat); intră în `unelte`, iar `unelteOptionale` le numește
+    unelte: [...new Set([...lista(d.unelte_permise), ...lista(d.unelte_daca_exista)])], unelteOptionale: lista(d.unelte_daca_exista),
+    citesteDinAfara: d.citeste_din_afara === true,
     termenZile: Number.isInteger(d.termen_zile) && d.termen_zile >= 0 ? d.termen_zile : null,
     pasi: pasi(corp), procedura: sectiune(corp, 'Procedura'), cale: cale.activitate(procesId, id),
     // schema (17 nov.): pe cine din afară așteaptă activitatea, decizia ei și procedura împărțită pe pași

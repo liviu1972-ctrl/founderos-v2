@@ -1,0 +1,129 @@
+'use strict';
+// Procesele asistentului, după hotărârea lui Liviu din 26 nov. (§8; S53a, S53b, S53c): dimineața adună tot și propune
+// taskurile, cu varianta de weekend și lunea mai bogată; seara, doar în zilele lucrătoare, rezumă ziua; procesele puse
+// înainte se aduc la forma nouă cât procedura lor n-a schimbat-o omul, cu orele omului.
+const temp = require('./temp');
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+const { spawnSync, execFileSync } = require('child_process');
+
+const PROGRAM = path.resolve(__dirname, '..');
+const PROFIL = temp('fos-procese-asistent-profil-');
+Object.assign(process.env, {
+  GIT_AUTHOR_NAME: 'P', GIT_AUTHOR_EMAIL: 'p@example.com', GIT_COMMITTER_NAME: 'P', GIT_COMMITTER_EMAIL: 'p@example.com',
+  GIT_CONFIG_GLOBAL: path.join(PROFIL, 'gitconfig'), GIT_CONFIG_NOSYSTEM: '1', FOUNDEROS_CLAUDE_HOME: path.join(PROFIL, 'claude'),
+  FOUNDEROS_CALCULATOR: 'calculatorul-ilincai', FOUNDEROS_CLAUDE_CONFIG: path.join(PROFIL, 'claude.json'),
+});
+delete process.env.FOUNDEROS_OM;
+const I = require('../nucleu/instalare');
+const ceas = require('../nucleu/ceas');
+const model = require('../nucleu/model');
+const agentul = require('../nucleu/agentul');
+const catreOm = require('../nucleu/catre-om');
+
+const DATE = ['--nume', 'Ilinca Marin', '--email', 'ilinca@exemplu.test', '--asistent', 'Ada'];
+const VECHI = path.join(__dirname, 'date', 'procese-vechi');
+
+function locPersonal() {
+  const radacina = temp('fos-procese-asistent-');
+  const r = spawnSync(process.execPath, [path.join(PROGRAM, 'instaleaza.js'), ...DATE, '--radacina', radacina], { encoding: 'utf8', env: process.env });
+  assert.strictEqual(r.status, 0, r.stderr);
+  return path.join(radacina, 'personal');
+}
+const citeste = (loc, rel) => fs.readFileSync(path.join(loc, rel), 'utf8').replace(/\r/g, '');
+const git = (loc, ...a) => execFileSync('git', a, { cwd: loc, encoding: 'utf8' });
+
+test('S53a, S53b: dimineața rulează în fiecare zi, seara doar în zilele lucrătoare; ziua e în textul rulării', () => {
+  const personal = locPersonal();
+  I.alegeProces(personal, 'dimineata');
+  I.alegeProces(personal, 'seara');
+  assert.deepStrictEqual(model.verifica(personal), []);
+  const proc = Object.fromEntries(ceas.citesteProcese(personal).map((r) => [r.id, r]));
+  assert.deepStrictEqual(ceas.fereastraLui(proc.dimineata).zile, [0, 1, 2, 3, 4, 5, 6], 'dimineața, și în weekend');
+  assert.deepStrictEqual(ceas.fereastraLui(proc.seara).zile, [1, 2, 3, 4, 5], 'seara, doar luni–vineri');
+  assert.deepStrictEqual(ceas.fereastraLui(proc.seara).permis, [19, 21]);
+  // sâmbătă dimineață: varianta de weekend se alege după ziua din textul rulării
+  const sambata = new Date(2027, 0, 9, 7, 30);
+  const l = ceas.incepe(personal, 'dimineata', { acum: sambata, program: PROGRAM, oricum: true });
+  assert.match(l.text, / Azi e sâmbătă, 2027-01-09\./);
+  assert.deepStrictEqual(l.unelte, ['citeste-email', 'citeste-calendar', 'citeste-whatsapp']);
+  ceas.incheie(personal, 'dimineata', { rezultat: 'sarita', rezumat: 'Nimic care să nu poată aștepta până luni.', acum: new Date(2027, 0, 9, 7, 40) });
+  // „sarita” nu ajunge la om
+  assert.strictEqual(catreOm.dupaRulare(personal, { id: 'dimineata', rezultat: 'sarita', inceput: sambata.toISOString() }, { titlu: 'Dimineața' }), null);
+  assert.ok(catreOm.dupaRulare(personal, { id: 'dimineata', rezultat: 'reusita', inceput: sambata.toISOString() }, { titlu: 'Dimineața' }));
+});
+
+test('S53, S53a: pagina dimineții are taskurile propuse; agenda e doar a zilei, nu și săptămâna de luni', () => {
+  const pagina = [
+    '## Te așteaptă', '', '- Ana, contabila · email · cere extrasul până azi', '',
+    '## Taskuri propuse', '', '- Trimite extrasul Anei · email de la Ana · îl cere azi', '- Confirmă ședința de bloc · grupul Blocul · ai promis ieri', '',
+    '## Agenda zilei', '', '- 10:00–11:00 · Apel cu contabila · cu Ana', '',
+    '## Săptămâna', '', '- marți · 09:00 Atelier', '- joi · 14:00 Furnizorul', '',
+    '## Ți-am spus în weekend', '', '- ți-am spus sâmbătă: clientul cu comanda blocată', '',
+  ].join('\n');
+  assert.deepStrictEqual(agentul.propuse(null, pagina).map((x) => [x.titlu, x.nota]), [
+    ['Trimite extrasul Anei', 'email de la Ana · îl cere azi'],
+    ['Confirmă ședința de bloc', 'grupul Blocul · ai promis ieri'],
+  ]);
+  assert.deepStrictEqual(agentul.agenda(pagina), [{ ora: '10:00–11:00', titlu: 'Apel cu contabila · cu Ana' }]);
+  // seara nu propune nimic: pagina ei n-are „Taskuri propuse”
+  const seara = '## Ce ai închis\n\n- Plătește interfonul\n\n## A rămas deschis\n\n- Extrasul pentru Ana · email de la Ana\n';
+  assert.deepStrictEqual(agentul.propuse(null, seara), []);
+});
+
+test('șabloanele: dimineața citește WhatsApp doar dacă există; seara nu propune taskuri și nu cere WhatsApp', () => {
+  const sablon = (id, f) => fs.readFileSync(path.join(PROGRAM, 'sabloane', 'procese', id, f), 'utf8').replace(/\r/g, '');
+  const dim = sablon('dimineata', 'activitati/pregateste-dimineata.md');
+  assert.match(dim, /^unelte_daca_exista: \[citeste-whatsapp\]$/m);
+  assert.match(dim, /^## Varianta de weekend$/m);
+  assert.match(dim, /rezultatul e „sarita”/);
+  assert.match(dim, /`## Taskuri propuse`/);
+  const sea = sablon('seara', 'activitati/rezuma-seara.md');
+  assert.doesNotMatch(sea, /citeste-whatsapp/);
+  assert.doesNotMatch(sea, /`## Taskuri propuse`/);
+  assert.match(sea, /`## A rămas deschis`/);
+  assert.match(sablon('seara', 'proces.md'), /^ {2}fereastra: zi-lucratoare$/m);
+  assert.ok(I.PROCESE_ASISTENT.every((p) => !p.cereWhatsapp));
+});
+
+test('S53c: procesele puse înainte se aduc la forma nouă, cu orele omului; o procedură schimbată de om rămâne', () => {
+  const personal = locPersonal();
+  // forma de dinainte de 26 nov., cu orele schimbate de asistent (ca la Liviu: 8–9 și 18–20)
+  const vechi = (id, act, ore, rezultat) => {
+    const dir = path.join(personal, 'operational', 'procese', id);
+    fs.mkdirSync(path.join(dir, 'activitati'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'proces.md'), `---\nid: ${id}\ntitlu: "${id === 'seara' ? 'Seara' : 'Dimineața'}"\nstare: activ\nrezultat: "${rezultat}"\ndeclansator:\n  fel: timp\n  cadenta: zilnic\n  ore: ${ore}\ngazda: ilinca\nactivitati: [${act}]\n---\n\nTextul vechi.\n`);
+    fs.writeFileSync(path.join(dir, 'activitati', `${act}.md`), fs.readFileSync(path.join(VECHI, `${act}.md`), 'utf8').replace('{{rol}}', 'personal-asistent'));
+  };
+  vechi('dimineata', 'pregateste-dimineata', '8-9', 'emailurile de peste noapte');
+  vechi('seara', 'rezuma-seara', '18-20', 'rezumatul grupurilor de WhatsApp');
+  git(personal, 'add', '-A');
+  git(personal, 'commit', '-qm', 'procesele de dinainte');
+
+  const t = I.aduProceseleLaZi(personal);
+  assert.match(t, /^„Dimineața” și „Seara” sunt aduse la forma nouă: .*orele și starea au rămas cum le-a lăsat omul\.$/);
+  const nou = (id, f) => fs.readFileSync(path.join(PROGRAM, 'sabloane', 'procese', id, f), 'utf8').replace(/\r/g, '').replace('{{rol}}', 'personal-asistent');
+  assert.strictEqual(citeste(personal, 'operational/procese/dimineata/activitati/pregateste-dimineata.md'), nou('dimineata', 'activitati/pregateste-dimineata.md'));
+  assert.strictEqual(citeste(personal, 'operational/procese/seara/activitati/rezuma-seara.md'), nou('seara', 'activitati/rezuma-seara.md'));
+  const pd = model.proces(personal, 'dimineata');
+  const ps = model.proces(personal, 'seara');
+  assert.deepStrictEqual([pd.stare, pd.gazda, pd.declansator.ore], ['activ', 'ilinca', '8-9'], 'orele omului rămân');
+  assert.deepStrictEqual([ps.declansator.ore, ps.declansator.fereastra], ['18-20', 'zi-lucratoare']);
+  assert.match(pd.rezultat, /cu taskurile propuse/);
+  assert.deepStrictEqual(model.verifica(personal), []);
+  assert.match(git(personal, 'log', '-1', '--format=%s'), /^Procesele asistentului, aduse la zi din program \(dimineata, seara\)/);
+  assert.strictEqual(git(personal, 'status', '--porcelain', '--', 'operational/procese'), '', 'totul e în commit');
+  assert.strictEqual(I.aduProceseleLaZi(personal), null, 'a doua oară, nimic');
+
+  // o procedură schimbată de asistent rămâne a omului
+  const alt = locPersonal();
+  const dir = path.join(alt, 'operational', 'procese', 'seara');
+  fs.mkdirSync(path.join(dir, 'activitati'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'proces.md'), '---\nid: seara\ntitlu: "Seara"\nstare: activ\ndeclansator:\n  fel: timp\n  cadenta: zilnic\n  ore: 19-21\ngazda: ilinca\nactivitati: [rezuma-seara]\n---\n');
+  const schimbata = `${fs.readFileSync(path.join(VECHI, 'rezuma-seara.md'), 'utf8').replace('{{rol}}', 'personal-asistent')}\nGrupul familiei nu intră.\n`;
+  fs.writeFileSync(path.join(dir, 'activitati', 'rezuma-seara.md'), schimbata);
+  assert.match(I.aduProceseleLaZi(alt), /^„Seara” are procedura schimbată de om, deci n-a fost adusă la forma nouă/);
+  assert.strictEqual(fs.readFileSync(path.join(dir, 'activitati', 'rezuma-seara.md'), 'utf8'), schimbata);
+});

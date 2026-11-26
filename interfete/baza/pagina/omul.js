@@ -301,7 +301,7 @@
       const pasi = [
         pas('Leagă emailul și calendarul', `Ca ${a ? a.personaj : 'asistentul'} să le poată citi. Nu trimite nimic fără tine. Google Drive și WhatsApp, dacă vrei.`,
           [ins ? h('div', { clasa: 'legaturi' }, legat('email', 'Emailul'), legat('calendar', 'Calendarul'), legat('drive', 'Google Drive'), legat('whatsapp', 'WhatsApp')) : null, facut('email', 'calendar') ? null : spune(`${a ? `${a.personaj}, ` : ''}hai să legăm emailul`)], facut('email', 'calendar')),
-        pas(a ? `Alege ce face ${a.personaj} ${v.singur}` : 'Alege ce rulează singur pentru tine', `${a ? a.personaj : 'Asistentul'} le face în fiecare zi, pe calculatorul tău, și îți lasă rezultatul aici: dimineața, emailurile de peste noapte și agenda zilei; seara, rezumatul grupurilor de WhatsApp, cu taskuri propuse.`,
+        pas(a ? `Alege ce face ${a.personaj} ${v.singur}` : 'Alege ce rulează singur pentru tine', `${a ? a.personaj : 'Asistentul'} le face în fiecare zi, pe calculatorul tău, și îți lasă rezultatul aici: dimineața, tot ce a venit (emailul, WhatsApp-ul, agenda), cu taskuri propuse; seara, rezumatul zilei.`,
           facut('procese') ? null : spune(`${a ? `${a.personaj}, ` : ''}ce poți face ${v.singur} pentru mine?`), facut('procese')),
       ];
       const { facuti, din } = ins ? numarPasi(ins) : { facuti: 0, din: 0 };

@@ -140,7 +140,7 @@ test('activități: ordinea din proces, felul de lucru, pașii și procedura', (
   ]);
   assert.deepStrictEqual(a[0], {
     id: 'calcul-pret', proces: 'ofertare', subproces: null, titlu: 'Calculul prețului', rol: 'vanzari', felDeLucru: 'asistat',
-    intrare: 'cererea clientului', rezultat: 'prețul calculat', unelte: [], citesteDinAfara: false, termenZile: 2,
+    intrare: 'cererea clientului', rezultat: 'prețul calculat', unelte: [], unelteOptionale: [], citesteDinAfara: false, termenZile: 2,
     pasi: ['Ia cererea: ce vrea clientul', 'Caută în lista de prețuri', 'Calculează „la cheie”', 'Scrie prețul pe două rânduri'],
     procedura: 'Pe larg, cu **atenție**.\n\n### Detalii\n\nRămân în procedură.', cale: 'operational/procese/ofertare/activitati/calcul-pret.md',
     // schema (17 nov.): fără „asteapta” și decizie; un „###” fără număr e partea întâi a procedurii

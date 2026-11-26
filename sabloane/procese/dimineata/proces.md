@@ -2,7 +2,7 @@
 id: dimineata
 titlu: "Dimineața"
 stare: activ
-rezultat: "emailurile de peste noapte și agenda zilei, pe scurt, pe placa asistentului și pe canalele omului"
+rezultat: "tot ce a venit (emailul, grupurile de WhatsApp, agenda), cu taskurile propuse, pe placa asistentului și pe canalele omului; în weekend, doar ce nu poate aștepta"
 declansator:
   fel: timp
   cadenta: zilnic
@@ -11,4 +11,4 @@ gazda: {{gazda}}
 activitati: [pregateste-dimineata]
 ---
 
-În fiecare dimineață, asistentul citește emailurile venite peste noapte și agenda zilei și lasă omului o pagină scurtă: ce așteaptă răspuns, ce e important, ce are de făcut azi. Rezumatul ajunge la om pe canalele lui (Slack, WhatsApp, email), o singură dată. Nu trimite nimic altcuiva și nu schimbă nimic în căsuță sau în calendar. Omul îl alege din lista „Alege ce face asistentul singur” și îl schimbă vorbind cu asistentul (ora, ce intră, ce nu).
+În fiecare dimineață, asistentul adună ce a venit de la pagina dimineții de dinainte: emailurile, grupurile de WhatsApp (dacă e legat) și agenda zilei, plus ce a rămas deschis aseară. Lasă omului o pagină scurtă, cu ce îl așteaptă și cu taskurile pe care i le propune, cât are ziua în față. Lunea cuprinde tot de vineri încoace și săptămâna care începe. Sâmbăta și duminica spune doar ce nu poate aștepta până luni; fără nimic urgent, omul nu primește nimic. Rezultatul ajunge la om pe canalele lui (Slack, WhatsApp, email), o singură dată. Nu trimite nimic altcuiva și nu schimbă nimic în căsuță, în grupuri sau în calendar. Taskurile propuse rămân propuneri până le păstrează omul. Omul îl alege din lista „Alege ce face asistentul singur” și îl schimbă vorbind cu asistentul (ora, ce intră, ce i se spune și în weekend).

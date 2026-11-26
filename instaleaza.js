@@ -78,6 +78,9 @@ function instaleaza(a, { env = process.env } = {}) {
     const aduse = aduIndrumari(personal, { env });
     if (aduse) spus.push(aduse);
     spus.push(...aduSomnul(personal, { env }));
+    // procesele asistentului (dimineața, seara), la forma de acum, cât procedura lor n-a schimbat-o omul (26 nov.)
+    const procese = require('./nucleu/instalare').aduProceseleLaZi(personal, { env });
+    if (procese) spus.push(procese);
     // folderul citirii vocii, scos din Git și într-un loc făcut înainte de șablonul care îl scoate
     if (require('./nucleu/voce').ignoraVoce(personal)) {
       git(['add', '--', '.gitignore'], { cwd: personal, env });

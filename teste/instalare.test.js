@@ -157,11 +157,11 @@ test('S69: instalarea nivelului 1, a doua rulare neschimbătoare, verificarea î
   assert.strictEqual(pas(I.verificare(personal), 'onboarding').stare, 'de_facut', 'formularele goale nu sunt un onboarding început');
   fs.appendFileSync(surse, '\n- Emailul: conectorul Gmail, doar citire (spus de om, 2026-11-19)\n');
 
-  // seara nu se poate alege fără WhatsApp; dimineața da, o singură dată
-  assert.match(instaleaza(radacina, 'alege').stdout, /seara: .*nu se poate alege acum: cere WhatsApp/);
-  const s = instaleaza(radacina, 'alege', 'seara');
-  assert.strictEqual(s.status, 1);
-  assert.match(s.stderr, /„Seara” cere WhatsApp/);
+  // 26 nov.: amândouă se pot alege și fără WhatsApp; dimineața, o singură dată
+  const lista = instaleaza(radacina, 'alege').stdout;
+  assert.match(lista, /^- dimineata: Dimineața, tot ce a venit .*în weekend, doar ce nu poate aștepta$/m);
+  assert.match(lista, /^- seara: Seara, rezumatul zilei .*în zilele lucrătoare/m);
+  assert.doesNotMatch(lista, /nu se poate alege/);
   assert.match(instaleaza(radacina, 'alege', 'dimineata').stdout, /Procesul „dimineata” e pus în locul personal \(2 fișiere\)/);
   assert.match(instaleaza(radacina, 'alege', 'dimineata').stdout, /e pus deja/);
   assert.deepStrictEqual(model.verifica(personal), []);
@@ -182,7 +182,8 @@ test('S69: instalarea nivelului 1, a doua rulare neschimbătoare, verificarea î
   const acum = new Date();
   const l = ceas.incepe(personal, 'dimineata', { acum, program: PROGRAM, oricum: true });
   assert.strictEqual(l.rol, 'personal-asistent');
-  assert.deepStrictEqual(l.unelte, ['citeste-email', 'citeste-calendar']);
+  assert.deepStrictEqual(l.unelte, ['citeste-email', 'citeste-calendar', 'citeste-whatsapp']);
+  assert.match(l.text, new RegExp(` Azi e (luni|marți|miercuri|joi|vineri|sâmbătă|duminică), ${ceas.cheieZi(acum)}\\.`), 'ziua, în textul rulării');
   ceas.incheie(personal, 'dimineata', { rezultat: 'reusita', rezumat: '12 emailuri, 3 așteaptă răspuns; 2 întâlniri azi, prima la 10:00.', acum });
   const task = T.toate(personal).find((x) => x.caz === l.caz);
   assert.strictEqual(task.rezultat, 'reusita');
@@ -193,11 +194,11 @@ test('S69: instalarea nivelului 1, a doua rulare neschimbătoare, verificarea î
   assert.strictEqual(pas(v, 'whatsapp').stare, 'de_facut');
 });
 
-test('procesele asistentului: șabloanele citesc din afară fără unelte de trimitere; seara se pune doar cu WhatsApp pe calculator', () => {
+test('procesele asistentului: șabloanele citesc din afară fără unelte de trimitere; WhatsApp, doar dacă există', () => {
   const radacina = temp('fos-instalare-procese-');
   const personal = path.join(radacina, 'personal');
   assert.strictEqual(instaleaza(radacina, ...DATE).status, 0);
-  for (const [id, unelte] of [['dimineata', ['citeste-email', 'citeste-calendar']], ['seara', ['citeste-whatsapp']]]) {
+  for (const [id, unelte] of [['dimineata', ['citeste-email', 'citeste-calendar']], ['seara', ['citeste-email', 'citeste-calendar']]]) {
     const dir = path.join(PROGRAM, 'sabloane', 'procese', id, 'activitati');
     const t = fs.readFileSync(path.join(dir, fs.readdirSync(dir)[0]), 'utf8');
     assert.match(t, /^citeste_din_afara: true$/m, id);
@@ -223,8 +224,12 @@ test('procesele asistentului: șabloanele citesc din afară fără unelte de tri
   const verifica = () => spawnSync(process.execPath, [path.join(PROGRAM, 'model.js'), 'verifica'], { cwd: personal, encoding: 'utf8', env: process.env });
   fs.writeFileSync(process.env.FOUNDEROS_CLAUDE_CONFIG, JSON.stringify({ claudeAiMcpEverConnected: ['claude.ai Gmail', 'claude.ai Google Calendar'], mcpServers: { whatsapp: {} } }));
   assert.match(verifica().stdout, /Nicio problemă/);
+  // fără WhatsApp conectat, dimineața nu e o problemă: îl citește doar dacă există
+  fs.writeFileSync(process.env.FOUNDEROS_CLAUDE_CONFIG, JSON.stringify({ claudeAiMcpEverConnected: ['claude.ai Gmail', 'claude.ai Google Calendar'] }));
+  assert.match(verifica().stdout, /Nicio problemă/);
   fs.writeFileSync(process.env.FOUNDEROS_CLAUDE_CONFIG, '{}');
   assert.match(verifica().stdout, /pregateste-dimineata\.md: gazda „ilinca” \(acest calculator\) nu are „citeste-email”/);
+  assert.doesNotMatch(verifica().stdout, /citeste-whatsapp/);
 });
 
 test('notele asistentului: rescrise în ordinea pașilor, cu ultima încercare a fiecărui pas', () => {

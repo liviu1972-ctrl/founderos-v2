@@ -1,5 +1,9 @@
 # Istoricul interfeței de bază
 
+## 2.15.2, 26 nov. 2026
+
+Prima zi, pasul „Alege ce face … singur(ă)” spune ce fac acum procesele asistentului (hotărârea lui Liviu, 26 nov.): dimineața, tot ce a venit, cu taskuri propuse; seara, rezumatul zilei. Taskurile propuse ale dimineții se arată pe placa asistentului la fel ca cele de seară de până acum, fără nicio schimbare în pagină. Cere tot contractul 1.14.
+
 ## 2.15.1, 25 nov. 2026
 
 Pe locul personal, „Proiectele mele” e în meniu de la început, și gol (hotărârea lui Liviu, 25 nov.): omul face primul proiect sau prima arie a vieții de pe pagina ei, fără să treacă prin chat. „Rutinele mele” apare tot de la prima rutină. Cere tot contractul 1.14.

@@ -175,7 +175,7 @@ Costul: e o interfață de proiectat de la început, cu machete, și e singura p
 
 Modelul rămâne cel de azi: o rutină e un proces al locului personal, cu declanșator pe timp și o activitate autonomă. Două lucruri de adăugat:
 
-- **Rutine gata făcute**, puse de onboardingul asistentului ca „primul câștig”: dimineața (emailurile de peste noapte și agenda zilei), seara (rezumatul grupurilor de WhatsApp, cu taskurile propuse). Omul nu scrie procese la nivelul 1; le alege dintr-o listă și le schimbă vorbind cu asistentul. O rutină care citește din afară nu primește unelte de trimitere (`citeste_din_afara`, §7), deci rezumatele sunt sigure prin construcție.
+- **Rutine gata făcute**, puse de onboardingul asistentului ca „primul câștig”: dimineața (tot ce a venit: emailul, grupurile de WhatsApp, agenda, cu taskurile propuse; în weekend, doar ce nu poate aștepta), seara (rezumatul zilei, în zilele lucrătoare; 26 nov.). Omul nu scrie procese la nivelul 1; le alege dintr-o listă și le schimbă vorbind cu asistentul. O rutină care citește din afară nu primește unelte de trimitere (`citeste_din_afara`, §7), deci rezumatele sunt sigure prin construcție.
 - **Cuvântul.** Pe ecranul omului, „procesele mele cu declanșator automat” nu merge. Propun ca „rutină” să revină ca vorbă de zi cu zi, doar pentru procesele locului personal, cum „treabă” e vorba de zi cu zi pentru caz, livrabil sau task. E pe lista numelor retrase, deci o hotărăște Liviu.
 
 Limita care trebuie spusă clientului: rutinele rulează pe calculatorul omului, cu aplicația deschisă și calculatorul treaz, pe abonamentul lui. La un om netehnic, acesta e punctul slab al nivelului 1 (punctele deschise 2 și 6 din §20).
@@ -237,7 +237,7 @@ Așa clientul învață Sistemul de Creștere folosindu-l pe propria implementar
 
 1. **Prima zi, Asistentul.** Adminul instalează; omul își numește asistentul, îi leagă emailul, calendarul și fișierele și face onboardingul. Alege rutina de dimineață. A doua zi, prima pagină îi arată rezultatul.
 2. **Taskul dictat.** „Pune-mi un task: sun la bancă, joi, un sfert de oră.” Joi apare în „Activitatea mea”. Nu are proiect și nimeni nu i-l cere.
-3. **WhatsApp.** Seara, rutina rezumă trei grupuri și propune două taskuri. Omul păstrează unul. Nimic nu s-a trimis.
+3. **WhatsApp.** Dimineața, rutina rezumă trei grupuri de ieri și propune două taskuri. Omul păstrează unul. Nimic nu s-a trimis.
 4. **Omul se oprește aici.** Trec trei luni. Pagina lui nu are nicio parte goală și niciun capitol de organizație.
 5. **Intrarea Organizației.** Se face locul organizației; consultantul și fondatorul sunt membri. Pe pagina fondatorului apare organizația. Se deschide proiectul „Sistemul de calitate”.
 6. **Primul proces.** Fondatorul dă agentului metodei două diagrame și jurnalul zilnic de activitate. Primește o ciornă a procesului, cu „?” unde agentul a ghicit, și patru observații cu punctele slabe. Răspunde la întrebări și păstrează procesul.

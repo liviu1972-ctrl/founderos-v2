@@ -280,6 +280,16 @@ function somnulPeLoc(loc) {
   } catch { return ''; }
 }
 
+// Procesele asistentului (dimineața, seara), în locul personal, aduse la forma de acum cât procedura lor n-a schimbat-o
+// omul, cu commitul lor (26 nov.): `git pull` aduce programul, nu și copia din loc.
+function proceseleLaZi(loc) {
+  if (felulLocului(loc) !== 'personal') return '';
+  try {
+    const t = require('../../nucleu/instalare').aduProceseleLaZi(loc);
+    return t ? `founderOS: ${t} Spune-i omului într-un rând.\n` : '';
+  } catch { return ''; }
+}
+
 // Harta organizației se face din model. Un model care nu se poate citi nu oprește pornirea: harta rămâne cea
 // dinainte, iar sesiunea află de ce și cu ce comandă se văd problemele.
 function hartaLaZi(loc) {
@@ -415,7 +425,7 @@ async function main() {
     const rep = repetitie(loc);
     // somnul locului unde lipsește sau e încă la un rol (cu commitul lui), și starea fără secțiunea veche a ceasului, pe
     // care o salvează sincronizarea de mai jos
-    const somnPus = rep ? '' : somnulPeLoc(loc);
+    const somnPus = rep ? '' : somnulPeLoc(loc) + proceseleLaZi(loc);
     try { require('../../nucleu/ceas').scoateRularileDinStare(loc); } catch { /* starea rămâne cum e */ }
     const cine = omulDeAici(loc);
     if (intrare.transcript_path) copiazaTranscrieri(loc, path.dirname(intrare.transcript_path));

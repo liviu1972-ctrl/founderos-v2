@@ -279,7 +279,7 @@ const NIVEL_1 = [
     verifica: (c) => {
       const p = proceseleAsistentului(c.personal);
       return p.length ? { facut: true, urma: `pe disc: ${p.map((x) => `„${x.titlu}”`).join(', ')}` }
-        : { facut: false, urma: 'pe disc', cum: `${spune(c, 'ce poți face singur(ă) pentru mine?')} Îți dă lista: dimineața (emailurile de peste noapte și agenda zilei) și seara (rezumatul grupurilor de WhatsApp, doar cu WhatsApp legat).` };
+        : { facut: false, urma: 'pe disc', cum: `${spune(c, 'ce poți face singur(ă) pentru mine?')} Îți dă lista: dimineața (tot ce a venit, cu taskurile propuse) și seara (rezumatul zilei).` };
     },
   },
   {
@@ -354,9 +354,11 @@ function noteaza(personal, pas, { merge, text = '', acum = new Date(), nivel = 1
 // ---------- Procesele gata făcute ale asistentului (§8) ----------
 
 // Lista din care alege omul („Alege ce face <Personaj> singur(ă)”). Șabloanele, în `sabloane/procese/`.
+// 26 nov. (hotărârea lui Liviu): dimineața adună tot și propune taskurile, cât omul are ziua în față; seara e privirea
+// înapoi. Niciunul nu mai cere WhatsApp: dimineața îl citește doar dacă e legat.
 const PROCESE_ASISTENT = [
-  { id: 'dimineata', titlu: 'Dimineața', ce: 'emailurile de peste noapte și agenda zilei, în fiecare dimineață, între 7 și 9' },
-  { id: 'seara', titlu: 'Seara', ce: 'rezumatul grupurilor de WhatsApp, cu taskurile propuse, în fiecare seară, între 19 și 21', cereWhatsapp: true },
+  { id: 'dimineata', titlu: 'Dimineața', ce: 'tot ce a venit (emailul, grupurile de WhatsApp, agenda), cu taskurile propuse, în fiecare dimineață, între 7 și 9; lunea, tot de vineri încoace și săptămâna; în weekend, doar ce nu poate aștepta' },
+  { id: 'seara', titlu: 'Seara', ce: 'rezumatul zilei (ce ai închis, ce ai trimis, ce a rămas deschis), în zilele lucrătoare, între 19 și 21; vinerea, al săptămânii' },
 ];
 
 // Lista, cu ce se poate alege acum pe acest calculator.
@@ -378,6 +380,88 @@ function alegeProces(personal, id) {
   return { id, pus: true, deja: false, fisiere: [...fisiere] };
 }
 
+// ---------- Procesele asistentului, aduse la zi ----------
+
+// Un proces pus rămâne al omului, dar procedura lui e text al programului: cât omul (prin asistent) n-a schimbat-o,
+// aducerea la zi o înlocuiește cu cea de acum. Se recunoaște după amprenta fiecărei forme de dinainte a șablonului
+// (sha256, fără \r, cu rândul `rol:` scris `rol: {{rol}}`), luată din Git. Din `proces.md` rămân ale omului starea,
+// orele și gazda; restul vine din șablon. O procedură schimbată de om nu se atinge: se spune într-un rând.
+const PROCEDURI_VECHI = {
+  dimineata: ['d6cd3a3c09d1b704b628395b8cb5ee7e82c06d4c8023b98f0c035acd37d2a3d8', 'fd8a12fbfd42e00ac15baeba6ee200f4c110293a01ea3aa85ab999291d4b866d',
+    '69cdd3082e2762aeddcef7154beebc0bc741e54e4115708e55f163806c498eca', '2df2c633ac46da40eb52034245c4147b87f9cd0dfced5876c3406864aed4935c',
+    '2bf90994f95bc6574be8e8f71a74b954a8d934c207188bb64727f2e6a6de8577', 'd157bc3ed6c0146ddf2f9a2a42ef4e6ca2991a261a115ff105bb734d9b048fdc',
+    '01a379fed82cd86d928fd2430412185bd5cc30a6bf40206109815a46aaa24fa9'],
+  seara: ['ba2fe290c674cfa4469024610ea6f13a40dcd56ba9efd7fdcce169e4ebfb7a33', '3fd1e1b1de64c4e306cdecddf8259cbb2403254f2e0e2418f4686fadd1affe58',
+    '8f814a03e02b76a903256d2eb07899f2cc9abcaa03785be1b73c2d5013df3f85', '3cce97d0426b1de45159f2f5246f72f928b97184ddec0f3b884c08b5f619be9e',
+    '1723e648998598025370c96266bc72b827ef0e4b0e8cc59f8925f2e42fd8d2e2', 'c93304882b1b90d6361c6c87dff89570b4a0ab636e090c0ecb54ab21be784a78'],
+};
+const SABLOANE_PROCESE = path.join(PROGRAM, 'sabloane', 'procese');
+const amprenta = (text) => require('crypto').createHash('sha256').update(String(text).replace(/\r/g, '').replace(/^rol: .*$/m, 'rol: {{rol}}')).digest('hex');
+const randul = (text, re) => { const m = re.exec(String(text).replace(/\r/g, '')); return m ? m[0] : null; };
+
+// → [{ id, fel: 'adus' | 'schimbat', fisiere? }]; doar procesele care au fost de adus sau au rămas ale omului.
+function proceseleLaZi(personal) {
+  if (dateLoc(personal).fel !== 'personal') return [];
+  const r = [];
+  for (const { id } of PROCESE_ASISTENT) {
+    const dirLoc = path.join(personal, cale.dirProces(id));
+    const dirSablon = path.join(SABLOANE_PROCESE, id);
+    const fp = path.join(dirLoc, 'proces.md');
+    if (!fs.existsSync(fp) || !fs.existsSync(dirSablon)) continue;
+    const activitati = fs.readdirSync(path.join(dirSablon, 'activitati')).filter((f) => f.endsWith('.md'));
+    const deAdus = [];
+    let schimbat = false;
+    for (const f of activitati) {
+      const tinta = path.join(dirLoc, 'activitati', f);
+      const nou = fs.readFileSync(path.join(dirSablon, 'activitati', f), 'utf8');
+      let vechi = null;
+      try { vechi = fs.readFileSync(tinta, 'utf8'); } catch { /* lipsește */ }
+      if (vechi === null) continue;
+      const a = amprenta(vechi);
+      if (a === amprenta(nou)) continue;
+      if ((PROCEDURI_VECHI[id] || []).includes(a)) deAdus.push(f); else schimbat = true;
+    }
+    if (schimbat) { r.push({ id, fel: 'schimbat' }); continue; }
+    if (!deAdus.length) continue;
+    // proces.md: șablonul de acum, cu starea, orele și gazda omului
+    const vechi = fs.readFileSync(fp, 'utf8');
+    const rol = String((frontmatter(fs.readFileSync(path.join(dirLoc, 'activitati', deAdus[0]), 'utf8')).date || {}).rol || ASISTENT);
+    let text = fs.readFileSync(path.join(dirSablon, 'proces.md'), 'utf8').replace(/\r/g, '');
+    for (const re of [/^stare: .*$/m, /^gazda: .*$/m, /^ {2}ore: .*$/m]) { const v = randul(vechi, re); if (v) text = text.replace(re, v); }
+    text = text.replace(/\{\{rol\}\}/g, rol).replace(/\{\{gazda\}\}/g, String(membri(personal)[0] || 'organizatie'));
+    const scrise = [];
+    fs.writeFileSync(fp, text);
+    scrise.push(`${cale.dirProces(id)}/proces.md`);
+    for (const f of deAdus) {
+      fs.writeFileSync(path.join(dirLoc, 'activitati', f), fs.readFileSync(path.join(dirSablon, 'activitati', f), 'utf8').replace(/\{\{rol\}\}/g, rol));
+      scrise.push(`${cale.dirProces(id)}/activitati/${f}`);
+    }
+    r.push({ id, fel: 'adus', fisiere: scrise });
+  }
+  return r;
+}
+
+// Aducerea la zi, cu commitul ei în Git-ul locului (doar fișierele proceselor). → rândul pentru om, sau null.
+function aduProceseleLaZi(personal, { env = process.env } = {}) {
+  const r = proceseleLaZi(personal);
+  if (!r.length) return null;
+  const titlu = (id) => (PROCESE_ASISTENT.find((x) => x.id === id) || {}).titlu || id;
+  const aduse = r.filter((x) => x.fel === 'adus');
+  const ramase = r.filter((x) => x.fel === 'schimbat');
+  let salvat = '';
+  if (aduse.length && fs.existsSync(path.join(personal, '.git'))) {
+    const fis = aduse.flatMap((x) => x.fisiere);
+    const git = (args) => spawnSync('git', args, { cwd: personal, env, encoding: 'utf8', windowsHide: true, timeout: 30000 });
+    git(['add', '--', ...fis]);
+    const c = git(['commit', '-q', '-m', `Procesele asistentului, aduse la zi din program (${aduse.map((x) => x.id).join(', ')})`, '--', ...fis]);
+    if (c.status !== 0) salvat = ` Schimbarea n-a putut fi salvată în Git: ${String(c.stderr || c.stdout).trim().slice(0, 200)}`;
+  }
+  const parti = [];
+  if (aduse.length) parti.push(`${aduse.map((x) => `„${titlu(x.id)}”`).join(' și ')} ${aduse.length > 1 ? 'sunt aduse' : 'e adusă'} la forma nouă: dimineața adună tot și propune taskurile, iar seara rezumă ziua; orele și starea au rămas cum le-a lăsat omul.${salvat}`);
+  if (ramase.length) parti.push(`${ramase.map((x) => `„${titlu(x.id)}”`).join(' și ')} ${ramase.length > 1 ? 'au' : 'are'} procedura schimbată de om, deci n-${ramase.length > 1 ? 'au' : 'a'} fost ${ramase.length > 1 ? 'aduse' : 'adusă'} la forma nouă; forma nouă e în programul de acum, în \`sabloane/procese/\`.`);
+  return parti.join(' ');
+}
+
 // Verificarea, ca text pentru om: pașii cu bifă și, la primul rămas, „ce faci acum” întreg.
 function text(v) {
   const tinute = v.pasi.filter((p) => !p.optional);
@@ -391,5 +475,5 @@ function text(v) {
 
 module.exports = {
   verificare, noteaza, text, programul, note, deLaAsistent, dataScurta, areWhatsapp, proceseleAsistentului,
-  proceseDeAles, alegeProces, copiaMemoriei, leagaCopia, PROCESE_ASISTENT, NIVELURI, NODE_MINIM,
+  proceseDeAles, alegeProces, copiaMemoriei, leagaCopia, PROCESE_ASISTENT, NIVELURI, NODE_MINIM, proceseleLaZi, aduProceseleLaZi,
 };
