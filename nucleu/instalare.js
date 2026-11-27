@@ -380,6 +380,32 @@ function alegeProces(personal, id) {
   return { id, pus: true, deja: false, fisiere: [...fisiere] };
 }
 
+// Un proces „Urmărește pe internet” (27 nov., hotărârea lui Liviu): asistentul îl pune din chat când omul îi cere să
+// verifice ceva pe internet la un interval („la două zile, vezi dacă…”), fără cod nou. Se pot pune oricâte, fiecare cu
+// id-ul lui. Paza internetului (`conectori.problemeWeb`): activitatea are doar căutarea și site-urile din `surse`.
+function urmareste(personal, { id, titlu, ce, cadenta = 'la-2-zile', ore = '9-12', surse = [] } = {}) {
+  if (dateLoc(personal).fel !== 'personal') throw new Error('Procesele asistentului se pun doar în locul personal.');
+  if (!id || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id)) throw new Error('Spune un id: litere mici, cifre și cratimă (--id <id>).');
+  if (!titlu || !ce) throw new Error('Spune titlul (--titlu "…") și ce urmărești (--ce "…").');
+  if (!model.cadenta(cadenta)) throw new Error(`Cadența „${cadenta}” nu se citește: zilnic, saptamanal, lunar sau la-N-zile.`);
+  if (!model.ore(ore)) throw new Error(`Orele „${ore}” nu se citesc: de pildă 9-12.`);
+  const lista = [].concat(surse).flatMap((s) => String(s).split(',')).map((s) => s.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '')).filter(Boolean);
+  const rele = require('./conectori').problemeWeb(['citeste-web'], { citesteDinAfara: true, surse: lista });
+  if (rele.length) throw new Error(rele.join('; '));
+  const dir = path.join(personal, cale.dirProces(id));
+  if (fs.existsSync(dir)) throw new Error(`Procesul „${id}” există deja (${cale.dirProces(id)}); îl schimbi în fișierele lui sau alegi alt id.`);
+  const sablon = path.join(SABLOANE_PROCESE, 'urmareste-pe-internet');
+  const valori = { id, titlu: titlu.replace(/"/g, '\''), ce: ce.trim().replace(/\s+/g, ' '), cadenta, ore, surse: lista.join(', '), rol: ASISTENT, gazda: String(membri(personal)[0] || 'organizatie') };
+  const scrise = [];
+  for (const rel of ['proces.md', 'activitati/urmareste.md']) {
+    const tinta = path.join(dir, rel);
+    fs.mkdirSync(path.dirname(tinta), { recursive: true });
+    fs.writeFileSync(tinta, fs.readFileSync(path.join(sablon, rel), 'utf8').replace(/\{\{(\w+)\}\}/g, (m, k) => (k in valori ? valori[k] : m)));
+    scrise.push(`${cale.dirProces(id)}/${rel}`);
+  }
+  return { id, fisiere: scrise, surse: lista };
+}
+
 // ---------- Procesele asistentului, aduse la zi ----------
 
 // Un proces pus rămâne al omului, dar procedura lui e text al programului: cât omul (prin asistent) n-a schimbat-o,
@@ -477,5 +503,5 @@ function text(v) {
 
 module.exports = {
   verificare, noteaza, text, programul, note, deLaAsistent, dataScurta, areWhatsapp, proceseleAsistentului,
-  proceseDeAles, alegeProces, copiaMemoriei, leagaCopia, PROCESE_ASISTENT, NIVELURI, NODE_MINIM, proceseleLaZi, aduProceseleLaZi,
+  proceseDeAles, alegeProces, urmareste, copiaMemoriei, leagaCopia, PROCESE_ASISTENT, NIVELURI, NODE_MINIM, proceseleLaZi, aduProceseleLaZi,
 };

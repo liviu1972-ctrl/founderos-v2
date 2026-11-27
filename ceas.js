@@ -71,7 +71,7 @@ function argumenteRol(loc, l) {
   let refuza = [];
   try { refuza = parseaza(fs.readFileSync(path.join(locPersonal(loc), 'drepturi.yaml'), 'utf8')).refuza || []; } catch { /* fără drepturi: doar ce refuză locul */ }
   const args = ['-p', l.text, '--agent', l.rol, '--permission-mode', 'dontAsk', '--setting-sources', 'user,project', '--output-format', 'json',
-    '--allowedTools', ...actiuni.pentruRulare(l.unelte, PROGRAM, { rol: l.rol, caz: l.caz, pachete, catreOm: catreOm(loc, l) })];
+    '--allowedTools', ...actiuni.pentruRulare(l.unelte, PROGRAM, { rol: l.rol, caz: l.caz, pachete, catreOm: catreOm(loc, l), surseWeb: l.surseWeb || [] })];
   // în locul personal, fișierele care hotărăsc cui scrie asistentul (destinatarii, drepturile, adresele omului) nu se
   // ating într-o rulare fără om, nici de o activitate cu scriere-fisiere (22 nov., §11, „Destinatarii omului”)
   const nu = [...actiuni.refuzate(refuza, pachete, { whatsappPermis: actiuni.whatsappPermis(locPersonal(loc)) }),...(dateLoc(loc).fel === 'personal' ? actiuni.fisiereOm(locPersonal(loc)) : [])];

@@ -37,8 +37,13 @@ const SISTEM = { de: 'sistem' };
 // Rolul unei activități autonome trebuie să fie pornit: unul pregătit nu are agent (`--agent` n-ar avea pe cine porni).
 // §11, punctul 2: o activitate care citește din afară nu primește nimic care trimite în afară. `model.verifica` o
 // semnalează; ceasul n-o rulează (altfel uneltele de trimitere ar ajunge în rulare).
-const TRIMITE_DIN_AFARA = (a) => (a && a.citesteDinAfara && a.unelte.some(model.TRIMITE)
-  ? `activitatea „${a.id}” citește din afară și are unelte care trimit în afară (${a.unelte.filter(model.TRIMITE).join(', ')}): nu rulează până nu se scot (§11)` : null);
+// La fel, o activitate cu internet care nu trece paza ei (27 nov., `problemeWeb`).
+const TRIMITE_DIN_AFARA = (a) => {
+  if (!a) return null;
+  if (a.citesteDinAfara && a.unelte.some(model.TRIMITE)) return `activitatea „${a.id}” citește din afară și are unelte care trimit în afară (${a.unelte.filter(model.TRIMITE).join(', ')}): nu rulează până nu se scot (§11)`;
+  const web = require('./conectori').problemeWeb(a.unelte || [], { citesteDinAfara: a.citesteDinAfara, surse: a.surseWeb || [] });
+  return web.length ? `activitatea „${a.id}”: ${web[0]}; nu rulează până nu se îndreaptă (§11)` : null;
+};
 const NEPORNIT = (rol) => `rolul „${rol}” e pregătit, nepornit: rulează după ce omul îl pornește (scoate „stare: pregatit” din fișă)`;
 // Limita abonamentului, în mesajele platformei: tiparul din v1 (`mecanism/ai.js`, `LIMITA_ATINSA`), care prinde și
 // limita săptămânală („You've hit your weekly limit · resets 12pm”, văzută pe 25 oct. 2026). Se aplică doar unei
@@ -606,7 +611,7 @@ function incepe(loc, id, { acum = new Date(), program, oricum = false, proba = f
   // programul. Modelul (13): al procesului, altfel `model` din loc.yaml; fără niciunul, cel implicit al contului.
   const m = x.model || (typeof dateLoc(loc).model === 'string' && dateLoc(loc).model.trim()) || null;
   // `prin: somn` (D §6): activitatea o face programul somnului, nu agentul cu unelte; `ceas.js agent` îl pornește pe el.
-  Object.assign(l, { unelte: a.unelte, ...(m ? { model: m } : {}), ...(a.prin ? { prin: a.prin } : {}), text: textRulare(x, a, l, program, loc) });
+  Object.assign(l, { unelte: a.unelte, ...(a.surseWeb && a.surseWeb.length ? { surseWeb: a.surseWeb } : {}),...(m ? { model: m } : {}), ...(a.prin ? { prin: a.prin } : {}), text: textRulare(x, a, l, program, loc) });
   fs.writeFileSync(caleLacat(loc), `${JSON.stringify(l, null, 2)}\n`);
   return l;
 }

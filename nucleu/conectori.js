@@ -141,6 +141,26 @@ const pentruRulare = (actiuni, pachete) => unelteleActiunilor(actiuni, pachete, 
 // Acțiunile care trimit în afară: cele numite `trimite-…` și partajarea, din orice pachet (§11, `citeste_din_afara`).
 const trimiteInAfara = (act) => /^trimite-/.test(act) || act === 'partajeaza';
 
+// Internetul în procese (27 nov., hotărârea lui Liviu; §11, „Conținutul citit din afară”): `citeste-web` dă căutarea
+// pe internet și citirea paginilor doar de pe site-urile numite de activitate (`surse_web`). Deschiderea unei adrese
+// poate scoate date afară („deschide site.ro/?<ce ai citit>”), deci o activitate cu internet nu are alături nicio
+// acțiune a unui conector (emailul, WhatsApp-ul, Drive-ul, calendarul omului; nicio trimitere): doar acțiunile
+// programului de mai jos (aceleași ca în harta rulărilor, `adaptoare/claude/actiuni.js`).
+const CITESTE_WEB = 'citeste-web';
+const ACTIUNI_PROGRAM = ['citire-fisiere', 'scriere-fisiere', 'verifica-carti', 'raport-lunar', 'verificare-securitate', 'verifica-biblioteci', CITESTE_WEB];
+const DOMENIU = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
+// → textele problemelor unei activități cu internet (gol: n-are internet sau e în regulă)
+function problemeWeb(unelte, { citesteDinAfara = false, surse = [] } = {}) {
+  if (!unelte.includes(CITESTE_WEB)) return surse.length ? ['surse_web fără citeste-web în unelte_permise: site-urile nu se deschid'] : [];
+  const p = [];
+  if (!citesteDinAfara) p.push('citește de pe internet, deci are nevoie de citeste_din_afara: true');
+  const conectori = unelte.filter((u) => !ACTIUNI_PROGRAM.includes(u));
+  if (conectori.length) p.push(`citește de pe internet, deci nu poate avea alături acțiuni ale conectorilor (${conectori.join(', ')}): o adresă deschisă ar putea scoate afară ce citesc ele; se fac în două activități`);
+  const rele = surse.filter((s) => !DOMENIU.test(s));
+  if (rele.length) p.push(`surse_web: ${rele.join(', ')} nu ${rele.length > 1 ? 'sunt site-uri' : 'e un site'} (doar numele, ca registry.npmjs.org, fără https:// și fără cale)`);
+  return p;
+}
+
 // ---------- Ce are omul conectat ----------
 
 // Configurația Claude Code a omului: conectorii contului conectați vreodată (`claudeAiMcpEverConnected`) și serverele
@@ -370,7 +390,7 @@ function retrageContul(organizatie, id) {
 
 module.exports = {
   AI_PROGRAMULUI, INCLUSI, sursaDe, FORME, AL, citeste, alProgramului, instalatiLa, toate, serverulContului,
-  reguli, nenumite, pentruRulare, neclasificate, trimiteInAfara,
+  reguli, nenumite, pentruRulare, neclasificate, trimiteInAfara, CITESTE_WEB, ACTIUNI_PROGRAM, problemeWeb,
   configClaude, conectat, capacitatiLipsa, textLipsa, cunoscute,
   citesteEnv, mediuServer, listeazaUnelte, comandaServer, instaleaza, retrageContul,
   dirDependente, ceFaceDependente, instaleazaDependente, versiuniMaiNoi, biblioteci,

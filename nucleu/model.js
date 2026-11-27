@@ -27,7 +27,7 @@ const STARI_LIVRABIL_DESCHISE = ['de_facut', 'in_lucru', 'de_acceptat'];
 // Acțiunile care scot ceva din organizație: o activitate care citește din afară nu le poate avea (ce citește poate
 // fi scris de oricine, iar agentul lucrează fără om de față).
 // Acțiunile care trimit în afară, din orice pachet de conector: `trimite-…` și partajarea (§11).
-const { trimiteInAfara: TRIMITE } = require('./conectori');
+const { trimiteInAfara: TRIMITE, problemeWeb } = require('./conectori');
 const LIMITA_HARTA = 2500;
 // Sistemul de lucru de bază (§3, §7) și singurul grup de procese de azi, cel al proceselor despre founderOS.
 const BAZA = 'baza';
@@ -332,6 +332,8 @@ function formaActivitate(procesId, id, subproces, d, corp) {
     // problemă (dimineața citește WhatsApp doar dacă e legat); intră în `unelte`, iar `unelteOptionale` le numește
     unelte: [...new Set([...lista(d.unelte_permise), ...lista(d.unelte_daca_exista)])], unelteOptionale: lista(d.unelte_daca_exista),
     citesteDinAfara: d.citeste_din_afara === true,
+    // site-urile de pe care activitatea cu `citeste-web` deschide pagini (27 nov.); căutarea pe internet nu le cere
+    surseWeb: lista(d.surse_web).map((s) => String(s).trim().toLowerCase()),
     termenZile: Number.isInteger(d.termen_zile) && d.termen_zile >= 0 ? d.termen_zile : null,
     pasi: pasi(corp), procedura: sectiune(corp, 'Procedura'), cale: cale.activitate(procesId, id),
     // schema (17 nov.): pe cine din afară așteaptă activitatea, decizia ei și procedura împărțită pe pași
@@ -599,6 +601,7 @@ function verifica(loc) {
       if (a.felDeLucru === 'autonom' && f && f.agent === false) ab(`rolul „${a.rol}” nu are agent (agent: false), deci activitatea nu poate fi autonomă`);
       const trimit = a.unelte.filter(TRIMITE);
       if (a.citesteDinAfara && trimit.length) ab(`citește din afară, deci nu poate avea în unelte_permise acțiuni care trimit în afară (${trimit.join(', ')})`);
+      for (const m of problemeWeb(a.unelte, { citesteDinAfara: a.citesteDinAfara, surse: a.surseWeb })) ab(m);
     }
 
     for (const s of p.subprocese) {

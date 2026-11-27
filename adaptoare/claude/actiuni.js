@@ -48,8 +48,11 @@ const COMENZI_NUMITE = {
   // ce s-a publicat pe npm după bibliotecile fixate ale unui conector (27 nov., așteptarea whatsapp-web.js); doar citește
   'verifica-biblioteci': ['conector.js" biblioteca'],
 };
+// Internetul (27 nov., §11; paza e `C.problemeWeb`): căutarea, mereu, și citirea paginilor doar de pe site-urile din
+// `surse_web` ale activității (`WebFetch(domain:…)`); fără site-uri, doar căutarea.
+const web = (surse) => ['WebSearch', ...(surse || []).map((s) => `WebFetch(domain:${s})`)];
 // Acțiunile din `unelte_permise` pe care le dă programul oricărei gazde, fără conector.
-const ALE_PROGRAMULUI = [...Object.keys(FISIERE), ...Object.keys(COMENZI_NUMITE)];
+const ALE_PROGRAMULUI = [...Object.keys(FISIERE), ...Object.keys(COMENZI_NUMITE), C.CITESTE_WEB];
 
 // Comenzile programului pe care le are orice rulare: execuția (taskul rulării, cazul lui, observațiile din Jurnalul
 // Operațional), căutarea în memorie și consolidarea. Modelul nu e aici: agentul lucrează în execuție, nu în model.
@@ -68,7 +71,7 @@ const COMENZI_RULARE = ['task.js', 'caz.js', 'jurnal.js', 'cauta.js', 'consolida
 // cere (proba S11, 12 nov.).
 // `catreOm` (rulările asistentului personal, în locul personal; 22 nov., §11): mesajul către om, adică `anunta.js` și
 // trimiterea nouă pe email a conectorilor de cont (send_message), pe care paza pe destinatar o lasă doar către om.
-function pentruRulare(unelte, program, { rol = null, caz = null, pachete = C.alProgramului(), catreOm = false } = {}) {
+function pentruRulare(unelte, program, { rol = null, caz = null, pachete = C.alProgramului(), catreOm = false, surseWeb = [] } = {}) {
   // Pe Windows, rolul cheamă comenzile prin PowerShell la fel de des ca prin Bash (proba ceasului, 11 nov.): ambele.
   const comenzi = [...COMENZI_RULARE, ...(catreOm ? ['anunta.js'] : [])].flatMap((c) => ['Bash', 'PowerShell'].map((u) => `${u}(node "${program}/${c}${c.includes('"') ? '' : '"'}:*)`));
   if (catreOm) comenzi.push(...pachete.filter((p) => p.forma === 'cont' && (p.actiuni['trimite-email'] || []).includes('send_message')).map((p) => `mcp__${p.server}__send_message`));
@@ -77,6 +80,7 @@ function pentruRulare(unelte, program, { rol = null, caz = null, pachete = C.alP
   const lista = ['Read', 'Glob', 'Grep', ...comenzi, ...proprii];
   for (const x of unelte || []) {
     lista.push(...(FISIERE[x] || []));
+    if (x === C.CITESTE_WEB) lista.push(...web(surseWeb));
     for (const c of COMENZI_NUMITE[x] || []) lista.push(...['Bash', 'PowerShell'].map((u) => `${u}(node "${program}/${c}:*)`));
     lista.push(...C.pentruRulare([x], pachete));
   }

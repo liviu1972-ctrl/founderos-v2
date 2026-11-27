@@ -12,6 +12,9 @@
 //   noteaza <pas> --merge | --nu-merge "<ce ai văzut>"
 //                              asistentul notează un conector încercat (email, calendar, drive, whatsapp)
 //   alege [dimineata | seara]  procesele gata făcute ale asistentului: fără nume, lista; cu nume, îl pune în locul personal
+//   urmareste --id <id> --titlu "<titlu>" --ce "<ce urmărește>" [--cadenta la-2-zile] [--ore 9-12] [--surse <site>,<site>]
+//                              un proces „Urmărește pe internet” (27 nov.): asistentul caută la ora lui și îi spune
+//                              omului doar ce e nou; paginile se deschid doar de pe site-urile din --surse
 //   copie <adresa>             copia memoriei: leagă locul personal de un depozit gol (privat, pe GitHub) și urcă memoria;
 //                              a doua oară doar urcă ce a rămas; un depozit care nu e gol sau e al altui loc: oprire
 //
@@ -23,7 +26,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const PROGRAM = path.resolve(__dirname);
-const VALORI = ['--nume', '--email', '--asistent', '--voce', '--om', '--radacina', '--nu-merge'];
+const VALORI = ['--nume', '--email', '--asistent', '--voce', '--om', '--radacina', '--nu-merge', '--id', '--titlu', '--ce', '--cadenta', '--ore', '--surse'];
 
 function argumente(argv) {
   const a = { _: [] };
@@ -186,6 +189,10 @@ function main(argv, { env = process.env } = {}) {
     const r = I().alegeProces(personal, pas);
     return r.deja ? `Procesul „${pas}” e pus deja; îl schimbi vorbind cu asistentul.\n` : `Procesul „${pas}” e pus în locul personal (${r.fisiere.length} fișiere). Îl rulează ceasul, la ora lui.\n`;
   }
+  if (cmd === 'urmareste') {
+    const r = I().urmareste(personal, { id: a.id, titlu: a.titlu, ce: a.ce, cadenta: a.cadenta || undefined, ore: a.ore || undefined, surse: a.surse || [] });
+    return `Procesul „${r.id}” e pus în locul personal (${r.fisiere.length} fișiere): caută pe internet${r.surse.length ? ` și deschide pagini doar de pe ${r.surse.join(', ')}` : ', fără să deschidă pagini'}. Îl rulează ceasul, la ora lui, de a doua zi.\n`;
+  }
   if (cmd === 'copie') {
     if (!pas) throw new Error('Spune adresa depozitului: node instaleaza.js copie <adresa> (pe github.com, butonul „Code” al depozitului nou).');
     const r = I().leagaCopia(personal, pas);
@@ -196,7 +203,7 @@ function main(argv, { env = process.env } = {}) {
   return null;
 }
 
-const AJUTOR = 'Folosire: node instaleaza.js --nume "<Numele>" --email <adresa> --asistent "<Personaj>" [--voce "<cum vorbește>"] [--om <id>] | stare [--json] | noteaza <pas> --merge | --nu-merge "<ce ai văzut>" | alege [dimineata | seara] | copie <adresa>';
+const AJUTOR = 'Folosire: node instaleaza.js --nume "<Numele>" --email <adresa> --asistent "<Personaj>" [--voce "<cum vorbește>"] [--om <id>] | stare [--json] | noteaza <pas> --merge | --nu-merge "<ce ai văzut>" | alege [dimineata | seara] | urmareste --id <id> --titlu "<titlu>" --ce "<ce>" [--cadenta …] [--ore …] [--surse …] | copie <adresa>';
 
 if (require.main === module) {
   try {
