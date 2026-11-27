@@ -589,7 +589,8 @@ async function porneste({ om = locuri.CONT, simulat = null, asociere = false, mo
       const e = client.eu() || {};
       const eu = e.id || e.lid;
       if (!eu) throw new Error('contul propriu nu se cunoaște încă');
-      const r = await client.trimite(eu, { text });
+      let r;
+      try { r = await client.trimite(eu, { text }); } catch (er) { jurnal('catre-om', { confirmat: false, eroare: String(er.message || er).slice(0, 200) }); throw er; }
       jurnal('catre-om', { confirmat: r && r.confirmat !== false });
       return { id: r && r.id ? r.id : null, catre: 'eu' };
     },

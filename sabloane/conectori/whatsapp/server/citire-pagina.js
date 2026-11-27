@@ -99,7 +99,8 @@ async function mesaje(chatId, limita) {
 // În pagină: confirmarea unei trimiteri. Mesajul propriu cel mai nou, de după `dela` (secunde), cu același text (sau cu
 // fișier), din conversația în care a plecat. Conversația se caută și cum o știe pagina: la unele conturi, conversația
 // cu un număr (`…@c.us`) stă sub alt id (`…@lid`, de exemplu cea cu tine însuți), iar mesajul trimis e acolo.
-// Doar citește. { id, conversatie, lid, gasite }.
+// Doar citește. { id, conversatie, lid, gasite, ack }: `ack` e starea mesajului găsit (0: ceasul, încă pe calculator;
+// 1: la serverul WhatsApp; 2: livrat; 3: citit; negativ: eroare), null dacă nu e găsit.
 async function trimisRecent(chatId, text, dela, cuFisier) {
   const C = window.require('WAWebCollections');
   const ser = (k) => { if (k == null) return null; if (typeof k === 'string') return k; if (typeof k._serialized === 'string') return k._serialized; const s = typeof k.toString === 'function' ? k.toString() : ''; return s && s !== '[object Object]' ? s : null; };
@@ -110,7 +111,8 @@ async function trimisRecent(chatId, text, dela, cuFisier) {
     .filter((m) => m && m.id && m.id.fromMe && (Number(m.t) || 0) >= dela && tinte.has(ser(m.id.remote))
       && (cuFisier ? Boolean(m.directPath || m.mediaKey || m.isMedia) && (!text || (m.caption || '') === text) : (m.body || '') === text))
     .sort((a, b) => (Number(b.t) || 0) - (Number(a.t) || 0));
-  return { id: potrivite.length ? ser(potrivite[0].id) : null, conversatie: potrivite.length ? ser(potrivite[0].id.remote) : null, lid: [...tinte].some((t) => /@lid$/.test(String(t))), gasite: potrivite.length };
+  const ack = potrivite.length && typeof potrivite[0].ack === 'number' ? potrivite[0].ack : null;
+  return { id: potrivite.length ? ser(potrivite[0].id) : null, conversatie: potrivite.length ? ser(potrivite[0].id.remote) : null, lid: [...tinte].some((t) => /@lid$/.test(String(t))), gasite: potrivite.length, ack };
 }
 
 // În pagină: contul propriu, cu numărul (`…@c.us`) și id-ul `@lid`, dacă îl are. { id, lid } sau null.

@@ -21,6 +21,9 @@ const pagina = require('./citire-pagina.js');
 // pregătirea paginii, whatsapp-web.js#201946). Dacă nu vine în acest timp, clientul se repornește, de cel mult atâtea ori.
 const ASTEPTARE_GATA_MS = 45 * 1000;
 const MAX_REPORNIRI_GATA = 3;
+// Starea unui mesaj trimis: dacă nu e încă la serverul WhatsApp (`ack` 0), se mai citește de atâtea ori, la acest pas.
+const ASTEPTARI_ACK = 8;
+const PAS_ACK_MS = Number(process.env.FOUNDEROS_WHATSAPP_PAS_ACK_MS) || 1000;
 
 // Trimiterea cu atașament: în whatsapp-web.js 1.34.7, pe WhatsApp Web din septembrie 2026, `processMediaData` întoarce
 // modelul MediaData cu câmpurile lui interne `__x_id` și `id`, pe care `sendMessage` le întinde peste id-ul mesajului
@@ -329,7 +332,9 @@ function creeaza({ om, vizibil = false, env = process.env } = {}) {
     },
     async trimite(chatId, { text = '', atasamente = [], raspunsLa = null } = {}) {
       const inceput = Math.floor(Date.now() / 1000);
-      const opt = { sendSeen: false };
+      // `waitUntilMsgSent`: biblioteca așteaptă rezultatul trimiterii în WhatsApp Web, nu doar punerea mesajului în
+      // conversație; starea lui (`ack`) se citește apoi mai jos.
+      const opt = { sendSeen: false, waitUntilMsgSent: true };
       if (raspunsLa) opt.quotedMessageId = raspunsLa;
       let m;
       if (atasamente.length) {
@@ -347,13 +352,25 @@ function creeaza({ om, vizibil = false, env = process.env } = {}) {
       // Confirmarea: id-ul mesajului trimis. Unele versiuni ale WhatsApp Web nu-l întorc din trimitere; atunci se caută
       // printre mesajele proprii din pagină (același text, după ora trimiterii), inclusiv sub id-ul `@lid` al conversației
       // (citire-pagina.js, `trimisRecent`). Fără el: `confirmat: false`, cu un diagnostic fără conținut în jurnal.
+      // Starea mesajului: WhatsApp Web pune mesajul în conversație înainte să-l trimită, deci un id nu înseamnă că a
+      // plecat. Proba pe viu (27 nov.): de la o zi la alta, WhatsApp a refuzat orice trimitere a dispozitivului asociat
+      // („ERROR_UNKNOWN”), mesajele au rămas cu ceasul (`ack` 0), iar componenta le dădea drept trimise trei procese la
+      // rând. Un mesaj care după câteva secunde n-a ajuns la serverul WhatsApp (`ack` sub 1) e o eroare; nu se reîncearcă.
       let id = sid(m && m.id);
-      if (!id) {
+      let ack = m && typeof m.ack === 'number' ? m.ack : null;
+      for (let i = 0; i < 1 + ASTEPTARI_ACK; i++) {
+        if (i) await new Promise((r) => setTimeout(r, PAS_ACK_MS));
         try {
           const r = await client.pupPage.evaluate(pagina.trimisRecent, chatId, text, inceput - 5, atasamente.length > 0);
-          id = r.id || null;
-          if (!id) emite('eveniment', { tip: 'confirmare_lipsa', lid: r.lid, gasite: r.gasite });
-        } catch (e) { emite('eveniment', { tip: 'confirmare_lipsa', eroare: String((e && e.message) || e).slice(0, 200) }); }
+          if (!id) id = r.id || null;
+          if (r.id && typeof r.ack === 'number') ack = r.ack;
+          if (!id && i === 0) emite('eveniment', { tip: 'confirmare_lipsa', lid: r.lid, gasite: r.gasite });
+        } catch (e) { if (i === 0) emite('eveniment', { tip: 'confirmare_lipsa', eroare: String((e && e.message) || e).slice(0, 200) }); }
+        if (!id || typeof ack !== 'number' || ack >= 1) break;
+      }
+      if (id && typeof ack === 'number' && ack < 1) {
+        emite('eveniment', { tip: 'trimitere_refuzata', ack });
+        throw new Error('WhatsApp n-a primit mesajul: a rămas pe calculator, cu ceasul (WhatsApp Web a refuzat trimiterea). Dacă se repetă, dispozitivul se asociază din nou: `whatsapp.js deconecteaza`, apoi `whatsapp.js asociaza`.');
       }
       return { id, confirmat: Boolean(id) };
     },
