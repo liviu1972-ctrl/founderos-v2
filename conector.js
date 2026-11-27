@@ -13,7 +13,10 @@
 //   scoate <id> [--organizatie <loc>] [--fara-inregistrare]
 //                           conectorul instalat pleacă din locul personal și din aplicație; cu --organizatie,
 //                           și declarația contului de serviciu din loc.yaml al organizației
-//   porneste <folder>       lansatorul serverului unui conector propriu: îi dă doar cheile lui, din `.env` al locului
+//   biblioteca <id> [--json]
+//                           bibliotecile npm fixate ale conectorului (instalat sau cunoscut) și versiunile stabile
+//                           publicate după ele; doar citește registrul npm (comanda numită `verifica-biblioteci`)
+//   porneste <folder>     lansatorul serverului unui conector propriu: îi dă doar cheile lui, din `.env` al locului
 //                           personal; îl pornește aplicația, nu omul
 //   usa porneste [<id>] [--la-logare] | opreste [<id>] | stare [--json]
 //                           ușa unui conector propriu (`usa:` în pachet.yaml, §10): procesul care stă pornit și ascultă un
@@ -163,6 +166,18 @@ function main() {
     if (p.al === 'organizatie') console.log(`E al organizației: declarat ca un cont de serviciu în ${path.join(a.organizatie, 'loc.yaml')} (§10).`);
     console.log(`Pașii omului: ${path.join(p.dir, 'instalare.md')}. Regulile lui de acord intră în fiecare loc la sesiunea următoare.`);
     return 0;
+  }
+  if (comanda === 'biblioteca') {
+    if (!x) throw new Error('Folosire: node conector.js biblioteca <id> [--json]');
+    const instalat = path.join(personal, 'conectori', x);
+    const dir = fs.existsSync(path.join(instalat, 'pachet.yaml')) ? instalat : C.sursaDe(x, path.join(radacina(personal), 'organizatii', 'pachete'));
+    if (!dir) throw new Error(`Conectorul „${x}” nu e nici instalat, nici cunoscut.`);
+    C.biblioteci(C.citeste(dir)).then((lista) => {
+      if (a.json) console.log(JSON.stringify(lista, null, 1));
+      else if (!lista.length) console.log(`Conectorul „${x}” n-are biblioteci npm.`);
+      else for (const b of lista) console.log(`${b.nume}: fixată ${b.fixata}; ${b.mai_noi.length ? `publicate după ea: ${b.mai_noi.map((v) => `${v.versiune} (${v.data})`).join(', ')}` : 'nimic publicat după ea'}.`);
+    }).catch((e) => { console.error(`Registrul npm nu s-a putut citi: ${e.message}`); process.exitCode = 1; });
+    return null;
   }
   if (comanda === 'scoate') {
     if (!x) throw new Error('Folosire: node conector.js scoate <id> [--organizatie <loc>]');

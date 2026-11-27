@@ -436,3 +436,22 @@ test('ce lipsește: un conector din locul pachetelor, neinstalat, e numit; regul
   assert.deepStrictEqual(lipsa, [{ capacitate: 'comenzi-x', roluri: ['Nog'], pachete: ['registru-x'] }]);
   assert.match(C.textLipsa(lipsa, '/p'), /conectorul registru-x nu e conectat/);
 });
+
+test('bibliotecile unui conector: doar versiunile stabile publicate după cea fixată, cea mai nouă întâi; comanda numită a rulării', async () => {
+  const timp = { created: '2020-01-01T00:00:00Z', modified: '2026-11-20T00:00:00Z', '1.34.6': '2026-10-01T00:00:00Z', '1.34.7': '2026-10-20T00:00:00Z',
+    '1.34.8': '2026-11-12T10:00:00Z', '1.35.0-beta.1': '2026-11-15T00:00:00Z', '1.34.10': '2026-11-25T08:00:00Z', '2.0.0': '2026-11-26T00:00:00Z' };
+  assert.deepStrictEqual(C.versiuniMaiNoi(timp, '1.34.7'), [
+    { versiune: '2.0.0', data: '2026-11-26' }, { versiune: '1.34.10', data: '2026-11-25' }, { versiune: '1.34.8', data: '2026-11-12' }]);
+  assert.deepStrictEqual(C.versiuniMaiNoi(timp, '2.0.0'), []);
+  const dir = temp('biblioteci-');
+  fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ dependencies: { 'whatsapp-web.js': '1.34.7' } }));
+  const cerute = [];
+  const r = await C.biblioteci({ dir }, { citeste: async (n) => { cerute.push(n); return timp; } });
+  assert.deepStrictEqual(cerute, ['whatsapp-web.js']);
+  assert.strictEqual(r[0].fixata, '1.34.7');
+  assert.strictEqual(r[0].mai_noi.length, 3);
+  assert.deepStrictEqual(await C.biblioteci({ dir: temp('fara-biblioteci-') }), []);
+  const u = pentruRulare(['verifica-biblioteci'], '/p');
+  assert.ok(u.includes('Bash(node "/p/conector.js" biblioteca:*)'));
+  assert.ok(!pentruRulare([], '/p').some((x) => x.includes('conector.js')), 'doar activitatea care o numește');
+});

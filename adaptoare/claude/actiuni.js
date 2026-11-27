@@ -45,6 +45,8 @@ const COMENZI_NUMITE = {
   'verifica-carti': ['carti.js" verifica', 'pachet.js" verifica', 'pachet.js" publica', 'pachet.js" lista'],
   'raport-lunar': ['raport.js" lunar'],
   'verificare-securitate': ['securitate.js" verifica'],
+  // ce s-a publicat pe npm după bibliotecile fixate ale unui conector (27 nov., așteptarea whatsapp-web.js); doar citește
+  'verifica-biblioteci': ['conector.js" biblioteca'],
 };
 // Acțiunile din `unelte_permise` pe care le dă programul oricărei gazde, fără conector.
 const ALE_PROGRAMULUI = [...Object.keys(FISIERE), ...Object.keys(COMENZI_NUMITE)];

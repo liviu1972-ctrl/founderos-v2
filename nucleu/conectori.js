@@ -305,6 +305,39 @@ function instaleazaDependente(p, { env = process.env, ruleaza = npm } = {}) {
   return dir;
 }
 
+// Versiunile unei biblioteci publicate pe npm după cea fixată (27 nov.: WhatsApp Web s-a schimbat, iar reparația
+// whatsapp-web.js se așteaptă pe npm; ceasul o verifică la două zile, fără model pentru citire). `timp` e câmpul
+// `time` din registrul npm ({ "1.34.8": "2026-…", created, modified }). Doar versiunile stabile (fără „-beta”),
+// mai noi decât cea fixată, cea mai nouă întâi.
+const partiVersiune = (v) => String(v).split('.').map((x) => Number(x));
+function comparaVersiuni(a, b) {
+  const x = partiVersiune(a), y = partiVersiune(b);
+  for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0);
+  return 0;
+}
+function versiuniMaiNoi(timp, fixata) {
+  return Object.entries(timp || {})
+    .filter(([v]) => /^\d+\.\d+\.\d+$/.test(v) && comparaVersiuni(v, fixata) > 0)
+    .map(([versiune, data]) => ({ versiune, data: String(data).slice(0, 10) }))
+    .sort((a, b) => comparaVersiuni(b.versiune, a.versiune));
+}
+
+// Bibliotecile fixate ale unui conector (din `package.json` al pachetului) și ce s-a publicat după ele pe npm.
+// `citeste(nume)` întoarce câmpul `time` din registru; în teste se dă.
+async function biblioteci(p, { citeste = registruNpm } = {}) {
+  const f = path.join(p.dir, 'package.json');
+  if (!fs.existsSync(f)) return [];
+  const dep = JSON.parse(fs.readFileSync(f, 'utf8')).dependencies || {};
+  const r = [];
+  for (const [nume, fixata] of Object.entries(dep)) r.push({ nume, fixata, mai_noi: versiuniMaiNoi(await citeste(nume), fixata) });
+  return r;
+}
+async function registruNpm(nume) {
+  const r = await fetch(`https://registry.npmjs.org/${encodeURIComponent(nume)}`, { signal: AbortSignal.timeout(30000) });
+  if (!r.ok) throw new Error(`registrul npm a răspuns ${r.status} pentru ${nume}`);
+  return (await r.json()).time || {};
+}
+
 // Contul de serviciu declarat în organizație (§10): ce conector, pe calculatorul cărui om stă cheia, de când.
 function declaraContul(organizatie, p, om, azi) {
   const f = path.join(organizatie, 'loc.yaml');
@@ -340,5 +373,5 @@ module.exports = {
   reguli, nenumite, pentruRulare, neclasificate, trimiteInAfara,
   configClaude, conectat, capacitatiLipsa, textLipsa, cunoscute,
   citesteEnv, mediuServer, listeazaUnelte, comandaServer, instaleaza, retrageContul,
-  dirDependente, ceFaceDependente, instaleazaDependente,
+  dirDependente, ceFaceDependente, instaleazaDependente, versiuniMaiNoi, biblioteci,
 };
