@@ -1,5 +1,9 @@
 # Istoricul interfeței de bază
 
+## 2.18.0, 29 nov. 2026
+
+Sub numele fiecărei strategii (pe locul personal, al fiecărei arii a vieții) stă direcția ei: ce face și ce nu face, într-o propoziție (hotărârea lui Liviu, 29 nov., „varianta 2”, din poze). O strategie fără direcție arată, ca până acum, descrierea. „Schimbă” și „Arie nouă” (sau „Strategie nouă”) au un singur câmp sub nume, „Direcția”; golit, pleacă tot rândul. Obiectivul, ținta și „De ce” nu apar pe ecran: le folosesc agenții, iar omul le spune în chat. Cere contractul 1.15.
+
 ## 2.17.1, 29 nov. 2026
 
 Stările strategiei, cu numele lor pentru om („activă”, „în pauză”, „încheiată”), în `logica.js`: contractul 1.15 îi dă strategiei stare și elementele din metodologia 1.3, §7. Pagina nu le arată și nu le scrie încă (macheta, întâi). Cere tot contractul 1.14.

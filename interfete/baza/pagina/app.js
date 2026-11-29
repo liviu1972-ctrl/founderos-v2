@@ -803,14 +803,14 @@
     const radacini = stare.inst.vederi.crestere.map(idx.element).filter(Boolean);
     // pe locul personal (24 nov.): „Proiectele mele”, cu strategiile numite „Ariile vieții”, sus, și proiectele lor
     const pe = personal();
-    const T = pe ? { lipsa: 'Aria are nevoie de un nume.', creata: (t) => `Aria „${t}” e creată.`, nume: 'Numele ariei', exemplu: 'de exemplu: sănătate', creeaza: 'Creează aria', noua: 'Arie nouă', schimbata: 'Aria e schimbată.', una: null, fara: 'Fără arie', niciun: 'Niciun proiect în această arie.', gol: 'Nicio arie și niciun proiect.' }
-      : { lipsa: 'Strategia are nevoie de un nume.', creata: (t) => `Strategia „${t}” e creată.`, nume: 'Numele strategiei', exemplu: 'de exemplu: Clienți care revin', creeaza: 'Creează strategia', noua: 'Strategie nouă', schimbata: 'Strategia e schimbată.', una: 'Strategia', fara: 'Fără strategie', niciun: 'Niciun proiect sub această strategie.', gol: 'Nicio strategie și niciun proiect.' };
+    const T = pe ? { lipsa: 'Aria are nevoie de un nume.', creata: (t) => `Aria „${t}” e creată.`, nume: 'Numele ariei', exemplu: 'de exemplu: sănătate', directia: 'Ce faci și ce nu faci aici, într-o propoziție. De exemplu: alerg de trei ori pe săptămână; nu sar peste somn.', creeaza: 'Creează aria', noua: 'Arie nouă', schimbata: 'Aria e schimbată.', una: null, fara: 'Fără arie', niciun: 'Niciun proiect în această arie.', gol: 'Nicio arie și niciun proiect.' }
+      : { lipsa: 'Strategia are nevoie de un nume.', creata: (t) => `Strategia „${t}” e creată.`, nume: 'Numele strategiei', exemplu: 'de exemplu: Clienți care revin', directia: 'Ce alege organizația să facă și ce nu face, într-o propoziție.', creeaza: 'Creează strategia', noua: 'Strategie nouă', schimbata: 'Strategia e schimbată.', una: 'Strategia', fara: 'Fără strategie', niciun: 'Niciun proiect sub această strategie.', gol: 'Nicio strategie și niciun proiect.' };
     const form = h('form', { clasa: 'formular', lasubmit: (ev) => {
       ev.preventDefault();
       const v = valori(form);
       if (!v.titlu) { anunta(T.lipsa); return; }
-      scrie('strategie.creeaza', faraGoale({ titlu: v.titlu, descriere: v.descriere }), { mesaj: T.creata(v.titlu) });
-    } }, camp(T.nume, h('input', { type: 'text', name: 'titlu', placeholder: T.exemplu })), camp('Ce urmărește', h('textarea', { name: 'descriere' })), h('button', { clasa: 'buton', type: 'submit', text: T.creeaza }));
+      scrie('strategie.creeaza', faraGoale({ titlu: v.titlu, directia: v.directia }), { mesaj: T.creata(v.titlu) });
+    } }, camp(T.nume, h('input', { type: 'text', name: 'titlu', placeholder: T.exemplu })), camp('Direcția', h('textarea', { name: 'directia', placeholder: T.directia })), h('button', { clasa: 'buton', type: 'submit', text: T.creeaza }));
     const strategieNoua = deschizator(T.noua, form, 'buton linie', 'target');
     const faraStrategie = radacini.filter((r) => r.tip === 'proiect');
     return [
@@ -819,19 +819,26 @@
       h('div', { clasa: 'actiuni' }, h('a', { clasa: 'buton', href: '#/proiect-nou' }, cuIc('plus', 'Proiect nou')), strategieNoua.buton), strategieNoua.zona,
       pe && radacini.some((r) => r.tip === 'strategie') ? h('h2', { text: cap('strategii') }) : null,
       radacini.filter((r) => r.tip === 'strategie').map((s) => {
+        // rândul de sub nume (29 nov., varianta 2, aleasă de Liviu): direcția strategiei; fără ea, descrierea de dinainte
+        const randul = s.campuri.directia || s.campuri.descriere || '';
         const f = h('form', { clasa: 'formular', lasubmit: (ev) => {
           ev.preventDefault();
           const v = valori(f);
           const ciorna = { id: s.id, versiune: s.versiune };
           if (v.titlu && v.titlu !== s.titlu) ciorna.titlu = v.titlu;
-          if (v.descriere !== s.campuri.descriere) ciorna.descriere = v.descriere;
+          // un singur câmp, cel de sub nume: direcția; la o arie fără direcție, arată descrierea de dinainte, iar ce scrie
+          // omul acolo devine direcția. Golit, pleacă și descrierea: ce dispare de pe ecran dispare și din fișier.
+          if (v.directia !== randul) {
+            ciorna.directia = v.directia;
+            if (!v.directia && s.campuri.descriere) ciorna.descriere = '';
+          }
           if (Object.keys(ciorna).length === 2) { anunta('N-ai schimbat nimic.'); return; }
           scrie('strategie.modifica', ciorna, { citit: s, mesaj: T.schimbata });
-        } }, camp('Numele', h('input', { type: 'text', name: 'titlu', value: s.titlu })), camp('Ce urmărește', h('textarea', { name: 'descriere' }, s.campuri.descriere)), h('button', { clasa: 'buton', type: 'submit', text: 'Salvează' }));
+        } }, camp('Numele', h('input', { type: 'text', name: 'titlu', value: s.titlu })), camp('Direcția', h('textarea', { name: 'directia', placeholder: T.directia }, randul)), h('button', { clasa: 'buton', type: 'submit', text: 'Salvează' }));
         const sch = deschizator('Schimbă', f, 'buton text');
         const proiecte = idx.copii(s.cheie, 'proiect');
         return h('section', { clasa: 'strategie' }, T.una ? h('h2', { text: T.una }) : null, h('div', { clasa: 'strategie-cap' }, h('span', { clasa: 'tinta' }, ic('target')), h('b', { text: s.titlu }), sch.buton),
-          s.campuri.descriere ? h('p', { clasa: 'mic', style: 'margin:calc(.375rem * var(--k-rand)) 0 var(--s-2)', text: s.campuri.descriere }) : null, sch.zona,
+          randul ? h('p', { clasa: 'mic', style: 'margin:calc(.375rem * var(--k-rand)) 0 var(--s-2)', text: randul }) : null, sch.zona,
           proiecte.length ? proiecte.map(cartela) : h('p', { clasa: 'mic', text: T.niciun }));
       }),
       faraStrategie.length ? h('section', { clasa: 'strategie' }, h('h2', { text: T.fara }), faraStrategie.map(cartela)) : null,
