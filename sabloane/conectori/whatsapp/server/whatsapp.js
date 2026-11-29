@@ -2,7 +2,8 @@
 // WhatsApp personal: comanda omului pentru componenta lui. Din v1 (`tools/whatsapp.js`), fără instalare (o face
 // `conector.js instaleaza whatsapp`), fără modul „permanent”, pornirea la logare și mutarea din AppData (pachetul 18).
 //   node whatsapp.js stare
-//   node whatsapp.js asociaza        (Chrome se deschide vizibil; scanezi codul QR din fereastra lui)
+//   node whatsapp.js asociaza        (se deschide un Chrome simplu cu WhatsApp Web; scanezi codul QR, aștepți lista
+//                                     conversațiilor și închizi fereastra; apoi componenta pornește fără fereastră)
 //   node whatsapp.js opreste
 //   node whatsapp.js sincronizeaza [--adanc]
 //   node whatsapp.js sincronizeaza --adanc --conversatie <id>   (tot istoricul unei singure conversații)
@@ -49,6 +50,84 @@ async function opresteComponenta() {
   for (let i = 0; i < 40 && fs.existsSync(cai.conexiune); i++) await asteapta(250);
   fs.rmSync(cai.conexiune, { force: true }); // componenta urmărește fișierul legăturii: ștergerea lui o oprește
   return true;
+}
+
+// ---------- Asocierea de mână (1.2.6) ----------
+// Pagina de autentificare a bibliotecii nu mai merge pe WhatsApp Web de după 27 nov. (1.34.8 caută `WAWebSocketModel`,
+// care acolo nu e încărcat), deci codul QR nu-l mai arată biblioteca: îl pictează WhatsApp Web într-un Chrome simplu,
+// deschis pe profilul sesiunii conectorului. După ce omul închide fereastra, componenta pornește biblioteca obișnuit,
+// fără fereastră, pe sesiunea deja asociată (proba din 29 nov.: conectat în 4 secunde).
+const LIMITA_FEREASTRA_MS = 10 * 60 * 1000;
+const PAS_MS = 2000;
+const LIMITA_CONECTARE_MS = 2 * 60 * 1000; // o sesiune neasociată se vede în cel mult atât
+const LIMITA_AUTENTIFICAT_MS = 5 * 60 * 1000; // o sesiune recunoscută, care încă încarcă pagina, are mai mult
+const NEPRINSA = 'asocierea nu s-a prins: WhatsApp nu recunoaște sesiunea (fereastra s-a închis înainte de scanare sau înainte să apară lista conversațiilor). Componenta e oprită; o reiei cu `whatsapp.js asociaza`';
+
+// Chrome-ul simplu, fără shell, cu lista de argumente. Se împlinește cu true când procesul iese (omul a închis
+// fereastra), cu false când trece limita (procesul se închide atunci, iar verificarea sesiunii merge mai departe).
+function deschideChrome(executabil, args, limitaMs = LIMITA_FEREASTRA_MS) {
+  return new Promise((resolve, reject) => {
+    const p = spawn(executabil, args, { stdio: 'ignore' });
+    let gata = false;
+    const ceas = setTimeout(() => { if (gata) return; gata = true; try { p.kill(); } catch { /* deja ieșit */ } resolve(false); }, limitaMs);
+    p.on('error', (e) => { if (gata) return; gata = true; clearTimeout(ceas); reject(e); });
+    p.on('exit', () => { if (gata) return; gata = true; clearTimeout(ceas); resolve(true); });
+  });
+}
+
+// Jurnalul componentei spune, de la `dela` încoace, că pornirea bibliotecii a căzut? Pe o sesiune neasociată, 1.34.8
+// rămâne pe pagina de autentificare și depășește așteptarea de 30 s; componenta notează `eroare-pornire`, iar starea
+// clientului rămâne „porneste” (nu „neasociat”), deci jurnalul e semnul sigur.
+function pornireCazuta(textJurnal, dela) {
+  return String(textJurnal || '').split('\n').some((l) => {
+    try { const r = JSON.parse(l); return r.eveniment === 'eroare-pornire' && String(r.ts) >= dela; } catch { return false; }
+  });
+}
+
+// Ce spune componenta pornită după fereastră: „conectat”, „neasociat” (cere cod QR sau pornirea a căzut) ori null
+// (încă se conectează).
+function verdictPornire(stare, cazuta) {
+  if (stare === 'conectat') return 'conectat';
+  if (stare === 'neasociat' || stare === 'asteapta_qr' || cazuta) return 'neasociat';
+  return null;
+}
+
+// Drumul asocierii de mână, cu pașii dați din afară (testele îi simulează): `deschideChrome()`, `porneste()` (componenta,
+// fără fereastră; true dacă a pornit), `stare()` (a clientului), `cazuta()` (din jurnal), `opreste()`, `sincronizeaza()`
+// (așteptarea primei sincronizări), `asteapta(ms)`, `log(text)`.
+async function asociazaDeMana(d) {
+  d.log('Se deschide Chrome cu WhatsApp Web. Pe telefon: WhatsApp → Dispozitive asociate → Asociază un dispozitiv, apoi scanezi codul din fereastră. Aștepți să apară lista conversațiilor și închizi fereastra (aștept cel mult 10 minute).');
+  const inchisa = await d.deschideChrome();
+  d.log(inchisa ? 'Fereastra e închisă. Pornesc componenta, fără fereastră…' : 'Au trecut 10 minute: am închis fereastra. Verific sesiunea…');
+  await d.asteapta(PAS_MS); // Chrome eliberează profilul
+  if (!(await d.porneste())) throw new Error(`componenta nu a pornit; jurnalul: ${d.jurnal || 'componenta.log'}`);
+  let verdict = null;
+  let pasi = LIMITA_CONECTARE_MS / PAS_MS;
+  for (let i = 0; i < pasi && !verdict; i++) {
+    await d.asteapta(PAS_MS);
+    const s = String((await d.stare()) || '');
+    if (/^(autentificat|se_incarca)/.test(s)) pasi = LIMITA_AUTENTIFICAT_MS / PAS_MS;
+    verdict = verdictPornire(s, d.cazuta());
+  }
+  if (verdict !== 'conectat') { await d.opreste(); throw new Error(NEPRINSA); }
+  d.log('Asociat. Sincronizez conversațiile; telefonul să rămână pornit și conectat la internet…');
+  return d.sincronizeaza();
+}
+
+// Prima sincronizare pornește singură la conectare; aștept să se încheie (starea ei, în `stare.json`), cel mult o oră, cu
+// progresul la jumătate de minut, apoi opresc componenta. În 0.1.0 componenta se oprea în mijlocul ei (proba din
+// 12 nov.). Dacă se oprește totuși, se reia de unde a rămas la pornirea următoare.
+async function asteaptaSincronizarea(cai, pornitLa) {
+  let s = null;
+  for (let j = 0; j < 1800; j++) {
+    await asteapta(2000);
+    s = (locuri.citesteJson(path.join(cai.dir, 'stare.json'), {}) || {}).sincronizare;
+    if (s && s.sfarsit && s.inceput >= pornitLa && ['la_zi', 'cu_erori'].includes(s.stare)) break;
+    if (s && j % 15 === 14) console.log(`  ${s.la_zi} din ${s.total} conversații${s.erori ? `, ${s.erori} cu eroare` : ''}…`);
+  }
+  await opresteComponenta();
+  const sit = locuri.situatie(locuri.citesteJson(path.join(cai.dir, 'stare.json'), {}) || {});
+  console.log(`Gata: ${sit.text} De acum componenta pornește singură, fără fereastră, când o cere o sesiune.`);
 }
 
 // Din erori se arată doar tipul și cadrele stivei, nu mesajul: un mesaj de eroare din pagină poate cita un fragment
@@ -105,27 +184,36 @@ async function main() {
     // Arhiva rămâne: sincronizarea de după asociere aduce doar ce lipsește.
     if (!(locuri.citesteJson(path.join(cai.dir, 'stare.json'), {}) || {}).asociat) fs.rmSync(cai.sesiune, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
     const pornitLa = new Date().toISOString(); // o sincronizare de dinainte (din stare.json) nu se socotește
+    if (!process.env.FOUNDEROS_WHATSAPP_SIMULAT) {
+      const w = require('./client-wwebjs.js');
+      const executabil = w.chrome();
+      if (!executabil) throw new Error('nu găsesc Chrome pe acest calculator (sau pui calea în FOUNDEROS_WHATSAPP_CHROME)');
+      const profil = w.dirProfil(OM);
+      fs.mkdirSync(profil, { recursive: true });
+      let pornitaLa = null;
+      await asociazaDeMana({
+        jurnal: cai.jurnal,
+        deschideChrome: () => deschideChrome(executabil, w.argumenteAsociere(profil)),
+        porneste: async () => { pornitaLa = new Date().toISOString(); pornesteProces(); return asteaptaPornirea(); },
+        stare: async () => (await stareComponenta()).stare,
+        cazuta: () => { try { return pornireCazuta(fs.readFileSync(cai.jurnal, 'utf8'), pornitaLa); } catch { return false; } },
+        opreste: opresteComponenta,
+        sincronizeaza: () => asteaptaSincronizarea(cai, pornitLa),
+        asteapta,
+        log: (t) => console.log(t),
+      });
+      return;
+    }
+    // Modul simulat (testele, `pachet.js verifica`): drumul vechi, cu clientul simulat al componentei, fără Chrome.
     pornesteProces({ asociere: true });
     if (!(await asteaptaPornirea())) throw new Error(`componenta nu a pornit; jurnalul: ${cai.jurnal}`);
-    console.log('Se deschide Chrome cu WhatsApp Web. Pe telefon: WhatsApp → Dispozitive asociate → Asociază un dispozitiv, apoi scanezi codul din fereastra Chrome. Aștept până la 5 minute…');
+    console.log('Asociere simulată: aștept starea „conectat”, până la 5 minute…');
     for (let i = 0; i < 150; i++) {
       await asteapta(2000);
       const c = await stareComponenta();
       if (c.stare === 'conectat') {
-        console.log('Asociat. Sincronizez conversațiile; telefonul să rămână pornit și conectat la internet…');
-        // Prima sincronizare pornește singură la conectare; aștept să se încheie (starea ei, în `stare.json`), cel mult
-        // o oră, cu progresul la jumătate de minut. În 0.1.0 componenta se oprea în mijlocul ei (proba din 12 nov.).
-        // Dacă se oprește totuși, se reia de unde a rămas la pornirea următoare.
-        let s = null;
-        for (let j = 0; j < 1800; j++) {
-          await asteapta(2000);
-          s = (locuri.citesteJson(path.join(cai.dir, 'stare.json'), {}) || {}).sincronizare;
-          if (s && s.sfarsit && s.inceput >= pornitLa && ['la_zi', 'cu_erori'].includes(s.stare)) break;
-          if (s && j % 15 === 14) console.log(`  ${s.la_zi} din ${s.total} conversații${s.erori ? `, ${s.erori} cu eroare` : ''}…`);
-        }
-        await opresteComponenta();
-        const sit = locuri.situatie(locuri.citesteJson(path.join(cai.dir, 'stare.json'), {}) || {});
-        console.log(`Gata: ${sit.text} Fereastra se închide; de acum componenta pornește singură, fără fereastră, când o cere o sesiune.`);
+        console.log('Asociat. Sincronizez conversațiile…');
+        await asteaptaSincronizarea(cai, pornitLa);
         return;
       }
     }
@@ -169,5 +257,7 @@ async function main() {
 
   throw new Error(`comandă necunoscută: ${cmd} (stare, asociaza, opreste, sincronizeaza, deconecteaza)`);
 }
+
+module.exports = { asociazaDeMana, verdictPornire, pornireCazuta, deschideChrome, NEPRINSA };
 
 if (require.main === module) main().catch((e) => { console.error(`whatsapp: ${e.message}`); process.exit(1); });

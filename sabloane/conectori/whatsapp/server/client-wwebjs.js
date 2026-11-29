@@ -4,7 +4,10 @@
 // de instalare), iar Chrome e cel de pe calculator.
 // Regulile adaptorului:
 //  - sesiunea (profilul browserului) stă în spațiul privat al omului (LocalAuth, `dataPath`); nu se copiază nicăieri;
-//  - codul QR nu se scrie nicăieri: la asociere, fereastra Chrome se deschide vizibil și omul scanează din ea;
+//  - codul QR nu se scrie nicăieri și nu-l arată biblioteca: la asociere, `whatsapp.js asociaza` deschide un Chrome simplu
+//    pe profilul sesiunii (`dirProfil`), pagina WhatsApp Web pictează codul, omul îl scanează și închide fereastra; abia
+//    apoi componenta pornește biblioteca, fără fereastră, pe sesiunea deja asociată (pagina de autentificare a bibliotecii
+//    nu mai merge pe WhatsApp Web de după 27 nov.: 1.34.8 caută `WAWebSocketModel`, care acolo nu e încărcat);
 //  - citirea nu trimite confirmări de citire: mesajele se iau din memoria WhatsApp Web (`fetchMessages`), fără deschiderea
 //    conversației; trimiterea cere `sendSeen: false`; după conectare, prezența se pune „indisponibil”;
 //  - o operație cu efect se execută o singură dată: adaptorul nu reîncearcă nimic.
@@ -81,6 +84,15 @@ function biblioteca(env = process.env) {
 }
 
 const chrome = () => CHROME.find((c) => fs.existsSync(c)) || null;
+
+// Folderul profilului Chrome al contului, singurul loc unde se calculează: e convenția `LocalAuth` a bibliotecii
+// (`<dataPath>/session-<clientId>`, cu `dataPath` = `sesiune` și `clientId` = contul, ca în `creeaza`). Chrome-ul simplu
+// al asocierii de mână scrie sesiunea aici, iar biblioteca o găsește la pornirea următoare.
+const dirProfil = (om, env = process.env) => path.join(locuri.aleOmului(om, env).sesiune, `session-${om}`);
+// Argumentele Chrome-ului simplu al asocierii (fără bibliotecă): profilul conectorului și pagina WhatsApp Web, într-o
+// fereastră nouă. Profilul să aibă o cale scurtă: pe una de 145 de caractere WhatsApp Web dă „A database error occurred
+// on your browser” și nu încarcă codul QR (proba din 29 nov.; pe 53 și 65 de caractere merge).
+const argumenteAsociere = (profil) => [`--user-data-dir=${profil}`, '--no-first-run', '--no-default-browser-check', '--new-window', 'https://web.whatsapp.com'];
 // Un id WhatsApp ca text. Biblioteca dă de obicei `{ _serialized }`; unele versiuni ale WhatsApp Web dau cheia fără el
 // (`{ fromMe, remote, id }`), din care se compune aceeași formă: `<fromMe>_<remote>_<id>`.
 function sid(x) {
@@ -410,4 +422,4 @@ function creeaza({ om, vizibil = false, env = process.env } = {}) {
   };
 }
 
-module.exports = { creeaza, chrome, biblioteca, reparaMediaInPagina };
+module.exports = { creeaza, chrome, dirProfil, argumenteAsociere, biblioteca, reparaMediaInPagina };

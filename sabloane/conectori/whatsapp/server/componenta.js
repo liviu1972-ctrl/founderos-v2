@@ -3,6 +3,8 @@
 // (`packs/tools/whatsapp/componenta.js`). O pornește serverul MCP la prima cerere (modul „la cerere”) sau
 // `whatsapp.js asociaza`; se oprește singură după 15 minute fără cereri.
 //   node componenta.js [--om <cont>] [--simulat <fișier.json>] [--asociere]
+// `--asociere` deschide Chrome-ul bibliotecii vizibil; din 1.2.6 îl folosește doar asocierea simulată, fiindcă cea reală
+// se face într-un Chrome simplu (`whatsapp.js asociaza`), iar componenta pornește apoi fără fereastră.
 // Ce face:
 //  - ține clientul (whatsapp-web.js sau cel simulat) și ascultă pe un canal local, cu o cheie aleatoare scrisă doar în
 //    folderul contului (`conexiune.json`);

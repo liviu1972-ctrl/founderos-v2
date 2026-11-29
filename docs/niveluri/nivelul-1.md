@@ -102,7 +102,7 @@ Slack (opțional), după ce omul a deschis locul personal în aplicația Claude:
    node C:\founderos\personal\conectori\whatsapp\server\whatsapp.js asociaza
    ```
 
-   Se deschide o fereastră Chrome cu un cod QR. Omul îl scanează cu telefonul, din WhatsApp, la „Dispozitive asociate”, „Asociază un dispozitiv”. PowerShell scrie „Asociat”, apoi mersul sincronizării (câteva minute, cu telefonul pornit) și „Gata”. Dacă aplicația Claude era deschisă, o închizi și o deschizi din nou.
+   Se deschide o fereastră Chrome cu un cod QR. Omul îl scanează cu telefonul, din WhatsApp, la „Dispozitive asociate”, „Asociază un dispozitiv”, așteaptă să apară în fereastră lista conversațiilor și închide fereastra. PowerShell scrie „Asociat”, apoi mersul sincronizării (câteva minute, cu telefonul pornit) și „Gata”. Dacă aplicația Claude era deschisă, o închizi și o deschizi din nou.
    - Dacă îl legi mai târziu, după pasul 9: rulezi aceleași două comenzi, apoi deschizi o sesiune nouă. Limita e ca WhatsApp să fie legat înainte ca omul să răspundă „da” la „Pornesc?”, adică înainte de citirea emailurilor.
 
 9. **Faci ce scrie la „Ce faci acum”.** Prima dată: în aplicația Claude, fila Code, faci un „environment” nou cu folderul `C:\founderos\personal` (chiar el, nu `C:\founderos`), în modul „Auto”, și scrii propoziția de pe ecran: „<Personaj>, hai să facem onboardingul”. Asistentul vorbește când îl chemi pe nume; la un simplu „bună” răspunde aplicația și îți spune cum îl chemi.
@@ -183,7 +183,7 @@ Ai la îndemână: contul Claude, contul GitHub care are acces la repo-ul progra
     node C:\founderos\personal\conectori\whatsapp\server\whatsapp.js asociaza
     ```
 
-    Se deschide o fereastră Chrome cu un cod QR. Îl scanezi cu telefonul, din WhatsApp, la „Dispozitive asociate”, „Asociază un dispozitiv”. PowerShell scrie „Asociat”, apoi mersul sincronizării (câteva minute, cu telefonul pornit) și „Gata”. La sfârșit închizi aplicația Claude, o deschizi din nou și îi scrii asistentului să încerce să citească un grup.
+    Se deschide o fereastră Chrome cu un cod QR. Îl scanezi cu telefonul, din WhatsApp, la „Dispozitive asociate”, „Asociază un dispozitiv”, aștepți să apară în fereastră lista conversațiilor și închizi fereastra. PowerShell scrie „Asociat”, apoi mersul sincronizării (câteva minute, cu telefonul pornit) și „Gata”. La sfârșit închizi aplicația Claude, o deschizi din nou și îi scrii asistentului să încerce să citească un grup.
 
 12. **A doua zi dimineață** deschizi aplicația Claude: ceasul merge doar cât e deschisă. După prima rulare a procesului ales, ultimul rând din listă primește `[x]` și nivelul e complet: toate rândurile fără „dacă vrei” sunt bifate.
 
