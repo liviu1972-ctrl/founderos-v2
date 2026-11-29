@@ -117,7 +117,10 @@ function poveste() {
   fa('proiect.modifica', { id: 'implementare-crm', conditiiFinalizare: 'CRM-ul e folosit de vânzări trei săptămâni la rând' });
   // 1.4: strategia și etapa, din aplicație
   fa('strategie.creeaza', { titlu: 'Clienți care revin', id: 'clienti-fideli', descriere: 'Comenzi repetate de la aceiași clienți.' });
-  fa('strategie.modifica', { id: 'digitalizare', versiune: 1, descriere: 'Mai puțină hârtie, mai puține drumuri, totul în CRM.' });
+  // 1.15: și elementele strategiei din metodologia 1.3, §7
+  fa('strategie.modifica', { id: 'digitalizare', versiune: 1, descriere: 'Mai puțină hârtie, mai puține drumuri, totul în CRM.', responsabil: 'om:liviu',
+    directia: 'Vânzările lucrează doar în CRM; nu mai ținem evidențe în tabele.', deCe: 'Ofertarea durează 12 ore pe săptămână, mai ales din copiat date.',
+    obiectiv: 'Munca repetitivă a vânzărilor se face cu agenții', masura: 'ore pe săptămână la ofertare', tinta: 'sub 5', orizont: '2027-06-30', revizuire: 'trimestrial', stare: 'activa' });
   fa('etapa.adauga', { proiect: 'implementare-crm', titlu: 'Instruirea echipei', id: 'instruire' });
   fa('etapa.modifica', { id: 'implementare-crm/analiza', titlu: 'Analiza nevoilor' });
   // Taskuri: unul într-un livrabil, unul fără părinte
@@ -264,7 +267,7 @@ const Mare = (s) => s[0].toUpperCase() + s.slice(1);
 
 test('tipurile din founderos.d.ts și forma din verifica.js numesc aceleași tipuri, chei și valori', () => {
   assert.deepStrictEqual(uniune('VersiuneContract'), [forma.VERSIUNE]);
-  assert.strictEqual(c.VERSIUNE, '1.14');
+  assert.strictEqual(c.VERSIUNE, '1.15');
   // 1.13: memoria organizației (la cerere) și rândurile de dimineață; felurile rândurilor sunt ale verificării
   assert.deepStrictEqual(Object.keys(interfata('MemorieOrganizatie')), Object.keys(forma.MEMORIE_ORGANIZATIE));
   assert.deepStrictEqual(Object.keys(interfata('Dimineata')), Object.keys(forma.DIMINEATA));
@@ -728,6 +731,12 @@ test('fiecare operație din listă merge pe drumul bun și răspunde cu elemente
   // 1.4: strategia și etapa
   assert.deepStrictEqual([r('strategie.creeaza').element.cheie, r('strategie.creeaza').element.versiune, r('strategie.creeaza').element.campuri.descriere], ['strategie:clienti-fideli', 1, 'Comenzi repetate de la aceiași clienți.']);
   assert.deepStrictEqual([r('strategie.modifica').element.versiune, r('strategie.modifica').element.campuri.descriere], [2, 'Mai puțină hârtie, mai puține drumuri, totul în CRM.']);
+  // 1.15: elementele strategiei, pe element și în câmpuri; direcția și „De ce” stau în corp, ca secțiuni
+  const st = r('strategie.modifica').element;
+  assert.deepStrictEqual([st.stare, st.responsabil], ['activa', 'om:liviu']);
+  assert.deepStrictEqual([st.campuri.directia, st.campuri.deCe, st.campuri.tinta, st.campuri.orizont, st.campuri.revizuire],
+    ['Vânzările lucrează doar în CRM; nu mai ținem evidențe în tabele.', 'Ofertarea durează 12 ore pe săptămână, mai ales din copiat date.', 'sub 5', '2027-06-30', 'trimestrial']);
+  assert.deepStrictEqual([r('strategie.creeaza').element.stare, r('strategie.creeaza').element.campuri.directia, r('strategie.creeaza').element.campuri.obiectiv], ['activa', '', null]);
   assert.deepStrictEqual([r('etapa.adauga').element.cheie, r('etapa.adauga').element.titlu, atinse('etapa.adauga')], ['etapa:implementare-crm/instruire', 'Instruirea echipei', ['proiect:implementare-crm']]);
   assert.deepStrictEqual([r('etapa.modifica').element.cheie, r('etapa.modifica').element.titlu, atinse('etapa.modifica')], ['etapa:implementare-crm/analiza', 'Analiza nevoilor', ['proiect:implementare-crm']]);
   // ce întoarce o operație e ce arată apoi instantaneul
@@ -1086,7 +1095,7 @@ test('comanda contract.js: instantaneu, operatii, operatie, versiune; JSON la ie
     const r = spawnSync(process.execPath, [path.join(RADACINA, 'contract.js'), ...argumente, '--loc', loc], { encoding: 'utf8', env: { ...process.env, FOUNDEROS_OM: 'Liviu', CLAUDECODE: '' } });
     return { cod: r.status, text: r.stdout, json: (() => { try { return JSON.parse(r.stdout); } catch { return null; } })() };
   };
-  assert.deepStrictEqual(ruleaza('versiune'), { cod: 0, text: '{\n  "contract": "1.14"\n}\n', json: { contract: '1.14' } });
+  assert.deepStrictEqual(ruleaza('versiune'), { cod: 0, text: '{\n  "contract": "1.15"\n}\n', json: { contract: '1.15' } });
   const lista = ruleaza('operatii');
   assert.deepStrictEqual([lista.cod, lista.json.map((o) => o.nume)], [0, Object.keys(forma.OPERATII)]);
   assert.deepStrictEqual(lista.json.find((o) => o.nume === 'task.bifeaza'), { nume: 'task.bifeaza', descriere: forma.OPERATII['task.bifeaza'].descriere, cere: ['id', 'versiune', 'pas'], poate: ['gata'] });
@@ -1118,7 +1127,7 @@ test('comanda contract.js: instantaneu, operatii, operatie, versiune; JSON la ie
   const s = ruleaza('instantaneu');
   assert.strictEqual(s.cod, 0);
   assert.deepStrictEqual(forma.verificaInstantaneu(s.json), []);
-  assert.deepStrictEqual([s.json.contract, s.json.om, s.json.vederi.taskurileMele], ['1.14', { id: 'liviu', nume: 'Liviu', primaPagina: 'cerere', vedereProces: 'lista', agentPersonal: null, aplicatie: 'founderos' }, [creat.json.element.cheie]]);
+  assert.deepStrictEqual([s.json.contract, s.json.om, s.json.vederi.taskurileMele], ['1.15', { id: 'liviu', nume: 'Liviu', primaPagina: 'cerere', vedereProces: 'lista', agentPersonal: null, aplicatie: 'founderos' }, [creat.json.element.cheie]]);
   // --inchise și --tot
   const T = creat.json.element;
   assert.strictEqual(ruleaza('operatie', 'task.incheie', JSON.stringify({ id: T.id, versiune: 3, rezultat: 'reusita' })).cod, 0);
@@ -1128,7 +1137,7 @@ test('comanda contract.js: instantaneu, operatii, operatie, versiune; JSON la ie
   // ajutorul, în română; o comandă necunoscută iese cu 1
   const ajutor = ruleaza('ajutor');
   assert.strictEqual(ajutor.cod, 0);
-  assert.match(ajutor.text, /Contractul founderOS pentru interfețe \(versiunea 1\.14\)/);
+  assert.match(ajutor.text, /Contractul founderOS pentru interfețe \(versiunea 1\.15\)/);
   for (const cuvant of ['instantaneu', 'operatii', 'operatie <nume>', 'versiune', '--inchise <zile>', '--tot']) assert.ok(ajutor.text.includes(cuvant), cuvant);
   assert.strictEqual(ruleaza('altceva').cod, 1);
 });
@@ -1218,7 +1227,8 @@ test('1.2: rulările agenților, fișierele cazului, textul fișei rolului, locu
   assert.strictEqual(forma.compatibil('1.12'), true, '1.12 (memoria agentului): o interfață 1.12 merge pe 1.13');
   assert.strictEqual(forma.compatibil('1.13'), true, '1.13 (memoria organizației): o interfață 1.13 merge pe 1.14');
   assert.strictEqual(forma.compatibil('1.14'), true, '1.14 (propunerile lăsate) e a programului');
-  assert.strictEqual(forma.compatibil('1.15'), false, 'o interfață mai nouă decât programul se oprește');
+  assert.strictEqual(forma.compatibil('1.15'), true, '1.15 (strategia cu elementele ei) e a programului');
+  assert.strictEqual(forma.compatibil('1.16'), false, 'o interfață mai nouă decât programul se oprește');
   assert.strictEqual(forma.compatibil('2.0'), false);
 });
 

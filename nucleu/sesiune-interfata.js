@@ -129,8 +129,20 @@ function apasarileLunii(loc, luna) {
 
 const TIP = { task: 'taskul', caz: 'cazul', proces: 'procesul', activitate: 'activitatea', proiect: 'proiectul', livrabil: 'livrabilul', observatie: 'observația', rol: 'rolul' };
 
-// Textul cu care pornește sesiunea: cine o cheamă, pe ce element și ce spune omul.
-function textSesiune({ om, element, text }) {
+// Elementul din instantaneu, ca elementul treburii (`treaba.js`): de la el, programul urcă la proiect și strategie sau
+// la proces. O activitate e `<proces>/<activitate>`; un livrabil, `<proiect>/<livrabil>`.
+function ancoraElementului(e) {
+  if (!e) return null;
+  const id = String(e.id || '');
+  return ({
+    task: { task: id }, caz: { caz: id }, proces: { proces: id }, activitate: { proces: id.split('/')[0] },
+    proiect: { proiect: id }, livrabil: { livrabil: id }, etapa: { proiect: id.split('/')[0] }, strategie: { strategie: id },
+  })[e.tip] || null;
+}
+
+// Textul cu care pornește sesiunea: cine o cheamă, pe ce element și ce spune omul; apoi contextul treburii și standardul,
+// date de program (29 nov.), ca sesiunea să nu depindă de ce își amintește agentul să deschidă.
+function textSesiune({ om, element, text, context = '' }) {
   const e = element;
   return [
     `Te cheamă ${om.nume} (om:${om.id}) din interfața founderOS, pe ${TIP[e.tip] || e.tip} „${e.titlu}” (${e.cheie}${e.cale ? `, fișierul ${e.cale}` : ''}).`,
@@ -141,6 +153,7 @@ function textSesiune({ om, element, text }) {
     '>>>',
     '',
     `Lucrezi ca într-o sesiune cu ${om.nume}, după regulile locului (AGENTS.md), inclusiv nota sesiunii. El nu-ți poate răspunde în timpul lucrului: fă ce se poate fără întrebări. Ce cere acordul lui (o unealtă refuzată aici) nu ocolești: spune-i ce ai vrut să faci, iar el continuă sesiunea în chat, unde aplicația îi cere acordul. La sfârșit spune-i, în câteva rânduri, ce ai făcut și ce are de hotărât el.`,
+    ...(context ? ['', 'Ce e deasupra elementului, dat de program (contextul și standardul sunt deja aici; nu le mai cauți):', '', context] : []),
   ].join('\n');
 }
 
@@ -302,7 +315,9 @@ function creeazaSesiuni({ loc, om, exe = null, timeoutMs = 10 * 60 * 1000, acum 
     lucrari.set(id, l);
     if (lucrari.size > 20) lucrari.delete(lucrari.keys().next().value);
     curenta = id;
-    apel({ exe, args: argumenteSesiune({ rol: r, model }), cwd: loc, env: mediuCurat({ FOUNDEROS_OM: om.id }), text: textSesiune({ om, element: e, text }), timeoutMs })
+    let context = '';
+    try { const a = ancoraElementului(e); context = a ? require('./treaba').text(loc, a) : ''; } catch { context = ''; }
+    apel({ exe, args: argumenteSesiune({ rol: r, model }), cwd: loc, env: mediuCurat({ FOUNDEROS_OM: om.id }), text: textSesiune({ om, element: e, text, context }), timeoutMs })
       .then((j) => {
         Object.assign(l, { stare: 'gata', text: String(j.result).trim(), cost: Number.isFinite(j.total_cost_usd) ? j.total_cost_usd : null, sesiune: j.session_id || null,
           ...desparteRefuzurile(loc, j.permission_denials), modele: Object.keys(j.modelUsage || {}) });
@@ -518,7 +533,7 @@ function creeazaBagheta({ loc, om, exe = null, dir = DIR_BAGHETA, timeoutMs = 60
 }
 
 module.exports = {
-  modele, scrieApasare, apasari, apasarileLunii, textSesiune, argumenteSesiune, rolulElementului, creeazaSesiuni, textPropunere, argumentePropunere, costulPasului, areAgent, reguliIntreaba, potriveste, desparteRefuzurile,
+  modele, scrieApasare, apasari, apasarileLunii, textSesiune, ancoraElementului, argumenteSesiune, rolulElementului, creeazaSesiuni, textPropunere, argumentePropunere, costulPasului, areAgent, reguliIntreaba, potriveste, desparteRefuzurile,
   CERERI, mesajBagheta, argumenteBagheta, pasiDin, valideazaBagheta, creeazaBagheta, MODEL_BAGHETA,
   discutie, argumenteDiscutie, textDiscutie, conectoriAsteptati, conectoriNelegati, salveazaDiscutia, CAI_CONVERSATIE, SEMN_SALVARE,
 };

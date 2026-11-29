@@ -1,9 +1,9 @@
-// Contractul founderOS pentru interfețe, versiunea 1.14: forma datelor dintre program și orice interfață, vizuală sau nu.
+// Contractul founderOS pentru interfețe, versiunea 1.15: forma datelor dintre program și orice interfață, vizuală sau nu.
 // E sursa de adevăr. Regulile și operațiile, pe limba omului: README.md. Exemple complete: exemple.json.
 // Cheile sunt fără diacritice; textele de afișat vin gata scrise, în limba organizației (`loc.limba`).
 // Aceeași formă, ca date pe care programul le rulează fără compilator: verifica.js. Testul le ține la fel.
 
-export type VersiuneContract = '1.14';
+export type VersiuneContract = '1.15';
 /** ^[a-z0-9][a-z0-9-]{0,63}$: numele fișierului sau al folderului; stabil, nu depinde de titlu. */
 export type Id = string;
 /** ISO 8601, UTC: '2026-11-12T09:30:00Z'. */
@@ -231,8 +231,18 @@ export interface FisierCaz {
   text: string | null;
 }
 
+/** 1.15: elementele strategiei din metodologia 1.3, §7; starea și responsabilul stau pe element, ca la proiect. */
+export type StareStrategie = 'activa' | 'pauza' | 'incheiata';
+export type Revizuire = 'lunar' | 'trimestrial' | 'semestrial' | 'anual';
 export interface CampuriStrategie {
-  descriere: string;
+  descriere: string;                              // textul corpului din afara „Direcția” și „De ce”
+  directia: string;                               // 1.15: ce alege organizația să facă și ce nu face; gol, nescrisă
+  deCe: string;                                   // 1.15: presupunerile și analizele; gol, nescris
+  obiectiv: string | null;                        // 1.15: ce se urmărește
+  masura: string | null;                          // 1.15: indicatorul
+  tinta: string | null;                           // 1.15: valoarea de atins
+  orizont: string | null;                         // 1.15: data, AAAA-LL-ZZ
+  revizuire: Revizuire | null;                    // 1.15: cât de des se reia
 }
 
 export type StareProiect = 'propus' | 'activ' | 'incheiat' | 'oprit';
@@ -647,7 +657,7 @@ export type Proces = ElementDe<'proces', StareProces, CampuriProces>;
 export type Subproces = ElementDe<'subproces', null, CampuriSubproces>;
 export type Activitate = ElementDe<'activitate', null, CampuriActivitate>;
 export type Caz = ElementDe<'caz', StareCaz, CampuriCaz>;
-export type Strategie = ElementDe<'strategie', null, CampuriStrategie>;
+export type Strategie = ElementDe<'strategie', StareStrategie, CampuriStrategie>;
 export type Proiect = ElementDe<'proiect', StareProiect, CampuriProiect>;
 export type Etapa = ElementDe<'etapa', null, CampuriEtapa>;
 export type Livrabil = ElementDe<'livrabil', StareLivrabil, CampuriLivrabil>;
@@ -1346,17 +1356,36 @@ export interface AnulareOperatie {
   id: string;
 }
 
-/** 1.4: strategia (`crestere/strategii/<id>.md`); corpul e descrierea. */
+/** 1.4: strategia (`crestere/strategii/<id>.md`); corpul e descrierea. 1.15: și elementele din metodologia 1.3, §7;
+ *  un text gol scoate câmpul. */
 export interface CreareStrategie {
   titlu: string;
   id?: Id;
   descriere?: string;
+  responsabil?: string;                           // 1.15: om:<id> | rol:<id>
+  obiectiv?: string;                              // 1.15
+  masura?: string;                                // 1.15
+  tinta?: string;                                 // 1.15
+  orizont?: string;                               // 1.15: AAAA-LL-ZZ
+  revizuire?: Revizuire | '';                     // 1.15
+  stare?: StareStrategie;                         // 1.15
+  directia?: string;                              // 1.15
+  deCe?: string;                                  // 1.15
 }
 export interface ModificareStrategie {
   id: Id;
   versiune: number;
   titlu?: string;
   descriere?: string;
+  responsabil?: string;                           // 1.15: aceleași ca la creare
+  obiectiv?: string;
+  masura?: string;
+  tinta?: string;
+  orizont?: string;
+  revizuire?: Revizuire | '';
+  stare?: StareStrategie;
+  directia?: string;
+  deCe?: string;
 }
 /** 1.4: etapa, în `etape:` al proiectului; `versiune` e a proiectului, iar proiectul apare în `atinse`. */
 export interface AdaugareEtapa {

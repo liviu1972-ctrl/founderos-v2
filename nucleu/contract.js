@@ -37,7 +37,7 @@ const ZILE_INCHISE = 30;
 // Procesul somnului locului (al programului, `grup: founderos`): rulările lui nu sunt ale niciunui agent.
 const SOMN = require('./consolidare').ID;
 // Numele din contract ale câmpurilor care pe disc se scriu altfel.
-const PE_DISC = { conditiiFinalizare: 'conditii_finalizare', criteriiAcceptare: 'criterii_acceptare' };
+const PE_DISC = { conditiiFinalizare: 'conditii_finalizare', criteriiAcceptare: 'criterii_acceptare', deCe: 'de_ce' };
 
 const k = (tip, id) => `${tip}:${id}`;
 const eHarta = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -259,7 +259,13 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
   }
 
   // --- Sistemul de Creștere ---
-  for (const s of doarModel ? [] : model.strategii(loc)) pune('strategie', s.id, s.titlu, org, { versiune: s.versiune, cale: s.cale, campuri: { descriere: s.descriere } });
+  // 1.15: starea și responsabilul strategiei, ca la proiect; elementele ei din metodologia 1.3, §7, în câmpuri
+  for (const s of doarModel ? [] : model.strategii(loc)) {
+    pune('strategie', s.id, s.titlu, org, {
+      stare: s.stare, responsabil: actorSau(s.responsabil), versiune: s.versiune, cale: s.cale,
+      campuri: { descriere: s.descriere, directia: s.directia, deCe: s.deCe, obiectiv: s.obiectiv, masura: s.masura, tinta: s.tinta, orizont: s.orizont, revizuire: s.revizuire },
+    });
+  }
   for (const p of doarModel ? [] : model.proiecte(loc)) {
     const dv = divizia(p.divizie);
     const pk = pune('proiect', p.id, p.titlu, daca('strategie', p.strategie) || org, {
@@ -723,8 +729,9 @@ const FACE = {
   // 1.3: nu cere versiune; rândul se doar marchează, iar un rând văzut deja rămâne cum e
   'inlocuire.vazuta': (loc, i, A) => { inlocuiri.marcheaza(loc, i.cheie, i.id, A); return { element: i.cheie }; },
   // 1.4: strategia și etapa (Sistemul de Creștere întreg, din aplicație)
-  'strategie.creeaza': (loc, i, A) => existaDeja(() => k('strategie', proiecte.cereId(i.id, i.titlu)), () => ({ element: k('strategie', proiecte.creeazaStrategie(loc, i, A).id) })),
-  'strategie.modifica': (loc, { id, ...i }, A) => ({ element: k('strategie', proiecte.schimbaStrategie(loc, id, i, A).id) }),
+  // 1.15: și elementele strategiei din metodologia 1.3, §7
+  'strategie.creeaza': (loc, i, A) => existaDeja(() => k('strategie', proiecte.cereId(i.id, i.titlu)), () => ({ element: k('strategie', proiecte.creeazaStrategie(loc, peDisc(i), A).id) })),
+  'strategie.modifica': (loc, { id, ...i }, A) => ({ element: k('strategie', proiecte.schimbaStrategie(loc, id, peDisc(i), A).id) }),
   'etapa.adauga': (loc, { proiect, ...i }, A) => { const r = proiecte.adaugaEtapa(loc, proiect, i, A); return { element: k('etapa', `${r.proiect}/${r.etapa}`) }; },
   'etapa.modifica': (loc, { id, ...i }, A) => {
     const [proiect, etapa] = livrabilul(id);

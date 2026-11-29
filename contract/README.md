@@ -1,4 +1,4 @@
-# Contractul founderOS pentru interfețe (versiunea 1.14)
+# Contractul founderOS pentru interfețe (versiunea 1.15)
 
 Forma datelor dintre program și orice interfață, vizuală sau nu (specificația, §13). O interfață e o variantă de afișare și de interacțiune peste acest contract: citește un instantaneu al locului și scrie doar prin lista de operații. Datele stau în fișierele locului, nu în interfață.
 
@@ -58,7 +58,7 @@ Element { tip, cheie, id, titlu, parinte, stare, responsabil, divizie, versiune,
 | `subproces` | procesul | | | condiția, în cuvinte, și activitatea după care poate urma; din 1.3, `apoi`, activitatea de la care continuă ștafeta după el (o întoarcere) |
 | `activitate` | subprocesul ei, altfel procesul | | rolul | rolul, felul de lucru (`manual`, `asistat`, `autonom`), intrarea, rezultatul, pașii, procedura |
 | `caz` | procesul | `deschis`, `inchis`, `anulat` | | declanșatorul, cine și când l-a deschis, când s-a închis, rezultatul, subprocesele aplicate, taskurile, contextul; din 1.2, fișierele din folderul cazului (`cale`, `nume`, `marime`, și `text` la cele text de cel mult 64 KB) |
-| `strategie` | organizația | | | descrierea; din 1.4 are versiune, fiindcă se scrie prin contract |
+| `strategie` | organizația | din 1.15: `activa`, `pauza`, `incheiata` | din 1.15, responsabilul | descrierea; din 1.4 are versiune, fiindcă se scrie prin contract; din 1.15, direcția, „De ce”, obiectivul, măsura, ținta, orizontul și revizuirea |
 | `proiect` | strategia, altfel organizația | `propus`, `activ`, `incheiat`, `oprit` | responsabilul | obiectivul, începutul, condițiile de finalizare, când s-a închis, decizia |
 | `etapa` | proiectul | | | |
 | `livrabil` | etapa lui, altfel proiectul | `de_facut`, `in_lucru`, `de_acceptat`, `acceptat`, `anulat` | responsabilul | termenul, criteriile de acceptare, pașii, textul |
@@ -130,8 +130,8 @@ Lista e fixă. Intrarea e un obiect JSON; `null` la un câmp opțional înseamn�
 | `observatie.analizeaza` | O observație nouă devine analizată | `id`, `versiune` | |
 | `observatie.inchide` | Închide o observație cu ce a ieșit din ea | `id`, `versiune`, `urmare` | `legatura`; din 1.4, `lamurire` (textul lămuririi, păstrat în observație sub „## Lămurirea” și dat înapoi în `campuri.lamurire`) |
 | `inlocuire.vazuta` | 1.3: omul înlocuit a văzut rândul; doar el îl marchează, fără versiune; răspunsul e elementul rândului | `cheie`, `id` | |
-| `strategie.creeaza` | 1.4: creează o strategie | `titlu` | `id`, `descriere` |
-| `strategie.modifica` | 1.4: schimbă titlul sau descrierea unei strategii | `id`, `versiune` | `titlu`, `descriere` |
+| `strategie.creeaza` | 1.4: creează o strategie | `titlu` | `id`, `descriere`; din 1.15, `responsabil`, `obiectiv`, `masura`, `tinta`, `orizont`, `revizuire`, `stare`, `directia`, `deCe` |
+| `strategie.modifica` | 1.4: schimbă titlul sau descrierea unei strategii; din 1.15, și elementele ei (un text gol scoate câmpul) | `id`, `versiune` | `titlu`, `descriere`; din 1.15, aceleași ca la creare |
 | `etapa.adauga` | 1.4: adaugă o etapă la sfârșitul etapelor proiectului; proiectul apare în `atinse` | `proiect`, `titlu` | `id`, `versiune` (a proiectului) |
 | `etapa.modifica` | 1.4: schimbă titlul unei etape sau locul ei (`ordine`, de la 1); `id` e `<proiect>/<etapă>`, `versiune` e a proiectului | `id`, `versiune` | `titlu`, `ordine` |
 | `operatie.executa`, `operatie.anuleaza` | 1.11: mai jos, la „Operațiile pregătite” | | |
@@ -269,6 +269,11 @@ Trei alegeri ale omului, aceleași în toate interfețele de pe calculator (inte
 
 - **În instantaneu,** fiecare propunere are și `lasat`: null sau `{ alegere: facut | nu-e-cazul, la }`.
 - **Ce scrie:** `propus.lasa` (`cheie`, cea din `creare`; `alegere`: `facut` sau `nu-e-cazul`; fără ea, sau cu null, alegerea se anulează și propunerea revine). Se scrie pe taskul rulării care poartă propunerile, ca eveniment `propus` în istoricul lui (cu `propus`, cheia, și `alegere`); ultimul eveniment pe o cheie hotărăște. Răspunsul e taskul rulării, iar procesul, cu rezultatul lui la zi, vine în `atinse`. O cheie care nu e în ultimul rezultat al unui proces: `inexistent`, câmpul `cheie`; o propunere păstrată deja: `validare`. Aceeași alegere, reluată, nu schimbă nimic. Rularea următoare a agentului citește alegerile din istoricul taskurilor (rândurile „A lăsat propunerea …”).
+
+**1.15 (29 nov., hotărârea lui Liviu), doar adăugiri.** Strategia primește elementele din metodologia 1.3, §7. În locul personal, interfața o numește „aria vieții”; în fișiere și în contract rămâne `strategie`.
+
+- **În instantaneu,** elementul `strategie` are `stare` (`activa`, `pauza`, `incheiata`; implicit `activa`) și `responsabil`, ca proiectul; în `campuri`, `directia` și `deCe` (texte, goale când lipsesc), `obiectiv`, `masura`, `tinta`, `orizont` (AAAA-LL-ZZ) și `revizuire` (`lunar`, `trimestrial`, `semestrial`, `anual`), null când lipsesc.
+- **Ce scrie:** `strategie.creeaza` și `strategie.modifica` primesc aceleași câmpuri; un text gol scoate câmpul. Direcția și „De ce” stau în corpul fișierului, ca secțiuni; descrierea e restul corpului.
 
 ## Ce nu fixează contractul
 

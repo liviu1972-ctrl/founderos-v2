@@ -1,5 +1,9 @@
 # Istoricul interfeței de bază
 
+## 2.17.1, 29 nov. 2026
+
+Stările strategiei, cu numele lor pentru om („activă”, „în pauză”, „încheiată”), în `logica.js`: contractul 1.15 îi dă strategiei stare și elementele din metodologia 1.3, §7. Pagina nu le arată și nu le scrie încă (macheta, întâi). Cere tot contractul 1.14.
+
 ## 2.17.0, 26 nov. 2026
 
 Puțin la început, restul la clic (hotărârea lui Liviu, 26 nov., după macheta din sesiune). Pe placa asistentului, propunerile de schimbare sunt un rând cu „de ales”, iar fiecare rutină e un rând (când a rulat, rezultatul pe un rând, câte taskuri propuse sunt alese); la clic, cadența, rezultatul întreg și taskurile deja alese. Taskurile propuse încă nealese rămân deschise. Pe „Propuneri de schimbare”, cele alese în ultimele 30 de zile sunt un rând cu număr. În „Activitatea mea” a Paginii omului, rândul personal spune de unde vine: „personal · email de la Ana”, „personal · WhatsApp, 12 C Părinți”, „personal · de la Janice”. Titlurile observațiilor scrise ca nume de fișier se arată cu începutul textului. Cere tot contractul 1.14.

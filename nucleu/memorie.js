@@ -283,7 +283,7 @@ function laPornire(personal) {
 // încarcă: un rând spune cum se deschid. Un singur text, ca responsabilul discuției să nu depindă de câte fișiere își
 // amintește modelul să deschidă. Rolul se dă cu id-ul, folderul sau personajul; un rol personal se caută și în locul
 // personal al omului. În locul personal, ce a încărcat pornirea din „pe de rost” al asistentului nu se repetă.
-function sertare(loc, cine, { proces = null, proiect = null, personal = null } = {}) {
+function sertare(loc, cine, { proces = null, proiect = null, task = null, livrabil = null, personal = null } = {}) {
   const { citesteRoluri } = require('./harta');
   const la = (s) => fara(s).replace(/[^a-z0-9]+/g, ' ').trim();
   const gaseste = (l) => {
@@ -329,11 +329,15 @@ function sertare(loc, cine, { proces = null, proiect = null, personal = null } =
   adauga('Biblioteca', `${cale.biblioteca(rol.dir)}/cuprins.md`, citeste(`${cale.biblioteca(rol.dir)}/cuprins.md`).replace(/^# .*\r?\n+/, ''));
   const semne = citeste(`${cale.biblioteca(rol.dir)}/semne.md`);
   if (require('./semne').citeste(baza, rol.dir).semne.length || /^\s*-\s+\S/m.test(semne.replace(/_Niciun semn încă\._/g, ''))) pune('Semnele', `${cale.biblioteca(rol.dir)}/semne.md`);
-  // al doilea sertar: standardul procesului sau al proiectului la care se lucrează
-  const alDoilea = proces ? 'Standardul procesului' : proiect ? 'Standardul proiectului' : null;
-  if (proces) pune(alDoilea, cale.standardProces(proces), loc);
-  else if (proiect) pune(alDoilea, cale.standardProiect(proiect), loc);
-  const cap = [`# ${rol.nume}${rol.functie ? `, ${rol.functie}` : ''}: fișa, caietul${alDoilea ? ` și ${alDoilea.toLowerCase()}` : ''}`];
+  // al doilea sertar (29 nov.): contextul treburii și standardul, de la elementul dat în sus (taskul urcă la livrabil,
+  // proiect și strategie, sau la caz și proces), din `treaba.js`
+  const tr = (task || livrabil || proces || proiect) ? require('./treaba').contextul(loc, { task, livrabil, proces, proiect }) : null;
+  if (tr && !proces && tr.ancora.proces && !tr.ancora.proiect) proces = tr.ancora.proces;
+  if (tr && !proiect && tr.ancora.proiect) proiect = tr.ancora.proiect;
+  const alDoilea = tr && tr.standard ? tr.standard.titlu : proces ? 'Standardul procesului' : proiect ? 'Standardul proiectului' : null;
+  if (tr && tr.context) bucati.push({ titlu: 'Contextul treburii', fisier: unix(tr.ancora.proiect ? cale.proiect(tr.ancora.proiect) : cale.proces(tr.ancora.proces)), text: tr.context });
+  if (tr && tr.standard) bucati.push({ titlu: tr.standard.titlu, fisier: unix(tr.standard.fisier), text: tr.standard.text });
+  const cap = [`# ${rol.nume}${rol.functie ? `, ${rol.functie}` : ''}: fișa, caietul${tr && tr.context ? ', contextul treburii' : ''}${alDoilea ? ` și ${alDoilea.toLowerCase()}` : ''}`];
   // un rol fără agent e doar al omului: fișa lui spune titularul și de ce se ocupă, iar treaba e a titularului
   if (rol.faraAgent) cap.push(`Rolul e fără agent: treaba e a ${(rol.titulari || []).length > 1 ? 'titularilor' : 'titularului'}${(rol.titulari || []).length ? ` (${rol.titulari.map((t) => `\`${t}\``).join(', ')})` : ''}. Nu lucrezi cu priceperea lui; îi spui omului a cui e treaba.`);
   // Ce are rolul de făcut înainte de altă treabă stă primul, aici, unde își deschide sertarele: harta încărcată

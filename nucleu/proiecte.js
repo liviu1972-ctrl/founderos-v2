@@ -276,16 +276,40 @@ function schimbaLivrabil(loc, proiectId, id, input = {}, A) {
 // `crestere/strategii/<id>.md`: `id`, `titlu`, `versiune`; corpul e descrierea (§7). Până la 1.4 o scria omul de mână;
 // un fișier fără versiune e la versiunea 1 și o primește la prima schimbare.
 
-const ORDINE_STRATEGIE = ['id', 'versiune', 'titlu', 'creat_de', 'creat_la', 'modificat_de', 'modificat_la'];
+const ORDINE_STRATEGIE = ['id', 'versiune', 'titlu', 'responsabil', 'obiectiv', 'masura', 'tinta', 'orizont', 'revizuire', 'stare',
+  'creat_de', 'creat_la', 'modificat_de', 'modificat_la'];
+// Elementele strategiei din metodologia 1.3, §7 (29 nov.): în antet, obiectivul cu măsura, ținta și orizontul, revizuirea
+// și starea; în corp, descrierea liberă, „## Direcția” și „## De ce”. Toate opționale, în afară de titlu.
+const CAMPURI_STRATEGIE = ['titlu', 'descriere', 'responsabil', 'obiectiv', 'masura', 'tinta', 'orizont', 'revizuire', 'stare', 'directia', 'de_ce'];
+
+const corpStrategie = ({ descriere, directia, deCe }) => [String(descriere || '').trim(), directia ? `## Direcția\n\n${directia}` : '', deCe ? `## De ce\n\n${deCe}` : '']
+  .filter(Boolean).join('\n\n');
+
+// Câmpurile de antet date (gol = scos), validate; `d` e antetul de completat.
+function campuriStrategie(d, input) {
+  if ('responsabil' in input) d.responsabil = gol(input.responsabil) ? null : cereActor(input.responsabil, 'responsabil');
+  for (const k of ['obiectiv', 'masura', 'tinta']) if (k in input) d[k] = textSau(input[k]);
+  if ('orizont' in input) d.orizont = gol(input.orizont) ? null : cereData(input.orizont, 'orizont');
+  if ('revizuire' in input) {
+    if (!gol(input.revizuire) && !model.REVIZUIRI.includes(input.revizuire)) throw eroare('validare', `„revizuire” e una dintre: ${model.REVIZUIRI.join(', ')}; nu „${input.revizuire}”.`);
+    d.revizuire = textSau(input.revizuire);
+  }
+  if ('stare' in input) d.stare = gol(input.stare) ? null : cereStare(input.stare, model.STARI_STRATEGIE);
+  for (const k of Object.keys(d)) if (d[k] === null && ['responsabil', 'obiectiv', 'masura', 'tinta', 'orizont', 'revizuire', 'stare'].includes(k)) delete d[k];
+  return d;
+}
 
 function creeazaStrategie(loc, input = {}, A) {
   const a = actor(A);
-  faraStraine(input, ['titlu', 'descriere'], true);
+  faraStraine(input, CAMPURI_STRATEGIE, true);
   const titlu = cereTitlu(input.titlu, 'Strategia');
   const id = cereId(input.id, titlu);
+  const d = campuriStrategie({ id, versiune: 1, titlu }, input);
+  Object.assign(d, { creat_de: a.de, creat_la: moment() });
+  const corp = corpStrategie({ descriere: input.descriere, directia: textSau(input.directia), deCe: textSau(input.de_ce) });
   return subLacat(lacatul(loc), () => {
     if (fs.existsSync(path.join(loc, cale.strategie(id)))) throw eroare('conflict', `Există deja strategia „${id}”.`);
-    antet.scrie(loc, cale.strategie(id), { id, versiune: 1, titlu, creat_de: a.de, creat_la: moment() }, String(input.descriere || '').trim(), { ordine: ORDINE_STRATEGIE });
+    antet.scrie(loc, cale.strategie(id), d, corp, { ordine: ORDINE_STRATEGIE });
     return strategia(loc, id);
   });
 }
@@ -294,14 +318,20 @@ function schimbaStrategie(loc, id, input = {}, A) {
   const a = actor(A);
   const { versiune, ...rest } = input;
   input = rest;
-  faraStraine(input, ['titlu', 'descriere'], false);
+  faraStraine(input, CAMPURI_STRATEGIE, false);
   return subLacat(lacatul(loc), () => {
     const vechi = strategia(loc, id);
     const { date, corp } = antet.citeste(loc, cale.strategie(vechi.id));
     const v = cereVersiunea({ versiune }, date, `strategie:${vechi.id}`);
-    const d = { ...date, id: vechi.id };
+    const d = campuriStrategie({ ...date, id: vechi.id }, input);
     if ('titlu' in input) d.titlu = cereTitlu(input.titlu, 'Strategia');
-    const corpNou = 'descriere' in input ? String(input.descriere == null ? '' : input.descriere).trim() : corp;
+    // corpul se recompune doar când se schimbă una din părțile lui; altfel rămâne cum l-a scris omul
+    const parti = ['descriere', 'directia', 'de_ce'].some((k) => k in input);
+    const corpNou = parti ? corpStrategie({
+      descriere: 'descriere' in input ? input.descriere : vechi.descriere,
+      directia: 'directia' in input ? textSau(input.directia) : vechi.directia,
+      deCe: 'de_ce' in input ? textSau(input.de_ce) : vechi.deCe,
+    }) : corp;
     const scris = (x, c) => antet.compune(x, c, { ordine: ORDINE_STRATEGIE });
     if (scris(d, corpNou) === scris({ ...date, id: vechi.id }, corp)) return vechi;
     Object.assign(d, { versiune: v + 1, modificat_de: a.de, modificat_la: moment() });

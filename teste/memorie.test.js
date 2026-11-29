@@ -241,8 +241,9 @@ test('sertare cu --proces: standardul procesului și activitățile de care răs
     'operational/procese/livrare/proces.md': '---\nid: livrare\ntitlu: "Livrare"\nstare: activ\ndeclansator:\n  fel: om\nactivitati: []\n---\n',
   });
   const r = sertare(d, 'Quark', { proces: 'ofertare' });
-  assert.match(r.text, /^# Quark, Vânzări: fișa, caietul și standardul procesului\n\nActivitățile tale din procesul „ofertare”, cu felul de lucru; procedura fiecăreia e în fișierul ei, de deschis când treaba o cere:\n- Calculul prețului \(asistat\): `operational\/procese\/ofertare\/activitati\/calcul-pret\.md`\n- Redactarea ofertei \(autonom\): `operational\/procese\/ofertare\/activitati\/redactare\.md`\n\nO temă a caietului o deschizi din cuprins[^\n]*\n\n## Fișa: /);
-  assert.match(r.text, /\n## Notele zilei: `roluri\/vanzari\/caiet\.md`\n\n- Prețul se spune fără TVA\.\n\n## Standardul procesului: `operational\/procese\/ofertare\/standard\.md`\n\nOferta e valabilă 30 de zile\.\n$/);
+  assert.match(r.text, /^# Quark, Vânzări: fișa, caietul, contextul treburii și standardul procesului\n\nActivitățile tale din procesul „ofertare”, cu felul de lucru; procedura fiecăreia e în fișierul ei, de deschis când treaba o cere:\n- Calculul prețului \(asistat\): `operational\/procese\/ofertare\/activitati\/calcul-pret\.md`\n- Redactarea ofertei \(autonom\): `operational\/procese\/ofertare\/activitati\/redactare\.md`\n\nO temă a caietului o deschizi din cuprins[^\n]*\n\n## Fișa: /);
+  // contextul treburii (29 nov.): procesul, cu rezultatul lui; macroprocesul nu există în loc, deci nu se numește
+  assert.match(r.text, /\n## Notele zilei: `roluri\/vanzari\/caiet\.md`\n\n- Prețul se spune fără TVA\.\n\n## Contextul treburii: `operational\/procese\/ofertare\/proces\.md`\n\nProcesul „Ofertare” \(`ofertare`\):\n- Rezultatul: oferta trimisă clientului\n\n## Standardul procesului: `operational\/procese\/ofertare\/standard\.md`\n\nOferta e valabilă 30 de zile\.\n$/);
   assert.doesNotMatch(r.text, /Trimiterea ofertei|Pe larg, doar în fișierul activității/, 'activitățile altui rol nu apar, iar procedurile nu se încarcă întregi');
   assert.match(sertare(d, 'logistica', { proces: 'ofertare' }).text, /- Trimiterea ofertei \(manual\): `operational\/procese\/ofertare\/activitati\/trimitere\.md`/);
   const fara = sertare(d, 'vanzari', { proces: 'livrare' }).text;
@@ -250,8 +251,8 @@ test('sertare cu --proces: standardul procesului și activitățile de care răs
   assert.match(sertare(d, 'vanzari', { proces: 'nu-exista' }).text, /Procesul „nu-exista” nu e definit în `operational\/procese\/`\./);
   // comanda: --proces sau --proiect, nu amândouă
   const rol = (...a) => execFileSync('node', [path.join(RADACINA, 'rol.js'), ...a, '--loc', d], { stdio: 'pipe' }).toString();
-  assert.match(rol('vanzari', '--proces', 'ofertare'), /^# Quark, Vânzări: fișa, caietul și standardul procesului\n\nActivitățile tale din procesul „ofertare”/);
-  assert.throws(() => rol('vanzari', '--proces', 'ofertare', '--proiect', 'crm'), /un proces sau de un proiect, nu de amândouă/);
+  assert.match(rol('vanzari', '--proces', 'ofertare'), /^# Quark, Vânzări: fișa, caietul, contextul treburii și standardul procesului\n\nActivitățile tale din procesul „ofertare”/);
+  assert.throws(() => rol('vanzari', '--proces', 'ofertare', '--proiect', 'crm'), /O treabă se dă cu un singur element: taskul, livrabilul, procesul sau proiectul/);
 });
 
 test('preferinte: câte un rând pe preferința valabilă a omului, plafonat; cele retrase nu intră', () => {

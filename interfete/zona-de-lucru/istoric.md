@@ -1,5 +1,9 @@
 # Istoricul Zonei de lucru
 
+## 1.9.1, 29 nov. 2026
+
+Piesele comune aduse din aplicația founderOS 2.17.1 (`node interfata.js comune`): în `logica.js`, numele stărilor strategiei. Zona nu arată strategii; nimic nu se schimbă în ea. Cere tot contractul 1.10.
+
 ## 1.9.0, 26 nov. 2026
 
 Piesele comune aduse din aplicația founderOS 2.16.0 (`node interfata.js comune`): versiunea programului, discret jos în meniu („founderOS 2.0.276”), cu detaliul la un clic; la telefon, la capătul panoului „Setările tale”.

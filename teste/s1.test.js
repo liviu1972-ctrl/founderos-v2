@@ -232,7 +232,8 @@ test('regulile de lucru: cel mult o pagină, cu treaba pe structura metodologiei
   for (const bucata of [
     'un caz al unui proces, un livrabil al unui proiect sau un task', 'rolul activității sau al livrabilului', 'fără procese și proiecte definite, lucrezi cu taskuri simple',
     '`task.js`, `caz.js`, `proiect.js`, `jurnal.js`', 'îl schimbi doar la cererea omului de față', '`jurnal.js adauga`', '`memorie/sesiuni/<data>-<subiect>.md`',
-    '`rol.js <id> --proces <proces>`', '`--proiect <proiect>`',
+    // 29 nov.: sertarele se deschid pe elementul treburii; programul urcă singur la proiect, strategie sau proces
+    '`rol.js <id> --task <id>`', '`--livrabil`', '`--proces`', '`--proiect`',
     'Commitul și sincronizarea le face programul, singur', // 13: sesiunea propunea un commit (proba 11)
     'Rolul nu se schimbă în mijlocul discuției', 'Lucrurile mici le faci tu', 'Rolurile personale ale omului se cheamă pe nume',
     // regula zilei (docs/memoria-agentilor.md §5, §6 „Ziua”; P5a): cele patru momente, pe loc, fără întrebare

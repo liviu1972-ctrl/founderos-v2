@@ -10,7 +10,22 @@
 // bătaia se oprește aici, cu ce are omul de făcut. Fără câmp, bătaia trece. Modul primit (sau „lipsa”) se notează la
 // fiecare bătaie, în `.git/founderos-batai.ndjson`. Modelul nu-și mai judecă singur modul: pe 23 nov., în „Auto”,
 // rularea de la 08:11 s-a oprit fiindcă modelul n-a văzut în context că e în „Auto”.
+//
+// Al doilea rost, pe același mesaj (29 nov., contextul treburii, §9): un mesaj al omului care numește un task
+// (`t-AAAALLZZ-xxxxxxxx`) primește, adăugat de program, contextul treburii lui și standardul (`nucleu/treaba.js`).
+// La proba din 29 nov., sesiunea n-a cerut sertarele cu `rol.js --task`: a citit singură șase fișiere. Rezultatul a fost
+// bun, dar a depins de cât a căutat modelul. Fără task în mesaj, hook-ul nu citește nimic. La eroare, mesajul trece.
 const MOD_CEAS = 'auto';
+const TASK = /\bt-\d{8}-[a-z0-9]{8}\b/g;
+
+// Contextul taskurilor numite în mesaj (cel mult două), gata de adăugat; '' când nu e niciunul sau n-au nimic deasupra.
+function contextDinMesaj(loc, prompt) {
+  const ids = [...new Set(String(prompt || '').match(TASK) || [])].slice(0, 2);
+  if (!ids.length) return '';
+  const treaba = require('../../nucleu/treaba');
+  const parti = ids.map((id) => { try { const t = treaba.text(loc, { task: id }); return t ? `Taskul ${id}:\n\n${t}` : ''; } catch { return ''; } }).filter(Boolean);
+  return parti.length ? `founderOS, contextul treburii (dat de program; nu-l mai cauți în fișiere):\n\n${parti.join('\n\n')}` : '';
+}
 
 const MARCAJ = 'Ești ceasul founderOS.';
 // Marcajul de dinaintea rescrierii pe metodologie (11 nov. 2026). O programare rămasă cu textul vechi ar chema o
@@ -36,7 +51,12 @@ function main() {
   let intrare;
   try { intrare = JSON.parse(require('fs').readFileSync(0, 'utf8')); } catch { iesi(null); }
   if (intrare && esteCeasulVechi(intrare.prompt || '')) iesi({ decision: 'block', reason: 'Programarea ceasului are textul de dinaintea rescrierii pe metodologie. Înlocuiește-l în aplicație, la „Scheduled”, cu cel dat de `node ceas.js ceas --programare` din folderul programului. (Frâna a oprit bătaia fără model; 0 tokeni.)' });
-  if (!intrare || !esteCeasul(intrare.prompt || '')) iesi(null);
+  if (!intrare) iesi(null);
+  if (!esteCeasul(intrare.prompt || '')) {
+    let context = '';
+    try { context = contextDinMesaj(require('path').resolve(process.env.CLAUDE_PROJECT_DIR || intrare.cwd || process.cwd()), intrare.prompt); } catch { context = ''; }
+    iesi(context ? { hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: context } } : null);
+  }
   try {
     const path = require('path');
     const R = require('../../nucleu/ceas');
@@ -58,4 +78,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { MARCAJ, MARCAJ_VECHI, esteCeasul, esteCeasulVechi };
+module.exports = { MARCAJ, MARCAJ_VECHI, esteCeasul, esteCeasulVechi, contextDinMesaj };

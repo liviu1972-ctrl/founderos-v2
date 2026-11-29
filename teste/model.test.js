@@ -97,7 +97,26 @@ test('macroprocese, divizii, strategii: forma și ordinea', () => {
   assert.deepStrictEqual(m.macroprocese(loc).map((x) => x.id), ['flux-de-valoare', 'oameni', 'administrativ-legal']);
   assert.deepStrictEqual(m.macroprocese(loc)[0], { id: 'flux-de-valoare', titlu: 'Fluxul de Valoare', cod: 'MP01', responsabil: null, scop: 'Ce aduce bani.', cale: 'operational/macroprocese/flux-de-valoare.md' });
   assert.deepStrictEqual(m.divizii(loc), [{ id: 'retail', titlu: 'Retail', responsabil: 'om:madalina', cale: 'divizii/retail.md' }]);
-  assert.deepStrictEqual(m.strategii(loc), [{ id: 'digitalizare', titlu: 'Digitalizare și automatizare', responsabil: null, descriere: 'Mai puțină hârtie.', versiune: 1, cale: 'crestere/strategii/digitalizare.md' }]);
+  // un fișier vechi, doar cu titlul și descrierea: elementele din metodologie lipsesc, starea e „activa”
+  assert.deepStrictEqual(m.strategii(loc), [{
+    id: 'digitalizare', titlu: 'Digitalizare și automatizare', responsabil: null, obiectiv: null, masura: null, tinta: null, orizont: null, revizuire: null,
+    stare: 'activa', deCe: '', directia: '', descriere: 'Mai puțină hârtie.', versiune: 1, cale: 'crestere/strategii/digitalizare.md',
+  }]);
+});
+
+test('strategia cu elementele din metodologia 1.3, §7: antetul, „De ce” și „Direcția” din corp; verificarea lor', () => {
+  const loc = yobi();
+  scrie(loc, { 'crestere/strategii/clienti.md': '---\nid: clienti\ntitlu: "Clienți care revin"\nobiectiv: "Comenzi repetate"\nmasura: "clienți cu a doua comandă"\ntinta: "40%"\norizont: 2027-06-30\nrevizuire: trimestrial\nstare: pauza\n---\n\nPe scurt.\n\n## De ce\nPresupunerea: clienții uită de noi.\n\n## Direcția\nScriem după fiecare livrare; nu facem reduceri.\n' });
+  const s = m.strategii(loc).find((x) => x.id === 'clienti');
+  assert.deepStrictEqual([s.obiectiv, s.masura, s.tinta, s.orizont, s.revizuire, s.stare], ['Comenzi repetate', 'clienți cu a doua comandă', '40%', '2027-06-30', 'trimestrial', 'pauza']);
+  assert.deepStrictEqual([s.deCe, s.directia, s.descriere], ['Presupunerea: clienții uită de noi.', 'Scriem după fiecare livrare; nu facem reduceri.', 'Pe scurt.']);
+  assert.deepStrictEqual(m.verifica(loc).filter((x) => x.includes('clienti')), []);
+  scrie(loc, { 'crestere/strategii/clienti.md': '---\nid: clienti\ntitlu: "Clienți"\nrevizuire: saptamanal\nstare: gata\norizont: "iunie"\n---\n' });
+  assert.deepStrictEqual(m.verifica(loc).filter((x) => x.includes('clienti')), [
+    'crestere/strategii/clienti.md: stare „gata”: activa, pauza, incheiata',
+    'crestere/strategii/clienti.md: revizuire „saptamanal”: lunar, trimestrial, semestrial, anual',
+    'crestere/strategii/clienti.md: orizontul „iunie” nu e o dată (AAAA-LL-ZZ)',
+  ]);
 });
 
 test('procese: forma din plan, cu declanșatorul, gazda și subprocesele', () => {

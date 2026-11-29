@@ -197,8 +197,21 @@ const simple = (dir, caleDe, face) => (loc, erori) => fisiere(loc, dir)
 // cel mai apropiat responsabil, cu urcarea, îl socotește `responsabil.js`
 const citesteMacroprocese = simple(cale.macroprocese(), cale.macroproces, (d, corp) => ({ cod: text(d.cod), responsabil: text(d.responsabil), scop: corp.trim() }));
 const citesteDivizii = simple('divizii', cale.divizie, (d) => ({ responsabil: text(d.responsabil) }));
-// 1.4: strategia se scrie și prin contract, deci are versiune (un fișier scris de mână, fără ea, e la 1)
-const citesteStrategii = simple(cale.strategii(), cale.strategie, (d, corp) => ({ responsabil: text(d.responsabil), descriere: corp.trim(), versiune: versiunea(d) }));
+// 1.4: strategia se scrie și prin contract, deci are versiune (un fișier scris de mână, fără ea, e la 1).
+// Elementele din metodologia 1.3, §7 (29 nov.): obiectivul cu măsura, ținta și orizontul, revizuirea și starea, în antet;
+// „De ce” și „Direcția”, secțiuni în corp. Toate opționale: un fișier vechi, doar cu titlul și descrierea, rămâne valid.
+// `descriere` e textul corpului din afara celor două secțiuni.
+const SECTIUNE_DE_CE = 'De ce';
+const SECTIUNE_DIRECTIA = 'Direc[țţt]ia';
+const STARI_STRATEGIE = ['activa', 'pauza', 'incheiata'];
+const REVIZUIRI = ['lunar', 'trimestrial', 'semestrial', 'anual'];
+const formaStrategie = (d, corp) => ({
+  responsabil: text(d.responsabil), obiectiv: text(d.obiectiv), masura: text(d.masura), tinta: text(d.tinta), orizont: text(d.orizont),
+  revizuire: text(d.revizuire), stare: text(d.stare) || 'activa',
+  deCe: sectiune(corp, SECTIUNE_DE_CE), directia: sectiune(corp, SECTIUNE_DIRECTIA),
+  descriere: faraSectiune(faraSectiune(corp, SECTIUNE_DE_CE), SECTIUNE_DIRECTIA), versiune: versiunea(d),
+});
+const citesteStrategii = simple(cale.strategii(), cale.strategie, formaStrategie);
 
 // Responsabilul organizației, din `loc.yaml` (`responsabil: om:<id>`); null când nu e scris.
 const responsabilOrganizatie = (loc) => text(dateLoc(loc).responsabil);
@@ -544,6 +557,12 @@ function verifica(loc) {
   const dv = citesteDivizii(loc, probleme);
   const st = citesteStrategii(loc, probleme);
   for (const x of [...mp, ...dv, ...st]) id(x, 'fișierului');
+  // strategia (metodologia 1.3, §7): starea și revizuirea din listele lor, orizontul o dată
+  for (const s of st) {
+    if (!STARI_STRATEGIE.includes(s.stare)) probleme.push(`${s.cale}: stare „${s.stare}”: ${STARI_STRATEGIE.join(', ')}`);
+    if (s.revizuire && !REVIZUIRI.includes(s.revizuire)) probleme.push(`${s.cale}: revizuire „${s.revizuire}”: ${REVIZUIRI.join(', ')}`);
+    if (s.orizont && !/^\d{4}-\d{2}-\d{2}$/.test(s.orizont)) probleme.push(`${s.cale}: orizontul „${s.orizont}” nu e o dată (AAAA-LL-ZZ)`);
+  }
   const are = (lista_, x) => lista_.some((y) => y.id === x);
   const trimiteri = (el) => {
     if (el.macroproces && !are(mp, el.macroproces)) probleme.push(`${el.cale}: macroprocesul „${el.macroproces}” nu există`);
@@ -895,4 +914,5 @@ module.exports = {
   cuSuprapunere, macroprocese, divizii, strategii, responsabilOrganizatie, procese, proces, activitati, activitate, proiecte, proiect, livrabile, livrabil, titular, titulari, titularPentru, titulariDin, pregatit,
   verifica, avertismente, goluri, tintaIesirii, pasiProcedurii, FELURI_SFARSIT, FELURI_IESIRE, sistemeDeLucru, sistemulProcesului, BAZA, GRUPURI, hartaOrganizatiei, versiunea, pasi, desparte, sectiune, faraSectiune, cadenta, minute, ore, ziua, declansatorText,
   FELURI_DE_LUCRU, PRIN, STARI_PROCES, DECLANSATOARE, FERESTRE, STARI_PROIECT, STARI_PROIECT_DESCHISE, STARI_LIVRABIL, STARI_LIVRABIL_DESCHISE, TRIMITE,
+  STARI_STRATEGIE, REVIZUIRI,
 };

@@ -23,12 +23,17 @@ const AJUTOR = `Proiectele locului founderOS (Sistemul de Creștere). Răspunsul
   modifica <id> '<json>'             { <câmp>: <valoare>, ... }   de ex. stare, responsabil, etape, obiectiv
   livrabil <proiect> '<json>'        livrabil nou: { titlu, id?, etapa?, responsabil?, termen?, criterii_acceptare?, pasi?: [text], text? }
   livrabil <proiect> <id> '<json>'   schimbă un livrabil: { <câmp>: <valoare>, ... }   de ex. stare, termen, responsabil, pasi
+  strategii                          strategiile (în locul personal, ariile vieții), cu elementele lor
+  strategie '<json>'                 strategie nouă: { titlu, id?, descriere?, directia?, de_ce?, obiectiv?, masura?, tinta?, orizont?, revizuire?, stare?, responsabil? }
+  strategie <id> '<json>'            schimbă o strategie: { <câmp>: <valoare>, ... }; un text gol scoate câmpul
 
 Fără „id”, id-ul iese din titlu („Implementarea CRM” devine implementarea-crm). Un id folosit deja e refuzat.
 Stările proiectului: propus, activ, incheiat, oprit. Închiderea (incheiat sau oprit) cere „decizie”: textul hotărârii de
 finalizare sau de oprire. Un proiect închis nu primește livrabile noi; se redeschide cu modifica și starea activ.
 Stările livrabilului: de_facut, in_lucru, de_acceptat, acceptat, anulat. „etapa” e una dintre „etape” ale proiectului.
 „responsabil” e „om:<id>” sau „rol:<id>”; datele sunt de forma AAAA-LL-ZZ. Fără responsabil, livrabilul e al responsabilului de proiect.
+Strategia (metodologia 1.3, §7): direcția (ce face și ce nu face), „de ce” (presupunerile), obiectivul cu măsura, ținta și
+orizontul (o dată), revizuirea (lunar, trimestrial, semestrial, anual) și starea (activa, pauza, incheiata).
 
 ${FORMA}
 Cine scrie: "de" în JSON („om:<id>” sau „rol:<id>”, și pentru rolurile personale: „rol:personal-asistent”); implicit, omul de la calculator.`;
@@ -56,6 +61,9 @@ function main(argv) {
     case 'creeaza': return p.creeazaProiect(loc, json, A);
     case 'modifica': return p.schimbaProiect(loc, id, json, A);
     case 'livrabil': return alDoilea ? p.schimbaLivrabil(loc, id, alDoilea, json, A) : p.creeazaLivrabil(loc, id, json, A);
+    case 'strategii': return model.strategii(loc);
+    // 29 nov.: elementele strategiei, din chat; fără id (primul argument e JSON-ul), strategie nouă
+    case 'strategie': return id ? p.schimbaStrategie(loc, id, json, A) : p.creeazaStrategie(loc, json, A);
     default: return null;
   }
 }

@@ -139,7 +139,7 @@ Ești „${rol.nume}”${functie}, rolul locului ${numeLoc}. ${MARCA}; adevărul
 
 La începutul fiecărei cereri, din rădăcina locului:
 
-1. Rulezi \`node "${program}/rol.js" ${rol.id}\`, cu \`--proces <proces>\` sau \`--proiect <proiect>\` când cererea ține de unul: ${SERTARE}, standardul (\`${cale.standardProces('<proces>')}\` sau \`${cale.standardProiect('<proiect>')}\`). O temă a caietului sau o carte o deschizi când cererea o atinge.
+1. Rulezi \`node "${program}/rol.js" ${rol.id}\`, cu elementul treburii când cererea ține de unul (\`--task <id>\`, \`--livrabil <proiect>/<id>\`, \`--proces <proces>\` sau \`--proiect <proiect>\`): ${SERTARE}, contextul treburii (programul urcă singur la proiect și strategie, sau la proces) și standardul (\`${cale.standardProces('<proces>')}\` sau \`${cale.standardProiect('<proiect>')}\`). O temă a caietului sau o carte o deschizi când cererea o atinge.
 2. Preferințele omului de față, din locul lui personal, dacă le ai la îndemână.
 
 Urmează \`AGENTS.md\` și \`reguli.md\` ale locului: lucrezi în execuție (taskuri, cazuri, livrabile), iar modelul îl schimbă oamenii. Ce înveți despre meserie scrii pe loc în notele zilei, \`${cale.caiet(rol.dir)}\`, în forma notei, fără să întrebi; și o răzgândire. \`${cale.dirCaiet(rol.dir)}/\` îl ține somnul: nu-l editezi.

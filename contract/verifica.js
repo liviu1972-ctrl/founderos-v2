@@ -39,9 +39,10 @@
 // 1.14 (24 nov., hotărârea lui Liviu): la o propunere de task din ultimul rezultat al unui proces automat, `lasat`
 // (null sau `{ alegere: facut | nu-e-cazul, la }`); operația `propus.lasa`, care o lasă fără task sau, fără alegere, o
 // readuce. Se scrie pe taskul rulării, ca eveniment „propus” în istoric.
-// Adăugirile de nivel 2 din lista §13 vin în contractul următor (1.15; până pe 21 nov. se numea 1.11, până pe 24 nov. 1.12,
-// apoi 1.13, apoi 1.14, până la propunerile lăsate).
-const VERSIUNE = '1.14';
+// 1.15 (29 nov., hotărârea lui Liviu): strategia cu elementele din metodologia 1.3, §7. Elementul are `stare` (activa,
+// pauza, incheiata) și `responsabil`, ca proiectul; în câmpuri, `directia`, `deCe`, `obiectiv`, `masura`, `tinta`,
+// `orizont`, `revizuire`. `strategie.creeaza` și `strategie.modifica` le primesc pe toate.
+const VERSIUNE = '1.15';
 const APLICATII_OM = ['founderos', 'zona-de-lucru'];
 // O interfață făcută pentru 1.x merge pe orice 1.y cu y ≥ x: o zecimală e o adăugire (README, „Schimbarea
 // contractului”). Altă cifră mare, sau o zecimală mai mare decât a programului, o oprește.
@@ -70,6 +71,8 @@ const URMARI = ['ajustare', 'task', 'proiect', 'strategie', 'nimic'];
 const STARI = {
   proces: ['activ', 'pauza', 'proba'],
   caz: ['deschis', 'inchis', 'anulat'],
+  // 1.15: strategia (metodologia 1.3, §7)
+  strategie: ['activa', 'pauza', 'incheiata'],
   proiect: ['propus', 'activ', 'incheiat', 'oprit'],
   livrabil: ['de_facut', 'in_lucru', 'de_acceptat', 'acceptat', 'anulat'],
   task: [...STARI_TASK_DESCHISE, 'incheiata', 'anulata'],
@@ -324,7 +327,8 @@ const CAMPURI = {
   // 1.5: sfârșitul la care a ajuns, cazul în care a fost trimis și cel din care vine (id-uri)
   // 1.6: `continuaIn`, procesul din alt sistem de lucru în care continuă cazul închis (sau null)
   caz: { proces: 's', declansator: DECLANSATOARE, deschisDe: 's', deschisLa: 's', inchisLa: 's?', rezultat: 's?', subprocese: '[s]', taskuri: '[k]', context: 's', fisiere: { l: 'fisier' }, sfarsit: 's?', trimisIn: 's?', dinCaz: 's?', continuaIn: { o: 'continuare', nul: true } },
-  strategie: { descriere: 's' },
+  // 1.15: elementele din metodologia 1.3, §7; `orizont` e o dată AAAA-LL-ZZ, `revizuire` una din REVIZUIRI
+  strategie: { descriere: 's', directia: 's', deCe: 's', obiectiv: 's?', masura: 's?', tinta: 's?', orizont: 's?', revizuire: 's?' },
   proiect: { obiectiv: 's', inceput: 's?', conditiiFinalizare: 's?', inchisLa: 's?', decizie: 's?', inlocuiri: { l: 'inlocuire' } },
   etapa: {},
   livrabil: { termen: 's?', criteriiAcceptare: 's?', pasi: '[s]', text: 's', inlocuiri: { l: 'inlocuire' } },
@@ -389,6 +393,8 @@ const TASK_SCHIMBAT = {
   criteriu: 's', cerinte: '[s]', cerere: 'o', blocataDe: 's', ordine: 'n', recurenta: 'o',
 };
 const PROIECT_SCRIS = { strategie: 's', divizie: 's', stare: STARI.proiect, inceput: 's', conditiiFinalizare: 's', etape: '[s]', obiectiv: 's', decizie: 's' };
+const REVIZUIRI = ['lunar', 'trimestrial', 'semestrial', 'anual'];
+const STRATEGIE_SCRISA = { descriere: 's', responsabil: 's', obiectiv: 's', masura: 's', tinta: 's', orizont: 's', revizuire: 's', stare: STARI.strategie, directia: 's', deCe: 's' };
 const LIVRABIL_SCRIS = { etapa: 's', responsabil: 's', termen: 's', stare: STARI.livrabil, criteriiAcceptare: 's', pasi: '[s]', text: 's' };
 
 const OPERATII = {
@@ -413,8 +419,9 @@ const OPERATII = {
   // 1.3
   'inlocuire.vazuta': { descriere: 'Omul înlocuit la o unire a văzut rândul: nu mai apare la „Te așteaptă” și la pornirea sesiunii lui.', tip: ['task', 'proiect', 'livrabil', 'observatie'], cere: { cheie: 'k', id: 's' }, poate: {} },
   // 1.4: Sistemul de Creștere întreg, din aplicație (§13): strategia și etapa
-  'strategie.creeaza': { descriere: 'Creează o strategie în Sistemul de Creștere.', tip: 'strategie', cere: { titlu: 's' }, poate: { id: 's', descriere: 's' } },
-  'strategie.modifica': { descriere: 'Schimbă titlul sau descrierea unei strategii.', tip: 'strategie', cere: { id: 's', versiune: 'n' }, poate: { titlu: 's', descriere: 's' } },
+  // 1.15: și elementele strategiei; un text gol scoate câmpul
+  'strategie.creeaza': { descriere: 'Creează o strategie în Sistemul de Creștere.', tip: 'strategie', cere: { titlu: 's' }, poate: { id: 's', ...STRATEGIE_SCRISA } },
+  'strategie.modifica': { descriere: 'Schimbă titlul sau elementele unei strategii.', tip: 'strategie', cere: { id: 's', versiune: 'n' }, poate: { titlu: 's', ...STRATEGIE_SCRISA } },
   'etapa.adauga': { descriere: 'Adaugă o etapă la sfârșitul etapelor unui proiect; „versiune” e a proiectului.', tip: 'etapa', cere: { proiect: 's', titlu: 's' }, poate: { id: 's', versiune: 'n' } },
   'etapa.modifica': { descriere: 'Schimbă titlul unei etape sau locul ei în ordine (1 = prima); „versiune” e a proiectului.', tip: 'etapa', cere: { id: 's', versiune: 'n' }, poate: { titlu: 's', ordine: 'n' } },
   // 1.11: operațiile pregătite ale omului, doar în locul lui personal și doar de omul de la calculator

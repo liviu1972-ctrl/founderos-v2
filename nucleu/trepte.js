@@ -37,6 +37,9 @@ const MARGINI = Object.freeze({
   // (3.000); „ale tale” (ce e al omului de la calculator, pus de pornire înaintea stării) are rândul ei, scurt. Un fir al
   // unei discuții fără mișcare de 14 zile iese din stare și rămâne în nota discuției.
   pagina: 4500,
+  // Contextul treburii (29 nov., hotărârea lui Liviu): ce dă programul agentului despre procesul sau proiectul la care
+  // lucrează, cu strategia lui, pe lângă standard: cel mult o jumătate de pagină. Standardul are marginea unei pagini.
+  contextTreburii: 2200,
   stare: 3000,
   aleTale: 1200,
   zileFir: 14,
