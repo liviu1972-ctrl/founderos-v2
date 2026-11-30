@@ -4,6 +4,7 @@ Repo-ul de dezvoltare al founderOS v2. Instalarea se face prin clonă în `C:\fo
 
 - Temelia e metodologia FounderOS, [docs/FounderOS_structura framework v1.3.md](<docs/FounderOS_structura framework v1.3.md>); contractul e [docs/specificatie.md](docs/specificatie.md). Autoritatea: ce spune Liviu în sesiune, metodologia, apoi specificația (§0).
 - Numele canonice se iau din metodologie, întocmai, și în numele tehnice (§3): task, caz, proces, activitate, proiect, livrabil, organizație. Fără coduri de nivel și fără numele retrase (lista e în §3). Un nume canonic se schimbă doar când se schimbă metodologia.
+- La începutul sesiunii rulezi `node jurnal.js founderos --instalare C:\founderos` și îi spui lui Liviu observațiile noi despre founderOS, ca să hotărâți pe fiecare (§7, §19, 96). E singura excepție de la „aici nu se lucrează pe date reale”: se citesc doar aceste observații și nu se scrie nimic în instalare; le închide Liviu, din loc.
 - Progresul se ține doar în [docs/progres.md](docs/progres.md); un rând se bifează când a trecut pe viu.
 - Ideile care schimbă specificația merg într-un rând în [docs/propuneri.md](docs/propuneri.md) și i se spun lui Liviu; nu se construiesc fără acordul lui.
 - founderOS v1 (`C:\Claude projects\founderOS`) e doar sursă de piese: se citește, nu se scrie, regulile și deciziile lui nu se aplică aici.

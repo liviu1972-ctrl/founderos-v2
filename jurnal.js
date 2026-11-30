@@ -27,6 +27,8 @@ const AJUTOR = `Jurnalul Operațional al locului founderOS. Răspunsul e JSON.
   inchide <id> '<json>'              { urmare: ajustare|task|proiect|strategie|nimic, legatura?, lamurire? }
                                      sau, la o observație cu alegeri, { alegere: "<textul>" | <numărul ei> }, într-un pas
   cine <id>                          cine se ocupă de observație și cine o vede, de deasupra
+  founderos --instalare <cale>       observațiile deschise despre programul founderOS („despre”: „founderos”) din toate
+                                     locurile instalării (personal și organizatii\\*), pentru dezvoltare; doar citire
 
   sedinta incepe [<zona>] ['<json>'] începe ședința Jurnalului: { au_fost?: [<om>] }; arată ce e de discutat în zonă
   sedinta de-discutat [<zona>]       observațiile de discutat din zonă și de sub ea
@@ -40,6 +42,7 @@ Aici se scrie ce s-a văzut în execuție și ar cere o schimbare: o problemă, 
 Procesele, activitățile și proiectele le schimbă oamenii; observația e felul în care un rol le spune ce a văzut.
 „despre” e „proces:<id>”, „activitate:<proces>/<id>”, „subproces:<proces>/<id>”, „macroproces:<id>”, „caz:<id>”,
 „strategie:<id>”, „proiect:<id>”, „livrabil:<proiect>/<id>” sau „rol:<id>”; fără el, e despre organizație.
+Când omul spune „notează pentru founderOS: …”, observația e despre programul însuși: „despre”: „founderos”.
 „subiect” dă numele observației (<zi>-<subiect>); fără el, se ia din primele cuvinte ale textului.
 „urmare” spune ce a ieșit din observație; „legatura” e id-ul taskului sau al proiectului născut din ea.
 Zona ședinței: organizatie, macroproces:<id>, proces:<id>, subproces:<proces>/<id>, strategie:<id> sau proiect:<id>.
@@ -48,6 +51,11 @@ ${FORMA}
 Cine scrie: "de" în JSON („om:<id>” sau „rol:<id>”, și pentru rolurile personale: „rol:personal-asistent”); implicit, omul de la calculator.`;
 
 function main(argv) {
+  // puntea spre dezvoltare (30 nov.): citește instalarea întreagă, nu un loc, deci nici omul locului
+  if (argv[0] === 'founderos') {
+    const iInst = argv.indexOf('--instalare');
+    return j.despreFounderos(iInst >= 0 ? argv[iInst + 1] : null);
+  }
   const iLoc = argv.indexOf('--loc');
   const loc = path.resolve(iLoc >= 0 ? argv.splice(iLoc, 2)[1] : process.cwd());
   const iAl = argv.indexOf('--al');

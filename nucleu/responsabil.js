@@ -31,10 +31,11 @@ function membrii(loc) {
   return (Array.isArray(m) ? m : []).filter((x) => x && ID.test(String(x.id))).map((x) => ({ id: String(x.id), nivel: text(x.nivel) }));
 }
 
-// `null`, `''` sau `organizatie` → organizația; altfel forma scrisă, dacă e una cunoscută.
+// `null`, `''`, `organizatie` sau `founderos` (o observație despre program, 30 nov.) → organizația; altfel forma
+// scrisă, dacă e una cunoscută.
 function element(despre) {
   const d = text(despre);
-  if (!d || d === 'organizatie') return 'organizatie';
+  if (!d || d === 'organizatie' || d === 'founderos') return 'organizatie';
   return ELEMENT.test(d) ? d : null;
 }
 

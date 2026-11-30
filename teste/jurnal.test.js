@@ -346,3 +346,65 @@ test('comanda jurnal.js: de-discutat, adauga-la, inchide cu alegere, lista --al,
   // nimic de aici nu face taskuri
   assert.ok(!fs.existsSync(path.join(loc, 'taskuri')));
 });
+
+// Puntea spre dezvoltare (30 nov.; §7, §17 S123): „despre: founderos” și `jurnal.js founderos --instalare <cale>`.
+function instalareDeProba() {
+  const rad = temp('founderos-instalare-');
+  const loc = (rel, fel, membri) => {
+    const l = path.join(rad, rel);
+    fs.mkdirSync(path.join(l, '.git'), { recursive: true });
+    fs.writeFileSync(path.join(l, 'loc.yaml'), `nume: ${path.basename(l)}\nfel: ${fel}\n`);
+    fs.writeFileSync(path.join(l, 'membri.yaml'), `membri:\n${membri.map(([id, nivel]) => `  - id: ${id}\n    nivel: ${nivel}\n`).join('')}`);
+    return l;
+  };
+  return { rad, personal: loc('personal', 'personal', [['ilinca', 'admin']]), org: loc(path.join('organizatii', 'atelier-nord'), 'organizatie', [['ilinca', 'admin'], ['radu', 'membru']]) };
+}
+
+test('despre founderos: observația despre program se scrie, urcă la vârful locului și se închide ca oricare alta', () => {
+  const { org } = instalareDeProba();
+  const o = j.adauga(org, { text: 'Butonul „Fă un task” nu spune ziua taskului.', despre: 'founderos', subiect: 'Ziua taskului' }, { de: 'asistent:ilinca' });
+  assert.deepStrictEqual([o.despre, o.stare, o.de], ['founderos', 'noua', 'asistent:ilinca']);
+  assert.strictEqual(antet.citeste(org, o.cale).date.despre, 'founderos');
+  // responsabilul: ca la o observație fără element anume
+  assert.deepStrictEqual(j.cine(org, o), j.cine(org, { despre: null }));
+  assert.strictEqual(j.cine(org, o).seOcupa.om, 'ilinca');
+  // o formă apropiată nu trece: semnul e întocmai
+  for (const despre of ['founderOS', 'founderos:program', 'program']) assert.throws(() => j.adauga(org, { text: 'Ceva.', despre }, LIVIU), validare(/„founderos”/));
+  assert.strictEqual(j.inchide(org, o.id, { urmare: 'nimic', lamurire: 'S-a schimbat în 2.13.' }, { de: 'om:ilinca' }).stare, 'inchisa');
+});
+
+test('jurnal.js founderos: doar observațiile deschise cu semnul, din toate locurile instalării, fără să scrie nimic', () => {
+  const { rad, personal, org } = instalareDeProba();
+  const ILINCA = { de: 'om:ilinca' };
+  const p1 = j.adauga(personal, { text: 'Pagina de dimineață se încarcă greu.', despre: 'founderos', fel: 'problema' }, ILINCA);
+  j.adauga(personal, { text: 'Rutina de seară ar trebui mutată la 21.', subiect: 'Seara' }, ILINCA);
+  const o1 = j.adauga(org, { text: 'Ar prinde bine un filtru pe roluri.', despre: 'founderos', fel: 'oportunitate', subiect: 'Filtru pe roluri' }, { de: 'om:radu' });
+  const o2 = j.adauga(org, { text: 'Ședința nu arată cine a lipsit.', despre: 'founderos', subiect: 'Cine a lipsit' }, ILINCA);
+  const o3 = j.adauga(org, { text: 'Exportul a rămas gol.', despre: 'founderos', subiect: 'Exportul' }, ILINCA);
+  j.adauga(org, { text: 'Oferta X a întârziat.', despre: 'proces:ofertare', subiect: 'Oferta X' }, ILINCA);
+  j.analizeaza(org, o2.id, ILINCA);
+  j.deDiscutat(org, o3.id, ILINCA);
+  const inchisa = j.adauga(org, { text: 'Deja rezolvată.', despre: 'founderos', subiect: 'Rezolvata' }, ILINCA);
+  j.inchide(org, inchisa.id, { urmare: 'nimic' }, ILINCA);
+
+  const inainte = fs.readdirSync(rad, { recursive: true }).sort();
+  const r = j.despreFounderos(rad);
+  assert.deepStrictEqual(r.map((x) => [x.loc, x.id, x.stare]).sort(), [
+    ['atelier-nord', o1.id, 'noua'], ['atelier-nord', o2.id, 'analizata'], ['atelier-nord', o3.id, 'de_discutat'], ['personal', p1.id, 'noua'],
+  ].sort());
+  assert.deepStrictEqual(Object.keys(r[0]), ['loc', 'id', 'stare', 'la', 'de', 'fel', 'subiect', 'text']);
+  const f = r.find((x) => x.id === o1.id);
+  assert.deepStrictEqual([f.de, f.fel, f.subiect, f.text], ['om:radu', 'oportunitate', 'Filtru pe roluri', 'Ar prinde bine un filtru pe roluri.']);
+  assert.deepStrictEqual(fs.readdirSync(rad, { recursive: true }).sort(), inainte, 'nu scrie nimic în instalare');
+
+  // comanda, din alt folder decât instalarea; un fișier stricat se spune, cu locul lui
+  fs.writeFileSync(path.join(org, 'jurnal-operational', o1.id.slice(0, 4), `${o1.id.slice(0, 11)}stricata.md`), 'nu e o observație');
+  const c = spawnSync(process.execPath, [path.join(RADACINA, 'jurnal.js'), 'founderos', '--instalare', rad], { encoding: 'utf8', cwd: os.tmpdir() });
+  assert.strictEqual(c.status, 0, c.stdout);
+  const json = JSON.parse(c.stdout);
+  assert.deepStrictEqual([json.observatii.length, json.ilizibile.map((x) => x.loc)], [4, ['atelier-nord']]);
+  // fără instalare găsită: eroare cu cod, nu o listă goală
+  const lipsa = spawnSync(process.execPath, [path.join(RADACINA, 'jurnal.js'), 'founderos', '--instalare', path.join(rad, 'nu-e')], { encoding: 'utf8' });
+  assert.deepStrictEqual([lipsa.status, JSON.parse(lipsa.stdout).eroare], [1, 'lipsa']);
+  assert.strictEqual(JSON.parse(spawnSync(process.execPath, [path.join(RADACINA, 'jurnal.js'), 'founderos'], { encoding: 'utf8' }).stdout).eroare, 'lipsa');
+});

@@ -29,8 +29,11 @@ const ORDINE = ['tip', 'id', 'versiune', 'subiect', 'de', 'despre', 'fel', 'star
 const ACTOR = /^(om|rol|asistent):[a-z0-9][a-z0-9-]{0,63}$/;
 const ID_OBSERVATIE = /^\d{4}-\d{2}-\d{2}-[a-z0-9][a-z0-9-]{0,63}$/;
 // Despre ce e observația: se verifică forma, nu existența (procesul poate fi tocmai cel care lipsește).
+// `founderos` (hotărârea lui Liviu, 30 nov.): observația e despre programul founderOS, nu despre ceva din loc; de ea
+// se ocupă responsabilul organizației, ca la una fără `despre`, iar dezvoltarea o citește cu `despreFounderos`.
+const FOUNDEROS = 'founderos';
 const id = ID.source.slice(1, -1);
-const DESPRE = new RegExp(`^(?:(?:proces|macroproces|strategie|proiect|rol):${id}|(?:activitate|subproces|livrabil):${id}/${id}|caz:${ID_CAZ.source.slice(1, -1)})$`);
+const DESPRE = new RegExp(`^(?:${FOUNDEROS}|(?:proces|macroproces|strategie|proiect|rol):${id}|(?:activitate|subproces|livrabil):${id}/${id}|caz:${ID_CAZ.source.slice(1, -1)})$`);
 const MAX_ALEGERI = 6;
 const MAX_RAND = 300;
 
@@ -150,7 +153,7 @@ function adauga(loc, input = {}, A) {
   const fel = gol(input.fel) ? 'problema' : input.fel;
   if (!FELURI.includes(fel)) throw eroare('validare', `Felul observației e unul dintre: ${FELURI.join(', ')}; nu „${fel}”.`);
   const despre = text(input.despre);
-  if (despre && !DESPRE.test(despre)) throw eroare('validare', `„despre” e „proces:<id>”, „activitate:<proces>/<id>”, „subproces:<proces>/<id>”, „macroproces:<id>”, „caz:<id>”, „strategie:<id>”, „proiect:<id>”, „livrabil:<proiect>/<id>” sau „rol:<id>”; nu „${despre}”.`);
+  if (despre && !DESPRE.test(despre)) throw eroare('validare', `„despre” e „proces:<id>”, „activitate:<proces>/<id>”, „subproces:<proces>/<id>”, „macroproces:<id>”, „caz:<id>”, „strategie:<id>”, „proiect:<id>”, „livrabil:<proiect>/<id>”, „rol:<id>” sau „founderos”; nu „${despre}”.`);
   // `cheie` (somnul, raportul 93): subiectul după care se adună observațiile și din care se face id-ul, când titlul dat
   // la „subiect” e altul (întrebarea pe limba omului, la o contrazicere)
   const subiect = subiectul({ subiect: text(input.cheie) || input.subiect }, t);
@@ -304,7 +307,30 @@ const inchiseDupa = (loc, dupa) => lista(loc, { stare: 'inchisa' }).filter((o) =
 // Cine se ocupă de observație și cine o vede (metodologia, §9), socotit din `despre`, fără să fie scris în ea.
 const cine = (loc, o) => require('./responsabil').cine(loc, o.despre);
 
+// Puntea spre dezvoltare (hotărârea lui Liviu, 30 nov.; §7): observațiile deschise cu `despre: founderos` din toate
+// locurile unei instalări (`personal` și `organizatii\*`), pentru sesiunea de dezvoltare. Doar citire: nu scrie nimic
+// în instalare. Un fișier care nu se poate citi se spune, cu locul lui, nu se sare în tăcere.
+// Întoarce lista [{ loc, id, stare, la, de, fel, subiect, text }] sau, cu fișiere ilizibile, { observatii, ilizibile }.
+function despreFounderos(instalare) {
+  const { locurile } = require('./structura');
+  const radacina = path.resolve(String(instalare || ''));
+  if (!instalare || !fs.existsSync(radacina)) throw eroare('lipsa', `Nu găsesc instalarea „${instalare || ''}”: dă rădăcina ei, de exemplu --instalare C:\\founderos.`);
+  const observatii = [];
+  const ilizibileToate = [];
+  for (const loc of locurile(path.join(radacina, 'personal'))) {
+    const numele = path.basename(loc);
+    const { observatii: toate, erori } = cuErori(loc);
+    for (const o of toate) {
+      if (o.despre !== FOUNDEROS || !STARI_DESCHISE.includes(o.stare)) continue;
+      observatii.push({ loc: numele, id: o.id, stare: o.stare, la: o.la, de: o.de, fel: o.fel, subiect: o.subiect, text: o.text });
+    }
+    for (const e of erori) ilizibileToate.push({ loc: numele, ...e });
+  }
+  observatii.sort((a, b) => String(a.la).localeCompare(String(b.la)));
+  return ilizibileToate.length ? { observatii, ilizibile: ilizibileToate } : observatii;
+}
+
 module.exports = {
-  adauga, adaugaLa, aduna, deschisaPe, inchisaDeCurandPe, lista, analizeaza, deDiscutat, inchide, gaseste, ilizibile, autori, inchiseDupa, cine,
-  FELURI, STARI, STARI_DESCHISE, URMARI, ID_OBSERVATIE, DESPRE,
+  adauga, adaugaLa, aduna, deschisaPe, inchisaDeCurandPe, lista, analizeaza, deDiscutat, inchide, gaseste, ilizibile, autori, inchiseDupa, cine, despreFounderos,
+  FELURI, STARI, STARI_DESCHISE, URMARI, ID_OBSERVATIE, DESPRE, FOUNDEROS,
 };
