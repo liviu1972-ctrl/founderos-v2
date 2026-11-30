@@ -1639,7 +1639,7 @@ Destinatarii omului (22 nov.; §11, „Destinatarii omului”; §19, 77):
 
 Văzute la aceeași probă, în afara scenariilor: somnul fără agent (Sigma) merge; somnul pe calculatorul administratoarei a adus discuțiile colegilor și le-a lucrat; nota discuției scrisă de somn merge (12 note); taskuri din extragere și din fire: niciunul. Hook-urile nu rulează dintr-un subfolder, iar „ale tale” vin după stare (§9; în propuneri).
 
-Puntea spre dezvoltare (30 nov.; §7, §19, 96):
+Drumul observațiilor spre dezvoltare (30 nov.; §7, §19, 96):
 
 - *S123. Notează pentru founderOS.* În locul personal, omul spune „notează pentru founderOS: …”. Observația are `despre: founderos`; `jurnal.js founderos --instalare <rădăcina>` o listează, cu locul ei; o observație fără semn nu apare; după închiderea din loc nu mai apare; instalarea rămâne neatinsă. `teste/jurnal.test.js`. Pe viu: raportul 100, pe omul de probă.
 
@@ -1774,7 +1774,7 @@ Hotărârile din 24 nov. despre memoria organizației (răspunsurile lui Liviu l
 93. **Proprietar și termen** pe paginile de cunoaștere (§7, „Cunoașterea locului”).
 94. **Nota discuției scrisă de somn și verificarea săptămânală a memoriei** (§9).
 95. **Locul personal rămâne construit ca o organizație, cu nume pe măsura unui om** (hotărârea lui Liviu, 24 nov.): numele canonice rămân în date și în contract, iar pe pagină se afișează altele, în locul lor („Rutinele mele”, „Proiectele mele”, „Ariile vieții”, „propunere de schimbare”); „Ale tale” se reface, nu se scoate; observațiile se aleg pe pagina asistentului, fără ședință; problemele programului merg în atelier (§6, §7, §13). Înlocuiește regula capitolelor care apăreau cât omul avea ceva în ele.
-96. **Observațiile despre founderOS ajung la dezvoltare** (hotărârea lui Liviu, 30 nov.: „aprob, construiește”), doar pentru el, fără clienți: într-un loc al lui, „notează pentru founderOS: …” face o observație obișnuită cu `despre: founderos`; sesiunea de dezvoltare din `C:\dev\founderos-v2` le citește la început cu `jurnal.js founderos --instalare C:\founderos` și le spune lui Liviu; le închide omul, din loc, când vede schimbarea pe viu. Dezvoltarea nu scrie nimic în locuri; fără hook, fără rutină, fără trimitere. Lângă 95: problema văzută de agent merge mai departe în atelier (§7, §13, §17 S123).
+96. **Observațiile despre founderOS ajung la dezvoltare** (hotărârea lui Liviu, 30 nov.: „aprob, construiește”), doar pentru el, fără clienți: într-un loc al lui, „notează pentru founderOS: …” face o observație obișnuită cu `despre: founderos`; sesiunea de dezvoltare din `C:\dev\founderos-v2` le citește la început cu `jurnal.js founderos --instalare C:\founderos` și le spune lui Liviu; le închide omul, din loc, când vede schimbarea pe viu. Dezvoltarea nu scrie nimic în locuri; fără hook, fără proces cu declanșator automat, fără trimitere. Lângă 95: problema văzută de agent merge mai departe în Jurnalul atelierului, tot cu `despre: founderos`, ca dezvoltarea să le citească pe amândouă. În aplicație, o asemenea observație nu are ieșirea „Schimbă așa” și se numește „Despre programul founderOS” (§7, §13, §17 S123).
 
 Lăsat de Liviu „de văzut la probă”: somnul organizației pe calculatorul administratorului agenților, cu discuțiile celorlalți venite prin sincronizare. La probă a mers (raportul 92; §8); rămâne de urmărit pe viu la un client.
 

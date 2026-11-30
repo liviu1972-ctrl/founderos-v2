@@ -1438,7 +1438,9 @@
       h('button', { clasa: 'buton linie', type: 'button', text: pe0 ? 'Închide: s-a schimbat așa' : 'Închide: modelul s-a schimbat', laclick: () => scrie('observatie.inchide', { id: o.id, versiune: o.versiune, urmare: 'ajustare' }, { citit: o, mesaj: pe0 ? 'Propunerea s-a închis cu schimbarea.' : 'Observația s-a închis cu schimbarea modelului.' }) }));
     Object.assign(panouri, { lamurire: fL, task: fT, proiect: pP, model: pM });
     // pe locul personal: trei ieșiri, fără proiect și fără ședință
-    const iesiri = pe0 ? IESIRI_PERSONAL(ap ? ap.personaj : 'asistentul') : IESIRI;
+    const iesiri = { ...(pe0 ? IESIRI_PERSONAL(ap ? ap.personaj : 'asistentul') : IESIRI) };
+    // o observație despre programul founderOS (30 nov.) nu schimbă modelul locului: se rezolvă în dezvoltare
+    if (c.despre === 'founderos') delete iesiri.model;
     // „Schimbă așa” de pe pagina asistentului deschide propunerea pe această ieșire (`#/observatie/<id>/schimba`)
     if (sub === 'schimba' && !pagina.iesiri[o.id]) pagina.iesiri[o.id] = 'model';
     // ieșirea aleasă rămâne aleasă la o redesenare (proba 26: sesiunea agentului o închidea)
@@ -1467,7 +1469,7 @@
           h('span', { clasa: 'sub', text: x.poatePastra ? 'O vezi desenată pe schemă, cu ce apare, ce dispare și ce se schimbă; o păstrezi sau nu de acolo.' : 'O păstrează un administrator al organizației.' })),
         x.proces ? h('button', { clasa: 'buton mic', type: 'button', laclick: () => { pr.arata[x.proces] = x.id; if (stare.inst.om.vedereProces !== 'schema') cere('POST', '/server/setari', { vedere_proces: 'schema' }).then(() => incarca()).then(() => { location.hash = `#/proces/${x.proces}`; }); else location.hash = `#/proces/${x.proces}`; } }, ic('workflow'), h('span', { text: 'Vezi-o pe schemă' })) : null)),
       cuAp ? [h('div', { clasa: 'actiuni' }, cuAp.buton), cuAp.zona] : null,
-      despre ? h('p', { clasa: 'mic' }, `Despre ${tipText(despre.tip)} `, legaturaElement(despre.cheie), '.') : c.despre ? h('p', { clasa: 'mic', text: `Despre ${c.despre}.` }) : null,
+      despre ? h('p', { clasa: 'mic' }, `Despre ${tipText(despre.tip)} `, legaturaElement(despre.cheie), '.') : c.despre ? h('p', { clasa: 'mic', text: c.despre === 'founderos' ? 'Despre programul founderOS.' : `Despre ${c.despre}.` }) : null,
       deschisa ? [
         o.stare === 'noua' && !pe0 ? h('p', {}, h('button', { clasa: 'buton text', type: 'button', laclick: () => scrie('observatie.analizeaza', { id: o.id, versiune: o.versiune }, { citit: o, mesaj: 'Observația e analizată.' }) }, cuIc('eye', 'Am citit-o: analizată'))) : null,
         h('h2', { text: pe0 ? 'Ce alegi?' : 'Ce iese din ea?' }), h('div', { clasa: 'iesiri' }, butoane), zone]
