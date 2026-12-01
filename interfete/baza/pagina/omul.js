@@ -808,10 +808,15 @@
       const luna = c ? LUNA[Number(c.luna.slice(5, 7)) - 1] : LUNA[new Date().getMonth()];
       const total = !c || (!c.rulari.numar && !c.sesiuni.numar) ? 'nimic încă' : c.total != null ? dolari(c.total) : 'costul nu se știe';
       const parte = (p, nume) => (p.numar ? `${nume}: ${p.cost != null ? dolari(p.cost) : 'cost neștiut'} (${p.numar})` : null);
-      return LC.rand({ cheie: 'cat-costa', titlu: 'Cât costă', iconita: 'trending-up', rezumat: `${luna}: ${total}`,
+      // 2.23.0 (contractul 1.21; Liviu, 1 dec.: „la fiecare agent modelul”): pe ce model rulează singur, și la cerere
+      // de unde vine alegerea; fără control de schimbat aici
+      const m = L.modelulRularii(r);
+      return LC.rand({ cheie: 'cat-costa', titlu: 'Cât costă', iconita: 'trending-up', rezumat: `${luna}: ${total}${m ? ` · rulează ${v.singur} pe ${m.nume}` : ''}`,
         corp: () => [h('dl', { clasa: 'io' },
           h('dt', { text: `${luna.replace(/^./, (x) => x.toUpperCase())}, până azi` }), h('dd', { text: total }),
-          h('dt', { text: 'Pe ce' }), h('dd', { text: c ? [parte(c.rulari, `rulările ${v.singur === 'singură' ? 'singure' : 'singure'}`), parte(c.sesiuni, 'sesiunile pornite din pagină')].filter(Boolean).join('; ') || 'nicio rulare și nicio sesiune din pagină' : '—' })),
+          h('dt', { text: 'Pe ce' }), h('dd', { text: c ? [parte(c.rulari, `rulările ${v.singur === 'singură' ? 'singure' : 'singure'}`), parte(c.sesiuni, 'sesiunile pornite din pagină')].filter(Boolean).join('; ') || 'nicio rulare și nicio sesiune din pagină' : '—' }),
+          m ? [h('dt', { text: `Rulează ${v.singur} pe` }), h('dd', { text: `${m.nume}, ${m.din}` })] : null),
+        m ? h('p', { clasa: 'mic', text: m.cum }) : null,
         h('p', { clasa: 'mic', text: 'Fără discuțiile din chat: aplicația nu le vede. Se vede aici, la cerere; nu oprește nimic.' })] });
     }
     function onboardingul(r, v) {

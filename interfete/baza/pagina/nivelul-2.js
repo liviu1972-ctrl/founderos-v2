@@ -560,8 +560,12 @@
       const c = r.campuri.cost;
       const luna = c ? LUNA[Number(c.luna.slice(5, 7)) - 1] : LUNA[new Date().getMonth()];
       const total = !c || (!c.rulari.numar && !c.sesiuni.numar) ? 'nimic încă' : c.total != null ? dolari(c.total) : 'costul nu se știe';
-      return LC.rand({ cheie: 'cat-costa', titlu: 'Cât costă', iconita: 'trending-up', rezumat: `${luna}: ${total}${c && c.rulari.numar ? ` · ${cate(c.rulari.numar, 'o rulare', 'rulări')}` : ''}`,
-        corp: () => h('p', { clasa: 'mic', text: 'Verificările lui și pregătirile sesiunii de Jurnal. Fără discuțiile din chat: aplicația nu le vede.' }) });
+      // 2.23.0 (contractul 1.21; Liviu, 1 dec.: „la fiecare agent modelul”): pe ce model rulează singur
+      const m = L.modelulRularii(r);
+      return LC.rand({ cheie: 'cat-costa', titlu: 'Cât costă', iconita: 'trending-up', rezumat: `${luna}: ${total}${c && c.rulari.numar ? ` · ${cate(c.rulari.numar, 'o rulare', 'rulări')}` : ''}${m ? ` · rulează singur pe ${m.nume}` : ''}`,
+        corp: () => [m ? h('dl', { clasa: 'io' }, h('dt', { text: 'Rulează singur pe' }), h('dd', { text: `${m.nume}, ${m.din}` })) : null,
+          m ? h('p', { clasa: 'mic', text: m.cum }) : null,
+          h('p', { clasa: 'mic', text: 'Verificările lui și pregătirile sesiunii de Jurnal. Fără discuțiile din chat: aplicația nu le vede.' })] });
     }
     // Locul unui lucru găsit, din ce privește observația („Procesul „Comanda de tipar””).
     function locul(o) {

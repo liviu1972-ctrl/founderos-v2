@@ -293,6 +293,10 @@ test('serverul, 1.16: GET /contract/gesturi; subiectul pus, citit și scos; bagh
     const sj = await cere('/contract/sesiuni-jurnal');
     assert.ok(sj.cod === 200 ? require('../contract/verifica').verificaSesiuniJurnal(sj.json).length === 0 : sj.json.eroare.cod === 'inexistent', JSON.stringify(sj.json));
     assert.strictEqual((await fetch(url.replace(/\/$/, '') + '/favicon.ico')).status, 204);
+    // 1.21: și verbul cu două cuvinte (`observatie.deDiscutat`) ajunge la operație (proba 120: ruta dădea 404)
+    const o = await cere('/contract/operatie/observatie.adauga', 'POST', { text: 'Ceva de discutat.' });
+    const dd = await cere('/contract/operatie/observatie.deDiscutat', 'POST', { id: o.json.element.id });
+    assert.deepStrictEqual([dd.cod, dd.json.element && dd.json.element.stare], [200, 'de_discutat'], JSON.stringify(dd.json));
     assert.strictEqual(g.json.feluri['task-propus'].gesturi.bagheta.cale, 'POST /server/bagheta');
     assert.deepStrictEqual((await cere('/server/subiect')).json, { subiect: null });
     const pus = await cere('/server/subiect', 'POST', { fel: 'task-propus', cheie: cheie(1) });

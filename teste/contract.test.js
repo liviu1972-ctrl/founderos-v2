@@ -366,6 +366,8 @@ test('tipurile din founderos.d.ts și forma din verifica.js numesc aceleași tip
     obiectInStare: 'ObiectInStare', stareObiect: 'StareObiect', folosireObiect: 'FolosireObiect', promisiuneValoare: 'PromisiuneDeValoare', profilClient: 'ProfilClient',
     // 1.20: pregătirea sesiunii de Jurnal și sesiunea, cu rândurile ei
     pregatire: 'PregatireSesiune', sesiuneJurnal: 'SesiuneJurnal', randSesiune: 'RandSesiune',
+    // 1.21: modelul rulărilor fără om ale agentului
+    modelRulare: 'ModelRulare',
   };
   assert.deepStrictEqual(Object.keys(PARTI), Object.keys(forma.PARTI));
   for (const [parte, nume] of Object.entries(PARTI)) {
@@ -647,6 +649,8 @@ test('un loc cu de toate: fiecare element are forma comună, părinții există 
     tip: 'rol', cheie: 'rol:vanzari', id: 'vanzari', titlu: 'Vera', parinte: 'organizatie:yobi', stare: 'pornit', responsabil: 'om:madalina', divizie: null, versiune: null, cale: 'roluri/vanzari/fisa.md',
     campuri: {
       personaj: 'Vera', gen: null, imagine: null, functie: 'Vânzări', seOcupaDe: 'ofertele, prețurile, relația cu clienții', titular: 'madalina', titulari: ['madalina'], pachet: null, areAgent: true, mandat: { faceSingur: ['citeste', 'cauta', 'redacteaza-ciorne'], intreabaOmul: ['trimite-in-afara'], nuFace: ['semneaza-in-numele-organizatiei'] }, text: '# Vânzări',
+      // 1.21: fără `model:` în fișă și în loc.yaml, rulează singur pe „cel ieftin” al programului
+      modelRulare: { model: 'sonnet', nume: 'Sonnet', din: 'program' },
       // 1.8: fișa nu cere unelte și nu are onboarding; caietul e gol; nicio rulare și nicio sesiune luna aceasta
       unelte: [], onboarding: null, onboardingPasi: null, caiet: { numar: null, note: [] }, cost: { luna: LUNA, total: null, faraCost: 0, rulari: { numar: 0, cost: null }, sesiuni: { numar: 0, cost: null } },
       // 1.12: memoria agentului, goală: treapta „medie”, cu marginile ei; fără Git, nicio copie de spus
@@ -661,6 +665,8 @@ test('un loc cu de toate: fiecare element are forma comună, părinții există 
   assert.deepStrictEqual([contabil.titlu, contabil.stare, contabil.responsabil], ['Contabilitate', 'pornit', 'om:luciana']);
   assert.deepStrictEqual(contabil.campuri, {
     personaj: null, gen: null, imagine: null, functie: 'Contabilitate', seOcupaDe: 'facturile și plățile', titular: 'luciana', titulari: ['luciana'], pachet: null, areAgent: false, mandat: { faceSingur: [], intreabaOmul: [], nuFace: [] }, text: '',
+    // 1.21: fără agent, niciun model
+    modelRulare: null,
     unelte: [], onboarding: null, onboardingPasi: null, caiet: { numar: null, note: [] }, cost: { luna: LUNA, total: null, faraCost: 0, rulari: { numar: 0, cost: null }, sesiuni: { numar: 0, cost: null } },
     // 1.12: un rol fără agent nu are memorie
     memorie: null,

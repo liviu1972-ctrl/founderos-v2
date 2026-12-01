@@ -876,7 +876,18 @@
     };
   }
 
+  // Modelul pe care rulează singur un agent (contractul 1.21, `modelRulare`; hotărârea lui Liviu, 1 dec.: „la fiecare
+  // agent modelul”), pe limba omului, pentru rândul „Cât costă”: { scurt: „rulează singur pe Sonnet”, din, cum } sau null.
+  var DIN_MODEL = { fisa: 'ales în fișa agentului', organizatie: 'ales de organizație, pentru toți agenții ei', program: 'al programului: „cel ieftin”, ca lucrul fără om să nu meargă pe modelul cel mai scump' };
+  function modelulRularii(r) {
+    var m = r && r.campuri ? r.campuri.modelRulare : null;
+    if (!m) return null;
+    return { scurt: 'rulează singur pe ' + m.nume, nume: m.nume, din: DIN_MODEL[m.din] || m.din,
+      cum: 'Se schimbă spunându-i agentului, în chat, sau în fișa lui, la rândul „model:”. Un proces își poate alege modelul lui.' };
+  }
+
   return {
+    modelulRularii: modelulRularii,
     esteYobi: esteYobi, cuAgentul: cuAgentul, mare: mare, numeleAgentilor: numeleAgentilor,
     grupeleCresterii: grupeleCresterii, elementeleStrategiei: elementeleStrategiei, rolurileOrganizatiei: rolurileOrganizatiei, rolurilePeOameni: rolurilePeOameni,
     proceseleDeCareRaspunde: proceseleDeCareRaspunde, omulInOrganizatie: omulInOrganizatie,

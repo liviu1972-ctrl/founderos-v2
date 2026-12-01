@@ -60,6 +60,15 @@ test('agentul Yobi se arată „agentul Yobi”, niciodată „Yobi” singur, d
   assert.strictEqual(L.cuAgentul('agentul Yobi'), 'agentul Yobi');
 });
 
+test('modelul pe care rulează singur un agent (contractul 1.21), pe limba omului; nimic fără câmp', () => {
+  const r = { campuri: { modelRulare: { model: 'sonnet', nume: 'Sonnet', din: 'program' } } };
+  const m = L.modelulRularii(r);
+  assert.deepStrictEqual([m.scurt, m.nume], ['rulează singur pe Sonnet', 'Sonnet']);
+  assert.match(m.din, /^al programului: „cel ieftin”/);
+  assert.match(L.modelulRularii({ campuri: { modelRulare: { model: 'opus', nume: 'Opus', din: 'fisa' } } }).din, /fișa agentului/);
+  assert.strictEqual(L.modelulRularii({ campuri: {} }), null);
+});
+
 test('S55, S64: Sistemul de Creștere pe grupe: strategia cu proiectele ei, „Fără strategie”, „De lămurit” doar cele deschise, „Fără proiect”', () => {
   const idx = L.indexeaza(instantaneu());
   const g = L.grupeleCresterii(idx);

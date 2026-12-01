@@ -553,6 +553,16 @@ export interface CampuriRol {
   caiet: Caiet;                                   // 1.8: notele caietului agentului
   cost: CostAgent | null;                         // 1.8: costul lunii în curs; null doar într-o propunere de model
   memorie: MemorieRezumat | null;                 // 1.12: rezumatul memoriei agentului; null la un rol fără agent și într-o propunere de model
+  modelRulare: ModelRulare | null;                // 1.21: pe ce model rulează singur agentul; null la un rol fără agent
+}
+
+/** 1.21 (hotărârea lui Liviu, 1 dec.: „la fiecare agent modelul”): modelul rulărilor fără om ale agentului, ales în ordine:
+ *  `model:` din fișa agentului (`fisa`), `model` din loc.yaml sau `modele.ieftin` (`organizatie`), „cel ieftin” al
+ *  programului (`program`). Un proces își poate alege totuși modelul lui. Se schimbă spunându-i agentului sau în fișă. */
+export interface ModelRulare {
+  model: string;                                  // aliasul platformei: `sonnet`, `opus`, `haiku`
+  nume: string;                                   // pentru om: „Sonnet”, „Opus”, „Haiku” (sau aliasul, când nu e unul cunoscut)
+  din: 'fisa' | 'organizatie' | 'program';
 }
 
 // ---------- 1.12: memoria agentului (memoria-agentilor.md §9) ----------

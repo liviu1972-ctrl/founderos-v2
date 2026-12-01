@@ -68,7 +68,8 @@
 // 1.21 (1 dec., restul nivelului 2, raportul 120), doar adăugiri: operația `observatie.deDiscutat` (o observație pusă de
 // discutat, de un om); `tin` la `GET /contract/sesiuni-jurnal` (cine ține sesiunea de Jurnal a organizației: doar ei
 // hotărăsc, schimbă și încheie; altcineva primește `interzis`); `responsabil` scris și la organizație (din `loc.yaml`),
-// la macroproces și la proces; la `om.agentPersonal`, `imagine` (fața asistentului, și în organizație).
+// la macroproces și la proces; la `om.agentPersonal`, `imagine` (fața asistentului, și în organizație); la rol,
+// `modelRulare` (pe ce model rulează singur agentul și de unde vine alegerea: fișa, organizația sau programul).
 const VERSIUNE = '1.21';
 // 1.16: gesturile pe lucrul pregătit; lista lor e a programului (`nucleu/pregatite.js`), aici doar valorile.
 const GESTURI = ['pastreaza', 'corecteaza', 'scoate', 'nu-acum', 'nu-e-cazul', 'facut', 'bagheta', 'in-chat', 'razgandire'];
@@ -321,6 +322,8 @@ const PARTI = {
   pregatire: { de: 's?', la: 's?', gasit: '[s]', ce: 'o', propune: [...IESIRI_SESIUNE, null], motiv: 's?', task: 'o?' },
   sesiuneJurnal: { id: 's', titlu: 's?', zona: 's', tinutaDe: 's?', auFost: '[s]', data: 's?', stare: ['deschisa', 'incheiata'], observatii: { l: 'randSesiune' }, note: 's?', la: 's?', incheiataLa: 's?' },
   randSesiune: { id: 's', titlu: 's', iesire: [...IESIRI_SESIUNE, null], urmare: [...URMARI, null], legatura: 's?', alegere: 's?', hotarare: 's' },
+  // 1.21: modelul pe care rulează singur un agent („sonnet”), numele lui pentru om („Sonnet”) și de unde vine alegerea
+  modelRulare: { model: 's', nume: 's', din: ['fisa', 'organizatie', 'program'] },
 };
 // 1.9: modelul panoului de onboarding, `GET /server/profil` (doar în locul personal). O zonă fără date e null.
 const PANOU = {
@@ -427,6 +430,8 @@ const CAMPURI = {
     unelte: '[s]', onboarding: ['de-facut', 'incheiat', null], onboardingPasi: { l: 'pasOnboarding', nul: true }, caiet: { o: 'caiet' }, cost: { o: 'cost', nul: true },
     // 1.12: rezumatul memoriei agentului; null la un rol fără agent și într-o propunere de model
     memorie: { o: 'memorieRezumat', nul: true },
+    // 1.21: pe ce model rulează singur agentul și de unde vine alegerea; null la un rol fără agent
+    modelRulare: { o: 'modelRulare', nul: true },
   },
   // 1.19 (metodologia 1.4, §3a): celelalte nume, ce înseamnă, stările, unde se ține, reperele și activitățile care îl fac
   // și îl primesc (cu starea); responsabilul, socotit, e în `responsabil`, al formei comune

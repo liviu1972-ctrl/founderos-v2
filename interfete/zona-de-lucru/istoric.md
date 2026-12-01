@@ -2,7 +2,7 @@
 
 ## 1.12.0, 1 dec. 2026
 
-Piesele comune aduse din aplicația founderOS 2.23.0 (`node interfata.js comune`; raportul 120): agentul sistemului organizațional se arată „agentul Yobi”, niciodată „Yobi” singur, dintr-un singur loc (indexul instantaneului, după id-ul rolului; `logica.js`), cu inițialele „Y” și fără „agentul agentul” în „cine face”; jos în meniu, lângă „agentul tău personal”, fața lui mică (`agentPersonal.imagine`, contractul 1.21; fără ea, inițialele); funcțiile noi din `logica.js` (grupele Sistemului de Creștere, rolurile pe oameni, omul în organizație) sunt doar ale aplicației founderOS. Cere tot contractul 1.18.
+Piesele comune aduse din aplicația founderOS 2.23.0 (`node interfata.js comune`; raportul 120): agentul sistemului organizațional se arată „agentul Yobi”, niciodată „Yobi” singur, dintr-un singur loc (indexul instantaneului, după id-ul rolului; `logica.js`), cu inițialele „Y” și fără „agentul agentul” în „cine face”; jos în meniu, lângă „agentul tău personal”, fața lui mică (`agentPersonal.imagine`, contractul 1.21; fără ea, inițialele); funcțiile noi din `logica.js` (grupele Sistemului de Creștere, rolurile pe oameni, omul în organizație, modelul pe care rulează singur un agent) sunt doar ale aplicației founderOS. Cere tot contractul 1.18.
 
 ## 1.11.0, 1 dec. 2026
 

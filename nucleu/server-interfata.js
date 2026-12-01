@@ -213,8 +213,9 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
     if (req.method === 'GET' && p === '/contract/sesiuni-jurnal') {
       try { return trimite(res, 200, C.sesiuniJurnal(loc)); } catch (e) { return trimite(res, HTTP[e.cod] || 503, eroare(HTTP[e.cod] ? e.cod : 'indisponibil', e.cod ? e.message : `Sesiunile de Jurnal nu s-au putut citi: ${e.message}`, e.camp || null)); }
     }
-    // numele operației: `tip.verb`; din 1.20, tipul poate avea două cuvinte (`sesiuneJurnal.incheie`)
-    const op = /^\/contract\/operatie\/([a-z][a-zA-Z]*\.[a-z]+)$/.exec(p);
+    // numele operației: `tip.verb`; din 1.20, tipul poate avea două cuvinte (`sesiuneJurnal.incheie`); din 1.21, și
+    // verbul (`observatie.deDiscutat`)
+    const op = /^\/contract\/operatie\/([a-z][a-zA-Z]*\.[a-z][a-zA-Z]*)$/.exec(p);
     if (req.method === 'POST' && op) {
       const intrare = await corp(req);
       if (intrare === null || typeof intrare !== 'object' || Array.isArray(intrare)) return trimite(res, 400, eroare('validare', 'Intrarea unei operații e un obiect JSON.'));

@@ -414,6 +414,9 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
         text: String(antet.citeste(loc, cale.fisa(r.dir)).corp || ''),
         // 1.8 (pagina agentului, §13; §19, 66): uneltele cerute de fișă, onboardingul (și, la asistentul din locul
         // personal, pașii lui, cât îi țin fișierele), caietul și costul lunii în curs
+        // 1.21 (hotărârea lui Liviu, 1 dec.: „la fiecare agent modelul”): pe ce model rulează singur, și de unde vine
+        // alegerea; null la un rol fără agent
+        modelRulare: r.faraAgent ? null : modelulAgentului(loc, r.dir, d),
         unelte: lista(d.unelte), onboarding: ['de-facut', 'incheiat'].includes(sir(d.onboarding)) ? sir(d.onboarding) : null,
         onboardingPasi: personal && r.dir === 'personal-asistent' ? agentul.mersulOnboardingului(loc) : null,
         caiet: agentul.caietul(loc, r.dir, { an: acum.getFullYear() }),
@@ -491,6 +494,21 @@ function fisaPersonala(loc, functie) {
 function imagineaRolului(loc, rol) {
   const p = agentul.pozaRolului(loc, rol);
   return p ? `/server/poza/${rol}?v=${p.ms}` : null;
+}
+
+// 1.21 (hotărârea lui Liviu, 1 dec.: „la fiecare agent modelul”): modelul pe care rulează singur agentul unui rol, cu
+// aceeași funcție ca ceasul (`ceas.modelulRularii`, fără modelul unui proces anume), numele lui pentru om și de unde
+// vine alegerea: `fisa` (`model:` în fișa agentului), `organizatie` (`model` sau `modele.ieftin` din loc.yaml) sau
+// `program` („cel ieftin” al programului). Un proces își poate alege totuși modelul lui; pagina spune asta la cerere.
+const NUME_MODEL = [[/opus/i, 'Opus'], [/sonnet/i, 'Sonnet'], [/haiku/i, 'Haiku'], [/fable/i, 'Fable']];
+const numeleModelului = (m) => (NUME_MODEL.find(([re]) => re.test(m)) || [null, m])[1];
+function modelulAgentului(loc, rol, fisa) {
+  let model;
+  try { model = require('./ceas').modelulRularii(loc, { rol }); } catch { return null; }
+  const e = (v) => typeof v === 'string' && v.trim() === model;
+  const dl = dateLoc(loc);
+  const din = e(fisa && fisa.model) ? 'fisa' : e(dl.model) || e(dl.modele && dl.modele.ieftin) ? 'organizatie' : 'program';
+  return { model, nume: numeleModelului(model), din };
 }
 
 // 1.4 (17 nov.): agentul personal al omului de la calculator, al omului, nu al organizației (§7): asistentul din locul
