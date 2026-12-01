@@ -44,9 +44,9 @@ Pe calculatorul adminului:
 
 8. **Lucrul autonom.** Un proces cu declanșator pe timp sau pe email îl rulează ceasul adminului agenților, care trece singur prin toate locurile lui; nu e nimic de făcut pentru organizația nouă. Dacă ceasul nu e încă pornit pe calculatorul acela, pașii sunt în `docs/progres.md`, la „Textul ceasului din aplicație”.
 
-9. **Repo-ul pe GitHub** (când vrei copia și lucrul cu alți oameni): faci un repo privat gol, apoi, în folderul locului: `git remote add origin <adresa>` și `git push -u origin main`. De atunci, sincronizarea merge singură, la pornirea și la sfârșitul fiecărei sesiuni. Până atunci, memoria organizației și a agenților ei stă doar pe acest calculator, iar sesiunea o spune o dată pe zi, într-un rând (23 nov.; [memoria-agentilor.md](memoria-agentilor.md) §10).
+9. **Repo-ul pe GitHub** (când vrei copia și lucrul cu alți oameni): faci un repo privat gol, apoi rulezi `node C:\founderos\program\instaleaza.js organizatie copie <adresa> --loc <id>` (pașii întregi, cu ce se vede pe ecran: [nivelul-2.md](niveluri/nivelul-2.md), pașii 4–6). De atunci, sincronizarea merge singură, la pornirea și la sfârșitul fiecărei sesiuni. Până atunci, memoria organizației și a agenților ei stă doar pe acest calculator, iar sesiunea o spune o dată pe zi, într-un rând (23 nov.; [memoria-agentilor.md](memoria-agentilor.md) §10).
 
-   Un coleg își aduce locul pe calculatorul lui: îi dai acces la repo, apoi el rulează `git clone <adresa> C:\founderos\organizatii\<id>`. Numele lui din Git (`git config --global user.name`) trebuie să fie numele sau id-ul lui din `membri.yaml`; altfel semnăturile și taskurile lui poartă alt nume. Restul vine la prima sesiune, ca la tine.
+   Un coleg își aduce locul pe calculatorul lui: îi dai acces la repo, apoi el rulează `node C:\founderos\program\instaleaza.js intra <adresa>`. Comanda aduce organizația în `C:\founderos\organizatii\<id>` și îi spune dacă e în `membri.yaml` și dacă numele lui din Git se potrivește cu cel de acolo, fiecare cu ce face când nu merge. Pașii colegului: [nivelul-2.md](niveluri/nivelul-2.md), pașii 8–12. Restul vine la prima sesiune, ca la tine.
 
 ## Probat
 
