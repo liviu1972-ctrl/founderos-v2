@@ -44,8 +44,7 @@ function cuTaskuri(loc, C) {
 const materiale = (C) => (C.cale ? `${String(C.cale).replace(/\\/g, '/').replace(/\.md$/, '')}/` : null);
 
 function main(argv) {
-  const iLoc = argv.indexOf('--loc');
-  const loc = path.resolve(iLoc >= 0 ? argv.splice(iLoc, 2)[1] : process.cwd());
+  const loc = require('./nucleu/structura').loculComenzii(argv);
   const toateFlag = argv.includes('--toate');
   const [cmd, ...rest] = argv.filter((a) => a !== '--toate');
   const json = jsonDin(rest);

@@ -63,8 +63,7 @@ function main(argv) {
     const iInst = argv.indexOf('--instalare');
     return j.despreFounderos(iInst >= 0 ? argv[iInst + 1] : null);
   }
-  const iLoc = argv.indexOf('--loc');
-  const loc = path.resolve(iLoc >= 0 ? argv.splice(iLoc, 2)[1] : process.cwd());
+  const loc = require('./nucleu/structura').loculComenzii(argv);
   const iAl = argv.indexOf('--al');
   const al = iAl >= 0 ? argv.splice(iAl, 2)[1] : null;
   const toateFlag = argv.includes('--toate');

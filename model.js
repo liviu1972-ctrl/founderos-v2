@@ -30,8 +30,7 @@ scriu cu proiect.js. Forma obiectelor și a promisiunii e în cunoastere/formate
 
 // { text } se tipărește ca atare; orice altceva, ca JSON. `cod` e codul de ieșire.
 function main(argv) {
-  const iLoc = argv.indexOf('--loc');
-  const loc = path.resolve(iLoc >= 0 ? argv.splice(iLoc, 2)[1] : process.cwd());
+  const loc = require('./nucleu/structura').loculComenzii(argv);
   const iProp = argv.indexOf('--propunere');
   const propunere = iProp >= 0 ? argv.splice(iProp, 2)[1] : null;
   switch (argv[0]) {

@@ -23,6 +23,23 @@ function radacina(loc) {
 
 const locPersonal = (loc) => path.join(radacina(loc), 'personal');
 
+// Locul unei comenzi a programului (`jurnal.js`, `task.js`, `caz.js`, `proiect.js`, `model.js`): `--loc`, scos din
+// argumente, altfel locul care cuprinde folderul curent (el sau cel mai apropiat părinte cu `loc.yaml`). Fără niciunul,
+// comanda ar scrie în afara oricărui loc (proba 122: o observație pusă din rădăcina instalării a rămas într-un folder
+// `jurnal-operational` al rădăcinii, fără Git și fără responsabil): oprire, cu ce faci. Ajutorul merge oriunde.
+function loculComenzii(argv, cwd = process.cwd()) {
+  const i = argv.indexOf('--loc');
+  if (i >= 0) return path.resolve(argv.splice(i, 2)[1]);
+  for (let d = path.resolve(cwd); ;) {
+    if (fs.existsSync(path.join(d, 'loc.yaml'))) return d;
+    const sus = path.dirname(d);
+    if (sus === d) break;
+    d = sus;
+  }
+  if (!argv.length || argv[0] === 'ajutor') return path.resolve(cwd);
+  throw new Error(`Folderul ${path.resolve(cwd)} nu e un loc founderOS și nici nu e într-unul: comanda ar scrie în afara oricărui loc. O rulezi din folderul locului (personal sau organizatii\\<id>) sau îi dai --loc <calea locului>.`);
+}
+
 // Locurile de sub rădăcina founderOS: întâi spațiul personal, apoi organizațiile.
 function locurile(oricare) {
   const r = radacina(oricare);
@@ -140,4 +157,4 @@ const cale = {
 // Calea unui task, recunoscută de sincronizare (unirea automată) și de căutare.
 const CALE_TASK = /^taskuri\/\d{4}\/t-\d{8}-[a-z0-9]{8}\.md$/;
 
-module.exports = { ID, ID_TASK, ID_CAZ, CALE_TASK, cale, anul, ziLocala, anulTaskului, radacina, locPersonal, locurile, citesteYaml, dateLoc, membri, felulLocului };
+module.exports = { ID, ID_TASK, ID_CAZ, CALE_TASK, cale, anul, ziLocala, anulTaskului, radacina, locPersonal, loculComenzii, locurile, citesteYaml, dateLoc, membri, felulLocului };

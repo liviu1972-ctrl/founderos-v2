@@ -45,8 +45,7 @@ Cine scrie: "de" în JSON („om:<id>” sau „rol:<id>”, și pentru rolurile
 „creare” e o cheie a cererii: aceeași cheie, reluată, întoarce același task, nu unul nou.`;
 
 function main(argv) {
-  const iLoc = argv.indexOf('--loc');
-  const loc = path.resolve(iLoc >= 0 ? argv.splice(iLoc, 2)[1] : process.cwd());
+  const loc = require('./nucleu/structura').loculComenzii(argv);
   const toateFlag = argv.includes('--toate');
   const [cmd, ...rest] = argv.filter((a) => a !== '--toate');
   const json = jsonDin(rest);

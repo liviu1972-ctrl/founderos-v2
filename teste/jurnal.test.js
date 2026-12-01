@@ -408,3 +408,24 @@ test('jurnal.js founderos: doar observațiile deschise cu semnul, din toate locu
   assert.deepStrictEqual([lipsa.status, JSON.parse(lipsa.stdout).eroare], [1, 'lipsa']);
   assert.strictEqual(JSON.parse(spawnSync(process.execPath, [path.join(RADACINA, 'jurnal.js'), 'founderos'], { encoding: 'utf8' }).stdout).eroare, 'lipsa');
 });
+
+test('comanda pornită din afara unui loc: oprire, nimic scris; dintr-un subfolder al locului, scrie în loc (proba 122)', () => {
+  const rad = temp('founderos-jurnal-radacina-');
+  const loc = path.join(rad, 'organizatii', 'atelier');
+  fs.mkdirSync(path.join(loc, 'operational'), { recursive: true });
+  fs.mkdirSync(path.join(loc, '.git'));
+  fs.writeFileSync(path.join(loc, 'loc.yaml'), 'nume: Atelier\nfel: organizatie\n');
+  const jurnal = (cwd, ...args) => spawnSync(process.execPath, [path.join(RADACINA, 'jurnal.js'), ...args], { encoding: 'utf8', cwd, env: { ...process.env, FOUNDEROS_OM: 'Liviu' } });
+  // din rădăcina instalării (deasupra locurilor): oprire, fără jurnal-operational lângă locuri
+  const afara = jurnal(rad, 'adauga', JSON.stringify({ text: 'Firmele cer mostre.' }));
+  assert.strictEqual(afara.status, 1);
+  assert.match(`${afara.stdout}${afara.stderr}`, /nu e un loc founderOS și nici nu e într-unul/);
+  assert.ok(!fs.existsSync(path.join(rad, 'jurnal-operational')), 'nimic scris în afara locului');
+  // ajutorul merge oriunde
+  assert.strictEqual(jurnal(rad, 'ajutor').status, 0);
+  // dintr-un subfolder al locului: locul care îl cuprinde
+  const din = jurnal(path.join(loc, 'operational'), 'adauga', JSON.stringify({ text: 'Firmele cer mostre.' }));
+  assert.strictEqual(din.status, 0, din.stderr);
+  assert.ok(fs.existsSync(path.join(loc, 'jurnal-operational')), 'observația e în loc');
+  assert.ok(!fs.existsSync(path.join(loc, 'operational', 'jurnal-operational')));
+});

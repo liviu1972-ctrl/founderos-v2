@@ -50,8 +50,7 @@ const taskurile = (loc, id) => require('./nucleu/taskuri').toate(loc).filter((t)
   .map((t) => ({ id: t.id, titlu: t.titlu, livrabil: t.livrabil, responsabil: t.responsabil, termen: t.termen, stare: t.stare, versiune: t.versiune }));
 
 function main(argv) {
-  const iLoc = argv.indexOf('--loc');
-  const loc = path.resolve(iLoc >= 0 ? argv.splice(iLoc, 2)[1] : process.cwd());
+  const loc = require('./nucleu/structura').loculComenzii(argv);
   const iSes = argv.indexOf('--sesiune');
   const sesiuneArg = iSes >= 0 ? argv.splice(iSes, 2)[1] : null;
   const toateFlag = argv.includes('--toate');
