@@ -243,13 +243,49 @@ Răspunsurile lui Liviu la cele șase puncte, cu recomandările arhitectului aco
    - „responsabil” rămâne; „owner de proces” nu intră;
    - „funcțiune” nu intră deocamdată;
    - „titular” rămâne; „operator” și „specialist” nu intră;
-   - **„sesiunea Jurnalului”** („sesiunea de Jurnal”) înlocuiește „ședința Jurnalului” peste tot. „Ședința” nu se mai folosește. Hotărârea arhitectului: fiindcă „sesiune” înseamnă în program și o discuție cu un agent, numele se scrie mereu întreg, „sesiunea Jurnalului”, iar numele tehnic e `sesiune-jurnal`, nu `sesiune` singur;
+   - **„sesiunea de Jurnal Operațional”**, pe scurt „sesiunea de Jurnal” (îndreptat de Liviu, 1 dec.: nu „sesiunea Jurnalului”), înlocuiește „ședința Jurnalului” peste tot. „Ședința” nu se mai folosește. Hotărârea arhitectului: fiindcă „sesiune” înseamnă în program și o discuție cu un agent, numele se scrie mereu cu „de Jurnal”, niciodată „sesiunea” singur, iar numele tehnic e `sesiune-jurnal`;
    - „diagrama procesului” înlocuiește „schema procesului”;
    - „declanșator” rămâne;
    - „baza de cunoștințe” e numele cunoașterii organizației văzute de oameni;
    - „traseul principal” intră ca semn pe diagramă, fără grabă.
-2. **Lucrurile care trec prin fluxul de valoare** intră în model, ca lărgire a intrării și rezultatului activității. Numele lor e de confirmat de Liviu: propunerea arhitectului e „obiect”, cu întregul numit „obiectele organizației”; „ontologia organizației” rămâne cuvântul pentru tot modelul (procese, roluri, obiecte). Motivele sunt în răspunsul din chat de pe 1 dec.
-3. **Agentul Yobi** devine „agentul modelului”: forma, obiectele și punctele slabe, fără meserie, oameni și finanțe. Se scrie mereu „agentul Yobi”, niciodată „Yobi” singur, fiindcă Yobi e și numele organizației Yobi Manufacturing.
+2. **Lucrurile care trec prin fluxul de valoare** intră în model, ca lărgire a intrării și rezultatului activității. **Numele, confirmat de Liviu:** un lucru e un **obiect**; stratul nou se cheamă **„obiectele organizației”**; tot modelul (procese, roluri, obiecte) e **„ontologia organizației”**. „Lumea organizației” nu se folosește.
+3. **Agentul Yobi** se ocupă de toată ontologia organizației: forma, obiectele și punctele slabe, fără meserie, oameni și finanțe. Se scrie mereu „agentul Yobi”, niciodată „Yobi” singur, fiindcă Yobi e și numele organizației Yobi Manufacturing. Tot pe 1 dec., Liviu a propus ca agentul Yobi să țină în mână și funcționarea frameworkului în organizație (memoria, principiile, verificările); e în discuție, la §10.
 4. **Oamenii și finanțele**: se hotărăsc mai târziu. Până atunci nu intră nimic în model; dacă nivelul 2 cere ceva, doar minimul necesar, spus lui Liviu înainte.
 5. **Promisiunea de valoare** (lăsată arhitectului): intră, în forma ușoară. E o secțiune a organizației, cu promisiunea și matricea ei (cui, ce nevoie, ce produs, ce unicitate, ce beneficiu), prima întrebare a agentului Yobi la onboarding, arătată pe pagina organizației.
 6. **Cartea** rămâne în `lucru/surse/jocul-antreprenorial/`, în afara Git, cât e ciornă nepublicată.
+
+## 10. Cine ține frameworkul viu într-o organizație (în discuție)
+
+**Ideea lui Liviu (1 dec.).** founderOS a ajuns un sistem complex: ontologia, Jurnalul, memoria organizației și a agenților, somnul, verificările. Cineva trebuie să-l cunoască bine, să verifice din când în când dacă principiile se respectă și să ia măsuri. Pornește prefabricat, dar trebuie să rămână viu și să crească odată cu organizația, deci îi trebuie un responsabil. Liviu propune ca acesta să fie agentul Yobi.
+
+**Răspunsul arhitectului: agent și program, fiecare cu partea lui; agentul Yobi e potrivit.**
+
+| Programul (versiunile lui) | Agentul Yobi |
+|---|---|
+| Face, la fel de fiecare dată: păstrarea, sincronizarea, somnul, copia, pornirea, marginile | Citește ce arată programul și judecă ce înseamnă în organizația aceea |
+| Măsoară, fără model și fără cost: verificarea modelului, verificarea săptămânală a memoriei, plasa regulilor, golurile | Propune măsuri: observații în Jurnal, taskuri de lămurire, pregătirea sesiunii de Jurnal |
+| Păzește: drepturile, frânele, opririle tari. Paza nu depinde niciodată de judecata unui agent | Ține minte ce e propriu organizației (în caietul lui) și crește odată cu ea |
+| Se schimbă doar prin versiuni noi, aceleași pentru toți | Stă de vorbă cu oamenii și cu responsabilul |
+
+Pe scurt: **programul face și măsoară, agentul Yobi judecă și propune, omul hotărăște.** Doar programul nu ajunge, fiindcă e același peste tot și nu vede contextul. Doar agentul nu ajunge, fiindcă ar fi scump și nesigur acolo unde trebuie să fie sigur.
+
+**De ce agentul Yobi:**
+1. Lucrează cu același lucru: sistemul organizației, nu meseria ei. Ontologia și mecanismele frameworkului sunt două fețe ale aceluiași sistem.
+2. În carte, fondatorul-arhitect privește sistemul ca să-l facă să meargă fără el. Agentul Yobi e unealta lui pentru asta, exact ce face Mădălina ca consultant.
+3. Un agent separat pentru memorie ar trebui oricum să cunoască modelul, iar doi agenți s-ar călca pe picioare.
+4. Agentul Yobi vine deja cu orice organizație.
+
+**Ce ar face, concret, o dată pe săptămână și înaintea fiecărei sesiuni de Jurnal.** Programul îl trezește doar dacă are ce să-i arate (ca frâna ceasului: fără semne, fără model, fără cost).
+- **Ontologia:** goluri, obiecte pe care nu le face nimeni, nume duble, procese rămase „în probă”, decizii fără criteriu.
+- **Jurnalul:** observații vechi neînchise, probleme care se repetă, observații „de discutat” care așteaptă sesiunea de Jurnal.
+- **Memoria:** ce a găsit verificarea săptămânală (pagini vechi, contraziceri rămase deschise, cărți de reverificat), un somn care n-a rulat, o copie neurcată pe GitHub.
+- **Principiile:** elemente fără responsabil, roluri fără titular, onboardinguri neterminate, întrebări care se întorc mereu la fondator (dezlegarea din carte).
+
+**Ce rămâne neschimbat:**
+- somnul rămâne al locului, nu al unui rol (hotărârea lui Liviu din 24 nov.); agentul Yobi urmărește doar ce iese din el;
+- agentul Yobi nu schimbă singur modelul și nu atinge programul. Ce găsește despre founderOS însuși (o funcție care nu ajunge) devine observație „despre founderOS”, care ajunge la dezvoltare.
+
+**De hotărât:**
+1. Numele rolului: „agentul metodei” (din 1.3; metoda cuprinde ontologia și mecanismele) sau „agentul modelului”. Recomandarea: „agentul metodei” rămâne, cu definiția lărgită.
+2. Mandatul la început: doar citește, verifică și propune (lucru asistat), sau repară singur ce e mecanic (de exemplu, reia un somn căzut). Recomandarea: întâi doar propune; autonomia vine pe rezultate, ca la orice activitate (metodologia, §13).
+3. Locul personal (nivelul 1), unde nu e agentul Yobi: îl ține asistentul, pentru locul lui, sau doar programul. Recomandarea: asistentul, în forma ușoară de azi.

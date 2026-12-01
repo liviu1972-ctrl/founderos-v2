@@ -16,7 +16,7 @@ Ce înseamnă nivelul 2 e hotărât în [specificație](../specificatie.md), §2
 | Locul organizației | `loc-nou.js --fel organizatie`, cu macroprocesele, sistemele goale, repo Git și omul în `membri.yaml` | Agentul Yobi pus de la început; proiectul implementării (S55) |
 | Mai mulți oameni | `membri.yaml`, sincronizarea Git la pornirea și la sfârșitul sesiunii, somnul organizației pe calculatorul administratorului agenților (cu discuțiile colegilor aduse din depozit), „Țin de <organizație>” | Intrarea unui coleg fără pași de Git; depozitul pe GitHub-ul adevărat, probat cu doi oameni |
 | Aplicația founderOS | Cele patru capitole, „Activitatea mea”, schema procesului, „Schimbă vorbind”, pagina organizației și a memoriei ei | Vederea ședinței (S62); strategia cu elementele ei și grupele „Fără …” (S55, S64); Rolurile refăcute (S68); pagina agentului Yobi (S67); asistentul în organizație; nivelul arătat (S66); contractul 1.14 |
-| Jurnalul și responsabilii | Responsabilul cu urcarea, „de discutat”, sesiunea Jurnalului din chat (până pe 1 dec., „ședința”), cu urma ei | Vederea sesiunii Jurnalului în aplicație; numele nou, în program |
+| Jurnalul și responsabilii | Responsabilul cu urcarea, „de discutat”, sesiunea de Jurnal din chat (până pe 1 dec., „ședința”), cu urma ei | Vederea sesiunii de Jurnal în aplicație; numele nou, în program |
 | Agentul Yobi | Ciorna metodei ([metoda-yobi.md](../metoda-yobi.md)), cu 15 locuri `[de completat]` de la Mădălina | Pachetul `metoda` întreg |
 | Cele patru piese din §22 | Doar la nivelul 1 | Pagina dinaintea vizitei, ghidul adminului, comanda, verificarea |
 
@@ -90,7 +90,7 @@ Din cele 15 locuri `[de completat]`, cartea Mădălinei („Jocul Antreprenorial
    - placa „Instalarea” în aplicația organizației;
    - proiectul implementării pus de comandă, ca ciornă, cu strategia de ales în onboardingul agentului Yobi.
 2. **Pachetul `metoda` 0.1:** fișa agentului Yobi, onboardingul (promisiunea de valoare, fluxul de valoare, strategia, proiectul, membrii, copia, primul proces), caietul, cărțile; pus de comandă, pornit.
-3. **Aplicația, ce lipsește la nivelul 2:** strategia și grupele „Fără …”, vederea sesiunii Jurnalului, Rolurile refăcute, pagina agentului Yobi, asistentul în organizație, nivelul arătat, contractul 1.14.
+3. **Aplicația, ce lipsește la nivelul 2:** strategia și grupele „Fără …”, vederea sesiunii de Jurnal, Rolurile refăcute, pagina agentului Yobi, asistentul în organizație, nivelul arătat, contractul 1.14.
 4. **Ghidurile:** `nivelul-2-inainte.md` și `nivelul-2.md`, cu pașii fondatorului și ai colegului, și varianta de email, ca la nivelul 1.
 5. **Proba pe fictiv:** doi oameni inventați pe două rădăcini, cu un depozit `file://` între ele (ca proba 11 din 12 nov.), prin scenariile A–D și S55–S57, S62–S64, S66–S68.
 
