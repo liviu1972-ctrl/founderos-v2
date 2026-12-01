@@ -15,6 +15,11 @@
 // (`t-AAAALLZZ-xxxxxxxx`) primește, adăugat de program, contextul treburii lui și standardul (`nucleu/treaba.js`).
 // La proba din 29 nov., sesiunea n-a cerut sertarele cu `rol.js --task`: a citit singură șase fișiere. Rezultatul a fost
 // bun, dar a depins de cât a căutat modelul. Fără task în mesaj, hook-ul nu citește nimic. La eroare, mesajul trece.
+//
+// Al treilea, tot pe mesajul omului (1 dec., lucrul pregătit, raportul 105, §4.3): subiectul ales pe pagină cu „Discut
+// în chat” (`nucleu/subiect.js`), dat o singură dată primului mesaj, după contextul treburii. Nu-l iau mesajul ceasului
+// (altă ramură), rulările lui (`FOUNDEROS_CEAS`) și sesiunile pornite din pagină (`FOUNDEROS_SURSA=pagina`). Nu
+// oprește și nu întârzie mesajul: orice eroare înseamnă „nimic în context”.
 const MOD_CEAS = 'auto';
 const TASK = /\bt-\d{8}-[a-z0-9]{8}\b/g;
 
@@ -25,6 +30,12 @@ function contextDinMesaj(loc, prompt) {
   const treaba = require('../../nucleu/treaba');
   const parti = ids.map((id) => { try { const t = treaba.text(loc, { task: id }); return t ? `Taskul ${id}:\n\n${t}` : ''; } catch { return ''; } }).filter(Boolean);
   return parti.length ? `founderOS, contextul treburii (dat de program; nu-l mai cauți în fișiere):\n\n${parti.join('\n\n')}` : '';
+}
+
+// Subiectul pentru chat, consumat o dată; '' în sesiunile din pagină și în rulările ceasului, sau la orice eroare.
+function subiectDinMesaj(loc, env = process.env) {
+  if (env.FOUNDEROS_SURSA === 'pagina' || env.FOUNDEROS_CEAS === '1') return '';
+  try { return require('../../nucleu/subiect').ia(loc, { program: require('path').resolve(__dirname, '..', '..') }); } catch { return ''; }
 }
 
 const MARCAJ = 'Ești ceasul founderOS.';
@@ -54,8 +65,14 @@ function main() {
   if (!intrare) iesi(null);
   if (!esteCeasul(intrare.prompt || '')) {
     let context = '';
-    try { context = contextDinMesaj(require('path').resolve(process.env.CLAUDE_PROJECT_DIR || intrare.cwd || process.cwd()), intrare.prompt); } catch { context = ''; }
-    iesi(context ? { hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: context } } : null);
+    let subiect = '';
+    try {
+      const loc = require('path').resolve(process.env.CLAUDE_PROJECT_DIR || intrare.cwd || process.cwd());
+      try { context = contextDinMesaj(loc, intrare.prompt); } catch { context = ''; }
+      subiect = subiectDinMesaj(loc);
+    } catch { subiect = ''; }
+    const tot = [context, subiect].filter(Boolean).join('\n\n');
+    iesi(tot ? { hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: tot } } : null);
   }
   try {
     const path = require('path');
@@ -78,4 +95,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { MARCAJ, MARCAJ_VECHI, esteCeasul, esteCeasulVechi, contextDinMesaj };
+module.exports = { MARCAJ, MARCAJ_VECHI, esteCeasul, esteCeasulVechi, contextDinMesaj, subiectDinMesaj };

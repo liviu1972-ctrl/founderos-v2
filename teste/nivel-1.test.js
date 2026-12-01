@@ -329,61 +329,7 @@ test('„Păstrează”: o propunere a procesului de seară devine task personal
   assert.deepStrictEqual(propuse().map((x) => x.pastrat), [t.cheie, null]);
 });
 
-test('„Am făcut deja” și „Nu e cazul” (Liviu, 24 nov.): propunerea se lasă fără task, pe taskul rulării; „Anulează” o readuce', () => {
-  const { loc } = personal();
-  scrie(loc, {
-    'operational/procese/seara/proces.md': '---\nid: seara\ntitlu: "Seara"\nstare: activ\ndeclansator:\n  fel: timp\n  cadenta: zilnic\n  ore: 19-21\ngazda: ilinca\nactivitati: [rezuma]\n---\n',
-    'operational/procese/seara/activitati/rezuma.md': '---\nid: rezuma\ntitlu: "Rezumatul serii"\nrol: personal-asistent\nfel_de_lucru: autonom\nunelte_permise: [citeste-whatsapp]\nciteste_din_afara: true\n---\n',
-  });
-  const caz = bine(C.executa(loc, 'caz.deschide', { proces: 'seara', titlu: 'Seara' }, ILINCA), 'caz');
-  scrie(loc, { [`${caz.element.cale.replace(/\.md$/, '')}/seara.md`]: '## Taskuri propuse\n\n- Introdu-o pe Mihaela Gheorghe în sistem · Echipa · a cerut-o Dan\n- Răspunde la sondajul blocului · Blocul\n- Plătește interfonul · Bloc · până duminică\n' });
-  bine(C.executa(loc, 'task.incheie', { id: caz.task.id, versiune: caz.task.versiune, rezultat: 'reusita', explicatie: '2 grupuri, 3 taskuri propuse' }, ADA), 'încheiere');
-  const propuse = () => C.instantaneu(loc, { om: 'ilinca' }).elemente.find((e) => e.cheie === 'proces:seara').campuri.ultimulRezultat.propuse;
-  const taskuriCate = () => C.instantaneu(loc, { om: 'ilinca', tot: true }).elemente.filter((e) => e.tip === 'task').length;
-  const [p1, p2, p3] = propuse();
-  assert.deepStrictEqual(propuse().map((x) => x.lasat), [null, null, null]);
-  const n = taskuriCate();
-
-  const facut = bine(C.executa(loc, 'propus.lasa', { cheie: p1.creare, alegere: 'facut' }, ILINCA), 'făcut deja');
-  assert.strictEqual(facut.element.cheie, `task:${caz.task.id}`, 'se scrie pe taskul rulării');
-  assert.ok(facut.atinse.some((e) => e.cheie === 'proces:seara'), 'procesul, cu rezultatul la zi, vine în „atinse”');
-  bine(C.executa(loc, 'propus.lasa', { cheie: p2.creare, alegere: 'nu-e-cazul' }, ILINCA), 'nu e cazul');
-  const l = propuse();
-  assert.deepStrictEqual(l.map((x) => x.lasat && x.lasat.alegere), ['facut', 'nu-e-cazul', null]);
-  assert.match(l[0].lasat.la, /^\d{4}-\d{2}-\d{2}T/);
-  assert.deepStrictEqual(l.map((x) => x.pastrat), [null, null, null]);
-  assert.strictEqual(taskuriCate(), n, 'niciun task creat');
-  assert.deepStrictEqual(forma.verificaInstantaneu(C.instantaneu(loc, { om: 'ilinca' })), []);
-  // în istoricul taskului rulării, un rând pe care îl citește rularea următoare
-  const ist = taskuri.gaseste(loc, caz.task.id).istoric.filter((e) => e.tip === 'propus');
-  assert.deepStrictEqual(ist.map((e) => [e.ce, e.de, e.alegere]), [
-    ['A lăsat propunerea „Introdu-o pe Mihaela Gheorghe în sistem”: făcut deja.', 'om:ilinca', 'facut'],
-    ['A lăsat propunerea „Răspunde la sondajul blocului”: nu e cazul.', 'om:ilinca', 'nu-e-cazul']]);
-  // aceeași alegere, reluată, nu scrie nimic
-  const v = taskuri.gaseste(loc, caz.task.id).versiune;
-  bine(C.executa(loc, 'propus.lasa', { cheie: p2.creare, alegere: 'nu-e-cazul' }, ILINCA), 'reluată');
-  assert.strictEqual(taskuri.gaseste(loc, caz.task.id).versiune, v);
-
-  // „Anulează”: fără alegere, propunerea revine
-  bine(C.executa(loc, 'propus.lasa', { cheie: p1.creare }, ILINCA), 'anulare');
-  assert.deepStrictEqual(propuse().map((x) => x.lasat && x.lasat.alegere), [null, 'nu-e-cazul', null]);
-  assert.match(taskuri.gaseste(loc, caz.task.id).istoric.at(-1).ce, /^A anulat alegerea la propunerea „Introdu-o/);
-
-  // păstrarea rămâne cum era; o propunere păstrată nu se mai lasă
-  const t = bine(C.executa(loc, 'task.creeaza', { titlu: p3.titlu, responsabil: 'om:ilinca', creare: p3.creare, ziLucru: zi(new Date()) }, ILINCA), 'păstrează').element;
-  assert.deepStrictEqual(propuse().map((x) => [x.pastrat, x.lasat && x.lasat.alegere]), [[null, null], [null, 'nu-e-cazul'], [t.cheie, null]]);
-  const pastrata = C.executa(loc, 'propus.lasa', { cheie: p3.creare, alegere: 'facut' }, ILINCA);
-  assert.deepStrictEqual([pastrata.eroare.cod, pastrata.eroare.camp], ['validare', 'cheie']);
-
-  // o cheie care nu e: refuzată curat, nimic scris
-  const inainte = taskuri.gaseste(loc, caz.task.id).versiune;
-  for (const cheie of [`propus:${caz.task.id}/9`, 'propus:t-20260101-aaaaaaaa/1', 'altceva']) {
-    const r = C.executa(loc, 'propus.lasa', { cheie, alegere: 'facut' }, ILINCA);
-    assert.deepStrictEqual([r.eroare.cod, r.eroare.camp], ['inexistent', 'cheie'], cheie);
-  }
-  assert.deepStrictEqual([C.executa(loc, 'propus.lasa', { cheie: p1.creare, alegere: 'poate' }, ILINCA).eroare.camp, C.executa(loc, 'propus.lasa', { alegere: 'facut' }, ILINCA).eroare.camp], ['alegere', 'cheie']);
-  assert.strictEqual(taskuri.gaseste(loc, caz.task.id).versiune, inainte);
-});
+// „Am făcut deja”, „Nu e cazul” și „Anulează” (1.14): mutate în `teste/propuse.test.js`, cu lucrul pregătit (1.16).
 
 test('S52: taskul dictat „sun la bancă, joi, un sfert de oră” apare joi în „Activitatea mea”; fără proiecte, alegerea lipsește', () => {
   const { loc } = personal();

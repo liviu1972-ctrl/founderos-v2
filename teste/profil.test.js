@@ -31,7 +31,7 @@ test('panoul gol: doar șabloanele (cu exemplele lor între comentarii) nu dau n
   for (const z of ['citit', 'cine', 'oameni', 'timp', 'lucru', 'voce', 'whatsapp', 'prioritati', 'test', 'fundatie', 'castig']) assert.strictEqual(p[z], null, z);
   assert.deepStrictEqual(p.unelte.map((u) => [u.id, u.stare]), [['email', 'nelegat'], ['calendar', 'nelegat'], ['drive', 'nelegat'], ['whatsapp', 'nelegat']]);
   assert.strictEqual(p.unelte[3].text, 'îl leagă administratorul');
-  assert.deepStrictEqual([p.asistent.personaj, p.om.nume, p.contract], ['Ada', 'Ilinca Marin', '1.15']);
+  assert.deepStrictEqual([p.asistent.personaj, p.om.nume, p.contract], ['Ada', 'Ilinca Marin', '1.16']);
   assert.doesNotMatch(JSON.stringify(p), /R\d\b/, 'fără codurile reprizelor');
 });
 

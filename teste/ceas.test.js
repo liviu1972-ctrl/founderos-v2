@@ -302,6 +302,30 @@ test('textul rulării: comenzile sunt task.js și jurnal.js; rolul lucrează în
   assert.deepStrictEqual(l.unelte, ['citire-fisiere', 'scriere-fisiere', 'citeste-email']);
 });
 
+test('S126, lucrul pregătit (raportul 105, §6): textul rulării următoare are alegerile omului la propunerile procesului, cel mult 1.200 de caractere; fără alegeri, nimic', () => {
+  const K = require('../nucleu/contract');
+  const { yobi } = radacina();
+  const l1 = R.incepe(yobi, 'raport', { acum: ACUM, program: RADACINA });
+  assert.doesNotMatch(l1.text, /Alegerile omului/, 'fără alegeri, nimic');
+  const caz = C.gaseste(yobi, l1.caz);
+  const propuneri = Array.from({ length: 15 }, (_, i) => `- Propunerea ${i + 1}, cu un titlu destul de lung ca să umple rândul · grupul ${i + 1}`);
+  scrie(yobi, { [`${caz.cale.replace(/\.md$/, '')}/raport.md`]: `## Taskuri propuse\n\n- Plătește factura de făină · email de la moară\n${propuneri.join('\n')}\n` });
+  R.incheie(yobi, 'raport', { rezultat: 'reusita', rezumat: '16 taskuri propuse', acum: PESTE(1) });
+  const LIVIU = { de: 'om:liviu', client: 'test' };
+  const r = K.executa(yobi, 'propus.lasa', { cheie: `propus:${l1.task}/1`, alegere: 'nu-e-cazul', motiv: 'am plătit-o ieri' }, LIVIU);
+  assert.ok(!r.eroare, JSON.stringify(r.eroare));
+  for (let i = 2; i <= 16; i++) assert.ok(!K.executa(yobi, 'propus.lasa', { cheie: `propus:${l1.task}/${i}`, alegere: 'facut' }, LIVIU).eroare);
+  const l2 = R.incepe(yobi, 'raport', { acum: PESTE(24), program: RADACINA, oricum: true });
+  const i = l2.text.indexOf('Alegerile omului la propunerile acestui proces, ultimele 14 zile');
+  assert.ok(i > 0, l2.text);
+  const bloc = l2.text.slice(i, l2.text.indexOf('\nLa final întorci'));
+  assert.ok(bloc.length <= 1200, `${bloc.length} caractere`);
+  assert.ok(bloc.split('\n').length - 1 <= 12, 'cel mult 12 rânduri');
+  // cele mai noi întâi; „Nu e cazul”, scris primul, cade sub plafon, dar cu un plafon mai mare e acolo, cu motivul
+  const tot = require('../nucleu/pregatite').randuriAlegeri(yobi, { proces: 'raport', max: 20, plafon: 5000, acum: PESTE(24) });
+  assert.match(tot, /- \d+ [a-z.]+ · „Plătește factura de făină” · nu e cazul: „am plătit-o ieri”$/m);
+});
+
 // Din v1 (`tests/rutine.test.js`, „limita abonamentului…”; `mecanism/ai.js`, mesajul din 25 oct. 2026).
 test('limita săptămânală e recunoscută; o limită a altui serviciu, spusă de rol, nu e limita abonamentului', () => {
   assert.ok(R.LIMITA_ATINSA.test("You've hit your weekly limit · resets 12pm"));

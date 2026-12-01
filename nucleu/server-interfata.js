@@ -26,7 +26,11 @@
 //   GET  /contract/propuneri, GET /contract/proces-la?proces=<id>&la=<zi>   1.6: propunerile; procesul de la o dată
 //   POST /server/propunere                 { text, proces?, propunere?, loc?, din?, imagine? }: agentul schimbă o propunere
 //   POST /server/propunere/<id>/(pastreaza|renunta|trimite)   „Păstrează” (admin), „Renunță”, „Trimite ca observație”
-//   POST /server/bagheta                   o propunere de text: „mai clar”, „pașii din text”, „gata când” (v1)
+//   POST /server/bagheta                   o propunere de text: „mai clar”, „pașii din text”, „gata când” (v1); din 1.16,
+//                                          și refacerea unui lucru pregătit: { cerere: refa, fel, cheie, rand }
+//   GET  /contract/gesturi                 1.16: lista felurilor de lucru pregătit, cu gesturile (nucleu/pregatite.js)
+//   GET  /server/subiect, POST /server/subiect { fel, cheie }, POST /server/subiect/scoate   1.16: subiectul pentru
+//                                          chat („Discut în chat”), în .git, dat o dată primului mesaj (nucleu/subiect.js)
 //   POST /server/sincronizare              aduce și trimite, fără să salveze lucrul altor sesiuni
 //   GET  /server/destinatari               destinatarii omului pe reguli (cu `pentru` și canalele fiecăruia, fără
 //                                          adrese) și trimiterile fără acord din 30 de zile, doar în locul personal, în
@@ -193,6 +197,8 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
       return trimite(res, 200, C.instantaneu(loc, { tot: url.searchParams.get('tot') === '1', inchise, om: eu }));
     }
     if (req.method === 'GET' && p === '/contract/operatii') return trimite(res, 200, C.operatii());
+    // 1.16 (lucrul pregătit, raportul 105): lista felurilor și a gesturilor, o dată la încărcarea paginii
+    if (req.method === 'GET' && p === '/contract/gesturi') return trimite(res, 200, { contract: C.VERSIUNE, feluri: require('./pregatite').publica() });
     // 1.6 (schema, partea a doua): propunerile omului și cele atașate observațiilor; procesul la o dată din trecut
     if (req.method === 'GET' && p === '/contract/propuneri') return trimite(res, 200, C.propunerile(loc, { om: eu, vie: sesiuni.vie }));
     if (req.method === 'GET' && p === '/contract/proces-la') {
@@ -302,7 +308,26 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
       if (!l) return trimite(res, 404, eroare('inexistent', 'Sesiunea nu mai e pe acest server.'));
       return trimite(res, 200, { ...l, comanda: comandaChat(loc), continua: l.sesiune ? `cd "${loc}"; claude --resume ${l.sesiune}` : null });
     }
+    // 1.16 (raportul 105, §4.3): subiectul pentru chat („Discut în chat”), al calculatorului, în .git; pagina trimite doar
+    // felul și cheia, textul îl compune programul (nucleu/subiect.js). Unul singur; ✕ îl scoate.
+    if (p === '/server/subiect' || p === '/server/subiect/scoate') {
+      const Sb = require('./subiect');
+      try {
+        if (req.method === 'GET' && p === '/server/subiect') return trimite(res, 200, { subiect: Sb.citeste(loc) });
+        if (req.method !== 'POST') return trimite(res, 404, eroare('inexistent', 'Nu există.'));
+        const c = await corp(req);
+        if (!c || typeof c !== 'object' || Array.isArray(c)) return trimite(res, 400, eroare('validare', 'Cererea e un obiect JSON.'));
+        if (p === '/server/subiect/scoate') return trimite(res, 200, { subiect: Sb.scoate(loc) });
+        const strain = Object.keys(c).find((x) => !['fel', 'cheie'].includes(x));
+        if (strain) return trimite(res, 400, eroare('validare', `Câmp necunoscut: „${strain}”.`, strain));
+        return trimite(res, 200, { subiect: Sb.scrie(loc, { fel: c.fel, cheie: c.cheie, om: eu }) });
+      } catch (e) {
+        if (e.http) throw e;
+        return trimite(res, HTTP[e.cod] || 503, eroare(HTTP[e.cod] ? e.cod : 'indisponibil', e.cod ? e.message : `Subiectul nu s-a putut scrie: ${e.message}`, e.camp || null));
+      }
+    }
     // Bagheta (pachetul 17, din v1): o propunere de text; nu scrie nimic în loc, în afara rândului cu costul.
+    // 1.16: și refacerea unui lucru pregătit (`{ cerere: 'refa', fel, cheie, rand }`); scrie abia `propus.schimba`.
     if (req.method === 'POST' && p === '/server/bagheta') {
       try { return trimite(res, 200, await bagheta.ruleaza(await corp(req))); } catch (e) {
         if (e.http) throw e;

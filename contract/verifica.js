@@ -42,7 +42,15 @@
 // 1.15 (29 nov., hotărârea lui Liviu): strategia cu elementele din metodologia 1.3, §7. Elementul are `stare` (activa,
 // pauza, incheiata) și `responsabil`, ca proiectul; în câmpuri, `directia`, `deCe`, `obiectiv`, `masura`, `tinta`,
 // `orizont`, `revizuire`. `strategie.creeaza` și `strategie.modifica` le primesc pe toate.
-const VERSIUNE = '1.15';
+// 1.16 (1 dec., lucrul pregătit, raportul 105): la o propunere de task, valorile de acum (după corectare), `propus0`
+// (ce scrisese agentul, doar când s-a schimbat), `schimbatPrin`, `amanat` (a revenit după „Nu acum”); `lasat` primește
+// `nu-acum`, `motiv` și `pana`; la rezultat, `alegeri` (`AlegereGest`). Operațiile `propus.pastreaza`,
+// `propus.schimba`, `propus.razgandeste`; `propus.lasa` primește `nu-acum`, `motiv` și `pana`. Citirile serverului
+// `GET /contract/gesturi`, `GET|POST /server/subiect`, `POST /server/subiect/scoate` și bagheta (`POST /server/bagheta`,
+// cu cererea `refa`), în README.
+const VERSIUNE = '1.16';
+// 1.16: gesturile pe lucrul pregătit; lista lor e a programului (`nucleu/pregatite.js`), aici doar valorile.
+const GESTURI = ['pastreaza', 'corecteaza', 'scoate', 'nu-acum', 'nu-e-cazul', 'facut', 'bagheta', 'in-chat', 'razgandire'];
 const APLICATII_OM = ['founderos', 'zona-de-lucru'];
 // O interfață făcută pentru 1.x merge pe orice 1.y cu y ≥ x: o zecimală e o adăugire (README, „Schimbarea
 // contractului”). Altă cifră mare, sau o zecimală mai mare decât a programului, o oprește.
@@ -146,10 +154,15 @@ const PARTI = {
   costParte: { numar: 'n', cost: 'n?' },
   pasOnboarding: { titlu: 's', facut: 'b' },
   // 1.8: rezultatul ultimului caz al unui proces cu declanșator automat, cu taskurile propuse și agenda zilei
-  rezultatAutomat: { la: 's', rezultat: [...REZULTATE_RULARE, null], rezumat: 's?', text: 's?', agenda: { l: 'intalnire' }, task: 'k?', propuse: { l: 'propus' } },
-  propus: { titlu: 's', nota: 's?', ziLucru: 's?', durataMin: 'n?', creare: 's', pastrat: 'k?', lasat: { o: 'lasat', nul: true } },
-  // 1.14: propunerea lăsată fără task de om, și când
-  lasat: { alegere: ['facut', 'nu-e-cazul'], la: 's' },
+  // 1.16: și `alegeri`, alegerile omului la propunerile procesului, cele mai noi întâi
+  rezultatAutomat: { la: 's', rezultat: [...REZULTATE_RULARE, null], rezumat: 's?', text: 's?', agenda: { l: 'intalnire' }, task: 'k?', propuse: { l: 'propus' }, alegeri: { l: 'alegereGest' } },
+  // 1.16: valorile sunt cele de acum; `propus0`, `schimbatPrin`, `amanat`
+  propus: { titlu: 's', nota: 's?', ziLucru: 's?', durataMin: 'n?', creare: 's', pastrat: 'k?', lasat: { o: 'lasat', nul: true }, propus0: { o: 'propus0', nul: true }, schimbatPrin: ['om', 'bagheta', null], amanat: { o: 'amanat', nul: true } },
+  // 1.14: propunerea lăsată fără task de om, și când; 1.16: și „Nu acum”, cu motivul și ziua
+  lasat: { alegere: ['facut', 'nu-e-cazul', 'nu-acum'], la: 's', motiv: 's?', pana: 's?' },
+  propus0: { titlu: 's', ziLucru: 's?', durataMin: 'n?' },
+  amanat: { la: 's', pana: 's' },
+  alegereGest: { la: 's', de: 's', gest: GESTURI, tinta: 's', titlu: 's', text: 's', motiv: 's?', rand: 's?' },
   intalnire: { ora: 's', titlu: 's' },
   // 1.12: memoria agentului. Rezumatul, la rol, în instantaneu; restul, în răspunsul lui `GET /server/memorie`.
   memorieRezumat: {
@@ -434,7 +447,12 @@ const OPERATII = {
   'tinde.du': { descriere: 'Duce în organizație ce ține de ea, din locul personal: doar textul notei, cu omul în sursă. „nume” (unul sau o listă) sau „toate”.', tip: 'operatie', faraElement: true, cere: {}, poate: { nume: '*', toate: 'b', organizatie: 's', din: ['noi', 'vechi'] }, inPlus: { tinDe: { o: 'alesTinDe' } } },
   'tinde.inchide': { descriere: 'Lasă doar al omului ce ține de o organizație: nu se mai arată. „nume” (unul sau o listă) sau „toate”.', tip: 'operatie', faraElement: true, cere: {}, poate: { nume: '*', toate: 'b', organizatie: 's', din: ['noi', 'vechi'] }, inPlus: { tinDe: { o: 'alesTinDe' } } },
   // 1.14: o propunere de task a unei rulări, lăsată fără task; răspunsul e taskul rulării, care o poartă
-  'propus.lasa': { descriere: 'Lasă fără task o propunere a unei rulări („cheie”, cea din „creare”): „facut” (făcut deja) sau „nu-e-cazul”; fără „alegere”, o readuce.', tip: 'task', cere: { cheie: 's' }, poate: { alegere: ['facut', 'nu-e-cazul'] } },
+  // 1.16: și „Nu acum” (`nu-acum`, cu `pana`), motivul lui „Nu e cazul”
+  'propus.lasa': { descriere: 'Lasă fără task o propunere a unei rulări („cheie”, cea din „creare”): „facut” (făcut deja), „nu-e-cazul” (cu „motiv”) sau „nu-acum” (până la „pana”, implicit mâine); fără „alegere”, o readuce.', tip: 'task', cere: { cheie: 's' }, poate: { alegere: ['facut', 'nu-e-cazul', 'nu-acum'], motiv: 's', pana: 's' } },
+  // 1.16: lucrul pregătit (raportul 105): păstrarea, schimbarea (pe loc sau cu bagheta), răzgândirea
+  'propus.pastreaza': { descriere: 'Păstrează un lucru pregătit: la o propunere de task, taskul se face din valorile ei de acum; răspunsul e taskul rulării, cu taskul nou la „creat”.', tip: 'task', cere: { cheie: 's' }, poate: {}, inPlus: { creat: 'e' } },
+  'propus.schimba': { descriere: 'Schimbă un lucru pregătit, care rămâne propus: „schimbari” (la o propunere de task, câmpurile „propunere”); „prin”: om sau bagheta, cu „rand”.', tip: 'task', cere: { cheie: 's', schimbari: '[o]' }, poate: { prin: ['om', 'bagheta'], rand: 's' } },
+  'propus.razgandeste': { descriere: 'Mă răzgândesc: o alegere pe un lucru pregătit se anulează; un task păstrat și neatins se șterge, iar propunerea revine.', tip: 'task', cere: { cheie: 's' }, poate: {} },
 };
 
 // ---------- Verificarea ----------
@@ -754,7 +772,7 @@ function verificaExemple(ex) {
 }
 
 module.exports = {
-  VERSIUNE, compatibil, RULARE, REZULTATE_RULARE, SCHIMBARE, INSTALARE, NIVEL, PRIMA_PAGINA, VEDERE_PROCES, APLICATII_OM, GRUPURI, TIPURI, CODURI, VEDERI, STARI, COMUNE, CAMPURI, PARTI, OPERATII, FELURI_DE_LUCRU, DECLANSATOARE, STARI_TASK_DESCHISE, PRIORITATI, FELURI_OBSERVATIE, URMARI,
+  VERSIUNE, compatibil, GESTURI, RULARE, REZULTATE_RULARE, SCHIMBARE, INSTALARE, NIVEL, PRIMA_PAGINA, VEDERE_PROCES, APLICATII_OM, GRUPURI, TIPURI, CODURI, VEDERI, STARI, COMUNE, CAMPURI, PARTI, OPERATII, FELURI_DE_LUCRU, DECLANSATOARE, STARI_TASK_DESCHISE, PRIORITATI, FELURI_OBSERVATIE, URMARI,
   verificaElement, verificaInstantaneu, verificaRaspuns, verificaEroare, verificaIntrare, verificaExemple, verificaPropuneri, verificaProcesLa, PROPUNERE, PROCES_LA,
   PANOU, verificaPanou, STARI_AFIRMATIE, STARI_PAS_MINIM, STARI_UNEALTA, FELURI_GRUP,
   AFISARE, ALEGERI_AFISARE, verificaAfisare,

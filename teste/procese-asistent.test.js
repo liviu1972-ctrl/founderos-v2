@@ -145,3 +145,19 @@ test('pozele din grupuri (Liviu, 26 nov.; propunerea din 22 nov.): dimineața le
   assert.match(I.aduProceseleLaZi(personal), /^„Dimineața” e adusă la forma nouă/);
   assert.match(citeste(personal, rel), /get_attachment/);
 });
+
+test('lucrul pregătit (raportul 105, §6): pasul 6 nu mai caută alegerile cu Grep, le are în textul rulării; forma din 1 dec. se aduce la zi', () => {
+  const dim = fs.readFileSync(path.join(PROGRAM, 'sabloane', 'procese', 'dimineata', 'activitati', 'pregateste-dimineata.md'), 'utf8');
+  const pas6 = /^6\. \*\*Taskurile propuse\.\*\*.*$/m.exec(dim)[0];
+  assert.doesNotMatch(pas6, /Grep|caută în `taskuri\/`/);
+  assert.match(pas6, /Alegerile omului la propunerile tale de data trecută le ai în textul rulării\./);
+  assert.match(pas6, /„Nu e cazul” îți arată ce fel de lucruri nu merită un task/, 'restul pasului rămâne');
+  const personal = locPersonal();
+  I.alegeProces(personal, 'dimineata');
+  const rel = 'operational/procese/dimineata/activitati/pregateste-dimineata.md';
+  fs.writeFileSync(path.join(personal, rel), fs.readFileSync(path.join(VECHI, 'pregateste-dimineata-1-dec.md'), 'utf8').replace('{{rol}}', 'personal-asistent'));
+  git(personal, 'add', '-A');
+  git(personal, 'commit', '-qm', 'dimineața din 1 dec.');
+  assert.match(I.aduProceseleLaZi(personal), /^„Dimineața” e adusă la forma nouă/);
+  assert.doesNotMatch(citeste(personal, rel), /Grep, `propunerea/);
+});

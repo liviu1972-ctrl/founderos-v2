@@ -1,9 +1,11 @@
-// Contractul founderOS pentru interfețe, versiunea 1.15: forma datelor dintre program și orice interfață, vizuală sau nu.
+// Contractul founderOS pentru interfețe, versiunea 1.16: forma datelor dintre program și orice interfață, vizuală sau nu.
 // E sursa de adevăr. Regulile și operațiile, pe limba omului: README.md. Exemple complete: exemple.json.
 // Cheile sunt fără diacritice; textele de afișat vin gata scrise, în limba organizației (`loc.limba`).
 // Aceeași formă, ca date pe care programul le rulează fără compilator: verifica.js. Testul le ține la fel.
 
-export type VersiuneContract = '1.15';
+export type VersiuneContract = '1.16';
+/** 1.16: gesturile pe lucrul pregătit (lista din `nucleu/pregatite.js`, citită de pagină la `GET /contract/gesturi`). */
+export type Gest = 'pastreaza' | 'corecteaza' | 'scoate' | 'nu-acum' | 'nu-e-cazul' | 'facut' | 'bagheta' | 'in-chat' | 'razgandire';
 /** ^[a-z0-9][a-z0-9-]{0,63}$: numele fișierului sau al folderului; stabil, nu depinde de titlu. */
 export type Id = string;
 /** ISO 8601, UTC: '2026-11-12T09:30:00Z'. */
@@ -89,22 +91,51 @@ export interface RezultatAutomat {
   text: string | null;                            // rezultatul întreg (Markdown): pagina din folderul cazului (`<proces>.md`), altfel ce s-a scris în task
   agenda: Intalnire[];                            // rândurile din text care încep cu o oră (agenda zilei, la procesul de dimineață)
   task: Cheie | null;                             // taskul ultimului caz
-  propuse: TaskPropus[];                          // taskurile propuse: partea „## Taskuri propuse” a paginii (sau `materiale` „task-propus” ale unei contribuții)
+  propuse: TaskPropus[];                          // taskurile propuse: partea „## Taskuri propuse” a paginii (sau `materiale` „task-propus” ale unei contribuții); din 1.16, și cele amânate din cazurile de dinainte (cel mult 14 zile), care au revenit
+  alegeri: AlegereGest[];                         // 1.16: alegerile omului la propunerile procesului, ultimele 14 zile, cel mult 20, cele mai noi întâi
 }
-/** 1.8: o propunere de task; „Păstrează” o face task personal cu `task.creeaza` și cheia `creare`. */
+/** 1.8: o propunere de task; „Păstrează” o face task personal (1.16: `propus.pastreaza`; `task.creeaza` cu cheia `creare` rămâne valid). */
 export interface TaskPropus {
-  titlu: string;
+  titlu: string;                                  // 1.16: valorile sunt cele de acum, după corectarea pe loc sau bagheta
   nota: string | null;                            // ce urmează după titlu în rândul propunerii (grupul, de ce)
   ziLucru: Zi | null;
   durataMin: number | null;
   creare: string;                                 // cheia de creare: aceeași păstrare, reluată, nu face al doilea task
   pastrat: Cheie | null;                          // taskul făcut din ea, dacă a fost păstrată
-  lasat: PropunereLasata | null;                  // 1.14: lăsată fără task de om (`propus.lasa`), sau null
+  lasat: PropunereLasata | null;                  // 1.14: lăsată fără task de om (`propus.lasa`), sau null; un „Nu acum” care a revenit e null
+  propus0: PropusInitial | null;                  // 1.16: ce scrisese agentul, doar când s-a schimbat ceva
+  schimbatPrin: 'om' | 'bagheta' | null;          // 1.16: prin ce s-a schimbat ultima oară
+  amanat: Amanare | null;                         // 1.16: a revenit după „Nu acum”
 }
-/** 1.14: o propunere lăsată fără task: „Am făcut deja” (`facut`) sau „Nu e cazul” (`nu-e-cazul`), și când. */
+/** 1.14: o propunere lăsată fără task: „Am făcut deja” (`facut`) sau „Nu e cazul” (`nu-e-cazul`), și când.
+ *  1.16: și „Nu acum” (`nu-acum`, până la `pana`); `motiv`, „de ce”-ul lui „Nu e cazul”. */
 export interface PropunereLasata {
-  alegere: 'facut' | 'nu-e-cazul';
+  alegere: 'facut' | 'nu-e-cazul' | 'nu-acum';
   la: Moment;
+  motiv: string | null;
+  pana: Zi | null;
+}
+/** 1.16: valorile scrise de agent în rândul propunerii, înainte de orice schimbare. */
+export interface PropusInitial {
+  titlu: string;
+  ziLucru: Zi | null;
+  durataMin: number | null;
+}
+/** 1.16: o propunere amânată („Nu acum”) care a revenit: când s-a amânat și până când. */
+export interface Amanare {
+  la: Moment;
+  pana: Zi;
+}
+/** 1.16: o alegere a omului pe un lucru pregătit; `text` e gata scris („Păstrat, mutat de joi pe vineri”). */
+export interface AlegereGest {
+  la: Moment;
+  de: RefActor;
+  gest: Gest;
+  tinta: string;                                  // cheia lucrului (`propus:t-…/2`)
+  titlu: string;                                  // titlul lucrului, cum l-a scris agentul
+  text: string;
+  motiv: string | null;
+  rand: string | null;                            // rândul omului, la baghetă
 }
 /** 1.8: o întâlnire din agenda zilei. */
 export interface Intalnire {
@@ -1309,6 +1340,9 @@ export interface Operatii {
   'tinde.du': { intrare: AlegereTinDe; raspuns: Raspuns<Operatie> & { tinDe: AlesTinDe } };
   'tinde.inchide': { intrare: AlegereTinDe; raspuns: Raspuns<Operatie> & { tinDe: AlesTinDe } };
   'propus.lasa': { intrare: LasarePropus; raspuns: Raspuns<Task> };
+  'propus.pastreaza': { intrare: PastrarePropus; raspuns: Raspuns<Task> & { creat: Task | null } };
+  'propus.schimba': { intrare: SchimbarePropus; raspuns: Raspuns<Task> };
+  'propus.razgandeste': { intrare: RazgandirePropus; raspuns: Raspuns<Task> };
 }
 
 /** 1.13: o observație cu alegeri se închide cu una din ele (textul sau numărul ei, de la 1); urmarea e „nimic”, iar
@@ -1337,10 +1371,38 @@ export interface AlegereTinDe {
 /** 1.14: o propunere de task din ultimul rezultat al unui proces automat (`cheie` e `creare` a ei), lăsată fără task;
  *  fără `alegere` (sau cu null), alegerea se anulează și propunerea revine. Se scrie pe taskul rulării, ca eveniment
  *  „propus” în istoric (cu `propus` și `alegere`); răspunsul e taskul rulării. O cheie care nu e în ultimul rezultat:
- *  `inexistent`; o propunere păstrată deja: `validare`. Aceeași alegere, reluată, nu schimbă nimic. */
+ *  `inexistent`; o propunere păstrată deja: `validare`. Aceeași alegere, reluată, nu schimbă nimic.
+ *  1.16: cheia se citește direct (taskul rulării → cazul → pagina → rândul), nu doar din ultimul rezultat; și
+ *  `nu-acum`, cu `pana` (AAAA-LL-ZZ, de azi încolo; implicit mâine); `motiv` (cel mult 300 de caractere) doar la
+ *  `nu-e-cazul`: aceeași alegere cu alt motiv scrie din nou. Doar omul (sau asistentul lui): un rol primește `interzis`. */
 export interface LasarePropus {
   cheie: string;
-  alegere?: 'facut' | 'nu-e-cazul' | null;
+  alegere?: 'facut' | 'nu-e-cazul' | 'nu-acum' | null;
+  motiv?: string | null;
+  pana?: Zi | null;
+}
+/** 1.16: „Păstrează”: la o propunere de task, taskul se face din valorile de acum (responsabil: omul care scrie; ziua:
+ *  a propunerii, altfel azi), cu cheia de creare a propunerii; pe taskul rulării se scrie ce s-a schimbat față de
+ *  `propus0`. O propunere lăsată sau păstrată deja: `validare`. Doar omul (sau asistentul lui). */
+export interface PastrarePropus {
+  cheie: string;
+}
+/** 1.16: o schimbare a unui lucru pregătit. La o propunere de task, doar `{ parte: 'propunere', campuri }`, cu
+ *  `titlu`, `ziLucru`, `durataMin`; scoaterea și adăugarea sunt ale proiectului pregătit (tranșa 2). */
+export type Schimbare = { parte: string; campuri: Record<string, string | number | null> } | { scoate: string } | { punelaloc: string } | { adauga: { tip: 'livrabil' | 'task'; titlu: string; responsabil?: string; termen?: string; livrabil?: string } };
+/** 1.16: corectarea pe loc (`prin: om`, implicit) sau schimbarea adusă de baghetă (`prin: bagheta`, cu `rand`, rândul
+ *  omului, cel mult 300 de caractere). Lucrul rămâne propus. Un câmp care nu e al felului, o parte care nu e a lucrului
+ *  sau un lucru care nu mai e propus: `validare`. */
+export interface SchimbarePropus {
+  cheie: string;
+  schimbari: Schimbare[];
+  prin?: 'om' | 'bagheta' | null;
+  rand?: string | null;
+}
+/** 1.16: „Mă răzgândesc”: o alegere se anulează; un task păstrat revine propunere doar cât n-a lucrat nimeni la el
+ *  (versiunea 1), iar taskul se șterge (în `sterse`). Altfel `validare`: „S-a lucrat deja la „…”; rămâne cum e.”. */
+export interface RazgandirePropus {
+  cheie: string;
 }
 
 /** 1.11: doar în locul personal și doar omul de la calculator (`de` lipsă sau `om:<el>`); altfel `interzis`. O operație
@@ -1858,3 +1920,54 @@ export interface PropunereCastig {
   text: string;
   nota: string | null;                            // „așteaptă de ieri”, „5 minute”
 }
+
+// ---------- 1.16: lucrul pregătit, citirile serverului ----------
+
+/** 1.16: `GET /contract/gesturi`: lista felurilor de lucru pregătit, cu gesturile fiecăruia (din `nucleu/pregatite.js`).
+ *  Un gest are `operatie` (a contractului) sau `cale` (a serverului, cu `fel`: de ce nu e operație); ce lipsește nu are
+ *  obiect la acel fel. */
+export interface GesturiContract {
+  contract: VersiuneContract;
+  feluri: { [fel: string]: FelPregatit };
+}
+export interface FelPregatit {
+  nume: string;                                   // „Taskul propus de o rulare”
+  unde: string;                                   // „Pagina omului, la asistent”
+  tine: string;                                   // unde stau alegerile
+  gesturi: { [gest in Gest]?: GestPregatit };
+}
+export interface GestPregatit {
+  operatie?: string;                              // `propus.pastreaza`
+  cale?: string;                                  // `POST /server/bagheta`
+  fel?: string;                                   // la o cale: `predare`, `model`
+  apoi?: string;                                  // operația care scrie după cale (bagheta: `propus.schimba`)
+  cerere?: string;                                // cererea baghetei (`refa`)
+  campuri?: { [parte: string]: string[] };        // la corectare: câmpurile, pe părți
+  alegere?: string;                               // la `propus.lasa`
+  pana?: string[];                                // la „Nu acum”: ce zile oferă pagina (`maine`)
+  motiv?: boolean;                                // la „Nu e cazul”: „De ce?”
+  exemple?: string[];                             // la baghetă: exemplele de pus în câmp
+  text?: string;                                  // eticheta proprie a gestului la acest fel (`porneste`)
+}
+/** 1.16: subiectul pentru chat („Discut în chat”): `GET /server/subiect` → `{ subiect }`; `POST /server/subiect` cu
+ *  `{ fel, cheie }` → `{ subiect }` (`inexistent`: cheia; `validare`: felul n-are „Discut în chat” sau lucrul nu mai e
+ *  propus; `indisponibil`: locul n-are Git); `POST /server/subiect/scoate` → `{ subiect: null }`. Unul singur; primul
+ *  mesaj al omului într-o sesiune a locului îl ia, o dată; după două ore nu mai e. */
+export interface Subiect {
+  fel: string;
+  cheie: string;
+  titlu: string;
+  la: Moment;
+  expira: Moment;
+}
+/** 1.16: `POST /server/bagheta`. Cererile pe text (`clar`, `pasi`, `criteriu`, cu `text` și `titlu`) și refacerea
+ *  unui lucru pregătit (`refa`, cu `fel`, `cheie` și `rand`, rândul omului, cel mult 300 de caractere, fără rând nou). */
+export type CerereBagheta = { cerere: 'clar' | 'pasi' | 'criteriu'; text: string; titlu?: string | null } | { cerere: 'refa'; fel: string; cheie: string; rand: string };
+/** 1.16: răspunsul baghetei. Bagheta nu scrie nimic: la `refa`, „Păstrează schimbarea” trimite `schimbari` la
+ *  `propus.schimba` (cu `prin: bagheta` și `rand`). */
+export type RaspunsBagheta =
+  | { cerere: 'clar' | 'criteriu'; text: string; cost: number | null; model: string }
+  | { cerere: 'pasi'; pasi: string[]; cost: number | null; model: string }
+  | { cerere: 'refa'; fel: string; cheie: string; propunere: object; diferente: Diferenta[]; schimbari: Schimbare[]; rezumat: string; cost: number | null; model: string };
+/** 1.16: o diferență adusă de baghetă, pentru afișare: un câmp schimbat al unei părți, sau o parte nouă ori scoasă. */
+export type Diferenta = { parte: string; camp: string; vechi: string | number | null; nou: string | number | null } | { parte: string | null; fel: 'nou' | 'scos' };

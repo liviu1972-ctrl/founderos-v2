@@ -16,6 +16,8 @@ const AJUTOR = `Contractul founderOS pentru interfețe (versiunea ${c.VERSIUNE})
   operatii                           lista operațiilor, cu câte un rând de descriere și câmpurile intrării
   operatie <nume> '<json>'           execută o operație din listă, de exemplu: operatie task.bifeaza '{\\"id\\": \\"t-…\\", \\"versiune\\": 3, \\"pas\\": \\"p…\\"}'
   versiune                           versiunea contractului
+  gesturi [--tabel]                  1.16: lista felurilor de lucru pregătit, cu gesturile lor; cu --tabel, tabelul
+                                     din specificație (Markdown)
 
 O interfață nu scrie fișiere: scrie doar prin operațiile din listă, aceleași pe care le folosește sesiunea din chat
 (task.js, caz.js, proiect.js, jurnal.js). Modelul organizației (macroprocese, procese, activități, roluri) nu are
@@ -36,10 +38,13 @@ function main(argv) {
   const iInchise = argv.indexOf('--inchise');
   const inchise = iInchise >= 0 ? Number(argv.splice(iInchise, 2)[1]) : undefined;
   const tot = argv.includes('--tot');
-  const [cmd, ...rest] = argv.filter((a) => a !== '--tot');
+  const tabel = argv.includes('--tabel');
+  const [cmd, ...rest] = argv.filter((a) => a !== '--tot' && a !== '--tabel');
 
   switch (cmd) {
     case 'versiune': return { contract: c.VERSIUNE };
+    // 1.16: lista lucrului pregătit (nucleu/pregatite.js); cu --tabel, textul tabelului, nu JSON
+    case 'gesturi': return tabel ? { text: require('./nucleu/pregatite').tabel() } : { contract: c.VERSIUNE, feluri: require('./nucleu/pregatite').publica() };
     case 'operatii': return c.operatii();
     case 'instantaneu':
       if (iInchise >= 0 && !(Number.isFinite(inchise) && inchise >= 0)) return eroare('„--inchise” cere un număr de zile, de la 0 în sus.', 'inchise');
@@ -61,6 +66,7 @@ if (require.main === module) {
   let r;
   try { r = main(process.argv.slice(2)); } catch (e) { r = c.eroarea(process.cwd(), '', e); }
   if (r === null) { console.log(AJUTOR); process.exit(process.argv[2] && process.argv[2] !== 'ajutor' ? 1 : 0); }
+  if (r && Object.keys(r).length === 1 && typeof r.text === 'string') { console.log(r.text); process.exit(0); }
   console.log(JSON.stringify(r, null, 2));
   process.exitCode = r && r.eroare ? 1 : 0;
 }

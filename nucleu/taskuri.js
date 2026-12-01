@@ -475,30 +475,51 @@ function amVazut(loc, id, idInlocuire, A) {
 // păstrează (un task nou, cu cheia de creare) sau se lasă: „Am făcut deja” (`facut`) ori „Nu e cazul” (`nu-e-cazul`).
 // Lăsarea se scrie pe taskul rulării, ca eveniment „propus” în istoric, cu cheia propunerii și alegerea (null: anulată),
 // ca „vazuta” de la `amVazut`: fără o cheie nouă pe disc, iar istoricul se unește singur între două calculatoare.
-const ALEGERI_PROPUS = ['facut', 'nu-e-cazul'];
-// Alegerea de acum a fiecărei propuneri lăsate: ultimul eveniment pe cheia ei hotărăște. → Map(cheie → { alegere, la, de })
+// 1.16 (lucrul pregătit, raportul 105, §4.1): și „Nu acum” (`nu-acum`, cu `pana`), motivul lui „Nu e cazul”, corectarea
+// pe loc și bagheta (`schimbat`), păstrarea cu ce s-a schimbat față de propunere și „Mă răzgândesc”. Fiecare eveniment
+// are `gest`; cheia `alegere` apare doar la gesturile care o schimbă. Evenimentele din 1.14 au mereu `alegere`, deci se
+// citesc la fel.
+const ALEGERI_PROPUS = ['facut', 'nu-e-cazul', 'nu-acum'];
+const CAMPURI_PROPUS = ['titlu', 'ziLucru', 'durataMin'];
+const MOTIV_MAX = 300;
+const TITLU_PROPUS_MAX = 200;
+const evenimentePropus = (istoric, propus) => (Array.isArray(istoric) ? istoric : []).filter((e) => e && e.tip === 'propus' && typeof e.propus === 'string' && (propus === undefined || e.propus === propus));
+// Alegerea de acum a fiecărei propuneri lăsate: ultimul eveniment cu `alegere` pe cheia ei hotărăște; cele fără cheia
+// `alegere` (corectarea, bagheta, păstrarea) n-o ating. → Map(cheie → { alegere, la, de, motiv, pana })
 function propuseLasate(istoric) {
   const m = new Map();
-  for (const e of Array.isArray(istoric) ? istoric : []) {
-    if (!e || e.tip !== 'propus' || typeof e.propus !== 'string') continue;
-    if (ALEGERI_PROPUS.includes(e.alegere)) m.set(e.propus, { alegere: e.alegere, la: String(e.la), de: String(e.de) });
+  for (const e of evenimentePropus(istoric)) {
+    if (!Object.prototype.hasOwnProperty.call(e, 'alegere')) continue;
+    if (ALEGERI_PROPUS.includes(e.alegere)) m.set(e.propus, { alegere: e.alegere, la: String(e.la), de: String(e.de), motiv: e.motiv == null ? null : String(e.motiv), pana: e.pana == null ? null : String(e.pana) });
     else m.delete(e.propus);
   }
   return m;
 }
-// Lasă (sau, cu `alegere` null, readuce) propunerea `propus` a taskului `id`; `titlu` e al propunerii, pentru istoric.
-// Aceeași alegere, reluată, nu scrie nimic.
-function lasaPropus(loc, id, { propus, alegere = null, titlu = '' }, A) {
+// Ce s-a schimbat la o propunere (corectarea pe loc și bagheta): valorile de acum ale câmpurilor schimbate și prin ce
+// s-a schimbat ultima oară. → { valori: { titlu?, ziLucru?, durataMin? }, prin: 'om' | 'bagheta' | null }
+function propusSchimbat(istoric, propus) {
+  const valori = {};
+  let prin = null;
+  for (const e of evenimentePropus(istoric, propus)) {
+    if (!['corecteaza', 'bagheta'].includes(e.gest) || !e.schimbat || typeof e.schimbat !== 'object') continue;
+    for (const [k, v] of Object.entries(e.schimbat)) if (CAMPURI_PROPUS.includes(k) && Array.isArray(v) && v.length === 2) valori[k] = v[1];
+    prin = e.prin === 'bagheta' || e.gest === 'bagheta' ? 'bagheta' : 'om';
+  }
+  return { valori, prin };
+}
+
+// Un eveniment „propus” pe taskul rulării, sub blocare: `fa(S)` întoarce null (nimic de scris) sau { ce, ...câmpurile
+// evenimentului }; poate face și alte scrieri sub aceeași blocare (răzgândirea șterge taskul păstrat).
+function evenimentPropus(loc, id, A, fa) {
   const a = actor(A);
-  if (alegere !== null && !ALEGERI_PROPUS.includes(alegere)) throw eroare('validare', `Alegerea e ${ALEGERI_PROPUS.join(' sau ')}; fără ea, alegerea se anulează.`);
   return subLacat(lacatul(loc), () => {
     const S = gaseste(loc, id);
-    const acum = propuseLasate(S.istoric).get(propus);
-    if ((acum ? acum.alegere : null) === alegere) return S;
+    const ev = fa(S, a);
+    if (!ev) return S;
+    const { ce, ...rest } = ev;
     const nou = clona(S);
-    const t = String(titlu || propus);
-    eveniment(nou, 'propus', alegere === 'facut' ? `A lăsat propunerea „${t}”: făcut deja.` : alegere ? `A lăsat propunerea „${t}”: nu e cazul.` : `A anulat alegerea la propunerea „${t}”.`, a);
-    Object.assign(nou.istoric[nou.istoric.length - 1], { propus, alegere });
+    eveniment(nou, 'propus', ce, a);
+    Object.assign(nou.istoric[nou.istoric.length - 1], rest);
     nou.versiune = S.versiune + 1;
     nou.actualizata = moment();
     nou.modificataDe = a.de;
@@ -507,5 +528,117 @@ function lasaPropus(loc, id, { propus, alegere = null, titlu = '' }, A) {
   });
 }
 
-module.exports = { citeste, toate, ilizibile, gaseste, creeaza, modifica, adaugaPas, schimbaPas, bifeaza, comenteaza, contribuie, incheie, taskImpacare, amVazut, ALEGERI_PROPUS, propuseLasate, lasaPropus, compune, caleTask,
-  CHEI, PARINTI, LISTE_DE_OBIECTE, ID_TASK, stabil, val };
+const unRand = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+const LUNI_SCURT = ['ian.', 'feb.', 'mar.', 'apr.', 'mai', 'iun.', 'iul.', 'aug.', 'sep.', 'oct.', 'nov.', 'dec.'];
+const ziScurt = (z) => { const m = DATA.exec(String(z || '')) ? String(z).split('-') : null; return m ? `${Number(m[2])} ${LUNI_SCURT[Number(m[1]) - 1]}` : String(z); };
+
+// Lasă (sau, cu `alegere` null, readuce) propunerea `propus` a taskului `id`; `titlu` e al propunerii, pentru istoric.
+// Aceeași alegere, cu același motiv și aceeași zi, reluată, nu scrie nimic; alt motiv scrie un eveniment nou (motivul
+// vine după gest, 1.16). `pana` doar la `nu-acum` (o dă cine cheamă; implicit, mâine), `motiv` doar la `nu-e-cazul`.
+function lasaPropus(loc, id, { propus, alegere = null, titlu = '', motiv = null, pana = null }, A) {
+  if (alegere !== null && !ALEGERI_PROPUS.includes(alegere)) throw eroare('validare', `Alegerea e ${ALEGERI_PROPUS.join(', ')}; fără ea, alegerea se anulează.`);
+  const m = motiv == null || unRand(motiv) === '' ? null : unRand(motiv);
+  if (m && m.length > MOTIV_MAX) throw eroare('validare', `„motiv” are cel mult ${MOTIV_MAX} de caractere.`);
+  if (m && alegere !== 'nu-e-cazul') throw eroare('validare', '„motiv” se spune doar la „Nu e cazul”.');
+  if (pana != null && alegere !== 'nu-acum') throw eroare('validare', '„pana” se spune doar la „Nu acum”.');
+  if (alegere === 'nu-acum' && !esteData(pana)) throw eroare('validare', '„pana” e o dată de forma AAAA-LL-ZZ.');
+  return evenimentPropus(loc, id, A, (S) => {
+    const acum = propuseLasate(S.istoric).get(propus);
+    if ((acum ? acum.alegere : null) === alegere && (acum ? acum.motiv : null) === m && (acum ? acum.pana : null) === (alegere === 'nu-acum' ? pana : null)) return null;
+    const t = String(titlu || propus);
+    const ce = alegere === 'facut' ? `A lăsat propunerea „${t}”: făcut deja.`
+      : alegere === 'nu-e-cazul' ? `A lăsat propunerea „${t}”: nu e cazul${m ? ` („${m}”)` : ''}.`
+        : alegere === 'nu-acum' ? `A amânat propunerea „${t}” până pe ${ziScurt(pana)}.`
+          : `A anulat alegerea la propunerea „${t}”.`;
+    return { ce, propus, gest: alegere || 'razgandire', alegere, ...(m ? { motiv: m } : {}), ...(alegere === 'nu-acum' ? { pana } : {}) };
+  });
+}
+
+// Valorile unei propuneri, verificate: titlul (1–200), ziua (o dată reală sau null), durata (5–480 de minute sau null).
+function verificaCampuriPropus(campuri) {
+  const c = campuri && typeof campuri === 'object' && !Array.isArray(campuri) ? campuri : {};
+  for (const k of Object.keys(c)) if (!CAMPURI_PROPUS.includes(k)) throw eroare('validare', `Câmpul „${k}” nu se schimbă la o propunere (${CAMPURI_PROPUS.join(', ')}).`);
+  const r = {};
+  if ('titlu' in c) {
+    const t = unRand(c.titlu);
+    if (!t) throw eroare('validare', 'Propunerea are nevoie de un titlu.');
+    if (t.length > TITLU_PROPUS_MAX) throw eroare('validare', `Titlul are cel mult ${TITLU_PROPUS_MAX} de caractere.`);
+    r.titlu = t;
+  }
+  if ('ziLucru' in c) {
+    if (c.ziLucru != null && c.ziLucru !== '' && !esteData(c.ziLucru)) throw eroare('validare', '„ziLucru” e o dată de forma AAAA-LL-ZZ.');
+    r.ziLucru = c.ziLucru || null;
+  }
+  if ('durataMin' in c) {
+    if (c.durataMin != null && !(Number.isInteger(c.durataMin) && c.durataMin >= 5 && c.durataMin <= 480)) throw eroare('validare', '„durataMin” e un număr întreg de minute, între 5 și 480.');
+    r.durataMin = c.durataMin == null ? null : c.durataMin;
+  }
+  return r;
+}
+
+// Taskul păstrat dintr-o propunere (cheia lui de creare e cheia propunerii), sau null.
+const pastratDin = (loc, propus) => toate(loc).find((x) => x.creare === propus) || null;
+
+// Corectarea pe loc sau bagheta (1.16): schimbă valorile de acum ale propunerii `propus`. `randul` sunt valorile scrise de
+// agent în pagina rulării; ce s-a schimbat de atunci se recitește sub blocare. Fără schimbare reală, nu scrie nimic.
+// O propunere păstrată sau lăsată („Am făcut deja”, „Nu e cazul”) nu mai e propusă: `validare`.
+function schimbaPropus(loc, id, { propus, campuri, prin = 'om', rand = null, titlu = '', randul = {} }, A) {
+  const noi = verificaCampuriPropus(campuri);
+  if (!['om', 'bagheta'].includes(prin)) throw eroare('validare', '„prin” e om sau bagheta.');
+  return evenimentPropus(loc, id, A, (S) => {
+    const p = pastratDin(loc, propus);
+    if (p) throw eroare('validare', `Propunerea „${titlu || propus}” e păstrată deja: e taskul ${p.id}; schimbă taskul.`);
+    const l = propuseLasate(S.istoric).get(propus);
+    if (l && l.alegere !== 'nu-acum') throw eroare('validare', `Propunerea „${titlu || propus}” e lăsată (${l.alegere === 'facut' ? 'făcut deja' : 'nu e cazul'}); „Mă răzgândesc” o readuce.`);
+    const acum = { ...Object.fromEntries(CAMPURI_PROPUS.map((k) => [k, randul[k] == null ? null : randul[k]])), ...propusSchimbat(S.istoric, propus).valori };
+    const schimbat = {};
+    for (const [k, v] of Object.entries(noi)) if (acum[k] !== v) schimbat[k] = [acum[k], v];
+    if (!Object.keys(schimbat).length) return null;
+    const t = String(titlu || propus);
+    const r = prin === 'bagheta' && rand ? unRand(rand).slice(0, MOTIV_MAX) : null;
+    return { ce: prin === 'bagheta' ? `A refăcut cu bagheta propunerea „${t}”${r ? ` („${r}”)` : ''}.` : `A corectat propunerea „${t}”.`, propus, gest: prin === 'bagheta' ? 'bagheta' : 'corecteaza', prin, ...(r ? { rand: r } : {}), schimbat };
+  });
+}
+
+// „Păstrează” (1.16): taskul se face din valorile de acum ale propunerii (cu cheia de creare a propunerii, deci o
+// păstrare reluată nu face al doilea task), apoi pe taskul rulării se scrie evenimentul, cu ce s-a schimbat față de ce
+// scrisese agentul. `valori`: valorile de acum; `propus0`: ale agentului. → { rulare, creat }
+function pastreazaPropus(loc, id, { propus, valori, propus0, responsabil, ziLucru, titlu = '' }, A) {
+  const S0 = gaseste(loc, id);
+  const l = propuseLasate(S0.istoric).get(propus);
+  if (l && l.alegere !== 'nu-acum') throw eroare('validare', `Propunerea „${titlu || propus}” e lăsată (${l.alegere === 'facut' ? 'făcut deja' : 'nu e cazul'}); „Mă răzgândesc” o readuce.`);
+  const creat = creeaza(loc, { titlu: valori.titlu, responsabil, creare: propus, ziLucru: valori.ziLucru || ziLucru || null, ...(valori.durataMin ? { durataMin: valori.durataMin } : {}) }, A);
+  const rulare = evenimentPropus(loc, id, A, (S) => {
+    // aceeași păstrare, reluată: evenimentul e deja scris după ultima răzgândire
+    const ev = evenimentePropus(S.istoric, propus);
+    const ultimaRazgandire = ev.map((e) => e.gest).lastIndexOf('razgandire');
+    if (ev.slice(ultimaRazgandire + 1).some((e) => e.gest === 'pastreaza' && e.task === creat.id)) return null;
+    const schimbat = {};
+    for (const k of CAMPURI_PROPUS) if (propus0 && (propus0[k] == null ? null : propus0[k]) !== (valori[k] == null ? null : valori[k])) schimbat[k] = [propus0[k] == null ? null : propus0[k], valori[k] == null ? null : valori[k]];
+    return { ce: `A păstrat propunerea „${titlu || propus}”: taskul ${creat.id}.`, propus, gest: 'pastreaza', task: creat.id, ...(Object.keys(schimbat).length ? { schimbat } : {}) };
+  });
+  return { rulare, creat };
+}
+
+// „Mă răzgândesc” (1.16): o propunere lăsată (oricare alegere) revine; una păstrată revine doar cât taskul ei n-a fost
+// atins de nimeni (versiunea 1), iar taskul se șterge (fișierul; Git îl ține). Altfel `validare`, cu mesajul pentru om.
+// Fără nimic de întors, nu scrie nimic. → { rulare, sters } (sters: id-ul taskului șters, sau null)
+function razgandestePropus(loc, id, { propus, titlu = '' }, A) {
+  let sters = null;
+  const rulare = evenimentPropus(loc, id, A, (S) => {
+    const t = String(titlu || propus);
+    const p = pastratDin(loc, propus);
+    if (p) {
+      if (p.versiune !== 1) throw eroare('validare', `S-a lucrat deja la „${p.titlu}”; rămâne cum e.`);
+      fs.rmSync(path.join(loc, caleTask(p.id)), { force: true });
+      sters = p.id;
+      return { ce: `S-a răzgândit la propunerea „${t}”: taskul ${p.id} s-a șters.`, propus, gest: 'razgandire', alegere: null, sters: p.id };
+    }
+    if (!propuseLasate(S.istoric).get(propus)) return null;
+    return { ce: `A anulat alegerea la propunerea „${t}”.`, propus, gest: 'razgandire', alegere: null };
+  });
+  return { rulare, sters };
+}
+
+module.exports = { citeste, toate, ilizibile, gaseste, creeaza, modifica, adaugaPas, schimbaPas, bifeaza, comenteaza, contribuie, incheie, taskImpacare, amVazut, ALEGERI_PROPUS, CAMPURI_PROPUS, propuseLasate, propusSchimbat, evenimentePropus, lasaPropus, schimbaPropus, pastreazaPropus, razgandestePropus, verificaCampuriPropus, compune, caleTask,
+  CHEI, PARINTI, LISTE_DE_OBIECTE, ID_TASK, stabil, val, esteData };

@@ -380,7 +380,7 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
     let calendarul = [];
     if (personal) { try { calendarul = require('./ceas').calendar(loc, { acum }); } catch { calendarul = []; } }
     for (const p of E.filter((e) => e.tip === 'proces' && ['timp', 'email'].includes(e.campuri.declansator.fel))) {
-      p.campuri.ultimulRezultat = agentul.ultimulRezultat(E, p.id, toateRularile);
+      p.campuri.ultimulRezultat = agentul.ultimulRezultat(E, p.id, toateRularile, { acum });
       const urm = calendarul.find((x) => x.id === p.id && x.la > acum);
       p.campuri.urmatoareaRulare = urm ? urm.zi : null;
     }
@@ -752,23 +752,15 @@ const FACE = {
   'tinde.inchide': (loc, i, A) => ({ element: null, tinDe: tinDe(loc, A).inchide(loc, alegereaTinDe(i)) }),
   // 1.14 (hotărârea lui Liviu, 24 nov.): o propunere de task a unei rulări, lăsată fără task („Am făcut deja”, „Nu e
   // cazul”) sau, fără alegere, readusă; se scrie pe taskul rulării, în istoricul lui
-  'propus.lasa': (loc, i, A) => {
-    const p = propunerea(loc, i.cheie);
-    if (p.pastrat) throw eroare('validare', `Propunerea „${p.titlu}” e păstrată deja: e taskul ${p.pastrat}.`, 'cheie');
-    return { element: k('task', taskuri.lasaPropus(loc, p.task, { propus: p.creare, alegere: i.alegere == null ? null : i.alegere, titlu: p.titlu }, A).id) };
-  },
+  // 1.16 (lucrul pregătit, raportul 105): și „Nu acum” (`pana`), motivul lui „Nu e cazul”; păstrarea, schimbarea (pe loc
+  // sau cu bagheta) și răzgândirea. Toate trec prin lista din `nucleu/pregatite.js`: un gest fără obiect la felul
+  // lucrului e `validare`; păstrarea, lăsarea și răzgândirea le scrie doar omul (sau asistentul lui).
+  'propus.lasa': (loc, i, A) => pregatite().lasa(loc, i, A),
+  'propus.pastreaza': (loc, i, A) => pregatite().pastreaza(loc, i, A),
+  'propus.schimba': (loc, i, A) => pregatite().schimba(loc, i, A),
+  'propus.razgandeste': (loc, i, A) => pregatite().razgandeste(loc, i, A),
 };
-
-// 1.14: propunerea cu cheia `propus:<task>/<n>`, din ultimul rezultat al unui proces automat (ce arată placa
-// asistentului), cu taskul rulării care o poartă; altfel `inexistent`.
-function propunerea(loc, cheie) {
-  for (const e of toate(loc)) {
-    const r = e.tip === 'proces' ? e.campuri.ultimulRezultat : null;
-    const p = r && r.task ? (r.propuse || []).find((x) => x.creare === cheie) : null;
-    if (p) return { ...p, task: r.task.replace(/^task:/, '') };
-  }
-  throw eroare('inexistent', `Nu e nicio propunere „${cheie}” în ultimul rezultat al unui proces.`, 'cheie');
-}
+const pregatite = () => require('./pregatite');
 
 // 1.13: omul în numele căruia se închide un rând de dimineață: omul care scrie sau omul asistentului lui. Un agent al
 // unui rol nu închide rândurile cuiva.

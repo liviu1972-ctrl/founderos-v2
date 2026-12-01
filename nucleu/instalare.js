@@ -418,7 +418,9 @@ const PROCEDURI_VECHI = {
     '2bf90994f95bc6574be8e8f71a74b954a8d934c207188bb64727f2e6a6de8577', 'd157bc3ed6c0146ddf2f9a2a42ef4e6ca2991a261a115ff105bb734d9b048fdc',
     '01a379fed82cd86d928fd2430412185bd5cc30a6bf40206109815a46aaa24fa9',
     // 26 nov., dimineața care adună tot (8851b65), înainte să deschidă pozele din grupuri
-    '0fa238dfb13c97eef18dfc2a7ec8eaee05194b6550366b1d56347edfc0d4ca48'],
+    '0fa238dfb13c97eef18dfc2a7ec8eaee05194b6550366b1d56347edfc0d4ca48',
+    // 1 dec., înainte ca alegerile omului la propuneri să vină în textul rulării (lucrul pregătit, raportul 105)
+    '247e9887ab2428eee638217ed350a181a146839f783443556bbe228c358fd91d'],
   seara: ['ba2fe290c674cfa4469024610ea6f13a40dcd56ba9efd7fdcce169e4ebfb7a33', '3fd1e1b1de64c4e306cdecddf8259cbb2403254f2e0e2418f4686fadd1affe58',
     '8f814a03e02b76a903256d2eb07899f2cc9abcaa03785be1b73c2d5013df3f85', '3cce97d0426b1de45159f2f5246f72f928b97184ddec0f3b884c08b5f619be9e',
     '1723e648998598025370c96266bc72b827ef0e4b0e8cc59f8925f2e42fd8d2e2', 'c93304882b1b90d6361c6c87dff89570b4a0ab636e090c0ecb54ab21be784a78'],

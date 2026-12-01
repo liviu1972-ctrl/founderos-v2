@@ -1,4 +1,4 @@
-# Contractul founderOS pentru interfețe (versiunea 1.15)
+# Contractul founderOS pentru interfețe (versiunea 1.16)
 
 Forma datelor dintre program și orice interfață, vizuală sau nu (specificația, §13). O interfață e o variantă de afișare și de interacțiune peste acest contract: citește un instantaneu al locului și scrie doar prin lista de operații. Datele stau în fișierele locului, nu în interfață.
 
@@ -138,7 +138,10 @@ Lista e fixă. Intrarea e un obiect JSON; `null` la un câmp opțional înseamn�
 | `observatie.alege` | 1.13: închide o observație care are alegeri cu una din ele (textul sau numărul); urmarea e „nimic” | `id`, `versiune`, `alegere` | |
 | `dimineata.raspunde` | 1.13: închide un rând de dimineață al omului cu un cuvânt; mai jos, la „Memoria organizației” | `cheie`, `alegere` | |
 | `tinde.du`, `tinde.inchide` | 1.13: „Țin de <organizație>”, din locul personal; mai jos | | `nume`, `toate`, `organizatie`, `din` |
-| `propus.lasa` | 1.14: lasă fără task o propunere a unei rulări („Am făcut deja”, „Nu e cazul”) sau, fără alegere, o readuce; mai jos | `cheie` | `alegere` |
+| `propus.lasa` | 1.14: lasă fără task o propunere a unei rulări („Am făcut deja”, „Nu e cazul”) sau, fără alegere, o readuce; din 1.16, și „Nu acum”; mai jos | `cheie` | `alegere`; din 1.16, `motiv`, `pana` |
+| `propus.pastreaza` | 1.16: păstrează un lucru pregătit; mai jos, la „Lucrul pregătit” | `cheie` | |
+| `propus.schimba` | 1.16: schimbă un lucru pregătit, pe loc sau cu bagheta; rămâne propus | `cheie`, `schimbari` | `prin`, `rand` |
+| `propus.razgandeste` | 1.16: „Mă răzgândesc”: alegerea se anulează | `cheie` | |
 
 - `id` e `id`-ul elementului, așa cum vine în instantaneu. La `livrabil.modifica` e deci cel compus, `<proiect>/<livrabil>`. La creare, `id` e numele nou (la livrabil, numele lui în proiect); fără el, iese din titlu.
 - `task.modifica` primește doar o stare deschisă; încheierea și anularea se fac cu `task.incheie`. Explicația e obligatorie, în afară de reușită. Starea `asteapta` cere `motiv`.
@@ -197,6 +200,7 @@ node contract.js instantaneu [--inchise <zile>] [--tot] [--loc <cale>]
 node contract.js operatii
 node contract.js operatie <nume> '<json>' [--loc <cale>]
 node contract.js versiune
+node contract.js gesturi [--tabel]
 ```
 
 Răspunsul e JSON. La o eroare, forma e cea de mai sus, iar comanda iese cu codul 1. Fără `--loc`, locul e folderul curent.
@@ -274,6 +278,18 @@ Trei alegeri ale omului, aceleași în toate interfețele de pe calculator (inte
 
 - **În instantaneu,** elementul `strategie` are `stare` (`activa`, `pauza`, `incheiata`; implicit `activa`) și `responsabil`, ca proiectul; în `campuri`, `directia` și `deCe` (texte, goale când lipsesc), `obiectiv`, `masura`, `tinta`, `orizont` (AAAA-LL-ZZ) și `revizuire` (`lunar`, `trimestrial`, `semestrial`, `anual`), null când lipsesc.
 - **Ce scrie:** `strategie.creeaza` și `strategie.modifica` primesc aceleași câmpuri; un text gol scoate câmpul. Direcția și „De ce” stau în corpul fișierului, ca secțiuni; descrierea e restul corpului.
+
+## Lucrul pregătit (1.16)
+
+**1.16 (1 dec., hotărârea lui Liviu: „toate propunerile le confirm”; raportul 105), doar adăugiri.** Ce pregătește un agent stă propus, iar omul răspunde cu aceleași gesturi peste tot: Păstrează, corectarea pe loc, Nu acum, Nu e cazul (cu „de ce”), Am făcut deja, Bagheta, Discut în chat, Mă răzgândesc. Lista felurilor și a gesturilor e una, în program (`nucleu/pregatite.js`); în 1.16 are un fel, `task-propus` (o propunere de task a unei rulări, cheia `propus:<taskul rulării>/<n>`). O interfață 1.14 merge mai departe: `propus.lasa` e extinsă, nu înlocuită, iar `task.creeaza` cu `creare: propus:…` rămâne valid.
+
+- **Lista:** `GET /contract/gesturi` → `GesturiContract` (`{ contract, feluri }`): pe fel, numele, unde apare, unde stau alegerile și gesturile, fiecare cu `operatie` (a contractului) sau `cale` (a serverului; `fel` spune de ce nu e operație), plus ce-i trebuie paginii (`campuri` la corectare, `pana` și `motiv`, `exemple` la baghetă). Un gest care lipsește nu are obiect la acel fel. Comanda: `node contract.js gesturi` (JSON) și `node contract.js gesturi --tabel` (tabelul din specificație, §13).
+- **În instantaneu,** la o propunere de task (`TaskPropus`): valorile de acum (după corectare), `propus0` (ce scrisese agentul, doar când s-a schimbat ceva), `schimbatPrin` (`om` sau `bagheta`), `amanat` (`{ la, pana }`, când a revenit după „Nu acum”); `lasat` primește `nu-acum`, `motiv` și `pana` (o propunere amânată în viitor are `lasat`; una care a revenit are `lasat: null` și `amanat`). `propuse` are și propunerile amânate din cazurile de dinainte ale procesului (cel mult 14 zile) care au revenit, cu cheia lor. La rezultat, `alegeri` (`AlegereGest[]`): alegerile omului pe propunerile procesului, ultimele 14 zile, cel mult 20, cele mai noi întâi, fiecare cu `text` gata scris.
+- **Ce scrie:** `propus.pastreaza` (`cheie`): taskul se face din valorile de acum ale propunerii (responsabilul: omul care scrie; ziua: a propunerii, altfel azi); răspunsul e taskul rulării, cu taskul nou la `creat`. `propus.schimba` (`cheie`, `schimbari`: la o propunere de task, `[{ parte: "propunere", campuri: { titlu?, ziLucru?, durataMin? } }]`; `prin`: `om`, implicit, sau `bagheta`, cu `rand`, rândul omului): propunerea rămâne propusă. `propus.lasa` (1.14) primește `nu-acum`, cu `pana` (de azi încolo; implicit mâine), și `motiv` (cel mult 300 de caractere) la `nu-e-cazul`: aceeași alegere cu alt motiv scrie din nou, ca „de ce” să vină după gest. `propus.razgandeste` (`cheie`): o alegere se anulează; o propunere păstrată revine doar cât taskul ei n-a fost atins de nimeni (versiunea 1), iar taskul se șterge (`sterse`); altfel `validare`, cu „S-a lucrat deja la „…”; rămâne cum e.”.
+- **Cine:** păstrarea, lăsarea și răzgândirea le scrie doar omul (sau asistentul lui, la vorba lui); un agent al unui rol primește `interzis`, câmpul `de`. Schimbarea o poate scrie oricine. Un gest fără obiect la felul lucrului (de pildă „Scoate” la o propunere de task): `validare`. O cheie care nu e: `inexistent`, câmpul `cheie`; cheia se citește direct (taskul rulării → cazul → pagina → rândul), nu doar din ultimul rezultat.
+- **Unde stau alegerile:** ca în 1.14, evenimente `propus` în istoricul taskului rulării, acum cu `gest` (și, după caz, `alegere`, `motiv`, `pana`, `prin`, `rand`, `schimbat`, `task`, `sters`). Evenimentele fără `alegere` (corectarea, bagheta, păstrarea) nu ating alegerea; cele din 1.14 se citesc la fel. Rularea următoare a procesului primește alegerile în textul ei, date de program.
+- **Bagheta:** `POST /server/bagheta` (citire a serverului, nu operație: nu scrie nimic, în afara rândului de cost), cu `CerereBagheta`: pe text, `clar`, `pasi`, `criteriu` (ca până acum); pe un lucru pregătit, `{ cerere: "refa", fel, cheie, rand }`. Serverul citește lucrul, îl dă modelului ca JSON, cu rândul omului, amândouă ca date între delimitatori, și verifică răspunsul (aceeași formă, date reale, plafoane); un răspuns care nu trece: `indisponibil`. Răspunsul (`RaspunsBagheta`) are `propunere`, `diferente` (de arătat), `schimbari` (gata pentru `propus.schimba`, cu `prin: bagheta`) și `rezumat`. „Păstrează schimbarea” scrie; „Renunță” nu.
+- **Discut în chat:** `GET /server/subiect` → `{ subiect }`; `POST /server/subiect` cu `{ fel, cheie }` → `{ subiect }` (`Subiect`: `fel`, `cheie`, `titlu`, `la`, `expira`); `POST /server/subiect/scoate` → `{ subiect: null }`. Un singur subiect: altul îl înlocuiește. Textul pentru chat îl compune serverul din datele locului; pagina trimite doar felul și cheia. Primul mesaj al omului într-o sesiune a locului (chatul, discuția din Slack sau WhatsApp) îl primește o dată; mesajul ceasului, rulările lui și sesiunile pornite din pagină nu-l iau; după două ore nu mai e. `validare`: felul n-are „Discut în chat” sau lucrul nu mai e propus; `inexistent`: cheia; `indisponibil`: locul n-are Git (subiectul stă în `.git`, al calculatorului).
 
 ## Ce nu fixează contractul
 
