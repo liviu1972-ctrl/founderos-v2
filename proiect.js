@@ -32,7 +32,8 @@ const AJUTOR = `Proiectele locului founderOS (Sistemul de Creștere). Răspunsul
 
 Ce pregătești pentru om iese propus: cu „pregateste” (sau „creeaza” fără stare), proiectul, livrabilele și taskurile lui
 stau propuse, cu tine ca autor, și nu intră în lucrul nimănui. Omul îl pornește, îl corectează sau îl lasă în aplicație;
-tu îi spui ce scrie la „spune” în răspuns. „stare”: „activ” doar când omul spune că îl pornește acum.
+tu îi spui ce scrie la „spune” în răspuns. „stare”: „activ” doar când omul spune că îl pornește acum sau când
+regulile locului (reguli.md) spun că aici proiectele pornesc direct; atunci îl faci cu „creeaza” și îi spui că e activ.
 Fără „id”, id-ul iese din titlu („Implementarea CRM” devine implementarea-crm). Un id folosit deja e refuzat.
 Stările proiectului: propus, activ, incheiat, oprit. Închiderea (incheiat sau oprit) cere „decizie”: textul hotărârii de
 finalizare sau de oprire. Un proiect închis nu primește livrabile noi; se redeschide cu modifica și starea activ.

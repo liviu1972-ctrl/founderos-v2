@@ -300,7 +300,7 @@ Trei alegeri ale omului, aceleași în toate interfețele de pe calculator (inte
 - **Cine:** pornirea, lăsarea și răzgândirea, doar omul (sau asistentul lui); un agent al unui rol primește `interzis`. Corectarea și bagheta, oricine. `livrabil.modifica` și `task.modifica` corectează o parte propusă, dar nu-i schimbă starea (`validare`); `task.incheie` pe un task propus: `validare`.
 - **Unde stau alegerile:** în antetul proiectului (`alegeri`, cel mult 100, cele vechi ies), cu `gest`, `tinta`, `titlu` și, după caz, `camp`, `vechi`, `nou`, `rand`, `schimbari`, `motiv`, `pana`, `inapoi`. Agentul care pregătește alt proiect le primește în sertarele lui („Ce a ales omul la ce ai pregătit”).
 - **Bagheta** pe proiect: `{ cerere: "refa", fel: "proiect-pregatit", cheie, rand }`; modelul primește proiectul cu părțile încă propuse (livrabilele cu taskurile lor, în `parti`); răspunsul trece prin aceleași reguli (aceleași chei, părțile existente nu se mută, oamenii doar din listă sau din propunere, date reale, cel mult 12 livrabile și 40 de taskuri). `diferente` numesc părțile cu cheile lor; o parte nouă are `tip`, `titlu`, `responsabil`, `termen`, `in`.
-- **Chatul:** `proiect.js creeaza` fără `stare` face acum un proiect propus, pregătit de cine scrie; `stare: activ`, doar când omul o spune.
+- **Chatul:** `proiect.js creeaza` fără `stare` face acum un proiect propus, pregătit de cine scrie; `stare: activ`, doar când omul o spune sau când regulile locului (`reguli.md`) spun că acolo proiectele pornesc direct (hotărârea lui Liviu, 1 dec.).
 
 ## Ce nu fixează contractul
 
