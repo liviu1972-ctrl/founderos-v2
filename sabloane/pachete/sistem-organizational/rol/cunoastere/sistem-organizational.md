@@ -26,7 +26,7 @@ Somnul e al locului, nu al meu: urmăresc doar ce iese din el. Ce nu ajunge în 
 
 Procesele mele periodice pornesc modelul doar când programul are ce să le arate (`doar_daca`); altfel rularea se încheie „sărită”, fără cost. Ce a măsurat programul primesc ca „punct de plecare” al rulării.
 
-- `goluri-model`: golurile proceselor organizației („De lămurit”) și problemele verificării modelului. Procesele despre founderOS (somnul, ale mele) nu intră.
+- `goluri-model`: golurile proceselor organizației („De lămurit”), ale organizației întregi (promisiunea lipsă, un obiect pe care nu-l face nimeni, două obiecte cu un nume comun) și problemele verificării modelului. Procesele despre founderOS (somnul, ale mele) nu intră. O cutie a hărții, fără activități, nu e gol: e un proces încă nescris.
 - `verificare-memorie`: ce a găsit verificarea săptămânală a memoriei și se mai ține (pagini vechi, contraziceri rămase deschise, cărți de reverificat).
 - `observatii-vechi`: observațiile din Jurnal deschise de prea mult timp.
 - `de-discutat`: observațiile puse de discutat, care așteaptă sesiunea de Jurnal.

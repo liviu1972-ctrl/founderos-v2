@@ -24,7 +24,7 @@ Un client care plătește e deja un semn că promisiunea a fost recunoscută. Pr
 
 ## Obiectele
 
-Un **obiect** e un lucru pe care organizația îl primește, îl transformă sau îl predă în fluxul de valoare: un lead, o ofertă, o comandă, un produs, o factură. Intră într-o activitate și iese din ea, adesea în altă **stare** („lead calificat”, „ofertă trimisă”), cu criteriul după care ajunge în ea. Toate obiectele, cu legăturile dintre ele, sunt **obiectele organizației**. Un șir obișnuit, într-o firmă care vinde și produce: lead (necalificat → calificat) → ofertă (ciornă → trimisă → acceptată sau pierdută) → comandă (confirmată → planificată → livrată) → factură (emisă → încasată) → ce spune clientul după.
+Un **obiect** e un lucru pe care organizația îl primește, îl transformă sau îl predă în fluxul de valoare: un lead, o ofertă, o comandă, un produs, o factură. Intră într-o activitate și iese din ea, adesea în altă **stare** („lead calificat”, „ofertă trimisă”), cu criteriul după care ajunge în ea. Toate obiectele, cu legăturile dintre ele, sunt **obiectele organizației**. Un șir obișnuit, într-o organizație care vinde și produce: lead (necalificat → calificat) → ofertă (ciornă → trimisă → acceptată sau pierdută) → comandă (confirmată → planificată → livrată) → factură (emisă → încasată) → ce spune clientul după.
 
 **Regulile:**
 

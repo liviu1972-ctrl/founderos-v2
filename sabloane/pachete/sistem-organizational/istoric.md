@@ -2,6 +2,26 @@
 
 Schimbările de formă ale pachetului, cele mai noi sus: ce s-a adăugat, ce s-a mutat, după ce rețetă. Istoricul nu ajunge în organizații și nu le cere rolurilor să recitească nimic; ce privește o organizație se scrie în `rol/schimbari.md`.
 
+## 0.1.2, 1 decembrie 2026: istoricul fără numele retrase
+
+Doar istoricul: un rând din 0.1.1 numea cuvântul retras, iar testul numelor retrase al programului citește și copia pachetului din program. Nimic nou pentru organizații.
+
+## 0.1.1, 1 decembrie 2026: după probă
+
+Proba, pe o rădăcină inventată (fondatoarea Dana Ionescu, „Tipografia Sud”, 6 oameni), cu programul de pe ramura `agentul-yobi` (raportul 119):
+
+- **Fără model.** `instaleaza.js organizatie` pune agentul Yobi pornit, cu fondatoarea titulară și onboardingul de făcut; `model.js verifica`: „Nicio problemă”, un rând „De lămurit” (promisiunea). Cu nimic de arătat, ambele procese periodice s-au încheiat „sărite”, fără model; cu un gol și o observație de discutat, amândouă au pornit, cu măsurătoarea ca punct de plecare.
+- **Onboardingul, cu opus**, patru ture (organizația, promisiunea pe două profiluri, harta cu șapte cutii, primul proces „Preluarea comenzilor” cu obiectul „Comanda” și patru stări, criteriul de predare, două decizii, trei observații, membrii, verificările): 0,53 + 0,78 + 1,58 + 2,13 = 5,02 $. Verificarea programului: „Nicio problemă” după fiecare scriere.
+- **O rulare a verificării săptămânale** (modelul implicit al contului): 2,29 $, 2 min 20 s; 3 observații noi, o adăugare la una deschisă, un task propus, 3 întrebări pentru responsabil, o observație despre founderOS; nimic schimbat în model.
+- **O noapte de somn**: 0,09 $ (sonnet, un apel); o notă nouă, una respinsă (prea lungă); semnele puse la onboarding în forma programului.
+
+Îndreptat după probă:
+- `onboarding: in-curs` după prima repriză (proba: pasul „Agentul Yobi pornit, cu onboardingul început” rămânea deschis cu onboardingul în lucru);
+- „agentul Yobi” pe primul rând al răspunsului, nu „Yobi” singur;
+- un rol nou se propune și se scrie doar după „da” (proba: două roluri scrise fără întrebare, spuse după);
+- `goluri-model` ține și golurile organizației întregi (programul de pe ramură);
+- un nume retras, înlocuit cu „organizație”.
+
 ## 0.1.0, 1 decembrie 2026: prima formă
 
 Făcut din scheletul rețetei 3 (cazul `pachet-nou-20261201-dsxjxx9q`), cu piesele `carti-de-referinta` și `verificari`, după hotărârile lui Liviu din 1 decembrie (metodologia 1.4; `docs/niveluri/nivelul-2-plan.md`, „Mandatul agentului Yobi” și „Rețeta 3, hotărârile arhitectului”).
