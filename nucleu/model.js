@@ -22,7 +22,9 @@ const AUTOMATE = ['timp', 'email'];
 const FERESTRE = { 'zi-lucratoare': 'în zi lucrătoare', noaptea: 'noaptea', oricand: 'oricând' };
 const STARI_PROIECT = ['propus', 'activ', 'incheiat', 'oprit'];
 const STARI_PROIECT_DESCHISE = ['propus', 'activ'];
-const STARI_LIVRABIL = ['de_facut', 'in_lucru', 'de_acceptat', 'acceptat', 'anulat'];
+// 1.17 (lucrul pregătit, raportul 105, §4.2): `propus`, doar într-un proiect propus pregătit de un agent; nu e o stare
+// deschisă, deci livrabilul propus nu intră în nicio vedere de lucru până pornește proiectul.
+const STARI_LIVRABIL = ['de_facut', 'in_lucru', 'de_acceptat', 'acceptat', 'anulat', 'propus'];
 const STARI_LIVRABIL_DESCHISE = ['de_facut', 'in_lucru', 'de_acceptat'];
 // Acțiunile care scot ceva din organizație: o activitate care citește din afară nu le poate avea (ce citește poate
 // fi scris de oricine, iar agentul lucrează fără om de față).
@@ -454,6 +456,17 @@ function activitate(loc, procesId, id) {
 // Un fișier de dinainte, fără ea, e la versiunea 1.
 const versiunea = (d) => (Number.isInteger(d.versiune) && d.versiune > 0 ? d.versiune : 1);
 
+// 1.17 (lucrul pregătit, raportul 105, §4.2): vorbele omului din care a pornit un proiect pregătit, sub „## Din ce”,
+// scrise ca citat („> ”, ca un rând care începe cu „#” să nu fie citit ca titlu); se citesc fără semnul citatului.
+const dinCe = (corp) => sectiune(corp, 'Din ce').split('\n').map((l) => l.replace(/^> ?/, '')).join('\n').trim() || null;
+const numarSau = (v) => (Number.isInteger(v) && v > 0 ? v : null);
+// `pornit`: versiunile părților la „Pornește proiectul”, ca „Mă răzgândesc” să știe dacă s-a lucrat între timp.
+function pornitDin(v) {
+  if (!eHarta(v) || !text(v.la)) return null;
+  const versiuni = (h) => Object.fromEntries(Object.entries(eHarta(h) ? h : {}).filter(([k, n]) => ID.test(k) && numarSau(n)));
+  return { la: text(v.la), de: text(v.de), inceput: text(v.inceput), livrabile: versiuni(v.livrabile), taskuri: versiuni(v.taskuri) };
+}
+
 function formaProiect(id, d, corp) {
   return {
     id, titlu: text(d.titlu) || id, strategie: text(d.strategie), divizie: text(d.divizie), responsabil: text(d.responsabil),
@@ -462,6 +475,15 @@ function formaProiect(id, d, corp) {
     etape: [...new Set((Array.isArray(d.etape) ? d.etape : d.etape == null ? [] : [d.etape]).map((e) => text(eHarta(e) ? e.id : e)).filter(Boolean))],
     titluriEtape: Object.fromEntries((Array.isArray(d.etape) ? d.etape : []).filter((e) => eHarta(e) && text(e.id) && text(e.titlu)).map((e) => [text(e.id), text(e.titlu)])),
     inchisLa: text(d.inchis_la), decizie: text(d.decizie), obiectiv: sectiune(corp, 'Obiectiv'), versiune: versiunea(d), cale: cale.proiect(id),
+    // 1.17: termenul promis; cine l-a pregătit și din ce; „Nu acum” (`revine`), „Nu e cazul” (`lasat`), pornirea și
+    // istoricul gesturilor (`alegeri`), toate opționale: un proiect de dinainte le are null
+    termen: text(d.termen),
+    pregatit: eHarta(d.pregatit) && text(d.pregatit.de) ? { de: text(d.pregatit.de), la: text(d.pregatit.la), din: text(d.pregatit.din) || 'chat', sesiune: text(d.pregatit.sesiune) } : null,
+    revine: text(d.revine),
+    lasat: eHarta(d.lasat) && text(d.lasat.alegere) ? { alegere: text(d.lasat.alegere), motiv: text(d.lasat.motiv), la: text(d.lasat.la), de: text(d.lasat.de) } : null,
+    pornit: pornitDin(d.pornit),
+    alegeri: (Array.isArray(d.alegeri) ? d.alegeri : []).filter((a) => eHarta(a) && text(a.gest) && text(a.la)),
+    din: dinCe(corp),
   };
 }
 

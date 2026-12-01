@@ -266,13 +266,29 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
       campuri: { descriere: s.descriere, directia: s.directia, deCe: s.deCe, obiectiv: s.obiectiv, masura: s.masura, tinta: s.tinta, orizont: s.orizont, revizuire: s.revizuire },
     });
   }
+  // 1.17: taskurile, citite o dată: și pentru „Mă răzgândesc” al unui proiect pregătit, pornit
+  const toateTaskurile = doarModel ? [] : taskuri.toate(loc);
+  const pregatite = () => require('./pregatite');
+  const inchiderePropuse = new Map();
   for (const p of doarModel ? [] : model.proiecte(loc)) {
     const dv = divizia(p.divizie);
+    const livrabile = model.livrabile(loc, p.id);
+    // 1.17 (lucrul pregătit, raportul 105, §4.2): termenul promis; cine l-a pregătit, din ce și vorbele omului; „Nu
+    // acum” (`revine`), „Nu e cazul” (`lasat`), dacă „Mă răzgândesc” mai merge și alegerile omului, în forma comună
+    const titluri = new Map([[k('proiect', p.id), p.titlu], ...livrabile.map((l) => [k('livrabil', `${p.id}/${l.id}`), l.titlu])]);
+    const tp = p.pregatit ? toateTaskurile.filter((t) => t.proiect === p.id) : [];
+    for (const t of tp) titluri.set(k('task', t.id), t.titlu);
     const pk = pune('proiect', p.id, p.titlu, daca('strategie', p.strategie) || org, {
       stare: p.stare, responsabil: actorSau(p.responsabil), divizie: dv, versiune: p.versiune, cale: p.cale,
-      campuri: { obiectiv: p.obiectiv, inceput: p.inceput, conditiiFinalizare: p.conditii, inchisLa: p.inchisLa, decizie: p.decizie, inlocuiri: dinAntet(p.cale) },
+      campuri: {
+        obiectiv: p.obiectiv, inceput: p.inceput, conditiiFinalizare: p.conditii, inchisLa: p.inchisLa, decizie: p.decizie, inlocuiri: dinAntet(p.cale),
+        termen: p.termen, pregatit: p.pregatit ? { de: p.pregatit.de, la: p.pregatit.la || '', din: p.pregatit.din } : null, din: p.pregatit ? p.din : null,
+        revine: p.revine, lasat: p.lasat ? { alegere: p.lasat.alegere, la: p.lasat.la || '', motiv: p.lasat.motiv, pana: null } : null,
+        razgandire: require('./proiecte').poateRazgandi(p, livrabile, tp), alegeri: p.pregatit ? pregatite().alegeri('proiect-pregatit', { alegeri: p.alegeri, titluri }) : [],
+      },
     }, model.STARI_PROIECT_DESCHISE.includes(p.stare) ? undefined : p.inchisLa);
-    const livrabile = model.livrabile(loc, p.id);
+    // 1.17: o parte propusă e deschisă cât proiectul e deschis; într-un proiect închis, se închide odată cu el
+    const inchisaLa = (stare, deschise, altfel) => (stare === 'propus' ? (model.STARI_PROIECT_DESCHISE.includes(p.stare) ? undefined : p.inchisLa) : deschise.includes(stare) ? undefined : altfel());
     // etapele proiectului, în ordinea lui; apoi cele numite doar de un livrabil (un proiect fără lista etapelor le primește pe toate)
     // 1.4: etapa are titlul ei, când e scris (`{ id, titlu }`); altfel id-ul
     for (const e of [...p.etape, ...livrabile.map((l) => l.etapa)].filter((e) => e && ID.test(e))) pune('etapa', `${p.id}/${e}`, (p.titluriEtape || {})[e] || e, pk, { divizie: dv });
@@ -282,15 +298,16 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
       pune('livrabil', `${p.id}/${l.id}`, l.titlu, daca('etapa', `${p.id}/${l.etapa}`) || pk, {
         stare: l.stare, responsabil: actorSau(l.responsabil), divizie: dv, versiune: l.versiune, cale: l.cale,
         campuri: { termen: l.termen, criteriiAcceptare: l.criterii, pasi: l.pasi, text: l.text, inlocuiri: dinAntet(l.cale) },
-      }, model.STARI_LIVRABIL_DESCHISE.includes(l.stare) ? undefined : ultimaScriere(loc, l.cale));
+      }, inchisaLa(l.stare, model.STARI_LIVRABIL_DESCHISE, () => ultimaScriere(loc, l.cale)));
     }
+    inchiderePropuse.set(p.id, model.STARI_PROIECT_DESCHISE.includes(p.stare) ? undefined : p.inchisLa);
   }
 
   // --- Taskurile, comune celor două sisteme: în caz, în livrabil (ori direct în proiect) sau fără părinte ---
   // În ordinea în care au apărut; două taskuri ale unui caz născute în aceeași secundă stau ca în lista cazului.
   const inCaz = new Map(toateCazurile.flatMap((C) => lista(C.taskuri).map((id, i) => [id, i])));
   const loc_ = (S) => (inCaz.has(S.id) ? inCaz.get(S.id) : Infinity);
-  for (const S of (doarModel ? [] : taskuri.toate(loc)).sort((a, b) => String(a.creataLa).localeCompare(String(b.creataLa)) || loc_(a) - loc_(b) || a.id.localeCompare(b.id))) {
+  for (const S of toateTaskurile.sort((a, b) => String(a.creataLa).localeCompare(String(b.creataLa)) || loc_(a) - loc_(b) || a.id.localeCompare(b.id))) {
     const { id, tip, titlu, stare, responsabil, versiune, cale: rel, ...rest } = S;
     const parinte = daca('caz', S.caz) || (S.proiect ? daca('livrabil', `${S.proiect}/${S.livrabil}`) || daca('proiect', S.proiect) : null);
     pune(tip, id, titlu, parinte, {
@@ -298,7 +315,8 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
       // felul de lucru nu e un câmp al taskului: se vede din responsabil (§8)
       campuri: { ...rest, felDeLucru: /^rol:/.test(String(responsabil)) ? 'autonom' : 'om', inlocuiri: cuText(inlocuiri.dinTask(S.istoric)) },
       // un task din coș (adus din v1) intră doar când se cere tot
-    }, S.cos ? '1970-01-01T00:00:00Z' : TASK_DESCHIS.includes(stare) ? undefined : sir(S.actualizata));
+    // 1.17: un task propus e deschis cât proiectul lui e deschis
+    }, S.cos ? '1970-01-01T00:00:00Z' : stare === 'propus' ? inchiderePropuse.get(S.proiect) : TASK_DESCHIS.includes(stare) ? undefined : sir(S.actualizata));
   }
 
   // --- Jurnalul Operațional: cele mai noi întâi ---
@@ -502,7 +520,8 @@ const dupaTermen = (a, b) => String(a.campuri.termen || '9999').localeCompare(St
 // Observațiile (hotărârea lui Liviu, 17 nov.): adminul le vede pe toate; alt membru, doar pe cele despre procesele
 // și activitățile rolurilor al căror titular e (o observație despre un caz e despre procesul lui) și pe cele despre
 // proiectele și livrabilele de care răspunde (un livrabil e și al responsabilului de proiect).
-function activitateaMea(elemente, om, admin = true) {
+// 1.17: un proiect pregătit amânat („Nu acum”) nu intră până în ziua lui (`revine`, după ziua de azi a lui `acum`).
+function activitateaMea(elemente, om, admin = true, acum = new Date()) {
   const eu = `om:${om}`;
   const pe = new Map(elemente.map((e) => [e.cheie, e]));
   const proiectul = (l) => { let x = pe.get(l.parinte); while (x && x.tip !== 'proiect') x = pe.get(x.parinte); return x; };
@@ -526,7 +545,8 @@ function activitateaMea(elemente, om, admin = true) {
   const taskuri = elemente.filter((e) => e.tip === 'task' && e.responsabil === eu && TASK_DESCHIS.includes(e.stare) && !e.campuri.cos && (!e.campuri.caz || alGrupului(e))).sort(dupaTermen);
   const aleMele = livrabile.filter((l) => l.responsabil === eu && ['de_facut', 'in_lucru', 'de_acceptat'].includes(l.stare) && !deAcceptat.includes(l))
     .sort((a, b) => String(a.campuri.termen || '9999').localeCompare(String(b.campuri.termen || '9999')));
-  const proiecte = elemente.filter((e) => e.tip === 'proiect' && e.responsabil === eu && ['propus', 'activ'].includes(e.stare));
+  const azi = require('./structura').ziLocala(acum);
+  const proiecte = elemente.filter((e) => e.tip === 'proiect' && e.responsabil === eu && ['propus', 'activ'].includes(e.stare) && !(e.stare === 'propus' && e.campuri.revine && e.campuri.revine > azi));
   return [...obs, ...deAcceptat, ...taskuri, ...aleMele, ...proiecte].map((e) => e.cheie);
 }
 
@@ -560,7 +580,7 @@ function instantaneu(loc, optiuni = {}) {
       jurnal: chei((e) => e.tip === 'observatie'),
       roluri: chei((e) => e.tip === 'rol'),
       taskurileMele: elemente.filter((e) => e.tip === 'task' && e.responsabil === `om:${eu.id}` && TASK_DESCHIS.includes(e.stare) && !e.campuri.cos).sort(dupaTermen).map((e) => e.cheie),
-      activitateaMea: activitateaMea(elemente, eu.id, eAdmin(loc, eu.id)),
+      activitateaMea: activitateaMea(elemente, eu.id, eAdmin(loc, eu.id), acum),
     },
     rulari: rularile(loc, elemente, { tot: optiuni.tot, prag: acum.getTime() - (Number.isFinite(optiuni.inchise) ? optiuni.inchise : ZILE_INCHISE) * ZI }),
     // 1.4: ce s-a schimbat în Sistemul Operațional, din Git, în aceleași zile ca elementele închise

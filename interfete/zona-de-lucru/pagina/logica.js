@@ -14,12 +14,12 @@
 
   // Etichetele valorilor închise (contract/README.md, regula 2: eticheta o alege interfața), pe tip.
   var STARI = {
-    task: { de_facut: 'de făcut', in_lucru: 'în lucru', asteapta: 'așteaptă', de_verificat: 'de verificat', incheiata: 'încheiat', anulata: 'anulat' },
+    task: { de_facut: 'de făcut', in_lucru: 'în lucru', asteapta: 'așteaptă', de_verificat: 'de verificat', incheiata: 'încheiat', anulata: 'anulat', propus: 'propus' },
     caz: { deschis: 'deschis', inchis: 'închis', anulat: 'anulat' },
     // 1.15: strategia (metodologia 1.3, §7)
     strategie: { activa: 'activă', pauza: 'în pauză', incheiata: 'încheiată' },
     proiect: { propus: 'propus', activ: 'activ', incheiat: 'încheiat', oprit: 'oprit' },
-    livrabil: { de_facut: 'de făcut', in_lucru: 'în lucru', de_acceptat: 'de acceptat', acceptat: 'acceptat', anulat: 'anulat' },
+    livrabil: { de_facut: 'de făcut', in_lucru: 'în lucru', de_acceptat: 'de acceptat', acceptat: 'acceptat', anulat: 'anulat', propus: 'propus' },
     // 1.13: „de discutat”, pusă pentru ședința Jurnalului (memoria organizației, P1)
     observatie: { noua: 'nouă', analizata: 'analizată', de_discutat: 'de discutat', inchisa: 'închisă' },
     proces: { activ: 'activ', pauza: 'în pauză', proba: 'în probă' },

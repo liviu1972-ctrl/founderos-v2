@@ -337,6 +337,13 @@ function sertare(loc, cine, { proces = null, proiect = null, task = null, livrab
   const alDoilea = tr && tr.standard ? tr.standard.titlu : proces ? 'Standardul procesului' : proiect ? 'Standardul proiectului' : null;
   if (tr && tr.context) bucati.push({ titlu: 'Contextul treburii', fisier: unix(tr.ancora.proiect ? cale.proiect(tr.ancora.proiect) : cale.proces(tr.ancora.proces)), text: tr.context });
   if (tr && tr.standard) bucati.push({ titlu: tr.standard.titlu, fisier: unix(tr.standard.fisier), text: tr.standard.text });
+  // 1.17 (lucrul pregătit, raportul 105, §6): ce a ales omul la ce a pregătit rolul (proiectele pregătite de el și
+  // propunerile proceselor lui), ultimele 60 de zile, cel mult 800 de caractere; date de program, scrise din alegeri
+  if (!rol.faraAgent) {
+    let alese = '';
+    try { alese = require('./pregatite').randuriAlegeri(loc, { rol: rol.id, zile: 60, max: 10, plafon: 800 }); } catch { alese = ''; }
+    if (alese) bucati.push({ titlu: 'Ce a ales omul la ce ai pregătit', fisier: null, text: alese });
+  }
   const cap = [`# ${rol.nume}${rol.functie ? `, ${rol.functie}` : ''}: fișa, caietul${tr && tr.context ? ', contextul treburii' : ''}${alDoilea ? ` și ${alDoilea.toLowerCase()}` : ''}`];
   // un rol fără agent e doar al omului: fișa lui spune titularul și de ce se ocupă, iar treaba e a titularului
   if (rol.faraAgent) cap.push(`Rolul e fără agent: treaba e a ${(rol.titulari || []).length > 1 ? 'titularilor' : 'titularului'}${(rol.titulari || []).length ? ` (${rol.titulari.map((t) => `\`${t}\``).join(', ')})` : ''}. Nu lucrezi cu priceperea lui; îi spui omului a cui e treaba.`);
@@ -368,7 +375,7 @@ function sertare(loc, cine, { proces = null, proiect = null, task = null, livrab
     }
   } else if (proiect && !bucati.some((b) => b.titlu === alDoilea)) cap.push(`Proiectul „${proiect}” nu are încă \`standard.md\`.`);
   if (!rol.faraAgent) cap.push(deschide);
-  return { rol: rol.id, caiet: incarcate, text: `${cap.join('\n\n')}\n\n${bucati.map((b) => `## ${b.titlu}: \`${b.fisier}\`\n\n${b.text}`).join('\n\n')}\n` };
+  return { rol: rol.id, caiet: incarcate, text: `${cap.join('\n\n')}\n\n${bucati.map((b) => `## ${b.titlu}${b.fisier ? `: \`${b.fisier}\`` : ''}\n\n${b.text}`).join('\n\n')}\n` };
 }
 
 // Preferințele generale ale omului, pe scurt (§9, al treilea sertar): câte un rând pe notă din

@@ -17,11 +17,14 @@ const { slug } = require('./om');
 const ACTOR = /^(om|rol|asistent):[a-z0-9][a-z0-9-]{0,63}$/;
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
 const INCHISE = ['incheiat', 'oprit'];
-const ORDINE_PROIECT = ['tip', 'id', 'versiune', 'titlu', 'strategie', 'divizie', 'responsabil', 'stare', 'inceput', 'conditii_finalizare', 'etape',
-  'inchis_la', 'decizie', 'inchis_de', 'creat_de', 'creat_la', 'modificat_de', 'modificat_la'];
+// 1.17 (lucrul pregătit, raportul 105, §4.2): `termen` (termenul promis), `pregatit` (cine l-a pregătit și din ce),
+// `revine` („Nu acum”), `lasat` („Nu e cazul”), `pornit` (versiunile părților la pornire) și `alegeri` (istoricul
+// gesturilor). Toate opționale; un program mai vechi le păstrează, fiindcă antetul ține ce nu cunoaște.
+const ORDINE_PROIECT = ['tip', 'id', 'versiune', 'titlu', 'strategie', 'divizie', 'responsabil', 'stare', 'inceput', 'termen', 'conditii_finalizare', 'etape',
+  'inchis_la', 'decizie', 'inchis_de', 'pregatit', 'revine', 'lasat', 'pornit', 'creat_de', 'creat_la', 'modificat_de', 'modificat_la', 'alegeri'];
 const ORDINE_LIVRABIL = ['tip', 'id', 'versiune', 'titlu', 'etapa', 'responsabil', 'termen', 'stare', 'criterii_acceptare',
   'creat_de', 'creat_la', 'modificat_de', 'modificat_la'];
-const CAMPURI_PROIECT = ['titlu', 'strategie', 'divizie', 'responsabil', 'stare', 'inceput', 'conditii_finalizare', 'etape', 'decizie', 'obiectiv'];
+const CAMPURI_PROIECT = ['titlu', 'strategie', 'divizie', 'responsabil', 'stare', 'inceput', 'termen', 'conditii_finalizare', 'etape', 'decizie', 'obiectiv'];
 const CAMPURI_LIVRABIL = ['titlu', 'etapa', 'responsabil', 'termen', 'stare', 'criterii_acceptare', 'pasi', 'text'];
 const FORMA_ACTOR = '„om:<id>”, „rol:<id>” sau „asistent:<id>”';
 
@@ -156,9 +159,22 @@ function aplicaStarea(d, vecheStare, input, a) {
   }
 }
 
-// input: { titlu, responsabil, id?, strategie?, divizie?, stare? (implicit activ), inceput? (implicit azi),
+// 1.17: vorbele omului din care a pornit proiectul pregătit, sub „## Din ce”, ca citat (`model.js` le citește fără semn).
+const DIN_MAX = 1500;
+const cuDinCe = (corp, text) => cuSectiune(corp, 'Din ce', 'Din ce', textSau(text) ? String(text).trim().split(/\r?\n/).map((l) => `> ${l}`.trimEnd()).join('\n') : '');
+function cereDin(v) {
+  const t = textSau(v);
+  if (t && t.length > DIN_MAX) throw Object.assign(eroare('validare', `„din” (vorbele omului) are cel mult ${DIN_MAX} de caractere.`), { camp: 'din' });
+  return t;
+}
+// Corpul unui proiect: obiectivul, apoi vorbele din care a pornit (la unul pregătit), apoi ce era scris.
+const corpProiect = (corp, obiectiv, din) => cuObiectiv(din === undefined ? corp : cuDinCe(corp, din), obiectiv);
+
+// input: { titlu, responsabil, id?, strategie?, divizie?, stare? (implicit activ), inceput? (implicit azi), termen?,
 //          conditii_finalizare?, etape?: [id], obiectiv?, decizie? (doar cu o stare închisă) }
-function creeazaProiect(loc, input = {}, A) {
+// 1.17: cu `pregatit` ({ de, sesiune }, din `proiect.js` sau `pregateste`), proiectul e pregătit de un agent: starea
+// implicită e `propus`, iar livrabilele și taskurile lui se nasc propuse; `din` sunt vorbele omului.
+function creeazaProiect(loc, input = {}, A, { pregatit = null, din = null } = {}) {
   const a = actor(A);
   faraStraine(input, CAMPURI_PROIECT, true);
   const titlu = cereTitlu(input.titlu, 'Proiectul');
@@ -166,25 +182,38 @@ function creeazaProiect(loc, input = {}, A) {
   if (gol(input.responsabil)) throw eroare('validare', `Proiectul are nevoie de un responsabil: ${FORMA_ACTOR}.`);
   const d = {
     tip: 'proiect', id, versiune: 1, titlu, strategie: trimitere(input.strategie, 'strategie'), divizie: trimitere(input.divizie, 'divizie'),
-    responsabil: cereActor(input.responsabil, 'responsabil'), stare: cereStare(gol(input.stare) ? 'activ' : input.stare, model.STARI_PROIECT),
-    inceput: gol(input.inceput) ? azi() : cereData(input.inceput, 'inceput'), conditii_finalizare: textSau(input.conditii_finalizare),
-    etape: cereEtape(input.etape), inchis_la: null, decizie: null, creat_de: a.de, creat_la: moment(),
+    responsabil: cereActor(input.responsabil, 'responsabil'), stare: cereStare(gol(input.stare) ? (pregatit ? 'propus' : 'activ') : input.stare, model.STARI_PROIECT),
+    inceput: gol(input.inceput) ? azi() : cereData(input.inceput, 'inceput'), termen: gol(input.termen) ? undefined : cereData(input.termen, 'termen'), conditii_finalizare: textSau(input.conditii_finalizare),
+    etape: cereEtape(input.etape), inchis_la: null, decizie: null,
+    pregatit: pregatit ? { de: a.de, la: moment(), din: 'chat', sesiune: textSau(pregatit.sesiune) } : undefined,
+    creat_de: a.de, creat_la: moment(),
   };
+  const vorbe = cereDin(din);
   aplicaStarea(d, null, input, a);
   return subLacat(lacatul(loc), () => {
     if (fs.existsSync(path.join(loc, cale.proiect(id)))) throw eroare('conflict', `Există deja proiectul „${id}”.`);
-    antet.scrie(loc, cale.proiect(id), d, cuObiectiv('', input.obiectiv), { ordine: ORDINE_PROIECT });
+    antet.scrie(loc, cale.proiect(id), d, corpProiect('', input.obiectiv, vorbe), { ordine: ORDINE_PROIECT });
     return model.proiect(loc, id);
   });
 }
 
-// input: orice dintre titlu, strategie, divizie, responsabil, stare, inceput, conditii_finalizare, etape, obiectiv, decizie.
-// `null` scoate o trimitere (strategie, divizie). Fără nimic schimbat, fișierul nu se rescrie.
+// input: orice dintre titlu, strategie, divizie, responsabil, stare, inceput, termen, conditii_finalizare, etape,
+// obiectiv, decizie. `null` scoate o trimitere (strategie, divizie) sau termenul. Fără nimic schimbat, fișierul nu se
+// rescrie. 1.17: la un proiect pregătit, încă propus, `stare: activ` e „Pornește proiectul” (`porneste`), cu
+// părțile lui; altă stare deschisă nu se pune de mână.
 function schimbaProiect(loc, id, input = {}, A) {
   const a = actor(A);
   const { versiune, ...rest } = input;
   input = rest;
   faraStraine(input, CAMPURI_PROIECT, false);
+  if ('stare' in input && !INCHISE.includes(input.stare)) {
+    let p0 = null;
+    try { p0 = model.proiect(loc, id); } catch { p0 = null; }
+    if (p0 && p0.pregatit && p0.stare === 'propus' && input.stare !== 'propus') {
+      if (input.stare !== 'activ' || Object.keys(input).length > 1) throw eroare('validare', `Proiectul „${p0.titlu}” e pregătit de un agent: pornește singur, cu „Pornește proiectul” (stare: activ, fără alte câmpuri), cu livrabilele și taskurile lui.`);
+      return porneste(loc, id, { versiune }, A);
+    }
+  }
   return subLacat(lacatul(loc), () => {
     const vechi = model.proiect(loc, id);
     const { date, corp } = antet.citeste(loc, cale.proiect(id));
@@ -195,6 +224,7 @@ function schimbaProiect(loc, id, input = {}, A) {
     if ('divizie' in input) d.divizie = trimitere(input.divizie, 'divizie');
     if ('responsabil' in input) d.responsabil = cereActor(input.responsabil, 'responsabil');
     if ('inceput' in input) d.inceput = cereData(input.inceput, 'inceput');
+    if ('termen' in input) { if (gol(input.termen)) delete d.termen; else d.termen = cereData(input.termen, 'termen'); }
     if ('conditii_finalizare' in input) d.conditii_finalizare = textSau(input.conditii_finalizare);
     // etapele date ca id-uri își păstrează titlul scris (contractul 1.4)
     if ('etape' in input) d.etape = cereEtape(input.etape).map((e) => etapaScrisa({ id: e, titlu: (vechi.titluriEtape || {})[e] || e }));
@@ -223,21 +253,36 @@ function creeazaLivrabil(loc, proiectId, input = {}, A) {
   faraStraine(input, CAMPURI_LIVRABIL, true);
   const titlu = cereTitlu(input.titlu, 'Livrabilul');
   const id = cereId(input.id, titlu);
-  return subLacat(lacatul(loc), () => {
-    const p = model.proiect(loc, proiectId);
-    if (INCHISE.includes(p.stare)) throw eroare('validare', `Proiectul „${p.id}” e închis (${p.stare}); nu primește livrabile noi.`);
-    if (fs.existsSync(path.join(loc, cale.livrabil(p.id, id)))) throw eroare('conflict', `Există deja livrabilul „${id}” în proiectul „${p.id}”.`);
-    const d = {
-      tip: 'livrabil', id, versiune: 1, titlu, etapa: etapaLivrabilului(input.etapa, p),
-      // fără responsabil spus, livrabilul e al responsabilului de proiect
-      responsabil: gol(input.responsabil) ? (ACTOR.test(String(p.responsabil)) ? p.responsabil : null) : cereActor(input.responsabil, 'responsabil'),
-      termen: gol(input.termen) ? null : cereData(input.termen, 'termen'),
-      stare: cereStare(gol(input.stare) ? 'de_facut' : input.stare, model.STARI_LIVRABIL),
-      criterii_acceptare: textSau(input.criterii_acceptare), creat_de: a.de, creat_la: moment(),
-    };
-    antet.scrie(loc, cale.livrabil(p.id, id), d, corpLivrabil(input.text, cerePasi(input.pasi)), { ordine: ORDINE_LIVRABIL });
-    return model.livrabil(loc, p.id, id);
-  });
+  return subLacat(lacatul(loc), () => livrabilNou(loc, model.proiect(loc, proiectId), id, titlu, input, a));
+}
+
+// 1.17: starea cu care se naște un livrabil: `propus` într-un proiect propus pregătit de un agent (și doar acolo), altfel
+// cea dată sau `de_facut`, ca azi. Starea părților unui proiect pregătit o schimbă doar gesturile.
+const PROPUS_PORNESTE = 'Un livrabil propus pornește odată cu proiectul („Pornește proiectul”); până atunci i se schimbă doar titlul, omul, termenul și celelalte câmpuri.';
+const ePregatitPropus = (p) => !!(p && p.pregatit && p.stare === 'propus');
+function stareaLaNastere(p, stare) {
+  if (ePregatitPropus(p)) {
+    if (!gol(stare) && stare !== 'propus') throw eroare('validare', PROPUS_PORNESTE);
+    return 'propus';
+  }
+  if (stare === 'propus') throw eroare('validare', 'Starea „propus” o are un livrabil doar într-un proiect propus pregătit de un agent.');
+  return cereStare(gol(stare) ? 'de_facut' : stare, model.STARI_LIVRABIL);
+}
+
+// Livrabilul nou, scris în proiectul `p`; sub blocarea proiectelor, ținută de cine cheamă.
+function livrabilNou(loc, p, id, titlu, input, a) {
+  if (INCHISE.includes(p.stare)) throw eroare('validare', `Proiectul „${p.id}” e închis (${p.stare}); nu primește livrabile noi.`);
+  if (fs.existsSync(path.join(loc, cale.livrabil(p.id, id)))) throw eroare('conflict', `Există deja livrabilul „${id}” în proiectul „${p.id}”.`);
+  const d = {
+    tip: 'livrabil', id, versiune: 1, titlu, etapa: etapaLivrabilului(input.etapa, p),
+    // fără responsabil spus, livrabilul e al responsabilului de proiect
+    responsabil: gol(input.responsabil) ? (ACTOR.test(String(p.responsabil)) ? p.responsabil : null) : cereActor(input.responsabil, 'responsabil'),
+    termen: gol(input.termen) ? null : cereData(input.termen, 'termen'),
+    stare: stareaLaNastere(p, input.stare),
+    criterii_acceptare: textSau(input.criterii_acceptare), creat_de: a.de, creat_la: moment(),
+  };
+  antet.scrie(loc, cale.livrabil(p.id, id), d, corpLivrabil(input.text, cerePasi(input.pasi)), { ordine: ORDINE_LIVRABIL });
+  return model.livrabil(loc, p.id, id);
 }
 
 // input: orice dintre titlu, etapa, responsabil, termen, stare, criterii_acceptare, pasi, text. `null` scoate etapa,
@@ -257,6 +302,8 @@ function schimbaLivrabil(loc, proiectId, id, input = {}, A) {
     if ('etapa' in input) d.etapa = etapaLivrabilului(input.etapa, p);
     if ('responsabil' in input) d.responsabil = gol(input.responsabil) ? null : cereActor(input.responsabil, 'responsabil');
     if ('termen' in input) d.termen = gol(input.termen) ? null : cereData(input.termen, 'termen');
+    // 1.17: starea „propus” o pun și o scot doar gesturile pe proiectul pregătit
+    if ('stare' in input && input.stare !== vechi.stare && (vechi.stare === 'propus' || input.stare === 'propus')) throw eroare('validare', vechi.stare === 'propus' ? PROPUS_PORNESTE : 'Starea „propus” o pun doar gesturile pe proiectul pregătit.');
     if ('stare' in input) d.stare = cereStare(input.stare, model.STARI_LIVRABIL);
     if ('criterii_acceptare' in input) d.criterii_acceptare = textSau(input.criterii_acceptare);
     // corpul se rescrie doar când se schimbă pașii sau textul; altfel rămâne cum l-a scris omul
@@ -269,6 +316,361 @@ function schimbaLivrabil(loc, proiectId, id, input = {}, A) {
     d.modificat_la = moment();
     antet.scrie(loc, cale.livrabil(p.id, id), d, corpNou, { ordine: ORDINE_LIVRABIL });
     return model.livrabil(loc, p.id, id);
+  });
+}
+
+// ---------- Proiectul pregătit (1.17; lucrul pregătit, raportul 105, §4.2) ----------
+// Agentul pregătește un proiect întreg (livrabile, taskuri), propus; omul îl pornește, îl corectează, scoate părți, îl
+// amână („Nu acum”), îl lasă („Nu e cazul”) sau se răzgândește. Gesturile trec prin lista din `nucleu/pregatite.js`;
+// aici sunt scrierile, sub blocarea proiectelor (și, pentru taskuri, a taskurilor, luată după ea). Istoricul gesturilor
+// stă în antetul proiectului (`alegeri`, cel mult 100).
+
+const taskuri = require('./taskuri');
+const ALEGERI_MAX = 100;
+const TITLU_PREGATIT_MAX = 200;
+const LIVRABILE_MAX = 12;
+const TASKURI_MAX = 40;
+const cheieProiect = (id) => `proiect:${id}`;
+const cheieLivrabil = (p, l) => `livrabil:${p}/${l}`;
+const cheieTask = (id) => `task:${id}`;
+const cuCamp = (e, camp) => Object.assign(e, { camp });
+
+// Pornirea, lăsarea și răzgândirea le face doar omul (sau asistentul lui, la vorba lui); un agent al unui rol propune.
+function omulGestului(A) {
+  const m = /^(?:om|asistent):([a-z0-9][a-z0-9-]{0,63})$/.exec(String((A && A.de) || ''));
+  if (!m) throw cuCamp(eroare('interzis', 'La lucrul pregătit hotărăște omul (sau asistentul lui, la vorba lui), nu un agent al unui rol: agentul propune, omul hotărăște.'), 'de');
+  return m[1];
+}
+function titluPregatit(v, ce) {
+  const t = cereTitlu(v, ce).replace(/\s+/g, ' ');
+  if (t.length > TITLU_PREGATIT_MAX) throw eroare('validare', `Titlul are cel mult ${TITLU_PREGATIT_MAX} de caractere: „${t.slice(0, 40)}…”.`);
+  return t;
+}
+function cheiPermise(o, permise, ce) {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) throw eroare('validare', `${ce} e un obiect.`);
+  for (const k of Object.keys(o)) if (!permise.includes(k)) throw eroare('validare', `${ce}: câmp necunoscut „${k}” (${permise.join(', ')}).`);
+}
+const adaugaAlegeri = (d, a, intrari) => {
+  if (!intrari.length) return;
+  const la = moment();
+  d.alegeri = [...(Array.isArray(d.alegeri) ? d.alegeri : []), ...intrari.map((x) => ({ la, de: a.de, ...x }))].slice(-ALEGERI_MAX);
+};
+
+// Proiectul, recitit sub blocare, cu antetul lui; unul care nu e pregătit de un agent nu primește gesturi.
+function pregatitul(loc, id) {
+  const p = model.proiect(loc, id);
+  if (!p.pregatit) throw cuCamp(eroare('validare', `Proiectul „${p.titlu}” nu e pregătit de un agent: se schimbă ca orice proiect (proiect.modifica).`), 'cheie');
+  return { p, ...antet.citeste(loc, cale.proiect(p.id)) };
+}
+const taskurileProiectului = (loc, id) => taskuri.toate(loc).filter((t) => t.proiect === id);
+function scrieProiectul(loc, id, d, corp, a, v) {
+  Object.assign(d, { tip: 'proiect', id, versiune: v + 1, modificat_de: a.de, modificat_la: moment() });
+  antet.scrie(loc, cale.proiect(id), d, corp, { ordine: ORDINE_PROIECT });
+  return model.proiect(loc, id);
+}
+// Un livrabil, schimbat direct (sub blocarea proiectelor): `fa(d)` schimbă antetul și spune dacă s-a schimbat ceva.
+// → versiunea de după
+function scrieLivrabilul(loc, pid, lid, a, fa) {
+  const { date, corp } = antet.citeste(loc, cale.livrabil(pid, lid));
+  const d = { ...date, tip: 'livrabil', id: lid };
+  if (!fa(d)) return model.versiunea(date);
+  Object.assign(d, { versiune: model.versiunea(date) + 1, modificat_de: a.de, modificat_la: moment() });
+  antet.scrie(loc, cale.livrabil(pid, lid), d, corp, { ordine: ORDINE_LIVRABIL });
+  return d.versiune;
+}
+
+// „Mă răzgândesc” după „Pornește proiectul” merge cât fiecare parte pornită are versiunea de la pornire și nu s-a născut
+// nimic nou în proiect de atunci (raportul 105, §11, 4); după „Nu acum” și „Nu e cazul”, mereu. Funcție pe date.
+function poateRazgandi(p, livrabile, taskuriP) {
+  if (!p || !p.pregatit) return false;
+  if (p.lasat || (p.stare === 'propus' && p.revine)) return true;
+  if (p.stare !== 'activ' || !p.pornit) return false;
+  const { livrabile: vl, taskuri: vt } = p.pornit;
+  if (Object.entries(vl).some(([id, v]) => { const l = livrabile.find((x) => x.id === id); return !l || l.versiune !== v; })) return false;
+  if (Object.entries(vt).some(([id, v]) => { const t = taskuriP.find((x) => x.id === id); return !t || t.versiune !== v; })) return false;
+  // o parte care n-a pornit atunci e una scoasă din propunere sau una născută după pornire
+  if (livrabile.some((l) => !(l.id in vl) && l.stare !== 'anulat')) return false;
+  return !taskuriP.some((t) => !(t.id in vt) && !(t.stare === 'anulata' && t.explicatie === taskuri.SCOS_DIN_PROPUNERE));
+}
+
+const CHEI_PREGATESTE = ['titlu', 'responsabil', 'id', 'strategie', 'divizie', 'inceput', 'termen', 'obiectiv', 'conditii_finalizare', 'din', 'livrabile', 'taskuri', 'sesiune'];
+const CHEI_LIVRABIL_PREGATIT = ['titlu', 'id', 'responsabil', 'termen', 'criterii_acceptare', 'pasi', 'text', 'taskuri'];
+const CHEI_TASK_PREGATIT = ['titlu', 'responsabil', 'termen', 'ziLucru', 'durataMin', 'descriere', 'pasi'];
+
+// Un task al propunerii, verificat înainte de orice scriere; `implicit`: responsabilul livrabilului sau al proiectului.
+function taskPregatit(t, implicit, ce) {
+  cheiPermise(t, CHEI_TASK_PREGATIT, ce);
+  const x = { titlu: titluPregatit(t.titlu, 'Taskul'), responsabil: gol(t.responsabil) ? implicit : cereActor(t.responsabil, 'responsabil') };
+  if (!gol(t.termen)) x.termen = cereData(t.termen, 'termen');
+  if (!gol(t.ziLucru)) x.ziLucru = cereData(t.ziLucru, 'ziLucru');
+  if (t.durataMin != null) {
+    if (!(Number.isInteger(t.durataMin) && t.durataMin >= 5 && t.durataMin <= 480)) throw eroare('validare', '„durataMin” e un număr întreg de minute, între 5 și 480.');
+    x.durataMin = t.durataMin;
+  }
+  if (!gol(t.descriere)) x.descriere = String(t.descriere).trim();
+  if (t.pasi != null) x.pasi = cerePasi(t.pasi);
+  return x;
+}
+
+// `proiect.js pregateste` (raportul 105, §6): proiectul întreg, cu livrabilele și taskurile lor, toate propuse, cu
+// `pregatit` (cine, când, din ce sesiune) și vorbele omului sub „## Din ce”. Totul se verifică înainte de prima scriere.
+// input: { titlu, responsabil, id?, strategie?, divizie?, inceput?, termen?, obiectiv?, conditii_finalizare?, din?,
+//          livrabile?: [{ titlu, id?, responsabil?, termen?, criterii_acceptare?, pasi?, text?, taskuri?: [Task] }],
+//          taskuri?: [Task], sesiune? }   Task: { titlu, responsabil?, termen?, ziLucru?, durataMin?, descriere?, pasi? }
+function pregateste(loc, input = {}, A) {
+  const a = actor(A);
+  cheiPermise(input, CHEI_PREGATESTE, 'Proiectul pregătit');
+  const titlu = titluPregatit(input.titlu, 'Proiectul');
+  const id = cereId(input.id, titlu);
+  if (gol(input.responsabil)) throw eroare('validare', `Proiectul are nevoie de un responsabil: ${FORMA_ACTOR}.`);
+  const responsabil = cereActor(input.responsabil, 'responsabil');
+  const vorbe = cereDin(input.din);
+  const listaLiv = input.livrabile == null ? [] : input.livrabile;
+  const listaTask = input.taskuri == null ? [] : input.taskuri;
+  if (!Array.isArray(listaLiv) || !Array.isArray(listaTask)) throw eroare('validare', '„livrabile” și „taskuri” sunt liste.');
+  if (listaLiv.length > LIVRABILE_MAX) throw eroare('validare', `Un proiect pregătit are cel mult ${LIVRABILE_MAX} livrabile.`);
+  const ids = new Set();
+  const livrabile = listaLiv.map((l, i) => {
+    cheiPermise(l, CHEI_LIVRABIL_PREGATIT, `Livrabilul ${i + 1}`);
+    const t = titluPregatit(l.titlu, 'Livrabilul');
+    const lid = cereId(l.id, t);
+    if (ids.has(lid)) throw eroare('validare', `Două livrabile au același id, „${lid}”; dă-le „id” diferite.`);
+    ids.add(lid);
+    const resp = gol(l.responsabil) ? responsabil : cereActor(l.responsabil, 'responsabil');
+    if (l.taskuri != null && !Array.isArray(l.taskuri)) throw eroare('validare', '„taskuri” e o listă.');
+    cerePasi(l.pasi);
+    return {
+      id: lid, intrare: { titlu: t, id: lid, responsabil: resp, termen: gol(l.termen) ? null : cereData(l.termen, 'termen'), criterii_acceptare: l.criterii_acceptare, pasi: l.pasi, text: l.text },
+      taskuri: (l.taskuri || []).map((x, j) => taskPregatit(x, resp, `Taskul ${j + 1} al livrabilului „${t}”`)),
+    };
+  });
+  const libere = listaTask.map((x, j) => taskPregatit(x, responsabil, `Taskul ${j + 1}`));
+  const nTask = libere.length + livrabile.reduce((s, l) => s + l.taskuri.length, 0);
+  if (nTask > TASKURI_MAX) throw eroare('validare', `Un proiect pregătit are cel mult ${TASKURI_MAX} de taskuri.`);
+  const intrare = { titlu, id, responsabil, strategie: input.strategie, divizie: input.divizie, inceput: input.inceput, termen: input.termen, obiectiv: input.obiectiv, conditii_finalizare: input.conditii_finalizare };
+  for (const k of Object.keys(intrare)) if (intrare[k] === undefined) delete intrare[k];
+  const sesiune = textSau(input.sesiune) || textSau(A && A.sesiune);
+  const p = creeazaProiect(loc, intrare, A, { pregatit: { sesiune }, din: vorbe });
+  const scrise = subLacat(lacatul(loc), () => livrabile.map((l) => livrabilNou(loc, p, l.id, l.intrare.titlu, l.intrare, a)));
+  const create = [];
+  for (const l of livrabile) for (const t of l.taskuri) create.push(taskuri.creeaza(loc, { ...t, proiect: id, livrabil: l.id }, A));
+  for (const t of libere) create.push(taskuri.creeaza(loc, { ...t, proiect: id }, A));
+  return {
+    proiect: model.proiect(loc, id), livrabile: scrise,
+    taskuri: create.map((t) => ({ id: t.id, titlu: t.titlu, responsabil: t.responsabil, livrabil: t.livrabil, termen: t.termen, stare: t.stare })),
+    pagina: `#/proiect/${id}`,
+    spune: `L-am pregătit, propus: îl vezi în aplicație, la Sistemul de Creștere → „${titlu}”; acolo îl pornești, îl schimbi sau îl lași.`,
+  };
+}
+
+// „Pornește proiectul” (`propus.pastreaza`): proiectul activ (început azi, dacă era în viitor), fiecare parte propusă
+// pornită (`de_facut`); cele scoase rămân anulate. `pornit` ține versiunile de după, pentru „Mă răzgândesc”.
+function porneste(loc, id, { versiune } = {}, A) {
+  omulGestului(A);
+  const a = actor(A);
+  return subLacat(lacatul(loc), () => {
+    const { p, date, corp } = pregatitul(loc, id);
+    if (p.lasat) throw cuCamp(eroare('validare', `Proiectul „${p.titlu}” e lăsat („Nu e cazul”); „Mă răzgândesc” îl readuce.`), 'cheie');
+    if (p.stare !== 'propus') throw cuCamp(eroare('validare', `Proiectul „${p.titlu}” nu mai e propus (e ${p.stare}).`), 'cheie');
+    const v = cereVersiunea({ versiune }, date, cheieProiect(p.id));
+    const vl = {};
+    for (const l of model.livrabile(loc, p.id).filter((x) => x.stare === 'propus')) vl[l.id] = scrieLivrabilul(loc, p.id, l.id, a, (d) => { d.stare = 'de_facut'; return true; });
+    const vt = {};
+    for (const t of taskurileProiectului(loc, p.id).filter((x) => x.stare === 'propus')) vt[t.id] = taskuri.stareaPropusa(loc, t.id, 'de_facut', A).versiune;
+    const d = { ...date, stare: 'activ' };
+    const inceput = d.inceput || null;
+    if (!inceput || String(inceput) > azi()) d.inceput = azi();
+    delete d.revine;
+    d.pornit = { la: moment(), de: a.de, inceput, livrabile: vl, taskuri: vt };
+    adaugaAlegeri(d, a, [{ gest: 'pastreaza', tinta: cheieProiect(p.id), titlu: p.titlu }]);
+    return scrieProiectul(loc, p.id, d, corp, a, v);
+  });
+}
+
+// „Nu acum” (`revine`: proiectul rămâne propus, cu tot ce s-a schimbat, și nu e în „Activitatea mea” până atunci) și
+// „Nu e cazul” (oprit, cu decizia „Nu e cazul[: motiv].”; închiderea o semnează omul). Aceeași alegere, cu același
+// motiv sau aceeași zi, nu scrie nimic; „Nu e cazul” cu alt motiv scrie motivul nou (motivul vine după gest).
+function lasaProiectul(loc, id, { alegere, motiv = null, pana = null, versiune } = {}, A) {
+  if (alegere == null) return razgandeste(loc, id, { versiune }, A);
+  const om = omulGestului(A);
+  const a = actor(A);
+  if (!['nu-acum', 'nu-e-cazul'].includes(alegere)) throw cuCamp(eroare('validare', `La proiectul pregătit, „${alegere}” nu e o alegere (nu-acum, nu-e-cazul).`), 'alegere');
+  return subLacat(lacatul(loc), () => {
+    const { p, date, corp } = pregatitul(loc, id);
+    const v = cereVersiunea({ versiune }, date, cheieProiect(p.id));
+    const d = { ...date };
+    const m = textSau(motiv);
+    if (alegere === 'nu-acum') {
+      if (p.stare !== 'propus' || p.lasat) throw cuCamp(eroare('validare', `Proiectul „${p.titlu}” nu mai e propus (e ${p.lasat ? 'lăsat' : p.stare}).`), 'cheie');
+      if (!esteData(pana)) throw cuCamp(eroare('validare', '„pana” e o dată de forma AAAA-LL-ZZ.'), 'pana');
+      if (p.revine === pana) return p;
+      d.revine = pana;
+      adaugaAlegeri(d, a, [{ gest: 'nu-acum', tinta: cheieProiect(p.id), titlu: p.titlu, pana }]);
+      return scrieProiectul(loc, p.id, d, corp, a, v);
+    }
+    if (p.lasat ? p.lasat.alegere !== 'nu-e-cazul' : p.stare !== 'propus') throw cuCamp(eroare('validare', `Proiectul „${p.titlu}” nu mai e propus (e ${p.stare}).`), 'cheie');
+    if (p.lasat && (p.lasat.motiv || null) === m) return p;
+    Object.assign(d, { stare: 'oprit', decizie: `Nu e cazul${m ? `: ${m.replace(/[.\s]+$/, '')}` : ''}.`, inchis_la: d.inchis_la && p.lasat ? d.inchis_la : moment(), inchis_de: `om:${om}`,
+      lasat: { alegere: 'nu-e-cazul', motiv: m, la: moment(), de: a.de } });
+    delete d.revine;
+    adaugaAlegeri(d, a, [{ gest: 'nu-e-cazul', tinta: cheieProiect(p.id), titlu: p.titlu, ...(m ? { motiv: m } : {}) }]);
+    return scrieProiectul(loc, p.id, d, corp, a, v);
+  });
+}
+
+// „Mă răzgândesc”: după „Nu e cazul”, iar propus; după „Nu acum”, fără zi; după „Pornește proiectul”, totul iar propus,
+// doar cât nimic n-a fost lucrat (`poateRazgandi`), altfel `validare` cu mesajul pentru om. Fără nimic de întors, nu
+// scrie nimic.
+function razgandeste(loc, id, { versiune } = {}, A) {
+  omulGestului(A);
+  const a = actor(A);
+  return subLacat(lacatul(loc), () => {
+    const { p, date, corp } = pregatitul(loc, id);
+    const v = cereVersiunea({ versiune }, date, cheieProiect(p.id));
+    const d = { ...date };
+    const alegere = { gest: 'razgandire', tinta: cheieProiect(p.id), titlu: p.titlu };
+    if (p.lasat) {
+      Object.assign(d, { stare: 'propus', decizie: null, inchis_la: null });
+      delete d.lasat;
+      delete d.inchis_de;
+      adaugaAlegeri(d, a, [{ ...alegere, din: 'nu-e-cazul' }]);
+      return scrieProiectul(loc, p.id, d, corp, a, v);
+    }
+    if (p.stare === 'propus' && p.revine) {
+      delete d.revine;
+      adaugaAlegeri(d, a, [{ ...alegere, din: 'nu-acum' }]);
+      return scrieProiectul(loc, p.id, d, corp, a, v);
+    }
+    if (p.stare !== 'activ' || !p.pornit) return p;
+    const livrabile = model.livrabile(loc, p.id);
+    if (!poateRazgandi(p, livrabile, taskurileProiectului(loc, p.id))) throw cuCamp(eroare('validare', `S-a lucrat deja la „${p.titlu}”; rămâne cum e.`), 'cheie');
+    // taskurile întâi, fiecare cu versiunea de la pornire: dacă cineva l-a atins chiar acum, se oprește aici (conflict)
+    for (const [tid, tv] of Object.entries(p.pornit.taskuri)) taskuri.stareaPropusa(loc, tid, 'propus', A, null, tv);
+    for (const lid of Object.keys(p.pornit.livrabile)) scrieLivrabilul(loc, p.id, lid, a, (x) => { x.stare = 'propus'; return true; });
+    d.stare = 'propus';
+    if (p.pornit.inceput) d.inceput = p.pornit.inceput;
+    delete d.pornit;
+    adaugaAlegeri(d, a, [{ ...alegere, din: 'pornire' }]);
+    return scrieProiectul(loc, p.id, d, corp, a, v);
+  });
+}
+
+// Câmpurile care se corectează pe loc, pe parte, cum se scriu pe disc (lista lor e a gesturilor, `nucleu/pregatite.js`).
+const PE_DISC_PREGATIT = { titlu: 'titlu', obiectiv: 'obiectiv', conditiiFinalizare: 'conditii_finalizare', responsabil: 'responsabil', termen: 'termen' };
+// O valoare corectată, verificată după câmp: titlul (1–200), omul (un actor), termenul (o dată sau nimic), textele.
+function valoareCorectata(camp, v, ce) {
+  if (camp === 'titlu') return titluPregatit(v, ce);
+  if (camp === 'responsabil') return cereActor(v, 'responsabil');
+  if (camp === 'termen') return gol(v) ? null : cereData(v, 'termen');
+  return textSau(v);
+}
+const scurt = (v) => (v == null ? null : String(v).length > 120 ? `${String(v).slice(0, 119)}…` : String(v));
+
+// `propus.schimba` pe proiectul pregătit: `schimbari` (Schimbare[], verificate de `pregatite.js` pe listă) pe proiect,
+// pe livrabile și pe taskuri: corectarea câmpurilor, scoaterea și punerea la loc (un livrabil cu taskurile lui), iar din
+// baghetă și părțile noi. Proiectul rămâne propus. Cu `prin: bagheta`, un singur rând în `alegeri`, cu rândul omului.
+function schimbaPropunerea(loc, id, schimbari, { prin = 'om', rand = null, versiune } = {}, A) {
+  const a = actor(A);
+  return subLacat(lacatul(loc), () => {
+    const { p, date, corp } = pregatitul(loc, id);
+    if (p.lasat || p.stare !== 'propus') throw cuCamp(eroare('validare', `Proiectul „${p.titlu}” nu mai e propus (e ${p.lasat ? 'lăsat' : p.stare}); se schimbă ca orice proiect.`), 'cheie');
+    const v = cereVersiunea({ versiune }, date, cheieProiect(p.id));
+    const d = { ...date };
+    let corpNou = corp;
+    const intrari = [];
+    let n = 0;
+    const livrabilul = (k) => {
+      const m = /^livrabil:([^/]+)\/([^/]+)$/.exec(String(k));
+      const l = m && m[1] === p.id ? model.livrabile(loc, p.id).find((x) => x.id === m[2]) : null;
+      if (!l) throw cuCamp(eroare('validare', `„${k}” nu e un livrabil al proiectului „${p.titlu}”.`), 'schimbari');
+      return l;
+    };
+    const taskul = (k) => {
+      const m = /^task:(.+)$/.exec(String(k));
+      const t = m ? taskurileProiectului(loc, p.id).find((x) => x.id === m[1]) : null;
+      if (!t) throw cuCamp(eroare('validare', `„${k}” nu e un task al proiectului „${p.titlu}”.`), 'schimbari');
+      return t;
+    };
+    const propusa = (x, k) => { if (x.stare !== 'propus') throw cuCamp(eroare('validare', `„${x.titlu}” e scos din propunere; „Pune la loc” îl readuce.`), 'schimbari'); return x; };
+    const corectat = (tinta, titlu, camp, vechi, nou) => { n += 1; intrari.push({ gest: 'corecteaza', tinta, titlu, camp, vechi: scurt(vechi), nou: scurt(nou) }); };
+    for (const s of schimbari) {
+      if ('parte' in s) {
+        const campuri = Object.entries(s.campuri || {});
+        if (s.parte === cheieProiect(p.id)) {
+          for (const [c, val] of campuri) {
+            const nou = valoareCorectata(c, val, 'Proiectul');
+            const vechi = c === 'obiectiv' ? model.sectiune(corpNou, 'Obiectiv') || null : c === 'conditiiFinalizare' ? textSau(d.conditii_finalizare) : textSau(d[PE_DISC_PREGATIT[c]]);
+            if ((vechi || null) === (nou || null)) continue;
+            if (c === 'obiectiv') corpNou = cuObiectiv(corpNou, nou);
+            else if (nou == null) delete d[PE_DISC_PREGATIT[c]];
+            else d[PE_DISC_PREGATIT[c]] = nou;
+            corectat(cheieProiect(p.id), p.titlu, c, vechi, nou);
+          }
+        } else if (/^livrabil:/.test(s.parte)) {
+          const l = propusa(livrabilul(s.parte));
+          scrieLivrabilul(loc, p.id, l.id, a, (x) => {
+            let schimbat = false;
+            for (const [c, val] of campuri) {
+              const nou = valoareCorectata(c, val, 'Livrabilul');
+              const vechi = textSau(x[c]);
+              if ((vechi || null) === (nou || null)) continue;
+              x[c] = nou;
+              schimbat = true;
+              corectat(s.parte, l.titlu, c, vechi, nou);
+            }
+            return schimbat;
+          });
+        } else {
+          const t = propusa(taskul(s.parte));
+          const noi = {};
+          for (const [c, val] of campuri) {
+            const nou = valoareCorectata(c, val, 'Taskul');
+            if ((t[c] == null ? null : String(t[c])) === (nou == null ? null : String(nou))) continue;
+            noi[c] = nou;
+            corectat(s.parte, t.titlu, c, t[c], nou);
+          }
+          if (Object.keys(noi).length) taskuri.modifica(loc, t.id, { versiune: taskuri.gaseste(loc, t.id).versiune, ...noi }, A);
+        }
+      } else if ('scoate' in s || 'punelaloc' in s) {
+        const inapoi = 'punelaloc' in s;
+        const k = inapoi ? s.punelaloc : s.scoate;
+        if (/^livrabil:/.test(String(k))) {
+          const l = livrabilul(k);
+          if (l.stare !== (inapoi ? 'anulat' : 'propus')) continue;
+          scrieLivrabilul(loc, p.id, l.id, a, (x) => { x.stare = inapoi ? 'propus' : 'anulat'; return true; });
+          for (const t of taskurileProiectului(loc, p.id).filter((x) => x.livrabil === l.id && x.stare === (inapoi ? 'anulata' : 'propus') && (!inapoi || x.explicatie === taskuri.SCOS_DIN_PROPUNERE))) {
+            taskuri.stareaPropusa(loc, t.id, inapoi ? 'propus' : 'anulata', A);
+          }
+          n += 1;
+          intrari.push({ gest: 'scoate', tinta: k, titlu: l.titlu, ...(inapoi ? { inapoi: true } : {}) });
+        } else {
+          const t = taskul(k);
+          if (inapoi && t.livrabil && model.livrabile(loc, p.id).some((x) => x.id === t.livrabil && x.stare === 'anulat')) throw cuCamp(eroare('validare', `Taskul „${t.titlu}” e într-un livrabil scos: pune întâi livrabilul la loc.`), 'schimbari');
+          if (t.stare !== (inapoi ? 'anulata' : 'propus')) continue;
+          taskuri.stareaPropusa(loc, t.id, inapoi ? 'propus' : 'anulata', A);
+          n += 1;
+          intrari.push({ gest: 'scoate', tinta: k, titlu: t.titlu, ...(inapoi ? { inapoi: true } : {}) });
+        }
+      } else if ('adauga' in s) {
+        const x = s.adauga || {};
+        cheiPermise(x, ['tip', 'titlu', 'responsabil', 'termen', 'livrabil', 'taskuri'], 'O parte nouă');
+        if (x.tip === 'livrabil') {
+          const t = titluPregatit(x.titlu, 'Livrabilul');
+          const resp = gol(x.responsabil) ? p.responsabil : cereActor(x.responsabil, 'responsabil');
+          const l = livrabilNou(loc, p, cereId(null, t), t, { responsabil: resp, termen: x.termen }, a);
+          for (const y of x.taskuri || []) taskuri.creeaza(loc, { ...taskPregatit(y, resp, 'Taskul nou'), proiect: p.id, livrabil: l.id }, A);
+          n += 1;
+        } else if (x.tip === 'task') {
+          const l = x.livrabil ? propusa(livrabilul(x.livrabil)) : null;
+          taskuri.creeaza(loc, { ...taskPregatit({ titlu: x.titlu, responsabil: x.responsabil, termen: x.termen }, l ? l.responsabil : p.responsabil, 'Taskul nou'), proiect: p.id, ...(l ? { livrabil: l.id } : {}) }, A);
+          n += 1;
+        } else throw cuCamp(eroare('validare', 'O parte nouă e „livrabil” sau „task”.'), 'schimbari');
+      }
+    }
+    if (!n) return p;
+    if (prin === 'bagheta') adaugaAlegeri(d, a, [{ gest: 'bagheta', tinta: cheieProiect(p.id), titlu: p.titlu, ...(rand ? { rand: String(rand).slice(0, 300) } : {}), schimbari: n }]);
+    else adaugaAlegeri(d, a, intrari);
+    return scrieProiectul(loc, p.id, d, corpNou, a, v);
   });
 }
 
@@ -398,4 +800,8 @@ function schimbaEtapa(loc, proiectId, etapaId, input = {}, A) {
   });
 }
 
-module.exports = { creeazaProiect, schimbaProiect, creeazaLivrabil, schimbaLivrabil, creeazaStrategie, schimbaStrategie, adaugaEtapa, schimbaEtapa, esteData, actor, cereId, azi, ACTOR, INCHISE };
+module.exports = {
+  creeazaProiect, schimbaProiect, creeazaLivrabil, schimbaLivrabil, creeazaStrategie, schimbaStrategie, adaugaEtapa, schimbaEtapa, esteData, actor, cereId, azi, ACTOR, INCHISE,
+  // 1.17: proiectul pregătit
+  pregateste, porneste, lasaProiectul, razgandeste, schimbaPropunerea, poateRazgandi, ALEGERI_MAX, DIN_MAX, LIVRABILE_MAX, TASKURI_MAX,
+};

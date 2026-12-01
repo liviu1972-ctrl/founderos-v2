@@ -258,6 +258,8 @@ test('proiecte și livrabile: forma din plan', () => {
     id: 'implementare-crm', titlu: 'Implementarea CRM', strategie: 'digitalizare', divizie: null, responsabil: 'om:liviu', stare: 'activ',
     inceput: '2026-11-12', conditii: 'CRM-ul e folosit două săptămâni la rând', etape: ['analiza', 'implementare'], titluriEtape: {},
     inchisLa: null, decizie: null, obiectiv: 'Un singur loc pentru clienți.', versiune: 1, cale: 'crestere/proiecte/implementare-crm/proiect.md',
+    // 1.17: un proiect de dinainte n-are nimic din lucrul pregătit
+    termen: null, pregatit: null, revine: null, lasat: null, pornit: null, alegeri: [], din: null,
   }]);
   assert.deepStrictEqual(m.proiect(loc, 'implementare-crm'), m.proiecte(loc)[0]);
   const l = m.livrabile(loc, 'implementare-crm');
@@ -425,7 +427,7 @@ test('verifica: livrabil cu etapă nenumită în proiect; stări necunoscute în
   const livr = 'crestere/proiecte/implementare-crm/livrabile/lista-campuri.md';
   assert.deepStrictEqual(stricat({ [livr]: '---\nid: lista-campuri\netapa: testare\n---\n' }),
     [`${livr}: etapa „testare” nu e numită în proiect (etape: analiza, implementare)`]);
-  assert.deepStrictEqual(stricat({ [livr]: '---\nid: lista-campuri\nstare: gata\n---\n' }), [`${livr}: stare „gata”: de_facut, in_lucru, de_acceptat, acceptat, anulat`]);
+  assert.deepStrictEqual(stricat({ [livr]: '---\nid: lista-campuri\nstare: gata\n---\n' }), [`${livr}: stare „gata”: de_facut, in_lucru, de_acceptat, acceptat, anulat, propus`]);
   // un proiect fără etape primește livrabile cu orice etapă
   assert.deepStrictEqual(stricat({ 'crestere/proiecte/mic/proiect.md': '---\nid: mic\nresponsabil: om:liviu\n---\n', 'crestere/proiecte/mic/livrabile/unu.md': '---\nid: unu\netapa: oricare\n---\n' }), []);
   assert.deepStrictEqual(stricat({ 'crestere/proiecte/mic/proiect.md': '---\nid: mic\nstare: terminat\n---\n' }), ['crestere/proiecte/mic/proiect.md: stare „terminat”: propus, activ, incheiat, oprit']);

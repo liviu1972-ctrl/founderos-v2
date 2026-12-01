@@ -527,7 +527,8 @@ function pregatesteRefacerea(loc, { fel, cheie, rand }, acum = new Date()) {
   const propunere = P.schemaRefacerii(fel, L);
   let oameni = [];
   try { oameni = require('./contract').membrii(loc).map((m) => ({ ref: `om:${m.id}`, nume: m.nume })); } catch { oameni = []; }
-  return { fel, cheie, rand, propunere, mesaj: mesajRefacere({ propunere, rand, oameni, acum }) };
+  // 1.17: oamenii și ziua merg și la verificarea răspunsului (la proiect, actorii permiși)
+  return { fel, cheie, rand, propunere, oameni, azi: require('./structura').ziLocala(acum), mesaj: mesajRefacere({ propunere, rand, oameni, acum }) };
 }
 // 1.16: răspunsul modelului la refacere: primul bloc `{…}` din text, verificat cu regulile felului; altfel
 // `indisponibil`. Bagheta nu scrie nimic: `schimbari` le trimite pagina la `propus.schimba`, la „Păstrează schimbarea”.
@@ -538,7 +539,7 @@ function refacerea(refa, rezultat) {
   const j = rezultat.lastIndexOf('}');
   if (i < 0 || j < i) throw nu();
   let nou;
-  try { nou = P.valideazaRefacerea(refa.fel, refa.propunere, JSON.parse(rezultat.slice(i, j + 1))); } catch { throw nu(); }
+  try { nou = P.valideazaRefacerea(refa.fel, refa.propunere, JSON.parse(rezultat.slice(i, j + 1)), { oameni: refa.oameni || [], azi: refa.azi || null }); } catch { throw nu(); }
   const diferente = P.diferente(refa.propunere, nou);
   return { cerere: 'refa', fel: refa.fel, cheie: refa.cheie, propunere: nou, diferente, schimbari: P.schimbariDin(diferente), rezumat: P.rezumatDiferente(diferente) };
 }

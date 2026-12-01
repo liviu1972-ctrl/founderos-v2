@@ -48,7 +48,11 @@
 // `propus.schimba`, `propus.razgandeste`; `propus.lasa` primește `nu-acum`, `motiv` și `pana`. Citirile serverului
 // `GET /contract/gesturi`, `GET|POST /server/subiect`, `POST /server/subiect/scoate` și bagheta (`POST /server/bagheta`,
 // cu cererea `refa`), în README.
-const VERSIUNE = '1.16';
+// 1.17 (1 dec., lucrul pregătit, tranșa 2): proiectul pregătit de un agent. Livrabilul și taskul primesc starea
+// `propus` (doar într-un proiect propus pregătit; nu e deschisă); la proiect, `termen`, `pregatit`, `din`, `revine`,
+// `lasat`, `razgandire`, `alegeri`. Operațiile `propus.*` primesc și cheia unui proiect (`proiect:<id>`), cu `versiune`;
+// răspunsul e atunci proiectul. `proiect.creeaza` și `proiect.modifica` primesc `termen`.
+const VERSIUNE = '1.17';
 // 1.16: gesturile pe lucrul pregătit; lista lor e a programului (`nucleu/pregatite.js`), aici doar valorile.
 const GESTURI = ['pastreaza', 'corecteaza', 'scoate', 'nu-acum', 'nu-e-cazul', 'facut', 'bagheta', 'in-chat', 'razgandire'];
 const APLICATII_OM = ['founderos', 'zona-de-lucru'];
@@ -82,8 +86,9 @@ const STARI = {
   // 1.15: strategia (metodologia 1.3, §7)
   strategie: ['activa', 'pauza', 'incheiata'],
   proiect: ['propus', 'activ', 'incheiat', 'oprit'],
-  livrabil: ['de_facut', 'in_lucru', 'de_acceptat', 'acceptat', 'anulat'],
-  task: [...STARI_TASK_DESCHISE, 'incheiata', 'anulata'],
+  // 1.17: `propus`, doar într-un proiect pregătit, până la „Pornește proiectul”; nu e o stare deschisă
+  livrabil: ['de_facut', 'in_lucru', 'de_acceptat', 'acceptat', 'anulat', 'propus'],
+  task: [...STARI_TASK_DESCHISE, 'incheiata', 'anulata', 'propus'],
   // 24 nov. (memoria organizației, P1; fără versiune nouă): `de_discutat`, pusă pentru ședința Jurnalului
   observatie: ['noua', 'analizata', 'de_discutat', 'inchisa'],
   rol: ['pornit', 'pregatit'],
@@ -163,6 +168,8 @@ const PARTI = {
   propus0: { titlu: 's', ziLucru: 's?', durataMin: 'n?' },
   amanat: { la: 's', pana: 's' },
   alegereGest: { la: 's', de: 's', gest: GESTURI, tinta: 's', titlu: 's', text: 's', motiv: 's?', rand: 's?' },
+  // 1.17: cine a pregătit un proiect, când și din ce („chat”)
+  pregatit: { de: 's', la: 's', din: 's' },
   intalnire: { ora: 's', titlu: 's' },
   // 1.12: memoria agentului. Rezumatul, la rol, în instantaneu; restul, în răspunsul lui `GET /server/memorie`.
   memorieRezumat: {
@@ -342,7 +349,12 @@ const CAMPURI = {
   caz: { proces: 's', declansator: DECLANSATOARE, deschisDe: 's', deschisLa: 's', inchisLa: 's?', rezultat: 's?', subprocese: '[s]', taskuri: '[k]', context: 's', fisiere: { l: 'fisier' }, sfarsit: 's?', trimisIn: 's?', dinCaz: 's?', continuaIn: { o: 'continuare', nul: true } },
   // 1.15: elementele din metodologia 1.3, §7; `orizont` e o dată AAAA-LL-ZZ, `revizuire` una din REVIZUIRI
   strategie: { descriere: 's', directia: 's', deCe: 's', obiectiv: 's?', masura: 's?', tinta: 's?', orizont: 's?', revizuire: 's?' },
-  proiect: { obiectiv: 's', inceput: 's?', conditiiFinalizare: 's?', inchisLa: 's?', decizie: 's?', inlocuiri: { l: 'inlocuire' } },
+  // 1.17: termenul promis; la unul pregătit de un agent, cine și din ce, vorbele omului, „Nu acum” (`revine`), „Nu e
+  // cazul” (`lasat`), dacă „Mă răzgândesc” mai merge și alegerile omului
+  proiect: {
+    obiectiv: 's', inceput: 's?', conditiiFinalizare: 's?', inchisLa: 's?', decizie: 's?', inlocuiri: { l: 'inlocuire' },
+    termen: 's?', pregatit: { o: 'pregatit', nul: true }, din: 's?', revine: 's?', lasat: { o: 'lasat', nul: true }, razgandire: 'b', alegeri: { l: 'alegereGest' },
+  },
   etapa: {},
   livrabil: { termen: 's?', criteriiAcceptare: 's?', pasi: '[s]', text: 's', inlocuiri: { l: 'inlocuire' } },
   task: {
@@ -405,7 +417,7 @@ const TASK_SCHIMBAT = {
   inceput: 's', ziLucru: 's', termen: 's', durataMin: 'n', prioritate: PRIORITATI, fel: 's', stare: STARI_TASK_DESCHISE, motiv: 's', verificator: 's',
   criteriu: 's', cerinte: '[s]', cerere: 'o', blocataDe: 's', ordine: 'n', recurenta: 'o',
 };
-const PROIECT_SCRIS = { strategie: 's', divizie: 's', stare: STARI.proiect, inceput: 's', conditiiFinalizare: 's', etape: '[s]', obiectiv: 's', decizie: 's' };
+const PROIECT_SCRIS = { strategie: 's', divizie: 's', stare: STARI.proiect, inceput: 's', termen: 's', conditiiFinalizare: 's', etape: '[s]', obiectiv: 's', decizie: 's' };
 const REVIZUIRI = ['lunar', 'trimestrial', 'semestrial', 'anual'];
 const STRATEGIE_SCRISA = { descriere: 's', responsabil: 's', obiectiv: 's', masura: 's', tinta: 's', orizont: 's', revizuire: 's', stare: STARI.strategie, directia: 's', deCe: 's' };
 const LIVRABIL_SCRIS = { etapa: 's', responsabil: 's', termen: 's', stare: STARI.livrabil, criteriiAcceptare: 's', pasi: '[s]', text: 's' };
@@ -448,11 +460,13 @@ const OPERATII = {
   'tinde.inchide': { descriere: 'Lasă doar al omului ce ține de o organizație: nu se mai arată. „nume” (unul sau o listă) sau „toate”.', tip: 'operatie', faraElement: true, cere: {}, poate: { nume: '*', toate: 'b', organizatie: 's', din: ['noi', 'vechi'] }, inPlus: { tinDe: { o: 'alesTinDe' } } },
   // 1.14: o propunere de task a unei rulări, lăsată fără task; răspunsul e taskul rulării, care o poartă
   // 1.16: și „Nu acum” (`nu-acum`, cu `pana`), motivul lui „Nu e cazul”
-  'propus.lasa': { descriere: 'Lasă fără task o propunere a unei rulări („cheie”, cea din „creare”): „facut” (făcut deja), „nu-e-cazul” (cu „motiv”) sau „nu-acum” (până la „pana”, implicit mâine); fără „alegere”, o readuce.', tip: 'task', cere: { cheie: 's' }, poate: { alegere: ['facut', 'nu-e-cazul', 'nu-acum'], motiv: 's', pana: 's' } },
+  // 1.17: și proiectul pregătit („cheie”: proiect:<id>, cu „versiune”), lăsat „nu-acum” sau „nu-e-cazul”
+  'propus.lasa': { descriere: 'Lasă un lucru pregătit: „facut” (făcut deja, doar la o propunere de task), „nu-e-cazul” (cu „motiv”) sau „nu-acum” (până la „pana”, implicit mâine); fără „alegere”, îl readuce.', tip: ['task', 'proiect'], cere: { cheie: 's' }, poate: { alegere: ['facut', 'nu-e-cazul', 'nu-acum'], motiv: 's', pana: 's', versiune: 'n' } },
   // 1.16: lucrul pregătit (raportul 105): păstrarea, schimbarea (pe loc sau cu bagheta), răzgândirea
-  'propus.pastreaza': { descriere: 'Păstrează un lucru pregătit: la o propunere de task, taskul se face din valorile ei de acum; răspunsul e taskul rulării, cu taskul nou la „creat”.', tip: 'task', cere: { cheie: 's' }, poate: {}, inPlus: { creat: 'e' } },
-  'propus.schimba': { descriere: 'Schimbă un lucru pregătit, care rămâne propus: „schimbari” (la o propunere de task, câmpurile „propunere”); „prin”: om sau bagheta, cu „rand”.', tip: 'task', cere: { cheie: 's', schimbari: '[o]' }, poate: { prin: ['om', 'bagheta'], rand: 's' } },
-  'propus.razgandeste': { descriere: 'Mă răzgândesc: o alegere pe un lucru pregătit se anulează; un task păstrat și neatins se șterge, iar propunerea revine.', tip: 'task', cere: { cheie: 's' }, poate: {} },
+  // 1.17: la proiectul pregătit, „Pornește proiectul”, corectarea și scoaterea părților, răzgândirea și după pornire
+  'propus.pastreaza': { descriere: 'Păstrează un lucru pregătit: la o propunere de task, taskul se face din valorile ei de acum (răspunsul e taskul rulării, cu taskul nou la „creat”); la un proiect, „Pornește proiectul”, cu părțile lui.', tip: ['task', 'proiect'], cere: { cheie: 's' }, poate: { versiune: 'n' }, inPlus: { creat: 'e' } },
+  'propus.schimba': { descriere: 'Schimbă un lucru pregătit, care rămâne propus: „schimbari” (câmpurile unei părți, o parte scoasă sau pusă la loc, din baghetă și una nouă); „prin”: om sau bagheta, cu „rand”.', tip: ['task', 'proiect'], cere: { cheie: 's', schimbari: '[o]' }, poate: { prin: ['om', 'bagheta'], rand: 's', versiune: 'n' } },
+  'propus.razgandeste': { descriere: 'Mă răzgândesc: o alegere pe un lucru pregătit se anulează; un task păstrat și neatins se șterge; un proiect pornit și neatins e iar propus.', tip: ['task', 'proiect'], cere: { cheie: 's' }, poate: { versiune: 'n' } },
 };
 
 // ---------- Verificarea ----------

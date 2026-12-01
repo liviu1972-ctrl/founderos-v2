@@ -1,9 +1,9 @@
-// Contractul founderOS pentru interfețe, versiunea 1.16: forma datelor dintre program și orice interfață, vizuală sau nu.
+// Contractul founderOS pentru interfețe, versiunea 1.17: forma datelor dintre program și orice interfață, vizuală sau nu.
 // E sursa de adevăr. Regulile și operațiile, pe limba omului: README.md. Exemple complete: exemple.json.
 // Cheile sunt fără diacritice; textele de afișat vin gata scrise, în limba organizației (`loc.limba`).
 // Aceeași formă, ca date pe care programul le rulează fără compilator: verifica.js. Testul le ține la fel.
 
-export type VersiuneContract = '1.16';
+export type VersiuneContract = '1.17';
 /** 1.16: gesturile pe lucrul pregătit (lista din `nucleu/pregatite.js`, citită de pagină la `GET /contract/gesturi`). */
 export type Gest = 'pastreaza' | 'corecteaza' | 'scoate' | 'nu-acum' | 'nu-e-cazul' | 'facut' | 'bagheta' | 'in-chat' | 'razgandire';
 /** ^[a-z0-9][a-z0-9-]{0,63}$: numele fișierului sau al folderului; stabil, nu depinde de titlu. */
@@ -131,11 +131,17 @@ export interface AlegereGest {
   la: Moment;
   de: RefActor;
   gest: Gest;
-  tinta: string;                                  // cheia lucrului (`propus:t-…/2`)
+  tinta: string;                                  // cheia lucrului (`propus:t-…/2`); 1.17, la proiect: a proiectului sau a părții (`livrabil:<p>/<l>`, `task:<id>`)
   titlu: string;                                  // titlul lucrului, cum l-a scris agentul
   text: string;
   motiv: string | null;
   rand: string | null;                            // rândul omului, la baghetă
+}
+/** 1.17: cine a pregătit un proiect (`asistent:<om>` sau `rol:<id>`), când și din ce (`chat`). */
+export interface Pregatire {
+  de: RefActor;
+  la: Moment;
+  din: string;
 }
 /** 1.8: o întâlnire din agenda zilei. */
 export interface Intalnire {
@@ -284,6 +290,13 @@ export interface CampuriProiect {
   inchisLa: Moment | null;
   decizie: string | null;                         // hotărârea de finalizare sau de oprire; doar la un proiect închis
   inlocuiri: Inlocuire[];                         // 1.3
+  termen: Zi | null;                              // 1.17: termenul promis
+  pregatit: Pregatire | null;                     // 1.17: pregătit de un agent (lucrul pregătit); null la unul făcut de om sau din formular
+  din: string | null;                             // 1.17: vorbele omului din care a pornit (la unul pregătit), întocmai
+  revine: Zi | null;                              // 1.17: „Nu acum”: ziua în care revine; până atunci nu e în „Activitatea mea”
+  lasat: PropunereLasata | null;                  // 1.17: „Nu e cazul” (proiectul e oprit), cu motivul
+  razgandire: boolean;                            // 1.17: „Mă răzgândesc” mai merge (după pornire, cât nimic n-a fost lucrat)
+  alegeri: AlegereGest[];                         // 1.17: alegerile omului pe proiect și pe părțile lui, cele mai noi întâi
 }
 
 /** 1.3: schimbarea unui om, înlocuită la unirea a două calculatoare (pachetul 22): același câmp, schimbat de doi oameni
@@ -302,7 +315,8 @@ export interface Inlocuire {
 export interface CampuriEtapa {
 }
 
-export type StareLivrabil = 'de_facut' | 'in_lucru' | 'de_acceptat' | 'acceptat' | 'anulat';
+/** 1.17: `propus`, doar într-un proiect pregătit, până la „Pornește proiectul”; scos din propunere, `anulat`. */
+export type StareLivrabil = 'de_facut' | 'in_lucru' | 'de_acceptat' | 'acceptat' | 'anulat' | 'propus';
 export interface CampuriLivrabil {
   termen: Zi | null;
   criteriiAcceptare: string | null;
@@ -313,7 +327,9 @@ export interface CampuriLivrabil {
 
 // Taskul păstrează contractul lui (`task-v1`, venit din v1), întreg. Câmpurile comune (id, titlu, stare, responsabil,
 // versiune, cale) stau o singură dată, în forma comună; restul e aici.
-export type StareTask = 'de_facut' | 'in_lucru' | 'asteapta' | 'de_verificat' | 'incheiata' | 'anulata';
+/** 1.17: `propus`, doar într-un proiect pregătit, până la „Pornește proiectul” (nu e deschisă: nu intră în nicio vedere
+ *  de lucru); scos din propunere, `anulata` cu explicația „Scos din propunere.”. */
+export type StareTask = 'de_facut' | 'in_lucru' | 'asteapta' | 'de_verificat' | 'incheiata' | 'anulata' | 'propus';
 export type Prioritate = 'normala' | 'ridicata' | 'urgenta';
 export interface ListaPasi {
   id: string;
@@ -1211,13 +1227,15 @@ export interface CreareProiect {
   divizie?: Id | null;
   stare?: StareProiect | null;
   inceput?: Zi | null;
+  termen?: Zi | null;                             // 1.17: termenul promis
   conditiiFinalizare?: string | null;
   etape?: Id[] | null;
   obiectiv?: string | null;
   decizie?: string | null;
 }
 
-/** Închiderea (`incheiat` sau `oprit`) cere `decizie`. */
+/** Închiderea (`incheiat` sau `oprit`) cere `decizie`. 1.17: la un proiect pregătit, încă propus, `stare: activ` (fără
+ *  alte câmpuri) e „Pornește proiectul”, ca `propus.pastreaza`; altă stare deschisă nu se pune. */
 /** `versiune` e cea citită; dacă proiectul s-a schimbat între timp, răspunsul e `conflict`. */
 export interface ModificareProiect {
   id: Id;
@@ -1228,6 +1246,7 @@ export interface ModificareProiect {
   divizie?: Id | null;
   stare?: StareProiect;
   inceput?: Zi;
+  termen?: Zi | null;                             // 1.17
   conditiiFinalizare?: string | null;
   etape?: Id[] | null;
   obiectiv?: string | null;
@@ -1339,10 +1358,10 @@ export interface Operatii {
   'dimineata.raspunde': { intrare: RaspunsRand; raspuns: Raspuns<Operatie> & { raspuns: RaspunsDimineata } };
   'tinde.du': { intrare: AlegereTinDe; raspuns: Raspuns<Operatie> & { tinDe: AlesTinDe } };
   'tinde.inchide': { intrare: AlegereTinDe; raspuns: Raspuns<Operatie> & { tinDe: AlesTinDe } };
-  'propus.lasa': { intrare: LasarePropus; raspuns: Raspuns<Task> };
-  'propus.pastreaza': { intrare: PastrarePropus; raspuns: Raspuns<Task> & { creat: Task | null } };
-  'propus.schimba': { intrare: SchimbarePropus; raspuns: Raspuns<Task> };
-  'propus.razgandeste': { intrare: RazgandirePropus; raspuns: Raspuns<Task> };
+  'propus.lasa': { intrare: LasarePropus; raspuns: Raspuns<Task | Proiect> };
+  'propus.pastreaza': { intrare: PastrarePropus; raspuns: Raspuns<Task | Proiect> & { creat: Task | null } };
+  'propus.schimba': { intrare: SchimbarePropus; raspuns: Raspuns<Task | Proiect> };
+  'propus.razgandeste': { intrare: RazgandirePropus; raspuns: Raspuns<Task | Proiect> };
 }
 
 /** 1.13: o observație cu alegeri se închide cu una din ele (textul sau numărul ei, de la 1); urmarea e „nimic”, iar
@@ -1380,29 +1399,40 @@ export interface LasarePropus {
   alegere?: 'facut' | 'nu-e-cazul' | 'nu-acum' | null;
   motiv?: string | null;
   pana?: Zi | null;
+  versiune?: number | null;                       // 1.17: la proiectul pregătit, versiunea citită a proiectului (obligatorie acolo)
 }
 /** 1.16: „Păstrează”: la o propunere de task, taskul se face din valorile de acum (responsabil: omul care scrie; ziua:
  *  a propunerii, altfel azi), cu cheia de creare a propunerii; pe taskul rulării se scrie ce s-a schimbat față de
- *  `propus0`. O propunere lăsată sau păstrată deja: `validare`. Doar omul (sau asistentul lui). */
+ *  `propus0`. O propunere lăsată sau păstrată deja: `validare`. Doar omul (sau asistentul lui).
+ *  1.17: la un proiect pregătit (`proiect:<id>`), „Pornește proiectul”: proiectul activ, fiecare parte propusă pornită
+ *  (`de_facut`, în `atinse`), cele scoase rămân anulate; `creat` e null. Lăsat, pornit deja: `validare`. */
 export interface PastrarePropus {
   cheie: string;
+  versiune?: number | null;                       // 1.17: la proiectul pregătit, obligatorie; la o propunere de task, nu se trimite
 }
 /** 1.16: o schimbare a unui lucru pregătit. La o propunere de task, doar `{ parte: 'propunere', campuri }`, cu
- *  `titlu`, `ziLucru`, `durataMin`; scoaterea și adăugarea sunt ale proiectului pregătit (tranșa 2). */
-export type Schimbare = { parte: string; campuri: Record<string, string | number | null> } | { scoate: string } | { punelaloc: string } | { adauga: { tip: 'livrabil' | 'task'; titlu: string; responsabil?: string; termen?: string; livrabil?: string } };
+ *  `titlu`, `ziLucru`, `durataMin`. 1.17, la proiectul pregătit: `parte` e cheia proiectului (`titlu`, `obiectiv`,
+ *  `conditiiFinalizare`, `responsabil`, `termen`), a unui livrabil sau a unui task (`titlu`, `responsabil`, `termen`);
+ *  `scoate` / `punelaloc` primesc cheia unui livrabil (cu taskurile lui) sau a unui task; `adauga` vine doar din baghetă
+ *  (`livrabil`: cheia livrabilului unui task nou; `taskuri`: taskurile unui livrabil nou). */
+export type Schimbare = { parte: string; campuri: Record<string, string | number | null> } | { scoate: string } | { punelaloc: string } | { adauga: { tip: 'livrabil' | 'task'; titlu: string; responsabil?: string; termen?: string; livrabil?: string; taskuri?: { titlu: string; responsabil?: string; termen?: string }[] } };
 /** 1.16: corectarea pe loc (`prin: om`, implicit) sau schimbarea adusă de baghetă (`prin: bagheta`, cu `rand`, rândul
  *  omului, cel mult 300 de caractere). Lucrul rămâne propus. Un câmp care nu e al felului, o parte care nu e a lucrului
- *  sau un lucru care nu mai e propus: `validare`. */
+ *  sau un lucru care nu mai e propus: `validare`. 1.17: și de un agent al unui rol (agentul își reface propunerea). */
 export interface SchimbarePropus {
   cheie: string;
   schimbari: Schimbare[];
   prin?: 'om' | 'bagheta' | null;
   rand?: string | null;
+  versiune?: number | null;                       // 1.17: la proiectul pregătit, obligatorie
 }
 /** 1.16: „Mă răzgândesc”: o alegere se anulează; un task păstrat revine propunere doar cât n-a lucrat nimeni la el
- *  (versiunea 1), iar taskul se șterge (în `sterse`). Altfel `validare`: „S-a lucrat deja la „…”; rămâne cum e.”. */
+ *  (versiunea 1), iar taskul se șterge (în `sterse`). Altfel `validare`: „S-a lucrat deja la „…”; rămâne cum e.”.
+ *  1.17, la proiect: după „Nu e cazul” și „Nu acum”, iar propus; după pornire, iar propus (cu părțile) doar cât fiecare
+ *  parte pornită are versiunea de la pornire și nu s-a născut nimic nou (`campuri.razgandire`). */
 export interface RazgandirePropus {
   cheie: string;
+  versiune?: number | null;                       // 1.17: la proiectul pregătit, obligatorie
 }
 
 /** 1.11: doar în locul personal și doar omul de la calculator (`de` lipsă sau `om:<el>`); altfel `interzis`. O operație
@@ -1969,5 +1999,8 @@ export type RaspunsBagheta =
   | { cerere: 'clar' | 'criteriu'; text: string; cost: number | null; model: string }
   | { cerere: 'pasi'; pasi: string[]; cost: number | null; model: string }
   | { cerere: 'refa'; fel: string; cheie: string; propunere: object; diferente: Diferenta[]; schimbari: Schimbare[]; rezumat: string; cost: number | null; model: string };
-/** 1.16: o diferență adusă de baghetă, pentru afișare: un câmp schimbat al unei părți, sau o parte nouă ori scoasă. */
-export type Diferenta = { parte: string; camp: string; vechi: string | number | null; nou: string | number | null } | { parte: string | null; fel: 'nou' | 'scos' };
+/** 1.16: o diferență adusă de baghetă, pentru afișare: un câmp schimbat al unei părți, sau o parte nouă ori scoasă.
+ *  1.17, la proiect: `parte` e cheia proiectului sau a părții (`livrabil:<p>/<l>`, `task:<id>`); un task al unui
+ *  livrabil scos nu apare separat; o parte nouă are `tip`, `titlu`, `responsabil`, `termen`, `al` (numele ei de lucru,
+ *  `nou:<n>`) și `in` (cheia livrabilului în care stă, `nou:<n>` pentru unul nou, sau null). */
+export type Diferenta = { parte: string; camp: string; vechi: string | number | null; nou: string | number | null } | { parte: string | null; fel: 'nou' | 'scos'; tip?: 'livrabil' | 'task'; titlu?: string; responsabil?: string | null; termen?: Zi | null; al?: string; in?: string | null };

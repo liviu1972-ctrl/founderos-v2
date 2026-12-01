@@ -348,3 +348,33 @@ test('cauta: titlul din frontmatter cântărește ca numele fișierului; sertare
   assert.match(sertare(d, 'ssm').text, /\*\*Înainte de altă treabă:\*\* onboardingul nu e făcut\. Începi cu `roluri\/ssm\/indrumari\/onboarding\.md`/);
   assert.match(sertare(d, 'psi').text, /Citești intrările noi din `roluri\/psi\/schimbari\.md` și faci pașii din `roluri\/psi\/indrumari\/schimbari\.md`/);
 });
+
+// 1.17 (lucrul pregătit, raportul 105, §6; S133): la al doilea proiect pregătit, sertarele rolului au ce a ales omul la primul.
+test('S133: sertarele rolului au alegerile omului la ce a pregătit rolul (proiectele lui), cel mult 800 de caractere; ale altui rol, nu', () => {
+  const d = loc({
+    'loc.yaml': 'id: atelier\nnume: "Atelier"\nfel: organizatie\nlimba: ro\n',
+    'membri.yaml': 'membri:\n  - id: liviu\n    nume: Liviu\n    nivel: admin\n  - id: ana\n    nume: Ana\n  - id: matei\n    nume: Matei\n',
+    'roluri/vanzari/fisa.md': '---\nid: vanzari\npersonaj: "Vera"\nfunctie: "Vânzări"\ntitular: liviu\n---\n',
+    'roluri/ssm/fisa.md': '---\nid: ssm\npersonaj: "Scotty"\n---\n',
+  });
+  fs.mkdirSync(path.join(d, '.git'), { recursive: true });
+  assert.doesNotMatch(sertare(d, 'vanzari').text, /Ce a ales omul/, 'fără alegeri, nimic');
+  const PR = require('../nucleu/proiecte');
+  const C = require('../nucleu/contract');
+  const r = PR.pregateste(d, { titlu: 'Oferta pentru baie', responsabil: 'om:liviu', livrabile: [{ titlu: 'Devizul', id: 'devizul', taskuri: [{ titlu: 'Cere prețurile', responsabil: 'om:ana' }] }, { titlu: 'Anunțul', id: 'anuntul' }] }, { de: 'rol:vanzari' });
+  const v = () => require('../nucleu/model').proiect(d, 'oferta-pentru-baie').versiune;
+  const scrie = (x) => assert.ok(!C.executa(d, 'propus.schimba', { cheie: 'proiect:oferta-pentru-baie', versiune: v(), ...x }, { de: 'om:liviu' }).eroare);
+  scrie({ schimbari: [{ parte: `task:${r.taskuri[0].id}`, campuri: { responsabil: 'om:matei' } }] });
+  scrie({ schimbari: [{ scoate: 'livrabil:oferta-pentru-baie/anuntul' }] });
+  const t = sertare(d, 'vanzari').text;
+  const bucata = /\n## Ce a ales omul la ce ai pregătit\n\n([\s\S]*?)(?=\n## |\n?$)/.exec(t);
+  assert.ok(bucata, t.slice(-600));
+  assert.match(bucata[1], /^Ce a ales omul la ce ai pregătit, ultimele 60 de zile \(date de program; ține seama de ele când pregătești din nou\):\n- \d+ [a-z]+\.? · proiectul „Oferta pentru baie” · „Cere prețurile”: corectat omul: ana → matei; „Anunțul”: scos din propunere$/);
+  assert.ok(bucata[1].length <= 800);
+  assert.doesNotMatch(sertare(d, 'ssm').text, /Ce a ales omul/, 'ale altui rol, nu');
+  // multe alegeri: plafonul ține
+  for (let i = 0; i < 12; i += 1) PR.pregateste(d, { titlu: `Oferta ${i} ${'x'.repeat(150)}`, id: `oferta-${i}`, responsabil: 'om:liviu' }, { de: 'rol:vanzari' });
+  for (let i = 0; i < 12; i += 1) assert.ok(!C.executa(d, 'propus.lasa', { cheie: `proiect:oferta-${i}`, versiune: 1, alegere: 'nu-e-cazul', motiv: `motivul ${i} ${'y'.repeat(100)}` }, { de: 'om:liviu' }).eroare);
+  const mult = /\n## Ce a ales omul la ce ai pregătit\n\n([\s\S]*?)(?=\n## |\n?$)/.exec(sertare(d, 'vanzari').text)[1];
+  assert.ok(mult.length <= 800 && mult.split('\n').length <= 11, `${mult.length}`);
+});

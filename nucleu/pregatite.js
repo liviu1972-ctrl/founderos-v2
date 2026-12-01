@@ -7,11 +7,14 @@
 // Implementările pe fel stau lângă datele lor: `task-propus` în `nucleu/agentul.js` (citirea) și `nucleu/taskuri.js`
 // (scrierea, ca evenimente pe taskul rulării). Aici e ce e comun: trimiterea pe fel, alegerile în formă comună, textul
 // pentru chat și pentru rularea următoare, regulile baghetei și tabelul.
-// Tranșa 1: doar `task-propus`. Tranșa 2 adaugă `proiect-pregatit` fără să schimbe forma.
+// Tranșa 1: `task-propus`. Tranșa 2 (1.17) adaugă `proiect-pregatit` fără să schimbe forma: implementarea lui scrie
+// prin `nucleu/proiecte.js` (proiectul, livrabilele) și `nucleu/taskuri.js` (taskurile, cu starea `propus`).
 
 const agentul = require('./agentul');
 const taskuri = require('./taskuri');
 const { ziLocala } = require('./structura');
+const model = () => require('./model');
+const proiecte = () => require('./proiecte');
 
 const GESTURI = ['pastreaza', 'corecteaza', 'scoate', 'nu-acum', 'nu-e-cazul', 'facut', 'bagheta', 'in-chat', 'razgandire'];
 // Numele gesturilor în tabelul specificației (pagina are etichetele ei, în `pagina/gesturi.js`).
@@ -32,6 +35,23 @@ const FELURI = {
       'nu-e-cazul': { operatie: 'propus.lasa', alegere: 'nu-e-cazul', motiv: true },
       facut: { operatie: 'propus.lasa', alegere: 'facut' },
       bagheta: { cale: 'POST /server/bagheta', cerere: 'refa', apoi: 'propus.schimba', exemple: ['ziua', 'durata', 'mai-precis'] },
+      'in-chat': { cale: 'POST /server/subiect', fel: 'predare' },
+      razgandire: { operatie: 'propus.razgandeste' },
+    },
+  },
+  // 1.17 (tranșa 2): proiectul pregătit de un agent, cu livrabile și taskuri, toate propuse până la „Pornește proiectul”
+  'proiect-pregatit': {
+    nume: 'Proiectul pregătit',
+    unde: 'Pagina proiectului, în Sistemul de Creștere',
+    cheie: /^proiect:[a-z0-9][a-z0-9-]{0,63}$/,
+    tine: 'antetul proiectului (`alegeri`)',
+    gesturi: {
+      pastreaza: { operatie: 'propus.pastreaza', text: 'porneste' },
+      corecteaza: { operatie: 'propus.schimba', campuri: { proiect: ['titlu', 'obiectiv', 'conditiiFinalizare', 'responsabil', 'termen'], livrabil: ['titlu', 'responsabil', 'termen'], task: ['titlu', 'responsabil', 'termen'] } },
+      scoate: { operatie: 'propus.schimba', parti: ['livrabil', 'task'] },
+      'nu-acum': { operatie: 'propus.lasa', alegere: 'nu-acum', pana: ['maine', 'luni', 'saptamana'] },
+      'nu-e-cazul': { operatie: 'propus.lasa', alegere: 'nu-e-cazul', motiv: true },
+      bagheta: { cale: 'POST /server/bagheta', cerere: 'refa', apoi: 'propus.schimba', exemple: ['termenele', 'imparte', 'alt-om', 'task-nou'] },
       'in-chat': { cale: 'POST /server/subiect', fel: 'predare' },
       razgandire: { operatie: 'propus.razgandeste' },
     },
@@ -109,6 +129,7 @@ const titluDinCe = (ce) => { const m = /„([^”]+)”/.exec(String(ce || ''));
 // Alegerile omului, în forma comună (`AlegereGest`), cele mai noi întâi. La `task-propus`, `sursa` e { istoric, titluri }
 // (istoricul taskului rulării; titlurile propunerilor, Map cheie → titlul scris de agent), sau o listă de asemenea surse.
 function alegeri(fel, sursa) {
+  if (fel === 'proiect-pregatit') return alegeriProiect(sursa);
   if (fel !== 'task-propus') return [];
   const r = [];
   for (const s of [].concat(sursa || [])) {
@@ -122,14 +143,60 @@ function alegeri(fel, sursa) {
   return r.map((x, i) => [x, i]).sort((a, b) => b[0].la.localeCompare(a[0].la) || b[1] - a[1]).map(([x]) => x);
 }
 
+// ---------- Alegerile pe proiectul pregătit (1.17) ----------
+
+const NUME_CAMP = { titlu: 'titlul', obiectiv: 'obiectivul', conditiiFinalizare: 'când se termină', responsabil: 'omul', termen: 'termenul' };
+const actorScurt = (v) => String(v).replace(/^(?:om|rol|asistent):/, '');
+const valoareScurta = (camp, v) => (v == null || v === '' ? 'nimic' : camp === 'termen' ? ziScurt(v) : camp === 'responsabil' ? actorScurt(v) : `„${unRand(v)}”`);
+const cateSchimbari = (n) => (n === 1 ? 'o schimbare' : n < 20 ? `${n} schimbări` : `${n} de schimbări`);
+// Textul unei alegeri de pe proiect, gata scris: „Corectat omul: ana → matei”, „Scos din propunere”, „Pornit”.
+function textAlegereProiect(a) {
+  switch (a.gest) {
+    case 'pastreaza': return 'Pornit';
+    case 'corecteaza': return `Corectat ${NUME_CAMP[a.camp] || a.camp}: ${valoareScurta(a.camp, a.vechi)} → ${valoareScurta(a.camp, a.nou)}`;
+    case 'scoate': return a.inapoi ? 'Pus la loc' : 'Scos din propunere';
+    case 'bagheta': return `Cu bagheta${a.rand ? ` („${unRand(a.rand)}”)` : ''}${Number.isInteger(a.schimbari) ? `: ${cateSchimbari(a.schimbari)}` : ''}`;
+    case 'nu-acum': return `Nu acum: revine pe ${ziScurt(a.pana)}`;
+    case 'nu-e-cazul': return `Nu e cazul${a.motiv ? `: „${unRand(a.motiv)}”` : ''}`;
+    case 'razgandire': return a.din === 'pornire' ? 'Răzgândit după pornire: iar propus' : 'Răzgândit: iar propus, de ales';
+    default: return String(a.gest);
+  }
+}
+// Alegerile din antetul proiectului (`alegeri`), în forma comună, cele mai noi întâi. `sursa`: { alegeri, titluri? }
+// (titluri: Map cheie → titlul de acum), sau o listă de asemenea surse.
+function alegeriProiect(sursa) {
+  const r = [];
+  for (const s of [].concat(sursa || [])) {
+    for (const a of (s && Array.isArray(s.alegeri) ? s.alegeri : [])) {
+      if (!a || !GESTURI.includes(a.gest) || !a.la) continue;
+      const tinta = String(a.tinta || '');
+      const titlu = (s.titluri && s.titluri.get && s.titluri.get(tinta)) || a.titlu || tinta;
+      r.push({ la: String(a.la), de: String(a.de || ''), gest: a.gest, tinta, titlu: String(titlu), text: textAlegereProiect(a), motiv: a.motiv == null ? null : String(a.motiv), rand: a.rand == null ? null : String(a.rand) });
+    }
+  }
+  return r.map((x, i) => [x, i]).sort((a, b) => b[0].la.localeCompare(a[0].la) || b[1] - a[1]).map(([x]) => x);
+}
+
 // Rândurile pentru rularea următoare a procesului (§6): alegerile omului la propunerile procesului din ultimele `zile`,
 // câte un rând pe propunere (cele mai noi întâi; gesturile ei, în ordine, legate cu „apoi”), cel mult `max` rânduri și
 // `plafon` caractere; '' fără nimic. `rol` (sertarele) e al tranșei 2.
-function randuriAlegeri(loc, { proces, zile = 14, max = 12, plafon = 1200, acum = new Date() } = {}) {
+function randuriAlegeri(loc, { proces, rol, zile = 14, max = 12, plafon = 1200, acum = new Date() } = {}) {
+  if (rol) return randuriRol(loc, { rol, zile, max, plafon, acum });
   if (!proces) return '';
+  const randuri = randuriProces(loc, proces, { zile, acum }).slice(0, max).map((x) => x.text);
+  const cap = 'Alegerile omului la propunerile acestui proces, ultimele 14 zile (date de program; ce e „nu acum” revine singur pe placă, nu-l propui din nou):'.replace('14', String(zile));
+  return cuPlafon(cap, randuri, plafon);
+}
+function cuPlafon(cap, randuri, plafon) {
+  const r = [...randuri];
+  while (r.length && [cap, ...r].join('\n').length > plafon) r.pop();
+  return r.length ? [cap, ...r].join('\n') : '';
+}
+// Rândurile unui proces: câte unul pe propunere, cele mai noi întâi, cu `la` (al ultimei alegeri) pentru ordonare.
+function randuriProces(loc, proces, { zile, acum }) {
   const prag = acum.getTime() - zile * 86400000;
   const cazuri = require('./cazuri').toate(loc).filter((c) => c.proces === proces && Date.parse(c.deschis_la) >= prag);
-  if (!cazuri.length) return '';
+  if (!cazuri.length) return [];
   const toate = taskuri.toate(loc);
   const surse = [];
   for (const c of cazuri) {
@@ -139,17 +206,38 @@ function randuriAlegeri(loc, { proces, zile = 14, max = 12, plafon = 1200, acum 
     surse.push({ istoric: t.istoric, titluri: new Map(lista.map((p, i) => [agentul.cheiePropus(t.id, i), p.titlu])) });
   }
   const ev = alegeri('task-propus', surse).filter((x) => Date.parse(x.la) >= prag);
-  if (!ev.length) return '';
   const grupuri = new Map();
   for (const x of ev) { if (!grupuri.has(x.tinta)) grupuri.set(x.tinta, []); grupuri.get(x.tinta).push(x); }
-  const randuri = [...grupuri.values()].slice(0, max).map((g) => {
+  return [...grupuri.values()].map((g) => {
     const ultimul = g[0];
     const texte = [...g].reverse().map((x) => mica(x.text));
-    return faraSemne(`- ${ziScurt(ziLocala(new Date(ultimul.la)))} · „${unRand(ultimul.titlu)}” · ${texte.join(', apoi ')}`);
+    return { text: faraSemne(`- ${ziScurt(ziLocala(new Date(ultimul.la)))} · „${unRand(ultimul.titlu)}” · ${texte.join(', apoi ')}`), la: ultimul.la };
   });
-  const cap = 'Alegerile omului la propunerile acestui proces, ultimele 14 zile (date de program; ce e „nu acum” revine singur pe placă, nu-l propui din nou):'.replace('14', String(zile));
-  while (randuri.length && [cap, ...randuri].join('\n').length > plafon) randuri.pop();
-  return randuri.length ? [cap, ...randuri].join('\n') : '';
+}
+
+// 1.17 (sertarele, raportul 105, §6): ce a ales omul la ce a pregătit rolul, ultimele `zile`: un rând pe proiectul
+// pregătit de el (`pregatit.de`: `rol:<id>` sau, la asistentul personal, `asistent:<om>`), cu gesturile în ordine, și
+// rândurile proceselor în care rolul are activități; cele mai noi întâi, cel mult `max` rânduri și `plafon` caractere.
+function randuriRol(loc, { rol, zile, max, plafon, acum }) {
+  const prag = acum.getTime() - zile * 86400000;
+  const ai = new Set([`rol:${rol}`]);
+  if (rol === 'personal-asistent') { try { ai.add(`asistent:${require('./om').omulDeAici(loc).om}`); } catch { /* fără om */ } }
+  const randuri = [];
+  let proiecteleLocului = [];
+  try { proiecteleLocului = model().proiecte(loc); } catch { proiecteleLocului = []; }
+  for (const p of proiecteleLocului.filter((x) => x.pregatit && ai.has(x.pregatit.de))) {
+    const ev = alegeriProiect({ alegeri: p.alegeri }).filter((x) => Date.parse(x.la) >= prag);
+    if (!ev.length) continue;
+    const texte = [...ev].reverse().map((x) => `${x.tinta === `proiect:${p.id}` ? '' : `„${unRand(x.titlu)}”: `}${mica(x.text)}`);
+    const t = faraSemne(`- ${ziScurt(ziLocala(new Date(ev[0].la)))} · proiectul „${unRand(p.titlu)}” · ${texte.join('; ')}`);
+    randuri.push({ text: t.length > 400 ? `${t.slice(0, 399)}…` : t, la: ev[0].la });
+  }
+  let procese = [];
+  try { procese = model().procese(loc).filter((x) => { try { return model().activitati(loc, x.id).some((a) => a.rol === rol); } catch { return false; } }).map((x) => x.id); } catch { procese = []; }
+  for (const pr of procese) { try { randuri.push(...randuriProces(loc, pr, { zile, acum })); } catch { /* un proces care nu se citește nu oprește sertarele */ } }
+  randuri.sort((a, b) => String(b.la).localeCompare(String(a.la)));
+  const cap = `Ce a ales omul la ce ai pregătit, ultimele ${zile} de zile (date de program; ține seama de ele când pregătești din nou):`;
+  return cuPlafon(cap, randuri.slice(0, max).map((x) => x.text), plafon);
 }
 
 // ---------- Lucrul, pe fel ----------
@@ -193,7 +281,61 @@ const TASK_PROPUS = {
     return { element: k('task', taskuri.razgandestePropus(loc, p.task, { propus: cheie, titlu: p.titlu }, A).rulare.id) };
   },
 };
-const IMPL = { 'task-propus': TASK_PROPUS };
+// 1.17: proiectul pregătit. Cheia e `proiect:<id>`; părțile se numesc cu cheile lor din instantaneu (`livrabil:<p>/<l>`,
+// `task:<id>`). Scrierile sunt în `proiecte.js`, sub blocarea proiectelor; pornirea, lăsarea și răzgândirea le face
+// doar omul (sau asistentul lui), corectarea și bagheta, oricine.
+const idProiect = (cheie) => String(cheie).slice('proiect:'.length);
+const PROIECT_PREGATIT = {
+  lucrul(loc, cheie, { acum }) {
+    const M = model();
+    const id = idProiect(cheie);
+    let p;
+    try { p = M.proiect(loc, id); } catch { throw eroare('inexistent', `Nu e niciun proiect „${id}”.`, 'cheie'); }
+    if (!p.pregatit) throw eroare('validare', `Proiectul „${p.titlu}” nu e pregătit de un agent: se schimbă ca orice proiect (proiect.modifica).`, 'cheie');
+    const livrabile = M.livrabile(loc, id);
+    const tp = taskuri.toate(loc).filter((t) => t.proiect === id);
+    const azi = ziLocala(acum);
+    const stare = p.lasat ? 'lasat' : p.stare === 'propus' ? (p.revine && p.revine > azi ? 'amanat' : 'propus') : 'pornit';
+    const taskP = (t) => ({ cheie: k('task', t.id), tip: 'task', titlu: t.titlu, responsabil: t.responsabil || null, termen: t.termen || null, stare: t.stare, versiune: t.versiune });
+    const parti = [
+      ...livrabile.map((l) => ({ cheie: k('livrabil', `${id}/${l.id}`), tip: 'livrabil', titlu: l.titlu, responsabil: l.responsabil, termen: l.termen, stare: l.stare, versiune: l.versiune, parti: tp.filter((t) => t.livrabil === l.id).map(taskP) })),
+      ...tp.filter((t) => !t.livrabil || !livrabile.some((l) => l.id === t.livrabil)).map(taskP),
+    ];
+    const titluri = new Map([[cheie, p.titlu], ...livrabile.map((l) => [k('livrabil', `${id}/${l.id}`), l.titlu]), ...tp.map((t) => [k('task', t.id), t.titlu])]);
+    return {
+      fel: 'proiect-pregatit', cheie, titlu: p.titlu, stare,
+      campuri: { titlu: p.titlu, obiectiv: p.obiectiv || null, conditiiFinalizare: p.conditii, responsabil: p.responsabil, termen: p.termen, revine: p.revine, din: p.din },
+      parti, propus0: null, alegeri: alegeriProiect({ alegeri: p.alegeri, titluri }),
+      proiect: p, versiune: p.versiune, pregatit: p.pregatit, lasat: p.lasat, razgandire: proiecte().poateRazgandi(p, livrabile, tp),
+    };
+  },
+  pastreaza(loc, { cheie, versiune }, A) {
+    omulScrierii(A);
+    return { element: k('proiect', proiecte().porneste(loc, idProiect(cheie), { versiune }, A).id), creat: null };
+  },
+  schimba(loc, { cheie, schimbari, prin, rand, versiune }, A) {
+    return { element: k('proiect', proiecte().schimbaPropunerea(loc, idProiect(cheie), schimbari, { prin, rand, versiune }, A).id) };
+  },
+  lasa(loc, { cheie, alegere, motiv, pana, versiune }, A) {
+    omulScrierii(A);
+    return { element: k('proiect', proiecte().lasaProiectul(loc, idProiect(cheie), { alegere, motiv, pana, versiune }, A).id) };
+  },
+  razgandeste(loc, { cheie, versiune }, A) {
+    omulScrierii(A);
+    return { element: k('proiect', proiecte().razgandeste(loc, idProiect(cheie), { versiune }, A).id) };
+  },
+};
+const IMPL = { 'task-propus': TASK_PROPUS, 'proiect-pregatit': PROIECT_PREGATIT };
+// Versiunea citită: la proiect se cere (regula 8 a contractului), la propunerea unei rulări nu (scrierea e un eveniment
+// adăugat pe taskul rulării).
+function versiunea(fel, versiune) {
+  if (fel === 'proiect-pregatit') {
+    if (!Number.isInteger(versiune)) throw eroare('validare', 'Lipsește versiunea citită a proiectului („versiune”).', 'versiune');
+    return versiune;
+  }
+  if (versiune != null) throw eroare('validare', '„versiune” se trimite doar la proiectul pregătit.', 'versiune');
+  return undefined;
+}
 
 // Lucrul așa cum e acum, în forma comună:
 // { fel, cheie, titlu, stare: propus | pastrat | lasat | amanat | pornit, campuri, parti, propus0, alegeri, … }.
@@ -206,13 +348,21 @@ function lucrul(loc, cheie, { acum = new Date() } = {}) {
 function pastreaza(loc, intrare, A, { acum = new Date() } = {}) {
   const fel = felul(intrare.cheie);
   gestul(fel, 'pastreaza');
-  return IMPL[fel].pastreaza(loc, intrare, A, { acum });
+  return IMPL[fel].pastreaza(loc, { ...intrare, versiune: versiunea(fel, intrare.versiune) }, A, { acum });
 }
+
+// Partea unei schimbări, pe fel: la propunerea unei rulări, `propunere`; la proiect, tipul din cheia părții
+// (`proiect:…`, `livrabil:…`, `task:…`).
+const tipulPartii = (fel, parte) => (fel === 'task-propus' ? String(parte) : (/^(proiect|livrabil|task):./.exec(String(parte)) || [])[1] || String(parte));
 
 // `schimbari`: Schimbare[] (raportul 105, §3). La `task-propus`, doar `{ parte: 'propunere', campuri }`, cu câmpurile din
 // listă. `prin`: om (corectarea pe loc) sau bagheta (după „Păstrează schimbarea”), cu `rand`, rândul omului.
-function schimba(loc, { cheie, schimbari, prin = null, rand = null }, A, { acum = new Date() } = {}) {
+// 1.17, la proiect: `{ parte: <cheia proiectului, a unui livrabil sau a unui task>, campuri }`, `{ scoate | punelaloc:
+// <cheia unui livrabil sau task> }` și, doar din baghetă, `{ adauga: { tip, titlu, responsabil?, termen?, livrabil?,
+// taskuri? } }`; cu `versiune`, a proiectului.
+function schimba(loc, { cheie, schimbari, prin = null, rand = null, versiune }, A, { acum = new Date() } = {}) {
   const fel = felul(cheie);
+  const v = versiunea(fel, versiune);
   const cum = prin == null ? 'om' : prin;
   if (!['om', 'bagheta'].includes(cum)) throw eroare('validare', '„prin” e om sau bagheta.', 'prin');
   const g = gestul(fel, 'corecteaza', 'schimbari');
@@ -225,25 +375,45 @@ function schimba(loc, { cheie, schimbari, prin = null, rand = null }, A, { acum 
   }
   if (!Array.isArray(schimbari) || !schimbari.length) throw eroare('validare', '„schimbari” e o listă cu cel puțin o schimbare.', 'schimbari');
   const campuri = {};
+  const lista = [];
   for (const s of schimbari) {
     if (!s || typeof s !== 'object' || Array.isArray(s)) throw eroare('validare', 'O schimbare e un obiect.', 'schimbari');
-    if ('scoate' in s || 'punelaloc' in s) { gestul(fel, 'scoate', 'schimbari'); continue; }
-    if ('adauga' in s) throw eroare('validare', `O parte nouă nu se adaugă la ${mica(FELURI[fel].nume)}.`, 'schimbari');
-    const permise = g.campuri[s.parte];
+    if ('scoate' in s || 'punelaloc' in s) {
+      const gs = gestul(fel, 'scoate', 'schimbari');
+      const tinta = 'scoate' in s ? s.scoate : s.punelaloc;
+      if (Object.keys(s).length !== 1 || !(gs.parti || []).includes(tipulPartii(fel, tinta))) throw eroare('validare', `„scoate” și „punelaloc” primesc cheia unei părți: ${(gs.parti || []).join(' sau ')}.`, 'schimbari');
+      lista.push({ ...s });
+      continue;
+    }
+    if ('adauga' in s) {
+      // o parte nouă vine doar din baghetă, la felurile cu părți (cele care se pot și scoate)
+      if (!FELURI[fel].gesturi.scoate) throw eroare('validare', `O parte nouă nu se adaugă la ${mica(FELURI[fel].nume)}.`, 'schimbari');
+      if (cum !== 'bagheta') throw eroare('validare', 'O parte nouă vine doar din baghetă („prin”: bagheta).', 'schimbari');
+      const a = s.adauga;
+      if (!a || typeof a !== 'object' || Array.isArray(a) || !(FELURI[fel].gesturi.scoate.parti || []).includes(a.tip)) throw eroare('validare', '„adauga” e { tip: livrabil | task, titlu, … }.', 'schimbari');
+      lista.push({ adauga: { ...a } });
+      continue;
+    }
+    const tip = tipulPartii(fel, s.parte);
+    const permise = g.campuri[tip];
     if (!permise) throw eroare('validare', `„${s.parte}” nu e o parte a lucrului (${Object.keys(g.campuri).join(', ')}).`, 'schimbari');
     if (!s.campuri || typeof s.campuri !== 'object' || Array.isArray(s.campuri)) throw eroare('validare', 'O schimbare are „campuri”, un obiect.', 'schimbari');
-    for (const [c, v] of Object.entries(s.campuri)) {
+    for (const [c, val] of Object.entries(s.campuri)) {
       if (!permise.includes(c)) throw eroare('validare', `Câmpul „${c}” nu se schimbă la ${mica(FELURI[fel].nume)} (${permise.join(', ')}).`, 'schimbari');
-      campuri[c] = v;
+      if (val !== null && !['string', 'number'].includes(typeof val)) throw eroare('validare', `Câmpul „${c}” e un text, un număr sau nimic.`, 'schimbari');
+      campuri[c] = val;
     }
+    lista.push({ parte: s.parte, campuri: { ...s.campuri } });
   }
-  return IMPL[fel].schimba(loc, { cheie, campuri, prin: cum, rand: r }, A, { acum });
+  if (fel === 'task-propus') return IMPL[fel].schimba(loc, { cheie, campuri, prin: cum, rand: r }, A, { acum });
+  return IMPL[fel].schimba(loc, { cheie, schimbari: lista, prin: cum, rand: r, versiune: v }, A, { acum });
 }
 
 // „Nu acum”, „Nu e cazul”, „Am făcut deja”; fără alegere (1.14), alegerea se anulează. `motiv` doar unde gestul îl are;
 // `pana` doar la „Nu acum”: o zi de azi încolo, implicit mâine.
-function lasa(loc, { cheie, alegere = null, motiv = null, pana = null }, A, { acum = new Date() } = {}) {
+function lasa(loc, { cheie, alegere = null, motiv = null, pana = null, versiune }, A, { acum = new Date() } = {}) {
   const fel = felul(cheie);
+  const v = versiunea(fel, versiune);
   const g = alegere == null ? gestul(fel, 'razgandire', 'alegere') : gestul(fel, alegere, 'alegere');
   if (alegere != null && g.alegere !== alegere) throw eroare('validare', `„${alegere}” nu e o alegere a lui „propus.lasa”.`, 'alegere');
   if (motiv != null && String(motiv).trim() && !g.motiv) throw eroare('validare', '„motiv” se spune doar la „Nu e cazul”.', 'motiv');
@@ -254,13 +424,13 @@ function lasa(loc, { cheie, alegere = null, motiv = null, pana = null }, A, { ac
     if (!taskuri.esteData(zi)) throw eroare('validare', '„pana” e o dată de forma AAAA-LL-ZZ.', 'pana');
     if (zi < ziLocala(acum)) throw eroare('validare', '„pana” e o zi de azi încolo, nu din trecut.', 'pana');
   } else if (pana != null) throw eroare('validare', '„pana” se spune doar la „Nu acum”.', 'pana');
-  return IMPL[fel].lasa(loc, { cheie, alegere: alegere == null ? null : alegere, motiv: motiv == null || !String(motiv).trim() ? null : motiv, pana: zi }, A, { acum });
+  return IMPL[fel].lasa(loc, { cheie, alegere: alegere == null ? null : alegere, motiv: motiv == null || !String(motiv).trim() ? null : motiv, pana: zi, versiune: v }, A, { acum });
 }
 
 function razgandeste(loc, intrare, A, { acum = new Date() } = {}) {
   const fel = felul(intrare.cheie);
   gestul(fel, 'razgandire');
-  return IMPL[fel].razgandeste(loc, intrare, A, { acum });
+  return IMPL[fel].razgandeste(loc, { ...intrare, versiune: versiunea(fel, intrare.versiune) }, A, { acum });
 }
 
 // ---------- Subiectul pentru chat ----------
@@ -281,6 +451,24 @@ function textPentruChat(loc, cheie, { acum = new Date() } = {}) {
     if (L.alegeri.length) R.push(`Ce a ales omul aici: ${[...L.alegeri].reverse().slice(-5).map((x) => mica(x.text)).join('; ')}.`);
     R.push(`Cheia: ${cheie}`);
   }
+  // 1.17: proiectul pregătit: cine l-a pregătit, vorbele omului, câmpurile, părțile (cele scoase, la urmă), ce a ales
+  // omul. Totul e text al locului (scris de agent și de om): stă în blocul de date al subiectului (`subiect.bloc`).
+  if (L.fel === 'proiect-pregatit') {
+    const om = (v) => (v ? actorScurt(v) : 'nespus');
+    const zi = (v) => (v ? `${ziSaptamanii(v)}, ${v}` : 'nespus');
+    R.push(`Proiectul pregătit de ${om(L.pregatit.de)} (${L.pregatit.din === 'chat' ? 'din ce a spus omul în chat' : L.pregatit.din}): „${unRand(L.titlu)}”.`);
+    if (L.campuri.din) R.push(`Vorbele omului: „${unRand(L.campuri.din).slice(0, 400)}”.`);
+    if (L.campuri.obiectiv) R.push(`Obiectivul: ${unRand(L.campuri.obiectiv).slice(0, 300)}`);
+    if (L.campuri.conditiiFinalizare) R.push(`Se termină când: ${unRand(L.campuri.conditiiFinalizare).slice(0, 200)}`);
+    R.push(`Răspunde: ${om(L.campuri.responsabil)}; termenul promis: ${zi(L.campuri.termen)}.`);
+    const rand = (x, ind) => `${ind}- ${x.tip === 'livrabil' ? 'livrabilul' : 'taskul'} „${unRand(x.titlu)}” · ${om(x.responsabil)} · ${x.termen ? ziScurt(x.termen) : 'fără termen'}${['anulat', 'anulata'].includes(x.stare) ? ' · scos din propunere' : ''} (${x.cheie})`;
+    const parti = [];
+    for (const x of L.parti) { parti.push(rand(x, '')); for (const t of x.parti || []) parti.push(rand(t, '  ')); }
+    if (parti.length) R.push(`Părțile:\n${parti.slice(0, 30).join('\n')}${parti.length > 30 ? `\n… încă ${parti.length - 30}` : ''}`);
+    R.push(`Acum: ${{ propus: 'propus, de ales', amanat: `amânat până pe ${ziScurt(L.campuri.revine)}`, lasat: `lăsat (nu e cazul${L.lasat && L.lasat.motiv ? `: „${unRand(L.lasat.motiv)}”` : ''})`, pornit: `pornit (${L.proiect.stare})` }[L.stare]}; versiunea ${L.versiune}.`);
+    if (L.alegeri.length) R.push(`Ce a ales omul aici: ${[...L.alegeri].reverse().slice(-5).map((x) => mica(x.text)).join('; ')}.`);
+    R.push(`Cheia: ${cheie}`);
+  }
   const t = R.join('\n');
   return t.length > 1500 ? `${t.slice(0, 1499)}…` : t;
 }
@@ -289,15 +477,84 @@ function textPentruChat(loc, cheie, { acum = new Date() } = {}) {
 
 const CHEI_PROPUNERE = ['cheie', 'titlu', 'ziLucru', 'durataMin'];
 
-// Ce primește modelul: lucrul, ca JSON, cu cheile părților.
+// Ce primește modelul: lucrul, ca JSON, cu cheile părților. 1.17, la proiect: câmpurile lui și părțile încă propuse
+// (cele scoase nu), livrabilele cu taskurile lor în `parti`.
 function schemaRefacerii(fel, L) {
   if (fel === 'task-propus') return { cheie: 'propunere', titlu: L.campuri.titlu, ziLucru: L.campuri.ziLucru, durataMin: L.campuri.durataMin };
+  if (fel === 'proiect-pregatit') {
+    const parte = (x) => ({ cheie: x.cheie, tip: x.tip, titlu: x.titlu, responsabil: x.responsabil || null, termen: x.termen || null, ...(x.tip === 'livrabil' ? { parti: (x.parti || []).filter((t) => t.stare === 'propus').map(parte) } : {}) });
+    return {
+      cheie: L.cheie, titlu: L.campuri.titlu, obiectiv: L.campuri.obiectiv || null, conditiiFinalizare: L.campuri.conditiiFinalizare || null, responsabil: L.campuri.responsabil || null, termen: L.campuri.termen || null,
+      parti: L.parti.filter((x) => x.stare === 'propus').map(parte),
+    };
+  }
   throw eroare('validare', `Bagheta nu reface ${fel}.`, 'fel');
 }
 
+const CHEI_PROIECT_REFACUT = ['cheie', 'titlu', 'obiectiv', 'conditiiFinalizare', 'responsabil', 'termen', 'parti'];
+const CHEI_PARTE_REFACUTA = ['cheie', 'tip', 'titlu', 'responsabil', 'termen', 'parti'];
+const ACTOR = /^(om|rol|asistent):[a-z0-9][a-z0-9-]{0,63}$/;
+// Răspunsul modelului pe un proiect, verificat: aceleași chei; părțile existente rămân unde erau (un task nu se mută
+// în alt livrabil); o parte fără cheie e nouă; actorii, doar cei din listă (sau cei care erau deja în propunere); date
+// reale; cel mult 12 livrabile și 40 de taskuri; titluri de cel mult 200 de caractere. Un câmp lipsă rămâne cum era.
+function valideazaProiectul(vechi, nou, { oameni = [], azi = null } = {}) {
+  const nu = (m) => eroare('validare', m);
+  const obiect = (o, ce) => { if (!o || typeof o !== 'object' || Array.isArray(o)) throw nu(`${ce} nu e un obiect.`); return o; };
+  obiect(nou, 'Răspunsul');
+  const straine = Object.keys(nou).filter((c) => !CHEI_PROIECT_REFACUT.includes(c));
+  if (straine.length) throw nu(`Chei care nu sunt ale proiectului: ${straine.join(', ')}.`);
+  if (nou.cheie !== vechi.cheie) throw nu('Răspunsul nu e același proiect.');
+  const permisi = new Set(oameni.map((o) => (typeof o === 'string' ? o : o.ref)));
+  const vechile = new Map();
+  const strange = (x, parinte) => { vechile.set(x.cheie, { ...x, parinte }); for (const t of x.parti || []) strange(t, x.cheie); };
+  for (const x of vechi.parti || []) strange(x, null);
+  for (const x of [vechi, ...vechile.values()]) if (x.responsabil) permisi.add(x.responsabil);
+  const titlu = (v, ce) => { const t = unRand(v); if (!t) throw nu(`${ce} are nevoie de un titlu.`); if (t.length > 200) throw nu(`Titlul are cel mult 200 de caractere: „${t.slice(0, 40)}…”.`); return t; };
+  const om = (v) => { if (v == null || v === '') return null; if (!ACTOR.test(String(v)) || !permisi.has(String(v))) throw nu(`„${v}” nu e unul dintre oamenii locului.`); return String(v); };
+  // `azi` e în cererea dată modelului; o dată din trecut nu se refuză aici (omul o vede ca diferență și alege)
+  void azi;
+  const zi = (v) => { if (v == null || v === '') return null; if (!taskuri.esteData(v)) throw nu(`„${v}” nu e o dată AAAA-LL-ZZ.`); return String(v); };
+  const camp = (n, v, c) => (c in n ? n[c] : v[c]);
+  let nL = 0;
+  let nT = 0;
+  const vazute = new Set();
+  const parte = (x, parinte) => {
+    obiect(x, 'O parte');
+    const st = Object.keys(x).filter((c) => !CHEI_PARTE_REFACUTA.includes(c));
+    if (st.length) throw nu(`Chei care nu sunt ale unei părți: ${st.join(', ')}.`);
+    const v = x.cheie == null ? null : vechile.get(x.cheie);
+    if (x.cheie != null && !v) throw nu(`„${x.cheie}” nu e o parte a proiectului.`);
+    if (v && (vazute.has(x.cheie) || v.parinte !== parinte)) throw nu(`„${v.titlu}” nu se mută și nu apare de două ori.`);
+    if (v) vazute.add(x.cheie);
+    const tip = v ? v.tip : x.tip;
+    if (!['livrabil', 'task'].includes(tip) || (x.tip != null && x.tip !== tip)) throw nu('O parte e „livrabil” sau „task”.');
+    if (tip === 'livrabil' && parinte) throw nu('Un livrabil nu stă în alt livrabil.');
+    if (tip === 'livrabil') nL += 1; else nT += 1;
+    const r = { cheie: v ? v.cheie : null, tip, titlu: titlu(camp(x, v || {}, 'titlu'), tip === 'livrabil' ? 'Livrabilul' : 'Taskul'), responsabil: om(camp(x, v || {}, 'responsabil')), termen: zi(camp(x, v || {}, 'termen')) };
+    if (tip === 'livrabil') {
+      const lista = 'parti' in x ? x.parti : (v ? v.parti : []);
+      if (!Array.isArray(lista)) throw nu('„parti” e o listă.');
+      r.parti = lista.map((t) => parte(t, r.cheie));
+    } else if (x.parti != null && !(Array.isArray(x.parti) && !x.parti.length)) throw nu('Un task nu are părți.');
+    return r;
+  };
+  const lista = 'parti' in nou ? nou.parti : vechi.parti;
+  if (!Array.isArray(lista)) throw nu('„parti” e o listă.');
+  const r = {
+    cheie: vechi.cheie, titlu: titlu(camp(nou, vechi, 'titlu'), 'Proiectul'), obiectiv: unRand(camp(nou, vechi, 'obiectiv')) ? String(camp(nou, vechi, 'obiectiv')).trim() : null,
+    conditiiFinalizare: unRand(camp(nou, vechi, 'conditiiFinalizare')) || null, responsabil: om(camp(nou, vechi, 'responsabil')), termen: zi(camp(nou, vechi, 'termen')),
+    parti: lista.map((x) => parte(x, null)),
+  };
+  if (!r.responsabil) throw nu('Proiectul are nevoie de un responsabil.');
+  if (nL > 12) throw nu('Cel mult 12 livrabile.');
+  if (nT > 40) throw nu('Cel mult 40 de taskuri.');
+  return r;
+}
+
 // Răspunsul modelului, verificat: aceeași formă, chei existente, date reale, plafoane. Altfel `validare`.
-// Al patrulea argument, { oameni, azi } (actorii permiși, ziua de azi), îl primesc felurile cu oameni și termene (T2).
-function valideazaRefacerea(fel, vechi, nou) {
+// Al patrulea argument, { oameni, azi } (actorii permiși, ziua de azi), îl primesc felurile cu oameni și termene (1.17).
+function valideazaRefacerea(fel, vechi, nou, optiuni = {}) {
+  if (fel === 'proiect-pregatit') return valideazaProiectul(vechi, nou, optiuni);
   if (fel !== 'task-propus') throw eroare('validare', `Bagheta nu reface ${fel}.`, 'fel');
   if (!nou || typeof nou !== 'object' || Array.isArray(nou)) throw eroare('validare', 'Răspunsul nu e un obiect.');
   const straine = Object.keys(nou).filter((c) => !CHEI_PROPUNERE.includes(c));
@@ -307,42 +564,78 @@ function valideazaRefacerea(fel, vechi, nou) {
   return { cheie: vechi.cheie, ...taskuri.verificaCampuriPropus({ titlu: nou.titlu, ziLucru: nou.ziLucru, durataMin: nou.durataMin }) };
 }
 
-const parti = (o) => (o && Array.isArray(o.parti) ? o.parti : o ? [o] : []);
-const campurileParti = (x) => Object.keys(x || {}).filter((c) => c !== 'cheie' && c !== 'parti');
+// Părțile unui lucru, aplatizate: lucrul însuși (fără `parti`), apoi fiecare parte, cu cheia părintelui ei. Un lucru
+// fără părți (propunerea unei rulări) e o singură parte.
+// O parte nouă (fără cheie) primește un nume de lucru, `nou:<n>`, ca taskurile ei să știe în ce livrabil nou stau.
+function aplatizeaza(o, parinte = null, r = [], n = { i: 0 }) {
+  if (!o) return r;
+  const { parti: p, ...rest } = o;
+  const al = o.cheie || (r.length ? `nou:${(n.i += 1)}` : 'radacina');
+  r.push({ ...rest, parinte, al });
+  for (const x of Array.isArray(p) ? p : []) aplatizeaza(x, al, r, n);
+  return r;
+}
+const STRUCTURA = ['cheie', 'parti', 'tip', 'parinte', 'al'];
+const campurileParti = (x) => Object.keys(x || {}).filter((c) => !STRUCTURA.includes(c));
 const la = (v) => (v === undefined ? null : v);
-// Diferența dintre lucrul de acum și cel refăcut, pentru afișare: [{ parte, camp, vechi, nou }] sau { parte, fel: nou | scos }.
+// Diferența dintre lucrul de acum și cel refăcut, pentru afișare: [{ parte, camp, vechi, nou }] sau { parte, fel: nou |
+// scos }. 1.17: o parte nouă are și `tip`, `titlu`, `responsabil`, `termen` și `in` (cheia livrabilului în care stă).
 function diferente(vechi, nou) {
   const r = [];
-  const noi = parti(nou);
-  for (const v of parti(vechi)) {
-    const n = noi.find((x) => x.cheie === v.cheie);
-    if (!n) { r.push({ parte: v.cheie, fel: 'scos' }); continue; }
+  const vechile = aplatizeaza(vechi);
+  const noi = aplatizeaza(nou);
+  const scoase = new Set();
+  // rădăcina (lucrul însuși) se potrivește cu rădăcina, și fără cheie; părțile, după cheie
+  const pereche = (v) => (v === vechile[0] ? noi[0] : noi.find((x, i) => i > 0 && x.cheie && x.cheie === v.cheie));
+  for (const v of vechile) {
+    const n = pereche(v);
+    if (!n) {
+      scoase.add(v.cheie);
+      // un task al unui livrabil scos pleacă odată cu el: nu se spune separat
+      if (!scoase.has(v.parinte)) r.push({ parte: v.cheie, fel: 'scos' });
+      continue;
+    }
     for (const c of [...new Set([...campurileParti(v), ...campurileParti(n)])]) {
       if (JSON.stringify(la(v[c])) !== JSON.stringify(la(n[c]))) r.push({ parte: v.cheie, camp: c, vechi: la(v[c]), nou: la(n[c]) });
     }
   }
-  for (const n of noi) if (!n.cheie || !parti(vechi).some((v) => v.cheie === n.cheie)) r.push({ parte: n.cheie || null, fel: 'nou' });
+  for (const n of noi) {
+    if (n === noi[0] || (n.cheie && vechile.some((v, i) => i > 0 && v.cheie === n.cheie))) continue;
+    r.push({ parte: n.cheie || null, fel: 'nou', ...(n.tip ? { tip: n.tip, titlu: n.titlu, responsabil: la(n.responsabil), termen: la(n.termen), al: n.al, in: n.parinte && n.parinte !== noi[0].al ? n.parinte : null } : {}) });
+  }
   return r;
 }
-// Schimbările gata de trimis la `propus.schimba`, din diferențe: câmpurile, pe părți; o parte scoasă, `scoate`.
+// Schimbările gata de trimis la `propus.schimba`, din diferențe: câmpurile, pe părți; o parte scoasă, `scoate`; 1.17,
+// o parte nouă, `adauga` (un task nou într-un livrabil nou merge cu livrabilul lui, la `taskuri`).
 function schimbariDin(dif) {
   const r = [];
   const pe = new Map();
   for (const d of dif) {
-    if (d.fel === 'scos') { r.push({ scoate: d.parte }); continue; }
+    if (d.fel === 'scos') { if (d.parte) r.push({ scoate: d.parte }); continue; }
     if (d.fel === 'nou') continue;
     if (!pe.has(d.parte)) { pe.set(d.parte, { parte: d.parte, campuri: {} }); r.push(pe.get(d.parte)); }
     pe.get(d.parte).campuri[d.camp] = d.nou;
   }
+  const noi = dif.filter((d) => d.fel === 'nou' && d.tip);
+  const cuCe = (t) => ({ titlu: t.titlu, ...(t.responsabil ? { responsabil: t.responsabil } : {}), ...(t.termen ? { termen: t.termen } : {}) });
+  for (const d of noi.filter((x) => x.tip === 'livrabil')) {
+    const taskuriNoi = noi.filter((t) => t.tip === 'task' && t.in === d.al);
+    r.push({ adauga: { tip: 'livrabil', ...cuCe(d), ...(taskuriNoi.length ? { taskuri: taskuriNoi.map(cuCe) } : {}) } });
+  }
+  for (const d of noi.filter((x) => x.tip === 'task' && !String(x.in || '').startsWith('nou:'))) {
+    r.push({ adauga: { tip: 'task', ...cuCe(d), ...(d.in ? { livrabil: d.in } : {}) } });
+  }
   return r;
 }
-// Diferențele pe scurt, pentru om: „ziua: joi → vineri; 20 → 10 minute”.
+const NUME_DIF = { responsabil: 'omul', termen: 'termenul', obiectiv: 'obiectivul', conditiiFinalizare: 'când se termină' };
+// Diferențele pe scurt, pentru om: „ziua: joi → vineri; 20 → 10 minute”; la proiect, „termenul: 20 dec. → 27 dec.”.
 function rezumatDiferente(dif) {
   if (!dif.length) return 'Nimic de schimbat.';
-  return dif.map((d) => (d.fel === 'scos' ? `scos: ${d.parte}` : d.fel === 'nou' ? 'o parte nouă'
+  return dif.map((d) => (d.fel === 'scos' ? `scos: ${d.parte}` : d.fel === 'nou' ? (d.titlu ? `nou: „${unRand(d.titlu)}”` : 'o parte nouă')
     : d.camp === 'ziLucru' ? `ziua: ${d.vechi ? ziSaptamanii(d.vechi) : 'nespusă'} → ${d.nou ? ziSaptamanii(d.nou) : 'nespusă'}`
       : d.camp === 'durataMin' ? `${d.vechi == null ? '?' : d.vechi} → ${d.nou == null ? '?' : d.nou} minute`
-        : d.camp === 'titlu' ? `titlul: „${d.nou}”` : `${d.camp}: ${d.vechi} → ${d.nou}`)).join('; ');
+        : d.camp === 'titlu' ? `titlul: „${d.nou}”`
+          : NUME_DIF[d.camp] ? `${NUME_DIF[d.camp]}: ${valoareScurta(d.camp, d.vechi)} → ${valoareScurta(d.camp, d.nou)}` : `${d.camp}: ${d.vechi} → ${d.nou}`)).join('; ');
 }
 
 // ---------- Tabelul și lista pentru pagină ----------

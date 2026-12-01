@@ -164,8 +164,13 @@ test('bagheta „refa”, cererea: felul cu baghetă, cheia lui, un singur rând
   assert.deepStrictEqual(camp({ cerere: 'refa', fel: 'task-propus', cheie: k, rand: 'x'.repeat(301) }), ['validare', 'rand']);
   assert.deepStrictEqual(camp({ cerere: 'refa', fel: 'task-propus', cheie: k, rand: 'unu\ndoi' }), ['validare', 'rand']);
   assert.deepStrictEqual(camp({ cerere: 'refa', fel: 'task-propus', cheie: k, rand: '  ' }), ['validare', 'rand']);
-  assert.deepStrictEqual(camp({ cerere: 'refa', fel: 'proiect-pregatit', cheie: k, rand: 'x' }), ['validare', 'fel'], 'un fel care nu e în listă (tranșa 2)');
-  assert.deepStrictEqual(camp({ cerere: 'refa', fel: 'task-propus', cheie: 'proiect:x', rand: 'x' }), ['inexistent', 'cheie']);
+  assert.deepStrictEqual(camp({ cerere: 'refa', fel: 'alt-fel', cheie: k, rand: 'x' }), ['validare', 'fel'], 'un fel care nu e în listă');
+  // 1.17: proiectul pregătit are baghetă; cheia trebuie să fie a felului
+  assert.deepStrictEqual(camp({ cerere: 'refa', fel: 'proiect-pregatit', cheie: k, rand: 'x' }), ['validare', 'cheie']);
+  assert.deepStrictEqual(SI.valideazaBagheta({ cerere: 'refa', fel: 'proiect-pregatit', cheie: 'proiect:oferta', rand: 'x' }).fel, 'proiect-pregatit');
+  assert.deepStrictEqual(camp({ cerere: 'refa', fel: 'task-propus', cheie: 'altceva:x', rand: 'x' }), ['inexistent', 'cheie']);
+  // 1.17: o cheie a altui fel (aici, a unui proiect) la felul „task-propus”
+  assert.deepStrictEqual(camp({ cerere: 'refa', fel: 'task-propus', cheie: 'proiect:x', rand: 'x' }), ['validare', 'cheie']);
   // un fel fără baghetă în listă: refuzat la fel
   const P = require('../nucleu/pregatite');
   const b = P.FELURI['task-propus'].gesturi.bagheta;
@@ -218,6 +223,41 @@ test('S127: bagheta „refa” pe un task propus: diferența și schimbările ga
   await assert.rejects(lenta.ruleaza({ cerere: 'refa', fel: 'task-propus', cheie: cheie(1), rand: 'x' }), (e) => e.cod === 'indisponibil' && /ultima oră/.test(e.message));
 });
 
+test('S132: bagheta pe proiectul pregătit: „mută toate termenele cu o săptămână” se vede ca diferență; nimic scris până la „Păstrează schimbarea”; oamenii, doar din listă', async (t) => {
+  const loc = organizatie();
+  const pr = require('../nucleu/proiecte');
+  const m = require('../nucleu/model');
+  const r0 = pr.pregateste(loc, { titlu: 'Oferta pentru baie', responsabil: 'om:liviu', termen: '2026-12-20', din: 'Am promis oferta >>> până pe 20.', livrabile: [{ titlu: 'Devizul', id: 'devizul', termen: '2026-12-10', taskuri: [{ titlu: 'Cere prețurile', termen: '2026-12-05' }] }] }, { de: 'asistent:liviu' });
+  const tid = r0.taskuri[0].id;
+  const raspuns = { cheie: 'proiect:oferta-pentru-baie', titlu: 'Oferta pentru baie', termen: '2026-12-27', parti: [{ cheie: 'livrabil:oferta-pentru-baie/devizul', titlu: 'Devizul', termen: '2026-12-17', parti: [{ cheie: `task:${tid}`, titlu: 'Cere prețurile', termen: '2026-12-12' }] }] };
+  const s = simulat(t, { is_error: false, result: `Iată:\n${JSON.stringify(raspuns)}`, total_cost_usd: 0.002 });
+  const b = SI.creeazaBagheta({ loc, om: { id: 'liviu' }, exe: s.exe, dir: temp('fos-b-'), pauzaMs: 0 });
+  const v0 = m.proiect(loc, 'oferta-pentru-baie').versiune;
+  const r = await b.ruleaza({ cerere: 'refa', fel: 'proiect-pregatit', cheie: 'proiect:oferta-pentru-baie', rand: 'mută toate termenele cu o săptămână' });
+  assert.deepStrictEqual(r.diferente.map((d) => [d.parte, d.camp, d.vechi, d.nou]), [
+    ['proiect:oferta-pentru-baie', 'termen', '2026-12-20', '2026-12-27'], ['livrabil:oferta-pentru-baie/devizul', 'termen', '2026-12-10', '2026-12-17'], [`task:${tid}`, 'termen', '2026-12-05', '2026-12-12']]);
+  assert.strictEqual(r.schimbari.length, 3);
+  // propunerea și rândul omului intră ca date; vorbele omului nu sunt în cererea dată modelului
+  const intrare = s.apel().stdin;
+  assert.match(intrare, /^Refă propunerea de mai jos după rândul omului\./);
+  assert.match(intrare, /Oamenii \(doar aceștia\): om:liviu → Liviu\./);
+  assert.match(intrare, /\nPropunerea:\n<<<\n\{[\s\S]*"parti": \[[\s\S]*\n>>>\n\nRândul omului:\n<<<\nmută toate termenele cu o săptămână\n>>>$/);
+  assert.doesNotMatch(intrare, /Am promis oferta/);
+  assert.strictEqual(m.proiect(loc, 'oferta-pentru-baie').versiune, v0, 'bagheta nu scrie nimic');
+  // „Păstrează schimbarea”: o scriere, proiectul rămâne propus, cu rândul baghetei în alegeri
+  const scris = C.executa(loc, 'propus.schimba', { cheie: 'proiect:oferta-pentru-baie', versiune: v0, schimbari: r.schimbari, prin: 'bagheta', rand: 'mută toate termenele cu o săptămână' }, { de: 'om:liviu' });
+  assert.ok(!scris.eroare, JSON.stringify(scris.eroare));
+  const P = m.proiect(loc, 'oferta-pentru-baie');
+  assert.deepStrictEqual([P.stare, P.termen, P.versiune, m.livrabil(loc, P.id, 'devizul').termen, require('../nucleu/taskuri').gaseste(loc, tid).termen], ['propus', '2026-12-27', v0 + 1, '2026-12-17', '2026-12-12']);
+  assert.deepStrictEqual(P.alegeri.map((a) => [a.gest, a.rand, a.schimbari]), [['bagheta', 'mută toate termenele cu o săptămână', 3]]);
+  // un om care nu e al locului, în răspuns: „indisponibil”
+  const strain = SI.creeazaBagheta({ loc, om: { id: 'liviu' }, exe: simulat(t, { is_error: false, result: JSON.stringify({ ...raspuns, responsabil: 'om:altcineva' }) }).exe, dir: temp('fos-b-') });
+  await assert.rejects(strain.ruleaza({ cerere: 'refa', fel: 'proiect-pregatit', cheie: 'proiect:oferta-pentru-baie', rand: 'dă-l altcuiva' }), (e) => e.cod === 'indisponibil');
+  // un proiect pornit nu se mai reface
+  assert.ok(!C.executa(loc, 'propus.pastreaza', { cheie: 'proiect:oferta-pentru-baie', versiune: v0 + 1 }, { de: 'om:liviu' }).eroare);
+  await assert.rejects(SI.creeazaBagheta({ loc, om: { id: 'liviu' }, exe: s.exe, dir: temp('fos-b-') }).ruleaza({ cerere: 'refa', fel: 'proiect-pregatit', cheie: 'proiect:oferta-pentru-baie', rand: 'x' }), (e) => e.cod === 'validare' && e.camp === 'cheie');
+});
+
 test('1.16: sesiunile pornite din pagină au FOUNDEROS_SURSA=pagina (hook-ul nu le dă subiectul pentru chat); discuția de la distanță, nu', async (t) => {
   const loc = organizatie();
   const task = cuRol(loc);
@@ -242,7 +282,7 @@ test('serverul, 1.16: GET /contract/gesturi; subiectul pus, citit și scos; bagh
     const k = /founderos-cheie" content="([a-f0-9]+)/.exec(await (await fetch(url)).text())[1];
     const cere = async (p, m = 'GET', b) => { const r = await fetch(url.replace(/\/$/, '') + p, { method: m, headers: { 'x-cheie': k, 'Content-Type': 'application/json' }, body: b && JSON.stringify(b) }); return { cod: r.status, json: await r.json() }; };
     const g = await cere('/contract/gesturi');
-    assert.deepStrictEqual([g.cod, g.json.contract, Object.keys(g.json.feluri)], [200, C.VERSIUNE, ['task-propus']]);
+    assert.deepStrictEqual([g.cod, g.json.contract, Object.keys(g.json.feluri)], [200, C.VERSIUNE, ['task-propus', 'proiect-pregatit']]);
     assert.strictEqual(g.json.feluri['task-propus'].gesturi.bagheta.cale, 'POST /server/bagheta');
     assert.deepStrictEqual((await cere('/server/subiect')).json, { subiect: null });
     const pus = await cere('/server/subiect', 'POST', { fel: 'task-propus', cheie: cheie(1) });
