@@ -89,13 +89,19 @@ Pornită pe 1 dec., după metodologia 1.4 (scrisă în aceeași zi). Fiecare tra
 | Tranșa | Ce | Raportul | Starea |
 |---|---|---|---|
 | T1 | Numele din 1.4 în program: „sesiunea de Jurnal”, „diagrama procesului”, „agentul sistemului organizațional”, cu citirea numelor vechi | 110 | în lucru |
-| T2 | Rețeta de făcut agenți, adusă la zi (rețeta 3): ce lipsește față de memoria agenților și față de lista lui Liviu (studiu, cărți, memorie, onboarding, rutine din datele onboardingului) | 111 | cercetarea, în lucru; apoi schimbarea, în atelier, prin `schimbarea-retetei` |
+| T2 | Rețeta de făcut agenți, adusă la zi (rețeta 3): ce lipsește față de memoria agenților și față de lista lui Liviu (studiu, cărți, memorie, onboarding, rutine din datele onboardingului) | 111; 113 (programul) | cercetarea, gata (raportul 111); întâi programul (după T1), apoi rețeta în atelier, prin `schimbarea-retetei`, și `ssm-su` 3.2.0 |
 | T3 | Comanda și verificarea: `instaleaza.js organizatie`, copia, `intra`, `NIVELURI[2]`, `stare` pe organizații | 112 | în lucru |
-| T4 | Obiectele organizației și promisiunea de valoare, în model: formatul, verificarea, contractul (mai jos) | 113 | după T1 |
-| T5 | Machetele paginilor noi, pentru Liviu: obiectele, promisiunea, sesiunea de Jurnal, lista nivelului 2, pagina agentului Yobi | 114 | după T4 |
+| T4 | Obiectele organizației și promisiunea de valoare, în model: formatul, verificarea, contractul (mai jos) | 114 | după T1 |
+| T5 | Machetele paginilor noi, pentru Liviu: obiectele, promisiunea, sesiunea de Jurnal, lista nivelului 2, pagina agentului Yobi | 115 | după T4 |
 | T6 | Paginile, după machete, și restul de la nivelul 2: strategia și grupele „Fără …”, Rolurile refăcute, asistentul în organizație, nivelul arătat | — | după T5 |
 | T7 | Pachetul agentului Yobi (`sistem-organizational`), după rețeta 3, în atelier: cunoașterea din metodologia 1.4 și din carte, onboardingul (promisiunea, fluxul de valoare, primul proces), rutinele (o dată pe săptămână și înaintea sesiunii de Jurnal) | — | după T2 și T4 |
 | T8 | Ghidurile nivelului 2 (înainte, adminul, varianta de email) și proba pe doi oameni inventați, cu un depozit `file://` între ei (scenariile A–D, S55–S57, S62–S64, S66–S68) | — | la urmă |
+
+**Rețeta 3, hotărârile arhitectului** (Liviu, 1 dec.: „dacă rețeta simți nevoia să o actualizezi cu lucruri noi, să-mi spui și să o faci”; raportul 111):
+- **în rețetă:** `putere` la fiecare carte; „are dreptate cartea” doar la `obliga`; cartea altcuiva scrisă pe limba noastră, cu trimitere; forma semnelor din program; memoria lăsată programului (fără „notez în caiet”, fără `memorie:` în fișă); „de la școală” în locul lui „pe de rost” pentru cunoașterea pachetului; piesa nouă `verificari` („ce verific aici și când”, umplută la onboarding, citită de rutină); onboardingul se încheie cu „Ce verific și când” și cu fiecare proces periodic pornit sau refuzat de om; la probă, o noapte de somn și costul unei rulări;
+- **în program** (raportul 113, după T1): piesa `verificari`; cadența procesului trecută la alegerile locului; declanșatorul pe timp cu `doar_daca` (rutina pornește modelul doar când programul are ce arăta, ca frâna ceasului); un marcaj publicabil pentru golurile spuse cinstit, `[de aflat: …]`; avertismente în `pachet.js verifica`;
+- **`ssm-su` 3.2.0**: `putere: obliga` pe cele 27 de cărți, semnele în forma programului, „Ce verific și când”, verificarea lunară pornită la onboarding;
+- **pachetul agentului Yobi**: id-ul `sistem-organizational`; metodologia ca bibliotecă, cu `putere: sfatuieste` (nimic nu e obligatoriu, principiul 13) și verificată la fiecare versiune nouă, nu la o dată; `cunoastere/schema.md` doar trimis, nu copiat; făcut după rețetă în atelier, iar versiunea publicată vine cu programul, ca `loc-nou.js` să-l pună în orice organizație fără rețea; sesiunea de Jurnal devine un proces periodic al organizației, cu prima activitate „pregătirea”, a agentului Yobi. Ce face agentul Yobi singur se hotărăște la T7, cu Liviu.
 
 Ordinea ține cont de fișierele comune: T1 atinge modelul, contractul și paginile, deci T4 vine după el; T3 stă în comanda de instalare și poate merge alături.
 
