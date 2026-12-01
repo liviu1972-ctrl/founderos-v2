@@ -20,7 +20,7 @@ Lucrul merge nivel cu nivel (§22, „Un nivel gata de dat unui client”). Un n
 | Nivelul | Construit | Probat pe fictiv | Trecut de Liviu, după ghid |
 |---|---|---|---|
 | 1. Asistentul | da, 19 nov. | da, 19 nov. (raportul 45a) | da, 1 dec.: întâi la Liviu, de la zero, apoi la Mădălina, cu programul de instalare și ghidul trimis pe email (spus de Liviu: „merge nivelul 1”) |
-| 2. Organizația | da, 1 dec. (metodologia 1.4; comanda și verificarea, obiectele și promisiunea, paginile, agentul Yobi 0.1.4, ghidurile; `nivelul-2-plan.md`, rapoartele 110–121) | da, 1 dec. (raportul 122: doi oameni inventați, cu modelul, 9 $; reparațiile după probă, raportul 123, în lucru) | 👤 de făcut: întâi Liviu (fondator), apoi Mădălina (colegă), în organizațiile lor comune |
+| 2. Organizația | da, 1 dec. (metodologia 1.4; comanda și verificarea, obiectele și promisiunea, paginile, agentul Yobi 0.1.4, ghidurile; `nivelul-2-plan.md`, rapoartele 110–121) | da, 1 dec. (raportul 122: doi oameni inventați, cu modelul, 9 $; reparațiile după probă, raportul 123, gata: ieșirile proiect și schimbarea modelului din sesiunea de Jurnal, agentul Yobi 0.1.5 cu procesele pornite la onboarding, Drive-ul o dată pe zi) | 👤 de făcut: întâi Liviu (fondator), apoi Mădălina (colegă), în organizațiile lor comune |
 | 3. Agenții specialiști | – | – | – |
 | 4. Execuția asistată | – | – | – |
 | 5. Execuția autonomă | – | – | – |
