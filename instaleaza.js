@@ -18,6 +18,17 @@
 //   copie <adresa>             copia memoriei: leagă locul personal de un depozit gol (privat, pe GitHub) și urcă memoria;
 //                              a doua oară doar urcă ce a rămas; un depozit care nu e gol sau e al altui loc: oprire
 //
+// Nivelul 2, organizația (docs/niveluri/nivelul-2-plan.md); omul se ia din locul personal, deci nivelul 1 e întâi:
+//   organizatie --nume "<Numele organizației>" [--id <id>]
+//                              fondatorul face organizația în <rădăcina>\organizatii\<id>, cu el responsabil, admin și
+//                              administrator al agenților, și pune agentul Yobi dacă pachetul lui e în locul pachetelor;
+//                              apoi verificarea nivelului 2 a organizației; a doua oară nu strică nimic
+//   organizatie copie <adresa> [--loc <organizatie>]
+//                              leagă organizația de un depozit gol (privat, pe GitHub), ca `copie` la locul personal
+//   intra <adresa>             colegul aduce organizația din depozitul ei și află dacă e membru, dacă numele lui din Git
+//                              se potrivește și unde rulează lucrul autonom al organizației; apoi verificarea
+//   stare [--json]             arată întâi nivelul 1, apoi câte o listă a nivelului 2 pe organizație
+//
 // Rădăcina e folderul în care stă `program` (de regulă C:\founderos); locul personal e `<rădăcina>\personal`.
 // `--radacina <cale>` o dă altfel, doar pentru probe.
 
@@ -26,7 +37,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const PROGRAM = path.resolve(__dirname);
-const VALORI = ['--nume', '--email', '--asistent', '--voce', '--om', '--radacina', '--nu-merge', '--id', '--titlu', '--ce', '--cadenta', '--ore', '--surse'];
+const VALORI = ['--nume', '--email', '--asistent', '--voce', '--om', '--radacina', '--nu-merge', '--id', '--titlu', '--ce', '--cadenta', '--ore', '--surse', '--loc'];
 
 function argumente(argv) {
   const a = { _: [] };
@@ -159,6 +170,154 @@ function aduSomnul(personal, { env = process.env } = {}) {
   return spus;
 }
 
+// ---------- Nivelul 2: organizația (docs/niveluri/nivelul-2-plan.md §2) ----------
+
+// Locul personal și omul lui; fără el, nivelul 2 nu începe (omul se ia de acolo, comanda nu-l mai cere).
+function omulDeLaCalculator(personal) {
+  if (!fs.existsSync(path.join(personal, 'loc.yaml'))) throw new Error(`Întâi nivelul 1: locul personal nu e pe acest calculator (${personal}). Rulezi întâi: node instaleaza.js --nume "<Numele>" --email <adresa> --asistent "<Personaj>".`);
+  const om = require('./nucleu/instalare').omulPersonal(personal);
+  if (!om) throw new Error(`Locul personal (${personal}) n-are omul în membri.yaml: nu știu cine ești.`);
+  return om;
+}
+
+// Id-ul organizației, din tot numele: „Atelier Nord” → atelier-nord.
+function idOrganizatie(nume) {
+  return require('./nucleu/om').slug(String(nume || '')).slice(0, 64).replace(/-+$/, '');
+}
+
+// Scenariul A: fondatorul face organizația, cu el responsabil, admin și administrator al agenților, și pune agentul Yobi
+// dacă pachetul lui e pe calculator. A doua rulare nu strică nimic: lasă organizația cum e și pune doar ce lipsește
+// (agentul Yobi, când pachetul a venit între timp). → { loc, spus }
+function organizatie(a, { env = process.env } = {}) {
+  const radacina = path.resolve(a.radacina || path.dirname(PROGRAM));
+  const om = omulDeLaCalculator(path.join(radacina, 'personal'));
+  const { ID, dateLoc, membri } = require('./nucleu/structura');
+  const nume = typeof a.nume === 'string' ? a.nume.trim() : '';
+  const id = typeof a.id === 'string' ? a.id.trim() : idOrganizatie(nume);
+  if (!nume && !id) throw new Error('Spune numele organizației: node instaleaza.js organizatie --nume "<Numele organizației>".');
+  if (!ID.test(id)) throw new Error(`Id-ul organizației e din litere mici, cifre și cratimă (de exemplu atelier-nord), nu „${id}”: îl dai cu --id <id>.`);
+  const loc = path.join(radacina, 'organizatii', id);
+  const spus = [];
+  if (fs.existsSync(path.join(loc, 'loc.yaml'))) {
+    spus.push(`Organizația „${dateLoc(loc).nume || id}” era deja, în ${loc}: o las cum e.`);
+    if (!membri(loc).includes(om.id)) spus.push(`Tu (${om.nume}, „${om.id}”) nu ești în membrii ei: verificarea de mai jos spune ce faci.`);
+  } else {
+    if (!nume) throw new Error(`Organizația „${id}” nu e pe acest calculator: o faci cu --nume "<Numele organizației>".`);
+    if (fs.existsSync(loc) && fs.readdirSync(loc).length) throw new Error(`Folderul ${loc} există și nu e gol, dar nu e locul unei organizații. Nu-l ating: alegi alt id, cu --id <id>.`);
+    const { locNou } = require('./loc-nou');
+    locNou({ cale: loc, nume, fel: 'organizatie', om: om.id, numeOm: om.nume });
+    // responsabilul organizației (metodologia 1.3, §9); fără el ar răspunde tot administratorul agenților, dar scris e limpede
+    const p = path.join(loc, 'loc.yaml');
+    const text = fs.readFileSync(p, 'utf8');
+    if (!/^responsabil:/m.test(text)) {
+      fs.writeFileSync(p, `${text.replace(/\n?$/, '\n')}responsabil: om:${om.id}         # responsabilul organizației, fondatorul\n`);
+      git(['commit', '-q', '-m', `Responsabilul organizației: ${om.nume}`, '--', 'loc.yaml'], { cwd: loc, env });
+    }
+    spus.push(`Organizația „${dateLoc(loc).nume}” e făcută, în ${loc}. Tu (${om.nume}) ești responsabilul ei, admin și administratorul agenților: lucrul ei autonom, cu somnul ei, rulează pe ceasul tău.`);
+  }
+  spus.push(puneAgentulYobi(loc, om, radacina, { env }));
+  return { loc, spus };
+}
+
+// Agentul Yobi, din pachetul lui în locul pachetelor, pornit, cu fondatorul titular și onboardingul de făcut.
+function puneAgentulYobi(loc, om, radacina, { env = process.env } = {}) {
+  const I = require('./nucleu/instalare');
+  const { cale } = require('./nucleu/structura');
+  if (fs.existsSync(path.join(loc, cale.fisa(I.PACHET_YOBI)))) return 'Agentul Yobi era deja pus: îl las cum e.';
+  const pachet = I.pachetulYobi(radacina);
+  if (!pachet) return `Agentul Yobi nu e pus: pachetul lui („${I.PACHET_YOBI}”) nu e încă în locul pachetelor (${path.join(radacina, 'organizatii', 'pachete', 'pachete')}); se face separat. Pasul rămâne deschis în verificare; când pachetul e acolo, rulezi din nou aceeași comandă și îl pune.`;
+  const r = spawnSync(process.execPath, [path.join(PROGRAM, 'rol-din-pachet.js'), pachet, loc, '--titular', om.id, '--pornit'], { encoding: 'utf8', env, windowsHide: true, timeout: 120000 });
+  if (r.status !== 0) return `Agentul Yobi n-a putut fi pus: ${String(r.stderr || r.stdout || (r.error && r.error.message) || '').trim().split('\n')[0]}. Restul a mers; rulezi din nou aceeași comandă după ce se lămurește.`;
+  return `Agentul Yobi e pus, pornit, cu tine titular și onboardingul de făcut.`;
+}
+
+// Organizația dată cu --loc (id sau cale); fără --loc, singura organizație de pe calculator.
+function organizatiaAleasa(radacina, loc) {
+  const I = require('./nucleu/instalare');
+  if (typeof loc === 'string' && loc.trim()) {
+    const p = /[\\/]/.test(loc) ? path.resolve(loc) : path.join(radacina, 'organizatii', loc.trim());
+    if (!fs.existsSync(path.join(p, 'loc.yaml'))) throw new Error(`Nu găsesc organizația „${loc}” (${p}).`);
+    return p;
+  }
+  const toate = I.organizatiile(path.join(radacina, 'personal'));
+  if (toate.length === 1) return toate[0];
+  throw new Error(toate.length ? `Spune organizația, cu --loc <id> (sunt: ${toate.map((x) => path.basename(x)).join(', ')}).` : 'Nu e nicio organizație pe acest calculator: o faci cu node instaleaza.js organizatie --nume "<Numele organizației>".');
+}
+
+// Scenariul B: colegul intră într-o organizație din depozitul ei. Clonează în `organizatii\<id>` (id-ul din loc.yaml al
+// depozitului) și verifică omul: membru, numele din Git, administratorul agenților pe alt calculator. Rulată din nou,
+// aduce ce e nou (doar înainte, fără unire). → { loc, spus }
+function intra(adresa, a, { env = process.env } = {}) {
+  const I = require('./nucleu/instalare');
+  const { dateLoc, ID } = require('./nucleu/structura');
+  const radacina = path.resolve(a.radacina || path.dirname(PROGRAM));
+  const om = omulDeLaCalculator(path.join(radacina, 'personal'));
+  const adr = String(adresa || '').trim();
+  if (!adr) throw new Error('Spune adresa depozitului organizației: node instaleaza.js intra <adresa> (ți-o dă cine a făcut organizația; pe github.com, butonul „Code” al depozitului).');
+  if (!I.ADRESA.test(adr)) throw new Error(`„${adr}” nu arată a adresă de depozit. Pe github.com, butonul „Code” al depozitului dă adresa, de forma https://github.com/<cont>/<organizatie>.git.`);
+  const spus = [];
+  const dirOrg = path.join(radacina, 'organizatii');
+  fs.mkdirSync(dirOrg, { recursive: true });
+  const tmp = path.join(radacina, `.intra-${process.pid}-${Date.now()}`);
+  let loc;
+  try {
+    const c = git(['clone', '-q', adr, tmp], { env: { ...env, ...I.CU_CONT }, timeout: 300000 });
+    if (c.status !== 0) throw new Error(`Nu pot aduce organizația de la ${I.faraParola(adr)}: ${String(c.stderr || '').trim().split('\n')[0] || 'Git n-a spus de ce'}. Verifici adresa, că ți s-a dat acces la depozit pe github.com și că ești logat(ă) acolo.`);
+    const d = dateLoc(tmp);
+    if (d.fel !== 'organizatie') throw new Error(`Depozitul de la ${I.faraParola(adr)} nu e o organizație founderOS (n-are loc.yaml de organizație). Nu-l pun pe calculator.`);
+    const id = String(d.id || '').trim();
+    if (!ID.test(id)) throw new Error(`Organizația din depozit are un id care nu se poate folosi ca folder („${id}”).`);
+    loc = path.join(dirOrg, id);
+    if (fs.existsSync(path.join(loc, 'loc.yaml'))) {
+      const acum = git(['remote', 'get-url', 'origin'], { cwd: loc, env });
+      const url = acum.status === 0 ? String(acum.stdout).trim() : '';
+      if (url !== adr) throw new Error(`Pe calculator e deja organizația „${id}”, în ${loc}, ${url ? `legată de alt depozit (${I.faraParola(url)})` : 'fără depozit la distanță'}. N-o ating.`);
+      const p = git(['pull', '-q', '--ff-only'], { cwd: loc, env: { ...env, ...I.CU_CONT }, timeout: 300000 });
+      spus.push(p.status === 0 ? `Organizația „${d.nume || id}” era deja pe calculator, în ${loc}: am adus ce era nou.` : `Organizația „${d.nume || id}” era deja pe calculator, în ${loc}; ce e nou n-a putut fi adus acum (${String(p.stderr || '').trim().split('\n')[0]}): vine la pornirea sesiunii.`);
+    } else {
+      if (fs.existsSync(loc) && fs.readdirSync(loc).length) throw new Error(`Folderul ${loc} există și nu e gol. Nu-l ating.`);
+      if (fs.existsSync(loc)) fs.rmdirSync(loc);
+      // pe Windows, un fișier abia scris poate fi ținut o clipă de antivirus: câteva încercări, apoi eroarea
+      for (let i = 0; ; i++) {
+        try { fs.renameSync(tmp, loc); break; } catch (e) { if (i >= 9 || !['EPERM', 'EBUSY', 'EACCES'].includes(e.code)) throw e; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 300); }
+      }
+      spus.push(`Organizația „${d.nume || id}” e adusă pe calculator, în ${loc}.`);
+    }
+  } finally {
+    if (fs.existsSync(tmp)) fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 3 });
+  }
+  spus.push(...verificariColeg(loc, om, { env }));
+  return { loc, spus };
+}
+
+// Cele trei verificări ale colegului, fiecare cu „ce faci acum” când nu merge. → rânduri.
+function verificariColeg(loc, om, { env = process.env } = {}) {
+  const I = require('./nucleu/instalare');
+  const { dateLoc } = require('./nucleu/structura');
+  const membrii = I.membriiOrganizatiei(loc);
+  const eu = membrii.find((m) => m.id === om.id);
+  const admin = String(dateLoc(loc).admin_agenti || '');
+  const numeAdmin = (membrii.find((m) => m.id === admin) || {}).nume || admin;
+  const r = [];
+  r.push(eu ? `Ești în membrii organizației, ca „${eu.nume}”.`
+    : `Nu ești în membrii organizației: ${om.nume} („${om.id}”) lipsește din membri.yaml. Ce faci acum: îi spui lui ${numeAdmin || 'cine a făcut organizația'} să te adauge, cu id-ul „${om.id}”, apoi rulezi din nou aceeași comandă.`);
+  const r2 = git(['config', 'user.name'], { cwd: loc, env });
+  const numeGit = r2.status === 0 ? String(r2.stdout).trim() : '';
+  const m = numeGit ? require('./nucleu/om').membrul(loc, numeGit) : null;
+  const bun = eu ? eu.nume : om.nume;
+  const { slug } = require('./nucleu/om');
+  const alMeu = numeGit && [om.id, slug(om.nume)].includes(slug(numeGit));
+  if (!eu && alMeu) r.push(`Numele tău din Git („${numeGit}”) e cel din locul tău personal; cu membri.yaml se potrivește după ce ești adăugat(ă) acolo cu același nume.`);
+  else {
+    r.push(m && String(m.id) === om.id ? `Numele tău din Git („${numeGit}”) se potrivește cu cel din membri.`
+      : `${numeGit ? `Numele tău din Git („${numeGit}”) nu e al tău ${eu ? 'în membri.yaml' : 'nici în locul personal'}` : 'Git nu are numele tău'}: commiturile și taskurile tale ar purta alt nume. Ce faci acum: rulezi în PowerShell git config --global user.name "${bun}".`);
+  }
+  if (!admin) r.push('Organizația n-are administrator al agenților (admin_agenti în loc.yaml): lucrul ei autonom nu rulează nicăieri. Ce faci acum: îi spui celui care a făcut-o.');
+  else if (admin === om.id) r.push(`Administratorul agenților organizației ești tu: lucrul ei autonom (somnul și procesele care rulează singure) pornește de pe ceasul tău. Ce faci acum: dacă rulează deja pe calculatorul altcuiva, îi spui să schimbe admin_agenti în loc.yaml; altfel, nimic.`);
+  else r.push(`Lucrul autonom al organizației (somnul și procesele care rulează singure) e pe calculatorul administratorului agenților, ${numeAdmin}: ceasul acestui calculator nu-l pornește.`);
+  return r;
+}
+
 function main(argv, { env = process.env } = {}) {
   const a = argumente(argv);
   const [cmd, pas] = a._;
@@ -171,9 +330,31 @@ function main(argv, { env = process.env } = {}) {
     return `${r.spus.map((x) => `- ${x}`).join('\n')}\n\n${I_.text(I_.verificare(personal, { env, program: PROGRAM }))}`;
   }
   if (cmd === 'stare') {
-    const v = I().verificare(personal, { env, program: PROGRAM });
+    const sistem = I().programul({ env });
+    const v = I().verificare(personal, { env, program: PROGRAM, sistem });
+    // nivelul 2, câte o listă pe organizație de pe calculator (fără ateliere)
+    const org = fs.existsSync(path.join(personal, 'loc.yaml')) ? I().verificareOrganizatii(personal, { env, program: PROGRAM, sistem, nivel1: v }) : [];
     // versiunea programului (26 nov.), pe primul rând: „founderOS 2.0.276”
-    return a.json ? `${JSON.stringify(v, null, 1)}\n` : `${require('./nucleu/versiune').text(PROGRAM)}\n${I().text(v)}`;
+    return a.json ? `${JSON.stringify({ ...v, organizatii: org }, null, 1)}\n` : `${require('./nucleu/versiune').text(PROGRAM)}\n${[v, ...org].map((x) => I().text(x)).join('\n')}`;
+  }
+  if (cmd === 'organizatie' && pas === 'copie') {
+    const adresa = a._[2];
+    if (!adresa) throw new Error('Spune adresa depozitului: node instaleaza.js organizatie copie <adresa> --loc <organizatie> (pe github.com, butonul „Code” al depozitului nou).');
+    const org = organizatiaAleasa(radacina, a.loc);
+    const r = I().leagaCopiaOrganizatiei(org, adresa);
+    const nume = require('./nucleu/structura').dateLoc(org).nume || path.basename(org);
+    const cate = r.urcate === 1 ? 'un commit' : `${r.urcate} commituri`;
+    if (!r.nou) return r.urcate ? `Organizația „${nume}” era deja legată de ${r.adresa}; am urcat ce rămăsese (${cate}). Ultimul commit e acolo.\n` : `Organizația „${nume}” era deja legată de ${r.adresa}, iar ultimul commit e acolo. N-am schimbat nimic.\n`;
+    return `Organizația „${nume}” e legată de ${r.adresa} (ramura ${r.ramura}) și a ajuns acolo (${cate}). De acum, fiecare sesiune își trimite singură munca, la pornire și la sfârșit.\nUn coleg intră, după ce îi dai acces la depozit pe github.com și e în membri.yaml, rulând pe calculatorul lui: node "${path.join(PROGRAM, 'instaleaza.js')}" intra ${r.adresa}\n`;
+  }
+  if (cmd === 'organizatie') {
+    if (pas) return null;
+    const r = organizatie(a, { env });
+    return `${r.spus.map((x) => `- ${x}`).join('\n')}\n\n${I().text(I().verificare(r.loc, { nivel: 2, env, program: PROGRAM }))}`;
+  }
+  if (cmd === 'intra') {
+    const r = intra(pas, a, { env });
+    return `${r.spus.map((x) => `- ${x}`).join('\n')}\n\n${I().text(I().verificare(r.loc, { nivel: 2, env, program: PROGRAM }))}`;
   }
   if (cmd === 'noteaza') {
     if (a.merge === true && a['nu-merge'] !== undefined) throw new Error('Spui fie --merge, fie --nu-merge "<ce ai văzut>".');
@@ -203,7 +384,7 @@ function main(argv, { env = process.env } = {}) {
   return null;
 }
 
-const AJUTOR = 'Folosire: node instaleaza.js --nume "<Numele>" --email <adresa> --asistent "<Personaj>" [--voce "<cum vorbește>"] [--om <id>] | stare [--json] | noteaza <pas> --merge | --nu-merge "<ce ai văzut>" | alege [dimineata | seara] | urmareste --id <id> --titlu "<titlu>" --ce "<ce>" [--cadenta …] [--ore …] [--surse …] | copie <adresa>';
+const AJUTOR = 'Folosire: node instaleaza.js --nume "<Numele>" --email <adresa> --asistent "<Personaj>" [--voce "<cum vorbește>"] [--om <id>] | stare [--json] | noteaza <pas> --merge | --nu-merge "<ce ai văzut>" | alege [dimineata | seara] | urmareste --id <id> --titlu "<titlu>" --ce "<ce>" [--cadenta …] [--ore …] [--surse …] | copie <adresa> | organizatie --nume "<Numele organizației>" [--id <id>] | organizatie copie <adresa> [--loc <organizatie>] | intra <adresa>';
 
 if (require.main === module) {
   try {
@@ -212,4 +393,4 @@ if (require.main === module) {
   } catch (e) { console.error(e.message); process.exit(1); }
 }
 
-module.exports = { main, instaleaza, idDinNume, aduIndrumari, aduSomnul };
+module.exports = { main, instaleaza, idDinNume, aduIndrumari, aduSomnul, organizatie, intra, idOrganizatie, verificariColeg };

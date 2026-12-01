@@ -9,7 +9,8 @@
 // scrie rezultatul cu `instaleaza.js noteaza`, în `memorie/instalare.yaml` al locului personal.
 //
 // Forma (contractul 1.8, `instalare`): { nivel, complet, pasi: [{ id, titlu, stare, cum, optional, urma }] }, cu
-// `stare` `facut` | `de_facut`. Un nivel e o listă de pași în `NIVELURI`; nivelul 2 își va adăuga lista lui acolo.
+// `stare` `facut` | `de_facut`. Un nivel e o listă de pași în `NIVELURI`. Nivelul 2 (organizația) se verifică pe
+// fiecare organizație de pe calculator, pentru omul din locul personal (docs/niveluri/nivelul-2-plan.md §3).
 
 const fs = require('fs');
 const os = require('os');
@@ -152,19 +153,31 @@ const CU_CONT = { GCM_INTERACTIVE: 'auto' };
 // nimic, când locul e legat de alt depozit sau când depozitul are commituri care nu sunt ale locului (un README făcut
 // la creare). Întoarce { adresa, ramura, nou, urcate }.
 function leagaCopia(personal, adresa, { timeout = 180000 } = {}) {
+  return leaga(personal, adresa, { timeout, fel: 'personal' });
+}
+
+// La fel, pentru o organizație (nivelul 2, `instaleaza.js organizatie copie`): depozitul ei e cel din care intră colegii.
+function leagaCopiaOrganizatiei(org, adresa, { timeout = 180000 } = {}) {
+  return leaga(org, adresa, { timeout, fel: 'organizatie' });
+}
+
+function leaga(loc, adresa, { timeout, fel }) {
   const S = require('./sincronizare');
   const a = String(adresa || '').trim();
-  if (!ADRESA.test(a)) throw new Error(`„${a}” nu arată a adresă de depozit. Pe github.com, la depozitul nou, butonul „Code” dă adresa, de forma https://github.com/<cont>/founderos-personal.git.`);
-  if (!fs.existsSync(path.join(personal, 'loc.yaml'))) throw new Error(`Nu există locul personal: ${personal}`);
-  if (dateLoc(personal).fel !== 'personal') throw new Error('Copia memoriei se leagă de aici doar pentru locul personal.');
-  return require('./lacat').subLacat(path.join(personal, '.git', 'founderos-sync.lock'), () => {
-    const st = S.stareRepo(personal);
+  const personal = fel === 'personal';
+  if (!ADRESA.test(a)) throw new Error(`„${a}” nu arată a adresă de depozit. Pe github.com, la depozitul nou, butonul „Code” dă adresa, de forma https://github.com/<cont>/${personal ? 'founderos-personal' : path.basename(loc)}.git.`);
+  if (!fs.existsSync(path.join(loc, 'loc.yaml'))) throw new Error(personal ? `Nu există locul personal: ${loc}` : `Nu există organizația: ${loc}`);
+  if (personal && dateLoc(loc).fel !== 'personal') throw new Error('Copia memoriei se leagă de aici doar pentru locul personal.');
+  if (!personal && dateLoc(loc).fel === 'personal') throw new Error('Locul personal se leagă cu instaleaza.js copie <adresa>, nu ca organizație.');
+  const numeLoc = personal ? 'Locul personal' : `Locul organizației „${dateLoc(loc).nume || path.basename(loc)}”`;
+  return require('./lacat').subLacat(path.join(loc, '.git', 'founderos-sync.lock'), () => {
+    const st = S.stareRepo(loc);
     if (!st.ok) throw new Error(`Nu pot lega locul: ${st.motiv}.`);
     const remote = st.remote || 'origin';
-    const g = (args, opt = {}) => S.git(personal, args, opt);
+    const g = (args, opt = {}) => S.git(loc, args, opt);
     const are = g(['remote', 'get-url', remote]);
     const acum = are.cod === 0 ? are.out.trim() : null;
-    if (acum && acum !== a) throw new Error(`Locul personal e legat deja de alt depozit (${faraParola(acum)}). Nu-l leg și de ${faraParola(a)}: ar fi două copii care nu se știu una pe alta. Dacă cel vechi nu mai e bun, îl scoate cineva care știe Git (git remote remove ${remote}), apoi se rulează din nou.`);
+    if (acum && acum !== a) throw new Error(`${numeLoc} e legat deja de alt depozit (${faraParola(acum)}). Nu-l leg și de ${faraParola(a)}: ar fi două copii care nu se știu una pe alta. Dacă cel vechi nu mai e bun, îl scoate cineva care știe Git (git remote remove ${remote}), apoi se rulează din nou.`);
     const ls = g(['ls-remote', '--heads', a], { timeout, env: CU_CONT });
     if (ls.cod !== 0) throw new Error(`Nu ajung la depozitul de la ${faraParola(a)}: ${ls.err.split('\n')[0] || 'Git n-a spus de ce'}. Verifici adresa, că depozitul există și că ești logat(ă) pe github.com.`);
     // Fiecare ramură a depozitului trebuie să fie din istoria locului: altfel are munca altcuiva (sau un README).
@@ -179,7 +192,7 @@ function leagaCopia(personal, adresa, { timeout = 180000 } = {}) {
     }
     const p = g(['push', '-q', '-u', remote, st.ramura], { timeout, env: CU_CONT });
     if (p.cod !== 0) throw new Error(`Locul e legat de ${faraParola(a)}, dar urcarea n-a mers: ${p.err.split('\n')[0]}. Se încearcă din nou cu aceeași comandă; nu strică nimic.`);
-    const c = copiaMemoriei(personal);
+    const c = copiaMemoriei(loc);
     if (!c.copie || c.neurcate !== 0) throw new Error(`Urcarea a mers, dar Git-ul locului nu vede încă ramura urmărită (${st.ramura}). Se rulează din nou aceeași comandă.`);
     return { adresa: faraParola(a), ramura: st.ramura, nou: !acum, urcate };
   }, { ocupat: () => { throw new Error('Locul se sincronizează chiar acum; încerci din nou peste un minut.'); } });
@@ -306,23 +319,247 @@ const NIVEL_1 = [
   },
 ];
 
-// Pașii fiecărui nivel. Nivelul 2 își adaugă aici lista lui (cu același fel de pași, pe contextul lui).
-const NIVELURI = { 1: NIVEL_1 };
+// ---------- Nivelul 2: organizația (docs/niveluri/nivelul-2-plan.md §3) ----------
+// Verificarea se face pe fiecare organizație de pe calculator, pentru omul de la calculator (cel din locul personal).
+// Fondatorul e administratorul agenților organizației (`admin_agenti`) și vede toți pașii; un coleg vede doar pașii
+// marcați `siColegul`. Fără `admin_agenti`, omul de la calculator e socotit fondator.
 
-// Verificarea unui nivel pentru locul personal: { nivel, complet, pasi }.
-function verificare(personal, { nivel = 1, env = process.env, program = PROGRAM, sistem = null } = {}) {
+// Pachetul agentului Yobi (agentul sistemului organizațional, metodologia 1.4, §12), în locul pachetelor. Pachetul nu
+// există încă; până vine, comanda nu-l pune, iar pasul lui rămâne deschis. Id-ul se schimbă aici, într-un singur loc.
+const PACHET_YOBI = 'sistem-organizational';
+
+// Folderul pachetului agentului Yobi la sursă (`<rădăcina>\organizatii\pachete\pachete\<id>`), sau null când lipsește.
+function pachetulYobi(radacinaFounderos) {
+  const dir = path.join(radacinaFounderos, 'organizatii', 'pachete', 'pachete', PACHET_YOBI);
+  return fs.existsSync(path.join(dir, 'pachet.yaml')) ? dir : null;
+}
+
+// Omul de la calculator: primul membru al locului personal, cu numele lui. → { id, nume } sau null.
+function omulPersonal(personal) {
+  const { citesteYaml } = require('./structura');
+  const m = (citesteYaml(path.join(personal, 'membri.yaml')).membri || [])[0];
+  return m && m.id ? { id: String(m.id), nume: String(m.nume || m.id) } : null;
+}
+
+// Membrii organizației, cu numele lor: [{ id, nume, nivel }].
+function membriiOrganizatiei(org) {
+  const { citesteYaml } = require('./structura');
+  return (citesteYaml(path.join(org, 'membri.yaml')).membri || []).filter((m) => m && m.id).map((m) => ({ id: String(m.id), nume: String(m.nume || m.id), nivel: String(m.nivel || '') }));
+}
+
+// Numele din Git cu care lucrează omul în organizație (cel local bate cel global), sau null.
+function numeleDinGit(org, env = process.env) {
+  const r = spawnSync('git', ['config', 'user.name'], { cwd: org, env, encoding: 'utf8', windowsHide: true, timeout: 15000 });
+  return r.error || r.status !== 0 ? null : String(r.stdout).trim() || null;
+}
+
+// Ultimul commit al fiecărui membru, din autorii Git ai organizației (toate ramurile, și cele aduse de la distanță):
+// numele autorului se potrivește cu membrii pe id sau pe nume, ca la `om.omulDeAici`. → { <id>: <data ISO> }.
+function ultimeleCommituri(org, env = process.env) {
+  const r = spawnSync('git', ['log', '--all', '--format=%an%x09%aI'], { cwd: org, env, encoding: 'utf8', windowsHide: true, timeout: 30000, maxBuffer: 64 * 1024 * 1024 });
+  if (r.error || r.status !== 0) return {};
+  const { membrul } = require('./om');
+  const dupaNume = new Map();
+  const out = {};
+  for (const l of String(r.stdout).split('\n')) {
+    const [autor, la] = l.split('\t');
+    if (!autor || !la) continue;
+    if (!dupaNume.has(autor)) dupaNume.set(autor, membrul(org, autor));
+    const m = dupaNume.get(autor);
+    if (m && m.id && !out[m.id]) out[String(m.id)] = la.trim();
+  }
+  return out;
+}
+
+// Procesele puse de un pachet (din manifestele rolurilor, `roluri/<id>/pachet.json`): nu sunt scrise în organizație.
+function proceseleDinPachete(org) {
+  const ids = new Set();
+  let roluri = [];
+  try { roluri = fs.readdirSync(path.join(org, 'roluri')); } catch { return ids; }
+  for (const r of roluri) {
+    try {
+      const m = JSON.parse(fs.readFileSync(path.join(org, 'roluri', r, 'pachet.json'), 'utf8'));
+      for (const rel of Object.keys(m.fisiere || {})) { const x = /^operational\/procese\/([^/]+)\//.exec(rel); if (x) ids.add(x[1]); }
+    } catch { /* rol fără pachet */ }
+  }
+  return ids;
+}
+
+// Primul proces al organizației, scris în ea și păstrat (în Git): nu al programului (`grup: founderos`, cum e somnul
+// locului) și nu venit dintr-un pachet. → procesul sau null.
+function primulProces(org, env = process.env) {
+  const dinPachete = proceseleDinPachete(org);
+  const ale = model.procese(org).filter((p) => p.grup !== 'founderos' && !dinPachete.has(p.id));
+  if (!ale.length) return null;
+  const r = spawnSync('git', ['ls-files', '--', cale.procese()], { cwd: org, env, encoding: 'utf8', windowsHide: true, timeout: 15000 });
+  const pastrate = new Set(String(r.stdout || '').split('\n').map((l) => (/^operational\/procese\/([^/]+)\/proces\.md$/.exec(l.trim()) || [])[1]).filter(Boolean));
+  return ale.find((p) => pastrate.has(p.id)) || null;
+}
+
+function contextOrganizatie(org, { env = process.env, program = PROGRAM, sistem = null, nivel1 = null } = {}) {
+  const { locPersonal, radacina: radacinaLoc } = require('./structura');
+  const personal = locPersonal(org);
+  const c1 = context(personal, { env, program, sistem });
+  const d = dateLoc(org);
+  const om = omulPersonal(personal) || { id: String(c1.om || ''), nume: String(c1.om || '') };
+  const membrii = membriiOrganizatiei(org);
+  const admin = String(d.admin_agenti || '');
+  const fisaYobi = (() => { try { return frontmatter(fs.readFileSync(path.join(org, cale.fisa(PACHET_YOBI)), 'utf8')).date || {}; } catch { return null; } })();
+  const win = (p) => p.replace(/\//g, '\\');
+  return {
+    ...c1, org, personal, d, om, membrii, admin, numeAdmin: (membrii.find((m) => m.id === admin) || {}).nume || admin,
+    coleg: !!admin && admin !== om.id, numeOrg: String(d.nume || path.basename(org)), idOrg: path.basename(org), caleOrg: win(org),
+    fisaYobi, pachetYobi: pachetulYobi(radacinaLoc(org)), env,
+    nivel1: nivel1 || verificare(personal, { nivel: 1, env, program, sistem: c1.sistem }),
+  };
+}
+
+// Ce scrie omul în organizație ca să cheme pe cineva: agentul Yobi, dacă e pus și pornit, altfel asistentul lui.
+const agentulYobi = (c) => `agentul ${c.fisaYobi && c.fisaYobi.personaj ? String(c.fisaYobi.personaj) : 'Yobi'}`;
+const yobiPornit = (c) => !!c.fisaYobi && c.fisaYobi.stare !== 'pregatit';
+const inOrganizatie = (c, text) => `În aplicația Claude, în organizație (${c.caleOrg}), scrii: „${text}”.`;
+
+const NIVEL_2 = [
+  {
+    id: 'nivel-1', titlu: 'Nivelul 1, complet pe acest calculator', siColegul: true, urma: 'disc',
+    verifica: (c) => {
+      if (c.nivel1.complet) return { facut: true, urma: 'pe disc: nivelul 1 complet' };
+      const p = c.nivel1.pasi.find((x) => x.stare === 'de_facut' && !x.optional);
+      return { facut: false, urma: 'pe disc', cum: `Întâi termini nivelul 1, în locul personal. Pasul rămas: ${p ? `${p.titlu}. ${p.cum}` : 'îl arată instaleaza.js stare.'}` };
+    },
+  },
+  {
+    id: 'loc-organizatie', titlu: 'Locul organizației, cu tine în membri', siColegul: true, urma: 'disc',
+    verifica: (c) => {
+      const m = c.membrii.find((x) => x.id === c.om.id);
+      if (m) return { facut: true, urma: `pe disc: ${c.caleOrg}, tu ești „${m.nume}”` };
+      return { facut: false, urma: 'pe disc', cum: `Nu ești în membrii organizației (membri.yaml): ${c.om.nume} („${c.om.id}”) lipsește. ${c.coleg ? `Îi spui lui ${c.numeAdmin} să te adauge, cu id-ul „${c.om.id}”, apoi aduci schimbarea deschizând organizația în aplicația Claude.` : `Te adaugi în membri.yaml, cu id-ul „${c.om.id}” și nivelul admin.`}` };
+    },
+  },
+  {
+    id: 'organizatie-deschisa', titlu: 'Organizația deschisă în aplicația Claude', siColegul: true, urma: 'disc',
+    verifica: (c) => {
+      if (sesiunePornita(c.org)) return { facut: true, urma: 'pe disc: o sesiune pornită în organizație' };
+      const ce = !c.coleg && yobiPornit(c) ? `${agentulYobi(c)}, hai să facem onboardingul` : `${c.personaj}, ce e organizația aceasta?`;
+      return { facut: false, urma: 'prima sesiune pornită în organizație', cum: `Deschizi aplicația Claude, fila Code, și faci un „environment” nou cu folderul ${c.caleOrg} (chiar el, nu folderul de deasupra), în modul „Auto”. Acolo scrii: „${ce}”.${c.coleg || !yobiPornit(c) ? ` ${c.personaj} te însoțește și acolo.` : ''}` };
+    },
+  },
+  {
+    id: 'git-nume', titlu: 'Numele tău din Git, același cu cel din membri', siColegul: true, urma: 'disc',
+    verifica: (c) => {
+      const nume = numeleDinGit(c.org, c.env);
+      const m = nume ? require('./om').membrul(c.org, nume) : null;
+      if (m && String(m.id) === c.om.id) return { facut: true, urma: `pe disc: „${nume}”` };
+      const eu = c.membrii.find((x) => x.id === c.om.id);
+      const bun = eu ? eu.nume : c.om.nume;
+      const { slug } = require('./om');
+      if (!eu && nume && [c.om.id, slug(c.om.nume)].includes(slug(nume))) return { facut: false, urma: 'pe disc', cum: `Numele tău din Git („${nume}”) e cel din locul tău personal; se potrivește cu membri.yaml după ce ești adăugat(ă) acolo cu același nume (pasul „Locul organizației, cu tine în membri”).` };
+      return { facut: false, urma: 'pe disc', cum: `${nume ? `Numele tău din Git e „${nume}”, care nu e al tău ${eu ? 'în membri.yaml' : 'nici în locul personal'}` : 'Git nu are numele tău'}: commiturile și taskurile tale ar purta alt nume. Rulezi în PowerShell: git config --global user.name "${bun}"` };
+    },
+  },
+  {
+    id: 'agentul-yobi', titlu: 'Agentul Yobi pornit, cu onboardingul început', urma: 'disc',
+    verifica: (c) => {
+      const f = c.fisaYobi;
+      if (f && yobiPornit(c) && f.onboarding && f.onboarding !== 'de-facut') return { facut: true, urma: `pe disc: onboardingul ${f.onboarding === 'incheiat' ? 'încheiat' : 'în curs'}` };
+      if (!f && !c.pachetYobi) return { facut: false, urma: 'pe disc', cum: `Pachetul agentului Yobi nu e încă gata: se face separat. Când ajunge în locul pachetelor, rulezi din nou ${c.cmd('instaleaza.js')} organizatie --id ${c.idOrg}, care îl pune.` };
+      if (!f) return { facut: false, urma: 'pe disc', cum: `Pachetul agentului Yobi e pe calculator, dar nu e pus în organizație. Rulezi în PowerShell: ${c.cmd('instaleaza.js')} organizatie --id ${c.idOrg}.` };
+      if (!yobiPornit(c)) return { facut: false, urma: 'pe disc', cum: `Agentul Yobi e pus, dar nepornit. ${inOrganizatie(c, `pornește ${agentulYobi(c)}`)}` };
+      return { facut: false, urma: 'pe disc', cum: inOrganizatie(c, `${agentulYobi(c)}, hai să facem onboardingul`) };
+    },
+  },
+  {
+    id: 'strategie', titlu: 'Strategia și proiectul implementării', urma: 'disc',
+    verifica: (c) => {
+      const s = model.strategii(c.org);
+      const p = model.proiecte(c.org).find((x) => s.some((y) => y.id === x.strategie));
+      if (p) return { facut: true, urma: `pe disc: „${(s.find((y) => y.id === p.strategie) || {}).titlu || p.strategie}”, cu proiectul „${p.titlu}”` };
+      const cere = 'hai să facem strategia (măcar titlul) și, sub ea, proiectul implementării founderOS';
+      return { facut: false, urma: 'pe disc', cum: yobiPornit(c) ? inOrganizatie(c, `${agentulYobi(c)}, ${cere}`) : inOrganizatie(c, `${c.personaj}, ${cere}`) };
+    },
+  },
+  {
+    // obligatorie când organizația are mai mulți membri: fără ea, colegul n-are de unde intra (plan, §7, punctul 2)
+    id: 'copie-organizatie', titlu: 'Copia organizației pe GitHub, cu ultimul commit acolo', urma: 'disc',
+    optional: (c) => c.membrii.length <= 1,
+    verifica: (c) => {
+      const k = copiaMemoriei(c.org);
+      if (k.copie && k.neurcate === 0) return { facut: true, urma: `pe disc: legată de ${k.adresa || 'depozitul de la distanță'}, ultimul commit e acolo` };
+      const comanda = (adresa) => `${c.cmd('instaleaza.js')} organizatie copie ${adresa} --loc ${c.idOrg}`;
+      if (k.copie) return { facut: false, urma: 'pe disc', cum: `Organizația e legată de ${k.adresa || 'depozitul de la distanță'}, dar ${k.neurcate === 1 ? 'un commit n-a ajuns' : `${k.neurcate ?? 'câteva'} commituri n-au ajuns`} acolo. Pleacă singure la sfârșitul sesiunii; dacă rămân, rulezi în PowerShell: ${comanda(k.adresa || '<adresa>')}.` };
+      return { facut: false, urma: 'pe disc', cum: `Pe github.com faci un depozit nou, privat și gol (fără README), de pildă „${c.idOrg}”, și copiezi adresa lui. Apoi rulezi în PowerShell: ${comanda('<adresa>')}. Colegii intră apoi din el, fiecare de pe calculatorul lui.` };
+    },
+  },
+  {
+    // „colegul a lucrat aici” se vede din autorii commiturilor, fără un fișier nou (plan, §7, punctul 4)
+    id: 'colegii', titlu: 'Fiecare coleg a lucrat aici', urma: 'disc',
+    optional: (c) => c.membrii.filter((m) => m.id !== c.om.id).length === 0,
+    verifica: (c) => {
+      const colegi = c.membrii.filter((m) => m.id !== c.om.id);
+      if (!colegi.length) return { facut: false, urma: 'pe disc', cum: `Organizația n-are încă alți membri. Când lucrezi cu alții, îi adaugi în membri.yaml${yobiPornit(c) ? ' prin agentul Yobi' : ''}, le dai acces la depozit pe github.com, iar fiecare rulează pe calculatorul lui: ${c.cmd('instaleaza.js')} intra <adresa depozitului>.` };
+      const ultim = ultimeleCommituri(c.org, c.env);
+      const randuri = colegi.map((m) => (ultim[m.id] ? `${m.nume}, ultimul commit pe ${dataScurta(ziLocala(new Date(ultim[m.id])))}` : null));
+      const lipsa = colegi.filter((m) => !ultim[m.id]);
+      if (!lipsa.length) return { facut: true, urma: `din Git: ${randuri.join('; ')}` };
+      const k = copiaMemoriei(c.org);
+      return { facut: false, urma: 'din Git', cum: `${lipsa.map((m) => m.nume).join(', ')} n-${lipsa.length > 1 ? 'au' : 'a'} lucrat încă aici. Fiecare rulează pe calculatorul lui: ${c.cmd('instaleaza.js')} intra ${k.adresa || '<adresa depozitului>'}, apoi deschide organizația în aplicația Claude. Commitul lui ajunge aici la următoarea sesiune deschisă în organizație.${randuri.some(Boolean) ? ` Au lucrat: ${randuri.filter(Boolean).join('; ')}.` : ''}` };
+    },
+  },
+  {
+    id: 'primul-proces', titlu: 'Primul proces, scris cu agentul Yobi și păstrat', urma: 'disc',
+    verifica: (c) => {
+      const p = primulProces(c.org, c.env);
+      if (p) return { facut: true, urma: `pe disc: „${p.titlu}”` };
+      return { facut: false, urma: 'pe disc', cum: yobiPornit(c) ? inOrganizatie(c, `${agentulYobi(c)}, hai să scriem primul proces`) : inOrganizatie(c, `${c.personaj}, hai să scriem primul proces`) };
+    },
+  },
+  {
+    id: 'somn-organizatie', titlu: 'Somnul organizației a rulat o dată, pe calculatorul administratorului agenților', urma: 'disc',
+    verifica: (c) => {
+      const r = ceas.randuri(c.org).find((x) => x.id === 'consolidare' && ['reusita', 'recuperata', 'sarita'].includes(x.rezultat));
+      if (r) return { facut: true, urma: `pe disc: prima rulare, ${dataScurta(ziLocala(new Date(r.inceput)))}` };
+      if (!c.admin) return { facut: false, urma: 'pe disc', cum: 'Organizația n-are administrator al agenților (admin_agenti în loc.yaml): nimeni nu-i rulează somnul. Îl scrii în loc.yaml, cu id-ul tău.' };
+      const ales = String(c.loc.calculator_ceas || '');
+      const aici = ceas.calculatorul(c.env);
+      if (ales && ales !== aici) return { facut: false, urma: 'pe disc', cum: `Somnul organizației îl rulează ceasul tău, care e pus pe „${ales}”, nu pe acest calculator („${aici}”): acolo rulează, noaptea, cu aplicația Claude deschisă.` };
+      return { facut: false, urma: 'pe disc', cum: 'Nu e nimic de făcut: ceasul acestui calculator rulează somnul organizației în fiecare noapte, cu aplicația Claude deschisă și calculatorul treaz.' };
+    },
+  },
+];
+
+// Pașii fiecărui nivel, cu același fel de pași; nivelul 2 se verifică pe o organizație.
+const NIVELURI = { 1: NIVEL_1, 2: NIVEL_2 };
+
+// Verificarea unui nivel: { nivel, complet, pasi }. La nivelul 1, `loc` e locul personal; la nivelul 2, o organizație,
+// iar verificarea are și { organizatie: { id, nume, cale }, rol: 'fondator' | 'coleg' }; colegul vede doar pașii lui.
+function verificare(loc, { nivel = 1, env = process.env, program = PROGRAM, sistem = null, nivel1 = null } = {}) {
   const lista = NIVELURI[nivel];
   if (!lista) throw new Error(`Nivelul ${nivel} nu are încă verificare (sunt: ${Object.keys(NIVELURI).join(', ')}).`);
-  const c = context(personal, { env, program, sistem });
-  const pasi = lista.map((p) => {
+  const c = nivel === 2 ? contextOrganizatie(loc, { env, program, sistem, nivel1 }) : context(loc, { env, program, sistem });
+  const pasi = lista.filter((p) => !c.coleg || p.siColegul).map((p) => {
     let r;
     try { r = p.verifica(c); } catch (e) { r = { facut: false, urma: 'necitit', cum: `Programul n-a putut verifica pasul: ${e.message}` }; }
     return {
       id: p.id, titlu: typeof p.titlu === 'function' ? p.titlu(c) : p.titlu, stare: r.facut ? 'facut' : 'de_facut',
-      cum: r.facut ? '' : r.cum || '', optional: !!p.optional, urma: r.urma,
+      cum: r.facut ? '' : r.cum || '', optional: typeof p.optional === 'function' ? !!p.optional(c) : !!p.optional, urma: r.urma,
     };
   });
-  return { nivel, complet: pasi.every((p) => p.optional || p.stare === 'facut'), pasi };
+  const v = { nivel, complet: pasi.every((p) => p.optional || p.stare === 'facut'), pasi };
+  if (nivel === 2) Object.assign(v, { organizatie: { id: c.idOrg, nume: c.numeOrg, cale: c.caleOrg }, rol: c.coleg ? 'coleg' : 'fondator' });
+  return v;
+}
+
+// Organizațiile de pe calculator, fără ateliere (`atelier: true` în loc.yaml, cum e locul pachetelor).
+function organizatiile(personal) {
+  const { locurile, felulLocului } = require('./structura');
+  return locurile(personal).filter((x) => felulLocului(x) === 'organizatie' && dateLoc(x).atelier !== true);
+}
+
+// Nivelul 2 pe fiecare organizație de pe calculator, cu nivelul 1 socotit o singură dată.
+function verificareOrganizatii(personal, { env = process.env, program = PROGRAM, sistem = null, nivel1 = null } = {}) {
+  const s = sistem || programul({ env });
+  const n1 = nivel1 || verificare(personal, { nivel: 1, env, program, sistem: s });
+  return organizatiile(personal).map((org) => verificare(org, { nivel: 2, env, program, sistem: s, nivel1: n1 }));
 }
 
 // Pașii pe care îi notează asistentul (urma e în contul omului).
@@ -498,7 +735,8 @@ function text(v) {
   const facute = tinute.filter((p) => p.stare === 'facut').length;
   const primul = v.pasi.find((p) => p.stare === 'de_facut' && !p.optional) || v.pasi.find((p) => p.stare === 'de_facut');
   const randuri = v.pasi.map((p) => `  ${p.stare === 'facut' ? '[x]' : '[ ]'} ${p.titlu}${p.optional ? ' (dacă vrei)' : ''}${p.stare === 'facut' ? ` · ${p.urma}` : ''}`);
-  const cap = v.complet ? `Nivelul ${v.nivel}, complet.` : `Instalarea, nivelul ${v.nivel}: ${facute} din ${tinute.length} pași.`;
+  const org = v.organizatie ? `Organizația „${v.organizatie.nume}”${v.rol === 'coleg' ? ' (pașii tăi, de coleg)' : ''}` : null;
+  const cap = v.complet ? `${org ? `${org}: n` : 'N'}ivelul ${v.nivel}, complet.` : `${org ? `${org}, instalarea` : 'Instalarea'}, nivelul ${v.nivel}: ${facute} din ${tinute.length} pași.`;
   const acum = primul ? `\n\nCe faci acum: ${primul.titlu}.\n${primul.cum}` : '';
   return `${cap}\n${randuri.join('\n')}${acum}\n`;
 }
@@ -506,4 +744,7 @@ function text(v) {
 module.exports = {
   verificare, noteaza, text, programul, note, deLaAsistent, dataScurta, areWhatsapp, proceseleAsistentului,
   proceseDeAles, alegeProces, urmareste, copiaMemoriei, leagaCopia, PROCESE_ASISTENT, NIVELURI, NODE_MINIM, proceseleLaZi, aduProceseleLaZi,
+  // nivelul 2
+  leagaCopiaOrganizatiei, verificareOrganizatii, organizatiile, omulPersonal, membriiOrganizatiei, ultimeleCommituri, primulProces, pachetulYobi,
+  PACHET_YOBI, ADRESA, CU_CONT, faraParola,
 };

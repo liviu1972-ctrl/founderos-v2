@@ -121,7 +121,9 @@ test('S69: instalarea nivelului 1, a doua rulare neschimbătoare, verificarea î
 
   // verificarea, în forma contractului
   let v = stare(radacina);
-  assert.deepStrictEqual(Object.keys(v), ['nivel', 'complet', 'pasi']);
+  // `organizatii`: nivelul 2, câte o verificare pe organizație de pe calculator (aici, niciuna)
+  assert.deepStrictEqual(Object.keys(v), ['nivel', 'complet', 'pasi', 'organizatii']);
+  assert.deepStrictEqual(v.organizatii, []);
   assert.deepStrictEqual(v.pasi.map((p) => p.id), ['program', 'loc-personal', 'ceas-pus', 'loc-deschis', 'email', 'calendar', 'drive', 'whatsapp', 'ceas-programat', 'onboarding', 'procese', 'copie', 'primul-rezultat']);
   for (const p of v.pasi) assert.deepStrictEqual(Object.keys(p), ['id', 'titlu', 'stare', 'cum', 'optional', 'urma']);
   assert.deepStrictEqual(v.pasi.filter((p) => p.optional).map((p) => p.id), ['drive', 'whatsapp']);
@@ -243,7 +245,7 @@ test('notele asistentului: rescrise în ordinea pașilor, cu ultima încercare a
     'email: { merge: true, la: "2026-11-20", de: "Ada" }\ndrive: { merge: true, la: "2026-11-21", de: "Ada" }\n');
   assert.deepStrictEqual(I.note(personal).email, { merge: true, la: '2026-11-20', de: 'Ada' });
   assert.throws(() => I.noteaza(personal, 'email', { merge: 'da' }), /--merge sau --nu-merge/);
-  assert.throws(() => I.verificare(personal, { nivel: 2 }), /Nivelul 2 nu are încă verificare/);
+  assert.throws(() => I.verificare(personal, { nivel: 3 }), /Nivelul 3 nu are încă verificare/);
 });
 
 test('copia memoriei (24 nov.): nefăcută fără depozit și cu commituri neurcate, făcută după legare; legarea a doua oară, alt depozit, depozit negol, adresă greșită', () => {
