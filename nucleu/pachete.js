@@ -17,7 +17,10 @@ const { ID, cale } = require('./structura');
 
 // Piesele pe care le poate avea un rol, în orice combinație (hotărârea lui Liviu, 12 nov.). Ce e la toate
 // (fișa, cunoașterea, procesele, onboardingul organizației, lista schimbărilor) nu e piesă.
-const PIESE = ['texte-oficiale', 'carti-de-referinta', 'calendar', 'evidente'];
+// `verificari` (rețeta 3, raportul 113): formularul `rol/verificari.md`, „ce verific aici și când”, umplut la
+// onboarding și citit de procesul periodic al rolului; al organizației, deci vine o dată și nu se suprascrie (e în `formulare`).
+const PIESE = ['texte-oficiale', 'carti-de-referinta', 'calendar', 'evidente', 'verificari'];
+const FORMULAR_VERIFICARI = 'verificari.md';
 const CU_BIBLIOTECA = ['texte-oficiale', 'carti-de-referinta'];
 const FISA_ANTET = ['id', 'personaj', 'voce', 'functie', 'se_ocupa_de', 'face_singur', 'intreaba_omul', 'nu_face'];
 const SE_VERIFICA = ['lunar', 'trimestrial', 'anual', 'niciodata'];
@@ -25,7 +28,9 @@ const { PUTERI } = require('./biblioteca');
 // Fișierele pe care le face programul în loc, nu pachetul.
 const DOAR_IN_LOC = [/^rol\/biblioteca\/cuprins\.md$/, /^rol\/caiet(\.md|\/)/, /^rol\/pachet\.json$/];
 // Convențiile fără un loc al pachetelor (un pachet verificat singur): doar ce cere programul.
-const CONVENTII_GOALE = { reteta: 0, marcaj_neverificat: '[de verificat]', loc_gol: '[de completat', marcaje_retrase: [], sectiuni: {}, formulare: [], schelet: {} };
+// `gol_spus` (rețeta 3): golul spus cinstit, „[de aflat: …]”, ce nu se știe încă și se află la onboarding sau mai
+// târziu; se numără la `verifica`, dar nu oprește publicarea, ca `loc_gol`.
+const CONVENTII_GOALE = { reteta: 0, marcaj_neverificat: '[de verificat]', loc_gol: '[de completat', gol_spus: '[de aflat', marcaje_retrase: [], sectiuni: {}, formulare: [], schelet: {} };
 
 const VERSIUNE = /^(\d+)\.(\d+)\.(\d+)$/;
 const comparaVersiuni = (a, b) => { const x = VERSIUNE.exec(a).slice(1).map(Number); const y = VERSIUNE.exec(b).slice(1).map(Number); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; };
@@ -178,6 +183,9 @@ function verifica(dirPachet, { instalare = true } = {}) {
   const evidente = formulare.filter((f) => f.startsWith('evidente/'));
   if (are('evidente') && !evidente.length) pb('pachet.yaml', '`formulare` nu are nicio evidență (`evidente/…`), deși pachetul are evidențe');
   if (!are('evidente') && toate.some((r) => r.startsWith('rol/evidente/'))) pb('rol/evidente/', 'pachetul are evidențe, dar nu declară piesa');
+  if (are('verificari') && !exista(`rol/${FORMULAR_VERIFICARI}`)) pb(`rol/${FORMULAR_VERIFICARI}`, 'lipsește (pachetul are verificări): ce verifică rolul aici și când');
+  if (are('verificari') && exista(`rol/${FORMULAR_VERIFICARI}`) && !formulare.includes(FORMULAR_VERIFICARI)) pb('pachet.yaml', `\`formulare\` nu are \`${FORMULAR_VERIFICARI}\`: ce verifică rolul e al organizației, umplut la onboarding`);
+  if (!are('verificari') && exista(`rol/${FORMULAR_VERIFICARI}`)) pb(`rol/${FORMULAR_VERIFICARI}`, 'pachetul are verificări, dar nu declară piesa');
 
   // procesele
   const procese = fs.existsSync(path.join(dir, 'procese')) ? fs.readdirSync(path.join(dir, 'procese'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort() : [];
@@ -209,6 +217,57 @@ function verifica(dirPachet, { instalare = true } = {}) {
 
   if (instalare && !probleme.some((x) => /^pachet\.yaml: (id-ul|versiunea)|rol\/fisa\.md: lipsește|onboarding\.md: lipsește/.test(x))) probleme.push(...inLocDeProba(dir, id));
   return probleme;
+}
+
+// Ce spune `verifica` pe lângă probleme, fără să oprească publicarea (rețeta 3, raportul 113):
+//   avertismente   ce ține de loc, nu de pachet, sau ce programul n-ar citi: `memorie:` în fișă (treapta e alegerea
+//                  locului), semnele în altă formă decât cea a programului (`nucleu/semne.js`), un proces `prin: somn`
+//                  (somnul e al locului), piesa `verificari` fără niciun proces pe timp care să citească formularul
+//   deAflat        golurile spuse cinstit, „[de aflat: …]”: se numără și se arată, ca autorul să le știe
+// Doar la pachetele de rol; la celelalte, liste goale.
+function semnale(dirPachet) {
+  const dir = path.resolve(dirPachet);
+  const out = { avertismente: [], deAflat: [] };
+  if (!fs.existsSync(path.join(dir, 'pachet.yaml')) || felul(dir) !== 'rol') return out;
+  const c = conventii(loculPachetelor(dir));
+  const av = (rel, m) => out.avertismente.push(`${rel}: ${m}`);
+  const toate = fisiere(dir);
+  const exista = (rel) => fs.existsSync(path.join(dir, rel));
+  const text = (rel) => fs.readFileSync(path.join(dir, rel), 'utf8');
+  const p = citesteYaml(path.join(dir, 'pachet.yaml'));
+  if (exista('rol/fisa.md') && (frontmatter(text('rol/fisa.md')).date || {}).memorie !== undefined) {
+    av('rol/fisa.md', '`memorie:` e alegerea locului (treapta de memorie a agentului, „medie” fără rând): pachetul n-o pune, altfel o impune la prima instalare');
+  }
+  // semnele: rândurile de listă din formularul semnelor, în afara blocurilor de cod și a comentariilor, trebuie să
+  // fie citite de program; altfel somnul nu le întărește și cartea schimbată nu le marchează
+  if (exista('rol/biblioteca/semne.md')) {
+    const S = require('./semne');
+    const carti = new Set(toate.filter((r) => /^rol\/biblioteca\/[^/]+\.md$/.test(r)).map((r) => path.basename(r, '.md')));
+    let inCod = false;
+    let inComentariu = false;
+    text('rol/biblioteca/semne.md').split(/\r?\n/).forEach((r, i) => {
+      if (/^\s*(```|~~~)/.test(r)) { inCod = !inCod; return; }
+      if (inComentariu || /^\s*<!--/.test(r)) { inComentariu = !/-->/.test(r); return; }
+      if (inCod || !/^\s*[-*]\s/.test(r) || (c.loc_gol && r.includes(c.loc_gol)) || (c.gol_spus && r.includes(c.gol_spus))) return;
+      const s = S.citesteRand(r.trim().replace(/^\*\s/, '- '));
+      if (!s) av('rol/biblioteca/semne.md', `rândul ${i + 1} nu are forma semnelor („- <carte>#<titlu> · <la ce>” sau „- nu ne privește: <carte>[#<titlu>] · <de ce>”): programul nu-l citește`);
+      else if (!carti.has(s.carte)) av('rol/biblioteca/semne.md', `rândul ${i + 1} trimite la cartea „${s.carte}”, care nu e în bibliotecă`);
+    });
+  }
+  const procese = toate.filter((r) => /^procese\/[^/]+\/proces\.md$/.test(r));
+  for (const rel of toate.filter((r) => /^procese\/[^/]+\/activitati\/[^/]+\.md$/.test(r))) {
+    if ((frontmatter(text(rel)).date || {}).prin === 'somn') av(rel, 'activitate `prin: somn`: somnul e al locului (îl pune programul în fiecare organizație), nu vine dintr-un pachet');
+  }
+  if (lista(p.piese).includes('verificari') && !procese.some((rel) => { const d = (frontmatter(text(rel)).date || {}).declansator; return d && typeof d === 'object' && d.fel === 'timp'; })) {
+    av('procese/', 'piesa verificari, dar niciun proces pe timp: formularul „ce verific aici și când” îl citește procesul periodic al rolului');
+  }
+  if (c.gol_spus) {
+    for (const rel of toate.filter((r) => r.endsWith('.md') || r === 'pachet.yaml')) {
+      const t = text(rel);
+      for (let i = t.indexOf(c.gol_spus); i >= 0; i = t.indexOf(c.gol_spus, i + 1)) { const sf = t.indexOf(']', i); out.deAflat.push(`${rel}: ${t.slice(i, sf < 0 ? i + 120 : sf + 1).replace(/\s+/g, ' ')}`); }
+    }
+  }
+  return out;
 }
 
 // Pachetul instalat într-un loc temporar: modelul (procesele, activitățile, rolul lor) și legăturile, cum le vede o organizație.
@@ -360,4 +419,4 @@ function nouaInterfata(locPachete, id, { nume = '', deLa = null } = {}) {
   return { dir, fisiere: [...new Set(scrise)].sort(), formulare: [] };
 }
 
-module.exports = { FELURI, felul, PIESE, nou, verifica, publica, versiuni, scoateVersiunea, inGit, conventii, loculPachetelor, comparaVersiuni };
+module.exports = { FELURI, felul, PIESE, FORMULAR_VERIFICARI, nou, verifica, semnale, publica, versiuni, scoateVersiunea, inGit, conventii, loculPachetelor, comparaVersiuni };

@@ -253,3 +253,57 @@ test('personajul: verifica refuză numele pachetului sau al funcției; instalare
   assert.match(t, /^personaj: "Tess"$/m);
   assert.match(t, /O notă a locului\./, 'corpul locului rămâne');
 });
+
+test('rețeta 3: piesa `verificari`, golurile spuse cinstit („[de aflat: …]”) care se publică, avertismentele care nu opresc', () => {
+  const loc = locPachete();
+  P.nou(loc, 'kaizen', { piese: ['carti-de-referinta'], nume: 'Kaizen' });
+  const dir = path.join(loc, 'pachete/kaizen');
+  completeaza(dir);
+  scrie(dir, { 'rol/biblioteca/metoda.md': carte });
+  assert.deepStrictEqual(P.verifica(dir), []);
+  assert.deepStrictEqual(P.semnale(dir), { avertismente: [], deAflat: [] });
+  // piesa `verificari`: formularul „ce verific aici și când”, al organizației
+  const yaml = path.join(dir, 'pachet.yaml');
+  fs.writeFileSync(yaml, fs.readFileSync(yaml, 'utf8').replace('piese: [carti-de-referinta]', 'piese: [carti-de-referinta, verificari]'));
+  assert.deepStrictEqual(P.verifica(dir), ['rol/verificari.md: lipsește (pachetul are verificări): ce verifică rolul aici și când']);
+  scrie(dir, { 'rol/verificari.md': '# Ce verific aici și când\n' });
+  assert.deepStrictEqual(P.verifica(dir), ['pachet.yaml: `formulare` nu are `verificari.md`: ce verifică rolul e al organizației, umplut la onboarding']);
+  fs.writeFileSync(yaml, fs.readFileSync(yaml, 'utf8').replace(/^formulare: \[(.*)\]$/m, 'formulare: [$1, verificari.md]'));
+  assert.deepStrictEqual(P.verifica(dir), []);
+  assert.deepStrictEqual(P.semnale(dir).avertismente, ['procese/: piesa verificari, dar niciun proces pe timp: formularul „ce verific aici și când” îl citește procesul periodic al rolului']);
+  // procesul periodic care citește formularul: pe timp, cu o frecvență obișnuită; pornește doar când are ce arăta
+  scrie(dir, {
+    'procese/kaizen-verificare/proces.md': '---\nid: kaizen-verificare\ntitlu: "Verificarea"\nmacroproces: flux-de-valoare\nrezultat: "ce e de făcut"\ndeclansator:\n  fel: timp\n  cadenta: lunar\n  fereastra: zi-lucratoare\n  doar_daca: observatii-vechi:14\nactivitati: [verificare]\n---\n',
+    'procese/kaizen-verificare/activitati/verificare.md': '---\nid: verificare\ntitlu: "Verificarea"\nrol: kaizen\nfel_de_lucru: autonom\nunelte_permise: [citire-fisiere]\n---\n\n## Pași\n\n1. Citește [ce verific](../../../../roluri/kaizen/verificari.md)\n',
+  });
+  assert.deepStrictEqual([P.verifica(dir), P.semnale(dir).avertismente], [[], []]);
+  // golul spus cinstit: informație, nu problemă
+  scrie(dir, { 'rol/cunoastere/meserie.md': '# Meseria\n\nPragul de la care se cere comitetul: [de aflat: pragul exact, la ITM].\n' });
+  assert.deepStrictEqual(P.verifica(dir), []);
+  assert.deepStrictEqual(P.semnale(dir).deAflat, ['rol/cunoastere/meserie.md: [de aflat: pragul exact, la ITM]']);
+  // avertismentele: `memorie:` în fișă, semnele în altă formă, un proces de somn
+  const fisa = path.join(dir, 'rol/fisa.md');
+  fs.writeFileSync(fisa, fs.readFileSync(fisa, 'utf8').replace('functie: "x"', 'functie: "x"\nmemorie: mare'));
+  scrie(dir, {
+    'rol/biblioteca/semne.md': '# Semnele locului\n\n## Semnele\n\n- metoda#Capitolul 1 · cum lucrăm\n- Capitolul 1 din metodă: îl folosim des\n- legea#Articolul 1 · instruirea\n\n```\n- exemplu fără formă, în cod\n```\n',
+    'procese/kaizen-somn/proces.md': '---\nid: kaizen-somn\ntitlu: "Somnul"\nmacroproces: flux-de-valoare\nrezultat: "x"\ndeclansator:\n  fel: timp\n  cadenta: zilnic\n  fereastra: noaptea\nactivitati: [somn]\n---\n',
+    'procese/kaizen-somn/activitati/somn.md': '---\nid: somn\ntitlu: "Somnul"\nrol: kaizen\nfel_de_lucru: autonom\nprin: somn\n---\n',
+  });
+  assert.deepStrictEqual(P.verifica(dir), [], 'avertismentele nu sunt probleme');
+  assert.deepStrictEqual(P.semnale(dir).avertismente, [
+    'rol/fisa.md: `memorie:` e alegerea locului (treapta de memorie a agentului, „medie” fără rând): pachetul n-o pune, altfel o impune la prima instalare',
+    'rol/biblioteca/semne.md: rândul 6 nu are forma semnelor („- <carte>#<titlu> · <la ce>” sau „- nu ne privește: <carte>[#<titlu>] · <de ce>”): programul nu-l citește',
+    'rol/biblioteca/semne.md: rândul 7 trimite la cartea „legea”, care nu e în bibliotecă',
+    'procese/kaizen-somn/activitati/somn.md: activitate `prin: somn`: somnul e al locului (îl pune programul în fiecare organizație), nu vine dintr-un pachet',
+  ]);
+  // publicarea trece, cu golurile spuse; comanda le arată
+  const env = { ...process.env, GIT_AUTHOR_NAME: 'Test', GIT_AUTHOR_EMAIL: 't@example.com', GIT_COMMITTER_NAME: 'Test', GIT_COMMITTER_EMAIL: 't@example.com' };
+  const cmd = (...a) => execFileSync('node', [path.join(PROGRAM, 'pachet.js'), ...a, '--loc', loc], { encoding: 'utf8', stdio: 'pipe', env });
+  const v = cmd('verifica', 'kaizen');
+  assert.match(v, /^kaizen: trece\n {2}4 avertismente \(nu opresc publicarea\):\n[\s\S]* {2}un gol spus \(„\[de aflat: …\]”, se publică așa\):\n {4}rol\/cunoastere\/meserie\.md: \[de aflat: pragul exact, la ITM\]\n$/);
+  assert.match(cmd('publica', 'kaizen'), /^Publicat: kaizen-0\.1\.0/);
+  // `[de completat` rămâne problemă
+  scrie(dir, { 'rol/cunoastere/meserie.md': '# Meseria\n\n[de completat: pragul]\n' });
+  assert.deepStrictEqual(P.verifica(dir), ['rol/cunoastere/meserie.md: [de completat: pragul]']);
+  assert.ok(P.PIESE.includes('verificari'));
+});

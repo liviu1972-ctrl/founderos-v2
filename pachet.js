@@ -3,7 +3,7 @@
 // Pachetele, la sursa lor: în locul pachetelor (`…\organizatii\pachete`), unde un pachet de rol stă în `pachete/<id>/`,
 // iar unul de conector în `conectori/<id>/` (§7, §10). Aceleași comenzi pentru amândouă.
 //
-//   nou <id> [--piese texte-oficiale,carti-de-referinta,calendar,evidente] [--nume "…"]
+//   nou <id> [--piese texte-oficiale,carti-de-referinta,calendar,evidente,verificari] [--nume "…"]
 //                    pachetul de rol nou, din scheletul locului (`reteta/schelet/`): ce e comun vine scris, ce e specific
 //                    vine ca loc gol cu întrebarea lui; fiecare piesă spusă „da” la delimitare își aduce părțile
 //   nou <id> --fel conector --forma cont|propriu [--nume "…"]
@@ -12,7 +12,8 @@
 //                    interfața nouă (§13), din `reteta/schelet/interfata/` și pagina cu testele interfeței de la care
 //                    pornește: implicit cea de bază, a programului
 //   verifica [<id>…] [--json]
-//                    ce lipsește sau iese din structură; fără id, toate pachetele locului (după o schimbare a rețetei)
+//                    ce lipsește sau iese din structură; fără id, toate pachetele locului (după o schimbare a rețetei);
+//                    apoi avertismentele și golurile spuse cinstit („[de aflat: …]”), care nu opresc publicarea
 //   publica <id>     verificarea trece, folderul pachetului se comite și versiunea primește tagul `<id>-<versiune>`;
 //                    organizațiile iau pachetul doar dintr-o versiune publicată
 //   lista [--json]   pachetele locului: versiunea din lucru, ultima publicată, rețeta după care sunt făcute
@@ -57,9 +58,16 @@ function main() {
   if (comanda === 'verifica') {
     const ids = rest.length ? rest : pachetele(loc);
     if (!ids.length) throw new Error(`În ${loc} nu e niciun pachet (pachete/<id>/pachet.yaml).`);
-    const rezultate = ids.map((x) => ({ pachet: x, probleme: P.verifica(dirPachet(loc, x)) }));
+    // pe lângă probleme, avertismentele și golurile spuse cinstit („[de aflat: …]”), care nu opresc publicarea
+    const rezultate = ids.map((x) => ({ pachet: x, probleme: P.verifica(dirPachet(loc, x)), ...P.semnale(dirPachet(loc, x)) }));
     if (a.json) console.log(JSON.stringify(rezultate, null, 1));
-    else for (const r of rezultate) console.log(r.probleme.length ? `${r.pachet}: ${r.probleme.length} de adus la zi\n${r.probleme.map((x) => `  ${x}`).join('\n')}` : `${r.pachet}: trece`);
+    else {
+      for (const r of rezultate) {
+        console.log(r.probleme.length ? `${r.pachet}: ${r.probleme.length} de adus la zi\n${r.probleme.map((x) => `  ${x}`).join('\n')}` : `${r.pachet}: trece`);
+        if (r.avertismente.length) console.log(`  ${r.avertismente.length === 1 ? 'un avertisment' : `${r.avertismente.length} avertismente`} (nu opresc publicarea):\n${r.avertismente.map((x) => `    ${x}`).join('\n')}`);
+        if (r.deAflat.length) console.log(`  ${r.deAflat.length === 1 ? 'un gol spus' : `${r.deAflat.length} goluri spuse`} („[de aflat: …]”, se publică așa):\n${r.deAflat.map((x) => `    ${x}`).join('\n')}`);
+      }
+    }
     return rezultate.some((r) => r.probleme.length) ? 1 : 0;
   }
   if (comanda === 'publica') {
