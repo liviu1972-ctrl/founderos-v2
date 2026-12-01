@@ -354,6 +354,6 @@ test('o interfață venită dintr-un pachet: verificarea pachetului cere regula 
   const pb = I.verifica(dir, { instalare: false }).filter((x) => /afișarea/.test(x));
   assert.strictEqual(pb.length, 2, pb.join('\n'));
   assert.ok(pb.every((x) => x.startsWith('pagina/stil.css: afișarea (contractul 1.10)')));
-  fs.writeFileSync(path.join(dir, 'pachet.yaml'), fs.readFileSync(path.join(dir, 'pachet.yaml'), 'utf8').replace('contract: "1.16"', 'contract: "1.9"'));
+  fs.writeFileSync(path.join(dir, 'pachet.yaml'), fs.readFileSync(path.join(dir, 'pachet.yaml'), 'utf8').replace('contract: "1.17"', 'contract: "1.9"'));
   assert.deepStrictEqual(I.verifica(dir, { instalare: false }).filter((x) => /afișarea/.test(x)), [], 'cere 1.9: regula nu i se cere');
 });

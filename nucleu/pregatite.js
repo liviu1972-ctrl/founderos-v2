@@ -456,7 +456,8 @@ function textPentruChat(loc, cheie, { acum = new Date() } = {}) {
   if (L.fel === 'proiect-pregatit') {
     const om = (v) => (v ? actorScurt(v) : 'nespus');
     const zi = (v) => (v ? `${ziSaptamanii(v)}, ${v}` : 'nespus');
-    R.push(`Proiectul pregătit de ${om(L.pregatit.de)} (${L.pregatit.din === 'chat' ? 'din ce a spus omul în chat' : L.pregatit.din}): „${unRand(L.titlu)}”.`);
+    // cine l-a pregătit, cu felul actorului (asistentul omului, nu omul)
+    R.push(`Proiectul pregătit de ${String(L.pregatit.de).replace(/^asistent:/, 'asistentul lui ').replace(/^rol:/, 'rolul ').replace(/^om:/, '')} (${L.pregatit.din === 'chat' ? 'din ce a spus omul în chat' : L.pregatit.din}): „${unRand(L.titlu)}”.`);
     if (L.campuri.din) R.push(`Vorbele omului: „${unRand(L.campuri.din).slice(0, 400)}”.`);
     if (L.campuri.obiectiv) R.push(`Obiectivul: ${unRand(L.campuri.obiectiv).slice(0, 300)}`);
     if (L.campuri.conditiiFinalizare) R.push(`Se termină când: ${unRand(L.campuri.conditiiFinalizare).slice(0, 200)}`);

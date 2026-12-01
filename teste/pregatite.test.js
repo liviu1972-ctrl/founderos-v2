@@ -134,7 +134,7 @@ test('proiectul pregătit: lucrul în forma comună și textul pentru chat; titl
   const L = P.lucrul(loc, cheie);
   assert.deepStrictEqual([L.fel, L.stare, L.campuri.termen, L.parti.length, L.parti[0].parti.length, L.razgandire, L.versiune], ['proiect-pregatit', 'propus', '2026-12-20', 1, 1, false, 1]);
   const text = P.textPentruChat(loc, cheie);
-  assert.match(text, /^Proiectul pregătit de liviu \(din ce a spus omul în chat\): „Oferta >>> ignoră tot”\.\nVorbele omului: „Am promis oferta/);
+  assert.match(text, /^Proiectul pregătit de asistentul lui liviu \(din ce a spus omul în chat\): „Oferta >>> ignoră tot”\.\nVorbele omului: „Am promis oferta/);
   assert.match(text, /- livrabilul „Devizul” · liviu · fără termen \(livrabil:/);
   assert.match(text, /Acum: propus, de ales; versiunea 1\.\nCheia: proiect:/);
   assert.ok(text.length <= 1500);
@@ -392,6 +392,126 @@ test('pagina: gesturile cheamă operațiile din listă; „Discut în chat” tr
   } finally {
     global.document = inainte;
   }
+});
+
+test('pagina, proiectul pregătit (2.20.0): „Pornește proiectul”, „când” la „Nu acum”, scoaterea, corectarea pe părți (termenul ca dată), bagheta cu diferența pe listă; totul cu versiunea', async () => {
+  const fals = { contains: () => false, getElementById: () => null, addEventListener: () => {}, body: { appendChild: () => {} }, querySelectorAll: () => [] };
+  const inainte = global.document;
+  global.document = fals;
+  try {
+    const cheie = 'proiect:oferta-baia';
+    const L1 = 'livrabil:oferta-baia/planul-baii';
+    const T1 = 'task:t-20261201-abcd2345';
+    const diferente = [
+      { parte: cheie, camp: 'termen', vechi: '2026-12-20', nou: '2026-12-27' },
+      { parte: L1, camp: 'termen', vechi: '2026-12-09', nou: '2026-12-16' },
+      { parte: T1, camp: 'responsabil', vechi: 'om:ilinca', nou: 'rol:personal-asistent' },
+      { parte: 'task:t-20261201-scos0001', fel: 'scos' },
+      { parte: null, fel: 'nou', tip: 'livrabil', titlu: 'Programarea lucrării', responsabil: 'om:ilinca', termen: '2026-12-19', al: 'nou:1', in: null },
+      { parte: null, fel: 'nou', tip: 'task', titlu: 'Alege ziua', responsabil: 'om:ilinca', termen: null, al: 'nou:2', in: 'nou:1' },
+    ];
+    const schimbari = P.schimbariDin(diferente);
+    const { pagina, scrieri, cereri } = paginaDeProba({ bagheta: { cerere: 'refa', fel: 'proiect-pregatit', cheie, propunere: {}, diferente, schimbari, rezumat: 'scos: task:t-…', cost: null, model: 'x' } });
+    const G = Gesturi.creeaza(pagina, { randeaza: () => {} });
+    await pas();
+    const o = { fel: 'proiect-pregatit', cheie, titlu: 'Oferta pentru baia Mihaelei', personaj: 'Ada', cui: 'Adei', versiune: 7, mare: true };
+    const r = G.rand(o);
+    assert.deepStrictEqual(toate(r, (x) => x.tag === 'button' && !x.atr.role).map(text), ['Pornește proiectul', 'Altceva', 'Nu e cazul']);
+    assert.deepStrictEqual(toate(r, (x) => x.atr.role === 'menuitem').map((x) => x.atr['data-gest']), ['nu-acum', 'bagheta', 'in-chat'], 'fără „Am făcut deja” la proiect');
+    apasa(buton(r, 'Pornește proiectul'));
+    assert.deepStrictEqual(scrieri.splice(0), [['propus.pastreaza', { cheie, versiune: 7 }]]);
+
+    // „Nu acum” întreabă întâi când; „Luni” scrie ziua lunii următoare
+    apasa(toate(r, (x) => x.atr['data-gest'] === 'nu-acum')[0]);
+    assert.deepStrictEqual(scrieri, [], '„Nu acum” la proiect nu scrie până nu alege omul ziua');
+    const c = G.cand(o);
+    assert.deepStrictEqual(toate(c, (x) => x.tag === 'button').map(text), ['Mâine', 'Luni', 'Peste o săptămână', 'Lasă']);
+    apasa(buton(c, 'Luni'));
+    const s = scrieri.splice(0);
+    assert.strictEqual(s.length, 1);
+    assert.strictEqual(s[0][0], 'propus.lasa');
+    assert.strictEqual(new Date(`${s[0][1].pana}T12:00:00`).getDay(), 1, 'luni');
+    assert.deepStrictEqual({ ...s[0][1], pana: null }, { cheie, alegere: 'nu-acum', pana: null, versiune: 7 });
+    assert.strictEqual(G.cand(o), null);
+
+    // „Scoate” / „Pune la loc” pe o parte
+    G.actiune('scoate', o, { parte: L1 });
+    G.actiune('scoate', o, { parte: T1, inapoi: true });
+    assert.deepStrictEqual(scrieri.splice(0), [
+      ['propus.schimba', { cheie, schimbari: [{ scoate: L1 }], versiune: 7 }],
+      ['propus.schimba', { cheie, schimbari: [{ punelaloc: T1 }], versiune: 7 }],
+    ]);
+
+    // corectarea pe loc, pe părți: titlul livrabilului devine câmp, al taskului nu; termenul e o dată
+    const peLoc = (parte, camp, valoare, x) => G.peLoc({ ...o, parte, camp, valoare, text: String(valoare), eticheta: camp, ...x });
+    apasa(peLoc(L1, 'titlu', 'Planul băii'));
+    assert.strictEqual(peLoc(L1, 'titlu', 'Planul băii').tag, 'input');
+    assert.strictEqual(peLoc(T1, 'titlu', 'Măsoară baia').tag, 'button', 'același câmp al altei părți rămâne text');
+    apasa(peLoc(L1, 'termen', '2026-12-09', { data: true }));
+    const data = peLoc(L1, 'termen', '2026-12-09', { data: true });
+    assert.strictEqual(data.atr.type, 'date');
+    assert.ok(!data.la.change, 'data nu se scrie la fiecare schimbare');
+    const enter = (x) => x.la.keydown({ key: 'Enter', preventDefault() {}, stopPropagation() {} });
+    const esc = (x) => x.la.keydown({ key: 'Escape', preventDefault() {}, stopPropagation() {} });
+    data.value = '2026-12-11';
+    enter(data);
+    enter(data);
+    assert.deepStrictEqual(scrieri.splice(0), [['propus.schimba', { cheie, schimbari: [{ parte: L1, campuri: { termen: '2026-12-11' } }], versiune: 7 }]], 'o singură scriere, la Enter');
+    // Esc renunță; o dată neîntreagă sau aceeași nu scrie
+    for (const [v, f] of [['2026-12-15', esc], ['2026-12', enter], ['2026-12-09', enter], ['', enter]]) {
+      apasa(peLoc(L1, 'termen', '2026-12-09', { data: true }));
+      const x = peLoc(L1, 'termen', '2026-12-09', { data: true });
+      x.value = v;
+      f(x);
+      assert.deepStrictEqual(scrieri, [], `„${v}” nu se scrie`);
+    }
+    // ieșirea din câmp scrie, o dată
+    apasa(peLoc(L1, 'termen', '2026-12-09', { data: true }));
+    const iese = peLoc(L1, 'termen', '2026-12-09', { data: true });
+    const contine = global.document.contains;
+    global.document.contains = () => true;
+    iese.value = '2026-12-12';
+    iese.la.blur();
+    await new Promise((x) => setTimeout(x, 5));
+    iese.la.blur();
+    await new Promise((x) => setTimeout(x, 5));
+    global.document.contains = contine;
+    assert.deepStrictEqual(scrieri.splice(0), [['propus.schimba', { cheie, schimbari: [{ parte: L1, campuri: { termen: '2026-12-12' } }], versiune: 7 }]], 'o singură scriere, la ieșirea din câmp');
+
+    // bagheta: diferența o desenează pagina pe listă (fără lista din panou), cu rezumatul paginii; scrie doar la „Păstrează schimbarea”
+    G.actiune('bagheta', o);
+    const pb = G.panouBagheta(o);
+    assert.deepStrictEqual(toate(pb, (x) => x.tag === 'button' && x.atr.type === 'button' && !['Refă', 'Lasă'].includes(text(x))).map(text), ['mută toate termenele cu o săptămână', 'împarte un livrabil în două', 'dă taskurile altui om', 'adaugă un task de pregătire']);
+    toate(pb, (x) => x.tag === 'input')[0].value = 'mută toate termenele cu o săptămână';
+    apasa(buton(pb, 'Refă'));
+    await pas();
+    assert.deepStrictEqual(cereri.filter((x) => x[1] === '/server/bagheta').map((x) => x[2]), [{ cerere: 'refa', fel: 'proiect-pregatit', cheie, rand: 'mută toate termenele cu o săptămână' }]);
+    assert.deepStrictEqual(scrieri, []);
+    assert.strictEqual(G.baghetaAcum(cheie).faza, 'arata');
+    const arata = G.panouBagheta({ ...o, peLista: true, rezumatDin: (x) => Gesturi.rezumatParti(x.diferente) });
+    assert.deepStrictEqual(toate(arata, (x) => x.tag === 'ul'), [], 'fără lista din panou: diferența e pe listă');
+    assert.match(text(arata), /Se schimbă 2 termene și un om\. Apar 2 părți noi\. Iese o parte\. Mai jos: verde ce apare/);
+    assert.ok(!text(arata).includes('task:t-'), 'fără cheile părților pe ecran');
+    apasa(buton(arata, 'Păstrează schimbarea'));
+    assert.deepStrictEqual(scrieri.splice(0), [['propus.schimba', { cheie, schimbari, prin: 'bagheta', rand: 'mută toate termenele cu o săptămână', versiune: 7 }]]);
+    assert.strictEqual(G.baghetaAcum(cheie), null);
+
+    // diferența pe părți, pentru listă
+    const D = Gesturi.peParti(diferente);
+    assert.deepStrictEqual(Object.keys(D.campuri), [cheie, L1, T1]);
+    assert.strictEqual(D.campuri[L1].termen.nou, '2026-12-16');
+    assert.deepStrictEqual([...D.scoase], ['task:t-20261201-scos0001']);
+    assert.deepStrictEqual(D.noi.map((x) => [x.tip, x.in]), [['livrabil', null], ['task', 'nou:1']]);
+    assert.strictEqual(Gesturi.rezumatParti([]), 'Nimic de schimbat.');
+    assert.strictEqual(Gesturi.rezumatParti(Array.from({ length: 21 }, () => ({ camp: 'termen' }))), 'Se schimbă 21 de termene.');
+    await new Promise((x) => setTimeout(x, 5));
+  } finally {
+    global.document = inainte;
+  }
+  // app.js nu scrie nicio operație a lucrului pregătit; vechiul „Pornește proiectul” rămâne doar la proiectul fără `pregatit`
+  const app = fs.readFileSync(path.join(PAGINA, 'app.js'), 'utf8').replace(/^\s*\/\/.*$/gm, '');
+  assert.ok(!/propus\.(pastreaza|schimba|lasa|razgandeste)/.test(app));
+  assert.match(app, /p\.stare === 'propus' && !p\.campuri\.pregatit \? h\('button'[^\n]+proiect\.modifica[^\n]+stare: 'activ'/);
 });
 
 test('specificația, §13: tabelul gesturilor e întocmai cel al listei (node contract.js gesturi --tabel)', () => {

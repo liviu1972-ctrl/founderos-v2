@@ -86,6 +86,37 @@
     razgandire: 'Propunerea e iar de ales.',
   };
 
+  // 2.20.0: diferența baghetei pe părțile unui lucru (proiectul pregătit), ca pagina s-o deseneze pe listă: câmpurile
+  // schimbate, pe cheia părții; cheile părților scoase; părțile noi (cu `tip`, `titlu`, `responsabil`, `termen`, `al`, `in`).
+  function peParti(diferente) {
+    const D = { campuri: {}, scoase: new Set(), noi: [] };
+    (diferente || []).forEach((d) => {
+      if (d.fel === 'scos') D.scoase.add(d.parte);
+      else if (d.fel === 'nou') D.noi.push(d);
+      else { D.campuri[d.parte] = D.campuri[d.parte] || {}; D.campuri[d.parte][d.camp] = d; }
+    });
+    return D;
+  }
+  // „1 termen”, „9 termene”, „20 de termene”
+  const cate = (n, unu, multe) => (n === 1 ? unu : `${n}${n % 100 >= 20 || (n >= 20 && n % 100 === 0) ? ' de' : ''} ${multe}`);
+  // Rezumatul baghetei pe părți, pentru om (fără cheile părților): ce se schimbă, ce apare, ce iese.
+  function rezumatParti(diferente) {
+    const d = diferente || [];
+    const n = (f) => d.filter(f).length;
+    const sch = [];
+    const t = n((x) => x.camp === 'termen'); if (t) sch.push(cate(t, 'un termen', 'termene'));
+    const o = n((x) => x.camp === 'responsabil'); if (o) sch.push(cate(o, 'un om', 'oameni'));
+    const ti = n((x) => x.camp === 'titlu'); if (ti) sch.push(cate(ti, 'un titlu', 'titluri'));
+    const alt = n((x) => x.camp && !['termen', 'responsabil', 'titlu'].includes(x.camp)); if (alt) sch.push(cate(alt, 'un câmp al proiectului', 'câmpuri ale proiectului'));
+    const noi = n((x) => x.fel === 'nou');
+    const scoase = n((x) => x.fel === 'scos');
+    const f = [];
+    if (sch.length) f.push(`Se schimbă ${sch.length > 1 ? `${sch.slice(0, -1).join(', ')} și ${sch[sch.length - 1]}` : sch[0]}.`);
+    if (noi) f.push(noi === 1 ? 'Apare o parte nouă.' : `Apar ${cate(noi, '', 'părți noi')}.`);
+    if (scoase) f.push(scoase === 1 ? 'Iese o parte.' : `Ies ${cate(scoase, '', 'părți')}.`);
+    return f.length ? f.join(' ') : 'Nimic de schimbat.';
+  }
+
   let unic = null;
   function creeaza(P, optiuni) {
     if (unic && unic.P === P) return unic.api;
@@ -311,12 +342,17 @@
     // Corectarea pe loc: textul arată ca text, cu o linie punctată; la clic devine câmp. Enter sau ieșirea din câmp
     // scrie (`propus.schimba`), Esc renunță. o = lucrul, plus { camp, valoare, text, schimbat, optiuni, eticheta, tip,
     // clasa }. `optiuni` ([{ valoare, text }]): o listă de ales (ziua), în locul unui câmp de scris.
+    // 2.20.0 (proiectul pregătit): `parte` deosebește câmpurile cu același nume ale părților aceluiași lucru (titlul
+    // proiectului, al unui livrabil, al unui task); `data`: un câmp de dată (termenul); `text` poate fi și un nod (omul,
+    // cu avatarul), iar atunci `spus` e textul pentru cititorul de ecran.
     function peLoc(o) {
-      if (!def(o.fel, 'corecteaza')) return h('span', { clasa: o.clasa || '', text: o.text });
-      const aici = st.edit && st.edit.cheie === o.cheie && st.edit.camp === o.camp;
+      if (!def(o.fel, 'corecteaza')) return h('span', { clasa: o.clasa || '' }, o.text);
+      const parte = o.parte || null;
+      const aici = st.edit && st.edit.cheie === o.cheie && st.edit.camp === o.camp && (st.edit.parte || null) === parte;
+      const spus = typeof o.text === 'string' ? o.text : o.spus || '';
       if (!aici) {
-        return h('button', { type: 'button', clasa: `pe-loc${o.clasa ? ` ${o.clasa}` : ''}${o.schimbat ? ' schimbat' : ''}`, 'data-tip': o.tip || 'Clic: îl schimbi aici', 'aria-label': `${o.eticheta}: ${o.text}. Un clic, ca să schimbi`,
-          laclick: () => { st.edit = { cheie: o.cheie, camp: o.camp }; redeseneaza(); } }, o.text);
+        return h('button', { type: 'button', clasa: `pe-loc${o.clasa ? ` ${o.clasa}` : ''}${o.schimbat ? ' schimbat' : ''}`, 'data-tip': o.tip || 'Clic: îl schimbi aici', 'aria-label': `${o.eticheta}: ${spus.replace(/\.$/, '')}. Un clic, ca să schimbi`,
+          laclick: () => { st.edit = { cheie: o.cheie, camp: o.camp, parte }; redeseneaza(); } }, o.text);
       }
       let gata = false;
       const salveaza = (el) => {
@@ -324,13 +360,16 @@
         gata = true;
         st.edit = null;
         const v = o.optiuni ? el.value : el.value.replace(/\s+/g, ' ').trim();
-        if (!v || v === String(o.valoare == null ? '' : o.valoare)) { redeseneaza(); return; }
+        // o dată se scrie doar întreagă (AAAA-LL-ZZ), o singură dată, la Enter sau la ieșirea din câmp
+        if (!v || v === String(o.valoare == null ? '' : o.valoare) || (o.data && !/^\d{4}-\d{2}-\d{2}$/.test(v))) { redeseneaza(); return; }
         actiune('corecteaza', o, { [o.camp]: o.camp === 'durataMin' ? Number(v) : v });
       };
       const renunta = () => { gata = true; st.edit = null; redeseneaza(); };
       const camp = o.optiuni
         ? h('select', { clasa: 'pe-loc-input', 'aria-label': o.eticheta, lachange: (ev) => salveaza(ev.target) }, o.optiuni.map((x) => h('option', { value: x.valoare, text: x.text, selected: x.valoare === o.valoare })))
-        : h('input', { clasa: 'pe-loc-input', type: 'text', value: o.valoare == null ? '' : String(o.valoare), maxlength: '200', 'aria-label': o.eticheta, autocomplete: 'off' });
+        : o.data
+          ? h('input', { clasa: 'pe-loc-input', type: 'date', value: o.valoare == null ? '' : String(o.valoare), 'aria-label': o.eticheta })
+          : h('input', { clasa: 'pe-loc-input', type: 'text', value: o.valoare == null ? '' : String(o.valoare), maxlength: String(o.max || 200), 'aria-label': o.eticheta, autocomplete: 'off' });
       camp.addEventListener('keydown', (ev) => {
         if (ev.key === 'Enter') { ev.preventDefault(); salveaza(camp); }
         if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); renunta(); }
@@ -399,15 +438,19 @@
         return h('li', {}, cheie, ' ', h('del', { text: arata(x.camp, x.vechi) }), ' → ', h('ins', { text: arata(x.camp, x.nou) }));
       });
       const are = (r.schimbari || []).length > 0;
+      // 2.20.0: `peLista` (proiectul): diferența o desenează pagina pe listă, aici doar rezumatul; `rezumatDin(r)`, un
+      // rezumat făcut de pagină în locul celui din răspuns
+      const rezumat = o.rezumatDin ? o.rezumatDin(r) : o.cuRezumat && r.rezumat ? r.rezumat : '';
+      const jos = o.peLista && are ? ' Mai jos: verde ce apare, tăiat ce dispare, marcat ce se schimbă.' : '';
       return h('div', { clasa: 'bagheta-pregatit' },
         h('b', { clasa: 'bagheta-cap', text: `${o.personaj} a refăcut propunerea` }),
-        h('p', { clasa: 'cerut', text: `Ai cerut: „${b.text}”.${o.cuRezumat && r.rezumat ? ` ${r.rezumat}` : ''}` }),
-        h('ul', { clasa: 'dif' }, randuri.length ? randuri : h('li', { text: 'Nicio schimbare.' })),
+        h('p', { clasa: 'cerut', text: `Ai cerut: „${b.text}”.${rezumat ? ` ${rezumat}` : ''}${jos}` }),
+        o.peLista && are ? null : h('ul', { clasa: 'dif' }, randuri.length ? randuri : h('li', { text: 'Nicio schimbare.' })),
         h('div', { clasa: 'bagheta-jos' },
           are ? h('button', { clasa: 'buton linie mic', type: 'button', laclick: () => {
             st.bagheta[o.cheie] = null;
             const corp = Object.assign({ cheie: o.cheie, schimbari: r.schimbari, prin: 'bagheta', rand: b.text }, o.versiune != null ? { versiune: o.versiune } : {});
-            scrie(d.apoi, corp, { mesaj: 'Propunerea e schimbată. O păstrezi sau o lași, ca pe oricare.', dupa: (x) => { if (o.dupa) o.dupa('bagheta', x); } });
+            scrie(d.apoi, corp, { mesaj: (o.mesaje && o.mesaje.bagheta) || 'Propunerea e schimbată. O păstrezi sau o lași, ca pe oricare.', dupa: (x) => { if (o.dupa) o.dupa('bagheta', x); } });
           } }, ic('check'), h('span', { text: 'Păstrează schimbarea' })) : null,
           h('button', { clasa: 'buton text mic', type: 'button', text: are ? 'Renunță' : 'Închide', laclick: () => { st.bagheta[o.cheie] = null; redeseneaza(); } })));
     }
@@ -474,6 +517,8 @@
       subiect: { citeste: subiectCiteste, pune: subiectPune, scoate: () => subiectScoate(false), al: () => st.subiect },
       // ce a ales omul cât e deschisă pagina: rândul rămâne pe loc, în starea lui
       alesAcum: (cheie) => st.alesAcum.has(cheie),
+      // 2.20.0: bagheta pe un lucru (faza și, la „arata”, răspunsul serverului), ca pagina să deseneze diferența pe listă
+      baghetaAcum: (cheie) => st.bagheta[cheie] || null,
       areLista: (fel) => !!(st.lista && st.lista[fel]),
       intern: null,
     };
@@ -482,5 +527,5 @@
     return api;
   }
 
-  return { creeaza, ETICHETE, ACTIUNI, MENIU, EXEMPLE, CAND };
+  return { creeaza, ETICHETE, ACTIUNI, MENIU, EXEMPLE, CAND, peParti, rezumatParti };
 }));

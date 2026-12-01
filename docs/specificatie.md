@@ -516,6 +516,7 @@ divizie:                          # opțional
 responsabil: om:liviu
 stare: activ                      # propus | activ | incheiat | oprit
 inceput: 2026-11-12
+termen: 2026-12-20                # opțional (1.17): termenul promis
 conditii_finalizare: "CRM-ul e folosit de vânzări două săptămâni la rând"
 etape: [analiza, implementare]    # opțional, în ordine
 inchis_la: null
@@ -525,6 +526,19 @@ creat_de: om:liviu                # și creat_la, modificat_de, modificat_la, sc
 ```
 
 Corpul: `## Obiectiv`. Lângă el poate sta `standard.md`: ce e propriu proiectului (de exemplu fișa de stil). Un proiect se închide (`incheiat` sau `oprit`) doar cu o decizie scrisă, a unui om.
+
+**Proiectul pregătit** (1.17; §13, „Lucrul pregătit”; raportul 105, §4.2). Un proiect pe care agentul îl pregătește din ce a spus omul (`proiect.js pregateste`) se naște `propus`, cu părțile lui propuse, și are în plus, toate opționale (un program mai vechi le păstrează neatinse):
+
+```yaml
+pregatit: { de: asistent:sorina, la: "2026-12-01T09:14:00Z", din: chat, sesiune: "<id>" }   # cine l-a pregătit și din ce
+revine: null                      # AAAA-LL-ZZ, după „Nu acum”; până atunci nu e în „Activitatea mea”
+lasat: null                       # { alegere: nu-e-cazul, motiv, la, de }, cât e oprit prin „Nu e cazul”
+pornit: null                      # { la, de, inceput, livrabile: { <id>: <versiune> }, taskuri: { <id>: <versiune> } }, la „Pornește proiectul”
+alegeri:                          # istoricul gesturilor omului pe proiect, cel mult 100, cele mai vechi ies
+  - { la: "…", de: om:sorina, gest: corecteaza, tinta: "task:t-20261201-aaaa1111", camp: responsabil, vechi: om:ana, nou: om:matei }
+```
+
+Corpul are și `## Din ce`: vorbele omului, întocmai, ca citat, cel mult 1.500 de caractere. Starea părților: un livrabil și un task dintr-un proiect propus cu `pregatit` se nasc `propus` (o stare în afara celor deschise, deci în afara oricărei liste de lucru); scoase din propunere, `anulat` / `anulata` cu „Scos din propunere.”; puse la loc, iar `propus`. Pornesc odată cu proiectul (`propus.pastreaza`): proiectul `activ`, părțile propuse `de_facut`, cele scoase rămân închise. „Mă răzgândesc” după pornire merge cât fiecare parte are versiunea de la pornire și nu s-a născut alta; altfel gestul dispare. „Nu acum” pune `revine`; „Nu e cazul” oprește proiectul cu `decizie: "Nu e cazul[: <motiv>]."` și `lasat`. Un proiect propus făcut din formular (fără `pregatit`) rămâne ca înainte: părțile lui se nasc `de_facut`, iar „Pornește proiectul” e `proiect.modifica`.
 
 **Proiectul și strategia** (18 nov.; §2, principiul 10; F9, neconstruit). `strategie` rămâne opțional în fișier, ca proiectele vechi și locul personal să nu se strice. La crearea unui proiect, aplicația și sesiunea întreabă strategia, cu trei răspunsuri: una existentă, una nouă făcută pe loc (ajunge un titlu; restul elementelor se completează mai târziu) sau „deocamdată fără”. Un proiect fără strategie nu oprește nimic: stă în grupa calculată „Fără strategie” și la „De lămurit” (§13). Nicio strategie falsă nu se scrie în locul lipsei.
 
@@ -538,7 +552,7 @@ titlu: "Lista câmpurilor din CRM"
 etapa: analiza                    # opțional
 responsabil: om:madalina          # om:<id> | rol:<id> | lucru:<sistem>/<utilizator> (un om care nu e membru; taskurile lui se trimit, §7)
 termen: 2026-11-20
-stare: de_facut                   # de_facut | in_lucru | de_acceptat | acceptat | anulat
+stare: de_facut                   # de_facut | in_lucru | de_acceptat | acceptat | anulat; propus (1.17), doar într-un proiect pregătit
 criterii_acceptare: "aprobată de Liviu"
 creat_de: om:liviu                # și creat_la, modificat_de, modificat_la, scrise de program
 ```
@@ -552,6 +566,7 @@ Taskul păstrează contractul sarcinii din v1 (`punte/contract/punte.d.ts` și e
 - `contract: task-v1`, unul singur (variantele `sarcina-v1`, `v2` și `v3` din v1 le convertește migrarea); `tip: task`; id `t-AAAALLZZ-xxxxxxxx`, cu aceleași litere și cifre și la taskul unui caz (unde coada vine din cheia creării) și la unul liber. Anul folderului e cel din id, iar fișierul nu se mută niciodată.
 - Legăturile: `caz`, `activitate`, `proiect`, `livrabil`, toate opționale. `activitate` cere `caz`; `livrabil` cere `proiect`; `caz` și `proiect` nu pot fi puse amândouă. Un task fără nicio legătură e un task obișnuit: nu există un proiect implicit.
 - Restul cheilor rămân, și `blocataDe`, `ordine`, `recurenta`. La un pas din checklist, `executant` spune cine face pasul.
+- **Starea `propus`** (1.17): doar a taskului unui proiect pregătit, încă propus (mai sus, la proiect); pornește odată cu proiectul. Nu e o stare deschisă, deci taskul nu apare în „Activitatea mea”, la omul lui sau la ceas; `task.modifica` îl corectează, dar nu-i schimbă starea. Nicio cheie nouă la task.
 - **Taskul personal** (18 nov.; nivelul 1, §22). E același task, în locul personal, de obicei fără nicio legătură, cu ziua la care apare în „Activitatea mea” (`ziLucru`) și durata (`durataMin`, de la 15 minute la câteva ore); amândouă sunt chei ale contractului de azi, iar câmpurile de pe ecran sunt F9. Îl trece omul sau i-l dictează asistentului. Legarea de un proiect e opțională; dacă omul nu are proiecte, alegerea lipsește. **Un task personal legat de proiectul unei organizații se scrie în acea organizație** (F9), ca proiectul să-și vadă taskul: rămâne al organizației, cu omul ca responsabil. Asistentul poate crea taskul și îl poate lega de un proiect care există; nu creează proiecte (regulă de mandat, în fișa asistentului, nu oprire tehnică).
 - **Taskul născut dintr-un caz** are cheia de creare `creare: caz:<caz>/<activitate>`, iar id-ul lui se derivă din ea. Aceeași activitate a aceluiași caz, reluată, găsește taskul existent și îl continuă, nu creează altul.
 - **Felul de lucru nu e un câmp al taskului.** Se vede din responsabil: la un task autonom responsabilul e rolul (`rol:<id>`), nu un om, iar excepțiile ajung la titular; la unul manual sau asistat e omul (`om:<id>`), iar din task nu se vede care din cele două a fost (§8).
@@ -1040,7 +1055,7 @@ Doi oameni care scriu în aceeași zi notele zilei ale unui rol nu se calcă: Gi
 
 Donatori din v1: `hooks/lib/git.js` (blocări, păstrarea variantelor), `hooks/lib/unire-sync.js`, `tools/variante.js`, `hooks/lib/unire-sarcini.js` (unirea, luată cu regulile și testele ei, în `nucleu/unire-taskuri.js`). Se păstrează comportamentul și testele lui, după regula din §15; căile vechi (`domains/`) din ele se adaptează la structura din §6.
 
-**Alegerile pe lucrul pregătit** (1 dec.; §13, „Lucrul pregătit”). Ce a ales omul la ce i-a pregătit un agent (ce a păstrat, ce a corectat, ce a amânat, ce a lăsat și de ce, ce a cerut baghetei) stă pe lucrul însuși: la taskul propus de o rulare, ca evenimente în istoricul taskului rulării; la proiectul pregătit, în antetul lui (tranșa 2). Le citește programul, nu modelul: rularea următoare a procesului le primește în textul ei, ca date (cel mult 1.200 de caractere, ultimele 14 zile), iar sertarele rolului, pentru ce pregătește el (tranșa 2). Somnul nu le citește.
+**Alegerile pe lucrul pregătit** (1 dec.; §13, „Lucrul pregătit”). Ce a ales omul la ce i-a pregătit un agent (ce a păstrat, ce a corectat, ce a amânat, ce a lăsat și de ce, ce a cerut baghetei) stă pe lucrul însuși: la taskul propus de o rulare, ca evenimente în istoricul taskului rulării; la proiectul pregătit, în antetul lui (`alegeri`, §7). Le citește programul, nu modelul: rularea următoare a procesului le primește în textul ei, ca date (cel mult 1.200 de caractere, ultimele 14 zile), iar sertarele rolului au „Ce a ales omul la ce ai pregătit” (alegerile de pe proiectele pregătite de acest rol și de pe propunerile proceselor lui, ultimele 60 de zile, cel mult 800 de caractere), ca agentul care pregătește următorul proiect să știe ce a schimbat omul. Somnul nu le citește.
 
 **Scrisul în română.** Programul are un ghid de scriere, un catalog de ticuri AI și o procedură de umanizare (`limba/ro/`), plus o verificare mecanică, fără model (`limba.js <fișier>`): diacritice, ghilimele, spații, ticuri, forme greșite frecvente. Sesiunea află de ele la pornire și le folosește la textele care pleacă la oameni din afară. Verificarea doar semnalează; nu oprește nimic și nu e hook.
 
@@ -1337,7 +1352,7 @@ Lista e una, în program (`nucleu/pregatite.js`); contractul, pagina și acest t
 
 - **Tranșa 1, taskul propus** (contractul 1.16, aplicația 2.19.0). Propunerea rămâne rândul din pagina cazului rulării; alegerile sunt evenimente pe taskul rulării (§9). Titlul și ziua se corectează pe loc (`propus.schimba`); „Păstrează” face taskul din valorile de acum (`propus.pastreaza`); „Nu acum” îl aduce iar a doua zi, cu aceeași cheie, chiar dacă rularea nouă nu-l propune; după „Nu e cazul”, un rând „de ce”, dacă omul vrea; „Mă răzgândesc” întoarce o alegere, iar un task păstrat se șterge doar cât nimeni nu l-a atins. Bagheta reface propunerea dintr-un rând, cu modelul pe abonamentul omului, arată diferența și nu scrie nimic până la „Păstrează schimbarea”. Pagina cere lista o dată (`GET /contract/gesturi`) și face din ea meniul; componenta e una, `pagina/gesturi.js`.
 - **Subiectul pentru chat.** „Discut în chat” scrie `<loc>/.git/founderos-subiect.json` (al calculatorului, nu pleacă în Git): unul singur, cu felul, cheia, titlul și textul compus de program, valabil două ore. Primul mesaj al omului într-o sesiune a locului îl ia, o dată, prin frâna ceasului (§18); mesajul ceasului, rulările ceasului și sesiunile pornite din pagină nu-l iau. ✕ îl scoate.
-- **Tranșa 2, proiectul pregătit din chat** (contractul 1.17): agentul pregătește proiectul întreg, propus, iar omul îl pornește, îl schimbă sau îl lasă pe pagina proiectului, cu aceleași gesturi. Se construiește după tranșa 1 (raportul 105, §9).
+- **Tranșa 2, proiectul pregătit din chat** (contractul 1.17, aplicația 2.20.0). Omul spune în chat ce a promis; agentul pregătește proiectul întreg cu `proiect.js pregateste` (livrabile, taskuri, vorbele omului), propus, și îi spune unde îl găsește; `proiect.js creeaza` fără stare face tot un proiect propus. Cât e propus, nimic din el nu intră în lucrul cuiva (§7). Pe pagina proiectului: „pregătit de <personaj> din ce ai spus în chat”, cu vorbele omului; câmpurile proiectului, livrabilele și taskurile se corectează pe loc (titlul, omul, termenul) și se scot sau se pun la loc (`propus.schimba`); „Schimbă cu bagheta” reface tot proiectul dintr-un rând și arată diferența pe listă (verde ce apare, tăiat ce dispare, marcat ce se schimbă), scrisă doar la „Păstrează schimbarea”; jos, „Pornește proiectul · Altceva ▾ (Nu acum, Bagheta, Discut în chat) · Nu e cazul”, cu „când” la „Nu acum” (mâine, luni, peste o săptămână) și „de ce” după „Nu e cazul”; după alegere, starea și „Mă răzgândesc”, iar după pornire gestul stă cât nimic n-a fost lucrat. Toate scrierile au versiunea proiectului. Livrabilul și taskul propus își spun pe pagina lor unde se răspunde. Alegerile stau în antetul proiectului (`alegeri`); sertarele rolului care a pregătit le dau agentului la următorul proiect (§9).
 
 ### Zona de lucru: aplicația sistemului de lucru de bază
 
@@ -1677,6 +1692,13 @@ Lucrul pregătit, tranșa 1: taskurile propuse (1 dec.; §13, „Lucrul pregăti
 - *S128. Discut în chat.* Un singur subiect; primul mesaj din chat îl primește o dată, cu rândul „Vorbim despre …”; al doilea, nu; două sesiuni deodată: doar una; ceasul și o sesiune din pagină nu-l iau; după două ore nu mai e. `teste/subiect.test.js`; pagina trimite doar felul și cheia, `teste/pregatite.test.js`.
 - *S129. Mă răzgândesc.* O alegere lăsată revine; un task păstrat și neatins se șterge și propunerea revine; unul lucrat rămâne, cu mesajul spus. `teste/propuse.test.js`.
 
+Lucrul pregătit, tranșa 2: proiectul pregătit din chat (1 dec.; §7, „Proiectul pregătit”; §13):
+
+- *S130. Proiectul pregătit din chat.* Omul spune în chat ce a promis; agentul face proiectul cu livrabile și taskuri, toate propuse, cu vorbele omului și cu cine l-a pregătit; niciun task nu apare în „Activitatea mea”, la omul lui sau la ceas până la pornire. `teste/proiecte.test.js`.
+- *S131. Pornește și Mă răzgândesc.* Ce s-a scos nu intră în lucru; după pornire, „Mă răzgândesc” merge cât nimic n-a fost lucrat; după o bifă, gestul dispare. `teste/proiecte.test.js`; pagina, `teste/pregatite.test.js`.
+- *S132. Proiectul: Nu acum, Nu e cazul, bagheta.* „Nu acum” îl ascunde până la ziua aleasă; „Nu e cazul” îl oprește cu motivul și „Mă răzgândesc” îl readuce; bagheta mută termenele și se vede ca diferență pe listă, scrisă doar la „Păstrează schimbarea”. `teste/proiecte.test.js`, `teste/sesiune-interfata.test.js`, `teste/pregatite.test.js` (pagina, cu apelul înlocuit).
+- *S133. Agentul învață din alegeri.* La al doilea proiect pregătit, sertarele rolului au ce a schimbat omul la primul. `teste/memorie.test.js`.
+
 ## 18. Bugetele și regulile de lucru
 
 - `reguli.md` și `AGENTS.md` ale unui loc: cel mult o pagină fiecare.
@@ -1809,7 +1831,7 @@ Hotărârile din 24 nov. despre memoria organizației (răspunsurile lui Liviu l
 94. **Nota discuției scrisă de somn și verificarea săptămânală a memoriei** (§9).
 95. **Locul personal rămâne construit ca o organizație, cu nume pe măsura unui om** (hotărârea lui Liviu, 24 nov.): numele canonice rămân în date și în contract, iar pe pagină se afișează altele, în locul lor („Rutinele mele”, „Proiectele mele”, „Ariile vieții”, „propunere de schimbare”); „Ale tale” se reface, nu se scoate; observațiile se aleg pe pagina asistentului, fără ședință; problemele programului merg în atelier (§6, §7, §13). Înlocuiește regula capitolelor care apăreau cât omul avea ceva în ele.
 96. **Observațiile despre founderOS ajung la dezvoltare** (hotărârea lui Liviu, 30 nov.: „aprob, construiește”), doar pentru el, fără clienți: într-un loc al lui, „notează pentru founderOS: …” face o observație obișnuită cu `despre: founderos`; sesiunea de dezvoltare din `C:\dev\founderos-v2` le citește la început cu `jurnal.js founderos --instalare C:\founderos` și le spune lui Liviu; le închide omul, din loc, când vede schimbarea pe viu. Dezvoltarea nu scrie nimic în locuri; fără hook, fără proces cu declanșator automat, fără trimitere. Lângă 95: problema văzută de agent merge mai departe în Jurnalul atelierului, tot cu `despre: founderos`, ca dezvoltarea să le citească pe amândouă. În aplicație, o asemenea observație nu are ieșirea „Schimbă așa” și se numește „Despre programul founderOS” (§7, §13, §17 S123).
-97. **Lucrul pregătit, același pe toate straturile** (hotărârea lui Liviu, 1 dec.: „toate propunerile le confirm”; machetele, 1 dec.). Ce pregătește un agent stă propus, cu cine și din ce; omul răspunde cu aceleași gesturi peste tot (Păstrează / Pornește proiectul, corectarea pe loc, scoaterea unei părți, Nu acum, Nu e cazul cu de ce, Am făcut deja, bagheta, Discut în chat, Mă răzgândesc), în trei acțiuni pe rând. Programul ține minte ce s-a propus, ce s-a păstrat, ce s-a schimbat și de ce, pe lucrul însuși. Fără chat în aplicație. Tranșele: taskurile propuse; proiectul pregătit din chat; celelalte locuri din raportul 102 (§3, §9, §11, §13, §17 S124–S129).
+97. **Lucrul pregătit, același pe toate straturile** (hotărârea lui Liviu, 1 dec.: „toate propunerile le confirm”; machetele, 1 dec.). Ce pregătește un agent stă propus, cu cine și din ce; omul răspunde cu aceleași gesturi peste tot (Păstrează / Pornește proiectul, corectarea pe loc, scoaterea unei părți, Nu acum, Nu e cazul cu de ce, Am făcut deja, bagheta, Discut în chat, Mă răzgândesc), în trei acțiuni pe rând. Programul ține minte ce s-a propus, ce s-a păstrat, ce s-a schimbat și de ce, pe lucrul însuși. Fără chat în aplicație. Tranșele: taskurile propuse; proiectul pregătit din chat; celelalte locuri din raportul 102 (§3, §7, §9, §11, §13, §17 S124–S133).
 
 Lăsat de Liviu „de văzut la probă”: somnul organizației pe calculatorul administratorului agenților, cu discuțiile celorlalți venite prin sincronizare. La probă a mers (raportul 92; §8); rămâne de urmărit pe viu la un client.
 

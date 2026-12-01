@@ -326,6 +326,55 @@ select.pe-loc-input { width: auto; display: inline-block; height: auto; font-siz
 .tine-minte .jurnal-ales li:first-child { border-top: 0; }
 .tine-minte .cand-ales { color: var(--sters); font-variant-numeric: tabular-nums; margin-right: var(--s-2); }
 .nota-pe-loc { font-size: var(--t-mic); color: var(--sters); margin: var(--s-2) 0 0; }
+/* ---------- 2.20.0: proiectul pregătit de agent (raportul 105, §5; macheta lucru/machete/gesturi/proiect-pregatit.html) ----------
+   Cine l-a pregătit și din ce (vorbele omului), câmpurile corectabile pe loc, livrabilele cu taskurile lor („Scoate” /
+   „Pune la loc”), diferența baghetei pe listă (verde ce apare, tăiat ce dispare, marcat ce se schimbă), bannerul după
+   alegere. Gesturile sunt ale componentei (`gesturi.js`, blocul 2.19.0). */
+.stare.pregatit { background: var(--agent-fond); color: var(--agent); }
+.proiect-pregatit h1 .pe-loc { display: inline; }
+.citat-pregatit { font-size: var(--t-mare); line-height: 1.5; font-weight: 500; margin: var(--s-4) 0; padding: var(--s-4) var(--s-5); background: var(--foaie); border: 1px solid var(--linie); border-left: .25rem solid var(--agent); border-radius: var(--r-mare); box-shadow: var(--umbra); overflow-wrap: anywhere; }
+.citat-pregatit .din { display: block; font-size: var(--t-mic); font-weight: 600; color: var(--sters); margin-bottom: var(--s-1); }
+.citat-pregatit q { quotes: "„" "”"; }
+.cine-om { display: inline-flex; align-items: center; gap: calc(.375rem * var(--k-rand)); vertical-align: middle; }
+.cine-om .avatar { width: 1.75rem; height: 1.75rem; font-size: .71875rem; cursor: inherit; }
+.livrabil-pregatit { background: var(--foaie); border: 1px solid var(--linie); border-radius: var(--r-mare); box-shadow: var(--umbra); margin: 0 0 var(--s-4); overflow: hidden; }
+.livrabil-pregatit .livrabil-cap { display: flex; gap: var(--s-3); align-items: flex-start; padding: var(--s-4) var(--s-5) var(--s-3); }
+.livrabil-pregatit .livrabil-cap > div { flex: 1; min-width: 0; }
+.livrabil-pregatit .livrabil-cap .t { font-size: var(--t-mare); font-weight: 650; letter-spacing: -.01em; }
+.livrabil-pregatit .meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-3); font-size: var(--t-sub); color: var(--sters); margin-top: var(--s-1); }
+.taskuri-pregatite { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--linie); }
+.taskuri-pregatite li { display: flex; gap: var(--s-3); align-items: center; padding: calc(.625rem * var(--k-rand)) var(--s-5); border-top: 1px solid var(--linie); }
+.taskuri-pregatite li:first-child { border-top: 0; }
+.taskuri-pregatite li > div { flex: 1; min-width: 0; }
+.taskuri-pregatite .t { font-weight: 600; }
+.taskuri-pregatite .meta { font-size: var(--t-mic); margin-top: 0; }
+.taskuri-pregatite .bulina { width: 1.125rem; height: 1.125rem; }
+.ic-buton { all: unset; box-sizing: border-box; display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: .625rem; color: var(--sters); cursor: pointer; flex: none; transition: background var(--durata), color var(--durata); }
+.ic-buton:hover { background: var(--rau-fond); color: var(--rau); }
+.ic-buton:focus-visible { box-shadow: var(--inel); }
+.ic-buton .iconita { width: 1.125rem; height: 1.125rem; }
+.scos-de-tine { opacity: .62; }
+.scos-de-tine .t { text-decoration: line-through; }
+.scos-de-tine .ic-buton:hover { background: var(--bun-fond); color: var(--bun); }
+.proiect-pregatit .m-nou { background: var(--bun-fond); box-shadow: inset .25rem 0 0 var(--bun); }
+.proiect-pregatit .m-scos { background: var(--rau-fond); box-shadow: inset .25rem 0 0 var(--rau); }
+.proiect-pregatit .m-scos .t { text-decoration: line-through; color: var(--rau); }
+.proiect-pregatit .m-schimbat { box-shadow: inset .25rem 0 0 var(--atentie-semn); }
+.eticheta-dif { font-size: var(--t-meta); font-weight: 650; border-radius: 99rem; padding: 0 calc(.5rem * var(--k-rand)); white-space: nowrap; }
+.eticheta-dif.nou { color: var(--bun); background: var(--foaie); }
+.eticheta-dif.scos { color: var(--rau); background: var(--foaie); }
+.eticheta-dif.schimbat { color: var(--atentie); background: var(--atentie-fond); }
+.proiect-pregatit del { color: var(--rau); text-decoration-thickness: 1px; }
+.proiect-pregatit ins { text-decoration: none; background: var(--atentie-fond); color: var(--atentie); padding: 0 .25rem; border-radius: .25rem; font-weight: 600; }
+.banner-pregatit { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-3); align-items: center; margin: var(--s-4) 0; padding: var(--s-3) var(--s-4); border-radius: var(--r); border: 1px solid var(--accent-linie); background: var(--accent-fond); animation: apare var(--durata) var(--curba); }
+.banner-pregatit > div { flex: 1 1 16rem; min-width: 0; }
+.banner-pregatit b { display: block; }
+.banner-pregatit .sub { margin: 0; }
+.banner-pregatit.lasat { border-color: var(--linie-tare); background: var(--zona); }
+.banner-pregatit.amanat { border-color: var(--atentie-linie); background: var(--atentie-fond); }
+:where(:root[data-ingust~="640"]) .livrabil-pregatit .livrabil-cap { padding: var(--s-3) var(--s-4) var(--s-2); }
+:where(:root[data-ingust~="640"]) .taskuri-pregatite li { padding: var(--s-2) var(--s-4); }
+:where(:root[data-ingust~="640"]) .citat-pregatit { font-size: var(--t-baza); padding: var(--s-3) var(--s-4); }
 .ora { font-variant-numeric: tabular-nums; font-weight: 650; min-width: 6.125rem; color: var(--text); font-size: var(--t-sub); padding-top: calc(.0625rem * var(--k-rand)); }
 .org-rand { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-4); }
 .org-rand > div { flex: 1 1 15rem; min-width: 0; }

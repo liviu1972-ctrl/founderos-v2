@@ -880,7 +880,7 @@
     h('div', { clasa: 'actiuni' }, h('button', { clasa: 'buton', type: 'submit' }, cuIc('plus', 'Creează proiectul'))));
     if (obs) mai.hidden = false;
     const cuAgent = deschizator('Scrie-l cu agentul', agentul({ element: obs ? obs.cheie : stare.inst.elemente[0].cheie, rol: null, numeRol: 'Sesiunea', titlu: 'Într-o sesiune',
-      placeholder: 'de exemplu: fă-mi un proiect din observația cu logourile, cu două livrabile', textInPlus: 'Omul vrea un proiect nou în Sistemul de Creștere. Propune-i numele, obiectivul, etapele și livrabilele; creează-l cu proiect.js abia după ce le acceptă.' }), 'buton linie', 'sparkles');
+      placeholder: 'de exemplu: fă-mi un proiect din observația cu logourile, cu două livrabile', textInPlus: 'Omul vrea un proiect nou în Sistemul de Creștere. Pregătește-l întreg cu proiect.js pregateste (cu livrabilele, taskurile și vorbele omului); omul îl pornește pe pagină.' }), 'buton linie', 'sparkles');
     return [
       inapoi('#/crestere', cap('crestere')),
       h('h1', { text: 'Proiect nou' }),
@@ -910,8 +910,11 @@
     const idx = stare.idx;
     const p = idx.element(`proiect:${id}`);
     if (!p) return [inapoi('#/crestere', cap('crestere')), h('h1', { text: 'Proiectul nu e aici' })];
+    // 2.20.0: proiectul pregătit de agent, încă propus sau lăsat cu „Nu e cazul”, are pagina lui (macheta)
+    if (p.campuri.pregatit && (p.stare === 'propus' || (p.stare === 'oprit' && p.campuri.lasat))) return proiectPregatit(p);
     const s = p.parinte && /^strategie:/.test(p.parinte) ? idx.element(p.parinte) : null;
     const deschis = ['propus', 'activ'].includes(p.stare);
+    const pornit = p.campuri.pregatit && p.stare === 'activ' ? bannerPornit(p) : null;
     const dinObs = idx.toate('observatie').find((o) => o.campuri.urmare === 'proiect' && o.campuri.legatura === p.id);
     const etape = idx.copii(p.cheie, 'etapa');
     const etapeHtml = etape.map((e, i) => {
@@ -965,6 +968,7 @@
       felul('proiect', true),
       h('h1', { text: p.titlu }),
       h('div', { clasa: 'cazuri' }, stareEl(p), avatar(p.responsabil), h('span', { text: `${L.numeResponsabil(idx, p.responsabil)}${p.campuri.inceput ? ` · din ${L.zi(p.campuri.inceput)}` : ''}` })),
+      pornit ? pornit.banner : null,
       h('dl', { clasa: 'io' },
         h('dt', { text: 'Obiectivul' }), h('dd', { text: p.campuri.obiectiv || '—' }),
         h('dt', { text: 'Se termină când' }), h('dd', { text: p.campuri.conditiiFinalizare || '—' }),
@@ -977,11 +981,192 @@
       taskuriDirecte.length ? [h('h2', { text: 'Taskurile proiectului' }), h('ul', { clasa: 'randuri' }, taskuriDirecte.map(randTask))] : null,
       h('div', { clasa: 'actiuni' },
         deschis ? etapaNoua.buton : null,
-        p.stare === 'propus' ? h('button', { clasa: 'buton', type: 'button', laclick: () => scrie('proiect.modifica', { id: p.id, versiune: p.versiune, stare: 'activ' }, { citit: p, mesaj: 'Proiectul e activ de azi.' }) }, cuIc('play', 'Pornește proiectul')) : null,
+        // un proiect propus făcut din formular (fără `pregatit`) pornește ca până acum; cel pregătit, prin gest (pagina lui)
+        p.stare === 'propus' && !p.campuri.pregatit ? h('button', { clasa: 'buton', type: 'button', laclick: () => scrie('proiect.modifica', { id: p.id, versiune: p.versiune, stare: 'activ' }, { citit: p, mesaj: 'Proiectul e activ de azi.' }) }, cuIc('play', 'Pornește proiectul')) : null,
         deschis ? h('a', { clasa: 'buton linie', href: `#/inchide/${p.id}` }, cuIc('flag', 'Închide proiectul')) : null,
         deschis ? schimba.buton : null),
       etapaNoua.zona, schimba.zona,
+      pornit ? pornit.tine : null,
     ];
+  }
+
+  // ---------- 2.20.0: proiectul pregătit de agent (raportul 105, §5; macheta lucru/machete/gesturi/proiect-pregatit.html) ----------
+  // Sus, cine l-a pregătit și din ce (vorbele omului); câmpurile, livrabilele și taskurile, corectabile pe loc, cu
+  // „Scoate” / „Pune la loc”; bagheta, cu diferența arătată pe listă; jos, „Pornește proiectul · Altceva ▾ · Nu e
+  // cazul”; după alegere, starea și „Mă răzgândesc”. Gesturile sunt ale componentei comune (`gesturi.js`): aici nu se
+  // scrie nicio operație. Ce a scris agentul (titluri, vorbele omului) se pune doar ca text.
+  const gesturile = () => (window.Gesturi ? window.Gesturi.creeaza(P, { randeaza: () => randeaza() }) : null);
+  const faraParanteza = (n) => String(n || '').replace(/\s*\(.*\)$/, '').replace(/^agentul /, '');
+  // Numele scurt al unui actor: prenumele unui om, numele agentului unui rol („Ada”, fără „(asistent personal, …)”).
+  const numeScurt = (ref) => (!ref ? 'nimeni' : /^om:/.test(ref) ? prenume(L.numeActor(stare.idx, ref)) : faraParanteza(L.numeResponsabil(stare.idx, ref)));
+  function personajul(ref) {
+    const ap = stare.inst.om.agentPersonal;
+    if (ref === `asistent:${stare.inst.om.id}` && ap && ap.personaj) return ap.personaj;
+    return numeScurt(ref) || 'agentul';
+  }
+  const alCuiPersonaj = (n) => (PO && PO.alCui ? PO.alCui(n) : `lui ${n}`);
+  const doiC = (n) => String(n).padStart(2, '0');
+  const oraDin = (s) => { const d = new Date(s); return Number.isNaN(d.getTime()) ? '' : `${doiC(d.getHours())}:${doiC(d.getMinutes())}`; };
+  const ZILE_SAPT = ['duminică', 'luni', 'marți', 'miercuri', 'joi', 'vineri', 'sâmbătă'];
+  // „mâine dimineață”, „luni, 7 dec.”: ziua în care revine un proiect lăsat cu „Nu acum”
+  function ziuaRevenirii(z) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(z || ''));
+    if (!m) return 'curând';
+    const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    if (L.ziRelativa(z) === 'azi') return 'azi';
+    const maine = new Date(); maine.setHours(0, 0, 0, 0); maine.setDate(maine.getDate() + 1);
+    return d.getTime() === maine.getTime() ? 'mâine dimineață' : `${ZILE_SAPT[d.getDay()]}, ${L.zi(z)}`;
+  }
+  // „1 livrabil”, „7 taskuri”, „20 de taskuri”
+  const cate = (n, unu, multe) => (n === 1 ? unu : `${n}${n % 100 >= 20 || (n >= 20 && n % 100 === 0) ? ' de' : ''} ${multe}`);
+  const textCamp = (camp, v) => (camp === 'termen' ? (v ? L.zi(v) : 'fără termen') : camp === 'responsabil' ? numeScurt(v) : v == null || v === '' ? '—' : String(v));
+  const cineEl = (ref) => h('span', { clasa: 'cine-om' }, ref ? avatar(ref) : null, h('span', { text: numeScurt(ref) }));
+  const ETICHETA_CAMP = { titlu: 'Titlul', obiectiv: 'Obiectivul', conditiiFinalizare: 'Se termină când', responsabil: 'Cine răspunde', termen: 'Termenul' };
+  const NUME_CAMP_PE_LOC = { titlu: 'numele', obiectiv: 'obiectivul', conditiiFinalizare: '„se termină când”', responsabil: 'cine răspunde', termen: 'termenul' };
+
+  // Un câmp al proiectului sau al unei părți: în timpul baghetei, valoarea veche tăiată și cea nouă marcată; cât
+  // proiectul e propus, corectabil pe loc (`propus.schimba`, prin componentă); altfel, text.
+  function campPregatit(ctx, parte, camp, valoare, { clasa = '', simplu = false } = {}) {
+    const arata = (v) => (camp === 'responsabil' ? cineEl(v) : h('span', { text: textCamp(camp, v) }));
+    const d = ctx.D && ctx.D.campuri[parte] && ctx.D.campuri[parte][camp];
+    if (d) return h('span', { clasa }, h('del', {}, arata(d.vechi)), ' ', h('ins', {}, arata(d.nou)));
+    if (!ctx.editabil || simplu) return h('span', { clasa }, arata(valoare));
+    const oameniDeAles = camp === 'responsabil' ? (parte === ctx.o.cheie ? oameni().filter((x) => /^om:/.test(x.valoare)) : oameni()) : null;
+    if (oameniDeAles && valoare && !oameniDeAles.some((x) => x.valoare === valoare)) oameniDeAles.unshift({ valoare, text: numeScurt(valoare) });
+    return ctx.G.peLoc(Object.assign({}, ctx.o, {
+      parte, camp, valoare, clasa, eticheta: ETICHETA_CAMP[camp],
+      text: camp === 'responsabil' ? cineEl(valoare) : textCamp(camp, valoare), spus: textCamp(camp, valoare),
+      optiuni: oameniDeAles ? oameniDeAles.map((x) => ({ valoare: x.valoare, text: faraParanteza(x.text) })) : null,
+      data: camp === 'termen', max: ['obiectiv', 'conditiiFinalizare'].includes(camp) ? 1000 : 200,
+      tip: `Clic: schimbi ${NUME_CAMP_PE_LOC[camp]} aici`,
+    }));
+  }
+  const etichetaDif = (fel) => (fel ? h('span', { clasa: `eticheta-dif ${fel}`, text: fel === 'nou' ? 'nou' : fel === 'scos' ? 'scos' : 'schimbat' }) : null);
+  // „Scoate” / „Pune la loc” pe o parte (livrabil, cu taskurile lui, sau task)
+  function butonScoate(ctx, el, felParte) {
+    const scos = ['anulat', 'anulata'].includes(el.stare);
+    const pe = felParte === 'livrabil' ? 'livrabilul' : 'taskul';
+    const tip = scos ? `Pune ${pe} la loc` : felParte === 'livrabil' ? 'Scoate livrabilul, cu taskurile lui, din proiect' : 'Scoate taskul din proiect';
+    return h('button', { clasa: 'ic-buton', type: 'button', 'data-tip': tip, 'aria-label': `${tip}: „${el.titlu}”`, laclick: () => ctx.G.actiune('scoate',
+      Object.assign({}, ctx.o, { mesaje: { scoate: scos ? `„${el.titlu}” e iar în propunere.` : `„${el.titlu}” e scos. Îl pui la loc cu butonul de lângă el.` } }), { parte: el.cheie, inapoi: scos }) },
+    ic(scos ? 'history' : felParte === 'livrabil' ? 'minus' : 'x'));
+  }
+  // Un task al propunerii (sau unul nou, din baghetă: `nou` = diferența lui)
+  function randTaskPregatit(ctx, t, { livrabilScos = false, nou = null } = {}) {
+    if (nou) {
+      return h('li', { clasa: 'm-nou' }, h('span', { clasa: 'bulina' }), h('div', {}, h('span', { clasa: 't', text: nou.titlu }), ' ', etichetaDif('nou'),
+        h('div', { clasa: 'meta' }, cineEl(nou.responsabil), h('span', { text: `până pe ${textCamp('termen', nou.termen)}` }))));
+    }
+    const scos = t.stare === 'anulata' || livrabilScos;
+    const fel = ctx.D ? (ctx.D.scoase.has(t.cheie) ? 'scos' : ctx.D.campuri[t.cheie] ? 'schimbat' : '') : '';
+    const clasa = scos ? 'scos-de-tine' : fel ? `m-${fel}` : '';
+    const intreg = scos || fel === 'scos';
+    const c = (camp, v, o) => campPregatit(ctx, t.cheie, camp, v, Object.assign({ simplu: intreg }, o));
+    return h('li', { clasa }, h('span', { clasa: 'bulina' }),
+      h('div', {}, c('titlu', t.titlu, { clasa: 't' }), ' ', etichetaDif(fel),
+        h('div', { clasa: 'meta' }, c('responsabil', t.responsabil), h('span', {}, 'până pe ', c('termen', t.campuri.termen)))),
+      ctx.editabil && !ctx.D && !livrabilScos ? butonScoate(ctx, t, 'task') : null);
+  }
+  function cardLivrabil(ctx, l) {
+    const scos = l.stare === 'anulat';
+    const fel = ctx.D ? (ctx.D.scoase.has(l.cheie) ? 'scos' : ctx.D.campuri[l.cheie] ? 'schimbat' : '') : '';
+    const clasa = scos ? 'scos-de-tine' : fel ? `m-${fel}` : '';
+    const intreg = scos || fel === 'scos';
+    const c = (camp, v, o) => campPregatit(ctx, l.cheie, camp, v, Object.assign({ simplu: intreg }, o));
+    const taskuri = stare.idx.copii(l.cheie, 'task').filter((t) => ['propus', 'anulata'].includes(t.stare));
+    const noi = ctx.D ? ctx.D.noi.filter((d) => d.tip === 'task' && d.in === l.cheie) : [];
+    return h('section', { clasa: `livrabil-pregatit ${clasa}` },
+      h('div', { clasa: 'livrabil-cap' }, h('div', {}, felul('livrabil'), etichetaDif(fel), h('br'), c('titlu', l.titlu, { clasa: 't' }),
+        h('div', { clasa: 'meta' }, c('responsabil', l.responsabil), h('span', {}, 'până pe ', c('termen', l.campuri.termen)), scos && !ctx.D ? h('span', { text: 'scos de tine' }) : null)),
+      ctx.editabil && !ctx.D ? butonScoate(ctx, l, 'livrabil') : null),
+      taskuri.length || noi.length ? h('ul', { clasa: 'taskuri-pregatite' }, taskuri.map((t) => randTaskPregatit(ctx, t, { livrabilScos: scos || fel === 'scos' })), noi.map((d) => randTaskPregatit(ctx, null, { nou: d }))) : null);
+  }
+  // Un livrabil nou, din baghetă, cu taskurile lui noi
+  function cardLivrabilNou(ctx, d) {
+    const taskuri = ctx.D.noi.filter((x) => x.tip === 'task' && x.in === d.al);
+    return h('section', { clasa: 'livrabil-pregatit m-nou' },
+      h('div', { clasa: 'livrabil-cap' }, h('div', {}, felul('livrabil'), etichetaDif('nou'), h('br'), h('span', { clasa: 't', text: d.titlu }),
+        h('div', { clasa: 'meta' }, cineEl(d.responsabil), h('span', { text: `până pe ${textCamp('termen', d.termen)}` })))),
+      taskuri.length ? h('ul', { clasa: 'taskuri-pregatite' }, taskuri.map((x) => randTaskPregatit(ctx, null, { nou: x }))) : null);
+  }
+
+  function proiectPregatit(p) {
+    const idx = stare.idx;
+    const G = gesturile();
+    const c = p.campuri;
+    const s = p.parinte && /^strategie:/.test(p.parinte) ? idx.element(p.parinte) : null;
+    const personaj = personajul(c.pregatit.de);
+    const lasat = p.stare === 'oprit' && c.lasat;
+    const amanat = p.stare === 'propus' && !!c.revine;
+    const cuGesturi = !!(G && G.areLista('proiect-pregatit'));
+    const o = {
+      fel: 'proiect-pregatit', cheie: p.cheie, titlu: p.titlu, personaj, cui: alCuiPersonaj(personaj), versiune: p.versiune, mare: true, despre: 'acest proiect propus',
+      arata: (camp, v) => textCamp(camp, v),
+      mesaje: { pastreaza: 'Proiectul e activ de azi.', razgandire: 'Proiectul e iar propus.', 'nu-e-cazul': 'Notat: nu e cazul. Nu s-a creat nimic.', bagheta: 'Propunerea e schimbată. Încă nu e pornită.' },
+    };
+    const bag = cuGesturi ? G.baghetaAcum(p.cheie) : null;
+    const D = bag && bag.faza === 'arata' && bag.r ? window.Gesturi.peParti(bag.r.diferente) : null;
+    const ctx = { G, o, D, editabil: cuGesturi && p.stare === 'propus' && !amanat };
+    const etape = idx.copii(p.cheie, 'etapa');
+    const livrabile = idx.copii(p.cheie, 'livrabil').concat(...etape.map((e) => idx.copii(e.cheie, 'livrabil'))).filter((l) => ['propus', 'anulat'].includes(l.stare));
+    const directe = idx.copii(p.cheie, 'task').filter((t) => ['propus', 'anulata'].includes(t.stare));
+    const nrL = livrabile.filter((l) => l.stare !== 'anulat').length;
+    const nrT = livrabile.filter((l) => l.stare !== 'anulat').reduce((n, l) => n + idx.copii(l.cheie, 'task').filter((t) => t.stare === 'propus').length, 0) + directe.filter((t) => t.stare === 'propus').length;
+    const deCand = c.pregatit.la ? `, ${L.ziRelativa(c.pregatit.la)} la ${oraDin(c.pregatit.la)}` : '';
+    const dupa = cuGesturi ? G.dupaAlegere(Object.assign({}, o, { razgandire: c.razgandire })) : null;
+    const banner = amanat
+      ? h('div', { clasa: 'banner-pregatit amanat' }, h('div', {}, h('b', { text: 'Nu acum.' }), h('span', { clasa: 'sub', text: `Rămâne propus, cu ce ai schimbat până aici. ${personaj} ți-l aduce iar ${ziuaRevenirii(c.revine)}`.replace(/\.?$/, '.') })), dupa)
+      : lasat
+        ? h('div', { clasa: 'banner-pregatit lasat' }, h('div', {}, h('b', { text: 'Lăsat: nu e cazul.' }), h('span', { clasa: 'sub', text: `${c.lasat.motiv ? `De ce: „${c.lasat.motiv}”.` : 'Fără motiv spus.'} Nu s-a creat nimic.` }),
+          cuGesturi ? G.deCe(o) : null), dupa)
+        : null;
+    const candEl = ctx.editabil && !D ? G.cand(o) : null;
+    const noiLivrabile = D ? D.noi.filter((d) => d.tip === 'livrabil') : [];
+    const noiDirecte = D ? D.noi.filter((d) => d.tip === 'task' && !d.in) : [];
+    return h('div', { clasa: 'proiect-pregatit' },
+      inapoi('#/crestere', cap('crestere')),
+      conflictul(),
+      s ? h('p', { clasa: 'mic', style: 'margin:calc(.875rem * var(--k-rand)) 0 0', text: `${personal() ? 'Aria vieții' : 'Strategia'} „${s.titlu}”` }) : null,
+      felul('proiect', true),
+      h('h1', {}, campPregatit(ctx, p.cheie, 'titlu', p.titlu)),
+      h('div', { clasa: 'cazuri' }, h('span', { clasa: 'stare pregatit', text: lasat ? 'lăsat' : 'propus' }),
+        h('span', { text: `pregătit de ${personaj}${c.pregatit.din === 'chat' ? ' din ce ai spus în chat' : ''}${deCand}` })),
+      banner,
+      c.din ? h('div', { clasa: 'citat-pregatit' }, h('span', { clasa: 'din', text: `Ai spus, în chatul cu ${personaj}` }), h('q', { text: c.din })) : null,
+      h('dl', { clasa: 'io' },
+        h('dt', { text: 'Obiectivul' }), h('dd', {}, campPregatit(ctx, p.cheie, 'obiectiv', c.obiectiv || null)),
+        h('dt', { text: 'Se termină când' }), h('dd', {}, campPregatit(ctx, p.cheie, 'conditiiFinalizare', c.conditiiFinalizare || null)),
+        h('dt', { text: 'Răspunde' }), h('dd', {}, campPregatit(ctx, p.cheie, 'responsabil', p.responsabil)),
+        h('dt', { text: 'Termenul promis' }), h('dd', {}, campPregatit(ctx, p.cheie, 'termen', c.termen || null))),
+      ctx.editabil && !bag ? h('div', { clasa: 'actiuni', style: 'margin-top:0' }, h('button', { clasa: 'buton linie ag', type: 'button', laclick: () => G.actiune('bagheta', o) }, cuIc('wand-sparkles', 'Schimbă cu bagheta'))) : null,
+      cuGesturi && p.stare === 'propus' ? G.panouBagheta(Object.assign({}, o, { intrebare: `Ce să schimbe ${personaj} în tot proiectul? Un rând.`, peLista: true, rezumatDin: (r) => window.Gesturi.rezumatParti(r.diferente) })) : null,
+      h('h2', { text: `${cate(nrL, 'un livrabil', 'livrabile')}, ${cate(nrT, 'un task', 'taskuri')}${ctx.editabil && !D ? ' · clic pe un nume, pe o zi sau pe un om ca să-l schimbi' : ''}` }),
+      livrabile.map((l) => cardLivrabil(ctx, l)),
+      noiLivrabile.map((d) => cardLivrabilNou(ctx, d)),
+      directe.length || noiDirecte.length ? h('section', { clasa: 'livrabil-pregatit' },
+        h('div', { clasa: 'livrabil-cap' }, h('div', {}, h('span', { clasa: 't', text: 'Taskurile proiectului' }), h('div', { clasa: 'meta', text: 'fără livrabil' }))),
+        h('ul', { clasa: 'taskuri-pregatite' }, directe.map((t) => randTaskPregatit(ctx, t)), noiDirecte.map((d) => randTaskPregatit(ctx, null, { nou: d })))) : null,
+      ctx.editabil && !D && !candEl ? h('div', { clasa: 'actiuni' }, G.rand(o)) : null,
+      candEl,
+      !cuGesturi ? h('p', { clasa: 'mic', text: 'Gesturile se încarcă…' }) : null,
+      cuGesturi ? G.tineMinte({ personaj, alegeri: c.alegeri || [], titlu: `Ce ține minte ${personaj} din ce ai ales aici`,
+        gol: `Încă nimic. Se ține ce s-a propus, ce ai păstrat, ce ai schimbat și de ce. Data viitoare, ${personaj} pregătește proiectul mai aproape de felul tău.` }) : null);
+  }
+  // Proiectul pregătit, pornit: bannerul „activ” (cu „Mă răzgândesc” cât nimic n-a fost lucrat) și „Ce ține minte”.
+  function bannerPornit(p) {
+    const G = gesturile();
+    const c = p.campuri;
+    if (!G || !G.areLista('proiect-pregatit')) return null;
+    const personaj = personajul(c.pregatit.de);
+    const o = { fel: 'proiect-pregatit', cheie: p.cheie, titlu: p.titlu, personaj, cui: alCuiPersonaj(personaj), versiune: p.versiune, razgandire: c.razgandire,
+      mesaje: { razgandire: 'Proiectul e iar propus.' } };
+    const deAzi = !c.inceput || c.inceput === azi();
+    const banner = c.razgandire || G.alesAcum(p.cheie)
+      ? h('div', { clasa: 'banner-pregatit' }, h('div', {}, h('b', { text: `Proiectul e activ ${deAzi ? 'de azi' : `din ${L.zi(c.inceput)}`}.` }),
+        h('span', { clasa: 'sub', text: 'Livrabilele și taskurile au trecut în lucru; fiecare om își vede taskurile la el. Ce ai scos nu s-a creat.' })), G.dupaAlegere(o))
+      : null;
+    const tine = (c.alegeri || []).length ? G.tineMinte({ personaj, alegeri: c.alegeri, titlu: `Ce ține minte ${personaj} din ce ai ales aici` }) : null;
+    return { banner, tine };
   }
 
   function randTask(t) {
@@ -1034,12 +1219,15 @@
     camp('Starea', alege('stare', ['de_facut', 'in_lucru', 'de_acceptat', 'anulat'].map((k) => ({ valoare: k, text: L.STARI.livrabil[k] })), l.stare)),
     h('button', { clasa: 'buton', type: 'submit', text: 'Salvează' }));
     const schimba = deschizator('Schimbă livrabilul', fSchimba, 'buton text', 'pencil');
+    // 2.20.0: un livrabil propus pornește odată cu proiectul pregătit: aici doar se vede, fără butoanele de lucru
+    const propus = l.stare === 'propus';
     return [
       inapoi(`#/proiect/${pid}`, p ? p.titlu : 'Proiectul'),
       conflictul(),
       felul('livrabil', true),
       h('h1', { text: l.titlu }),
       h('div', { clasa: 'cazuri' }, stareEl(l), avatar(l.responsabil), h('span', { text: `${L.numeResponsabil(idx, l.responsabil)}${l.campuri.termen ? ` · până pe ${L.zi(l.campuri.termen)}` : ''}` })),
+      propus ? randPropusInProiect(p, pid) : null,
       h('h2', { text: 'Criteriile de acceptare' }),
       h('p', { text: l.campuri.criteriiAcceptare || 'Nespuse.' }),
       l.campuri.pasi.length ? h('details', { clasa: 'lacerere' }, h('summary', { text: 'Pașii livrabilului' }), h('div', {}, h('ol', { clasa: 'pasi-model' }, l.campuri.pasi.map((x) => h('li', { text: x }))))) : null,
@@ -1049,8 +1237,12 @@
       ['de_facut', 'in_lucru', 'de_acceptat'].includes(l.stare) ? [taskNou.buton, taskNou.zona] : null,
       l.stare === 'de_acceptat' ? h('div', { clasa: 'actiuni' }, h('button', { clasa: 'buton mare', type: 'button', laclick: () => scrie('livrabil.modifica', { id: l.id, versiune: l.versiune, stare: 'acceptat' }, { citit: l, mesaj: () => { const pr = p ? L.progresProiect(stare.idx, stare.idx.element(p.cheie)) : null; return `Livrabilul e acceptat.${pr ? ` Proiectul are ${pr.acceptate} din ${pr.total} livrabile acceptate.` : ''}`; } }) }, cuIc('check', 'Acceptă')), refa.buton) : null,
       ['de_facut', 'in_lucru'].includes(l.stare) ? h('div', { clasa: 'actiuni' }, h('button', { clasa: 'buton', type: 'button', laclick: () => scrie('livrabil.modifica', { id: l.id, versiune: l.versiune, stare: 'de_acceptat' }, { citit: l, mesaj: 'Livrabilul așteaptă acceptarea responsabilului de proiect.' }) }, cuIc('check', 'E gata: de acceptat'))) : null,
-      refa.zona, schimba.buton, schimba.zona,
+      refa.zona, propus ? null : [schimba.buton, schimba.zona],
     ];
+  }
+  // „Propus, în proiectul „…”: răspunzi pe pagina proiectului.” (livrabilul și taskul unui proiect pregătit, încă propus)
+  function randPropusInProiect(p, pid) {
+    return h('p', { clasa: 'linie-linistita' }, ic('info'), h('span', {}, 'Propus, în proiectul ', h('a', { href: `#/proiect/${pid}`, text: `„${p ? p.titlu : pid}”` }), ': răspunzi pe pagina proiectului.'));
   }
 
   // ---------- Taskul (din livrabile, din observații, liber; și al proceselor despre founderOS) ----------
@@ -1133,8 +1325,10 @@
       c.descriere && !fos ? h('p', { style: 'white-space:pre-wrap', text: c.descriere }) : null,
       c.criteriu ? h('p', { clasa: 'mic', text: `Gata când: ${c.criteriu}` }) : null,
       pasi ? [h('h2', { text: 'Checklistul' }), pasi] : null,
-      deschisT ? [h('div', { clasa: 'actiuni' }, ag.buton, gata.buton, obs.buton), ag.zona, gata.zona, obs.zona] : h('p', { clasa: 'mic', text: `${L.stare(t).replace(/^./, (x) => x.toUpperCase())}${c.explicatie ? `: ${c.explicatie}` : '.'}` }),
-      mod.buton, mod.zona,
+      // 2.20.0: un task propus pornește odată cu proiectul pregătit: aici doar se vede, fără butoanele de lucru
+      t.stare === 'propus' ? randPropusInProiect(c.proiect ? idx.element(`proiect:${c.proiect}`) : null, c.proiect)
+        : deschisT ? [h('div', { clasa: 'actiuni' }, ag.buton, gata.buton, obs.buton), ag.zona, gata.zona, obs.zona] : h('p', { clasa: 'mic', text: `${L.stare(t).replace(/^./, (x) => x.toUpperCase())}${c.explicatie ? `: ${c.explicatie}` : '.'}` }),
+      t.stare === 'propus' ? null : [mod.buton, mod.zona],
       h('h2', { text: 'Comentariile' }),
       c.comentarii.length ? h('ul', { clasa: 'randuri' }, c.comentarii.map((x) => h('li', {}, h('div', { clasa: 'rand' }, avatar(x.de), h('div', {}, h('span', { text: x.text }), h('span', { clasa: 'sub', text: `${L.numeActor(idx, x.de)} · ${L.zi(x.la)}` })))))) : h('p', { clasa: 'mic', text: 'Niciun comentariu.' }),
       fCom,
