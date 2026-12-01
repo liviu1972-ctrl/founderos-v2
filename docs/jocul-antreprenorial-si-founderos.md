@@ -177,16 +177,16 @@ Nu e un concept străin de metodologie. E intrarea și rezultatul activității,
 
 Nimic din ea nu trebuie definit dinainte. Lumea crește din procese: fiecare proces scris aduce lucrurile lui.
 
-## 6. Yobi sau doi agenți
+## 6. Agentul Yobi sau doi agenți
 
-**Recomandarea: un singur agent, Yobi, cu rostul lărgit de la „agentul metodei” la „agentul modelului”.** Modelul înseamnă procesele și lumea lor. Motivele:
+**Recomandarea: un singur agent, agentul Yobi, cu rostul lărgit de la „agentul metodei” la „agentul modelului”.** Modelul înseamnă procesele și lumea lor. Motivele:
 
 1. **Lumea și procesele sunt aceeași hartă.** Un lucru e definit de activitățile care îl fac și îl predau. Doi agenți ar scrie în aceleași procese și s-ar contrazice la fiecare săgeată.
-2. **Metodologia îi dă deja lui Yobi rolul acesta**: participă la orice creare sau schimbare a modelului, ca el să rămână coerent. Lumea e parte din model.
-3. **E ce face Mădălina** când lucrează cu o firmă: face vizibil fluxul, numește lucrurile, caută predările neclare. Yobi e metoda ei pusă într-un agent.
+2. **Metodologia îi dă deja agentului Yobi rolul acesta**: participă la orice creare sau schimbare a modelului, ca el să rămână coerent. Lumea e parte din model.
+3. **E ce face Mădălina** când lucrează cu o firmă: face vizibil fluxul, numește lucrurile, caută predările neclare. Agentul Yobi e metoda ei pusă într-un agent.
 4. **Un agent în plus e un cost pentru client**: încă un onboarding, încă un nume, încă o întrebare „pe cine întreb?”.
 
-Ce face Yobi, concret:
+Ce face agentul Yobi, concret:
 
 - **Forma.** Fiecare element e scris după metodă, inclusiv numele cu verb și obiect și pașii doar unde e operator.
 - **Lumea.** Strânge lucrurile din procese pe măsură ce apar și întreabă când un nume nou seamănă cu unul existent („«oferta acceptată» e oferta din Ofertare?”). Cere criteriile de predare la săgețile dintre roluri.
@@ -201,9 +201,9 @@ Ce face Yobi, concret:
 
 **Când ar avea sens un agent separat:** la nivelul 6, legarea lumii de un CRM sau ERP e muncă tehnică de integrare. Acolo poate veni un rol prefabricat de integrare, din pachet. Nu e agentul metodei și nu e nevoie de el la nivelul 2.
 
-**Ce nu face Yobi:** oamenii (competența, onboardingul de trei luni, salarizarea) și finanțele (costurile). Acestea sunt meserii, deci roluri de specialist la nivelul 3, în pachete: „Oameni” și „Financiar”. Yobi le dă forma; specialistul știe conținutul.
+**Ce nu face agentul Yobi:** oamenii (competența, onboardingul de trei luni, salarizarea) și finanțele (costurile). Acestea sunt meserii, deci roluri de specialist la nivelul 3, în pachete: „Oameni” și „Financiar”. Agentul Yobi le dă forma; specialistul știe conținutul.
 
-## 7. Ce răspunde cartea din golurile lui Yobi
+## 7. Ce răspunde cartea din golurile agentului Yobi
 
 Din cele 15 locuri `[de completat]` din [metoda-yobi.md](metoda-yobi.md), cartea răspunde, întreg sau în parte, la nouă:
 
@@ -215,7 +215,7 @@ Din cele 15 locuri `[de completat]` din [metoda-yobi.md](metoda-yobi.md), cartea
 | Punctele slabe căutate mereu | lista de la §6 |
 | Regulile benzilor | o bandă pe rol, iar clientul pe banda lui |
 | Cu ce proces se începe | cu fluxul de valoare întreg: cum aduc clienți, cum vând, cum execut; întâi traseul principal |
-| Ce întreabă Yobi în prima zi | cele trei întrebări de mai sus și promisiunea de valoare |
+| Ce întreabă agentul Yobi în prima zi | cele trei întrebări de mai sus și promisiunea de valoare |
 | Ședința Jurnalului | periodică, cu oamenii implicați, de la proces spre cauză; omul vede ce s-a întâmplat cu observația lui (fără ritm sau ordine fixe) |
 | Ce le spui oamenilor (jurnalul zilnic) | nu sunt evaluați după ce scriu: problemele sunt informații despre sistem, nu greșeli |
 
@@ -229,17 +229,27 @@ Rămân fără răspuns:
 
 Planul din [niveluri/nivelul-2-plan.md](niveluri/nivelul-2-plan.md) rămâne, cu trei schimbări, dacă le acceptă Liviu și Mădălina:
 
-1. **Onboardingul lui Yobi pornește din fluxul de valoare**, ca în carte: promisiunea de valoare, cele trei întrebări, harta macroproceselor cu „Ești aici”. Abia apoi vine primul proces.
+1. **Onboardingul agentului Yobi pornește din fluxul de valoare**, ca în carte: promisiunea de valoare, cele trei întrebări, harta macroproceselor cu „Ești aici”. Abia apoi vine primul proces.
 2. **Lumea crește odată cu primul proces**: intrarea și rezultatul fiecărei activități primesc numele unui lucru, iar săgețile dintre roluri primesc criteriul predării.
-3. **Yobi 0.1 se face din carte și din metodologie.** Mădălina completează doar ce a rămas de la §7.
+3. **Agentul Yobi 0.1 se face din carte și din metodologie.** Mădălina completează doar ce a rămas de la §7.
 
 Mai multe organizații comune pentru Liviu și Mădălina nu schimbă nimic din asta. Fiecare are lumea ei; cuvintele comune ale celor două firme nu se amestecă.
 
-## 9. De hotărât de Liviu și Mădălina
+## 9. Hotărârile lui Liviu (1 dec.)
 
-1. Diferențele de nume de la §4, în metodologia 1.4.
-2. Dacă lumea organizației intră în metodologie, cu ce nume, și dacă e doar o lărgire a intrării și rezultatului activității (recomandarea arhitectului) sau un element nou.
-3. Dacă Yobi devine „agentul modelului”, cu lumea în grija lui (recomandarea), sau dacă vor doi agenți.
-4. Ce intră din „Oamenii” și „Finanțele” în model (competența, nivelul de responsabilitate, costul pe rezultat) și ce rămâne pentru specialiștii de la nivelul 3.
-5. Dacă promisiunea de valoare devine element al organizației.
-6. Unde stă cartea: doar pe calculatorul lui Liviu (acum) sau și în program.
+Răspunsurile lui Liviu la cele șase puncte, cu recomandările arhitectului acolo unde a spus „cum recomanzi”.
+
+1. **Numele** (§4), pentru metodologia 1.4:
+   - „responsabil” rămâne; „owner de proces” nu intră;
+   - „funcțiune” nu intră deocamdată;
+   - „titular” rămâne; „operator” și „specialist” nu intră;
+   - **„sesiunea Jurnalului”** („sesiunea de Jurnal”) înlocuiește „ședința Jurnalului” peste tot. „Ședința” nu se mai folosește. Hotărârea arhitectului: fiindcă „sesiune” înseamnă în program și o discuție cu un agent, numele se scrie mereu întreg, „sesiunea Jurnalului”, iar numele tehnic e `sesiune-jurnal`, nu `sesiune` singur;
+   - „diagrama procesului” înlocuiește „schema procesului”;
+   - „declanșator” rămâne;
+   - „baza de cunoștințe” e numele cunoașterii organizației văzute de oameni;
+   - „traseul principal” intră ca semn pe diagramă, fără grabă.
+2. **Lucrurile care trec prin fluxul de valoare** intră în model, ca lărgire a intrării și rezultatului activității. Numele lor e de confirmat de Liviu: propunerea arhitectului e „obiect”, cu întregul numit „obiectele organizației”; „ontologia organizației” rămâne cuvântul pentru tot modelul (procese, roluri, obiecte). Motivele sunt în răspunsul din chat de pe 1 dec.
+3. **Agentul Yobi** devine „agentul modelului”: forma, obiectele și punctele slabe, fără meserie, oameni și finanțe. Se scrie mereu „agentul Yobi”, niciodată „Yobi” singur, fiindcă Yobi e și numele organizației Yobi Manufacturing.
+4. **Oamenii și finanțele**: se hotărăsc mai târziu. Până atunci nu intră nimic în model; dacă nivelul 2 cere ceva, doar minimul necesar, spus lui Liviu înainte.
+5. **Promisiunea de valoare** (lăsată arhitectului): intră, în forma ușoară. E o secțiune a organizației, cu promisiunea și matricea ei (cui, ce nevoie, ce produs, ce unicitate, ce beneficiu), prima întrebare a agentului Yobi la onboarding, arătată pe pagina organizației.
+6. **Cartea** rămâne în `lucru/surse/jocul-antreprenorial/`, în afara Git, cât e ciornă nepublicată.
