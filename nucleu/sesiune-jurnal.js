@@ -41,6 +41,24 @@ function unOm(A = {}) {
   return A.de;
 }
 
+// Cine ține sesiunea de Jurnal a unei zone (metodologia 1.4, §9: „un responsabil, cu echipa lui, hotărăște”; hotărârea
+// arhitectului, 1 dec.): cel mai apropiat responsabil al zonei și cei de deasupra lui (`responsabil.cine`); la
+// sesiunea organizației, doar responsabilul organizației. Ceilalți membri o văd și pun observații de discutat.
+// Întoarce id-urile oamenilor (fără „om:”); goală doar într-un loc fără niciun om scris.
+function cineTin(loc, zona = 'organizatie') {
+  const c = require('./responsabil').cine(loc, zona);
+  return [...new Set([...c.seOcupa.oameni, ...c.vad.flatMap((v) => v.oameni)])];
+}
+// Paza: începe, hotărăște, ia înapoi și încheie doar cine ține sesiunea zonei; altcineva primește `interzis`, cu cine o
+// ține și ce poate face el.
+function doarCineTine(loc, zona, de) {
+  const tin = cineTin(loc, zona);
+  if (!tin.length || tin.includes(String(de).replace(/^om:/, ''))) return;
+  const cine = tin.map((x) => numeOm(loc, x)).join(', ');
+  const unde = zona === 'organizatie' ? 'a organizației' : `pentru ${numeZona(loc, zona)}`;
+  throw eroare('interzis', `Sesiunea de Jurnal ${unde} o ține cine răspunde de ${zona === 'organizatie' ? 'organizație' : 'ea'}: ${cine}. Tu o vezi și poți pune o observație de discutat; hotărârile le ia ${tin.length > 1 ? 'unul dintre ei' : cine}.`);
+}
+
 // Zona, pentru om: „organizația”, „procesul „Ofertare””.
 function numeZona(loc, zona) {
   if (zona === 'organizatie') return 'organizația';
@@ -128,6 +146,7 @@ function incepe(loc, input = {}, A) {
   const de = unOm(A);
   const zona = text(input.zona) || 'organizatie';
   const deDiscutat = deDiscutatIn(loc, zona);
+  doarCineTine(loc, zona, de);
   const auFost = [...new Set([de, ...(Array.isArray(input.au_fost) ? input.au_fost : []).map((x) => `om:${String(x).trim().replace(/^om:/, '')}`)])];
   for (const x of auFost) if (!/^om:[a-z0-9][a-z0-9-]{0,63}$/.test(x)) throw eroare('validare', `„au_fost” e o listă de oameni („om:<id>” sau „<id>”); nu „${x}”.`);
   const sesiuneJurnal = subLacat(lacatul(loc), () => {
@@ -176,6 +195,7 @@ function hotaraste(loc, idS, idObs, input = {}, A) {
   const de = unOm(A);
   const s0 = gaseste(loc, idS);
   if (s0.stare === 'incheiata') throw eroare('validare', `Sesiunea de Jurnal „${s0.id}” e încheiată; urma ei nu se mai rescrie.`);
+  doarCineTine(loc, s0.zona, de);
   const veniti = oameniDin(input);
   const o0 = j.gaseste(loc, idObs);
   const inchide = !gol(input.urmare) || !gol(input.alegere);
@@ -202,6 +222,7 @@ function retrage(loc, idS, idObs, A) {
   const de = unOm(A);
   const s0 = gaseste(loc, idS);
   if (s0.stare === 'incheiata') throw eroare('validare', `Sesiunea de Jurnal „${s0.id}” e încheiată; urma ei nu se mai rescrie.`);
+  doarCineTine(loc, s0.zona, de);
   if (!s0.observatii.some((x) => x.id === idObs)) throw eroare('validare', `La observația „${idObs}” nu s-a hotărât nimic în sesiunea de Jurnal „${s0.id}”.`);
   const o0 = j.gaseste(loc, idObs);
   const observatie = o0.stare === 'inchisa' && o0.sesiuneJurnal === s0.id ? j.redeschide(loc, idObs, s0.id, { de }) : o0;
@@ -212,10 +233,11 @@ function retrage(loc, idS, idObs, A) {
 // Încheierea: urma rămâne cum e de acum înainte. input: { note?, au_fost? }: notițele sesiunii de Jurnal, în cuvinte,
 // și cine a mai fost.
 function incheie(loc, idS, input = {}, A) {
-  unOm(A);
+  const de = unOm(A);
+  doarCineTine(loc, gaseste(loc, idS).zona, de);
   const note = text(input.note);
   const veniti = oameniDin(input);
   return schimba(loc, idS, (s) => ({ ...s, stare: 'incheiata', incheiataLa: moment(), note: note || s.note, auFost: cuOameni(s.auFost, veniti) }));
 }
 
-module.exports = { incepe, hotaraste, retrage, incheie, deschisa, deDiscutatIn, sesiuni, gaseste, eId, ZONA, ID_SESIUNE, ID_VECHI, TIP, TIPURI, STARI, URMARE_TEXT };
+module.exports = { incepe, hotaraste, retrage, incheie, deschisa, cineTin, doarCineTine, deDiscutatIn, sesiuni, gaseste, eId, ZONA, ID_SESIUNE, ID_VECHI, TIP, TIPURI, STARI, URMARE_TEXT };

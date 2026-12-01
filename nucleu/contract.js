@@ -148,7 +148,8 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
   const dl = dateLoc(loc);
   const idLoc = sir(dl.id) || path.basename(path.resolve(loc));
   // 1.19: promisiunea de valoare și golurile organizației se pun după obiecte, mai jos
-  const org = pune('organizatie', idLoc, sir(dl.nume) || idLoc, null, { campuri: { fel: felulLocului(loc), limba: sir(dl.limba) || 'ro', promisiune: null, goluri: [] } });
+  // 1.21: la organizație, responsabilul scris în `loc.yaml` (sau null; cel socotit e în `memorieOrganizatie`)
+  const org = pune('organizatie', idLoc, sir(dl.nume) || idLoc, null, { responsabil: actorSau(model.responsabilOrganizatie(loc)), campuri: { fel: felulLocului(loc), limba: sir(dl.limba) || 'ro', promisiune: null, goluri: [] } });
 
   for (const d of model.divizii(loc)) {
     pune('divizie', d.id, d.titlu, org, { responsabil: actorSau(d.responsabil) || (ID.test(String(d.responsabil)) ? `om:${d.responsabil}` : null), cale: d.cale });
@@ -156,7 +157,9 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
   const divizia = (id) => (daca('divizie', id) ? id : null);
 
   // --- Sistemul Operațional ---
-  for (const m of model.macroprocese(loc)) pune('macroproces', m.id, m.titlu, org, { cale: m.cale, campuri: { cod: m.cod, scop: m.scop } });
+  // 1.21: responsabilul scris al macroprocesului și al procesului (`om:<id>` sau `rol:<id>`), sau null: de el urcă cel
+  // mai apropiat responsabil (§7); pagina omului în organizație spune de ce răspunde fiecare
+  for (const m of model.macroprocese(loc)) pune('macroproces', m.id, m.titlu, org, { responsabil: actorSau(m.responsabil), cale: m.cale, campuri: { cod: m.cod, scop: m.scop } });
   const procese = model.procese(loc);
   const sisteme = model.sistemeDeLucru(loc);
   for (const p of procese) {
@@ -164,7 +167,7 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
     const s = model.sistemulProcesului(loc, p, sisteme);
     // un proces despre founderOS nu stă sub un macroproces al organizației, ci la organizație, cu grupul lui (1.4)
     pune('proces', p.id, p.titlu, (p.grup !== 'founderos' && daca('macroproces', p.macroproces)) || org, {
-      stare: p.stare, divizie: divizia(p.divizie), cale: p.cale,
+      stare: p.stare, responsabil: actorSau(p.responsabil), divizie: divizia(p.divizie), cale: p.cale,
       campuri: {
         rezultat: p.rezultat,
         // 1.8: `cand`, ora ca fereastră, pe limba omului („în fiecare dimineață, între 7 și 9”; §19, 66)
@@ -496,7 +499,10 @@ function imagineaRolului(loc, rol) {
 function agentPersonal(loc) {
   const f = fisaPersonala(loc, 'asistent');
   if (!f || !sir(f.personaj) || f.stare === 'pregatit') return null;
-  return { rol: 'personal-asistent', personaj: sir(f.personaj), functie: sir(f.functie) || 'Asistent personal' };
+  // 1.21 (§19, 63): fața lui, aceeași în locul personal și în orice organizație; serverul organizației o ia din locul
+  // personal (`GET /server/poza/personal-asistent`); fără poză, null
+  const poza = agentul.pozaRolului(locPersonal(loc), 'personal-asistent');
+  return { rol: 'personal-asistent', personaj: sir(f.personaj), functie: sir(f.functie) || 'Asistent personal', imagine: poza ? `/server/poza/personal-asistent?v=${poza.ms}` : null };
 }
 
 // 1.7: aplicația în care lucrează omul (§7, `membri.yaml`): `zona-de-lucru` doar când rândul lui o spune; altfel
@@ -726,7 +732,10 @@ function sesiuniJurnal(loc, { max = 12 } = {}) {
   });
   const toate = SJ.sesiuni(loc).filter((s) => s.zona === 'organizatie');
   const deschisa = SJ.deschisa(loc, 'organizatie');
-  return { contract: VERSIUNE, deschisa: deschisa ? forma_(deschisa) : null, trecute: toate.filter((s) => s.stare === 'incheiata').reverse().slice(0, max).map(forma_) };
+  // 1.21: cine ține sesiunea de Jurnal a organizației (hotărăște, schimbă, încheie): responsabilul organizației
+  // (metodologia 1.4, §9); ceilalți membri o văd și pun observații de discutat
+  const tin = SJ.cineTin(loc, 'organizatie').map((x) => `om:${x}`);
+  return { contract: VERSIUNE, deschisa: deschisa ? forma_(deschisa) : null, trecute: toate.filter((s) => s.stare === 'incheiata').reverse().slice(0, max).map(forma_), tin };
 }
 
 // ---------- Operațiile ----------
@@ -833,7 +842,13 @@ const FACE = {
   'propus.pastreaza': (loc, i, A) => pregatite().pastreaza(loc, i, A),
   'propus.schimba': (loc, i, A) => pregatite().schimba(loc, i, A),
   'propus.razgandeste': (loc, i, A) => pregatite().razgandeste(loc, i, A),
-  // 1.20: încheierea sesiunii de Jurnal, de omul care o ține (sau de oricare om din ea); urma nu se mai rescrie
+  // 1.21 (§7; metodologia 1.4, §9): o observație pusă „de discutat”, pentru sesiunea de Jurnal; o pune orice om al
+  // locului (un agent primește `interzis`), iar hotărăște apoi cine ține sesiunea
+  'observatie.deDiscutat': (loc, i, A) => {
+    if (!/^om:/.test(String(A.de))) throw eroare('interzis', 'O observație o pune de discutat un om, nu un agent.', 'de');
+    return { element: k('observatie', jurnal.deDiscutat(loc, i.id, A, i.versiune).id) };
+  },
+  // 1.20: încheierea sesiunii de Jurnal; 1.21: doar de cine o ține (responsabilul organizației); urma nu se mai rescrie
   'sesiuneJurnal.incheie': (loc, i, A) => {
     if (!/^om:/.test(String(A.de))) throw eroare('interzis', 'Sesiunea de Jurnal o încheie un om, nu un agent.', 'de');
     const SJ = require('./sesiune-jurnal');

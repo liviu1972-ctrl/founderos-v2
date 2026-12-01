@@ -1,9 +1,9 @@
-// Contractul founderOS pentru interfețe, versiunea 1.20: forma datelor dintre program și orice interfață, vizuală sau nu.
+// Contractul founderOS pentru interfețe, versiunea 1.21: forma datelor dintre program și orice interfață, vizuală sau nu.
 // E sursa de adevăr. Regulile și operațiile, pe limba omului: README.md. Exemple complete: exemple.json.
 // Cheile sunt fără diacritice; textele de afișat vin gata scrise, în limba organizației (`loc.limba`).
 // Aceeași formă, ca date pe care programul le rulează fără compilator: verifica.js. Testul le ține la fel.
 
-export type VersiuneContract = '1.20';
+export type VersiuneContract = '1.21';
 /** 1.16: gesturile pe lucrul pregătit (lista din `nucleu/pregatite.js`, citită de pagină la `GET /contract/gesturi`). */
 export type Gest = 'pastreaza' | 'corecteaza' | 'scoate' | 'nu-acum' | 'nu-e-cazul' | 'facut' | 'bagheta' | 'in-chat' | 'razgandire';
 /** ^[a-z0-9][a-z0-9-]{0,63}$: numele fișierului sau al folderului; stabil, nu depinde de titlu. */
@@ -840,6 +840,7 @@ export interface AgentPersonal {
   rol: string;                                    // `personal-asistent`
   personaj: string;                               // numele din fișa lui („Janice Rand”)
   functie: string;                                // „Asistent personal”
+  imagine: string | null;                         // 1.21: fața lui (`/server/poza/personal-asistent?v=…`), și în organizație; null fără poză
 }
 
 /** 1.7: aplicația în care lucrează omul de la calculator (`aplicatie:` în `membri.yaml`, §7): `founderos` (membrii,
@@ -1166,6 +1167,7 @@ export interface SesiuniJurnal {
   contract: VersiuneContract;
   deschisa: SesiuneJurnal | null;
   trecute: SesiuneJurnal[];
+  tin: RefActor[];                                // 1.21: cine ține sesiunea organizației (`om:<id>`, responsabilul ei): doar ei hotărăsc, schimbă și încheie
 }
 export interface SesiuneJurnal {
   id: string;                                     // <AAAA-LL-ZZ>-sesiune-jurnal-<zona>
@@ -1462,10 +1464,18 @@ export interface Operatii {
   'propus.schimba': { intrare: SchimbarePropus; raspuns: Raspuns<Task | Proiect> };
   'propus.razgandeste': { intrare: RazgandirePropus; raspuns: Raspuns<Task | Proiect | Observatie> };
   'sesiuneJurnal.incheie': { intrare: IncheiereSesiune; raspuns: Raspuns<Operatie> & { sesiuneJurnal: SesiuneJurnal } };
+  'observatie.deDiscutat': { intrare: DeDiscutatObservatie; raspuns: Raspuns<Observatie> };
+}
+
+/** 1.21: o observație deschisă, pusă „de discutat” pentru sesiunea de Jurnal. O pune orice om (`interzis` pentru un
+ *  agent); una închisă: `validare`; una pusă deja rămâne cum e. Hotărăște apoi cine ține sesiunea (`SesiuniJurnal.tin`). */
+export interface DeDiscutatObservatie {
+  id: string;
+  versiune?: number | null;                       // versiunea citită, dacă interfața o are
 }
 
 /** 1.20: încheierea sesiunii de Jurnal: urma ei nu se mai rescrie. O scrie un om (`interzis` pentru un agent); una
- *  încheiată deja: `validare`. */
+ *  încheiată deja: `validare`. 1.21: doar cine ține sesiunea (`SesiuniJurnal.tin`); altcineva: `interzis`. */
 export interface IncheiereSesiune {
   id: string;                                     // id-ul sesiunii de Jurnal (`SesiuneJurnal.id`)
   note?: string | null;                           // notițele sesiunii, în cuvinte

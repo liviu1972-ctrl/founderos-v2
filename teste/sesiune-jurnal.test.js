@@ -239,3 +239,46 @@ test('„Hotărăște” (propus.pastreaza, iesire:<observație>): sesiunea de J
   // după încheiere, „Mă răzgândesc” nu mai are ce lua înapoi
   assert.throws(() => P.razgandeste(loc, { cheie: `iesire:${o.proces.id}` }, LIVIU), validare(/s-a încheiat/));
 });
+
+// ---------- 1.21: sesiunea de Jurnal e a responsabilului (metodologia 1.4, §9; hotărârea arhitectului, 1 dec.) ----------
+
+const interzis = (re) => (e) => e.cod === 'interzis' && re.test(e.message);
+
+test('sesiunea de Jurnal a organizației o ține responsabilul ei: colegul o vede și pune de discutat, dar nu hotărăște, nu schimbă și nu încheie', () => {
+  const loc = delta();
+  const o = observatii(loc);
+  j.pregateste(loc, o.activitate.id, { gasit: ['Un șablon.'], ce: { task: 'Șablonul nou.' }, propune: 'task', task: { titlu: 'Refă șablonul', responsabil: 'om:madalina' } }, YOBI);
+  assert.deepStrictEqual(s.cineTin(loc), ['liviu']);
+  assert.deepStrictEqual(C.sesiuniJurnal(loc).tin, ['om:liviu']);
+  // Mădălina, colega: „Hotărăște” e refuzat cinstit, înainte de orice scriere (niciun task făcut, nicio sesiune începută)
+  assert.throws(() => P.pastreaza(loc, { cheie: `iesire:${o.activitate.id}` }, MADALINA), interzis(/o ține cine răspunde de organizație: Liviu Test\. Tu o vezi și poți pune o observație de discutat/));
+  assert.throws(() => P.lasa(loc, { cheie: `iesire:${o.activitate.id}`, alegere: 'nu-acum' }, MADALINA), (e) => e.cod === 'interzis');
+  assert.throws(() => s.incepe(loc, {}, MADALINA), (e) => e.cod === 'interzis');
+  assert.strictEqual(s.deschisa(loc), null);
+  assert.ok(!fs.existsSync(path.join(loc, 'taskuri')));
+  // prin contract, la fel: `interzis`
+  const r = C.executa(loc, 'propus.pastreaza', { cheie: `iesire:${o.activitate.id}` }, MADALINA);
+  assert.strictEqual(r.eroare.cod, 'interzis');
+  // dar pune de discutat (1.21, din aplicație)
+  const noua = j.adauga(loc, { text: 'Clientul a cerut de două ori termenul.', subiect: 'termenul' }, MADALINA);
+  const pus = C.executa(loc, 'observatie.deDiscutat', { id: noua.id }, MADALINA);
+  assert.deepStrictEqual([pus.eroare, pus.element.stare], [undefined, 'de_discutat']);
+  assert.strictEqual(C.executa(loc, 'observatie.deDiscutat', { id: noua.id }, YOBI).eroare.cod, 'interzis');
+  // Liviu hotărăște; Mădălina nu poate lua hotărârea înapoi, nici încheia sesiunea
+  P.pastreaza(loc, { cheie: `iesire:${o.activitate.id}` }, LIVIU);
+  const S = s.deschisa(loc);
+  assert.throws(() => P.razgandeste(loc, { cheie: `iesire:${o.activitate.id}` }, MADALINA), (e) => e.cod === 'interzis');
+  assert.strictEqual(C.executa(loc, 'sesiuneJurnal.incheie', { id: S.id }, MADALINA).eroare.cod, 'interzis');
+  assert.strictEqual(C.executa(loc, 'sesiuneJurnal.incheie', { id: S.id }, LIVIU).sesiuneJurnal.stare, 'incheiata');
+});
+
+test('sesiunea de Jurnal a unei zone o ține responsabilul zonei sau unul de deasupra lui; altcineva, nu', () => {
+  const loc = delta();
+  fs.appendFileSync(path.join(loc, 'membri.yaml'), '  - id: radu\n');
+  observatii(loc);
+  // procesul „Ofertare” e al rolului Vânzări (Mădălina); Liviu răspunde de organizație, deasupra; Radu, de nimic
+  assert.deepStrictEqual(s.cineTin(loc, 'proces:ofertare').sort(), ['liviu', 'madalina']);
+  assert.ok(s.incepe(loc, { zona: 'proces:ofertare' }, MADALINA).sesiuneJurnal.id);
+  assert.throws(() => s.incepe(loc, { zona: 'proces:ofertare' }, { de: 'om:radu' }), interzis(/Sesiunea de Jurnal pentru procesul „Ofertare” o ține cine răspunde de ea: .*hotărârile le ia unul dintre ei/));
+  assert.throws(() => s.incepe(loc, {}, MADALINA), interzis(/a organizației/));
+});

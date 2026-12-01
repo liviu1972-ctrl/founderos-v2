@@ -65,7 +65,11 @@
 // `hotarare`, `task`, `auFost`), `propus.lasa` („Rămâne de discutat”, `nu-acum`, cu `hotarare`, `auFost`) și
 // `propus.razgandeste` răspund cu observația; operația `sesiuneJurnal.incheie`; citirea serverului
 // `GET /contract/sesiuni-jurnal` (`SESIUNI_JURNAL`); într-o organizație, `instalare` e verificarea nivelului 2, cu `rol`.
-const VERSIUNE = '1.20';
+// 1.21 (1 dec., restul nivelului 2, raportul 120), doar adăugiri: operația `observatie.deDiscutat` (o observație pusă de
+// discutat, de un om); `tin` la `GET /contract/sesiuni-jurnal` (cine ține sesiunea de Jurnal a organizației: doar ei
+// hotărăsc, schimbă și încheie; altcineva primește `interzis`); `responsabil` scris și la organizație (din `loc.yaml`),
+// la macroproces și la proces; la `om.agentPersonal`, `imagine` (fața asistentului, și în organizație).
+const VERSIUNE = '1.21';
 // 1.16: gesturile pe lucrul pregătit; lista lor e a programului (`nucleu/pregatite.js`), aici doar valorile.
 const GESTURI = ['pastreaza', 'corecteaza', 'scoate', 'nu-acum', 'nu-e-cazul', 'facut', 'bagheta', 'in-chat', 'razgandire'];
 const APLICATII_OM = ['founderos', 'zona-de-lucru'];
@@ -333,8 +337,8 @@ const ALEGERI_AFISARE = ['tema', 'marime', 'randuri'];
 // 1.20: într-o organizație, verificarea nivelului 2, cu `rol` (fondator: toți pașii; coleg: doar ai lui); null la nivelul 1
 const INSTALARE = { nivel: 'n', complet: 'b', pasi: { l: 'pasInstalare' }, rol: ['fondator', 'coleg', null] };
 // 1.20: `GET /contract/sesiuni-jurnal`: sesiunea de Jurnal deschisă a organizației (sau null) și cele încheiate, cele
-// mai noi întâi (cel mult 12)
-const SESIUNI_JURNAL = { contract: 's', deschisa: { o: 'sesiuneJurnal', nul: true }, trecute: { l: 'sesiuneJurnal' } };
+// mai noi întâi (cel mult 12); 1.21: `tin`, cine o ține („om:<id>”, responsabilul organizației)
+const SESIUNI_JURNAL = { contract: 's', deschisa: { o: 'sesiuneJurnal', nul: true }, trecute: { l: 'sesiuneJurnal' }, tin: '[s]' };
 // 1.11: o operație pregătită a unui conector propriu al omului; `prezentare` e blocul arătat omului întocmai (text
 // simplu, pe rânduri), `amprenta` îl leagă de operație: executarea cere amprenta văzută.
 const OPERATIE_PREGATITA = { conector: 's', id: 's', amprenta: 's', prezentare: 's', creata: 's?', expira: 's?' };
@@ -519,6 +523,8 @@ const OPERATII = {
   'propus.razgandeste': { descriere: 'Mă răzgândesc: o alegere pe un lucru pregătit se anulează; un task păstrat și neatins se șterge; un proiect pornit și neatins e iar propus; o hotărâre din sesiunea de Jurnal încă deschisă se ia înapoi.', tip: ['task', 'proiect', 'observatie'], cere: { cheie: 's' }, poate: { versiune: 'n' } },
   // 1.20: încheierea sesiunii de Jurnal (urma ei nu se mai rescrie), cu notițele și cine a mai fost
   'sesiuneJurnal.incheie': { descriere: 'Încheie sesiunea de Jurnal: urma ei, din memorie/decizii/, nu se mai rescrie; „note”, notițele, și „auFost”, cine a mai venit.', tip: 'operatie', faraElement: true, cere: { id: 's' }, poate: { note: 's', auFost: '[s]' }, inPlus: { sesiuneJurnal: { o: 'sesiuneJurnal' } } },
+  // 1.21: o observație pusă de discutat, pentru sesiunea de Jurnal (o pune orice om; hotărăște cine ține sesiunea)
+  'observatie.deDiscutat': { descriere: 'Pune o observație deschisă „de discutat”, pentru sesiunea de Jurnal; hotărăște cine ține sesiunea.', tip: 'observatie', cere: { id: 's' }, poate: { versiune: 'n' } },
 };
 
 // ---------- Verificarea ----------
@@ -611,7 +617,7 @@ function verificaInstantaneu(s, unde = 'instantaneu') {
   // 1.7: `aplicatie`, a omului (founderos sau zona-de-lucru)
   unObiect(s.om, { id: 's', nume: 's', primaPagina: PRIMA_PAGINA, vedereProces: VEDERE_PROCES, agentPersonal: '*', aplicatie: APLICATII_OM }, `${unde}.om`, true, P);
   // 1.4 (17 nov.): agentul personal al omului, sau null
-  if (eHarta(s.om) && s.om.agentPersonal !== null && 'agentPersonal' in s.om) unObiect(s.om.agentPersonal, { rol: 's', personaj: 's', functie: 's' }, `${unde}.om.agentPersonal`, true, P);
+  if (eHarta(s.om) && s.om.agentPersonal !== null && 'agentPersonal' in s.om) unObiect(s.om.agentPersonal, { rol: 's', personaj: 's', functie: 's', imagine: 's?' }, `${unde}.om.agentPersonal`, true, P);
   const chei = new Map();
   s.elemente.forEach((e, i) => {
     const aici = `${unde}.elemente[${i}]${e.cheie ? ` (${e.cheie})` : ''}`;

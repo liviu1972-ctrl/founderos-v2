@@ -34,7 +34,8 @@ const AJUTOR = `Jurnalul Operațional al locului founderOS. Răspunsul e JSON.
                                      locurile instalării (personal și organizatii\\*), pentru dezvoltare; doar citire
 
   sesiune-jurnal incepe [<zona>] ['<json>']
-                                     începe sesiunea de Jurnal: { au_fost?: [<om>] }; arată ce e de discutat în zonă
+                                     începe sesiunea de Jurnal: { au_fost?: [<om>] }; arată ce e de discutat în zonă;
+                                     o ține (începe, hotărăște, încheie) responsabilul zonei sau unul de deasupra lui
   sesiune-jurnal de-discutat [<zona>]
                                      observațiile de discutat din zonă și de sub ea
   sesiune-jurnal hotaraste <sesiune> <id> '<json>'

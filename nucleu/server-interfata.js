@@ -167,7 +167,9 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
     if (laPoza) {
       if (req.method !== 'GET') return trimite(res, 405, eroare('validare', 'Poza se citește, nu se scrie.'));
       if (req.headers['sec-fetch-site'] !== 'same-origin' && !cheiaE(req.headers['x-cheie'])) return trimite(res, 403, eroare('interzis', 'Poza se ia doar din pagina acestui server.'));
-      const gasita = ID.test(laPoza[1]) ? require('./agentul').pozaRolului(loc, laPoza[1]) : null;
+      // 1.21: fața unui rol personal (asistentul omului, care vine cu el în organizație) se ia din locul lui personal
+      const gasita = !ID.test(laPoza[1]) ? null : require('./agentul').pozaRolului(loc, laPoza[1])
+        || (/^personal-/.test(laPoza[1]) ? require('./agentul').pozaRolului(require('./structura').locPersonal(loc), laPoza[1]) : null);
       let date = null;
       try { date = gasita ? fs.readFileSync(gasita.abs) : null; } catch { date = null; }
       if (!date || date.length > require('./agentul').POZA_MAX) return trimite(res, 404, eroare('inexistent', 'Rolul n-are poză.'));

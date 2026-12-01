@@ -1,4 +1,4 @@
-# Contractul founderOS pentru interfețe (versiunea 1.20)
+# Contractul founderOS pentru interfețe (versiunea 1.21)
 
 Forma datelor dintre program și orice interfață, vizuală sau nu (specificația, §13). O interfață e o variantă de afișare și de interacțiune peste acest contract: citește un instantaneu al locului și scrie doar prin lista de operații. Datele stau în fișierele locului, nu în interfață.
 
@@ -143,7 +143,8 @@ Lista e fixă. Intrarea e un obiect JSON; `null` la un câmp opțional înseamn�
 | `propus.pastreaza` | 1.16: păstrează un lucru pregătit; 1.17: la proiect, „Pornește proiectul”; 1.20: în sesiunea de Jurnal, „Hotărăște”; mai jos, la „Lucrul pregătit” | `cheie` | din 1.17, `versiune`; din 1.20, `iesire`, `hotarare`, `task`, `auFost` |
 | `propus.schimba` | 1.16: schimbă un lucru pregătit, pe loc sau cu bagheta; rămâne propus | `cheie`, `schimbari` | `prin`, `rand`; din 1.17, `versiune` |
 | `propus.razgandeste` | 1.16: „Mă răzgândesc”: alegerea se anulează | `cheie` | din 1.17, `versiune` |
-| `sesiuneJurnal.incheie` | 1.20: încheie sesiunea de Jurnal; urma nu se mai rescrie; mai jos, la „Paginile nivelului 2” | `id` | `note`, `auFost` |
+| `sesiuneJurnal.incheie` | 1.20: încheie sesiunea de Jurnal; urma nu se mai rescrie; mai jos, la „Paginile nivelului 2”; din 1.21, doar cine o ține | `id` | `note`, `auFost` |
+| `observatie.deDiscutat` | 1.21: pune o observație deschisă „de discutat”, pentru sesiunea de Jurnal; mai jos | `id` | `versiune` |
 
 - `id` e `id`-ul elementului, așa cum vine în instantaneu. La `livrabil.modifica` e deci cel compus, `<proiect>/<livrabil>`. La creare, `id` e numele nou (la livrabil, numele lui în proiect); fără el, iese din titlu.
 - `task.modifica` primește doar o stare deschisă; încheierea și anularea se fac cu `task.incheie`. Explicația e obligatorie, în afară de reușită. Starea `asteapta` cere `motiv`.
@@ -333,6 +334,16 @@ Trei alegeri ale omului, aceleași în toate interfețele de pe calculator (inte
 - **Într-o organizație, `instalare`** e verificarea nivelului 2 pentru omul de la calculator (aceeași funcție ca `instaleaza.js stare`, `NIVELURI[2]`), cu `rol`: `fondator` (toți pașii) sau `coleg` (doar ai lui); null când organizația nu are locul personal alături. La nivelul 1, `rol` e null.
 - Numele operațiilor au acum și forma `tipDinDouaCuvinte.verb` (`sesiuneJurnal.incheie`); serverul le primește la `POST /contract/operatie/<nume>`.
 - O interfață care cere 1.18 sau 1.19 merge pe 1.20 fără schimbare. Aplicația founderOS 2.22.0 cere 1.20.
+
+## Restul nivelului 2 (1.21)
+
+**1.21 (1 dec., restul nivelului 2, raportul 120), doar adăugiri.** Sesiunea de Jurnal e a responsabilului (metodologia 1.4, §9: „un responsabil, cu echipa lui, hotărăște”); Rolurile pe roluri și pe oameni, pagina omului în organizație și asistentul care vine cu omul.
+
+- **Cine ține sesiunea de Jurnal.** `GET /contract/sesiuni-jurnal` are în plus `tin`: oamenii care țin sesiunea de Jurnal a organizației (`om:<id>`; responsabilul organizației, cel scris în `loc.yaml` sau cel socotit). Doar ei hotărăsc („Hotărăște”, „Rămâne de discutat”: `propus.pastreaza`, `propus.lasa` la `iesire:<observație>`), schimbă (`propus.razgandeste`) și încheie (`sesiuneJurnal.incheie`); altcineva primește `interzis`, cu cine o ține. În chat, `jurnal.js sesiune-jurnal` are aceeași regulă, pe zona sesiunii: o ține responsabilul zonei sau unul de deasupra lui.
+- **Operația `observatie.deDiscutat`** (`id`; `versiune`): o observație deschisă trece la „de discutat”, pentru sesiunea de Jurnal; o pune orice om al locului (un agent primește `interzis`); una închisă: `validare`; una pusă deja rămâne cum e.
+- **`responsabil`** e scris acum și la organizație (cel din `loc.yaml`; cel socotit, când lipsește, e la `memorieOrganizatie.responsabil`), la macroproces și la proces (`om:<id>` sau `rol:<id>`, sau null): pagina omului în organizație spune de ce răspunde fiecare, iar pagina rolului, procesele de care răspunde rolul.
+- **La `om.agentPersonal`, `imagine`**: fața asistentului (`/server/poza/personal-asistent?v=…`), sau null; serverul unei organizații o ia din locul personal al omului, ca asistentul să se vadă și acolo, jos în meniu (§19, 63).
+- O interfață care cere 1.18–1.20 merge pe 1.21 fără schimbare. Aplicația founderOS 2.23.0 cere 1.21.
 
 ## Ce nu fixează contractul
 

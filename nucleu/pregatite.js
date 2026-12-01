@@ -370,6 +370,8 @@ const IESIRE_PROPUSA = {
   pastreaza(loc, { cheie, iesire, hotarare, task, auFost }, A) {
     const om = omulScrierii(A);
     const o = observatiaPregatita(loc, cheie);
+    // 1.21: hotărăște doar cine ține sesiunea de Jurnal a organizației (responsabilul ei), înainte de orice scriere
+    sesiunea().doarCineTine(loc, 'organizatie', `om:${om}`);
     const p = o.pregatire || {};
     const ies = iesire == null ? p.propune : String(iesire);
     if (!ies) throw eroare('validare', `Spune ieșirea („iesire”): ${jurnalul().IESIRI.join(', ')}; agentul Yobi n-a propus una aici.`, 'iesire');
@@ -401,6 +403,7 @@ const IESIRE_PROPUSA = {
     const om = omulScrierii(A);
     if (alegere == null) return IESIRE_PROPUSA.razgandeste(loc, { cheie }, A);
     const o = observatiaPregatita(loc, cheie);
+    sesiunea().doarCineTine(loc, 'organizatie', `om:${om}`);
     if (o.stare === 'inchisa') throw eroare('validare', `„${titluObs(o)}” e hotărâtă deja; „Mă răzgândesc” o readuce, cât sesiunea de Jurnal e deschisă.`, 'cheie');
     const s = sesiuneaDeschisa(loc, om, auFost);
     sesiunea().hotaraste(loc, s.id, o.id, { hotarare: unRand(hotarare) || 'rămâne de discutat', auFost }, { de: `om:${om}` });
@@ -410,6 +413,7 @@ const IESIRE_PROPUSA = {
   razgandeste(loc, { cheie }, A) {
     const om = omulScrierii(A);
     const o = observatiaPregatita(loc, cheie);
+    sesiunea().doarCineTine(loc, 'organizatie', `om:${om}`);
     const s = sesiunea().deschisa(loc, 'organizatie');
     const rand = s ? s.observatii.find((x) => x.id === o.id) : null;
     if (!rand) throw eroare('validare', `La „${titluObs(o)}” nu e nimic de luat înapoi: ${s ? 'nu s-a hotărât încă' : 'sesiunea de Jurnal s-a încheiat'}.`, 'cheie');
