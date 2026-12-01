@@ -7,7 +7,7 @@ scope: os/founderos
 
 # Nivelul 2, gata de dat unui client: imaginea întreagă
 
-Ce înseamnă nivelul 2 e hotărât în [specificație](../specificatie.md), §22: organizația, cu Sistemul Operațional ca model, Sistemul de Creștere, Jurnalul Operațional cu ședința lui, rolurile, agentul Yobi și memoria organizației. Fără cazuri și fără agenți de rol: aceștia vin la nivelul 3. Documentul acesta spune ce lipsește ca nivelul 2 să fie „gata de dat unui client” (§22: patru piese, trei probe) și cum se probează. Proba adevărată e cerută de Liviu pe 1 dec.: întâi el, apoi Mădălina, pentru că lucrează amândoi în aceleași organizații.
+Ce înseamnă nivelul 2 e hotărât în [specificație](../specificatie.md), §22: organizația, cu Sistemul Operațional ca model, Sistemul de Creștere, Jurnalul Operațional cu sesiunea de Jurnal, rolurile, agentul Yobi și memoria organizației. Fără cazuri și fără agenți de rol: aceștia vin la nivelul 3. Documentul acesta spune ce lipsește ca nivelul 2 să fie „gata de dat unui client” (§22: patru piese, trei probe) și cum se probează. Proba adevărată e cerută de Liviu pe 1 dec.: întâi el, apoi Mădălina, pentru că lucrează amândoi în aceleași organizații.
 
 ## 1. Ce e deja și ce lipsește
 
@@ -15,8 +15,8 @@ Ce înseamnă nivelul 2 e hotărât în [specificație](../specificatie.md), §2
 |---|---|---|
 | Locul organizației | `loc-nou.js --fel organizatie`, cu macroprocesele, sistemele goale, repo Git și omul în `membri.yaml` | Agentul Yobi pus de la început; proiectul implementării (S55) |
 | Mai mulți oameni | `membri.yaml`, sincronizarea Git la pornirea și la sfârșitul sesiunii, somnul organizației pe calculatorul administratorului agenților (cu discuțiile colegilor aduse din depozit), „Țin de <organizație>” | Intrarea unui coleg fără pași de Git; depozitul pe GitHub-ul adevărat, probat cu doi oameni |
-| Aplicația founderOS | Cele patru capitole, „Activitatea mea”, schema procesului, „Schimbă vorbind”, pagina organizației și a memoriei ei | Vederea ședinței (S62); strategia cu elementele ei și grupele „Fără …” (S55, S64); Rolurile refăcute (S68); pagina agentului Yobi (S67); asistentul în organizație; nivelul arătat (S66); contractul 1.14 |
-| Jurnalul și responsabilii | Responsabilul cu urcarea, „de discutat”, sesiunea de Jurnal din chat (până pe 1 dec., „ședința”), cu urma ei | Vederea sesiunii de Jurnal în aplicație; numele nou, în program |
+| Aplicația founderOS | Cele patru capitole, „Activitatea mea”, diagrama procesului, „Schimbă vorbind”, pagina organizației și a memoriei ei | Vederea sesiunii de Jurnal (S62); strategia cu elementele ei și grupele „Fără …” (S55, S64); Rolurile refăcute (S68); pagina agentului Yobi (S67); asistentul în organizație; nivelul arătat (S66) |
+| Jurnalul și responsabilii | Responsabilul cu urcarea, „de discutat”, sesiunea de Jurnal din chat (până pe 1 dec., „ședința”), cu urma ei | Vederea sesiunii de Jurnal în aplicație (numele nou e în program din 1 dec., raportul 110) |
 | Agentul Yobi | Ciorna metodei ([metoda-yobi.md](../metoda-yobi.md)), cu 15 locuri `[de completat]` de la Mădălina | Pachetul agentului Yobi (`sistem-organizational`) întreg |
 | Cele patru piese din §22 | Doar la nivelul 1 | Pagina dinaintea vizitei, ghidul adminului, comanda, verificarea |
 
@@ -45,7 +45,7 @@ Comanda clonează organizația în `C:\founderos\organizatii\<id>` și verifică
 
 Apoi deschide organizația în aplicația Claude, iar asistentul ei o însoțește acolo.
 
-**C. Lucrul zilnic în doi.** Fiecare deschide aceeași organizație pe calculatorul lui. Sincronizarea aduce și trimite la fiecare sesiune. O observație pusă de Mădălina ajunge la responsabilul ei (S63) și apare în „Activitatea mea” a lui Liviu, cu numele organizației lângă ea (S57). Somnul organizației rulează noaptea pe calculatorul lui Liviu, cu discuțiile amândurora. Ședința Jurnalului o ține responsabilul organizației, din chat sau din aplicație (S62).
+**C. Lucrul zilnic în doi.** Fiecare deschide aceeași organizație pe calculatorul lui. Sincronizarea aduce și trimite la fiecare sesiune. O observație pusă de Mădălina ajunge la responsabilul ei (S63) și apare în „Activitatea mea” a lui Liviu, cu numele organizației lângă ea (S57). Somnul organizației rulează noaptea pe calculatorul lui Liviu, cu discuțiile amândurora. Sesiunea de Jurnal o ține responsabilul organizației, din chat sau din aplicație (S62).
 
 **D. Mai multe organizații comune.** Fiecare organizație e un depozit separat. Pentru fiecare se repetă A (o dată, de fondator) și B (o dată, de fiecare coleg). Pe Pagina omului, „Organizațiile mele” le arată pe toate, fiecare cu nivelul ei (S66).
 
@@ -71,13 +71,13 @@ Pașii sunt ai omului de la calculator: la fondator, toți; la coleg, cei marca�
 | Primul proces scris cu agentul Yobi și păstrat | disc |
 | Somnul organizației a rulat o dată, pe calculatorul administratorului agenților | disc |
 
-Nivelul 2 e „complet” pe o organizație când toți pașii ei sunt bifați. Ședința nu e pas: e lucrul obișnuit al organizației, nu instalare.
+Nivelul 2 e „complet” pe o organizație când toți pașii ei sunt bifați. Sesiunea de Jurnal nu e pas: e lucrul obișnuit al organizației, nu instalare.
 
 ## 4. Agentul Yobi
 
 Pachetul agentului Yobi, `sistem-organizational` 0.1 (până pe 1 dec. numit `metoda`), se face după rețeta `pachet-nou`, adusă la zi (T2), din ce e sigur:
 - metodologia 1.3;
-- [schema procesului](../schema-procesului.md);
+- [diagrama procesului](../diagrama-procesului.md);
 - părțile întregi din `metoda-yobi.md`.
 
 Din cele 15 locuri `[de completat]`, cartea Mădălinei („Jocul Antreprenorial”, 1 dec.) răspunde la nouă ([analiza](../jocul-antreprenorial-si-founderos.md) §7). Celelalte rămân întrebări în caietul lui, iar agentul Yobi le spune cinstit („aici nu știu încă felul vostru”) când ajunge la ele. Proba cu Liviu și Mădălina e și locul în care le completează Mădălina: ea e autoarea metodei. Răspunsurile ei intră în pachet ca 0.2, iar fără 0.2 nivelul 2 nu se dă unui client plătitor. Asta schimbă hotărârea din `metoda-yobi.md` („pachetul nu se face până când locurile goale nu sunt completate”). Din 1 dec., agentul Yobi e „agentul modelului”: ține și obiectele organizației (analiza, §9).

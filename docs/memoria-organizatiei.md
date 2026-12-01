@@ -9,7 +9,7 @@ Pe ce se sprijină: metodologia 1.3 (§9, Jurnalul Operațional; §17, Memoria o
 1. **Ce se lucrează rămâne al organizației**, nu al omului care a lucrat și nici al furnizorului de AI (metodologia §17).
 2. **Granița o dă felul lucrului, nu cine l-a aflat.** Despre om merge la om; despre meserie, la rol; despre organizație, la organizație.
 3. **Regulile le schimbă oamenii; faptele și meseria le ține somnul.** Ce obligă (regulamentul, procesele, fișele) nu se schimbă niciodată singur. Ce descrie organizația și ce a învățat un rol se scrie fără să fie întrebat cineva.
-4. **Nimic nu așteaptă un om într-un loc pe unde omul nu trece.** În v1, din 44 de propuneri puse într-un inbox, 7 au fost hotărâte de om. Ce cere hotărârea unui om ajunge în două locuri pe unde el trece sigur: ședința Jurnalului și mesajul de dimineață.
+4. **Nimic nu așteaptă un om într-un loc pe unde omul nu trece.** În v1, din 44 de propuneri puse într-un inbox, 7 au fost hotărâte de om. Ce cere hotărârea unui om ajunge în două locuri pe unde el trece sigur: sesiunea de Jurnal și mesajul de dimineață.
 5. **Ce se încarcă nu crește în timp.** Marginile le ține programul, nu un avertisment. În v1, memoria de lucru a stat la 8.600 de caractere față de o margine de 3.000, semnalată de trei ori.
 6. **O singură sursă; trimitere în loc de copie.** Caietul unui rol nu copiază o regulă a organizației: trimite la ea.
 7. **Fiecare lucru își numește sursa, iar întărirea numără sursele, nu repetările.** Trei agenți care spun aceeași deducție sunt o deducție.
@@ -20,11 +20,11 @@ Pe ce se sprijină: metodologia 1.3 (§9, Jurnalul Operațional; §17, Memoria o
 | Raftul | Fișierele | Ce putere are | Cine îl schimbă | Cum ajunge la sesiune | Marginea |
 |---|---|---|---|---|---|
 | **Regulamentul** | `reguli.md` | obligă | oamenii; sesiunea scrie la vorba responsabilului organizației | la pornire | o pagină |
-| **Modelul**: procesele cu activitățile și standardele lor, proiectele, rolurile cu fișele lor | `operational/`, `crestere/`, `roluri/*/fisa.md` | obligă | responsabilii lor; prin ședință sau la îndreptarea responsabilului | când treaba ține de el | — |
-| **Hotărârile** | `memorie/decizii/`, un fișier pe hotărâre | istorie, nu lege | sesiunea și somnul, din vorbele omului; ședința | căutare | fără; nu se rescriu |
+| **Modelul**: procesele cu activitățile și standardele lor, proiectele, rolurile cu fișele lor | `operational/`, `crestere/`, `roluri/*/fisa.md` | obligă | responsabilii lor; prin sesiunea de Jurnal sau la îndreptarea responsabilului | când treaba ține de el | — |
+| **Hotărârile** | `memorie/decizii/`, un fișier pe hotărâre | istorie, nu lege | sesiunea și somnul, din vorbele omului; sesiunea de Jurnal | căutare | fără; nu se rescriu |
 | **Cunoașterea locului**: fapte despre organizație | `cunoastere/`, o pagină pe subiect; ziua, `cunoastere/notele-zilei.md` | descrie | paginile, doar somnul; agenții scriu ziua în notele zilei ale locului | căutare; cuprinsul | o pagină pe subiect |
 | **Caietele rolurilor** | `roluri/*/caiet*` | sfătuiește | agentul și somnul (documentul agenților) | când se deschide rolul | după treaptă |
-| **Jurnalul Operațional** | `jurnal-operational/` | drumul schimbării | oricine: un om, un agent, somnul | aplicația; ședința | fără |
+| **Jurnalul Operațional** | `jurnal-operational/` | drumul schimbării | oricine: un om, un agent, somnul | aplicația; sesiunea de Jurnal | fără |
 | **Starea** | `memorie/stare.md` | arată | doar programul | la pornire | o pagină |
 | **Notele discuțiilor** | `memorie/sesiuni/` | cheie de căutare | sesiunea; somnul, unde lipsește | căutare | fără |
 | **Conversațiile** | `memorie/conversatii/` | sursa | programul, singur | căutare | fără |
@@ -72,7 +72,7 @@ Regulile graniței:
 - **Un om își înlocuiește doar vorbele lui.** Când doi oameni îi spun aceluiași agent lucruri diferite, nu câștigă ultimul. Ce face somnul, în această ordine:
   - Dacă cele două vorbe se împacă (țin de cazuri diferite), le ține pe amândouă, fiecare cu cazul ei, fără să întrebe pe nimeni.
   - Dacă unul dintre cei doi răspunde de lucrul acela (regula de mai jos), rămâne vorba lui, iar celălalt află printr-un rând dimineața.
-  - Altfel, rămân amândouă și somnul scrie o observație pentru responsabilul cel mai apropiat (regula din metodologie), făcută ca să se închidă repede: cele două vorbe, cu oamenii lor; recomandarea agentului, cu motivul într-un rând; alegeri simple, „rămâne a Lucianei”, „rămâne a Andreei”, „amândouă, fiecare la cazul ei”. Responsabilul o închide cu un cuvânt, din mesajul de dimineață sau în ședință.
+  - Altfel, rămân amândouă și somnul scrie o observație pentru responsabilul cel mai apropiat (regula din metodologie), făcută ca să se închidă repede: cele două vorbe, cu oamenii lor; recomandarea agentului, cu motivul într-un rând; alegeri simple, „rămâne a Lucianei”, „rămâne a Andreei”, „amândouă, fiecare la cazul ei”. Responsabilul o închide cu un cuvânt, din mesajul de dimineață sau în sesiunea de Jurnal.
   - Recomandarea se sprijină doar pe ce e în memorie (note, hotărâri, regulament): somnul nu are unelte și nu numără comenzi sau cazuri. Unde memoria nu spune nimic, observația vine fără recomandare.
   - Contrazicerile despre același subiect sau cu același responsabil se adună într-o singură observație; una nouă pe un subiect deja deschis se adaugă la cea deschisă.
   - Modelul semnalează o contrazicere punând la `inlocuieste` nota altui om, iar împăcarea în `impacare`; recomandarea se primește doar cu `sprijin`: numele unei note, id-ul unei hotărâri sau `reguli.md`. Cel care a pierdut în fața responsabilului e scris în nota somnului ca „de anunțat”.
@@ -134,14 +134,14 @@ Fiecare constatare ajunge la responsabilul cel mai apropiat, ca rând în mesaju
 - Un fișier pe hotărâre, cu data, cine a hotărât, vorbele lui și ce a schimbat. Nu se rescrie: primește „înlocuită de” sau „retrasă”.
 - Sunt istorie. Regula curentă stă în regulament, în standarde și în fișe. O hotărâre înlocuită sau retrasă rămâne în căutarea obișnuită, după cele valabile, cu starea ei; doar celelalte lucruri retrase se ascund și se numără.
 - Când o hotărâre schimbă o regulă, sesiunea schimbă regulamentul în același pas, cu omul de față. Dacă n-a făcut-o, verificarea memoriei (§6) o spune.
-- Urma unei ședințe a Jurnalului e tot aici: ce s-a hotărât la fiecare observație.
+- Urma unei sesiuni de Jurnal e tot aici: ce s-a hotărât la fiecare observație.
 
 ## 9. Jurnalul Operațional, ca memorie
 
 - **Lecțiile organizației trăiesc aici**, nu pe un raft al lor: o lecție a organizației e ceva de schimbat.
 - **Orice observație se închide** cu una din cele patru ieșiri din metodologie, iar cine a scris-o află ce s-a făcut cu ea, printr-un rând dimineața. Cine a scris observația (sau titularul rolului care a scris-o) și cei ale căror vorbe le poartă află dimineața, 30 de zile. Sistemele de lecții ale altora au murit exact aici: observat, dar neînvățat, și fără răspuns către cel care a semnalat.
 - **O observație veche și neînchisă se arată**, la responsabilul ei și la cei de deasupra.
-- Ședința lasă urma ei în hotărâri (§8).
+- Sesiunea de Jurnal lasă urma ei în hotărâri (§8).
 
 ## 10. Starea
 
@@ -169,7 +169,7 @@ Un rând „Ce știe organizația”, pe pagina organizației, cu rânduri înch
 | Nivelul | Ce memorie a organizației are |
 |---|---|
 | 1, Asistentul | niciuna: doar locul personal al omului |
-| 2, Organizația | regulamentul, hotărârile, cunoașterea locului, Jurnalul Operațional cu ședința, somnul organizației, starea |
+| 2, Organizația | regulamentul, hotărârile, cunoașterea locului, Jurnalul Operațional cu sesiunea de Jurnal, somnul organizației, starea |
 | 3, Agenții specialiști | caietele, cărțile și semnele lor |
 | 4 și 5, Execuția | ce se află în cazuri și în rulări: meseria în caiet, restul ca observații |
 
@@ -178,7 +178,7 @@ Un rând „Ce știe organizația”, pe pagina organizației, cu rânduri înch
 1. **Faptul din treacăt.** Un om spune un fapt într-o discuție a organizației. A doua zi, sesiunea altui om îl găsește.
 2. **Doi oameni, două vorbe.** Rămân amândouă și apare o observație la responsabil.
 3. **Hotărârea.** Un om hotărăște ceva; după somn există fișierul hotărârii, cu vorbele lui, iar regulamentul e neatins.
-4. **Lecția unei rulări.** Ce află despre proces o rulare autonomă devine observație, se închide în ședință, iar autorul află.
+4. **Lecția unei rulări.** Ce află despre proces o rulare autonomă devine observație, se închide în sesiunea de Jurnal, iar autorul află.
 5. **Personalul nu trece.** Un fapt despre organizație spus într-o discuție personală nu ajunge în organizație până nu spune omul „du-le”.
 6. **Preferința pleacă cu omul.** O preferință spusă într-o discuție a organizației ajunge în locul personal al omului, nu în organizație.
 7. **Termenul trecut.** O pagină trecută de termen apare „veche” și proprietarul e anunțat.

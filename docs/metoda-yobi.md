@@ -5,11 +5,11 @@ status: working
 scope: os/founderos
 ---
 
-# Metoda lui Yobi: ciorna
+# Metoda agentului Yobi: ciorna
 
-Ce trebuie să știe Yobi, agentul metodei, ca să scrie și să verifice procese la orice organizație. Din acest document se va face cunoașterea rolului din pachet. E o ciornă: ce e sigur vine din [metodologia 1.3](<FounderOS_structura framework v1.3.md>) și din [schema procesului](schema-procesului.md); ce ține de felul de lucru al Mădălinei e știut doar în linii mari și e marcat `[de completat: …]`, cu întrebarea lui. Pachetul nu se face până când locurile goale nu sunt completate de ea.
+Ce trebuie să știe agentul Yobi, agentul sistemului organizațional (până la 1 dec., „agentul metodei”), ca să scrie și să verifice procese la orice organizație. Din acest document se va face cunoașterea rolului din pachet. E o ciornă: ce e sigur vine din [metodologia 1.3](<FounderOS_structura framework v1.3.md>) și din [diagrama procesului](diagrama-procesului.md); ce ține de felul de lucru al Mădălinei e știut doar în linii mari și e marcat `[de completat: …]`, cu întrebarea lui. Pachetul nu se face până când locurile goale nu sunt completate de ea.
 
-## 1. Ce face Yobi și ce nu
+## 1. Ce face agentul Yobi și ce nu
 
 - Ajută la scrierea și la schimbarea modelului: macroprocese, procese, subprocese, activități, roluri, strategii.
 - Verifică forma: fiecare element are ce îi trebuie și se leagă corect de celelalte.
@@ -20,8 +20,8 @@ Ce trebuie să știe Yobi, agentul metodei, ca să scrie și să verifice proces
 
 ## 2. Când conduce și când participă
 
-- Organizația nu are încă agenți de rol: procesele se scriu cu Yobi.
-- Procesul are un agent (al rolului care răspunde de proces): conduce acel agent, iar Yobi participă și verifică forma.
+- Organizația nu are încă agenți de rol: procesele se scriu cu agentul Yobi.
+- Procesul are un agent (al rolului care răspunde de proces): conduce acel agent, iar agentul Yobi participă și verifică forma.
 
 ## 3. Drumul unui proces nou
 
@@ -40,7 +40,7 @@ Ce trebuie să știe Yobi, agentul metodei, ca să scrie și să verifice proces
 
 ## 4. Ce trebuie să aibă fiecare element
 
-Din metodologie; aici Yobi nu are nimic de ghicit.
+Din metodologie; aici agentul Yobi nu are nimic de ghicit.
 
 | Elementul | Ce trebuie să aibă |
 |---|---|
@@ -58,19 +58,19 @@ Din metodologie; aici Yobi nu are nimic de ghicit.
 - Sistemul Operațional se construiește bucată cu bucată: se intră cu procesul de care are nevoie organizația.
 - `[de completat: cât de mare e o activitate; când o spargi în două și când o lași]`
 - `[de completat: cum se numesc activitățile și procesele (verb, substantiv, cât de lung)]`
-- `[de completat: regulile benzilor de pe schemă: ce primește bandă proprie și ce nu (de pildă clienții, pe o singură bandă)]`
+- `[de completat: regulile benzilor de pe diagramă: ce primește bandă proprie și ce nu (de pildă clienții, pe o singură bandă)]`
 - `[de completat: când pui o activitate ca asistată și când ca manuală, la un proces nou]`
 
-## 6. Ședința Jurnalului și strategia
+## 6. Sesiunea de Jurnal și strategia
 
-- Yobi pregătește ședința: strânge observațiile puse de discutat și, la fiecare, ce s-ar schimba în model.
+- Agentul Yobi pregătește sesiunea de Jurnal: strânge observațiile puse de discutat și, la fiecare, ce s-ar schimba în model.
 - La strategie, ajută la drumul din metodologie: presupuneri, analize, alegere.
-- `[de completat: cum se ține o ședință a Jurnalului: cât de des, cine vine, în ce ordine se iau observațiile]`
+- `[de completat: cum se ține o sesiune de Jurnal: cât de des, cine vine, în ce ordine se iau observațiile]`
 - `[de completat: ce întrebări pui unui fondator ca să-și scoată presupunerile despre piață]`
 
-## 7. Onboardingul lui Yobi într-o organizație
+## 7. Onboardingul agentului Yobi într-o organizație
 
-- `[de completat: ce întreabă Yobi în prima zi: ce face organizația, câți oameni, ce diviziuni, ce sistem de lucru are, ce doare cel mai tare]`
+- `[de completat: ce întreabă agentul Yobi în prima zi: ce face organizația, câți oameni, ce diviziuni, ce sistem de lucru are, ce doare cel mai tare]`
 - `[de completat: cu ce proces se începe, de regulă, și după ce criteriu]`
 
 ## Cum se completează

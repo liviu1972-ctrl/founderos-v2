@@ -60,7 +60,7 @@ founderOS întreg, așa cum a fost pus în proba SalesONE, e prea mult pentru un
 
 - Macroprocesul se arată și când are un singur proces, ca omul să se obișnuiască cu imaginea întreagă („asta e claritatea pe care o primește”).
 - Procesele se scriu cu **agentul Sistemului Operațional**: un agent pregătit cu metodologia Mădălinei, cu un nume al lui, același la orice client, instalat odată cu frameworkul. Știe metoda: primește documentele pe care le are clientul (diagrame, fișiere), cere jurnalul zilnic de activitate al oamenilor din proces (un Excel), deduce din ele procesul și arată punctele slabe („aici ai, aici n-ai”). Fondatorul trebuie să poată continua cu el și după ce consultantul a plecat.
-- Liviu: același lucru se poate face și fără un agent anume, când clientul are documente (în proba SalesONE procesele au ieșit din analiza documentelor). Agentul duce însă metoda și convențiile Mădălinei (de exemplu, cum se așază benzile unei scheme).
+- Liviu: același lucru se poate face și fără un agent anume, când clientul are documente (în proba SalesONE procesele au ieșit din analiza documentelor). Agentul duce însă metoda și convențiile Mădălinei (de exemplu, cum se așază benzile unei diagrame).
 
 **Sistemul de Creștere.**
 
@@ -90,7 +90,7 @@ Numele oamenilor sunt nesigure în transcriere.
 
 ## Partea a II-a. Cum se așază pe founderOS v2
 
-Pe scurt: cele trei niveluri se suprapun aproape întocmai peste trei lucruri care există deja în v2. Nivelul 1 e locul personal al omului. Nivelul 2 e locul unei organizații, cu aplicația founderOS din tranșa A. Nivelul 3 e rolul prefabricat, instalat din pachet. Ce lipsește e mai ales la nivelul 1 (pagina omului) și la agentul metodei.
+Pe scurt: cele trei niveluri se suprapun aproape întocmai peste trei lucruri care există deja în v2. Nivelul 1 e locul personal al omului. Nivelul 2 e locul unei organizații, cu aplicația founderOS din tranșa A. Nivelul 3 e rolul prefabricat, instalat din pachet. Ce lipsește e mai ales la nivelul 1 (pagina omului) și la agentul sistemului organizațional.
 
 Ce e scris „există” vine din specificație și din cod, citite azi; ce n-a fost încercat pe viu e spus ca atare.
 
@@ -118,16 +118,16 @@ Un lucru de știut la rutine. După principiul „founderOS conduce, sistemul de
 |---|---|---|
 | Organizația cu cele patru părți | Aplicația founderOS: Sistemul Operațional, Sistemul de Creștere, Rolurile, Jurnalul Operațional și „Activitatea mea” (§13), încercată cap-coadă pe SalesONE | Nimic |
 | Fără cazuri la nivelul 2 | Sistemul Operațional arată doar modelul (hotărârea din 17 nov.). Cazurile se văd doar în Zona de lucru, care se instalează separat | Nimic: nivelul 2 e founderOS fără Zona de lucru |
-| Procesele, bucată cu bucată | Nimic nu e obligatoriu (§2); procesul în probă; golurile arătate cu „?”; „Schimbă vorbind”; „Adu o schemă” dintr-o imagine | Intrarea din jurnalul zilnic de activitate (un Excel), nu doar dintr-o imagine |
+| Procesele, bucată cu bucată | Nimic nu e obligatoriu (§2); procesul în probă; golurile arătate cu „?”; „Schimbă vorbind”; „Adu o diagramă” dintr-o imagine | Intrarea din jurnalul zilnic de activitate (un Excel), nu doar dintr-o imagine |
 | Macroprocesul se vede și cu un singur proces | Orice loc vine cu cele patru macroprocese, iar harta le arată și goale | De privit pe ecran |
-| Agentul Sistemului Operațional, cu metoda Mădălinei | Nu există. La „Schimbă vorbind” răspunde agentul primului rol din proces; la un proces nou, asistentul personal al omului. Amândoi lucrează după pagina programului `cunoastere/schema.md` | Agentul metodei (punctul 12) și metoda scrisă |
+| Agentul Sistemului Operațional, cu metoda Mădălinei | Nu există. La „Schimbă vorbind” răspunde agentul primului rol din proces; la un proces nou, asistentul personal al omului. Amândoi lucrează după pagina programului `cunoastere/diagrama.md` | Agentul sistemului organizațional (punctul 12) și metoda scrisă |
 | Sistemul de Creștere, vorbind cu Claude | Întreg în aplicație și din chat | Nimic |
 | Niciun proiect fără strategie | Azi strategia e opțională (`strategie:` în proiect, principiul 10) | Hotărârea 6 |
 | Drumul până la o strategie (presupuneri, analize, alegere) | Nu e în metodologia 1.2 | Întâi metodologia (punctul 15) |
-| Jurnalul, și prin asistent | Există; asistentul scrie observații în numele omului (`de: asistent:<om>`) | Ședințele Jurnalului: nimic |
+| Jurnalul, și prin asistent | Există; asistentul scrie observații în numele omului (`de: asistent:<om>`) | Sesiunile de Jurnal: nimic |
 | Rolurile: omul, agentul, ce are voie | Capitolul Rolurile, cu fișa, mandatul, titularii și rulările | Nimic |
 
-**„Agenții sunt la procese sau la roluri?”** Întrebarea din discuție are un singur răspuns în metodologie: agentul e al unui rol, iar rolul răspunde de activități, care stau în procese. Agentul ajunge deci la proces prin activitățile rolului lui. Nu e nimic de schimbat: în Rolurile se vede omul cu agentul și mandatul, iar pe schema procesului se vede cine face fiecare activitate, „cu omul întâi”.
+**„Agenții sunt la procese sau la roluri?”** Întrebarea din discuție are un singur răspuns în metodologie: agentul e al unui rol, iar rolul răspunde de activități, care stau în procese. Agentul ajunge deci la proces prin activitățile rolului lui. Nu e nimic de schimbat: în Rolurile se vede omul cu agentul și mandatul, iar pe diagrama procesului se vede cine face fiecare activitate, „cu omul întâi”.
 
 ### 8. Nivelul 3 este rolul prefabricat
 
@@ -180,13 +180,13 @@ Modelul rămâne cel de azi: o rutină e un proces al locului personal, cu decla
 
 Limita care trebuie spusă clientului: rutinele rulează pe calculatorul omului, cu aplicația deschisă și calculatorul treaz, pe abonamentul lui. La un om netehnic, acesta e punctul slab al nivelului 1 (punctele deschise 2 și 6 din §20).
 
-### 12. Agentul metodei e un rol prefabricat
+### 12. Agentul sistemului organizațional e un rol prefabricat
 
 „Agentul Sistemului Operațional” din discuție are exact forma unui rol din pachet: știe o meserie (metodologia FounderOS și metoda Mădălinei de a scoate un proces din jurnalul zilnic de activitate), e același la orice client, are un nume al lui și învață organizația la onboarding. Mecanismul există și a fost încercat pe `ssm-su`. Propun:
 
-- un pachet de rol făcut după rețeta `pachet-nou`, cu metodologia și pagina schemei drept cărți de referință, cu metoda scrisă în cunoaștere și cu șablonul jurnalului zilnic de activitate;
+- un pachet de rol făcut după rețeta `pachet-nou`, cu metodologia și pagina diagramei drept cărți de referință, cu metoda scrisă în cunoaștere și cu șablonul jurnalului zilnic de activitate;
 - instalat în orice organizație care ajunge la nivelul 2; titular e consultantul cât ține implementarea, apoi fondatorul (schimbarea titularului nu schimbă rolul);
-- regula de la „Schimbă vorbind” se schimbă: pe un proces răspunde agentul metodei, nu agentul primului rol din proces și nu asistentul personal.
+- regula de la „Schimbă vorbind” se schimbă: pe un proces răspunde agentul sistemului organizațional, nu agentul primului rol din proces și nu asistentul personal.
 
 Ce câștigăm: când Mădălina își îmbunătățește metoda, noua versiune a pachetului ajunge la toți clienții, cu lista schimbărilor, fără nicio muncă la fiecare. Clientul poate și rămâne pe versiunea lui, deci nu depinde de noi (principiul 12 al metodologiei).
 
@@ -198,13 +198,13 @@ Ce lipsește nu e cod, ci conținut: metoda e în capul Mădălinei. Pachetul se
 
 Regula „treaba e ancora” nu lasă doi agenți să vorbească deodată, și e bine așa. Propun:
 
-- la **scrierea sau schimbarea unui proces**, responsabil e agentul metodei; specialistul e colegul adus pentru conținut (ce cere legea, ce cere standardul);
+- la **scrierea sau schimbarea unui proces**, responsabil e agentul sistemului organizațional; specialistul e colegul adus pentru conținut (ce cere legea, ce cere standardul);
 - la **execuție**, responsabil e specialistul, ca azi.
 
 Ordinea „întâi procesul, apoi agentul” are două cazuri, pe care discuția le-a amestecat:
 
 - **Domeniul are pachet** (SSM azi; calitatea, dacă o facem). Pachetul vine cu procesele rolului, ca ciorne. Ordinea e: instalezi rolul, face onboardingul, apoi adaptezi cu el procesele. E exact ce vrea Mădălina la Casa Antonie: specialistul lângă ea, fiindcă nu cunoaște domeniul.
-- **Domeniul e al firmei** (partea comercială a directorului de la Casa Antonie). Nu se face pachet pentru un singur client: procesul se scrie cu agentul metodei, iar rolul se face în organizație. Devine pachet abia la al doilea client care îl cere. Motivul e costul: `ssm-su` are 27 de cărți verificate la sursă.
+- **Domeniul e al firmei** (partea comercială a directorului de la Casa Antonie). Nu se face pachet pentru un singur client: procesul se scrie cu agentul sistemului organizațional, iar rolul se face în organizație. Devine pachet abia la al doilea client care îl cere. Motivul e costul: `ssm-su` are 27 de cărți verificate la sursă.
 
 ### 14. Informarea zilnică și a cui e căsuța
 
@@ -240,9 +240,9 @@ Așa clientul învață Sistemul de Creștere folosindu-l pe propria implementar
 3. **WhatsApp.** Dimineața, rutina rezumă trei grupuri de ieri și propune două taskuri. Omul păstrează unul. Nimic nu s-a trimis.
 4. **Omul se oprește aici.** Trec trei luni. Pagina lui nu are nicio parte goală și niciun capitol de organizație.
 5. **Intrarea Organizației.** Se face locul organizației; consultantul și fondatorul sunt membri. Pe pagina fondatorului apare organizația. Se deschide proiectul „Sistemul de calitate”.
-6. **Primul proces.** Fondatorul dă agentului metodei două diagrame și jurnalul zilnic de activitate. Primește o ciornă a procesului, cu „?” unde agentul a ghicit, și patru observații cu punctele slabe. Răspunde la întrebări și păstrează procesul.
+6. **Primul proces.** Fondatorul dă agentului sistemului organizațional două diagrame și jurnalul zilnic de activitate. Primește o ciornă a procesului, cu „?” unde agentul a ghicit, și patru observații cu punctele slabe. Răspunde la întrebări și păstrează procesul.
 7. **Activitatea adunată.** Dimineața, pe pagina omului stau un task personal și o observație de analizat, cu „Casa Antonie · din Jurnal” lângă ea.
-8. **Specialistul.** Rolul de calitate se instalează pregătit; omul de calitate îl pornește și face onboardingul. Procesul se adaptează cu agentul metodei, care îl întreabă pe specialist ce cere standardul. Inginerul tehnolog îi pune a doua zi o întrebare: primește același agent, cu ce a învățat ieri.
+8. **Specialistul.** Rolul de calitate se instalează pregătit; omul de calitate îl pornește și face onboardingul. Procesul se adaptează cu agentul sistemului organizațional, care îl întreabă pe specialist ce cere standardul. Inginerul tehnolog îi pune a doua zi o întrebare: primește același agent, cu ce a învățat ieri.
 9. **Informarea zilnică.** Rutina directorului comercial îi citește emailurile și exporturile de la logistică și îi lasă, la 8, situația zilei.
 10. **Încep cazurile.** Peste un an, calitatea vrea să-și lucreze neconformitățile ca pe cazuri. Se instalează Zona de lucru. Modelul nu se schimbă.
 11. **Consultantul pleacă.** Iese din membri. Procesele, rolurile, caietele și proiectul închis rămân.
@@ -250,11 +250,11 @@ Așa clientul învață Sistemul de Creștere folosindu-l pe propria implementar
 ### 18. Ordinea de lucru propusă
 
 1. Hotărârile din Partea a IV-a.
-2. Metoda Mădălinei, spusă pas cu pas și scrisă (fără ea nu se poate face agentul metodei).
+2. Metoda Mădălinei, spusă pas cu pas și scrisă (fără ea nu se poate face agentul sistemului organizațional).
 3. Machetele paginii omului, pe scenariile 1–4 și 7, aprobate de Liviu.
 4. Instalarea pe un calculator gol, dusă la capăt: fără ea, nivelul 1 nu se poate da unui client.
 5. Specificația: locul paginii omului în §13, rutinele în §8, regula de la „Schimbă vorbind”, scenariile în §17.
-6. Construcția: pagina omului; rutinele gata făcute; pachetul agentului metodei.
+6. Construcția: pagina omului; rutinele gata făcute; pachetul agentului sistemului organizațional.
 7. Casa Antonie: Asistentul pentru primul om, Organizația pentru amândoi, proiectul „Sistemul de calitate”.
 
 ## Partea a IV-a. Hotărârile de luat
@@ -267,8 +267,8 @@ Așa clientul învață Sistemul de Creștere folosindu-l pe propria implementar
 | 4 | Prima fereastră e aplicația pornită pe locul personal, cu „Activitatea mea” adunată din organizații, doar citire? | Da (punctul 10) |
 | 5 | La nivelul 1 există și o organizație goală? Discuția spune o dată da, o dată nu | Nu: nivelul 1 e doar locul personal |
 | 6 | Proiectul cere obligatoriu o strategie? | Aplicația o cere și o poate face pe loc; fișierul rămâne îngăduitor (punctul 15) |
-| 7 | Agentul metodei: rol din pachet, unul singur pentru amândouă sistemele, instalat în orice organizație? | Da (punctul 12) |
-| 8 | La scrierea unui proces, responsabil e agentul metodei, iar specialistul e coleg? | Da (punctul 13) |
+| 7 | Agentul sistemului organizațional: rol din pachet, unul singur pentru amândouă sistemele, instalat în orice organizație? | Da (punctul 12) |
+| 8 | La scrierea unui proces, responsabil e agentul sistemului organizațional, iar specialistul e coleg? | Da (punctul 13) |
 | 9 | Drumul până la strategie merge în recomandările pentru metodologia 1.3, iar până atunci presupunerile stau în Jurnal? | Da (punctul 15) |
 | 10 | Folderele de pe calculatorul omului: intră în nivelul 1 de la început sau rămâne doar Drive? | Doar Drive la început; folderele, după primul client care le cere |
 | 11 | WhatsApp e în pachetul de bază al nivelului 1? | Da, dar instalat de admin, fiindcă are o bibliotecă de pus pe calculatorul omului |
@@ -280,7 +280,7 @@ Ce nu am putut scoate din transcrieri și trebuie întrebat: ce s-a stabilit des
 
 Răspunsurile de mai jos trec înaintea textului de mai sus, acolo unde diferă.
 
-1. **Ședința Jurnalului Operațional.** Azi, cine analizează o observație alege dintre patru ieșiri: lămurire, task, proiect, schimbarea modelului. De acum, responsabilul procesului (doar el) poate alege singur doar două: cere o lămurire (problema nu e destul de explicată ca să se poată hotărî) sau face un task. Dacă socotește că e nevoie de un proiect sau de schimbarea procesului, pune observația „de discutat” în următoarea ședință a Jurnalului. În ședință, cu echipa lui, se pot alege toate cele patru ieșiri. Atinge §7 (stările observației) și §13 (Jurnalul în aplicație).
+1. **Sesiunea de Jurnal Operațional** (până la 1 dec., „ședința Jurnalului Operațional”). Azi, cine analizează o observație alege dintre patru ieșiri: lămurire, task, proiect, schimbarea modelului. De acum, responsabilul procesului (doar el) poate alege singur doar două: cere o lămurire (problema nu e destul de explicată ca să se poată hotărî) sau face un task. Dacă socotește că e nevoie de un proiect sau de schimbarea procesului, pune observația „de discutat” în următoarea sesiune de Jurnal. În sesiunea de Jurnal, cu echipa lui, se pot alege toate cele patru ieșiri. Atinge §7 (stările observației) și §13 (Jurnalul în aplicație).
 2. **Minimum două conturi** vine din abonamentul Claude Team, care cere cel puțin două locuri. Liviu vrea ca fiecare client să lucreze într-un cont de organizație. A pomenit și Codex, dacă îl preferă clientul; azi §21 spune că nu se scrie un al doilea adaptor, deci e o temă separată.
 3. **Casa Antonie** a fost doar exemplul pe care s-a gândit discuția. Punctul 5 și ce ține de el în scenarii rămân exemple, nu plan.
 4. **Rutina.** Cuvântul vechi nu revine: se folosește ce are metodologia de azi, procesul cu declanșator automat. Hotărârea 3 se închide cu „nu”; rămâne de ales, la machete, cum se spune pe ecranul omului.
@@ -292,22 +292,22 @@ Răspunsurile de mai jos trec înaintea textului de mai sus, acolo unde diferă.
 
 8. **Ce lipsește se arată ca grupă calculată**, nu se ține ca element: proiectele fără strategie stau la „Fără strategie”, taskurile fără proiect la „Fără proiect”, procesele fără macroproces la „Fără macroproces”. La crearea unui proiect, aplicația întreabă strategia (una existentă, una nouă făcută pe loc, „deocamdată fără”); un proiect rămas fără strategie apare la „De lămurit” și nu oprește nimic. Principiul 10 devine „nimic nu e obligatoriu, dar ce lipsește se vede și se cere” (hotărârea 6, închisă).
 9. **Elementele strategiei**, de dus Mădălinei ca recomandare pentru metodologia 1.3: titlul; responsabilul; „De ce”, făcut cum spune Mădălina, din presupuneri și din analizele care le verifică; direcția (ce alegem și ce nu); obiectivul, cu măsură și orizont; revizuirea (cât de des și starea). Proiectele se văd din legătura lor.
-10. **Ședința Jurnalului lasă o urmă**: data, cine a fost și ce s-a hotărât la fiecare observație.
-11. **Cine se ocupă de o observație: cel mai apropiat responsabil.** Ierarhia e organizație, macroproces, proces, subproces, fiecare cu responsabilul lui. De observație se ocupă responsabilul cel mai de jos care există (lămurire sau task pe loc, ori „de discutat” în ședință); cei de deasupra doar o văd. Forma, aprobată de Liviu: câmpul `responsabil` (un om sau un rol, ca la livrabil) apare și la proces, la macroproces și la organizație; numele e „responsabil”, nu „owner”. Un responsabil care lipsește trece observația la cel de deasupra, deci o organizație în care doar fondatorul e trecut merge din prima zi. Sistemul de Creștere, în oglindă: livrabil, proiect, strategie, organizație. Responsabilul de proces și de macroproces nu e în metodologia 1.2: merge la Mădălina, pentru 1.3.
-12. **Forma ședinței Jurnalului** (aprobată de Liviu). Observația primește starea „de discutat”; singur, responsabilul alege doar lămurirea sau taskul. Ședința o ține orice responsabil, cu echipa lui: aplicația îi arată observațiile „de discutat” din zona lui și de sub ea, iar la fiecare se alege una din cele patru ieșiri. Urma e un fișier al ședinței: data, cine a fost și, pe rând, fiecare observație cu hotărârea și cu ce a ieșit din ea; observația ține minte ședința în care s-a hotărât. Presupunerile pentru strategie trec prin aceeași ședință. „De ce” al strategiei = presupunerile și analizele care le verifică; „Direcția” = alegerea.
+10. **Sesiunea de Jurnal lasă o urmă**: data, cine a fost și ce s-a hotărât la fiecare observație.
+11. **Cine se ocupă de o observație: cel mai apropiat responsabil.** Ierarhia e organizație, macroproces, proces, subproces, fiecare cu responsabilul lui. De observație se ocupă responsabilul cel mai de jos care există (lămurire sau task pe loc, ori „de discutat” în sesiunea de Jurnal); cei de deasupra doar o văd. Forma, aprobată de Liviu: câmpul `responsabil` (un om sau un rol, ca la livrabil) apare și la proces, la macroproces și la organizație; numele e „responsabil”, nu „owner”. Un responsabil care lipsește trece observația la cel de deasupra, deci o organizație în care doar fondatorul e trecut merge din prima zi. Sistemul de Creștere, în oglindă: livrabil, proiect, strategie, organizație. Responsabilul de proces și de macroproces nu e în metodologia 1.2: merge la Mădălina, pentru 1.3.
+12. **Forma sesiunii de Jurnal** (aprobată de Liviu). Observația primește starea „de discutat”; singur, responsabilul alege doar lămurirea sau taskul. Sesiunea de Jurnal o ține orice responsabil, cu echipa lui: aplicația îi arată observațiile „de discutat” din zona lui și de sub ea, iar la fiecare se alege una din cele patru ieșiri. Urma e un fișier al sesiunii de Jurnal: data, cine a fost și, pe rând, fiecare observație cu hotărârea și cu ce a ieșit din ea; observația ține minte sesiunea de Jurnal în care s-a hotărât. Presupunerile pentru strategie trec prin aceeași sesiune de Jurnal. „De ce” al strategiei = presupunerile și analizele care le verifică; „Direcția” = alegerea.
 13. **Pe ecranul omului, procesele lui cu declanșator automat** stau sub titlul „Ce rulează singur” (alegerea arhitectului pentru machetă, după „rulează singur” din aplicația de azi; o hotărăște Liviu la machetă).
 14. **Nivelul nu e o setare și nu are încuietoare** (aprobat de Liviu): același program la toți, iar ecranul arată ce există. Trecerea la nivelul următor e un pas de instalare făcut de admin. Nivelul e ținut de contract, nu de program (hotărârea 1, închisă).
 15. **Nivelul se vede, discret** (cerut de Liviu): programul îl socotește din ce există și îl arată, fără să-l țină undeva. E pe organizație, fiindcă un om poate fi la niveluri diferite în organizații diferite.
 16. **Nivelul 3 e fără cazuri** (corectura lui Liviu, verificată în transcrieri). La nivelul 3 specialistul ajută la scrierea proceselor, a subproceselor și a activităților domeniului lui; nu se lucrează cazuri și nu rulează nimic autonom în organizație. Punctele 8, 13, 14 și scenariile 9 și 10 de mai sus, unde pun cazurile, Zona de lucru sau lucrul autonom la nivelul 3, se citesc ca niveluri de după 3. Execuția Sistemului Operațional începe la nivelul 4; nivelurile de după 3 sunt propunerea arhitectului, nehotărâtă.
 17. **Nivelurile de execuție** (Liviu): nu există un nivel „doar cu oameni”, fiindcă acela ar fi un CRM. Nivelul 4 e execuția asistată: omul lucrează cazul cu agentul lângă el (o activitate manuală poate exista în proces, dar nu e un nivel). Nivelul 5 e execuția autonomă. Legătura cu sistemul clientului (tranșa B) rămâne o ramură, propusă ca nivelul 6.
-18. **Trei feluri de agenți** (Liviu). Agenții personali merg cu omul: asistentul și, mai târziu, alții (coach). Agenții proceselor sunt specializați pe procesul lor: cu același agent se creează procesul, se schimbă și se execută cazurile; nu se face un agent separat pentru execuție. Agentul metodei știe cum se fac corect procesele, subprocesele, legăturile dintre ele și rolurile și participă la orice creare sau schimbare de proces, ca modelul să fie coerent. Vine în pachetul de bază al oricărei organizații, cum asistentul vine cu locul personal. **Numele lui e Yobi.** Punctul 13 de mai sus se schimbă: la nivelul 2, unde nu sunt încă agenți de proces, procesele se scriu cu Yobi; de la nivelul 3, conduce agentul procesului, iar Yobi participă.
+18. **Trei feluri de agenți** (Liviu). Agenții personali merg cu omul: asistentul și, mai târziu, alții (coach). Agenții proceselor sunt specializați pe procesul lor: cu același agent se creează procesul, se schimbă și se execută cazurile; nu se face un agent separat pentru execuție. Agentul sistemului organizațional știe cum se fac corect procesele, subprocesele, legăturile dintre ele și rolurile și participă la orice creare sau schimbare de proces, ca modelul să fie coerent. Vine în pachetul de bază al oricărei organizații, cum asistentul vine cu locul personal. **Numele lui e Yobi.** Punctul 13 de mai sus se schimbă: la nivelul 2, unde nu sunt încă agenți de proces, procesele se scriu cu Yobi; de la nivelul 3, conduce agentul procesului, iar Yobi participă.
 19. **Agentul rămâne al rolului** (hotărât de Liviu, după simularea pe SSM și SU, calitate, managerul de cont, informarea zilnică și Yobi). Meseria trece prin mai multe procese, iar mandatul ține de rol; un agent al procesului ar fi fie dublat (SSM, în cinci procese), fie cu mai multe mandate deodată (ofertarea, cu trei roluri). „Agentul procesului” din discuție înseamnă agentul rolului care răspunde de proces: cu el se creează și se schimbă procesul. La execuție, la fiecare activitate ajută agentul rolului acelei activități.
 20. **Cunoașterea procesului stă la proces și ajunge la orice agent care lucrează în el, în orice fel de lucru** (hotărât de Liviu; criteriul e ce e corect, nu ce e construit). Trei straturi: meseria, la rol (caietul); ce e propriu procesului, la proces (standardul și procedurile activităților); ce ține de om, la om. Față de azi se schimbă: (a) programul dă standardul procesului odată cu rolul, de fiecare dată, fără să depindă de sesiune; (b) rularea autonomă îl primește și ea (§8, „Pornirea unei rulări autonome”); (c) ce învață un agent despre proces într-o rulare autonomă devine observație în Jurnalul Operațional, de unde omul o trece în standard, fiindcă standardul e parte din model (§9).
 21. **Metodologia 1.3 e baza** (Liviu, 18 nov.: „consideră că Mădălina a aprobat metodologia 1.3 cum e propusă de noi”). E scrisă în [FounderOS_structura framework v1.3.md](<FounderOS_structura framework v1.3.md>): cele 13 recomandări mai vechi și tot ce s-a hotărât aici. `CLAUDE.md` trimite la ea; specificația trimite încă la 1.2, până la integrare. Ciorna metodei lui Yobi, cu locurile goale pentru Mădălina, e în [metoda-yobi.md](metoda-yobi.md).
 22. **Cele patru întrebări de la macheta paginii omului**, cu alegerea arhitectului, de confirmat de Liviu: (a) titlul rămâne „Ce rulează singur”; (b) un task personal legat de proiectul unei organizații se scrie în acea organizație, ca proiectul să-și vadă taskul; (c) calendarul rămâne o placă a lui; (d) prima zi nu are comutatorul dintre vederi.
 23. **„Agentul Yobi”, mereu cu „agentul” în față** (Liviu, 18 nov.), ca să nu se confunde cu organizația Yobi. În textele de mai sus, „Yobi” singur, acolo unde e vorba de metodă, se citește „agentul Yobi”. Numele tehnic al rolului rămâne funcția, nu personajul.
 24. **Metoda agentului Yobi rămâne ciornă** ([metoda-yobi.md](metoda-yobi.md)) până vine Liviu cu materialele Mădălinei, într-o discuție separată: din ele se scoate felul ei de a scrie procese, se unește cu metodologia și se face cunoașterea rolului.
-25. **Trecută în specificație** (18 nov., versiunea a cincea; §22 e secțiunea nivelurilor, F9 e faza, hotărârile sunt 40–56 în §19). Arhitectul a citit diferența rând cu rând și a schimbat trei lucruri, de confirmat de Liviu: (a) nivelul arătat e cel mai mare dintre 1–5, iar legătura cu sistemul de lucru se arată alături, nu ca „nivelul 6”, fiindcă e ramură; (b) nivelul 3 se socotește din orice rol al organizației cu agent, pornit, altul decât agentul Yobi, fie din pachet, fie scris în organizație; (c) titularul agentului Yobi e fondatorul, iar consultantul poate fi al doilea titular cât ține implementarea. Alegeri ale sesiunii care a scris, lăsate așa și tot de confirmat: „doar responsabilul alege lămurirea sau taskul” e o regulă a aplicațiilor și a sesiunii, nu o oprire în comandă (nicio frână nouă); cei de deasupra văd observația în Jurnal și în ședință, nu în „Activitatea mea”; agentul Yobi vine pornit, cu onboardingul de făcut; placa calendarului arată agenda din procesul de dimineață, fiindcă pagina nu citește conectorii.
+25. **Trecută în specificație** (18 nov., versiunea a cincea; §22 e secțiunea nivelurilor, F9 e faza, hotărârile sunt 40–56 în §19). Arhitectul a citit diferența rând cu rând și a schimbat trei lucruri, de confirmat de Liviu: (a) nivelul arătat e cel mai mare dintre 1–5, iar legătura cu sistemul de lucru se arată alături, nu ca „nivelul 6”, fiindcă e ramură; (b) nivelul 3 se socotește din orice rol al organizației cu agent, pornit, altul decât agentul Yobi, fie din pachet, fie scris în organizație; (c) titularul agentului Yobi e fondatorul, iar consultantul poate fi al doilea titular cât ține implementarea. Alegeri ale sesiunii care a scris, lăsate așa și tot de confirmat: „doar responsabilul alege lămurirea sau taskul” e o regulă a aplicațiilor și a sesiunii, nu o oprire în comandă (nicio frână nouă); cei de deasupra văd observația în Jurnal și în sesiunea de Jurnal, nu în „Activitatea mea”; agentul Yobi vine pornit, cu onboardingul de făcut; placa calendarului arată agenda din procesul de dimineață, fiindcă pagina nu citește conectorii.
 26. **„Titular” e termen canonic** (19 nov.), confirmat de Liviu cu Mădălina: „titularul rolului” sau „titularii rolului”. Verificarea din 19 nov. arătase că termenul nu apare în metodologia 1.0 și 1.1 și nici în SweetProcess; apăruse în specificația v2 pe 10 nov. și urcase în metodologia 1.2. Acum e trecut în metodologia 1.3 (§12) și în specificație (§3 și §19, hotărârea 57). Meniul Rolurile din machetă arată rolul, titularii și agentul, separat.
 27. **Macheta drumului pe niveluri, aprobată** (Liviu, 19 nov.; `lucru/machete/h-drumul-pe-niveluri.html`, rapoartele 38a–42a; în specificație, §19, hotărârile 58–63). Hotărârile: (a) puțin în față, restul la cerere: fiecare bucată e un rând închis, cu ce e, starea și ce așteaptă de la om, desfăcut pe loc la apăsare, la Rolurile, la pagina agentului și la Jurnalul Operațional; Sistemul Operațional și Sistemul de Creștere rămân cum erau; (b) Rolurile au două vederi, „Pe roluri” și „Pe oameni”, iar omul și agentul se deosebesc la vedere; pagina rolului e despre rol, iar agentul și omul au pagini separate; (c) pagina agentului e aceeași pentru orice agent: „Ce face”, „Ce știe”, „Ce are voie”, „Cât costă”; (d) asistentul e agent de la nivelul 1: placa lui înlocuiește „Ce rulează singur” (alegerea (a) de la punctul 22); celelalte trei alegeri de la punctul 22 rămân; (e) agenții vin instalați, omul nu își adaugă unul; (f) asistentul vine cu omul în organizație și se vede acolo, cât spune §7 despre rolurile personale. Rămâne pentru mai târziu, nehotărât: citirea și corectarea notelor agentului de către om.
 
