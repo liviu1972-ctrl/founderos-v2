@@ -351,7 +351,17 @@ const NUME_IESIRE = { lamurire: 'o lămurire', task: 'un task', proiect: 'un pro
 function observatiaPregatita(loc, cheie) {
   try { return jurnalul().gaseste(loc, idObservatie(cheie)); } catch { throw eroare('inexistent', `Nu e nicio observație „${idObservatie(cheie)}”.`, 'cheie'); }
 }
-const titluObs = (o) => o.subiect || unRand(o.text).slice(0, 80);
+const titluObs = (o) => require('./contract').titluObservatie(o);
+// Titlul proiectului de la ieșirea „Un proiect” (1.22): numele dintre ghilimele din hotărâre („Un proiect „Mostre de
+// material”, legat de …”), altfel titlul din pregătire, altfel hotărârea scurtă, altfel titlul observației.
+function titluProiect(hotarare, dinPregatire, dinObservatie) {
+  const m = /„([^”]{3,120})”/.exec(String(hotarare || ''));
+  if (m) return unRand(m[1]);
+  if (dinPregatire) return unRand(dinPregatire).slice(0, 200);
+  const h = unRand(hotarare);
+  if (h && h.length <= 120) return h.replace(/[.\s]+$/, '');
+  return unRand(dinObservatie).slice(0, 120);
+}
 // Sesiunea de Jurnal a organizației în care hotărăște omul: cea deschisă, altfel una nouă, cu cei care au venit.
 const sesiuneaDeschisa = (loc, om, auFost) => sesiunea().deschisa(loc, 'organizatie') || sesiunea().incepe(loc, { au_fost: auFost || [] }, { de: `om:${om}` }).sesiuneJurnal;
 const IESIRE_PROPUSA = {
@@ -363,7 +373,7 @@ const IESIRE_PROPUSA = {
     const stare = rand ? (rand.urmare ? 'pastrat' : 'amanat') : o.stare === 'inchisa' ? 'lasat' : 'propus';
     return {
       fel: 'iesire-propusa', cheie, titlu: titluObs(o), stare,
-      campuri: { iesire: p.propune || null, motiv: p.motiv || null, ce: p.ce || {}, gasit: p.gasit || [], task: p.task || null },
+      campuri: { iesire: p.propune || null, motiv: p.motiv || null, ce: p.ce || {}, gasit: p.gasit || [], task: p.task || null, proiect: p.proiect || null },
       parti: [], propus0: null, alegeri: [], observatie: o, sesiuneJurnal: s, rand,
     };
   },
@@ -388,6 +398,30 @@ const IESIRE_PROPUSA = {
       const nou = taskuri.creeaza(loc, {
         titlu: unRand(t.titlu) || pt.titlu || titluObs(o), responsabil: t.responsabil || pt.responsabil || `om:${om}`, solicitant: `om:${om}`,
         descriere: `Hotărât în sesiunea de Jurnal, la observația „${titluObs(o)}”${text ? `: ${text}` : '.'}`,
+      }, A);
+      legatura = nou.id;
+      creat = k('task', nou.id);
+    }
+    // 1.22 (S62; proba 122: „Un proiect” închidea observația fără să facă nimic): un proiect pregătit, propus, în
+    // Sistemul de Creștere, al celui care ține sesiunea; îl pornește el, cu „Pornește proiectul”. Titlul, din hotărâre
+    // (numele dintre ghilimele, dacă îl are), altfel din pregătire; strategia, din pregătire, altfel „deocamdată fără”.
+    if (ies === 'proiect') {
+      const pp = p.proiect || {};
+      const strategie = pp.strategie && model().strategii(loc).some((x) => x.id === pp.strategie) ? pp.strategie : undefined;
+      const r = proiecte().pregateste(loc, {
+        titlu: titluProiect(text, pp.titlu, titluObs(o)), responsabil: `om:${om}`, strategie,
+        obiectiv: text || undefined, din: unRand(o.text).slice(0, 2000) || undefined, sesiune: s.id,
+      }, A, { din: 'sesiune-jurnal', de: /^(?:om|rol|asistent):[a-z0-9][a-z0-9-]{0,63}$/.test(String(p.de || '')) ? p.de : `om:${om}` });
+      legatura = r.proiect.id;
+      creat = k('proiect', r.proiect.id);
+    }
+    // „Schimbarea modelului”: un task al celui care ține sesiunea, să facă schimbarea cu agentul Yobi. Se naște de făcut,
+    // ca la ieșirea „Un task”: un task propus singur nu se vede nicăieri (propus e doar în proiectul pregătit), iar
+    // „Hotărăște” e deja gestul omului.
+    if (ies === 'model') {
+      const nou = taskuri.creeaza(loc, {
+        titlu: `Schimbă cu agentul Yobi: ${(text || titluObs(o)).replace(/[.\s]+$/, '')}`.slice(0, 200), responsabil: `om:${om}`, solicitant: `om:${om}`,
+        descriere: `Hotărât în sesiunea de Jurnal, la observația „${titluObs(o)}”: schimbarea modelului. În chat: „agentul Yobi, hai să facem schimbarea hotărâtă în sesiunea de Jurnal”.`,
       }, A);
       legatura = nou.id;
       creat = k('task', nou.id);
@@ -417,11 +451,21 @@ const IESIRE_PROPUSA = {
     const s = sesiunea().deschisa(loc, 'organizatie');
     const rand = s ? s.observatii.find((x) => x.id === o.id) : null;
     if (!rand) throw eroare('validare', `La „${titluObs(o)}” nu e nimic de luat înapoi: ${s ? 'nu s-a hotărât încă' : 'sesiunea de Jurnal s-a încheiat'}.`, 'cheie');
-    if (rand.urmare === 'task' && rand.legatura) {
+    // 1.22: și taskul de la „Schimbarea modelului” (urmarea „ajustare”, legat de un task)
+    if (['task', 'ajustare'].includes(rand.urmare) && rand.legatura && /^t-/.test(rand.legatura)) {
       let t = null;
       try { t = taskuri.gaseste(loc, rand.legatura); } catch { t = null; }
       if (t && t.versiune !== 1) throw eroare('validare', `S-a lucrat deja la „${t.titlu}”; rămâne cum e.`, 'cheie');
       if (t) fs.rmSync(path.join(loc, taskuri.caleTask(t.id)), { force: true });
+    }
+    // 1.22: proiectul pregătit de la „Un proiect” pleacă doar cât e cum l-a făcut sesiunea (propus, neatins)
+    if (rand.urmare === 'proiect' && rand.legatura) {
+      let p = null;
+      try { p = model().proiect(loc, rand.legatura); } catch { p = null; }
+      if (p && p.pregatit && p.pregatit.din === 'sesiune-jurnal') {
+        if (p.versiune !== 1 || p.stare !== 'propus' || taskuri.toate(loc).some((t) => t.proiect === p.id) || model().livrabile(loc, p.id).length) throw eroare('validare', `S-a lucrat deja la proiectul „${p.titlu}”; rămâne cum e.`, 'cheie');
+        fs.rmSync(path.join(loc, path.dirname(require('./structura').cale.proiect(p.id))), { recursive: true, force: true });
+      }
     }
     sesiunea().retrage(loc, s.id, o.id, { de: `om:${om}` });
     return { element: k('observatie', o.id) };
@@ -576,7 +620,7 @@ function textPentruChat(loc, cheie, { acum = new Date() } = {}) {
     const om = (v) => (v ? actorScurt(v) : 'nespus');
     const zi = (v) => (v ? `${ziSaptamanii(v)}, ${v}` : 'nespus');
     // cine l-a pregătit, cu felul actorului (asistentul omului, nu omul)
-    R.push(`Proiectul pregătit de ${String(L.pregatit.de).replace(/^asistent:/, 'asistentul lui ').replace(/^rol:/, 'rolul ').replace(/^om:/, '')} (${L.pregatit.din === 'chat' ? 'din ce a spus omul în chat' : L.pregatit.din}): „${unRand(L.titlu)}”.`);
+    R.push(`Proiectul pregătit de ${String(L.pregatit.de).replace(/^asistent:/, 'asistentul lui ').replace(/^rol:/, 'rolul ').replace(/^om:/, '')} (${L.pregatit.din === 'chat' ? 'din ce a spus omul în chat' : L.pregatit.din === 'sesiune-jurnal' ? 'hotărât în sesiunea de Jurnal' : L.pregatit.din}): „${unRand(L.titlu)}”.`);
     if (L.campuri.din) R.push(`Vorbele omului: „${unRand(L.campuri.din).slice(0, 400)}”.`);
     if (L.campuri.obiectiv) R.push(`Obiectivul: ${unRand(L.campuri.obiectiv).slice(0, 300)}`);
     if (L.campuri.conditiiFinalizare) R.push(`Se termină când: ${unRand(L.campuri.conditiiFinalizare).slice(0, 200)}`);

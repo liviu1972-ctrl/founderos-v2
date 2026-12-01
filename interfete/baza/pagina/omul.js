@@ -343,7 +343,7 @@
             h('span', { clasa: 't', text: x.titlu }), x.optional && x.stare !== 'facut' ? [' ', h('span', { clasa: 'stare tip', text: 'dacă vrei' })] : null,
             x === primul && x.cum ? h('span', { clasa: 'sub acum' }, h('b', { text: 'Ce faci acum: ' }), x.cum) : x.stare !== 'facut' && x.cum ? h('span', { clasa: 'sub', text: x.cum }) : null,
             x.stare === 'facut' && x.urma ? h('span', { clasa: 'sub', text: x.urma }) : null))))),
-        ap() ? h('p', { clasa: 'linie-linistita' }, ic('message-circle'), h('span', {}, `${ap().personaj} te duce prin pașii rămași, în chat: `, h('q', { text: 'ce mai am de făcut la instalare?' }), '.')) : null,
+        ap() ? h('p', { clasa: 'linie-linistita' }, ic('message-circle'), h('span', {}, `${ap().personaj} te duce prin pașii rămași, în chat: `, h('q', { text: 'ce mai am de făcut la instalare?' }))) : null,
         randulSomnului(),
       ];
     }

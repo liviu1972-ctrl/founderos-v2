@@ -185,7 +185,8 @@ function creeazaProiect(loc, input = {}, A, { pregatit = null, din = null } = {}
     responsabil: cereActor(input.responsabil, 'responsabil'), stare: cereStare(gol(input.stare) ? (pregatit ? 'propus' : 'activ') : input.stare, model.STARI_PROIECT),
     inceput: gol(input.inceput) ? azi() : cereData(input.inceput, 'inceput'), termen: gol(input.termen) ? undefined : cereData(input.termen, 'termen'), conditii_finalizare: textSau(input.conditii_finalizare),
     etape: cereEtape(input.etape), inchis_la: null, decizie: null,
-    pregatit: pregatit ? { de: a.de, la: moment(), din: 'chat', sesiune: textSau(pregatit.sesiune) } : undefined,
+    // 1.22: din sesiunea de Jurnal (`din: sesiune-jurnal`), pregătit de cine a pregătit observația (agentul Yobi)
+    pregatit: pregatit ? { de: textSau(pregatit.de) || a.de, la: moment(), din: textSau(pregatit.din) || 'chat', sesiune: textSau(pregatit.sesiune) } : undefined,
     creat_de: a.de, creat_la: moment(),
   };
   const vorbe = cereDin(din);
@@ -417,7 +418,9 @@ function taskPregatit(t, implicit, ce) {
 // input: { titlu, responsabil, id?, strategie?, divizie?, inceput?, termen?, obiectiv?, conditii_finalizare?, din?,
 //          livrabile?: [{ titlu, id?, responsabil?, termen?, criterii_acceptare?, pasi?, text?, taskuri?: [Task] }],
 //          taskuri?: [Task], sesiune? }   Task: { titlu, responsabil?, termen?, ziLucru?, durataMin?, descriere?, pasi? }
-function pregateste(loc, input = {}, A) {
+// 1.22: `cum` ({ din, de }), doar din program: proiectul făcut din ieșirea „Un proiect” a sesiunii de Jurnal
+// (`din: sesiune-jurnal`, `de`: cine a pregătit observația).
+function pregateste(loc, input = {}, A, cum = {}) {
   const a = actor(A);
   cheiPermise(input, CHEI_PREGATESTE, 'Proiectul pregătit');
   const titlu = titluPregatit(input.titlu, 'Proiectul');
@@ -450,7 +453,7 @@ function pregateste(loc, input = {}, A) {
   const intrare = { titlu, id, responsabil, strategie: input.strategie, divizie: input.divizie, inceput: input.inceput, termen: input.termen, obiectiv: input.obiectiv, conditii_finalizare: input.conditii_finalizare };
   for (const k of Object.keys(intrare)) if (intrare[k] === undefined) delete intrare[k];
   const sesiune = textSau(input.sesiune) || textSau(A && A.sesiune);
-  const p = creeazaProiect(loc, intrare, A, { pregatit: { sesiune }, din: vorbe });
+  const p = creeazaProiect(loc, intrare, A, { pregatit: { sesiune, din: cum.din, de: cum.de }, din: vorbe });
   const scrise = subLacat(lacatul(loc), () => livrabile.map((l) => livrabilNou(loc, p, l.id, l.intrare.titlu, l.intrare, a)));
   const create = [];
   for (const l of livrabile) for (const t of l.taskuri) create.push(taskuri.creeaza(loc, { ...t, proiect: id, livrabil: l.id }, A));

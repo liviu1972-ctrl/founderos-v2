@@ -373,7 +373,9 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
         vorbe: o.vorbe.map((v) => ({ om: `om:${v.om}`, nume: numeOm.get(`om:${v.om}`) || v.om, text: v.text })), alegeri: o.alegeri, recomandare: o.recomandare, motiv: o.motiv, alegere: o.alegere,
         sesiuneJurnal: o.sesiuneJurnal, seOcupa: o.stare === 'inchisa' ? [] : seOcupaDe(o.despre),
         // 1.20: pregătirea sesiunii de Jurnal, a agentului Yobi (ce a găsit, ce s-ar întâmpla la fiecare ieșire, ce propune)
-        pregatire: o.pregatire ? { de: o.pregatire.de, la: o.pregatire.la, gasit: o.pregatire.gasit, ce: o.pregatire.ce, propune: o.pregatire.propune, motiv: o.pregatire.motiv, task: o.pregatire.task } : null,
+        pregatire: o.pregatire ? { de: o.pregatire.de, la: o.pregatire.la, gasit: o.pregatire.gasit, ce: o.pregatire.ce, propune: o.pregatire.propune, motiv: o.pregatire.motiv, task: o.pregatire.task, proiect: o.pregatire.proiect } : null,
+        // 1.22: numele asistentului care a scris-o („Tudor”), și pe calculatorul celorlalți membri
+        semnatura: o.semnatura || null,
       },
     }, o.stare === 'inchisa' ? o.inchisaLa : undefined);
   }
@@ -551,7 +553,11 @@ function actorii(loc, elemente, eu) {
   for (const r of elemente.filter((e) => e.tip === 'rol')) pune({ ref: `rol:${r.id}`, tip: 'rol', id: r.id, nume: r.titlu, titlu: r.campuri.functie, al: null });
   const f = fisaPersonala(loc, 'asistent');
   const alMeu = sir(f.semneaza) || sir(f.personaj);
-  for (const m of oameni) pune({ ref: `asistent:${m.id}`, tip: 'asistent', id: m.id, nume: (m.id === eu.id && alMeu) || `Asistentul personal · ${m.nume}`, titlu: 'Asistent personal', al: m.id });
+  // 1.22 (proba 122): asistentul altui membru nu are fișa pe acest calculator; numele lui vine din ce a semnat el
+  // (`semnatura` pe observațiile scrise de el), cea mai nouă întâi
+  const semnate = new Map();
+  for (const e of elemente) if (e.tip === 'observatie' && /^asistent:/.test(String(e.campuri.de)) && e.campuri.semnatura && !semnate.has(e.campuri.de)) semnate.set(e.campuri.de, e.campuri.semnatura);
+  for (const m of oameni) pune({ ref: `asistent:${m.id}`, tip: 'asistent', id: m.id, nume: (m.id === eu.id && alMeu) || semnate.get(`asistent:${m.id}`) || `Asistentul personal · ${m.nume}`, titlu: 'Asistent personal', al: m.id });
   for (const e of elemente) {
     if (!e.responsabil || A.has(e.responsabil)) continue;
     const [tip, id] = e.responsabil.split(':');

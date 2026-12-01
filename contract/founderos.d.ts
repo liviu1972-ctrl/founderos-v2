@@ -1,9 +1,9 @@
-// Contractul founderOS pentru interfețe, versiunea 1.21: forma datelor dintre program și orice interfață, vizuală sau nu.
+// Contractul founderOS pentru interfețe, versiunea 1.22: forma datelor dintre program și orice interfață, vizuală sau nu.
 // E sursa de adevăr. Regulile și operațiile, pe limba omului: README.md. Exemple complete: exemple.json.
 // Cheile sunt fără diacritice; textele de afișat vin gata scrise, în limba organizației (`loc.limba`).
 // Aceeași formă, ca date pe care programul le rulează fără compilator: verifica.js. Testul le ține la fel.
 
-export type VersiuneContract = '1.21';
+export type VersiuneContract = '1.22';
 /** 1.16: gesturile pe lucrul pregătit (lista din `nucleu/pregatite.js`, citită de pagină la `GET /contract/gesturi`). */
 export type Gest = 'pastreaza' | 'corecteaza' | 'scoate' | 'nu-acum' | 'nu-e-cazul' | 'facut' | 'bagheta' | 'in-chat' | 'razgandire';
 /** ^[a-z0-9][a-z0-9-]{0,63}$: numele fișierului sau al folderului; stabil, nu depinde de titlu. */
@@ -485,6 +485,7 @@ export type Urmare = 'ajustare' | 'task' | 'proiect' | 'strategie' | 'nimic';
 export interface CampuriObservatie {
   subiect: string | null;                         // 1.4 (17 nov.): subiectul dat la scriere; e și titlul elementului (altfel titlul e începutul textului)
   de: RefActor | 'sistem' | null;                 // cine a scris-o
+  semnatura: string | null;                       // 1.22: numele asistentului care a scris-o („Tudor”), și pe calculatorul celorlalți membri
   despre: Cheie | null;                           // cheia elementului despre care e: proces, activitate, caz, proiect sau livrabil; poate să nu fie în instantaneu
   fel: FelObservatie;
   urmare: Urmare | null;                          // la închidere: ce a ieșit din ea
@@ -520,6 +521,7 @@ export interface PregatireSesiune {
   propune: IesireSesiune | null;                  // ieșirea propusă, sau null („nu propune nimic”)
   motiv: string | null;                           // de ce o propune, într-un rând
   task: { titlu: string; responsabil: RefActor | null } | null;   // taskul de la ieșirea „task”, dacă l-a pregătit
+  proiect: { titlu: string | null; strategie: string | null } | null;    // 1.22: proiectul de la ieșirea „proiect” (strategia, id-ul ei)
 }
 /** 1.13: o vorbă dintr-o observație cu două vorbe diferite. */
 export interface Vorba {

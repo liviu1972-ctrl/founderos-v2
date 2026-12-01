@@ -25,7 +25,7 @@ const FELURI = ['problema', 'blocaj', 'neconformitate', 'oportunitate'];
 const STARI = ['noua', 'analizata', 'de_discutat', 'inchisa'];
 const STARI_DESCHISE = ['noua', 'analizata', 'de_discutat'];
 const URMARI = ['ajustare', 'task', 'proiect', 'strategie', 'nimic'];
-const ORDINE = ['tip', 'id', 'versiune', 'subiect', 'de', 'despre', 'fel', 'stare', 'urmare', 'alegere', 'legatura', 'sesiune_jurnal', 'la',
+const ORDINE = ['tip', 'id', 'versiune', 'subiect', 'de', 'semnatura', 'despre', 'fel', 'stare', 'urmare', 'alegere', 'legatura', 'sesiune_jurnal', 'la',
   'vorbe', 'recomandare', 'motiv', 'alegeri', 'pregatire', 'adaugari', 'analizata_de', 'analizata_la', 'de_discutat_de', 'de_discutat_la', 'inchisa_de', 'inchisa_la'];
 // Cele patru ieșiri ale unei observații în sesiunea de Jurnal (metodologia 1.4, §9), cu numele din aplicație, și urmarea
 // cu care se închide observația la fiecare (contractul 1.20, pregătirea agentului Yobi).
@@ -54,7 +54,7 @@ const peRand = (v) => String(v).replace(/\s+/g, ' ').trim();
 
 function actor(A = {}) {
   if (A.de !== 'sistem' && !ACTOR.test(String(A.de))) throw eroare('validare', `Cine scrie trebuie să fie „om:<id>”, „rol:<id>”, „asistent:<id>” sau „sistem”, nu „${A.de}”.`);
-  return { de: A.de };
+  return { de: A.de, semnatura: text(A.semnatura) };
 }
 
 // Observația o scrie oricine; o analizează și o închid oamenii (§7: „Oamenii o analizează și o închid”).
@@ -76,7 +76,7 @@ function citeste(loc, rel) {
   const { date: d, corp } = antet.citeste(loc, rel);
   if (d.tip !== 'observatie') throw new Error(`${rel} nu e o observație`);
   return {
-    id: path.basename(rel, '.md'), subiect: text(d.subiect), de: text(d.de), despre: text(d.despre), fel: text(d.fel) || 'problema', stare: text(d.stare) || 'noua',
+    id: path.basename(rel, '.md'), subiect: text(d.subiect), de: text(d.de), semnatura: text(d.semnatura), despre: text(d.despre), fel: text(d.fel) || 'problema', stare: text(d.stare) || 'noua',
     urmare: text(d.urmare), legatura: text(d.legatura), la: text(d.la), analizataDe: text(d.analizata_de), analizataLa: text(d.analizata_la),
     inchisaDe: text(d.inchisa_de), inchisaLa: text(d.inchisa_la), versiune: Number.isInteger(d.versiune) && d.versiune > 0 ? d.versiune : 1,
     // contractul 1.4: lămurirea scrisă la închidere stă în corp, sub „## Lămurirea”; textul observației e restul
@@ -96,9 +96,12 @@ function pregatireDin(v) {
   if (!eHarta(v)) return null;
   const ce = eHarta(v.ce) ? Object.fromEntries(IESIRI.map((k) => [k, text(v.ce[k])]).filter(([, t]) => t)) : {};
   const t = eHarta(v.task) && text(v.task.titlu) ? { titlu: text(v.task.titlu), responsabil: ACTOR.test(String(v.task.responsabil)) ? String(v.task.responsabil) : null } : null;
+  // 1.22: proiectul de la ieșirea „proiect”: titlul și strategia sub care ar sta (id-ul ei), dacă le-a spus agentul
+  const p = eHarta(v.proiect) && (text(v.proiect.titlu) || ID.test(String(v.proiect.strategie)))
+    ? { titlu: text(v.proiect.titlu), strategie: ID.test(String(v.proiect.strategie)) ? String(v.proiect.strategie) : null } : null;
   return {
     de: text(v.de), la: text(v.la), gasit: (Array.isArray(v.gasit) ? v.gasit : []).map(text).filter(Boolean).slice(0, MAX_GASIT), ce,
-    propune: IESIRI.includes(text(v.propune)) ? text(v.propune) : null, motiv: text(v.motiv), task: t,
+    propune: IESIRI.includes(text(v.propune)) ? text(v.propune) : null, motiv: text(v.motiv), task: t, proiect: p,
   };
 }
 const TITLU_LAMURIRE = /^##[ \t]+Lămurirea[ \t]*$/m;
@@ -182,8 +185,11 @@ function adauga(loc, input = {}, A) {
     const zi = azi();
     let idObs = `${zi}-${subiect}`;
     for (let n = 2; exista(loc, cale.observatie(idObs)); n++) idObs = `${zi}-${subiect}-${n}`;
-    // subiectul dat se ține (raportul 30a): e titlul observației în aplicații; nedat, titlul e începutul textului
-    const d = { tip: 'observatie', id: idObs, versiune: 1, subiect: text(input.subiect) || undefined, de: a.de, despre, fel, stare: 'noua', urmare: null, legatura: null, la: moment(), ...h };
+    // subiectul dat se ține (raportul 30a): e titlul observației în aplicații; nedat, titlul e începutul textului.
+    // 1.22 (proba 122): asistentul unui om semnează cu numele lui („Tudor”), ca pe calculatorul colegului, unde fișa
+    // lui nu e, observația să nu poarte „Asistentul”
+    const semnatura = /^asistent:/.test(a.de) ? a.semnatura || undefined : undefined;
+    const d = { tip: 'observatie', id: idObs, versiune: 1, subiect: text(input.subiect) || undefined, de: a.de, semnatura, despre, fel, stare: 'noua', urmare: null, legatura: null, la: moment(), ...h };
     antet.scrie(loc, cale.observatie(idObs), d, t, { ordine: ORDINE });
     return gaseste(loc, idObs);
   });
@@ -262,7 +268,7 @@ function inchide(loc, idObs, input = {}, A) {
 // Pregătirea sesiunii de Jurnal la o observație deschisă (contractul 1.20): o scrie agentul Yobi (sau oricine), o dată
 // înainte de sesiune; una nouă o înlocuiește pe cea veche. Nu schimbă starea observației și nu hotărăște nimic: omul
 // alege ieșirea în sesiunea de Jurnal. input: { gasit: [text], ce: { lamurire?, task?, proiect?, model? }, propune?,
-// motiv?, task?: { titlu, responsabil? } }
+// motiv?, task?: { titlu, responsabil? }, proiect?: { titlu?, strategie? } (1.22) }
 function pregateste(loc, idObs, input = {}, A) {
   const a = actor(A);
   if (!eHarta(input)) throw eroare('validare', 'Pregătirea e un obiect: { gasit, ce, propune, motiv }.');
@@ -285,9 +291,17 @@ function pregateste(loc, idObs, input = {}, A) {
     if (input.task.responsabil != null && !ACTOR.test(String(input.task.responsabil))) throw eroare('validare', `Responsabilul taskului e „om:<id>” sau „rol:<id>”, nu „${input.task.responsabil}”.`);
     task = { titlu: peRand(input.task.titlu).slice(0, 200), responsabil: input.task.responsabil || undefined };
   }
+  // 1.22: proiectul de la ieșirea „proiect”, cu titlul și strategia sub care ar sta (una din model); fără ea, „deocamdată fără”
+  let proiect;
+  if (input.proiect != null) {
+    if (!eHarta(input.proiect) || (gol(input.proiect.titlu) && gol(input.proiect.strategie))) throw eroare('validare', '„proiect” e { titlu?, strategie? }: proiectul de la ieșirea „proiect”.');
+    const st = text(input.proiect.strategie);
+    if (st && !require('./model').strategii(loc).some((s) => s.id === st)) throw eroare('validare', `Strategia „${st}” nu există; fără ea, proiectul rămâne „deocamdată fără” strategie.`);
+    proiect = { titlu: gol(input.proiect.titlu) ? undefined : peRand(input.proiect.titlu).slice(0, 200), strategie: st || undefined };
+  }
   return schimba(loc, idObs, (o, d) => {
     if (o.stare === 'inchisa') throw eroare('validare', `Observația „${o.id}” e închisă; pregătirea e pentru cele de discutat.`);
-    return { ...d, pregatire: { de: a.de, la: moment(), gasit: gasit.map((x) => peRand(x).slice(0, MAX_RAND)), ce, propune: propune || undefined, motiv: motiv ? motiv.slice(0, MAX_RAND) : undefined, task } };
+    return { ...d, pregatire: { de: a.de, la: moment(), gasit: gasit.map((x) => peRand(x).slice(0, MAX_RAND)), ce, propune: propune || undefined, motiv: motiv ? motiv.slice(0, MAX_RAND) : undefined, task, proiect } };
   }, input.versiune);
 }
 

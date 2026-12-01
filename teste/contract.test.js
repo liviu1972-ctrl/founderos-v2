@@ -294,7 +294,7 @@ const Mare = (s) => s[0].toUpperCase() + s.slice(1);
 
 test('tipurile din founderos.d.ts și forma din verifica.js numesc aceleași tipuri, chei și valori', () => {
   assert.deepStrictEqual(uniune('VersiuneContract'), [forma.VERSIUNE]);
-  assert.strictEqual(c.VERSIUNE, '1.21');
+  assert.strictEqual(c.VERSIUNE, '1.22');
   // 1.16: gesturile pe lucrul pregătit, aceleași în tipuri, în verificare și în lista programului
   assert.deepStrictEqual(uniune('Gest'), forma.GESTURI);
   assert.deepStrictEqual(forma.GESTURI, require('../nucleu/pregatite').GESTURI);
@@ -1200,9 +1200,9 @@ test('comanda contract.js: instantaneu, operatii, operatie, versiune; JSON la ie
     const r = spawnSync(process.execPath, [path.join(RADACINA, 'contract.js'), ...argumente, '--loc', loc], { encoding: 'utf8', env: { ...process.env, FOUNDEROS_OM: 'Liviu', CLAUDECODE: '' } });
     return { cod: r.status, text: r.stdout, json: (() => { try { return JSON.parse(r.stdout); } catch { return null; } })() };
   };
-  assert.deepStrictEqual(ruleaza('versiune'), { cod: 0, text: '{\n  "contract": "1.21"\n}\n', json: { contract: '1.21' } });
+  assert.deepStrictEqual(ruleaza('versiune'), { cod: 0, text: '{\n  "contract": "1.22"\n}\n', json: { contract: '1.22' } });
   // 1.16: lista lucrului pregătit și tabelul din specificație
-  assert.deepStrictEqual(ruleaza('gesturi').json, { contract: '1.21', feluri: require('../nucleu/pregatite').publica() });
+  assert.deepStrictEqual(ruleaza('gesturi').json, { contract: '1.22', feluri: require('../nucleu/pregatite').publica() });
   assert.deepStrictEqual([ruleaza('gesturi', '--tabel').cod, ruleaza('gesturi', '--tabel').text], [0, `${require('../nucleu/pregatite').tabel()}\n`]);
   const lista = ruleaza('operatii');
   assert.deepStrictEqual([lista.cod, lista.json.map((o) => o.nume)], [0, Object.keys(forma.OPERATII)]);
@@ -1235,7 +1235,7 @@ test('comanda contract.js: instantaneu, operatii, operatie, versiune; JSON la ie
   const s = ruleaza('instantaneu');
   assert.strictEqual(s.cod, 0);
   assert.deepStrictEqual(forma.verificaInstantaneu(s.json), []);
-  assert.deepStrictEqual([s.json.contract, s.json.om, s.json.vederi.taskurileMele], ['1.21', { id: 'liviu', nume: 'Liviu', primaPagina: 'cerere', vedereProces: 'lista', agentPersonal: null, aplicatie: 'founderos' }, [creat.json.element.cheie]]);
+  assert.deepStrictEqual([s.json.contract, s.json.om, s.json.vederi.taskurileMele], ['1.22', { id: 'liviu', nume: 'Liviu', primaPagina: 'cerere', vedereProces: 'lista', agentPersonal: null, aplicatie: 'founderos' }, [creat.json.element.cheie]]);
   // --inchise și --tot
   const T = creat.json.element;
   assert.strictEqual(ruleaza('operatie', 'task.incheie', JSON.stringify({ id: T.id, versiune: 3, rezultat: 'reusita' })).cod, 0);
@@ -1245,7 +1245,7 @@ test('comanda contract.js: instantaneu, operatii, operatie, versiune; JSON la ie
   // ajutorul, în română; o comandă necunoscută iese cu 1
   const ajutor = ruleaza('ajutor');
   assert.strictEqual(ajutor.cod, 0);
-  assert.match(ajutor.text, /Contractul founderOS pentru interfețe \(versiunea 1\.21\)/);
+  assert.match(ajutor.text, /Contractul founderOS pentru interfețe \(versiunea 1\.22\)/);
   for (const cuvant of ['instantaneu', 'operatii', 'operatie <nume>', 'versiune', '--inchise <zile>', '--tot', 'gesturi [--tabel]']) assert.ok(ajutor.text.includes(cuvant), cuvant);
   assert.strictEqual(ruleaza('altceva').cod, 1);
 });
@@ -1341,8 +1341,9 @@ test('1.2: rulările agenților, fișierele cazului, textul fișei rolului, locu
   assert.strictEqual(forma.compatibil('1.18'), true, '1.18 (numele din metodologia 1.4): interfețele de azi, pe 1.18, merg pe 1.19');
   assert.strictEqual(forma.compatibil('1.19'), true, '1.19 (obiectele organizației și promisiunea): Zona de lucru, pe 1.19, merge pe 1.20');
   assert.strictEqual(forma.compatibil('1.20'), true, '1.20 (paginile nivelului 2: sesiunea de Jurnal, ieșirea propusă): merge pe 1.21');
-  assert.strictEqual(forma.compatibil('1.21'), true, '1.21 (restul nivelului 2: cine ține sesiunea de Jurnal, de discutat, responsabilii) e a programului');
-  assert.strictEqual(forma.compatibil('1.22'), false, 'o interfață mai nouă decât programul se oprește');
+  assert.strictEqual(forma.compatibil('1.21'), true, '1.21 (restul nivelului 2: cine ține sesiunea de Jurnal, de discutat, responsabilii): merge pe 1.22');
+  assert.strictEqual(forma.compatibil('1.22'), true, '1.22 (reparațiile după proba 122: ieșirile sesiunii de Jurnal, semnătura asistentului) e a programului');
+  assert.strictEqual(forma.compatibil('1.23'), false, 'o interfață mai nouă decât programul se oprește');
   assert.strictEqual(forma.compatibil('2.0'), false);
 });
 

@@ -1354,9 +1354,10 @@
       felul('proiect', true),
       h('h1', {}, campPregatit(ctx, p.cheie, 'titlu', p.titlu)),
       h('div', { clasa: 'cazuri' }, h('span', { clasa: 'stare pregatit', text: lasat ? 'lăsat' : 'propus' }),
-        h('span', { text: `pregătit de ${personaj}${c.pregatit.din === 'chat' ? ' din ce ai spus în chat' : ''}${deCand}` })),
+        h('span', { text: `pregătit de ${personaj}${c.pregatit.din === 'chat' ? ' din ce ai spus în chat' : c.pregatit.din === 'sesiune-jurnal' ? ', hotărât în sesiunea de Jurnal' : ''}${deCand}` })),
       banner,
-      c.din ? h('div', { clasa: 'citat-pregatit' }, h('span', { clasa: 'din', text: `Ai spus, în chatul cu ${personaj}` }), h('q', { text: c.din })) : null,
+      // 2.24.0: proiectul din ieșirea „Un proiect” a sesiunii de Jurnal poartă textul observației
+      c.din ? h('div', { clasa: 'citat-pregatit' }, h('span', { clasa: 'din', text: c.pregatit.din === 'sesiune-jurnal' ? 'Din observația hotărâtă în sesiunea de Jurnal' : `Ai spus, în chatul cu ${personaj}` }), h('q', { text: c.din })) : null,
       h('dl', { clasa: 'io' },
         h('dt', { text: 'Obiectivul' }), h('dd', {}, campPregatit(ctx, p.cheie, 'obiectiv', c.obiectiv || null)),
         h('dt', { text: 'Se termină când' }), h('dd', {}, campPregatit(ctx, p.cheie, 'conditiiFinalizare', c.conditiiFinalizare || null)),

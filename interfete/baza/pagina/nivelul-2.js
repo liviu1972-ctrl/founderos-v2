@@ -138,7 +138,7 @@
         const alCui = p ? (fem ? `${p.slice(0, -1)}ei` : `lui ${p}`) : 'fondatorului';
         return h('p', { clasa: 'linie-linistita' }, ic('message-circle'), h('span', {}, `Ceilalți pași sunt ai ${alCui}, pe calculatorul ${p ? (fem ? 'ei' : 'lui') : 'său'}.${ap ? ` ${ap.personaj} te ajută cu ai tăi: ` : ''}`, ap ? h('q', { text: `${ap.personaj}, ce mai am de făcut în ${numeOrg()}?` }) : null, ap ? '.' : null));
       }
-      return h('p', { clasa: 'linie-linistita' }, ic('message-circle'), h('span', {}, 'Agentul Yobi te duce prin pașii rămași, în chat: ', h('q', { text: 'agentul Yobi, ce mai am de făcut la instalare?' }), '.'));
+      return h('p', { clasa: 'linie-linistita' }, ic('message-circle'), h('span', {}, 'Agentul Yobi te duce prin pașii rămași, în chat: ', h('q', { text: 'agentul Yobi, ce mai am de făcut la instalare?' })));
     }
     // Placa „Instalarea”, pentru plăcile primei pagini, cât nivelul 2 nu e complet; null altfel.
     function placaInstalare() {
@@ -324,7 +324,8 @@
     const lucrul = (o) => ({
       fel: 'iesire-propusa', cheie: `iesire:${o.id}`, titlu: o.titlu, personaj: 'agentul Yobi', cui: 'agentului Yobi',
       mesaje: {
-        pastreaza: (r) => { const ies = sj.alesAcum; return `Hotărât: ${numeIesire(ies)}.${r && r.creat ? ` Taskul „${r.creat.titlu}” e la ${numeOm(r.creat.responsabil)}.` : ''} ${o.campuri.de && /^om:/.test(o.campuri.de) && o.campuri.de !== eu() ? `${prenume(numeOm(o.campuri.de))} vede hotărârea la observația lui.` : ''}`.trim(); },
+        // 2.24.0: la „Un proiect”, proiectul propus din Sistemul de Creștere; la „Schimbarea modelului”, taskul
+        pastreaza: (r) => { const ies = sj.alesAcum; const c = r && r.creat; return `Hotărât: ${numeIesire(ies)}.${c ? (c.tip === 'proiect' ? ` Proiectul „${c.titlu}” e propus, în Sistemul de Creștere: îl pornești de acolo.` : ` Taskul „${c.titlu}” e la ${numeOm(c.responsabil)}.`) : ''} ${o.campuri.de && /^(om|asistent):/.test(o.campuri.de) && o.campuri.de.replace(/^asistent:/, 'om:') !== eu() ? `${prenume(numeOm(o.campuri.de.replace(/^asistent:/, 'om:')))} vede hotărârea la observația lui.` : ''}`.trim(); },
         'nu-acum': 'Rămâne de discutat, pentru sesiunea de Jurnal următoare.',
         razgandire: 'Hotărârea e luată înapoi: observația e iar de discutat.',
       },
@@ -421,6 +422,7 @@
         h('blockquote', { clasa: 'vorba-obs', text: c.text }),
         rand ? h('p', { clasa: 'inchis-linie' }, ic('circle-check'), h('b', { text: rand.iesire ? `Hotărât: ${numeIesire(rand.iesire)}.` : 'Rămâne de discutat.' }), /^rămâne de discutat\.?$/i.test(rand.hotarare) ? null : h('span', { text: rand.hotarare }),
           rand.legatura && stare.idx.element(`task:${rand.legatura}`) ? h('a', { href: `#/task/${rand.legatura}`, text: 'taskul' }) : null,
+          rand.legatura && rand.iesire === 'proiect' && stare.idx.element(`proiect:${rand.legatura}`) ? h('a', { href: `#/proiect/${rand.legatura}`, text: 'proiectul' }) : null,
           poate && deschisa && G() && G().areLista('iesire-propusa') ? h('button', { clasa: 'buton text mic', type: 'button', laclick: () => G().actiune('razgandire', lucrul(o)) }, ic('history'), h('span', { text: 'Schimbă' })) : null)
           : [pregatirea(o), poate ? alegeri(o, oameni) : doarVede(d)],
       ];
@@ -457,7 +459,9 @@
       const lista = [...hotarate.map((x) => stare.idx.element(`observatie:${x.id}`)).filter(Boolean), ...ramase.filter((o) => !hotarate.some((x) => x.id === o.id))];
       const resp = respOrg();
       const oameni = stare.inst.actori.filter((x) => x.tip === 'om').map((x) => ({ ref: x.ref, nume: x.nume }));
-      if (!sj.auFost) sj.auFost = new Set(deschisa ? deschisa.auFost : [eu()]);
+      // 2.24.0 (proba 122): „Au venit” pornește cu toți membrii bifați, ca urma să aibă pe cine arată pagina; cine n-a
+      // venit se debifează
+      if (!sj.auFost) sj.auFost = new Set(deschisa ? deschisa.auFost : [eu(), ...oameni.map((x) => x.ref)]);
       // încheiată: ultima sesiune s-a încheiat azi; ce e încă de discutat (rămas din ea sau venit între timp) se spune
       // dedesubt, cu „Discutați acum”
       const ultima = d.trecute[0];
@@ -519,24 +523,30 @@
     const vorbaMandat = (x) => VORBE_MANDAT[x] || String(x).replace(/-/g, ' ');
     // Procesele periodice ale agentului Yobi: ale organizației, cu o activitate autonomă a rolului lui (excepția de la
     // „nimic singur până la nivelul 5”, ca somnul: întreținerea frameworkului; mandatul din planul nivelului 2).
+    // 2.24.0: procesele lui sunt despre founderOS (`grup: founderos`), deci nu se mai scot după grup (se arăta „nimic
+    // singur deocamdată” și după onboarding); cele „în probă” se spun, fiindcă ceasul nu le rulează singur.
     function periodice(r) {
       const ale = new Set(stare.idx.toate('activitate').filter((a) => a.campuri.rol === r.id && a.campuri.felDeLucru === 'autonom').map((a) => a.id.split('/')[0]));
-      return stare.idx.toate('proces').filter((p) => ale.has(p.id) && p.campuri.grup !== 'founderos');
+      return stare.idx.toate('proces').filter((p) => ale.has(p.id));
     }
     function ceFace(r) {
       const l = periodice(r);
       const rulari = (stare.inst.rulari || []).filter((x) => x.rol === r.id);
       const ultima = rulari[0] || null;
       const oprite = l.filter((p) => p.campuri.declansator.cadenta === 'niciodata' || p.stare === 'pauza');
-      const merg = l.length - oprite.length;
-      const rez = l.length ? `${cate(merg, 'un proces periodic', 'procese periodice')}, singur${oprite.length ? ` (${cate(oprite.length, 'unul oprit', 'oprite')})` : ''}${ultima ? ` · ultima ${L.ziRelativa(ultima.la)} la ${ora(ultima.la)}` : ''}` : 'nimic singur deocamdată · întâi onboardingul';
+      const inProba = l.filter((p) => p.stare === 'proba' && !oprite.includes(p));
+      const merg = l.length - oprite.length - inProba.length;
+      const rez = !l.length ? 'nimic singur deocamdată · întâi onboardingul'
+        : !merg && inProba.length ? `nimic singur încă: ${inProba.length === 1 ? 'procesul lui periodic e' : 'procesele lui periodice sunt'} în probă, până la sfârșitul onboardingului`
+          : `${cate(merg, 'un proces periodic', 'procese periodice')}, singur${oprite.length ? ` (${cate(oprite.length, 'unul oprit', 'oprite')})` : ''}${inProba.length ? ` (${cate(inProba.length, 'unul în probă', 'în probă')})` : ''}${ultima ? ` · ultima ${L.ziRelativa(ultima.la)} la ${ora(ultima.la)}` : ''}`;
       return LC.rand({ cheie: 'ce-face', titlu: 'Ce face', iconita: 'bot', rezumat: rez,
         corp: () => [strat('repeat', 'Singur, procesele lui periodice'),
           l.length ? h('ul', { clasa: 'titluri' }, l.map((p) => {
             const oprit = oprite.includes(p);
             const u = p.campuri.ultimulRezultat;
-            return h('li', {}, h('span', { clasa: 'st' }, h('a', { href: `#/proces/${p.id}` }, h('b', { text: p.titlu })), h('span', { clasa: 'sub', text: oprit ? (p.campuri.declansator.text || 'oprit') : u ? `ultima: ${L.ziRelativa(u.la)}, la ${ora(u.la)}${u.rezumat ? ` · ${u.rezumat}` : ''}` : 'n-a rulat încă' })),
-              h('span', { clasa: `cand-mic${oprit ? ' oprit' : ''}`, text: oprit ? 'niciodată' : p.campuri.declansator.cand || p.campuri.declansator.text }));
+            const proba = !oprit && inProba.includes(p);
+            return h('li', {}, h('span', { clasa: 'st' }, h('a', { href: `#/proces/${p.id}` }, h('b', { text: p.titlu })), h('span', { clasa: 'sub', text: oprit ? (p.campuri.declansator.text || 'oprit') : proba ? 'în probă: nu rulează singur până nu-l pornește agentul Yobi, la sfârșitul onboardingului' : u ? `ultima: ${L.ziRelativa(u.la)}, la ${ora(u.la)}${u.rezumat ? ` · ${u.rezumat}` : ''}` : 'n-a rulat încă' })),
+              h('span', { clasa: `cand-mic${oprit || proba ? ' oprit' : ''}`, text: oprit ? 'niciodată' : proba ? 'în probă' : p.campuri.declansator.cand || p.campuri.declansator.text }));
           })) : golMic('Procesele lui periodice (verificarea din când în când, pregătirea sesiunii de Jurnal) se pun la sfârșitul onboardingului, cu „Ce verific și când”.', 'repeat'),
           strat('users', 'Cu oamenii'), h('p', { clasa: 'strat-text', text: 'Scrie procesele cu voi, până când un proces are agentul rolului lui; apoi doar verifică forma. Ține obiectele organizației, promisiunea de valoare și numele lor. Pregătește sesiunea de Jurnal și propune o ieșire la fiecare observație.' })] });
     }

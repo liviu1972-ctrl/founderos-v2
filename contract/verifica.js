@@ -70,7 +70,11 @@
 // hotărăsc, schimbă și încheie; altcineva primește `interzis`); `responsabil` scris și la organizație (din `loc.yaml`),
 // la macroproces și la proces; la `om.agentPersonal`, `imagine` (fața asistentului, și în organizație); la rol,
 // `modelRulare` (pe ce model rulează singur agentul și de unde vine alegerea: fișa, organizația sau programul).
-const VERSIUNE = '1.21';
+// 1.22 (1 dec., reparațiile după proba 122, raportul 123), doar adăugiri: în sesiunea de Jurnal, „Hotărăște” cu ieșirea
+// „proiect” face un proiect pregătit, propus (`pregatit.din`: `sesiune-jurnal`), iar cu ieșirea „model” un task al celui
+// care ține sesiunea, amândouă la `creat` și în `legatura` observației; la pregătire, `proiect` ({ titlu, strategie });
+// la observație, `semnatura` (numele asistentului care a scris-o).
+const VERSIUNE = '1.22';
 // 1.16: gesturile pe lucrul pregătit; lista lor e a programului (`nucleu/pregatite.js`), aici doar valorile.
 const GESTURI = ['pastreaza', 'corecteaza', 'scoate', 'nu-acum', 'nu-e-cazul', 'facut', 'bagheta', 'in-chat', 'razgandire'];
 const APLICATII_OM = ['founderos', 'zona-de-lucru'];
@@ -319,7 +323,8 @@ const PARTI = {
   profilClient: { cui: 's?', nevoia: 's?', produsul: 's?', unicitatea: 's?', beneficiul: 's?' },
   // 1.20: pregătirea sesiunii de Jurnal la o observație (`ce`: textul pe ieșire, doar cele spuse; `task`: { titlu,
   // responsabil }, taskul de la ieșirea „task”, sau null) și sesiunea de Jurnal, cu rândurile ei
-  pregatire: { de: 's?', la: 's?', gasit: '[s]', ce: 'o', propune: [...IESIRI_SESIUNE, null], motiv: 's?', task: 'o?' },
+  // 1.22: `proiect`: { titlu, strategie }, proiectul de la ieșirea „proiect” (strategia, id-ul ei sau null), sau null
+  pregatire: { de: 's?', la: 's?', gasit: '[s]', ce: 'o', propune: [...IESIRI_SESIUNE, null], motiv: 's?', task: 'o?', proiect: 'o?' },
   sesiuneJurnal: { id: 's', titlu: 's?', zona: 's', tinutaDe: 's?', auFost: '[s]', data: 's?', stare: ['deschisa', 'incheiata'], observatii: { l: 'randSesiune' }, note: 's?', la: 's?', incheiataLa: 's?' },
   randSesiune: { id: 's', titlu: 's', iesire: [...IESIRI_SESIUNE, null], urmare: [...URMARI, null], legatura: 's?', alegere: 's?', hotarare: 's' },
   // 1.21: modelul pe care rulează singur un agent („sonnet”), numele lui pentru om („Sonnet”) și de unde vine alegerea
@@ -416,8 +421,9 @@ const CAMPURI = {
   },
   // 1.13: vorbele diferite (cu oamenii lor), alegerile, recomandarea și motivul ei, alegerea de la închidere, sesiunea
   // de Jurnal (din 1.18, `sesiuneJurnal`) și cine se ocupă de ea (`om:<id>`, cel mai apropiat responsabil, socotit; la una închisă, nimeni)
+  // 1.22: `semnatura`, numele asistentului care a scris-o („Tudor”), sau null
   observatie: {
-    subiect: 's?', de: 's?', despre: 's?', fel: FELURI_OBSERVATIE, urmare: [...URMARI, null], legatura: 's?', la: 's?', analizataDe: 's?', analizataLa: 's?', inchisaDe: 's?', inchisaLa: 's?', text: 's', inlocuiri: { l: 'inlocuire' }, lamurire: 's?',
+    subiect: 's?', de: 's?', semnatura: 's?', despre: 's?', fel: FELURI_OBSERVATIE, urmare: [...URMARI, null], legatura: 's?', la: 's?', analizataDe: 's?', analizataLa: 's?', inchisaDe: 's?', inchisaLa: 's?', text: 's', inlocuiri: { l: 'inlocuire' }, lamurire: 's?',
     vorbe: { l: 'vorba' }, alegeri: '[s]', recomandare: 's?', motiv: 's?', alegere: 's?', sesiuneJurnal: 's?', seOcupa: '[s]',
     // 1.20: pregătirea sesiunii de Jurnal, a agentului Yobi, sau null
     pregatire: { o: 'pregatire', nul: true },

@@ -73,8 +73,9 @@ function numeZona(loc, zona) {
   return `proiectul „${titlu(() => m.proiect(loc, a).titlu) || a}”`;
 }
 
+// Titlul ca în aplicații (`contract.titluObservatie`): un subiect scris ca id („mostre-de-material”, proba 122) nu e titlu.
 const titluObservatie = (loc, idObs) => {
-  try { const o = j.gaseste(loc, idObs); return o.subiect || o.text.replace(/\s+/g, ' ').slice(0, 80); } catch { return idObs; }
+  try { return require('./contract').titluObservatie(j.gaseste(loc, idObs)); } catch { return idObs; }
 };
 
 function citeste(loc, rel) {
@@ -231,13 +232,15 @@ function retrage(loc, idS, idObs, A) {
 }
 
 // Încheierea: urma rămâne cum e de acum înainte. input: { note?, au_fost? }: notițele sesiunii de Jurnal, în cuvinte,
-// și cine a mai fost.
+// și cine a fost. Dat, `au_fost` e lista întreagă, cum o arată pagina la „Au venit” (proba 122: pagina arăta doi oameni,
+// urma pe unul): cine a ținut-o și cine o încheie rămân în ea; nedat, rămâne cine a venit până acum.
 function incheie(loc, idS, input = {}, A) {
   const de = unOm(A);
   doarCineTine(loc, gaseste(loc, idS).zona, de);
   const note = text(input.note);
+  const dat = (input.au_fost !== undefined ? input.au_fost : input.auFost) != null;
   const veniti = oameniDin(input);
-  return schimba(loc, idS, (s) => ({ ...s, stare: 'incheiata', incheiataLa: moment(), note: note || s.note, auFost: cuOameni(s.auFost, veniti) }));
+  return schimba(loc, idS, (s) => ({ ...s, stare: 'incheiata', incheiataLa: moment(), note: note || s.note, auFost: dat ? cuOameni([s.tinutaDe, de], veniti) : s.auFost }));
 }
 
 module.exports = { incepe, hotaraste, retrage, incheie, deschisa, cineTin, doarCineTine, deDiscutatIn, sesiuni, gaseste, eId, ZONA, ID_SESIUNE, ID_VECHI, TIP, TIPURI, STARI, URMARE_TEXT };

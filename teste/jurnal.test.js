@@ -28,7 +28,7 @@ test('observație nouă: fișierul în forma din plan, cu id din zi și subiect'
   const O = j.adauga(loc, { text: 'A treia ofertă întârziată: lipsește prețul din „lista de prețuri”.', despre: 'proces:ofertare', fel: 'blocaj', subiect: 'Preț lipsă' }, VANZARI);
   const id = `${azi()}-pret-lipsa`;
   assert.deepStrictEqual({ ...O, la: null }, {
-    id, subiect: 'Preț lipsă', de: 'rol:vanzari', despre: 'proces:ofertare', fel: 'blocaj', stare: 'noua', urmare: null, legatura: null, la: null,
+    id, subiect: 'Preț lipsă', de: 'rol:vanzari', semnatura: null, despre: 'proces:ofertare', fel: 'blocaj', stare: 'noua', urmare: null, legatura: null, la: null,
     analizataDe: null, analizataLa: null, inchisaDe: null, inchisaLa: null, versiune: 1,
     text: 'A treia ofertă întârziată: lipsește prețul din „lista de prețuri”.', lamurire: null, cale: `jurnal-operational/${id.slice(0, 4)}/${id}.md`,
     deDiscutatDe: null, deDiscutatLa: null, sesiuneJurnal: null, vorbe: [], recomandare: null, motiv: null, alegeri: [], alegere: null, adaugari: [], pregatire: null,

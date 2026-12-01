@@ -1,4 +1,4 @@
-# Contractul founderOS pentru interfețe (versiunea 1.21)
+# Contractul founderOS pentru interfețe (versiunea 1.22)
 
 Forma datelor dintre program și orice interfață, vizuală sau nu (specificația, §13). O interfață e o variantă de afișare și de interacțiune peste acest contract: citește un instantaneu al locului și scrie doar prin lista de operații. Datele stau în fișierele locului, nu în interfață.
 
@@ -345,6 +345,18 @@ Trei alegeri ale omului, aceleași în toate interfețele de pe calculator (inte
 - **La `om.agentPersonal`, `imagine`**: fața asistentului (`/server/poza/personal-asistent?v=…`), sau null; serverul unei organizații o ia din locul personal al omului, ca asistentul să se vadă și acolo, jos în meniu (§19, 63).
 - **La rol, `modelRulare`** (`ModelRulare`, sau null la un rol fără agent; hotărârea lui Liviu, 1 dec.: „la fiecare agent modelul”): pe ce model rulează singur agentul (`model`, aliasul platformei; `nume`, pentru om: „Sonnet”, „Opus”, „Haiku”) și de unde vine alegerea (`din`: `fisa`, rândul `model:` din fișa agentului; `organizatie`, `model` sau `modele.ieftin` din loc.yaml; `program`, „cel ieftin” al programului). E aceeași funcție ca a ceasului (`ceas.modelulRularii`), fără modelul unui proces anume. Pagina îl arată, fără control de schimbat: modelul se schimbă spunându-i agentului sau în fișă.
 - O interfață care cere 1.18–1.20 merge pe 1.21 fără schimbare. Aplicația founderOS 2.23.0 cere 1.21.
+
+## Reparațiile după proba nivelului 2 (1.22)
+
+**1.22 (1 dec., proba 122, raportul 123), doar adăugiri.** Ieșirile sesiunii de Jurnal fac acum ce spun (S62).
+
+- **„Hotărăște” cu ieșirea „proiect”** (`propus.pastreaza` la `iesire:<observație>`) face un proiect pregătit, propus, în Sistemul de Creștere: al celui care ține sesiunea (`responsabil`), cu `pregatit.din`: `sesiune-jurnal`, `pregatit.de`: cine a pregătit observația (agentul Yobi; fără pregătire, omul), `pregatit.sesiune`: sesiunea de Jurnal, obiectivul din hotărâre și textul observației la `din`. Titlul e numele dintre ghilimele din hotărâre („…”), altfel `pregatire.proiect.titlu`, altfel hotărârea scurtă; strategia e `pregatire.proiect.strategie`, altfel niciuna („deocamdată fără”, S64). Omul îl pornește pe pagina lui, cu „Pornește proiectul” (`proiect-pregatit`). Proiectul e la `creat` și în `legatura` observației.
+- **Cu ieșirea „model”**, un task al celui care ține sesiunea, „Schimbă cu agentul Yobi: <hotărârea>”, de făcut (un task propus nu se vede singur: `propus` e doar în proiectul pregătit), la `creat` și în `legatura` observației (urmarea `ajustare`).
+- **`propus.razgandeste`** ia înapoi și acestea: taskul se șterge cât n-a fost atins, proiectul cât e cum l-a făcut sesiunea (propus, versiunea 1, fără livrabile și taskuri); altfel `validare`.
+- **La pregătire, `proiect`** (`{ titlu, strategie }`, sau null): `jurnal.js pregateste <id> '{ …, "proiect": { "titlu": "…", "strategie": "<id>" } }'`; o strategie care nu există: `validare`.
+- **La observație, `semnatura`**: numele asistentului care a scris-o („Tudor”), sau null. Asistentul altui membru nu are fișa pe acest calculator; după semnătura lui, actorul `asistent:<om>` primește numele lui și aici.
+- **`sesiuneJurnal.incheie` cu `auFost`** scrie lista întreagă, cum o arată pagina la „Au venit” (cu cine o ține și cine o încheie); fără `auFost`, rămâne cine a venit până atunci.
+- O interfață care cere 1.18–1.21 merge pe 1.22 fără schimbare. Aplicația founderOS 2.24.0 cere 1.22.
 
 ## Ce nu fixează contractul
 

@@ -29,7 +29,8 @@ const AJUTOR = `Jurnalul Operațional al locului founderOS. Răspunsul e JSON.
   cine <id>                          cine se ocupă de observație și cine o vede, de deasupra
   pregateste <id> '<json>'           pregătirea sesiunii de Jurnal la o observație deschisă (agentul Yobi): { gasit: [..],
                                      ce: { lamurire?, task?, proiect?, model? }, propune?: una din ieșiri, motiv?,
-                                     task?: { titlu, responsabil? } }; o pregătire nouă o înlocuiește pe cea veche
+                                     task?: { titlu, responsabil? }, proiect?: { titlu?, strategie? } }; o pregătire
+                                     nouă o înlocuiește pe cea veche
   founderos --instalare <cale>      observațiile deschise despre programul founderOS („despre”: „founderos”) din toate
                                      locurile instalării (personal și organizatii\\*), pentru dezvoltare; doar citire
 
@@ -72,6 +73,8 @@ function main(argv) {
   const id = rest[0];
   const { om } = omulDeAici(loc);
   const A = { de: cine(json.de || `om:${om}`, om) };
+  // asistentul omului de aici semnează cu numele din fișa lui („Tudor”), ca la operațiile contractului (proba 122)
+  if (/^asistent:/.test(A.de)) { try { A.semnatura = require('./nucleu/contract').cine(loc, { de: A.de }).A.semnatura; } catch { /* fără fișă */ } }
   for (const k of ['de', 'sesiune', 'rol']) delete json[k];
 
   switch (cmd) {
