@@ -194,6 +194,18 @@ test('S69: instalarea nivelului 1, a doua rulare neschimbătoare, verificarea î
   assert.strictEqual(v.complet, true, 'complet fără Drive și fără WhatsApp');
   assert.match(instaleaza(radacina, 'stare').stdout, /^founderOS 2\.\d+\.\d+\nNivelul 1, complet\./, 'versiunea programului, pe primul rând');
   assert.strictEqual(pas(v, 'whatsapp').stare, 'de_facut');
+  // proba 122, pasul 12: complet, un pas „dacă vrei” rămas e o alegere, nu „Ce faci acum”
+  let t = instaleaza(radacina, 'stare').stdout;
+  assert.doesNotMatch(t, /Ce faci acum/);
+  assert.match(t, /\n\nDacă vrei: Drive-ul legat\.\nÎn aplicația Claude, în locul personal .*„Ada, hai să legăm Drive-ul”/);
+  assert.doesNotMatch(t, /Dacă vrei: Drive-ul legat\.\nDacă vrei/, 'fără „Dacă vrei” de două ori');
+  // omul nu vrea Drive-ul: nu i se mai spune; urma îl arată; WhatsApp vine la rând
+  assert.match(instaleaza(radacina, 'noteaza', 'drive', '--nu-vreau').stdout, /^Notat: drive, nu-l vrea; nu i se mai amintește/);
+  assert.match(instaleaza(radacina, 'noteaza', 'email', '--nu-vreau').stderr, /„email” nu e un pas „dacă vrei”/);
+  t = instaleaza(radacina, 'stare').stdout;
+  assert.match(t, /\[ \] Drive-ul legat \(dacă vrei\) · nu-l vrei \(spus lui Ada, /);
+  assert.match(t, /\n\nDacă vrei: WhatsApp legat\.\nFără el, procesul de seară nu se poate alege\./);
+  assert.strictEqual(stare(radacina).complet, true);
 });
 
 test('procesele asistentului: șabloanele citesc din afară fără unelte de trimitere; WhatsApp, doar dacă există', () => {

@@ -9,8 +9,9 @@
 //                              instalarea: Node și Git, identitatea Git (doar dacă lipsește), locul personal, ceasul
 //                              pe acest calculator; apoi verificarea, cu primul pas rămas scris întreg
 //   stare [--json]             verificarea nivelului 1: pașii făcuți și cei rămași
-//   noteaza <pas> --merge | --nu-merge "<ce ai văzut>"
-//                              asistentul notează un conector încercat (email, calendar, drive, whatsapp)
+//   noteaza <pas> --merge | --nu-merge "<ce ai văzut>" | --nu-vreau
+//                              asistentul notează un conector încercat (email, calendar, drive, whatsapp); la un pas
+//                              „dacă vrei” (drive, whatsapp), --nu-vreau: omul nu-l vrea și nu i se mai amintește
 //   alege [dimineata | seara]  procesele gata făcute ale asistentului: fără nume, lista; cu nume, îl pune în locul personal
 //   urmareste --id <id> --titlu "<titlu>" --ce "<ce urmărește>" [--cadenta la-2-zile] [--ore 9-12] [--surse <site>,<site>]
 //                              un proces „Urmărește pe internet” (27 nov.): asistentul caută la ora lui și îi spune
@@ -367,10 +368,11 @@ function main(argv, { env = process.env } = {}) {
     return `${r.spus.map((x) => `- ${x}`).join('\n')}\n\n${I().text(I().verificare(r.loc, { nivel: 2, env, program: PROGRAM }))}`;
   }
   if (cmd === 'noteaza') {
-    if (a.merge === true && a['nu-merge'] !== undefined) throw new Error('Spui fie --merge, fie --nu-merge "<ce ai văzut>".');
+    if ([a.merge === true, a['nu-merge'] !== undefined, a['nu-vreau'] === true].filter(Boolean).length > 1) throw new Error('Spui doar una: --merge, --nu-merge "<ce ai văzut>" sau --nu-vreau.');
     const merge = a.merge === true ? true : a['nu-merge'] !== undefined ? false : null;
-    const n = I().noteaza(personal, pas, { merge, text: a['nu-merge'] === true ? '' : a['nu-merge'] });
-    return `Notat: ${pas}, ${n.merge ? 'merge' : `nu merge (${n.text})`}, ${I().dataScurta(n.la)}\n`;
+    // un pas „dacă vrei” pe care omul nu-l vrea: nu i se mai amintește (proba 122)
+    const n = I().noteaza(personal, pas, { merge, text: a['nu-merge'] === true ? '' : a['nu-merge'], nuVreau: a['nu-vreau'] === true });
+    return `Notat: ${pas}, ${n.nu_vreau ? 'nu-l vrea; nu i se mai amintește' : n.merge ? 'merge' : `nu merge (${n.text})`}, ${I().dataScurta(n.la)}\n`;
   }
   if (cmd === 'alege') {
     if (!pas) {
@@ -394,7 +396,7 @@ function main(argv, { env = process.env } = {}) {
   return null;
 }
 
-const AJUTOR = 'Folosire: node instaleaza.js --nume "<Numele>" --email <adresa> --asistent "<Personaj>" [--voce "<cum vorbește>"] [--om <id>] | stare [--json] | noteaza <pas> --merge | --nu-merge "<ce ai văzut>" | alege [dimineata | seara] | urmareste --id <id> --titlu "<titlu>" --ce "<ce>" [--cadenta …] [--ore …] [--surse …] | copie <adresa> | organizatie --nume "<Numele organizației>" [--id <id>] | organizatie copie <adresa> [--loc <organizatie>] | intra <adresa>';
+const AJUTOR = 'Folosire: node instaleaza.js --nume "<Numele>" --email <adresa> --asistent "<Personaj>" [--voce "<cum vorbește>"] [--om <id>] | stare [--json] | noteaza <pas> --merge | --nu-merge "<ce ai văzut>" | --nu-vreau | alege [dimineata | seara] | urmareste --id <id> --titlu "<titlu>" --ce "<ce>" [--cadenta …] [--ore …] [--surse …] | copie <adresa> | organizatie --nume "<Numele organizației>" [--id <id>] | organizatie copie <adresa> [--loc <organizatie>] | intra <adresa>';
 
 if (require.main === module) {
   try {

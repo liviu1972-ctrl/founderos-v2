@@ -33,7 +33,7 @@ const { spawn, spawnSync } = require('child_process');
 const C = require('./nucleu/conectori');
 const U = require('./nucleu/usa');
 const { locPersonal, radacina } = require('./nucleu/structura');
-const { citesteRoluri } = require('./nucleu/harta');
+const { citesteRoluri, numeInText } = require('./nucleu/harta');
 const { omulDeAici } = require('./nucleu/om');
 
 const PROGRAM = path.resolve(__dirname);
@@ -68,7 +68,8 @@ function stare(loc, personal, json) {
   const randuri = pachete.map((p) => ({ id: p.id, nume: p.nume, forma: p.forma, capacitati: p.capacitati, conectat: C.conectat(p, config), instalare: path.join(p.dir, 'instalare.md'), ...(p.usa && p.instalat ? { usa: U.stare(p) } : {}) }));
   const esteLoc = fs.existsSync(path.join(loc, 'loc.yaml'));
   const cunoscute = C.cunoscute(personal);
-  const lipsa = esteLoc ? C.capacitatiLipsa(citesteRoluri(loc).filter((r) => !r.pregatit), cunoscute, config) : [];
+  // „agentul Yobi”, niciodată „Yobi” singur (proba 122)
+  const lipsa = esteLoc ? C.capacitatiLipsa(citesteRoluri(loc).filter((r) => !r.pregatit).map((r) => ({ ...r, nume: numeInText(r) })), cunoscute, config) : [];
   if (json) { console.log(JSON.stringify({ conectori: randuri, lipsa }, null, 1)); return 0; }
   for (const r of randuri) {
     console.log(`${r.conectat ? 'conectat' : 'lipsește'}  ${r.id} (${r.nume}, ${r.forma}): ${r.capacitati.join(', ')}`);

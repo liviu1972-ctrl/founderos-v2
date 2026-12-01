@@ -221,6 +221,28 @@ test('organizația, un pachet mic (din v1, extins): regulamentul scurt se încar
   assert.ok(p.total <= MARGINI.pornireOrganizatie, `pornirea organizației are ${p.text}`);
 });
 
+test('Drive-ul, pas „dacă vrei” cerut de agentul Yobi: spus cel mult o dată pe zi, doar cu omul de față, deloc după „nu-l vreau”; „agentul Yobi”, nu „Yobi” singur (proba 122)', () => {
+  const { loc, personal, env } = delta();
+  const config = path.join(path.dirname(personal), 'claude.json');
+  fs.writeFileSync(config, '{}');
+  const porneste = (intrare = '{}') => execFileSync('node', [path.join(PROGRAM, 'adaptoare', 'claude', 'hook.js'), 'start'],
+    { input: intrare, env: { ...env, CLAUDE_PROJECT_DIR: loc, FOUNDEROS_OM: 'Luciana Pop', FOUNDEROS_CLAUDE_CONFIG: config }, stdio: ['pipe', 'pipe', 'pipe'] }).toString();
+  const RAND = /- fisiere \(cerută de agentul Yobi\): conectorul drive nu e conectat .*e un pas „dacă vrei”, spus azi o dată: dacă omul nu-l vrea, `node ".*instaleaza\.js" noteaza drive --nu-vreau`/;
+  // pe ceas (fără om de față), nu se spune și nu se socotește
+  assert.doesNotMatch(porneste('{"permission_mode":"dontAsk"}'), /cerută de/);
+  assert.match(porneste(), RAND);
+  assert.doesNotMatch(porneste(), /cerută de/, 'a doua sesiune a zilei tace');
+  // a doua zi, iar o dată
+  fs.writeFileSync(path.join(personal, '.git', 'founderos-capacitati.json'), JSON.stringify({ spus: { drive: '2020-01-01' } }));
+  assert.match(porneste(), RAND);
+  fs.writeFileSync(path.join(personal, '.git', 'founderos-capacitati.json'), JSON.stringify({ spus: { drive: '2020-01-01' } }));
+  require('../nucleu/instalare').noteaza(personal, 'drive', { nuVreau: true });
+  assert.doesNotMatch(porneste(), /cerută de/, 'omul nu-l vrea');
+  // harta rolurilor și starea spun „agentul Yobi”
+  assert.match(fs.readFileSync(path.join(loc, 'roluri', 'harta.md'), 'utf8'), /^- \*\*agentul Yobi\*\*, Agentul sistemului organizațional/m);
+  assert.doesNotMatch(fs.readFileSync(path.join(loc, 'roluri', 'harta.md'), 'utf8'), /\*\*Yobi\*\*/);
+});
+
 test('organizația: regulamentul trecut de o pagină se încarcă tăiat, cu notă că restul e în reguli.md; fișierul rămâne întreg (din v1, constituția)', () => {
   const { loc, pornit } = delta({ reguli: REGULAMENT_LUNG });
   pornit();

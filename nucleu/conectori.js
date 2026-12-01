@@ -192,9 +192,10 @@ function capacitatiLipsa(roluri, pachete, config = configClaude()) {
 // Rândul din contextul de pornire al sesiunii (§7): ce capacitate cerută lipsește și ce înseamnă pentru rol.
 function textLipsa(lipsa, program) {
   if (!lipsa.length) return '';
+  // `dacaVrei` (proba 122): conectorul e un pas „dacă vrei” al instalării; i se spune o dată pe zi, ca alegere
   const r = lipsa.map((x) => `- ${x.capacitate} (cerută de ${x.roluri.join(', ')}): ${x.pachete.length
     ? `conectorul ${x.pachete.join(' sau ')} nu e conectat la omul de față; pașii sunt în \`node "${program}/conector.js" stare\``
-    : 'niciun conector cunoscut nu o acoperă'}`);
+    : 'niciun conector cunoscut nu o acoperă'}${x.dacaVrei ? `; e un pas „dacă vrei”, spus azi o dată: dacă omul nu-l vrea, \`node "${program}/instaleaza.js" noteaza ${x.dacaVrei} --nu-vreau\`` : ''}`);
   return `founderOS: capacitățile cerute de rolurile locului, pe care omul de față nu le are conectate:\n${r.join('\n')}\nSpune-i omului într-un rând. Rolul lucrează și fără ele: când o treabă le cere, spune ce nu poate face și ce ar trebui conectat, fără să caute ocolișuri.\n`;
 }
 

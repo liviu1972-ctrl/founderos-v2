@@ -42,6 +42,9 @@ function citesteRoluri(loc) {
 }
 
 const peUnRand = (s) => String(s).replace(/\s+/g, ' ').trim();
+// Numele unui rol în textele pentru sesiuni și asistenți: agentul sistemului organizațional e „agentul Yobi”, niciodată
+// „Yobi” singur (Yobi e și numele unei organizații; metodologia 1.4, §12; proba 122: asistenții spuneau „Yobi”).
+const numeInText = (r) => (require('./agentul-yobi').eYobi(r.id) || require('./agentul-yobi').eYobi(r.dir) ? `agentul ${r.nume}` : r.nume);
 
 function textHarta(roluri, { nume, fel }) {
   const titlu = fel === 'personal' ? `Rolurile lui ${nume}` : `Rolurile locului „${nume}”`;
@@ -60,14 +63,14 @@ function textHarta(roluri, { nume, fel }) {
     // la „bună”, omul afla de onboarding, dar nu și cum începe)
     // Scurtă (raportul 119: rândul intră în pornirea fiecărei sesiuni, iar agentul Yobi e în orice organizație); agentul
     // Yobi se cheamă mereu „agentul Yobi”: Yobi e și numele unei organizații (metodologia 1.4, §12)
-    const inceput = r.onboarding ? ` Onboardingul nu e făcut: întâi \`${cale.indrumari(r.dir)}/onboarding.md\`; omului îi spui că îl pornește pe nume („${r.dir === 'sistem-organizational' ? `agentul ${r.nume}` : r.nume}, hai să facem onboardingul”).` : '';
+    const inceput = r.onboarding ? ` Onboardingul nu e făcut: întâi \`${cale.indrumari(r.dir)}/onboarding.md\`; omului îi spui că îl pornește pe nume („${numeInText(r)}, hai să facem onboardingul”).` : '';
     // pachetul rolului a adus schimbări care privesc organizația (lege, formulare): întâi citește ce e nou și vede ce înseamnă aici (§7)
     // și în timpul onboardingului: o schimbare de formă a unui formular deja început nu trebuie să treacă neobservată (04c)
     const nou = r.schimbari ? ` Pachetul lui a adus schimbări: la prima treabă începe cu \`${cale.schimbariRol(r.dir)}\`, după \`${cale.indrumari(r.dir)}/schimbari.md\`.` : '';
     // o propoziție după `se_ocupa_de` cere punctul lui („…onboardingul lui. Onboardingul nu e făcut”, proba 10)
     // asistentul îi scrie omului pe canalele lui (22 nov., §11); regula ajunge așa și la locurile personale de dinainte
     const scrie = fel === 'personal' && r.id === 'personal-asistent' ? ` Îi scrie omului pe canalele lui (Slack, WhatsApp, email) cu \`anunta.js\`; când și cum: \`${cale.indrumari(r.dir)}/catre-om.md\`.` : '';
-    const cap = `- **${r.nume}**${functie} (\`${cale.dirRol(r.dir)}/\`)${treburi}`;
+    const cap = `- **${numeInText(r)}**${functie} (\`${cale.dirRol(r.dir)}/\`)${treburi}`;
     return `${cap}${(inceput || nou || scrie) && !/[.!?]$/.test(cap) ? '.' : ''}${inceput}${nou}${scrie}`;
   };
   // În locul personal, rolurile personale merg cu omul în orice loc; celelalte lucrează doar aici și se spun separat,
@@ -170,4 +173,4 @@ function unesteCaietele(loc) {
   return true;
 }
 
-module.exports = { citesteRoluri, textHarta, scrieHarta, scrieHartaOrganizatiei, aduceReguli, aduceMetodologia, unesteCaietele, UNIRE_CAIETE, UNIRE_ZILEI_LOC, peUnRand, METODOLOGIE, FORMATE };
+module.exports = { citesteRoluri, numeInText, textHarta, scrieHarta, scrieHartaOrganizatiei, aduceReguli, aduceMetodologia, unesteCaietele, UNIRE_CAIETE, UNIRE_ZILEI_LOC, peUnRand, METODOLOGIE, FORMATE };

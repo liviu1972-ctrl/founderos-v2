@@ -13,7 +13,7 @@ const os = require('os');
 const path = require('path');
 const { parseaza } = require('../../nucleu/yaml');
 const { locPersonal, radacina, cale } = require('../../nucleu/structura');
-const { citesteRoluri, scrieHarta, aduceReguli } = require('../../nucleu/harta');
+const { citesteRoluri, numeInText, scrieHarta, aduceReguli } = require('../../nucleu/harta');
 const { scrieCuprinsuri } = require('../../nucleu/biblioteca');
 const actiuni = require('./actiuni');
 const conectori = require('../../nucleu/conectori');
@@ -130,12 +130,14 @@ const SERTARE = 'fișa ta (mandatul: ce faci singur, ce întrebi omul, ce nu fac
 
 function textAgent(rol, numeLoc, program = '../../program') {
   const functie = rol.functie ? ` (${rol.functie})` : '';
+  // agentul sistemului organizațional: „agentul Yobi”, niciodată „Yobi” singur (proba 122)
+  const nume = numeInText(rol);
   return `---
 name: ${rol.id}
-description: Rolul „${rol.nume}”${functie} al locului ${numeLoc}. ${DELEGAT}
+description: Rolul „${nume}”${functie} al locului ${numeLoc}. ${DELEGAT}
 ---
 
-Ești „${rol.nume}”${functie}, rolul locului ${numeLoc}. ${MARCA}; adevărul despre tine e în fișă (\`${cale.fisa(rol.dir)}\`) și în caiet.${rol.voce ? `\n\nVocea ta: ${rol.voce}.` : ''}
+Ești „${nume}”${functie}, rolul locului ${numeLoc}. ${MARCA}; adevărul despre tine e în fișă (\`${cale.fisa(rol.dir)}\`) și în caiet.${rol.voce ? `\n\nVocea ta: ${rol.voce}.` : ''}
 
 La începutul fiecărei cereri, din rădăcina locului:
 

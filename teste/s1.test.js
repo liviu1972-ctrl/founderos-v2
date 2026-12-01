@@ -42,7 +42,7 @@ test('S1: loc-nou face structura din §6, cu repo și adaptor', () => {
   for (const f of ['proiecte', 'rutine', 'memorie/jurnal', 'harta.md']) assert.ok(!fs.existsSync(path.join(loc, f)), `nu mai are ce căuta: ${f}`);
   assert.match(fs.readFileSync(path.join(loc, 'CLAUDE.md'), 'utf8'), /^@AGENTS\.md\n\n@reguli\.md\n\n@roluri\/harta\.md\n\n@memorie\/stare\.md\n\n## Rolurile, în Claude\n/);
   // singurul rol al unei organizații noi e agentul Yobi, pornit, cu titularul ei (raportul 119)
-  assert.match(fs.readFileSync(path.join(loc, 'roluri', 'harta.md'), 'utf8'), /^# Rolurile locului „JocOS”\n[\s\S]*\n- \*\*Yobi\*\*, Agentul sistemului organizațional \(`roluri\/sistem-organizational\/`\)[^\n]*„agentul Yobi, hai să facem onboardingul”\)\.\n$/);
+  assert.match(fs.readFileSync(path.join(loc, 'roluri', 'harta.md'), 'utf8'), /^# Rolurile locului „JocOS”\n[\s\S]*\n- \*\*agentul Yobi\*\*, Agentul sistemului organizațional \(`roluri\/sistem-organizational\/`\)[^\n]*„agentul Yobi, hai să facem onboardingul”\)\.\n$/);
   const fisaYobi = frontmatter(fs.readFileSync(path.join(loc, 'roluri', 'sistem-organizational', 'fisa.md'), 'utf8')).date;
   assert.strictEqual(fisaYobi.titular, 'liviu');
   assert.strictEqual(fisaYobi.onboarding, 'de-facut');

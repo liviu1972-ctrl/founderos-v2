@@ -213,12 +213,16 @@ function context(personal, { env = process.env, program = PROGRAM, sistem = null
   };
 }
 
-// Un pas de la asistent: făcut când asistentul a notat că merge; altfel „cum” spune ce s-a văzut ultima oară.
+// Un pas de la asistent: făcut când asistentul a notat că merge; altfel „cum” spune ce s-a văzut ultima oară. La un pas
+// „dacă vrei”, omul poate spune că nu-l vrea (`noteaza <pas> --nu-vreau`, proba 122): rămâne nefăcut, cu urma
+// „nu-l vrei”, iar „Ce faci acum” și pornirea sesiunilor nu i-l mai amintesc.
+const NU_VREA = 'nu-l vrei';
 function dinNote(id, cerere) {
   return (c) => {
     const n = c.note[id];
     const de = n && n.de ? n.de : c.personaj;
     if (n && n.merge === true) return { facut: true, urma: `verificat de ${de}, ${dataScurta(n.la)}` };
+    if (n && n.nu_vreau === true) return { facut: false, urma: `${NU_VREA} (spus lui ${de}, ${dataScurta(n.la)})`, cum: `Ai spus că nu-l vrei. Dacă te răzgândești: ${cerere(c).replace(/^Dacă vrei[:;]\s*/, '')}` };
     const vazut = n && n.merge === false ? ` Ultima încercare, ${dataScurta(n.la)}: ${n.text || 'nu a mers'}.` : '';
     return { facut: false, urma: n ? `încercat de ${de}, ${dataScurta(n.la)}` : 'de la asistent', cum: `${cerere(c)}${vazut}` };
   };
@@ -501,7 +505,7 @@ const NIVEL_2 = [
       const lipsa = colegi.filter((m) => !ultim[m.id]);
       if (!lipsa.length) return { facut: true, urma: `din Git: ${randuri.join('; ')}` };
       const k = copiaMemoriei(c.org);
-      return { facut: false, urma: 'din Git', cum: `${lipsa.map((m) => m.nume).join(', ')} n-${lipsa.length > 1 ? 'au' : 'a'} lucrat încă aici. Fiecare rulează pe calculatorul lui: ${c.cmd('instaleaza.js')} intra ${k.adresa || '<adresa depozitului>'}, apoi deschide organizația în aplicația Claude. Commitul lui ajunge aici la următoarea sesiune deschisă în organizație.${randuri.some(Boolean) ? ` Au lucrat: ${randuri.filter(Boolean).join('; ')}.` : ''}` };
+      return { facut: false, urma: 'din Git', cum: `${lipsa.map((m) => m.nume).join(', ')} n-${lipsa.length > 1 ? 'au' : 'a'} lucrat încă aici. Fiecare rulează pe calculatorul lui: ${c.cmd('instaleaza.js')} intra ${k.adresa || '<adresa depozitului>'}, apoi deschide organizația în aplicația Claude. Commitul ajunge aici la următoarea sesiune deschisă în organizație.${randuri.some(Boolean) ? ` Au lucrat: ${randuri.filter(Boolean).join('; ')}.` : ''}` };
     },
   },
   {
@@ -564,21 +568,26 @@ function verificareOrganizatii(personal, { env = process.env, program = PROGRAM,
 // Pașii pe care îi notează asistentul (urma e în contul omului).
 const deLaAsistent = (nivel = 1) => (NIVELURI[nivel] || []).filter((p) => p.urma === 'asistent' || p.notabil).map((p) => p.id);
 
-// Asistentul notează un pas: `merge` true sau false, cu ce a văzut. Rescrie `memorie/instalare.yaml`, păstrând
-// ordinea pașilor; întoarce nota scrisă.
-function noteaza(personal, pas, { merge, text = '', acum = new Date(), nivel = 1 } = {}) {
+// Asistentul notează un pas: `merge` true sau false, cu ce a văzut; la un pas „dacă vrei”, și `nuVreau` (omul a spus
+// că nu-l vrea; proba 122). Rescrie `memorie/instalare.yaml`, păstrând ordinea pașilor; întoarce nota scrisă.
+function noteaza(personal, pas, { merge, text = '', acum = new Date(), nivel = 1, nuVreau = false } = {}) {
   const ale = deLaAsistent(nivel);
   if (!ale.includes(pas)) throw new Error(`„${pas}” nu e un pas pe care îl notează asistentul; sunt: ${ale.join(', ')}. Ceilalți se văd singuri, de pe disc.`);
-  if (typeof merge !== 'boolean') throw new Error('Spune --merge sau --nu-merge "<ce ai văzut>".');
+  if (nuVreau) {
+    const p = (NIVELURI[nivel] || []).find((x) => x.id === pas);
+    if (!p || p.optional !== true) throw new Error(`„${pas}” nu e un pas „dacă vrei”: --nu-vreau e doar pentru ${(NIVELURI[nivel] || []).filter((x) => x.optional === true && ale.includes(x.id)).map((x) => x.id).join(', ')}.`);
+    merge = false;
+  }
+  if (typeof merge !== 'boolean') throw new Error('Spune --merge sau --nu-merge "<ce ai văzut>"; la un pas „dacă vrei”, și --nu-vreau.');
   const curat = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 300);
-  if (!merge && !curat) throw new Error('La --nu-merge spui și ce ai văzut: --nu-merge "<ce ai văzut>".');
+  if (!merge && !curat && !nuVreau) throw new Error('La --nu-merge spui și ce ai văzut: --nu-merge "<ce ai văzut>".');
   if (!fs.existsSync(path.join(personal, 'loc.yaml'))) throw new Error(`Nu există locul personal: ${personal}`);
   const fisa = fisaAsistentului(personal);
   const toate = note(personal);
-  toate[pas] = { merge, la: ziLocala(acum), de: fisa && fisa.personaj ? String(fisa.personaj) : 'asistentul', ...(curat ? { text: curat } : {}) };
+  toate[pas] = { merge, la: ziLocala(acum), de: fisa && fisa.personaj ? String(fisa.personaj) : 'asistentul', ...(curat ? { text: curat } : {}), ...(nuVreau ? { nu_vreau: true } : {}) };
   const rand = (id) => {
     const n = toate[id];
-    return `${id}: { merge: ${n.merge === true}, la: ${JSON.stringify(String(n.la || ''))}, de: ${JSON.stringify(String(n.de || ''))}${n.text ? `, text: ${JSON.stringify(String(n.text))}` : ''} }`;
+    return `${id}: { merge: ${n.merge === true}, la: ${JSON.stringify(String(n.la || ''))}, de: ${JSON.stringify(String(n.de || ''))}${n.text ? `, text: ${JSON.stringify(String(n.text))}` : ''}${n.nu_vreau === true ? ', nu_vreau: true' : ''} }`;
   };
   const ids = [...ale.filter((id) => toate[id]), ...Object.keys(toate).filter((id) => !ale.includes(id))];
   const p = path.join(personal, cale.instalare());
@@ -728,20 +737,27 @@ function aduProceseleLaZi(personal, { env = process.env } = {}) {
   return parti.join(' ');
 }
 
-// Verificarea, ca text pentru om: pașii cu bifă și, la primul rămas, „ce faci acum” întreg.
+// Pasul „dacă vrei” pe care omul a spus că nu-l vrea (urma lui începe cu „nu-l vrei”).
+const nuVrea = (p) => p.optional && p.stare !== 'facut' && String(p.urma || '').startsWith(NU_VREA);
+
+// Verificarea, ca text pentru om: pașii cu bifă și, la primul rămas, „ce faci acum” întreg. Cu nivelul complet, un pas
+// „dacă vrei” rămas se spune ca alegere („Dacă vrei: …”), nu ca ceva ce lipsește (proba 122, pasul 12); unul pe care
+// omul nu-l vrea nu se mai spune.
 function text(v) {
   const tinute = v.pasi.filter((p) => !p.optional);
   const facute = tinute.filter((p) => p.stare === 'facut').length;
-  const primul = v.pasi.find((p) => p.stare === 'de_facut' && !p.optional) || v.pasi.find((p) => p.stare === 'de_facut');
-  const randuri = v.pasi.map((p) => `  ${p.stare === 'facut' ? '[x]' : '[ ]'} ${p.titlu}${p.optional ? ' (dacă vrei)' : ''}${p.stare === 'facut' ? ` · ${p.urma}` : ''}`);
+  const primul = v.pasi.find((p) => p.stare === 'de_facut' && !p.optional) || v.pasi.find((p) => p.stare === 'de_facut' && !nuVrea(p));
+  const randuri = v.pasi.map((p) => `  ${p.stare === 'facut' ? '[x]' : '[ ]'} ${p.titlu}${p.optional ? ' (dacă vrei)' : ''}${p.stare === 'facut' || nuVrea(p) ? ` · ${p.urma}` : ''}`);
   const org = v.organizatie ? `Organizația „${v.organizatie.nume}”${v.rol === 'coleg' ? ' (pașii tăi, de coleg)' : ''}` : null;
   const cap = v.complet ? `${org ? `${org}: n` : 'N'}ivelul ${v.nivel}, complet.` : `${org ? `${org}, instalarea` : 'Instalarea'}, nivelul ${v.nivel}: ${facute} din ${tinute.length} pași.`;
-  const acum = primul ? `\n\nCe faci acum: ${primul.titlu}.\n${primul.cum}` : '';
+  const ales = primul && primul.optional;
+  const cum = (c) => { const t = String(c || '').replace(/^Dacă vrei[:;]\s*/, ''); return t.charAt(0).toUpperCase() + t.slice(1); };
+  const acum = !primul ? '' : ales ? `\n\nDacă vrei: ${primul.titlu}.\n${cum(primul.cum)}` : `\n\nCe faci acum: ${primul.titlu}.\n${primul.cum}`;
   return `${cap}\n${randuri.join('\n')}${acum}\n`;
 }
 
 module.exports = {
-  verificare, noteaza, text, programul, note, deLaAsistent, dataScurta, areWhatsapp, proceseleAsistentului,
+  verificare, noteaza, text, programul, note, deLaAsistent, NU_VREA, dataScurta, areWhatsapp, proceseleAsistentului,
   proceseDeAles, alegeProces, urmareste, copiaMemoriei, leagaCopia, PROCESE_ASISTENT, NIVELURI, NODE_MINIM, proceseleLaZi, aduProceseleLaZi,
   // nivelul 2
   leagaCopiaOrganizatiei, verificareOrganizatii, organizatiile, omulPersonal, membriiOrganizatiei, ultimeleCommituri, primulProces, pachetulYobi,

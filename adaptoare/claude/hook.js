@@ -24,7 +24,7 @@ const { taskImpacare } = require('../../nucleu/taskuri');
 const { omulDeAici } = require('../../nucleu/om');
 const { radacina, locPersonal, felulLocului, ziLocala, cale } = require('../../nucleu/structura');
 const { preferinte, laPornire } = require('../../nucleu/memorie');
-const { scrieHartaOrganizatiei, aduceMetodologia, citesteRoluri } = require('../../nucleu/harta');
+const { scrieHartaOrganizatiei, aduceMetodologia, citesteRoluri, numeInText } = require('../../nucleu/harta');
 const conectori = require('../../nucleu/conectori');
 const { parseaza } = require('../../nucleu/yaml');
 
@@ -323,10 +323,33 @@ function contextPreferinte(loc, cine) {
 // Capacitățile cerute de rolurile pornite ale locului (rândul `unelte` din fișă) pe care omul de la calculator nu
 // le are conectate (§7): sesiunea îi spune omului, iar rolul lucrează fără ele și spune ce nu poate. O eroare aici nu
 // oprește pornirea.
-function capacitatiLipsa(loc) {
+// Proba 122: Drive-ul (`fisiere`, cerută de agentul Yobi) e un pas „dacă vrei” al nivelului 1, iar fiecare sesiune din
+// organizație îl spunea. O capacitate pe care o acoperă un asemenea pas (`drive`, `whatsapp`) se spune cel mult o dată
+// pe zi pe acest calculator (ca rândul copiei pe GitHub; ziua stă în `.git/founderos-capacitati.json` al locului
+// personal), doar cu omul de față, și deloc când omul a spus că nu-l vrea (`instaleaza.js noteaza <pas> --nu-vreau`).
+const stareCapacitati = (personal) => path.join(personal, '.git', 'founderos-capacitati.json');
+function capacitatiLipsa(loc, { faraOmDeFata = false, azi = ziLocala() } = {}) {
   try {
-    const roluri = citesteRoluri(loc).filter((r) => !r.pregatit);
-    return conectori.textLipsa(conectori.capacitatiLipsa(roluri, conectori.cunoscute(locPersonal(loc))), PROGRAM);
+    const roluri = citesteRoluri(loc).filter((r) => !r.pregatit).map((r) => ({ ...r, nume: numeInText(r) }));
+    const personal = locPersonal(loc);
+    const I = require('../../nucleu/instalare');
+    const dacaVrei = new Set(I.NIVELURI[1].filter((p) => p.optional === true).map((p) => p.id));
+    const note = I.note(personal);
+    let spus = {};
+    try { spus = JSON.parse(fs.readFileSync(stareCapacitati(personal), 'utf8')).spus || {}; } catch { /* prima dată */ }
+    const deSpus = [];
+    const lipsa = conectori.capacitatiLipsa(roluri, conectori.cunoscute(personal)).filter((x) => {
+      const pas = x.pachete.find((p) => dacaVrei.has(p));
+      if (!pas) return true;
+      if ((note[pas] && note[pas].nu_vreau === true) || faraOmDeFata || spus[pas] === azi) return false;
+      deSpus.push(pas);
+      x.dacaVrei = pas;
+      return true;
+    });
+    if (deSpus.length && fs.existsSync(path.join(personal, '.git'))) {
+      try { fs.writeFileSync(stareCapacitati(personal), JSON.stringify({ spus: { ...spus, ...Object.fromEntries(deSpus.map((p) => [p, azi])) } })); } catch { /* se spune și data viitoare */ }
+    }
+    return conectori.textLipsa(lipsa, PROGRAM);
   } catch { return ''; }
 }
 
@@ -458,7 +481,7 @@ async function main() {
     const aplicatia = await interfataLaPornire(loc, intrare);
     const copie = contextCopie(loc, r, !!rep || faraOm(intrare, process.env));
     const cuOm = !rep && !faraOm(intrare, process.env);
-    const context = CONTEXT + aplicatia + contextAleTale(loc, cine, { cuDimineata: cuOm }) + (cuOm ? contextDimineataPersonal(loc, cine) : '') + contextPreferinte(loc, cine) + contextMemorie(loc, cine) + copie + somnPus + capacitatiLipsa(loc) + hartaOprita + dupaAducere + personal2 + oprit + offline + raportVariante(r.variante || [], r.impacare) + raportUnite(r.unite) + raportInlocuiri(loc, cine) + onboardingulZilei(loc) + usiOprite;
+    const context = CONTEXT + aplicatia + contextAleTale(loc, cine, { cuDimineata: cuOm }) + (cuOm ? contextDimineataPersonal(loc, cine) : '') + contextPreferinte(loc, cine) + contextMemorie(loc, cine) + copie + somnPus + capacitatiLipsa(loc, { faraOmDeFata: !cuOm }) + hartaOprita + dupaAducere + personal2 + oprit + offline + raportVariante(r.variante || [], r.impacare) + raportUnite(r.unite) + raportInlocuiri(loc, cine) + onboardingulZilei(loc) + usiOprite;
     const unde = 'fișierele locului';
     if (!rep) { process.stdout.write(incadreaza(context, MARGINI.contextPornire, unde)); return; }
     const final = `Locul acesta e o repetiție. Primul rând al primului tău răspuns din sesiune e, cuvânt cu cuvânt: „${rep}”\n`;
