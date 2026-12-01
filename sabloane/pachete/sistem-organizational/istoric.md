@@ -2,6 +2,17 @@
 
 Schimbările de formă ale pachetului, cele mai noi sus: ce s-a adăugat, ce s-a mutat, după ce rețetă. Istoricul nu ajunge în organizații și nu le cere rolurilor să recitească nimic; ce privește o organizație se scrie în `rol/schimbari.md`.
 
+## 0.1.5, 1 decembrie 2026: procesele periodice pornite la onboarding (proba 122)
+
+Proba nivelului 2, cap-coadă, pe doi oameni inventați (raportul 122): după onboarding, procesele periodice rămâneau „în probă”, deci pregătirea sesiunii de Jurnal nu rula singură și sesiunea venea fără propuneri. Hotărârea arhitectului (1 dec.): la acest pachet, ultimul cuvânt la pornirea propriilor procese periodice îl are agentul, fiindcă ele doar citesc și propun.
+- **Onboardingul** se încheie cu procesele pornite (`stare: activ`), cu frecvența potrivită organizației, și cu ce îi spune agentul omului, în cuvinte simple: ce face singur și când, și unde vede (pagina agentului Yobi, „Ce face”). Frecvența sesiunii de Jurnal o pune agentul după ritmul spus de om; oprirea și un proces nou rămân ale omului.
+- **Fișa**: la „Singur”, pornirea și frecvența sunt ale lui; „Procese”: vin în probă, le pornește el; scrie omului doar pe limba organizației (proba: un rând în engleză între comenzi).
+- **`rol/schimbari.md`**, prima intrare: o organizație cu onboardingul încheiat pe 0.1.4 își pornește procesele la prima treabă.
+- **Pregătirea**: `proiect` (`{ titlu, strategie }`) în comanda `jurnal.js pregateste`; programul (contractul 1.22) face din el proiectul propus la „Hotărăște” cu „Un proiect”.
+- **Copia pe GitHub** (repriza 7): întâi `instaleaza.js stare`, ca să nu întrebe de o copie făcută deja (proba, turul 3).
+
+`proiect` la pregătire cere programul cu contractul 1.22; un program mai vechi îl lasă deoparte, iar restul merge.
+
 ## 0.1.4, 1 decembrie 2026: ce lasă rulările pentru pagina agentului Yobi
 
 Aplicația 2.22 (raportul 118) are pagina agentului Yobi, cu „Ce a găsit și ce a propus”, și sesiunea de Jurnal pe lucrul pregătit. Ca rulările să lase ce citesc ele:

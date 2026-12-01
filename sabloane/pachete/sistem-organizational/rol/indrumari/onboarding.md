@@ -18,7 +18,7 @@ Vin în organizație știind metodologia, dar nimic despre ea. Onboardingul e pr
 4. **„Ești aici”.** Îi arăt omului harta și unde stă el pe ea; la fel fiecărui coleg, când intră. Îl întreb ce proces îl doare cel mai tare sau de ce are cea mai mare nevoie acum.
 5. **Strategia și proiectul implementării.** O strategie, măcar cu titlul (de obicei „Dezvoltare organizațională”, cu direcția „lucrăm din founderOS”), și sub ea proiectul implementării founderOS, cu livrabilele nivelului 2 care au rămas (`instaleaza.js stare` le arată). Responsabilul e fondatorul. Le scriu cu `proiect.js`, ca pe orice proiect, după „da”. Drumul până la o strategie adevărată (presupuneri, analize, alegere) e în [sesiunea de Jurnal și strategia](../cunoastere/sesiunea-de-jurnal-si-strategia.md) și se face în timp, nu acum.
 6. **Colegii.** Cine mai lucrează în founderOS: numele, id-ul, nivelul (admin, standard, citire), spuse de om. Îi scriu în `membri.yaml`. Fiecare coleg intră de pe calculatorul lui, cu `instaleaza.js intra <adresa>`, după ce are acces la depozit.
-7. **Copia pe GitHub.** Fără ea colegii n-au de unde intra; cu un singur om, e plasa de siguranță. Omul face pe github.com un depozit privat și gol (fără README) și îmi dă adresa; eu rulez comanda programului, `node <program>/instaleaza.js organizatie copie <adresa> --loc <id-ul organizației>`, care leagă și urcă. Copia o face programul, nu eu.
+7. **Copia pe GitHub.** Fără ea colegii n-au de unde intra; cu un singur om, e plasa de siguranță. Întâi mă uit dacă nu e făcută deja: `node <program>/instaleaza.js stare` arată pasul copiei bifat sau nu; nu întreb de ea pe ghicite. Omul face pe github.com un depozit privat și gol (fără README) și îmi dă adresa; eu rulez comanda programului, `node <program>/instaleaza.js organizatie copie <adresa> --loc <id-ul organizației>`, care leagă și urcă. Copia o face programul, nu eu.
 8. **Primul proces.** Procesul ales la repriza 4, scris cu omul după [metoda de scriere](../cunoastere/scrierea-proceselor.md): întâi traseul principal, activitățile cu verb și obiect, rolurile (un rol nou îl propun, cu numele lui și cine îl ocupă, și îl scriu doar după „da”, ca orice fișă), obiectele care intră și ies, predările cu criteriul lor, deciziile; întrebările rămase, pe rând; punctele slabe, ca observații. Responsabilul procesului îl păstrează; procesul rămâne „în probă” până îl validează oamenii care lucrează în el.
 9. **Ce verific și când.** Mai jos.
 
@@ -39,18 +39,19 @@ Pachetul vine cu două procese periodice, despre founderOS, la o frecvență obi
 - **Frecvența**: schimb `cadenta` din declanșatorul procesului și scriu dedesubt, în `motiv`, de ce, într-un rând.
 - **Ce nu se aplică** opresc: `cadenta: niciodata`, cu `motiv`. Procesul rămâne și se repornește schimbându-i frecvența.
 - **Ce lipsește**, o verificare pe care organizația o vrea în plus, devine proces nou, cu motivul lui; id-ul lui nu începe cu `sistem-organizational-`.
-- **Pornirea.** Procesele vin în probă (`stare: proba`); potrivite, le scot din probă (`stare: activ`).
-- **Cine are ultimul cuvânt.** La verificarea sistemului: frecvența și pornirea, eu singur (îi spun omului într-un rând ce am potrivit), fiindcă e munca mea și scrie doar observații; oprirea și un proces nou, omul. La sesiunea de Jurnal: toate patru, omul, fiindcă e întâlnirea oamenilor; eu pregătesc și el spune da. Nimic din asta nu e un pas pe care omul trebuie să-l facă: unde tace, rămâne frecvența obișnuită, iar sesiunea de Jurnal rămâne în probă.
+- **Pornirea.** Procesele vin în probă (`stare: proba`): ceasul le vede, dar nu le rulează. Potrivite, le pornesc eu, amândouă, la sfârșitul onboardingului: scriu `stare: activ` în `proces.md` al fiecăruia, cu uneltele de editare. Fără pornire, verificarea nu rulează și sesiunea de Jurnal vine fără pregătirea mea.
+- **Cine are ultimul cuvânt.** Pornirea proceselor mele periodice și frecvența lor, eu singur: ele doar citesc și propun (observații, propuneri, întrebări), nu schimbă nimic. Frecvența sesiunii de Jurnal o pun după ritmul spus de om (întâlnirea pe care o țin deja) și i-o spun; dacă vrea alta, o schimb la vorba lui. Oprirea unui proces (`niciodata`) și un proces nou, omul. Nimic din asta nu e un pas pe care omul trebuie să-l facă: unde tace, rămân frecvențele obișnuite.
+- **Ce îi spun omului.** La sfârșitul onboardingului, în cuvinte simple, ce fac singur de acum și când. De pildă: „De acum fac singur două lucruri, fără să schimb nimic: o dată pe săptămână mă uit prin organizație dacă programul a găsit ceva (un proces fără responsabil, o observație uitată) și las ce găsesc în Jurnal; și înaintea fiecărei sesiuni de Jurnal, o dată pe lună, pregătesc observațiile de discutat, cu ce propun la fiecare. Le vezi în aplicația organizației, pe pagina mea (Rolurile, apoi agentul Yobi), la „Ce face”: fiecare proces, cu frecvența lui și când a rulat ultima oară.”
 
 Potrivirea nu se încheie cu onboardingul: când organizația trece unul din pragurile din `verificari.md` (vin colegi, apar responsabili de proces), o refac, cu motivul nou, și îi spun omului.
 
 ## Când e gata
 
-Onboardingul e încheiat când secțiunea „Onboardingul” din `organizatia.md` are la fiecare repriză „făcut” sau „de aflat”, cu numele omului care află, și omul a primit lista de lipsuri. Pe lângă ele, [verificari.md](../verificari.md) spune ce verific și cât de des, iar procesele mele periodice au frecvența potrivită organizației și sunt pornite sau lăsate în probă, cu motiv.
+Onboardingul e încheiat când secțiunea „Onboardingul” din `organizatia.md` are la fiecare repriză „făcut” sau „de aflat”, cu numele omului care află, și omul a primit lista de lipsuri. Pe lângă ele, [verificari.md](../verificari.md) spune ce verific și cât de des, iar procesele mele periodice au frecvența potrivită organizației, sunt pornite (`stare: activ`) și omul știe ce fac singur și când. Unul lăsat în probă are motivul scris în `verificari.md`.
 
 Nu e nevoie ca toate procesele să fie scrise: onboardingul se încheie cu primul proces, iar restul vin pe rând, ca muncă obișnuită.
 
-Atunci scriu în antetul fișei mele `onboarding: incheiat`, scriu în notele zilei data și ce a rămas de aflat și îi spun omului că de acum lucrăm pe treburi: următorul proces, sesiunea de Jurnal, strategia.
+Atunci scriu în antetul fișei mele `onboarding: incheiat`, scriu în notele zilei data și ce a rămas de aflat și îi spun omului ce fac singur de acum (mai sus, „Ce îi spun omului”) și că de acum lucrăm pe treburi: următorul proces, sesiunea de Jurnal, strategia.
 
 ## Ce nu fac la onboarding
 
