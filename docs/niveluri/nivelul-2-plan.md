@@ -90,7 +90,7 @@ Pornită pe 1 dec., după metodologia 1.4 (scrisă în aceeași zi). Fiecare tra
 |---|---|---|---|
 | T1 | Numele din 1.4 în program: „sesiunea de Jurnal”, „diagrama procesului”, „agentul sistemului organizațional”, cu citirea numelor vechi | 110 | în lucru |
 | T2 | Rețeta de făcut agenți, adusă la zi (rețeta 3): ce lipsește față de memoria agenților și față de lista lui Liviu (studiu, cărți, memorie, onboarding, rutine din datele onboardingului) | 111; 113 (programul) | cercetarea, gata (raportul 111); întâi programul (după T1), apoi rețeta în atelier, prin `schimbarea-retetei`, și `ssm-su` 3.2.0 |
-| T3 | Comanda și verificarea: `instaleaza.js organizatie`, copia, `intra`, `NIVELURI[2]`, `stare` pe organizații | 112 | în lucru |
+| T3 | Comanda și verificarea: `instaleaza.js organizatie`, copia, `intra`, `NIVELURI[2]`, `stare` pe organizații | 112 | gata, în `main` (1 dec.; 879 de teste, proba pe doi oameni inventați cu un depozit `file://`). Rămase: lista nivelului 2 în aplicația organizației (cere machetă, T5), proiectul implementării pus ca ciornă, ghidurile (T8) |
 | T4 | Obiectele organizației și promisiunea de valoare, în model: formatul, verificarea, contractul (mai jos) | 114 | după T1 |
 | T5 | Machetele paginilor noi, pentru Liviu: obiectele, promisiunea, sesiunea de Jurnal, lista nivelului 2, pagina agentului Yobi | 115 | după T4 |
 | T6 | Paginile, după machete, și restul de la nivelul 2: strategia și grupele „Fără …”, Rolurile refăcute, asistentul în organizație, nivelul arătat | — | după T5 |
