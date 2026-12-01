@@ -21,7 +21,7 @@
   // Textele de pe ecran, pe gest; `{personaj}` și `{cui}` („Adei”, „lui Tudor”) se pun la desen. Un text pe fel, unde
   // diferă („Păstrează” / „Pornește proiectul”).
   const ETICHETE = {
-    pastreaza: { text: { 'task-propus': 'Păstrează', 'proiect-pregatit': 'Pornește proiectul' }, ic: { 'proiect-pregatit': 'play' } },
+    pastreaza: { text: { 'task-propus': 'Păstrează', 'proiect-pregatit': 'Pornește proiectul', 'iesire-propusa': 'Hotărăște' }, ic: { 'proiect-pregatit': 'play', 'iesire-propusa': 'check' } },
     corecteaza: { text: 'Corectează', sub: 'un clic pe ce vrei să schimbi' },
     scoate: { text: 'Scoate', inapoi: 'Pune la loc' },
     'nu-acum': { text: 'Nu acum', ic: 'clock', sub: 'revine mâine dimineață', subCand: 'alegi când ți-l aduce iar {personaj}' },
@@ -57,11 +57,15 @@
 
   // Ce face fiecare gest. `g`: componenta (operațiile, starea); `o`: lucrul ({ fel, cheie, titlu, … }); `x`: în plus.
   const ACTIUNI = {
-    pastreaza: (g, o) => g.op(o, 'pastreaza', {}, { ales: true }),
+    // 2.22.0: `x`, ce mai trimite felul la păstrare (în sesiunea de Jurnal: ieșirea aleasă, hotărârea, cine a venit)
+    pastreaza: (g, o, x) => g.op(o, 'pastreaza', x || {}, { ales: true }),
     corecteaza: (g, o, campuri) => g.op(o, 'corecteaza', { schimbari: [{ parte: o.parte || g.parteaPrincipala(o.fel), campuri }] }),
     scoate: (g, o, x) => g.op(o, 'scoate', { schimbari: [x && x.inapoi ? { punelaloc: x.parte } : { scoate: x.parte }] }),
     'nu-acum': (g, o, cand) => {
       const d = g.def(o.fel, 'nu-acum');
+      // 2.22.0: în sesiunea de Jurnal, „Rămâne de discutat” e până la sesiunea următoare, nu până la o zi; `cand` e ce
+      // mai trimite pagina (hotărârea, cine a venit)
+      if (d && d.text === 'ramane') return g.op(o, 'nu-acum', Object.assign({ alegere: d.alegere }, cand && typeof cand === 'object' ? cand : {}), { ales: true });
       const zile = (d && d.pana) || ['maine'];
       if (!cand && zile.length > 1) { g.st.cand[o.cheie] = true; g.redeseneaza(); return null; }
       const c = CAND[cand || zile[0]] || CAND.maine;

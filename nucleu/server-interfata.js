@@ -11,6 +11,7 @@
 //   GET  /contract/instantaneu[?inchise=<zile>|?tot=1]
 //   GET  /contract/operatii
 //   POST /contract/operatie/<nume>         corpul: intrarea operației (fără `de`: scrie omul de la calculator)
+//   GET  /contract/sesiuni-jurnal          1.20: sesiunea de Jurnal deschisă a organizației și cele încheiate (doar citire)
 //   GET  /server/despre                    omul de la calculator, locul, interfața, Zona de lucru, comanda de chat, versiunea programului
 //   GET  /server/profil                    1.9: modelul panoului de onboarding (nucleu/profil.js), doar în locul personal
 //   GET  /server/memorie?rol=<id>[&istoric=1&cauta=<cuvinte>]   1.12: memoria agentului unui rol (doar citire), la
@@ -204,7 +205,12 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
     if (req.method === 'GET' && p === '/contract/proces-la') {
       try { return trimite(res, 200, C.procesLa(loc, url.searchParams.get('proces'), url.searchParams.get('la'))); } catch (e) { return trimite(res, HTTP[e.cod] || 400, eroare(e.cod || 'validare', e.message, e.camp || null)); }
     }
-    const op = /^\/contract\/operatie\/([a-z]+\.[a-z]+)$/.exec(p);
+    // 1.20: sesiunile de Jurnal ale organizației (cea deschisă și cele încheiate), pentru pagina sesiunii; doar citire
+    if (req.method === 'GET' && p === '/contract/sesiuni-jurnal') {
+      try { return trimite(res, 200, C.sesiuniJurnal(loc)); } catch (e) { return trimite(res, HTTP[e.cod] || 503, eroare(HTTP[e.cod] ? e.cod : 'indisponibil', e.cod ? e.message : `Sesiunile de Jurnal nu s-au putut citi: ${e.message}`, e.camp || null)); }
+    }
+    // numele operației: `tip.verb`; din 1.20, tipul poate avea două cuvinte (`sesiuneJurnal.incheie`)
+    const op = /^\/contract\/operatie\/([a-z][a-zA-Z]*\.[a-z]+)$/.exec(p);
     if (req.method === 'POST' && op) {
       const intrare = await corp(req);
       if (intrare === null || typeof intrare !== 'object' || Array.isArray(intrare)) return trimite(res, 400, eroare('validare', 'Intrarea unei operații e un obiect JSON.'));

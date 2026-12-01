@@ -369,6 +369,8 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
         // de Jurnal în care s-a hotărât (1.18: `sesiuneJurnal`, în locul lui `sedinta`) și cine se ocupă (doar la cele deschise)
         vorbe: o.vorbe.map((v) => ({ om: `om:${v.om}`, nume: numeOm.get(`om:${v.om}`) || v.om, text: v.text })), alegeri: o.alegeri, recomandare: o.recomandare, motiv: o.motiv, alegere: o.alegere,
         sesiuneJurnal: o.sesiuneJurnal, seOcupa: o.stare === 'inchisa' ? [] : seOcupaDe(o.despre),
+        // 1.20: pregătirea sesiunii de Jurnal, a agentului Yobi (ce a găsit, ce s-ar întâmpla la fiecare ieșire, ce propune)
+        pregatire: o.pregatire ? { de: o.pregatire.de, la: o.pregatire.la, gasit: o.pregatire.gasit, ce: o.pregatire.ce, propune: o.pregatire.propune, motiv: o.pregatire.motiv, task: o.pregatire.task } : null,
       },
     }, o.stare === 'inchisa' ? o.inchisaLa : undefined);
   }
@@ -615,8 +617,9 @@ function instantaneu(loc, optiuni = {}) {
     rulari: rularile(loc, elemente, { tot: optiuni.tot, prag: acum.getTime() - (Number.isFinite(optiuni.inchise) ? optiuni.inchise : ZILE_INCHISE) * ZI }),
     // 1.4: ce s-a schimbat în Sistemul Operațional, din Git, în aceleași zile ca elementele închise
     schimbari: require('./raport').istoricOperational(loc, { zile: optiuni.tot ? 3650 : Number.isFinite(optiuni.inchise) ? Math.max(optiuni.inchise, 1) : ZILE_INCHISE, acum }),
-    // 1.8: verificarea instalării nivelului (§22), doar în locul personal; fără ea, null
-    instalare: org.campuri.fel === 'personal' ? instalarea(loc) : null,
+    // 1.8: verificarea instalării nivelului (§22), în locul personal; 1.20: într-o organizație, a nivelului 2, pentru omul
+    // de la calculator (fondatorul vede toți pașii, colegul doar pe ai lui); fără ea, null
+    instalare: instalarea(loc, org.campuri.fel === 'personal' ? 1 : 2),
     // 1.11: operațiile pregătite ale conectorilor omului, care așteaptă acordul lui; doar în locul personal
     operatiiPregatite: org.campuri.fel === 'personal' ? require('./operatii-pregatite').listaSincron(loc) : null,
     // 1.13 (memoria organizației §12): rezumatul memoriei organizației, într-o organizație; în locul personal, null
@@ -689,20 +692,41 @@ function operatiaOmului(loc, A) {
 // 1.8: pașii nivelului 1 (§22, „Verificarea”), din `nucleu/instalare.js`, aceeași funcție pe care o citesc
 // `instaleaza.js stare` și asistentul. Doar arată: nu oprește nimic. O verificare care nu merge nu oprește pagina.
 const STARI_PAS = ['facut', 'de_facut'];
-function instalarea(loc) {
+function instalarea(loc, nivel = 1) {
   let I;
   try { I = require('./instalare'); } catch { return null; }
   if (typeof I.verificare !== 'function') return null;
+  // nivelul 2 pleacă de la omul din locul personal de pe calculator: fără el (o organizație de probă), nimic de arătat
+  if (nivel === 2 && !fs.existsSync(path.join(locPersonal(loc), 'loc.yaml'))) return null;
   try {
-    const v = I.verificare(loc);
+    const v = I.verificare(loc, { nivel });
     if (!v || !Array.isArray(v.pasi)) return null;
     return {
       nivel: Number.isInteger(v.nivel) ? v.nivel : 1, complet: v.complet === true,
       pasi: v.pasi.filter((p) => p && sir(p.id) && sir(p.titlu)).map((p) => ({
         id: String(p.id), titlu: String(p.titlu), stare: STARI_PAS.includes(p.stare) ? p.stare : 'de_facut', cum: sir(p.cum), optional: p.optional === true, urma: sir(p.urma),
       })),
+      // 1.20: la nivelul 2, al cui e: fondatorul (toți pașii) sau colegul (doar ai lui)
+      rol: ['fondator', 'coleg'].includes(v.rol) ? v.rol : null,
     };
   } catch { return null; }
+}
+
+// 1.20 (nivelul 2, sesiunea de Jurnal; macheta 4A): sesiunea de Jurnal deschisă a organizației și cele încheiate, cele
+// mai noi întâi, cu titlul fiecărei observații și ieșirea ei în numele aplicației. Doar citire; doar într-o organizație.
+const IESIRE_DIN_URMARE = { nimic: 'lamurire', task: 'task', proiect: 'proiect', ajustare: 'model' };
+function sesiuniJurnal(loc, { max = 12 } = {}) {
+  if (felulLocului(loc) !== 'organizatie') throw Object.assign(new Error('Sesiunea de Jurnal e a unei organizații.'), { cod: 'inexistent' });
+  const SJ = require('./sesiune-jurnal');
+  const titlu = (id) => { try { const o = jurnal.gaseste(loc, id); return titluObservatie(o); } catch { return id; } };
+  const forma_ = (s) => ({
+    id: s.id, titlu: s.titlu, zona: s.zona, tinutaDe: s.tinutaDe, auFost: s.auFost, data: s.data, stare: s.stare === 'incheiata' ? 'incheiata' : 'deschisa',
+    observatii: s.observatii.map((x) => ({ id: x.id, titlu: titlu(x.id), iesire: x.urmare ? IESIRE_DIN_URMARE[x.urmare] || null : null, urmare: x.urmare || null, legatura: x.legatura || null, alegere: x.alegere || null, hotarare: String(x.hotarare || '') })),
+    note: s.note || null, la: s.la, incheiataLa: s.incheiataLa || null,
+  });
+  const toate = SJ.sesiuni(loc).filter((s) => s.zona === 'organizatie');
+  const deschisa = SJ.deschisa(loc, 'organizatie');
+  return { contract: VERSIUNE, deschisa: deschisa ? forma_(deschisa) : null, trecute: toate.filter((s) => s.stare === 'incheiata').reverse().slice(0, max).map(forma_) };
 }
 
 // ---------- Operațiile ----------
@@ -809,6 +833,13 @@ const FACE = {
   'propus.pastreaza': (loc, i, A) => pregatite().pastreaza(loc, i, A),
   'propus.schimba': (loc, i, A) => pregatite().schimba(loc, i, A),
   'propus.razgandeste': (loc, i, A) => pregatite().razgandeste(loc, i, A),
+  // 1.20: încheierea sesiunii de Jurnal, de omul care o ține (sau de oricare om din ea); urma nu se mai rescrie
+  'sesiuneJurnal.incheie': (loc, i, A) => {
+    if (!/^om:/.test(String(A.de))) throw eroare('interzis', 'Sesiunea de Jurnal o încheie un om, nu un agent.', 'de');
+    const SJ = require('./sesiune-jurnal');
+    const s = SJ.incheie(loc, i.id, { note: i.note, auFost: i.auFost }, A);
+    return { element: null, sesiuneJurnal: sesiuniJurnal(loc).trecute.find((x) => x.id === s.id) || null };
+  },
 };
 const pregatite = () => require('./pregatite');
 
@@ -956,4 +987,4 @@ function cine(loc, json = {}) {
   return { A: { ...A, client: sir(client) || (process.env.CLAUDECODE ? 'claude' : 'chat'), sesiune: sir(sesiune), rol: sir(rol) }, intrare };
 }
 
-module.exports = { VERSIUNE, ZILE_INCHISE, instantaneu, executa, operatii, cine, eroarea, activitateaMea, eAdmin, construieste, omul, omulInstantaneului, membrii, propunerile, procesLa, memoriaRolului, memoriaOrganizatiei, dimineataOmului, dimineataPeScurt, titluObservatie };
+module.exports = { VERSIUNE, ZILE_INCHISE, instantaneu, executa, operatii, cine, eroarea, activitateaMea, eAdmin, construieste, omul, omulInstantaneului, membrii, propunerile, procesLa, memoriaRolului, memoriaOrganizatiei, dimineataOmului, dimineataPeScurt, titluObservatie, sesiuniJurnal };

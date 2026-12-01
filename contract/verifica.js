@@ -59,7 +59,13 @@
 // `obiect` (la organizație, cu responsabilul socotit, stările și activitățile care îl fac și îl primesc); la organizație,
 // `promisiune` și `goluri`; la activitate, `intrari`, `rezultate` (obiectele în stările lor) și `criteriuPredare`; la
 // decizie, `criteriu`; golul are și `parte: obiect`.
-const VERSIUNE = '1.19';
+// 1.20 (1 dec., paginile nivelului 2, raportul 118), doar adăugiri: la observație, `pregatire` (pregătirea sesiunii de
+// Jurnal a agentului Yobi: ce a găsit, ce s-ar întâmpla la fiecare ieșire, ieșirea propusă, cu motivul); al treilea fel
+// de lucru pregătit, `iesire-propusa` (cheia `iesire:<observație>`): `propus.pastreaza` („Hotărăște”, cu `iesire`,
+// `hotarare`, `task`, `auFost`), `propus.lasa` („Rămâne de discutat”, `nu-acum`, cu `hotarare`, `auFost`) și
+// `propus.razgandeste` răspund cu observația; operația `sesiuneJurnal.incheie`; citirea serverului
+// `GET /contract/sesiuni-jurnal` (`SESIUNI_JURNAL`); într-o organizație, `instalare` e verificarea nivelului 2, cu `rol`.
+const VERSIUNE = '1.20';
 // 1.16: gesturile pe lucrul pregătit; lista lor e a programului (`nucleu/pregatite.js`), aici doar valorile.
 const GESTURI = ['pastreaza', 'corecteaza', 'scoate', 'nu-acum', 'nu-e-cazul', 'facut', 'bagheta', 'in-chat', 'razgandire'];
 const APLICATII_OM = ['founderos', 'zona-de-lucru'];
@@ -87,6 +93,9 @@ const STARI_TASK_DESCHISE = ['de_facut', 'in_lucru', 'asteapta', 'de_verificat']
 const PRIORITATI = ['normala', 'ridicata', 'urgenta'];
 const FELURI_OBSERVATIE = ['problema', 'blocaj', 'neconformitate', 'oportunitate'];
 const URMARI = ['ajustare', 'task', 'proiect', 'strategie', 'nimic'];
+// 1.20: cele patru ieșiri ale unei observații în sesiunea de Jurnal, cu numele din aplicație (urmarea lor: nimic, task,
+// proiect, ajustare)
+const IESIRI_SESIUNE = ['lamurire', 'task', 'proiect', 'model'];
 // Stările, pe tip. Tipurile care lipsesc de aici nu au stare: la ele `stare` e null.
 const STARI = {
   proces: ['activ', 'pauza', 'proba'],
@@ -303,6 +312,11 @@ const PARTI = {
   // 1.19 (metodologia 1.4, §3): promisiunea de valoare a organizației și profilurile clientului
   promisiuneValoare: { promisiunea: 's?', responsabil: 'a?', revizuire: 's?', profiluri: { l: 'profilClient' }, text: 's', cale: 's' },
   profilClient: { cui: 's?', nevoia: 's?', produsul: 's?', unicitatea: 's?', beneficiul: 's?' },
+  // 1.20: pregătirea sesiunii de Jurnal la o observație (`ce`: textul pe ieșire, doar cele spuse; `task`: { titlu,
+  // responsabil }, taskul de la ieșirea „task”, sau null) și sesiunea de Jurnal, cu rândurile ei
+  pregatire: { de: 's?', la: 's?', gasit: '[s]', ce: 'o', propune: [...IESIRI_SESIUNE, null], motiv: 's?', task: 'o?' },
+  sesiuneJurnal: { id: 's', titlu: 's?', zona: 's', tinutaDe: 's?', auFost: '[s]', data: 's?', stare: ['deschisa', 'incheiata'], observatii: { l: 'randSesiune' }, note: 's?', la: 's?', incheiataLa: 's?' },
+  randSesiune: { id: 's', titlu: 's', iesire: [...IESIRI_SESIUNE, null], urmare: [...URMARI, null], legatura: 's?', alegere: 's?', hotarare: 's' },
 };
 // 1.9: modelul panoului de onboarding, `GET /server/profil` (doar în locul personal). O zonă fără date e null.
 const PANOU = {
@@ -316,7 +330,11 @@ const PANOU = {
 const AFISARE = { contract: 's', alese: 'o', trepte: 'o', pornire: 'o' };
 const ALEGERI_AFISARE = ['tema', 'marime', 'randuri'];
 // 1.8: verificarea instalării nivelului, în locul personal (§22); nivelul locului (§13)
-const INSTALARE = { nivel: 'n', complet: 'b', pasi: { l: 'pasInstalare' } };
+// 1.20: într-o organizație, verificarea nivelului 2, cu `rol` (fondator: toți pașii; coleg: doar ai lui); null la nivelul 1
+const INSTALARE = { nivel: 'n', complet: 'b', pasi: { l: 'pasInstalare' }, rol: ['fondator', 'coleg', null] };
+// 1.20: `GET /contract/sesiuni-jurnal`: sesiunea de Jurnal deschisă a organizației (sau null) și cele încheiate, cele
+// mai noi întâi (cel mult 12)
+const SESIUNI_JURNAL = { contract: 's', deschisa: { o: 'sesiuneJurnal', nul: true }, trecute: { l: 'sesiuneJurnal' } };
 // 1.11: o operație pregătită a unui conector propriu al omului; `prezentare` e blocul arătat omului întocmai (text
 // simplu, pe rânduri), `amprenta` îl leagă de operație: executarea cere amprenta văzută.
 const OPERATIE_PREGATITA = { conector: 's', id: 's', amprenta: 's', prezentare: 's', creata: 's?', expira: 's?' };
@@ -394,6 +412,8 @@ const CAMPURI = {
   observatie: {
     subiect: 's?', de: 's?', despre: 's?', fel: FELURI_OBSERVATIE, urmare: [...URMARI, null], legatura: 's?', la: 's?', analizataDe: 's?', analizataLa: 's?', inchisaDe: 's?', inchisaLa: 's?', text: 's', inlocuiri: { l: 'inlocuire' }, lamurire: 's?',
     vorbe: { l: 'vorba' }, alegeri: '[s]', recomandare: 's?', motiv: 's?', alegere: 's?', sesiuneJurnal: 's?', seOcupa: '[s]',
+    // 1.20: pregătirea sesiunii de Jurnal, a agentului Yobi, sau null
+    pregatire: { o: 'pregatire', nul: true },
   },
   // 1.8: uneltele din fișă, onboardingul (pașii doar la asistentul din locul personal), caietul și costul lunii
   // 1.11 (22 nov., fără versiune nouă): `gen`, genul personajului din fișă, sau null; `imagine`, adresa pozei
@@ -487,12 +507,18 @@ const OPERATII = {
   // 1.14: o propunere de task a unei rulări, lăsată fără task; răspunsul e taskul rulării, care o poartă
   // 1.16: și „Nu acum” (`nu-acum`, cu `pana`), motivul lui „Nu e cazul”
   // 1.17: și proiectul pregătit („cheie”: proiect:<id>, cu „versiune”), lăsat „nu-acum” sau „nu-e-cazul”
-  'propus.lasa': { descriere: 'Lasă un lucru pregătit: „facut” (făcut deja, doar la o propunere de task), „nu-e-cazul” (cu „motiv”) sau „nu-acum” (până la „pana”, implicit mâine); fără „alegere”, îl readuce.', tip: ['task', 'proiect'], cere: { cheie: 's' }, poate: { alegere: ['facut', 'nu-e-cazul', 'nu-acum'], motiv: 's', pana: 's', versiune: 'n' } },
+  // 1.20: și ieșirea propusă de agentul Yobi („cheie”: iesire:<observație>): „nu-acum” e „Rămâne de discutat”, cu
+  // „hotarare” (în cuvinte) și „auFost”; răspunsul e observația
+  'propus.lasa': { descriere: 'Lasă un lucru pregătit: „facut” (făcut deja, doar la o propunere de task), „nu-e-cazul” (cu „motiv”) sau „nu-acum” (până la „pana”, implicit mâine; la o observație din sesiunea de Jurnal, până la sesiunea următoare); fără „alegere”, îl readuce.', tip: ['task', 'proiect', 'observatie'], cere: { cheie: 's' }, poate: { alegere: ['facut', 'nu-e-cazul', 'nu-acum'], motiv: 's', pana: 's', versiune: 'n', hotarare: 's', auFost: '[s]' } },
   // 1.16: lucrul pregătit (raportul 105): păstrarea, schimbarea (pe loc sau cu bagheta), răzgândirea
   // 1.17: la proiectul pregătit, „Pornește proiectul”, corectarea și scoaterea părților, răzgândirea și după pornire
-  'propus.pastreaza': { descriere: 'Păstrează un lucru pregătit: la o propunere de task, taskul se face din valorile ei de acum (răspunsul e taskul rulării, cu taskul nou la „creat”); la un proiect, „Pornește proiectul”, cu părțile lui.', tip: ['task', 'proiect'], cere: { cheie: 's' }, poate: { versiune: 'n' }, inPlus: { creat: 'e' } },
+  // 1.20: la ieșirea propusă de agentul Yobi, „Hotărăște”: ieșirea aleasă („iesire”, implicit cea propusă), hotărârea în
+  // cuvinte, taskul (la ieșirea „task”, la „creat”) și cine a venit; răspunsul e observația
+  'propus.pastreaza': { descriere: 'Păstrează un lucru pregătit: la o propunere de task, taskul se face din valorile ei de acum (răspunsul e taskul rulării, cu taskul nou la „creat”); la un proiect, „Pornește proiectul”, cu părțile lui; la o observație din sesiunea de Jurnal, „Hotărăște”, cu ieșirea aleasă.', tip: ['task', 'proiect', 'observatie'], cere: { cheie: 's' }, poate: { versiune: 'n', iesire: IESIRI_SESIUNE, hotarare: 's', task: 'o', auFost: '[s]' }, inPlus: { creat: 'e' } },
   'propus.schimba': { descriere: 'Schimbă un lucru pregătit, care rămâne propus: „schimbari” (câmpurile unei părți, o parte scoasă sau pusă la loc, din baghetă și una nouă); „prin”: om sau bagheta, cu „rand”.', tip: ['task', 'proiect'], cere: { cheie: 's', schimbari: '[o]' }, poate: { prin: ['om', 'bagheta'], rand: 's', versiune: 'n' } },
-  'propus.razgandeste': { descriere: 'Mă răzgândesc: o alegere pe un lucru pregătit se anulează; un task păstrat și neatins se șterge; un proiect pornit și neatins e iar propus.', tip: ['task', 'proiect'], cere: { cheie: 's' }, poate: { versiune: 'n' } },
+  'propus.razgandeste': { descriere: 'Mă răzgândesc: o alegere pe un lucru pregătit se anulează; un task păstrat și neatins se șterge; un proiect pornit și neatins e iar propus; o hotărâre din sesiunea de Jurnal încă deschisă se ia înapoi.', tip: ['task', 'proiect', 'observatie'], cere: { cheie: 's' }, poate: { versiune: 'n' } },
+  // 1.20: încheierea sesiunii de Jurnal (urma ei nu se mai rescrie), cu notițele și cine a mai fost
+  'sesiuneJurnal.incheie': { descriere: 'Încheie sesiunea de Jurnal: urma ei, din memorie/decizii/, nu se mai rescrie; „note”, notițele, și „auFost”, cine a mai venit.', tip: 'operatie', faraElement: true, cere: { id: 's' }, poate: { note: 's', auFost: '[s]' }, inPlus: { sesiuneJurnal: { o: 'sesiuneJurnal' } } },
 };
 
 // ---------- Verificarea ----------
@@ -811,7 +837,16 @@ function verificaExemple(ex) {
   return P;
 }
 
+// 1.20: sesiunile de Jurnal ale organizației, `GET /contract/sesiuni-jurnal`.
+function verificaSesiuniJurnal(r, unde = 'sesiuniJurnal') {
+  const P = [];
+  unObiect(r, SESIUNI_JURNAL, unde, true, P);
+  if (!P.length && r.contract !== VERSIUNE) P.push(`${unde}.contract: „${r.contract}” nu e „${VERSIUNE}”`);
+  return P;
+}
+
 module.exports = {
+  IESIRI_SESIUNE, SESIUNI_JURNAL, verificaSesiuniJurnal,
   VERSIUNE, compatibil, GESTURI, RULARE, REZULTATE_RULARE, SCHIMBARE, INSTALARE, NIVEL, PRIMA_PAGINA, VEDERE_PROCES, APLICATII_OM, GRUPURI, TIPURI, CODURI, VEDERI, STARI, COMUNE, CAMPURI, PARTI, OPERATII, FELURI_DE_LUCRU, DECLANSATOARE, STARI_TASK_DESCHISE, PRIORITATI, FELURI_OBSERVATIE, URMARI,
   verificaElement, verificaInstantaneu, verificaRaspuns, verificaEroare, verificaIntrare, verificaExemple, verificaPropuneri, verificaProcesLa, PROPUNERE, PROCES_LA,
   PANOU, verificaPanou, STARI_AFIRMATIE, STARI_PAS_MINIM, STARI_UNEALTA, FELURI_GRUP,

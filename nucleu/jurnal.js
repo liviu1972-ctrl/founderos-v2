@@ -26,7 +26,12 @@ const STARI = ['noua', 'analizata', 'de_discutat', 'inchisa'];
 const STARI_DESCHISE = ['noua', 'analizata', 'de_discutat'];
 const URMARI = ['ajustare', 'task', 'proiect', 'strategie', 'nimic'];
 const ORDINE = ['tip', 'id', 'versiune', 'subiect', 'de', 'despre', 'fel', 'stare', 'urmare', 'alegere', 'legatura', 'sesiune_jurnal', 'la',
-  'vorbe', 'recomandare', 'motiv', 'alegeri', 'adaugari', 'analizata_de', 'analizata_la', 'de_discutat_de', 'de_discutat_la', 'inchisa_de', 'inchisa_la'];
+  'vorbe', 'recomandare', 'motiv', 'alegeri', 'pregatire', 'adaugari', 'analizata_de', 'analizata_la', 'de_discutat_de', 'de_discutat_la', 'inchisa_de', 'inchisa_la'];
+// Cele patru ieșiri ale unei observații în sesiunea de Jurnal (metodologia 1.4, §9), cu numele din aplicație, și urmarea
+// cu care se închide observația la fiecare (contractul 1.20, pregătirea agentului Yobi).
+const IESIRI = ['lamurire', 'task', 'proiect', 'model'];
+const URMARE_IESIRII = { lamurire: 'nimic', task: 'task', proiect: 'proiect', model: 'ajustare' };
+const MAX_GASIT = 8;
 const ACTOR = /^(om|rol|asistent):[a-z0-9][a-z0-9-]{0,63}$/;
 const ID_OBSERVATIE = /^\d{4}-\d{2}-\d{2}-[a-z0-9][a-z0-9-]{0,63}$/;
 // Despre ce e observația: se verifică forma, nu existența (procesul poate fi tocmai cel care lipsește).
@@ -80,7 +85,20 @@ function citeste(loc, rel) {
     // memoria organizației (P1)
     deDiscutatDe: text(d.de_discutat_de), deDiscutatLa: text(d.de_discutat_la), sesiuneJurnal: text(d.sesiune_jurnal) || text(d.sedinta),
     vorbe: vorbeDin(d.vorbe), recomandare: text(d.recomandare), motiv: text(d.motiv), alegeri: alegeriDin(d.alegeri), alegere: text(d.alegere),
-    adaugari: adaugariDin(d.adaugari),
+    adaugari: adaugariDin(d.adaugari), pregatire: pregatireDin(d.pregatire),
+  };
+}
+
+// Pregătirea sesiunii de Jurnal (contractul 1.20; metodologia 1.4, §9, „pregătirea”, prima activitate a procesului
+// periodic al sesiunii, a agentului Yobi): ce a găsit agentul la observație, ce s-ar întâmpla la fiecare din cele patru
+// ieșiri și ieșirea pe care o propune, cu motivul. Citită îngăduitor: ce nu se înțelege lipsește.
+function pregatireDin(v) {
+  if (!eHarta(v)) return null;
+  const ce = eHarta(v.ce) ? Object.fromEntries(IESIRI.map((k) => [k, text(v.ce[k])]).filter(([, t]) => t)) : {};
+  const t = eHarta(v.task) && text(v.task.titlu) ? { titlu: text(v.task.titlu), responsabil: ACTOR.test(String(v.task.responsabil)) ? String(v.task.responsabil) : null } : null;
+  return {
+    de: text(v.de), la: text(v.la), gasit: (Array.isArray(v.gasit) ? v.gasit : []).map(text).filter(Boolean).slice(0, MAX_GASIT), ce,
+    propune: IESIRI.includes(text(v.propune)) ? text(v.propune) : null, motiv: text(v.motiv), task: t,
   };
 }
 const TITLU_LAMURIRE = /^##[ \t]+Lămurirea[ \t]*$/m;
@@ -241,6 +259,49 @@ function inchide(loc, idObs, input = {}, A) {
   }, input.versiune, corpul);
 }
 
+// Pregătirea sesiunii de Jurnal la o observație deschisă (contractul 1.20): o scrie agentul Yobi (sau oricine), o dată
+// înainte de sesiune; una nouă o înlocuiește pe cea veche. Nu schimbă starea observației și nu hotărăște nimic: omul
+// alege ieșirea în sesiunea de Jurnal. input: { gasit: [text], ce: { lamurire?, task?, proiect?, model? }, propune?,
+// motiv?, task?: { titlu, responsabil? } }
+function pregateste(loc, idObs, input = {}, A) {
+  const a = actor(A);
+  if (!eHarta(input)) throw eroare('validare', 'Pregătirea e un obiect: { gasit, ce, propune, motiv }.');
+  const gasit = input.gasit === undefined ? [] : input.gasit;
+  if (!Array.isArray(gasit) || gasit.some(gol)) throw eroare('validare', '„gasit” e o listă de texte: ce a găsit agentul, câte unul pe rând.');
+  if (gasit.length > MAX_GASIT) throw eroare('validare', `„gasit” are cel mult ${MAX_GASIT} rânduri.`);
+  if (input.ce !== undefined && !eHarta(input.ce)) throw eroare('validare', `„ce” spune ce s-ar întâmpla la fiecare ieșire: { ${IESIRI.join(', ')} }.`);
+  const ce = {};
+  for (const [k, v] of Object.entries(input.ce || {})) {
+    if (!IESIRI.includes(k)) throw eroare('validare', `Ieșirile sunt ${IESIRI.join(', ')}; nu „${k}”.`);
+    if (!gol(v)) ce[k] = peRand(v).slice(0, MAX_RAND);
+  }
+  const propune = text(input.propune);
+  if (propune && !IESIRI.includes(propune)) throw eroare('validare', `„propune” e una din ieșiri: ${IESIRI.join(', ')}; nu „${propune}”.`);
+  const motiv = text(input.motiv);
+  if (motiv && !propune) throw eroare('validare', '„motiv” însoțește ieșirea propusă: fără „propune”, nu are la ce se referi.');
+  let task;
+  if (input.task != null) {
+    if (!eHarta(input.task) || gol(input.task.titlu)) throw eroare('validare', '„task” e { titlu, responsabil? }: taskul de la ieșirea „task”.');
+    if (input.task.responsabil != null && !ACTOR.test(String(input.task.responsabil))) throw eroare('validare', `Responsabilul taskului e „om:<id>” sau „rol:<id>”, nu „${input.task.responsabil}”.`);
+    task = { titlu: peRand(input.task.titlu).slice(0, 200), responsabil: input.task.responsabil || undefined };
+  }
+  return schimba(loc, idObs, (o, d) => {
+    if (o.stare === 'inchisa') throw eroare('validare', `Observația „${o.id}” e închisă; pregătirea e pentru cele de discutat.`);
+    return { ...d, pregatire: { de: a.de, la: moment(), gasit: gasit.map((x) => peRand(x).slice(0, MAX_RAND)), ce, propune: propune || undefined, motiv: motiv ? motiv.slice(0, MAX_RAND) : undefined, task } };
+  }, input.versiune);
+}
+
+// Hotărârea luată într-o sesiune de Jurnal încă deschisă se poate lua înapoi („Mă răzgândesc”, contractul 1.20): o
+// observație închisă în acea sesiune redevine de discutat, fără urmare, alegere, legătură și lămurire. Doar
+// `sesiune-jurnal.js` o cheamă, cu sesiunea deschisă.
+function redeschide(loc, idObs, idS, A) {
+  const a = unOm(A);
+  return schimba(loc, idObs, (o, d) => {
+    if (o.stare !== 'inchisa' || o.sesiuneJurnal !== idS) throw eroare('validare', `Observația „${o.id}” nu e hotărâtă în sesiunea de Jurnal „${idS}”.`);
+    return { ...d, stare: 'de_discutat', urmare: null, alegere: undefined, legatura: null, sesiune_jurnal: undefined, sedinta: undefined, inchisa_de: undefined, inchisa_la: undefined, de_discutat_de: a.de, de_discutat_la: moment() };
+  }, undefined, (c) => (TITLU_LAMURIRE.test(c) ? `${require('./model').faraSectiune(c, 'Lămurirea').replace(/\s*$/, '')}\n` : c));
+}
+
 // O constatare nouă la o observație deschisă: textul se adaugă la sfârșitul ei, cu ziua și cine a spus-o; vorbele și
 // alegerile noi se adaugă la cele de acum, fără dubluri; recomandarea nouă o înlocuiește pe cea veche. Aceeași
 // constatare, venită a doua oară (somnul rulat de două ori, captarea repetată din v1), nu se mai adaugă.
@@ -334,5 +395,5 @@ function despreFounderos(instalare) {
 
 module.exports = {
   adauga, adaugaLa, aduna, deschisaPe, inchisaDeCurandPe, lista, analizeaza, deDiscutat, inchide, gaseste, ilizibile, autori, inchiseDupa, cine, despreFounderos,
-  FELURI, STARI, STARI_DESCHISE, URMARI, ID_OBSERVATIE, DESPRE, FOUNDEROS,
+  pregateste, redeschide, FELURI, STARI, STARI_DESCHISE, URMARI, ID_OBSERVATIE, DESPRE, FOUNDEROS, IESIRI, URMARE_IESIRII,
 };

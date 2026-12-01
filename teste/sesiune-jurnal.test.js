@@ -160,3 +160,82 @@ test('numele vechi (până la 1 dec.): urma `<zi>-sedinta-<zona>` cu `tip: sedin
   assert.deepStrictEqual(s.sesiuni(loc).map((x) => x.id), [vechi, nou]);
   assert.deepStrictEqual(require('../nucleu/decizii').lista(loc), []);
 });
+
+// ---------- 1.20: sesiunea de Jurnal din aplicație, cu pregătirea agentului Yobi (raportul 118, macheta 4A) ----------
+
+const YOBI = { de: 'rol:sistem-organizational' };
+const P = require('../nucleu/pregatite');
+const C = require('../nucleu/contract');
+
+test('pregătirea agentului Yobi: ce a găsit, ce s-ar întâmpla la fiecare ieșire, ieșirea propusă; una nouă o înlocuiește; nu hotărăște nimic', () => {
+  const loc = delta();
+  const o = observatii(loc);
+  const p = j.pregateste(loc, o.proces.id, { gasit: ['Predarea n-are criteriu.', 'S-a repetat după un task.'], ce: { model: 'Criteriul de predare la „Confirmare”.', task: 'Ghidul fișierului.' }, propune: 'model', motiv: 'Ține de model.', task: { titlu: 'Trimite ghidul', responsabil: 'om:madalina' } }, YOBI);
+  assert.deepStrictEqual([p.stare, p.pregatire.de, p.pregatire.gasit.length, p.pregatire.propune, p.pregatire.ce.model, p.pregatire.task], ['de_discutat', 'rol:sistem-organizational', 2, 'model', 'Criteriul de predare la „Confirmare”.', { titlu: 'Trimite ghidul', responsabil: 'om:madalina' }]);
+  // a doua pregătire o înlocuiește pe prima; fără ieșire propusă („nu propune nimic”)
+  const p2 = j.pregateste(loc, o.proces.id, { gasit: ['Altceva.'], ce: { lamurire: 'Nimic.' } }, YOBI);
+  assert.deepStrictEqual([p2.pregatire.gasit, p2.pregatire.propune, p2.pregatire.motiv, p2.pregatire.task], [['Altceva.'], null, null, null]);
+  // drumurile rele: o ieșire care nu e, motiv fără ieșire, o observație închisă
+  assert.throws(() => j.pregateste(loc, o.proces.id, { propune: 'poate' }, YOBI), validare(/„propune” e una din ieșiri/));
+  assert.throws(() => j.pregateste(loc, o.proces.id, { motiv: 'așa' }, YOBI), validare(/„motiv” însoțește/));
+  assert.throws(() => j.pregateste(loc, o.proces.id, { ce: { altceva: 'x' } }, YOBI), validare(/Ieșirile sunt/));
+  j.inchide(loc, o.org.id, { urmare: 'nimic' }, LIVIU);
+  assert.throws(() => j.pregateste(loc, o.org.id, { gasit: ['x'] }, YOBI), validare(/e închisă/));
+  // în instantaneu, la observație
+  const el = C.instantaneu(loc, { om: 'liviu' }).elemente.find((e) => e.cheie === `observatie:${o.proces.id}`);
+  assert.deepStrictEqual(el.campuri.pregatire, { de: 'rol:sistem-organizational', la: el.campuri.pregatire.la, gasit: ['Altceva.'], ce: { lamurire: 'Nimic.' }, propune: null, motiv: null, task: null });
+});
+
+test('„Hotărăște” (propus.pastreaza, iesire:<observație>): sesiunea de Jurnal începe la prima hotărâre; ieșirea propusă sau alta; taskul se face; „Rămâne de discutat”; „Mă răzgândesc”; încheierea', () => {
+  const loc = delta();
+  const o = observatii(loc);
+  j.pregateste(loc, o.proces.id, { gasit: ['Predarea n-are criteriu.'], ce: { model: 'Criteriul de predare.' }, propune: 'model', motiv: 'Ține de model.' }, YOBI);
+  j.pregateste(loc, o.activitate.id, { gasit: ['Un șablon.'], ce: { task: 'Un task: șablonul nou.' }, propune: 'task', motiv: 'O schimbare mică.', task: { titlu: 'Refă șablonul ofertei', responsabil: 'om:madalina' } }, YOBI);
+  const lucrul = (id) => P.lucrul(loc, `iesire:${id}`);
+  assert.deepStrictEqual([lucrul(o.proces.id).stare, lucrul(o.proces.id).campuri.iesire, lucrul(o.proces.id).campuri.motiv], ['propus', 'model', 'Ține de model.']);
+  // un agent nu hotărăște; nici fără ieșire, acolo unde agentul Yobi n-a propus una
+  assert.throws(() => P.pastreaza(loc, { cheie: `iesire:${o.proces.id}` }, YOBI), (e) => e.cod === 'interzis');
+  assert.throws(() => P.pastreaza(loc, { cheie: `iesire:${o.proiect.id}` }, LIVIU), (e) => e.cod === 'validare' && e.camp === 'iesire');
+  assert.strictEqual(s.deschisa(loc), null);
+  // prima hotărâre: ieșirea propusă; sesiunea de Jurnal începe, cu cine a venit
+  const r1 = P.pastreaza(loc, { cheie: `iesire:${o.proces.id}`, auFost: ['om:madalina'] }, LIVIU);
+  assert.strictEqual(r1.element, `observatie:${o.proces.id}`);
+  const ses = s.deschisa(loc);
+  assert.deepStrictEqual([ses.tinutaDe, ses.auFost, ses.observatii[0].urmare, ses.observatii[0].hotarare], ['om:liviu', ['om:liviu', 'om:madalina'], 'ajustare', 'Criteriul de predare.']);
+  assert.deepStrictEqual([j.gaseste(loc, o.proces.id).stare, j.gaseste(loc, o.proces.id).urmare, j.gaseste(loc, o.proces.id).sesiuneJurnal], ['inchisa', 'ajustare', ses.id]);
+  assert.strictEqual(lucrul(o.proces.id).stare, 'pastrat');
+  // a doua oară: validare; „Mă răzgândesc” o readuce, iar observația redevine de discutat
+  assert.throws(() => P.pastreaza(loc, { cheie: `iesire:${o.proces.id}` }, LIVIU), validare(/e hotărâtă deja/));
+  P.razgandeste(loc, { cheie: `iesire:${o.proces.id}` }, LIVIU);
+  assert.deepStrictEqual([j.gaseste(loc, o.proces.id).stare, j.gaseste(loc, o.proces.id).urmare, j.gaseste(loc, o.proces.id).sesiuneJurnal, s.deschisa(loc).observatii.length], ['de_discutat', null, null, 0]);
+  // altă ieșire decât cea propusă, cu lămurirea în cuvinte: se închide cu „nimic” și lămurirea în corp
+  P.pastreaza(loc, { cheie: `iesire:${o.proces.id}`, iesire: 'lamurire', hotarare: 'E deja în standard.' }, LIVIU);
+  assert.deepStrictEqual([j.gaseste(loc, o.proces.id).urmare, j.gaseste(loc, o.proces.id).lamurire], ['nimic', 'E deja în standard.']);
+  // ieșirea „task”: taskul pregătit se face, iar observația se leagă de el; „Mă răzgândesc” îl șterge cât nu l-a atins nimeni
+  const r2 = P.pastreaza(loc, { cheie: `iesire:${o.activitate.id}` }, LIVIU);
+  const T = require('../nucleu/taskuri').gaseste(loc, r2.creat.slice(5));
+  assert.deepStrictEqual([T.titlu, T.responsabil, j.gaseste(loc, o.activitate.id).legatura], ['Refă șablonul ofertei', 'om:madalina', T.id]);
+  P.razgandeste(loc, { cheie: `iesire:${o.activitate.id}` }, LIVIU);
+  assert.ok(!fs.existsSync(path.join(loc, require('../nucleu/taskuri').caleTask(T.id))));
+  const r3 = P.pastreaza(loc, { cheie: `iesire:${o.activitate.id}`, task: { titlu: 'Altul' } }, LIVIU);
+  require('../nucleu/taskuri').modifica(loc, r3.creat.slice(5), { versiune: 1, prioritate: 'ridicata' }, MADALINA);
+  assert.throws(() => P.razgandeste(loc, { cheie: `iesire:${o.activitate.id}` }, LIVIU), validare(/S-a lucrat deja la „Altul”/));
+  // „Rămâne de discutat”: rândul intră în urmă, observația rămâne de discutat
+  P.lasa(loc, { cheie: `iesire:${o.proiect.id}`, alegere: 'nu-acum', hotarare: 'Aduce Mădălina cifrele.' }, LIVIU);
+  assert.deepStrictEqual([j.gaseste(loc, o.proiect.id).stare, s.deschisa(loc).observatii.find((x) => x.id === o.proiect.id).hotarare, lucrul(o.proiect.id).stare], ['de_discutat', 'Aduce Mădălina cifrele.', 'amanat']);
+  assert.throws(() => P.lasa(loc, { cheie: `iesire:${o.proiect.id}`, alegere: 'facut' }, LIVIU), (e) => e.cod === 'validare');
+  // „iesire” la alt fel: validare
+  assert.throws(() => P.pastreaza(loc, { cheie: 'propus:t-20260101-aaaaaaaa/1', iesire: 'task' }, LIVIU), (e) => e.cod === 'validare' && e.camp === 'iesire');
+  // sesiunile de Jurnal, pentru pagină: cea deschisă, cu titlurile și ieșirile în numele aplicației
+  const sj = C.sesiuniJurnal(loc);
+  assert.deepStrictEqual(require('../contract/verifica').verificaSesiuniJurnal(sj), []);
+  assert.deepStrictEqual(sj.deschisa.observatii.map((x) => [x.titlu, x.iesire]), [['proces', 'lamurire'], ['activitate', 'task'], ['proiect', null]]);
+  // încheierea, prin contract, de un om; un agent primește `interzis`
+  assert.strictEqual(C.executa(loc, 'sesiuneJurnal.incheie', { id: sj.deschisa.id }, YOBI).eroare.cod, 'interzis');
+  const inch = C.executa(loc, 'sesiuneJurnal.incheie', { id: sj.deschisa.id, note: 'Bună.', auFost: ['om:madalina'] }, LIVIU);
+  assert.deepStrictEqual([inch.element, inch.sesiuneJurnal.stare, inch.sesiuneJurnal.note], [null, 'incheiata', 'Bună.']);
+  assert.deepStrictEqual(require('../contract/verifica').verificaRaspuns('sesiuneJurnal.incheie', inch), []);
+  assert.deepStrictEqual([C.sesiuniJurnal(loc).deschisa, C.sesiuniJurnal(loc).trecute.length], [null, 1]);
+  // după încheiere, „Mă răzgândesc” nu mai are ce lua înapoi
+  assert.throws(() => P.razgandeste(loc, { cheie: `iesire:${o.proces.id}` }, LIVIU), validare(/s-a încheiat/));
+});

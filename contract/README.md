@@ -1,4 +1,4 @@
-# Contractul founderOS pentru interfețe (versiunea 1.19)
+# Contractul founderOS pentru interfețe (versiunea 1.20)
 
 Forma datelor dintre program și orice interfață, vizuală sau nu (specificația, §13). O interfață e o variantă de afișare și de interacțiune peste acest contract: citește un instantaneu al locului și scrie doar prin lista de operații. Datele stau în fișierele locului, nu în interfață.
 
@@ -139,10 +139,11 @@ Lista e fixă. Intrarea e un obiect JSON; `null` la un câmp opțional înseamn�
 | `observatie.alege` | 1.13: închide o observație care are alegeri cu una din ele (textul sau numărul); urmarea e „nimic” | `id`, `versiune`, `alegere` | |
 | `dimineata.raspunde` | 1.13: închide un rând de dimineață al omului cu un cuvânt; mai jos, la „Memoria organizației” | `cheie`, `alegere` | |
 | `tinde.du`, `tinde.inchide` | 1.13: „Țin de <organizație>”, din locul personal; mai jos | | `nume`, `toate`, `organizatie`, `din` |
-| `propus.lasa` | 1.14: lasă fără task o propunere a unei rulări („Am făcut deja”, „Nu e cazul”) sau, fără alegere, o readuce; din 1.16, și „Nu acum”; din 1.17, și proiectul pregătit; mai jos | `cheie` | `alegere`; din 1.16, `motiv`, `pana`; din 1.17, `versiune` (a proiectului) |
-| `propus.pastreaza` | 1.16: păstrează un lucru pregătit; 1.17: la proiect, „Pornește proiectul”; mai jos, la „Lucrul pregătit” | `cheie` | din 1.17, `versiune` |
+| `propus.lasa` | 1.14: lasă fără task o propunere a unei rulări („Am făcut deja”, „Nu e cazul”) sau, fără alegere, o readuce; din 1.16, și „Nu acum”; din 1.17, și proiectul pregătit; din 1.20, „Rămâne de discutat” în sesiunea de Jurnal; mai jos | `cheie` | `alegere`; din 1.16, `motiv`, `pana`; din 1.17, `versiune` (a proiectului); din 1.20, `hotarare`, `auFost` |
+| `propus.pastreaza` | 1.16: păstrează un lucru pregătit; 1.17: la proiect, „Pornește proiectul”; 1.20: în sesiunea de Jurnal, „Hotărăște”; mai jos, la „Lucrul pregătit” | `cheie` | din 1.17, `versiune`; din 1.20, `iesire`, `hotarare`, `task`, `auFost` |
 | `propus.schimba` | 1.16: schimbă un lucru pregătit, pe loc sau cu bagheta; rămâne propus | `cheie`, `schimbari` | `prin`, `rand`; din 1.17, `versiune` |
 | `propus.razgandeste` | 1.16: „Mă răzgândesc”: alegerea se anulează | `cheie` | din 1.17, `versiune` |
+| `sesiuneJurnal.incheie` | 1.20: încheie sesiunea de Jurnal; urma nu se mai rescrie; mai jos, la „Paginile nivelului 2” | `id` | `note`, `auFost` |
 
 - `id` e `id`-ul elementului, așa cum vine în instantaneu. La `livrabil.modifica` e deci cel compus, `<proiect>/<livrabil>`. La creare, `id` e numele nou (la livrabil, numele lui în proiect); fără el, iese din titlu.
 - `task.modifica` primește doar o stare deschisă; încheierea și anularea se fac cu `task.incheie`. Explicația e obligatorie, în afară de reușită. Starea `asteapta` cere `motiv`.
@@ -320,6 +321,18 @@ Trei alegeri ale omului, aceleași în toate interfețele de pe calculator (inte
 - **La organizație,** `promisiune` (`{ promisiunea, responsabil, revizuire, profiluri: [{ cui, nevoia, produsul, unicitatea, beneficiul }], text, cale }`, sau null în locul personal și când lipsește; `responsabil` e cel scris, altfel responsabilul organizației) și `goluri`, ca la proces: un obiect pe care nu-l face nicio activitate, două obiecte cu un nume comun, organizația fără promisiune (un singur rând).
 - **Golurile procesului** au în plus, tot „de lămurit”: un obiect numit și nescris, o stare pe care obiectul n-o are (amândouă cu `parte: obiect`) și un rezultat predat altui rol (activitatea următoare e a altui rol) fără criteriu de predare. Nimic din ele nu oprește lucrul.
 - Interfețele de azi cer 1.18 și merg pe 1.19 fără schimbare; paginile obiectelor și ale promisiunii vin după machete.
+
+## Paginile nivelului 2 (1.20)
+
+**1.20 (1 dec., paginile nivelului 2, raportul 118; machetele alese de Liviu), doar adăugiri.** Sesiunea de Jurnal se ține și din aplicație, cu pregătirea agentului Yobi, pe mecanismul lucrului pregătit (1.16), fără un mecanism nou.
+
+- **La observație,** `pregatire` (`PregatireSesiune`, sau null): ce a găsit agentul Yobi (`gasit`, câte un rând), ce s-ar întâmpla în model la fiecare din cele patru ieșiri (`ce`: `lamurire`, `task`, `proiect`, `model`, doar cele spuse), ieșirea propusă (`propune`, sau null) cu `motiv`, și taskul pregătit pentru ieșirea „task” (`task`). O scrie agentul, din chat sau din procesul lui periodic: `node jurnal.js pregateste <id> '<json>'`; una nouă o înlocuiește pe cea veche. Nu hotărăște nimic.
+- **Al treilea fel de lucru pregătit,** `iesire-propusa`, cu cheia `iesire:<id-ul observației>` („Ieșirea propusă de agentul Yobi”, în lista din `GET /contract/gesturi` și în tabelul din specificație, §13). `propus.pastreaza` e „Hotărăște”: primește `iesire` (una din cele patru; nedată, cea propusă; fără una propusă, `validare`), `hotarare` (ce s-a hotărât, în cuvinte; nedată, textul pregătirii), `task` (`{ titlu?, responsabil? }`, doar cu ieșirea „task”) și `auFost` (cine a venit). Hotărârea se scrie în sesiunea de Jurnal deschisă a organizației sau într-una nouă, începută de omul care hotărăște; observația se închide cu urmarea ieșirii (`nimic`, cu lămurirea; `task`, cu taskul făcut acum, la `creat`; `proiect`; `ajustare`) și ține minte sesiunea (`sesiuneJurnal`). `propus.lasa` cu `nu-acum` e „Rămâne de discutat” (cu `hotarare` și `auFost`; `pana` nu contează: rămâne până la sesiunea următoare). `propus.razgandeste` ia hotărârea înapoi cât sesiunea e deschisă: rândul pleacă din urmă, observația redevine de discutat, iar taskul făcut la „Hotărăște” se șterge doar cât n-a fost atins (altfel `validare`). Răspunsul e observația. Hotărăște doar omul (sau asistentul lui): un agent primește `interzis`. `iesire`, `hotarare`, `task` și `auFost` la alt fel: `validare`.
+- **Operația `sesiuneJurnal.incheie`** (`id`; `note`, `auFost`): urma sesiunii de Jurnal nu se mai rescrie; răspunsul are `sesiuneJurnal` (`SesiuneJurnal`). O scrie un om; un agent primește `interzis`.
+- **Citirea serverului** `GET /contract/sesiuni-jurnal` → `SesiuniJurnal` (`{ contract, deschisa, trecute }`), doar într-o organizație: sesiunea de Jurnal deschisă a organizației și cele încheiate, cele mai noi întâi (cel mult 12), fiecare cu rândurile ei (`RandSesiune`: titlul observației, ieșirea în numele aplicației, urmarea, legătura, hotărârea în cuvinte).
+- **Într-o organizație, `instalare`** e verificarea nivelului 2 pentru omul de la calculator (aceeași funcție ca `instaleaza.js stare`, `NIVELURI[2]`), cu `rol`: `fondator` (toți pașii) sau `coleg` (doar ai lui); null când organizația nu are locul personal alături. La nivelul 1, `rol` e null.
+- Numele operațiilor au acum și forma `tipDinDouaCuvinte.verb` (`sesiuneJurnal.incheie`); serverul le primește la `POST /contract/operatie/<nume>`.
+- O interfață care cere 1.18 sau 1.19 merge pe 1.20 fără schimbare. Aplicația founderOS 2.22.0 cere 1.20.
 
 ## Ce nu fixează contractul
 

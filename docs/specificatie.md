@@ -1374,6 +1374,7 @@ Ce pregătește un agent stă propus, cu cine l-a pregătit și din ce, până r
 |---|---|---|---|---|---|---|---|---|---|
 | Taskul propus de o rulare (Pagina omului, la asistent) | `propus.pastreaza` | `propus.schimba` | — | `propus.lasa` | `propus.lasa` | `propus.lasa` | `POST /server/bagheta`, apoi `propus.schimba` | `POST /server/subiect` | `propus.razgandeste` |
 | Proiectul pregătit (Pagina proiectului, în Sistemul de Creștere) | `propus.pastreaza` („Pornește proiectul”) | `propus.schimba` | `propus.schimba` | `propus.lasa` | `propus.lasa` | — | `POST /server/bagheta`, apoi `propus.schimba` | `POST /server/subiect` | `propus.razgandeste` |
+| Ieșirea propusă de agentul Yobi (Sesiunea de Jurnal, la fiecare observație de discutat) | `propus.pastreaza` („Hotărăște”) | — | — | `propus.lasa` („Rămâne de discutat”) | — | — | — | — | `propus.razgandeste` |
 <!-- sfârșitul tabelului -->
 
 Lista e una, în program (`nucleu/pregatite.js`); contractul, pagina și acest tabel se fac din ea, iar `teste/pregatite.test.js` pică la un gest fără operație sau fără control. În interfață, trei acțiuni pe rând: „da” („Păstrează”; la proiect, „Pornește proiectul”), „Altceva ▾” (Nu acum, Am făcut deja, Bagheta, Discut în chat), „Nu e cazul”; „Discut în chat” lasă semnul „În chat ✕”.

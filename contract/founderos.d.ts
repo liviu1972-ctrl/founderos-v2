@@ -1,9 +1,9 @@
-// Contractul founderOS pentru interfețe, versiunea 1.19: forma datelor dintre program și orice interfață, vizuală sau nu.
+// Contractul founderOS pentru interfețe, versiunea 1.20: forma datelor dintre program și orice interfață, vizuală sau nu.
 // E sursa de adevăr. Regulile și operațiile, pe limba omului: README.md. Exemple complete: exemple.json.
 // Cheile sunt fără diacritice; textele de afișat vin gata scrise, în limba organizației (`loc.limba`).
 // Aceeași formă, ca date pe care programul le rulează fără compilator: verifica.js. Testul le ține la fel.
 
-export type VersiuneContract = '1.19';
+export type VersiuneContract = '1.20';
 /** 1.16: gesturile pe lucrul pregătit (lista din `nucleu/pregatite.js`, citită de pagină la `GET /contract/gesturi`). */
 export type Gest = 'pastreaza' | 'corecteaza' | 'scoate' | 'nu-acum' | 'nu-e-cazul' | 'facut' | 'bagheta' | 'in-chat' | 'razgandire';
 /** ^[a-z0-9][a-z0-9-]{0,63}$: numele fișierului sau al folderului; stabil, nu depinde de titlu. */
@@ -505,6 +505,21 @@ export interface CampuriObservatie {
   alegere: string | null;                         // alegerea de la închidere (`observatie.alege`)
   sesiuneJurnal: string | null;                   // 1.18 (în locul lui `sedinta`): sesiunea de Jurnal în care s-a hotărât (id-ul urmei ei)
   seOcupa: RefActor[];                            // cine se ocupă: cel mai apropiat responsabil, socotit, cu oamenii lui (`om:<id>`); la una închisă, nimeni
+  pregatire: PregatireSesiune | null;             // 1.20: pregătirea sesiunii de Jurnal, a agentului Yobi; null când nu e
+}
+/** 1.20: cele patru ieșiri ale unei observații în sesiunea de Jurnal, cu numele din aplicație (urmarea lor: nimic, task,
+ *  proiect, ajustare). */
+export type IesireSesiune = 'lamurire' | 'task' | 'proiect' | 'model';
+/** 1.20 (metodologia 1.4, §9, „pregătirea”): ce a pregătit agentul Yobi la o observație de discutat, cu
+ *  `jurnal.js pregateste`. Nu hotărăște nimic: omul alege ieșirea în sesiunea de Jurnal. */
+export interface PregatireSesiune {
+  de: RefActor | null;                            // cine a pregătit-o (agentul Yobi, `rol:<id>`)
+  la: Moment | null;
+  gasit: string[];                                // ce a găsit, câte un rând (cel mult 8)
+  ce: Partial<Record<IesireSesiune, string>>;     // ce s-ar întâmpla în model la fiecare ieșire; doar cele spuse
+  propune: IesireSesiune | null;                  // ieșirea propusă, sau null („nu propune nimic”)
+  motiv: string | null;                           // de ce o propune, într-un rând
+  task: { titlu: string; responsabil: RefActor | null } | null;   // taskul de la ieșirea „task”, dacă l-a pregătit
 }
 /** 1.13: o vorbă dintr-o observație cu două vorbe diferite. */
 export interface Vorba {
@@ -1142,6 +1157,37 @@ export interface Instalare {
   nivel: number;
   complet: boolean;
   pasi: PasInstalare[];
+  rol: 'fondator' | 'coleg' | null;               // 1.20: la nivelul 2 (într-o organizație), al cui e: fondatorul vede toți pașii, colegul doar pe ai lui; null la nivelul 1
+}
+
+/** 1.20: `GET /contract/sesiuni-jurnal`, doar într-o organizație: sesiunea de Jurnal deschisă (sau null) și cele
+ *  încheiate, cele mai noi întâi (cel mult 12). Urma fiecăreia e în `memorie/decizii/`. */
+export interface SesiuniJurnal {
+  contract: VersiuneContract;
+  deschisa: SesiuneJurnal | null;
+  trecute: SesiuneJurnal[];
+}
+export interface SesiuneJurnal {
+  id: string;                                     // <AAAA-LL-ZZ>-sesiune-jurnal-<zona>
+  titlu: string | null;
+  zona: string;                                   // organizatie (din aplicație); din chat, și macroproces:<id>, proces:<id>…
+  tinutaDe: RefActor | null;
+  auFost: RefActor[];
+  data: Zi | null;
+  stare: 'deschisa' | 'incheiata';
+  observatii: RandSesiune[];                      // ce s-a hotărât, în ordinea hotărârilor
+  note: string | null;
+  la: Moment | null;
+  incheiataLa: Moment | null;
+}
+export interface RandSesiune {
+  id: string;                                     // id-ul observației
+  titlu: string;                                  // titlul ei, ca în instantaneu
+  iesire: IesireSesiune | null;                   // ieșirea, în numele aplicației; null: rămâne de discutat
+  urmare: Urmare | null;
+  legatura: string | null;                        // taskul (sau proiectul) născut din ea
+  alegere: string | null;
+  hotarare: string;                               // ce s-a hotărât, în cuvinte
 }
 export interface PasInstalare {
   id: string;
@@ -1411,10 +1457,19 @@ export interface Operatii {
   'dimineata.raspunde': { intrare: RaspunsRand; raspuns: Raspuns<Operatie> & { raspuns: RaspunsDimineata } };
   'tinde.du': { intrare: AlegereTinDe; raspuns: Raspuns<Operatie> & { tinDe: AlesTinDe } };
   'tinde.inchide': { intrare: AlegereTinDe; raspuns: Raspuns<Operatie> & { tinDe: AlesTinDe } };
-  'propus.lasa': { intrare: LasarePropus; raspuns: Raspuns<Task | Proiect> };
-  'propus.pastreaza': { intrare: PastrarePropus; raspuns: Raspuns<Task | Proiect> & { creat: Task | null } };
+  'propus.lasa': { intrare: LasarePropus; raspuns: Raspuns<Task | Proiect | Observatie> };
+  'propus.pastreaza': { intrare: PastrarePropus; raspuns: Raspuns<Task | Proiect | Observatie> & { creat: Task | null } };
   'propus.schimba': { intrare: SchimbarePropus; raspuns: Raspuns<Task | Proiect> };
-  'propus.razgandeste': { intrare: RazgandirePropus; raspuns: Raspuns<Task | Proiect> };
+  'propus.razgandeste': { intrare: RazgandirePropus; raspuns: Raspuns<Task | Proiect | Observatie> };
+  'sesiuneJurnal.incheie': { intrare: IncheiereSesiune; raspuns: Raspuns<Operatie> & { sesiuneJurnal: SesiuneJurnal } };
+}
+
+/** 1.20: încheierea sesiunii de Jurnal: urma ei nu se mai rescrie. O scrie un om (`interzis` pentru un agent); una
+ *  încheiată deja: `validare`. */
+export interface IncheiereSesiune {
+  id: string;                                     // id-ul sesiunii de Jurnal (`SesiuneJurnal.id`)
+  note?: string | null;                           // notițele sesiunii, în cuvinte
+  auFost?: RefActor[] | null;                     // cine a mai venit (`om:<id>`)
 }
 
 /** 1.13: o observație cu alegeri se închide cu una din ele (textul sau numărul ei, de la 1); urmarea e „nimic”, iar
@@ -1453,6 +1508,8 @@ export interface LasarePropus {
   motiv?: string | null;
   pana?: Zi | null;
   versiune?: number | null;                       // 1.17: la proiectul pregătit, versiunea citită a proiectului (obligatorie acolo)
+  hotarare?: string | null;                       // 1.20: la o ieșire propusă (`iesire:<observație>`), cu „nu-acum”: de ce rămâne de discutat
+  auFost?: RefActor[] | null;                     // 1.20: la o ieșire propusă, cine a venit la sesiunea de Jurnal
 }
 /** 1.16: „Păstrează”: la o propunere de task, taskul se face din valorile de acum (responsabil: omul care scrie; ziua:
  *  a propunerii, altfel azi), cu cheia de creare a propunerii; pe taskul rulării se scrie ce s-a schimbat față de
@@ -1462,6 +1519,12 @@ export interface LasarePropus {
 export interface PastrarePropus {
   cheie: string;
   versiune?: number | null;                       // 1.17: la proiectul pregătit, obligatorie; la o propunere de task, nu se trimite
+  // 1.20: la ieșirea propusă de agentul Yobi (`iesire:<observație>`), „Hotărăște”, în sesiunea de Jurnal deschisă a
+  // organizației (sau într-una nouă). Observația se închide cu urmarea ieșirii; la „task”, taskul se face (la `creat`).
+  iesire?: IesireSesiune | null;                  // ieșirea aleasă; nedată, cea propusă (fără una propusă: `validare`)
+  hotarare?: string | null;                       // ce s-a hotărât, în cuvinte; nedată, textul pregătirii la acea ieșire
+  task?: { titlu?: string; responsabil?: RefActor } | null;   // la ieșirea „task”: altfel, cel pregătit, apoi titlul observației și omul care scrie
+  auFost?: RefActor[] | null;                     // cine a venit la sesiunea de Jurnal
 }
 /** 1.16: o schimbare a unui lucru pregătit. La o propunere de task, doar `{ parte: 'propunere', campuri }`, cu
  *  `titlu`, `ziLucru`, `durataMin`. 1.17, la proiectul pregătit: `parte` e cheia proiectului (`titlu`, `obiectiv`,

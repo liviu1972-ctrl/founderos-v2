@@ -10,6 +10,8 @@
 // Tranșa 1: `task-propus`. Tranșa 2 (1.17) adaugă `proiect-pregatit` fără să schimbe forma: implementarea lui scrie
 // prin `nucleu/proiecte.js` (proiectul, livrabilele) și `nucleu/taskuri.js` (taskurile, cu starea `propus`).
 
+const fs = require('fs');
+const path = require('path');
 const agentul = require('./agentul');
 const taskuri = require('./taskuri');
 const { ziLocala } = require('./structura');
@@ -53,6 +55,20 @@ const FELURI = {
       'nu-e-cazul': { operatie: 'propus.lasa', alegere: 'nu-e-cazul', motiv: true },
       bagheta: { cale: 'POST /server/bagheta', cerere: 'refa', apoi: 'propus.schimba', exemple: ['termenele', 'imparte', 'alt-om', 'task-nou'] },
       'in-chat': { cale: 'POST /server/subiect', fel: 'predare' },
+      razgandire: { operatie: 'propus.razgandeste' },
+    },
+  },
+  // 1.20 (nivelul 2, sesiunea de Jurnal; macheta 4A): ieșirea propusă de agentul Yobi la o observație de discutat, din
+  // pregătirea sesiunii (`pregatire` în observație). „Hotărăște” păstrează ieșirea aleasă de om (propusă sau alta),
+  // „Rămâne de discutat” o amână la sesiunea următoare, „Mă răzgândesc” ia hotărârea înapoi cât sesiunea e deschisă.
+  'iesire-propusa': {
+    nume: 'Ieșirea propusă de agentul Yobi',
+    unde: 'Sesiunea de Jurnal, la fiecare observație de discutat',
+    cheie: /^iesire:\d{4}-\d{2}-\d{2}-[a-z0-9][a-z0-9-]{0,63}$/,
+    tine: 'urma sesiunii de Jurnal (`memorie/decizii/`) și antetul observației',
+    gesturi: {
+      pastreaza: { operatie: 'propus.pastreaza', text: 'hotaraste', campuri: ['iesire', 'hotarare', 'task', 'auFost'] },
+      'nu-acum': { operatie: 'propus.lasa', alegere: 'nu-acum', text: 'ramane', pana: [] },
       razgandire: { operatie: 'propus.razgandeste' },
     },
   },
@@ -325,7 +341,89 @@ const PROIECT_PREGATIT = {
     return { element: k('proiect', proiecte().razgandeste(loc, idProiect(cheie), { versiune }, A).id) };
   },
 };
-const IMPL = { 'task-propus': TASK_PROPUS, 'proiect-pregatit': PROIECT_PREGATIT };
+// 1.20: ieșirea propusă de agentul Yobi la o observație de discutat. Cheia e `iesire:<id-ul observației>`. Hotărârea
+// se scrie prin sesiunea de Jurnal (`sesiune-jurnal.js`): cea deschisă a organizației sau una nouă, începută de omul
+// care hotărăște; urma ei e în `memorie/decizii/`. Hotărăște, amână și ia înapoi doar omul (sau asistentul lui).
+const jurnalul = () => require('./jurnal');
+const sesiunea = () => require('./sesiune-jurnal');
+const idObservatie = (cheie) => String(cheie).slice('iesire:'.length);
+const NUME_IESIRE = { lamurire: 'o lămurire', task: 'un task', proiect: 'un proiect', model: 'schimbarea modelului' };
+function observatiaPregatita(loc, cheie) {
+  try { return jurnalul().gaseste(loc, idObservatie(cheie)); } catch { throw eroare('inexistent', `Nu e nicio observație „${idObservatie(cheie)}”.`, 'cheie'); }
+}
+const titluObs = (o) => o.subiect || unRand(o.text).slice(0, 80);
+// Sesiunea de Jurnal a organizației în care hotărăște omul: cea deschisă, altfel una nouă, cu cei care au venit.
+const sesiuneaDeschisa = (loc, om, auFost) => sesiunea().deschisa(loc, 'organizatie') || sesiunea().incepe(loc, { au_fost: auFost || [] }, { de: `om:${om}` }).sesiuneJurnal;
+const IESIRE_PROPUSA = {
+  lucrul(loc, cheie) {
+    const o = observatiaPregatita(loc, cheie);
+    const s = sesiunea().deschisa(loc, 'organizatie');
+    const rand = s ? s.observatii.find((x) => x.id === o.id) || null : null;
+    const p = o.pregatire || {};
+    const stare = rand ? (rand.urmare ? 'pastrat' : 'amanat') : o.stare === 'inchisa' ? 'lasat' : 'propus';
+    return {
+      fel: 'iesire-propusa', cheie, titlu: titluObs(o), stare,
+      campuri: { iesire: p.propune || null, motiv: p.motiv || null, ce: p.ce || {}, gasit: p.gasit || [], task: p.task || null },
+      parti: [], propus0: null, alegeri: [], observatie: o, sesiuneJurnal: s, rand,
+    };
+  },
+  pastreaza(loc, { cheie, iesire, hotarare, task, auFost }, A) {
+    const om = omulScrierii(A);
+    const o = observatiaPregatita(loc, cheie);
+    const p = o.pregatire || {};
+    const ies = iesire == null ? p.propune : String(iesire);
+    if (!ies) throw eroare('validare', `Spune ieșirea („iesire”): ${jurnalul().IESIRI.join(', ')}; agentul Yobi n-a propus una aici.`, 'iesire');
+    if (!jurnalul().IESIRI.includes(ies)) throw eroare('validare', `„iesire” e una din ${jurnalul().IESIRI.join(', ')}; nu „${ies}”.`, 'iesire');
+    if (o.stare !== 'de_discutat') throw eroare('validare', o.stare === 'inchisa' ? `„${titluObs(o)}” e hotărâtă deja; „Mă răzgândesc” o readuce, cât sesiunea de Jurnal e deschisă.` : `„${titluObs(o)}” nu e pusă de discutat.`, 'cheie');
+    if (task != null && (ies !== 'task' || typeof task !== 'object' || Array.isArray(task))) throw eroare('validare', '„task” ({ titlu, responsabil? }) se trimite doar cu ieșirea „task”.', 'task');
+    const text = unRand(hotarare) || p.ce?.[ies] || null;
+    const s = sesiuneaDeschisa(loc, om, auFost);
+    let legatura;
+    let creat = null;
+    if (ies === 'task') {
+      const t = task || {};
+      const pt = p.task || {};
+      const nou = taskuri.creeaza(loc, {
+        titlu: unRand(t.titlu) || pt.titlu || titluObs(o), responsabil: t.responsabil || pt.responsabil || `om:${om}`, solicitant: `om:${om}`,
+        descriere: `Hotărât în sesiunea de Jurnal, la observația „${titluObs(o)}”${text ? `: ${text}` : '.'}`,
+      }, A);
+      legatura = nou.id;
+      creat = k('task', nou.id);
+    }
+    sesiunea().hotaraste(loc, s.id, o.id, {
+      urmare: jurnalul().URMARE_IESIRII[ies], legatura, lamurire: ies === 'lamurire' ? (text || 'Lămurită în sesiunea de Jurnal.') : undefined,
+      hotarare: text || NUME_IESIRE[ies], auFost,
+    }, { de: `om:${om}` });
+    return { element: k('observatie', o.id), creat };
+  },
+  // „Rămâne de discutat”: rândul ei intră în urmă, iar observația rămâne pentru sesiunea de Jurnal următoare.
+  lasa(loc, { cheie, alegere, hotarare, auFost }, A) {
+    const om = omulScrierii(A);
+    if (alegere == null) return IESIRE_PROPUSA.razgandeste(loc, { cheie }, A);
+    const o = observatiaPregatita(loc, cheie);
+    if (o.stare === 'inchisa') throw eroare('validare', `„${titluObs(o)}” e hotărâtă deja; „Mă răzgândesc” o readuce, cât sesiunea de Jurnal e deschisă.`, 'cheie');
+    const s = sesiuneaDeschisa(loc, om, auFost);
+    sesiunea().hotaraste(loc, s.id, o.id, { hotarare: unRand(hotarare) || 'rămâne de discutat', auFost }, { de: `om:${om}` });
+    return { element: k('observatie', o.id) };
+  },
+  // „Mă răzgândesc”: cât sesiunea de Jurnal e deschisă. Taskul făcut la „Hotărăște” se șterge doar cât n-a fost atins.
+  razgandeste(loc, { cheie }, A) {
+    const om = omulScrierii(A);
+    const o = observatiaPregatita(loc, cheie);
+    const s = sesiunea().deschisa(loc, 'organizatie');
+    const rand = s ? s.observatii.find((x) => x.id === o.id) : null;
+    if (!rand) throw eroare('validare', `La „${titluObs(o)}” nu e nimic de luat înapoi: ${s ? 'nu s-a hotărât încă' : 'sesiunea de Jurnal s-a încheiat'}.`, 'cheie');
+    if (rand.urmare === 'task' && rand.legatura) {
+      let t = null;
+      try { t = taskuri.gaseste(loc, rand.legatura); } catch { t = null; }
+      if (t && t.versiune !== 1) throw eroare('validare', `S-a lucrat deja la „${t.titlu}”; rămâne cum e.`, 'cheie');
+      if (t) fs.rmSync(path.join(loc, taskuri.caleTask(t.id)), { force: true });
+    }
+    sesiunea().retrage(loc, s.id, o.id, { de: `om:${om}` });
+    return { element: k('observatie', o.id) };
+  },
+};
+const IMPL = { 'task-propus': TASK_PROPUS, 'proiect-pregatit': PROIECT_PREGATIT, 'iesire-propusa': IESIRE_PROPUSA };
 // Versiunea citită: la proiect se cere (regula 8 a contractului), la propunerea unei rulări nu (scrierea e un eveniment
 // adăugat pe taskul rulării).
 function versiunea(fel, versiune) {
@@ -345,9 +443,18 @@ function lucrul(loc, cheie, { acum = new Date() } = {}) {
 
 // ---------- Gesturile (operațiile contractului trec pe aici) ----------
 
+// 1.20: câmpurile pe care le primește doar un fel anume (la ieșirea propusă: ieșirea aleasă, hotărârea în cuvinte,
+// taskul, cine a venit la sesiunea de Jurnal); la celelalte, `validare`.
+const DOAR_LA = { iesire: 'iesire-propusa', hotarare: 'iesire-propusa', task: 'iesire-propusa', auFost: 'iesire-propusa' };
+function doarLaFelulLor(fel, intrare) {
+  for (const [c, f] of Object.entries(DOAR_LA)) if (intrare[c] != null && f !== fel) throw eroare('validare', `„${c}” se trimite doar la ${mica(FELURI[f].nume)}, în sesiunea de Jurnal.`, c);
+  if (intrare.auFost != null && (!Array.isArray(intrare.auFost) || intrare.auFost.some((x) => typeof x !== 'string'))) throw eroare('validare', '„auFost” e o listă de oameni („om:<id>”).', 'auFost');
+}
+
 function pastreaza(loc, intrare, A, { acum = new Date() } = {}) {
   const fel = felul(intrare.cheie);
   gestul(fel, 'pastreaza');
+  doarLaFelulLor(fel, intrare);
   return IMPL[fel].pastreaza(loc, { ...intrare, versiune: versiunea(fel, intrare.versiune) }, A, { acum });
 }
 
@@ -411,9 +518,17 @@ function schimba(loc, { cheie, schimbari, prin = null, rand = null, versiune }, 
 
 // „Nu acum”, „Nu e cazul”, „Am făcut deja”; fără alegere (1.14), alegerea se anulează. `motiv` doar unde gestul îl are;
 // `pana` doar la „Nu acum”: o zi de azi încolo, implicit mâine.
-function lasa(loc, { cheie, alegere = null, motiv = null, pana = null, versiune }, A, { acum = new Date() } = {}) {
+function lasa(loc, { cheie, alegere = null, motiv = null, pana = null, versiune, hotarare = null, auFost = null }, A, { acum = new Date() } = {}) {
   const fel = felul(cheie);
   const v = versiunea(fel, versiune);
+  doarLaFelulLor(fel, { hotarare, auFost });
+  // 1.20: „Rămâne de discutat” e până la sesiunea de Jurnal următoare, nu până la o zi
+  if (fel === 'iesire-propusa') {
+    gestul(fel, alegere == null ? 'razgandire' : alegere, 'alegere');
+    if (alegere != null && alegere !== 'nu-acum') throw eroare('validare', `„${alegere}” nu e o alegere la ${mica(FELURI[fel].nume)}: rămâne de discutat („nu-acum”).`, 'alegere');
+    if (motiv != null && String(motiv).trim()) throw eroare('validare', '„motiv” se spune doar la „Nu e cazul”.', 'motiv');
+    return IMPL[fel].lasa(loc, { cheie, alegere, hotarare, auFost }, A, { acum });
+  }
   const g = alegere == null ? gestul(fel, 'razgandire', 'alegere') : gestul(fel, alegere, 'alegere');
   if (alegere != null && g.alegere !== alegere) throw eroare('validare', `„${alegere}” nu e o alegere a lui „propus.lasa”.`, 'alegere');
   if (motiv != null && String(motiv).trim() && !g.motiv) throw eroare('validare', '„motiv” se spune doar la „Nu e cazul”.', 'motiv');
@@ -643,7 +758,8 @@ function rezumatDiferente(dif) {
 
 function celula(g) {
   if (!g) return '—';
-  if (g.operatie) return `\`${g.operatie}\`${g.text === 'porneste' ? ' („Pornește proiectul”)' : ''}`;
+  const pe = { porneste: 'Pornește proiectul', hotaraste: 'Hotărăște', ramane: 'Rămâne de discutat' }[g.text];
+  if (g.operatie) return `\`${g.operatie}\`${pe ? ` („${pe}”)` : ''}`;
   return `\`${g.cale}\`${g.apoi ? `, apoi \`${g.apoi}\`` : ''}`;
 }
 // Tabelul gesturilor, pentru specificație (§13): `node contract.js gesturi --tabel`.

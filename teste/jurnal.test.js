@@ -31,7 +31,7 @@ test('observație nouă: fișierul în forma din plan, cu id din zi și subiect'
     id, subiect: 'Preț lipsă', de: 'rol:vanzari', despre: 'proces:ofertare', fel: 'blocaj', stare: 'noua', urmare: null, legatura: null, la: null,
     analizataDe: null, analizataLa: null, inchisaDe: null, inchisaLa: null, versiune: 1,
     text: 'A treia ofertă întârziată: lipsește prețul din „lista de prețuri”.', lamurire: null, cale: `jurnal-operational/${id.slice(0, 4)}/${id}.md`,
-    deDiscutatDe: null, deDiscutatLa: null, sesiuneJurnal: null, vorbe: [], recomandare: null, motiv: null, alegeri: [], alegere: null, adaugari: [],
+    deDiscutatDe: null, deDiscutatLa: null, sesiuneJurnal: null, vorbe: [], recomandare: null, motiv: null, alegeri: [], alegere: null, adaugari: [], pregatire: null,
   });
   assert.match(O.la, MOMENT);
   const { date, corp } = antet.citeste(loc, O.cale);

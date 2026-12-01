@@ -27,7 +27,10 @@ const AJUTOR = `Jurnalul Operațional al locului founderOS. Răspunsul e JSON.
   inchide <id> '<json>'              { urmare: ajustare|task|proiect|strategie|nimic, legatura?, lamurire? }
                                      sau, la o observație cu alegeri, { alegere: "<textul>" | <numărul ei> }, într-un pas
   cine <id>                          cine se ocupă de observație și cine o vede, de deasupra
-  founderos --instalare <cale>       observațiile deschise despre programul founderOS („despre”: „founderos”) din toate
+  pregateste <id> '<json>'           pregătirea sesiunii de Jurnal la o observație deschisă (agentul Yobi): { gasit: [..],
+                                     ce: { lamurire?, task?, proiect?, model? }, propune?: una din ieșiri, motiv?,
+                                     task?: { titlu, responsabil? } }; o pregătire nouă o înlocuiește pe cea veche
+  founderos --instalare <cale>      observațiile deschise despre programul founderOS („despre”: „founderos”) din toate
                                      locurile instalării (personal și organizatii\\*), pentru dezvoltare; doar citire
 
   sesiune-jurnal incepe [<zona>] ['<json>']
@@ -85,6 +88,7 @@ function main(argv) {
     case 'de-discutat': return j.deDiscutat(loc, id, A);
     case 'inchide': return j.inchide(loc, id, json, A);
     case 'cine': return j.cine(loc, j.gaseste(loc, id));
+    case 'pregateste': return j.pregateste(loc, id, json, A);
     // `sedinta`: comanda de dinainte de 1 dec. (metodologia 1.3), primită mai departe
     case 'sesiune-jurnal': case 'sedinta': {
       const [sub, a, b] = rest;

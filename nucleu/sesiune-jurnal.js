@@ -152,6 +152,22 @@ function schimba(loc, idS, fn) {
   });
 }
 
+// Cine a fost, din intrare: `au_fost` (sau `auFost`, din aplicație), ca listă de „om:<id>”; nedat, nimic.
+function oameniDin(input) {
+  const l = input.au_fost !== undefined ? input.au_fost : input.auFost;
+  if (l === undefined || l === null) return [];
+  if (!Array.isArray(l)) throw eroare('validare', '„au_fost” e o listă de oameni („om:<id>” sau „<id>”).');
+  const r = l.map((x) => `om:${String(x).trim().replace(/^om:/, '')}`);
+  for (const x of r) if (!/^om:[a-z0-9][a-z0-9-]{0,63}$/.test(x)) throw eroare('validare', `„au_fost” e o listă de oameni („om:<id>” sau „<id>”); nu „${x}”.`);
+  return r;
+}
+const cuOameni = (auFost, noi) => [...new Set([...auFost, ...noi])];
+
+// Sesiunea de Jurnal deschisă a unei zone (cea mai nouă), sau null.
+function deschisa(loc, zona = 'organizatie') {
+  return sesiuni(loc).filter((s) => s.zona === zona && s.stare === 'deschisa').pop() || null;
+}
+
 // Ce s-a hotărât la o observație. input: { urmare?, legatura?, lamurire?, alegere?, hotarare? }.
 // Cu „urmare” sau „alegere”, observația se închide (cu `sesiune_jurnal:` în antet); fără ele, rămâne de discutat pentru
 // sesiunea de Jurnal următoare. `hotarare` e ce s-a hotărât, în cuvinte; nespusă, se ia din alegere, lămurire sau urmare.
@@ -160,6 +176,7 @@ function hotaraste(loc, idS, idObs, input = {}, A) {
   const de = unOm(A);
   const s0 = gaseste(loc, idS);
   if (s0.stare === 'incheiata') throw eroare('validare', `Sesiunea de Jurnal „${s0.id}” e încheiată; urma ei nu se mai rescrie.`);
+  const veniti = oameniDin(input);
   const o0 = j.gaseste(loc, idObs);
   const inchide = !gol(input.urmare) || !gol(input.alegere);
   let o;
@@ -174,16 +191,31 @@ function hotaraste(loc, idS, idObs, input = {}, A) {
     const i = s.observatii.findIndex((x) => x.id === o.id);
     const observatii = [...s.observatii];
     if (i >= 0) observatii[i] = rand; else observatii.push(rand);
-    return { ...s, observatii, auFost: s.auFost.includes(de) ? s.auFost : [...s.auFost, de] };
+    return { ...s, observatii, auFost: cuOameni(s.auFost, [de, ...veniti]) };
   });
   return { sesiuneJurnal, observatie: o };
 }
 
-// Încheierea: urma rămâne cum e de acum înainte. input: { note? }: notițele sesiunii de Jurnal, în cuvinte.
+// „Mă răzgândesc” (contractul 1.20): cât sesiunea de Jurnal e deschisă, hotărârea luată la o observație se ia înapoi:
+// rândul ei pleacă din urmă, iar observația închisă acolo redevine de discutat. Întoarce { sesiuneJurnal, observatie }.
+function retrage(loc, idS, idObs, A) {
+  const de = unOm(A);
+  const s0 = gaseste(loc, idS);
+  if (s0.stare === 'incheiata') throw eroare('validare', `Sesiunea de Jurnal „${s0.id}” e încheiată; urma ei nu se mai rescrie.`);
+  if (!s0.observatii.some((x) => x.id === idObs)) throw eroare('validare', `La observația „${idObs}” nu s-a hotărât nimic în sesiunea de Jurnal „${s0.id}”.`);
+  const o0 = j.gaseste(loc, idObs);
+  const observatie = o0.stare === 'inchisa' && o0.sesiuneJurnal === s0.id ? j.redeschide(loc, idObs, s0.id, { de }) : o0;
+  const sesiuneJurnal = schimba(loc, idS, (s) => ({ ...s, observatii: s.observatii.filter((x) => x.id !== idObs) }));
+  return { sesiuneJurnal, observatie };
+}
+
+// Încheierea: urma rămâne cum e de acum înainte. input: { note?, au_fost? }: notițele sesiunii de Jurnal, în cuvinte,
+// și cine a mai fost.
 function incheie(loc, idS, input = {}, A) {
   unOm(A);
   const note = text(input.note);
-  return schimba(loc, idS, (s) => ({ ...s, stare: 'incheiata', incheiataLa: moment(), note: note || s.note }));
+  const veniti = oameniDin(input);
+  return schimba(loc, idS, (s) => ({ ...s, stare: 'incheiata', incheiataLa: moment(), note: note || s.note, auFost: cuOameni(s.auFost, veniti) }));
 }
 
-module.exports = { incepe, hotaraste, incheie, deDiscutatIn, sesiuni, gaseste, eId, ZONA, ID_SESIUNE, ID_VECHI, TIP, TIPURI, STARI };
+module.exports = { incepe, hotaraste, retrage, incheie, deschisa, deDiscutatIn, sesiuni, gaseste, eId, ZONA, ID_SESIUNE, ID_VECHI, TIP, TIPURI, STARI, URMARE_TEXT };
