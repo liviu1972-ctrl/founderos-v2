@@ -273,7 +273,7 @@ test('rolul pornește în dontAsk, fără setările locale, doar cu uneltele act
   assert.ok(permise.includes('Edit') && permise.includes('mcp__claude_ai_Gmail__search_threads'));
   assert.ok(!permise.some((u) => /send_message/.test(u)), 'trimiterea nu e în unelte_permise');
   // refuzurile omului se citesc din spațiul lui personal (personal/drepturi.yaml)
-  assert.deepStrictEqual(a.slice(a.indexOf('--disallowedTools') + 1), ['mcp__*__delete_draft', 'mcp__*__delete_label', 'mcp__*__share_file']);
+  assert.deepStrictEqual(a.slice(a.indexOf('--disallowedTools') + 1, a.includes('--model') ? a.indexOf('--model') : undefined), ['mcp__*__delete_draft', 'mcp__*__delete_label', 'mcp__*__share_file']);
   // comenzile pe care textul rulării le cere rolului sunt printre uneltele oricărei rulări
   const comenzi = pentruRulare(['necunoscuta'], '/p').slice(3);
   for (const c of ['task.js', 'jurnal.js']) for (const u of ['Bash', 'PowerShell']) assert.ok(comenzi.includes(`${u}(node "/p/${c}":*)`), `${u} ${c}`);
@@ -834,19 +834,23 @@ test('costul rulării (total_cost_usd) se scrie în rândul din memorie/rulari (
   assert.strictEqual(R.randuri(yobi)[1].cost, null);
 });
 
-test('ceas.js agent primește modelul din proces sau din loc.yaml; fără ele, cel al contului (13)', () => {
+test('ceas.js agent primește modelul din proces sau din loc.yaml; fără ele, „cel ieftin” al programului, nu cel al contului (13; Liviu, 1 dec.)', () => {
   const { yobi } = radacina();
   const model = (l) => { const a = argumenteRol(yobi, l); return a.includes('--model') ? a[a.indexOf('--model') + 1] : null; };
   let l = R.incepe(yobi, 'raport', { acum: ACUM, program: RADACINA });
-  assert.strictEqual(model(l), null);
+  assert.strictEqual(model(l), 'sonnet', 'mai ieftin decât cel implicit al contului, dar nu cel mai ieftin');
   R.incheie(yobi, 'raport', { rezultat: 'reusita', rezumat: 'proba', acum: ACUM });
-  fs.appendFileSync(path.join(yobi, 'loc.yaml'), 'model: claude-sonnet-5-5\n');
+  fs.appendFileSync(path.join(yobi, 'loc.yaml'), 'modele:\n  ieftin: claude-sonnet-5-4\n');
   l = R.incepe(yobi, 'raport', { acum: PESTE(24), program: RADACINA });
-  assert.strictEqual(model(l), 'claude-sonnet-5-5');
+  assert.strictEqual(model(l), 'claude-sonnet-5-4', 'locul își poate alege „cel ieftin”');
   R.incheie(yobi, 'raport', { rezultat: 'reusita', rezumat: 'proba', acum: PESTE(24) });
+  fs.appendFileSync(path.join(yobi, 'loc.yaml'), 'model: claude-sonnet-5-5\n');
+  l = R.incepe(yobi, 'raport', { acum: PESTE(48), program: RADACINA });
+  assert.strictEqual(model(l), 'claude-sonnet-5-5');
+  R.incheie(yobi, 'raport', { rezultat: 'reusita', rezumat: 'proba', acum: PESTE(48) });
   const f = path.join(yobi, 'operational/procese/raport/proces.md');
   fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('gazda: organizatie\n', 'gazda: organizatie\nmodel: claude-opus-5-5\n'));
-  l = R.incepe(yobi, 'raport', { acum: PESTE(48), program: RADACINA });
+  l = R.incepe(yobi, 'raport', { acum: PESTE(72), program: RADACINA });
   assert.strictEqual(model(l), 'claude-opus-5-5', 'procesul are întâietate');
 });
 

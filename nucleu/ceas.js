@@ -657,8 +657,10 @@ function incepe(loc, id, { acum = new Date(), program, oricum = false, proba = f
     l = { id, rol: r.rol, inceput: acum.toISOString(), expira, recuperare: s.recuperare, caz: C.id, activitate: a.id, task: T.id, caleTask: taskuri.caleTask(T.id), ...(r.fel === 'email' ? { emailDeLa: s.deLa } : {}) };
   }
   // Lacătul ține și textul rulării, uneltele și modelul ei: `ceas.js agent` le dă rolului exact cum le-a făcut
-  // programul. Modelul (13): al procesului, altfel `model` din loc.yaml; fără niciunul, cel implicit al contului.
-  const m = x.model || (typeof dateLoc(loc).model === 'string' && dateLoc(loc).model.trim()) || null;
+  // programul. Modelul (13): al procesului, altfel `model` din loc.yaml; fără niciunul, „cel ieftin” al programului
+  // (hotărârea lui Liviu, 1 dec.: rulările fără om pe un model mai ieftin, dar nu pe cel mai ieftin; azi `sonnet`,
+  // schimbat de loc cu `modele.ieftin` în loc.yaml), nu cel implicit al contului, care e de obicei cel mai scump.
+  const m = x.model || (typeof dateLoc(loc).model === 'string' && dateLoc(loc).model.trim()) || require('../adaptoare/claude/model').modelPentru('ieftin', loc);
   // `prin: somn` (D §6): activitatea o face programul somnului, nu agentul cu unelte; `ceas.js agent` îl pornește pe el.
   if (masura && masura.text) l.punctDePlecare = masura.text;
   Object.assign(l, { unelte: a.unelte, ...(a.surseWeb && a.surseWeb.length ? { surseWeb: a.surseWeb } : {}),...(m ? { model: m } : {}), ...(a.prin ? { prin: a.prin } : {}), text: textRulare(x, a, l, program, loc) });

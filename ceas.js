@@ -76,7 +76,7 @@ function argumenteRol(loc, l) {
   // ating într-o rulare fără om, nici de o activitate cu scriere-fisiere (22 nov., §11, „Destinatarii omului”)
   const nu = [...actiuni.refuzate(refuza, pachete, { whatsappPermis: actiuni.whatsappPermis(locPersonal(loc)) }),...(dateLoc(loc).fel === 'personal' ? actiuni.fisiereOm(locPersonal(loc)) : [])];
   if (nu.length) args.push('--disallowedTools', ...nu);
-  // modelul rulării (13): al procesului sau din loc.yaml, pus în lacăt de `incepe`; fără el, cel implicit al contului
+  // modelul rulării (13): al procesului sau din loc.yaml, altfel „cel ieftin” al programului, pus în lacăt de `incepe`
   if (l.model) args.push('--model', l.model);
   return args;
 }
