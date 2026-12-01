@@ -81,7 +81,10 @@ const PESTE = (ore) => new Date(ACUM.getTime() + ore * 3600000);
 
 test('cadența, ca în v1; pașii rulării sunt ai activității, iar o activitate fără pași dă un task fără checklist', () => {
   assert.deepStrictEqual(R.cadenta('la-14-zile'), { tip: 'zile', n: 14 });
-  assert.strictEqual(R.cadenta('anual'), null);
+  // rețeta 3: frecvențele pe luni mai rare și „niciodata”
+  assert.deepStrictEqual(R.cadenta('trimestrial'), { tip: 'trimestrial', n: 90, luni: 3 });
+  assert.deepStrictEqual(R.cadenta('niciodata'), { tip: 'niciodata', n: null });
+  assert.strictEqual(R.cadenta('bianual'), null);
   const { yobi } = radacina();
   scrie(yobi, { 'operational/procese/raport/activitati/raport.md': activitate('raport', { titlu: 'Raportul' }) });
   const l = R.incepe(yobi, 'raport', { acum: ACUM, program: RADACINA });
@@ -809,7 +812,7 @@ test('procesul lunar cu zi fixă („ziua: 1”); raportul lunar și verificarea
   assert.match(require('../nucleu/model').declansatorText({ fel: 'timp', cadenta: 'lunar', ziua: '1' }), /^lunar, pe 1/);
   // ziua se spune doar la lunar, între 1 și 28
   fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('ziua: 1', 'ziua: 31'));
-  assert.ok(R.verifica(yobi).some((m) => /ziua „31”: doar la cadența lunară/.test(m)));
+  assert.ok(R.verifica(yobi).some((m) => /ziua „31”: doar la cadențele pe luni \(lunar, trimestrial, semestrial, anual\)/.test(m)));
   // șabloanele: raportul pe 1, securitatea pe 2, în orice zi a săptămânii
   for (const [sablon, zi] of [['raport-lunar', 1], ['securitate', 2]]) {
     const t = fs.readFileSync(path.join(RADACINA, 'sabloane', 'procese', sablon, 'proces.md'), 'utf8');
@@ -1180,4 +1183,72 @@ test('treapta mică: agentul e sărit până la 7 zile de la ultimul lui somn, c
   notaZilei(c.yobi);
   scrie(c.yobi, { 'memorie/somn/2026-11-15.md': somnulDin('2026-11-15') });
   assert.deepStrictEqual(R.scadente(c.personal, { acum: LUNI(5, 30) }).rulari.map((x) => x.ref), ['yobi/consolidare']);
+});
+
+// ---------- Rețeta 3: frecvențele rare, „niciodata”, `doar_daca` (raportul 113) ----------
+
+const luniIntre = (a, b) => (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth();
+
+test('rețeta 3: trimestrial, semestrial și anual cad la pasul lor de luni, cu ziua spusă, și au mereu un loc următor', () => {
+  const { yobi } = radacina();
+  cuProcese(yobi, [['trim', 'trimestrial'], ['sem', 'semestrial'], ['an', 'anual']]);
+  const f = path.join(yobi, 'operational/procese/an/proces.md');
+  fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('  cadenta: anual\n', '  cadenta: anual\n  ziua: 10\n'));
+  assert.deepStrictEqual(R.verifica(yobi), []);
+  const acum = local(2026, 11, 15, 10);
+  const cal = R.calendar(yobi, { acum });
+  for (const [id, pas] of [['trim', 3], ['sem', 6], ['an', 12]]) {
+    const ale = cal.filter((x) => x.id === id);
+    assert.ok(ale.length >= 2, id);
+    for (let i = 1; i < ale.length; i++) assert.strictEqual(luniIntre(ale[i - 1].la, ale[i].la), pas, `${id}: ${ale.map((x) => x.zi).join(', ')}`);
+    assert.ok(ale.some((x) => x.la > acum), `${id}: are un loc următor`);
+  }
+  assert.ok(cal.filter((x) => x.id === 'an').every((x) => x.la.getDate() === 10), 'ziua 10');
+  assert.strictEqual(require('../nucleu/model').declansatorText({ fel: 'timp', cadenta: 'trimestrial', fereastra: 'oricand' }), 'trimestrial, oricând');
+});
+
+test('rețeta 3: rutina cu frecvența „niciodata” rămâne în model, dar ceasul nu o socotește scadentă; repornită, rulează', () => {
+  const { personal, yobi } = radacina();
+  cuProcese(yobi, [['oprita', 'niciodata'], ['zilnica', 'zilnic']]);
+  assert.deepStrictEqual(R.verifica(yobi), []);
+  assert.deepStrictEqual(R.scadente(personal, { acum: ACUM }).rulari.map((x) => x.ref), ['yobi/zilnica']);
+  assert.ok(!R.calendar(yobi, { acum: ACUM }).some((x) => x.id === 'oprita'));
+  assert.throws(() => R.incepe(yobi, 'oprita', { acum: ACUM, program: RADACINA, oricum: true }), /frecvența „niciodata”: nu rulează; îl repornești schimbându-i frecvența/);
+  const st = R.stari(yobi, { acum: ACUM }).find((x) => x.id === 'oprita');
+  assert.deepStrictEqual([st.niciodata, st.urmatorul, st.restant], [true, null, false]);
+  // pe pagină și în harta organizației: „nu rulează”
+  assert.match(require('../nucleu/model').hartaOrganizatiei(yobi), /\*\*Procesul oprita\*\* \(`oprita`\), niciodată \(nu rulează\)/);
+  // repornită, schimbându-i doar frecvența
+  const f = path.join(yobi, 'operational/procese/oprita/proces.md');
+  fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('cadenta: niciodata', 'cadenta: zilnic'));
+  assert.deepStrictEqual(R.scadente(personal, { acum: ACUM }).rulari.map((x) => x.ref).sort(), ['yobi/oprita', 'yobi/zilnica']);
+});
+
+test('rețeta 3: `doar_daca` — fără nimic de arătat, rularea se încheie „sarita” fără model; cu ceva, pornește, cu măsurătoarea ca punct de plecare', () => {
+  const { personal, yobi } = radacina();
+  fs.rmSync(path.join(yobi, 'operational', 'procese', 'raport'), { recursive: true, force: true });
+  scrie(yobi, {
+    'operational/procese/goluri/proces.md': '---\nid: goluri\ntitlu: "Golurile modelului"\nstare: activ\nrezultat: "golurile spuse omului"\ndeclansator:\n  fel: timp\n  cadenta: zilnic\n  fereastra: oricand\n  doar_daca: goluri-model\ngazda: organizatie\nactivitati: [lucru]\n---\n',
+    'operational/procese/goluri/activitati/lucru.md': activitate('lucru', { titlu: 'Lucrul', unelte: ['citire-fisiere'] }),
+  });
+  assert.deepStrictEqual(R.verifica(yobi), []);
+  const M = require('../nucleu/masuratori');
+  assert.deepStrictEqual(M.masoara(yobi, 'goluri-model', { acum: ACUM }), { are: false, numar: 0, text: null, motiv: 'nimic de arătat: modelul nu are goluri' });
+  // nimic de arătat: rândul „sarita” închide locul zilei, iar bătaia rămâne goală (frâna o oprește)
+  const r = R.scadente(personal, { acum: ACUM });
+  assert.deepStrictEqual(r.rulari, []);
+  assert.deepStrictEqual(R.rezultate(yobi, 'goluri').map((x) => [x.rezultat, x.rezumat]), [['sarita', 'nimic de arătat: modelul nu are goluri']]);
+  assert.match(require('../nucleu/model').declansatorText(require('../nucleu/model').proces(yobi, 'goluri').declansator), /zilnic, oricând, doar când modelul are goluri/);
+  // o pornire de mână se oprește la fel, fără model
+  assert.throws(() => R.incepe(yobi, 'goluri', { acum: ACUM, program: RADACINA, oricum: false }), /nu e scadent|nu are ce arăta/);
+  // a doua zi, modelul are un gol: o activitate fără rol într-un proces pornit de om
+  scrie(yobi, {
+    'operational/procese/ofertare/proces.md': '---\nid: ofertare\ntitlu: "Ofertare"\nrezultat: "oferta"\ndeclansator:\n  fel: om\nactivitati: [calcul]\n---\n',
+    'operational/procese/ofertare/activitati/calcul.md': '---\nid: calcul\ntitlu: "Calculul prețului"\nfel_de_lucru: asistat\n---\n',
+  });
+  const seara = local(2026, 11, 12, 21);
+  assert.deepStrictEqual(R.scadente(personal, { acum: seara }).rulari.map((x) => x.ref), ['yobi/goluri'], 'pornește: s-ar chema modelul');
+  const l = R.incepe(yobi, 'goluri', { acum: seara, program: RADACINA });
+  assert.match(l.punctDePlecare, /^Golurile modelului organizației \(1\):\n- „Ofertare”: Cine face „Calculul prețului”\?$/);
+  assert.match(l.text, /Punctul de plecare, măsurat de program înainte de rulare:\n\nGolurile modelului organizației \(1\)/);
 });

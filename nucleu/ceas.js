@@ -149,6 +149,8 @@ function intrare(loc, p) {
     id: p.id, titlu: curat(p.titlu, 150), fel: dec.fel, stare: p.stare, gazda: p.gazda,
     cadenta: cadenta(dec.cadenta), fereastra: dec.fereastra || (dec.ore ? 'oricand' : null), ore: model.ore(dec.ore), ziua: model.ziua(dec.ziua),
     creat: dec.fel === 'timp' ? creat(loc, p.id) : null, model: p.model,
+    // rețeta 3: măsurătoarea fără de care rularea nu pornește modelul (`nucleu/masuratori.js`)
+    doarDaca: dec.fel === 'timp' ? dec.doar_daca : null,
     // Pe email (§8, punctul 13 al lui Liviu): frâna lasă bătaia să treacă la `verifica_la`, iar rolul caută în căsuță.
     deLa: dec.de_la, subiect: dec.subiect_contine, verificaLa: minute(dec.verifica_la), casuta: dec.casuta,
     // Prima activitate, care trebuie să fie autonomă: din ea vin rolul, uneltele și pașii rulării.
@@ -218,12 +220,18 @@ function zileNominale(r, de, pana) {
   else if (r.cadenta.tip === 'saptamanal') {
     const zi = f.zile[h % f.zile.length];
     for (let n = de; n <= pana; n++) if (ziSapt(n) === zi) zile.push(n);
-  } else if (r.cadenta.tip === 'lunar') {
+  } else if (r.cadenta.luni) {
+    // lunar și, din rețeta 3, trimestrial, semestrial, anual: ziua lunii (`ziua` sau din id), iar la cele rare și luna
+    // din pas, tot din id, ca procesele unui loc să nu cadă toate în ianuarie
     const zi = r.ziua || 1 + (h % 28);
+    const pas = r.cadenta.luni;
+    const decalaj = pas > 1 ? hash(`${r.id}:luna`) % pas : 0;
     const [y0, m0] = dinNr(de).split('-').map(Number);
-    for (let k = -1; ; k++) {
-      const n = Math.round(Date.UTC(y0, m0 - 1 + k, zi) / ZI);
+    for (let k = -pas; ; k++) {
+      const luna = y0 * 12 + m0 - 1 + k;
+      const n = Math.round(Date.UTC(Math.floor(luna / 12), luna % 12, zi) / ZI);
       if (n > pana) break;
+      if ((((luna - decalaj) % pas) + pas) % pas !== 0) continue;
       const x = urmPermisa(n);
       if (x >= de && x <= pana) zile.push(x);
     }
@@ -237,16 +245,21 @@ function zileNominale(r, de, pana) {
   return zile;
 }
 
-const seCalculeaza = (r) => r.autonom && (r.fel === 'email' ? !!(r.deLa && r.verificaLa) : !!(r.cadenta && fereastraLui(r)));
+// Frecvența „niciodata” (rețeta 3): procesul oprit rămâne în model, dar nu are niciun loc în calendar.
+const niciodata = (r) => r.fel === 'timp' && !!r.cadenta && r.cadenta.tip === 'niciodata';
+const seCalculeaza = (r) => r.autonom && (r.fel === 'email' ? !!(r.deLa && r.verificaLa) : !!(r.cadenta && !niciodata(r) && fereastraLui(r)));
 
 // Calendarul proceselor pe timp ale unui loc (active și în probă), determinist: întâi zilnicele, apoi restul în ordinea
 // zilei și a id-ului; o zi plină (max_pe_zi) trimite procesul pe următoarea zi liberă din fereastra lui.
 function calendar(loc, { acum = new Date(), zile = 31, procese = citesteProcese(loc), pol = politica(loc) } = {}) {
   const azi = nrZi(cheieZi(acum));
   const [y, m] = cheieZi(acum).split('-').map(Number);
-  const de = Math.round(Date.UTC(y, m - 2, 1) / ZI);
-  const pana = azi + zile + 7;
   const lista = procese.filter((r) => r.fel === 'timp' && ['activ', 'proba'].includes(r.stare) && seCalculeaza(r));
+  // la frecvențele rare (trimestrial și mai rar), calendarul merge un an înapoi și unul înainte, ca locul ratat și
+  // următorul loc să se vadă
+  const rare = lista.some((r) => r.cadenta.luni > 1);
+  const de = Math.round(Date.UTC(y, m - 2 - (rare ? 12 : 0), 1) / ZI);
+  const pana = azi + Math.max(zile, rare ? 366 : 0) + 7;
   const ocupate = new Map();
   const locuriR = new Map(lista.map((r) => [r.id, []]));
   const pune = (r, n) => { ocupate.set(n, (ocupate.get(n) || 0) + 1); locuriR.get(r.id).push(n); };
@@ -474,6 +487,12 @@ function scadente(locCeas, { acum = new Date(), sesiune = null, env = process.en
         const d = require('./somn-ritm').deLucru(x, { azi: cheieZi(acum) });
         if (!d.are) { scrieRand(x, { inceput: acum.toISOString(), id: r.id, rezultat: 'sarita', rezumat: d.motiv }); continue; }
       }
+      // `doar_daca` (rețeta 3): ca la somn, programul măsoară întâi, fără model; fără nimic de arătat, rândul
+      // „sarita” închide locul zilei și bătaia rămâne goală
+      if (r.doarDaca) {
+        const d = require('./masuratori').masoara(x, r.doarDaca, { acum });
+        if (!d.are) { scrieRand(x, { inceput: acum.toISOString(), id: r.id, rezultat: 'sarita', rezumat: d.motiv }); continue; }
+      }
       aici.push(y);
     }
     const st = stafeta(x, { om, acum, pol: polX, lista: toateR });
@@ -540,6 +559,8 @@ function textRulare(x, a, l, program, loc = null) {
     `Un task nou, dacă procedura îl cere: node "${program}/task.js" creeaza '<json pe un rând>' (vezi ajutor). Taskul rulării nu-l închizi tu: îl închide ceasul, după rezultatul tău. Comenzile programului merg doar așa: o singură comandă, care începe cu node "${program}/…", fără variabile, fără ; | && și fără alte comenzi înainte sau după.`,
     'Ai doar uneltele activității: orice altă unealtă e refuzată pe loc. Nu încerci altă cale. Ce n-ai putut face, din orice motiv, notezi exact: ce, de ce, ce mesaj ai primit.',
     ...catreOm,
+    // `doar_daca` (rețeta 3): ce a măsurat programul înainte de rulare; de aici pornește lucrul
+    ...(l.punctDePlecare ? [`Punctul de plecare, măsurat de program înainte de rulare:\n\n${l.punctDePlecare}`] : []),
     ...alDoilea,
     ...alegeri,
     'La final întorci, pe ultimul rând: „Rezultat: reusita | esuata | sarita | blocata — <un rând de rezumat>”. „blocata” înseamnă că a rămas ceva de făcut de titular. Rezumatul e rezultatul taskului: îl primește cine face activitatea următoare.',
@@ -568,6 +589,7 @@ function incepe(loc, id, { acum = new Date(), program, oricum = false, proba = f
   let x;
   let a;
   let s;
+  let masura = null;
   if (task) {
     const T = taskuri.gaseste(loc, task);
     if (!T.caz || !T.activitate) throw eroare(`taskul ${task} nu e al unei activități dintr-un caz`);
@@ -598,10 +620,17 @@ function incepe(loc, id, { acum = new Date(), program, oricum = false, proba = f
     if (pauzaDupaEsecuri(lista)) throw eroare(`procesul „${id}” e pe pauză după două eșecuri; îl reia omul (ceas.js reia ${path.basename(loc)}/${id})`);
     if (model.pregatit(loc, r.rol)) throw eroare(NEPORNIT(r.rol));
     if (TRIMITE_DIN_AFARA(r.activitate)) throw eroare(TRIMITE_DIN_AFARA(r.activitate));
+    if (niciodata(r)) throw eroare(`procesul „${id}” are frecvența „niciodata”: nu rulează; îl repornești schimbându-i frecvența (cadenta) în proces.md`);
     if (!seCalculeaza(r)) throw eroare(`procesul „${id}” are probleme în model: declanșatorul nu se citește sau prima activitate nu e autonomă (ceas.js verifica)`);
     s = stareaOricarui(r, lista, calendar(loc, { acum, pol }), acum);
     if (s.asteaptaAzi >= pol.reincercari_pe_zi && !oricum) throw eroare(`procesul „${id}” a fost oprit azi de ${s.asteaptaAzi} ori de limita abonamentului; ceasul îl reia mâine`);
     if (!s.restant && !oricum) throw eroare(`procesul „${id}” nu e scadent (următorul loc: ${s.urmatorul ? s.urmatorul.la.toISOString() : 'necunoscut'}); --oricum pentru o rulare în afara locului`);
+    // `doar_daca`: măsurătoarea de acum e punctul de plecare al rulării; goală, rularea nu pornește modelul (la
+    // `scadente` s-a închis deja locul zilei cu „sarita”; aici ajunge doar o pornire de mână)
+    if (r.doarDaca) {
+      masura = require('./masuratori').masoara(loc, r.doarDaca, { acum });
+      if (!masura.are && !oricum) throw eroare(`procesul „${id}” nu are ce arăta (${masura.motiv}): rularea nu pornește modelul; --oricum pentru o rulare fără punct de plecare`);
+    }
     // `prin: somn` (raportul 93; memoria organizației §1, principiul 8): întreținerea memoriei nu face caz și task;
     // rularea lasă doar rândul din `memorie/rulari/`. Cazurile și taskurile somnului de dinainte rămân cum sunt.
     x = r;
@@ -631,6 +660,7 @@ function incepe(loc, id, { acum = new Date(), program, oricum = false, proba = f
   // programul. Modelul (13): al procesului, altfel `model` din loc.yaml; fără niciunul, cel implicit al contului.
   const m = x.model || (typeof dateLoc(loc).model === 'string' && dateLoc(loc).model.trim()) || null;
   // `prin: somn` (D §6): activitatea o face programul somnului, nu agentul cu unelte; `ceas.js agent` îl pornește pe el.
+  if (masura && masura.text) l.punctDePlecare = masura.text;
   Object.assign(l, { unelte: a.unelte, ...(a.surseWeb && a.surseWeb.length ? { surseWeb: a.surseWeb } : {}),...(m ? { model: m } : {}), ...(a.prin ? { prin: a.prin } : {}), text: textRulare(x, a, l, program, loc) });
   fs.writeFileSync(caleLacat(loc), `${JSON.stringify(l, null, 2)}\n`);
   return l;
@@ -765,7 +795,7 @@ function stari(loc, { acum = new Date() } = {}) {
   return citesteProcese(loc).map((r) => {
     const lista = rezultate(loc, r.id);
     const s = seCalculeaza(r) ? stareaOricarui(r, lista, cal, acum) : null;
-    return { id: r.id, titlu: r.titlu, rol: r.rol, om: omulProcesului(loc, r), stare: r.stare, ultima: lista[lista.length - 1] || null, urmatorul: s && s.urmatorul ? s.urmatorul.la.toISOString() : null, restant: !!(s && s.restant), pauza: !!(s && s.pauza) };
+    return { id: r.id, titlu: r.titlu, rol: r.rol, om: omulProcesului(loc, r), stare: r.stare, ultima: lista[lista.length - 1] || null, urmatorul: s && s.urmatorul ? s.urmatorul.la.toISOString() : null, restant: !!(s && s.restant), pauza: !!(s && s.pauza), niciodata: niciodata(r) };
   });
 }
 

@@ -44,14 +44,24 @@ const peRand = (s) => curat(s, 200);
 
 // ---------- Cadența și verificarea emailului, ca în ceasul v1 ----------
 
+// Rețeta 3 (1 dec.): și frecvențele pe luni mai rare (`luni`: din câte în câte luni) și „niciodata”, felul în care se
+// oprește un proces periodic care nu se aplică organizației (hotărârea lui Liviu, 1 dec.): procesul rămâne în model, cu
+// motivul lui (`declansator.motiv`), iar ceasul nu-l socotește niciodată scadent. Se repornește schimbându-i frecvența.
+const PE_LUNI = { lunar: 1, trimestrial: 3, semestrial: 6, anual: 12 };
+const CADENTE = ['zilnic', 'saptamanal', ...Object.keys(PE_LUNI), 'la-N-zile', 'niciodata'];
 function cadenta(v) {
   if (v === 'zilnic') return { tip: 'zilnic', n: 1 };
   if (v === 'saptamanal') return { tip: 'saptamanal', n: 7 };
-  if (v === 'lunar') return { tip: 'lunar', n: 30 };
+  if (Object.hasOwn(PE_LUNI, v)) return { tip: v, n: 30 * PE_LUNI[v], luni: PE_LUNI[v] };
+  if (v === 'niciodata') return { tip: 'niciodata', n: null };
   const m = /^la-(\d{1,3})-zile$/.exec(String(v || ''));
   if (m && Number(m[1]) >= 2 && Number(m[1]) <= 365) return { tip: 'zile', n: Number(m[1]) };
   return null;
 }
+const peLuni = (c) => !!(c && c.luni);
+// Frecvența pe limba omului: „lunar”, „la 3 zile”, „niciodată (nu rulează)”.
+const TEXT_CADENTA = { zilnic: 'zilnic', saptamanal: 'săptămânal', lunar: 'lunar', trimestrial: 'trimestrial', semestrial: 'semestrial', anual: 'anual', niciodata: 'niciodată (nu rulează)' };
+const textCadenta = (c) => (!c ? null : c.tip === 'zile' ? `la ${c.n} zile` : TEXT_CADENTA[c.tip]);
 
 // Intervalul de ore al unui proces pe timp („7-9”: între 7 și 9; hotărârea arhitectului, 09) → { de, pana } sau null.
 // Cel puțin o oră, în aceeași zi.
@@ -230,6 +240,10 @@ function declansator(v) {
   return {
     fel: text(d.fel) || 'om', cadenta: text(d.cadenta), fereastra: text(d.fereastra), ore: text(d.ore), ziua: text(d.ziua), de_la: text(d.de_la),
     subiect_contine: text(d.subiect_contine), verifica_la: text(d.verifica_la), casuta: text(d.casuta),
+    // rețeta 3: la timp, rularea pornește modelul doar când măsurătoarea numită dă ceva (`nucleu/masuratori.js`)
+    doar_daca: text(d.doar_daca),
+    // rețeta 3: de ce frecvența asta (la „niciodata”, de ce nu rulează), într-un rând; al locului, ca frecvența
+    motiv: text(d.motiv),
   };
 }
 
@@ -665,10 +679,13 @@ function verifica(loc) {
       const prima = p.activitati[0];
       if (!prima) pb('la declanșator automat e nevoie de o primă activitate, autonomă');
       else if (activ.has(prima) && activ.get(prima).felDeLucru !== 'autonom') pb(`la declanșator automat, prima activitate („${prima}”) trebuie să fie autonomă, nu „${activ.get(prima).felDeLucru}”`);
-      if (dec.fel === 'timp' && !cadenta(dec.cadenta)) pb(`cadența „${dec.cadenta || ''}” nu se citește (zilnic, saptamanal, lunar, la-N-zile)`);
+      if (dec.fel === 'timp' && !cadenta(dec.cadenta)) pb(`cadența „${dec.cadenta || ''}” nu se citește (${CADENTE.join(', ')})`);
       if (dec.fel === 'timp' && !(dec.ore && !dec.fereastra) && !Object.hasOwn(FERESTRE, dec.fereastra || '')) pb(`fereastra „${dec.fereastra || ''}”: ${Object.keys(FERESTRE).join(', ')}, sau un interval de ore (ore: 7-9)`);
       if (dec.fel === 'timp' && dec.ore && !ore(dec.ore)) pb(`orele „${dec.ore}”: un interval în aceeași zi, de exemplu 7-9`);
-      if (dec.fel === 'timp' && dec.ziua && (!ziua(dec.ziua) || (cadenta(dec.cadenta) || {}).tip !== 'lunar')) pb(`ziua „${dec.ziua}”: doar la cadența lunară, între 1 și 28`);
+      // la „niciodata”, ziua rămasă de dinainte nu e greșită: procesul se repornește schimbându-i doar frecvența
+      if (dec.fel === 'timp' && dec.ziua && (!ziua(dec.ziua) || !(peLuni(cadenta(dec.cadenta)) || dec.cadenta === 'niciodata'))) pb(`ziua „${dec.ziua}”: doar la cadențele pe luni (${Object.keys(PE_LUNI).join(', ')}), între 1 și 28`);
+      if (dec.doar_daca && dec.fel !== 'timp') pb(`doar_daca are rost doar la declanșatorul pe timp, nu la „${dec.fel}”`);
+      else if (dec.doar_daca) { const m = require('./masuratori').problema(dec.doar_daca); if (m) pb(`doar_daca „${dec.doar_daca}”: ${m}`); }
       if (dec.fel === 'email' && !dec.de_la) pb('lipsește de_la (adresa exactă a expeditorului)');
       if (dec.fel === 'email' && !minute(dec.verifica_la)) pb(`verifica_la „${dec.verifica_la || ''}”: de exemplu 4h sau 1d, cel puțin o oră`);
       // din v1: o gazdă care nu e om al locului nu rulează niciodată și nu apare nicăieri
@@ -830,10 +847,12 @@ function cate(n, unu, multe) {
 function declansatorText(dec) {
   if (dec.fel === 'timp') {
     const c = cadenta(dec.cadenta);
-    const cand = !c ? `cadență necitită („${dec.cadenta || ''}”)` : c.tip === 'zile' ? `la ${c.n} zile` : { zilnic: 'zilnic', saptamanal: 'săptămânal', lunar: 'lunar' }[c.tip];
+    if (c && c.tip === 'niciodata') return dec.motiv ? `niciodată (nu rulează: ${dec.motiv})` : textCadenta(c);
+    const cand = !c ? `cadență necitită („${dec.cadenta || ''}”)` : textCadenta(c);
     const o = ore(dec.ore);
     const z = ziua(dec.ziua);
-    return `${cand}${z ? `, pe ${z}` : ''}${Object.hasOwn(FERESTRE, dec.fereastra || '') ? `, ${FERESTRE[dec.fereastra]}` : ''}${o ? `, între ${o.de} și ${o.pana}` : ''}`;
+    const doar = dec.doar_daca || dec.doarDaca;
+    return `${cand}${z ? `, pe ${z}` : ''}${Object.hasOwn(FERESTRE, dec.fereastra || '') ? `, ${FERESTRE[dec.fereastra]}` : ''}${o ? `, între ${o.de} și ${o.pana}` : ''}${doar ? `, ${require('./masuratori').cand(doar)}` : ''}`;
   }
   if (dec.fel === 'email') return `la email de la ${dec.de_la || 'un expeditor nespus'}`;
   return 'pornit de om';
@@ -935,6 +954,7 @@ function hartaOrganizatiei(loc) {
 module.exports = {
   cuSuprapunere, macroprocese, divizii, strategii, responsabilOrganizatie, procese, proces, activitati, activitate, proiecte, proiect, livrabile, livrabil, titular, titulari, titularPentru, titulariDin, pregatit,
   verifica, avertismente, goluri, tintaIesirii, pasiProcedurii, FELURI_SFARSIT, FELURI_IESIRE, sistemeDeLucru, sistemulProcesului, BAZA, GRUPURI, hartaOrganizatiei, versiunea, pasi, desparte, sectiune, faraSectiune, cadenta, minute, ore, ziua, declansatorText,
+  CADENTE, PE_LUNI, peLuni, textCadenta,
   FELURI_DE_LUCRU, PRIN, STARI_PROCES, DECLANSATOARE, FERESTRE, STARI_PROIECT, STARI_PROIECT_DESCHISE, STARI_LIVRABIL, STARI_LIVRABIL_DESCHISE, TRIMITE,
   STARI_STRATEGIE, REVIZUIRI,
 };

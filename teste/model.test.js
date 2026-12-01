@@ -125,7 +125,7 @@ test('procese: forma din plan, cu declanșatorul, gazda și subprocesele', () =>
   assert.deepStrictEqual(m.proces(loc, 'ofertare'), {
     id: 'ofertare', titlu: 'Ofertare', macroproces: 'flux-de-valoare', divizie: null, responsabil: null, stare: 'activ', rezultat: 'oferta trimisă clientului', model: null,
     sistemDeLucru: 'baza', adresaCazuri: null, grup: null,
-    declansator: { fel: 'om', cadenta: null, fereastra: null, ore: null, ziua: null, de_la: null, subiect_contine: null, verifica_la: null, casuta: null },
+    declansator: { fel: 'om', cadenta: null, fereastra: null, ore: null, ziua: null, de_la: null, subiect_contine: null, verifica_la: null, casuta: null, doar_daca: null, motiv: null },
     gazda: null, activitati: ['calcul-pret', 'redactare', 'trimitere'],
     subprocese: [{ id: 'negociere', titlu: null, dupa: 'trimitere', cand: 'clientul cere alt preț', activitati: ['recalculare'], apoi: null, responsabil: null, rezultat: null, eticheta: null }],
     // diagrama (17 nov.): un proces scris înainte n-are cei din afară, sfârșiturile și fazele
@@ -135,7 +135,7 @@ test('procese: forma din plan, cu declanșatorul, gazda și subprocesele', () =>
     cale: 'operational/procese/ofertare/proces.md',
   });
   const ssm = m.proces(loc, 'verificare-ssm');
-  assert.deepStrictEqual(ssm.declansator, { fel: 'timp', cadenta: 'lunar', fereastra: 'zi-lucratoare', ore: null, ziua: null, de_la: null, subiect_contine: null, verifica_la: null, casuta: null });
+  assert.deepStrictEqual(ssm.declansator, { fel: 'timp', cadenta: 'lunar', fereastra: 'zi-lucratoare', ore: null, ziua: null, de_la: null, subiect_contine: null, verifica_la: null, casuta: null, doar_daca: null, motiv: null });
   assert.strictEqual(ssm.gazda, 'organizatie');
   // un proces scris cât se poate de scurt: totul are o valoare implicită; declanșatorul pe un rând se citește la fel
   scrie(loc, {
@@ -145,7 +145,7 @@ test('procese: forma din plan, cu declanșatorul, gazda și subprocesele', () =>
   const scurt = m.proces(loc, 'scurt');
   assert.deepStrictEqual([scurt.id, scurt.stare, scurt.declansator.fel, scurt.gazda, scurt.activitati, scurt.subprocese, scurt.macroproces], ['scurt', 'activ', 'om', null, [], [], null]);
   const email = m.proces(loc, 'pe-email');
-  assert.deepStrictEqual(email.declansator, { fel: 'email', cadenta: null, fereastra: null, ore: null, ziua: null, de_la: 'a@b.ro', subiect_contine: 'Comandă: nouă', verifica_la: '4h', casuta: 'gazda' });
+  assert.deepStrictEqual(email.declansator, { fel: 'email', cadenta: null, fereastra: null, ore: null, ziua: null, de_la: 'a@b.ro', subiect_contine: 'Comandă: nouă', verifica_la: '4h', casuta: 'gazda', doar_daca: null, motiv: null });
   assert.deepStrictEqual([email.titlu, email.stare, email.gazda], ['pe-email', 'proba', 'organizatie']);
   // un id cu altă formă nu ajunge cale pe disc
   assert.throws(() => m.proces(loc, '../ofertare'), (e) => e.cod === 'lipsa');
@@ -363,14 +363,23 @@ test('verifica: declanșator automat (prima activitate autonomă, cadența, fere
     [`${SSM}: la declanșator automat, prima activitate („verificare”) trebuie să fie autonomă, nu „asistat”`]);
   assert.deepStrictEqual(stricat({ [SSM]: '---\ndeclansator:\n  fel: timp\n  cadenta: lunar\n  fereastra: noaptea\n---\n' }, ['operational/procese/verificare-ssm/activitati']),
     [`${SSM}: la declanșator automat e nevoie de o primă activitate, autonomă`]);
-  assert.deepStrictEqual(stricat({ [SSM]: ssm('  fel: timp\n  cadenta: trimestrial\n  fereastra: zi-lucratoare\n') }),
-    [`${SSM}: cadența „trimestrial” nu se citește (zilnic, saptamanal, lunar, la-N-zile)`]);
+  // rețeta 3: trimestrial, semestrial, anual și „niciodata” se citesc; `ziua` merge la toate cele pe luni
+  for (const c of ['trimestrial', 'semestrial', 'anual', 'niciodata']) assert.deepStrictEqual(stricat({ [SSM]: ssm(`  fel: timp\n  cadenta: ${c}\n  fereastra: zi-lucratoare\n`) }), [], c);
+  assert.deepStrictEqual(stricat({ [SSM]: ssm('  fel: timp\n  cadenta: anual\n  ziua: 15\n  fereastra: zi-lucratoare\n') }), []);
+  assert.deepStrictEqual(stricat({ [SSM]: ssm('  fel: timp\n  cadenta: bianual\n  fereastra: zi-lucratoare\n') }),
+    [`${SSM}: cadența „bianual” nu se citește (zilnic, saptamanal, lunar, trimestrial, semestrial, anual, la-N-zile, niciodata)`]);
+  // `doar_daca`: o măsurătoare din registru, doar la timp
+  assert.deepStrictEqual(stricat({ [SSM]: ssm('  fel: timp\n  cadenta: lunar\n  fereastra: zi-lucratoare\n  doar_daca: observatii-vechi:14\n') }), []);
+  assert.deepStrictEqual(stricat({ [SSM]: ssm('  fel: timp\n  cadenta: lunar\n  fereastra: zi-lucratoare\n  doar_daca: ceva-nou\n') }),
+    [`${SSM}: doar_daca „ceva-nou”: nu e o măsurătoare a programului (goluri-model, verificare-memorie, observatii-vechi)`]);
+  assert.deepStrictEqual(stricat({ [SSM]: ssm('  fel: timp\n  cadenta: lunar\n  fereastra: zi-lucratoare\n  doar_daca: goluri-model:3\n') }),
+    [`${SSM}: doar_daca „goluri-model:3”: măsurătoarea „goluri-model” nu primește un număr`]);
   assert.deepStrictEqual(stricat({ [SSM]: ssm('  fel: timp\n  cadenta: la-1-zile\n  fereastra: dimineata\n') }), [
-    `${SSM}: cadența „la-1-zile” nu se citește (zilnic, saptamanal, lunar, la-N-zile)`,
+    `${SSM}: cadența „la-1-zile” nu se citește (zilnic, saptamanal, lunar, trimestrial, semestrial, anual, la-N-zile, niciodata)`,
     `${SSM}: fereastra „dimineata”: zi-lucratoare, noaptea, oricand, sau un interval de ore (ore: 7-9)`,
   ]);
   assert.deepStrictEqual(stricat({ [SSM]: ssm('  fel: timp\n') }), [
-    `${SSM}: cadența „” nu se citește (zilnic, saptamanal, lunar, la-N-zile)`,
+    `${SSM}: cadența „” nu se citește (zilnic, saptamanal, lunar, trimestrial, semestrial, anual, la-N-zile, niciodata)`,
     `${SSM}: fereastra „”: zi-lucratoare, noaptea, oricand, sau un interval de ore (ore: 7-9)`,
   ]);
   for (const [cadenta, fereastra] of [['zilnic', 'noaptea'], ['saptamanal', 'oricand'], ['lunar', 'zi-lucratoare'], ['la-14-zile', 'oricand']]) {
@@ -513,7 +522,19 @@ test('declansatorText și cadenta: pe limba omului', () => {
   assert.strictEqual(d({ fel: 'timp', cadenta: 'zilnic', fereastra: 'noaptea' }), 'zilnic, noaptea');
   assert.strictEqual(d({ fel: 'timp', cadenta: 'saptamanal', fereastra: 'oricand' }), 'săptămânal, oricând');
   assert.strictEqual(d({ fel: 'timp', cadenta: 'la-14-zile', fereastra: 'zi-lucratoare' }), 'la 14 zile, în zi lucrătoare');
-  assert.strictEqual(d({ fel: 'timp', cadenta: 'anual' }), 'cadență necitită („anual”)');
+  assert.strictEqual(d({ fel: 'timp', cadenta: 'bianual' }), 'cadență necitită („bianual”)');
+  // rețeta 3: frecvențele pe luni rare, „niciodata” (rutina oprită) și `doar_daca`
+  assert.strictEqual(d({ fel: 'timp', cadenta: 'semestrial', ziua: '3', fereastra: 'zi-lucratoare' }), 'semestrial, pe 3, în zi lucrătoare');
+  assert.strictEqual(d({ fel: 'timp', cadenta: 'niciodata', fereastra: 'noaptea' }), 'niciodată (nu rulează)');
+  assert.strictEqual(d({ fel: 'timp', cadenta: 'niciodata', motiv: 'brutăria nu ține loturi' }), 'niciodată (nu rulează: brutăria nu ține loturi)');
+  assert.strictEqual(d({ fel: 'timp', cadenta: 'saptamanal', fereastra: 'oricand', doar_daca: 'goluri-model' }), 'săptămânal, oricând, doar când modelul are goluri');
+  assert.strictEqual(d({ fel: 'timp', cadenta: 'lunar', fereastra: 'oricand', doar_daca: 'observatii-vechi:14' }), 'lunar, oricând, doar când sunt observații deschise de peste 14 zile');
+  assert.deepStrictEqual(['trimestrial', 'semestrial', 'anual'].map((x) => m.cadenta(x).luni), [3, 6, 12]);
+  // pe pagină: „Ce face” spune la fel
+  const A = require('../nucleu/agentul');
+  assert.deepStrictEqual([A.cand({ fel: 'timp', cadenta: 'niciodata' }), A.cand({ fel: 'timp', cadenta: 'niciodata', motiv: 'fără angajați' }), A.cand({ fel: 'timp', cadenta: 'anual', ziua: '5' }), A.cadentaScurt({ fel: 'timp', cadenta: 'niciodata' })],
+    ['nu rulează (frecvența „niciodată”)', 'nu rulează (frecvența „niciodată”): fără angajați', 'o dată pe an, pe 5', 'nu rulează']);
+  assert.strictEqual(A.cand({ fel: 'timp', cadenta: 'saptamanal', doar_daca: 'verificare-memorie' }), 'o dată pe săptămână, doar când verificarea memoriei a găsit ceva');
   assert.strictEqual(d({ fel: 'email', de_la: 'a@b.ro' }), 'la email de la a@b.ro');
   assert.deepStrictEqual(m.cadenta('la-7-zile'), { tip: 'zile', n: 7 });
   assert.strictEqual(m.cadenta('la-1-zile'), null);

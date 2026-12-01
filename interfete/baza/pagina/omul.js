@@ -717,7 +717,7 @@
     function cadentaScurt(dec) {
       if (!dec || dec.fel === 'om') return null;
       if (dec.fel === 'email') return 'la email';
-      return { zilnic: 'în fiecare zi', saptamanal: 'în fiecare săptămână', lunar: 'în fiecare lună' }[dec.cadenta] || (/^la-(\d+)-zile$/.exec(dec.cadenta || '') ? `la ${/^la-(\d+)-zile$/.exec(dec.cadenta)[1]} zile` : null);
+      return { zilnic: 'în fiecare zi', saptamanal: 'în fiecare săptămână', lunar: 'în fiecare lună', trimestrial: 'în fiecare trimestru', semestrial: 'la șase luni', anual: 'în fiecare an', niciodata: 'nu rulează' }[dec.cadenta] || (/^la-(\d+)-zile$/.exec(dec.cadenta || '') ? `la ${/^la-(\d+)-zile$/.exec(dec.cadenta)[1]} zile` : null);
     }
     // 2.11.0 (contractul 1.12; memoria-agentilor.md §9, varianta B): „Ce știe” rămâne scurt, cu drumul spre pagina
     // memoriei (`memoria.js`); fără ea (o pagină mai veche a programului), rândul de dinainte.

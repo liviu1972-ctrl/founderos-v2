@@ -1,5 +1,9 @@
 # Istoricul interfeței de bază
 
+## 2.21.1, 1 dec. 2026
+
+Frecvențele noi ale proceselor periodice (rețeta 3, raportul 113): în rezumatul „Ce face” al unui agent, „în fiecare trimestru”, „la șase luni”, „în fiecare an” și „nu rulează” (frecvența „niciodata”, procesul oprit). Rândul fiecărui proces avea deja textul programului, care spune și motivul opririi. Același contract.
+
 ## 2.21.0, 1 dec. 2026
 
 Numele din metodologia 1.4 (hotărârea lui Liviu, 1 dec.). „Schema procesului” se cheamă „diagrama procesului”: vederile procesului sunt „Listă” și „Diagramă”, iar toate textele de pe ecran spun „diagramă” („Adu o diagramă”, „Pe diagramă: …”, „Deschide separat”, sertarul „Detaliile din diagramă”). Piesele comune își schimbă numele odată cu el: `pagina/diagrama.js` și `pagina/diagrama-vedere.js` (în locul lui `schema.js` și `schema-vedere.js`), fila separată e la `#/diagrama/…`, iar serverul o urmărește la `/server/diagrama-separata`. „Ședința Jurnalului” devine „sesiunea de Jurnal”: pe pagina memoriei organizației, rândurile care se închid cu un cuvânt spun „întâi la sesiunea de Jurnal”. Alegerea veche a omului („Schemă”, `vedere_proces: schema`) se citește ca „Diagramă”. Cere contractul 1.18.

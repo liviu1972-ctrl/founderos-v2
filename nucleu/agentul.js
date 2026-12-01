@@ -69,14 +69,19 @@ function cand(dec) {
   const z = model.ziua(dec.ziua);
   const f = sir(dec.fereastra);
   const ore = o ? `între ${o.de} și ${o.pana}` : null;
+  // rețeta 3: procesul oprit („niciodata”, cu motivul) și cel care pornește doar când programul are ce arăta (`doar_daca`)
+  const doar = sir(dec.doar_daca || dec.doarDaca);
+  const cuDoar = (s) => (s && doar ? `${s}, ${require('./masuratori').cand(doar)}` : s);
   if (!c) return o ? ore : null;
+  if (c.tip === 'niciodata') return `nu rulează (frecvența „niciodată”)${sir(dec.motiv) ? `: ${sir(dec.motiv)}` : ''}`;
   if (c.tip === 'zilnic') {
-    if (o) return `în fiecare ${parteaZilei(o)[0]}${f === 'zi-lucratoare' ? ' lucrătoare' : ''}, ${ore}`;
-    return f === 'noaptea' ? 'în fiecare noapte' : f === 'zi-lucratoare' ? 'în fiecare zi lucrătoare' : 'în fiecare zi';
+    if (o) return cuDoar(`în fiecare ${parteaZilei(o)[0]}${f === 'zi-lucratoare' ? ' lucrătoare' : ''}, ${ore}`);
+    return cuDoar(f === 'noaptea' ? 'în fiecare noapte' : f === 'zi-lucratoare' ? 'în fiecare zi lucrătoare' : 'în fiecare zi');
   }
-  const cat = { saptamanal: 'o dată pe săptămână', lunar: `o dată pe lună${z ? `, pe ${z}` : ''}`, zile: `la ${c.n} zile` }[c.tip];
+  const pe = z ? `, pe ${z}` : '';
+  const cat = { saptamanal: 'o dată pe săptămână', lunar: `o dată pe lună${pe}`, trimestrial: `o dată pe trimestru${pe}`, semestrial: `o dată la șase luni${pe}`, anual: `o dată pe an${pe}`, zile: `la ${c.n} zile` }[c.tip];
   const zile = f === 'zi-lucratoare' ? ', în zi lucrătoare' : f === 'noaptea' && !o ? ', noaptea' : '';
-  return `${cat}${zile}${o ? `, ${parteaZilei(o)[1]}, ${ore}` : ''}`;
+  return cuDoar(`${cat}${zile}${o ? `, ${parteaZilei(o)[1]}, ${ore}` : ''}`);
 }
 
 // Cadența, scurt, pentru rezumatul unui rând („2 treburi singură, în fiecare zi”).
@@ -84,7 +89,7 @@ function cadentaScurt(dec) {
   if (!dec || dec.fel === 'om') return null;
   if (dec.fel === 'email') return 'la email';
   const c = model.cadenta(dec.cadenta);
-  return !c ? null : { zilnic: 'în fiecare zi', saptamanal: 'în fiecare săptămână', lunar: 'în fiecare lună' }[c.tip] || `la ${c.n} zile`;
+  return !c ? null : { zilnic: 'în fiecare zi', saptamanal: 'în fiecare săptămână', lunar: 'în fiecare lună', trimestrial: 'în fiecare trimestru', semestrial: 'la șase luni', anual: 'în fiecare an', niciodata: 'nu rulează' }[c.tip] || `la ${c.n} zile`;
 }
 
 // ---------- Caietul ----------
