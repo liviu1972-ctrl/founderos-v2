@@ -24,10 +24,19 @@
     const p = idx.element(`proces:${procesId}`);
     if (!p) return null;
     const A = {};
+    // 2.22.0 (contractul 1.19; metodologia 1.4, §3a): obiectul predat (primul rezultat al activității), cu titlul lui și
+    // al stării; „necunoscut” când obiectul nu e scris sau starea nu e printre ale lui
+    const obiectul = (r) => {
+      if (!r) return null;
+      const el = r.cheie && idx.element ? idx.element(r.cheie) : null;
+      const st = el && r.stare ? ((el.campuri && el.campuri.stari) || []).find((s) => s.id === r.stare) : null;
+      return { id: el ? el.id : r.obiect, cheie: el ? el.cheie : null, titlu: el ? el.titlu : r.obiect, stare: st ? st.titlu : r.stare || null, necunoscut: !el || (!!r.stare && !st) };
+    };
     const pune = (a) => {
       const c = a.campuri;
       const d = c.decizie;
       A[idDin(a.cheie)] = {
+        predaObiect: obiectul((c.rezultate || [])[0]), maiMulte: Math.max(0, (c.rezultate || []).length - 1), criteriuPredare: c.criteriuPredare || null,
         cheie: a.cheie, titlu: a.titlu, rol: c.rol, fel_de_lucru: c.felDeLucru, asteapta: c.asteapta || null, unelte: c.unelte || [], pasi: c.pasi || [],
         procedura: c.procedura || '', pasiProcedurii: c.pasiProcedurii || [], termen_zile: c.termenZile, intrare: c.intrare, rezultat: c.rezultat,
         decizie: d ? { intrebare: d.intrebare || '', ia: d.ia, iaDinAfara: d.iaDinAfara, iesiri: d.iesiri.map((e) => ({ eticheta: e.eticheta, duce: { fel: e.duce, id: e.duce === 'subproces' ? idDin(e.subproces) : e.duce === 'sfarsit' ? e.sfarsit : e.duce === 'proces' ? idDin(e.proces) : null } })) } : null,
@@ -51,7 +60,7 @@
       const [tip] = String(g.element).split(':');
       const id = idDin(g.element);
       const tinta = tip === 'activitate' ? (g.parte === 'decizie' ? `d:${id}` : `a:${id}`) : tip === 'subproces' ? `s:${id}` : tip === 'rol' ? `banda:rol:${id}` : 'sf:rezultat';
-      return { tinta, intrebare: g.intrebare, grav: g.grav };
+      return { tinta, intrebare: g.intrebare, grav: g.grav, parte: g.parte || null };
     });
     return {
       id: p.id, cheie: p.cheie, titlu: p.titlu, rezultat: c.rezultat, declansator: c.declansator, sistemDeLucru: c.sistemDeLucru,
@@ -212,6 +221,14 @@
     });
     // fazele desfăcute, cu nodurile lor (activitățile și deciziile), ca desenul să le pună o acoladă deasupra
     const faze = (m.faze || []).filter((f) => !strante.has(f.id)).map((f) => ({ id: f.id, titlu: f.titlu, noduri: f.activitati.flatMap((a) => [`a:${a}`, `d:${a}`]).filter((x) => N[x]) })).filter((f) => f.noduri.length);
+    // 2.22.0: săgeata care pleacă dintr-o activitate (nu spre un subproces) poartă ce predă: obiectul, în starea lui, și
+    // predarea, când rezultatul trece la alt rol; textul obiectului îi spune așezării cât loc îi trebuie
+    muchii.forEach((mu) => {
+      const n = N[mu.de];
+      if (!n || n.fel !== 'activitate' || mu.plecare || !A[n.ref]) return;
+      const p = A[n.ref].predaObiect;
+      mu.preda = { act: n.ref, text: p ? `${p.titlu}${p.stare ? ` · ${p.stare}` : ''}${A[n.ref].maiMulte ? ` +${A[n.ref].maiMulte}` : ''}` : null };
+    });
     return { noduri, muchii, ramuri, jos, P, benzi, N, faze };
   }
 
@@ -300,7 +317,10 @@
   const K = {
     gap: { oriz: 44, vert: 30 }, pista: 9, u0: { oriz: 206, vert: 22 }, v0: { oriz: 0, vert: 16 }, capat: { oriz: 30, vert: 30 }, tag: { oriz: 18, vert: 0 },
     cor: { oriz: 22, vert: 24 }, corSus: { oriz: 14, vert: 4 }, bandaMin: { oriz: 108, vert: 0 }, cap: 182, faza: { oriz: 34, vert: 30 },
+    // 2.22.0: pe telefon, între două cutii cu un obiect predat, loc pentru cilindru și numele lui
+    obiect: { vert: 70 },
   };
+  const FONT_OB = '650 12.5px Inter, "Segoe UI", sans-serif'; // px: geometria diagramei
   // Literele cu care se măsoară textele: în unitățile diagramei (contractul 1.10: geometria unui desen rămâne în pixeli;
   // pe ecran, toată diagrama se înmulțește cu scara literei omului, în diagrama-vedere.js).
   const FONT_ET = '600 12px Inter, "Segoe UI", sans-serif'; // px: geometria diagramei
@@ -425,6 +445,17 @@
       if (k === 'E') { m.g = [`g${s.col}`, ia(`g${s.col}`)]; const ck = `${t.banda}:${t.rand - 1}`; m.c = [ck, ia(`c${ck}`)]; m.g2 = [`g${t.col - 1}`, ia(`g${t.col - 1}`)]; }
       if (m.eticheta && k === 'E') { const w = o === 'oriz' ? lat(m.eticheta, FONT_ET) + 26 : 34; latEt[t.col - 1] = Math.max(latEt[t.col - 1] || 0, w); }
       if (m.eticheta && k === 'A') { const w = o === 'oriz' ? lat(m.eticheta, FONT_ET) + 26 : 34; latEt[s.col] = Math.max(latEt[s.col] || 0, w); }
+      // 2.22.0 (macheta 3A): obiectul scris pe săgeată, sub ea; diagrama devine mai lungă doar unde e un obiect
+      if (m.preda && m.preda.text && k === 'A' && !m.dif) {
+        const w = o === 'oriz' ? (drept ? lat(m.preda.text, FONT_OB) + 56 : 0) : K.obiect.vert;
+        latEt[s.col] = Math.max(latEt[s.col] || 0, w);
+      }
+      // drept în sus sau în jos (spre decizia luată de cineva din afară): numele stă în dreapta săgeții, deci culoarul de
+      // după coloană trebuie să-l cuprindă, ca săgețile deciziei să treacă pe lângă el
+      if (m.preda && m.preda.text && k === 'W' && !m.dif && o === 'oriz') {
+        const w = lat(m.preda.text, FONT_OB) + 14;
+        latEt[s.col] = Math.max(latEt[s.col] || 0, 2 * (w + 16 - DIM.oriz.activitate[0] / 2) + 28);
+      }
     });
 
     // 4. mărimile coloanelor, culoarelor, rândurilor și coridoarelor
@@ -658,12 +689,112 @@
     etichete.forEach(({ p, t, dif }) => { const w = lat(t, FONT_ET) + 16; kids.push(E('g', { class: `et${dif ? ` dif-${dif}` : ''}` }, E('rect', { x: f1(p[0] - w / 2), y: f1(p[1] - 11), width: f1(w), height: 22, rx: 11 }), E('text', { x: f1(p[0]), y: f1(p[1] + 0.5), 'text-anchor': 'middle', 'dominant-baseline': 'central' }, t))); });
     // nodurile
     g.noduri.forEach((n) => kids.push(nod(n, o, vert, lat, ic)));
+    // 2.22.0: obiectele predate, pe săgeți, și predările dintre roluri, pe hotarul benzilor
+    if (o.obiecte !== false) { const peste = obiecteSiPredari(L, o, lat); if (peste) kids.push(peste); }
     // locurile dintre cutii, pentru „arătând”: un „+” pe săgeata dintre două cutii
     // eticheta spune locul (36a: toate cele 17 de pe Contractare spuneau „Aici, între cele două”)
     const numeNod = (id) => { const n = (g.N || {})[id]; if (!n) return 'cele două'; return n.fel === 'start' ? 'început' : n.fel === 'decizie' ? `decizia „${n.titlu}”` : `„${n.titlu}”`; };
-    if (o.manere) (L.locuri || []).forEach((l, i) => kids.push(E('g', { class: `maner${o.locAles === `${l.de}>${l.la}` ? ' ales' : ''}`, 'data-maner': String(i), tabindex: '0', role: 'button', 'aria-label': `Aici, între ${numeNod(l.de)} și ${numeNod(l.la)}` },
+    // 2.22.0: pe o săgeată care poartă un obiect sau o predare, „+” se mută lângă capătul ei, ca să nu le acopere
+    const langaCapat = (l) => {
+      const mu = o.obiecte === false ? null : g.muchii.find((x) => x.de === l.de && x.la === l.la);
+      if (!mu || !mu.preda || !mu.pts || mu.pts.length < 2 || (!mu.preda.text && mu.pts.length <= 2)) return l;
+      // ultimul segment, dacă e destul de lung; altfel cel dinaintea lui (o săgeată care coboară în altă bandă)
+      const n = mu.pts.length;
+      const lung = (i) => Math.hypot(mu.pts[i][0] - mu.pts[i - 1][0], mu.pts[i][1] - mu.pts[i - 1][1]);
+      const i = lung(n - 1) >= 60 ? n - 1 : n >= 3 && lung(n - 2) >= 60 ? n - 2 : -1;
+      if (i < 0) return l;
+      const [a, z] = [mu.pts[i - 1], mu.pts[i]];
+      const t = (lung(i) - 24) / lung(i);
+      return { ...l, x: a[0] + (z[0] - a[0]) * t, y: a[1] + (z[1] - a[1]) * t };
+    };
+    if (o.manere) (L.locuri || []).map(langaCapat).forEach((l, i) => kids.push(E('g', { class: `maner${o.locAles === `${l.de}>${l.la}` ? ' ales' : ''}`, 'data-maner': String(i), tabindex: '0', role: 'button', 'aria-label': `Aici, între ${numeNod(l.de)} și ${numeNod(l.la)}` },
       E('circle', { cx: f1(l.x), cy: f1(l.y), r: 10 }), ic('plus', l.x - 7, l.y - 7, 14))));
     return E('svg', { xmlns: 'http://www.w3.org/2000/svg', class: `sc ${L.orient}${o.arata ? ' arata' : ''}`, viewBox: `0 0 ${f1(L.W)} ${f1(L.H)}`, width: f1(L.W * z), height: f1(L.H * z), role: 'img', 'aria-label': `Diagrama procesului ${o.titlu || o.model.titlu}` }, kids);
+  }
+
+  // ---------- 4b. Obiectele și predările (2.22.0; metodologia 1.4, §3a; macheta 3A, aleasă de Liviu) ----------
+  // Pe săgeata care pleacă dintr-o activitate: cilindrul din carte, cu obiectul predat și starea lui scrise alături.
+  // Unde rezultatul trece la alt rol (activitatea următoare e a altui rol, niciunul din afară), pe hotarul dintre benzi:
+  // „✓ predare” (criteriul la clic) sau „? predare fără criteriu”. Un clic deschide sertarul (`data-obiect`, `data-predare`).
+  function cilindru(x, y, s, cls, act, titlu) {
+    const ry = s * 0.36;
+    const hh = s * 1.15;
+    return E('g', Object.assign({ class: `obiect${cls ? ` ${cls}` : ''}` }, act ? { 'data-obiect': act, tabindex: '0', role: 'button', 'aria-label': titlu } : {}),
+      titlu ? E('title', {}, titlu) : null,
+      E('path', { class: 'ob-corp', d: `M${f1(x - s)} ${f1(y - hh / 2)} L${f1(x - s)} ${f1(y + hh / 2)} A${f1(s)} ${f1(ry)} 0 0 0 ${f1(x + s)} ${f1(y + hh / 2)} L${f1(x + s)} ${f1(y - hh / 2)}` }),
+      E('ellipse', { class: 'ob-cap', cx: f1(x), cy: f1(y - hh / 2), rx: f1(s), ry: f1(ry) }));
+  }
+  function pilula(x, y, t1, t2, cls, lat) {
+    const w = lat(t1, FONT_OB) + (t2 ? lat(` · ${t2}`, '500 12.5px Inter, "Segoe UI", sans-serif') : 0) + 14; // px: geometria diagramei
+    return E('g', { class: `ob-et${cls ? ` ${cls}` : ''}` }, E('rect', { x: f1(x), y: f1(y - 11), width: f1(w), height: 22, rx: 11 }),
+      E('text', { x: f1(x + 7), y: f1(y + 0.5), 'dominant-baseline': 'central' }, E('tspan', { class: 'o' }, t1), t2 ? E('tspan', { class: 's' }, ` · ${t2}`) : null));
+  }
+  const latPredare = (lat) => lat('predare fără criteriu', FONT_ET) + 34;
+  function predare(x, y, act, lipsa, lat) {
+    const t = lipsa ? 'predare fără criteriu' : 'predare';
+    const w = lat(t, FONT_ET) + 34;
+    return E('g', { class: `predare${lipsa ? ' lipsa' : ''}`, 'data-predare': act, tabindex: '0', role: 'button', 'aria-label': lipsa ? 'Predarea n-are criteriu' : 'Criteriul de predare' },
+      E('rect', { x: f1(x - w / 2), y: f1(y - 11), width: f1(w), height: 22, rx: 11 }),
+      E('text', { class: 'semn-p', x: f1(x - w / 2 + 14), y: f1(y + 0.5), 'text-anchor': 'middle', 'dominant-baseline': 'central' }, lipsa ? '?' : '✓'),
+      E('text', { x: f1(x - w / 2 + 26), y: f1(y + 0.5), 'dominant-baseline': 'central' }, t));
+  }
+  function obiecteSiPredari(L, o, lat) {
+    const g = L.g;
+    const vert = L.orient === 'vert';
+    const A = (o.model && o.model.activitate) || {};
+    const afara = new Set(((o.model && o.model.din_afara) || []).map((x) => x.id));
+    const k = [];
+    g.muchii.forEach((mu) => {
+      if (!mu.preda || !mu.pts || mu.dif || mu.pts.length < 2) return;
+      const id = mu.preda.act;
+      const a = A[id];
+      if (!a || a.scos) return;
+      const p = a.predaObiect;
+      const urm = g.N[mu.la];
+      const laRol = urm && urm.fel === 'activitate' && A[urm.ref] ? A[urm.ref].rol : null;
+      const trece = !!laRol && !!a.rol && laRol !== a.rol && !afara.has(laRol) && !afara.has(a.rol);
+      if (!p && !trece) return;
+      const lipsa = trece && !a.criteriuPredare;
+      const cls = p && p.necunoscut ? 'necunoscut' : '';
+      const titlu = p ? `${p.titlu}${p.stare ? `, ${p.stare}` : ''}` : '';
+      const stare = p ? `${p.stare || ''}${a.maiMulte ? ` +${a.maiMulte}` : ''}`.trim() : '';
+      const pts = mu.pts;
+      if (vert) {
+        const [x0, z] = [pts[0], pts[pts.length - 1]];
+        const x = x0[0];
+        const y = (x0[1] + z[1]) / 2;
+        if (p) { k.push(cilindru(x, y - (trece ? 12 : 0), 10, cls, id, titlu)); k.push(pilula(x + 16, y - (trece ? 12 : 0), p.titlu, stare, cls, lat)); }
+        if (trece) k.push(predare(x + 16 + latPredare(lat) / 2, y + (p ? 14 : 0), id, lipsa, lat));
+        return;
+      }
+      if (pts.length === 2 && pts[0][0] === pts[1][0]) {
+        // drept în sus sau în jos (spre o decizie luată de cineva din afară): cilindrul la mijloc, numele în dreapta
+        if (!p) return;
+        const y = (pts[0][1] + pts[1][1]) / 2;
+        k.push(cilindru(pts[0][0], y, 10, cls, id, titlu));
+        k.push(pilula(pts[0][0] + 16, y, p.titlu, stare, cls, lat));
+        return;
+      }
+      if (pts.length === 2) {
+        // drept, în aceeași bandă: cilindrul pe săgeată, numele dedesubt
+        if (!p) return;
+        const x = (pts[0][0] + pts[1][0]) / 2;
+        const y = pts[0][1];
+        const w = lat(p.titlu, FONT_OB) + (stare ? lat(` · ${stare}`, '500 12.5px Inter, "Segoe UI", sans-serif') : 0) + 14; // px: geometria diagramei
+        k.push(cilindru(x, y, 10, cls, id, titlu));
+        k.push(pilula(x - w / 2, y + 26, p.titlu, stare, cls, lat));
+        return;
+      }
+      // o săgeată care coboară sau urcă într-altă bandă: cilindrul pe porțiunea din banda de plecare, predarea pe hotar
+      const [a0, b, c] = [pts[0], pts[1], pts[2]];
+      const x = b[0];
+      const banda = L.benzi.find((bb) => a0[1] >= bb.v0 && a0[1] <= bb.v1);
+      const hotar = banda ? (c[1] > b[1] ? banda.v1 : banda.v0) : (b[1] + c[1]) / 2;
+      const yc = (b[1] + hotar) / 2;
+      if (p) { k.push(cilindru(x, yc, 10, cls, id, titlu)); k.push(pilula(x + 16, yc, p.titlu, stare, cls, lat)); }
+      if (trece) k.push(predare(x, hotar, id, lipsa, lat));
+    });
+    return k.length ? E('g', { class: 'peste' }, k) : null;
   }
 
   function nod(n, o, vert, lat, ic) {
@@ -806,11 +937,21 @@
 .sc .nod.caz-sarit { opacity: .5; }
 .sc .facut circle { fill: var(--bun); stroke: var(--foaie); stroke-width: 2; } .sc .facut .ic { color: var(--pe-semn); }
 .sc .aici rect { fill: var(--atentie-semn); } .sc .aici text { font-size: 11.5px; font-weight: 700; fill: var(--pe-semn); } /* px: în diagramă */
+.sc .obiect { cursor: pointer; outline: none; } .sc .obiect .ob-corp { fill: var(--nuanta-4); stroke: var(--nuanta-4t); stroke-width: 1.5; } .sc .obiect .ob-cap { fill: var(--foaie); stroke: var(--nuanta-4t); stroke-width: 1.5; }
+.sc .obiect.necunoscut .ob-corp { fill: var(--atentie-fond); stroke: var(--atentie-semn); stroke-dasharray: 3 2; } .sc .obiect.necunoscut .ob-cap { stroke: var(--atentie-semn); }
+.sc .obiect:hover .ob-corp, .sc .obiect:focus-visible .ob-corp { stroke: var(--accent); stroke-width: 2.2; }
+.sc .ob-et { pointer-events: none; } .sc .ob-et rect { fill: var(--foaie); stroke: var(--linie); } .sc .ob-et text { font-size: 12.5px; fill: var(--text2); } .sc .ob-et .o { font-weight: 650; fill: var(--text); } /* px: în diagramă */
+.sc .ob-et.necunoscut rect { stroke: var(--atentie-semn); stroke-dasharray: 3 2; } .sc .ob-et.necunoscut .s { fill: var(--atentie); font-weight: 650; }
+.sc .predare { cursor: pointer; outline: none; } .sc .predare rect { fill: var(--accent-fond); stroke: var(--accent-linie); } .sc .predare text { font-size: 12px; font-weight: 650; fill: var(--accent); } /* px: în diagramă */
+.sc .predare .semn-p { font-weight: 800; }
+.sc .predare.lipsa rect { fill: var(--atentie-semn); stroke: var(--foaie); stroke-width: 2; } .sc .predare.lipsa text { fill: var(--pe-semn); }
+.sc .predare:hover rect, .sc .predare:focus-visible rect { stroke: var(--accent); stroke-width: 2; }
 `;
   const CULORI = {
     fond: '#f6f6f2', foaie: '#ffffff', zona: '#f0f0ea', 'zona-tare': '#e7e7e0', text: '#191d1b', text2: '#3d4541', sters: '#636b67', linie: '#e4e4dd', 'linie-tare': '#d0d1c8',
     accent: '#17654f', 'accent-fond': '#e4f1eb', 'accent-linie': '#b9dccb', asistat: '#17654f', 'asistat-fond': '#e4f1eb', 'asistat-linie': '#b9dccb', atentie: '#925400', 'atentie-semn': '#c27a10', bun: '#1d6b40', rau: '#b23a30', 'rau-fond': '#fbecea', 'rau-linie': '#efc6c1',
     agent: '#6646ad', 'agent-fond': '#f0ebfa', 'agent-linie': '#d5c9f0', sageata: '#7d8681', 'pe-semn': '#ffffff',
+    'nuanta-4': '#ebf3f4', 'nuanta-4t': '#2f6a72', 'atentie-fond': '#fcf0db',
   };
   const stilDeScos = () => STIL.replace(/var\(--([a-z0-9-]+)\)/g, (_, v) => CULORI[v] || '#000000');
 
@@ -853,5 +994,5 @@
     return { g, model: { id: 'harta', titlu, activitati: ordonate, subprocese: [], sfarsituri: [], faze: [], din_afara: [], activitate: A, goluri: [] } };
   }
 
-  return { modelDin, contextDin, grafDin, aseaza, deseneaza, text, amprenta, estimare, rupe, hartaGraf, golPe, STIL, CULORI, stilDeScos, DIM, K, diferenta, grafCuDif, cazPeGraf, loculCazului };
+  return { modelDin, contextDin, grafDin, aseaza, deseneaza, text, amprenta, estimare, rupe, hartaGraf, golPe, STIL, CULORI, stilDeScos, DIM, K, diferenta, grafCuDif, cazPeGraf, loculCazului, cilindru };
 }));

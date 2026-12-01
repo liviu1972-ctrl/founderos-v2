@@ -199,11 +199,14 @@
       const s = radacina.LogicaMemoriei.somnulLocului(stare.inst);
       return s ? h('p', { clasa: 'linie-linistita somnul-locului' }, ic('moon'), h('span', {}, `${s.text} `, h('span', { clasa: s.rau ? 'stare rau' : 'cand-mic', text: s.ultima }))) : null;
     }
-    function paginaOrganizatiei() {
+    // 2.22.0 (nivelul 2, macheta 1B): `x.dupaCap` (promisiunea de valoare, mare, sus), `x.inainte` (rândurile de dinaintea
+    // celor ale memoriei: profilurile clienților) și `x.nivel` (rândul „Nivelul”, cu pașii instalării), din `nivelul-2.js`
+    function paginaOrganizatiei(x = {}) {
       return [
         h('span', { clasa: 'fel-element sus', text: 'organizația' }),
         h('div', { clasa: 'cap-cu-avatar' }, sigla('mare'), h('h1', { text: numeOrg() })),
-        LC.randuri([ceStie(), oamenii(), nivelul()]),
+        x.dupaCap || null,
+        LC.randuri([...(x.inainte || []), ceStie(), oamenii(), x.nivel || nivelul()]),
         randulSomnului(),
       ];
     }

@@ -1,5 +1,9 @@
 # Istoricul Zonei de lucru
 
+## 1.11.0, 1 dec. 2026
+
+Piesele comune aduse din aplicația founderOS 2.22.0 (`node interfata.js comune`; raportul 118): pe diagrama procesului și pe drumul cazului, obiectul predat de fiecare activitate (cilindrul, cu numele și starea alături) și, unde rezultatul trece la alt rol, „✓ predare” sau „? predare fără criteriu” pe hotarul benzilor; un clic pe ele deschide sertarul lor (cine predă, cine preia, criteriul). În Zonă nu au buton de schimbare și nici legătura spre pagina obiectului (care e în founderOS). Iconița nouă `database`; în `comun.css`, legenda și criteriul din sertar. Citește câmpurile contractului 1.19 (`rezultate`, `criteriuPredare`), care la un program mai vechi lipsesc fără să strice nimic. Cere tot contractul 1.18.
+
 ## 1.10.0, 1 dec. 2026
 
 Numele din metodologia 1.4, cu piesele comune aduse din aplicația founderOS 2.21.0 (`node interfata.js comune`): „Cum merge procesul” și „Drumul cazului” au vederile „Listă” și „Diagramă” (nu „Schemă”); piesele comune sunt `diagrama.js` și `diagrama-vedere.js`; fila separată e la `#/diagrama/proces/…` și `#/diagrama/caz/…`. Alegerea veche a omului se citește ca „Diagramă”. Cere contractul 1.18 (`vedereProces` e `lista` sau `diagrama`).

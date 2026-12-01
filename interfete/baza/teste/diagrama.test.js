@@ -264,3 +264,35 @@ test('locul cazului ca semn (36a): același cât cazul stă pe loc, altul după 
   assert.deepStrictEqual([S.loculCazului(null), S.loculCazului({ noduri: {} })], ['', '']);
 });
 
+test('2.22.0 (macheta 3A): obiectul predat pe săgeată, în starea lui; predarea dintre roluri pe hotar, cu criteriu sau „?”', () => {
+  const m = S.modelDin(idx, 'ofertare');
+  // din contractul 1.19: „Redactarea ofertei” predă oferta în ciornă, cu criteriul de predare; „Calculul prețului”, niciun obiect
+  assert.deepStrictEqual(m.activitate.redactare.predaObiect, { id: 'oferta', cheie: 'obiect:oferta', titlu: 'Ofertă', stare: 'ciornă', necunoscut: false });
+  assert.deepStrictEqual([m.activitate['calcul-pret'].predaObiect, m.activitate.redactare.criteriuPredare], [null, 'prețul verificat, PDF-ul în Drive']);
+  const g = S.grafDin(m, ctx);
+  assert.deepStrictEqual(g.muchii.find((x) => x.de === 'a:redactare' && x.la === 'a:trimitere').preda, { act: 'redactare', text: 'Ofertă · ciornă' });
+  // în aceeași bandă: cilindrul și numele, fără predare; culoarul de după „Redactarea ofertei” crește cât numele
+  const { L: L1, svg: s1 } = deseneaza(m);
+  assert.match(s1, /<g class="obiect" data-obiect="redactare"[^>]*><title>Ofertă, ciornă<\/title>/);
+  assert.doesNotMatch(s1, /data-predare=/);
+  const mic = S.aseaza(S.grafDin(m, ctx), { orient: 'oriz' });
+  assert.ok(L1.g.N['a:trimitere'].x - L1.g.N['a:redactare'].x === mic.g.N['a:trimitere'].x - mic.g.N['a:redactare'].x, 'aceeași așezare');
+  const faraObiect = JSON.parse(JSON.stringify(m));
+  faraObiect.activitate.redactare.predaObiect = null;
+  const L0 = S.aseaza(S.grafDin(faraObiect, ctx), { orient: 'oriz' });
+  assert.ok(L1.g.N['a:trimitere'].x - L1.g.N['a:redactare'].x > L0.g.N['a:trimitere'].x - L0.g.N['a:redactare'].x, 'cu obiect, cutiile se depărtează');
+  // trimiterea, a altui rol: predarea pe hotar, „✓” cu criteriu, „?” fără
+  const m2 = JSON.parse(JSON.stringify(m));
+  m2.activitate.trimitere.rol = 'contabil';
+  assert.match(deseneaza(m2).svg, /<g class="predare" data-predare="redactare"[^>]*>.*?✓<\/text>.*?predare<\/text>/);
+  m2.activitate.redactare.criteriuPredare = null;
+  assert.match(deseneaza(m2).svg, /<g class="predare lipsa" data-predare="redactare"[^>]*>.*?\?<\/text>.*?predare fără criteriu<\/text>/);
+  // o stare pe care obiectul n-o are: linie punctată („necunoscut”); fără obiecte cerute, nimic din ele
+  m2.activitate.redactare.predaObiect = { ...m2.activitate.redactare.predaObiect, stare: 'verificată', necunoscut: true };
+  assert.match(deseneaza(m2).svg, /<g class="obiect necunoscut" data-obiect="redactare"/);
+  const Lz = S.aseaza(S.grafDin(m2, ctx), {});
+  assert.doesNotMatch(S.text(S.deseneaza(Lz, { model: m2, ctx, G: [], obiecte: false })), /data-obiect=|data-predare=/);
+  // pe telefon: cilindrul pe săgeata dintre cutii, cu numele în dreapta
+  assert.match(deseneaza(m2, { orient: 'vert', unSir: true }).svg, /data-obiect="redactare"/);
+});
+

@@ -175,6 +175,8 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
       res.end(date);
       return undefined;
     }
+    // iconița filei: n-o are nicio interfață; browserul o cere oricum, iar un 404 lasă o eroare în consolă (raportul 118)
+    if (req.method === 'GET' && p === '/favicon.ico') { res.writeHead(204, { 'Cache-Control': 'private, max-age=604800' }); res.end(); return undefined; }
     if (!p.startsWith('/contract/') && !p.startsWith('/server/')) {
       if (req.method !== 'GET') return trimite(res, 405, eroare('validare', 'Pagina se citește, nu se scrie.'));
       return fisier(res, p);

@@ -8,7 +8,8 @@
 (function (radacina) {
   'use strict';
 
-  // P: piesele paginii (`window.Pagina`); o: { randeaza(), hrefRol(id) → adresa paginii rolului sau null }
+  // P: piesele paginii (`window.Pagina`); o: { randeaza(), hrefRol(id) → adresa paginii rolului sau null,
+  //    hrefObiect(id) → adresa paginii unui obiect al organizației sau null (2.22.0; Zona de lucru n-o are) }
   radacina.VedereDiagrama = function (P, o) {
     const { L, stare, h, ic, semn, cere, incarca, anunta, spune } = P;
     const S = radacina.Diagrama;
@@ -139,8 +140,15 @@
         derulare.scrollTop += r.top - dr.top - dr.height * 0.35;
       });
       const zoom = (nou) => { sch.zoom[kz] = Math.max(0.2, Math.min(2, nou)); o.randeaza(); };
+      // 2.22.0: obiectul predat și predarea, în legendă, doar pe o diagramă care le are
+      const cuObiecte = d.g.muchii.some((mu) => mu.preda && mu.preda.text);
+      const cuPredari = d.arbore.k.some((n) => n && n.a && n.a.class === 'peste' && n.k.some((x) => x && x.a && /^predare/.test(x.a.class)));
+      const legSc = (n) => { const s = document.createElementNS(SVG, 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'sc leg-sc'); s.setAttribute('aria-hidden', 'true'); s.appendChild(inPagina(n)); return s; };
       const felurile = [h('span', {}, h('i'), ic('hand'), 'manual'), h('span', {}, h('i', { clasa: 'asistat' }), ic('sparkles'), 'cu agentul'), h('span', {}, h('i', { clasa: 'autonom' }), ic('bot'), 'autonom'),
-        h('span', {}, ic('hourglass'), 'așteaptă pe cineva din afară'), h('span', { clasa: 'sp' })];
+        h('span', {}, ic('hourglass'), 'așteaptă pe cineva din afară'),
+        cuObiecte && S.cilindru ? h('span', { clasa: 'leg-nou' }, legSc(S.cilindru(12, 12, 8, '', '', '')), 'obiectul predat, cu starea') : null,
+        cuPredari ? h('span', { clasa: 'leg-nou' }, h('b', { clasa: 'f', text: '✓' }), 'criteriul de predare, la clic') : null,
+        h('span', { clasa: 'sp' })];
       const opreste = h('span', {}, h('b', { clasa: 'q', text: '?' }), 'oprește lucrul');
       const semne = x.legenda === 'caz'
         ? [h('span', {}, h('b', { clasa: 'f', text: '✓' }), 'făcut'), h('span', {}, h('b', { clasa: 'p aici', text: 'aici e cazul' })), h('span', {}, h('i', { clasa: 'parcurs' }), 'drumul parcurs'), opreste]
@@ -178,11 +186,13 @@
     // Un clic pe diagramă: pe cutie, pe „?”, pe eticheta unui subproces desfăcut, pe acolada unei faze. `alte(t)` primește
     // întâi clicurile pe semnele care țin de schimbarea modelului (founderOS) și spune dacă le-a luat.
     function clic(ev, p, d, alte) {
-      const t = ev.target.closest('[data-gol],[data-marca],[data-obs],[data-sub],[data-faza],[data-maner],[data-muchie],[data-nod]');
+      const t = ev.target.closest('[data-gol],[data-marca],[data-obs],[data-obiect],[data-predare],[data-sub],[data-faza],[data-maner],[data-muchie],[data-nod]');
       if (!t) return;
       if (alte && alte(t, p, d)) return;
       const N = d.g.N;
       if (t.dataset.gol) { sch.sertar = { fel: 'gol', tinta: t.dataset.gol }; o.randeaza(); return; }
+      // 2.22.0: obiectul predat și predarea dintre roluri, cu sertarul lor
+      if (t.dataset.obiect || t.dataset.predare) { sch.ales = null; sch.pas = null; sch.sertar = { fel: t.dataset.obiect ? 'obiect' : 'predare', id: t.dataset.obiect || t.dataset.predare }; o.randeaza(); return; }
       if (t.dataset.sub) { multime(sch.desfacute, p.id).delete(t.dataset.sub); multime(sch.strante, `caz:${p.id}`).add(t.dataset.sub); o.randeaza(); return; }
       if (t.dataset.faza) { multime(sch.strante, p.id).add(t.dataset.faza); o.randeaza(); return; }
       if (!t.dataset.nod) return;
@@ -234,6 +244,46 @@
           subsol('gol', q.intrebare, null));
       }
       if (sv.fel === 'marca') return x.marca ? x.marca(sv, { panou, cap, corp }) : null;
+      // 2.22.0 (macheta 3A): obiectul predat de o activitate și predarea dintre roluri, cu criteriul ei sau cu „?”
+      if (sv.fel === 'obiect' || sv.fel === 'predare') {
+        const A0 = m.activitate;
+        const a = A0[sv.id];
+        if (!a) return null;
+        // activitatea următoare, pe șirul în care stă (cel principal sau al unui subproces)
+        const sir = [m.activitati, ...(m.subprocese || []).map((s) => s.activitati)].find((l) => l.includes(sv.id)) || [];
+        const urm = A0[sir[sir.indexOf(sv.id) + 1]] || null;
+        const rDe = ctx.rol(a.rol);
+        const rLa = urm ? ctx.rol(urm.rol) : null;
+        const numeR = (r, id) => (r ? r.titlu : id || 'fără rol');
+        const cine = (r) => (r && r.titulari.length ? r.titulari.join(', ') : 'fără titular');
+        const p = a.predaObiect;
+        const pe = p ? `${p.titlu}${p.stare ? ` · ${p.stare}` : ''}` : null;
+        const gs = gol(`a:${sv.id}`);
+        if (sv.fel === 'obiect') {
+          if (!p) return null;
+          const href = p.cheie && o.hrefObiect ? o.hrefObiect(p.id) : null;
+          return panou(cap(`Obiect, după „${a.titlu}”`, pe), corp(
+            h('dl', { clasa: 'sch-fisa' }, h('dt', { text: 'Îl predă' }), h('dd', { text: `„${a.titlu}” (${numeR(rDe, a.rol)})` }),
+              urm ? [h('dt', { text: 'Îl primește' }), h('dd', { text: `„${urm.titlu}” (${numeR(rLa, urm.rol)})` })] : null,
+              h('dt', { text: 'Starea' }), h('dd', { text: !p.cheie ? `„${p.titlu}” nu e încă printre obiectele organizației` : p.necunoscut ? `„${p.stare}”: obiectul n-are starea asta` : `„${p.stare || 'nespusă'}”` })),
+            a.maiMulte ? h('p', { clasa: 'mic', text: `Mai predă ${a.maiMulte === 1 ? 'un obiect' : `${a.maiMulte} obiecte`}: ${a.rezultat || ''}` }) : null,
+            listaGol(gs.filter((q) => q.parte === 'obiect')),
+            href ? h('p', { clasa: 'mic' }, 'Ce înseamnă, celelalte nume, toate stările și unde se ține: ', h('a', { href, text: `pagina obiectului „${p.titlu}”` }), '.') : null),
+          subsol('obiect', `obiectul „${p.titlu}” de după „${a.titlu}”`, a));
+        }
+        const lipsa = !a.criteriuPredare;
+        const q = gs.find((x) => x.parte !== 'obiect' && /predă/.test(x.intrebare));
+        const ceva = 'ce a primit';
+        return panou(cap(`Predare, de la ${numeR(rDe, a.rol)} la ${numeR(rLa, urm && urm.rol)}`, pe || `După „${a.titlu}”`), corp(
+          h('dl', { clasa: 'sch-fisa' }, h('dt', { text: 'Predă' }), h('dd', { text: `${cine(rDe)}, după „${a.titlu}”` }),
+            urm ? [h('dt', { text: 'Preia' }), h('dd', { text: `${cine(rLa)}, la „${urm.titlu}”` })] : null),
+          h('h4', { text: 'Criteriul de predare' }),
+          lipsa ? [h('ul', { clasa: 'sch-obs' }, h('li', { style: 'background:var(--atentie-fond)' }, q ? q.intrebare : 'Predarea n-are criteriu: când poate prelua rolul următor?', h('small', { text: 'nu oprește lucrul' }))),
+            h('p', { clasa: 'mic', text: 'Calitatea predărilor dintre oameni hotărăște o mare parte din rezultatul procesului. Criteriul îl scrie cine răspunde de proces, cu agentul Yobi.' })]
+            : h('p', { clasa: 'criteriu-p', text: a.criteriuPredare }),
+          urm ? h('p', { clasa: 'mic', text: lipsa ? `Fără criteriu, ${cine(rLa)} preia ce vine, cum vine.` : `Până nu e îndeplinit, ${cine(rLa)} poate întoarce ${ceva}, cu motivul.` }) : null),
+        subsol('predare', `predarea de după „${a.titlu}”`, a));
+      }
       const n = sv.fel === 'sub' ? { fel: 'subproces', sub: sv.id } : g.N[sv.id];
       if (!n) return null;
       const A = m.activitate;

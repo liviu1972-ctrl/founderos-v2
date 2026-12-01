@@ -480,6 +480,11 @@ pre { white-space: pre-wrap; word-break: break-word; font: .84375rem/1.5 ui-mono
 .sch-legenda .q, .sch-legenda .o, .sch-legenda .f { width: 1.125rem; height: 1.125rem; border-radius: 50%; color: var(--pe-semn); font-weight: 700; font-size: .71875rem; display: inline-grid; place-items: center; }
 .sch-legenda .q { background: var(--atentie-semn); } .sch-legenda .o { background: var(--rau); } .sch-legenda .f { background: var(--bun); }
 .sch-legenda .sp { flex: 1; }
+/* 2.22.0: obiectul predat și predarea, în legendă și în sertar (machetele nivelului 2, 3A) */
+.sch-legenda .leg-nou { display: inline-flex; align-items: center; gap: calc(.375rem * var(--k-rand)); }
+.sch-legenda svg.leg-sc { width: 1.125rem; height: 1.125rem; }
+.sch-legenda .leg-nou b.f { background: var(--accent-fond); color: var(--accent); border: 1px solid var(--accent-linie); }
+.criteriu-p { margin: var(--s-2) 0; padding: var(--s-3); background: var(--accent-fond); border-radius: var(--r); color: var(--text); }
 .sch-lamurit { margin: var(--s-3) 0 0; padding: var(--s-3) var(--s-4); background: var(--atentie-fond); border: 1px solid var(--atentie-linie); border-radius: var(--r); }
 .sch-lamurit ul { margin: var(--s-2) 0 0; padding-left: var(--s-5); }
 .sch-lamurit li { margin: var(--s-1) 0; }

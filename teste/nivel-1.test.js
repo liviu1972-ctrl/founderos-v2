@@ -113,6 +113,10 @@ test('nivelul se socotește din ce există: 1 personal, 2 organizația, 3 un spe
   assert.strictEqual(nivelul([org, proces('control', 'proba'), act('control/fisa', 'autonom')], 'organizatie').numar, 2, 'un proces în probă nu duce la 5');
   assert.strictEqual(nivelul([org, proces('raport', 'activ', 'founderos'), act('raport/scrie', 'autonom')], 'organizatie').numar, 2, 'nici un proces despre founderOS');
   assert.strictEqual(nivelul([org, proces('control'), act('control/fisa', 'autonom')], 'organizatie').numar, 5);
+  // raportul 118: procesele periodice ale agentului Yobi (verificarea, pregătirea sesiunii de Jurnal) sunt întreținerea
+  // frameworkului, ca somnul: nu duc la 5; rolul lui, cu id-ul nou, nici la 3
+  const actYobi = (id, rol) => ({ ...act(id, 'autonom'), campuri: { felDeLucru: 'autonom', rol } });
+  assert.strictEqual(nivelul([org, rol('sistem-organizational'), proces('verificare'), actYobi('verificare/ruleaza', 'sistem-organizational'), actYobi('verificare/x', 'metoda')], 'organizatie').numar, 2, 'agentul Yobi singur nu ridică nivelul');
 });
 
 // ---------- instantaneul locului personal (contractul 1.8) ----------
