@@ -46,7 +46,9 @@ function puneCheie(text, k, valoare) {
 
 // Alegerile locului din fișă: rămân ale lui la orice aducere la zi.
 // `memorie`: treapta de memorie a agentului (docs/memoria-agentilor.md §8), aleasă de loc.
-const ALE_LOCULUI = ['titular', 'personaj', 'gen', 'voce', 'stare', 'onboarding', 'schimbari', 'memorie'];
+// `model` (1 dec., Liviu: „la fiecare agent modelul”): modelul rulărilor lui fără om; un pachet îl poate propune,
+// dar ce a ales locul rămâne la aducerea la zi.
+const ALE_LOCULUI = ['titular', 'personaj', 'gen', 'voce', 'stare', 'onboarding', 'schimbari', 'memorie', 'model'];
 // Fișa fără alegerile locului și fără rândul versiunii: partea care e a pachetului.
 const miez = (text) => [...ALE_LOCULUI, 'pachet'].reduce((t, k) => puneCheie(t, k, null), text);
 

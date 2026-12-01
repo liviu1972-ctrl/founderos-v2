@@ -459,7 +459,7 @@ adresa_cazuri: "https://…/pipeline/12"   # opțional; fără ea, adresa sistem
 - Procesul nu are câmp de „cont”: o execuție autonomă folosește conturile gazdei, cele cu care ea e autentificată pe calculatorul ei. Titularul nu apare în proces; se ia din fișa rolului activității.
 - Calculul zilei și al orei e cel din v1 (`tools/lib/rutine.js`): un loc fix, din id, în fereastra procesului, cu cel mult 2 rulări pe bătaie și 6 pe zi (de schimbat în `loc.yaml`, la `ceas:`). Un proces lunar poate avea zi fixă (`ziua: 1`, între 1 și 28); la fel cele pe luni mai rare (rețeta 3, 1 dec.): `trimestrial`, `semestrial`, `anual`, cu luna aleasă tot din id.
 - **Frecvența e a organizației** (rețeta 3; hotărârea lui Liviu, 1 dec.). Pachetul vine cu procese periodice cu o frecvență obișnuită; agentul le potrivește organizației la onboarding și după, fiecare cu motivul lui, într-un rând, la `declansator.motiv`. Un proces periodic care nu se aplică are `cadenta: niciodata`: rămâne în model, cu motivul, ceasul nu-l socotește scadent, pagina și harta spun „nu rulează”; se repornește schimbându-i frecvența. La aducerea la zi a unui rol din pachet, `cadenta`, `ziua`, `ore`, `fereastra` și `motiv` din declanșator rămân ale locului, ca starea și gazda: nu fac procesul „schimbat de loc” și nu-l îngheață (o lege care schimbă termenul ajunge prin `rol/schimbari.md`).
-- `model` (opțional) e modelul cu care ceasul rulează activitățile autonome ale procesului; fără el, `model` din `loc.yaml`, apoi „cel ieftin” al programului (`sonnet`, schimbat de loc cu `modele.ieftin`), nu cel implicit al contului: hotărârea lui Liviu, 1 dec., „pe model mai ieftin, dar să nu fie cel mai ieftin, să nu avem probleme”.
+- `model` (opțional) e modelul cu care ceasul rulează activitățile autonome ale procesului; fără el, `model` din fișa rolului care rulează (alegerea locului, păstrată la aducerea la zi din pachet; Liviu, 1 dec.: „la fiecare agent modelul”), apoi `model` din `loc.yaml`, apoi „cel ieftin” al programului (`sonnet`, schimbat de loc cu `modele.ieftin`), nu cel implicit al contului: hotărârea lui Liviu, 1 dec., „pe model mai ieftin, dar să nu fie cel mai ieftin, să nu avem probleme”.
 
 ### Activitatea: `operational/procese/<proces>/activitati/<id>.md`
 
@@ -704,6 +704,7 @@ face_singur: [citeste, cauta, redacteaza-ciorne, actualizeaza-tabele-interne]   
 intreaba_omul: [trimite-in-afara, sterge, plateste]
 nu_face: [semneaza-in-numele-organizatiei]
 memorie: medie             # opțional: mica | medie | mare, treapta de memorie; fără rând, „medie” (23 nov.)
+model: opus                # opțional: modelul rulărilor lui fără om; după al procesului, înaintea celui din loc.yaml; fără niciunul, „cel ieftin” al programului (1 dec.)
 ---
 
 # SSM

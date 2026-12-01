@@ -660,7 +660,7 @@ function incepe(loc, id, { acum = new Date(), program, oricum = false, proba = f
   // programul. Modelul (13): al procesului, altfel `model` din loc.yaml; fără niciunul, „cel ieftin” al programului
   // (hotărârea lui Liviu, 1 dec.: rulările fără om pe un model mai ieftin, dar nu pe cel mai ieftin; azi `sonnet`,
   // schimbat de loc cu `modele.ieftin` în loc.yaml), nu cel implicit al contului, care e de obicei cel mai scump.
-  const m = x.model || (typeof dateLoc(loc).model === 'string' && dateLoc(loc).model.trim()) || require('../adaptoare/claude/model').modelPentru('ieftin', loc);
+  const m = modelulRularii(loc, { proces: x.model, rol: l.rol });
   // `prin: somn` (D §6): activitatea o face programul somnului, nu agentul cu unelte; `ceas.js agent` îl pornește pe el.
   if (masura && masura.text) l.punctDePlecare = masura.text;
   Object.assign(l, { unelte: a.unelte, ...(a.surseWeb && a.surseWeb.length ? { surseWeb: a.surseWeb } : {}),...(m ? { model: m } : {}), ...(a.prin ? { prin: a.prin } : {}), text: textRulare(x, a, l, program, loc) });
@@ -669,6 +669,19 @@ function incepe(loc, id, { acum = new Date(), program, oricum = false, proba = f
 }
 
 const aRularii = (l, id, task) => !!l && l.id === id && (task ? l.stafeta === true && l.task === task : !l.stafeta);
+
+// Modelul unei rulări fără om, în ordine: al procesului; al agentului, din fișa rolului (`model:`, alegerea locului,
+// hotărârea lui Liviu din 1 dec.: „la fiecare agent modelul”); al organizației (`model` din loc.yaml); „cel ieftin”
+// al programului (`modele.ieftin` din loc.yaml, altfel `sonnet`). Un nume care nu arată a model se sare. → aliasul.
+const ALIAS_MODEL = /^[A-Za-z0-9][A-Za-z0-9._\[\]-]{0,63}$/;
+function modelulRularii(loc, { proces = null, rol = null } = {}) {
+  const bun = (v) => (typeof v === 'string' && ALIAS_MODEL.test(v.trim()) ? v.trim() : null);
+  let dinFisa = null;
+  try { dinFisa = rol ? (model.fisa(loc, rol) || {}).model : null; } catch { dinFisa = null; }
+  let dinLoc = null;
+  try { dinLoc = dateLoc(loc).model; } catch { dinLoc = null; }
+  return bun(proces) || bun(dinFisa) || bun(dinLoc) || require('../adaptoare/claude/model').modelPentru('ieftin', loc);
+}
 
 // Omul care primește un task de ștafetă pe care agentul nu l-a dus la capăt: titularul rolului; fără titular, omul
 // care a deschis cazul; altfel gazda procesului. La un rol cu mai mulți titulari (17 nov.), cel care a deschis cazul,
@@ -804,5 +817,5 @@ function stari(loc, { acum = new Date() } = {}) {
 module.exports = {
   FERESTRE, fereastraLui, IMPLICITE, hash, cheieZi, cadenta, locurile, politica, calculatorul, alegeCalculatorul, omulProcesului, citesteProcese, verifica,
   randuri, rezultate, scrieRand, pauzaDupaEsecuri, calendar, liniste, codProiect, lacat, costInLacat, scadente, noteazaBataia,
-  incepe, incheie, reia, stari, scoateRularileDinStare, cazute, LIMITA_ATINSA, LIMITA_SPUSA, REZULTATE,
+  incepe, incheie, reia, stari, scoateRularileDinStare, cazute, LIMITA_ATINSA, LIMITA_SPUSA, REZULTATE, modelulRularii,
 };

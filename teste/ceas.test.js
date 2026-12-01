@@ -848,6 +848,15 @@ test('ceas.js agent primește modelul din proces sau din loc.yaml; fără ele, �
   l = R.incepe(yobi, 'raport', { acum: PESTE(48), program: RADACINA });
   assert.strictEqual(model(l), 'claude-sonnet-5-5');
   R.incheie(yobi, 'raport', { rezultat: 'reusita', rezumat: 'proba', acum: PESTE(48) });
+  // al agentului, din fișa rolului, înaintea celui al organizației (Liviu, 1 dec.: „la fiecare agent modelul”)
+  const fisa = path.join(yobi, 'roluri', l.rol, 'fisa.md');
+  const original = fs.readFileSync(fisa, 'utf8');
+  fs.writeFileSync(fisa, '---\nid: knowledge\ntitular: liviu\nmodel: haiku\n---\n');
+  assert.strictEqual(R.modelulRularii(yobi, { rol: l.rol }), 'haiku', 'agentul înaintea organizației');
+  assert.strictEqual(R.modelulRularii(yobi, { proces: 'opus', rol: l.rol }), 'opus', 'procesul înaintea agentului');
+  fs.writeFileSync(fisa, '---\nid: knowledge\ntitular: liviu\nmodel: "nu e un model"\n---\n');
+  assert.strictEqual(R.modelulRularii(yobi, { rol: l.rol }), 'claude-sonnet-5-5', 'un nume greșit în fișă se sare');
+  fs.writeFileSync(fisa, original);
   const f = path.join(yobi, 'operational/procese/raport/proces.md');
   fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('gazda: organizatie\n', 'gazda: organizatie\nmodel: claude-opus-5-5\n'));
   l = R.incepe(yobi, 'raport', { acum: PESTE(72), program: RADACINA });
