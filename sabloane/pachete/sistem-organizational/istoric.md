@@ -2,6 +2,10 @@
 
 Schimbările de formă ale pachetului, cele mai noi sus: ce s-a adăugat, ce s-a mutat, după ce rețetă. Istoricul nu ajunge în organizații și nu le cere rolurilor să recitească nimic; ce privește o organizație se scrie în `rol/schimbari.md`.
 
+## 0.1.3, 1 decembrie 2026: rândul din harta rolurilor, scurt
+
+`se_ocupa_de` din fișă, de la ~400 de caractere la ~100: e rândul agentului Yobi din harta rolurilor (`roluri/harta.md`), care intră în pornirea fiecărei sesiuni din organizație. Testul „scenariul 9” al programului (pornirea organizației după șase luni, marginea de 16.000) cădea cu 16.530. Ce face agentul în amănunt rămâne în fișă, la „Responsabilități”. Nimic nou pentru organizații.
+
 ## 0.1.2, 1 decembrie 2026: istoricul fără numele retrase
 
 Doar istoricul: un rând din 0.1.1 numea cuvântul retras, iar testul numelor retrase al programului citește și copia pachetului din program. Nimic nou pentru organizații.
