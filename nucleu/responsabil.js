@@ -8,6 +8,7 @@
 //   caz → procesul lui → …                     subproces → proces → …
 //   livrabil → proiect → strategie → organizație
 //   rol → organizație (o observație despre meseria unui rol merge la titular, fără el la responsabilul organizației)
+//   obiect → procesul care îl face (primul) → …; fără el, organizație
 //
 // Activitatea și cazul nu au responsabil al lor aici: de ele răspunde procesul (tabelul din §9). Un `rol:<id>`
 // înseamnă titularii lui; un rol fără titular e ca un responsabil care lipsește. Un om care nu mai e membru al locului
@@ -20,7 +21,8 @@ const { ID, ID_CAZ, dateLoc, citesteYaml, felulLocului } = require('./structura'
 const id = ID.source.slice(1, -1);
 const CAZ = new RegExp(`^(${id})-(?:\\d{8}-[a-z0-9]{8}|\\d{4}-\\d{2}-\\d{2}(?:t\\d{2})?)$`);
 // Ce poate fi un element: aceleași forme ca `despre` din Jurnal, plus organizația.
-const ELEMENT = new RegExp(`^(?:organizatie|(?:proces|macroproces|strategie|proiect|rol):${id}|(?:activitate|subproces|livrabil):${id}/${id}|caz:${ID_CAZ.source.slice(1, -1)})$`);
+// Obiectul (metodologia 1.4, §3a) urcă la procesul care îl face (primul), altfel la organizație.
+const ELEMENT = new RegExp(`^(?:organizatie|(?:proces|macroproces|strategie|proiect|rol|obiect):${id}|(?:activitate|subproces|livrabil):${id}/${id}|caz:${ID_CAZ.source.slice(1, -1)})$`);
 
 const text = (v) => (v === null || v === undefined || String(v).trim() === '' ? null : String(v).trim());
 const incearca = (fn) => { try { return fn(); } catch { return null; } };
@@ -82,6 +84,11 @@ function pas(loc, el) {
       return { scris: l ? l.responsabil : null, sus: `proiect:${a}` };
     }
     case 'rol': return { scris: `rol:${rest}`, sus: 'organizatie' };
+    // sensul obiectului e al responsabilului procesului care îl face; nescris la obiect (metodologia 1.4, §3a)
+    case 'obiect': {
+      const p = incearca(() => require('./obiecte').procesulObiectului(loc, rest));
+      return { scris: null, sus: p ? `proces:${p}` : 'organizatie' };
+    }
     default: return { scris: null, sus: 'organizatie' };
   }
 }

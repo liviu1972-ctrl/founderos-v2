@@ -55,7 +55,11 @@
 // 1.18 (1 dec., numele din metodologia 1.4, hotărârea lui Liviu): două nume tehnice urmează numele canonice noi. La
 // observație, `sesiuneJurnal` (sesiunea de Jurnal în care s-a hotărât) în locul lui `sedinta`; la om, `vedereProces`
 // e `lista` sau `diagrama` (diagrama procesului) în loc de `schema`. Altceva nu se schimbă.
-const VERSIUNE = '1.18';
+// 1.19 (1 dec., obiectele organizației și promisiunea de valoare, metodologia 1.4, §3 și §3a), doar adăugiri: tipul
+// `obiect` (la organizație, cu responsabilul socotit, stările și activitățile care îl fac și îl primesc); la organizație,
+// `promisiune` și `goluri`; la activitate, `intrari`, `rezultate` (obiectele în stările lor) și `criteriuPredare`; la
+// decizie, `criteriu`; golul are și `parte: obiect`.
+const VERSIUNE = '1.19';
 // 1.16: gesturile pe lucrul pregătit; lista lor e a programului (`nucleu/pregatite.js`), aici doar valorile.
 const GESTURI = ['pastreaza', 'corecteaza', 'scoate', 'nu-acum', 'nu-e-cazul', 'facut', 'bagheta', 'in-chat', 'razgandire'];
 const APLICATII_OM = ['founderos', 'zona-de-lucru'];
@@ -66,7 +70,8 @@ function compatibil(cerut, dat = VERSIUNE) {
   const b = /^(\d+)\.(\d+)$/.exec(String(dat || ''));
   return !!(a && b && a[1] === b[1] && Number(a[2]) <= Number(b[2]));
 }
-const TIPURI = ['organizatie', 'divizie', 'macroproces', 'proces', 'subproces', 'activitate', 'caz', 'strategie', 'proiect', 'etapa', 'livrabil', 'task', 'observatie', 'rol'];
+// 1.19: `obiect`, la sfârșit (o adăugire)
+const TIPURI = ['organizatie', 'divizie', 'macroproces', 'proces', 'subproces', 'activitate', 'caz', 'strategie', 'proiect', 'etapa', 'livrabil', 'task', 'observatie', 'rol', 'obiect'];
 const CODURI = ['validare', 'conflict', 'interzis', 'inexistent', 'indisponibil'];
 // Vederile și tipurile care pot fi rădăcini în fiecare.
 // 1.4: `activitateaMea`, ce ține de conducere pentru omul de la calculator (§13): observațiile de analizat, taskurile lui
@@ -146,8 +151,10 @@ const PARTI = {
   sfarsit: { id: 's', titlu: 's', fel: ['rezultat', 'fara-rezultat'], proces: 'k?' },
   faza: { id: 's', titlu: 's', activitati: '[k]' },
   // 1.6: `nesigur`, ce a scris agentul ghicind, cu întrebarea lui (pe diagramă, tot „?”)
-  gol: { grav: ['opreste', 'lamurit', 'nesigur'], element: 'k?', parte: ['decizie', 'rol', null], intrebare: 's' },
-  decizie: { intrebare: 's?', ia: 's?', iaDinAfara: 'b', iesiri: { l: 'iesire' } },
+  // 1.19: `parte: obiect`, un gol al obiectelor (obiect nescris, stare necunoscută, dublură, obiect pe care nu-l face nimeni)
+  gol: { grav: ['opreste', 'lamurit', 'nesigur'], element: 'k?', parte: ['decizie', 'rol', 'obiect', null], intrebare: 's' },
+  // 1.19: `criteriu`, după care se alege
+  decizie: { intrebare: 's?', ia: 's?', iaDinAfara: 'b', criteriu: 's?', iesiri: { l: 'iesire' } },
   iesire: { eticheta: 's', duce: ['mai-departe', 'subproces', 'sfarsit', 'proces', null], subproces: 'k?', sfarsit: 's?', proces: 'k?' },
   pasProcedura: { numar: 'n', titlu: 's', text: 's' },
   // 1.6: un rând din conversația omului cu agentul pe o propunere; ce n-ar merge în procesul propus
@@ -287,6 +294,15 @@ const PARTI = {
     castig: { propuse: { l: 'propunereCastig' }, ales: { o: 'afirmatie', nul: true }, facut: { o: 'afirmatie', nul: true }, singur: '[s]' },
     propunereCastig: { text: 's', nota: 's?' },
   },
+  // 1.19 (metodologia 1.4, §3a): un obiect numit de o activitate, în starea lui: `obiect` e id-ul (sau numele scris, la
+  // unul nescris), `cheie` cheia obiectului scris (null la unul nescris), `stare` id-ul stării (sau cum e scrisă), `text`
+  // gata de arătat („Ofertă (ciornă)”)
+  obiectInStare: { obiect: 's', cheie: 'k?', stare: 's?', text: 's' },
+  stareObiect: { id: 's', titlu: 's', criteriu: 's?' },
+  folosireObiect: { activitate: 'k', stare: 's?' },
+  // 1.19 (metodologia 1.4, §3): promisiunea de valoare a organizației și profilurile clientului
+  promisiuneValoare: { promisiunea: 's?', responsabil: 'a?', revizuire: 's?', profiluri: { l: 'profilClient' }, text: 's', cale: 's' },
+  profilClient: { cui: 's?', nevoia: 's?', produsul: 's?', unicitatea: 's?', beneficiul: 's?' },
 };
 // 1.9: modelul panoului de onboarding, `GET /server/profil` (doar în locul personal). O zonă fără date e null.
 const PANOU = {
@@ -329,7 +345,9 @@ const PROCES_LA = { contract: 's', proces: 's', la: 's', commit: 's', din: 's?',
 
 // Câmpurile proprii fiecărui tip: exact acestea, nici mai multe, nici mai puține.
 const CAMPURI = {
-  organizatie: { fel: ['personal', 'organizatie'], limba: 's' },
+  // 1.19: promisiunea de valoare (null în locul personal și când lipsește) și golurile organizației (obiectele pe care
+  // nu le face nimeni, dublurile, promisiunea lipsă)
+  organizatie: { fel: ['personal', 'organizatie'], limba: 's', promisiune: { o: 'promisiuneValoare', nul: true }, goluri: { l: 'gol' } },
   divizie: {},
   macroproces: { cod: 's?', scop: 's' },
   // 1.4: sistemDeLucru, grup și, la baza, cazurile deschise (la alt sistem, null: numărul îl citește legătura, tranșa B)
@@ -346,6 +364,8 @@ const CAMPURI = {
   activitate: {
     rol: 's?', felDeLucru: FELURI_DE_LUCRU, intrare: 's?', rezultat: 's?', pasi: '[s]', procedura: 's', unelte: '[s]', citesteDinAfara: 'b', termenZile: 'n?',
     asteapta: 's?', decizie: { o: 'decizie', nul: true }, pasiProcedurii: { l: 'pasProcedura' },
+    // 1.19: obiectele primite și predate, în stările lor (`intrare` și `rezultat` rămân textul lor gata scris)
+    intrari: { l: 'obiectInStare' }, rezultate: { l: 'obiectInStare' }, criteriuPredare: 's?',
   },
   // 1.5: sfârșitul la care a ajuns, cazul în care a fost trimis și cel din care vine (id-uri)
   // 1.6: `continuaIn`, procesul din alt sistem de lucru în care continuă cazul închis (sau null)
@@ -384,6 +404,9 @@ const CAMPURI = {
     // 1.12: rezumatul memoriei agentului; null la un rol fără agent și într-o propunere de model
     memorie: { o: 'memorieRezumat', nul: true },
   },
+  // 1.19 (metodologia 1.4, §3a): celelalte nume, ce înseamnă, stările, unde se ține, reperele și activitățile care îl fac
+  // și îl primesc (cu starea); responsabilul, socotit, e în `responsabil`, al formei comune
+  obiect: { alteNume: '[s]', text: 's', stari: { l: 'stareObiect' }, unde: 's?', repere: '[s]', fac: { l: 'folosireObiect' }, primesc: { l: 'folosireObiect' } },
 };
 
 // 1.12: memoria întreagă a agentului unui rol, `GET /server/memorie?rol=<id>`, și istoricul caietului, cu `istoric=1`

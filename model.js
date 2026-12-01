@@ -10,16 +10,23 @@ const AJUTOR = `Modelul organizației founderOS: Sistemul Operațional și Siste
 
   harta                              harta organizației, ca text: procesele active pe macroprocese, proiectele pe strategii
   verifica                           ce ar face programul să greșească (activitate lipsă, rol fără fișă, declanșator necitit, id greșit);
-                                     câte un rând pe problemă; iese cu cod 1 dacă există vreuna
+                                     câte un rând pe problemă; iese cu cod 1 dacă există vreuna; apoi, „De lămurit”: obiectele
+                                     numite și nescrise, stările necunoscute, predările între roluri fără criteriu, dublurile,
+                                     promisiunea lipsă (nu schimbă codul de ieșire)
   verifica --propunere <folder>      la fel, pe copia procesului dintr-o propunere făcută din aplicație (doar procesele ei)
   procese                            procesele, ca JSON
+  obiecte                            obiectele organizației (operational/obiecte/), ca JSON, cu responsabilul socotit și
+                                     activitățile care le fac (fac) și le primesc (primesc)
+  obiect <id>                        un obiect, la fel
+  promisiune                         promisiunea de valoare (promisiune.md), ca JSON; null când lipsește
   proiecte                           proiectele, ca JSON (un proiect cu livrabilele lui: proiect.js arata <id>)
   responsabil [<element>]            cine răspunde de element, cu urcare (metodologia, §9), și cine vede de deasupra, ca JSON;
                                      <element>: proces:<id>, activitate:<proces>/<id>, subproces:<proces>/<id>, caz:<id>,
-                                     macroproces:<id>, strategie:<id>, proiect:<id>, livrabil:<proiect>/<id>, rol:<id>;
+                                     macroproces:<id>, strategie:<id>, proiect:<id>, livrabil:<proiect>/<id>, rol:<id>, obiect:<id>;
                                      fără el, organizația
 
-Modelul îl schimbă oamenii, în fișierele din operational/ și crestere/; proiectele și livrabilele se scriu cu proiect.js.`;
+Modelul îl schimbă oamenii, în fișierele din operational/ și crestere/ (și promisiune.md); proiectele și livrabilele se
+scriu cu proiect.js. Forma obiectelor și a promisiunii e în cunoastere/formate.md.`;
 
 // { text } se tipărește ca atare; orice altceva, ca JSON. `cod` e codul de ieșire.
 function main(argv) {
@@ -43,13 +50,29 @@ function main(argv) {
       // §7, tranșa A: ce nu rulează la un proces din alt sistem de lucru se spune, fără să fie eroare
       const avertismente = m.avertismente(loc);
       const av = avertismente.length ? `${avertismente.map((x) => `Avertisment: ${x}`).join('\n')}\n` : '';
-      return { text: `${probleme.length ? `${probleme.join('\n')}\n` : 'Nicio problemă.\n'}${av}`, cod: probleme.length ? 1 : 0, probleme, avertismente };
+      // metodologia 1.4: golurile din obiecte, predări și promisiune, „de lămurit”: se spun, nu schimbă codul de ieșire
+      const deLamurit = require('./nucleu/obiecte').deLamurit(loc);
+      const dl = deLamurit.map((g) => `De lămurit (${g.element}): ${g.intrebare}\n`).join('');
+      return { text: `${probleme.length ? `${probleme.join('\n')}\n` : 'Nicio problemă.\n'}${av}${dl}`, cod: probleme.length ? 1 : 0, probleme, avertismente, deLamurit };
     }
     case 'procese': return { json: m.procese(loc), cod: 0 };
+    // metodologia 1.4, §3a: obiectele, cu responsabilul socotit și activitățile care le fac și le primesc
+    case 'obiecte': {
+      const o = require('./nucleu/obiecte');
+      const F = o.folosiri(loc);
+      return { json: o.obiecte(loc).map((x) => ({ ...x, responsabil: o.responsabil(loc, x.id).om, ...F.get(x.id) })), cod: 0 };
+    }
+    case 'obiect': {
+      const o = require('./nucleu/obiecte');
+      const x = o.obiect(loc, argv[1]);
+      return { json: { ...x, responsabil: o.responsabil(loc, x.id).om, ...o.folosiri(loc).get(x.id) }, cod: 0 };
+    }
+    // metodologia 1.4, §3: promisiunea de valoare a organizației, sau null
+    case 'promisiune': return { json: require('./nucleu/obiecte').promisiune(loc), cod: 0 };
     case 'proiecte': return { json: m.proiecte(loc), cod: 0 };
     case 'responsabil': {
       const r = require('./nucleu/responsabil');
-      if (argv[1] && !r.element(argv[1])) throw Object.assign(new Error(`„${argv[1]}” nu e un element: proces:<id>, activitate:<proces>/<id>, subproces:<proces>/<id>, caz:<id>, macroproces:<id>, strategie:<id>, proiect:<id>, livrabil:<proiect>/<id>, rol:<id> sau organizatie.`), { cod: 'validare' });
+      if (argv[1] && !r.element(argv[1])) throw Object.assign(new Error(`„${argv[1]}” nu e un element: proces:<id>, activitate:<proces>/<id>, subproces:<proces>/<id>, caz:<id>, macroproces:<id>, strategie:<id>, proiect:<id>, livrabil:<proiect>/<id>, rol:<id>, obiect:<id> sau organizatie.`), { cod: 'validare' });
       return { json: r.cine(loc, argv[1]), cod: 0 };
     }
     default: return null;
@@ -60,7 +83,8 @@ if (require.main === module) {
   try {
     const r = main(process.argv.slice(2));
     if (r === null) { console.log(AJUTOR); process.exit(process.argv[2] && process.argv[2] !== 'ajutor' ? 1 : 0); }
-    process.stdout.write(r.json ? `${JSON.stringify(r.json, null, 2)}\n` : r.text);
+    // `json: null` (promisiunea lipsă) se scrie ca JSON
+    process.stdout.write(r.json !== undefined ? `${JSON.stringify(r.json, null, 2)}\n` : r.text);
     process.exitCode = r.cod;
   } catch (e) {
     console.log(JSON.stringify({ eroare: e.cod || 'eroare', mesaj: e.message }, null, 2));

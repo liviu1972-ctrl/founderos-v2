@@ -36,6 +36,8 @@ const BAZA = 'baza';
 const GRUPURI = ['founderos'];
 
 const eroare = (cod, mesaj) => Object.assign(new Error(mesaj), { cod });
+// Obiectele organizației și promisiunea (metodologia 1.4), cerute la folosire: `obiecte.js` cere și el modelul.
+const obiecte = () => require('./obiecte');
 const eHarta = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const text = (v) => (v === null || v === undefined || eHarta(v) || Array.isArray(v) || String(v).trim() === '' ? null : String(v).trim());
 const lista = (v) => (Array.isArray(v) ? v : v == null ? [] : [v]).map(text).filter(Boolean);
@@ -266,7 +268,8 @@ function duce(v) {
 
 function decizie(v) {
   if (!eHarta(v)) return null;
-  return { intrebare: text(v.intrebare), ia: text(v.ia), iesiri: harti(v.iesiri).map((e) => ({ eticheta: text(e.eticheta), duce: duce(e.duce) })) };
+  // `criteriu` (metodologia 1.4, §3): după ce se alege, ca decizia să se ia acolo unde e informația; opțional
+  return { intrebare: text(v.intrebare), ia: text(v.ia), criteriu: text(v.criteriu), iesiri: harti(v.iesiri).map((e) => ({ eticheta: text(e.eticheta), duce: duce(e.duce) })) };
 }
 
 // Procedura împărțită pe pași (raportul 31a): sub „## Procedura”, câte un „### 1. Titlu” pe pas, cu același număr ca
@@ -356,7 +359,9 @@ function ordinea(p) {
 function formaActivitate(procesId, id, subproces, d, corp) {
   return {
     id, proces: procesId, subproces, titlu: text(d.titlu) || id, rol: text(d.rol),
-    felDeLucru: text(d.fel_de_lucru) || 'asistat', intrare: text(d.intrare), rezultat: text(d.rezultat),
+    // metodologia 1.4, §3a: `intrare` și `rezultat` pot numi obiecte (`intrari`, `rezultate`: [{ obiect, stare }]), iar
+    // rezultatul predat altui rol are `criteriuPredare`; textul liber rămâne (nucleu/obiecte.js)
+    felDeLucru: text(d.fel_de_lucru) || 'asistat', ...obiecte().campuriActivitate(d),
     // `unelte_daca_exista` (26 nov.): unelte permise ca celelalte, dar a căror lipsă pe calculatorul gazdei nu e o
     // problemă (dimineața citește WhatsApp doar dacă e legat); intră în `unelte`, iar `unelteOptionale` le numește
     unelte: [...new Set([...lista(d.unelte_permise), ...lista(d.unelte_daca_exista)])], unelteOptionale: lista(d.unelte_daca_exista),
@@ -438,10 +443,13 @@ function goluri(loc, p, activ = activitatileProcesului(loc, p)) {
     const m = /^(subproces|activitate):([a-z0-9][a-z0-9-]*)$/.exec(n.la || '');
     pune('nesigur', m ? `${m[1]}:${p.id}/${m[2]}` : `proces:${p.id}`, parte(n.parte), n.intrebare);
   }
+  // metodologia 1.4, §3a: obiectele activităților și predările dintre roluri (nucleu/obiecte.js), tot „de lămurit”
+  G.push(...obiecte().goluriProces(loc, p, activ));
   return G;
 }
 
-const citesteActivitate = (loc, procesId, id, subproces, erori) => unul(loc, cale.activitate(procesId, id), (d, corp) => formaActivitate(procesId, id, subproces, d, corp), erori);
+// Când activitatea numește obiecte, `intrare` și `rezultat` sunt textul lor gata de arătat („Ofertă (ciornă)”).
+const citesteActivitate = (loc, procesId, id, subproces, erori) => obiecte().cuTexte(loc, unul(loc, cale.activitate(procesId, id), (d, corp) => formaActivitate(procesId, id, subproces, d, corp), erori));
 
 // Activitățile unui proces, în ordinea din `proces.md`. Una numită acolo, dar fără fișier, lipsește din listă (și
 // apare la `verifica`).
@@ -720,6 +728,8 @@ function verifica(loc) {
     const cu = ['personaj', 'voce'].filter((k) => text(f[k]));
     if (cu.length) probleme.push(`${cale.fisa(r)}: rolul e fără agent (agent: false), deci n-are ${cu.join(' și ')}; scoate ${cu.length > 1 ? 'rândurile' : 'rândul'} ${cu.map((k) => `„${k}:”`).join(' și ')} și lasă „functie:”`);
   }
+  // obiectele organizației, formele lor din activități și promisiunea de valoare (metodologia 1.4)
+  probleme.push(...obiecte().verifica(loc));
   probleme.push(...randuriNecitite(loc));
   return probleme;
 }
@@ -935,7 +945,7 @@ function hartaOrganizatiei(loc) {
   if (!operational.length && !crestere.length && !mp.length) return '';
   // O organizație de probă (`proba: true` în loc.yaml, pachetul 17) se spune sus, ca agenții să nu mai întrebe dacă e reală.
   const proba = dateLoc(loc).proba === true ? '\n\n**Organizație de probă**: inventată, nu reală (`proba: true` în loc.yaml). Instalările și probele se fac aici fără să mai întrebi dacă e o organizație reală.' : '';
-  const antet = `# ${felulLocului(loc) === 'personal' ? 'Harta spațiului personal' : 'Harta organizației'}\n\nFăcută din procese și proiecte la pornirea fiecărei sesiuni; nu se editează aici.${proba}${mp.length ? `\n\nMacroprocesele organizației (${mp.length}): ${mp.map((m) => peRand(m.titlu)).join(', ')}. Când omul întreabă ce e locul, le spui și pe ele.` : ''}`;
+  const antet = `# ${felulLocului(loc) === 'personal' ? 'Harta spațiului personal' : 'Harta organizației'}\n\nFăcută din procese și proiecte la pornirea fiecărei sesiuni; nu se editează aici.${proba}${mp.length ? `\n\nMacroprocesele organizației (${mp.length}): ${mp.map((m) => peRand(m.titlu)).join(', ')}. Când omul întreabă ce e locul, le spui și pe ele.` : ''}${(() => { const o = obiecte().randHarta(loc); return o ? `\n\n${o}` : ''; })()}`;
   if (!operational.length && !crestere.length) return `${antet}\n\nNu are încă procese sau proiecte active.\n`;
   // Sistemul de Creștere își păstrează o parte din loc, oricât de multe ar fi procesele.
   const lungime = (grupuri) => grupuri.reduce((n, g) => n + g.titlu.length + 7 + g.randuri.reduce((m, r) => m + r.length + 1, 0), 30);

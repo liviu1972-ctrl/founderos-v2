@@ -20,6 +20,7 @@ const setari = require('./setari');
 const { citesteRoluri } = require('./harta');
 const agentul = require('./agentul');
 const memoriaAgentului = require('./memoria-agentului');
+const obiecte = require('./obiecte');
 const { nivelul } = require('./nivel');
 const { omulDeAici } = require('./om');
 const { ID, cale, dateLoc, citesteYaml, felulLocului, locPersonal } = require('./structura');
@@ -146,7 +147,8 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
 
   const dl = dateLoc(loc);
   const idLoc = sir(dl.id) || path.basename(path.resolve(loc));
-  const org = pune('organizatie', idLoc, sir(dl.nume) || idLoc, null, { campuri: { fel: felulLocului(loc), limba: sir(dl.limba) || 'ro' } });
+  // 1.19: promisiunea de valoare și golurile organizației se pun după obiecte, mai jos
+  const org = pune('organizatie', idLoc, sir(dl.nume) || idLoc, null, { campuri: { fel: felulLocului(loc), limba: sir(dl.limba) || 'ro', promisiune: null, goluri: [] } });
 
   for (const d of model.divizii(loc)) {
     pune('divizie', d.id, d.titlu, org, { responsabil: actorSau(d.responsabil) || (ID.test(String(d.responsabil)) ? `om:${d.responsabil}` : null), cale: d.cale });
@@ -179,6 +181,9 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
       },
     });
   }
+  // 1.19: obiectele organizației, citite o dată; o trimitere a unei activități se arată cu numele lor
+  const L = obiecte.obiecte(loc);
+  const inStare = (r) => { const x = obiecte.rezolva(L, r); return { obiect: x.obiect || x.scris, cheie: x.obiect ? k('obiect', x.obiect) : null, stare: x.stare || x.stareScrisa, text: x.text }; };
   // Activitățile principale, în ordinea procesului; un subproces vine după activitatea lui `dupa`, cu activitățile lui.
   for (const p of procese) {
     const pk = k('proces', p.id);
@@ -187,7 +192,8 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
     const afara = new Set(p.dinAfara.map((x) => x.id));
     // 1.5: decizia, cu fiecare ieșire spunând unde duce (cheia subprocesului sau a procesului, id-ul sfârșitului)
     const decizia = (d) => (!d ? null : {
-      intrebare: d.intrebare, ia: d.ia, iaDinAfara: !!d.ia && afara.has(d.ia),
+      // 1.19: criteriul după care se alege (metodologia 1.4, §3), sau null
+      intrebare: d.intrebare, ia: d.ia, iaDinAfara: !!d.ia && afara.has(d.ia), criteriu: d.criteriu,
       iesiri: d.iesiri.map((e) => ({
         eticheta: e.eticheta || '', duce: e.duce.fel,
         subproces: e.duce.fel === 'subproces' ? daca('subproces', `${p.id}/${e.duce.id}`) || (p.subprocese.some((s) => s.id === e.duce.id) ? k('subproces', `${p.id}/${e.duce.id}`) : null) : null,
@@ -202,6 +208,8 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
       campuri: {
         rol: alSomnului ? null : a.rol, felDeLucru: a.felDeLucru, intrare: a.intrare, rezultat: a.rezultat, pasi: a.pasi, procedura: a.procedura, unelte: a.unelte, citesteDinAfara: a.citesteDinAfara, termenZile: a.termenZile,
         asteapta: a.asteapta, decizie: decizia(a.decizie), pasiProcedurii: a.pasiProcedurii,
+        // 1.19 (metodologia 1.4, §3a): obiectele pe care le primește și le predă, în stările lor, și criteriul de predare
+        intrari: a.intrari.map(inStare), rezultate: a.rezultate.map(inStare), criteriuPredare: a.criteriuPredare,
       },
     });
     const subprocesul = (s) => {
@@ -225,6 +233,28 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
     c.sfarsituri = p.sfarsituri.filter((s) => s.id).map((s) => ({ id: s.id, titlu: s.titlu, fel: model.FELURI_SFARSIT.includes(s.fel) ? s.fel : 'fara-rezultat', proces: s.proces ? daca('proces', s.proces) : null }));
     c.faze = p.faze.filter((f) => f.id).map((f) => ({ id: f.id, titlu: f.titlu, activitati: f.activitati.map((a) => daca('activitate', `${p.id}/${a}`)).filter(Boolean) }));
     c.goluri = model.goluri(loc, p, act).map((g) => ({ grav: g.grav, element: g.element, parte: g.parte, intrebare: g.intrebare }));
+  }
+  // 1.19 (metodologia 1.4, §3a): obiectele, la organizație, cu responsabilul socotit (al procesului care îl face, altfel
+  // al organizației) și activitățile care le fac și le primesc; apoi promisiunea de valoare și golurile organizației
+  const F = obiecte.folosiri(loc, L);
+  const laActivitate = (x) => ({ activitate: k('activitate', `${x.proces}/${x.activitate}`), stare: x.stare });
+  for (const o of L) {
+    const f = F.get(o.id);
+    let r = null;
+    try { r = obiecte.responsabil(loc, o.id).om; } catch { r = null; }
+    pune('obiect', o.id, o.titlu, org, {
+      responsabil: r ? `om:${r}` : null, cale: o.cale,
+      campuri: { alteNume: o.alteNume, text: o.text, stari: o.stari.filter((s) => s.id).map((s) => ({ id: s.id, titlu: s.titlu || s.id, criteriu: s.criteriu })), unde: o.unde, repere: o.repere, fac: f.fac.map(laActivitate), primesc: f.primesc.map(laActivitate) },
+    });
+  }
+  {
+    const c = pe.get(org).campuri;
+    // un fișier care nu se poate citi îl spune verificarea modelului, la `erori`
+    const p = obiecte.promisiune(loc);
+    // de promisiune răspunde responsabilul organizației (metodologia 1.4, §3): cel scris în ea, altfel cel socotit
+    const rOrg = () => { try { const om = require('./responsabil').cine(loc, 'organizatie').seOcupa.om; return om ? `om:${om}` : null; } catch { return null; } };
+    c.promisiune = p ? { promisiunea: p.promisiunea, responsabil: actorSau(p.responsabil) || rOrg(), revizuire: p.revizuire, profiluri: p.profiluri, text: p.text, cale: p.cale } : null;
+    c.goluri = obiecte.goluriOrganizatie(loc, { L, fol: F }).map((g) => ({ grav: g.grav, element: g.element, parte: g.parte, intrebare: g.intrebare }));
   }
   const continuare = (id) => {
     const p = sir(id) ? procese.find((x) => x.id === String(id)) : null;

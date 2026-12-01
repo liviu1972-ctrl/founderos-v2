@@ -1,4 +1,4 @@
-# Contractul founderOS pentru interfețe (versiunea 1.18)
+# Contractul founderOS pentru interfețe (versiunea 1.19)
 
 Forma datelor dintre program și orice interfață, vizuală sau nu (specificația, §13). O interfață e o variantă de afișare și de interacțiune peste acest contract: citește un instantaneu al locului și scrie doar prin lista de operații. Datele stau în fișierele locului, nu în interfață.
 
@@ -51,12 +51,12 @@ Element { tip, cheie, id, titlu, parinte, stare, responsabil, divizie, versiune,
 
 | `tip` | Părintele | `stare` | `responsabil` | Ce are în `campuri` |
 |---|---|---|---|---|
-| `organizatie` | nimic | | | felul locului (`personal` sau `organizatie`), limba |
+| `organizatie` | nimic | | | felul locului (`personal` sau `organizatie`), limba; din 1.19, `promisiune` și `goluri` |
 | `divizie` | organizația | | responsabilul diviziei | |
 | `macroproces` | organizația | | | codul (`MP01`), scopul |
 | `proces` | macroprocesul, altfel organizația (un proces despre founderOS, mereu organizația) | `activ`, `pauza`, `proba` | | rezultatul, declanșatorul (cu textul lui gata scris), gazda; din 1.4, `sistemDeLucru` (`{ id, nume, adresa }`: unde se lucrează cazurile; la baza, „Zona de lucru”, fără adresă), `grup` (`founderos` sau null) și `cazuriDeschise` (în baza, numărul lor; la alt sistem, null); din 1.8, `declansator.cand`, `ultimulRezultat` și `urmatoareaRulare` (ce face singur un agent) |
 | `subproces` | procesul | | | condiția, în cuvinte, și activitatea după care poate urma; din 1.3, `apoi`, activitatea de la care continuă ștafeta după el (o întoarcere) |
-| `activitate` | subprocesul ei, altfel procesul | | rolul | rolul, felul de lucru (`manual`, `asistat`, `autonom`), intrarea, rezultatul, pașii, procedura |
+| `activitate` | subprocesul ei, altfel procesul | | rolul | rolul, felul de lucru (`manual`, `asistat`, `autonom`), intrarea, rezultatul, pașii, procedura; din 1.19, `intrari`, `rezultate` (obiectele în stările lor) și `criteriuPredare` |
 | `caz` | procesul | `deschis`, `inchis`, `anulat` | | declanșatorul, cine și când l-a deschis, când s-a închis, rezultatul, subprocesele aplicate, taskurile, contextul; din 1.2, fișierele din folderul cazului (`cale`, `nume`, `marime`, și `text` la cele text de cel mult 64 KB) |
 | `strategie` | organizația | din 1.15: `activa`, `pauza`, `incheiata` | din 1.15, responsabilul | descrierea; din 1.4 are versiune, fiindcă se scrie prin contract; din 1.15, direcția, „De ce”, obiectivul, măsura, ținta, orizontul și revizuirea |
 | `proiect` | strategia, altfel organizația | `propus`, `activ`, `incheiat`, `oprit` | responsabilul | obiectivul, începutul, condițiile de finalizare, când s-a închis, decizia; din 1.17, termenul promis și, la unul pregătit de un agent, `pregatit`, `din`, `revine`, `lasat`, `razgandire`, `alegeri` |
@@ -65,6 +65,7 @@ Element { tip, cheie, id, titlu, parinte, stare, responsabil, divizie, versiune,
 | `task` | cazul, sau livrabilul, sau proiectul, sau nimic | `de_facut`, `in_lucru`, `asteapta`, `de_verificat`, `incheiata`, `anulata`; din 1.17, `propus` | responsabilul | contractul taskului, întreg: legăturile (`caz`, `activitate`, `proiect`, `livrabil`), checklistul, comentariile, contribuțiile, istoricul; felul de lucru dedus |
 | `observatie` | nimic | `noua`, `analizata`, `de_discutat` (24 nov., fără versiune nouă: pusă pentru sesiunea de Jurnal), `inchisa` | | cine a scris-o, felul, despre ce (cheia elementului), urmarea, textul; din 1.4 (17 nov.), `subiect` (dat la scriere; titlul elementului e subiectul, altfel începutul textului) |
 | `rol` | organizația | `pornit`, `pregatit` | titularul (primul) | personajul, funcția, de ce se ocupă, titularul, dacă are agent, mandatul (face singur, întreabă omul, nu face); din 1.2, `text`, fișa întreagă fără antet; din 1.4 (17 nov.), `titulari` (toți, în ordinea din fișă; `titular` e primul) și `pachet` (`<id>@<versiune>`, sau null la un rol scris în organizație); din 1.8, `unelte`, `onboarding`, `onboardingPasi`, `caiet` și `cost` (pagina agentului); în 1.11 (22 nov., fără versiune nouă), `gen`: `feminin`, `masculin` sau null, din `gen:` al fișei (null: interfața îl ghicește din prenume); tot în 1.11 (22 nov., fără versiune nouă), `imagine`: fața agentului, adresa relativă de la care pagina ia poza pusă lângă fișă (`roluri/<rol>/poza.png`, sau `.jpg`, `.jpeg`, `.webp`), `/server/poza/<rol>?v=<ștampila fișierului>`, sau null fără poză, peste 2 MB sau când nu e fișier obișnuit (interfața arată litera; `poza:` din fișă e adresa pentru Slack, alt lucru) |
+| `obiect` (1.19) | organizația | | socotit: al procesului care îl face (primul), altfel al organizației | celelalte nume, ce înseamnă, stările (cu criteriul), unde se ține, reperele, activitățile care îl fac și îl primesc |
 
 Câteva lămuriri:
 
@@ -149,7 +150,7 @@ Lista e fixă. Intrarea e un obiect JSON; `null` la un câmp opțional înseamn�
 - `creare` e cheia unei creări: aceeași cheie, reluată, întoarce același task, nu unul nou.
 - La `task.incheie`, `subprocese` spune ce subprocese ale procesului se aplică de aici înainte în cazul taskului. Programul nu evaluează condiții: o spune cine închide taskul dinaintea subprocesului.
 
-**Modelul organizației nu are operații de scriere.** Macroprocesele, procesele, subprocesele, activitățile, diviziile și rolurile le schimbă oamenii, cu agentul, ca fișiere: din chat sau dintr-o sesiune a rolului pornită din aplicație, de pe proces sau activitate (§13). O interfață le arată; cine vede ceva de schimbat scrie o observație. O operație pe un asemenea tip (`proces.modifica`) primește `interzis`. Strategia și etapa au operații din 1.4. `task.trimite` (taskul trimis unui om care nu e membru) e în specificație, dar e tranșa B: nu e în 1.4.
+**Modelul organizației nu are operații de scriere.** Macroprocesele, procesele, subprocesele, activitățile, diviziile, rolurile și (din 1.19) obiectele și promisiunea de valoare le schimbă oamenii, cu agentul, ca fișiere: din chat sau dintr-o sesiune a rolului pornită din aplicație, de pe proces sau activitate (§13). O interfață le arată; cine vede ceva de schimbat scrie o observație. O operație pe un asemenea tip (`proces.modifica`) primește `interzis`. Strategia și etapa au operații din 1.4. `task.trimite` (taskul trimis unui om care nu e membru) e în specificație, dar e tranșa B: nu e în 1.4.
 - O deschidere de caz la un proces din alt sistem de lucru (`sistemDeLucru.id` nu e `baza`) dă `validare`, cu sistemul și adresa în mesaj: cazurile se deschid acolo.
 
 ### Răspunsul
@@ -309,6 +310,16 @@ Trei alegeri ale omului, aceleași în toate interfețele de pe calculator (inte
 - **La observație,** `sesiuneJurnal` (sesiunea de Jurnal Operațional în care s-a hotărât, id-ul urmei ei) ia locul lui `sedinta`, cu aceeași valoare. Programul citește mai departe urmele și observațiile scrise cu numele vechi.
 - **La om,** `vedereProces` e `lista` sau `diagrama` (diagrama procesului), în locul lui `schema`. Alegerea scrisă de om înainte (`vedere_proces: schema` în `personal\setari.yaml`) se citește ca `diagrama`.
 - E o redenumire, nu o adăugire: o interfață făcută pentru 1.17 care citește `sedinta` sau `schema` nu le mai găsește (arată lista în loc de diagramă). Cele două interfețe ale programului cer 1.18.
+
+## Obiectele organizației și promisiunea de valoare (1.19)
+
+**1.19 (1 dec., metodologia 1.4, §3 și §3a), doar adăugiri.** Ontologia organizației în instantaneu: procesele (ce se face), rolurile (cine) și acum obiectele (asupra a ce se lucrează). Nu are operații de scriere: obiectele și promisiunea sunt model, deci le scriu oamenii, cu agentul, ca fișiere (`operational/obiecte/<id>.md`, `promisiune.md`); o interfață le arată.
+
+- **Tipul `obiect`**, la organizație, fără stare și fără versiune: `alteNume`, `text` (ce înseamnă), `stari` (`[{ id, titlu, criteriu }]`), `unde`, `repere` (căi din loc), `fac` și `primesc` (`[{ activitate, stare }]`: cheia activității și starea cu care iese sau intră). `responsabil` e socotit, nescris: al procesului care îl face (primul, în ordinea proceselor), cu urcarea obișnuită, altfel al organizației.
+- **La activitate,** `intrari` și `rezultate` (`[{ obiect, cheie, stare, text }]`: id-ul obiectului, cheia lui când e scris, altfel null, starea și textul gata scris, „Ofertă (ciornă)”) și `criteriuPredare` (text sau null). `intrare` și `rezultat` rămân text: la o activitate care numește obiecte, textul lor e întâi, apoi textul liber. **La decizie,** `criteriu`.
+- **La organizație,** `promisiune` (`{ promisiunea, responsabil, revizuire, profiluri: [{ cui, nevoia, produsul, unicitatea, beneficiul }], text, cale }`, sau null în locul personal și când lipsește; `responsabil` e cel scris, altfel responsabilul organizației) și `goluri`, ca la proces: un obiect pe care nu-l face nicio activitate, două obiecte cu un nume comun, organizația fără promisiune (un singur rând).
+- **Golurile procesului** au în plus, tot „de lămurit”: un obiect numit și nescris, o stare pe care obiectul n-o are (amândouă cu `parte: obiect`) și un rezultat predat altui rol (activitatea următoare e a altui rol) fără criteriu de predare. Nimic din ele nu oprește lucrul.
+- Interfețele de azi cer 1.18 și merg pe 1.19 fără schimbare; paginile obiectelor și ale promisiunii vin după machete.
 
 ## Ce nu fixează contractul
 

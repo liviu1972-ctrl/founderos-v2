@@ -68,8 +68,13 @@ function yobi() {
     'operational/macroprocese/financiar.md': '---\nid: financiar\ntitlu: "Financiar"\ncod: MP03\n---\n',
     'operational/procese/ofertare/proces.md': '---\nid: ofertare\ntitlu: "Ofertare"\nmacroproces: flux-de-valoare\ndivizie: retail\nstare: activ\nrezultat: "oferta trimisă clientului"\ndeclansator:\n  fel: om\nactivitati: [calcul-pret, redactare, trimitere]\nsubprocese:\n  - { id: negociere, dupa: trimitere, cand: "clientul cere alt preț", activitati: [recalculare] }\n---\n\nDe la cererea clientului la oferta trimisă.\n',
     'operational/procese/ofertare/activitati/calcul-pret.md': '---\nid: calcul-pret\ntitlu: "Calculul prețului"\nrol: vanzari\nintrare: "cererea clientului"\nrezultat: "prețul calculat"\ntermen_zile: 2\n---\n\n## Pași\n\n- Ia cererea clientului\n- Caută în lista de prețuri\n- Scrie prețul în task\n\n## Procedura\n\nPrețul se calculează „la cheie”, cu transport.\n',
-    'operational/procese/ofertare/activitati/redactare.md': '---\nid: redactare\ntitlu: "Redactarea ofertei"\nrol: vanzari\nfel_de_lucru: autonom\nintrare: "prețul calculat"\nrezultat: "ciorna ofertei, în Drive"\nunelte_permise: [citeste-drive, scrie-drive]\nciteste_din_afara: false\n---\n\n## Pași\n\n- Ia prețul din taskul precedent\n- Completează șablonul de ofertă\n',
-    'operational/procese/ofertare/activitati/trimitere.md': '---\nid: trimitere\ntitlu: "Trimiterea ofertei"\nrol: vanzari\nfel_de_lucru: manual\nrezultat: "oferta trimisă"\n---\n',
+    'operational/procese/ofertare/activitati/redactare.md': '---\nid: redactare\ntitlu: "Redactarea ofertei"\nrol: vanzari\nfel_de_lucru: autonom\nintrare: "prețul calculat"\nrezultat:\n  - { obiect: oferta, stare: ciorna }\n  - "în Drive"\ncriteriu_predare: "prețul verificat, PDF-ul în Drive"\nunelte_permise: [citeste-drive, scrie-drive]\nciteste_din_afara: false\n---\n\n## Pași\n\n- Ia prețul din taskul precedent\n- Completează șablonul de ofertă\n',
+    'operational/procese/ofertare/activitati/trimitere.md': '---\nid: trimitere\ntitlu: "Trimiterea ofertei"\nrol: vanzari\nfel_de_lucru: manual\nintrare: { obiect: oferta, stare: ciorna }\nrezultat: { obiect: oferta, stare: trimisa }\n---\n',
+    // 1.19 (metodologia 1.4, §3a): obiectele organizației; „lead” nu-l face încă nicio activitate (un gol „de lămurit”)
+    'operational/obiecte/oferta.md': '---\nid: oferta\ntitlu: "Ofertă"\nalte_nume: [propunere, quote]\nstari:\n  - { id: ciorna, titlu: "ciornă", criteriu: "prețul e calculat, documentul nu e trimis" }\n  - { id: trimisa, titlu: "trimisă", criteriu: "a plecat la client, pe email" }\nunde: "Drive, dosarul Oferte"\nrepere: [cunoastere/politica-comerciala.md]\n---\n\nPrețul și condițiile propuse unui client pentru o cerere a lui.\n',
+    'operational/obiecte/lead.md': '---\nid: lead\ntitlu: "Lead"\nalte_nume: [client potențial]\nstari:\n  - { id: necalificat, titlu: "necalificat" }\n  - { id: calificat, titlu: "calificat", criteriu: "are buget și termen" }\n---\n\nUn om sau o firmă care ar putea cumpăra.\n',
+    // 1.19 (metodologia 1.4, §3): promisiunea de valoare
+    'promisiune.md': '---\npromisiunea: "Hotelurile primesc lenjeria potrivită la timp, fără să se mai gândească la ea."\nresponsabil: om:liviu\nrevizuire: anual\nprofiluri:\n  - { cui: "hoteluri de 3–4 stele", nevoia: "lenjerie curată la fiecare schimb", produsul: "lenjerie la comandă", unicitatea: "livrare în 48 de ore", beneficiul: "nicio cameră neocupată din lipsă de lenjerie" }\n---\n\nScrisă la onboarding, cu agentul Yobi.\n',
     'operational/procese/ofertare/activitati/recalculare.md': '---\nid: recalculare\ntitlu: "Recalcularea prețului"\nrol: vanzari\n---\n',
     'operational/procese/facturare/proces.md': '---\nid: facturare\ntitlu: "Facturare"\nrezultat: "factura emisă"\nactivitati: [emitere]\n---\n',
     // 1.4: încasările se lucrează în alt sistem de lucru, declarat în loc.yaml (treapta „știe unde”)
@@ -280,7 +285,7 @@ const Mare = (s) => s[0].toUpperCase() + s.slice(1);
 
 test('tipurile din founderos.d.ts și forma din verifica.js numesc aceleași tipuri, chei și valori', () => {
   assert.deepStrictEqual(uniune('VersiuneContract'), [forma.VERSIUNE]);
-  assert.strictEqual(c.VERSIUNE, '1.18');
+  assert.strictEqual(c.VERSIUNE, '1.19');
   // 1.16: gesturile pe lucrul pregătit, aceleași în tipuri, în verificare și în lista programului
   assert.deepStrictEqual(uniune('Gest'), forma.GESTURI);
   assert.deepStrictEqual(forma.GESTURI, require('../nucleu/pregatite').GESTURI);
@@ -348,6 +353,8 @@ test('tipurile din founderos.d.ts și forma din verifica.js numesc aceleași tip
     voce: 'VoceProfil', masurat: 'Masurat', formaScrisa: 'FormaScrisa', expresie: 'Expresie', masuratCategorie: 'MasuratCategorie', voceCategorie: 'VoceCategorie', mostra: 'Mostra',
     whatsapp: 'WhatsappProfil', grupWhatsapp: 'GrupWhatsapp', conversatieWhatsapp: 'ConversatieWhatsapp', scoasaWhatsapp: 'ScoasaWhatsapp', prioritati: 'Prioritati', prioritateProfil: 'PrioritateProfil',
     test: 'TestVocii', textTest: 'TextTest', fundatie: 'Fundatie', castig: 'Castig', propunereCastig: 'PropunereCastig',
+    // 1.19: obiectele organizației și promisiunea de valoare (metodologia 1.4)
+    obiectInStare: 'ObiectInStare', stareObiect: 'StareObiect', folosireObiect: 'FolosireObiect', promisiuneValoare: 'PromisiuneDeValoare', profilClient: 'ProfilClient',
   };
   assert.deepStrictEqual(Object.keys(PARTI), Object.keys(forma.PARTI));
   for (const [parte, nume] of Object.entries(PARTI)) {
@@ -440,7 +447,11 @@ test('un loc gol dă un instantaneu valid, cu vederi goale', () => {
   assert.deepStrictEqual(s.loc, { id: 'yobi', nume: 'Yobi', fel: 'organizatie', limba: 'ro', repetitie: false, proba: false, nivel: { numar: 2, nume: 'Organizația' } });
   assert.strictEqual(s.instalare, null);
   assert.deepStrictEqual(s.om, { id: 'liviu', nume: 'Liviu', primaPagina: 'cerere', vedereProces: 'lista', agentPersonal: null, aplicatie: 'founderos' });
-  assert.deepStrictEqual(s.elemente, [{ tip: 'organizatie', cheie: 'organizatie:yobi', id: 'yobi', titlu: 'Yobi', parinte: null, stare: null, responsabil: null, divizie: null, versiune: null, cale: null, campuri: { fel: 'organizatie', limba: 'ro' } }]);
+  assert.deepStrictEqual(s.elemente, [{ tip: 'organizatie', cheie: 'organizatie:yobi', id: 'yobi', titlu: 'Yobi', parinte: null, stare: null, responsabil: null, divizie: null, versiune: null, cale: null, campuri: {
+    fel: 'organizatie', limba: 'ro',
+    // 1.19: fără promisiune de valoare: un singur rând „de lămurit”, la organizație
+    promisiune: null, goluri: [{ grav: 'lamurit', element: 'organizatie:yobi', parte: null, intrebare: 'Ce rezultat obține clientul de la „Yobi”? Organizația nu are încă promisiunea de valoare.' }],
+  } }]);
   assert.deepStrictEqual(s.vederi, { operational: [], crestere: [], jurnal: [], roluri: [], taskurileMele: [], activitateaMea: [] });
   assert.deepStrictEqual(s.erori, []);
   assert.deepStrictEqual(s.actori.map((a) => a.ref), ['om:liviu', 'om:madalina', 'om:luciana', 'asistent:liviu', 'asistent:madalina', 'asistent:luciana']);
@@ -537,7 +548,7 @@ test('un loc cu de toate: fiecare element are forma comună, părinții există 
   // subprocesul la care duce decizia stă după activitatea ei
   assert.deepStrictEqual(s.elemente.filter((e) => e.parinte === 'proces:livrare').map((e) => e.cheie), ['activitate:livrare/pregatire', 'activitate:livrare/predare', 'subproces:livrare/retur']);
   const predare = E.get('activitate:livrare/predare').campuri;
-  assert.deepStrictEqual([predare.asteapta, predare.decizie], ['client', { intrebare: 'Clientul primește marfa?', ia: 'client', iaDinAfara: true, iesiri: [
+  assert.deepStrictEqual([predare.asteapta, predare.decizie], ['client', { intrebare: 'Clientul primește marfa?', ia: 'client', iaDinAfara: true, criteriu: null, iesiri: [
     { eticheta: 'primește', duce: 'mai-departe', subproces: null, sfarsit: null, proces: null },
     { eticheta: 'returnează', duce: 'subproces', subproces: 'subproces:livrare/retur', sfarsit: null, proces: null },
     { eticheta: 'refuză', duce: 'sfarsit', subproces: null, sfarsit: 'refuzat', proces: null },
@@ -546,7 +557,31 @@ test('un loc cu de toate: fiecare element are forma comună, părinții există 
   assert.strictEqual(E.get('activitate:ofertare/redactare').campuri.decizie, null);
   const redactare = E.get('activitate:ofertare/redactare');
   assert.deepStrictEqual([redactare.titlu, redactare.responsabil, redactare.stare, redactare.cale], ['Redactarea ofertei', 'rol:vanzari', null, 'operational/procese/ofertare/activitati/redactare.md']);
-  assert.deepStrictEqual(redactare.campuri, { rol: 'vanzari', felDeLucru: 'autonom', intrare: 'prețul calculat', rezultat: 'ciorna ofertei, în Drive', pasi: ['Ia prețul din taskul precedent', 'Completează șablonul de ofertă'], procedura: '', unelte: ['citeste-drive', 'scrie-drive'], citesteDinAfara: false, termenZile: null, asteapta: null, decizie: null, pasiProcedurii: [] });
+  assert.deepStrictEqual(redactare.campuri, {
+    rol: 'vanzari', felDeLucru: 'autonom', intrare: 'prețul calculat', rezultat: 'Ofertă (ciornă); în Drive', pasi: ['Ia prețul din taskul precedent', 'Completează șablonul de ofertă'], procedura: '', unelte: ['citeste-drive', 'scrie-drive'], citesteDinAfara: false, termenZile: null, asteapta: null, decizie: null, pasiProcedurii: [],
+    // 1.19: obiectul predat, în starea lui, și criteriul de predare; textul rezultatului începe cu el
+    intrari: [], rezultate: [{ obiect: 'oferta', cheie: 'obiect:oferta', stare: 'ciorna', text: 'Ofertă (ciornă)' }], criteriuPredare: 'prețul verificat, PDF-ul în Drive',
+  });
+  // 1.19 (metodologia 1.4, §3a): obiectele, la organizație, cu responsabilul socotit și activitățile care le fac și le primesc
+  const oferta = E.get('obiect:oferta');
+  assert.deepStrictEqual([oferta.parinte, oferta.titlu, oferta.cale, oferta.stare, oferta.versiune], ['organizatie:yobi', 'Ofertă', 'operational/obiecte/oferta.md', null, null]);
+  // „Ofertare” n-are responsabil scris și nici macroprocesul lui: urcă la organizație (administratorul agenților)
+  assert.strictEqual(oferta.responsabil, 'om:liviu');
+  assert.deepStrictEqual(oferta.campuri, {
+    alteNume: ['propunere', 'quote'], text: 'Prețul și condițiile propuse unui client pentru o cerere a lui.',
+    stari: [{ id: 'ciorna', titlu: 'ciornă', criteriu: 'prețul e calculat, documentul nu e trimis' }, { id: 'trimisa', titlu: 'trimisă', criteriu: 'a plecat la client, pe email' }],
+    unde: 'Drive, dosarul Oferte', repere: ['cunoastere/politica-comerciala.md'],
+    fac: [{ activitate: 'activitate:ofertare/redactare', stare: 'ciorna' }, { activitate: 'activitate:ofertare/trimitere', stare: 'trimisa' }],
+    primesc: [{ activitate: 'activitate:ofertare/trimitere', stare: 'ciorna' }],
+  });
+  // promisiunea de valoare și golurile organizației: „lead” nu-l face nicio activitate
+  const Org = E.get('organizatie:yobi').campuri;
+  assert.deepStrictEqual(Org.promisiune, {
+    promisiunea: 'Hotelurile primesc lenjeria potrivită la timp, fără să se mai gândească la ea.', responsabil: 'om:liviu', revizuire: 'anual',
+    profiluri: [{ cui: 'hoteluri de 3–4 stele', nevoia: 'lenjerie curată la fiecare schimb', produsul: 'lenjerie la comandă', unicitatea: 'livrare în 48 de ore', beneficiul: 'nicio cameră neocupată din lipsă de lenjerie' }],
+    text: 'Scrisă la onboarding, cu agentul Yobi.', cale: 'promisiune.md',
+  });
+  assert.deepStrictEqual(Org.goluri, [{ grav: 'lamurit', element: 'obiect:lead', parte: 'obiect', intrebare: 'Ce activitate face „Lead”? Nu e încă rezultatul niciunei activități.' }]);
   assert.deepStrictEqual(['calcul-pret', 'trimitere'].map((a) => E.get(`activitate:ofertare/${a}`).campuri.felDeLucru), ['asistat', 'manual']);
   assert.strictEqual(E.get('activitate:ofertare/calcul-pret').campuri.procedura, 'Prețul se calculează „la cheie”, cu transport.');
 
@@ -1138,9 +1173,9 @@ test('comanda contract.js: instantaneu, operatii, operatie, versiune; JSON la ie
     const r = spawnSync(process.execPath, [path.join(RADACINA, 'contract.js'), ...argumente, '--loc', loc], { encoding: 'utf8', env: { ...process.env, FOUNDEROS_OM: 'Liviu', CLAUDECODE: '' } });
     return { cod: r.status, text: r.stdout, json: (() => { try { return JSON.parse(r.stdout); } catch { return null; } })() };
   };
-  assert.deepStrictEqual(ruleaza('versiune'), { cod: 0, text: '{\n  "contract": "1.18"\n}\n', json: { contract: '1.18' } });
+  assert.deepStrictEqual(ruleaza('versiune'), { cod: 0, text: '{\n  "contract": "1.19"\n}\n', json: { contract: '1.19' } });
   // 1.16: lista lucrului pregătit și tabelul din specificație
-  assert.deepStrictEqual(ruleaza('gesturi').json, { contract: '1.18', feluri: require('../nucleu/pregatite').publica() });
+  assert.deepStrictEqual(ruleaza('gesturi').json, { contract: '1.19', feluri: require('../nucleu/pregatite').publica() });
   assert.deepStrictEqual([ruleaza('gesturi', '--tabel').cod, ruleaza('gesturi', '--tabel').text], [0, `${require('../nucleu/pregatite').tabel()}\n`]);
   const lista = ruleaza('operatii');
   assert.deepStrictEqual([lista.cod, lista.json.map((o) => o.nume)], [0, Object.keys(forma.OPERATII)]);
@@ -1173,7 +1208,7 @@ test('comanda contract.js: instantaneu, operatii, operatie, versiune; JSON la ie
   const s = ruleaza('instantaneu');
   assert.strictEqual(s.cod, 0);
   assert.deepStrictEqual(forma.verificaInstantaneu(s.json), []);
-  assert.deepStrictEqual([s.json.contract, s.json.om, s.json.vederi.taskurileMele], ['1.18', { id: 'liviu', nume: 'Liviu', primaPagina: 'cerere', vedereProces: 'lista', agentPersonal: null, aplicatie: 'founderos' }, [creat.json.element.cheie]]);
+  assert.deepStrictEqual([s.json.contract, s.json.om, s.json.vederi.taskurileMele], ['1.19', { id: 'liviu', nume: 'Liviu', primaPagina: 'cerere', vedereProces: 'lista', agentPersonal: null, aplicatie: 'founderos' }, [creat.json.element.cheie]]);
   // --inchise și --tot
   const T = creat.json.element;
   assert.strictEqual(ruleaza('operatie', 'task.incheie', JSON.stringify({ id: T.id, versiune: 3, rezultat: 'reusita' })).cod, 0);
@@ -1183,7 +1218,7 @@ test('comanda contract.js: instantaneu, operatii, operatie, versiune; JSON la ie
   // ajutorul, în română; o comandă necunoscută iese cu 1
   const ajutor = ruleaza('ajutor');
   assert.strictEqual(ajutor.cod, 0);
-  assert.match(ajutor.text, /Contractul founderOS pentru interfețe \(versiunea 1\.18\)/);
+  assert.match(ajutor.text, /Contractul founderOS pentru interfețe \(versiunea 1\.19\)/);
   for (const cuvant of ['instantaneu', 'operatii', 'operatie <nume>', 'versiune', '--inchise <zile>', '--tot', 'gesturi [--tabel]']) assert.ok(ajutor.text.includes(cuvant), cuvant);
   assert.strictEqual(ruleaza('altceva').cod, 1);
 });
@@ -1276,8 +1311,9 @@ test('1.2: rulările agenților, fișierele cazului, textul fișei rolului, locu
   assert.strictEqual(forma.compatibil('1.15'), true, '1.15 (strategia cu elementele ei): o interfață 1.15 merge pe 1.16');
   assert.strictEqual(forma.compatibil('1.16'), true, '1.16 (lucrul pregătit): pagina 2.19.0 merge pe 1.17');
   assert.strictEqual(forma.compatibil('1.17'), true, '1.17 (proiectul pregătit): pagina 2.20.0 merge pe 1.18');
-  assert.strictEqual(forma.compatibil('1.18'), true, '1.18 (numele din metodologia 1.4) e a programului');
-  assert.strictEqual(forma.compatibil('1.19'), false, 'o interfață mai nouă decât programul se oprește');
+  assert.strictEqual(forma.compatibil('1.18'), true, '1.18 (numele din metodologia 1.4): interfețele de azi, pe 1.18, merg pe 1.19');
+  assert.strictEqual(forma.compatibil('1.19'), true, '1.19 (obiectele organizației și promisiunea) e a programului');
+  assert.strictEqual(forma.compatibil('1.20'), false, 'o interfață mai nouă decât programul se oprește');
   assert.strictEqual(forma.compatibil('2.0'), false);
 });
 

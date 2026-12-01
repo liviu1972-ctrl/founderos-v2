@@ -159,7 +159,10 @@ test('activități: ordinea din proces, felul de lucru, pașii și procedura', (
   ]);
   assert.deepStrictEqual(a[0], {
     id: 'calcul-pret', proces: 'ofertare', subproces: null, titlu: 'Calculul prețului', rol: 'vanzari', felDeLucru: 'asistat',
-    intrare: 'cererea clientului', rezultat: 'prețul calculat', unelte: [], unelteOptionale: [], citesteDinAfara: false, surseWeb: [], termenZile: 2,
+    intrare: 'cererea clientului', rezultat: 'prețul calculat',
+    // metodologia 1.4, §3a: fără obiecte numite și fără criteriu de predare
+    intrari: [], rezultate: [], criteriuPredare: null,
+    unelte: [], unelteOptionale: [], citesteDinAfara: false, surseWeb: [], termenZile: 2,
     pasi: ['Ia cererea: ce vrea clientul', 'Caută în lista de prețuri', 'Calculează „la cheie”', 'Scrie prețul pe două rânduri'],
     procedura: 'Pe larg, cu **atenție**.\n\n### Detalii\n\nRămân în procedură.', cale: 'operational/procese/ofertare/activitati/calcul-pret.md',
     // diagrama (17 nov.): fără „asteapta” și decizie; un „###” fără număr e partea întâi a procedurii
@@ -551,12 +554,14 @@ test('comanda model.js: harta, verifica (cod 1 la probleme), procese și proiect
   assert.strictEqual(harta.status, 0);
   assert.strictEqual(harta.stdout, m.hartaOrganizatiei(loc));
   const bine = comanda(loc, 'verifica');
-  assert.deepStrictEqual([bine.status, bine.stdout], [0, 'Nicio problemă.\n']);
+  // metodologia 1.4: organizația fără promisiune de valoare se spune „de lămurit”, fără să schimbe codul de ieșire
+  const faraPromisiune = 'De lămurit (organizatie:yobi): Ce rezultat obține clientul de la „Yobi”? Organizația nu are încă promisiunea de valoare.\n';
+  assert.deepStrictEqual([bine.status, bine.stdout], [0, `Nicio problemă.\n${faraPromisiune}`]);
   assert.deepStrictEqual(JSON.parse(comanda(loc, 'procese').stdout), m.procese(loc));
   assert.deepStrictEqual(JSON.parse(comanda(loc, 'proiecte').stdout), m.proiecte(loc));
   fs.rmSync(path.join(loc, 'roluri/ssm'), { recursive: true });
   const rau = comanda(loc, 'verifica');
-  assert.deepStrictEqual([rau.status, rau.stdout], [1, 'operational/procese/verificare-ssm/activitati/verificare.md: rolul „ssm” nu are fișă în loc (roluri/ssm/fisa.md)\n']);
+  assert.deepStrictEqual([rau.status, rau.stdout], [1, `operational/procese/verificare-ssm/activitati/verificare.md: rolul „ssm” nu are fișă în loc (roluri/ssm/fisa.md)\n${faraPromisiune}`]);
   const ajutor = comanda(loc, 'ajutor');
   assert.strictEqual(ajutor.status, 0);
   assert.match(ajutor.stdout, /Modelul organizației founderOS/);

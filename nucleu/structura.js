@@ -56,6 +56,11 @@ const cale = {
   standardProces: (id) => `operational/procese/${id}/standard.md`,
   activitati: (proces) => `operational/procese/${proces}/activitati`,
   activitate: (proces, id) => `operational/procese/${proces}/activitati/${id}.md`,
+  // obiectele organizației (metodologia 1.4, §3a): câte un fișier pe obiect, lângă procese
+  obiecte: () => 'operational/obiecte',
+  obiect: (id) => `operational/obiecte/${id}.md`,
+  // promisiunea de valoare (metodologia 1.4, §3), în rădăcina unui loc de organizație
+  promisiune: () => 'promisiune.md',
   cazuri: () => 'operational/cazuri',
   caz: (id, an) => `operational/cazuri/${an}/${id}.md`,
   strategii: () => 'crestere/strategii',

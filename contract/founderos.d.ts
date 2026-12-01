@@ -1,9 +1,9 @@
-// Contractul founderOS pentru interfețe, versiunea 1.18: forma datelor dintre program și orice interfață, vizuală sau nu.
+// Contractul founderOS pentru interfețe, versiunea 1.19: forma datelor dintre program și orice interfață, vizuală sau nu.
 // E sursa de adevăr. Regulile și operațiile, pe limba omului: README.md. Exemple complete: exemple.json.
 // Cheile sunt fără diacritice; textele de afișat vin gata scrise, în limba organizației (`loc.limba`).
 // Aceeași formă, ca date pe care programul le rulează fără compilator: verifica.js. Testul le ține la fel.
 
-export type VersiuneContract = '1.18';
+export type VersiuneContract = '1.19';
 /** 1.16: gesturile pe lucrul pregătit (lista din `nucleu/pregatite.js`, citită de pagină la `GET /contract/gesturi`). */
 export type Gest = 'pastreaza' | 'corecteaza' | 'scoate' | 'nu-acum' | 'nu-e-cazul' | 'facut' | 'bagheta' | 'in-chat' | 'razgandire';
 /** ^[a-z0-9][a-z0-9-]{0,63}$: numele fișierului sau al folderului; stabil, nu depinde de titlu. */
@@ -19,8 +19,8 @@ export type Cheie = string;
 
 // ---------- Elementul ----------
 
-/** Numele canonice din metodologie. Nu există coduri de nivel. */
-export type TipElement = 'organizatie' | 'divizie' | 'macroproces' | 'proces' | 'subproces' | 'activitate' | 'caz' | 'strategie' | 'proiect' | 'etapa' | 'livrabil' | 'task' | 'observatie' | 'rol';
+/** Numele canonice din metodologie. Nu există coduri de nivel. 1.19: `obiect` (metodologia 1.4, §3a). */
+export type TipElement = 'organizatie' | 'divizie' | 'macroproces' | 'proces' | 'subproces' | 'activitate' | 'caz' | 'strategie' | 'proiect' | 'etapa' | 'livrabil' | 'task' | 'observatie' | 'rol' | 'obiect';
 
 /** Forma comună a oricărui element. `S` sunt stările tipului (null la tipurile fără stare), `C` câmpurile lui proprii. */
 export interface ElementDe<T extends TipElement, S extends string | null, C> {
@@ -42,6 +42,54 @@ export interface ElementDe<T extends TipElement, S extends string | null, C> {
 export interface CampuriOrganizatie {
   fel: 'personal' | 'organizatie';                // spațiul personal al unui om are aceeași formă ca o organizație
   limba: string;
+  promisiune: PromisiuneDeValoare | null;         // 1.19: din `promisiune.md`; null în locul personal și când lipsește
+  goluri: Gol[];                                  // 1.19: obiectele pe care nu le face nimeni, dublurile, promisiunea lipsă („de lămurit”)
+}
+
+/** 1.19 (metodologia 1.4, §3): promisiunea de valoare a organizației, cu matricea ei, pe profiluri de client. */
+export interface PromisiuneDeValoare {
+  promisiunea: string | null;                     // rezultatul pe care îl obține clientul, în una sau două propoziții
+  responsabil: RefActor | null;                   // cel scris; altfel responsabilul organizației, socotit
+  revizuire: string | null;                       // lunar | trimestrial | semestrial | anual, ca la strategie
+  profiluri: ProfilClient[];
+  text: string;                                   // corpul fișierului, Markdown; '' când nu e
+  cale: string;                                   // 'promisiune.md'
+}
+/** 1.19: un profil de client: cui ne adresăm, nevoia, produsul, unicitatea, beneficiul. */
+export interface ProfilClient {
+  cui: string | null;
+  nevoia: string | null;
+  produsul: string | null;
+  unicitatea: string | null;
+  beneficiul: string | null;
+}
+
+/** 1.19 (metodologia 1.4, §3a): un obiect al organizației. Părintele e organizația; `responsabil` e socotit: al
+ *  procesului care îl face (primul), altfel al organizației. */
+export interface CampuriObiect {
+  alteNume: string[];                             // cum îi mai spun oamenii și sistemele
+  text: string;                                   // ce înseamnă (corpul fișierului), Markdown
+  stari: StareObiect[];
+  unde: string | null;                            // unde se ține: sistemul de lucru, un dosar
+  repere: string[];                               // căi din loc: politica comercială, standardul
+  fac: FolosireObiect[];                          // activitățile care îl au la rezultat, în ordinea proceselor
+  primesc: FolosireObiect[];                      // activitățile care îl au la intrare
+}
+export interface StareObiect {
+  id: Id;
+  titlu: string;
+  criteriu: string | null;                        // după ce ajunge obiectul în starea aceasta
+}
+export interface FolosireObiect {
+  activitate: Cheie;
+  stare: Id | null;                               // starea cu care iese sau intră, când e scrisă și cunoscută
+}
+/** 1.19: un obiect numit de intrarea sau rezultatul unei activități. */
+export interface ObiectInStare {
+  obiect: string;                                 // id-ul obiectului; la unul nescris, numele scris
+  cheie: Cheie | null;                            // `obiect:<id>`; null la un obiect nescris (apare la goluri)
+  stare: string | null;                           // id-ul stării; la una necunoscută, cum e scrisă
+  text: string;                                   // gata de arătat: „Ofertă (ciornă)”
 }
 
 export interface CampuriDivizie {
@@ -176,7 +224,7 @@ export type GravGol = 'opreste' | 'lamurit' | 'nesigur';
 export interface Gol {
   grav: GravGol;
   element: Cheie | null;                          // activitatea, subprocesul, rolul sau procesul la care stă
-  parte: 'decizie' | 'rol' | null;                // partea elementului: decizia activității, rolul
+  parte: 'decizie' | 'rol' | 'obiect' | null;     // partea elementului: decizia activității, rolul; 1.19: un obiect
   intrebare: string;                              // o singură întrebare, în cuvinte obișnuite
 }
 
@@ -199,7 +247,7 @@ export type FelDeLucru = 'manual' | 'asistat' | 'autonom';
 export interface CampuriActivitate {
   rol: Id | null;                                 // același rol e și `responsabil`, ca `rol:<id>`
   felDeLucru: FelDeLucru;
-  intrare: string | null;
+  intrare: string | null;                         // gata scris; 1.19: cu obiectele numite întâi („Lead (calificat)”)
   rezultat: string | null;
   pasi: string[];                                 // devin checklistul taskului; pot lipsi
   procedura: string;                              // instrucțiunile pe larg, Markdown; '' când nu sunt
@@ -209,6 +257,9 @@ export interface CampuriActivitate {
   asteapta: Id | null;                            // 1.5: pe cine din afară așteaptă (id din `dinAfara` al procesului)
   decizie: Decizie | null;                        // 1.5: decizia de la sfârșitul activității
   pasiProcedurii: PasProcedura[];                 // 1.5: procedura împărțită pe pași („### 1. …”), cu numărul pasului
+  intrari: ObiectInStare[];                       // 1.19: obiectele pe care le primește, în stările lor
+  rezultate: ObiectInStare[];                     // 1.19: obiectele pe care le predă
+  criteriuPredare: string | null;                 // 1.19: când îl poate prelua rolul următor
 }
 
 /** 1.5: decizia unei activități. Programul nu evaluează condiții: cine închide taskul alege ieșirea (`task.incheie`, `iesire`). */
@@ -216,6 +267,7 @@ export interface Decizie {
   intrebare: string | null;
   ia: Id | null;                                  // un rol sau cineva din afară; null: rolul activității
   iaDinAfara: boolean;
+  criteriu: string | null;                        // 1.19: după ce se alege (metodologia 1.4, §3)
   iesiri: Iesire[];
 }
 
@@ -711,9 +763,10 @@ export type Livrabil = ElementDe<'livrabil', StareLivrabil, CampuriLivrabil>;
 export type Task = ElementDe<'task', StareTask, CampuriTask>;
 export type Observatie = ElementDe<'observatie', StareObservatie, CampuriObservatie>;
 export type Rol = ElementDe<'rol', StareRol, CampuriRol>;
+export type Obiect = ElementDe<'obiect', null, CampuriObiect>;
 
 /** Un singur fel de element, pentru toate nivelurile: se deosebesc după `tip`. */
-export type Element = Organizatie | Divizie | Macroproces | Proces | Subproces | Activitate | Caz | Strategie | Proiect | Etapa | Livrabil | Task | Observatie | Rol;
+export type Element = Organizatie | Divizie | Macroproces | Proces | Subproces | Activitate | Caz | Strategie | Proiect | Etapa | Livrabil | Task | Observatie | Rol | Obiect;
 
 // ---------- Instantaneul ----------
 
