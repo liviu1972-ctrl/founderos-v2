@@ -143,12 +143,12 @@ test('procesul adus de pachet: aducerea la zi îi înlocuiește partea pachetulu
   assert.deepStrictEqual([e.stare, e.gazda], ['proba', 'ana'], 'gazda spusă de pachet rămâne; starea e proba');
   assert.strictEqual(frontmatter(fs.readFileSync(caleProces, 'utf8')).date.stare, 'activ');
 
-  // un proces rescris de loc dincolo de alegerile lui rămâne al locului
-  fs.writeFileSync(caleProces, fs.readFileSync(caleProces, 'utf8').replace('cadenta: lunar', 'cadenta: saptamanal'));
+  // un proces rescris de loc dincolo de alegerile lui (aici, titlul) rămâne al locului
+  fs.writeFileSync(caleProces, fs.readFileSync(caleProces, 'utf8').replace('titlu: "Verificarea lunară SSM și SU"', 'titlu: "Verificarea noastră"'));
   scrie(pachet, { 'pachet.yaml': 'id: ssm-su\nversiune: 1.3.0\n', 'procese/ssm-su-verificare-lunara/proces.md': lunar('altă listă') });
   const r3 = instaleazaRol({ pachet, loc });
   assert.deepStrictEqual(r3.pastrate, [`${LUNAR}/proces.md`]);
-  assert.match(fs.readFileSync(caleProces, 'utf8'), /rezultat: "lista termenelor, pe trei trepte"\n[\s\S]*cadenta: saptamanal/);
+  assert.match(fs.readFileSync(caleProces, 'utf8'), /titlu: "Verificarea noastră"[\s\S]*rezultat: "lista termenelor, pe trei trepte"/);
   assert.doesNotMatch(fs.readFileSync(caleProces, 'utf8'), /altă listă/);
 
   // un proces scos din pachet pleacă din loc cu tot cu folder, dacă locul nu l-a schimbat; alegerile locului nu-l țin
@@ -159,6 +159,54 @@ test('procesul adus de pachet: aducerea la zi îi înlocuiește partea pachetulu
   const r4 = instaleazaRol({ pachet, loc });
   assert.deepStrictEqual(r4.scoase, [`${CONTROL}/activitati/pregatire.md`, `${CONTROL}/proces.md`]);
   assert.ok(!fs.existsSync(path.join(loc, CONTROL)), 'folderul procesului scos nu rămâne gol');
+});
+
+test('rețeta 3: frecvența rutinei e a organizației; „semestrial”, apoi „niciodata”, rămân la o versiune nouă, iar restul procesului se aduce la zi', () => {
+  const { pachet, loc } = pregateste();
+  instaleazaRol({ pachet, loc });
+  const caleProces = path.join(loc, LUNAR, 'proces.md');
+  const dec = () => frontmatter(fs.readFileSync(caleProces, 'utf8')).date.declansator;
+  // la onboarding, agentul potrivește rutina: o firmă mică, semestrial, pe 5, între 9 și 12 (fără fereastra pachetului)
+  fs.writeFileSync(caleProces, fs.readFileSync(caleProces, 'utf8').replace('  cadenta: lunar\n  fereastra: zi-lucratoare\n', '  cadenta: semestrial\n  ziua: 5\n  ore: 9-12\n'));
+  // alegerea locului nu e o schimbare a procesului
+  const r0 = instaleazaRol({ pachet, loc });
+  assert.deepStrictEqual([r0.aduseLaZi, r0.pastrate], [[], []]);
+  // pachetul: versiune nouă, cu alt rezultat și altă frecvență obișnuită
+  scrie(pachet, { 'pachet.yaml': 'id: ssm-su\nversiune: 1.1.0\n', 'procese/ssm-su-verificare-lunara/proces.md': lunar('lista termenelor, pe trei trepte').replace('cadenta: lunar', 'cadenta: saptamanal') });
+  const r = instaleazaRol({ pachet, loc });
+  assert.deepStrictEqual([r.aduseLaZi, r.pastrate], [[`${LUNAR}/proces.md`], []], 'procesul nu îngheață');
+  assert.deepStrictEqual(dec(), { fel: 'timp', cadenta: 'semestrial', ziua: 5, ore: '9-12' }, 'frecvența locului rămâne, fără fereastra pachetului');
+  assert.strictEqual(frontmatter(fs.readFileSync(caleProces, 'utf8')).date.rezultat, 'lista termenelor, pe trei trepte', 'restul e al pachetului');
+  // apoi procesul nu se mai aplică: „niciodata”, cu motivul în declanșator (al locului, ca frecvența)
+  fs.writeFileSync(caleProces, fs.readFileSync(caleProces, 'utf8').replace('  cadenta: semestrial\n', '  cadenta: niciodata\n  motiv: "firma nu are angajați: nimic de verificat"\n'));
+  scrie(pachet, { 'pachet.yaml': 'id: ssm-su\nversiune: 1.2.0\n', 'procese/ssm-su-verificare-lunara/proces.md': lunar('lista termenelor, a treia formă') });
+  const r2 = instaleazaRol({ pachet, loc });
+  assert.deepStrictEqual([r2.aduseLaZi, r2.pastrate], [[`${LUNAR}/proces.md`], []]);
+  assert.deepStrictEqual([dec().cadenta, dec().motiv, frontmatter(fs.readFileSync(caleProces, 'utf8')).date.rezultat], ['niciodata', 'firma nu are angajați: nimic de verificat', 'lista termenelor, a treia formă']);
+  // corpul schimbat de loc face procesul al locului; frecvența și motivul singure nu
+  fs.writeFileSync(caleProces, fs.readFileSync(caleProces, 'utf8').replace('Verificarea lunară.', 'Verificarea noastră.'));
+  scrie(pachet, { 'pachet.yaml': 'id: ssm-su\nversiune: 1.3.0\n', 'procese/ssm-su-verificare-lunara/proces.md': lunar('lista termenelor, a patra formă') });
+  assert.deepStrictEqual(instaleazaRol({ pachet, loc }).pastrate, [`${LUNAR}/proces.md`]);
+  fs.writeFileSync(caleProces, fs.readFileSync(caleProces, 'utf8').replace('Verificarea noastră.', 'Verificarea lunară.'));
+  // modelul îl citește, iar ceasul nu-l socotește scadent niciodată
+  scrie(loc, { 'operational/macroprocese/administrativ-legal.md': '---\nid: administrativ-legal\ntitlu: "Administrativ și legal"\n---\n', 'membri.yaml': 'membri:\n  - id: ana\n    nume: Ana\n    nivel: admin\n' });
+  assert.deepStrictEqual(require('../nucleu/model').verifica(loc), []);
+  assert.deepStrictEqual(require('../nucleu/ceas').calendar(loc, { acum: new Date(2026, 11, 1, 10) }).filter((x) => x.id === 'ssm-su-verificare-lunara'), []);
+});
+
+test('rețeta 3: un manifest de dinainte (amprenta cu frecvența pachetului) nu face procesul neschimbat „schimbat de loc”', () => {
+  const { pachet, loc } = pregateste();
+  instaleazaRol({ pachet, loc });
+  // manifestul vechi ținea amprenta procesului cu tot cu frecvență (fără stare, gazdă, macroproces, divizie)
+  const caleManifest = path.join(loc, 'roluri/ssm-su/pachet.json');
+  const m = JSON.parse(fs.readFileSync(caleManifest, 'utf8'));
+  const { puneCheie } = require('../nucleu/pachet-rol');
+  const vechi = ['stare', 'gazda', 'macroproces', 'divizie'].reduce((t, k) => puneCheie(t, k, null), fs.readFileSync(path.join(loc, LUNAR, 'proces.md'), 'utf8'));
+  m.fisiere[`${LUNAR}/proces.md`] = require('crypto').createHash('sha256').update(vechi).digest('hex').slice(0, 16);
+  fs.writeFileSync(caleManifest, JSON.stringify(m));
+  scrie(pachet, { 'pachet.yaml': 'id: ssm-su\nversiune: 1.1.0\n', 'procese/ssm-su-verificare-lunara/proces.md': lunar('altă listă') });
+  const r = instaleazaRol({ pachet, loc });
+  assert.deepStrictEqual([r.aduseLaZi, r.pastrate], [[`${LUNAR}/proces.md`], []]);
 });
 
 test('pachetul nu se pune peste un proces făcut de loc cu același id', () => {

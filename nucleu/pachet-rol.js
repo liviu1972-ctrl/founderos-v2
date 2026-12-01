@@ -53,7 +53,58 @@ const miez = (text) => [...ALE_LOCULUI, 'pachet'].reduce((t, k) => puneCheie(t, 
 // Alegerile locului din `proces.md` adus de pachet, ca cele din fișă: dacă procesul rulează, pe contul cui și unde
 // stă în harta organizației hotărăște locul, iar aducerea la zi nu le atinge.
 const ALE_LOCULUI_PROCES = ['stare', 'gazda', 'macroproces', 'divizie'];
-const miezProces = (text) => ALE_LOCULUI_PROCES.reduce((t, k) => puneCheie(t, k, null), text);
+// Frecvența procesului periodic e a organizației, nu a pachetului (rețeta 3; hotărârea lui Liviu, 1 dec.): pachetul
+// vine cu o frecvență obișnuită, iar agentul o potrivește la onboarding („semestrial”, „niciodata” pentru ce nu se
+// aplică), cu motivul într-un rând. Rândurile acestea, de sub `declansator:`, rămân cum le-a pus locul și nu fac
+// procesul „schimbat de loc”.
+const ALE_LOCULUI_DECLANSATOR = ['cadenta', 'ziua', 'ore', 'fereastra', 'motiv'];
+const CHEIE_DECL = /^[ \t]+([a-z_]+):/;
+
+// Blocul `declansator:` din rândurile antetului: { i, j } (rândurile lui sunt i+1 … j-1) sau null, când lipsește ori e
+// scris pe un singur rând.
+function blocDeclansator(randuri) {
+  const i = randuri.findIndex((r) => /^declansator:[ \t]*$/.test(r));
+  if (i < 0) return null;
+  let j = i + 1;
+  while (j < randuri.length && /^[ \t]+\S/.test(randuri[j])) j++;
+  return { i, j };
+}
+const randuriAntet = (text) => { const m = ANTET.exec(text); return m ? m[1].split(/\r?\n/) : null; };
+
+// Alegerile locului din declanșator, rândurile cum sunt scrise: { cadenta: '  cadenta: semestrial', … }; null când
+// declanșatorul nu e un bloc.
+function aleseDeclansator(text) {
+  const r = randuriAntet(text);
+  const b = r && blocDeclansator(r);
+  if (!b) return null;
+  const out = {};
+  for (const x of r.slice(b.i + 1, b.j)) { const k = CHEIE_DECL.exec(x); if (k && ALE_LOCULUI_DECLANSATOR.includes(k[1])) out[k[1]] = x; }
+  return out;
+}
+
+// Pune în declanșatorul lui `text` alegerile `alese` (din `aleseDeclansator`): în locul rândurilor lui, în ordinea
+// lui; ce are doar locul vine la sfârșitul blocului, iar ce are doar pachetul pleacă. `{}`: fără niciunul.
+function puneDeclansator(text, alese) {
+  const r = randuriAntet(text);
+  const b = r && blocDeclansator(r);
+  if (!b || !alese) return text;
+  const puse = new Set();
+  const bloc = [];
+  for (const x of r.slice(b.i + 1, b.j)) {
+    const k = CHEIE_DECL.exec(x);
+    if (!k || !ALE_LOCULUI_DECLANSATOR.includes(k[1])) { bloc.push(x); continue; }
+    if (alese[k[1]]) { bloc.push(alese[k[1]]); puse.add(k[1]); }
+  }
+  for (const k of ALE_LOCULUI_DECLANSATOR) if (alese[k] && !puse.has(k)) bloc.push(alese[k]);
+  const antet = [...r.slice(0, b.i + 1), ...bloc, ...r.slice(b.j)];
+  return text.replace(ANTET, () => `---\n${antet.join('\n')}\n---`);
+}
+
+const miezProcesVechi = (text) => ALE_LOCULUI_PROCES.reduce((t, k) => puneCheie(t, k, null), text);
+const miezProces = (text) => puneDeclansator(miezProcesVechi(text), {});
+// Amprentele părții pachetului dintr-un `proces.md` al locului: cea de acum și cea de dinainte de rețeta 3 (fără
+// frecvența locului), ca un manifest vechi să nu vadă fiecare proces drept „schimbat de loc”.
+const semneProces = (text) => [amprenta(miezProces(text)), amprenta(miezProcesVechi(text))];
 const PROCES_MD = /^operational\/procese\/[^/]+\/proces\.md$/;
 const AUTOMATE = ['timp', 'email'];
 
@@ -123,8 +174,8 @@ function instaleazaRol({ pachet, loc, titular = null, personaj = null, voce = nu
   // Și când o versiune nouă aduce lista pentru prima dată (rolul era instalat, fără ea).
   const schimbariNoi = !!vechi.versiune && aduse.has(relSchimbari) && amprenta(curat(fs.readFileSync(aduse.get(relSchimbari)))) !== vechi.fisiere[relSchimbari];
   // la `proces.md` se compară partea pachetului, fără alegerile locului
-  const semnLocal = (rel, tinta) => { const c = curat(fs.readFileSync(tinta)); return amprenta(PROCES_MD.test(rel) ? miezProces(c.toString('utf8')) : c); };
-  const neschimbat = (rel, tinta) => vechi.fisiere[rel] && semnLocal(rel, tinta) === vechi.fisiere[rel];
+  const semnLocal = (rel, tinta) => { const c = curat(fs.readFileSync(tinta)); return PROCES_MD.test(rel) ? semneProces(c.toString('utf8')) : [amprenta(c)]; };
+  const neschimbat = (rel, tinta) => vechi.fisiere[rel] && semnLocal(rel, tinta).includes(vechi.fisiere[rel]);
   // Cărțile rolului înlocuite sau scoase acum: semnele și notele de pe părțile lor primesc „de reverificat” (D §7).
   const B = require('./biblioteca');
   const eCarte = (rel) => rel.startsWith(`${cale.biblioteca(id)}/`) && /^[^/]+\.md$/.test(rel.slice(cale.biblioteca(id).length + 1)) && !B.NU_SUNT_CARTI.includes(path.basename(rel));
@@ -195,12 +246,15 @@ function instaleazaRol({ pachet, loc, titular = null, personaj = null, voce = nu
         }
       } else {
         for (const k of ALE_LOCULUI_PROCES) { const v = cheie(local, k); if (v) text = puneCheie(text, k, v); }
+        // frecvența locului (rețeta 3), doar când și pachetul are un declanșator pe timp
+        const dec = frontmatter(text).date.declansator;
+        if (dec && typeof dec === 'object' && dec.fel === 'timp') text = puneDeclansator(text, aleseDeclansator(local));
       }
       const semn = amprenta(miezProces(text));
       manifest.fisiere[rel] = semn;
       if (local === null) raport.noi.push(rel);
       else if (local === text) continue;
-      else if ([semn, vechi.fisiere[rel]].includes(amprenta(miezProces(local)))) { if (amprenta(miezProces(local)) !== semn) raport.aduseLaZi.push(rel); } else {
+      else if ([semn, vechi.fisiere[rel]].includes(amprenta(miezProces(local))) || amprenta(miezProcesVechi(local)) === vechi.fisiere[rel]) { if (amprenta(miezProces(local)) !== semn) raport.aduseLaZi.push(rel); } else {
         // procesul a fost rescris de loc: rămâne al lui
         raport.pastrate.push(rel);
         manifest.fisiere[rel] = vechi.fisiere[rel] || semn;
