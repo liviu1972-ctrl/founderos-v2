@@ -1,0 +1,7 @@
+id: sistem-organizational
+versiune: 0.1.0
+nume: "Agentul sistemului organizațional"
+descriere: "Agentul Yobi, care vine cu orice organizație founderOS: ține ontologia organizației (promisiunea de valoare, procesele, rolurile, obiectele) scrisă după metodologia FounderOS și ține frameworkul viu în ea (Jurnalul, sesiunea de Jurnal, memoria, principiile). Face onboardingul organizației, scrie procesele cu oamenii, verifică sistemul o dată pe săptămână și pregătește sesiunea de Jurnal; nu știe meseria organizației și nu schimbă modelul fără om."
+reteta: 3
+piese: [carti-de-referinta, verificari]
+formulare: [organizatia.md, biblioteca/semne.md, verificari.md]

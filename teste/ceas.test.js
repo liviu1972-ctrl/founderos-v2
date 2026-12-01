@@ -1230,6 +1230,8 @@ test('rețeta 3: `doar_daca` — fără nimic de arătat, rularea se încheie �
   scrie(yobi, {
     'operational/procese/goluri/proces.md': '---\nid: goluri\ntitlu: "Golurile modelului"\nstare: activ\nrezultat: "golurile spuse omului"\ndeclansator:\n  fel: timp\n  cadenta: zilnic\n  fereastra: oricand\n  doar_daca: goluri-model\ngazda: organizatie\nactivitati: [lucru]\n---\n',
     'operational/procese/goluri/activitati/lucru.md': activitate('lucru', { titlu: 'Lucrul', unelte: ['citire-fisiere'] }),
+    // promisiunea lipsă e și ea un gol al ontologiei (raportul 119)
+    'promisiune.md': '---\npromisiunea: "Clientul primește la timp."\n---\n',
   });
   assert.deepStrictEqual(R.verifica(yobi), []);
   const M = require('../nucleu/masuratori');

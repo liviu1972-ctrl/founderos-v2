@@ -11,6 +11,12 @@
 //                           founderOS) și problemele verificării modelului
 //   verificare-memorie      constatările ultimei verificări săptămânale a memoriei care se mai țin
 //   observatii-vechi[:N]    observațiile din Jurnal deschise de peste N zile (fără număr, marginea verificării memoriei)
+//   de-discutat             observațiile puse de discutat, care așteaptă sesiunea de Jurnal (pachetul agentului Yobi,
+//                           raportul 119)
+//
+// Mai multe măsurători se dau ca listă, `doar_daca: [goluri-model, observatii-vechi]` (în model, „a, b”): procesul
+// pornește când oricare are ceva, iar punctul de plecare le are pe toate cele pline, una după alta (raportul 119:
+// verificarea săptămânală a agentului Yobi privește trei).
 //
 //   citeste(v)                    { nume, numar } sau null
 //   problema(v)                   ce nu se citește, sau null
@@ -44,6 +50,9 @@ const MASURATORI = {
         for (const g of model.goluri(loc, p)) out.push(`„${p.titlu}”: ${g.intrebare}`);
       }
       for (const m of model.verifica(loc)) out.push(m);
+      // golurile organizației întregi (metodologia 1.4, §3a): obiectul pe care nu-l face nimeni, numele dublu,
+      // promisiunea lipsă; tot ontologia, pe care o verifică agentul Yobi (raportul 119)
+      for (const g of require('./obiecte').goluriOrganizatie(loc)) out.push(g.intrebare);
       return { lista: out, titlu: 'Golurile modelului organizației', gol: 'modelul nu are goluri' };
     },
   },
@@ -69,38 +78,78 @@ const MASURATORI = {
       return { lista: vechi.map(({ o, z }) => `„${String(o.subiect || o.text || o.id).replace(/\s+/g, ' ').slice(0, 120)}” (${o.id}), deschisă de ${zile(z)}`), titlu: `Observațiile deschise de peste ${zile(numar)}`, gol: `nicio observație deschisă de peste ${zile(numar)}` };
     },
   },
+  'de-discutat': {
+    cand: () => 'doar când sunt observații de discutat',
+    masoara(loc) {
+      const J = require('./jurnal');
+      let lista = [];
+      try { lista = J.lista(loc, { stare: ['de_discutat'] }); } catch { lista = []; }
+      return { lista: lista.map((o) => `„${String(o.subiect || o.text || o.id).replace(/\s+/g, ' ').slice(0, 120)}” (${o.id})${o.despre ? `, despre ${o.despre}` : ''}`), titlu: 'Observațiile de discutat', gol: 'nicio observație de discutat' };
+    },
+  },
 };
 const NUME = Object.keys(MASURATORI);
 
-function citeste(v) {
-  const m = /^([a-z][a-z-]*[a-z])(?::(\d{1,4}))?$/.exec(String(v == null ? '' : v).trim());
+// Bucățile unei valori `doar_daca`: o listă YAML sau un text cu virgule („a, b”), fiecare cu numele lui.
+const bucati = (v) => (Array.isArray(v) ? v : String(v == null ? '' : v).split(',')).map((x) => String(x == null ? '' : x).trim()).filter(Boolean);
+
+function citesteUna(s) {
+  const m = /^([a-z][a-z-]*[a-z])(?::(\d{1,4}))?$/.exec(s);
   if (!m || !Object.hasOwn(MASURATORI, m[1])) return null;
   const x = MASURATORI[m[1]];
   if (m[2] && !x.numar) return null;
   return { nume: m[1], numar: x.numar ? (m[2] ? Number(m[2]) : x.implicit()) : null };
 }
 
-function problema(v) {
-  const m = /^([a-z][a-z-]*[a-z])(?::(\d{1,4}))?$/.exec(String(v == null ? '' : v).trim());
+// Prima măsurătoare citită (forma veche, cu un singur nume); `toate` le dă pe toate, sau null dacă una nu se citește.
+function citeste(v) {
+  const t = toate(v);
+  return t ? t[0] : null;
+}
+function toate(v) {
+  const b = bucati(v);
+  if (!b.length) return null;
+  const l = b.map(citesteUna);
+  return l.every(Boolean) ? l : null;
+}
+
+function problemaUna(s) {
+  const m = /^([a-z][a-z-]*[a-z])(?::(\d{1,4}))?$/.exec(s);
   if (!m || !Object.hasOwn(MASURATORI, m[1])) return `nu e o măsurătoare a programului (${NUME.join(', ')})`;
   if (m[2] && !MASURATORI[m[1]].numar) return `măsurătoarea „${m[1]}” nu primește un număr`;
   if (m[2] && Number(m[2]) < 1) return 'numărul e de la 1';
   return null;
 }
-
-const cand = (v) => { const c = citeste(v); return c ? MASURATORI[c.nume].cand(c.numar) : `doar dacă „${v}” (măsurătoare necitită)`; };
-
-// Măsoară, fără model. O măsurătoare care cade nu oprește procesul: rularea pornește, cu motivul spus (mai bine o
-// rulare în plus decât un proces care tace din cauza programului).
-function masoara(loc, v, { acum = new Date() } = {}) {
-  const c = citeste(v);
-  if (!c) return { are: true, numar: null, text: null, motiv: `doar_daca „${v}” nu se citește; rularea pornește oricum` };
-  const zi = ziLocala(acum);
-  let r;
-  try { r = MASURATORI[c.nume].masoara(loc, { zi, numar: c.numar }); } catch (e) { return { are: true, numar: null, text: null, motiv: `măsurătoarea „${c.nume}” n-a mers (${e.message}); rularea pornește oricum` }; }
-  const n = r.lista.length;
-  if (!n) return { are: false, numar: 0, text: null, motiv: `nimic de arătat: ${r.gol}` };
-  return { are: true, numar: n, text: `${r.titlu} (${n}):\n${randuri(r.lista)}`, motiv: null };
+function problema(v) {
+  const b = bucati(v);
+  if (!b.length) return `nu e o măsurătoare a programului (${NUME.join(', ')})`;
+  for (const s of b) { const p = problemaUna(s); if (p) return b.length > 1 ? `„${s}”: ${p}` : p; }
+  return null;
 }
 
-module.exports = { NUME, MASURATORI, citeste, problema, cand, masoara };
+// „doar când modelul are goluri sau sunt observații de discutat”
+function cand(v) {
+  const t = toate(v);
+  if (!t) return `doar dacă „${bucati(v).join(', ')}” (măsurătoare necitită)`;
+  const l = t.map((c) => MASURATORI[c.nume].cand(c.numar));
+  return l.length === 1 ? l[0] : `${l[0]}${l.slice(1).map((x, i) => `${i === l.length - 2 ? ' sau' : ','} ${x.replace(/^doar când /, '')}`).join('')}`;
+}
+
+// Măsoară, fără model. O măsurătoare care cade nu oprește procesul: rularea pornește, cu motivul spus (mai bine o
+// rulare în plus decât un proces care tace din cauza programului). La o listă: pornește când oricare are ceva.
+function masoara(loc, v, { acum = new Date() } = {}) {
+  const t = toate(v);
+  if (!t) return { are: true, numar: null, text: null, motiv: `doar_daca „${bucati(v).join(', ')}” nu se citește; rularea pornește oricum` };
+  const zi = ziLocala(acum);
+  const pline = [];
+  const goale = [];
+  for (const c of t) {
+    let r;
+    try { r = MASURATORI[c.nume].masoara(loc, { zi, numar: c.numar }); } catch (e) { return { are: true, numar: null, text: null, motiv: `măsurătoarea „${c.nume}” n-a mers (${e.message}); rularea pornește oricum` }; }
+    if (r.lista.length) pline.push(r); else goale.push(r.gol);
+  }
+  if (!pline.length) return { are: false, numar: 0, text: null, motiv: `nimic de arătat: ${goale.join('; ')}` };
+  return { are: true, numar: pline.reduce((s, r) => s + r.lista.length, 0), text: pline.map((r) => `${r.titlu} (${r.lista.length}):\n${randuri(r.lista)}`).join('\n\n'), motiv: null };
+}
+
+module.exports = { NUME, MASURATORI, citeste, toate, problema, cand, masoara };

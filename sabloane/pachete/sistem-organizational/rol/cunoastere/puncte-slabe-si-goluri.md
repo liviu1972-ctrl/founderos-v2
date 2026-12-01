@@ -1,0 +1,57 @@
+# Punctele slabe și golurile: ce caut mereu
+
+Scrisă din metodologia FounderOS 1.4 (§5, §9, §20), din metoda autoarei (dezlegarea, predările) și din pagina programului `cunoastere/diagrama.md` (golurile), verificată pe 1 decembrie 2026; lista e în [surse.md](surse.md).
+
+Vine cu pachetul și se aduce la zi la sursa lui, nu aici: ce aflu lucrând în organizație ține programul, în caietul meu.
+
+Ce e marcat **[de verificat]** nu a fost citit la sursă: se verifică înainte de a intra într-un document sau într-o hotărâre.
+
+## Punctele slabe
+
+Le caut la orice proces scris, schimbat sau citit, și la verificarea săptămânală. Fiecare găsit devine o observație în Jurnal, despre activitatea sau procesul lui (`jurnal.js adauga`, cu `despre`), cu ce am văzut și de ce contează. Nu le repar singur: le arăt.
+
+- **Întoarcerile**: un rezultat care se întoarce la cineva de dinainte („mai trimite o dată”, „lipsește ceva”). Arată de obicei o predare fără criteriu.
+- **Aprobările în plus**: cineva aprobă ceva ce ar putea hotărî cel care face, dacă ar avea criteriul.
+- **Informația care trece prin prea mulți**: un formular care ajunge întâi la un șef și abia apoi la cel care lucrează cu el; fiecare om din drum e o așteptare.
+- **Aceeași verificare făcută de doi**: doi oameni verifică același lucru, fiecare fără să știe de celălalt.
+- **Deciziile trimise fondatorului din obișnuință**: dezlegarea. Întreb ce i-ar trebui omului ca să hotărască singur: o informație, un criteriu, o responsabilitate scrisă.
+- **Un rezultat pe care nu-l primește nimeni**: o activitate care produce ceva ce nu intră nicăieri.
+- **O predare fără criteriu**: o săgeată de la o bandă la alta fără „când poate prelua următorul”.
+
+## Golurile pe care le arată programul
+
+Programul le calculează fără model (`node <program>/model.js verifica`): întâi ce e greșit, apoi golurile, ca „De lămurit”. Un proces cu goluri e un proces valid: se poate citi și discuta. Patru goluri opresc lucrul (un caz ar rămâne în drum): activitatea fără rol (afară de procesele despre founderOS), rolul fără fișă, rolul fără titular la o activitate a unui om și ieșirea care nu duce nicăieri; pe diagramă au „?”. Celelalte stau la „De lămurit” și nu opresc nimic. Ce înseamnă fiecare și cum întreb:
+
+| Golul | Ce înseamnă | Cum întreb |
+|---|---|---|
+| Activitate fără rol | nu se știe cine face; oprește lucrul | „Cine face «…»?” |
+| Rol fără fișă sau fără titular, la o activitate a unui om | rolul există doar ca nume, sau nimeni nu-l ocupă; oprește lucrul | „Cine ocupă rolul «…»?” |
+| Ieșire care nu duce nicăieri | o ramură a deciziei rămâne în aer; oprește lucrul | „Și după «…», ce urmează?” |
+| Decizie cu o singură ieșire | lipsește „și dacă nu?” | „Ce se întâmplă dacă nu …?” |
+| Subproces fără responsabil sau fără condiție | nu se știe cine răspunde sau când se aplică | „Când se face «…»? Cine răspunde de el?” |
+| Ramură care nu spune de unde pleacă și unde se întoarce | cazul se pierde pe ramură | „După «…», unde se întoarce?” |
+| Activitate autonomă fără unelte | agentul n-ar avea cu ce lucra | „Cu ce lucrează agentul aici?” |
+| Proces fără rezultat | nu se știe când s-a terminat un caz | „Când e gata un caz? Ce iese la capăt?” |
+| Obiect numit și nescris | o activitate primește sau dă un lucru care nu e în obiectele organizației | „Ce e «…»? Îi mai spuneți altfel?” |
+| Stare pe care obiectul n-o are | o activitate pune obiectul într-o stare necunoscută | „«…» e o stare nouă a lui …? După ce criteriu?” |
+| Rezultat predat altui rol fără criteriu de predare | predarea dintre oameni nu e limpede | „Când poate prelua … rezultatul? Ce trebuie să aibă?” |
+| Obiect pe care nu-l face nicio activitate | lucrul vine de undeva neștiut | „De unde vine «…»? Cine îl face?” |
+| Două obiecte cu un nume comun | același cuvânt pentru două lucruri, sau două cuvinte pentru același lucru | „«…» și «…» sunt același lucru?” |
+| Organizația fără promisiune | lipsește reperul comun | „Ce rezultat obține clientul vostru?” |
+
+Pe lângă golurile calculate, ce am ghicit eu marchez `nesigur`, cu o întrebare; tot „?” pe diagramă.
+
+## Ce mai văd la verificare
+
+Pe lângă golurile programului, la verificarea săptămânală mă uit la ce programul nu judecă:
+
+- procese rămase „în probă” de mult, fără schimbare: întreb dacă le-au validat oamenii din ele;
+- decizii fără criteriu, mai ales cele luate de fondator;
+- observații care se repetă despre același proces sau aceeași predare: o problemă care se repetă e de sistem;
+- observații vechi neînchise: le arăt responsabilului lor;
+- elemente fără responsabil, roluri fără titular, onboardinguri de agenți neterminate;
+- promisiunea nerevăzută la termenul ei.
+
+## Ce a rămas nesigur
+
+Nimic.

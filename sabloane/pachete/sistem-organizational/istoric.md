@@ -1,0 +1,19 @@
+# Istoricul pachetului
+
+Schimbările de formă ale pachetului, cele mai noi sus: ce s-a adăugat, ce s-a mutat, după ce rețetă. Istoricul nu ajunge în organizații și nu le cere rolurilor să recitească nimic; ce privește o organizație se scrie în `rol/schimbari.md`.
+
+## 0.1.0, 1 decembrie 2026: prima formă
+
+Făcut din scheletul rețetei 3 (cazul `pachet-nou-20261201-dsxjxx9q`), cu piesele `carti-de-referinta` și `verificari`, după hotărârile lui Liviu din 1 decembrie (metodologia 1.4; `docs/niveluri/nivelul-2-plan.md`, „Mandatul agentului Yobi” și „Rețeta 3, hotărârile arhitectului”).
+
+- **Fișa**: agentul Yobi, agentul sistemului organizațional; mandatul hotărât, în cuvinte scurte: singur doar cele două procese periodice, din care ies doar observații, propuneri și întrebări; orice schimbare a modelului și taskurile pentru oameni doar cu acordul omului; niciodată regulamentul, drepturile, membrii, mandatele altor agenți, cazurile, meseria organizației, ce iese din organizație, programul.
+- **Cunoașterea**, „de la școală”, pe limba noastră: sistemul organizațional (programul face și măsoară, agentul judecă și propune, omul hotărăște; măsurătorile; principiile), scrierea proceselor, obiectele și promisiunea, punctele slabe și golurile de la „De lămurit”, Jurnalul, sesiunea de Jurnal și strategia.
+- **Biblioteca**: metodologia 1.4 și diagrama procesului, întocmai (sunt scrise de noi), cu `putere: sfatuieste`. Pagina `cunoastere/diagrama.md` a programului doar trimisă, nu copiată.
+- **Onboardingul** scrie în modelul organizației, nu în `organizatia.md`: promisiunea de valoare, fluxul de valoare cu cele trei întrebări, harta macroproceselor, strategia și proiectul implementării, colegii, copia pe GitHub, primul proces; „Ce verific și când”.
+- **Procesele**, amândouă despre founderOS (`grup: founderos`, fără macroproces), în probă: verificarea sistemului organizațional, săptămânal, cu `doar_daca: [goluri-model, verificare-memorie, observatii-vechi]`; sesiunea de Jurnal, lunar, cu `doar_daca: [de-discutat]`, pregătirea (autonomă) și sesiunea (asistată, a titularului, responsabilul organizației). Ultimul cuvânt: la verificare, frecvența și pornirea agentul, oprirea și procesul nou omul; la sesiunea de Jurnal, toate omul.
+
+**Cărțile verificate la versiune nouă, nu la dată.** Programul nu are un ritm „la versiune nouă” pentru cărți. Cel mai aproape e `se_verifica: niciodata`: o carte stabilă, iar o ediție nouă e o carte nouă adusă de autorul pachetului. Așa se face: la metodologia 1.5, pachetul primește o versiune nouă, cu cartea nouă și o intrare în `rol/schimbari.md`.
+
+**`doar_daca` ca listă** și măsurătoarea `de-discutat` cer programul de pe ramura `agentul-yobi` (pornește când oricare din listă are ceva). Un program mai vechi citește lista ca lipsă și rulează procesul la fiecare scadență, fără condiție.
+
+**Golurile spuse cinstit** (5, „de aflat”), metoda autoarei, încă nescrisă; intră în 0.2 cu răspunsurile ei: coloanele și șablonul jurnalului zilnic de activitate; câte zile și câți oameni îl țin; cum se recunoaște din jurnal granița dintre două activități; felul de lucru ales la un proces nou; întrebările pentru presupunerile de piață.

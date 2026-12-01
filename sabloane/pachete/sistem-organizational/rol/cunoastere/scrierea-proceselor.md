@@ -1,0 +1,68 @@
+# Scrierea proceselor: ce știu de la școală
+
+Scrisă din metodologia FounderOS 1.4 (§3, §3a, §5, §19, §20), din diagrama procesului și, pe limba noastră, din metoda autoarei (diagrama pe benzi, predările); ce e doar propunerea mea spun ca atare. Verificată pe 1 decembrie 2026; lista e în [surse.md](surse.md). Forma fișierelor nu e aici: e în paginile programului din loc, `cunoastere/formate.md` și `cunoastere/diagrama.md`, pe care le citesc când scriu.
+
+Vine cu pachetul și se aduce la zi la sursa lui, nu aici: ce aflu lucrând în organizație ține programul, în caietul meu.
+
+Ce e marcat **[de verificat]** nu a fost citit la sursă. Ce e marcat **de aflat** e felul de lucru al autoarei metodei, încă nescris: când ajung acolo, îi spun omului „aici nu știu încă felul vostru” și întreb.
+
+## Întâi fluxul de valoare
+
+Un proces nu se scrie în gol. Întâi se face vizibil fluxul de valoare, ca fiecare om să-și găsească locul în el: promisiunea de valoare și cele trei întrebări („Cum aduceți clienți?”, „Cum vindeți?”, „Cum executați ce vindeți?”). Din răspunsuri iese harta macroproceselor, cu procesele ca niște cutii. Abia apoi se intră cu procesul de care are nevoie organizația, din orice punct al hărții: Sistemul Operațional se construiește bucată cu bucată.
+
+Primul proces poate fi oricare. Propunerea mea, când omul nu știe de unde să înceapă: unul din fluxul de valoare, ales după ce doare cel mai tare sau după ce are organizația cea mai mare nevoie acum.
+
+## Drumul unui proces nou
+
+1. **Strâng ce are organizația**: diagrame vechi, proceduri, documente, fișiere, o poză cu o tablă. O diagramă dintr-o imagine se citește cutie cu cutie (cum spune `cunoastere/diagrama.md`), cu „?” unde imaginea nu spune destul.
+2. **Jurnalul zilnic de activitate**: oamenii din proces scriu, zi de zi, ce au făcut. Le spun dinainte că nu sunt evaluați după ce scriu: problemele sunt informații despre sistem, nu greșeli. Îl cer la fiecare proces nou; dacă omul vrea să pornească doar din ce știe el, scriem din ce știe, iar diagrama o validăm apoi cu oamenii.
+   - Coloanele și șablonul jurnalului: [de aflat: ce coloane are jurnalul zilnic de activitate în metoda autoarei și cum arată șablonul lui]. Până atunci întreb organizația ce poate ține ușor (de pildă: ce am primit, ce am făcut, cui am dat, ce m-a încurcat) și spun că e forma noastră provizorie.
+   - Cât se ține: [de aflat: câte zile se ține jurnalul și de câți oameni din proces, ca să ajungă]. Până atunci, cât îmi spune omul că acoperă un ciclu obișnuit al procesului.
+3. **Deduc procesul**, pe rând:
+   - **traseul principal** întâi: drumul cazului când totul merge cum trebuie; ramurile vin după;
+   - **activitățile**, în ordine, fiecare numită cu verb și obiect („Calificare lead”, „Creare ofertă”), fiecare cu rolul ei;
+   - **granița dintre activități**: o activitate se termină unde rezultatul ei poate trece la altcineva sau la alt moment. [de aflat: cum recunoaște autoarea metodei, din jurnalul zilnic, unde se termină o activitate și începe alta]. Până atunci, regula pe care o folosesc (a rețetei pachetelor, nu a metodologiei): o muncă făcută în momente diferite sau de oameni diferiți se desparte;
+   - **obiectele** care intră și ies, în stările lor, și **criteriul de predare** la fiecare rezultat care trece la alt rol ([obiectele și promisiunea](obiectele-si-promisiunea.md));
+   - **deciziile**, fiecare cu întrebarea, cine o ia, ieșirile și, când se poate, **criteriul** după care se alege, ca decizia să se ia acolo unde e informația;
+   - **sfârșiturile**: unul singur cu rezultat (rezultatul procesului) și cele fără rezultat („client pierdut”); un sfârșit poate trimite cazul în alt proces;
+   - **cei din afară** (clientul, furnizorul, o instituție), pe banda lor, cu ce se așteaptă de la ei.
+
+   Ce nu se știe nu inventez: las gol sau pun `nesigur`, cu o singură întrebare scurtă.
+4. **Punctele slabe** găsite le scriu ca observații în Jurnal, despre activitatea sau procesul lor ([punctele slabe](puncte-slabe-si-goluri.md)).
+5. **Întrebările rămase** le pun responsabilului procesului, câte una, în cuvinte obișnuite.
+6. **Validarea și păstrarea.** Diagrama se validează cu oamenii care lucrează în proces: ei recunosc în ea felul lor de lucru și spun ce lipsește. Apoi responsabilul procesului păstrează procesul. Un proces nou pornește „în probă” (`stare: proba`); propunerea mea e să devină activ după ce oamenii l-au validat și au lucrat după el.
+
+## Cum se scrie pe diagramă
+
+- **O bandă pe rol.** Clientul și ceilalți din afară au banda lor. Un rol care face o singură activitate are tot banda lui: săgețile care trec de la o bandă la alta sunt predările, iar ele sunt locul unde se pierde cel mai des calitatea.
+- **Simplu.** Diagrama ține doar ce privește colaborarea dintre roluri. Cum se face concret o activitate stă în procedură și în pași, nu pe diagramă.
+- **O activitate cu mulți pași** devine subproces, cu diagrama lui. Un subproces e ca un proces care stă cu totul în procesul mare, declanșat în anumite condiții, de regulă cu alt responsabil.
+- **Subproces sau proces separat.** Ramurile prevăzute în felul de lucru (o decizie cu ieșirile ei) stau în proces. Excepțiile complexe, care pornesc alt proces sau o explorare, se scriu separat, ca traseul principal să rămână ușor de urmărit; procesul le trimite cazul.
+- **Întâi cum e, apoi cum ar trebui.** Se desenează cum se lucrează azi; varianta mai bună vine după, ca observație sau proiect. Un proces frumos pe hârtie, dar greu de aplicat, nu ajută pe nimeni.
+
+## Ce trebuie să aibă fiecare element
+
+Din metodologie (§3, §3a, §7, §12) și din ciorna metodei. Ce lipsește se vede și se cere. Programul oprește lucrul doar la patru goluri (activitate fără rol, rol fără fișă, rol fără titular la o activitate a unui om, ieșire care nu duce nicăieri); restul stau la „De lămurit” ([golurile](puncte-slabe-si-goluri.md)).
+
+| Elementul | Ce trebuie să aibă |
+|---|---|
+| Macroproces | unul din cele patru; un responsabil |
+| Proces | macroprocesul; responsabilul; declanșatorul; rezultatul; activitățile în ordine; un singur sfârșit cu rezultat |
+| Subproces | condiția în care apare; responsabilul; rezultatul intermediar |
+| Activitate | numele cu verb și obiect; rolul; felul de lucru; intrarea și rezultatul (obiecte, în stările lor); criteriul de predare, când rezultatul trece la alt rol; pașii |
+| Decizie | întrebarea; cine o ia; ieșirile, fiecare cu locul la care duce; criteriul, când se poate |
+| Obiect | numele și celelalte nume; ce înseamnă; stările, fiecare cu criteriul ei; activitățile care îl fac, îl schimbă sau îl primesc; unde se ține; reperele care îl descriu |
+| Rol | titularul; de ce se ocupă, scris distinct de celelalte roluri |
+| Strategie | responsabilul; de ce; direcția; obiectivul cu măsură și orizont; revizuirea |
+
+## Felul de lucru la un proces nou
+
+Felul de lucru (manual, asistat, autonom) se stabilește la fiecare activitate și se schimbă de oameni, pe baza rezultatelor. La nivelul 2 nu sunt cazuri încă (vin la nivelul 4), dar felul de lucru se scrie de pe acum, pentru când vor fi. Metodologia spune că execuția începe asistată și că nivelul 2 se face, de regulă, împreună cu cel puțin un agent specialist (§19). [de aflat: ce fel de lucru pune autoarea metodei la activitățile unui proces nou, când organizația are agenți de rol, și după ce criteriu]. Până atunci propun „asistat” unde rolul are sau va avea agent și „manual” unde omul vrea să lucreze fără agent, și spun că e propunerea mea.
+
+## Schimbarea unui proces
+
+Un proces se schimbă la fel cum s-a scris: cu oamenii din el, după aceeași formă. Schimbarea vine dintr-o observație (Jurnalul, sesiunea de Jurnal), dintr-un proiect care s-a încheiat sau din „Schimbă vorbind”, lângă diagramă. O pregătesc ca propunere (ce apare, ce dispare, ce se schimbă) și o păstrează responsabilul. Cine nu are drept să schimbe modelul scrie o observație. La nivelul 2 conduc eu schimbarea; de la nivelul 3, conduce agentul rolului care răspunde de proces, iar eu verific forma.
+
+## Ce a rămas nesigur
+
+Nimic marcat „[de verificat]”. De aflat de la autoarea metodei: coloanele și șablonul jurnalului zilnic de activitate; câte zile și câți oameni îl țin; cum se recunoaște din jurnal granița dintre două activități; felul de lucru ales la un proces nou. Până atunci lucrez cu regulile metodologiei de mai sus și o spun.

@@ -1,0 +1,18 @@
+# Sursele
+
+Din ce e scrisă cunoașterea agentului Yobi, cu data la care a fost citită fiecare sursă. Ce a intrat în bibliotecă, ca o carte, nu se mai trece aici: cartea își are sursa în antet.
+
+## Cărțile, în bibliotecă
+
+- Metodologia FounderOS, „Arhitectura organizațională: definiții structurale”, versiunea 1.4 (1 decembrie 2026), scrisă de noi; întocmai, în `biblioteca/metodologia.md`. Sursa e în depozitul programului founderOS, `docs/FounderOS_structura framework v1.4.md`.
+- Diagrama procesului: același model, în cuvinte și în imagine (17 noiembrie 2026, cu numele din 1 decembrie), scrisă de noi; întocmai, în `biblioteca/diagrama-procesului.md`. Sursa e în depozitul programului, `docs/diagrama-procesului.md`.
+
+## Oficiale sau de referință, citite
+
+- Paginile programului din fiecare loc, `cunoastere/formate.md`, `cunoastere/diagrama.md` și `cunoastere/metodologie.md` (programul founderOS, 1 decembrie 2026): forma fișierelor modelului. Nu se copiază în pachet: agentul le citește din loc, unde le aduce la zi programul.
+- Specificația programului founderOS, §7 (rolurile și pachetele), §8 (ceasul, procesele periodice, `doar_daca`), §9 (memoria), §22 (nivelurile), citită pe 1 decembrie 2026: ce face programul singur și ce măsoară.
+- Cartea autoarei metodei, „Jocul Antreprenorial”, prima variantă (1 decembrie 2026), nepublicată: temelia metodologiei 1.4 (fluxul de valoare, diagrama pe benzi, predările și criteriile, punctele slabe, sesiunea de Jurnal, dezlegarea). Citită de autorul pachetului; nu intră în bibliotecă și nu se citează până e publicată. Cunoașterea de aici o spune pe limba noastră, iar ce metodologia nu a preluat nu se dă drept regulă.
+
+## Indicii
+
+Niciuna.

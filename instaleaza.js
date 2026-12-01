@@ -185,9 +185,9 @@ function idOrganizatie(nume) {
   return require('./nucleu/om').slug(String(nume || '')).slice(0, 64).replace(/-+$/, '');
 }
 
-// Scenariul A: fondatorul face organizația, cu el responsabil, admin și administrator al agenților, și pune agentul Yobi
-// dacă pachetul lui e pe calculator. A doua rulare nu strică nimic: lasă organizația cum e și pune doar ce lipsește
-// (agentul Yobi, când pachetul a venit între timp). → { loc, spus }
+// Scenariul A: fondatorul face organizația, cu el responsabil, admin și administrator al agenților, și cu agentul Yobi
+// pornit (pus de `loc-nou.js`, din pachetul care vine cu programul). A doua rulare nu strică nimic: lasă organizația cum
+// e și pune doar ce lipsește (agentul Yobi, într-o organizație făcută înaintea lui). → { loc, spus }
 function organizatie(a, { env = process.env } = {}) {
   const radacina = path.resolve(a.radacina || path.dirname(PROGRAM));
   const om = omulDeLaCalculator(path.join(radacina, 'personal'));
@@ -198,7 +198,8 @@ function organizatie(a, { env = process.env } = {}) {
   if (!ID.test(id)) throw new Error(`Id-ul organizației e din litere mici, cifre și cratimă (de exemplu atelier-nord), nu „${id}”: îl dai cu --id <id>.`);
   const loc = path.join(radacina, 'organizatii', id);
   const spus = [];
-  if (fs.existsSync(path.join(loc, 'loc.yaml'))) {
+  const nou = !fs.existsSync(path.join(loc, 'loc.yaml'));
+  if (!nou) {
     spus.push(`Organizația „${dateLoc(loc).nume || id}” era deja, în ${loc}: o las cum e.`);
     if (!membri(loc).includes(om.id)) spus.push(`Tu (${om.nume}, „${om.id}”) nu ești în membrii ei: verificarea de mai jos spune ce faci.`);
   } else {
@@ -215,19 +216,28 @@ function organizatie(a, { env = process.env } = {}) {
     }
     spus.push(`Organizația „${dateLoc(loc).nume}” e făcută, în ${loc}. Tu (${om.nume}) ești responsabilul ei, admin și administratorul agenților: lucrul ei autonom, cu somnul ei, rulează pe ceasul tău.`);
   }
-  spus.push(puneAgentulYobi(loc, om, radacina, { env }));
+  const Y = require('./nucleu/agentul-yobi');
+  const { cale } = require('./nucleu/structura');
+  // `loc-nou.js` l-a pus deja într-o organizație nouă; într-una făcută înainte, îl pune acum
+  spus.push(nou && fs.existsSync(path.join(loc, cale.fisa(Y.PACHET_YOBI))) ? 'Agentul Yobi e pus, pornit, cu tine titular și onboardingul de făcut.' : puneAgentulYobi(loc, om, radacina, { env }));
   return { loc, spus };
 }
 
-// Agentul Yobi, din pachetul lui în locul pachetelor, pornit, cu fondatorul titular și onboardingul de făcut.
+// Agentul Yobi, din pachetul lui care vine cu programul (sau din locul pachetelor, cu o versiune mai nouă), pornit, cu
+// fondatorul titular și onboardingul de făcut. O organizație nouă îl are deja de la `loc-nou.js`; aici se pune doar
+// într-una făcută înainte (raportul 119).
 function puneAgentulYobi(loc, om, radacina, { env = process.env } = {}) {
-  const I = require('./nucleu/instalare');
-  const { cale } = require('./nucleu/structura');
-  if (fs.existsSync(path.join(loc, cale.fisa(I.PACHET_YOBI)))) return 'Agentul Yobi era deja pus: îl las cum e.';
-  const pachet = I.pachetulYobi(radacina);
-  if (!pachet) return `Agentul Yobi nu e pus: pachetul lui („${I.PACHET_YOBI}”) nu e încă în locul pachetelor (${path.join(radacina, 'organizatii', 'pachete', 'pachete')}); se face separat. Pasul rămâne deschis în verificare; când pachetul e acolo, rulezi din nou aceeași comandă și îl pune.`;
-  const r = spawnSync(process.execPath, [path.join(PROGRAM, 'rol-din-pachet.js'), pachet, loc, '--titular', om.id, '--pornit'], { encoding: 'utf8', env, windowsHide: true, timeout: 120000 });
-  if (r.status !== 0) return `Agentul Yobi n-a putut fi pus: ${String(r.stderr || r.stdout || (r.error && r.error.message) || '').trim().split('\n')[0]}. Restul a mers; rulezi din nou aceeași comandă după ce se lămurește.`;
+  const Y = require('./nucleu/agentul-yobi');
+  let r;
+  try { r = Y.pune(loc, { titular: om.id, radacinaFounderos: radacina }); } catch (e) {
+    return `Agentul Yobi n-a putut fi pus: ${String(e.message || e).split('\n')[0]}. Restul a mers; rulezi din nou aceeași comandă după ce se lămurește.`;
+  }
+  if (r.era) return 'Agentul Yobi e pus în organizație: îl las cum e.';
+  if (!r.pus) return `Agentul Yobi nu e pus: pachetul lui („${Y.PACHET_YOBI}”) lipsește din program. Aduci programul la zi și rulezi din nou aceeași comandă.`;
+  require('./nucleu/consolidare').punePeLoc(loc);
+  require('./adaptoare/claude/genereaza').genereaza(loc);
+  git(['add', '-A'], { cwd: loc, env });
+  git(['commit', '-q', '-m', `Agentul Yobi (${Y.PACHET_YOBI} ${r.versiune}), pornit, cu titularul ${om.id}`], { cwd: loc, env });
   return `Agentul Yobi e pus, pornit, cu tine titular și onboardingul de făcut.`;
 }
 

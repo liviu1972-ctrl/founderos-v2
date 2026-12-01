@@ -763,6 +763,14 @@
     const VORBE_MANDAT = {
       citeste: 'citește', cauta: 'caută', 'redacteaza-ciorne': 'redactează ciorne', 'organizeaza-email': 'organizează emailul', 'trimite-in-afara': 'trimite în afară',
       'scrie-calendar': 'scrie în calendar', sterge: 'șterge', plateste: 'plătește', 'semneaza-in-numele-omului': 'semnează în numele tău', 'semneaza-in-numele-organizatiei': 'semnează în numele organizației',
+      // agentul Yobi, agentul sistemului organizațional (raportul 119)
+      'verifica-sistemul-saptamanal': 'verifică sistemul o dată pe săptămână', 'pregateste-sesiunea-de-jurnal': 'pregătește sesiunea de Jurnal',
+      'scrie-observatii-si-intrebari': 'scrie observații și întrebări', 'propune-schimbari-si-taskuri': 'propune schimbări și taskuri',
+      'schimba-procesele': 'schimbă procesele', 'schimba-obiectele': 'schimbă obiectele', 'schimba-promisiunea': 'schimbă promisiunea de valoare',
+      'schimba-strategia': 'schimbă strategia', 'schimba-fisele-rolurilor': 'schimbă fișele rolurilor', 'da-taskuri-oamenilor': 'dă taskuri oamenilor',
+      'schimba-regulamentul': 'schimbă regulamentul', 'schimba-drepturile': 'schimbă drepturile', 'hotaraste-membrii': 'hotărăște cine e membru',
+      'schimba-mandatele-altor-agenti': 'schimbă mandatele altor agenți', 'lucreaza-cazuri': 'lucrează cazuri', 'face-meseria-organizatiei': 'face meseria organizației',
+      'schimba-programul': 'schimbă programul',
     };
     // Cui trimite asistentul fără să întrebe, pe canale (22 nov.): „email: Mădălina (ofertele Sales One); WhatsApp: Ana”.
     // Un destinatar cu amândouă canalele apare la amândouă; un canal fără nimeni nu se spune; lista goală: „doar ție”.

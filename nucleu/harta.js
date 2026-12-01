@@ -58,7 +58,8 @@ function textHarta(roluri, { nume, fel }) {
     // un rol venit din pachet nu știe încă locul: prima lui treabă e onboardingul (§7)
     // când sesiunea îi pomenește omului de onboarding, îi spune și cum cheamă agentul: pe nume (proba lui Liviu, 20 nov.:
     // la „bună”, omul afla de onboarding, dar nu și cum începe)
-    const inceput = r.onboarding ? ` Onboardingul nu e făcut: la prima treabă începe cu \`${cale.indrumari(r.dir)}/onboarding.md\`. Când îi spui omului de onboarding, spune-i și cum îl pornește: chemând agentul pe nume („${r.nume}, hai să facem onboardingul”).` : '';
+    const inceput = r.onboarding ? ` Onboardingul nu e făcut: la prima treabă începe cu \`${cale.indrumari(r.dir)}/onboarding.md\`. Când îi spui omului de onboarding, spune-i și cum îl pornește: chemând agentul pe nume („${r.dir === 'sistem-organizational' ? `agentul ${r.nume}` : r.nume}, hai să facem onboardingul”).` : '';
+    // agentul Yobi se cheamă mereu „agentul Yobi”: Yobi e și numele unei organizații (metodologia 1.4, §12; raportul 119)
     // pachetul rolului a adus schimbări care privesc organizația (lege, formulare): întâi citește ce e nou și vede ce înseamnă aici (§7)
     // și în timpul onboardingului: o schimbare de formă a unui formular deja început nu trebuie să treacă neobservată (04c)
     const nou = r.schimbari ? ` Pachetul lui a adus schimbări: la prima treabă începe cu \`${cale.schimbariRol(r.dir)}\`, după \`${cale.indrumari(r.dir)}/schimbari.md\`.` : '';

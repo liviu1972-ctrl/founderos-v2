@@ -6,6 +6,8 @@
 // Folosire: node loc-nou.js <cale> --nume "Yobi" --fel organizatie --om liviu --nume-om Liviu
 // Locul personal (`--fel personal`) vine cu asistentul omului pornit, cu onboardingul de făcut, și cu formularele
 // profilului (S37); `--asistent "Ada"` îi dă personajul (implicit „Asistentul”, schimbat de om la onboarding).
+// O organizație (`--fel organizatie`) vine cu agentul Yobi pornit, cu titularul `--om` (raportul 119);
+// `--fara-agentul-yobi` o face fără el (doar pentru probe și teste).
 
 const fs = require('fs');
 const path = require('path');
@@ -24,7 +26,8 @@ const REDENUMIRI = { gitignore: '.gitignore', gitattributes: '.gitattributes' };
 function argumente(argv) {
   const a = { cale: null };
   for (let i = 0; i < argv.length; i++) {
-    if (argv[i].startsWith('--')) a[argv[i].slice(2)] = argv[++i];
+    if (argv[i] === '--fara-agentul-yobi') a.faraYobi = true;
+    else if (argv[i].startsWith('--')) a[argv[i].slice(2)] = argv[++i];
     else a.cale = argv[i];
   }
   return a;
@@ -59,7 +62,7 @@ function aplicaSablon(loc, { nume, fel, om, numeOm }) {
 // onboarding o recunoaște după acest text: cât e neschimbată, asistentul întreabă o dată cum să vorbească.
 const VOCE_IMPLICITA = 'limpede, scurtă, caldă; spune ce a făcut și ce așteaptă de la om';
 
-function locNou({ cale, nume, fel = 'organizatie', om, numeOm, asistent, voce }) {
+function locNou({ cale, nume, fel = 'organizatie', om, numeOm, asistent, voce, faraYobi = false }) {
   if (!cale || !nume || !om) throw new Error('Lipsește calea, --nume sau --om.');
   if (!['personal', 'organizatie'].includes(fel)) throw new Error('--fel e „personal” sau „organizatie”.');
   const loc = path.resolve(cale);
@@ -85,6 +88,13 @@ function locNou({ cale, nume, fel = 'organizatie', om, numeOm, asistent, voce })
   }
   // Somnul locului (procesul `consolidare`, docs/memoria-agentilor.md §6): de la început, în orice loc, fără rol.
   require('./nucleu/consolidare').punePeLoc(loc);
+  // Agentul Yobi, agentul sistemului organizațional (metodologia 1.4, §12; raportul 119): vine cu orice organizație,
+  // cum asistentul vine cu omul. Pornit, cu titularul omul care face organizația și onboardingul de făcut, din pachetul
+  // care vine cu programul (sau din locul pachetelor de pe calculator, cu o versiune publicată mai nouă).
+  if (fel === 'organizatie' && !faraYobi) {
+    const sub = path.basename(path.dirname(loc)) === 'organizatii' ? path.dirname(path.dirname(loc)) : null;
+    require('./nucleu/agentul-yobi').pune(loc, { titular: om, radacinaFounderos: sub });
+  }
   // starea locului o face programul (memoria organizației §10), de la început
   require('./nucleu/stare').refa(loc);
   genereaza(loc);
@@ -105,7 +115,7 @@ function locNou({ cale, nume, fel = 'organizatie', om, numeOm, asistent, voce })
 if (require.main === module) {
   const a = argumente(process.argv.slice(2));
   try {
-    const loc = locNou({ cale: a.cale, nume: a.nume, fel: a.fel, om: a.om, numeOm: a['nume-om'], asistent: a.asistent, voce: a.voce });
+    const loc = locNou({ cale: a.cale, nume: a.nume, fel: a.fel, om: a.om, numeOm: a['nume-om'], asistent: a.asistent, voce: a.voce, faraYobi: a.faraYobi });
     console.log(`Locul e gata: ${loc}`);
   } catch (e) {
     console.error(e.message);

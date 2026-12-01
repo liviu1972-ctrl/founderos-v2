@@ -299,6 +299,18 @@ function inLocDeProba(dir, id) {
   }
 }
 
+// ---------- Pachetele de rol care vin cu programul ----------
+
+// Copia unei versiuni publicate în locul pachetelor, în `sabloane/pachete/<id>/` (raportul 119: agentul Yobi, pus în
+// orice organizație fără rețea și fără locul pachetelor). Versiunea e cea din `pachet.yaml`; nu are taguri.
+const INCLUSE = path.join(__dirname, '..', 'sabloane', 'pachete');
+function inclus(id) {
+  if (!ID.test(String(id || ''))) return null;
+  const d = path.join(INCLUSE, String(id));
+  return fs.existsSync(path.join(d, 'pachet.yaml')) ? d : null;
+}
+const eInclus = (dir) => !!dir && path.resolve(path.dirname(path.resolve(dir))).toLowerCase() === path.resolve(INCLUSE).toLowerCase();
+
 // ---------- Versiunile publicate ----------
 
 const git = (cwd, ...a) => execFileSync('git', ['-C', cwd, ...a], { stdio: 'pipe', maxBuffer: 256 * 1024 * 1024 });
@@ -419,4 +431,4 @@ function nouaInterfata(locPachete, id, { nume = '', deLa = null } = {}) {
   return { dir, fisiere: [...new Set(scrise)].sort(), formulare: [] };
 }
 
-module.exports = { FELURI, felul, PIESE, FORMULAR_VERIFICARI, nou, verifica, semnale, publica, versiuni, scoateVersiunea, inGit, conventii, loculPachetelor, comparaVersiuni };
+module.exports = { FELURI, felul, PIESE, FORMULAR_VERIFICARI, nou, verifica, semnale, publica, versiuni, scoateVersiunea, inGit, conventii, loculPachetelor, comparaVersiuni, inclus, eInclus, INCLUSE };

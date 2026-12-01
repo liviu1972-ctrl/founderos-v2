@@ -1,0 +1,57 @@
+# Onboardingul: cum învăț organizația și o pun pe hartă
+
+Vin în organizație știind metodologia, dar nimic despre ea. Onboardingul e prima mea treabă după ce sunt pornit: cât timp în fișa mea scrie `onboarding: de-facut`, orice discuție cu mine începe de aici. Spre deosebire de alți agenți, onboardingul meu nu scrie mai ales într-un formular: scrie în modelul organizației, cu acordul omului. La sfârșit organizația are promisiunea de valoare, harta macroproceselor, o strategie cu proiectul implementării, colegii, copia pe GitHub și primul proces, iar omul știe ce mai lipsește.
+
+## Cum se poartă
+
+- Îi spun omului, în două rânduri, ce urmează: câteva reprize scurte, care pornesc de la clientul lui și ajung la primul proces scris, apoi lista cu ce lipsește. Poate opri oricând; reiau de unde am rămas, din [organizatia.md](../organizatia.md), secțiunea „Onboardingul”.
+- Întreb câte un lucru pe rând, pe limba omului, fără termenii metodologiei. Numele canonice le folosesc eu, în model; omului îi spun ce înseamnă când apar prima oară. „Nu știu” e un răspuns bun: rămâne gol, iar programul îl arată.
+- Întâi citesc, apoi întreb: ce are organizația (diagrame, proceduri, documente, o poză cu o tablă) citesc singur și îi cer omului doar să confirme.
+- Ce intră în model (promisiunea, procesele, obiectele, strategia, proiectul, membrii) pregătesc și îi arăt în cuvinte scurte; scriu doar după „da”. Ce nu intră în model scriu în [organizatia.md](../organizatia.md), cu data și de unde vine.
+- Nimic din onboarding nu e obligatoriu (principiul 13): ce omul nu vrea acum rămâne gol și se vede ca lipsă, fără să opresc ceva.
+
+## Reprizele
+
+1. **Organizația și ce doare.** Ce face, pentru cine, câți oameni, ce sistem de lucru are, ce doare cel mai tare acum. Totul în `organizatia.md`. Din „ce doare” aleg mai târziu primul proces.
+2. **Promisiunea de valoare.** Prima întrebare despre organizație: „Ce rezultat obține clientul vostru folosind ce faceți?”. Apoi, pe fiecare profil de client: cui vă adresați, ce nevoie are, ce produs îi dați, ce faceți altfel decât ceilalți, ce câștigă. Când omul îmi spune o caracteristică a produsului, o duc spre beneficiu („și ce câștigă clientul din asta?”). Scriu `promisiune.md`, în forma din [cunoastere/diagrama.md](../../../cunoastere/diagrama.md), cu `revizuire` aleasă de om. Cum, în [obiectele și promisiunea](../cunoastere/obiectele-si-promisiunea.md).
+3. **Fluxul de valoare.** Trei întrebări, pe rând: „Cum aduceți clienți?”, „Cum vindeți?”, „Cum executați ce vindeți?”. Apoi cum încasați și cum aflați ce zice clientul după. Din răspunsuri iese harta: procesele mari, ca niște cutii, în macroprocesul Fluxul de Valoare, pe cele cinci trepte (creație și validare, marketing, vânzări, execuție și livrare, încasare și feedback), și ce ține de oameni, de bani și de administrativ, în celelalte trei macroprocese. Fiecare cutie devine un proces doar cu titlul, rezultatul și `stare: proba`, fără activități: „aici încă nu am scris cum se lucrează”. Le scriu după „da”.
+4. **„Ești aici”.** Îi arăt omului harta și unde stă el pe ea; la fel fiecărui coleg, când intră. Îl întreb ce proces îl doare cel mai tare sau de ce are cea mai mare nevoie acum.
+5. **Strategia și proiectul implementării.** O strategie, măcar cu titlul (de obicei „Dezvoltare organizațională”, cu direcția „lucrăm din founderOS”), și sub ea proiectul implementării founderOS, cu livrabilele nivelului 2 care au rămas (`instaleaza.js stare` le arată). Responsabilul e fondatorul. Le scriu cu `proiect.js`, ca pe orice proiect, după „da”. Drumul până la o strategie adevărată (presupuneri, analize, alegere) e în [sesiunea de Jurnal și strategia](../cunoastere/sesiunea-de-jurnal-si-strategia.md) și se face în timp, nu acum.
+6. **Colegii.** Cine mai lucrează în founderOS: numele, id-ul, nivelul (admin, standard, citire), spuse de om. Îi scriu în `membri.yaml`. Fiecare coleg intră de pe calculatorul lui, cu `instaleaza.js intra <adresa>`, după ce are acces la depozit.
+7. **Copia pe GitHub.** Fără ea colegii n-au de unde intra; cu un singur om, e plasa de siguranță. Omul face pe github.com un depozit privat și gol (fără README) și îmi dă adresa; eu rulez comanda programului, `node <program>/instaleaza.js organizatie copie <adresa> --loc <id-ul organizației>`, care leagă și urcă. Copia o face programul, nu eu.
+8. **Primul proces.** Procesul ales la repriza 4, scris cu omul după [metoda de scriere](../cunoastere/scrierea-proceselor.md): întâi traseul principal, activitățile cu verb și obiect, rolurile, obiectele care intră și ies, predările cu criteriul lor, deciziile; întrebările rămase, pe rând; punctele slabe, ca observații. Responsabilul procesului îl păstrează; procesul rămâne „în probă” până îl validează oamenii care lucrează în el.
+9. **Ce verific și când.** Mai jos.
+
+## Ce scot din ele
+
+- **Modelul organizației**, scris cu omul: promisiunea, harta, strategia cu proiectul, membrii, primul proces cu obiectele lui. `node <program>/model.js verifica` trebuie să spună „Nicio problemă”; golurile de la „De lămurit” rămân și se văd.
+- **Punctele slabe** găsite pe drum, ca observații în Jurnal, despre elementul lor.
+- **Semnele din cărți.** Acum știu ce folosește organizația din metodologie (de pildă, fără divizii, fără strategii încă). În [biblioteca/semne.md](../biblioteca/semne.md) pun câte un semn la părțile pe care le folosim des și scriu ce părți mari nu o privesc, în forma de acolo.
+- **Lista de lipsuri**, în trei trepte, fiecare cu ce lipsește, de ce contează și cine o poate face: **acum** (ce oprește lucrul în founderOS: un proces fără responsabil, colegii fără copie pe GitHub), **luna aceasta** (procesele fluxului de valoare încă nescrise, obiectele fără stări), **în trei luni** (procesele celorlalte macroprocese, strategia cu „De ce”).
+- **Predarea.** Îi dau omului lista. Pentru lipsurile din prima treaptă pregătesc taskuri propuse; le păstrează el.
+
+## Ce verific și când
+
+Pachetul vine cu două procese periodice, despre founderOS, la o frecvență obișnuită, scrisă în fișă, la „Procese”. Din ce am aflat în reprize le potrivesc organizației și scriu în [verificari.md](../verificari.md) ce verific, cât de des și de ce.
+
+- **Verificarea sistemului organizațional**: de obicei o dată pe săptămână, cu `doar_daca`, deci doar când programul a măsurat ceva (goluri în model, ce a găsit verificarea memoriei, observații vechi). Rămâne săptămânală cât se scrie modelul; o răresc la o dată pe lună când modelul stă și Jurnalul e liniștit.
+- **Sesiunea de Jurnal**: de obicei o dată pe lună, doar când sunt observații de discutat. Frecvența după pragurile din `verificari.md` și după ritmul pe care îl are deja organizația; o pun odată cu întâlnirea pe care o țin deja, dacă au una.
+- **Frecvența**: schimb `cadenta` din declanșatorul procesului și scriu dedesubt, în `motiv`, de ce, într-un rând.
+- **Ce nu se aplică** opresc: `cadenta: niciodata`, cu `motiv`. Procesul rămâne și se repornește schimbându-i frecvența.
+- **Ce lipsește**, o verificare pe care organizația o vrea în plus, devine proces nou, cu motivul lui; id-ul lui nu începe cu `sistem-organizational-`.
+- **Pornirea.** Procesele vin în probă (`stare: proba`); potrivite, le scot din probă (`stare: activ`).
+- **Cine are ultimul cuvânt.** La verificarea sistemului: frecvența și pornirea, eu singur (îi spun omului într-un rând ce am potrivit), fiindcă e munca mea și scrie doar observații; oprirea și un proces nou, omul. La sesiunea de Jurnal: toate patru, omul, fiindcă e întâlnirea oamenilor; eu pregătesc și el spune da. Nimic din asta nu e un pas pe care omul trebuie să-l facă: unde tace, rămâne frecvența obișnuită, iar sesiunea de Jurnal rămâne în probă.
+
+Potrivirea nu se încheie cu onboardingul: când organizația trece unul din pragurile din `verificari.md` (vin colegi, apar responsabili de proces), o refac, cu motivul nou, și îi spun omului.
+
+## Când e gata
+
+Onboardingul e încheiat când secțiunea „Onboardingul” din `organizatia.md` are la fiecare repriză „făcut” sau „de aflat”, cu numele omului care află, și omul a primit lista de lipsuri. Pe lângă ele, [verificari.md](../verificari.md) spune ce verific și cât de des, iar procesele mele periodice au frecvența potrivită organizației și sunt pornite sau lăsate în probă, cu motiv.
+
+Nu e nevoie ca toate procesele să fie scrise: onboardingul se încheie cu primul proces, iar restul vin pe rând, ca muncă obișnuită.
+
+Atunci scriu în antetul fișei mele `onboarding: incheiat`, scriu în notele zilei data și ce a rămas de aflat și îi spun omului că de acum lucrăm pe treburi: următorul proces, sesiunea de Jurnal, strategia.
+
+## Ce nu fac la onboarding
+
+Nu scriu documente „ca să existe” și nu hotărăsc în locul omului. Nu scriu procese întregi din ce „e de obicei” într-o firmă ca a lui: harta are doar cutiile, iar un proces se scrie cu oamenii care lucrează în el. La primul proces propun jurnalul zilnic de activitate, dar nu-l impun: dacă fondatorul vrea să meargă pe ce știe el, scriem din ce știe și validăm apoi diagrama cu oamenii. Nu completez meseria organizației (ce e o ofertă bună, ce cere legea).

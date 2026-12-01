@@ -243,7 +243,8 @@ function declansator(v) {
     fel: text(d.fel) || 'om', cadenta: text(d.cadenta), fereastra: text(d.fereastra), ore: text(d.ore), ziua: text(d.ziua), de_la: text(d.de_la),
     subiect_contine: text(d.subiect_contine), verifica_la: text(d.verifica_la), casuta: text(d.casuta),
     // rețeta 3: la timp, rularea pornește modelul doar când măsurătoarea numită dă ceva (`nucleu/masuratori.js`)
-    doar_daca: text(d.doar_daca),
+    // o listă (`[goluri-model, de-discutat]`, raportul 119) se ține ca text cu virgule: „goluri-model, de-discutat”
+    doar_daca: Array.isArray(d.doar_daca) ? (d.doar_daca.map(text).filter(Boolean).join(', ') || null) : text(d.doar_daca),
     // rețeta 3: de ce frecvența asta (la „niciodata”, de ce nu rulează), într-un rând; al locului, ca frecvența
     motiv: text(d.motiv),
   };

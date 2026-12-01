@@ -374,7 +374,7 @@ test('verifica: declanșator automat (prima activitate autonomă, cadența, fere
   // `doar_daca`: o măsurătoare din registru, doar la timp
   assert.deepStrictEqual(stricat({ [SSM]: ssm('  fel: timp\n  cadenta: lunar\n  fereastra: zi-lucratoare\n  doar_daca: observatii-vechi:14\n') }), []);
   assert.deepStrictEqual(stricat({ [SSM]: ssm('  fel: timp\n  cadenta: lunar\n  fereastra: zi-lucratoare\n  doar_daca: ceva-nou\n') }),
-    [`${SSM}: doar_daca „ceva-nou”: nu e o măsurătoare a programului (goluri-model, verificare-memorie, observatii-vechi)`]);
+    [`${SSM}: doar_daca „ceva-nou”: nu e o măsurătoare a programului (goluri-model, verificare-memorie, observatii-vechi, de-discutat)`]);
   assert.deepStrictEqual(stricat({ [SSM]: ssm('  fel: timp\n  cadenta: lunar\n  fereastra: zi-lucratoare\n  doar_daca: goluri-model:3\n') }),
     [`${SSM}: doar_daca „goluri-model:3”: măsurătoarea „goluri-model” nu primește un număr`]);
   assert.deepStrictEqual(stricat({ [SSM]: ssm('  fel: timp\n  cadenta: la-1-zile\n  fereastra: dimineata\n') }), [

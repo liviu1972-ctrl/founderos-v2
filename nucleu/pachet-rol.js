@@ -318,10 +318,14 @@ function aduceLaZiRolurile(loc, { retea = true, zi = ziLocala() } = {}) {
     const caleManifest = path.join(dirRoluri, d.name, 'pachet.json');
     if (!d.isDirectory() || !fs.existsSync(caleManifest)) continue;
     const m = JSON.parse(fs.readFileSync(caleManifest, 'utf8'));
-    const sursa = sursaPachetului(loc, m);
-    if (m.aducere_la_zi === false || !sursa || !fs.existsSync(sursa)) continue;
     const id = m.pachet || d.name;
-    if (retea) {
+    // pachetul care vine și cu programul (`sabloane/pachete/<id>`, raportul 119: agentul Yobi) e a doua sursă, pe
+    // orice calculator: versiunea lui vine cu programul adus la zi
+    const inclus = P.inclus(id);
+    const sursa0 = sursaPachetului(loc, m);
+    const sursa = sursa0 && fs.existsSync(sursa0) && !P.eInclus(sursa0) ? sursa0 : null;
+    if (m.aducere_la_zi === false || (!sursa && !inclus)) continue;
+    if (retea && sursa) {
       try {
         const git = (...a) => execFileSync('git', ['-C', sursa, ...a], { stdio: 'pipe', timeout: 20000 }).toString().trim();
         const semn = path.join(git('rev-parse', '--absolute-git-dir'), 'founderos-ultima-aducere');
@@ -331,16 +335,23 @@ function aduceLaZiRolurile(loc, { retea = true, zi = ziLocala() } = {}) {
         }
       } catch { /* sursa nu e în Git sau rețeaua nu răspunde: rămân versiunile de pe calculator */ }
     }
-    const publicate = P.versiuni(sursa, id);
-    const ultima = publicate[publicate.length - 1];
+    const publicate = sursa ? P.versiuni(sursa, id) : [];
+    let ultima = publicate[publicate.length - 1];
+    // copia programului bate sursa doar când e mai nouă (la egalitate, sursa: ca la conectori)
+    let dinProgram = false;
+    if (inclus) {
+      let v = '';
+      try { v = String(parseaza(fs.readFileSync(path.join(inclus, 'pachet.yaml'), 'utf8')).versiune || ''); } catch { v = ''; }
+      if (/^\d+\.\d+\.\d+$/.test(v) && (!ultima || P.comparaVersiuni(v, ultima) > 0)) { ultima = v; dinProgram = true; }
+    }
     if (!ultima || ultima === m.versiune || (m.versiune && /^\d+\.\d+\.\d+$/.test(m.versiune) && P.comparaVersiuni(ultima, m.versiune) < 0)) continue;
     let dir = null;
     try {
-      dir = P.scoateVersiunea(sursa, id, ultima);
+      if (!dinProgram) dir = P.scoateVersiunea(sursa, id, ultima);
       // commitul ei, nu în „Salvare la pornirea sesiunii” (raportul 20): doar fișierele scrise de aducerea la zi
       const S = fs.existsSync(path.join(loc, '.git')) ? require('./sincronizare') : null;
       const inainte = S ? S.nesalvate(loc) : null;
-      const r = instaleazaRol({ pachet: dir, loc, sursa });
+      const r = instaleazaRol({ pachet: dinProgram ? inclus : dir, loc, sursa: dinProgram ? inclus : sursa });
       if (S) { try { S.salveazaCai(loc, `Rolul ${d.name} adus la zi din pachet: ${m.versiune || '?'} → ${ultima}`, S.scrisDe(inainte, S.nesalvate(loc))); } catch { /* rămâne pentru salvarea următoare */ } }
       rapoarte.push(r);
     } catch (e) { rapoarte.push({ id: d.name, eroare: e.message }); } finally { if (dir) fs.rmSync(dir, { recursive: true, force: true }); }

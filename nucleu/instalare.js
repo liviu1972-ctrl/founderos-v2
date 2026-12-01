@@ -324,15 +324,12 @@ const NIVEL_1 = [
 // Fondatorul e administratorul agenților organizației (`admin_agenti`) și vede toți pașii; un coleg vede doar pașii
 // marcați `siColegul`. Fără `admin_agenti`, omul de la calculator e socotit fondator.
 
-// Pachetul agentului Yobi (agentul sistemului organizațional, metodologia 1.4, §12), în locul pachetelor. Pachetul nu
-// există încă; până vine, comanda nu-l pune, iar pasul lui rămâne deschis. Id-ul se schimbă aici, într-un singur loc.
-const PACHET_YOBI = 'sistem-organizational';
+// Pachetul agentului Yobi (agentul sistemului organizațional, metodologia 1.4, §12): vine cu programul, iar locul
+// pachetelor e sursă doar cu o versiune publicată mai nouă (`nucleu/agentul-yobi.js`, raportul 119).
+const { PACHET_YOBI } = require('./agentul-yobi');
 
-// Folderul pachetului agentului Yobi la sursă (`<rădăcina>\organizatii\pachete\pachete\<id>`), sau null când lipsește.
-function pachetulYobi(radacinaFounderos) {
-  const dir = path.join(radacinaFounderos, 'organizatii', 'pachete', 'pachete', PACHET_YOBI);
-  return fs.existsSync(path.join(dir, 'pachet.yaml')) ? dir : null;
-}
+// De unde s-ar pune agentul Yobi: { dir, versiune, deLa: 'program' | 'atelier' }, sau null când nu e nicăieri.
+const pachetulYobi = (radacinaFounderos) => require('./agentul-yobi').sursa(radacinaFounderos);
 
 // Omul de la calculator: primul membru al locului personal, cu numele lui. → { id, nume } sau null.
 function omulPersonal(personal) {
@@ -389,7 +386,9 @@ function proceseleDinPachete(org) {
 // locului) și nu venit dintr-un pachet. → procesul sau null.
 function primulProces(org, env = process.env) {
   const dinPachete = proceseleDinPachete(org);
-  const ale = model.procese(org).filter((p) => p.grup !== 'founderos' && !dinPachete.has(p.id));
+  // cu măcar o activitate: harta pusă de agentul Yobi la onboarding are procesele ca niște cutii, fără activități
+  // (raportul 119), iar o cutie nu e încă un proces scris
+  const ale = model.procese(org).filter((p) => p.grup !== 'founderos' && !dinPachete.has(p.id) && (p.activitati || []).length > 0);
   if (!ale.length) return null;
   const r = spawnSync('git', ['ls-files', '--', cale.procese()], { cwd: org, env, encoding: 'utf8', windowsHide: true, timeout: 15000 });
   const pastrate = new Set(String(r.stdout || '').split('\n').map((l) => (/^operational\/procese\/([^/]+)\/proces\.md$/.exec(l.trim()) || [])[1]).filter(Boolean));
@@ -462,7 +461,7 @@ const NIVEL_2 = [
     verifica: (c) => {
       const f = c.fisaYobi;
       if (f && yobiPornit(c) && f.onboarding && f.onboarding !== 'de-facut') return { facut: true, urma: `pe disc: onboardingul ${f.onboarding === 'incheiat' ? 'încheiat' : 'în curs'}` };
-      if (!f && !c.pachetYobi) return { facut: false, urma: 'pe disc', cum: `Pachetul agentului Yobi nu e încă gata: se face separat. Când ajunge în locul pachetelor, rulezi din nou ${c.cmd('instaleaza.js')} organizatie --id ${c.idOrg}, care îl pune.` };
+      if (!f && !c.pachetYobi) return { facut: false, urma: 'pe disc', cum: `Pachetul agentului Yobi lipsește din program (sabloane\\pachete\\${PACHET_YOBI}). Aduci programul la zi, apoi rulezi din nou ${c.cmd('instaleaza.js')} organizatie --id ${c.idOrg}, care îl pune.` };
       if (!f) return { facut: false, urma: 'pe disc', cum: `Pachetul agentului Yobi e pe calculator, dar nu e pus în organizație. Rulezi în PowerShell: ${c.cmd('instaleaza.js')} organizatie --id ${c.idOrg}.` };
       if (!yobiPornit(c)) return { facut: false, urma: 'pe disc', cum: `Agentul Yobi e pus, dar nepornit. ${inOrganizatie(c, `pornește ${agentulYobi(c)}`)}` };
       return { facut: false, urma: 'pe disc', cum: inOrganizatie(c, `${agentulYobi(c)}, hai să facem onboardingul`) };

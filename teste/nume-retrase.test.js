@@ -313,7 +313,10 @@ test('șabloanele (`sabloane/**`) nu folosesc nume retrase', () => {
   // Codul unui conector care vine cu programul (`sabloane/conectori/<id>/…/*.js`) e program, nu text de șablon: la el
   // se citesc șirurile, ca la restul programului, nu numele câmpurilor din cod (20 nov.).
   const eCod = (f) => f.startsWith('sabloane/conectori/') && f.endsWith('.js');
-  const gasite = toate('sabloane').flatMap((f) => (eCod(f) ? inProgram(f, citeste(f)) : inText(f, citeste(f))));
+  // Cărțile unui pachet de rol care vine cu programul (agentul Yobi: metodologia, întocmai) sunt textul sursei, copiat
+  // cum e, cu tot cu rândul în care spune ce nume a înlocuit (raportul 119); semnele și cuprinsul nu sunt cărți.
+  const eCarte = (f) => /^sabloane\/pachete\/[^/]+\/rol\/biblioteca\/[^/]+\.md$/.test(f) && !/\/(semne|cuprins|schimbari)\.md$/.test(f);
+  const gasite = toate('sabloane').filter((f) => !eCarte(f)).flatMap((f) => (eCod(f) ? inProgram(f, citeste(f)) : inText(f, citeste(f))));
   assert.strictEqual(gasite.length, 0, raport(gasite));
 });
 
