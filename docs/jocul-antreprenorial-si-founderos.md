@@ -249,12 +249,12 @@ Răspunsurile lui Liviu la cele șase puncte, cu recomandările arhitectului aco
    - „baza de cunoștințe” e numele cunoașterii organizației văzute de oameni;
    - „traseul principal” intră ca semn pe diagramă, fără grabă.
 2. **Lucrurile care trec prin fluxul de valoare** intră în model, ca lărgire a intrării și rezultatului activității. **Numele, confirmat de Liviu:** un lucru e un **obiect**; stratul nou se cheamă **„obiectele organizației”**; tot modelul (procese, roluri, obiecte) e **„ontologia organizației”**. „Lumea organizației” nu se folosește.
-3. **Agentul Yobi** se ocupă de toată ontologia organizației: forma, obiectele și punctele slabe, fără meserie, oameni și finanțe. Se scrie mereu „agentul Yobi”, niciodată „Yobi” singur, fiindcă Yobi e și numele organizației Yobi Manufacturing. Tot pe 1 dec., Liviu a propus ca agentul Yobi să țină în mână și funcționarea frameworkului în organizație (memoria, principiile, verificările); e în discuție, la §10.
+3. **Agentul Yobi** se ocupă de toată ontologia organizației: forma, obiectele și punctele slabe, fără meserie, oameni și finanțe. Se scrie mereu „agentul Yobi”, niciodată „Yobi” singur, fiindcă Yobi e și numele organizației Yobi Manufacturing. Tot pe 1 dec., Liviu a hotărât ca agentul Yobi să țină în mână și funcționarea frameworkului în organizație (memoria, principiile, verificările), iar rolul să se cheme „agentul sistemului organizațional” (§10).
 4. **Oamenii și finanțele**: se hotărăsc mai târziu. Până atunci nu intră nimic în model; dacă nivelul 2 cere ceva, doar minimul necesar, spus lui Liviu înainte.
 5. **Promisiunea de valoare** (lăsată arhitectului): intră, în forma ușoară. E o secțiune a organizației, cu promisiunea și matricea ei (cui, ce nevoie, ce produs, ce unicitate, ce beneficiu), prima întrebare a agentului Yobi la onboarding, arătată pe pagina organizației.
 6. **Cartea** rămâne în `lucru/surse/jocul-antreprenorial/`, în afara Git, cât e ciornă nepublicată.
 
-## 10. Cine ține frameworkul viu într-o organizație (în discuție)
+## 10. Cine ține frameworkul viu într-o organizație (hotărât pe 1 dec.)
 
 **Ideea lui Liviu (1 dec.).** founderOS a ajuns un sistem complex: ontologia, Jurnalul, memoria organizației și a agenților, somnul, verificările. Cineva trebuie să-l cunoască bine, să verifice din când în când dacă principiile se respectă și să ia măsuri. Pornește prefabricat, dar trebuie să rămână viu și să crească odată cu organizația, deci îi trebuie un responsabil. Liviu propune ca acesta să fie agentul Yobi.
 
@@ -285,7 +285,9 @@ Pe scurt: **programul face și măsoară, agentul Yobi judecă și propune, omul
 - somnul rămâne al locului, nu al unui rol (hotărârea lui Liviu din 24 nov.); agentul Yobi urmărește doar ce iese din el;
 - agentul Yobi nu schimbă singur modelul și nu atinge programul. Ce găsește despre founderOS însuși (o funcție care nu ajunge) devine observație „despre founderOS”, care ajunge la dezvoltare.
 
-**De hotărât:**
-1. Numele rolului: „agentul metodei” (din 1.3; metoda cuprinde ontologia și mecanismele) sau „agentul modelului”. Recomandarea: „agentul metodei” rămâne, cu definiția lărgită.
-2. Mandatul la început: doar citește, verifică și propune (lucru asistat), sau repară singur ce e mecanic (de exemplu, reia un somn căzut). Recomandarea: întâi doar propune; autonomia vine pe rezultate, ca la orice activitate (metodologia, §13).
-3. Locul personal (nivelul 1), unde nu e agentul Yobi: îl ține asistentul, pentru locul lui, sau doar programul. Recomandarea: asistentul, în forma ușoară de azi.
+**Hotărât de Liviu (1 dec.):**
+1. **Împărțirea:** programul face și măsoară; agentul Yobi verifică (din când în când, cu judecata lui, pe lângă ce măsoară programul), judecă și propune; omul hotărăște.
+2. **Numele rolului:** **„agentul sistemului organizațional”**, propus de Liviu și susținut de arhitect. Se potrivește, fiindcă „Sistemul Organizațional” e în metodologie numele întregului, iar agentul ține tocmai întregul: ontologia și mecanismele. O singură condiție: numele se spune mereu întreg. „Agentul sistemului” singur s-ar încurca cu „sistemul de lucru” (CRM-ul, nivelul 6). În vorbire rămâne „agentul Yobi”. În metodologia 1.4, rândul „Agentul metodei, agentul Yobi” devine „Agentul sistemului organizațional, agentul Yobi”.
+3. **Mandatul** nu se hotărăște acum. Agentul Yobi e un rol prefabricat, ca oricare altul: îl facem noi, în pachetul lui, și acolo hotărâm ce face singur și ce face cu acordul omului.
+4. **Locul personal:** rolul acesta îl are asistentul, pentru locul lui.
+5. **Restul** merge pe recomandările arhitectului de mai sus.
