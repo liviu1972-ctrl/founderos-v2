@@ -87,10 +87,13 @@ const cale = {
   voceLocal: () => '.founderos/voce',
   metodologie: () => 'cunoastere/metodologie.md',
   formate: () => 'cunoastere/formate.md',
+  // forma diagramei procesului (metodologia 1.4; până la 1 dec., „schema.md”)
+  diagrama: () => 'cunoastere/diagrama.md',
   stare: () => 'memorie/stare.md',
   decizii: () => 'memorie/decizii',
-  // urma unei ședințe a Jurnalului e o hotărâre (docs/memoria-organizatiei.md §8): <AAAA-LL-ZZ>-sedinta-<zona>
-  sedinta: (id) => `memorie/decizii/${id}.md`,
+  // urma unei sesiuni de Jurnal e o hotărâre (docs/memoria-organizatiei.md §8): <AAAA-LL-ZZ>-sesiune-jurnal-<zona>
+  // (cele dinainte de 1 dec., <AAAA-LL-ZZ>-sedinta-<zona>, stau în același folder)
+  sesiuneJurnal: (id) => `memorie/decizii/${id}.md`,
   lectii: () => 'memorie/lectii',
   conversatii: () => 'memorie/conversatii',
   sesiuni: () => 'memorie/sesiuni',

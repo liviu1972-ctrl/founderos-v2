@@ -1,6 +1,6 @@
 'use strict';
 // Piesele comune ale suitei (raportul 35a): Zona de lucru a programului are copia întocmai a pieselor interfeței de
-// bază (rama, piesele, schema, logica, stilul, fontul, iconițele, licențele). Testul prinde depărtarea și la
+// bază (rama, piesele, diagrama, logica, stilul, fontul, iconițele, licențele). Testul prinde depărtarea și la
 // `pachet.js verifica`: o piesă schimbată doar într-o parte se vede aici. Se aduc la loc cu `node interfata.js comune`.
 // O Zonă făcută după rețetă, în afara programului, are copiile ei și nu e legată de interfața de bază: testul o sare.
 const test = require('node:test');

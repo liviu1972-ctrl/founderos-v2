@@ -123,27 +123,27 @@ test('scenariul 2 (§14): două vorbe dau un rând în dimineața responsabilulu
   assert.ok(!fs.existsSync(path.join(org, 'taskuri')), 'niciun task');
 });
 
-test('scenariul 4 (§14): lecția unei rulări devine observație, se închide în ședință, iar autorul (titularul rolului) află dimineața; vorba lui n-a rămas, la fel', () => {
+test('scenariul 4 (§14): lecția unei rulări devine observație, se închide în sesiunea de Jurnal, iar autorul (titularul rolului) află dimineața; vorba lui n-a rămas, la fel', () => {
   const { org } = radacina();
   const o = J.adauga(org, { text: 'Prețul de la furnizor vine după ce oferta e gata: rularea a trebuit să aștepte.', subiect: 'pretul vine tarziu' }, { de: 'rol:vanzari' });
   J.deDiscutat(org, o.id, { de: 'om:ilinca' });
-  const SD = require('../nucleu/sedinta');
-  const { sedinta } = SD.incepe(org, {}, { de: 'om:ilinca' });
-  SD.hotaraste(org, sedinta.id, o.id, { urmare: 'task' }, { de: 'om:ilinca' });
-  SD.incheie(org, sedinta.id, {}, { de: 'om:ilinca' });
+  const SD = require('../nucleu/sesiune-jurnal');
+  const { sesiuneJurnal } = SD.incepe(org, {}, { de: 'om:ilinca' });
+  SD.hotaraste(org, sesiuneJurnal.id, o.id, { urmare: 'task' }, { de: 'om:ilinca' });
+  SD.incheie(org, sesiuneJurnal.id, {}, { de: 'om:ilinca' });
   // o închidere de ziua e nouă în dimineața de după; nevăzută, apoi intră în rândul adunat
   const maine = plus(AZI, 1);
   const d = D.dimineata(org, { om: 'luciana', zi: maine });
   assert.deepStrictEqual(d.deAflat.map((x) => [x.fel, x.felul, x.alegeri, x.din]), [['observatie-inchisa', 'de-aflat', ['am văzut'], maine]]);
-  assert.match(d.deAflat[0].text, /^Observația ta „Pretul vine tarziu” s-a închis: Ilinca a făcut din ea un task, la ședință\.$/);
+  assert.match(d.deAflat[0].text, /^Observația ta „Pretul vine tarziu” s-a închis: Ilinca a făcut din ea un task, la sesiunea de Jurnal\.$/);
   assert.deepStrictEqual(D.dimineata(org, { om: 'luciana', zi: plus(AZI, 2) }).adunate.map((x) => x.n), [1]);
   assert.strictEqual(D.dimineata(org, { om: 'andreea', zi: maine }).deAflat.length, 0, 'Andreea n-a scris-o');
   // raportul 93: o lămurire care se termină cu punct nu lasă două puncte la capătul rândului
   const o2 = J.adauga(org, { text: 'Hârtia vine târziu.', subiect: 'hartia tarziu' }, { de: 'rol:vanzari' });
-  const s2 = SD.incepe(org, {}, { de: 'om:ilinca' }).sedinta;
+  const s2 = SD.incepe(org, {}, { de: 'om:ilinca' }).sesiuneJurnal;
   SD.hotaraste(org, s2.id, o2.id, { urmare: 'nimic', lamurire: 'Comandăm cu o săptămână înainte.' }, { de: 'om:ilinca' });
   const r2 = D.dimineata(org, { om: 'luciana', zi: maine }).deAflat.find((x) => x.observatie === o2.id);
-  assert.strictEqual(r2.text, 'Observația ta „Hartia tarziu” s-a închis: Ilinca a închis-o fără urmare, la ședință: Comandăm cu o săptămână înainte.');
+  assert.strictEqual(r2.text, 'Observația ta „Hartia tarziu” s-a închis: Ilinca a închis-o fără urmare, la sesiunea de Jurnal: Comandăm cu o săptămână înainte.');
 
   // „de anunțat” din nota somnului: vorba Andreei n-a rămas, a rămas a responsabilului
   scrie(org, `memorie/somn/${AZI}.md`, `# Somnul din ${AZI}\n\n## organizatie · 01:10, lotul 1\n\n- **de anunțat** \`om:andreea\`: Luciana, care răspunde de lucrul acesta, a spus altceva decât tine: „Mostrele merg doar la cerere”.\n`);

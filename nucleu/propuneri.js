@@ -1,5 +1,5 @@
 'use strict';
-// Propunerea (schema procesului, partea a doua; docs/schema-procesului.md, punctul 3; §13): o schimbare a modelului
+// Propunerea (diagrama procesului, partea a doua; docs/diagrama-procesului.md, punctul 3; §13): o schimbare a modelului
 // făcută de agent din aplicație nu ajunge direct la ceilalți. Stă ca propunere până când omul apasă „Păstrează” sau
 // „Renunță”.
 //
@@ -280,7 +280,7 @@ function trimite(loc, { om, id, text = '' }) {
   const ids = proceseleDin(m);
   const cerere = (m.conversatie || []).filter((x) => x.de === 'om').map((x) => `„${x.text}”`).join(', ');
   const corp = [`Propun o schimbare a procesului „${titlu}”${m.rezumat ? `: ${m.rezumat}` : '.'}`, cerere ? `Am cerut: ${cerere}.` : '', String(text || '').trim(),
-    'Schimbarea e atașată: un administrator o vede pe schemă și o păstrează sau nu.'].filter(Boolean).join('\n\n');
+    'Schimbarea e atașată: un administrator o vede pe diagramă și o păstrează sau nu.'].filter(Boolean).join('\n\n');
   const r = C().executa(loc, 'observatie.adauga', { text: corp, fel: 'oportunitate', despre: ids[0] && fs.existsSync(path.join(loc, cale.proces(ids[0]))) ? `proces:${ids[0]}` : null, subiect: `Schimbare propusă: ${titlu}`.slice(0, 120) }, { de: `om:${om}`, client: 'interfata:baza' });
   if (r.eroare) throw eroare(r.eroare.cod, r.eroare.mesaj, r.eroare.camp);
   const o = r.element;

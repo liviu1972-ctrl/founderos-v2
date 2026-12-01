@@ -20,7 +20,7 @@ const { subLacat } = require('./lacat');
 const { ID, ID_CAZ, cale, anul, dateLoc, membri, felulLocului, ziLocala } = require('./structura');
 
 // Ordinea cheilor pe disc (planul rescrierii, §3). O cheie pe care programul nu o cunoaște se păstrează, după ele.
-// `sfarsit`, `trimis_in` și `din_caz` (schema, 17 nov.): sfârșitul la care a ajuns cazul și trimiterea la alt proces.
+// `sfarsit`, `trimis_in` și `din_caz` (diagrama, 17 nov.): sfârșitul la care a ajuns cazul și trimiterea la alt proces.
 // `continua_in` (34a): procesul din alt sistem de lucru în care continuă cazul; acolo nu se deschide un caz din founderOS.
 const ORDINE = ['tip', 'id', 'proces', 'titlu', 'stare', 'declansator', 'deschis_de', 'deschis_la', 'inchis_la', 'rezultat', 'sfarsit', 'trimis_in', 'continua_in', 'din_caz', 'subprocese', 'taskuri'];
 const STARI = ['deschis', 'inchis', 'anulat'];
@@ -193,7 +193,7 @@ function deschide(loc, { proces, titlu, context = '', declansator = 'om', id = n
       tip: 'caz', id: id == null ? `${p.id}-${ziLocala(new Date(la)).replace(/-/g, '')}-${aleator(8)}` : String(id), proces: p.id, titlu: text(titlu), stare: 'deschis',
       declansator, deschis_de: a.de, deschis_la: la, inchis_la: null, rezultat: null, subprocese: [], taskuri: [], context: text(context),
     };
-    // trimis dintr-un caz al altui proces (o ieșire sau sfârșitul cu „proces”, schema 17 nov.)
+    // trimis dintr-un caz al altui proces (o ieșire sau sfârșitul cu „proces”, diagrama 17 nov.)
     if (dinCaz) C.din_caz = String(dinCaz);
     if (!ID_CAZ.test(C.id)) throw eroare('validare', `Id-ul procesului „${p.id}” e prea lung pentru un id de caz.`);
     // întâi cazul, apoi taskul: o deschidere întreruptă între ele se reia cu același id și își primește taskul
@@ -300,7 +300,7 @@ function inchideBlocajul(loc, task, a) {
   } catch { /* observația rămâne deschisă; se închide din Jurnal */ }
 }
 
-// ---------- Decizia și sfârșiturile (docs/schema-procesului.md, punctul 5; 17 nov.) ----------
+// ---------- Decizia și sfârșiturile (docs/diagrama-procesului.md, punctul 5; 17 nov.) ----------
 
 // Ieșirea aleasă la închiderea taskului unei activități cu decizie. Programul nu evaluează condiții: cel care închide
 // alege una din ieșirile scrise. Întoarce { iesire, tinta, decizie, activitate } sau null când activitatea n-are
@@ -445,7 +445,7 @@ function stafeta(loc, task, { subprocese = [], iesire = null } = {}, A = { de: '
     }
     // ultima activitate: cazul se închide doar dacă nu mai are niciun task deschis (§8, punctul 6); altfel îl închide
     // ultimul dintre ele
-    // (schema, 17 nov.: la sfârșitul cu rezultat al procesului, cu trimiterea lui, când o are)
+    // (diagrama, 17 nov.: la sfârșitul cu rezultat al procesului, cu trimiterea lui, când o are)
     const sr = sfarsitulRezultat(p);
     if (deschis && !deschiseInCaz(loc, C, T.id).length) return laSfarsit(loc, C, { rezultat: T.explicatie || null, sfarsit: sr && sr.id, trimite: sr && sr.proces });
     const reluat = !deschis && C.stare === 'inchis' && sr && C.sfarsit === sr.id;

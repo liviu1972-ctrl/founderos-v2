@@ -36,7 +36,7 @@ const CUPRINS = `${DIR}/cuprins.md`;
 const DIR_ISTORIC = `${DIR}/istoric`;
 const SE_VERIFICA = 'trimestrial';
 // Fișierele din `cunoastere/` care nu sunt pagini de subiect: ale programului, notele zilei, cuprinsul.
-const REZERVATE = ['metodologie', 'formate', 'schema', 'notele-zilei', 'cuprins', 'aliasuri', 'istoric', 'zilei', 'pe-de-rost', 'profil'];
+const REZERVATE = ['metodologie', 'formate', 'diagrama', 'schema', 'notele-zilei', 'cuprins', 'aliasuri', 'istoric', 'zilei', 'pe-de-rost', 'profil'];
 const eSubiect = (n) => ID.test(String(n || '')) && !REZERVATE.includes(String(n));
 
 const titluDin = (subiect) => { const t = String(subiect).replace(/-/g, ' '); return t.charAt(0).toUpperCase() + t.slice(1); };

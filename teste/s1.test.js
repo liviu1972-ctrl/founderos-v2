@@ -107,6 +107,25 @@ test('pagina formatelor (`cunoastere/formate.md`) e a programului, pe o pagină,
   assert.strictEqual(fs.readFileSync(p, 'utf8'), sablon);
 });
 
+test('numele vechi (până la 1 dec.): un loc cu `cunoastere/schema.md` primește `diagrama.md`, pagina veche a programului iese, iar AGENTS.md trimite la cea nouă', () => {
+  const { aduceMetodologia, aduceReguli } = require('../nucleu/harta');
+  const loc = locDeProba();
+  const p = (rel) => path.join(loc, rel);
+  fs.rmSync(p('cunoastere/diagrama.md'), { force: true });
+  fs.writeFileSync(p('cunoastere/schema.md'), '# Schema procesului: ce se scrie în plus\n\nPagina programului.\n');
+  fs.writeFileSync(p('AGENTS.md'), fs.readFileSync(p('AGENTS.md'), 'utf8').replace('`diagrama.md`', '`schema.md`'));
+  aduceMetodologia(loc);
+  aduceReguli(loc);
+  assert.strictEqual(fs.readFileSync(p('cunoastere/diagrama.md'), 'utf8'), fs.readFileSync(path.join(PROGRAM, 'sabloane', 'loc', 'cunoastere', 'diagrama.md'), 'utf8'));
+  assert.ok(!fs.existsSync(p('cunoastere/schema.md')), 'pagina veche a programului iese');
+  const agents = fs.readFileSync(p('AGENTS.md'), 'utf8');
+  assert.ok(agents.includes('`diagrama.md`') && !agents.includes('`schema.md`'));
+  // o pagină a locului cu același nume, scrisă de oameni, nu e a programului: rămâne
+  fs.writeFileSync(p('cunoastere/schema.md'), '# Schema bazei de date\n');
+  aduceMetodologia(loc);
+  assert.ok(fs.existsSync(p('cunoastere/schema.md')));
+});
+
 test('S1: un rol din roluri/ devine agent; rolul șters dispare', () => {
   const loc = locDeProba();
   fs.mkdirSync(path.join(loc, 'roluri', 'design'));

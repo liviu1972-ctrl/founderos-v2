@@ -1,12 +1,12 @@
 'use strict';
-// Schema procesului (raportul 31a, 33a): funcția de așezare a machetei, pe instantaneul din exemplele contractului.
+// Diagrama procesului (raportul 31a, 33a): funcția de așezare a machetei, pe instantaneul din exemplele contractului.
 // Stabilitatea (același model, același desen; o schimbare mică mută puțin) și câteva modele cu rezultatul așteptat.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const L = require('../pagina/logica.js');
-const S = require('../pagina/schema.js');
+const S = require('../pagina/diagrama.js');
 
 const program = process.env.FOUNDEROS_PROGRAM || path.join(__dirname, '..', '..', '..');
 const inst = JSON.parse(fs.readFileSync(path.join(program, 'contract', 'exemple.json'), 'utf8')).instantaneu;
@@ -102,7 +102,7 @@ test('faza strânsă: o singură cutie în locul activităților ei; ieșirile d
   assert.deepStrictEqual(Lz.faze, [], 'o fază strânsă nu are acoladă');
 });
 
-test('un proces scris înaintea schemei („Ofertare”) se desenează ca un șir, cu ramura lui de sub activitate', () => {
+test('un proces scris înaintea diagramei („Ofertare”) se desenează ca un șir, cu ramura lui de sub activitate', () => {
   const { g } = deseneaza(S.modelDin(idx, 'ofertare'));
   assert.deepStrictEqual(g.P, ['start', 'a:calcul-pret', 'a:redactare', 'a:trimitere', 'sf:rezultat']);
   assert.deepStrictEqual(g.benzi.map((b) => b.id), ['rol:vanzari']);
@@ -111,7 +111,7 @@ test('un proces scris înaintea schemei („Ofertare”) se desenează ca un și
   assert.strictEqual(g.N['sf:rezultat'].titlu, 'oferta trimisă clientului');
 });
 
-test('pe telefon: o singură bandă, schema curge de sus în jos', () => {
+test('pe telefon: o singură bandă, diagrama curge de sus în jos', () => {
   const { g, L: Lz } = deseneaza(S.modelDin(idx, 'livrare'), { orient: 'vert', unSir: true });
   assert.deepStrictEqual(g.benzi.map((b) => b.id), ['tot']);
   assert.strictEqual(Lz.cap, 0);
@@ -136,7 +136,7 @@ test('desenul: textele sunt text (escapate la scriere), golurile „?” și sem
   assert.ok(!are(nodul('a:predare'), 'gol-semn'));
 });
 
-test('semnele de pe schemă: „nou” și „schimbat” din ultima schimbare a procesului; observațiile deschise pe activitate; unde duce o ieșire', () => {
+test('semnele de pe diagramă: „nou” și „schimbat” din ultima schimbare a procesului; observațiile deschise pe activitate; unde duce o ieșire', () => {
   const copie = JSON.parse(JSON.stringify(inst));
   copie.schimbari = [
     { la: '2026-11-17T10:00:00Z', cine: 'Liviu', cum: 'sesiune', autonom: false, elemente: ['activitate:livrare/predare', 'activitate:livrare/primire-retur'], noi: ['activitate:livrare/primire-retur'], subiect: 'Returul', commit: 'abc1234' },
@@ -223,7 +223,7 @@ test('arătând: locurile dintre cutii, săgețile cu loc de clic și „+”-ur
   assert.ok(S.aseaza(S.grafDin(m, ctx, { unSir: true }), { orient: 'vert' }).locuri.length >= 3);
 });
 
-test('locul unui caz pe schemă (Zona de lucru, 35a): ce s-a făcut, unde e acum, drumul parcurs; sfârșitul și trimiterea', () => {
+test('locul unui caz pe diagramă (Zona de lucru, 35a): ce s-a făcut, unde e acum, drumul parcurs; sfârșitul și trimiterea', () => {
   const m = S.modelDin(idx, 'livrare');
   const g = S.grafDin(m, ctx, {});
   // la predare: pregătirea făcută, predarea acum; drumul, de la început până la predare

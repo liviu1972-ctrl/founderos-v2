@@ -1,7 +1,7 @@
 /* Stilul comun al celor două aplicații din aceeași suită: founderOS și Zona de lucru (raportul 35a). Un singur fișier:
    sursa e aici, în interfața de bază; Zona de lucru are o copie întocmai (`node interfata.js comune`), iar un test
    prinde orice depărtare. Rama (meniul din stânga, organizația sus, omul jos, comutatorul), piesele (rândurile,
-   plăcile, butoanele, semnele, felul elementului, formularele, stările goale, anunțurile), schema procesului și
+   plăcile, butoanele, semnele, felul elementului, formularele, stările goale, anunțurile), diagrama procesului și
    sertarul ei, fontul, lumina și întunericul. Fiecare aplicație își pune în `stil.css` doar culoarea ei (`--accent…`,
    `--sigla…`) și piesele care nu există în cealaltă. Aspectul ia din ghidul Punții V4 din v1 (paleta, scara mărimilor,
    pastilele, rândurile, un singur buton plin pe ecran), fără tehnologia ei: CSS simplu, fără pas de compilare.
@@ -29,7 +29,7 @@
   --atentie: #925400; --atentie-fond: #fcf0db; --atentie-linie: #f0d2a4;
   --bun: #1d6b40; --bun-fond: #e6f3ea; --rau: #b23a30; --rau-fond: #fbecea;
   --agent: #6646ad; --agent-fond: #f0ebfa;
-  /* schema procesului (2.2.0): semnele, săgețile, marginile cutiilor */
+  /* diagrama procesului (2.2.0): semnele, săgețile, marginile cutiilor */
   --atentie-semn: #c27a10; --rau-linie: #efc6c1; --agent-linie: #d5c9f0; --sageata: #7d8681; --pe-semn: #ffffff;
   --umbra: 0 1px 2px rgba(25, 32, 28, .05), 0 1px 3px rgba(25, 32, 28, .04);
   --umbra-sus: 0 2px 4px rgba(25, 32, 28, .04), 0 10px 28px rgba(25, 32, 28, .08);
@@ -62,7 +62,7 @@
     --atentie: #f0b04a; --atentie-fond: #33270f; --atentie-linie: #5c4519;
     --bun: #5ec48d; --bun-fond: #12301f; --rau: #f27a6e; --rau-fond: #3a1b19;
     --agent: #b9a3f5; --agent-fond: #2a2244;
-    /* schema procesului (2.2.0) */
+    /* diagrama procesului (2.2.0) */
     --atentie-semn: #f0b04a; --rau-linie: #6a2f2a; --agent-linie: #4a3d78; --sageata: #85908a; --pe-semn: #151917;
     --umbra: 0 1px 2px rgba(0, 0, 0, .3); --umbra-sus: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 28px rgba(0, 0, 0, .28); --umbra-panou: 0 16px 48px rgba(0, 0, 0, .55);
     --nuanta-0: #15302a; --nuanta-0t: #7fd3b2; --nuanta-1: #1b2a47; --nuanta-1t: #9bb8f5; --nuanta-2: #3a2614; --nuanta-2t: #f0b27a;
@@ -195,10 +195,10 @@ a:hover { color: var(--legatura-peste); }
 
 .continut { min-width: 0; padding: var(--s-6) var(--s-8) var(--s-9); }
 /* două lățimi, alese de pagină și mereu centrate (18 nov.): de citit (860) și lată (data-lat="lista", 1150: listele
-   capitolelor și paginile cu schemă). Schema întreagă, pe toată fereastra, are fila ei („Deschide separat”). */
+   capitolelor și paginile cu diagramă). Diagrama întreagă, pe toată fereastra, are fila ei („Deschide separat”). */
 #app { max-width: 53.75rem; margin: 0 auto; }
 #app[data-lat="lista"], #app:has(.sch-panza) { max-width: 71.875rem; }
-/* fila schemei: fără meniu, pe toată fereastra */
+/* fila diagramei: fără meniu, pe toată fereastra */
 body.dezlipit .aplicatie { display: block; background: none; }
 body.dezlipit .lateral, body.dezlipit .anunt { display: none; }
 body.dezlipit .continut { padding: var(--s-3) var(--s-4) var(--s-3); }
@@ -207,7 +207,7 @@ body.dezlipit #app { max-width: none; }
 .sch-bara-separat .cine { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-1) calc(.625rem * var(--k-rand)); min-width: 0; }
 .sch-bara-separat .cine b { font-size: var(--t-mare); font-weight: 680; letter-spacing: -.015em; }
 .sch-bara-separat .sch-unelte { margin: 0; }
-/* în pagină, cât schema e deschisă separat: un rând în locul ei */
+/* în pagină, cât diagrama e deschisă separat: un rând în locul ei */
 .sch-stransa { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); padding: calc(.875rem * var(--k-rand)) calc(1.125rem * var(--k-rand)); margin-top: var(--s-3); background: var(--foaie); border: 1px dashed var(--linie-tare); border-radius: var(--r-mare); color: var(--sters); }
 .sch-stransa b { display: block; color: var(--text); font-weight: 650; }
 .sch-stransa .sub { display: block; font-size: var(--t-sub); }
@@ -443,7 +443,7 @@ pre { white-space: pre-wrap; word-break: break-word; font: .84375rem/1.5 ui-mono
 :where(:root[data-ingust~="640"]) .flux > li.act::before { left: 1rem; }
 :where(:root[data-ingust~="640"]) .formular, :where(:root[data-ingust~="640"]) .deschis > form, :where(:root[data-ingust~="640"]) .cu-agentul { padding: var(--s-4); }
 
-/* ---------- schema procesului (2.2.0; macheta f-schema-procesului.html), aceeași în amândouă aplicațiile ---------- */
+/* ---------- diagrama procesului (2.2.0; macheta f-schema-procesului.html), aceeași în amândouă aplicațiile ---------- */
 .sch-vederi { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: center; justify-content: space-between; margin: var(--s-5) 0 var(--s-3); }
 .sch-comutator { display: inline-flex; background: var(--zona-tare); border-radius: .75rem; padding: calc(.1875rem * var(--k-rand)); gap: calc(.125rem * var(--k-rand)); }
 .sch-comutator button { font: 600 .9375rem var(--sans); border: 0; background: none; color: var(--text2); padding: var(--s-2) calc(1.125rem * var(--k-rand)); border-radius: .5625rem; cursor: pointer; display: inline-flex; gap: var(--s-2); align-items: center; }

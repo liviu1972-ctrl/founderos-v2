@@ -30,7 +30,7 @@ function main(argv) {
   switch (argv[0]) {
     case 'harta': return { text: m.hartaOrganizatiei(loc) || 'Locul nu are încă procese sau proiecte.\n', cod: 0 };
     case 'verifica': {
-      // schema, partea a doua: copia procesului dintr-o propunere, citită peste loc, doar procesele ei
+      // diagrama, partea a doua: copia procesului dintr-o propunere, citită peste loc, doar procesele ei
       if (propunere) {
         const probleme = require('./nucleu/propuneri').verificaDir(loc, propunere);
         return { text: probleme.length ? `${probleme.join('\n')}\n` : 'Nicio problemă.\n', cod: probleme.length ? 1 : 0, probleme };

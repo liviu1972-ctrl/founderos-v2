@@ -204,8 +204,8 @@ const IN_PAGINA = (cheie) => `<meta name="founderos-cheie" content="${cheie}"><l
 // ---------- Regula pentru autorii de interfețe (contract/README.md, „Afișarea (1.10)”) ----------
 // În foile și în codul unei interfețe: nicio măsură în pixeli în afara liniilor de 1–2 px, a umbrelor și a pragurilor
 // de lățime, și niciun `prefers-color-scheme` (culorile de noapte stau sub :root[data-tema="noapte"]). O măsură care
-// stă în geometria unui desen (un SVG cu viewBox, schema procesului) rămâne în pixeli doar cu semnul `px:` într-un
-// comentariu pe același rând (`/* px: în svg */`, `// px: geometria schemei`). Întoarce rânduri „rând N: …”.
+// stă în geometria unui desen (un SVG cu viewBox, diagrama procesului) rămâne în pixeli doar cu semnul `px:` într-un
+// comentariu pe același rând (`/* px: în svg */`, `// px: geometria diagramei`). Întoarce rânduri „rând N: …”.
 const LINIE = /^(border(?!.*radius)|outline|column-rule|text-decoration-thickness|stroke)/;
 const UMBRA = /^(box-shadow|text-shadow|filter|backdrop-filter|--umbra|--inel)/;
 const SEMN = /(\/\*|\/\/)\s*px:/;

@@ -19,7 +19,9 @@ const METODOLOGIE = cale.metodologie();
 // Forma fișierelor pe care le scriu oamenii (fișa, procesul, activitatea…), pe o pagină: sesiunea n-o mai caută prin
 // program (proba S18, 12 nov.: 8–10 pași ca să facă un rol sau un proces).
 const FORMATE = cale.formate();
-const SCHEMA = path.join(path.dirname(FORMATE), 'schema.md');
+const DIAGRAMA = cale.diagrama();
+// pagina de dinainte de 1 dec. (metodologia 1.3), cu același rost; a programului, deci se scoate când vine cea nouă
+const SCHEMA_VECHE = 'cunoastere/schema.md';
 
 // `titular` e un id sau o listă de id-uri (mai mulți titulari, 17 nov.); `titular` de aici e primul, `titulari` toți.
 const titulariDin = (v) => (Array.isArray(v) ? v : v == null || v === '' ? [] : [v]).map((x) => String(x).trim()).filter(Boolean);
@@ -125,7 +127,9 @@ function aduceReguli(loc) {
   const sablon = fs.readFileSync(felulLocului(loc) === 'personal' ? SABLON_PERSONAL : SABLON, 'utf8');
   const s = sectiune(sablon);
   const reguli = sablon.slice(s.inceput, s.sfarsit).trimEnd();
-  const text = fs.readFileSync(p, 'utf8');
+  // pagina programului `cunoastere/schema.md` se cheamă din 1 dec. `diagrama.md` (metodologia 1.4); trimiterea la ea
+  // din „Ce e unde”, scrisă de program la facerea locului, se îndreaptă odată cu regulile
+  const text = fs.readFileSync(p, 'utf8').split('`schema.md`').join('`diagrama.md`');
   const l = sectiune(text);
   const nou = l
     ? `${text.slice(0, l.inceput)}${reguli}\n${l.sfarsit < text.length ? `\n${text.slice(l.sfarsit)}` : ''}`
@@ -137,11 +141,14 @@ function aduceReguli(loc) {
 // la fel în orice loc. Un loc mai vechi, care n-o are, o primește.
 // Paginile programului din fiecare loc: numele metodologiei și forma fișierelor, aduse la zi din șablon.
 function aduceMetodologia(loc) {
-  // schema.md (17 nov.): formatul schemei procesului, ca formate.md să rămână pe o pagină
-  for (const pagina of [METODOLOGIE, FORMATE, SCHEMA]) {
+  // diagrama.md (17 nov., până la 1 dec. schema.md): forma diagramei procesului, ca formate.md să rămână pe o pagină
+  for (const pagina of [METODOLOGIE, FORMATE, DIAGRAMA]) {
     fs.mkdirSync(path.dirname(path.join(loc, pagina)), { recursive: true });
     scrieDacaDifera(path.join(loc, pagina), fs.readFileSync(path.join(path.dirname(SABLON), pagina), 'utf8'));
   }
+  // pagina veche e a programului („nu se editează aici”): doar cea scrisă de el, recunoscută după titlu, se scoate
+  const veche = path.join(loc, SCHEMA_VECHE);
+  try { if (/^# Schema procesului\b/.test(fs.readFileSync(veche, 'utf8'))) fs.unlinkSync(veche); } catch { /* lipsește */ }
   unesteCaietele(loc);
 }
 

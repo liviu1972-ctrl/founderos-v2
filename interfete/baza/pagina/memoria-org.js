@@ -445,7 +445,7 @@
     // ---------- 4. Jurnalul Operațional: „Se închid cu un cuvânt”, sus ----------
 
     // Observațiile deschise cu alegeri, din instantaneu; se închid cu `observatie.alege` (oricine le vede; de regulă
-    // responsabilul, dimineața sau la ședință). → { sectiune, chei }
+    // responsabilul, dimineața sau la sesiunea de Jurnal). → { sectiune, chei }
     function grupJurnal(deschise) {
       const cuAlegeri = deschise.filter((o) => (o.campuri.alegeri || []).length >= 2);
       const inchiseAcum = [...ui.facute.keys(), ...ui.amanate.keys()].filter((k) => /^jurnal\|/.test(k));
@@ -461,7 +461,7 @@
       const facute = inchiseAcum.filter((k) => !cuAlegeri.some((o) => `jurnal|${o.id}` === k)).map((k) => h('p', { clasa: 'inchis-linie' }, ic('circle-check'), h('b', { text: 'Închis.' }), h('span', { text: `${ui.titluri.has(k) ? `${radacina.LogicaMemoriei.fp(ui.titluri.get(k))} ` : ''}${stareaRandului(k) || ''}` })));
       return {
         chei: cuAlegeri.map((o) => o.cheie),
-        sectiune: [h('div', { clasa: 'subgrup-t' }, 'Se închid cu un cuvânt', h('span', { clasa: 'cand-mic', text: cuAlegeri.length ? `${cuAlegeri.length === 1 ? 'una' : cuAlegeri.length} · întâi la ședință` : 'nimic' })), randuri, facute],
+        sectiune: [h('div', { clasa: 'subgrup-t' }, 'Se închid cu un cuvânt', h('span', { clasa: 'cand-mic', text: cuAlegeri.length ? `${cuAlegeri.length === 1 ? 'una' : cuAlegeri.length} · întâi la sesiunea de Jurnal` : 'nimic' })), randuri, facute],
       };
     }
 

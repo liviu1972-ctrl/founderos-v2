@@ -1,6 +1,6 @@
-// Schema procesului (docs/schema-procesului.md; raportul 31a): același model, desenat de program. Nimeni nu desenează
+// Diagrama procesului (docs/diagrama-procesului.md; raportul 31a): același model, desenat de program. Nimeni nu desenează
 // și nimeni nu aranjează: nu există coordonate salvate; aceeași intrare dă același desen.
-// Funcția de așezare e cea din macheta aprobată (`lucru/machete/f-schema-procesului.html`): `grafDin` → `aseaza` →
+// Funcția de așezare e cea din macheta aprobată (`lucru/machete/f-schema-procesului.html`, făcută când se numea „schema procesului”): `grafDin` → `aseaza` →
 // `deseneaza`. Rescrise pentru aplicație doar: modelul vine din instantaneul contractului 1.5 (`modelDin`), rolurile
 // și procesele dintr-un context, nu din constante; fazele (hotărârea lui Liviu, 10.3) se strâng într-o cutie și se
 // desfac; desenul e un arbore de noduri (`{ t, a, k }`) pe care pagina îl pune cu createElementNS, cu textele ca
@@ -8,7 +8,7 @@
 // fără ea, o estimare, ca testele din Node să meargă la fel.
 (function (radacina, fabrica) {
   if (typeof module === 'object' && module.exports) module.exports = fabrica();
-  else radacina.Schema = fabrica();
+  else radacina.Diagrama = fabrica();
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
@@ -291,7 +291,7 @@
   // ---------- 3. Așezarea: coloane pe pași, benzi pe roluri, rânduri pentru ramuri, trasee ortogonale ----------
   // Totul se calculează din graf; aceeași intrare dă același desen. Coordonatele se lucrează în (u = de-a lungul,
   // v = de-a curmezișul) și abia la sfârșit devin (x, y): pe ecran lat, u e orizontal; pe telefon, u e vertical și
-  // schema curge de sus în jos.
+  // diagrama curge de sus în jos.
 
   const DIM = {
     oriz: { activitate: [164, 70], subproces: [164, 70], faza: [164, 70], decizie: [138, 82], start: [108, 70], sfarsit: [112, 70], pierdut: [124, 46], proces: [156, 66] },
@@ -301,12 +301,12 @@
     gap: { oriz: 44, vert: 30 }, pista: 9, u0: { oriz: 206, vert: 22 }, v0: { oriz: 0, vert: 16 }, capat: { oriz: 30, vert: 30 }, tag: { oriz: 18, vert: 0 },
     cor: { oriz: 22, vert: 24 }, corSus: { oriz: 14, vert: 4 }, bandaMin: { oriz: 108, vert: 0 }, cap: 182, faza: { oriz: 34, vert: 30 },
   };
-  // Literele cu care se măsoară textele: în unitățile schemei (contractul 1.10: geometria unui desen rămâne în pixeli;
-  // pe ecran, toată schema se înmulțește cu scara literei omului, în schema-vedere.js).
-  const FONT_ET = '600 12px Inter, "Segoe UI", sans-serif'; // px: geometria schemei
-  const FT = '600 15px Inter, "Segoe UI", sans-serif'; // px: geometria schemei
-  const FD = '600 13px Inter, "Segoe UI", sans-serif'; // px: geometria schemei
-  const FS13 = '400 13px Inter, "Segoe UI", sans-serif'; // px: geometria schemei
+  // Literele cu care se măsoară textele: în unitățile diagramei (contractul 1.10: geometria unui desen rămâne în pixeli;
+  // pe ecran, toată diagrama se înmulțește cu scara literei omului, în diagrama-vedere.js).
+  const FONT_ET = '600 12px Inter, "Segoe UI", sans-serif'; // px: geometria diagramei
+  const FT = '600 15px Inter, "Segoe UI", sans-serif'; // px: geometria diagramei
+  const FD = '600 13px Inter, "Segoe UI", sans-serif'; // px: geometria diagramei
+  const FS13 = '400 13px Inter, "Segoe UI", sans-serif'; // px: geometria diagramei
 
   // Măsurarea textului: cea a paginii (canvas), sau o estimare din mărimea literelor, la fel de fiecare dată.
   function estimare(text, font) {
@@ -341,7 +341,7 @@
     const along = (n) => (o === 'oriz' ? marime(n)[0] : marime(n)[1]);
     const across = (n) => (o === 'oriz' ? marime(n)[1] : marime(n)[0]);
 
-    // 1. coloanele: ramurile aceluiași loc stau una după alta (schema crește în lungime, nu în înălțime, 10.1)
+    // 1. coloanele: ramurile aceluiași loc stau una după alta (diagrama crește în lungime, nu în înălțime, 10.1)
     const ramDe = {};
     g.ramuri.forEach((r) => (ramDe[r.dep] = ramDe[r.dep] || []).push(r));
     // o decizie luată în altă bandă (de client) stă în coloana activității ei, deasupra sau dedesubt
@@ -557,7 +557,7 @@
 
   const golPe = (G, cheie) => (G || []).filter((x) => x.tinta === cheie);
 
-  // Locul unui caz pe schemă (Zona de lucru, raportul 35a), doar de citit. `caz`: { stari: { <id activitate>:
+  // Locul unui caz pe diagramă (Zona de lucru, raportul 35a), doar de citit. `caz`: { stari: { <id activitate>:
   // 'gata'|'acum'|'sarit'|… } (drumul cazului), sfarsit (id-ul sfârșitului la care s-a închis), trimis (id-ul
   // procesului în care a trecut), inchis }. Întoarce starea nodurilor („gata”, „acum”, „sarit”) și muchiile drumului
   // parcurs: o muchie e parcursă când pleacă dintr-un nod făcut și ajunge într-unul făcut sau în locul de acum.
@@ -621,7 +621,7 @@
       kids.push(E('line', { class: 'hotar', x1: 0, x2: f1(L.W), y1: f1(b.v1), y2: f1(b.v1) }));
       const cap = [E('rect', { class: `cap-fond${b.afara ? ' afara' : ''}`, x: 0, y: f1(b.v0), width: L.cap, height: f1(b.v1 - b.v0) }), E('line', { class: 'hotar', x1: L.cap, x2: L.cap, y1: f1(b.v0), y2: f1(b.v1) })];
       let y = b.v0 + 28;
-      rupe(lat, b.titlu, '650 15px Inter', L.cap - 32, 2).forEach((l) => { cap.push(E('text', { class: 't1', x: 18, y: f1(y) }, l)); y += 19; }); // px: geometria schemei
+      rupe(lat, b.titlu, '650 15px Inter', L.cap - 32, 2).forEach((l) => { cap.push(E('text', { class: 't1', x: 18, y: f1(y) }, l)); y += 19; }); // px: geometria diagramei
       if (b.afara) cap.push(E('text', { class: 't2', x: 18, y: f1(y + 2) }, 'din afară'));
       else {
         cap.push(E('text', { class: 't2', x: 18, y: f1(y + 2) }, b.titulari && b.titulari.length ? b.titulari.join(', ') : 'fără titular'));
@@ -663,7 +663,7 @@
     const numeNod = (id) => { const n = (g.N || {})[id]; if (!n) return 'cele două'; return n.fel === 'start' ? 'început' : n.fel === 'decizie' ? `decizia „${n.titlu}”` : `„${n.titlu}”`; };
     if (o.manere) (L.locuri || []).forEach((l, i) => kids.push(E('g', { class: `maner${o.locAles === `${l.de}>${l.la}` ? ' ales' : ''}`, 'data-maner': String(i), tabindex: '0', role: 'button', 'aria-label': `Aici, între ${numeNod(l.de)} și ${numeNod(l.la)}` },
       E('circle', { cx: f1(l.x), cy: f1(l.y), r: 10 }), ic('plus', l.x - 7, l.y - 7, 14))));
-    return E('svg', { xmlns: 'http://www.w3.org/2000/svg', class: `sc ${L.orient}${o.arata ? ' arata' : ''}`, viewBox: `0 0 ${f1(L.W)} ${f1(L.H)}`, width: f1(L.W * z), height: f1(L.H * z), role: 'img', 'aria-label': `Schema procesului ${o.titlu || o.model.titlu}` }, kids);
+    return E('svg', { xmlns: 'http://www.w3.org/2000/svg', class: `sc ${L.orient}${o.arata ? ' arata' : ''}`, viewBox: `0 0 ${f1(L.W)} ${f1(L.H)}`, width: f1(L.W * z), height: f1(L.H * z), role: 'img', 'aria-label': `Diagrama procesului ${o.titlu || o.model.titlu}` }, kids);
   }
 
   function nod(n, o, vert, lat, ic) {
@@ -730,7 +730,7 @@
       dreapta = x1 - 22;
     }
     if (marca) {
-      const w = lat(marca.fel, '650 11.5px Inter') + 16; // px: geometria schemei
+      const w = lat(marca.fel, '650 11.5px Inter') + 16; // px: geometria diagramei
       k.push(E('g', { class: `pastila ${marca.fel}`, ...(marca.dif ? {} : { 'data-marca': n.cheie }) }, E('rect', { x: f1(dreapta - w), y: f1(y0 - 9), width: f1(w), height: 20, rx: 10 }), E('text', { x: f1(dreapta - w / 2), y: f1(y0 + 1.5), 'text-anchor': 'middle', 'dominant-baseline': 'central' }, marca.fel)));
     }
     const nObs = n.fel === 'activitate' ? (o.obs && o.obs[n.ref]) || 0 : 0;
@@ -739,7 +739,7 @@
     if (laCaz === 'gata' && cutie) k.push(E('g', { class: 'facut' }, E('circle', { cx: f1(x0 + 2), cy: f1(y0 + 2), r: 11 }), ic('check', x0 - 5, y0 - 5, 14)));
     if (laCaz === 'acum') {
       const t = 'aici e cazul';
-      const w = lat(t, '700 11.5px Inter') + 16; // px: geometria schemei
+      const w = lat(t, '700 11.5px Inter') + 16; // px: geometria diagramei
       const xa = cutie ? x0 + 8 : n.x - w / 2;
       const ya = cutie ? y0 - 22 : n.y - 17 - 26;
       k.push(E('g', { class: 'aici' }, E('rect', { x: f1(xa), y: f1(ya), width: f1(w), height: 20, rx: 10 }), E('text', { x: f1(xa + w / 2), y: f1(ya + 10.5), 'text-anchor': 'middle', 'dominant-baseline': 'central' }, t)));
@@ -747,7 +747,7 @@
     if (n.primulDin) {
       const rs = sub && sub.responsabil && o.ctx.rol(sub.responsabil);
       const t = `${(sub && (sub.titlu || sub.cand)) || n.sub} · ${rs ? `răspunde ${rs.titulari.join(', ') || rs.titlu}` : 'cine răspunde?'}`;
-      const w = lat(t, '600 12px Inter') + 28; // px: geometria schemei
+      const w = lat(t, '600 12px Inter') + 28; // px: geometria diagramei
       const ys = y0 - (laCaz === 'acum' ? 46 : marca || G.length ? 36 : 25);
       k.push(E('g', { class: 'eticheta-sub', 'data-sub': n.primulDin, tabindex: '0', role: 'button', 'aria-label': `Strânge subprocesul ${t}` }, E('rect', { x: f1(x0), y: f1(ys), width: f1(w), height: 20, rx: 10 }), ic('chevron-down', x0 + 6, ys + 3, 14), E('text', { x: f1(x0 + 22), y: f1(ys + 10.5), 'dominant-baseline': 'central' }, t)));
     }
@@ -756,13 +756,13 @@
 
   // Stilul desenului (din machetă), cu variabilele temei: pe pagină, culorile temei de acum (lumină sau întuneric); la
   // scoaterea ca imagine, paleta luminoasă (`CULORI`), pe fond alb, ca imaginea să arate la fel oricui.
-  // Literele sunt în unitățile schemei (SVG cu viewBox): cresc cu toată schema, nu singure (contractul 1.10).
+  // Literele sunt în unitățile diagramei (SVG cu viewBox): cresc cu toată diagrama, nu singure (contractul 1.10).
   const STIL = `
 .sc { font-family: Inter, "Segoe UI", system-ui, sans-serif; }
 .sc .banda { fill: var(--foaie); } .sc .banda.alt { fill: var(--fond); } .sc .banda.afara { fill: var(--zona); }
 .sc .hotar { stroke: var(--linie); stroke-width: 1; }
 .sc .cap-fond { fill: var(--zona); } .sc .cap-fond.afara { fill: var(--zona-tare); }
-.sc .t1 { font-size: 15px; font-weight: 650; fill: var(--text); } .sc .t2 { font-size: 13.5px; fill: var(--text2); } .sc .t3 { font-size: 13px; font-weight: 550; fill: var(--agent); } /* px: în schemă */
+.sc .t1 { font-size: 15px; font-weight: 650; fill: var(--text); } .sc .t2 { font-size: 13.5px; fill: var(--text2); } .sc .t3 { font-size: 13px; font-weight: 550; fill: var(--agent); } /* px: în diagramă */
 .sc .m { fill: none; stroke: var(--sageata); stroke-width: 1.6; stroke-linejoin: round; } .sc .m.punctat { stroke-dasharray: 5 4; }
 .sc .vf { fill: var(--sageata); }
 .sc .nod { cursor: pointer; outline: none; }
@@ -771,24 +771,24 @@
 .sc .fel-autonom .corp { fill: var(--agent-fond); stroke: var(--agent-linie); } .sc .fel-autonom .corp2 { stroke: var(--agent-linie); }
 .sc .n-faza .corp { fill: var(--zona); stroke: var(--text2); stroke-width: 1.4; } .sc .faza2 { stroke: var(--text2); stroke-dasharray: 4 3; }
 .sc .ic { color: var(--sters); } .sc .fel-asistat .ic { color: var(--asistat); } .sc .fel-autonom .ic { color: var(--agent); }
-.sc .tt { font-size: 15px; font-weight: 600; fill: var(--text); } /* px: în schemă */
-.sc .ts { font-size: 12.5px; fill: var(--sters); } .sc .ts.gol { fill: var(--atentie); font-weight: 600; } /* px: în schemă */
-.sc .n-decizie .corp { fill: var(--foaie); stroke: var(--text2); stroke-width: 1.4; } .sc .n-decizie .tt { font-size: 13px; } /* px: în schemă */
+.sc .tt { font-size: 15px; font-weight: 600; fill: var(--text); } /* px: în diagramă */
+.sc .ts { font-size: 12.5px; fill: var(--sters); } .sc .ts.gol { fill: var(--atentie); font-weight: 600; } /* px: în diagramă */
+.sc .n-decizie .corp { fill: var(--foaie); stroke: var(--text2); stroke-width: 1.4; } .sc .n-decizie .tt { font-size: 13px; } /* px: în diagramă */
 .sc .n-start .corp { fill: var(--accent-fond); stroke: var(--accent); stroke-width: 2; }
 .sc .n-sfarsit .corp { fill: var(--foaie); stroke: var(--text); stroke-width: 3; } .sc .miez { fill: var(--text); }
-.sc .n-start .ts, .sc .n-sfarsit .ts { font-size: 13px; fill: var(--text2); } .sc .n-sfarsit .ts.tare { font-weight: 650; fill: var(--text); } /* px: în schemă */
-.sc .n-pierdut .corp { fill: var(--rau-fond); stroke: var(--rau-linie); } .sc .n-pierdut .tt { fill: var(--rau); font-size: 13.5px; } /* px: în schemă */
+.sc .n-start .ts, .sc .n-sfarsit .ts { font-size: 13px; fill: var(--text2); } .sc .n-sfarsit .ts.tare { font-weight: 650; fill: var(--text); } /* px: în diagramă */
+.sc .n-pierdut .corp { fill: var(--rau-fond); stroke: var(--rau-linie); } .sc .n-pierdut .tt { fill: var(--rau); font-size: 13.5px; } /* px: în diagramă */
 .sc .n-proces .corp { fill: var(--foaie); stroke: var(--text2); stroke-width: 1.4; stroke-dasharray: 6 3; } .sc .n-proces .ic { color: var(--accent); }
 .sc .nod:hover .corp, .sc .nod:focus-visible .corp { stroke: var(--accent); }
 .sc .nod.ales .corp { stroke: var(--accent); stroke-width: 2.8; }
 .sc .pastila { cursor: pointer; } .sc .pastila rect { fill: var(--bun); } .sc .pastila.schimbat rect { fill: var(--atentie-semn); }
-.sc .pastila text { font-size: 11.5px; font-weight: 650; fill: var(--pe-semn); } /* px: în schemă */
-.sc .gol-semn { cursor: pointer; } .sc .gol-semn circle { fill: var(--atentie-semn); stroke: var(--foaie); stroke-width: 2; } .sc .gol-semn text { font-size: 13px; font-weight: 750; fill: var(--pe-semn); } /* px: în schemă */
-.sc .obs-semn { cursor: pointer; } .sc .obs-semn circle { fill: var(--rau); stroke: var(--foaie); stroke-width: 2; } .sc .obs-semn text { font-size: 11.5px; font-weight: 700; fill: var(--pe-semn); } /* px: în schemă */
-.sc .et rect { fill: var(--foaie); stroke: var(--linie-tare); } .sc .et text { font-size: 12px; font-weight: 600; fill: var(--text2); } /* px: în schemă */
-.sc .eticheta-sub { cursor: pointer; } .sc .eticheta-sub rect { fill: var(--text2); } .sc .eticheta-sub text { font-size: 12px; font-weight: 600; fill: var(--foaie); } .sc .eticheta-sub .ic { color: var(--foaie); } /* px: în schemă */
+.sc .pastila text { font-size: 11.5px; font-weight: 650; fill: var(--pe-semn); } /* px: în diagramă */
+.sc .gol-semn { cursor: pointer; } .sc .gol-semn circle { fill: var(--atentie-semn); stroke: var(--foaie); stroke-width: 2; } .sc .gol-semn text { font-size: 13px; font-weight: 750; fill: var(--pe-semn); } /* px: în diagramă */
+.sc .obs-semn { cursor: pointer; } .sc .obs-semn circle { fill: var(--rau); stroke: var(--foaie); stroke-width: 2; } .sc .obs-semn text { font-size: 11.5px; font-weight: 700; fill: var(--pe-semn); } /* px: în diagramă */
+.sc .et rect { fill: var(--foaie); stroke: var(--linie-tare); } .sc .et text { font-size: 12px; font-weight: 600; fill: var(--text2); } /* px: în diagramă */
+.sc .eticheta-sub { cursor: pointer; } .sc .eticheta-sub rect { fill: var(--text2); } .sc .eticheta-sub text { font-size: 12px; font-weight: 600; fill: var(--foaie); } .sc .eticheta-sub .ic { color: var(--foaie); } /* px: în diagramă */
 .sc .faza-acolada { cursor: pointer; } .sc .acolada { fill: none; stroke: var(--text2); stroke-width: 1.4; }
-.sc .faza-et { fill: var(--zona-tare); stroke: var(--linie-tare); } .sc .faza-t { font-size: 12.5px; font-weight: 650; fill: var(--text); } .sc .faza-acolada .ic { color: var(--text2); } /* px: în schemă */
+.sc .faza-et { fill: var(--zona-tare); stroke: var(--linie-tare); } .sc .faza-t { font-size: 12.5px; font-weight: 650; fill: var(--text); } .sc .faza-acolada .ic { color: var(--text2); } /* px: în diagramă */
 .sc .asteapta .ic { color: var(--sters); }
 .sc .vf.bun { fill: var(--bun); } .sc .vf.rau { fill: var(--rau); }
 .sc .m.dif-apare { stroke: var(--bun); stroke-width: 2.4; } .sc .m.dif-dispare { stroke: var(--rau); stroke-dasharray: 6 4; stroke-width: 1.8; }
@@ -805,7 +805,7 @@
 .sc .nod.caz-acum .corp { stroke: var(--atentie-semn); stroke-width: 3.2; }
 .sc .nod.caz-sarit { opacity: .5; }
 .sc .facut circle { fill: var(--bun); stroke: var(--foaie); stroke-width: 2; } .sc .facut .ic { color: var(--pe-semn); }
-.sc .aici rect { fill: var(--atentie-semn); } .sc .aici text { font-size: 11.5px; font-weight: 700; fill: var(--pe-semn); } /* px: în schemă */
+.sc .aici rect { fill: var(--atentie-semn); } .sc .aici text { font-size: 11.5px; font-weight: 700; fill: var(--pe-semn); } /* px: în diagramă */
 `;
   const CULORI = {
     fond: '#f6f6f2', foaie: '#ffffff', zona: '#f0f0ea', 'zona-tare': '#e7e7e0', text: '#191d1b', text2: '#3d4541', sters: '#636b67', linie: '#e4e4dd', 'linie-tare': '#d0d1c8',

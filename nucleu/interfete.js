@@ -26,11 +26,11 @@ const DIR_BAZA = path.join(PROGRAM, 'interfete', IMPLICITA);
 const ZONA = 'zona-de-lucru';
 const DIR_ZONA = path.join(PROGRAM, 'interfete', ZONA);
 const APLICATII = ['founderos', 'sistem-de-lucru'];
-// Piesele comune ale celor două aplicații din aceeași suită (raportul 35a): rama, piesele, schema, logica, stilul,
+// Piesele comune ale celor două aplicații din aceeași suită (raportul 35a): rama, piesele, diagrama, logica, stilul,
 // fontul, iconițele și licențele lor. Sursa e una, interfața de bază; Zona de lucru a programului are o copie întocmai
 // (un pachet de interfață e întreg în folderul lui, deci se servește și se verifică singur). Copia o face
 // `node interfata.js comune`; `comuneDepartate` spune ce s-a depărtat, iar testele o cer goală.
-const COMUNE = ['pagina/comun.css', 'pagina/comun.js', 'pagina/iconite.js', 'pagina/logica.js', 'pagina/schema.js', 'pagina/schema-vedere.js',
+const COMUNE = ['pagina/comun.css', 'pagina/comun.js', 'pagina/iconite.js', 'pagina/logica.js', 'pagina/diagrama.js', 'pagina/diagrama-vedere.js',
   'pagina/fonturi/inter-latin.woff2', 'pagina/fonturi/inter-latin-ext.woff2', 'licente/inter-OFL-1.1.txt', 'licente/lucide-ISC.txt'];
 // Ce piese comune diferă între sursă (baza) și copia din `dir` (implicit Zona de lucru a programului).
 function comuneDepartate(dir = DIR_ZONA) {

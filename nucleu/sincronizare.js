@@ -87,7 +87,7 @@ function nesalvate(loc) {
 const scrisDe = (inainte, dupa) => [...dupa].filter(([c, a]) => inainte.get(c) !== a).map(([c]) => c);
 
 // Comite doar căile date (fișiere sau foldere), cu mesajul dat. Nimic de comis: false.
-// `autor` („Nume <adresă>”, schema, partea a doua): omul care a hotărât schimbarea, când nu e cel din Git-ul locului.
+// `autor` („Nume <adresă>”, diagrama, partea a doua): omul care a hotărât schimbarea, când nu e cel din Git-ul locului.
 function salveazaCai(loc, mesaj, cai, { autor = null } = {}) {
   const lista = [...new Set(cai)].filter(Boolean);
   if (!lista.length || !fs.existsSync(path.join(loc, '.git'))) return false;

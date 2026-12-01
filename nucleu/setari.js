@@ -3,7 +3,8 @@
 // și nu în organizație. Aceeași alegere în orice organizație și, prin Git-ul locului personal, pe orice calculator al
 // omului. Scrierea comite doar fișierul setărilor, ca operațiile interfeței (pachetul 17). Setările de azi:
 //  - `prima_pagina` (contractul 1.4, §13): vederea primei pagini în founderOS, `cerere` (implicită) sau `placi`;
-//  - `vedere_proces` (contractul 1.5, schema procesului): pagina unui proces, `lista` (implicită) sau `schema`;
+//  - `vedere_proces` (contractul 1.5, diagrama procesului): pagina unui proces, `lista` (implicită) sau `diagrama`;
+//    `schema`, numele de dinainte de 1 dec. (metodologia 1.3), se citește ca `diagrama`;
 //  - `canal_catre_om` (22 nov.; §10, „Canalele către om”): pe ce canale îi scrie asistentul omului, o listă de canale
 //    (`[slack, whatsapp, email]`; id-ul unui conector cu `catre_om`, sau `email`) sau `primul` (implicit: primul
 //    instalat, în ordinea Slack, WhatsApp, email). Mesajul pleacă pe fiecare canal ales.
@@ -17,7 +18,7 @@ const { locPersonal } = require('./structura');
 // Fiecare setare: valorile ei (prima e cea implicită) și rândul scris în fișier, cu explicația pentru om.
 const SETARI = {
   prima_pagina: { valori: ['cerere', 'placi'], explicatie: 'prima pagină în founderOS: cerere (o cerere mare) sau placi (patru plăci)' },
-  vedere_proces: { valori: ['lista', 'schema'], explicatie: 'pagina unui proces în founderOS: lista sau schema' },
+  vedere_proces: { valori: ['lista', 'diagrama'], vechi: { schema: 'diagrama' }, explicatie: 'pagina unui proces în founderOS: lista sau diagrama' },
   // o listă deschisă: canalele vin cu conectorii instalați; unul ales, dar neinstalat, se spune la trimitere
   canal_catre_om: { valori: ['primul'], lista: /^[a-z0-9][a-z0-9-]{0,63}$/, explicatie: 'unde îți scrie asistentul: primul (Slack, apoi WhatsApp, apoi email) sau lista canalelor, de exemplu [slack, whatsapp]' },
 };
@@ -33,9 +34,11 @@ const eroare = (cod, mesaj, camp) => Object.assign(new Error(mesaj), { cod, camp
 const caleSetari = (loc) => path.join(locPersonal(loc), FISIER);
 
 // Valoarea unei setări, adusă la forma ei, sau null dacă nu e bună. La o setare cu `lista`, o listă de id-uri (și un
-// text „slack, whatsapp” sau un singur id devin listă), fără dubluri; „primul” rămâne text.
+// text „slack, whatsapp” sau un singur id devin listă), fără dubluri; „primul” rămâne text. O valoare cu numele vechi
+// (`vechi`) se citește cu cel nou.
 function forma(s, v) {
   if (s.valori.includes(v)) return v;
+  if (s.vechi && typeof v === 'string' && Object.hasOwn(s.vechi, v)) return s.vechi[v];
   if (!s.lista) return null;
   const l = (Array.isArray(v) ? v : typeof v === 'string' ? v.split(',') : []).map((x) => String(x).trim()).filter(Boolean);
   return l.length && l.every((x) => s.lista.test(x)) ? [...new Set(l)] : null;

@@ -31,7 +31,7 @@ test('observație nouă: fișierul în forma din plan, cu id din zi și subiect'
     id, subiect: 'Preț lipsă', de: 'rol:vanzari', despre: 'proces:ofertare', fel: 'blocaj', stare: 'noua', urmare: null, legatura: null, la: null,
     analizataDe: null, analizataLa: null, inchisaDe: null, inchisaLa: null, versiune: 1,
     text: 'A treia ofertă întârziată: lipsește prețul din „lista de prețuri”.', lamurire: null, cale: `jurnal-operational/${id.slice(0, 4)}/${id}.md`,
-    deDiscutatDe: null, deDiscutatLa: null, sedinta: null, vorbe: [], recomandare: null, motiv: null, alegeri: [], alegere: null, adaugari: [],
+    deDiscutatDe: null, deDiscutatLa: null, sesiuneJurnal: null, vorbe: [], recomandare: null, motiv: null, alegeri: [], alegere: null, adaugari: [],
   });
   assert.match(O.la, MOMENT);
   const { date, corp } = antet.citeste(loc, O.cale);
@@ -253,7 +253,7 @@ test('închiderea cu alegerea făcută, într-un singur pas: textul, numărul sa
   assert.deepStrictEqual(j.inchiseDupa(loc, '2999-01-01T00:00:00Z'), []);
 });
 
-test('de discutat: pusă de un om pentru ședință; rămâne deschisă; se închide ca oricare', () => {
+test('de discutat: pusă de un om pentru sesiunea de Jurnal; rămâne deschisă; se închide ca oricare', () => {
   const loc = locGol();
   const O = j.adauga(loc, { text: 'Lista de prețuri trebuie refăcută de tot.', despre: 'proces:ofertare' }, VANZARI);
   assert.throws(() => j.deDiscutat(loc, O.id, VANZARI), validare(/un om/));

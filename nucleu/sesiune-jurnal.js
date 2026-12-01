@@ -1,10 +1,14 @@
 'use strict';
-// Ședința Jurnalului (metodologia 1.3, §9; specificația, §7): întâlnirea în care un responsabil, cu echipa lui, hotărăște
-// asupra observațiilor puse „de discutat” din zona lui și de sub ea. La fiecare se alege una din cele patru ieșiri sau
-// rămâne de discutat pentru ședința următoare. Ședința lasă o urmă, care e o hotărâre (docs/memoria-organizatiei.md §8):
-// `memorie/decizii/<AAAA-LL-ZZ>-sedinta-<zona>.md`, cu data, cine a ținut-o, cine a fost și ce s-a hotărât la fiecare
-// observație. Observația hotărâtă se închide prin aceeași operație ca oricând (`jurnal.inchide`) și ține minte ședința
-// (`sedinta:` în antet). După încheiere, urma nu se mai rescrie.
+// Sesiunea de Jurnal Operațional, pe scurt sesiunea de Jurnal (metodologia 1.4, §9; specificația, §7): întâlnirea în
+// care un responsabil, cu echipa lui, hotărăște asupra observațiilor puse „de discutat” din zona lui și de sub ea. La
+// fiecare se alege una din cele patru ieșiri sau rămâne de discutat pentru sesiunea de Jurnal următoare. Sesiunea de
+// Jurnal lasă o urmă, care e o hotărâre (docs/memoria-organizatiei.md §8):
+// `memorie/decizii/<AAAA-LL-ZZ>-sesiune-jurnal-<zona>.md`, cu data, cine a ținut-o, cine a fost și ce s-a hotărât la
+// fiecare observație. Observația hotărâtă se închide prin aceeași operație ca oricând (`jurnal.inchide`) și ține minte
+// sesiunea de Jurnal (`sesiune_jurnal:` în antet). După încheiere, urma nu se mai rescrie.
+//
+// Numele vechi (metodologia 1.3, „ședința Jurnalului”, până la 1 dec.): urmele scrise atunci, `<zi>-sedinta-<zona>.md`
+// cu `tip: sedinta`, se citesc mai departe și se pot continua sub id-ul lor; ce se scrie de acum poartă numele nou.
 
 const fs = require('fs');
 const path = require('path');
@@ -15,7 +19,12 @@ const j = require('./jurnal');
 
 const id = ID.source.slice(1, -1);
 const ZONA = new RegExp(`^(?:organizatie|(?:macroproces|proces|strategie|proiect):${id}|subproces:${id}/${id})$`);
-const ID_SEDINTA = /^\d{4}-\d{2}-\d{2}-sedinta-[a-z0-9][a-z0-9-]{0,80}$/;
+const ID_SESIUNE = /^\d{4}-\d{2}-\d{2}-sesiune-jurnal-[a-z0-9][a-z0-9-]{0,80}$/;
+// numele vechi, doar citit
+const ID_VECHI = /^\d{4}-\d{2}-\d{2}-sedinta-[a-z0-9][a-z0-9-]{0,80}$/;
+const TIP = 'sesiune-jurnal';
+const TIPURI = [TIP, 'sedinta'];
+const eId = (x) => ID_SESIUNE.test(String(x)) || ID_VECHI.test(String(x));
 const STARI = ['deschisa', 'incheiata'];
 const ORDINE = ['tip', 'id', 'versiune', 'titlu', 'zona', 'tinuta_de', 'au_fost', 'data', 'stare', 'observatii', 'la', 'incheiata_la'];
 const URMARE_TEXT = { ajustare: 'schimbarea modelului', task: 'un task de îmbunătățire', proiect: 'un proiect', strategie: 'pentru strategie', nimic: 'lămurire' };
@@ -28,7 +37,7 @@ const eHarta = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const lacatul = (loc) => path.join(loc, '.git', 'founderos-jurnal.lock');
 
 function unOm(A = {}) {
-  if (!/^om:[a-z0-9][a-z0-9-]{0,63}$/.test(String(A.de))) throw eroare('validare', `Ședința o ține un om („om:<id>”), nu „${A.de}”.`);
+  if (!/^om:[a-z0-9][a-z0-9-]{0,63}$/.test(String(A.de))) throw eroare('validare', `Sesiunea de Jurnal o ține un om („om:<id>”), nu „${A.de}”.`);
   return A.de;
 }
 
@@ -52,7 +61,7 @@ const titluObservatie = (loc, idObs) => {
 
 function citeste(loc, rel) {
   const { date: d, corp } = antet.citeste(loc, rel);
-  if (d.tip !== 'sedinta') throw new Error(`${rel} nu e o ședință a Jurnalului`);
+  if (!TIPURI.includes(d.tip)) throw new Error(`${rel} nu e o sesiune de Jurnal`);
   const note = require('./model').sectiune(corp, 'Notițele') || null;
   return {
     id: path.basename(rel, '.md'), titlu: text(d.titlu), zona: text(d.zona) || 'organizatie', tinutaDe: text(d.tinuta_de),
@@ -65,17 +74,18 @@ function citeste(loc, rel) {
 }
 
 function gaseste(loc, idS) {
-  const rel = ID_SEDINTA.test(String(idS)) ? cale.sedinta(idS) : null;
-  if (!rel || !fs.existsSync(path.join(loc, rel))) throw eroare('lipsa', `Nu există ședința „${idS}”.`);
+  const rel = eId(idS) ? cale.sesiuneJurnal(idS) : null;
+  if (!rel || !fs.existsSync(path.join(loc, rel))) throw eroare('lipsa', `Nu există sesiunea de Jurnal „${idS}”.`);
   return citeste(loc, rel);
 }
 
-// Ședințele locului, de la cea mai veche. Celelalte hotărâri din `memorie/decizii/` nu sunt ședințe și se sar.
-function sedinte(loc) {
+// Sesiunile de Jurnal ale locului, de la cea mai veche (după zi; cele cu numele vechi, ale aceleiași zile, întâi).
+// Celelalte hotărâri din `memorie/decizii/` nu sunt sesiuni de Jurnal și se sar.
+function sesiuni(loc) {
   const dir = path.join(loc, cale.decizii());
   if (!fs.existsSync(dir)) return [];
-  return fs.readdirSync(dir).filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3)).filter((f) => ID_SEDINTA.test(f)).sort()
-    .map((f) => { try { return citeste(loc, cale.sedinta(f)); } catch { return null; } }).filter(Boolean);
+  return fs.readdirSync(dir).filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3)).filter(eId).sort()
+    .map((f) => { try { return citeste(loc, cale.sesiuneJurnal(f)); } catch { return null; } }).filter(Boolean);
 }
 
 // Textul urmei, făcut din antet: cine a fost, ce s-a hotărât la fiecare observație, notițele.
@@ -98,7 +108,7 @@ function corpul(loc, s) {
 
 function scrie(loc, s) {
   const d = {
-    tip: 'sedinta', id: s.id, versiune: s.versiune, titlu: s.titlu, zona: s.zona, tinuta_de: s.tinutaDe, au_fost: s.auFost, data: s.data, stare: s.stare,
+    tip: TIP, id: s.id, versiune: s.versiune, titlu: s.titlu, zona: s.zona, tinuta_de: s.tinutaDe, au_fost: s.auFost, data: s.data, stare: s.stare,
     observatii: s.observatii.map((x) => ({ id: x.id, urmare: x.urmare, legatura: x.legatura || undefined, alegere: x.alegere || undefined, hotarare: x.hotarare })),
     la: s.la, incheiata_la: s.incheiataLa || undefined,
   };
@@ -108,72 +118,72 @@ function scrie(loc, s) {
 
 // Observațiile de discutat din zonă și de sub ea: zona e pe drumul lor în sus (`responsabil.lant`).
 function deDiscutatIn(loc, zona = 'organizatie') {
-  if (!ZONA.test(String(zona))) throw eroare('validare', `Zona ședinței e „organizatie”, „macroproces:<id>”, „proces:<id>”, „subproces:<proces>/<id>”, „strategie:<id>” sau „proiect:<id>”; nu „${zona}”.`);
+  if (!ZONA.test(String(zona))) throw eroare('validare', `Zona sesiunii de Jurnal e „organizatie”, „macroproces:<id>”, „proces:<id>”, „subproces:<proces>/<id>”, „strategie:<id>” sau „proiect:<id>”; nu „${zona}”.`);
   const { lant } = require('./responsabil');
   return j.lista(loc, { stare: 'de_discutat' }).filter((o) => zona === 'organizatie' || lant(loc, o.despre).includes(zona));
 }
 
-// input: { zona (implicit organizatie), au_fost?: [om:<id> | <id>] }. Întoarce { sedinta, deDiscutat }.
+// input: { zona (implicit organizatie), au_fost?: [om:<id> | <id>] }. Întoarce { sesiuneJurnal, deDiscutat }.
 function incepe(loc, input = {}, A) {
   const de = unOm(A);
   const zona = text(input.zona) || 'organizatie';
   const deDiscutat = deDiscutatIn(loc, zona);
   const auFost = [...new Set([de, ...(Array.isArray(input.au_fost) ? input.au_fost : []).map((x) => `om:${String(x).trim().replace(/^om:/, '')}`)])];
   for (const x of auFost) if (!/^om:[a-z0-9][a-z0-9-]{0,63}$/.test(x)) throw eroare('validare', `„au_fost” e o listă de oameni („om:<id>” sau „<id>”); nu „${x}”.`);
-  const sedinta = subLacat(lacatul(loc), () => {
+  const sesiuneJurnal = subLacat(lacatul(loc), () => {
     const zi = ziLocala();
-    const baza = `${zi}-sedinta-${zona.replace(/[:/]/g, '-')}`.slice(0, 90).replace(/-+$/, '');
+    const baza = `${zi}-sesiune-jurnal-${zona.replace(/[:/]/g, '-')}`.slice(0, 98).replace(/-+$/, '');
     let idS = baza;
-    for (let n = 2; fs.existsSync(path.join(loc, cale.sedinta(idS))); n++) idS = `${baza}-${n}`;
+    for (let n = 2; fs.existsSync(path.join(loc, cale.sesiuneJurnal(idS))); n++) idS = `${baza}-${n}`;
     return scrie(loc, {
-      id: idS, versiune: 1, titlu: `Ședința Jurnalului: ${numeZona(loc, zona)}, ${zi}`, zona, tinutaDe: de, auFost, data: zi, stare: 'deschisa',
-      observatii: [], note: null, la: moment(), incheiataLa: null, cale: cale.sedinta(idS),
+      id: idS, versiune: 1, titlu: `Sesiunea de Jurnal: ${numeZona(loc, zona)}, ${zi}`, zona, tinutaDe: de, auFost, data: zi, stare: 'deschisa',
+      observatii: [], note: null, la: moment(), incheiataLa: null, cale: cale.sesiuneJurnal(idS),
     });
   });
-  return { sedinta, deDiscutat };
+  return { sesiuneJurnal, deDiscutat };
 }
 
 function schimba(loc, idS, fn) {
   return subLacat(lacatul(loc), () => {
     const s = gaseste(loc, idS);
-    if (s.stare === 'incheiata') throw eroare('validare', `Ședința „${s.id}” e încheiată; urma ei nu se mai rescrie.`);
+    if (s.stare === 'incheiata') throw eroare('validare', `Sesiunea de Jurnal „${s.id}” e încheiată; urma ei nu se mai rescrie.`);
     const n = fn(s);
     return scrie(loc, { ...n, versiune: s.versiune + 1 });
   });
 }
 
 // Ce s-a hotărât la o observație. input: { urmare?, legatura?, lamurire?, alegere?, hotarare? }.
-// Cu „urmare” sau „alegere”, observația se închide (cu `sedinta:` în antet); fără ele, rămâne de discutat pentru
-// ședința următoare. `hotarare` e ce s-a hotărât, în cuvinte; nespusă, se ia din alegere, lămurire sau urmare.
-// Hotărâtă a doua oară în aceeași ședință, observația își înlocuiește rândul. Întoarce { sedinta, observatie }.
+// Cu „urmare” sau „alegere”, observația se închide (cu `sesiune_jurnal:` în antet); fără ele, rămâne de discutat pentru
+// sesiunea de Jurnal următoare. `hotarare` e ce s-a hotărât, în cuvinte; nespusă, se ia din alegere, lămurire sau urmare.
+// Hotărâtă a doua oară în aceeași sesiune de Jurnal, observația își înlocuiește rândul. Întoarce { sesiuneJurnal, observatie }.
 function hotaraste(loc, idS, idObs, input = {}, A) {
   const de = unOm(A);
   const s0 = gaseste(loc, idS);
-  if (s0.stare === 'incheiata') throw eroare('validare', `Ședința „${s0.id}” e încheiată; urma ei nu se mai rescrie.`);
+  if (s0.stare === 'incheiata') throw eroare('validare', `Sesiunea de Jurnal „${s0.id}” e încheiată; urma ei nu se mai rescrie.`);
   const o0 = j.gaseste(loc, idObs);
   const inchide = !gol(input.urmare) || !gol(input.alegere);
   let o;
-  if (inchide) o = j.inchide(loc, idObs, { urmare: text(input.urmare) || undefined, legatura: input.legatura, lamurire: input.lamurire, alegere: input.alegere, sedinta: idS }, { de });
+  if (inchide) o = j.inchide(loc, idObs, { urmare: text(input.urmare) || undefined, legatura: input.legatura, lamurire: input.lamurire, alegere: input.alegere, sesiune_jurnal: idS }, { de });
   else {
     if (o0.stare === 'inchisa') throw eroare('validare', `Observația „${o0.id}” e deja închisă (urmare: ${o0.urmare || 'nespusă'}).`);
     o = j.deDiscutat(loc, idObs, { de });
   }
   const hotarare = text(input.hotarare) || o.alegere || text(input.lamurire) || (inchide ? `ieșirea: ${URMARE_TEXT[o.urmare]}` : 'rămâne de discutat');
   const rand = { id: o.id, urmare: inchide ? o.urmare : null, legatura: inchide ? o.legatura : null, alegere: inchide ? o.alegere : null, hotarare: String(hotarare).replace(/\s+/g, ' ').trim() };
-  const sedinta = schimba(loc, idS, (s) => {
+  const sesiuneJurnal = schimba(loc, idS, (s) => {
     const i = s.observatii.findIndex((x) => x.id === o.id);
     const observatii = [...s.observatii];
     if (i >= 0) observatii[i] = rand; else observatii.push(rand);
     return { ...s, observatii, auFost: s.auFost.includes(de) ? s.auFost : [...s.auFost, de] };
   });
-  return { sedinta, observatie: o };
+  return { sesiuneJurnal, observatie: o };
 }
 
-// Încheierea: urma rămâne cum e de acum înainte. input: { note? }: notițele ședinței, în cuvinte.
+// Încheierea: urma rămâne cum e de acum înainte. input: { note? }: notițele sesiunii de Jurnal, în cuvinte.
 function incheie(loc, idS, input = {}, A) {
   unOm(A);
   const note = text(input.note);
   return schimba(loc, idS, (s) => ({ ...s, stare: 'incheiata', incheiataLa: moment(), note: note || s.note }));
 }
 
-module.exports = { incepe, hotaraste, incheie, deDiscutatIn, sedinte, gaseste, ZONA, ID_SEDINTA, STARI };
+module.exports = { incepe, hotaraste, incheie, deDiscutatIn, sesiuni, gaseste, eId, ZONA, ID_SESIUNE, ID_VECHI, TIP, TIPURI, STARI };

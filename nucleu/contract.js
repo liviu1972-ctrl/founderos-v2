@@ -171,7 +171,7 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
         // 1.4: unde se lucrează cazurile; numărul celor deschise se știe doar în baza (la alt sistem îl citește legătura, tranșa B)
         sistemDeLucru: { id: s.id, nume: s.nume, adresa: s.adresa }, grup: model.GRUPURI.includes(p.grup) ? p.grup : null,
         cazuriDeschise: s.id === model.BAZA ? 0 : null,
-        // 1.5 (schema): se completează mai jos, după ce se știu toate procesele și activitățile
+        // 1.5 (diagrama): se completează mai jos, după ce se știu toate procesele și activitățile
         dinAfara: p.dinAfara.filter((x) => x.id).map((x) => ({ id: x.id, titlu: x.titlu })), sfarsituri: [], faze: [], goluri: [],
         // 1.8: la un proces cu declanșator automat, rezultatul ultimului caz și, în locul personal, ziua rulării
         // următoare; se completează mai jos, după cazuri și taskuri
@@ -335,10 +335,10 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
       stare: o.stare, versiune: o.versiune, cale: o.cale,
       campuri: {
         subiect: o.subiect || null, de: o.de, despre: o.despre, fel: o.fel, urmare: o.urmare, legatura: o.legatura, la: o.la, analizataDe: o.analizataDe, analizataLa: o.analizataLa, inchisaDe: o.inchisaDe, inchisaLa: o.inchisaLa, text: o.text, inlocuiri: dinAntet(o.cale), lamurire: o.lamurire,
-        // 1.13: vorbele diferite cu oamenii lor, alegerile, recomandarea cu motivul, alegerea de la închidere, ședința
-        // în care s-a hotărât și cine se ocupă (doar la cele deschise)
+        // 1.13: vorbele diferite cu oamenii lor, alegerile, recomandarea cu motivul, alegerea de la închidere, sesiunea
+        // de Jurnal în care s-a hotărât (1.18: `sesiuneJurnal`, în locul lui `sedinta`) și cine se ocupă (doar la cele deschise)
         vorbe: o.vorbe.map((v) => ({ om: `om:${v.om}`, nume: numeOm.get(`om:${v.om}`) || v.om, text: v.text })), alegeri: o.alegeri, recomandare: o.recomandare, motiv: o.motiv, alegere: o.alegere,
-        sedinta: o.sedinta, seOcupa: o.stare === 'inchisa' ? [] : seOcupaDe(o.despre),
+        sesiuneJurnal: o.sesiuneJurnal, seOcupa: o.stare === 'inchisa' ? [] : seOcupaDe(o.despre),
       },
     }, o.stare === 'inchisa' ? o.inchisaLa : undefined);
   }
@@ -569,7 +569,7 @@ function instantaneu(loc, optiuni = {}) {
     // 1.8: nivelul de implementare, socotit din ce există (§13, §22), nescris nicăieri
     loc: { id: org.id, nume: org.titlu, fel: org.campuri.fel, limba: org.campuri.limba, repetitie: dateLoc(loc).repetitie === true, proba: dateLoc(loc).proba === true, nivel: nivelul(tot, org.campuri.fel) },
     // 1.4: vederea primei pagini, aleasă de om și ținută în locul lui personal (§5, §13)
-    // 1.5: și vederea paginii unui proces („lista” sau „schema”), tot a omului
+    // 1.5: și vederea paginii unui proces („lista” sau „diagrama”), tot a omului
     om: omulInstantaneului(loc, eu),
     elemente,
     actori: actorii(loc, elemente, eu),
@@ -717,7 +717,7 @@ const FACE = {
       // aceeași pază ca la task.js (subprocesul fără „dupa” se poate cere după orice activitate principală)
       try { cazuri().verificaSubprocese(loc, T0, cerute); } catch (e) { throw eroare('validare', e.message, 'subprocese'); }
     }
-    // 1.5 (schema, 17 nov.): la o activitate cu decizie, ieșirea aleasă de cine închide; verificată tot înainte
+    // 1.5 (diagrama, 17 nov.): la o activitate cu decizie, ieșirea aleasă de cine închide; verificată tot înainte
     const T1 = taskuri.gaseste(loc, id);
     if (T1.caz && T1.activitate) { try { cazuri().verificaIesirea(loc, T1, iesire, i.rezultat); } catch (e) { throw eroare(e.cod || 'validare', e.message, 'iesire'); } }
     else if (iesire) throw eroare('validare', 'Ieșirea unei decizii se alege doar la taskul unei activități dintr-un caz.', 'iesire');
@@ -880,7 +880,7 @@ function executa(loc, nume, intrare = {}, A = {}) {
   }
 }
 
-// 1.6 (schema, partea a doua): propunerile omului de la calculator și cele atașate observațiilor deschise, și procesul
+// 1.6 (diagrama, partea a doua): propunerile omului de la calculator și cele atașate observațiilor deschise, și procesul
 // la o dată din trecut. Doar citire; păstrarea și renunțarea sunt ale serverului (`/server/propunere/…`), fiindcă
 // scriu modelul, care nu se scrie prin operațiile contractului.
 function propunerile(loc, { om, vie } = {}) {

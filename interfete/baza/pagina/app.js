@@ -56,7 +56,7 @@
     proiect: ['Un proiect', 'Ceva mai mare, cu livrabile, în Sistemul de Creștere.'],
     model: ['Schimbarea modelului', 'Procesul sau activitatea se schimbă, cu agentul.'],
   };
-  // Ieșirile unei propuneri de schimbare, pe locul personal (hotărârea lui Liviu, 24 nov.): fără proiect, fără ședință.
+  // Ieșirile unei propuneri de schimbare, pe locul personal (hotărârea lui Liviu, 24 nov.): fără proiect, fără sesiune de Jurnal.
   const IESIRI_PERSONAL = (nume) => ({
     model: ['Schimbă așa', `Rutina sau felul de lucru se schimbă, cu ${nume}.`],
     task: ['Fă un task', 'Un lucru de făcut o dată, în Activitatea mea.'],
@@ -222,7 +222,7 @@
       h('h1', { text: 'Sistemul Operațional' }),
       h('p', { clasa: 'fraza', text: `Cum lucrează ${stare.inst.loc.nume}: procesele și activitățile lor. Cazurile nu stau aici, ci acolo unde lucrează oamenii.` }),
       // 2.3.0: o diagramă pe care organizația o are deja devine ciorna unui proces nou; ciornele deschise, aici
-      window.Schema ? h('div', { clasa: 'sch-unelte' }, aduSchema(null), h('span', { clasa: 'mic', text: 'O diagramă veche sau o poză cu o tablă devine ciorna unui proces nou, pe schemă.' })) : null,
+      window.Diagrama ? h('div', { clasa: 'sch-unelte' }, aduDiagrama(null), h('span', { clasa: 'mic', text: 'O diagramă veche sau o poză cu o tablă devine ciorna unui proces nou, pe diagramă.' })) : null,
       pr.lista.filter((x) => x.aOmului && (x.nou || !x.proces)).map((x) => h('div', { clasa: 'sch-banner propunere ciorna' }, h('div', { style: 'flex:1' },
         h('b', { text: x.stare === 'lucreaza' ? 'Agentul citește imaginea și scrie ciorna…' : x.proces ? `Ciornă: ${x.titlu}` : 'Ciorna nu s-a putut scrie' }), h('span', { clasa: 'sub', text: x.stare === 'eroare' ? x.mesaj : x.rezumat || '' })),
         x.proces && x.stare !== 'lucreaza' ? h('a', { clasa: 'buton linie mic', href: `#/proces/${x.proces}` }, 'Deschide ciorna') : null,
@@ -231,7 +231,7 @@
         h('h2', { title: g.scop || '' }, g.macroproces ? felul('macroproces') : null, g.titlu),
         g.founderos ? h('p', { clasa: 'mic', text: g.scop }) : null,
         // harta proceselor (2.2.0): procesele grupului, cu săgeată unde unul trimite cazurile în altul
-        !g.founderos && g.procese.length > 1 && window.Schema ? hartaProceselor(g) : null,
+        !g.founderos && g.procese.length > 1 && window.Diagrama ? hartaProceselor(g) : null,
         g.procese.length ? h('ul', { clasa: 'randuri' }, g.procese.map((p) => h('li', {}, h('div', { clasa: 'rand rand-sus' }, h('span', { clasa: 'tip-element' }, ic(g.founderos ? 'shield-check' : 'workflow')), h('div', {},
           felul('proces'), h('a', { clasa: 'titlu', href: `#/proces/${p.id}`, text: p.titlu }), p.stare !== 'activ' ? [' ', h('span', { clasa: 'stare', text: L.stare(p) })] : null,
           p.campuri.rezultat ? h('span', { clasa: 'sub', text: p.campuri.rezultat }) : null, undeCazuri(p)))))) : h('p', { clasa: 'mic', text: 'Niciun proces.' }),
@@ -239,19 +239,19 @@
     ];
   }
 
-  // Harta proceselor unui macroproces, desenată de aceeași funcție ca schema; un clic pe un proces îi deschide pagina.
-  // (2.3.0) Sub hartă, „Adu o schemă”: o diagramă veche devine ciorna unui proces nou.
+  // Harta proceselor unui macroproces, desenată de aceeași funcție ca diagrama; un clic pe un proces îi deschide pagina.
+  // (2.3.0) Sub hartă, „Adu o diagramă”: o diagramă veche devine ciorna unui proces nou.
   function hartaProceselor(g) {
-    const { g: graf, model } = window.Schema.hartaGraf(stare.idx, g.procese, g.titlu);
+    const { g: graf, model } = window.Diagrama.hartaGraf(stare.idx, g.procese, g.titlu);
     const orient = tel() ? 'vert' : 'oriz';
-    const Lz = window.Schema.aseaza(graf, { orient, masoara });
-    // la scara literei omului (contractul 1.10), ca schema procesului
+    const Lz = window.Diagrama.aseaza(graf, { orient, masoara });
+    // la scara literei omului (contractul 1.10), ca diagrama procesului
     const k = VS && VS.scara ? VS.scara() : 1;
-    const svg = inPagina(window.Schema.deseneaza(Lz, { model, ctx: window.Schema.contextDin(stare.idx), forme: window.Iconita ? window.Iconita.forme : null, stil: window.Schema.STIL, titlu: `Harta proceselor: ${g.titlu}`, zoom: k }));
+    const svg = inPagina(window.Diagrama.deseneaza(Lz, { model, ctx: window.Diagrama.contextDin(stare.idx), forme: window.Iconita ? window.Iconita.forme : null, stil: window.Diagrama.STIL, titlu: `Harta proceselor: ${g.titlu}`, zoom: k }));
     const deschide = (ev) => { const t = ev.target.closest('[data-nod]'); const n = t && graf.N[t.dataset.nod]; if (n && n.proces) location.hash = `#/proces/${n.proces}`; };
     svg.addEventListener('click', deschide);
     svg.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); deschide(ev); } });
-    return h('div', { clasa: 'sch-panza sch-harta' }, h('div', { clasa: 'sch-derulare' }, h('div', { clasa: 'sch-foaie', style: `width:${Math.round(Lz.W * k)}px;height:${Math.round(Lz.H * k)}px` }, svg))); // px: geometria schemei
+    return h('div', { clasa: 'sch-panza sch-harta' }, h('div', { clasa: 'sch-derulare' }, h('div', { clasa: 'sch-foaie', style: `width:${Math.round(Lz.W * k)}px;height:${Math.round(Lz.H * k)}px` }, svg))); // px: geometria diagramei
   }
 
   // Cine face o activitate, cu omul întâi, și activitățile procesului în ordine: piesele comune (comun.js), cu
@@ -302,11 +302,11 @@
       return [inapoi('#/operational', cap('operational')), felul('proces', true), h('h1', { text: `Ciornă: ${p.titlu}` }),
         h('p', { clasa: 'fraza', text: 'Agentul a citit imaginea și a scris ciorna procesului. Unde imaginea nu spune destul, a pus „?”. Ciorna nu e încă în modelul organizației.' }),
         img ? h('figure', { clasa: 'sch-imagine' }, h('img', { src: img.url, alt: 'Imaginea adusă' }), h('figcaption', { text: `Imaginea adusă: ${img.nume}` })) : null,
-        window.Schema ? schemaProcesului(p) : null];
+        window.Diagrama ? diagramaProcesului(p) : null];
     }
     const primulRol = (idx.toate('activitate').find((a) => a.id.split('/')[0] === id && agentulRolului(a.campuri.rol)) || { campuri: {} }).campuri.rol || null;
-    // 1.5: „Listă” sau „Schemă”, alegerea omului, ținută în locul lui personal
-    const vedere = stare.inst.om.vedereProces === 'schema' && window.Schema ? 'schema' : 'lista';
+    // 1.5: „Listă” sau „Diagramă”, alegerea omului, ținută în locul lui personal
+    const vedere = stare.inst.om.vedereProces === 'diagrama' && window.Diagrama ? 'diagrama' : 'lista';
     const mea = propunereaMea(id);
     const rez = (p.campuri.sfarsituri || []).find((s) => s.fel === 'rezultat');
     const urmator = rez && rez.proces ? idx.element(rez.proces) : null;
@@ -322,29 +322,29 @@
       p.campuri.grup !== 'founderos' && p.campuri.sistemDeLucru && p.campuri.sistemDeLucru.id !== 'baza' && idx.toate('activitate').some((a) => a.id.split('/')[0] === id && a.campuri.felDeLucru === 'autonom')
         ? h('div', { clasa: 'avertisment', text: 'O activitate autonomă a acestui proces nu rulează încă: agentul lucrează în alt sistem de lucru abia cu legătura care lucrează (tranșa B). Până atunci, o face titularul rolului.' }) : null,
       areActivitati ? vederiProces(vedere) : h('h2', { text: 'Activitățile, în ordine' }),
-      // în „Listă”, o propunere deschisă se spune: se vede pe „Schemă”
-      vedere === 'lista' && mea ? h('div', { clasa: 'sch-banner propunere' }, h('div', { style: 'flex:1' }, h('b', { text: 'Ai o propunere deschisă pe acest proces' }), h('span', { clasa: 'sub', text: mea.rezumat || 'Se vede desenată pe „Schemă”.' })), butoanePropunere(mea)) : null,
-      vedere === 'lista' ? atasatele(id).map((x) => h('div', { clasa: 'sch-banner atasata' }, h('div', { style: 'flex:1' }, h('b', { text: `${L.numeActor(stare.idx, x.de)} propune o schimbare` }), h('span', { clasa: 'sub', text: `${x.rezumat || ''} Se vede desenată pe „Schemă”.` })))) : null,
-      !areActivitati && vedere !== 'schema' ? h('p', { clasa: 'mic', text: 'Procesul nu are încă activități.' }) : vedere === 'schema' ? schemaProcesului(p) : flux(p),
-      // în „Schemă”, schimbarea se cere lângă desen; „Listă” păstrează sesiunea rolului pe proces
+      // în „Listă”, o propunere deschisă se spune: se vede pe „Diagramă”
+      vedere === 'lista' && mea ? h('div', { clasa: 'sch-banner propunere' }, h('div', { style: 'flex:1' }, h('b', { text: 'Ai o propunere deschisă pe acest proces' }), h('span', { clasa: 'sub', text: mea.rezumat || 'Se vede desenată pe „Diagramă”.' })), butoanePropunere(mea)) : null,
+      vedere === 'lista' ? atasatele(id).map((x) => h('div', { clasa: 'sch-banner atasata' }, h('div', { style: 'flex:1' }, h('b', { text: `${L.numeActor(stare.idx, x.de)} propune o schimbare` }), h('span', { clasa: 'sub', text: `${x.rezumat || ''} Se vede desenată pe „Diagramă”.` })))) : null,
+      !areActivitati && vedere !== 'diagrama' ? h('p', { clasa: 'mic', text: 'Procesul nu are încă activități.' }) : vedere === 'diagrama' ? diagramaProcesului(p) : flux(p),
+      // în „Diagramă”, schimbarea se cere lângă desen; „Listă” păstrează sesiunea rolului pe proces
       vedere === 'lista' ? schimbaSiObserva(p, primulRol, 'de exemplu: mută verificarea datelor înainte de ofertă') : null,
       ceSaSchimbat(p.cheie),
     ];
   }
 
-  // ---------- Schema procesului (2.2.0, contractul 1.5; docs/schema-procesului.md, raportul 33a) ----------
-  // Desenul îl face `schema.js`, din model, de fiecare dată; pânza, clicul și sertarul sunt ale `schema-vedere.js`,
+  // ---------- Diagrama procesului (2.2.0, contractul 1.5; docs/diagrama-procesului.md, raportul 33a) ----------
+  // Desenul îl face `diagrama.js`, din model, de fiecare dată; pânza, clicul și sertarul sunt ale `diagrama-vedere.js`,
   // aceleași ca în Zona de lucru (raportul 35a). Aici: ce are în plus founderOS (propunerea, „cum a fost”,
   // „Schimbă vorbind”, observațiile, scoaterea ca imagine), pus prin cârligele sertarului și ale clicului.
 
-  const VS = window.VedereSchema ? window.VedereSchema(P, { randeaza: () => randeaza(), hrefRol }) : null;
+  const VS = window.VedereDiagrama ? window.VedereDiagrama(P, { randeaza: () => randeaza(), hrefRol }) : null;
   const sch = VS ? VS.sch : {};
   const { tel, masoara, multime, inPagina } = VS || {};
 
-  // ---------- Propunerea (2.3.0, contractul 1.6; docs/schema-procesului.md, punctul 3; raportul 34a) ----------
+  // ---------- Propunerea (2.3.0, contractul 1.6; docs/diagrama-procesului.md, punctul 3; raportul 34a) ----------
   // O schimbare a modelului cerută din pagină e o propunere a omului până la „Păstrează”: o citim din server
   // (`GET /contract/propuneri`), o desenăm cu aceleași funcții, peste modelul de acum, cu diferența. În pagină se țin
-  // doar alegerile de acum: locul arătat pe schemă, propunerea din Jurnal deschisă pe schemă, ziua din „Cum a fost”.
+  // doar alegerile de acum: locul arătat pe diagramă, propunerea din Jurnal deschisă pe diagramă, ziua din „Cum a fost”.
   const pr = { lista: [], urmarite: new Set(), context: {}, arata: {}, istoric: {}, imagine: {}, nou: null };
   const alProceselor = (ids) => (e) => ids.some((x) => e.cheie === `proces:${x}` || e.cheie.startsWith(`activitate:${x}/`) || e.cheie.startsWith(`subproces:${x}/`));
   // Indexul instantaneului, cu elementele unui proces înlocuite (propunerea, procesul de la o dată).
@@ -378,7 +378,7 @@
         if (!r.json.eroare && r.json.stare === 'lucreaza') return;
         clearInterval(o);
         pr.urmarite.delete(id);
-        incarcaPropuneri().then(() => { pr.lista.forEach((x) => anuntaSeparat(x.proces)); randeaza(); spune(r.json.stare === 'gata' ? 'Propunerea e pe schemă.' : 'Agentul n-a putut termina; vezi mesajul de sub schemă.'); });
+        incarcaPropuneri().then(() => { pr.lista.forEach((x) => anuntaSeparat(x.proces)); randeaza(); spune(r.json.stare === 'gata' ? 'Propunerea e pe diagramă.' : 'Agentul n-a putut termina; vezi mesajul de sub diagramă.'); });
       }).catch(() => {});
     }, 3000);
   }
@@ -418,8 +418,8 @@
     });
   }
   // Ce se desenează pentru procesul `pid`: modelul de acum, propunerea (cu diferența) sau procesul de la o dată.
-  function vedereaSchemei(pid) {
-    const S = window.Schema;
+  function vedereaDiagramei(pid) {
+    const S = window.Diagrama;
     const ist = pr.istoric[pid];
     if (ist && ist.date) {
       const idxV = idxCu(ist.date.elemente, [pid]);
@@ -441,14 +441,14 @@
   function randulSchimbarii(v) {
     const n = v.numar || { apare: 0, dispare: 0, schimbat: 0 };
     const bucati = [n.apare ? `${n.apare} ${n.apare === 1 ? 'apare' : 'apar'}` : null, n.dispare ? `${n.dispare} ${n.dispare === 1 ? 'dispare' : 'dispar'}` : null, n.schimbat ? `${n.schimbat} ${n.schimbat === 1 ? 'se schimbă' : 'se schimbă'}` : null].filter(Boolean);
-    return bucati.length ? `Pe schemă: ${bucati.join(', ')}.` : 'Pe schemă nu se schimbă nimic încă.';
+    return bucati.length ? `Pe diagramă: ${bucati.join(', ')}.` : 'Pe diagramă nu se schimbă nimic încă.';
   }
 
   const vederiProces = (vedere) => VS.vederi(vedere, 'Activitățile, în ordine');
 
-  // Ce se desenează acum pentru procesul `p` (2.3.0: `v`, din vedereaSchemei: modelul de acum, propunerea sau procesul
+  // Ce se desenează acum pentru procesul `p` (2.3.0: `v`, din vedereaDiagramei: modelul de acum, propunerea sau procesul
   // de la o dată); „?” stă pe golurile care opresc lucrul și pe ce a ghicit agentul.
-  function desenul(p, orient, pentruScoatere, v = vedereaSchemei(p.id)) {
+  function desenul(p, orient, pentruScoatere, v = vedereaDiagramei(p.id)) {
     const acum = v.fel === 'acum';
     const arata = !pentruScoatere && v.fel !== 'istoric' && !(v.prop && v.prop.observatie);
     const ctxAles = pr.context[p.id];
@@ -458,10 +458,10 @@
     });
   }
 
-  // Schema deschisă separat (2.6.0): cât fila ei e deschisă, aici schema stă strânsă; locul arătat acolo („+”, o
-  // săgeată, „Schimbă aici”) ajunge în „Schimbă vorbind”. `deUrmarit` e schema paginii de acum, spusă la desenare.
+  // Diagrama deschisă separat (2.6.0): cât fila ei e deschisă, aici diagrama stă strânsă; locul arătat acolo („+”, o
+  // săgeată, „Schimbă aici”) ajunge în „Schimbă vorbind”. `deUrmarit` e diagrama paginii de acum, spusă la desenare.
   let deUrmarit = null;
-  const cheiaSeparata = (pid) => VS.cheiaSchemei('proces', pid);
+  const cheiaSeparata = (pid) => VS.cheiaDiagramei('proces', pid);
   const anuntaSeparat = (pid, faraLoc) => { if (VS && pid) VS.spuneSchimbat(cheiaSeparata(pid), faraLoc); };
   function loculAratatSeparat(pid, a) {
     const x = document.querySelector('.sch-vorbeste textarea');
@@ -472,7 +472,7 @@
     if (y) { y.value = scris; y.focus(); y.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
   }
 
-  function schemaProcesului(p) {
+  function diagramaProcesului(p) {
     const d = desenul(p, tel() ? 'vert' : 'oriz');
     const v = d.v;
     const ist = pr.istoric[p.id];
@@ -481,37 +481,37 @@
     const poateCere = v.fel !== 'istoric' && !(v.prop && v.prop.observatie);
     deUrmarit = { cheie, laArata: poateCere ? (a) => loculAratatSeparat(p.id, a) : null };
     const strans = VS.eSeparata(cheie);
-    const lam = VS.lamurit(p, d, 'Le lămurește cine poate schimba procesul, cu agentul („Schimbă vorbind”, sub schemă).');
+    const lam = VS.lamurit(p, d, 'Le lămurește cine poate schimba procesul, cu agentul („Schimbă vorbind”, sub diagramă).');
     return [
       h('div', { clasa: 'sch-unelte' },
         lam.buton,
         real ? h('button', { clasa: 'buton linie', type: 'button', 'aria-pressed': String(!!ist), laclick: () => { pr.istoric[p.id] = ist ? null : { la: laInceputIstoric(p.id), date: null, dif: false }; sch.sertar = null; sch.ales = null; if (!ist) cereIstoricul(p.id); else randeaza(); } }, ic('history'), h('span', { text: 'Cum a fost' })) : null,
-        v.fel !== 'istoric' ? aduSchema(p.id) : null,
+        v.fel !== 'istoric' ? aduDiagrama(p.id) : null,
         h('button', { clasa: 'buton linie', type: 'button', laclick: () => scoateImaginea(p) }, ic('download'), h('span', { text: 'Scoate ca imagine' })),
-        strans ? null : VS.butonSeparat(cheie, `#/schema/${p.id}`)),
+        strans ? null : VS.butonSeparat(cheie, `#/diagrama/${p.id}`)),
       lam.zona,
       ist ? bannerIstoric(p, v, ist) : null,
       v.fel === 'propunere' ? bannerPropunere(p, v) : null,
       v.fel !== 'istoric' ? atasatele(p.id).filter((x) => x !== v.prop).map((x) => bannerAtasata(p, x)) : null,
       v.fel !== 'istoric' ? VS.randGoluri(d) : null,
-      strans ? VS.stransa(cheie, poateCere ? 'Aici rămân propunerea și „Schimbă vorbind”. În fereastra ei, un clic pe un „+”, pe o săgeată sau pe „Schimbă aici” alege locul despre care vorbești. Când o închizi, schema se întoarce aici.' : null)
-        : h('div', { style: 'margin-top:var(--s-3)' }, VS.panza(p, d, { legenda: 'model', alteClicuri: clicPeSchema })),
+      strans ? VS.stransa(cheie, poateCere ? 'Aici rămân propunerea și „Schimbă vorbind”. În fereastra ei, un clic pe un „+”, pe o săgeată sau pe „Schimbă aici” alege locul despre care vorbești. Când o închizi, diagrama se întoarce aici.' : null)
+        : h('div', { style: 'margin-top:var(--s-3)' }, VS.panza(p, d, { legenda: 'model', alteClicuri: clicPeDiagrama })),
       dialogScoate(p) || (strans ? null : sertarul(p, d)),
       ist && ist.dif ? listaSchimbarilor(p, ist) : null,
       v.fel !== 'istoric' && !(v.prop && v.prop.observatie) ? casetaVorbeste(p, v) : null,
     ];
   }
 
-  // Schema în fila ei („Deschide separat”, 2.6.0): pe toată fereastra, fără meniu, doar de văzut. Arată ce arată și
+  // Diagrama în fila ei („Deschide separat”, 2.6.0): pe toată fereastra, fără meniu, doar de văzut. Arată ce arată și
   // pagina procesului (modelul de acum sau propunerea omului, cu diferența) și se ține la zi cu recitirea; schimbarea
   // („Schimbă vorbind”, „Păstrează”, „Renunță”) rămâne în pagina procesului, ca modelul să se schimbe dintr-un singur loc.
-  function schemaSeparata(id) {
+  function diagramaSeparata(id) {
     const real = stare.idx.element(`proces:${id}`);
     const ciorna = !real ? propunereaMea(id) : null;
     const p = (ciorna ? idxCu(ciorna.elemente, [id]) : stare.idx).element(`proces:${id}`);
     const inapoiLa = { href: `#/proces/${id}`, text: 'Înapoi în founderOS' };
     if (!p || !VS) return [h('h1', { text: 'Procesul nu e aici' }), h('p', {}, h('a', { href: '#/operational', text: 'Sistemul Operațional' }))];
-    const v = vedereaSchemei(id);
+    const v = vedereaDiagramei(id);
     const acum = v.fel === 'acum';
     // locul se arată aici („+”, o săgeată, „Schimbă aici”) și ajunge în „Schimbă vorbind” din pagina procesului
     const poateCere = !(v.prop && v.prop.observatie);
@@ -535,7 +535,7 @@
       unelte: h('button', { clasa: 'buton linie', type: 'button', laclick: () => scoateImaginea(p) }, ic('download'), h('span', { text: 'Scoate ca imagine' })),
       inPlus: dialogScoate(p),
       nota2: ctxAles ? [h('b', { text: 'Loc ales: ' }), `${ctxAles.text}. Scrie ce vrei acolo la „Schimbă vorbind”, în founderOS.`] : null,
-      panza: { legenda: 'model', alteClicuri: (t, pp, dd) => (poateCere && (t.dataset.maner || t.dataset.muchie) ? clicPeSchema(t, pp, dd, alege) : false) },
+      panza: { legenda: 'model', alteClicuri: (t, pp, dd) => (poateCere && (t.dataset.maner || t.dataset.muchie) ? clicPeDiagrama(t, pp, dd, alege) : false) },
       sertar: { subsol: (fel, titlu) => (fel === 'gol' ? null : schimbaAici(titlu)) },
     });
   }
@@ -573,17 +573,17 @@
       h('div', { style: 'flex:1;min-width:13.75rem' }, h('b', { text: titlu }), h('span', { clasa: 'sub', text: sub })),
       h('label', { clasa: 'sch-zi' }, h('span', { text: 'Ziua' }), data),
       inainte.map((z) => h('button', { clasa: 'buton text mic', type: 'button', title: z.subiect, laclick: () => { ist.la = z.la; ist.date = null; cereIstoricul(p.id); } }, z.text)),
-      ist.date ? h('button', { clasa: 'buton linie mic', type: 'button', laclick: () => { ist.dif = !ist.dif; randeaza(); } }, ist.dif ? 'Arată schema de atunci' : 'Arată ce s-a schimbat de atunci') : null,
+      ist.date ? h('button', { clasa: 'buton linie mic', type: 'button', laclick: () => { ist.dif = !ist.dif; randeaza(); } }, ist.dif ? 'Arată diagrama de atunci' : 'Arată ce s-a schimbat de atunci') : null,
       h('button', { clasa: 'buton mic', type: 'button', laclick: () => { pr.istoric[p.id] = null; randeaza(); } }, 'Înapoi la azi'));
   }
   function listaSchimbarilor(p, ist) {
     const dela = Date.parse(ist.la.length > 10 ? `${ist.la}:59` : `${ist.la}T23:59:59`);
     const sch_ = (stare.inst.schimbari || []).filter((s) => Date.parse(s.la) > dela && s.elemente.some((k) => alProceselor([p.id])({ cheie: k })));
     return [h('h2', { text: 'Schimbările de atunci, cele mai noi întâi' }), sch_.length ? h('ul', { clasa: 'randuri' }, sch_.map((s) => h('li', {}, h('div', {}, h('span', { text: s.subiect }), h('span', { clasa: 'sub', text: `${L.ziRelativa(s.la)} · ${s.cine}` })))))
-      : h('p', { clasa: 'mic', text: 'Pagina are istoricul ultimelor 30 de zile; schimbările mai vechi se văd pe schemă, nu și în listă.' })];
+      : h('p', { clasa: 'mic', text: 'Pagina are istoricul ultimelor 30 de zile; schimbările mai vechi se văd pe diagramă, nu și în listă.' })];
   }
 
-  // ---------- Propunerea pe schemă ----------
+  // ---------- Propunerea pe diagramă ----------
   function bannerPropunere(p, v) {
     const prop = v.prop;
     const din = !!prop.observatie;
@@ -614,10 +614,10 @@
     return h('div', { clasa: 'sch-banner atasata' },
       h('div', { style: 'flex:1;min-width:15rem' }, h('b', { text: `${L.numeActor(stare.idx, prop.de)} propune o schimbare` }), h('span', { clasa: 'sub', text: prop.rezumat || '' }),
         h('span', { clasa: 'sub' }, 'Din ', h('a', { href: `#/observatie/${prop.observatie.slice('observatie:'.length)}`, text: 'observația ei din Jurnal' }), '.')),
-      h('button', { clasa: 'buton linie mic', type: 'button', laclick: () => { pr.arata[p.id] = prop.id; sch.sertar = null; randeaza(); } }, ic('eye'), h('span', { text: 'Arată pe schemă' })));
+      h('button', { clasa: 'buton linie mic', type: 'button', laclick: () => { pr.arata[p.id] = prop.id; sch.sertar = null; randeaza(); } }, ic('eye'), h('span', { text: 'Arată pe diagramă' })));
   }
-  // „Adu o schemă”: omul alege o imagine; agentul o citește și scrie ciorna (a procesului deschis sau a unuia nou).
-  function aduSchema(pid) {
+  // „Adu o diagramă”: omul alege o imagine; agentul o citește și scrie ciorna (a procesului deschis sau a unuia nou).
+  function aduDiagrama(pid) {
     const fisier = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/gif', hidden: true, lachange: (ev) => {
       const f = ev.target.files && ev.target.files[0];
       if (!f) return;
@@ -628,13 +628,13 @@
         if (pid) pr.imagine[pid] = { url, nume: f.name };
         else pr.imagineNoua = { url, nume: f.name };
         trimiteCererea(pid, pid ? `Am adus o imagine cu procesul („${f.name}”): scrie procesul din ea.` : `Am adus o diagramă („${f.name}”): scrie din ea un proces nou.`, { imagine: { tip: f.type, date: url.slice(url.indexOf(',') + 1) } })
-          .then((x) => { if (x) spune('Agentul citește imaginea; ciorna apare pe schemă.'); });
+          .then((x) => { if (x) spune('Agentul citește imaginea; ciorna apare pe diagramă.'); });
       };
       r.readAsDataURL(f);
     } });
-    return h('span', {}, fisier, h('button', { clasa: 'buton linie', type: 'button', laclick: () => fisier.click() }, ic('upload'), h('span', { text: 'Adu o schemă' })));
+    return h('span', {}, fisier, h('button', { clasa: 'buton linie', type: 'button', laclick: () => fisier.click() }, ic('upload'), h('span', { text: 'Adu o diagramă' })));
   }
-  // Caseta de lângă schemă: omul spune ce vrea; conversația pe propunere; locul arătat.
+  // Caseta de lângă diagramă: omul spune ce vrea; conversația pe propunere; locul arătat.
   function casetaVorbeste(p, v) {
     const prop = propunereaMea(p.id);
     const ag = agentulProcesului(p.id);
@@ -650,18 +650,18 @@
       : h('div', { clasa: 'msg agent' }, h('span', { clasa: 'cine', text: ag.cine }), h('div', { clasa: 'formatat' }, P.formatat ? P.formatat(x.text) : x.text), x.cost != null ? h('small', { clasa: 'cost', text: `${x.cost.toFixed(2)} $` }) : null))) : [];
     return h('section', { clasa: 'sch-vorbeste' },
       h('div', { clasa: 'cap-v' }, ic('message-circle'), h('div', {}, h('b', { text: 'Schimbă vorbind' }),
-        h('small', { text: `Spune ce vrei, în cuvintele tale. ${ag.nume} schimbă modelul și îți arată propunerea pe schemă. Poți și să arăți: apasă pe „+” dintre două cutii, pe o săgeată sau pe o cutie („Schimbă aici”).` }))),
+        h('small', { text: `Spune ce vrei, în cuvintele tale. ${ag.nume} schimbă modelul și îți arată propunerea pe diagramă. Poți și să arăți: apasă pe „+” dintre două cutii, pe o săgeată sau pe o cutie („Schimbă aici”).` }))),
       fir.length ? h('div', { clasa: 'fir' }, fir) : null,
-      lucreaza ? h('p', { clasa: 'lucreaza', text: `${ag.nume} schimbă modelul… Poți merge prin alte pagini; propunerea apare pe schemă.` }) : null,
+      lucreaza ? h('p', { clasa: 'lucreaza', text: `${ag.nume} schimbă modelul… Poți merge prin alte pagini; propunerea apare pe diagramă.` }) : null,
       prop && prop.stare === 'eroare' ? h('p', { clasa: 'atentie-text', text: prop.mesaj }) : null,
       prop && !lucreaza && prop.conversatie.length ? h('div', { clasa: 'actiuni' }, butoanePropunere(prop), h('span', { clasa: 'mic', text: 'sau spune mai departe ce nu e bine' })) : null,
       ctxAles ? h('div', { clasa: 'context' }, ic('eye'), h('span', { text: ctxAles.text }), h('button', { type: 'button', clasa: 'buton text', 'aria-label': 'Fără loc ales', laclick: () => { pr.context[p.id] = null; randeaza(); } }, ic('x'))) : null,
       h('div', { clasa: 'scrie' }, ce, buton));
   }
 
-  // Clicurile de pe schemă care țin de schimbarea modelului (restul le ia `schema-vedere.js`): „arătând” (2.3.0, locul
+  // Clicurile de pe diagramă care țin de schimbarea modelului (restul le ia `diagrama-vedere.js`): „arătând” (2.3.0, locul
   // dintre două cutii sau o săgeată; cererea omului pleacă la agent cu el), semnul „nou”/„schimbat”, observațiile.
-  function clicPeSchema(t, p, d, alegeAltfel) {
+  function clicPeDiagrama(t, p, d, alegeAltfel) {
     const N = d.g.N;
     const nume = (id) => { const n = N[id]; if (!n) return id; return n.fel === 'decizie' ? `decizia „${n.titlu}”` : n.fel === 'start' ? 'început' : n.fel === 'sfarsit' ? `sfârșitul „${n.titlu}”` : `„${n.titlu}”`; };
     const alege = alegeAltfel || ((c) => { pr.context[p.id] = c; sch.sertar = null; randeaza(); setTimeout(() => { const x = document.querySelector('.sch-vorbeste textarea'); if (x) { x.focus(); x.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }, 30); });
@@ -677,12 +677,12 @@
     return false;
   }
 
-  // Sertarul de lângă schemă (`schema-vedere.js`), cu ce are în plus founderOS: răspunsul la un gol, trimis agentului;
+  // Sertarul de lângă diagramă (`diagrama-vedere.js`), cu ce are în plus founderOS: răspunsul la un gol, trimis agentului;
   // semnul „nou”/„schimbat”; observațiile deschise ale activității; „Schimbă aici”, „Scrie o observație”, „Pagina
   // activității”.
   function sertarul(p, d) {
     const poateCere = d.v.fel !== 'istoric' && !(d.v.prop && d.v.prop.observatie);
-    // „Schimbă aici”: cutia aleasă devine locul cererii de sub schemă
+    // „Schimbă aici”: cutia aleasă devine locul cererii de sub diagramă
     const schimbaAici = (titlu) => (poateCere ? h('button', { clasa: 'buton', type: 'button', laclick: () => {
       pr.context[p.id] = { text: `cutia „${titlu}”`, muchie: null };
       sch.sertar = null; randeaza();
@@ -707,7 +707,7 @@
         const mk = acum ? L.marciProcesului(stare.inst, p.id)[sv.cheie] : null;
         if (!mk) return null;
         return panou(cap(mk.fel === 'nou' ? 'Nou' : 'Schimbat', 'De unde vine schimbarea'), corp(h('p', {}, h('b', { text: mk.subiect })), h('p', { clasa: 'mic', text: `${L.ziRelativa(mk.la)} · ${mk.cine} · ${mk.commit}` }),
-          h('p', { clasa: 'mic', text: 'Semnul stă pe ce a atins ultima schimbare a procesului, până la următoarea. Istoricul întreg e la „Ce s-a schimbat”, sub schemă.' })));
+          h('p', { clasa: 'mic', text: 'Semnul stă pe ce a atins ultima schimbare a procesului, până la următoarea. Istoricul întreg e la „Ce s-a schimbat”, sub diagramă.' })));
       },
       marcaActivitatii: (a, n) => {
         const marca = acum ? L.marciProcesului(stare.inst, p.id)[n.cheie] : null;
@@ -723,7 +723,7 @@
           ev.preventDefault();
           const v = valori(form);
           if (!v.text) { anunta('Scrie ce ai observat.'); return; }
-          scrie('observatie.adauga', { text: v.text, fel: 'problema', despre: a.cheie }, { mesaj: 'Observația e în Jurnalul Operațional. Pe schemă apare punctul ei.' });
+          scrie('observatie.adauga', { text: v.text, fel: 'problema', despre: a.cheie }, { mesaj: 'Observația e în Jurnalul Operațional. Pe diagramă apare punctul ei.' });
         } }, camp(`Ce ai văzut la „${a.titlu}”?`, h('textarea', { name: 'text', placeholder: 'de exemplu: clienții nu înțeleg prețul pe trei cantități' })), h('button', { clasa: 'buton', type: 'submit' }, ic('send'), h('span', { text: 'Trimite în Jurnal' })));
         const obsCaseta = deschizator('Scrie o observație', form, 'buton linie', 'lightbulb');
         return [schimbaAici(a.titlu), acum ? obsCaseta.buton : null,
@@ -731,10 +731,10 @@
       },
     });
   }
-  // Scoaterea ca imagine: aceeași schemă, pe fond alb, cu benzile și numele lor, fără semnele de lucru; PNG sau SVG.
+  // Scoaterea ca imagine: aceeași diagramă, pe fond alb, cu benzile și numele lor, fără semnele de lucru; PNG sau SVG.
   function scoateImaginea(p) {
     const d = desenul(p, 'oriz', true);
-    const text = window.Schema.text(d.arbore);
+    const text = window.Diagrama.text(d.arbore);
     const svgUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(text)}`;
     const img = new Image();
     img.onload = () => {
@@ -757,12 +757,12 @@
   function dialogScoate(p) {
     if (!sch.scoate || sch.scoate.proces !== p.id) return null;
     const s = sch.scoate;
-    const nume = `schema-${p.id}`;
+    const nume = `diagrama-${p.id}`;
     return h('aside', { id: 'sch-sertar', role: 'dialog', 'aria-label': 'Scoate ca imagine' },
       h('div', { clasa: 'sch-sertar-cap' }, h('div', { style: 'flex:1' }, h('div', { clasa: 'supra', text: 'Scoate ca imagine' }), h('h3', { text: p.titlu })),
         h('button', { clasa: 'inchide', type: 'button', 'aria-label': 'Închide', laclick: () => { sch.scoate = null; randeaza(); } }, ic('x'))),
       h('div', { clasa: 'sch-sertar-corp' }, h('p', { clasa: 'mic', text: 'Pentru un coleg nou sau pentru cine nu are founderOS: pe fond alb, cu benzile și numele lor, desenată din același model. Subprocesele și fazele ies cum le vezi acum.' }),
-        s.png ? h('img', { clasa: 'sch-previzualizare', src: s.png, alt: `Schema procesului ${p.titlu}` }) : h('p', { clasa: 'mic', text: 'Se face imaginea…' })),
+        s.png ? h('img', { clasa: 'sch-previzualizare', src: s.png, alt: `Diagrama procesului ${p.titlu}` }) : h('p', { clasa: 'mic', text: 'Se face imaginea…' })),
       h('div', { clasa: 'sch-sertar-subsol' },
         s.png ? h('a', { clasa: 'buton', href: s.png, download: `${nume}.png` }, ic('download'), h('span', { text: 'Descarcă PNG' })) : null,
         h('a', { clasa: 'buton linie', href: s.svg, download: `${nume}.svg` }, ic('download'), h('span', { text: 'Descarcă SVG' }))));
@@ -1520,7 +1520,7 @@
     return h('li', {}, h('div', { clasa: 'rand' }, avatar(o.campuri.de), h('div', {}, h('a', { clasa: 'titlu', href: `#/observatie/${o.id}`, text: o.titlu }),
       h('span', { clasa: 'sub', text: `${L.numeResponsabil(stare.idx, o.campuri.de)}${o.campuri.despre ? ` · ${despreText(o.campuri.despre)}` : ''} · ${L.ziRelativa(o.campuri.la)}` }),
       o.campuri.urmare ? h('span', { clasa: 'sub', text: `→ ${urmarea(o.campuri.urmare)}${o.campuri.alegere ? `: ${o.campuri.alegere}` : ''}` }) : null),
-      // 2.12.0: starea „de discutat” (pusă pentru ședința Jurnalului) se vede pe rând
+      // 2.12.0: starea „de discutat” (pusă pentru sesiunea de Jurnal) se vede pe rând
       o.stare === 'de_discutat' ? h('span', { clasa: 'stare cere', text: L.stare(o) }) : null));
   }
 
@@ -1536,7 +1536,7 @@
   function jurnal() {
     const idx = stare.idx;
     const toate = stare.inst.vederi.jurnal.map(idx.element).filter(Boolean);
-    // pe locul personal (24 nov.): „Propuneri de schimbare”, toate, fără ședință și fără „Scrie o observație”; se aleg
+    // pe locul personal (24 nov.): „Propuneri de schimbare”, toate, fără sesiune de Jurnal și fără „Scrie o observație”; se aleg
     // pe pagina asistentului, cu un clic, sau pe pagina fiecăreia
     if (personal()) {
       const ap = stare.inst.om.agentPersonal;
@@ -1632,7 +1632,7 @@
         : h('p', { style: 'margin-top:0' }, pe0 ? 'Propunerea nu e despre o rutină. Deschide rutina de schimbat din ' : 'Observația nu e despre un proces sau o activitate. Deschide procesul de schimbat din ', h('a', { href: '#/operational', text: cap('operational') }), ' și pornește agentul de acolo.'),
       h('button', { clasa: 'buton linie', type: 'button', text: pe0 ? 'Închide: s-a schimbat așa' : 'Închide: modelul s-a schimbat', laclick: () => scrie('observatie.inchide', { id: o.id, versiune: o.versiune, urmare: 'ajustare' }, { citit: o, mesaj: pe0 ? 'Propunerea s-a închis cu schimbarea.' : 'Observația s-a închis cu schimbarea modelului.' }) }));
     Object.assign(panouri, { lamurire: fL, task: fT, proiect: pP, model: pM });
-    // pe locul personal: trei ieșiri, fără proiect și fără ședință
+    // pe locul personal: trei ieșiri, fără proiect și fără sesiune de Jurnal
     const iesiri = { ...(pe0 ? IESIRI_PERSONAL(ap ? ap.personaj : 'asistentul') : IESIRI) };
     // o observație despre programul founderOS (30 nov.) nu schimbă modelul locului: se rezolvă în dezvoltare
     if (c.despre === 'founderos') delete iesiri.model;
@@ -1661,8 +1661,8 @@
       // 2.3.0: schimbarea propusă de un membru fără dreptul de a o păstra, atașată observației
       pr.lista.filter((x) => x.observatie === o.cheie).map((x) => h('div', { clasa: 'sch-banner atasata' },
         h('div', { style: 'flex:1;min-width:13.75rem' }, h('b', { text: 'Schimbarea propusă' }), h('span', { clasa: 'sub', text: x.rezumat || `O schimbare a procesului „${x.titlu}”.` }),
-          h('span', { clasa: 'sub', text: x.poatePastra ? 'O vezi desenată pe schemă, cu ce apare, ce dispare și ce se schimbă; o păstrezi sau nu de acolo.' : 'O păstrează un administrator al organizației.' })),
-        x.proces ? h('button', { clasa: 'buton mic', type: 'button', laclick: () => { pr.arata[x.proces] = x.id; if (stare.inst.om.vedereProces !== 'schema') cere('POST', '/server/setari', { vedere_proces: 'schema' }).then(() => incarca()).then(() => { location.hash = `#/proces/${x.proces}`; }); else location.hash = `#/proces/${x.proces}`; } }, ic('workflow'), h('span', { text: 'Vezi-o pe schemă' })) : null)),
+          h('span', { clasa: 'sub', text: x.poatePastra ? 'O vezi desenată pe diagramă, cu ce apare, ce dispare și ce se schimbă; o păstrezi sau nu de acolo.' : 'O păstrează un administrator al organizației.' })),
+        x.proces ? h('button', { clasa: 'buton mic', type: 'button', laclick: () => { pr.arata[x.proces] = x.id; if (stare.inst.om.vedereProces !== 'diagrama') cere('POST', '/server/setari', { vedere_proces: 'diagrama' }).then(() => incarca()).then(() => { location.hash = `#/proces/${x.proces}`; }); else location.hash = `#/proces/${x.proces}`; } }, ic('workflow'), h('span', { text: 'Vezi-o pe diagramă' })) : null)),
       cuAp ? [h('div', { clasa: 'actiuni' }, cuAp.buton), cuAp.zona] : null,
       despre ? h('p', { clasa: 'mic' }, `Despre ${tipText(despre.tip)} `, legaturaElement(despre.cheie), '.') : c.despre ? h('p', { clasa: 'mic', text: c.despre === 'founderos' ? 'Despre programul founderOS.' : `Despre ${c.despre}.` }) : null,
       deschisa ? [
@@ -1698,7 +1698,7 @@
         switch (p[0]) {
           case 'operational': continut = operational(); break;
           case 'proces': continut = proces(p[1]); break;
-          case 'schema': continut = schemaSeparata(p[1]); break;
+          case 'diagrama': continut = diagramaSeparata(p[1]); break;
           case 'activitate': continut = activitate(p[1], p[2]); break;
           case 'crestere': continut = crestere(); break;
           case 'proiect': continut = proiect(p[1]); break;
@@ -1717,14 +1717,14 @@
         }
       }
     } catch (e) { continut = h('p', { clasa: 'atentie-text', text: `Pagina nu s-a putut arăta: ${e.message}` }); }
-    // schema paginii de acum, pentru legătura cu fila ei separată (sau niciuna)
+    // diagrama paginii de acum, pentru legătura cu fila ei separată (sau niciuna)
     if (VS) VS.urmareste(deUrmarit ? deUrmarit.cheie : null, deUrmarit ? deUrmarit.laArata : null);
     goleste(app);
     // lățimea paginii (comun.css): listele capitolelor sunt mai late decât paginile de citit
-    // (și pagina procesului, ca titlul să nu se mute când omul trece de la „Listă” la „Schemă”)
+    // (și pagina procesului, ca titlul să nu se mute când omul trece de la „Listă” la „Diagramă”)
     app.dataset.lat = !q && ['operational', 'proces', 'crestere', 'roluri', 'jurnal'].includes(p[0]) ? 'lista' : 'citit';
-    // schema în fila ei și panoul de onboarding (deschis lângă chat, adesea îngust): fără meniu, pe toată fereastra
-    document.body.classList.toggle('dezlipit', !q && (p[0] === 'schema' || panoul(p)));
+    // diagrama în fila ei și panoul de onboarding (deschis lângă chat, adesea îngust): fără meniu, pe toată fereastra
+    document.body.classList.toggle('dezlipit', !q && (p[0] === 'diagrama' || panoul(p)));
     // o trecere scurtă doar când se schimbă pagina, nu la recitirea de la 30 de secunde
     const noua = pagina.ultima !== location.hash + q;
     pagina.ultima = location.hash + q;
@@ -1744,19 +1744,19 @@
 
   // Capitolul din meniu al fiecărei pagini (o pagină dinăuntru ține de capitolul ei).
   // 2.12.0: pagina organizației nu e un capitol din meniu: nimic marcat
-  const CAPITOL = { operational: 'operational', proces: 'operational', schema: 'operational', activitate: 'operational', crestere: 'crestere', proiect: 'crestere', 'proiect-nou': 'crestere', livrabil: 'crestere', inchide: 'crestere', roluri: 'roluri', rol: 'roluri', agent: 'roluri', jurnal: 'jurnal', observatie: 'jurnal', organizatia: 'organizatia' };
+  const CAPITOL = { operational: 'operational', proces: 'operational', diagrama: 'operational', activitate: 'operational', crestere: 'crestere', proiect: 'crestere', 'proiect-nou': 'crestere', livrabil: 'crestere', inchide: 'crestere', roluri: 'roluri', rol: 'roluri', agent: 'roluri', jurnal: 'jurnal', observatie: 'jurnal', organizatia: 'organizatia' };
 
   window.addEventListener('hashchange', () => {
     stare.ciorna = false; anunta(null); randeaza(); window.scrollTo(0, 0);
     // propunerile se recitesc la intrarea pe un proces, pe o observație sau în Sistemul Operațional (2.3.0)
-    if (/^#\/(proces|schema|observatie|operational)/.test(location.hash)) incarcaPropuneri().then(() => randeaza());
+    if (/^#\/(proces|diagrama|observatie|operational)/.test(location.hash)) incarcaPropuneri().then(() => randeaza());
   });
-  // fila schemei n-are meniu nici cât se încarcă
-  if (/^#\/(schema\/|despre-tine$)/.test(location.hash)) document.body.classList.add('dezlipit');
-  // Fila schemei se ține la zi și cu propunerea: omul vorbește cu agentul în altă filă, iar aici apare ce s-a schimbat.
+  // fila diagramei n-are meniu nici cât se încarcă
+  if (/^#\/(diagrama\/|despre-tine$)/.test(location.hash)) document.body.classList.add('dezlipit');
+  // Fila diagramei se ține la zi și cu propunerea: omul vorbește cu agentul în altă filă, iar aici apare ce s-a schimbat.
   // Când propunerea s-a schimbat (scrisă, păstrată, lăsată), se recitește și modelul.
   setInterval(() => {
-    if (!/^#\/schema\//.test(location.hash) || document.hidden || !stare.inst) return;
+    if (!/^#\/diagrama\//.test(location.hash) || document.hidden || !stare.inst) return;
     const inainte = JSON.stringify(pr.lista);
     incarcaPropuneri().then(() => { if (JSON.stringify(pr.lista) !== inainte) incarca().then(() => randeaza()); });
   }, 5000);

@@ -554,7 +554,7 @@
         ales ? h('div', { clasa: 'afisare-nota' }, h('button', { type: 'button', 'data-afisare': 'inapoi', title: 'Tema, mărimea și rândurile, cum le alege programul pentru ecranul acesta', laclick: (ev) => { ev.stopPropagation(); alegeAfisare(null); } }, 'Ca la început')) : null,
         h('hr'));
     }
-    // O alegere (fel null: toate, „ca la început”): se vede pe loc; pagina se desenează din nou (schema își ia scara din
+    // O alegere (fel null: toate, „ca la început”): se vede pe loc; pagina se desenează din nou (diagrama își ia scara din
     // litera nouă), cu panoul deschis și cu locul tastaturii păstrat.
     function alegeAfisare(fel, valoare) {
       const A = radacina.Afisare;

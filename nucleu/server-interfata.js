@@ -63,12 +63,12 @@ const A = require('./afisare');
 const SERVICIU = 'founderos-interfata';
 const PORT = 3230;
 const CORP_MAX = 1024 * 1024;
-// O imagine adusă pentru schemă (cel mult 8 MB), în base64, încape în corpul unei cereri de propunere.
+// O imagine adusă pentru diagramă (cel mult 8 MB), în base64, încape în corpul unei cereri de propunere.
 const IMAGINE_MAX = 12 * 1024 * 1024;
 const FISIER_MAX = 16 * 1024 * 1024;
 const CAMPURI_AUTOR = ['de', 'sesiune', 'rol', 'client'];
 // Codul HTTP al fiecărui cod de eroare al contractului; corpul rămâne forma contractului.
-// o filă separată a schemei e „deschisă” cât a dat semn în ultimele secunde (dă unul la 2 secunde)
+// o filă separată a diagramei e „deschisă” cât a dat semn în ultimele secunde (dă unul la 2 secunde)
 const SEPARAT_VIE_MS = 7000;
 const HTTP = { validare: 400, interzis: 403, inexistent: 404, conflict: 409, indisponibil: 503 };
 const POLITICA = "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
@@ -105,7 +105,7 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
   const autor = { de: `om:${eu}`, client: `interfata:${interfata.id}` };
   const cheie = crypto.randomBytes(32).toString('hex');
   const id = amprenta(loc);
-  // schemele deschise în fila lor (vezi /server/schema-separata): doar în memorie, cât merge serverul
+  // diagramele deschise în fila lor (vezi /server/diagrama-separata): doar în memorie, cât merge serverul
   const separate = new Map();
 
   const gazde = () => new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
@@ -199,7 +199,7 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
     if (req.method === 'GET' && p === '/contract/operatii') return trimite(res, 200, C.operatii());
     // 1.16 (lucrul pregătit, raportul 105): lista felurilor și a gesturilor, o dată la încărcarea paginii
     if (req.method === 'GET' && p === '/contract/gesturi') return trimite(res, 200, { contract: C.VERSIUNE, feluri: require('./pregatite').publica() });
-    // 1.6 (schema, partea a doua): propunerile omului și cele atașate observațiilor; procesul la o dată din trecut
+    // 1.6 (diagrama, partea a doua): propunerile omului și cele atașate observațiilor; procesul la o dată din trecut
     if (req.method === 'GET' && p === '/contract/propuneri') return trimite(res, 200, C.propunerile(loc, { om: eu, vie: sesiuni.vie }));
     if (req.method === 'GET' && p === '/contract/proces-la') {
       try { return trimite(res, 200, C.procesLa(loc, url.searchParams.get('proces'), url.searchParams.get('la'))); } catch (e) { return trimite(res, HTTP[e.cod] || 400, eroare(e.cod || 'validare', e.message, e.camp || null)); }
@@ -281,7 +281,7 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
         return trimite(res, 202, { ...l, comanda: comandaChat(loc) });
       } catch (e) { return trimite(res, HTTP[e.cod] || 400, eroare(e.cod || 'validare', e.message, e.camp || null)); }
     }
-    // Propunerea (schema, partea a doua; nucleu/propuneri.js): omul spune ce vrea lângă schemă, cu locul arătat sau cu o
+    // Propunerea (diagrama, partea a doua; nucleu/propuneri.js): omul spune ce vrea lângă diagramă, cu locul arătat sau cu o
     // imagine; agentul schimbă copia procesului. Pagina urmărește lucrarea la /server/sesiune/<id>, ca la sesiunea rolului.
     if (req.method === 'POST' && p === '/server/propunere') {
       const c = await corp(req, IMAGINE_MAX);
@@ -334,31 +334,31 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
         return trimite(res, HTTP[e.cod] || 400, eroare(e.cod || 'validare', e.message, e.camp || null));
       }
     }
-    // Schema în fila ei („Deschide separat”, 18 nov.): fila se deschide în browserul calculatorului, nu în cel în care
+    // Diagrama în fila ei („Deschide separat”, 18 nov.): fila se deschide în browserul calculatorului, nu în cel în care
     // stă aplicația, ca omul s-o mute pe alt ecran; fiind browsere diferite, cele două file își vorbesc prin server.
     // Starea e doar în memorie: cine e deschisă (un semn la 2 secunde), locul arătat acolo, „s-a schimbat ceva”.
-    if (p.startsWith('/server/schema-separata')) {
+    if (p.startsWith('/server/diagrama-separata')) {
       const acum = Date.now();
       const stareaEi = (k) => { if (!separate.has(k)) separate.set(k, { vazut: 0, arata: null, nr: 0, schimbat: 0 }); return separate.get(k); };
       const cheieBuna = (k) => typeof k === 'string' && /^(founderos|zona):(proces|caz):[a-z0-9-]{1,120}$/.test(k);
-      if (req.method === 'GET' && p === '/server/schema-separata') {
+      if (req.method === 'GET' && p === '/server/diagrama-separata') {
         const k = url.searchParams.get('cheie');
-        if (!cheieBuna(k)) return trimite(res, 400, eroare('validare', '„cheie” e aplicația, felul și id-ul schemei.', 'cheie'));
+        if (!cheieBuna(k)) return trimite(res, 400, eroare('validare', '„cheie” e aplicația, felul și id-ul diagramei.', 'cheie'));
         const s = stareaEi(k);
         return trimite(res, 200, { deschisa: acum - s.vazut < SEPARAT_VIE_MS, arata: s.arata });
       }
       if (req.method !== 'POST') return trimite(res, 404, eroare('inexistent', 'Nu există.'));
       const c = await corp(req);
-      if (!c || typeof c !== 'object' || Array.isArray(c) || !cheieBuna(c.cheie)) return trimite(res, 400, eroare('validare', '„cheie” e aplicația, felul și id-ul schemei.', 'cheie'));
+      if (!c || typeof c !== 'object' || Array.isArray(c) || !cheieBuna(c.cheie)) return trimite(res, 400, eroare('validare', '„cheie” e aplicația, felul și id-ul diagramei.', 'cheie'));
       const s = stareaEi(c.cheie);
-      if (p === '/server/schema-separata/deschide') {
-        if (typeof c.adresa !== 'string' || !/^\/(zona\/)?#\/schema\/[a-z0-9/-]{1,160}$/.test(c.adresa)) return trimite(res, 400, eroare('validare', '„adresa” e adresa schemei din aplicație.', 'adresa'));
+      if (p === '/server/diagrama-separata/deschide') {
+        if (typeof c.adresa !== 'string' || !/^\/(zona\/)?#\/diagrama\/[a-z0-9/-]{1,160}$/.test(c.adresa)) return trimite(res, 400, eroare('validare', '„adresa” e adresa diagramei din aplicație.', 'adresa'));
         if (!deschide) return trimite(res, 503, eroare('indisponibil', 'Serverul nu poate deschide browserul calculatorului.'));
         try { await deschide(`http://127.0.0.1:${port}${c.adresa}`); } catch (e) { return trimite(res, 503, eroare('indisponibil', e.message)); }
         return trimite(res, 200, { deschisa: true });
       }
       // fila separată: „sunt deschisă”, cu locul arătat acolo, când omul a apăsat pe ceva; `inchisa` la plecare
-      if (p === '/server/schema-separata/semn') {
+      if (p === '/server/diagrama-separata/semn') {
         s.vazut = c.inchisa ? 0 : acum;
         if (c.arata && typeof c.arata === 'object' && typeof c.arata.text === 'string') {
           s.nr += 1;
@@ -367,7 +367,7 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
         return trimite(res, 200, { schimbat: s.schimbat });
       }
       // pagina procesului: propunerea s-a schimbat (scrisă, păstrată, lăsată); fila separată se desenează din nou
-      if (p === '/server/schema-separata/schimbat') { s.schimbat += 1; if (c.faraLoc) s.arata = null; return trimite(res, 200, { schimbat: s.schimbat }); }
+      if (p === '/server/diagrama-separata/schimbat') { s.schimbat += 1; if (c.faraLoc) s.arata = null; return trimite(res, 200, { schimbat: s.schimbat }); }
       return trimite(res, 404, eroare('inexistent', 'Nu există.'));
     }
     // Recitirea (pachetul 17): aduce ce au trimis colegii și trimite ce s-a scris aici, fără să salveze lucrul altor
@@ -416,7 +416,7 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
   };
   const amprentele = (procesId) => (procesId ? Object.fromEntries(Object.entries(Pr.fisiereProces(loc, procesId)).map(([k, v]) => [k, crypto.createHash('sha1').update(v).digest('hex')])) : {});
 
-  // c: { text, proces?, propunere? (continuă una), loc? (ce a arătat omul pe schemă), din?, imagine?: { tip, date (base64) } }
+  // c: { text, proces?, propunere? (continuă una), loc? (ce a arătat omul pe diagramă), din?, imagine?: { tip, date (base64) } }
   function pornestePropunerea(c) {
     const text = typeof c.text === 'string' ? c.text.trim() : '';
     if (text.length > Pr.TEXT_MAX) throw Object.assign(new Error(`„text” are cel mult ${Pr.TEXT_MAX} caractere.`), { cod: 'validare', camp: 'text' });

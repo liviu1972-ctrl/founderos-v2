@@ -128,7 +128,7 @@ test('procese: forma din plan, cu declanșatorul, gazda și subprocesele', () =>
     declansator: { fel: 'om', cadenta: null, fereastra: null, ore: null, ziua: null, de_la: null, subiect_contine: null, verifica_la: null, casuta: null },
     gazda: null, activitati: ['calcul-pret', 'redactare', 'trimitere'],
     subprocese: [{ id: 'negociere', titlu: null, dupa: 'trimitere', cand: 'clientul cere alt preț', activitati: ['recalculare'], apoi: null, responsabil: null, rezultat: null, eticheta: null }],
-    // schema (17 nov.): un proces scris înainte n-are cei din afară, sfârșiturile și fazele
+    // diagrama (17 nov.): un proces scris înainte n-are cei din afară, sfârșiturile și fazele
     dinAfara: [], sfarsituri: [], faze: [],
     // partea a doua: nimic ghicit de agent
     nesigur: [],
@@ -162,7 +162,7 @@ test('activități: ordinea din proces, felul de lucru, pașii și procedura', (
     intrare: 'cererea clientului', rezultat: 'prețul calculat', unelte: [], unelteOptionale: [], citesteDinAfara: false, surseWeb: [], termenZile: 2,
     pasi: ['Ia cererea: ce vrea clientul', 'Caută în lista de prețuri', 'Calculează „la cheie”', 'Scrie prețul pe două rânduri'],
     procedura: 'Pe larg, cu **atenție**.\n\n### Detalii\n\nRămân în procedură.', cale: 'operational/procese/ofertare/activitati/calcul-pret.md',
-    // schema (17 nov.): fără „asteapta” și decizie; un „###” fără număr e partea întâi a procedurii
+    // diagrama (17 nov.): fără „asteapta” și decizie; un „###” fără număr e partea întâi a procedurii
     asteapta: null, decizie: null, pasiProcedurii: [{ numar: 1, titlu: 'Detalii', text: 'Rămân în procedură.' }], nesigur: [],
     // memoria agenților (23 nov.): fără `prin:`, activitatea o face agentul cu unelte
     prin: null,
@@ -561,7 +561,7 @@ test('organizația de probă (`proba: true` în loc.yaml, pachetul 17): harta o 
   assert.doesNotMatch(m.hartaOrganizatiei(loc), /Organizație de probă/);
 });
 
-// ---------- Schema procesului (docs/schema-procesului.md, punctele 4 și 5; 17 nov.) ----------
+// ---------- Diagrama procesului (docs/diagrama-procesului.md, punctele 4 și 5; 17 nov.) ----------
 
 // „Contractare” pe scurt, în formatul nou: clientul ca decident, o fază, sfârșiturile (cel cu rezultat trimite la
 // „Ofertare”), o decizie cu patru ieșiri, un subproces cu responsabil, procedura pe pași.
@@ -578,7 +578,7 @@ function contractare(loc) {
   return loc;
 }
 
-test('schema: formatul nou se citește (cei din afară, faze, sfârșituri, decizia, procedura pe pași) și trece verificarea', () => {
+test('diagrama: formatul nou se citește (cei din afară, faze, sfârșituri, decizia, procedura pe pași) și trece verificarea', () => {
   const loc = contractare(yobi());
   const p = m.proces(loc, 'contractare');
   assert.deepStrictEqual(p.dinAfara, [{ id: 'client', titlu: 'Clientul' }]);
@@ -596,7 +596,7 @@ test('schema: formatul nou se citește (cei din afară, faze, sfârșituri, deci
   assert.deepStrictEqual(m.proces(loc, 'ofertare').sfarsituri, []);
 });
 
-test('schema: verifica spune ce e greșit în adăugiri (ieșiri fără țintă, faze rupte, „asteapta” necunoscut, două sfârșituri cu rezultat)', () => {
+test('diagrama: verifica spune ce e greșit în adăugiri (ieșiri fără țintă, faze rupte, „asteapta” necunoscut, două sfârșituri cu rezultat)', () => {
   const loc = contractare(yobi());
   scrie(loc, {
     'operational/procese/contractare/proces.md': '---\nid: contractare\ntitlu: "Contractare"\nactivitati: [d1, d2, cotatie, contract]\ndin_afara: [{ id: client }, { id: client }]\nfaze:\n  - { id: f1, titlu: "Unu", activitati: [d1, cotatie] }\n  - { id: f2, titlu: "Doi", activitati: [incadrare] }\nsfarsituri:\n  - { id: a, fel: rezultat, proces: ofertare }\n  - { id: b, fel: rezultat, proces: nu-exista }\n  - { id: c, fel: ciudat }\nsubprocese:\n  - { id: special, dupa: d1, responsabil: nimeni, cand: "x", activitati: [incadrare] }\n---\n',
@@ -613,7 +613,7 @@ test('schema: verifica spune ce e greșit în adăugiri (ieșiri fără țintă,
   ]) assert.match(v, re);
 });
 
-test('schema: golurile, calculate din model: cele care opresc lucrul și cele „de lămurit”', () => {
+test('diagrama: golurile, calculate din model: cele care opresc lucrul și cele „de lămurit”', () => {
   const loc = contractare(yobi());
   assert.deepStrictEqual(m.goluri(loc, m.proces(loc, 'contractare')), [], 'un proces complet nu are goluri');
   // ofertare, scris înainte: subprocesul fără responsabil e „de lămurit”, nu oprește

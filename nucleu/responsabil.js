@@ -56,7 +56,7 @@ function pas(loc, el) {
     case 'subproces': {
       const p = incearca(() => model.proces(loc, a));
       const s = p ? p.subprocese.find((x) => x.id === b) : null;
-      // la subproces, responsabilul e un rol, scris doar cu id-ul lui (schema, 17 nov.)
+      // la subproces, responsabilul e un rol, scris doar cu id-ul lui (diagrama, 17 nov.)
       const r = s ? text(s.responsabil) : null;
       return { scris: r && ID.test(r) ? `rol:${r}` : r, sus: `proces:${a}` };
     }

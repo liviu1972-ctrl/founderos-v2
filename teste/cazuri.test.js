@@ -247,7 +247,7 @@ test('subprocesul prin task.js incheie: "subprocese" în JSON', () => {
   assert.strictEqual(C.gaseste(yobi, caz.id).stare, 'deschis');
 });
 
-// Schema procesului (17 nov.): o decizie a clientului după trimitere, cu trei ieșiri; sfârșitul cu rezultat trimite la
+// Diagrama procesului (17 nov.): o decizie a clientului după trimitere, cu trei ieșiri; sfârșitul cu rezultat trimite la
 // „Facturare”, care e tot în baza.
 function cuDecizie(yobi) {
   scrie(yobi, {

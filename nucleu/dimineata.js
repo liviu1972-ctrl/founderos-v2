@@ -81,7 +81,7 @@ const ziObservatiei = (o) => [o.id.slice(0, 10), ...o.adaugari.map((a) => (a.la 
 
 // Cum s-a închis o observație, pe scurt: „Ilinca a ales „…””, „Ilinca a făcut din ea un task”.
 function cum(o, cine) {
-  const unde = o.sedinta ? ', la ședință' : '';
+  const unde = o.sesiuneJurnal ? ', la sesiunea de Jurnal' : '';
   if (o.alegere) return `${cine} a ales „${o.alegere}”${unde}`;
   const u = { ajustare: 'a schimbat modelul după ea', task: 'a făcut din ea un task', proiect: 'a făcut din ea un proiect', strategie: 'a dus-o la strategie', nimic: 'a închis-o fără urmare' }[o.urmare] || 'a închis-o';
   return `${cine} ${u}${unde}${o.lamurire ? `: ${note.scurt(o.lamurire, 120)}` : ''}`;

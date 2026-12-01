@@ -122,7 +122,7 @@ const pasi = (corp) => desparte(corp).pasi;
 
 // ---------- Cititul fișierelor ----------
 
-// Suprapunerea (schema procesului, partea a doua; docs/schema-procesului.md): câteva fișiere ale modelului citite
+// Suprapunerea (diagrama procesului, partea a doua; docs/diagrama-procesului.md): câteva fișiere ale modelului citite
 // din altă parte decât din loc, doar cât ține o citire. Așa se citește o propunere (copia procesului pe care o schimbă
 // agentul, ținută în afara locului) și procesul de la o dată din trecut (fișierele lui din Git). `null` înseamnă că
 // fișierul nu există în varianta citită. Citirea e sincronă, deci suprapunerea nu se amestecă cu altă citire.
@@ -233,7 +233,7 @@ function declansator(v) {
   };
 }
 
-// ---------- Schema procesului (docs/schema-procesului.md, punctul 5; 17 nov.) ----------
+// ---------- Diagrama procesului (docs/diagrama-procesului.md, punctul 5; 17 nov.) ----------
 // Doar adăugiri: un proces scris înainte rămâne valid. Cei din afară (`din_afara`), sfârșiturile (`sfarsituri`),
 // fazele (`faze`), la subproces responsabilul, rezultatul și eticheta; la activitate `asteapta` și `decizie`.
 
@@ -283,7 +283,7 @@ function formaProces(id, d) {
     subprocese: (Array.isArray(d.subprocese) ? d.subprocese : []).filter(eHarta)
       .map((s) => ({
         id: text(s.id), titlu: text(s.titlu), dupa: text(s.dupa), cand: text(s.cand), activitati: [...new Set(lista(s.activitati))], apoi: text(s.apoi),
-        // schema (17 nov.): cine răspunde de subproces (un rol), rezultatul lui intermediar, textul scurt de pe săgeată
+        // diagrama (17 nov.): cine răspunde de subproces (un rol), rezultatul lui intermediar, textul scurt de pe săgeată
         responsabil: text(s.responsabil), rezultat: text(s.rezultat), eticheta: text(s.eticheta),
       })),
     dinAfara: harti(d.din_afara).map((x) => ({ id: text(x.id), titlu: text(x.titlu) || text(x.id) })),
@@ -351,7 +351,7 @@ function formaActivitate(procesId, id, subproces, d, corp) {
     surseWeb: lista(d.surse_web).map((s) => String(s).trim().toLowerCase()),
     termenZile: Number.isInteger(d.termen_zile) && d.termen_zile >= 0 ? d.termen_zile : null,
     pasi: pasi(corp), procedura: sectiune(corp, 'Procedura'), cale: cale.activitate(procesId, id),
-    // schema (17 nov.): pe cine din afară așteaptă activitatea, decizia ei și procedura împărțită pe pași
+    // diagrama (17 nov.): pe cine din afară așteaptă activitatea, decizia ei și procedura împărțită pe pași
     asteapta: text(d.asteapta), decizie: decizie(d.decizie), pasiProcedurii: pasiProcedurii(sectiune(corp, 'Procedura')),
     nesigur: nesiguranta(d.nesigur, false),
     // cine face activitatea autonomă în locul agentului cu unelte (docs/memoria-agentilor.md §6): `somn`, programul
@@ -360,7 +360,7 @@ function formaActivitate(procesId, id, subproces, d, corp) {
   };
 }
 
-// `nesigur` (schema, partea a doua): ce a scris agentul fără să i se fi spus, ghicit, fiecare cu întrebarea pentru om:
+// `nesigur` (diagrama, partea a doua): ce a scris agentul fără să i se fi spus, ghicit, fiecare cu întrebarea pentru om:
 // `[{ parte: rol | loc | decizie | titlu | …, intrebare, la }]`. Un rând fără întrebare nu e o nesiguranță.
 function nesiguranta(v, cuLa) {
   return harti(v).map((x) => ({ parte: text(x.parte), intrebare: text(x.intrebare), ...(cuLa ? { la: text(x.la) } : {}) })).filter((x) => x.intrebare);
@@ -377,7 +377,7 @@ function tintaIesirii(p, e) {
   return d.id && d.id !== p.id ? { fel: d.fel, proces: d.id } : null;
 }
 
-// Golurile unui proces (docs/schema-procesului.md, punctul 4): ce nu spune modelul, calculat din el. Un proces cu
+// Golurile unui proces (docs/diagrama-procesului.md, punctul 4): ce nu spune modelul, calculat din el. Un proces cu
 // goluri e valid; „opreste” sunt cele care opresc lucrul unui caz (nu se știe cine face sau unde merge cazul), celelalte
 // sunt „de lămurit”. Fiecare are elementul la care stă (cheia din contract), partea lui (`decizie`, `rol`) și o
 // singură întrebare, în cuvinte obișnuite. `activ` sunt activitățile procesului deja citite (altfel se citesc).
@@ -417,7 +417,7 @@ function goluri(loc, p, activ = activitatileProcesului(loc, p)) {
     else if (!titulari(loc, rol).length) pune(deOm ? 'opreste' : 'lamurit', `rol:${rol}`, 'rol', `Cine e titularul rolului „${text(f.functie) || rol}”?`);
   }
   if (!p.rezultat && !p.sfarsituri.some((s) => s.fel === 'rezultat')) pune('lamurit', `proces:${p.id}`, null, `Cu ce se termină „${p.titlu}” când merge bine?`);
-  // partea a doua: ce a ghicit agentul („nesigur”), cu întrebarea lui; pe schemă tot „?”
+  // partea a doua: ce a ghicit agentul („nesigur”), cu întrebarea lui; pe diagramă tot „?”
   const parte = (x) => (['rol', 'decizie'].includes(x) ? x : null);
   for (const x of ordinea(p)) for (const n of (A.get(x.id) || { nesigur: [] }).nesigur) pune('nesigur', `activitate:${p.id}/${x.id}`, parte(n.parte), n.intrebare);
   for (const n of p.nesigur) {
@@ -654,10 +654,10 @@ function verifica(loc) {
       // fără activități, subprocesul n-ar face nimic
       if (!s.activitati.length) pb(`subprocesul „${s.id || ''}” nu are activități`);
       if (s.id && p.subprocese.filter((x) => x.id === s.id).length > 1 && p.subprocese.find((x) => x.id === s.id) === s) pb(`subprocesul „${s.id}” e scris de mai multe ori`);
-      // schema (17 nov.): responsabilul subprocesului e un rol al locului
+      // diagrama (17 nov.): responsabilul subprocesului e un rol al locului
       if (s.responsabil && !fisa(loc, s.responsabil)) pb(`subprocesul „${s.id || ''}”: responsabilul „${s.responsabil}” nu e un rol cu fișă în loc (${cale.fisa(s.responsabil)})`);
     }
-    verificaSchema(loc, p, activ, pb);
+    verificaDiagrama(loc, p, activ, pb);
 
     // la alt sistem de lucru, declanșatorul automat nu rulează în tranșa A: e avertisment (`avertismente`), nu eroare
     if (AUTOMATE.includes(p.declansator.fel) && p.sistemDeLucru === BAZA) {
@@ -707,9 +707,9 @@ function verifica(loc) {
   return probleme;
 }
 
-// Verificările adăugirilor pentru schemă (docs/schema-procesului.md, punctul 5): cei din afară, sfârșiturile, fazele,
+// Verificările adăugirilor pentru diagramă (docs/diagrama-procesului.md, punctul 5): cei din afară, sfârșiturile, fazele,
 // „asteapta” și decizia fiecărei activități. Ce lipsește (un rol, o a doua ieșire) nu e greșit: e un gol (`goluri`).
-function verificaSchema(loc, p, activ, pb) {
+function verificaDiagrama(loc, p, activ, pb) {
   const unic = (lista_, ce) => {
     const vazute = new Set();
     for (const x of lista_) {

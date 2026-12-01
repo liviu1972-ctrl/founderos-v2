@@ -2,7 +2,7 @@
 // Jurnalul Operațional (planul rescrierii, §3): observațiile din execuție, câte un fișier în
 // `jurnal-operational/<an>/<AAAA-LL-ZZ>-<subiect>.md`. Aici scrie și agentul, când vede ceva de schimbat în model:
 // el lucrează în execuție, iar procesele, activitățile și proiectele le schimbă oamenii (arhitectura, §4, regula 5).
-// O observație trece prin stările: nouă, analizată, de discutat (pusă pentru ședința Jurnalului), închisă; la
+// O observație trece prin stările: nouă, analizată, de discutat (pusă pentru sesiunea de Jurnal), închisă; la
 // închidere se spune ce a ieșit din ea (o ajustare, un task, un proiect, o informație pentru strategie sau nimic).
 // Actorul, erorile cu cod și scrierea sub blocare sunt cele de la taskuri.
 //
@@ -10,7 +10,8 @@
 // purta două vorbe care se contrazic, cu oamenii lor (`vorbe`), alegeri simple (`alegeri`) și recomandarea agentului cu
 // motivul ei (`recomandare`, `motiv`); se închide atunci într-un singur pas, cu alegerea făcută (`alegere`). O constatare
 // nouă pe un subiect deja deschis se adaugă la observația deschisă (`adaugaLa`, `aduna`), nu face alta. Cine a scris-o
-// (`de` și `adaugari`) află cum s-a închis din antet: `inchisa_de`, `inchisa_la`, `urmare`, `alegere`, `sedinta`.
+// (`de` și `adaugari`) află cum s-a închis din antet: `inchisa_de`, `inchisa_la`, `urmare`, `alegere`, `sesiune_jurnal`
+// (numele vechi, `sedinta`, de dinainte de 1 dec., se citește mai departe și se rescrie cu cel nou la prima schimbare).
 // Nimic de aici nu face taskuri.
 
 const fs = require('fs');
@@ -24,7 +25,7 @@ const FELURI = ['problema', 'blocaj', 'neconformitate', 'oportunitate'];
 const STARI = ['noua', 'analizata', 'de_discutat', 'inchisa'];
 const STARI_DESCHISE = ['noua', 'analizata', 'de_discutat'];
 const URMARI = ['ajustare', 'task', 'proiect', 'strategie', 'nimic'];
-const ORDINE = ['tip', 'id', 'versiune', 'subiect', 'de', 'despre', 'fel', 'stare', 'urmare', 'alegere', 'legatura', 'sedinta', 'la',
+const ORDINE = ['tip', 'id', 'versiune', 'subiect', 'de', 'despre', 'fel', 'stare', 'urmare', 'alegere', 'legatura', 'sesiune_jurnal', 'la',
   'vorbe', 'recomandare', 'motiv', 'alegeri', 'adaugari', 'analizata_de', 'analizata_la', 'de_discutat_de', 'de_discutat_la', 'inchisa_de', 'inchisa_la'];
 const ACTOR = /^(om|rol|asistent):[a-z0-9][a-z0-9-]{0,63}$/;
 const ID_OBSERVATIE = /^\d{4}-\d{2}-\d{2}-[a-z0-9][a-z0-9-]{0,63}$/;
@@ -77,7 +78,7 @@ function citeste(loc, rel) {
     text: TITLU_LAMURIRE.test(corp) ? require('./model').faraSectiune(corp, 'Lămurirea') : corp,
     lamurire: TITLU_LAMURIRE.test(corp) ? require('./model').sectiune(corp, 'Lămurirea') || null : null, cale: rel,
     // memoria organizației (P1)
-    deDiscutatDe: text(d.de_discutat_de), deDiscutatLa: text(d.de_discutat_la), sedinta: text(d.sedinta),
+    deDiscutatDe: text(d.de_discutat_de), deDiscutatLa: text(d.de_discutat_la), sesiuneJurnal: text(d.sesiune_jurnal) || text(d.sedinta),
     vorbe: vorbeDin(d.vorbe), recomandare: text(d.recomandare), motiv: text(d.motiv), alegeri: alegeriDin(d.alegeri), alegere: text(d.alegere),
     adaugari: adaugariDin(d.adaugari),
   };
@@ -196,7 +197,7 @@ function analizeaza(loc, idObs, A, versiune) {
 }
 
 // Responsabilul socotește că e nevoie de un proiect sau de schimbarea modelului: o pune de discutat, pentru următoarea
-// ședință a Jurnalului (metodologia, §9). E o regulă a aplicațiilor și a sesiunii, nu o oprire aici: o închidere din
+// sesiune de Jurnal (metodologia, §9). E o regulă a aplicațiilor și a sesiunii, nu o oprire aici: o închidere din
 // chat nu se refuză (specificația, §7).
 function deDiscutat(loc, idObs, A, versiune) {
   const a = unOm(A);
@@ -220,7 +221,7 @@ function alegereaDin(o, v) {
 // input: { urmare: ajustare | task | proiect | strategie | nimic, legatura?: id-ul taskului sau al proiectului născut din ea,
 //          lamurire?: textul lămuririi (1.4: prima din cele patru ieșiri din aplicație, scrisă ca urmarea „nimic”, §7),
 //          alegere?: una din alegerile observației (textul sau numărul ei); fără „urmare”, urmarea e „nimic”,
-//          sedinta?: id-ul ședinței în care s-a hotărât (îl pune ședința) }
+//          sesiune_jurnal?: id-ul sesiunii de Jurnal în care s-a hotărât (îl pune sesiunea de Jurnal) }
 function inchide(loc, idObs, input = {}, A) {
   const a = unOm(A);
   const cuAlegere = !gol(input.alegere);
@@ -231,11 +232,12 @@ function inchide(loc, idObs, input = {}, A) {
   const legatura = text(input.legatura);
   if (legatura && !ID_TASK.test(legatura) && !ID.test(legatura)) throw eroare('validare', `„legatura” e id-ul unui task sau al unui proiect; nu „${legatura}”.`);
   if (legatura && urmare === 'task' && !ID_TASK.test(legatura)) throw eroare('validare', `La urmarea „task”, „legatura” e id-ul taskului (t-AAAALLZZ-xxxxxxxx); nu „${legatura}”.`);
-  const sedinta = text(input.sedinta);
+  const sesiuneJurnal = text(input.sesiune_jurnal);
   return schimba(loc, idObs, (o, d) => {
     if (o.stare === 'inchisa') throw eroare('validare', `Observația „${o.id}” e deja închisă (urmare: ${o.urmare || 'nespusă'}).`);
     const alegere = cuAlegere ? alegereaDin(o, input.alegere) : undefined;
-    return { ...d, stare: 'inchisa', urmare, alegere, legatura, sedinta: sedinta || d.sedinta || undefined, inchisa_de: a.de, inchisa_la: moment() };
+    // numele vechi al câmpului (`sedinta`) nu se mai scrie
+    return { ...d, stare: 'inchisa', urmare, alegere, legatura, sesiune_jurnal: sesiuneJurnal || text(d.sesiune_jurnal) || text(d.sedinta) || undefined, sedinta: undefined, inchisa_de: a.de, inchisa_la: moment() };
   }, input.versiune, corpul);
 }
 

@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 'use strict';
-// Jurnalul Operațional al unui loc, din linia de comandă: observațiile din execuție, ce a ieșit din ele și ședința Jurnalului.
+// Jurnalul Operațional al unui loc, din linia de comandă: observațiile din execuție, ce a ieșit din ele și sesiunea de Jurnal.
 // Folosire: node jurnal.js <comanda> [<id>] ['<json>'] [--loc <cale>]   (implicit: folderul curent)
 
 const path = require('path');
 const { jsonDin, FORMA } = require('./nucleu/intrare');
 const j = require('./nucleu/jurnal');
-const sed = require('./nucleu/sedinta');
+const sj = require('./nucleu/sesiune-jurnal');
 const { omulDeAici } = require('./nucleu/om');
 
 // Un rol personal scrie în organizație cu referința tehnică `asistent:<om>`, ca la taskuri.
@@ -23,20 +23,23 @@ const AJUTOR = `Jurnalul Operațional al locului founderOS. Răspunsul e JSON.
   lista                              observațiile noi, analizate și de discutat (cu --toate, și cele închise;
                                      cu --al <om>, doar cele de care se ocupă omul)
   analizeaza <id>                    observația a fost citită și cântărită: din „noua” devine „analizata”
-  de-discutat <id>                   observația merge la următoarea ședință a Jurnalului (pentru un proiect sau schimbarea modelului)
+  de-discutat <id>                   observația merge la următoarea sesiune de Jurnal (pentru un proiect sau schimbarea modelului)
   inchide <id> '<json>'              { urmare: ajustare|task|proiect|strategie|nimic, legatura?, lamurire? }
                                      sau, la o observație cu alegeri, { alegere: "<textul>" | <numărul ei> }, într-un pas
   cine <id>                          cine se ocupă de observație și cine o vede, de deasupra
   founderos --instalare <cale>       observațiile deschise despre programul founderOS („despre”: „founderos”) din toate
                                      locurile instalării (personal și organizatii\\*), pentru dezvoltare; doar citire
 
-  sedinta incepe [<zona>] ['<json>'] începe ședința Jurnalului: { au_fost?: [<om>] }; arată ce e de discutat în zonă
-  sedinta de-discutat [<zona>]       observațiile de discutat din zonă și de sub ea
-  sedinta hotaraste <sedinta> <id> '<json>'
+  sesiune-jurnal incepe [<zona>] ['<json>']
+                                     începe sesiunea de Jurnal: { au_fost?: [<om>] }; arată ce e de discutat în zonă
+  sesiune-jurnal de-discutat [<zona>]
+                                     observațiile de discutat din zonă și de sub ea
+  sesiune-jurnal hotaraste <sesiune> <id> '<json>'
                                      { urmare?, legatura?, lamurire?, alegere?, hotarare? }; fără urmare și alegere,
-                                     observația rămâne de discutat pentru ședința următoare
-  sedinta incheie <sedinta> ['<json>'] { note? }: urma ședinței rămâne în memorie/decizii/, cum e
-  sedinta lista                      ședințele locului
+                                     observația rămâne de discutat pentru sesiunea de Jurnal următoare
+  sesiune-jurnal incheie <sesiune> ['<json>']
+                                     { note? }: urma sesiunii de Jurnal rămâne în memorie/decizii/, cum e
+  sesiune-jurnal lista               sesiunile de Jurnal ale locului
 
 Aici se scrie ce s-a văzut în execuție și ar cere o schimbare: o problemă, un blocaj, o neconformitate, o oportunitate.
 Procesele, activitățile și proiectele le schimbă oamenii; observația e felul în care un rol le spune ce a văzut.
@@ -45,7 +48,7 @@ Procesele, activitățile și proiectele le schimbă oamenii; observația e felu
 Când omul spune „notează pentru founderOS: …”, observația e despre programul însuși: „despre”: „founderos”.
 „subiect” dă numele observației (<zi>-<subiect>); fără el, se ia din primele cuvinte ale textului.
 „urmare” spune ce a ieșit din observație; „legatura” e id-ul taskului sau al proiectului născut din ea.
-Zona ședinței: organizatie, macroproces:<id>, proces:<id>, subproces:<proces>/<id>, strategie:<id> sau proiect:<id>.
+Zona sesiunii de Jurnal: organizatie, macroproces:<id>, proces:<id>, subproces:<proces>/<id>, strategie:<id> sau proiect:<id>.
 
 ${FORMA}
 Cine scrie: "de" în JSON („om:<id>” sau „rol:<id>”, și pentru rolurile personale: „rol:personal-asistent”); implicit, omul de la calculator.`;
@@ -82,15 +85,16 @@ function main(argv) {
     case 'de-discutat': return j.deDiscutat(loc, id, A);
     case 'inchide': return j.inchide(loc, id, json, A);
     case 'cine': return j.cine(loc, j.gaseste(loc, id));
-    case 'sedinta': {
+    // `sedinta`: comanda de dinainte de 1 dec. (metodologia 1.3), primită mai departe
+    case 'sesiune-jurnal': case 'sedinta': {
       const [sub, a, b] = rest;
       const zona = a && !a.startsWith('{') ? a : undefined;
       switch (sub) {
-        case 'incepe': return sed.incepe(loc, { ...json, zona: zona || json.zona }, A);
-        case 'de-discutat': return sed.deDiscutatIn(loc, zona);
-        case 'hotaraste': return sed.hotaraste(loc, a, b, json, A);
-        case 'incheie': return sed.incheie(loc, a, json, A);
-        case 'lista': return sed.sedinte(loc);
+        case 'incepe': return sj.incepe(loc, { ...json, zona: zona || json.zona }, A);
+        case 'de-discutat': return sj.deDiscutatIn(loc, zona);
+        case 'hotaraste': return sj.hotaraste(loc, a, b, json, A);
+        case 'incheie': return sj.incheie(loc, a, json, A);
+        case 'lista': return sj.sesiuni(loc);
         default: return null;
       }
     }

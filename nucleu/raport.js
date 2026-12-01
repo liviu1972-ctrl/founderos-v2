@@ -124,7 +124,7 @@ function istoricOperational(loc, { zile = 30, acum = new Date(), max = 50 } = {}
     } else if (c && l.trim()) {
       const k = cheiaOperationala(String(l.split('\t')[1] || '').replace(/\\/g, '/'));
       if (k && !c.elemente.includes(k)) c.elemente.push(k);
-      // contractul 1.5: fișierul a apărut în acest commit (semnul „nou” pe schemă)
+      // contractul 1.5: fișierul a apărut în acest commit (semnul „nou” pe diagramă)
       if (k && l.split('\t')[0] === 'A' && !c.noi.includes(k)) c.noi.push(k);
     }
   }

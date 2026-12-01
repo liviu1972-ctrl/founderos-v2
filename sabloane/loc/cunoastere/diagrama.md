@@ -1,6 +1,6 @@
-# Schema procesului: ce se scrie în plus
+# Diagrama procesului: ce se scrie în plus
 
-Pagina programului, ca `formate.md`; nu se editează aici. Totul e opțional: un proces scris fără ele rămâne valid și se desenează. Schema din aplicația founderOS e desenată din aceste câmpuri, de program; nimeni nu aranjează nimic de mână.
+Pagina programului, ca `formate.md`; nu se editează aici. Totul e opțional: un proces scris fără ele rămâne valid și se desenează. Diagrama din aplicația founderOS e desenată din aceste câmpuri, de program; nimeni nu aranjează nimic de mână.
 
 **În `proces.md`:**
 
@@ -33,11 +33,11 @@ decizie:
 
 Programul nu evaluează condiții: la „Gata”, cine închide taskul alege ieșirea dintre cele scrise (`task.js incheie`, cu `"iesire": "<eticheta>"`). O ieșire spre un sfârșit închide cazul cu acel rezultat; spre alt proces, îl închide și deschide unul acolo, dacă procesul își ține cazurile în baza (altfel spune unde se lucrează). O decizie stă doar pe o activitate principală, dacă duce la un subproces.
 
-**Procedura pe pași:** sub `## Procedura`, câte un `### 1. Titlu` pe pas, cu același număr ca pasul din `## Pași`; pe schemă, un clic pe pas duce la partea lui.
+**Procedura pe pași:** sub `## Procedura`, câte un `### 1. Titlu` pe pas, cu același număr ca pasul din `## Pași`; pe diagramă, un clic pe pas duce la partea lui.
 
-**Ce a ghicit agentul:** `nesigur`, în activitate (`[{ parte: rol | loc | decizie | titlu, intrebare }]`) sau în `proces.md` (cu `la: subproces:<id>` sau `activitate:<id>`; fără `la`, procesul). O singură întrebare scurtă, în cuvinte obișnuite („Aprobă Mădălina sau Liviu?”). Pe schemă apare „?”; răspunsul omului vine înapoi la agent. Ce nu știi deloc lași gol: golul îl arată programul, fără `nesigur`.
+**Ce a ghicit agentul:** `nesigur`, în activitate (`[{ parte: rol | loc | decizie | titlu, intrebare }]`) sau în `proces.md` (cu `la: subproces:<id>` sau `activitate:<id>`; fără `la`, procesul). O singură întrebare scurtă, în cuvinte obișnuite („Aprobă Mădălina sau Liviu?”). Pe diagramă apare „?”; răspunsul omului vine înapoi la agent. Ce nu știi deloc lași gol: golul îl arată programul, fără `nesigur`.
 
-**Propunerea din aplicație:** când omul cere o schimbare de lângă schemă, agentul lucrează pe o copie a procesului, într-un folder din afara locului (calea e în cererea lui), nu în `operational/`. Scrie ce a înțeles, nu inventează ce nu i s-a spus, pune `nesigur` unde a ales singur, păstrează întocmai ce nu i s-a cerut și verifică: `node <program>/model.js verifica --propunere <folder>`. Primul rând al răspunsului spune, pentru om, ce s-a schimbat. Omul apasă „Păstrează” (programul scrie și salvează) sau „Renunță”.
+**Propunerea din aplicație:** când omul cere o schimbare de lângă diagramă, agentul lucrează pe o copie a procesului, într-un folder din afara locului (calea e în cererea lui), nu în `operational/`. Scrie ce a înțeles, nu inventează ce nu i s-a spus, pune `nesigur` unde a ales singur, păstrează întocmai ce nu i s-a cerut și verifică: `node <program>/model.js verifica --propunere <folder>`. Primul rând al răspunsului spune, pentru om, ce s-a schimbat. Omul apasă „Păstrează” (programul scrie și salvează) sau „Renunță”.
 
 **Dintr-o imagine:** o diagramă veche sau o poză cu o tablă se citește cutie cu cutie: activitățile, romburile (deciziile, cu ieșirile scrise pe săgeți), benzile (rolurile), ramurile și sfârșiturile. Un proces nou intră cu `stare: proba`. Ce nu se citește sau nu se vede (cine face, unde se întoarce o ramură) rămâne gol sau devine `nesigur`; un rol se numește doar dacă există în `roluri/`.
 

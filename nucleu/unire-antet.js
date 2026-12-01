@@ -15,7 +15,7 @@ const TIPURI = ['proiect', 'livrabil', 'observatie'];
 const UNITATI = {
   proiect: { stare: ['stare', 'inchis_la', 'decizie', 'inchis_de'] },
   livrabil: {},
-  observatie: { stare: ['stare', 'urmare', 'alegere', 'legatura', 'sedinta', 'analizata_de', 'analizata_la', 'de_discutat_de', 'de_discutat_la', 'inchisa_de', 'inchisa_la'] },
+  observatie: { stare: ['stare', 'urmare', 'alegere', 'legatura', 'sesiune_jurnal', 'sedinta', 'analizata_de', 'analizata_la', 'de_discutat_de', 'de_discutat_la', 'inchisa_de', 'inchisa_la'] },
 };
 // Listele la care doi oameni doar adaugă (memoria organizației, P1): se unesc rând cu rând, fără dubluri, în ordinea
 // în care au apărut; nimic nu se pierde când doi adaugă deodată la aceeași observație.

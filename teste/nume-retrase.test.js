@@ -32,6 +32,10 @@ const REGULI = [
   { nume: 'codurile L0–L6', nou: 'numele elementului (activitate, livrabil, proces)', brut: true, re: /\bL[0-6]\b/ },
   // Pachetul 14: o față a founderOS e o „interfață”; „Puntea” rămâne doar numele celei din v1.
   { nume: 'Puntea', nou: 'interfața (cea de bază sau a organizației)', re: /\bpunt(e|ea|ii)\b/ },
+  // Metodologia 1.4 (hotărârea lui Liviu, 1 dec.): „ședința Jurnalului” e „sesiunea de Jurnal Operațional”. Se citește
+  // pe rândul scris, cu diacritice (textele pentru oameni le au mereu): numele tehnic vechi, `sedinta`, rămâne în cod
+  // doar ca să fie citite datele scrise cu el.
+  { nume: 'ședință', nou: 'sesiunea de Jurnal (Operațional)', brut: true, re: /[ȘșŞş]edin[țţ]/u },
 ];
 
 // „executant” rămâne doar câmpul unui pas din checklist (cine face pasul): pe un rând care vorbește despre un pas,
@@ -84,6 +88,10 @@ const EXCEPTII = [
   { fisier: /^(nucleu\/migrare\.js|migreaza\.js)$/, contine: /^(?=\S+$).*((^|\/)(lucrari|sarcini)(\/|$)|rutine\.yaml|sarcina-v\d)/, motiv: 'nume de fișiere și foldere din v1, citite de migrare' },
   // Frâna recunoaște și marcajul de dinaintea rescrierii, ca să oprească o programare rămasă cu textul vechi.
   { fisier: /^adaptoare\/claude\/frana\.js$/, contine: /^Ești ceasul rutinelor founderOS\.$/, motiv: 'marcajul vechi al ceasului, recunoscut ca să fie oprit' },
+  // „Ședința” ca întâlnire oarecare a omului, nu a Jurnalului: cuvântul din dicționarul diacriticelor al testului vocii
+  // și mesajele de WhatsApp inventate din testele conectorului.
+  { fisier: /^nucleu\/quiz-voce\.js$/, contine: /^ședință$/, motiv: 'cuvântul cu diacritice, în dicționarul testului vocii' },
+  { fisier: /^sabloane\/conectori\/whatsapp\/teste\//, contine: /ședinț/, motiv: 'mesaje de WhatsApp inventate, despre o ședință oarecare' },
 ];
 const scutit = (fisier, text) => EXCEPTII.some((e) => e.fisier.test(fisier) && e.contine.test(text));
 
@@ -244,6 +252,9 @@ test('retrase: recunoaște numele retrase, în orice formă, și lasă în pace 
   assert.deepStrictEqual(nume('Activitatea e la L5, pasul la L6.'), ['codurile L0–L6']);
   assert.deepStrictEqual(nume('Executantul unei rulări e administratorul agenților.'), ['executant']);
   assert.deepStrictEqual(nume('gazda sau executant'), ['executant']);
+  assert.deepStrictEqual(nume('Ședința Jurnalului de luni'), ['ședință']);
+  assert.deepStrictEqual(nume('observația merge la următoarea ședință'), ['ședință']);
+  assert.deepStrictEqual(nume('`sedinta:` în antet, numele vechi'), [], 'numele tehnic vechi, fără diacritice, nu e un text pentru om');
   // ce rămâne
   for (const bun of [
     'Taskurile se creează cu `task.js`; cazul e execuția unui proces.', 'Jurnalul Operațional ține observațiile; nota sesiunii stă în `memorie/sesiuni/`.',

@@ -1,5 +1,5 @@
-// Schema unui proces, în pagină (raportul 35a): aceeași în founderOS și în Zona de lucru. Desenul îl face `schema.js`,
-// din model, de fiecare dată; aici sunt pânza (mărirea, „potrivește”, capetele benzilor, legenda), clicul pe schemă și
+// Diagrama unui proces, în pagină (raportul 35a): aceeași în founderOS și în Zona de lucru. Desenul îl face `diagrama.js`,
+// din model, de fiecare dată; aici sunt pânza (mărirea, „potrivește”, capetele benzilor, legenda), clicul pe diagramă și
 // sertarul de lângă ea (activitatea cu pașii și procedura, omul și agentul în casete separate, decizia, subprocesul,
 // golul, începutul și sfârșiturile). Doar de citit: ce schimbă modelul (propunerea, „Schimbă aici”, observațiile)
 // pune aplicația founderOS prin cârlige (`x.…`); Zona de lucru le lasă goale și trimite în founderOS.
@@ -9,18 +9,18 @@
   'use strict';
 
   // P: piesele paginii (`window.Pagina`); o: { randeaza(), hrefRol(id) → adresa paginii rolului sau null }
-  radacina.VedereSchema = function (P, o) {
+  radacina.VedereDiagrama = function (P, o) {
     const { L, stare, h, ic, semn, cere, incarca, anunta, spune } = P;
-    const S = radacina.Schema;
+    const S = radacina.Diagrama;
     const SVG = 'http://www.w3.org/2000/svg';
     const sch = { desfacute: {}, strante: {}, zoom: {}, ales: null, sertar: null, pas: null, lamurit: false, derulare: {} };
     // fereastra îngustă, ca în foi: pragul de 640 la litera normală, pus de server pe <html> (contractul 1.10)
     const ingust = (prag) => (document.documentElement.getAttribute('data-ingust') || '').split(' ').includes(String(prag));
     const tel = () => ingust(640);
-    // Scara de bază a schemei: litera rădăcinii față de 16 px (contractul 1.10, „Mărimea textului”). Geometria schemei
+    // Scara de bază a diagramei: litera rădăcinii față de 16 px (contractul 1.10, „Mărimea textului”). Geometria diagramei
     // e în unitățile ei (măsurate cu fontul de 15 px); pe ecran se înmulțește cu scara, deci crește cu litera omului.
     const scara = () => (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
-    // Cât ocupă pe lățime, lângă schemă, meniul și spațiile paginii: luate din pagină, nu scrise aici.
+    // Cât ocupă pe lățime, lângă diagramă, meniul și spațiile paginii: luate din pagină, nu scrise aici.
     function ocupatLateral() {
       const cont = document.querySelector('.continut');
       const cs = cont ? getComputedStyle(cont) : null;
@@ -31,7 +31,7 @@
     }
     let canvas = null;
     const masoara = (t, f) => { canvas = canvas || document.createElement('canvas').getContext('2d'); canvas.font = f; return canvas.measureText(String(t)).width; };
-    // la încărcarea fontului, măsurătorile se schimbă: schema se desenează o dată din nou
+    // la încărcarea fontului, măsurătorile se schimbă: diagrama se desenează o dată din nou
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (document.querySelector('.sch-panza')) o.randeaza(); });
     const multime = (ob, k) => (ob[k] = ob[k] || new Set());
     // Arborele desenului, pus în pagină element cu element; textele ca text.
@@ -43,20 +43,20 @@
       return e;
     }
 
-    // „Listă” sau „Schemă”: alegerea omului, ținută în locul lui personal (`vedere_proces`, prin server), aceeași în
+    // „Listă” sau „Diagramă”: alegerea omului, ținută în locul lui personal (`vedere_proces`, prin server), aceeași în
     // amândouă aplicațiile.
     function vederi(vedere, titluLista) {
       const alege = (v) => {
         if (v === vedere) return;
         cere('POST', '/server/setari', { vedere_proces: v }).then((r) => {
           if (r.json.eroare) { anunta(r.json.eroare.mesaj); return null; }
-          return incarca().then(() => { o.randeaza(); spune(v === 'schema' ? 'Procesele se deschid ca schemă. O vezi așa pe orice calculator.' : 'Procesele se deschid ca listă.'); });
+          return incarca().then(() => { o.randeaza(); spune(v === 'diagrama' ? 'Procesele se deschid ca diagramă. O vezi așa pe orice calculator.' : 'Procesele se deschid ca listă.'); });
         });
       };
       return h('div', { clasa: 'sch-vederi' },
         h('div', { clasa: 'sch-comutator', role: 'group', 'aria-label': 'Vederea procesului' },
           h('button', { type: 'button', 'aria-pressed': String(vedere === 'lista'), laclick: () => alege('lista') }, ic('list-checks'), 'Listă'),
-          h('button', { type: 'button', 'aria-pressed': String(vedere === 'schema'), laclick: () => alege('schema') }, ic('workflow'), 'Schemă')),
+          h('button', { type: 'button', 'aria-pressed': String(vedere === 'diagrama'), laclick: () => alege('diagrama') }, ic('workflow'), 'Diagramă')),
         vedere === 'lista' && titluLista ? h('h2', { clasa: 'mic', style: 'margin:0', text: titluLista }) : null);
     }
 
@@ -91,16 +91,16 @@
       const { L: Lz, G } = d;
       // mărirea și derularea se țin pe proces; la un caz, pe caz (fiecare caz se deschide la locul lui)
       const kz = `${p.id}:${orient}${d.caz && x.cheie ? `:${x.cheie}` : ''}${x.plin ? ':plin' : ''}`;
-      // în pagină, schema stă în coloana ei (cel mult 1150 px la litera normală, lângă meniu); în fila ei („Deschide
+      // în pagină, diagrama stă în coloana ei (cel mult 1150 px la litera normală, lângă meniu); în fila ei („Deschide
       // separat”, x.plin), ia toată fereastra. Lățimea meniului și spațiile paginii se iau din pagină (contractul 1.10:
       // cresc cu litera), nu se scriu aici.
       const k = scara();
       const lateDisp = x.plin ? window.innerWidth - (tel() ? 18 : 34) * k : Math.min(window.innerWidth - ocupatLateral(), 1150 * k);
       const inaltDisp = x.plin ? Math.max(300, window.innerHeight - (x.plin.ocupat || 170 * k)) : Math.max(360, window.innerHeight - (tel() ? 160 : 250) * k);
-      // mărirea `z` e față de mărimea firească a schemei la litera omului (100% = schema la litera aleasă); pe ecran,
-      // schema are `z * k`
+      // mărirea `z` e față de mărimea firească a diagramei la litera omului (100% = diagrama la litera aleasă); pe ecran,
+      // diagrama are `z * k`
       const potrivit = Math.max(0.2, Math.min(1, (lateDisp - 2) / (Lz.W * k), inaltDisp / (Lz.H * k)));
-      // în fila ei, schema pornește cât încape pe înălțime (fără plafonul de 76% al paginii)
+      // în fila ei, diagrama pornește cât încape pe înălțime (fără plafonul de 76% al paginii)
       if (sch.zoom[kz] == null) sch.zoom[kz] = orient === 'vert' ? Math.min(1, (lateDisp - 2) / (Lz.W * k)) : Math.min(1, Math.max(0.6, Math.min(Lz.W > 2400 && !x.plin ? 0.76 : 1, (inaltDisp - (x.plin ? 16 : 0)) / (Lz.H * k))));
       const z = Math.round(sch.zoom[kz] * 100) / 100;
       const Z = z * k;
@@ -110,25 +110,25 @@
       svg.addEventListener('click', (ev) => clic(ev, p, d, x.alteClicuri));
       svg.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); clic(ev, p, d, x.alteClicuri); } });
       // capetele benzilor: o coloană lipicioasă, ca numele rolului să rămână în vedere la derulare
-      const capete = orient === 'oriz' && Lz.cap ? h('div', { clasa: 'sch-capete', style: `width:${Math.round(Lz.cap * Z)}px;height:${Math.round(Lz.H * Z)}px` }, // px: geometria schemei
-        h('div', { clasa: 'sch-capete-in', style: `width:${Lz.cap}px;height:${Lz.H}px;transform:scale(${Z})` }, Lz.benzi.map((b, i) => { // px: geometria schemei
+      const capete = orient === 'oriz' && Lz.cap ? h('div', { clasa: 'sch-capete', style: `width:${Math.round(Lz.cap * Z)}px;height:${Math.round(Lz.H * Z)}px` }, // px: geometria diagramei
+        h('div', { clasa: 'sch-capete-in', style: `width:${Lz.cap}px;height:${Lz.H}px;transform:scale(${Z})` }, Lz.benzi.map((b, i) => { // px: geometria diagramei
           const golB = S.golPe(G, `banda:${b.id}`);
-          return h('div', { clasa: `sch-cap${b.afara ? ' afara' : ''}`, style: `top:${b.v0}px;height:${b.v1 - b.v0}px;width:${Lz.cap}px;${i % 2 && !b.afara ? 'background:var(--zona)' : ''}` }, // px: geometria schemei
+          return h('div', { clasa: `sch-cap${b.afara ? ' afara' : ''}`, style: `top:${b.v0}px;height:${b.v1 - b.v0}px;width:${Lz.cap}px;${i % 2 && !b.afara ? 'background:var(--zona)' : ''}` }, // px: geometria diagramei
             h('b', { text: b.titlu }),
             b.afara ? h('span', { clasa: 'cine', text: 'din afară' }) : h('span', { clasa: 'cine', text: b.titulari && b.titulari.length ? b.titulari.join(', ') : 'fără titular' }),
             golB.length ? h('span', { clasa: 'gol' }, h('button', { clasa: 'sch-semn-gol', type: 'button', 'aria-label': 'Întrebarea', laclick: () => { sch.sertar = { fel: 'gol', tinta: `banda:${b.id}`, G: golB }; o.randeaza(); } }, '?'), 'de lămurit')
               : !b.afara && b.agent ? h('span', { clasa: 'ag' }, ic('bot'), `cu agentul ${b.agent}`) : null);
         }))) : null;
-      const foaie = h('div', { clasa: 'sch-foaie', style: `width:${Math.round(Lz.W * Z)}px;height:${Math.round(Lz.H * Z)}px` }, capete, svg); // px: geometria schemei
+      const foaie = h('div', { clasa: 'sch-foaie', style: `width:${Math.round(Lz.W * Z)}px;height:${Math.round(Lz.H * Z)}px` }, capete, svg); // px: geometria diagramei
       const mh = x.plin ? inaltDisp : orient === 'vert' ? Math.min(Lz.H * Z + 2, window.innerHeight * 0.72) : Math.min(Lz.H * Z + 2, inaltDisp + 40 * k);
       const derulare = h('div', { clasa: 'sch-derulare', style: `height:${Math.round(mh)}px` }, foaie); // px: înălțimea măsurată a ferestrei
       // derularea rămâne unde a lăsat-o omul când pagina se desenează din nou (desfacere, recitire); la un caz, doar cât
-      // cazul stă pe loc: după ce s-a mutat (un task închis, o ieșire aleasă), schema merge la noul loc (36a)
+      // cazul stă pe loc: după ce s-a mutat (un task închis, o ieșire aleasă), diagrama merge la noul loc (36a)
       const semnCaz = S.loculCazului(d.caz);
       const unde = sch.derulare[kz] && sch.derulare[kz].semn === semnCaz ? sch.derulare[kz].xy : null;
       derulare.addEventListener('scroll', () => { sch.derulare[kz] = { xy: [derulare.scrollLeft, derulare.scrollTop], semn: semnCaz }; });
       if (unde) requestAnimationFrame(() => { derulare.scrollLeft = unde[0]; derulare.scrollTop = unde[1]; });
-      // la un caz, prima dată și după fiecare mutare, schema se derulează până la locul lui („aici e cazul”), cu drumul
+      // la un caz, prima dată și după fiecare mutare, diagrama se derulează până la locul lui („aici e cazul”), cu drumul
       // de dinainte în vedere
       else if (d.caz) requestAnimationFrame(() => {
         const t = foaie.querySelector('.aici');
@@ -175,7 +175,7 @@
         [opresc ? `${opresc === 1 ? 'un gol oprește' : `${opresc} goluri opresc`} lucrul cazurilor` : null, nesigure ? `${nesigure === 1 ? 'un lucru e ghicit' : `${nesigure} lucruri sunt ghicite`} de agent` : null].filter(Boolean).join('; ').replace(/^./, (c) => c.toUpperCase()), ': apasă pe „?” ca să vezi întrebarea.');
     }
 
-    // Un clic pe schemă: pe cutie, pe „?”, pe eticheta unui subproces desfăcut, pe acolada unei faze. `alte(t)` primește
+    // Un clic pe diagramă: pe cutie, pe „?”, pe eticheta unui subproces desfăcut, pe acolada unei faze. `alte(t)` primește
     // întâi clicurile pe semnele care țin de schimbarea modelului (founderOS) și spune dacă le-a luat.
     function clic(ev, p, d, alte) {
       const t = ev.target.closest('[data-gol],[data-marca],[data-obs],[data-sub],[data-faza],[data-maner],[data-muchie],[data-nod]');
@@ -201,7 +201,7 @@
     // Felul de lucru, ca semn: aceleași cuvinte în amândouă aplicațiile.
     const semnFel = (f) => P.semnFel(f);
 
-    // Sertarul de lângă schemă. x: cârligele aplicației, toate opționale:
+    // Sertarul de lângă diagramă. x: cârligele aplicației, toate opționale:
     //   gol(q, gs, sv) → ce se mai pune sub întrebare (founderOS: răspunsul, trimis agentului)
     //   marca(sv, { panou, cap, corp }) → panoul semnului „nou”/„schimbat” (founderOS)
     //   marcaActivitatii(a, n) → semnul „nou”/„schimbat” de pe activitate
@@ -219,10 +219,10 @@
       const corp = (...k) => h('div', { clasa: 'sch-sertar-corp' }, k);
       const gol = (tinta) => m.goluri.filter((q) => q.tinta === tinta);
       const listaGol = (gs) => (gs.length ? [h('h4', { text: 'De lămurit' }), h('ul', { clasa: 'sch-obs' }, gs.map((q) => h('li', { style: 'background:var(--atentie-fond)' }, q.intrebare, h('small', { text: q.grav === 'opreste' ? 'oprește lucrul cazurilor' : 'nu oprește lucrul' }))))] : null);
-      const panou = (...k) => h('aside', { id: 'sch-sertar', role: 'dialog', 'aria-label': 'Detaliile din schemă', lakeydown: (ev) => { if (ev.key === 'Escape') inchide(); } }, k);
+      const panou = (...k) => h('aside', { id: 'sch-sertar', role: 'dialog', 'aria-label': 'Detaliile din diagramă', lakeydown: (ev) => { if (ev.key === 'Escape') inchide(); } }, k);
       const subsol = (fel, titlu, a) => { const b = x.subsol ? x.subsol(fel, titlu, a) : null; return b && [].concat(b).filter(Boolean).length ? h('div', { clasa: 'sch-sertar-subsol' }, b) : null; };
       if (sv.fel === 'gol') {
-        // o singură întrebare odată (docs/schema-procesului.md, punctul 4); întâi cele cu „?” pe schemă
+        // o singură întrebare odată (docs/diagrama-procesului.md, punctul 4); întâi cele cu „?” pe diagramă
         const gs = (sv.G || gol(sv.tinta)).slice().sort((a, b) => (a.grav === 'lamurit') - (b.grav === 'lamurit'));
         const q = gs[Math.min(sv.nr || 0, gs.length - 1)];
         if (!q) return null;
@@ -289,7 +289,7 @@
           s.rezultat ? [h('dt', { text: 'Rezultatul' }), h('dd', { text: s.rezultat })] : null,
           h('dt', { text: 'Apoi' }), h('dd', { text: s.apoi ? `înapoi la „${(A[s.apoi] || { titlu: s.apoi }).titlu}”` : 'mai departe, de unde a plecat' })),
           h('h4', { text: 'Activitățile lui' }), h('ol', { clasa: 'sch-pasi' }, s.activitati.map((q) => h('li', {}, h('button', { type: 'button', laclick: () => { sch.ales = `a:${q}@${s.id}`; sch.sertar = { fel: 'nod', id: `a:${q}@${s.id}` }; o.randeaza(); } }, (A[q] || { titlu: q }).titlu)))),
-          listaGol(gol(`s:${s.id}`)), h('p', { clasa: 'mic', text: 'Pe schemă, subprocesul e desfăcut; eticheta lui de deasupra îl strânge la loc.' })),
+          listaGol(gol(`s:${s.id}`)), h('p', { clasa: 'mic', text: 'Pe diagramă, subprocesul e desfăcut; eticheta lui de deasupra îl strânge la loc.' })),
           subsol('subproces', s.titlu || s.cand || s.id, null));
       }
       if (n.fel === 'start') return panou(cap('Începutul', 'Ce pornește procesul'), corp(h('p', { text: n.titlu })));
@@ -302,32 +302,32 @@
       return null;
     }
 
-    // „Deschide separat” (18 nov.): schema într-o filă a ei, pe toată fereastra, fără meniu. Doar de văzut: se ține la
+    // „Deschide separat” (18 nov.): diagrama într-o filă a ei, pe toată fereastra, fără meniu. Doar de văzut: se ține la
     // zi cu recitirea paginii, deci poate sta lângă fila în care omul vorbește cu agentul; modelul se schimbă acolo.
     // Fila se deschide în browserul calculatorului (serverul o deschide), nu în cel în care stă aplicația, ca omul s-o
-    // mute pe alt ecran. Fiind browsere diferite, cele două își vorbesc prin server (`/server/schema-separata`), cu
+    // mute pe alt ecran. Fiind browsere diferite, cele două își vorbesc prin server (`/server/diagrama-separata`), cu
     // cheia „aplicația:felul:id”: fila dă semn la 2 secunde, pagina întreabă la 2 secunde dacă fila e deschisă.
-    // Cât e deschisă, în pagină schema stă strânsă într-un rând, cu „Arat-o și aici”.
+    // Cât e deschisă, în pagină diagrama stă strânsă într-un rând, cu „Arat-o și aici”.
     const sep = { stare: {}, aici: {}, asteptata: {}, urmarit: null, rol: null, schimbat: null, arataNr: {} };
-    const cheiaSchemei = (fel, id) => `${o.aplicatie || 'founderos'}:${fel}:${id}`;
+    const cheiaDiagramei = (fel, id) => `${o.aplicatie || 'founderos'}:${fel}:${id}`;
     const eSeparata = (cheie) => !sep.aici[cheie] && ((sep.stare[cheie] && sep.stare[cheie].deschisa) || Date.now() - (sep.asteptata[cheie] || 0) < 20000);
     function deschideSeparat(cheie, hash) {
       const inFilaNoua = () => window.open(hash, '_blank', 'noopener');
       sep.aici[cheie] = false;
-      cere('POST', '/server/schema-separata/deschide', { cheie, adresa: `${location.pathname}${hash}` }).then((r) => {
+      cere('POST', '/server/diagrama-separata/deschide', { cheie, adresa: `${location.pathname}${hash}` }).then((r) => {
         if (r.json.eroare) inFilaNoua();
         sep.asteptata[cheie] = Date.now();
         sch.sertar = null; sch.ales = null;
         o.randeaza();
-        spune(r.json.eroare ? 'Schema e într-o filă nouă.' : 'Schema s-a deschis în browserul calculatorului. O poți muta pe alt ecran.');
+        spune(r.json.eroare ? 'Diagrama e într-o filă nouă.' : 'Diagrama s-a deschis în browserul calculatorului. O poți muta pe alt ecran.');
       }).catch(inFilaNoua);
     }
-    const butonSeparat = (cheie, hash) => h('button', { clasa: 'buton linie', type: 'button', 'data-tip': 'Schema într-o fereastră a ei, în browserul calculatorului, pe toată fereastra. Se ține singură la zi.', laclick: () => deschideSeparat(cheie, hash) }, ic('external-link'), h('span', { text: 'Deschide separat' }));
-    // rândul din locul schemei, cât e deschisă separat
+    const butonSeparat = (cheie, hash) => h('button', { clasa: 'buton linie', type: 'button', 'data-tip': 'Diagrama într-o fereastră a ei, în browserul calculatorului, pe toată fereastra. Se ține singură la zi.', laclick: () => deschideSeparat(cheie, hash) }, ic('external-link'), h('span', { text: 'Deschide separat' }));
+    // rândul din locul diagramei, cât e deschisă separat
     const stransa = (cheie, text) => h('div', { clasa: 'sch-stransa' }, ic('external-link'),
-      h('div', { style: 'flex:1;min-width:12.5rem' }, h('b', { text: 'Schema e deschisă separat' }), h('span', { clasa: 'sub', text: text || 'O vezi în fereastra ei. Când o închizi, schema se întoarce aici.' })),
+      h('div', { style: 'flex:1;min-width:12.5rem' }, h('b', { text: 'Diagrama e deschisă separat' }), h('span', { clasa: 'sub', text: text || 'O vezi în fereastra ei. Când o închizi, diagrama se întoarce aici.' })),
       h('button', { clasa: 'buton linie mic', type: 'button', laclick: () => { sep.aici[cheie] = true; o.randeaza(); } }, ic('eye'), h('span', { text: 'Arat-o și aici' })));
-    // Pagina spune, la fiecare desenare, ce schemă urmărește (sau niciuna); `laArata(loc)` primește locul arătat în fila separată.
+    // Pagina spune, la fiecare desenare, ce diagramă urmărește (sau niciuna); `laArata(loc)` primește locul arătat în fila separată.
     function urmareste(cheie, laArata) {
       const noua = !sep.urmarit || sep.urmarit.cheie !== cheie;
       sep.urmarit = cheie ? { cheie, laArata } : null;
@@ -336,7 +336,7 @@
     function intreaba() {
       const u = sep.urmarit;
       if (!u) return;
-      cere('GET', `/server/schema-separata?cheie=${encodeURIComponent(u.cheie)}`).then((r) => {
+      cere('GET', `/server/diagrama-separata?cheie=${encodeURIComponent(u.cheie)}`).then((r) => {
         if (r.json.eroare || sep.urmarit !== u && (!sep.urmarit || sep.urmarit.cheie !== u.cheie)) return;
         const era = eSeparata(u.cheie);
         sep.stare[u.cheie] = { deschisa: !!r.json.deschisa };
@@ -351,19 +351,19 @@
     // Fila separată: semnul ei, cu locul arătat când e cazul; răspunsul spune dacă s-a schimbat ceva în pagina procesului.
     function semnul(arata, inchisa) {
       if (!sep.rol) return Promise.resolve();
-      return cere('POST', '/server/schema-separata/semn', Object.assign({ cheie: sep.rol.cheie }, arata ? { arata } : {}, inchisa ? { inchisa: true } : {})).then((r) => {
+      return cere('POST', '/server/diagrama-separata/semn', Object.assign({ cheie: sep.rol.cheie }, arata ? { arata } : {}, inchisa ? { inchisa: true } : {})).then((r) => {
         if (r.json.eroare) return;
         const s = r.json.schimbat;
         if (sep.schimbat !== null && s !== sep.schimbat && sep.rol.laSchimbat) sep.rol.laSchimbat();
         sep.schimbat = s;
       }).catch(() => {});
     }
-    const spuneSchimbat = (cheie, faraLoc) => cere('POST', '/server/schema-separata/schimbat', { cheie, faraLoc: !!faraLoc }).catch(() => {});
+    const spuneSchimbat = (cheie, faraLoc) => cere('POST', '/server/diagrama-separata/schimbat', { cheie, faraLoc: !!faraLoc }).catch(() => {});
     setInterval(() => { if (sep.rol) semnul(); else intreaba(); }, 2000);
     window.addEventListener('pagehide', () => { if (sep.rol) semnul(null, true); });
     // x: { fel ('proces' | 'caz'), titlu, sub (un rând mic, lângă titlu), inapoi: { href, text }, nota (ce se vede în plus,
     //      de exemplu propunerea), unelte (butoane), inPlus (un dialog), panza: {…}, sertar: {…} }
-    //      cheie (a schemei, pentru legătura cu pagina), laSchimbat() (pagina procesului a schimbat ceva) }
+    //      cheie (a diagramei, pentru legătura cu pagina), laSchimbat() (pagina procesului a schimbat ceva) }
     function separat(p, d, x = {}) {
       if (x.cheie && (!sep.rol || sep.rol.cheie !== x.cheie)) { sep.rol = { cheie: x.cheie, laSchimbat: x.laSchimbat }; sep.schimbat = null; semnul(); }
       const nota = x.nota || x.nota2 ? h('p', { clasa: 'sch-nota-separat' }, x.nota2 || x.nota) : null;
@@ -378,6 +378,6 @@
       ];
     }
 
-    return { sch, tel, scara, masoara, multime, inPagina, vederi, desenul, panza, lamurit, randGoluri, clic, sertar, butonSeparat, separat, cheiaSchemei, eSeparata, stransa, urmareste, semnul, spuneSchimbat };
+    return { sch, tel, scara, masoara, multime, inPagina, vederi, desenul, panza, lamurit, randGoluri, clic, sertar, butonSeparat, separat, cheiaDiagramei, eSeparata, stransa, urmareste, semnul, spuneSchimbat };
   };
 }(typeof self !== 'undefined' ? self : this));

@@ -141,7 +141,7 @@ test('comutatorul dintre aplicații (35a): doar când organizația are un proces
 test('cine face o activitate, activitatea de după și ramurile care se pot cere la închidere', () => {
   const idx = L.indexeaza(inst);
   const a = (id) => idx.element(`activitate:ofertare/${id}`);
-  // omul întâi, apoi agentul, cu rolul în paranteză (hotărârea lui Liviu, 17 nov., după macheta schemei)
+  // omul întâi, apoi agentul, cu rolul în paranteză (hotărârea lui Liviu, 17 nov., după macheta diagramei)
   assert.strictEqual(L.cineFace(idx, a('calcul-pret')), 'Mădălina, cu agentul Vera (agentul rolului Vânzări)');
   assert.strictEqual(L.cineFace(idx, a('redactare')), 'agentul Vera (agentul rolului Vânzări), singur · excepțiile la Mădălina');
   assert.strictEqual(L.cineFace(idx, a('trimitere')), 'Mădălina (Vânzări)');

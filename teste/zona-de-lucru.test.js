@@ -57,7 +57,7 @@ async function pornit(t, loc) {
 
 test('Zona de lucru vine cu programul, cu aplicatie: sistem-de-lucru, și trece verificarea', () => {
   const z = I.citeste(I.DIR_ZONA);
-  assert.deepStrictEqual([z.id, z.aplicatie, z.contract, z.fel], ['zona-de-lucru', 'sistem-de-lucru', '1.10', 'interfata']);
+  assert.deepStrictEqual([z.id, z.aplicatie, z.contract, z.fel], ['zona-de-lucru', 'sistem-de-lucru', '1.18', 'interfata']);
   assert.strictEqual(I.citeste(I.DIR_BAZA).aplicatie, 'founderos');
   assert.deepStrictEqual(P.verifica(I.DIR_ZONA), []);
 });
@@ -101,7 +101,7 @@ test('S41: instalată, Zona se declară în loc.yaml și se servește la /zona/,
   assert.strictEqual((await f.cere('/zona')).cod, 302);
   assert.strictEqual((await f.cere('/zona/app.js')).cod, 200);
   // piesele comune ale suitei (35a) se servesc din pachetul Zonei, la fel ca din cel al aplicației founderOS
-  for (const rel of ['comun.css', 'comun.js', 'schema.js', 'schema-vedere.js', 'fonturi/inter-latin.woff2']) {
+  for (const rel of ['comun.css', 'comun.js', 'diagrama.js', 'diagrama-vedere.js', 'fonturi/inter-latin.woff2']) {
     const [a, b] = [await f.cere(`/zona/${rel}`), await f.cere(`/${rel}`)];
     assert.deepStrictEqual([a.cod, b.cod, a.text === b.text], [200, 200, true], rel);
   }
@@ -138,9 +138,9 @@ test('piesele comune ale suitei: Zona are copia întocmai; stil.css al fiecărei
   const dir = temp('fos-comune-');
   fs.cpSync(I.DIR_ZONA, dir, { recursive: true });
   fs.appendFileSync(path.join(dir, 'pagina', 'comun.js'), '\n// schimbat doar aici\n');
-  fs.rmSync(path.join(dir, 'pagina', 'schema-vedere.js'));
-  assert.deepStrictEqual(I.comuneDepartate(dir), ['pagina/comun.js', 'pagina/schema-vedere.js']);
-  assert.deepStrictEqual(I.aduComunele(dir), ['pagina/comun.js', 'pagina/schema-vedere.js']);
+  fs.rmSync(path.join(dir, 'pagina', 'diagrama-vedere.js'));
+  assert.deepStrictEqual(I.comuneDepartate(dir), ['pagina/comun.js', 'pagina/diagrama-vedere.js']);
+  assert.deepStrictEqual(I.aduComunele(dir), ['pagina/comun.js', 'pagina/diagrama-vedere.js']);
   assert.deepStrictEqual(I.comuneDepartate(dir), []);
   // selectorii: niciunul din comun.css nu e scris din nou în stilul unei aplicații (în afară de culorile din :root,
   // de zi și, din contractul 1.10, de noapte: `:root[data-tema="noapte"]`, unde stătea `@media (prefers-color-scheme)`)

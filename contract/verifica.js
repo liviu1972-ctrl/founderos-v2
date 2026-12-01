@@ -7,9 +7,9 @@
 // Fișierul nu cere nimic din program: folderul `contract/` se poate lua întreg într-o interfață.
 // Rulare: node contract/verifica.js   (verifică exemple.json)
 
-// 1.5 (17 nov., schema procesului): doar adăugiri la proces, subproces, activitate, caz, la schimbările modelului și
+// 1.5 (17 nov., diagrama procesului): doar adăugiri la proces, subproces, activitate, caz, la schimbările modelului și
 // la `task.incheie` (ieșirea deciziei și trimiterea la alt proces).
-// 1.6 (schema, partea a doua): golul „nesigur” (ce a ghicit agentul), propunerile (`GET /contract/propuneri`) și
+// 1.6 (diagrama, partea a doua): golul „nesigur” (ce a ghicit agentul), propunerile (`GET /contract/propuneri`) și
 // procesul la o dată din trecut (`GET /contract/proces-la`).
 // 1.7 (proba cap-coadă, 36a): `om.aplicatie`, aplicația omului de la calculator (`founderos` sau `zona-de-lucru`, din
 // `membri.yaml`): cine lucrează doar în Zona de lucru nu primește comutatorul și trimiterile spre founderOS.
@@ -33,7 +33,7 @@
 // 1.13 (24 nov., memoria organizației, docs/memoria-organizatiei.md §3, §4, §6, §7, §9, §12): în instantaneu,
 // `memorieOrganizatie` (rezumatul memoriei unei organizații; null în locul personal) și `dimineata` (câte rânduri are
 // omul de la calculator de închis cu un cuvânt și de aflat; în locul personal, câte lucruri țin de organizațiile lui);
-// la observație, `vorbe`, `alegeri`, `recomandare`, `motiv`, `alegere`, `sedinta` și `seOcupa`. Două citiri noi ale
+// la observație, `vorbe`, `alegeri`, `recomandare`, `motiv`, `alegere`, `sedinta` (din 1.18, `sesiuneJurnal`) și `seOcupa`. Două citiri noi ale
 // serverului, la cerere: `GET /server/memoria-organizatiei` (`MEMORIE_ORGANIZATIE`) și `GET /server/dimineata`
 // (`DIMINEATA`). Patru operații: `observatie.alege`, `dimineata.raspunde`, `tinde.du`, `tinde.inchide`.
 // 1.14 (24 nov., hotărârea lui Liviu): la o propunere de task din ultimul rezultat al unui proces automat, `lasat`
@@ -52,7 +52,10 @@
 // `propus` (doar într-un proiect propus pregătit; nu e deschisă); la proiect, `termen`, `pregatit`, `din`, `revine`,
 // `lasat`, `razgandire`, `alegeri`. Operațiile `propus.*` primesc și cheia unui proiect (`proiect:<id>`), cu `versiune`;
 // răspunsul e atunci proiectul. `proiect.creeaza` și `proiect.modifica` primesc `termen`.
-const VERSIUNE = '1.17';
+// 1.18 (1 dec., numele din metodologia 1.4, hotărârea lui Liviu): două nume tehnice urmează numele canonice noi. La
+// observație, `sesiuneJurnal` (sesiunea de Jurnal în care s-a hotărât) în locul lui `sedinta`; la om, `vedereProces`
+// e `lista` sau `diagrama` (diagrama procesului) în loc de `schema`. Altceva nu se schimbă.
+const VERSIUNE = '1.18';
 // 1.16: gesturile pe lucrul pregătit; lista lor e a programului (`nucleu/pregatite.js`), aici doar valorile.
 const GESTURI = ['pastreaza', 'corecteaza', 'scoate', 'nu-acum', 'nu-e-cazul', 'facut', 'bagheta', 'in-chat', 'razgandire'];
 const APLICATII_OM = ['founderos', 'zona-de-lucru'];
@@ -70,7 +73,7 @@ const CODURI = ['validare', 'conflict', 'interzis', 'inexistent', 'indisponibil'
 // din afara cazurilor (și cele ale proceselor despre founderOS), livrabilele lui și cele de acceptat, proiectele lui.
 const VEDERI = { operational: ['macroproces', 'proces', 'caz'], crestere: ['strategie', 'proiect'], jurnal: ['observatie'], roluri: ['rol'], taskurileMele: ['task'], activitateaMea: ['observatie', 'task', 'livrabil', 'proiect'] };
 const PRIMA_PAGINA = ['cerere', 'placi'];
-const VEDERE_PROCES = ['lista', 'schema'];
+const VEDERE_PROCES = ['lista', 'diagrama'];
 const GRUPURI = ['founderos'];
 
 const FELURI_DE_LUCRU = ['manual', 'asistat', 'autonom'];
@@ -89,7 +92,7 @@ const STARI = {
   // 1.17: `propus`, doar într-un proiect pregătit, până la „Pornește proiectul”; nu e o stare deschisă
   livrabil: ['de_facut', 'in_lucru', 'de_acceptat', 'acceptat', 'anulat', 'propus'],
   task: [...STARI_TASK_DESCHISE, 'incheiata', 'anulata', 'propus'],
-  // 24 nov. (memoria organizației, P1; fără versiune nouă): `de_discutat`, pusă pentru ședința Jurnalului
+  // 24 nov. (memoria organizației, P1; fără versiune nouă): `de_discutat`, pusă pentru sesiunea de Jurnal
   observatie: ['noua', 'analizata', 'de_discutat', 'inchisa'],
   rol: ['pornit', 'pregatit'],
 };
@@ -138,11 +141,11 @@ const PARTI = {
   fisier: { cale: 's', nume: 's', marime: 'n', text: 's?' },
   // 1.3: schimbarea unui om înlocuită la unirea a două calculatoare (pachetul 22); `text` e gata scris pentru el
   inlocuire: { id: 's', la: 's', camp: 's', valoare: 's', pentru: 'a?', inlocuitDe: 'a?', vazuta: 's?', text: 's' },
-  // 1.5 (schema procesului, 17 nov.): cei din afară, sfârșiturile, fazele, golurile, decizia cu ieșirile ei, procedura pe pași
+  // 1.5 (diagrama procesului, 17 nov.): cei din afară, sfârșiturile, fazele, golurile, decizia cu ieșirile ei, procedura pe pași
   dinAfara: { id: 's', titlu: 's' },
   sfarsit: { id: 's', titlu: 's', fel: ['rezultat', 'fara-rezultat'], proces: 'k?' },
   faza: { id: 's', titlu: 's', activitati: '[k]' },
-  // 1.6: `nesigur`, ce a scris agentul ghicind, cu întrebarea lui (pe schemă, tot „?”)
+  // 1.6: `nesigur`, ce a scris agentul ghicind, cu întrebarea lui (pe diagramă, tot „?”)
   gol: { grav: ['opreste', 'lamurit', 'nesigur'], element: 'k?', parte: ['decizie', 'rol', null], intrebare: 's' },
   decizie: { intrebare: 's?', ia: 's?', iaDinAfara: 'b', iesiri: { l: 'iesire' } },
   iesire: { eticheta: 's', duce: ['mai-departe', 'subproces', 'sfarsit', 'proces', null], subproces: 'k?', sfarsit: 's?', proces: 'k?' },
@@ -310,7 +313,7 @@ const RULARE = { la: 's', proces: 's', activitate: 's?', rol: 's?', rezultat: RE
 
 // 1.4: o schimbare a Sistemului Operațional (procese, activități, macroprocese), din istoricul Git, ca în raportul lunar:
 // cine (actorul interfeței, ceasul unui proces sau omul care a comis), cum, elementele atinse și subiectul commitului.
-// 1.5: `noi`, elementele al căror fișier a apărut în acea schimbare (semnul „nou” pe schemă; celelalte sunt „schimbat”).
+// 1.5: `noi`, elementele al căror fișier a apărut în acea schimbare (semnul „nou” pe diagramă; celelalte sunt „schimbat”).
 const SCHIMBARE = { la: 's', cine: 's', cum: ['interfață', 'rulare autonomă', 'sesiune'], autonom: 'b', elemente: '[k]', noi: '[k]', subiect: 's', commit: 's' };
 
 // 1.6: o propunere de schimbare a modelului, făcută de agent din aplicație: procesul (id-ul; `nou` când nu e încă în
@@ -366,11 +369,11 @@ const CAMPURI = {
     comentarii: { l: 'comentariu' }, cos: 'o?', creataDe: 's', creataLa: 's', creataPrin: 'o?', creare: 's?', actualizata: 's', modificataDe: 's',
     istoric: { l: 'eveniment' }, descriere: 's', editataInAfara: 'b', inlocuiri: { l: 'inlocuire' },
   },
-  // 1.13: vorbele diferite (cu oamenii lor), alegerile, recomandarea și motivul ei, alegerea de la închidere, ședința
-  // și cine se ocupă de ea (`om:<id>`, cel mai apropiat responsabil, socotit; la una închisă, nimeni)
+  // 1.13: vorbele diferite (cu oamenii lor), alegerile, recomandarea și motivul ei, alegerea de la închidere, sesiunea
+  // de Jurnal (din 1.18, `sesiuneJurnal`) și cine se ocupă de ea (`om:<id>`, cel mai apropiat responsabil, socotit; la una închisă, nimeni)
   observatie: {
     subiect: 's?', de: 's?', despre: 's?', fel: FELURI_OBSERVATIE, urmare: [...URMARI, null], legatura: 's?', la: 's?', analizataDe: 's?', analizataLa: 's?', inchisaDe: 's?', inchisaLa: 's?', text: 's', inlocuiri: { l: 'inlocuire' }, lamurire: 's?',
-    vorbe: { l: 'vorba' }, alegeri: '[s]', recomandare: 's?', motiv: 's?', alegere: 's?', sedinta: 's?', seOcupa: '[s]',
+    vorbe: { l: 'vorba' }, alegeri: '[s]', recomandare: 's?', motiv: 's?', alegere: 's?', sesiuneJurnal: 's?', seOcupa: '[s]',
   },
   // 1.8: uneltele din fișă, onboardingul (pașii doar la asistentul din locul personal), caietul și costul lunii
   // 1.11 (22 nov., fără versiune nouă): `gen`, genul personajului din fișă, sau null; `imagine`, adresa pozei
@@ -555,7 +558,7 @@ function verificaInstantaneu(s, unde = 'instantaneu') {
   if (eHarta(s.loc.nivel)) unObiect(s.loc.nivel, NIVEL, `${unde}.loc.nivel`, true, P);
   // 1.8: verificarea instalării, doar în locul personal
   if (s.instalare !== null) unObiect(s.instalare, INSTALARE, `${unde}.instalare`, true, P);
-  // 1.5: `vedereProces`, pagina unui proces (lista sau schema), aleasă de om
+  // 1.5: `vedereProces`, pagina unui proces (lista sau diagrama; până la 1.18, `schema`), aleasă de om
   // 1.7: `aplicatie`, a omului (founderos sau zona-de-lucru)
   unObiect(s.om, { id: 's', nume: 's', primaPagina: PRIMA_PAGINA, vedereProces: VEDERE_PROCES, agentPersonal: '*', aplicatie: APLICATII_OM }, `${unde}.om`, true, P);
   // 1.4 (17 nov.): agentul personal al omului, sau null

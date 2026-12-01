@@ -16,7 +16,7 @@
 //   scoate [--zona] [--loc <org>]
 //                       organizația revine la interfața de bază; cu --zona, nu mai are Zona de lucru
 //   comune              (la dezvoltare) aduce piesele comune ale suitei din interfața de bază în Zona de lucru a programului
-//                       (rama, piesele, schema, logica, stilul, fontul, iconițele); un test prinde orice depărtare
+//                       (rama, piesele, diagrama, logica, stilul, fontul, iconițele); un test prinde orice depărtare
 //
 // Locul e folderul curent sau `--loc <cale>`.
 
@@ -83,7 +83,7 @@ async function porneste(a, { deschide = deschideBrowser, scrie = (t) => process.
   const port = a.port ?? S.PORT; // 0: un port liber, dat de sistem (testele); raportul 20: „|| ” îl făcea 3230
   const tokenOprire = require('crypto').randomBytes(24).toString('hex');
   let curataDupa = () => {};
-  // `deschide`: și pentru schema în fila ei, deschisă din pagină în browserul calculatorului
+  // `deschide`: și pentru diagrama în fila ei, deschisă din pagină în browserul calculatorului
   const serv = S.creeazaServer({ loc, port, tokenOprire, deschide, laOprire: () => { curataDupa(); if (!a.faraIesire) process.exit(0); } });
   let url;
   try { url = await serv.porneste(); } catch (e) {

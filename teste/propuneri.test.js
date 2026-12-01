@@ -1,5 +1,5 @@
 'use strict';
-// Schema procesului, partea a doua (docs/schema-procesului.md, punctul 3; raportul 34a): propunerea de schimbare a
+// Diagrama procesului, partea a doua (docs/diagrama-procesului.md, punctul 3; raportul 34a): propunerea de schimbare a
 // modelului, făcută de agent din aplicație. Ce se cere: modelul rămâne neschimbat pentru ceilalți cât e deschisă;
 // supraviețuiește reîncărcării; „Păstrează” scrie și comite doar fișierele ei, cu omul ca autor și cu observația din
 // care vine; „Renunță” nu lasă nimic; lucrul nesalvat al altei sesiuni rămâne neatins (pachetul 17); un membru fără
@@ -226,7 +226,7 @@ const f=path.join(d,'model','operational','procese','contractare','activitati','
 fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,'---\\nid: mostre\\ntitlu: "Mostre"\\nnesigur:\\n  - { parte: rol, intrebare: "Cine trimite mostrele?" }\\n---\\n');
 const p=path.join(d,'model','operational','procese','contractare','proces.md');fs.writeFileSync(p,fs.readFileSync(p,'utf8').replace('[cotatie, oferta, contract]','[cotatie, mostre, oferta, contract]'));
 let l=[];try{l=JSON.parse(fs.readFileSync(${JSON.stringify(jurnal)},'utf8'))}catch{}l.push({args:a,stdin:i});fs.writeFileSync(${JSON.stringify(jurnal)},JSON.stringify(l));
-process.stdout.write(JSON.stringify({result:'Am pus „Mostre” după cotație.\\nO întrebare e pe schemă.',total_cost_usd:0.42,session_id:'ses-1',is_error:false}));});`);
+process.stdout.write(JSON.stringify({result:'Am pus „Mostre” după cotație.\\nO întrebare e pe diagramă.',total_cost_usd:0.42,session_id:'ses-1',is_error:false}));});`);
   return { exe: [process.execPath, script], apeluri: () => JSON.parse(fs.readFileSync(jurnal, 'utf8')) };
 }
 function cerere(port, cheie, metoda, cale, corp) {

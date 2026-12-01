@@ -94,11 +94,18 @@ test('prima pagină: implicit „cerere”; aleasă, se ține în personal\\seta
   setari.scrie(loc, { prima_pagina: 'cerere' });
   assert.strictEqual((fs.readFileSync(path.join(personal, 'setari.yaml'), 'utf8').match(/^prima_pagina:/gm) || []).length, 1, 'rândul se înlocuiește, nu se adaugă');
   assert.throws(() => setari.scrie(loc, { prima_pagina: 'tabel' }), (e) => e.cod === 'validare');
-  // 1.5: pagina procesului, „lista” sau „schema”, tot a omului; celelalte setări rămân
-  assert.deepStrictEqual(setari.scrie(loc, { vedere_proces: 'schema' }), { prima_pagina: 'cerere', vedere_proces: 'schema', canal_catre_om: 'primul', ateliere: 'ascunse' });
-  assert.strictEqual(c.instantaneu(loc, { om: 'liviu' }).om.vedereProces, 'schema');
-  assert.match(git(personal, 'log', '-1', '--format=%s', '--', 'setari.yaml'), /Setările: pagina procesului „schema”/);
+  // 1.5: pagina procesului, „lista” sau „diagrama” (contractul 1.18), tot a omului; celelalte setări rămân
+  assert.deepStrictEqual(setari.scrie(loc, { vedere_proces: 'diagrama' }), { prima_pagina: 'cerere', vedere_proces: 'diagrama', canal_catre_om: 'primul', ateliere: 'ascunse' });
+  assert.strictEqual(c.instantaneu(loc, { om: 'liviu' }).om.vedereProces, 'diagrama');
+  assert.match(git(personal, 'log', '-1', '--format=%s', '--', 'setari.yaml'), /Setările: pagina procesului „diagrama”/);
   assert.throws(() => setari.scrie(loc, { vedere_proces: 'tabel' }), (e) => e.cod === 'validare' && e.camp === 'vedere_proces');
+  // numele vechi (până la 1 dec.): `vedere_proces: schema`, scris de mână sau de o aplicație mai veche, se citește ca diagramă
+  fs.writeFileSync(path.join(personal, 'setari.yaml'), fs.readFileSync(path.join(personal, 'setari.yaml'), 'utf8').replace(/^vedere_proces:.*$/m, 'vedere_proces: schema'));
+  assert.strictEqual(setari.citeste(loc).vedere_proces, 'diagrama');
+  assert.strictEqual(c.instantaneu(loc, { om: 'liviu' }).om.vedereProces, 'diagrama');
+  assert.strictEqual(setari.scrie(loc, { vedere_proces: 'schema' }).vedere_proces, 'diagrama');
+  setari.scrie(loc, { vedere_proces: 'lista' });
+  assert.match(fs.readFileSync(path.join(personal, 'setari.yaml'), 'utf8'), /^vedere_proces: lista\b/m);
   fs.rmSync(path.join(personal, 'loc.yaml'));
   assert.throws(() => setari.scrie(loc, { prima_pagina: 'placi' }), (e) => e.cod === 'indisponibil');
 });

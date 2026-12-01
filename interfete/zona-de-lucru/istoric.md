@@ -1,5 +1,9 @@
 # Istoricul Zonei de lucru
 
+## 1.10.0, 1 dec. 2026
+
+Numele din metodologia 1.4, cu piesele comune aduse din aplicația founderOS 2.21.0 (`node interfata.js comune`): „Cum merge procesul” și „Drumul cazului” au vederile „Listă” și „Diagramă” (nu „Schemă”); piesele comune sunt `diagrama.js` și `diagrama-vedere.js`; fila separată e la `#/diagrama/proces/…` și `#/diagrama/caz/…`. Alegerea veche a omului se citește ca „Diagramă”. Cere contractul 1.18 (`vedereProces` e `lista` sau `diagrama`).
+
 ## 1.9.1, 29 nov. 2026
 
 Piesele comune aduse din aplicația founderOS 2.17.1 (`node interfata.js comune`): în `logica.js`, numele stărilor strategiei. Zona nu arată strategii; nimic nu se schimbă în ea. Cere tot contractul 1.10.

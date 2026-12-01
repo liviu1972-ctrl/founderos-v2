@@ -20,7 +20,7 @@
     strategie: { activa: 'activă', pauza: 'în pauză', incheiata: 'încheiată' },
     proiect: { propus: 'propus', activ: 'activ', incheiat: 'încheiat', oprit: 'oprit' },
     livrabil: { de_facut: 'de făcut', in_lucru: 'în lucru', de_acceptat: 'de acceptat', acceptat: 'acceptat', anulat: 'anulat', propus: 'propus' },
-    // 1.13: „de discutat”, pusă pentru ședința Jurnalului (memoria organizației, P1)
+    // 1.13: „de discutat”, pusă pentru sesiunea de Jurnal (memoria organizației, P1)
     observatie: { noua: 'nouă', analizata: 'analizată', de_discutat: 'de discutat', inchisa: 'închisă' },
     proces: { activ: 'activ', pauza: 'în pauză', proba: 'în probă' },
     rol: { pornit: 'pornit', pregatit: 'pregătit' },
@@ -393,7 +393,7 @@
   }
   // Numele rolului pentru om: funcția (rolul e postul), nu personajul agentului.
   function numeRol(rol) { return rol ? (rol.campuri.functie || rol.titlu) : ''; }
-  // Agentul unui rol, pe limba omului (hotărârea lui Liviu, 17 nov., după macheta schemei): „agentul Uhura (agentul
+  // Agentul unui rol, pe limba omului (hotărârea lui Liviu, 17 nov., după macheta diagramei): „agentul Uhura (agentul
   // rolului Manager de cont)”.
   function agentulRolului(rol) {
     return 'agentul ' + (rol.campuri.personaj || rol.titlu) + ' (agentul rolului ' + numeRol(rol) + ')';
@@ -413,7 +413,7 @@
     return p ? 'din pachetul ' + p[1] + ', versiunea ' + p[2] : rol && rol.campuri.pachet ? 'din pachetul ' + rol.campuri.pachet : 'scris în organizație';
   }
 
-  // Cine face o activitate, cu omul întâi (hotărârea lui Liviu, 17 nov., după macheta schemei; înlocuiește „rolul în
+  // Cine face o activitate, cu omul întâi (hotărârea lui Liviu, 17 nov., după macheta diagramei; înlocuiește „rolul în
   // față”): „Liviu, cu agentul Scotty (agentul rolului Specialist packaging)”; la mai mulți titulari, „Andreea,
   // Cristina, cu agentul Uhura (agentul rolului Manager de cont)”; la autonom, agentul întâi, cu rolul în paranteză și
   // cu oamenii la care ajung excepțiile; la manual (și la un rol fără agent), doar oamenii, cu rolul în paranteză:
@@ -503,7 +503,7 @@
     return idx.copii(a.parinte, 'subproces').filter(function (s) { return !dinDecizii[s.cheie] && (!s.campuri.dupa || s.campuri.dupa === a.cheie); });
   }
 
-  // ---------- Decizia la „Gata” (contractul 1.5, schema procesului) ----------
+  // ---------- Decizia la „Gata” (contractul 1.5, diagrama procesului) ----------
 
   // Decizia activității unui task de caz, sau null. Programul nu evaluează condiții: omul alege ieșirea.
   function deciziaTaskului(idx, t) {
@@ -525,7 +525,7 @@
     return idx.toate('proces').some(function (p) { return p.campuri.grup !== 'founderos' && p.campuri.sistemDeLucru && p.campuri.sistemDeLucru.id === 'baza'; });
   }
 
-  // Drumul unui proces fără caz: activitățile în ordine, cu ramurile lor, toate de urmat (lista de lângă schemă).
+  // Drumul unui proces fără caz: activitățile în ordine, cu ramurile lor, toate de urmat (lista de lângă diagramă).
   function drumulProcesului(idx, p) {
     return drumulCazului(idx, { cheie: 'caz:', stare: 'deschis', campuri: { proces: p.id, subprocese: [] } });
   }
@@ -714,7 +714,7 @@
     return out;
   }
 
-  // ---------- Schema procesului (contractul 1.5) ----------
+  // ---------- Diagrama procesului (contractul 1.5) ----------
 
   // Unde duce ieșirea `e` a deciziei activității `a`, în cuvinte (ca în Zona de lucru).
   function undeDuce(idx, a, e) {
@@ -740,7 +740,7 @@
     return 'nu se știe unde (ieșirea nu se citește)';
   }
 
-  // Observațiile deschise despre activitățile unui proces: { <id activitate>: număr } (punctul de pe schemă).
+  // Observațiile deschise despre activitățile unui proces: { <id activitate>: număr } (punctul de pe diagramă).
   function observatiiPeActivitati(idx, procesId) {
     var out = {};
     idx.toate('observatie').forEach(function (o) {
@@ -752,7 +752,7 @@
     return out;
   }
 
-  // „nou” și „schimbat” pe schemă: ce a atins ultima schimbare a procesului (activitățile lui), din istoricul Git din
+  // „nou” și „schimbat” pe diagramă: ce a atins ultima schimbare a procesului (activitățile lui), din istoricul Git din
   // instantaneu; „nou” când fișierul a apărut atunci. { 'a:<id>': { fel, subiect, cine, la } }.
   function marciProcesului(inst, procesId) {
     var al = function (k) { return k === 'proces:' + procesId || k.indexOf('activitate:' + procesId + '/') === 0; };

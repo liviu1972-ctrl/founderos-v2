@@ -188,7 +188,7 @@ function faraModel(loc, zi) {
     const c = incearca(() => R.cine(loc, o.despre), null);
     const oameni = c ? unici([...c.seOcupa.oameni, ...c.vad.flatMap((v) => v.oameni)]) : R.responsabil(loc, 'organizatie').oameni;
     out.push({ fel: 'observatie-veche', id: o.id, subiect: 'observatii-vechi', observatie: o.id, zile: z, oameni,
-      text: `Observația „${note.scurt(o.subiect || o.text, 100)}” e deschisă de ${z} de zile.`, detaliu: 'Se închide în Jurnalul Operațional (o ieșire din cele patru) sau la ședință.' });
+      text: `Observația „${note.scurt(o.subiect || o.text, 100)}” e deschisă de ${z} de zile.`, detaliu: 'Se închide în Jurnalul Operațional (o ieșire din cele patru) sau la sesiunea de Jurnal.' });
   }
   const reg = textRegulament(loc);
   if (reg.length > MARGINI.pagina) {

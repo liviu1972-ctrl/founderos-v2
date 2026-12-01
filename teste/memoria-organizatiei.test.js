@@ -71,7 +71,7 @@ test('rezumatul în instantaneu și memoria întreagă la cerere, în forma cont
   assert.deepStrictEqual(rez.somn.ultimaNoapte, { data: AZI, fapte: 1, schimbari: 0, hotarari: 1, observatii: 1, note: 0 });
   // la observația scrisă de somn: vorbele cu oamenii lor, alegerile, recomandarea, cine se ocupă
   const o = s.elemente.find((e) => e.tip === 'observatie');
-  assert.deepStrictEqual([o.campuri.vorbe.map((v) => [v.om, v.nume]), o.campuri.alegeri.length, o.campuri.recomandare, o.campuri.seOcupa, o.campuri.alegere, o.campuri.sedinta],
+  assert.deepStrictEqual([o.campuri.vorbe.map((v) => [v.om, v.nume]), o.campuri.alegeri.length, o.campuri.recomandare, o.campuri.seOcupa, o.campuri.alegere, o.campuri.sesiuneJurnal],
     [[['om:luciana', 'Luciana Pop'], ['om:andreea', 'Andreea Stan']], 3, 'rămâne ce a spus Andreea', ['om:sergiu'], null, null]);
   assert.deepStrictEqual(s.dimineata, { deInchis: 3, deAflat: 0, adunate: 0, tinDe: null }, 'contrazicerea, pagina veche și nota de reverificat sunt ale lui Sergiu');
 

@@ -1,7 +1,7 @@
 /* Aplicația founderOS (interfața de bază 2.x): puțin și mare pe ecran, restul la cerere.
-   Rama, piesele, schema, fontul și culorile stau în `comun.css`, același fișier ca în Zona de lucru (raportul 35a).
+   Rama, piesele, diagrama, fontul și culorile stau în `comun.css`, același fișier ca în Zona de lucru (raportul 35a).
    Aici: culoarea aplicației (verdele founderOS, care e și cea implicită din `comun.css`) și piesele care există doar
-   în founderOS: prima pagină, Sistemul de Creștere, Rolurile, ieșirile din Jurnal, propunerea de pe schemă. */
+   în founderOS: prima pagină, Sistemul de Creștere, Rolurile, ieșirile din Jurnal, propunerea de pe diagramă. */
 
 /* ---------- prima pagină: o cerere mare ---------- */
 .cerere { position: relative; background: var(--foaie); border: 1px solid var(--linie); border-radius: var(--r-erou); box-shadow: var(--umbra-sus); padding: var(--s-8) calc(2.75rem * var(--k-rand)) calc(2.25rem * var(--k-rand)); overflow: hidden; }
@@ -94,7 +94,7 @@ a.cartela:hover { color: var(--text); border-color: var(--linie-tare); box-shado
 .citat { position: relative; font-size: 1.4375rem; line-height: 1.45; font-weight: 500; letter-spacing: -.012em; margin: var(--s-5) 0; padding: var(--s-5) var(--s-6); background: var(--foaie); border: 1px solid var(--linie); border-left: .25rem solid var(--accent-plin); border-radius: var(--r-mare); box-shadow: var(--umbra); white-space: pre-wrap; }
 .citat::before { content: "„"; } .citat::after { content: "”"; }
 
-/* ---------- schema: scoaterea ca imagine, propunerea, „cum a fost”, „Schimbă vorbind” (2.3.0) ---------- */
+/* ---------- diagrama: scoaterea ca imagine, propunerea, „cum a fost”, „Schimbă vorbind” (2.3.0) ---------- */
 .sch-previzualizare { max-width: 100%; border: 1px solid var(--linie); border-radius: var(--r); background: #fff; }
 .sch-banner { display: flex; flex-wrap: wrap; gap: calc(.625rem * var(--k-rand)) var(--s-3); align-items: center; margin: var(--s-3) 0 0; padding: var(--s-3) var(--s-4); border-radius: var(--r); border: 1px solid var(--accent-linie); background: var(--accent-fond); }
 .sch-banner b { display: block; font-size: 1rem; }

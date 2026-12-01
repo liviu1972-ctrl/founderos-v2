@@ -3,7 +3,7 @@
 // data, cine a hotărât, vorbele lui și ce a schimbat. Sunt istorie, nu lege: regula curentă stă în regulament, în
 // standarde și în fișe, iar nimic de aici nu le atinge. O hotărâre nu se rescrie: una înlocuită primește în antet
 // `inlocuita_de: <fișierul celei noi>` (specificația §7), pe care căutarea îl citește deja (`memorie.stareaNotei`).
-// Urma unei ședințe a Jurnalului stă tot aici (`sedinta.js`), cu `tip: sedinta`.
+// Urma unei sesiuni de Jurnal stă tot aici (`sesiune-jurnal.js`), cu `tip: sesiune-jurnal` (înainte de 1 dec., `tip: sedinta`).
 //
 // Forma unei hotărâri scrise de somn:
 //   ---
@@ -28,7 +28,7 @@
 //
 //   Ofertele se trimit doar în PDF, nu și în Word.
 //
-//   lista(loc)                    hotărârile (fără ședințe), de la cea mai veche: { id, fisier, titlu, data, hotaratDe, conversatia, inlocuitaDe, retrasa, text }
+//   lista(loc)                    hotărârile (fără sesiunile de Jurnal), de la cea mai veche: { id, fisier, titlu, data, hotaratDe, conversatia, inlocuitaDe, retrasa, text }
 //   scrie(loc, h)                 { id, fisier, nou }; aceeași hotărâre din aceeași discuție nu se scrie a doua oară
 //   inlocuieste(loc, id, deFisier)   pune `inlocuita_de` pe cea veche; true dacă s-a schimbat
 
@@ -52,7 +52,7 @@ function lista(loc) {
     let d;
     let corp;
     try { ({ date: d, corp } = antet.citeste(loc, `${cale.decizii()}/${f}`)); } catch { continue; }
-    if (d.tip === 'sedinta') continue;
+    if (d.tip === 'sesiune-jurnal' || d.tip === 'sedinta') continue;
     out.push({
       id: f.slice(0, -3), fisier: f, titlu: text(d.titlu) || (/^# (.+)$/m.exec(corp) || [])[1] || f.slice(0, -3), data: text(d.data) || (/^(\d{4}-\d{2}-\d{2})/.exec(f) || [])[1] || null,
       hotaratDe: text(d.hotarat_de), conversatia: text(d.conversatia), inlocuitaDe: text(d.inlocuita_de) || text(d.superseded_by), retrasa: text(d.retrasa),
@@ -72,7 +72,8 @@ function scrie(loc, h) {
   const existenta = lista(loc).find((x) => x.conversatia && x.conversatia === (h.conversatia || null) && (acelasi(x.titlu, titlu) || x.text.includes(note.textScris(h.ceASchimbat))));
   if (existenta) return { id: existenta.id, fisier: existenta.fisier, nou: false };
   let baza = slug(titlu).slice(0, 60).replace(/-+$/, '') || 'hotarare';
-  if (/^sedinta(-|$)/.test(baza)) baza = `hotarare-${baza}`;
+  // numele unei urme de sesiune de Jurnal (și cel vechi) nu e al unei hotărâri obișnuite
+  if (/^(sesiune-jurnal|sedinta)(-|$)/.test(baza)) baza = `hotarare-${baza}`;
   let id = `${h.data}-${baza}`;
   for (let n = 2; fs.existsSync(path.join(loc, cale.decizii(), `${id}.md`)); n++) id = `${h.data}-${baza}-${n}`;
   const veche = h.inlocuieste ? String(h.inlocuieste).replace(/\.md$/, '') : null;
