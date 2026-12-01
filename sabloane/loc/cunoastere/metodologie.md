@@ -24,6 +24,8 @@ Pagina aceasta e a programului și se aduce la zi la pornirea fiecărei sesiuni;
 - **Activitate**: unitate de lucru repetabilă, sub responsabilitatea unui rol, care transformă o intrare într-un rezultat transferabil altei activități.
 - **Procedură**: instrucțiunile după care se execută o activitate.
 - **Caz**: execuția concretă a unui proces, de la declanșare până la rezultat.
+- **Promisiunea de valoare**: rezultatul pe care îl obține clientul folosind produsul organizației, cu profilurile lui (cui, nevoia, produsul, unicitatea, beneficiul). E reperul comun; răspunde de ea responsabilul organizației.
+- **Obiect**: un lucru pe care organizația îl primește, îl transformă sau îl predă în fluxul de valoare (un lead, o ofertă, o factură); intră într-o activitate și iese din ea, adesea în altă **stare** („lead calificat”), cu criteriul ei. Când trece la alt rol, are **criteriul de predare**. Toate obiectele, cu legăturile lor, sunt **obiectele organizației**; procesele, rolurile și obiectele, împreună, sunt **ontologia organizației**.
 
 ## Sistemul de Creștere
 
