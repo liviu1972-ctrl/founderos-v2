@@ -490,9 +490,11 @@ function pasiDin(text) {
 }
 
 // 1.16: mesajul refacerii: cererea, apoi propunerea (JSON) și rândul omului, amândouă ca date, între semne.
-function mesajRefacere({ propunere, rand, oameni = [], acum = new Date() }) {
+function mesajRefacere({ propunere, rand, oameni = [], acum = new Date(), eu = null }) {
   const lista = oameni.length ? oameni.map((o) => `${o.ref} → ${faraSemne(String(o.nume).replace(/\s+/g, ' ').trim())}`).join(', ') : '(niciunul)';
-  const cerere = CERERI.refa.replace('{zi}', ZILE_SAPT[acum.getDay()]).replace('{data}', require('./structura').ziLocala(acum)).replace('{oameni}', lista);
+  // cine scrie rândul: fără asta, la „eu răspund de proiect” modelul inventa un om (proba pe viu, 1 dec.)
+  const cine = eu && /^[a-z0-9][a-z0-9-]{0,63}$/.test(String(eu)) ? ` Rândul îl scrie om:${eu}: „eu”, „mie” și „al meu” înseamnă acest om.` : '';
+  const cerere = CERERI.refa.replace('{zi}', ZILE_SAPT[acum.getDay()]).replace('{data}', require('./structura').ziLocala(acum)).replace('{oameni}', lista) + cine;
   return [cerere, '', 'Propunerea:', '<<<', faraSemne(JSON.stringify(propunere, null, 2)), '>>>', '', 'Rândul omului:', '<<<', faraSemne(rand), '>>>'].join('\n');
 }
 
@@ -520,7 +522,7 @@ function valideazaBagheta(corp) {
 }
 
 // 1.16: lucrul de refăcut, citit de server: trebuie să fie încă propus; schema dată modelului și mesajul.
-function pregatesteRefacerea(loc, { fel, cheie, rand }, acum = new Date()) {
+function pregatesteRefacerea(loc, { fel, cheie, rand }, acum = new Date(), eu = null) {
   const P = require('./pregatite');
   const L = P.lucrul(loc, cheie, { acum });
   if (L.stare !== 'propus') throw eroare('validare', `„${L.titlu}” nu mai e propus: bagheta n-are ce reface.`, 'cheie');
@@ -528,7 +530,7 @@ function pregatesteRefacerea(loc, { fel, cheie, rand }, acum = new Date()) {
   let oameni = [];
   try { oameni = require('./contract').membrii(loc).map((m) => ({ ref: `om:${m.id}`, nume: m.nume })); } catch { oameni = []; }
   // 1.17: oamenii și ziua merg și la verificarea răspunsului (la proiect, actorii permiși)
-  return { fel, cheie, rand, propunere, oameni, azi: require('./structura').ziLocala(acum), mesaj: mesajRefacere({ propunere, rand, oameni, acum }) };
+  return { fel, cheie, rand, propunere, oameni, azi: require('./structura').ziLocala(acum), mesaj: mesajRefacere({ propunere, rand, oameni, acum, eu }) };
 }
 // 1.16: răspunsul modelului la refacere: primul bloc `{…}` din text, verificat cu regulile felului; altfel
 // `indisponibil`. Bagheta nu scrie nimic: `schimbari` le trimite pagina la `propus.schimba`, la „Păstrează schimbarea”.
@@ -552,7 +554,7 @@ function creeazaBagheta({ loc, om, exe = null, dir = DIR_BAGHETA, timeoutMs = 60
   async function ruleaza(corp) {
     const cerere = valideazaBagheta(corp);
     // 1.16: refacerea citește lucrul aici, pe server (nu din pagină), și pregătește mesajul înainte de apel
-    const refa = cerere.cerere === 'refa' ? pregatesteRefacerea(loc, cerere) : null;
+    const refa = cerere.cerere === 'refa' ? pregatesteRefacerea(loc, cerere, new Date(), om && om.id) : null;
     if (ocupata) throw eroare('conflict', 'Bagheta lucrează deja la un text. Încearcă din nou peste câteva secunde.');
     const t = acum();
     apeluri = apeluri.filter((x) => t - x < 3600000);
