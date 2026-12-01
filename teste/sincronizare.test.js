@@ -43,7 +43,7 @@ test('modificări în fișiere diferite se unesc fără variante', () => {
   fs.writeFileSync(path.join(a, 'unu.md'), 'de la Liviu');
   assert.strictEqual(sincronizeaza(a, { om: 'liviu' }).rezultat, 'sincronizat');
   fs.writeFileSync(path.join(b, 'doi.md'), 'de la Mădălina');
-  assert.deepStrictEqual(sincronizeaza(b, { om: 'madalina' }), { rezultat: 'sincronizat', variante: [] });
+  assert.deepStrictEqual(sincronizeaza(b, { om: 'madalina' }), { rezultat: 'sincronizat', variante: [], adus: 1 });
   assert.ok(fs.existsSync(path.join(b, 'unu.md')));
   assert.strictEqual(sincronizeaza(a, { om: 'liviu' }).rezultat, 'sincronizat');
   assert.ok(fs.existsSync(path.join(a, 'doi.md')));
@@ -75,7 +75,7 @@ test('un fișier generat (CLAUDE.md, harta organizației) schimbat în ambele p�
   fs.writeFileSync(path.join(b, 'harta.md'), '# Harta organizației\n\n- Ofertare\n- Facturare\n');
   sincronizeaza(a, { om: 'liviu' });
   const r = sincronizeaza(b, { om: 'liviu' });
-  assert.deepStrictEqual(r, { rezultat: 'sincronizat', variante: [] });
+  assert.deepStrictEqual(r, { rezultat: 'sincronizat', variante: [], adus: 1 });
   assert.strictEqual(fs.readFileSync(path.join(b, 'CLAUDE.md'), 'utf8'), '@AGENTS.md\n\n@reguli.md\n');
   assert.strictEqual(fs.readFileSync(path.join(b, 'harta.md'), 'utf8'), '# Harta organizației\n\n- Ofertare\n- Facturare\n');
   assert.deepStrictEqual(fs.readdirSync(b).filter((f) => f.includes('varianta')), []);
