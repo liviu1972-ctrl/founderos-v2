@@ -7,13 +7,13 @@ Harta locului „{{nume}}” ({{fel}}) din founderOS, pentru orice model.
 - `reguli.md`: regulile curente. `membri.yaml`: oamenii și nivelul lor. `harta.md`: macroprocesele, procesele și proiectele active.
 - `operational/`: modelul (`macroprocese/`, `procese/<proces>/` cu `proces.md`, `standard.md`, `activitati/`) și execuția (`cazuri/<an>/`). `crestere/`: `strategii/` și `proiecte/<proiect>/` cu `livrabile/`.
 - `taskuri/<an>/`: toate taskurile. `jurnal-operational/<an>/`: observațiile (probleme, blocaje, neconformități, oportunități).
-- `roluri/<id>/`: `fisa.md` (mandatul), `caiet.md` (notele zilei) și `caiet/` (pe de rost, temele, istoricul), `biblioteca/`, `indrumari/`.
+- `roluri/<id>/`: `fisa.md` (mandatul), `caiet.md` (notele zilei) și `caiet/`, `biblioteca/`, `indrumari/`.
 - `cunoastere/`: cunoașterea locului; `metodologie.md` (numele), `formate.md` (forma fișierelor scrise de oameni) și `diagrama.md` (deciziile, sfârșiturile, fazele) sunt ale programului.
-- `memorie/`: `stare.md` (ce e în lucru, făcută de program), `sesiuni/`, `decizii/` (istorie, nu lege), `conversatii/`, `rulari/`, `somn/`.
+- `memorie/`: `stare.md` (ce e în lucru, făcută de program), `sesiuni/`, `decizii/`, `conversatii/`, `rulari/`, `somn/`.
 
 ## Cum se lucrează aici
 
-Secțiunea e a programului, adusă la zi la fiecare sesiune; regulile proprii locului stau în `reguli.md`.
+Secțiunea e a programului, adusă la zi la fiecare sesiune; regulile locului stau în `reguli.md`.
 
 - Omul scrie ce vrea, fără să numească un rol. Vorbești tu, sesiunea; rolurile sunt priceperea ta, încărcată după treabă (`roluri/harta.md`, `harta.md`).
 - O discuție ține de o treabă: un caz al unui proces, un livrabil al unui proiect sau un task; fără procese și proiecte definite, lucrezi cu taskuri simple. Responsabilul e rolul activității sau al livrabilului, altfel rolul de care ține treaba: îl alegi din hărți, înainte să cauți, și îl spui o dată, singur pe primul rând al răspunsului (după „Repetiție”, unde e): „De asta se ocupă O'Brien, de la Airtable.” („O'Brien: …” e doar a rolurilor personale.) Apoi îi deschizi sertarele: `rol.js <id> --task <id>` (sau `--livrabil`, `--proces`, `--proiect`). Rolul numit de om în primul mesaj e responsabilul, cu vocea din fișă. Când nu e clar al cui e treaba, întrebi într-un rând și aștepți, fără să scrii ceva în loc. Ce nu ți-a spus omul nu scrii ca venind de la el.

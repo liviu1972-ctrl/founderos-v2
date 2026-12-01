@@ -21,6 +21,13 @@ const ENV = { GIT_AUTHOR_NAME: 'P', GIT_AUTHOR_EMAIL: 'p@example.com', GIT_COMMI
 const PORNIRE = MARGINI.pornirePersonal;
 const STARE_77 = 516; // starea din măsurarea raportului 77
 
+// Căile din contextul hook-ului, puse ca pe teren (programul în `C:\founderos\program`, locurile sub `C:\founderos`):
+// hook-ul scrie calea programului de trei ori și, în organizație, calea locului personal o dată, deci aceeași pornire
+// măsura cu până la ~250 de caractere mai mult sau mai puțin după folderul clonei și folderul temporar (raportul 116).
+const radacina = (loc) => (path.basename(path.dirname(loc)) === 'organizatii' ? path.dirname(path.dirname(loc)) : path.dirname(loc));
+const peTeren = (ctx, loc) => [[PROGRAM, 'C:/founderos/program'], [radacina(loc), 'C:/founderos']]
+  .reduce((t, [cale, teren]) => t.split(cale.replace(/\\/g, '/')).join(teren).split(cale).join(teren.replace(/\//g, '\\')), ctx);
+
 function locPersonal() {
   const rad = temp('fos-pornire-');
   const env = { ...process.env, ...ENV, FOUNDEROS_CLAUDE_HOME: path.join(rad, 'profil-claude') };
@@ -124,7 +131,7 @@ test('un pachet mic rămâne întreg; pornirea întreagă a unui loc personal cu
   const claude = fs.readFileSync(path.join(loc, 'CLAUDE.md'), 'utf8');
   const importuri = claude.split('\n').filter((l) => /^@\S+$/.test(l)).map((l) => fs.readFileSync(path.join(loc, l.slice(1)), 'utf8').length);
   const fara = claude.split('\n').filter((l) => !/^@\S+$/.test(l)).join('\n').trim().length;
-  const hookFara = ctx.split('\n').filter((l) => !l.startsWith('founderOS: onboardingul')).join('\n').length;
+  const hookFara = peTeren(ctx, loc).split('\n').filter((l) => !l.startsWith('founderOS: onboardingul')).join('\n').length;
   const total = fara + importuri.reduce((a, b) => a + b, 0) + hookFara;
   assert.ok(total <= PORNIRE, `pornirea are ${total} de caractere (CLAUDE.md ${fara}, importurile ${importuri.join(' + ')}, hook-ul ${hookFara})`);
 });
@@ -132,12 +139,12 @@ test('un pachet mic rămâne întreg; pornirea întreagă a unui loc personal cu
 // ---------- Memoria organizației (§11, §14 scenariul 9; pachetul P6) ----------
 
 // Pornirea întreagă, pe părți: CLAUDE.md fără importuri, fiecare import, contextul hook-ului (fără propunerea
-// onboardingului, ca mai sus).
+// onboardingului, cu căile ca pe teren, ca mai sus).
 function pornirea(loc, ctx) {
   const claude = fs.readFileSync(path.join(loc, 'CLAUDE.md'), 'utf8');
   const importuri = Object.fromEntries(claude.split('\n').filter((l) => /^@\S+$/.test(l)).map((l) => [l.slice(1), fs.readFileSync(path.join(loc, l.slice(1)), 'utf8').length]));
   const fara = claude.split('\n').filter((l) => !/^@\S+$/.test(l)).join('\n').trim().length;
-  const hookFara = ctx.split('\n').filter((l) => !l.startsWith('founderOS: onboardingul')).join('\n').length;
+  const hookFara = peTeren(ctx, loc).split('\n').filter((l) => !l.startsWith('founderOS: onboardingul')).join('\n').length;
   const total = fara + Object.values(importuri).reduce((a, b) => a + b, 0) + hookFara;
   return { total, fara, importuri, hook: hookFara, text: `${total} (CLAUDE.md ${fara}, ${Object.entries(importuri).map(([k, v]) => `${k} ${v}`).join(', ')}, hook-ul ${hookFara})` };
 }
