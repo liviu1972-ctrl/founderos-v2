@@ -17,7 +17,7 @@ Ce înseamnă nivelul 2 e hotărât în [specificație](../specificatie.md), §2
 | Mai mulți oameni | `membri.yaml`, sincronizarea Git la pornirea și la sfârșitul sesiunii, somnul organizației pe calculatorul administratorului agenților (cu discuțiile colegilor aduse din depozit), „Țin de <organizație>” | Intrarea unui coleg fără pași de Git; depozitul pe GitHub-ul adevărat, probat cu doi oameni |
 | Aplicația founderOS | Cele patru capitole, „Activitatea mea”, schema procesului, „Schimbă vorbind”, pagina organizației și a memoriei ei | Vederea ședinței (S62); strategia cu elementele ei și grupele „Fără …” (S55, S64); Rolurile refăcute (S68); pagina agentului Yobi (S67); asistentul în organizație; nivelul arătat (S66); contractul 1.14 |
 | Jurnalul și responsabilii | Responsabilul cu urcarea, „de discutat”, sesiunea de Jurnal din chat (până pe 1 dec., „ședința”), cu urma ei | Vederea sesiunii de Jurnal în aplicație; numele nou, în program |
-| Agentul Yobi | Ciorna metodei ([metoda-yobi.md](../metoda-yobi.md)), cu 15 locuri `[de completat]` de la Mădălina | Pachetul `metoda` întreg |
+| Agentul Yobi | Ciorna metodei ([metoda-yobi.md](../metoda-yobi.md)), cu 15 locuri `[de completat]` de la Mădălina | Pachetul agentului Yobi (`sistem-organizational`) întreg |
 | Cele patru piese din §22 | Doar la nivelul 1 | Pagina dinaintea vizitei, ghidul adminului, comanda, verificarea |
 
 ## 2. Drumul, în patru scenarii
@@ -75,7 +75,7 @@ Nivelul 2 e „complet” pe o organizație când toți pașii ei sunt bifați. 
 
 ## 4. Agentul Yobi
 
-Pachetul `metoda` 0.1 se face acum, după rețeta `pachet-nou`, din ce e sigur:
+Pachetul agentului Yobi, `sistem-organizational` 0.1 (până pe 1 dec. numit `metoda`), se face după rețeta `pachet-nou`, adusă la zi (T2), din ce e sigur:
 - metodologia 1.3;
 - [schema procesului](../schema-procesului.md);
 - părțile întregi din `metoda-yobi.md`.
@@ -84,17 +84,31 @@ Din cele 15 locuri `[de completat]`, cartea Mădălinei („Jocul Antreprenorial
 
 ## 5. Ce se construiește, în ordine
 
-1. **Comanda și verificarea:**
-   - `instaleaza.js organizatie`, `organizatie copie`, `intra`;
-   - `NIVELURI[2]` în `nucleu/instalare.js`;
-   - placa „Instalarea” în aplicația organizației;
-   - proiectul implementării pus de comandă, ca ciornă, cu strategia de ales în onboardingul agentului Yobi.
-2. **Pachetul `metoda` 0.1:** fișa agentului Yobi, onboardingul (promisiunea de valoare, fluxul de valoare, strategia, proiectul, membrii, copia, primul proces), caietul, cărțile; pus de comandă, pornit.
-3. **Aplicația, ce lipsește la nivelul 2:** strategia și grupele „Fără …”, vederea sesiunii de Jurnal, Rolurile refăcute, pagina agentului Yobi, asistentul în organizație, nivelul arătat, contractul 1.14.
-4. **Ghidurile:** `nivelul-2-inainte.md` și `nivelul-2.md`, cu pașii fondatorului și ai colegului, și varianta de email, ca la nivelul 1.
-5. **Proba pe fictiv:** doi oameni inventați pe două rădăcini, cu un depozit `file://` între ele (ca proba 11 din 12 nov.), prin scenariile A–D și S55–S57, S62–S64, S66–S68.
+Pornită pe 1 dec., după metodologia 1.4 (scrisă în aceeași zi). Fiecare tranșă are raportul ei în `lucru/rapoarte/`.
 
-Construcția merge pe o ramură a ei. Lucrul pregătit (tranșele de după 1) atinge aceleași fișiere la proiecte și taskuri, deci strategia și grupele „Fără …” se fac după ce tranșa lui curentă ajunge în `main`.
+| Tranșa | Ce | Raportul | Starea |
+|---|---|---|---|
+| T1 | Numele din 1.4 în program: „sesiunea de Jurnal”, „diagrama procesului”, „agentul sistemului organizațional”, cu citirea numelor vechi | 110 | în lucru |
+| T2 | Rețeta de făcut agenți, adusă la zi (rețeta 3): ce lipsește față de memoria agenților și față de lista lui Liviu (studiu, cărți, memorie, onboarding, rutine din datele onboardingului) | 111 | cercetarea, în lucru; apoi schimbarea, în atelier, prin `schimbarea-retetei` |
+| T3 | Comanda și verificarea: `instaleaza.js organizatie`, copia, `intra`, `NIVELURI[2]`, `stare` pe organizații | 112 | în lucru |
+| T4 | Obiectele organizației și promisiunea de valoare, în model: formatul, verificarea, contractul (mai jos) | 113 | după T1 |
+| T5 | Machetele paginilor noi, pentru Liviu: obiectele, promisiunea, sesiunea de Jurnal, lista nivelului 2, pagina agentului Yobi | 114 | după T4 |
+| T6 | Paginile, după machete, și restul de la nivelul 2: strategia și grupele „Fără …”, Rolurile refăcute, asistentul în organizație, nivelul arătat | — | după T5 |
+| T7 | Pachetul agentului Yobi (`sistem-organizational`), după rețeta 3, în atelier: cunoașterea din metodologia 1.4 și din carte, onboardingul (promisiunea, fluxul de valoare, primul proces), rutinele (o dată pe săptămână și înaintea sesiunii de Jurnal) | — | după T2 și T4 |
+| T8 | Ghidurile nivelului 2 (înainte, adminul, varianta de email) și proba pe doi oameni inventați, cu un depozit `file://` între ei (scenariile A–D, S55–S57, S62–S64, S66–S68) | — | la urmă |
+
+Ordinea ține cont de fișierele comune: T1 atinge modelul, contractul și paginile, deci T4 vine după el; T3 stă în comanda de instalare și poate merge alături.
+
+### Formatul obiectelor și al promisiunii (pentru T4)
+
+Doar adăugiri; un proces scris azi rămâne valid.
+
+- **Obiectul**: `operational/obiecte/<id>.md`, cu antet: `id`, `titlu`, `alte_nume` (listă), `stari` (listă de `{ id, titlu, criteriu }`), `unde` (text: sistemul de lucru, un dosar), `repere` (listă de căi din loc); în corp, ce înseamnă. Responsabilul nu se scrie: e al procesului care face obiectul, socotit de program.
+- **Activitatea**: `intrare` și `rezultat` primesc, pe lângă textul de azi, forma `{ obiect, stare }` (sau o listă de astfel de forme). La `rezultat`, `criteriu_predare`, când rezultatul trece la alt rol. Textul liber rămâne citit ca până acum.
+- **Decizia**: `criteriu`, opțional.
+- **Promisiunea de valoare**: `promisiune.md`, în rădăcina locului de organizație, cu antet: `promisiunea`, `responsabil`, `revizuire`, `profiluri` (listă de `{ cui, nevoia, produsul, unicitatea, beneficiul }`).
+- **Verificarea modelului** (fără model, ca azi; golurile merg la „De lămurit”, nu opresc nimic): obiect numit de o activitate și nescris; obiect pe care nu-l face nicio activitate; stare necunoscută; rezultat predat altui rol fără criteriu de predare; două obiecte cu același nume sau cu un nume comun în `alte_nume`.
+- **Contractul**: lista obiectelor și promisiunea în modelul organizației, intrarea și rezultatul structurate; o zecimală nouă.
 
 ## 6. Probele lui Liviu
 
@@ -110,4 +124,4 @@ Bifa „Trecut de Liviu” la nivelul 2 se pune după a doua. Ce n-a fost limped
 3. Depozitul organizației stă, deocamdată, pe contul GitHub al fondatorului. Organizația GitHub a firmei rămâne în propunerea din 24 nov.
 4. „Colegul a lucrat aici” se vede din autorii commiturilor, fără un fișier nou.
 5. Agentul Yobi 0.1 se face acum, din carte și din metodologie, cu golurile rămase la vedere; 0.2 vine cu răspunsurile Mădălinei (punctul 4).
-6. Ședința nu e pas de instalare.
+6. Sesiunea de Jurnal nu e pas de instalare.
