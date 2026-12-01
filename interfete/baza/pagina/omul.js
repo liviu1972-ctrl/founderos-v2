@@ -12,6 +12,8 @@
   radacina.PaginaOmului = function (P, A) {
     const { L, stare, h, ic, felul, cere, operatie, scrie, spune, anunta, deCopiat, formatat, valori } = P;
     const LC = radacina.LaCerere(P);
+    // 2.19.0: gesturile pe lucrul pregătit (`gesturi.js`); fără componentă, rândurile propuse se arată fără gesturi
+    const G = radacina.Gesturi ? radacina.Gesturi.creeaza(P, { randeaza: () => A.randeaza() }) : null;
     const pg = { formular: false, act: null, actPentru: null, actLa: 0, cerut: false, orgDeschisa: null };
     const ROL_ASISTENT = 'personal-asistent';
 
@@ -447,7 +449,7 @@
     // Un proces pe care asistentul îl face singur, strâns (Liviu, 26 nov.: „inițial puțin, apoi la clic mai mult”): un rând
     // cu numele, când a rulat și rezultatul pe un rând; la un clic, cadența, următoarea rulare, rezultatul întreg și
     // taskurile propuse deja alese. Ce așteaptă o alegere (taskurile propuse nealese) rămâne deschis, sub rând, cu
-    // „Păstrează”, „Am făcut deja” și „Nu e cazul”. Rândul deschis rămâne deschis la recitire (`pg.deschise`).
+    // gesturile lucrului pregătit (2.19.0). Rândul deschis rămâne deschis la recitire (`pg.deschise`).
     function randProcesAuto(p, a) {
       const r = p.campuri.ultimulRezultat;
       const dec = p.campuri.declansator;
@@ -457,8 +459,13 @@
       // pe scurt: rândul rezultatului; întreg (pagina din folderul cazului), la un clic
       const scurt = r && r.rezumat ? r.rezumat : r && r.text ? String(r.text).split(/\r?\n/).map((x) => x.replace(/^[#>*\-\s]+|\*\*/g, '').trim()).filter(Boolean)[0] || '' : '';
       const propuse = r ? r.propuse || [] : [];
-      const deAles = propuse.filter((x) => !x.pastrat && !x.lasat);
-      const alese = propuse.filter((x) => x.pastrat || x.lasat);
+      // 2.19.0: un rând ales acum rămâne pe loc, în starea lui, cu „Mă răzgândesc” (și „de ce” după „Nu e cazul”), cât
+      // e deschisă pagina; la recitire trece la cele alese, în rândul strâns
+      const deschisa = (x) => !x.pastrat && !x.lasat;
+      const deAles = propuse.filter((x) => deschisa(x) || (G && G.alesAcum(x.creare)));
+      const alese = propuse.filter((x) => !deAles.includes(x));
+      const nDeschise = deAles.filter(deschisa).length;
+      const alegeri = (r && r.alegeri) || [];
       const cheie = `proces:${p.id}`;
       pg.deschise = pg.deschise || {};
       return h('li', {}, h('details', { clasa: 'rand-strans', open: !!pg.deschise[cheie], latoggle: (ev) => { pg.deschise[cheie] = ev.target.open; } },
@@ -470,25 +477,79 @@
         h('div', { clasa: 'mai-mult' },
           h('p', { clasa: 'sub', text: cadenta }),
           r && r.text && r.text !== r.rezumat ? h('details', { clasa: 'lacerere' }, h('summary', { text: 'Rezultatul întreg' }), h('div', { clasa: 'formatat' }, formatat(r.text))) : null,
-          alese.length ? h('div', { clasa: 'rezultat' }, alese.map((x) => randPropus(x))) : null)),
-        deAles.length ? h('div', { clasa: 'rezultat de-ales' }, h('p', {}, h('b', { text: `${a.personaj} propune ${deAles.length === 1 ? 'un task' : `${deAles.length} taskuri`}` }), '. Ce păstrezi apare în Activitatea mea.'),
-          deAles.map((x) => randPropus(x))) : null);
+          alese.length ? h('div', { clasa: 'rezultat' }, alese.map((x) => randPropus(x, a))) : null,
+          // ce ține minte asistentul, când nimic nu mai e de ales aici
+          !deAles.length && alegeri.length && G ? G.tineMinte({ personaj: a.personaj, alegeri }) : null)),
+        deAles.length ? h('div', { clasa: 'rezultat de-ales' },
+          h('p', {}, nDeschise ? [h('b', { text: `${a.personaj} propune ${nDeschise === 1 ? 'un task' : `${nDeschise} taskuri`}` }), '. Ce păstrezi apare în Activitatea mea.'] : h('b', { text: `Ai ales tot ce ți-a propus ${a.personaj}.` })),
+          deAles.map((x) => randPropus(x, a)),
+          G && nDeschise && G.areLista('task-propus') ? h('p', { clasa: 'nota-pe-loc', text: 'Titlul și ziua se schimbă cu un clic pe ele.' }) : null,
+          G ? G.tineMinte({ personaj: a.personaj, alegeri }) : null) : null);
     }
-    // 2.14.0 (Liviu, 24 nov.): lângă „Păstrează”, „Am făcut deja” și „Nu e cazul”, mici: nu se creează niciun task, iar
-    // rândul arată liniștit ce s-a ales, cu „Anulează” (un clic greșit se întoarce, fără dialog). `propus.lasa`, 1.14.
-    function randPropus(x) {
-      const cand = x.ziLucru ? (x.ziLucru === azi() ? 'azi' : `pe ${L.zi(x.ziLucru)}`) : 'azi';
-      const lasa = (alegere, mesaj) => scrie('propus.lasa', alegere ? { cheie: x.creare, alegere } : { cheie: x.creare }, { mesaj });
-      const facut = x.lasat && x.lasat.alegere === 'facut';
-      return h('div', { clasa: 'propus' },
-        h('div', {}, h('span', { clasa: 't' }, felul('task propus'), x.titlu), h('span', { clasa: 'c', text: [x.nota, x.ziLucru ? cand : null, x.durataMin ? minute(x.durataMin) : null].filter(Boolean).join(' · ') })),
-        x.pastrat ? h('span', { clasa: 'ales' }, ic('check'), `Păstrat: apare ${cand} în Activitatea mea`)
-          : x.lasat ? h('span', { clasa: 'alegeri-propus' }, h('span', { clasa: 'ales lasat' }, ic(facut ? 'check' : 'minus'), facut ? 'Făcut deja' : 'Lăsat: nu e cazul'),
-            h('button', { clasa: 'buton text mic', type: 'button', text: 'Anulează', laclick: () => lasa(null, 'Propunerea e iar de ales.') }))
-            : h('span', { clasa: 'alegeri-propus' }, h('button', { clasa: 'buton linie mic', type: 'button', text: 'Păstrează', laclick: () => scrie('task.creeaza', Object.assign({ titlu: x.titlu, responsabil: `om:${stare.inst.om.id}`, creare: x.creare, ziLucru: x.ziLucru || azi() }, x.durataMin ? { durataMin: x.durataMin } : {}),
-              { mesaj: 'Taskul a trecut în Activitatea mea. Nimic nu s-a trimis.', dupa: () => activitatea(true) }) }),
-            h('button', { clasa: 'buton text mic', type: 'button', text: 'Am făcut deja', laclick: () => lasa('facut', 'Notat: făcut deja. Nu s-a creat niciun task.') }),
-            h('button', { clasa: 'buton text mic', type: 'button', text: 'Nu e cazul', laclick: () => lasa('nu-e-cazul', 'Notat: nu e cazul. Nu s-a creat niciun task.') })));
+    // 2.19.0 (raportul 105; machetele din lucru/machete/gesturi/): gesturile lucrului pregătit, din componenta comună
+    // (`gesturi.js`). Titlul și ziua se corectează pe loc; „Păstrează · Altceva ▾ (Nu acum, Am făcut deja, Bagheta,
+    // Discut în chat) · Nu e cazul”; un rând ales arată starea, cu „Mă răzgândesc”. Operațiile, din contractul 1.16
+    // (`propus.pastreaza`, `propus.schimba`, `propus.lasa`, `propus.razgandeste`); din pagină nu mai pleacă `task.creeaza`.
+    const ZILE_SCURT = (z) => {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(z || ''));
+      if (!m) return null;
+      const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+      const acum = new Date(); acum.setHours(0, 0, 0, 0);
+      return { n: Math.round((d - acum) / 86400000), zi: ZILE[d.getDay()] };
+    };
+    // „azi”, „mâine”, „joi” (în săptămâna asta), „luni, 8 dec.” (mai încolo)
+    function ziPropusa(z) {
+      const x = ZILE_SCURT(z || azi());
+      if (!x) return String(z);
+      if (x.n === 0) return 'azi';
+      if (x.n === 1) return 'mâine';
+      if (x.n > 1 && x.n < 7) return x.zi;
+      return `${x.zi}, ${L.zi(z)}`;
+    }
+    // zilele de ales pe loc: azi și următoarele șapte; ziua de acum, dacă e alta
+    function zileDeAles(z) {
+      const d = new Date();
+      const l = [];
+      for (let i = 0; i < 8; i += 1) { const v = zi(new Date(d.getFullYear(), d.getMonth(), d.getDate() + i)); l.push({ valoare: v, text: ziPropusa(v) }); }
+      if (z && !l.some((x) => x.valoare === z)) l.unshift({ valoare: z, text: ziPropusa(z) });
+      return l;
+    }
+    function randPropus(x, a) {
+      const z = x.ziLucru || azi();
+      const cand = z === azi() ? 'azi' : ziPropusa(z);
+      if (!G) return h('div', { clasa: 'propus' }, h('div', {}, h('span', { clasa: 't' }, felul('task propus'), x.titlu), h('span', { clasa: 'c', text: [x.nota, cand, x.durataMin ? minute(x.durataMin) : null].filter(Boolean).join(' · ') })));
+      const o = { fel: 'task-propus', cheie: x.creare, titlu: x.titlu, personaj: a.personaj, cui: alCui(a.personaj), parte: 'propunere', despre: 'acest task propus',
+        exemplu: { ziSaptamanii: (ZILE_SCURT(z) || {}).zi, durataMin: x.durataMin }, exempluDeCe: 'am plătit-o ieri din aplicație',
+        arata: (c, v) => (c === 'ziLucru' ? ziPropusa(v) : c === 'durataMin' ? (v ? minute(v) : '—') : v == null ? '—' : String(v)),
+        mesaje: {
+          pastreaza: `„${x.titlu}” a trecut în Activitatea mea, ${z === azi() ? 'azi' : `pe ${cand}`}.`,
+          razgandire: x.pastrat ? 'Taskul a ieșit din Activitatea mea; propunerea e iar de ales.' : 'Propunerea e iar de ales.',
+        },
+        dupa: (gest) => { if (gest === 'pastreaza' || gest === 'razgandire') activitatea(true); } };
+      // ales: starea, liniștită, cu „Mă răzgândesc”
+      if (x.pastrat || x.lasat) {
+        const l = x.lasat || {};
+        const ales = x.pastrat ? 'pastrat' : l.alegere;
+        const text = x.pastrat ? `Păstrat: apare ${cand} în Activitatea mea`
+          : l.alegere === 'nu-acum' ? `Nu acum: revine ${l.pana && ZILE_SCURT(l.pana) && ZILE_SCURT(l.pana).n === 1 ? 'mâine dimineață' : `pe ${ziPropusa(l.pana)}`}`
+            : l.alegere === 'facut' ? 'Făcut deja. Nu s-a creat niciun task.' : `Nu e cazul${l.motiv ? `: „${l.motiv}”` : ''}`;
+        return h('div', { clasa: 'propus cu-gesturi' },
+          h('div', { clasa: 'cap-propus' }, h('div', { clasa: 'corp' }, h('span', { clasa: 't stins', text: x.titlu }), h('span', { clasa: 'c' }, G.semnAles({ ales, text }))), G.dupaAlegere(o)),
+          G.deCe(o));
+      }
+      const schimbat = !!x.propus0;
+      const p0 = x.propus0 || {};
+      const veche = x.amanat ? (L.ziRelativa(x.amanat.la) === 'ieri' ? 'din ziua de ieri' : `din ${L.zi(x.amanat.la)}`) : null;
+      return h('div', { clasa: 'propus cu-gesturi' },
+        h('div', { clasa: 'cap-propus' },
+          h('div', { clasa: 'corp' },
+            G.peLoc(Object.assign({}, o, { camp: 'titlu', valoare: x.titlu, text: x.titlu, clasa: 't', eticheta: 'Titlul taskului', schimbat: schimbat && p0.titlu !== x.titlu, tip: 'Clic: schimbi titlul aici, înainte să-l păstrezi' })),
+            h('span', { clasa: 'c' }, [x.nota, veche].filter(Boolean).join(' · '), x.nota || veche ? ' · ' : '',
+              G.peLoc(Object.assign({}, o, { camp: 'ziLucru', valoare: z, text: ziPropusa(z), optiuni: zileDeAles(z), eticheta: 'Ziua', schimbat: schimbat && (p0.ziLucru || azi()) !== z, tip: 'Clic: alegi altă zi' })),
+              x.durataMin ? ` · ${minute(x.durataMin)}` : '',
+              schimbat ? [' · ', h('span', { clasa: 'semn-schimbat', text: x.schimbatPrin === 'bagheta' ? 'refăcut cu bagheta' : 'schimbat de tine' })] : null)),
+          G.rand(o)),
+        G.panouBagheta(Object.assign({}, o, { intrebare: `Ce să schimbe ${a.personaj} la acest task? Un rând.` })));
     }
 
     // ---------- propunerile de schimbare (hotărârea lui Liviu, 24 nov.) ----------

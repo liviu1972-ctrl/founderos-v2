@@ -249,6 +249,83 @@ details.propuneri-schimbare > .mai-mult > .propus:first-child { border-top: 0; }
 .propus.operatie { flex-direction: column; align-items: stretch; }
 .propus.operatie .prezentare { margin: 0; padding: calc(.625rem * var(--k-rand)) var(--s-3); white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; font-size: var(--t-mic); color: var(--text); background: var(--fond); border-left: .1875rem solid var(--accent-linie); border-radius: var(--r-mic); }
 .propus.operatie .butoane { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+
+/* ---------- 2.19.0: gesturile pe lucrul pregătit (raportul 105, §5; machetele din lucru/machete/gesturi/) ----------
+   Rândul cu trei acțiuni („Păstrează” sau „Pornește proiectul” · „Altceva ▾” · „Nu e cazul”), meniul „Altceva” peste
+   pagină (foaie de jos la telefon), semnul „În chat”, bagheta, corectarea pe loc, „de ce”, „când”. Componenta e
+   `pagina/gesturi.js`; aici, doar înfățișarea ei. */
+.gesturi { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); }
+.gesturi.mare { gap: var(--s-2) var(--s-3); }
+.gesturi .buton.mic { min-height: 2rem; }
+.gesturi .buton.altceva { color: var(--text2); padding-inline: var(--s-3); display: inline-flex; align-items: center; gap: var(--s-1); }
+.gesturi .buton.altceva .iconita { width: 1rem; height: 1rem; color: var(--sters); transition: transform var(--durata); }
+.gesturi .buton.altceva:hover { color: var(--text); background: var(--zona); text-decoration: none; }
+.gesturi .buton.altceva[aria-expanded="true"] { color: var(--text); background: var(--zona-tare); }
+.gesturi .buton.altceva[aria-expanded="true"] .iconita { transform: rotate(180deg); }
+.gesturi.mare .buton.altceva { height: 2.625rem; }
+.meniu-altceva { position: fixed; z-index: 70; width: max-content; min-width: 15rem; max-width: calc(100vw - 1rem); padding: var(--s-1); background: var(--foaie); border: 1px solid var(--linie-tare); border-radius: var(--r); box-shadow: var(--umbra-panou); animation: apare var(--durata) var(--curba); }
+.meniu-altceva .meniu-cap { display: none; }
+.meniu-rand { all: unset; box-sizing: border-box; display: flex; gap: var(--s-3); align-items: flex-start; width: 100%; padding: var(--s-2) var(--s-3); border-radius: .5rem; color: var(--text); font: 600 var(--t-sub)/1.35 var(--sans); cursor: pointer; }
+.meniu-rand > .iconita { width: 1.125rem; height: 1.125rem; color: var(--sters); margin-top: .0625rem; flex: none; }
+.meniu-rand.ag > .iconita { color: var(--agent); }
+.meniu-rand small { display: block; font-size: var(--t-meta); font-weight: 400; color: var(--sters); margin-top: .0625rem; }
+.meniu-rand:hover { background: var(--zona); }
+.meniu-rand:focus-visible { background: var(--zona); box-shadow: inset 0 0 0 2px var(--accent); border-radius: .5rem; }
+.meniu-altceva.foaie { width: auto; min-width: 0; max-width: none; padding: var(--s-1) var(--s-2) var(--s-5); border-width: 1px 0 0; border-radius: var(--r-mare) var(--r-mare) 0 0; animation: gest-urca .22s var(--curba); }
+.meniu-altceva.foaie::before { content: ""; display: block; width: 2.5rem; height: .25rem; margin: var(--s-2) auto var(--s-3); border-radius: 99rem; background: var(--linie-tare); }
+.meniu-altceva.foaie .meniu-cap { display: block; padding: 0 var(--s-3) var(--s-2); font-size: var(--t-mic); color: var(--sters); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meniu-altceva.foaie .meniu-rand { padding: var(--s-3); font-size: var(--t-baza); }
+.fundal-foaie { position: fixed; inset: 0; z-index: 69; background: rgba(12, 16, 14, .35); animation: gest-estompeaza .2s; }
+@keyframes gest-urca { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes gest-estompeaza { from { opacity: 0; } to { opacity: 1; } }
+.semn-chat { display: inline-flex; align-items: center; gap: calc(.375rem * var(--k-rand)); min-height: 2rem; padding: 0 .1875rem 0 calc(.625rem * var(--k-rand)); font-size: var(--t-mic); font-weight: 600; color: var(--agent); background: var(--agent-fond); border: 1px solid var(--agent-linie); border-radius: 99rem; white-space: nowrap; animation: apare var(--durata) var(--curba); }
+.semn-chat > .iconita { width: 1rem; height: 1rem; }
+.semn-chat-scoate { all: unset; box-sizing: border-box; display: inline-grid; place-items: center; width: 1.625rem; height: 1.625rem; border-radius: 50%; color: var(--sters); cursor: pointer; transition: color var(--durata), background var(--durata); }
+.semn-chat-scoate .iconita { width: .875rem; height: .875rem; }
+.semn-chat-scoate:hover, .semn-chat-scoate:focus-visible { color: var(--rau); background: var(--rau-fond); }
+.semn-chat-scoate:focus-visible { box-shadow: 0 0 0 2px var(--rau); border-radius: 50%; }
+.bagheta-pregatit { margin: var(--s-3) 0 var(--s-1); padding: var(--s-3) var(--s-4); border: 1px solid var(--agent-linie); background: var(--agent-fond); border-radius: var(--r); color: var(--text); animation: apare var(--durata) var(--curba); }
+.bagheta-pregatit .linie-b { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
+.bagheta-pregatit .linie-b > .iconita { color: var(--agent); }
+.bagheta-pregatit .linie-b input { flex: 1 1 14rem; }
+.bagheta-pregatit .exemple { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; margin-top: var(--s-2); font-size: var(--t-mic); color: var(--sters); }
+.bagheta-pregatit .exemple button { font: 500 var(--t-mic) var(--sans); color: var(--agent); background: var(--foaie); border: 1px solid var(--agent-linie); border-radius: 99rem; padding: calc(.1875rem * var(--k-rand)) calc(.625rem * var(--k-rand)); cursor: pointer; }
+.bagheta-pregatit .exemple button:hover { border-color: var(--agent); }
+.bagheta-pregatit .lucreaza { display: inline-flex; align-items: center; gap: var(--s-1); color: var(--agent); font-size: var(--t-sub); font-weight: 550; }
+.bagheta-pregatit .bagheta-cap { display: block; font-weight: 650; }
+.bagheta-pregatit .cerut { font-size: var(--t-sub); color: var(--text2); margin: var(--s-1) 0 var(--s-2); }
+.bagheta-pregatit .bagheta-jos { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
+.bagheta-pregatit .dif { list-style: none; margin: 0 0 var(--s-2); padding: 0; font-size: var(--t-sub); }
+.bagheta-pregatit .dif li { padding: calc(.25rem * var(--k-rand)) 0; }
+.bagheta-pregatit .dif .cheie { color: var(--sters); font-size: var(--t-mic); display: inline-block; min-width: 4.5rem; }
+.bagheta-pregatit .dif del { color: var(--rau); text-decoration-thickness: 1px; }
+.bagheta-pregatit .dif ins { text-decoration: none; background: var(--bun-fond); color: var(--bun); padding: 0 .25rem; border-radius: .25rem; font-weight: 600; }
+/* corectarea pe loc: textul arată ca text, cu o linie punctată; la clic devine câmp */
+.pe-loc { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; text-align: left; cursor: text; border-bottom: 1px dashed var(--linie-tare); border-radius: 0; transition: border-color var(--durata), background var(--durata); }
+.pe-loc:hover { border-bottom-color: var(--accent); background: var(--accent-fond); }
+.pe-loc.schimbat { border-bottom: 2px solid var(--atentie-semn); }
+.propus .pe-loc.t { display: inline; }
+.pe-loc-input { font: inherit; color: var(--text); background: var(--foaie); border: 1px solid var(--accent); border-radius: .5rem; padding: calc(.1875rem * var(--k-rand)) .5rem; box-shadow: var(--inel); outline: none; max-width: 100%; }
+input.pe-loc-input { width: 100%; }
+select.pe-loc-input { width: auto; display: inline-block; height: auto; font-size: var(--t-mic); }
+.semn-schimbat { font-size: var(--t-meta); font-weight: 600; color: var(--atentie); white-space: nowrap; }
+.de-ce, .alegeri-cand { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; margin-top: var(--s-2); }
+.de-ce input { flex: 1 1 14rem; }
+.banner-cand { margin-top: var(--s-3); padding: var(--s-3) var(--s-4); border: 1px solid var(--atentie-linie); background: var(--atentie-fond); border-radius: var(--r); }
+.banner-cand b { display: block; }
+/* rândul unui task propus: titlul și ziua pe loc, gesturile alături; panourile (bagheta, „de ce”), dedesubt */
+.propus.cu-gesturi { display: block; }
+.propus .cap-propus { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
+.propus .cap-propus > .corp { flex: 1 1 15rem; min-width: 0; }
+.propus .cap-propus > .gesturi, .propus .cap-propus > .alegeri-ales { flex: none; }
+.propus.cu-gesturi .c { display: block; margin-top: calc(.125rem * var(--k-rand)); }
+.propus .t.stins { color: var(--sters); font-weight: 500; }
+.propus .ales.amanat { color: var(--atentie); }
+.tine-minte .jurnal-ales { list-style: none; margin: 0; padding: 0; }
+.tine-minte .jurnal-ales li { padding: calc(.375rem * var(--k-rand)) 0; border-top: 1px solid var(--linie); }
+.tine-minte .jurnal-ales li:first-child { border-top: 0; }
+.tine-minte .cand-ales { color: var(--sters); font-variant-numeric: tabular-nums; margin-right: var(--s-2); }
+.nota-pe-loc { font-size: var(--t-mic); color: var(--sters); margin: var(--s-2) 0 0; }
 .ora { font-variant-numeric: tabular-nums; font-weight: 650; min-width: 6.125rem; color: var(--text); font-size: var(--t-sub); padding-top: calc(.0625rem * var(--k-rand)); }
 .org-rand { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-4); }
 .org-rand > div { flex: 1 1 15rem; min-width: 0; }
@@ -314,6 +391,10 @@ details.propuneri-schimbare > .mai-mult > .propus:first-child { border-top: 0; }
 :where(:root[data-ingust~="640"]) .sch-vorbeste { padding: var(--s-4); }
 :where(:root[data-ingust~="640"]) .sch-vorbeste .scrie { flex-direction: column; align-items: stretch; }
 :where(:root[data-ingust~="640"]) .sch-banner { padding: var(--s-3); }
+/* sub 480 px: rândul mare al gesturilor se strânge, ca să încapă pe o linie */
+:where(:root[data-ingust~="480"]) .gesturi.mare { gap: var(--s-1); }
+:where(:root[data-ingust~="480"]) .gesturi.mare .buton { padding-inline: var(--s-2); font-size: var(--t-mic); }
+:where(:root[data-ingust~="480"]) .gesturi.mare .buton:first-child { padding-inline: var(--s-3); }
 
 /* ---------- ecranul scund (sub 860 px în înălțime la litera normală: data-scund, pus de server; contractul 1.10;
    raportul 53a): plăcile stau pe un rând și sunt joase (numărul și numele pe aceeași linie; iconița și rândul de sub

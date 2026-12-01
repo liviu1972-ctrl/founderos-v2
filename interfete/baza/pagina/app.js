@@ -31,7 +31,8 @@
   const tipText = (tip) => L.felulAfisat(tip, felLoc());
   const incarcaScript = (src) => new Promise((gata) => { const s = document.createElement('script'); s.src = src; s.onload = gata; s.onerror = gata; document.head.appendChild(s); });
   const incarcaStil = (href) => new Promise((gata) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; l.onload = gata; l.onerror = gata; document.head.appendChild(l); });
-  const pieseleAplicatiei = () => Promise.all([incarcaScript('la-cerere.js'), incarcaScript('panou.js'), incarcaScript('memoria-logica.js'), incarcaScript('memoria-org-logica.js'), incarcaStil('despre-tine.css'), incarcaStil('memoria.css')])
+  // 2.19.0: gesturile pe lucrul pregătit (`gesturi.js`, raportul 105), tot doar ale aplicației, încărcate la fel.
+  const pieseleAplicatiei = () => Promise.all([incarcaScript('la-cerere.js'), incarcaScript('gesturi.js'), incarcaScript('panou.js'), incarcaScript('memoria-logica.js'), incarcaScript('memoria-org-logica.js'), incarcaStil('despre-tine.css'), incarcaStil('memoria.css')])
     .then(() => Promise.all([incarcaScript('despre-tine.js'), incarcaScript('memoria.js'), incarcaScript('memoria-org.js')])).then(() => incarcaScript('omul.js'))
     .then(() => {
       if (window.PanouDespreTine && window.LogicaPanou) PT = window.PanouDespreTine(P, { randeaza: () => randeaza(), omul: () => PO });

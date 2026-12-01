@@ -1,8 +1,8 @@
 'use strict';
 // Lista lucrului pregătit (`nucleu/pregatite.js`, raportul 105, §2): fiecare gest al fiecărui fel are o operație a
 // contractului sau o cale tratată de server; funcțiile comune care transformă date (alegerile, diferențele, verificarea
-// refacerii, tabelul) au testul lor. Partea de pagină (`pagina/gesturi.js`: ETICHETE și ACTIUNI pe fiecare gest) și
-// tabelul din specificație (§13) se adaugă aici odată cu ele (pasul 6 și 7 din §9).
+// refacerii, tabelul) au testul lor. Pagina (`pagina/gesturi.js`) are un control pentru fiecare gest din listă (ETICHETE
+// și ACTIUNI) și cheamă operațiile din listă; tabelul din specificație (§13) e întocmai cel al listei.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -121,4 +121,154 @@ test('bagheta: verificarea răspunsului (chei străine, altă parte, date, plafo
   assert.deepStrictEqual(P.diferente(pv, pn), [{ parte: 'livrabil:b', fel: 'scos' }, { parte: null, fel: 'nou' }]);
   assert.deepStrictEqual(P.schimbariDin(P.diferente(pv, pn)), [{ scoate: 'livrabil:b' }]);
   assert.throws(() => P.schemaRefacerii('proiect-pregatit', {}), (e) => e.cod === 'validare');
+});
+
+// ---------- pagina (pasul 6 din §9) ----------
+
+const PAGINA = path.join(__dirname, '..', 'interfete', 'baza', 'pagina');
+const Gesturi = require(path.join(PAGINA, 'gesturi.js'));
+
+test('pagina: fiecare gest al fiecărui fel are control în pagină (ETICHETE, ACTIUNI); meniul „Altceva” e din listă; app.js încarcă piesa înaintea Paginii omului', () => {
+  for (const [fel, f] of Object.entries(P.publica())) {
+    for (const gest of Object.keys(f.gesturi)) {
+      assert.ok(Gesturi.ETICHETE[gest], `${fel}/${gest}: are etichetă`);
+      assert.strictEqual(typeof Gesturi.ACTIUNI[gest], 'function', `${fel}/${gest}: are acțiune`);
+    }
+    assert.ok(Gesturi.ETICHETE.pastreaza.text[fel], `${fel}: „Păstrează” are textul felului`);
+    for (const x of f.gesturi.bagheta ? f.gesturi.bagheta.exemple : []) assert.strictEqual(typeof Gesturi.EXEMPLE[x], 'function', `${fel}: exemplul „${x}” are text`);
+    for (const x of f.gesturi['nu-acum'] ? f.gesturi['nu-acum'].pana : []) assert.ok(Gesturi.CAND[x], `${fel}: „Nu acum” până „${x}”`);
+  }
+  for (const g of P.GESTURI) assert.ok(Gesturi.ETICHETE[g] && Gesturi.ACTIUNI[g], `${g}: control în pagină, pentru orice fel`);
+  assert.ok(Gesturi.MENIU.every((x) => P.GESTURI.includes(x)));
+  // `index.html` rămâne cel comun cu Zona de lucru: piesa o încarcă app.js, înainte de omul.js
+  const app = fs.readFileSync(path.join(PAGINA, 'app.js'), 'utf8');
+  const piese = /const pieseleAplicatiei = [^\n]+\n[^\n]+/.exec(app)[0];
+  assert.ok(piese.includes("incarcaScript('gesturi.js')") && piese.indexOf('gesturi.js') < piese.indexOf('omul.js'), piese);
+  assert.ok(!fs.readFileSync(path.join(PAGINA, 'index.html'), 'utf8').includes('gesturi.js'));
+  // în pagină nu e scrisă nicio operație a lucrului pregătit: vin din listă
+  assert.ok(!/propus\.(pastreaza|schimba|lasa|razgandeste)/.test(fs.readFileSync(path.join(PAGINA, 'gesturi.js'), 'utf8').replace(/^\s*\/\/.*$/gm, '')));
+  assert.ok(!/propus\.(pastreaza|lasa|razgandeste)|'task\.creeaza', Object\.assign\(\{ titlu: x\.titlu/.test(fs.readFileSync(path.join(PAGINA, 'omul.js'), 'utf8').replace(/^\s*\/\/.*$/gm, '')), 'omul.js nu mai scrie direct propunerile');
+});
+
+// O pagină de probă pentru componentă: elemente simple, cu ascultătorii lor; serverul și scrierile, înlocuite.
+function paginaDeProba({ bagheta } = {}) {
+  const h = (tag, atr, ...copii) => {
+    const e = { tag, atr: {}, la: {}, copii: [], value: '', addEventListener(t, f) { this.la[t] = f; }, focus() {}, setSelectionRange() {} };
+    for (const [k, v] of Object.entries(atr || {})) {
+      if (v === null || v === undefined || v === false) continue;
+      if (k.startsWith('la')) e.la[k.slice(2)] = v; else e.atr[k] = v;
+      if (k === 'value') e.value = v;
+    }
+    const pune = (c) => { if (c == null || c === false) return; if (Array.isArray(c)) c.forEach(pune); else e.copii.push(c); };
+    copii.forEach(pune);
+    return e;
+  };
+  const scrieri = [];
+  const cereri = [];
+  const pagina = {
+    h, ic: () => null, spune: () => {}, anunta: (m) => { throw new Error(`anunț: ${m}`); }, L: { ziRelativa: () => 'azi' },
+    scrie: (nume, intrare, o) => { scrieri.push([nume, intrare]); if (o && o.dupa) o.dupa({}); return Promise.resolve({}); },
+    cere: (metoda, cale, corp) => {
+      cereri.push([metoda, cale, corp]);
+      if (cale === '/contract/gesturi') return Promise.resolve({ json: { contract: '1.16', feluri: P.publica() } });
+      if (cale === '/server/subiect' && metoda === 'GET') return Promise.resolve({ json: { subiect: null } });
+      if (cale === '/server/subiect') return Promise.resolve({ json: { subiect: { ...corp, titlu: 'x', la: '2026-12-01T07:00:00Z', expira: '2026-12-01T09:00:00Z' } } });
+      if (cale === '/server/subiect/scoate') return Promise.resolve({ json: { subiect: null } });
+      if (cale === '/server/bagheta') return Promise.resolve({ json: bagheta });
+      return Promise.resolve({ json: {} });
+    },
+  };
+  return { pagina, scrieri, cereri };
+}
+const toate = (e, f) => (!e || typeof e !== 'object' ? [] : [...(f(e) ? [e] : []), ...(e.copii || []).flatMap((c) => toate(c, f))]);
+const text = (e) => (typeof e === 'string' ? e : !e || typeof e !== 'object' ? '' : (e.atr.text || '') + e.copii.map(text).join(''));
+const buton = (e, t) => toate(e, (x) => x.tag === 'button' && text(x) === t)[0];
+const apasa = (b) => b.la.click({ currentTarget: b, stopPropagation() {} });
+const pas = () => new Promise((r) => setImmediate(r));
+
+test('pagina: gesturile cheamă operațiile din listă; „Discut în chat” trimite doar felul și cheia; bagheta (apelul înlocuit) nu scrie până la „Păstrează schimbarea”', async () => {
+  const fals = { contains: () => false, getElementById: () => null, addEventListener: () => {}, body: { appendChild: () => {} }, querySelectorAll: () => [] };
+  const inainte = global.document;
+  global.document = fals;
+  try {
+    const cheie = 'propus:t-20261201-abcd2345/2';
+    const schimbari = [{ parte: 'propunere', campuri: { ziLucru: '2026-12-04' } }];
+    const { pagina, scrieri, cereri } = paginaDeProba({ bagheta: { cerere: 'refa', fel: 'task-propus', cheie, propunere: {}, diferente: [{ parte: 'propunere', camp: 'ziLucru', vechi: '2026-12-03', nou: '2026-12-04' }], schimbari, rezumat: 'ziua: joi → vineri', cost: null, model: 'x' } });
+    const G = Gesturi.creeaza(pagina, { randeaza: () => {} });
+    const o = { fel: 'task-propus', cheie, titlu: 'Plătește factura de făină', personaj: 'Ada', cui: 'Adei', parte: 'propunere' };
+    assert.strictEqual(G.rand(o), null, 'fără lista din program, niciun gest');
+    await pas();
+    const r = G.rand(o);
+    assert.deepStrictEqual(toate(r, (x) => x.atr.role === 'menuitem').map((x) => x.atr['data-gest']), ['nu-acum', 'facut', 'bagheta', 'in-chat'], 'meniul, din listă, în ordinea machetei');
+    assert.deepStrictEqual(toate(r, (x) => x.tag === 'button' && !x.atr.role).map(text), ['Păstrează', 'Altceva', 'Nu e cazul']);
+    const din = (g) => toate(r, (x) => x.atr['data-gest'] === g)[0];
+    const zi = (n) => { const d = new Date(); const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+
+    apasa(buton(r, 'Păstrează'));
+    apasa(din('nu-acum'));
+    apasa(din('facut'));
+    apasa(buton(r, 'Nu e cazul'));
+    await pas();
+    assert.deepStrictEqual(scrieri.splice(0), [
+      ['propus.pastreaza', { cheie }],
+      ['propus.lasa', { cheie, alegere: 'nu-acum', pana: zi(1) }],
+      ['propus.lasa', { cheie, alegere: 'facut' }],
+      ['propus.lasa', { cheie, alegere: 'nu-e-cazul' }],
+    ]);
+    assert.ok(G.alesAcum(cheie), 'rândul ales rămâne pe loc cât e deschisă pagina');
+    // „de ce”, după „Nu e cazul”: aceeași alegere, cu motivul
+    const dc = G.deCe(o);
+    toate(dc, (x) => x.tag === 'input')[0].value = '  am plătit-o ieri  ';
+    apasa(buton(dc, 'Gata'));
+    assert.deepStrictEqual(scrieri.splice(0), [['propus.lasa', { cheie, alegere: 'nu-e-cazul', motiv: 'am plătit-o ieri' }]]);
+    assert.strictEqual(G.deCe(o), null);
+    apasa(buton(G.dupaAlegere(o), 'Mă răzgândesc'));
+    assert.deepStrictEqual(scrieri.splice(0), [['propus.razgandeste', { cheie }]]);
+
+    // corectarea pe loc: un clic face câmpul; Enter scrie doar ce s-a schimbat
+    apasa(G.peLoc({ ...o, camp: 'titlu', valoare: o.titlu, text: o.titlu, eticheta: 'Titlul' }));
+    const camp = G.peLoc({ ...o, camp: 'titlu', valoare: o.titlu, text: o.titlu, eticheta: 'Titlul' });
+    assert.strictEqual(camp.tag, 'input');
+    camp.value = 'Plătește factura morii';
+    camp.la.keydown({ key: 'Enter', preventDefault() {} });
+    assert.deepStrictEqual(scrieri.splice(0), [['propus.schimba', { cheie, schimbari: [{ parte: 'propunere', campuri: { titlu: 'Plătește factura morii' } }] }]]);
+
+    // „Discut în chat”: doar felul și cheia; semnul apare; o alegere pe el îl scoate
+    apasa(din('in-chat'));
+    await pas();
+    assert.deepStrictEqual(cereri.filter((c) => c[1] === '/server/subiect' && c[0] === 'POST').map((c) => c[2]), [{ fel: 'task-propus', cheie }]);
+    assert.ok(text(G.rand(o)).includes('În chat'));
+    apasa(buton(G.rand(o), 'Păstrează'));
+    await pas();
+    assert.ok(cereri.some((c) => c[1] === '/server/subiect/scoate'));
+    assert.ok(!text(G.rand(o)).includes('În chat'));
+    scrieri.splice(0);
+
+    // bagheta: rândul pleacă la server; nimic scris până la „Păstrează schimbarea”
+    apasa(din('bagheta'));
+    const pb = G.panouBagheta(o);
+    assert.deepStrictEqual(toate(pb, (x) => x.tag === 'button' && x.atr.type === 'button' && !['Refă', 'Lasă'].includes(text(x))).map(text), ['mută-l pe vineri', 'fă-l de 10 minute', 'spune mai precis ce am de făcut'], 'exemplele, puse în câmp');
+    toate(pb, (x) => x.tag === 'input')[0].value = 'mută-l pe vineri';
+    apasa(buton(pb, 'Refă'));
+    await pas();
+    assert.deepStrictEqual(cereri.filter((c) => c[1] === '/server/bagheta').map((c) => c[2]), [{ cerere: 'refa', fel: 'task-propus', cheie, rand: 'mută-l pe vineri' }]);
+    assert.deepStrictEqual(scrieri, [], 'bagheta nu scrie nimic');
+    const arata = G.panouBagheta({ ...o, arata: (c, v) => (c === 'ziLucru' ? { '2026-12-03': 'joi', '2026-12-04': 'vineri' }[v] : v) });
+    assert.match(text(arata), /Ada a refăcut propunerea.*Ai cerut: „mută-l pe vineri”\..*Ziua.*joi.*vineri/);
+    apasa(buton(arata, 'Păstrează schimbarea'));
+    assert.deepStrictEqual(scrieri.splice(0), [['propus.schimba', { cheie, schimbari, prin: 'bagheta', rand: 'mută-l pe vineri' }]]);
+    assert.strictEqual(G.panouBagheta(o), null);
+    await new Promise((r) => setTimeout(r, 5)); // focusul pus după desen, cu pagina de probă încă pe loc
+  } finally {
+    global.document = inainte;
+  }
+});
+
+test('specificația, §13: tabelul gesturilor e întocmai cel al listei (node contract.js gesturi --tabel)', () => {
+  const spec = fs.readFileSync(path.join(__dirname, '..', 'docs', 'specificatie.md'), 'utf8');
+  const m = /<!-- tabelul gesturilor \(node contract\.js gesturi --tabel\) -->\n([\s\S]*?)\n<!-- sfârșitul tabelului -->/.exec(spec);
+  assert.ok(m, 'marcajele tabelului sunt în specificație');
+  assert.strictEqual(m[1], P.tabel());
+  const s13 = spec.indexOf('\n## 13.');
+  assert.ok(s13 > 0 && m.index > s13 && m.index < spec.indexOf('\n## 14.'), 'tabelul stă în §13');
 });

@@ -467,7 +467,7 @@ function aplicatiaPersonala(loc) {
   };
   const ctx = vm.createContext({ setInterval: () => 0, setTimeout: () => 0, clearTimeout: nimic, addEventListener: nimic, fetch, location: adresa, LaCerere: () => ({ rand: () => null, randuri: () => null }), window: { addEventListener: nimic, scrollY: 0, scrollTo: nimic },
     document: { body: new ElementFals('body'), querySelector: () => null, getElementById: (id) => (id === 'meniu' ? meniu : null), addEventListener: nimic, createElement: (t) => new ElementFals(t), createTextNode: (s) => ({ nodeType: 3, textContent: String(s) }) } });
-  for (const f of ['logica.js', 'comun.js', 'omul.js']) vm.runInContext(fs.readFileSync(path.join(PROGRAM, 'interfete', 'baza', 'pagina', f), 'utf8'), ctx);
+  for (const f of ['logica.js', 'comun.js', 'gesturi.js', 'omul.js']) vm.runInContext(fs.readFileSync(path.join(PROGRAM, 'interfete', 'baza', 'pagina', f), 'utf8'), ctx);
   const P = ctx.Pagina({ deseneaza: nimic });
   const O = ctx.PaginaOmului(P, { randeaza: nimic });
   const incarca = () => { P.stare.inst = JSON.parse(JSON.stringify(C.instantaneu(loc, { om: 'ilinca' }))); P.stare.idx = ctx.Logica.indexeaza(P.stare.inst); };
