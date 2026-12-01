@@ -1,5 +1,9 @@
 # Istoricul Zonei de lucru
 
+## 1.12.0, 1 dec. 2026
+
+Piesele comune aduse din aplicația founderOS 2.23.0 (`node interfata.js comune`; raportul 120): agentul sistemului organizațional se arată „agentul Yobi”, niciodată „Yobi” singur, dintr-un singur loc (indexul instantaneului, după id-ul rolului; `logica.js`), cu inițialele „Y” și fără „agentul agentul” în „cine face”; jos în meniu, lângă „agentul tău personal”, fața lui mică (`agentPersonal.imagine`, contractul 1.21; fără ea, inițialele); funcțiile noi din `logica.js` (grupele Sistemului de Creștere, rolurile pe oameni, omul în organizație) sunt doar ale aplicației founderOS. Cere tot contractul 1.18.
+
 ## 1.11.0, 1 dec. 2026
 
 Piesele comune aduse din aplicația founderOS 2.22.0 (`node interfata.js comune`; raportul 118): pe diagrama procesului și pe drumul cazului, obiectul predat de fiecare activitate (cilindrul, cu numele și starea alături) și, unde rezultatul trece la alt rol, „✓ predare” sau „? predare fără criteriu” pe hotarul benzilor; un clic pe ele deschide sertarul lor (cine predă, cine preia, criteriul). În Zonă nu au buton de schimbare și nici legătura spre pagina obiectului (care e în founderOS). Iconița nouă `database`; în `comun.css`, legenda și criteriul din sertar. Citește câmpurile contractului 1.19 (`rezultate`, `criteriuPredare`), care la un program mai vechi lipsesc fără să strice nimic. Cere tot contractul 1.18.

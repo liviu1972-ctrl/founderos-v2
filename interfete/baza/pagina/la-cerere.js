@@ -31,6 +31,9 @@
     // Mai multe rânduri, pe o foaie; cele goale (null) nu se arată.
     const randuri = (lista, clasa) => h('div', { clasa: `desfaceri${clasa ? ` ${clasa}` : ''}` }, (lista || []).filter(Boolean));
     const deschis = (k) => deschise.has(cheia(k));
-    return { rand, randuri, deschis };
+    // 2.23.0: un rând deschis de la început, când adresa o cere (din altă aplicație: „În <organizație>” pe pagina
+    // asistentului); după aceea, omul îl închide ca pe oricare
+    const deschide = (k) => { deschise.add(cheia(k)); };
+    return { rand, randuri, deschis, deschide };
   };
 }(typeof self !== 'undefined' ? self : this));

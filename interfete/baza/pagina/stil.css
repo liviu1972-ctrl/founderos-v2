@@ -633,3 +633,92 @@ ul.perechi .sub { font-size: var(--t-mic); }
 .propus-r > span:not(.stare) { flex: 1 1 14rem; }
 .propus-r .fel-element { display: block; margin: 0; }
 .propus-r a { color: inherit; }
+
+/* ---------- 2.23.0: restul nivelului 2 (raportul 120; macheta h, 19 nov.) ---------- */
+/* Sistemul de Creștere: strategia cu obiectivul și drumul spre pagina ei; „De lămurit”; „Fără strategie”, „Fără proiect” */
+.strategie-cap .strategie-t { display: flex; flex-direction: column; gap: calc(.125rem * var(--k-rand)); flex: 1 1 14rem; min-width: 0; }
+.strategie-cap .strategie-t a.titlu { color: var(--text); text-decoration: none; }
+.strategie-cap .strategie-t a.titlu:hover b { color: var(--accent); }
+.strategie-cap .strategie-t .sub { margin: 0; }
+.strategie-cap .tinta.stinsa { background: var(--zona); color: var(--sters); }
+.de-lamurit-cr { margin-top: var(--s-6); padding: var(--s-4) var(--s-5); border: 1px solid var(--atentie-linie); background: var(--atentie-fond); border-radius: var(--r-mare); }
+.de-lamurit-cr > h2 { display: flex; align-items: center; gap: var(--s-2); margin: 0 0 var(--s-2); font-size: var(--t-mare); }
+.de-lamurit-cr > h2 .iconita { width: 1.125rem; height: 1.125rem; color: var(--atentie); }
+.de-lamurit-cr .randuri { margin: 0; }
+.de-lamurit-cr .randuri .tip-element { background: var(--foaie); }
+details.fara-proiect { margin-top: var(--s-7); }
+dl.strategie-el dd { white-space: pre-line; }
+dl.strategie-el dd.nescris { color: var(--sters); font-style: italic; }
+.campuri-rand { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 var(--s-3); }
+.campuri-rand:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+fieldset.strategia-proiectului { margin: var(--s-3) 0 var(--s-2); }
+fieldset.strategia-proiectului > .camp, fieldset.strategia-proiectului > p { grid-column: 1 / -1; margin: 0; }
+fieldset.strategia-proiectului > p .iconita { width: 1rem; height: 1rem; vertical-align: -.1875rem; }
+.de-lamurit-proiect { margin: var(--s-5) 0; padding: var(--s-4) var(--s-5); border: 1px solid var(--atentie-linie); border-radius: var(--r-mare); background: var(--foaie); }
+.de-lamurit-proiect > .de-la { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
+.de-lamurit-proiect fieldset.iesiri { margin-top: var(--s-3); }
+.de-lamurit-proiect fieldset.iesiri > legend { position: absolute; width: .0625rem; height: .0625rem; overflow: hidden; clip: rect(0 0 0 0); }
+/* Rolurile: „Pe roluri” (trei coloane fixe) și „Pe oameni”; omul, poză rotundă; agentul, pătrată, cu „agent” */
+.vederi { display: inline-flex; flex-wrap: wrap; gap: .125rem; padding: .1875rem; margin: 0 0 var(--s-5); background: var(--zona-tare); border-radius: .75rem; }
+.vederi a { display: inline-flex; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-4); border-radius: .5625rem; color: var(--text2); font-weight: 600; font-size: var(--t-sub); text-decoration: none; }
+.vederi a .iconita { width: 1.0625rem; height: 1.0625rem; }
+.vederi a[aria-current="page"] { background: var(--foaie); color: var(--text); box-shadow: var(--umbra); }
+.tabel-roluri > li { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-3) var(--s-5); align-items: start; }
+.tabel-roluri > li.cap-tabel { padding-top: calc(.625rem * var(--k-rand)); padding-bottom: calc(.625rem * var(--k-rand)); background: var(--zona); font-size: var(--t-meta); font-weight: 650; color: var(--sters); }
+.tabel-roluri .et { display: none; }
+.col-rol { min-width: 0; }
+.col-rol a.titlu { font-size: var(--t-mare); font-weight: 650; }
+.col-rol .semn { margin-left: var(--s-1); }
+.col-rol .sub { display: block; }
+.cine-lista { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-2); min-width: 0; }
+a.cine { display: inline-flex; align-items: center; gap: calc(.625rem * var(--k-rand)); max-width: 100%; color: var(--text); text-decoration: none; font-weight: 550; font-size: var(--t-sub); }
+a.cine:hover { color: var(--accent); }
+a.cine .avatar { width: 1.875rem; height: 1.875rem; font-size: .71875rem; cursor: inherit; }
+a.cine .avatar.agent { border-radius: .5625rem; }
+p.fara-agent { margin: 0; padding-top: var(--s-1); color: var(--sters); font-size: var(--t-sub); }
+.cine-lista .stare, .om-placa .stare { white-space: normal; height: auto; min-height: 1.5rem; line-height: 1.3; max-width: 100%; }
+.etichete-rol { display: flex; flex-wrap: wrap; align-items: center; gap: calc(.375rem * var(--k-rand)); margin-top: var(--s-2); }
+a.eticheta-rol { display: inline-flex; align-items: center; min-height: 2rem; padding: 0 var(--s-3); border-radius: 62rem; background: var(--accent-fond); color: var(--accent); font-weight: 600; font-size: var(--t-sub); text-decoration: none; }
+a.eticheta-rol:hover { box-shadow: inset 0 0 0 1px var(--accent-linie); }
+.placi-rol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); margin: var(--s-5) 0; }
+.placa-rol { display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; padding: var(--s-4) var(--s-5); background: var(--foaie); border: 1px solid var(--linie); border-radius: var(--r-mare); box-shadow: var(--umbra); color: var(--text); text-decoration: none; }
+a.placa-rol:hover { color: var(--text); border-color: var(--linie-tare); box-shadow: var(--umbra-sus); }
+.placa-rol > .et { font-size: var(--t-mic); font-weight: 650; color: var(--sters); margin-bottom: .125rem; }
+.om-placa { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2); margin: 0 calc(-1 * var(--s-2)); border-radius: var(--r); color: var(--text); text-decoration: none; }
+a.om-placa:hover { background: var(--zona); color: var(--text); }
+.om-placa .avatar { cursor: inherit; }
+.om-placa > span:not(.avatar) { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: .125rem; line-height: 1.3; }
+.om-placa b { font-weight: 650; font-size: var(--t-baza); }
+.om-placa b .eticheta-agent { margin-left: var(--s-1); vertical-align: .0625rem; }
+.om-placa small { color: var(--sters); font-size: var(--t-mic); }
+.om-placa > .iconita:last-child { color: var(--sters); width: 1.125rem; height: 1.125rem; flex: none; }
+.cap-cu-avatar .sub { display: block; margin: 0; }
+/* „<Personaj> e cu tine și aici”, în „Activitatea mea” a organizației (§19, 63) */
+.ap-aici { display: flex; align-items: center; gap: var(--s-3); margin: var(--s-3) 0 var(--s-4); padding: calc(.625rem * var(--k-rand)) var(--s-4); background: var(--agent-fond); border-radius: var(--r); color: var(--text); text-decoration: none; }
+a.ap-aici:hover { color: var(--text); box-shadow: inset 0 0 0 1px var(--agent); }
+details.ap-aici { display: block; }
+details.ap-aici > summary { display: flex; align-items: center; gap: var(--s-3); list-style: none; cursor: pointer; }
+details.ap-aici > summary::-webkit-details-marker { display: none; }
+details.ap-aici[open] > summary > .sageata { transform: rotate(90deg); }
+.ap-aici .avatar { cursor: inherit; background: var(--foaie); }
+.ap-aici > span:not(.avatar), .ap-aici > summary > span:not(.avatar) { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s-1); line-height: 1.3; }
+.ap-aici b { font-size: var(--t-sub); font-weight: 650; }
+.ap-aici small { flex-basis: 100%; color: var(--text2); font-size: var(--t-mic); }
+.ap-aici small q { quotes: "„" "”"; }
+.ap-aici .iconita:last-child, .ap-aici .sageata { color: var(--agent); width: 1.125rem; height: 1.125rem; flex: none; }
+/* sesiunea de Jurnal, pentru cine n-o ține: o vede și pune observații de discutat */
+.linie-linistita.doar-vede { margin-top: var(--s-4); }
+.pune-de-discutat { margin-top: var(--s-6); padding: var(--s-4) var(--s-5); border: 1px solid var(--linie); border-radius: var(--r-mare); }
+.pune-de-discutat > h2 { display: flex; align-items: center; gap: var(--s-2); margin: 0 0 var(--s-2); font-size: var(--t-mare); }
+.pune-de-discutat > h2 .iconita { width: 1.125rem; height: 1.125rem; color: var(--sters); }
+.pune-de-discutat .camp { display: flex; flex-direction: column; gap: var(--s-1); margin-top: var(--s-2); }
+.pune-de-discutat textarea, .pune-de-discutat input { width: 100%; box-sizing: border-box; }
+p.actiuni-mici { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+:where(:root[data-ingust~="640"]) .tabel-roluri > li { grid-template-columns: minmax(0, 1fr); gap: calc(.625rem * var(--k-rand)); }
+:where(:root[data-ingust~="640"]) .tabel-roluri > li.cap-tabel { display: none; }
+:where(:root[data-ingust~="640"]) .tabel-roluri .col { display: grid; grid-template-columns: 4.625rem minmax(0, 1fr); gap: var(--s-2); align-items: start; }
+:where(:root[data-ingust~="640"]) .tabel-roluri .et { display: block; font-size: var(--t-meta); font-weight: 650; color: var(--sters); padding-top: calc(.375rem * var(--k-rand)); }
+:where(:root[data-ingust~="640"]) .placi-rol { grid-template-columns: minmax(0, 1fr); gap: var(--s-3); }
+:where(:root[data-ingust~="640"]) .placa-rol { padding: var(--s-3) var(--s-4); }
+:where(:root[data-ingust~="640"]) .campuri-rand { grid-template-columns: minmax(0, 1fr); }
+:where(:root[data-ingust~="640"]) .de-lamurit-cr, :where(:root[data-ingust~="640"]) .de-lamurit-proiect, :where(:root[data-ingust~="640"]) .pune-de-discutat { padding: var(--s-3) var(--s-4); }

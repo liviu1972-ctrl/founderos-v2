@@ -45,7 +45,8 @@
       ? { asistent: 'asistenta ta', singur: 'singură', ea: 'ea', ei: 'ei', pagina: 'Pagina ei' }
       : { asistent: 'asistentul tău', singur: 'singur', ea: 'el', ei: 'lui', pagina: 'Pagina lui' });
     // „Adei”, „lui Tudor”: dativul și genitivul personajului, ca să nu iasă „lui Ada”.
-    const alCui = (nume) => (feminin(nume) && /a$/i.test(String(nume)) ? `${String(nume).slice(0, -1)}ei` : `lui ${nume}`);
+    // „Adei”, „lui Tudor”; „agentului Yobi” (numele de afișat al agentului sistemului organizațional, logica.js)
+    const alCui = (nume) => (/^agentul\s/i.test(String(nume)) ? String(nume).replace(/^agentul/i, 'agentului') : feminin(nume) && /a$/i.test(String(nume)) ? `${String(nume).slice(0, -1)}ei` : `lui ${nume}`);
     // fața asistentului: poza de lângă fișa lui (`campuri.imagine`, 22 nov.), altfel litera
     const avatarAgent = (nume, mare) => P.cuPoza(h('span', { clasa: `avatar agent${mare ? ' mare' : ''}`, 'aria-hidden': 'true', text: L.initiale(nume) }), dinFisa(nume, 'imagine'));
     const eticheta = () => h('span', { clasa: 'eticheta-agent', text: 'agent' });
@@ -843,6 +844,8 @@
       const nume = r.campuri.personaj || r.titlu;
       // 2.11.0: pagina memoriei agentului, cu drum înapoi la pagina lui
       if (sub === 'memorie' && PM()) return PM().pagina(r, { inapoi: { href: `#/agent/${rolId}`, text: nume } });
+      // 2.23.0 (§19, 63): din „<Personaj> e cu tine și aici” al unei organizații: rândul „În <organizație>” deschis
+      if (sub && /^in-/.test(sub) && pg.deschisIn !== location.hash) { pg.deschisIn = location.hash; LC.deschide(sub); }
       const v = vorbe(nume);
       const orgs = organizatii();
       // la asistent, fraza machetei (fișa lui vorbește despre om la persoana a treia); la un rol, din fișă
@@ -850,7 +853,8 @@
       const despre = personal ? `Merge cu tine oriunde lucrezi${orgs.length ? `, și în ${orgs.map((x) => x.nume).join(', ')}` : ''}; ce învață despre tine rămâne al tău.`
         : `Orice membru îi poate vorbi. E același pentru ${L.titulariRolului(r).length > 1 ? 'toți titularii rolului' : 'titularul rolului'} și rămâne când pleacă un om.`;
       return [
-        inapoi(personal ? '#/placa/asistent' : '#/roluri', personal ? 'Pagina ta' : 'Rolurile'),
+        // 2.23.0: agentul unui rol al organizației se întoarce la pagina rolului lui
+        inapoi(personal ? '#/placa/asistent' : `#/rol/${r.id}`, personal ? 'Pagina ta' : L.numeRol(r)),
         felul(personal ? 'agent personal · al tău' : `agent · al rolului ${r.campuri.functie || r.titlu}`, true),
         h('div', { clasa: 'cap-cu-avatar' }, avatarAgent(nume, true), h('h1', { text: nume }), eticheta(), PM() ? PM().semnTreapta(r) : null),
         h('p', { clasa: 'fraza', text: fraza }),

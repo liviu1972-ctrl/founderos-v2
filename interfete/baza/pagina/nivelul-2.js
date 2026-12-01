@@ -317,12 +317,12 @@
       const cuPregatire = deDiscutat().filter((o) => o.campuri.pregatire).length;
       return h('div', { clasa: 'spre-sesiune' }, h('div', {}, h('b', { text: deschisa ? 'Sesiunea de Jurnal e deschisă' : 'Sesiunea de Jurnal' }),
         h('span', { clasa: 'sub', text: [n ? `${cate(n, 'o observație', 'observații')} de discutat, din toată organizația` : 'toate hotărâte; rămâne s-o încheiați', cuPregatire ? `${cuPregatire === n ? 'toate pregătite' : `${cuPregatire} pregătite`} de agentul Yobi` : null].filter(Boolean).join(' · ') })),
-      h('a', { clasa: 'buton', href: '#/sesiune-jurnal' }, ic('notebook-pen'), h('span', { text: deschisa ? 'Continuă sesiunea de Jurnal' : 'Ține sesiunea de Jurnal' })));
+      h('a', { clasa: 'buton', href: '#/sesiune-jurnal' }, ic('notebook-pen'), h('span', { text: !tine(d) ? 'Vezi sesiunea de Jurnal' : deschisa ? 'Continuă sesiunea de Jurnal' : 'Ține sesiunea de Jurnal' })));
     }
     const G = () => (A.gesturi ? A.gesturi() : null);
     // Lucrul pregătit al unei observații, pentru componenta gesturilor (contractul 1.20, `iesire-propusa`).
     const lucrul = (o) => ({
-      fel: 'iesire-propusa', cheie: `iesire:${o.id}`, titlu: o.titlu, personaj: 'agentul Yobi',
+      fel: 'iesire-propusa', cheie: `iesire:${o.id}`, titlu: o.titlu, personaj: 'agentul Yobi', cui: 'agentului Yobi',
       mesaje: {
         pastreaza: (r) => { const ies = sj.alesAcum; return `Hotărât: ${numeIesire(ies)}.${r && r.creat ? ` Taskul „${r.creat.titlu}” e la ${numeOm(r.creat.responsabil)}.` : ''} ${o.campuri.de && /^om:/.test(o.campuri.de) && o.campuri.de !== eu() ? `${prenume(numeOm(o.campuri.de))} vede hotărârea la observația lui.` : ''}`.trim(); },
         'nu-acum': 'Rămâne de discutat, pentru sesiunea de Jurnal următoare.',
@@ -384,7 +384,36 @@
       const p = e.tip === 'activitate' ? stare.idx.element(`proces:${e.id.split('/')[0]}`) : null;
       return `${CU_ARTICOL[e.tip] || e.tip} „${e.tip === 'rol' ? L.numeRol(e) : e.titlu}”${p ? ` din procesul „${p.titlu}”` : ''}`;
     }
-    function corpObs(o, rand, deschisa, oameni) {
+    // 2.23.0 (hotărârea arhitectului, 1 dec.; metodologia 1.4, §9: „un responsabil, cu echipa lui, hotărăște”): sesiunea
+    // de Jurnal a organizației o ține responsabilul ei (`tin`, contractul 1.21). Doar el hotărăște, schimbă și încheie;
+    // ceilalți membri o văd, cu pregătirea agentului Yobi, și pun observații de discutat. Operația îi refuză oricum.
+    const tine = (d) => !d || !Array.isArray(d.tin) || !d.tin.length || d.tin.includes(eu());
+    const cineTine = (d) => (d && Array.isArray(d.tin) && d.tin.length ? d.tin.map((x) => prenume(numeOm(x))).join(', ') : 'cine răspunde de organizație');
+    function doarVede(d) {
+      return h('p', { clasa: 'linie-linistita doar-vede' }, ic('eye'), h('span', { text: `Hotărăște ${cineTine(d)}, care ține sesiunea de Jurnal: răspunde de organizație. Tu o vezi; dacă ai ceva de spus, pune o observație de discutat, mai jos.` }));
+    }
+    // Pentru cine nu ține sesiunea: o observație nouă, pusă direct de discutat (`observatie.adauga`, apoi `observatie.deDiscutat`).
+    function puneDeDiscutat() {
+      const camp = h('textarea', { rows: '3', maxlength: '2000', placeholder: 'de exemplu: clienții întreabă de două ori de termen; cred că e de la confirmare' });
+      const subiect = h('input', { type: 'text', maxlength: '80', placeholder: 'de exemplu: termenul spus de două ori' });
+      const trimite = () => {
+        const text = camp.value.trim();
+        if (!text) { anunta('Scrie ce vrei să discutați.'); return; }
+        P.operatie('observatie.adauga', Object.assign({ text }, subiect.value.trim() ? { subiect: subiect.value.trim() } : {})).then((r) => {
+          if (r.eroare) { anunta(r.eroare.mesaj); return null; }
+          return P.operatie('observatie.deDiscutat', { id: r.element.id }).then((r2) => {
+            if (r2.eroare) { anunta(`Observația e în Jurnal, dar n-a putut fi pusă de discutat: ${r2.eroare.mesaj}`); return null; }
+            camp.value = ''; subiect.value = '';
+            return P.incarca().then(() => { sesiunile(true); randeaza(); spune('Observația e de discutat: apare în sesiunea de Jurnal.'); });
+          });
+        });
+      };
+      return h('section', { clasa: 'pune-de-discutat' }, h('h2', {}, ic('lightbulb'), 'Ai ceva de discutat?'),
+        h('label', { clasa: 'camp' }, h('span', { text: 'Ce vrei să discutați' }), camp),
+        h('label', { clasa: 'camp' }, h('span', { text: 'Pe scurt, dacă vrei' }), subiect),
+        h('div', { clasa: 'actiuni' }, h('button', { clasa: 'buton', type: 'button', laclick: trimite }, ic('send'), h('span', { text: 'Pune-o de discutat' }))));
+    }
+    function corpObs(o, rand, deschisa, oameni, poate, d) {
       const c = o.campuri;
       const despre = c.despre ? stare.idx.element(c.despre) : null;
       return [
@@ -392,8 +421,8 @@
         h('blockquote', { clasa: 'vorba-obs', text: c.text }),
         rand ? h('p', { clasa: 'inchis-linie' }, ic('circle-check'), h('b', { text: rand.iesire ? `Hotărât: ${numeIesire(rand.iesire)}.` : 'Rămâne de discutat.' }), /^rămâne de discutat\.?$/i.test(rand.hotarare) ? null : h('span', { text: rand.hotarare }),
           rand.legatura && stare.idx.element(`task:${rand.legatura}`) ? h('a', { href: `#/task/${rand.legatura}`, text: 'taskul' }) : null,
-          deschisa && G() && G().areLista('iesire-propusa') ? h('button', { clasa: 'buton text mic', type: 'button', laclick: () => G().actiune('razgandire', lucrul(o)) }, ic('history'), h('span', { text: 'Schimbă' })) : null)
-          : [pregatirea(o), alegeri(o, oameni)],
+          poate && deschisa && G() && G().areLista('iesire-propusa') ? h('button', { clasa: 'buton text mic', type: 'button', laclick: () => G().actiune('razgandire', lucrul(o)) }, ic('history'), h('span', { text: 'Schimbă' })) : null)
+          : [pregatirea(o), poate ? alegeri(o, oameni) : doarVede(d)],
       ];
     }
     // „→ Un task: …”; la una rămasă fără alt cuvânt, doar „→ Rămâne de discutat”
@@ -420,6 +449,8 @@
       const cap0 = [inapoi('#/jurnal', 'Jurnalul Operațional'), susFel('sesiunea de Jurnal')];
       if (!d) return [...cap0, h('h1', { text: 'Sesiunea de Jurnal a organizației' }), h('p', { clasa: 'mic', text: sj.eroare || 'Citesc sesiunile de Jurnal…' })];
       const deschisa = d.deschisa;
+      const poate = tine(d);
+      const pentruCeilalti = poate ? null : puneDeDiscutat();
       const hotarate = deschisa ? deschisa.observatii : [];
       const ramase = deDiscutat().filter((o) => !hotarate.some((x) => x.id === o.id && x.iesire));
       // observațiile sesiunii: cele hotărâte aici (în ordinea hotărârii), apoi cele încă de discutat
@@ -438,18 +469,18 @@
           h('section', { clasa: 'cerere sesiune' }, h('div', { clasa: 'de-la' }, h('span', { clasa: 'fel-cerere' }, ic('circle-check'), 'Încheiată')),
             h('h1', { text: `${cate(ultima.observatii.length, 'O observație', 'observații')}: ${ram ? `${ultima.observatii.length - ram === 1 ? 'una hotărâtă' : cate(ultima.observatii.length - ram, 'una hotărâtă', 'hotărâte')}, ${ram === 1 ? 'una rămâne' : `${ram} rămân`}` : 'toate hotărâte'}` }),
             lista.length ? h('p', { clasa: 'explica' }, `De discutat la sesiunea de Jurnal următoare: ${lista.map((o) => `„${o.titlu}”`).join(', ')}. `,
-              h('button', { clasa: 'buton text', type: 'button', laclick: () => { sj.inca = true; sj.curent = null; randeaza(); } }, 'Discutați acum')) : null),
-          urma(ultima, true), trecute(d, true)];
+              poate ? h('button', { clasa: 'buton text', type: 'button', laclick: () => { sj.inca = true; sj.curent = null; randeaza(); } }, 'Discutați acum') : null) : null),
+          urma(ultima, true), pentruCeilalti, trecute(d, true)];
       }
       if (!deschisa && !lista.length) {
         return [...cap0, h('h1', { text: 'Nimic de discutat' }),
           h('p', { clasa: 'fraza', text: 'Nicio observație nu e pusă de discutat, în toată organizația. Cine răspunde le-a închis singur, cu o lămurire sau cu un task. Sesiunea de Jurnal se poate sări.' }),
-          trecute(d)];
+          pentruCeilalti, trecute(d)];
       }
       const n = lista.length;
       const nHot = hotarate.filter((x) => lista.some((o) => o.id === x.id)).length;
       const auVenit = h('div', { clasa: 'au-venit' }, h('span', { clasa: 'et-mic', text: 'Au venit' }),
-        oameni.map((x) => h('label', { clasa: 'om-bifa' }, h('input', { type: 'checkbox', checked: sj.auFost.has(x.ref) || null, lachange: (ev) => { if (ev.target.checked) sj.auFost.add(x.ref); else sj.auFost.delete(x.ref); } }), avatar(x.ref), prenume(x.nume))),
+        oameni.map((x) => h('label', { clasa: 'om-bifa' }, h('input', { type: 'checkbox', checked: sj.auFost.has(x.ref) || null, disabled: poate ? null : true, lachange: (ev) => { if (ev.target.checked) sj.auFost.add(x.ref); else sj.auFost.delete(x.ref); } }), avatar(x.ref), prenume(x.nume))),
         h('span', { clasa: 'progres' }, h('span', { clasa: 'bara-p' }, h('i', { style: `width:${n ? Math.round((nHot / n) * 100) : 0}%` })), `${nHot} din ${n} hotărâte`));
       const cap = [...cap0, h('h1', { text: 'Sesiunea de Jurnal a organizației' }),
         h('p', { clasa: 'fraza', text: [deschisa ? `Deschisă ${L.ziRelativa(deschisa.la)}, la ${ora(deschisa.la)}` : `${ZILE[new Date().getDay()].replace(/^./, (k) => k.toUpperCase())}, ${L.zi(azi())}`, `ține ${deschisa ? prenume(numeOm(deschisa.tinutaDe)) : resp ? prenume(numeOm(resp)) : 'cine răspunde de organizație'}`, `${cate(n, 'o observație', 'observații')} de discutat, din toată organizația`].join(' · ') + '.' }),
@@ -462,11 +493,11 @@
           h('section', { clasa: 'cerere sesiune' }, h('div', { clasa: 'de-la' }, h('span', { clasa: 'fel-cerere' }, ic('circle-check'), 'Toate hotărâte'),
             h('span', { clasa: 'sari' }, n ? h('button', { clasa: 'buton text mic', type: 'button', laclick: () => { sj.curent = n - 1; randeaza(); }, text: '‹ Înapoi' }) : null)),
             h('h1', { text: 'Ați trecut prin toate' }),
-            h('p', { clasa: 'explica', text: 'La încheiere, urma sesiunii de Jurnal rămâne în memoria organizației, la hotărâri, și nu se mai rescrie.' }),
-            h('div', { clasa: 'actiuni' }, h('button', { clasa: 'buton mare', type: 'button', laclick: () => {
+            h('p', { clasa: 'explica', text: poate ? 'La încheiere, urma sesiunii de Jurnal rămâne în memoria organizației, la hotărâri, și nu se mai rescrie.' : `O încheie ${cineTine(d)}; urma ei rămâne apoi în memoria organizației, la hotărâri.` }),
+            poate ? h('div', { clasa: 'actiuni' }, h('button', { clasa: 'buton mare', type: 'button', laclick: () => {
               scrie('sesiuneJurnal.incheie', { id: deschisa.id, auFost: [...sj.auFost] }, { mesaj: 'Sesiunea de Jurnal e încheiată; urma ei e în memoria organizației.', dupa: () => { sj.auFost = null; sesiunile(true); } });
-            } }, ic('flag'), h('span', { text: 'Încheie sesiunea de Jurnal' })))),
-          urma(deschisa, false), trecute(d)];
+            } }, ic('flag'), h('span', { text: 'Încheie sesiunea de Jurnal' }))) : null),
+          urma(deschisa, false), pentruCeilalti, trecute(d)];
       }
       const o = lista[i];
       const rand = hotarate.find((x) => x.id === o.id) || null;
@@ -475,8 +506,8 @@
           h('div', { clasa: 'de-la' }, h('span', { clasa: 'fel-cerere' }, ic('lightbulb'), `Observația ${i + 1} din ${n}`),
             h('span', { clasa: 'sari' }, i > 0 ? h('button', { clasa: 'buton text mic', type: 'button', laclick: () => { sj.curent = i - 1; randeaza(); }, text: '‹ Înapoi' }) : null,
               i < n - 1 ? h('button', { clasa: 'buton text mic', type: 'button', laclick: () => { sj.curent = i + 1; randeaza(); }, text: rand ? 'Următoarea ›' : 'Sari peste ›' }) : null)),
-          h('h1', { text: o.titlu }), corpObs(o, rand, !!deschisa, oameni)),
-        urma(deschisa, false), trecute(d)];
+          h('h1', { text: o.titlu }), corpObs(o, rand, !!deschisa, oameni, poate, d)),
+        urma(deschisa, false), pentruCeilalti, trecute(d)];
     }
 
     // ---------- 6. Pagina agentului Yobi (6B) ----------

@@ -140,7 +140,8 @@
   function instantaneuLaFel(a, b) {
     if (!a || !b) return false;
     var fara = function (x) { var c = {}; Object.keys(x).forEach(function (k) { if (k !== 'la') c[k] = x[k]; }); return JSON.stringify(c); };
-    return fara(a) === fara(b);
+    // cel vechi are deja numele de afișat (indexul): cel nou le primește și el, ca să nu pară schimbat
+    return fara(a) === fara(numeleAgentilor(b));
   }
   // Redesenez acum, la reîmprospătarea de la 5 minute? Nu cât fila e ascunsă, cât omul are focusul într-un câmp, cât
   // are ceva scris și netrimis, cât e deschis un dialog sau lucrează un agent pornit din pagină; nici când nu s-a
@@ -149,9 +150,33 @@
     return !!(s && !s.ascunsa && !s.focusInCamp && !s.scrisNetrimis && !s.dialogDeschis && s.schimbat);
   }
 
+  // Agentul sistemului organizațional se arată mereu „agentul Yobi”, niciodată „Yobi” singur: Yobi e și numele unei
+  // organizații (hotărârea arhitectului, 1 dec.). Un singur loc, după id-ul rolului (`sistem-organizational`, până la
+  // pachetul lui `metoda`, sau rolul venit din pachetul lui): indexul pune numele de afișat pe rol (personajul și titlul)
+  // și pe actorul lui; restul paginii îl folosește cum îl găsește. Se poate pune de mai multe ori, fără efect în plus.
+  var ID_YOBI = ['sistem-organizational', 'metoda'];
+  function esteYobi(r) {
+    return !!r && r.tip === 'rol' && (ID_YOBI.indexOf(r.id) >= 0 || ID_YOBI.indexOf(String((r.campuri && r.campuri.pachet) || '').split(/[@\s]/)[0]) >= 0);
+  }
+  // „agentul X”, fără să-l spună de două ori; `alAgentului` e forma „a cui”: „agentului Yobi”, „lui Tudor”.
+  function cuAgentul(nume) { return /^agentul\s/i.test(String(nume)) ? String(nume) : 'agentul ' + nume; }
+  function mare(t) { t = String(t || ''); return t ? t[0].toUpperCase() + t.slice(1) : t; }
+  function numeleAgentilor(inst) {
+    var yobi = {};
+    (inst.elemente || []).forEach(function (e) {
+      if (!esteYobi(e) || !e.campuri) return;
+      e.campuri.personaj = cuAgentul(e.campuri.personaj || 'Yobi');
+      e.titlu = e.campuri.personaj;
+      yobi['rol:' + e.id] = e.campuri.personaj;
+    });
+    (inst.actori || []).forEach(function (a) { if (yobi[a.ref]) a.nume = yobi[a.ref]; });
+    return inst;
+  }
+
   // Indexul instantaneului: elementul după cheie și copiii fiecărui element, în ordinea din `elemente` (regula „frații
   // se afișează în ordinea din elemente”).
   function indexeaza(inst) {
+    numeleAgentilor(inst);
     var dupaCheie = {};
     var copii = {};
     inst.elemente.forEach(function (e) {
@@ -283,7 +308,7 @@
   // Cine poate fi responsabil al unui task: oamenii și rolurile locului (asistenții personali nu primesc taskuri de aici).
   function responsabili(idx) {
     return idx.inst.actori.filter(function (a) { return a.tip === 'om' || a.tip === 'rol'; })
-      .map(function (a) { return { ref: a.ref, text: a.tip === 'rol' ? (a.titlu ? 'agentul ' + a.nume + ' (agentul rolului ' + a.titlu + ')' : a.nume) : a.nume }; });
+      .map(function (a) { return { ref: a.ref, text: a.tip === 'rol' ? (a.titlu ? cuAgentul(a.nume) + ' (agentul rolului ' + a.titlu + ')' : a.nume) : a.nume }; });
   }
 
   // Răspunsul agentului e Markdown (pachetul 19): îl desfacem în blocuri și bucăți de rând, pe care pagina le
@@ -359,7 +384,7 @@
   // ---------- Zona de lucru (contractul 1.4, §13) ----------
 
   // Inițialele unui nume, pentru semnul omului sau al agentului: „Ana Ilie” → „AI”.
-  function initiale(nume) { return String(nume || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase() || '?'; }
+  function initiale(nume) { return String(nume || '?').replace(/^agentul\s+/i, '').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase() || '?'; }
 
   // Procesul e în sistemul de lucru de bază? (1.4: `sistemDeLucru.id`; un instantaneu mai vechi n-are câmpul: baza)
   function inBaza(p) { return !p || !p.campuri.sistemDeLucru || p.campuri.sistemDeLucru.id === 'baza'; }
@@ -396,7 +421,7 @@
   // Agentul unui rol, pe limba omului (hotărârea lui Liviu, 17 nov., după macheta diagramei): „agentul Uhura (agentul
   // rolului Manager de cont)”.
   function agentulRolului(rol) {
-    return 'agentul ' + (rol.campuri.personaj || rol.titlu) + ' (agentul rolului ' + numeRol(rol) + ')';
+    return cuAgentul(rol.campuri.personaj || rol.titlu) + ' (agentul rolului ' + numeRol(rol) + ')';
   }
   // Cine răspunde de ceva (un task, un livrabil): un om sau asistentul lui, cu numele; agentul unui rol, ca mai sus.
   function numeResponsabil(idx, ref) {
@@ -432,8 +457,8 @@
     var fel = a.campuri.felDeLucru;
     var inainte;
     var dupa = ')';
-    if (fel === 'autonom') { inainte = 'agentul ' + (agent || '') + ' (agentul rolului '; dupa = '), singur' + (t.length ? ' · excepțiile la ' + t.join(', ') : ''); }
-    else if (fel === 'asistat' && agent) inainte = oameni + ', cu agentul ' + agent + ' (agentul rolului ';
+    if (fel === 'autonom') { inainte = (agent ? cuAgentul(agent) : 'agentul ') + ' (agentul rolului '; dupa = '), singur' + (t.length ? ' · excepțiile la ' + t.join(', ') : ''); }
+    else if (fel === 'asistat' && agent) inainte = oameni + ', cu ' + cuAgentul(agent) + ' (agentul rolului ';
     else inainte = oameni + ' (';
     inainte = inainte.replace('agentul  (', 'agentul (');
     return { rol: rol, oameni: t.join(', '), agent: agent, inainte: inainte, dupa: dupa, text: inainte + numeRol(rol) + dupa };
@@ -701,7 +726,7 @@
   // Cine poate primi un task sau un livrabil din aplicație: oamenii (membrii founderOS) și rolurile cu agent.
   function responsabiliOameni(idx) {
     return idx.inst.actori.filter(function (a) { return a.tip === 'om' || (a.tip === 'rol' && rolCuAgent(idx, a.id)); })
-      .map(function (a) { return { ref: a.ref, text: a.tip === 'rol' ? 'agentul ' + a.nume + ' (agentul rolului ' + (a.titlu || a.id) + ')' : a.nume }; });
+      .map(function (a) { return { ref: a.ref, text: a.tip === 'rol' ? cuAgentul(a.nume) + ' (agentul rolului ' + (a.titlu || a.id) + ')' : a.nume }; });
   }
 
   // Procesele și activitățile modelului, pentru „Ce se schimbă în model?” la închiderea unui proiect.
@@ -781,7 +806,80 @@
     };
   }
 
+  // ---------- Nivelul 2, restul (raportul 120): grupele Sistemului de Creștere, Rolurile pe oameni, omul ----------
+
+  // Sistemul de Creștere pe grupe (§13; §19, 45; S55, S64): strategiile, fiecare cu proiectele ei (din legătura
+  // proiectului, nu scrise în strategie); „Fără strategie”, proiectele fără ea; „Fără proiect”, taskurile deschise care
+  // nu țin nici de un proiect, nici de un caz; „De lămurit”, proiectele deschise fără strategie (nu opresc nimic).
+  // → { strategii: [{ strategie, proiecte }], faraStrategie, faraProiect, deLamurit }
+  function grupeleCresterii(idx) {
+    var proiecte = idx.toate('proiect');
+    var faraStrategie = proiecte.filter(function (p) { return !/^strategie:/.test(String(p.parinte || '')); });
+    return {
+      strategii: idx.toate('strategie').map(function (s) { return { strategie: s, proiecte: idx.copii(s.cheie, 'proiect') }; }),
+      faraStrategie: faraStrategie,
+      faraProiect: idx.toate('task').filter(function (t) { return deschis(t) && !t.parinte && !t.campuri.caz && !t.campuri.cos; }),
+      deLamurit: faraStrategie.filter(function (p) { return p.stare === 'propus' || p.stare === 'activ'; }),
+    };
+  }
+  // Elementele strategiei (metodologia 1.4, §7), în ordinea paginii, fiecare cu textul lui sau null când lipsește:
+  // responsabilul, „De ce”, direcția, obiectivul (cu măsura, ținta și orizontul), revizuirea și starea.
+  var REVIZUIRE = { lunar: 'o dată pe lună', trimestrial: 'la trei luni', semestrial: 'la șase luni', anual: 'o dată pe an' };
+  function elementeleStrategiei(idx, s) {
+    var c = s.campuri || {};
+    var obiectiv = c.obiectiv ? c.obiectiv + (c.masura || c.tinta ? ' · ' + [c.masura, c.tinta].filter(Boolean).join(': ') : '') + (c.orizont ? ', până la ' + zi(c.orizont) : '') : null;
+    return [
+      { id: 'responsabil', titlu: 'Responsabilul', text: s.responsabil ? numeResponsabil(idx, s.responsabil) : null },
+      { id: 'deCe', titlu: 'De ce', text: c.deCe || null },
+      { id: 'directia', titlu: 'Direcția', text: c.directia || c.descriere || null },
+      { id: 'obiectiv', titlu: 'Obiectivul', text: obiectiv },
+      { id: 'revizuire', titlu: 'Revizuirea', text: c.revizuire ? REVIZUIRE[c.revizuire] || c.revizuire : null },
+      { id: 'stare', titlu: 'Starea', text: s.stare ? stare(s) : null },
+    ];
+  }
+
+  // Rolurile organizației, fără rolurile personale (agenții personali nu apar în Rolurile organizației, §13).
+  function rolurileOrganizatiei(idx) { return idx.toate('rol').filter(function (r) { return !/^personal-/.test(r.id); }); }
+  // „Pe oameni” (§13; §19, 59; S68): fiecare om al locului, cu rolurile în care e titular, în ordinea din `membri.yaml`.
+  function rolurilePeOameni(idx) {
+    var roluri = rolurileOrganizatiei(idx);
+    return idx.inst.actori.filter(function (a) { return a.tip === 'om'; }).map(function (a) {
+      return { om: a, roluri: roluri.filter(function (r) { return titulariRolului(r).indexOf(a.id) >= 0; }) };
+    });
+  }
+  // Procesele de care răspunde un rol (`responsabil: rol:<id>`), fără cele despre founderOS.
+  function proceseleDeCareRaspunde(idx, ref) {
+    return idx.toate('proces').filter(function (p) { return p.responsabil === ref && p.campuri.grup !== 'founderos'; });
+  }
+  // Pagina omului în organizație (§13; S68): de ce răspunde (organizația, macroprocesele, procesele, strategiile,
+  // proiectele și livrabilele deschise; ale lui sau ale unui rol în care e titular, cu `prin`) și ce îl așteaptă
+  // (observațiile de care se ocupă, taskurile lui deschise). `respOrg`: cine răspunde de organizație („om:<id>”).
+  function omulInOrganizatie(idx, omId, respOrg) {
+    var eu = 'om:' + omId;
+    var roluri = rolurileOrganizatiei(idx).filter(function (r) { return titulariRolului(r).indexOf(omId) >= 0; });
+    var prin = function (ref) { if (ref === eu) return null; var r = roluri.filter(function (x) { return 'rol:' + x.id === ref; })[0]; return r || undefined; };
+    var raspunde = [];
+    if (respOrg === eu) raspunde.push({ element: idx.inst.elemente[0], prin: null });
+    var DESCHISE = { proiect: ['propus', 'activ'], livrabil: ['de_facut', 'in_lucru', 'de_acceptat'], strategie: ['activa', 'pauza', null] };
+    ['macroproces', 'proces', 'strategie', 'proiect', 'livrabil'].forEach(function (tip) {
+      idx.toate(tip).forEach(function (e) {
+        var p = prin(e.responsabil);
+        if (p === undefined || (tip === 'proces' && e.campuri.grup === 'founderos')) return;
+        if (DESCHISE[tip] && DESCHISE[tip].indexOf(e.stare) < 0) return;
+        raspunde.push({ element: e, prin: p });
+      });
+    });
+    return {
+      roluri: roluri, raspunde: raspunde,
+      observatii: idx.toate('observatie').filter(function (o) { return o.stare !== 'inchisa' && (o.campuri.seOcupa || []).indexOf(eu) >= 0; }),
+      taskuri: idx.toate('task').filter(function (t) { return t.responsabil === eu && deschis(t) && !t.campuri.cos; }),
+    };
+  }
+
   return {
+    esteYobi: esteYobi, cuAgentul: cuAgentul, mare: mare, numeleAgentilor: numeleAgentilor,
+    grupeleCresterii: grupeleCresterii, elementeleStrategiei: elementeleStrategiei, rolurileOrganizatiei: rolurileOrganizatiei, rolurilePeOameni: rolurilePeOameni,
+    proceseleDeCareRaspunde: proceseleDeCareRaspunde, omulInOrganizatie: omulInOrganizatie,
     randulPersonal: randulPersonal, felulAfisat: felulAfisat, capitolAfisat: capitolAfisat,
     undeDuce: undeDuce, observatiiPeActivitati: observatiiPeActivitati, marciProcesului: marciProcesului,
     rolCuAgent: rolCuAgent,

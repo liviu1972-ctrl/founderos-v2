@@ -31,7 +31,7 @@
       const personal = /^personal-/.test(r.id);
       return {
         nume, fem, personal,
-        al: fem && /a$/i.test(String(nume)) ? `${String(nume).slice(0, -1)}ei` : `lui ${nume}`,
+        al: /^agentul\s/i.test(String(nume)) ? String(nume).replace(/^agentul/i, 'agentului') : fem && /a$/i.test(String(nume)) ? `${String(nume).slice(0, -1)}ei` : `lui ${nume}`,
         singur: fem ? 'singură' : 'singur', o: fem ? 'o' : 'îl', ei: fem ? 'ei' : 'lui',
         org: stare.inst.loc.nume,
         // 2.12.0: memoria organizației folosește aceleași note, pe un „rol” al ei (`alOrganizatiei`), fără agent anume

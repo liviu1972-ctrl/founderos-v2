@@ -125,6 +125,8 @@
   function creeaza(P, optiuni) {
     if (unic && unic.P === P) return unic.api;
     const { h, ic, cere, spune, anunta, scrie, L } = P;
+    // la început de propoziție, numele cu literă mare („Agentul Yobi reface…”; „Ada” rămâne „Ada”)
+    const mare = (t) => String(t || '').replace(/^./, (c) => c.toUpperCase());
     const st = { lista: null, subiect: null, subiectLa: 0, explicat: false, deschis: null, edit: null, bagheta: {}, deCe: {}, cand: {}, alesAcum: new Set() };
     const redeseneaza = () => { if (optiuni && optiuni.randeaza) optiuni.randeaza(); };
     const def = (fel, gest) => (st.lista && st.lista[fel] && st.lista[fel].gesturi[gest]) || null;
@@ -392,7 +394,7 @@
       const b = st.bagheta[o.cheie];
       const d = def(o.fel, 'bagheta');
       if (!b || !d) return null;
-      if (b.faza === 'lucreaza') return h('div', { clasa: 'bagheta-pregatit' }, h('span', { clasa: 'lucreaza' }, ic('wand-sparkles'), ` ${o.personaj} reface propunerea…`));
+      if (b.faza === 'lucreaza') return h('div', { clasa: 'bagheta-pregatit' }, h('span', { clasa: 'lucreaza' }, ic('wand-sparkles'), ` ${mare(o.personaj)} reface propunerea…`));
       if (b.faza === 'arata') return baghetaArata(o, b, d);
       const camp = h('input', { type: 'text', value: b.text || '', maxlength: '300', placeholder: o.intrebare || `Ce să schimbe ${o.personaj}? Un rând.`, 'aria-label': `Ce să schimbe ${o.personaj}`, autocomplete: 'off',
         lainput: (ev) => { b.text = ev.target.value; },
@@ -447,7 +449,7 @@
       const rezumat = o.rezumatDin ? o.rezumatDin(r) : o.cuRezumat && r.rezumat ? r.rezumat : '';
       const jos = o.peLista && are ? ' Mai jos: verde ce apare, tăiat ce dispare, marcat ce se schimbă.' : '';
       return h('div', { clasa: 'bagheta-pregatit' },
-        h('b', { clasa: 'bagheta-cap', text: `${o.personaj} a refăcut propunerea` }),
+        h('b', { clasa: 'bagheta-cap', text: `${mare(o.personaj)} a refăcut propunerea` }),
         h('p', { clasa: 'cerut', text: `Ai cerut: „${b.text}”.${rezumat ? ` ${rezumat}` : ''}${jos}` }),
         o.peLista && are ? null : h('ul', { clasa: 'dif' }, randuri.length ? randuri : h('li', { text: 'Nicio schimbare.' })),
         h('div', { clasa: 'bagheta-jos' },
@@ -487,7 +489,7 @@
         st.deCe[o.cheie] = false;
         if (!v) { redeseneaza(); return; }
         const corp = Object.assign({ cheie: o.cheie, alegere: d.alegere, motiv: v }, o.versiune != null ? { versiune: o.versiune } : {});
-        scrie(d.operatie, corp, { mesaj: `Motivul e notat. ${o.personaj} îl ține minte.`, dupa: (x) => { if (o.dupa) o.dupa('nu-e-cazul', x); } });
+        scrie(d.operatie, corp, { mesaj: `Motivul e notat. ${mare(o.personaj)} îl ține minte.`, dupa: (x) => { if (o.dupa) o.dupa('nu-e-cazul', x); } });
       };
       const camp = h('input', { type: 'text', maxlength: '300', autocomplete: 'off', 'aria-label': 'De ce nu e cazul', placeholder: o.exempluDeCe ? `De ce? Un rând, dacă vrei (de exemplu: „${o.exempluDeCe}”)` : 'De ce? Un rând, dacă vrei',
         lakeydown: (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); gata(); } } });

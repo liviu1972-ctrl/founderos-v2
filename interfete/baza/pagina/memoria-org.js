@@ -352,7 +352,7 @@
     function recomandare(de, rec, motiv) {
       if (!rec) return null;
       const m = LO.motivul(motiv);
-      return h('p', { clasa: 'recomanda' }, ic('sparkles'), h('span', {}, `${de.nume} recomandă: `, h('b', { text: rec }), m ? `. ${LO.mare(m)}${/[.!?]$/.test(m) ? '' : '.'}` : '.'));
+      return h('p', { clasa: 'recomanda' }, ic('sparkles'), h('span', {}, `${LO.mare(de.nume)} recomandă: `, h('b', { text: rec }), m ? `. ${LO.mare(m)}${/[.!?]$/.test(m) ? '' : '.'}` : '.'));
     }
     // Alegerile, cu recomandarea întâi; după un clic, rândul „Închis”, cu „Anulează” cât operația n-a plecat.
     // `inchide(alegere, laPlecare)` → promisiunea operației.

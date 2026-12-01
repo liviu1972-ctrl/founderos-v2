@@ -78,7 +78,7 @@
       const nume = a ? a.nume : String(ref).replace(/^[a-z]+:/, '');
       const rol = /^rol:/.test(ref);
       // rolul în față (17 nov.): agentul e al rolului, nu al omului
-      const tip = rol ? `${a && a.titlu ? `agentul ${nume} (agentul rolului ${a.titlu})` : nume}. Lucrează în mandatul rolului.` : /^asistent:/.test(ref) ? `${nume}. Agentul personal: al omului, nu al organizației.` : nume;
+      const tip = rol ? `${a && a.titlu ? `${L.cuAgentul(nume)} (agentul rolului ${a.titlu})` : nume}. Lucrează în mandatul rolului.` : /^asistent:/.test(ref) ? `${nume}. Agentul personal: al omului, nu al organizației.` : nume;
       // o nuanță a omului, aceeași de fiecare dată (din nume), ca oamenii să se deosebească dintr-o privire
       let n = 0;
       for (const c of String(nume)) n = (n * 31 + c.charCodeAt(0)) % 997;
@@ -501,7 +501,9 @@
       adauga(s, [h('details', { clasa: 'setarile', open: deschis },
         h('summary', { 'aria-label': 'Setările tale' }, avatar(`om:${stare.inst.om.id}`), h('span', { clasa: 'cine-sunt' }, h('b', { text: stare.inst.om.nume }), h('small', { text: `${stare.inst.loc.nume}${stare.inst.loc.proba ? ' · probă' : ''}` }),
           // agentul personal, lângă om (17 nov.): al omului, vine cu el în orice organizație; fără el, nimic în plus
-          ap ? h('small', { clasa: 'agent-personal', 'data-tip': `${ap.personaj}, ${ap.functie.toLowerCase()}: agentul tău personal. E al tău, nu al organizației; te ajută pe ce e al tău.`, text: `agentul tău personal: ${ap.personaj}` }) : null), ic('settings')),
+          // 1.21 (§19, 63): cu fața lui de agent, mică, și într-o organizație (`agentPersonal.imagine`; fără poză, inițialele)
+          ap ? h('small', { clasa: 'agent-personal', 'data-tip': `${ap.personaj}, ${ap.functie.toLowerCase()}: agentul tău personal. E al tău, nu al organizației; te ajută pe ce e al tău.` },
+            cuPoza(h('span', { clasa: 'avatar agent mini', 'aria-hidden': 'true', text: L.initiale(ap.personaj) }), ap.imagine), h('span', { text: `agentul tău personal: ${ap.personaj}` })) : null), ic('settings')),
         h('div', { clasa: 'panou-eu' },
           // la telefon numele nu se vede în bară: agentul personal se spune și în panou
           ap ? h('div', { clasa: 'rand-setare agent-in-panou' }, ic('sparkles'), h('span', { text: 'Agentul tău personal' }), h('small', { text: ap.personaj })) : null,
