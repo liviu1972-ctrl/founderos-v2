@@ -274,6 +274,37 @@ test('scenariul B: colegul intră (nemembru, apoi membru; numele din Git nepotri
   assert.deepStrictEqual(Object.keys(I.ultimeleCommituri(orgA, A.env)).sort(), ['ilinca', 'sorin']);
 });
 
+test('pornirea colegului după munca fondatoarei: hărțile se refac după aducere, iar sesiunea află că cele citite sunt de dinainte (proba 122)', () => {
+  const A = calculator('ilinca');
+  const B = calculator('sorin');
+  assert.strictEqual(A.instaleaza(...ILINCA).status, 0);
+  assert.strictEqual(A.instaleaza('organizatie', '--nume', 'Atelier Nord').status, 0);
+  const orgA = A.org('atelier-nord');
+  const d = depozitGol('atelier-nord');
+  assert.strictEqual(A.instaleaza('organizatie', 'copie', adresa(d)).status, 0);
+  fs.appendFileSync(path.join(orgA, 'membri.yaml'), '  - id: sorin\n    nume: Sorin Pop\n    nivel: standard\n');
+  A.git(orgA, 'commit', '-qam', 'Sorin, în membri');
+  A.git(orgA, 'push', '-q');
+  assert.strictEqual(B.instaleaza(...SORIN).status, 0);
+  assert.strictEqual(B.instaleaza('intra', adresa(d)).status, 0);
+  const orgB = B.org('atelier-nord');
+  const porneste = (C, loc) => execFileSync(process.execPath, [path.join(PROGRAM, 'adaptoare', 'claude', 'hook.js'), 'start'],
+    { input: '{}', env: { ...C.env, CLAUDE_PROJECT_DIR: loc, FOUNDEROS_FARA_INTERFATA: '1' }, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] });
+  // fără nimic nou din depozit: niciun rând
+  assert.doesNotMatch(porneste(B, orgB), /din depozit \(munca colegilor\)/);
+
+  // fondatoarea scrie un rol fără agent, cu Sorin titular, și trimite
+  A.git(orgA, 'pull', '-q', '--no-rebase');
+  scrie(orgA, { 'roluri/vanzari/fisa.md': '---\nid: vanzari\nagent: false\nfunctie: "Vânzări"\nse_ocupa_de: "cererile firmelor"\ntitular: sorin\n---\n\n# Vânzări\n' });
+  A.git(orgA, 'add', '-A');
+  A.git(orgA, 'commit', '-qm', 'Rolul Vânzări');
+  A.git(orgA, 'push', '-q');
+  assert.doesNotMatch(fs.readFileSync(path.join(orgB, 'roluri', 'harta.md'), 'utf8'), /Vânzări/);
+  const ctx = porneste(B, orgB);
+  assert.match(ctx, /founderOS: la pornire (a venit un commit|au venit \d+ commituri) din depozit \(munca colegilor\), după ce ai citit hărțile din instrucțiuni/);
+  assert.match(fs.readFileSync(path.join(orgB, 'roluri', 'harta.md'), 'utf8'), /\*\*Vânzări\*\*/, 'harta rolurilor e refăcută după aducere');
+});
+
 test('administratorul agenților: colegul care ar fi și el administrator află că ceasul lui ar rula organizația', () => {
   const B = calculator('sorin');
   assert.strictEqual(B.instaleaza(...SORIN).status, 0);

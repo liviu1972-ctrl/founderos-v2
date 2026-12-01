@@ -189,7 +189,7 @@ function uneste(loc, om) {
   return { variante, unite };
 }
 
-// { rezultat: 'local' | 'offline' | 'la-zi' | 'sincronizat' | 'ocupat' | 'oprit', variante: [...], motiv? }
+// { rezultat: 'local' | 'offline' | 'la-zi' | 'sincronizat' | 'ocupat' | 'oprit', variante: [...], motiv?, adus? }
 // „oprit”: repo-ul nu e într-o stare în care se poate salva (vezi `stareRepo`); nu se atinge nimic, iar motivul se spune omului.
 // `cuSalvare: false` (serverul interfeței): doar aduce și trimite ce e deja comis; lucrul nesalvat al altor sesiuni
 // rămâne al lor.
@@ -237,7 +237,8 @@ function sincronizeaza(loc, { om = 'necunoscut', mesaj = 'Salvare founderOS', ti
       }
       if (!trimis) return cuUnite({ rezultat: 'offline', variante });
     }
-    return cuUnite({ rezultat: inainte > 0 || adus > 0 ? 'sincronizat' : 'la-zi', variante });
+    // `adus`: câte commituri au venit din depozit (munca colegilor); pornirea sesiunii reface hărțile după ele
+    return cuUnite({ rezultat: inainte > 0 || adus > 0 ? 'sincronizat' : 'la-zi', variante, ...(adus > 0 ? { adus } : {}) });
   });
 }
 

@@ -298,6 +298,16 @@ function hartaLaZi(loc) {
   }
 }
 
+// Ce a adus sincronizarea de la colegi (procese, roluri, proiecte noi) intră în hărți abia după ea, iar Claude Code a
+// citit `CLAUDE.md`, cu hărțile importate, înaintea hook-ului (proba 122: asistentul colegului spunea că organizația
+// n-are proiecte, deși fondatoarea făcuse strategia, proiectul și primul proces). Hărțile se refac, iar sesiunea află
+// că cele citite sunt de dinainte.
+function hartileDupaAducere(loc, n) {
+  const oprita = hartaLaZi(loc);
+  try { genereaza(loc); } catch { /* rămân hărțile de la începutul pornirii */ }
+  return `${oprita}founderOS: la pornire ${n === 1 ? 'a venit un commit' : `au venit ${n} commituri`} din depozit (munca colegilor), după ce ai citit hărțile din instrucțiuni: \`harta.md\`, \`roluri/harta.md\` și \`memorie/stare.md\` pot fi altele acum. Le citești din nou înainte să spui ce e în loc sau ce s-a schimbat.\n`;
+}
+
 // Al treilea sertar (§9): preferințele generale ale omului de la acest calculator, pe scurt, din locul lui personal.
 function contextPreferinte(loc, cine) {
   const personal = locPersonal(loc);
@@ -436,6 +446,7 @@ async function main() {
     // firului ar lăsa un commit cu ea (proba din 21 nov.). Ce au trimis colegii se aduce oricum.
     const fara = process.env.FOUNDEROS_SALVARE === 'apelant' ? CAI_CONVERSATIE : [];
     try { r = sincronizeazaSiImpaca(loc, cine, `Salvare la pornirea sesiunii, ${cine.numeOm}`, 10000, fara); } catch (e) { r = { rezultat: 'oprit', motiv: e.message, variante: [] }; }
+    const dupaAducere = r.adus > 0 ? hartileDupaAducere(loc, r.adus) : '';
     const oprit = r.rezultat === 'oprit' ? `founderOS: salvarea și sincronizarea locului sunt oprite: ${r.motiv}. Spune-i omului; ce se lucrează acum rămâne doar pe acest calculator până se rezolvă.\n` : '';
     const offline = r.rezultat === 'offline' ? 'founderOS: GitHub nu răspunde acum; ce se lucrează se salvează pe acest calculator și pleacă la prima sincronizare reușită. Spune-i omului într-un rând.\n' : '';
     // al doilea loc personal pe calculator: agenții lui nu s-au scris (13)
@@ -447,7 +458,7 @@ async function main() {
     const aplicatia = await interfataLaPornire(loc, intrare);
     const copie = contextCopie(loc, r, !!rep || faraOm(intrare, process.env));
     const cuOm = !rep && !faraOm(intrare, process.env);
-    const context = CONTEXT + aplicatia + contextAleTale(loc, cine, { cuDimineata: cuOm }) + (cuOm ? contextDimineataPersonal(loc, cine) : '') + contextPreferinte(loc, cine) + contextMemorie(loc, cine) + copie + somnPus + capacitatiLipsa(loc) + hartaOprita + personal2 + oprit + offline + raportVariante(r.variante || [], r.impacare) + raportUnite(r.unite) + raportInlocuiri(loc, cine) + onboardingulZilei(loc) + usiOprite;
+    const context = CONTEXT + aplicatia + contextAleTale(loc, cine, { cuDimineata: cuOm }) + (cuOm ? contextDimineataPersonal(loc, cine) : '') + contextPreferinte(loc, cine) + contextMemorie(loc, cine) + copie + somnPus + capacitatiLipsa(loc) + hartaOprita + dupaAducere + personal2 + oprit + offline + raportVariante(r.variante || [], r.impacare) + raportUnite(r.unite) + raportInlocuiri(loc, cine) + onboardingulZilei(loc) + usiOprite;
     const unde = 'fișierele locului';
     if (!rep) { process.stdout.write(incadreaza(context, MARGINI.contextPornire, unde)); return; }
     const final = `Locul acesta e o repetiție. Primul rând al primului tău răspuns din sesiune e, cuvânt cu cuvânt: „${rep}”\n`;
