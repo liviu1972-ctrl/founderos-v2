@@ -2,6 +2,15 @@
 
 Schimbările de formă ale pachetului, cele mai noi sus: ce s-a adăugat, ce s-a mutat, după ce rețetă. Istoricul nu ajunge în organizații și nu le cere rolurilor să recitească nimic; ce privește o organizație se scrie în `rol/schimbari.md`.
 
+## 0.1.4, 1 decembrie 2026: ce lasă rulările pentru pagina agentului Yobi
+
+Aplicația 2.22 (raportul 118) are pagina agentului Yobi, cu „Ce a găsit și ce a propus”, și sesiunea de Jurnal pe lucrul pregătit. Ca rulările să lase ce citesc ele:
+- verificarea săptămânală: fiecare lucru găsit, observație cu `de: rol:sistem-organizational`, `despre`, `recomandare` și `motiv`; întrebările pentru responsabil, tot observații, cu `alegeri`; rezultatul taskului ajunge în rândul rulării din `memorie/rulari/`;
+- pregătirea sesiunii de Jurnal: `jurnal.js pregateste` pe fiecare observație de discutat (`gasit`, `ce` la fiecare ieșire, `propune`, `motiv`), în locul recomandării adăugate cu `adauga-la`; la fel în cunoaștere;
+- sesiunea: ține și din aplicație.
+
+`se_ocupa_de`, încă mai scurt (~60 de caractere): pornirea organizației după șase luni, în testul programului, era la marginea de 16.000.
+
 ## 0.1.3, 1 decembrie 2026: rândul din harta rolurilor, scurt
 
 `se_ocupa_de` din fișă, de la ~400 de caractere la ~100: e rândul agentului Yobi din harta rolurilor (`roluri/harta.md`), care intră în pornirea fiecărei sesiuni din organizație. Testul „scenariul 9” al programului (pornirea organizației după șase luni, marginea de 16.000) cădea cu 16.530. Ce face agentul în amănunt rămâne în fișă, la „Responsabilități”. Nimic nou pentru organizații.

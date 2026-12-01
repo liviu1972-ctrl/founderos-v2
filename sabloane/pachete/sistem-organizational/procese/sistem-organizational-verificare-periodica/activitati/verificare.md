@@ -41,16 +41,18 @@ E în textul rulării: ce a măsurat programul înainte (golurile modelului, ce 
 
 Una pe lucru, despre elementul lui (`"despre": "proces:<id>"`, `"activitate:<proces>/<id>"`, `"rol:<id>"`; fără, despre organizație), ca să ajungă la cel mai apropiat responsabil: `node <program>/jurnal.js adauga '{\"subiect\": \"<câteva cuvinte>\", \"text\": \"<ce ai văzut și de ce contează>\", \"fel\": \"problema\", \"despre\": \"<elementul>\", \"recomandare\": \"<ce propui>\", \"motiv\": \"<de ce, într-un rând>\", \"de\": \"rol:sistem-organizational\"}'`. Ce ține de program (o măsurătoare greșită, o funcție care lipsește) are `"despre": "founderos"`. Cel mult 7 observații noi pe rulare; restul le numeri în pagină.
 
+O întrebare pentru responsabil, ce nu poți judeca singur, e tot o observație, despre elementul ei, cu răspunsurile posibile: `\"alegeri\": [\"<un răspuns>\", \"<altul>\"]`, plus `recomandare` (cel pe care îl propui) și `motiv`. Omul o închide cu un cuvânt, alegând unul. Fiecare observație scrisă de tine (`"de": "rol:sistem-organizational"`) apare pe pagina ta, la „Ce a găsit și ce a propus”, cu propunerea ei: de aceea `despre`, `recomandare` și `motiv` nu lipsesc.
+
 ### 5. Pagina rulării
 
 `operational/cazuri/<an>/<id-ul cazului>/sistem-organizational-verificare-periodica.md` (anul și id-ul cazului sunt în contextul rulării), cu părțile acestea; o parte fără nimic lipsește:
 
 - `## Ce am găsit`: câte un rând pe lucru, cu propunerea lui lângă el („Ofertarea: predarea către Producție n-are criteriu · propun: criteriul de predare, de cerut lui …”);
 - `## Taskuri propuse`: câte unul pe rând, `- <titlul taskului> · <pentru cine> · <de ce, pe scurt>`; omul le păstrează sau nu; până atunci nu sunt taskuri;
-- `## Întrebări pentru responsabil`: ce nu poți judeca singur, câte una, în cuvinte obișnuite.
+- `## Întrebări pentru responsabil`: aceleași întrebări scrise ca observații cu `alegeri`, câte una, în cuvinte obișnuite, cu id-ul observației.
 
 ### 6. Pragurile
 
 Dacă organizația a trecut un prag din `verificari.md` (au venit colegi, au apărut responsabili de proces, modelul stă neschimbat de luni), scrii în pagină potrivirea propusă a frecvenței, cu motivul; o face agentul în prima discuție, după cine are ultimul cuvânt.
 
-Rezultatul taskului e un rând: „<n> lucruri noi (<k> observații), <t> taskuri propuse, <q> întrebări.”. Dacă n-ai găsit nimic nou față de ce e deja semnalat, rezultatul e „sarita”, cu „nimic nou față de observațiile deschise”.
+Rezultatul taskului e un rând: „<n> lucruri noi (<k> observații), <t> taskuri propuse, <q> întrebări.”. Ceasul îl scrie, la încheiere, în rândul rulării din `memorie/rulari/`, pe care pagina ta îl arată lângă ce ai găsit. Dacă n-ai găsit nimic nou față de ce e deja semnalat, rezultatul e „sarita”, cu „nimic nou față de observațiile deschise”.

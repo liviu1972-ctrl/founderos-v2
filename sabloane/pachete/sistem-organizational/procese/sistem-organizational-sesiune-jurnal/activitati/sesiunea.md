@@ -17,7 +17,7 @@ rezultat: "fiecare observație de discutat hotărâtă sau lăsată pentru sesiu
 
 ## Procedura
 
-O ține responsabilul organizației, titularul rolului meu, cu agentul Yobi lângă el, în chat sau din aplicație. Agentul Yobi aduce pagina pregătirii și, la fiecare observație, ieșirea propusă cu motivul ei; hotărăște omul.
+O ține responsabilul organizației, titularul rolului meu, cu agentul Yobi lângă el: în aplicație, la „Sesiunea de Jurnal” din Jurnalul Operațional, unde fiecare observație vine cu pregătirea ei (ce a găsit agentul, ce s-ar întâmpla la fiecare ieșire, pe care o propune), sau în chat, cu comenzile de mai jos. Hotărăște omul.
 
 ### 1. Pagina pregătirii
 

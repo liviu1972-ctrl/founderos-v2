@@ -184,7 +184,7 @@ test('rolul venit din pachet e trimis la îndrumările lui: `indrumari/onboardin
   scrie(loc, 'roluri/ssm/fisa.md', '---\nid: ssm\npersonaj: "Scotty"\nonboarding: de-facut\n---\n');
   genereaza(loc);
   const harta = () => fs.readFileSync(path.join(loc, 'roluri', 'harta.md'), 'utf8');
-  assert.match(harta(), /Onboardingul nu e făcut: la prima treabă începe cu `roluri\/ssm\/indrumari\/onboarding\.md`\./);
+  assert.match(harta(), /Onboardingul nu e făcut: întâi `roluri\/ssm\/indrumari\/onboarding\.md`;/);
   scrie(loc, 'roluri/ssm/fisa.md', '---\nid: ssm\npersonaj: "Scotty"\nschimbari: de-citit\n---\n');
   genereaza(loc);
   assert.match(harta(), /Pachetul lui a adus schimbări: la prima treabă începe cu `roluri\/ssm\/schimbari\.md`, după `roluri\/ssm\/indrumari\/schimbari\.md`\./);

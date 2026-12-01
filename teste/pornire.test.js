@@ -173,6 +173,10 @@ function saseLuni(loc, oameni, { organizatie = false } = {}) {
     scrie(`memorie/rulari/${d.toISOString().slice(0, 7)}.md`, `# Rulările ceasului\n\n${Array.from({ length: 30 }, (_, i) => `- ${new Date(d.getTime() - i * 864e5).toISOString()} · seara · ${i % 9 === 0 ? 'esuata' : 'reusita'} · rularea ${i}`).join('\n')}\n`);
   }
   if (!organizatie) return;
+  // Agentul Yobi vine cu orice organizație (raportul 119), cu onboardingul de făcut. După șase luni de lucru, onboardingul
+  // lui e încheiat: așa e modelat locul, iar rândul lui din harta rolurilor nu mai are propoziția onboardingului.
+  const fisaYobi = path.join(loc, 'roluri', 'sistem-organizational', 'fisa.md');
+  if (fs.existsSync(fisaYobi)) fs.writeFileSync(fisaYobi, fs.readFileSync(fisaYobi, 'utf8').replace(/^onboarding: de-facut$/m, 'onboarding: incheiat'));
   for (let i = 0; i < 25; i++) scrie(`operational/cazuri/${zi(i).slice(0, 4)}/ofertare-${zi(i)}.md`, `---\ntip: caz\nid: ofertare-${zi(i)}\nproces: ofertare\ntitlu: "Oferta ${i} pentru un client"\nstare: ${i < 12 ? 'deschis' : 'inchis'}\ndeschis_de: om:luciana\ndeschis_la: ${zi(i)}T09:00:00Z\n---\n`);
   const J = require('../nucleu/jurnal');
   for (let i = 0; i < 30; i++) {

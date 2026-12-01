@@ -36,7 +36,7 @@ Observațiile despre același proces sau aceeași predare se discută o dată, �
 
 ### 4. Ieșirea propusă
 
-La fiecare: clarificare (un task sau schimbarea modelului, cu ce anume s-ar schimba) sau explorare (un proiect, cu obiectivul lui), ori o lămurire, când nu e destul de explicată. O scrii la observație: `node <program>/jurnal.js adauga-la <id> '{\"text\": \"Pregătirea sesiunii de Jurnal: <ce ai văzut în proces>\", \"recomandare\": \"<ieșirea propusă>\", \"motiv\": \"<de ce, într-un rând>\", \"de\": \"rol:sistem-organizational\"}'`; când sunt două drumuri bune, le dai ca `alegeri`. Presupunerile pentru strategie (oportunitățile de discutat) le pui la urmă și propui doar dacă se leagă de o strategie existentă sau cer una nouă.
+La fiecare: clarificare (un task sau schimbarea modelului, cu ce anume s-ar schimba) sau explorare (un proiect, cu obiectivul lui), ori o lămurire, când nu e destul de explicată. O scrii la **fiecare** observație de discutat, cu comanda pregătirii: `node <program>/jurnal.js pregateste <id> '{\"gasit\": [\"<ce ai văzut în proces, câte un rând>\"], \"ce\": {\"lamurire\": \"<ce s-ar lămuri>\", \"task\": \"<ce s-ar face>\", \"proiect\": \"<ce s-ar explora>\", \"model\": \"<ce s-ar schimba în model>\"}, \"propune\": \"lamurire|task|proiect|model\", \"motiv\": \"<de ce, într-un rând>\", \"task\": {\"titlu\": \"<taskul, la ieșirea task>\", \"responsabil\": \"om:<id>\"}, \"de\": \"rol:sistem-organizational\"}'` (cel mult 8 rânduri la `gasit`; `task` doar când propui un task). În sesiunea de Jurnal din aplicație, omul vede la fiecare observație ce ai găsit, ce s-ar întâmpla la fiecare ieșire și pe care o propui; o pregătire nouă o înlocuiește pe cea veche. Una pe care n-o poți pregăti (nu înțelegi problema) o pregătești tot, cu `propune: lamurire` și motivul. Presupunerile pentru strategie (oportunitățile de discutat) le pui la urmă și propui doar dacă se leagă de o strategie existentă sau cer una nouă.
 
 ### 5. Pagina pregătirii
 
@@ -46,4 +46,4 @@ La fiecare: clarificare (un task sau schimbarea modelului, cu ce anume s-ar schi
 - `## Cine ar trebui să vină`: oamenii implicați în procesele observațiilor;
 - `## Întrebări pentru responsabil`: ce nu poți judeca singur.
 
-Rezultatul taskului e un rând: „<n> observații de discutat, <k> cu ieșire propusă; vin: <oamenii>.”. Taskul următor, sesiunea, ajunge la titularul rolului meu, responsabilul organizației.
+Rezultatul taskului e un rând: „<n> observații de discutat, <k> pregătite; vin: <oamenii>.”; ceasul îl scrie în rândul rulării din `memorie/rulari/`. Taskul următor, sesiunea, ajunge la titularul rolului meu, responsabilul organizației.
