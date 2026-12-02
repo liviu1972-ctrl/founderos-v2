@@ -73,7 +73,8 @@
       return p;
     }
 
-    // „Activitatea mea” adunată (`GET /server/activitate`): se cere la un instantaneu nou și cel mult o dată pe minut.
+    // „Activitatea mea” adunată (`GET /server/activitate`): se cere la un instantaneu nou (cel mult o dată pe minut) și,
+    // singură, la ritmul recitirii paginii (2 dec.: ales de om, implicit 2 minute; la 10 minute fără mouse și tastatură).
     function activitatea(fortat) {
       if (pg.cerut || (!fortat && pg.actPentru === stare.inst.la && Date.now() - pg.actLa < 60000)) return;
       pg.cerut = true;
@@ -85,7 +86,8 @@
         if (schimbat && !stare.ciorna) A.randeaza();
       }).catch(() => { pg.cerut = false; });
     }
-    setInterval(() => { if (!document.hidden && stare.inst && stare.inst.loc.fel === 'personal') activitatea(true); }, 60000);
+    const pasul = () => (P.pasulRecitirii ? P.pasulRecitirii() : 60000);
+    setInterval(() => { if (!document.hidden && stare.inst && stare.inst.loc.fel === 'personal' && Date.now() - pg.actLa >= pasul()) activitatea(true); }, 15000);
     // Destinatarii omului (22 nov., §11; `GET /server/destinatari`, în afara contractului): cui scrie asistentul fără acord
     // și ce a plecat așa în ultimele 30 de zile. Se cere ca activitatea: la un instantaneu nou, cel mult o dată pe minut.
     const dg = { date: null, pentru: null, la: 0, cerut: false };

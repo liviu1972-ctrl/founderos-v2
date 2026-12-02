@@ -9,6 +9,8 @@
 //    (`[slack, whatsapp, email]`; id-ul unui conector cu `catre_om`, sau `email`) sau `primul` (implicit: primul
 //    instalat, în ordinea Slack, WhatsApp, email). Mesajul pleacă pe fiecare canal ales.
 //  - `ateliere` (22 nov.; §13): `ascunse` (implicit) sau `aratate`, pe Pagina omului.
+//  - `recitire` (2 dec.; §13, „Recitirea”): cât de des recitește pagina locul cât omul lucrează în ea, `2-minute`
+//    (implicit), `40-secunde` sau `5-minute`. După 10 minute fără mouse și tastatură, pagina recitește la 10 minute.
 
 const fs = require('fs');
 const path = require('path');
@@ -25,10 +27,11 @@ const SETARI = {
 // atelierele (22 nov.; §13): locurile cu `atelier: true`, cum e locul pachetelor. Ascunse, Pagina omului nu le numără la
 // „Organizațiile mele”; arătate, le arată ca pe orice organizație. O are de ales doar omul care e membru într-un atelier.
 SETARI.ateliere = { valori: ['ascunse', 'aratate'], explicatie: 'atelierele (locul pachetelor) pe pagina ta: ascunse sau aratate la „Organizațiile mele”' };
+SETARI.recitire = { valori: ['2-minute', '40-secunde', '5-minute'], explicatie: 'cât de des se recitește pagina cât lucrezi în ea: 40-secunde, 2-minute sau 5-minute (fără mouse și tastatură 10 minute, la 10 minute)' };
 const PRIMA_PAGINA = SETARI.prima_pagina.valori;
 const VEDERE_PROCES = SETARI.vedere_proces.valori;
 const FISIER = 'setari.yaml';
-const NUME = { prima_pagina: 'prima pagină', vedere_proces: 'pagina procesului', canal_catre_om: 'canalele asistentului', ateliere: 'atelierele' };
+const NUME = { prima_pagina: 'prima pagină', vedere_proces: 'pagina procesului', canal_catre_om: 'canalele asistentului', ateliere: 'atelierele', recitire: 'recitirea paginii' };
 
 const eroare = (cod, mesaj, camp) => Object.assign(new Error(mesaj), { cod, camp });
 const caleSetari = (loc) => path.join(locPersonal(loc), FISIER);

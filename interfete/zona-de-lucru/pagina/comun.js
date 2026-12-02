@@ -285,37 +285,20 @@
     }
     const lucreazaAgentul = () => Object.keys(stare.agent).some((k) => stare.agent[k].l.stare === 'lucreaza');
 
-    // ---------- Recitirea la 30 de secunde ----------
-    // Serverul aduce ce au trimis colegii; pagina recitește instantaneul. Peste o ciornă a omului nu se desenează: se
-    // spune doar că s-a schimbat ceva.
+    // ---------- Recitirea: un singur ceas (hotărârea lui Liviu, 2 dec.) ----------
+    // Ce au trimis colegii și ce scrie o sesiune de chat în loc (un task, o rutină, o observație) apar fără reîncărcarea
+    // paginii. Ritmul îl alege omul în setări (`recitire`: 40 de secunde, 2 minute, implicit, sau 5 minute), cât lucrează
+    // în pagină; după 10 minute fără mouse și tastatură, la 10 minute; când revine și ce vede e mai vechi decât ritmul ales,
+    // pe loc (L.pasulRecitirii, L.deRecitit). O recitire: serverul aduce ce au trimis colegii, apoi pagina citește
+    // instantaneul și îl compară întreg (L.instantaneuLaFel); ce mai citește aplicația (`optiuni.reciteste()`: o promisiune
+    // cu „s-a schimbat ceva”, de pildă „Activitatea mea” adunată și propunerile) se citește cel mult o dată la 5 minute.
+    // Ceasul desenează doar cât omul nu scrie (L.deRedesenat), altfel încearcă la bătaia următoare; butonul, lângă
+    // căutare, desenează pe loc și reface și verificarea instalării. Adresa și derularea rămân. Până pe 2 dec.: o recitire
+    // la 30 de secunde și una întreagă la 5 minute (24 nov.); zeci de procese git la fiecare, prea des.
     document.addEventListener('input', (ev) => { if (ev.target && ev.target.form) stare.ciorna = true; });
-    function reciteste() {
-      if (document.hidden) return;
-      cere('POST', '/server/sincronizare').catch(() => {}).then(() => cere('GET', '/contract/instantaneu')).then((r) => {
-        if (!r || r.json.eroare || L.verificaContract(r.json)) return;
-        if (L.amprenta(r.json) === L.amprenta(stare.inst)) return;
-        if (!stare.ciorna && !lucreazaAgentul()) {
-          stare.inst = r.json;
-          stare.idx = L.indexeaza(r.json);
-          const sus = window.scrollY;
-          deseneaza();
-          window.scrollTo(0, sus);
-          spune(`Am adus schimbările colegilor (${new Date().toTimeString().slice(0, 5)}).`);
-          return;
-        }
-        anunta('S-a schimbat ceva în loc între timp. Ce scrii acum poate da conflict; vei putea alege. Apasă „Reîmprospătează”, lângă căutare, când termini.', 'info');
-      }).catch(() => null); // serverul oprit: pagina rămâne cum e, fără o eroare la fiecare 30 de secunde
-    }
-    setInterval(reciteste, 30000);
-
-    // ---------- Reîmprospătarea: la cerere și o dată la 5 minute (hotărârea lui Liviu, 24 nov.) ----------
-    // Ce scrie o sesiune de chat în loc (un task, o rutină, o observație) apare fără reîncărcarea paginii. Recitirea de
-    // la 30 de secunde desenează doar când se schimbă cheia, versiunea sau starea unui element; aici se compară tot
-    // instantaneul (L.instantaneuLaFel), plus ce mai citește aplicația (`optiuni.reciteste()`: o promisiune cu „s-a
-    // schimbat ceva”, de pildă „Activitatea mea” adunată și propunerile). Butonul, lângă căutare, desenează pe loc;
-    // ceasul, doar cât omul nu scrie (L.deRedesenat), altfel încearcă la bătaia următoare. Adresa și derularea rămân.
-    const REIMPROSPATARE_MS = 5 * 60 * 1000;
-    const reimp = { la: Date.now(), merge: false, restanta: false, buton: null };
+    const EXTRA_MS = 5 * 60 * 1000;
+    const reimp = { la: Date.now(), reusitLa: Date.now(), extraLa: Date.now(), omLa: Date.now(), merge: false, restanta: false, anuntat: false, buton: null };
+    const recitireAleasa = () => stare.despre && stare.despre.recitire;
     const CAMP = 'textarea, select, [contenteditable]:not([contenteditable="false"]), input:not([type=button]):not([type=submit]):not([type=reset]):not([type=checkbox]):not([type=radio]):not([type=hidden])';
     const focusInCamp = () => { const a = document.activeElement; return !!(a && a.matches && a.matches(CAMP)); };
     // Un câmp al paginii schimbat de om față de cum l-a desenat pagina (o redesenare l-ar pierde).
@@ -341,26 +324,37 @@
       b.disabled = fel === 'lucreaza';
       b.classList[fel === 'lucreaza' ? 'add' : 'remove']('lucreaza');
       b.classList[fel === 'n-a-mers' ? 'add' : 'remove']('n-a-mers');
-      b.setAttribute('title', fel === 'n-a-mers' ? 'Nu s-a putut reciti locul: serverul aplicației nu răspunde. Apasă ca să încerci din nou.' : 'Reîmprospătează');
+      b.setAttribute('title', fel === 'n-a-mers' ? 'Nu s-a putut reciti locul: serverul aplicației nu răspunde. Apasă ca să încerci din nou.' : titluButon());
     }
-    // `laCerere`: butonul (aduce și ce au trimis colegii, desenează oricum și spune „La zi.”); altfel, ceasul.
+    // „Reîmprospătează (recitit acum 2 minute)”: cât de proaspăt e ce se vede, la hover; refăcut la fiecare hover.
+    const titluButon = () => { const t = L.recititAcum(reimp.reusitLa ? Date.now() - reimp.reusitLa : NaN); return t ? `Reîmprospătează (${t})` : 'Reîmprospătează'; };
+    // `laCerere`: butonul (desenează oricum, spune „La zi.” și reface și verificarea instalării); altfel, ceasul.
     function reimprospateaza(laCerere) {
       if (reimp.merge || !stare.inst) return Promise.resolve(false);
       reimp.merge = true;
+      reimp.la = Date.now();
       semnButon('lucreaza');
-      const inainte = laCerere ? cere('POST', '/server/sincronizare').catch(() => null) : Promise.resolve();
-      return inainte.then(() => cere('GET', '/contract/instantaneu')).then((r) => {
+      const cuExtra = laCerere || Date.now() - reimp.extraLa >= EXTRA_MS;
+      return cere('POST', laCerere ? '/server/sincronizare?tot=1' : '/server/sincronizare').catch(() => null).then(() => cere('GET', '/contract/instantaneu')).then((r) => {
         if (r.json.eroare) throw new Error(r.json.eroare.mesaj);
         if (L.verificaContract(r.json)) throw new Error(L.verificaContract(r.json));
-        const extra = optiuni.reciteste ? Promise.resolve().then(optiuni.reciteste).catch(() => false) : Promise.resolve(false);
+        const extra = cuExtra && optiuni.reciteste ? Promise.resolve().then(optiuni.reciteste).catch(() => false) : Promise.resolve(false);
         return extra.then((altceva) => {
-          reimp.la = Date.now();
+          if (cuExtra) reimp.extraLa = Date.now();
+          reimp.reusitLa = Date.now();
+          // de la colegi sau de la o sesiune: un element nou, cu altă versiune sau altă stare
+          const deAltcineva = L.amprenta(r.json) !== L.amprenta(stare.inst);
           const schimbat = !L.instantaneuLaFel(r.json, stare.inst) || !!altceva || reimp.restanta;
           const da = laCerere || L.deRedesenat({ ascunsa: document.hidden, focusInCamp: focusInCamp(), scrisNetrimis: scrisNetrimis(), dialogDeschis: dialogDeschis(), schimbat });
           semnButon(null);
-          // sărită cât omul scrie: ce s-a citit deja pe lângă instantaneu se desenează la bătaia următoare
-          if (!da) { reimp.restanta = schimbat; return false; }
+          // sărită cât omul scrie: ce s-a citit se desenează la bătaia următoare; o schimbare de la altcineva se spune o dată
+          if (!da) {
+            reimp.restanta = schimbat;
+            if (deAltcineva && !reimp.anuntat && !document.hidden) { reimp.anuntat = true; anunta('S-a schimbat ceva în loc între timp. Ce scrii acum poate da conflict; vei putea alege. Apasă „Reîmprospătează”, lângă căutare, când termini.', 'info'); }
+            return false;
+          }
           reimp.restanta = false;
+          reimp.anuntat = false;
           stare.inst = r.json;
           stare.idx = L.indexeaza(r.json);
           if (laCerere) stare.ciorna = false;
@@ -368,13 +362,24 @@
           deseneaza();
           window.scrollTo(0, sus);
           if (laCerere) spune('La zi.');
+          else if (deAltcineva) spune(`Am adus schimbările (${new Date().toTimeString().slice(0, 5)}).`);
           return true;
         });
       }).catch(() => { semnButon('n-a-mers'); return false; }).then((x) => { reimp.merge = false; return x; });
     }
-    setInterval(() => { if (!document.hidden) reimprospateaza(false); }, REIMPROSPATARE_MS);
-    // înapoi în filă după mai mult de 5 minute: o recitire
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - reimp.la > REIMPROSPATARE_MS) reimprospateaza(false); });
+    // Ceasul bate des, dar recitește doar când e timpul (L.deRecitit); o bătaie costă doar o comparație.
+    setInterval(() => { if (L.deRecitit({ recitire: recitireAleasa(), acum: Date.now(), la: reimp.la, omLa: reimp.omLa, ascunsa: document.hidden })) reimprospateaza(false); }, 5000);
+    // Omul revine: după odihnă (mișcă mouse-ul, apasă o tastă) sau în filă; ce vede e mai vechi decât ritmul ales: pe loc.
+    const revine = () => { if (!document.hidden && L.deRecititLaRevenire({ recitire: recitireAleasa(), acum: Date.now(), la: reimp.la })) reimprospateaza(false); };
+    const laOm = () => {
+      const seOdihnea = L.pasulRecitirii({ recitire: recitireAleasa(), acum: Date.now(), omLa: reimp.omLa }) !== L.ritmRecitire(recitireAleasa());
+      reimp.omLa = Date.now();
+      if (seOdihnea) revine();
+    };
+    ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart'].forEach((e) => document.addEventListener(e, laOm, { passive: true }));
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { reimp.omLa = Date.now(); revine(); } });
+    // Pentru ceasurile proprii ale aplicațiilor (de pildă „Activitatea mea”): cât trece între două citiri acum.
+    const pasulRecitirii = () => L.pasulRecitirii({ recitire: recitireAleasa(), acum: Date.now(), omLa: reimp.omLa });
     // Butonul, în rama din `index.html`, lângă căutare: căutarea și el stau pe un rând (`.cauta-rand`).
     (function () {
       const cauta = document.querySelector('.lateral .cauta');
@@ -383,6 +388,9 @@
       cauta.parentNode.insertBefore(rand, cauta);
       rand.appendChild(cauta);
       reimp.buton = h('button', { clasa: 'reimprospateaza', type: 'button', title: 'Reîmprospătează', 'aria-label': 'Reîmprospătează', laclick: () => reimprospateaza(true) }, ic('refresh-cw') || '↻');
+      const proaspat = () => { if (!reimp.buton.classList.contains('n-a-mers')) reimp.buton.setAttribute('title', titluButon()); };
+      reimp.buton.addEventListener('mouseenter', proaspat);
+      reimp.buton.addEventListener('focus', proaspat);
       rand.appendChild(reimp.buton);
     }());
 
@@ -491,8 +499,8 @@
     }
 
     // Omul de la calculator, jos în meniu, cu setările lui la un clic. `randuri`: setările aplicației (founderOS: prima
-    // pagină); chatul e în amândouă (reîmprospătarea stă lângă căutare, 24 nov.). Panoul rămâne deschis la o redesenare (recitirea de la 30 de
-    // secunde nu-l închide).
+    // pagină); afișarea, recitirea paginii (2 dec.) și chatul sunt în amândouă (reîmprospătarea stă lângă căutare, 24 nov.).
+    // Panoul rămâne deschis la o redesenare (recitirea nu-l închide).
     function omulJos(randuri) {
       const s = document.getElementById('subsol');
       const ap = stare.inst.om.agentPersonal;
@@ -509,6 +517,7 @@
           ap ? h('div', { clasa: 'rand-setare agent-in-panou' }, ic('sparkles'), h('span', { text: 'Agentul tău personal' }), h('small', { text: ap.personaj })) : null,
           h('div', { clasa: 'eticheta-setari', text: 'Setările tale' }),
           blocAfisare(),
+          blocRecitire(),
           (randuri || []).map((r) => randSetare(r.iconita, r.text, r.atr, r.dreapta)),
           h('hr'),
           h('details', {}, h('summary', { clasa: 'rand-setare' }, ic('terminal'), h('span', { text: 'Lucrează în chat' })), deCopiat(stare.despre.comandaChat)),
@@ -568,6 +577,34 @@
       const b = document.querySelector(fel ? `[data-afisare="${fel}:${valoare}"]` : '[data-afisare^="tema:"][aria-pressed="true"]');
       if (b) b.focus();
     }
+    // Recitirea paginii (2 dec., hotărârea lui Liviu): cât de des recitește pagina locul cât omul lucrează în ea. Ținută
+    // în locul lui personal (`recitire`, prin `POST /server/setari`), deci aceeași în toate locurile și pe orice calculator
+    // al lui; se vede pe loc. Un server vechi, care nu o trimite, nu desenează nimic.
+    const RECITIRE = [['40-secunde', '40 s', '40 de secunde'], ['2-minute', '2 min', '2 minute'], ['5-minute', '5 min', '5 minute']];
+    function blocRecitire() {
+      const ales = stare.despre && stare.despre.recitire;
+      if (!ales) return null;
+      const acum = RECITIRE.find((x) => x[0] === ales) || RECITIRE[1];
+      return h('div', { clasa: 'recitire' },
+        h('div', { clasa: 'rand-setare rand-afisare', id: 'recitirea', 'data-tip': 'Cât de des aduce pagina ce s-a schimbat, cât lucrezi în ea. După 10 minute fără mouse și tastatură, la 10 minute; când revii, pe loc. Butonul de lângă căutare aduce tot oricând.' },
+          ic('refresh-cw'), h('span', { text: 'Recitirea paginii' }), h('small', { text: `la ${acum[2]}` })),
+        h('div', { clasa: 'alegeri-afisare alegeri-recitire', role: 'group', 'aria-labelledby': 'recitirea' }, RECITIRE.map(([v, scurt, lung]) => h('button', {
+          type: 'button', 'data-recitire': v, 'aria-pressed': String(ales === v), 'aria-label': `La ${lung}`, title: `La ${lung}`,
+          laclick: (ev) => { ev.stopPropagation(); alegeRecitirea(v); },
+        }, scurt))),
+        h('hr'));
+    }
+    function alegeRecitirea(v) {
+      const vechi = stare.despre.recitire;
+      if (v === vechi) return;
+      stare.despre.recitire = v;
+      const deseneazaPanoul = () => { const sus = window.scrollY; deseneaza(); window.scrollTo(0, sus); const b = document.querySelector(`[data-recitire="${stare.despre.recitire}"]`); if (b) b.focus(); };
+      deseneazaPanoul();
+      cere('POST', '/server/setari', { recitire: v }).then((r) => {
+        if (!r.json || r.json.eroare) { stare.despre.recitire = vechi; deseneazaPanoul(); anunta(r.json && r.json.eroare ? r.json.eroare.mesaj : 'Alegerea nu s-a putut ține minte.'); return; }
+        stare.despre.recitire = r.json.recitire || v;
+      }).catch(() => { stare.despre.recitire = vechi; deseneazaPanoul(); anunta('Alegerea nu s-a putut ține minte: serverul aplicației nu răspunde.'); });
+    }
     // Închiderea panoului de setări la un clic în afara lui sau la Escape.
     document.addEventListener('click', (ev) => { const d = document.querySelector('details.setarile[open]'); if (d && !d.contains(ev.target)) d.open = false; });
     document.addEventListener('keydown', (ev) => { const d = document.querySelector('details.setarile[open]'); if (d && ev.key === 'Escape') { d.open = false; d.querySelector('summary').focus(); } });
@@ -602,6 +639,6 @@
     }
 
     return { L, stare, h, adauga, goleste, camp, alege, valori, faraGoale, deschizator, ic, avatar, cuPoza, semn, felul, agentulMeu, cere, operatie, incarca, spune, anunta, scrie, conflict, deCopiat, formatat, agentul, reimprospateaza,
-      FEL, semnFel, cineFaceEl, fluxul, meniul, comutator, omulJos, cautarea, rezultate, porneste, ajutorPeTask };
+      FEL, semnFel, cineFaceEl, fluxul, meniul, comutator, omulJos, cautarea, rezultate, porneste, ajutorPeTask, pasulRecitirii };
   };
 }(typeof self !== 'undefined' ? self : this));

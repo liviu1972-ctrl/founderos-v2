@@ -1,5 +1,9 @@
 # Istoricul Zonei de lucru
 
+## 1.13.0, 2 dec. 2026
+
+Piesele comune aduse din aplicația founderOS 2.25.0 (`node interfata.js comune`): recitirea paginii cu un singur ceas, la ritmul ales de om în setări („Recitirea paginii”: 40 s, 2 min implicit, 5 min), la 10 minute după 10 minute fără mouse și tastatură și pe loc la revenire; butonul „Reîmprospătează” spune cât de proaspăt e ce se vede. Înainte: la 30 de secunde și la 5 minute.
+
 ## 1.12.0, 1 dec. 2026
 
 Piesele comune aduse din aplicația founderOS 2.23.0 (`node interfata.js comune`; raportul 120): agentul sistemului organizațional se arată „agentul Yobi”, niciodată „Yobi” singur, dintr-un singur loc (indexul instantaneului, după id-ul rolului; `logica.js`), cu inițialele „Y” și fără „agentul agentul” în „cine face”; jos în meniu, lângă „agentul tău personal”, fața lui mică (`agentPersonal.imagine`, contractul 1.21; fără ea, inițialele); funcțiile noi din `logica.js` (grupele Sistemului de Creștere, rolurile pe oameni, omul în organizație, modelul pe care rulează singur un agent) sunt doar ale aplicației founderOS. Cere tot contractul 1.18.

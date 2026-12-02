@@ -277,9 +277,13 @@ test('butonul „Reîmprospătează” (Liviu, 24 nov.): lângă căutare; un cl
   P.stare.inst = inst;
   P.stare.ciorna = true;
   assert.strictEqual(await buton.ascultatori.click(), true);
-  assert.deepStrictEqual(cereri, ['POST /server/sincronizare', 'GET /contract/instantaneu']);
+  // butonul cere serverului să refacă și verificarea instalării („tot=1”, 2 dec.)
+  assert.deepStrictEqual(cereri, ['POST /server/sincronizare?tot=1', 'GET /contract/instantaneu']);
   assert.deepStrictEqual([desenari, extra, P.stare.inst.la, P.stare.ciorna, buton.disabled], [1, 1, 'acum', false, false]);
   assert.strictEqual(ctx.document.body.copii.find((c) => c.getAttribute('id') === 'spune').textContent, 'La zi.');
+  // la hover spune cât de proaspăt e ce se vede (2 dec.)
+  buton.ascultatori.mouseenter();
+  assert.strictEqual(buton.getAttribute('title'), 'Reîmprospătează (recitit acum câteva secunde)');
   // serverul oprit: pagina rămâne cum e, iar butonul arată discret că n-a mers
   ctx.fetch = () => Promise.reject(new Error('oprit'));
   assert.strictEqual(await buton.ascultatori.click(), false);

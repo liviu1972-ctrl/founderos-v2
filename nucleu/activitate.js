@@ -117,9 +117,10 @@ function teAsteapta(t, eu) {
   return null;
 }
 
-// Un loc: ce îi revine omului în el.
+// Un loc: ce îi revine omului în el. Fără verificarea instalării: rândurile n-o folosesc, iar ea pornea zeci de procese
+// git la fiecare citire, în fiecare loc al omului (2 dec.: 59 de procese la trei locuri).
 function inLoc(loc, om, acum = new Date()) {
-  const inst = C.instantaneu(loc, { inchise: 0, om, acum });
+  const inst = C.instantaneu(loc, { inchise: 0, om, acum, instalarea: () => null });
   const eu = `om:${om}`;
   const actori = Object.fromEntries(inst.actori.map((a) => [a.ref, a.nume]));
   const nume = (ref) => actori[ref] || String(ref || '').replace(/^[a-z]+:/, '');

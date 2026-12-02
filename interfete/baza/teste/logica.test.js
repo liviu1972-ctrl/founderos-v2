@@ -262,6 +262,29 @@ test('reîmprospătarea de la 5 minute: redesenez doar cât omul nu scrie și do
   assert.strictEqual(L.deRedesenat(null), false);
 });
 
+test('ritmul recitirii (2 dec.): ales de om, implicit 2 minute; la 10 minute fără om; pe loc la revenire', () => {
+  const MIN = 60000;
+  assert.deepStrictEqual(['40-secunde', '2-minute', '5-minute', undefined, 'altceva'].map(L.ritmRecitire), [40000, 2 * MIN, 5 * MIN, 2 * MIN, 2 * MIN]);
+  const acum = 100 * MIN;
+  // cât lucrează omul: ritmul ales; după 10 minute fără mouse și tastatură: 10 minute
+  assert.strictEqual(L.pasulRecitirii({ recitire: '40-secunde', acum, omLa: acum - 9 * MIN }), 40000);
+  assert.strictEqual(L.pasulRecitirii({ recitire: '40-secunde', acum, omLa: acum - 10 * MIN }), 10 * MIN);
+  assert.strictEqual(L.pasulRecitirii({ recitire: '5-minute', acum, omLa: acum - 60 * MIN }), 10 * MIN);
+  // de la ceas: când a trecut pasul, nu cât fila e ascunsă
+  const s = { recitire: '2-minute', acum, omLa: acum - MIN, ascunsa: false };
+  assert.strictEqual(L.deRecitit({ ...s, la: acum - 119000 }), false);
+  assert.strictEqual(L.deRecitit({ ...s, la: acum - 2 * MIN }), true);
+  assert.strictEqual(L.deRecitit({ ...s, la: acum - 2 * MIN, ascunsa: true }), false, 'fila ascunsă');
+  assert.strictEqual(L.deRecitit({ ...s, omLa: acum - 30 * MIN, la: acum - 9 * MIN }), false, 'noaptea: la 10 minute');
+  assert.strictEqual(L.deRecitit({ ...s, omLa: acum - 30 * MIN, la: acum - 10 * MIN }), true);
+  // la revenire: pe loc, dacă ce vede e mai vechi decât ritmul ales
+  assert.strictEqual(L.deRecititLaRevenire({ recitire: '2-minute', acum, la: acum - 7 * MIN }), true);
+  assert.strictEqual(L.deRecititLaRevenire({ recitire: '2-minute', acum, la: acum - MIN }), false);
+  // butonul spune cât de proaspăt e ce se vede
+  assert.deepStrictEqual([NaN, 5000, MIN, 3 * MIN, 25 * MIN, 61 * MIN].map(L.recititAcum),
+    [null, 'recitit acum câteva secunde', 'recitit acum un minut', 'recitit acum 3 minute', 'recitit acum 25 de minute', 'recitit acum mai bine de o oră']);
+});
+
 test('răspunsul agentului (pachetul 19): Markdown desfăcut în blocuri, fără semne rămase; HTML-ul din text rămâne text', () => {
   const b = L.markdown('## Ce am făcut\n\nAm bifat **doi pași** și am scris `task.js`.\nRândul doi, *cursiv*.\n\n- primul\n- [x] al doilea\n  continuat\n1. unu\n2. doi\n\n| Pas | Cine |\n|---|---|\n| bifat | **Hobbs** |\n\n```\ncod <b>\n```\n<script>x</script>');
   assert.deepStrictEqual(b.map((x) => x.fel), ['titlu', 'paragraf', 'lista', 'lista', 'tabel', 'cod', 'paragraf']);

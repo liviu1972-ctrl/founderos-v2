@@ -22,7 +22,8 @@
 //   GET  /server/afisare.css, /server/afisare.js  1.10: foaia și scriptul afișării, puse de server în fiecare index.html
 //   GET  /server/poza/<rol>                fața agentului: `roluri/<rol>/poza.png` (.jpg, .jpeg, .webp) al locului, cel
 //                                          mult 2 MB; fără cheie doar din pagina acestui server (un <img>), 22 nov.
-//   POST /server/setari                    { prima_pagina, vedere_proces }: setările omului, în personal\setari.yaml (§5, 1.4, 1.5)
+//   POST /server/setari                    { prima_pagina, vedere_proces, ateliere, recitire }: setările omului, în
+//                                          personal\setari.yaml (§5, 1.4, 1.5); `recitire` vine la pagină în /server/despre
 //   POST /server/sesiune, GET /server/sesiune/<id>   sesiunea rolului pe un element, cu textul omului (pachetul 17)
 //   GET  /contract/propuneri, GET /contract/proces-la?proces=<id>&la=<zi>   1.6: propunerile; procesul de la o dată
 //   POST /server/propunere                 { text, proces?, propunere?, loc?, din?, imagine? }: agentul schimbă o propunere
@@ -32,7 +33,8 @@
 //   GET  /contract/gesturi                 1.16: lista felurilor de lucru pregătit, cu gesturile (nucleu/pregatite.js)
 //   GET  /server/subiect, POST /server/subiect { fel, cheie }, POST /server/subiect/scoate   1.16: subiectul pentru
 //                                          chat („Discut în chat”), în .git, dat o dată primului mesaj (nucleu/subiect.js)
-//   POST /server/sincronizare              aduce și trimite, fără să salveze lucrul altor sesiuni
+//   POST /server/sincronizare[?tot=1]      aduce și trimite, fără să salveze lucrul altor sesiuni; cu `tot=1` (butonul
+//                                          „Reîmprospătează”), instantaneul următor reface și verificarea instalării
 //   GET  /server/destinatari               destinatarii omului pe reguli (cu `pentru` și canalele fiecăruia, fără
 //                                          adrese) și trimiterile fără acord din 30 de zile, doar în locul personal, în
 //                                          afara contractului (22 nov., §11)
@@ -199,7 +201,7 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
     if (req.method === 'GET' && p === '/contract/instantaneu') {
       const inchise = url.searchParams.has('inchise') ? Number(url.searchParams.get('inchise')) : undefined;
       if (inchise !== undefined && !(Number.isFinite(inchise) && inchise >= 0)) return trimite(res, 400, eroare('validare', '„inchise” cere un număr de zile, de la 0 în sus.', 'inchise'));
-      return trimite(res, 200, C.instantaneu(loc, { tot: url.searchParams.get('tot') === '1', inchise, om: eu }));
+      return trimite(res, 200, C.instantaneu(loc, { tot: url.searchParams.get('tot') === '1', inchise, om: eu, instalarea: instalareaTinuta }));
     }
     if (req.method === 'GET' && p === '/contract/operatii') return trimite(res, 200, C.operatii());
     // 1.16 (lucrul pregătit, raportul 105): lista felurilor și a gesturilor, o dată la încărcarea paginii
@@ -222,7 +224,7 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
       const autorDat = CAMPURI_AUTOR.find((k) => k in intrare);
       if (autorDat) return trimite(res, 400, eroare('validare', `Interfața scrie ca omul de la calculator; „${autorDat}” nu se trimite.`, autorDat));
       const r = C.executa(loc, op[1], intrare, autor);
-      if (!r.eroare) trimiteCurand();
+      if (!r.eroare) { trimiteCurand(); uitaInstalarea(); }
       return trimite(res, r.eroare ? HTTP[r.eroare.cod] || 400 : 200, r);
     }
     if (req.method === 'GET' && p === '/server/despre') {
@@ -234,6 +236,8 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
         zona: paginaZonei ? { id: zona.id, nume: zona.nume, versiune: zona.versiune, adresa: '/zona/' } : null,
         // versiunea programului (26 nov.), discret jos în meniu: „founderOS 2.0.276”
         program: require('./versiune').versiune(),
+        // cât de des recitește pagina locul cât omul lucrează în ea (2 dec., `personal\setari.yaml`)
+        recitire: require('./setari').citeste(loc).recitire,
       });
     }
     // 1.9: panoul de onboarding („Ce a învățat <asistentul> despre tine”), doar în locul personal; doar citire
@@ -383,7 +387,10 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
     }
     // Recitirea (pachetul 17): aduce ce au trimis colegii și trimite ce s-a scris aici, fără să salveze lucrul altor
     // sesiuni (`cuSalvare: false`); cel mult o dată la 15 secunde.
-    if (req.method === 'POST' && p === '/server/sincronizare') return trimite(res, 200, sincronizeazaAcum());
+    if (req.method === 'POST' && p === '/server/sincronizare') {
+      if (url.searchParams.get('tot') === '1') uitaInstalarea();
+      return trimite(res, 200, sincronizeazaAcum());
+    }
     // Activitatea mea peste toate locurile omului de pe acest calculator (pachetul 19), doar citire.
     if (req.method === 'GET' && p === '/server/activitate') {
       return trimite(res, 200, await activitateaCuPorturi(loc, eu, { portAici: req.socket.localPort, pornite: await serverePornite(), liber: portLiber }));
@@ -470,6 +477,19 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
     });
     Pr.actualizeaza(m, { stare: 'lucreaza', lucrare: l.id, mesaj: null, conversatie: [...(m.conversatie || []), { de: 'om', text: text || '(a adus o imagine)', la: new Date().toISOString(), loc: locAles }] });
     return { propunere: m.id, lucrare: l.id, rol };
+  }
+  // Verificarea instalării din instantaneu (pașii nivelului 1 și 2) pornește zeci de procese git și se schimbă rar: se
+  // reface cel mult o dată la 5 minute, după o scriere din pagină și la butonul „Reîmprospătează” (2 dec., hotărârea
+  // lui Liviu; ferestrele care clipeau pe Windows la fiecare recitire).
+  const INSTALARE_MS = 5 * 60 * 1000;
+  const instalareTinuta = new Map(); // nivel → { la, v }
+  const uitaInstalarea = () => instalareTinuta.clear();
+  function instalareaTinuta(l, nivel) {
+    const t = instalareTinuta.get(nivel);
+    if (t && Date.now() - t.la < INSTALARE_MS) return t.v;
+    const v = C.instalarea(l, nivel);
+    instalareTinuta.set(nivel, { la: Date.now(), v });
+    return v;
   }
   let ultimaSincronizare = 0;
   let ultimRezultat = { rezultat: 'nesincronizat' };

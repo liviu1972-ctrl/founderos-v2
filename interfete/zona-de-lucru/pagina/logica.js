@@ -131,10 +131,10 @@
   // Rulările autonome ale unui rol, din instantaneu (1.2), cele mai noi întâi.
   function rularileRolului(inst, rolId) { return (inst.rulari || []).filter(function (r) { return r.rol === rolId; }); }
 
-  // Instantaneul s-a schimbat (recitirea la 30 de secunde)? Se compară elementele, nu momentul citirii.
+  // Instantaneul s-a schimbat (de la colegi sau de la o sesiune, la recitire)? Se compară elementele, nu momentul citirii.
   function amprenta(inst) { return JSON.stringify([inst.elemente.map(function (e) { return [e.cheie, e.versiune, e.stare]; }), (inst.rulari || []).length]); }
 
-  // Reîmprospătarea (hotărârea lui Liviu, 24 nov.): la cerere și o dată la 5 minute. Se compară tot instantaneul, fără
+  // Reîmprospătarea (hotărârea lui Liviu, 24 nov.; din 2 dec., la ritmul recitirii). Se compară tot instantaneul, fără
   // momentul citirii: amprenta de mai sus nu vede ce se schimbă fără o versiune nouă (un proces scris de mână de
   // sesiunea de chat, rezultatul unei rulări, un comentariu, „dimineața”, operațiile pregătite).
   function instantaneuLaFel(a, b) {
@@ -143,11 +143,35 @@
     // cel vechi are deja numele de afișat (indexul): cel nou le primește și el, ca să nu pară schimbat
     return fara(a) === fara(numeleAgentilor(b));
   }
-  // Redesenez acum, la reîmprospătarea de la 5 minute? Nu cât fila e ascunsă, cât omul are focusul într-un câmp, cât
+  // Redesenez acum, la o recitire de la ceas? Nu cât fila e ascunsă, cât omul are focusul într-un câmp, cât
   // are ceva scris și netrimis, cât e deschis un dialog sau lucrează un agent pornit din pagină; nici când nu s-a
   // schimbat nimic. `s`: { ascunsa, focusInCamp, scrisNetrimis, dialogDeschis, schimbat }.
   function deRedesenat(s) {
     return !!(s && !s.ascunsa && !s.focusInCamp && !s.scrisNetrimis && !s.dialogDeschis && s.schimbat);
+  }
+
+  // Ritmul recitirii (hotărârea lui Liviu, 2 dec.): ales de om în setări (`recitire` din `personal\setari.yaml`), implicit
+  // 2 minute, cât lucrează în pagină; după 10 minute fără mouse și tastatură, la 10 minute (și noaptea, cu pagina lăsată
+  // deschisă). Înainte: la 30 de secunde, prea des.
+  var RITM_RECITIRE = { '40-secunde': 40000, '2-minute': 120000, '5-minute': 300000 };
+  var FARA_OM_MS = 600000;
+  var ODIHNA_MS = 600000;
+  function ritmRecitire(recitire) { return RITM_RECITIRE[recitire] || RITM_RECITIRE['2-minute']; }
+  // Cât trece între două recitiri acum. `s`: { recitire, acum, omLa } (omLa: ultima mișcare de mouse sau tastă).
+  function pasulRecitirii(s) { return s.acum - s.omLa >= FARA_OM_MS ? ODIHNA_MS : ritmRecitire(s.recitire); }
+  // E timpul unei recitiri de la ceas? Nu cât fila e ascunsă. `s`: { recitire, acum, la, omLa, ascunsa } (la: ultima
+  // recitire pornită, reușită sau nu, ca un server oprit să nu fie întrebat la fiecare bătaie).
+  function deRecitit(s) { return !s.ascunsa && s.acum - s.la >= pasulRecitirii(s); }
+  // Omul revine (mișcă mouse-ul sau apasă o tastă după odihnă, se întoarce în filă): o recitire pe loc, dacă ce vede e
+  // mai vechi decât ritmul ales. `s`: { recitire, acum, la }.
+  function deRecititLaRevenire(s) { return s.acum - s.la >= ritmRecitire(s.recitire); }
+  // „recitit acum 2 minute”, pentru butonul „Reîmprospătează”; null: încă necitit de la deschidere.
+  function recititAcum(ms) {
+    if (!(ms >= 0)) return null;
+    var m = Math.floor(ms / 60000);
+    if (m < 1) return 'recitit acum câteva secunde';
+    if (m >= 60) return 'recitit acum mai bine de o oră';
+    return 'recitit acum ' + (m === 1 ? 'un minut' : m < 20 ? m + ' minute' : m + ' de minute');
   }
 
   // Agentul sistemului organizațional se arată mereu „agentul Yobi”, niciodată „Yobi” singur: Yobi e și numele unei
@@ -907,5 +931,6 @@
     progresProiect: progresProiect, observatiaTaskului: observatiaTaskului, rolDespreFounderos: rolDespreFounderos, ziRelativa: ziRelativa,
     responsabiliOameni: responsabiliOameni, elementeDeModel: elementeDeModel, cereriObservatiei: cereriObservatiei,
     teAsteapta: teAsteapta, inlocuiriNevazute: inlocuiriNevazute, cauta: cauta, rularileRolului: rularileRolului, amprenta: amprenta, instantaneuLaFel: instantaneuLaFel, deRedesenat: deRedesenat, markdown: markdown, inline: inline,
+    ritmRecitire: ritmRecitire, pasulRecitirii: pasulRecitirii, deRecitit: deRecitit, deRecititLaRevenire: deRecititLaRevenire, recititAcum: recititAcum,
   };
 }));

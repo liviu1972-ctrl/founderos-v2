@@ -123,11 +123,51 @@ test('prima pagină: POST /server/setari o scrie în personal\\setari.yaml; inst
   const f = await pornit(t, loc);
   assert.strictEqual((await f.cere('/contract/instantaneu')).json.om.primaPagina, 'cerere');
   const r = await f.cere('/server/setari', 'POST', { prima_pagina: 'placi' });
-  assert.deepStrictEqual([r.cod, r.json], [200, { prima_pagina: 'placi', vedere_proces: 'lista', canal_catre_om: 'primul', ateliere: 'ascunse' }]);
+  assert.deepStrictEqual([r.cod, r.json], [200, { prima_pagina: 'placi', vedere_proces: 'lista', canal_catre_om: 'primul', ateliere: 'ascunse', recitire: '2-minute' }]);
   assert.match(fs.readFileSync(path.join(radacina, 'personal', 'setari.yaml'), 'utf8'), /^prima_pagina: placi/m);
   assert.strictEqual((await f.cere('/contract/instantaneu')).json.om.primaPagina, 'placi');
   assert.deepStrictEqual([(await f.cere('/server/setari', 'POST', { prima_pagina: 'tabel' })).cod, (await f.cere('/server/setari', 'POST', { culoare: 'verde' })).json.eroare.camp], [400, 'culoare']);
   assert.strictEqual((await fetch(`${f.url}server/setari`, { method: 'POST', body: '{"prima_pagina":"cerere"}' })).status, 403, 'fără cheia paginii');
+});
+
+// Recitirea paginii (2 dec., hotărârea lui Liviu): ritmul ales de om în setări, implicit 2 minute, vine la pagină în
+// `/server/despre`; verificarea instalării din instantaneu (zeci de procese git) se reface cel mult o dată la 5 minute,
+// după o scriere din pagină și la butonul „Reîmprospătează”; „Activitatea mea” n-o mai face deloc.
+test('recitirea paginii: setarea în personal\\setari.yaml, în /server/despre; verificarea instalării ținută minte', async (t) => {
+  const { radacina, loc } = brutaria();
+  const C = require('../nucleu/contract');
+  const real = C.instalarea;
+  let verificari = 0;
+  C.instalarea = (...a) => { verificari++; return real(...a); };
+  t.after(() => { C.instalarea = real; });
+  const f = await pornit(t, loc);
+  assert.strictEqual((await f.cere('/server/despre')).json.recitire, '2-minute', 'implicit, 2 minute');
+  const r = await f.cere('/server/setari', 'POST', { recitire: '5-minute' });
+  assert.deepStrictEqual([r.cod, r.json.recitire], [200, '5-minute']);
+  assert.match(fs.readFileSync(path.join(radacina, 'personal', 'setari.yaml'), 'utf8'), /^recitire: 5-minute /m);
+  assert.strictEqual((await f.cere('/server/despre')).json.recitire, '5-minute');
+  const rau = await f.cere('/server/setari', 'POST', { recitire: '30-secunde' });
+  assert.deepStrictEqual([rau.cod, rau.json.eroare.camp], [400, 'recitire']);
+
+  // două instantanee la rând: o singură verificare, cu același rezultat
+  const a = (await f.cere('/contract/instantaneu')).json;
+  const b = (await f.cere('/contract/instantaneu')).json;
+  assert.deepStrictEqual([verificari, b.instalare], [1, a.instalare]);
+  // recitirea de la ceas n-o reface; butonul („tot=1”) da
+  await f.cere('/server/sincronizare', 'POST');
+  await f.cere('/contract/instantaneu');
+  assert.strictEqual(verificari, 1);
+  await f.cere('/server/sincronizare?tot=1', 'POST');
+  await f.cere('/contract/instantaneu');
+  assert.strictEqual(verificari, 2);
+  // o scriere reușită din pagină o reface la instantaneul următor
+  const caz = await f.cere('/contract/operatie/caz.deschide', 'POST', { proces: 'comenzi', titlu: 'Nunta Ionescu' });
+  assert.strictEqual(caz.cod, 200);
+  await f.cere('/contract/instantaneu');
+  assert.strictEqual(verificari, 3);
+  // „Activitatea mea” citește fiecare loc al omului fără verificarea instalării
+  const act = await f.cere('/server/activitate');
+  assert.deepStrictEqual([act.cod, verificari], [200, 3]);
 });
 
 // Aceeași suită (raportul 35a): piesele comune vin dintr-un singur loc (interfața de bază), iar Zona de lucru are o

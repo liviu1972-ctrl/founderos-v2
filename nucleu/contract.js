@@ -648,8 +648,9 @@ function instantaneu(loc, optiuni = {}) {
     // 1.4: ce s-a schimbat în Sistemul Operațional, din Git, în aceleași zile ca elementele închise
     schimbari: require('./raport').istoricOperational(loc, { zile: optiuni.tot ? 3650 : Number.isFinite(optiuni.inchise) ? Math.max(optiuni.inchise, 1) : ZILE_INCHISE, acum }),
     // 1.8: verificarea instalării nivelului (§22), în locul personal; 1.20: într-o organizație, a nivelului 2, pentru omul
-    // de la calculator (fondatorul vede toți pașii, colegul doar pe ai lui); fără ea, null
-    instalare: instalarea(loc, org.campuri.fel === 'personal' ? 1 : 2),
+    // de la calculator (fondatorul vede toți pașii, colegul doar pe ai lui); fără ea, null. `optiuni.instalarea`: cine
+    // cheamă poate da verificarea ținută minte (serverul paginii o reface cel mult o dată la 5 minute, 2 dec.)
+    instalare: (optiuni.instalarea || instalarea)(loc, org.campuri.fel === 'personal' ? 1 : 2),
     // 1.11: operațiile pregătite ale conectorilor omului, care așteaptă acordul lui; doar în locul personal
     operatiiPregatite: org.campuri.fel === 'personal' ? require('./operatii-pregatite').listaSincron(loc) : null,
     // 1.13 (memoria organizației §12): rezumatul memoriei organizației, într-o organizație; în locul personal, null
@@ -1026,4 +1027,4 @@ function cine(loc, json = {}) {
   return { A: { ...A, client: sir(client) || (process.env.CLAUDECODE ? 'claude' : 'chat'), sesiune: sir(sesiune), rol: sir(rol) }, intrare };
 }
 
-module.exports = { VERSIUNE, ZILE_INCHISE, instantaneu, executa, operatii, cine, eroarea, activitateaMea, eAdmin, construieste, omul, omulInstantaneului, membrii, propunerile, procesLa, memoriaRolului, memoriaOrganizatiei, dimineataOmului, dimineataPeScurt, titluObservatie, sesiuniJurnal };
+module.exports = { VERSIUNE, ZILE_INCHISE, instantaneu, executa, operatii, cine, eroarea, activitateaMea, eAdmin, construieste, omul, omulInstantaneului, membrii, propunerile, procesLa, memoriaRolului, memoriaOrganizatiei, dimineataOmului, dimineataPeScurt, titluObservatie, sesiuniJurnal, instalarea };
