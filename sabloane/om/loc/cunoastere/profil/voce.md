@@ -1,6 +1,6 @@
 # Vocea: {{nume_om}}
 
-Extrasul de o pagină, scos din [voce-detaliat.md](voce-detaliat.md), nu scris separat: când se schimbă cea detaliată, se reface aici ce s-a schimbat. Orice text scris în numele omului, în orice loc, îl urmează; pentru un text rar sau delicat se deschide varianta detaliată. Unui om cu vocea sa în [oameni.md](oameni.md) („cum îi scrii”, plus rândul canalului, dacă e) i se scrie întâi după rândul său, apoi după categoria sa, apoi după extrasul acesta. Cel mult o pagină.
+Extrasul de o pagină, scos din [voce-detaliat.md](voce-detaliat.md), nu scris separat: când se schimbă cea detaliată, se reface aici ce s-a schimbat. Orice text scris în numele omului, în orice loc, îl urmează; pentru un text rar sau delicat se deschide varianta detaliată. Unui om cu vocea sa în [oameni.md](oameni.md) i se scrie întâi după rândul canalului pe care îi scrii („pe email” sau „pe WhatsApp”) și după „cum îi scrii”, apoi după categoria sa, apoi după extrasul acesta. Cel mult o pagină.
 
 ## Trăsăturile
 

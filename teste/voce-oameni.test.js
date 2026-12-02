@@ -111,16 +111,19 @@ test('antetul „Către”: numele și adresele', () => {
 });
 
 const f = (o) => ({ texte: 10, cu_salut_procent: 90, litera_mica_procent: 5, diacritice_texte_procent: 95, cuvinte_pe_text: 60, ...o });
-test('rândul de canal: doar cu destule texte pe ambele canale și o diferență limpede de formă', () => {
-  assert.strictEqual(VO.abaterea({ email: f(), whatsapp: f({ cuvinte_pe_text: 8 }) }), null, 'doar mai scurt: nu e abatere a omului');
-  assert.strictEqual(VO.abaterea({ email: f(), whatsapp: f({ cu_salut_procent: 70, litera_mica_procent: 30 }) }), null, 'sub 40 de puncte: aceeași formă');
-  assert.deepStrictEqual(VO.abaterea({ email: f({ texte: 18 }), whatsapp: f({ cu_salut_procent: 5, litera_mica_procent: 80, diacritice_texte_procent: 10 }) }), {
-    canal: 'whatsapp', fata_de: 'email', diferente: [
-      { ce: 'salutul', email: 90, whatsapp: 5 }, { ce: 'literele mici la început', email: 5, whatsapp: 80 }, { ce: 'diacriticele', email: 95, whatsapp: 10 }],
+// Observația din 30 nov. (Luciana: 12 emailuri, 27 de zile de WhatsApp, un rând comun care descria WhatsApp-ul):
+// cu destule texte pe ambele canale, vocea se scrie pe fiecare canal, oricare ar fi cifrele.
+test('vocea pe canal: cu cel puțin 5 texte pe fiecare canal, rânduri pe canal oricum; diferențele limpezi, și lungimea', () => {
+  assert.deepStrictEqual(VO.peCanal({ email: f(), whatsapp: f({ cu_salut_procent: 70, litera_mica_procent: 30 }) }), { diferente: [] }, 'cifre apropiate: tot pe canal');
+  assert.deepStrictEqual(VO.peCanal({ email: f(), whatsapp: f({ cuvinte_pe_text: 8 }) }).diferente, [{ ce: 'lungimea (cuvinte pe text)', email: 60, whatsapp: 8 }], 'mult mai scurt e o diferență a omului');
+  assert.deepStrictEqual(VO.peCanal({ email: f(), whatsapp: f({ cuvinte_pe_text: 35 }) }).diferente, [], 'sub de două ori: nu se spune');
+  assert.deepStrictEqual(VO.peCanal({ email: f({ texte: 12 }), whatsapp: f({ texte: 27, cu_salut_procent: 5, litera_mica_procent: 80, diacritice_texte_procent: 10, cuvinte_pe_text: 9 }) }), {
+    diferente: [
+      { ce: 'salutul', email: 90, whatsapp: 5 }, { ce: 'literele mici la început', email: 5, whatsapp: 80 }, { ce: 'diacriticele', email: 95, whatsapp: 10 },
+      { ce: 'lungimea (cuvinte pe text)', email: 60, whatsapp: 9 }],
   });
-  assert.strictEqual(VO.abaterea({ email: f(), whatsapp: f({ texte: 4, cu_salut_procent: 0 }) }), null, 'sub 5 texte pe canal: fără rând');
-  assert.strictEqual(VO.abaterea({ email: f(), whatsapp: null }), null);
-  assert.strictEqual(VO.abaterea({ email: f({ texte: 6, cu_salut_procent: 100 }), whatsapp: f({ texte: 20, cu_salut_procent: 0 }) }).canal, 'email', 'rândul comun e al canalului cu mai multe texte');
+  assert.strictEqual(VO.peCanal({ email: f(), whatsapp: f({ texte: 4, cu_salut_procent: 0 }) }), null, 'sub 5 texte pe un canal: un singur rând, al canalului citit');
+  assert.strictEqual(VO.peCanal({ email: f(), whatsapp: null }), null);
 });
 
 test('profilul: vocea pe om, sub rândul lui din „Oamenii”, ajunge la „cum” (panoul o arată deja)', () => {
@@ -142,8 +145,8 @@ test('profilul: vocea pe om, sub rândul lui din „Oamenii”, ajunge la „cum
 // ---------- De la cap la coadă, într-un loc personal de probă ----------
 
 const node = (args, cwd) => execFileSync('node', args, { cwd, stdio: 'pipe', encoding: 'utf8', env: process.env });
-function eml({ id, catre, data, corp }) {
-  return `Message-ID: <${id}>\nFrom: Mara Ilie <${EU}>\nTo: ${catre}\nDate: ${data}\nSubject: Comanda\n\n${corp}`;
+function eml({ id, catre, data, corp, subiect = 'Comanda' }) {
+  return `Message-ID: <${id}>\nFrom: Mara Ilie <${EU}>\nTo: ${catre}\nDate: ${data}\nSubject: ${subiect}\n\n${corp}`;
 }
 
 test('de la cap la coadă: alegerea din antete și WhatsApp, cota în plan, importurile, cifrele pe om, fără adrese în cifre', () => {
@@ -182,7 +185,14 @@ test('de la cap la coadă: alegerea din antete și WhatsApp, cota în plan, impo
   // emailurile citite: 12 către Oana (cu salut și diacritice), 9 către Radu, unul către Oana cu copie la Radu (nu e în doi)
   const sursa = path.join(radacina, 'sursa');
   fs.mkdirSync(sursa);
-  for (let i = 0; i < 12; i++) fs.writeFileSync(path.join(sursa, `o${i}.eml`), eml({ id: `o${i}@x`, catre: 'Oana Pop <oana@atelier.test>', data: `Mon, ${i + 1} Nov 2026 09:00:00 +0200`, corp: `Bună, Oana,\n\nTe rog să pregătești comanda numărul ${i} până mâine la prânz.\n\nMulțumesc,\nMara` }));
+  // către Oana: 8 treburi noi (cu context și motiv) și 4 răspunsuri scurte („Re:”)
+  for (let i = 0; i < 12; i++) {
+    const nou = i < 8;
+    fs.writeFileSync(path.join(sursa, `o${i}.eml`), eml({
+      id: `o${i}@x`, catre: 'Oana Pop <oana@atelier.test>', data: `Mon, ${i + 1} Nov 2026 09:00:00 +0200`, subiect: nou ? 'Comanda' : 'Re: Comanda',
+      corp: nou ? `Bună, Oana,\n\nTe rog să pregătești comanda numărul ${i} până mâine la prânz, fiindcă vine clientul joi dimineață și cred că ar fi bine să verificăm împreună stocul de plăci înainte.\n\nMulțumesc,\nMara` : `Bună, Oana,\n\nDa, e bine așa.\n\nMara`,
+    }));
+  }
   for (let i = 0; i < 9; i++) fs.writeFileSync(path.join(sursa, `r${i}.eml`), eml({ id: `r${i}@x`, catre: 'radu@furnizor.test', data: `Tue, ${i + 1} Oct 2026 10:00:00 +0300`, corp: `Bună ziua,\n\nVă rog să ne trimiteți oferta pentru plăcile de ${i + 16} mm.\n\nCu stimă,\nMara Ilie` }));
   fs.writeFileSync(path.join(sursa, 'c.eml'), eml({ id: 'c@x', catre: 'Oana Pop <oana@atelier.test>, radu@furnizor.test', data: 'Wed, 5 Nov 2026 09:00:00 +0200', corp: 'Bună amândurora, vă scriu amândurora despre livrarea de joi.' }));
   fs.copyFileSync(path.join(sursa, 'o0.eml'), path.join(sursa, 'o0-dublura.eml'));
@@ -191,18 +201,22 @@ test('de la cap la coadă: alegerea din antete și WhatsApp, cota în plan, impo
   assert.match(fs.readFileSync(imp.fisiere.corpus, 'utf8'), /## 2026-11-0\d · atelier\.test · Oana Pop\n/);
   assert.deepStrictEqual(imp.oameni.masurati.map((o) => [o.nume, o.emailuri, o.whatsapp]), [['Oana Pop', 12, 0], ['Radu Ene', 9, 0]]);
   assert.ok(imp.oameni.sariti.some((o) => o.nume === 'Ioana Rus' && /prea puține texte citite \(0/.test(o.motiv)));
-  // WhatsApp: Oana primește zilele de mesaje; rândul comun e al canalului cu mai multe texte (WhatsApp, 20), iar
-  // emailul, cu salut, majuscule și diacritice, e abaterea
+  // WhatsApp: Oana primește zilele de mesaje; cu ambele canale citite, vocea se scrie pe canal, iar cifrele arată
+  // ce diferă limpede (emailul, cu salut, majuscule, diacritice și mai lung)
   const w = JSON.parse(node([path.join(PROGRAM, 'voce.js'), 'whatsapp', 'importa', '--arhiva', arhiva], personal));
   const oana = w.oameni.masurati.find((o) => o.nume === 'Oana Pop');
   assert.deepStrictEqual([oana.emailuri, oana.whatsapp, oana.sursa], [12, 20, '12 emailuri, 20 de zile de mesaje WhatsApp']);
-  assert.deepStrictEqual([oana.abatere.canal, oana.abatere.fata_de], ['email', 'whatsapp']);
-  assert.deepStrictEqual(oana.abatere.diferente.map((d) => d.ce), ['salutul', 'literele mici la început', 'diacriticele']);
-  assert.strictEqual(w.oameni.masurati.find((o) => o.nume === 'Radu Ene').abatere, null, 'doar email: fără rând de canal');
+  assert.deepStrictEqual(oana.pe_canal.diferente.map((d) => d.ce), ['salutul', 'literele mici la început', 'diacriticele', 'lungimea (cuvinte pe text)']);
+  // pe email, răspunsul și treaba nouă, separat
+  assert.deepStrictEqual([oana.email_feluri.raspuns.texte, oana.email_feluri.nou.texte], [4, 8]);
+  assert.ok(oana.email_feluri.nou.cuvinte_pe_text > 3 * oana.email_feluri.raspuns.cuvinte_pe_text, 'treaba nouă e mult mai lungă decât răspunsul');
+  const radu = w.oameni.masurati.find((o) => o.nume === 'Radu Ene');
+  assert.deepStrictEqual([radu.pe_canal, radu.email_feluri], [null, null], 'doar email, doar treburi noi: un rând, fără feluri');
   assert.doesNotMatch(fs.readFileSync(path.join(personal, '.founderos', 'voce', 'oameni-whatsapp.json'), 'utf8'), /TAINA|salut tuturor/);
   // cifrele: nume și cifre, fără adrese
   const c = fs.readFileSync(path.join(personal, 'cunoastere', 'profil', 'cifre.yaml'), 'utf8');
   assert.doesNotMatch(c, /@/);
   assert.strictEqual(cifre.citeste(personal).oameni_voce.masurat[0].nume, 'Oana Pop');
-  assert.deepStrictEqual(cifre.citeste(personal).oameni_voce.masurat[0].abatere, oana.abatere, 'cifre.yaml se citește înapoi întocmai');
+  const scris = cifre.citeste(personal).oameni_voce.masurat[0];
+  assert.deepStrictEqual([scris.pe_canal, scris.email_feluri], [oana.pe_canal, oana.email_feluri], 'cifre.yaml se citește înapoi întocmai');
 });

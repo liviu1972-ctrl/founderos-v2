@@ -39,6 +39,9 @@ function arhiva() {
   for (let i = 0; i < 20; i++) pune('g1@g.us', true, T(i % 30, 21), i % 2 ? 'ok, facem asa: vin la 5' : 'vin la 5, pregatiti voi cantul?');
   for (let i = 0; i < 30; i++) pune('g2@g.us', false, T(i, 12), `SECRET serbarea ${i}`);
   pune('g2@g.us', true, T(3, 12), 'Mulțumim, venim și noi!');
+  // notificările de sistem, marcate de conector ca ale omului (observația din 30 nov.): nu sunt mesaje
+  const sistem = ['gp2', 'call_log', 'e2e_notification', 'notification_template', 'pinned_message', 'revoked'];
+  for (let i = 0; i < 30; i++) pune('g2@g.us', true, T(i % 20, 21), '', { tip: sistem[i % sistem.length] });
   for (let i = 0; i < 3; i++) pune('g3@g.us', false, T(200 + i), 'SECRET vecin');
   for (let i = 0; i < 12; i++) pune('g4@g.us', i % 2 === 0, T(i), i % 2 ? 'SECRET familie' : 'TAINA familiei mele');
   for (let i = 0; i < 10; i++) pune('40711111111@c.us', false, T(i, 8), 'SECRET andrei');
@@ -69,7 +72,8 @@ test('inventarul: doar metadate; felul grupurilor după praguri; cei mai deși �
   const g = Object.fromEntries(r.grupuri.map((x) => [x.nume, x]));
   assert.strictEqual(g['Atelier Nord, echipa'].fel, 'scrii-des');
   assert.deepStrictEqual([g['Atelier Nord, echipa'].mesaje, g['Atelier Nord, echipa'].ale_tale], [59, 20], 'mesajul șters nu se numără');
-  assert.strictEqual(g['Părinții clasei a III-a'].fel, 'citesti');
+  assert.strictEqual(g['Părinții clasei a III-a'].fel, 'citesti', 'notificările „ale omului” nu-l fac pe om să scrie des');
+  assert.deepStrictEqual([g['Părinții clasei a III-a'].mesaje, g['Părinții clasei a III-a'].ale_tale], [31, 1], 'notificările nu se numără');
   assert.deepStrictEqual([g.Vecinii.fel, g.Vecinii.tacut_de_luni], ['tacut', 6]);
   assert.strictEqual(r.grupuri[0].nume, 'Atelier Nord, echipa', 'cele mai vii întâi');
   assert.deepStrictEqual(r.conversatii.map((x) => x.nume).slice(0, 2), ['Andrei Marin', null], 'un număr fără nume nu se scrie');

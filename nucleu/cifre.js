@@ -21,8 +21,8 @@
 //               importat: { la, mesaje, conversatii, scoase }, voce: { … } (voce.js whatsapp importa)
 //   oameni_voce: la, mod (zile | medie-canale), n, candidati, prag_texte, alesi: [{ nume, zile, pondere, emailuri,
 //               whatsapp }], rezerve: [nume], sariti: [{ nume, motiv }], scoase           (voce.js oameni alege);
-//               masurat_la, masurat: [{ nume, emailuri, whatsapp, rezerva, comun, canale: { email, whatsapp }, abatere,
-//               sursa }], sariti_la_citire                                    (voce.js importa | whatsapp importa)
+//               masurat_la, masurat: [{ nume, emailuri, whatsapp, rezerva, comun, canale: { email, whatsapp },
+//               email_feluri: { raspuns, nou } | null, pe_canal: { diferente } | null, sursa }], sariti_la_citire                                    (voce.js importa | whatsapp importa)
 //   test_vocii: calupuri, pacalit, titlu, media_ta, media_asistent, note: [{ nr, nota, autor, categorie }], tradari
 //               (voce.js quiz dezvaluie | scrie-voce)
 

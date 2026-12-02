@@ -38,6 +38,13 @@ const PRAG_SCRII_PARTE = 0.1;
 const MAX_GRUPURI = 60;
 const MAX_CONVERSATII = 10;
 const PRAGURI = { zile: ZILE, tacut_sub: PRAG_TACUT, scrii_des_mesaje: PRAG_SCRII_MESAJE, scrii_des_procent: PRAG_SCRII_PARTE * 100 };
+// Notificările de sistem din arhivă (coloana `tip`, cum o dă WhatsApp Web) nu sunt mesaje: cine intră sau iese din grup
+// (`gp2`), apelurile, cheile de criptare, mesajele fixate, cele retrase. Conectorul le marchează `eu = 1` când e vorba
+// de om, deci numărate ar face din omul care doar citește unul care „scrie des” (observația din 30 nov., la Liviu:
+// Părinți CMDP, 89 de mesaje „ale tale”, toate `gp2`). Inventarul le lasă afară; importul le lasă oricum, fiindcă n-au text.
+const TIPURI_SISTEM = ['gp2', 'call_log', 'e2e_notification', 'notification', 'notification_template', 'broadcast_notification',
+  'newsletter_notification', 'pinned_message', 'revoked', 'protocol', 'ciphertext', 'debug'];
+const DOAR_MESAJE = `sters = 0 AND (tip IS NULL OR tip NOT IN (${TIPURI_SISTEM.map((t) => `'${t}'`).join(', ')}))`;
 
 // ---------- Arhiva ----------
 
@@ -99,7 +106,7 @@ function inventarDin(db, { acum = new Date(), fara = [] } = {}) {
   const scoaseNume = [...scoase].map((id) => conversatia(conv, id)).map((c) => ({ nume: c.nume || 'fără nume', fel: c.grup ? 'grup' : 'in-doi' }));
   const pe = db.prepare(`SELECT conversatie, COUNT(*) n, SUM(eu) eu, MAX(ts) ultima,
     SUM(CASE WHEN ts >= ? THEN 1 ELSE 0 END) n90, SUM(CASE WHEN ts >= ? AND eu = 1 THEN 1 ELSE 0 END) eu90
-    FROM mesaje WHERE sters = 0 GROUP BY conversatie`).all(prag, prag).filter((x) => !scoase.has(x.conversatie));
+    FROM mesaje WHERE ${DOAR_MESAJE} GROUP BY conversatie`).all(prag, prag).filter((x) => !scoase.has(x.conversatie));
   const grupuri = [];
   const doi = [];
   for (const x of pe) {
@@ -116,7 +123,7 @@ function inventarDin(db, { acum = new Date(), fara = [] } = {}) {
   let aleTale = 0;
   let mesaje = 0;
   let primul = null;
-  for (const m of db.prepare('SELECT conversatie, ts, eu FROM mesaje WHERE sters = 0').all()) {
+  for (const m of db.prepare(`SELECT conversatie, ts, eu FROM mesaje WHERE ${DOAR_MESAJE}`).all()) {
     if (scoase.has(m.conversatie)) continue;
     mesaje += 1;
     if (primul === null || m.ts < primul) primul = m.ts;
@@ -253,4 +260,4 @@ function importa(personal, { fara: dati = [], fisier = fisierArhiva(personal), a
   return { mesaje: r.lista.length, conversatii: pe.size, scoase: r.scoase, negasite: r.negasite, stilometrie: m, invizibile, conturi, oameni, fisier: fCorpus };
 }
 
-module.exports = { inventar, inventarDin, importa, mesajeleOmului, curata, fisierArhiva, deschide, scoaseDeja, felul, PRAGURI };
+module.exports = { inventar, inventarDin, importa, mesajeleOmului, curata, fisierArhiva, deschide, scoaseDeja, felul, PRAGURI, TIPURI_SISTEM };

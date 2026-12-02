@@ -193,6 +193,8 @@ function citesteFolder(dir, { adrese: aleLui = [], categorii = {}, fara = [] } =
       categorie: categoria(cel, categorii), text, rezerva: motivRezerva(text),
       catre_principal: m.principal.map((p) => p.adresa).filter((a) => !lui.has(a)),
       primit: parinte ? corpPropriu(parinte.corp) : null,
+      // un răspuns sau o treabă nouă: vocea pe om le desparte (omul scrie altfel când deschide o treabă)
+      raspuns: Boolean(parinte || m.raspunsLa || /^\s*(re|răspuns|raspuns)\s*:/i.test(m.subiect)),
     });
   }
   return { mesaje: mesaje.length, sarite: toate.length - mesaje.length, primite: primite.length, texte, parole, invizibile, conturi };
@@ -291,7 +293,7 @@ function importa(personal, dir, { adrese: aleLui, categorii = {}, fara = [], fir
   let oameni = null;
   if (alesi) {
     const pe = new Map([...alesi.alesi, ...alesi.rezerve].map((o) => [o.nume, []]));
-    for (const t of corpus) if (t.persoana) pe.get(t.persoana).push({ data: t.data, text: t.text });
+    for (const t of corpus) if (t.persoana) pe.get(t.persoana).push({ data: t.data, text: t.text, raspuns: t.raspuns });
     VO.scrieTexte(personal, 'email', pe);
     oameni = VO.masoara(personal);
   }

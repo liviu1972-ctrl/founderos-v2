@@ -20,9 +20,14 @@
 //
 // Măsurarea (la `voce.js importa` și `voce.js whatsapp importa`): pe textele omului către fiecare om ales (cel mult 20
 // recente pe canal; pe WhatsApp, un text e o zi de mesaje), cu stilometria pe categorii (`nucleu/stilometrie.js`),
-// nu cu una nouă: un rând comun (toate textele) și cifrele pe canal; abaterea pe canal doar când ambele canale au cel
-// puțin 5 texte și forma diferă limpede (salutul, literele mici, diacriticele, cu cel puțin 40 de puncte). Lungimea
-// mesajelor nu e abatere a omului: pe WhatsApp toți scriu mai scurt (stă în vocea generală, „## Pe WhatsApp”).
+// nu cu una nouă: cifrele pe toate textele (`comun`) și pe fiecare canal; pe email, și separat pentru răspunsuri și
+// pentru treburile noi, când fiecare are cel puțin 3 texte (`email_feluri`).
+// Vocea pe canal (observația din 30 nov., cu Luciana; a înlocuit „abaterea doar când forma diferă”, din 22 nov.):
+// când ambele canale au cel puțin 5 texte, asistentul scrie un rând pentru fiecare canal, oricare ar fi cifrele. Un
+// rând comun din texte amestecate descrie canalul cu mai multe texte și strică celălalt (12 emailuri și 27 de zile de
+// WhatsApp au dat „fără salut, 1–3 rânduri”, iar emailul scris după el a ieșit prea sec). `pe_canal.diferente` arată
+// doar ce se vede limpede în cifre (salutul, literele mici, diacriticele, cu cel puțin 40 de puncte; lungimea, de cel
+// puțin două ori); restul (contextul, motivul, îndulcirea) îl citește asistentul din textele fiecărui canal.
 //
 // Local, în `.founderos/voce/` (în afara Git, șters cu `voce.js sterge`): `oameni.json` (alegerea, cu adresele),
 // `oameni-email.json`, `oameni-whatsapp.json` (textele pe om). În `cifre.yaml`, `oameni_voce`: doar nume și cifre.
@@ -42,6 +47,8 @@ const COTA = 20;
 const REZERVE = 3;
 const PRAG_CANAL = 5;
 const PRAG_DIFERENTA = 40;
+const PRAG_LUNGIME = 2;
+const PRAG_FEL = 3;
 
 const fara = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[şș]/g, 's').replace(/[ţț]/g, 't').toLowerCase().replace(/\s+/g, ' ').trim();
 // „1 email”, „12 emailuri”, „20 de emailuri”
@@ -239,18 +246,19 @@ function forma(s, { email = true } = {}) {
 }
 
 const ETICHETE = { cu_salut_procent: 'salutul', litera_mica_procent: 'literele mici la început', diacritice_texte_procent: 'diacriticele' };
-// Abaterea pe canal: doar cu destule texte pe ambele canale și o diferență limpede de formă. Rândul comun e al
-// canalului cu mai multe texte; abaterea e a celuilalt.
-function abaterea(canale) {
+// Vocea pe canal: null când un canal are sub PRAG_CANAL texte (atunci un singur rând, al canalului citit); altfel
+// rândurile pe canal se scriu oricum, iar `diferente` spune ce se vede limpede în cifre (poate fi gol).
+function peCanal(canale) {
   const { email: e, whatsapp: w } = canale || {};
   if (!e || !w || e.texte < PRAG_CANAL || w.texte < PRAG_CANAL) return null;
-  const [baza, alt, cb, ca] = e.texte >= w.texte ? [e, w, 'email', 'whatsapp'] : [w, e, 'whatsapp', 'email'];
   const diferente = [];
   for (const k of Object.keys(ETICHETE)) {
-    if (baza[k] == null || alt[k] == null || Math.abs(baza[k] - alt[k]) < PRAG_DIFERENTA) continue;
-    diferente.push({ ce: ETICHETE[k], [cb]: baza[k], [ca]: alt[k] });
+    if (e[k] == null || w[k] == null || Math.abs(e[k] - w[k]) < PRAG_DIFERENTA) continue;
+    diferente.push({ ce: ETICHETE[k], email: e[k], whatsapp: w[k] });
   }
-  return diferente.length ? { canal: ca, fata_de: cb, diferente } : null;
+  const [a, b] = [e.cuvinte_pe_text, w.cuvinte_pe_text];
+  if (a > 0 && b > 0 && Math.max(a, b) / Math.min(a, b) >= PRAG_LUNGIME) diferente.push({ ce: 'lungimea (cuvinte pe text)', email: a, whatsapp: b });
+  return { diferente };
 }
 
 // Măsurarea pe oameni, din textele locale ale ambelor canale (cât s-a citit). Pragul de text se pune din nou, pe ce
@@ -271,11 +279,15 @@ function masoara(personal) {
     if (e.length + w.length < PRAG_TEXTE) { sariti.push({ nume: o.nume, motiv: `prea puține texte citite (${e.length + w.length}, trebuie ${PRAG_TEXTE})` }); continue; }
     const masura = (l, sursa) => (l.length ? stilometrie.masoara(l.map((t) => ({ text: t.text, sursa })), { nume }) : null);
     const canale = { email: forma(masura(e, 'email')), whatsapp: forma(masura(w, 'whatsapp'), { email: false }) };
-    // rândul comun pe toate textele, fiecare cu sursa lui (liniile rupte ale emailului se leagă doar la email)
+    // pe email, răspunsurile și treburile noi, separat, doar cu destule texte din fiecare
+    const raspunsuri = e.filter((t) => t.raspuns);
+    const noi = e.filter((t) => t.raspuns === false);
+    const emailFeluri = raspunsuri.length >= PRAG_FEL && noi.length >= PRAG_FEL ? { raspuns: forma(masura(raspunsuri, 'email')), nou: forma(masura(noi, 'email')) } : null;
+    // cifrele pe toate textele, fiecare cu sursa lui (liniile rupte ale emailului se leagă doar la email)
     const toate = stilometrie.masoara([...e.map((t) => ({ text: t.text, sursa: 'email' })), ...w.map((t) => ({ text: t.text, sursa: 'whatsapp' }))], { nume });
     masurati.push({
       nume: o.nume, emailuri: e.length, whatsapp: w.length, rezerva: r.rezerve.some((x) => x.nume === o.nume),
-      comun: { ...forma(toate), incheiere: canale.email ? canale.email.incheiere : null }, canale, abatere: abaterea(canale),
+      comun: { ...forma(toate), incheiere: canale.email ? canale.email.incheiere : null }, canale, email_feluri: emailFeluri, pe_canal: peCanal(canale),
       sursa: [e.length ? cate(e.length, 'email', 'emailuri') : null, w.length ? `${cate(w.length, 'zi', 'zile')} de mesaje WhatsApp` : null].filter(Boolean).join(', '),
     });
   }
@@ -285,6 +297,6 @@ function masoara(personal) {
 }
 
 module.exports = {
-  numarul, persoane, alege, alegeInLoc, alesii, pentruPlan, scrieTexte, masoara, abaterea, forma, dinWhatsapp,
-  LUNI, CANDIDATI, MINIM, MAXIM, PRAG_TEXTE, COTA, REZERVE, PRAG_CANAL, PRAG_DIFERENTA,
+  numarul, persoane, alege, alegeInLoc, alesii, pentruPlan, scrieTexte, masoara, peCanal, forma, dinWhatsapp,
+  LUNI, CANDIDATI, MINIM, MAXIM, PRAG_TEXTE, COTA, REZERVE, PRAG_CANAL, PRAG_DIFERENTA, PRAG_LUNGIME, PRAG_FEL,
 };

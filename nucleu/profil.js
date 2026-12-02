@@ -120,8 +120,8 @@ function oameni(personal) {
   const lista = [];
   for (const x of r) {
     const a = afirmatie(x.text);
-    // Vocea pe om, sub rândul lui: „cum îi scrii: …” (rândul comun) și „pe WhatsApp: …” / „pe email: …” (abaterea pe
-    // canal, doar când există); panoul le arată împreună, la „Cum îi scrii”.
+    // Vocea pe om, sub rândul lui: „cum îi scrii: …” (ce e la fel pe orice canal) și „pe email: …” / „pe WhatsApp: …”
+    // (vocea pe canal); panoul le arată împreună, la „Cum îi scrii”.
     const v = /^(cum ii scrii|pe whatsapp|pe email)\s*:/.exec(fara(a.text));
     if (x.sub && v && lista.length) {
       const o = lista[lista.length - 1];
