@@ -46,7 +46,7 @@ const { cale, felulLocului, locPersonal, radacina, ziLocala } = require('./nucle
 // Legăturile se verifică, ca în v1 (`tools/legaturi.js`), doar în fișierele schimbate de la ultimul commit.
 function verifica(loc) {
   // fără core.quotepath, Git scrie căile cu diacritice escapate în octal și fișierul n-ar mai fi găsit
-  const git = (...a) => execFileSync('git', ['-c', 'core.quotepath=false', ...a], { cwd: loc, stdio: 'pipe' }).toString();
+  const git = (...a) => execFileSync('git', ['-c', 'core.quotepath=false', ...a], { cwd: loc, stdio: 'pipe', windowsHide: true }).toString();
   const vechi = git('show', 'HEAD:memorie/stare.md');
   const nou = fs.readFileSync(path.join(loc, 'memorie', 'stare.md'), 'utf8');
   const schimbate = git('status', '--porcelain', '--untracked-files=all').split('\n').filter(Boolean)

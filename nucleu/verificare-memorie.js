@@ -123,7 +123,7 @@ const undeText = (u) => (u.fel === 'pagina' ? `pe pagina „${(incearca(() => K.
 // Ziua ultimei schimbări a regulamentului, din Git; fără Git, necunoscută (atunci orice hotărâre valabilă se cântărește).
 function ziuaRegulamentului(loc) {
   if (!fs.existsSync(path.join(loc, cale.reguli())) || !fs.existsSync(path.join(loc, '.git'))) return null;
-  return incearca(() => execFileSync('git', ['log', '-1', '--format=%cs', '--', cale.reguli()], { cwd: loc, stdio: 'pipe' }).toString().trim() || null, null);
+  return incearca(() => execFileSync('git', ['log', '-1', '--format=%cs', '--', cale.reguli()], { cwd: loc, stdio: 'pipe', windowsHide: true }).toString().trim() || null, null);
 }
 
 const textRegulament = (loc) => incearca(() => fs.readFileSync(path.join(loc, cale.reguli()), 'utf8'), '');

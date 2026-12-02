@@ -329,7 +329,7 @@ function aduceLaZiRolurile(loc, { retea = true, zi = ziLocala() } = {}) {
     if (m.aducere_la_zi === false || (!sursa && !inclus)) continue;
     if (retea && sursa) {
       try {
-        const git = (...a) => execFileSync('git', ['-C', sursa, ...a], { stdio: 'pipe', timeout: 20000 }).toString().trim();
+        const git = (...a) => execFileSync('git', ['-C', sursa, ...a], { stdio: 'pipe', timeout: 20000, windowsHide: true }).toString().trim();
         const semn = path.join(git('rev-parse', '--absolute-git-dir'), 'founderos-ultima-aducere');
         if (git('remote') && !(fs.existsSync(semn) && fs.readFileSync(semn, 'utf8').trim() === zi)) {
           fs.writeFileSync(semn, zi);

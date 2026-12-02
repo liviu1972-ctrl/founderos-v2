@@ -21,7 +21,7 @@ try {
     console.log(`Rolul „${r.id}” adus la zi: ${r.dinVersiunea} → ${r.versiune} (noi: ${r.noi.length}; aduse la zi: ${r.aduseLaZi.length}; scoase: ${r.scoase.length}; lăsate ale locului: ${r.pastrate.length})`);
   }
   if (fs.existsSync(path.join(loc, '.git'))) {
-    const git = (...x) => execFileSync('git', x, { cwd: loc, stdio: 'pipe' }).toString();
+    const git = (...x) => execFileSync('git', x, { cwd: loc, stdio: 'pipe', windowsHide: true }).toString();
     git('add', '-A');
     try { git('commit', '-q', '-m', 'Rolurile din pachete, aduse la zi'); } catch { /* nimic nou */ }
   }

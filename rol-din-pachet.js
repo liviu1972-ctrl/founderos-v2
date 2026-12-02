@@ -44,7 +44,7 @@ function main() {
   const somn = require('./nucleu/consolidare').punePeLoc(loc);
   genereaza(loc);
   if (fs.existsSync(path.join(loc, '.git'))) {
-    const git = (...x) => execFileSync('git', x, { cwd: loc, stdio: 'pipe' }).toString();
+    const git = (...x) => execFileSync('git', x, { cwd: loc, stdio: 'pipe', windowsHide: true }).toString();
     git('add', '-A');
     try { git('commit', '-q', '-m', `Rolul „${r.id}” din pachet, versiunea ${r.versiune}`); } catch { /* nimic nou */ }
   }

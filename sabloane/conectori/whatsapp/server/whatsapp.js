@@ -27,7 +27,7 @@ function biblioteca() {
 
 function pornesteProces({ asociere = false } = {}) {
   const args = [COMPONENTA, '--om', OM, ...(asociere ? ['--asociere'] : []), ...(process.env.FOUNDEROS_WHATSAPP_SIMULAT ? ['--simulat', process.env.FOUNDEROS_WHATSAPP_SIMULAT] : [])];
-  const p = spawn(process.execPath, args, { detached: true, stdio: 'ignore', windowsHide: !asociere });
+  const p = spawn(process.execPath, args, { detached: true, stdio: 'ignore', windowsHide: true });
   p.unref();
 }
 

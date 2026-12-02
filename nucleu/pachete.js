@@ -313,7 +313,7 @@ const eInclus = (dir) => !!dir && path.resolve(path.dirname(path.resolve(dir))).
 
 // ---------- Versiunile publicate ----------
 
-const git = (cwd, ...a) => execFileSync('git', ['-C', cwd, ...a], { stdio: 'pipe', maxBuffer: 256 * 1024 * 1024 });
+const git = (cwd, ...a) => execFileSync('git', ['-C', cwd, ...a], { stdio: 'pipe', maxBuffer: 256 * 1024 * 1024, windowsHide: true });
 const gitText = (cwd, ...a) => git(cwd, ...a).toString().trim();
 
 // Unde stă pachetul în Git: rădăcina depozitului și calea folderului în el (`pachete/ssm-su`).

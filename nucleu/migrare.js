@@ -425,7 +425,7 @@ function procesDinRutina(id, r, { rol }) {
 
 // ---------- Lista domeniilor din v1, din care omul alege proiectele ----------
 
-const urmariteDe = (sursa) => execFileSync('git', ['ls-files', '-z'], { cwd: sursa, encoding: 'utf8', maxBuffer: 1 << 28 }).split('\0').filter(Boolean);
+const urmariteDe = (sursa) => execFileSync('git', ['ls-files', '-z'], { cwd: sursa, encoding: 'utf8', maxBuffer: 1 << 28, windowsHide: true }).split('\0').filter(Boolean);
 const domeniileDin = (urmarite) => [...new Set(urmarite.map((f) => (DOMENIU.exec(f) || [])[1]).filter(Boolean))].sort();
 
 // Titlul și descrierea de un rând ale unui domeniu: din `proiect.md` (titlul, „Ce e”, altfel „Obiectiv”), altfel din README.
@@ -458,7 +458,7 @@ function listaProiecte(sursa) {
       return n;
     };
     let ultima = '';
-    try { ultima = execFileSync('git', ['log', '-1', '--format=%cs', '--', `domains/${d}`], { cwd: sursa, encoding: 'utf8' }).trim(); } catch { /* fără istoric */ }
+    try { ultima = execFileSync('git', ['log', '-1', '--format=%cs', '--', `domains/${d}`], { cwd: sursa, encoding: 'utf8', windowsHide: true }).trim(); } catch { /* fără istoric */ }
     return {
       id: d, ...descriereDomeniu(sursa, d),
       livrabile: numara(LIVRABIL_V1, (x) => x.arhivata === true || STARI_V1_INCHISE.includes((eHarta(x.executie) ? x.executie : {}).stare)),
@@ -494,7 +494,7 @@ function migreaza({ sursa, loc, repetitie = true, titular, roluri = null, pregat
   if (!['personal', 'organizatie'].includes(date.fel)) throw new Error(`${loc} nu e un loc founderOS (lipsește loc.yaml sau felul lui: personal, organizatie).`);
   const fel = date.fel;
   const programV1 = path.join(path.dirname(sursa), 'founderOS');
-  const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: sursa, encoding: 'utf8' }).trim();
+  const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: sursa, encoding: 'utf8', windowsHide: true }).trim();
   const urmarite = urmariteDe(sursa);
   const domenii = domeniileDin(urmarite.filter((f) => fs.existsSync(path.join(sursa, f))));
   const necunoscute = (proiecte || []).filter((d) => !domenii.includes(d));

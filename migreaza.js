@@ -54,7 +54,7 @@ function main() {
   if (!loc) throw new Error(folosire);
   // La trecere, v1 trebuie să fie salvat întreg: se mută ce e comis, iar un fișier nou, încă necomis, ar rămâne pe dinafară.
   if (a.trecere) {
-    const nesalvate = execFileSync('git', ['status', '--porcelain'], { cwd: sursa, encoding: 'utf8' }).split('\n').filter(Boolean);
+    const nesalvate = execFileSync('git', ['status', '--porcelain'], { cwd: sursa, encoding: 'utf8', windowsHide: true }).split('\n').filter(Boolean);
     if (nesalvate.length) throw new Error(`${path.basename(sursa)} are ${nesalvate.length} modificări nesalvate în Git (de exemplu ${nesalvate[0].slice(3)}). Salvează-le în v1 și pornește trecerea din nou.`);
   }
   if (!fs.existsSync(path.join(loc, 'loc.yaml'))) locNou({ cale: loc, nume: a.nume, fel: a.fel || 'organizatie', om: a.om, numeOm: a['nume-om'] });
@@ -79,7 +79,7 @@ function main() {
   // Somnul locului (procesul `consolidare`, docs/memoria-agentilor.md §6): al locului, fără rol.
   consolidare.punePeLoc(loc);
   genereaza(loc);
-  const git = (...x) => execFileSync('git', x, { cwd: loc, stdio: 'pipe' }).toString();
+  const git = (...x) => execFileSync('git', x, { cwd: loc, stdio: 'pipe', windowsHide: true }).toString();
   git('add', '-A');
   const mesaj = `${a.trecere ? 'Migrarea' : 'Repetiție: copia'} din v1, ${path.basename(sursa)} la ${r.commit.slice(0, 12)}`;
   if (a.trecere) {
@@ -88,7 +88,7 @@ function main() {
     git('fetch', '-q', '--no-tags', sursa, r.commit);
     const parinti = ['-p', r.commit];
     try { parinti.unshift('-p', git('rev-parse', '-q', '--verify', 'HEAD').trim()); } catch { /* loc fără commit */ }
-    const commit = execFileSync('git', ['commit-tree', git('write-tree').trim(), ...parinti, '-m', mesaj], { cwd: loc, stdio: 'pipe' }).toString().trim();
+    const commit = execFileSync('git', ['commit-tree', git('write-tree').trim(), ...parinti, '-m', mesaj], { cwd: loc, stdio: 'pipe', windowsHide: true }).toString().trim();
     git('update-ref', 'HEAD', commit);
   } else {
     try { git('commit', '-q', '-m', mesaj); } catch { /* nimic nou */ }

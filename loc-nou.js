@@ -101,7 +101,7 @@ function locNou({ cale, nume, fel = 'organizatie', om, numeOm, asistent, voce, f
   const refuz = fel === 'personal' ? refuzPersonal(loc) : null;
   if (refuz) console.warn(refuz);
 
-  const git = (...args) => execFileSync('git', args, { cwd: loc, stdio: 'pipe' }).toString();
+  const git = (...args) => execFileSync('git', args, { cwd: loc, stdio: 'pipe', windowsHide: true }).toString();
   git('init', '-q', '-b', 'main');
   git('add', '-A');
   try {

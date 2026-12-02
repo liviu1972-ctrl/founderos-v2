@@ -441,7 +441,7 @@ function deLaConsolidare(loc, azi = new Date()) {
   const cuData = [cale.conversatii(), cale.sesiuni(), cale.decizii(), cale.jurnal(), cale.cunoastere()];
   const cai = [...cuData, cale.roluri(), cale.procese(), cale.proiecte(), cale.reguli()];
   // fără core.quotepath, Git scrie căile cu diacritice escapate în octal și fișierul n-ar mai fi găsit
-  const git = (...a) => execFileSync('git', ['-c', 'core.quotepath=false', ...a], { cwd: loc, stdio: 'pipe' }).toString();
+  const git = (...a) => execFileSync('git', ['-c', 'core.quotepath=false', ...a], { cwd: loc, stdio: 'pipe', windowsHide: true }).toString();
   const dinGit = new Set();
   try {
     git('log', `--since=${de}T00:00:00`, '-E', '--invert-grep', '--grep=^(Repetiție: copia|Migrarea) din v1', '--name-only', '--format=', '--', ...cai)
