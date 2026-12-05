@@ -18,7 +18,7 @@ Cu mai multe organizații (scenariul D), fiecare e un depozit separat: pașii fo
 ## Cel mai simplu: programul de instalare
 
 Ca la nivelul 1, comenzile de mai jos le rulează un program, cu dublu clic: `C:\founderos\program\instalare\instaleaza-organizatie.cmd` (programul vine cu el de la 5 dec.; unul mai vechi îl primește cu `git -C C:\founderos\program pull`, pasul 2). Verifică nivelul 1, aduce programul la zi și întreabă:
-- `1`, fondatorul: numele organizației (arată folderul în care o face și cere „D”), apoi adresa depozitului privat și gol de pe GitHub (pasul 4; Enter, dacă îl face mai târziu). Face pașii 2, 3 și 5.
+- `1`, fondatorul: numele organizației (arată folderul în care o face și cere „D”), colegii, câte unul, cu numele întreg scris ca la instalarea founderOS-ului lor și ce pot face (Enter = standard, `a` = admin, `c` = citire; Enter gol, când a terminat), apoi adresa depozitului privat și gol de pe GitHub (pasul 4; Enter, dacă îl face mai târziu). Face pașii 2, 3 și 5, iar colegii îi pune în membri înainte de copie, cu `instaleaza.js organizatie membru --nume "<Numele întreg>" [--nivel admin|standard|citire] --loc <id>`: ajung pe GitHub odată cu organizația, deci fiecare intră din prima, fără adăugarea prin agentul Yobi de la pasul 7.
 - `2`, colegul: adresa depozitului de la fondator. Face pașii 9 și 10.
 
 La sfârșit scrie ce rămâne de făcut cu mâna: accesul colegilor pe GitHub (pasul 6), environmentul din aplicația Claude și propoziția de la pasul 7 sau 11. Rulat a doua oară, nu strică nimic. Cu `-DoarVerifica` (în PowerShell: `C:\founderos\program\instalare\instaleaza-organizatie.cmd -DoarVerifica`) spune doar ce a găsit și ce ar face. Ce scrie pe ecran și ce faci când nu merge e la pașii de mai jos, la comanda pe care o rulează.

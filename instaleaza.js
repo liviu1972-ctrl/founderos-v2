@@ -26,6 +26,9 @@
 //                              apoi verificarea nivelului 2 a organizației; a doua oară nu strică nimic
 //   organizatie copie <adresa> [--loc <organizatie>]
 //                              leagă organizația de un depozit gol (privat, pe GitHub), ca `copie` la locul personal
+//   organizatie membru --nume "<Numele întreg>" [--om <id>] [--nivel admin|standard|citire] [--loc <organizatie>]
+//                              fondatorul pune un coleg în membri.yaml, de la început (id-ul din prenume, ca la nivelul
+//                              1; nivelul implicit, standard); un id care e deja acolo rămâne neschimbat
 //   intra <adresa>             colegul aduce organizația din depozitul ei și află dacă e membru, dacă numele lui din Git
 //                              se potrivește și unde rulează lucrul autonom al organizației; apoi verificarea
 //   stare [--json]             arată întâi nivelul 1, apoi câte o listă a nivelului 2 pe organizație
@@ -38,7 +41,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const PROGRAM = path.resolve(__dirname);
-const VALORI = ['--nume', '--email', '--asistent', '--voce', '--om', '--radacina', '--nu-merge', '--id', '--titlu', '--ce', '--cadenta', '--ore', '--surse', '--loc'];
+const VALORI = ['--nume', '--email', '--asistent', '--voce', '--om', '--radacina', '--nu-merge', '--id', '--titlu', '--ce', '--cadenta', '--ore', '--surse', '--loc', '--nivel'];
 
 function argumente(argv) {
   const a = { _: [] };
@@ -255,6 +258,30 @@ function organizatiaAleasa(radacina, loc) {
   throw new Error(toate.length ? `Spune organizația, cu --loc <id> (sunt: ${toate.map((x) => path.basename(x)).join(', ')}).` : 'Nu e nicio organizație pe acest calculator: o faci cu node instaleaza.js organizatie --nume "<Numele organizației>".');
 }
 
+// Colegii de la început, puși de fondator la instalare (cerut de Liviu, 5 dec.), înainte de copia pe GitHub: așa
+// ajung acolo cu primul push, iar colegul intră din prima. Id-ul se scoate din prenume, cu aceeași regulă ca la
+// nivelul 1 (`idDinNume`), deci e cel din locul personal al colegului dacă numele e scris la fel. Un id care e deja în
+// membri nu se schimbă. → { adaugat, id, nume, nivel }
+const NIVELURI_MEMBRU = ['admin', 'standard', 'citire'];
+function adaugaMembru(loc, { nume, om, nivel = 'standard' } = {}, { env = process.env } = {}) {
+  const { ID, membri } = require('./nucleu/structura');
+  const curat = String(nume || '').replace(/["\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!curat) throw new Error('Spune numele întreg al colegului: node instaleaza.js organizatie membru --nume "<Numele întreg>".');
+  const id = String(om || idDinNume(curat)).trim();
+  if (!ID.test(id)) throw new Error(`Din numele „${curat}” nu iese un id (litere mici, cifre și cratimă): îl dai cu --om <id>, cel din founderOS-ul colegului.`);
+  const n = String(nivel || 'standard').trim().toLowerCase();
+  if (!NIVELURI_MEMBRU.includes(n)) throw new Error(`Nivelul e admin, standard sau citire, nu „${nivel}”.`);
+  if (membri(loc).includes(id)) return { adaugat: false, id, nume: curat, nivel: n };
+  const f = path.join(loc, 'membri.yaml');
+  const text = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : 'membri:\n';
+  // numele rămâne simplu, ca al fondatorului din șablon; între ghilimele doar când YAML l-ar citi altfel
+  const val = /^[\p{L}\p{M}0-9][\p{L}\p{M}0-9 .'-]*$/u.test(curat) ? curat : JSON.stringify(curat);
+  fs.writeFileSync(f, `${text.replace(/\n*$/, '\n')}  - id: ${id}\n    nume: ${val}\n    nivel: ${n}\n`);
+  git(['add', '--', 'membri.yaml'], { cwd: loc, env });
+  git(['commit', '-q', '-m', `Membru nou: ${curat} (${n})`, '--', 'membri.yaml'], { cwd: loc, env });
+  return { adaugat: true, id, nume: curat, nivel: n };
+}
+
 // Scenariul B: colegul intră într-o organizație din depozitul ei. Clonează în `organizatii\<id>` (id-ul din loc.yaml al
 // depozitului) și verifică omul: membru, numele din Git, administratorul agenților pe alt calculator. Rulată din nou,
 // aduce ce e nou (doar înainte, fără unire). → { loc, spus }
@@ -358,6 +385,14 @@ function main(argv, { env = process.env } = {}) {
     if (!r.nou) return r.urcate ? `Organizația „${nume}” era deja legată de ${r.adresa}; am urcat ce rămăsese (${cate}). Ultimul commit e acolo.\n` : `Organizația „${nume}” era deja legată de ${r.adresa}, iar ultimul commit e acolo. N-am schimbat nimic.\n`;
     return `Organizația „${nume}” e legată de ${r.adresa} (ramura ${r.ramura}) și a ajuns acolo (${cate}). De acum, fiecare sesiune își trimite singură munca, la pornire și la sfârșit.\nUn coleg intră, după ce îi dai acces la depozit pe github.com și e în membri.yaml, rulând pe calculatorul lui: node "${path.join(PROGRAM, 'instaleaza.js')}" intra ${r.adresa}\n`;
   }
+  if (cmd === 'organizatie' && pas === 'membru') {
+    const org = organizatiaAleasa(radacina, a.loc);
+    const r = adaugaMembru(org, { nume: a.nume, om: a.om, nivel: a.nivel }, { env });
+    const numeOrg = require('./nucleu/structura').dateLoc(org).nume || path.basename(org);
+    return r.adaugat
+      ? `${r.nume} e în membrii organizației „${numeOrg}”, cu id-ul „${r.id}” și nivelul ${r.nivel}. Id-ul trebuie să fie cel din founderOS-ul lui; dacă nu e, comanda „intra” de pe calculatorul lui îi spune id-ul bun.\n`
+      : `În membrii organizației „${numeOrg}” e deja cineva cu id-ul „${r.id}”: îl las cum e.\n`;
+  }
   if (cmd === 'organizatie') {
     if (pas) return null;
     const r = organizatie(a, { env });
@@ -396,7 +431,7 @@ function main(argv, { env = process.env } = {}) {
   return null;
 }
 
-const AJUTOR = 'Folosire: node instaleaza.js --nume "<Numele>" --email <adresa> --asistent "<Personaj>" [--voce "<cum vorbește>"] [--om <id>] | stare [--json] | noteaza <pas> --merge | --nu-merge "<ce ai văzut>" | --nu-vreau | alege [dimineata | seara] | urmareste --id <id> --titlu "<titlu>" --ce "<ce>" [--cadenta …] [--ore …] [--surse …] | copie <adresa> | organizatie --nume "<Numele organizației>" [--id <id>] | organizatie copie <adresa> [--loc <organizatie>] | intra <adresa>';
+const AJUTOR = 'Folosire: node instaleaza.js --nume "<Numele>" --email <adresa> --asistent "<Personaj>" [--voce "<cum vorbește>"] [--om <id>] | stare [--json] | noteaza <pas> --merge | --nu-merge "<ce ai văzut>" | --nu-vreau | alege [dimineata | seara] | urmareste --id <id> --titlu "<titlu>" --ce "<ce>" [--cadenta …] [--ore …] [--surse …] | copie <adresa> | organizatie --nume "<Numele organizației>" [--id <id>] | organizatie copie <adresa> [--loc <organizatie>] | organizatie membru --nume "<Numele întreg>" [--om <id>] [--nivel admin|standard|citire] [--loc <organizatie>] | intra <adresa>';
 
 if (require.main === module) {
   try {
@@ -405,4 +440,4 @@ if (require.main === module) {
   } catch (e) { console.error(e.message); process.exit(1); }
 }
 
-module.exports = { main, instaleaza, idDinNume, aduIndrumari, aduSomnul, organizatie, intra, idOrganizatie, verificariColeg };
+module.exports = { main, instaleaza, idDinNume, aduIndrumari, aduSomnul, organizatie, adaugaMembru, intra, idOrganizatie, verificariColeg };

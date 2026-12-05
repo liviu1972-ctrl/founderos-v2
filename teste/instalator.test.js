@@ -101,6 +101,9 @@ test('instalatorul nivelului 2: comenzile din ghid, pachetul agentului Yobi, fă
   const ghid2 = fs.readFileSync(path.join(__dirname, '..', 'docs', 'niveluri', 'nivelul-2.md'), 'utf8');
   assert.match(textOrg, /& node \$INSTALEAZA organizatie --nume \$nume/);
   assert.match(textOrg, /& node \$INSTALEAZA organizatie copie \$depozit --loc \$id/);
+  // colegii de la început, înainte de copie: ajung pe GitHub cu primul push (5 dec.)
+  const membru = textOrg.indexOf('& node $INSTALEAZA organizatie membru --nume $coleg --nivel $nivel --loc $id');
+  assert.ok(membru > 0 && membru < textOrg.indexOf('& node $INSTALEAZA organizatie copie'), 'colegii se pun înainte de copie');
   assert.match(textOrg, /& node \$INSTALEAZA intra \$depozit/);
   // PowerShell nu ține seama de litere mari în numele variabilelor: una de lucru cu numele unui argument sau al unei
   // căi îl șterge (proba din 5 dec.: $organizatii a șters $ORGANIZATII)

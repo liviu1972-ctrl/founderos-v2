@@ -274,6 +274,41 @@ test('scenariul B: colegul intră (nemembru, apoi membru; numele din Git nepotri
   assert.deepStrictEqual(Object.keys(I.ultimeleCommituri(orgA, A.env)).sort(), ['ilinca', 'sorin']);
 });
 
+// Colegii de la început (cerut de Liviu, 5 dec.): fondatoarea îi pune în membri la instalare, înainte de copie, deci
+// colegul intră din prima, fără să aștepte agentul Yobi.
+test('colegii de la început: puși în membri înainte de copie, colegul e membru din prima; id-ul din prenume, cu diacritice', () => {
+  const A = calculator('ilinca');
+  const B = calculator('sorin');
+  assert.strictEqual(A.instaleaza(...ILINCA).status, 0);
+  assert.strictEqual(A.instaleaza('organizatie', '--nume', 'Atelier Nord').status, 0);
+  const orgA = A.org('atelier-nord');
+  let r = A.instaleaza('organizatie', 'membru', '--nume', 'Sorin Pop', '--loc', 'atelier-nord');
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.strictEqual(r.stdout, 'Sorin Pop e în membrii organizației „Atelier Nord”, cu id-ul „sorin” și nivelul standard. Id-ul trebuie să fie cel din founderOS-ul lui; dacă nu e, comanda „intra” de pe calculatorul lui îi spune id-ul bun.\n');
+  r = A.instaleaza('organizatie', 'membru', '--nume', 'Mădălina Ștefan', '--nivel', 'Admin');
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.match(r.stdout, /cu id-ul „madalina” și nivelul admin/);
+  assert.match(A.instaleaza('organizatie', 'membru', '--nume', 'Sorin Popescu').stdout, /e deja cineva cu id-ul „sorin”: îl las cum e/);
+  assert.match(A.instaleaza('organizatie', 'membru', '--nume', 'Sorin Popescu', '--om', 'sorin-p', '--nivel', 'citire').stdout, /id-ul „sorin-p” și nivelul citire/);
+  assert.match(A.instaleaza('organizatie', 'membru', '--nume', 'Ana', '--nivel', 'sef').stderr, /Nivelul e admin, standard sau citire, nu „sef”/);
+  assert.match(A.instaleaza('organizatie', 'membru').stderr, /Spune numele întreg al colegului/);
+  assert.deepStrictEqual(I.membriiOrganizatiei(orgA).map((m) => [m.id, m.nume, m.nivel]), [
+    ['ilinca', 'Ilinca Marin', 'admin'], ['sorin', 'Sorin Pop', 'standard'], ['madalina', 'Mădălina Ștefan', 'admin'], ['sorin-p', 'Sorin Popescu', 'citire'],
+  ]);
+  assert.strictEqual(A.git(orgA, 'status', '--porcelain'), '', 'fiecare adăugare e salvată în Git');
+  assert.match(A.git(orgA, 'log', '-1', '--format=%s'), /^Membru nou: Sorin Popescu \(citire\)$/);
+
+  // copia urcă și membrii; colegul e membru din prima
+  const d = depozitGol('atelier-nord');
+  assert.strictEqual(A.instaleaza('organizatie', 'copie', adresa(d), '--loc', 'atelier-nord').status, 0);
+  assert.strictEqual(B.instaleaza(...SORIN).status, 0);
+  B.git(B.radacina, 'config', '--global', 'user.name', 'Sorin Pop');
+  r = B.instaleaza('intra', adresa(d));
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.match(r.stdout, /- Ești în membrii organizației, ca „Sorin Pop”\./);
+  assert.strictEqual(pas(B.stare().organizatii[0], 'loc-organizatie').stare, 'facut');
+});
+
 test('pornirea colegului după munca fondatoarei: hărțile se refac după aducere, iar sesiunea află că cele citite sunt de dinainte (proba 122)', () => {
   const A = calculator('ilinca');
   const B = calculator('sorin');

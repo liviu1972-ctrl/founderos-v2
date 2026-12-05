@@ -1,22 +1,25 @@
 ﻿# Programul de instalare al nivelului 2 (organizația; ghidul: docs/niveluri/nivelul-2.md). Stă în program, în
 # `C:\founderos\program\instalare\`, și se pornește cu dublu clic pe `instaleaza-organizatie.cmd`, pe un calculator cu
 # nivelul 1. Întreabă dacă omul face o organizație nouă (fondatorul) sau intră într-una făcută de altcineva (colegul),
-# apoi rulează comenzile din ghid: `instaleaza.js organizatie`, `organizatie copie` și `intra`. Rulat a doua oară, sare
-# peste ce e făcut (comenzile programului nu strică nimic). Fișierul e UTF-8 cu BOM, ca Windows PowerShell 5.1 să
-# citească diacriticele; fără `&&`, fără operatori noi.
+# apoi rulează comenzile din ghid: `instaleaza.js organizatie`, `organizatie membru` (colegii de la început, înainte de
+# copie, ca să ajungă pe GitHub cu ea), `organizatie copie` și `intra`. Rulat a doua oară, sare peste ce e făcut
+# (comenzile programului nu strică nimic). Fișierul e UTF-8 cu BOM, ca Windows PowerShell 5.1 să citească diacriticele;
+# fără `&&`, fără operatori noi.
 #
 #   -DoarVerifica      nu aduce și nu scrie nimic: spune ce a găsit și ce ar face
 #   -Radacina <cale>   rădăcina founderOS (implicit C:\founderos), doar pentru probe
-#   -Fel, -Nume, -Adresa
+#   -Fel, -Nume, -Adresa, -Colegi
 #                      răspunsurile date dinainte (fondator sau coleg; numele organizației; adresa depozitului de pe
-#                      GitHub): întrebarea respectivă se sare, pentru probe
+#                      GitHub; colegii, cu numele întreg, despărțiți prin „;”, toți cu nivelul standard): întrebarea
+#                      respectivă se sare, pentru probe
 
 param(
   [switch]$DoarVerifica,
   [string]$Radacina = 'C:\founderos',
   [string]$Fel = '',
   [string]$Nume = '',
-  [string]$Adresa = ''
+  [string]$Adresa = '',
+  [string]$Colegi = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -83,7 +86,7 @@ else { Spune 'Fac o organizație nouă sau aduc pe calculator una făcută de al
 Spune "Rădăcina: $RADACINA"
 
 # 1. Nivelul 1
-Titlu '1 din 4: verific nivelul 1'
+Titlu 'Pasul 1: verific nivelul 1'
 if (-not (Exista 'git')) { Opreste 'Nu găsesc Git. Întâi nivelul 1: dublu clic pe instaleaza-founderos.cmd.' }
 if (-not (Exista 'node')) { Opreste 'Nu găsesc Node.js. Întâi nivelul 1: dublu clic pe instaleaza-founderos.cmd.' }
 if (-not (Test-Path $INSTALEAZA)) { Opreste "Nu găsesc programul founderOS în $PROGRAM. Întâi nivelul 1: dublu clic pe instaleaza-founderos.cmd." }
@@ -92,7 +95,7 @@ $asistent = Asistentul
 if ($asistent) { Spune "Nivelul 1 e pe calculator: programul și locul personal, cu $asistent." } else { Spune 'Nivelul 1 e pe calculator: programul și locul personal.' }
 
 # 2. Programul la zi: agentul Yobi vine cu el. Scriptul e deja citit întreg, deci îl poate schimba și pe el.
-Titlu '2 din 4: programul la zi'
+Titlu 'Pasul 2: programul la zi'
 if ($DoarVerifica) {
   $ultima = & git -C $PROGRAM log -1 --format=%cd --date=short
   Spune "Programul e în $PROGRAM (ultima schimbare: $ultima)."
@@ -113,7 +116,7 @@ $alegere = "$Fel".Trim().ToLower()
 if ($DoarVerifica) {
   Titlu 'Doar am verificat'
   Ar 'întreb dacă faci o organizație nouă (ești fondatorul ei) sau intri într-una făcută de altcineva (ești coleg).'
-  Ar 'fondatorului îi cer numele organizației și adresa depozitului ei de pe GitHub (privat și gol), apoi fac organizația, cu agentul Yobi, și o leg de depozit.'
+  Ar 'fondatorului îi cer numele organizației, colegii (numele întreg și ce pot face) și adresa depozitului ei de pe GitHub (privat și gol), apoi fac organizația, cu agentul Yobi și cu colegii în membri, și o leg de depozit.'
   Ar 'colegului îi cer adresa depozitului și aduc organizația pe calculator.'
   if ($Nume.Trim()) { Ar ('organizația „{0}” ar sta în {1}.' -f $Nume.Trim(), (Join-Path $ORGANIZATII (Id-Organizatie $Nume.Trim()))) }
   Spune 'N-am schimbat nimic. Pornește programul fără -DoarVerifica ca să facă pașii marcați cu „Aș face”.'
@@ -129,7 +132,7 @@ while (@('fondator', 'coleg') -notcontains $alegere) {
 }
 
 if ($alegere -eq 'fondator') {
-  Titlu '3 din 4: organizația'
+  Titlu 'Pasul 3: organizația'
   $numeOrg = $Nume
   while (-not "$numeOrg".Trim()) { $numeOrg = Read-Host 'Numele organizației, cum vrei să apară (de exemplu: Atelierul Verde)' }
   $numeOrg = ("$numeOrg" -replace '"', ' ').Trim()
@@ -147,7 +150,24 @@ if ($alegere -eq 'fondator') {
   & node $INSTALEAZA organizatie --nume $numeOrg
   if ($LASTEXITCODE -ne 0) { Opreste 'Organizația n-a putut fi făcută: mai sus scrie de ce. Lămurești, apoi pornești din nou programul, cu același nume.' }
 
-  Titlu '4 din 4: copia pe GitHub'
+  # Colegii, înainte de copie: ajung pe GitHub cu primul push, iar fiecare intră din prima (cerut de Liviu, 5 dec.)
+  Titlu 'Pasul 4: colegii'
+  Spune 'Cine mai lucrează în organizație? Îi pun acum în membri, ca să poată intra din prima. Scrii numele întreg al fiecăruia, exact cum l-a scris la instalarea founderOS-ului lui.'
+  if ($PSBoundParameters.ContainsKey('Colegi')) {
+    foreach ($c in ($Colegi -split ';')) { if ($c.Trim()) { & node $INSTALEAZA organizatie membru --nume $c.Trim() --loc $id } }
+  } else {
+    while ($true) {
+      $coleg = ("$(Read-Host 'Numele întreg al unui coleg (Enter, când ai terminat)')" -replace '"', ' ').Trim()
+      if (-not $coleg) { break }
+      Spune '  Ce poate face? Enter = standard (lucrează în organizație), a = admin (o și administrează), c = citire (doar vede).'
+      $n = "$(Read-Host 'Nivelul')".Trim().ToLower()
+      $nivel = 'standard'
+      if ($n -eq 'a') { $nivel = 'admin' } elseif ($n -eq 'c') { $nivel = 'citire' }
+      & node $INSTALEAZA organizatie membru --nume $coleg --nivel $nivel --loc $id
+    }
+  }
+
+  Titlu 'Pasul 5: copia pe GitHub'
   $depozit = Adresa-Depozitului $loc
   if ($depozit) {
     Spune "Organizația e deja legată de $depozit. Urc ce a rămas, dacă e ceva."
@@ -171,13 +191,13 @@ if ($alegere -eq 'fondator') {
   Spune '1. Colegii: pe github.com, în depozit, „Settings”, „Collaborators”, „Add people”, cu numele de utilizator GitHub al fiecăruia. Fiecare primește pe email invitația și apasă „Accept invitation”.'
   Spune ('2. În aplicația Claude, fila „Code”, faci un „environment” nou cu folderul {0} (chiar el), în modul „Auto”.' -f $loc)
   Spune '3. Scrii: agentul Yobi, hai să facem onboardingul'
-  Spune '4. Primul lucru, dacă ai colegi: „agentul Yobi, adaugă-i în membri pe <numele întreg al colegului>”. Apoi deschizi o sesiune nouă în aceeași organizație, ca adăugarea să ajungă pe GitHub, și continui onboardingul acolo.'
+  Spune '4. Un coleg pe care nu l-ai pus acum îl adaugi oricând: pornești din nou acest program, cu același nume, sau îi spui agentului Yobi „adaugă-l în membri pe <numele întreg>” și deschizi apoi o sesiune nouă în organizație, ca adăugarea să ajungă pe GitHub.'
   if ($copie) { Spune ('5. Fiecare coleg pornește acest program pe calculatorul lui, alege 2 și dă adresa: {0}' -f $depozit) }
   exit 0
 }
 
 # Colegul
-Titlu '3 din 4: aduc organizația'
+Titlu 'Pasul 3: aduc organizația'
 $depozit = $Adresa
 while (-not "$depozit".Trim()) { $depozit = Read-Host 'Adresa depozitului organizației, de la fondator (de forma https://github.com/<cont>/<nume>)' }
 $depozit = Adresa-Curata $depozit
@@ -185,13 +205,13 @@ Spune 'Dacă apare o fereastră GitHub, intri cu contul tău și apeși „Autho
 & node $INSTALEAZA intra $depozit
 if ($LASTEXITCODE -ne 0) { Opreste 'Organizația n-a putut fi adusă: mai sus scrie de ce. Verifici adresa cu fondatorul și că ai acceptat invitația de pe GitHub, apoi pornești din nou programul.' }
 
-Titlu '4 din 4: unde e'
+Titlu 'Pasul 4: unde e'
 $loc = ''
 foreach ($o in (Organizatiile)) { $p = Join-Path $ORGANIZATII $o; if ((Adresa-Depozitului $p) -eq $depozit) { $loc = $p } }
 if ($loc) { Spune "Organizația e în $loc." } else { $loc = Join-Path $ORGANIZATII '<numele ei>' }
 
 Titlu 'Ce a rămas de făcut cu mâna'
-Spune '1. Dacă mai sus scrie „Nu ești în membrii organizației”: îi spui fondatorului să te adauge (o face cu agentul Yobi), apoi pornești din nou acest program, tot cu 2.'
+Spune '1. Dacă mai sus scrie „Nu ești în membrii organizației”: îi spui fondatorului să te adauge, cu id-ul scris acolo (cu programul acesta sau cu agentul Yobi), apoi pornești din nou acest program, tot cu 2.'
 Spune ('2. În aplicația Claude, fila „Code”, faci un „environment” nou cu folderul {0} (chiar el), în modul „Auto”.' -f $loc)
 if ($asistent) { Spune ('3. Scrii: {0}, ce e organizația aceasta?' -f $asistent) } else { Spune '3. Scrii numele asistentului tău, apoi: ce e organizația aceasta?' }
 exit 0

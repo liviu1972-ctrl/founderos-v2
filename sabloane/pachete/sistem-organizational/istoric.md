@@ -2,6 +2,10 @@
 
 Schimbările de formă ale pachetului, cele mai noi sus: ce s-a adăugat, ce s-a mutat, după ce rețetă. Istoricul nu ajunge în organizații și nu le cere rolurilor să recitească nimic; ce privește o organizație se scrie în `rol/schimbari.md`.
 
+## 0.1.6, 5 decembrie 2026: colegii puși la instalare
+
+Programul de instalare al nivelului 2 (`instaleaza-organizatie.cmd`, cerut de Liviu) îl întreabă pe fondator de colegi și îi pune în `membri.yaml` înainte de copia pe GitHub (`instaleaza.js organizatie membru`). La repriza 6, agentul citește întâi `membri.yaml` și îi arată pe cei puși deja, ca să-i confirme omul, apoi întreabă doar de ceilalți. Nimic de făcut în organizațiile cu onboardingul încheiat, deci nicio intrare în `rol/schimbari.md`.
+
 ## 0.1.5, 1 decembrie 2026: procesele periodice pornite la onboarding (proba 122)
 
 Proba nivelului 2, cap-coadă, pe doi oameni inventați (raportul 122): după onboarding, procesele periodice rămâneau „în probă”, deci pregătirea sesiunii de Jurnal nu rula singură și sesiunea venea fără propuneri. Hotărârea arhitectului (1 dec.): la acest pachet, ultimul cuvânt la pornirea propriilor procese periodice îl are agentul, fiindcă ele doar citesc și propun.
