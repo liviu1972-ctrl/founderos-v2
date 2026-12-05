@@ -36,7 +36,11 @@ test('vocea asistentului: cea cerută ajunge în fișă, curățată; fără ea,
 const ps1Slack = fs.readFileSync(path.join(DIR, 'instaleaza-slack.ps1'));
 const textSlack = ps1Slack.toString('utf8');
 const cmdSlack = fs.readFileSync(path.join(DIR, 'instaleaza-slack.cmd'), 'utf8');
-const SCRIPTURI = [['instaleaza-founderos', ps1, text, cmd], ['instaleaza-slack', ps1Slack, textSlack, cmdSlack]];
+// Programul de instalare al nivelului 2 (organizația), cerut de Liviu pe 5 dec., după modelul celui de la nivelul 1.
+const ps1Org = fs.readFileSync(path.join(DIR, 'instaleaza-organizatie.ps1'));
+const textOrg = ps1Org.toString('utf8');
+const cmdOrg = fs.readFileSync(path.join(DIR, 'instaleaza-organizatie.cmd'), 'utf8');
+const SCRIPTURI = [['instaleaza-founderos', ps1, text, cmd], ['instaleaza-slack', ps1Slack, textSlack, cmdSlack], ['instaleaza-organizatie', ps1Org, textOrg, cmdOrg]];
 const fara = (t) => t.split(/\r?\n/).filter((r) => !r.trim().startsWith('#')).join('\n');
 
 test('instalatorul: scripturile sunt UTF-8 cu BOM, ca Windows PowerShell 5.1 să citească diacriticele', () => {
@@ -91,6 +95,30 @@ test('instalatorul Slack: locul pachetelor de pe GitHub, comenzile pachetului, c
   assert.ok(!textSlack.includes("'usa', 'stare', 'slack'"), 'starea ușii nu se mai cere după pornire');
   assert.doesNotMatch(fara(textSlack), /Get-Content|Write-Host \$r\b/, '.env nu se afișează');
   assert.ok(text.includes('instaleaza-slack.cmd'), 'programul nivelului 1 spune de Slack la sfârșit');
+});
+
+test('instalatorul nivelului 2: comenzile din ghid, pachetul agentului Yobi, fără 2>$null pe comenzi', () => {
+  const ghid2 = fs.readFileSync(path.join(__dirname, '..', 'docs', 'niveluri', 'nivelul-2.md'), 'utf8');
+  assert.match(textOrg, /& node \$INSTALEAZA organizatie --nume \$nume/);
+  assert.match(textOrg, /& node \$INSTALEAZA organizatie copie \$depozit --loc \$id/);
+  assert.match(textOrg, /& node \$INSTALEAZA intra \$depozit/);
+  // PowerShell nu ține seama de litere mari în numele variabilelor: una de lucru cu numele unui argument sau al unei
+  // căi îl șterge (proba din 5 dec.: $organizatii a șters $ORGANIZATII)
+  const date = [...textOrg.matchAll(/^\s*\$([A-Za-z]+)\s*=/gm)].map((m) => m[1]);
+  const fixe = new Set([...textOrg.matchAll(/^\$([A-Z_]+) = /gm), ...textOrg.matchAll(/\[(?:string|switch)\]\$(\w+)/g)].map((m) => m[1]));
+  for (const v of date) {
+    if (fixe.has(v)) continue;
+    for (const f of fixe) assert.notEqual(v.toLowerCase(), f.toLowerCase(), `$${v} e aceeași variabilă cu $${f}`);
+  }
+  assert.match(textOrg, /& git -C \$PROGRAM pull/);
+  // id-ul folderului îl scoate programul, nu o copie a regulii în PowerShell
+  assert.match(textOrg, /require\(process\.argv\[1\]\)\.idOrganizatie\(process\.argv\[2\]\)/);
+  assert.equal(require('../instaleaza').idOrganizatie('Yobi'), 'yobi');
+  assert.ok(fs.existsSync(path.join(__dirname, '..', 'sabloane', 'pachete', 'sistem-organizational', 'pachet.yaml')));
+  assert.ok(textOrg.includes("'sabloane\\pachete\\sistem-organizational\\pachet.yaml'"));
+  // cu $ErrorActionPreference = 'Stop', Windows PowerShell 5.1 oprește scriptul la stderr redirecționat al unei comenzi
+  assert.doesNotMatch(fara(textOrg), /2>\$null|2>&1/);
+  assert.ok(ghid2.includes('instaleaza-organizatie.cmd'), 'ghidul nivelului 2 spune de programul de instalare');
 });
 
 test('instalatorul: aceeași adresă a programului și aceeași comandă de instalare ca în ghid', () => {

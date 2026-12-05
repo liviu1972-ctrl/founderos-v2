@@ -15,6 +15,14 @@ Doi oameni, două feluri de pași:
 
 Cu mai multe organizații (scenariul D), fiecare e un depozit separat: pașii fondatorului se fac o dată pe fiecare organizație, de fondatorul ei, iar pașii colegului o dată pe fiecare organizație în care intră.
 
+## Cel mai simplu: programul de instalare
+
+Ca la nivelul 1, comenzile de mai jos le rulează un program, cu dublu clic: `C:\founderos\program\instalare\instaleaza-organizatie.cmd` (programul vine cu el de la 5 dec.; unul mai vechi îl primește cu `git -C C:\founderos\program pull`, pasul 2). Verifică nivelul 1, aduce programul la zi și întreabă:
+- `1`, fondatorul: numele organizației (arată folderul în care o face și cere „D”), apoi adresa depozitului privat și gol de pe GitHub (pasul 4; Enter, dacă îl face mai târziu). Face pașii 2, 3 și 5.
+- `2`, colegul: adresa depozitului de la fondator. Face pașii 9 și 10.
+
+La sfârșit scrie ce rămâne de făcut cu mâna: accesul colegilor pe GitHub (pasul 6), environmentul din aplicația Claude și propoziția de la pasul 7 sau 11. Rulat a doua oară, nu strică nimic. Cu `-DoarVerifica` (în PowerShell: `C:\founderos\program\instalare\instaleaza-organizatie.cmd -DoarVerifica`) spune doar ce a găsit și ce ar face. Ce scrie pe ecran și ce faci când nu merge e la pașii de mai jos, la comanda pe care o rulează.
+
 În ghid, `<Numele organizației>` e numele ei întreg (Atelierul Verde), `<id>` e numele ei de folder, scos de program din nume (`atelierul-verde`), `<adresa>` e adresa depozitului ei de pe GitHub (`https://github.com/<cont>/atelierul-verde.git`), `<Personaj>` e numele asistentului omului (Ada).
 
 ## Înainte de vizită
