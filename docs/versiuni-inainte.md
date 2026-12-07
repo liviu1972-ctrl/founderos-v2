@@ -2,11 +2,6 @@
 
 Jurnalul versiunilor (§22, „Jurnalul versiunilor”) se face din istoria Git: un commit care schimbă ceva pentru om se încheie cu rânduri `Nou: …`, `Schimbat: …` sau `Scos: …`. Regula a început pe 7 dec.; pentru commiturile de dinainte, rândurile s-au scris o dată, aici, pe commit (primele șapte litere ale lui). Fișierul nu se mai ține la zi: commiturile noi își poartă singure rândurile. Un commit care nu e nici aici, nici nu are rânduri, apare ca schimbare internă.
 
-## eb45c72
-- Nou: Sub numele tău, în meniu, un rând mic spune dacă legăturile merg: Slack, WhatsApp, Gmail, Calendarul, ceasul și salvarea. Când ceva s-a oprit, rândul e portocaliu.
-- Nou: La clic pe rând vezi fiecare legătură, de când s-a oprit și un buton care o pornește din nou.
-- Schimbat: Dacă ușa Slack cade singură, ceasul o pornește din nou, fără să aștepte după tine.
-
 ## 9bc2dbc
 - Schimbat: Dacă ușa Slack e oprită, asistentul îți spune când deschizi un chat. Înainte, o rulare de noapte primea avertismentul în locul tău și tu nu-l mai vedeai.
 
