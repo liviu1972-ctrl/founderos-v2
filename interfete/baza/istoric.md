@@ -1,5 +1,9 @@
 # Istoricul interfeței de bază
 
+## 2.31.0, 7 dec. 2026
+
+În „Setările tale”, rândul „Aplicația se deschide”, cu două alegeri: „Lângă chat” (implicit: în panoul din dreapta al aplicației Claude, deschis de asistent la primul mesaj din chatul nou) și „În browser” (Chrome, browserul calculatorului). Alegerea stă în locul personal (`deschidere` în `setari.yaml`, prin `POST /server/setari`) și vine în `/server/despre`; hotărârea lui Liviu, 7 dec. Același contract (1.22).
+
 ## 2.30.0, 7 dec. 2026
 
 Al doilea cont Gmail se numește „Gmail secundar” (hotărârea lui Liviu, 7 dec.; conectorul `gmail-secundar` 0.3.0): în panoul „Legăturile”, rândul lui („Gmail secundar: de reconectat”, „…: așteaptă acordul tău”) și textul acordului („cere asistentului o căutare în Gmail-ul secundar”). Numele rândului vine din pachet; același contract (1.22).

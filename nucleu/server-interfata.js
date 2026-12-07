@@ -23,8 +23,9 @@
 //   GET  /server/afisare.css, /server/afisare.js  1.10: foaia și scriptul afișării, puse de server în fiecare index.html
 //   GET  /server/poza/<rol>                fața agentului: `roluri/<rol>/poza.png` (.jpg, .jpeg, .webp) al locului, cel
 //                                          mult 2 MB; fără cheie doar din pagina acestui server (un <img>), 22 nov.
-//   POST /server/setari                    { prima_pagina, vedere_proces, ateliere, recitire, versiune_vazuta }: setările
-//                                          omului, în personal\setari.yaml (§5, 1.4, 1.5); `recitire` vine în /server/despre
+//   POST /server/setari                    { prima_pagina, vedere_proces, ateliere, recitire, versiune_vazuta, deschidere }:
+//                                          setările omului, în personal\setari.yaml (§5, 1.4, 1.5); `recitire` și
+//                                          `deschidere` (7 dec.) vin în /server/despre
 //   POST /server/sesiune, GET /server/sesiune/<id>   sesiunea rolului pe un element, cu textul omului (pachetul 17)
 //   GET  /contract/propuneri, GET /contract/proces-la?proces=<id>&la=<zi>   1.6: propunerile; procesul de la o dată
 //   POST /server/propunere                 { text, proces?, propunere?, loc?, din?, imagine? }: agentul schimbă o propunere
@@ -251,6 +252,8 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
         versiuni: { contractZi: V.ziua(undefined, 'contract/founderos.d.ts'), ecranZi: ziuaEcranului() },
         // cât de des recitește pagina locul cât omul lucrează în ea (2 dec., `personal\setari.yaml`)
         recitire: require('./setari').citeste(loc).recitire,
+        // unde se deschide aplicația la chatul nou (7 dec.): `claude` (lângă chat) sau `browser`
+        deschidere: require('./setari').citeste(loc).deschidere,
       });
     }
     // Jurnalul versiunilor și contractul pe scurt (7 dec., §22), la cerere, pentru paginile lor; doar citire. Versiunea

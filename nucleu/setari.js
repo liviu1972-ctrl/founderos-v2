@@ -13,6 +13,8 @@
 //    (implicit), `40-secunde` sau `5-minute`. După 10 minute fără mouse și tastatură, pagina recitește la 10 minute.
 //  - `versiune_vazuta` (7 dec.; §22, „Jurnalul versiunilor”): numărul versiunii programului la care omul a deschis
 //    ultima dată „Ce s-a schimbat” (0, niciodată); un număr, nu o alegere din listă.
+//  - `deschidere` (7 dec.; §13): unde se deschide aplicația la chatul nou, `claude` (implicit: lângă chat, în panoul
+//    Browser al aplicației Claude, deschis de agent la primul mesaj, `nucleu/deschidere.js`) sau `browser` (al calculatorului).
 
 const fs = require('fs');
 const path = require('path');
@@ -33,10 +35,13 @@ SETARI.recitire = { valori: ['2-minute', '40-secunde', '5-minute'], explicatie: 
 // jurnalul versiunilor (7 dec.; §22): numărul versiunii programului la care omul a deschis ultima dată „Ce s-a schimbat”;
 // până la el, rândul de jos din meniu nu mai arată semnul noutăților. O scrie aplicația, la deschiderea jurnalului.
 SETARI.versiune_vazuta = { valori: [0], numar: true, explicatie: 'versiunea programului la care ai citit ultima dată „Ce s-a schimbat” (o scrie aplicația)' };
+// unde se deschide aplicația la chatul nou (7 dec., hotărârea lui Liviu; §13, §19, 100): lângă chat, în panoul Browser
+// al aplicației Claude (implicit, mai bine pe un laptop sau pe un singur ecran), sau în browserul calculatorului
+SETARI.deschidere = { valori: ['claude', 'browser'], explicatie: 'unde se deschide aplicația la chatul nou: claude (lângă chat, în aplicația Claude) sau browser (Chrome, browserul calculatorului)' };
 const PRIMA_PAGINA = SETARI.prima_pagina.valori;
 const VEDERE_PROCES = SETARI.vedere_proces.valori;
 const FISIER = 'setari.yaml';
-const NUME = { prima_pagina: 'prima pagină', vedere_proces: 'pagina procesului', canal_catre_om: 'canalele asistentului', ateliere: 'atelierele', recitire: 'recitirea paginii', versiune_vazuta: 'versiunea citită' };
+const NUME = { prima_pagina: 'prima pagină', vedere_proces: 'pagina procesului', canal_catre_om: 'canalele asistentului', ateliere: 'atelierele', recitire: 'recitirea paginii', versiune_vazuta: 'versiunea citită', deschidere: 'deschiderea aplicației' };
 
 const eroare = (cod, mesaj, camp) => Object.assign(new Error(mesaj), { cod, camp });
 const caleSetari = (loc) => path.join(locPersonal(loc), FISIER);

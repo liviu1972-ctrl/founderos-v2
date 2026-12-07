@@ -38,6 +38,18 @@ function subiectDinMesaj(loc, env = process.env) {
   try { return require('../../nucleu/subiect').ia(loc, { program: require('path').resolve(__dirname, '..', '..') }); } catch { return ''; }
 }
 
+// Al cincilea, tot pe mesajul omului (7 dec., hotărârea lui Liviu; `nucleu/deschidere.js`): cu setarea `deschidere: claude`,
+// la primul mesaj din sesiune, rândul care îi cere agentului să deschidă aplicația lângă chat, în panoul Browser al
+// aplicației Claude. Cererea o pune hook-ul de pornire, cu adresa; aici doar se ia, o dată. Locul e cel al hook-ului
+// de pornire (se urcă până la `loc.yaml`). Nu-l iau sesiunile din pagină, rulările ceasului și execuțiile fără om.
+function panouDinMesaj(dir, intrare = {}, env = process.env) {
+  if (env.FOUNDEROS_SURSA === 'pagina' || env.FOUNDEROS_CEAS === '1' || env.CLAUDE_CODE_SESSION_ATTENDED === '0' || intrare.permission_mode === 'dontAsk') return '';
+  try {
+    const loc = require('./hook').loculDin(dir);
+    return loc ? require('../../nucleu/deschidere').ia(loc, { sesiune: intrare.session_id }) : '';
+  } catch { return ''; }
+}
+
 const MARCAJ = 'Ești ceasul founderOS.';
 // Marcajul de dinaintea rescrierii pe metodologie (11 nov. 2026). O programare rămasă cu textul vechi ar chema o
 // comandă care nu mai există și ar consuma o sesiune la fiecare oră: se oprește aici, cu ce are omul de făcut.
@@ -86,7 +98,9 @@ function main() {
       try { context = contextDinMesaj(loc, intrare.prompt); } catch { context = ''; }
       subiect = subiectDinMesaj(loc);
     } catch { subiect = ''; }
-    const tot = [context, subiect].filter(Boolean).join('\n\n');
+    let panou = '';
+    try { panou = panouDinMesaj(require('path').resolve(process.env.CLAUDE_PROJECT_DIR || intrare.cwd || process.cwd()), intrare); } catch { panou = ''; }
+    const tot = [panou, context, subiect].filter(Boolean).join('\n\n');
     iesi(tot ? { hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: tot } } : null);
   }
   try {
@@ -111,4 +125,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { MARCAJ, MARCAJ_VECHI, esteCeasul, esteCeasulVechi, contextDinMesaj, subiectDinMesaj, reporneUsile };
+module.exports = { MARCAJ, MARCAJ_VECHI, esteCeasul, esteCeasulVechi, contextDinMesaj, subiectDinMesaj, panouDinMesaj, reporneUsile };

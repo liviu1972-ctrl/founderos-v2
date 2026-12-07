@@ -391,13 +391,28 @@ const faraOm = (intrare, env) => env.FOUNDEROS_CEAS === '1' || intrare.permissio
 function usiOpriteLaPornire(loc, cuOm, { env = process.env } = {}) {
   return cuOm ? require('../../nucleu/usa').textOprite(locPersonal(loc), { env }) : '';
 }
-async function interfataLaPornire(loc, intrare = {}, { env = process.env, asigura = null, deschisa = null, deschide = null } = {}) {
+// Unde se deschide aplicația (7 dec.; `deschidere` în setările omului): `claude` (implicit) sau `browser`. La o eroare,
+// cea implicită.
+function deschidereaAleasa(loc) {
+  try { return require('../../nucleu/setari').citeste(loc).deschidere; } catch { return 'claude'; }
+}
+async function interfataLaPornire(loc, intrare = {}, { env = process.env, asigura = null, deschisa = null, deschide = null, deschidere = null, cerePanou = null } = {}) {
   try {
     if (faraOm(intrare, env) || env.FOUNDEROS_FARA_INTERFATA === '1' || env.NODE_TEST_CONTEXT) return '';
     const r = await (asigura || require('../../interfata').asiguraInterfata)(loc);
-    // Browserul (Liviu, 23 nov.: „deschid chat nou și nu se deschide browserul”): se deschide la adresa aplicației doar
-    // dacă omul n-o are deja într-o filă, ca un chat nou să nu adune file. Nu se așteaptă și nu oprește nimic.
-    if (r.stare === 'mergea' || r.stare === 'pornita') {
+    const unde = deschidere || deschidereaAleasa(loc);
+    // Lângă chat (7 dec., hotărârea lui Liviu; `nucleu/deschidere.js`): programul nu poate deschide panoul aplicației Claude;
+    // pune cererea pe sesiune, iar frâna de la intrare o dă agentului la primul mesaj al omului. Nu într-o sesiune
+    // pornită din pagină și nu într-o execuție fără om (`CLAUDE_CODE_SESSION_ATTENDED=0`, ca în v1): n-au panou.
+    if (unde === 'claude' && (r.stare === 'mergea' || r.stare === 'pornita')) {
+      if (env.FOUNDEROS_SURSA !== 'pagina' && env.CLAUDE_CODE_SESSION_ATTENDED !== '0') {
+        try { (cerePanou || require('../../nucleu/deschidere').cere)(loc, { sesiune: intrare.session_id, url: r.url }); } catch { /* fără cerere, adresa rămâne în context */ }
+      }
+    }
+    // Browserul calculatorului (Liviu, 23 nov.: „deschid chat nou și nu se deschide browserul”), doar la `browser`: se
+    // deschide la adresa aplicației doar dacă omul n-o are deja într-o filă, ca un chat nou să nu adune file. Nu se
+    // așteaptă și nu oprește nimic.
+    if (unde === 'browser' && (r.stare === 'mergea' || r.stare === 'pornita')) {
       try {
         const I = require('../../interfata');
         const are = r.stare === 'mergea' && await (deschisa || I.paginaDeschisa)(r.port);

@@ -1,5 +1,9 @@
 # Istoricul Zonei de lucru
 
+## 1.19.0, 7 dec. 2026
+
+Piesele comune aduse din aplicația founderOS 2.31.0: în „Setările tale”, rândul „Aplicația se deschide”, „Lângă chat” (implicit) sau „În browser”.
+
 ## 1.18.0, 7 dec. 2026
 
 Piesele comune aduse din aplicația founderOS 2.30.0 (`node interfata.js comune`): în panoul „Legăturile”, al doilea cont Gmail se numește „Gmail secundar” („cere asistentului o căutare în Gmail-ul secundar”).

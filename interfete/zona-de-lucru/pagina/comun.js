@@ -525,6 +525,7 @@
           h('div', { clasa: 'eticheta-setari', text: 'Setările tale' }),
           blocAfisare(),
           blocRecitire(),
+          blocDeschidere(),
           (randuri || []).map((r) => randSetare(r.iconita, r.text, r.atr, r.dreapta)),
           h('hr'),
           h('details', {}, h('summary', { clasa: 'rand-setare' }, ic('terminal'), h('span', { text: 'Lucrează în chat' })), deCopiat(stare.despre.comandaChat)),
@@ -792,6 +793,35 @@
         if (!r.json || r.json.eroare) { stare.despre.recitire = vechi; deseneazaPanoul(); anunta(r.json && r.json.eroare ? r.json.eroare.mesaj : 'Alegerea nu s-a putut ține minte.'); return; }
         stare.despre.recitire = r.json.recitire || v;
       }).catch(() => { stare.despre.recitire = vechi; deseneazaPanoul(); anunta('Alegerea nu s-a putut ține minte: serverul aplicației nu răspunde.'); });
+    }
+    // Unde se deschide aplicația la chatul nou (7 dec., hotărârea lui Liviu): lângă chat, în aplicația Claude (implicit),
+    // sau în browserul calculatorului (Chrome). Ținută în locul personal (`deschidere`, prin `POST /server/setari`), ca
+    // recitirea; o folosește hook-ul de pornire, deci se vede la chatul următor. Un server vechi, care nu o trimite, nu
+    // desenează nimic.
+    const DESCHIDERE = [['claude', 'Lângă chat', 'Lângă chat, în aplicația Claude'], ['browser', 'În browser', 'În browserul calculatorului (Chrome)']];
+    function blocDeschidere() {
+      const ales = stare.despre && stare.despre.deschidere;
+      if (!ales) return null;
+      const acum = DESCHIDERE.find((x) => x[0] === ales) || DESCHIDERE[0];
+      return h('div', { clasa: 'deschidere' },
+        h('div', { clasa: 'rand-setare rand-afisare', id: 'deschiderea', 'data-tip': 'Unde se deschide aplicația când pornești un chat nou. Lângă chat: în panoul din dreapta al aplicației Claude, după primul tău mesaj; e mai comod pe un laptop sau pe un singur ecran. În browser: în Chrome, sau în browserul tău obișnuit.' },
+          ic('monitor'), h('span', { text: 'Aplicația se deschide' }), h('small', { text: acum[1].toLowerCase() })),
+        h('div', { clasa: 'alegeri-afisare alegeri-deschidere', role: 'group', 'aria-labelledby': 'deschiderea' }, DESCHIDERE.map(([v, scurt, lung]) => h('button', {
+          type: 'button', 'data-deschidere': v, 'aria-pressed': String(ales === v), 'aria-label': lung, title: lung,
+          laclick: (ev) => { ev.stopPropagation(); alegeDeschiderea(v); },
+        }, scurt))),
+        h('hr'));
+    }
+    function alegeDeschiderea(v) {
+      const vechi = stare.despre.deschidere;
+      if (v === vechi) return;
+      stare.despre.deschidere = v;
+      const deseneazaPanoul = () => { const sus = window.scrollY; deseneaza(); window.scrollTo(0, sus); const b = document.querySelector(`[data-deschidere="${stare.despre.deschidere}"]`); if (b) b.focus(); };
+      deseneazaPanoul();
+      cere('POST', '/server/setari', { deschidere: v }).then((r) => {
+        if (!r.json || r.json.eroare) { stare.despre.deschidere = vechi; deseneazaPanoul(); anunta(r.json && r.json.eroare ? r.json.eroare.mesaj : 'Alegerea nu s-a putut ține minte.'); return; }
+        stare.despre.deschidere = r.json.deschidere || v;
+      }).catch(() => { stare.despre.deschidere = vechi; deseneazaPanoul(); anunta('Alegerea nu s-a putut ține minte: serverul aplicației nu răspunde.'); });
     }
     // Închiderea panoului de setări la un clic în afara lui sau la Escape.
     // La fel panoul legăturilor și panoul versiunii (7 dec.), jos în meniu.

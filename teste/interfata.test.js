@@ -312,7 +312,8 @@ test('hook-ul de pornire: rândul cu adresa în context; nu pornește pe ceas, l
   const asigura = (r) => async (loc) => { chemari.push(loc); return r; };
   // browserul, injectat: testele nu deschid nimic
   const deschise = [];
-  const mut = { deschide: async (u) => { deschise.push(u); }, deschisa: async () => false };
+  // la „browser” (alegerea omului; din 7 dec. nu mai e cea implicită), ca înainte
+  const mut = { deschide: async (u) => { deschise.push(u); }, deschisa: async () => false, deschidere: 'browser' };
   assert.strictEqual(await interfataLaPornire('L', {}, { env: {}, ...mut, asigura: asigura({ stare: 'pornita', port: 3231, url: 'http://127.0.0.1:3231/', raspunde: false }) }),
     'founderOS: aplicația founderOS a acestui loc merge la http://127.0.0.1:3231/ (pornită acum); i-o dai omului când o cere.\n');
   assert.match(await interfataLaPornire('L', {}, { env: {}, ...mut, asigura: asigura({ stare: 'mergea', port: 3230, url: 'http://127.0.0.1:3230/' }) }), /merge la http:\/\/127\.0\.0\.1:3230\/ \(mergea deja\)/);
