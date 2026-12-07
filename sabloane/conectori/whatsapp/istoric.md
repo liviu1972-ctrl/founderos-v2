@@ -1,5 +1,9 @@
 # Istoricul conectorului
 
+## 1.2.8, deconectarea spune ce a făcut (7 dec. 2026)
+
+La proba din 7 dec., `whatsapp.js deconecteaza` a scris „Deconectat”, dar dispozitivul a rămas pe telefon, la Dispozitive asociate: componenta era oprită, deci s-a șters doar sesiunea de pe calculator. Acum textul spune ce s-a întâmplat. Cu componenta pornită, dispozitivul e scos din WhatsApp. Fără ea, se șterge doar sesiunea, iar dispozitivul îl scoate omul din telefon. Logica nu se schimbă (hotărârea lui Liviu, 7 dec.: „corectează doar textul”). Testul nou e în `asociere-in-curs.test.js`.
+
 ## 1.2.7, asocierea din butonul „Asociază” (7 dec. 2026)
 
 Liviu a văzut în Legăturile aplicației rândul „Neasociat din azi, la 19:13”, cu o comandă de copiat în PowerShell: „pentru un om obișnuit e prea complicat; omul trebuie doar să dea clic”. Acum `pachet.yaml` declară `reconectare: server/whatsapp.js asociaza`, iar butonul „Asociază” al Legăturilor pornește comanda pe calculator, detașată, fără fereastră de consolă. `asociaza` ține în `asociere.json` (folderul contului) procesul, începutul și rezultatul: „in_curs” cât fereastra e deschisă și se verifică sesiunea, apoi „asociat”, „neprinsa” sau „eroare”, cu mesajul. Legăturile îl citesc. O a doua asociere, din terminal sau din buton, nu pornește cât merge prima. Serverul MCP nu mai pornește componenta cât merge asocierea: ar fi deschis același profil Chrome cu fereastra omului. Întoarce „WhatsApp se asociază acum pe acest calculator…”, fără să aștepte (la fel canalul către om). Un „in_curs” mai vechi de 20 de minute sau cu procesul mort nu mai ține nimic. Starea „neasociat” spune acum de butonul „Asociază”. Asocierea însăși nu se schimbă. Testul nou: `asociere-in-curs.test.js`.

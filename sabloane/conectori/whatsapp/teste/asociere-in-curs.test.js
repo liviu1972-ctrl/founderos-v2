@@ -83,6 +83,18 @@ test('S147: rezultatul se ține în `asociere.json`: fără bibliotecă → „e
   } finally { cu.unealta('opreste'); }
 });
 
+// 1.2.8 (proba din 7 dec.): cu componenta oprită, deconectarea șterge doar sesiunea de pe calculator și o spune
+test('deconectarea cu componenta oprită: sesiunea locală e ștearsă, iar textul trimite la telefon, fără „Deconectat”', () => {
+  const m = mediu();
+  const sesiune = locuri.aleOmului(locuri.CONT, m.env).sesiune;
+  fs.mkdirSync(sesiune, { recursive: true });
+  const r = m.unealta('deconecteaza');
+  assert.equal(r.cod, 0, r.iesire);
+  assert.equal(fs.existsSync(sesiune), false);
+  assert.match(r.iesire, /^Sesiunea de pe calculator e ștearsă, dar dispozitivul n-a fost scos din WhatsApp\. Îl scoți din telefon: WhatsApp → Dispozitive asociate → atingi dispozitivul → Deconectează\./m);
+  assert.doesNotMatch(r.iesire, /^Deconectat/m);
+});
+
 test('asocierea de mână: `asociat()` vine după conectare, înaintea sincronizării; o asociere neprinsă nu-l cheamă', async () => {
   const urma = [];
   const d = (stari) => {

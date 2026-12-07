@@ -223,12 +223,18 @@ async function main() {
   }
 
   if (cmd === 'deconecteaza') {
+    // Doar componenta pornită scoate dispozitivul din WhatsApp; altfel se șterge numai sesiunea de pe calculator, iar
+    // textul o spune (1.2.8: proba din 7 dec. scria „Deconectat”, iar dispozitivul rămăsese pe telefon).
+    let scos = false;
     if (fs.existsSync(cai.conexiune)) {
-      try { await ipc.cere(OM, 'deconecteaza', {}, { timpMs: 60000 }); } catch (e) { console.log(`Componenta nu a confirmat deconectarea (${e.message}); șterg sesiunea locală.`); }
+      try { await ipc.cere(OM, 'deconecteaza', {}, { timpMs: 60000 }); scos = true; } catch (e) { console.log(`Componenta nu a confirmat deconectarea (${e.message}); șterg sesiunea locală.`); }
     }
     await opresteComponenta();
     fs.rmSync(cai.sesiune, { recursive: true, force: true });
-    console.log('Deconectat: sesiunea locală e ștearsă. Verifică pe telefon (Dispozitive asociate) că dispozitivul a dispărut. Revenirea cere „Asociază” în Legăturile aplicației sau `whatsapp.js asociaza`.');
+    const revenirea = 'Revenirea cere „Asociază” în Legăturile aplicației sau `whatsapp.js asociaza`.';
+    console.log(scos
+      ? `Deconectat: dispozitivul e scos din WhatsApp, iar sesiunea de pe calculator e ștearsă. Verifică pe telefon (Dispozitive asociate) că a dispărut. ${revenirea}`
+      : `Sesiunea de pe calculator e ștearsă, dar dispozitivul n-a fost scos din WhatsApp. Îl scoți din telefon: WhatsApp → Dispozitive asociate → atingi dispozitivul → Deconectează. ${revenirea}`);
     return;
   }
 
