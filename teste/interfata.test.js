@@ -140,7 +140,19 @@ test('omul de la calculator: cel din membri.yaml, cu numele lui; serverul îl sp
   assert.deepStrictEqual(d.json.om, { id: 'liviu', nume: 'Liviu', primaPagina: 'cerere', vedereProces: 'lista', agentPersonal: { rol: 'personal-asistent', personaj: 'Asistentul', functie: 'Asistent personal', imagine: null }, aplicatie: 'founderos' });
   assert.deepStrictEqual(d.json.interfata, { id: 'baza', nume: 'founderOS', versiune: I.citeste(I.DIR_BAZA).versiune, dinProgram: true });
   assert.strictEqual(d.json.comandaChat, `cd "${fs.realpathSync(loc)}"; claude`);
-  assert.deepStrictEqual(d.json.program, require('../nucleu/versiune').versiune(), 'versiunea programului (26 nov.)');
+  const V = require('../nucleu/versiune');
+  assert.deepStrictEqual(d.json.program, { ...V.versiune(), ...V.noutati(undefined, 0) }, 'versiunea programului (26 nov.), cu noutățile necitite (7 dec.)');
+  assert.deepStrictEqual(d.json.versiuni, { contractZi: V.ziua(undefined, 'contract/founderos.d.ts'), ecranZi: { aplicatie: V.ziua(undefined, 'interfete/baza/pachet.yaml'), zona: null } });
+  // 7 dec. (§22): jurnalul versiunilor și contractul pe scurt, la cerere; după versiunea citită, fără noutăți
+  const v = (await f.cere('/server/versiuni')).json;
+  assert.strictEqual(v.program.versiune, V.versiune().versiune);
+  assert.strictEqual(v.jurnal[0].versiune, V.versiune().versiune);
+  assert.strictEqual(v.vazuta, 0);
+  assert.strictEqual(v.contract.versiune, require('../nucleu/contract').VERSIUNE);
+  assert.ok(v.contract.grupe.length === 3 && v.contract.intro);
+  await f.cere('/server/setari', 'POST', { versiune_vazuta: V.versiune().numar });
+  assert.strictEqual((await f.cere('/server/despre')).json.program.noutati, 0);
+  assert.strictEqual((await f.cere('/server/versiuni')).json.vazuta, V.versiune().numar);
 });
 
 test('1.9: panoul de onboarding, la /server/profil: în locul personal, cu forma contractului; cere cheia; în organizație nu există', async (t) => {

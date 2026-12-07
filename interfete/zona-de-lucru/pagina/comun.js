@@ -317,7 +317,7 @@
         return x.value !== x.defaultValue;
       });
     }
-    const dialogDeschis = () => lucreazaAgentul() || !!document.querySelector('#conflict:not([hidden]), dialog[open], [role="dialog"], details.setarile[open], .deschis:not([hidden]) .cu-agentul');
+    const dialogDeschis = () => lucreazaAgentul() || !!document.querySelector('#conflict:not([hidden]), dialog[open], [role="dialog"], details.setarile[open], details.versiune-program[open], .deschis:not([hidden]) .cu-agentul');
     function semnButon(fel) {
       const b = reimp.buton;
       if (!b) return;
@@ -508,6 +508,10 @@
       const ap = stare.inst.om.agentPersonal;
       const deschis = !!(s.querySelector('details.setarile') || {}).open;
       const legDeschis = !!(s.querySelector('details.legaturile') || {}).open;
+      // și panoul versiunii (7 dec.) rămâne deschis la o redesenare; se închide la mersul pe altă pagină
+      const versDeschis = !!(s.querySelector('details.versiune-program') || {}).open && vers.adresa === location.hash;
+      const versInPanou = !!(s.querySelector('details.versiune-in-panou') || {}).open && vers.adresa === location.hash;
+      vers.adresa = location.hash;
       goleste(s);
       adauga(s, [h('details', { clasa: 'setarile', open: deschis },
         h('summary', { 'aria-label': 'Setările tale' }, avatar(`om:${stare.inst.om.id}`), h('span', { clasa: 'cine-sunt' }, h('b', { text: stare.inst.om.nume }), h('small', { text: `${stare.inst.loc.nume}${stare.inst.loc.proba ? ' · probă' : ''}` }),
@@ -525,9 +529,9 @@
           h('hr'),
           h('details', {}, h('summary', { clasa: 'rand-setare' }, ic('terminal'), h('span', { text: 'Lucrează în chat' })), deCopiat(stare.despre.comandaChat)),
           // la telefon rândul de sub om nu se vede: versiunea stă la capătul panoului
-          versiuneaProgramului('versiune-in-panou'))),
+          versiuneaProgramului('versiune-in-panou', versInPanou))),
         blocLegaturi(legDeschis),
-        versiuneaProgramului('versiune-program')]);
+        versiuneaProgramului('versiune-program', versDeschis)]);
       if (!legaturi.la) citesteLegaturile();
     }
 
@@ -580,14 +584,131 @@
         citesteLegaturile();
       }).catch(() => { buton.disabled = false; anunta('Ușa n-a pornit: serverul aplicației nu răspunde.'); });
     }
-    // Versiunea programului (26 nov., hotărârea lui Liviu): un rând mic, gri, jos în meniu, „founderOS 2.0.276”; un clic
-    // arată ziua ultimei schimbări, aplicația, contractul și commitul. Un server vechi, fără ea, nu desenează nimic.
-    function versiuneaProgramului(clasa) {
+    // Versiunea programului (26 nov., hotărârea lui Liviu): un rând mic, gri, jos în meniu, „founderOS 2.0.276”. Din
+    // 7 dec. (§22, „Jurnalul versiunilor”; macheta p), cu un punct verde cât sunt noutăți necitite; un clic deschide
+    // panoul: cele trei numere, fiecare cu numele lui (Programul, Contractul, Ecranul; înainte, aplicația se citea ca a
+    // doua versiune a programului), ultimele două schimbări și drumul spre „Ce s-a schimbat” și „Contractul, pe scurt”.
+    // Un server vechi, fără versiune, nu desenează nimic.
+    const peZona = () => /^\/zona\//.test(location.pathname);
+    const felSchimbare = (f) => h('span', { clasa: `fel-schimbare ${f}`, text: L.FEL_SCHIMBARE[f] || f });
+    const textSchimbare = (s) => h('span', { clasa: s.fel === 'scos' ? 'text-scos' : null, text: s.text });
+    const dinZiua = (z) => (z ? ` Din ${L.zi(z)}`.replace(/\.?$/, '.') : '');
+    function versiuneaProgramului(clasa, deschis) {
       const p = stare.despre && stare.despre.program;
       if (!p || !p.versiune) return null;
       const d = stare.despre;
-      const detalii = [p.data ? `din ${L.zi(p.data)}` : null, d.interfata ? `${d.interfata.nume} ${d.interfata.versiune}` : null, d.contract ? `contractul ${d.contract}` : null, p.commit].filter(Boolean).join(' · ');
-      return h('details', { clasa }, h('summary', { text: `founderOS ${p.versiune}`, title: 'Versiunea programului: un clic, pentru detalii' }), h('small', { text: detalii }));
+      const vz = d.versiuni || {};
+      const zile = vz.ecranZi || {};
+      const ecran = peZona() && d.zona ? { versiune: d.zona.versiune, zi: zile.zona } : d.interfata ? { versiune: d.interfata.versiune, zi: zile.aplicatie } : null;
+      const spre = (href, text) => h('a', { clasa: 'spre', href }, h('span', { text }), ic('chevron-right'));
+      const rand = (cine, nr, ce, leg) => h('li', {}, h('span', { clasa: 'cine-e', text: cine }), h('span', { clasa: 'nr-v', text: nr }), h('span', { clasa: 'ce-e', text: ce }), leg || null);
+      const noi = p.noutati || 0;
+      return h('details', { clasa, open: !!deschis },
+        h('summary', { 'data-tip': noi ? `${noi === 1 ? 'O schimbare necitită' : `${noi} schimbări necitite`}: un clic, ca să vezi ce s-a schimbat` : 'Versiunea programului: un clic, pentru detalii' },
+          h('span', { clasa: 't', text: `founderOS ${p.versiune}` }), noi ? h('span', { clasa: 'nou-punct', role: 'img', 'aria-label': 'are schimbări necitite' }) : null),
+        h('div', { clasa: 'panou-versiune' },
+          h('p', { clasa: 'mic', text: `${p.data ? `Adus la zi pe ${L.zi(p.data)}`.replace(/\.?$/, '. ') : ''}Ultimul număr crește cu unu la fiecare schimbare a programului.` }),
+          h('ul', { clasa: 'trei-numere' },
+            rand('Programul', p.versiune, 'Tot founderOS: ce fac asistentul și agenții, ceasul și ecranul.', spre('#/versiuni', noi ? `Ce s-a schimbat (${noi} ${noi === 1 ? 'nouă' : 'noi'})` : 'Ce s-a schimbat')),
+            d.contract ? rand('Contractul', d.contract, `Regula dintre program și ecran: ce poate vedea aplicația și ce poate face.${dinZiua(vz.contractZi)}`, spre('#/contract', 'Contractul, pe scurt')) : null,
+            ecran ? rand('Ecranul', ecran.versiune, `Aplicația pe care o vezi. Are numărul ei, care crește doar când se schimbă ecranul.${dinZiua(ecran.zi)}`) : null),
+          (p.ultimele || []).length ? [h('div', { clasa: 'eticheta-setari', text: 'Ultimele schimbări' }),
+            h('ul', { clasa: 'ultimele' }, p.ultimele.map((s) => h('li', {}, felSchimbare(s.fel), textSchimbare(s))))] : null));
+    }
+
+    // „Ce s-a schimbat” (#/versiuni) și „Contractul, pe scurt” (#/contract), în amândouă aplicațiile. Datele vin la
+    // cerere (`GET /server/versiuni`) și se țin cât e aceeași versiune a programului. Jurnalul deschis scrie versiunea
+    // citită (`versiune_vazuta`, în setările omului): punctul verde se stinge, iar data viitoare versiunile venite între
+    // timp au semnul „necitită”.
+    const vers = { date: null, pentru: null, cerut: false, eroare: null, vazutLa: null, tot: false, deLa: null };
+    function dateleVersiunilor() {
+      const cheie = stare.despre && stare.despre.program ? stare.despre.program.versiune : '';
+      if (vers.date && vers.pentru === cheie) return vers.date;
+      if (!vers.cerut) {
+        vers.cerut = true;
+        vers.eroare = null;
+        cere('GET', '/server/versiuni').then((r) => {
+          vers.cerut = false;
+          if (!r.json || r.json.eroare) vers.eroare = r.json && r.json.eroare ? r.json.eroare.mesaj : 'Jurnalul versiunilor nu s-a putut citi.';
+          else { vers.date = r.json; vers.pentru = cheie; }
+          deseneaza();
+        }).catch(() => { vers.cerut = false; vers.eroare = 'Jurnalul versiunilor nu s-a putut citi: serverul aplicației nu răspunde.'; deseneaza(); });
+      }
+      return null;
+    }
+    function citesteVersiunea(d) {
+      const p = stare.despre && stare.despre.program;
+      const numar = d.program && d.program.numar;
+      if (!numar || vers.vazutLa === numar || (d.vazuta || 0) >= numar) return;
+      vers.vazutLa = numar;
+      cere('POST', '/server/setari', { versiune_vazuta: numar }).then((r) => {
+        if (!r.json || r.json.eroare || !p || !p.noutati) return;
+        p.noutati = 0;
+        deseneaza();
+      }).catch(() => { vers.vazutLa = null; });
+    }
+    const inapoiDinVersiuni = () => h('a', { clasa: 'inapoi', href: '#/', laclick: (e) => { if (history.length > 1) { e.preventDefault(); history.back(); } } }, ic('arrow-left'), 'Înapoi');
+    const alegeDin = (eticheta, lista, ales, la) => h('div', { clasa: 'alege-v', role: 'group', 'aria-label': eticheta },
+      lista.map(([v, t]) => h('button', { type: 'button', 'aria-pressed': String(ales === v), text: t, laclick: () => la(v) })));
+    function asteptVersiunile(titlu) {
+      return [inapoiDinVersiuni(), h('h1', { text: titlu }), h('p', { clasa: 'mic', text: vers.eroare || 'Se citește istoria programului…' })];
+    }
+
+    function paginaVersiunilor() {
+      const d = dateleVersiunilor();
+      if (!d) return asteptVersiunile('Ce s-a schimbat în founderOS');
+      citesteVersiunea(d);
+      const pr = d.program;
+      const necitita = (x) => d.vazuta > 0 && x.numar > d.vazuta && x.numar !== pr.numar;
+      const bloc = (x) => h('div', { clasa: `versiune-bloc${x.numar === pr.numar ? ' ultima' : ''}` },
+        h('div', { clasa: 'v-cap' }, h('b', { text: x.versiune }),
+          x.numar === pr.numar ? h('span', { clasa: 'eticheta-v ultima', text: 'versiunea ta' }) : necitita(x) ? h('span', { clasa: 'eticheta-v', text: 'necitită' }) : null),
+        x.schimbari.length ? h('ul', { clasa: 'schimbari' }, x.schimbari.map((s) => h('li', {}, felSchimbare(s.fel), textSchimbare(s))))
+          : h('p', { clasa: 'mic', text: `Intern: ${x.subiect}` }));
+      return [
+        inapoiDinVersiuni(),
+        h('h1', { text: 'Ce s-a schimbat în founderOS' }),
+        h('div', { clasa: 'cap-versiuni' },
+          h('p', { clasa: 'mic', text: `${`Ai versiunea ${pr.versiune}${pr.data ? `, de pe ${L.zi(pr.data)}` : ''}`.replace(/\.?$/, '.')} Cea mai nouă e sus.` }),
+          alegeDin('Ce arată', [[false, 'Ce vezi tu'], [true, 'Tot, și ce e intern']], vers.tot, (v) => { vers.tot = v; deseneaza(); })),
+        d.jurnal.length ? L.jurnalPeZile(d.jurnal).map((z) => h('section', { clasa: 'zi-jurnal' },
+          h('h2', { text: L.ziLunga(z.zi) }),
+          (vers.tot ? z.toate : z.pentruOm).map(bloc),
+          !vers.tot && z.interne.length ? h('details', { clasa: 'interne' },
+            h('summary', {}, ic('chevron-right'), z.interne.length === 1 ? 'și o schimbare internă' : `și ${z.interne.length} schimbări interne`),
+            h('ul', {}, z.interne.map((x) => h('li', { text: `${x.versiune}: ${x.subiect}` })))) : null))
+          : h('p', { clasa: 'mic', text: 'Istoria programului nu se poate citi aici: programul nu e instalat cu Git.' }),
+        d.jurnal.length ? h('p', { clasa: 'mic', text: `Sunt aici ultimele ${d.jurnal.length} schimbări ale programului.` }) : null,
+      ];
+    }
+
+    const ICONITA_GRUPEI = ['eye', 'pencil', 'shield-check'];
+    function paginaContractului() {
+      const d = dateleVersiunilor();
+      if (!d) return asteptVersiunile('Contractul, pe scurt');
+      const c = d.contract;
+      const deLa = vers.deLa === null ? c.versiune : vers.deLa;
+      const randuri = c.grupe.flatMap((g) => g.randuri);
+      const cate = randuri.filter((r) => L.culoareaInContract(r, deLa)).length;
+      const colorat = !deLa ? 'Fără culori: tot contractul, la fel.'
+        : `Colorat: ${cate === 1 ? 'un lucru schimbat' : `${cate} lucruri schimbate`} ${deLa === c.versiune ? `în ${c.versiune}${c.zi ? `, de pe ${L.zi(c.zi)}` : ''}` : `de la ${deLa} încoace`}`.replace(/\.?$/, '.');
+      const randul = (r) => {
+        const fel = L.culoareaInContract(r, deLa);
+        return h('li', { clasa: fel ? `e-${fel}` : null },
+          h('span', { clasa: 'rand-t' }, fel ? felSchimbare(fel) : null,
+            h('span', {}, textSchimbare({ fel: r.fel === 'scos' ? 'scos' : null, text: r.text }), fel && r.inainte ? h('span', { clasa: 'inainte', text: `Înainte: ${r.inainte}.`.replace(/\.\.$/, '.') }) : null)),
+          h('span', { clasa: 'din', text: `din ${r.din}` }));
+      };
+      return [
+        inapoiDinVersiuni(),
+        h('h1', { text: `Contractul ${c.versiune}, pe scurt` }),
+        c.intro ? h('p', { clasa: 'contract-ce', text: c.intro }) : null,
+        h('div', { clasa: 'cap-versiuni' }, h('p', { clasa: 'mic', text: colorat }),
+          alegeDin('Ce se colorează', L.alegerileContractului(c.versiune), deLa, (v) => { vers.deLa = v; deseneaza(); })),
+        c.grupe.length ? c.grupe.map((g, i) => h('section', { clasa: 'grupa-contract' }, h('h2', {}, ic(ICONITA_GRUPEI[i] || 'info'), g.titlu), h('ul', { clasa: 'reguli-contract' }, g.randuri.map(randul))))
+          : h('p', { clasa: 'mic', text: 'Contractul pe scurt lipsește din program.' }),
+        h('p', { clasa: 'mic', text: `Contractul ${c.versiune.split('.')[0]}.x doar adaugă: un ecran făcut pentru o versiune mai veche merge și pe aceasta. Când ceva se scoate sau se schimbă de tot, contractul trece la ${Number(c.versiune.split('.')[0]) + 1}.0, iar ecranele vechi se opresc în loc să ghicească.` }),
+      ];
     }
     const randSetare = (iconita, text, atr, dreapta) => h(atr.href ? 'a' : 'button', Object.assign({ clasa: 'rand-setare' }, atr.href ? {} : { type: 'button' }, atr), ic(iconita), h('span', { text }), dreapta ? h('small', {}, dreapta) : null);
 
@@ -661,8 +782,10 @@
       }).catch(() => { stare.despre.recitire = vechi; deseneazaPanoul(); anunta('Alegerea nu s-a putut ține minte: serverul aplicației nu răspunde.'); });
     }
     // Închiderea panoului de setări la un clic în afara lui sau la Escape.
-    document.addEventListener('click', (ev) => { document.querySelectorAll('details.setarile[open], details.legaturile[open]').forEach((d) => { if (!d.contains(ev.target)) d.open = false; }); });
-    document.addEventListener('keydown', (ev) => { const d = document.querySelector('details.setarile[open], details.legaturile[open]'); if (d && ev.key === 'Escape') { d.open = false; d.querySelector('summary').focus(); } });
+    // La fel panoul legăturilor și panoul versiunii (7 dec.), jos în meniu.
+    const PANOURI_JOS = 'details.setarile[open], details.legaturile[open], details.versiune-program[open]';
+    document.addEventListener('click', (ev) => { document.querySelectorAll(PANOURI_JOS).forEach((d) => { if (!d.contains(ev.target)) d.open = false; }); });
+    document.addEventListener('keydown', (ev) => { if (ev.key !== 'Escape') return; document.querySelectorAll(PANOURI_JOS).forEach((d) => { d.open = false; d.querySelector('summary').focus(); }); });
 
     // Căutarea din meniu: caută în ce arată pagina; rezultatele, ca rânduri, fiecare cu felul lui. `href(e)`: unde
     // duce un rezultat în aplicația de acum (null: nu se arată).
@@ -694,6 +817,7 @@
     }
 
     return { L, stare, h, adauga, goleste, camp, alege, valori, faraGoale, deschizator, ic, avatar, cuPoza, semn, felul, agentulMeu, cere, operatie, incarca, spune, anunta, scrie, conflict, deCopiat, formatat, agentul, reimprospateaza,
-      FEL, semnFel, cineFaceEl, fluxul, meniul, comutator, omulJos, cautarea, rezultate, porneste, ajutorPeTask, pasulRecitirii };
+      FEL, semnFel, cineFaceEl, fluxul, meniul, comutator, omulJos, cautarea, rezultate, porneste, ajutorPeTask, pasulRecitirii,
+      paginaVersiunilor, paginaContractului };
   };
 }(typeof self !== 'undefined' ? self : this));

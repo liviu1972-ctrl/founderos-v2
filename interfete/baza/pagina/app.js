@@ -2040,6 +2040,9 @@
           case 'agent': continut = p[2] === 'memorie' ? memoriaAgentului(p[1]) : paginaAgentuluiRolului(p[1]); break;
           case 'jurnal': continut = jurnal(); break;
           case 'observatie': continut = observatie(p[1], p[2]); break;
+          // 2.27.0 (§22): din panoul versiunii, jos în meniu; în comun.js, la fel în Zona de lucru
+          case 'versiuni': continut = P.paginaVersiunilor(); break;
+          case 'contract': continut = P.paginaContractului(); break;
           // 2.22.0: obiectele organizației (din Sistemul Operațional) și sesiunea de Jurnal (din Jurnalul Operațional)
           case 'obiecte': continut = N2 ? N2.obiecte() : operational(); break;
           case 'obiect': continut = N2 ? N2.obiect(p[1]) : operational(); break;

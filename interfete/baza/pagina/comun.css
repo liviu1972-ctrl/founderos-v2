@@ -143,15 +143,13 @@ a:hover { color: var(--legatura-peste); }
 .eu .cine-sunt { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.3; }
 .eu .cine-sunt b { font-size: .9375rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .eu .cine-sunt small { font-size: var(--t-meta); color: var(--sters); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* versiunea programului (26 nov.): un rând mic, gri, sub om; detaliul la un clic. La telefon, la capătul panoului. */
+/* versiunea programului (26 nov.): un rând mic, gri, sub om; la telefon, la capătul panoului. Din 7 dec. (§22, macheta
+   p), cu punctul noutăților necitite și, la un clic, panoul versiunii: cele trei numere și ultimele schimbări. */
 .eu .versiune-program, .panou-eu .versiune-in-panou { font-size: var(--t-meta); color: var(--sters); }
-.eu .versiune-program { padding: var(--s-1) var(--s-2) 0; }
-.panou-eu .versiune-in-panou { display: none; padding: var(--s-2) var(--s-3) var(--s-1); }
-.eu .versiune-program > summary, .panou-eu .versiune-in-panou > summary { list-style: none; cursor: pointer; width: fit-content; }
+.eu .versiune-program { padding: var(--s-1) 0 0; }
+.panou-eu .versiune-in-panou { display: none; padding: var(--s-2) var(--s-1) var(--s-1); }
+.eu .versiune-program > summary, .panou-eu .versiune-in-panou > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: .5rem; padding: var(--s-1) var(--s-2); border-radius: var(--r-mic); transition: background var(--durata), color var(--durata); }
 .eu .versiune-program > summary::-webkit-details-marker, .panou-eu .versiune-in-panou > summary::-webkit-details-marker { display: none; }
-.eu > details.versiune-program > summary, .eu > details.versiune-program[open] > summary { display: block; padding: 0; border-radius: 0; background: none; }
-.eu > details.versiune-program > summary:hover, .panou-eu .versiune-in-panou > summary:hover { color: var(--text); background: none; }
-.eu .versiune-program small, .panou-eu .versiune-in-panou small { display: block; margin-top: var(--s-1); line-height: 1.4; }
 /* legăturile (7 dec.; macheta o, varianta A): un rând mic sub om, gri cât merg toate, portocaliu cu ce s-a oprit; panoul
    „Legăturile” se deschide deasupra, ca panoul setărilor */
 .eu > details.legaturile > summary.legaturi-semn { gap: .5rem; margin-top: var(--s-1); padding: var(--s-1) var(--s-2); border-radius: var(--r-mic); font-size: var(--t-meta); color: var(--sters); }
@@ -182,6 +180,70 @@ a:hover { color: var(--legatura-peste); }
 .leg-lista .fa pre { white-space: pre-wrap; word-break: break-all; font-size: var(--t-meta); }
 .panou-legaturi .jos { margin: var(--s-3) 0 0; font-size: var(--t-meta); color: var(--sters); }
 .panou-legaturi .jos:empty { display: none; }
+.eu > details.versiune-program > summary:hover, .eu > details.versiune-program[open] > summary, .panou-eu .versiune-in-panou > summary:hover { color: var(--text); background: var(--zona); }
+.versiune-program > summary .t, .versiune-in-panou > summary .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nou-punct { flex: none; width: .4375rem; height: .4375rem; border-radius: 50%; background: var(--bun); }
+.eu .versiune-program .panou-versiune { position: absolute; left: 0; bottom: calc(100% + .375rem); width: min(27rem, calc(100vw - 2rem)); max-height: calc(100vh - 7rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; background: var(--foaie); border: 1px solid var(--linie); border-radius: var(--r-mare); box-shadow: var(--umbra-panou); padding: var(--s-3) var(--s-4); z-index: 25; color: var(--text); animation: apare var(--durata) var(--curba); }
+.panou-eu .versiune-in-panou .panou-versiune { padding: var(--s-2) var(--s-2) 0; color: var(--text); }
+.panou-versiune > .mic { margin: 0 0 var(--s-2); font-size: var(--t-mic); }
+.panou-versiune .eticheta-setari { margin-top: var(--s-3); }
+.trei-numere, .panou-versiune .ultimele { list-style: none; margin: 0; padding: 0; }
+.trei-numere > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--s-3); align-items: baseline; padding: var(--s-2) 0; border-top: 1px solid var(--linie); }
+.trei-numere > li:first-child { border-top: 0; }
+.trei-numere .cine-e { font-size: var(--t-sub); font-weight: 600; }
+.trei-numere .nr-v { font-size: var(--t-sub); font-weight: 650; font-variant-numeric: tabular-nums; }
+.trei-numere .ce-e { grid-column: 1 / -1; font-size: var(--t-mic); color: var(--text2); line-height: 1.45; }
+.trei-numere .spre { grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; gap: .25rem; margin-top: var(--s-1); font-size: var(--t-mic); font-weight: 600; color: var(--accent); text-decoration: none; border-radius: var(--r-mic); }
+.trei-numere .spre:hover { text-decoration: underline; }
+.trei-numere .spre .iconita { width: .875rem; height: .875rem; }
+.panou-versiune .ultimele li { display: flex; gap: var(--s-2); align-items: baseline; padding: calc(.3125rem * var(--k-rand)) 0; font-size: var(--t-mic); line-height: 1.45; }
+
+/* felul unei schimbări: verde nou, albastru schimbat, roșu tăiat scos; cuvântul e scris, culoarea doar ajută */
+.fel-schimbare { flex: none; display: inline-block; min-width: 4.75rem; padding: .0625rem .5rem; border-radius: 99rem; font-size: var(--t-meta); font-weight: 650; text-align: center; line-height: 1.5; }
+.fel-schimbare.nou { color: var(--bun); background: var(--bun-fond); }
+.fel-schimbare.schimbat { color: var(--nuanta-1t); background: var(--nuanta-1); }
+.fel-schimbare.scos { color: var(--rau); background: var(--rau-fond); }
+.text-scos { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--rau) 60%, transparent); color: var(--text2); }
+
+/* „Ce s-a schimbat” și „Contractul, pe scurt” (7 dec., §22) */
+.cap-versiuni { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); margin: var(--s-2) 0 var(--s-5); }
+.cap-versiuni .mic { margin: 0; flex: 1 1 18rem; }
+.alege-v { display: inline-flex; flex-wrap: wrap; padding: .1875rem; background: var(--zona); border-radius: 1.25rem; gap: .125rem; }
+.alege-v button { all: unset; box-sizing: border-box; padding: calc(.3125rem * var(--k-rand)) .875rem; border-radius: 99rem; font-size: var(--t-mic); font-weight: 550; color: var(--text2); cursor: pointer; }
+.alege-v button[aria-pressed="true"] { background: var(--foaie); color: var(--text); box-shadow: var(--umbra); }
+.alege-v button:focus-visible { box-shadow: var(--inel); }
+.zi-jurnal { margin: 0 0 var(--s-5); }
+.zi-jurnal > h2 { margin: 0 0 var(--s-2); font-size: var(--t-sub); font-weight: 650; color: var(--sters); }
+.versiune-bloc { background: var(--foaie); border: 1px solid var(--linie); border-radius: var(--r-mare); box-shadow: var(--umbra); padding: var(--s-3) var(--s-4); }
+.versiune-bloc + .versiune-bloc { margin-top: var(--s-2); }
+.versiune-bloc.ultima { border-color: var(--linie-tare); box-shadow: 0 0 0 .1875rem var(--bun-fond), var(--umbra); }
+.versiune-bloc .v-cap { display: flex; align-items: baseline; gap: var(--s-2); margin-bottom: var(--s-1); font-size: var(--t-meta); color: var(--sters); }
+.versiune-bloc .v-cap b { color: var(--text); font-size: var(--t-mic); font-variant-numeric: tabular-nums; }
+.versiune-bloc .eticheta-v { margin-left: auto; font-weight: 650; color: var(--nuanta-1t); }
+.versiune-bloc .eticheta-v.ultima { color: var(--bun); }
+.versiune-bloc > .mic { margin: 0; }
+.versiune-bloc .schimbari { list-style: none; margin: 0; padding: 0; }
+.versiune-bloc .schimbari li { display: flex; gap: var(--s-3); align-items: baseline; padding: calc(.375rem * var(--k-rand)) 0; font-size: var(--t-baza); line-height: 1.5; }
+.zi-jurnal .interne { margin: var(--s-2) 0 0; }
+.zi-jurnal .interne > summary { cursor: pointer; font-size: var(--t-mic); color: var(--sters); list-style: none; display: inline-flex; align-items: center; gap: .25rem; border-radius: var(--r-mic); }
+.zi-jurnal .interne > summary::-webkit-details-marker { display: none; }
+.zi-jurnal .interne > summary .iconita { width: .875rem; height: .875rem; transition: transform var(--durata); }
+.zi-jurnal .interne[open] > summary .iconita { transform: rotate(90deg); }
+.zi-jurnal .interne ul { margin: var(--s-1) 0 0; padding-left: 1.25rem; font-size: var(--t-mic); color: var(--text2); line-height: 1.5; }
+.contract-ce { max-width: 46rem; font-size: var(--t-baza); line-height: 1.55; color: var(--text2); margin: 0 0 var(--s-4); }
+.grupa-contract { background: var(--foaie); border: 1px solid var(--linie); border-radius: var(--r-mare); box-shadow: var(--umbra); padding: var(--s-3) var(--s-4) var(--s-2); margin: 0 0 var(--s-4); }
+.grupa-contract > h2 { display: flex; align-items: center; gap: var(--s-2); margin: 0 0 var(--s-1); font-size: var(--t-baza); font-weight: 650; }
+.grupa-contract > h2 .iconita { width: 1.125rem; height: 1.125rem; color: var(--sters); }
+.reguli-contract { list-style: none; margin: 0; padding: 0; }
+.reguli-contract li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-1) var(--s-3); align-items: baseline; padding: var(--s-2); margin: 0 calc(-1 * var(--s-2)); border-top: 1px solid var(--linie); border-radius: var(--r-mic); font-size: var(--t-baza); line-height: 1.5; }
+.reguli-contract li:first-child { border-top: 0; }
+.reguli-contract .rand-t { display: flex; gap: var(--s-3); align-items: baseline; min-width: 0; }
+.reguli-contract .din { font-size: var(--t-meta); color: var(--sters); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.reguli-contract .inainte { display: block; margin-top: .125rem; font-size: var(--t-mic); color: var(--sters); }
+.reguli-contract li.e-nou { background: var(--bun-fond); border-top-color: transparent; }
+.reguli-contract li.e-schimbat { background: var(--nuanta-1); border-top-color: transparent; }
+.reguli-contract li.e-scos { background: var(--rau-fond); border-top-color: transparent; }
+.reguli-contract li[class^="e-"] + li { border-top-color: transparent; }
 .eu .cine-sunt small.agent-personal { display: flex; align-items: center; gap: .375rem; white-space: normal; overflow: visible; line-height: 1.3; margin-top: calc(.125rem * var(--k-rand)); }
 /* 1.21 (§19, 63): fața asistentului, mică, lângă „agentul tău personal: <Personaj>” */
 .avatar.mini { width: 1.25rem; height: 1.25rem; font-size: .5625rem; box-shadow: none; cursor: inherit; }
@@ -590,6 +652,8 @@ ul.sch-obs small { display: block; color: var(--sters); font-size: .8125rem; }
    josul omului; mai lat decât meniul și mai strâns, ca să încapă fără derulare */
 :where(:root[data-scund~="860"]:not([data-ingust~="900"])) .eu .panou-eu { left: calc(100% + var(--s-4) + .5rem); right: auto; bottom: 0; width: 20rem; max-height: calc(100vh - 2.5rem); }
 :where(:root[data-scund~="860"]) .eu .panou-eu { padding: var(--s-1); }
+/* panoul versiunii (7 dec.), ca „Setările tale”: alături de meniu, cu josul la josul rândului */
+:where(:root[data-scund~="860"]:not([data-ingust~="900"])) .eu .versiune-program .panou-versiune { left: calc(100% + var(--s-4) + .5rem); bottom: 0; max-height: calc(100vh - 2.5rem); }
 :where(:root[data-scund~="860"]) .panou-eu .rand-setare { padding-top: calc(.375rem * var(--k-rand)); padding-bottom: calc(.375rem * var(--k-rand)); }
 :where(:root[data-scund~="860"]) .panou-eu .rand-afisare { padding-bottom: calc(.125rem * var(--k-rand)); }
 :where(:root[data-scund~="860"]) .panou-eu .eticheta-setari { padding-top: var(--s-1); padding-bottom: 0; }

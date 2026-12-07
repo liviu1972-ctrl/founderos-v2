@@ -11,6 +11,8 @@
 //  - `ateliere` (22 nov.; §13): `ascunse` (implicit) sau `aratate`, pe Pagina omului.
 //  - `recitire` (2 dec.; §13, „Recitirea”): cât de des recitește pagina locul cât omul lucrează în ea, `2-minute`
 //    (implicit), `40-secunde` sau `5-minute`. După 10 minute fără mouse și tastatură, pagina recitește la 10 minute.
+//  - `versiune_vazuta` (7 dec.; §22, „Jurnalul versiunilor”): numărul versiunii programului la care omul a deschis
+//    ultima dată „Ce s-a schimbat” (0, niciodată); un număr, nu o alegere din listă.
 
 const fs = require('fs');
 const path = require('path');
@@ -28,10 +30,13 @@ const SETARI = {
 // „Organizațiile mele”; arătate, le arată ca pe orice organizație. O are de ales doar omul care e membru într-un atelier.
 SETARI.ateliere = { valori: ['ascunse', 'aratate'], explicatie: 'atelierele (locul pachetelor) pe pagina ta: ascunse sau aratate la „Organizațiile mele”' };
 SETARI.recitire = { valori: ['2-minute', '40-secunde', '5-minute'], explicatie: 'cât de des se recitește pagina cât lucrezi în ea: 40-secunde, 2-minute sau 5-minute (fără mouse și tastatură 10 minute, la 10 minute)' };
+// jurnalul versiunilor (7 dec.; §22): numărul versiunii programului la care omul a deschis ultima dată „Ce s-a schimbat”;
+// până la el, rândul de jos din meniu nu mai arată semnul noutăților. O scrie aplicația, la deschiderea jurnalului.
+SETARI.versiune_vazuta = { valori: [0], numar: true, explicatie: 'versiunea programului la care ai citit ultima dată „Ce s-a schimbat” (o scrie aplicația)' };
 const PRIMA_PAGINA = SETARI.prima_pagina.valori;
 const VEDERE_PROCES = SETARI.vedere_proces.valori;
 const FISIER = 'setari.yaml';
-const NUME = { prima_pagina: 'prima pagină', vedere_proces: 'pagina procesului', canal_catre_om: 'canalele asistentului', ateliere: 'atelierele', recitire: 'recitirea paginii' };
+const NUME = { prima_pagina: 'prima pagină', vedere_proces: 'pagina procesului', canal_catre_om: 'canalele asistentului', ateliere: 'atelierele', recitire: 'recitirea paginii', versiune_vazuta: 'versiunea citită' };
 
 const eroare = (cod, mesaj, camp) => Object.assign(new Error(mesaj), { cod, camp });
 const caleSetari = (loc) => path.join(locPersonal(loc), FISIER);
@@ -40,6 +45,7 @@ const caleSetari = (loc) => path.join(locPersonal(loc), FISIER);
 // text „slack, whatsapp” sau un singur id devin listă), fără dubluri; „primul” rămâne text. O valoare cu numele vechi
 // (`vechi`) se citește cu cel nou.
 function forma(s, v) {
+  if (s.numar) { const n = typeof v === 'string' && v.trim() ? Number(v) : v; return Number.isInteger(n) && n >= 0 ? n : null; }
   if (s.valori.includes(v)) return v;
   if (s.vechi && typeof v === 'string' && Object.hasOwn(s.vechi, v)) return s.vechi[v];
   if (!s.lista) return null;
@@ -52,7 +58,7 @@ const scris = (v) => (Array.isArray(v) ? `[${v.join(', ')}]` : v);
 function citeste(loc) {
   let d = {};
   try { d = parseaza(fs.readFileSync(caleSetari(loc), 'utf8')) || {}; } catch { d = {}; }
-  return Object.fromEntries(Object.entries(SETARI).map(([k, s]) => [k, forma(s, d[k]) || s.valori[0]]));
+  return Object.fromEntries(Object.entries(SETARI).map(([k, s]) => { const v = forma(s, d[k]); return [k, v === null ? s.valori[0] : v]; }));
 }
 
 // Scrie una sau mai multe setări; întoarce setările de acum. Locul personal trebuie să existe (cine n-are loc personal
@@ -64,7 +70,7 @@ function scrie(loc, cerute = {}) {
   for (const k of chei) {
     if (!SETARI[k]) throw eroare('validare', `Setare necunoscută: „${k}”.`, k);
     noi[k] = forma(SETARI[k], cerute[k]);
-    if (noi[k] === null) throw eroare('validare', `„${k}” e una dintre: ${SETARI[k].valori.join(', ')}${SETARI[k].lista ? ' sau o listă de canale (id-uri)' : ''}.`, k);
+    if (noi[k] === null) throw eroare('validare', SETARI[k].numar ? `„${k}” e un număr întreg, de la 0.` : `„${k}” e una dintre: ${SETARI[k].valori.join(', ')}${SETARI[k].lista ? ' sau o listă de canale (id-uri)' : ''}.`, k);
   }
   const personal = locPersonal(loc);
   if (!fs.existsSync(path.join(personal, 'loc.yaml'))) throw eroare('indisponibil', 'Nu ai un loc personal pe acest calculator: alegerea nu are unde să se țină.', null);

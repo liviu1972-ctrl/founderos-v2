@@ -999,8 +999,57 @@
     };
   }
 
+  // ---------- Versiunile (7 dec., §22, „Jurnalul versiunilor”; macheta p) ----------
+  // Ce s-a schimbat pentru om vine din `GET /server/versiuni`: jurnalul, cel mai nou întâi, fiecare versiune cu rândurile
+  // ei („Nou”, „Schimbat”, „Scos”); cea fără rânduri e o schimbare internă. Contractul, pe scurt, pe grupe.
+  var FEL_SCHIMBARE = { nou: 'Nou', schimbat: 'Schimbat', scos: 'Scos' };
+  var ZILE_LUNGI = ['duminică', 'luni', 'marți', 'miercuri', 'joi', 'vineri', 'sâmbătă'];
+  var LUNI_LUNGI = ['ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie', 'iulie', 'august', 'septembrie', 'octombrie', 'noiembrie', 'decembrie'];
+  // „Luni, 7 decembrie” (anul doar când nu e cel de acum)
+  function ziLunga(s) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ''));
+    if (!m) return '';
+    var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    var t = ZILE_LUNGI[d.getDay()] + ', ' + Number(m[3]) + ' ' + LUNI_LUNGI[Number(m[2]) - 1] + (m[1] !== String(new Date().getFullYear()) ? ' ' + m[1] : '');
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  }
+  // Jurnalul pe zile, în ordinea lui: { zi, toate, pentruOm (cu rânduri), interne (fără) }
+  function jurnalPeZile(jurnal) {
+    var zile = [];
+    (jurnal || []).forEach(function (v) {
+      var z = zile.length && zile[zile.length - 1].zi === v.data ? zile[zile.length - 1] : null;
+      if (!z) { z = { zi: v.data, toate: [], pentruOm: [], interne: [] }; zile.push(z); }
+      z.toate.push(v);
+      (v.schimbari && v.schimbari.length ? z.pentruOm : z.interne).push(v);
+    });
+    return zile;
+  }
+  // „1.22” față de „1.9”: după cifra mare, apoi după cea mică (nu ca text)
+  function comparaVersiuni(a, b) {
+    var x = String(a).split('.').map(Number);
+    var y = String(b).split('.').map(Number);
+    return (x[0] - y[0]) || ((x[1] || 0) - (y[1] || 0));
+  }
+  // Felul cu care se colorează un rând al contractului: al lui, când s-a schimbat în `deLa` sau după; altfel nimic.
+  function culoareaInContract(rand, deLa) {
+    return rand && rand.fel && deLa && comparaVersiuni(rand.din, deLa) >= 0 ? rand.fel : null;
+  }
+  // Alegerile de colorare: ultima versiune, cea dinainte, cu trei mai devreme și fără culori.
+  function alegerileContractului(versiune) {
+    var m = /^(\d+)\.(\d+)$/.exec(String(versiune || ''));
+    if (!m) return [['', 'Fără culori']];
+    var mare = Number(m[1]);
+    var mic = Number(m[2]);
+    var r = [[versiune, 'Ultima: ' + versiune]];
+    if (mic >= 1) r.push([mare + '.' + (mic - 1), 'De la ' + mare + '.' + (mic - 1)]);
+    if (mic >= 4) r.push([mare + '.' + (mic - 4), 'De la ' + mare + '.' + (mic - 4)]);
+    r.push(['', 'Fără culori']);
+    return r;
+  }
+
   return {
     momentul: momentul, inUrma: inUrma, legaturi: legaturi,
+    FEL_SCHIMBARE: FEL_SCHIMBARE, ziLunga: ziLunga, jurnalPeZile: jurnalPeZile, comparaVersiuni: comparaVersiuni, culoareaInContract: culoareaInContract, alegerileContractului: alegerileContractului,
     modelulRularii: modelulRularii,
     esteYobi: esteYobi, cuAgentul: cuAgentul, mare: mare, numeleAgentilor: numeleAgentilor,
     grupeleCresterii: grupeleCresterii, elementeleStrategiei: elementeleStrategiei, rolurileOrganizatiei: rolurileOrganizatiei, rolurilePeOameni: rolurilePeOameni,

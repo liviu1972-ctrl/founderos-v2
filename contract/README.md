@@ -19,6 +19,7 @@ Forma datelor dintre program și orice interfață, vizuală sau nu (specificaț
 | [founderos.d.ts](founderos.d.ts) | Tipurile și operațiile. E sursa de adevăr; o interfață o importă direct. |
 | [exemple.json](exemple.json) | Un instantaneu complet, fiecare operație cu intrarea și răspunsul ei și câte o eroare pe fiecare cod. Sunt făcute de program, pe exemplul de referință (Yobi). |
 | [verifica.js](verifica.js) | Aceeași formă, ca date pe care programul le rulează fără compilator, și verificarea exemplelor: `node contract/verifica.js`. |
+| [pe-scurt.md](pe-scurt.md) | Contractul pentru om (7 dec.): ce vede aplicația, ce poate face și ce nu, fiecare rând cu versiunea lui. Aplicația îl arată la „Contractul, pe scurt”. |
 
 ## Regulile
 
@@ -367,6 +368,7 @@ Trei alegeri ale omului, aceleași în toate interfețele de pe calculator (inte
 
 - Tipurile, tabelele din `verifica.js`, exemplele și acest fișier se schimbă împreună. Testul `teste/contract.test.js` ține la fel tipurile și tabelele, verifică exemplele și instantaneul adevărat față de ele.
 - Exemplele se refac din povestea testului: `FOUNDEROS_SCRIE_EXEMPLE=1 node --test teste/contract.test.js`.
+- O versiune nouă își scrie și rândurile pentru om în `pe-scurt.md`, cu versiunea ei la capăt („(1.23, nou)”); `teste/versiune.test.js` pică altfel.
 - O versiune mică a contractului doar adaugă: versiunea crește cu o zecimală la o adăugire (1.1) și cu o unitate când se schimbă sau se scoate ce există (2.0).
 
 ## De unde vine

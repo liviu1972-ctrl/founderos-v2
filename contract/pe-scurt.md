@@ -1,0 +1,39 @@
+# Contractul, pe scurt
+
+Contractul e regula dintre program și ecran. Spune ce poate vedea aplicația din organizația voastră și ce poate face în ea. Orice ecran, oricine l-ar face, trece doar pe acest drum.
+
+<!-- Pentru om, nu pentru cine face ecrane (acela citește README.md). Se scrie împreună cu versiunea nouă a contractului:
+     o idee pe propoziție, fără nume de câmpuri, operații sau fișiere. Fiecare rând se încheie cu versiunea în care a
+     apărut sau s-a schimbat: „(1.22, nou)”, „(1.21, schimbat; înainte: …)”, „(2.0, scos)”; cele vechi, doar „(1.0)”.
+     Un test cere cel puțin un rând cu versiunea de acum a contractului. Aplicația îl arată la „Contractul, pe scurt”. -->
+
+## Ce vede aplicația
+
+- Modelul organizației: procesele, activitățile și rolurile. (1.0)
+- Taskurile, cazurile, proiectele și livrabilele, cu cine răspunde de fiecare. (1.0)
+- Diagrama fiecărui proces, cu deciziile și capetele lui. (1.5)
+- Memoria agentului și memoria organizației. (1.13)
+- Diagrama se numește „diagramă” peste tot. (1.18, schimbat; înainte: „schema procesului”)
+- Obiectele organizației și promisiunea de valoare. (1.19, nou)
+- Cine răspunde de organizație, de fiecare macroproces și de fiecare proces. (1.21, nou)
+- Pe ce model rulează fiecare agent și cine l-a ales. (1.21, nou)
+- Numele asistentului care a scris o observație („Tudor”), și pe calculatoarele colegilor. (1.22, nou)
+
+## Ce poate face aplicația
+
+- Creează un task, îi bifează pașii și îl închide. (1.0)
+- Scrie o observație în Jurnalul Operațional și o închide. (1.1)
+- Răspunde la ce a pregătit un agent: „Păstrează”, „Nu acum”, „Nu e cazul”, „Mă răzgândesc”. (1.16)
+- Pornește un proiect pregătit de agent. (1.17)
+- Pune o observație „de discutat”, pentru sesiunea de Jurnal. (1.21, nou)
+- Încheie sesiunea de Jurnal doar cine o ține. (1.21, schimbat; înainte: o putea încheia oricine)
+- În sesiunea de Jurnal, „Un proiect” face un proiect propus, gata de pornit. (1.22, nou)
+- În sesiunea de Jurnal, „Schimbarea modelului” face un task: „Schimbă cu agentul Yobi: …”. (1.22, nou)
+- „Mă răzgândesc” ia înapoi și proiectul sau taskul făcut în sesiune, cât nu l-a atins nimeni. (1.22, nou)
+- La încheierea sesiunii de Jurnal, lista „Au venit” se scrie întreagă, cum o vezi pe pagină. (1.22, schimbat; înainte: rămâneau doar cei care veniseră până atunci)
+
+## Ce nu poate face aplicația
+
+- Nu schimbă modelul organizației. Procesele, rolurile și obiectele le schimbați voi, cu agentul, în chat. (1.0)
+- Nu scrie fișiere. Scrie doar prin operațiile de mai sus, ca un chat. (1.0)
+- Nu scrie peste schimbarea altcuiva. Dacă cineva a schimbat ceva între timp, se oprește și îți arată ce e acum. (1.1)

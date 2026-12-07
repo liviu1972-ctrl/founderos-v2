@@ -13,6 +13,7 @@
 //   POST /contract/operatie/<nume>         corpul: intrarea operației (fără `de`: scrie omul de la calculator)
 //   GET  /contract/sesiuni-jurnal          1.20: sesiunea de Jurnal deschisă a organizației și cele încheiate (doar citire)
 //   GET  /server/despre                    omul de la calculator, locul, interfața, Zona de lucru, comanda de chat, versiunea programului
+//   GET  /server/versiuni                  7 dec. (§22): jurnalul versiunilor, contractul pe scurt, ecranul; doar citire
 //   GET  /server/profil                    1.9: modelul panoului de onboarding (nucleu/profil.js), doar în locul personal
 //   GET  /server/memorie?rol=<id>[&istoric=1&cauta=<cuvinte>]   1.12: memoria agentului unui rol (doar citire), la
 //                                          cerere; cu `istoric=1`, istoricul caietului, cu căutare
@@ -22,8 +23,8 @@
 //   GET  /server/afisare.css, /server/afisare.js  1.10: foaia și scriptul afișării, puse de server în fiecare index.html
 //   GET  /server/poza/<rol>                fața agentului: `roluri/<rol>/poza.png` (.jpg, .jpeg, .webp) al locului, cel
 //                                          mult 2 MB; fără cheie doar din pagina acestui server (un <img>), 22 nov.
-//   POST /server/setari                    { prima_pagina, vedere_proces, ateliere, recitire }: setările omului, în
-//                                          personal\setari.yaml (§5, 1.4, 1.5); `recitire` vine la pagină în /server/despre
+//   POST /server/setari                    { prima_pagina, vedere_proces, ateliere, recitire, versiune_vazuta }: setările
+//                                          omului, în personal\setari.yaml (§5, 1.4, 1.5); `recitire` vine în /server/despre
 //   POST /server/sesiune, GET /server/sesiune/<id>   sesiunea rolului pe un element, cu textul omului (pachetul 17)
 //   GET  /contract/propuneri, GET /contract/proces-la?proces=<id>&la=<zi>   1.6: propunerile; procesul de la o dată
 //   POST /server/propunere                 { text, proces?, propunere?, loc?, din?, imagine? }: agentul schimbă o propunere
@@ -107,6 +108,11 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
   let zona = I.aZonei(loc);
   if (zona && !zona.eroare && !require('../contract/verifica').compatibil(zona.contract)) zona = { ...zona, eroare: `Zona de lucru „${zona.id}” cere contractul ${zona.contract}, iar programul are ${C.VERSIUNE}.` };
   const paginaZonei = zona && !zona.eroare ? path.join(zona.dir, 'pagina') : null;
+  // ziua ultimei schimbări a unei interfețe venite cu programul (panoul versiunii, 7 dec.); a unei interfețe din locul
+  // pachetelor nu se știe de aici
+  const V = require('./versiune');
+  const ziuaPachetului = (x) => (x && x.dinProgram ? V.ziua(undefined, path.relative(V.PROGRAM, path.join(x.dir, 'pachet.yaml')).split(path.sep).join('/')) : null);
+  const ziuaEcranului = () => ({ aplicatie: ziuaPachetului(interfata), zona: paginaZonei ? ziuaPachetului(zona) : null });
   const eu = om || omulDeAici(loc).om;
   const autor = { de: `om:${eu}`, client: `interfata:${interfata.id}` };
   const cheie = crypto.randomBytes(32).toString('hex');
@@ -237,11 +243,21 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
         om, loc: { id: path.basename(loc), cale: loc }, interfata: { id: interfata.id, nume: interfata.nume, versiune: interfata.versiune, dinProgram: interfata.dinProgram }, contract: C.VERSIUNE, comandaChat: comandaChat(loc),
         // §13: Zona de lucru, când e pornită pentru organizație; aplicația founderOS trimite acolo la procesele din baza
         zona: paginaZonei ? { id: zona.id, nume: zona.nume, versiune: zona.versiune, adresa: '/zona/' } : null,
-        // versiunea programului (26 nov.), discret jos în meniu: „founderOS 2.0.276”
-        program: require('./versiune').versiune(),
+        // versiunea programului (26 nov.), discret jos în meniu: „founderOS 2.0.276”; din 7 dec., cu noutățile necitite de
+        // om (după `versiune_vazuta` din setările lui) și ultimele două, pentru panoul versiunii
+        program: { ...V.versiune(), ...V.noutati(undefined, require('./setari').citeste(loc).versiune_vazuta) },
+        versiuni: { contractZi: V.ziua(undefined, 'contract/founderos.d.ts'), ecranZi: ziuaEcranului() },
         // cât de des recitește pagina locul cât omul lucrează în ea (2 dec., `personal\setari.yaml`)
         recitire: require('./setari').citeste(loc).recitire,
       });
+    }
+    // Jurnalul versiunilor și contractul pe scurt (7 dec., §22), la cerere, pentru paginile lor; doar citire. Versiunea
+    // citită o scrie pagina prin `POST /server/setari` (`versiune_vazuta`), când omul deschide jurnalul.
+    if (req.method === 'GET' && p === '/server/versiuni') {
+      try {
+        return trimite(res, 200, { program: V.versiune(), jurnal: V.jurnal(), vazuta: require('./setari').citeste(loc).versiune_vazuta,
+          contract: { versiune: C.VERSIUNE, zi: V.ziua(undefined, 'contract/founderos.d.ts'), ...V.contractPeScurt() } });
+      } catch (e) { return trimite(res, 503, eroare('indisponibil', `Jurnalul versiunilor nu s-a putut citi: ${e.message}`)); }
     }
     // 1.9: panoul de onboarding („Ce a învățat <asistentul> despre tine”), doar în locul personal; doar citire
     if (req.method === 'GET' && p === '/server/profil') {

@@ -1,5 +1,9 @@
 # Istoricul Zonei de lucru
 
+## 1.15.0, 7 dec. 2026
+
+Piesele comune aduse din aplicația founderOS 2.27.0 (`node interfata.js comune`): panoul versiunii, jos în meniu, cu „Programul”, „Contractul” și „Ecranul” (aici, Zona de lucru), fiecare cu numele lui, ultimele schimbări și punctul celor necitite; paginile „Ce s-a schimbat” (`#/versiuni`) și „Contractul, pe scurt” (`#/contract`).
+
 ## 1.14.0, 7 dec. 2026
 
 Piesele comune aduse din aplicația founderOS 2.26.0 (`node interfata.js comune`): legăturile, sub om, în subsolul lateral: un rând gri cât merg toate, portocaliu cu ce s-a oprit (ușa Slack, WhatsApp, ceasul, salvarea), cu panoul „Legăturile” la clic.
