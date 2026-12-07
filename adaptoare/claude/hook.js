@@ -385,6 +385,12 @@ function onboardingulZilei(loc, azi = ziLocala()) {
 // distanță (apelantul ține firul; omul nu e la calculator). Nu în teste: `FOUNDEROS_FARA_INTERFATA=1`, iar procesele
 // pornite din `node --test` au `NODE_TEST_CONTEXT`. Așteaptă cel mult ~2 s; o eroare lasă sesiunea fără rândul acesta.
 const faraOm = (intrare, env) => env.FOUNDEROS_CEAS === '1' || intrare.permission_mode === 'dontAsk' || env.FOUNDEROS_SALVARE === 'apelant';
+// O ușă instalată și oprită (§10, S86): pe un rând, o dată pentru fiecare oprire, doar într-o sesiune cu omul de față.
+// O sesiune pe ceas nu are cui s-o spună, dar o marca drept spusă: ușa Slack moartă pe 5 dec., la 0:29, n-a ajuns la
+// Liviu în nicio sesiune din chat, cel mai probabil fiindcă o rulare pe ceas o „spusese” înainte.
+function usiOpriteLaPornire(loc, cuOm, { env = process.env } = {}) {
+  return cuOm ? require('../../nucleu/usa').textOprite(locPersonal(loc), { env }) : '';
+}
 async function interfataLaPornire(loc, intrare = {}, { env = process.env, asigura = null, deschisa = null, deschide = null } = {}) {
   try {
     if (faraOm(intrare, env) || env.FOUNDEROS_FARA_INTERFATA === '1' || env.NODE_TEST_CONTEXT) return '';
@@ -475,12 +481,11 @@ async function main() {
     // al doilea loc personal pe calculator: agenții lui nu s-au scris (13)
     const refuz = felulLocului(loc) === 'personal' ? refuzPersonal(loc) : null;
     const personal2 = refuz ? `${refuz} Spune-i omului într-un rând.\n` : '';
-    // o ușă instalată și oprită (§10, S86): pe un rând, o dată pentru fiecare oprire
-    const usiOprite = require('../../nucleu/usa').textOprite(locPersonal(loc));
     // după sincronizare: serverul își aduce și el locul la zi când pornește, sub același lacăt
     const aplicatia = await interfataLaPornire(loc, intrare);
     const copie = contextCopie(loc, r, !!rep || faraOm(intrare, process.env));
     const cuOm = !rep && !faraOm(intrare, process.env);
+    const usiOprite = usiOpriteLaPornire(loc, cuOm);
     const context = CONTEXT + aplicatia + contextAleTale(loc, cine, { cuDimineata: cuOm }) + (cuOm ? contextDimineataPersonal(loc, cine) : '') + contextPreferinte(loc, cine) + contextMemorie(loc, cine) + copie + somnPus + capacitatiLipsa(loc, { faraOmDeFata: !cuOm }) + hartaOprita + dupaAducere + personal2 + oprit + offline + raportVariante(r.variante || [], r.impacare) + raportUnite(r.unite) + raportInlocuiri(loc, cine) + onboardingulZilei(loc) + usiOprite;
     const unde = 'fișierele locului';
     if (!rep) { process.stdout.write(incadreaza(context, MARGINI.contextPornire, unde)); return; }
@@ -501,4 +506,4 @@ if (require.main === module) {
   main().catch((e) => { process.stderr.write(`founderOS: ${e.message}\n`); });
 }
 
-module.exports = { sincronizeazaSiImpaca, radacina, copiazaTranscrieri, captureazaRamase, loculDin, raportVariante, raportUnite, raportInlocuiri, contextPreferinte, contextMemorie, contextSomn, contextCopie, contextRulari, contextAleTale, contextDimineataPersonal, refaStarea, onboardingulZilei, interfataLaPornire, incadreaza, CONTEXT };
+module.exports = { sincronizeazaSiImpaca, radacina, copiazaTranscrieri, captureazaRamase, loculDin, raportVariante, raportUnite, raportInlocuiri, contextPreferinte, contextMemorie, contextSomn, contextCopie, contextRulari, contextAleTale, contextDimineataPersonal, refaStarea, onboardingulZilei, interfataLaPornire, usiOpriteLaPornire, incadreaza, CONTEXT };

@@ -104,6 +104,19 @@ test('rularea: starea (merge, de când), cheile doar în mână, nu în mediu; o
   assert.match(U.textOprite(personal, { env }), /oprită din 2026-11-20/, 'altă oprire: se spune din nou');
 });
 
+test('S86 doar cu omul de față: o sesiune pe ceas nu spune și nu consumă rândul ușii oprite (ușa Slack, 5 dec.)', () => {
+  const { personal, env } = locPersonal();
+  const d = conector(personal);
+  const H = require('../adaptoare/claude/hook');
+  fs.mkdirSync(U.caiUsa('proba-usa', env).dir, { recursive: true });
+  fs.writeFileSync(U.caiUsa('proba-usa', env).stare, JSON.stringify({ pid: 999999, pornita: '2026-12-02T08:14:00.000Z', viu: '2026-12-04T22:29:00.000Z', oprita: null, motiv: null }));
+  assert.strictEqual(C.citeste(d).id, 'proba-usa');
+  assert.strictEqual(H.usiOpriteLaPornire(personal, false, { env }), '', 'pe ceas: nimic');
+  assert.strictEqual(H.usiOpriteLaPornire(personal, false, { env }), '', 'nici a doua oară');
+  assert.match(H.usiOpriteLaPornire(personal, true, { env }), /Ușa de probă: ușa e oprită din 2026-12-0\d, la \d+:\d{2}/, 'prima sesiune cu omul o află');
+  assert.strictEqual(H.usiOpriteLaPornire(personal, true, { env }), '', 'o singură dată pe oprire');
+});
+
 test('conector.js usa porneste | stare | opreste: un proces ascuns, detașat; `conector.js stare` spune rândul ușii; cheia nu apare în ieșire', { timeout: 60000 }, () => {
   const { personal, env } = locPersonal();
   const d = conector(personal);
