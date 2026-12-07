@@ -11,12 +11,14 @@ const CANAR = 'canar-gmailpersonal-k3x9';
 const b64url = (b) => Buffer.from(b).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const jwt = (o) => `${b64url('{"alg":"none"}')}.${b64url(JSON.stringify(o))}.semn`;
 
-const UNELTE_GOOGLE = ['search_threads', 'get_thread', 'get_message', 'list_labels', 'list_drafts', 'get_draft', 'download_gmail_attachment',
-  'create_label', 'update_label', 'delete_label', 'label_message', 'label_thread', 'unlabel_message', 'unlabel_thread', 'update_message_labels',
+// Uneltele serverului Google, ca la `tools/list` real (7 dec., proba pe viu): 30 pe /mcp/v1, cu create_filter și
+// list_filters, pe care pachetul nu le ia
+const UNELTE_GOOGLE = ['search_threads', 'get_thread', 'get_message', 'list_labels', 'list_drafts', 'get_draft',
+  'create_label', 'update_label', 'label_message', 'label_thread', 'unlabel_message', 'unlabel_thread', 'update_message_labels',
   'trash_message', 'trash_thread', 'untrash_message', 'untrash_thread', 'mark_message_spam', 'mark_thread_spam', 'unmark_message_spam', 'unmark_thread_spam',
-  'apply_sensitive_message_label', 'apply_sensitive_thread_label', 'create_draft', 'update_draft', 'delete_draft', 'send_message', 'reply', 'forward', 'create_filter'];
-// Ce cere mereu acord: lipsește de pe /mcp/v1self
-const CU_ACORD = ['send_message', 'reply', 'forward'];
+  'apply_sensitive_message_label', 'apply_sensitive_thread_label', 'create_draft', 'update_draft', 'send_message', 'reply', 'forward', 'create_filter', 'list_filters'];
+// Ce cere mereu acord: lipsește de pe /mcp/v1self (ca pe viu: trimiterile și cele două apply_sensitive_*)
+const CU_ACORD = ['send_message', 'reply', 'forward', 'apply_sensitive_message_label', 'apply_sensitive_thread_label'];
 
 function porneste({ cont = 'ilinca.personal@gmail.test', clientId = 'client-ilinca.apps.test', secret = `${CANAR}-secret` } = {}) {
   const s = {

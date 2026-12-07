@@ -81,13 +81,14 @@ test('S142: paza, pe uneltele Gmail-ului personal: către Ilinca însăși trece
 
 test('regulile: trimiterile Gmail-ului personal nu primesc „ask” sau „deny” (le aplică paza); celelalte acțiuni da', () => {
   const pachete = [...C.alProgramului(), C.citeste(SURSA)];
-  const r = actiuni.reguli({ intreaba: ['trimite-email', 'sterge-definitiv'], refuza: [] }, pachete);
+  // serverul Google n-are unelte de ștergere definitivă (tools/list real, 7 dec.): altă acțiune ține locul ei aici
+  const r = actiuni.reguli({ intreaba: ['trimite-email', 'organizeaza-email'], refuza: [] }, pachete);
   for (const u of ['send_message', 'reply', 'forward']) assert.ok(!r.ask.includes(`mcp__gmail-personal__${u}`), u);
-  assert.ok(r.ask.includes('mcp__gmail-personal__delete_draft'), 'ștergerea definitivă rămâne la regula omului');
+  assert.ok(r.ask.includes('mcp__gmail-personal__trash_thread'), 'celelalte acțiuni rămân la regula omului');
   assert.ok(!actiuni.refuzate(['trimite-email'], pachete).includes(SEND));
 });
 
-test('S143: rularea citește Gmail-ul personal, dar nu trimite prin el; canalul către om rămâne Gmail-ul de firmă', () => {
+test('S143: rularea citește Gmail-ul personal, dar nu trimite prin el; canalul către om rămâne Gmail-ul de lucru', () => {
   const pachete = [...C.alProgramului(), C.citeste(SURSA)];
   const lista = actiuni.pentruRulare(['citeste-email', 'trimite-email'], PROGRAM, { pachete, catreOm: true });
   assert.ok(lista.includes('mcp__gmail-personal__search_threads'));
