@@ -689,6 +689,12 @@ Arhitectura: [arhitectura-slack.md](arhitectura-slack.md). Nu se construiește p
 - [ ] 👤 4. Prima pornire după logare, cu aplicația Claude închisă: repornești calculatorul, nu deschizi aplicația, îi scrii lui Janice din Slack; spui dacă a răspuns și dacă a avut emailul
 - [ ] 👤 5. Spațiul Yobi (nivelul 2): pașii 1–5 din aceeași `instalare.md`, la fiecare om cu founderOS; la tine, cu `--admin-agenti`
 
+### Legăturile și ușa căzută (7 dec.; §10; §13; §19, 98; S86, S137, S138)
+
+- [x] Vestea ușii oprite, doar unei sesiuni cu omul de față (S86; commitul `9bc2dbc`): ușa Slack a lui Liviu a stat oprită din noaptea de 4 spre 5 dec., iar vestea o consumaseră rulările ceasului.
+- [x] Construit și probat pe fictiv (7 dec., Ilinca, portul 3251, cu o ușă de probă și WhatsApp neasociat): rândul de sub om („3 legături nu merg”), panoul „Legăturile”, „Pornește ușa” (rândul se face verde, panoul rămâne deschis), frâna care repornește ușa omorâtă („Căzută azi, la 17:41; ceasul a repornit-o azi, la 17:41.”). `nucleu/starea-legaturilor.js`, `usa.reporneste`, `frana.reporneUsile`, `GET /server/legaturi`, `POST /server/legaturi/porneste`; aplicația 2.26.0, Zona 1.14.0. Testele: `teste/usa.test.js`, `teste/starea-legaturilor.test.js`, `interfete/baza/teste/logica.test.js`.
+- [ ] Pe viu la Liviu: prima ușă căzută pe care o repornește ceasul lui (se vede în panou, la Slack, „ceasul a repornit-o”).
+
 ### Mesajele asistentului către om (22 nov.; §19, 75 și 76)
 
 - [x] Construit (raportul 62a): `anunta.js`, `nucleu/catre-om.js`, paza pe destinatar a emailului (`adaptoare/claude/paza-email.js`, al patrulea hook), canalele alese ca listă în `setari.yaml`, rezultatul proceselor personale trimis de ceas; Slack 0.2.0 și WhatsApp 1.2.1 cu piesa `catre_om`, publicate în clonă, fără push. Pe fictiv, cu `claude -p` pe haiku: rularea de dimineață, rezultatul pe Slack (coadă) și WhatsApp (simulat), o singură dată; un mesaj din sesiune; emailul către om trecut și cel către altă adresă refuzat, și fără om, și cu omul de față (Gmail de probă)

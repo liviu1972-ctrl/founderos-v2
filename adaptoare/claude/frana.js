@@ -53,6 +53,21 @@ function areMarcajul(text, marcaj) {
 const esteCeasul = (text) => areMarcajul(text, MARCAJ);
 const esteCeasulVechi = (text) => areMarcajul(text, MARCAJ_VECHI);
 
+// Al patrulea rost, pe mesajul ceasului (7 dec.): la fiecare bătaie, pe calculatorul ceasului, ușile căzute se
+// repornesc, fără model (`nucleu/usa.js`, `reporneste`). Ușa Slack a lui Liviu a stat moartă două zile, din noaptea de
+// 4 spre 5 dec. Orice eroare lasă bătaia să meargă mai departe.
+function reporneUsile(loc, { env = process.env, porneste = null } = {}) {
+  try {
+    const R = require('../../nucleu/ceas');
+    const { locPersonal, dateLoc } = require('../../nucleu/structura');
+    const personal = locPersonal(loc);
+    if (String(dateLoc(personal).calculator_ceas || '') !== R.calculatorul(env)) return [];
+    const r = require('../../nucleu/usa').reporneste(personal, { env, porneste });
+    if (r.length) R.noteazaBataia(personal, { comanda: 'usi', origine: 'frana', usi: r });
+    return r;
+  } catch { return []; }
+}
+
 function iesi(obiect) {
   if (obiect) process.stdout.write(JSON.stringify(obiect));
   process.exit(0);
@@ -78,6 +93,7 @@ function main() {
     const path = require('path');
     const R = require('../../nucleu/ceas');
     const loc = path.resolve(process.env.CLAUDE_PROJECT_DIR || intrare.cwd || process.cwd());
+    reporneUsile(loc);
     const mod = intrare.permission_mode == null || intrare.permission_mode === '' ? 'lipsa' : String(intrare.permission_mode);
     if (mod !== MOD_CEAS && mod !== 'lipsa') {
       const motiv = `programarea ceasului rulează în modul „${mod}”, nu în „Auto”`;
@@ -95,4 +111,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { MARCAJ, MARCAJ_VECHI, esteCeasul, esteCeasulVechi, contextDinMesaj, subiectDinMesaj };
+module.exports = { MARCAJ, MARCAJ_VECHI, esteCeasul, esteCeasulVechi, contextDinMesaj, subiectDinMesaj, reporneUsile };

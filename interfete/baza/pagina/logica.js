@@ -910,7 +910,97 @@
       cum: 'Se schimbă spunându-i agentului, în chat, sau în fișa lui, la rândul „model:”. Un proces își poate alege modelul lui.' };
   }
 
+  // ---------- Legăturile (7 dec.; macheta o, varianta A, aleasă de Liviu) ----------
+  // Din `GET /server/legaturi` (nucleu/legaturi.js), ce scrie sub om și în panoul „Legăturile”: ușile, WhatsApp,
+  // conectorii din cont, ceasul și salvarea. Cât merg toate, un rând gri; când ceva s-a oprit, portocaliu, cu ce.
+
+  var ZILE_SAPT = ['duminică', 'luni', 'marți', 'miercuri', 'joi', 'vineri', 'sâmbătă'];
+  var doiC = function (n) { return (n < 10 ? '0' : '') + n; };
+  // „azi, la 9:10”, „azi-noapte, la 0:29”, „ieri, la 22:05”, „sâmbătă, la 0:29” (în ultima săptămână), „5 dec., la 0:29”.
+  // `scurt`: fără „la” („sâmbătă, 0:29”), pentru rândul de sub om.
+  function momentul(la, acum, scurt) {
+    var d = new Date(la);
+    if (!la || isNaN(d.getTime())) return '';
+    var a = acum ? new Date(acum) : new Date();
+    var z = function (x) { return new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(); };
+    var n = Math.round((z(a) - z(d)) / 86400000);
+    var ziua = n === 0 ? (d.getHours() < 6 ? 'azi-noapte' : 'azi') : n === 1 ? 'ieri' : n > 1 && n < 7 ? ZILE_SAPT[d.getDay()]
+      : d.getDate() + ' ' + LUNI[d.getMonth()] + (d.getFullYear() !== a.getFullYear() ? ' ' + d.getFullYear() : '');
+    return ziua + (scurt ? ', ' : ', la ') + d.getHours() + ':' + doiC(d.getMinutes());
+  }
+  // „acum 20 de minute”, „acum o oră”, „acum 3 ore”
+  function inUrma(ms) {
+    if (!(ms >= 0)) return '';
+    var m = Math.floor(ms / 60000);
+    if (m < 1) return 'acum câteva secunde';
+    if (m < 60) return 'acum ' + (m === 1 ? 'un minut' : m < 20 ? m + ' minute' : m + ' de minute');
+    var o = Math.floor(m / 60);
+    return 'acum ' + (o === 1 ? 'o oră' : o < 20 ? o + ' ore' : o + ' de ore');
+  }
+
+  function randUsa(x, acum) {
+    var r = { id: x.id, nume: x.nume, rol: 'ușa ta: răspunde când le scrii agenților', rau: !x.bine, actiune: x.bine ? null : { fel: 'porneste', id: x.id, text: 'Pornește ușa', comanda: x.comanda } };
+    if (x.bine) {
+      r.cum = 'Merge din ' + momentul(x.deCand, acum) + '.';
+      if (x.reporniri) r.deCe = 'Căzută ' + momentul(x.reporniri.cazutaLa, acum) + '; ceasul a repornit-o ' + momentul(x.reporniri.la, acum) + '.';
+      return r;
+    }
+    if (x.niciodata) { r.cum = 'N-a pornit încă de la instalare; mesajele către agenți așteaptă.'; r.semn = x.nume + ': ușa n-a pornit'; return r; }
+    r.semn = x.nume + ': ușa e oprită din ' + momentul(x.deCand, acum, true);
+    if (x.deOm) { r.cum = 'Oprită de tine ' + momentul(x.deCand, acum) + '. Mesajele de atunci așteaptă; ceasul n-o pornește singur.'; return r; }
+    r.cum = 'Oprită din ' + momentul(x.deCand, acum) + '. Mesajele de atunci așteaptă și le ia când pornește.';
+    if (x.reporniri && x.reporniri.n >= x.reporniri.max) r.deCe = 'Ceasul a repornit-o de ' + x.reporniri.n + ' ori azi și a căzut din nou, deci n-o mai pornește singur până mâine. ' + (x.motiv ? 'Ultima dată: ' + x.motiv + '.' : '');
+    else r.deCe = (x.motiv ? x.motiv.charAt(0).toUpperCase() + x.motiv.slice(1) + '. ' : '') + 'Ceasul o repornește singur la bătaia următoare; poți și acum.';
+    return r;
+  }
+  function randWhatsapp(x, acum) {
+    var r = { id: x.id, nume: 'WhatsApp', rol: 'al doilea dispozitiv, pe acest calculator', rau: !x.bine };
+    if (x.bine) { r.cum = x.sincronizare && x.sincronizare.la ? 'Asociat; arhiva adusă ultima dată ' + momentul(x.sincronizare.la, acum) + '.' : 'Asociat.'; return r; }
+    r.actiune = { fel: 'comanda', text: 'Asociază din nou', comanda: x.comanda };
+    r.semn = 'WhatsApp: neasociat';
+    r.cum = x.niciodata ? 'Neasociat încă pe acest calculator.' : 'Neasociat din ' + momentul(x.deCand, acum) + ': WhatsApp a închis legătura cu acest calculator. Până o refaci, asistentul nu citește și nu trimite pe WhatsApp.';
+    r.deCe = 'Rulezi comanda în PowerShell: se deschide Chrome cu un cod, pe care îl scanezi din telefon, la WhatsApp → Dispozitive asociate.';
+    return r;
+  }
+  function randCeas(x, acum) {
+    var r = { id: 'ceas', nume: 'Ceasul', rol: 'pornește procesele la ora lor', rau: !x.bine };
+    if (!x.ales) { r.semn = 'Ceasul nu bate'; r.cum = 'Niciun calculator nu e ales pentru ceas, deci procesele nu pornesc singure.'; r.actiune = { fel: 'comanda', text: 'Alege acest calculator', comanda: x.comanda }; return r; }
+    if (!x.aici) { r.cum = 'Bate pe calculatorul „' + x.ales + '”.'; return r; }
+    if (x.mod) { r.semn = 'Ceasul nu pornește nimic'; r.cum = 'Ultima bătaie, ' + momentul(x.ultima, acum) + ', s-a oprit: programarea e în modul „' + x.mod + '”, nu în „Auto”.'; r.deCe = 'În aplicația Claude, la „Scheduled”, schimbi modul programării ceasului în „Auto”.'; return r; }
+    if (x.bine) { r.cum = 'Bate din oră în oră; ultima dată ' + inUrma(acum - Date.parse(x.ultima)) + '.'; return r; }
+    r.semn = 'Ceasul nu bate';
+    r.cum = x.ultima ? 'N-a mai bătut din ' + momentul(x.ultima, acum) + '.' : 'N-a bătut niciodată pe acest calculator.';
+    r.deCe = 'Bate din oră în oră, cât aplicația Claude e deschisă și programarea lui e pornită, la „Scheduled”.';
+    return r;
+  }
+  function randSalvarea(x, acum) {
+    var r = { id: 'salvarea', nume: 'Salvarea pe GitHub', rol: 'a acestui loc', rau: !x.bine };
+    if (x.rezultat === 'offline') { r.semn = 'GitHub nu răspunde'; r.cum = 'GitHub nu răspunde' + (x.reusita ? '; ultima sincronizare reușită: ' + momentul(x.reusita, acum) : '') + '.'; r.deCe = 'Ce lucrezi rămâne pe acest calculator și pleacă la prima sincronizare reușită.'; return r; }
+    if (!x.bine) { r.semn = 'Salvarea e oprită'; r.cum = 'Oprită' + (x.motiv ? ': ' + x.motiv : '') + '.'; r.deCe = 'Ce se lucrează rămâne doar pe acest calculator până se rezolvă. Spune-i asistentului, în chat.'; return r; }
+    r.cum = x.rezultat === 'local' ? 'Locul n-are copie pe GitHub: se salvează doar pe acest calculator.' : x.la ? 'La zi cu GitHub: ' + momentul(x.la, acum) + '.' : 'Se sincronizează la deschiderea paginii.';
+    return r;
+  }
+  // → { rele, semn: { text, rau }, canale: [rând], programul: [rând], contCont: bool } ; rând: { id, nume, rol, rau, cum, deCe?, actiune? }
+  function legaturi(l, acum) {
+    if (!l || !l.canale) return null;
+    acum = acum || Date.now();
+    var canale = l.canale.map(function (x) {
+      if (x.fel === 'usa') return randUsa(x, acum);
+      if (x.fel === 'whatsapp') return randWhatsapp(x, acum);
+      return { id: x.id, nume: x.nume, rol: 'în contul Claude', rau: false, cum: 'Legat.', cont: true };
+    });
+    var programul = (l.programul || []).map(function (x) { return x.fel === 'ceas' ? randCeas(x, acum) : randSalvarea(x, acum); });
+    var rele = canale.concat(programul).filter(function (x) { return x.rau; });
+    return {
+      rele: rele.length, canale: canale, programul: programul, cuCont: canale.some(function (x) { return x.cont; }),
+      semn: { rau: rele.length > 0, text: !rele.length ? 'Legăturile merg' : rele.length === 1 ? rele[0].semn || rele[0].nume + ': nu merge' : rele.length + ' legături nu merg' },
+      // la hover: ce merge, pe nume
+      tip: rele.length ? 'Clic: ce s-a oprit și cum pornește' : canale.concat(programul).map(function (x) { return x.nume; }).join(', ') + ': merg',
+    };
+  }
+
   return {
+    momentul: momentul, inUrma: inUrma, legaturi: legaturi,
     modelulRularii: modelulRularii,
     esteYobi: esteYobi, cuAgentul: cuAgentul, mare: mare, numeleAgentilor: numeleAgentilor,
     grupeleCresterii: grupeleCresterii, elementeleStrategiei: elementeleStrategiei, rolurileOrganizatiei: rolurileOrganizatiei, rolurilePeOameni: rolurilePeOameni,

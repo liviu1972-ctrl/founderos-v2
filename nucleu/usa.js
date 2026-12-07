@@ -28,7 +28,7 @@ const dirDate = (id, env = process.env) => {
   const k = `FOUNDEROS_${String(id).toUpperCase().replace(/-/g, '_')}_DIR`;
   return env[k] ? path.resolve(env[k]) : path.join(os.homedir(), '.founderos', 'v2', id);
 };
-const caiUsa = (id, env) => { const d = dirDate(id, env); return { dir: d, stare: path.join(d, 'usa.json'), opreste: path.join(d, 'usa.opreste'), jurnal: path.join(d, 'usa.log'), spus: path.join(d, 'usa.spus.json') }; };
+const caiUsa = (id, env) => { const d = dirDate(id, env); return { dir: d, stare: path.join(d, 'usa.json'), opreste: path.join(d, 'usa.opreste'), jurnal: path.join(d, 'usa.log'), spus: path.join(d, 'usa.spus.json'), reporniri: path.join(d, 'usa.reporniri.json') }; };
 const citesteJson = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
 function scrieJson(f, o) {
   fs.mkdirSync(path.dirname(f), { recursive: true });
@@ -146,7 +146,9 @@ async function opreste(dirInstalat, { env = process.env, asteptareMs = 15000 } =
   const t0 = Date.now();
   while (Date.now() - t0 < asteptareMs) {
     await new Promise((r) => setTimeout(r, 200));
-    if (!stare(p, { env }).merge) return { ...stare(p, { env }), deja: false };
+    // oprită de-a binelea: a scris-o ea, sau procesul nu mai e (o citire pe jumătate scrisă nu se socotește)
+    const x = citesteJson(cai.stare);
+    if (x && (x.oprita || !traieste(s.pid))) return { ...stare(p, { env }), deja: false };
   }
   try {
     if (process.platform === 'win32') require('child_process').spawnSync('taskkill', ['/T', '/F', '/PID', String(s.pid)], { windowsHide: true });
@@ -155,6 +157,50 @@ async function opreste(dirInstalat, { env = process.env, asteptareMs = 15000 } =
   const x = citesteJson(cai.stare) || {};
   scrieJson(cai.stare, { ...x, oprita: new Date().toISOString(), motiv: 'oprită de tot: nu s-a închis singură la timp' });
   return { ...stare(p, { env }), deja: false };
+}
+
+// ---------- Repornirea de către ceas (7 dec.) ----------
+
+// Ușa Slack a lui Liviu a murit în noaptea de 4 spre 5 dec., la 0:29, fără nicio urmă în jurnal, și a stat oprită două
+// zile, cu mesajele la coadă. De atunci, la fiecare bătaie (frâna, fără model; `adaptoare/claude/frana.js`), ceasul
+// repornește o ușă căzută: oprită fără să spună de ce, la un semnal al sistemului sau care n-a pornit. Una oprită de om
+// rămâne oprită. Cel mult de 3 ori pe zi (ca reîncercările ceasului, din v1), ca o ușă care cade la pornire să nu fie
+// pornită la nesfârșit; după a treia, rămâne oprită și semnul din aplicație o spune.
+const REPORNIRI_PE_ZI = 3;
+const DE_OM = /^oprită de (om|tot)/;
+const ziLocala = (d) => `${d.getFullYear()}-${doi(d.getMonth() + 1)}-${doi(d.getDate())}`;
+
+// Căzută: nu merge, a mers cândva și n-a oprit-o omul.
+function cazuta(s) {
+  if (s.merge || s.niciodata) return false;
+  return !(s.oprita && s.oprita.motiv && DE_OM.test(s.oprita.motiv));
+}
+
+// Repornirile de azi ale ușii: { n, la, cazutaLa, motiv } (n = 0 când azi n-a fost niciuna).
+function repornirileDeAzi(id, { env = process.env, acum = new Date() } = {}) {
+  const x = citesteJson(caiUsa(id, env).reporniri);
+  return x && x.zi === ziLocala(acum) ? { n: Number(x.n) || 0, la: x.la || null, cazutaLa: x.cazutaLa || null, motiv: x.motiv || null } : { n: 0, la: null, cazutaLa: null, motiv: null };
+}
+
+// Repornește ușile căzute ale omului; întoarce ce a făcut, pe uși: { id, repornita } sau { id, sarita: motivul }.
+// `porneste` (pentru teste) primește folderul conectorului; implicit, procesul detașat, fără așteptare (frâna iese pe loc).
+function reporneste(personal, { env = process.env, acum = new Date(), porneste: pornesteUsa = null } = {}) {
+  const r = [];
+  for (const p of cuUsa(personal)) {
+    try {
+      const s = stare(p, { env, acum: acum.getTime() });
+      if (!cazuta(s)) continue;
+      const cai = caiUsa(p.id, env);
+      const azi = repornirileDeAzi(p.id, { env, acum });
+      if (azi.n >= REPORNIRI_PE_ZI) { r.push({ id: p.id, sarita: `repornită deja de ${azi.n} ori azi` }); continue; }
+      scrieJson(cai.reporniri, { zi: ziLocala(acum), n: azi.n + 1, la: acum.toISOString(), cazutaLa: s.deCand, motiv: s.oprita ? s.oprita.motiv : null });
+      try { fs.appendFileSync(cai.jurnal, `${JSON.stringify({ ts: acum.toISOString(), eveniment: 'repornita-de-ceas', cazutaLa: s.deCand, motiv: s.oprita ? s.oprita.motiv : null })}\n`); } catch { /* nimic */ }
+      if (pornesteUsa) pornesteUsa(p.dir);
+      else porneste(p.dir, { env, asteptareMs: 0 }).catch(() => { /* se vede la bătaia următoare */ });
+      r.push({ id: p.id, repornita: true });
+    } catch (e) { r.push({ id: p.id, sarita: e.message }); }
+  }
+  return r;
 }
 
 // ---------- Ce spun omului ----------
@@ -193,4 +239,4 @@ function textOprite(personal, { env = process.env, marcheaza = true } = {}) {
   } catch { return ''; }
 }
 
-module.exports = { dirDate, caiUsa, cuUsa, stare, cheiUsa, ruleaza, porneste, opreste, randStare, textOprite, comandaPornire, PREA_VECHI_MS };
+module.exports = { dirDate, caiUsa, cuUsa, stare, cheiUsa, ruleaza, porneste, opreste, randStare, textOprite, comandaPornire, cazuta, repornirileDeAzi, reporneste, PREA_VECHI_MS, REPORNIRI_PE_ZI };

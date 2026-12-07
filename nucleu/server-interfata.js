@@ -38,6 +38,9 @@
 //   GET  /server/destinatari               destinatarii omului pe reguli (cu `pentru` și canalele fiecăruia, fără
 //                                          adrese) și trimiterile fără acord din 30 de zile, doar în locul personal, în
 //                                          afara contractului (22 nov., §11)
+//   GET  /server/legaturi                  legăturile omului (ușile, WhatsApp, conectorii din cont, ceasul) și salvarea
+//                                          locului, doar citire, în afara contractului (7 dec.; nucleu/starea-legaturilor.js)
+//   POST /server/legaturi/porneste         { id }: pornește o ușă a omului, ca `conector.js usa porneste <id>`
 //   GET  /server/activitate                activitatea mea peste toate locurile omului, doar citire (pachetul 19);
 //                                          din 1.8, cu rândurile Paginii omului, nivelul și adresa fiecărui loc
 //   POST /server/task-organizatie          { loc, titlu, proiect, ziLucru?, durataMin? }: taskul personal legat de
@@ -268,6 +271,24 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
       const D = require('./destinatari');
       try { return trimite(res, 200, { ...D.peReguli(D.citeste(loc), { canale: true }), trimise: D.trimiterile(process.env, { zile: 30 }) }); } catch (e) { return trimite(res, 503, eroare('indisponibil', `Destinatarii nu s-au putut citi: ${e.message}`)); }
     }
+    // Legăturile (7 dec., §10, §13), în afara contractului, ca destinatarii: ale omului și ale calculatorului, nu ale
+    // locului (ușile, WhatsApp, conectorii din cont, ceasul), plus salvarea locului (nucleu/starea-legaturilor.js). Doar citire;
+    // „Pornește ușa” repornește o ușă a omului, ca `conector.js usa porneste <id>`.
+    if (req.method === 'GET' && p === '/server/legaturi') {
+      try { return trimite(res, 200, require('./starea-legaturilor').stare(loc, { sincronizare: sincronizarea })); } catch (e) { return trimite(res, 503, eroare('indisponibil', `Legăturile nu s-au putut citi: ${e.message}`)); }
+    }
+    if (req.method === 'POST' && p === '/server/legaturi/porneste') {
+      const c = await corp(req);
+      if (!c || typeof c !== 'object' || Array.isArray(c) || typeof c.id !== 'string' || !ID.test(c.id)) return trimite(res, 400, eroare('validare', '„id” e id-ul unei uși a omului.', 'id'));
+      const U = require('./usa');
+      let p0 = null;
+      try { p0 = U.cuUsa(require('./structura').locPersonal(loc)).find((x) => x.id === c.id) || null; } catch { p0 = null; }
+      if (!p0) return trimite(res, 404, eroare('inexistent', `Ușa „${c.id}” nu e instalată la tine.`, 'id'));
+      try {
+        const s = await U.porneste(p0.dir);
+        return trimite(res, s.merge ? 200 : 503, s.merge ? { usa: s } : eroare('indisponibil', `Ușa n-a pornit${s.oprita && s.oprita.motiv ? `: ${s.oprita.motiv}` : ''}. Jurnalul ei: ${U.caiUsa(p0.id).jurnal}`));
+      } catch (e) { return trimite(res, 503, eroare('indisponibil', `Ușa n-a pornit: ${e.message}`)); }
+    }
     // 1.10: afișarea (tema, mărimea textului, rândurile), pe calculator, aceeași în toate locurile și interfețele lui;
     // citirea și scrierea, cu aceleași apărări ca operațiile (cheia, originea)
     if (req.method === 'GET' && p === '/server/afisare') return trimite(res, 200, A.stare());
@@ -493,10 +514,16 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
   }
   let ultimaSincronizare = 0;
   let ultimRezultat = { rezultat: 'nesincronizat' };
+  let sincronizarea = { rezultat: null, motiv: null, la: null, reusita: null };
   function sincronizeazaAcum(fortat = false) {
     if (!fortat && Date.now() - ultimaSincronizare < 15000) return ultimRezultat;
     ultimaSincronizare = Date.now();
     try { const r = sincronizeaza(loc, { om: eu, cuSalvare: false }); ultimRezultat = { rezultat: r.rezultat, variante: r.variante || [], motiv: r.motiv || null }; } catch (e) { ultimRezultat = { rezultat: 'eroare', motiv: e.message }; }
+    // pentru legături (7 dec.): când a fost ultima și ultima reușită; „ocupat” (altă sincronizare în lucru) nu spune nimic
+    if (ultimRezultat.rezultat !== 'ocupat') {
+      const la = new Date().toISOString();
+      sincronizarea = { rezultat: ultimRezultat.rezultat, motiv: ultimRezultat.motiv || null, la, reusita: ['oprit', 'offline', 'eroare'].includes(ultimRezultat.rezultat) ? sincronizarea.reusita : la };
+    }
     return ultimRezultat;
   }
   // După o scriere reușită, ce s-a comis pleacă la colegi peste câteva secunde (v1, „trimiterea adunată”).

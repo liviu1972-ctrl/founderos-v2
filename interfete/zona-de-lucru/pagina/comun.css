@@ -152,6 +152,36 @@ a:hover { color: var(--legatura-peste); }
 .eu > details.versiune-program > summary, .eu > details.versiune-program[open] > summary { display: block; padding: 0; border-radius: 0; background: none; }
 .eu > details.versiune-program > summary:hover, .panou-eu .versiune-in-panou > summary:hover { color: var(--text); background: none; }
 .eu .versiune-program small, .panou-eu .versiune-in-panou small { display: block; margin-top: var(--s-1); line-height: 1.4; }
+/* legăturile (7 dec.; macheta o, varianta A): un rând mic sub om, gri cât merg toate, portocaliu cu ce s-a oprit; panoul
+   „Legăturile” se deschide deasupra, ca panoul setărilor */
+.eu > details.legaturile > summary.legaturi-semn { gap: .5rem; margin-top: var(--s-1); padding: var(--s-1) var(--s-2); border-radius: var(--r-mic); font-size: var(--t-meta); color: var(--sters); }
+.eu > details.legaturile > summary.legaturi-semn:hover, .eu > details.legaturile[open] > summary.legaturi-semn { background: var(--zona); color: var(--text); }
+.eu > details.legaturile > summary.legaturi-semn:focus-visible { outline: none; box-shadow: var(--inel); }
+.legaturi-semn .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.eu > details.legaturile.rau > summary.legaturi-semn { color: var(--atentie); font-weight: 600; }
+.eu > details.legaturile.rau > summary.legaturi-semn:hover, .eu > details.legaturile.rau[open] > summary.legaturi-semn { background: var(--atentie-fond); }
+.punct { flex: none; width: .5rem; height: .5rem; border-radius: 50%; background: var(--bun); opacity: .55; }
+.punct.rau { background: var(--atentie-semn); opacity: 1; box-shadow: 0 0 0 .1875rem var(--atentie-fond); }
+.eu > details.legaturile { position: relative; }
+.eu .panou-legaturi { position: absolute; left: 0; bottom: calc(100% + .375rem); width: min(26rem, calc(100vw - 2rem)); max-height: calc(100vh - 6rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; background: var(--foaie); border: 1px solid var(--linie); border-radius: var(--r-mare); box-shadow: var(--umbra-panou); padding: var(--s-4) var(--s-4) var(--s-3); z-index: 25; animation: apare var(--durata) var(--curba); }
+.panou-legaturi h2 { display: flex; align-items: center; gap: var(--s-2); margin: 0 0 var(--s-1); font-size: var(--t-baza); font-weight: 650; }
+.panou-legaturi h2 .inchide { margin-left: auto; display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; border: 0; border-radius: var(--r-mic); background: none; color: var(--sters); cursor: pointer; }
+.panou-legaturi h2 .inchide:hover { background: var(--zona); color: var(--text); }
+.panou-legaturi > .mic { margin: 0 0 var(--s-2); font-size: var(--t-mic); color: var(--sters); }
+.panou-legaturi h3 { margin: var(--s-4) 0 var(--s-1); font-size: var(--t-meta); font-weight: 600; color: var(--sters); }
+.leg-lista { list-style: none; margin: 0; padding: 0; }
+.leg-lista > li { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: 0 var(--s-2); padding: var(--s-2) 0; border-top: 1px solid var(--linie); }
+.leg-lista > li:first-child { border-top: 0; }
+.leg-lista > li > .punct { margin-top: .4375rem; justify-self: center; }
+.leg-lista .nume-leg { font-size: var(--t-sub); font-weight: 600; }
+.leg-lista .nume-leg small { font-weight: 400; color: var(--sters); }
+.leg-lista .cum { display: block; font-size: var(--t-mic); color: var(--text2); line-height: 1.45; }
+.leg-lista li.rau .cum { color: var(--text); }
+.leg-lista .de-ce { display: block; margin-top: var(--s-1); font-size: var(--t-meta); color: var(--sters); line-height: 1.4; }
+.leg-lista .fa { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-top: var(--s-2); }
+.leg-lista .fa pre { white-space: pre-wrap; word-break: break-all; font-size: var(--t-meta); }
+.panou-legaturi .jos { margin: var(--s-3) 0 0; font-size: var(--t-meta); color: var(--sters); }
+.panou-legaturi .jos:empty { display: none; }
 .eu .cine-sunt small.agent-personal { display: flex; align-items: center; gap: .375rem; white-space: normal; overflow: visible; line-height: 1.3; margin-top: calc(.125rem * var(--k-rand)); }
 /* 1.21 (§19, 63): fața asistentului, mică, lângă „agentul tău personal: <Personaj>” */
 .avatar.mini { width: 1.25rem; height: 1.25rem; font-size: .5625rem; box-shadow: none; cursor: inherit; }
@@ -419,6 +449,13 @@ pre { white-space: pre-wrap; word-break: break-word; font: .84375rem/1.5 ui-mono
 :where(:root[data-ingust~="900"]) .eu .cine-sunt, :where(:root[data-ingust~="900"]) .eu summary > .iconita { display: none; }
 :where(:root[data-ingust~="900"]) .eu > details > summary { padding: calc(.125rem * var(--k-rand)); border-radius: 50%; }
 :where(:root[data-ingust~="900"]) .eu .versiune-program { display: none; }
+/* legăturile, la telefon: doar punctul portocaliu, lângă om, și doar când ceva s-a oprit */
+:where(:root[data-ingust~="900"]) .eu { display: flex; align-items: center; gap: calc(.25rem * var(--k-rand)); }
+:where(:root[data-ingust~="900"]) .eu > details.legaturile:not(.rau) { display: none; }
+:where(:root[data-ingust~="900"]) .eu > details.legaturile { order: -1; }
+:where(:root[data-ingust~="900"]) .eu > details.legaturile > summary.legaturi-semn { margin: 0; padding: .625rem; border-radius: 50%; }
+:where(:root[data-ingust~="900"]) .legaturi-semn .t { display: none; }
+:where(:root[data-ingust~="900"]) .eu .panou-legaturi { left: auto; right: 0; bottom: auto; top: calc(100% + .5rem); }
 :where(:root[data-ingust~="900"]) .panou-eu .versiune-in-panou { display: block; }
 :where(:root[data-ingust~="900"]) .eu .panou-eu { position: absolute; left: auto; right: 0; bottom: auto; top: calc(100% + .5rem); width: min(20rem, calc(100vw - 2rem)); }
 :where(:root[data-ingust~="900"]) .meniu { grid-area: meniu; flex-direction: row; gap: calc(.125rem * var(--k-rand)); overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--s-4)); padding: 0 var(--s-4) 0; }

@@ -117,6 +117,63 @@ test('S86 doar cu omul de față: o sesiune pe ceas nu spune și nu consumă râ
   assert.strictEqual(H.usiOpriteLaPornire(personal, true, { env }), '', 'o singură dată pe oprire');
 });
 
+test('ceasul repornește ușa căzută (7 dec.): nu pe cea oprită de om, nici una care n-a pornit niciodată; de cel mult 3 ori pe zi', () => {
+  const { personal, env } = locPersonal();
+  const d = conector(personal);
+  const p = C.citeste(d);
+  const cai = U.caiUsa('proba-usa', env);
+  const pornite = [];
+  const porneste = (dir) => pornite.push(dir);
+  const acum = new Date(2026, 11, 7, 9, 10);
+  // n-a pornit niciodată: nimic de repornit (e pas de instalare, nu cădere)
+  assert.deepStrictEqual(U.reporneste(personal, { env, acum, porneste }), []);
+  fs.mkdirSync(cai.dir, { recursive: true });
+  const scrie = (o) => fs.writeFileSync(cai.stare, JSON.stringify({ pid: 999999, pornita: '2026-12-02T06:14:00.000Z', viu: '2026-12-04T22:29:00.000Z', oprita: null, motiv: null, ...o }));
+  // oprită de om, cu `conector.js usa opreste`: rămâne oprită
+  scrie({ oprita: '2026-12-04T22:29:00.000Z', motiv: 'oprită de om (conector.js usa opreste)' });
+  assert.strictEqual(U.cazuta(U.stare(p, { env })), false);
+  assert.deepStrictEqual(U.reporneste(personal, { env, acum, porneste }), []);
+  scrie({ oprita: '2026-12-04T22:29:00.000Z', motiv: 'oprită de tot: nu s-a închis singură la timp' });
+  assert.deepStrictEqual(U.reporneste(personal, { env, acum, porneste }), []);
+  // moartă fără să spună (ușa Slack, 5 dec., 0:29): repornită, cu urma în jurnal și în repornirile de azi
+  scrie({});
+  assert.deepStrictEqual(U.reporneste(personal, { env, acum, porneste }), [{ id: 'proba-usa', repornita: true }]);
+  assert.deepStrictEqual(pornite, [d]);
+  assert.match(fs.readFileSync(cai.jurnal, 'utf8'), /"eveniment":"repornita-de-ceas","cazutaLa":"2026-12-04T22:29:00.000Z"/);
+  assert.deepStrictEqual(U.repornirileDeAzi('proba-usa', { env, acum }), { n: 1, la: acum.toISOString(), cazutaLa: '2026-12-04T22:29:00.000Z', motiv: 'procesul s-a oprit fără să spună de ce (calculatorul oprit, o eroare)' });
+  // un semnal al sistemului și o pornire căzută (fără rețea după somn) se repornesc și ele
+  scrie({ oprita: '2026-12-07T07:20:00.000Z', motiv: 'semnal' });
+  U.reporneste(personal, { env, acum, porneste });
+  scrie({ oprita: '2026-12-07T07:30:00.000Z', motiv: 'n-a pornit: getaddrinfo ENOTFOUND slack.com' });
+  U.reporneste(personal, { env, acum, porneste });
+  assert.strictEqual(pornite.length, 3);
+  // a patra cădere în aceeași zi: nu mai e pornită, se spune de ce
+  assert.deepStrictEqual(U.reporneste(personal, { env, acum, porneste }), [{ id: 'proba-usa', sarita: 'repornită deja de 3 ori azi' }]);
+  assert.strictEqual(pornite.length, 3);
+  // a doua zi, numărătoarea o ia de la capăt
+  const maine = new Date(2026, 11, 8, 9, 10);
+  assert.deepStrictEqual(U.repornirileDeAzi('proba-usa', { env, acum: maine }).n, 0);
+  assert.deepStrictEqual(U.reporneste(personal, { env, acum: maine, porneste }), [{ id: 'proba-usa', repornita: true }]);
+});
+
+test('frâna: repornirea ușilor doar pe calculatorul ceasului', () => {
+  const { personal, env } = locPersonal();
+  const d = conector(personal);
+  const cai = U.caiUsa('proba-usa', env);
+  fs.mkdirSync(cai.dir, { recursive: true });
+  fs.writeFileSync(cai.stare, JSON.stringify({ pid: 999999, pornita: '2026-12-02T06:14:00.000Z', viu: '2026-12-04T22:29:00.000Z', oprita: null, motiv: null }));
+  fs.mkdirSync(path.join(personal, '.git'), { recursive: true });
+  const F = require('../adaptoare/claude/frana');
+  const pornite = [];
+  const porneste = (dir) => pornite.push(dir);
+  const e = { ...env, FOUNDEROS_CALCULATOR: 'laptop' };
+  fs.appendFileSync(path.join(personal, 'loc.yaml'), 'calculator_ceas: desktop\n');
+  assert.deepStrictEqual(F.reporneUsile(personal, { env: e, porneste }), [], 'alt calculator: nimic');
+  assert.deepStrictEqual(F.reporneUsile(personal, { env: { ...e, FOUNDEROS_CALCULATOR: 'desktop' }, porneste }), [{ id: 'proba-usa', repornita: true }]);
+  assert.deepStrictEqual(pornite, [d]);
+  assert.match(fs.readFileSync(path.join(personal, '.git', 'founderos-batai.ndjson'), 'utf8'), /"comanda":"usi","origine":"frana","usi":\[\{"id":"proba-usa","repornita":true\}\]/);
+});
+
 test('conector.js usa porneste | stare | opreste: un proces ascuns, detașat; `conector.js stare` spune rândul ușii; cheia nu apare în ieșire', { timeout: 60000 }, () => {
   const { personal, env } = locPersonal();
   const d = conector(personal);

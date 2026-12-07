@@ -365,7 +365,7 @@
           else if (deAltcineva) spune(`Am adus schimbările (${new Date().toTimeString().slice(0, 5)}).`);
           return true;
         });
-      }).catch(() => { semnButon('n-a-mers'); return false; }).then((x) => { reimp.merge = false; return x; });
+      }).catch(() => { semnButon('n-a-mers'); return false; }).then((x) => { reimp.merge = false; if (stare.legaturi) citesteLegaturile(); return x; });
     }
     // Ceasul bate des, dar recitește doar când e timpul (L.deRecitit); o bătaie costă doar o comparație.
     setInterval(() => { if (L.deRecitit({ recitire: recitireAleasa(), acum: Date.now(), la: reimp.la, omLa: reimp.omLa, ascunsa: document.hidden })) reimprospateaza(false); }, 5000);
@@ -400,6 +400,7 @@
       document.body.appendChild(tip);
       let cur = null;
       const arata = (t) => {
+        if (t.matches('details[open] > summary')) return; // panoul deschis spune deja ce spunea explicația
         cur = t;
         tip.textContent = t.getAttribute('data-tip');
         tip.classList.add('vizibil');
@@ -416,6 +417,7 @@
       document.addEventListener('focusin', (e) => { const t = e.target.closest && e.target.closest('[data-tip]'); if (t) arata(t); });
       document.addEventListener('focusout', ascunde);
       addEventListener('scroll', ascunde, { passive: true });
+      document.addEventListener('toggle', (e) => { if (e.target.open && cur && e.target.contains(cur)) ascunde(); }, true);
     }());
 
     // Agentul personal al omului de la calculator (contractul 1.4, 17 nov.): pe ce e al omului (un task fără rol, o
@@ -505,6 +507,7 @@
       const s = document.getElementById('subsol');
       const ap = stare.inst.om.agentPersonal;
       const deschis = !!(s.querySelector('details.setarile') || {}).open;
+      const legDeschis = !!(s.querySelector('details.legaturile') || {}).open;
       goleste(s);
       adauga(s, [h('details', { clasa: 'setarile', open: deschis },
         h('summary', { 'aria-label': 'Setările tale' }, avatar(`om:${stare.inst.om.id}`), h('span', { clasa: 'cine-sunt' }, h('b', { text: stare.inst.om.nume }), h('small', { text: `${stare.inst.loc.nume}${stare.inst.loc.proba ? ' · probă' : ''}` }),
@@ -523,7 +526,59 @@
           h('details', {}, h('summary', { clasa: 'rand-setare' }, ic('terminal'), h('span', { text: 'Lucrează în chat' })), deCopiat(stare.despre.comandaChat)),
           // la telefon rândul de sub om nu se vede: versiunea stă la capătul panoului
           versiuneaProgramului('versiune-in-panou'))),
+        blocLegaturi(legDeschis),
         versiuneaProgramului('versiune-program')]);
+      if (!legaturi.la) citesteLegaturile();
+    }
+
+    // Legăturile (7 dec.; macheta o, varianta A, aleasă de Liviu): un rând mic sub om, gri cât merg toate, portocaliu cu
+    // ce s-a oprit (ușa Slack a lui Liviu a stat moartă două zile, din noaptea de 4 spre 5 dec., fără să o vadă nimeni).
+    // La clic, panoul „Legăturile”. Se citesc de la server (`GET /server/legaturi`) la deschidere și la fiecare recitire;
+    // un server vechi, fără ele, nu desenează nimic. Panoul rămâne deschis la o redesenare.
+    const legaturi = { la: 0 };
+    function citesteLegaturile() {
+      legaturi.la = Date.now();
+      // o eroare pe loc (o pagină fără `fetch`) se prinde ca una pe drum: legăturile nu opresc desenarea subsolului
+      return Promise.resolve().then(() => cere('GET', '/server/legaturi')).then((r) => {
+        if (!r.json || r.json.eroare || !r.json.canale) return;
+        stare.legaturi = r.json;
+        const v = document.querySelector('#subsol .legaturile');
+        const nou = blocLegaturi();
+        if (v && nou) v.parentNode.replaceChild(nou, v);
+        else if (!v && nou) { const s = document.getElementById('subsol'); const ver = s && s.querySelector('.versiune-program'); if (s) s.insertBefore(nou, ver || null); }
+      }).catch(() => {});
+    }
+    function blocLegaturi(eraDeschis) {
+      const l = L.legaturi(stare.legaturi, Date.now());
+      if (!l) return null;
+      const deschis = eraDeschis !== undefined ? eraDeschis : !!(document.querySelector('#subsol details.legaturile') || {}).open;
+      const rand = (x) => h('li', { clasa: x.rau ? 'rau' : '' },
+        h('span', { clasa: `punct${x.rau ? ' rau' : ''}`, 'aria-hidden': 'true' }),
+        h('div', {},
+          h('span', { clasa: 'nume-leg' }, x.nume, x.rol ? h('small', { text: ` · ${x.rol}` }) : null),
+          h('span', { clasa: 'cum', text: x.cum }),
+          x.deCe ? h('span', { clasa: 'de-ce', text: x.deCe }) : null,
+          x.actiune ? h('div', { clasa: 'fa' }, x.actiune.fel === 'porneste'
+            ? h('button', { clasa: 'buton mic', type: 'button', laclick: (ev) => pornesteUsa(ev.currentTarget, x.actiune.id) }, ic('play'), h('span', { text: x.actiune.text }))
+            : deCopiat(x.actiune.comanda)) : null));
+      return h('details', { clasa: `legaturile${l.semn.rau ? ' rau' : ''}`, open: deschis },
+        h('summary', { clasa: 'legaturi-semn', 'data-tip': l.tip, 'aria-label': `Legăturile: ${l.semn.text}` },
+          h('span', { clasa: `punct${l.semn.rau ? ' rau' : ''}`, 'aria-hidden': 'true' }), h('span', { clasa: 't', text: l.semn.text })),
+        // fără role="dialog": stă în pagină și închis, iar recitirea nu desenează cât e un dialog deschis
+        h('div', { clasa: 'panou-legaturi', 'aria-label': 'Legăturile' },
+          h('h2', {}, 'Legăturile', h('button', { clasa: 'inchide', type: 'button', 'aria-label': 'Închide', title: 'Închide', laclick: (ev) => { ev.currentTarget.closest('details').open = false; } }, ic('x') || '×')),
+          h('p', { clasa: 'mic', text: 'Ce ține founderOS legat de lumea ta, pe acest calculator. Programul le verifică singur, fără model.' }),
+          l.canale.length ? [h('h3', { text: 'Canalele tale' }), h('ul', { clasa: 'leg-lista' }, l.canale.map(rand))] : null,
+          h('h3', { text: 'Programul' }), h('ul', { clasa: 'leg-lista' }, l.programul.map(rand)),
+          h('p', { clasa: 'jos', text: l.cuCont ? 'Conectorii din contul Claude se văd doar ca legați: o legătură expirată se vede abia când o folosește o sesiune.' : null })));
+    }
+    function pornesteUsa(buton, id) {
+      buton.disabled = true;
+      cere('POST', '/server/legaturi/porneste', { id }).then((r) => {
+        if (!r.json || r.json.eroare) { anunta(r.json && r.json.eroare ? r.json.eroare.mesaj : 'Ușa n-a pornit.'); buton.disabled = false; return; }
+        spune('Ușa merge și ia mesajele care au așteptat.');
+        citesteLegaturile();
+      }).catch(() => { buton.disabled = false; anunta('Ușa n-a pornit: serverul aplicației nu răspunde.'); });
     }
     // Versiunea programului (26 nov., hotărârea lui Liviu): un rând mic, gri, jos în meniu, „founderOS 2.0.276”; un clic
     // arată ziua ultimei schimbări, aplicația, contractul și commitul. Un server vechi, fără ea, nu desenează nimic.
@@ -606,8 +661,8 @@
       }).catch(() => { stare.despre.recitire = vechi; deseneazaPanoul(); anunta('Alegerea nu s-a putut ține minte: serverul aplicației nu răspunde.'); });
     }
     // Închiderea panoului de setări la un clic în afara lui sau la Escape.
-    document.addEventListener('click', (ev) => { const d = document.querySelector('details.setarile[open]'); if (d && !d.contains(ev.target)) d.open = false; });
-    document.addEventListener('keydown', (ev) => { const d = document.querySelector('details.setarile[open]'); if (d && ev.key === 'Escape') { d.open = false; d.querySelector('summary').focus(); } });
+    document.addEventListener('click', (ev) => { document.querySelectorAll('details.setarile[open], details.legaturile[open]').forEach((d) => { if (!d.contains(ev.target)) d.open = false; }); });
+    document.addEventListener('keydown', (ev) => { const d = document.querySelector('details.setarile[open], details.legaturile[open]'); if (d && ev.key === 'Escape') { d.open = false; d.querySelector('summary').focus(); } });
 
     // Căutarea din meniu: caută în ce arată pagina; rezultatele, ca rânduri, fiecare cu felul lui. `href(e)`: unde
     // duce un rezultat în aplicația de acum (null: nu se arată).

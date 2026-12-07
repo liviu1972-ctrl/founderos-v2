@@ -1,5 +1,9 @@
 # Istoricul Zonei de lucru
 
+## 1.14.0, 7 dec. 2026
+
+Piesele comune aduse din aplicația founderOS 2.26.0 (`node interfata.js comune`): legăturile, sub om, în subsolul lateral: un rând gri cât merg toate, portocaliu cu ce s-a oprit (ușa Slack, WhatsApp, ceasul, salvarea), cu panoul „Legăturile” la clic.
+
 ## 1.13.0, 2 dec. 2026
 
 Piesele comune aduse din aplicația founderOS 2.25.0 (`node interfata.js comune`): recitirea paginii cu un singur ceas, la ritmul ales de om în setări („Recitirea paginii”: 40 s, 2 min implicit, 5 min), la 10 minute după 10 minute fără mouse și tastatură și pe loc la revenire; butonul „Reîmprospătează” spune cât de proaspăt e ce se vede. Înainte: la 30 de secunde și la 5 minute.

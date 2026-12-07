@@ -443,3 +443,62 @@ test('rândul personal: taskul are bifa și durata; observația și livrabilul, 
   assert.deepStrictEqual([l.fel, l.pagina, l.bifa, l.stare], ['livrabil', '#/livrabil/p/l', false, { text: 'de acceptat', cere: true }]);
   assert.deepStrictEqual(L.randulPersonal({ tip: 'livrabil', id: 'p/m', pagina: '#/livrabil/p/m', eticheta: 'în lucru' }).stare, { text: 'în lucru', cere: false });
 });
+
+// Legăturile (7 dec.; macheta o, varianta A): ușa Slack a lui Liviu a murit sâmbătă, 5 dec., la 0:29, și a stat oprită
+// două zile fără să se vadă nicăieri.
+const LOC_ = (s) => { const [d, o] = s.split(' '); const [y, m, z] = d.split('-').map(Number); const [hh, mm] = o.split(':').map(Number); return new Date(y, m - 1, z, hh, mm).toISOString(); };
+const ACUM_L = new Date(2026, 11, 7, 9, 40).getTime(); // luni, 7 dec., 9:40
+test('legăturile: momentul pe limba omului (azi, azi-noapte, ieri, ziua săptămânii, data) și „acum 20 de minute”', () => {
+  assert.strictEqual(L.momentul(LOC_('2026-12-07 08:14'), ACUM_L), 'azi, la 8:14');
+  assert.strictEqual(L.momentul(LOC_('2026-12-07 00:29'), ACUM_L), 'azi-noapte, la 0:29');
+  assert.strictEqual(L.momentul(LOC_('2026-12-06 22:05'), ACUM_L), 'ieri, la 22:05');
+  assert.strictEqual(L.momentul(LOC_('2026-12-05 00:29'), ACUM_L), 'sâmbătă, la 0:29');
+  assert.strictEqual(L.momentul(LOC_('2026-12-05 00:29'), ACUM_L, true), 'sâmbătă, 0:29');
+  assert.strictEqual(L.momentul(LOC_('2026-11-29 10:00'), ACUM_L), '29 nov., la 10:00');
+  assert.strictEqual(L.momentul(null, ACUM_L), '');
+  assert.deepStrictEqual([L.inUrma(20 * 60000), L.inUrma(60000), L.inUrma(3 * 3600000), L.inUrma(10000)], ['acum 20 de minute', 'acum un minut', 'acum 3 ore', 'acum câteva secunde']);
+});
+
+const LEG = (canale, programul) => ({ canale, programul: programul || [{ id: 'ceas', fel: 'ceas', bine: true, ales: 'desktop', aici: true, ultima: LOC_('2026-12-07 09:20'), mod: null, comanda: 'node ceas.js ceas --aici' }, { id: 'salvarea', fel: 'salvarea', bine: true, rezultat: 'la-zi', la: LOC_('2026-12-07 09:39') }] });
+const USA_ = (o) => Object.assign({ id: 'slack', nume: 'Slack', fel: 'usa', bine: true, deCand: LOC_('2026-12-02 08:14'), niciodata: false, motiv: null, deOm: false, reporniri: null, comanda: 'node conector.js usa porneste slack' }, o);
+test('legăturile: totul merge → un rând gri, „Legăturile merg”, cu numele la hover', () => {
+  const l = L.legaturi(LEG([USA_(), { id: 'whatsapp', fel: 'whatsapp', bine: true, sincronizare: { la: LOC_('2026-12-07 09:20') } }, { id: 'gmail', nume: 'Gmail', fel: 'cont', bine: true }]), ACUM_L);
+  assert.deepStrictEqual([l.rele, l.semn], [0, { rau: false, text: 'Legăturile merg' }]);
+  assert.strictEqual(l.tip, 'Slack, WhatsApp, Gmail, Ceasul, Salvarea pe GitHub: merg');
+  assert.deepStrictEqual(l.canale.map((x) => x.cum), ['Merge din miercuri, la 8:14.', 'Asociat; arhiva adusă ultima dată azi, la 9:20.', 'Legat.']);
+  assert.strictEqual(l.programul[0].cum, 'Bate din oră în oră; ultima dată acum 20 de minute.');
+  assert.strictEqual(l.programul[1].cum, 'La zi cu GitHub: azi, la 9:39.');
+  assert.strictEqual(l.cuCont, true);
+  assert.strictEqual(L.legaturi(null), null, 'un server vechi, fără legături: nimic');
+});
+test('legăturile: ușa Slack moartă la 0:29 → portocaliu, de când, butonul „Pornește ușa”; după repornirea ceasului, spusă', () => {
+  const l = L.legaturi(LEG([USA_({ bine: false, deCand: LOC_('2026-12-05 00:29'), motiv: 'procesul s-a oprit fără să spună de ce (calculatorul oprit, o eroare)' })]), ACUM_L);
+  assert.deepStrictEqual(l.semn, { rau: true, text: 'Slack: ușa e oprită din sâmbătă, 0:29' });
+  const u = l.canale[0];
+  assert.strictEqual(u.cum, 'Oprită din sâmbătă, la 0:29. Mesajele de atunci așteaptă și le ia când pornește.');
+  assert.match(u.deCe, /^Procesul s-a oprit fără să spună de ce .*Ceasul o repornește singur la bătaia următoare; poți și acum\.$/);
+  assert.deepStrictEqual(u.actiune, { fel: 'porneste', id: 'slack', text: 'Pornește ușa', comanda: 'node conector.js usa porneste slack' });
+  // repornită de ceas: verde, cu urma repornirii
+  const r = L.legaturi(LEG([USA_({ deCand: LOC_('2026-12-07 09:10'), reporniri: { n: 1, la: LOC_('2026-12-07 09:10'), cazutaLa: LOC_('2026-12-05 00:29'), max: 3 } })]), ACUM_L).canale[0];
+  assert.deepStrictEqual([r.rau, r.cum, r.deCe], [false, 'Merge din azi, la 9:10.', 'Căzută sâmbătă, la 0:29; ceasul a repornit-o azi, la 9:10.']);
+  // a căzut de 3 ori azi: ceasul n-o mai pornește
+  const t = L.legaturi(LEG([USA_({ bine: false, deCand: LOC_('2026-12-07 09:30'), motiv: 'n-a pornit: token invalid', reporniri: { n: 3, max: 3 } })]), ACUM_L).canale[0];
+  assert.match(t.deCe, /^Ceasul a repornit-o de 3 ori azi și a căzut din nou, deci n-o mai pornește singur până mâine\. Ultima dată: n-a pornit: token invalid\.$/);
+  // oprită de om
+  const o = L.legaturi(LEG([USA_({ bine: false, deOm: true, deCand: LOC_('2026-12-06 22:05'), motiv: 'oprită de om (conector.js usa opreste)' })]), ACUM_L).canale[0];
+  assert.strictEqual(o.cum, 'Oprită de tine ieri, la 22:05. Mesajele de atunci așteaptă; ceasul n-o pornește singur.');
+});
+test('legăturile: WhatsApp neasociat, ceasul tăcut sau în alt mod, GitHub care nu răspunde; mai multe rele → „N legături nu merg”', () => {
+  const w = L.legaturi(LEG([{ id: 'whatsapp', fel: 'whatsapp', bine: false, niciodata: false, deCand: LOC_('2026-12-07 06:10'), comanda: 'node "C:\\founderos\\personal\\conectori\\whatsapp\\server\\whatsapp.js" asociaza' }]), ACUM_L);
+  assert.deepStrictEqual([w.semn.text, w.canale[0].actiune.fel, w.canale[0].actiune.text], ['WhatsApp: neasociat', 'comanda', 'Asociază din nou']);
+  assert.match(w.canale[0].cum, /^Neasociat din azi, la 6:10: WhatsApp a închis legătura/);
+  const ceas = (o) => L.legaturi(LEG([], [Object.assign({ id: 'ceas', fel: 'ceas', bine: false, ales: 'desktop', aici: true, ultima: LOC_('2026-12-06 18:00'), mod: null }, o)]), ACUM_L).programul[0];
+  assert.deepStrictEqual([ceas({}).cum, ceas({}).semn], ['N-a mai bătut din ieri, la 18:00.', 'Ceasul nu bate']);
+  assert.strictEqual(ceas({ ultima: LOC_('2026-12-07 09:00'), mod: 'default' }).cum, 'Ultima bătaie, azi, la 9:00, s-a oprit: programarea e în modul „default”, nu în „Auto”.');
+  assert.strictEqual(ceas({ bine: true, aici: false, ales: 'laptop' }).cum, 'Bate pe calculatorul „laptop”.');
+  assert.strictEqual(ceas({ ales: null, comanda: 'node ceas.js ceas --aici' }).actiune.text, 'Alege acest calculator');
+  const sv = L.legaturi(LEG([], [{ id: 'salvarea', fel: 'salvarea', bine: false, rezultat: 'offline', reusita: LOC_('2026-12-07 08:00') }]), ACUM_L).programul[0];
+  assert.deepStrictEqual([sv.semn, sv.cum], ['GitHub nu răspunde', 'GitHub nu răspunde; ultima sincronizare reușită: azi, la 8:00.']);
+  const doua = L.legaturi(LEG([USA_({ bine: false, deCand: LOC_('2026-12-05 00:29') }), { id: 'whatsapp', fel: 'whatsapp', bine: false, niciodata: true, comanda: 'x' }]), ACUM_L);
+  assert.deepStrictEqual(doua.semn, { rau: true, text: '2 legături nu merg' });
+});
