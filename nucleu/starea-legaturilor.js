@@ -7,6 +7,7 @@
 //
 //  - ușile (Slack): din semnul lor de viață la un minut (`nucleu/usa.js`), cu repornirile de azi ale ceasului;
 //  - WhatsApp: din `stare.json` al componentei (asociat sau nu, ultima sincronizare);
+//  - un conector propriu cu autorizare (Gmail personal): legat, cu adresa, sau de reconectat, din funcția lui `stare`;
 //  - conectorii din contul Claude (Gmail, Calendarul, Drive): doar că sunt legați în cont. Un conector expirat se vede
 //    abia când îl folosește o sesiune, deci rândul lor e cel mai slab și nu se face niciodată portocaliu;
 //  - ceasul: ultima bătaie a programării, din `.git/founderos-batai.ndjson` al locului personal;
@@ -65,6 +66,19 @@ function whatsapp(p, personal, { env }) {
   };
 }
 
+// Un conector propriu cu autorizare la un serviciu (Gmail personal, 7 dec.): starea o citește funcția lui `stare`, din
+// fișierele lui din profilul omului (tokenul nu iese de acolo); „Reconectează” pornește `conecteaza` pe calculator.
+function autorizare(p, { env }) {
+  const f = path.join(p.dir, p.autorizare);
+  const s = require(f).stare({ env });
+  return {
+    id: p.id, nume: p.nume, fel: 'autorizare', bine: !!s.legat, cont: s.cont || null, niciodata: !!s.niciodata,
+    deCand: s.legat ? s.legatLa || null : (s.eroare && s.eroare.la) || null, ultima: s.ultimaReusita || null,
+    motiv: s.eroare && s.eroare.text ? String(s.eroare.text).slice(0, 300) : null,
+    comanda: `node "${f}" conecteaza${s.cont ? ` --cont ${s.cont}` : ''}`,
+  };
+}
+
 function ceas(personal, { env, acum }) {
   let ales = '';
   try { ales = String(dateLoc(personal).calculator_ceas || ''); } catch { ales = ''; }
@@ -100,11 +114,12 @@ function stare(loc, { env = process.env, acum = Date.now(), sincronizare = null,
       try {
         if (p.forma === 'propriu' && p.usa && p.instalat) canale.push(usa(p, { env, acum }));
         else if (p.forma === 'propriu' && p.id === 'whatsapp') canale.push(whatsapp(p, personal, { env }));
+        else if (p.forma === 'propriu' && p.autorizare && p.instalat) canale.push(autorizare(p, { env }));
         else if (p.forma === 'cont' && C.conectat(p, cfg)) canale.push({ id: p.id, nume: p.nume, fel: 'cont', bine: true });
       } catch { /* un conector stricat nu ascunde restul */ }
     }
   }
-  const ordine = { usa: 0, whatsapp: 1, cont: 2 };
+  const ordine = { usa: 0, whatsapp: 1, autorizare: 2, cont: 3 };
   canale.sort((a, b) => ordine[a.fel] - ordine[b.fel]);
   const programul = [...(personal ? [ceas(personal, { env, acum })] : []), salvarea(sincronizare)];
   return { canale, programul, rele: [...canale, ...programul].filter((x) => !x.bine).length };

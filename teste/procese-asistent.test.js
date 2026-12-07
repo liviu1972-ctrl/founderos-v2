@@ -161,3 +161,20 @@ test('lucrul pregătit (raportul 105, §6): pasul 6 nu mai caută alegerile cu G
   assert.match(I.aduProceseleLaZi(personal), /^„Dimineața” e adusă la forma nouă/);
   assert.doesNotMatch(citeste(personal, rel), /Grep, `propunerea/);
 });
+
+// S143 (7 dec.; §19, 99): dimineața și seara citesc și Gmail-ul personal, dacă e; o eroare a lui nu blochează
+test('S143: dimineața citește și Gmail-ul personal, marcat „personal”; dimineața din 7 dec. e adusă la zi', () => {
+  const dim = fs.readFileSync(path.join(PROGRAM, 'sabloane', 'procese', 'dimineata', 'activitati', 'pregateste-dimineata.md'), 'utf8');
+  assert.match(dim, /Dacă ai și uneltele Gmail-ului personal al omului \(`gmail-personal`\), cauți la fel și acolo/);
+  assert.match(dim, /WhatsApp-ul sau Gmail-ul personal lipsă nu blochează\./);
+  const sea = fs.readFileSync(path.join(PROGRAM, 'sabloane', 'procese', 'seara', 'activitati', 'rezuma-seara.md'), 'utf8');
+  assert.match(sea, /trimisele de acolo, marcate „personal”; o eroare a lui o spui într-un rând și nu blochează/);
+  const personal = locPersonal();
+  I.alegeProces(personal, 'dimineata');
+  const rel = 'operational/procese/dimineata/activitati/pregateste-dimineata.md';
+  fs.writeFileSync(path.join(personal, rel), fs.readFileSync(path.join(VECHI, 'pregateste-dimineata-7-dec.md'), 'utf8').replace('{{rol}}', 'personal-asistent'));
+  git(personal, 'add', '-A');
+  git(personal, 'commit', '-qm', 'dimineața din 7 dec.');
+  assert.match(I.aduProceseleLaZi(personal), /^„Dimineața” e adusă la forma nouă/);
+  assert.match(citeste(personal, rel), /Gmail-ului personal/);
+});

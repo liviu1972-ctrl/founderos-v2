@@ -67,8 +67,8 @@ test('refuzul din pagina Google: nimic scris, mesaj limpede', async () => {
   } finally { await s.opreste(); }
 });
 
-test('alt cont decât cel cerut (cel de firmă, de pildă): legarea nu se face', async () => {
-  const s = await S.porneste({ cont: 'ilinca@firma.test' });
+test('alt cont decât cel cerut (cel de lucru, de pildă): legarea nu se face', async () => {
+  const s = await S.porneste({ cont: 'ilinca@lucru.test' });
   const d = dir();
   try {
     await assert.rejects(A.conecteaza({ env: mediu(s, d), deschide: S.browser, cont: 'ilinca.personal@gmail.test' }), (e) => e.cod === 'alt-cont');

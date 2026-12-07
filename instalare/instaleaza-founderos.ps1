@@ -9,6 +9,8 @@
 #   -Nume, -Email, -Asistent, -Voce
 #                      datele omului, date dinainte: întrebarea respectivă se sare (pentru probe; textul tastat în
 #                      fereastră e mai sigur pentru diacritice decât cel trimis prin intrarea standard)
+#   -GmailPersonal <adresa>
+#                      adresa Gmailului personal, dată dinainte (gol: fără el); întrebarea „Ai și un Gmail personal” se sare
 
 param(
   [switch]$DoarVerifica,
@@ -16,7 +18,8 @@ param(
   [string]$Nume = '',
   [string]$Email = '',
   [string]$Asistent = '',
-  [string]$Voce = ''
+  [string]$Voce = '',
+  [string]$GmailPersonal = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -183,6 +186,52 @@ if (-not $DoarVerifica) {
   Spune 'Programul e adus.'
 }
 
+# Al doilea cont Gmail (7 dec.; §19, 99; docs/gmail-personal.md): Gmailul personal, citit de asistent prin conectorul
+# propriu gmail-personal, cu clientul Google făcut de om în contul lui personal (pașii 1–4 din instalare.md al
+# conectorului). Cheile se scriu în personal\.env; secretul nu apare pe ecran. Un secret deja scris nu se mai cere.
+$GMAIL_PERSONAL_PAGINA = 'https://console.cloud.google.com/auth/overview/personal?apis=ws,wsmcp,tasksmcp&clientType=desktop&isAgent=true'
+function Gmail-Personal([string]$adresa) {
+  Titlu 'Gmailul personal'
+  $envFisier = Join-Path $PERSONAL '.env'
+  $cheieId = 'GMAIL_PERSONAL_CLIENT_ID'
+  $cheieSecret = 'GMAIL_PERSONAL_CLIENT_SECRET'
+  $randuri = @()
+  if (Test-Path $envFisier) { $randuri = @([IO.File]::ReadAllLines($envFisier)) }
+  $areSecret = $false
+  foreach ($r in $randuri) { if ($r -match "^\s*$cheieSecret\s*=\s*\S") { $areSecret = $true } }
+  if (-not $areSecret) {
+    Spune ('Faci clientul Google în browser, într-o fereastră privată (Ctrl+Shift+N în Chrome), logat doar în contul personal ({0}), nu în cel de firmă.' -f $adresa)
+    Spune ('1. În fereastra privată deschizi {0}' -f $GMAIL_PERSONAL_PAGINA)
+    Spune '2. Apeși „Set up personal mode”; la „Select Project” apeși „Create a new project” și completezi ce cere pagina.'
+    Spune '3. La „Application type” alegi „Desktop app”, la „Name” scrii founderOS, lași bifat „Use this client for an AI-powered agent”, bifezi „I agree to the Google API Services: User Data Policy.” și apeși „Continue”.'
+    Spune '4. Lipești aici „Client ID” și „Client Secret”. Nu închide pagina până nu le-ai lipit.'
+    Spune 'Cheile nu le scrii în chat și nu le trimiți nimănui.'
+    $cid = ''
+    while ($cid -notmatch '^\S+\.apps\.googleusercontent\.com$') {
+      $cid = Read-Host 'Client ID (se termină cu .apps.googleusercontent.com; „stop” ca să sari)'
+      if ($null -eq $cid) { $cid = '' }
+      $cid = $cid.Trim()
+      if ($cid -eq 'stop') { Spune 'Am sărit Gmailul personal. Îl poți lega mai târziu: pașii sunt în instalare.md al conectorului gmail-personal.'; return }
+    }
+    $sigur = Read-Host 'Client Secret (nu apare pe ecran)' -AsSecureString
+    $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($sigur)
+    try { $secret = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr) } finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
+    if ($null -eq $secret) { $secret = '' }
+    $secret = $secret.Trim()
+    if (-not $secret) { Spune 'Secretul a rămas gol; am sărit Gmailul personal. Pornește din nou acest program sau urmează pașii din instalare.md al conectorului.'; return }
+    $pastrate = @($randuri | Where-Object { $_ -notmatch "^\s*($cheieId|$cheieSecret)\s*=" })
+    $tot = @($pastrate) + @("$cheieId=$cid", "$cheieSecret=$secret")
+    [IO.File]::WriteAllText($envFisier, (($tot -join "`r`n") + "`r`n"), (New-Object System.Text.UTF8Encoding($false)))
+    $secret = ''
+    Spune ('Cheile sunt în {0}.' -f $envFisier)
+  }
+  & node (Join-Path $PROGRAM 'conector.js') instaleaza gmail-personal --loc $PERSONAL
+  if ($LASTEXITCODE -ne 0) { Spune 'Conectorul Gmail personal nu s-a instalat; mesajul e mai sus. Restul instalării merge mai departe.'; return }
+  Spune 'Se deschide pagina Google: alegi contul personal, apeși „Continue” și bifezi tot ce cere accesul la Gmail.'
+  & node (Join-Path $PERSONAL 'conectori\gmail-personal\server\autorizare.js') conecteaza --cont $adresa
+  if ($LASTEXITCODE -ne 0) { Spune 'Legarea n-a mers; mesajul e mai sus. O reiei din Legături, în aplicația founderOS, cu „Leagă”.' }
+}
+
 # 6. Locul personal
 Titlu '6 din 6: locul personal și asistentul'
 if (Test-Path (Join-Path $PERSONAL 'loc.yaml')) {
@@ -190,11 +239,21 @@ if (Test-Path (Join-Path $PERSONAL 'loc.yaml')) {
   if (Test-Path (Join-Path $PROGRAM 'instaleaza.js')) { & node (Join-Path $PROGRAM 'instaleaza.js') stare }
 } elseif ($DoarVerifica) {
   Ar "întreb numele omului, adresa lui Google, numele asistentului și cum vorbește, apoi fac locul personal în $PERSONAL și pun ceasul pe acest calculator."
+  Ar 'întreb dacă omul are și un Gmail personal; dacă da, deschid pagina Google pentru client, cer cheile (secretul nu apare pe ecran), le scriu în .env, instalez conectorul gmail-personal și îl leg.'
 } else {
   $nume = $Nume
   while (-not $nume.Trim()) { $nume = Read-Host 'Numele întreg al omului (de exemplu: Ilinca Marin)' }
   $email = $Email
   while ($email -notmatch '^\S+@\S+\.\S+$') { $email = Read-Host 'Adresa lui Google, cea al cărei email îl citește asistentul' }
+  $personala = $GmailPersonal
+  if (-not $PSBoundParameters.ContainsKey('GmailPersonal')) {
+    $r = Read-Host 'Ai și un Gmail personal pe care să-l vadă asistentul? (d/n)'
+    if ("$r".Trim() -match '^(d|da)$') {
+      $personala = ''
+      while ($personala -notmatch '^\S+@\S+\.\S+$') { $personala = Read-Host 'Adresa Gmailului personal' }
+    }
+  }
+  if ($personala -notmatch '^\S+@\S+\.\S+$') { $personala = '' }
   $asistent = $Asistent
   while (-not $asistent.Trim()) { $asistent = Read-Host 'Cum îl cheamă pe asistent (de exemplu: Ada)' }
   if ($PSBoundParameters.ContainsKey('Voce')) { $voce = $Voce } else {
@@ -208,6 +267,7 @@ if (Test-Path (Join-Path $PERSONAL 'loc.yaml')) {
   } else {
     & node (Join-Path $PROGRAM 'instaleaza.js') --nume $nume.Trim() --email $email.Trim() --asistent $asistent.Trim()
   }
+  if ($personala) { if (Test-Path (Join-Path $PERSONAL 'loc.yaml')) { Gmail-Personal $personala.Trim() } }
 }
 
 if ($DoarVerifica) {

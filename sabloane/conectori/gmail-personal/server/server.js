@@ -2,7 +2,7 @@
 // Serverul MCP al conectorului „gmail-personal” (Gmail personal): MCP pe stdio, câte un mesaj JSON pe rând, doar cu Node.
 // Nu are unelte ale lui: trece chemările la serverul MCP Gmail al Google (Streamable HTTP, cu `fetch`), pentru al doilea
 // cont Gmail al omului, cu tokenul ținut de autorizare (`server/autorizare.js`). Drepturile le aplică aplicația, după
-// drepturi.yaml al omului, cu aceleași acțiuni ca la Gmail-ul de firmă (actiuni.yaml), iar paza pe destinatar păzește
+// drepturi.yaml al omului, cu aceleași acțiuni ca la Gmail-ul de lucru (actiuni.yaml), iar paza pe destinatar păzește
 // trimiterile lui ca pe ale aceluia (§11).
 //
 // Calea la Google (docs/gmail-personal.md §3, „Acordurile, în două straturi”):
@@ -22,7 +22,7 @@ const G = require('./google.js');
 
 const VERSIUNE = (() => { try { return /^versiune:\s*(\S+)/m.exec(fs.readFileSync(path.join(__dirname, '..', 'pachet.yaml'), 'utf8'))[1]; } catch { return '0'; } })();
 
-// Uneltele, în ordinea din actiuni.yaml (numele Google, aceleași ca la Gmail-ul de firmă).
+// Uneltele, în ordinea din actiuni.yaml (numele Google, aceleași ca la Gmail-ul de lucru).
 function uneltePachet() {
   const t = fs.readFileSync(path.join(__dirname, '..', 'actiuni.yaml'), 'utf8');
   const r = [];
@@ -32,7 +32,7 @@ function uneltePachet() {
 const UNELTE = uneltePachet();
 const UNELTE_SET = new Set(UNELTE);
 
-const DESPRE = 'În Gmail-ul PERSONAL al omului (al doilea cont, nu cel de firmă).';
+const DESPRE = 'În Gmail-ul PERSONAL al omului (al doilea cont, nu cel de lucru).';
 const descriere = (u, d, cont) => `${DESPRE}${cont ? ` Contul: ${cont}.` : ''} ${d || u.replace(/_/g, ' ')}`.trim();
 // Fără token: numele, cu o schemă deschisă; schemele adevărate vin de la Google după legare.
 const fixe = (cont) => UNELTE.map((u) => ({ name: u, description: descriere(u, null, cont), inputSchema: { type: 'object', additionalProperties: true } }));

@@ -1804,7 +1804,8 @@ export interface PasMinim {
   titlu: string;
   stare: 'gata' | 'acum' | 'nu';
 }
-/** O unealtă, cum a notat-o asistentul la instalare. `text`: ce a văzut când n-a mers, sau „îl leagă administratorul”. */
+/** O unealtă, cum a notat-o asistentul la instalare. `text`: ce a văzut când n-a mers, sau „îl leagă administratorul”;
+ *  la email, și al doilea cont, când e instalat (7 dec.: „și Gmail personal, <adresa>” sau „…: de reconectat”). */
 export interface Unealta {
   id: 'email' | 'calendar' | 'drive' | 'whatsapp';
   titlu: string;

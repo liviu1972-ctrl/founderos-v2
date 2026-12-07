@@ -2,8 +2,9 @@
 'use strict';
 // Paza pe destinatar a trimiterilor către oameni (22 nov.; §11, „Mesajul către omul locului nu e acțiune externă” și
 // „Destinatarii omului”; §10, „Canalele către om”). Un hook `PreToolUse` al programului, în orice sesiune și în rulările
-// autonome, pe uneltele de trimitere: emailul conectorilor de cont (`trimite-email` din `actiuni.yaml`: la Gmail,
-// send_message, reply, forward) și execuția unei operații WhatsApp pregătite (`trimite-whatsapp`: execute_operation).
+// autonome, pe uneltele de trimitere: emailul conectorilor de cont și al celor proprii cu capacitatea `email`
+// (`trimite-email` din `actiuni.yaml`: la Gmail și la Gmail personal, send_message, reply, forward) și execuția unei
+// operații WhatsApp pregătite (`trimite-whatsapp`: execute_operation).
 // Își păstrează numele și înregistrarea de la început (un nume nou ar lăsa setările vechi fără hook).
 //
 // Destinatarul nu-l alege modelul: îl verifică programul, cu lista omului (`destinatari.yaml`, `nucleu/destinatari.js`)
@@ -33,10 +34,15 @@ const D = require('../../nucleu/destinatari');
 const AUTONOM = (intrare, env) => intrare.permission_mode === 'dontAsk' || env.FOUNDEROS_CEAS === '1';
 const TOATE = /^mcp__.*__(send_message|reply|forward|execute_operation)$/;
 
-// Uneltele de email păzite: numele scurte ale uneltelor de trimitere ale conectorilor de cont (`trimite-email`).
+// Uneltele de email păzite: numele scurte ale uneltelor de trimitere (`trimite-email`) ale conectorilor de cont și ale
+// celor proprii cu capacitatea `email` (Gmail personal, 7 dec.; §11), cu aceleași nume.
+const deEmail = (p) => p.forma === 'cont' || p.capacitati.includes('email');
 function unelte(pachete) {
-  return [...new Set(pachete.filter((p) => p.forma === 'cont').flatMap((p) => p.actiuni['trimite-email'] || []))].sort();
+  return [...new Set(pachete.filter(deEmail).flatMap((p) => p.actiuni['trimite-email'] || []))].sort();
 }
+// Serverele conectorilor proprii de email: la ei, o trimitere pe care drepturile omului nu o numesc cere acordul, ca
+// orice acțiune nenumită a unui conector instalat (nucleu/conectori.js, `nenumite`).
+const emailProprii = (pachete) => pachete.filter((p) => p.forma === 'propriu' && deEmail(p) && (p.actiuni['trimite-email'] || []).length).map((p) => p.server);
 // Uneltele WhatsApp păzite: numele întregi ale uneltelor `trimite-whatsapp` ale conectorilor proprii.
 function unelteWhatsapp(pachete) {
   return [...new Set(pachete.filter((p) => p.forma === 'propriu').flatMap((p) => (p.actiuni['trimite-whatsapp'] || []).map((u) => `mcp__${p.server}__${u}`)))].sort();
@@ -104,7 +110,7 @@ const CANAL = { email: { act: 'trimite-email', semn: 'FOUNDEROS_EMAIL_PERMIS', c
 
 // Hotărârea, fără efecte: { decizie: 'allow' | 'deny' | 'ask' | null, motiv, jurnal? }. `jurnal`: rândul de scris când
 // trimiterea pleacă fără acord pe temeiul listei (cazul 4). `operatie`: operația WhatsApp pregătită, citită de `ruleaza`.
-function decide(intrare, { adrese = [], drepturi = { refuza: [], intreaba: [] }, pazite = [], whatsapp = [], strainele = [], lista = [], operatie = null, env = process.env } = {}) {
+function decide(intrare, { adrese = [], drepturi = { refuza: [], intreaba: [] }, pazite = [], whatsapp = [], strainele = [], proprii = [], lista = [], operatie = null, env = process.env } = {}) {
   const nume = String(intrare.tool_name || '');
   const nimic = { decizie: null, motiv: 'nu e o trimitere păzită' };
   if (!/^mcp__/.test(nume)) return nimic;
@@ -127,7 +133,7 @@ function decide(intrare, { adrese = [], drepturi = { refuza: [], intreaba: [] },
   if (h && h.regula === 'refuza') return { decizie: 'deny', motiv: `founderOS: ${h.refuzati.join(', ')} e la „refuză” în destinatarii omului (destinatari.yaml): nu i se scrie, nici cu acord. Nu încerca altă cale.` };
   // 2. doar omul însuși
   if (h && h.regula === 'om') return { decizie: 'allow', motiv: 'founderOS: emailul merge doar la omul locului (adresele lui din membri.yaml), deci nu e o trimitere în afară (§11).' };
-  const drept = dreptul(C.act, drepturi, { nenumitIntreaba: canal === 'whatsapp' });
+  const drept = dreptul(C.act, drepturi, { nenumitIntreaba: canal === 'whatsapp' || proprii.includes(serverul(nume)) });
   // 3. rulare autonomă: doar activitatea care are voie; lista nu lărgește nimic
   if (AUTONOM(intrare, env)) {
     if (env[C.semn] === '1' && drept !== 'refuza') return { decizie: null, motiv: `activitatea are ${C.act} în unelte_permise` };
@@ -171,7 +177,7 @@ function ruleaza(text, env = process.env) {
       operatie = operatia(intrare.tool_input && intrare.tool_input.id, { pachet, env });
     }
     const r = decide(intrare, {
-      adrese: exista ? O.adreseOm(personal) : [], drepturi: citesteDrepturi(personal), pazite: unelte(pachete), whatsapp: wa, strainele: straine(pachete),
+      adrese: exista ? O.adreseOm(personal) : [], drepturi: citesteDrepturi(personal), pazite: unelte(pachete), whatsapp: wa, strainele: straine(pachete), proprii: emailProprii(pachete),
       lista: exista ? D.citeste(personal) : [], operatie, env,
     });
     if (r.jurnal) {
@@ -198,4 +204,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { decide, destinatari, destinatariWhatsapp, operatia, unelte, unelteWhatsapp, straine, eEmail, dreptul, ruleaza, scurt };
+module.exports = { decide, destinatari, destinatariWhatsapp, operatia, unelte, unelteWhatsapp, straine, emailProprii, eEmail, dreptul, ruleaza, scurt };

@@ -1,4 +1,4 @@
-# Aceleași acțiuni ca la Gmail-ul de firmă (conectori/gmail), cu numele uneltelor serverului Google, deci aceleași drepturi
+# Aceleași acțiuni ca la Gmail-ul de lucru (conectori/gmail), cu numele uneltelor serverului Google, deci aceleași drepturi
 # din drepturi.yaml și aceleași unelte_permise în procese. Fără create_filter și fără setări: un filtru e o regulă
 # permanentă, iar dreptul gmail.settings.basic nu se cere. Lista se aliniază la `tools/list` real, la proba pe viu.
 citeste-email: [search_threads, get_thread, get_message, list_labels, list_drafts, get_draft, download_gmail_attachment]

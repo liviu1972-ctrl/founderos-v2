@@ -2,13 +2,13 @@
 
 ## Ce face
 
-Leagă al doilea cont Gmail al omului, cel personal, prin serverul MCP Gmail al Google: caută și citește emailurile, le pune etichete, le mută în coș, scrie ciorne și, cu acordul omului, trimite. Uneltele au aceleași nume și aceleași acțiuni ca la Gmail-ul de firmă, deci drepturile omului și procesele rămân aceleași. Fiecare răspuns începe cu „[Gmail personal: <adresa>]”, ca asistentul să spună din care cont e un email.
+Leagă al doilea cont Gmail al omului, cel personal, prin serverul MCP Gmail al Google: caută și citește emailurile, le pune etichete, le mută în coș, scrie ciorne și, cu acordul omului, trimite. Uneltele au aceleași nume și aceleași acțiuni ca la Gmail-ul de lucru, deci drepturile omului și procesele rămân aceleași. Fiecare răspuns începe cu „[Gmail personal: <adresa>]”, ca asistentul să spună din care cont e un email.
 
 ## Ce nu face
 
 - Nu ține emailuri pe calculator și nici în locuri: trece doar chemările la Google.
 - Nu face filtre și nu schimbă setările contului (fără `create_filter`, fără dreptul `gmail.settings.basic`): un filtru e o regulă permanentă.
-- Nu e canalul prin care asistentul îi scrie omului: acela rămâne Gmail-ul de firmă (§10, „Canalele către om”).
+- Nu e canalul prin care asistentul îi scrie omului: acela rămâne Gmail-ul de lucru (§10, „Canalele către om”).
 - Într-o rulare fără om nu trimite nimic: uneltele lui de trimitere nu intră în rulări, iar acolo cheamă `/mcp/v1self`, unde ele lipsesc.
 
 ## Limitele cunoscute

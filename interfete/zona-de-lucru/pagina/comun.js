@@ -564,7 +564,9 @@
           x.deCe ? h('span', { clasa: 'de-ce', text: x.deCe }) : null,
           x.actiune ? h('div', { clasa: 'fa' }, x.actiune.fel === 'porneste'
             ? h('button', { clasa: 'buton mic', type: 'button', laclick: (ev) => pornesteUsa(ev.currentTarget, x.actiune.id) }, ic('play'), h('span', { text: x.actiune.text }))
-            : deCopiat(x.actiune.comanda)) : null));
+            : x.actiune.fel === 'reconecteaza'
+              ? h('button', { clasa: 'buton mic', type: 'button', laclick: (ev) => reconecteaza(ev.currentTarget, x.actiune.id) }, ic('refresh-cw'), h('span', { text: x.actiune.text }))
+              : deCopiat(x.actiune.comanda)) : null));
       return h('details', { clasa: `legaturile${l.semn.rau ? ' rau' : ''}`, open: deschis },
         h('summary', { clasa: 'legaturi-semn', 'data-tip': l.tip, 'aria-label': `Legăturile: ${l.semn.text}` },
           h('span', { clasa: `punct${l.semn.rau ? ' rau' : ''}`, 'aria-hidden': 'true' }), h('span', { clasa: 't', text: l.semn.text })),
@@ -583,6 +585,16 @@
         spune('Ușa merge și ia mesajele care au așteptat.');
         citesteLegaturile();
       }).catch(() => { buton.disabled = false; anunta('Ușa n-a pornit: serverul aplicației nu răspunde.'); });
+    }
+    // „Reconectează” (Gmail personal, 7 dec.): serverul pornește autorizarea pe calculator, care deschide pagina Google;
+    // rândul se face verde după acord, la recitire (pagina recitește legăturile după un minut).
+    function reconecteaza(buton, id) {
+      buton.disabled = true;
+      cere('POST', '/server/legaturi/reconecteaza', { id }).then((r) => {
+        if (!r.json || r.json.eroare) { anunta(r.json && r.json.eroare ? r.json.eroare.mesaj : 'Reconectarea n-a pornit.'); buton.disabled = false; return; }
+        spune('Se deschide pagina Google în browser: alegi contul și accepți accesul.');
+        setTimeout(() => { buton.disabled = false; citesteLegaturile(); }, 60000);
+      }).catch(() => { buton.disabled = false; anunta('Reconectarea n-a pornit: serverul aplicației nu răspunde.'); });
     }
     // Versiunea programului (26 nov., hotărârea lui Liviu): un rând mic, gri, jos în meniu, „founderOS 2.0.276”. Din
     // 7 dec. (§22, „Jurnalul versiunilor”; macheta p), cu un punct verde cât sunt noutăți necitite; un clic deschide

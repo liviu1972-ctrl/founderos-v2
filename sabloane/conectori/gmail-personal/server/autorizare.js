@@ -100,7 +100,7 @@ async function conecteaza({ env = process.env, deschide = deschideBrowser, spune
   const ceas = setTimeout(() => terminat.nu(G.eroareLegatura('asteptare', 'Pagina Google n-a întors nimic în 10 minute: legarea se pornește din nou.')), asteptare);
   try {
     const url = urlAutorizare({ env, clientId: k.id, redirect, provocare, stare, cont });
-    spune(`Se deschide pagina Google. Alege contul ${cont || 'personal'} (nu pe cel de firmă) și acceptă accesul. Dacă nu se deschide, copiezi adresa aceasta în browser:\n${url}`);
+    spune(`Se deschide pagina Google. Alege contul ${cont || 'personal'} (nu pe cel de lucru) și acceptă accesul. Dacă nu se deschide, copiezi adresa aceasta în browser:\n${url}`);
     if (!(await deschide(url))) spune('Browserul nu s-a deschis singur: copiezi adresa de mai sus.');
     const code = await cod;
     let r;

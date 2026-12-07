@@ -728,22 +728,27 @@ Arhitectura: [arhitectura-slack.md](arhitectura-slack.md). Nu se construiește p
 
 Imaginea întreagă: [gmail-personal.md](gmail-personal.md). Hotărât de Liviu pe 7 dec.
 
-- [ ] Pachetul `sabloane/conectori/gmail-personal`, trecut de `pachet.js verifica`
-- [ ] Serverul: lista fixă de unelte, chemarea serverului MCP Gmail al Google prin `fetch`, `/mcp/v1` în sesiune și `/mcp/v1self` în rulări, formularul de acord al Google trecut la Claude Code, reîmprospătarea tokenului, `stare.json`
-- [ ] Autorizarea: `conecteaza` (OAuth Desktop, PKCE, întoarcerea pe `127.0.0.1`), tokenul în `%USERPROFILE%\.founderos\v2\gmail-personal`
-- [ ] Paza pe destinatar și regulile, lărgite la conectorii proprii cu `trimite-email`; uneltele de trimitere ale lui nu intră în rulări
-- [ ] Legăturile: rândul „Gmail personal” și „Reconectează”; contractul și pagina
-- [ ] Profilul: rândul emailului cu ambele adrese
-- [ ] Instalarea: întrebarea din `instaleaza-founderos.ps1`, cheile scrise în `personal\.env`, pasul opțional „Gmailul personal legat” din `nucleu/instalare.js`
-- [ ] Îndrumările asistentului și onboarding-ul: două conturi, adresa a doua, ce nu se citește din Gmail-ul personal
-- [ ] Specificația: §10, §11, §14, §17 (S139–S146), §19 (99), §20, §22
-- [ ] Testele: ale pachetului (Google simulat, cheia-capcană), S139–S146, cele existente lărgite
+- [~] Pachetul `sabloane/conectori/gmail-personal`, trecut de `pachet.js verifica` (construit pe 7 dec., raportul 124; pe Google simulat)
+- [~] Serverul: lista fixă de unelte, chemarea serverului MCP Gmail al Google prin `fetch`, `/mcp/v1` în sesiune și `/mcp/v1self` în rulări, formularul de acord al Google trecut la Claude Code, reîmprospătarea tokenului, `stare.json`
+- [~] Autorizarea: `conecteaza` (OAuth Desktop, PKCE, întoarcerea pe `127.0.0.1`), tokenul în `%USERPROFILE%\.founderos\v2\gmail-personal`; piesa generică `autorizare` a unui conector propriu
+- [~] Paza pe destinatar și regulile, lărgite la conectorii proprii cu `trimite-email`; uneltele de trimitere ale lui nu intră în rulări
+- [~] Legăturile: rândul „Gmail personal” și „Reconectează” (`POST /server/legaturi/reconecteaza`); pagina (aplicația 2.28.0, Zona 1.16.0), în afara contractului, deci contractul rămâne 1.22
+- [~] Profilul: rândul emailului cu ambele adrese (în `text`, fără rând nou)
+- [~] Instalarea: întrebarea din `instaleaza-founderos.ps1`, cheile scrise în `personal\.env`, pasul opțional „Gmailul personal legat” din `nucleu/instalare.js`
+- [~] Îndrumările asistentului și onboarding-ul: două conturi, adresa a doua, ce nu se citește din Gmail-ul personal; dimineața și seara îl citesc și pe el
+- [~] Specificația: §10, §11, §13, §14, §17 (S139–S146), §19 (99), §20 (22), §22
+- [~] Testele: ale pachetului (Google simulat, cheia-capcană), S139–S146 (`teste/gmail-personal.test.js`), cele existente lărgite
 - [ ] Pe viu: `tools/list` real (numele, câmpurile destinatarilor, ce lipsește pe `/mcp/v1self`), lista din pachet aliniată
 - [ ] Pe viu: clientul Desktop din Personal mode primit de serverul MCP; tokenul ține după repornire și după o oră
 - [ ] Pe viu: căutare, citire, ciornă, trimitere către sine; formularul Google în aplicație; o rulare `claude -p` pe `/mcp/v1self`
 - [ ] Pe viu: accesul revocat din contul Google, rândul „De reconectat” și reconectarea
 - [ ] 👤 1. Alegi contul Gmail pentru probă (unul de test sau cel personal) și îmi spui care e
-- [ ] 👤 2. În browser, logat doar în acel cont, faci clientul Google după pașii din `sabloane/conectori/gmail-personal/instalare.md` (îi primești exacți, unul câte unul, când e gata pachetul)
+- [ ] 👤 2. Deschizi Chrome într-o fereastră privată (Ctrl+Shift+N) și intri în ea doar cu contul de la pasul 1.
+- [ ] 👤 3. În aceeași fereastră deschizi `https://console.cloud.google.com/auth/overview/personal?apis=ws,wsmcp,tasksmcp&clientType=desktop&isAgent=true`.
+- [ ] 👤 4. Apeși „Set up personal mode”; la „Select Project” apeși „Create a new project” și completezi ce cere pagina.
+- [ ] 👤 5. La „Application type” alegi „Desktop app”, la „Name” scrii `founderOS`, lași bifat „Use this client for an AI-powered agent”, bifezi „I agree to the Google API Services: User Data Policy.” și apeși „Continue”.
+- [ ] 👤 6. Fără să închizi pagina Google, deschizi în Notepad `C:\founderos-proba\personal\.env` și adaugi la sfârșit două rânduri: `GMAIL_PERSONAL_CLIENT_ID=` urmat de „Client ID” și `GMAIL_PERSONAL_CLIENT_SECRET=` urmat de „Client Secret”, copiate din pagină; salvezi cu Ctrl+S.
+- [ ] 👤 7. Îmi scrii „cheile sunt în .env” (fără cheile); legarea contului (pagina Google cu „Continue”) o pornesc eu și îți spun când apare.
 - [ ] De urmărit, în martie 2027: facturarea MCP de la 1 aprilie 2027 („billed from the first request”): cont de facturare la proiectul omului? cât costă?
 - [ ] De urmărit: cererea `anthropics/claude-code#100407` (două conturi Google în Claude); dacă se rezolvă, conectorul rămâne pentru rulările fără om sau se scoate
 

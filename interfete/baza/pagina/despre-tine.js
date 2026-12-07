@@ -152,7 +152,8 @@
       const u = m.unelte || [];
       const unelte = u.map((x) => {
         const merge = x.stare === 'merge';
-        const t = merge ? MERGE[x.id] : x.stare === 'nu-merge' ? 'n-a mers încă' : (x.text || (x.id === 'whatsapp' ? 'scanezi codul din pagina ta' : 'nelegat'));
+        // la email, al doilea cont (Gmail personal) se spune scurt pe placă și întreg în sertar
+        const t = merge ? MERGE[x.id] + (x.id === 'email' && x.text && /^și /.test(x.text) ? '; legat și al doilea cont' : '') : x.stare === 'nu-merge' ? 'n-a mers încă' : (x.text || (x.id === 'whatsapp' ? 'scanezi codul din pagina ta' : 'nelegat'));
         return h('div', { clasa: cls('dt-unealta', merge && 'dt-merge', x.stare === 'nu-merge' && 'dt-nu-merge', fel(`unealta:${x.id}`) === 'confirmat' && 'dt-aprinsa', deschis(`u:${x.id}`) && 'dt-deschisa'), 'data-d': `u:${x.id}`, role: 'button', tabindex: '0', 'aria-expanded': String(deschis(`u:${x.id}`)) },
           (ICON[x.id] || ICON.drive)(), h('b', { text: x.titlu }), h('span', { text: t }));
       });
@@ -160,7 +161,7 @@
       const n = u.filter((x) => x.stare === 'merge').length;
       return zona('unelte', 'Uneltele legate', `${n} din ${u.length || 4} merg`, [h('div', { clasa: 'dt-unelte' }, unelte),
         ales ? h('div', { clasa: 'dt-sertar' }, h('b', { text: ales.titlu }), ' ',
-          ales.stare === 'merge' ? `merge: am încercat-o${ales.la ? ` pe ${LP.ziFara(ales.la)}` : ''}.` : ales.stare === 'nu-merge' ? `n-a mers${ales.la ? ` pe ${LP.ziFara(ales.la)}` : ''}: ${ales.text || 'fără alt semn'}. Îmi spui în chat când o legi din nou.` : `nu e legată încă${ales.text ? `: ${ales.text}` : ''}.`) : null], false);
+          ales.stare === 'merge' ? `merge: am încercat-o${ales.la ? ` pe ${LP.ziFara(ales.la)}` : ''}.${ales.text ? ` ${ales.text.charAt(0).toUpperCase()}${ales.text.slice(1)}.` : ''}` : ales.stare === 'nu-merge' ? `n-a mers${ales.la ? ` pe ${LP.ziFara(ales.la)}` : ''}: ${ales.text || 'fără alt semn'}. Îmi spui în chat când o legi din nou.` : `nu e legată încă${ales.text ? `: ${ales.text}` : ''}.`) : null], false);
     }
 
     // ---------- ce am citit ----------
