@@ -262,6 +262,68 @@ test('S139: programul Gmail-ului secundar cu -DoarVerifica pornește și nu scri
   } finally { fs.rmSync(radacina, { recursive: true, force: true }); }
 });
 
+// WhatsApp în instalarea principală (7 dec., hotărârea lui Liviu: „să nu mai am separat. Să mă întrebe dacă vreau și
+// WhatsApp instalat și dacă dăm da să îl instaleze”).
+test('S148: nivelul 1 întreabă de WhatsApp și, la „da”, la sfârșit, instalează conectorul și deschide asocierea; fără program separat', () => {
+  assert.ok(!fs.existsSync(path.join(DIR, 'instaleaza-whatsapp.ps1')) && !fs.existsSync(path.join(DIR, 'instaleaza-whatsapp.cmd')), 'fără program separat');
+  assert.match(text, /\[string\]\$WhatsApp = ''/);
+  assert.match(text, /Read-Host 'Vrei și WhatsApp-ul pe acest calculator, ca asistentul să-ți citească conversațiile\? \(d\/n\)'/);
+  // întrebat după al doilea cont Gmail, cu celelalte date; și când locul personal există deja
+  const intrebari = [...text.matchAll(/\$vreaWhatsapp = Vrea-WhatsApp/g)].map((m) => m.index);
+  assert.strictEqual(intrebari.length, 2);
+  assert.ok(intrebari.some((i) => i > text.indexOf("Read-Host 'Ai și un al doilea cont Gmail")), 'după întrebarea despre Gmail');
+  assert.ok(intrebari.some((i) => i > text.indexOf("Spune 'Locul personal există deja") && i < text.indexOf('} elseif ($DoarVerifica) {', text.indexOf("Spune 'Locul personal există deja"))), 'și cu locul existent');
+  // pașii: conectorul, cu înregistrarea sărită doar la probe, apoi asocierea, în aceeași fereastră
+  assert.match(text, /\$argumente = @\(\(Join-Path \$PROGRAM 'conector\.js'\), 'instaleaza', 'whatsapp', '--loc', \$PERSONAL\)/);
+  assert.match(text, /if \(\$FaraInregistrare\) \{ \$argumente \+= '--fara-inregistrare' \}/);
+  assert.match(text, /& node \$WA_JS asociaza/);
+  assert.match(text, /'stare', '--json', '--loc', \$PERSONAL/);
+  // la sfârșit: după locul personal și după Gmail-ul secundar
+  const pune = text.indexOf('    Pune-WhatsApp');
+  assert.ok(pune > text.indexOf('Porneste-Gmail-Secundar $secundara.Trim()'), 'după Gmail-ul secundar');
+  assert.ok(pune > text.indexOf("Titlu 'Ce a rămas de făcut cu mâna'"), 'la sfârșit');
+  // un eșec nu oprește restul instalării: Pune-WhatsApp nu iese din program
+  const corp = text.slice(text.indexOf('function Pune-WhatsApp'), text.indexOf('# 6. Locul personal'));
+  assert.doesNotMatch(fara(corp), /Opreste |exit /);
+});
+
+test('S148: nivelul 1 cu -DoarVerifica spune ce ar face cu WhatsApp-ul și nu scrie nimic; cu WhatsApp-ul pus, nu mai întreabă', { skip: process.platform !== 'win32' }, () => {
+  const os = require('node:os');
+  const { spawnSync } = require('node:child_process');
+  const radacina = fs.mkdtempSync(path.join(os.tmpdir(), 'fo-whatsapp-'));
+  try {
+    const program = path.join(radacina, 'program');
+    const personal = path.join(radacina, 'personal');
+    const waProgram = path.join(program, 'sabloane', 'conectori', 'whatsapp');
+    fs.mkdirSync(waProgram, { recursive: true });
+    fs.mkdirSync(personal, { recursive: true });
+    fs.copyFileSync(path.join(__dirname, '..', 'sabloane', 'conectori', 'whatsapp', 'pachet.yaml'), path.join(waProgram, 'pachet.yaml'));
+    fs.writeFileSync(path.join(personal, 'loc.yaml'), 'fel: personal\n');
+    const ruleaza = () => {
+      const umbla = (d, r = {}) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) umbla(p, r); else r[path.relative(radacina, p)] = fs.readFileSync(p).toString('base64'); } return r; };
+      const inainte = umbla(radacina);
+      const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', path.join(DIR, 'instaleaza-founderos.ps1'), '-DoarVerifica', '-Radacina', radacina], { encoding: 'utf8', windowsHide: true, timeout: 120000 });
+      assert.strictEqual(r.status, 0, `${r.stdout}\n${r.stderr}`);
+      assert.deepStrictEqual(umbla(radacina), inainte, 'nimic scris în rădăcina de probă');
+      return r.stdout;
+    };
+    // neinstalat: ar întreba, ar instala și ar deschide asocierea
+    fs.writeFileSync(path.join(program, 'conector.js'), "'use strict';\nprocess.exit(3);\n");
+    let t = ruleaza();
+    assert.match(t, /conector\.js instaleaza whatsapp/);
+    assert.match(t, /whatsapp\.js asociaza/);
+    // instalat la zi și asociat (spus de `conector.js stare --json`): nu mai întreabă
+    const waLa = path.join(personal, 'conectori', 'whatsapp');
+    fs.mkdirSync(waLa, { recursive: true });
+    fs.copyFileSync(path.join(waProgram, 'pachet.yaml'), path.join(waLa, 'pachet.yaml'));
+    fs.writeFileSync(path.join(program, 'conector.js'), "'use strict';\nconsole.log(JSON.stringify({ conectori: [{ id: 'whatsapp', asociere: { asociat: true, asociat_la: '2026-12-07T20:00:00.000Z' } }], lipsa: [] }));\n");
+    t = ruleaza();
+    // (diacriticele ies stricate în ieșirea capturată a lui Windows PowerShell 5.1: se potrivește doar restul)
+    assert.match(t, /WhatsApp-ul e deja pus: conectorul \d+\.\d+\.\d+, asociat\. Nu /);
+    assert.doesNotMatch(t, /whatsapp\.js asociaza/);
+  } finally { fs.rmSync(radacina, { recursive: true, force: true }); }
+});
+
 test('instalatorul: aceeași adresă a programului și aceeași comandă de instalare ca în ghid', () => {
   const adresa = 'https://github.com/liviu1972-ctrl/founderos-v2.git';
   assert.ok(text.includes(adresa) && ghid.includes(adresa));

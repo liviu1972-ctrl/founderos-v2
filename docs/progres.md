@@ -776,6 +776,17 @@ Cerut de Liviu, după rândul WhatsApp „Neasociat din azi, la 19:13” cu o co
 - [x] Pe viu, pe omul de probă (7 dec., Ilinca, portul 3240, WhatsApp 1.2.7 cu datele în `C:\founderos-proba\.profil\whatsapp`, fără înregistrare în aplicația Claude): rândul „Neasociat încă” avea „Asociază”; clicul a pornit `whatsapp.js asociaza` fără consolă și a deschis fereastra „WhatsApp - Google Chrome” cu codul; rândul a trecut pe „Fereastra Chrome cu codul e deschisă pe calculator din azi, la 21:02”, fără buton; o a doua cerere a primit „deja”, fără cheie 403, iar `asociaza` din terminal a fost refuzată („o asociere e deja în curs…, din 21:02”). Codul a fost scanat din telefon la 21:02, fereastra închisă, iar asocierea s-a prins în 36 de secunde (421 de conversații sincronizate, 0 erori); rândul e verde la recitire: „Asociat; arhiva adusă ultima dată azi, la 21:03”. Fereastra închisă fără scanare („nu s-a prins”) și refuzul serverului MCP rămân doar în teste
 - [ ] 👤 La Liviu, după publicare: WhatsApp-ul lui instalat trece pe 1.2.7 (`conector.js instaleaza whatsapp`), apoi un clic pe „Asociază”, scanarea, iar rândul e verde la recitire
 
+### WhatsApp-ul, în instalarea principală (7 dec.; §19, 102; S148)
+
+Cerut de Liviu: omul nu mai are comenzi de dat în PowerShell. Hotărât de Liviu, 7 dec.: „să nu mai am separat. Să mă întrebe dacă vreau și WhatsApp instalat și dacă dăm da să îl instaleze” ([propuneri.md](propuneri.md)).
+
+- [x] `instaleaza-founderos.ps1`: „Vrei și WhatsApp-ul pe acest calculator? (d/n)”, după al doilea cont Gmail și la o rulare nouă cu locul existent; la „d”, la sfârșit, conectorul (sărit dacă e la zi) și asocierea (sărită dacă e făcută), în aceeași fereastră; un eșec nu oprește instalarea; `-WhatsApp d|n` și `-FaraInregistrare` pentru probe
+- [x] `conector.js stare --json` dă asocierea WhatsApp-ului (`asociere`), citită ca în Legături; conectorul rămâne 1.2.8
+- [x] Pasul „WhatsApp legat” fără nicio comandă: scriptul nivelului 1, pornit din nou; „Asociază” din Legături; verificarea cu asistentul. La fel îndrumarea de onboarding, `instalare.md` al conectorului, `nivelul-1.md`, `nivelul-1-pe-email.md`
+- [x] Testele S148 (`teste/instalator.test.js`, `teste/instalare.test.js`, `teste/conectori.test.js`)
+- [x] Pe viu, pe omul de probă (7 dec., Ilinca, `C:\founderos-proba`, datele WhatsApp în `.profil\whatsapp`, `-FaraInregistrare`): `-DoarVerifica` a spus „aduc conectorul de la 1.2.7 la 1.2.8 și deschid asocierea”, fără scrieri; cu „d”, conectorul a trecut pe 1.2.8, s-a deschis Chrome cu codul, iar închis fără scanare, programul a spus cum se reia și s-a încheiat cu 0; a doua rulare a scris „deja instalat (1.2.8); nu-l ating” și a deschis doar asocierea. Pasul din listă trimite acum la „Asociază”, iar `conector.js stare` scrie „neasociat”. Scanarea cu telefonul nu s-a probat: ar fi pus un dispozitiv pe WhatsApp-ul lui Liviu
+- [x] Publicat: pe main, în `C:\founderos\program` și în `instalare.zip`
+
 ## F7. Mai mulți oameni și încheierea
 
 - [x] Ghidul scurt de instalare pentru un om nou (12 nov., [om-nou.md](om-nou.md); vezi lista 1)

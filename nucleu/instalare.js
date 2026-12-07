@@ -120,6 +120,8 @@ function primulRezultat(personal, ids) {
 
 // Conectorul WhatsApp e pe acest calculator: un pachet cunoscut cu acțiunea `citeste-whatsapp` (§10).
 const areWhatsapp = (personal) => conectori.toate(personal).some((p) => Object.hasOwn(p.actiuni, 'citeste-whatsapp'));
+// Asociat pe acest calculator (din `stare.json` al componentei, ca în Legături).
+const asociereaWhatsapp = (env) => require('./starea-legaturilor').asociereaWhatsapp(env);
 // Al doilea cont Gmail (7 dec.): conectorul propriu de email cu autorizare, instalat la om, și starea lui, de pe disc.
 const gmailSecundar = (personal) => { try { return conectori.instalatiLa(personal).find((p) => p.forma === 'propriu' && p.capacitati.includes('email') && p.autorizare) || null; } catch { return null; } };
 const stareaAutorizarii = (p, env = process.env) => { try { return require(path.join(p.dir, p.autorizare)).stare({ env }); } catch { return null; } };
@@ -274,9 +276,20 @@ const NIVEL_1 = [
   { id: 'drive', titlu: 'Drive-ul legat', optional: true, urma: 'asistent', verifica: dinNote('drive', (c) => `Dacă vrei: ${spune(c, 'hai să legăm Drive-ul').replace(/^În/, 'în')} ${c.personaj} încearcă apoi să citească un fișier.`) },
   {
     id: 'whatsapp', titlu: 'WhatsApp legat', optional: true, urma: 'asistent',
-    verifica: dinNote('whatsapp', (c) => `Dacă vrei; fără el, procesul de seară nu se poate alege. ${areWhatsapp(c.personal)
-      ? `${spune(c, 'hai să verificăm WhatsApp-ul')} ${c.personaj} încearcă să citească un grup.`
-      : `Adminul rulează în PowerShell ${c.cmd('conector.js')} instaleaza whatsapp --loc "${c.caleLoc}", apoi scanezi codul QR cu telefonul (în WhatsApp, la „Dispozitive asociate”). După aceea, ${spune(c, 'hai să verificăm WhatsApp-ul').replace(/^În/, 'în')}`}`),
+    // Fără nicio comandă (7 dec., hotărârea lui Liviu): neinstalat, programul de instalare, pornit din nou, cu „d” la
+    // WhatsApp; instalat, dar neasociat, „Asociază” din Legături; asociat, verificarea cu asistentul.
+    verifica: dinNote('whatsapp', (c) => {
+      const verifica = spune(c, 'hai să verificăm WhatsApp-ul');
+      const dupa = `După aceea, ${verifica.replace(/^În/, 'în')}`;
+      let cum;
+      if (!areWhatsapp(c.personal)) {
+        const programul = path.join(c.program, 'instalare', 'instaleaza-founderos.cmd').replace(/\//g, '\\');
+        cum = `Adminul pornește din nou programul de instalare (dublu clic pe ${programul}) și răspunde „d” la întrebarea despre WhatsApp: instalează conectorul și deschide fereastra cu codul QR, pe care îl scanezi cu telefonul (în WhatsApp, la „Dispozitive asociate”). ${dupa}`;
+      } else if (!asociereaWhatsapp(c.env).asociat) {
+        cum = `Apeși „Asociază” la WhatsApp, în Legăturile aplicației founderOS (jos, în meniu), și scanezi cu telefonul codul din fereastra deschisă pe calculator (în WhatsApp, la „Dispozitive asociate”). ${dupa}`;
+      } else cum = `${verifica} ${c.personaj} încearcă să citească un grup.`;
+      return `Dacă vrei; fără el, procesul de seară nu se poate alege. ${cum}`;
+    }),
   },
   {
     // Al doilea cont Gmail (7 dec.; §19, 99; docs/gmail-secundar.md §4): se vede și de pe disc (autorizarea legată), iar

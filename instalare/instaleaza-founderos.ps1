@@ -12,6 +12,9 @@
 #   -GmailSecundar <adresa>
 #                      adresa Gmail-ului secundar (al doilea cont Gmail), dată dinainte (gol: fără el); întrebarea „Ai și
 #                      un al doilea cont Gmail” se sare
+#   -WhatsApp d|n      răspunsul la „Vrei și WhatsApp-ul”, dat dinainte; întrebarea se sare
+#   -FaraInregistrare  instalează conectorul WhatsApp fără să-l înregistreze în aplicația Claude (doar pentru probe:
+#                      înregistrarea e la nivel de utilizator, deci ar muta serverul WhatsApp al omului de pe calculator)
 
 param(
   [switch]$DoarVerifica,
@@ -20,7 +23,9 @@ param(
   [string]$Email = '',
   [string]$Asistent = '',
   [string]$Voce = '',
-  [string]$GmailSecundar = ''
+  [string]$GmailSecundar = '',
+  [string]$WhatsApp = '',
+  [switch]$FaraInregistrare
 )
 
 $ErrorActionPreference = 'Stop'
@@ -198,11 +203,89 @@ function Porneste-Gmail-Secundar([string]$adresaSecundara) {
   if ($LASTEXITCODE -ne 0) { Spune 'Gmail-ul secundar nu e gata (mesajul e mai sus); restul instalării merge mai departe. Îl reiei oricând cu instaleaza-gmail-secundar.cmd: ce e făcut se sare.' }
 }
 
+# WhatsApp (7 dec.; hotărârea lui Liviu: „să mă întrebe dacă vreau și WhatsApp instalat și dacă dăm da să îl
+# instaleze”): în acest program, fără unul separat. Se întreabă și când locul personal există deja, deci se adaugă oricând
+# pornind din nou instalarea; ce e făcut se sare (conectorul la zi, asocierea). Pașii omului, pentru admin:
+# sabloane\conectori\whatsapp\instalare.md. Un eșec nu oprește restul instalării.
+$WA_PROGRAM = Join-Path $PROGRAM 'sabloane\conectori\whatsapp\pachet.yaml'
+$WA_INSTALAT = Join-Path $PERSONAL 'conectori\whatsapp'
+$WA_JS = Join-Path $WA_INSTALAT 'server\whatsapp.js'
+$WA_RELUARE = 'Restul instalării merge mai departe. WhatsApp-ul îl reiei pornind din nou acest program, cu „d” la WhatsApp: ce e făcut se sare.'
+$waPus = $false
+
+function Versiunea-Din([string]$pachetYaml) {
+  if (-not (Test-Path $pachetYaml)) { return $null }
+  foreach ($rand in [IO.File]::ReadAllLines($pachetYaml)) { if ($rand -match '^versiune:\s*(\S+)') { return $Matches[1] } }
+  return $null
+}
+
+# Ieșirea unei comenzi Node, citită ca UTF-8 (altfel Windows PowerShell 5.1 strică diacriticele).
+function Node-Text([string[]]$argumente) {
+  $vechi = [Console]::OutputEncoding
+  [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
+  try { $randuri = & node @argumente } finally { [Console]::OutputEncoding = $vechi }
+  return [pscustomobject]@{ cod = $LASTEXITCODE; text = (($randuri | ForEach-Object { "$_" }) -join "`n") }
+}
+
+# Ce e făcut: conectorul (versiunea din program și cea instalată) și asocierea, din `conector.js stare --json`.
+function Starea-WhatsApp {
+  $disponibil = Versiunea-Din $WA_PROGRAM
+  $instalat = Versiunea-Din (Join-Path $WA_INSTALAT 'pachet.yaml')
+  $asociat = $false
+  if ($instalat -and (Test-Path (Join-Path $PROGRAM 'conector.js'))) {
+    $r = Node-Text @((Join-Path $PROGRAM 'conector.js'), 'stare', '--json', '--loc', $PERSONAL)
+    if ($r.cod -eq 0) {
+      try { foreach ($c in ($r.text | ConvertFrom-Json).conectori) { if (($c.id -eq 'whatsapp') -and $c.asociere -and $c.asociere.asociat) { $asociat = $true } } } catch { }
+    }
+  }
+  return [pscustomobject]@{ disponibil = $disponibil; instalat = $instalat; laZi = [bool]($instalat -and ($instalat -eq $disponibil)); asociat = $asociat }
+}
+
+# Întrebarea; nepusă dacă răspunsul e dat dinainte (-WhatsApp) sau dacă WhatsApp-ul e deja pus.
+function Vrea-WhatsApp {
+  $s = Starea-WhatsApp
+  if ($s.laZi -and $s.asociat) { $script:waPus = $true; Spune 'WhatsApp-ul e deja pus pe acest calculator (instalat și asociat); nu-l ating.'; return $false }
+  if ("$WhatsApp".Trim()) { return ("$WhatsApp".Trim().ToLower() -match '^(d|da)$') }
+  if (-not $s.disponibil) { return $false }
+  $r = Read-Host 'Vrei și WhatsApp-ul pe acest calculator, ca asistentul să-ți citească conversațiile? (d/n)'
+  return ("$r".Trim().ToLower() -match '^(d|da)$')
+}
+
+function Pune-WhatsApp {
+  $s = Starea-WhatsApp
+  if (-not $s.disponibil) { Spune ('Programul de pe calculator nu are conectorul WhatsApp. {0}' -f $WA_RELUARE); return }
+  Titlu 'WhatsApp, 1 din 2: conectorul'
+  if ($s.laZi) { Spune "Conectorul WhatsApp e deja instalat (versiunea $($s.instalat)); nu-l ating." }
+  else {
+    if ($s.instalat) { Spune "Aduc conectorul WhatsApp de la versiunea $($s.instalat) la $($s.disponibil)." }
+    else { Spune 'Instalez conectorul WhatsApp și biblioteca lui (un minut, cu internet), apoi îl înregistrez în aplicația Claude.' }
+    $argumente = @((Join-Path $PROGRAM 'conector.js'), 'instaleaza', 'whatsapp', '--loc', $PERSONAL)
+    if ($FaraInregistrare) { $argumente += '--fara-inregistrare' }
+    & node @argumente
+    if ($LASTEXITCODE -ne 0) { Spune ('Instalarea conectorului WhatsApp n-a mers (mesajul e mai sus). {0}' -f $WA_RELUARE); return }
+  }
+  Titlu 'WhatsApp, 2 din 2: asocierea cu telefonul'
+  # asocierea stă în profilul omului, nu în locul personal: poate fi făcută dinaintea conectorului instalat acum
+  $s = Starea-WhatsApp
+  if ($s.asociat) { Spune 'WhatsApp-ul e deja asociat pe acest calculator; nu-l asociez din nou.' }
+  else {
+    # pașii din fereastra Chrome îi spune chiar asocierea, mai jos; aici doar ce nu spune ea
+    Spune 'Ții telefonul la îndemână. În WhatsApp, „Dispozitive asociate” e sub cele trei puncte (Android) sau la „Setări” (iPhone). După scanare, aici apar „Asociat”, sincronizarea (câteva minute; telefonul rămâne pornit și conectat) și „Gata”.'
+    & node $WA_JS asociaza
+    if ($LASTEXITCODE -ne 0) { Spune 'Asocierea nu s-a încheiat (mesajul e mai sus). O reiei cu „Asociază”, în Legăturile aplicației founderOS, sau pornind din nou acest program, cu „d” la WhatsApp: ce e făcut se sare.'; return }
+  }
+  $script:waPus = $true
+  Spune ''
+  Spune 'WhatsApp-ul e pus. Dacă aplicația Claude e deschisă, o închizi și o deschizi din nou, ca asistentul să-l vadă. Apoi, în chatul locului personal, îi spui asistentului: „hai să verificăm WhatsApp-ul”.'
+}
+
 # 6. Locul personal
 Titlu '6 din 6: locul personal și asistentul'
+$vreaWhatsapp = $false
 if (Test-Path (Join-Path $PERSONAL 'loc.yaml')) {
   Spune 'Locul personal există deja; arăt unde a rămas instalarea.'
   if (Test-Path (Join-Path $PROGRAM 'instaleaza.js')) { & node (Join-Path $PROGRAM 'instaleaza.js') stare }
+  if (-not $DoarVerifica) { $vreaWhatsapp = Vrea-WhatsApp }
 } elseif ($DoarVerifica) {
   Ar "întreb numele omului, adresa lui Google, numele asistentului și cum vorbește, apoi fac locul personal în $PERSONAL și pun ceasul pe acest calculator."
   Ar 'întreb dacă omul are și un al doilea cont Gmail; dacă da, la sfârșit pornesc instaleaza-gmail-secundar.ps1, cu adresa dată.'
@@ -220,6 +303,7 @@ if (Test-Path (Join-Path $PERSONAL 'loc.yaml')) {
     }
   }
   if ($secundara -notmatch '^\S+@\S+\.\S+$') { $secundara = '' }
+  $vreaWhatsapp = Vrea-WhatsApp
   $asistent = $Asistent
   while (-not $asistent.Trim()) { $asistent = Read-Host 'Cum îl cheamă pe asistent (de exemplu: Ada)' }
   if ($PSBoundParameters.ContainsKey('Voce')) { $voce = $Voce } else {
@@ -236,6 +320,16 @@ if (Test-Path (Join-Path $PERSONAL 'loc.yaml')) {
 }
 
 if ($DoarVerifica) {
+  $s = Starea-WhatsApp
+  if (-not $s.disponibil) { Ar 'întreb dacă omul vrea și WhatsApp-ul (după ce aduc programul, care are conectorul).' }
+  elseif ($s.laZi -and $s.asociat) { Spune "WhatsApp-ul e deja pus: conectorul $($s.instalat), asociat. Nu întreb de el." }
+  else {
+    $ce = 'instalez conectorul (conector.js instaleaza whatsapp)'
+    if ($s.laZi) { $ce = "las conectorul, deja instalat ($($s.instalat))" } elseif ($s.instalat) { $ce = "aduc conectorul de la $($s.instalat) la $($s.disponibil)" }
+    $asociere = 'deschid asocierea cu telefonul (whatsapp.js asociaza)'
+    if ($s.asociat) { $asociere = 'las asocierea, deja făcută' }
+    Ar ('întreb dacă omul vrea și WhatsApp-ul; dacă da, la sfârșit {0} și {1}.' -f $ce, $asociere)
+  }
   Titlu 'Doar am verificat'
   Spune 'N-am instalat și n-am schimbat nimic. Pornește programul fără -DoarVerifica ca să facă pașii de mai sus marcați cu „Aș face”.'
   Spune 'Slack (opțional) se pune după, cu instaleaza-slack.cmd, din același folder.'
@@ -257,4 +351,17 @@ if ($secundara) {
     Spune 'Urmează Gmail-ul secundar, pas cu pas. Pașii 1–3 de mai sus îi faci după el.'
     Porneste-Gmail-Secundar $secundara.Trim()
   }
+}
+
+# La „da”, după locul personal și după Gmail-ul secundar: WhatsApp-ul, în aceeași fereastră.
+if ($vreaWhatsapp) {
+  if (Test-Path (Join-Path $PERSONAL 'loc.yaml')) {
+    Spune ''
+    Spune 'Urmează WhatsApp-ul. Pașii 1–3 de mai sus îi faci după el.'
+    Pune-WhatsApp
+  }
+}
+if (-not ($waPus -or $vreaWhatsapp)) {
+  Spune ''
+  Spune 'WhatsApp (opțional): pornești din nou acest program și răspunzi „d” la întrebarea despre WhatsApp; ce e făcut se sare.'
 }

@@ -36,13 +36,15 @@ Programul spune ce a găsit pe calculator (cu versiunea) și ce ar face; nu inst
 
 **5. GitHub.** La „programul founderOS” se deschide o fereastră GitHub: clientul intră cu contul lui GitHub și apasă „Authorize”.
 
-**6. Cele patru întrebări.** Le scrii direct în fereastră, fiecare urmată de Enter:
+**6. Întrebările.** Le scrii direct în fereastră, fiecare urmată de Enter:
 - numele întreg al clientului (de exemplu: Ilinca Marin);
 - adresa lui de Google;
+- dacă are și un al doilea cont Gmail pe care să-l citească asistentul (`d` sau `n`; la `d`, adresa lui);
+- dacă vrea și WhatsApp-ul pe acest calculator (`d` sau `n`; telefonul lui, la îndemână);
 - numele asistentului (de exemplu: Ada);
 - cum vorbește asistentul („caldă, cu umor”), sau doar Enter: atunci întreabă asistentul, la onboarding.
 
-La sfârșit vezi lista nivelului 1 (`[x]` făcut, `[ ]` rămas) și paragraful „Ce faci acum”.
+La sfârșit vezi lista nivelului 1 (`[x]` făcut, `[ ]` rămas) și paragraful „Ce faci acum”. La `d` pentru WhatsApp, programul continuă cu el, în aceeași fereastră: instalează conectorul (un minut, cu internet), apoi deschide o fereastră Chrome cu un cod QR. Clientul îl scanează din WhatsApp, la „Dispozitive asociate”, „Asociază un dispozitiv”, așteaptă să apară în fereastră lista conversațiilor și închide fereastra. Programul scrie „Asociat”, apoi mersul sincronizării (câteva minute, cu telefonul pornit) și „Gata”.
 
 Dacă programul se oprește: scrie ce lipsește și ce ai de făcut. Faci ce scrie, apoi dublu clic din nou pe `instaleaza-founderos.cmd`: sare peste ce e făcut.
 
@@ -60,17 +62,7 @@ irm https://claude.ai/install.ps1 | iex
 
 **8. Aplicația Claude.** O deschizi din meniul Start; clientul intră cu contul lui. Sus trebuie să se vadă fila „Code”. Dacă nu se vede, contul nu are abonamentul potrivit.
 
-**9. WhatsApp, dacă clientul îl vrea** (acum, înainte de sesiunea cu asistentul; altfel sari la pasul 10). În PowerShell, pe rând:
-
-```
-node C:\founderos\program\conector.js instaleaza whatsapp --loc C:\founderos\personal
-```
-
-```
-node C:\founderos\personal\conectori\whatsapp\server\whatsapp.js asociaza
-```
-
-Se deschide o fereastră Chrome cu un cod QR. Clientul îl scanează din WhatsApp, la „Dispozitive asociate”, „Asociază un dispozitiv”. Aștepți „Gata” (câteva minute, cu telefonul pornit). Apoi închizi aplicația Claude de tot (clic dreapta pe semnul ei de lângă ceas, „Quit”) și o deschizi din nou.
+**9. WhatsApp, dacă clientul îl vrea** (înainte de sesiunea cu asistentul; altfel sari la pasul 10). Dacă ai răspuns `d` la pasul 6, e pus. Dacă ai răspuns `n` și clientul se răzgândește, sau asocierea nu s-a încheiat: dublu clic din nou pe `instaleaza-founderos.cmd` și răspunzi `d` la întrebarea despre WhatsApp; ce e făcut se sare. Dacă aplicația Claude era deschisă când s-a pus WhatsApp-ul, o închizi de tot (clic dreapta pe semnul ei de lângă ceas, „Quit”) și o deschizi din nou.
 
 **10. Prima sesiune cu asistentul.** În aplicația Claude, fila „Code”, faci un „environment” nou cu folderul `C:\founderos\personal` (chiar el, nu `C:\founderos`), în modul „Auto”. Scrii propoziția de la „Ce faci acum”, cu numele asistentului:
 

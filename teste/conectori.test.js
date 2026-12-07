@@ -401,6 +401,27 @@ test('WhatsApp vine cu programul: se instalează la om fără locul pachetelor �
   assert.strictEqual(C.sursaDe('whatsapp', path.join(r, 'organizatii', 'pachete')), dinLoc);
 });
 
+// WhatsApp-ul la nivelul 1 (7 dec.): programul de instalare sare peste asociere când e făcută; o află din
+// `conector.js stare --json`, fără să citească textul unei comenzi.
+test('S148: conector.js stare: asocierea WhatsApp-ului instalat, din stare.json al componentei, ca în Legături', () => {
+  const { spawnSync } = require('node:child_process');
+  const r = temp('fos-wa-asociere-');
+  const personal = path.join(r, 'personal');
+  fs.mkdirSync(personal, { recursive: true });
+  fs.writeFileSync(path.join(personal, 'loc.yaml'), 'nume: "Ana"\nfel: personal\n');
+  const env = { ...process.env, FOUNDEROS_WHATSAPP_DIR: path.join(r, 'wa'), FOUNDEROS_CLAUDE_CONFIG: path.join(r, 'claude.json') };
+  const stare = (...a) => { const x = spawnSync(process.execPath, [path.join(PROGRAM, 'conector.js'), 'stare', '--loc', personal, ...a], { encoding: 'utf8', env }); assert.strictEqual(x.status, 0, x.stderr); return x.stdout; };
+  const randul = () => JSON.parse(stare('--json')).conectori.find((c) => c.id === 'whatsapp');
+  assert.strictEqual(randul(), undefined, 'neinstalat: nici rândul');
+  C.instaleaza({ pachet: path.join(C.INCLUSI, 'whatsapp'), personal, azi: '2026-12-07' });
+  assert.deepStrictEqual(randul().asociere, { asociat: false, asociat_la: null });
+  assert.match(stare(), /neasociat: „Asociază” în Legăturile aplicației/);
+  fs.mkdirSync(path.join(r, 'wa', 'cont'), { recursive: true });
+  fs.writeFileSync(path.join(r, 'wa', 'cont', 'stare.json'), JSON.stringify({ asociat: true, asociat_la: '2026-12-07T20:00:00.000Z' }));
+  assert.deepStrictEqual(randul().asociere, { asociat: true, asociat_la: '2026-12-07T20:00:00.000Z' });
+  assert.match(stare(), /asociat din 2026-12-07/);
+});
+
 // Proba lui Liviu, 22 nov.: programul adus la zi avea WhatsApp 1.2.1, locul pachetelor de pe calculator, neadus la zi,
 // avea publicată doar 1.1.0, iar `conector.js instaleaza whatsapp` a instalat 1.1.0.
 test('conectorul din amândouă locurile: câștigă versiunea mai nouă, a programului sau cea publicată în locul pachetelor', () => {

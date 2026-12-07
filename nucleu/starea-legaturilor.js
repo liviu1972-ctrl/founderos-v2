@@ -61,6 +61,13 @@ const pidViu = (pid) => { if (!Number.isInteger(pid) || pid <= 0) return false; 
 // Ca în conectorul WhatsApp (`locuri.asociereInCurs`): fereastra 10 minute, verificarea sesiunii 5; mai vechi, procesul a căzut.
 const ASOCIERE_MAX_MS = 20 * 60 * 1000;
 
+// Doar dacă WhatsApp-ul e asociat pe acest calculator, din `stare.json` al componentei. O cere programul de instalare
+// (7 dec.: WhatsApp-ul pus la nivelul 1, la „da”), prin `conector.js stare --json`, ca să sară peste asociere.
+function asociereaWhatsapp(env = process.env) {
+  const s = citesteJson(path.join(U.dirDate('whatsapp', env), 'cont', 'stare.json'));
+  return { asociat: !!(s && s.asociat), asociat_la: s && s.asociat_la ? s.asociat_la : null };
+}
+
 // `asociere`: ultima asociere pornită (WhatsApp 1.2.7, `asociere.json`): în curs, cu ora, sau încheiată, cu rezultatul.
 function whatsapp(p, personal, { env, acum }) {
   const dir = path.join(U.dirDate('whatsapp', env), 'cont');
@@ -189,4 +196,4 @@ function stare(loc, { env = process.env, acum = Date.now(), sincronizare = null,
   return { canale, programul, rele: [...canale, ...programul].filter((x) => !x.bine).length };
 }
 
-module.exports = { stare, ultimulRand, comandaReconectarii, reconecteaza, CEAS_TACUT_MS };
+module.exports = { stare, asociereaWhatsapp, ultimulRand, comandaReconectarii, reconecteaza, CEAS_TACUT_MS };

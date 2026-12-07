@@ -24,8 +24,8 @@ Pașii 2–7 de mai jos îi face și un program de instalare, pe care îl duci t
 3. Dublu clic pe `instaleaza-founderos.cmd`. Dacă Windows arată „Windows protected your PC”, apeși „More info”, apoi „Run anyway”.
 4. Programul instalează Git, Node.js, aplicația Claude și comanda Claude Code. Ce e deja instalat nu atinge și îți scrie versiunea găsită; aduce la zi doar un Git mai vechi de 2.40 sau un Node.js mai vechi de 22, și îți spune înainte. Comanda Claude Code o caută întâi în `%USERPROFILE%\.local\bin\claude.exe`: găsită acolo, nu o descarcă din nou, doar îi pune folderul în calea Windows a omului. Când Windows întreabă dacă îngădui schimbări, apeși „Da”.
 5. La „programul founderOS” se deschide o fereastră GitHub: omul intră cu contul lui și apasă „Authorize”.
-6. Programul întreabă numele omului, adresa lui Google, dacă are și un al doilea cont Gmail pe care să-l citească asistentul, numele asistentului și cum să vorbească asistentul (Enter, dacă lași întrebarea pentru onboarding), apoi face locul personal și arată lista nivelului 1. La „da” pentru al doilea cont, la sfârșit pornește programul Gmail-ului secundar (mai jos), cu adresa dată.
-7. Continui de la pasul 8 de mai jos (WhatsApp, dacă omul îl vrea), apoi pasul 9.
+6. Programul întreabă numele omului, adresa lui Google, dacă are și un al doilea cont Gmail pe care să-l citească asistentul, dacă vrea și WhatsApp-ul pe acest calculator, numele asistentului și cum să vorbească asistentul (Enter, dacă lași întrebarea pentru onboarding), apoi face locul personal și arată lista nivelului 1. La „da” pentru al doilea cont, la sfârșit pornește programul Gmail-ului secundar (mai jos), cu adresa dată. La „da” pentru WhatsApp, la sfârșit face pasul 8 de mai jos, în aceeași fereastră: instalează conectorul și deschide fereastra Chrome cu codul QR, pe care omul îl scanează cu telefonul.
+7. Continui de la pasul 9. Dacă omul vrea WhatsApp-ul mai târziu, sau asocierea nu s-a încheiat: pornești din nou `instaleaza-founderos.cmd` și răspunzi „d” la întrebarea despre WhatsApp; ce e făcut se sare. Întrebarea apare și când locul personal există deja; nu mai apare când WhatsApp-ul e instalat și asociat.
 
 Dacă programul se oprește, scrie ce lipsește și ce ai de făcut; pornit din nou, sare peste ce e făcut. Dacă nu merge deloc (un Windows 10 vechi, un calculator cu restricții), faci pașii de mână, de mai jos.
 
@@ -92,7 +92,7 @@ Gmail-ul secundar (opțional), al doilea cont Gmail al omului, personal sau tot 
    - Dacă scrie ce lipsește (Node prea vechi, Git negăsit), faci ce scrie acolo și rulezi din nou comanda. Rulată a doua oară, nu strică nimic: sare peste ce e făcut.
    - Dacă scrie că folderul „există și nu e gol”: în `C:\founderos\personal` e altceva decât un loc founderOS. Îl muți în altă parte și rulezi din nou.
 
-8. **Legi WhatsApp, dacă omul îl vrea.** Acum, înainte de a deschide sesiunea cu asistentul: aplicația Claude pornește conectorul la deschiderea sesiunii, iar asistentul află și de acolo cum scrie omul și cum își folosește grupurile. Dacă omul nu vrea WhatsApp, sari la pasul 9.
+8. **Legi WhatsApp, dacă omul îl vrea.** Acum, înainte de a deschide sesiunea cu asistentul: aplicația Claude pornește conectorul la deschiderea sesiunii, iar asistentul află și de acolo cum scrie omul și cum își folosește grupurile. Dacă omul nu vrea WhatsApp, sari la pasul 9. Cu programul de instalare (scurtătura de mai sus), pasul îl face el, la „da”; de mână, sunt două comenzi:
 
    ```
    node C:\founderos\program\conector.js instaleaza whatsapp --loc C:\founderos\personal
@@ -105,7 +105,7 @@ Gmail-ul secundar (opțional), al doilea cont Gmail al omului, personal sau tot 
    ```
 
    Se deschide o fereastră Chrome cu un cod QR. Omul îl scanează cu telefonul, din WhatsApp, la „Dispozitive asociate”, „Asociază un dispozitiv”, așteaptă să apară în fereastră lista conversațiilor și închide fereastra. PowerShell scrie „Asociat”, apoi mersul sincronizării (câteva minute, cu telefonul pornit) și „Gata”. Dacă aplicația Claude era deschisă, o închizi și o deschizi din nou.
-   - Dacă îl legi mai târziu, după pasul 9: rulezi aceleași două comenzi, apoi deschizi o sesiune nouă. Limita e ca WhatsApp să fie legat înainte ca omul să răspundă „da” la „Pornesc?”, adică înainte de citirea emailurilor.
+   - Dacă îl legi mai târziu, după pasul 9: pornești din nou programul de instalare, cu „d” la WhatsApp (sau rulezi aceleași două comenzi), apoi deschizi o sesiune nouă. Dacă WhatsApp-ul e instalat, dar nu mai e asociat, omul apasă „Asociază” în Legăturile aplicației founderOS. Limita e ca WhatsApp să fie legat înainte ca omul să răspundă „da” la „Pornesc?”, adică înainte de citirea emailurilor.
 
 9. **Faci ce scrie la „Ce faci acum”.** Prima dată: în aplicația Claude, fila Code, faci un „environment” nou cu folderul `C:\founderos\personal` (chiar el, nu `C:\founderos`), în modul „Auto”, și scrii propoziția de pe ecran: „<Personaj>, hai să facem onboardingul”. Asistentul vorbește când îl chemi pe nume; la un simplu „bună” răspunde aplicația și îți spune cum îl chemi.
 

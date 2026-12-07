@@ -208,6 +208,37 @@ test('S69: instalarea nivelului 1, a doua rulare neschimbătoare, verificarea î
   assert.strictEqual(stare(radacina).complet, true);
 });
 
+// WhatsApp fără nicio comandă (7 dec., hotărârea lui Liviu): pasul trimite la programul de instalare, pornit din nou, cu
+// „d” la WhatsApp; instalat, dar neasociat, la „Asociază” din Legături; asociat, la verificarea cu asistentul.
+test('S148: pasul „WhatsApp legat”: programul de instalare, apoi „Asociază”, apoi verificarea; nicio comandă de scris', () => {
+  const radacina = temp('fos-instalare-whatsapp-');
+  const personal = path.join(radacina, 'personal');
+  const dirWa = path.join(radacina, 'profil-whatsapp');
+  const vechi = process.env.FOUNDEROS_WHATSAPP_DIR;
+  process.env.FOUNDEROS_WHATSAPP_DIR = dirWa;
+  try {
+    assert.strictEqual(instaleaza(radacina, ...DATE).status, 0);
+    let cum = pas(stare(radacina), 'whatsapp').cum;
+    assert.ok(cum.includes(`dublu clic pe ${path.join(PROGRAM, 'instalare', 'instaleaza-founderos.cmd')}`), cum);
+    assert.match(cum, /răspunde „d” la întrebarea despre WhatsApp/);
+    assert.doesNotMatch(cum, /PowerShell|conector\.js|whatsapp\.js/, 'nicio comandă');
+    const wa = path.join(personal, 'conectori', 'whatsapp');
+    fs.mkdirSync(wa, { recursive: true });
+    fs.writeFileSync(path.join(wa, 'pachet.yaml'), 'id: whatsapp\nfel: conector\nversiune: 0.1.1\nnume: "WhatsApp"\nforma: propriu\nserver: whatsapp\ncapacitati: [mesagerie]\nal: om\n');
+    fs.writeFileSync(path.join(wa, 'actiuni.yaml'), 'citeste-whatsapp: [list_chats, read_messages]\n');
+    cum = pas(stare(radacina), 'whatsapp').cum;
+    assert.match(cum, /Apeși „Asociază” la WhatsApp, în Legăturile aplicației founderOS/);
+    assert.doesNotMatch(cum, /PowerShell|conector\.js|whatsapp\.js|instaleaza-founderos/);
+    fs.mkdirSync(path.join(dirWa, 'cont'), { recursive: true });
+    fs.writeFileSync(path.join(dirWa, 'cont', 'stare.json'), JSON.stringify({ asociat: true, asociat_la: '2026-12-07T20:00:00.000Z' }));
+    cum = pas(stare(radacina), 'whatsapp').cum;
+    assert.match(cum, /„Ada, hai să verificăm WhatsApp-ul”.*Ada încearcă să citească un grup\./);
+    assert.doesNotMatch(cum, /Asociază|instaleaza-founderos/);
+  } finally {
+    if (vechi === undefined) delete process.env.FOUNDEROS_WHATSAPP_DIR; else process.env.FOUNDEROS_WHATSAPP_DIR = vechi;
+  }
+});
+
 test('procesele asistentului: șabloanele citesc din afară fără unelte de trimitere; WhatsApp, doar dacă există', () => {
   const radacina = temp('fos-instalare-procese-');
   const personal = path.join(radacina, 'personal');
