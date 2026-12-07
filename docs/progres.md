@@ -752,6 +752,17 @@ Imaginea întreagă: [gmail-secundar.md](gmail-secundar.md). Hotărât de Liviu 
 - [ ] De urmărit, în martie 2027: facturarea MCP de la 1 aprilie 2027 („billed from the first request”): cont de facturare la proiectul omului? cât costă?
 - [ ] De urmărit: cererea `anthropics/claude-code#100407` (două conturi Google în Claude); dacă se rezolvă, conectorul rămâne pentru rulările fără om sau se scoate
 
+### Aplicația lângă chat (7 dec.; §5; §13; §19, 100)
+
+Cerut de Liviu, după ce a văzut aplicația omului de probă în panoul Browser al aplicației Claude: „e mult mai bine pentru cine lucrează pe laptop sau nu are două monitoare”; Chrome rămâne o opțiune. Hotărât de Liviu, 7 dec.: „Da, construiește”. Perechea din v1: „Deschide Puntea în chatul nou” (`hooks/lib/punte-context.js`, 18 oct.), cu testul ei adaptat.
+
+- [x] Setarea `deschidere` (`claude` implicit, `browser`) în `personal\setari.yaml`; în aplicație, „Setările tale”, rândul „Aplicația se deschide”: „Lângă chat” sau „În browser” (aplicația 2.31.0, Zona 1.19.0; contractul rămâne 1.22)
+- [x] Hook-ul de pornire, la `claude`: nu mai deschide browserul calculatorului; pune cererea pe sesiune (`nucleu/deschidere.js`, `.git/founderos-deschidere.json`); la `browser`, ca în 79
+- [x] Frâna de la intrare: la primul mesaj al omului, o dată pe chat, rândul cu uneltele panoului numite (`navigate`, apoi `show_pane`, fără `preview_start`), tăcut; nu în sesiunile din pagină, pe ceas sau fără om; niciun hook nou
+- [x] Testele: `teste/deschidere.test.js` și cele existente aduse la zi (1032 trec)
+- [x] Pe viu, pe omul de probă (7 dec.): în aplicația Ilincăi, „În browser” a scris `deschidere: browser` în locul ei și „Lângă chat” l-a pus înapoi; 👤 chat nou în `C:\founderos-proba\personal`, primul mesaj „Buna”: agentul a chemat `navigate`, a încărcat și a chemat `show_pane`, iar aplicația Ilincăi s-a deschis în panoul din dreapta, pe portul pornit de hook (3231), fără să fie pomenită în răspuns; Chrome nu s-a deschis
+- [ ] La Liviu, în `C:\founderos`: programul instalat încă n-are schimbarea (stă peste commiturile Gmail-ului secundar, nepublicate încă); acolo un chat nou deschide încă Chrome
+
 ## F7. Mai mulți oameni și încheierea
 
 - [x] Ghidul scurt de instalare pentru un om nou (12 nov., [om-nou.md](om-nou.md); vezi lista 1)
