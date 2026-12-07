@@ -45,6 +45,8 @@ function citeste(dir) {
     usa: forma === 'propriu' && p.usa ? String(p.usa) : null,
     // canalul către om (§10, §11): funcțiile prin care programul îi scrie omului, fără model (`catre_om: server/catre-om.js`)
     catreOm: forma === 'propriu' && p.catre_om ? String(p.catre_om) : null,
+    // autorizarea la un serviciu (§10; 7 dec., Gmail personal): `conecteaza` și starea legăturii, citită fără model
+    autorizare: forma === 'propriu' && p.autorizare ? String(p.autorizare) : null,
     // uneltele serverului, aflate la instalare (doar la cel propriu): cele fără acțiune merg la „întreabă”
     unelte: instalat && Array.isArray(instalat.unelte) ? instalat.unelte.map(String) : null, instalat,
   };
@@ -135,8 +137,14 @@ function reguli(drepturi, pachete) {
   return { ask, deny };
 }
 
-// O rulare fără om (§8): uneltele acțiunilor din `unelte_permise`, cu numele fix din `claude -p`.
-const pentruRulare = (actiuni, pachete) => unelteleActiunilor(actiuni, pachete, { generic: false });
+// O rulare fără om (§8): uneltele acțiunilor din `unelte_permise`, cu numele fix din `claude -p`. Trimiterea pe email a
+// unui conector propriu al omului (Gmail personal, 7 dec.; §10, §19, 99) nu intră într-o rulare: rezultatul către om
+// pleacă pe canalele lui, prin Gmail-ul de firmă, iar o activitate care trimite o face prin conectorul de cont.
+const nuInRulare = (p, act) => p.forma === 'propriu' && p.al === 'om' && act === 'trimite-email';
+const pentruRulare = (actiuni, pachete) => {
+  const ale = lista(actiuni);
+  return [...new Set(pachete.flatMap((p) => unelteleActiunilor(ale.filter((a) => !nuInRulare(p, a)), [p], { generic: false })))].sort();
+};
 
 // Acțiunile care trimit în afară: cele numite `trimite-…` și partajarea, din orice pachet (§11, `citeste_din_afara`).
 const trimiteInAfara = (act) => /^trimite-/.test(act) || act === 'partajeaza';
@@ -230,6 +238,9 @@ function mediuServer(dirInstalat, env = process.env) {
   // Discuția de la distanță (§10): sesiunea pornită de o ușă își spune firul, ca unealta de acord să pună cardul acolo.
   // Nu e o cheie: doar id-ul discuției, din mediul sesiunii.
   if (env.FOUNDEROS_DISCUTIE && /^[\w.:-]{1,200}$/.test(env.FOUNDEROS_DISCUTIE)) m.FOUNDEROS_DISCUTIE = env.FOUNDEROS_DISCUTIE;
+  // Semnul unei rulări a ceasului (§8): un conector care cere acordul omului la serviciu (Gmail personal: formularul
+  // Google) alege fără el calea pentru rulări fără om. Nu e o cheie.
+  if (env.FOUNDEROS_CEAS === '1') m.FOUNDEROS_CEAS = '1';
   // folderul datelor conectorului din profilul omului, mutat (probele): `FOUNDEROS_<ID>_DIR`, ca la WhatsApp
   const dirDate = `FOUNDEROS_${p.id.toUpperCase().replace(/-/g, '_')}_DIR`;
   if (env[dirDate]) m[dirDate] = env[dirDate];
@@ -391,7 +402,7 @@ function retrageContul(organizatie, id) {
 
 module.exports = {
   AI_PROGRAMULUI, INCLUSI, sursaDe, FORME, AL, citeste, alProgramului, instalatiLa, toate, serverulContului,
-  reguli, nenumite, pentruRulare, neclasificate, trimiteInAfara, CITESTE_WEB, ACTIUNI_PROGRAM, problemeWeb,
+  reguli, nenumite, pentruRulare, nuInRulare, neclasificate, trimiteInAfara, CITESTE_WEB, ACTIUNI_PROGRAM, problemeWeb,
   configClaude, conectat, capacitatiLipsa, textLipsa, cunoscute,
   citesteEnv, mediuServer, listeazaUnelte, comandaServer, instaleaza, retrageContul,
   dirDependente, ceFaceDependente, instaleazaDependente, versiuniMaiNoi, biblioteci,

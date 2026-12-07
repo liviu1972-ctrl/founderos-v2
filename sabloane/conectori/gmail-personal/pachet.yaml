@@ -1,0 +1,16 @@
+id: gmail-personal
+fel: conector
+versiune: 0.1.0
+nume: "Gmail personal"
+descriere: "Al doilea cont Gmail al omului (cel personal), prin serverul MCP oficial Gmail al Google: căutare, citire, etichete, ciorne și, cu acordul omului, trimitere. Gmail-ul de firmă rămâne pe conectorul din contul Claude."
+reteta: 2
+forma: propriu
+server: gmail-personal
+# Clientul OAuth Desktop din proiectul Google al omului (Personal mode), din .env al locului personal; le scrie omul
+# (sau scriptul de instalare, din ce lipește el). Tokenul de reîmprospătare stă în profilul omului, nu aici.
+chei: [GMAIL_PERSONAL_CLIENT_ID, GMAIL_PERSONAL_CLIENT_SECRET]
+capacitati: [email]
+al: om
+# Autorizarea (§10): `conecteaza` deschide pagina Google și ține tokenul în %USERPROFILE%\.founderos\v2\gmail-personal;
+# programul citește din ea, fără model, dacă legătura merge („Legăturile”, conector.js stare, verificarea instalării).
+autorizare: server/autorizare.js

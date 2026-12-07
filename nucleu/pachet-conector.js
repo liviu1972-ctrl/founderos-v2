@@ -132,7 +132,22 @@ function verifica(dirPachet, { instalare = true, conventii = {} } = {}) {
       else if (!exista(f)) pb(f, 'lipsește: canalul către om declarat în pachet.yaml');
       else if (!/module\.exports\s*=\s*\{[^}]*\btrimite\b[^}]*\bproba\b|module\.exports\s*=\s*\{[^}]*\bproba\b[^}]*\btrimite\b/.test(text(f))) pb(f, 'nu exportă „trimite” și „proba”');
     }
+    // Autorizarea la un serviciu (§10; 7 dec., Gmail personal): `conecteaza` (pornit de om sau de „Reconectează”) și
+    // `stare`, citită de program fără model și fără rețea; probată pe serviciul simulat din teste.
+    if (p.autorizare != null) {
+      const f = String(p.autorizare);
+      if (!/^server\/[a-z0-9][a-z0-9-]*\.js$/.test(f)) pb('pachet.yaml', `\`autorizare\` („${f}”): fișierul autorizării, în server/ (de exemplu server/autorizare.js)`);
+      else if (!exista(f)) pb(f, 'lipsește: autorizarea declarată în pachet.yaml');
+      else {
+        if (!/module\.exports\s*=\s*\{[^}]*\bconecteaza\b/.test(text(f)) || !/module\.exports\s*=\s*\{[^}]*\bstare\b/.test(text(f))) pb(f, 'nu exportă „conecteaza” și „stare”');
+        if (!/\bconecteaza\b/.test(text(f).split('module.exports')[0]) || !/['"]conecteaza['"]/.test(text(f))) pb(f, 'nu are comanda `conecteaza` (node <fișier> conecteaza)');
+        const nume = path.basename(f, '.js');
+        const cuTest = toate.filter((r) => /^teste\/[^/]+\.test\.js$/.test(r)).some((r) => new RegExp(`require\\(\\s*['"][./]*(?:\\.\\./)?server/${nume}(?:\\.js)?['"]\\s*\\)`).test(text(r)));
+        if (!cuTest) pb('teste/', `niciun test nu încarcă autorizarea (${f}): se probează pe serviciul simulat`);
+      }
+    }
   } else if (toate.some((r) => r.startsWith('teste/'))) pb('teste/', 'testele sunt ale serverului unui conector propriu');
+  if (forma !== 'propriu' && p.autorizare != null) pb('pachet.yaml', '`autorizare` e doar a unui conector propriu');
   if (forma !== 'propriu' && p.usa != null) pb('pachet.yaml', '`usa` e doar a unui conector propriu');
   if (forma !== 'propriu' && p.catre_om != null) pb('pachet.yaml', '`catre_om` e doar a unui conector propriu: programul îl cheamă fără model');
 

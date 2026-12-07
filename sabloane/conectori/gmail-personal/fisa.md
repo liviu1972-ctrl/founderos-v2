@@ -1,0 +1,20 @@
+# Gmail personal
+
+## Ce face
+
+Leagă al doilea cont Gmail al omului, cel personal, prin serverul MCP Gmail al Google: caută și citește emailurile, le pune etichete, le mută în coș, scrie ciorne și, cu acordul omului, trimite. Uneltele au aceleași nume și aceleași acțiuni ca la Gmail-ul de firmă, deci drepturile omului și procesele rămân aceleași. Fiecare răspuns începe cu „[Gmail personal: <adresa>]”, ca asistentul să spună din care cont e un email.
+
+## Ce nu face
+
+- Nu ține emailuri pe calculator și nici în locuri: trece doar chemările la Google.
+- Nu face filtre și nu schimbă setările contului (fără `create_filter`, fără dreptul `gmail.settings.basic`): un filtru e o regulă permanentă.
+- Nu e canalul prin care asistentul îi scrie omului: acela rămâne Gmail-ul de firmă (§10, „Canalele către om”).
+- Într-o rulare fără om nu trimite nimic: uneltele lui de trimitere nu intră în rulări, iar acolo cheamă `/mcp/v1self`, unde ele lipsesc.
+
+## Limitele cunoscute
+
+- Acordurile sunt în două straturi: ale founderOS (drepturi.yaml, fereastra aplicației, paza pe destinatar) și ale Google, care cere singur acordul la acțiunile sensibile, cu un formular (`/mcp/v1`). Claude Code trece formularul omului în sesiune; neprobat încă pe viu în aplicația desktop.
+- Tokenul de reîmprospătare stă necriptat în profilul omului (`%USERPROFILE%\.founderos\v2\gmail-personal\token.json`), în afara Git, ca datele WhatsApp. Cine are fișierul are accesul dat: se retrage din contul Google sau cu `autorizare.js deconecteaza`.
+- O schimbare a parolei contului Google sau retragerea accesului din cont oprește legătura: Legăturile arată „de reconectat”, iar rularea spune că Gmail-ul personal n-a putut fi citit, fără să se blocheze.
+- Lista uneltelor e fixă, din `actiuni.yaml`; o unealtă nouă a Google intră doar cu o versiune nouă a pachetului.
+- De la 1 aprilie 2027, Google spune că cererile MCP se facturează „de la prima cerere”: de verificat în martie 2027 ce înseamnă pentru proiectul omului.
