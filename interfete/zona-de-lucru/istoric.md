@@ -1,5 +1,9 @@
 # Istoricul Zonei de lucru
 
+## 1.18.0, 7 dec. 2026
+
+Piesele comune aduse din aplicația founderOS 2.30.0 (`node interfata.js comune`): în panoul „Legăturile”, al doilea cont Gmail se numește „Gmail secundar” („cere asistentului o căutare în Gmail-ul secundar”).
+
 ## 1.17.0, 7 dec. 2026
 
 Piesele comune aduse din aplicația founderOS 2.29.0 (`node interfata.js comune`): în panoul „Legăturile”, rândul Gmailului personal spune și când Google așteaptă acordul omului pentru citire („deschide un chat și cere asistentului o căutare în Gmail-ul personal”), fără buton nou.

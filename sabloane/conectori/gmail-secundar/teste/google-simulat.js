@@ -15,7 +15,7 @@
 const http = require('node:http');
 const crypto = require('node:crypto');
 
-const CANAR = 'canar-gmailpersonal-k3x9';
+const CANAR = 'canar-gmailsecundar-k3x9';
 const VERSIUNE = '2026-07-28';
 const b64url = (b) => Buffer.from(b).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const jwt = (o) => `${b64url('{"alg":"none"}')}.${b64url(JSON.stringify(o))}.semn`;

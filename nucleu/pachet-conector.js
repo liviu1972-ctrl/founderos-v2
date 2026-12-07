@@ -132,7 +132,7 @@ function verifica(dirPachet, { instalare = true, conventii = {} } = {}) {
       else if (!exista(f)) pb(f, 'lipsește: canalul către om declarat în pachet.yaml');
       else if (!/module\.exports\s*=\s*\{[^}]*\btrimite\b[^}]*\bproba\b|module\.exports\s*=\s*\{[^}]*\bproba\b[^}]*\btrimite\b/.test(text(f))) pb(f, 'nu exportă „trimite” și „proba”');
     }
-    // Autorizarea la un serviciu (§10; 7 dec., Gmail personal): `conecteaza` (pornit de om sau de „Reconectează”) și
+    // Autorizarea la un serviciu (§10; 7 dec., Gmail secundar): `conecteaza` (pornit de om sau de „Reconectează”) și
     // `stare`, citită de program fără model și fără rețea; probată pe serviciul simulat din teste.
     if (p.autorizare != null) {
       const f = String(p.autorizare);

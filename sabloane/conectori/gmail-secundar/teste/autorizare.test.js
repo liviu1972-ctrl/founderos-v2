@@ -12,7 +12,7 @@ const G = require('../server/google.js');
 const S = require('./google-simulat.js');
 
 const dir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'gp-aut-'));
-const mediu = (s, d) => ({ GMAIL_PERSONAL_GOOGLE: s.adresa, FOUNDEROS_GMAIL_PERSONAL_DIR: d, GMAIL_PERSONAL_CLIENT_ID: s.clientId, GMAIL_PERSONAL_CLIENT_SECRET: s.secret });
+const mediu = (s, d) => ({ GMAIL_SECUNDAR_GOOGLE: s.adresa, FOUNDEROS_GMAIL_SECUNDAR_DIR: d, GMAIL_SECUNDAR_CLIENT_ID: s.clientId, GMAIL_SECUNDAR_CLIENT_SECRET: s.secret });
 const totul = (d) => fs.readdirSync(d).map((f) => fs.readFileSync(path.join(d, f), 'utf8')).join('\n');
 
 test('PKCE: provocarea e SHA-256 al verificatorului, în base64url', () => {
@@ -33,11 +33,11 @@ test('adresa paginii Google: drepturile cerute, offline, PKCE, fără gmail.sett
 });
 
 test('Google simulat doar pe acest calculator: altă adresă e refuzată', () => {
-  assert.throws(() => G.adrese({ GMAIL_PERSONAL_GOOGLE: 'https://rau.exemplu.test' }), /doar pentru probe/);
+  assert.throws(() => G.adrese({ GMAIL_SECUNDAR_GOOGLE: 'https://rau.exemplu.test' }), /doar pentru probe/);
   assert.equal(G.adrese({}).mcp, 'https://gmailmcp.googleapis.com');
 });
 
-test('S139: conecteaza leagă contul personal; tokenul stă în profil, starea spune adresa, fără niciun token', async () => {
+test('S139: conecteaza leagă contul secundar; tokenul stă în profil, starea spune adresa, fără niciun token', async () => {
   const s = await S.porneste();
   const d = dir();
   try {
@@ -86,14 +86,14 @@ test('fără citire bifată în pagina Google: legarea nu se face', async () => 
 });
 
 test('fără cheile clientului: spune ce lipsește, fără să pornească nimic', async () => {
-  await assert.rejects(A.conecteaza({ env: { FOUNDEROS_GMAIL_PERSONAL_DIR: dir() }, deschide: () => assert.fail('nu deschide browserul'), dirServer: dir() }), (e) => e.cod === 'fara-chei');
+  await assert.rejects(A.conecteaza({ env: { FOUNDEROS_GMAIL_SECUNDAR_DIR: dir() }, deschide: () => assert.fail('nu deschide browserul'), dirServer: dir() }), (e) => e.cod === 'fara-chei');
 });
 
 test('cheile din .env al locului personal: doar cele două', () => {
   const personal = dir();
-  const server = path.join(personal, 'conectori', 'gmail-personal', 'server');
+  const server = path.join(personal, 'conectori', 'gmail-secundar', 'server');
   fs.mkdirSync(server, { recursive: true });
-  fs.writeFileSync(path.join(personal, '.env'), 'ALTA=x\nGMAIL_PERSONAL_CLIENT_ID=id-din-env\nGMAIL_PERSONAL_CLIENT_SECRET="secret din env"\n');
+  fs.writeFileSync(path.join(personal, '.env'), 'ALTA=x\nGMAIL_SECUNDAR_CLIENT_ID=id-din-env\nGMAIL_SECUNDAR_CLIENT_SECRET="secret din env"\n');
   assert.deepEqual(A.cheiClient({}, { dirServer: server }), { id: 'id-din-env', secret: 'secret din env' });
 });
 

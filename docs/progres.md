@@ -724,20 +724,22 @@ Arhitectura: [arhitectura-slack.md](arhitectura-slack.md). Nu se construiește p
 - [~] **Aplicația pornește la chatul nou** (22 nov., cererea lui Liviu; §13; §19, 78; S104; raportul 66a): hook-ul de pornire (`hook.js start`, fără hook nou) cheamă `interfata.js` `asiguraInterfata`: un server viu al locului, pe orice port, rămâne („mergea deja”); altfel pornește desprins, fără browser, pe primul port liber de la 3230 la 3239 care nu e al altui loc, așteaptă cel mult 2 s și dă sesiunii adresa într-un rând. Nu pe ceas, la `dontAsk`, la discuția de la distanță sau în teste; o eroare e înghițită. Îndrumarea de onboarding a asistentului, adusă la zi (comanda rămâne). Teste: 603 trec, niciun server rămas după suită. Pe viu, pe omul de probă (hook-ul din repo): fără server, pornit pe 3231 (3230 e al lui Liviu), pagina răspunde, +~370 ms; a doua oară „mergea deja”, un singur proces, +~25 ms; pe ceas și la `dontAsk`, nimic
 - [ ] 👤 1. După ce arhitectul îți spune că programul e adus la tine: oprește aplicația (`node C:\founderos\program\interfata.js opreste`), apoi deschide un chat nou în locul personal și întreabă „unde e aplicația mea?”. Trece dacă primești adresa și pagina se deschide
 
-### Al doilea cont Gmail, conectorul `gmail-personal` (7 dec.; §10; §11; §19, 99; S139–S146)
+### Al doilea cont Gmail, conectorul `gmail-secundar` (7 dec.; §10; §11; §19, 99; S139–S146)
 
-Imaginea întreagă: [gmail-personal.md](gmail-personal.md). Hotărât de Liviu pe 7 dec.
+Imaginea întreagă: [gmail-secundar.md](gmail-secundar.md). Hotărât de Liviu pe 7 dec.
 
-- [~] Pachetul `sabloane/conectori/gmail-personal`, trecut de `pachet.js verifica` (construit pe 7 dec., raportul 124; pe Google simulat)
+- [~] Pachetul `sabloane/conectori/gmail-secundar`, trecut de `pachet.js verifica` (construit pe 7 dec., raportul 124; pe Google simulat)
 - [~] Serverul: lista fixă de unelte, chemarea serverului MCP Gmail al Google prin `fetch`, `/mcp/v1` în sesiune și `/mcp/v1self` în rulări, formularul de acord al Google trecut la Claude Code, reîmprospătarea tokenului, `stare.json`
-- [~] Autorizarea: `conecteaza` (OAuth Desktop, PKCE, întoarcerea pe `127.0.0.1`), tokenul în `%USERPROFILE%\.founderos\v2\gmail-personal`; piesa generică `autorizare` a unui conector propriu
+- [~] Autorizarea: `conecteaza` (OAuth Desktop, PKCE, întoarcerea pe `127.0.0.1`), tokenul în `%USERPROFILE%\.founderos\v2\gmail-secundar`; piesa generică `autorizare` a unui conector propriu
 - [~] Paza pe destinatar și regulile, lărgite la conectorii proprii cu `trimite-email`; uneltele de trimitere ale lui nu intră în rulări
-- [~] Legăturile: rândul „Gmail personal” și „Reconectează” (`POST /server/legaturi/reconecteaza`); pagina (aplicația 2.28.0, Zona 1.16.0), în afara contractului, deci contractul rămâne 1.22
+- [~] Legăturile: rândul „Gmail secundar” și „Reconectează” (`POST /server/legaturi/reconecteaza`); pagina (aplicația 2.28.0, Zona 1.16.0), în afara contractului, deci contractul rămâne 1.22
 - [~] Profilul: rândul emailului cu ambele adrese (în `text`, fără rând nou)
-- [~] Instalarea: întrebarea din `instaleaza-founderos.ps1`, cheile scrise în `personal\.env`, pasul opțional „Gmailul personal legat” din `nucleu/instalare.js`
-- [~] Îndrumările asistentului și onboarding-ul: două conturi, adresa a doua, ce nu se citește din Gmail-ul personal; dimineața și seara îl citesc și pe el
+- [~] Instalarea: întrebarea din `instaleaza-founderos.ps1`, cheile scrise în `personal\.env`, pasul opțional „Gmail secundar legat” din `nucleu/instalare.js`
+- [~] Numele „Gmail secundar” (hotărârea lui Liviu, 7 dec.; întâi cu „personal” în loc de „secundar”): id-ul, serverul și uneltele `gmail-secundar`, cheile `GMAIL_SECUNDAR_CLIENT_ID`/`_SECRET`, folderul datelor `%USERPROFILE%\.founderos\v2\gmail-secundar`, textele; conectorul 0.3.0, aplicația 2.30.0, Zona 1.18.0 (raportul 126). Instalarea de probă se mută de mână
+- [~] Programul de instalare `instalare/instaleaza-gmail-secundar.cmd` (cerut de Liviu, 7 dec., „cam cum e la WhatsApp”; pe modelul lui Slack): pașii din Google Cloud câte unul, cheile în `.env` fără alte rânduri atinse, conectorul, legarea, ce urmează în aplicație; sare peste ce e făcut; nivelul 1 îl pornește la „da” și îl pomenește la sfârșit; pasul din listă și onboarding-ul trimit la el (raportul 126). De trecut pe viu, la un om de probă
+- [~] Îndrumările asistentului și onboarding-ul: două conturi, adresa a doua, ce nu se citește din Gmail-ul secundar; dimineața și seara îl citesc și pe el
 - [~] Specificația: §10, §11, §13, §14, §17 (S139–S146), §19 (99), §20 (22), §22
-- [~] Testele: ale pachetului (Google simulat, cheia-capcană), S139–S146 (`teste/gmail-personal.test.js`), cele existente lărgite; codul de securitate citit rând cu rând de arhitect (7 dec.)
+- [~] Testele: ale pachetului (Google simulat, cheia-capcană), S139–S146 (`teste/gmail-secundar.test.js`), cele existente lărgite; codul de securitate citit rând cu rând de arhitect (7 dec.)
 - [x] Pe viu: `tools/list` real (numele, câmpurile destinatarilor, ce lipsește pe `/mcp/v1self`), lista din pachet aliniată (7 dec.: 28 de unelte pe /mcp/v1, 23 pe /mcp/v1self, lista aliniată)
 - [~] Pe viu: clientul Desktop din Personal mode primit de serverul MCP; tokenul ține după repornire și după o oră (primit și legat pe 7 dec.; repornirea și ora rămân)
 - [~] Protocolul fără sesiune (MCP 2026-07-28: antetele și `_meta` la fiecare cerere, fără `initialize`) și acordul Google: `input_required` trecut lui Claude Code ca `elicitation/create`, `inputResponses` duse înapoi, `acord_cerut` în rulări și „așteaptă acordul tău” în Legături; „Always allow this tool” la legare (conectorul 0.2.0, aplicația 2.29.0, Zona 1.17.0, raportul 125). Pe viu, 7 dec.: formularul trecut dus-întors printr-un script (cu „Don't allow”: Google a omis cele 5 fire, iar agentul află); **în aplicația desktop, la Liviu, formularul Google a apărut ca fereastră, iar după acord asistentul a arătat emailurile (S145)**; apoi, fără om (`FOUNDEROS_CEAS=1`, `/mcp/v1self`), căutarea a dat 5 fire fără formular: „Always allow” dat în aplicație ține și în rulări. Rămâne de bifat după restul probelor de mai jos
@@ -745,7 +747,7 @@ Imaginea întreagă: [gmail-personal.md](gmail-personal.md). Hotărât de Liviu 
 - [ ] Pe viu: accesul revocat din contul Google, rândul „De reconectat” și reconectarea
 - [x] 👤 1. Alegi contul Gmail pentru probă (7 dec.: un cont Gmail mai vechi al lui Liviu)
 - [x] 👤 2–7. Clientul Google în contul vechi, cheile în `C:\founderos-proba\personal\.env`, legarea în pagina Google (7 dec., la Liviu; aflat pe drum: verificarea în doi pași cerută de Google Cloud și „Add secret” când fereastra cu secretul s-a închis, ambele trecute în `instalare.md`)
-- [x] 👤 8. Chat nou în `C:\founderos-proba\personal`: căutarea în Gmail-ul personal, formularul Google, emailurile arătate (7 dec., la Liviu)
+- [x] 👤 8. Chat nou în `C:\founderos-proba\personal`: căutarea în Gmail-ul secundar, formularul Google, emailurile arătate (7 dec., la Liviu)
 - [ ] De urmărit, în martie 2027: facturarea MCP de la 1 aprilie 2027 („billed from the first request”): cont de facturare la proiectul omului? cât costă?
 - [ ] De urmărit: cererea `anthropics/claude-code#100407` (două conturi Google în Claude); dacă se rezolvă, conectorul rămâne pentru rulările fără om sau se scoate
 

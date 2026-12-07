@@ -162,13 +162,13 @@ test('lucrul pregătit (raportul 105, §6): pasul 6 nu mai caută alegerile cu G
   assert.doesNotMatch(citeste(personal, rel), /Grep, `propunerea/);
 });
 
-// S143 (7 dec.; §19, 99): dimineața și seara citesc și Gmail-ul personal, dacă e; o eroare a lui nu blochează
-test('S143: dimineața citește și Gmail-ul personal, marcat „personal”; dimineața din 7 dec. e adusă la zi', () => {
+// S143 (7 dec.; §19, 99): dimineața și seara citesc și Gmail-ul secundar, dacă e; o eroare a lui nu blochează
+test('S143: dimineața citește și Gmail-ul secundar, marcat „Gmail secundar”; dimineața din 7 dec. e adusă la zi', () => {
   const dim = fs.readFileSync(path.join(PROGRAM, 'sabloane', 'procese', 'dimineata', 'activitati', 'pregateste-dimineata.md'), 'utf8');
-  assert.match(dim, /Dacă ai și uneltele Gmail-ului personal al omului \(`gmail-personal`\), cauți la fel și acolo/);
-  assert.match(dim, /WhatsApp-ul sau Gmail-ul personal lipsă nu blochează\./);
+  assert.match(dim, /Dacă ai și uneltele Gmail-ului secundar al omului \(`gmail-secundar`\), cauți la fel și acolo; un email de acolo îl marchezi „Gmail secundar”/);
+  assert.match(dim, /WhatsApp-ul sau Gmail-ul secundar lipsă nu blochează\./);
   const sea = fs.readFileSync(path.join(PROGRAM, 'sabloane', 'procese', 'seara', 'activitati', 'rezuma-seara.md'), 'utf8');
-  assert.match(sea, /trimisele de acolo, marcate „personal”; o eroare a lui o spui într-un rând și nu blochează/);
+  assert.match(sea, /trimisele de acolo, marcate „Gmail secundar”; o eroare a lui o spui într-un rând și nu blochează/);
   const personal = locPersonal();
   I.alegeProces(personal, 'dimineata');
   const rel = 'operational/procese/dimineata/activitati/pregateste-dimineata.md';
@@ -176,5 +176,23 @@ test('S143: dimineața citește și Gmail-ul personal, marcat „personal”; di
   git(personal, 'add', '-A');
   git(personal, 'commit', '-qm', 'dimineața din 7 dec.');
   assert.match(I.aduProceseleLaZi(personal), /^„Dimineața” e adusă la forma nouă/);
-  assert.match(citeste(personal, rel), /Gmail-ului personal/);
+  assert.match(citeste(personal, rel), /Gmail-ului secundar/);
+});
+
+// Redenumirea din 7 dec. („Gmail secundar”): dimineața și seara puse cu numele de dinainte se aduc la zi singure
+test('dimineața și seara cu numele de dinainte al celui de-al doilea cont Gmail sunt aduse la „Gmail secundar”', () => {
+  const personal = locPersonal();
+  I.alegeProces(personal, 'dimineata');
+  I.alegeProces(personal, 'seara');
+  const dim = 'operational/procese/dimineata/activitati/pregateste-dimineata.md';
+  const sea = 'operational/procese/seara/activitati/rezuma-seara.md';
+  fs.writeFileSync(path.join(personal, dim), fs.readFileSync(path.join(VECHI, 'pregateste-dimineata-7-dec-gmail.md'), 'utf8').replace('{{rol}}', 'personal-asistent'));
+  fs.writeFileSync(path.join(personal, sea), fs.readFileSync(path.join(VECHI, 'rezuma-seara-7-dec-gmail.md'), 'utf8').replace('{{rol}}', 'personal-asistent'));
+  git(personal, 'add', '-A');
+  git(personal, 'commit', '-qm', 'dimineața și seara cu numele de dinainte');
+  assert.match(I.aduProceseleLaZi(personal), /^„Dimineața” și „Seara” sunt aduse la forma nouă/);
+  for (const rel of [dim, sea]) {
+    assert.match(citeste(personal, rel), /`gmail-secundar`/, rel);
+    assert.doesNotMatch(citeste(personal, rel), /marca\w* „personal”/, rel);
+  }
 });

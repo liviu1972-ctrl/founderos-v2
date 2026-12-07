@@ -40,7 +40,11 @@ const cmdSlack = fs.readFileSync(path.join(DIR, 'instaleaza-slack.cmd'), 'utf8')
 const ps1Org = fs.readFileSync(path.join(DIR, 'instaleaza-organizatie.ps1'));
 const textOrg = ps1Org.toString('utf8');
 const cmdOrg = fs.readFileSync(path.join(DIR, 'instaleaza-organizatie.cmd'), 'utf8');
-const SCRIPTURI = [['instaleaza-founderos', ps1, text, cmd], ['instaleaza-slack', ps1Slack, textSlack, cmdSlack], ['instaleaza-organizatie', ps1Org, textOrg, cmdOrg]];
+// Programul de instalare al Gmail-ului secundar (al doilea cont Gmail; cerut de Liviu pe 7 dec., pe modelul lui Slack).
+const ps1Gmail = fs.readFileSync(path.join(DIR, 'instaleaza-gmail-secundar.ps1'));
+const textGmail = ps1Gmail.toString('utf8');
+const cmdGmail = fs.readFileSync(path.join(DIR, 'instaleaza-gmail-secundar.cmd'), 'utf8');
+const SCRIPTURI = [['instaleaza-founderos', ps1, text, cmd], ['instaleaza-slack', ps1Slack, textSlack, cmdSlack], ['instaleaza-organizatie', ps1Org, textOrg, cmdOrg], ['instaleaza-gmail-secundar', ps1Gmail, textGmail, cmdGmail]];
 const fara = (t) => t.split(/\r?\n/).filter((r) => !r.trim().startsWith('#')).join('\n');
 
 test('instalatorul: scripturile sunt UTF-8 cu BOM, ca Windows PowerShell 5.1 să citească diacriticele', () => {
@@ -124,23 +128,138 @@ test('instalatorul nivelului 2: comenzile din ghid, pachetul agentului Yobi, fă
   assert.ok(ghid2.includes('instaleaza-organizatie.cmd'), 'ghidul nivelului 2 spune de programul de instalare');
 });
 
-// S139 (7 dec.; §19, 99): Gmail-ul personal, după adresa Google; cheile în personal\.env, secretul neafișat
-test('S139: instalatorul întreabă de Gmail-ul personal, scrie cheile în .env fără să arate secretul, instalează și leagă', () => {
-  const intrebare = text.indexOf("Read-Host 'Ai și un Gmail personal pe care să-l vadă asistentul? (d/n)'");
+// S139 (7 dec.; §19, 99): nivelul 1 întreabă de al doilea cont, după adresa Google, și, la „da”, pornește la sfârșit
+// programul Gmail-ului secundar, cu adresa dată; pașii stau doar în acela (nu se dublează)
+test('S139: nivelul 1 întreabă de al doilea cont Gmail și, la „da”, pornește programul Gmail-ului secundar după locul personal', () => {
+  const intrebare = text.indexOf("Read-Host 'Ai și un al doilea cont Gmail pe care să-l citească asistentul? (d/n)'");
   assert.ok(intrebare > text.indexOf("Read-Host 'Adresa lui Google"), 'după adresa Google');
-  assert.ok(text.includes("$GMAIL_PERSONAL_PAGINA = 'https://console.cloud.google.com/auth/overview/personal?apis=ws,wsmcp,tasksmcp&clientType=desktop&isAgent=true'"));
-  assert.match(text, /Read-Host 'Client Secret \(nu apare pe ecran\)' -AsSecureString/);
-  assert.match(text, /ZeroFreeBSTR/);
-  assert.match(text, /\[IO\.File\]::WriteAllText\(\$envFisier, .*New-Object System\.Text\.UTF8Encoding\(\$false\)/);
-  assert.match(text, /& node \(Join-Path \$PROGRAM 'conector\.js'\) instaleaza gmail-personal --loc \$PERSONAL/);
-  assert.match(text, /& node \(Join-Path \$PERSONAL 'conectori\\gmail-personal\\server\\autorizare\.js'\) conecteaza --cont \$adresa/);
-  // după locul personal: .env stă în el; un secret deja scris nu se mai cere
-  assert.ok(text.indexOf('Gmail-Personal $personala.Trim()') > text.lastIndexOf("& node (Join-Path $PROGRAM 'instaleaza.js') --nume"));
-  assert.match(text, /if \(-not \$areSecret\)/);
-  assert.doesNotMatch(fara(text), /Write-Host \$secret|Spune .*\$secret/, 'secretul nu se scrie pe ecran');
+  assert.match(text, /\[string\]\$GmailSecundar = ''/);
+  assert.match(text, /& powershell\.exe -NoProfile -ExecutionPolicy Bypass -File \$programGmail -Radacina \$RADACINA -Adresa \$adresaSecundara/);
+  assert.ok(text.includes("Join-Path $PROGRAM 'instalare\\instaleaza-gmail-secundar.ps1'"), 'din program, adus la pasul 5');
+  const porneste = text.indexOf('Porneste-Gmail-Secundar $secundara.Trim()');
+  assert.ok(porneste > text.lastIndexOf("& node (Join-Path $PROGRAM 'instaleaza.js') --nume"), 'după locul personal');
+  assert.ok(porneste > text.indexOf("Titlu 'Ce a rămas de făcut cu mâna'"), 'la sfârșit');
+  // pașii nu mai stau și în nivelul 1
+  for (const t of ['-AsSecureString', 'console.cloud.google.com', 'autorizare.js', 'GMAIL_SECUNDAR_CLIENT']) assert.ok(!fara(text).includes(t), t);
+  // pomenit la sfârșit, lângă Slack, și la -DoarVerifica
+  const slack = text.lastIndexOf('instaleaza-slack.cmd');
+  const gmail = text.lastIndexOf('instaleaza-gmail-secundar.cmd');
+  assert.ok(gmail > slack && slack > 0, 'rândul Gmail-ului secundar, după cel despre Slack');
+  assert.match(text, /Spune 'Gmail-ul secundar \(opțional\), al doilea cont Gmail, se pune oricând cu instaleaza-gmail-secundar\.cmd, din același folder\.'/);
+});
+
+test('S139: programul Gmail-ului secundar face pașii din instalare.md, câte unul, cu cheile neafișate și .env neatins în rest', () => {
+  const t = textGmail;
+  assert.match(t, /\[switch\]\$FaraFerestre/);
+  assert.match(t, /\[string\]\$Adresa = ''/);
+  // pașii, numerotați, în ordine, cu „Apeși Enter când ai făcut” între ei
+  let i = -1;
+  for (let n = 1; n <= 8; n++) { const j = t.indexOf(`'${n} din 8: `); assert.ok(j > i, `pasul ${n}`); i = j; }
+  assert.match(t, /Read-Host 'Apeși Enter când ai făcut \(sau scrii „stop”\)'/);
+  assert.ok((fara(t).match(/^\s*Dupa-Pas\s*$/gm) || []).length >= 4, 'între pașii din browser');
+  // pagina Google deschisă cu adresa, nu cu -FaraFerestre
+  assert.ok(t.includes("$PAGINA_GOOGLE = 'https://console.cloud.google.com/auth/overview/personal?apis=ws,wsmcp,tasksmcp&clientType=desktop&isAgent=true'"));
+  assert.match(t, /if \(\$FaraFerestre\) \{[^}]*\} else \{ Start-Process \$PAGINA_GOOGLE \}/);
+  assert.match(t, /Ctrl\+Shift\+N/);
+  assert.match(t, /Google Cloud access blocked/);
+  assert.match(t, /La „Name” scrii founderOS, bifezi „I agree to the Google API Services: User Data Policy\.” și apeși „Continue”/);
+  assert.match(t, /Nu o închide/);
+  assert.ok(t.includes("$PAGINA_CLIENTI = 'https://console.cloud.google.com/auth/clients'") && t.includes('„Add secret”'));
+  // Client ID verificat, secretul doar ascuns
+  assert.match(t, /\$cid -notmatch '\^\\S\+\\\.apps\\\.googleusercontent\\\.com\$'/);
+  assert.match(t, /Read-Host 'Client Secret \(nu apare pe ecran\)' -AsSecureString/);
+  assert.match(t, /ZeroFreeBSTR/);
+  assert.strictEqual((fara(t).match(/Read-Host/g) || []).length - (fara(t).match(/-AsSecureString/g) || []).length, 3, 'în afară de secret, doar adresa, Client ID și Enter, citite pe față');
+  assert.doesNotMatch(fara(t), /Write-Host \$secret|Spune .*\$secret|Get-Content/, 'secretul și .env nu ajung pe ecran');
+  // .env: UTF-8 fără BOM, doar cele două rânduri schimbate
+  assert.match(t, /\[IO\.File\]::WriteAllText\(\$ENV_FISIER, \$text, \(New-Object System\.Text\.UTF8Encoding\(\$false\)\)\)/);
+  assert.match(t, /if \(-not \$pus\) \{ \$noi \+= \$r \}/);
+  // comenzile programului și ale conectorului
+  assert.match(t, /@\(\$CONECTOR, 'instaleaza', 'gmail-secundar', '--loc', \$PERSONAL\)/);
+  assert.match(t, /@\(\$AUTORIZARE, 'conecteaza', '--cont', \$adresaContului\)/);
+  assert.match(t, /@\(\$AUTORIZARE, 'stare', '--json'\)/);
+  // a doua oară sare peste ce e făcut
+  for (const c of ['if ($areCheile)', 'if ($laZi)', 'e deja legat; nu-l leg din nou']) assert.ok(t.includes(c), c);
+  // ce urmează în aplicație
+  assert.match(t, /hai să verificăm Gmail-ul secundar/);
+  assert.match(t, /„Always allow this tool” la citire/);
   // aceleași chei ca pachetul
-  const pachet = fs.readFileSync(path.join(__dirname, '..', 'sabloane', 'conectori', 'gmail-personal', 'pachet.yaml'), 'utf8');
-  for (const k of ['GMAIL_PERSONAL_CLIENT_ID', 'GMAIL_PERSONAL_CLIENT_SECRET']) { assert.ok(pachet.includes(k), k); assert.ok(text.includes(`'${k}'`), k); }
+  const pachet = fs.readFileSync(path.join(__dirname, '..', 'sabloane', 'conectori', 'gmail-secundar', 'pachet.yaml'), 'utf8');
+  for (const k of ['GMAIL_SECUNDAR_CLIENT_ID', 'GMAIL_SECUNDAR_CLIENT_SECRET']) { assert.ok(pachet.includes(k), k); assert.ok(t.includes(`'${k}'`), k); }
+  // PowerShell nu ține seama de litere mari în numele variabilelor (proba din 5 dec.)
+  const date = [...t.matchAll(/^\s*\$([A-Za-z]+)\s*=/gm)].map((m) => m[1]);
+  const fixe = new Set([...t.matchAll(/^\$([A-Z_]+) = /gm), ...t.matchAll(/\[(?:string|switch)\]\$(\w+)/g)].map((m) => m[1]));
+  for (const v of date) {
+    if (fixe.has(v)) continue;
+    for (const f of fixe) assert.notEqual(v.toLowerCase(), f.toLowerCase(), `$${v} e aceeași variabilă cu $${f}`);
+  }
+  // instalare.md al conectorului trimite întâi la program
+  const instalare = fs.readFileSync(path.join(__dirname, '..', 'sabloane', 'conectori', 'gmail-secundar', 'instalare.md'), 'utf8');
+  assert.match(instalare, /^# Instalarea\n\nCel mai simplu: dublu clic pe `instaleaza-gmail-secundar\.cmd`/);
+});
+
+// Pe Windows, funcția care scrie cheile, luată din script și rulată: doar cele două rânduri se schimbă, restul fișierului
+// rămâne întocmai (capetele de rând, comentariile, ordinea), UTF-8 fără BOM.
+test('S139: programul Gmail-ului secundar scrie cheile în .env fără să atingă alte rânduri', { skip: process.platform !== 'win32' }, () => {
+  const os = require('node:os');
+  const { spawnSync } = require('node:child_process');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fo-gmail-env-'));
+  const scrie = (fisier) => {
+    const comanda = [
+      '$ast = [System.Management.Automation.Language.Parser]::ParseFile($env:FO_SCRIPT, [ref]$null, [ref]$null)',
+      "$f = $ast.Find({ param($n) ($n -is [System.Management.Automation.Language.FunctionDefinitionAst]) -and ($n.Name -eq 'Scrie-Cheile') }, $true)",
+      '. ([scriptblock]::Create($f.Extent.Text))',
+      "$ENV_FISIER = $env:FO_ENV; $CHEIE_ID = 'GMAIL_SECUNDAR_CLIENT_ID'; $CHEIE_SECRET = 'GMAIL_SECUNDAR_CLIENT_SECRET'",
+      "Scrie-Cheile 'id-1.apps.googleusercontent.com' 'secret-1'",
+    ].join('; ');
+    const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', comanda],
+      { env: { ...process.env, FO_SCRIPT: path.join(DIR, 'instaleaza-gmail-secundar.ps1'), FO_ENV: fisier }, encoding: 'utf8', windowsHide: true, timeout: 60000 });
+    assert.strictEqual(r.status, 0, r.stderr);
+    return fs.readFileSync(fisier);
+  };
+  try {
+    const a = path.join(dir, 'a.env');
+    fs.writeFileSync(a, 'ALTA=x\r\nGMAIL_SECUNDAR_CLIENT_ID=\r\n# un comentariu\nB="y z"');
+    assert.strictEqual(scrie(a).toString('utf8'), 'ALTA=x\r\nGMAIL_SECUNDAR_CLIENT_ID=id-1.apps.googleusercontent.com\r\n# un comentariu\nB="y z"\r\nGMAIL_SECUNDAR_CLIENT_SECRET=secret-1\r\n');
+    const b = path.join(dir, 'b.env');
+    const octeti = scrie(b);
+    assert.notDeepStrictEqual([...octeti.subarray(0, 3)], [0xef, 0xbb, 0xbf], 'fără BOM');
+    assert.strictEqual(octeti.toString('utf8'), 'GMAIL_SECUNDAR_CLIENT_ID=id-1.apps.googleusercontent.com\r\nGMAIL_SECUNDAR_CLIENT_SECRET=secret-1\r\n');
+    const c = path.join(dir, 'c.env');
+    fs.writeFileSync(c, 'GMAIL_SECUNDAR_CLIENT_SECRET=vechi\nSLACK_ADA_BOT=xoxb-1\nGMAIL_SECUNDAR_CLIENT_ID=vechi\n');
+    assert.strictEqual(scrie(c).toString('utf8'), 'GMAIL_SECUNDAR_CLIENT_SECRET=secret-1\nSLACK_ADA_BOT=xoxb-1\nGMAIL_SECUNDAR_CLIENT_ID=id-1.apps.googleusercontent.com\n');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+// Pe Windows, -DoarVerifica rulat de-adevăratelea pe o rădăcină de probă: pornește, spune ce ar face și nu scrie nimic.
+test('S139: programul Gmail-ului secundar cu -DoarVerifica pornește și nu scrie nimic', { skip: process.platform !== 'win32' }, () => {
+  const os = require('node:os');
+  const { spawnSync } = require('node:child_process');
+  const radacina = fs.mkdtempSync(path.join(os.tmpdir(), 'fo-gmail-secundar-'));
+  try {
+    const program = path.join(radacina, 'program');
+    const personal = path.join(radacina, 'personal');
+    fs.mkdirSync(path.join(program, 'sabloane', 'conectori', 'gmail-secundar'), { recursive: true });
+    fs.mkdirSync(personal, { recursive: true });
+    fs.writeFileSync(path.join(program, 'conector.js'), "'use strict';\nprocess.exit(3);\n");
+    fs.copyFileSync(path.join(__dirname, '..', 'sabloane', 'conectori', 'gmail-secundar', 'pachet.yaml'), path.join(program, 'sabloane', 'conectori', 'gmail-secundar', 'pachet.yaml'));
+    fs.writeFileSync(path.join(personal, 'loc.yaml'), 'fel: personal\n');
+    fs.writeFileSync(path.join(personal, '.env'), 'ALTA=x\r\nGMAIL_SECUNDAR_CLIENT_ID=\r\n');
+    const instantaneu = () => {
+      const r = {};
+      const umbla = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) umbla(p); else r[path.relative(radacina, p)] = fs.readFileSync(p).toString('base64'); } };
+      umbla(radacina);
+      return r;
+    };
+    const inainte = instantaneu();
+    const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', path.join(DIR, 'instaleaza-gmail-secundar.ps1'), '-DoarVerifica', '-FaraFerestre', '-Radacina', radacina, '-Adresa', 'ilinca.personal@gmail.test'],
+      { encoding: 'utf8', windowsHide: true, timeout: 60000 });
+    assert.strictEqual(r.status, 0, `${r.stdout}\n${r.stderr}`);
+    assert.match(r.stdout, /ilinca\.personal@gmail\.test/);
+    assert.match(r.stdout, /conectorul gmail-secundar/);
+    assert.match(r.stdout, /autorizare\.js conecteaza/);
+    assert.deepStrictEqual(instantaneu(), inainte, 'nimic scris în rădăcina de probă');
+  } finally { fs.rmSync(radacina, { recursive: true, force: true }); }
 });
 
 test('instalatorul: aceeași adresă a programului și aceeași comandă de instalare ca în ghid', () => {

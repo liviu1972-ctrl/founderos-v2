@@ -1,5 +1,9 @@
 # Istoricul interfeței de bază
 
+## 2.30.0, 7 dec. 2026
+
+Al doilea cont Gmail se numește „Gmail secundar” (hotărârea lui Liviu, 7 dec.; conectorul `gmail-secundar` 0.3.0): în panoul „Legăturile”, rândul lui („Gmail secundar: de reconectat”, „…: așteaptă acordul tău”) și textul acordului („cere asistentului o căutare în Gmail-ul secundar”). Numele rândului vine din pachet; același contract (1.22).
+
 ## 2.29.0, 7 dec. 2026
 
 Gmail-ul personal, acordul Google (proba pe viu din 7 dec.; conectorul `gmail-personal` 0.2.0). În panoul „Legăturile”, rândul Gmailului personal are o stare nouă: legat, dar Google așteaptă acordul omului pentru citire, cerut într-o rulare de dimineață sau de seară. Rândul e portocaliu („Gmail personal: așteaptă acordul tău”) și spune ce face omul: „Google așteaptă acordul tău pentru citire: deschide un chat și cere asistentului o căutare în Gmail-ul personal.”, cu „Always allow this tool” la „de ce”; fără buton nou. Datele vin tot din `GET /server/legaturi` (câmpul `acord` al rândului `autorizare`), în afara contractului (§13); același contract (1.22) (`logica.js`: `randAutorizare`).

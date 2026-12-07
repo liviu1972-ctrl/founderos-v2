@@ -152,7 +152,7 @@
       const u = m.unelte || [];
       const unelte = u.map((x) => {
         const merge = x.stare === 'merge';
-        // la email, al doilea cont (Gmail personal) se spune scurt pe placă și întreg în sertar
+        // la email, al doilea cont (Gmail secundar) se spune scurt pe placă și întreg în sertar
         const t = merge ? MERGE[x.id] + (x.id === 'email' && x.text && /^și /.test(x.text) ? '; legat și al doilea cont' : '') : x.stare === 'nu-merge' ? 'n-a mers încă' : (x.text || (x.id === 'whatsapp' ? 'scanezi codul din pagina ta' : 'nelegat'));
         return h('div', { clasa: cls('dt-unealta', merge && 'dt-merge', x.stare === 'nu-merge' && 'dt-nu-merge', fel(`unealta:${x.id}`) === 'confirmat' && 'dt-aprinsa', deschis(`u:${x.id}`) && 'dt-deschisa'), 'data-d': `u:${x.id}`, role: 'button', tabindex: '0', 'aria-expanded': String(deschis(`u:${x.id}`)) },
           (ICON[x.id] || ICON.drive)(), h('b', { text: x.titlu }), h('span', { text: t }));

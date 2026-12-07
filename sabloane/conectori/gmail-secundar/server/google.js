@@ -1,11 +1,11 @@
 'use strict';
-// Legătura cu Google a conectorului „gmail-personal”, doar cu ce are Node (fetch): unde stau tokenul și starea, tokenul
+// Legătura cu Google a conectorului „gmail-secundar”, doar cu ce are Node (fetch): unde stau tokenul și starea, tokenul
 // de acces reîmprospătat și clientul MCP spre serverul MCP Gmail al Google, pe forma fără sesiune (protocolul
 // 2026-07-28): fără `initialize` și fără `Mcp-Session-Id`; fiecare cerere își poartă antetele și `_meta` (versiunea,
 // clientul, capacitatea de formular), iar acordul Google vine ca rezultat `input_required` și se dă repetând chemarea.
 //
-// Ce se ține și unde (§10; docs/gmail-personal.md §3):
-//  - `token.json`, în %USERPROFILE%\.founderos\v2\gmail-personal (FOUNDEROS_GMAIL_PERSONAL_DIR la probe), în afara Git:
+// Ce se ține și unde (§10; docs/gmail-secundar.md §3):
+//  - `token.json`, în %USERPROFILE%\.founderos\v2\gmail-secundar (FOUNDEROS_GMAIL_SECUNDAR_DIR la probe), în afara Git:
 //    tokenul de reîmprospătare, adresa contului și drepturile date. Îl scrie doar autorizarea (`conecteaza`).
 //  - `stare.json`, alături: adresa, de când e legat, ultima chemare reușită, ultima eroare, acordul Google așteptat
 //    (`acord_cerut`: unealta și ora). Fără niciun token și fără nimic din emailuri.
@@ -36,13 +36,13 @@ const PASI_ACORD = 4;
 // Adresele Google; la probe, un Google simulat, doar pe acest calculator. Altă adresă e refuzată: tokenul nu pleacă
 // nicăieri în afara Google, oricum ar fi mediul.
 function adrese(env = process.env) {
-  const s = String(env.GMAIL_PERSONAL_GOOGLE || '');
+  const s = String(env.GMAIL_SECUNDAR_GOOGLE || '');
   if (!s) return GOOGLE;
-  if (!/^http:\/\/(127\.0\.0\.1|localhost):\d{2,5}$/.test(s)) throw new Error('GMAIL_PERSONAL_GOOGLE e doar pentru probe, cu un Google simulat pe acest calculator (http://127.0.0.1:<port>)');
+  if (!/^http:\/\/(127\.0\.0\.1|localhost):\d{2,5}$/.test(s)) throw new Error('GMAIL_SECUNDAR_GOOGLE e doar pentru probe, cu un Google simulat pe acest calculator (http://127.0.0.1:<port>)');
   return { mcp: s, token: `${s}/token`, auth: `${s}/auth`, revoca: `${s}/revoke` };
 }
 
-const dirDate = (env = process.env) => (env.FOUNDEROS_GMAIL_PERSONAL_DIR ? path.resolve(env.FOUNDEROS_GMAIL_PERSONAL_DIR) : path.join(os.homedir(), '.founderos', 'v2', 'gmail-personal'));
+const dirDate = (env = process.env) => (env.FOUNDEROS_GMAIL_SECUNDAR_DIR ? path.resolve(env.FOUNDEROS_GMAIL_SECUNDAR_DIR) : path.join(os.homedir(), '.founderos', 'v2', 'gmail-secundar'));
 const caiDate = (env = process.env) => { const d = dirDate(env); return { dir: d, token: path.join(d, 'token.json'), stare: path.join(d, 'stare.json') }; };
 
 function citesteJson(f) { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } }
@@ -55,7 +55,7 @@ function scrieJson(f, o, { secret = false } = {}) {
 }
 
 // Cheile clientului OAuth, din mediu (le dă lansatorul, din .env).
-const chei = (env = process.env) => ({ id: String(env.GMAIL_PERSONAL_CLIENT_ID || '').trim(), secret: String(env.GMAIL_PERSONAL_CLIENT_SECRET || '').trim() });
+const chei = (env = process.env) => ({ id: String(env.GMAIL_SECUNDAR_CLIENT_ID || '').trim(), secret: String(env.GMAIL_SECUNDAR_CLIENT_SECRET || '').trim() });
 
 // Orice valoare secretă cunoscută (secretul clientului, tokenurile) iese ca „[ascuns]”.
 function ascunde(text, secrete) {
@@ -67,9 +67,9 @@ function ascunde(text, secrete) {
 // O eroare a legăturii: `cod` spune ce face omul (neconectat, fara-chei, invalid_grant, google, retea).
 function eroareLegatura(cod, mesaj) { const e = new Error(mesaj); e.cod = cod; return e; }
 const TEXTE = {
-  neconectat: 'Gmail-ul personal nu e legat pe acest calculator: omul rulează `conecteaza` (pașii din instalare.md al conectorului).',
-  'fara-chei': 'Lipsesc cheile clientului Google (GMAIL_PERSONAL_CLIENT_ID și GMAIL_PERSONAL_CLIENT_SECRET) din .env al locului personal: le scrie omul, după instalare.md.',
-  invalid_grant: 'Google nu mai primește accesul dat Gmail-ului personal (parola contului schimbată sau accesul retras din contul Google): omul îl reconectează, cu „Reconectează” din Legături sau cu `conecteaza`.',
+  neconectat: 'Gmail-ul secundar nu e legat pe acest calculator: omul rulează `conecteaza` (pașii din instalare.md al conectorului).',
+  'fara-chei': 'Lipsesc cheile clientului Google (GMAIL_SECUNDAR_CLIENT_ID și GMAIL_SECUNDAR_CLIENT_SECRET) din .env al locului personal: le scrie omul, după instalare.md.',
+  invalid_grant: 'Google nu mai primește accesul dat Gmail-ului secundar (parola contului schimbată sau accesul retras din contul Google): omul îl reconectează, cu „Reconectează” din Legături sau cu `conecteaza`.',
 };
 
 // ---------- Starea (fără tokenuri) ----------
@@ -134,7 +134,7 @@ async function tokenDeAcces(ctx, { nou = false } = {}) {
   try { j = await r.json(); } catch { j = null; }
   if (!r.ok || !j || !j.access_token) {
     if (j && (j.error === 'invalid_grant' || j.error === 'unauthorized_client')) throw eroareLegatura('invalid_grant', TEXTE.invalid_grant);
-    if (j && j.error === 'invalid_client') throw eroareLegatura('fara-chei', 'Google nu recunoaște clientul din .env (GMAIL_PERSONAL_CLIENT_ID sau secretul greșit).');
+    if (j && j.error === 'invalid_client') throw eroareLegatura('fara-chei', 'Google nu recunoaște clientul din .env (GMAIL_SECUNDAR_CLIENT_ID sau secretul greșit).');
     throw eroareLegatura('google', `Google a refuzat reîmprospătarea (${r.status}${j && j.error ? `, ${String(j.error).slice(0, 60)}` : ''}).`);
   }
   ctx.acces = String(j.access_token);
@@ -168,7 +168,7 @@ async function* mesajeSse(corp) {
 // „Always allow this tool” dat de om și omite emailurile pe tăcute; cu el, spune limpede când vrea acordul omului.
 const meta = (versiune) => ({
   'io.modelcontextprotocol/protocolVersion': VERSIUNE_MCP,
-  'io.modelcontextprotocol/clientInfo': { name: 'founderos-gmail-personal', version: String(versiune || '0') },
+  'io.modelcontextprotocol/clientInfo': { name: 'founderos-gmail-secundar', version: String(versiune || '0') },
   'io.modelcontextprotocol/clientCapabilities': { elicitation: { form: {} } },
 });
 

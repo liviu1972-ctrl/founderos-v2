@@ -586,7 +586,7 @@
         citesteLegaturile();
       }).catch(() => { buton.disabled = false; anunta('Ușa n-a pornit: serverul aplicației nu răspunde.'); });
     }
-    // „Reconectează” (Gmail personal, 7 dec.): serverul pornește autorizarea pe calculator, care deschide pagina Google;
+    // „Reconectează” (Gmail secundar, 7 dec.): serverul pornește autorizarea pe calculator, care deschide pagina Google;
     // rândul se face verde după acord, la recitire (pagina recitește legăturile după un minut).
     function reconecteaza(buton, id) {
       buton.disabled = true;

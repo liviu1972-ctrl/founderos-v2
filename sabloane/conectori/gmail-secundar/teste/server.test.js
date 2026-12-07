@@ -17,7 +17,7 @@ const S = require('./google-simulat.js');
 const SERVER = path.resolve(__dirname, '..', 'server', 'server.js');
 const ACTIUNI = fs.readFileSync(path.join(__dirname, '..', 'actiuni.yaml'), 'utf8');
 const dir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'gp-srv-'));
-const mediu = (s, d, extra = {}) => ({ PATH: process.env.PATH, SYSTEMROOT: process.env.SYSTEMROOT, GMAIL_PERSONAL_GOOGLE: s.adresa, FOUNDEROS_GMAIL_PERSONAL_DIR: d, GMAIL_PERSONAL_CLIENT_ID: s.clientId, GMAIL_PERSONAL_CLIENT_SECRET: s.secret, ...extra });
+const mediu = (s, d, extra = {}) => ({ PATH: process.env.PATH, SYSTEMROOT: process.env.SYSTEMROOT, GMAIL_SECUNDAR_GOOGLE: s.adresa, FOUNDEROS_GMAIL_SECUNDAR_DIR: d, GMAIL_SECUNDAR_CLIENT_ID: s.clientId, GMAIL_SECUNDAR_CLIENT_SECRET: s.secret, ...extra });
 const stare = (d) => JSON.parse(fs.readFileSync(path.join(d, 'stare.json'), 'utf8'));
 const DA = { action: 'accept', content: { approval_choice: 'ALLOW_ONCE' } };
 const MEREU = { action: 'accept', content: { approval_choice: 'ALLOW_TOOL_ALWAYS' } };
@@ -106,7 +106,7 @@ test('fără token: lista fixă, fără nicio cerere la Google', async () => {
     await c.gata;
     const r = await c.cere('tools/list');
     assert.equal(r.result.tools.length, SRV.UNELTE.length);
-    assert.match(r.result.tools[0].description, /PERSONAL/);
+    assert.match(r.result.tools[0].description, /SECUNDAR \(al doilea cont legat, nu cel de lucru\)/);
     assert.equal(s.cereri.length, 0);
     const x = await c.unealta('search_threads', { query: 'from:dan' });
     assert.equal(x.result.isError, true);
@@ -125,7 +125,7 @@ test('S140: legat, în sesiune: schemele de la Google pe /mcp/v1; antetele și _
     assert.ok(nume.includes('send_message') && !nume.includes('create_filter'));
     assert.ok(l.result.tools.find((t) => t.name === 'send_message').inputSchema.properties.replyThreadId, 'schema e a Google');
     const r = await c.unealta('search_threads', { query: 'from:dan newer_than:7d' });
-    assert.equal(r.result.content[0].text, `[Gmail personal: ${s.cont}]`);
+    assert.equal(r.result.content[0].text, `[Gmail secundar: ${s.cont}]`);
     assert.match(r.result.content[1].text, /Excursia/);
     assert.equal(r.result.resultType, undefined, 'resultType rămâne între noi și Google');
     assert.equal(c.formulare.length, 0);
@@ -138,7 +138,7 @@ test('S140: legat, în sesiune: schemele de la Google pe /mcp/v1; antetele și _
       assert.equal(x.antete.nume, x.metoda === 'tools/call' ? 'search_threads' : undefined);
       assert.equal(x.meta['io.modelcontextprotocol/protocolVersion'], S.VERSIUNE);
       assert.deepEqual(x.meta['io.modelcontextprotocol/clientCapabilities'], { elicitation: { form: {} } });
-      assert.equal(x.meta['io.modelcontextprotocol/clientInfo'].name, 'founderos-gmail-personal');
+      assert.equal(x.meta['io.modelcontextprotocol/clientInfo'].name, 'founderos-gmail-secundar');
     }
     assert.ok(stare(d).ultima_reusita);
   } finally { await c.opreste(); await s.opreste(); }

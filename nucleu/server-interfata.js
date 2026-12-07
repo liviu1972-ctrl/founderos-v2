@@ -42,7 +42,7 @@
 //   GET  /server/legaturi                  legăturile omului (ușile, WhatsApp, conectorii din cont, ceasul) și salvarea
 //                                          locului, doar citire, în afara contractului (7 dec.; nucleu/starea-legaturilor.js)
 //   POST /server/legaturi/porneste         { id }: pornește o ușă a omului, ca `conector.js usa porneste <id>`
-//   POST /server/legaturi/reconecteaza     { id }: pornește autorizarea unui conector propriu (Gmail personal), care
+//   POST /server/legaturi/reconecteaza     { id }: pornește autorizarea unui conector propriu (Gmail secundar), care
 //                                          deschide pagina serviciului în browserul omului (7 dec.)
 //   GET  /server/activitate                activitatea mea peste toate locurile omului, doar citire (pachetul 19);
 //                                          din 1.8, cu rândurile Paginii omului, nivelul și adresa fiecărui loc
@@ -307,7 +307,7 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
         return trimite(res, s.merge ? 200 : 503, s.merge ? { usa: s } : eroare('indisponibil', `Ușa n-a pornit${s.oprita && s.oprita.motiv ? `: ${s.oprita.motiv}` : ''}. Jurnalul ei: ${U.caiUsa(p0.id).jurnal}`));
       } catch (e) { return trimite(res, 503, eroare('indisponibil', `Ușa n-a pornit: ${e.message}`)); }
     }
-    // „Reconectează” (7 dec., Gmail personal): pornește autorizarea unui conector propriu instalat la om, pe acest
+    // „Reconectează” (7 dec., Gmail secundar): pornește autorizarea unui conector propriu instalat la om, pe acest
     // calculator, fără fereastră; ea deschide pagina serviciului în browser și așteaptă acordul omului (cel mult 10
     // minute). Răspunsul vine pe loc; rândul se face verde la recitire, după acord.
     if (req.method === 'POST' && p === '/server/legaturi/reconecteaza') {

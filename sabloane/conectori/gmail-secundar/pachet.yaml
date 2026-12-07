@@ -1,0 +1,16 @@
+id: gmail-secundar
+fel: conector
+versiune: 0.3.0
+nume: "Gmail secundar"
+descriere: "Al doilea cont Gmail al omului (personal sau de lucru), prin serverul MCP oficial Gmail al Google: căutare, citire, etichete, ciorne și, cu acordul omului, trimitere. Gmail-ul de lucru rămâne pe conectorul din contul Claude."
+reteta: 2
+forma: propriu
+server: gmail-secundar
+# Clientul OAuth Desktop din proiectul Google al omului (Personal mode), din .env al locului personal; le scrie omul
+# (sau instaleaza-gmail-secundar.cmd, din ce lipește el). Tokenul de reîmprospătare stă în profilul omului, nu aici.
+chei: [GMAIL_SECUNDAR_CLIENT_ID, GMAIL_SECUNDAR_CLIENT_SECRET]
+capacitati: [email]
+al: om
+# Autorizarea (§10): `conecteaza` deschide pagina Google și ține tokenul în %USERPROFILE%\.founderos\v2\gmail-secundar;
+# programul citește din ea, fără model, dacă legătura merge („Legăturile”, conector.js stare, verificarea instalării).
+autorizare: server/autorizare.js

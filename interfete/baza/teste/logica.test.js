@@ -488,26 +488,26 @@ test('legăturile: ușa Slack moartă la 0:29 → portocaliu, de când, butonul 
   const o = L.legaturi(LEG([USA_({ bine: false, deOm: true, deCand: LOC_('2026-12-06 22:05'), motiv: 'oprită de om (conector.js usa opreste)' })]), ACUM_L).canale[0];
   assert.strictEqual(o.cum, 'Oprită de tine ieri, la 22:05. Mesajele de atunci așteaptă; ceasul n-o pornește singur.');
 });
-// S144 (7 dec.; §19, 99): Gmail-ul personal, conectorul propriu cu autorizare: legat, de reconectat, nelegat
-test('S144: legăturile, Gmail-ul personal: legat cu adresa; de reconectat → portocaliu, „Reconectează”; nelegat → „Leagă”', () => {
-  const GP = (o) => Object.assign({ id: 'gmail-personal', nume: 'Gmail personal', fel: 'autorizare', bine: true, cont: 'ilinca.personal@gmail.com', niciodata: false, deCand: LOC_('2026-12-01 10:00'), ultima: LOC_('2026-12-07 09:35'), motiv: null, comanda: 'node "C:\\founderos\\personal\\conectori\\gmail-personal\\server\\autorizare.js" conecteaza --cont ilinca.personal@gmail.com' }, o);
+// S144 (7 dec.; §19, 99): Gmail-ul secundar, conectorul propriu cu autorizare: legat, de reconectat, nelegat
+test('S144: legăturile, Gmail-ul secundar: legat cu adresa; de reconectat → portocaliu, „Reconectează”; nelegat → „Leagă”', () => {
+  const GP = (o) => Object.assign({ id: 'gmail-secundar', nume: 'Gmail secundar', fel: 'autorizare', bine: true, cont: 'ilinca.personal@gmail.com', niciodata: false, deCand: LOC_('2026-12-01 10:00'), ultima: LOC_('2026-12-07 09:35'), motiv: null, comanda: 'node "C:\\founderos\\personal\\conectori\\gmail-secundar\\server\\autorizare.js" conecteaza --cont ilinca.personal@gmail.com' }, o);
   const bine = L.legaturi(LEG([GP()]), ACUM_L);
   assert.deepStrictEqual([bine.rele, bine.canale[0].cum, bine.canale[0].rol], [0, 'Legat · ilinca.personal@gmail.com; ultima citire azi, la 9:35.', 'ilinca.personal@gmail.com']);
   assert.strictEqual(bine.canale[0].actiune, undefined);
   const rau = L.legaturi(LEG([GP({ bine: false, deCand: LOC_('2026-12-07 06:10'), motiv: 'Google a retras accesul' })]), ACUM_L);
-  assert.deepStrictEqual(rau.semn, { rau: true, text: 'Gmail personal: de reconectat' });
+  assert.deepStrictEqual(rau.semn, { rau: true, text: 'Gmail secundar: de reconectat' });
   assert.match(rau.canale[0].cum, /^De reconectat din azi, la 6:10: Google nu mai primește accesul dat/);
-  assert.deepStrictEqual(rau.canale[0].actiune, { fel: 'reconecteaza', id: 'gmail-personal', text: 'Reconectează', comanda: GP().comanda });
+  assert.deepStrictEqual(rau.canale[0].actiune, { fel: 'reconecteaza', id: 'gmail-secundar', text: 'Reconectează', comanda: GP().comanda });
   const nou = L.legaturi(LEG([GP({ bine: false, niciodata: true, cont: null, ultima: null })]), ACUM_L);
-  assert.deepStrictEqual([nou.semn.text, nou.canale[0].actiune.text], ['Gmail personal: nelegat', 'Leagă']);
+  assert.deepStrictEqual([nou.semn.text, nou.canale[0].actiune.text], ['Gmail secundar: nelegat', 'Leagă']);
   // nicio cheie sau token în ce ajunge la pagină: doar adresa și comanda
   assert.doesNotMatch(JSON.stringify(bine), /token|secret/i);
 });
 // S145 (7 dec.): Google așteaptă acordul omului pentru citire, cerut într-o rulare fără om: portocaliu, fără buton nou
-test('S145: legăturile, Gmail-ul personal: Google așteaptă acordul → rândul spune să ceară o căutare din chat, fără buton', () => {
-  const l = L.legaturi(LEG([{ id: 'gmail-personal', nume: 'Gmail personal', fel: 'autorizare', bine: false, acord: { unealta: 'search_threads', la: LOC_('2026-12-07 07:00') }, cont: 'ilinca.personal@gmail.com', niciodata: false, deCand: LOC_('2026-12-01 10:00'), ultima: null, motiv: null, comanda: 'x' }]), ACUM_L);
-  assert.deepStrictEqual(l.semn, { rau: true, text: 'Gmail personal: așteaptă acordul tău' });
-  assert.strictEqual(l.canale[0].cum, 'Google așteaptă acordul tău pentru citire: deschide un chat și cere asistentului o căutare în Gmail-ul personal.');
+test('S145: legăturile, Gmail-ul secundar: Google așteaptă acordul → rândul spune să ceară o căutare din chat, fără buton', () => {
+  const l = L.legaturi(LEG([{ id: 'gmail-secundar', nume: 'Gmail secundar', fel: 'autorizare', bine: false, acord: { unealta: 'search_threads', la: LOC_('2026-12-07 07:00') }, cont: 'ilinca.personal@gmail.com', niciodata: false, deCand: LOC_('2026-12-01 10:00'), ultima: null, motiv: null, comanda: 'x' }]), ACUM_L);
+  assert.deepStrictEqual(l.semn, { rau: true, text: 'Gmail secundar: așteaptă acordul tău' });
+  assert.strictEqual(l.canale[0].cum, 'Google așteaptă acordul tău pentru citire: deschide un chat și cere asistentului o căutare în Gmail-ul secundar.');
   assert.match(l.canale[0].deCe, /Always allow this tool/);
   assert.strictEqual(l.canale[0].actiune, undefined);
 });

@@ -18,7 +18,7 @@ Varianta de trimis pe email a [ghidului adminului](nivelul-1.md), cu programul d
 
 ## Pașii
 
-**1. Aduci programul de instalare.** Descarci `instalare.zip` pe calculatorul clientului. Clic dreapta pe el, „Properties”, jos bifezi „Unblock” (dacă apare), „OK”. Apoi clic dreapta, „Extract All”, alegi Desktop și apeși „Extract”. Deschizi folderul până vezi cele patru fișiere: `instaleaza-founderos.cmd`, `instaleaza-founderos.ps1`, `instaleaza-slack.cmd`, `instaleaza-slack.ps1`.
+**1. Aduci programul de instalare.** Descarci `instalare.zip` pe calculatorul clientului. Clic dreapta pe el, „Properties”, jos bifezi „Unblock” (dacă apare), „OK”. Apoi clic dreapta, „Extract All”, alegi Desktop și apeși „Extract”. Deschizi folderul până vezi programele de instalare, între ele `instaleaza-founderos.cmd`, `instaleaza-founderos.ps1`, `instaleaza-slack.cmd` și `instaleaza-gmail-secundar.cmd`.
 
 **2. Verifici întâi, fără să instalezi nimic** (dacă vrei). În folderul cu cele patru fișiere, dai clic în bara de adresă din Explorer, scrii `powershell` și apeși Enter. În fereastra care se deschide lipești (clic dreapta sau Ctrl+V) și apeși Enter:
 

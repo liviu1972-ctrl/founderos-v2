@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// Serverul MCP al conectorului „gmail-personal” (Gmail personal): MCP pe stdio, câte un mesaj JSON pe rând, doar cu Node.
+// Serverul MCP al conectorului „gmail-secundar” (Gmail secundar): MCP pe stdio, câte un mesaj JSON pe rând, doar cu Node.
 // Nu are unelte ale lui: trece chemările la serverul MCP Gmail al Google (Streamable HTTP, cu `fetch`), pentru al doilea
 // cont Gmail al omului, cu tokenul ținut de autorizare (`server/autorizare.js`). Drepturile le aplică aplicația, după
 // drepturi.yaml al omului, cu aceleași acțiuni ca la Gmail-ul de lucru (actiuni.yaml), iar paza pe destinatar păzește
 // trimiterile lui ca pe ale aceluia (§11).
 //
-// Două protocoale (docs/gmail-personal.md §3, „Acordurile, în două straturi”):
+// Două protocoale (docs/gmail-secundar.md §3, „Acordurile, în două straturi”):
 //  - cu Claude Code, MCP-ul cu sesiune, pe stdio: `initialize`, capacitatea `elicitation` declarată de el, iar serverul
 //    îi poate trimite cereri `elicitation/create` (formularul);
 //  - cu Google, MCP-ul fără sesiune (`google.js`): acordul vine ca rezultat `input_required`, cu formularul în el.
@@ -39,7 +39,7 @@ function uneltePachet() {
 const UNELTE = uneltePachet();
 const UNELTE_SET = new Set(UNELTE);
 
-const DESPRE = 'În Gmail-ul PERSONAL al omului (al doilea cont, nu cel de lucru).';
+const DESPRE = 'În Gmail-ul SECUNDAR (al doilea cont legat, nu cel de lucru) al omului.';
 const descriere = (u, d, cont) => `${DESPRE}${cont ? ` Contul: ${cont}.` : ''} ${d || u.replace(/_/g, ' ')}`.trim();
 // Fără token: numele, cu o schemă deschisă; schemele adevărate vin de la Google după legare.
 const fixe = (cont) => UNELTE.map((u) => ({ name: u, description: descriere(u, null, cont), inputSchema: { type: 'object', additionalProperties: true } }));
@@ -55,7 +55,7 @@ function calea({ env = process.env, elicitare = null } = {}) {
 }
 
 // Rândul nostru, în fața textului Google.
-const RAND_ACORD = 'Google cere acordul tău pentru Gmail-ul personal:';
+const RAND_ACORD = 'Google cere acordul tău pentru Gmail-ul secundar:';
 
 // Schema formularului, pe forma versiunii negociate cu Claude Code. Google trimite alegerile cu `enum` și `enumNames`
 // (forma din 2025-06-18); de la 2025-11-25, specificația MCP dă alegerile cu nume prin `oneOf` cu `const` și `title`,
@@ -81,7 +81,7 @@ function formularPentruClient(params, versiune) {
   };
 }
 // Ce află agentul când Google vrea acordul omului și aici nu are cine să-l dea.
-const textAcordCerut = (unealta, ceas) => `Google cere acordul omului pentru „${unealta}” în Gmail-ul personal, iar aici nu are cine să-l dea (${ceas ? 'o rulare fără om' : 'aplicația nu arată formularul Google'}). Omul îl dă o dată, dintr-o sesiune: cere asistentului o căutare în Gmail-ul personal și alege „Always allow this tool” în formularul Google. Până atunci, Gmail-ul personal nu se poate citi aici; spune-i omului asta în rezultat.`;
+const textAcordCerut = (unealta, ceas) => `Google cere acordul omului pentru „${unealta}” în Gmail-ul secundar, iar aici nu are cine să-l dea (${ceas ? 'o rulare fără om' : 'aplicația nu arată formularul Google'}). Omul îl dă o dată, dintr-o sesiune: cere asistentului o căutare în Gmail-ul secundar și alege „Always allow this tool” în formularul Google. Până atunci, Gmail-ul secundar nu se poate citi aici; spune-i omului asta în rezultat.`;
 
 function porneste({ env = process.env, intrare = process.stdin, iesire = process.stdout, fetchFn = globalThis.fetch } = {}) {
   const ctx = G.context(env, { fetchFn });
@@ -137,15 +137,15 @@ function porneste({ env = process.env, intrare = process.stdin, iesire = process
   }
 
   async function cheama(nume, args) {
-    if (!UNELTE_SET.has(nume)) return { content: [{ type: 'text', text: `Unealta „${nume}” nu e a conectorului Gmail personal.` }], isError: true };
+    if (!UNELTE_SET.has(nume)) return { content: [{ type: 'text', text: `Unealta „${nume}” nu e a conectorului Gmail secundar.` }], isError: true };
     try {
       const m = await google().cheama(nume, args || {}, { laCerere });
       if (m.acordCerut) {
         try { G.noteazaAcordCerut(env, nume); } catch { /* starea nu se scrie: agentul află oricum */ }
         const text = m.acordCerut.metoda ? `Google cere pentru „${nume}” ceva ce conectorul nu știe să treacă mai departe (${m.acordCerut.metoda}).` : textAcordCerut(nume, ceas);
-        return { content: [{ type: 'text', text: curat(`Gmail personal: ${text}`) }], isError: true };
+        return { content: [{ type: 'text', text: curat(`Gmail secundar: ${text}`) }], isError: true };
       }
-      if (m.error) return { content: [{ type: 'text', text: curat(`Gmail personal: ${m.error.message || 'eroare'}`) }], isError: true };
+      if (m.error) return { content: [{ type: 'text', text: curat(`Gmail secundar: ${m.error.message || 'eroare'}`) }], isError: true };
       G.noteazaReusita(env);
       const { resultType, requestState, inputRequests, ...r } = m.result || {};
       if (!r.isError) { try { G.stergeAcordCerut(env, nume); } catch { /* rămâne până la următoarea */ } }
@@ -154,10 +154,10 @@ function porneste({ env = process.env, intrare = process.stdin, iesire = process
       // ce a omis Google fără să ceară acord (de pildă „DATA_PROTECTION_POLICY”): se spune, ca agentul să nu creadă că n-a fost nimic
       const omise = (((r.structuredContent || {}).omittedContent || {}).omittedReasonCounts || []).filter((o) => o && Number(o.omittedCount) > 0);
       const nota = omise.length ? ` Google a omis ${omise.map((o) => `${Number(o.omittedCount)} (${String(o.reason || '?').slice(0, 40)})`).join(', ')}: omul le vede în Gmail.` : '';
-      return { ...r, content: [{ type: 'text', text: `[Gmail personal${cont ? `: ${cont}` : ''}]${nota}` }, ...continut] };
+      return { ...r, content: [{ type: 'text', text: `[Gmail secundar${cont ? `: ${cont}` : ''}]${nota}` }, ...continut] };
     } catch (e) {
       try { G.noteazaEroarea(env, e, ctx.secrete()); } catch { /* starea nu se scrie: eroarea se spune oricum */ }
-      return { content: [{ type: 'text', text: curat(`Gmail personal: ${e.message}`) }], isError: true };
+      return { content: [{ type: 'text', text: curat(`Gmail secundar: ${e.message}`) }], isError: true };
     }
   }
 
@@ -176,7 +176,7 @@ function porneste({ env = process.env, intrare = process.stdin, iesire = process
           client = null;
           const cerut = String((m.params && m.params.protocolVersion) || '');
           protocol = VERSIUNI_STDIO.includes(cerut) ? cerut : VERSIUNI_STDIO[0];
-          return scrie({ id: m.id, result: { protocolVersion: protocol, capabilities: { tools: {} }, serverInfo: { name: 'gmail-personal', version: VERSIUNE } } });
+          return scrie({ id: m.id, result: { protocolVersion: protocol, capabilities: { tools: {} }, serverInfo: { name: 'gmail-secundar', version: VERSIUNE } } });
         }
         case 'ping': return scrie({ id: m.id, result: {} });
         case 'tools/list': return scrie({ id: m.id, result: { tools: await listeaza() } });

@@ -11,7 +11,7 @@
 //   stare [--json]             verificarea nivelului 1: pașii făcuți și cei rămași
 //   noteaza <pas> --merge | --nu-merge "<ce ai văzut>" | --nu-vreau
 //                              asistentul notează un conector încercat (email, calendar, drive, whatsapp,
-//                              gmail-personal); la un pas „dacă vrei” (drive, whatsapp, gmail-personal), --nu-vreau: omul nu-l vrea și nu i se mai amintește
+//                              gmail-secundar); la un pas „dacă vrei” (drive, whatsapp, gmail-secundar), --nu-vreau: omul nu-l vrea și nu i se mai amintește
 //   alege [dimineata | seara]  procesele gata făcute ale asistentului: fără nume, lista; cu nume, îl pune în locul personal
 //   urmareste --id <id> --titlu "<titlu>" --ce "<ce urmărește>" [--cadenta la-2-zile] [--ore 9-12] [--surse <site>,<site>]
 //                              un proces „Urmărește pe internet” (27 nov.): asistentul caută la ora lui și îi spune

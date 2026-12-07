@@ -65,7 +65,7 @@ function stare(loc, personal, json) {
   const config = C.configClaude();
   const pachete = C.toate(personal);
   // ușa (§10, S86): dacă merge și de când
-  // autorizarea la serviciu (Gmail personal, 7 dec.): legat, cu adresa, sau de reconectat, fără nicio cheie
+  // autorizarea la serviciu (Gmail secundar, 7 dec.): legat, cu adresa, sau de reconectat, fără nicio cheie
   const legatura = (p) => { try { const A = require(path.join(p.dir, p.autorizare)); const s = A.stare({}); return { ...s, rand: A.randStare ? A.randStare(s) : (s.legat ? `legat: ${s.cont || ''}` : 'nelegat') }; } catch (e) { return { legat: false, rand: `starea nu se citește: ${e.message}` }; } };
   const randuri = pachete.map((p) => ({ id: p.id, nume: p.nume, forma: p.forma, capacitati: p.capacitati, conectat: C.conectat(p, config), instalare: path.join(p.dir, 'instalare.md'), ...(p.usa && p.instalat ? { usa: U.stare(p) } : {}), ...(p.autorizare && p.instalat ? { autorizare: legatura(p) } : {}) }));
   const esteLoc = fs.existsSync(path.join(loc, 'loc.yaml'));

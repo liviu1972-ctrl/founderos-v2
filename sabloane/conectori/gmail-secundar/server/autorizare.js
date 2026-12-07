@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 'use strict';
-// Autorizarea conectorului „gmail-personal” (§10; docs/gmail-personal.md §3), ca `asociaza` la WhatsApp: omul o pornește
-// o dată, din Terminal, scriptul de instalare sau butonul „Reconectează” din Legături.
+// Autorizarea conectorului „gmail-secundar” (§10; docs/gmail-secundar.md §3), ca `asociaza` la WhatsApp: omul o pornește
+// o dată, din Terminal, din instaleaza-gmail-secundar.cmd sau cu butonul „Reconectează” din Legături.
 //
-//   node autorizare.js conecteaza [--cont <adresa>]   deschide pagina Google; omul alege contul personal și acceptă
+//   node autorizare.js conecteaza [--cont <adresa>]   deschide pagina Google; omul alege contul secundar și acceptă
 //   node autorizare.js stare [--json]                 legat (cu adresa) sau de reconectat, fără nicio cheie
 //   node autorizare.js deconecteaza                   retrage accesul la Google și șterge tokenul de pe calculator
 //
@@ -46,7 +46,7 @@ function emailDinIdToken(idToken) {
   } catch { return null; }
 }
 
-// Cheile clientului: din mediu, altfel din .env al locului personal (`<personal>\conectori\gmail-personal\server`).
+// Cheile clientului: din mediu, altfel din .env al locului personal (`<personal>\conectori\gmail-secundar\server`).
 function cheiClient(env = process.env, { dirServer = __dirname } = {}) {
   const k = G.chei(env);
   if (k.id && k.secret) return k;
@@ -54,8 +54,8 @@ function cheiClient(env = process.env, { dirServer = __dirname } = {}) {
   const r = { ...k };
   try {
     for (const rand of fs.readFileSync(f, 'utf8').split(/\r?\n/)) {
-      const m = /^\s*(GMAIL_PERSONAL_CLIENT_ID|GMAIL_PERSONAL_CLIENT_SECRET)\s*=\s*(.*?)\s*$/.exec(rand);
-      if (m) r[m[1] === 'GMAIL_PERSONAL_CLIENT_ID' ? 'id' : 'secret'] = m[2].replace(/^(['"])(.*)\1$/, '$2');
+      const m = /^\s*(GMAIL_SECUNDAR_CLIENT_ID|GMAIL_SECUNDAR_CLIENT_SECRET)\s*=\s*(.*?)\s*$/.exec(rand);
+      if (m) r[m[1] === 'GMAIL_SECUNDAR_CLIENT_ID' ? 'id' : 'secret'] = m[2].replace(/^(['"])(.*)\1$/, '$2');
     }
   } catch { /* fără .env */ }
   return r;
@@ -88,11 +88,11 @@ async function conecteaza({ env = process.env, deschide = deschideBrowser, spune
     const p = u.searchParams;
     if (p.get('state') !== stare) { res.writeHead(400, { 'Content-Type': 'text/html; charset=utf-8' }).end(PAGINA('Cererea nu e a acestei legări', 'Pornește din nou legarea, din founderOS.')); return; }
     if (p.get('error')) {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(PAGINA('Gmail-ul personal nu e legat', 'Ai refuzat accesul în pagina Google. Poți închide fereastra.'));
-      terminat.nu(G.eroareLegatura('refuzat', `Google spune „${String(p.get('error')).slice(0, 60)}”: accesul n-a fost dat. Gmail-ul personal rămâne nelegat.`));
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(PAGINA('Gmail-ul secundar nu e legat', 'Ai refuzat accesul în pagina Google. Poți închide fereastra.'));
+      terminat.nu(G.eroareLegatura('refuzat', `Google spune „${String(p.get('error')).slice(0, 60)}”: accesul n-a fost dat. Gmail-ul secundar rămâne nelegat.`));
       return;
     }
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(PAGINA('Gata', 'Gmail-ul personal e legat de founderOS. Poți închide fereastra.'));
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(PAGINA('Gata', 'Gmail-ul secundar e legat de founderOS. Poți închide fereastra.'));
     terminat.ok(String(p.get('code') || ''));
   });
   await new Promise((ok, nu) => { server.once('error', nu); server.listen(0, '127.0.0.1', ok); });
@@ -100,7 +100,7 @@ async function conecteaza({ env = process.env, deschide = deschideBrowser, spune
   const ceas = setTimeout(() => terminat.nu(G.eroareLegatura('asteptare', 'Pagina Google n-a întors nimic în 10 minute: legarea se pornește din nou.')), asteptare);
   try {
     const url = urlAutorizare({ env, clientId: k.id, redirect, provocare, stare, cont });
-    spune(`Se deschide pagina Google. Alege contul ${cont || 'personal'} (nu pe cel de lucru) și acceptă accesul. Dacă nu se deschide, copiezi adresa aceasta în browser:\n${url}`);
+    spune(`Se deschide pagina Google. Alege contul ${cont || 'secundar'} (nu pe cel de lucru) și acceptă accesul. Dacă nu se deschide, copiezi adresa aceasta în browser:\n${url}`);
     if (!(await deschide(url))) spune('Browserul nu s-a deschis singur: copiezi adresa de mai sus.');
     const code = await cod;
     let r;
@@ -118,7 +118,7 @@ async function conecteaza({ env = process.env, deschide = deschideBrowser, spune
     }
     secrete.push(j.refresh_token, j.access_token);
     const adresa = emailDinIdToken(j.id_token);
-    if (cont && adresa && adresa !== String(cont).toLowerCase()) throw G.eroareLegatura('alt-cont', `Ai ales contul ${adresa}, nu ${cont}: legarea nu s-a făcut. O pornești din nou și alegi contul personal.`);
+    if (cont && adresa && adresa !== String(cont).toLowerCase()) throw G.eroareLegatura('alt-cont', `Ai ales contul ${adresa}, nu ${cont}: legarea nu s-a făcut. O pornești din nou și alegi contul secundar.`);
     const drepturi = String(j.scope || '').split(/\s+/).filter(Boolean);
     const lipsa = G.DREPTURI.filter((d) => d.startsWith('https://') && !drepturi.includes(d));
     if (drepturi.length && lipsa.includes('https://www.googleapis.com/auth/gmail.readonly')) throw G.eroareLegatura('drepturi', 'În pagina Google n-a fost bifat accesul de citire la Gmail: legarea nu s-a făcut. O pornești din nou și bifezi tot.');
@@ -166,7 +166,7 @@ async function deconecteaza({ env = process.env, fetchFn = globalThis.fetch } = 
 }
 
 function randStare(s) {
-  if (s.legat) return `legat: ${s.cont || 'contul personal'}${s.ultimaReusita ? `; ultima chemare reușită ${s.ultimaReusita.slice(0, 16).replace('T', ' ')}` : ''}${s.eroare ? `; ultima eroare: ${s.eroare.text || s.eroare.cod}` : ''}${s.acordCerut ? `; Google așteaptă acordul omului pentru ${s.acordCerut.unealta} (îl dă dintr-o sesiune, cu „Always allow this tool”)` : ''}`;
+  if (s.legat) return `legat: ${s.cont || 'contul secundar'}${s.ultimaReusita ? `; ultima chemare reușită ${s.ultimaReusita.slice(0, 16).replace('T', ' ')}` : ''}${s.eroare ? `; ultima eroare: ${s.eroare.text || s.eroare.cod}` : ''}${s.acordCerut ? `; Google așteaptă acordul omului pentru ${s.acordCerut.unealta} (îl dă dintr-o sesiune, cu „Always allow this tool”)` : ''}`;
   if (s.niciodata) return 'nelegat: omul rulează `conecteaza`';
   return `de reconectat${s.cont ? ` (${s.cont})` : ''}: ${s.eroare && s.eroare.text ? s.eroare.text : 'tokenul nu mai e pe calculator'}`;
 }
@@ -177,12 +177,12 @@ async function main(argv) {
   const cont = i >= 0 ? String(rest[i + 1] || '') : '';
   if (cmd === 'conecteaza') {
     const r = await conecteaza({ cont, spune: (t) => console.log(t) });
-    console.log(`Legat: Gmail-ul personal ${r.cont || ''} merge cu founderOS.${r.lipsa.length ? ` În pagina Google n-au fost bifate: ${r.lipsa.map((d) => d.replace(/^.*\//, '')).join(', ')}; fără ele, unele unelte nu merg.` : ''} Asistentul îl vede din sesiunea următoare.`);
+    console.log(`Legat: Gmail-ul secundar ${r.cont || ''} merge cu founderOS.${r.lipsa.length ? ` În pagina Google n-au fost bifate: ${r.lipsa.map((d) => d.replace(/^.*\//, '')).join(', ')}; fără ele, unele unelte nu merg.` : ''} Asistentul îl vede din sesiunea următoare.`);
     return 0;
   }
   if (cmd === 'stare') {
     const s = stare();
-    console.log(rest.includes('--json') ? JSON.stringify(s, null, 1) : `Gmail personal: ${randStare(s)}.`);
+    console.log(rest.includes('--json') ? JSON.stringify(s, null, 1) : `Gmail secundar: ${randStare(s)}.`);
     return 0;
   }
   if (cmd === 'deconecteaza') {

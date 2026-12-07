@@ -124,9 +124,9 @@ test('S69: instalarea nivelului 1, a doua rulare neschimbătoare, verificarea î
   // `organizatii`: nivelul 2, câte o verificare pe organizație de pe calculator (aici, niciuna)
   assert.deepStrictEqual(Object.keys(v), ['nivel', 'complet', 'pasi', 'organizatii']);
   assert.deepStrictEqual(v.organizatii, []);
-  assert.deepStrictEqual(v.pasi.map((p) => p.id), ['program', 'loc-personal', 'ceas-pus', 'loc-deschis', 'email', 'calendar', 'drive', 'whatsapp', 'gmail-personal', 'ceas-programat', 'onboarding', 'procese', 'copie', 'primul-rezultat']);
+  assert.deepStrictEqual(v.pasi.map((p) => p.id), ['program', 'loc-personal', 'ceas-pus', 'loc-deschis', 'email', 'calendar', 'drive', 'whatsapp', 'gmail-secundar', 'ceas-programat', 'onboarding', 'procese', 'copie', 'primul-rezultat']);
   for (const p of v.pasi) assert.deepStrictEqual(Object.keys(p), ['id', 'titlu', 'stare', 'cum', 'optional', 'urma']);
-  assert.deepStrictEqual(v.pasi.filter((p) => p.optional).map((p) => p.id), ['drive', 'whatsapp', 'gmail-personal']);
+  assert.deepStrictEqual(v.pasi.filter((p) => p.optional).map((p) => p.id), ['drive', 'whatsapp', 'gmail-secundar']);
   assert.deepStrictEqual(v.pasi.filter((p) => p.stare === 'facut').map((p) => p.id), ['program', 'loc-personal', 'ceas-pus']);
   assert.strictEqual(v.complet, false);
   assert.strictEqual(pas(v, 'procese').titlu, 'Alege ce face Ada singur(ă): cel puțin un proces gata făcut, pus');
@@ -169,7 +169,7 @@ test('S69: instalarea nivelului 1, a doua rulare neschimbătoare, verificarea î
   assert.deepStrictEqual(model.verifica(personal), []);
 
   v = I.verificare(personal);
-  assert.deepStrictEqual(v.pasi.filter((p) => p.stare === 'de_facut').map((p) => p.id), ['drive', 'whatsapp', 'gmail-personal', 'copie', 'primul-rezultat']);
+  assert.deepStrictEqual(v.pasi.filter((p) => p.stare === 'de_facut').map((p) => p.id), ['drive', 'whatsapp', 'gmail-secundar', 'copie', 'primul-rezultat']);
   assert.strictEqual(v.complet, false);
   assert.match(I.text(v), /Instalarea, nivelul 1: 9 din 11 pași\.[\s\S]*Ce faci acum: Copia memoriei, în afara calculatorului\.\nPe github\.com faci un depozit nou, privat și gol \(fără README\)/);
   // copia memoriei, într-un depozit gol de probă
@@ -177,7 +177,7 @@ test('S69: instalarea nivelului 1, a doua rulare neschimbătoare, verificarea î
   execFileSync('git', ['init', '-q', '--bare', depozit]);
   assert.match(instaleaza(radacina, 'copie', adresa(depozit)).stdout, /e legat de .* și memoria a ajuns acolo/);
   v = I.verificare(personal);
-  assert.deepStrictEqual(v.pasi.filter((p) => p.stare === 'de_facut').map((p) => p.id), ['drive', 'whatsapp', 'gmail-personal', 'primul-rezultat']);
+  assert.deepStrictEqual(v.pasi.filter((p) => p.stare === 'de_facut').map((p) => p.id), ['drive', 'whatsapp', 'gmail-secundar', 'primul-rezultat']);
   assert.match(I.text(v), /Instalarea, nivelul 1: 10 din 11 pași\.[\s\S]*Ce faci acum: Primul rezultat a ajuns pe placa asistentului\.\nNu e nimic de făcut/);
 
   // prima rulare a procesului de dimineață: rezultatul ei e al taskului cazului, pe placa asistentului

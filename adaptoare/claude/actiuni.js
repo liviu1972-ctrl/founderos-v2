@@ -17,8 +17,8 @@ const C = require('../../nucleu/conectori');
 // doar când omul are cel puțin un destinatar de WhatsApp la „permite” (`whatsappPermis`, 22 nov., §11, „Destinatarii
 // omului”). Altfel regula din setări rămâne, ca până atunci: o sesiune deschisă înaintea aducerii la zi are matcherul
 // vechi al pazei (fără `execute_operation`), iar regula `ask` din setări e cea probată cu fereastra adevărată.
-// Din 7 dec. (Gmail personal; §11), și uneltele `trimite-email` ale conectorilor proprii cu capacitatea `email`, cu numele
-// întreg (`mcp__gmail-personal__send_message`): fără asta, regula `ask` a omului ar trece peste „allow” al pazei la
+// Din 7 dec. (Gmail secundar; §11), și uneltele `trimite-email` ale conectorilor proprii cu capacitatea `email`, cu numele
+// întreg (`mcp__gmail-secundar__send_message`): fără asta, regula `ask` a omului ar trece peste „allow” al pazei la
 // emailul către el însuși.
 const pazite = (pachete, { whatsappPermis = false } = {}) => new Set([
   ...C.reguli({ intreaba: [], refuza: ['trimite-email'] }, pachete.filter((p) => p.forma === 'cont' || p.capacitati.includes('email'))).deny,

@@ -7,7 +7,7 @@
 //
 //  - ușile (Slack): din semnul lor de viață la un minut (`nucleu/usa.js`), cu repornirile de azi ale ceasului;
 //  - WhatsApp: din `stare.json` al componentei (asociat sau nu, ultima sincronizare);
-//  - un conector propriu cu autorizare (Gmail personal): legat, cu adresa, sau de reconectat, din funcția lui `stare`;
+//  - un conector propriu cu autorizare (Gmail secundar): legat, cu adresa, sau de reconectat, din funcția lui `stare`;
 //  - conectorii din contul Claude (Gmail, Calendarul, Drive): doar că sunt legați în cont. Un conector expirat se vede
 //    abia când îl folosește o sesiune, deci rândul lor e cel mai slab și nu se face niciodată portocaliu;
 //  - ceasul: ultima bătaie a programării, din `.git/founderos-batai.ndjson` al locului personal;
@@ -66,7 +66,7 @@ function whatsapp(p, personal, { env }) {
   };
 }
 
-// Un conector propriu cu autorizare la un serviciu (Gmail personal, 7 dec.): starea o citește funcția lui `stare`, din
+// Un conector propriu cu autorizare la un serviciu (Gmail secundar, 7 dec.): starea o citește funcția lui `stare`, din
 // fișierele lui din profilul omului (tokenul nu iese de acolo); „Reconectează” pornește `conecteaza` pe calculator.
 // `acord`: legat, dar serviciul așteaptă acordul omului pentru o unealtă (Google, la citire, cerut într-o rulare fără
 // om); rândul e portocaliu, fără buton: acordul se dă dintr-o sesiune.

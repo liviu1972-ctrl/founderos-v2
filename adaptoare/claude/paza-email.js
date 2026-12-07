@@ -3,7 +3,7 @@
 // Paza pe destinatar a trimiterilor către oameni (22 nov.; §11, „Mesajul către omul locului nu e acțiune externă” și
 // „Destinatarii omului”; §10, „Canalele către om”). Un hook `PreToolUse` al programului, în orice sesiune și în rulările
 // autonome, pe uneltele de trimitere: emailul conectorilor de cont și al celor proprii cu capacitatea `email`
-// (`trimite-email` din `actiuni.yaml`: la Gmail și la Gmail personal, send_message, reply, forward) și execuția unei
+// (`trimite-email` din `actiuni.yaml`: la Gmail și la Gmail secundar, send_message, reply, forward) și execuția unei
 // operații WhatsApp pregătite (`trimite-whatsapp`: execute_operation).
 // Își păstrează numele și înregistrarea de la început (un nume nou ar lăsa setările vechi fără hook).
 //
@@ -35,7 +35,7 @@ const AUTONOM = (intrare, env) => intrare.permission_mode === 'dontAsk' || env.F
 const TOATE = /^mcp__.*__(send_message|reply|forward|execute_operation)$/;
 
 // Uneltele de email păzite: numele scurte ale uneltelor de trimitere (`trimite-email`) ale conectorilor de cont și ale
-// celor proprii cu capacitatea `email` (Gmail personal, 7 dec.; §11), cu aceleași nume.
+// celor proprii cu capacitatea `email` (Gmail secundar, 7 dec.; §11), cu aceleași nume.
 const deEmail = (p) => p.forma === 'cont' || p.capacitati.includes('email');
 function unelte(pachete) {
   return [...new Set(pachete.filter(deEmail).flatMap((p) => p.actiuni['trimite-email'] || []))].sort();

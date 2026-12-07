@@ -265,13 +265,13 @@ function unelte(personal) {
     const n = note[id];
     const stare = n && n.merge === true ? 'merge' : n && n.merge === false ? 'nu-merge' : 'nelegat';
     let text = n && n.text ? String(n.text) : id === 'whatsapp' && stare === 'nelegat' && !wa ? 'îl leagă administratorul' : null;
-    // al doilea cont de email (Gmail personal, 7 dec.), în același rând, fără rând nou: forma rămâne de patru
+    // al doilea cont de email (Gmail secundar, 7 dec.), în același rând, fără rând nou: forma rămâne de patru
     if (id === 'email' && doi) text = text ? `${text}; ${doi}` : doi;
     return { id, titlu, stare, la: n && n.la ? String(n.la) : null, text };
   });
 }
 
-// Al doilea cont de email al omului: un conector propriu de email, instalat, cu autorizare (Gmail personal), spus pe
+// Al doilea cont de email al omului: un conector propriu de email, instalat, cu autorizare (Gmail secundar), spus pe
 // limba omului, cu adresa; null dacă nu e. Starea vine din funcția `stare` a conectorului, fără rețea.
 function alDoileaEmail(personal) {
   try {

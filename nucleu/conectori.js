@@ -45,7 +45,7 @@ function citeste(dir) {
     usa: forma === 'propriu' && p.usa ? String(p.usa) : null,
     // canalul către om (§10, §11): funcțiile prin care programul îi scrie omului, fără model (`catre_om: server/catre-om.js`)
     catreOm: forma === 'propriu' && p.catre_om ? String(p.catre_om) : null,
-    // autorizarea la un serviciu (§10; 7 dec., Gmail personal): `conecteaza` și starea legăturii, citită fără model
+    // autorizarea la un serviciu (§10; 7 dec., Gmail secundar): `conecteaza` și starea legăturii, citită fără model
     autorizare: forma === 'propriu' && p.autorizare ? String(p.autorizare) : null,
     // uneltele serverului, aflate la instalare (doar la cel propriu): cele fără acțiune merg la „întreabă”
     unelte: instalat && Array.isArray(instalat.unelte) ? instalat.unelte.map(String) : null, instalat,
@@ -138,7 +138,7 @@ function reguli(drepturi, pachete) {
 }
 
 // O rulare fără om (§8): uneltele acțiunilor din `unelte_permise`, cu numele fix din `claude -p`. Trimiterea pe email a
-// unui conector propriu al omului (Gmail personal, 7 dec.; §10, §19, 99) nu intră într-o rulare: rezultatul către om
+// unui conector propriu al omului (Gmail secundar, 7 dec.; §10, §19, 99) nu intră într-o rulare: rezultatul către om
 // pleacă pe canalele lui, prin Gmail-ul de lucru, iar o activitate care trimite o face prin conectorul de cont.
 const nuInRulare = (p, act) => p.forma === 'propriu' && p.al === 'om' && act === 'trimite-email';
 const pentruRulare = (actiuni, pachete) => {
@@ -238,7 +238,7 @@ function mediuServer(dirInstalat, env = process.env) {
   // Discuția de la distanță (§10): sesiunea pornită de o ușă își spune firul, ca unealta de acord să pună cardul acolo.
   // Nu e o cheie: doar id-ul discuției, din mediul sesiunii.
   if (env.FOUNDEROS_DISCUTIE && /^[\w.:-]{1,200}$/.test(env.FOUNDEROS_DISCUTIE)) m.FOUNDEROS_DISCUTIE = env.FOUNDEROS_DISCUTIE;
-  // Semnul unei rulări a ceasului (§8): un conector care cere acordul omului la serviciu (Gmail personal: formularul
+  // Semnul unei rulări a ceasului (§8): un conector care cere acordul omului la serviciu (Gmail secundar: formularul
   // Google) alege fără el calea pentru rulări fără om. Nu e o cheie.
   if (env.FOUNDEROS_CEAS === '1') m.FOUNDEROS_CEAS = '1';
   // folderul datelor conectorului din profilul omului, mutat (probele): `FOUNDEROS_<ID>_DIR`, ca la WhatsApp
