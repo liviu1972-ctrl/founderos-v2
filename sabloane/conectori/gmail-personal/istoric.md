@@ -1,5 +1,9 @@
 # Istoricul conectorului
 
+## 0.1.1, după prima legare pe viu (7 dec. 2026)
+
+Legarea pe un cont Gmail vechi a mers din prima (clientul Desktop din Personal mode, pagina Google, tokenul pe calculator), dar procesul cădea pe Windows la ieșire, după „Legat” (codul 9), iar scriptul de instalare ar fi spus „Legarea n-a mers”: `autorizare.js` închide acum și conexiunea ținută de browser și iese fără `process.exit` pe loc. `instalare.md`: verificarea în doi pași a contului personal, cerută de Google Cloud din 12 iulie 2026; pagina vine completată; ce faci dacă fereastra cu secretul s-a închis („Add secret”).
+
 ## 0.1.0, prima formă (7 dec. 2026)
 
 Hotărât de Liviu pe 7 dec. (docs/gmail-personal.md; §19, 99). Serverul MCP local care cheamă serverul MCP Gmail al Google (`https://gmailmcp.googleapis.com`), doar cu `fetch`, fără biblioteci: `/mcp/v1` în sesiunea cu omul, când clientul știe formularele MCP, cu formularul de acord al Google trecut clientului și răspunsul dus înapoi; `/mcp/v1self` în rulările ceasului (`FOUNDEROS_CEAS=1`) și la un client fără formulare. Autorizarea `conecteaza`: client OAuth Desktop din proiectul omului (Personal mode), PKCE, întoarcerea pe 127.0.0.1, `access_type=offline`, drepturile `openid email gmail.readonly gmail.compose gmail.modify`; tokenul de reîmprospătare și adresa în `token.json`, starea fără tokenuri în `stare.json`, tokenul de acces doar în memorie. Uneltele: lista din `actiuni.yaml`, cu numele Google, aceleași ca la conectorul de cont (schemele de intrare ale trimiterilor, citite pe 7 dec. din conectorul Gmail al contului: `to`, `cc`, `bcc` ca liste de adrese, `draftId`; `reply` are și el `to`, `cc`, `bcc`); `tools/list` o dă fără token, iar cu token ia schemele de la Google. Teste pe un Google simulat (tokenuri, pagina de acord, serverul MCP cu formularul), cu cheia-capcană. Neprobat pe viu: `tools/list` real, clientul Desktop primit de serverul MCP, formularul Google în aplicația desktop.

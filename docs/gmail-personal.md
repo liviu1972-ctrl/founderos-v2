@@ -55,7 +55,7 @@ Conectorul Gmail din Claude leagă un singur cont Google; al doilea îl înlocui
 
 **Pasul nou** în `nucleu/instalare.js` (NIVEL_1), opțional, după „Emailul legat”: „Gmailul personal legat”, ca pasul de WhatsApp. Nota lui, cu `instaleaza.js noteaza gmail-personal`.
 
-**Pașii, pentru om și admin** (în `instalare.md` al pachetului; se fixează la proba pe viu):
+**Pașii, pentru om și admin** (cei exacți, probați pe viu pe 7 dec., sunt în `instalare.md` al pachetului; aflat la probă: Google Cloud cere verificarea în doi pași pe contul personal din 12 iulie 2026, iar secretul clientului se arată o singură dată, altfel „Add secret”):
 1. 👤 În browser, logat în contul Gmail personal (nu în cel de lucru): pagina Google Cloud „Personal mode”, tipul aplicației „Desktop”, „Use this client for an AI-powered agent”, acceptă termenii.
 2. 👤 Copiază ID-ul și secretul clientului (secretul nu se mai arată după ce închizi fereastra) și le lipește când le cere scriptul.
 3. 👤 Dacă pagina cere, pornește în proiect API-ul Gmail și serverul MCP Gmail (se confirmă la probă).

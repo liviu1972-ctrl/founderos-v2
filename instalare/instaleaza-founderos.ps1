@@ -202,9 +202,10 @@ function Gmail-Personal([string]$adresa) {
   if (-not $areSecret) {
     Spune ('Faci clientul Google în browser, într-o fereastră privată (Ctrl+Shift+N în Chrome), logat doar în contul personal ({0}), nu în cel de lucru.' -f $adresa)
     Spune ('1. În fereastra privată deschizi {0}' -f $GMAIL_PERSONAL_PAGINA)
-    Spune '2. Apeși „Set up personal mode”; la „Select Project” apeși „Create a new project” și completezi ce cere pagina.'
-    Spune '3. La „Application type” alegi „Desktop app”, la „Name” scrii founderOS, lași bifat „Use this client for an AI-powered agent”, bifezi „I agree to the Google API Services: User Data Policy.” și apeși „Continue”.'
-    Spune '4. Lipești aici „Client ID” și „Client Secret”. Nu închide pagina până nu le-ai lipit.'
+    Spune '   Dacă pagina spune „Google Cloud access blocked”: apeși „Enable MFA”, pornești verificarea în doi pași a contului personal (telefonul și un cod prin SMS), apoi reîncarci pagina după un minut sau două.'
+    Spune '2. Pagina „Personal mode onboarding” vine completată („Create a new project”, „Desktop app”, bifa „Use this client for an AI-powered agent”). La „Name” scrii founderOS, bifezi „I agree to the Google API Services: User Data Policy.” și apeși „Continue”.'
+    Spune '3. Apare fereastra cu „Client ID” și „Client Secret”. Nu o închide: secretul nu se mai arată. Le lipești aici, pe rând.'
+    Spune '   Dacă s-a închis: https://console.cloud.google.com/auth/clients, clientul founderOS, iar la „Client secrets” apeși „Add secret” și îl copiezi pe cel nou.'
     Spune 'Cheile nu le scrii în chat și nu le trimiți nimănui.'
     $cid = ''
     while ($cid -notmatch '^\S+\.apps\.googleusercontent\.com$') {

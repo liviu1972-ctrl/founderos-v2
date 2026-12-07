@@ -128,6 +128,9 @@ async function conecteaza({ env = process.env, deschide = deschideBrowser, spune
     return { cont: adresa, drepturi, lipsa };
   } finally {
     clearTimeout(ceas);
+    // conexiunea ținută deschisă de browser se închide și ea: altfel serverul nu se oprește, iar ieșirea procesului
+    // cădea pe Windows (proba din 7 dec.: „Assertion failed … async.c”, codul 9, după „Legat”)
+    if (server.closeAllConnections) server.closeAllConnections();
     server.close();
   }
 }
@@ -190,7 +193,11 @@ async function main(argv) {
 }
 
 if (require.main === module) {
-  main(process.argv.slice(2)).then((c) => process.exit(c)).catch((e) => { console.error(e.message); process.exit(1); });
+  // Ieșirea fără `process.exit` pe loc: pe Windows, oprirea bruscă cât se mai închid conexiunile lui fetch cădea cu codul
+  // 9 deși legarea reușise (proba din 7 dec.), iar scriptul de instalare spunea „Legarea n-a mers”. Procesul se încheie
+  // singur cu codul dat; ceasul, care nu ține procesul în viață, îl oprește doar dacă ceva rămâne agățat.
+  const iesi = (c) => { process.exitCode = c; setTimeout(() => process.exit(c), 3000).unref(); };
+  main(process.argv.slice(2)).then(iesi).catch((e) => { console.error(e.message); iesi(1); });
 }
 
 module.exports = { conecteaza, stare, deconecteaza, randStare, pkce, urlAutorizare, emailDinIdToken, cheiClient, deschideBrowser };
