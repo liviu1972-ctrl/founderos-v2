@@ -1,6 +1,6 @@
 id: gmail-secundar
 fel: conector
-versiune: 0.3.0
+versiune: 0.3.1
 nume: "Gmail secundar"
 descriere: "Al doilea cont Gmail al omului (personal sau de lucru), prin serverul MCP oficial Gmail al Google: căutare, citire, etichete, ciorne și, cu acordul omului, trimitere. Gmail-ul de lucru rămâne pe conectorul din contul Claude."
 reteta: 2

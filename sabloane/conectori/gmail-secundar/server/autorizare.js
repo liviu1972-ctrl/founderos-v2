@@ -182,7 +182,7 @@ async function main(argv) {
   }
   if (cmd === 'stare') {
     const s = stare();
-    console.log(rest.includes('--json') ? JSON.stringify(s, null, 1) : `Gmail secundar: ${randStare(s)}.`);
+    console.log(rest.includes('--json') ? JSON.stringify(s, null, 1) : `Gmail secundar: ${randStare(s)}`.replace(/\.?$/, '.'));
     return 0;
   }
   if (cmd === 'deconecteaza') {

@@ -1,5 +1,9 @@
 # Istoricul conectorului
 
+## 0.3.1, după reconectarea pe viu (7 dec. 2026)
+
+`autorizare.js stare` nu mai pune un al doilea punct după textul erorii, care se încheie deja cu punct (proba pe viu a accesului retras și a reconectării, 7 dec.).
+
 ## 0.3.0, „Gmail secundar” și programul de instalare (7 dec. 2026)
 
 Redenumit de Liviu pe 7 dec.: „Gmail personal” devine „Gmail secundar” (al doilea cont Gmail legat, personal sau de lucru; celălalt rămâne Gmail-ul de lucru). Id-ul și serverul `gmail-secundar` (uneltele `mcp__gmail-secundar__…`), cheile `GMAIL_SECUNDAR_CLIENT_ID` și `GMAIL_SECUNDAR_CLIENT_SECRET`, folderul datelor `%USERPROFILE%\.founderos\v2\gmail-secundar` (`FOUNDEROS_GMAIL_SECUNDAR_DIR`), Google-ul simulat `GMAIL_SECUNDAR_GOOGLE`; descrierea uneltelor spune „SECUNDAR (al doilea cont legat, nu cel de lucru)”. O instalare de dinainte se mută de mână: cheile din `.env`, folderul datelor și serverul înregistrat. Programul de instalare `instalare/instaleaza-gmail-secundar.cmd` face pașii din `instalare.md`, câte unul, și sare peste ce e făcut; scriptul nivelului 1 îl pornește la „da”.
