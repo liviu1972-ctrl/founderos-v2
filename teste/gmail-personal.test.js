@@ -1,7 +1,7 @@
 'use strict';
 // Al doilea cont Gmail (7 dec.; §10, „Gmail-ul personal”; §11; §19, 99; §17 S139, S141–S144, S146): conectorul propriu
 // `gmail-personal` în program: paza pe destinatar lărgită la el, regulile fără `ask` pentru trimiterile lui, rulările
-// care îl citesc dar nu trimit prin el, canalul către om rămas pe Gmail-ul de firmă, rândul din Legături, profilul,
+// care îl citesc dar nu trimit prin el, canalul către om rămas pe Gmail-ul de lucru, rândul din Legături, profilul,
 // pasul din lista instalării, `conector.js stare` și semnul ceasului dat serverului. Google e simulat
 // (`sabloane/conectori/gmail-personal/teste/google-simulat.js`), pe 127.0.0.1. Testele serverului și ale autorizării
 // stau în pachet; aici, doar legăturile cu programul.
@@ -169,6 +169,19 @@ test('S144: tokenul căzut → Legăturile arată „de reconectat”, cu comand
   // S146: nimic din ce ajunge la pagină nu poartă tokenul
   assert.doesNotMatch(JSON.stringify(l), /canar/);
   cu(a.env, () => assert.strictEqual(require('../nucleu/profil').panou(a.personal).unelte.find((x) => x.id === 'email').text, 'Gmail personal (ilinca.personal@gmail.test): de reconectat'));
+});
+
+test('S145: Google așteaptă acordul (cerut într-o rulare fără om) → Legăturile: legat, dar portocaliu, cu unealta, fără comandă nouă', () => {
+  const a = om();
+  scrieDate(a, { ...LEGAT, 'stare.json': { ...LEGAT['stare.json'], acord_cerut: { unealta: 'search_threads', la: '2026-12-07T07:00:00.000Z' } } });
+  const l = L.stare(a.personal, { env: a.env, config: JSON.parse(fs.readFileSync(a.config, 'utf8')) });
+  const r = l.canale.find((x) => x.id === 'gmail-personal');
+  assert.deepStrictEqual([r.bine, r.acord, r.cont], [false, { unealta: 'search_threads', la: '2026-12-07T07:00:00.000Z' }, 'ilinca.personal@gmail.test']);
+  assert.ok(l.rele >= 1);
+  // tokenul căzut are întâietate: întâi reconectarea
+  scrieDate(a, { ...CAZUT, 'stare.json': { ...CAZUT['stare.json'], acord_cerut: { unealta: 'search_threads', la: '2026-12-07T07:00:00.000Z' } } });
+  const r2 = L.stare(a.personal, { env: a.env, config: JSON.parse(fs.readFileSync(a.config, 'utf8')) }).canale.find((x) => x.id === 'gmail-personal');
+  assert.deepStrictEqual([r2.bine, r2.acord], [false, null]);
 });
 
 test('S141, S142: paza ca hook, pe locul Ilincăi: un răspuns din Gmail-ul personal către Dan cere acordul; către ea, fără; pe ceas, refuz', () => {

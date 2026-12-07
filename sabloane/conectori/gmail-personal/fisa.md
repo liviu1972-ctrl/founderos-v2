@@ -13,7 +13,7 @@ Leagă al doilea cont Gmail al omului, cel personal, prin serverul MCP Gmail al 
 
 ## Limitele cunoscute
 
-- Acordurile sunt în două straturi: ale founderOS (drepturi.yaml, fereastra aplicației, paza pe destinatar) și ale Google, care cere singur acordul la acțiunile sensibile, cu un formular (`/mcp/v1`). Claude Code trece formularul omului în sesiune; neprobat încă pe viu în aplicația desktop.
+- Acordurile sunt în două straturi: ale founderOS (drepturi.yaml, fereastra aplicației, paza pe destinatar) și ale Google, care cere singur acordul cu un formular: la trimiteri mereu, la citire când sunt emailuri de la alții. În sesiune, formularul ajunge la om în aplicație; „Always allow this tool” îl oprește pentru unealta aceea. Într-o rulare fără om nu are cine răspunde: citirea Gmail-ului personal merge doar după ce omul a ales „Always allow this tool” pentru citire, iar până atunci Legăturile arată „așteaptă acordul tău”. Formularul în aplicația desktop e încă de probat pe viu.
 - Tokenul de reîmprospătare stă necriptat în profilul omului (`%USERPROFILE%\.founderos\v2\gmail-personal\token.json`), în afara Git, ca datele WhatsApp. Cine are fișierul are accesul dat: se retrage din contul Google sau cu `autorizare.js deconecteaza`.
 - O schimbare a parolei contului Google sau retragerea accesului din cont oprește legătura: Legăturile arată „de reconectat”, iar rularea spune că Gmail-ul personal n-a putut fi citit, fără să se blocheze.
 - Lista uneltelor e fixă, din `actiuni.yaml`; o unealtă nouă a Google intră doar cu o versiune nouă a pachetului.

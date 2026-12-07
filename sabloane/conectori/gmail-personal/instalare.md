@@ -12,6 +12,9 @@ Pașii (probați pe viu pe 7 dec. 2026, pe un cont Gmail vechi):
 6. Fără script, în PowerShell: `node C:\founderos\program\conector.js instaleaza gmail-personal --loc C:\founderos\personal`. Serverul se înregistrează în aplicația Claude.
 7. Fără script, în același PowerShell: `node C:\founderos\personal\conectori\gmail-personal\server\autorizare.js conecteaza --cont <adresa personală>`. Se deschide pagina Google: alegi contul personal, apeși „Continue” (sau „Continuă”) și bifezi tot ce cere accesul la Gmail. Pagina spune „Gata”, iar PowerShell scrie „Legat”.
 8. Verifică: `node C:\founderos\program\conector.js stare` arată rândul `gmail-personal` „conectat”, cu „legat: <adresa personală>” sub el.
-9. Închide aplicația Claude și deschide-o din nou: asistentul vede Gmail-ul personal din sesiunea următoare. Îi spui: „<Asistentul>, hai să verificăm Gmail-ul personal”; el încearcă o căutare și o notează.
+9. Închide aplicația Claude și deschide-o din nou: asistentul vede Gmail-ul personal din sesiunea următoare. Îi spui: „<Asistentul>, hai să verificăm Gmail-ul personal”; el face o căutare de probă.
+10. Google cere atunci acordul tău, într-un formular al lui, în aplicație („Allow this app to use search_threads?”). Alegi „Always allow this tool”: altfel asistentul nu poate citi Gmail-ul personal în rulările de dimineață și de seară, când nu ești de față. La fel, prima dată când deschide un fir sau un mesaj (`get_thread`, `get_message`). Pentru trimiteri alegi ce vrei: acordul tău din fereastra aplicației rămâne oricum.
+
+Dacă Legăturile arată „Gmail personal: așteaptă acordul tău”, o rulare fără tine a dat de formularul Google: deschizi un chat și ceri asistentului o căutare în Gmail-ul personal, apoi alegi „Always allow this tool”.
 
 Dacă Legăturile arată „Gmail personal: de reconectat” (parola contului schimbată sau accesul retras din contul Google), apeși „Reconectează” acolo, sau rulezi din nou pasul 7. Retragerea de tot: `autorizare.js deconecteaza`, apoi `conector.js scoate gmail-personal`.

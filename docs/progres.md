@@ -738,8 +738,9 @@ Imaginea întreagă: [gmail-personal.md](gmail-personal.md). Hotărât de Liviu 
 - [~] Îndrumările asistentului și onboarding-ul: două conturi, adresa a doua, ce nu se citește din Gmail-ul personal; dimineața și seara îl citesc și pe el
 - [~] Specificația: §10, §11, §13, §14, §17 (S139–S146), §19 (99), §20 (22), §22
 - [~] Testele: ale pachetului (Google simulat, cheia-capcană), S139–S146 (`teste/gmail-personal.test.js`), cele existente lărgite; codul de securitate citit rând cu rând de arhitect (7 dec.)
-- [ ] Pe viu: `tools/list` real (numele, câmpurile destinatarilor, ce lipsește pe `/mcp/v1self`), lista din pachet aliniată
-- [ ] Pe viu: clientul Desktop din Personal mode primit de serverul MCP; tokenul ține după repornire și după o oră
+- [x] Pe viu: `tools/list` real (numele, câmpurile destinatarilor, ce lipsește pe `/mcp/v1self`), lista din pachet aliniată (7 dec.: 28 de unelte pe /mcp/v1, 23 pe /mcp/v1self, lista aliniată)
+- [~] Pe viu: clientul Desktop din Personal mode primit de serverul MCP; tokenul ține după repornire și după o oră (primit și legat pe 7 dec.; repornirea și ora rămân)
+- [~] Protocolul fără sesiune (MCP 2026-07-28: antetele și `_meta` la fiecare cerere, fără `initialize`) și acordul Google: `input_required` trecut lui Claude Code ca `elicitation/create`, `inputResponses` duse înapoi, `acord_cerut` în rulări și „așteaptă acordul tău” în Legături; „Always allow this tool” la legare (conectorul 0.2.0, aplicația 2.29.0, Zona 1.17.0, raportul 125; pe Google simulat; pe viu, doar forma probată cu un script)
 - [ ] Pe viu: căutare, citire, ciornă, trimitere către sine; formularul Google în aplicație; o rulare `claude -p` pe `/mcp/v1self`
 - [ ] Pe viu: accesul revocat din contul Google, rândul „De reconectat” și reconectarea
 - [x] 👤 1. Alegi contul Gmail pentru probă (7 dec.: un cont Gmail mai vechi al lui Liviu)

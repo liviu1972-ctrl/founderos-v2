@@ -1,11 +1,14 @@
 'use strict';
 // Legătura cu Google a conectorului „gmail-personal”, doar cu ce are Node (fetch): unde stau tokenul și starea, tokenul
-// de acces reîmprospătat și clientul MCP pe Streamable HTTP spre serverul MCP Gmail al Google.
+// de acces reîmprospătat și clientul MCP spre serverul MCP Gmail al Google, pe forma fără sesiune (protocolul
+// 2026-07-28): fără `initialize` și fără `Mcp-Session-Id`; fiecare cerere își poartă antetele și `_meta` (versiunea,
+// clientul, capacitatea de formular), iar acordul Google vine ca rezultat `input_required` și se dă repetând chemarea.
 //
 // Ce se ține și unde (§10; docs/gmail-personal.md §3):
 //  - `token.json`, în %USERPROFILE%\.founderos\v2\gmail-personal (FOUNDEROS_GMAIL_PERSONAL_DIR la probe), în afara Git:
 //    tokenul de reîmprospătare, adresa contului și drepturile date. Îl scrie doar autorizarea (`conecteaza`).
-//  - `stare.json`, alături: adresa, de când e legat, ultima chemare reușită, ultima eroare. Fără niciun token.
+//  - `stare.json`, alături: adresa, de când e legat, ultima chemare reușită, ultima eroare, acordul Google așteptat
+//    (`acord_cerut`: unealta și ora). Fără niciun token și fără nimic din emailuri.
 //  - tokenul de acces stă doar în memorie, cât trăiește procesul.
 // Niciun token și niciun secret nu ajung într-un răspuns, într-o eroare sau în jurnal: tot ce iese trece prin `ascunde`.
 
@@ -23,7 +26,12 @@ const GOOGLE = {
 // nu știe formularul, `/mcp/v1self`, unde lipsesc uneltele care cer mereu acord.
 const CAI = { sesiune: '/mcp/v1', fara_om: '/mcp/v1self' };
 const DREPTURI = ['openid', 'email', 'https://www.googleapis.com/auth/gmail.readonly', 'https://www.googleapis.com/auth/gmail.compose', 'https://www.googleapis.com/auth/gmail.modify'];
-const VERSIUNE_MCP = '2025-06-18';
+// Protocolul MCP vorbit cu Google (proba pe viu din 7 dec.): pe cel vechi, cu sesiune (2025-06-18), Google tratează
+// clientul ca fără formular și omite emailurile („DATA_PROTECTION_POLICY”). Ghidul Google:
+// https://developers.google.com/workspace/guides/mcp-elicitation
+const VERSIUNE_MCP = '2026-07-28';
+// Pașii buclei de acord: o chemare cere de obicei un singur formular; după atâtea, chemarea se oprește cu o eroare.
+const PASI_ACORD = 4;
 
 // Adresele Google; la probe, un Google simulat, doar pe acest calculator. Altă adresă e refuzată: tokenul nu pleacă
 // nicăieri în afara Google, oricum ar fi mediul.
@@ -85,6 +93,19 @@ function noteazaEroarea(env, e, secrete) {
   if (s.eroare && s.eroare.cod === cod) return s;
   return scrieStarea(env, { eroare: { cod, text: ascunde(e && e.message, secrete).slice(0, 300), la: new Date().toISOString() } });
 }
+// Google așteaptă acordul omului pentru o unealtă, iar aici n-a avut cine să-l dea (o rulare a ceasului, un client fără
+// formular): `acord_cerut`, doar cu numele uneltei și ora, fără nimic din formular (el poartă subiecte de emailuri).
+// Se șterge la prima chemare încheiată a aceleiași unelte.
+function noteazaAcordCerut(env, unealta) {
+  const s = citesteStarea(env);
+  if (s.acord_cerut && s.acord_cerut.unealta === unealta) return s;
+  return scrieStarea(env, { acord_cerut: { unealta: String(unealta), la: new Date().toISOString() } });
+}
+function stergeAcordCerut(env, unealta) {
+  const s = citesteStarea(env);
+  if (!s.acord_cerut || s.acord_cerut.unealta !== unealta) return s;
+  return scrieStarea(env, { acord_cerut: null });
+}
 
 // ---------- Tokenul de acces ----------
 
@@ -123,10 +144,9 @@ async function tokenDeAcces(ctx, { nou = false } = {}) {
   return ctx.acces;
 }
 
-// ---------- Clientul MCP (Streamable HTTP) ----------
+// ---------- Clientul MCP (Streamable HTTP, fără sesiune) ----------
 
-// Mesajele unui flux SSE, pe rând, pe măsură ce vin (formularul de acord trebuie primit și trimis înapoi cât fluxul e
-// deschis: Google așteaptă răspunsul omului înainte să încheie chemarea).
+// Mesajele unui flux SSE, pe rând, pe măsură ce vin (Google poate răspunde și așa, nu doar cu JSON).
 async function* mesajeSse(corp) {
   const dec = new TextDecoder();
   let tampon = '';
@@ -143,27 +163,34 @@ async function* mesajeSse(corp) {
   }
 }
 
-// `cale`: '/mcp/v1' sau '/mcp/v1self'. `elicitare`: capacitatea de formular a clientului (din `initialize` al lui
-// Claude Code), declarată mai departe la Google; `laCerere(mesaj)`: răspunsul la o cerere a serverului Google
-// (formularul de acord), întors ca { result } sau { error }.
-function clientMcp(ctx, { cale, elicitare = null, laCerere = async () => ({ error: { code: -32601, message: 'nesuportat' } }), versiune = '0' } = {}) {
-  let sesiune = null;
-  let protocol = null;
-  let pornit = null;
+// Ce declară clientul la fiecare cerere, în `params._meta` (fără ele, Google dă -32602): versiunea, cine e clientul și
+// că știe formularul de acord. Formularul se declară mereu, și în rulările fără om: fără el, Google nu aplică acordul
+// „Always allow this tool” dat de om și omite emailurile pe tăcute; cu el, spune limpede când vrea acordul omului.
+const meta = (versiune) => ({
+  'io.modelcontextprotocol/protocolVersion': VERSIUNE_MCP,
+  'io.modelcontextprotocol/clientInfo': { name: 'founderos-gmail-personal', version: String(versiune || '0') },
+  'io.modelcontextprotocol/clientCapabilities': { elicitation: { form: {} } },
+});
+
+// `cale`: '/mcp/v1' sau '/mcp/v1self'. Clientul nu ține nimic între cereri afară de tokenul de acces (din `ctx`).
+function clientMcp(ctx, { cale, versiune = '0' } = {}) {
   let n = 0;
   const url = () => `${adrese(ctx.env).mcp}${cale}`;
 
-  async function posteaza(mesaj, { timeout = 30000 } = {}) {
+  // Antetele cerute de Google la fiecare POST; `Mcp-Method` și `Mcp-Name` repetă corpul (altfel, -32020 Header mismatch).
+  async function posteaza(mesaj, { timeout = 60000 } = {}) {
     const acces = await tokenDeAcces(ctx);
-    const h = { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', Authorization: `Bearer ${acces}` };
-    if (sesiune) h['Mcp-Session-Id'] = sesiune;
-    if (protocol) h['MCP-Protocol-Version'] = protocol;
+    const h = {
+      Authorization: `Bearer ${acces}`, 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream',
+      'MCP-Protocol-Version': VERSIUNE_MCP, 'Mcp-Method': mesaj.method,
+    };
+    if (mesaj.method === 'tools/call' && mesaj.params && mesaj.params.name) h['Mcp-Name'] = String(mesaj.params.name);
     try {
       return await ctx.fetchFn(url(), { method: 'POST', headers: h, body: JSON.stringify(mesaj), signal: AbortSignal.timeout(timeout) });
     } catch (e) { throw eroareLegatura('retea', `Serverul MCP Gmail al Google nu răspunde (${e.name === 'TimeoutError' ? 'așteptare depășită' : 'fără rețea'}).`); }
   }
 
-  // Răspunsul la cererea cu `id`: din JSON sau din fluxul SSE, unde pot veni înainte cererile serverului.
+  // Răspunsul la cererea cu `id`, din JSON sau din fluxul SSE (unde pot veni înainte notificări, care se lasă).
   async function raspuns(r, id) {
     const tip = String(r.headers.get('content-type') || '');
     if (!tip.includes('text/event-stream')) {
@@ -172,59 +199,66 @@ function clientMcp(ctx, { cale, elicitare = null, laCerere = async () => ({ erro
       return lista.find((m) => m && m.id === id) || null;
     }
     for await (const m of mesajeSse(r.body)) {
-      if (m && m.id === id && (m.result !== undefined || m.error !== undefined) && m.method === undefined) return m;
-      if (m && m.method && m.id !== undefined) {
-        const rasp = await laCerere(m);
-        const r2 = await posteaza({ jsonrpc: '2.0', id: m.id, ...(rasp && rasp.error ? { error: rasp.error } : { result: (rasp && rasp.result) || {} }) });
-        if (r2.body) { try { await r2.arrayBuffer(); } catch { /* nimic de citit */ } }
-      }
+      if (m && m.id === id && m.method === undefined && (m.result !== undefined || m.error !== undefined)) return m;
     }
     return null;
   }
 
   async function verificaStarea(r) {
     if (r.status === 401) { const e = eroareLegatura('acces', 'Google a refuzat tokenul de acces.'); e.status = 401; throw e; }
-    if (r.status === 404 && sesiune) { const e = eroareLegatura('sesiune', 'sesiunea MCP a expirat'); e.status = 404; throw e; }
     if (r.status === 403) throw eroareLegatura('google', 'Google a refuzat chemarea (403): proiectul Google nu are pornit serverul MCP Gmail sau contul nu are dreptul cerut.');
-    if (!r.ok && r.status !== 202) throw eroareLegatura('google', `Serverul MCP Gmail al Google a răspuns ${r.status}.`);
+    // o eroare JSON-RPC poate veni și cu 400 (de pildă -32020, -32602): se citește din corp
+    if (!r.ok && r.status !== 400) throw eroareLegatura('google', `Serverul MCP Gmail al Google a răspuns ${r.status}.`);
   }
 
-  async function initializeaza() {
-    sesiune = null; protocol = null;
-    const id = `i${++n}`;
-    const r = await posteaza({ jsonrpc: '2.0', id, method: 'initialize', params: { protocolVersion: VERSIUNE_MCP, capabilities: elicitare ? { elicitation: elicitare } : {}, clientInfo: { name: 'founderos-gmail-personal', version: versiune } } });
-    await verificaStarea(r);
-    sesiune = r.headers.get('mcp-session-id') || null;
-    const m = await raspuns(r, id);
-    if (!m || m.error) throw eroareLegatura('google', `Serverul MCP Gmail nu s-a deschis${m && m.error ? `: ${String(m.error.message || '').slice(0, 200)}` : ''}.`);
-    protocol = String((m.result && m.result.protocolVersion) || VERSIUNE_MCP);
-    const r2 = await posteaza({ jsonrpc: '2.0', method: 'notifications/initialized' });
-    if (r2.body) { try { await r2.arrayBuffer(); } catch { /* gol */ } }
-  }
-
-  // Chemarea, cu o singură reluare: tokenul de acces refuzat se reîmprospătează, iar o sesiune expirată se redeschide.
-  async function cere(metoda, params, { timeout = 15 * 60 * 1000 } = {}) {
+  // O cerere, cu o singură reluare: tokenul de acces refuzat (401) se reîmprospătează o dată.
+  async function cere(metoda, params = {}, { timeout = 60000 } = {}) {
     for (let incercare = 0; ; incercare += 1) {
       try {
-        if (!pornit) pornit = initializeaza().catch((e) => { pornit = null; throw e; });
-        await pornit;
         const id = `c${++n}`;
-        const r = await posteaza({ jsonrpc: '2.0', id, method: metoda, params }, { timeout });
+        const r = await posteaza({ jsonrpc: '2.0', id, method: metoda, params: { ...params, _meta: { ...(params._meta || {}), ...meta(versiune) } } }, { timeout });
         await verificaStarea(r);
         const m = await raspuns(r, id);
-        if (!m) throw eroareLegatura('google', 'Serverul MCP Gmail n-a dat răspunsul cererii.');
+        if (!m) throw eroareLegatura('google', `Serverul MCP Gmail n-a dat răspunsul cererii${r.status === 400 ? ' (400)' : ''}.`);
         return m;
       } catch (e) {
-        if (incercare === 0 && e.status === 401) { await tokenDeAcces(ctx, { nou: true }); pornit = null; continue; }
-        if (incercare === 0 && e.status === 404) { pornit = null; continue; }
+        if (incercare === 0 && e.status === 401) { await tokenDeAcces(ctx, { nou: true }); continue; }
         throw e;
       }
     }
   }
-  return { cere, url, get sesiune() { return sesiune; } };
+
+  // Chemarea unei unelte, cu bucla de acord. La `input_required`, pentru fiecare cerere din `inputRequests` se cheamă
+  // `laCerere(cerere, { unealta, cheie })`, care întoarce răspunsul omului ({ action, content? }) sau `null` când nu
+  // are cine răspunde (fără om, client fără formular). Răspunsurile se strâng în `inputResponses` și chemarea se repetă
+  // cu același nume, aceleași argumente și `requestState` întors întocmai, până la `complete`.
+  // → mesajul JSON-RPC final, sau { acordCerut: { unealta, metoda? } } când nimeni nu poate răspunde.
+  async function cheama(nume, args = {}, { laCerere = async () => null, pasi = PASI_ACORD } = {}) {
+    let stare = null;
+    for (let pas = 0; ; pas += 1) {
+      const params = { name: nume, arguments: args, ...(stare ? { requestState: stare.requestState, inputResponses: stare.inputResponses } : {}) };
+      const m = await cere('tools/call', params);
+      // -32021 MissingRequiredClientCapability: Google vrea formularul; nu ar trebui (îl declarăm mereu), dar se spune la fel
+      if (m.error && Number(m.error.code) === -32021) return { acordCerut: { unealta: nume } };
+      const r = m.result;
+      if (!r || r.resultType !== 'input_required') return m;
+      if (pas >= pasi) throw eroareLegatura('google', `Google a cerut acordul de ${pas + 1} ori pentru aceeași chemare (${nume}); chemarea s-a oprit.`);
+      const cereri = r.inputRequests && typeof r.inputRequests === 'object' ? Object.entries(r.inputRequests) : [];
+      if (!cereri.length) throw eroareLegatura('google', 'Google a cerut acordul fără niciun formular.');
+      const raspunsuri = {};
+      for (const [cheie, c] of cereri) {
+        const formular = c && c.method === 'elicitation/create' && (!c.params || !c.params.mode || c.params.mode === 'form');
+        const x = formular ? await laCerere(c, { unealta: nume, cheie }) : null;
+        if (!x) return { acordCerut: { unealta: nume, ...(formular ? {} : { metoda: String((c && c.method) || '?') }) } };
+        raspunsuri[cheie] = x.action === 'accept' && x.content ? { action: 'accept', content: x.content } : { action: ['accept', 'decline', 'cancel'].includes(x.action) && x.action !== 'accept' ? x.action : 'cancel' };
+      }
+      stare = { requestState: r.requestState, inputResponses: raspunsuri };
+    }
+  }
+  return { cere, cheama, url };
 }
 
 module.exports = {
-  GOOGLE, CAI, DREPTURI, VERSIUNE_MCP, TEXTE, adrese, dirDate, caiDate, citesteJson, scrieJson, chei, ascunde,
-  eroareLegatura, citesteStarea, scrieStarea, noteazaReusita, noteazaEroarea, context, tokenDeAcces, mesajeSse, clientMcp,
+  GOOGLE, CAI, DREPTURI, VERSIUNE_MCP, PASI_ACORD, TEXTE, meta, adrese, dirDate, caiDate, citesteJson, scrieJson, chei, ascunde,
+  eroareLegatura, citesteStarea, scrieStarea, noteazaReusita, noteazaEroarea, noteazaAcordCerut, stergeAcordCerut, context, tokenDeAcces, mesajeSse, clientMcp,
 };

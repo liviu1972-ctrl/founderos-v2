@@ -503,6 +503,14 @@ test('S144: legăturile, Gmail-ul personal: legat cu adresa; de reconectat → p
   // nicio cheie sau token în ce ajunge la pagină: doar adresa și comanda
   assert.doesNotMatch(JSON.stringify(bine), /token|secret/i);
 });
+// S145 (7 dec.): Google așteaptă acordul omului pentru citire, cerut într-o rulare fără om: portocaliu, fără buton nou
+test('S145: legăturile, Gmail-ul personal: Google așteaptă acordul → rândul spune să ceară o căutare din chat, fără buton', () => {
+  const l = L.legaturi(LEG([{ id: 'gmail-personal', nume: 'Gmail personal', fel: 'autorizare', bine: false, acord: { unealta: 'search_threads', la: LOC_('2026-12-07 07:00') }, cont: 'ilinca.personal@gmail.com', niciodata: false, deCand: LOC_('2026-12-01 10:00'), ultima: null, motiv: null, comanda: 'x' }]), ACUM_L);
+  assert.deepStrictEqual(l.semn, { rau: true, text: 'Gmail personal: așteaptă acordul tău' });
+  assert.strictEqual(l.canale[0].cum, 'Google așteaptă acordul tău pentru citire: deschide un chat și cere asistentului o căutare în Gmail-ul personal.');
+  assert.match(l.canale[0].deCe, /Always allow this tool/);
+  assert.strictEqual(l.canale[0].actiune, undefined);
+});
 test('legăturile: WhatsApp neasociat, ceasul tăcut sau în alt mod, GitHub care nu răspunde; mai multe rele → „N legături nu merg”', () => {
   const w = L.legaturi(LEG([{ id: 'whatsapp', fel: 'whatsapp', bine: false, niciodata: false, deCand: LOC_('2026-12-07 06:10'), comanda: 'node "C:\\founderos\\personal\\conectori\\whatsapp\\server\\whatsapp.js" asociaza' }]), ACUM_L);
   assert.deepStrictEqual([w.semn.text, w.canale[0].actiune.fel, w.canale[0].actiune.text], ['WhatsApp: neasociat', 'comanda', 'Asociază din nou']);

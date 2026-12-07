@@ -1,5 +1,9 @@
 # Istoricul interfeței de bază
 
+## 2.29.0, 7 dec. 2026
+
+Gmail-ul personal, acordul Google (proba pe viu din 7 dec.; conectorul `gmail-personal` 0.2.0). În panoul „Legăturile”, rândul Gmailului personal are o stare nouă: legat, dar Google așteaptă acordul omului pentru citire, cerut într-o rulare de dimineață sau de seară. Rândul e portocaliu („Gmail personal: așteaptă acordul tău”) și spune ce face omul: „Google așteaptă acordul tău pentru citire: deschide un chat și cere asistentului o căutare în Gmail-ul personal.”, cu „Always allow this tool” la „de ce”; fără buton nou. Datele vin tot din `GET /server/legaturi` (câmpul `acord` al rândului `autorizare`), în afara contractului (§13); același contract (1.22) (`logica.js`: `randAutorizare`).
+
 ## 2.28.0, 7 dec. 2026
 
 Al doilea cont Gmail (hotărât de Liviu, 7 dec.; §19, 99; `docs/gmail-personal.md`). În panoul „Legăturile”, un rând pentru conectorul propriu cu autorizare (`gmail-personal`): „Legat · adresa; ultima citire acum 5 min” cât merge; „Gmail personal: de reconectat” când Google a retras accesul, cu butonul „Reconectează”, care deschide pe calculator pagina Google (`POST /server/legaturi/reconecteaza`); „Gmail personal: nelegat”, cu „Leagă”, cât nu e legat. Rândul rămâne portocaliu și în subsolul lateral, ca celelalte legături. În „Despre tine”, la Email: „legat și al doilea cont”, iar în sertar, adresa personală. Datele vin tot din `GET /server/legaturi`, în afara contractului (§13), și din profil (`text` al rândului de email); același contract (1.22) (`logica.js`: `randAutorizare`; `comun.js`: butonul „reconecteaza”).

@@ -967,6 +967,8 @@
   function randAutorizare(x, acum) {
     var r = { id: x.id, nume: x.nume, rol: x.cont ? x.cont : 'al doilea cont', rau: !x.bine };
     if (x.bine) { r.cum = 'Legat' + (x.cont ? ' · ' + x.cont : '') + (x.ultima ? '; ultima citire ' + momentul(x.ultima, acum) + '.' : '.'); return r; }
+    // legat, dar Google așteaptă acordul omului (cerut într-o rulare de dimineață sau de seară): fără buton, se dă din chat
+    if (x.acord) { r.semn = x.nume + ': așteaptă acordul tău'; r.cum = 'Google așteaptă acordul tău pentru citire: deschide un chat și cere asistentului o căutare în Gmail-ul personal.'; r.deCe = 'În formularul Google alegi „Always allow this tool”, ca asistentul să citească și în rulările de dimineață și de seară.'; return r; }
     r.actiune = { fel: 'reconecteaza', id: x.id, text: x.niciodata ? 'Leagă' : 'Reconectează', comanda: x.comanda };
     if (x.niciodata) { r.semn = x.nume + ': nelegat'; r.cum = 'Instalat, dar nelegat încă: asistentul nu-l vede.'; r.deCe = 'Se deschide pagina Google: alegi contul și accepți accesul.'; return r; }
     r.semn = x.nume + ': de reconectat';

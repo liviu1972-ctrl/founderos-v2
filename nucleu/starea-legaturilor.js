@@ -68,11 +68,14 @@ function whatsapp(p, personal, { env }) {
 
 // Un conector propriu cu autorizare la un serviciu (Gmail personal, 7 dec.): starea o citește funcția lui `stare`, din
 // fișierele lui din profilul omului (tokenul nu iese de acolo); „Reconectează” pornește `conecteaza` pe calculator.
+// `acord`: legat, dar serviciul așteaptă acordul omului pentru o unealtă (Google, la citire, cerut într-o rulare fără
+// om); rândul e portocaliu, fără buton: acordul se dă dintr-o sesiune.
 function autorizare(p, { env }) {
   const f = path.join(p.dir, p.autorizare);
   const s = require(f).stare({ env });
+  const acord = s.legat && s.acordCerut ? { unealta: s.acordCerut.unealta, la: s.acordCerut.la || null } : null;
   return {
-    id: p.id, nume: p.nume, fel: 'autorizare', bine: !!s.legat, cont: s.cont || null, niciodata: !!s.niciodata,
+    id: p.id, nume: p.nume, fel: 'autorizare', bine: !!s.legat && !acord, acord, cont: s.cont || null, niciodata: !!s.niciodata,
     deCand: s.legat ? s.legatLa || null : (s.eroare && s.eroare.la) || null, ultima: s.ultimaReusita || null,
     motiv: s.eroare && s.eroare.text ? String(s.eroare.text).slice(0, 300) : null,
     comanda: `node "${f}" conecteaza${s.cont ? ` --cont ${s.cont}` : ''}`,

@@ -1,5 +1,9 @@
 # Istoricul Zonei de lucru
 
+## 1.17.0, 7 dec. 2026
+
+Piesele comune aduse din aplicația founderOS 2.29.0 (`node interfata.js comune`): în panoul „Legăturile”, rândul Gmailului personal spune și când Google așteaptă acordul omului pentru citire („deschide un chat și cere asistentului o căutare în Gmail-ul personal”), fără buton nou.
+
 ## 1.16.0, 7 dec. 2026
 
 Piesele comune aduse din aplicația founderOS 2.28.0 (`node interfata.js comune`): în panoul „Legăturile”, rândul Gmailului personal (legat, de reconectat sau nelegat), cu butonul „Reconectează”.

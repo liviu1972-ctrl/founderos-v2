@@ -136,7 +136,8 @@ async function conecteaza({ env = process.env, deschide = deschideBrowser, spune
 }
 
 // Starea legăturii, pentru program (Legăturile, conector.js stare, verificarea instalării), fără model și fără rețea.
-// { legat, cont, legatLa, ultimaReusita, eroare: { cod, text, la } | null, niciodata, deReconectat }
+// { legat, cont, legatLa, ultimaReusita, eroare: { cod, text, la } | null, niciodata, deReconectat,
+//   acordCerut: { unealta, la } | null }  (acordCerut: Google așteaptă acordul omului, cerut într-o rulare fără om)
 function stare({ env = process.env } = {}) {
   const t = G.citesteJson(G.caiDate(env).token);
   const s = G.citesteStarea(env);
@@ -144,9 +145,10 @@ function stare({ env = process.env } = {}) {
   const eroare = s.eroare && s.eroare.cod ? { cod: String(s.eroare.cod), text: s.eroare.text ? String(s.eroare.text) : null, la: s.eroare.la || null } : null;
   // „de reconectat”: Google a refuzat accesul dat; o eroare de rețea nu cere reconectarea
   const deReconectat = !areToken ? !!s.legat_la : !!(eroare && ['invalid_grant', 'neconectat'].includes(eroare.cod));
+  const acordCerut = s.acord_cerut && s.acord_cerut.unealta ? { unealta: String(s.acord_cerut.unealta), la: s.acord_cerut.la || null } : null;
   return {
     legat: areToken && !deReconectat, cont: (t && t.cont) || s.cont || null, legatLa: (t && t.legat_la) || s.legat_la || null,
-    ultimaReusita: s.ultima_reusita || null, eroare, niciodata: !areToken && !s.legat_la, deReconectat,
+    ultimaReusita: s.ultima_reusita || null, eroare, niciodata: !areToken && !s.legat_la, deReconectat, acordCerut,
   };
 }
 
@@ -159,12 +161,12 @@ async function deconecteaza({ env = process.env, fetchFn = globalThis.fetch } = 
     try { const r = await fetchFn(`${G.adrese(env).revoca}?${new URLSearchParams({ token: t.refresh_token })}`, { method: 'POST', signal: AbortSignal.timeout(20000) }); revocat = r.ok; } catch { revocat = false; }
   }
   fs.rmSync(f, { force: true });
-  G.scrieStarea(env, { eroare: null, legat_la: null, ultima_reusita: null, deconectat_la: new Date().toISOString() });
+  G.scrieStarea(env, { eroare: null, acord_cerut: null, legat_la: null, ultima_reusita: null, deconectat_la: new Date().toISOString() });
   return { revocat };
 }
 
 function randStare(s) {
-  if (s.legat) return `legat: ${s.cont || 'contul personal'}${s.ultimaReusita ? `; ultima chemare reușită ${s.ultimaReusita.slice(0, 16).replace('T', ' ')}` : ''}${s.eroare ? `; ultima eroare: ${s.eroare.text || s.eroare.cod}` : ''}`;
+  if (s.legat) return `legat: ${s.cont || 'contul personal'}${s.ultimaReusita ? `; ultima chemare reușită ${s.ultimaReusita.slice(0, 16).replace('T', ' ')}` : ''}${s.eroare ? `; ultima eroare: ${s.eroare.text || s.eroare.cod}` : ''}${s.acordCerut ? `; Google așteaptă acordul omului pentru ${s.acordCerut.unealta} (îl dă dintr-o sesiune, cu „Always allow this tool”)` : ''}`;
   if (s.niciodata) return 'nelegat: omul rulează `conecteaza`';
   return `de reconectat${s.cont ? ` (${s.cont})` : ''}: ${s.eroare && s.eroare.text ? s.eroare.text : 'tokenul nu mai e pe calculator'}`;
 }

@@ -1,6 +1,6 @@
 id: gmail-personal
 fel: conector
-versiune: 0.1.1
+versiune: 0.2.0
 nume: "Gmail personal"
 descriere: "Al doilea cont Gmail al omului (cel personal), prin serverul MCP oficial Gmail al Google: căutare, citire, etichete, ciorne și, cu acordul omului, trimitere. Gmail-ul de lucru rămâne pe conectorul din contul Claude."
 reteta: 2
