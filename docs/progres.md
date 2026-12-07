@@ -763,6 +763,18 @@ Cerut de Liviu, după ce a văzut aplicația omului de probă în panoul Browser
 - [x] Pe viu, pe omul de probă (7 dec.): în aplicația Ilincăi, „În browser” a scris `deschidere: browser` în locul ei și „Lângă chat” l-a pus înapoi; 👤 chat nou în `C:\founderos-proba\personal`, primul mesaj „Buna”: agentul a chemat `navigate`, a încărcat și a chemat `show_pane`, iar aplicația Ilincăi s-a deschis în panoul din dreapta, pe portul pornit de hook (3231), fără să fie pomenită în răspuns; Chrome nu s-a deschis
 - [ ] La Liviu, în `C:\founderos`: programul instalat încă n-are schimbarea (stă peste commiturile Gmail-ului secundar, nepublicate încă); acolo un chat nou deschide încă Chrome
 
+### „Asociază” pentru WhatsApp (7 dec.; §10; §13; §19, 101; S147)
+
+Cerut de Liviu, după rândul WhatsApp „Neasociat din azi, la 19:13” cu o comandă de copiat în PowerShell: „omul trebuie doar să dea clic”. Hotărât de Liviu, 7 dec.: „Da, construiește” ([propuneri.md](propuneri.md)).
+
+- [x] Câmpul `reconectare` în `pachet.yaml` al unui conector propriu, citit de `nucleu/conectori.js` și verificat de `pachet.js verifica`; WhatsApp 1.2.7 îl declară (`server/whatsapp.js asociaza`)
+- [x] `POST /server/legaturi/reconecteaza`, generic: comanda din pachet sau `conecteaza` al autorizării, detașată, fără consolă, una singură odată pe conector, cu ieșirea comenzii declarate în `reconectare.log`
+- [x] WhatsApp 1.2.7: `asociere.json` (în curs, asociat, neprinsă, eroare); a doua asociere refuzată; serverul MCP nu pornește componenta cât merge asocierea
+- [x] Pagina: „Asociază” în locul comenzii, „fereastra e deschisă din …” fără buton, încercarea neprinsă cu ora (aplicația 2.32.0, Zona 1.20.0)
+- [x] Testele: S147 (`sabloane/conectori/whatsapp/teste/asociere-in-curs.test.js`, `teste/starea-legaturilor.test.js`, `teste/usa.test.js`, `interfete/baza/teste/logica.test.js`); 1060 ale programului și 91 ale conectorului trec
+- [x] Pe viu, pe omul de probă (7 dec., Ilinca, portul 3240, WhatsApp 1.2.7 cu datele în `C:\founderos-proba\.profil\whatsapp`, fără înregistrare în aplicația Claude): rândul „Neasociat încă” avea „Asociază”; clicul a pornit `whatsapp.js asociaza` fără consolă și a deschis fereastra „WhatsApp - Google Chrome” cu codul; rândul a trecut pe „Fereastra Chrome cu codul e deschisă pe calculator din azi, la 21:02”, fără buton; o a doua cerere a primit „deja”, fără cheie 403, iar `asociaza` din terminal a fost refuzată („o asociere e deja în curs…, din 21:02”). Codul a fost scanat din telefon la 21:02, fereastra închisă, iar asocierea s-a prins în 36 de secunde (421 de conversații sincronizate, 0 erori); rândul e verde la recitire: „Asociat; arhiva adusă ultima dată azi, la 21:03”. Fereastra închisă fără scanare („nu s-a prins”) și refuzul serverului MCP rămân doar în teste
+- [ ] 👤 La Liviu, după publicare: WhatsApp-ul lui instalat trece pe 1.2.7 (`conector.js instaleaza whatsapp`), apoi un clic pe „Asociază”, scanarea, iar rândul e verde la recitire
+
 ## F7. Mai mulți oameni și încheierea
 
 - [x] Ghidul scurt de instalare pentru un om nou (12 nov., [om-nou.md](om-nou.md); vezi lista 1)
