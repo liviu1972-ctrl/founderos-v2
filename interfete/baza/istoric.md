@@ -1,5 +1,9 @@
 # Istoricul interfeței de bază
 
+## 2.32.0, 7 dec. 2026
+
+„Asociază” pentru WhatsApp în panoul „Legăturile” (cerut de Liviu, 7 dec.: „omul trebuie doar să dea clic”; §13; §19, 101; conectorul `whatsapp` 1.2.7). Rândul WhatsApp neasociat are butonul „Asociază”, în locul comenzii de copiat în PowerShell: un clic deschide pe calculator fereastra Chrome cu codul (și când omul se uită la aplicație de pe telefon), iar rândul spune pașii de pe telefon. Cât fereastra e deschisă, rândul spune „Fereastra Chrome cu codul e deschisă pe calculator din …”, fără buton; o încercare care nu s-a prins se vede, cu ora, iar butonul revine. Butonul e același cu „Reconectează” al Gmail-ului secundar: pagina recitește legăturile după 5 secunde și după un minut, iar un al doilea clic, cât merge primul, spune că fereastra e deja deschisă. Un WhatsApp instalat mai vechi de 1.2.7 păstrează comanda de copiat.
+
 ## 2.31.0, 7 dec. 2026
 
 În „Setările tale”, rândul „Aplicația se deschide”, cu două alegeri: „Lângă chat” (implicit: în panoul din dreapta al aplicației Claude, deschis de asistent la primul mesaj din chatul nou) și „În browser” (Chrome, browserul calculatorului). Alegerea stă în locul personal (`deschidere` în `setari.yaml`, prin `POST /server/setari`) și vine în `/server/despre`; hotărârea lui Liviu, 7 dec. Același contract (1.22).

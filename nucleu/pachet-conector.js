@@ -146,7 +146,16 @@ function verifica(dirPachet, { instalare = true, conventii = {} } = {}) {
         if (!cuTest) pb('teste/', `niciun test nu încarcă autorizarea (${f}): se probează pe serviciul simulat`);
       }
     }
+    // Reconectarea (§10, §13; 7 dec., WhatsApp): comanda pornită de butonul din Legături, pe calculatorul omului
+    // („server/whatsapp.js asociaza”). Fără câmp, un conector cu `autorizare` se reconectează cu `conecteaza`.
+    if (p.reconectare != null) {
+      const r = C.reconectarea(p.reconectare);
+      if (!r) pb('pachet.yaml', `\`reconectare\` („${p.reconectare}”): fișierul din server/ și comanda, de exemplu „server/whatsapp.js asociaza”`);
+      else if (!exista(r.fisier)) pb(r.fisier, 'lipsește: reconectarea declarată în pachet.yaml');
+      else if (!new RegExp(`['"]${r.comanda}['"]`).test(text(r.fisier))) pb(r.fisier, `nu are comanda \`${r.comanda}\` (node ${r.fisier} ${r.comanda}), declarată la \`reconectare\``);
+    }
   } else if (toate.some((r) => r.startsWith('teste/'))) pb('teste/', 'testele sunt ale serverului unui conector propriu');
+  if (forma !== 'propriu' && p.reconectare != null) pb('pachet.yaml', '`reconectare` e doar a unui conector propriu');
   if (forma !== 'propriu' && p.autorizare != null) pb('pachet.yaml', '`autorizare` e doar a unui conector propriu');
   if (forma !== 'propriu' && p.usa != null) pb('pachet.yaml', '`usa` e doar a unui conector propriu');
   if (forma !== 'propriu' && p.catre_om != null) pb('pachet.yaml', '`catre_om` e doar a unui conector propriu: programul îl cheamă fără model');

@@ -105,6 +105,55 @@ test('WhatsApp scos de telefon, ceasul tăcut sau pe alt mod, salvarea oprită; 
   assert.deepStrictEqual([sv.bine, sv.motiv, sv.reusita], [false, 'o unire neterminată', '2026-12-06T18:00:00.000Z']);
 });
 
+// S147 (7 dec.): WhatsApp 1.2.7 își declară reconectarea; butonul „Asociază” o pornește pe calculator, una singură odată.
+test('S147: WhatsApp cu `reconectare` → rândul are butonul; asocierea în curs, căzută sau neprinsă, din `asociere.json`', () => {
+  const { personal, env } = loc();
+  const w = path.join(personal, 'conectori', 'whatsapp');
+  const scrie = (o) => { fs.mkdirSync(path.join(env.FOUNDEROS_WHATSAPP_DIR, 'cont'), { recursive: true }); fs.writeFileSync(path.join(env.FOUNDEROS_WHATSAPP_DIR, 'cont', 'asociere.json'), JSON.stringify(o)); };
+  const rand = (a = acum) => L.stare(personal, { env, config, acum: a }).canale.find((x) => x.id === 'whatsapp');
+  // 1.2.6, fără câmp: comanda de copiat, ca înainte
+  assert.deepStrictEqual([rand().reconectare, rand().asociere], [false, null]);
+  fs.appendFileSync(path.join(w, 'pachet.yaml'), 'reconectare: server/whatsapp.js asociaza\n');
+  assert.strictEqual(rand().reconectare, true);
+  // în curs: procesul trăiește (aici, chiar testul) și a pornit de cel mult 20 de minute
+  scrie({ stare: 'in_curs', pid: process.pid, inceput: '2026-12-07T07:35:00.000Z' });
+  assert.deepStrictEqual(rand().asociere, { stare: 'in_curs', inceput: '2026-12-07T07:35:00.000Z', sfarsit: null, mesaj: null });
+  assert.strictEqual(rand(acum + 21 * 60000).asociere.stare, 'cazuta', 'mai veche de 20 de minute: căzută');
+  scrie({ stare: 'in_curs', pid: 2147483646, inceput: '2026-12-07T07:35:00.000Z' });
+  assert.strictEqual(rand().asociere.stare, 'cazuta', 'procesul mort: căzută');
+  scrie({ stare: 'eroare', pid: 1, inceput: '2026-12-07T07:35:00.000Z', sfarsit: '2026-12-07T07:35:02.000Z', mesaj: 'nu găsesc Chrome pe acest calculator' });
+  assert.deepStrictEqual(rand().asociere, { stare: 'eroare', inceput: '2026-12-07T07:35:00.000Z', sfarsit: '2026-12-07T07:35:02.000Z', mesaj: 'nu găsesc Chrome pe acest calculator' });
+});
+
+test('S147: reconectarea pornită din Legături: comanda din pachet sau `conecteaza`, detașată, fără consolă; al doilea clic → „deja”', () => {
+  const { r, personal, env } = loc();
+  const C = require('../nucleu/conectori');
+  const w = path.join(personal, 'conectori', 'whatsapp');
+  fs.appendFileSync(path.join(w, 'pachet.yaml'), 'reconectare: server/whatsapp.js asociaza\n');
+  const p = C.instalatiLa(personal).find((x) => x.id === 'whatsapp');
+  assert.deepStrictEqual(p.reconectare, { fisier: 'server/whatsapp.js', comanda: 'asociaza' });
+  assert.deepStrictEqual(L.comandaReconectarii(p, { env }), { fisier: path.join(w, 'server/whatsapp.js'), args: ['asociaza'] });
+  // un conector cu autorizare, fără câmp: `conecteaza`, cu contul legat
+  const g = path.join(r, 'gmail');
+  fs.mkdirSync(path.join(g, 'server'), { recursive: true });
+  fs.writeFileSync(path.join(g, 'server', 'autorizare.js'), "module.exports = { stare: () => ({ cont: 'ilinca@gmail.test' }), conecteaza() {} };\n");
+  assert.deepStrictEqual(L.comandaReconectarii({ id: 'g', dir: g, autorizare: 'server/autorizare.js', reconectare: null }, { env }).args, ['conecteaza', '--cont', 'ilinca@gmail.test']);
+  assert.strictEqual(L.comandaReconectarii({ id: 'x', dir: g, autorizare: null, reconectare: null }, { env }), null);
+  // pornirea: un proces simulat; al doilea clic, cât trăiește, nu pornește altul
+  const { EventEmitter } = require('events');
+  const pornite = [];
+  const spawn = (exe, args, opt) => { const c = new EventEmitter(); c.unref = () => {}; pornite.push({ exe, args, opt, c }); return c; };
+  const a = L.reconecteaza(p, { env, spawn, acum });
+  assert.deepStrictEqual(a, { pornit: true, deja: false, la: '2026-12-07T07:40:00.000Z' });
+  assert.deepStrictEqual([pornite[0].exe, pornite[0].args, pornite[0].opt.detached, pornite[0].opt.windowsHide], [process.execPath, [path.join(w, 'server/whatsapp.js'), 'asociaza'], true, true]);
+  assert.ok(fs.existsSync(path.join(env.FOUNDEROS_WHATSAPP_DIR, 'reconectare.log')), 'ieșirea comenzii, în datele conectorului');
+  assert.deepStrictEqual(L.reconecteaza(p, { env, spawn, acum: acum + 5000 }), { pornit: false, deja: true, la: '2026-12-07T07:40:00.000Z' });
+  assert.strictEqual(pornite.length, 1);
+  pornite[0].c.emit('exit', 0);
+  assert.strictEqual(L.reconecteaza(p, { env, spawn, acum: acum + 60000 }).pornit, true, 'după ieșire, se poate porni din nou');
+  pornite[1].c.emit('exit', 0);
+});
+
 test('coada fișierului de bătăi: ultimul rând bun, peste un rând tăiat', () => {
   const r = temp('fos-leg-c-');
   const f = path.join(r, 'b.ndjson');

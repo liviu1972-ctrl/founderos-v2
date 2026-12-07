@@ -43,8 +43,8 @@
 //   GET  /server/legaturi                  legăturile omului (ușile, WhatsApp, conectorii din cont, ceasul) și salvarea
 //                                          locului, doar citire, în afara contractului (7 dec.; nucleu/starea-legaturilor.js)
 //   POST /server/legaturi/porneste         { id }: pornește o ușă a omului, ca `conector.js usa porneste <id>`
-//   POST /server/legaturi/reconecteaza     { id }: pornește autorizarea unui conector propriu (Gmail secundar), care
-//                                          deschide pagina serviciului în browserul omului (7 dec.)
+//   POST /server/legaturi/reconecteaza     { id }: pornește reconectarea unui conector propriu (Gmail secundar: pagina
+//                                          serviciului în browser; WhatsApp: Chrome cu codul), una odată (7 dec.)
 //   GET  /server/activitate                activitatea mea peste toate locurile omului, doar citire (pachetul 19);
 //                                          din 1.8, cu rândurile Paginii omului, nivelul și adresa fiecărui loc
 //   POST /server/task-organizatie          { loc, titlu, proiect, ziLucru?, durataMin? }: taskul personal legat de
@@ -310,23 +310,21 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
         return trimite(res, s.merge ? 200 : 503, s.merge ? { usa: s } : eroare('indisponibil', `Ușa n-a pornit${s.oprita && s.oprita.motiv ? `: ${s.oprita.motiv}` : ''}. Jurnalul ei: ${U.caiUsa(p0.id).jurnal}`));
       } catch (e) { return trimite(res, 503, eroare('indisponibil', `Ușa n-a pornit: ${e.message}`)); }
     }
-    // „Reconectează” (7 dec., Gmail secundar): pornește autorizarea unui conector propriu instalat la om, pe acest
-    // calculator, fără fereastră; ea deschide pagina serviciului în browser și așteaptă acordul omului (cel mult 10
-    // minute). Răspunsul vine pe loc; rândul se face verde la recitire, după acord.
+    // „Reconectează” (7 dec., Gmail secundar) și „Asociază” (7 dec., WhatsApp): pornește comanda de reconectare a unui
+    // conector propriu instalat la om (`reconectare` din pachet sau `conecteaza` al autorizării), pe acest calculator,
+    // fără fereastră de consolă; ea deschide pagina serviciului sau Chrome cu codul și așteaptă omul (cel mult 10
+    // minute). Una singură odată pe conector: al doilea clic primește `deja`. Răspunsul vine pe loc; rândul se face
+    // verde la recitire.
     if (req.method === 'POST' && p === '/server/legaturi/reconecteaza') {
       const c = await corp(req);
       if (!c || typeof c !== 'object' || Array.isArray(c) || typeof c.id !== 'string' || !ID.test(c.id)) return trimite(res, 400, eroare('validare', '„id” e id-ul unui conector al omului.', 'id'));
       const Cn = require('./conectori');
       let p0 = null;
-      try { p0 = Cn.instalatiLa(require('./structura').locPersonal(loc)).find((x) => x.id === c.id && x.autorizare) || null; } catch { p0 = null; }
+      try { p0 = Cn.instalatiLa(require('./structura').locPersonal(loc)).find((x) => x.id === c.id && (x.reconectare || x.autorizare)) || null; } catch { p0 = null; }
       if (!p0) return trimite(res, 404, eroare('inexistent', `Conectorul „${c.id}” nu e instalat la tine sau nu se reconectează așa.`, 'id'));
       try {
-        const f = require('path').join(p0.dir, p0.autorizare);
-        let cont = null;
-        try { cont = require(f).stare({ env: process.env }).cont; } catch { cont = null; }
-        const copil = require('child_process').spawn(process.execPath, [f, 'conecteaza', ...(cont ? ['--cont', cont] : [])], { detached: true, stdio: 'ignore', windowsHide: true });
-        copil.unref();
-        return trimite(res, 200, { pornit: true, conector: p0.id });
+        const r = require('./starea-legaturilor').reconecteaza(p0, { env: process.env });
+        return trimite(res, 200, { ...r, conector: p0.id });
       } catch (e) { return trimite(res, 503, eroare('indisponibil', `Reconectarea n-a pornit: ${e.message}`)); }
     }
     // 1.10: afișarea (tema, mărimea textului, rândurile), pe calculator, aceeași în toate locurile și interfețele lui;

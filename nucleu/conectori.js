@@ -29,6 +29,13 @@ const citesteYaml = (p) => (fs.existsSync(p) ? parseaza(fs.readFileSync(p, 'utf8
 // `claude_ai_Gmail`); pentru unul propriu, numele cu care e înregistrat.
 const serverulContului = (cont) => String(cont || '').replace(/[^A-Za-z0-9]/g, '_');
 
+// Câmpul `reconectare` al unui conector propriu: „server/whatsapp.js asociaza” → { fisier, comanda }; altfel null.
+const RECONECTARE = /^(server\/[a-z0-9][a-z0-9-]*\.js) ([a-z][a-z0-9-]*)$/;
+function reconectarea(v) {
+  const m = v == null ? null : RECONECTARE.exec(String(v).trim());
+  return m ? { fisier: m[1], comanda: m[2] } : null;
+}
+
 // Un pachet de conector, citit: din folderul lui (la sursă, în program sau instalat la om).
 function citeste(dir) {
   const p = citesteYaml(path.join(dir, 'pachet.yaml'));
@@ -47,6 +54,8 @@ function citeste(dir) {
     catreOm: forma === 'propriu' && p.catre_om ? String(p.catre_om) : null,
     // autorizarea la un serviciu (§10; 7 dec., Gmail secundar): `conecteaza` și starea legăturii, citită fără model
     autorizare: forma === 'propriu' && p.autorizare ? String(p.autorizare) : null,
+    // reconectarea (§10, §13; 7 dec., WhatsApp): `<fișier din server/> <comandă>`, pornită de butonul din Legături
+    reconectare: forma === 'propriu' ? reconectarea(p.reconectare) : null,
     // uneltele serverului, aflate la instalare (doar la cel propriu): cele fără acțiune merg la „întreabă”
     unelte: instalat && Array.isArray(instalat.unelte) ? instalat.unelte.map(String) : null, instalat,
   };
@@ -401,7 +410,7 @@ function retrageContul(organizatie, id) {
 }
 
 module.exports = {
-  AI_PROGRAMULUI, INCLUSI, sursaDe, FORME, AL, citeste, alProgramului, instalatiLa, toate, serverulContului,
+  AI_PROGRAMULUI, INCLUSI, sursaDe, FORME, AL, citeste, reconectarea, alProgramului, instalatiLa, toate, serverulContului,
   reguli, nenumite, pentruRulare, nuInRulare, neclasificate, trimiteInAfara, CITESTE_WEB, ACTIUNI_PROGRAM, problemeWeb,
   configClaude, conectat, capacitatiLipsa, textLipsa, cunoscute,
   citesteEnv, mediuServer, listeazaUnelte, comandaServer, instaleaza, retrageContul,

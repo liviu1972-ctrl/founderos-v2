@@ -6,7 +6,8 @@
 // fișierele Markdown, din v1.)
 //
 //  - ușile (Slack): din semnul lor de viață la un minut (`nucleu/usa.js`), cu repornirile de azi ale ceasului;
-//  - WhatsApp: din `stare.json` al componentei (asociat sau nu, ultima sincronizare);
+//  - WhatsApp: din `stare.json` al componentei (asociat sau nu, ultima sincronizare) și din `asociere.json` (asocierea
+//    pornită din butonul „Asociază”: în curs sau cu rezultatul ei);
 //  - un conector propriu cu autorizare (Gmail secundar): legat, cu adresa, sau de reconectat, din funcția lui `stare`;
 //  - conectorii din contul Claude (Gmail, Calendarul, Drive): doar că sunt legați în cont. Un conector expirat se vede
 //    abia când îl folosește o sesiune, deci rândul lor e cel mai slab și nu se face niciodată portocaliu;
@@ -55,15 +56,75 @@ function usa(p, { env, acum }) {
   };
 }
 
-function whatsapp(p, personal, { env }) {
-  const s = (() => { try { return JSON.parse(fs.readFileSync(path.join(U.dirDate('whatsapp', env), 'cont', 'stare.json'), 'utf8')); } catch { return null; } })();
+const citesteJson = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
+const pidViu = (pid) => { if (!Number.isInteger(pid) || pid <= 0) return false; try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+// Ca în conectorul WhatsApp (`locuri.asociereInCurs`): fereastra 10 minute, verificarea sesiunii 5; mai vechi, procesul a căzut.
+const ASOCIERE_MAX_MS = 20 * 60 * 1000;
+
+// `asociere`: ultima asociere pornită (WhatsApp 1.2.7, `asociere.json`): în curs, cu ora, sau încheiată, cu rezultatul.
+function whatsapp(p, personal, { env, acum }) {
+  const dir = path.join(U.dirDate('whatsapp', env), 'cont');
+  const s = citesteJson(path.join(dir, 'stare.json'));
   const sinc = s && s.sincronizare ? s.sincronizare : null;
+  const a = citesteJson(path.join(dir, 'asociere.json'));
+  let asociere = null;
+  if (a && a.inceput) {
+    const inCurs = a.stare === 'in_curs' && acum - Date.parse(a.inceput) < ASOCIERE_MAX_MS && pidViu(a.pid);
+    asociere = {
+      stare: inCurs ? 'in_curs' : a.stare === 'in_curs' ? 'cazuta' : String(a.stare || ''), inceput: a.inceput, sfarsit: a.sfarsit || null,
+      mesaj: a.stare === 'eroare' && a.mesaj ? String(a.mesaj).slice(0, 300) : null,
+    };
+  }
   return {
     id: p.id, nume: p.nume, fel: 'whatsapp', bine: !!(s && s.asociat), asociatLa: s && s.asociat_la ? s.asociat_la : null,
     niciodata: !s || !s.asociat_la, deCand: s && !s.asociat ? s.actualizat || null : null,
     sincronizare: sinc ? { stare: sinc.stare || null, la: sinc.sfarsit || sinc.inceput || null } : null,
+    // butonul „Asociază”: doar cu un pachet care își declară reconectarea (1.2.7); altfel, comanda de copiat
+    reconectare: !!p.reconectare, asociere,
     comanda: `node "${path.join(p.dir, 'server', 'whatsapp.js')}" asociaza`,
   };
+}
+
+// ---------- Reconectarea, pornită din Legături (7 dec.; §10, §13) ----------
+// Comanda pe care o pornește butonul: cea declarată în pachet (`reconectare`, WhatsApp: `whatsapp.js asociaza`) sau, la
+// un conector cu `autorizare` fără câmp (Gmail secundar), `conecteaza`, cu contul legat înainte.
+function comandaReconectarii(p, { env = process.env } = {}) {
+  if (p.reconectare) return { fisier: path.join(p.dir, p.reconectare.fisier), args: [p.reconectare.comanda] };
+  if (p.autorizare) {
+    const f = path.join(p.dir, p.autorizare);
+    let cont = null;
+    try { cont = require(f).stare({ env }).cont; } catch { cont = null; }
+    return { fisier: f, args: ['conecteaza', ...(cont ? ['--cont', cont] : [])] };
+  }
+  return null;
+}
+
+// Pe calculatorul omului, detașată, fără fereastră de consolă (ea deschide fereastra ei: pagina serviciului sau Chrome cu
+// codul); ieșirea comenzii declarate, în `reconectare.log` din datele conectorului. Una singură odată pe conector, cât trăiește procesul:
+// un al doilea clic primește `deja` (azi Gmail-ul ar fi deschis a doua pagină Google). → { pornit, deja, la } sau null.
+const pornite = new Map();
+function reconecteaza(p, { env = process.env, acum = Date.now(), spawn = require('child_process').spawn } = {}) {
+  const c = comandaReconectarii(p, { env });
+  if (!c) return null;
+  const e = pornite.get(p.id);
+  if (e) return { pornit: false, deja: true, la: e.la };
+  // ieșirea doar pentru comanda declarată: `conecteaza` al autorizării scrie adresa paginii Google (cu clientul), deci
+  // rămâne nescrisă, ca până acum (S146)
+  let fd = 'ignore';
+  if (p.reconectare) {
+    const dir = U.dirDate(p.id, env);
+    fs.mkdirSync(dir, { recursive: true });
+    fd = fs.openSync(path.join(dir, 'reconectare.log'), 'w');
+  }
+  let copil;
+  try { copil = spawn(process.execPath, [c.fisier, ...c.args], { detached: true, stdio: ['ignore', fd, fd], windowsHide: true, env }); } finally { if (fd !== 'ignore') fs.closeSync(fd); }
+  const la = new Date(acum).toISOString();
+  pornite.set(p.id, { la });
+  const gata = () => pornite.delete(p.id);
+  copil.on('exit', gata);
+  copil.on('error', gata);
+  copil.unref();
+  return { pornit: true, deja: false, la };
 }
 
 // Un conector propriu cu autorizare la un serviciu (Gmail secundar, 7 dec.): starea o citește funcția lui `stare`, din
@@ -116,7 +177,7 @@ function stare(loc, { env = process.env, acum = Date.now(), sincronizare = null,
     for (const p of C.toate(personal)) {
       try {
         if (p.forma === 'propriu' && p.usa && p.instalat) canale.push(usa(p, { env, acum }));
-        else if (p.forma === 'propriu' && p.id === 'whatsapp') canale.push(whatsapp(p, personal, { env }));
+        else if (p.forma === 'propriu' && p.id === 'whatsapp') canale.push(whatsapp(p, personal, { env, acum }));
         else if (p.forma === 'propriu' && p.autorizare && p.instalat) canale.push(autorizare(p, { env }));
         else if (p.forma === 'cont' && C.conectat(p, cfg)) canale.push({ id: p.id, nume: p.nume, fel: 'cont', bine: true });
       } catch { /* un conector stricat nu ascunde restul */ }
@@ -128,4 +189,4 @@ function stare(loc, { env = process.env, acum = Date.now(), sincronizare = null,
   return { canale, programul, rele: [...canale, ...programul].filter((x) => !x.bine).length };
 }
 
-module.exports = { stare, ultimulRand, CEAS_TACUT_MS };
+module.exports = { stare, ultimulRand, comandaReconectarii, reconecteaza, CEAS_TACUT_MS };

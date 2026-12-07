@@ -956,10 +956,34 @@
   function randWhatsapp(x, acum) {
     var r = { id: x.id, nume: 'WhatsApp', rol: 'al doilea dispozitiv, pe acest calculator', rau: !x.bine };
     if (x.bine) { r.cum = x.sincronizare && x.sincronizare.la ? 'Asociat; arhiva adusă ultima dată ' + momentul(x.sincronizare.la, acum) + '.' : 'Asociat.'; return r; }
-    r.actiune = { fel: 'comanda', text: 'Asociază din nou', comanda: x.comanda };
     r.semn = 'WhatsApp: neasociat';
     r.cum = x.niciodata ? 'Neasociat încă pe acest calculator.' : 'Neasociat din ' + momentul(x.deCand, acum) + ': WhatsApp a închis legătura cu acest calculator. Până o refaci, asistentul nu citește și nu trimite pe WhatsApp.';
-    r.deCe = 'Rulezi comanda în PowerShell: se deschide Chrome cu un cod, pe care îl scanezi din telefon, la WhatsApp → Dispozitive asociate.';
+    // un conector mai vechi de 1.2.7 nu-și declară reconectarea: comanda de copiat, ca înainte
+    if (!x.reconectare) {
+      r.actiune = { fel: 'comanda', text: 'Asociază din nou', comanda: x.comanda };
+      r.deCe = 'Rulezi comanda în PowerShell: se deschide Chrome cu un cod, pe care îl scanezi din telefon, la WhatsApp → Dispozitive asociate.';
+      return r;
+    }
+    var a = x.asociere;
+    var telefonul = 'Pe telefon: WhatsApp → Dispozitive asociate → Asociază un dispozitiv și scanezi codul. Aștepți să apară lista conversațiilor, apoi închizi fereastra.';
+    if (a && a.stare === 'in_curs') {
+      r.semn = 'WhatsApp: se asociază';
+      r.cum = 'Fereastra Chrome cu codul e deschisă pe calculator din ' + momentul(a.inceput, acum) + '.';
+      r.deCe = telefonul + ' Rândul se face verde.';
+      return r;
+    }
+    r.actiune = {
+      fel: 'reconecteaza', id: x.id, text: 'Asociază', comanda: x.comanda,
+      spune: 'S-a deschis pe calculator fereastra Chrome cu codul. ' + telefonul,
+      deja: 'Fereastra Chrome cu codul e deja deschisă pe calculator.',
+    };
+    // o încercare pornită după ce WhatsApp a închis legătura și încheiată fără asociere
+    if (a && a.stare !== 'asociat' && (x.niciodata || !x.deCand || a.inceput >= x.deCand)) {
+      r.cum = 'Asocierea pornită ' + momentul(a.inceput, acum) + (a.stare === 'eroare' && a.mesaj
+        ? ' n-a mers: ' + a.mesaj + '.'
+        : ' nu s-a prins: fereastra s-a închis înainte de scanare sau înainte să apară lista conversațiilor.') + ' Până o refaci, asistentul nu citește și nu trimite pe WhatsApp.';
+    }
+    r.deCe = 'Se deschide pe calculator o fereastră Chrome cu un cod, și când te uiți la aplicație de pe telefon. ' + telefonul;
     return r;
   }
   // Un conector propriu legat cu acordul omului la serviciu (Gmail secundar, 7 dec.): „Legat · adresa” sau „De
@@ -969,7 +993,10 @@
     if (x.bine) { r.cum = 'Legat' + (x.cont ? ' · ' + x.cont : '') + (x.ultima ? '; ultima citire ' + momentul(x.ultima, acum) + '.' : '.'); return r; }
     // legat, dar Google așteaptă acordul omului (cerut într-o rulare de dimineață sau de seară): fără buton, se dă din chat
     if (x.acord) { r.semn = x.nume + ': așteaptă acordul tău'; r.cum = 'Google așteaptă acordul tău pentru citire: deschide un chat și cere asistentului o căutare în Gmail-ul secundar.'; r.deCe = 'În formularul Google alegi „Always allow this tool”, ca asistentul să citească și în rulările de dimineață și de seară.'; return r; }
-    r.actiune = { fel: 'reconecteaza', id: x.id, text: x.niciodata ? 'Leagă' : 'Reconectează', comanda: x.comanda };
+    r.actiune = {
+      fel: 'reconecteaza', id: x.id, text: x.niciodata ? 'Leagă' : 'Reconectează', comanda: x.comanda,
+      spune: 'Se deschide pagina Google în browser: alegi contul și accepți accesul.', deja: 'Pagina Google e deja deschisă în browser: alegi contul și accepți accesul.',
+    };
     if (x.niciodata) { r.semn = x.nume + ': nelegat'; r.cum = 'Instalat, dar nelegat încă: asistentul nu-l vede.'; r.deCe = 'Se deschide pagina Google: alegi contul și accepți accesul.'; return r; }
     r.semn = x.nume + ': de reconectat';
     r.cum = 'De reconectat' + (x.deCand ? ' din ' + momentul(x.deCand, acum) : '') + ': Google nu mai primește accesul dat (parola schimbată sau accesul retras). Până îl reconectezi, asistentul nu-l citește.';

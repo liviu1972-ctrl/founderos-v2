@@ -1,5 +1,9 @@
 # Istoricul Zonei de lucru
 
+## 1.20.0, 7 dec. 2026
+
+Piesele comune aduse din aplicația founderOS 2.32.0: în panoul „Legăturile”, butonul „Asociază” pentru WhatsApp, în locul comenzii de copiat.
+
 ## 1.19.0, 7 dec. 2026
 
 Piesele comune aduse din aplicația founderOS 2.31.0: în „Setările tale”, rândul „Aplicația se deschide”, „Lângă chat” (implicit) sau „În browser”.

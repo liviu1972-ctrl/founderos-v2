@@ -566,7 +566,7 @@
           x.actiune ? h('div', { clasa: 'fa' }, x.actiune.fel === 'porneste'
             ? h('button', { clasa: 'buton mic', type: 'button', laclick: (ev) => pornesteUsa(ev.currentTarget, x.actiune.id) }, ic('play'), h('span', { text: x.actiune.text }))
             : x.actiune.fel === 'reconecteaza'
-              ? h('button', { clasa: 'buton mic', type: 'button', laclick: (ev) => reconecteaza(ev.currentTarget, x.actiune.id) }, ic('refresh-cw'), h('span', { text: x.actiune.text }))
+              ? h('button', { clasa: 'buton mic', type: 'button', laclick: (ev) => reconecteaza(ev.currentTarget, x.actiune) }, ic('refresh-cw'), h('span', { text: x.actiune.text }))
               : deCopiat(x.actiune.comanda)) : null));
       return h('details', { clasa: `legaturile${l.semn.rau ? ' rau' : ''}`, open: deschis },
         h('summary', { clasa: 'legaturi-semn', 'data-tip': l.tip, 'aria-label': `Legăturile: ${l.semn.text}` },
@@ -587,13 +587,15 @@
         citesteLegaturile();
       }).catch(() => { buton.disabled = false; anunta('Ușa n-a pornit: serverul aplicației nu răspunde.'); });
     }
-    // „Reconectează” (Gmail secundar, 7 dec.): serverul pornește autorizarea pe calculator, care deschide pagina Google;
-    // rândul se face verde după acord, la recitire (pagina recitește legăturile după un minut).
-    function reconecteaza(buton, id) {
+    // „Reconectează” (Gmail secundar) și „Asociază” (WhatsApp), 7 dec.: serverul pornește pe calculator comanda
+    // conectorului, care deschide pagina Google sau Chrome cu codul; una singură odată (al doilea clic: `deja`). Rândul
+    // se face verde la recitire: după câteva secunde (WhatsApp arată „fereastra e deschisă”) și după un minut.
+    function reconecteaza(buton, actiune) {
       buton.disabled = true;
-      cere('POST', '/server/legaturi/reconecteaza', { id }).then((r) => {
+      cere('POST', '/server/legaturi/reconecteaza', { id: actiune.id }).then((r) => {
         if (!r.json || r.json.eroare) { anunta(r.json && r.json.eroare ? r.json.eroare.mesaj : 'Reconectarea n-a pornit.'); buton.disabled = false; return; }
-        spune('Se deschide pagina Google în browser: alegi contul și accepți accesul.');
+        spune(r.json.deja ? actiune.deja : actiune.spune);
+        setTimeout(citesteLegaturile, 5000);
         setTimeout(() => { buton.disabled = false; citesteLegaturile(); }, 60000);
       }).catch(() => { buton.disabled = false; anunta('Reconectarea n-a pornit: serverul aplicației nu răspunde.'); });
     }

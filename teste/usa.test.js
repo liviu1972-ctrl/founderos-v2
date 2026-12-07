@@ -70,6 +70,22 @@ test('verificarea: `usa:` doar a unui conector propriu, în server/, cu un test 
   assert.strictEqual(C.citeste(d2).usa, 'usa.js');
 });
 
+// S147 (7 dec.): `reconectare` (WhatsApp: „server/whatsapp.js asociaza”), comanda pornită de butonul din Legături
+test('verificarea: `reconectare:` e un fișier din server/ și o comandă pe care fișierul o are; doar a unui conector propriu', () => {
+  const d = conector(locPersonal().personal);
+  const yaml = fs.readFileSync(path.join(d, 'pachet.yaml'), 'utf8');
+  const cu = (v) => { fs.writeFileSync(path.join(d, 'pachet.yaml'), `${yaml}reconectare: ${v}\n`); return verifica(d, { instalare: false }).filter((x) => /reconectare|comanda `/.test(x)).join('\n'); };
+  fs.writeFileSync(path.join(d, 'server', 'asociere.js'), "if (process.argv[2] === 'asociaza') console.log('da');\n");
+  assert.strictEqual(cu('server/asociere.js asociaza'), '');
+  assert.deepStrictEqual(C.citeste(d).reconectare, { fisier: 'server/asociere.js', comanda: 'asociaza' });
+  assert.match(cu('server/asociere.js leaga'), /server\/asociere\.js: nu are comanda `leaga`/);
+  assert.match(cu('server/lipsa.js asociaza'), /server\/lipsa\.js: lipsește: reconectarea declarată/);
+  assert.match(cu('asociere.js'), /`reconectare` \(„asociere\.js”\): fișierul din server\/ și comanda/);
+  assert.strictEqual(C.citeste(d).reconectare, null);
+  fs.writeFileSync(path.join(d, 'pachet.yaml'), `${yaml.replace('forma: propriu', 'forma: cont\ncont: "Ceva"')}reconectare: server/asociere.js asociaza\n`);
+  assert.match(verifica(d, { instalare: false }).join('\n'), /`reconectare` e doar a unui conector propriu/);
+});
+
 test('rularea: starea (merge, de când), cheile doar în mână, nu în mediu; oprirea curată, cu motivul; rândul din hook o singură dată', async () => {
   const { personal, date, env } = locPersonal();
   const d = conector(personal);

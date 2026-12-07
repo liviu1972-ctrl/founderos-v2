@@ -497,7 +497,10 @@ test('S144: legăturile, Gmail-ul secundar: legat cu adresa; de reconectat → p
   const rau = L.legaturi(LEG([GP({ bine: false, deCand: LOC_('2026-12-07 06:10'), motiv: 'Google a retras accesul' })]), ACUM_L);
   assert.deepStrictEqual(rau.semn, { rau: true, text: 'Gmail secundar: de reconectat' });
   assert.match(rau.canale[0].cum, /^De reconectat din azi, la 6:10: Google nu mai primește accesul dat/);
-  assert.deepStrictEqual(rau.canale[0].actiune, { fel: 'reconecteaza', id: 'gmail-secundar', text: 'Reconectează', comanda: GP().comanda });
+  assert.deepStrictEqual(rau.canale[0].actiune, {
+    fel: 'reconecteaza', id: 'gmail-secundar', text: 'Reconectează', comanda: GP().comanda,
+    spune: 'Se deschide pagina Google în browser: alegi contul și accepți accesul.', deja: 'Pagina Google e deja deschisă în browser: alegi contul și accepți accesul.',
+  });
   const nou = L.legaturi(LEG([GP({ bine: false, niciodata: true, cont: null, ultima: null })]), ACUM_L);
   assert.deepStrictEqual([nou.semn.text, nou.canale[0].actiune.text], ['Gmail secundar: nelegat', 'Leagă']);
   // nicio cheie sau token în ce ajunge la pagină: doar adresa și comanda
@@ -510,6 +513,30 @@ test('S145: legăturile, Gmail-ul secundar: Google așteaptă acordul → rându
   assert.strictEqual(l.canale[0].cum, 'Google așteaptă acordul tău pentru citire: deschide un chat și cere asistentului o căutare în Gmail-ul secundar.');
   assert.match(l.canale[0].deCe, /Always allow this tool/);
   assert.strictEqual(l.canale[0].actiune, undefined);
+});
+// S147 (7 dec., cerut de Liviu: „omul trebuie doar să dea clic”): WhatsApp 1.2.7 își declară reconectarea → „Asociază”
+test('S147: legăturile, WhatsApp neasociat: „Asociază”, nu comanda; fereastra deschisă → fără buton; încercarea neprinsă, cu ora', () => {
+  const WA = (o) => Object.assign({ id: 'whatsapp', fel: 'whatsapp', bine: false, niciodata: false, deCand: LOC_('2026-12-07 06:10'), reconectare: true, asociere: null, comanda: 'node "C:\\x\\whatsapp.js" asociaza' }, o);
+  const r = L.legaturi(LEG([WA()]), ACUM_L).canale[0];
+  assert.deepStrictEqual([r.actiune.fel, r.actiune.id, r.actiune.text], ['reconecteaza', 'whatsapp', 'Asociază']);
+  assert.match(r.cum, /^Neasociat din azi, la 6:10: WhatsApp a închis legătura/);
+  assert.strictEqual(r.deCe, 'Se deschide pe calculator o fereastră Chrome cu un cod, și când te uiți la aplicație de pe telefon. Pe telefon: WhatsApp → Dispozitive asociate → Asociază un dispozitiv și scanezi codul. Aștepți să apară lista conversațiilor, apoi închizi fereastra.');
+  assert.doesNotMatch(r.deCe, /PowerShell/);
+  assert.match(r.actiune.spune, /^S-a deschis pe calculator fereastra Chrome cu codul\. Pe telefon:/);
+  assert.strictEqual(r.actiune.deja, 'Fereastra Chrome cu codul e deja deschisă pe calculator.');
+  // fereastra deschisă: portocaliu, fără buton, cu ora
+  const c = L.legaturi(LEG([WA({ asociere: { stare: 'in_curs', inceput: LOC_('2026-12-07 09:38') } })]), ACUM_L);
+  assert.deepStrictEqual([c.semn.text, c.canale[0].actiune, c.canale[0].cum], ['WhatsApp: se asociază', undefined, 'Fereastra Chrome cu codul e deschisă pe calculator din azi, la 9:38.']);
+  // fereastra închisă prea devreme: butonul revine, iar rândul o spune
+  const n = L.legaturi(LEG([WA({ asociere: { stare: 'neprinsa', inceput: LOC_('2026-12-07 09:20'), sfarsit: LOC_('2026-12-07 09:25') } })]), ACUM_L).canale[0];
+  assert.strictEqual(n.actiune.text, 'Asociază');
+  assert.match(n.cum, /^Asocierea pornită azi, la 9:20 nu s-a prins: fereastra s-a închis înainte de scanare/);
+  const e = L.legaturi(LEG([WA({ asociere: { stare: 'eroare', inceput: LOC_('2026-12-07 09:20'), mesaj: 'nu găsesc Chrome pe acest calculator' } })]), ACUM_L).canale[0];
+  assert.match(e.cum, /^Asocierea pornită azi, la 9:20 n-a mers: nu găsesc Chrome pe acest calculator\./);
+  // o încercare de dinainte ca WhatsApp să închidă legătura nu se mai spune
+  assert.match(L.legaturi(LEG([WA({ asociere: { stare: 'neprinsa', inceput: LOC_('2026-12-01 09:20') } })]), ACUM_L).canale[0].cum, /^Neasociat din azi/);
+  // asociat: verde, fără buton
+  assert.strictEqual(L.legaturi(LEG([WA({ bine: true, asociere: { stare: 'asociat', inceput: LOC_('2026-12-07 09:20') } })]), ACUM_L).canale[0].actiune, undefined);
 });
 test('legăturile: WhatsApp neasociat, ceasul tăcut sau în alt mod, GitHub care nu răspunde; mai multe rele → „N legături nu merg”', () => {
   const w = L.legaturi(LEG([{ id: 'whatsapp', fel: 'whatsapp', bine: false, niciodata: false, deCand: LOC_('2026-12-07 06:10'), comanda: 'node "C:\\founderos\\personal\\conectori\\whatsapp\\server\\whatsapp.js" asociaza' }]), ACUM_L);

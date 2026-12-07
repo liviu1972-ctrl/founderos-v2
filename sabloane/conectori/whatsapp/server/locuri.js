@@ -38,8 +38,29 @@ function aleOmului(om = CONT, env = process.env) {
     descarcari: path.join(dir, 'descarcari'),
     arhiva: path.join(dir, 'arhiva'),
     jurnal: path.join(dir, 'componenta.log'),
+    asociere: path.join(dir, 'asociere.json'),
   };
 }
+
+// ---------- Asocierea în curs (1.2.7) ----------
+// `whatsapp.js asociaza` (din terminal sau din butonul „Asociază” al Legăturilor) ține în `asociere.json` procesul,
+// începutul și rezultatul: „in_curs” cât fereastra cu codul e deschisă și se verifică sesiunea, apoi „asociat”,
+// „neprinsa” (fereastra închisă înainte de scanare) sau „eroare”. Legăturile îl citesc; o a doua asociere nu pornește
+// cât merge prima, iar serverul MCP nu pornește componenta pe același profil Chrome. Fereastra stă cel mult 10 minute
+// și verificarea sesiunii cel mult 5: un „in_curs” mai vechi de 20 de minute e al unui proces căzut (sau un pid refolosit).
+const ASOCIERE_MAX_MS = 20 * 60 * 1000;
+function pidViu(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; }
+}
+// → { pid, inceput } cât merge o asociere, altfel null
+function asociereInCurs(om = CONT, env = process.env, acum = Date.now()) {
+  const a = citesteJson(aleOmului(om, env).asociere, null);
+  if (!a || a.stare !== 'in_curs' || !(acum - Date.parse(a.inceput) < ASOCIERE_MAX_MS) || !pidViu(a.pid)) return null;
+  return a;
+}
+// Ora locală, „19:20”, pentru mesajele către om.
+const ora = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
 
 const dirLib = (env = process.env) => (env.FOUNDEROS_DEPENDENTE ? path.resolve(env.FOUNDEROS_DEPENDENTE) : path.join(radacina(env), '_lib'));
 
@@ -104,7 +125,7 @@ function caleLocala(p) {
 function situatie(disc = {}, stareClient = null, pornita = null) {
   const s = disc.sincronizare || null;
   if (stareClient === 'neasociat' || stareClient === 'asteapta_qr' || !disc.asociat) {
-    return { eticheta: 'neasociat', text: 'WhatsApp nu e asociat pe acest calculator: omul rulează `whatsapp.js asociaza` și scanează codul cu telefonul (Dispozitive asociate).' };
+    return { eticheta: 'neasociat', text: 'WhatsApp nu e asociat pe acest calculator: omul apasă „Asociază” în Legăturile aplicației founderOS (sau rulează `whatsapp.js asociaza`) și scanează cu telefonul codul din fereastra deschisă pe calculator (Dispozitive asociate).' };
   }
   const panaLa = pornita && pornita.panaLa ? `; arhiva e la zi doar până la ${pornita.panaLa}` : '';
   if (pornita && stareClient !== 'conectat') return { eticheta: 'se_conecteaza', text: `Se conectează (starea: ${stareClient})${panaLa}. Citirile așteaptă conexiunea și sincronizarea.` };
@@ -122,4 +143,4 @@ function situatie(disc = {}, stareClient = null, pornita = null) {
   return { eticheta: 'la_zi', text: `La zi: toate cele ${s.total} conversații.` };
 }
 
-module.exports = { situatie, ID_OM, ID_PREGATITA, CONT, IMPLICIT, radacina, radacinaImplicita, aleOmului, dirLib, citesteJson, scrieJson, config, numeCanal, verificaOm, inZonaPrivata, caleLocala };
+module.exports = { situatie, asociereInCurs, pidViu, ora, ASOCIERE_MAX_MS, ID_OM, ID_PREGATITA, CONT, IMPLICIT, radacina, radacinaImplicita, aleOmului, dirLib, citesteJson, scrieJson, config, numeCanal, verificaOm, inZonaPrivata, caleLocala };

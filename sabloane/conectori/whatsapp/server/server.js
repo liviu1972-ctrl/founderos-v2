@@ -36,7 +36,11 @@ const OP = Object.fromEntries(operatii.UNELTE.map((u) => [u.nume, u.op]));
 const asteapta = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Componenta, pornită de server, separat de el (rămâne după ce sesiunea se închide, până la inactivitate).
+// Cât omul asociază (1.2.7: fereastra Chrome cu codul e deschisă pe profilul sesiunii), componenta nu pornește: ar
+// deschide același profil și ar strica asocierea. Cererea primește o eroare pe înțeles, fără să aștepte.
 async function pornesteLaCerere(om, env) {
+  const a = locuri.asociereInCurs(om, env);
+  if (a) throw Object.assign(new Error(`WhatsApp se asociază acum pe acest calculator (fereastra cu codul e deschisă din ${locuri.ora(a.inceput)}). Reîncearcă după ce omul scanează codul și închide fereastra.`), { cod: 'ASOCIERE' });
   // `FOUNDEROS_WHATSAPP_SIMULAT`: doar în teste, clientul simulat în locul celui real
   const simulat = env.FOUNDEROS_WHATSAPP_SIMULAT ? ['--simulat', env.FOUNDEROS_WHATSAPP_SIMULAT] : [];
   const p = spawn(process.execPath, [path.join(__dirname, 'componenta.js'), '--om', om, ...simulat], { detached: true, stdio: 'ignore', windowsHide: true, env });
