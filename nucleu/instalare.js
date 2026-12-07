@@ -120,6 +120,9 @@ function primulRezultat(personal, ids) {
 
 // Conectorul WhatsApp e pe acest calculator: un pachet cunoscut cu acțiunea `citeste-whatsapp` (§10).
 const areWhatsapp = (personal) => conectori.toate(personal).some((p) => Object.hasOwn(p.actiuni, 'citeste-whatsapp'));
+// Al doilea cont Gmail (7 dec.): conectorul propriu de email cu autorizare, instalat la om, și starea lui, de pe disc.
+const gmailPersonal = (personal) => { try { return conectori.instalatiLa(personal).find((p) => p.forma === 'propriu' && p.capacitati.includes('email') && p.autorizare) || null; } catch { return null; } };
+const stareaAutorizarii = (p, env = process.env) => { try { return require(path.join(p.dir, p.autorizare)).stare({ env }); } catch { return null; } };
 
 // ---------- Copia memoriei (hotărârea lui Liviu, 24 nov.) ----------
 // Locul personal e un depozit Git; fără o copie la distanță, memoria omului (profilul, caietul, conversațiile) stă doar
@@ -274,6 +277,21 @@ const NIVEL_1 = [
     verifica: dinNote('whatsapp', (c) => `Dacă vrei; fără el, procesul de seară nu se poate alege. ${areWhatsapp(c.personal)
       ? `${spune(c, 'hai să verificăm WhatsApp-ul')} ${c.personaj} încearcă să citească un grup.`
       : `Adminul rulează în PowerShell ${c.cmd('conector.js')} instaleaza whatsapp --loc "${c.caleLoc}", apoi scanezi codul QR cu telefonul (în WhatsApp, la „Dispozitive asociate”). După aceea, ${spune(c, 'hai să verificăm WhatsApp-ul').replace(/^În/, 'în')}`}`),
+  },
+  {
+    // Al doilea cont Gmail (7 dec.; §19, 99; docs/gmail-personal.md §4): se vede și de pe disc (autorizarea legată), iar
+    // asistentul îl notează după o căutare încercată.
+    id: 'gmail-personal', titlu: 'Gmailul personal legat', optional: true, urma: 'asistent',
+    verifica: (c) => {
+      const p = gmailPersonal(c.personal);
+      const s = p ? stareaAutorizarii(p, c.env) : null;
+      const n = c.note['gmail-personal'];
+      if (s && s.legat && !(n && n.merge === false && !n.nu_vreau)) return { facut: true, urma: `pe disc: legat, ${s.cont || 'contul personal'}` };
+      return dinNote('gmail-personal', (x) => `Dacă vrei; e pentru un Gmail personal pe care să-l vadă și ${x.personaj}. ${!p
+        ? `Adminul face cu tine clientul Google și rulează în PowerShell ${x.cmd('conector.js')} instaleaza gmail-personal --loc "${x.caleLoc}" (pașii: instalare.md al conectorului, în program, la sabloane\\conectori\\gmail-personal).`
+        : s && s.deReconectat ? `E de reconectat: rulezi în PowerShell node "${path.join(p.dir, p.autorizare)}" conecteaza${s.cont ? ` --cont ${s.cont}` : ''} și accepți în pagina Google.`
+          : `Rulezi în PowerShell node "${path.join(p.dir, p.autorizare)}" conecteaza --cont <adresa personală> și accepți în pagina Google. După aceea, ${spune(x, 'hai să verificăm Gmail-ul personal').replace(/^În/, 'în')}`}`)(c);
+    },
   },
   {
     id: 'ceas-programat', titlu: 'Ceasul programat în aplicație și rulat o dată', urma: 'disc',
@@ -665,10 +683,14 @@ const PROCEDURI_VECHI = {
     // 26 nov., dimineața care adună tot (8851b65), înainte să deschidă pozele din grupuri
     '0fa238dfb13c97eef18dfc2a7ec8eaee05194b6550366b1d56347edfc0d4ca48',
     // 1 dec., înainte ca alegerile omului la propuneri să vină în textul rulării (lucrul pregătit, raportul 105)
-    '247e9887ab2428eee638217ed350a181a146839f783443556bbe228c358fd91d'],
+    '247e9887ab2428eee638217ed350a181a146839f783443556bbe228c358fd91d',
+    // 7 dec., înainte de Gmail-ul personal (al doilea cont, §19, 99)
+    'e39cba5746d57595056651a1fa6ffaf11f102364688a01ea8e7d772b1b268fc5'],
   seara: ['ba2fe290c674cfa4469024610ea6f13a40dcd56ba9efd7fdcce169e4ebfb7a33', '3fd1e1b1de64c4e306cdecddf8259cbb2403254f2e0e2418f4686fadd1affe58',
     '8f814a03e02b76a903256d2eb07899f2cc9abcaa03785be1b73c2d5013df3f85', '3cce97d0426b1de45159f2f5246f72f928b97184ddec0f3b884c08b5f619be9e',
-    '1723e648998598025370c96266bc72b827ef0e4b0e8cc59f8925f2e42fd8d2e2', 'c93304882b1b90d6361c6c87dff89570b4a0ab636e090c0ecb54ab21be784a78'],
+    '1723e648998598025370c96266bc72b827ef0e4b0e8cc59f8925f2e42fd8d2e2', 'c93304882b1b90d6361c6c87dff89570b4a0ab636e090c0ecb54ab21be784a78',
+    // 7 dec., înainte de Gmail-ul personal (al doilea cont, §19, 99)
+    'c6c7beae0fb3b81d06ccd044c01e9e82995bd98c6341214548188884f4649ad8'],
 };
 const SABLOANE_PROCESE = path.join(PROGRAM, 'sabloane', 'procese');
 const amprenta = (text) => require('crypto').createHash('sha256').update(String(text).replace(/\r/g, '').replace(/^rol: .*$/m, 'rol: {{rol}}')).digest('hex');

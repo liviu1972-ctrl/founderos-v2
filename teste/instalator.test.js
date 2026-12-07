@@ -124,6 +124,25 @@ test('instalatorul nivelului 2: comenzile din ghid, pachetul agentului Yobi, fă
   assert.ok(ghid2.includes('instaleaza-organizatie.cmd'), 'ghidul nivelului 2 spune de programul de instalare');
 });
 
+// S139 (7 dec.; §19, 99): Gmail-ul personal, după adresa Google; cheile în personal\.env, secretul neafișat
+test('S139: instalatorul întreabă de Gmail-ul personal, scrie cheile în .env fără să arate secretul, instalează și leagă', () => {
+  const intrebare = text.indexOf("Read-Host 'Ai și un Gmail personal pe care să-l vadă asistentul? (d/n)'");
+  assert.ok(intrebare > text.indexOf("Read-Host 'Adresa lui Google"), 'după adresa Google');
+  assert.ok(text.includes("$GMAIL_PERSONAL_PAGINA = 'https://console.cloud.google.com/auth/overview/personal?apis=ws,wsmcp,tasksmcp&clientType=desktop&isAgent=true'"));
+  assert.match(text, /Read-Host 'Client Secret \(nu apare pe ecran\)' -AsSecureString/);
+  assert.match(text, /ZeroFreeBSTR/);
+  assert.match(text, /\[IO\.File\]::WriteAllText\(\$envFisier, .*New-Object System\.Text\.UTF8Encoding\(\$false\)/);
+  assert.match(text, /& node \(Join-Path \$PROGRAM 'conector\.js'\) instaleaza gmail-personal --loc \$PERSONAL/);
+  assert.match(text, /& node \(Join-Path \$PERSONAL 'conectori\\gmail-personal\\server\\autorizare\.js'\) conecteaza --cont \$adresa/);
+  // după locul personal: .env stă în el; un secret deja scris nu se mai cere
+  assert.ok(text.indexOf('Gmail-Personal $personala.Trim()') > text.lastIndexOf("& node (Join-Path $PROGRAM 'instaleaza.js') --nume"));
+  assert.match(text, /if \(-not \$areSecret\)/);
+  assert.doesNotMatch(fara(text), /Write-Host \$secret|Spune .*\$secret/, 'secretul nu se scrie pe ecran');
+  // aceleași chei ca pachetul
+  const pachet = fs.readFileSync(path.join(__dirname, '..', 'sabloane', 'conectori', 'gmail-personal', 'pachet.yaml'), 'utf8');
+  for (const k of ['GMAIL_PERSONAL_CLIENT_ID', 'GMAIL_PERSONAL_CLIENT_SECRET']) { assert.ok(pachet.includes(k), k); assert.ok(text.includes(`'${k}'`), k); }
+});
+
 test('instalatorul: aceeași adresă a programului și aceeași comandă de instalare ca în ghid', () => {
   const adresa = 'https://github.com/liviu1972-ctrl/founderos-v2.git';
   assert.ok(text.includes(adresa) && ghid.includes(adresa));

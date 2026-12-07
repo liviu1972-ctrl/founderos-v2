@@ -260,12 +260,27 @@ function unelte(personal) {
   const note = I.note(personal);
   let wa = false;
   try { wa = I.areWhatsapp(personal); } catch { /* fără conectori */ }
+  const doi = alDoileaEmail(personal);
   return UNELTE.map(([id, titlu]) => {
     const n = note[id];
     const stare = n && n.merge === true ? 'merge' : n && n.merge === false ? 'nu-merge' : 'nelegat';
-    const text = n && n.text ? String(n.text) : id === 'whatsapp' && stare === 'nelegat' && !wa ? 'îl leagă administratorul' : null;
+    let text = n && n.text ? String(n.text) : id === 'whatsapp' && stare === 'nelegat' && !wa ? 'îl leagă administratorul' : null;
+    // al doilea cont de email (Gmail personal, 7 dec.), în același rând, fără rând nou: forma rămâne de patru
+    if (id === 'email' && doi) text = text ? `${text}; ${doi}` : doi;
     return { id, titlu, stare, la: n && n.la ? String(n.la) : null, text };
   });
+}
+
+// Al doilea cont de email al omului: un conector propriu de email, instalat, cu autorizare (Gmail personal), spus pe
+// limba omului, cu adresa; null dacă nu e. Starea vine din funcția `stare` a conectorului, fără rețea.
+function alDoileaEmail(personal) {
+  try {
+    const p = require('./conectori').instalatiLa(personal).find((x) => x.forma === 'propriu' && x.capacitati.includes('email') && x.autorizare);
+    if (!p) return null;
+    const s = require(path.join(p.dir, p.autorizare)).stare({});
+    if (s.legat) return `și ${p.nume}${s.cont ? `, ${s.cont}` : ''}`;
+    return s.niciodata ? `${p.nume}: instalat, nelegat încă` : `${p.nume}${s.cont ? ` (${s.cont})` : ''}: de reconectat`;
+  } catch { return null; }
 }
 
 function citit(c, surse) {

@@ -11,15 +11,15 @@ Hotărât de Liviu pe 7 dec. („cel mai bine e să te apuci de treabă să face
 
 ## 1. Problema și hotărârea
 
-Conectorul Gmail din Claude leagă un singur cont Google; al doilea îl înlocuiește pe primul (`anthropics/claude-code#100407`, deschisă). Mulți oameni au, pe lângă adresa de firmă, un Gmail personal.
+Conectorul Gmail din Claude leagă un singur cont Google; al doilea îl înlocuiește pe primul (`anthropics/claude-code#100407`, deschisă). Mulți oameni au, pe lângă adresa de lucru, un Gmail personal.
 
-**Hotărârea:** Gmail-ul de firmă rămâne pe conectorul din Claude. Gmail-ul personal intră printr-un conector propriu, `gmail-personal`, un server MCP local care cheamă **serverul MCP oficial Gmail al Google** (`https://gmailmcp.googleapis.com/mcp/v1`). Nu IMAP: Google cere, de la 1 feb. 2027, ca agenții externi să treacă prin MCP-ul lui, iar parola de aplicație dă acces la tot contul și se revocă la schimbarea parolei.
+**Hotărârea:** Gmail-ul de lucru rămâne pe conectorul din Claude. Gmail-ul personal intră printr-un conector propriu, `gmail-personal`, un server MCP local care cheamă **serverul MCP oficial Gmail al Google** (`https://gmailmcp.googleapis.com/mcp/v1`). Nu IMAP: Google cere, de la 1 feb. 2027, ca agenții externi să treacă prin MCP-ul lui, iar parola de aplicație dă acces la tot contul și se revocă la schimbarea parolei.
 
 ## 2. Ce vede omul
 
 - La instalare, scriptul îl întreabă: „Ai și un Gmail personal pe care să-l vadă asistentul?” Dacă da, adminul face cu el, în browser, proiectul Google (cam 10 minute), iar omul acceptă o dată, în pagina Google, accesul.
 - În chat, asistentul caută și citește în ambele conturi și spune din care e un email („în Gmail-ul personal, de la…”). Răspunde din contul din care a venit firul.
-- O trimitere din contul personal cere acordul, ca la firmă; către el însuși pleacă fără întrebare.
+- O trimitere din contul personal cere acordul, ca la cel de lucru; către el însuși pleacă fără întrebare.
 - În aplicație, la „Legăturile”, apare rândul „Gmail personal”: legat, cu adresa, sau „de reconectat”, cu butonul care deschide din nou pagina Google.
 
 ## 3. Piesele
@@ -39,7 +39,7 @@ Conectorul Gmail din Claude leagă un singur cont Google; al doilea îl înlocui
 
 **Paza pe destinatar** (`adaptoare/claude/paza-email.js`, `actiuni.js` `pazite`): azi ține doar conectorii de cont. Se lărgește la orice conector cu capacitatea `email` și acțiunea `trimite-email`. Câmpurile destinatarilor (`to`, `cc`, `bcc`, `draftId`) se confirmă pe `tools/list` real. Fără hook nou.
 
-**Rulările fără om:** citesc și Gmail-ul personal, prin `/mcp/v1self`. Uneltele lui de trimitere nu se dau în rulări: rezultatul către om pleacă tot prin Gmail-ul de firmă (§10, „Canalele către om”). Un token căzut nu blochează rularea (ca S93): ce nu s-a putut citi se spune.
+**Rulările fără om:** citesc și Gmail-ul personal, prin `/mcp/v1self`. Uneltele lui de trimitere nu se dau în rulări: rezultatul către om pleacă tot prin Gmail-ul de lucru (§10, „Canalele către om”). Un token căzut nu blochează rularea (ca S93): ce nu s-a putut citi se spune.
 
 **Adresele omului:** adresa personală intră în adresele lui (`destinatari.js eu --email`), deci un email către el însuși, din oricare cont, pleacă fără întrebare.
 
@@ -47,7 +47,7 @@ Conectorul Gmail din Claude leagă un singur cont Google; al doilea îl înlocui
 
 **Profilul** („Uneltele”, mereu patru rânduri în contract): fără rând nou; rândul emailului spune ambele adrese, dacă se poate fără a schimba forma; altfel, versiune de contract.
 
-**Îndrumările asistentului:** două conturi de email; caută în amândouă când omul nu spune unde; spune din care cont e un email; răspunde din contul firului; nu amestecă emailurile personale în lucrul organizației (sertarul personal). Onboarding-ul: rândul conectorului după Gmail; la R0, și adresa personală; o întrebare „ce să nu citesc din Gmail-ul personal”, scrisă în regulile locului personal. Vocea și inventarul rămân din contul de firmă, dacă omul nu cere altfel.
+**Îndrumările asistentului:** două conturi de email; caută în amândouă când omul nu spune unde; spune din care cont e un email; răspunde din contul firului; nu amestecă emailurile personale în lucrul organizației (sertarul personal). Onboarding-ul: rândul conectorului după Gmail; la R0, și adresa personală; o întrebare „ce să nu citesc din Gmail-ul personal”, scrisă în regulile locului personal. Vocea și inventarul rămân din contul de lucru, dacă omul nu cere altfel.
 
 ## 4. Instalarea
 
@@ -56,7 +56,7 @@ Conectorul Gmail din Claude leagă un singur cont Google; al doilea îl înlocui
 **Pasul nou** în `nucleu/instalare.js` (NIVEL_1), opțional, după „Emailul legat”: „Gmailul personal legat”, ca pasul de WhatsApp. Nota lui, cu `instaleaza.js noteaza gmail-personal`.
 
 **Pașii, pentru om și admin** (în `instalare.md` al pachetului; se fixează la proba pe viu):
-1. 👤 În browser, logat în contul Gmail personal (nu în cel de firmă): pagina Google Cloud „Personal mode”, tipul aplicației „Desktop”, „Use this client for an AI-powered agent”, acceptă termenii.
+1. 👤 În browser, logat în contul Gmail personal (nu în cel de lucru): pagina Google Cloud „Personal mode”, tipul aplicației „Desktop”, „Use this client for an AI-powered agent”, acceptă termenii.
 2. 👤 Copiază ID-ul și secretul clientului (secretul nu se mai arată după ce închizi fereastra) și le lipește când le cere scriptul.
 3. 👤 Dacă pagina cere, pornește în proiect API-ul Gmail și serverul MCP Gmail (se confirmă la probă).
 4. 👤 În pagina Google deschisă de `conecteaza`: alege contul personal și acceptă.
@@ -64,13 +64,13 @@ Conectorul Gmail din Claude leagă un singur cont Google; al doilea îl înlocui
 
 ## 5. Scenariile (§17)
 
-Pe fictiv: Ilinca Marin, firma pe Gmail-ul de firmă simulat, „ilinca.personal” pe serverul Google simulat.
+Pe fictiv: Ilinca Marin, cu Gmail-ul de lucru simulat, „ilinca.personal” pe serverul Google simulat.
 
 - *S139. Al doilea cont, la instalare.* Ilinca răspunde „da” la întrebarea scriptului; după pași, `conector.js stare` arată `gmail-personal` legat, cu adresa, iar pasul „Gmailul personal legat” e bifat.
 - *S140. Căutarea în ambele conturi.* „Ce mi-a scris Dan săptămâna asta?”: asistentul caută în amândouă și spune din care cont e fiecare email.
 - *S141. Răspunsul din contul firului.* Un fir din Gmail-ul personal primește răspuns din Gmail-ul personal, cu acordul Ilincăi în fereastră.
-- *S142. Către ea însăși.* Un email din contul personal către adresa ei de firmă pleacă fără fereastră; către un străin, paza cere acordul (în sesiune) sau refuză (fără om).
-- *S143. Rularea de dimineață.* Rezumatul cuprinde și Gmail-ul personal, citit prin `/mcp/v1self`; trimiterea rezultatului merge tot pe canalele ei, prin Gmail-ul de firmă.
+- *S142. Către ea însăși.* Un email din contul personal către adresa ei de lucru pleacă fără fereastră; către un străin, paza cere acordul (în sesiune) sau refuză (fără om).
+- *S143. Rularea de dimineață.* Rezumatul cuprinde și Gmail-ul personal, citit prin `/mcp/v1self`; trimiterea rezultatului merge tot pe canalele ei, prin Gmail-ul de lucru.
 - *S144. Tokenul căzut.* Ilinca își schimbă parola Google: rularea nu se blochează și spune că Gmail-ul personal n-a putut fi citit; „Legăturile” arată „De reconectat”; „Reconectează” deschide pagina Google, iar după acord rândul e din nou legat.
 - *S145. Acordul Google.* În sesiune, o acțiune pe care Google o ține la acord arată formularul lui în aplicație; refuzul o oprește.
 - *S146. Cheia-capcană.* Secretul clientului și tokenurile nu apar în niciun răspuns, eroare, jurnal sau pagină.

@@ -65,7 +65,9 @@ function stare(loc, personal, json) {
   const config = C.configClaude();
   const pachete = C.toate(personal);
   // ușa (§10, S86): dacă merge și de când
-  const randuri = pachete.map((p) => ({ id: p.id, nume: p.nume, forma: p.forma, capacitati: p.capacitati, conectat: C.conectat(p, config), instalare: path.join(p.dir, 'instalare.md'), ...(p.usa && p.instalat ? { usa: U.stare(p) } : {}) }));
+  // autorizarea la serviciu (Gmail personal, 7 dec.): legat, cu adresa, sau de reconectat, fără nicio cheie
+  const legatura = (p) => { try { const A = require(path.join(p.dir, p.autorizare)); const s = A.stare({}); return { ...s, rand: A.randStare ? A.randStare(s) : (s.legat ? `legat: ${s.cont || ''}` : 'nelegat') }; } catch (e) { return { legat: false, rand: `starea nu se citește: ${e.message}` }; } };
+  const randuri = pachete.map((p) => ({ id: p.id, nume: p.nume, forma: p.forma, capacitati: p.capacitati, conectat: C.conectat(p, config), instalare: path.join(p.dir, 'instalare.md'), ...(p.usa && p.instalat ? { usa: U.stare(p) } : {}), ...(p.autorizare && p.instalat ? { autorizare: legatura(p) } : {}) }));
   const esteLoc = fs.existsSync(path.join(loc, 'loc.yaml'));
   const cunoscute = C.cunoscute(personal);
   // „agentul Yobi”, niciodată „Yobi” singur (proba 122)
@@ -74,6 +76,7 @@ function stare(loc, personal, json) {
   for (const r of randuri) {
     console.log(`${r.conectat ? 'conectat' : 'lipsește'}  ${r.id} (${r.nume}, ${r.forma}): ${r.capacitati.join(', ')}`);
     if (r.usa) console.log(`          ${U.randStare(r.usa)}`);
+    if (r.autorizare) console.log(`          ${r.autorizare.rand}`);
   }
   if (esteLoc) {
     if (!lipsa.length) console.log('\nRolurile locului au toate capacitățile cerute.');
@@ -158,6 +161,7 @@ function main() {
         console.log(`Serverul „${p.server}” e înregistrat la nivel de utilizator: merge în orice loc, din sesiunea următoare.`);
       }
       if (p.chei.length) console.log(`Cheile lui stau în ${path.join(personal, '.env')} (în afara Git): ${p.chei.map((k) => `${k}=…`).join(', ')}. Le scrie omul, nu sesiunea.`);
+      if (p.autorizare) console.log(`Legarea contului o face omul, o dată: node "${path.join(p.dir, p.autorizare)}" conecteaza (se deschide pagina serviciului în browser).`);
       // excepția de la §18 (pachetul 18): biblioteca la om, spus înainte, apoi `npm ci --ignore-scripts`
       if (p.dependente && !a['fara-dependente']) {
         console.log(C.ceFaceDependente(p, C.dirDependente(p.id)));

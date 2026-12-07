@@ -1,0 +1,8 @@
+# Aceleași acțiuni ca la Gmail-ul de lucru (conectori/gmail), cu numele uneltelor serverului Google, deci aceleași drepturi
+# din drepturi.yaml și aceleași unelte_permise în procese. Fără create_filter și fără setări: un filtru e o regulă
+# permanentă, iar dreptul gmail.settings.basic nu se cere. Lista se aliniază la `tools/list` real, la proba pe viu.
+citeste-email: [search_threads, get_thread, get_message, list_labels, list_drafts, get_draft, download_gmail_attachment]
+organizeaza-email: [create_label, update_label, label_message, label_thread, unlabel_message, unlabel_thread, update_message_labels, trash_message, trash_thread, untrash_message, untrash_thread, mark_message_spam, mark_thread_spam, unmark_message_spam, unmark_thread_spam, apply_sensitive_message_label, apply_sensitive_thread_label]
+scrie-ciorne: [create_draft, update_draft]
+trimite-email: [send_message, reply, forward]
+sterge-definitiv: [delete_draft, delete_label]

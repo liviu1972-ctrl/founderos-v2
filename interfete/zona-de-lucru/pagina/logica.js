@@ -962,6 +962,18 @@
     r.deCe = 'Rulezi comanda în PowerShell: se deschide Chrome cu un cod, pe care îl scanezi din telefon, la WhatsApp → Dispozitive asociate.';
     return r;
   }
+  // Un conector propriu legat cu acordul omului la serviciu (Gmail personal, 7 dec.): „Legat · adresa” sau „De
+  // reconectat”, cu „Reconectează”, care deschide din nou pagina serviciului (pe acest calculator).
+  function randAutorizare(x, acum) {
+    var r = { id: x.id, nume: x.nume, rol: x.cont ? x.cont : 'al doilea cont', rau: !x.bine };
+    if (x.bine) { r.cum = 'Legat' + (x.cont ? ' · ' + x.cont : '') + (x.ultima ? '; ultima citire ' + momentul(x.ultima, acum) + '.' : '.'); return r; }
+    r.actiune = { fel: 'reconecteaza', id: x.id, text: x.niciodata ? 'Leagă' : 'Reconectează', comanda: x.comanda };
+    if (x.niciodata) { r.semn = x.nume + ': nelegat'; r.cum = 'Instalat, dar nelegat încă: asistentul nu-l vede.'; r.deCe = 'Se deschide pagina Google: alegi contul și accepți accesul.'; return r; }
+    r.semn = x.nume + ': de reconectat';
+    r.cum = 'De reconectat' + (x.deCand ? ' din ' + momentul(x.deCand, acum) : '') + ': Google nu mai primește accesul dat (parola schimbată sau accesul retras). Până îl reconectezi, asistentul nu-l citește.';
+    r.deCe = 'Se deschide pagina Google: alegi contul' + (x.cont ? ' ' + x.cont : '') + ' și accepți din nou accesul.';
+    return r;
+  }
   function randCeas(x, acum) {
     var r = { id: 'ceas', nume: 'Ceasul', rol: 'pornește procesele la ora lor', rau: !x.bine };
     if (!x.ales) { r.semn = 'Ceasul nu bate'; r.cum = 'Niciun calculator nu e ales pentru ceas, deci procesele nu pornesc singure.'; r.actiune = { fel: 'comanda', text: 'Alege acest calculator', comanda: x.comanda }; return r; }
@@ -987,6 +999,7 @@
     var canale = l.canale.map(function (x) {
       if (x.fel === 'usa') return randUsa(x, acum);
       if (x.fel === 'whatsapp') return randWhatsapp(x, acum);
+      if (x.fel === 'autorizare') return randAutorizare(x, acum);
       return { id: x.id, nume: x.nume, rol: 'în contul Claude', rau: false, cum: 'Legat.', cont: true };
     });
     var programul = (l.programul || []).map(function (x) { return x.fel === 'ceas' ? randCeas(x, acum) : randSalvarea(x, acum); });
