@@ -724,6 +724,29 @@ Arhitectura: [arhitectura-slack.md](arhitectura-slack.md). Nu se construiește p
 - [~] **Aplicația pornește la chatul nou** (22 nov., cererea lui Liviu; §13; §19, 78; S104; raportul 66a): hook-ul de pornire (`hook.js start`, fără hook nou) cheamă `interfata.js` `asiguraInterfata`: un server viu al locului, pe orice port, rămâne („mergea deja”); altfel pornește desprins, fără browser, pe primul port liber de la 3230 la 3239 care nu e al altui loc, așteaptă cel mult 2 s și dă sesiunii adresa într-un rând. Nu pe ceas, la `dontAsk`, la discuția de la distanță sau în teste; o eroare e înghițită. Îndrumarea de onboarding a asistentului, adusă la zi (comanda rămâne). Teste: 603 trec, niciun server rămas după suită. Pe viu, pe omul de probă (hook-ul din repo): fără server, pornit pe 3231 (3230 e al lui Liviu), pagina răspunde, +~370 ms; a doua oară „mergea deja”, un singur proces, +~25 ms; pe ceas și la `dontAsk`, nimic
 - [ ] 👤 1. După ce arhitectul îți spune că programul e adus la tine: oprește aplicația (`node C:\founderos\program\interfata.js opreste`), apoi deschide un chat nou în locul personal și întreabă „unde e aplicația mea?”. Trece dacă primești adresa și pagina se deschide
 
+### Al doilea cont Gmail, conectorul `gmail-personal` (7 dec.; §10; §11; §19, 99; S139–S146)
+
+Imaginea întreagă: [gmail-personal.md](gmail-personal.md). Hotărât de Liviu pe 7 dec.
+
+- [ ] Pachetul `sabloane/conectori/gmail-personal`, trecut de `pachet.js verifica`
+- [ ] Serverul: lista fixă de unelte, chemarea serverului MCP Gmail al Google prin `fetch`, `/mcp/v1` în sesiune și `/mcp/v1self` în rulări, formularul de acord al Google trecut la Claude Code, reîmprospătarea tokenului, `stare.json`
+- [ ] Autorizarea: `conecteaza` (OAuth Desktop, PKCE, întoarcerea pe `127.0.0.1`), tokenul în `%USERPROFILE%\.founderos\v2\gmail-personal`
+- [ ] Paza pe destinatar și regulile, lărgite la conectorii proprii cu `trimite-email`; uneltele de trimitere ale lui nu intră în rulări
+- [ ] Legăturile: rândul „Gmail personal” și „Reconectează”; contractul și pagina
+- [ ] Profilul: rândul emailului cu ambele adrese
+- [ ] Instalarea: întrebarea din `instaleaza-founderos.ps1`, cheile scrise în `personal\.env`, pasul opțional „Gmailul personal legat” din `nucleu/instalare.js`
+- [ ] Îndrumările asistentului și onboarding-ul: două conturi, adresa a doua, ce nu se citește din Gmail-ul personal
+- [ ] Specificația: §10, §11, §14, §17 (S139–S146), §19 (99), §20, §22
+- [ ] Testele: ale pachetului (Google simulat, cheia-capcană), S139–S146, cele existente lărgite
+- [ ] Pe viu: `tools/list` real (numele, câmpurile destinatarilor, ce lipsește pe `/mcp/v1self`), lista din pachet aliniată
+- [ ] Pe viu: clientul Desktop din Personal mode primit de serverul MCP; tokenul ține după repornire și după o oră
+- [ ] Pe viu: căutare, citire, ciornă, trimitere către sine; formularul Google în aplicație; o rulare `claude -p` pe `/mcp/v1self`
+- [ ] Pe viu: accesul revocat din contul Google, rândul „De reconectat” și reconectarea
+- [ ] 👤 1. Alegi contul Gmail pentru probă (unul de test sau cel personal) și îmi spui care e
+- [ ] 👤 2. În browser, logat doar în acel cont, faci clientul Google după pașii din `sabloane/conectori/gmail-personal/instalare.md` (îi primești exacți, unul câte unul, când e gata pachetul)
+- [ ] De urmărit, în martie 2027: facturarea MCP de la 1 aprilie 2027 („billed from the first request”): cont de facturare la proiectul omului? cât costă?
+- [ ] De urmărit: cererea `anthropics/claude-code#100407` (două conturi Google în Claude); dacă se rezolvă, conectorul rămâne pentru rulările fără om sau se scoate
+
 ## F7. Mai mulți oameni și încheierea
 
 - [x] Ghidul scurt de instalare pentru un om nou (12 nov., [om-nou.md](om-nou.md); vezi lista 1)
