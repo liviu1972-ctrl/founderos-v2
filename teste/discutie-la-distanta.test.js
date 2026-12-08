@@ -78,7 +78,27 @@ test('discuția: un conector conectat vreodată, nelegat în primul mesaj, porne
   const r2 = await SI.discutie({ loc: l, om: { id: 'ela' }, text: 'ce emailuri am?', exe: s2.exe, asteptati: ['claude.ai Gmail'] });
   assert.deepStrictEqual([r2.repornita, r2.conectoriLipsa, s2.apeluri().length], [true, ['claude.ai Gmail'], 2]);
   assert.deepStrictEqual(SI.conectoriNelegati([{ name: 'claude.ai Gmail', status: 'connected' }, { name: 'claude.ai Google Calendar', status: 'pending' }], ['claude.ai Gmail', 'claude.ai Google Calendar', 'claude.ai Dropbox']), ['claude.ai Google Calendar'], 'unul scos din cont (lipsă din listă) nu pornește sesiunea din nou');
+  // așteptați (8 dec.): întâi ce a aflat programul, doar cei legați; câmpul vechi, doar fără el
   assert.deepStrictEqual(SI.conectoriAsteptati({ claudeAiMcpEverConnected: ['claude.ai Gmail'] }), ['claude.ai Gmail']);
+  assert.deepStrictEqual(SI.conectoriAsteptati({ claudeAiMcpEverConnected: ['claude.ai Gmail', 'claude.ai Slack'], conectoriCont: { conectori: { 'claude.ai Gmail': 'legat', 'claude.ai Canva': 'de_reconectat' } } }), ['claude.ai Gmail']);
+  assert.deepStrictEqual(SI.conectoriAsteptati({}), []);
+});
+
+test('discuția: primul mesaj al sesiunii ține la zi conectorii din contul Claude, pentru pornire și Legături (8 dec.)', async () => {
+  const l = loc();
+  const f = path.join(temp('fos-discutie-cont-'), 'conectori-cont.json');
+  const inainte = process.env.FOUNDEROS_CONECTORI_CONT;
+  process.env.FOUNDEROS_CONECTORI_CONT = f;
+  try {
+    const s = simulat({ is_error: false, result: 'Da.' }, { stari: [[{ name: 'claude.ai Gmail', status: 'connected' }, { name: 'claude.ai Canva', status: 'needs-auth' }, { name: 'registru', status: 'connected' }]] });
+    await SI.discutie({ loc: l, om: { id: 'ela' }, text: 'x', exe: s.exe, asteptati: [] });
+    const o = JSON.parse(fs.readFileSync(f, 'utf8'));
+    assert.deepStrictEqual([o.sursa, o.conectori], ['sesiune', { 'claude.ai Gmail': 'legat', 'claude.ai Canva': 'de_reconectat' }], 'serverele de utilizator nu sunt ale contului');
+    // o sesiune fără niciun conector din cont nu spune nimic despre cont: fișierul rămâne
+    const s2 = simulat({ is_error: false, result: 'Da.' }, { stari: [[{ name: 'registru', status: 'connected' }]] });
+    await SI.discutie({ loc: l, om: { id: 'ela' }, text: 'x', exe: s2.exe, asteptati: [] });
+    assert.deepStrictEqual(JSON.parse(fs.readFileSync(f, 'utf8')).conectori, o.conectori);
+  } finally { if (inainte === undefined) delete process.env.FOUNDEROS_CONECTORI_CONT; else process.env.FOUNDEROS_CONECTORI_CONT = inainte; }
 });
 
 test('discuția: refuzurile la „întreabă” rămase fără acord se despart de celelalte; erorile se spun pe înțeles', async () => {

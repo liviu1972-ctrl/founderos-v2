@@ -363,9 +363,13 @@ function textDiscutie({ text, din = 'Slack', cap = null, sesiune = null }) {
   return `[din ${din}] ${cuCap}`;
 }
 
-// Conectorii contului pe care omul i-a conectat vreodată: pe ei îi așteaptă o sesiune. În primul mesaj apar cu numele
-// din aplicație („claude.ai Gmail”), nu cu cel al uneltelor (`claude_ai_Gmail`): probat pe 21 nov.
+// Conectorii contului legați: pe ei îi așteaptă o sesiune. Întâi ce a aflat programul (`conectori-cont.js`: `claude mcp
+// list` sau sesiunea dinainte; doar cei legați, fiindcă unul care cere reconectare nu se leagă pornind din nou), apoi
+// câmpul vechi `claudeAiMcpEverConnected` (8 dec.). În primul mesaj apar cu numele din aplicație („claude.ai Gmail”),
+// nu cu cel al uneltelor (`claude_ai_Gmail`): probat pe 21 nov.
 function conectoriAsteptati(config = require('./conectori').configClaude()) {
+  const k = config.conectoriCont;
+  if (k && k.conectori && typeof k.conectori === 'object') return Object.keys(k.conectori).filter((n) => k.conectori[n] === 'legat');
   return (Array.isArray(config.claudeAiMcpEverConnected) ? config.claudeAiMcpEverConnected : []).map(String);
 }
 // Din `mcp_servers` al primului mesaj: cei așteptați care sunt în listă, dar nu s-au legat încă („pending”) sau au
@@ -393,6 +397,8 @@ function apelFlux({ exe, args, cwd, env, text, timeoutMs, laInit = () => null })
       try { j = JSON.parse(r); } catch { return; }
       if (j.type === 'system' && j.subtype === 'init' && !init) {
         init = j;
+        // starea conectorilor din cont, la zi pentru pornirea sesiunilor și pentru Legături (8 dec.)
+        require('./conectori-cont').dinSesiune(j.mcp_servers);
         if (laInit(j) === 'din-nou') { oprit = 'din-nou'; opresteProcesul(p); }
       } else if (j.type === 'result') rezultat = j;
     };

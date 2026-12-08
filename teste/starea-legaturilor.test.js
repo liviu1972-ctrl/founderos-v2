@@ -154,6 +154,19 @@ test('S147: reconectarea pornită din Legături: comanda din pachet sau `conecte
   pornite[1].c.emit('exit', 0);
 });
 
+test('S149: conectorii din contul Claude: legat (cu ora verificării), de reconectat (portocaliu), „nu se poate verifica” fără sursă; cel care nu e în cont nu apare', () => {
+  const { personal, env } = loc();
+  const cont = (s) => s.canale.filter((x) => x.fel === 'cont').map((x) => [x.id, x.stare, x.bine, x.verificat || null]);
+  const la = '2026-12-08T07:20:00.000Z';
+  const s = L.stare(personal, { env, acum, config: { mcpServers: {}, claudeAiMcpEverConnected: ['claude.ai Google Drive'], conectoriCont: { la, conectori: { 'claude.ai Gmail': 'legat', 'claude.ai Google Calendar': 'de_reconectat' } } } });
+  assert.deepStrictEqual(cont(s), [['calendar', 'de_reconectat', false, la], ['gmail', 'legat', true, la]], 'fișierul programului are întâietate: Drive-ul din câmpul vechi nu apare');
+  assert.ok(s.rele >= 1);
+  const v = L.stare(personal, { env, acum, config: { mcpServers: {}, claudeAiMcpEverConnected: ['claude.ai Gmail'] } });
+  assert.deepStrictEqual(cont(v), [['gmail', 'legat', true, null]], 'fără fișier, câmpul vechi');
+  const n = L.stare(personal, { env, acum, config: { mcpServers: {} } });
+  assert.deepStrictEqual(cont(n).map((x) => x.slice(0, 3)), [['calendar', 'nu_stiu', true], ['drive', 'nu_stiu', true], ['gmail', 'nu_stiu', true]], 'fără nicio sursă: nu știu, nu rău');
+});
+
 test('coada fișierului de bătăi: ultimul rând bun, peste un rând tăiat', () => {
   const r = temp('fos-leg-c-');
   const f = path.join(r, 'b.ndjson');

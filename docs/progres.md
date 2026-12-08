@@ -787,6 +787,15 @@ Cerut de Liviu: omul nu mai are comenzi de dat în PowerShell. Hotărât de Livi
 - [x] Pe viu, pe omul de probă (7 dec., Ilinca, `C:\founderos-proba`, datele WhatsApp în `.profil\whatsapp`, `-FaraInregistrare`): `-DoarVerifica` a spus „aduc conectorul de la 1.2.7 la 1.2.8 și deschid asocierea”, fără scrieri; cu „d”, conectorul a trecut pe 1.2.8, s-a deschis Chrome cu codul, iar închis fără scanare, programul a spus cum se reia și s-a încheiat cu 0; a doua rulare a scris „deja instalat (1.2.8); nu-l ating” și a deschis doar asocierea. Pasul din listă trimite acum la „Asociază”, iar `conector.js stare` scrie „neasociat”. Scanarea cu telefonul nu s-a probat: ar fi pus un dispozitiv pe WhatsApp-ul lui Liviu
 - [x] Publicat: pe main, în `C:\founderos\program` și în `instalare.zip`
 
+### Conectorii din contul Claude, din `claude mcp list` (8 dec.; §7; §10; §13; §19, 103; S149)
+
+Adus de Liviu de la un om: la fiecare chat nou, asistentul îi spunea că lipsesc calendarul, Gmail-ul și Drive-ul, deși mergeau; câmpul intern `claudeAiMcpEverConnected` lipsea la el. Hotărât de Liviu, 8 dec.: „Construiește acum și pune pe GitHub” ([propuneri.md](propuneri.md)).
+
+- [x] `nucleu/conectori-cont.js`: `claude mcp list` parsat, ținut în `%USERPROFILE%\.founderos\v2\conectori-cont.json`, reîmprospătat în fundal cel mult o dată pe oră și din primul mesaj al sesiunilor pornite de program; ordinea: fișierul, câmpul vechi, „nu știu”; „nu știu” nu se spune lipsă (raportul 127)
+- [x] Legăturile: „de reconectat” la un conector din cont care cere autentificare, cu drumul prin Setări → Conectori; „nu se poate verifica” fără sursă (aplicația 2.33.0, Zona 1.21.0)
+- [x] Testele S149 (`teste/conectori-cont.test.js` și cele lărgite); toate cele 972 trec
+- [x] Pe viu, la Liviu (8 dec.): `conector.js stare` a pornit reîmprospătarea, iar fișierul s-a scris din `claude mcp list` (9 conectori, Canva „de reconectat”). Cazul omului, refăcut cu o configurație fără câmp: fără nicio sursă, calendarul, Drive-ul și Gmail-ul sunt „nu știu”, iar rândul de pornire tace; după reîmprospătare, toate „legat”
+
 ## F7. Mai mulți oameni și încheierea
 
 - [x] Ghidul scurt de instalare pentru un om nou (12 nov., [om-nou.md](om-nou.md); vezi lista 1)

@@ -220,6 +220,15 @@ test('capacitățile: ce cer rolurile și nu e conectat; un conector de cont dup
   assert.strictEqual(C.textLipsa([], '/p'), '');
   fs.writeFileSync(process.env.FOUNDEROS_CLAUDE_CONFIG, JSON.stringify(cu));
   assert.ok(C.conectat(pachete.find((x) => x.id === 'registru')), 'citit din configurația Claude a omului');
+  // 8 dec.: fără nicio sursă pentru cei din cont (nici fișierul programului, nici câmpul vechi), „nu știu”: nu lipsesc
+  const fara = { mcpServers: {} };
+  assert.strictEqual(C.stareConector(pachete.find((x) => x.id === 'facturier'), fara), 'nu_stiu');
+  assert.deepStrictEqual(C.capacitatiLipsa(roluri, pachete, fara).map((x) => x.capacitate), ['comenzi', 'stoc'], 'email și facturare, din cont: nu se spun');
+  // fișierul programului are întâietate față de câmpul vechi; „de reconectat” se spune cu drumul din aplicația Claude
+  const dinFisier = { ...config, conectoriCont: { la: '2026-12-08T09:00:00.000Z', conectori: { 'claude.ai Gmail': 'de_reconectat' } } };
+  const l = C.capacitatiLipsa(roluri, pachete, dinFisier);
+  assert.deepStrictEqual(l.find((x) => x.capacitate === 'email'), { capacitate: 'email', roluri: ['Vânzări', 'Contabil'], pachete: ['gmail'], deReconectat: ['gmail'] });
+  assert.match(C.textLipsa(l, '/p'), /- email \(cerută de Vânzări, Contabil\): conectorul gmail e în contul Claude, dar cere reconectare: în aplicația Claude, Setări → Conectori, „Connect” la el/);
 });
 
 test('cheile: doar cele declarate, din .env al locului personal; cheia-capcană nu apare în ieșire (v1, SweetProcess)', async () => {

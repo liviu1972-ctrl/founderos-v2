@@ -186,7 +186,13 @@ function stare(loc, { env = process.env, acum = Date.now(), sincronizare = null,
         if (p.forma === 'propriu' && p.usa && p.instalat) canale.push(usa(p, { env, acum }));
         else if (p.forma === 'propriu' && p.id === 'whatsapp') canale.push(whatsapp(p, personal, { env, acum }));
         else if (p.forma === 'propriu' && p.autorizare && p.instalat) canale.push(autorizare(p, { env }));
-        else if (p.forma === 'cont' && C.conectat(p, cfg)) canale.push({ id: p.id, nume: p.nume, fel: 'cont', bine: true });
+        else if (p.forma === 'cont') {
+          // din contul Claude (8 dec.): legat, de reconectat („Needs authentication”) sau „nu se poate verifica”, fără
+          // nicio sursă; unul care nu e în cont nu se arată
+          const s = C.stareConector(p, cfg);
+          const k = cfg.conectoriCont;
+          if (s) canale.push({ id: p.id, nume: p.nume, fel: 'cont', stare: s, bine: s !== 'de_reconectat', ...(k && k.la && s !== 'nu_stiu' ? { verificat: k.la } : {}) });
+        }
       } catch { /* un conector stricat nu ascunde restul */ }
     }
   }

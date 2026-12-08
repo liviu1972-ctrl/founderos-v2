@@ -1003,6 +1003,22 @@
     r.deCe = 'Se deschide pagina Google: alegi contul' + (x.cont ? ' ' + x.cont : '') + ' și accepți din nou accesul.';
     return r;
   }
+  // Un conector din contul Claude (8 dec.): starea vine din Claude Code (`claude mcp list`, verificat cel mult o dată pe
+  // oră, sau din prima sesiune pornită de program). „De reconectat” când contul cere din nou acordul omului; „nu se
+  // poate verifica” când programul n-a aflat încă nimic. Un server mai vechi, fără `stare`, înseamnă legat.
+  function randCont(x, acum) {
+    var r = { id: x.id, nume: x.nume, rol: 'în contul Claude', rau: false, cont: true };
+    if (x.stare === 'de_reconectat') {
+      r.rau = true;
+      r.semn = x.nume + ': de reconectat';
+      r.cum = 'De reconectat: contul Claude cere din nou acordul tău pentru ' + x.nume + '. Până îl reconectezi, asistentul nu-l folosește.';
+      r.deCe = 'În aplicația Claude: Setări → Conectori, apoi „Connect” la ' + x.nume + '.';
+      return r;
+    }
+    if (x.stare === 'nu_stiu') { r.cum = 'Nu se poate verifica de aici încă.'; r.deCe = 'Programul întreabă Claude Code cel mult o dată pe oră; dacă asistentul îl folosește în chat, merge.'; return r; }
+    r.cum = 'Legat' + (x.verificat ? '; verificat ' + momentul(x.verificat, acum) + '.' : '.');
+    return r;
+  }
   function randCeas(x, acum) {
     var r = { id: 'ceas', nume: 'Ceasul', rol: 'pornește procesele la ora lor', rau: !x.bine };
     if (!x.ales) { r.semn = 'Ceasul nu bate'; r.cum = 'Niciun calculator nu e ales pentru ceas, deci procesele nu pornesc singure.'; r.actiune = { fel: 'comanda', text: 'Alege acest calculator', comanda: x.comanda }; return r; }
@@ -1029,7 +1045,7 @@
       if (x.fel === 'usa') return randUsa(x, acum);
       if (x.fel === 'whatsapp') return randWhatsapp(x, acum);
       if (x.fel === 'autorizare') return randAutorizare(x, acum);
-      return { id: x.id, nume: x.nume, rol: 'în contul Claude', rau: false, cum: 'Legat.', cont: true };
+      return randCont(x, acum);
     });
     var programul = (l.programul || []).map(function (x) { return x.fel === 'ceas' ? randCeas(x, acum) : randSalvarea(x, acum); });
     var rele = canale.concat(programul).filter(function (x) { return x.rau; });

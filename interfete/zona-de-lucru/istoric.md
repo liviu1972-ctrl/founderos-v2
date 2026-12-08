@@ -1,5 +1,9 @@
 # Istoricul Zonei de lucru
 
+## 1.21.0, 8 dec. 2026
+
+Piesele comune aduse din aplicația founderOS 2.33.0: în panoul „Legăturile”, conectorii din contul Claude cu starea adevărată: legat, „de reconectat” (cu drumul prin Setări → Conectori din aplicația Claude) sau „nu se poate verifica”.
+
 ## 1.20.0, 7 dec. 2026
 
 Piesele comune aduse din aplicația founderOS 2.32.0: în panoul „Legăturile”, butonul „Asociază” pentru WhatsApp, în locul comenzii de copiat.

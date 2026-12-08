@@ -180,28 +180,50 @@ function problemeWeb(unelte, { citesteDinAfara = false, surse = [] } = {}) {
 
 // ---------- Ce are omul conectat ----------
 
-// Configurația Claude Code a omului: conectorii contului conectați vreodată (`claudeAiMcpEverConnected`) și serverele
-// MCP de utilizator (`mcpServers`). Un fișier care lipsește sau nu se citește înseamnă „nimic conectat”.
+// Configurația Claude Code a omului: serverele MCP de utilizator (`mcpServers`) și, pentru conectorii din contul
+// Claude, `conectoriCont`: ce a aflat programul din `claude mcp list` sau din prima sesiune pornită de el
+// (`conectori-cont.js`, 8 dec.), ori null. Câmpul intern `claudeAiMcpEverConnected` rămâne doar ultima sursă. Un fișier
+// care lipsește sau nu se citește înseamnă „nimic conectat”. Citirea pornește, dacă e cazul, reîmprospătarea în fundal,
+// fără s-o aștepte.
 function configClaude() {
   const p = process.env.FOUNDEROS_CLAUDE_CONFIG || path.join(os.homedir(), '.claude.json');
-  try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch { return {}; }
+  let c = {};
+  try { c = JSON.parse(fs.readFileSync(p, 'utf8')) || {}; } catch { c = {}; }
+  const K = require('./conectori-cont');
+  let conectoriCont = null;
+  try { conectoriCont = K.citeste(); K.reimprospateazaInFundal(); } catch { /* rămâne ce era */ }
+  return { ...c, conectoriCont };
 }
 
-function conectat(p, config = configClaude()) {
-  if (p.forma === 'cont') return lista(config.claudeAiMcpEverConnected).includes(p.cont);
-  return !!(config.mcpServers && config.mcpServers[p.server]);
+// Starea unui conector la omul de la calculator: 'legat', 'de_reconectat' (din cont, „Needs authentication”: se
+// reconectează în aplicația Claude), 'nu_stiu' (din cont, fără nicio sursă: nici fișierul programului, nici câmpul
+// vechi) sau null (nu e legat). Ordinea surselor la cel din cont: fișierul programului, apoi `claudeAiMcpEverConnected`.
+const STARI = ['legat', 'de_reconectat', 'nu_stiu'];
+function stareConector(p, config = configClaude()) {
+  if (p.forma !== 'cont') return config.mcpServers && config.mcpServers[p.server] ? 'legat' : null;
+  const k = config.conectoriCont;
+  if (k && k.conectori && typeof k.conectori === 'object') return STARI.includes(k.conectori[p.cont]) ? k.conectori[p.cont] : null;
+  if (Array.isArray(config.claudeAiMcpEverConnected)) return config.claudeAiMcpEverConnected.map(String).includes(p.cont) ? 'legat' : null;
+  return 'nu_stiu';
 }
+
+// Legat și folosibil acum (doar 'legat'). Pentru „ce lipsește”, `nuLipseste`: și un conector despre care nu se știe.
+const conectat = (p, config = configClaude()) => stareConector(p, config) === 'legat';
+const nuLipseste = (p, config = configClaude()) => ['legat', 'nu_stiu'].includes(stareConector(p, config));
 
 // Capacitățile cerute de rolurile pornite ale unui loc (rândul `unelte` din fișă) pe care omul de la calculator nu le
-// are conectate: { capacitate, roluri, pachete } (pachete: id-urile care ar acoperi-o; goală dacă nu e niciunul).
+// are conectate: { capacitate, roluri, pachete, deReconectat } (pachete: id-urile care ar acoperi-o; goală dacă nu e
+// niciunul; deReconectat: cele din cont care cer reconectare). Una acoperită de un conector despre care nu se știe nu
+// se spune: asistentul ar spune omului că lipsește ceva care poate merge (8 dec.).
 function capacitatiLipsa(roluri, pachete, config = configClaude()) {
   const cerute = new Map();
   for (const r of roluri) for (const c of r.capacitati || []) cerute.set(c, [...(cerute.get(c) || []), r.nume]);
   const lipsa = [];
   for (const [c, cine] of [...cerute].sort((a, b) => a[0].localeCompare(b[0]))) {
     const acopera = pachete.filter((p) => p.capacitati.includes(c));
-    if (acopera.some((p) => conectat(p, config))) continue;
-    lipsa.push({ capacitate: c, roluri: cine, pachete: acopera.map((p) => p.id) });
+    if (acopera.some((p) => nuLipseste(p, config))) continue;
+    const deReconectat = acopera.filter((p) => stareConector(p, config) === 'de_reconectat').map((p) => p.id);
+    lipsa.push({ capacitate: c, roluri: cine, pachete: acopera.map((p) => p.id), ...(deReconectat.length ? { deReconectat } : {}) });
   }
   return lipsa;
 }
@@ -210,9 +232,11 @@ function capacitatiLipsa(roluri, pachete, config = configClaude()) {
 function textLipsa(lipsa, program) {
   if (!lipsa.length) return '';
   // `dacaVrei` (proba 122): conectorul e un pas „dacă vrei” al instalării; i se spune o dată pe zi, ca alegere
-  const r = lipsa.map((x) => `- ${x.capacitate} (cerută de ${x.roluri.join(', ')}): ${x.pachete.length
-    ? `conectorul ${x.pachete.join(' sau ')} nu e conectat la omul de față; pașii sunt în \`node "${program}/conector.js" stare\``
-    : 'niciun conector cunoscut nu o acoperă'}${x.dacaVrei ? `; e un pas „dacă vrei”, spus azi o dată: dacă omul nu-l vrea, \`node "${program}/instaleaza.js" noteaza ${x.dacaVrei} --nu-vreau\`` : ''}`);
+  const r = lipsa.map((x) => `- ${x.capacitate} (cerută de ${x.roluri.join(', ')}): ${x.deReconectat
+    ? `conectorul ${x.deReconectat.join(' sau ')} e în contul Claude, dar cere reconectare: în aplicația Claude, Setări → Conectori, „Connect” la el`
+    : x.pachete.length
+      ? `conectorul ${x.pachete.join(' sau ')} nu e conectat la omul de față; pașii sunt în \`node "${program}/conector.js" stare\``
+      : 'niciun conector cunoscut nu o acoperă'}${x.dacaVrei ? `; e un pas „dacă vrei”, spus azi o dată: dacă omul nu-l vrea, \`node "${program}/instaleaza.js" noteaza ${x.dacaVrei} --nu-vreau\`` : ''}`);
   return `founderOS: capacitățile cerute de rolurile locului, pe care omul de față nu le are conectate:\n${r.join('\n')}\nSpune-i omului într-un rând. Rolul lucrează și fără ele: când o treabă le cere, spune ce nu poate face și ce ar trebui conectat, fără să caute ocolișuri.\n`;
 }
 
@@ -412,7 +436,7 @@ function retrageContul(organizatie, id) {
 module.exports = {
   AI_PROGRAMULUI, INCLUSI, sursaDe, FORME, AL, citeste, reconectarea, alProgramului, instalatiLa, toate, serverulContului,
   reguli, nenumite, pentruRulare, nuInRulare, neclasificate, trimiteInAfara, CITESTE_WEB, ACTIUNI_PROGRAM, problemeWeb,
-  configClaude, conectat, capacitatiLipsa, textLipsa, cunoscute,
+  configClaude, stareConector, conectat, nuLipseste, capacitatiLipsa, textLipsa, cunoscute,
   citesteEnv, mediuServer, listeazaUnelte, comandaServer, instaleaza, retrageContul,
   dirDependente, ceFaceDependente, instaleazaDependente, versiuniMaiNoi, biblioteci,
 };

@@ -471,6 +471,21 @@ test('legăturile: totul merge → un rând gri, „Legăturile merg”, cu nume
   assert.strictEqual(l.cuCont, true);
   assert.strictEqual(L.legaturi(null), null, 'un server vechi, fără legături: nimic');
 });
+test('legăturile: un conector din contul Claude legat, de reconectat sau care nu se poate verifica (8 dec.)', () => {
+  const CONT = (o) => Object.assign({ id: 'calendar', nume: 'Google Calendar', fel: 'cont', bine: true }, o);
+  const legat = L.legaturi(LEG([CONT({ stare: 'legat', verificat: LOC_('2026-12-07 09:20') })]), ACUM_L).canale[0];
+  assert.deepStrictEqual([legat.rau, legat.cum, legat.rol], [false, 'Legat; verificat azi, la 9:20.', 'în contul Claude']);
+  const l = L.legaturi(LEG([CONT({ stare: 'de_reconectat', bine: false })]), ACUM_L);
+  const r = l.canale[0];
+  assert.deepStrictEqual([l.rele, l.semn], [1, { rau: true, text: 'Google Calendar: de reconectat' }]);
+  assert.strictEqual(r.rau, true);
+  assert.match(r.cum, /^De reconectat: contul Claude cere din nou acordul tău/);
+  assert.strictEqual(r.deCe, 'În aplicația Claude: Setări → Conectori, apoi „Connect” la Google Calendar.');
+  assert.strictEqual(r.actiune, undefined, 'fără buton: se reconectează în aplicația Claude');
+  const n = L.legaturi(LEG([CONT({ stare: 'nu_stiu' })]), ACUM_L);
+  assert.deepStrictEqual([n.rele, n.canale[0].rau, n.canale[0].cum], [0, false, 'Nu se poate verifica de aici încă.']);
+  assert.strictEqual(L.legaturi(LEG([CONT({})]), ACUM_L).canale[0].cum, 'Legat.', 'un server mai vechi, fără stare: legat');
+});
 test('legăturile: ușa Slack moartă la 0:29 → portocaliu, de când, butonul „Pornește ușa”; după repornirea ceasului, spusă', () => {
   const l = L.legaturi(LEG([USA_({ bine: false, deCand: LOC_('2026-12-05 00:29'), motiv: 'procesul s-a oprit fără să spună de ce (calculatorul oprit, o eroare)' })]), ACUM_L);
   assert.deepStrictEqual(l.semn, { rau: true, text: 'Slack: ușa e oprită din sâmbătă, 0:29' });

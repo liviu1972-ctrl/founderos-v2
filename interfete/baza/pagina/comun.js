@@ -577,7 +577,7 @@
           h('p', { clasa: 'mic', text: 'Ce ține founderOS legat de lumea ta, pe acest calculator. Programul le verifică singur, fără model.' }),
           l.canale.length ? [h('h3', { text: 'Canalele tale' }), h('ul', { clasa: 'leg-lista' }, l.canale.map(rand))] : null,
           h('h3', { text: 'Programul' }), h('ul', { clasa: 'leg-lista' }, l.programul.map(rand)),
-          h('p', { clasa: 'jos', text: l.cuCont ? 'Conectorii din contul Claude se văd doar ca legați: o legătură expirată se vede abia când o folosește o sesiune.' : null })));
+          h('p', { clasa: 'jos', text: l.cuCont ? 'Conectorii din contul Claude se verifică cel mult o dată pe oră: o schimbare făcută acum în aplicația Claude se vede aici mai târziu.' : null })));
     }
     function pornesteUsa(buton, id) {
       buton.disabled = true;

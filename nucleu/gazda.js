@@ -25,7 +25,8 @@ function unelteLipsa(loc, { om, program = [], pachete = C.toate(locPersonal(loc)
       for (const x of a.unelte) {
         if (ale.has(x) || (a.unelteOptionale || []).includes(x)) continue;
         const au = pachete.filter((k) => Object.hasOwn(k.actiuni, x));
-        if (au.some((k) => C.conectat(k, config))) continue;
+        // un conector din cont despre care nu se știe nu se spune lipsă (8 dec.): poate merge
+        if (au.some((k) => C.nuLipseste(k, config))) continue;
         lipsa.push({ proces: p.id, activitate: id, cale: cale.activitate(p.id, id), gazda, actiune: x, pachete: au.map((k) => k.id) });
       }
     }

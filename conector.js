@@ -69,14 +69,15 @@ function stare(loc, personal, json) {
   const legatura = (p) => { try { const A = require(path.join(p.dir, p.autorizare)); const s = A.stare({}); return { ...s, rand: A.randStare ? A.randStare(s) : (s.legat ? `legat: ${s.cont || ''}` : 'nelegat') }; } catch (e) { return { legat: false, rand: `starea nu se citește: ${e.message}` }; } };
   // asocierea WhatsApp-ului (7 dec.): programul de instalare sare peste ea când e făcută
   const asociere = (p) => (p.id === 'whatsapp' && p.instalat ? { asociere: require('./nucleu/starea-legaturilor').asociereaWhatsapp() } : {});
-  const randuri = pachete.map((p) => ({ id: p.id, nume: p.nume, forma: p.forma, capacitati: p.capacitati, conectat: C.conectat(p, config), instalare: path.join(p.dir, 'instalare.md'), ...(p.usa && p.instalat ? { usa: U.stare(p) } : {}), ...(p.autorizare && p.instalat ? { autorizare: legatura(p) } : {}), ...asociere(p) }));
+  const randuri = pachete.map((p) => ({ id: p.id, nume: p.nume, forma: p.forma, capacitati: p.capacitati, conectat: C.conectat(p, config), stare: C.stareConector(p, config) || 'lipsa', instalare: path.join(p.dir, 'instalare.md'), ...(p.usa && p.instalat ? { usa: U.stare(p) } : {}), ...(p.autorizare && p.instalat ? { autorizare: legatura(p) } : {}), ...asociere(p) }));
   const esteLoc = fs.existsSync(path.join(loc, 'loc.yaml'));
   const cunoscute = C.cunoscute(personal);
   // „agentul Yobi”, niciodată „Yobi” singur (proba 122)
   const lipsa = esteLoc ? C.capacitatiLipsa(citesteRoluri(loc).filter((r) => !r.pregatit).map((r) => ({ ...r, nume: numeInText(r) })), cunoscute, config) : [];
   if (json) { console.log(JSON.stringify({ conectori: randuri, lipsa }, null, 1)); return 0; }
   for (const r of randuri) {
-    console.log(`${r.conectat ? 'conectat' : 'lipsește'}  ${r.id} (${r.nume}, ${r.forma}): ${r.capacitati.join(', ')}`);
+    // din contul Claude (8 dec.): și „de reconectat” („Needs authentication”) și „nu se știe” (nicio sursă încă)
+    console.log(`${{ legat: 'conectat', de_reconectat: 'de reconectat (aplicația Claude: Setări → Conectori, „Connect”)', nu_stiu: 'nu se știe' }[r.stare] || 'lipsește'}  ${r.id} (${r.nume}, ${r.forma}): ${r.capacitati.join(', ')}`);
     if (r.usa) console.log(`          ${U.randStare(r.usa)}`);
     if (r.autorizare) console.log(`          ${r.autorizare.rand}`);
     if (r.asociere) console.log(`          ${r.asociere.asociat ? `asociat${r.asociere.asociat_la ? ` din ${r.asociere.asociat_la.slice(0, 10)}` : ''}` : 'neasociat: „Asociază” în Legăturile aplicației'}`);

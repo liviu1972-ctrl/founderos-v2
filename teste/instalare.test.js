@@ -272,9 +272,16 @@ test('procesele asistentului: șabloanele citesc din afară fără unelte de tri
   // fără WhatsApp conectat, dimineața nu e o problemă: îl citește doar dacă există
   fs.writeFileSync(process.env.FOUNDEROS_CLAUDE_CONFIG, JSON.stringify({ claudeAiMcpEverConnected: ['claude.ai Gmail', 'claude.ai Google Calendar'] }));
   assert.match(verifica().stdout, /Nicio problemă/);
+  // fără nicio sursă, conectorii din cont sunt „nu știu”: nu se spun lipsă (8 dec.)
   fs.writeFileSync(process.env.FOUNDEROS_CLAUDE_CONFIG, '{}');
-  assert.match(verifica().stdout, /pregateste-dimineata\.md: gazda „ilinca” \(acest calculator\) nu are „citeste-email”/);
-  assert.doesNotMatch(verifica().stdout, /citeste-whatsapp/);
+  assert.match(verifica().stdout, /Nicio problemă/);
+  // Claude Code a spus că în cont nu e niciun conector: lipsesc
+  const cont = path.join(path.dirname(process.env.FOUNDEROS_CLAUDE_CONFIG), 'conectori-cont.json');
+  fs.writeFileSync(cont, JSON.stringify({ la: new Date().toISOString(), sursa: 'claude mcp list', conectori: {} }));
+  try {
+    assert.match(verifica().stdout, /pregateste-dimineata\.md: gazda „ilinca” \(acest calculator\) nu are „citeste-email”/);
+    assert.doesNotMatch(verifica().stdout, /citeste-whatsapp/);
+  } finally { fs.rmSync(cont, { force: true }); }
 });
 
 test('notele asistentului: rescrise în ordinea pașilor, cu ultima încercare a fiecărui pas', () => {

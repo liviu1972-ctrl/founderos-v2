@@ -228,6 +228,10 @@ test('Drive-ul, pas „dacă vrei” cerut de agentul Yobi: spus cel mult o dat�
   const porneste = (intrare = '{}') => execFileSync('node', [path.join(PROGRAM, 'adaptoare', 'claude', 'hook.js'), 'start'],
     { input: intrare, env: { ...env, CLAUDE_PROJECT_DIR: loc, FOUNDEROS_OM: 'Luciana Pop', FOUNDEROS_CLAUDE_CONFIG: config }, stdio: ['pipe', 'pipe', 'pipe'] }).toString();
   const RAND = /- fisiere \(cerută de agentul Yobi\): conectorul drive nu e conectat .*e un pas „dacă vrei”, spus azi o dată: dacă omul nu-l vrea, `node ".*instaleaza\.js" noteaza drive --nu-vreau`/;
+  // 8 dec.: fără nicio sursă (nici fișierul programului, nici câmpul vechi), Drive-ul e „nu știu”: rândul tace
+  assert.doesNotMatch(porneste(), /cerută de/, 'fără sursă nu se spune lipsă');
+  // Claude Code a spus că Drive-ul nu e în cont
+  fs.writeFileSync(path.join(path.dirname(config), 'conectori-cont.json'), JSON.stringify({ la: new Date().toISOString(), sursa: 'claude mcp list', conectori: { 'claude.ai Gmail': 'legat' } }));
   // pe ceas (fără om de față), nu se spune și nu se socotește
   assert.doesNotMatch(porneste('{"permission_mode":"dontAsk"}'), /cerută de/);
   assert.match(porneste(), RAND);
