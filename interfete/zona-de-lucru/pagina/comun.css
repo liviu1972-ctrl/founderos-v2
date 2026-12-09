@@ -180,6 +180,52 @@ a:hover { color: var(--legatura-peste); }
 .leg-lista .fa pre { white-space: pre-wrap; word-break: break-all; font-size: var(--t-meta); }
 .panou-legaturi .jos { margin: var(--s-3) 0 0; font-size: var(--t-meta); color: var(--sters); }
 .panou-legaturi .jos:empty { display: none; }
+/* ceasul în cloud (9 dec.; macheta „ceasul-in-cloud”): rândul „Ceasul” rămâne unul; rezumatul se desface la clic în
+   locurile omului, câte un rând mic pe loc, fiecare desfăcut la cerere; un ceas din cloud tăcut se arată desfăcut */
+.leg-lista .ceas-pe-locuri > summary { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--s-1); align-items: start; cursor: pointer; border-radius: var(--r-mic); margin: 0 -.25rem; padding: 0 .25rem; transition: background var(--durata); }
+.leg-lista .ceas-pe-locuri > summary::-webkit-details-marker { display: none; }
+.leg-lista .ceas-pe-locuri > summary:hover { background: var(--zona); }
+.leg-lista .ceas-pe-locuri > summary:focus-visible { outline: none; box-shadow: var(--inel); }
+.leg-lista .ceas-pe-locuri > summary > .iconita { width: .875rem; height: .875rem; margin-top: .1875rem; color: var(--sters); transition: transform var(--durata); }
+.leg-lista .ceas-pe-locuri[open] > summary > .iconita { transform: rotate(90deg); }
+.ceas-locuri { list-style: none; margin: var(--s-2) 0 0; padding: 0; border: 1px solid var(--linie); border-radius: var(--r); overflow: hidden; }
+.ceas-locuri > li { border-top: 1px solid var(--linie); }
+.ceas-locuri > li:first-child { border-top: 0; }
+.ceas-locuri > li.rau { background: var(--atentie-fond); }
+.ceas-locuri details > summary { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--s-2); align-items: center; padding: var(--s-2) var(--s-3); cursor: pointer; transition: background var(--durata); }
+.ceas-locuri details > summary::-webkit-details-marker { display: none; }
+.ceas-locuri details > summary:hover { background: var(--zona); }
+.ceas-locuri details > summary:focus-visible { outline: none; box-shadow: inset var(--inel); }
+.ceas-locuri li.rau details > summary:hover { background: color-mix(in srgb, var(--atentie-linie) 35%, transparent); }
+.ceas-locuri .ceas-loc { font-size: var(--t-mic); line-height: 1.4; }
+.ceas-locuri .loc { display: inline-flex; align-items: center; gap: calc(.375rem * var(--k-rand)); font-weight: 600; color: var(--text); }
+.ceas-locuri .loc::before { content: ""; width: .5rem; height: .5rem; border-radius: .1875rem; background: var(--nuanta-2t); flex: none; }
+.ceas-locuri .loc.personal::before { background: var(--accent); border-radius: 50%; }
+.ceas-locuri .ceas-unde { font-weight: 500; color: var(--sters); }
+.ceas-locuri li.rau .ceas-unde { color: var(--atentie); font-weight: 650; }
+.ceas-locuri .ceas-cand { grid-column: 1; display: block; padding-left: calc(.875rem * var(--k-rand)); font-size: var(--t-meta); color: var(--sters); line-height: 1.4; }
+.ceas-locuri .ceas-cand .asteapta-calc { display: inline-flex; align-items: center; gap: .25rem; color: var(--text2); font-weight: 550; }
+.ceas-locuri .ceas-cand .asteapta-calc .iconita { width: .8125rem; height: .8125rem; }
+.ceas-locuri summary > .iconita { grid-row: 1 / span 2; grid-column: 2; width: 1rem; height: 1rem; color: var(--sters); transition: transform var(--durata); }
+.ceas-locuri details[open] > summary > .iconita { transform: rotate(90deg); }
+.ceas-locuri .in-loc { padding: 0 var(--s-3) var(--s-3); }
+.ceas-locuri .in-loc p, .leg-lista .la-cerere .in-loc p { margin: 0 0 var(--s-2); font-size: var(--t-meta); color: var(--text2); line-height: 1.45; }
+.ceas-locuri .in-loc .fa { margin-top: 0; }
+.ceas-locuri .in-loc .langa { font-size: var(--t-meta); color: var(--sters); line-height: 1.4; flex: 1 1 12rem; }
+/* „Spune-i Adei, în chat: «…»”: ca rândurile liniștite ale paginii */
+.leg-lista p.spune { display: flex; gap: var(--s-1); align-items: baseline; color: var(--sters); }
+.leg-lista p.spune .iconita { align-self: center; flex: none; width: .875rem; height: .875rem; color: var(--sters); }
+.leg-lista p.spune q { quotes: "«" "»"; color: var(--text2); }
+/* „Și cu calculatorul închis?”, când niciun loc nu are ceasul în cloud: un singur cuvânt gri, nimic altceva */
+.leg-lista .la-cerere { margin-top: var(--s-1); }
+.leg-lista .la-cerere > summary { list-style: none; display: inline-flex; align-items: center; gap: var(--s-1); font-size: var(--t-meta); color: var(--sters); cursor: pointer; border-radius: var(--r-mic); padding: .125rem .25rem; margin-left: -.25rem; }
+.leg-lista .la-cerere > summary::-webkit-details-marker { display: none; }
+.leg-lista .la-cerere > summary:hover { color: var(--text); background: var(--zona); }
+.leg-lista .la-cerere > summary:focus-visible { outline: none; box-shadow: var(--inel); }
+.leg-lista .la-cerere > summary .iconita { width: .875rem; height: .875rem; transition: transform var(--durata); }
+.leg-lista .la-cerere[open] > summary .iconita { transform: rotate(90deg); }
+.leg-lista .la-cerere .in-loc { margin-top: var(--s-2); padding: var(--s-3); background: var(--zona); border-radius: var(--r); }
+.leg-lista .la-cerere .in-loc p.spune:last-child { margin-bottom: 0; }
 .eu > details.versiune-program > summary:hover, .eu > details.versiune-program[open] > summary, .panou-eu .versiune-in-panou > summary:hover { color: var(--text); background: var(--zona); }
 .versiune-program > summary .t, .versiune-in-panou > summary .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nou-punct { flex: none; width: .4375rem; height: .4375rem; border-radius: 50%; background: var(--bun); }

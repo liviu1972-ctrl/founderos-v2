@@ -471,9 +471,12 @@
       const alegeri = (r && r.alegeri) || [];
       const cheie = `proces:${p.id}`;
       pg.deschise = pg.deschise || {};
+      // ceasul în cloud (9 dec.; macheta, starea f): sărit de cloud fiindcă cere calculatorul, la vedere, fără task încă
+      const asteapta = (L.asteaptaCalculatorul ? L.asteaptaCalculatorul(stare.legaturi) : []).find((x) => x.proces === p.id);
       return h('li', {}, h('details', { clasa: 'rand-strans', open: !!pg.deschise[cheie], latoggle: (ev) => { pg.deschise[cheie] = ev.target.open; } },
         h('summary', { clasa: 'rand sus' }, h('span', { clasa: 'tip-element' }, ic('repeat')), h('div', {},
           h('span', { clasa: 't' }, felul('proces'), h('b', { text: p.titlu }), h('span', { clasa: 'cand-rulat', text: ` · ${cand}` }), rau ? [' ', h('span', { clasa: 'stare rau', text: REZ[r.rezultat] })] : null),
+          asteapta ? h('span', { clasa: 'sub' }, h('span', { clasa: 'semn', tabindex: '0', 'data-tip': asteapta.tip }, ic('hourglass'), asteapta.semn), ` ${asteapta.sub}; ${asteapta.dupa}`) : null,
           scurt ? h('span', { clasa: 'sub scurt', text: scurt }) : null),
           alese.length ? h('span', { clasa: 'stare tip', text: `${alese.length === 1 ? 'un task propus, ales' : `${alese.length} taskuri propuse, alese`}` }) : null,
           ic('chevron-right')),
@@ -693,6 +696,7 @@
     function ceFace(r, v) {
       const t = treburile(r);
       const rulari = (stare.inst.rulari || []).filter((x) => x.rol === r.id);
+      const asteapta = L.asteaptaCalculatorul ? L.asteaptaCalculatorul(stare.legaturi, r.id) : [];
       const ultima = rulari[0] || null;
       const cadente = [...new Set(t.singur.map((p) => cadentaScurt(p.campuri.declansator)).filter(Boolean))];
       const n = t.singur.length;
@@ -708,7 +712,9 @@
           return treaba(p.titlu, [p.campuri.declansator.cand || p.campuri.declansator.text, u ? `ultima: ${L.ziRelativa(u.la)}, la ${ora(u.la)}` : 'n-a rulat încă', scurt ? (scurt.length > 90 ? `${scurt.slice(0, 89)}…` : scurt) : null].filter(Boolean).join(' · '));
         })) : h('p', { clasa: 'mic', text: /^personal-/.test(r.id) ? `Nimic deocamdată. Alegi ce face ${v.singur} vorbind cu ${v.ea} în chat.` : 'Nimic deocamdată. La o organizație, lucrul singur e o activitate autonomă; vine la nivelul 5.' }),
         t.cuOmul.length ? [strat('sparkles', /^personal-/.test(r.id) ? 'Cu tine' : 'Cu titularul'), h('ul', { clasa: 'randuri' }, t.cuOmul.map((a) => h('li', {}, h('div', { clasa: 'rand' }, h('span', { clasa: 'tip-element' }, ic('sparkles')), h('div', {}, h('span', { text: `„${a.titlu}”` }), h('span', { clasa: 'sub', text: `${/^personal-/.test(r.id) ? 'în rutina' : 'în procesul'} „${(idx().element(`proces:${a.id.split('/')[0]}`) || {}).titlu || ''}”` }))))))] : null,
-        rulari.length ? [strat('history', 'Ultimele rulări'), h('ul', { clasa: 'randuri' }, rulari.slice(0, 5).map((x) => {
+        // ceasul în cloud (9 dec.; macheta, starea f): ce a sărit cloudul fiindcă cere calculatorul, înaintea rulărilor
+        rulari.length || asteapta.length ? [strat('history', 'Ultimele rulări'), h('ul', { clasa: 'randuri' }, asteapta.map((x) => h('li', {}, h('div', { clasa: 'rand' }, h('span', { clasa: 'tip-element' }, ic('hourglass')),
+          h('div', {}, h('span', { text: x.titlu }), h('span', { clasa: 'sub' }, `${x.sub} · `, h('span', { clasa: 'semn', tabindex: '0', 'data-tip': x.tip }, x.semn), ` · ${x.dupa}`))))), rulari.slice(0, 5).map((x) => {
           const p = idx().element(`proces:${x.proces}`);
           const tk = x.task ? idx().element(x.task) : null;
           return h('li', {}, h('div', { clasa: 'rand' }, h('span', { clasa: 'tip-element' }, ic('bot')), h('div', {}, h('span', { text: p ? p.titlu : x.proces }),

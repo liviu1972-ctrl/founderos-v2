@@ -323,10 +323,11 @@ Aceeași pentru locul personal și pentru o organizație. Locul personal e o „
     decizii\         hotărârile, un fișier pe hotărâre, ca istorie; și urma sesiunilor de Jurnal (§7)
     conversatii\     transcrierile sesiunilor, ca text
     rulari\          rulările autonome, un rând pe rulare (§8); se unesc pe rânduri (`merge=union`; 9 dec.)
+    ceas-cloud.md    într-un loc cu ceasul în cloud: un rând pe zi, la prima bătaie din cloud a zilei, scris de frână (§8, „Ceasul în cloud”); se unește pe rânduri
     somn\            notele somnului, pe zile (`<data>.md`), semnul ultimului somn (`semn.json`), semnul verificării săptămânale (`verificare.json`) și, în locul personal, semnul pe discuțiile omului din fiecare organizație (`organizatii\<org>.json`) (§9)
     dimineata\<om>.json   într-o organizație: rândurile de dimineață pe care omul le-a văzut (§9)
     tin-de.md        în locul personal: faptele care țin de o organizație a omului, până alege el (§9)
-  .claude\           adaptorul pentru Claude (generat sau activat prin plugin); din 9 dec., cu lansatorul hook-urilor, `founderos.js` (§8, „Ceasul în cloud”)
+  .claude\           adaptorul pentru Claude (generat sau activat prin plugin); din 9 dec., cu lansatorul hook-urilor și al comenzilor, `founderos.js`, în Git (§8, „Ceasul în cloud”)
 ```
 
 - **Modelul** e în `divizii\`, `operational\macroprocese\`, `operational\procese\`, `crestere\strategii\` și `crestere\proiecte\`, plus fișele rolurilor, regulamentul și `responsabil` din `loc.yaml`. **Execuția** e în `operational\cazuri\`, `taskuri\` și `jurnal-operational\` (observațiile; urma sesiunilor de Jurnal, în `memorie\decizii\`). `operational\cazuri\` și taskurile cu `caz` sunt datele sistemului de lucru de bază (§8); un proces legat de alt sistem de lucru nu are aici niciun caz.
@@ -406,6 +407,7 @@ rezultat: "oferta trimisă clientului"
 declansator:
   fel: om                         # om | timp | email
 gazda: organizatie                # pentru execuțiile autonome: organizatie | <id om>; vezi §8
+creat_la: 2026-11-10T09:00:00.000Z   # scris de program la primul commit al procesului (9 dec.; §8, „Ceasul în cloud”); nu se scrie de mână
 activitati: [calcul-pret, redactare, trimitere]     # ordinea principală
 subprocese:
   - { id: negociere, dupa: trimitere, cand: "clientul cere alt preț", activitati: [recalculare] }
@@ -1972,7 +1974,7 @@ Hotărârile din 9 dec. despre ceasul în cloud (cererea lui Liviu: frameworkul 
 108. **Sesiunea face rolul** („Sesiunea face rolul”). În cloud, o activitate cu unelte ale contului o face sesiunea programată, în pielea rolului, în modul „auto” al programării; `incepe` și `incheie` rămân ale programului; fără unelte ale contului, `agent`, ca azi. Lista de unelte o ține paza uneltelor, un hook nou (§18), iar limita de 9 minute și încheierea rulării rămase în lucru, programul, din hook-urile lui (§8).
 109. **Lansatorul din loc**, `.claude/founderos.js`, scris de `genereaza`: hook-urile găsesc programul prin el; în cloud, el clonează programul (public) și trece clona locului pe ramura principală. Programarea își numește conectorii `claude_ai_<Nume>`, de probat (§8, §14).
 110. **Fusul orar al locului** (`fus_orar` în `loc.yaml`, implicit `Europe/Bucharest`): ferestrele, orele și „azi” se judecă în el, și în cloud, și pe calculator (§8).
-111. **Ora goală în cloud o oprește frâna**, ca pe calculator: probat cu un singur depozit atașat, zero ture. „Cloudul bate mai rar” și frâna pe GitHub rămân rezerve. Fără rând de pornire și fără semn de viață separat: tăcerea ceasului din cloud se vede din lipsa rândului zilei în rulări (§8; §17 S21).
+111. **Ora goală în cloud o oprește frâna**, ca pe calculator: probat cu un singur depozit atașat, zero ture. „Cloudul bate mai rar” și frâna pe GitHub rămân rezerve. Fără rând de pornire și fără semn de viață separat: tăcerea ceasului din cloud se vede din lipsa rândului zilei în rulări (§8; §17 S21). Din 9 dec., rândul zilei al cloudului e semnul zilei: la prima bătaie din cloud a zilei, în fusul locului, frâna scrie un rând în `memorie/ceas-cloud.md` și îl trimite pe GitHub, fără model; o bătaie oprită nu scrie altceva.
 112. **Locul personal pe GitHub e obligatoriu pentru cine alege cloudul**; pe Team, GitHub îl pornește întâi un Owner, pentru organizație (§8).
 113. **Liniștea nu se aplică în cloud; rezultatul din cloud pleacă pe email și stă în task.** Pe Slack și pe WhatsApp pleacă doar rezultatele rulărilor de pe calculator, fără trimitere întârziată (§8, §10).
 114. **Programările le face agentul omului**, într-o sesiune, cu unealta de programări a aplicației; programul dă, cu `ceas.js cloud`, tot ce se pune în ele, doar cu conectorii de care au nevoie activitățile autonome ale locului, și pune comutatorul; oprirea e comutatorul pe „nu”. În Legături, pe loc, unde bate ceasul, ultima bătaie din cloud și „ceasul din cloud a tăcut”; pe pagină, „așteaptă calculatorul: cere <conectorul>” (§8, §13).
@@ -2069,7 +2071,7 @@ O organizație primește founderOS pe niveluri și se poate opri la oricare (18 
 - **Nivelul 6 e o ramură, nu o treaptă**: organizația care are deja un sistem de lucru are nevoie de el ca să ajungă la nivelurile 4 și 5 în sistemul ei. E tranșa B, neîncepută.
 - **Informarea unui om din căsuța lui** e un proces al locului lui personal (nivelul 1), nu al organizației: o rulare a organizației folosește conturile gazdei, nu ale titularului (§8).
 - **Implementarea la un client e ea însăși un proiect în Sistemul de Creștere al lui** (punctul 16 al documentului): un proiect sub o strategie, cu livrabilele metodei (jurnalul zilnic de activitate strâns, procesul scris și păstrat de fondator, punctele slabe, rolul specialist pornit). Punctele slabe se scriu ca observații în Jurnal, deci clientul are bucla de îmbunătățire din prima săptămână. Consultantul e membru al organizației cât ține implementarea; când pleacă, tot ce s-a lucrat rămâne al clientului. Un șablon de proiect ar fi o piesă nouă: la primul client se face de mână.
-- **Programul ajunge la client prin clonă de pe GitHub**, cu acces de citire dat contului lui (alegerea arhitectului, 19 nov., spusă lui Liviu): aducerea la zi rămâne un `git pull`, iar contul GitHub îi trebuie oricum: de la nivelul 1, pentru copia locului personal (23 nov., mai jos), și de la nivelul 2, pentru organizație.
+- **Programul ajunge la client prin clonă de pe GitHub** (alegerea arhitectului, 19 nov., spusă lui Liviu). Depozitul programului e public: oricine îl citește și îl clonează, scriu în el doar Liviu și colaboratorii lui (hotărârea lui Liviu, 9 dec.); așa îl clonează și lansatorul locului în cloud, fără acces dat (§8, „Ceasul în cloud”). Aducerea la zi rămâne un `git pull`, iar contul GitHub îi trebuie oricum: de la nivelul 1, pentru copia locului personal (23 nov., mai jos), și de la nivelul 2, pentru organizație.
 - **Conturile.** Unealta e Claude Code (aplicația Claude, fila Code). Minimum două conturi vine din abonamentul Claude Team, care cere cel puțin două locuri; fiecare client lucrează într-un cont de organizație.
 
 ### Un nivel gata de dat unui client (19 nov.)

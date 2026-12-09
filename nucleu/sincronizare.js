@@ -146,7 +146,7 @@ function caleLibera(loc, cale) {
 // rădăcină), cuprinsul cunoașterii locului, făcut de somn, și starea locului (memoria organizației §10): nu le scrie
 // nimeni de mână, deci la conflict rămâne varianta de aici, fără variantă alături și fără task de împăcare. Starea se
 // reface apoi din ce s-a unit (`refaStareaDupaUnire`).
-const GENERAT = /^(CLAUDE\.md|harta\.md|roluri\/harta\.md|cunoastere\/cuprins\.md|memorie\/stare\.md|\.claude\/settings\.json|\.claude\/agents\/[^/]+\.md)$/;
+const GENERAT = /^(CLAUDE\.md|harta\.md|roluri\/harta\.md|cunoastere\/cuprins\.md|memorie\/stare\.md|\.claude\/settings\.json|\.claude\/founderos\.js|\.claude\/agents\/[^/]+\.md)$/;
 const STARE = 'memorie/stare.md';
 
 // După o unire cu două părți care aveau stări diferite (doi oameni în aceeași zi), starea unită, fie din conflict, fie

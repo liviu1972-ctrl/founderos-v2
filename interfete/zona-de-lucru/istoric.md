@@ -1,5 +1,9 @@
 # Istoricul Zonei de lucru
 
+## 1.22.0, 9 dec. 2026
+
+Piesele comune aduse din aplicația founderOS 2.34.0: în panoul „Legăturile”, rândul „Ceasul” cu ceasul în cloud: unde bate pe fiecare loc al omului, la clic, „Oprește ceasul din cloud”, „Ceasul din cloud a tăcut” și „Și cu calculatorul închis?”.
+
 ## 1.21.0, 8 dec. 2026
 
 Piesele comune aduse din aplicația founderOS 2.33.0: în panoul „Legăturile”, conectorii din contul Claude cu starea adevărată: legat, „de reconectat” (cu drumul prin Setări → Conectori din aplicația Claude) sau „nu se poate verifica”.

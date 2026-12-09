@@ -166,15 +166,19 @@ const UNIRE_ZILEI_LOC = 'cunoastere/notele-zilei.md merge=union';
 // Lista rulărilor ceasului (ceasul în cloud, §8a punctul 12): ceasul din cloud și cel de pe calculator scriu rânduri
 // la sfârșitul aceleiași liste lunare; fără unire pe rânduri, al doilea dă variantă, iar rândurile ei nu se mai citesc.
 const UNIRE_RULARI = 'memorie/rulari/*.md merge=union';
+// Semnul zilei al ceasului din cloud (§8a punctul 14): scris doar de cloud, dar unit la fel, ca un rând nu se piardă.
+const UNIRE_CEAS_CLOUD = 'memorie/ceas-cloud.md merge=union';
 function unesteCaietele(loc) {
   const f = path.join(loc, '.gitattributes');
   let t = '';
   try { t = fs.readFileSync(f, 'utf8'); } catch { /* lipsește: se face */ }
-  const lipsa = [UNIRE_CAIETE, UNIRE_ZILEI_LOC, UNIRE_RULARI].filter((r) => !new RegExp(`^${r.split(' ')[0].replace(/[.*/]/g, (c) => `\\${c}`)}\\s+merge=union\\s*$`, 'm').test(t));
+  const lipsa = [UNIRE_CAIETE, UNIRE_ZILEI_LOC, UNIRE_RULARI, UNIRE_CEAS_CLOUD].filter((r) => !new RegExp(`^${r.split(' ')[0].replace(/[.*/]/g, (c) => `\\${c}`)}\\s+merge=union\\s*$`, 'm').test(t));
   if (!lipsa.length) return false;
-  const titlu = lipsa.length === 1 && lipsa[0] === UNIRE_RULARI ? 'Lista rulărilor ceasului: Git o unește pe rânduri' : 'Notele zilei ale rolurilor și ale locului și lista rulărilor: Git le unește pe rânduri';
+  const aleCeasului = [UNIRE_RULARI, UNIRE_CEAS_CLOUD];
+  const titlu = lipsa.every((r) => aleCeasului.includes(r)) ? (lipsa.length === 1 && lipsa[0] === UNIRE_CEAS_CLOUD ? 'Semnul zilei al ceasului din cloud: Git îl unește pe rânduri' : 'Lista rulărilor ceasului: Git o unește pe rânduri')
+    : 'Notele zilei ale rolurilor și ale locului și lista rulărilor: Git le unește pe rânduri';
   fs.writeFileSync(f, `${t}${t && !t.endsWith('\n') ? '\n' : ''}${t ? '\n' : ''}# ${titlu}\n${lipsa.join('\n')}\n`);
   return true;
 }
 
-module.exports = { citesteRoluri, numeInText, textHarta, scrieHarta, scrieHartaOrganizatiei, aduceReguli, aduceMetodologia, unesteCaietele, UNIRE_CAIETE, UNIRE_ZILEI_LOC, UNIRE_RULARI, peUnRand, METODOLOGIE, FORMATE };
+module.exports = { citesteRoluri, numeInText, textHarta, scrieHarta, scrieHartaOrganizatiei, aduceReguli, aduceMetodologia, unesteCaietele, UNIRE_CAIETE, UNIRE_ZILEI_LOC, UNIRE_RULARI, UNIRE_CEAS_CLOUD, peUnRand, METODOLOGIE, FORMATE };

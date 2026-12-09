@@ -546,28 +546,61 @@
       // o eroare pe loc (o pagină fără `fetch`) se prinde ca una pe drum: legăturile nu opresc desenarea subsolului
       return Promise.resolve().then(() => cere('GET', '/server/legaturi')).then((r) => {
         if (!r.json || r.json.eroare || !r.json.canale) return;
+        // ce așteaptă calculatorul (ceasul în cloud) se vede și pe pagina agentului și la procesele asistentului: la o
+        // schimbare (rară: o dată pe bătaie), pagina se redesenează
+        const asteapta = (j) => JSON.stringify(L.asteaptaCalculatorul ? L.asteaptaCalculatorul(j) : []);
+        const altaAsteptare = asteapta(stare.legaturi) !== asteapta(r.json);
         stare.legaturi = r.json;
+        if (altaAsteptare && !focusInCamp() && !dialogDeschis()) { deseneaza(); return; }
         const v = document.querySelector('#subsol .legaturile');
         const nou = blocLegaturi();
         if (v && nou) v.parentNode.replaceChild(nou, v);
         else if (!v && nou) { const s = document.getElementById('subsol'); const ver = s && s.querySelector('.versiune-program'); if (s) s.insertBefore(nou, ver || null); }
       }).catch(() => {});
     }
+    // Ceasul în cloud (9 dec.): ce e desfăcut sub rândul „Ceasul” (rezumatul, un loc, „Și cu calculatorul închis?”)
+    // rămâne desfăcut la o redesenare; cheile: `rezumat`, `la-cerere`, `loc:<id>`.
+    const ceasDeschis = new Set();
+    const tineDeschis = (cheie) => (ev) => { if (ev.currentTarget.open) ceasDeschis.add(cheie); else ceasDeschis.delete(cheie); };
+    const spuneInChat = (s) => h('p', { clasa: 'spune' }, ic('message-circle'), h('span', {}, `Spune-i ${s.cui}, în chat: `, h('q', { text: s.ce }), '.'));
+    function locCeas(y) {
+      const cheie = `loc:${y.id}`;
+      return h('li', { clasa: y.rau ? 'rau' : '' },
+        h('details', { open: y.deschis || ceasDeschis.has(cheie), latoggle: tineDeschis(cheie) },
+          h('summary', {},
+            h('span', { clasa: 'ceas-loc' }, h('span', { clasa: `loc${y.personal ? ' personal' : ''}`, text: y.nume }), h('span', { clasa: 'ceas-unde', text: ` · ${y.unde}` })),
+            ic('chevron-right'),
+            h('span', { clasa: 'ceas-cand' }, y.cand, y.asteapta ? [h('br'), h('span', { clasa: 'asteapta-calc' }, ic('hourglass'), y.asteapta)] : null)),
+          h('div', { clasa: 'in-loc' },
+            y.texte.map((t) => h('p', { text: t })),
+            y.spune ? spuneInChat(y.spune) : null,
+            y.opreste ? h('div', { clasa: 'fa' },
+              h('button', { clasa: 'buton text mic', type: 'button', laclick: (ev) => opresteCeasulDinCloud(ev.currentTarget, y) }, h('span', { text: y.opreste.text })),
+              y.opreste.langa ? h('span', { clasa: 'langa', text: y.opreste.langa }) : null) : null)));
+    }
     function blocLegaturi(eraDeschis) {
-      const l = L.legaturi(stare.legaturi, Date.now());
+      const ap = stare.inst && stare.inst.om ? stare.inst.om.agentPersonal : null;
+      const l = L.legaturi(stare.legaturi, Date.now(), { asistent: ap ? ap.personaj : null });
       if (!l) return null;
       const deschis = eraDeschis !== undefined ? eraDeschis : !!(document.querySelector('#subsol details.legaturile') || {}).open;
       const rand = (x) => h('li', { clasa: x.rau ? 'rau' : '' },
         h('span', { clasa: `punct${x.rau ? ' rau' : ''}`, 'aria-hidden': 'true' }),
         h('div', {},
           h('span', { clasa: 'nume-leg' }, x.nume, x.rol ? h('small', { text: ` · ${x.rol}` }) : null),
-          h('span', { clasa: 'cum', text: x.cum }),
+          // ceasul în cloud: rezumatul se desface, la clic, în locurile omului; desfăcut singur când ceasul din cloud a tăcut
+          x.locuri ? h('details', { clasa: 'ceas-pe-locuri', open: x.locuriDeschise || ceasDeschis.has('rezumat'), latoggle: tineDeschis('rezumat') },
+            h('summary', { 'aria-label': `${x.cum} Clic: pe fiecare loc` }, h('span', { clasa: 'cum', text: x.cum }), ic('chevron-right')),
+            h('ul', { clasa: 'ceas-locuri' }, x.locuri.map(locCeas)))
+            : h('span', { clasa: 'cum', text: x.cum }),
           x.deCe ? h('span', { clasa: 'de-ce', text: x.deCe }) : null,
           x.actiune ? h('div', { clasa: 'fa' }, x.actiune.fel === 'porneste'
             ? h('button', { clasa: 'buton mic', type: 'button', laclick: (ev) => pornesteUsa(ev.currentTarget, x.actiune.id) }, ic('play'), h('span', { text: x.actiune.text }))
             : x.actiune.fel === 'reconecteaza'
               ? h('button', { clasa: 'buton mic', type: 'button', laclick: (ev) => reconecteaza(ev.currentTarget, x.actiune) }, ic('refresh-cw'), h('span', { text: x.actiune.text }))
-              : deCopiat(x.actiune.comanda)) : null));
+              : deCopiat(x.actiune.comanda)) : null,
+          x.laCerere ? h('details', { clasa: 'la-cerere', open: ceasDeschis.has('la-cerere'), latoggle: tineDeschis('la-cerere') },
+            h('summary', {}, h('span', { text: x.laCerere.titlu }), ic('chevron-right')),
+            h('div', { clasa: 'in-loc' }, h('p', { text: x.laCerere.text }), x.laCerere.spune.map(spuneInChat))) : null));
       return h('details', { clasa: `legaturile${l.semn.rau ? ' rau' : ''}`, open: deschis },
         h('summary', { clasa: 'legaturi-semn', 'data-tip': l.tip, 'aria-label': `Legăturile: ${l.semn.text}` },
           h('span', { clasa: `punct${l.semn.rau ? ' rau' : ''}`, 'aria-hidden': 'true' }), h('span', { clasa: 't', text: l.semn.text })),
@@ -578,6 +611,15 @@
           l.canale.length ? [h('h3', { text: 'Canalele tale' }), h('ul', { clasa: 'leg-lista' }, l.canale.map(rand))] : null,
           h('h3', { text: 'Programul' }), h('ul', { clasa: 'leg-lista' }, l.programul.map(rand)),
           h('p', { clasa: 'jos', text: l.cuCont ? 'Conectorii din contul Claude se verifică cel mult o dată pe oră: o schimbare făcută acum în aplicația Claude se vede aici mai târziu.' : null })));
+    }
+    // „Oprește ceasul din cloud” (9 dec.): fără confirmare; serverul pune comutatorul locului pe „nu” și îl comite.
+    function opresteCeasulDinCloud(buton, y) {
+      buton.disabled = true;
+      cere('POST', '/server/legaturi/ceas-cloud', { loc: y.id, cloud: false }).then((r) => {
+        if (!r.json || r.json.eroare) { anunta(r.json && r.json.eroare ? r.json.eroare.mesaj : 'Ceasul din cloud nu s-a oprit.'); buton.disabled = false; return; }
+        spune(`Ceasul din cloud e oprit pentru ${y.personal ? 'locul tău personal' : y.nume}: totul rulează pe calculator, ca înainte.`);
+        citesteLegaturile();
+      }).catch(() => { buton.disabled = false; anunta('Ceasul din cloud nu s-a oprit: serverul aplicației nu răspunde.'); });
     }
     function pornesteUsa(buton, id) {
       buton.disabled = true;

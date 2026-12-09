@@ -213,6 +213,11 @@ function undeRuleaza(unelte, { numite = null, optionale = [] } = {}) {
 const undeRuleazaActivitatea = (a, optiuni = {}) => undeRuleaza((a && a.unelte) || [], { optionale: (a && a.unelteOptionale) || [], ...optiuni });
 const cereCalculator = (a, optiuni) => !!a && undeRuleazaActivitatea(a, optiuni).cereCalculator;
 
+// Are activitatea măcar o unealtă a contului (§8a punctul 8)? Atunci, în cloud, o face sesiunea programării, singura care
+// vede conectorii contului; un `claude -p` pornit din ea nu-i vede (proba din runda a doua). Același calcul ca mai sus:
+// doar din numele uneltelor și din pachetele programului.
+const areUnelteCont = (unelte) => lista(unelte).some((x) => (/^mcp__/.test(x) ? [x] : pentruRulare([x], alProgramului())).some((u) => felulUneltei(u) === 'cont'));
+
 // ---------- Ce are omul conectat ----------
 
 // Configurația Claude Code a omului: serverele MCP de utilizator (`mcpServers`) și, pentru conectorii din contul
@@ -471,7 +476,7 @@ function retrageContul(organizatie, id) {
 module.exports = {
   AI_PROGRAMULUI, INCLUSI, sursaDe, FORME, AL, citeste, reconectarea, alProgramului, instalatiLa, toate, serverulContului,
   reguli, nenumite, pentruRulare, nuInRulare, neclasificate, trimiteInAfara, CITESTE_WEB, ACTIUNI_PROGRAM, problemeWeb,
-  felulUneltei, undeRuleaza, undeRuleazaActivitatea, cereCalculator,
+  felulUneltei, undeRuleaza, undeRuleazaActivitatea, cereCalculator, areUnelteCont,
   configClaude, stareConector, conectat, nuLipseste, capacitatiLipsa, textLipsa, cunoscute,
   citesteEnv, mediuServer, listeazaUnelte, comandaServer, instaleaza, retrageContul,
   dirDependente, ceFaceDependente, instaleazaDependente, versiuniMaiNoi, biblioteci,

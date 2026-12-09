@@ -9,6 +9,7 @@ cunoastere/notele-zilei.md merge=union
 
 # Lista rulărilor ceasului (de pe calculator și din cloud): Git o unește pe rânduri
 memorie/rulari/*.md merge=union
+memorie/ceas-cloud.md merge=union
 
 # Fișiere binare
 *.png binary

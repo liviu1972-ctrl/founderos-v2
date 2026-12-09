@@ -436,6 +436,45 @@ function loculDin(dir) {
   }
 }
 
+// ---------- În cloud (ceasul în cloud, §8a punctele 3 și 10) ----------
+
+const inCloud = (env = process.env) => { try { return require('../../nucleu/ceas').inCloud(env); } catch { return false; } };
+
+// Pornirea în cloud: clona locului stă singură, fără rădăcină, loc personal, arhivă, uși sau pagină, iar sesiunea e a
+// ceasului (sau o rulare pornită de el). Nu se regenerează nimic (fișierele generate le scrie calculatorul; agentul unei
+// rulări îl scrie `ceas.js agent`) și nu se sincronizează (clona e proaspătă; `incepe` aduce locul). Doar unirea pe
+// rânduri a fișierelor ceasului și contextul scurt al programului.
+function pornireInCloud(loc) {
+  try { require('../../nucleu/harta').unesteCaietele(loc); } catch { /* rămâne cum e */ }
+  return `${CONTEXT}founderOS: sesiune în cloud; comenzile programului merg și prin lansatorul locului: \`node .claude/founderos.js <comanda> …\`.\n`;
+}
+
+// Sfârșitul în cloud: containerul moare odată cu sesiunea, deci totul se face pe loc, înainte de ieșire. Sesiunea
+// ceasului (nu o rulare pornită de el, cu FOUNDEROS_CEAS=1) încheie „esuata” o rulare rămasă în lucru; conversația se
+// păstrează în memoria locului doar dacă modelul a lucrat (o bătaie oprită de frână nu scrie nimic); apoi locul pleacă
+// pe GitHub, doar dacă e ceva de trimis. Rularea pornită de ceas doar își păstrează conversația: o trimite `incheie`.
+function sfarsitInCloud(loc, intrare = {}, { env = process.env, acum = new Date() } = {}) {
+  const R = require('../../nucleu/ceas');
+  const out = { incheiata: null, conversatii: [], sincronizare: null };
+  const rulare = env.FOUNDEROS_CEAS === '1';
+  const om = R.omulCeasului(loc, env);
+  const m = require('../../nucleu/om').membrul(loc, om);
+  const cine = { om, numeOm: m && m.nume ? String(m.nume) : om };
+  if (!rulare) {
+    try { out.incheiata = R.incheieRamasa(loc, { acum }); } catch (e) { process.stderr.write(`founderOS: rularea rămasă n-a putut fi încheiată: ${e.message}\n`); }
+  }
+  const t = intrare.transcript_path;
+  let lucrat = false;
+  try { lucrat = !!t && fs.existsSync(t) && /"type"\s*:\s*"assistant"/.test(fs.readFileSync(t, 'utf8')); } catch { lucrat = false; }
+  if (lucrat) {
+    try { copiazaSesiunea(loc, t); out.conversatii = captureazaRamase(loc, cine); } catch (e) { process.stderr.write(`founderOS: conversația n-a putut fi păstrată: ${e.message}\n`); }
+  }
+  if (rulare || (!out.incheiata && !out.conversatii.length)) return out;
+  refaStarea(loc);
+  try { out.sincronizare = sincronizeazaSiImpaca(loc, cine, out.incheiata ? `Rularea ceasului: ${path.basename(loc)}/${out.incheiata.id}, esuata (${out.incheiata.motiv})` : `Conversația ceasului din cloud, ${ziLocala()}`, 30000); } catch (e) { out.sincronizare = { rezultat: 'oprit', motiv: e.message }; }
+  return out;
+}
+
 function citesteIntrarea() {
   try { return JSON.parse(fs.readFileSync(0, 'utf8') || '{}'); } catch { return {}; }
 }
@@ -466,6 +505,12 @@ async function main() {
   // `loc.yaml` (memoria organizației §11)
   const loc = loculDin(pornit) || pornit;
   if (!fs.existsSync(path.join(loc, 'loc.yaml'))) return; // nu e un loc founderOS
+
+  if (inCloud()) {
+    if (fel === 'start') process.stdout.write(incadreaza(pornireInCloud(loc), MARGINI.contextPornire, 'fișierele locului'));
+    else if (fel === 'end') sfarsitInCloud(loc, intrare);
+    return;
+  }
 
   if (fel === 'start') {
     // rolurile venite din pachete cu aducere la zi se refac din sursa lor, dacă e pe acest calculator (§7);
@@ -521,4 +566,4 @@ if (require.main === module) {
   main().catch((e) => { process.stderr.write(`founderOS: ${e.message}\n`); });
 }
 
-module.exports = { sincronizeazaSiImpaca, radacina, copiazaTranscrieri, captureazaRamase, loculDin, raportVariante, raportUnite, raportInlocuiri, contextPreferinte, contextMemorie, contextSomn, contextCopie, contextRulari, contextAleTale, contextDimineataPersonal, refaStarea, onboardingulZilei, interfataLaPornire, usiOpriteLaPornire, incadreaza, CONTEXT };
+module.exports = { pornireInCloud, sfarsitInCloud, sincronizeazaSiImpaca, radacina, copiazaTranscrieri, captureazaRamase, loculDin, raportVariante, raportUnite, raportInlocuiri, contextPreferinte, contextMemorie, contextSomn, contextCopie, contextRulari, contextAleTale, contextDimineataPersonal, refaStarea, onboardingulZilei, interfataLaPornire, usiOpriteLaPornire, incadreaza, CONTEXT };

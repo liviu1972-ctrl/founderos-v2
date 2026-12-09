@@ -1805,14 +1805,19 @@
     if (!r.campuri.areAgent || !PO) return rol(id);
     const pagina0 = PO.paginaAgentului(id);
     const rulari = L.rularileRolului(stare.inst, id);
-    if (!rulari.length) return pagina0;
+    // ceasul în cloud (9 dec.; macheta, starea f): ce a sărit cloudul fiindcă cere calculatorul stă la vedere, fără task
+    // nou, cu motivul în cuvinte, înaintea rulărilor; din legăturile serverului
+    const asteapta = L.asteaptaCalculatorul ? L.asteaptaCalculatorul(stare.legaturi, id) : [];
+    const randAsteapta = (x) => h('li', {}, h('div', {}, h('span', { text: x.titlu }), h('span', { clasa: 'sub', text: x.sub }),
+      h('span', { clasa: 'cazuri' }, h('span', { clasa: 'semn', tabindex: '0', 'data-tip': x.tip }, ic('hourglass'), x.semn), h('span', { text: x.dupa }))));
+    if (!rulari.length) return asteapta.length ? [pagina0, [h('h2', { text: 'Ultimele rulări, cu taskul și costul' }), h('ul', { clasa: 'randuri' }, asteapta.map(randAsteapta))]] : pagina0;
     const total = rulari.reduce((s, x) => s + (x.cost || 0), 0);
     const cuCost = rulari.filter((x) => x.cost != null).length;
     const costTot = deschizator('Costul agentului', h('p', { clasa: 'detaliu', text: rulari.length ? `${rulari.length === 1 ? 'O rulare' : `${rulari.length} rulări`} în ultimele 30 de zile: ${total.toFixed(2)} $${cuCost < rulari.length ? ` (${rulari.length - cuCost} fără cost știut)` : ''}.` : 'Nicio rulare autonomă în ultimele 30 de zile.' }), 'buton text', 'chevron-down');
     const zona = stare.despre.zona;
     return [pagina0,
       [h('h2', { text: 'Ultimele rulări, cu taskul și costul' }),
-        h('ul', { clasa: 'randuri' }, rulari.slice(0, 20).map((x) => {
+        h('ul', { clasa: 'randuri' }, asteapta.map(randAsteapta), rulari.slice(0, 20).map((x) => {
           const p = idx.element(`proces:${x.proces}`);
           const a = x.activitate ? idx.element(`activitate:${x.proces}/${x.activitate}`) : null;
           const t = x.task ? idx.element(x.task) : null;

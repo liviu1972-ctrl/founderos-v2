@@ -82,6 +82,19 @@ function reporneUsile(loc, { env = process.env, porneste = null } = {}) {
   } catch { return []; }
 }
 
+// Al șaselea, tot pe mesajul ceasului, doar în cloud (9 dec.; §8a punctul 14): la prima bătaie a zilei, în fusul locului,
+// semnul zilei în `memorie/ceas-cloud.md`, trimis pe GitHub fără model. E singurul semn că ceasul din cloud trăiește într-un
+// loc fără nimic de rulat; restul bătăilor goale nu scriu nimic. Orice eroare lasă bătaia să meargă mai departe.
+function semnulZilei(loc, { env = process.env, acum = new Date() } = {}) {
+  try {
+    const R = require('../../nucleu/ceas');
+    const l = require('../../nucleu/structura').loculCareCuprinde(loc);
+    if (!l || !R.semnulZilei(l, { acum, env })) return null;
+    const om = R.omulCeasului(l, env);
+    return require('../../nucleu/sincronizare').sincronizeaza(l, { om, mesaj: `Ceasul din cloud: semnul zilei, ${R.cheieZi(acum)}`, timeoutRetea: 15000 });
+  } catch { return null; }
+}
+
 function iesi(obiect) {
   if (obiect) process.stdout.write(JSON.stringify(obiect));
   process.exit(0);
@@ -116,6 +129,7 @@ function main() {
       R.noteazaBataia(loc, { comanda: 'frana', origine: 'frana', mod, rulari: 0, motiv });
       iesi({ decision: 'block', reason: `Ceasul nu pornește: ${motiv}, deci ar aștepta acorduri pe care nu le dă nimeni. Schimbă modul programării în „Auto”, în aplicația Claude, la „Scheduled”. (Frâna a oprit bătaia fără model; 0 tokeni.)` });
     }
+    semnulZilei(loc);
     const r = R.scadente(loc, { sesiune: intrare.session_id || null, origine: 'frana', nota: { mod } });
     if (r.rulari.length) iesi(null);
     const proba = r.proba.length ? ` În probă (nu rulează): ${r.proba.map((x) => x.ref).join(', ')}.` : '';
@@ -127,4 +141,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { MARCAJ, MARCAJ_VECHI, esteCeasul, esteCeasulVechi, contextDinMesaj, subiectDinMesaj, panouDinMesaj, reporneUsile };
+module.exports = { MARCAJ, MARCAJ_VECHI, esteCeasul, esteCeasulVechi, contextDinMesaj, subiectDinMesaj, panouDinMesaj, reporneUsile, semnulZilei };

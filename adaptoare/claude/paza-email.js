@@ -108,6 +108,31 @@ function dreptul(act, drepturi, { nenumitIntreaba = false } = {}) {
 
 const CANAL = { email: { act: 'trimite-email', semn: 'FOUNDEROS_EMAIL_PERMIS', cum: 'pe email' }, whatsapp: { act: 'trimite-whatsapp', semn: 'FOUNDEROS_WHATSAPP_PERMIS', cum: 'pe WhatsApp' } };
 
+// Semnele unei rulări după uneltele activității (`unelte_permise`): ce pune ceasul în mediul lui `claude -p`
+// (`ceas.js`, `mediuRulare`) și ce își pune paza singură când rularea o face sesiunea din cloud.
+const semne = (unelte) => Object.fromEntries(Object.values(CANAL).filter((c) => (unelte || []).includes(c.act)).map((c) => [c.semn, '1']));
+
+// Ceasul în cloud (§8a punctul 8): o rulare făcută de sesiunea programării nu are mediul lui `claude -p` (variabilele nu
+// se pot pune din programare), iar modul e „auto”, nu `dontAsk`. Cât lacătul locului spune `prin: sesiune`, paza o
+// socotește rulare fără om, cu semnele luate din uneltele din lacăt. Altfel, mediul rămâne cum e.
+function mediulRularii(cwd, env = process.env) {
+  try {
+    const loc = require('../../nucleu/structura').loculCareCuprinde(env.CLAUDE_PROJECT_DIR || cwd);
+    const l = loc ? require('../../nucleu/ceas').rulareaSesiunii(loc) : null;
+    if (!l) return env;
+    const e = { ...env, FOUNDEROS_CEAS: '1' };
+    for (const c of Object.values(CANAL)) delete e[c.semn];
+    return { ...e, ...semne(l.unelte) };
+  } catch { return env; }
+}
+
+// Locul personal al omului: locul însuși, când e personal (în cloud, clona lui stă singură), altfel cel de lângă.
+function personalul(cwd) {
+  const S = require('../../nucleu/structura');
+  const loc = S.loculCareCuprinde(cwd);
+  return loc && S.felulLocului(loc) === 'personal' ? loc : S.locPersonal(cwd);
+}
+
 // Hotărârea, fără efecte: { decizie: 'allow' | 'deny' | 'ask' | null, motiv, jurnal? }. `jurnal`: rândul de scris când
 // trimiterea pleacă fără acord pe temeiul listei (cazul 4). `operatie`: operația WhatsApp pregătită, citită de `ruleaza`.
 function decide(intrare, { adrese = [], drepturi = { refuza: [], intreaba: [] }, pazite = [], whatsapp = [], strainele = [], proprii = [], lista = [], operatie = null, env = process.env } = {}) {
@@ -156,17 +181,18 @@ function iesire(decizie, motiv) {
   return JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: decizie, permissionDecisionReason: motiv } });
 }
 
-function ruleaza(text, env = process.env) {
+function ruleaza(text, envDat = process.env) {
   let intrare = {};
+  let env = envDat;
   try { intrare = JSON.parse(text || '{}'); } catch { intrare = {}; }
   try {
     if (!TOATE.test(String(intrare.tool_name || ''))) return { cod: 0, iesire: '' };
     const C = require('../../nucleu/conectori');
     const O = require('../../nucleu/catre-om');
-    const { locPersonal } = require('../../nucleu/structura');
     const { citesteDrepturi } = require('./genereaza');
     const cwd = intrare.cwd || process.cwd();
-    const personal = locPersonal(cwd);
+    env = mediulRularii(cwd, envDat);
+    const personal = personalul(cwd);
     const exista = fs.existsSync(path.join(personal, 'loc.yaml'));
     const pachete = C.toate(exista ? personal : null);
     // fără pachetul WhatsApp citit (alt loc personal, un pachet stricat), unealta lui știută rămâne păzită
@@ -204,4 +230,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { decide, destinatari, destinatariWhatsapp, operatia, unelte, unelteWhatsapp, straine, emailProprii, eEmail, dreptul, ruleaza, scurt };
+module.exports = { decide, destinatari, destinatariWhatsapp, operatia, unelte, unelteWhatsapp, straine, emailProprii, eEmail, dreptul, ruleaza, scurt, semne, mediulRularii };

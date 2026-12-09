@@ -1,0 +1,136 @@
+#!/usr/bin/env node
+'use strict';
+// founderOS: lansatorul locului (§8, „Ceasul în cloud”). Fișierul e scris de program (`adaptoare/claude/genereaza.js`,
+// din `lansatorul-locului.js`) și stă în Git-ul locului; nu se editează aici. Se schimbă rar: e mic și fără dependențe.
+// Găsește programul founderOS și îi dă mai departe un hook al locului sau o comandă, cu intrarea, ieșirea și codul de
+// ieșire neatinse:
+//   node "$CLAUDE_PROJECT_DIR/.claude/founderos.js" hook <start|end|frana|paza-email|paza-unelte>
+//   node .claude/founderos.js <comanda> [argumente]     comanda programului (ceas, task, jurnal…), în folderul locului
+// Programul: ../program, ../../program (așezarea din instalare), apoi ../<depozitul programului> (folderul din cloud).
+// În cloud (sesiunea Claude din cloud sau FOUNDEROS_CALCULATOR=cloud), și numai acolo: dacă programul lipsește, îl
+// clonează (depozitul public, ramura principală, clonă scurtă), sub un lacăt, ca două hook-uri pornite deodată să nu
+// cloneze de două ori; apoi trece clona locului de pe HEAD detașat pe ramura principală, urmărind-o, iar programul îi
+// pune identitatea omului. Pe calculator, paza uneltelor nu are ce păzi: lansatorul iese pe loc.
+
+const fs = require('fs');
+const path = require('path');
+const { spawnSync } = require('child_process');
+
+const ADRESA = 'https://github.com/liviu1972-ctrl/founderos-v2';
+const LOC = path.resolve(__dirname, '..');
+const HOOKURI = { start: ['hook.js', 'start'], end: ['hook.js', 'end'], frana: ['frana.js'], 'paza-email': ['paza-email.js'], 'paza-unelte': ['paza-unelte.js'] };
+const PAZE = ['paza-email', 'paza-unelte'];
+
+// Ca `executorul` din program: un FOUNDEROS_CALCULATOR spus are întâietate; altfel semnul platformei.
+function inCloud(env) {
+  const spus = String(env.FOUNDEROS_CALCULATOR || '').trim().toLowerCase();
+  if (spus) return spus === 'cloud';
+  const r = env.CLAUDE_CODE_REMOTE;
+  return r != null && r !== '' && !/^(0|false|nu|no)$/i.test(String(r).trim());
+}
+
+const numeDepozit = () => (String(ADRESA).replace(/[/\\]+$/, '').split(/[/\\:]/).pop() || '').replace(/\.git$/, '');
+const eProgram = (d) => fs.existsSync(path.join(d, 'ceas.js')) && fs.existsSync(path.join(d, 'adaptoare', 'claude', 'hook.js'));
+function gaseste() {
+  const unde = [path.join(LOC, '..', 'program'), path.join(LOC, '..', '..', 'program')];
+  if (numeDepozit()) unde.push(path.join(LOC, '..', numeDepozit()));
+  return unde.map((d) => path.resolve(d)).find(eProgram) || null;
+}
+
+const git = (args, cwd = LOC, timeout = 60000) => spawnSync('git', args, { cwd, encoding: 'utf8', timeout, windowsHide: true, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } });
+const dorm = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+// Un singur lansator odată face clonarea și trecerea pe ramură; celălalt așteaptă (cel mult 90 s; un lacăt mai vechi de
+// două minute e al unui proces mort).
+function subLacat(fn) {
+  const dir = path.join(LOC, '.git', 'founderos-lansator.lock');
+  const pana = Date.now() + 90000;
+  for (;;) {
+    try { fs.mkdirSync(dir); break; } catch (e) {
+      if (e.code !== 'EEXIST') return fn();
+      try { if (Date.now() - fs.statSync(dir).mtimeMs > 120000) { fs.rmdirSync(dir); continue; } } catch { continue; }
+      if (Date.now() > pana) return fn();
+      dorm(200);
+    }
+  }
+  try { return fn(); } finally { try { fs.rmdirSync(dir); } catch { /* rămâne; expiră */ } }
+}
+
+// Unde se clonează: așezarea din instalare, după felul locului (personal: ../program; organizație: ../../program), ca
+// toate căile relative scrise de program în loc să meargă; dacă acolo nu se poate, ../program.
+function tinte() {
+  let fel = '';
+  try { fel = (/^fel:\s*["']?([a-z]+)/m.exec(fs.readFileSync(path.join(LOC, 'loc.yaml'), 'utf8')) || [])[1] || ''; } catch { /* fără loc.yaml */ }
+  const prima = path.resolve(LOC, fel === 'personal' ? '..' : path.join('..', '..'), 'program');
+  return [...new Set([prima, path.resolve(LOC, '..', 'program')])];
+}
+
+function cloneaza() {
+  for (const t of tinte()) {
+    if (eProgram(t)) return t;
+    const tmp = `${t}.clona-${process.pid}`;
+    try {
+      fs.mkdirSync(path.dirname(t), { recursive: true });
+      const r = git(['clone', '-q', '--depth', '1', ADRESA, tmp], path.dirname(t), 120000);
+      if (r.status === 0 && eProgram(tmp)) { fs.renameSync(tmp, t); return t; }
+      process.stderr.write(`founderOS: programul nu s-a putut clona din ${ADRESA}: ${String(r.stderr || (r.error && r.error.message) || '').trim().slice(0, 300)}\n`);
+    } catch (e) { process.stderr.write(`founderOS: programul nu s-a putut clona în ${t}: ${e.message}\n`); }
+    try { fs.rmSync(tmp, { recursive: true, force: true }); } catch { /* rămâne */ }
+  }
+  return null;
+}
+
+// Clona locului din cloud vine pe HEAD detașat, iar sincronizarea refuză atunci să salveze: trece pe ramura principală.
+function peRamura() {
+  if (git(['symbolic-ref', '-q', 'HEAD']).status === 0) return;
+  const are = (x) => git(['rev-parse', '--verify', '-q', `refs/remotes/origin/${x}`]).status === 0;
+  let r = String(git(['symbolic-ref', '-q', '--short', 'refs/remotes/origin/HEAD']).stdout || '').trim().replace(/^origin\//, '');
+  if (!r) r = ['main', 'master'].find(are) || '';
+  if (!r) r = ['main', 'master'].find((x) => git(['fetch', '-q', 'origin', `+refs/heads/${x}:refs/remotes/origin/${x}`]).status === 0) || '';
+  if (!r) return;
+  const c = git(['checkout', '-q', '-B', r, '--track', `origin/${r}`]);
+  if (c.status !== 0) process.stderr.write(`founderOS: locul n-a putut trece pe ramura ${r}: ${String(c.stderr || '').trim().slice(0, 300)}\n`);
+}
+
+function pregateste(program) {
+  peRamura();
+  try { require(path.join(program, 'adaptoare', 'claude', 'clona.js')).pregateste(LOC); } catch { /* un program fără piesa aceasta */ }
+}
+
+function ruleaza(script, args, cwd) {
+  const r = spawnSync(process.execPath, [script, ...args], { stdio: 'inherit', cwd, env: process.env, windowsHide: true });
+  if (r.error) { process.stderr.write(`founderOS: ${r.error.message}\n`); return 1; }
+  return r.status == null ? 1 : r.status;
+}
+
+const golesteIntrarea = () => { try { fs.readFileSync(0); } catch { /* fără intrare */ } };
+
+function main() {
+  const [fel, ...rest] = process.argv.slice(2);
+  const cloud = inCloud(process.env);
+  const hook = fel === 'hook' ? rest[0] : null;
+  if (fel === 'hook' && !HOOKURI[hook]) { golesteIntrarea(); process.stderr.write(`founderOS: hook necunoscut „${hook}”\n`); return 0; }
+  // paza uneltelor păzește doar rulările făcute de sesiunea din cloud
+  if (hook === 'paza-unelte' && !cloud) { golesteIntrarea(); return 0; }
+  let program = gaseste();
+  if (cloud && !PAZE.includes(hook)) {
+    subLacat(() => {
+      if (!program) program = gaseste() || cloneaza();
+      if (program) pregateste(program);
+    });
+  }
+  if (!program) {
+    golesteIntrarea();
+    process.stderr.write(`founderOS: programul nu e lângă loc (${LOC}): nici ../program, nici ../../program.\n`);
+    // fără program, o trimitere nu se poate verifica: nu pleacă
+    return hook === 'paza-email' ? 2 : hook ? 0 : 1;
+  }
+  if (hook) return ruleaza(path.join(program, 'adaptoare', 'claude', HOOKURI[hook][0]), HOOKURI[hook].slice(1), process.cwd());
+  if (!/^[a-z][a-z0-9-]*$/.test(String(fel || '')) || !fs.existsSync(path.join(program, `${fel}.js`))) {
+    process.stderr.write(`founderOS: comanda „${fel || ''}” nu e a programului. Folosire: node .claude/founderos.js <ceas|task|jurnal|…> [argumente]\n`);
+    return 1;
+  }
+  return ruleaza(path.join(program, `${fel}.js`), rest, LOC);
+}
+
+process.exitCode = main();

@@ -785,8 +785,69 @@ function incepe(loc, id, { acum = new Date(), program, oricum = false, proba = f
   // `prin: somn` (D §6): activitatea o face programul somnului, nu agentul cu unelte; `ceas.js agent` îl pornește pe el.
   if (masura && masura.text) l.punctDePlecare = masura.text;
   Object.assign(l, { unelte: a.unelte, ...(a.surseWeb && a.surseWeb.length ? { surseWeb: a.surseWeb } : {}),...(m ? { model: m } : {}), ...(a.prin ? { prin: a.prin } : {}), text: textRulare(x, a, l, program, loc) });
+  // Ceasul în cloud (§8a punctul 8): o activitate cu unelte ale contului o face sesiunea programării, singura care vede
+  // conectorii contului. Lacătul o spune (`prin: sesiune`) și ține limita de timp a rulării, aceeași ca a lui `claude -p`;
+  // lista de unelte o ține paza uneltelor (`adaptoare/claude/paza-unelte.js`), iar o rulare rămasă în lucru o încheie
+  // hook-ul de sfârșit. Fără unelte ale contului, ca pe calculator: `ceas.js agent`.
+  if (inCloud(env) && a.prin !== 'somn' && require('./conectori').areUnelteCont(a.unelte)) {
+    Object.assign(l, { prin: 'sesiune', limita: new Date(acum.getTime() + MINUTE_RULARE * 60000).toISOString() });
+  }
   fs.writeFileSync(caleLacat(loc), `${JSON.stringify(l, null, 2)}\n`);
   return l;
+}
+
+// Limita de timp a unei rulări, în minute: `claude -p` pornit de `ceas.js agent` și rularea făcută de sesiune în cloud.
+const MINUTE_RULARE = 9;
+
+// Rularea în lucru făcută de sesiunea din cloud (lacătul cu `prin: sesiune`), sau null.
+function rulareaSesiunii(loc) {
+  const l = lacat(loc);
+  return l && l.prin === 'sesiune' ? l : null;
+}
+
+// Hook-ul de sfârșit al sesiunii din cloud (§8a punctul 10): o rulare rămasă în lucru se încheie „esuata”, cu motivul.
+// După limită, sesiunea nu mai poate încheia singură (paza lasă doar încheierea, iar modelul poate să nu mai apuce).
+// Bătaia următoare reia taskul de la pașii nebifați. Întoarce rezultatul încheierii, cu `motiv`, sau null.
+function incheieRamasa(loc, { acum = new Date() } = {}) {
+  const l = lacat(loc);
+  if (!l) return null;
+  const limita = l.limita ? Date.parse(l.limita) : Date.parse(l.inceput) + MINUTE_RULARE * 60000;
+  const motiv = Number.isFinite(limita) && limita <= acum.getTime() ? 'a depășit limita de timp' : 'sesiunea s-a încheiat fără rezultat';
+  const r = incheie(loc, l.id, { rezultat: 'esuata', rezumat: motiv, task: l.stafeta ? l.task : null, acum });
+  return { ...r, motiv };
+}
+
+// ---------- Semnul zilei al ceasului din cloud (§8a punctul 14) ----------
+
+// La prima bătaie din cloud a fiecărei zile (în fusul locului), frâna adaugă un rând `- <ISO>` în `memorie/ceas-cloud.md`
+// și trimite locul pe GitHub, fără model. E singurul semn că ceasul din cloud trăiește într-un loc fără nimic de rulat;
+// restul bătăilor goale nu scriu nimic. Fișierul se unește pe rânduri (`merge=union`, ca lista rulărilor).
+const CEAS_CLOUD = 'memorie/ceas-cloud.md';
+const SEMN = /^- (\d{4}-\d{2}-\d{2}T\S+)\s*$/;
+
+// Ultima bătaie din cloud notată în loc: ISO-ul celui mai nou rând, sau null.
+function ultimaBataieCloud(loc) {
+  let text;
+  try { text = fs.readFileSync(path.join(loc, CEAS_CLOUD), 'utf8'); } catch { return null; }
+  let ultima = null;
+  for (const r of text.split('\n')) {
+    const m = SEMN.exec(r.trim());
+    const t = m ? Date.parse(m[1]) : NaN;
+    if (Number.isFinite(t) && (ultima === null || t > ultima)) ultima = t;
+  }
+  return ultima === null ? null : new Date(ultima).toISOString();
+}
+
+// Scrie semnul zilei, dacă azi n-a fost scris: doar în cloud, într-un loc cu ceasul din cloud pornit. → true când l-a scris.
+function semnulZilei(loc, { acum = new Date(), env = process.env } = {}) {
+  if (!inCloud(env) || !ceasInCloud(loc)) return false;
+  const u = ultimaBataieCloud(loc);
+  if (u && cheieZi(u) === cheieZi(acum)) return false;
+  const p = path.join(loc, CEAS_CLOUD);
+  fs.mkdirSync(path.dirname(p), { recursive: true });
+  if (!fs.existsSync(p)) fs.writeFileSync(p, '# Ceasul din cloud\n\nUn rând pe zi, la prima bătaie din cloud a zilei: semnul că ceasul din cloud al locului trăiește. Îl scrie frâna, fără model.\n\n');
+  fs.appendFileSync(p, `- ${acum.toISOString()}\n`);
+  return true;
 }
 
 const aRularii = (l, id, task) => !!l && l.id === id && (task ? l.stafeta === true && l.task === task : !l.stafeta);
@@ -941,4 +1002,5 @@ module.exports = {
   incepe, incheie, reia, stari, scoateRularileDinStare, cazute, LIMITA_ATINSA, LIMITA_SPUSA, REZULTATE, modelulRularii,
   // ceasul în cloud (§8a)
   executorul, inCloud, ceasInCloud, puneCeasInCloud, omulCeasului, locurileCeasului, undeNuRuleaza, undeRuleazaActivitatile, creat,
+  MINUTE_RULARE, rulareaSesiunii, incheieRamasa, ultimaBataieCloud, semnulZilei, CEAS_CLOUD,
 };

@@ -156,8 +156,10 @@ test('setările comune și CLAUDE.md ale unui loc sunt la fel pe orice calculato
   const a = fisiere(unu);
   assert.deepStrictEqual(a, fisiere(doi), 'două rădăcini diferite dau aceleași fișiere');
   for (const t of a) assert.ok(!t.includes(unu.radacina.replace(/\\/g, '/')) && !t.includes(unu.radacina), 'nicio cale a calculatorului');
-  assert.match(a[0], /node \\"\$CLAUDE_PROJECT_DIR\/\.\.\/\.\.\/program\/adaptoare\/claude\/hook\.js\\" start/);
-  assert.match(a[2], /node \\"\$CLAUDE_PROJECT_DIR\/\.\.\/program\/adaptoare\/claude\/hook\.js\\" start/);
+  // hook-urile trec prin lansatorul locului (ceasul în cloud, §8a punctul 6), același în organizație și în personal
+  assert.match(a[0], /node \\"\$CLAUDE_PROJECT_DIR\/\.claude\/founderos\.js\\" hook start/);
+  assert.match(a[2], /node \\"\$CLAUDE_PROJECT_DIR\/\.claude\/founderos\.js\\" hook start/);
+  assert.strictEqual(fs.readFileSync(path.join(unu.radacina, 'personal', '.claude', 'founderos.js'), 'utf8'), fs.readFileSync(path.join(doi.radacina, 'organizatii', 'yobi', '.claude', 'founderos.js'), 'utf8'), 'lansatorul e același oriunde');
   assert.match(a[1], /stau în locul lui personal, în `\.\.\/\.\.\/personal\/roluri\/` \(lista în `harta\.md`\), cu profilul lui în `\.\.\/\.\.\/personal\/cunoastere\/profil\/`/);
   assert.match(a[6], /^# Rolurile lui Liviu\n[\s\S]*\n- \*\*Janice Rand\*\*, Asistent personal \(`roluri\/personal-asistent\/`\)\. Îi scrie omului pe canalele lui \(Slack, WhatsApp, email\) cu `anunta\.js`; când și cum: `roluri\/personal-asistent\/indrumari\/catre-om\.md`\.\n$/, 'rolurile personale, în harta locului personal');
   // paza pe destinatar (22 nov.): un hook PreToolUse pe uneltele de trimitere, care blochează la eroare; din 64c
@@ -165,7 +167,7 @@ test('setările comune și CLAUDE.md ale unui loc sunt la fel pe orice calculato
   const s = JSON.parse(a[0]);
   assert.deepStrictEqual(s.hooks.PreToolUse.map((h) => h.matcher), ['^mcp__.*__(forward|reply|send_message|execute_operation)$']);
   assert.strictEqual(s.hooks.PreToolUse[0].hooks[0].onFailure, 'block');
-  assert.match(s.hooks.PreToolUse[0].hooks[0].command, /\/program\/adaptoare\/claude\/paza-email\.js"$/);
+  assert.match(s.hooks.PreToolUse[0].hooks[0].command, /\/\.claude\/founderos\.js" hook paza-email$/);
   assert.match(a[0], /"PowerShell\(git reset --hard:\*\)"/);
 });
 

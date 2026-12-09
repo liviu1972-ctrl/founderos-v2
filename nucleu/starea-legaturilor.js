@@ -19,7 +19,7 @@ const fs = require('fs');
 const path = require('path');
 const C = require('./conectori');
 const U = require('./usa');
-const { locPersonal, dateLoc } = require('./structura');
+const { locPersonal, dateLoc, locurile, membri, felulLocului } = require('./structura');
 
 const PROGRAM = path.resolve(__dirname, '..');
 // Ceasul bate din oră în oră; fără bătaie de atâta timp, cu aplicația deschisă, nu mai bate.
@@ -150,7 +150,92 @@ function autorizare(p, { env }) {
   };
 }
 
-function ceas(personal, { env, acum }) {
+// ---------- Ceasul în cloud (9 dec.; §8, „Ceasul în cloud”; arhitectura, §8a punctul 14) ----------
+// Ceasul din cloud lasă un rând pe zi în `memorie/ceas-cloud.md` al locului (`- <data și ora ISO>`), la prima bătaie a
+// zilei; fișierul e în Git, deci calculatorul îl vede după sincronizare. Fără rând de 26 de ore, ceasul din cloud a
+// tăcut. Fără fișier nu se știe de când e pus comutatorul: „încă n-a bătut”, nu „a tăcut”.
+const CLOUD_TACUT_MS = 26 * 60 * 60 * 1000;
+const CEAS_CLOUD = path.join('memorie', 'ceas-cloud.md');
+
+// Ultima bătaie a ceasului din cloud într-un loc (ISO) sau null. O ia din nucleu (`ceas.ultimaBataieCloud`) când există;
+// altfel citește coada fișierului.
+function ultimaBataieCloud(loc) {
+  try {
+    const f = require('./ceas').ultimaBataieCloud;
+    if (typeof f === 'function') {
+      const r = f(loc);
+      const v = r && typeof r === 'object' && !(r instanceof Date) ? r.la : r;
+      const ms = v instanceof Date ? v.getTime() : Date.parse(v);
+      return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
+    }
+  } catch { /* fără funcția nucleului: fișierul */ }
+  let text = '';
+  try {
+    const fd = fs.openSync(path.join(loc, CEAS_CLOUD), 'r');
+    try {
+      const n = fs.fstatSync(fd).size;
+      const de = Math.max(0, n - 4096);
+      const b = Buffer.alloc(n - de);
+      fs.readSync(fd, b, 0, b.length, de);
+      text = b.toString('utf8');
+    } finally { fs.closeSync(fd); }
+  } catch { return null; }
+  let max = NaN;
+  for (const r of text.split('\n')) {
+    const m = /^\s*-\s+(\S+)/.exec(r);
+    const ms = m ? Date.parse(m[1]) : NaN;
+    if (Number.isFinite(ms) && !(ms <= max)) max = ms;
+  }
+  return Number.isFinite(max) ? new Date(max).toISOString() : null;
+}
+
+// Ce așteaptă calculatorul într-un loc cu ceasul în cloud: procesele scadente a căror activitate cere calculator. Același
+// calcul ca al ceasului din cloud (`undeNuRuleaza`, judecat ca în cloud), fără nimic scris: ceasul sare asemenea rulări
+// fără task și fără rând. Doar când locul are activități care cer calculator; `stari` citește istoricul Git al
+// proceselor fără `creat_la`, deci rezultatul se ține 5 minute.
+const ASTEAPTA_MS = 5 * 60 * 1000;
+const asteaptaTinut = new Map();
+function asteaptaCalculatorul(loc, { acum = Date.now() } = {}) {
+  const k = path.resolve(loc);
+  const t = asteaptaTinut.get(k);
+  if (t && acum - t.la >= 0 && acum - t.la < ASTEAPTA_MS) return t.v;
+  const Ce = require('./ceas');
+  const model = require('./model');
+  const out = [];
+  try {
+    if (Ce.undeRuleazaActivitatile(loc).some((x) => x.unde === 'calculator')) {
+      for (const s of Ce.stari(loc, { acum: new Date(acum) })) {
+        if (!s.restant || s.pauza || s.stare === 'pauza') continue;
+        let a = null;
+        try { const p = model.proces(loc, s.id); a = p.activitati[0] ? model.activitate(loc, p.id, p.activitati[0]) : null; } catch { a = null; }
+        const motiv = a ? Ce.undeNuRuleaza(loc, a, { FOUNDEROS_CALCULATOR: 'cloud' }) : null;
+        if (motiv) out.push({ proces: s.id, activitate: a.id, titlu: a.titlu || s.titlu, rol: a.rol || null, motiv });
+      }
+    }
+  } catch { /* un loc stricat nu ascunde legăturile */ }
+  asteaptaTinut.set(k, { la: acum, v: out });
+  return out;
+}
+
+// Un loc al omului, pentru rândul „Ceasul”: unde bate (calculator, cloud sau amândouă) și ultima bătaie din cloud.
+function loculCeasului(l, { aici, acum }) {
+  const d = dateLoc(l);
+  const personal = felulLocului(l) === 'personal';
+  const x = { id: path.basename(l), nume: personal ? null : String(d.nume || path.basename(l)), personal, aici: path.resolve(l).toLowerCase() === path.resolve(aici).toLowerCase(), cloud: false };
+  let cloud = false;
+  try { cloud = require('./ceas').ceasInCloud(l); } catch { cloud = false; }
+  if (!cloud) return x;
+  let cere = [];
+  try { cere = [...new Set(require('./ceas').undeRuleazaActivitatile(l).flatMap((a) => (a.unde === 'calculator' ? a.cere : [])))]; } catch { cere = []; }
+  const ultimaCloud = ultimaBataieCloud(l);
+  return { ...x, cloud: true, cere, ultimaCloud, tacut: !!ultimaCloud && acum - Date.parse(ultimaCloud) > CLOUD_TACUT_MS, asteapta: cere.length ? asteaptaCalculatorul(l, { acum }) : [] };
+}
+
+// Ceasul omului: pe calculator, ca înainte (bătaia frânei din locul personal); din 9 dec., și locurile omului de sub
+// rădăcină (`locuri`), fiecare cu comutatorul lui. Cât niciun loc nu are ceasul în cloud, totul e ca înainte. Cu măcar
+// unul, calculatorul contează doar dacă mai are ceva de bătut (un loc fără cloud sau o activitate care cere calculator);
+// un ceas din cloud tăcut face rândul portocaliu.
+function ceas(personal, { env, acum, loc = personal, om = null }) {
   let ales = '';
   try { ales = String(dateLoc(personal).calculator_ceas || ''); } catch { ales = ''; }
   const aici = require('./ceas').calculatorul(env);
@@ -159,8 +244,29 @@ function ceas(personal, { env, acum }) {
   const mod = u && u.mod && u.mod !== 'auto' && u.mod !== 'lipsa' ? u.mod : null;
   const tacut = !ultima || acum - Date.parse(ultima) > CEAS_TACUT_MS;
   // pe alt calculator: nu e treaba acestuia; fără niciun calculator ales, ceasul nu bate nicăieri
-  const bine = !!ales && (ales !== aici || (!tacut && !mod));
-  return { id: 'ceas', fel: 'ceas', bine, ales: ales || null, aici: !!ales && ales === aici, ultima, mod, comanda: `node "${path.join(PROGRAM, 'ceas.js')}" ceas --aici` };
+  const bineCalc = !!ales && (ales !== aici || (!tacut && !mod));
+  let locuri = [];
+  try { locuri = locurile(personal).filter((l) => !om || felulLocului(l) === 'personal' || membri(l).includes(om)).map((l) => loculCeasului(l, { aici: loc, acum })); } catch { locuri = []; }
+  const cuCloud = locuri.some((l) => l.cloud);
+  const calcCerut = !cuCloud || locuri.some((l) => !l.cloud || l.cere.length);
+  const bine = (bineCalc || !calcCerut) && !locuri.some((l) => l.tacut);
+  return { id: 'ceas', fel: 'ceas', bine, ales: ales || null, aici: !!ales && ales === aici, ultima, mod, comanda: `node "${path.join(PROGRAM, 'ceas.js')}" ceas --aici`, locuri, calcCerut };
+}
+
+// „Oprește ceasul din cloud” (Legături, 9 dec.; §8a punctul 13: oprirea e comutatorul pe „nu”): pune `ceas_in_cloud: nu`
+// în locul dat (id-ul unui loc de sub rădăcina locului servit) și îl comite. Programarea din cloud poate rămâne: nu mai
+// rulează nimic. Fără confirmare (hotărârea arhitectului, 9 dec.). → { loc, ceas_in_cloud: 'nu', salvat, cale }
+function opresteCeasulDinCloud(loc, id, { om = null } = {}) {
+  const l = typeof id === 'string' ? locurile(loc).find((x) => path.basename(x) === id) : null;
+  if (!l) throw Object.assign(new Error(`Locul „${id}” nu e un loc al tău de pe acest calculator.`), { cod: 'inexistent' });
+  if (om && felulLocului(l) !== 'personal' && !membri(l).includes(om)) throw Object.assign(new Error(`Nu ești membru în „${id}”.`), { cod: 'interzis' });
+  const Ce = require('./ceas');
+  const era = Ce.ceasInCloud(l);
+  Ce.puneCeasInCloud(l, false);
+  asteaptaTinut.delete(path.resolve(l));
+  let salvat = false;
+  try { salvat = require('./sincronizare').salveazaCai(l, 'Ceasul din cloud oprit din aplicație (ceas_in_cloud: nu)', ['loc.yaml']); } catch { salvat = false; }
+  return { loc: id, ceas_in_cloud: 'nu', era: era ? 'da' : 'nu', salvat, cale: l };
 }
 
 // `sincronizare`: { rezultat, motiv, la, reusita } de la server (ultima sincronizare și ultima reușită), sau null.
@@ -174,7 +280,8 @@ function salvarea(sincronizare) {
 }
 
 // → { canale: [...], programul: [ceas, salvarea], rele: număr }
-function stare(loc, { env = process.env, acum = Date.now(), sincronizare = null, config = null } = {}) {
+// `om`: omul de la calculator; locurile ceasului sunt doar ale lui (personalul și organizațiile în care e membru).
+function stare(loc, { env = process.env, acum = Date.now(), sincronizare = null, config = null, om = null } = {}) {
   let personal = null;
   try { personal = locPersonal(loc); } catch { personal = null; }
   if (personal && !fs.existsSync(personal)) personal = null;
@@ -198,8 +305,8 @@ function stare(loc, { env = process.env, acum = Date.now(), sincronizare = null,
   }
   const ordine = { usa: 0, whatsapp: 1, autorizare: 2, cont: 3 };
   canale.sort((a, b) => ordine[a.fel] - ordine[b.fel]);
-  const programul = [...(personal ? [ceas(personal, { env, acum })] : []), salvarea(sincronizare)];
+  const programul = [...(personal ? [ceas(personal, { env, acum, loc, om })] : []), salvarea(sincronizare)];
   return { canale, programul, rele: [...canale, ...programul].filter((x) => !x.bine).length };
 }
 
-module.exports = { stare, asociereaWhatsapp, ultimulRand, comandaReconectarii, reconecteaza, CEAS_TACUT_MS };
+module.exports = { stare, asociereaWhatsapp, ultimulRand, comandaReconectarii, reconecteaza, CEAS_TACUT_MS, CLOUD_TACUT_MS, ultimaBataieCloud, asteaptaCalculatorul, opresteCeasulDinCloud };

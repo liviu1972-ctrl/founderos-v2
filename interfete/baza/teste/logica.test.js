@@ -567,3 +567,67 @@ test('legăturile: WhatsApp neasociat, ceasul tăcut sau în alt mod, GitHub car
   const doua = L.legaturi(LEG([USA_({ bine: false, deCand: LOC_('2026-12-05 00:29') }), { id: 'whatsapp', fel: 'whatsapp', bine: false, niciodata: true, comanda: 'x' }]), ACUM_L);
   assert.deepStrictEqual(doua.semn, { rau: true, text: '2 legături nu merg' });
 });
+
+// Ceasul în cloud (9 dec.; §8, „Ceasul în cloud”; macheta „ceasul-in-cloud”): rândul „Ceasul”, pe locurile omului.
+const CEAS_ = (locuri, o) => Object.assign({ id: 'ceas', fel: 'ceas', bine: true, ales: 'desktop', aici: true, ultima: LOC_('2026-12-07 09:20'), mod: null, comanda: 'node ceas.js ceas --aici', locuri }, o);
+const PERS_ = (o) => Object.assign({ id: 'personal', nume: null, personal: true, aici: true, cloud: false }, o);
+const ORG_ = (o) => Object.assign({ id: 'delta', nume: 'Delta', personal: false, aici: false, cloud: false }, o);
+const ceasCu = (c) => L.legaturi(LEG([], [c]), ACUM_L, { asistent: 'Ada' }).programul[0];
+test('ceasul în cloud: doar pe calculator → rândul de până acum, plus „Și cu calculatorul închis?” cu ce-i spui Adei', () => {
+  const r = ceasCu(CEAS_([PERS_(), ORG_()]));
+  assert.deepStrictEqual([r.rau, r.cum, r.locuri], [false, 'Bate din oră în oră; ultima dată acum 20 de minute.', undefined]);
+  assert.strictEqual(r.laCerere.titlu, 'Și cu calculatorul închis?');
+  assert.match(r.laCerere.text, /^Ceasul poate bate și în cloud, pe contul tău Claude/);
+  assert.deepStrictEqual(r.laCerere.spune, [{ cui: 'Adei', ce: 'Pornește ceasul în cloud pentru locul meu personal' }, { cui: 'Adei', ce: 'Pornește ceasul în cloud pentru Delta' }]);
+  // un server mai vechi, fără locuri: nimic nou
+  assert.strictEqual(ceasCu(CEAS_(undefined)).laCerere, undefined);
+  // fără agent personal: „asistentului”; numele lui după regula paginii
+  assert.strictEqual(L.legaturi(LEG([], [CEAS_([PERS_()])]), ACUM_L).programul[0].laCerere.spune[0].cui, 'asistentului');
+  assert.deepStrictEqual([L.alCui('Ada'), L.alCui('Matei'), L.alCui('agentul Yobi')], ['Adei', 'lui Matei', 'agentului Yobi']);
+});
+test('ceasul în cloud: un loc în cloud, celălalt pe calculator → rezumatul pe un rând, locurile la clic, oprirea și pornirea', () => {
+  const r = ceasCu(CEAS_([PERS_({ cloud: true, cere: [], ultimaCloud: LOC_('2026-12-07 03:07'), tacut: false, asteapta: [] }), ORG_()]));
+  assert.deepStrictEqual([r.rau, r.locuriDeschise, r.laCerere], [false, false, undefined]);
+  assert.strictEqual(r.cum, 'Bate în cloud pentru locul tău personal și pe acest calculator pentru Delta.');
+  const [p, d] = r.locuri;
+  assert.deepStrictEqual([p.nume, p.unde, p.cand, p.deschis], ['Locul tău personal', 'în cloud', 'în cloud azi-noapte, la 3:07', false]);
+  assert.match(p.texte[0], /^Procesele locului rulează în cloud, pe contul tău Claude, și cu calculatorul închis\./);
+  assert.deepStrictEqual(p.opreste, { loc: 'personal', text: 'Oprește ceasul din cloud', langa: null });
+  assert.deepStrictEqual([d.nume, d.unde, d.cand, d.opreste], ['Delta', 'pe calculator', 'ultima bătaie acum 20 de minute', undefined]);
+  assert.deepStrictEqual(d.spune, { cui: 'Adei', ce: 'Pornește ceasul în cloud pentru Delta' });
+  // toate în cloud, fără calculator ales: oprirea spune că ceasul nu mai bate nicăieri
+  const t = ceasCu(CEAS_([PERS_({ cloud: true, cere: [], ultimaCloud: LOC_('2026-12-07 09:07'), asteapta: [] })], { ales: null, aici: false, ultima: null, bine: true }));
+  assert.deepStrictEqual([t.rau, t.cum, t.actiune], [false, 'Bate în cloud.', undefined]);
+  assert.strictEqual(t.locuri[0].opreste.langa, 'După oprire, ceasul acestui loc nu mai bate nicăieri, până alegi un calculator.');
+});
+test('ceasul în cloud: în amândouă, cu o activitate care așteaptă calculatorul; pe pagina agentului, rândul ei', () => {
+  const asteapta = [{ proces: 'furnizor', activitate: 'reaminteste', titlu: 'Reamintire către furnizor', rol: 'personal-asistent', motiv: 'așteaptă calculatorul: cere WhatsApp personal' }];
+  const c = CEAS_([PERS_({ cloud: true, cere: ['WhatsApp personal'], ultimaCloud: LOC_('2026-12-07 09:07'), asteapta })]);
+  const r = ceasCu(c);
+  assert.strictEqual(r.cum, 'Bate în cloud și pe acest calculator: cloudul ia ce poate, calculatorul ce cere WhatsApp personal.');
+  const p = r.locuri[0];
+  assert.deepStrictEqual([p.unde, p.cand, p.asteapta], ['în amândouă', 'în cloud azi, la 9:07 · aici acum 20 de minute', 'o activitate așteaptă calculatorul']);
+  assert.deepStrictEqual(p.texte, ['„Reamintire către furnizor” așteaptă calculatorul: cere WhatsApp personal și rulează o dată, la prima lui bătaie.', 'Ce cere WhatsApp personal rulează doar pe calculator. Restul rulează în cloud, și cu calculatorul închis.']);
+  const leg = LEG([], [c]);
+  assert.deepStrictEqual(L.asteaptaCalculatorul(leg, 'personal-asistent'), [{ proces: 'furnizor', titlu: '„Reamintire către furnizor”', sub: 'așteaptă calculatorul: cere WhatsApp personal', semn: 'fără task încă',
+    dupa: 'rulează o dată, la prima bătaie a calculatorului', tip: 'Cere WhatsApp personal, care e doar pe calculatorul tău. Ceasul de acolo o rulează o dată, la prima lui bătaie.' }]);
+  assert.deepStrictEqual([L.asteaptaCalculatorul(leg, 'alt-rol'), L.asteaptaCalculatorul(null, 'x'), L.asteaptaCalculatorul(LEG([]), 'x')], [[], [], []]);
+});
+test('ceasul în cloud: a tăcut → portocaliu, „Ceasul din cloud a tăcut”, locul desfăcut; încă n-a bătut → gri', () => {
+  const l = L.legaturi(LEG([], [CEAS_([PERS_(), ORG_({ cloud: true, cere: [], ultimaCloud: LOC_('2026-12-06 03:07'), tacut: true, asteapta: [] })], { bine: false })]), ACUM_L, { asistent: 'Ada' });
+  const r = l.programul[0];
+  assert.deepStrictEqual(l.semn, { rau: true, text: 'Ceasul din cloud a tăcut' });
+  assert.deepStrictEqual([r.rau, r.locuriDeschise, r.cum], [true, true, 'Ceasul din cloud a tăcut la Delta: n-a mai bătut din ieri, la 3:07.']);
+  const d = r.locuri[1];
+  assert.deepStrictEqual([d.unde, d.rau, d.deschis, d.cand], ['în cloud, a tăcut', true, true, 'ultima bătaie ieri, la 3:07']);
+  assert.deepStrictEqual(d.spune, { cui: 'Adei', ce: 'Repară ceasul în cloud pentru Delta' });
+  assert.strictEqual(d.opreste.text, 'Oprește ceasul din cloud');
+  const n = ceasCu(CEAS_([ORG_({ cloud: true, cere: [], ultimaCloud: null, tacut: false, asteapta: [] })]));
+  assert.deepStrictEqual([n.rau, n.locuri[0].cand, n.locuri[0].rau], [false, 'în cloud: încă n-a bătut', false]);
+  assert.match(n.locuri[0].texte[0], /^Ceasul din cloud n-a bătut încă pentru acest loc\./);
+});
+test('ceasul în cloud: calculatorul are încă de bătut și nu bate → „Ceasul de pe calculator nu bate”, cu locurile rămase', () => {
+  const r = ceasCu(CEAS_([PERS_({ cloud: true, cere: [], ultimaCloud: LOC_('2026-12-07 09:07'), asteapta: [] }), ORG_()], { ales: null, aici: false, ultima: null, bine: false }));
+  assert.deepStrictEqual([r.rau, r.semn, r.cum], [true, 'Ceasul de pe calculator nu bate', 'Niciun calculator nu e ales pentru ceas: procesele din Delta nu pornesc singure.']);
+  assert.strictEqual(r.actiune.text, 'Alege acest calculator');
+});

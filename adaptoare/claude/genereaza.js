@@ -25,14 +25,29 @@ const unix = (p) => p.replace(/\\/g, '/');
 // Ce intră în Git e la fel pe orice calculator: căile se scriu față de loc, după așezarea din §5
 // (`program\` și `personal\` lângă `organizatii\`), nu cu calea calculatorului care generează.
 const relativ = (loc, tinta) => unix(path.relative(loc, tinta)) || '.';
-const programRelativ = (loc) => relativ(loc, path.join(radacina(loc), 'program'));
-const comanda = (loc, fel) => ({ hooks: [{ type: 'command', command: `node "$CLAUDE_PROJECT_DIR/${programRelativ(loc)}/adaptoare/claude/hook.js" ${fel}` }] });
-// Frâna ceasului (§8, §18), un script mic care lasă să treacă pe loc orice alt mesaj.
-const frana = (loc) => ({ hooks: [{ type: 'command', timeout: 10, command: `node "$CLAUDE_PROJECT_DIR/${programRelativ(loc)}/adaptoare/claude/frana.js"` }] });
+// În cloud (§8a punctul 3), clona locului stă singură, fără rădăcină; căile din fișierele generate se scriu după așezarea
+// din instalare, după felul locului, ca fișierele să fie la fel cu cele de pe calculator (altfel fiecare bătaie ar comite
+// alte căi, iar calculatorul le-ar pune înapoi). Lansatorul clonează programul exact acolo.
+const inCloud = () => { try { return require('../../nucleu/ceas').inCloud(); } catch { return false; } };
+const felul = (loc) => { try { return parseaza(fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8')).fel === 'personal' ? 'personal' : 'organizatie'; } catch { return 'organizatie'; } };
+const programRelativ = (loc) => (inCloud() ? (felul(loc) === 'personal' ? '../program' : '../../program') : relativ(loc, path.join(radacina(loc), 'program')));
+const personalRelativ = (loc) => (inCloud() ? (felul(loc) === 'personal' ? '.' : '../../personal') : relativ(loc, locPersonal(loc)));
+// Hook-urile locului pornesc programul prin lansatorul din loc (§8a punctul 6): el găsește programul oriunde ar fi
+// (instalarea, cloudul) și îi dă hook-ul neatins. Un loc generat înainte cheamă programul direct, cu calea relativă,
+// până la prima pornire după aducerea la zi, care scrie lansatorul și setările acestea.
+const LANSATOR = '.claude/founderos.js';
+const prinLansator = (fel, extra = {}) => ({ hooks: [{ type: 'command', ...extra, command: `node "$CLAUDE_PROJECT_DIR/${LANSATOR}" hook ${fel}` }] });
+const comanda = (loc, fel) => prinLansator(fel, fel === 'end' ? { timeout: 60 } : {});
+// Frâna ceasului (§8, §18), un script mic care lasă să treacă pe loc orice alt mesaj. În cloud, la prima bătaie a zilei,
+// trimite și semnul zilei pe GitHub, deci are mai mult timp decât înainte (10 s).
+const frana = () => prinLansator('frana', { timeout: 30 });
 // Paza pe destinatar (22 nov., §11): pe uneltele de trimitere pe email ale conectorilor de cont, oricum s-ar numi
 // serverul (în aplicație, numele lui se schimbă la o reconectare), și pe execuția unei operații WhatsApp pregătite
 // („Destinatarii omului”). O eroare a hook-ului blochează (`onFailure`).
-const pazaEmail = (loc) => ({ matcher: `^mcp__.*__(${PAZITE.join('|')})$`, hooks: [{ type: 'command', timeout: 10, onFailure: 'block', command: `node "$CLAUDE_PROJECT_DIR/${programRelativ(loc)}/adaptoare/claude/paza-email.js"` }] });
+const pazaEmail = () => ({ matcher: `^mcp__.*__(${PAZITE.join('|')})$`, ...prinLansator('paza-email', { timeout: 10, onFailure: 'block' }) });
+// Paza uneltelor (§8a punctul 9): fără matcher, pe orice unealtă, doar într-un loc cu ceasul în cloud pornit; ea ține
+// lista de unelte a unei rulări făcute de sesiunea din cloud. Pe calculator, lansatorul iese pe loc.
+const pazaUnelte = () => prinLansator('paza-unelte', { timeout: 10 });
 const PAZITE = [...require('./paza-email').unelte(conectori.alProgramului()), 'execute_operation'];
 // Profilul Claude al omului; în teste, altul.
 const dirUtilizator = () => process.env.FOUNDEROS_CLAUDE_HOME || path.join(os.homedir(), '.claude');
@@ -113,10 +128,44 @@ function setari(loc) {
     hooks: {
       SessionStart: [comanda(loc, 'start')],
       SessionEnd: [comanda(loc, 'end')],
-      UserPromptSubmit: [frana(loc)],
-      PreToolUse: [pazaEmail(loc)],
+      UserPromptSubmit: [frana()],
+      PreToolUse: [pazaEmail(), ...(ceasulInCloud(loc) ? [pazaUnelte()] : [])],
     },
   };
+}
+const ceasulInCloud = (loc) => { try { return require('../../nucleu/ceas').ceasInCloud(loc); } catch { return false; } };
+
+// Adresa depozitului programului, scrisă în lansator ca să-l poată clona în cloud: `FOUNDEROS_ADRESA_PROGRAM`, altfel
+// `origin` al programului, când e un depozit GitHub (fără nume de utilizator sau cheie în adresă), altfel cea din
+// lansatorul de acum, altfel cea a depozitului public (§22).
+const ADRESA_IMPLICITA = 'https://github.com/liviu1972-ctrl/founderos-v2';
+let originProgram;
+function adresaProgramului(lansatorVechi) {
+  if (process.env.FOUNDEROS_ADRESA_PROGRAM) return process.env.FOUNDEROS_ADRESA_PROGRAM;
+  if (originProgram === undefined) {
+    originProgram = null;
+    try {
+      const o = require('child_process').execFileSync('git', ['-C', PROGRAM, 'config', '--get', 'remote.origin.url'], { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+      const m = /^(?:https?:\/\/(?:[^@/]+@)?github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?\/?$/.exec(o);
+      if (m) originProgram = `https://github.com/${m[1]}/${m[2]}`;
+    } catch { /* fără Git sau fără origin */ }
+  }
+  if (originProgram) return originProgram;
+  const vechi = /^const ADRESA = '([^']+)';/m.exec(lansatorVechi || '');
+  return vechi ? vechi[1] : ADRESA_IMPLICITA;
+}
+
+// Lansatorul locului (§8a punctul 6), din `lansatorul-locului.js`, cu adresa programului. În cloud nu se rescrie unul
+// existent: acolo `origin` al programului poate fi o adresă a platformei.
+function scrieLansatorul(loc) {
+  const p = path.join(loc, ...LANSATOR.split('/'));
+  let vechi = null;
+  try { vechi = fs.readFileSync(p, 'utf8'); } catch { /* încă nu există */ }
+  if (vechi && inCloud()) return;
+  const sursa = fs.readFileSync(path.join(__dirname, 'lansatorul-locului.js'), 'utf8').replace(/\r\n/g, '\n');
+  const adresa = adresaProgramului(vechi).replace(/'/g, '');
+  fs.mkdirSync(path.dirname(p), { recursive: true });
+  scrieDacaDifera(p, sursa.replace(/^const ADRESA = '[^']*';/m, `const ADRESA = '${adresa}';`));
 }
 
 // Agentul unui rol e colegul adus separat (§7): o bucată de muncă delegată, în contextul lui, cu rezultatul scurt.
@@ -203,7 +252,7 @@ function regulamentul(loc) {
 
 function textClaude(date, loc) {
   const harta = fs.existsSync(path.join(loc, cale.harta())) ? [`@${cale.harta()}`] : [];
-  const parti = ['@AGENTS.md', regulamentul(loc), ...harta, '@roluri/harta.md', '@memorie/stare.md', ROLURI(relativ(loc, locPersonal(loc)))];
+  const parti = ['@AGENTS.md', regulamentul(loc), ...harta, '@roluri/harta.md', '@memorie/stare.md', ROLURI(personalRelativ(loc))];
   if (date.repetitie === true) {
     const rand = `Repetiție: ce lucrezi aici se pierde la refacerea copiei.${date.fel === 'personal' ? ' Rămân doar fișele și caietele rolurilor personale.' : ''}`;
     parti.push(`Locul acesta e o repetiție a unui OS din founderOS v1. Primul tău răspuns din fiecare sesiune începe, pe un rând separat, cu: „${rand}”`);
@@ -262,6 +311,7 @@ function genereaza(loc) {
   scrieCuprinsuri(loc);
   aduceReguli(loc);
   const personal = locPersonal(loc);
+  scrieLansatorul(loc);
   scrieDacaDifera(path.join(loc, '.claude', 'settings.json'), JSON.stringify(setari(loc), null, 2) + '\n');
   // regulile omului de la acest calculator, din locul lui personal
   const directoare = path.resolve(personal) !== path.resolve(loc) && fs.existsSync(path.join(personal, 'loc.yaml')) ? [unix(personal)] : [];
@@ -290,4 +340,4 @@ if (require.main === module) {
   if (refuz && parseaza(fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8')).fel === 'personal') console.error(refuz);
 }
 
-module.exports = { genereaza, textAgent, textAgentPersonal, refuzPersonal, citesteDrepturi };
+module.exports = { genereaza, textAgent, textAgentPersonal, refuzPersonal, citesteDrepturi, scrieLansatorul, adresaProgramului, LANSATOR, programRelativ };

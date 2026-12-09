@@ -1019,7 +1019,110 @@
     r.cum = 'Legat' + (x.verificat ? '; verificat ' + momentul(x.verificat, acum) + '.' : '.');
     return r;
   }
-  function randCeas(x, acum) {
+  // „Adei”, „lui Matei”, „agentului Yobi”; fără nume, „asistentului”
+  function alCui(n) {
+    n = String(n || '').trim();
+    if (!n) return 'asistentului';
+    if (/^agentul\s/i.test(n)) return n.replace(/^agentul/i, 'agentului');
+    return /a$/i.test(n) ? n.slice(0, -1) + 'ei' : 'lui ' + n;
+  }
+  var lista = function (a) { return a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' și ' + a[a.length - 1]; };
+  // Ceasul în cloud (9 dec.; §8, „Ceasul în cloud”; macheta „ceasul-in-cloud”): rândul „Ceasul” rămâne unul, cu
+  // rezumatul; locurile omului se desfac la un clic pe el (`locuri`), iar un ceas din cloud tăcut se arată desfăcut.
+  // Fără niciun loc în cloud, rândul e cel de până acum, plus „Și cu calculatorul închis?” (`laCerere`). Pornirea o face
+  // agentul omului, în chat (`spune`); oprirea e un buton-text pe loc (`opreste`), fără confirmare.
+  var CEAS_AMANDOUA = 'în amândouă';
+  function randCeas(x, acum, o) {
+    var r = randCeasCalculator(x, acum);
+    var locuri = x.locuri || [];
+    var cloud = locuri.filter(function (l) { return l.cloud; });
+    var cui = alCui(o && o.asistent);
+    var deSpus = function (l) { return 'Pornește ceasul în cloud pentru ' + (l.personal ? 'locul meu personal' : l.nume); };
+    var numeScurt = function (l) { return l.personal ? 'locul tău personal' : l.nume; };
+    var peCalc = x.aici ? 'pe acest calculator' : x.ales ? 'pe calculatorul „' + x.ales + '”' : null;
+    // sub un loc: „ultima bătaie acum 20 de minute” (pe calculator) sau „aici acum 20 de minute” (în amândouă)
+    var bateAici = x.aici && x.ultima && !x.mod ? inUrma(acum - Date.parse(x.ultima)) : null;
+    var calcCand = { singur: bateAici ? 'ultima bătaie ' + bateAici : peCalc || 'niciun calculator ales pentru ceas', alaturi: bateAici ? 'aici ' + bateAici : peCalc || 'niciun calculator ales' };
+    if (!cloud.length) {
+      if (locuri.length) {
+        r.laCerere = { titlu: 'Și cu calculatorul închis?', text: 'Ceasul poate bate și în cloud, pe contul tău Claude: procesele pornesc la ora lor și cu calculatorul închis. Ce cere calculatorul, ca WhatsApp, rămâne aici.',
+          spune: locuri.map(function (l) { return { cui: cui, ce: deSpus(l) }; }) };
+      }
+      return r;
+    }
+    var cere = [];
+    cloud.forEach(function (l) { (l.cere || []).forEach(function (c) { if (cere.indexOf(c) < 0) cere.push(c); }); });
+    var rest = locuri.filter(function (l) { return !l.cloud; });
+    var tacute = cloud.filter(function (l) { return l.tacut; });
+    r.rau = !x.bine;
+    r.locuri = locuri.map(function (l) { return locCeas(l, { acum: acum, cui: cui, deSpus: deSpus, numeScurt: numeScurt, calcCand: calcCand, faraCalc: !x.ales }); });
+    r.locuriDeschise = tacute.length > 0;
+    if (tacute.length) {
+      var prima = tacute.map(function (l) { return l.ultimaCloud; }).sort()[0];
+      r.semn = 'Ceasul din cloud a tăcut';
+      r.cum = 'Ceasul din cloud a tăcut la ' + lista(tacute.map(numeScurt)) + ': n-a mai bătut din ' + momentul(prima, acum) + '.';
+      delete r.deCe; delete r.actiune;
+      return r;
+    }
+    // calculatorul încă are de bătut (un loc fără cloud sau ce cere calculator) și nu bate: ca înainte, spus pe calculator
+    if (r.rau) {
+      if (r.semn === 'Ceasul nu bate') r.semn = 'Ceasul de pe calculator nu bate';
+      if (!x.ales) r.cum = 'Niciun calculator nu e ales pentru ceas: ' + (rest.length ? 'procesele din ' + lista(rest.map(numeScurt)) + ' nu pornesc singure.' : 'ce cere ' + lista(cere) + ' nu rulează.');
+      return r;
+    }
+    delete r.deCe; delete r.actiune;
+    if (!rest.length) r.cum = 'Bate în cloud' + (locuri.length > 1 ? ' pentru toate locurile tale' : '') + (cere.length && peCalc ? ' și ' + peCalc + ': cloudul ia ce poate, calculatorul ce cere ' + lista(cere) : '') + '.';
+    else r.cum = 'Bate în cloud pentru ' + lista(cloud.map(numeScurt)) + ' și ' + (peCalc || 'pe calculator') + ' pentru ' + (rest.length === 1 ? numeScurt(rest[0]) : 'celelalte') + '.';
+    return r;
+  }
+  // Un loc sub „Ceasul”: { id, nume, unde, cand, asteapta?, rau, deschis, texte, spune?, opreste? }
+  function locCeas(l, c) {
+    var y = { id: l.id, nume: l.personal ? 'Locul tău personal' : l.nume, personal: !!l.personal, rau: false, deschis: false, texte: [] };
+    var opreste = { loc: l.id, text: 'Oprește ceasul din cloud', langa: c.faraCalc ? 'După oprire, ceasul acestui loc nu mai bate nicăieri, până alegi un calculator.' : null };
+    if (!l.cloud) {
+      y.unde = 'pe calculator';
+      y.cand = c.calcCand.singur;
+      y.texte.push('Ceasul ar bate și în cloud pentru ' + c.numeScurt(l) + ', ca procesele să pornească și cu calculatorul închis.');
+      y.spune = { cui: c.cui, ce: c.deSpus(l) };
+      return y;
+    }
+    var cere = l.cere || [];
+    y.opreste = opreste;
+    if (l.tacut) {
+      y.unde = 'în cloud, a tăcut';
+      y.rau = true;
+      y.deschis = true;
+      y.cand = 'ultima bătaie ' + momentul(l.ultimaCloud, c.acum);
+      y.texte.push('De obicei s-a rupt legătura contului Claude cu GitHub sau programarea din cloud s-a oprit. Până merge iar, procesele locului nu pornesc; după, ce era de rulat se face o dată.');
+      y.spune = { cui: c.cui, ce: 'Repară ceasul în cloud pentru ' + (l.personal ? 'locul meu personal' : l.nume) };
+      return y;
+    }
+    y.unde = cere.length ? CEAS_AMANDOUA : 'în cloud';
+    y.cand = (l.ultimaCloud ? 'în cloud ' + momentul(l.ultimaCloud, c.acum) : 'în cloud: încă n-a bătut') + (cere.length ? ' · ' + c.calcCand.alaturi : '');
+    var n = (l.asteapta || []).length;
+    if (n) y.asteapta = n === 1 ? 'o activitate așteaptă calculatorul' : n + (n >= 20 ? ' de' : '') + ' activități așteaptă calculatorul';
+    if (!l.ultimaCloud) y.texte.push('Ceasul din cloud n-a bătut încă pentru acest loc. Bate din oră în oră, la :07; bătaia se vede aici după ce locul vine de pe GitHub.');
+    if (cere.length) {
+      (l.asteapta || []).forEach(function (a) { y.texte.push('„' + a.titlu + '” ' + a.motiv + ' și rulează o dată, la prima lui bătaie.'); });
+      y.texte.push('Ce cere ' + lista(cere) + ' rulează doar pe calculator. Restul rulează în cloud, și cu calculatorul închis.');
+    } else {
+      y.texte.push('Procesele locului rulează în cloud, pe contul tău Claude, și cu calculatorul închis. Rezultatele vin în task și pe email; pe Slack și pe WhatsApp pleacă doar ce rulează pe calculator.');
+    }
+    return y;
+  }
+  // Pe pagina agentului rolului (macheta, starea f): ce a sărit ceasul din cloud fiindcă cere calculatorul, în locul
+  // deschis, fără task încă. Din legăturile serverului (`locuri[].asteapta`, același calcul ca al ceasului).
+  function asteaptaCalculatorul(leg, rol) {
+    var c = leg && leg.programul ? leg.programul.filter(function (x) { return x.fel === 'ceas'; })[0] : null;
+    var l = c && c.locuri ? c.locuri.filter(function (y) { return y.aici; })[0] : null;
+    if (!l || !l.asteapta) return [];
+    return l.asteapta.filter(function (a) { return !rol || a.rol === rol; }).map(function (a) {
+      var ce = String(a.motiv || '').replace(/^așteaptă calculatorul: cere /, '');
+      return { proces: a.proces, titlu: '„' + a.titlu + '”', sub: a.motiv, semn: 'fără task încă', dupa: 'rulează o dată, la prima bătaie a calculatorului',
+        tip: 'Cere ' + ce + ', care e doar pe calculatorul tău. Ceasul de acolo o rulează o dată, la prima lui bătaie.' };
+    });
+  }
+  function randCeasCalculator(x, acum) {
     var r = { id: 'ceas', nume: 'Ceasul', rol: 'pornește procesele la ora lor', rau: !x.bine };
     if (!x.ales) { r.semn = 'Ceasul nu bate'; r.cum = 'Niciun calculator nu e ales pentru ceas, deci procesele nu pornesc singure.'; r.actiune = { fel: 'comanda', text: 'Alege acest calculator', comanda: x.comanda }; return r; }
     if (!x.aici) { r.cum = 'Bate pe calculatorul „' + x.ales + '”.'; return r; }
@@ -1038,7 +1141,8 @@
     return r;
   }
   // → { rele, semn: { text, rau }, canale: [rând], programul: [rând], contCont: bool } ; rând: { id, nume, rol, rau, cum, deCe?, actiune? }
-  function legaturi(l, acum) {
+  // `o`: { asistent } — numele agentului personal, pentru „Spune-i Adei, în chat: …” (ceasul în cloud)
+  function legaturi(l, acum, o) {
     if (!l || !l.canale) return null;
     acum = acum || Date.now();
     var canale = l.canale.map(function (x) {
@@ -1047,7 +1151,7 @@
       if (x.fel === 'autorizare') return randAutorizare(x, acum);
       return randCont(x, acum);
     });
-    var programul = (l.programul || []).map(function (x) { return x.fel === 'ceas' ? randCeas(x, acum) : randSalvarea(x, acum); });
+    var programul = (l.programul || []).map(function (x) { return x.fel === 'ceas' ? randCeas(x, acum, o) : randSalvarea(x, acum); });
     var rele = canale.concat(programul).filter(function (x) { return x.rau; });
     return {
       rele: rele.length, canale: canale, programul: programul, cuCont: canale.some(function (x) { return x.cont; }),
@@ -1106,7 +1210,7 @@
   }
 
   return {
-    momentul: momentul, inUrma: inUrma, legaturi: legaturi,
+    momentul: momentul, inUrma: inUrma, legaturi: legaturi, asteaptaCalculatorul: asteaptaCalculatorul, alCui: alCui,
     FEL_SCHIMBARE: FEL_SCHIMBARE, ziLunga: ziLunga, jurnalPeZile: jurnalPeZile, comparaVersiuni: comparaVersiuni, culoareaInContract: culoareaInContract, alegerileContractului: alegerileContractului,
     modelulRularii: modelulRularii,
     esteYobi: esteYobi, cuAgentul: cuAgentul, mare: mare, numeleAgentilor: numeleAgentilor,

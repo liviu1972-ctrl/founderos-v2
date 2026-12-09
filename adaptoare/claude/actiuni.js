@@ -106,4 +106,29 @@ const NUME_SHELL = ['destinatari.js', 'destinatari.yaml', 'drepturi.yaml'];
 const comenziOm = ({ personal = false } = {}) => [...NUME_SHELL, ...(personal ? ['membri.yaml'] : [])]
   .flatMap((n) => ['Bash', 'PowerShell'].map((s) => `${s}(*${n}*)`));
 
-module.exports = { reguli, refuzate, pentruRulare, fisiereOm, comenziOm, whatsappPermis, FISIERE_OM, ALE_PROGRAMULUI };
+// Uneltele unei rulări fără om (§8), întregi: `permise` merg lui `claude -p` ca `--allowedTools`, iar `refuzate` ca
+// `--disallowedTools` (`ceas.js agent`); în cloud, când rularea o face sesiunea însăși, aceeași listă o ține paza
+// uneltelor (`paza-unelte.js`, §8a punctul 9). O singură funcție pentru amândouă, ca lista să nu se despartă.
+// `l` e lacătul rulării (rolul, cazul, uneltele activității, site-urile ei), `program` calea programului, cu „/”.
+// Locul personal e locul însuși când e personal (în cloud, clona lui stă singură, fără rădăcină), altfel cel de lângă.
+// Conectorii: ai programului și cei instalați de omul de la acest calculator (un conector propriu merge doar aici, §8).
+// Ce refuză omul (`drepturi.yaml`) rămâne refuzat; în locul personal, fișierele care hotărăsc cui scrie asistentul
+// (destinatarii, drepturile, adresele omului) nu se ating într-o rulare fără om (22 nov., §11, „Destinatarii omului”).
+function listaRularii(loc, l, program) {
+  const fs = require('fs');
+  const path = require('path');
+  const { locPersonal, dateLoc } = require('../../nucleu/structura');
+  const { parseaza } = require('../../nucleu/yaml');
+  const personalAici = dateLoc(loc).fel === 'personal';
+  const personal = personalAici ? loc : locPersonal(loc);
+  const pachete = C.toate(personal);
+  let refuza = [];
+  try { refuza = parseaza(fs.readFileSync(path.join(personal, 'drepturi.yaml'), 'utf8')).refuza || []; } catch { /* fără drepturi: doar ce refuză locul */ }
+  // mesajul către om (22 nov., §11): rulările asistentului personal, în locul personal
+  const catreOm = l.rol === 'personal-asistent' && personalAici;
+  const permise = pentruRulare(l.unelte, program, { rol: l.rol, caz: l.caz, pachete, catreOm, surseWeb: l.surseWeb || [] });
+  const nu = [...refuzate(refuza, pachete, { whatsappPermis: whatsappPermis(personal) }), ...(personalAici ? fisiereOm(personal) : [])];
+  return { permise, refuzate: nu };
+}
+
+module.exports = { reguli, refuzate, pentruRulare, fisiereOm, comenziOm, whatsappPermis, listaRularii, FISIERE_OM, ALE_PROGRAMULUI, COMENZI_RULARE };
