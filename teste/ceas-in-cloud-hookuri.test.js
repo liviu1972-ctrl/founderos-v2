@@ -256,7 +256,8 @@ test('referința rulării poartă id-ul din loc.yaml, nu numele folderului (clon
   // numele folderului merge și el, ca înainte
   const inch = ceas('incheie', 'founderos-proba-delta/fisiere', '--rezultat', 'reusita', '--rezumat', 'gata');
   assert.strictEqual(inch.status, 0, inch.stderr);
-  assert.match(inch.stdout, /^Încheiat: founderos-proba-delta\/fisiere, reusita/);
+  // comanda merge pe ceasul adevărat: a doua zi după data procesului de probă, aceeași rulare e o recuperare
+  assert.match(inch.stdout, /^Încheiat: founderos-proba-delta\/fisiere, (reusita|recuperata)/);
   // paza din cloud numește rularea cu id-ul și lasă încheierea scrisă oricum
   const l = R.incepe(loc, 'observa', { acum: ACUM, program: P, env: CLOUD });
   const { permise, refuzate } = actiuni.listaRularii(loc, l, P);

@@ -1075,6 +1075,23 @@
     else r.cum = 'Bate în cloud pentru ' + lista(cloud.map(numeScurt)) + ' și ' + (peCalc || 'pe calculator') + ' pentru ' + (rest.length === 1 ? numeScurt(rest[0]) : 'celelalte') + '.';
     return r;
   }
+  // Antetul panoului „Legăturile” (10 dec.): fără niciun loc în cloud, textul de până acum, întocmai; cu măcar unul, al
+  // doilea rând spune unde bate ceasul, cu vorbele rezumatului de sub „Ceasul”.
+  var ANTET = 'Ce ține founderOS legat de lumea ta, pe acest calculator. Programul le verifică singur, fără model.';
+  function antetLegaturi(x) {
+    var locuri = (x && x.locuri) || [];
+    var cloud = locuri.filter(function (l) { return l.cloud; });
+    if (!cloud.length) return ANTET;
+    var rest = locuri.filter(function (l) { return !l.cloud; });
+    var cere = [];
+    cloud.forEach(function (l) { (l.cere || []).forEach(function (c) { if (cere.indexOf(c) < 0) cere.push(c); }); });
+    var numeScurt = function (l) { return l.personal ? 'locul tău personal' : l.nume; };
+    var peCalc = x.aici ? 'pe acest calculator' : x.ales ? 'pe calculatorul „' + x.ales + '”' : 'pe calculator';
+    var unde = !rest.length
+      ? 'Ceasul bate în cloud' + (locuri.length > 1 ? ' pentru toate locurile tale' : '') + (cere.length ? ' și ' + peCalc + ' pentru ce cere ' + lista(cere) : '')
+      : 'Ceasul bate în cloud pentru ' + lista(cloud.map(numeScurt)) + ' și ' + peCalc + ' pentru ' + (rest.length === 1 ? numeScurt(rest[0]) : 'celelalte');
+    return 'Ce ține founderOS legat de lumea ta. ' + unde + '. Programul le verifică singur, fără model.';
+  }
   // Un loc sub „Ceasul”: { id, nume, unde, cand, asteapta?, rau, deschis, texte, spune?, opreste? }
   function locCeas(l, c) {
     var y = { id: l.id, nume: l.personal ? 'Locul tău personal' : l.nume, personal: !!l.personal, rau: false, deschis: false, texte: [] };
@@ -1111,13 +1128,18 @@
     return y;
   }
   // Pe pagina agentului rolului (macheta, starea f): ce a sărit ceasul din cloud fiindcă cere calculatorul, în locul
-  // deschis, fără task încă. Din legăturile serverului (`locuri[].asteapta`, același calcul ca al ceasului).
+  // deschis, fără task încă. Din legăturile serverului (`locuri[].asteapta`, același calcul ca al ceasului). Din 10 dec.,
+  // și ștafeta: taskul activității următoare a unui caz, care există deja (`task`), cu numele cazului.
   function asteaptaCalculatorul(leg, rol) {
     var c = leg && leg.programul ? leg.programul.filter(function (x) { return x.fel === 'ceas'; })[0] : null;
     var l = c && c.locuri ? c.locuri.filter(function (y) { return y.aici; })[0] : null;
     if (!l || !l.asteapta) return [];
     return l.asteapta.filter(function (a) { return !rol || a.rol === rol; }).map(function (a) {
       var ce = String(a.motiv || '').replace(/^așteaptă calculatorul: cere /, '');
+      if (a.stafeta) {
+        return { proces: a.proces, stafeta: true, task: a.task || null, titlu: '„' + a.titlu + '”' + (a.cazTitlu ? ', cazul „' + a.cazTitlu + '”' : ''), sub: a.motiv, semn: 'taskul așteaptă',
+          dupa: 'rulează o dată, la prima bătaie a calculatorului', tip: 'Cere ' + ce + ', care e doar pe calculatorul tău. Ceasul de acolo ia taskul o dată, la prima lui bătaie.' };
+      }
       return { proces: a.proces, titlu: '„' + a.titlu + '”', sub: a.motiv, semn: 'fără task încă', dupa: 'rulează o dată, la prima bătaie a calculatorului',
         tip: 'Cere ' + ce + ', care e doar pe calculatorul tău. Ceasul de acolo o rulează o dată, la prima lui bătaie.' };
     });
@@ -1155,6 +1177,7 @@
     var rele = canale.concat(programul).filter(function (x) { return x.rau; });
     return {
       rele: rele.length, canale: canale, programul: programul, cuCont: canale.some(function (x) { return x.cont; }),
+      antet: antetLegaturi((l.programul || []).filter(function (x) { return x.fel === 'ceas'; })[0]),
       semn: { rau: rele.length > 0, text: !rele.length ? 'Legăturile merg' : rele.length === 1 ? rele[0].semn || rele[0].nume + ': nu merge' : rele.length + ' legături nu merg' },
       // la hover: ce merge, pe nume
       tip: rele.length ? 'Clic: ce s-a oprit și cum pornește' : canale.concat(programul).map(function (x) { return x.nume; }).join(', ') + ': merg',

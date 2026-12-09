@@ -189,10 +189,12 @@ function ultimaBataieCloud(loc) {
   return Number.isFinite(max) ? new Date(max).toISOString() : null;
 }
 
-// Ce așteaptă calculatorul într-un loc cu ceasul în cloud: procesele scadente a căror activitate cere calculator. Același
-// calcul ca al ceasului din cloud (`undeNuRuleaza`, judecat ca în cloud), fără nimic scris: ceasul sare asemenea rulări
-// fără task și fără rând. Doar când locul are activități care cer calculator; `stari` citește istoricul Git al
-// proceselor fără `creat_la`, deci rezultatul se ține 5 minute.
+// Ce așteaptă calculatorul într-un loc cu ceasul în cloud: procesele scadente a căror activitate cere calculator și,
+// din 10 dec., taskurile de ștafetă (activitățile următoare ale unui caz deschis) care cer calculator. Același calcul
+// ca al ceasului din cloud (`undeNuRuleaza`, judecat ca în cloud; la ștafetă, `stafeta` a ceasului, cu omul ceasului
+// din cloud), fără nimic scris: ceasul sare asemenea rulări fără task nou și fără rând. Doar când locul are activități
+// care cer calculator; `stari` citește istoricul Git al proceselor fără `creat_la`, deci rezultatul se ține 5 minute.
+// Un rând de ștafetă are și `stafeta: true`, `task`, `caz` și `cazTitlu`.
 const ASTEAPTA_MS = 5 * 60 * 1000;
 const asteaptaTinut = new Map();
 function asteaptaCalculatorul(loc, { acum = Date.now() } = {}) {
@@ -210,6 +212,16 @@ function asteaptaCalculatorul(loc, { acum = Date.now() } = {}) {
         try { const p = model.proces(loc, s.id); a = p.activitati[0] ? model.activitate(loc, p.id, p.activitati[0]) : null; } catch { a = null; }
         const motiv = a ? Ce.undeNuRuleaza(loc, a, { FOUNDEROS_CALCULATOR: 'cloud' }) : null;
         if (motiv) out.push({ proces: s.id, activitate: a.id, titlu: a.titlu || s.titlu, rol: a.rol || null, motiv });
+      }
+      const env = { FOUNDEROS_CALCULATOR: 'cloud' };
+      const st = Ce.stafeta(loc, { om: Ce.omulCeasului(loc, env), acum: new Date(acum), pol: Ce.politica(loc), lista: Ce.randuri(loc), env });
+      let caz = null;
+      for (const y of st.amanate) {
+        if (!/^așteaptă calculatorul:/.test(String(y.motiv))) continue;
+        let a = null;
+        try { a = model.activitate(loc, y.id, y.activitate); } catch { a = null; }
+        if (!caz) { try { caz = new Map(require('./cazuri').toate(loc).map((C) => [C.id, C.titlu])); } catch { caz = new Map(); } }
+        out.push({ proces: y.id, activitate: y.activitate, titlu: (a && a.titlu) || y.titlu, rol: y.rol || null, motiv: y.motiv, stafeta: true, task: y.task, caz: y.caz, cazTitlu: caz.get(y.caz) || null });
       }
     }
   } catch { /* un loc stricat nu ascunde legăturile */ }

@@ -92,6 +92,30 @@ test('în amândouă: ce cere WhatsApp așteaptă calculatorul, cu motivul ceasu
   assert.strictEqual(ceasul(f).bine, false);
 });
 
+test('în amândouă, ștafeta: taskul activității următoare care cere WhatsApp așteaptă și el calculatorul, cu cazul lui', () => {
+  const o = radacina({ cloud: 'da', bataiCloud: [ACUM - ORA] });
+  scrie(o.delta, {
+    'operational/procese/oferta/proces.md': '---\nid: oferta\ntitlu: "Oferta"\nstare: activ\ndeclansator:\n  fel: om\nactivitati: [calcul, redactare, grupuri]\n---\n',
+    'operational/procese/oferta/activitati/calcul.md': '---\nid: calcul\ntitlu: "calcul"\nrol: observator\nfel_de_lucru: manual\n---\n',
+    'operational/procese/oferta/activitati/redactare.md': activitate('redactare', ['citeste-drive']),
+    'operational/procese/oferta/activitati/grupuri.md': activitate('grupuri', ['citeste-whatsapp']),
+  });
+  const cazuri = require('../nucleu/cazuri');
+  const taskuri = require('../nucleu/taskuri');
+  const ILINCA = { de: 'om:ilinca' };
+  const { task } = cazuri.deschide(o.delta, { proces: 'oferta', titlu: 'Oferta X' }, ILINCA);
+  const { urmator } = cazuri.dupaInchidere(o.delta, taskuri.incheie(o.delta, task.id, { versiune: task.versiune, rezultat: 'reusita' }, ILINCA), {}, ILINCA);
+  // „redactare” (Drive-ul contului) rulează în cloud: nu așteaptă nimic
+  assert.deepStrictEqual(ceasul(o).locuri.find((l) => l.id === 'delta').asteapta, []);
+  const { urmator: T3 } = cazuri.dupaInchidere(o.delta, taskuri.incheie(o.delta, urmator.id, { versiune: urmator.versiune, rezultat: 'reusita' }, ILINCA), {}, ILINCA);
+  const inainte = git(o.delta, 'status', '--porcelain');
+  // același loc, alt moment: rezultatul ținut 5 minute nu acoperă taskul nou
+  const d = L.stare(o.personal, { env: ENV, acum: ACUM + 6 * 60000, om: 'ilinca' }).programul[0].locuri.find((l) => l.id === 'delta');
+  assert.deepStrictEqual(d.asteapta.map((a) => [a.proces, a.activitate, a.rol, a.motiv, a.stafeta, a.task, a.cazTitlu]),
+    [['oferta', 'grupuri', 'observator', 'așteaptă calculatorul: cere WhatsApp personal', true, T3.id, 'Oferta X']]);
+  assert.strictEqual(git(o.delta, 'status', '--porcelain'), inainte, 'nimic scris');
+});
+
 test('a tăcut: ultimul rând din cloud e mai vechi de 26 de ore → rândul e rău; fără fișier, „încă n-a bătut”, nu „a tăcut”', () => {
   const o = radacina({ cloud: 'da', bataiCloud: [ACUM - 50 * ORA, ACUM - 27 * ORA] });
   const c = ceasul(o);

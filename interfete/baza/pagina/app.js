@@ -1808,8 +1808,16 @@
     // ceasul în cloud (9 dec.; macheta, starea f): ce a sărit cloudul fiindcă cere calculatorul stă la vedere, fără task
     // nou, cu motivul în cuvinte, înaintea rulărilor; din legăturile serverului
     const asteapta = L.asteaptaCalculatorul ? L.asteaptaCalculatorul(stare.legaturi, id) : [];
+    // la ștafetă (10 dec.) taskul există deja: se deschide de aici, ca la rulări
+    const taskAsteapta = (x) => {
+      const t = x.task ? idx.element(`task:${x.task}`) : null;
+      if (!t) return null;
+      const p = idx.element(`proces:${x.proces}`);
+      const z = stare.despre.zona;
+      return z && p && p.campuri.grup !== 'founderos' ? h('a', { href: `${z.adresa}#/task/${t.id}` }, 'Deschide taskul în Zona de lucru ', ic('chevron-right')) : h('a', { href: `#/task/${t.id}`, text: 'Deschide taskul' });
+    };
     const randAsteapta = (x) => h('li', {}, h('div', {}, h('span', { text: x.titlu }), h('span', { clasa: 'sub', text: x.sub }),
-      h('span', { clasa: 'cazuri' }, h('span', { clasa: 'semn', tabindex: '0', 'data-tip': x.tip }, ic('hourglass'), x.semn), h('span', { text: x.dupa }))));
+      h('span', { clasa: 'cazuri' }, h('span', { clasa: 'semn', tabindex: '0', 'data-tip': x.tip }, ic('hourglass'), x.semn), h('span', { text: x.dupa }), taskAsteapta(x))));
     if (!rulari.length) return asteapta.length ? [pagina0, [h('h2', { text: 'Ultimele rulări, cu taskul și costul' }), h('ul', { clasa: 'randuri' }, asteapta.map(randAsteapta))]] : pagina0;
     const total = rulari.reduce((s, x) => s + (x.cost || 0), 0);
     const cuCost = rulari.filter((x) => x.cost != null).length;

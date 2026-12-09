@@ -1011,4 +1011,6 @@ module.exports = {
   // ceasul în cloud (§8a)
   idLoc, executorul, inCloud, ceasInCloud, puneCeasInCloud, omulCeasului, locurileCeasului, undeNuRuleaza, undeRuleazaActivitatile, creat,
   MINUTE_RULARE, rulareaSesiunii, incheieRamasa, ultimaBataieCloud, semnulZilei, CEAS_CLOUD,
+  // pentru „așteaptă calculatorul” din Legături (10 dec.): aceeași judecată a ștafetei ca a ceasului
+  stafeta,
 };

@@ -472,7 +472,9 @@
       const cheie = `proces:${p.id}`;
       pg.deschise = pg.deschise || {};
       // ceasul în cloud (9 dec.; macheta, starea f): sărit de cloud fiindcă cere calculatorul, la vedere, fără task încă
-      const asteapta = (L.asteaptaCalculatorul ? L.asteaptaCalculatorul(stare.legaturi) : []).find((x) => x.proces === p.id);
+      // (scadența întâi; altfel un task de ștafetă al procesului, 10 dec.)
+      const ale = (L.asteaptaCalculatorul ? L.asteaptaCalculatorul(stare.legaturi) : []).filter((x) => x.proces === p.id);
+      const asteapta = ale.find((x) => !x.stafeta) || ale[0];
       return h('li', {}, h('details', { clasa: 'rand-strans', open: !!pg.deschise[cheie], latoggle: (ev) => { pg.deschise[cheie] = ev.target.open; } },
         h('summary', { clasa: 'rand sus' }, h('span', { clasa: 'tip-element' }, ic('repeat')), h('div', {},
           h('span', { clasa: 't' }, felul('proces'), h('b', { text: p.titlu }), h('span', { clasa: 'cand-rulat', text: ` · ${cand}` }), rau ? [' ', h('span', { clasa: 'stare rau', text: REZ[r.rezultat] })] : null),
@@ -714,7 +716,9 @@
         t.cuOmul.length ? [strat('sparkles', /^personal-/.test(r.id) ? 'Cu tine' : 'Cu titularul'), h('ul', { clasa: 'randuri' }, t.cuOmul.map((a) => h('li', {}, h('div', { clasa: 'rand' }, h('span', { clasa: 'tip-element' }, ic('sparkles')), h('div', {}, h('span', { text: `„${a.titlu}”` }), h('span', { clasa: 'sub', text: `${/^personal-/.test(r.id) ? 'în rutina' : 'în procesul'} „${(idx().element(`proces:${a.id.split('/')[0]}`) || {}).titlu || ''}”` }))))))] : null,
         // ceasul în cloud (9 dec.; macheta, starea f): ce a sărit cloudul fiindcă cere calculatorul, înaintea rulărilor
         rulari.length || asteapta.length ? [strat('history', 'Ultimele rulări'), h('ul', { clasa: 'randuri' }, asteapta.map((x) => h('li', {}, h('div', { clasa: 'rand' }, h('span', { clasa: 'tip-element' }, ic('hourglass')),
-          h('div', {}, h('span', { text: x.titlu }), h('span', { clasa: 'sub' }, `${x.sub} · `, h('span', { clasa: 'semn', tabindex: '0', 'data-tip': x.tip }, x.semn), ` · ${x.dupa}`))))), rulari.slice(0, 5).map((x) => {
+          h('div', {}, h('span', { text: x.titlu }), h('span', { clasa: 'sub' }, `${x.sub} · `, h('span', { clasa: 'semn', tabindex: '0', 'data-tip': x.tip }, x.semn), ` · ${x.dupa}`)),
+          // la ștafetă (10 dec.) taskul există deja: se deschide de aici, ca la rulări
+          x.task && idx().element(`task:${x.task}`) ? h('a', { clasa: 'deschide', href: `#/task/${x.task}` }, 'Deschide taskul ', ic('chevron-right')) : null))), rulari.slice(0, 5).map((x) => {
           const p = idx().element(`proces:${x.proces}`);
           const tk = x.task ? idx().element(x.task) : null;
           return h('li', {}, h('div', { clasa: 'rand' }, h('span', { clasa: 'tip-element' }, ic('bot')), h('div', {}, h('span', { text: p ? p.titlu : x.proces }),

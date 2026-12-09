@@ -264,6 +264,32 @@ Ce trebuie ținut minte la construcție:
 - **După limita de timp, sesiunea nu mai poate nici încheia rularea.** Încheierea trebuie făcută de program, dintr-un hook de sfârșit, nu de model.
 - Programul are deja un hook de acest fel (`paza-email.js`, pentru trimiteri); cel nou stă lângă el.
 
+### Rezultatele probei întregi, cu programul construit (9 spre 10 dec., noaptea)
+
+Două programări făcute întocmai cum le dă `ceas.js cloud` (numele, un singur depozit, mesajul, conectorii), pe locurile de probă: locul personal al Ilincăi Marin, fără conectori, și organizația Delta, cu Google Calendar îngrădit la o unealtă. Patru bătăi; jurnalele: `trig_01U5CFx8F5NzY9osf3onjvtz` și `trig_01WK6YDiA5t9qZEfvthA9siW`.
+
+**Locul personal, clonă proaspătă (51 s): totul a mers.** Lansatorul a adus programul și a trecut clona pe ramura principală; frâna a scris semnul zilei; `scadente` a găsit o recuperare și un task de ștafetă; amândouă au rulat pe drumul „agent” (0,33 $ și 0,21 $); rulările, conversațiile și commiturile, pe numele Ilincăi, au ajuns în ramura principală.
+
+**Delta, prima bătaie: oprită de o greșeală a lansatorului.** A doua oară platforma nu mai clonează: refolosește clona („Restored saved setup”, „Fetching repository”), aduce commitul nou pe HEAD detașat și lasă `origin/main` în urmă. Lansatorul trecea locul pe acel `origin/main` vechi, adică pe un commit de dinaintea lui însuși: `.claude/founderos.js` dispărea de sub el. Reparat: lansatorul aduce întâi ramura principală de pe GitHub; dacă aducerea cade, rămâne pe commitul pus de platformă (raportul 137).
+
+**Delta, după reparație (53 s): toate cele trei drumuri.**
+
+- **Sesiunea a făcut rolul** pentru activitatea cu Calendar. Unealta s-a văzut ca `mcp__claude_ai_Google_Calendar__list_events`, deci numele `claude_ai_<Nume>` dat conectorului în programare ține (punctul 11 din §8a); n-a fost chemată. `permitted_tools` îngrădește conectorul la uneltele spuse.
+- **Paza uneltelor a refuzat de trei ori**: `WebFetch` (nu e a activității) și două comenzi legate cu „;” și „>”. Sesiunea a reluat de fiecare dată comanda simplă și a încheiat rularea singură.
+- **Activitatea fără unelte ale contului** a mers pe „agent”, cu lista strânsă (0,21 $).
+- **Cea cu WhatsApp a fost sărită**: „așteaptă calculatorul: cere WhatsApp personal”.
+- Cazurile poartă data din fusul locului (10 dec.), deși containerul era pe UTC (9 dec., 22:01).
+
+**Bătaia goală: zero ture.** A treia bătaie din Delta a fost oprită de frână, prin lansator, în mai puțin de o secundă de la pornire: „Nimic de rulat: ce e scadent e amânat: delta/whatsapp-delta (așteaptă calculatorul: cere WhatsApp personal)”. Semnul zilei a rămas un singur rând.
+
+Ce a mai arătat proba și s-a îndreptat (raportul 137): referința rulării purta numele folderului clonei (`founderos-proba-personal/…`), nu `id`-ul locului, deci alta decât pe calculator; acum e după `id`.
+
+**Suita de teste, pe Linux, în cloud** (programarea `trig_01BdGJrq7TXN5hY56tZjvgoh`, Node 22): 1014 din 1020 trec, 5 sunt sărite, unul a căzut (un test nou care depindea de ziua rulării; îndreptat). Interfețele: 108 din 108. Cele 11 teste care cădeau pe Linux la prima rundă trec.
+
+Sesiunea din cloud are și o unealtă a platformei care trimite o notificare pe telefonul omului: când o bătaie n-a putut rula (prima din Delta), sesiunea a trimis singură una. Paza uneltelor o lasă să treacă.
+
+Rămâne de știut: o sesiune care face rolul cheamă comenzile programului și direct (`node "/home/program/task.js" …`), iar paza le lasă doar ca o singură comandă; modelul sesiunii e cel al programării, nu al procesului.
+
 ## 8a. Hotărârile de construcție (după probe; ele înlocuiesc ce spun altfel 4.1, 4.3, 4.7 și §6)
 
 Liviu, 9 dec., noaptea: „pornește”; macheta o face arhitectul; comiterea și trimiterea în ramura principală, îngăduite pentru această lucrare.
@@ -282,7 +308,7 @@ Liviu, 9 dec., noaptea: „pornește”; macheta o face arhitectul; comiterea ș
    - cu unelte ale contului: **sesiunea face rolul**. `incepe` scrie rularea în lucru (uneltele, limita de 9 minute) și îi dă sesiunii mesajul rolului; sesiunea lucrează și cheamă `incheie`.
 9. **Paza uneltelor** (hook dinaintea uneltei, lângă `paza-email.js`). Cât e o rulare în lucru făcută de sesiune, lasă: uneltele activității, cele de bază ale unei rulări (aceleași pe care le dă `agent`, judecate la fel și pentru textul comenzilor) și un set mic al platformei. După limită, lasă doar `ceas.js incheie`. Fără rulare în lucru, nu oprește nimic.
 10. **Sfârșitul.** Hook-ul de sfârșit al sesiunii din cloud încheie „eșuată” o rulare rămasă în lucru, păstrează conversația în memoria locului și trimite pe GitHub.
-11. **Numele conectorilor în cloud.** Programarea își numește conectorii `claude_ai_<Nume>`, ca uneltele să aibă aceleași nume ca pe calculator. De probat; altfel, paza și mesajul traduc numele.
+11. **Numele conectorilor în cloud.** Programarea își numește conectorii `claude_ai_<Nume>`, ca uneltele să aibă aceleași nume ca pe calculator. Probat în proba întreagă: unealta s-a văzut ca `mcp__claude_ai_Google_Calendar__list_events`.
 12. **Reparațiile**: `merge=union` pentru `memorie/rulari/*.md`, pus și în locurile existente; data apariției scrisă în proces la creare (fără ea, istoricul, ca azi; într-o clonă scurtă, istoricul se întregește întâi); testele care cad pe Linux.
 13. **Programările.** Programul nu are drum propriu spre cloud: programarea o face agentul omului, într-o sesiune, cu unealta de programări a aplicației. Programul dă tot ce trebuie pus în ea (`ceas.js cloud` pentru un loc: verificările, numele, ora `:07`, depozitul, mesajul „Ești ceasul founderOS.”, conectorii de care au nevoie activitățile autonome ale locului și numai ei) și pune comutatorul. Oprirea: comutatorul pe „nu”.
 14. **Ce vede omul.** În Legături, pe loc: unde bate ceasul (calculator, cloud sau amândouă) și când a bătut ultima oară cel din cloud; „ceasul din cloud a tăcut” când lipsește rândul zilei. Pe pagină, la ce așteaptă: „așteaptă calculatorul: cere <conectorul>”.

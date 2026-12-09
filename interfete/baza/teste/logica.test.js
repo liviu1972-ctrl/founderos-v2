@@ -613,6 +613,29 @@ test('ceasul în cloud: în amândouă, cu o activitate care așteaptă calculat
     dupa: 'rulează o dată, la prima bătaie a calculatorului', tip: 'Cere WhatsApp personal, care e doar pe calculatorul tău. Ceasul de acolo o rulează o dată, la prima lui bătaie.' }]);
   assert.deepStrictEqual([L.asteaptaCalculatorul(leg, 'alt-rol'), L.asteaptaCalculatorul(null, 'x'), L.asteaptaCalculatorul(LEG([]), 'x')], [[], [], []]);
 });
+test('ceasul în cloud: ștafeta care cere calculatorul → rândul ei pe pagina agentului, cu cazul și taskul deja făcut', () => {
+  const asteapta = [{ proces: 'comanda', activitate: 'reaminteste', titlu: 'Reamintire către furnizor', rol: 'personal-asistent', motiv: 'așteaptă calculatorul: cere WhatsApp personal', stafeta: true, task: '20261210-ab12cd34', caz: 'comanda-20261209-x', cazTitlu: 'Comanda de stofă' }];
+  const c = CEAS_([PERS_({ cloud: true, cere: ['WhatsApp personal'], ultimaCloud: LOC_('2026-12-07 09:07'), asteapta })]);
+  assert.deepStrictEqual(L.asteaptaCalculatorul(LEG([], [c]), 'personal-asistent'), [{ proces: 'comanda', stafeta: true, task: '20261210-ab12cd34', titlu: '„Reamintire către furnizor”, cazul „Comanda de stofă”',
+    sub: 'așteaptă calculatorul: cere WhatsApp personal', semn: 'taskul așteaptă', dupa: 'rulează o dată, la prima bătaie a calculatorului',
+    tip: 'Cere WhatsApp personal, care e doar pe calculatorul tău. Ceasul de acolo ia taskul o dată, la prima lui bătaie.' }]);
+  // sub „Ceasul”, se numără și se spune ca o scadență
+  const p = ceasCu(c).locuri[0];
+  assert.deepStrictEqual([p.asteapta, p.texte[0]], ['o activitate așteaptă calculatorul', '„Reamintire către furnizor” așteaptă calculatorul: cere WhatsApp personal și rulează o dată, la prima lui bătaie.']);
+});
+test('ceasul în cloud: antetul panoului „Legăturile” urmează ceasul; fără niciun loc în cloud, textul de până acum', () => {
+  const antet = (c) => L.legaturi(LEG([], [c]), ACUM_L, { asistent: 'Ada' }).antet;
+  const AZI = 'Ce ține founderOS legat de lumea ta, pe acest calculator. Programul le verifică singur, fără model.';
+  // ca azi: doar pe calculator, un server vechi fără locuri, fără rândul ceasului
+  assert.deepStrictEqual([antet(CEAS_([PERS_(), ORG_()])), antet(CEAS_(undefined)), L.legaturi(LEG([]), ACUM_L).antet], [AZI, AZI, AZI]);
+  const nor = { cloud: true, cere: [], ultimaCloud: LOC_('2026-12-07 03:07'), tacut: false, asteapta: [] };
+  assert.strictEqual(antet(CEAS_([PERS_(), ORG_({ ...nor, nume: 'Tipografia Delta' })])), 'Ce ține founderOS legat de lumea ta. Ceasul bate în cloud pentru Tipografia Delta și pe acest calculator pentru locul tău personal. Programul le verifică singur, fără model.');
+  assert.strictEqual(antet(CEAS_([PERS_(nor), ORG_(), ORG_({ id: 'sigma', nume: 'Sigma' })])), 'Ce ține founderOS legat de lumea ta. Ceasul bate în cloud pentru locul tău personal și pe acest calculator pentru celelalte. Programul le verifică singur, fără model.');
+  assert.strictEqual(antet(CEAS_([PERS_(nor), ORG_(nor)])), 'Ce ține founderOS legat de lumea ta. Ceasul bate în cloud pentru toate locurile tale. Programul le verifică singur, fără model.');
+  assert.strictEqual(antet(CEAS_([PERS_({ ...nor, cere: ['WhatsApp personal'] })])), 'Ce ține founderOS legat de lumea ta. Ceasul bate în cloud și pe acest calculator pentru ce cere WhatsApp personal. Programul le verifică singur, fără model.');
+  // calculatorul ales e altul
+  assert.match(antet(CEAS_([PERS_(nor), ORG_()], { aici: false, ales: 'laptop' })), /în cloud pentru locul tău personal și pe calculatorul „laptop” pentru Delta\./);
+});
 test('ceasul în cloud: a tăcut → portocaliu, „Ceasul din cloud a tăcut”, locul desfăcut; încă n-a bătut → gri', () => {
   const l = L.legaturi(LEG([], [CEAS_([PERS_(), ORG_({ cloud: true, cere: [], ultimaCloud: LOC_('2026-12-06 03:07'), tacut: true, asteapta: [] })], { bine: false })]), ACUM_L, { asistent: 'Ada' });
   const r = l.programul[0];

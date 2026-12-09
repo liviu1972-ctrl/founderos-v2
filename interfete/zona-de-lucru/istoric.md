@@ -1,5 +1,9 @@
 # Istoricul Zonei de lucru
 
+## 1.22.1, 10 dec. 2026
+
+Piesele comune aduse din aplicația founderOS 2.34.1: antetul panoului „Legăturile” spune unde bate ceasul când măcar un loc îl are în cloud („Ceasul bate în cloud pentru Delta și pe acest calculator pentru celelalte.”); fără niciun loc în cloud, textul de până acum. „Așteaptă calculatorul” ia și taskurile de ștafetă.
+
 ## 1.22.0, 9 dec. 2026
 
 Piesele comune aduse din aplicația founderOS 2.34.0: în panoul „Legăturile”, rândul „Ceasul” cu ceasul în cloud: unde bate pe fiecare loc al omului, la clic, „Oprește ceasul din cloud”, „Ceasul din cloud a tăcut” și „Și cu calculatorul închis?”.

@@ -607,7 +607,8 @@
         // fără role="dialog": stă în pagină și închis, iar recitirea nu desenează cât e un dialog deschis
         h('div', { clasa: 'panou-legaturi', 'aria-label': 'Legăturile' },
           h('h2', {}, 'Legăturile', h('button', { clasa: 'inchide', type: 'button', 'aria-label': 'Închide', title: 'Închide', laclick: (ev) => { ev.currentTarget.closest('details').open = false; } }, ic('x') || '×')),
-          h('p', { clasa: 'mic', text: 'Ce ține founderOS legat de lumea ta, pe acest calculator. Programul le verifică singur, fără model.' }),
+          // antetul urmează ceasul: „pe acest calculator”, cât niciun loc nu bate în cloud (10 dec.)
+          h('p', { clasa: 'mic', text: l.antet || 'Ce ține founderOS legat de lumea ta, pe acest calculator. Programul le verifică singur, fără model.' }),
           l.canale.length ? [h('h3', { text: 'Canalele tale' }), h('ul', { clasa: 'leg-lista' }, l.canale.map(rand))] : null,
           h('h3', { text: 'Programul' }), h('ul', { clasa: 'leg-lista' }, l.programul.map(rand)),
           h('p', { clasa: 'jos', text: l.cuCont ? 'Conectorii din contul Claude se verifică cel mult o dată pe oră: o schimbare făcută acum în aplicația Claude se vede aici mai târziu.' : null })));
