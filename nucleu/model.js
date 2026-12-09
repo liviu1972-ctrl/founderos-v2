@@ -295,6 +295,8 @@ function formaProces(id, d) {
     sistemDeLucru: text(d.sistem_de_lucru) || BAZA, adresaCazuri: text(d.adresa_cazuri), grup: text(d.grup),
     // modelul cu care ceasul rulează activitățile autonome ale procesului (13); fără el, cel din loc.yaml, apoi al contului
     model: text(d.model),
+    // data apariției în loc (ceasul în cloud, §8a punctul 12), pusă de program la primul commit al procesului
+    creatLa: d.creat_la instanceof Date ? d.creat_la.toISOString() : text(d.creat_la),
     // gazda are sens doar la declanșator automat; nespusă, e organizația (administratorul agenților)
     gazda: text(d.gazda) || (AUTOMATE.includes(dec.fel) ? 'organizatie' : null),
     activitati: [...new Set(lista(d.activitati))],

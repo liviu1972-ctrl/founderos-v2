@@ -54,7 +54,8 @@ const miez = (text) => [...ALE_LOCULUI, 'pachet'].reduce((t, k) => puneCheie(t, 
 
 // Alegerile locului din `proces.md` adus de pachet, ca cele din fișă: dacă procesul rulează, pe contul cui și unde
 // stă în harta organizației hotărăște locul, iar aducerea la zi nu le atinge.
-const ALE_LOCULUI_PROCES = ['stare', 'gazda', 'macroproces', 'divizie'];
+// `creat_la` (ceasul în cloud, §8a punctul 12): data apariției procesului în loc, pusă de program la primul commit.
+const ALE_LOCULUI_PROCES = ['stare', 'gazda', 'macroproces', 'divizie', 'creat_la'];
 // Frecvența procesului periodic e a organizației, nu a pachetului (rețeta 3; hotărârea lui Liviu, 1 dec.): pachetul
 // vine cu o frecvență obișnuită, iar agentul o potrivește la onboarding („semestrial”, „niciodata” pentru ce nu se
 // aplică), cu motivul într-un rând. Rândurile acestea, de sub `declansator:`, rămân cum le-a pus locul și nu fac

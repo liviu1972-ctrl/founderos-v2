@@ -125,6 +125,8 @@ test('procese: forma din plan, cu declanșatorul, gazda și subprocesele', () =>
   assert.deepStrictEqual(m.proces(loc, 'ofertare'), {
     id: 'ofertare', titlu: 'Ofertare', macroproces: 'flux-de-valoare', divizie: null, responsabil: null, stare: 'activ', rezultat: 'oferta trimisă clientului', model: null,
     sistemDeLucru: 'baza', adresaCazuri: null, grup: null,
+    // data apariției (ceasul în cloud, §8a punctul 12): lipsă într-un proces scris înainte
+    creatLa: null,
     declansator: { fel: 'om', cadenta: null, fereastra: null, ore: null, ziua: null, de_la: null, subiect_contine: null, verifica_la: null, casuta: null, doar_daca: null, motiv: null },
     gazda: null, activitati: ['calcul-pret', 'redactare', 'trimitere'],
     subprocese: [{ id: 'negociere', titlu: null, dupa: 'trimitere', cand: 'clientul cere alt preț', activitati: ['recalculare'], apoi: null, responsabil: null, rezultat: null, eticheta: null }],

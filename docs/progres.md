@@ -796,6 +796,20 @@ Adus de Liviu de la un om: la fiecare chat nou, asistentul îi spunea că lipses
 - [x] Testele S149 (`teste/conectori-cont.test.js` și cele lărgite); toate cele 972 trec
 - [x] Pe viu, la Liviu (8 dec.): `conector.js stare` a pornit reîmprospătarea, iar fișierul s-a scris din `claude mcp list` (9 conectori, Canva „de reconectat”). Cazul omului, refăcut cu o configurație fără câmp: fără nicio sursă, calendarul, Drive-ul și Gmail-ul sunt „nu știu”, iar rândul de pornire tace; după reîmprospătare, toate „legat”
 
+### Ceasul în cloud (9 dec.; §8; §10; §12; §13; §18; §19, 104–116; §20, 23–24; §21; S21, S150–S172)
+
+Cerut de Liviu: frameworkul să nu mai depindă de un calculator ținut pornit; clienții instalați ca acum merg mai departe. Imaginea întreagă, probele și hotărârile de construcție: [arhitectura-ceasul-in-cloud.md](arhitectura-ceasul-in-cloud.md) (§8a). Hotărât de Liviu, 9 dec.: „accept toate recomandările”, „Sesiunea face rolul”, „Da, una pe loc”, apoi „pornește” ([propuneri.md](propuneri.md)).
+
+- [x] Probele din cloud (9 dec., patru runde, raportul 131): cu un singur depozit atașat, frâna oprește bătaia cu zero ture, în „auto”; cu trei, sesiunea pornește deasupra clonelor și niciun hook nu rulează; lanțul `scadente` → `incepe` → `agent` → `incheie` merge pe Linux și scrie direct în `main`; un `claude -p` pornit dinăuntru nu vede conectorii contului; un hook de pornire aduce programul (public), dar nu un depozit privat neatașat; „sesiunea face rolul” a mers pe Delta (18 s, commitul în `main`); paza uneltelor, ca hook, a refuzat fără model ce nu era pe listă, și prin subagent. Clonele sunt scurte și pe HEAD detașat; 956 din 972 de teste trec pe Linux
+- [~] Specificația: §8 („Ceasul în cloud”), §6, §10, §12, §13, §14, §17 (S21, S150–S172), §18, §19 (4, 5, 104–116), §20 (8 închis, 23, 24), §21, §22 (raportul 132)
+- [ ] Reparațiile: `merge=union` pentru `memorie/rulari/*.md`, pus și în locurile existente; data apariției scrisă în proces la creare (fără ea, istoricul, întregit într-o clonă scurtă); testele care cad pe Linux (S162, S163)
+- [ ] Ceasul pe un singur loc: comutatorul `ceas_in_cloud` pe loc, executorul „cloud” prin adaptor, locul după `fel`, omul locului sau `admin_agenti`, fusul orar al locului, plafoanele pe loc; împărțirea după numele uneltei, cu amânarea „așteaptă calculatorul: cere …” și aceeași judecată în `model.js verifica` (S151, S152, S153, S160, S161, S166–S169, S171)
+- [ ] Lansatorul din loc (`.claude/founderos.js`, scris de `genereaza`) și hook-urile din cloud: programul clonat când lipsește, clona trecută pe ramura principală, hook-ul de sfârșit care încheie „eșuată” o rulare rămasă în lucru și păstrează conversația (S156–S159)
+- [ ] Sesiunea face rolul: `incepe` alege între `agent` și sesiune, rularea în lucru cu uneltele și limita; paza uneltelor, hook `PreToolUse` lângă `paza-email.js`, cu setul platformei și textul comenzilor (S150, S154, S155)
+- [ ] Programările și ce vede omul: `ceas.js cloud` (verificările, numele, `:07`, depozitul, mesajul, doar conectorii ceruți, numiți `claude_ai_<Nume>`), îndrumarea asistentului pentru programare; în Legături, unde bate ceasul, ultima bătaie din cloud și „ceasul din cloud a tăcut”; pe pagină, „așteaptă calculatorul” (S164, S165, S170)
+- [ ] Proba pe viu pe omul de probă (Ilinca, `C:\founderos-proba`, depozite de probă, programare cu conectorii scoși), cu o organizație inventată alături
+- [ ] 👤 Ziua întreagă pe instalarea lui Liviu, împreună cu el: programările locurilor lui, o zi de bătăi, consumul din pagina contului (plafonul pe zi, §20, 24) și, dacă se poate, conectorul expirat (§20, 23; S172). Pașii, numerotați, după construcție
+
 ## F7. Mai mulți oameni și încheierea
 
 - [x] Ghidul scurt de instalare pentru un om nou (12 nov., [om-nou.md](om-nou.md); vezi lista 1)

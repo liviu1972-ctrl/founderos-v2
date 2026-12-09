@@ -49,9 +49,36 @@ function stareRepo(loc) {
 // O singură sincronizare odată, pe loc: hook-ul de sfârșit și o sesiune nouă pot porni deodată.
 const subBlocare = (loc, fn) => subLacat(path.join(loc, '.git', 'founderos-sync.lock'), fn, { ocupat: () => ({ rezultat: 'ocupat', variante: [] }) });
 
+// Data apariției unui proces (ceasul în cloud, §8a punctul 12): un `proces.md` care intră acum prima dată în Git (nou,
+// încă neurmărit sau doar adăugat), fără `creat_la`, îl primește înainte de commit, oricine l-ar fi făcut (o sesiune,
+// o instalare, un pachet). Ceasul nu mai depinde de istoricul Git, care într-o clonă scurtă (cloudul) e tăiat: acolo un
+// proces scadent a fost sărit (proba din 9 dec.). `cai`: doar procesele de sub aceste căi. Întoarce căile atinse.
+const PROCES_NOU = /^operational\/procese\/[a-z0-9][a-z0-9-]*\/proces\.md$/;
+function noteazaProceseleNoi(loc, { cai = null, acum = new Date() } = {}) {
+  const atinse = [];
+  try {
+    const r = git(loc, ['status', '--porcelain=v1', '-z', '-uall', '--', 'operational/procese']);
+    if (r.cod !== 0) return atinse;
+    for (const p of r.out.split('\0')) {
+      if (p.length < 4 || !(p.startsWith('??') || p[0] === 'A')) continue;
+      const rel = p.slice(3);
+      if (!PROCES_NOU.test(rel)) continue;
+      if (cai && !cai.some((c) => { const x = String(c).replace(/\\/g, '/').replace(/\/$/, ''); return rel === x || rel.startsWith(`${x}/`) || x === '.'; })) continue;
+      const abs = path.join(loc, rel);
+      const text = fs.readFileSync(abs, 'utf8');
+      const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
+      if (!m || /^creat_la:/m.test(m[1])) continue;
+      fs.writeFileSync(abs, require('./pachet-rol').puneCheie(text, 'creat_la', acum.toISOString()));
+      atinse.push(rel);
+    }
+  } catch { /* data apariției lipsă: ceasul o ia din istoric, ca înainte */ }
+  return atinse;
+}
+
 // `fara`: căile (fișiere sau foldere, relative la loc) lăsate nesalvate: la o discuție de la distanță, conversația, pe
 // care o salvează apelantul o dată pe fir (§10, „Salvările unui fir se strâng”).
 function salveaza(loc, mesaj, { fara = [] } = {}) {
+  noteazaProceseleNoi(loc);
   git(loc, ['add', '-A', '--', '.', ...fara.map((c) => `:(exclude)${c}`)]);
   if (git(loc, ['diff', '--cached', '--quiet']).cod === 0) return false;
   const r = git(loc, ['commit', '-q', '-m', mesaj]);
@@ -91,6 +118,7 @@ const scrisDe = (inainte, dupa) => [...dupa].filter(([c, a]) => inainte.get(c) !
 function salveazaCai(loc, mesaj, cai, { autor = null } = {}) {
   const lista = [...new Set(cai)].filter(Boolean);
   if (!lista.length || !fs.existsSync(path.join(loc, '.git'))) return false;
+  noteazaProceseleNoi(loc, { cai: lista });
   git(loc, ['add', '-A', '--', ...lista]);
   if (git(loc, ['diff', '--cached', '--quiet', '--', ...lista]).cod === 0) return false;
   const r = git(loc, ['commit', '-q', '-m', mesaj, ...(autor ? [`--author=${autor}`] : []), '--', ...lista]);
@@ -242,4 +270,4 @@ function sincronizeaza(loc, { om = 'necunoscut', mesaj = 'Salvare founderOS', ti
   });
 }
 
-module.exports = { sincronizeaza, salveaza, salveazaCai, nesalvate, scrisDe, git, stareRepo };
+module.exports = { sincronizeaza, salveaza, salveazaCai, nesalvate, scrisDe, git, stareRepo, noteazaProceseleNoi };

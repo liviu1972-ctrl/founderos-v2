@@ -12,7 +12,11 @@
 //  - istoricul e lista lunară `memorie/rulari/<an>-<luna>.md`, un rând pe rulare, cu legătura la taskul rulării;
 //  - liniștea se citește din transcrierile locurilor (`~/.claude/projects/`), nu dintr-un registru al activității;
 //  - fără lanțul de cereri între roluri (§21) și fără comenzile programate.
-// Orele și zilele sunt ale calculatorului (ora locală).
+// Orele și zilele sunt în fusul locului (`fus_orar`, pus în `TZ` de `structura.js` la pornirea comenzii; ceasul în cloud,
+// §8a punctul 5), adică ora locală a procesului.
+// Ceasul în cloud (§8a): executorul e „cloud” când mediul are FOUNDEROS_CALCULATOR=cloud sau adaptorul o spune; atunci
+// ceasul lucrează doar pe locul în care stă, numai dacă are `ceas_in_cloud: da`, și sare ce cere calculator. Pe
+// calculator, un loc cu `ceas_in_cloud: da` rulează doar ce cere calculator. Un loc fără comutator: ca înainte.
 
 const fs = require('fs');
 const os = require('os');
@@ -21,8 +25,8 @@ const { spawnSync } = require('child_process');
 const model = require('./model');
 const taskuri = require('./taskuri');
 const cazuri = require('./cazuri');
-const { omulDeAici } = require('./om');
-const { cale, locurile, dateLoc, membri, felulLocului } = require('./structura');
+const { omulDeAici, membrul, slug } = require('./om');
+const { cale, locurile, dateLoc, membri, felulLocului, loculCareCuprinde } = require('./structura');
 
 const { cadenta, minute } = model;
 const ZI = 24 * 3600 * 1000;
@@ -126,13 +130,104 @@ function alegeCalculatorul(personal, env = process.env) {
   return nume;
 }
 
+// ---------- Ceasul în cloud (§8a, punctele 1–5 și 7) ----------
+
+// Executorul: „cloud” când mediul are FOUNDEROS_CALCULATOR=cloud sau când adaptorul spune că sesiunea e în cloud (la
+// Claude, `CLAUDE_CODE_REMOTE`; nucleul nu citește variabilele platformei); altfel „calculator”.
+// Un FOUNDEROS_CALCULATOR spus, altul decât „cloud”, numește un calculator: el are întâietate față de adaptor.
+function executorul(env = process.env) {
+  const spus = String(env.FOUNDEROS_CALCULATOR || '').trim().toLowerCase();
+  if (spus) return spus === 'cloud' ? 'cloud' : 'calculator';
+  try { if (require('../adaptoare/claude/mediu').inCloud(env)) return 'cloud'; } catch { /* fără adaptor: calculatorul */ }
+  return 'calculator';
+}
+const inCloud = (env = process.env) => executorul(env) === 'cloud';
+
+// Comutatorul pe loc (punctul 1): `ceas_in_cloud: da | nu` în loc.yaml; lipsa înseamnă „nu”.
+const DA = /^(da|true|yes)$/i;
+const ceasInCloud = (loc) => { const v = dateLoc(loc).ceas_in_cloud; return v === true || DA.test(String(v == null ? '' : v).trim()); };
+
+// Pune sau scoate comutatorul unui loc (`ceas.js ceas --cloud da|nu`; îl folosește și pasul programărilor). Scrie
+// rândul în loc.yaml, fără să atingă restul. Întoarce valoarea scrisă.
+function puneCeasInCloud(loc, da) {
+  const p = path.join(loc, 'loc.yaml');
+  const text = fs.readFileSync(p, 'utf8');
+  const rand = `ceas_in_cloud: ${da ? 'da' : 'nu'}`;
+  fs.writeFileSync(p, /^ceas_in_cloud:.*$/m.test(text) ? text.replace(/^ceas_in_cloud:.*$/m, rand) : `${text.replace(/\n?$/, '\n')}${rand}               # ceasul din cloud bate pentru acest loc (§8)\n`);
+  return da ? 'da' : 'nu';
+}
+
+// Omul ceasului într-un loc (punctul 4): pe calculator, omul de aici (ca înainte). În cloud, FOUNDEROS_OM, dacă e
+// spus; altfel, în locul personal, omul locului, iar într-o organizație administratorul agenților (`admin_agenti`):
+// procesele cu `gazda: organizatie` rulează pe ceasul lui, ca pe calculator. Git-ul clonei din cloud e al platformei.
+function omulCeasului(loc, env = process.env) {
+  if (!inCloud(env)) return omulDeAici(loc).om;
+  if (env.FOUNDEROS_OM) { const m = membrul(loc, env.FOUNDEROS_OM); return m ? String(m.id) : slug(String(env.FOUNDEROS_OM)) || 'necunoscut'; }
+  const om = felulLocului(loc) === 'personal' ? membri(loc)[0] || dateLoc(loc).admin_agenti : dateLoc(loc).admin_agenti;
+  return om ? String(om) : omulDeAici(loc).om;
+}
+
+// Locurile ceasului de aici: pe calculator, cele de sub rădăcină; în cloud, doar locul în care stă (punctul 3).
+function locurileCeasului(oricare, env = process.env) {
+  if (!inCloud(env)) return locurile(oricare);
+  const loc = loculCareCuprinde(oricare);
+  return loc ? [loc] : [];
+}
+
+// Unde rulează o activitate autonomă a locului (punctul 7), pentru ceasul de aici: null când rulează aici; altfel
+// motivul amânării, pe înțelesul omului. În cloud se sare ce cere calculator; pe calculator, într-un loc cu
+// `ceas_in_cloud: da`, ce nu cere calculator. Un loc fără comutator nu sare nimic pe calculator.
+function undeNuRuleaza(loc, a, env = process.env) {
+  if (!a) return null;
+  const cloud = inCloud(env);
+  if (!cloud && !ceasInCloud(loc)) return null;
+  const u = require('./conectori').undeRuleazaActivitatea(a);
+  if (cloud) return u.cereCalculator ? `așteaptă calculatorul: cere ${[...new Set(u.deCalculator.map((x) => x.conector))].join(', ')}` : null;
+  return u.cereCalculator ? null : 'rulează în cloud';
+}
+
+// Unde va rula fiecare activitate autonomă a locului (§8a punctul 7; `model.js verifica`): [{ proces, activitate,
+// cale, unde: 'cloud' | 'calculator', cere: [numele conectorilor de calculator] }]. Același calcul ca la ceas.
+function undeRuleazaActivitatile(loc) {
+  const C = require('./conectori');
+  const out = [];
+  for (const p of model.procese(loc)) {
+    for (const id of [...new Set([...p.activitati, ...p.subprocese.flatMap((s) => s.activitati)])]) {
+      let a = null;
+      try { a = model.activitate(loc, p.id, id); } catch { continue; }
+      if (!a || a.felDeLucru !== 'autonom') continue;
+      const u = C.undeRuleazaActivitatea(a);
+      out.push({ proces: p.id, activitate: id, cale: cale.activitate(p.id, id), unde: u.cereCalculator ? 'calculator' : 'cloud', cere: [...new Set(u.deCalculator.map((x) => x.conector))] });
+    }
+  }
+  return out;
+}
+
 // ---------- Registrul: procesele cu declanșator automat ----------
 
 // Când a apărut procesul în loc (făcut de o sesiune sau instalat dintr-un șablon ori pachet): primul commit care a
 // adăugat `proces.md`; necomis încă, data fișierului. Un proces nou nu recuperează scadențe dinaintea lui (13;
 // rapoartele 11 și 12: un proces zilnic făcut azi recupera ziua de ieri, raportul instalat recupera luna trecută).
-function creat(loc, id) {
+// Din 9 dec. (ceasul în cloud, §8a punctul 12), întâi `creat_la` din proces, pusă de program la primul commit
+// (`sincronizare.noteazaProceseleNoi`); istoricul rămâne pentru procesele de dinainte. Într-o clonă scurtă (cloudul),
+// istoricul se întregește întâi, o singură dată pe depozit, doar când e nevoie de el.
+const intregite = new Set();
+function istoricIntreg(loc) {
+  const k = path.resolve(loc);
+  if (intregite.has(k)) return;
+  intregite.add(k);
+  try {
+    const s = spawnSync('git', ['rev-parse', '--is-shallow-repository'], { cwd: loc, encoding: 'utf8', windowsHide: true, timeout: 15000 });
+    if (String(s.stdout || '').trim() !== 'true') return;
+    spawnSync('git', ['fetch', '-q', '--unshallow'], { cwd: loc, encoding: 'utf8', windowsHide: true, timeout: 120000, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } });
+  } catch { /* fără rețea: istoricul scurt, ca înainte */ }
+}
+
+function creat(loc, id, creatLa = null) {
+  const scris = creatLa ? Date.parse(creatLa) : NaN;
+  if (Number.isFinite(scris)) return new Date(scris);
   const rel = cale.proces(id);
+  istoricIntreg(loc);
   try {
     const g = spawnSync('git', ['log', '--diff-filter=A', '--format=%aI', '--', rel], { cwd: loc, encoding: 'utf8', windowsHide: true, timeout: 15000 });
     const zile = String(g.stdout || '').trim().split('\n').filter(Boolean);
@@ -148,7 +243,7 @@ function intrare(loc, p) {
   return {
     id: p.id, titlu: curat(p.titlu, 150), fel: dec.fel, stare: p.stare, gazda: p.gazda,
     cadenta: cadenta(dec.cadenta), fereastra: dec.fereastra || (dec.ore ? 'oricand' : null), ore: model.ore(dec.ore), ziua: model.ziua(dec.ziua),
-    creat: dec.fel === 'timp' ? creat(loc, p.id) : null, model: p.model,
+    creat: dec.fel === 'timp' ? creat(loc, p.id, p.creatLa) : null, model: p.model,
     // rețeta 3: măsurătoarea fără de care rularea nu pornește modelul (`nucleu/masuratori.js`)
     doarDaca: dec.fel === 'timp' ? dec.doar_daca : null,
     // Pe email (§8, punctul 13 al lui Liviu): frâna lasă bătaia să treacă la `verifica_la`, iar rolul caută în căsuță.
@@ -389,7 +484,7 @@ const asteptariAzi = (lista, id, caleTask, acum) => lista.filter((x) => x.id ===
 // ștafetă când e al unei activități autonome (cheia `caz:<caz>/<activitate>`), e încă de făcut și responsabilul lui e
 // rolul activității; un task trecut la om nu mai e luat de ceas. Primul task al unui caz deschis de o scadență e al
 // scadenței, nu al ștafetei. Ferestrele se aplică doar unde procesul are una (declanșator pe timp).
-function stafeta(loc, { om, acum, pol, lista }) {
+function stafeta(loc, { om, acum, pol, lista, env = process.env }) {
   const out = { gata: [], proba: [], amanate: [] };
   const candidate = taskuri.toate(loc).filter((T) => !T.cos && T.caz && T.activitate && DE_FACUT.includes(T.stare)
     && cazuri.deStafeta(T) && /^rol:/.test(String(T.responsabil)));
@@ -408,7 +503,10 @@ function stafeta(loc, { om, acum, pol, lista }) {
     const fr = { fel: 'timp', fereastra: p.declansator.fereastra || (p.declansator.ore ? 'oricand' : null), ore: model.ore(p.declansator.ore) };
     const f = p.declansator.fel === 'timp' ? fereastraLui(fr) : null;
     const n = asteptariAzi(lista, `${p.id}/${a.id}`, taskuri.caleTask(T.id), acum);
-    if (model.pregatit(loc, a.rol)) out.amanate.push({ ...y, motiv: NEPORNIT(a.rol) });
+    // ceasul în cloud (§8a punctul 7): regula e pe task, deci și la ștafetă; se sare fără task nou și fără rând
+    const altunde = undeNuRuleaza(loc, a, env);
+    if (altunde) out.amanate.push({ ...y, motiv: altunde });
+    else if (model.pregatit(loc, a.rol)) out.amanate.push({ ...y, motiv: NEPORNIT(a.rol) });
     else if (TRIMITE_DIN_AFARA(a)) out.amanate.push({ ...y, motiv: TRIMITE_DIN_AFARA(a) });
     // ca la scadențe: un task făcut azi într-un proces cu `ore` nu mai așteaptă orele de mâine
     else if (f && !inFereastra(fr, acum) && !dupaOreAzi(fr, T.creataLa ? cheieZi(T.creataLa) : null, acum)) out.amanate.push({ ...y, motiv: `în afara ferestrei (${f.text})` });
@@ -429,14 +527,26 @@ function aduDepozitul(loc) {
 // și taskurile de ștafetă. Întoarce { rulari, proba, amanate, motiv }; `rulari` e goală când nu e treabă. Fiecare
 // rulare are `ref`: „<loc>/<proces>” la o scadență, „<loc>/<proces>#<task>” la ștafetă.
 function scadente(locCeas, { acum = new Date(), sesiune = null, env = process.env, origine = null, nota = {} } = {}) {
-  const lista = locurile(locCeas);
-  const personal = lista.find((x) => path.basename(x) === 'personal');
-  const gol = (motiv) => { if (personal) noteazaBataia(personal, { comanda: 'scadente', origine, ...nota, rulari: 0, motiv }); return { la: acum.toISOString(), rulari: [], proba: [], amanate: [], motiv }; };
-  if (!personal) return gol('nu există spațiul personal, unde se alege calculatorul ceasului');
-  const om = omulDeAici(personal).om;
-  const ales = String(dateLoc(personal).calculator_ceas || '');
-  if (!ales) return gol('niciun calculator nu e ales pentru ceas (calculator_ceas în personal/loc.yaml)');
-  if (ales !== calculatorul(env)) return gol(`ceasul rulează pe „${ales}”, nu pe acest calculator („${calculatorul(env)}”)`);
+  const cloud = inCloud(env);
+  // În cloud (§8a punctele 2–3): doar locul în care stă ceasul, fără rădăcină, fără locul personal și fără
+  // `calculator_ceas`; bătaia se notează în el. Pe calculator, ca înainte: locurile de sub rădăcină, notate în personal.
+  const lista = locurileCeasului(locCeas, env);
+  // locul personal se recunoaște după `fel: personal`, nu după numele folderului
+  const personal = cloud ? null : lista.find((x) => felulLocului(x) === 'personal');
+  const notat = cloud ? lista[0] : personal;
+  const gol = (motiv) => { if (notat) noteazaBataia(notat, { comanda: 'scadente', origine, ...nota, ...(cloud ? { executor: 'cloud' } : {}), rulari: 0, motiv }); return { la: acum.toISOString(), rulari: [], proba: [], amanate: [], motiv }; };
+  let om;
+  if (cloud) {
+    if (!lista.length) return gol(`${path.resolve(locCeas)} nu e un loc founderOS (lipsește loc.yaml)`);
+    if (!ceasInCloud(lista[0])) return gol('ceasul din cloud nu e pornit pentru acest loc (ceas_in_cloud în loc.yaml)');
+    om = omulCeasului(lista[0], env);
+  } else {
+    if (!personal) return gol('nu există spațiul personal, unde se alege calculatorul ceasului');
+    om = omulDeAici(personal).om;
+    const ales = String(dateLoc(personal).calculator_ceas || '');
+    if (!ales) return gol('niciun calculator nu e ales pentru ceas (calculator_ceas în personal/loc.yaml)');
+    if (ales !== calculatorul(env)) return gol(`ceasul rulează pe „${ales}”, nu pe acest calculator („${calculatorul(env)}”)`);
+  }
   const gata = [];
   const motive = [];
   for (const x of lista) {
@@ -448,7 +558,7 @@ function scadente(locCeas, { acum = new Date(), sesiune = null, env = process.en
     gata.push(x);
   }
   if (!gata.length) return gol(motive.join('; ') || 'niciun loc');
-  const pol = politica(personal);
+  const pol = politica(notat);
   const lin = liniste(gata, { acum, minute: pol.minute_liniste, sesiune: sesiune || env.CLAUDE_CODE_SESSION_ID || null });
   if (!lin.liniste) return gol(`nu e liniște: activitate în ${lin.loc} la ${lin.la}; amân la bătaia următoare`);
   let candidati = [];
@@ -470,6 +580,9 @@ function scadente(locCeas, { acum = new Date(), sesiune = null, env = process.en
       const s = stareaOricarui(r, ale(r.id), cal, acum);
       if (!s.restant || r.stare === 'pauza') continue;
       const y = { ref: `${path.basename(x)}/${r.id}`, id: r.id, loc: path.basename(x), rol: r.rol, titlu: r.titlu, cand: s.restant.la.toISOString(), recuperare: s.recuperare };
+      // ceasul în cloud (§8a punctul 7): ce rulează pe celălalt ceas se sare aici, la vedere, fără task și fără rând
+      const altunde = undeNuRuleaza(x, r.activitate, env);
+      if (altunde) { amanate.push({ ...y, motiv: altunde }); continue; }
       if (model.pregatit(x, r.rol)) { amanate.push({ ...y, motiv: NEPORNIT(r.rol) }); continue; }
       if (TRIMITE_DIN_AFARA(r.activitate)) { amanate.push({ ...y, motiv: TRIMITE_DIN_AFARA(r.activitate) }); continue; }
       if (s.pauzaDupaEsecuri) { amanate.push({ ...y, motiv: 'pe pauză după două eșecuri; îl reia omul (ceas.js reia)' }); continue; }
@@ -495,7 +608,7 @@ function scadente(locCeas, { acum = new Date(), sesiune = null, env = process.en
       }
       aici.push(y);
     }
-    const st = stafeta(x, { om, acum, pol: polX, lista: toateR });
+    const st = stafeta(x, { om, acum, pol: polX, lista: toateR, env });
     proba.push(...st.proba);
     amanate.push(...st.amanate);
     aici.push(...st.gata);
@@ -507,7 +620,7 @@ function scadente(locCeas, { acum = new Date(), sesiune = null, env = process.en
   candidati.sort((a, b) => Date.parse(a.cand) - Date.parse(b.cand) || (a.ref < b.ref ? -1 : 1));
   const alese = candidati.slice(0, pol.max_pe_bataie);
   for (const y of candidati.slice(pol.max_pe_bataie)) amanate.push({ ...y, motiv: 'plafonul bătăii' });
-  noteazaBataia(personal, { comanda: 'scadente', origine, ...nota, rulari: alese.length, ids: alese.map((y) => y.ref), amanate: amanate.length });
+  noteazaBataia(notat, { comanda: 'scadente', origine, ...nota, ...(cloud ? { executor: 'cloud' } : {}), rulari: alese.length, ids: alese.map((y) => y.ref), amanate: amanate.length });
   // Motivul numește amânările (23 nov., raportul 69b): un proces scadent și amânat nu e „niciun proces scadent”.
   const spuse = amanate.slice(0, 4).map((y) => `${y.ref} (${y.motiv})`).join('; ') + (amanate.length > 4 ? `; încă ${amanate.length - 4}` : '');
   const motiv = alese.length ? null : peZi ? 'plafonul zilei e atins' : amanate.length ? `ce e scadent e amânat: ${spuse}` : 'niciun proces scadent și niciun task autonom de făcut';
@@ -576,8 +689,14 @@ function lacatLiber(loc, acum) {
 
 // Începe o rulare: fără `task`, scadența procesului (deschide sau regăsește cazul ei și taskul primei activități);
 // cu `task`, ștafeta (taskul există deja). Pune lacătul locului și întoarce conținutul lui, cu textul rulării.
-function incepe(loc, id, { acum = new Date(), program, oricum = false, proba = false, task = null } = {}) {
-  const om = omulDeAici(loc).om;
+function incepe(loc, id, { acum = new Date(), program, oricum = false, proba = false, task = null, env = process.env } = {}) {
+  const om = omulCeasului(loc, env);
+  // ceasul în cloud (§8a punctul 7): în cloud nu pornește ce cere calculator; pe calculator, într-un loc cu ceasul în
+  // cloud, ce rulează în cloud pornește doar cu --oricum (altfel ar rula de două ori)
+  const altunde = (a) => {
+    const m = undeNuRuleaza(loc, a, env);
+    if (m && (inCloud(env) || !oricum)) throw eroare(`procesul „${id}” nu rulează aici: ${m}`);
+  };
   const pol = politica(loc);
   const expira = new Date(acum.getTime() + pol.minute_lacat * 60000).toISOString();
   const refuzaStarea = (stare) => {
@@ -600,6 +719,7 @@ function incepe(loc, id, { acum = new Date(), program, oricum = false, proba = f
     a = model.activitate(loc, id, T.activitate);
     refuzaStarea(p.stare);
     if (a.felDeLucru !== 'autonom' || !a.rol) throw eroare(`activitatea „${a.id}” nu e autonomă: taskul îl face omul`);
+    altunde(a);
     if (model.pregatit(loc, a.rol)) throw eroare(NEPORNIT(a.rol));
     if (TRIMITE_DIN_AFARA(a)) throw eroare(TRIMITE_DIN_AFARA(a));
     if (!DE_FACUT.includes(T.stare)) throw eroare(`taskul ${task} nu e de făcut (starea lui: ${T.stare})`);
@@ -615,6 +735,7 @@ function incepe(loc, id, { acum = new Date(), program, oricum = false, proba = f
     const r = gaseste(loc, id);
     refuzaStarea(r.stare);
     aAltuia(r);
+    altunde(r.activitate);
     lacatLiber(loc, acum);
     const lista = rezultate(loc, id);
     if (pauzaDupaEsecuri(lista)) throw eroare(`procesul „${id}” e pe pauză după două eșecuri; îl reia omul (ceas.js reia ${path.basename(loc)}/${id})`);
@@ -818,4 +939,6 @@ module.exports = {
   FERESTRE, fereastraLui, IMPLICITE, hash, cheieZi, cadenta, locurile, politica, calculatorul, alegeCalculatorul, omulProcesului, citesteProcese, verifica,
   randuri, rezultate, scrieRand, pauzaDupaEsecuri, calendar, liniste, codProiect, lacat, costInLacat, scadente, noteazaBataia,
   incepe, incheie, reia, stari, scoateRularileDinStare, cazute, LIMITA_ATINSA, LIMITA_SPUSA, REZULTATE, modelulRularii,
+  // ceasul în cloud (§8a)
+  executorul, inCloud, ceasInCloud, puneCeasInCloud, omulCeasului, locurileCeasului, undeNuRuleaza, undeRuleazaActivitatile, creat,
 };

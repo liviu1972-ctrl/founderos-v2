@@ -744,6 +744,9 @@ function proceseleLaZi(personal) {
     let text = fs.readFileSync(path.join(dirSablon, 'proces.md'), 'utf8').replace(/\r/g, '');
     for (const re of [/^stare: .*$/m, /^gazda: .*$/m, /^ {2}ore: .*$/m]) { const v = randul(vechi, re); if (v) text = text.replace(re, v); }
     text = text.replace(/\{\{rol\}\}/g, rol).replace(/\{\{gazda\}\}/g, String(membri(personal)[0] || 'organizatie'));
+    // data apariției procesului (ceasul în cloud, §8a punctul 12) rămâne cea de la prima lui venire
+    const aparitia = randul(vechi, /^creat_la: .*$/m);
+    if (aparitia) text = require('./pachet-rol').puneCheie(text, 'creat_la', aparitia.slice('creat_la: '.length));
     const scrise = [];
     fs.writeFileSync(fp, text);
     scrise.push(`${cale.dirProces(id)}/proces.md`);

@@ -52,7 +52,12 @@ function main(argv) {
       // metodologia 1.4: golurile din obiecte, predări și promisiune, „de lămurit”: se spun, nu schimbă codul de ieșire
       const deLamurit = require('./nucleu/obiecte').deLamurit(loc);
       const dl = deLamurit.map((g) => `De lămurit (${g.element}): ${g.intrebare}\n`).join('');
-      return { text: `${probleme.length ? `${probleme.join('\n')}\n` : 'Nicio problemă.\n'}${av}${dl}`, cod: probleme.length ? 1 : 0, probleme, avertismente, deLamurit };
+      // ceasul în cloud (§8a punctul 7): unde va rula fiecare activitate autonomă; în text doar când locul are ceasul
+      // în cloud pornit, ca la un loc fără el să nu se schimbe nimic
+      const ceas = require('./nucleu/ceas');
+      const unde = ceas.undeRuleazaActivitatile(loc);
+      const ud = ceas.ceasInCloud(loc) ? unde.map((x) => `Unde rulează: ${x.cale}: ${x.unde === 'cloud' ? 'în cloud' : `pe calculator (cere ${x.cere.join(', ')})`}\n`).join('') : '';
+      return { text: `${probleme.length ? `${probleme.join('\n')}\n` : 'Nicio problemă.\n'}${av}${dl}${ud}`, cod: probleme.length ? 1 : 0, probleme, avertismente, deLamurit, unde };
     }
     case 'procese': return { json: m.procese(loc), cod: 0 };
     // metodologia 1.4, §3a: obiectele, cu responsabilul socotit și activitățile care le fac și le primesc

@@ -28,4 +28,24 @@ function omulDeAici(loc) {
   return { om: slug(nume) || 'necunoscut', numeOm: nume || 'Omul' };
 }
 
-module.exports = { omulDeAici, membrul, slug };
+// Identitatea commiturilor într-o clonă din cloud (ceasul în cloud, §8a punctul 4): numele și emailul omului ceasului,
+// din `membri.yaml`, puse ca `user.name`/`user.email` ale clonei (doar ale ei, `--local`), când lipsesc sau sunt ale
+// platformei (un nume care nu e al omului). Fără adresă în `membri.yaml`, emailul rămâne cel al clonei; fără niciunul,
+// unul care nu trimite nicăieri. Întoarce ce a pus, sau null când era deja al omului (ori omul nu e membru).
+function identitateaClonei(loc, omId) {
+  const m = membrul(loc, String(omId || ''));
+  if (!m) return null;
+  const citeste = (k) => { try { return execFileSync('git', ['config', k], { cwd: loc, encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; } };
+  const nume = citeste('user.name');
+  const email = citeste('user.email');
+  const alLui = nume ? membrul(loc, nume) : null;
+  if (alLui && String(alLui.id) === String(m.id) && email) return null;
+  const adrese = Array.isArray(m.email) ? m.email : String(m.email || '').split(',');
+  const adresa = adrese.map((x) => String(x).trim()).find((x) => /^[^@\s]+@[^@\s]+$/.test(x)) || '';
+  const pus = { nume: String(m.nume || m.id), email: adresa || email || `${slug(String(m.id))}@founderos.invalid` };
+  execFileSync('git', ['config', '--local', 'user.name', pus.nume], { cwd: loc, windowsHide: true, stdio: 'ignore' });
+  execFileSync('git', ['config', '--local', 'user.email', pus.email], { cwd: loc, windowsHide: true, stdio: 'ignore' });
+  return pus;
+}
+
+module.exports = { omulDeAici, membrul, slug, identitateaClonei };

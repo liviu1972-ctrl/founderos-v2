@@ -40,6 +40,16 @@ function loculComenzii(argv, cwd = process.cwd()) {
   throw new Error(`Folderul ${path.resolve(cwd)} nu e un loc founderOS și nici nu e într-unul: comanda ar scrie în afara oricărui loc. O rulezi din folderul locului (personal sau organizatii\\<id>) sau îi dai --loc <calea locului>.`);
 }
 
+// Locul care cuprinde folderul dat (el sau cel mai apropiat părinte cu `loc.yaml`), sau null.
+function loculCareCuprinde(dir) {
+  for (let d = path.resolve(dir); ;) {
+    if (fs.existsSync(path.join(d, 'loc.yaml'))) return d;
+    const sus = path.dirname(d);
+    if (sus === d) return null;
+    d = sus;
+  }
+}
+
 // Locurile de sub rădăcina founderOS: întâi spațiul personal, apoi organizațiile.
 function locurile(oricare) {
   const r = radacina(oricare);
@@ -157,4 +167,43 @@ const cale = {
 // Calea unui task, recunoscută de sincronizare (unirea automată) și de căutare.
 const CALE_TASK = /^taskuri\/\d{4}\/t-\d{8}-[a-z0-9]{8}\.md$/;
 
-module.exports = { ID, ID_TASK, ID_CAZ, CALE_TASK, cale, anul, ziLocala, anulTaskului, radacina, locPersonal, loculComenzii, locurile, citesteYaml, dateLoc, membri, felulLocului };
+// ---------- Fusul orar al locului (ceasul în cloud, §8a punctul 5) ----------
+// Zilele, orele ferestrelor și „azi” se judecă în ora locală a procesului Node (`getHours`, `getDate`). Containerul din
+// cloud e pe UTC, deci ar muta ferestrele cu două-trei ore și ar schimba ziua între miezul nopții și 3. Locul își spune
+// fusul (`fus_orar` în loc.yaml; implicit Europe/Bucharest), iar programul îl pune în `TZ` la încărcarea acestui
+// modul, înaintea oricărui `Date` al comenzii sau al hook-ului, când comanda rulează într-un loc (`--loc`, folderul
+// proiectului Claude sau folderul curent): calculul calendarului rămâne același. Pe un calculator care e deja în fusul
+// locului nu se schimbă nimic (nici mediul).
+const FUS_IMPLICIT = 'Europe/Bucharest';
+function fusValid(f) {
+  if (!f || typeof f !== 'string') return false;
+  try { new Intl.DateTimeFormat('en-US', { timeZone: f }); return true; } catch { return false; }
+}
+// Fusul locului: `fus_orar` din loc.yaml, dacă e unul cunoscut, altfel cel implicit.
+function fusulLocului(loc) {
+  const f = loc ? String(dateLoc(loc).fus_orar || '').trim() : '';
+  return fusValid(f) ? f : FUS_IMPLICIT;
+}
+const fusulProcesului = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return null; } };
+// Pune fusul locului în mediul procesului, când diferă de cel în care e. Întoarce fusul pus sau null (nimic schimbat).
+// În afara oricărui loc nu se atinge nimic.
+function puneFusul(loc, env = process.env) {
+  if (!loc) return null;
+  const fus = fusulLocului(loc);
+  if (fusulProcesului() === fus && (!env.TZ || env.TZ === fus)) return null;
+  env.TZ = fus;
+  return fus;
+}
+// Locul comenzii la pornire, pentru fus: `--loc` din argumente, altfel folderul proiectului Claude (hook-urile), altfel
+// folderul curent, urcând până la `loc.yaml`.
+function loculPornirii(argv = process.argv, env = process.env, cwd = process.cwd()) {
+  const i = argv.indexOf('--loc');
+  const dir = i >= 0 && argv[i + 1] ? argv[i + 1] : env.CLAUDE_PROJECT_DIR || cwd;
+  try { return loculCareCuprinde(dir); } catch { return null; }
+}
+try { puneFusul(loculPornirii()); } catch { /* fusul procesului rămâne */ }
+
+module.exports = {
+  ID, ID_TASK, ID_CAZ, CALE_TASK, cale, anul, ziLocala, anulTaskului, radacina, locPersonal, loculComenzii, loculCareCuprinde, locurile, citesteYaml, dateLoc, membri, felulLocului,
+  FUS_IMPLICIT, fusulLocului, puneFusul, loculPornirii,
+};

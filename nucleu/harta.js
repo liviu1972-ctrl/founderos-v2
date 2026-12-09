@@ -163,14 +163,18 @@ function aduceMetodologia(loc) {
 // le salvează. Restul fișierului e al locului și nu se atinge. Întoarce true când a adăugat ceva.
 const UNIRE_CAIETE = 'roluri/*/caiet.md merge=union';
 const UNIRE_ZILEI_LOC = 'cunoastere/notele-zilei.md merge=union';
+// Lista rulărilor ceasului (ceasul în cloud, §8a punctul 12): ceasul din cloud și cel de pe calculator scriu rânduri
+// la sfârșitul aceleiași liste lunare; fără unire pe rânduri, al doilea dă variantă, iar rândurile ei nu se mai citesc.
+const UNIRE_RULARI = 'memorie/rulari/*.md merge=union';
 function unesteCaietele(loc) {
   const f = path.join(loc, '.gitattributes');
   let t = '';
   try { t = fs.readFileSync(f, 'utf8'); } catch { /* lipsește: se face */ }
-  const lipsa = [UNIRE_CAIETE, UNIRE_ZILEI_LOC].filter((r) => !new RegExp(`^${r.split(' ')[0].replace(/[.*/]/g, (c) => `\\${c}`)}\\s+merge=union\\s*$`, 'm').test(t));
+  const lipsa = [UNIRE_CAIETE, UNIRE_ZILEI_LOC, UNIRE_RULARI].filter((r) => !new RegExp(`^${r.split(' ')[0].replace(/[.*/]/g, (c) => `\\${c}`)}\\s+merge=union\\s*$`, 'm').test(t));
   if (!lipsa.length) return false;
-  fs.writeFileSync(f, `${t}${t && !t.endsWith('\n') ? '\n' : ''}${t ? '\n' : ''}# Notele zilei ale rolurilor și ale locului: Git le unește pe rânduri\n${lipsa.join('\n')}\n`);
+  const titlu = lipsa.length === 1 && lipsa[0] === UNIRE_RULARI ? 'Lista rulărilor ceasului: Git o unește pe rânduri' : 'Notele zilei ale rolurilor și ale locului și lista rulărilor: Git le unește pe rânduri';
+  fs.writeFileSync(f, `${t}${t && !t.endsWith('\n') ? '\n' : ''}${t ? '\n' : ''}# ${titlu}\n${lipsa.join('\n')}\n`);
   return true;
 }
 
-module.exports = { citesteRoluri, numeInText, textHarta, scrieHarta, scrieHartaOrganizatiei, aduceReguli, aduceMetodologia, unesteCaietele, UNIRE_CAIETE, UNIRE_ZILEI_LOC, peUnRand, METODOLOGIE, FORMATE };
+module.exports = { citesteRoluri, numeInText, textHarta, scrieHarta, scrieHartaOrganizatiei, aduceReguli, aduceMetodologia, unesteCaietele, UNIRE_CAIETE, UNIRE_ZILEI_LOC, UNIRE_RULARI, peUnRand, METODOLOGIE, FORMATE };

@@ -36,7 +36,9 @@ test('rolul personal ajunge la nivel de utilizator, nu în proiect', () => {
   const agent = fs.readFileSync(path.join(acasa, 'agents', 'personal-asistent.md'), 'utf8');
   assert.match(agent, /^---\nname: personal-asistent\ndescription: Rolul personal „Janice Rand” \(Asistent personal\) pentru Liviu/);
   assert.match(agent, /doar ca să-i dai rolului o bucată de muncă delegată/);
-  assert.match(agent, /Nu-l folosi în folderele founderOS v1/);
+  // rândul despre v1 apare doar pe un calculator care are v1 (C:\Claude projects); pe Linux-ul din cloud, nu (9 dec.)
+  if (fs.existsSync('C:\\Claude projects')) assert.match(agent, /Nu-l folosi în folderele founderOS v1/);
+  else assert.doesNotMatch(agent, /Nu-l folosi în folderele founderOS v1/);
   assert.match(agent, /Vocea ta: eficientă și discretă\./);
   assert.match(agent, /semnezi „Janice \(asistenta lui Liviu\)”/);
   assert.match(agent, new RegExp(`${personal.replace(/\\/g, '/').replace(/[.*+?^${}()|[\]]/g, '\\$&')}/roluri/personal-asistent/fisa\\.md`));

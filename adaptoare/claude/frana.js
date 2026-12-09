@@ -71,6 +71,8 @@ const esteCeasulVechi = (text) => areMarcajul(text, MARCAJ_VECHI);
 function reporneUsile(loc, { env = process.env, porneste = null } = {}) {
   try {
     const R = require('../../nucleu/ceas');
+    // în cloud nu sunt uși de repornit: ele stau pe calculatorul omului (§8a punctul 3)
+    if (R.inCloud(env)) return [];
     const { locPersonal, dateLoc } = require('../../nucleu/structura');
     const personal = locPersonal(loc);
     if (String(dateLoc(personal).calculator_ceas || '') !== R.calculatorul(env)) return [];

@@ -219,7 +219,8 @@ test('S148: pasul „WhatsApp legat”: programul de instalare, apoi „Asociaz�
   try {
     assert.strictEqual(instaleaza(radacina, ...DATE).status, 0);
     let cum = pas(stare(radacina), 'whatsapp').cum;
-    assert.ok(cum.includes(`dublu clic pe ${path.join(PROGRAM, 'instalare', 'instaleaza-founderos.cmd')}`), cum);
+    // calea e scrisă pentru Windows (programul de instalare e un .cmd), oriunde ar rula testul (Linux-ul din cloud, 9 dec.)
+    assert.ok(cum.includes(`dublu clic pe ${path.join(PROGRAM, 'instalare', 'instaleaza-founderos.cmd').replace(/\//g, '\\')}`), cum);
     assert.match(cum, /răspunde „d” la întrebarea despre WhatsApp/);
     assert.doesNotMatch(cum, /PowerShell|conector\.js|whatsapp\.js/, 'nicio comandă');
     const wa = path.join(personal, 'conectori', 'whatsapp');

@@ -278,7 +278,8 @@ test('prin server: cererea omului pornește agentul pe copie, cu locul arătat; 
     assert.strictEqual(a2.args[a2.args.indexOf('--resume') + 1], 'ses-1');
     assert.match(a2.stdin, /continuă pe aceeași propunere/);
     // o imagine: ajunge în folderul propunerii, iar agentul primește calea ei
-    const img = fs.readFileSync(path.join(__dirname, '..', 'lucru', 'rapoarte', '29', 'diagrama-subproces-facturare.jpg'));
+    // o imagine JPEG mică, făcută aici: `lucru/` nu e în depozit, deci o clonă (Linux-ul din cloud, 9 dec.) n-o are
+    const img = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
     const r3 = await cerere(port, srv.cheie, 'POST', '/server/propunere', { proces: 'contractare', text: '', imagine: { tip: 'image/jpeg', date: img.toString('base64') } });
     assert.strictEqual(r3.cod, 202, JSON.stringify(r3.json));
     assert.strictEqual(r3.json.propunere, p.id, 'pe un proces cu propunere deschisă, cererea merge pe ea');

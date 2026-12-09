@@ -12,7 +12,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { builtinModules } = require('module');
+const { builtinModules, isBuiltin } = require('module');
 const { spawnSync } = require('child_process');
 const { parseaza } = require('./yaml');
 const { ID, dateLoc } = require('./structura');
@@ -51,7 +51,9 @@ function aduComunele(dir = DIR_ZONA) {
 }
 const OPERATII_ZONEI = (nume) => /^(task|caz)\./.test(nume) || nume === 'observatie.adauga';
 const VERSIUNE = /^\d+\.\d+\.\d+$/;
-const BUILTIN = new Set(builtinModules.flatMap((m) => [m, `node:${m}`]));
+// cu `isBuiltin`: în Node 22, `builtinModules` nu are `node:test` (proba pe Linux din 9 dec.; ca în pachet-conector.js)
+const PE_SET = new Set(builtinModules.flatMap((m) => [m, `node:${m}`]));
+const BUILTIN = { has: (m) => PE_SET.has(m) || (typeof isBuiltin === 'function' && isBuiltin(m)) };
 
 // Fișierele de pagină pe care le servește serverul, cu tipul lor. Altele nu stau în `pagina/`.
 const TIPURI = {

@@ -9,7 +9,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { builtinModules } = require('module');
+const { builtinModules, isBuiltin } = require('module');
 const { spawnSync } = require('child_process');
 const { parseaza } = require('./yaml');
 const { ID } = require('./structura');
@@ -21,7 +21,11 @@ const VERSIUNE = /^\d+\.\d+\.\d+$/;
 const CHEIE = /^[A-Z][A-Z0-9_]*(?:_\*)?$/;
 // Ce nu stă la o acțiune de citire, după verbul din numele uneltei (v1, `citireStricta`).
 const NU_E_CITIRE = ['stergere', 'trimitere', 'financiar', 'modificare'];
-const BUILTIN = new Set(builtinModules.flatMap((m) => [m, `node:${m}`]));
+// Modulele lui Node. `builtinModules` nu are, în Node 22, modulele doar cu prefix (`node:test`, `node:sqlite`,
+// `node:sea`): pe Linux-ul din cloud, testele unui conector, care încep cu `require('node:test')`, ieșeau „nu e al lui
+// Node” (proba din 9 dec.). `isBuiltin` le știe pe toate.
+const PE_SET = new Set(builtinModules.flatMap((m) => [m, `node:${m}`]));
+const BUILTIN = { has: (m) => PE_SET.has(m) || (typeof isBuiltin === 'function' && isBuiltin(m)) };
 
 function fisiere(dir, baza = dir) {
   if (!fs.existsSync(dir)) return [];

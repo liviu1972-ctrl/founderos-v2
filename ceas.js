@@ -13,7 +13,9 @@
 //   reia <loc>/<proces>                       reia un proces pus pe pauză după două eșecuri
 //   stare | verifica                          procesele cu declanșator automat ale fiecărui loc: ultima rulare, următorul loc; problemele modelului
 //   ceas [--aici] [--programare]                 ceasul de pe acest calculator; --aici îl alege pe acesta; --programare, textul programării din aplicație
+//   ceas --cloud da|nu                        pornește sau oprește ceasul din cloud pentru locul dat (ceas_in_cloud în loc.yaml)
 // Comun: --loc <cale> (implicit folderul curent), --json.
+// În cloud (FOUNDEROS_CALCULATOR=cloud sau sesiunea Claude din cloud), comenzile lucrează doar pe locul în care stau.
 
 const fs = require('fs');
 const os = require('os');
@@ -31,7 +33,13 @@ const { omulDeAici } = require('./nucleu/om');
 
 const PROGRAM = path.resolve(__dirname).replace(/\\/g, '/');
 const MARCAJ = 'Ești ceasul founderOS.';
-const VALORI = ['--loc', '--sesiune', '--rezultat', '--rezumat'];
+const VALORI = ['--loc', '--sesiune', '--rezultat', '--rezumat', '--cloud'];
+
+// Ceasul în cloud (§8a punctul 4): commiturile clonei poartă numele omului ceasului, nu al platformei. Pe calculator, nimic.
+function identitateaInCloud(loc) {
+  if (!R.inCloud()) return;
+  try { require('./nucleu/om').identitateaClonei(loc, R.omulCeasului(loc)); } catch { /* commitul rămâne pe identitatea clonei */ }
+}
 
 function argumente(argv) {
   const o = { _: [] };
@@ -47,7 +55,8 @@ function argumente(argv) {
 function tinta(oricare, ref) {
   const m = /^([^/\\#]+)[/\\]([^/\\#]+)(?:#([^/\\#]+))?$/.exec(String(ref || ''));
   if (!m) throw new Error('rularea se scrie „<loc>/<proces>” sau „<loc>/<proces>#<task>”, de exemplu yobi/consolidare');
-  const loc = R.locurile(oricare).find((x) => path.basename(x).toLowerCase() === m[1].toLowerCase());
+  // în cloud, doar locul în care stă ceasul (§8a punctul 3)
+  const loc = R.locurileCeasului(oricare).find((x) => path.basename(x).toLowerCase() === m[1].toLowerCase());
   if (!loc) throw new Error(`„${m[1]}” nu e un loc de pe acest calculator`);
   return { loc, id: m[2], task: m[3] || null };
 }
@@ -237,6 +246,7 @@ function main(argv) {
   }
   if (cmd === 'incepe') {
     const t = tinta(aici, ref);
+    identitateaInCloud(t.loc);
     const sync = salveazaLocul(t.loc, `Înaintea rulării ceasului: ${ref}`);
     const r = R.incepe(t.loc, t.id, { program: PROGRAM, oricum: !!o.oricum, proba: !!o.proba, task: t.task });
     return scrie(o, `Început: ${ref} (${r.rol || 'Somnul locului'}), ${r.caz ? `cazul ${r.caz}, taskul ${r.caleTask}` : 'fără caz și fără task'}, lacătul până la ${r.expira}.${sync}\n\n${r.text}`, r);
@@ -251,6 +261,7 @@ function main(argv) {
   }
   if (cmd === 'incheie') {
     const t = tinta(aici, ref);
+    identitateaInCloud(t.loc);
     const r = R.incheie(t.loc, t.id, { rezultat: o.rezultat, rezumat: o.rezumat || '', task: t.task });
     // starea locului o face programul la sfârșitul oricărei rulări, deci și după somn (memoria organizației §10)
     try { require('./nucleu/stare').refa(t.loc); } catch { /* starea rămâne cea de dinainte; o reface sesiunea următoare */ }
@@ -264,14 +275,23 @@ function main(argv) {
     return scrie(o, `Reluat: ${ref}.`, R.reia(t.loc, t.id));
   }
   if (cmd === 'stare' || cmd === 'verifica') {
-    const toate = R.locurile(aici).map((loc) => ({ loc: path.basename(loc), ...(cmd === 'stare' ? { procese: R.stari(loc) } : { probleme: R.verifica(loc) }) }));
+    const toate = R.locurileCeasului(aici).map((loc) => ({ loc: path.basename(loc), ...(cmd === 'stare' ? { procese: R.stari(loc) } : { probleme: R.verifica(loc) }) }));
     if (cmd === 'verifica' && toate.some((x) => x.probleme.length)) process.exitCode = 1;
     // În afara unui loc nu tace (23 nov.: `stare` rulată din alt folder a lăsat doar promptul gol).
     if (!toate.length) return scrie(o, `Niciun loc founderOS în ${aici}: rulează comanda din folderul unui loc sau cu --loc <cale> (de exemplu --loc C:\\founderos\\personal).`, toate);
     return scrie(o, toate.map((x) => `${x.loc}:\n${(x.procese || x.probleme).map((y) => `  ${typeof y === 'string' ? y : `${y.id}: ${y.ultima ? `${y.ultima.rezultat} la ${y.ultima.inceput}` : 'nerulat'}; ${y.niciodata ? 'nu rulează (frecvența „niciodată”)' : `următorul loc ${y.urmatorul || '—'}`}${y.pauza ? '; pe pauză' : ''}`}`).join('\n') || '  —'}`).join('\n'), toate);
   }
+  if (cmd === 'ceas' && o.cloud !== undefined) {
+    // comutatorul ceasului din cloud pe un loc (§8a punctul 1): `--cloud da|nu`, pe locul dat sau pe cel al folderului
+    const loc = require('./nucleu/structura').loculCareCuprinde(aici);
+    if (!loc) throw new Error(`${aici} nu e un loc founderOS: dă --loc <calea locului>`);
+    const v = String(o.cloud).trim().toLowerCase();
+    if (!['da', 'nu'].includes(v)) throw new Error('--cloud da | nu');
+    const pus = R.puneCeasInCloud(loc, v === 'da');
+    return scrie(o, pus === 'da' ? `Ceasul din cloud e pornit pentru ${path.basename(loc)}: acolo rulează ce nu cere calculatorul; calculatorul rulează doar ce îl cere.` : `Ceasul din cloud e oprit pentru ${path.basename(loc)}: totul rulează pe calculator, ca înainte.`, { loc: path.basename(loc), ceas_in_cloud: pus });
+  }
   if (cmd === 'ceas') {
-    const personal = R.locurile(aici).find((x) => path.basename(x) === 'personal');
+    const personal = R.locurile(aici).find((x) => require('./nucleu/structura').felulLocului(x) === 'personal');
     if (!personal) throw new Error('nu există spațiul personal');
     const p = path.join(personal, 'loc.yaml');
     if (o.aici) R.alegeCalculatorul(personal);

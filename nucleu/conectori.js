@@ -178,6 +178,41 @@ function problemeWeb(unelte, { citesteDinAfara = false, surse = [] } = {}) {
   return p;
 }
 
+// ---------- Unde poate rula o activitate (ceasul în cloud, §8a punctul 7) ----------
+
+// Uneltele unei activități, după nume: `mcp__claude_ai_<Nume>__…` e a contului (o are și sesiunea din cloud); orice altă
+// unealtă `mcp__…` e de calculator (un server MCP al omului); restul (fișierele, comenzile, internetul) sunt ale
+// programului. Acțiunile din `unelte_permise` se traduc în nume doar cu pachetele programului, nu cu cele instalate pe
+// un calculator anume: așa, ceasul din cloud și cel de pe calculator fac același calcul, doar din procesul din Git. O
+// acțiune pe care programul nu o are (a unui conector propriu, instalat la om) e de calculator. Cu măcar o unealtă de
+// calculator, activitatea „cere calculator”.
+const UNEALTA_CONT = /^mcp__claude_ai_[A-Za-z0-9]/;
+const felulUneltei = (u) => (!/^mcp__/.test(u) ? 'program' : UNEALTA_CONT.test(u) ? 'cont' : 'calculator');
+
+// → { cereCalculator, deCalculator: [{ actiune, conector }] }; `conector` e numele pentru om („WhatsApp”), din
+// pachetele cunoscute (`numite`, implicit ale programului și cele care vin cu el), altfel acțiunea.
+// `optionale` (`unelte_daca_exista`): merg și fără ele, deci nu cer calculator.
+function undeRuleaza(unelte, { numite = null, optionale = [] } = {}) {
+  const aleProgramului = alProgramului();
+  const deCalculator = [];
+  for (const x of lista(unelte)) {
+    if (ACTIUNI_PROGRAM.includes(x) || lista(optionale).includes(x)) continue;
+    const nume = /^mcp__/.test(x) ? [x] : pentruRulare([x], aleProgramului);
+    if (nume.length && nume.every((u) => felulUneltei(u) !== 'calculator')) continue;
+    let conector = /^mcp__/.test(x) ? x.split('__')[1] : x;
+    try {
+      const p = (numite || cunoscute(null)).find((k) => Object.hasOwn(k.actiuni, x) && k.forma === 'propriu') || (numite || cunoscute(null)).find((k) => Object.hasOwn(k.actiuni, x));
+      if (p && p.nume) conector = p.nume;
+    } catch { /* rămâne numele acțiunii */ }
+    deCalculator.push({ actiune: x, conector });
+  }
+  return { cereCalculator: deCalculator.length > 0, deCalculator };
+}
+
+// Activitatea (din `model.activitate`) cere calculator? Pe scurt, pentru ceas.
+const undeRuleazaActivitatea = (a, optiuni = {}) => undeRuleaza((a && a.unelte) || [], { optionale: (a && a.unelteOptionale) || [], ...optiuni });
+const cereCalculator = (a, optiuni) => !!a && undeRuleazaActivitatea(a, optiuni).cereCalculator;
+
 // ---------- Ce are omul conectat ----------
 
 // Configurația Claude Code a omului: serverele MCP de utilizator (`mcpServers`) și, pentru conectorii din contul
@@ -436,6 +471,7 @@ function retrageContul(organizatie, id) {
 module.exports = {
   AI_PROGRAMULUI, INCLUSI, sursaDe, FORME, AL, citeste, reconectarea, alProgramului, instalatiLa, toate, serverulContului,
   reguli, nenumite, pentruRulare, nuInRulare, neclasificate, trimiteInAfara, CITESTE_WEB, ACTIUNI_PROGRAM, problemeWeb,
+  felulUneltei, undeRuleaza, undeRuleazaActivitatea, cereCalculator,
   configClaude, stareConector, conectat, nuLipseste, capacitatiLipsa, textLipsa, cunoscute,
   citesteEnv, mediuServer, listeazaUnelte, comandaServer, instaleaza, retrageContul,
   dirDependente, ceFaceDependente, instaleazaDependente, versiuniMaiNoi, biblioteci,
