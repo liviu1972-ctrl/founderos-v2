@@ -668,6 +668,10 @@ function verifica(loc) {
       const trimit = a.unelte.filter(TRIMITE);
       if (a.citesteDinAfara && trimit.length) ab(`citește din afară, deci nu poate avea în unelte_permise acțiuni care trimit în afară (${trimit.join(', ')})`);
       for (const m of problemeWeb(a.unelte, { citesteDinAfara: a.citesteDinAfara, surse: a.surseWeb })) ab(m);
+      // `unelte_permise` are acțiuni din harta conectorilor (§8), nu nume de unelte: un nume `mcp__…` nu dă nicio unealtă
+      // rulării, iar paza din cloud l-ar refuza (proba din 9 dec.)
+      const brute = a.unelte.filter((u) => /^mcp__/.test(u));
+      if (brute.length) ab(`unelte_permise: ${brute.map((u) => `„${u}”`).join(', ')} ${brute.length > 1 ? 'sunt nume de unelte' : 'e numele unei unelte'}, nu o acțiune; scrii acțiunea din harta conectorului (de exemplu citeste-calendar), iar programul pune uneltele ei`);
     }
 
     for (const s of p.subprocese) {

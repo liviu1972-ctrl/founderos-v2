@@ -197,9 +197,11 @@ function undeRuleaza(unelte, { numite = null, optionale = [] } = {}) {
   const deCalculator = [];
   for (const x of lista(unelte)) {
     if (ACTIUNI_PROGRAM.includes(x) || lista(optionale).includes(x)) continue;
-    const nume = /^mcp__/.test(x) ? [x] : pentruRulare([x], aleProgramului);
+    // doar acțiuni (§8): un nume brut `mcp__…` nu e în nicio hartă, deci nu dă nicio unealtă, ca în lista rulării
+    // (`pentruRulare`); merge la „cere calculator”, ca orice acțiune necunoscută, iar `model.js verifica` îl spune
+    const nume = pentruRulare([x], aleProgramului);
     if (nume.length && nume.every((u) => felulUneltei(u) !== 'calculator')) continue;
-    let conector = /^mcp__/.test(x) ? x.split('__')[1] : x;
+    let conector = x;
     try {
       const p = (numite || cunoscute(null)).find((k) => Object.hasOwn(k.actiuni, x) && k.forma === 'propriu') || (numite || cunoscute(null)).find((k) => Object.hasOwn(k.actiuni, x));
       if (p && p.nume) conector = p.nume;
@@ -216,7 +218,7 @@ const cereCalculator = (a, optiuni) => !!a && undeRuleazaActivitatea(a, optiuni)
 // Are activitatea măcar o unealtă a contului (§8a punctul 8)? Atunci, în cloud, o face sesiunea programării, singura care
 // vede conectorii contului; un `claude -p` pornit din ea nu-i vede (proba din runda a doua). Același calcul ca mai sus:
 // doar din numele uneltelor și din pachetele programului.
-const areUnelteCont = (unelte) => lista(unelte).some((x) => (/^mcp__/.test(x) ? [x] : pentruRulare([x], alProgramului())).some((u) => felulUneltei(u) === 'cont'));
+const areUnelteCont = (unelte) => lista(unelte).some((x) => pentruRulare([x], alProgramului()).some((u) => felulUneltei(u) === 'cont'));
 
 // ---------- Ce are omul conectat ----------
 

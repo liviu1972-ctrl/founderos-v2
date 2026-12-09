@@ -471,7 +471,7 @@ function sfarsitInCloud(loc, intrare = {}, { env = process.env, acum = new Date(
   }
   if (rulare || (!out.incheiata && !out.conversatii.length)) return out;
   refaStarea(loc);
-  try { out.sincronizare = sincronizeazaSiImpaca(loc, cine, out.incheiata ? `Rularea ceasului: ${path.basename(loc)}/${out.incheiata.id}, esuata (${out.incheiata.motiv})` : `Conversația ceasului din cloud, ${ziLocala()}`, 30000); } catch (e) { out.sincronizare = { rezultat: 'oprit', motiv: e.message }; }
+  try { out.sincronizare = sincronizeazaSiImpaca(loc, cine, out.incheiata ? `Rularea ceasului: ${R.idLoc(loc)}/${out.incheiata.id}, esuata (${out.incheiata.motiv})` : `Conversația ceasului din cloud, ${ziLocala()}`, 30000); } catch (e) { out.sincronizare = { rezultat: 'oprit', motiv: e.message }; }
   return out;
 }
 

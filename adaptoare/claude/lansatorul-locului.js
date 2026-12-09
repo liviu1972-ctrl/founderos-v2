@@ -9,7 +9,8 @@
 // Programul: ../program, ../../program (așezarea din instalare), apoi ../<depozitul programului> (folderul din cloud).
 // În cloud (sesiunea Claude din cloud sau FOUNDEROS_CALCULATOR=cloud), și numai acolo: dacă programul lipsește, îl
 // clonează (depozitul public, ramura principală, clonă scurtă), sub un lacăt, ca două hook-uri pornite deodată să nu
-// cloneze de două ori; apoi trece clona locului de pe HEAD detașat pe ramura principală, urmărind-o, iar programul îi
+// cloneze de două ori; apoi trece clona locului de pe HEAD detașat pe ramura principală, adusă întâi de pe GitHub și
+// urmărită, iar programul îi
 // pune identitatea omului. Pe calculator, paza uneltelor nu are ce păzi: lansatorul iese pe loc.
 
 const fs = require('fs');
@@ -81,16 +82,32 @@ function cloneaza() {
 }
 
 // Clona locului din cloud vine pe HEAD detașat, iar sincronizarea refuză atunci să salveze: trece pe ramura principală.
+// Ramura se aduce întâi de pe GitHub: într-o clonă refolosită de platformă („Restored saved setup”), `origin/<r>` poate fi
+// rămas în urmă (platforma aduce commitul nou pe HEAD detașat, fără să mute `origin/<r>`), iar trecerea pe el ar duce
+// locul înapoi, pe un commit fără lansator (proba din 9 dec., în Delta). Dacă aducerea cade, locul rămâne pe commitul pus
+// de platformă, doar cu ramura numită și urmărită; niciodată pe un `origin/<r>` neadus acum.
 function peRamura() {
   if (git(['symbolic-ref', '-q', 'HEAD']).status === 0) return;
   const are = (x) => git(['rev-parse', '--verify', '-q', `refs/remotes/origin/${x}`]).status === 0;
-  let r = String(git(['symbolic-ref', '-q', '--short', 'refs/remotes/origin/HEAD']).stdout || '').trim().replace(/^origin\//, '');
-  if (!r) r = ['main', 'master'].find(are) || '';
-  if (!r) r = ['main', 'master'].find((x) => git(['fetch', '-q', 'origin', `+refs/heads/${x}:refs/remotes/origin/${x}`]).status === 0) || '';
+  const adu = (x) => git(['fetch', '-q', 'origin', `+refs/heads/${x}:refs/remotes/origin/${x}`]).status === 0;
+  const spus = String(git(['symbolic-ref', '-q', '--short', 'refs/remotes/origin/HEAD']).stdout || '').trim().replace(/^origin\//, '');
+  const candidate = [...new Set([spus, 'main', 'master'].filter(Boolean))];
+  let r = candidate.find(adu) || '';
+  const adusa = !!r;
+  if (!r) r = spus || candidate.find(are) || '';
   if (!r) return;
-  const c = git(['checkout', '-q', '-B', r, '--track', `origin/${r}`]);
-  if (c.status !== 0) process.stderr.write(`founderOS: locul n-a putut trece pe ramura ${r}: ${String(c.stderr || '').trim().slice(0, 300)}\n`);
+  const c = adusa ? git(['checkout', '-q', '-B', r, '--track', `origin/${r}`]) : git(['checkout', '-q', '-B', r]);
+  if (c.status !== 0) { process.stderr.write(`founderOS: locul n-a putut trece pe ramura ${r}: ${String(c.stderr || '').trim().slice(0, 300)}\n`); return; }
+  if (!adusa) {
+    process.stderr.write(`founderOS: ramura ${r} nu s-a putut aduce de pe GitHub; locul rămâne pe commitul adus de platformă, pe ramura ${r}.\n`);
+    if (are(r)) git(['branch', '-q', `--set-upstream-to=origin/${r}`, r]);
+  }
+  if (!fs.existsSync(__filename)) {
+    process.stderr.write(`founderOS: GREȘEALĂ: după trecerea pe ramura ${r} (${String(git(['rev-parse', '--short', 'HEAD']).stdout || '').trim()}), lansatorul locului (.claude/founderos.js) nu mai e pe disc: ramura de pe GitHub e dinaintea lui. Comenzile prin lansator nu vor merge; locul trebuie adus la zi pe GitHub (ceas.js ceas --cloud da, pe calculator).\n`);
+    pierdut = true;
+  }
 }
+let pierdut = false;
 
 function pregateste(program) {
   peRamura();
@@ -133,4 +150,5 @@ function main() {
   return ruleaza(path.join(program, `${fel}.js`), rest, LOC);
 }
 
-process.exitCode = main();
+// lansatorul rămas fără el însuși pe disc nu se înghite: codul de ieșire îl spune și când programul a mers
+process.exitCode = ((cod) => (pierdut && cod === 0 ? 1 : cod))(main());

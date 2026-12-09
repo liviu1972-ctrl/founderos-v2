@@ -106,7 +106,15 @@ function regulaComenzii(r) {
 const potriveste = (c, reg) => aceeasi(c.script, reg.script) && reg.prefix.every((p, i) => c.args[i] === p);
 
 // Încheierea rulării: `ceas incheie "<ref>"` (sau `<program>/ceas.js incheie …`).
-const eIncheierea = (c, program, ref) => !!c && !c.motiv && aceeasi(c.script, path.join(program, 'ceas.js')) && c.args[0] === 'incheie' && String(c.args[1] || '').toLowerCase() === ref.toLowerCase();
+// `refuri`: referința rulării cu `id` din loc.yaml și, ca la `ceas.js`, cu numele folderului (le primește pe amândouă).
+const eIncheierea = (c, program, refuri) => !!c && !c.motiv && aceeasi(c.script, path.join(program, 'ceas.js')) && c.args[0] === 'incheie' && refuri.some((r) => String(c.args[1] || '').toLowerCase() === r.toLowerCase());
+
+// `id` din loc.yaml, fără să încarce programul (ca `idLoc` din nucleu/ceas.js); fără el, numele folderului.
+function idLocului(loc) {
+  let id = '';
+  try { id = (/^id:\s*["']?([^"'\s#]+)/m.exec(fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8')) || [])[1] || ''; } catch { id = ''; }
+  return id || path.basename(path.resolve(loc));
+}
 
 // ---------- Numele uneltelor ----------
 
@@ -167,11 +175,12 @@ function peLista(intrare, lista, { program, loc }) {
 // Hotărârea, fără efecte: { decizie: 'deny' | null, motiv }. `l` e lacătul, `permise`/`refuzate` lista rulării.
 function decide(intrare, { l, permise, refuzate = [], program, loc, acum = new Date() }) {
   const nume = String(intrare.tool_name || '');
-  const ref = `${path.basename(loc)}/${l.id}${l.stafeta ? `#${l.task}` : ''}`;
+  const rulare = `${l.id}${l.stafeta ? `#${l.task}` : ''}`;
+  const ref = `${idLocului(loc)}/${rulare}`;
   const lasa = (motiv) => ({ decizie: null, motiv });
   const incheie = `node .claude/founderos.js ceas incheie "${ref}" --rezultat <reusita|esuata|sarita|blocata|asteapta> --rezumat "<un rând>"`;
   const c = SHELL.includes(nume) ? comanda((intrare.tool_input || {}).command, { program, loc, cwd: intrare.cwd }) : null;
-  if (c && eIncheierea(c, program, ref)) return lasa('încheierea rulării');
+  if (c && eIncheierea(c, program, [ref, `${path.basename(path.resolve(loc))}/${rulare}`])) return lasa('încheierea rulării');
   const peste = l.limita && Date.parse(l.limita) <= acum.getTime();
   const nu = (motiv) => ({ decizie: 'deny', motiv: `founderOS: ${motiv} Nu încerca altă cale: notezi ce n-ai putut face și închei rularea: ${incheie}` });
   if (peste) return nu(`rularea „${ref}” a trecut de limita de timp (${new Date(l.limita).toISOString()}); acum merge doar încheierea ei, nu „${nume}”.`);

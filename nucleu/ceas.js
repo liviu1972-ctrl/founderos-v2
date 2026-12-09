@@ -167,6 +167,14 @@ function omulCeasului(loc, env = process.env) {
   return om ? String(om) : omulDeAici(loc).om;
 }
 
+// Numele locului în referința unei rulări („<loc>/<proces>”), în commituri și în mesaje: `id` din loc.yaml, ca rularea să
+// se numească la fel oriunde (în cloud, folderul e numele clonei: proba din 9 dec.); fără `id`, numele folderului.
+function idLoc(loc) {
+  let id = '';
+  try { id = String(dateLoc(loc).id || '').trim(); } catch { id = ''; }
+  return id || path.basename(path.resolve(loc));
+}
+
 // Locurile ceasului de aici: pe calculator, cele de sub rădăcină; în cloud, doar locul în care stă (punctul 3).
 function locurileCeasului(oricare, env = process.env) {
   if (!inCloud(env)) return locurile(oricare);
@@ -451,7 +459,7 @@ function liniste(lista, { acum, minute: min, sesiune = null }) {
     for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.jsonl'))) {
       if (sesiune && f === `${sesiune}.jsonl`) continue;
       const t = fs.statSync(path.join(dir, f)).mtimeMs;
-      if (t >= limita && t <= acum.getTime() + 60000) return { liniste: false, loc: path.basename(loc), la: new Date(t).toISOString() };
+      if (t >= limita && t <= acum.getTime() + 60000) return { liniste: false, loc: idLoc(loc), la: new Date(t).toISOString() };
     }
   }
   return { liniste: true };
@@ -499,7 +507,7 @@ function stafeta(loc, { om, acum, pol, lista, env = process.env }) {
     if (a.felDeLucru !== 'autonom' || T.responsabil !== `rol:${a.rol}`) continue;
     if (AUTOMATE.includes(C.declansator) && p.activitati[0] === a.id) continue;
     if (p.stare === 'pauza' || omulProcesului(loc, p) !== om) continue;
-    const y = { ref: `${path.basename(loc)}/${p.id}#${T.id}`, id: p.id, task: T.id, caz: C.id, activitate: a.id, loc: path.basename(loc), rol: a.rol, titlu: T.titlu, cand: T.creataLa, recuperare: false, stafeta: true };
+    const y = { ref: `${idLoc(loc)}/${p.id}#${T.id}`, id: p.id, task: T.id, caz: C.id, activitate: a.id, loc: idLoc(loc), rol: a.rol, titlu: T.titlu, cand: T.creataLa, recuperare: false, stafeta: true };
     const fr = { fel: 'timp', fereastra: p.declansator.fereastra || (p.declansator.ore ? 'oricand' : null), ore: model.ore(p.declansator.ore) };
     const f = p.declansator.fel === 'timp' ? fereastraLui(fr) : null;
     const n = asteptariAzi(lista, `${p.id}/${a.id}`, taskuri.caleTask(T.id), acum);
@@ -551,10 +559,10 @@ function scadente(locCeas, { acum = new Date(), sesiune = null, env = process.en
   const motive = [];
   for (const x of lista) {
     const d = dateLoc(x);
-    if (d.repetitie === true) { motive.push(`${path.basename(x)}: repetiție`); continue; }
-    if (!membri(x).includes(om)) { motive.push(`${path.basename(x)}: ${om} nu e membru`); continue; }
+    if (d.repetitie === true) { motive.push(`${idLoc(x)}: repetiție`); continue; }
+    if (!membri(x).includes(om)) { motive.push(`${idLoc(x)}: ${om} nu e membru`); continue; }
     const l = lacat(x);
-    if (lacatViu(l, acum)) { motive.push(`${path.basename(x)}: rulează deja „${numeRulare(l)}”`); continue; }
+    if (lacatViu(l, acum)) { motive.push(`${idLoc(x)}: rulează deja „${numeRulare(l)}”`); continue; }
     gata.push(x);
   }
   if (!gata.length) return gol(motive.join('; ') || 'niciun loc');
@@ -579,7 +587,7 @@ function scadente(locCeas, { acum = new Date(), sesiune = null, env = process.en
     for (const r of procese.filter((y) => seCalculeaza(y) && omulProcesului(x, y) === om)) {
       const s = stareaOricarui(r, ale(r.id), cal, acum);
       if (!s.restant || r.stare === 'pauza') continue;
-      const y = { ref: `${path.basename(x)}/${r.id}`, id: r.id, loc: path.basename(x), rol: r.rol, titlu: r.titlu, cand: s.restant.la.toISOString(), recuperare: s.recuperare };
+      const y = { ref: `${idLoc(x)}/${r.id}`, id: r.id, loc: idLoc(x), rol: r.rol, titlu: r.titlu, cand: s.restant.la.toISOString(), recuperare: s.recuperare };
       // ceasul în cloud (§8a punctul 7): ce rulează pe celălalt ceas se sare aici, la vedere, fără task și fără rând
       const altunde = undeNuRuleaza(x, r.activitate, env);
       if (altunde) { amanate.push({ ...y, motiv: altunde }); continue; }
@@ -631,7 +639,7 @@ function scadente(locCeas, { acum = new Date(), sesiune = null, env = process.en
 
 function gaseste(loc, id) {
   const r = citesteProcese(loc).find((x) => x.id === id);
-  if (!r) throw eroare(`procesul „${id}” nu e un proces cu declanșator automat în ${path.basename(loc)}`);
+  if (!r) throw eroare(`procesul „${id}” nu e un proces cu declanșator automat în ${idLoc(loc)}`);
   return r;
 }
 
@@ -738,7 +746,7 @@ function incepe(loc, id, { acum = new Date(), program, oricum = false, proba = f
     altunde(r.activitate);
     lacatLiber(loc, acum);
     const lista = rezultate(loc, id);
-    if (pauzaDupaEsecuri(lista)) throw eroare(`procesul „${id}” e pe pauză după două eșecuri; îl reia omul (ceas.js reia ${path.basename(loc)}/${id})`);
+    if (pauzaDupaEsecuri(lista)) throw eroare(`procesul „${id}” e pe pauză după două eșecuri; îl reia omul (ceas.js reia ${idLoc(loc)}/${id})`);
     if (model.pregatit(loc, r.rol)) throw eroare(NEPORNIT(r.rol));
     if (TRIMITE_DIN_AFARA(r.activitate)) throw eroare(TRIMITE_DIN_AFARA(r.activitate));
     if (niciodata(r)) throw eroare(`procesul „${id}” are frecvența „niciodata”: nu rulează; îl repornești schimbându-i frecvența (cadenta) în proces.md`);
@@ -899,7 +907,7 @@ function incheie(loc, id, { rezultat, rezumat = '', acum = new Date(), task = nu
   // ca la „blocata”; în v1 o arăta Puntea, la „Te așteaptă”. La ștafetă pauza nu se aplică (§8).
   const pauza = !l.stafeta && fin === 'esuata' && pauzaDupaEsecuri([...rezultate(loc, id), { rezultat: fin }]);
   const inchis = ['incheiata', 'anulata'].includes(T.stare); // închis între timp de om: rămâne cum l-a lăsat el
-  const text = `Rularea din ${cheieZi(l.inceput)}: ${fin}. ${curat(rezumat, 900)}${pauza ? ` Procesul e pe pauză după două eșecuri: îl reiei cu \`ceas.js reia ${path.basename(loc)}/${id}\`.` : ''}`;
+  const text = `Rularea din ${cheieZi(l.inceput)}: ${fin}. ${curat(rezumat, 900)}${pauza ? ` Procesul e pe pauză după două eșecuri: îl reiei cu \`ceas.js reia ${idLoc(loc)}/${id}\`.` : ''}`;
   if (inchis) taskuri.comenteaza(loc, l.task, { text }, SISTEM);
   else if (REUSITE.includes(fin)) taskuri.incheie(loc, l.task, { versiune: T.versiune, rezultat: 'reusita', explicatie: curat(rezumat, 500) || null }, SISTEM);
   else {
@@ -1001,6 +1009,6 @@ module.exports = {
   randuri, rezultate, scrieRand, pauzaDupaEsecuri, calendar, liniste, codProiect, lacat, costInLacat, scadente, noteazaBataia,
   incepe, incheie, reia, stari, scoateRularileDinStare, cazute, LIMITA_ATINSA, LIMITA_SPUSA, REZULTATE, modelulRularii,
   // ceasul în cloud (§8a)
-  executorul, inCloud, ceasInCloud, puneCeasInCloud, omulCeasului, locurileCeasului, undeNuRuleaza, undeRuleazaActivitatile, creat,
+  idLoc, executorul, inCloud, ceasInCloud, puneCeasInCloud, omulCeasului, locurileCeasului, undeNuRuleaza, undeRuleazaActivitatile, creat,
   MINUTE_RULARE, rulareaSesiunii, incheieRamasa, ultimaBataieCloud, semnulZilei, CEAS_CLOUD,
 };

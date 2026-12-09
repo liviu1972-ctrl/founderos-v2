@@ -94,8 +94,11 @@ test('cere calculator: după numele uneltelor; conectorul contului și programul
   assert.strictEqual(C.undeRuleaza(['citire-fisiere', 'scriere-fisiere', 'citeste-web']).cereCalculator, false);
   assert.strictEqual(C.undeRuleaza(['citeste-email', 'trimite-email', 'citeste-calendar', 'citeste-drive']).cereCalculator, false);
   assert.deepStrictEqual(C.undeRuleaza(['citeste-whatsapp', 'citire-fisiere']).deCalculator, [{ actiune: 'citeste-whatsapp', conector: 'WhatsApp personal' }]);
-  assert.strictEqual(C.undeRuleaza(['mcp__claude_ai_Gmail__search_threads']).cereCalculator, false);
-  assert.strictEqual(C.undeRuleaza(['mcp__registru__list_orders']).deCalculator[0].conector, 'registru');
+  // un nume brut de unealtă nu e o acțiune (§8): nu dă nicio unealtă rulării, deci nu e nici a contului (proba din 9 dec.)
+  assert.deepStrictEqual(C.undeRuleaza(['mcp__claude_ai_Gmail__search_threads']).deCalculator, [{ actiune: 'mcp__claude_ai_Gmail__search_threads', conector: 'mcp__claude_ai_Gmail__search_threads' }]);
+  assert.strictEqual(C.areUnelteCont(['mcp__claude_ai_Gmail__search_threads']), false);
+  assert.strictEqual(C.areUnelteCont(['citeste-email']), true);
+  assert.strictEqual(C.undeRuleaza(['mcp__registru__list_orders']).deCalculator[0].conector, 'mcp__registru__list_orders');
   // o acțiune pe care programul nu o are (un conector propriu instalat la om) e de calculator
   assert.deepStrictEqual(C.undeRuleaza(['citeste-comenzi']).deCalculator, [{ actiune: 'citeste-comenzi', conector: 'citeste-comenzi' }]);
   // `unelte_daca_exista`: merge și fără, deci nu cere calculator (dimineața citește WhatsApp doar dacă e legat)

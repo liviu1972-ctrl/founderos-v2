@@ -181,6 +181,110 @@ test('în cloud, lansatorul clonează programul o dată (două hook-uri deodată
   assert.strictEqual(git(loc, 'rev-parse', '--abbrev-ref', '@{u}'), 'origin/main');
 });
 
+// Clona refolosită de platformă (proba din 9 dec., Delta: „Restored saved setup”, apoi „Fetching repository”): clona e
+// făcută când pe GitHub era doar commitul A (fără lansator); platforma aduce commitul nou și îl pune pe HEAD detașat, fără
+// să mute `origin/main`, rămas pe A. `ramura`: ramura de pe GitHub pe care stă commitul nou (main, sau alta: atunci
+// ramura principală de pe GitHub e chiar dinaintea lansatorului).
+function clonaRefolosita({ ramura = 'main' } = {}) {
+  const r = temp('fos-lansator-refolosit-');
+  const prog = depozit(programFals(path.join(r, 'sursa-program')));
+  const sursa = path.join(r, 'sursa-delta');
+  scrie(sursa, { 'loc.yaml': 'id: delta\nfel: organizatie\n' });
+  const gol = depozit(sursa);
+  const A = git(sursa, 'rev-parse', 'HEAD');
+  const loc = path.join(r, 'home', 'user', 'founderos-proba-delta');
+  execFileSync('git', ['clone', '-q', gol, loc], { stdio: 'ignore' });
+  if (ramura !== 'main') git(sursa, 'checkout', '-q', '-b', ramura);
+  cuLansator(sursa, pathToFileURL(prog).href);
+  git(sursa, 'add', '-A');
+  git(sursa, 'commit', '-q', '-m', 'lansatorul');
+  git(sursa, 'push', '-q', gol, ramura);
+  const B = git(sursa, 'rev-parse', 'HEAD');
+  // cu adresa, nu cu numele „origin”: doar FETCH_HEAD, ca platforma
+  git(loc, 'fetch', '-q', gol, ramura);
+  git(loc, 'checkout', '-q', '--detach', 'FETCH_HEAD');
+  assert.strictEqual(git(loc, 'rev-parse', 'origin/main'), A, 'origin/main a rămas în urmă');
+  assert.strictEqual(git(loc, 'rev-parse', 'HEAD'), B);
+  return { r, loc, A, B, L: path.join(loc, '.claude', 'founderos.js') };
+}
+const pornesteInCloud = (L) => spawnSync(process.execPath, [L, 'hook', 'start'], { input: '{}', encoding: 'utf8', env: { ...faraCloud(), CLAUDE_CODE_REMOTE: 'true' } });
+
+test('clona refolosită: lansatorul aduce ramura de pe GitHub și trece pe ea, nu pe origin/main rămas în urmă', () => {
+  const { loc, B, L } = clonaRefolosita();
+  const x = pornesteInCloud(L);
+  assert.strictEqual(x.status, 7, x.stderr);
+  assert.strictEqual(git(loc, 'symbolic-ref', '--short', 'HEAD'), 'main');
+  assert.strictEqual(git(loc, 'rev-parse', 'HEAD'), B, 'locul rămâne pe commitul nou');
+  assert.ok(fs.existsSync(L), 'lansatorul e la locul lui');
+  assert.strictEqual(git(loc, 'rev-parse', '--abbrev-ref', '@{u}'), 'origin/main');
+  assert.strictEqual(git(loc, 'rev-parse', 'origin/main'), B);
+  assert.strictEqual(git(loc, 'status', '--porcelain'), '');
+});
+
+test('clona refolosită, fără GitHub: locul rămâne pe commitul pus de platformă, pe ramura principală, cu motivul spus', () => {
+  const { r, loc, B, L } = clonaRefolosita();
+  git(loc, 'remote', 'set-url', 'origin', path.join(r, 'nu-exista.git'));
+  const x = pornesteInCloud(L);
+  assert.strictEqual(x.status, 7, x.stderr);
+  assert.match(x.stderr, /ramura main nu s-a putut aduce de pe GitHub; locul rămâne pe commitul adus de platformă/);
+  assert.strictEqual(git(loc, 'symbolic-ref', '--short', 'HEAD'), 'main');
+  assert.strictEqual(git(loc, 'rev-parse', 'HEAD'), B, 'niciodată înapoi pe origin/main neadus');
+  assert.ok(fs.existsSync(L));
+  assert.strictEqual(git(loc, 'rev-parse', '--abbrev-ref', '@{u}'), 'origin/main');
+});
+
+test('ramura principală de pe GitHub e dinaintea lansatorului: lansatorul rămas fără el însuși o spune tare', () => {
+  const { loc, A, L } = clonaRefolosita({ ramura: 'sesiune' });
+  const x = pornesteInCloud(L);
+  assert.strictEqual(git(loc, 'rev-parse', 'HEAD'), A);
+  assert.ok(!fs.existsSync(L));
+  assert.match(x.stderr, /GREȘEALĂ: după trecerea pe ramura main \([0-9a-f]+\), lansatorul locului \(\.claude\/founderos\.js\) nu mai e pe disc/);
+});
+
+// ---------- Numele locului în referința rulării (proba din 9 dec.) ----------
+
+test('referința rulării poartă id-ul din loc.yaml, nu numele folderului (clona din cloud are alt nume)', () => {
+  const { loc } = delta({ unde: 'founderos-proba-delta' });
+  assert.strictEqual(R.idLoc(loc), 'delta');
+  const r = R.scadente(loc, { acum: ACUM, env: CLOUD });
+  assert.ok(r.rulari.length && r.rulari.every((y) => y.ref.startsWith('delta/') && y.loc === 'delta'), JSON.stringify(r.rulari));
+  const env = { ...faraCloud(), FOUNDEROS_CALCULATOR: 'cloud', FOUNDEROS_OM: 'ilinca' };
+  const ceas = (...a) => spawnSync(process.execPath, [path.join(PROGRAM, 'ceas.js'), ...a], { cwd: loc, env, encoding: 'utf8' });
+  const inc = ceas('incepe', 'delta/fisiere', '--oricum', '--json');
+  assert.strictEqual(inc.status, 0, inc.stderr);
+  assert.match(JSON.parse(inc.stdout).text || '', /./);
+  // numele folderului merge și el, ca înainte
+  const inch = ceas('incheie', 'founderos-proba-delta/fisiere', '--rezultat', 'reusita', '--rezumat', 'gata');
+  assert.strictEqual(inch.status, 0, inch.stderr);
+  assert.match(inch.stdout, /^Încheiat: founderos-proba-delta\/fisiere, reusita/);
+  // paza din cloud numește rularea cu id-ul și lasă încheierea scrisă oricum
+  const l = R.incepe(loc, 'observa', { acum: ACUM, program: P, env: CLOUD });
+  const { permise, refuzate } = actiuni.listaRularii(loc, l, P);
+  const judeca = (command) => paza.decide({ tool_name: 'Bash', tool_input: { command }, cwd: loc }, { l, permise, refuzate, program: P, loc, acum: ACUM });
+  assert.strictEqual(judeca('node .claude/founderos.js ceas incheie "delta/observa" --rezultat reusita --rezumat "gata"').decizie, null);
+  assert.strictEqual(judeca('node .claude/founderos.js ceas incheie "founderos-proba-delta/observa" --rezultat reusita --rezumat "gata"').decizie, null);
+  assert.match(judeca('node .claude/founderos.js ceas agent "delta/observa"').motiv, /incheie "delta\/observa"/);
+  // un loc fără id: numele folderului, ca înainte
+  const fara = path.join(temp('fos-cloudh-faraid-'), 'yobi');
+  scrie(fara, { 'loc.yaml': 'fel: organizatie\n' });
+  assert.strictEqual(R.idLoc(fara), 'yobi');
+});
+
+// ---------- Numele brut de unealtă în unelte_permise ----------
+
+test('unelte_permise cu numele brut al unei unelte: nu e a contului, nu intră în rulare, iar verifica îl refuză limpede', () => {
+  const { loc } = delta();
+  const brut = 'mcp__claude_ai_Google_Calendar__list_events';
+  scrie(loc, { 'operational/procese/fisiere/activitati/fisiere.md': activitate('fisiere', ['citire-fisiere', brut]) });
+  const C = require('../nucleu/conectori');
+  assert.strictEqual(C.areUnelteCont([brut]), false, 'împărțirea nu-l socotește unealtă a contului');
+  assert.deepStrictEqual(C.pentruRulare([brut], C.alProgramului()), [], 'nu intră în lista rulării');
+  const p = require('../nucleu/model').verifica(loc).filter((x) => x.includes(brut));
+  assert.ok(p.some((x) => /e numele unei unelte, nu o acțiune; scrii acțiunea din harta conectorului \(de exemplu citeste-calendar\)/.test(x)), JSON.stringify(p));
+  // în cloud nu ajunge la „sesiunea face rolul”: cere calculator, ca orice acțiune necunoscută
+  assert.match(R.undeNuRuleaza(loc, require('../nucleu/model').activitate(loc, 'fisiere', 'fisiere'), CLOUD) || '', /așteaptă calculatorul/);
+});
+
 // ---------- Cum rulează o activitate în cloud (punctul 8) ----------
 
 test('incepe în cloud: cu unelte ale contului face sesiunea rolul (limita de 9 minute); fără ele, agent', () => {
@@ -420,7 +524,23 @@ test('ceas.js cloud: verificările, numele, ora, depozitul, mesajul și doar con
   assert.strictEqual(r.verificari.find((v) => /GitHub$/.test(v.ce)).bine, true);
   assert.strictEqual(r.verificari.find((v) => /Lansatorul/.test(v.ce)).bine, false);
   assert.strictEqual(r.gata, false);
-  assert.match(r.pasi[2], /ceas\.js" ceas --cloud da --loc/);
+  // comutatorul e pornit: verificarea o spune, iar pasul lui nu mai e cerut (proba din 9 dec.)
+  assert.strictEqual(r.verificari.find((v) => /^Comutatorul/.test(v.ce)).bine, true);
+  assert.ok(!r.pasi.some((p) => /--cloud da/.test(p)), r.pasi.join('\n'));
+  // modelul programării: al rulării făcute de sesiune („observa” are Gmail-ul contului), aici „cel ieftin”
+  assert.strictEqual(r.programare.model, 'sonnet');
+  assert.match(r.pasi[1], /modelul sonnet/);
+  assert.ok(!Object.hasOwn(r.programare, 'unelte'), 'fără listă de unelte');
+  // cu modelul procesului, al lui
+  scrie(loc, { 'operational/procese/observa/proces.md': proces('observa').replace('gazda:', 'model: opus\ngazda:') });
+  assert.strictEqual(pregatireCloud(loc).programare.model, 'opus');
+  // comutatorul oprit: pasul lui e cerut, fără să oprească pregătirea
+  R.puneCeasInCloud(loc, false);
+  const o = pregatireCloud(loc);
+  assert.strictEqual(o.verificari.find((v) => /^Comutatorul/.test(v.ce)).bine, false);
+  assert.ok(o.pasi.some((p) => /ceas\.js" ceas --cloud da --loc/.test(p)));
+  assert.strictEqual(o.gata, r.gata);
+  R.puneCeasInCloud(loc, true);
   const j = JSON.parse(execFileSync(process.execPath, [path.join(PROGRAM, 'ceas.js'), 'cloud', '--loc', loc, '--json'], { encoding: 'utf8', env: faraCloud() }));
   assert.strictEqual(j.programare.nume, 'founderOS: ceasul Delta');
   const t = execFileSync(process.execPath, [path.join(PROGRAM, 'ceas.js'), 'cloud', '--loc', loc], { encoding: 'utf8', env: faraCloud() });

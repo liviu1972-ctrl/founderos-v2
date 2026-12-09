@@ -3,7 +3,7 @@
 // Ceasul unic (§8), ca `tools/rutine.js` din v1. Ceasul (programarea din aplicația Claude, din oră în oră) doar bate;
 // frâna din hook oprește bătaia goală înainte de model; restul e aici. Biblioteca: nucleu/ceas.js.
 // O rulare se scrie „<loc>/<proces>” când e scadența unui proces cu declanșator automat (de exemplu yobi/consolidare)
-// și „<loc>/<proces>#<task>” când e un task autonom rămas de făcut într-un caz deschis (ștafeta); loc e numele folderului.
+// și „<loc>/<proces>#<task>” când e un task autonom rămas de făcut într-un caz deschis (ștafeta); loc e `id` din loc.yaml (același oriunde, și în cloud).
 //
 //   scadente [--sesiune <id>]                 ce are de rulat ceasul acum (gol: nimic, cu motivul)
 //   incepe <rulare> [--oricum] [--proba]      lacătul, cazul și taskul rulării, cu pașii activității
@@ -58,8 +58,11 @@ function argumente(argv) {
 function tinta(oricare, ref) {
   const m = /^([^/\\#]+)[/\\]([^/\\#]+)(?:#([^/\\#]+))?$/.exec(String(ref || ''));
   if (!m) throw new Error('rularea se scrie „<loc>/<proces>” sau „<loc>/<proces>#<task>”, de exemplu yobi/consolidare');
-  // în cloud, doar locul în care stă ceasul (§8a punctul 3)
-  const loc = R.locurileCeasului(oricare).find((x) => path.basename(x).toLowerCase() === m[1].toLowerCase());
+  // în cloud, doar locul în care stă ceasul (§8a punctul 3). Locul se recunoaște după `id` din loc.yaml, ca referința
+  // să fie aceeași oriunde (în cloud folderul e numele clonei); numele folderului merge și el, ca înainte.
+  const lista = R.locurileCeasului(oricare);
+  const e = (a) => String(a).toLowerCase() === m[1].toLowerCase();
+  const loc = lista.find((x) => e(R.idLoc(x))) || lista.find((x) => e(path.basename(x)));
   if (!loc) throw new Error(`„${m[1]}” nu e un loc de pe acest calculator`);
   return { loc, id: m[2], task: m[3] || null };
 }
@@ -91,7 +94,7 @@ function agentulRolului(loc, rol) {
   genereaza(loc);
   const acasa = process.env.FOUNDEROS_CLAUDE_HOME || path.join(os.homedir(), '.claude');
   const unde = [path.join(loc, '.claude', 'agents', `${rol}.md`), path.join(acasa, 'agents', `${rol}.md`)];
-  if (!unde.some((f) => fs.existsSync(f))) throw new Error(`rolul „${rol}” nu are agent în ${path.basename(loc)} (fișa lipsește, e pregătit sau are agent: false)`);
+  if (!unde.some((f) => fs.existsSync(f))) throw new Error(`rolul „${rol}” nu are agent în ${R.idLoc(loc)} (fișa lipsește, e pregătit sau are agent: false)`);
 }
 
 // Semnele ceasului pentru paza trimiterilor (§11): FOUNDEROS_EMAIL_PERMIS și FOUNDEROS_WHATSAPP_PERMIS, doar unei
@@ -224,7 +227,7 @@ function urmeazaInCloud(loc, l, ref) {
   const rol = citesteRoluri(loc).find((r) => r.id === l.rol);
   const lim = new Date(l.limita);
   const ora = `${String(lim.getHours()).padStart(2, '0')}:${String(lim.getMinutes()).padStart(2, '0')}`;
-  const agentul = rol ? textAgent(rol, dateLoc(loc).nume || path.basename(loc), PROGRAM).replace(/^---\n[\s\S]*?\n---\n+/, '').trim() : '';
+  const agentul = rol ? textAgent(rol, dateLoc(loc).nume || R.idLoc(loc), PROGRAM).replace(/^---\n[\s\S]*?\n---\n+/, '').trim() : '';
   return [
     `Urmează: tu faci rolul. Activitatea are unelte ale contului, pe care le are doar sesiunea aceasta; nu porni ${LANSAT} agent.`,
     `1. Intri în pielea rolului „${l.rol}”: fișa e \`${rol ? `roluri/${rol.dir}/fisa.md` : `roluri/${l.rol}/fisa.md`}\`, iar mai jos e, întocmai, ce primește agentul rolului.`,
@@ -249,21 +252,34 @@ function pregatireCloud(loc) {
   const lansator = '.claude/founderos.js';
   const comis = g(['ls-files', '--error-unmatch', lansator]).status === 0 && iesire(['status', '--porcelain', '--', lansator]) === '';
   const trimis = !!principala && g(['cat-file', '-e', `origin/${principala}:${lansator}`]).status === 0 && g(['diff', '--quiet', `origin/${principala}`, 'HEAD', '--', lansator]).status === 0;
-  const numeLoc = dateLoc(loc).nume || path.basename(loc);
+  const numeLoc = dateLoc(loc).nume || R.idLoc(loc);
   const P = `node "${PROGRAM}/ceas.js"`;
+  const pornit = R.ceasInCloud(loc);
+  const comutator = `${P} ceas --cloud da --loc "${loc.replace(/\\/g, '/')}"`;
   const verificari = [
     { ce: 'Locul are depozit pe GitHub', bine: !!depozit, unde: depozit || origin || null, cum: dateLoc(loc).fel === 'personal' ? 'Copia pe GitHub a locului personal: `instaleaza.js copie <adresa>` (obligatorie pentru ceasul în cloud).' : 'Locul se leagă de un depozit GitHub al organizației.' },
     { ce: 'Locul e pe ramura principală', bine: !!ramura && ramura === principala, unde: ramura || 'HEAD detașat', cum: `Revii pe ramura principală (${principala || 'main'}) înainte de programare.` },
     { ce: 'Lansatorul (.claude/founderos.js) e comis și trimis pe GitHub', bine: comis && trimis, unde: comis ? (trimis ? 'comis și trimis' : 'comis, netrimis') : 'necomis', cum: `Îl comite și îl trimite pasul comutatorului (${P} ceas --cloud da), sau prima sesiune pornită în loc.` },
+    // comutatorul nu oprește pregătirea: îl pune pasul lui, după programare (proba din 9 dec.: pasul se cerea și pornit)
+    { ce: 'Comutatorul ceasului din cloud e pornit (ceas_in_cloud: da în loc.yaml)', bine: pornit, unde: pornit ? 'da' : 'nu', cum: 'Îl pornește pasul comutatorului, de mai jos, după programare.', pas: true },
     { ce: 'Contul Claude e legat de GitHub, cu acces la depozitul locului', bine: null, cum: 'Se vede în aplicația Claude, la programări, când alegi depozitul. Pe Team, GitHub se pornește întâi pentru organizație, de un Owner: Organization settings → Git providers → „Enable GitHub integration”, apoi „Connect”.' },
   ];
   // conectorii contului ceruți de activitățile autonome care rulează în cloud, din aceeași listă ca a rulării
   const pachete = conectori.alProgramului();
   const ceruti = new Map();
+  // Modelul programării: o activitate cu unelte ale contului o face sesiunea programării, deci pe modelul ei. Modelul e
+  // cel al rulării (`modelulRularii`: al procesului, al rolului, al locului, apoi „cel ieftin”); cu activități pe modele
+  // diferite, sau fără niciuna, cel al locului.
+  const modeleSesiune = new Set();
   for (const x of R.undeRuleazaActivitatile(loc).filter((y) => y.unde === 'cloud')) {
     let a;
     try { a = require('./nucleu/model').activitate(loc, x.proces, x.activitate); } catch { continue; }
     if (!a || !a.rol) continue;
+    if (a.prin !== 'somn' && conectori.areUnelteCont(a.unelte)) {
+      let pm = null;
+      try { pm = require('./nucleu/model').proces(loc, x.proces).model; } catch { pm = null; }
+      modeleSesiune.add(R.modelulRularii(loc, { proces: pm, rol: a.rol }));
+    }
     const { permise } = actiuni.listaRularii(loc, { rol: a.rol, caz: null, unelte: a.unelte, surseWeb: a.surseWeb || [] }, PROGRAM);
     for (const u of permise.filter((y) => conectori.felulUneltei(y) === 'cont')) {
       const server = u.split('__')[1];
@@ -277,18 +293,19 @@ function pregatireCloud(loc) {
   const programare = {
     nume: `founderOS: ceasul ${numeLoc}`,
     cand: 'din oră în oră, la minutul 7', cron: '7 * * * *',
+    model: modeleSesiune.size === 1 ? [...modeleSesiune][0] : R.modelulRularii(loc),
     depozite: depozit ? [depozit] : [],
     mesaj: textProgramareCloud(),
     conectori: [...ceruti.values()],
   };
-  const gata = verificari.every((v) => v.bine !== false);
+  const gata = verificari.every((v) => v.bine !== false || v.pas);
   const pasi = [
-    'Verificările de mai sus; una cu „nu” se repară întâi.',
-    `Programarea, cu unealta de programări a aplicației: numele „${programare.nume}”, ${programare.cand} (cron ${programare.cron}), un singur depozit atașat, ${depozit || 'al locului'}, mesajul de mai jos, întocmai, și doar conectorii de mai jos, fiecare numit cu numele lui (${programare.conectori.map((c) => c.nume).join(', ') || 'niciunul'}); scoți orice alt conector al contului.`,
-    `Comutatorul: ${P} ceas --cloud da --loc "${loc.replace(/\\/g, '/')}" (îl scrie în loc.yaml, pune paza uneltelor în setări și trimite locul pe GitHub).`,
+    `Verificările de mai sus; una cu „nu” se repară întâi${pornit ? '' : ' (comutatorul, la pasul lui)'}.`,
+    `Programarea, cu unealta de programări a aplicației: numele „${programare.nume}”, ${programare.cand} (cron ${programare.cron}), modelul ${programare.model}, un singur depozit atașat, ${depozit || 'al locului'}, mesajul de mai jos, întocmai, și doar conectorii de mai jos, fiecare numit cu numele lui (${programare.conectori.map((c) => c.nume).join(', ') || 'niciunul'}); scoți orice alt conector al contului.`,
+    ...(pornit ? [] : [`Comutatorul: ${comutator} (îl scrie în loc.yaml, pune paza uneltelor în setări și trimite locul pe GitHub).`]),
     `O bătaie de probă: rulezi programarea o dată, acum. După ea, locul adus de pe GitHub are în memorie/ceas-cloud.md rândul de azi (${P} stare --loc "${loc.replace(/\\/g, '/')}" arată rulările).`,
   ];
-  return { loc: path.basename(loc), gata, verificari, programare, pasi };
+  return { loc: R.idLoc(loc), gata, verificari, programare, pasi };
 }
 
 // Comutatorul pe GitHub: setările locului regenerate (paza uneltelor intră sau iese), lansatorul, unirea pe rânduri,
@@ -300,7 +317,7 @@ function trimiteComutatorul(loc, pus) {
     const S = require('./nucleu/sincronizare');
     const cai = ['loc.yaml', '.claude/settings.json', '.claude/founderos.js', '.gitattributes'].filter((c) => fs.existsSync(path.join(loc, c)));
     if (!fs.existsSync(path.join(loc, '.git'))) return ' Locul nu are Git: comutatorul rămâne doar aici.';
-    S.salveazaCai(loc, `Ceasul din cloud: ${pus === 'da' ? 'pornit' : 'oprit'} pentru ${path.basename(loc)}`, cai);
+    S.salveazaCai(loc, `Ceasul din cloud: ${pus === 'da' ? 'pornit' : 'oprit'} pentru ${R.idLoc(loc)}`, cai);
     const r = S.sincronizeaza(loc, { om: omulDeAici(loc).om, cuSalvare: false, mesaj: 'Ceasul din cloud: comutatorul', timeoutRetea: 30000 });
     if (r.rezultat === 'local') return ' Locul n-are depozit pe GitHub: comutatorul e salvat doar aici.';
     return ['oprit', 'offline', 'ocupat'].includes(r.rezultat) ? ` Trimiterea pe GitHub: ${r.rezultat}${r.motiv ? ` (${r.motiv})` : ''}; comutatorul pleacă la sincronizarea următoare.` : ' Trimis pe GitHub.';
@@ -312,7 +329,7 @@ function textPregatireCloud(r) {
   return [
     `Ceasul în cloud pentru ${r.loc}: ce pune agentul omului în programare.`,
     '', 'Verificările:', ...r.verificari.map((v) => `- ${v.ce}: ${da(v.bine)}${v.unde ? ` (${v.unde})` : ''}${v.bine === true ? '' : `. ${v.cum}`}`),
-    '', 'Programarea:', `- numele: ${r.programare.nume}`, `- când: ${r.programare.cand} (cron ${r.programare.cron})`,
+    '', 'Programarea:', `- numele: ${r.programare.nume}`, `- când: ${r.programare.cand} (cron ${r.programare.cron})`, `- modelul: ${r.programare.model}`,
     `- depozitul atașat, unul singur: ${r.programare.depozite[0] || '(lipsește: locul n-are depozit pe GitHub)'}`,
     `- conectorii: ${r.programare.conectori.length ? r.programare.conectori.map((c) => `${c.nume} (${c.conector}; pentru ${c.activitati.join(', ')})`).join('; ') : 'niciunul'}`,
     '- mesajul, întocmai:', '', r.programare.mesaj, '',
@@ -375,9 +392,9 @@ function main(argv) {
     const t = tinta(aici, ref);
     const r = agent(t);
     if (r && typeof r.then === 'function') {
-      return r.then((x) => scrie(o, `Somnul locului (${path.basename(t.loc)}, făcut de program${x.modele.length ? `; ${x.modele.join(', ')}` : ''}${x.apeluri.length ? `; ${x.cost.toFixed(2)} $` : ''}):\n\n${x.text}`, x));
+      return r.then((x) => scrie(o, `Somnul locului (${R.idLoc(t.loc)}, făcut de program${x.modele.length ? `; ${x.modele.join(', ')}` : ''}${x.apeluri.length ? `; ${x.cost.toFixed(2)} $` : ''}):\n\n${x.text}`, x));
     }
-    return scrie(o, `Rolul ${r.rol} (${path.basename(t.loc)}${r.modele.length ? `, ${r.modele.join(", ")}` : ""}${Number.isFinite(r.cost) ? `, ${r.cost.toFixed(2)} $` : ""}) a răspuns${r.refuzate.length ? `; refuzate pe loc: ${r.refuzate.map((x) => `${x.unealta} ${x.intrare}`).join('; ')}` : ''}${r.limita ? '; a atins limita abonamentului: încheie cu asteapta' : ''}:\n\n${r.text}`, r);
+    return scrie(o, `Rolul ${r.rol} (${R.idLoc(t.loc)}${r.modele.length ? `, ${r.modele.join(", ")}` : ""}${Number.isFinite(r.cost) ? `, ${r.cost.toFixed(2)} $` : ""}) a răspuns${r.refuzate.length ? `; refuzate pe loc: ${r.refuzate.map((x) => `${x.unealta} ${x.intrare}`).join('; ')}` : ''}${r.limita ? '; a atins limita abonamentului: încheie cu asteapta' : ''}:\n\n${r.text}`, r);
   }
   if (cmd === 'incheie') {
     const t = tinta(aici, ref);
@@ -395,7 +412,7 @@ function main(argv) {
     return scrie(o, `Reluat: ${ref}.`, R.reia(t.loc, t.id));
   }
   if (cmd === 'stare' || cmd === 'verifica') {
-    const toate = R.locurileCeasului(aici).map((loc) => ({ loc: path.basename(loc), ...(cmd === 'stare' ? { procese: R.stari(loc) } : { probleme: R.verifica(loc) }) }));
+    const toate = R.locurileCeasului(aici).map((loc) => ({ loc: R.idLoc(loc), ...(cmd === 'stare' ? { procese: R.stari(loc) } : { probleme: R.verifica(loc) }) }));
     if (cmd === 'verifica' && toate.some((x) => x.probleme.length)) process.exitCode = 1;
     // În afara unui loc nu tace (23 nov.: `stare` rulată din alt folder a lăsat doar promptul gol).
     if (!toate.length) return scrie(o, `Niciun loc founderOS în ${aici}: rulează comanda din folderul unui loc sau cu --loc <cale> (de exemplu --loc C:\\founderos\\personal).`, toate);
@@ -411,7 +428,7 @@ function main(argv) {
     // Cloudul citește locul de pe GitHub: comutatorul, setările cu paza uneltelor (doar la „da”), lansatorul și unirea pe
     // rânduri a fișierelor ceasului pleacă acum, doar ele, fără restul lucrului nesalvat din loc.
     const salvare = trimiteComutatorul(loc, pus);
-    return scrie(o, `${pus === 'da' ? `Ceasul din cloud e pornit pentru ${path.basename(loc)}: acolo rulează ce nu cere calculatorul; calculatorul rulează doar ce îl cere.` : `Ceasul din cloud e oprit pentru ${path.basename(loc)}: totul rulează pe calculator, ca înainte.`}${salvare}`, { loc: path.basename(loc), ceas_in_cloud: pus, salvare: salvare.trim() || null });
+    return scrie(o, `${pus === 'da' ? `Ceasul din cloud e pornit pentru ${R.idLoc(loc)}: acolo rulează ce nu cere calculatorul; calculatorul rulează doar ce îl cere.` : `Ceasul din cloud e oprit pentru ${R.idLoc(loc)}: totul rulează pe calculator, ca înainte.`}${salvare}`, { loc: R.idLoc(loc), ceas_in_cloud: pus, salvare: salvare.trim() || null });
   }
   if (cmd === 'cloud') {
     const loc = require('./nucleu/structura').loculCareCuprinde(aici);
