@@ -601,10 +601,12 @@ test('ceas.js cloud: pașii după 10 dec. și ce rulează în cloud fără conec
 test('ceas.js ceas --cloud da: comutatorul, paza uneltelor și lansatorul, comise doar ele', () => {
   const { loc } = delta({ cloud: null });
   scrie(loc, { 'nesalvat.md': 'lucrul omului\n' });
+  // și lista rulărilor de până acum, nesalvată: din cloud vin rânduri în același fișier (raportul 141)
+  scrie(loc, { 'memorie/rulari/2026-12.md': '# Rulările ceasului, 2026-12\n\n- 2026-12-06T02:00:00.000Z · consolidare · sarita · nimic nou\n' });
   execFileSync(process.execPath, [path.join(PROGRAM, 'ceas.js'), 'ceas', '--cloud', 'da', '--loc', loc], { encoding: 'utf8', env: faraCloud() });
   assert.strictEqual(R.ceasInCloud(loc), true);
   const comise = git(loc, 'show', '--name-only', '--format=', 'HEAD').split('\n').sort();
-  assert.deepStrictEqual(comise, ['.claude/founderos.js', '.claude/settings.json', '.gitattributes', 'loc.yaml']);
+  assert.deepStrictEqual(comise, ['.claude/founderos.js', '.claude/settings.json', '.gitattributes', 'loc.yaml', 'memorie/rulari/2026-12.md']);
   assert.match(git(loc, 'status', '--porcelain'), /nesalvat\.md/);
   assert.match(fs.readFileSync(path.join(loc, '.claude', 'settings.json'), 'utf8'), /hook paza-unelte/);
 });

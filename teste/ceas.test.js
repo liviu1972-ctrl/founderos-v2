@@ -1068,6 +1068,21 @@ test('somnul fără nimic nou: scadente scrie „sarita · nimic nou” fără m
   assert.deepStrictEqual(R.scadente(personal, { acum: MARTI(5, 30) }).rulari.map((x) => x.ref), ['yobi/consolidare']);
 });
 
+test('rândul „sarita · nimic nou” se salvează pe loc, doar el: altfel lista lunii, nesalvată, oprea aducerea rândurilor din cloud (raportul 141)', () => {
+  const { personal, yobi } = radacina();
+  cuSomn(yobi);
+  const g = (...a) => execFileSync('git', ['-c', 'user.name=P', '-c', 'user.email=p@example.com', '-c', 'commit.gpgsign=false', ...a], { cwd: yobi, stdio: 'pipe' }).toString();
+  g('add', '-A');
+  g('commit', '-q', '-m', 'locul');
+  scrie(yobi, { 'note-de-mana.md': 'lucrul unei sesiuni\n' });
+  process.env.GIT_AUTHOR_NAME = process.env.GIT_COMMITTER_NAME = 'P';
+  process.env.GIT_AUTHOR_EMAIL = process.env.GIT_COMMITTER_EMAIL = 'p@example.com';
+  R.scadente(personal, { acum: LUNI(5, 30) });
+  assert.strictEqual(g('status', '--porcelain', '--', 'memorie/rulari'), '', 'rândul e comis');
+  assert.strictEqual(g('log', '-1', '--format=%s').trim(), 'Rularea ceasului: yobi/consolidare, sarita');
+  assert.match(g('status', '--porcelain'), /\?\? note-de-mana\.md/, 'lucrul nesalvat al sesiunii rămâne al ei');
+});
+
 test('somnul aduce depozitul înainte să hotărască „nimic nou”: discuția unei colege, venită prin sincronizare, e de lucru (memoria organizației §5, riscul 1)', () => {
   const { r, personal, yobi } = radacina();
   cuSomn(yobi);

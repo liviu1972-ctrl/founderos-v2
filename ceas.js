@@ -342,7 +342,9 @@ function trimiteComutatorul(loc, pus) {
     try { genereaza(loc); } catch { /* setările rămân; le reface pornirea următoare */ }
     try { require('./nucleu/harta').unesteCaietele(loc); } catch { /* rămân cum sunt */ }
     const S = require('./nucleu/sincronizare');
-    const cai = ['loc.yaml', '.claude/settings.json', '.claude/founderos.js', '.gitattributes'].filter((c) => fs.existsSync(path.join(loc, c)));
+    // și lista rulărilor de până acum: din cloud vin rânduri în aceleași fișiere pe lună, iar unul nesalvat aici ar opri
+    // aducerea lor (raportul 141, 10 dec.)
+    const cai = ['loc.yaml', '.claude/settings.json', '.claude/founderos.js', '.gitattributes', 'memorie/rulari'].filter((c) => fs.existsSync(path.join(loc, c)));
     if (!fs.existsSync(path.join(loc, '.git'))) return ' Locul nu are Git: comutatorul rămâne doar aici.';
     S.salveazaCai(loc, `Ceasul din cloud: ${pus === 'da' ? 'pornit' : 'oprit'} pentru ${R.idLoc(loc)}`, cai);
     const r = S.sincronizeaza(loc, { om: omulDeAici(loc).om, cuSalvare: false, mesaj: 'Ceasul din cloud: comutatorul', timeoutRetea: 30000 });

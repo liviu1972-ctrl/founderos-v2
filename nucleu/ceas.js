@@ -300,6 +300,16 @@ function scrieRand(loc, { inceput, id, rezultat, task = null, cost = null, rezum
   const legatura = task ? ` · [task](../../${task})` : '';
   const pret = Number.isFinite(cost) && cost >= 0 ? ` · ${Math.round(cost * 10000) / 10000} $` : '';
   fs.appendFileSync(p, `- ${new Date(inceput).toISOString()} · ${id} · ${rezultat}${legatura}${pret}${rezumat ? ` · ${curat(rezumat, 200)}` : ''}\n`);
+  return `${cale.rulari()}/${path.basename(p)}`;
+}
+
+// Rândul unei rulări sărite de program, la bătaie (somnul fără nimic nou, `doar_daca` fără nimic de arătat), se
+// salvează pe loc, doar el: nu trece prin `incheie`, deci nimeni altcineva nu-l comite. Nesalvat, lista lunii oprea
+// aducerea depozitului când bătaia din cloud trimitea același fișier (raportul 141, 10 dec.); comisă, se unește pe
+// rânduri (`merge=union`). Lucrul nesalvat al sesiunilor rămâne al lor.
+function scrieRandSalvat(loc, ref, rand) {
+  const p = scrieRand(loc, rand);
+  try { require('./sincronizare').salveazaCai(loc, `Rularea ceasului: ${ref}, ${rand.rezultat}`, [p]); } catch { /* rămâne pentru salvarea următoare */ }
 }
 
 const tratata = (x) => x.rezultat !== 'esuata' && x.rezultat !== 'asteapta';
@@ -606,13 +616,13 @@ function scadente(locCeas, { acum = new Date(), sesiune = null, env = process.en
       if (r.activitate && r.activitate.prin === 'somn') {
         aduDepozitul(x);
         const d = require('./somn-ritm').deLucru(x, { azi: cheieZi(acum) });
-        if (!d.are) { scrieRand(x, { inceput: acum.toISOString(), id: r.id, rezultat: 'sarita', rezumat: d.motiv }); continue; }
+        if (!d.are) { scrieRandSalvat(x, y.ref, { inceput: acum.toISOString(), id: r.id, rezultat: 'sarita', rezumat: d.motiv }); continue; }
       }
       // `doar_daca` (rețeta 3): ca la somn, programul măsoară întâi, fără model; fără nimic de arătat, rândul
       // „sarita” închide locul zilei și bătaia rămâne goală
       if (r.doarDaca) {
         const d = require('./masuratori').masoara(x, r.doarDaca, { acum });
-        if (!d.are) { scrieRand(x, { inceput: acum.toISOString(), id: r.id, rezultat: 'sarita', rezumat: d.motiv }); continue; }
+        if (!d.are) { scrieRandSalvat(x, y.ref, { inceput: acum.toISOString(), id: r.id, rezultat: 'sarita', rezumat: d.motiv }); continue; }
       }
       aici.push(y);
     }
