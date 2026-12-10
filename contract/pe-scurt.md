@@ -18,7 +18,7 @@ Contractul e regula dintre program și ecran. Spune ce poate vedea aplicația di
 - Cine răspunde de organizație, de fiecare macroproces și de fiecare proces. (1.21, nou)
 - Pe ce model rulează fiecare agent și cine l-a ales. (1.21, nou)
 - Numele asistentului care a scris o observație („Tudor”), și pe calculatoarele colegilor. (1.22, nou)
-- La ce om rulează agentul unui rol, când organizația l-a dat altcuiva decât administratorului agenților. (1.22, nou)
+- La cine rulează ce cere calculator din lucrul agentului unui rol, când gazda lui nu e administratorul agenților. (1.22, nou)
 
 ## Ce poate face aplicația
 

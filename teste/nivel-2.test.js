@@ -225,7 +225,8 @@ test('scenariul B: colegul intră (nemembru, apoi membru; numele din Git nepotri
   assert.match(r.stdout, /^- Organizația „Atelier Nord” e adusă pe calculator, în .*atelier-nord\./);
   assert.match(r.stdout, /- Nu ești în membrii organizației: Sorin Pop \(„sorin”\) lipsește din membri\.yaml\. Ce faci acum: îi spui lui Ilinca Marin să te adauge, cu id-ul „sorin”, apoi rulezi din nou aceeași comandă\./);
   assert.match(r.stdout, /- Numele tău din Git \(„S\. Pop”\) nu e al tău nici în locul personal: .* git config --global user\.name "Sorin Pop"\./);
-  assert.match(r.stdout, /- Lucrul autonom al organizației \(somnul și procesele care rulează singure\) e pe calculatorul administratorului agenților, Ilinca Marin: ceasul acestui calculator nu-l pornește\./);
+  // raportul 151c, 1: rutinele pe ceasul organizației; la coleg, doar ce cere calculator la agenții la care e gazda
+  assert.match(r.stdout, /- Rutinele organizației rulează pe ceasul ei \(în cloud, dacă îl are acolo, altfel pe calculatorul lui Ilinca Marin, administratorul agenților\)\. Pe calculatorul tău rulează doar ce cere calculator la agenții la care ești gazda\./);
   assert.match(r.stdout, /Organizația „Atelier Nord” \(pașii tăi, de coleg\), instalarea, nivelul 2/);
   // numele din Git al locului personal, cât colegul nu e încă în membri: se spune că se potrivește după adăugare
   assert.match(require('../instaleaza').verificariColeg(B.org('atelier-nord'), { id: 'sorin', nume: 'S. Pop' }, { env: B.env })[1], /^Numele tău din Git \(„S\. Pop”\) e cel din locul tău personal; cu membri\.yaml se potrivește după ce ești adăugat\(ă\) acolo/);

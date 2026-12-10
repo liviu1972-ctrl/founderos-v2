@@ -190,7 +190,10 @@ test('frâna: repornirea ușilor doar pe calculatorul ceasului', () => {
   assert.match(fs.readFileSync(path.join(personal, '.git', 'founderos-batai.ndjson'), 'utf8'), /"comanda":"usi","origine":"frana","usi":\[\{"id":"proba-usa","repornita":true\}\]/);
 });
 
-test('conector.js usa porneste | stare | opreste: un proces ascuns, detașat; `conector.js stare` spune rândul ușii; cheia nu apare în ieșire', { timeout: 60000 }, () => {
+// Pornirea întâi: prin funcție, cu o așteptare mai lungă decât cele 8 s ale comenzii, ca o pornire la rece sub
+// încărcarea suitei întregi să nu pice testul (raportul 151b); comanda se probează apoi pe ușa pornită. La sfârșit,
+// procesul detașat se oprește și când testul pică: după pid-ul din starea ușii, dacă oprirea comenzii nu l-a găsit.
+test('conector.js usa porneste | stare | opreste: un proces ascuns, detașat; `conector.js stare` spune rândul ușii; cheia nu apare în ieșire', { timeout: 90000 }, async () => {
   const { personal, env } = locPersonal();
   const d = conector(personal);
   fs.writeFileSync(path.join(d, 'pachet.json'), JSON.stringify({ sursa: 'proba', versiune: '0.1.0', instalat_la: '2026-11-21', unelte: ['get_status'] }));
@@ -198,15 +201,20 @@ test('conector.js usa porneste | stare | opreste: un proces ascuns, detașat; `c
   try {
     let r = cmd('usa', 'stare');
     assert.match(r.stdout, /Ușa de probă: ușa n-a pornit încă/);
-    r = cmd('usa', 'porneste');
-    assert.strictEqual(r.status, 0, r.stderr);
-    assert.match(r.stdout, /Ușa de probă: ușa merge din/);
+    const s = await U.porneste(d, { env, asteptareMs: 45000 });
+    assert.ok(s.merge && !s.nepornita, JSON.stringify(s));
+    assert.match(cmd('usa', 'stare').stdout, /Ușa de probă: ușa merge din/);
     assert.match(cmd('usa', 'porneste', 'proba-usa').stdout, /ușa mergea deja/);
     r = cmd('stare');
     assert.match(r.stdout, /proba-usa \(Ușa de probă, propriu\): mesagerie\n\s+ușa merge din/);
     assert.ok(!/capcana/.test(r.stdout + r.stderr + fs.readFileSync(U.caiUsa('proba-usa', env).jurnal, 'utf8') + fs.readFileSync(U.caiUsa('proba-usa', env).stare, 'utf8')), 'cheia-capcană nu apare nicăieri');
   } finally {
     const r = cmd('usa', 'opreste');
+    let pid = null;
+    try { pid = JSON.parse(fs.readFileSync(U.caiUsa('proba-usa', env).stare, 'utf8')).pid; } catch { pid = null; }
+    if (pid && !/ușa e oprită din .* \(oprită de om/.test(r.stdout)) {
+      try { if (process.platform === 'win32') spawnSync('taskkill', ['/T', '/F', '/PID', String(pid)], { windowsHide: true }); else process.kill(pid, 'SIGKILL'); } catch { /* deja oprit */ }
+    }
     assert.match(r.stdout, /ușa e oprită din .* \(oprită de om/);
   }
   assert.match(cmd('usa', 'porneste', 'altul').stderr, /nu e instalat la acest om sau nu are ușă/);

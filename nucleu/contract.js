@@ -413,8 +413,10 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
         // 1.4 (17 nov.): toți titularii, în ordinea din fișă (`titular` e primul), și pachetul din care vine rolul
         titulari: r.titulari.filter((x) => ID.test(x)), pachet: sir(r.pachet), areAgent: !r.faraAgent,
         // 1.22 (10 dec., fără versiune nouă, ca la 1.11): gazda agentului, scrisă în fișă (`gazda: <id om>`), sau null
-        // (organizația; în locul personal, mereu null): pe calculatorul ei rulează rutinele agentului (§8)
-        gazda: r.faraAgent ? null : (() => { const g = model.gazdaRolului(loc, r.dir); return g && g !== 'organizatie' && ID.test(g) ? g : null; })(),
+        // (organizația; în locul personal, mereu null): pe calculatorul ei rulează ce cere calculator din activitățile
+        // agentului; restul rulează pe ceasul organizației (§8). Ca la ceas (`model.gazdaActivitatii`), o gazdă egală cu
+        // administratorul agenților e organizația, deci null (raportul 151b, 8).
+        gazda: r.faraAgent ? null : (() => { const g = model.gazdaActivitatii(loc, { rol: r.dir }, { gazda: null }); return g.din === 'rol' && ID.test(g.gazda) ? g.gazda : null; })(),
         mandat: { faceSingur: lista(d.face_singur), intreabaOmul: lista(d.intreaba_omul), nuFace: lista(d.nu_face) },
         text: String(antet.citeste(loc, cale.fisa(r.dir)).corp || ''),
         // 1.8 (pagina agentului, §13; §19, 66): uneltele cerute de fișă, onboardingul (și, la asistentul din locul

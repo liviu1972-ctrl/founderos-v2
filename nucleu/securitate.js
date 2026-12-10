@@ -125,7 +125,7 @@ function conectorii(loc, { pachete, config }) {
 
 function proceseAutomate(loc) {
   return ceas.citesteProcese(loc).map((r) => ({
-    id: r.id, stare: r.stare, fel: r.fel, gazda: ceas.omulProcesului(loc, { gazda: r.gazda }) || null, rol: r.rol, unelte: r.unelte,
+    id: r.id, stare: r.stare, fel: r.fel, gazda: ceas.omulActivitatii(loc, r, r.activitate) || null, rol: r.rol, unelte: r.unelte,
     citeste_din_afara: !!(r.activitate && r.activitate.citesteDinAfara), trimit: r.unelte.filter(model.TRIMITE),
   }));
 }
@@ -208,7 +208,7 @@ function gasiri(v) {
 function text(v, numeLoc = '') {
   const g = gasiri(v);
   const o = [`# Verificarea de securitate${numeLoc ? `, ${numeLoc}` : ''}, ${v.luna}`, '',
-    `Scrisă de program, fără model, pe calculatorul gazdei (${v.om}). Raportează, nu oprește nimic. Valorile cheilor nu apar aici, doar numele lor.`, '',
+    `Scrisă de program, fără model, pe calculatorul lui ${v.om}, gazda ei: verificarea cere calculator, deci nu rulează niciodată în cloud. Raportează, nu oprește nimic. Valorile cheilor nu apar aici, doar numele lor.`, '',
     `## Găsirile (${g.length})`, '', ...(g.length ? g.map((x) => `- ${x.text}`) : ['Niciuna.']), ''];
   o.push('## Secretele în repo', '', v.secrete.fara_git ? 'Locul nu are Git: n-am avut ce verifica.'
     : `Am trecut prin ${v.secrete.fisiere} fișiere (urmărite și noi, neignorate), după tiparele cheilor cunoscute și după valorile cheilor din \`.env\` personal: ${v.secrete.gasite.length ? `${v.secrete.gasite.length} găsiri, mai sus` : 'nimic'}.`, '');

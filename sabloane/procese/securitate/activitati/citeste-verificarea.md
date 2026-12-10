@@ -14,4 +14,4 @@ rezultat: "fiecare găsire tratată sau lăsată cu motiv"
 
 ## Procedura
 
-Taskul e al administratorului agenților (în locul personal, al omului locului). Verificarea doar raportează (§11): o cheie găsită într-un fișier se scoate din repo și se schimbă la furnizor; o regulă „allow” din setările de utilizator se scoate sau se lasă știind ce ar lăsa să treacă într-o rulare autonomă; o unealtă pe care gazda nu o are se conectează la gazdă sau se scoate din `unelte_permise`.
+Taskul e al administratorului agenților (în locul personal, al omului locului). Verificarea doar raportează (§11): o cheie găsită într-un fișier se scoate din repo și se schimbă la furnizor; o regulă „allow” din setările de utilizator se scoate sau se lasă știind ce ar lăsa să treacă într-o rulare autonomă; o unealtă pe care n-o are calculatorul care rulează activitatea (al gazdei ei) se conectează acolo sau se scoate din `unelte_permise`.

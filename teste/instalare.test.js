@@ -168,8 +168,9 @@ test('S69: instalarea nivelului 1, a doua rulare neschimbătoare, verificarea î
   assert.match(lista, /^- seara: Seara, rezumatul zilei .*în zilele lucrătoare/m);
   assert.doesNotMatch(lista, /^- (dimineata|seara):.*nu se poate alege/m);
   assert.match(lista, /^- grupuri-whatsapp: Rezumatul grupurilor, .*nu se poate alege acum: cere WhatsApp legat/m);
-  assert.match(instaleaza(radacina, 'alege', 'dimineata').stdout, /Procesul „dimineata” e pus în locul personal \(2 fișiere\)/);
-  assert.match(instaleaza(radacina, 'alege', 'dimineata').stdout, /e pus deja/);
+  // „rutina”, cu titlul ei (raportul 151c, 10)
+  assert.match(instaleaza(radacina, 'alege', 'dimineata').stdout, /Rutina „[^”]+” e pusă în locul personal \(2 fișiere\)\. O rulează ceasul, la ora ei\./);
+  assert.match(instaleaza(radacina, 'alege', 'dimineata').stdout, /e pusă deja/);
   assert.deepStrictEqual(model.verifica(personal), []);
 
   v = I.verificare(personal);

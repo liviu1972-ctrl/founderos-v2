@@ -83,7 +83,7 @@ Un ceas pe loc, în contul celui care îl are în grijă. Niciodată un cont Cla
 |---|---|---|
 | În ce cont bate ceasul din cloud | al administratorului agenților (`admin_agenti`), cu conectorii lui | al organizației, de felul `ai_firma@…` (`cont_agenti` în `loc.yaml`), cu conectorii lui |
 | De la ce adresă pleacă emailul unui rol | a administratorului | a contului organizației |
-| Unde rulează ce cere calculator (un conector cu cheie, WhatsApp) | pe calculatorul administratorului, cât e pornit | tot pe calculatorul administratorului |
+| Unde rulează ce cere calculator (un conector cu cheie, WhatsApp) | pe calculatorul administratorului, cât e pornit, sau, la un agent cu `gazda: <om>`, pe calculatorul gazdei | la fel: pe calculatorul administratorului sau al gazdei agentului |
 | Cine face programarea | administratorul, din sesiunea lui | administratorul, cu aplicația deschisă pe contul organizației |
 | Cine răspunde | administratorul agenților | administratorul agenților; contul nu e membru |
 
@@ -91,7 +91,7 @@ Un ceas pe loc, în contul celui care îl are în grijă. Niciodată un cont Cla
 
 **Ce trimit rolurile organizației singure.** Pot trimite emailuri din contul care ține ceasul, doar dintr-o activitate care are trimiterea în unelte și doar destinatarilor organizației la „permite”. Lista stă în `destinatari.yaml` al organizației, pornește goală și o schimbă doar responsabilul organizației, cu `destinatari.js pune "<nume>" --regula permite --email <adresa> --organizatie --loc <organizația>`. Cât e goală, rolurile fac ciorne și taskuri, ca înainte. Regula e una singură, pe calculator și în cloud (hotărârea lui Liviu, 10 dec.): nici administratorul agenților, nici gazda, nici titularul nu primesc emailuri de la agenți doar fiindcă sunt oamenii organizației; le primesc dacă responsabilul îi pune în listă, la „permite”. Ce are agentul de spus oamenilor lui lasă ca task. Orice email al unui rol începe subiectul cu „[<organizația> · <funcția rolului>]” și semnează cu personajul, rolul și „trimis automat”. În contul comun, o activitate citește doar emailurile pe care le numește procedura ei (de la cine, subiectul, eticheta), nu căsuța întreagă.
 
-**Conectorii, trei feluri.** Ai contului (Gmail, Calendar, Drive) merg și în cloud. Cei cu cheie (un SweetProcess, cu cheia de API) se instalează doar pe calculatorul administratorului, sau al gazdei agentului care îi folosește (mai jos); cheia nu ajunge în cloud. Cei legați de un aparat (WhatsApp, Gmail-ul secundar) rămân pe calculatorul omului lor.
+**Conectorii, trei feluri.** Ai contului (Gmail, Calendar, Drive) merg și în cloud. Cei cu cheie (un SweetProcess, cu cheia de API; Gmail-ul secundar, cu cheile în `.env` și tokenul în profilul calculatorului) se instalează doar pe calculatorul administratorului, sau al gazdei agentului care îi folosește (mai jos); cheia nu ajunge în cloud. Cei legați de un aparat (WhatsApp, prin telefonul asociat) rămân pe calculatorul omului lor.
 
 **Rutinele se despart după loc, nu după cine le-a făcut.** Exemplul, cu oameni inventați: Ilinca Marin e administratorul agenților la Atelierul Nord, colegul ei Tudor Pavel e titularul rolului SSM („Sorin”).
 

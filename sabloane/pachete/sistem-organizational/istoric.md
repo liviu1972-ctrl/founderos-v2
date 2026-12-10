@@ -2,6 +2,10 @@
 
 Schimbările de formă ale pachetului, cele mai noi sus: ce s-a adăugat, ce s-a mutat, după ce rețetă. Istoricul nu ajunge în organizații și nu le cere rolurilor să recitească nimic; ce privește o organizație se scrie în `rol/schimbari.md`.
 
+## 0.1.11, 10 decembrie 2026: căsuța unui om
+
+`cunoastere/scrierea-proceselor.md` (tabelul procesului, la declanșator): un proces care citește căsuța unui om stă în locul lui personal, nu în organizație (raportul 151c, 6). Nimic de făcut în organizații.
+
 ## 0.1.10, 10 decembrie 2026: gazda, doar pentru ce cere calculator
 
 `indrumari/onboarding.md` și `cunoastere/scrierea-proceselor.md` îndreaptă 0.1.9 (hotărârea lui Liviu, revizuită în aceeași zi): gazda agentului ia doar ce cere calculator (un conector cu cheie); restul activităților agentului rulează pe ceasul organizației. Un pas de pe calculatorul gazdei face lucrul local și își scrie rezultatul; emailul îl trimite pasul următor, din cloud. Nimic de făcut în organizații.

@@ -351,8 +351,8 @@ function verificariColeg(loc, om, { env = process.env } = {}) {
       : `${numeGit ? `Numele tău din Git („${numeGit}”) nu e al tău ${eu ? 'în membri.yaml' : 'nici în locul personal'}` : 'Git nu are numele tău'}: commiturile și taskurile tale ar purta alt nume. Ce faci acum: rulezi în PowerShell git config --global user.name "${bun}".`);
   }
   if (!admin) r.push('Organizația n-are administrator al agenților (admin_agenti în loc.yaml): lucrul ei autonom nu rulează nicăieri. Ce faci acum: îi spui celui care a făcut-o.');
-  else if (admin === om.id) r.push(`Administratorul agenților organizației ești tu: lucrul ei autonom (somnul și procesele care rulează singure) pornește de pe ceasul tău. Ce faci acum: dacă rulează deja pe calculatorul altcuiva, îi spui să schimbe admin_agenti în loc.yaml; altfel, nimic.`);
-  else r.push(`Lucrul autonom al organizației (somnul și procesele care rulează singure) e pe calculatorul administratorului agenților, ${numeAdmin}: ceasul acestui calculator nu-l pornește.`);
+  else if (admin === om.id) r.push(`Administratorul agenților organizației ești tu: lucrul ei autonom (somnul și rutinele) pornește de pe ceasul tău. Dacă îi pornești ceasul în cloud, rulează acolo, în contul care ține ceasul ei. Ce faci acum: dacă rulează deja pe calculatorul altcuiva, îi spui să schimbe admin_agenti în loc.yaml; altfel, nimic.`);
+  else r.push(`Rutinele organizației rulează pe ceasul ei (în cloud, dacă îl are acolo, altfel pe calculatorul lui ${numeAdmin}, administratorul agenților). Pe calculatorul tău rulează doar ce cere calculator la agenții la care ești gazda.`);
   return r;
 }
 
@@ -416,11 +416,12 @@ function main(argv, { env = process.env } = {}) {
       return `Exemple de rutine gata făcute. Omul alege una, o schimbă după ce vrea sau spune ce vrea, iar asistentul face rutina de la zero; nimic nu se pune fără el, în afară de întreținere.\n${l.map((p) => `- ${p.id}: ${p.titlu}, ${p.ce}${p.pus ? '; pus deja' : p.sePoate ? '' : `; nu se poate alege acum: ${p.motiv}`}`).join('\n')}\n`;
     }
     const r = I().alegeProces(personal, pas);
-    return r.deja ? `Procesul „${pas}” e pus deja; îl schimbi vorbind cu asistentul.\n` : `Procesul „${pas}” e pus în locul personal (${r.fisiere.length} fișiere). Îl rulează ceasul, la ora lui.${r.cu ? ` Cu el a venit și „${r.cu}”: grupurile de WhatsApp, citite pe acest calculator înaintea paginii dimineții.` : ''}\n`;
+    const titlu = (I().proceseDeAles(personal).find((p) => p.id === pas) || {}).titlu || pas;
+    return r.deja ? `Rutina „${titlu}” e pusă deja; o schimbi vorbind cu asistentul.\n` : `Rutina „${titlu}” e pusă în locul personal (${r.fisiere.length} fișiere). O rulează ceasul, la ora ei.${r.cu ? ` Cu el a venit și „${r.cu}”: grupurile de WhatsApp, citite pe acest calculator înaintea paginii dimineții.` : ''}\n`;
   }
   if (cmd === 'urmareste') {
     const r = I().urmareste(personal, { id: a.id, titlu: a.titlu, ce: a.ce, cadenta: a.cadenta || undefined, ore: a.ore || undefined, surse: a.surse || [] });
-    return `Procesul „${r.id}” e pus în locul personal (${r.fisiere.length} fișiere): caută pe internet${r.surse.length ? ` și deschide pagini doar de pe ${r.surse.join(', ')}` : ', fără să deschidă pagini'}. Îl rulează ceasul, la ora lui, de a doua zi.\n`;
+    return `Rutina „${r.id}” e pusă în locul personal (${r.fisiere.length} fișiere): caută pe internet${r.surse.length ? ` și deschide pagini doar de pe ${r.surse.join(', ')}` : ', fără să deschidă pagini'}. O rulează ceasul, la ora ei, de a doua zi.\n`;
   }
   if (cmd === 'copie') {
     if (!pas) throw new Error('Spune adresa depozitului: node instaleaza.js copie <adresa> (pe github.com, butonul „Code” al depozitului nou).');

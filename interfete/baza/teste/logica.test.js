@@ -595,7 +595,7 @@ test('ceasul în cloud: un loc în cloud, celălalt pe calculator → rezumatul 
   assert.strictEqual(r.cum, 'Bate în cloud pentru locul tău personal și pe acest calculator pentru Delta.');
   const [p, d] = r.locuri;
   assert.deepStrictEqual([p.nume, p.unde, p.cand, p.deschis], ['Locul tău personal', 'în cloud', 'în cloud azi-noapte, la 3:07', false]);
-  assert.match(p.texte[0], /^Procesele locului rulează în cloud, pe contul tău Claude, și cu calculatorul închis\./);
+  assert.match(p.texte[0], /^Rutinele locului rulează în cloud, pe contul tău Claude, și cu calculatorul închis\./);
   // oprirea, ca pornirea: ce-i spui agentului, în chat (§19, 129; butonul e scos)
   assert.deepStrictEqual(p.opreste, { cui: 'Adei', ce: 'Oprește ceasul din cloud pentru locul meu personal', langa: null });
   assert.deepStrictEqual([d.nume, d.unde, d.cand, d.opreste], ['Delta', 'pe calculator', 'ultima bătaie acum 20 de minute', undefined]);
@@ -608,7 +608,7 @@ test('ceasul în cloud: un loc în cloud, celălalt pe calculator → rezumatul 
 test('ceasul în cloud: o organizație în cloud → contul care ține ceasul ei, rezultatul în caz și task, fără email (146c, 1)', () => {
   const r = ceasCu(CEAS_([PERS_(), ORG_({ cloud: true, cere: [], ultimaCloud: LOC_('2026-12-07 09:07'), asteapta: [] })]));
   const d = r.locuri[1];
-  assert.strictEqual(d.texte[0], 'Procesele organizației rulează în cloud, în contul care ține ceasul ei, și cu calculatorul închis. Rezultatul rămâne în caz și în task; ce nu poate face agentul vine la titularul rolului, ca task.');
+  assert.strictEqual(d.texte[0], 'Rutinele organizației rulează în cloud, în contul care ține ceasul ei, și cu calculatorul închis. Rezultatul rămâne în caz și în task; ce nu poate face agentul vine la titularul rolului, ca task.');
   assert.doesNotMatch(d.texte.join(' '), /email|contul tău Claude/);
 });
 test('ceasul în cloud: în amândouă, cu o activitate care așteaptă calculatorul; pe pagina agentului, rândul ei', () => {

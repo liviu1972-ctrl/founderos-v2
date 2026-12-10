@@ -351,8 +351,8 @@ const NIVEL_1 = [
       const la = primulRezultat(c.personal, p.map((x) => x.id));
       if (la) return { facut: true, urma: `pe disc: rularea din ${dataScurta(ziLocala(new Date(la)))}` };
       return { facut: false, urma: 'pe disc', cum: p.length
-        ? `Nu e nimic de făcut: ceasul rulează procesul ales la ora lui, cu aplicația Claude deschisă și calculatorul treaz (ce rulează e pe abonamentul tău).`
-        : 'Vine după ce alegi un proces: ceasul îl rulează la ora lui.' };
+        ? `Nu e nimic de făcut: ceasul rulează rutina aleasă la ora ei, cu aplicația Claude deschisă și calculatorul treaz, sau în cloud, dacă l-ai pornit (ce rulează e pe abonamentul tău).`
+        : 'Vine după ce alegi o rutină: ceasul o rulează la ora ei.' };
     },
   },
 ];
@@ -551,11 +551,13 @@ const NIVEL_2 = [
     },
   },
   {
-    id: 'somn-organizatie', titlu: 'Somnul organizației a rulat o dată, pe calculatorul administratorului agenților', urma: 'disc',
+    id: 'somn-organizatie', titlu: 'Somnul organizației a rulat o dată, pe ceasul ei', urma: 'disc',
     verifica: (c) => {
       const r = ceas.randuri(c.org).find((x) => x.id === 'consolidare' && ['reusita', 'recuperata', 'sarita'].includes(x.rezultat));
       if (r) return { facut: true, urma: `pe disc: prima rulare, ${dataScurta(ziLocala(new Date(r.inceput)))}` };
       if (!c.admin) return { facut: false, urma: 'pe disc', cum: 'Organizația n-are administrator al agenților (admin_agenti în loc.yaml): nimeni nu-i rulează somnul. Îl scrii în loc.yaml, cu id-ul tău.' };
+      // cu ceasul în cloud, somnul (fără unelte) rulează acolo (raportul 151c, 7)
+      if (ceas.ceasInCloud(c.org)) return { facut: false, urma: 'pe disc', cum: 'Nu e nimic de făcut: ceasul organizației din cloud rulează somnul în fiecare noapte, și cu calculatorul închis.' };
       const ales = String(c.loc.calculator_ceas || '');
       const aici = ceas.calculatorul(c.env);
       if (ales && ales !== aici) return { facut: false, urma: 'pe disc', cum: `Somnul organizației îl rulează ceasul tău, care e pus pe „${ales}”, nu pe acest calculator („${aici}”): acolo rulează, noaptea, cu aplicația Claude deschisă.` };
@@ -741,9 +743,12 @@ const DIMINEATA_CU_WHATSAPP = new Set(PROCEDURI_VECHI.dimineata.filter((a) => !G
 const PROCESE_VECHI = {
   // 19 nov., 22 nov., 26 nov.; 10 dec., înainte de excepția cloudului (din cloud, pe email; raportul 146c)
   dimineata: ['dcdc3891fffe32f755a31ca7a21218a6f00f6bd22f10792f4b6188a2e6a25720', '10066a671d51024d0bcf1511abfb1cd9a91a36e1e7e3b874b4c40e037958dfac',
-    '769afe25e65d3af5a9596ff091b87668f9c356ee6a638a9057c656979254be54', 'f1e2f608b61f7ff6923c1200a91f2a420443871e5f829a5a1d446807593a136a'],
-  // 19 nov., 22 nov. (26 nov. e forma de acum)
-  seara: ['9aeda1f22f6d61476a88f88d0a078953cc1420956c6013e9109f0b5f9f2d3207', 'e03a4b62163226830bf19162e560df0315a0c2a1e4463843ca027bc20ebaf634'],
+    '769afe25e65d3af5a9596ff091b87668f9c356ee6a638a9057c656979254be54', 'f1e2f608b61f7ff6923c1200a91f2a420443871e5f829a5a1d446807593a136a',
+    // 10 dec., cu excepția cloudului, înainte de lista „Alege prima rutină” (raportul 151c, 8)
+    '948a2aa7fe218c7593e35ecdc0dcab8d123a6bda7774d42a0e452cb8c6bfc2ff'],
+  // 19 nov., 22 nov., 26 nov. (până la 10 dec., înainte de excepția cloudului; raportul 151c, 12)
+  seara: ['9aeda1f22f6d61476a88f88d0a078953cc1420956c6013e9109f0b5f9f2d3207', 'e03a4b62163226830bf19162e560df0315a0c2a1e4463843ca027bc20ebaf634',
+    '973896bdabeb977cbe1885688ae9e2fdcf93eb9105bbb7fca4e6da1a16864b23'],
   'grupuri-whatsapp': [],
 };
 const SABLOANE_PROCESE = path.join(PROGRAM, 'sabloane', 'procese');

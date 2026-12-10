@@ -1,5 +1,9 @@
 # Istoricul interfeței de bază
 
+## 2.34.7, 10 dec. 2026
+
+După auditul de coerență (rapoartele 151b și 151c). În „Legăturile”, sub un loc cu ceasul în cloud, pașii care așteaptă un calculator se spun și când nu e calculatorul de aici, iar „Ce cere … rulează doar pe calculator” numește doar ce ia calculatorul de aici (pașii gazdei altui agent nu-l mai fac portocaliu). Sub un loc fără cloud, un pas care așteaptă calculatorul gazdei unui agent se spune cu același rând ca în cloud; la fel pe pagina agentului. „Procesele locului/organizației rulează în cloud” devine „Rutinele …”. O gazdă scrisă egală cu administratorul agenților nu mai apare pe pagina rolului (e organizația). Același contract (1.22) (`logica.js`: `locCeas`; comentariul opririi, îndreptat).
+
 ## 2.34.6, 10 dec. 2026
 
 Gazda agentului, refăcută pe înțelesul lui Liviu (10 dec., „Da, refă-o”; specificația, §8, „Gazda și conturile”; §19, 133): gazda spune doar pe al cui calculator rulează ce cere calculator; restul activităților agentului rulează pe ceasul organizației, ca la orice agent. Pe pagina rolului, rândul mic de sub plăci spune „Ce cere calculator rulează la <om>, gazda agentului.” în loc de „Rulează la <om>, gazda agentului.”, în aceeași poziție. La „așteaptă calculatorul” (în „Legăturile” și pe pagina agentului), când pasul stă după calculatorul altui om decât administratorul agenților, rândul îl numește: „așteaptă calculatorul lui ana, gazda agentului: cere …”, iar explicația spune „care e doar pe calculatorul lui ana, gazda agentului”, nu „pe calculatorul tău”. Nicio altă așezare. Același contract (1.22) (`logica.js`: `gazdaRolului`, `asteaptaCalculatorul`).

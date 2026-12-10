@@ -192,10 +192,15 @@ const felulUneltei = (u) => (!/^mcp__/.test(u) ? 'program' : UNEALTA_CONT.test(u
 // → { cereCalculator, deCalculator: [{ actiune, conector }] }; `conector` e numele pentru om („WhatsApp”), din
 // pachetele cunoscute (`numite`, implicit ale programului și cele care vin cu el), altfel acțiunea.
 // Fără unelte „dacă există” (retrase pe 10 dec., §19, 123): o activitate cu o unealtă de calculator rulează toată acolo.
+// O acțiune a programului care se uită la calculator (verificarea de securitate: conectorii de pe el, regulile „allow”,
+// `.env`) cere calculator, ca un conector de acolo (raportul 151c, 2): în cloud ar verifica clona, nu calculatorul.
+// → numele pentru om.
+const PROGRAM_PE_CALCULATOR = { 'verificare-securitate': 'verificarea calculatorului' };
 function undeRuleaza(unelte, { numite = null } = {}) {
   const aleProgramului = alProgramului();
   const deCalculator = [];
   for (const x of lista(unelte)) {
+    if (Object.hasOwn(PROGRAM_PE_CALCULATOR, x)) { deCalculator.push({ actiune: x, conector: PROGRAM_PE_CALCULATOR[x] }); continue; }
     if (ACTIUNI_PROGRAM.includes(x)) continue;
     // doar acțiuni (§8): un nume brut `mcp__…` nu e în nicio hartă, deci nu dă nicio unealtă, ca în lista rulării
     // (`pentruRulare`); merge la „cere calculator”, ca orice acțiune necunoscută, iar `model.js verifica` îl spune

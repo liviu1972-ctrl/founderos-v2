@@ -195,10 +195,12 @@ function ultimaBataieCloud(loc) {
 // din cloud), fără nimic scris: ceasul sare asemenea rulări fără task nou și fără rând. Doar când locul are activități
 // care cer calculator; `stari` citește istoricul Git al proceselor fără `creat_la`, deci rezultatul se ține 5 minute.
 // Un rând de ștafetă are și `stafeta: true`, `task`, `caz` și `cazTitlu`.
+// `doarAltaGazda` (un loc fără ceasul în cloud; raportul 151b, 6): doar pașii care așteaptă calculatorul altei gazde
+// decât administratorul agenților („așteaptă calculatorul lui ana, …”); restul îi ia calculatorul administratorului.
 const ASTEAPTA_MS = 5 * 60 * 1000;
 const asteaptaTinut = new Map();
-function asteaptaCalculatorul(loc, { acum = Date.now() } = {}) {
-  const k = path.resolve(loc);
+function asteaptaCalculatorul(loc, { acum = Date.now(), doarAltaGazda = false } = {}) {
+  const k = `${path.resolve(loc)}${doarAltaGazda ? '\nalta' : ''}`;
   const t = asteaptaTinut.get(k);
   if (t && acum - t.la >= 0 && acum - t.la < ASTEAPTA_MS) return t.v;
   const Ce = require('./ceas');
@@ -225,22 +227,34 @@ function asteaptaCalculatorul(loc, { acum = Date.now() } = {}) {
       }
     }
   } catch { /* un loc stricat nu ascunde legăturile */ }
-  asteaptaTinut.set(k, { la: acum, v: out });
-  return out;
+  const v = doarAltaGazda ? out.filter((y) => /^așteaptă calculatorul lui /.test(String(y.motiv))) : out;
+  asteaptaTinut.set(k, { la: acum, v });
+  return v;
 }
 
 // Un loc al omului, pentru rândul „Ceasul”: unde bate (calculator, cloud sau amândouă) și ultima bătaie din cloud.
-function loculCeasului(l, { aici, acum }) {
+// `om`: omul de la acest calculator. `cere` sunt doar pașii cu calculator pe care îi ia calculatorul lui (gazda lor e el;
+// fără gazdă scrisă, administratorul agenților): pașii altei gazde nu-i cer acestui calculator nimic (raportul 151b, 5),
+// dar se văd la `asteapta`, cu numele ei. Fără ceasul în cloud, într-o organizație, `asteapta` are doar pașii altei
+// gazde (151b, 6): pe ai administratorului îi ia calculatorul lui, ca înainte.
+function loculCeasului(l, { aici, acum, om = '' }) {
   const d = dateLoc(l);
   const personal = felulLocului(l) === 'personal';
   const x = { id: path.basename(l), nume: personal ? null : String(d.nume || path.basename(l)), personal, aici: path.resolve(l).toLowerCase() === path.resolve(aici).toLowerCase(), cloud: false };
   let cloud = false;
   try { cloud = require('./ceas').ceasInCloud(l); } catch { cloud = false; }
-  if (!cloud) return x;
-  let cere = [];
-  try { cere = [...new Set(require('./ceas').undeRuleazaActivitatile(l).flatMap((a) => (a.unde === 'calculator' ? a.cere : [])))]; } catch { cere = []; }
+  if (!cloud && personal) return x;
+  let pasi = [];
+  try { pasi = require('./ceas').undeRuleazaActivitatile(l).filter((a) => a.unde === 'calculator'); } catch { pasi = []; }
+  if (!cloud) {
+    const alta = !personal && pasi.some((a) => a.gazda) ? asteaptaCalculatorul(l, { acum, doarAltaGazda: true }) : [];
+    return alta.length ? { ...x, asteapta: alta } : x;
+  }
+  const admin = String(d.admin_agenti || '');
+  const alMeu = (a) => personal || !om || (a.gazda ? a.gazda === om : admin === om);
+  const cere = [...new Set(pasi.filter(alMeu).flatMap((a) => a.cere))];
   const ultimaCloud = ultimaBataieCloud(l);
-  return { ...x, cloud: true, cere, ultimaCloud, tacut: !!ultimaCloud && acum - Date.parse(ultimaCloud) > CLOUD_TACUT_MS, asteapta: cere.length ? asteaptaCalculatorul(l, { acum }) : [] };
+  return { ...x, cloud: true, cere, ultimaCloud, tacut: !!ultimaCloud && acum - Date.parse(ultimaCloud) > CLOUD_TACUT_MS, asteapta: pasi.length ? asteaptaCalculatorul(l, { acum }) : [] };
 }
 
 // Ceasul omului: pe calculator, ca înainte (bătaia frânei din locul personal); din 9 dec., și locurile omului de sub
@@ -258,7 +272,9 @@ function ceas(personal, { env, acum, loc = personal, om = null }) {
   // pe alt calculator: nu e treaba acestuia; fără niciun calculator ales, ceasul nu bate nicăieri
   const bineCalc = !!ales && (ales !== aici || (!tacut && !mod));
   let locuri = [];
-  try { locuri = locurile(personal).filter((l) => !om || felulLocului(l) === 'personal' || membri(l).includes(om)).map((l) => loculCeasului(l, { aici: loc, acum })); } catch { locuri = []; }
+  let omAici = om;
+  if (!omAici) { try { omAici = require('./om').omulDeAici(personal).om; } catch { omAici = ''; } }
+  try { locuri = locurile(personal).filter((l) => !om || felulLocului(l) === 'personal' || membri(l).includes(om)).map((l) => loculCeasului(l, { aici: loc, acum, om: omAici })); } catch { locuri = []; }
   const cuCloud = locuri.some((l) => l.cloud);
   const calcCerut = !cuCloud || locuri.some((l) => !l.cloud || l.cere.length);
   const bine = (bineCalc || !calcCerut) && !locuri.some((l) => l.tacut);

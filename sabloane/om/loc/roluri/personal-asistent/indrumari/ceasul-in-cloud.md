@@ -26,5 +26,5 @@ Rulezi aceeași comandă de la pasul 1 și repari ce arată cu „NU”. De obic
 - O organizație are un singur ceas: în contul administratorului agenților („contul comun”) sau în contul organizației, dacă are unul („contul organizației”). Programarea o face administratorul. Dacă omul tău nu e acela, îi spui cine e și nu faci programarea; `ceas.js cloud` îi spune în ce cont.
 - O rutină făcută cu tine e a omului, în locul lui personal; una făcută cu un rol al organizației e a organizației, pe ceasul ei.
 - Din cloud, rezultatul unei rulări ajunge la om doar pe email și pe placa ta.
-- Ce cere WhatsApp sau al doilea Gmail rămâne pe calculator.
+- Ce cere WhatsApp, al doilea Gmail sau verificarea de securitate rămâne pe calculator: al administratorului agenților sau, la un agent cu altă gazdă, al gazdei lui.
 - Programarea de pe calculator nu se șterge: ia ce cere calculatorul și locurile fără cloud. Bate pe la minutul 25 (pasul 7).

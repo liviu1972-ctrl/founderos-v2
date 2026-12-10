@@ -400,7 +400,7 @@ function pregatireCloud(loc) {
       `Ce cere calculator (un conector cu cheie, WhatsApp) rulează pe calculatorul lui ${admin || 'administratorul agenților'}, cât e pornit${cuAltaGazda.length ? ', afară de pașii agenților cu altă gazdă, de mai jos' : ''}. Restul rulează aici, în cloud, la orice agent.`,
       // ce cere calculator la altă gazdă decât administratorul (10 dec., revizuită; §8): pașii aceia nu sunt ai acestei
       // programări; restul pașilor acelor agenți, da, cu conectorii lor de cont
-      ...cuAltaGazda.map(([om, al, pasi]) => `${pasi.map((p) => `„${p}”`).join(', ')} ${pasi.length > 1 ? 'cer' : 'cere'} calculator și rulează pe calculatorul lui ${om}, gazda ${al}, cât e pornit, cu conectorii lui ${om}; nu ${pasi.length > 1 ? 'sunt ai' : 'e al'} acestei programări. Ce scot ajunge în depozitul organizației, iar pasul următor îl ia de acolo; un email îl trimite un pas din cloud.`),
+      ...cuAltaGazda.map(([om, al, pasi]) => `${pasi.map((p) => `„${p}”`).join(', ')} ${pasi.length > 1 ? 'cer' : 'cere'} calculator și rulează pe calculatorul lui ${om}, gazda ${al}, cât e pornit, cu conectorii lui ${om}; nu ${pasi.length > 1 ? 'sunt ai' : 'e al'} acestei programări. Ce scot ajunge în depozitul organizației, iar pasul următor îl ia de acolo. Un pas de acolo folosește contul Claude al lui ${om}, deci și un email trimis din el ar pleca din contul lui ${om}: emailul îl trimite pasul următor, din cloud.`),
     ] : ['Din cloud, rezultatul unei rulări ajunge la tine pe email și pe placa asistentului; pe Slack și pe WhatsApp pleacă doar ce rulează pe calculator. Dacă vrei pagina și pe Slack, rutina primește o activitate a doua, „Spune-mi pe Slack”, care rulează pe calculator, când e pornit.']),
     ...[...faraInCloud].map(([nume, act]) => `În cloud, ${[...act.values()].map((t) => `„${t}”`).join(', ')} rulează fără ${nume}, care e doar pe acest calculator.`),
     'Programarea de pe calculator rămâne: ia ce cere calculatorul și locurile fără cloud.',
@@ -504,8 +504,9 @@ function laOm(loc, r, rezumat) {
     const merge = ['reusita', 'recuperata'].includes(r.rezultat) && !!r.urmator;
     const m = fara.length && merge ? { ...m0, fara } : m0;
     const x = catreOmLib.inFundal(loc, m);
-    // în cloud nu pornește nimic și nu se spune că pleacă (10 dec.)
-    if (x.cloud) return ' În cloud, programul nu trimite rezultatul pe Slack sau WhatsApp: stă în task, iar pe email îl trimite asistentul, în rulare.';
+    // în cloud nu pornește nimic și nu se spune că pleacă (10 dec.). Pe email îl trimite asistentul doar când rularea a
+    // făcut-o sesiunea programării (`prin: sesiune`, cu Gmail-ul contului); pe drumul `agent` nu pleacă (151b, 9)
+    if (x.cloud) return r.prin === 'sesiune' ? ' În cloud, programul nu trimite rezultatul pe Slack sau WhatsApp: stă în task, iar pe email îl trimite asistentul, în rulare, dacă omul l-a ales.' : ' În cloud, programul nu trimite rezultatul pe Slack sau WhatsApp, iar rularea aceasta n-a avut Gmail: rezultatul stă în task și pe placa asistentului.';
     if (x.sincron) return ` Către om: ${catreOmLib.textTrimitere(x).replace(/\n/g, ' ')}`;
     return x.pornit ? ` Rezultatul pleacă la om pe ${x.canale.join(', ')}.` : '';
   } catch (e) { return ` Rezultatul n-a putut pleca la om: ${e.message}.`; }

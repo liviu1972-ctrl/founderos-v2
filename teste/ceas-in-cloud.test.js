@@ -230,9 +230,13 @@ test('contul organizației (faza 2): `cont_agenti` în loc.yaml; model.js verifi
   const p = path.join(r, 'personal');
   scrie(p, { 'loc.yaml': 'id: personal\nfel: personal\ncont_agenti: x@y.test\n', 'membri.yaml': 'membri:\n  - id: ilinca\n' });
   assert.strictEqual(R.contulAgentilor(p), null);
-  let t;
-  try { t = execFileSync(process.execPath, [path.join(PROGRAM, 'model.js'), 'verifica', '--loc', loc], { encoding: 'utf8' }); } catch (e) { t = String(e.stdout); }
-  assert.match(t, /Contul organizației: ai@delta\.test: programările din cloud se fac în el și emailurile rolurilor pleacă de acolo; de el răspunde ilinca\./);
+  const verifica = () => { try { return execFileSync(process.execPath, [path.join(PROGRAM, 'model.js'), 'verifica', '--loc', loc], { encoding: 'utf8' }); } catch (e) { return String(e.stdout); } };
+  let t = verifica();
+  assert.match(t, /Contul organizației: ai@delta\.test: în el se fac programările din cloud, iar pașii care rulează acolo își trimit emailurile din el; un pas care cere calculator folosește contul Claude al calculatorului care îl rulează\. De el răspunde ilinca\./);
+  // fără ceasul în cloud, nimic nu rulează „în cloud”: ceasul organizației bate pe calculatorul administratorului (151b, 4)
+  assert.doesNotMatch(t, /Unde rulează/);
+  R.puneCeasInCloud(loc, true);
+  t = verifica();
   assert.match(t, /observa\.md: în cloud, în contul ai@delta\.test/);
   assert.match(t, /grupuri\.md: pe calculatorul administratorului agenților, ilinca \(cere WhatsApp personal\)/);
   const o = require('../ceas').pregatireCloud(loc);

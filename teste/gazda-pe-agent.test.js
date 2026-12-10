@@ -115,6 +115,8 @@ test('S184: pasul fără calculator al agentului Anei îl ia cloudul organizați
   // pe calculatorul Anei: nimic din „zilnic”, nici amânat
   const an = peCalculatorulLui('ana', () => R.scadente(personal, { acum: ACUM, env: DESKTOP }));
   assert.ok(!refs(an).includes('atelier-nord/zilnic') && !an.amanate.some((y) => y.ref === 'atelier-nord/zilnic'));
+  // aceeași bătaie a lucrat (raportul 151b, 11): pasul cu cheie al Anei e acolo
+  assert.ok(refs(an).includes('atelier-nord/erp'), an.motiv);
   // pe calculatorul Ilincăi, cu cloudul pornit: amânat, „rulează în cloud”
   assert.strictEqual(motivul(R.scadente(personal, { acum: ACUM, env: DESKTOP }), 'atelier-nord/zilnic'), 'rulează în cloud');
   // fără ceasul în cloud, îl ia calculatorul Ilincăi, nu al Anei
@@ -130,6 +132,8 @@ test('S185: pasul cu conector cu cheie al agentului Anei îl ia doar calculatoru
   assert.strictEqual(motivul(c, 'atelier-nord/erp'), 'așteaptă calculatorul lui ana, gazda agentului: cere citeste-erp');
   const il = R.scadente(personal, { acum: ACUM, env: DESKTOP });
   assert.ok(!refs(il).includes('atelier-nord/erp') && !il.amanate.some((y) => y.ref === 'atelier-nord/erp'));
+  // aceeași bătaie a lucrat (151b, 11): ce nu cere calculator e amânat la cloud, cu motivul lui
+  assert.strictEqual(motivul(il, 'atelier-nord/zilnic'), 'rulează în cloud');
   assert.ok(refs(peCalculatorulLui('ana', () => R.scadente(personal, { acum: ACUM, env: DESKTOP }))).includes('atelier-nord/erp'));
   // pornit de mână pe calculatorul Ilincăi: refuzat, cu gazda lui
   assert.throws(() => R.incepe(loc, 'erp', { acum: ACUM, program: PROGRAM, env: DESKTOP }), /activitatea „erp”: are gazda „ana”: o rulează ceasul ei/);
@@ -175,7 +179,10 @@ test('S187: ștafeta cloud → calculatorul Anei → cloud, pe trei pași, cu ca
   const c2 = R.scadente(loc, { acum: ACUM, env: CLOUD });
   assert.deepStrictEqual(st(c2), []);
   assert.ok(c2.amanate.some((y) => y.stafeta && y.activitate === 'erp-pas' && y.motiv === 'așteaptă calculatorul lui ana, gazda agentului: cere citeste-erp'));
-  assert.ok(!R.scadente(personal, { acum: ACUM, env: DESKTOP }).amanate.concat(R.scadente(personal, { acum: ACUM, env: DESKTOP }).rulari).some((y) => y.activitate === 'erp-pas'));
+  const il2 = R.scadente(personal, { acum: ACUM, env: DESKTOP });
+  assert.ok(!il2.amanate.concat(il2.rulari).some((y) => y.activitate === 'erp-pas'));
+  // aceeași bătaie a lucrat (151b, 11): ce e al cloudului e amânat, cu motivul lui
+  assert.strictEqual(motivul(il2, 'atelier-nord/zilnic'), 'rulează în cloud', il2.motiv);
   const an = peCalculatorulLui('ana', () => R.scadente(personal, { acum: ACUM, env: DESKTOP }));
   assert.deepStrictEqual(st(an), ['erp-pas']);
   peCalculatorulLui('ana', () => {
@@ -287,4 +294,105 @@ test('S186: o organizație fără niciun `gazda` de om se poartă exact ca înai
   assert.deepStrictEqual(M.gazdaActivitatii(personal, act(personal, 'pagina', 'pagina')), { gazda: 'organizatie', din: 'organizatie' });
   const x = R.undeRuleazaActivitatile(personal).find((y) => y.proces === 'pagina');
   assert.deepStrictEqual([x.unde, x.gazda, x.gazdaDin], ['calculator', null, undefined]);
+});
+
+// ---------- După auditul de coerență (rapoartele 151b și 151c) ----------
+
+test('S185 fără cloud: pasul cu cheie al agentului Anei îl ia calculatorul ei, nu al Ilincăi', () => {
+  const { personal, peCalculatorulLui } = atelier({ cloud: null });
+  const an = peCalculatorulLui('ana', () => R.scadente(personal, { acum: ACUM, env: DESKTOP }));
+  // „erp” și „mixt” (primul pas, „mixt-a”, cere cheia Anei)
+  assert.deepStrictEqual(refs(an), ['atelier-nord/erp', 'atelier-nord/mixt'], an.motiv);
+  const il = R.scadente(personal, { acum: ACUM, env: DESKTOP });
+  assert.ok(!refs(il).includes('atelier-nord/erp') && !il.amanate.some((y) => y.ref === 'atelier-nord/erp'));
+  // aceeași bătaie a lucrat: ce nu cere calculator e al Ilincăi
+  assert.ok(refs(il).includes('atelier-nord/zilnic'), il.motiv);
+});
+
+test('151b, 6: fără cloud, pasul care așteaptă calculatorul Anei se vede în Legături și pe pagina rolului, cu textul din cloud', () => {
+  const { loc } = atelier({ cloud: null });
+  const SL = require('../nucleu/starea-legaturilor');
+  const a = SL.asteaptaCalculatorul(loc, { acum: ACUM.getTime(), doarAltaGazda: true });
+  assert.deepStrictEqual(a.map((y) => [y.proces, y.motiv]), [['erp', 'așteaptă calculatorul lui ana, gazda agentului: cere citeste-erp'], ['mixt', 'așteaptă calculatorul lui ana, gazda agentului: cere citeste-erp']]);
+  const leg = SL.stare(loc, { env: DESKTOP, acum: ACUM.getTime(), om: 'ilinca' });
+  const ceasul = leg.programul.find((x) => x.fel === 'ceas');
+  const org = ceasul.locuri.find((l) => l.aici);
+  assert.ok(org && !org.cloud && org.asteapta.some((y) => y.proces === 'erp'));
+  const L = require('../interfete/baza/pagina/logica');
+  const r = L.asteaptaCalculatorul(leg, 'financiar');
+  assert.ok(r.some((y) => /^Cere citeste-erp, care e doar pe calculatorul lui ana, gazda agentului\./.test(y.tip)), JSON.stringify(r));
+  // fără nicio gazdă de om, nimic nou: locul e ca înainte
+  const b = atelier({ cloud: null, gazdaFinanciar: null });
+  const leg2 = SL.stare(b.loc, { env: DESKTOP, acum: ACUM.getTime(), om: 'ilinca' });
+  assert.strictEqual(leg2.programul.find((x) => x.fel === 'ceas').locuri.find((l) => l.aici).asteapta, undefined);
+});
+
+test('151b, 5: în Legături, calculatorul cuiva cere doar pașii care sunt ai lui', () => {
+  const { loc } = atelier();
+  const SL = require('../nucleu/starea-legaturilor');
+  const org = (om) => SL.stare(loc, { env: DESKTOP, acum: ACUM.getTime(), om }).programul.find((x) => x.fel === 'ceas').locuri.find((l) => l.aici);
+  // Ilinca (administratorul): WhatsApp-ul pasului „mixt-b”, nu cheia Anei; pasul Anei se vede totuși, cu numele ei
+  assert.deepStrictEqual(org('ilinca').cere, ['WhatsApp personal']);
+  assert.ok(org('ilinca').asteapta.some((y) => y.proces === 'erp' && /lui ana/.test(y.motiv)));
+  assert.deepStrictEqual(org('ana').cere, ['citeste-erp']);
+});
+
+test('151b, 1: un pas cu calculator care are și unelte de cont, pe un calculator al cărui cont nu ține ceasul: verifica îl spune, fără eroare', () => {
+  const { loc } = atelier();
+  scrie(loc, { 'operational/procese/erp/activitati/erp.md': activitate('erp', 'financiar', ['citeste-erp', 'trimite-email']) });
+  const x = R.conturiAmestecate(loc);
+  assert.deepStrictEqual(x.map((y) => [y.activitate, y.om, y.cont, y.unelte]), [['erp', 'ana', 'contul lui ilinca', ['trimite-email']]]);
+  const t = verifica(loc);
+  assert.match(t, /De lămurit \(activitate:erp\/erp\): cere calculator și are și unelte ale contului \(trimite-email\), deci rulează toată pe calculatorul lui ana și le folosește din contul Claude al lui ana, nu din cel care ține ceasul organizației \(contul lui ilinca\)\. Desparte-o în doi pași/);
+  // la administrator, în contul comun, contul calculatorului e cel al ceasului: nimic de spus
+  scrie(loc, { 'operational/procese/mixt/activitati/mixt-b.md': activitate('mixt-b', 'vanzari', ['citeste-whatsapp', 'citeste-email']) });
+  assert.deepStrictEqual(R.conturiAmestecate(loc).map((y) => y.activitate), ['erp']);
+  // cu contul organizației, și pasul administratorului folosește alt cont decât al ceasului
+  fs.appendFileSync(path.join(loc, 'loc.yaml'), 'cont_agenti: ai@atelier.test\n');
+  assert.deepStrictEqual(R.conturiAmestecate(loc).map((y) => [y.activitate, y.om, y.cont]), [['erp', 'ana', 'ai@atelier.test'], ['mixt-b', 'ilinca', 'ai@atelier.test']]);
+});
+
+test('151b, 7: `stari` și verificarea de securitate numesc gazda primei activități, nu a procesului', () => {
+  const { loc, personal } = atelier();
+  const om = (id) => R.stari(loc, { acum: ACUM }).find((x) => x.id === id).om;
+  assert.deepStrictEqual([om('erp'), om('zilnic'), om('mixt')], ['ana', 'ilinca', 'ana']);
+  const v = require('../nucleu/securitate').verifica(loc, { luna: '2026-11', om: 'ilinca', personal, pachete: [], config: {} });
+  assert.strictEqual(v.procese.find((p) => p.id === 'erp').gazda, 'ana');
+  assert.strictEqual(v.procese.find((p) => p.id === 'zilnic').gazda, 'ilinca');
+});
+
+test('151b, 8: o gazdă egală cu administratorul agenților e organizația și în contract', () => {
+  const { loc } = atelier({ gazdaFinanciar: 'ilinca' });
+  const s = require('../nucleu/contract').instantaneu(loc);
+  assert.strictEqual(s.elemente.find((e) => e.cheie === 'rol:financiar').campuri.gazda, null);
+});
+
+test('151b, 9: în cloud, rândul rezultatului spune emailul doar când rularea l-a putut trimite', () => {
+  const { personal } = atelier();
+  const { laOm } = require('../ceas');
+  const vechi = process.env.FOUNDEROS_CALCULATOR;
+  process.env.FOUNDEROS_CALCULATOR = 'cloud';
+  try {
+    const r = { id: 'dimineata', rezultat: 'reusita', inceput: ACUM.toISOString() };
+    assert.match(laOm(personal, { ...r, prin: 'sesiune' }, 'gata'), /pe email îl trimite asistentul, în rulare/);
+    const t = laOm(personal, r, 'gata');
+    assert.match(t, /rularea aceasta n-a avut Gmail: rezultatul stă în task și pe placa asistentului/);
+    assert.doesNotMatch(t, /pe email îl trimite/);
+  } finally { if (vechi === undefined) delete process.env.FOUNDEROS_CALCULATOR; else process.env.FOUNDEROS_CALCULATOR = vechi; }
+});
+
+test('151c, 2: verificarea de securitate cere calculator: cloudul n-o ia, o ia calculatorul gazdei ei', () => {
+  const { loc, personal } = atelier();
+  scrie(loc, {
+    'operational/procese/securitate/proces.md': proces('securitate', ['verifica']),
+    'operational/procese/securitate/activitati/verifica.md': activitate('verifica', 'vanzari', ['verificare-securitate']),
+  });
+  const c = R.scadente(loc, { acum: ACUM, env: CLOUD });
+  assert.ok(!refs(c).includes('atelier-nord/securitate'));
+  assert.strictEqual(motivul(c, 'atelier-nord/securitate'), 'așteaptă calculatorul: cere verificarea calculatorului');
+  assert.ok(refs(R.scadente(personal, { acum: ACUM, env: DESKTOP })).includes('atelier-nord/securitate'));
+  const x = R.undeRuleazaActivitatile(loc).find((y) => y.proces === 'securitate');
+  assert.strictEqual(R.undeRuleazaText(loc, x), 'pe calculatorul administratorului agenților, ilinca (cere verificarea calculatorului)');
+  // nu intră în programarea din cloud
+  assert.ok(!require('../ceas').pregatireCloud(loc).programare.conectori.some((k) => k.activitati.includes('securitate/verifica')));
 });

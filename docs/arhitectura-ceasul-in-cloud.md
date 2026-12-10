@@ -7,11 +7,11 @@ scope: os/founderos
 
 # Ceasul în cloud: imaginea întreagă
 
-> **Din 10 dec.:** hotărârile lui Liviu din 10 dec. (contul comun și contul organizației, trei feluri de conectori, „Spune-mi pe Slack”, rutinele despărțite, bătaia de pe calculator la :25) sunt în specificație, §8 și §19, 117–125, și au întâietate față de acest document, inclusiv față de §8a. Ele înlocuiesc 4.6, 4.7, C13, C14 și §10, punctul 6. Documentul nu se rescrie: e istoria hotărârii. Ce e construit și ce e probat se ține în `docs/progres.md`.
+> **Din 10 dec.:** hotărârile lui Liviu din 10 dec. (contul comun și contul organizației, trei feluri de conectori, „Spune-mi pe Slack”, rutinele despărțite, bătaia de pe calculator la :25, gazda pe pas) sunt în specificație, §8 și §19, 117–133, și au întâietate față de acest document, inclusiv față de §8a. Ele înlocuiesc 4.6, 4.7, C13, C14 și §10, punctul 6, și fac depășite, nemarcate în locul lor, fraza din 4.1 despre cine n-are calculator cu ceas (119: ce cere calculator rulează pe calculatorul administratorului) și orele din C7 (125: calculatorul bate pe la :25, după cloud). Gazda unui agent (133) spune doar pe al cui calculator rulează ce cere calculator: pe calculatorul administratorului sau, la un agent cu `gazda: <om>`, pe calculatorul gazdei; restul rulează pe ceasul organizației. Documentul nu se rescrie: e istoria hotărârii. Ce e construit și ce e probat se ține în `docs/progres.md`.
 
 Cererea lui Liviu (9 dec.): frameworkul să nu mai depindă de un calculator ținut pornit. Ceasul să bată din oră în oră în cloudul furnizorului, pe abonamentul existent, fără servere ale noastre, iar oamenii să lucreze la fel ca până acum. Conectorii proprii (WhatsApp, Gmail secundar) rămân pe calculator, cu limita acceptată. La unii clienți founderOS e deja instalat ca acum: trebuie să meargă în ambele feluri. Claude Code are prioritate; alt LLM se migrează la cererea clientului, de mână, dar relativ ușor.
 
-**Liviu a hotărât cele șapte puncte de la sfârșit (9 dec.; „prefer simplu de întreținut”), cu simplificările cerute de el. Urmează probele din cloud (punctul 8); nimic nu e construit și nimic nu e încă în specificație.** *(Starea din 9 dec. Din 10 dec., construit după §8a și probat pe viu pe fictiv, „Rezultatele probei întregi” de mai jos și raportul 137; în specificație, §8 „Ceasul în cloud” și §19, 104–125.)* Desenul, cu scenariile pe el: `lucru/ceasul-in-cloud/index.html` (publicat și ca artefact). Faptele din cod sunt în raportul 128, ce au v1 și LiviuOS, în raportul 129.
+**Liviu a hotărât cele șapte puncte de la sfârșit (9 dec.; „prefer simplu de întreținut”), cu simplificările cerute de el. Urmează probele din cloud (punctul 8); nimic nu e construit și nimic nu e încă în specificație.** *(Starea din 9 dec. Din 10 dec., construit după §8a și probat pe viu pe fictiv, „Rezultatele probei întregi” de mai jos și raportul 137; în specificație, §8 „Ceasul în cloud” și §19, 104–133.)* Desenul, cu scenariile pe el: `lucru/ceasul-in-cloud/index.html` (publicat și ca artefact). Faptele din cod sunt în raportul 128, ce au v1 și LiviuOS, în raportul 129.
 
 ## 1. Pe scurt
 
@@ -120,7 +120,7 @@ Cine nu are niciun calculator cu ceas (de pildă contul agenților, în faza 2) 
 
 ### 4.7 Organizațiile
 
-*Înlocuit de §19, 117–119 (10 dec.): programarea din cloud a locului, în contul comun sau în contul organizației; ce cere calculator rulează pe calculatorul administratorului agenților, în amândouă fazele.*
+*Înlocuit de §19, 117–119 (10 dec.): programarea din cloud a locului, în contul comun sau în contul organizației; ce cere calculator rulează pe calculatorul administratorului agenților, în amândouă fazele, sau, la un agent cu `gazda: <om>`, pe calculatorul gazdei (§19, 133).*
 
 - **Faza 1** (administratorul agenților): procesele cu `gazda: organizatie` rulează pe ceasul administratorului. Dacă el are `ceas_in_cloud: da`, cele care nu cer calculator rulează în cloud, pe contul lui; restul, pe calculatorul lui. Regula „agenții organizației nu trimit nimic în afară” a fost înlocuită pe 10 dec.: trimit din contul care ține ceasul, doar destinatarilor organizației la „permite” (specificația, §8 „Gazda și conturile” și §11).
 - **Faza 2** (contul agenților): contul are doar programarea din cloud, fără calculator. E răspunsul la întrebarea din §20, punctul 8. Ce cere calculator nu rulează acolo, iar `model.js verifica` o spune.

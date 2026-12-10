@@ -32,7 +32,7 @@ Sursa de emailuri pentru onboarding, ca asistentul să te cunoască din ce ai sc
     ```
 
     La pornirea următoarei sesiuni în organizație, rolurile se aduc singure la versiunea publicată.
-17. **Ceasul pe calculatorul tău**, doar dacă un proces al organizației are `gazda: <id>` (procesele cu declanșator pe timp sau pe email rulează atunci pe calculatorul tău). Fără ceas, `ceas.js scadente` spune „niciun calculator ales”:
+17. **Ceasul pe calculatorul tău**: pentru rutinele tale și, dacă ești gazda unui agent, pentru pașii lui care cer calculator. Fără ceas, `ceas.js scadente` spune „niciun calculator ales”:
     1. Deschide PowerShell și rulează: `node C:\founderos\program\ceas.js ceas --aici --loc C:\founderos\personal`. Ar trebui să spună că ceasul e pe acest calculator.
     2. Rulează: `node C:\founderos\program\ceas.js ceas --programare --loc C:\founderos\personal`. Selectează textul afișat și copiază-l (nu cu `Set-Clipboard`, care strică diacriticele).
     3. În aplicația Claude, în bara laterală, la „Scheduled”, fă o programare nouă: numele „Ceasul founderOS (<Numele>)”, folderul `C:\founderos\personal`, modul „Auto”, la fiecare oră; lipește textul copiat. Primul rând trebuie să fie „Ești ceasul founderOS.”

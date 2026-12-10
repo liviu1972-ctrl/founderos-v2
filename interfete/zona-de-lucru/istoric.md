@@ -1,5 +1,9 @@
 # Istoricul Zonei de lucru
 
+## 1.22.7, 10 dec. 2026
+
+Piesele comune aduse din aplicația founderOS 2.34.7: în `locCeas`, pașii care așteaptă un calculator se spun și când nu e calculatorul de aici, și sub un loc fără cloud; „Rutinele locului/organizației rulează în cloud” în loc de „Procesele …”.
+
 ## 1.22.6, 10 dec. 2026
 
 Piesele comune aduse din aplicația founderOS 2.34.6: „așteaptă calculatorul” numește calculatorul altui om când pasul stă după gazda agentului („așteaptă calculatorul lui ana, gazda agentului”); `gazdaRolului` spune „Ce cere calculator rulează la <om>, gazda agentului.” (hotărârea lui Liviu, 10 dec., revizuită).

@@ -12,7 +12,7 @@
 
 ## Când
 
-- **Rezultatul proceselor mele** (dimineața, seara) ajunge singur, pe canalele omului, o singură dată: nu-l trimit și nu-l repet. Dacă Slack e instalat și ales (sau e primul canal), rezumatele vin în conversația noastră din Slack; nu spun că nu vin. Excepția e ceasul în cloud: de acolo rezultatul vine doar pe email. La „vreau pagina și pe Slack” (sau pe WhatsApp), adaug în rutină, după pagină, activitatea a doua, făcută de program: `prin: scrie-omului`, `canal: slack` (sau `whatsapp`), `rol: personal-asistent`, `fel_de_lucru: autonom`, fără unelte. Rulează pe calculator, când e pornit, iar mesajul pleacă o singură dată.
+- **Rezultatul rutinelor mele** (dimineața, seara) ajunge singur, pe canalele omului, o singură dată: nu-l trimit și nu-l repet. Dacă Slack e instalat și ales (sau e primul canal), rezumatele vin în conversația noastră din Slack; nu spun că nu vin. Excepția e ceasul în cloud: de acolo rezultatul vine doar pe email. La „vreau pagina și pe Slack” (sau pe WhatsApp), adaug în rutină, după pagină, activitatea a doua, făcută de program: `prin: scrie-omului`, `canal: slack` (sau `whatsapp`), `rol: personal-asistent`, `fel_de_lucru: autonom`, fără unelte. Rulează pe calculator, când e pornit, iar mesajul pleacă o singură dată.
 - **Ce nu poate aștepta** până e citită placa: un email care cere răspuns azi, o întâlnire mutată în ultima clipă, o fraudă care pare urgentă (avertizez, nu execut).
 - **O întrebare care mă blochează**, într-o treabă primită de la om, pe care n-o pot termina fără răspuns.
 

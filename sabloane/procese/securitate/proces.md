@@ -13,4 +13,4 @@ gazda: organizatie
 activitati: [verifica, citeste-verificarea]
 ---
 
-O dată pe lună, programul verifică locul și calculatorul gazdei (§11): secretele în repo, conectorii și conturile de serviciu, rutinele și gazdele lor, uneltele pe care gazda nu le are, regulile „allow” care ar trece într-o rulare autonomă, cine a schimbat modelul, fișele și regulamentul. Raportează, nu oprește și nu aprobă nimic.
+O dată pe lună, programul verifică locul și calculatorul pe care rulează verificarea (§11), al administratorului agenților (în locul personal, al omului locului; la un agent cu altă gazdă, al gazdei lui). Verificarea cere calculator, deci rămâne acolo și când locul are ceasul în cloud. Ce verifică: secretele în repo, conectorii și conturile de serviciu, rutinele și gazdele lor, uneltele pe care gazda nu le are, regulile „allow” care ar trece într-o rulare autonomă, cine a schimbat modelul, fișele și regulamentul. Raportează, nu oprește și nu aprobă nimic.

@@ -1047,7 +1047,7 @@
   // Ceasul în cloud (9 dec.; §8, „Ceasul în cloud”; macheta „ceasul-in-cloud”): rândul „Ceasul” rămâne unul, cu
   // rezumatul; locurile omului se desfac la un clic pe el (`locuri`), iar un ceas din cloud tăcut se arată desfăcut.
   // Fără niciun loc în cloud, rândul e cel de până acum, plus „Și cu calculatorul închis?” (`laCerere`). Pornirea o face
-  // agentul omului, în chat (`spune`); oprirea e un buton-text pe loc (`opreste`), fără confirmare.
+  // agentul omului, în chat (`spune`); oprirea, la fel: o propoziție de spus în chat (`opreste`; §19, 129).
   var CEAS_AMANDOUA = 'în amândouă';
   function randCeas(x, acum, o) {
     var r = randCeasCalculator(x, acum);
@@ -1125,6 +1125,8 @@
       y.cand = c.calcCand.singur;
       y.texte.push('Ceasul ar bate și în cloud pentru ' + c.numeScurt(l) + ', ca procesele să pornească și cu calculatorul închis.');
       y.spune = { cui: c.cui, ce: c.deSpus(l) };
+      // fără cloud, pașii care așteaptă calculatorul altei gazde (raportul 151b, 6), cu același text ca în cloud
+      (l.asteapta || []).forEach(function (a) { y.texte.push('„' + a.titlu + '” ' + a.motiv + ' și rulează o dată, la prima lui bătaie.'); });
       return y;
     }
     var cere = l.cere || [];
@@ -1143,14 +1145,15 @@
     var n = (l.asteapta || []).length;
     if (n) y.asteapta = n === 1 ? 'o activitate așteaptă calculatorul' : n + (n >= 20 ? ' de' : '') + ' activități așteaptă calculatorul';
     if (!l.ultimaCloud) y.texte.push('Ceasul din cloud n-a bătut încă pentru acest loc. Bate din oră în oră, la :07; bătaia se vede aici după ce locul vine de pe GitHub.');
+    // pașii care așteaptă un calculator se spun și când nu e acesta (`cere` are doar ce ia calculatorul de aici; 151b, 5)
+    (l.asteapta || []).forEach(function (a) { y.texte.push('„' + a.titlu + '” ' + a.motiv + ' și rulează o dată, la prima lui bătaie.'); });
     if (cere.length) {
-      (l.asteapta || []).forEach(function (a) { y.texte.push('„' + a.titlu + '” ' + a.motiv + ' și rulează o dată, la prima lui bătaie.'); });
       y.texte.push('Ce cere ' + lista(cere) + ' rulează doar pe calculator. Restul rulează în cloud, și cu calculatorul închis.');
     } else if (l.personal) {
-      y.texte.push('Procesele locului rulează în cloud, pe contul tău Claude, și cu calculatorul închis. Rezultatele vin în task și pe email; pe Slack și pe WhatsApp pleacă doar ce rulează pe calculator.');
+      y.texte.push('Rutinele locului rulează în cloud, pe contul tău Claude, și cu calculatorul închis. Rezultatele vin în task și pe email; pe Slack și pe WhatsApp pleacă doar ce rulează pe calculator.');
     } else {
       // organizația (10 dec., §8 „Gazda și conturile”): ceasul e în contul comun sau al organizației; rezultatul rămâne în caz
-      y.texte.push('Procesele organizației rulează în cloud, în contul care ține ceasul ei, și cu calculatorul închis. Rezultatul rămâne în caz și în task; ce nu poate face agentul vine la titularul rolului, ca task.');
+      y.texte.push('Rutinele organizației rulează în cloud, în contul care ține ceasul ei, și cu calculatorul închis. Rezultatul rămâne în caz și în task; ce nu poate face agentul vine la titularul rolului, ca task.');
     }
     return y;
   }

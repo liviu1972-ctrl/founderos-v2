@@ -62,11 +62,16 @@ function main(argv) {
       const datele = require('./nucleu/structura').dateLoc(loc);
       const admin = String(datele.admin_agenti || '') || 'administratorul agenților';
       const contOrg = ceas.contulAgentilor(loc);
-      const cuCloud = ceas.ceasInCloud(loc) || !!contOrg;
-      const ud = (contOrg ? `Contul organizației: ${contOrg}: programările din cloud se fac în el și emailurile rolurilor pleacă de acolo; de el răspunde ${admin}.\n` : '')
+      // „în cloud” doar cu ceasul în cloud pornit: fără el, ceasul organizației bate pe calculatorul administratorului,
+      // și cu `cont_agenti` scris (raportul 151b, 4)
+      const cuCloud = ceas.ceasInCloud(loc);
+      const ud = (contOrg ? `Contul organizației: ${contOrg}: în el se fac programările din cloud, iar pașii care rulează acolo își trimit emailurile din el; un pas care cere calculator folosește contul Claude al calculatorului care îl rulează. De el răspunde ${admin}.\n` : '')
         // ce cere calculator la altă gazdă decât administratorul se spune și fără ceasul în cloud: rulează pe alt calculator
         + (cuCloud ? unde : unde.filter((x) => x.gazda)).map((x) => `Unde rulează: ${x.cale}: ${ceas.undeRuleazaText(loc, x)}\n`).join('');
-      return { text: `${probleme.length ? `${probleme.join('\n')}\n` : 'Nicio problemă.\n'}${av}${dl}${ud}`, cod: probleme.length ? 1 : 0, probleme, avertismente, deLamurit, unde };
+      // un pas cu calculator care are și unelte de cont, pe un calculator al cărui cont nu ține ceasul (151b, 1): se spune
+      const amestecate = ceas.conturiAmestecate(loc);
+      const am = amestecate.map((x) => `De lămurit (activitate:${x.proces}/${x.activitate}): cere calculator și are și unelte ale contului (${x.unelte.join(', ')}), deci rulează toată pe calculatorul lui ${x.om} și le folosește din contul Claude al lui ${x.om}, nu din cel care ține ceasul organizației (${x.cont}). Desparte-o în doi pași: cel de pe calculator face doar lucrul local, iar cel cu uneltele contului rulează pe ceasul organizației.\n`).join('');
+      return { text: `${probleme.length ? `${probleme.join('\n')}\n` : 'Nicio problemă.\n'}${av}${dl}${am}${ud}`, cod: probleme.length ? 1 : 0, probleme, avertismente, deLamurit, unde, amestecate };
     }
     case 'procese': return { json: m.procese(loc), cod: 0 };
     // metodologia 1.4, §3a: obiectele, cu responsabilul socotit și activitățile care le fac și le primesc

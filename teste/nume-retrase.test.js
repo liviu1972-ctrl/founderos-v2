@@ -268,7 +268,7 @@ test('retrase: recunoaște numele retrase, în orice formă, și lasă în pace 
     'Taskurile se creează cu `task.js`; cazul e execuția unui proces.', 'Jurnalul Operațional ține observațiile; nota sesiunii stă în `memorie/sesiuni/`.',
     'Omul confirmă, afirmă și lucrează în zi lucrătoare, cu lucrul lui.', 'pas nou: { versiune, text, executant? }', 'A schimbat executantul pasului „X”.', 'Cine execută: omul. Procedura e a activității.',
     '`roluri/ssm/indrumari/onboarding.md`', 'Rolul a pornit; omul l-a chemat.', 'MP01, t-20261112-abcd2345, activitati: [calcul-pret]', 'Ea însărcinează pe cineva cu treaba.',
-    'Rutina de dimineață pornește singură; rutinele tale sunt la „Rutinele mele”.', 'O organizație pornește fără rutine. Închiderea lunii e o rutină.', 'ceasul rutinelor tale', 'Rutină',
+    'Rutina de dimineață pornește singură; rutinele tale sunt la „Rutinele mele”.', 'O organizație pornește fără agenți, cu agentul Yobi și două rutine. Închiderea lunii e o rutină.', 'ceasul rutinelor tale', 'Rutină',
   ]) assert.deepStrictEqual(nume(bun), [], bun);
   assert.deepStrictEqual(nume('executant', { singur: true }), [], 'numele câmpului unui pas, singur într-un șir');
 });
