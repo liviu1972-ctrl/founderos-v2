@@ -1,5 +1,9 @@
 # Istoricul interfeței de bază
 
+## 2.34.6, 10 dec. 2026
+
+Gazda agentului, refăcută pe înțelesul lui Liviu (10 dec., „Da, refă-o”; specificația, §8, „Gazda și conturile”; §19, 133): gazda spune doar pe al cui calculator rulează ce cere calculator; restul activităților agentului rulează pe ceasul organizației, ca la orice agent. Pe pagina rolului, rândul mic de sub plăci spune „Ce cere calculator rulează la <om>, gazda agentului.” în loc de „Rulează la <om>, gazda agentului.”, în aceeași poziție. La „așteaptă calculatorul” (în „Legăturile” și pe pagina agentului), când pasul stă după calculatorul altui om decât administratorul agenților, rândul îl numește: „așteaptă calculatorul lui ana, gazda agentului: cere …”, iar explicația spune „care e doar pe calculatorul lui ana, gazda agentului”, nu „pe calculatorul tău”. Nicio altă așezare. Același contract (1.22) (`logica.js`: `gazdaRolului`, `asteaptaCalculatorul`).
+
 ## 2.34.5, 10 dec. 2026
 
 Hotărârea lui Liviu din 10 dec. (specificația, §8, „Gazda și conturile”; §19, 133): agentul unui rol poate avea gazda lui, un om al organizației, pe al cărui calculator rulează rutinele agentului. Pe pagina rolului, rândul mic de sub plăci, care spune deja ale cui sunt rolul și agentul, spune și „Rulează la <om>, gazda agentului.”, doar când gazda e scrisă în fișă. Nicio altă așezare. Același contract (1.22, cu `gazda` la rol, fără versiune nouă) (`logica.js`: `gazdaRolului`; `app.js`: `rol`).

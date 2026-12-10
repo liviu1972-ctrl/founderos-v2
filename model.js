@@ -50,22 +50,21 @@ function main(argv) {
       const avertismente = m.avertismente(loc);
       const av = avertismente.length ? `${avertismente.map((x) => `Avertisment: ${x}`).join('\n')}\n` : '';
       // metodologia 1.4: golurile din obiecte, predări și promisiune, „de lămurit”: se spun, nu schimbă codul de ieșire
-      // și gazda (10 dec., §8): un proces ale cărui activități autonome țin de roluri cu gazde diferite, fără om scris pe el
-      const deLamurit = [...require('./nucleu/obiecte').deLamurit(loc), ...m.gazdeDeLamurit(loc)];
+      const deLamurit = require('./nucleu/obiecte').deLamurit(loc);
       const dl = deLamurit.map((g) => `De lămurit (${g.element}): ${g.intrebare}\n`).join('');
       // ceasul în cloud (§8a punctul 7): unde va rula fiecare activitate autonomă; în text doar când locul are ceasul
       // în cloud pornit, ca la un loc fără el să nu se schimbe nimic
       const ceas = require('./nucleu/ceas');
       const unde = ceas.undeRuleazaActivitatile(loc);
-      // Într-o organizație (10 dec.; §8, „Gazda și conturile”): ce cere calculator rulează pe calculatorul administratorului
-      // agenților, și în contul comun, și în contul organizației (`cont_agenti`); cu contul organizației, se spune și el.
+      // Într-o organizație (10 dec.; §8, „Gazda și conturile”): ce cere calculator rulează pe calculatorul gazdei
+      // activității (administratorul agenților, dacă nu e scrisă alta), și în contul comun, și în contul organizației
+      // (`cont_agenti`); cu contul organizației, se spune și el.
       const datele = require('./nucleu/structura').dateLoc(loc);
       const admin = String(datele.admin_agenti || '') || 'administratorul agenților';
       const contOrg = ceas.contulAgentilor(loc);
-      // același rând ca ceasul: și `gazda: <om>`, întreg pe calculatorul lui (raportul 146b, 9)
       const cuCloud = ceas.ceasInCloud(loc) || !!contOrg;
       const ud = (contOrg ? `Contul organizației: ${contOrg}: programările din cloud se fac în el și emailurile rolurilor pleacă de acolo; de el răspunde ${admin}.\n` : '')
-        // gazda altui om (pe proces sau pe agent, 10 dec.) se spune și fără ceasul în cloud: rulează pe alt calculator
+        // ce cere calculator la altă gazdă decât administratorul se spune și fără ceasul în cloud: rulează pe alt calculator
         + (cuCloud ? unde : unde.filter((x) => x.gazda)).map((x) => `Unde rulează: ${x.cale}: ${ceas.undeRuleazaText(loc, x)}\n`).join('');
       return { text: `${probleme.length ? `${probleme.join('\n')}\n` : 'Nicio problemă.\n'}${av}${dl}${ud}`, cod: probleme.length ? 1 : 0, probleme, avertismente, deLamurit, unde };
     }

@@ -217,7 +217,7 @@ function asteaptaCalculatorul(loc, { acum = Date.now() } = {}) {
       const st = Ce.stafeta(loc, { om: Ce.omulCeasului(loc, env), acum: new Date(acum), pol: Ce.politica(loc), lista: Ce.randuri(loc), env });
       let caz = null;
       for (const y of st.amanate) {
-        if (!/^așteaptă calculatorul:/.test(String(y.motiv))) continue;
+        if (!/^așteaptă calculatorul[ :]/.test(String(y.motiv))) continue;
         let a = null;
         try { a = model.activitate(loc, y.id, y.activitate); } catch { a = null; }
         if (!caz) { try { caz = new Map(require('./cazuri').toate(loc).map((C) => [C.id, C.titlu])); } catch { caz = new Map(); } }

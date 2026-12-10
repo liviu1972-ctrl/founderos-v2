@@ -604,10 +604,16 @@ test('ștafeta: primul task al unei scadențe nu e al ei; plafoanele, starea pro
   fs.writeFileSync(p, text.replace('declansator:', 'stare: pauza\ndeclansator:'));
   s = R.scadente(personal, { acum: ACUM });
   assert.deepStrictEqual([s.rulari.length, s.proba.length], [0, 0]);
-  // gazda: lipsa ei înseamnă administratorul agenților; un proces cu altă gazdă îl rulează ceasul ei
+  // gazda: lipsa ei înseamnă administratorul agenților. Din 10 dec. (revizuită), o altă gazdă scrisă pe proces ia doar
+  // ce cere calculator; redactarea (Drive, din cont) rămâne pe ceasul organizației
   fs.writeFileSync(p, text.replace('declansator:', 'gazda: madalina\ndeclansator:'));
+  assert.strictEqual(R.scadente(personal, { acum: ACUM }).rulari.length, 2);
+  const red = path.join(yobi, 'operational', 'procese', 'ofertare', 'activitati', 'redactare.md');
+  const textRed = fs.readFileSync(red, 'utf8');
+  fs.writeFileSync(red, textRed.replace('citeste-drive, scrie-drive', 'citeste-drive, scrie-drive, citeste-erp'));
   assert.strictEqual(R.scadente(personal, { acum: ACUM }).rulari.length, 0);
   assert.throws(() => R.incepe(yobi, 'ofertare', { acum: ACUM, program: RADACINA, task: trei[0] }), /are gazda „madalina”/);
+  fs.writeFileSync(red, textRed);
   fs.writeFileSync(p, text);
   assert.strictEqual(R.scadente(personal, { acum: ACUM }).rulari.length, 2);
 });

@@ -350,7 +350,7 @@ function pregatireCloud(loc) {
   }
   // Contul în care bate ceasul (10 dec.; §8, „Gazda și conturile”): locul personal, al omului; o organizație, în contul
   // comun (faza 1), al administratorului agenților, iar cu `cont_agenti` (faza 2), al organizației. Ce cere calculator
-  // rulează, în amândouă, pe calculatorul administratorului.
+  // rulează, în amândouă, pe calculatorul gazdei activității (din oficiu, al administratorului).
   const org = dateLoc(loc).fel !== 'personal';
   const admin = String(dateLoc(loc).admin_agenti || '');
   const contOrg = R.contulAgentilor(loc);
@@ -359,7 +359,7 @@ function pregatireCloud(loc) {
     : contOrg ? { fel: 'organizatie', adresa: contOrg, om: admin, text: `contul organizației, ${contOrg}` }
       : { fel: 'comun', om: admin, text: `contul comun, al administratorului agenților (${admin || 'nescris'})` };
   if (org && !contOrg) verificari.push({ ce: `Programarea se face în contul administratorului agenților (${admin || 'admin_agenti lipsește din loc.yaml'})`, bine: !!admin && admin === eu, unde: eu, cum: admin ? `Ceasul organizației bate în contul lui ${admin}, cu conectorii lui: programarea o face el, din sesiunea lui. Tu nu faci nimic.` : 'Organizația își scrie întâi administratorul agenților (admin_agenti în loc.yaml).' });
-  if (contOrg) verificari.push({ ce: `Programarea se face în contul organizației (${contOrg})`, bine: null, cum: `Aplicația Claude e deschisă pe contul ${contOrg}, cu GitHub-ul și conectorii lui legați; de cont răspunde administratorul agenților (${admin || 'nescris'}). Ce cere calculator rulează pe calculatorul lui.` });
+  if (contOrg) verificari.push({ ce: `Programarea se face în contul organizației (${contOrg})`, bine: null, cum: `Aplicația Claude e deschisă pe contul ${contOrg}, cu GitHub-ul și conectorii lui legați; de cont răspunde administratorul agenților (${admin || 'nescris'}). Ce cere calculator rulează pe calculatorul lui, afară de pașii agenților cu altă gazdă.` });
   if (ceruti.size) verificari.push({ ce: 'Conectorii contului de mai jos sunt legați în contul Claude', bine: null, cum: 'În aplicația Claude: Setări → Conectori; „Connect” la cel care nu e legat.' });
   const programare = {
     nume: `founderOS: ceasul ${numeLoc}`,
@@ -379,26 +379,28 @@ function pregatireCloud(loc) {
     `O bătaie de probă: rulezi programarea o dată, acum, și îi citești jurnalul. După ea, locul adus de pe GitHub are în memorie/ceas-cloud.md rândul de azi (${P} stare --loc "${loc.replace(/\\/g, '/')}" arată rulările).`,
     `Bătaia de pe calculator, pe la minutul 25 (10 dec.): programarea de acolo ${MINUTUL_CALCULATORULUI.replace(/^Un loc are ceasul și în cloud, care bate pe la minutul 7–10: programarea de pe acest calculator se pune/, 'se pune')}`,
   ];
-  // Procesele unei organizații cu altă gazdă decât administratorul (pe proces sau pe agent, 10 dec.): titlurile, pe om
+  // Pașii care cer calculator și au altă gazdă decât administratorul (pe agent sau pe proces; 10 dec., revizuită):
+  // titlurile activităților, pe om. Restul pașilor acelor agenți sunt ai acestei programări, cu conectorii lor de cont.
   const altaGazda = new Map();
   if (org) {
     for (const x of R.undeRuleazaActivitatile(loc).filter((y) => y.gazda)) {
-      let titlu = x.proces;
-      try { titlu = require('./nucleu/model').proces(loc, x.proces).titlu || x.proces; } catch { titlu = x.proces; }
-      if (!altaGazda.has(x.gazda)) altaGazda.set(x.gazda, new Set());
-      altaGazda.get(x.gazda).add(titlu);
+      let titlu = x.activitate;
+      try { titlu = require('./nucleu/model').activitate(loc, x.proces, x.activitate).titlu || x.activitate; } catch { titlu = x.activitate; }
+      const cheie = `${x.gazda}\n${x.gazdaDin === 'rol' ? 'agentului' : 'procesului'}`;
+      if (!altaGazda.has(cheie)) altaGazda.set(cheie, new Set());
+      altaGazda.get(cheie).add(titlu);
     }
   }
-  const cuAltaGazda = [...altaGazda].map(([om, t]) => [om, [...t]]);
+  const cuAltaGazda = [...altaGazda].map(([k, t]) => [...k.split('\n'), [...t]]);
   // Ce îi spune agentul omului înainte de pornire (10 dec.)
   const deSpus = [
     ...(org ? [
       `Procesele organizației rulează pe ceasul ei, în ${cont.text}, cu conectorii acelui cont; le văd toți membrii. Rezultatul unei rulări rămâne în cazul și în taskul ei, iar ce n-a putut face agentul trece la titularul rolului, ca task.`,
       `Emailurile rolurilor pleacă din ${contOrg || `contul lui ${admin || 'administratorul agenților'}`}, cu organizația și rolul în subiect și „trimis automat” în semnătură, doar către destinatarii organizației la „permite”, pe care îi pune responsabilul ei, la fel în cloud și pe calculator; nici administratorului, nici gazdei, nici titularului, dacă nu sunt în listă. Fără ei, rolurile fac ciorne și taskuri.`,
-      `Ce cere calculator (un conector cu cheie, WhatsApp) rulează pe calculatorul lui ${admin || 'administratorul agenților'}, cât e pornit.`,
-      // gazda unui agent sau a unui proces, alt om decât administratorul (10 dec.; §8): nu e al acestei programări, iar
-      // conectorii lui nu se cer mai sus
-      ...cuAltaGazda.map(([om, procese]) => `${procese.map((p) => `„${p}”`).join(', ')} rulează pe calculatorul lui ${om}, ${procese.length > 1 ? 'gazda lor' : 'gazda lui'}, cu contul și conectorii lui ${om}, cât e pornit; nu e al acestei programări, iar emailurile pleacă din contul lui ${om}.`),
+      `Ce cere calculator (un conector cu cheie, WhatsApp) rulează pe calculatorul lui ${admin || 'administratorul agenților'}, cât e pornit${cuAltaGazda.length ? ', afară de pașii agenților cu altă gazdă, de mai jos' : ''}. Restul rulează aici, în cloud, la orice agent.`,
+      // ce cere calculator la altă gazdă decât administratorul (10 dec., revizuită; §8): pașii aceia nu sunt ai acestei
+      // programări; restul pașilor acelor agenți, da, cu conectorii lor de cont
+      ...cuAltaGazda.map(([om, al, pasi]) => `${pasi.map((p) => `„${p}”`).join(', ')} ${pasi.length > 1 ? 'cer' : 'cere'} calculator și rulează pe calculatorul lui ${om}, gazda ${al}, cât e pornit, cu conectorii lui ${om}; nu ${pasi.length > 1 ? 'sunt ai' : 'e al'} acestei programări. Ce scot ajunge în depozitul organizației, iar pasul următor îl ia de acolo; un email îl trimite un pas din cloud.`),
     ] : ['Din cloud, rezultatul unei rulări ajunge la tine pe email și pe placa asistentului; pe Slack și pe WhatsApp pleacă doar ce rulează pe calculator. Dacă vrei pagina și pe Slack, rutina primește o activitate a doua, „Spune-mi pe Slack”, care rulează pe calculator, când e pornit.']),
     ...[...faraInCloud].map(([nume, act]) => `În cloud, ${[...act.values()].map((t) => `„${t}”`).join(', ')} rulează fără ${nume}, care e doar pe acest calculator.`),
     'Programarea de pe calculator rămâne: ia ce cere calculatorul și locurile fără cloud.',

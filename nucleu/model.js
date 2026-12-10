@@ -602,49 +602,34 @@ function titularPentru(loc, rol, om) {
 // Un rol pregătit (`stare: pregatit` în fișă) e făcut, dar nepornit: nu primește treburi și nu are agent (§7).
 const pregatit = (loc, rol) => { const d = fisa(loc, rol); return !!d && d.stare === 'pregatit'; };
 
-// Gazda agentului unui rol al organizației (hotărârea lui Liviu, 10 dec.; §3, §8 „Gazda și conturile”): `gazda: <id om>`
-// în fișă, omul pe al cărui calculator, cu ale cărui conturi și conectori, rulează rutinele agentului. Nescrisă: null
-// (organizația, adică administratorul agenților). Nu se ia din `titular`: schimbarea titularului nu mută agentul.
-// În locul personal câmpul nu are rost (gazda e omul locului): `verifica` îl spune, iar aici nu se ia în seamă.
+// Gazda agentului unui rol al organizației (hotărârea lui Liviu, 10 dec., revizuită în aceeași zi; §3, §8 „Gazda și
+// conturile”): `gazda: <id om>` în fișă, omul pe al cărui calculator, cu contul și conectorii lui, rulează ce cere
+// calculator din activitățile agentului. Nescrisă: null (organizația, adică administratorul agenților). Nu se ia din
+// `titular`: schimbarea titularului nu mută agentul. În locul personal câmpul nu are rost (gazda e omul locului):
+// `verifica` îl spune, iar aici nu se ia în seamă.
 function gazdaRolului(loc, rol) {
   if (felulLocului(loc) === 'personal') return null;
   const d = fisa(loc, rol);
   return d ? text(d.gazda) : null;
 }
 
-// Gazda unui proces (hotărârea lui Liviu, 10 dec.; §8), în ordine: (a) un om scris pe proces (`gazda: <id>`); (b) altfel,
-// gazda rolurilor activităților lui autonome, când toate au aceeași; (c) altfel, organizația. Un om egal cu
-// administratorul agenților înseamnă organizația. → { gazda: '<id om>' | 'organizatie', din: 'proces' | 'rol' |
-// 'organizatie', diferite: null | [{ rol, gazda }] }; `diferite` când rolurile activităților autonome au gazde diferite și
-// procesul n-are un om scris: atunci procesul rulează la organizație, iar `model.js verifica` o spune „de lămurit”.
-// `p`: procesul citit (`proces`, `procese`). În locul personal, doar ce e scris pe proces.
-function gazdaProcesului(loc, p) {
+// Gazda unei activități (§8, „Gazda și conturile”; hotărârea lui Liviu, 10 dec., revizuită în aceeași zi): omul pe al
+// cărui calculator rulează activitatea, dacă cere calculator. Restul activităților rulează pe ceasul organizației,
+// oricare ar fi gazda (`ceas.omulActivitatii`). În ordine: (a) un om scris pe proces (`gazda: <id>`); (b) altfel gazda
+// agentului rolului activității (`gazdaRolului`); (c) altfel organizația. Un om egal cu administratorul agenților
+// înseamnă organizația. Alegerea e pe activitate: un proces cu pași ai unor agenți cu gazde diferite nu e o problemă.
+// → { gazda: '<id om>' | 'organizatie', din: 'proces' | 'rol' | 'organizatie' }. `p`: procesul citit (sau doar
+// `{ gazda }`); lipsă, se citește din `a.proces`. În locul personal, doar ce e scris pe proces.
+function gazdaActivitatii(loc, a, p = null) {
   const admin = text(dateLoc(loc).admin_agenti);
   const org = (g) => (!g || g === 'organizatie' || (admin && g === admin) ? 'organizatie' : g);
-  const scrisa = org(text(p.gazda));
-  if (scrisa !== 'organizatie') return { gazda: scrisa, din: 'proces', diferite: null };
-  if (felulLocului(loc) === 'personal') return { gazda: 'organizatie', din: 'organizatie', diferite: null };
-  const peRol = new Map();
-  let activ = [];
-  try { activ = activitatileProcesului(loc, p); } catch { activ = []; }
-  for (const a of activ) if (a.felDeLucru === 'autonom' && a.rol && !peRol.has(a.rol)) peRol.set(a.rol, org(gazdaRolului(loc, a.rol)));
-  const gazde = [...new Set(peRol.values())];
-  if (gazde.length > 1) return { gazda: 'organizatie', din: 'organizatie', diferite: [...peRol].map(([rol, gazda]) => ({ rol, gazda })) };
-  if (gazde.length === 1 && gazde[0] !== 'organizatie') return { gazda: gazde[0], din: 'rol', diferite: null };
-  return { gazda: 'organizatie', din: 'organizatie', diferite: null };
-}
-
-// „De lămurit” (`model.js verifica`): procesele ale căror activități autonome țin de roluri cu gazde diferite, fără un
-// om scris pe proces. → [{ element: 'proces:<id>', intrebare }]
-function gazdeDeLamurit(loc) {
-  const out = [];
-  for (const p of procese(loc)) {
-    const g = gazdaProcesului(loc, p);
-    if (!g.diferite) continue;
-    const cine = g.diferite.map((x) => `rolul „${x.rol}”, ${x.gazda === 'organizatie' ? 'la organizație' : `la ${x.gazda}`}`).join('; ');
-    out.push({ element: `proces:${p.id}`, intrebare: `Activitățile autonome ale procesului țin de roluri cu gazde diferite (${cine}). Pe al cui calculator rulează? Scrie gazda pe proces (gazda: <id om> în ${p.cale}); până atunci rulează la organizație, pe ceasul administratorului agenților.` });
-  }
-  return out;
+  let pr = p;
+  if (!pr && a && a.proces) { try { pr = proces(loc, a.proces); } catch { pr = null; } }
+  const scrisa = org(text(pr && pr.gazda));
+  if (scrisa !== 'organizatie') return { gazda: scrisa, din: 'proces' };
+  if (felulLocului(loc) === 'personal' || !a || !a.rol) return { gazda: 'organizatie', din: 'organizatie' };
+  const r = org(gazdaRolului(loc, a.rol));
+  return r !== 'organizatie' ? { gazda: r, din: 'rol' } : { gazda: 'organizatie', din: 'organizatie' };
 }
 
 // ---------- Verificarea ----------
@@ -1043,7 +1028,7 @@ function hartaOrganizatiei(loc) {
 
 module.exports = {
   cuSuprapunere, macroprocese, divizii, strategii, responsabilOrganizatie, procese, proces, activitati, activitate, activitatiFaraRezultat, proiecte, proiect, livrabile, livrabil, titular, titulari, titularPentru, titulariDin, pregatit, fisa,
-  gazdaRolului, gazdaProcesului, gazdeDeLamurit,
+  gazdaRolului, gazdaActivitatii,
   verifica, avertismente, goluri, tintaIesirii, pasiProcedurii, FELURI_SFARSIT, FELURI_IESIRE, sistemeDeLucru, sistemulProcesului, BAZA, GRUPURI, hartaOrganizatiei, versiunea, pasi, desparte, sectiune, faraSectiune, cadenta, minute, ore, ziua, declansatorText,
   CADENTE, PE_LUNI, peLuni, textCadenta,
   FELURI_DE_LUCRU, PRIN, STARI_PROCES, DECLANSATOARE, FERESTRE, STARI_PROIECT, STARI_PROIECT_DESCHISE, STARI_LIVRABIL, STARI_LIVRABIL_DESCHISE, TRIMITE,

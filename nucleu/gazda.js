@@ -1,5 +1,5 @@
 'use strict';
-// Uneltele gazdei (§8, „Schimbarea gazdei”): pentru procesele care rulează pe omul de la acest calculator, acțiunile
+// Uneltele gazdei (§8, „Schimbarea gazdei”): pentru activitățile care rulează pe omul de la acest calculator, acțiunile
 // din `unelte_permise` ale activităților autonome pe care calculatorul nu le are. O acțiune a unui conector e a gazdei
 // când unul dintre pachetele care o au e conectat aici (conectorul de cont în aplicație, cel propriu ca server MCP de
 // utilizator). Doar verificare: ceasul nu se oprește din cauza ei; `model.js verifica` și verificarea de securitate
@@ -15,13 +15,14 @@ function unelteLipsa(loc, { om, program = [], pachete = C.toate(locPersonal(loc)
   const lipsa = [];
   const ale = new Set(program);
   for (const p of model.procese(loc)) {
-    const gazda = ceas.omulProcesului(loc, p);
-    if (!gazda || gazda !== om) continue;
     const ids = [...new Set([...p.activitati, ...p.subprocese.flatMap((s) => s.activitati)])];
     for (const id of ids) {
       let a = null;
       try { a = model.activitate(loc, p.id, id); } catch { continue; }
       if (!a || a.felDeLucru !== 'autonom') continue;
+      // pe activitate (10 dec.): într-o organizație, ce cere calculator e al gazdei ei, restul al administratorului
+      const gazda = ceas.omulActivitatii(loc, p, a);
+      if (!gazda || gazda !== om) continue;
       for (const x of a.unelte) {
         if (ale.has(x)) continue;
         const au = pachete.filter((k) => Object.hasOwn(k.actiuni, x));

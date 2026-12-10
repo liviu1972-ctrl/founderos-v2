@@ -357,7 +357,7 @@ Trei alegeri ale omului, aceleași în toate interfețele de pe calculator (inte
 - **La pregătire, `proiect`** (`{ titlu, strategie }`, sau null): `jurnal.js pregateste <id> '{ …, "proiect": { "titlu": "…", "strategie": "<id>" } }'`; o strategie care nu există: `validare`.
 - **La observație, `semnatura`**: numele asistentului care a scris-o („Tudor”), sau null. Asistentul altui membru nu are fișa pe acest calculator; după semnătura lui, actorul `asistent:<om>` primește numele lui și aici.
 - **`sesiuneJurnal.incheie` cu `auFost`** scrie lista întreagă, cum o arată pagina la „Au venit” (cu cine o ține și cine o încheie); fără `auFost`, rămâne cine a venit până atunci.
-- **La rol, `gazda`** (10 dec., fără versiune nouă, ca `gen` și `imagine` la 1.11; hotărârea lui Liviu): gazda agentului, rândul `gazda: <id om>` din fișă, sau null (organizația, adică administratorul agenților; mereu null la un rol fără agent și în locul personal). Pe calculatorul ei, cu contul și conectorii ei, rulează rutinele agentului (specificația, §8). Pagina rolului o spune doar când e scrisă: „rulează la <om>”.
+- **La rol, `gazda`** (10 dec., fără versiune nouă, ca `gen` și `imagine` la 1.11; hotărârea lui Liviu): gazda agentului, rândul `gazda: <id om>` din fișă, sau null (organizația, adică administratorul agenților; mereu null la un rol fără agent și în locul personal). Pe calculatorul ei, cu conectorii ei, rulează ce cere calculator din activitățile agentului; restul, pe ceasul organizației (specificația, §8; revizuită în aceeași zi). Pagina rolului o spune doar când e scrisă: „ce cere calculator rulează la <om>”.
 - O interfață care cere 1.18–1.21 merge pe 1.22 fără schimbare. Aplicația founderOS 2.24.0 cere 1.22.
 
 ## Ce nu fixează contractul

@@ -1,5 +1,9 @@
 # Istoricul Zonei de lucru
 
+## 1.22.6, 10 dec. 2026
+
+Piesele comune aduse din aplicația founderOS 2.34.6: „așteaptă calculatorul” numește calculatorul altui om când pasul stă după gazda agentului („așteaptă calculatorul lui ana, gazda agentului”); `gazdaRolului` spune „Ce cere calculator rulează la <om>, gazda agentului.” (hotărârea lui Liviu, 10 dec., revizuită).
+
 ## 1.22.5, 10 dec. 2026
 
 Piesele comune aduse din aplicația founderOS 2.34.5: `logica.js` are `gazdaRolului` (gazda agentului unui rol, când e scrisă în fișă; hotărârea lui Liviu, 10 dec.). Zona de lucru nu are pagină de rol, deci pe ecranul ei nu se schimbă nimic.

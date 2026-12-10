@@ -471,11 +471,12 @@
     var p = rol && rol.campuri.pachet ? /^(.+)@(.+)$/.exec(rol.campuri.pachet) : null;
     return p ? 'din pachetul ' + p[1] + ', versiunea ' + p[2] : rol && rol.campuri.pachet ? 'din pachetul ' + rol.campuri.pachet : 'scris în organizație';
   }
-  // Gazda agentului (10 dec., §8), doar când e scrisă în fișă: „Rulează la Ana Pop, gazda agentului.” (pe calculatorul
-  // ei rulează rutinele agentului). '' fără gazdă scrisă, la un rol fără agent și la un instantaneu fără câmp.
+  // Gazda agentului (10 dec., §8, revizuită în aceeași zi), doar când e scrisă în fișă: „Ce cere calculator rulează la
+  // Ana Pop, gazda agentului.” (pe calculatorul ei rulează doar ce cere calculator; restul, pe ceasul organizației).
+  // '' fără gazdă scrisă, la un rol fără agent și la un instantaneu fără câmp.
   function gazdaRolului(idx, rol) {
     var g = rol && rol.campuri && rol.campuri.areAgent ? rol.campuri.gazda : null;
-    return g ? 'Rulează la ' + numeActor(idx, 'om:' + g) + ', gazda agentului.' : '';
+    return g ? 'Ce cere calculator rulează la ' + numeActor(idx, 'om:' + g) + ', gazda agentului.' : '';
   }
 
   // Cine face o activitate, cu omul întâi (hotărârea lui Liviu, 17 nov., după macheta diagramei; înlocuiește „rolul în
@@ -1161,13 +1162,16 @@
     var l = c && c.locuri ? c.locuri.filter(function (y) { return y.aici; })[0] : null;
     if (!l || !l.asteapta) return [];
     return l.asteapta.filter(function (a) { return !rol || a.rol === rol; }).map(function (a) {
-      var ce = String(a.motiv || '').replace(/^așteaptă calculatorul: cere /, '');
+      var ce = String(a.motiv || '').replace(/^așteaptă calculatorul[^:]*: cere /, '');
+      // gazda activității (10 dec.): „așteaptă calculatorul lui ana, gazda agentului: cere …”, când nu e administratorul
+      var cui = /^așteaptă calculatorul (lui [^,:]+, gazda (?:agentului|procesului))/.exec(String(a.motiv || ''));
+      var pe = cui ? 'calculatorul ' + cui[1] : 'calculatorul tău';
       if (a.stafeta) {
         return { proces: a.proces, stafeta: true, task: a.task || null, titlu: '„' + a.titlu + '”' + (a.cazTitlu ? ', cazul „' + a.cazTitlu + '”' : ''), sub: a.motiv, semn: 'taskul așteaptă',
-          dupa: 'rulează o dată, la prima bătaie a calculatorului', tip: 'Cere ' + ce + ', care e doar pe calculatorul tău. Ceasul de acolo ia taskul o dată, la prima lui bătaie.' };
+          dupa: 'rulează o dată, la prima bătaie a calculatorului', tip: 'Cere ' + ce + ', care e doar pe ' + pe + '. Ceasul de acolo ia taskul o dată, la prima lui bătaie.' };
       }
       return { proces: a.proces, titlu: '„' + a.titlu + '”', sub: a.motiv, semn: 'fără task încă', dupa: 'rulează o dată, la prima bătaie a calculatorului',
-        tip: 'Cere ' + ce + ', care e doar pe calculatorul tău. Ceasul de acolo o rulează o dată, la prima lui bătaie.' };
+        tip: 'Cere ' + ce + ', care e doar pe ' + pe + '. Ceasul de acolo o rulează o dată, la prima lui bătaie.' };
     });
   }
   function randCeasCalculator(x, acum) {

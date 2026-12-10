@@ -556,7 +556,7 @@ export interface CampuriRol {
   cost: CostAgent | null;                         // 1.8: costul lunii în curs; null doar într-o propunere de model
   memorie: MemorieRezumat | null;                 // 1.12: rezumatul memoriei agentului; null la un rol fără agent și într-o propunere de model
   modelRulare: ModelRulare | null;                // 1.21: pe ce model rulează singur agentul; null la un rol fără agent
-  gazda: Id | null;                               // 1.22 (10 dec., fără versiune nouă): gazda agentului, `gazda:` din fișă: pe calculatorul ei, cu conturile ei, rulează rutinele agentului; null: organizația (administratorul agenților), un rol fără agent și orice rol din locul personal
+  gazda: Id | null;                               // 1.22 (10 dec., fără versiune nouă): gazda agentului, `gazda:` din fișă: pe calculatorul ei rulează ce cere calculator din activitățile agentului (restul, pe ceasul organizației); null: organizația (administratorul agenților), un rol fără agent și orice rol din locul personal
 }
 
 /** 1.21 (hotărârea lui Liviu, 1 dec.: „la fiecare agent modelul”): modelul rulărilor fără om ale agentului, ales în ordine:

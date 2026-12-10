@@ -2,6 +2,10 @@
 
 Schimbările de formă ale pachetului, cele mai noi sus: ce s-a adăugat, ce s-a mutat, după ce rețetă. Istoricul nu ajunge în organizații și nu le cere rolurilor să recitească nimic; ce privește o organizație se scrie în `rol/schimbari.md`.
 
+## 0.1.10, 10 decembrie 2026: gazda, doar pentru ce cere calculator
+
+`indrumari/onboarding.md` și `cunoastere/scrierea-proceselor.md` îndreaptă 0.1.9 (hotărârea lui Liviu, revizuită în aceeași zi): gazda agentului ia doar ce cere calculator (un conector cu cheie); restul activităților agentului rulează pe ceasul organizației. Un pas de pe calculatorul gazdei face lucrul local și își scrie rezultatul; emailul îl trimite pasul următor, din cloud. Nimic de făcut în organizații.
+
 ## 0.1.9, 10 decembrie 2026: gazda agentului
 
 `indrumari/onboarding.md` (repriza primului proces) și `cunoastere/scrierea-proceselor.md` (tabelul rolului): la un rol cu agent, agentul Yobi întreabă cine e gazda lui (hotărârea lui Liviu, 10 dec.): din oficiu administratorul agenților, altfel `gazda: <id>` în fișă, de obicei titularul; cheile conectorilor le pune administratorul, local, pe calculatorul gazdei. Nimic de făcut în organizații.
