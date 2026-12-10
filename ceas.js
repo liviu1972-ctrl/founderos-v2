@@ -310,8 +310,9 @@ function pregatireCloud(loc) {
   const pachete = conectori.alProgramului();
   const ceruti = new Map();
   // Modelul programării: o activitate cu unelte ale contului o face sesiunea programării, deci pe modelul ei. Modelul e
-  // cel al rulării (`modelulRularii`: al procesului, al rolului, al locului, apoi „cel ieftin”); cu activități pe modele
-  // diferite, sau fără niciuna, cel al locului.
+  // cel ales de loc (`modelulRularii`: al procesului, al rolului, al locului); unde nimeni n-a ales, „cel bun” (Opus;
+  // hotărârea lui Liviu, 10 dec.: programările din cloud, pe Opus), nu „cel ieftin” al rulărilor prin `agent`. Cu
+  // activități pe modele diferite, sau fără niciuna, cel al locului, altfel tot „cel bun”.
   const modeleSesiune = new Set();
   for (const x of R.undeRuleazaActivitatile(loc).filter((y) => y.unde === 'cloud')) {
     let a;
@@ -320,7 +321,7 @@ function pregatireCloud(loc) {
     if (a.prin !== 'somn' && conectori.areUnelteCont(a.unelte)) {
       let pm = null;
       try { pm = require('./nucleu/model').proces(loc, x.proces).model; } catch { pm = null; }
-      modeleSesiune.add(R.modelulRularii(loc, { proces: pm, rol: a.rol }));
+      modeleSesiune.add(R.modelulRularii(loc, { proces: pm, rol: a.rol, altfel: 'bun' }));
     }
     const { permise } = actiuni.listaRularii(loc, { rol: a.rol, caz: null, unelte: a.unelte, surseWeb: a.surseWeb || [] }, PROGRAM);
     for (const u of permise.filter((y) => conectori.felulUneltei(y) === 'cont')) {
@@ -364,7 +365,7 @@ function pregatireCloud(loc) {
   const programare = {
     nume: `founderOS: ceasul ${numeLoc}`,
     cand: 'din oră în oră, la minutul 7', cron: '7 * * * *',
-    model: modeleSesiune.size === 1 ? [...modeleSesiune][0] : R.modelulRularii(loc),
+    model: modeleSesiune.size === 1 ? [...modeleSesiune][0] : R.modelulRularii(loc, { altfel: 'bun' }),
     depozite: depozit ? [depozit] : [],
     mesaj: textProgramareCloud(),
     conectori: [...ceruti.values()],

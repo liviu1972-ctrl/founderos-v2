@@ -1046,13 +1046,15 @@ const aRularii = (l, id, task) => !!l && l.id === id && (task ? l.stafeta === tr
 // hotărârea lui Liviu din 1 dec.: „la fiecare agent modelul”); al organizației (`model` din loc.yaml); „cel ieftin”
 // al programului (`modele.ieftin` din loc.yaml, altfel `sonnet`). Un nume care nu arată a model se sare. → aliasul.
 const ALIAS_MODEL = /^[A-Za-z0-9][A-Za-z0-9._\[\]-]{0,63}$/;
-function modelulRularii(loc, { proces = null, rol = null } = {}) {
+// `altfel`: clasa luată când nimeni n-a ales un model: „ieftin” la o rulare; „bun” la sesiunea programării din cloud
+// (hotărârea lui Liviu, 10 dec.: programările din cloud, pe Opus), schimbat de loc cu `modele.bun` în loc.yaml.
+function modelulRularii(loc, { proces = null, rol = null, altfel = 'ieftin' } = {}) {
   const bun = (v) => (typeof v === 'string' && ALIAS_MODEL.test(v.trim()) ? v.trim() : null);
   let dinFisa = null;
   try { dinFisa = rol ? (model.fisa(loc, rol) || {}).model : null; } catch { dinFisa = null; }
   let dinLoc = null;
   try { dinLoc = dateLoc(loc).model; } catch { dinLoc = null; }
-  return bun(proces) || bun(dinFisa) || bun(dinLoc) || require('../adaptoare/claude/model').modelPentru('ieftin', loc);
+  return bun(proces) || bun(dinFisa) || bun(dinLoc) || require('../adaptoare/claude/model').modelPentru(altfel === 'bun' ? 'bun' : 'ieftin', loc);
 }
 
 // Omul care primește un task de ștafetă pe care agentul nu l-a dus la capăt: titularul rolului; fără titular, omul

@@ -566,13 +566,15 @@ test('ceas.js cloud: verificările, numele, ora, depozitul, mesajul și doar con
   // comutatorul e pornit: verificarea o spune, iar pasul lui nu mai e cerut (proba din 9 dec.)
   assert.strictEqual(r.verificari.find((v) => /^Comutatorul/.test(v.ce)).bine, true);
   assert.ok(!r.pasi.some((p) => /--cloud da/.test(p)), r.pasi.join('\n'));
-  // modelul programării: al rulării făcute de sesiune („observa” are Gmail-ul contului), aici „cel ieftin”
-  assert.strictEqual(r.programare.model, 'sonnet');
-  assert.match(r.pasi[1], /modelul sonnet/);
+  // modelul programării: unde nimeni n-a ales, „cel bun” (hotărârea lui Liviu, 10 dec.: programările din cloud, pe
+  // Opus); rularea prin `agent` rămâne pe „cel ieftin”
+  assert.strictEqual(r.programare.model, 'opus');
+  assert.match(r.pasi[1], /modelul opus/);
+  assert.strictEqual(R.modelulRularii(loc, { rol: 'operatiuni' }), 'sonnet', 'rularea prin agent, neschimbată');
   assert.ok(!Object.hasOwn(r.programare, 'unelte'), 'fără listă de unelte');
   // cu modelul procesului, al lui
-  scrie(loc, { 'operational/procese/observa/proces.md': proces('observa').replace('gazda:', 'model: opus\ngazda:') });
-  assert.strictEqual(pregatireCloud(loc).programare.model, 'opus');
+  scrie(loc, { 'operational/procese/observa/proces.md': proces('observa').replace('gazda:', 'model: haiku\ngazda:') });
+  assert.strictEqual(pregatireCloud(loc).programare.model, 'haiku');
   // comutatorul oprit: pasul lui e cerut, fără să oprească pregătirea
   R.puneCeasInCloud(loc, false);
   const o = pregatireCloud(loc);
