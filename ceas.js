@@ -262,7 +262,9 @@ function pregatireCloud(loc) {
     { ce: 'Lansatorul (.claude/founderos.js) e comis și trimis pe GitHub', bine: comis && trimis, unde: comis ? (trimis ? 'comis și trimis' : 'comis, netrimis') : 'necomis', cum: `Îl comite și îl trimite pasul comutatorului (${P} ceas --cloud da), sau prima sesiune pornită în loc.` },
     // comutatorul nu oprește pregătirea: îl pune pasul lui, după programare (proba din 9 dec.: pasul se cerea și pornit)
     { ce: 'Comutatorul ceasului din cloud e pornit (ceas_in_cloud: da în loc.yaml)', bine: pornit, unde: pornit ? 'da' : 'nu', cum: 'Îl pornește pasul comutatorului, de mai jos, după programare.', pas: true },
-    { ce: 'Contul Claude e legat de GitHub, cu acces la depozitul locului', bine: null, cum: 'Se vede în aplicația Claude, la programări, când alegi depozitul. Pe Team, GitHub se pornește întâi pentru organizație, de un Owner: Organization settings → Git providers → „Enable GitHub integration”, apoi „Connect”.' },
+    // 10 dec.: programarea refuzată cu `403 repo_access_denied` („You don't have access to a repository this scheduled
+    // task uses”): aplicația Claude de pe GitHub avea acces doar la depozite alese, fără al locului
+    { ce: 'Contul Claude e legat de GitHub, cu acces la depozitul locului', bine: null, cum: 'Se vede în aplicația Claude, la programări, când alegi depozitul. Pe Team, GitHub se pornește întâi pentru organizație, de un Owner: Organization settings → Git providers → „Enable GitHub integration”, apoi „Connect”. Dacă programarea e refuzată cu „repo_access_denied” („You don\'t have access to a repository…”), aplicația Claude de pe GitHub nu vede depozitul locului; pașii omului: https://github.com/settings/installations → „Configure” la aplicația Claude → „Repository access” → adaugă depozitul locului → „Save”; apoi programarea, din nou.' },
   ];
   // conectorii contului ceruți de activitățile autonome care rulează în cloud, din aceeași listă ca a rulării
   const pachete = conectori.alProgramului();
@@ -289,6 +291,23 @@ function pregatireCloud(loc) {
       if (!c.activitati.includes(`${x.proces}/${x.activitate}`)) c.activitati.push(`${x.proces}/${x.activitate}`);
     }
   }
+  // 10 dec.: o activitate care folosește un conector de calculator „dacă îl are” (`unelte_daca_exista`: WhatsApp la
+  // dimineață și seară) sau o acțiune pe care pe acest calculator o dă și un conector propriu (`citeste-email` și
+  // Gmail-ul secundar) rulează în cloud fără el. Din pachetele instalate la om pe acest calculator, fără model.
+  const faraInCloud = new Map();
+  let proprii = [];
+  try { proprii = conectori.instalatiLa(locPersonal(loc)).filter((p) => p.forma === 'propriu'); } catch { proprii = []; }
+  for (const x of R.undeRuleazaActivitatile(loc).filter((y) => y.unde === 'cloud')) {
+    let a;
+    try { a = require('./nucleu/model').activitate(loc, x.proces, x.activitate); } catch { continue; }
+    if (!a) continue;
+    for (const p of proprii) {
+      if (!conectori.pentruRulare(a.unelte || [], [p]).some((u) => conectori.felulUneltei(u) === 'calculator')) continue;
+      const nume = p.nume || p.id;
+      if (!faraInCloud.has(nume)) faraInCloud.set(nume, new Map());
+      faraInCloud.get(nume).set(`${x.proces}/${x.activitate}`, a.titlu || x.activitate);
+    }
+  }
   if (ceruti.size) verificari.push({ ce: 'Conectorii contului de mai jos sunt legați în contul Claude', bine: null, cum: 'În aplicația Claude: Setări → Conectori; „Connect” la cel care nu e legat.' });
   const programare = {
     nume: `founderOS: ceasul ${numeLoc}`,
@@ -301,11 +320,19 @@ function pregatireCloud(loc) {
   const gata = verificari.every((v) => v.bine !== false || v.pas);
   const pasi = [
     `Verificările de mai sus; una cu „nu” se repară întâi${pornit ? '' : ' (comutatorul, la pasul lui)'}.`,
-    `Programarea, cu unealta de programări a aplicației: numele „${programare.nume}”, ${programare.cand} (cron ${programare.cron}), modelul ${programare.model}, un singur depozit atașat, ${depozit || 'al locului'}, mesajul de mai jos, întocmai, și doar conectorii de mai jos, fiecare numit cu numele lui (${programare.conectori.map((c) => c.nume).join(', ') || 'niciunul'}); scoți orice alt conector al contului.`,
-    ...(pornit ? [] : [`Comutatorul: ${comutator} (îl scrie în loc.yaml, pune paza uneltelor în setări și trimite locul pe GitHub).`]),
-    `O bătaie de probă: rulezi programarea o dată, acum. După ea, locul adus de pe GitHub are în memorie/ceas-cloud.md rândul de azi (${P} stare --loc "${loc.replace(/\\/g, '/')}" arată rulările).`,
+    `Programarea, cu unealta de programări a aplicației (RemoteTrigger sau skill-ul schedule): numele „${programare.nume}”, ${programare.cand} (cron ${programare.cron}), modelul ${programare.model}, un singur depozit atașat, ${depozit || 'al locului'}, mesajul de mai sus, literă cu literă, și doar conectorii de mai sus, fiecare numit cu numele lui (${programare.conectori.map((c) => c.nume).join(', ') || 'niciunul'}); scoți orice alt conector al contului.`,
+    // 10 dec.: comutatorul pus fără programare lasă ce e al cloudului fără niciun ceas
+    ...(pornit ? [] : [`Comutatorul, abia după ce programarea există: ${comutator} (îl scrie în loc.yaml, pune paza uneltelor în setări și trimite locul pe GitHub). Fără programare, ce e al cloudului nu mai rulează nicăieri.`]),
+    `O bătaie de probă: rulezi programarea o dată, acum, și îi citești jurnalul. După ea, locul adus de pe GitHub are în memorie/ceas-cloud.md rândul de azi (${P} stare --loc "${loc.replace(/\\/g, '/')}" arată rulările).`,
   ];
-  return { loc: R.idLoc(loc), gata, verificari, programare, pasi };
+  // Ce îi spune agentul omului înainte de pornire (10 dec.)
+  const deSpus = [
+    'Din cloud, rezultatul unei rulări ajunge la tine pe email și pe placa asistentului; pe Slack și pe WhatsApp pleacă doar ce rulează pe calculator.',
+    ...[...faraInCloud].map(([nume, act]) => `În cloud, ${[...act.values()].map((t) => `„${t}”`).join(', ')} rulează fără ${nume}, care e doar pe acest calculator: ${act.size === 1 ? 'activitatea îl folosește' : 'activitățile îl folosesc'} doar dacă îl ${act.size === 1 ? 'are' : 'au'}.`),
+    'Programarea de pe calculator rămâne: ia ce cere calculatorul și locurile fără cloud.',
+    `Oprirea: „Oprește ceasul din cloud”, în Legături, sau mie, în chat (${P} ceas --cloud nu --loc "${loc.replace(/\\/g, '/')}"). Unealta de programări nu poate șterge programarea: o ștergi tu, la https://claude.ai/code/routines.`,
+  ];
+  return { loc: R.idLoc(loc), gata, verificari, programare, pasi, faraInCloud: [...faraInCloud].map(([conector, act]) => ({ conector, activitati: [...act.keys()] })), deSpus };
 }
 
 // Comutatorul pe GitHub: setările locului regenerate (paza uneltelor intră sau iese), lansatorul, unirea pe rânduri,
@@ -334,6 +361,7 @@ function textPregatireCloud(r) {
     `- conectorii: ${r.programare.conectori.length ? r.programare.conectori.map((c) => `${c.nume} (${c.conector}; pentru ${c.activitati.join(', ')})`).join('; ') : 'niciunul'}`,
     '- mesajul, întocmai:', '', r.programare.mesaj, '',
     'Pașii:', ...r.pasi.map((p, i) => `${i + 1}. ${p}`),
+    '', 'De spus omului, înainte de pornire:', ...r.deSpus.map((d) => `- ${d}`),
   ].join('\n');
 }
 

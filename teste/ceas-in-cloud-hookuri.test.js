@@ -549,6 +549,49 @@ test('ceas.js cloud: verificările, numele, ora, depozitul, mesajul și doar con
   assert.ok(t.includes(textProgramareCloud()));
 });
 
+// Lecțiile din 10 dec. (pornirea pe locul personal al lui Liviu): accesul aplicației Claude de pe GitHub la depozit,
+// comutatorul abia după programare, ștergerea programării de om, conectorii de calculator folosiți „dacă îi are”.
+test('ceas.js cloud: pașii după 10 dec. și ce rulează în cloud fără conectorii de pe acest calculator', () => {
+  const { r, loc } = delta({ cloud: null });
+  git(loc, 'remote', 'add', 'origin', 'https://github.com/exemplu/delta.git');
+  const { pregatireCloud } = require('../ceas');
+  const o = pregatireCloud(loc);
+  const gh = o.verificari.find((v) => /^Contul Claude e legat de GitHub/.test(v.ce));
+  assert.match(gh.cum, /repo_access_denied/);
+  assert.match(gh.cum, /https:\/\/github\.com\/settings\/installations → „Configure” la aplicația Claude → „Repository access” → adaugă depozitul locului → „Save”/);
+  // ordinea: programarea, apoi comutatorul, apoi bătaia de probă cu jurnalul ei
+  const iProg = o.pasi.findIndex((p) => /^Programarea/.test(p));
+  const iCom = o.pasi.findIndex((p) => /--cloud da/.test(p));
+  assert.ok(iProg >= 0 && iCom > iProg, o.pasi.join('\n'));
+  assert.match(o.pasi[iCom], /abia după ce programarea există/);
+  assert.match(o.pasi[iCom], /nu mai rulează nicăieri/);
+  assert.match(o.pasi[iProg], /literă cu literă/);
+  assert.match(o.pasi[o.pasi.length - 1], /îi citești jurnalul/);
+  assert.ok(o.deSpus.some((d) => /pe email și pe placa asistentului/.test(d)));
+  assert.ok(o.deSpus.some((d) => /https:\/\/claude\.ai\/code\/routines/.test(d) && /--cloud nu/.test(d)));
+  assert.deepStrictEqual(o.faraInCloud, [], 'fără conectori proprii pe calculator, nimic de spus');
+  // WhatsApp și Gmail-ul secundar instalate la om; „dimineata” are WhatsApp „dacă îl are” și citește emailul
+  for (const id of ['whatsapp', 'gmail-secundar']) {
+    for (const f of ['pachet.yaml', 'actiuni.yaml']) scrie(path.join(r, 'personal', 'conectori', id), { [f]: fs.readFileSync(path.join(PROGRAM, 'sabloane', 'conectori', id, f), 'utf8') });
+  }
+  scrie(loc, {
+    'operational/procese/dimineata/proces.md': proces('dimineata'),
+    'operational/procese/dimineata/activitati/dimineata.md': activitate('dimineata', ['citeste-email']).replace('unelte_permise:', 'unelte_daca_exista: [citeste-whatsapp]\nunelte_permise:'),
+  });
+  const x = pregatireCloud(loc);
+  const fara = Object.fromEntries(x.faraInCloud.map((c) => [c.conector, c.activitati.sort().join()]));
+  // „grupuri” cere WhatsApp, deci rulează pe calculator și nu e aici; „fisiere” n-are conectori
+  assert.deepStrictEqual(fara, { 'Gmail secundar': 'dimineata/dimineata,observa/observa', 'WhatsApp personal': 'dimineata/dimineata' });
+  const t = execFileSync(process.execPath, [path.join(PROGRAM, 'ceas.js'), 'cloud', '--loc', loc], { encoding: 'utf8', env: faraCloud() });
+  assert.match(t, /De spus omului, înainte de pornire:/);
+  assert.match(t, /În cloud, „dimineata” rulează fără WhatsApp personal, care e doar pe acest calculator: activitatea îl folosește doar dacă îl are\./);
+  assert.match(t, /În cloud, „(observa|dimineata)”, „(observa|dimineata)” rulează fără Gmail secundar, care e doar pe acest calculator: activitățile îl folosesc doar dacă îl au\./);
+  // îndrumarea asistentului: un rând în fișă, care trimite la comandă
+  const fisa = fs.readFileSync(path.join(PROGRAM, 'sabloane', 'om', 'loc', 'roluri', 'personal-asistent', 'fisa.md'), 'utf8');
+  assert.match(fisa, /Pornește ceasul în cloud pentru <loc>/);
+  assert.match(fisa, /`ceas\.js cloud --loc <locul>`/);
+});
+
 test('ceas.js ceas --cloud da: comutatorul, paza uneltelor și lansatorul, comise doar ele', () => {
   const { loc } = delta({ cloud: null });
   scrie(loc, { 'nesalvat.md': 'lucrul omului\n' });
