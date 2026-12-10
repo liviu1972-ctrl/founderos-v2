@@ -142,6 +142,55 @@ test('S88: rezultatul unei rulări de dimineață pleacă pe canalele programulu
   assert.strictEqual(O.dupaRulare(org, r, { titlu: 'X' }), null);
 });
 
+// 10 dec., pe viu: pagina dimineții rulată în cloud pe locul personal al lui Liviu (canalul ales: Slack). `incheie` a spus
+// „Rezultatul pleacă la om pe slack”, iar în cloud n-a plecat nimic, nici pe email (§8, „Ce nu se aplică în cloud”).
+test('în cloud: canalele programului nu pornesc și nu se spun; rezultatul îl trimite asistentul pe email, doar omului, oricare ar fi alegerea lui', async () => {
+  const a = om({ canale: ['slack'], gmail: false, adrese: 'ela@exemplu.ro' });
+  setari.scrie(a.personal, { canal_catre_om: ['slack'] });
+  const CLOUD = { ...a.env, FOUNDEROS_CALCULATOR: 'cloud' };
+  assert.deepStrictEqual(O.canale(a.personal, { env: CLOUD }).map((x) => x.id), ['email'], 'în cloud, doar emailul (Gmail-ul e al programării)');
+  assert.deepStrictEqual(O.alege(a.personal, { env: CLOUD }).canale.map((x) => x.id), ['email']);
+  // ceasul, la încheiere: nimic pornit, nimic spus ca plecat
+  const m = O.dupaRulare(a.personal, { id: 'dimineata', rezultat: 'reusita', inceput: '2026-12-10T05:07:00.000Z' }, { titlu: 'Dimineața' });
+  assert.deepStrictEqual(O.inFundal(a.personal, m, { env: CLOUD }), { pornit: false, canale: [], cloud: true });
+  assert.deepStrictEqual(O.inFundal(a.personal, m, { env: { ...CLOUD, FOUNDEROS_CATRE_OM_SINCRON: '1' } }).cloud, true);
+  assert.strictEqual(a.primite('slack').length, 0);
+  // textul rulării: cu unelte ale contului (sesiunea face rolul), emailul cu rezultatul, doar către om
+  const rand = O.randRulare(a.personal, { env: CLOUD, cuCont: true });
+  assert.match(rand, /Rulezi în cloud: Slack și WhatsApp nu sunt aici/);
+  assert.match(rand, /unealta Gmail send_message, doar către ela@exemplu\.ro/);
+  assert.doesNotMatch(rand, /anunta\.js/);
+  // pe drumul `agent` (fără unelte ale contului) nu are Gmail: rezultatul rămâne pe placă
+  assert.match(O.randRulare(a.personal, { env: CLOUD, cuCont: false }), /rămâne în task și pe placa asistentului/);
+  assert.doesNotMatch(O.randRulare(a.personal, { env: CLOUD, cuCont: false }), /send_message/);
+  // fără adresele omului, nimic de trimis
+  const b = om({ canale: ['slack'] });
+  assert.match(O.randRulare(b.personal, { env: { ...b.env, FOUNDEROS_CALCULATOR: 'cloud' } }), /pe email nu pleacă: adresele de email ale omului nu sunt spuse/);
+  // un mesaj al asistentului din cloud (anunta.js): nu pleacă pe Slack, ci îl trimite el pe email
+  const x = await O.trimite(a.personal, { text: 'Ceva grabnic' }, { env: CLOUD });
+  assert.deepStrictEqual(x.canale.map((y) => [y.canal, y.trimis, y.email && y.email.catre]), [['email', false, 'ela@exemplu.ro']]);
+  assert.strictEqual(a.primite('slack').length, 0);
+  // pe calculator, neschimbat: Slack
+  assert.deepStrictEqual(O.alege(a.personal, { env: a.env }).canale.map((y) => y.id), ['slack']);
+  // rularea asistentului are trimiterea Gmail între uneltele ei, deci paza uneltelor din cloud o lasă
+  const l = { rol: 'personal-asistent', caz: null, unelte: ['citeste-email', 'citeste-calendar'] };
+  assert.ok(actiuni.listaRularii(a.personal, l, '/p').permise.some((u) => /^mcp__claude_ai_Gmail__send_message$/.test(u)));
+});
+
+test('textul rulării, în cloud: asistentul pe drumul „sesiunea face rolul” primește emailul de la sfârșit', () => {
+  const a = om({ canale: ['slack'], adrese: 'ela@exemplu.ro' });
+  const R = require('../nucleu/ceas');
+  const d = path.join(a.personal, 'operational', 'procese', 'dimineata');
+  fs.mkdirSync(path.join(d, 'activitati'), { recursive: true });
+  fs.writeFileSync(path.join(d, 'proces.md'), `---\nid: dimineata\ntitlu: "Dimineața"\nstare: activ\ncreat_la: 2026-11-01T00:00:00.000Z\ndeclansator:\n  fel: timp\n  cadenta: zilnic\n  fereastra: oricand\ngazda: ela\nactivitati: [pregateste]\n---\n`);
+  fs.writeFileSync(path.join(d, 'activitati', 'pregateste.md'), '---\nid: pregateste\ntitlu: "Pregătește"\nrol: personal-asistent\nfel_de_lucru: autonom\nunelte_permise: [citeste-email, citeste-calendar]\n---\n\n## Procedura\n\nAdună.\n');
+  fs.writeFileSync(path.join(a.personal, 'loc.yaml'), `${fs.readFileSync(path.join(a.personal, 'loc.yaml'), 'utf8')}ceas_in_cloud: da\n`);
+  const l = cu({ FOUNDEROS_OM: 'ela' }, () => R.incepe(a.personal, 'dimineata', { acum: new Date(2026, 11, 10, 7, 7), program: '/p', oricum: true, env: { ...a.env, FOUNDEROS_CALCULATOR: 'cloud', FOUNDEROS_OM: 'ela' } }));
+  assert.strictEqual(l.prin, 'sesiune');
+  assert.match(l.text, /unealta Gmail send_message, doar către ela@exemplu\.ro/);
+  assert.doesNotMatch(l.text, /pe canalele lui: nu-l trimiți tu/);
+});
+
 test('S93: Gmail lipsă la o rulare autonomă: emailul nu e canal, mesajul pleacă pe celelalte, iar textul rulării nu cere email', async () => {
   const a = om({ canale: ['whatsapp'], gmail: false, adrese: 'ela@exemplu.ro' });
   setari.scrie(a.personal, { canal_catre_om: ['whatsapp', 'email'] });

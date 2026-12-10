@@ -383,3 +383,81 @@ test('drepturile din citesteDrepturi rămân citite proaspăt de pază (o schimb
   const a = om();
   assert.deepStrictEqual(citesteDrepturi(a.personal).intreaba, ['scrie-calendar', 'trimite-whatsapp', 'trimite-email']);
 });
+
+// ---------- Destinatarii organizației (10 dec.; §11, „Destinatarii organizației”) ----------
+
+// Ela face organizația „Atelierul Nord”: e responsabilul ei și administratorul agenților.
+function organizatia(a) {
+  const loc = path.join(a.r, 'organizatii', 'atelier-nord');
+  execFileSync('node', [path.join(PROGRAM, 'loc-nou.js'), loc, '--nume', 'Atelierul Nord', '--fel', 'organizatie', '--om', 'ela', '--nume-om', 'Ela Popa'], { stdio: 'pipe', env: a.env });
+  fs.writeFileSync(path.join(loc, 'membri.yaml'), 'membri:\n  - id: ela\n    nume: Ela Popa\n    nivel: admin\n  - id: tudor\n    nume: Tudor Pavel\n    nivel: standard\n');
+  const comanda = (om, ...x) => spawnSync(process.execPath, [path.join(PROGRAM, 'destinatari.js'), ...x, '--organizatie', '--loc', loc], { encoding: 'utf8', env: { ...a.env, FOUNDEROS_OM: om } });
+  return { loc, comanda };
+}
+
+test('destinatarii organizației: doar responsabilul îi pune, în rădăcina organizației, cu antetul ei; lista omului nu se atinge', () => {
+  const a = om();
+  const o = organizatia(a);
+  const t = o.comanda('tudor', 'pune', 'Furnizorul', '--regula', 'permite', '--email', 'comenzi@furnizor.ro');
+  assert.notStrictEqual(t.status, 0);
+  assert.match(t.stderr, /doar responsabilul ei \(ela\); tu ești „tudor”/);
+  assert.ok(!fs.existsSync(path.join(o.loc, 'destinatari.yaml')));
+  const e = o.comanda('ela', 'pune', 'Furnizorul', '--regula', 'permite', '--email', 'comenzi@furnizor.ro', '--pentru', 'confirmări de comandă');
+  assert.strictEqual(e.status, 0, e.stderr);
+  assert.match(e.stdout, /Pus la Atelierul Nord: Furnizorul \(comenzi@furnizor\.ro\), rolurile organizației îi scriu și fără om, pentru: confirmări de comandă\./);
+  const text = fs.readFileSync(path.join(o.loc, 'destinatari.yaml'), 'utf8');
+  assert.match(text, /^# Destinatarii organizației/);
+  assert.deepStrictEqual(D.citeste(o.loc).map((x) => [x.nume, x.regula]), [['Furnizorul', 'permite']]);
+  assert.deepStrictEqual(D.citeste(a.personal), [], 'lista omului rămâne goală');
+  assert.match(o.comanda('ela', 'eu', '--email', 'x@y.ro').stderr, /Cu --organizatie: pune/);
+  assert.strictEqual(o.comanda('ela', 'scoate', 'Furnizorul').status, 0);
+  assert.deepStrictEqual(D.citeste(o.loc), []);
+  // în sesiune, fișierul organizației cere acordul (Edit), ca al omului; comanda e deja la „întreabă” în orice loc
+  genereaza(o.loc);
+  const ask = JSON.parse(fs.readFileSync(path.join(o.loc, '.claude', 'settings.local.json'), 'utf8')).permissions.ask;
+  assert.ok(ask.some((u) => /^Edit\(\/\/.*\/organizatii\/atelier-nord\/destinatari\.yaml\)$/.test(u)), ask.join('\n'));
+  assert.ok(ask.includes('Bash(*destinatari.js*)'));
+});
+
+test('paza, într-o rulare fără om a organizației: chiar cu trimite-email, doar destinatarilor ei la „permite”; în sesiune, ca înainte', () => {
+  const a = om();
+  const o = organizatia(a);
+  const fara = { mod: 'dontAsk', cwd: o.loc, env: { FOUNDEROS_CEAS: '1', FOUNDEROS_EMAIL_PERMIS: '1' } };
+  const trimite = (to, x = fara) => a.pazeste(GMAIL, { to, subject: '[Atelierul Nord · Aprovizionare] Comanda', body: 'b' }, x);
+  // lista pornește goală: ca înainte de 10 dec., „ciorne și taskuri”
+  const r0 = trimite(['comenzi@furnizor.ro']);
+  assert.strictEqual(r0.decizie, 'deny');
+  assert.match(r0.motiv, /comenzi@furnizor\.ro nu e la „permite”.*fă ciornă și un task pentru titular/);
+  D.pune(o.loc, { nume: 'Furnizorul', regula: 'permite', email: 'comenzi@furnizor.ro' });
+  D.pune(o.loc, { nume: 'Concurentul', regula: 'refuza', email: 'x@concurent.ro' });
+  assert.strictEqual(trimite(['comenzi@furnizor.ro']).decizie, null, 'pleacă');
+  assert.ok(a.jurnal().some((x) => x.cui.includes('Furnizorul') && x.loc === 'atelier-nord'), 'se vede în jurnalul trimiterilor fără acord');
+  // un destinatar în plus, nelistat sau la „refuză”: nu pleacă nimic
+  assert.strictEqual(trimite(['comenzi@furnizor.ro', STRAIN]).decizie, 'deny');
+  assert.match(trimite(['x@concurent.ro']).motiv, /Concurentul la „refuză”/);
+  // emailul către omul ceasului (adresele lui) trece, ca înainte
+  assert.strictEqual(trimite(['ela@exemplu.ro']).decizie, 'allow');
+  // fără trimite-email în activitate, nimic, ca înainte
+  assert.strictEqual(trimite(['comenzi@furnizor.ro'], { ...fara, env: { FOUNDEROS_CEAS: '1' } }).decizie, 'deny');
+  // un răspuns la fir: destinatarii nu se citesc din cerere, deci nu pleacă
+  assert.strictEqual(a.pazeste('mcp__claude_ai_Gmail__reply', { threadId: 't1', body: 'b' }, fara).decizie, 'deny');
+  // în locul personal, o rulare cu trimite-email rămâne pe regula de până acum (lista nu contează acolo)
+  assert.strictEqual(trimite([STRAIN], { ...fara, cwd: a.personal }).decizie, null);
+  // în sesiune, în organizație: lista organizației nu schimbă nimic, hotărăsc drepturile omului
+  assert.strictEqual(trimite([STRAIN], { cwd: o.loc }).decizie, 'ask');
+});
+
+test('textul rulării: emailul unui rol al organizației își spune agentul; în locul personal și fără trimitere, nimic', () => {
+  const a = om();
+  const o = organizatia(a);
+  fs.mkdirSync(path.join(o.loc, 'roluri', 'aprovizionare'), { recursive: true });
+  fs.writeFileSync(path.join(o.loc, 'roluri', 'aprovizionare', 'fisa.md'), '---\nid: aprovizionare\npersonaj: "Petra"\nfunctie: "Aprovizionare"\ntitular: tudor\n---\n');
+  const R = require('../nucleu/ceas');
+  const t = R.randEmailOrganizatie(o.loc, { rol: 'aprovizionare', unelte: ['citeste-email', 'trimite-email'] });
+  assert.match(t, /subiectul începe cu „\[Atelierul Nord · Aprovizionare\] ”/);
+  assert.match(t, /semnezi „Petra, Aprovizionare, Atelierul Nord · trimis automat”/);
+  assert.match(t, /doar destinatarilor organizației la „permite”/);
+  assert.ok(t.length < 400, `scurt: ${t.length}`);
+  assert.strictEqual(R.randEmailOrganizatie(o.loc, { rol: 'aprovizionare', unelte: ['citeste-email'] }), '');
+  assert.strictEqual(R.randEmailOrganizatie(a.personal, { rol: 'personal-asistent', unelte: ['trimite-email'] }), '');
+});

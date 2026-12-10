@@ -56,7 +56,7 @@ Dacă aplicația refuză programarea, asistentul nu încearcă a doua oară la f
 | O activitate care cere WhatsApp (de pildă rezumatul unui grup) | Pe calculator; în aplicație, „așteaptă calculatorul”, apoi rulează o dată, la prima bătaie de acolo |
 | Ușa Slack, aplicația founderOS, arhiva conversațiilor | Pe calculator, ca înainte |
 
-- **Rezultatul.** Din cloud, rezultatul unei rulări ajunge la om pe email și pe placa asistentului. Pe Slack și pe WhatsApp pleacă doar ce rulează pe calculator; nu se trimite nimic mai târziu.
+- **Rezultatul.** Din cloud, rezultatul unei rulări ajunge la om pe email și pe placa asistentului: emailul îl trimite asistentul la sfârșitul rulării, doar la adresele omului, oricare ar fi canalul ales de om. Pe Slack și pe WhatsApp pleacă doar ce rulează pe calculator; nu se trimite nimic mai târziu. Programarea are Gmail-ul între conectori când activitățile asistentului citesc emailul; altfel emailul nu pleacă, iar rezultatul rămâne pe placă.
 - **WhatsApp și Gmail-ul secundar** rămân pe calculator. `ceas.js cloud` spune dinainte care activități vor rula în cloud fără ele.
 - **Programarea de pe calculator rămâne**: ia ce cere calculatorul și locurile fără cloud.
 
@@ -71,7 +71,36 @@ Dacă aplicația refuză programarea, asistentul nu încearcă a doua oară la f
 
 ## Organizațiile
 
-O organizație are un singur ceas: al administratorului agenților (`admin_agenti` din `loc.yaml`), în contul lui Claude. Procesele cu `gazda: organizatie` rulează pe el, în cloud sau pe calculatorul lui. O programare pe loc: locul personal și fiecare organizație au fiecare programarea lor, cu depozitul lor. Un coleg care nu e administratorul agenților nu face nimic.
+Un ceas pe loc, în contul celui care îl are în grijă. Niciodată un cont Claude pe agent. Locul personal și fiecare organizație au fiecare programarea lor, cu depozitul lor.
+
+**Cele două moduri ale unei organizații** (hotărârea lui Liviu, 10 dec.; în specificație, faza 1 și faza 2):
+
+| | Contul comun | Contul organizației |
+|---|---|---|
+| În ce cont bate ceasul din cloud | al administratorului agenților (`admin_agenti`), cu conectorii lui | al organizației, de felul `ai_firma@…` (`cont_agenti` în `loc.yaml`), cu conectorii lui |
+| De la ce adresă pleacă emailul unui rol | a administratorului | a contului organizației |
+| Unde rulează ce cere calculator (un conector cu cheie, WhatsApp) | pe calculatorul administratorului, cât e pornit | tot pe calculatorul administratorului |
+| Cine face programarea | administratorul, din sesiunea lui | administratorul, cu aplicația deschisă pe contul organizației |
+| Cine răspunde | administratorul agenților | administratorul agenților; contul nu e membru |
+
+`ceas.js cloud --loc <organizația>` spune contul programării și adresa emailului; dacă altcineva decât administratorul o pregătește în contul comun, verificarea iese „NU”. `model.js verifica` spune unde rulează fiecare activitate autonomă. Contul organizației nu s-a probat încă pe viu.
+
+**Ce trimit rolurile organizației singure.** Pot trimite emailuri din contul care ține ceasul, doar dintr-o activitate care are trimiterea în unelte și doar destinatarilor organizației la „permite”. Lista stă în `destinatari.yaml` al organizației, pornește goală și o schimbă doar responsabilul organizației, cu `destinatari.js pune "<nume>" --regula permite --email <adresa> --organizatie --loc <organizația>`. Cât e goală, rolurile fac ciorne și taskuri, ca înainte. Orice email al unui rol începe subiectul cu „[<organizația> · <funcția rolului>]” și semnează cu personajul, rolul și „trimis automat”. În contul comun, o activitate citește doar emailurile pe care le numește procedura ei (de la cine, subiectul, eticheta), nu căsuța întreagă.
+
+**Conectorii, trei feluri.** Ai contului (Gmail, Calendar, Drive) merg și în cloud. Cei cu cheie (un SweetProcess, cu cheia de API) se instalează doar pe calculatorul administratorului; cheia nu ajunge în cloud. Cei legați de un aparat (WhatsApp, Gmail-ul secundar) rămân pe calculatorul omului lor.
+
+**Procesele cu declanșator automat se despart după loc, nu după cine le-a făcut.** Exemplul, cu oameni inventați: Ilinca Marin e administratorul agenților la Atelierul Nord, colegul ei Tudor Pavel e titularul rolului SSM („Sorin”).
+
+| Procesul | Făcut de | Al cui e și unde stă | Pe ce ceas, cu ce conectori | Cine o vede | Unde ajunge rezultatul |
+|---|---|---|---|---|---|
+| „Facturile de la contabil, vinerea” | Ilinca, cu asistenta ei, Ada | a Ilincăi, în locul ei personal | ceasul Ilincăi, contul ei | doar Ilinca | la Ilinca: pe email, din cloud, și pe placa Adei |
+| „Agenda săptămânii, lunea” | Tudor, cu asistentul lui, Leo | a lui Tudor, în locul lui personal | ceasul lui Tudor, contul lui | doar Tudor | la Tudor, la fel |
+| „Verificarea lunară a instruirilor SSM” | Ilinca, cu Sorin | a Atelierului Nord | ceasul organizației: contul Ilincăi (contul comun) sau `ai@atelierulnord.ro` (contul organizației) | toți membrii | în cazul și taskul ei; ce rămâne de făcut, la Tudor, titularul rolului |
+| „Reamintirea pentru medicina muncii” | Tudor, cu Sorin | a Atelierului Nord | la fel ca rândul de mai sus | toți membrii | la fel: nu contează că a făcut-o Tudor |
+
+O organizație pornește fără procese cu declanșator automat, afară de întreținere (somnul locului și cele două procese ale agentului Yobi, în probă până la sfârșitul onboardingului). Paginile dimineții și a serii sunt ale omului și nu citesc organizațiile din cloud.
+
+Un proces cu gazda un om (`gazda: tudor`) într-o organizație nu e al ceasului organizației: rulează pe ceasul lui Tudor, pe calculatorul lui, și când organizația are ceasul în cloud. Ceasul lui în cloud pentru o organizație e încă o propunere.
 
 ## Ce nu e încă probat
 
@@ -79,6 +108,7 @@ O organizație are un singur ceas: al administratorului agenților (`admin_agent
 - Ce se întâmplă când legătura unui conector al contului a expirat.
 - Un plafon de rulări pe zi al contului (documentația nu mai spune unul).
 - Mai mulți oameni într-o organizație, fiecare cu ceasul lui în cloud.
+- Contul organizației (`cont_agenti`) și emailurile rolurilor către destinatarii organizației.
 
 ## Probat
 

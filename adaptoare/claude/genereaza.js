@@ -321,7 +321,9 @@ function genereaza(loc) {
   const allow = [...CITIRI, ...sertareRelativ, ...(date.fel === 'personal' ? ['Bash', 'PowerShell'].map((s) => `${s}(node "${PROGRAM}/anunta.js":*)`) : [])];
   const r = reguli(citesteDrepturi(personal), conectori.toate(personal), { whatsappPermis: actiuni.whatsappPermis(personal) });
   // destinatarii omului (22 nov., §11): comanda care îi schimbă și, ca plasă, fișierele lui cer acordul, în orice loc
-  const plasa = [...actiuni.comenziOm({ personal: date.fel === 'personal' }), ...(fs.existsSync(path.join(personal, 'loc.yaml')) ? actiuni.fisiereOm(personal) : [])];
+  const plasa = [...actiuni.comenziOm({ personal: date.fel === 'personal' }), ...(fs.existsSync(path.join(personal, 'loc.yaml')) ? actiuni.fisiereOm(personal) : []),
+    // și lista destinatarilor organizației (10 dec.; §11, „Destinatarii organizației”)
+    ...(date.fel === 'personal' ? [] : actiuni.fisiereOrganizatie(loc))];
   scrieSetariOm(loc, { ...r, ask: [...r.ask, ...plasa], allow }, directoare);
   scrieDacaDifera(path.join(loc, 'CLAUDE.md'), textClaude(date, loc));
   return roluri;

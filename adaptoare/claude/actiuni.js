@@ -97,6 +97,9 @@ function pentruRulare(unelte, program, { rol = null, caz = null, pachete = C.alP
 const FISIERE_OM = ['destinatari.yaml', 'drepturi.yaml', 'membri.yaml'];
 const absolut = (p) => `//${String(p).replace(/\\/g, '/').replace(/^([A-Za-z]):/, (_, l) => l.toLowerCase()).replace(/^\/+/, '')}`;
 const fisiereOm = (personal) => FISIERE_OM.map((f) => `Edit(${absolut(personal)}/${f})`);
+// Lista destinatarilor unei organizații (10 dec.; §11, „Destinatarii organizației”), la fel: în sesiune cere acordul,
+// într-o rulare fără om a organizației e refuzată. O schimbă doar responsabilul ei, cu `destinatari.js … --organizatie`.
+const fisiereOrganizatie = (loc) => [`Edit(${absolut(loc)}/destinatari.yaml)`];
 // Shell-ul (Bash și PowerShell), la „întreabă”: orice comandă care pomenește `destinatari.js`, `destinatari.yaml` sau
 // `drepturi.yaml`, oricum ar fi scrisă (cu sau fără ghilimele, cu `cd` înainte, cu `node -e`), fiindcă `*` merge oriunde
 // în regulă și regulile `ask` se potrivesc pe orice parte a unei comenzi compuse (documentația Claude Code,
@@ -127,8 +130,8 @@ function listaRularii(loc, l, program) {
   // mesajul către om (22 nov., §11): rulările asistentului personal, în locul personal
   const catreOm = l.rol === 'personal-asistent' && personalAici;
   const permise = pentruRulare(l.unelte, program, { rol: l.rol, caz: l.caz, pachete, catreOm, surseWeb: l.surseWeb || [] });
-  const nu = [...refuzate(refuza, pachete, { whatsappPermis: whatsappPermis(personal) }), ...(personalAici ? fisiereOm(personal) : [])];
+  const nu = [...refuzate(refuza, pachete, { whatsappPermis: whatsappPermis(personal) }), ...(personalAici ? fisiereOm(personal) : fisiereOrganizatie(loc))];
   return { permise, refuzate: nu };
 }
 
-module.exports = { reguli, refuzate, pentruRulare, fisiereOm, comenziOm, whatsappPermis, listaRularii, FISIERE_OM, ALE_PROGRAMULUI, COMENZI_RULARE };
+module.exports = { reguli, refuzate, pentruRulare, fisiereOm, fisiereOrganizatie, comenziOm, whatsappPermis, listaRularii, FISIERE_OM, ALE_PROGRAMULUI, COMENZI_RULARE };

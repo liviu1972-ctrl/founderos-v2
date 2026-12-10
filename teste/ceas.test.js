@@ -272,8 +272,12 @@ test('rolul pornește în dontAsk, fără setările locale, doar cu uneltele act
   const permise = a.slice(a.indexOf('--allowedTools') + 1, a.indexOf('--disallowedTools'));
   assert.ok(permise.includes('Edit') && permise.includes('mcp__claude_ai_Gmail__search_threads'));
   assert.ok(!permise.some((u) => /send_message/.test(u)), 'trimiterea nu e în unelte_permise');
-  // refuzurile omului se citesc din spațiul lui personal (personal/drepturi.yaml)
-  assert.deepStrictEqual(a.slice(a.indexOf('--disallowedTools') + 1, a.includes('--model') ? a.indexOf('--model') : undefined), ['mcp__*__delete_draft', 'mcp__*__delete_label', 'mcp__*__share_file']);
+  // refuzurile omului se citesc din spațiul lui personal (personal/drepturi.yaml); într-o organizație, și lista
+  // destinatarilor ei (10 dec.; §11, „Destinatarii organizației”)
+  const refuzate = a.slice(a.indexOf('--disallowedTools') + 1, a.includes('--model') ? a.indexOf('--model') : undefined);
+  assert.deepStrictEqual(refuzate.slice(0, 3), ['mcp__*__delete_draft', 'mcp__*__delete_label', 'mcp__*__share_file']);
+  assert.match(refuzate[3], /^Edit\(\/\/.*\/organizatii\/yobi\/destinatari\.yaml\)$/);
+  assert.strictEqual(refuzate.length, 4);
   // comenzile pe care textul rulării le cere rolului sunt printre uneltele oricărei rulări
   const comenzi = pentruRulare(['necunoscuta'], '/p').slice(3);
   for (const c of ['task.js', 'jurnal.js']) for (const u of ['Bash', 'PowerShell']) assert.ok(comenzi.includes(`${u}(node "/p/${c}":*)`), `${u} ${c}`);

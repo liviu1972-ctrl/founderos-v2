@@ -82,18 +82,25 @@ function scrieAdrese(personal, lista) {
 
 // Canalele pe care le are omul acum: conectorii proprii cu `catre_om` și emailul (conectorul Gmail conectat, cu adresele
 // omului spuse), în ordinea Slack, WhatsApp, email, apoi ceilalți. { id, nume, fel: 'program' | 'asistent', p? }
-function canale(personal, { config } = {}) {
+// În cloud (ceasul în cloud, §8 „Ce nu se aplică în cloud”; §10): canalele programului (Slack, WhatsApp) pleacă doar de
+// pe calculator, deci acolo nu sunt canale, chiar dacă pachetele lor stau în Git, în locul personal (10 dec.: în cloud,
+// `incheie` a pornit Slack-ul și a spus „pleacă pe slack”, iar nu a plecat nimic). Rămâne doar emailul.
+const inCloud = (env = process.env) => { try { return require('./ceas').inCloud(env); } catch { return false; } };
+
+function canale(personal, { config, env = process.env } = {}) {
   const rang = (id) => { const i = ORDINE.indexOf(id); return i < 0 ? ORDINE.length : i; };
-  const r = C.instalatiLa(personal).filter((p) => p.forma === 'propriu' && p.catreOm && fs.existsSync(path.join(p.dir, p.catreOm)))
+  const r = inCloud(env) ? [] : C.instalatiLa(personal).filter((p) => p.forma === 'propriu' && p.catreOm && fs.existsSync(path.join(p.dir, p.catreOm)))
     .map((p) => ({ id: p.id, nume: p.nume || p.id, fel: 'program', p }));
-  if (!r.some((x) => x.id === EMAIL) && emailul(personal, { config }).gata) r.push({ id: EMAIL, nume: 'email', fel: 'asistent' });
+  if (!r.some((x) => x.id === EMAIL) && emailul(personal, { config, env }).gata) r.push({ id: EMAIL, nume: 'email', fel: 'asistent' });
   return r.sort((a, b) => rang(a.id) - rang(b.id) || a.id.localeCompare(b.id));
 }
 
-// Emailul ca un canal: conectorul de cont care face `trimite-email` (Gmail), conectat, și adresele omului.
-function emailul(personal, { config } = {}) {
+// Emailul ca un canal: conectorul de cont care face `trimite-email` (Gmail), conectat, și adresele omului. În cloud,
+// legătura nu se poate citi (configurația Claude e a calculatorului): conectorii sunt ai programării, deci Gmail-ul se
+// socotește legat; dacă lipsește din programare, trimiterea cade, iar asta nu e blocaj (textul rulării o spune).
+function emailul(personal, { config, env = process.env } = {}) {
   const pachete = C.toate(personal).filter((p) => p.forma === 'cont' && (p.actiuni['trimite-email'] || []).length);
-  const conectat = pachete.find((p) => C.conectat(p, config || C.configClaude())) || null;
+  const conectat = (inCloud(env) ? pachete[0] : pachete.find((p) => C.conectat(p, config || C.configClaude()))) || null;
   const adrese = adreseOm(personal);
   return { gata: Boolean(conectat && adrese.length), conector: conectat, adrese, lipsa: !conectat ? 'conectorul Gmail nu e conectat' : !adrese.length ? 'adresele de email ale omului nu sunt spuse (destinatari.js eu --email)' : null };
 }
@@ -103,6 +110,8 @@ function emailul(personal, { config } = {}) {
 function alege(personal, o = {}) {
   const lista = canale(personal, o);
   const dorit = setari.citeste(personal).canal_catre_om;
+  // în cloud, emailul e singurul canal: pleacă oricare ar fi alegerea omului (§8, „Ce nu se aplică în cloud”)
+  if (inCloud(o.env)) return { canale: lista, dorit: Array.isArray(dorit) ? dorit : 'primul', lista, lipsa: [] };
   if (dorit === 'primul' || !Array.isArray(dorit)) return { canale: lista.slice(0, 1), dorit: 'primul', lista, lipsa: [] };
   return { canale: dorit.map((id) => lista.find((x) => x.id === id)).filter(Boolean), dorit, lista, lipsa: dorit.filter((id) => !lista.some((x) => x.id === id)) };
 }
@@ -155,8 +164,8 @@ function notaUsa(p, env) {
 }
 
 // Ce face asistentul pentru canalul email: trimite el, cu unealta Gmail, doar la adresa omului.
-function cerereEmail(personal, { text, de, grabnic }) {
-  const e = emailul(personal);
+function cerereEmail(personal, { text, de, grabnic, env = process.env }) {
+  const e = emailul(personal, { env });
   const subiect = `${grabnic ? 'Grabnic: ' : ''}${de ? `${de}: ` : ''}${text.split('\n')[0].slice(0, 70)}`;
   return { catre: e.adrese[0], subiect, corp: text, unealta: 'send_message' };
 }
@@ -185,7 +194,7 @@ async function trimite(personal, { text, grabnic = false, cheie = null, faraEmai
   // configurația Claude a omului (ce e conectat), din mediul dat: `FOUNDEROS_CLAUDE_CONFIG` la probe
   if (!config && env.FOUNDEROS_CLAUDE_CONFIG) { try { config = JSON.parse(fs.readFileSync(env.FOUNDEROS_CLAUDE_CONFIG, 'utf8')); } catch { config = {}; } }
   // `pe`: doar canalele numite, o dată (S103); altfel cele alese de om
-  const a = pe ? alegePe(personal, pe, { config }) : alege(personal, { config });
+  const a = pe ? alegePe(personal, pe, { config, env }) : alege(personal, { config, env });
   const lipsa = a.lipsa.length ? `Canalele alese care nu sunt instalate sau gata: ${a.lipsa.join(', ')}. ` : '';
   const alese = a.canale.filter((x) => !(faraEmail && x.fel === 'asistent'));
   if (!alese.length) return { trimis: false, canale: [], motiv: `${lipsa}${a.canale.length ? 'Emailul îl trimite asistentul.' : 'Niciun canal către om nu e instalat (Slack, WhatsApp, email): mesajul rămâne pe placa asistentului.'}` };
@@ -195,7 +204,7 @@ async function trimite(personal, { text, grabnic = false, cheie = null, faraEmai
   for (const c of alese) {
     const k = cheie ? `${c.id}:${cheie}` : null;
     if (k && trimise(env)[k]) { r.push({ canal: c.id, trimis: false, deja: true }); continue; }
-    if (c.fel === 'asistent') { r.push({ canal: c.id, trimis: false, email: cerereEmail(personal, { text: t, de, grabnic }) }); continue; }
+    if (c.fel === 'asistent') { r.push({ canal: c.id, trimis: false, email: cerereEmail(personal, { text: t, de, grabnic, env }) }); continue; }
     try {
       const m = require(path.join(c.p.dir, c.p.catreOm));
       const x = await m.trimite({ text: t, grabnic: Boolean(grabnic), de }, { env: { ...C.mediuServer(c.p.dir, env), ...mediuProba(c.id, env) } });
@@ -245,8 +254,17 @@ function dupaRulare(loc, r, { titlu, rezumat } = {}) {
 }
 
 // Rândul din textul rulării autonome a asistentului: emailul către om, dacă omul l-a ales (§8). Gmail lipsă nu blochează.
-function randRulare(personal) {
-  const a = alege(personal);
+// În cloud (10 dec.), rezultatul nu pleacă singur nicăieri: îl trimite asistentul pe email, ultimul lucru din rulare,
+// doar dacă rularea o face sesiunea programării (singura cu Gmail-ul contului); pe drumul `agent` rămâne pe placă.
+function randRulare(personal, { env = process.env, cuCont = true } = {}) {
+  if (inCloud(env)) {
+    const e = emailul(personal, { env });
+    const parti = ['Rulezi în cloud: Slack și WhatsApp nu sunt aici, iar programul nu trimite nimic la sfârșit. Dacă ceva nu poate aștepta până citește omul placa, pui asta în rezultat'];
+    if (cuCont && e.gata) parti.push(`Rezultatul îl trimiți tu pe email, ultimul lucru înainte de încheiere: unealta Gmail send_message, doar către ${e.adrese[0]} (adresa omului; nicio altă adresă, nici în cc sau bcc), subiectul „<titlul procesului>, <data de azi>”, corpul fiind rezumatul și ce trebuie să vadă omul. Dacă Gmail nu e disponibil sau trimiterea e refuzată, nu e un blocaj: notezi într-un rând și închei cu rezultatul tău`);
+    else parti.push(`Rezultatul rămâne în task și pe placa asistentului${e.lipsa && cuCont ? ` (pe email nu pleacă: ${e.lipsa})` : ''}`);
+    return `${parti.join('. ')}.`;
+  }
+  const a = alege(personal, { env });
   const parti = ['Dacă ceva nu poate aștepta până citește omul placa (un email care cere răspuns azi, o întrebare fără de care nu poți termina), îi scrii omului: node "<program>/anunta.js" "<text scurt>" (cu --grabnic, dacă e grabnic). Restul rămâne pe placă; nu-i scrii ca să povestești. Rezultatul rulării ajunge singur la om, pe canalele lui: nu-l trimiți tu'];
   if (a.canale.some((x) => x.id === EMAIL)) {
     const e = emailul(personal);
@@ -273,10 +291,12 @@ function sincron(personal, intrare, { env = process.env, timeoutMs = 150000 } = 
 // În fundal (ceasul): trimiterea poate dura (WhatsApp își pornește componenta), iar încheierea rulării nu o așteaptă.
 // Ce s-a întâmplat se scrie în `trimise.log`, lângă cheile trimise. `FOUNDEROS_CATRE_OM_SINCRON=1` (probele): așteaptă.
 function inFundal(personal, intrare, { env = process.env } = {}) {
+  // în cloud nu pornește nimic: canalele programului pleacă doar de pe calculator; emailul l-a trimis asistentul (10 dec.)
+  if (inCloud(env)) return { pornit: false, canale: [], cloud: true };
   if (env.FOUNDEROS_CATRE_OM_SINCRON === '1') {
     try { return { ...sincron(personal, intrare, { env }), sincron: true }; } catch (e) { return { trimis: false, canale: [], motiv: e.message, sincron: true }; }
   }
-  const a = alege(personal).canale.filter((x) => x.fel === 'program');
+  const a = alege(personal, { env }).canale.filter((x) => x.fel === 'program');
   if (!a.length) return { pornit: false, canale: [] };
   fs.mkdirSync(dirStare(env), { recursive: true });
   const log = fs.openSync(path.join(dirStare(env), 'trimise.log'), 'a');

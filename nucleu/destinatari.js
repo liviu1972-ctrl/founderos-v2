@@ -84,12 +84,19 @@ const ANTET = `# Destinatarii mei (§11, „Destinatarii omului”): cui îi scr
 # Un email cu mai mulți destinatari trece fără acord doar dacă toți sunt ai mei sau la permite.
 # Lista o schimb eu: node destinatari.js pune|scoate, cu acordul din fereastra aplicației. Adresele mele: destinatari.js eu.
 `;
+// Lista unei organizații (10 dec.; §11, „Destinatarii organizației”): aceeași formă, în rădăcina organizației.
+const ANTET_ORG = `# Destinatarii organizației (§11, „Destinatarii organizației”): cui le scriu rolurile ei când lucrează singure, fără om.
+# permite: îi scriu fără om (doar ce spune „pentru”); intreaba și cei care nu sunt aici: doar cu un om de față;
+# refuza: niciodată. Un email cu mai mulți destinatari pleacă fără om doar dacă toți sunt la permite.
+# Lista o schimbă doar responsabilul organizației: node destinatari.js pune|scoate … --organizatie, cu acordul din fereastra aplicației.
+`;
 const q = (s) => JSON.stringify(String(s));
 
-// Textul fișierului, din listă (aceeași ordine).
-function text(l) {
-  if (!l.length) return `${ANTET}destinatari: []\n`;
-  const r = [ANTET, 'destinatari:'];
+// Textul fișierului, din listă (aceeași ordine); `organizatie`: antetul listei unei organizații.
+function text(l, { organizatie = false } = {}) {
+  const antet = organizatie ? ANTET_ORG : ANTET;
+  if (!l.length) return `${antet}destinatari: []\n`;
+  const r = [antet, 'destinatari:'];
   for (const x of l) {
     r.push(`  - nume: ${q(x.nume)}`, `    regula: ${x.regula}`);
     if (x.email.length) r.push(`    email: [${x.email.map(q).join(', ')}]`);
@@ -102,7 +109,9 @@ function text(l) {
 // Scrie lista și comite doar fișierul ei, ca `setari.js`.
 function scrie(personal, l, mesaj) {
   if (!fs.existsSync(path.join(personal, 'loc.yaml'))) throw eroare('indisponibil', 'Nu există locul personal al omului pe acest calculator: lista n-are unde să se țină.');
-  fs.writeFileSync(caleFisier(personal), text(l));
+  let organizatie = false;
+  try { organizatie = require('./structura').felulLocului(personal) === 'organizatie'; } catch { organizatie = false; }
+  fs.writeFileSync(caleFisier(personal), text(l, { organizatie }));
   if (fs.existsSync(path.join(personal, '.git'))) {
     try { require('./sincronizare').salveazaCai(personal, mesaj, [FISIER]); } catch { /* rămâne pentru salvarea următoare */ }
   }

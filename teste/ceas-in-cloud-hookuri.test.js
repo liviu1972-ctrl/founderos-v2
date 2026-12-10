@@ -297,6 +297,8 @@ test('incepe în cloud: cu unelte ale contului face sesiunea rolul (limita de 9 
   const { urmeazaInCloud, textProgramareCloud, MARCAJ } = require('../ceas');
   const t = urmeazaInCloud(loc, l, 'delta/observa');
   assert.match(t, /^Urmează: tu faci rolul\./);
+  // 10 dec., pe viu: o tură pierdută pe o comandă legată cu „;”; se spune dinainte
+  assert.match(t, /O singură comandă pe apel: paza refuză comenzile legate cu ; \| && sau >\./);
   assert.match(t, /node \.claude\/founderos\.js ceas incheie "delta\/observa" --rezultat/);
   assert.match(t, /fișa e `roluri\/observator\/fisa\.md`/);
   // ce primește agentul rolului, cu calea programului de aici, și textul rulării
@@ -425,7 +427,13 @@ test('paza pe destinatar, cât sesiunea face rolul: rulare fără om, cu semnul 
   const fara = cuRulare(['citeste-email']);
   assert.match(trimite(fara.loc).iesire, /"permissionDecision":"deny".*într-o rulare fără om/);
   const cu = cuRulare(['citeste-email', 'trimite-email']);
-  assert.doesNotMatch(trimite(cu.loc).iesire, /deny/);
+  // Delta e o organizație: și cu trimite-email, doar destinatarilor ei la „permite” (10 dec.); lista pornește goală
+  assert.match(trimite(cu.loc).iesire, /"permissionDecision":"deny".*doar destinatarilor organizației la „permite”.*client@afara\.ro nu e la „permite”/);
+  require('../nucleu/destinatari').pune(cu.loc, { nume: 'Clientul', regula: 'permite', email: 'client@afara.ro' });
+  const jurnal = temp('fos-jurnal-');
+  const r = pe.ruleaza(JSON.stringify({ tool_name: 'mcp__Gmail__send_message', tool_input: { to: ['client@afara.ro'], subject: 's', body: 'b' }, permission_mode: 'auto', cwd: cu.loc }), { ...faraCloud(), CLAUDE_PROJECT_DIR: cu.loc, FOUNDEROS_CATRE_OM_DIR: jurnal });
+  assert.doesNotMatch(r.iesire, /deny/);
+  assert.match(fs.readFileSync(path.join(jurnal, 'fara-acord.jsonl'), 'utf8'), /"cui":\["Clientul"\]/);
   assert.deepStrictEqual(pe.semne(['trimite-email']), { FOUNDEROS_EMAIL_PERMIS: '1' });
 });
 
@@ -567,7 +575,11 @@ test('ceas.js cloud: pașii după 10 dec. și ce rulează în cloud fără conec
   assert.match(o.pasi[iCom], /nu mai rulează nicăieri/);
   assert.match(o.pasi[iProg], /literă cu literă/);
   assert.match(o.pasi[o.pasi.length - 1], /îi citești jurnalul/);
-  assert.ok(o.deSpus.some((d) => /pe email și pe placa asistentului/.test(d)));
+  // Delta e o organizație fără `cont_agenti`: contul comun, al administratorului agenților (10 dec.)
+  assert.strictEqual(o.programare.cont.fel, 'comun');
+  assert.ok(o.deSpus.some((d) => /pe ceasul ei, în contul comun/.test(d) && /titularul rolului/.test(d)), o.deSpus.join('\n'));
+  assert.ok(o.deSpus.some((d) => /destinatarii organizației la „permite”/.test(d)));
+  assert.ok(!o.deSpus.some((d) => /placa asistentului/.test(d)), 'placa asistentului e a locului personal');
   assert.ok(o.deSpus.some((d) => /https:\/\/claude\.ai\/code\/routines/.test(d) && /--cloud nu/.test(d)));
   assert.deepStrictEqual(o.faraInCloud, [], 'fără conectori proprii pe calculator, nimic de spus');
   // WhatsApp și Gmail-ul secundar instalate la om; „dimineata” are WhatsApp „dacă îl are” și citește emailul

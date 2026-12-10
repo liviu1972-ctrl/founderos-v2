@@ -163,8 +163,23 @@ function puneCeasInCloud(loc, da) {
 function omulCeasului(loc, env = process.env) {
   if (!inCloud(env)) return omulDeAici(loc).om;
   if (env.FOUNDEROS_OM) { const m = membrul(loc, env.FOUNDEROS_OM); return m ? String(m.id) : slug(String(env.FOUNDEROS_OM)) || 'necunoscut'; }
+  return omulDinCloud(loc) || omulDeAici(loc).om;
+}
+// Omul pe al cărui ceas bate programarea din cloud a locului, fără mediu: în locul personal, omul locului; într-o
+// organizație, administratorul agenților. '' când locul nu-l spune.
+function omulDinCloud(loc) {
   const om = felulLocului(loc) === 'personal' ? membri(loc)[0] || dateLoc(loc).admin_agenti : dateLoc(loc).admin_agenti;
-  return om ? String(om) : omulDeAici(loc).om;
+  return om ? String(om) : '';
+}
+
+// Contul organizației (faza 2, §8, „Gazda și conturile”; hotărârea lui Liviu, 10 dec.): `cont_agenti` în loc.yaml al
+// unei organizații, adresa contului Claude al organizației, în care se fac programările ei din cloud și din care pleacă
+// emailurile rolurilor ei. Contul nu e membru; de el răspunde administratorul agenților. Fără câmp (faza 1, „cont
+// comun”), ceasul organizației bate în contul administratorului. null în locul personal sau fără câmp.
+function contulAgentilor(loc) {
+  if (felulLocului(loc) !== 'organizatie') return null;
+  const v = String(dateLoc(loc).cont_agenti || '').trim();
+  return v || null;
 }
 
 // Numele locului în referința unei rulări („<loc>/<proces>”), în commituri și în mesaje: `id` din loc.yaml, ca rularea să
@@ -185,10 +200,14 @@ function locurileCeasului(oricare, env = process.env) {
 // Unde rulează o activitate autonomă a locului (punctul 7), pentru ceasul de aici: null când rulează aici; altfel
 // motivul amânării, pe înțelesul omului. În cloud se sare ce cere calculator; pe calculator, într-un loc cu
 // `ceas_in_cloud: da`, ce nu cere calculator. Un loc fără comutator nu sare nimic pe calculator.
-function undeNuRuleaza(loc, a, env = process.env) {
+// `gazda`: omul pe al cărui ceas rulează procesul (`omulProcesului`). Într-o organizație, un proces cu `gazda: <om>`
+// care nu e al ceasului din cloud (acela e al administratorului agenților) rămâne întreg pe calculatorul omului lui:
+// altfel nu l-ar rula nimeni (10 dec.: cloudul nu-l ia, iar calculatorul îl lăsa cloudului).
+function undeNuRuleaza(loc, a, env = process.env, gazda = null) {
   if (!a) return null;
   const cloud = inCloud(env);
   if (!cloud && !ceasInCloud(loc)) return null;
+  if (!cloud && gazda && gazda !== omulDinCloud(loc)) return null;
   const u = require('./conectori').undeRuleazaActivitatea(a);
   if (cloud) return u.cereCalculator ? `așteaptă calculatorul: cere ${[...new Set(u.deCalculator.map((x) => x.conector))].join(', ')}` : null;
   return u.cereCalculator ? null : 'rulează în cloud';
@@ -522,7 +541,7 @@ function stafeta(loc, { om, acum, pol, lista, env = process.env }) {
     const f = p.declansator.fel === 'timp' ? fereastraLui(fr) : null;
     const n = asteptariAzi(lista, `${p.id}/${a.id}`, taskuri.caleTask(T.id), acum);
     // ceasul în cloud (§8a punctul 7): regula e pe task, deci și la ștafetă; se sare fără task nou și fără rând
-    const altunde = undeNuRuleaza(loc, a, env);
+    const altunde = undeNuRuleaza(loc, a, env, om);
     if (altunde) out.amanate.push({ ...y, motiv: altunde });
     else if (model.pregatit(loc, a.rol)) out.amanate.push({ ...y, motiv: NEPORNIT(a.rol) });
     else if (TRIMITE_DIN_AFARA(a)) out.amanate.push({ ...y, motiv: TRIMITE_DIN_AFARA(a) });
@@ -599,7 +618,7 @@ function scadente(locCeas, { acum = new Date(), sesiune = null, env = process.en
       if (!s.restant || r.stare === 'pauza') continue;
       const y = { ref: `${idLoc(x)}/${r.id}`, id: r.id, loc: idLoc(x), rol: r.rol, titlu: r.titlu, cand: s.restant.la.toISOString(), recuperare: s.recuperare };
       // ceasul în cloud (§8a punctul 7): ce rulează pe celălalt ceas se sare aici, la vedere, fără task și fără rând
-      const altunde = undeNuRuleaza(x, r.activitate, env);
+      const altunde = undeNuRuleaza(x, r.activitate, env, om);
       if (altunde) { amanate.push({ ...y, motiv: altunde }); continue; }
       if (model.pregatit(x, r.rol)) { amanate.push({ ...y, motiv: NEPORNIT(r.rol) }); continue; }
       if (TRIMITE_DIN_AFARA(r.activitate)) { amanate.push({ ...y, motiv: TRIMITE_DIN_AFARA(r.activitate) }); continue; }
@@ -653,15 +672,34 @@ function gaseste(loc, id) {
   return r;
 }
 
+// Rândul din textul rulării pentru o activitate a unei organizații care are `trimite-email` (hotărârea arhitectului,
+// 10 dec.): emailul își spune agentul, la fel în contul comun și în contul organizației: în subiect, „[<organizația> ·
+// <funcția rolului>]”; în semnătură, personajul, rolul și „trimis automat”. '' în locul personal sau fără trimitere.
+function randEmailOrganizatie(loc, a) {
+  if (!a || !a.rol || felulLocului(loc) !== 'organizatie' || !(a.unelte || []).includes('trimite-email')) return '';
+  let r = null;
+  try { r = require('./harta').citesteRoluri(loc).find((x) => x.id === a.rol) || null; } catch { r = null; }
+  const org = curat(dateLoc(loc).nume || idLoc(loc), 80);
+  const functie = curat((r && (r.functie || r.nume)) || a.rol, 60);
+  const personaj = curat((r && r.nume) || a.rol, 60);
+  return `Un email trimis de tine pleacă în numele organizației: subiectul începe cu „[${org} · ${functie}] ”, iar la sfârșit semnezi „${personaj}, ${functie}, ${org} · trimis automat”. Trimiți doar destinatarilor organizației la „permite”; pentru oricine altcineva faci ciornă și un task pentru titular.`;
+}
+
 // Textul dat rolului. `x` e procesul (titlu, id, fel, deLa, subiect, casuta), `a` activitatea, `l` lacătul rulării.
-function textRulare(x, a, l, program, loc = null) {
+function textRulare(x, a, l, program, loc = null, env = process.env) {
   // somnul îl face programul, fără agent, fără caz și fără task (raportul 93): textul e doar pentru cine citește lacătul
   if (a.prin === 'somn') return `Procesul „${x.titlu}” (${x.id}): somnul îl face programul (\`ceas.js agent\`), cu modelul chemat ca funcție, fără unelte. Nu are caz și nu are task; rămâne doar rândul din \`memorie/rulari/\`.`;
   // asistentul personal îi poate scrie omului (22 nov., §11): când și cum, după canalele omului (emailul îl trimite el)
   let catreOm = [];
   if (loc && a.rol === 'personal-asistent' && dateLoc(loc).fel === 'personal') {
-    try { catreOm = [require('./catre-om').randRulare(loc).replace(/<program>/g, program)]; } catch { catreOm = []; }
+    // în cloud, emailul de la sfârșit îl poate trimite doar sesiunea programării, care face rolul când activitatea are
+    // unelte ale contului (10 dec.)
+    const cuCont = require('./conectori').areUnelteCont(a.unelte || []);
+    try { catreOm = [require('./catre-om').randRulare(loc, { env, cuCont }).replace(/<program>/g, program)]; } catch { catreOm = []; }
   }
+  // emailul unui rol al organizației își spune agentul (10 dec.; §11, „Destinatarii organizației”): trimiterea o compune
+  // modelul, deci regula stă în textul rulării; cui poate scrie fără om o ține paza, din lista organizației
+  const emailOrg = loc ? randEmailOrganizatie(loc, a) : '';
   // al doilea sertar (§8, „Pornirea unei rulări autonome”; 29 nov.): contextul procesului și standardul lui, dați de
   // program, ca rularea să nu depindă de ce își amintește agentul să deschidă
   let alDoilea = [];
@@ -690,6 +728,7 @@ function textRulare(x, a, l, program, loc = null) {
     `Un task nou, dacă procedura îl cere: node "${program}/task.js" creeaza '<json pe un rând>' (vezi ajutor). Taskul rulării nu-l închizi tu: îl închide ceasul, după rezultatul tău. Comenzile programului merg doar așa: o singură comandă, care începe cu node "${program}/…", fără variabile, fără ; | && și fără alte comenzi înainte sau după.`,
     'Ai doar uneltele activității: orice altă unealtă e refuzată pe loc. Nu încerci altă cale. Ce n-ai putut face, din orice motiv, notezi exact: ce, de ce, ce mesaj ai primit.',
     ...catreOm,
+    ...(emailOrg ? [emailOrg] : []),
     // `doar_daca` (rețeta 3): ce a măsurat programul înainte de rulare; de aici pornește lucrul
     ...(l.punctDePlecare ? [`Punctul de plecare, măsurat de program înainte de rulare:\n\n${l.punctDePlecare}`] : []),
     ...alDoilea,
@@ -712,7 +751,7 @@ function incepe(loc, id, { acum = new Date(), program, oricum = false, proba = f
   // ceasul în cloud (§8a punctul 7): în cloud nu pornește ce cere calculator; pe calculator, într-un loc cu ceasul în
   // cloud, ce rulează în cloud pornește doar cu --oricum (altfel ar rula de două ori)
   const altunde = (a) => {
-    const m = undeNuRuleaza(loc, a, env);
+    const m = undeNuRuleaza(loc, a, env, om);
     if (m && (inCloud(env) || !oricum)) throw eroare(`procesul „${id}” nu rulează aici: ${m}`);
   };
   const pol = politica(loc);
@@ -802,7 +841,7 @@ function incepe(loc, id, { acum = new Date(), program, oricum = false, proba = f
   const m = modelulRularii(loc, { proces: x.model, rol: l.rol });
   // `prin: somn` (D §6): activitatea o face programul somnului, nu agentul cu unelte; `ceas.js agent` îl pornește pe el.
   if (masura && masura.text) l.punctDePlecare = masura.text;
-  Object.assign(l, { unelte: a.unelte, ...(a.surseWeb && a.surseWeb.length ? { surseWeb: a.surseWeb } : {}),...(m ? { model: m } : {}), ...(a.prin ? { prin: a.prin } : {}), text: textRulare(x, a, l, program, loc) });
+  Object.assign(l, { unelte: a.unelte, ...(a.surseWeb && a.surseWeb.length ? { surseWeb: a.surseWeb } : {}),...(m ? { model: m } : {}), ...(a.prin ? { prin: a.prin } : {}), text: textRulare(x, a, l, program, loc, env) });
   // Ceasul în cloud (§8a punctul 8): o activitate cu unelte ale contului o face sesiunea programării, singura care vede
   // conectorii contului. Lacătul o spune (`prin: sesiune`) și ține limita de timp a rulării, aceeași ca a lui `claude -p`;
   // lista de unelte o ține paza uneltelor (`adaptoare/claude/paza-unelte.js`), iar o rulare rămasă în lucru o încheie
@@ -1019,7 +1058,7 @@ module.exports = {
   randuri, rezultate, scrieRand, pauzaDupaEsecuri, calendar, liniste, codProiect, lacat, costInLacat, scadente, noteazaBataia,
   incepe, incheie, reia, stari, scoateRularileDinStare, cazute, LIMITA_ATINSA, LIMITA_SPUSA, REZULTATE, modelulRularii,
   // ceasul în cloud (§8a)
-  idLoc, executorul, inCloud, ceasInCloud, puneCeasInCloud, omulCeasului, locurileCeasului, undeNuRuleaza, undeRuleazaActivitatile, creat,
+  idLoc, executorul, inCloud, ceasInCloud, puneCeasInCloud, omulCeasului, omulDinCloud, contulAgentilor, randEmailOrganizatie, locurileCeasului, undeNuRuleaza, undeRuleazaActivitatile, creat,
   MINUTE_RULARE, rulareaSesiunii, incheieRamasa, ultimaBataieCloud, semnulZilei, CEAS_CLOUD,
   // pentru „așteaptă calculatorul” din Legături (10 dec.): aceeași judecată a ștafetei ca a ceasului
   stafeta,

@@ -116,7 +116,7 @@ Cine nu are niciun calculator cu ceas (de pildă contul agenților, în faza 2) 
 
 ### 4.7 Organizațiile
 
-- **Faza 1** (administratorul agenților): procesele cu `gazda: organizatie` rulează pe ceasul administratorului. Dacă el are `ceas_in_cloud: da`, cele care nu cer calculator rulează în cloud, pe contul lui; restul, pe calculatorul lui. Regula „agenții organizației nu trimit nimic în afară” rămâne.
+- **Faza 1** (administratorul agenților): procesele cu `gazda: organizatie` rulează pe ceasul administratorului. Dacă el are `ceas_in_cloud: da`, cele care nu cer calculator rulează în cloud, pe contul lui; restul, pe calculatorul lui. Regula „agenții organizației nu trimit nimic în afară” a fost înlocuită pe 10 dec.: trimit din contul care ține ceasul, doar destinatarilor organizației la „permite” (specificația, §8 „Gazda și conturile” și §11).
 - **Faza 2** (contul agenților): contul are doar programarea din cloud, fără calculator. E răspunsul la întrebarea din §20, punctul 8. Ce cere calculator nu rulează acolo, iar `model.js verifica` o spune.
 - **Procesele din locul personal** rămân pe ceasul omului lor. Într-o organizație, unii oameni pot fi pe cloud și alții pe calculator, fără nicio legătură între alegeri.
 
