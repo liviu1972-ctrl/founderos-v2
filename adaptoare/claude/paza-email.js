@@ -171,15 +171,18 @@ function decide(intrare, { adrese = [], drepturi = { refuza: [], intreaba: [] },
   } else return nimic;
   const C = CANAL[canal];
   const h = d ? D.hotaraste(lista, { canal, destinatari: d, adreseOm: canal === 'email' ? adrese : [] }) : null;
-  // 1. „refuză” în listă: oriunde
-  if (h && h.regula === 'refuza') return { decizie: 'deny', motiv: `founderOS: ${h.refuzati.join(', ')} e la „refuză” în destinatarii omului (destinatari.yaml): nu i se scrie, nici cu acord. Nu încerca altă cale.` };
-  // 2. doar omul însuși; nu într-o rulare fără om a unei organizații (10 dec.): acolo doar lista organizației
+  // Într-o rulare fără om a unei organizații contează doar lista organizației, la fel pe calculator și în cloud
+  // (hotărârea lui Liviu, 10 dec., „Da, doar lista ei”; §19 130): lista și drepturile din locul personal de alături sunt
+  // ale omului de la calculator, iar în cloud nici nu există; nu se aplică acolo (pașii 1, 2 și dreptul de la 3).
   const faraOmOrg = !!organizatie && AUTONOM(intrare, env);
+  // 1. „refuză” în lista omului: oriunde, afară de rularea fără om a unei organizații
+  if (h && h.regula === 'refuza' && !faraOmOrg) return { decizie: 'deny', motiv: `founderOS: ${h.refuzati.join(', ')} e la „refuză” în destinatarii omului (destinatari.yaml): nu i se scrie, nici cu acord. Nu încerca altă cale.` };
+  // 2. doar omul însuși; nu într-o rulare fără om a unei organizații (10 dec.): acolo doar lista organizației
   if (h && h.regula === 'om' && !faraOmOrg) return { decizie: 'allow', motiv: 'founderOS: emailul merge doar la omul locului (adresele lui din membri.yaml), deci nu e o trimitere în afară (§11).' };
   const drept = dreptul(C.act, drepturi, { nenumitIntreaba: canal === 'whatsapp' || proprii.includes(serverul(nume)) });
   // 3. rulare autonomă: doar activitatea care are voie; lista nu lărgește nimic
   if (AUTONOM(intrare, env)) {
-    if (env[C.semn] === '1' && drept !== 'refuza' && organizatie) {
+    if (env[C.semn] === '1' && organizatie) {
       const ho = d ? D.hotaraste(organizatie.lista, { canal, destinatari: d }) : null;
       if (ho && ho.regula === 'permite') return { decizie: null, motiv: `${ho.nume.join(', ')} e la „permite” în destinatarii organizației`, jurnal: { canal, cui: ho.nume, despre } };
       return { decizie: 'deny', motiv: `founderOS: o rulare fără om a organizației scrie doar destinatarilor organizației la „permite” (destinatari.yaml al organizației, pus de responsabilul ei); ${d ? `aici: ${ho.refuzati.length ? `${ho.refuzati.join(', ')} la „refuză”` : ho.nelistati.length ? `${ho.nelistati.join(', ')} nu e la „permite”` : `${ho.nume.join(', ')} nu e la „permite”`}` : 'aici destinatarii nu se pot verifica din cerere'}. Nu încerca altă cale: fă ciornă și un task pentru titular.` };
