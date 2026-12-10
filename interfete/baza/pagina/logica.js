@@ -48,9 +48,10 @@
   }
   // Eticheta afișată a felului unui element, după felul locului (`personal` sau `organizatie`); un text care nu e un
   // tip („task propus”) rămâne cum e. Pe locul personal, un proces e „rutină” doar dacă îl pornește ceasul (`element`,
-  // cu declanșatorul lui); cel pornit de om rămâne „proces”. În organizație, numele canonice.
+  // cu declanșatorul lui); cel pornit de om rămâne „proces”. În organizație, numele canonice, iar „rutina” e și ea
+  // canonică (Liviu, 10 dec.: „Da, peste tot”): procesul pornit de ceas are eticheta „rutină” și acolo.
   function felulAfisat(tip, felLoc, element) {
-    if (felLoc === 'personal' && tip === 'proces') return eRutina(element) ? 'rutină' : 'proces';
+    if (tip === 'proces') return eRutina(element) ? 'rutină' : 'proces';
     if (felLoc === 'personal' && TIPURI_PERSONAL[tip]) return TIPURI_PERSONAL[tip];
     return TIPURI[tip] || tip;
   }
@@ -1054,7 +1055,13 @@
     var calcCand = { singur: bateAici ? 'ultima bătaie ' + bateAici : peCalc || 'niciun calculator ales pentru ceas', alaturi: bateAici ? 'aici ' + bateAici : peCalc || 'niciun calculator ales' };
     if (!cloud.length) {
       if (locuri.length) {
-        r.laCerere = { titlu: 'Și cu calculatorul închis?', text: 'Ceasul poate bate și în cloud, pe contul tău Claude: procesele pornesc la ora lor și cu calculatorul închis. Ce cere calculatorul, ca WhatsApp, rămâne aici.',
+        // în ce cont bate (10 dec., §8 „Gazda și conturile”): locul personal, pe contul omului; o organizație, în contul
+        // care ține ceasul ei (contul comun sau al organizației)
+        var orgs = locuri.some(function (l) { return !l.personal; }), pers = locuri.some(function (l) { return l.personal; });
+        var cont = !orgs ? 'Ceasul poate bate și în cloud, pe contul tău Claude: procesele pornesc la ora lor și cu calculatorul închis.'
+          : !pers ? 'Ceasul poate bate și în cloud, în contul care ține ceasul organizației: procesele pornesc la ora lor și cu calculatorul închis.'
+          : 'Ceasul poate bate și în cloud: procesele pornesc la ora lor și cu calculatorul închis. Locul tău personal bate pe contul tău Claude; o organizație, în contul care ține ceasul ei.';
+        r.laCerere = { titlu: 'Și cu calculatorul închis?', text: cont + ' Ce cere calculatorul, ca WhatsApp, rămâne aici.',
           spune: locuri.map(function (l) { return { cui: cui, ce: deSpus(l) }; }) };
       }
       return r;
@@ -1131,8 +1138,11 @@
     if (cere.length) {
       (l.asteapta || []).forEach(function (a) { y.texte.push('„' + a.titlu + '” ' + a.motiv + ' și rulează o dată, la prima lui bătaie.'); });
       y.texte.push('Ce cere ' + lista(cere) + ' rulează doar pe calculator. Restul rulează în cloud, și cu calculatorul închis.');
-    } else {
+    } else if (l.personal) {
       y.texte.push('Procesele locului rulează în cloud, pe contul tău Claude, și cu calculatorul închis. Rezultatele vin în task și pe email; pe Slack și pe WhatsApp pleacă doar ce rulează pe calculator.');
+    } else {
+      // organizația (10 dec., §8 „Gazda și conturile”): ceasul e în contul comun sau al organizației; rezultatul rămâne în caz
+      y.texte.push('Procesele organizației rulează în cloud, în contul care ține ceasul ei, și cu calculatorul închis. Rezultatul rămâne în caz și în task; ce nu poate face agentul vine la titularul rolului, ca task.');
     }
     return y;
   }

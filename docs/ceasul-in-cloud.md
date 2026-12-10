@@ -77,7 +77,7 @@ O activitate nu mai are unelte „dacă există” (10 dec.): o unealtă e cerut
 
 Un ceas pe loc, în contul celui care îl are în grijă. Niciodată un cont Claude pe agent. Locul personal și fiecare organizație au fiecare programarea lor, cu depozitul lor.
 
-**Cele două moduri ale unei organizații** (hotărârea lui Liviu, 10 dec.; în specificație, faza 1 și faza 2):
+**Cele două moduri ale unei organizații** (hotărârea lui Liviu, 10 dec.):
 
 | | Contul comun | Contul organizației |
 |---|---|---|
@@ -101,6 +101,8 @@ Un ceas pe loc, în contul celui care îl are în grijă. Niciodată un cont Cla
 | „Agenda săptămânii, lunea” | Tudor, cu asistentul lui, Leo | a lui Tudor, în locul lui personal | ceasul lui Tudor, contul lui | doar Tudor | la Tudor, la fel |
 | „Verificarea lunară a instruirilor SSM” | Ilinca, cu Sorin | a Atelierului Nord | ceasul organizației: contul Ilincăi (contul comun) sau `ai@atelierulnord.ro` (contul organizației) | toți membrii | în cazul și taskul ei; ce rămâne de făcut, la Tudor, titularul rolului |
 | „Reamintirea pentru medicina muncii” | Tudor, cu Sorin | a Atelierului Nord | la fel ca rândul de mai sus | toți membrii | la fel: nu contează că a făcut-o Tudor |
+
+Un membru „standard” o propune; o păstrează responsabilul procesului.
 
 O organizație pornește fără rutine, afară de întreținere (somnul locului și cele două procese ale agentului Yobi, în probă până la sfârșitul onboardingului). Paginile dimineții și a serii sunt ale omului și nu citesc organizațiile din cloud.
 

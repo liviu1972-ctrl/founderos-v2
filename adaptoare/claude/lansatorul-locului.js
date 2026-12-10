@@ -109,6 +109,27 @@ function peRamura() {
 }
 let pierdut = false;
 
+// Programul la zi (raportul 146b, 4): la pornirea fiecărei sesiuni din cloud (o bătaie), o clonă găsită, nu făcută
+// acum, se aduce de pe GitHub și trece pe ramura principală de acolo, fără unire (`reset --hard`: în cloud nimeni nu
+// lucrează în program). Platforma refolosește mediul („Restored saved setup”), deci altfel bătaia ar rula pe un program
+// vechi. O aducere care nu merge nu oprește bătaia: rulează cu programul de acum și o spune într-un rând.
+// Doar pe platformă (CLAUDE_CODE_REMOTE), nu la o probă cu FOUNDEROS_CALCULATOR=cloud pe un calculator, și doar într-o
+// clonă fără schimbări: un program în lucru nu se atinge.
+function aduProgramul(program, env = process.env) {
+  const r0 = env.CLAUDE_CODE_REMOTE;
+  if (r0 == null || r0 === '' || /^(0|false|nu|no)$/i.test(String(r0).trim())) return;
+  if (git(['rev-parse', '--is-inside-work-tree'], program).status !== 0) return;
+  const st = git(['status', '--porcelain', '--untracked-files=no'], program);
+  if (st.status !== 0 || String(st.stdout || '').trim()) { process.stderr.write('founderOS: programul are schimbări nesalvate: nu-l aduc la zi; bătaia rulează cu programul de acum.\n'); return; }
+  const r = String(git(['symbolic-ref', '-q', '--short', 'refs/remotes/origin/HEAD'], program).stdout || '').trim().replace(/^origin\//, '') || 'main';
+  const f = git(['fetch', '-q', '--depth', '1', 'origin', `+refs/heads/${r}:refs/remotes/origin/${r}`], program, 60000);
+  const x = f.status === 0 ? git(['reset', '-q', '--hard', `origin/${r}`], program) : f;
+  if (x.status !== 0) {
+    const acum = String(git(['rev-parse', '--short', 'HEAD'], program).stdout || '').trim();
+    process.stderr.write(`founderOS: programul nu s-a putut aduce la zi de pe GitHub (${String(x.stderr || (x.error && x.error.message) || '').replace(/\s+/g, ' ').trim().slice(0, 200)}); bătaia rulează cu programul de acum (${acum || 'commit necunoscut'}).\n`);
+  }
+}
+
 function pregateste(program) {
   peRamura();
   try { require(path.join(program, 'adaptoare', 'claude', 'clona.js')).pregateste(LOC); } catch { /* un program fără piesa aceasta */ }
@@ -132,6 +153,7 @@ function main() {
   let program = gaseste();
   if (cloud && !PAZE.includes(hook)) {
     subLacat(() => {
+      if (program && hook === 'start') aduProgramul(program);
       if (!program) program = gaseste() || cloneaza();
       if (program) pregateste(program);
     });

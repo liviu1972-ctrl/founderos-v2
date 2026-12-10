@@ -15,7 +15,14 @@ Object.assign(process.env, {
   GIT_AUTHOR_NAME: 'P', GIT_AUTHOR_EMAIL: 'p@example.com', GIT_COMMITTER_NAME: 'P', GIT_COMMITTER_EMAIL: 'p@example.com',
   GIT_CONFIG_GLOBAL: path.join(PROFIL, 'gitconfig'), GIT_CONFIG_NOSYSTEM: '1', FOUNDEROS_CLAUDE_HOME: path.join(PROFIL, 'claude'),
   FOUNDEROS_CALCULATOR: 'calculatorul-ilincai', FOUNDEROS_CLAUDE_CONFIG: path.join(PROFIL, 'claude.json'),
+  // asocierea WhatsApp a probei, nu a calculatorului (146b, 3: semnul „are WhatsApp” e pachetul și asocierea)
+  FOUNDEROS_WHATSAPP_DIR: path.join(PROFIL, 'whatsapp'),
 });
+const asociaza = (da) => {
+  const f = path.join(PROFIL, 'whatsapp', 'cont', 'stare.json');
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.writeFileSync(f, JSON.stringify({ asociat: da, asociat_la: da ? '2026-12-01T08:00:00Z' : null }));
+};
 delete process.env.FOUNDEROS_OM;
 const I = require('../nucleu/instalare');
 const ceas = require('../nucleu/ceas');
@@ -104,6 +111,7 @@ const cuWhatsapp = (personal) => {
   const wa = path.join(personal, 'conectori', 'whatsapp');
   fs.mkdirSync(wa, { recursive: true });
   for (const f of ['pachet.yaml', 'actiuni.yaml']) fs.copyFileSync(path.join(PROGRAM, 'sabloane', 'conectori', 'whatsapp', f), path.join(wa, f));
+  asociaza(true);
 };
 
 test('rezumatul grupurilor: vine cu dimineața doar la cine are WhatsApp; la ora lui nu se spune, ca recuperare se spune', () => {
@@ -111,6 +119,12 @@ test('rezumatul grupurilor: vine cu dimineața doar la cine are WhatsApp; la ora
   assert.strictEqual(I.alegeProces(fara, 'dimineata').cu, undefined, 'fără WhatsApp, doar dimineața');
   assert.ok(!fs.existsSync(path.join(fara, 'operational', 'procese', 'grupuri-whatsapp')));
   assert.strictEqual(I.proceseDeAles(fara).find((p) => p.id === 'grupuri-whatsapp').sePoate, false);
+
+  // pachetul fără asociere: dimineața vine singură (146b, 3)
+  const neasociat = locPersonal();
+  cuWhatsapp(neasociat);
+  asociaza(false);
+  assert.strictEqual(I.alegeProces(neasociat, 'dimineata').cu, undefined, 'WhatsApp neasociat: fără rezumatul grupurilor');
 
   const personal = locPersonal();
   cuWhatsapp(personal);
@@ -183,17 +197,77 @@ test('locurile de dinainte: dimineața neatinsă din 8 dec. se aduce la zi și p
   assert.match(model.verifica(alt).join('\n'), /câmp retras din 10 dec\./);
 });
 
+test('146b, 3: rezumatul grupurilor, șters de om, nu revine; o dimineață de după despărțire se aduce la zi fără el', () => {
+  const personal = locPersonal();
+  cuWhatsapp(personal);
+  I.alegeProces(personal, 'dimineata');
+  const dirG = path.join(personal, 'operational', 'procese', 'grupuri-whatsapp');
+  assert.ok(fs.existsSync(dirG));
+  fs.rmSync(dirG, { recursive: true });
+  git(personal, 'add', '-A');
+  git(personal, 'commit', '-qm', 'omul a scos rezumatul grupurilor');
+  assert.strictEqual(I.aduProceseleLaZi(personal), null, 'pornirea obișnuită nu-l pune înapoi');
+  assert.ok(!fs.existsSync(dirG));
+  // dimineața din 10 dec., cu grupurile deja despărțite (și proces.md de atunci): se aduce la forma nouă, fără grupuri
+  const rel = 'operational/procese/dimineata/activitati/pregateste-dimineata.md';
+  fs.writeFileSync(path.join(personal, rel), fs.readFileSync(path.join(VECHI, 'pregateste-dimineata-10-dec-grupuri.md'), 'utf8').replace('{{rol}}', 'personal-asistent'));
+  fs.writeFileSync(path.join(personal, 'operational/procese/dimineata/proces.md'), fs.readFileSync(path.join(VECHI, 'proces-dimineata-10-dec.md'), 'utf8').replace('{{gazda}}', 'ilinca'));
+  git(personal, 'add', '-A');
+  git(personal, 'commit', '-qm', 'dimineața din 10 dec.');
+  const t = I.aduProceseleLaZi(personal);
+  assert.match(t, /^„Dimineața” e adusă la forma nouă/);
+  assert.doesNotMatch(t, /Grupurile de WhatsApp au acum rutina lor/);
+  assert.ok(!fs.existsSync(dirG));
+  assert.match(citeste(personal, rel), /din cloud|În cloud/);
+  assert.match(citeste(personal, 'operational/procese/dimineata/proces.md'), /când pagina se face în cloud, pleacă pe email/);
+});
+
+test('146b, 5: un proces.md schimbat de om (cadența, titlul, textul) nu se rescrie; ce păstrează programul nu-l face „al omului”', () => {
+  const personal = locPersonal();
+  I.alegeProces(personal, 'seara');
+  const rel = 'operational/procese/seara/activitati/rezuma-seara.md';
+  const relP = 'operational/procese/seara/proces.md';
+  const pune = (proces) => {
+    fs.writeFileSync(path.join(personal, rel), fs.readFileSync(path.join(VECHI, 'rezuma-seara-10-dec.md'), 'utf8').replace('{{rol}}', 'personal-asistent'));
+    fs.writeFileSync(path.join(personal, relP), proces);
+    git(personal, 'add', '-A');
+    git(personal, 'commit', '-qm', 'seara');
+  };
+  const sablon = fs.readFileSync(path.join(VECHI, 'proces-seara-26-nov.md'), 'utf8').replace('{{gazda}}', 'ilinca');
+  // omul a schimbat fereastra și textul: rămâne, cu procedura veche cu tot
+  const alOmului = sablon.replace('fereastra: zi-lucratoare', 'fereastra: oricand').replace('Vinerea rezumă săptămâna.', 'Vinerea nu rezumă săptămâna.');
+  pune(alOmului);
+  assert.match(I.aduProceseleLaZi(personal), /^„Seara” are rutina \(cadența, fereastra, modelul, titlul sau descrierea\) schimbată de om, deci n-a fost adusă la forma nouă/);
+  assert.strictEqual(citeste(personal, relP), alOmului.replace(/\r/g, ''));
+  // doar orele, starea și data apariției schimbate: se aduce la zi, cu ele păstrate
+  pune(sablon.replace(/^ {2}ore: .*$/m, '  ore: 18-20').replace('stare: activ', 'stare: pauza').replace(/^gazda: .*$/m, 'gazda: ilinca\ncreat_la: 2026-11-26T08:00:00.000Z'));
+  assert.match(I.aduProceseleLaZi(personal), /^„Seara” e adusă la forma nouă/);
+  const p = model.proces(personal, 'seara');
+  assert.deepStrictEqual([p.declansator.ore, p.stare], ['18-20', 'pauza']);
+  assert.match(citeste(personal, relP), /^creat_la: 2026-11-26T08:00:00\.000Z$/m);
+});
+
+test('146b, 16: fiecare rutină a asistentului are intrarea ei în amprentele formelor vechi', () => {
+  const src = fs.readFileSync(path.join(PROGRAM, 'nucleu', 'instalare.js'), 'utf8');
+  for (const { id } of I.PROCESE_ASISTENT) {
+    const k = /-/.test(id) ? `'${id}':` : `${id}:`;
+    assert.ok(src.split('const PROCEDURI_VECHI')[1].split('};')[0].includes(k), `PROCEDURI_VECHI: ${id}`);
+    assert.ok(src.split('const PROCESE_VECHI')[1].split('};')[0].includes(k), `PROCESE_VECHI: ${id}`);
+  }
+});
+
 test('S53c: procesele puse înainte se aduc la forma nouă, cu orele omului; o procedură schimbată de om rămâne', () => {
   const personal = locPersonal();
   // forma de dinainte de 26 nov., cu orele schimbate de asistent (ca la Liviu: 8–9 și 18–20)
-  const vechi = (id, act, ore, rezultat) => {
+  // `proces.md`, în forma lui din 26 nov. (raportul 146b, 5: o formă a omului n-ar mai fi rescrisă)
+  const vechi = (id, act, ore) => {
     const dir = path.join(personal, 'operational', 'procese', id);
     fs.mkdirSync(path.join(dir, 'activitati'), { recursive: true });
-    fs.writeFileSync(path.join(dir, 'proces.md'), `---\nid: ${id}\ntitlu: "${id === 'seara' ? 'Seara' : 'Dimineața'}"\nstare: activ\nrezultat: "${rezultat}"\ndeclansator:\n  fel: timp\n  cadenta: zilnic\n  ore: ${ore}\ngazda: ilinca\nactivitati: [${act}]\n---\n\nTextul vechi.\n`);
+    fs.writeFileSync(path.join(dir, 'proces.md'), fs.readFileSync(path.join(VECHI, `proces-${id}-26-nov.md`), 'utf8').replace('{{gazda}}', 'ilinca').replace(/^ {2}ore: .*$/m, `  ore: ${ore}`));
     fs.writeFileSync(path.join(dir, 'activitati', `${act}.md`), fs.readFileSync(path.join(VECHI, `${act}.md`), 'utf8').replace('{{rol}}', 'personal-asistent'));
   };
-  vechi('dimineata', 'pregateste-dimineata', '8-9', 'emailurile de peste noapte');
-  vechi('seara', 'rezuma-seara', '18-20', 'rezumatul grupurilor de WhatsApp');
+  vechi('dimineata', 'pregateste-dimineata', '8-9');
+  vechi('seara', 'rezuma-seara', '18-20');
   git(personal, 'add', '-A');
   git(personal, 'commit', '-qm', 'procesele de dinainte');
 

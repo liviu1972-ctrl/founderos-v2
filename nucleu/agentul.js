@@ -316,13 +316,15 @@ function propunerea(loc, cheie, { acum = new Date() } = {}) {
 // `lasat`: null sau { alegere: facut | nu-e-cazul | nu-acum, la, motiv, pana }, ce a ales omul în loc de „Păstrează”
 // (24 nov.; 1.16). 1.16: și propunerile amânate din cazurile de dinainte ale procesului (cel mult 14 zile) care au
 // revenit (`amanat`), cu cheia lor, iar `alegeri` sunt alegerile omului pe propunerile procesului, cele mai noi întâi.
-function ultimulRezultat(elemente, procesId, rulari = [], { acum = new Date() } = {}) {
+// `faraRezultat`: activitățile procesului care doar duc rezultatul la om (`prin: scrie-omului`,
+// `model.activitatiFaraRezultat`): taskul lor nu e al rulării, deci nici rezultatul, nici cheile propunerilor (146b, 1).
+function ultimulRezultat(elemente, procesId, rulari = [], { acum = new Date(), faraRezultat = new Set() } = {}) {
   const cazuri = elemente.filter((e) => e.tip === 'caz' && e.campuri.proces === procesId)
     .sort((a, b) => String(b.campuri.deschisLa).localeCompare(String(a.campuri.deschisLa)));
   const rul = rulari.find((x) => x.proces === procesId) || null;
   if (!cazuri.length) return null;
   const caz = cazuri[0];
-  const taskulRularii = (c) => elemente.filter((e) => e.tip === 'task' && e.campuri.caz === c.id).sort((a, b) => String(a.campuri.creataLa).localeCompare(String(b.campuri.creataLa))).pop() || null;
+  const taskulRularii = (c) => elemente.filter((e) => e.tip === 'task' && e.campuri.caz === c.id && !faraRezultat.has(e.campuri.activitate)).sort((a, b) => String(a.campuri.creataLa).localeCompare(String(b.campuri.creataLa))).pop() || null;
   const t = taskulRularii(caz);
   const contrib = t ? (t.campuri.contributii || []) : [];
   const ultimaContributie = contrib.length ? sir(contrib[contrib.length - 1].rezumat) : null;

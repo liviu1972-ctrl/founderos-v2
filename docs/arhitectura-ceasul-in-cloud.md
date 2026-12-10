@@ -7,14 +7,16 @@ scope: os/founderos
 
 # Ceasul în cloud: imaginea întreagă
 
+> **Din 10 dec.:** hotărârile lui Liviu din 10 dec. (contul comun și contul organizației, trei feluri de conectori, „Spune-mi pe Slack”, rutinele despărțite, bătaia de pe calculator la :25) sunt în specificație, §8 și §19, 117–125, și au întâietate față de acest document, inclusiv față de §8a. Ele înlocuiesc 4.6, 4.7, C13, C14 și §10, punctul 6. Documentul nu se rescrie: e istoria hotărârii. Ce e construit și ce e probat se ține în `docs/progres.md`.
+
 Cererea lui Liviu (9 dec.): frameworkul să nu mai depindă de un calculator ținut pornit. Ceasul să bată din oră în oră în cloudul furnizorului, pe abonamentul existent, fără servere ale noastre, iar oamenii să lucreze la fel ca până acum. Conectorii proprii (WhatsApp, Gmail secundar) rămân pe calculator, cu limita acceptată. La unii clienți founderOS e deja instalat ca acum: trebuie să meargă în ambele feluri. Claude Code are prioritate; alt LLM se migrează la cererea clientului, de mână, dar relativ ușor.
 
-**Liviu a hotărât cele șapte puncte de la sfârșit (9 dec.; „prefer simplu de întreținut”), cu simplificările cerute de el. Urmează probele din cloud (punctul 8); nimic nu e construit și nimic nu e încă în specificație.** Desenul, cu scenariile pe el: `lucru/ceasul-in-cloud/index.html` (publicat și ca artefact). Faptele din cod sunt în raportul 128, ce au v1 și LiviuOS, în raportul 129.
+**Liviu a hotărât cele șapte puncte de la sfârșit (9 dec.; „prefer simplu de întreținut”), cu simplificările cerute de el. Urmează probele din cloud (punctul 8); nimic nu e construit și nimic nu e încă în specificație.** *(Starea din 9 dec. Din 10 dec., construit după §8a și probat pe viu pe fictiv, „Rezultatele probei întregi” de mai jos și raportul 137; în specificație, §8 „Ceasul în cloud” și §19, 104–125.)* Desenul, cu scenariile pe el: `lucru/ceasul-in-cloud/index.html` (publicat și ca artefact). Faptele din cod sunt în raportul 128, ce au v1 și LiviuOS, în raportul 129.
 
 ## 1. Pe scurt
 
 - Cloudul e încă un loc în care bate același ceas, cu același program. Nu e un al doilea mecanism.
-- Un singur comutator pe om, `ceas_in_cloud`, în locul personal. Lipsă sau „nu”: calculatorul rulează tot, ca azi. „Da”: cloudul ia tot ce poate, iar calculatorul doar ce are numai el.
+- *(Înlocuit de §8a, punctul 1: comutatorul e pe loc.)* Un singur comutator pe om, `ceas_in_cloud`, în locul personal. Lipsă sau „nu”: calculatorul rulează tot, ca azi. „Da”: cloudul ia tot ce poate, iar calculatorul doar ce are numai el.
 - Împărțirea se calculează din fișiere, fără model: o activitate cu măcar o unealtă a unui conector propriu „cere calculator”; restul merge în cloud. Amândouă ceasurile fac același calcul, deci aceeași rulare nu pornește în două locuri.
 - Cele două ceasuri nu vorbesc între ele. Se întâlnesc doar în GitHub, ca doi colegi.
 - Nu există preluare automată („cloudul intră când calculatorul e închis”). Ea ar cere ca fiecare ceas să știe dacă celălalt e viu.
@@ -110,11 +112,15 @@ Cine nu are niciun calculator cu ceas (de pildă contul agenților, în faza 2) 
 
 ### 4.6 Rezultatul către om
 
+*Înlocuit de §19, 113 și 125 (10 dec.): pe email pleacă când rularea o face sesiunea; pe Slack sau pe WhatsApp, prin activitatea „Spune-mi pe Slack” a rutinei, de pe calculator.*
+
 - Rezultatul unei rulări e în task, ca azi, deci omul îl vede de pe orice aparat după sincronizare.
 - Pe email îl trimite asistentul, în rulare, cu Gmail-ul contului: merge și din cloud.
 - Pe Slack și pe WhatsApp pleacă doar rezultatele rulărilor făcute pe calculator. Rezultatul unei rulări din cloud nu se trimite mai târziu pe aceste canale: n-avem o listă de „netrimise” de ținut.
 
 ### 4.7 Organizațiile
+
+*Înlocuit de §19, 117–119 (10 dec.): programarea din cloud a locului, în contul comun sau în contul organizației; ce cere calculator rulează pe calculatorul administratorului agenților, în amândouă fazele.*
 
 - **Faza 1** (administratorul agenților): procesele cu `gazda: organizatie` rulează pe ceasul administratorului. Dacă el are `ceas_in_cloud: da`, cele care nu cer calculator rulează în cloud, pe contul lui; restul, pe calculatorul lui. Regula „agenții organizației nu trimit nimic în afară” a fost înlocuită pe 10 dec.: trimit din contul care ține ceasul, doar destinatarilor organizației la „permite” (specificația, §8 „Gazda și conturile” și §11).
 - **Faza 2** (contul agenților): contul are doar programarea din cloud, fără calculator. E răspunsul la întrebarea din §20, punctul 8. Ce cere calculator nu rulează acolo, iar `model.js verifica` o spune.
@@ -147,8 +153,8 @@ Oamenii și organizația sunt inventați: Ilinca Marin, administratorul agențil
 - **C10. Limita abonamentului.** O rulare din cloud se oprește la limită. Rândul „așteaptă” e în Git, deci reluarea de cel mult trei ori pe zi se numără la fel din orice loc.
 - **C11. Rularea întreruptă.** Containerul din cloud moare în mijlocul unei rulări. Cazul și taskul sunt deja pe GitHub; bătaia următoare le regăsește și reia taskul de la pașii nebifați, ca azi după un calculator oprit.
 - **C12. Conector expirat.** Gmail-ul contului cere reconectare. Rularea se încheie „blocată”, taskul trece la titular cu ce lipsește, iar Legăturile arată „de reconectat”. De probat că nu rămâne agățată.
-- **C13. Contul agenților.** „Atelierul Nord” trece în faza 2: contul `agenti@` are doar programarea din cloud. Procesele organizației rulează acolo; cel cu WhatsApp e arătat de verificare ca „nu are unde rula”.
-- **C14. Rezultatul pe Slack.** Pagina dimineții s-a făcut în cloud la 08:07. Pe email a plecat atunci și e în task. Pe Slack nu mai pleacă; acolo ajung doar rezultatele rulărilor de pe calculator.
+- **C13. Contul agenților.** „Atelierul Nord” trece în faza 2: contul `agenti@` are doar programarea din cloud. Procesele organizației rulează acolo; cel cu WhatsApp e arătat de verificare ca „nu are unde rula”. *(Înlocuit de §19, 117–119, 10 dec.: rulează pe calculatorul administratorului; specificația, S171.)*
+- **C14. Rezultatul pe Slack.** Pagina dimineții s-a făcut în cloud la 08:07. Pe email a plecat atunci și e în task. Pe Slack nu mai pleacă; acolo ajung doar rezultatele rulărilor de pe calculator. *(Înlocuit de §19, 125, 10 dec.: „Spune-mi pe Slack”; specificația, S173–S175.)*
 - **C15. Alt furnizor.** Un client cere Codex. Primește ceasul de pe calculator, cu adaptorul lui; procesele nu se rescriu.
 
 ## 6. Ce se schimbă în program
@@ -321,7 +327,7 @@ Liviu, 9 dec., noaptea: „pornește”; macheta o face arhitectul; comiterea ș
 - §8, „o unealtă care lipsește la rulare dă «blocată»”: pentru uneltele de calculator devine „se sare dinainte, cu motivul”.
 - §21, „nu se introduce… un serviciu în cloud”: de spus ca „niciunul al nostru”; programarea furnizorului nu e a noastră.
 - §17, S21 (0 tokeni într-o oră goală): rămâne întreagă pe calculator; în cloud, după proba 1.
-- §20, punctul 8 (găzduirea contului agenților): se închide cu „programarea din cloud a acelui cont”.
+- §20, punctul 8 (găzduirea contului agenților): se închide cu „programarea din cloud a acelui cont”. *(Înlocuit de §19, 117–119, 10 dec.: ce cere calculator, pe calculatorul administratorului.)*
 - §19, punctul 98 (repornirea ușii doar pe calculatorul ceasului): neschimbat, fiindcă ceasul local rămâne.
 
 ## 10. Hotărârile lui Liviu (9 dec.)
@@ -333,6 +339,6 @@ Liviu, 9 dec., noaptea: „pornește”; macheta o face arhitectul; comiterea ș
 3. Ce cere calculator așteaptă la vedere, fără task nou, și se rulează o dată, după regula de recuperare de azi.
 4. Locul personal pe GitHub devine obligatoriu pentru cine alege cloudul.
 5. Liniștea nu se aplică în cloud.
-6. Din cloud, rezultatul pleacă pe email și stă în task; pe Slack și pe WhatsApp pleacă doar rezultatele rulărilor de pe calculator. Fără trimitere întârziată.
+6. Din cloud, rezultatul pleacă pe email și stă în task; pe Slack și pe WhatsApp pleacă doar rezultatele rulărilor de pe calculator. Fără trimitere întârziată. *(Înlocuit de §19, 113 și 125, 10 dec.)*
 7. §21 se spune ca „niciun serviciu al nostru”.
 8. Ies din propunere rândul de pornire și semnul de viață (4.4).

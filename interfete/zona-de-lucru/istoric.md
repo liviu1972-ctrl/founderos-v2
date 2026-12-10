@@ -1,5 +1,9 @@
 # Istoricul Zonei de lucru
 
+## 1.22.3, 10 dec. 2026
+
+Piesele comune aduse din aplicația founderOS 2.34.3: procesul pornit de ceas are eticheta „rutină” și într-o organizație (Liviu, 10 dec.: „Da, peste tot”); cel pornit de om rămâne „proces”. Sub „Ceasul”, o organizație cu ceasul în cloud spune contul care ține ceasul ei și că rezultatul rămâne în caz și în task, nu pe email.
+
 ## 1.22.2, 10 dec. 2026
 
 Piesele comune aduse din aplicația founderOS 2.34.2: pe locul personal, felul afișat e „rutină” doar la procesul pornit de ceas; cel pornit de om se afișează „proces”. În Zona de lucru nu se vede nicio schimbare.

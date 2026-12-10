@@ -478,6 +478,18 @@ function activitate(loc, procesId, id) {
   return a;
 }
 
+// Activitățile unui proces care doar duc rezultatul la om (`prin: scrie-omului`, ca „Spune-mi pe Slack”): taskul lor nu
+// e niciodată rezultatul cazului, nici pe placă, nici la închidere (raportul 146b, 1). → Set de id-uri; gol la orice eroare.
+function activitatiFaraRezultat(loc, procesId) {
+  const r = new Set();
+  let p;
+  try { p = proces(loc, procesId); } catch { return r; }
+  for (const id of new Set([...p.activitati, ...p.subprocese.flatMap((s) => s.activitati)])) {
+    try { if (activitate(loc, procesId, id).prin === 'scrie-omului') r.add(id); } catch { /* lipsa ei o spune verifica */ }
+  }
+  return r;
+}
+
 // ---------- Proiecte și livrabile ----------
 
 // Versiunea unui fișier scris prin comenzi (proiect, livrabil, observație), verificată la scriere ca la task (§13).
@@ -671,6 +683,9 @@ function verifica(loc) {
         if (!CANALE_PROGRAM.includes(a.canal)) ab(`prin scrie-omului: canal „${a.canal || ''}”: ${CANALE_PROGRAM.join(', ')}`);
         if (a.felDeLucru !== 'autonom') ab('prin scrie-omului: activitatea o face programul, deci e autonomă');
         if (a.unelte.length) ab('prin scrie-omului: programul nu folosește unelte_permise');
+        // canalele programului sunt ale omului, în locul lui personal (`catre-om.trimite`); într-o organizație activitatea
+        // s-ar bloca la fiecare caz (raportul 146b, 8)
+        if (felulLocului(loc) !== 'personal') ab('prin scrie-omului: merge doar în locul personal, unde sunt canalele omului; într-o organizație rezultatul unei rulări rămâne în caz și în task, deci scoți activitatea din proces');
       } else if (a.canal) ab('canal: doar la prin: scrie-omului');
       if (a.felDeLucru === 'autonom' && f && f.agent === false) ab(`rolul „${a.rol}” nu are agent (agent: false), deci activitatea nu poate fi autonomă`);
       if (a.dacaExistaRetras.length) ab(`unelte_daca_exista: câmp retras din 10 dec.: unealta e cerută (unelte_permise) sau nu e; pentru amândouă, două activități sau două rutine (${a.dacaExistaRetras.join(', ')} nu se dă rulării)`);
@@ -978,7 +993,7 @@ function hartaOrganizatiei(loc) {
 }
 
 module.exports = {
-  cuSuprapunere, macroprocese, divizii, strategii, responsabilOrganizatie, procese, proces, activitati, activitate, proiecte, proiect, livrabile, livrabil, titular, titulari, titularPentru, titulariDin, pregatit, fisa,
+  cuSuprapunere, macroprocese, divizii, strategii, responsabilOrganizatie, procese, proces, activitati, activitate, activitatiFaraRezultat, proiecte, proiect, livrabile, livrabil, titular, titulari, titularPentru, titulariDin, pregatit, fisa,
   verifica, avertismente, goluri, tintaIesirii, pasiProcedurii, FELURI_SFARSIT, FELURI_IESIRE, sistemeDeLucru, sistemulProcesului, BAZA, GRUPURI, hartaOrganizatiei, versiunea, pasi, desparte, sectiune, faraSectiune, cadenta, minute, ore, ziua, declansatorText,
   CADENTE, PE_LUNI, peLuni, textCadenta,
   FELURI_DE_LUCRU, PRIN, STARI_PROCES, DECLANSATOARE, FERESTRE, STARI_PROIECT, STARI_PROIECT_DESCHISE, STARI_LIVRABIL, STARI_LIVRABIL_DESCHISE, TRIMITE,

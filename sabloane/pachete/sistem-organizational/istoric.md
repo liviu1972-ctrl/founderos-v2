@@ -2,6 +2,10 @@
 
 Schimbările de formă ale pachetului, cele mai noi sus: ce s-a adăugat, ce s-a mutat, după ce rețetă. Istoricul nu ajunge în organizații și nu le cere rolurilor să recitească nimic; ce privește o organizație se scrie în `rol/schimbari.md`.
 
+## 0.1.8, 10 decembrie 2026: textele după metodologia 1.5
+
+`indrumari/biblioteca.md` spune versiunea 1.5 a metodologiei, iar `cunoastere/scrierea-proceselor.md` spune că 1.5 schimbă doar rutina. În cartea `biblioteca/metodologia.md`, trimiterile la versiunile 1.3 și 1.4 și la analiza cărții Mădălinei sunt text, fără legătură: în organizație nu duceau nicăieri (raportul 146c). Nimic de făcut în organizații.
+
 ## 0.1.7, 10 decembrie 2026: metodologia 1.5
 
 Cartea `biblioteca/metodologia.md` e acum metodologia 1.5, întocmai (hotărârea lui Liviu, 10 dec.): „rutină” e numele scurt, canonic, al procesului pe care îl pornește singur un declanșator automat; în fișiere rămâne `proces`. Doar cartea și `cunoastere/surse.md` s-au schimbat; nimic de făcut în organizații, deci nicio intrare în `rol/schimbari.md`. Tot atunci, `cunoastere/puncte-slabe-si-goluri.md` are un rând nou: o unealtă „dacă există” nu mai e (hotărârea lui Liviu, 10 dec.); agentul întreabă dacă se poate fără ea și desparte lucrul în două activități sau două rutine.

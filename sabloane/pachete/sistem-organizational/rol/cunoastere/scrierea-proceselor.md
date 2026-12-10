@@ -1,6 +1,6 @@
 # Scrierea proceselor: ce știu de la școală
 
-Scrisă din metodologia FounderOS 1.4 (§3, §3a, §5, §19, §20), din diagrama procesului și, pe limba noastră, din metoda autoarei (diagrama pe benzi, predările); ce e doar propunerea mea spun ca atare. Verificată pe 1 decembrie 2026; lista e în [surse.md](surse.md). Forma fișierelor nu e aici: e în paginile programului din loc, `cunoastere/formate.md` și `cunoastere/diagrama.md`, pe care le citesc când scriu.
+Scrisă din metodologia FounderOS 1.4 (§3, §3a, §5, §19, §20; versiunea 1.5 schimbă doar rutina), din diagrama procesului și, pe limba noastră, din metoda autoarei (diagrama pe benzi, predările); ce e doar propunerea mea spun ca atare. Verificată pe 1 decembrie 2026; lista e în [surse.md](surse.md). Forma fișierelor nu e aici: e în paginile programului din loc, `cunoastere/formate.md` și `cunoastere/diagrama.md`, pe care le citesc când scriu.
 
 Vine cu pachetul și se aduce la zi la sursa lui, nu aici: ce aflu lucrând în organizație ține programul, în caietul meu.
 

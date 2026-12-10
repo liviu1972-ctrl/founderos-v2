@@ -59,13 +59,12 @@ function main(argv) {
       // Într-o organizație (10 dec.; §8, „Gazda și conturile”): ce cere calculator rulează pe calculatorul administratorului
       // agenților, și în contul comun, și în contul organizației (`cont_agenti`); cu contul organizației, se spune și el.
       const datele = require('./nucleu/structura').dateLoc(loc);
-      const org = datele.fel !== 'personal';
       const admin = String(datele.admin_agenti || '') || 'administratorul agenților';
       const contOrg = ceas.contulAgentilor(loc);
-      const peCalc = (x) => (org ? `pe calculatorul administratorului agenților, ${admin} (cere ${x.cere.join(', ')})` : `pe calculator (cere ${x.cere.join(', ')})`);
+      // același rând ca ceasul: și `gazda: <om>`, întreg pe calculatorul lui (raportul 146b, 9)
       const cuCloud = ceas.ceasInCloud(loc) || !!contOrg;
       const ud = (contOrg ? `Contul organizației: ${contOrg}: programările din cloud se fac în el și emailurile rolurilor pleacă de acolo; de el răspunde ${admin}.\n` : '')
-        + (cuCloud ? unde.map((x) => `Unde rulează: ${x.cale}: ${x.unde === 'cloud' ? (contOrg ? `în cloud, în contul ${contOrg}` : org ? `în cloud, în contul lui ${admin}` : 'în cloud') : peCalc(x)}\n`).join('') : '');
+        + (cuCloud ? unde.map((x) => `Unde rulează: ${x.cale}: ${ceas.undeRuleazaText(loc, x)}\n`).join('') : '');
       return { text: `${probleme.length ? `${probleme.join('\n')}\n` : 'Nicio problemă.\n'}${av}${dl}${ud}`, cod: probleme.length ? 1 : 0, probleme, avertismente, deLamurit, unde };
     }
     case 'procese': return { json: m.procese(loc), cod: 0 };

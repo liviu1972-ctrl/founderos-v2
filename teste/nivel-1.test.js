@@ -496,7 +496,7 @@ test('etichetele afișate, după felul locului: pe locul personal „rutină” 
   assert.deepStrictEqual([proces('timp'), proces('email'), proces('om'), undefined].map((p) => L.felulAfisat('proces', 'personal', p)), ['rutină', 'rutină', 'proces', 'proces']);
   for (const fel of ['organizatie', null, undefined]) {
     assert.deepStrictEqual(Object.keys(L.TIPURI).map((t) => L.felulAfisat(t, fel)), Object.values(L.TIPURI), 'în organizație, numele canonice');
-    assert.strictEqual(L.felulAfisat('proces', fel, proces('timp')), 'proces', 'în organizație, rutina se afișează „proces”');
+    assert.strictEqual(L.felulAfisat('proces', fel, proces('timp')), 'rutină', 'și în organizație, procesul pornit de ceas e „rutină” (Liviu: „rutină, peste tot”)');
   }
   assert.deepStrictEqual(['operational', 'crestere', 'jurnal', 'strategii', 'roluri'].map((c) => L.capitolAfisat(c, 'personal')), ['Rutinele mele', 'Proiectele mele', 'Propuneri de schimbare', 'Ariile vieții', 'Rolurile']);
   assert.deepStrictEqual(['operational', 'crestere', 'jurnal', 'roluri'].map((c) => L.capitolAfisat(c, 'organizatie')), ['Sistemul Operațional', 'Sistemul de Creștere', 'Jurnalul Operațional', 'Rolurile']);
@@ -536,7 +536,7 @@ test('adresele locului personal: rolurile duc la asistent; „Rutinele mele”, 
   // „Rutinele mele”: ce face omul (gol, cu rândul liniștit) și ce face Ada singură; somnul locului nu apare
   const pagina = a.O.rutinele();
   const tot = pagina.map((e) => e.textContent).join(' | ');
-  assert.match(tot, /^Rutinele mele \| .* \| Ce fac eu \| O rutină nouă o faci vorbind cu Ada, în chat: fă-mi o rutină [^|]+\. \| Ce face Ada singură \| rutinăDimineața/);
+  assert.match(tot, /^Rutinele mele \| .* \| Ce fac eu \| Un proces nou, pe care îl pornești tu, îl faci vorbind cu Ada, în chat: fă-mi un proces [^|]+\. \| Ce face Ada singură \| rutinăDimineața/);
   assert.doesNotMatch(tot, /Somnul|consolidare/i);
   // un proces al omului (fără declanșator automat) trece la „Ce fac eu”, cu pagina ei, și se afișează „proces” (10 dec.)
   scrie(loc, { 'operational/procese/facturi/proces.md': '---\nid: facturi\ntitlu: "Plata facturilor"\nstare: activ\ndeclansator:\n  fel: om\nactivitati: []\n---\n' });

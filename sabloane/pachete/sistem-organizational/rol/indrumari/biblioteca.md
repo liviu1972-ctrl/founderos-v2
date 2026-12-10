@@ -1,6 +1,6 @@
 # Biblioteca: metodologia și diagrama procesului
 
-Ce știu de la școală e în `cunoastere/`. Cărțile din [biblioteca/](../biblioteca/cuprins.md) sunt textele întregi din care e scrisă: metodologia FounderOS, versiunea 1.4, și diagrama procesului. Nu le țin minte și nu le citesc întregi: știu ce cărți am și caut în ele când e nevoie.
+Ce știu de la școală e în `cunoastere/`. Cărțile din [biblioteca/](../biblioteca/cuprins.md) sunt textele întregi din care e scrisă: metodologia FounderOS, versiunea 1.5, și diagrama procesului. Nu le țin minte și nu le citesc întregi: știu ce cărți am și caut în ele când e nevoie.
 
 ## 1. Când deschid o carte
 

@@ -238,6 +238,16 @@ function laCapat(loc, C, p) {
   return T && T.stare === 'incheiata' && T.rezultat === 'reusita' ? T : null;
 }
 
+// Rezultatul cazului, din taskul de la capăt: o activitate `prin: scrie-omului` („Spune-mi pe Slack”) doar duce
+// rezultatul la om, deci rezultatul e al ultimului task încheiat dinaintea ei (raportul 146b, 1).
+function rezultatulTaskului(loc, C, T) {
+  const fara = model.activitatiFaraRezultat(loc, C.proces);
+  if (!T || !fara.has(T.activitate)) return T ? T.explicatie || null : null;
+  const alt = taskuri.toate(loc).filter((x) => x.caz === C.id && x.stare === 'incheiata' && !fara.has(x.activitate))
+    .sort((a, b) => String(a.creataLa).localeCompare(String(b.creataLa))).pop();
+  return (alt && alt.explicatie) || T.explicatie || null;
+}
+
 // Pachetul 22: după un salt „apoi”, o activitate se poate face a doua oară în același caz. Taskul de la al doilea drum
 // are cheia `caz:<caz>/<activitate>~<taskul dinainte>`: aceeași închidere, reluată, găsește același task.
 const deStafeta = (T) => !!T && !!T.caz && !!T.activitate && (T.creare === cheie(T.caz, T.activitate) || String(T.creare || '').startsWith(`${cheie(T.caz, T.activitate)}~`));
@@ -403,7 +413,7 @@ function stafeta(loc, task, { subprocese = [], iesire = null } = {}, A = { de: '
       const capat = C0 && C0.stare === 'deschis' && !deschiseInCaz(loc, C0).length ? laCapat(loc, C0, model.proces(loc, C0.proces)) : null;
       if (!capat) return nimic;
       const sr0 = sfarsitulRezultat(model.proces(loc, C0.proces));
-      return laSfarsit(loc, C0, { rezultat: capat.explicatie || C0.rezultat || null, sfarsit: sr0 && sr0.id, trimite: sr0 && sr0.proces });
+      return laSfarsit(loc, C0, { rezultat: rezultatulTaskului(loc, C0, capat) || C0.rezultat || null, sfarsit: sr0 && sr0.id, trimite: sr0 && sr0.proces });
     }
     if (T.stare !== 'incheiata' || T.rezultat !== 'reusita') return nimic;
     const C = gaseste(loc, T.caz);
@@ -447,7 +457,7 @@ function stafeta(loc, task, { subprocese = [], iesire = null } = {}, A = { de: '
     // ultimul dintre ele
     // (diagrama, 17 nov.: la sfârșitul cu rezultat al procesului, cu trimiterea lui, când o are)
     const sr = sfarsitulRezultat(p);
-    if (deschis && !deschiseInCaz(loc, C, T.id).length) return laSfarsit(loc, C, { rezultat: T.explicatie || null, sfarsit: sr && sr.id, trimite: sr && sr.proces });
+    if (deschis && !deschiseInCaz(loc, C, T.id).length) return laSfarsit(loc, C, { rezultat: rezultatulTaskului(loc, C, T), sfarsit: sr && sr.id, trimite: sr && sr.proces });
     const reluat = !deschis && C.stare === 'inchis' && sr && C.sfarsit === sr.id;
     return { urmator: null, cazInchis: C.stare === 'inchis', trimite: reluat ? sr.proces : null, caz: C };
   });

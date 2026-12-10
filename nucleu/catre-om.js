@@ -239,12 +239,21 @@ const doi = (n) => String(n).padStart(2, '0');
 
 // Mesajul pentru rezultatul unui proces al locului personal: „**Dimineața** a mers, la 7:30.\n<rezumatul>”. Același
 // text pe care îl dădea ușa Slack (anunțurile ei). „sarita” (de pildă: niciun email nou) și „asteapta” nu se spun.
-function textRezultat({ titlu, rezultat, la, rezumat }) {
+// `cuZiua`: ziua spusă față de `acum` („a mers azi, la 8:10”, „a mers ieri, la 8:10”, „a mers pe 8 dec., la 8:10”),
+// pentru un rezultat trimis mai târziu decât a mers („Spune-mi pe Slack”, cu calculatorul pornit după pagină; 146b, 2).
+const LUNI = ['ian.', 'feb.', 'mar.', 'apr.', 'mai', 'iun.', 'iul.', 'aug.', 'sep.', 'oct.', 'nov.', 'dec.'];
+function ziuaSpusa(d, acum) {
+  const zi = (x) => Date.UTC(x.getFullYear(), x.getMonth(), x.getDate()) / 86400000;
+  const n = zi(acum) - zi(d);
+  return n === 0 ? ' azi' : n === 1 ? ' ieri' : ` pe ${d.getDate()} ${LUNI[d.getMonth()]}`;
+}
+function textRezultat({ titlu, rezultat, la, rezumat, cuZiua = false, acum = new Date() }) {
   if (!REZ[rezultat]) return null;
   const d = new Date(la);
-  const ora = Number.isNaN(d.getTime()) ? '' : `, la ${d.getHours()}:${doi(d.getMinutes())}`;
+  const bun = !Number.isNaN(d.getTime());
+  const ora = bun ? `, la ${d.getHours()}:${doi(d.getMinutes())}` : '';
   const r = String(rezumat || '').trim();
-  return `**${titlu}** ${REZ[rezultat]}${ora}.${r ? `\n${r}` : ''}`;
+  return `**${titlu}** ${REZ[rezultat]}${bun && cuZiua ? ziuaSpusa(d, acum) : ''}${ora}.${r ? `\n${r}` : ''}`;
 }
 
 // Ce trimite ceasul după o rulare încheiată: doar în locul personal (procesele lui sunt ce face asistentul singur pentru

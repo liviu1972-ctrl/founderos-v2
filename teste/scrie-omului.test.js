@@ -88,7 +88,7 @@ test('S174: rutina întreagă pe calculator: pagina pleacă pe WhatsApp din înc
   const ag = ceas('agent', ref);
   assert.strictEqual(ag.status, 0, ag.stderr);
   assert.match(ag.stdout, /Programul \([^)]+, fără model\) i-a scris omului:[\s\S]*Rezultat: reusita — scris omului pe slack/);
-  assert.deepStrictEqual(primite('slack').map((x) => x.text), ['**Pagina** a mers, la ' + /la (\d+:\d\d)/.exec(primite('slack')[0].text)[1] + '.\n12 emailuri, 3 așteaptă răspuns\nPagina întreagă e pe placa asistentului, în aplicația founderOS.']);
+  assert.deepStrictEqual(primite('slack').map((x) => x.text), ['**Pagina** a mers azi, la ' + /la (\d+:\d\d)/.exec(primite('slack')[0].text)[1] + '.\n12 emailuri, 3 așteaptă răspuns\nPagina întreagă e pe placa asistentului, în aplicația founderOS.']);
   const fin = ceas('incheie', ref, '--rezultat', 'reusita', '--rezumat', 'scris omului pe slack');
   assert.strictEqual(fin.status, 0, fin.stderr);
   assert.match(fin.stdout, /cazul .* s-a închis/);
@@ -108,12 +108,80 @@ test('S175: pagina făcută în cloud: din cloud nu pleacă nimic pe Slack; acti
   const ref = `${R.idLoc(personal)}/pagina#${T.id}`;
   assert.strictEqual(ceas('incepe', ref).status, 0);
   assert.strictEqual(ceas('agent', ref).status, 0);
-  assert.match(primite('slack')[0].text, /^\*\*Pagina\*\* a mers, la \d+:\d\d\.\n5 emailuri\n/);
+  assert.match(primite('slack')[0].text, /^\*\*Pagina\*\* a mers azi, la \d+:\d\d\.\n5 emailuri\n/);
   // aceeași cheie (cazul): reluată, rularea nu scrie a doua oară
   const ag = ceas('agent', ref);
   assert.match(ag.stdout, /plecase deja/);
   assert.strictEqual(primite('slack').length, 1);
   assert.strictEqual(primite('whatsapp').length, 0, 'WhatsApp n-are activitatea lui: rezultatul din cloud nu pleacă acolo');
+});
+
+// Raportul 146b: pagina are rezultatul și propunerile; „Spune-mi pe Slack” doar le duce. Câte o pagină făcută „în
+// cloud” (doar încheierea, ca în S175), cu `acum` dat; `ref` e referința taskului de ștafetă al cazului.
+function paginaFacuta(personal, acum, rezumat, pagina = null) {
+  const l = R.incepe(personal, 'pagina', { acum, program: PROGRAM, oricum: true });
+  if (pagina) {
+    const C = require('../nucleu/cazuri').gaseste(personal, l.caz);
+    const dir = path.join(personal, String(C.cale).replace(/\.md$/, ''));
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'pagina.md'), pagina);
+  }
+  R.incheie(personal, 'pagina', { rezultat: 'reusita', rezumat, acum: new Date(acum.getTime() + 5 * 60000) });
+  const T = taskuri.toate(personal).find((x) => x.activitate === 'spune-pe-slack' && x.caz === l.caz);
+  return { l, T, ref: `${R.idLoc(personal)}/pagina#${T.id}` };
+}
+
+test('146b, 1: placa și cazul iau rezultatul și propunerile de la taskul paginii, nu de la „Spune-mi pe Slack”', () => {
+  const { personal, ceas } = om();
+  const { l, ref } = paginaFacuta(personal, new Date(), '5 emailuri', '## Taskuri propuse\n\n- Sună-l pe Dan · email de la Dan · cere azi\n');
+  for (const c of ['incepe', 'agent']) assert.strictEqual(ceas(c, ref).status, 0);
+  assert.strictEqual(ceas('incheie', ref, '--rezultat', 'reusita', '--rezumat', 'scris omului pe slack').status, 0);
+  const caz = require('../nucleu/cazuri').gaseste(personal, l.caz);
+  assert.deepStrictEqual([caz.stare, caz.rezultat], ['inchis', '5 emailuri'], 'rezultatul cazului e al paginii');
+  const u = require('../nucleu/contract').instantaneu(personal, { om: 'ela' }).elemente.find((e) => e.cheie === 'proces:pagina').campuri.ultimulRezultat;
+  assert.strictEqual(u.task, `task:${l.task}`);
+  assert.strictEqual(u.rezumat, '5 emailuri');
+  assert.deepStrictEqual(u.propuse.map((p) => [p.titlu, p.creare]), [['Sună-l pe Dan', `propus:${l.task}/1`]]);
+});
+
+test('146b, 2: calculatorul oprit două zile: pleacă doar pagina cea mai nouă, cu ziua și ora ei; cea veche se încheie „sarita”', () => {
+  const { personal, primite, ceas } = om();
+  const zi = (n) => { const d = new Date(); d.setDate(d.getDate() - n); d.setHours(8, 10, 0, 0); return d; };
+  const vechi = paginaFacuta(personal, zi(2), 'alaltăieri');
+  const nou = paginaFacuta(personal, zi(1), 'ieri');
+  // bătaia de pe calculator le ia în ordinea lor: întâi cea veche
+  for (const x of [vechi, nou]) {
+    assert.strictEqual(ceas('incepe', x.ref).status, 0);
+    const ag = ceas('agent', x.ref);
+    const rez = /Rezultat: (\w+) — (.*)/.exec(ag.stdout);
+    assert.strictEqual(ceas('incheie', x.ref, '--rezultat', rez[1], '--rezumat', rez[2]).status, 0);
+    if (x === vechi) assert.deepStrictEqual([rez[1], rez[2]], ['sarita', 'a venit o pagină mai nouă: pleacă doar ea']);
+  }
+  assert.deepStrictEqual(primite('slack').map((x) => x.text.split('\n').slice(0, 2).join('\n')), ['**Pagina** a mers ieri, la 8:10.\nieri']);
+  // amândouă cazurile s-au închis, fiecare cu rezultatul paginii lui
+  const cz = require('../nucleu/cazuri');
+  assert.deepStrictEqual([vechi, nou].map((x) => [cz.gaseste(personal, x.l.caz).stare, cz.gaseste(personal, x.l.caz).rezultat]), [['inchis', 'alaltăieri'], ['inchis', 'ieri']]);
+  // ziua spusă: azi, ieri, altfel data
+  const C = require('../nucleu/catre-om');
+  const t = (d) => C.textRezultat({ titlu: 'P', rezultat: 'reusita', la: d, rezumat: '', cuZiua: true, acum: new Date(2026, 11, 10, 9) });
+  assert.deepStrictEqual([new Date(2026, 11, 10, 8, 5), new Date(2026, 11, 9, 8, 5), new Date(2026, 11, 7, 8, 5)].map(t), ['**P** a mers azi, la 8:05.', '**P** a mers ieri, la 8:05.', '**P** a mers pe 7 dec., la 8:05.']);
+});
+
+test('146b, 6: pagina eșuată pe calculator: anunțul pleacă și pe Slack (ștafeta nu mai merge)', () => {
+  const { personal, primite, ceas } = om();
+  R.incepe(personal, 'pagina', { acum: new Date(), program: PROGRAM, oricum: true });
+  const inch = ceas('incheie', `${R.idLoc(personal)}/pagina`, '--rezultat', 'esuata', '--rezumat', 'Gmail nu răspunde');
+  assert.strictEqual(inch.status, 0, inch.stderr);
+  assert.strictEqual(primite('slack').length, 1, 'pe Slack, ca pe celelalte canale');
+  assert.strictEqual(primite('whatsapp').length, 1);
+  assert.match(primite('slack')[0].text, /n-a mers/);
+});
+
+test('146b, 8: „scrie-omului” într-o organizație e greșeală la verifica, cu ce e de făcut', () => {
+  const { personal } = om();
+  const f = path.join(personal, 'loc.yaml');
+  fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/^fel: .*$/m, 'fel: organizatie'));
+  assert.match(model.verifica(personal).join('\n'), /spune-pe-slack\.md: prin scrie-omului: merge doar în locul personal, .*rezultatul unei rulări rămâne în caz și în task/);
 });
 
 test('bătaia de pe calculator lângă cloud: `ceas.js ceas` propune minutul 25 doar când un loc are ceasul și în cloud', () => {

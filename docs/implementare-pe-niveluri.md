@@ -173,6 +173,8 @@ Costul: e o interfață de proiectat de la început, cu machete, și e singura p
 
 ### 11. Rutina
 
+*Înlocuit pe 10 dec.: „rutină” e nume canonic, în orice loc (metodologia 1.5; specificația, §3); omul alege din exemple sau își face rutina, nimic din oficiu, iar ceasul poate bate și în cloud, după instalare (§8). Mai jos, textul din 18 nov.*
+
 Modelul rămâne cel de azi: o rutină e un proces al locului personal, cu declanșator pe timp și o activitate autonomă. Două lucruri de adăugat:
 
 - **Rutine gata făcute**, puse de onboardingul asistentului ca „primul câștig”: dimineața (tot ce a venit: emailul, grupurile de WhatsApp, agenda, cu taskurile propuse; în weekend, doar ce nu poate aștepta), seara (rezumatul zilei, în zilele lucrătoare; 26 nov.). Omul nu scrie procese la nivelul 1; le alege dintr-o listă și le schimbă vorbind cu asistentul. O rutină care citește din afară nu primește unelte de trimitere (`citeste_din_afara`, §7), deci rezumatele sunt sigure prin construcție.
@@ -284,6 +286,7 @@ Răspunsurile de mai jos trec înaintea textului de mai sus, acolo unde diferă.
 2. **Minimum două conturi** vine din abonamentul Claude Team, care cere cel puțin două locuri. Liviu vrea ca fiecare client să lucreze într-un cont de organizație. A pomenit și Codex, dacă îl preferă clientul; azi §21 spune că nu se scrie un al doilea adaptor, deci e o temă separată.
 3. **Casa Antonie** a fost doar exemplul pe care s-a gândit discuția. Punctul 5 și ce ține de el în scenarii rămân exemple, nu plan.
 4. **Rutina.** Cuvântul vechi nu revine: se folosește ce are metodologia de azi, procesul cu declanșator automat. Hotărârea 3 se închide cu „nu”; rămâne de ales, la machete, cum se spune pe ecranul omului.
+   *Întors pe 10 dec.: „rutină” e nume canonic, procesul pornit singur, după oră sau la un email urmărit (metodologia 1.5; specificația, §3). Înlocuiește și rândul „Rutinele și rezultatele lor” și §11 de mai sus, unde spun că rutina e retrasă sau doar a locului personal.*
 5. **Organizația la nivelul 1:** nu. Nivelul 1 e doar locul personal (hotărârea 5, închisă).
 6. **Proiectul și strategia.** „Niciun proiect fără strategie” a fost prea strict, dar nici „nimic nu e obligatoriu” nu poate însemna „orice”: omul trebuie ghidat. Se caută o cale de mijloc, aceeași în toată interfața (hotărârea 6, în discuție).
 7. **Strategia nu are încă elementele definite.** Proiectul e limpede; la strategie se știe doar că grupează proiecte (Strategia de marketing, de vânzări, de dublare a profitului). De definit, cu ce fac alte metode și programe.

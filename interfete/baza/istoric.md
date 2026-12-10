@@ -1,5 +1,9 @@
 # Istoricul interfeței de bază
 
+## 2.34.3, 10 dec. 2026
+
+Textele îndreptate după auditul coerenței (raportul 146c). Sub „Ceasul”, în „Legăturile”: o organizație cu ceasul în cloud spune „Procesele organizației rulează în cloud, în contul care ține ceasul ei… Rezultatul rămâne în caz și în task; ce nu poate face agentul vine la titularul rolului, ca task.”, nu „pe contul tău Claude” și „pe email”; locul personal rămâne cum era. „Și cu calculatorul închis?” spune contul după locuri: pe contul omului pentru locul personal, în contul care ține ceasul pentru o organizație. „Rutină” peste tot (Liviu, 10 dec.): procesul pornit de ceas are eticheta „rutină” și într-o organizație; capitolele organizației rămân. Prima zi, pasul „Alege ce face … singur(ă)” spune dimineața și seara ca exemple de ales, fără „pe calculatorul tău”. „Rutinele mele”: sub „Ce fac eu”, exemplul e un proces pe care îl pornește omul („fă-mi un proces pentru o ofertă nouă”); exemplul de rutină („fă-mi o rutină pentru plata facturilor…”) stă la grupul rutinelor, cât e gol; grupurile și titlurile lor rămân. Calendarul gol spune „rutina de dimineață”; pe pagina agentului, „în rutina” / „în procesul” după declanșator, nu după loc. Același contract (1.22) (`logica.js`: `felulAfisat`, `randCeas`, `locCeas`; `omul.js`).
+
 ## 2.34.2, 10 dec. 2026
 
 „Rutină” e numele canonic al procesului pe care îl pornește ceasul (metodologia 1.5; hotărârea lui Liviu, 10 dec.; specificația, §13 și §19, 122). Pe locul personal, capitolul rămâne „Rutinele mele”, dar felul afișat e „rutină” doar la procesul cu declanșator automat (`timp` sau `email`); unul pornit de om, la „Ce fac eu”, se afișează „proces”. La fel la „la rutina „…”” / „la procesul „…”” din propuneri, la „rutina ta” / „procesul tău” de pe pagina asistentului și la „Pornești … pe rutina / procesul”. În organizație nu se schimbă nimic. Doar cuvinte, nicio așezare; același contract (1.22) (`logica.js`: `eRutina`, `felulAfisat` cu elementul).

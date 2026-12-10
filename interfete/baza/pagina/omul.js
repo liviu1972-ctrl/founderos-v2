@@ -306,7 +306,7 @@
       const pasi = [
         pas('Leagă emailul și calendarul', `Ca ${a ? a.personaj : 'asistentul'} să le poată citi. Nu trimite nimic fără tine. Google Drive și WhatsApp, dacă vrei.`,
           [ins ? h('div', { clasa: 'legaturi' }, legat('email', 'Emailul'), legat('calendar', 'Calendarul'), legat('drive', 'Google Drive'), legat('whatsapp', 'WhatsApp')) : null, facut('email', 'calendar') ? null : spune(`${a ? `${a.personaj}, ` : ''}hai să legăm emailul`)], facut('email', 'calendar')),
-        pas(a ? `Alege ce face ${a.personaj} ${v.singur}` : 'Alege ce rulează singur pentru tine', `${a ? a.personaj : 'Asistentul'} le face în fiecare zi, pe calculatorul tău, și îți lasă rezultatul aici: dimineața, tot ce a venit (emailul, WhatsApp-ul, agenda), cu taskuri propuse; seara, rezumatul zilei.`,
+        pas(a ? `Alege ce face ${a.personaj} ${v.singur}` : 'Alege ce rulează singur pentru tine', `Alegi o rutină din exemple (dimineața, tot ce a venit: emailul, WhatsApp-ul, agenda, cu taskuri propuse; seara, rezumatul zilei), o schimbi sau îi spui ${a ? alCui(a.personaj) : 'asistentului'} ce vrei. Rezultatul îl vezi aici.`,
           facut('procese') ? null : spune(`${a ? `${a.personaj}, ` : ''}ce poți face ${v.singur} pentru mine?`), facut('procese')),
       ];
       const { facuti, din } = ins ? numarPasi(ins) : { facuti: 0, din: 0 };
@@ -640,7 +640,7 @@
         h('h2', { text: 'Ce fac eu' }),
         aleMele.length ? h('ul', { clasa: 'randuri' }, aleMele.map((p) => h('li', {}, h('a', { clasa: 'rand-legatura', href: `#/proces/${p.id}` },
           h('span', { clasa: 'tip-element' }, ic('workflow')), h('div', {}, h('span', { clasa: 't' }, felul('proces', false, null, p), p.titlu), p.campuri.rezultat ? h('span', { clasa: 'sub', text: p.campuri.rezultat }) : null), ic('chevron-right')))))
-          : h('p', { clasa: 'linie-linistita' }, ic('message-circle'), h('span', {}, `O rutină nouă o faci vorbind cu ${nume}, în chat: `, h('q', { text: 'fă-mi o rutină pentru plata facturilor, la începutul lunii' }), '.')),
+          : h('p', { clasa: 'linie-linistita' }, ic('message-circle'), h('span', {}, `Un proces nou, pe care îl pornești tu, îl faci vorbind cu ${nume}, în chat: `, h('q', { text: 'fă-mi un proces pentru o ofertă nouă' }), '.')),
         h('h2', { text: `Ce face ${nume} ${v.singur}` }),
         auto.length ? h('ul', { clasa: 'randuri' }, auto.map((p) => {
           const r = p.campuri.ultimulRezultat;
@@ -648,7 +648,7 @@
           return h('li', {}, h('a', { clasa: 'rand-legatura', href: '#/placa/asistent' },
             h('span', { clasa: 'tip-element' }, ic('repeat')), h('div', {}, h('span', { clasa: 't' }, felul('proces', false, null, p), p.titlu),
               h('span', { clasa: 'sub', text: [dec.cand || dec.text, r ? `a rulat ${L.ziRelativa(r.la)}, la ${ora(r.la)}` : 'n-a rulat încă'].filter(Boolean).join(' · ') })), ic('chevron-right')));
-        })) : h('p', { clasa: 'linie-linistita' }, ic('bot'), h('span', {}, `${nume} nu face încă nimic ${v.singur}. Alegi ce face vorbind cu ${v.ea} în chat.`)),
+        })) : h('p', { clasa: 'linie-linistita' }, ic('bot'), h('span', {}, `${nume} nu face încă nimic ${v.singur}. O rutină o faci vorbind cu ${v.ea} în chat: `, h('q', { text: 'fă-mi o rutină pentru plata facturilor, la începutul lunii' }), '.')),
       ];
     }
 
@@ -658,7 +658,7 @@
       const a = ap();
       if (!r || !r.agenda) {
         return [h('h2', {}, ic('calendar'), 'Calendarul'),
-          h('p', { clasa: 'gol' }, ic('calendar'), h('b', { text: 'Pagina nu citește calendarul tău.' }), dim ? `Agenda zilei apare aici după prima rulare a procesului „${dim.titlu}”.` : `Agenda zilei apare aici după ce alegi procesul de dimineață${a ? `, vorbind cu ${a.personaj}` : ''}.`)];
+          h('p', { clasa: 'gol' }, ic('calendar'), h('b', { text: 'Pagina nu citește calendarul tău.' }), dim ? `Agenda zilei apare aici după prima rulare a rutinei „${dim.titlu}”.` : `Agenda zilei apare aici după ce alegi rutina de dimineață${a ? `, vorbind cu ${a.personaj}` : ''}.`)];
       }
       const deAzi = L.ziLocala(r.la) === azi();
       return [
@@ -715,7 +715,7 @@
           const scurt = u ? u.rezumat || (u.text ? String(u.text).split(/\r?\n/).map((x) => x.replace(/^[#>*\-\s]+|\*\*/g, '').trim()).find(Boolean) : null) : null;
           return treaba(p.titlu, [p.campuri.declansator.cand || p.campuri.declansator.text, u ? `ultima: ${L.ziRelativa(u.la)}, la ${ora(u.la)}` : 'n-a rulat încă', scurt ? (scurt.length > 90 ? `${scurt.slice(0, 89)}…` : scurt) : null].filter(Boolean).join(' · '));
         })) : h('p', { clasa: 'mic', text: /^personal-/.test(r.id) ? `Nimic deocamdată. Alegi ce face ${v.singur} vorbind cu ${v.ea} în chat.` : 'Nimic deocamdată. La o organizație, lucrul singur e o activitate autonomă; vine la nivelul 5.' }),
-        t.cuOmul.length ? [strat('sparkles', /^personal-/.test(r.id) ? 'Cu tine' : 'Cu titularul'), h('ul', { clasa: 'randuri' }, t.cuOmul.map((a) => h('li', {}, h('div', { clasa: 'rand' }, h('span', { clasa: 'tip-element' }, ic('sparkles')), h('div', {}, h('span', { text: `„${a.titlu}”` }), h('span', { clasa: 'sub', text: `${/^personal-/.test(r.id) ? 'în rutina' : 'în procesul'} „${(idx().element(`proces:${a.id.split('/')[0]}`) || {}).titlu || ''}”` }))))))] : null,
+        t.cuOmul.length ? [strat('sparkles', /^personal-/.test(r.id) ? 'Cu tine' : 'Cu titularul'), h('ul', { clasa: 'randuri' }, t.cuOmul.map((a) => h('li', {}, h('div', { clasa: 'rand' }, h('span', { clasa: 'tip-element' }, ic('sparkles')), h('div', {}, h('span', { text: `„${a.titlu}”` }), h('span', { clasa: 'sub', text: ((p) => `${L.eRutina(p) ? 'în rutina' : 'în procesul'} „${(p || {}).titlu || ''}”`)(idx().element(`proces:${a.id.split('/')[0]}`)) }))))))] : null,
         // ceasul în cloud (9 dec.; macheta, starea f): ce a sărit cloudul fiindcă cere calculatorul, înaintea rulărilor
         rulari.length || asteapta.length ? [strat('history', 'Ultimele rulări'), h('ul', { clasa: 'randuri' }, asteapta.map((x) => h('li', {}, h('div', { clasa: 'rand' }, h('span', { clasa: 'tip-element' }, ic('hourglass')),
           h('div', {}, h('span', { text: x.titlu }), h('span', { clasa: 'sub' }, `${x.sub} · `, h('span', { clasa: 'semn', tabindex: '0', 'data-tip': x.tip }, x.semn), ` · ${x.dupa}`)),

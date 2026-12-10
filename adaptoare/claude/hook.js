@@ -290,6 +290,14 @@ function proceseleLaZi(loc) {
   } catch { return ''; }
 }
 
+// Îndrumările asistentului (`roluri/personal-asistent/indrumari/`), în locul personal, aduse din program la fiecare
+// pornire, cu commitul lor: altfel, după un `git pull` al programului, asistentul ar lucra după îndrumările de la
+// instalare (raportul 147b, 11). O aducere care nu merge nu oprește pornirea. Întoarce rândul, sau ''.
+function indrumarileLaZi(loc) {
+  if (felulLocului(loc) !== 'personal') return '';
+  try { return require('../../instaleaza').aduIndrumari(loc) || ''; } catch { return ''; }
+}
+
 // Harta organizației se face din model. Un model care nu se poate citi nu oprește pornirea: harta rămâne cea
 // dinainte, iar sesiunea află de ce și cu ce comandă se văd problemele.
 function hartaLaZi(loc) {
@@ -520,6 +528,7 @@ async function main() {
     // doar dacă există), și pagina metodologiei
     const hartaOprita = hartaLaZi(loc);
     aduceMetodologia(loc);
+    indrumarileLaZi(loc);
     genereaza(loc);
     const rep = repetitie(loc);
     // somnul locului unde lipsește sau e încă la un rol (cu commitul lui), și starea fără secțiunea veche a ceasului, pe
@@ -566,4 +575,4 @@ if (require.main === module) {
   main().catch((e) => { process.stderr.write(`founderOS: ${e.message}\n`); });
 }
 
-module.exports = { pornireInCloud, sfarsitInCloud, sincronizeazaSiImpaca, radacina, copiazaTranscrieri, captureazaRamase, loculDin, raportVariante, raportUnite, raportInlocuiri, contextPreferinte, contextMemorie, contextSomn, contextCopie, contextRulari, contextAleTale, contextDimineataPersonal, refaStarea, onboardingulZilei, interfataLaPornire, usiOpriteLaPornire, incadreaza, CONTEXT };
+module.exports = { indrumarileLaZi, pornireInCloud, sfarsitInCloud, sincronizeazaSiImpaca, radacina, copiazaTranscrieri, captureazaRamase, loculDin, raportVariante, raportUnite, raportInlocuiri, contextPreferinte, contextMemorie, contextSomn, contextCopie, contextRulari, contextAleTale, contextDimineataPersonal, refaStarea, onboardingulZilei, interfataLaPornire, usiOpriteLaPornire, incadreaza, CONTEXT };

@@ -215,8 +215,10 @@ function randuriProces(loc, proces, { zile, acum }) {
   if (!cazuri.length) return [];
   const toate = taskuri.toate(loc);
   const surse = [];
+  // taskul unei activități `prin: scrie-omului` nu e al rulării: propunerile sunt pe taskul paginii (146b, 1)
+  const fara = model().activitatiFaraRezultat(loc, proces);
   for (const c of cazuri) {
-    const t = toate.filter((x) => x.caz === c.id).sort((a, b) => String(a.creataLa).localeCompare(String(b.creataLa))).pop();
+    const t = toate.filter((x) => x.caz === c.id && !fara.has(x.activitate)).sort((a, b) => String(a.creataLa).localeCompare(String(b.creataLa))).pop();
     if (!t) continue;
     const lista = agentul.propuse({ campuri: { contributii: t.contributii } }, agentul.paginaDinFolder(loc, c.cale, proces));
     surse.push({ istoric: t.istoric, titluri: new Map(lista.map((p, i) => [agentul.cheiePropus(t.id, i), p.titlu])) });

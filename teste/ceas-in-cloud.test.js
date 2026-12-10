@@ -8,7 +8,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
-const { execFileSync } = require('child_process');
+const { execFileSync, spawnSync } = require('child_process');
 
 const PROGRAM = path.resolve(__dirname, '..');
 process.env.FOUNDEROS_CLAUDE_HOME = temp('fos-cloud-claude-');
@@ -32,7 +32,7 @@ function scrie(dir, fisiere) {
   }
 }
 
-const activitate = (id, unelte = [], { rol = 'observator', optionale = [] } = {}) => `---\nid: ${id}\ntitlu: "${id}"\nrol: ${rol}\nfel_de_lucru: autonom\nunelte_permise: [${unelte.join(', ')}]\n${optionale.length ? `unelte_daca_exista: [${optionale.join(', ')}]\n` : ''}---\n\n## Procedura\n\nNimic în afară.\n`;
+const activitate = (id, unelte = [], { rol = 'observator' } = {}) => `---\nid: ${id}\ntitlu: "${id}"\nrol: ${rol}\nfel_de_lucru: autonom\nunelte_permise: [${unelte.join(', ')}]\n---\n\n## Procedura\n\nNimic în afară.\n`;
 const proces = (id, { activitati = [id], creat = null } = {}) => `---\nid: ${id}\ntitlu: "${id}"\nstare: activ\n${creat ? `creat_la: ${creat}\n` : ''}declansator:\n  fel: timp\n  cadenta: zilnic\n  fereastra: noaptea\ngazda: organizatie\nactivitati: [${activitati.join(', ')}]\n---\n`;
 
 // Miercuri, 11 nov. 2026, 5:30, în fereastra „noaptea”
@@ -198,8 +198,11 @@ test('comutatorul: ceasInCloud citește da/nu/lipsă; puneCeasInCloud și `ceas.
   assert.match(iesire, /Ceasul din cloud e oprit pentru delta/);
   assert.strictEqual(R.ceasInCloud(loc), false);
   assert.strictEqual(fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8').match(/^ceas_in_cloud:/gm).length, 1);
-  execFileSync(process.execPath, [path.join(PROGRAM, 'ceas.js'), 'ceas', '--cloud', 'da'], { cwd: path.join(loc, 'roluri'), encoding: 'utf8' });
-  assert.strictEqual(R.ceasInCloud(loc), true);
+  // din subfolderul locului; fără depozit pe GitHub, „da” nu are cine să-l citească, deci se dă înapoi (146b, 10)
+  const x = spawnSync(process.execPath, [path.join(PROGRAM, 'ceas.js'), 'ceas', '--cloud', 'da'], { cwd: path.join(loc, 'roluri'), encoding: 'utf8' });
+  assert.strictEqual(x.status, 1);
+  assert.match(x.stdout, /Ceasul din cloud NU e pornit pentru delta\..*Comutatorul a rămas „nu”/);
+  assert.strictEqual(R.ceasInCloud(loc), false);
 });
 
 test('model.js verifica: unde rulează fiecare activitate autonomă; în text doar cu ceasul din cloud pornit', () => {
@@ -268,6 +271,14 @@ test('un proces cu gazda un om, într-o organizație cu ceasul în cloud, rămâ
   assert.strictEqual(R.undeNuRuleaza(loc, { unelte: ['citeste-email'] }, DESKTOP, 'tudor'), 'rulează în cloud');
   // ceasul din cloud al organizației (al lui Tudor) nu-l vede
   assert.ok(!refs(R.scadente(loc, { acum: ACUM, env: CLOUD }).rulari).includes('delta/observa'));
+  // 146b, 9: `verifica`, `ceas.js cloud` și Legăturile spun la fel: pe calculatorul Ilincăi, nu în cloud
+  const x = R.undeRuleazaActivitatile(loc).find((y) => y.proces === 'observa');
+  assert.deepStrictEqual([x.unde, x.gazda, x.cere], ['calculator', 'ilinca', []]);
+  let t;
+  try { t = execFileSync(process.execPath, [path.join(PROGRAM, 'model.js'), 'verifica', '--loc', loc], { encoding: 'utf8' }); } catch (e) { t = String(e.stdout); }
+  assert.match(t, /observa\.md: pe calculatorul lui ilinca \(gazda procesului; cloudul nu-l ia\)/);
+  const o = require('../ceas').pregatireCloud(loc);
+  assert.ok(!o.programare.conectori.some((c) => c.activitati.includes('observa/observa')), 'Gmail-ul lui „observa” nu intră în programarea din cloud');
 });
 
 test('frâna în cloud: nu repornește uși (stau pe calculatorul omului)', () => {

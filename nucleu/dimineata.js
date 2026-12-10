@@ -401,14 +401,16 @@ function textRand(r) {
   return b.join('\n');
 }
 
-function text(d) {
+// `inCloud`: organizațiile omului nu sunt în clona din cloud, deci rândul gol nu afirmă că n-au nimic (146c).
+function text(d, { inCloud = false } = {}) {
   const b = [];
+  if (inCloud) b.push('Organizațiile tale nu se văd din cloud: partea lor lipsește din pagina de azi și nu e o eroare.', '');
   for (const g of d.deInchis) b.push(`${g.titlu} (${g.numeOrganizatie}), de închis cu un cuvânt:`, ...g.randuri.map(textRand), '');
   if (d.deAflat.length) b.push('De aflat:', ...d.deAflat.map((r) => `- ${r.text} (\`${r.cheie}\`)`), `Le închizi pe toate cu „am văzut”: \`consolidare.js raspunde toate "am văzut"\`.`, '');
   for (const a of d.adunate) b.push(`- ${a.text}. Nu se mai arată rând cu rând: \`${a.chei.join('`, `')}\`.`);
   if (d.adunate.length) b.push('');
   if (d.tinDe && d.tinDe.organizatii.length) b.push(require('./tin-de').text(d.tinDe));
-  return b.join('\n').trim() || 'Nimic de închis și nimic de aflat din organizațiile tale.';
+  return b.join('\n').trim() || (inCloud ? '' : 'Nimic de închis și nimic de aflat din organizațiile tale.');
 }
 
 module.exports = { AM_VAZUT, E_TOT_ASA, NU_MAI_E, dimineata, raspunde, laPornire, randPornire, laPornirePersonal, randPornirePersonal, randuriOrganizatie, citesteVazut, text, areDimineata };

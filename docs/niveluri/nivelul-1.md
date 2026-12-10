@@ -113,7 +113,7 @@ Gmail-ul secundar (opțional), al doilea cont Gmail al omului, personal sau tot 
 
 Asistentul citește singur lista (`instaleaza.js stare`) și îl duce pe om prin ce a rămas: emailul și calendarul legate, ceasul programat în aplicație, onboardingul, alegerea a ce face singur (cel puțin o rutină: una din exemple, schimbată sau nu, ori una făcută de la zero cu asistentul; întreținerea nu se numără, iar nimic nu se pune din oficiu). Cu WhatsApp legat, odată cu dimineața vine și rezumatul grupurilor, pe calculator, între 6 și 7. La începutul onboardingului pornește pagina omului și deschide, în dreapta chatului, panoul „Ce a învățat <Personaj> despre tine”: omul nu scrie nimic în el, panoul se umple pe măsură ce asistentul citește și omul confirmă în chat. Dacă nu se deschide singur, adresa lui e `http://127.0.0.1:3230/#/despre-tine`.
 
-Lista o vezi oricând cu `node C:\founderos\program\instaleaza.js stare`. Nivelul e complet când toate rândurile fără „dacă vrei” au `[x]`; cel din urmă se bifează a doua zi dimineață, după prima rulare a procesului ales.
+Lista o vezi oricând cu `node C:\founderos\program\instaleaza.js stare`. Nivelul e complet când toate rândurile fără „dacă vrei” au `[x]`; cel din urmă se bifează a doua zi dimineață, după prima rulare a rutinei alese.
 
 Ceasul pus de instalare bate pe acest calculator: procesele pornesc doar cât aplicația Claude e deschisă și calculatorul treaz. Dacă omul vrea să meargă și cu calculatorul închis, după instalare îi poate cere asistentului ceasul în cloud, pe fiecare loc; ce trebuie înainte (locul pe GitHub, pe Team integrarea GitHub pornită de Owner) și cum se pornește: [ceasul-in-cloud.md](../ceasul-in-cloud.md). Nu e pas al nivelului 1.
 
@@ -189,7 +189,7 @@ Ai la îndemână: contul Claude, contul GitHub care are acces la repo-ul progra
 
     Se deschide o fereastră Chrome cu un cod QR. Îl scanezi cu telefonul, din WhatsApp, la „Dispozitive asociate”, „Asociază un dispozitiv”, aștepți să apară în fereastră lista conversațiilor și închizi fereastra. PowerShell scrie „Asociat”, apoi mersul sincronizării (câteva minute, cu telefonul pornit) și „Gata”. La sfârșit închizi aplicația Claude, o deschizi din nou și îi scrii asistentului să încerce să citească un grup.
 
-12. **A doua zi dimineață** deschizi aplicația Claude: ceasul de pe calculator merge doar cât e deschisă (cu calculatorul închis: [ceasul în cloud](../ceasul-in-cloud.md), după instalare). După prima rulare a procesului ales, ultimul rând din listă primește `[x]` și nivelul e complet: toate rândurile fără „dacă vrei” sunt bifate.
+12. **A doua zi dimineață** deschizi aplicația Claude: ceasul de pe calculator merge doar cât e deschisă (cu calculatorul închis: [ceasul în cloud](../ceasul-in-cloud.md), după instalare). După prima rulare a rutinei alese, ultimul rând din listă primește `[x]` și nivelul e complet: toate rândurile fără „dacă vrei” sunt bifate.
 
 Pe parcurs notezi numărul pasului și ce ai văzut pe ecran oriunde ceva nu e limpede sau nu merge.
 

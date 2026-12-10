@@ -577,7 +577,11 @@ test('ceasul în cloud: doar pe calculator → rândul de până acum, plus „�
   const r = ceasCu(CEAS_([PERS_(), ORG_()]));
   assert.deepStrictEqual([r.rau, r.cum, r.locuri], [false, 'Bate din oră în oră; ultima dată acum 20 de minute.', undefined]);
   assert.strictEqual(r.laCerere.titlu, 'Și cu calculatorul închis?');
-  assert.match(r.laCerere.text, /^Ceasul poate bate și în cloud, pe contul tău Claude/);
+  // cu o organizație printre locuri, textul spune și contul ei (146c, 1)
+  assert.match(r.laCerere.text, /^Ceasul poate bate și în cloud: .* Locul tău personal bate pe contul tău Claude; o organizație, în contul care ține ceasul ei\./);
+  assert.match(ceasCu(CEAS_([PERS_()])).laCerere.text, /^Ceasul poate bate și în cloud, pe contul tău Claude:/);
+  assert.match(ceasCu(CEAS_([ORG_()])).laCerere.text, /^Ceasul poate bate și în cloud, în contul care ține ceasul organizației:/);
+  assert.doesNotMatch(ceasCu(CEAS_([ORG_()])).laCerere.text, /contul tău Claude/);
   assert.deepStrictEqual(r.laCerere.spune, [{ cui: 'Adei', ce: 'Pornește ceasul în cloud pentru locul meu personal' }, { cui: 'Adei', ce: 'Pornește ceasul în cloud pentru Delta' }]);
   // un server mai vechi, fără locuri: nimic nou
   assert.strictEqual(ceasCu(CEAS_(undefined)).laCerere, undefined);
@@ -599,6 +603,12 @@ test('ceasul în cloud: un loc în cloud, celălalt pe calculator → rezumatul 
   const t = ceasCu(CEAS_([PERS_({ cloud: true, cere: [], ultimaCloud: LOC_('2026-12-07 09:07'), asteapta: [] })], { ales: null, aici: false, ultima: null, bine: true }));
   assert.deepStrictEqual([t.rau, t.cum, t.actiune], [false, 'Bate în cloud.', undefined]);
   assert.strictEqual(t.locuri[0].opreste.langa, 'După oprire, ceasul acestui loc nu mai bate nicăieri, până alegi un calculator.');
+});
+test('ceasul în cloud: o organizație în cloud → contul care ține ceasul ei, rezultatul în caz și task, fără email (146c, 1)', () => {
+  const r = ceasCu(CEAS_([PERS_(), ORG_({ cloud: true, cere: [], ultimaCloud: LOC_('2026-12-07 09:07'), asteapta: [] })]));
+  const d = r.locuri[1];
+  assert.strictEqual(d.texte[0], 'Procesele organizației rulează în cloud, în contul care ține ceasul ei, și cu calculatorul închis. Rezultatul rămâne în caz și în task; ce nu poate face agentul vine la titularul rolului, ca task.');
+  assert.doesNotMatch(d.texte.join(' '), /email|contul tău Claude/);
 });
 test('ceasul în cloud: în amândouă, cu o activitate care așteaptă calculatorul; pe pagina agentului, rândul ei', () => {
   const asteapta = [{ proces: 'furnizor', activitate: 'reaminteste', titlu: 'Reamintire către furnizor', rol: 'personal-asistent', motiv: 'așteaptă calculatorul: cere WhatsApp personal' }];
@@ -653,4 +663,15 @@ test('ceasul în cloud: calculatorul are încă de bătut și nu bate → „Cea
   const r = ceasCu(CEAS_([PERS_({ cloud: true, cere: [], ultimaCloud: LOC_('2026-12-07 09:07'), asteapta: [] }), ORG_()], { ales: null, aici: false, ultima: null, bine: false }));
   assert.deepStrictEqual([r.rau, r.semn, r.cum], [true, 'Ceasul de pe calculator nu bate', 'Niciun calculator nu e ales pentru ceas: procesele din Delta nu pornesc singure.']);
   assert.strictEqual(r.actiune.text, 'Alege acest calculator');
+});
+
+// „Rutină” peste tot (Liviu, 10 dec.; raportul 146c, 15): procesul pornit de ceas e „rutină” și în organizație;
+// cel pornit de om, și fără element, rămâne „proces”. Capitolul organizației nu se schimbă.
+test('eticheta „rutină”: și în organizație, doar la procesul pornit de ceas', () => {
+  const proces = (fel) => ({ tip: 'proces', campuri: { declansator: { fel } } });
+  for (const fel of ['personal', 'organizatie', null]) {
+    assert.deepStrictEqual([proces('timp'), proces('email'), proces('om'), undefined].map((p) => L.felulAfisat('proces', fel, p)), ['rutină', 'rutină', 'proces', 'proces']);
+  }
+  assert.strictEqual(L.felulAfisat('strategie', 'organizatie'), L.TIPURI.strategie);
+  assert.strictEqual(L.capitolAfisat('operational', 'organizatie'), 'Sistemul Operațional');
 });

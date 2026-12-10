@@ -164,18 +164,30 @@ async function somnul(t, l, { pana = Date.now() + 8 * 60 * 1000 } = {}) {
 // `prin: scrie-omului` (10 dec., §19, 125): programul, fără model, îi scrie omului pe canalul activității rezultatul
 // activității de dinainte din același caz (rândul ei de rezumat), o singură dată pe canal și pe caz. Rulează doar pe
 // calculator (la împărțire e a calculatorului), unde sunt canalele programului.
-function scrieOmului(t, l) {
+// Doar pagina cea mai nouă a rutinei pleacă (hotărârea arhitectului, 10 dec.; raportul 146b, 2): cu calculatorul oprit
+// câteva zile, taskurile aceleiași activități din cazurile mai vechi se încheie „sarita”, fără trimitere. Mesajul spune
+// ziua și ora la care a mers pagina („a mers ieri, la 8:10”), nu ora trimiterii.
+function scrieOmului(t, l, { acum = new Date() } = {}) {
   const model = require('./nucleu/model');
   const cazuri = require('./nucleu/cazuri');
   const taskuri = require('./nucleu/taskuri');
   const gata = (rezultat, rezumat) => ({ rol: l.rol, text: `Rezultat: ${rezultat} — ${rezumat}`, limita: false, refuzate: [], cost: 0, modele: [], sesiune: null, prin: 'scrie-omului', rezultat, rezumat });
   const C = cazuri.gaseste(t.loc, l.caz);
   const p = model.proces(t.loc, C.proces);
+  const toate = taskuri.toate(t.loc);
+  const deschise = new Map(cazuri.toate(t.loc).filter((x) => x.proces === C.proces && x.stare === 'deschis').map((x) => [x.id, x]));
+  const maiNou = toate.some((x) => x.id !== l.task && x.activitate === l.activitate && deschise.has(x.caz) && x.caz !== C.id
+    && !['incheiata', 'anulata'].includes(x.stare) && String(deschise.get(x.caz).deschis_la) > String(C.deschis_la));
+  if (maiNou) return gata('sarita', 'a venit o pagină mai nouă: pleacă doar ea');
   const i = p.activitati.indexOf(l.activitate);
   const k = i > 0 ? cazuri.cheie(C.id, p.activitati[i - 1]) : null;
-  const T = k ? taskuri.toate(t.loc).filter((x) => x.creare === k || String(x.creare || '').startsWith(`${k}~`)).sort((a, b) => String(a.creataLa).localeCompare(String(b.creataLa))).pop() : null;
+  const T = k ? toate.filter((x) => x.creare === k || String(x.creare || '').startsWith(`${k}~`)).sort((a, b) => String(a.creataLa).localeCompare(String(b.creataLa))).pop() : null;
   if (!T || T.stare !== 'incheiata') return gata('sarita', 'nimic de spus: activitatea de dinainte nu s-a încheiat');
-  const text = `${catreOmLib.textRezultat({ titlu: p.titlu, rezultat: 'reusita', la: l.inceput, rezumat: T.explicatie || '' })}\nPagina întreagă e pe placa asistentului, în aplicația founderOS.`;
+  // ora paginii: rândul ei din `memorie/rulari/` (începutul rulării), altfel ultima schimbare a taskului ei
+  const caleT = taskuri.caleTask(T.id);
+  const rand = R.randuri(t.loc).filter((x) => String(x.task || '').endsWith(caleT)).pop();
+  const la = (rand && rand.inceput) || T.actualizata || l.inceput;
+  const text = `${catreOmLib.textRezultat({ titlu: p.titlu, rezultat: 'reusita', la, rezumat: T.explicatie || '', cuZiua: true, acum })}\nPagina întreagă e pe placa asistentului, în aplicația founderOS.`;
   let r;
   try { r = catreOmLib.sincron(t.loc, { text, cheie: `caz:${C.id}`, pe: [l.canal] }); } catch (e) { return gata('blocata', `pe ${l.canal} n-a plecat: ${e.message}`); }
   const x = r.canale[0] || {};
@@ -186,7 +198,7 @@ function scrieOmului(t, l) {
 // Bătaia de pe calculator, lângă cea din cloud (hotărârea lui Liviu, 10 dec., §19, 125): cloudul bate la :07–:10, iar o
 // rulare are cel mult 9 minute, deci la :25 calculatorul prinde ce a lăsat cloudul în aceeași oră (măsurat pe 10 dec.:
 // cloud 8:10:36–8:11:09, calculatorul 8:11:45). Aplicația adaugă o întârziere fixă, de până la 15 minute.
-const MINUTUL_CALCULATORULUI = 'Un loc are ceasul și în cloud, care bate pe la minutul 7–10: programarea de pe acest calculator se pune să bată pe la minutul 25, ca să prindă în aceeași oră ce a lăsat cloudul (de pildă ce cere Slack sau WhatsApp). Aplicația Claude adaugă o întârziere fixă, de până la 15 minute, deci minutul din cron îl alegi după ora la care bate de fapt, pe care o vezi în lista programărilor (la Liviu, cron „14 * * * *” bate la :25).';
+const MINUTUL_CALCULATORULUI = 'Un loc are ceasul și în cloud, care bate pe la minutul 7–10: programarea de pe acest calculator se pune să bată pe la minutul 25, ca să prindă în aceeași oră ce a lăsat cloudul (de pildă ce cere Slack sau WhatsApp). Aplicația Claude adaugă o întârziere fixă, de până la 15 minute, deci minutul din cron îl alegi după ora la care bate de fapt, pe care o vezi în lista programărilor (de pildă, cron „14 * * * *” poate bate la :25).';
 
 function agent(t) {
   const l = R.lacat(t.loc);
@@ -382,8 +394,9 @@ function pregatireCloud(loc) {
 }
 
 // Comutatorul pe GitHub: setările locului regenerate (paza uneltelor intră sau iese), lansatorul, unirea pe rânduri,
-// apoi un commit doar cu ele și sincronizarea. Întoarce rândul de spus (gol când a mers).
-function trimiteComutatorul(loc, pus) {
+// apoi un commit doar cu ele și sincronizarea. → { ajuns, rand }: `ajuns` când cloudul vede comutatorul (pe GitHub,
+// sau „nu” într-un loc pe care cloudul nu-l poate citi); `rand`, rândul de spus.
+function trimiteComutatorul(loc, pus, { sincronizeaza = null } = {}) {
   try {
     try { genereaza(loc); } catch { /* setările rămân; le reface pornirea următoare */ }
     try { require('./nucleu/harta').unesteCaietele(loc); } catch { /* rămân cum sunt */ }
@@ -391,12 +404,37 @@ function trimiteComutatorul(loc, pus) {
     // și lista rulărilor de până acum: din cloud vin rânduri în aceleași fișiere pe lună, iar unul nesalvat aici ar opri
     // aducerea lor (raportul 141, 10 dec.)
     const cai = ['loc.yaml', '.claude/settings.json', '.claude/founderos.js', '.gitattributes', 'memorie/rulari'].filter((c) => fs.existsSync(path.join(loc, c)));
-    if (!fs.existsSync(path.join(loc, '.git'))) return ' Locul nu are Git: comutatorul rămâne doar aici.';
+    if (!fs.existsSync(path.join(loc, '.git'))) return { ajuns: pus === 'nu', rand: ' Locul nu are Git, deci nici depozit pe GitHub, pe care să-l citească cloudul.' };
     S.salveazaCai(loc, `Ceasul din cloud: ${pus === 'da' ? 'pornit' : 'oprit'} pentru ${R.idLoc(loc)}`, cai);
-    const r = S.sincronizeaza(loc, { om: omulDeAici(loc).om, cuSalvare: false, mesaj: 'Ceasul din cloud: comutatorul', timeoutRetea: 30000 });
-    if (r.rezultat === 'local') return ' Locul n-are depozit pe GitHub: comutatorul e salvat doar aici.';
-    return ['oprit', 'offline', 'ocupat'].includes(r.rezultat) ? ` Trimiterea pe GitHub: ${r.rezultat}${r.motiv ? ` (${r.motiv})` : ''}; comutatorul pleacă la sincronizarea următoare.` : ' Trimis pe GitHub.';
-  } catch (e) { return ` Salvarea comutatorului n-a mers: ${e.message}.`; }
+    const r = (sincronizeaza || S.sincronizeaza)(loc, { om: omulDeAici(loc).om, cuSalvare: false, mesaj: 'Ceasul din cloud: comutatorul', timeoutRetea: 30000 });
+    if (r.rezultat === 'local') return { ajuns: pus === 'nu', rand: ' Locul n-are depozit pe GitHub, pe care să-l citească cloudul.' };
+    if (['oprit', 'offline', 'ocupat'].includes(r.rezultat)) return { ajuns: false, rand: ` Trimiterea pe GitHub n-a mers: ${r.rezultat}${r.motiv ? ` (${r.motiv})` : ''}.` };
+    return { ajuns: true, rand: ' Trimis pe GitHub.' };
+  } catch (e) { return { ajuns: false, rand: ` Salvarea comutatorului n-a mers: ${e.message}.` }; }
+}
+
+// `ceas.js ceas --cloud da|nu` (raportul 146b, 10): comutatorul are efect doar când l-a văzut și cloudul. Netrimis,
+// calculatorul și cloudul ar socoti diferit: la „nu”, aceeași rulare pe amândouă; la „da”, ce e al cloudului nicăieri.
+// Dacă trimiterea nu merge, `loc.yaml` (și setările) se dau înapoi, cu un commit, iar omul află de ce.
+function comuta(loc, da, optiuni = {}) {
+  const era = R.ceasInCloud(loc) ? 'da' : 'nu';
+  const pus = R.puneCeasInCloud(loc, da);
+  if (pus === era) {
+    // nimic de schimbat: doar se trimite, ca un comutator rămas netrimis să ajungă
+    const t = trimiteComutatorul(loc, pus, optiuni);
+    return { pus, schimbat: false, ajuns: t.ajuns, rand: t.rand };
+  }
+  const t = trimiteComutatorul(loc, pus, optiuni);
+  if (t.ajuns) return { pus, schimbat: true, ajuns: true, rand: t.rand };
+  R.puneCeasInCloud(loc, era === 'da');
+  try { genereaza(loc); } catch { /* setările le reface pornirea următoare */ }
+  try {
+    if (fs.existsSync(path.join(loc, '.git'))) {
+      const cai = ['loc.yaml', '.claude/settings.json'].filter((c) => fs.existsSync(path.join(loc, c)));
+      require('./nucleu/sincronizare').salveazaCai(loc, `Ceasul din cloud: comutatorul dat înapoi pe „${era}” (n-a ajuns pe GitHub)`, cai);
+    }
+  } catch { /* loc.yaml e dat înapoi pe disc; commitul îl ia salvarea următoare */ }
+  return { pus: era, schimbat: false, ajuns: false, rand: `${t.rand} Comutatorul a rămas „${era}”: cloudul citește locul de pe GitHub, deci o schimbare care nu ajunge acolo l-ar face să socotească altfel decât calculatorul. Încearcă din nou când GitHub răspunde.` };
 }
 
 function textPregatireCloud(r) {
@@ -445,7 +483,10 @@ function laOm(loc, r, rezumat) {
     } catch { /* id-ul */ }
     const m0 = catreOmLib.dupaRulare(loc, r, { titlu, rezumat });
     if (!m0) return '';
-    const m = fara.length ? { ...m0, fara } : m0;
+    // canalul activității a doua se scoate doar când ștafeta merge la ea (rezultat bun, cu taskul următor); la
+    // „esuata” sau „blocata” anunțul pleacă pe toate canalele omului, ca înainte (raportul 146b, 6)
+    const merge = ['reusita', 'recuperata'].includes(r.rezultat) && !!r.urmator;
+    const m = fara.length && merge ? { ...m0, fara } : m0;
     const x = catreOmLib.inFundal(loc, m);
     // în cloud nu pornește nimic și nu se spune că pleacă (10 dec.)
     if (x.cloud) return ' În cloud, programul nu trimite rezultatul pe Slack sau WhatsApp: stă în task, iar pe email îl trimite asistentul, în rulare.';
@@ -514,11 +555,15 @@ function main(argv) {
     if (!loc) throw new Error(`${aici} nu e un loc founderOS: dă --loc <calea locului>`);
     const v = String(o.cloud).trim().toLowerCase();
     if (!['da', 'nu'].includes(v)) throw new Error('--cloud da | nu');
-    const pus = R.puneCeasInCloud(loc, v === 'da');
     // Cloudul citește locul de pe GitHub: comutatorul, setările cu paza uneltelor (doar la „da”), lansatorul și unirea pe
-    // rânduri a fișierelor ceasului pleacă acum, doar ele, fără restul lucrului nesalvat din loc.
-    const salvare = trimiteComutatorul(loc, pus);
-    return scrie(o, `${pus === 'da' ? `Ceasul din cloud e pornit pentru ${R.idLoc(loc)}: acolo rulează ce nu cere calculatorul; calculatorul rulează doar ce îl cere.` : `Ceasul din cloud e oprit pentru ${R.idLoc(loc)}: totul rulează pe calculator, ca înainte.`}${salvare}`, { loc: R.idLoc(loc), ceas_in_cloud: pus, salvare: salvare.trim() || null });
+    // rânduri a fișierelor ceasului pleacă acum, doar ele, fără restul lucrului nesalvat din loc. Netrimis, se dă înapoi.
+    const c = comuta(loc, v === 'da');
+    const cerut = v === 'da' ? 'pornit' : 'oprit';
+    if (!c.ajuns && c.pus !== v) {
+      process.exitCode = 1;
+      return scrie(o, `Ceasul din cloud NU e ${cerut} pentru ${R.idLoc(loc)}.${c.rand}`, { loc: R.idLoc(loc), ceas_in_cloud: c.pus, ajuns: false, salvare: c.rand.trim() || null });
+    }
+    return scrie(o, `${c.pus === 'da' ? `Ceasul din cloud e pornit pentru ${R.idLoc(loc)}: acolo rulează ce nu cere calculatorul; calculatorul rulează doar ce îl cere.` : `Ceasul din cloud e oprit pentru ${R.idLoc(loc)}: totul rulează pe calculator, ca înainte.`}${c.rand}`, { loc: R.idLoc(loc), ceas_in_cloud: c.pus, ajuns: c.ajuns, salvare: c.rand.trim() || null });
   }
   if (cmd === 'cloud') {
     const loc = require('./nucleu/structura').loculCareCuprinde(aici);
@@ -544,4 +589,4 @@ if (require.main === module) {
   try { Promise.resolve(main(process.argv.slice(2))).catch(cade); } catch (e) { cade(e); }
 }
 
-module.exports = { MARCAJ, argumenteRol, mediuRulare, textProgramare, tinta, agentulRolului, rezumatSomn, somnul, textProgramareCloud, urmeazaInCloud, pregatireCloud, LANSAT };
+module.exports = { MARCAJ, argumenteRol, mediuRulare, textProgramare, tinta, agentulRolului, rezumatSomn, somnul, textProgramareCloud, urmeazaInCloud, pregatireCloud, LANSAT, comuta, scrieOmului, laOm };

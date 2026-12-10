@@ -28,7 +28,7 @@ Pe calculatorul adminului:
 
    Ar trebui să scrie „Locul e gata”. Locul are cele patru macroprocese, cele două sisteme goale, un repo Git cu primul commit și pe tine în `membri.yaml`, ca admin.
 
-2. **Verifici `loc.yaml`.** `admin_agenti` e omul pe al cărui calculator și abonament rulează lucrul autonom al organizației (faza 1, §8); implicit ești tu. `limba` e limba textelor (`ro`).
+2. **Verifici `loc.yaml`.** `admin_agenti` e omul pe al cărui cont ține ceasul organizației („contul comun”), dacă organizația nu are un cont al ei (`cont_agenti`, „contul organizației”); ce cere calculatorul rulează pe calculatorul lui în amândouă (§8); implicit ești tu. `limba` e limba textelor (`ro`).
 
 3. **Adaugi oamenii**, dacă sunt mai mulți, în `membri.yaml`: `id`, `nume`, `nivel` (`admin`, `standard` sau `citire`).
 
@@ -42,7 +42,7 @@ Pe calculatorul adminului:
 
 7. **Adaugi procesele și proiectele**, când vrei: un proces îl descrii sesiunii („procesul de ofertare are trei activități: …”), un proiect îl ceri („vreau să implementăm un CRM”). La sfârșit, `node C:\founderos\program\model.js verifica` trebuie să spună „Nicio problemă.”
 
-8. **Lucrul autonom.** Un proces cu declanșator pe timp sau pe email îl rulează ceasul adminului agenților, care trece singur prin toate locurile lui; nu e nimic de făcut pentru organizația nouă. Dacă ceasul nu e încă pornit pe calculatorul acela, pașii sunt în `docs/progres.md`, la „Textul ceasului din aplicație”. Ca procesele organizației să pornească și cu calculatorul închis, după pasul 9 administratorul agenților îi cere asistentului ceasul în cloud pentru organizație, în contul lui: [ceasul-in-cloud.md](ceasul-in-cloud.md).
+8. **Lucrul autonom.** Un proces cu declanșator pe timp sau pe email îl rulează ceasul adminului agenților, care trece singur prin toate locurile lui; nu e nimic de făcut pentru organizația nouă. Dacă ceasul nu e încă pornit pe calculatorul acela, pașii sunt în [om-nou.md](om-nou.md), pasul 17. Ca procesele organizației să pornească și cu calculatorul închis, după pasul 9 administratorul agenților îi cere asistentului ceasul în cloud pentru organizație, în contul comun sau în contul organizației: [ceasul-in-cloud.md](ceasul-in-cloud.md).
 
 9. **Repo-ul pe GitHub** (când vrei copia și lucrul cu alți oameni): faci un repo privat gol, apoi rulezi `node C:\founderos\program\instaleaza.js organizatie copie <adresa> --loc <id>` (pașii întregi, cu ce se vede pe ecran: [nivelul-2.md](niveluri/nivelul-2.md), pașii 4–6). De atunci, sincronizarea merge singură, la pornirea și la sfârșitul fiecărei sesiuni. Până atunci, memoria organizației și a agenților ei stă doar pe acest calculator, iar sesiunea o spune o dată pe zi, într-un rând (23 nov.; [memoria-agentilor.md](memoria-agentilor.md) §10).
 

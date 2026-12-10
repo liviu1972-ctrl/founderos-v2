@@ -146,7 +146,10 @@ function organizatiaRularii(cwd) {
 // trimiterea pleacă fără acord pe temeiul listei (cazul 4). `operatie`: operația WhatsApp pregătită, citită de `ruleaza`.
 // `organizatie`: { lista } când trimiterea pleacă dintr-o rulare fără om a unei organizații (10 dec.; §11, „Destinatarii
 // organizației”): acolo, chiar și o activitate cu acțiunea de trimitere scrie doar destinatarilor organizației la
-// „permite” (și omului ceasului); lista pornește goală, deci implicit rămâne „ciorne și taskuri”.
+// „permite”; lista pornește goală, deci implicit rămâne „ciorne și taskuri”. Omul ceasului (administratorul agenților)
+// trece la pasul 2 doar pe calculatorul lui, unde adresele vin din locul lui personal, de alături; în cloud, clona
+// organizației n-are locul personal alături (`adrese` e gol), deci emailul către el e refuzat dacă nu e și la „permite”
+// în lista organizației (raportul 146b, 13; diferența o hotărăște Liviu).
 function decide(intrare, { adrese = [], drepturi = { refuza: [], intreaba: [] }, pazite = [], whatsapp = [], strainele = [], proprii = [], lista = [], organizatie = null, operatie = null, env = process.env } = {}) {
   const nume = String(intrare.tool_name || '');
   const nimic = { decizie: null, motiv: 'nu e o trimitere păzită' };

@@ -241,6 +241,36 @@ test('ramura principală de pe GitHub e dinaintea lansatorului: lansatorul răma
   assert.match(x.stderr, /GREȘEALĂ: după trecerea pe ramura main \([0-9a-f]+\), lansatorul locului \(\.claude\/founderos\.js\) nu mai e pe disc/);
 });
 
+// Raportul 146b, 4: mediul refolosit de platformă păstrează clona veche a programului; la pornire se aduce la zi.
+test('146b, 4: în cloud, la pornirea sesiunii, lansatorul aduce programul la zi; fără GitHub rulează cu ce are și o spune', () => {
+  const r = temp('fos-lansator-program-');
+  const sursa = programFals(path.join(r, 'sursa-program'));
+  const gol = depozit(sursa);
+  const prog = path.join(r, 'home', 'program');
+  execFileSync('git', ['clone', '-q', '--depth', '1', pathToFileURL(gol).href, prog], { stdio: 'ignore' });
+  // programul nou, pe GitHub: hook.js iese acum cu 8
+  scrie(sursa, { 'adaptoare/claude/hook.js': "process.stdin.resume(); process.stdin.on('end', () => process.exit(8));\n" });
+  git(sursa, 'commit', '-qam', 'programul nou');
+  git(sursa, 'push', '-q', gol, 'main');
+  const loc = path.join(r, 'home', 'user', 'delta');
+  scrie(loc, { 'loc.yaml': 'id: delta\nfel: organizatie\n' });
+  git(loc, 'init', '-q', '-b', 'main');
+  git(loc, 'add', '-A');
+  git(loc, 'commit', '-qm', 'loc');
+  const L = cuLansator(loc, pathToFileURL(gol).href);
+  const porneste = (env) => spawnSync(process.execPath, [L, 'hook', 'start'], { input: '{}', encoding: 'utf8', env });
+  // o probă pe calculator (FOUNDEROS_CALCULATOR=cloud) nu atinge programul
+  assert.strictEqual(porneste({ ...faraCloud(), FOUNDEROS_CALCULATOR: 'cloud' }).status, 7);
+  const x = porneste({ ...faraCloud(), CLAUDE_CODE_REMOTE: 'true' });
+  assert.strictEqual(x.status, 8, `programul de acum a rulat: ${x.stderr}`);
+  assert.strictEqual(git(prog, 'rev-parse', 'HEAD'), git(sursa, 'rev-parse', 'HEAD'));
+  // GitHub nu răspunde: bătaia merge cu programul pe care îl are, cu un rând
+  git(prog, 'remote', 'set-url', 'origin', path.join(r, 'nu-exista.git'));
+  const y = porneste({ ...faraCloud(), CLAUDE_CODE_REMOTE: 'true' });
+  assert.strictEqual(y.status, 8);
+  assert.match(y.stderr, /founderOS: programul nu s-a putut aduce la zi de pe GitHub .*bătaia rulează cu programul de acum \([0-9a-f]+\)/);
+});
+
 // ---------- Numele locului în referința rulării (proba din 9 dec.) ----------
 
 test('referința rulării poartă id-ul din loc.yaml, nu numele folderului (clona din cloud are alt nume)', () => {
@@ -613,8 +643,37 @@ test('ceas.js cloud: pașii după 10 dec. și ce rulează în cloud fără conec
   assert.match(fs.readFileSync(path.join(PROGRAM, 'nucleu', 'harta.js'), 'utf8'), /ceasul-in-cloud\.md/);
 });
 
+// Locul cu depozitul lui (un depozit gol, local, în locul celui de pe GitHub), urmărit: comutatorul poate ajunge acolo.
+function cuDepozit(loc) {
+  git(loc, 'commit', '-q', '--allow-empty', '-m', 'inceput');
+  const gol = `${loc}-depozit.git`;
+  execFileSync('git', ['init', '-q', '--bare', '-b', 'main', gol], { stdio: 'ignore' });
+  git(loc, 'remote', 'add', 'origin', gol);
+  git(loc, 'push', '-q', '-u', 'origin', 'main');
+  return gol;
+}
+
+test('146b, 10: comutatorul care nu ajunge pe GitHub se dă înapoi în loc.yaml, iar omul află de ce', () => {
+  const { r, loc } = delta({ cloud: null });
+  cuDepozit(loc);
+  git(loc, 'remote', 'set-url', 'origin', path.join(r, 'nu-exista.git'));
+  const x = spawnSync(process.execPath, [path.join(PROGRAM, 'ceas.js'), 'ceas', '--cloud', 'da', '--loc', loc], { encoding: 'utf8', env: faraCloud() });
+  assert.strictEqual(x.status, 1, x.stdout + x.stderr);
+  assert.match(x.stdout, /^Ceasul din cloud NU e pornit pentru delta\. Trimiterea pe GitHub n-a mers: .* Comutatorul a rămas „nu”/);
+  assert.strictEqual(R.ceasInCloud(loc), false);
+  assert.doesNotMatch(fs.readFileSync(path.join(loc, '.claude', 'settings.json'), 'utf8'), /hook paza-unelte/, 'setările, date înapoi și ele');
+  assert.strictEqual(git(loc, 'status', '--porcelain', '--', 'loc.yaml', '.claude/settings.json'), '', 'întoarcerea e comisă');
+  // fără depozit deloc: „da” se dă înapoi (cloudul n-are de unde-l citi), „nu” rămâne
+  const f = delta({ cloud: 'da' }).loc;
+  const { comuta } = require('../ceas');
+  assert.deepStrictEqual([comuta(f, false).pus, R.ceasInCloud(f)], ['nu', false]);
+  const d = comuta(f, true);
+  assert.deepStrictEqual([d.pus, d.ajuns, R.ceasInCloud(f)], ['nu', false, false]);
+});
+
 test('ceas.js ceas --cloud da: comutatorul, paza uneltelor și lansatorul, comise doar ele', () => {
   const { loc } = delta({ cloud: null });
+  const gol = cuDepozit(loc);
   scrie(loc, { 'nesalvat.md': 'lucrul omului\n' });
   // și lista rulărilor de până acum, nesalvată: din cloud vin rânduri în același fișier (raportul 141)
   scrie(loc, { 'memorie/rulari/2026-12.md': '# Rulările ceasului, 2026-12\n\n- 2026-12-06T02:00:00.000Z · consolidare · sarita · nimic nou\n' });
@@ -624,4 +683,5 @@ test('ceas.js ceas --cloud da: comutatorul, paza uneltelor și lansatorul, comis
   assert.deepStrictEqual(comise, ['.claude/founderos.js', '.claude/settings.json', '.gitattributes', 'loc.yaml', 'memorie/rulari/2026-12.md']);
   assert.match(git(loc, 'status', '--porcelain'), /nesalvat\.md/);
   assert.match(fs.readFileSync(path.join(loc, '.claude', 'settings.json'), 'utf8'), /hook paza-unelte/);
+  assert.match(execFileSync('git', ['show', 'main:loc.yaml'], { cwd: gol, encoding: 'utf8' }), /^ceas_in_cloud: da/m, 'a ajuns pe depozit');
 });

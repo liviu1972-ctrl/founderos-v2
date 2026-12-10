@@ -214,20 +214,37 @@ function undeNuRuleaza(loc, a, env = process.env, gazda = null) {
 }
 
 // Unde va rula fiecare activitate autonomă a locului (§8a punctul 7; `model.js verifica`): [{ proces, activitate,
-// cale, unde: 'cloud' | 'calculator', cere: [numele conectorilor de calculator] }]. Același calcul ca la ceas.
+// cale, unde: 'cloud' | 'calculator', cere: [numele conectorilor de calculator], gazda }]. Același calcul ca la ceas:
+// un proces cu `gazda: <om>` care nu e omul ceasului din cloud rulează întreg pe calculatorul lui (`undeNuRuleaza`;
+// raportul 146b, 9), cu `gazda` numit și fără `cere`. `gazda` e null în rest.
 function undeRuleazaActivitatile(loc) {
   const C = require('./conectori');
   const out = [];
+  const dinCloud = omulDinCloud(loc);
   for (const p of model.procese(loc)) {
+    const g = p.gazda && p.gazda !== 'organizatie' && String(p.gazda) !== dinCloud ? String(p.gazda) : null;
     for (const id of [...new Set([...p.activitati, ...p.subprocese.flatMap((s) => s.activitati)])]) {
       let a = null;
       try { a = model.activitate(loc, p.id, id); } catch { continue; }
       if (!a || a.felDeLucru !== 'autonom') continue;
       const u = C.undeRuleazaActivitatea(a);
-      out.push({ proces: p.id, activitate: id, cale: cale.activitate(p.id, id), unde: u.cereCalculator ? 'calculator' : 'cloud', cere: [...new Set(u.deCalculator.map((x) => x.conector))] });
+      if (g) { out.push({ proces: p.id, activitate: id, cale: cale.activitate(p.id, id), unde: 'calculator', cere: [], gazda: g }); continue; }
+      out.push({ proces: p.id, activitate: id, cale: cale.activitate(p.id, id), unde: u.cereCalculator ? 'calculator' : 'cloud', cere: [...new Set(u.deCalculator.map((x) => x.conector))], gazda: null });
     }
   }
   return out;
+}
+
+// Rândul „unde rulează” al unei activități, același în `model.js verifica` și oriunde se spune omului (146b, 9).
+// `x`: un element din `undeRuleazaActivitatile`.
+function undeRuleazaText(loc, x) {
+  if (x.gazda) return `pe calculatorul lui ${x.gazda} (gazda procesului; cloudul nu-l ia)`;
+  const d = dateLoc(loc);
+  const org = d.fel !== 'personal';
+  const admin = String(d.admin_agenti || '') || 'administratorul agenților';
+  const contOrg = contulAgentilor(loc);
+  if (x.unde === 'cloud') return contOrg ? `în cloud, în contul ${contOrg}` : org ? `în cloud, în contul lui ${admin}` : 'în cloud';
+  return org ? `pe calculatorul administratorului agenților, ${admin} (cere ${x.cere.join(', ')})` : `pe calculator (cere ${x.cere.join(', ')})`;
 }
 
 // ---------- Registrul: procesele cu declanșator automat ----------
@@ -1058,7 +1075,7 @@ module.exports = {
   randuri, rezultate, scrieRand, pauzaDupaEsecuri, calendar, liniste, codProiect, lacat, costInLacat, scadente, noteazaBataia,
   incepe, incheie, reia, stari, scoateRularileDinStare, cazute, LIMITA_ATINSA, LIMITA_SPUSA, REZULTATE, modelulRularii,
   // ceasul în cloud (§8a)
-  idLoc, executorul, inCloud, ceasInCloud, puneCeasInCloud, omulCeasului, omulDinCloud, contulAgentilor, randEmailOrganizatie, locurileCeasului, undeNuRuleaza, undeRuleazaActivitatile, creat,
+  idLoc, executorul, inCloud, ceasInCloud, puneCeasInCloud, omulCeasului, omulDinCloud, contulAgentilor, randEmailOrganizatie, locurileCeasului, undeNuRuleaza, undeRuleazaActivitatile, undeRuleazaText, creat,
   MINUTE_RULARE, rulareaSesiunii, incheieRamasa, ultimaBataieCloud, semnulZilei, CEAS_CLOUD,
   // pentru „așteaptă calculatorul” din Legături (10 dec.): aceeași judecată a ștafetei ca a ceasului
   stafeta,

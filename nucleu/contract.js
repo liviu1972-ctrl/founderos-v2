@@ -438,7 +438,7 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
     let calendarul = [];
     if (personal) { try { calendarul = require('./ceas').calendar(loc, { acum }); } catch { calendarul = []; } }
     for (const p of E.filter((e) => e.tip === 'proces' && ['timp', 'email'].includes(e.campuri.declansator.fel))) {
-      p.campuri.ultimulRezultat = agentul.ultimulRezultat(E, p.id, toateRularile, { acum });
+      p.campuri.ultimulRezultat = agentul.ultimulRezultat(E, p.id, toateRularile, { acum, faraRezultat: model.activitatiFaraRezultat(loc, p.id) });
       const urm = calendarul.find((x) => x.id === p.id && x.la > acum);
       p.campuri.urmatoareaRulare = urm ? urm.zi : null;
     }

@@ -129,7 +129,7 @@ Liviu îi scrie lui Janice în spațiul lui; Janice lucrează pentru Yobi din re
 - **Cine nu are ușă** (un om fără cont Claude, sau cu pachetul nepus) nu comandă agenți, ca în chat. Dacă le scrie, primește o dată pe zi o notă fixă, fără model, de la ușa administratorului agenților; tot de la ea primește anunțurile lui (punctul 11).
 - **Cu calculatorul închis**, agenții nu-i răspund acelui om; ceilalți nu sunt atinși. Mesajele lui așteaptă.
 - **Modelul îl schimbă oamenii** (§11): din Slack, un om lucrează cu agentul un task, primește un răspuns, scrie o observație. Un proces nou sau schimbat se propune; omul îl păstrează în chat sau în aplicație.
-- **Gazda organizației** (§8) rămâne ce e: calculatorul și contul pe care rulează activitățile autonome. Slack nu-i adaugă nimic.
+- **Gazda organizației** (§8) rămâne ce e: calculatorul sau cloudul, în contul care ține ceasul organizației (contul comun sau al organizației, 10 dec.), pe care rulează activitățile autonome. Slack nu-i adaugă nimic.
 - **Planul gratuit Slack** ține 10 aplicații, deci până la 10 oameni cu ușă într-o organizație; peste, Slack plătit.
 
 ## 10. Aprobările

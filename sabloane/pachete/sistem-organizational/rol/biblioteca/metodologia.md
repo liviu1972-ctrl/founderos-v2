@@ -14,13 +14,13 @@ se_verifica: niciodata
 
 ### Operations • Growth • Agentic Intelligence | Versiunea 1.5 — Rutina
 
-> Înlocuiește [versiunea 1.4](<FounderOS_structura framework v1.4.md>), cu o singură schimbare:
+> Înlocuiește versiunea 1.4, cu o singură schimbare:
 >
 > - **rutina** e numele scurt al procesului pe care îl pornește singur un declanșator automat (§3, §12). E un fel de proces, nu un element nou: are cazuri și taskuri ca oricare proces. Până acum se spunea, pe larg, „proces cu declanșator automat”.
 >
 > Hotărâtă de Liviu pe 10 dec. 2026; de citit de Mădălina.
 
-> Versiunea 1.4 (1 dec. 2026) a înlocuit [versiunea 1.3](<FounderOS_structura framework v1.3.md>). Temelia ei e cartea Mădălinei, „Jocul Antreprenorial” (prima variantă, 1 dec. 2026), citită lângă 1.3. Ce a adus nou:
+> Versiunea 1.4 (1 dec. 2026) a înlocuit versiunea 1.3. Temelia ei e cartea Mădălinei, „Jocul Antreprenorial” (prima variantă, 1 dec. 2026), citită lângă 1.3. Ce a adus nou:
 >
 > - **promisiunea de valoare** devine element al organizației, cu matricea ei (§3);
 > - **Fluxul de Valoare** primește cele cinci trepte din carte (§4);
@@ -34,7 +34,7 @@ se_verifica: niciodata
 >
 > Rămân ca în 1.3: „responsabil” (cartea spune „owner de proces”), „titular”, „declanșator” (cartea spune și „trigger”). Nu intră deocamdată: funcțiunea și ownerul de funcțiune, nivelurile de responsabilitate (operator, specialist), competența, performanța și salarizarea oamenilor, costurile proceselor. Se hotărăsc mai târziu.
 >
-> Hotărâtă de Liviu pe 1 dec. 2026, în discuția despre carte ([analiza](jocul-antreprenorial-si-founderos.md), §9 și §10); de citit de Mădălina. Principiul ei de citire: metodologia e făcută întâi pentru oameni, apoi pentru digitalizare, abia apoi pentru agenți.
+> Hotărâtă de Liviu pe 1 dec. 2026, în discuția despre carte (analiza ei, §9 și §10); de citit de Mădălina. Principiul ei de citire: metodologia e făcută întâi pentru oameni, apoi pentru digitalizare, abia apoi pentru agenți.
 
 ## 1. Principiul de organizare FounderOS
 

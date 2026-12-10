@@ -10,7 +10,8 @@ Când omul spune „Pornește ceasul în cloud pentru <loc>”, „Repară ceasu
 4. Dacă aplicația refuză programarea, nu încerci a doua oară la fel. Îi spui omului refuzul și pasul care lipsește. La „repo_access_denied”: github.com/settings/installations → „Configure” la aplicația Claude → „Repository access” → adaugă depozitul locului → „Save”.
 5. Abia după ce programarea există, pui comutatorul: `node <program>/ceas.js ceas --cloud da --loc <calea locului>`. Pus fără programare, ce e al cloudului nu mai rulează nicăieri.
 6. Pornești o bătaie de probă a programării și îi citești jurnalul.
-7. Îi spui omului ce a mers și rândurile „De spus omului”, pe scurt.
+7. Muți programarea de pe calculator să bată pe la minutul 25, după pasul din `ceas.js cloud` (minutul din cron îl alegi după ora la care bate de fapt).
+8. Îi spui omului ce a mers și rândurile „De spus omului”, pe scurt.
 
 ## Repararea
 
@@ -26,4 +27,4 @@ Rulezi aceeași comandă de la pasul 1 și repari ce arată cu „NU”. De obic
 - O rutină făcută cu tine e a omului, în locul lui personal; una făcută cu un rol al organizației e a organizației, pe ceasul ei.
 - Din cloud, rezultatul unei rulări ajunge la om doar pe email și pe placa ta.
 - Ce cere WhatsApp sau al doilea Gmail rămâne pe calculator.
-- Programarea de pe calculator nu se șterge: ia ce cere calculatorul și locurile fără cloud. O muți să bată pe la minutul 25, după pasul din `ceas.js cloud` (minutul din cron îl alegi după ora la care bate de fapt).
+- Programarea de pe calculator nu se șterge: ia ce cere calculatorul și locurile fără cloud. Bate pe la minutul 25 (pasul 7).
