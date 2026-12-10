@@ -332,23 +332,8 @@ function pregatireCloud(loc) {
       if (!c.activitati.includes(`${x.proces}/${x.activitate}`)) c.activitati.push(`${x.proces}/${x.activitate}`);
     }
   }
-  // 10 dec.: o acțiune pe care pe acest calculator o dă și un conector propriu (`citeste-email` și Gmail-ul secundar)
-  // rulează în cloud fără el. Din pachetele instalate la om pe acest calculator, fără model. (`unelte_daca_exista` e
-  // retras din aceeași zi, §19, 123: WhatsApp are rutina lui, pe calculator.)
-  const faraInCloud = new Map();
-  let proprii = [];
-  try { proprii = conectori.instalatiLa(locPersonal(loc)).filter((p) => p.forma === 'propriu'); } catch { proprii = []; }
-  for (const x of R.undeRuleazaActivitatile(loc).filter((y) => y.unde === 'cloud')) {
-    let a;
-    try { a = require('./nucleu/model').activitate(loc, x.proces, x.activitate); } catch { continue; }
-    if (!a) continue;
-    for (const p of proprii) {
-      if (!conectori.pentruRulare(a.unelte || [], [p]).some((u) => conectori.felulUneltei(u) === 'calculator')) continue;
-      const nume = p.nume || p.id;
-      if (!faraInCloud.has(nume)) faraInCloud.set(nume, new Map());
-      faraInCloud.get(nume).set(`${x.proces}/${x.activitate}`, a.titlu || x.activitate);
-    }
-  }
+  // (10 dec., §19, 135: o acțiune a unui conector propriu are numele ei în procese, deci nimic din ce rulează în cloud
+  // nu mai rulează acolo „fără” un conector de pe calculator; bucata care o spunea a ieșit.)
   // Contul în care bate ceasul (10 dec.; §8, „Gazda și conturile”): locul personal, al omului; o organizație, în contul
   // comun (faza 1), al administratorului agenților, iar cu `cont_agenti` (faza 2), al organizației. Ce cere calculator
   // rulează, în amândouă, pe calculatorul gazdei activității (din oficiu, al administratorului).
@@ -403,11 +388,10 @@ function pregatireCloud(loc) {
       // programări; restul pașilor acelor agenți, da, cu conectorii lor de cont
       ...cuAltaGazda.map(([om, al, pasi]) => `${pasi.map((p) => `„${p}”`).join(', ')} ${pasi.length > 1 ? 'cer' : 'cere'} calculator și rulează pe calculatorul lui ${om}, gazda ${al}, cât e pornit, cu conectorii lui ${om}; nu ${pasi.length > 1 ? 'sunt ai' : 'e al'} acestei programări. Ce scot ajunge în depozitul organizației, iar pasul următor îl ia de acolo. Un pas de acolo folosește contul Claude al lui ${om}, deci și un email trimis din el ar pleca din contul lui ${om}: emailul îl trimite pasul următor, din cloud.`),
     ] : ['Din cloud, rezultatul unei rulări ajunge la tine pe email și pe placa asistentului; pe Slack și pe WhatsApp pleacă doar ce rulează pe calculator. Dacă vrei pagina și pe Slack, rutina primește o activitate a doua, „Spune-mi pe Slack”, care rulează pe calculator, când e pornit.']),
-    ...[...faraInCloud].map(([nume, act]) => `În cloud, ${[...act.values()].map((t) => `„${t}”`).join(', ')} rulează fără ${nume}, care e doar pe acest calculator.`),
     'Programarea de pe calculator rămâne: ia ce cere calculatorul și locurile fără cloud.',
     `Oprirea: mi-o spui în chat, „oprește ceasul din cloud pentru <loc>” (${P} ceas --cloud nu --loc "${loc.replace(/\\/g, '/')}"). Unealta de programări nu poate șterge programarea: o ștergi tu, la https://claude.ai/code/routines.`,
   ];
-  return { loc: R.idLoc(loc), gata, verificari, programare, pasi, faraInCloud: [...faraInCloud].map(([conector, act]) => ({ conector, activitati: [...act.keys()] })), deSpus };
+  return { loc: R.idLoc(loc), gata, verificari, programare, pasi, deSpus };
 }
 
 // Comutatorul pe GitHub: setările locului regenerate (paza uneltelor intră sau iese), lansatorul, unirea pe rânduri,

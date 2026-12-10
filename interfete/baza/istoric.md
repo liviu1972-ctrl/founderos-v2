@@ -1,5 +1,9 @@
 # Istoricul interfeței de bază
 
+## 2.34.8, 10 dec. 2026
+
+Gmail-ul secundar, o unealtă aparte (hotărârea lui Liviu, 10 dec.; specificația, §19, 135): în „Legăturile”, la „Gmail secundar: așteaptă acordul tău”, explicația spune „ca asistentul să citească și în rutina „Emailul secundar”, care rulează fără tine.” în loc de „în rulările de dimineață și de seară”, fiindcă paginile dimineții și a serii nu-l mai citesc ele. Doar vorbe, nicio altă așezare. Același contract (1.22) (`logica.js`: rândul conectorului cu acordul cerut).
+
 ## 2.34.7, 10 dec. 2026
 
 După auditul de coerență (rapoartele 151b și 151c). În „Legăturile”, sub un loc cu ceasul în cloud, pașii care așteaptă un calculator se spun și când nu e calculatorul de aici, iar „Ce cere … rulează doar pe calculator” numește doar ce ia calculatorul de aici (pașii gazdei altui agent nu-l mai fac portocaliu). Sub un loc fără cloud, un pas care așteaptă calculatorul gazdei unui agent se spune cu același rând ca în cloud; la fel pe pagina agentului. „Procesele locului/organizației rulează în cloud” devine „Rutinele …”. O gazdă scrisă egală cu administratorul agenților nu mai apare pe pagina rolului (e organizația). Același contract (1.22) (`logica.js`: `locCeas`; comentariul opririi, îndreptat).

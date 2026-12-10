@@ -125,6 +125,9 @@ const asociereaWhatsapp = (env) => require('./starea-legaturilor').asociereaWhat
 // Al doilea cont Gmail (7 dec.): conectorul propriu de email cu autorizare, instalat la om, și starea lui, de pe disc.
 const gmailSecundar = (personal) => { try { return conectori.instalatiLa(personal).find((p) => p.forma === 'propriu' && p.capacitati.includes('email') && p.autorizare) || null; } catch { return null; } };
 const stareaAutorizarii = (p, env = process.env) => { try { return require(path.join(p.dir, p.autorizare)).stare({ env }); } catch { return null; } };
+// Legat pe acest calculator, pentru rutina „Emailul secundar” (10 dec., §19, 135): și când e de reconectat (a fost
+// legat; rezumatul spune eroarea), nu și când n-a fost legat niciodată.
+const cuGmailSecundar = (personal, env = process.env) => { const p = gmailSecundar(personal); const s = p ? stareaAutorizarii(p, env) : null; return !!(s && (s.legat || s.deReconectat)); };
 
 // ---------- Copia memoriei (hotărârea lui Liviu, 24 nov.) ----------
 // Locul personal e un depozit Git; fără o copie la distanță, memoria omului (profilul, caietul, conversațiile) stă doar
@@ -641,16 +644,26 @@ function noteaza(personal, pas, { merge, text = '', acum = new Date(), nivel = 1
 const PROCESE_ASISTENT = [
   { id: 'dimineata', titlu: 'Dimineața', ce: 'tot ce a venit (emailul, agenda și, cu WhatsApp legat, grupurile), cu taskurile propuse, în fiecare dimineață, între 7 și 9; lunea, tot de vineri încoace și săptămâna; în weekend, doar ce nu poate aștepta' },
   { id: 'seara', titlu: 'Seara', ce: 'rezumatul zilei (ce ai închis, ce ai trimis, ce a rămas deschis), în zilele lucrătoare, între 19 și 21; vinerea, al săptămânii' },
-  { id: 'grupuri-whatsapp', titlu: 'Rezumatul grupurilor', ce: 'grupurile de WhatsApp, citite pe acest calculator între 6 și 7, pentru pagina dimineții; vine singur cu dimineața, la cine are WhatsApp legat', cereWhatsapp: true },
+  { id: 'grupuri-whatsapp', titlu: 'Rezumatul grupurilor', ce: 'grupurile de WhatsApp, citite pe acest calculator seara, între 18 și 19, pentru pagina serii și a dimineții; vine singur cu dimineața, la cine are WhatsApp legat', cereWhatsapp: true },
+  // 10 dec. (hotărârea lui Liviu, §19, 135): Gmail-ul secundar, ca grupurile, în rutina lui, pe calculator
+  { id: 'email-secundar', titlu: 'Emailul secundar', ce: 'Gmail-ul secundar, citit pe acest calculator seara, între 18 și 19, pentru pagina serii și a dimineții; vine singur cu dimineața, la cine are Gmail-ul secundar legat', cereGmailSecundar: true },
 ];
-// Rutina care vine odată cu dimineața, la cine are conectorul ei (10 dec.).
-const VINE_CU_DIMINEATA = 'grupuri-whatsapp';
+// Rutinele care vin odată cu dimineața, la cine are conectorul lor legat pe acest calculator (10 dec.; §19, 123, 135),
+// cu ce i se spune omului despre fiecare. Rulează seara (hotărârea lui Liviu, 10 dec.: la 6:25 calculatorul e de obicei
+// închis), iar pagina serii și cea a dimineții le iau rezumatul.
+const VIN_CU_DIMINEATA = {
+  'grupuri-whatsapp': { are: (personal, env) => cuWhatsappAsociat(personal, env), ce: 'grupurile de WhatsApp, citite pe acest calculator seara, pe la 18:25, pentru pagina serii și a dimineții' },
+  'email-secundar': { are: (personal, env) => cuGmailSecundar(personal, env), ce: 'Gmail-ul secundar, citit pe acest calculator seara, pe la 18:25, pentru pagina serii și a dimineții' },
+};
 
 // Lista, cu ce se poate alege acum pe acest calculator.
 function proceseDeAles(personal) {
   const wa = areWhatsapp(personal);
+  const gs = !!gmailSecundar(personal);
   const puse = new Set(model.procese(personal).map((p) => p.id));
-  return PROCESE_ASISTENT.map((p) => ({ ...p, pus: puse.has(p.id), sePoate: !p.cereWhatsapp || wa, ...(p.cereWhatsapp && !wa ? { motiv: 'cere WhatsApp legat pe acest calculator (conector.js instaleaza whatsapp)' } : {}) }));
+  const motiv = (p) => (p.cereWhatsapp && !wa ? 'cere WhatsApp legat pe acest calculator (conector.js instaleaza whatsapp)'
+    : p.cereGmailSecundar && !gs ? 'cere Gmail-ul secundar legat pe acest calculator (instalare\\instaleaza-gmail-secundar.cmd)' : null);
+  return PROCESE_ASISTENT.map((p) => ({ ...p, pus: puse.has(p.id), sePoate: !motiv(p), ...(motiv(p) ? { motiv: motiv(p) } : {}) }));
 }
 
 // Pune în locul personal procesul ales, cu asistentul ca rol și omul locului ca gazdă (`raport.instaleazaProcesul`).
@@ -662,10 +675,12 @@ function alegeProces(personal, id, { env = process.env } = {}) {
   if (p.pus) return { id, pus: false, deja: true, fisiere: [] };
   if (!p.sePoate) throw new Error(`„${p.titlu}” ${p.motiv}.`);
   const fisiere = [...require('./raport').instaleazaProcesul(personal, id)];
-  // cu dimineața, la cine are WhatsApp legat (pachetul și asocierea), și rezumatul grupurilor (10 dec.; raportul 146b, 3)
-  const cu = id === 'dimineata' && cuWhatsappAsociat(personal, env) ? proceseDeAles(personal).find((x) => x.id === VINE_CU_DIMINEATA && !x.pus && x.sePoate) || null : null;
-  if (cu) fisiere.push(...require('./raport').instaleazaProcesul(personal, cu.id));
-  return { id, pus: true, deja: false, fisiere, ...(cu ? { cu: cu.id } : {}) };
+  // cu dimineața, la cine are WhatsApp legat (pachetul și asocierea), și rezumatul grupurilor (10 dec.; raportul 146b,
+  // 3); la cine are Gmail-ul secundar legat, și „Emailul secundar” (10 dec., §19, 135)
+  const lista_ = id === 'dimineata' ? proceseDeAles(personal) : [];
+  const cu = Object.entries(VIN_CU_DIMINEATA).filter(([x, v]) => lista_.some((p) => p.id === x && !p.pus && p.sePoate) && v.are(personal, env)).map(([x]) => x);
+  for (const x of cu) fisiere.push(...require('./raport').instaleazaProcesul(personal, x));
+  return { id, pus: true, deja: false, fisiere, ...(cu.length ? { cu } : {}) };
 }
 
 // Un proces „Urmărește pe internet” (27 nov., hotărârea lui Liviu): asistentul îl pune din chat când omul îi cere să
@@ -718,7 +733,9 @@ const PROCEDURI_VECHI = {
     // 10 dec., cu grupurile în rutina lor, înainte de excepția cloudului (din cloud, pe email; raportul 146c)
     '71ffeed98eaa59a4caadec13af1cc4ddf96d404b7ca81c8b4548d807621274fb',
     // 10 dec., cu excepția cloudului, înainte ca pagina să citească doar locul personal (§19, 128)
-    '1d02b8642cf8a85dc08440e86fdd08cb422f62bbfe2a3315d8684875be12a652'],
+    '1d02b8642cf8a85dc08440e86fdd08cb422f62bbfe2a3315d8684875be12a652',
+    // 10 dec., cu Gmail-ul secundar citit de pagină, înainte de rutina lui (§19, 135)
+    '745d16269ef37e8f669bca40ffee378e6d24ae65b4404a99a8d88ab66be27aa9'],
   seara: ['ba2fe290c674cfa4469024610ea6f13a40dcd56ba9efd7fdcce169e4ebfb7a33', '3fd1e1b1de64c4e306cdecddf8259cbb2403254f2e0e2418f4686fadd1affe58',
     '8f814a03e02b76a903256d2eb07899f2cc9abcaa03785be1b73c2d5013df3f85', '3cce97d0426b1de45159f2f5246f72f928b97184ddec0f3b884c08b5f619be9e',
     '1723e648998598025370c96266bc72b827ef0e4b0e8cc59f8925f2e42fd8d2e2', 'c93304882b1b90d6361c6c87dff89570b4a0ab636e090c0ecb54ab21be784a78',
@@ -729,10 +746,18 @@ const PROCEDURI_VECHI = {
     // 10 dec., înainte de excepția cloudului (din cloud, pe email; raportul 146c)
     '02d3f21d7fdbaf14f66d9f62404d10c85bb061c751f03bb923c61a56d70b7644',
     // 10 dec., cu excepția cloudului, înainte ca rezumatul să citească doar locul personal (§19, 128)
-    'cde7bc248e2dd1299dbd1dae4033ba372a482e0a5a214bdf61d6cb555e341827'],
+    'cde7bc248e2dd1299dbd1dae4033ba372a482e0a5a214bdf61d6cb555e341827',
+    // 10 dec., cu trimisele din Gmail-ul secundar, înainte ca acesta să aibă rutina lui (§19, 135)
+    '793b9ae1a2a0a7ae3bbebaf1fb9f0237fa3683f511dcb187737e5c84eb178bf7'],
+  // 10 dec., dimineața, între 6 și 7, înainte să se mute seara (hotărârea lui Liviu, 10 dec.)
+  'grupuri-whatsapp': ['de1eea6ab25d71d4b21e950a61905febb1b581fa4d24793ac10e0d57479be4e4'],
   // 10 dec. (raportul 146b, 16): fără forme vechi încă; intrarea e aici ca prima schimbare a șablonului să-și pună amprenta
-  'grupuri-whatsapp': [],
+  'email-secundar': [],
 };
+// Formele dimineții dinaintea rutinei „Emailul secundar” (10 dec., §19, 135): toate cele de până la ultima care citea
+// ea Gmail-ul secundar. Doar la trecerea uneia din ele la forma nouă vine și rutina, la cine îl are legat; o formă
+// pusă mai târziu în listă (de după despărțire) nu o mai aduce.
+const PANA_LA_SECUNDAR = new Set(PROCEDURI_VECHI.dimineata.slice(0, PROCEDURI_VECHI.dimineata.indexOf('745d16269ef37e8f669bca40ffee378e6d24ae65b4404a99a8d88ab66be27aa9') + 1));
 // Formele dimineții dinaintea rutinei grupurilor (10 dec.): pagina citea ea WhatsApp-ul. Doar la trecerea uneia din
 // ele la forma nouă vine și „Rezumatul grupurilor” (raportul 146b, 3); amprentele de la 10 dec. cu grupurile despărțite
 // nu sunt printre ele.
@@ -749,8 +774,13 @@ const PROCESE_VECHI = {
   // 19 nov., 22 nov., 26 nov. (până la 10 dec., înainte de excepția cloudului; raportul 151c, 12)
   seara: ['9aeda1f22f6d61476a88f88d0a078953cc1420956c6013e9109f0b5f9f2d3207', 'e03a4b62163226830bf19162e560df0315a0c2a1e4463843ca027bc20ebaf634',
     '973896bdabeb977cbe1885688ae9e2fdcf93eb9105bbb7fca4e6da1a16864b23'],
-  'grupuri-whatsapp': [],
+  // 10 dec., dimineața, între 6 și 7, înainte să se mute seara (hotărârea lui Liviu, 10 dec.)
+  'grupuri-whatsapp': ['02784ef3d38864ea7ad287aa1b4a975ef79088fdb502d75a2d76ef38671adb2b'],
+  'email-secundar': [],
 };
+// Orele de dinainte ale unei rutine, puse de program, nu de om (10 dec.: rezumatul grupurilor, mutat seara). La
+// aducerea la zi, orele omului rămân, afară de cele de aici: neatinse, iau orele șablonului; schimbate de om, rămân.
+const ORE_VECHI = { 'grupuri-whatsapp': ['6-7'] };
 const SABLOANE_PROCESE = path.join(PROGRAM, 'sabloane', 'procese');
 const amprenta = (text) => require('crypto').createHash('sha256').update(String(text).replace(/\r/g, '').replace(/^rol: .*$/m, 'rol: {{rol}}')).digest('hex');
 const randul = (text, re) => { const m = re.exec(String(text).replace(/\r/g, '')); return m ? m[0] : null; };
@@ -769,6 +799,7 @@ function proceseleLaZi(personal, { env = process.env } = {}) {
   if (dateLoc(personal).fel !== 'personal') return [];
   const r = [];
   let grupuriCuDimineata = false;
+  let secundarCuDimineata = false;
   for (const { id } of PROCESE_ASISTENT) {
     const dirLoc = path.join(personal, cale.dirProces(id));
     const dirSablon = path.join(SABLOANE_PROCESE, id);
@@ -777,6 +808,7 @@ function proceseleLaZi(personal, { env = process.env } = {}) {
     const activitati = fs.readdirSync(path.join(dirSablon, 'activitati')).filter((f) => f.endsWith('.md'));
     const deAdus = [];
     const cuWhatsapp = [];
+    const cuSecundar = [];
     let schimbat = false;
     for (const f of activitati) {
       const tinta = path.join(dirLoc, 'activitati', f);
@@ -789,6 +821,7 @@ function proceseleLaZi(personal, { env = process.env } = {}) {
       if ((PROCEDURI_VECHI[id] || []).includes(a)) {
         deAdus.push(f);
         if (id === 'dimineata' && DIMINEATA_CU_WHATSAPP.has(a) && /whatsapp/i.test(vechi)) cuWhatsapp.push(f);
+        if (id === 'dimineata' && PANA_LA_SECUNDAR.has(a)) cuSecundar.push(f);
       } else schimbat = true;
     }
     // proces.md: schimbat de om în altceva decât ce păstrează programul (raportul 146b, 5) e tot al omului
@@ -799,7 +832,10 @@ function proceseleLaZi(personal, { env = process.env } = {}) {
     // schimbată de om: nu se rescrie. Dacă mai are câmpul retras pe 10 dec. (§19, 123), asistentul îi propune schimbarea
     if (schimbat || procesSchimbat) {
       const cuRetras = activitati.filter((f) => { try { return /^unelte_daca_exista:/m.test(fs.readFileSync(path.join(dirLoc, 'activitati', f), 'utf8')); } catch { return false; } });
-      r.push({ id, fel: 'schimbat', ...(schimbat ? {} : { doarProcesul: true }), ...(cuRetras.length ? { retras: cuRetras.map((f) => `activitate:${id}/${f.replace(/\.md$/, '')}`) } : {}) });
+      // pomenește Gmail-ul secundar (forma de dinainte de 10 dec., §19, 135), fără rutina lui, cu el legat
+      const secundar = ['dimineata', 'seara'].includes(id) && !fs.existsSync(path.join(personal, cale.dirProces('email-secundar'), 'proces.md')) && activitati
+        .some((f) => { try { return /gmail-secundar/.test(fs.readFileSync(path.join(dirLoc, 'activitati', f), 'utf8')); } catch { return false; } }) && cuGmailSecundar(personal, env);
+      r.push({ id, fel: 'schimbat', ...(schimbat ? {} : { doarProcesul: true }), ...(cuRetras.length ? { retras: cuRetras.map((f) => `activitate:${id}/${f.replace(/\.md$/, '')}`) } : {}), ...(secundar ? { secundar: true } : {}) });
       continue;
     }
     if (!deAdus.length && !deAdusProces) continue;
@@ -808,7 +844,8 @@ function proceseleLaZi(personal, { env = process.env } = {}) {
     let rol = ASISTENT;
     try { rol = String((frontmatter(fs.readFileSync(path.join(dirLoc, 'activitati', rolDin), 'utf8')).date || {}).rol || ASISTENT); } catch { rol = ASISTENT; }
     let text = fs.readFileSync(path.join(dirSablon, 'proces.md'), 'utf8').replace(/\r/g, '');
-    for (const re of [/^stare: .*$/m, /^gazda: .*$/m, /^ {2}ore: .*$/m]) { const v = randul(vechi, re); if (v) text = text.replace(re, v); }
+    const orePuse = (v) => (ORE_VECHI[id] || []).includes(v.replace(/^ {2}ore: /, '').trim());
+    for (const re of [/^stare: .*$/m, /^gazda: .*$/m, /^ {2}ore: .*$/m]) { const v = randul(vechi, re); if (v && !(re.source.includes('ore') && orePuse(v))) text = text.replace(re, v); }
     text = text.replace(/\{\{rol\}\}/g, rol).replace(/\{\{gazda\}\}/g, String(membri(personal)[0] || 'organizatie'));
     // activitățile puse de om în plus (de pildă „Spune-mi pe Slack”, §19, 125) rămân, după cele ale șablonului
     const lista_ = (t) => { const m = /^activitati: \[(.*)\]$/m.exec(t); return m ? m[1].split(',').map((s) => s.trim()).filter(Boolean) : null; };
@@ -827,13 +864,17 @@ function proceseleLaZi(personal, { env = process.env } = {}) {
     }
     r.push({ id, fel: 'adus', fisiere: scrise });
     if (cuWhatsapp.length) grupuriCuDimineata = true;
+    if (cuSecundar.length) secundarCuDimineata = true;
   }
   // 10 dec. (§19, 123): rezumatul grupurilor e partea de WhatsApp a dimineții. Vine pe acest drum o singură dată: când
   // o pagină neatinsă, care citea ea WhatsApp-ul, trece la forma nouă, și doar cu WhatsApp asociat. La o pornire
   // obișnuită nu se pune: o dimineață deja nouă fără rutina grupurilor e alegerea omului (raportul 146b, 3).
+  // La fel, „Emailul secundar” (10 dec., §19, 135): o singură dată, când o pagină neatinsă de dinaintea lui trece la
+  // forma nouă, și doar cu Gmail-ul secundar legat; șters de om, nu revine.
   const are = (id) => fs.existsSync(path.join(personal, cale.dirProces(id), 'proces.md'));
-  if (grupuriCuDimineata && !are(VINE_CU_DIMINEATA) && cuWhatsappAsociat(personal, env)) {
-    r.push({ id: VINE_CU_DIMINEATA, fel: 'pus', fisiere: [...require('./raport').instaleazaProcesul(personal, VINE_CU_DIMINEATA)] });
+  const vin = { 'grupuri-whatsapp': grupuriCuDimineata, 'email-secundar': secundarCuDimineata };
+  for (const [id, v] of Object.entries(VIN_CU_DIMINEATA)) {
+    if (vin[id] && !are(id) && v.are(personal, env)) r.push({ id, fel: 'pus', fisiere: [...require('./raport').instaleazaProcesul(personal, id)] });
   }
   return r;
 }
@@ -855,9 +896,13 @@ function aduProceseleLaZi(personal, { env = process.env } = {}) {
     if (c.status !== 0) salvat = ` Schimbarea n-a putut fi salvată în Git: ${String(c.stderr || c.stdout).trim().slice(0, 200)}`;
   }
   const parti = [];
-  const doarAduse = aduse.filter((x) => x.fel === 'adus');
+  const mici = aduse.filter((x) => x.fel === 'adus' && Object.hasOwn(VIN_CU_DIMINEATA, x.id));
+  const doarAduse = aduse.filter((x) => x.fel === 'adus' && !Object.hasOwn(VIN_CU_DIMINEATA, x.id));
+  // 10 dec. (hotărârea lui Liviu): rutinele mici de pe calculator rulează seara; ora pusă de program se mută, a omului rămâne
+  if (mici.length) parti.push(`${mici.map((x) => `„${titlu(x.id)}”`).join(' și ')} ${mici.length > 1 ? 'sunt aduse' : 'e adusă'} la forma nouă: rulează seara, între 18 și 19, cât e calculatorul deschis (o oră schimbată de om rămâne a lui), iar pagina serii și cea a dimineții iau rezumatul de acolo.${doarAduse.length || puse.length ? '' : salvat}`);
   if (doarAduse.length) parti.push(`${doarAduse.map((x) => `„${titlu(x.id)}”`).join(' și ')} ${doarAduse.length > 1 ? 'sunt aduse' : 'e adusă'} la forma nouă: dimineața adună tot și propune taskurile, iar seara rezumă ziua; orele și starea au rămas cum le-a lăsat omul.${puse.length ? '' : salvat}`);
-  if (puse.length) parti.push(`Grupurile de WhatsApp au acum rutina lor, „${titlu(VINE_CU_DIMINEATA)}”: rulează pe acest calculator între 6 și 7, iar pagina dimineții le ia de acolo.${salvat}`);
+  const DESPRE = { 'grupuri-whatsapp': 'Grupurile de WhatsApp au', 'email-secundar': 'Gmail-ul secundar are' };
+  puse.forEach((x, i) => parti.push(`${DESPRE[x.id]} acum rutina ${x.id === 'email-secundar' ? 'lui' : 'lor'}, „${titlu(x.id)}”: rulează pe acest calculator seara, între 18 și 19, iar pagina serii și cea a dimineții ${x.id === 'email-secundar' ? 'îl' : 'le'} iau de acolo.${i === puse.length - 1 ? salvat : ''}`));
   // procedura (activitatea) sau descrierea rutinei (`proces.md`: cadența, fereastra, modelul, titlul, textul), schimbate
   // de om: nu se rescriu, iar asistentul îi propune omului forma nouă, ca la procedură (raportul 146b, 5)
   const ceE = (x) => (x.doarProcesul ? 'rutina (cadența, fereastra, modelul, titlul sau descrierea)' : 'procedura');
@@ -867,7 +912,10 @@ function aduProceseleLaZi(personal, { env = process.env } = {}) {
   }
   // pe drumul propunerilor de schimbare (24 nov.): o observație despre pas, pe care omul o închide cu „Schimbă așa”
   const retrase = ramase.flatMap((x) => x.retras || []);
-  if (retrase.length) parti.push(`Procedura omului mai are \`unelte_daca_exista\`, retras pe 10 dec.: WhatsApp-ul nu se mai dă rulării. Dacă nu e deja o propunere deschisă despre ${retrase.length > 1 ? 'ele' : 'el'}, fă-i omului o propunere de schimbare (\`jurnal.js adauga\` cu \`despre: ${retrase.join('` și `despre: ')}\`): grupurile în rutina lor, „${titlu(VINE_CU_DIMINEATA)}”, iar pagina le ia din fișier, ca în forma nouă.`);
+  if (retrase.length) parti.push(`Procedura omului mai are \`unelte_daca_exista\`, retras pe 10 dec.: WhatsApp-ul nu se mai dă rulării. Dacă nu e deja o propunere deschisă despre ${retrase.length > 1 ? 'ele' : 'el'}, fă-i omului o propunere de schimbare (\`jurnal.js adauga\` cu \`despre: ${retrase.join('` și `despre: ')}\`): grupurile în rutina lor, „${titlu('grupuri-whatsapp')}”, iar pagina le ia din fișier, ca în forma nouă.`);
+  // o pagină schimbată de om care citea Gmail-ul secundar cu `citeste-email` (10 dec., §19, 135): acum citește doar
+  // Gmail-ul de lucru; asistentul îi propune omului rutina lui, fără să-i atingă pagina
+  if (ramase.some((x) => x.secundar)) parti.push(`Procedura omului pomenește Gmail-ul secundar, dar \`citeste-email\` e din 10 dec. doar Gmail-ul de lucru, deci pagina nu-l mai citește. Spune-i omului într-un rând și propune-i rutina „${titlu('email-secundar')}” (\`instaleaza.js alege email-secundar\`), iar pagina o ia din fișier, ca în forma nouă.`);
   return parti.join(' ');
 }
 
@@ -892,7 +940,7 @@ function text(v) {
 
 module.exports = {
   verificare, noteaza, text, programul, note, deLaAsistent, NU_VREA, dataScurta, areWhatsapp, proceseleAsistentului,
-  proceseDeAles, alegeProces, urmareste, copiaMemoriei, leagaCopia, PROCESE_ASISTENT, NIVELURI, NODE_MINIM, proceseleLaZi, aduProceseleLaZi,
+  proceseDeAles, alegeProces, VIN_CU_DIMINEATA, urmareste, copiaMemoriei, leagaCopia, PROCESE_ASISTENT, NIVELURI, NODE_MINIM, proceseleLaZi, aduProceseleLaZi,
   // nivelul 2
   leagaCopiaOrganizatiei, verificareOrganizatii, organizatiile, omulPersonal, membriiOrganizatiei, ultimeleCommituri, primulProces, pachetulYobi,
   PACHET_YOBI, ADRESA, CU_CONT, faraParola,

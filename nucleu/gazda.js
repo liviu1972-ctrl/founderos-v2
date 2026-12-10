@@ -14,6 +14,7 @@ const { cale, locPersonal } = require('./structura');
 function unelteLipsa(loc, { om, program = [], pachete = C.toate(locPersonal(loc)), config = C.configClaude() } = {}) {
   const lipsa = [];
   const ale = new Set(program);
+  const deCont = C.actiuniDeCont(pachete);
   for (const p of model.procese(loc)) {
     const ids = [...new Set([...p.activitati, ...p.subprocese.flatMap((s) => s.activitati)])];
     for (const id of ids) {
@@ -25,7 +26,8 @@ function unelteLipsa(loc, { om, program = [], pachete = C.toate(locPersonal(loc)
       if (!gazda || gazda !== om) continue;
       for (const x of a.unelte) {
         if (ale.has(x)) continue;
-        const au = pachete.filter((k) => Object.hasOwn(k.actiuni, x));
+        // după numele din proces (10 dec., §19, 135): `citeste-email` e doar al contului, `citeste-email-secundar` al Gmail-ului secundar
+        const au = pachete.filter((k) => C.actiuneaDinProces(k, x, deCont));
         // un conector din cont despre care nu se știe nu se spune lipsă (8 dec.): poate merge
         if (au.some((k) => C.nuLipseste(k, config))) continue;
         lipsa.push({ proces: p.id, activitate: id, cale: cale.activitate(p.id, id), gazda, actiune: x, pachete: au.map((k) => k.id) });

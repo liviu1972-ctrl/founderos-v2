@@ -1,5 +1,9 @@
 # Istoricul conectorului
 
+## 0.3.2, acțiunile cu numele lor în procese (10 dec. 2026)
+
+Hotărârea lui Liviu din 10 dec. (§19, 135): în procese, acțiunile Gmail-ului secundar se cer cu sufixul conectorului (`citeste-email-secundar`, `organizeaza-email-secundar`, `scrie-ciorne-secundar`, `trimite-email-secundar`); `citeste-email` simplu e doar Gmail-ul de lucru. Regula e a programului (`nucleu/conectori.js`, `numeInProces`), după id-ul pachetului, deci ține și pentru instalările de dinainte, fără reinstalare. `actiuni.yaml` rămâne cu aceleași nume și aceleași unelte (drepturile omului nu se schimbă); se schimbă doar comentariul lui, fișa și pasul 10 din `instalare.md`.
+
 ## 0.3.1, după reconectarea pe viu (7 dec. 2026)
 
 `autorizare.js stare` nu mai pune un al doilea punct după textul erorii, care se încheie deja cu punct (proba pe viu a accesului retras și a reconectării, 7 dec.).

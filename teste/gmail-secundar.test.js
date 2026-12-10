@@ -88,13 +88,17 @@ test('regulile: trimiterile Gmail-ului secundar nu primesc „ask” sau „deny
   assert.ok(!actiuni.refuzate(['trimite-email'], pachete).includes(SEND));
 });
 
-test('S143: rularea citește Gmail-ul secundar, dar nu trimite prin el; canalul către om rămâne Gmail-ul de lucru', () => {
+test('S143, S189: rularea citește Gmail-ul secundar doar cu acțiunea lui și nu trimite prin el; canalul către om rămâne Gmail-ul de lucru', () => {
   const pachete = [...C.alProgramului(), C.citeste(SURSA)];
-  const lista = actiuni.pentruRulare(['citeste-email', 'trimite-email'], PROGRAM, { pachete, catreOm: true });
+  const lista = actiuni.pentruRulare(['citeste-email-secundar', 'trimite-email-secundar'], PROGRAM, { pachete, catreOm: true });
   assert.ok(lista.includes('mcp__gmail-secundar__search_threads'));
   assert.ok(lista.includes('mcp__gmail-secundar__get_thread'));
   for (const u of ['send_message', 'reply', 'forward']) assert.ok(!lista.includes(`mcp__gmail-secundar__${u}`), u);
   assert.ok(lista.includes('mcp__claude_ai_Gmail__send_message'), 'mesajul către om, prin conectorul de cont');
+  // `citeste-email` și `trimite-email` simple: doar Gmail-ul contului, chiar cu Gmail-ul secundar instalat (10 dec., §19, 135)
+  const simplu = actiuni.pentruRulare(['citeste-email', 'trimite-email'], PROGRAM, { pachete });
+  assert.deepStrictEqual(simplu.filter((u) => /gmail-secundar/.test(u)), []);
+  assert.ok(simplu.includes('mcp__claude_ai_Gmail__search_threads'));
   assert.strictEqual(C.nuInRulare(C.citeste(SURSA), 'trimite-email'), true);
   assert.strictEqual(C.nuInRulare(C.citeste(SURSA), 'citeste-email'), false);
   const a = om();
@@ -196,4 +200,62 @@ test('S141, S142: paza ca hook, pe locul Ilincăi: un răspuns din Gmail-ul secu
   assert.strictEqual(a.pazeste({ to: [STRAIN], subject: 'x' }, { env: { FOUNDEROS_CEAS: '1' } }).decizie, 'deny');
   // `reply` (destinatarii din fir): regula acțiunii, adică acordul
   assert.strictEqual(a.pazeste({ threadId: 't-1', body: 'Vin.' }, { unealta: 'mcp__gmail-secundar__reply' }).decizie, 'ask');
+});
+
+// ---------- 10 dec. (§19, 135): Gmail-ul secundar, o unealtă aparte ----------
+
+test('S189: numele din procese: acțiunile Gmail-ului secundar au sufixul lui, iar cele simple sunt ale contului; regula ține și fără reinstalare', () => {
+  const s = C.citeste(SURSA);
+  assert.deepStrictEqual(Object.keys(s.actiuni).map((a) => C.numeInProces(s, a)), ['citeste-email-secundar', 'organizeaza-email-secundar', 'scrie-ciorne-secundar', 'trimite-email-secundar']);
+  assert.strictEqual(C.actiuneaDinProces(s, 'citeste-email-secundar'), 'citeste-email');
+  assert.strictEqual(C.actiuneaDinProces(s, 'citeste-email'), null);
+  // un conector de cont își păstrează numele; unul propriu cu acțiuni doar ale lui, la fel (WhatsApp)
+  const gmail = C.alProgramului().find((p) => p.id === 'gmail');
+  assert.strictEqual(C.numeInProces(gmail, 'citeste-email'), 'citeste-email');
+  const wa = C.citeste(path.join(PROGRAM, 'sabloane', 'conectori', 'whatsapp'));
+  assert.strictEqual(C.numeInProces(wa, 'citeste-whatsapp'), 'citeste-whatsapp');
+  // un pachet instalat înainte (alt pachet.yaml, același id): același nume
+  assert.strictEqual(C.numeInProces({ ...s, versiune: '0.3.1' }, 'citeste-email'), 'citeste-email-secundar');
+  // un alt conector propriu de email, fără prefixul contului: sufixul e id-ul lui întreg
+  assert.strictEqual(C.numeInProces({ ...s, id: 'posta-firmei' }, 'citeste-email'), 'citeste-email-posta-firmei');
+});
+
+test('S189: o activitate cu acțiunea Gmail-ului secundar cere calculator; `citeste-email` simplu rulează în cloud; „Unde rulează” spune la fel', () => {
+  assert.deepStrictEqual(C.undeRuleaza(['citeste-email-secundar']), { cereCalculator: true, deCalculator: [{ actiune: 'citeste-email-secundar', conector: 'Gmail secundar' }] });
+  assert.deepStrictEqual(C.undeRuleaza(['citeste-email', 'citeste-calendar']), { cereCalculator: false, deCalculator: [] });
+  assert.strictEqual(C.areUnelteCont(['citeste-email-secundar']), false, 'nu e a sesiunii din cloud');
+  const a = om();
+  const R = require('../nucleu/ceas');
+  const model = require('../nucleu/model');
+  const raport = require('../nucleu/raport');
+  cu(a.env, () => {
+    raport.instaleazaProcesul(a.personal, 'email-secundar');
+    raport.instaleazaProcesul(a.personal, 'dimineata');
+    const x = R.undeRuleazaActivitatile(a.personal);
+    const es = x.find((y) => y.proces === 'email-secundar');
+    const di = x.find((y) => y.proces === 'dimineata');
+    assert.deepStrictEqual([es.unde, es.cere], ['calculator', ['Gmail secundar']]);
+    assert.deepStrictEqual([di.unde, di.cere], ['cloud', []]);
+    assert.strictEqual(R.undeRuleazaText(a.personal, es), 'pe calculator (cere Gmail secundar)');
+    // în cloud, rutina se amână cu motivul ei; pagina dimineții nu
+    const cloud = { ...a.env, FOUNDEROS_CALCULATOR: 'cloud' };
+    assert.match(String(R.undeNuRuleaza(a.personal, model.activitate(a.personal, 'email-secundar', 'rezuma-email-secundar'), cloud)), /^așteaptă calculatorul: cere Gmail secundar$/);
+    assert.strictEqual(R.undeNuRuleaza(a.personal, model.activitate(a.personal, 'dimineata', 'pregateste-dimineata'), cloud), null);
+    // pe calculator, rularea paginii nu primește Gmail-ul secundar, deși e instalat aici; rutina lui, da
+    const l = actiuni.listaRularii(a.personal, { rol: 'personal-asistent', caz: null, unelte: ['citeste-email', 'citeste-calendar'] }, PROGRAM);
+    assert.deepStrictEqual(l.permise.filter((u) => /gmail-secundar/.test(u)), []);
+    const l2 = actiuni.listaRularii(a.personal, { rol: 'personal-asistent', caz: null, unelte: ['citeste-email-secundar'] }, PROGRAM);
+    assert.ok(l2.permise.includes('mcp__gmail-secundar__search_threads'));
+    // `model.js verifica` pe calculatorul gazdei: cu serverul înregistrat, nimic nu lipsește
+    assert.deepStrictEqual(require('../nucleu/gazda').unelteLipsa(a.personal, { om: 'ilinca', config: JSON.parse(fs.readFileSync(a.config, 'utf8')) }).filter((y) => y.proces === 'email-secundar'), []);
+  });
+});
+
+test('S189: paza unei trimiteri din Gmail-ul secundar rămâne pe dreptul `trimite-email` al omului', () => {
+  const pachete = [...C.alProgramului(), C.citeste(SURSA)];
+  const decide = (drepturi) => paza.decide({ tool_name: SEND, tool_input: { to: [STRAIN], subject: 'x' } }, { adrese: [FIRMA], drepturi, pazite: paza.unelte(pachete), proprii: paza.emailProprii(pachete), env: {} }).decizie;
+  assert.strictEqual(decide({ refuza: ['trimite-email'], intreaba: [] }), 'deny');
+  assert.strictEqual(decide({ refuza: [], intreaba: ['trimite-email'] }), 'ask');
+  // `organizeaza-email` al omului ține și pentru Gmail-ul secundar (fără „ask” nou la acțiunile lui)
+  assert.deepStrictEqual(C.nenumite({ permite: ['citeste-email', 'organizeaza-email', 'scrie-ciorne', 'trimite-email'] }, [{ ...C.citeste(SURSA), instalat: {} }]), []);
 });

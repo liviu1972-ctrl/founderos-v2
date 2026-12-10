@@ -1,5 +1,9 @@
 # Istoricul Zonei de lucru
 
+## 1.22.8, 10 dec. 2026
+
+Piesele comune aduse din aplicația founderOS 2.34.8: la „Gmail secundar: așteaptă acordul tău”, explicația numește rutina „Emailul secundar”, nu „rulările de dimineață și de seară” (hotărârea lui Liviu, 10 dec.; specificația, §19, 135).
+
 ## 1.22.7, 10 dec. 2026
 
 Piesele comune aduse din aplicația founderOS 2.34.7: în `locCeas`, pașii care așteaptă un calculator se spun și când nu e calculatorul de aici, și sub un loc fără cloud; „Rutinele locului/organizației rulează în cloud” în loc de „Procesele …”.

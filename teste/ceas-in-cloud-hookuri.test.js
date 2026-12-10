@@ -615,24 +615,26 @@ test('ceas.js cloud: pașii după 10 dec. și ce rulează în cloud fără conec
   assert.ok(o.deSpus.some((d) => /destinatarii organizației la „permite”/.test(d)));
   assert.ok(!o.deSpus.some((d) => /placa asistentului/.test(d)), 'placa asistentului e a locului personal');
   assert.ok(o.deSpus.some((d) => /https:\/\/claude\.ai\/code\/routines/.test(d) && /--cloud nu/.test(d)));
-  assert.deepStrictEqual(o.faraInCloud, [], 'fără conectori proprii pe calculator, nimic de spus');
-  // WhatsApp și Gmail-ul secundar instalate la om; „dimineata” citește emailul. Un `unelte_daca_exista` rămas dintr-o
-  // formă veche nu mai dă WhatsApp (retras pe 10 dec., §19, 123): nu se spune nimic despre el
+  assert.strictEqual(o.faraInCloud, undefined, '10 dec. (§19, 135): nimic nu mai rulează în cloud „fără” un conector de pe calculator');
+  // WhatsApp și Gmail-ul secundar instalate la om; „dimineata” citește emailul, „secundar” Gmail-ul secundar. Un
+  // `unelte_daca_exista` rămas dintr-o formă veche nu mai dă WhatsApp (retras pe 10 dec., §19, 123)
   for (const id of ['whatsapp', 'gmail-secundar']) {
     for (const f of ['pachet.yaml', 'actiuni.yaml']) scrie(path.join(r, 'personal', 'conectori', id), { [f]: fs.readFileSync(path.join(PROGRAM, 'sabloane', 'conectori', id, f), 'utf8') });
   }
   scrie(loc, {
     'operational/procese/dimineata/proces.md': proces('dimineata'),
     'operational/procese/dimineata/activitati/dimineata.md': activitate('dimineata', ['citeste-email']).replace('unelte_permise:', 'unelte_daca_exista: [citeste-whatsapp]\nunelte_permise:'),
+    'operational/procese/secundar/proces.md': proces('secundar'),
+    'operational/procese/secundar/activitati/secundar.md': activitate('secundar', ['citeste-email-secundar']),
   });
   const x = pregatireCloud(loc);
-  const fara = Object.fromEntries(x.faraInCloud.map((c) => [c.conector, c.activitati.sort().join()]));
-  // „grupuri” cere WhatsApp, deci rulează pe calculator și nu e aici; „fisiere” n-are conectori
-  assert.deepStrictEqual(fara, { 'Gmail secundar': 'dimineata/dimineata,observa/observa' });
+  // S189: „secundar” cere calculator, deci nu e a programării; „dimineata” și „observa” rulează în cloud, doar cu Gmail-ul contului
+  const unde = Object.fromEntries(require('../nucleu/ceas').undeRuleazaActivitatile(loc).map((y) => [y.proces, [y.unde, y.cere.join()]]));
+  assert.deepStrictEqual([unde.secundar, unde.dimineata, unde.observa], [['calculator', 'Gmail secundar'], ['cloud', ''], ['cloud', '']]);
+  assert.deepStrictEqual(x.programare.conectori.map((c) => [c.nume, c.activitati.sort().join()]), [['claude_ai_Gmail', 'dimineata/dimineata,observa/observa']]);
   const t = execFileSync(process.execPath, [path.join(PROGRAM, 'ceas.js'), 'cloud', '--loc', loc], { encoding: 'utf8', env: faraCloud() });
   assert.match(t, /De spus omului, înainte de pornire:/);
-  assert.doesNotMatch(t, /WhatsApp personal, care e doar pe acest calculator|doar dacă îl a/);
-  assert.match(t, /În cloud, „(observa|dimineata)”, „(observa|dimineata)” rulează fără Gmail secundar, care e doar pe acest calculator\./);
+  assert.doesNotMatch(t, /WhatsApp personal, care e doar pe acest calculator|doar dacă îl a|rulează fără/);
   // îndrumarea asistentului: un rând în fișă, care trimite la pagina din `indrumari/` (adusă la zi și în locurile
   // de dinainte), iar pagina, la comandă; harta o numește, ca s-o găsească și un loc cu fișa veche (10 dec.)
   const rol = path.join(PROGRAM, 'sabloane', 'om', 'loc', 'roluri', 'personal-asistent');

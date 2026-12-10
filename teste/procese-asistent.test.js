@@ -17,6 +17,8 @@ Object.assign(process.env, {
   FOUNDEROS_CALCULATOR: 'calculatorul-ilincai', FOUNDEROS_CLAUDE_CONFIG: path.join(PROFIL, 'claude.json'),
   // asocierea WhatsApp a probei, nu a calculatorului (146b, 3: semnul „are WhatsApp” e pachetul și asocierea)
   FOUNDEROS_WHATSAPP_DIR: path.join(PROFIL, 'whatsapp'),
+  // legătura Gmail-ului secundar a probei (10 dec., §19, 135), nu a calculatorului
+  FOUNDEROS_GMAIL_SECUNDAR_DIR: path.join(PROFIL, 'gmail-secundar'),
 });
 const asociaza = (da) => {
   const f = path.join(PROFIL, 'whatsapp', 'cont', 'stare.json');
@@ -86,13 +88,14 @@ test('șabloanele: dimineața cere doar emailul și calendarul și ia grupurile 
   const dim = sablon('dimineata', 'activitati/pregateste-dimineata.md');
   assert.match(dim, /^unelte_permise: \[citeste-email, citeste-calendar\]$/m);
   assert.doesNotMatch(dim, /unelte_daca_exista|citeste-whatsapp/);
-  assert.match(dim, /grupuri-whatsapp-<azi>\/grupuri\.md/);
-  assert.match(dim, /rezumatul lor de azi n-a rulat încă/);
-  // rezumatul grupurilor: cere WhatsApp, deci rulează pe calculator, înaintea paginii
+  assert.match(dim, /grupuri-whatsapp-<data>\/grupuri\.md/);
+  assert.match(dim, /rezumatul lor n-a rulat de la pagina de dinainte/);
+  // rezumatul grupurilor: cere WhatsApp, deci rulează pe calculator, seara (10 dec.: la 6:25 calculatorul e de obicei închis)
   const gr = sablon('grupuri-whatsapp', 'activitati/rezuma-grupuri.md');
   assert.match(gr, /^unelte_permise: \[citeste-whatsapp\]$/m);
   assert.match(gr, /^citeste_din_afara: true$/m);
-  assert.match(sablon('grupuri-whatsapp', 'proces.md'), /^ {2}ore: 6-7$/m);
+  assert.match(sablon('grupuri-whatsapp', 'proces.md'), /^ {2}ore: 18-19$/m);
+  assert.doesNotMatch(gr, /ora 6\b/);
   assert.match(gr, /\*\*La ora ta\*\* \(nu e recuperare\), închei cu „sarita”/);
   assert.match(gr, /\*\*Ca recuperare\*\* .* închei cu „reusita”/);
   assert.match(dim, /^## Varianta de weekend$/m);
@@ -102,6 +105,9 @@ test('șabloanele: dimineața cere doar emailul și calendarul și ia grupurile 
   assert.doesNotMatch(sea, /citeste-whatsapp/);
   assert.doesNotMatch(sea, /`## Taskuri propuse`/);
   assert.match(sea, /`## A rămas deschis`/);
+  // pagina serii ia și rezumatul grupurilor de azi (10 dec.)
+  assert.match(sea, /grupuri-whatsapp-<azi>\/grupuri\.md/);
+  assert.match(sea, /`## Grupurile`/);
   assert.match(sablon('seara', 'proces.md'), /^ {2}fereastra: zi-lucratoare$/m);
   assert.deepStrictEqual(I.PROCESE_ASISTENT.filter((p) => p.cereWhatsapp).map((p) => p.id), ['grupuri-whatsapp']);
 });
@@ -128,23 +134,23 @@ test('rezumatul grupurilor: vine cu dimineața doar la cine are WhatsApp; la ora
 
   const personal = locPersonal();
   cuWhatsapp(personal);
-  assert.strictEqual(I.alegeProces(personal, 'dimineata').cu, 'grupuri-whatsapp');
+  assert.deepStrictEqual(I.alegeProces(personal, 'dimineata').cu, ['grupuri-whatsapp']);
   assert.deepStrictEqual(model.verifica(personal), []);
   const p = model.proces(personal, 'grupuri-whatsapp');
-  assert.deepStrictEqual([p.declansator.fel, p.declansator.ore, p.gazda], ['timp', '6-7', 'ilinca']);
-  // ziua rezumatului ratată (calculatorul închis între 6 și 7): rulează o dată, târziu, ca recuperare, și se spune
-  const tarziu = new Date(2027, 0, 11, 9, 0);
+  assert.deepStrictEqual([p.declansator.fel, p.declansator.ore, p.gazda], ['timp', '18-19', 'ilinca']);
+  // ora rezumatului ratată (calculatorul închis între 18 și 19): rulează o dată, târziu, ca recuperare, și se spune
+  const tarziu = new Date(2027, 0, 11, 21, 0);
   const l = ceas.incepe(personal, 'grupuri-whatsapp', { acum: tarziu, program: PROGRAM });
   assert.deepStrictEqual([l.recuperare, l.unelte], [true, ['citeste-whatsapp']]);
   assert.match(l.text, /Este o recuperare/);
-  const r = ceas.incheie(personal, 'grupuri-whatsapp', { rezultat: 'reusita', rezumat: '2 grupuri; 1 lucru te așteaptă', acum: new Date(2027, 0, 11, 9, 5) });
+  const r = ceas.incheie(personal, 'grupuri-whatsapp', { rezultat: 'reusita', rezumat: '2 grupuri; 1 lucru te așteaptă', acum: new Date(2027, 0, 11, 21, 5) });
   assert.strictEqual(r.rezultat, 'recuperata');
   assert.match(catreOm.dupaRulare(personal, { id: 'grupuri-whatsapp', rezultat: r.rezultat, inceput: tarziu.toISOString() }, { titlu: 'Rezumatul grupurilor' }).text, /Rezumatul grupurilor/);
   // a doua zi, la ora lui: se încheie „sarita”, iar omul nu primește nimic separat (pagina dimineții îl duce)
-  const laOra = new Date(2027, 0, 12, 6, 30);
+  const laOra = new Date(2027, 0, 12, 18, 30);
   const l2 = ceas.incepe(personal, 'grupuri-whatsapp', { acum: laOra, program: PROGRAM });
   assert.strictEqual(l2.recuperare, false);
-  const r2 = ceas.incheie(personal, 'grupuri-whatsapp', { rezultat: 'sarita', rezumat: '3 grupuri', acum: new Date(2027, 0, 12, 6, 35) });
+  const r2 = ceas.incheie(personal, 'grupuri-whatsapp', { rezultat: 'sarita', rezumat: '3 grupuri', acum: new Date(2027, 0, 12, 18, 35) });
   assert.strictEqual(r2.rezultat, 'sarita');
   assert.strictEqual(catreOm.dupaRulare(personal, { id: 'grupuri-whatsapp', rezultat: r2.rezultat, inceput: laOra.toISOString() }, { titlu: 'Rezumatul grupurilor' }), null);
 });
@@ -338,7 +344,7 @@ test('pozele din grupuri (Liviu, 26 nov.; propunerea din 22 nov.): rezumatul gru
   git(personal, 'add', '-A');
   git(personal, 'commit', '-qm', 'dimineața de ieri');
   assert.match(I.aduProceseleLaZi(personal), /^„Dimineața” e adusă la forma nouă/);
-  assert.match(citeste(personal, rel), /grupuri-whatsapp-<azi>/);
+  assert.match(citeste(personal, rel), /grupuri-whatsapp-<data>/);
   assert.doesNotMatch(citeste(personal, rel), /unelte_daca_exista/);
 });
 
@@ -358,13 +364,22 @@ test('lucrul pregătit (raportul 105, §6): pasul 6 nu mai caută alegerile cu G
   assert.doesNotMatch(citeste(personal, rel), /Grep, `propunerea/);
 });
 
-// S143 (7 dec.; §19, 99): dimineața și seara citesc și Gmail-ul secundar, dacă e; o eroare a lui nu blochează
-test('S143: dimineața citește și Gmail-ul secundar, marcat „Gmail secundar”; dimineața din 7 dec. e adusă la zi', () => {
+// S143 (7 dec.; §19, 99), revizuit pe 10 dec. (§19, 135): dimineața ia Gmail-ul secundar din rutina lui, marcat
+// „Gmail secundar”; o lipsă a lui nu blochează
+test('S143: dimineața ia Gmail-ul secundar din rezumatul rutinei lui, marcat „Gmail secundar”; dimineața din 7 dec. e adusă la zi', () => {
   const dim = fs.readFileSync(path.join(PROGRAM, 'sabloane', 'procese', 'dimineata', 'activitati', 'pregateste-dimineata.md'), 'utf8');
-  assert.match(dim, /Dacă ai și uneltele Gmail-ului secundar al omului \(`gmail-secundar`\), cauți la fel și acolo; un email de acolo îl marchezi „Gmail secundar”/);
-  assert.match(dim, /rezumatul grupurilor sau Gmail-ul secundar lipsă nu blochează\./);
+  assert.doesNotMatch(dim, /Dacă ai și uneltele/);
+  assert.match(dim, /rutina „Emailul secundar”/);
+  assert.match(dim, /email-secundar-<data>\/email-secundar\.md/);
+  assert.match(dim, /marcate „Gmail secundar”/);
+  assert.match(dim, /rezumatul grupurilor sau al Gmail-ului secundar lipsă nu blochează\./);
   const sea = fs.readFileSync(path.join(PROGRAM, 'sabloane', 'procese', 'seara', 'activitati', 'rezuma-seara.md'), 'utf8');
-  assert.match(sea, /trimisele de acolo, marcate „Gmail secundar”; o eroare a lui o spui într-un rând și nu blochează/);
+  assert.doesNotMatch(sea, /Dacă ai și uneltele/);
+  assert.match(sea, /email-secundar-<azi>\/email-secundar\.md/);
+  const es = fs.readFileSync(path.join(PROGRAM, 'sabloane', 'procese', 'email-secundar', 'activitati', 'rezuma-email-secundar.md'), 'utf8');
+  assert.match(es, /^unelte_permise: \[citeste-email-secundar\]$/m);
+  assert.match(es, /^citeste_din_afara: true$/m);
+  assert.match(fs.readFileSync(path.join(PROGRAM, 'sabloane', 'procese', 'email-secundar', 'proces.md'), 'utf8'), /^ {2}ore: 18-19$/m);
   const personal = locPersonal();
   I.alegeProces(personal, 'dimineata');
   const rel = 'operational/procese/dimineata/activitati/pregateste-dimineata.md';
@@ -372,7 +387,8 @@ test('S143: dimineața citește și Gmail-ul secundar, marcat „Gmail secundar�
   git(personal, 'add', '-A');
   git(personal, 'commit', '-qm', 'dimineața din 7 dec.');
   assert.match(I.aduProceseleLaZi(personal), /^„Dimineața” e adusă la forma nouă/);
-  assert.match(citeste(personal, rel), /Gmail-ului secundar/);
+  assert.match(citeste(personal, rel), /rutina „Emailul secundar”/);
+  assert.ok(!fs.existsSync(path.join(personal, 'operational', 'procese', 'email-secundar')), 'fără Gmail-ul secundar legat, rutina nu vine');
 });
 
 // Redenumirea din 7 dec. („Gmail secundar”): dimineața și seara puse cu numele de dinainte se aduc la zi singure
@@ -388,7 +404,135 @@ test('dimineața și seara cu numele de dinainte al celui de-al doilea cont Gmai
   git(personal, 'commit', '-qm', 'dimineața și seara cu numele de dinainte');
   assert.match(I.aduProceseleLaZi(personal), /^„Dimineața” și „Seara” sunt aduse la forma nouă/);
   for (const rel of [dim, sea]) {
-    assert.match(citeste(personal, rel), /`gmail-secundar`/, rel);
-    assert.doesNotMatch(citeste(personal, rel), /marca\w* „personal”/, rel);
+    assert.match(citeste(personal, rel), /Gmail-ului secundar/, rel);
+    assert.doesNotMatch(citeste(personal, rel), /marca\w* „personal”|Dacă ai și uneltele/, rel);
   }
+});
+
+// ---------- 10 dec. (§19, 135): rutina „Emailul secundar” ----------
+
+// Gmail-ul secundar instalat la Ilinca (fișierele pachetului, fără `claude mcp add`) și legat (sau nu) în folderul probei.
+const cuSecundar = (personal, { legat = true } = {}) => {
+  const d = path.join(personal, 'conectori', 'gmail-secundar');
+  fs.cpSync(path.join(PROGRAM, 'sabloane', 'conectori', 'gmail-secundar'), d, { recursive: true, filter: (f) => !f.includes(`${path.sep}teste`) });
+  const dir = process.env.FOUNDEROS_GMAIL_SECUNDAR_DIR;
+  fs.rmSync(dir, { recursive: true, force: true });
+  if (!legat) return;
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'token.json'), JSON.stringify({ refresh_token: 'canar-proba', cont: 'ilinca.personal@gmail.test', legat_la: '2026-12-07T08:00:00.000Z' }));
+  fs.writeFileSync(path.join(dir, 'stare.json'), JSON.stringify({ cont: 'ilinca.personal@gmail.test', legat_la: '2026-12-07T08:00:00.000Z' }));
+};
+
+test('S189: „Emailul secundar” vine cu dimineața doar la cine are Gmail-ul secundar legat; ștearsă de om, nu revine', () => {
+  const fara = locPersonal();
+  assert.strictEqual(I.alegeProces(fara, 'dimineata').cu, undefined, 'fără Gmail-ul secundar, doar dimineața');
+  assert.match(I.proceseDeAles(fara).find((p) => p.id === 'email-secundar').motiv, /cere Gmail-ul secundar legat/);
+
+  const nelegat = locPersonal();
+  cuSecundar(nelegat, { legat: false });
+  assert.strictEqual(I.alegeProces(nelegat, 'dimineata').cu, undefined, 'instalat, dar nelegat: fără rutină');
+
+  const personal = locPersonal();
+  cuSecundar(personal);
+  assert.deepStrictEqual(I.alegeProces(personal, 'dimineata').cu, ['email-secundar']);
+  assert.deepStrictEqual(model.verifica(personal), []);
+  const p = model.proces(personal, 'email-secundar');
+  assert.deepStrictEqual([p.declansator.ore, p.gazda, p.activitati], ['18-19', 'ilinca', ['rezuma-email-secundar']]);
+  const l = ceas.incepe(personal, 'email-secundar', { acum: new Date(2027, 0, 11, 18, 30), program: PROGRAM });
+  assert.deepStrictEqual([l.recuperare, l.unelte], [false, ['citeste-email-secundar']]);
+  ceas.incheie(personal, 'email-secundar', { rezultat: 'sarita', rezumat: '3 emailuri', acum: new Date(2027, 0, 11, 18, 35) });
+  // ștearsă de om: nici pornirea, nici o aducere la zi nu o pun înapoi
+  fs.rmSync(path.join(personal, 'operational', 'procese', 'email-secundar'), { recursive: true });
+  git(personal, 'add', '-A');
+  git(personal, 'commit', '-qm', 'omul a scos emailul secundar');
+  assert.strictEqual(I.aduProceseleLaZi(personal), null);
+  assert.ok(!fs.existsSync(path.join(personal, 'operational', 'procese', 'email-secundar')));
+});
+
+test('S189, punctul 5: o pagină de ieri, neatinsă, se aduce la zi și primește o dată „Emailul secundar”; una schimbată de om rămâne, cu propunerea rutinei', () => {
+  const personal = locPersonal();
+  cuSecundar(personal);
+  I.alegeProces(personal, 'seara');
+  raport.instaleazaProcesul(personal, 'dimineata');
+  const relD = 'operational/procese/dimineata/activitati/pregateste-dimineata.md';
+  const relS = 'operational/procese/seara/activitati/rezuma-seara.md';
+  fs.writeFileSync(path.join(personal, relD), fs.readFileSync(path.join(VECHI, 'pregateste-dimineata-10-dec-personal.md'), 'utf8').replace('{{rol}}', 'personal-asistent'));
+  fs.writeFileSync(path.join(personal, relS), fs.readFileSync(path.join(VECHI, 'rezuma-seara-10-dec-personal.md'), 'utf8').replace('{{rol}}', 'personal-asistent'));
+  git(personal, 'add', '-A');
+  git(personal, 'commit', '-qm', 'paginile de ieri');
+  const t = I.aduProceseleLaZi(personal);
+  assert.match(t, /^„Dimineața” și „Seara” sunt aduse la forma nouă/);
+  assert.match(t, /Gmail-ul secundar are acum rutina lui, „Emailul secundar”: rulează pe acest calculator seara, între 18 și 19/);
+  const sablon = (f) => fs.readFileSync(path.join(PROGRAM, 'sabloane', 'procese', f), 'utf8').replace(/\r/g, '').replace('{{rol}}', 'personal-asistent');
+  assert.strictEqual(citeste(personal, relD), sablon('dimineata/activitati/pregateste-dimineata.md'));
+  assert.strictEqual(citeste(personal, relS), sablon('seara/activitati/rezuma-seara.md'));
+  assert.ok(fs.existsSync(path.join(personal, 'operational', 'procese', 'email-secundar', 'proces.md')));
+  assert.deepStrictEqual(model.verifica(personal), []);
+  assert.strictEqual(git(personal, 'status', '--porcelain', '--', 'operational/procese'), '', 'totul e în commit');
+  assert.strictEqual(I.aduProceseleLaZi(personal), null, 'a doua oară, nimic');
+
+  // fără Gmail-ul secundar legat, pagina se aduce la zi fără rutină
+  const fara = locPersonal();
+  raport.instaleazaProcesul(fara, 'dimineata');
+  fs.writeFileSync(path.join(fara, relD), fs.readFileSync(path.join(VECHI, 'pregateste-dimineata-10-dec-personal.md'), 'utf8').replace('{{rol}}', 'personal-asistent'));
+  git(fara, 'add', '-A');
+  git(fara, 'commit', '-qm', 'pagina de ieri');
+  assert.doesNotMatch(I.aduProceseleLaZi(fara), /Emailul secundar/);
+  assert.ok(!fs.existsSync(path.join(fara, 'operational', 'procese', 'email-secundar')));
+
+  // schimbată de om: nu se rescrie; asistentul îi propune rutina
+  const alt = locPersonal();
+  cuSecundar(alt);
+  raport.instaleazaProcesul(alt, 'dimineata');
+  const aOmului = `${fs.readFileSync(path.join(VECHI, 'pregateste-dimineata-10-dec-personal.md'), 'utf8').replace('{{rol}}', 'personal-asistent')}\nGrupul familiei nu intră.\n`;
+  fs.writeFileSync(path.join(alt, relD), aOmului);
+  git(alt, 'add', '-A');
+  git(alt, 'commit', '-qm', 'pagina omului');
+  const s = I.aduProceseleLaZi(alt);
+  assert.match(s, /„Dimineața” are procedura schimbată de om/);
+  assert.match(s, /pomenește Gmail-ul secundar, dar `citeste-email` e din 10 dec\. doar Gmail-ul de lucru.*propune-i rutina „Emailul secundar” \(`instaleaza\.js alege email-secundar`\)/);
+  assert.strictEqual(fs.readFileSync(path.join(alt, relD), 'utf8'), aOmului);
+  assert.ok(!fs.existsSync(path.join(alt, 'operational', 'procese', 'email-secundar')));
+});
+
+// ---------- 10 dec. (hotărârea lui Liviu): rutinele mici de pe calculator, seara ----------
+
+test('rezumatul grupurilor, mutat seara: pagina dimineții ia cel mai nou rezumat de la pagina de dinainte, cea a serii pe cel de azi', () => {
+  const sablon = (f) => fs.readFileSync(path.join(PROGRAM, 'sabloane', 'procese', f), 'utf8');
+  const dim = sablon('dimineata/activitati/pregateste-dimineata.md');
+  // găsește rezumatul de ieri seară, nu doar pe cel „de azi”; unul mai vechi decât pagina de dinainte nu-l ia
+  assert.match(dim, /cel mai nou rezumat al ei făcut de la pagina dimineții de dinainte încoace \(de ieri seară sau de azi\), `operational\/cazuri\/\*\/grupuri-whatsapp-<data>\/grupuri\.md`; unul mai vechi decât pagina de dinainte nu-l iei/);
+  assert.match(dim, /„Grupurile, până ieri la 18:25”/);
+  assert.match(dim, /^intrare: ".*de ieri seară sau de azi/m);
+  assert.doesNotMatch(dim, /grupuri-whatsapp-<azi>/);
+  const sea = sablon('seara/activitati/rezuma-seara.md');
+  assert.match(sea, /`operational\/cazuri\/\*\/grupuri-whatsapp-<azi>\/grupuri\.md`/);
+  const gr = sablon('grupuri-whatsapp/activitati/rezuma-grupuri.md');
+  assert.match(gr, /citești de la ora la care s-a făcut acela/);
+  assert.match(gr, /Fără niciunul, citești ultimele 24 de ore/);
+  assert.match(gr, /după pagina serii din aceeași zi/);
+});
+
+test('rezumatul grupurilor, mutat seara: aducerea la zi mută ora la rutina neatinsă și n-o mută la cea cu ora schimbată de om', () => {
+  const pune = (ore) => {
+    const personal = locPersonal();
+    cuWhatsapp(personal);
+    const dir = path.join(personal, 'operational', 'procese', 'grupuri-whatsapp');
+    fs.mkdirSync(path.join(dir, 'activitati'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'proces.md'), fs.readFileSync(path.join(VECHI, 'proces-grupuri-whatsapp-10-dec.md'), 'utf8').replace('{{gazda}}', 'ilinca').replace(/^ {2}ore: .*$/m, `  ore: ${ore}`));
+    fs.writeFileSync(path.join(dir, 'activitati', 'rezuma-grupuri.md'), fs.readFileSync(path.join(VECHI, 'rezuma-grupuri-10-dec.md'), 'utf8').replace('{{rol}}', 'personal-asistent'));
+    git(personal, 'add', '-A');
+    git(personal, 'commit', '-qm', 'rezumatul de dimineață');
+    return personal;
+  };
+  const neatins = pune('6-7');
+  assert.match(I.aduProceseleLaZi(neatins), /^„Rezumatul grupurilor” e adusă la forma nouă: rulează seara, între 18 și 19/);
+  assert.strictEqual(model.proces(neatins, 'grupuri-whatsapp').declansator.ore, '18-19');
+  assert.match(citeste(neatins, 'operational/procese/grupuri-whatsapp/activitati/rezuma-grupuri.md'), /citești de la ora la care s-a făcut acela/);
+  assert.deepStrictEqual(model.verifica(neatins), []);
+  assert.strictEqual(I.aduProceseleLaZi(neatins), null, 'a doua oară, nimic');
+  // ora schimbată de om (7–8): forma vine, ora rămâne a lui
+  const schimbat = pune('7-8');
+  assert.match(I.aduProceseleLaZi(schimbat), /^„Rezumatul grupurilor” e adusă la forma nouă/);
+  assert.strictEqual(model.proces(schimbat, 'grupuri-whatsapp').declansator.ore, '7-8');
 });

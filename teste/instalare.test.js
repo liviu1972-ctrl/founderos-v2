@@ -261,7 +261,8 @@ test('procesele asistentului: șabloanele citesc din afară fără unelte de tri
   fs.mkdirSync(wa, { recursive: true });
   fs.writeFileSync(path.join(wa, 'pachet.yaml'), 'id: whatsapp\nfel: conector\nversiune: 0.1.1\nnume: "WhatsApp"\nforma: propriu\nserver: whatsapp\ncapacitati: [mesagerie]\nal: om\n');
   fs.writeFileSync(path.join(wa, 'actiuni.yaml'), 'citeste-whatsapp: [list_chats, read_messages]\npregateste-whatsapp: [prepare_operation]\ntrimite-whatsapp: [execute_operation]\n');
-  assert.ok(I.proceseDeAles(personal).every((p) => p.sePoate));
+  // fără Gmail-ul secundar instalat, doar „Emailul secundar” nu se poate alege (10 dec., §19, 135)
+  assert.deepStrictEqual(I.proceseDeAles(personal).filter((p) => !p.sePoate).map((p) => [p.id, p.motiv]), [['email-secundar', 'cere Gmail-ul secundar legat pe acest calculator (instalare\\instaleaza-gmail-secundar.cmd)']]);
   assert.deepStrictEqual(I.alegeProces(personal, 'seara').fisiere, ['operational/procese/seara/proces.md', 'operational/procese/seara/activitati/rezuma-seara.md']);
   assert.throws(() => I.alegeProces(personal, 'pranzul'), /nu e în listă/);
   const p = model.proces(personal, 'seara');
@@ -272,7 +273,7 @@ test('procesele asistentului: șabloanele citesc din afară fără unelte de tri
 
   // `model.js verifica` pe calculatorul gazdei: uneltele lipsă se văd după ce e conectat. Cu WhatsApp instalat, cu
   // dimineața vine și rezumatul grupurilor (10 dec., §19, 123)
-  assert.strictEqual(I.alegeProces(personal, 'dimineata').cu, 'grupuri-whatsapp');
+  assert.deepStrictEqual(I.alegeProces(personal, 'dimineata').cu, ['grupuri-whatsapp']);
   const verifica = () => spawnSync(process.execPath, [path.join(PROGRAM, 'model.js'), 'verifica'], { cwd: personal, encoding: 'utf8', env: process.env });
   fs.writeFileSync(process.env.FOUNDEROS_CLAUDE_CONFIG, JSON.stringify({ claudeAiMcpEverConnected: ['claude.ai Gmail', 'claude.ai Google Calendar'], mcpServers: { whatsapp: {} } }));
   assert.match(verifica().stdout, /Nicio problemă/);

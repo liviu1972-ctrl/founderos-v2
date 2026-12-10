@@ -50,8 +50,8 @@ Dacă aplicația refuză programarea, asistentul nu încearcă a doua oară la f
 
 | Activitatea | Unde rulează |
 |---|---|
-| Pagina dimineții și a serii (email, calendar) | În cloud; dimineața ia rezumatul grupurilor din fișier, dacă e făcut. Gmail-ul secundar se citește doar pe calculator |
-| Rezumatul grupurilor de WhatsApp (rutina lui, între 6 și 7, doar la cine are WhatsApp) | Pe calculator; dacă era închis, rulează târziu, ca recuperare, și atunci ți se spune singur |
+| Pagina dimineții și a serii (Gmail-ul de lucru, calendar) | În cloud; iau rezumatele grupurilor și ale Gmail-ului secundar din fișier, dacă sunt făcute |
+| Rezumatul grupurilor de WhatsApp și „Emailul secundar” (rutinele lor, seara, între 18 și 19, doar la cine are WhatsApp, respectiv Gmail-ul secundar legat) | Pe calculator; dacă era închis, rulează târziu, ca recuperare, și atunci ți se spune singur |
 | Somnul, raportul lunar, verificarea de securitate | În cloud |
 | Urmărirea unei pagini de pe internet | În cloud |
 | O activitate care cere WhatsApp | Pe calculator; în aplicație, „așteaptă calculatorul”, apoi rulează o dată, la prima bătaie de acolo |
@@ -61,7 +61,7 @@ Dacă aplicația refuză programarea, asistentul nu încearcă a doua oară la f
 O activitate nu mai are unelte „dacă există” (10 dec.): o unealtă e cerută sau nu e. Ce vrea și cloud, și calculator se face din două rutine, ca dimineața și rezumatul grupurilor, sau din două activități, ca pagina și „Spune-mi pe Slack”.
 
 - **Rezultatul.** Din cloud, rezultatul unei rulări ajunge la om pe email și pe placa asistentului: emailul îl trimite asistentul la sfârșitul rulării, doar la adresele omului, oricare ar fi canalul ales de om. Pe Slack și pe WhatsApp pleacă doar ce rulează pe calculator; nu se trimite nimic mai târziu. Cine vrea pagina și pe Slack îi cere asistentului „vreau pagina și pe Slack”: rutina primește a doua activitate, „Spune-mi pe Slack”, care rulează pe calculator. Programarea are Gmail-ul între conectori când activitățile asistentului citesc emailul; altfel emailul nu pleacă, iar rezultatul rămâne pe placă.
-- **WhatsApp și Gmail-ul secundar** rămân pe calculator. `ceas.js cloud` spune dinainte care activități vor rula în cloud fără ele.
+- **WhatsApp și Gmail-ul secundar** rămân pe calculator, fiecare în rutina lui; nimic din ce rulează în cloud nu le cere (10 dec.: `citeste-email` e doar Gmail-ul de lucru, Gmail-ul secundar are `citeste-email-secundar`).
 - **Programarea de pe calculator rămâne**: ia ce cere calculatorul și locurile fără cloud. Se pune să bată pe la minutul 25: cloudul bate pe la :07–:10, iar o rulare durează cel mult 9 minute, deci la :25 calculatorul prinde ce a lăsat cloudul în aceeași oră. Aplicația Claude adaugă o întârziere fixă, de până la 15 minute: minutul din cron îl alegi după ora la care bate de fapt, care se vede în lista programărilor (de pildă, cron „14 * * * *” a bătut la :25).
 
 ## Cum arată în aplicație

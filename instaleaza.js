@@ -417,7 +417,7 @@ function main(argv, { env = process.env } = {}) {
     }
     const r = I().alegeProces(personal, pas);
     const titlu = (I().proceseDeAles(personal).find((p) => p.id === pas) || {}).titlu || pas;
-    return r.deja ? `Rutina „${titlu}” e pusă deja; o schimbi vorbind cu asistentul.\n` : `Rutina „${titlu}” e pusă în locul personal (${r.fisiere.length} fișiere). O rulează ceasul, la ora ei.${r.cu ? ` Cu el a venit și „${r.cu}”: grupurile de WhatsApp, citite pe acest calculator înaintea paginii dimineții.` : ''}\n`;
+    return r.deja ? `Rutina „${titlu}” e pusă deja; o schimbi vorbind cu asistentul.\n` : `Rutina „${titlu}” e pusă în locul personal (${r.fisiere.length} fișiere). O rulează ceasul, la ora ei.${(r.cu || []).map((x) => ` Cu ea a venit și „${(I().PROCESE_ASISTENT.find((y) => y.id === x) || { titlu: x }).titlu}”: ${I().VIN_CU_DIMINEATA[x].ce}.`).join('')}\n`;
   }
   if (cmd === 'urmareste') {
     const r = I().urmareste(personal, { id: a.id, titlu: a.titlu, ce: a.ce, cadenta: a.cadenta || undefined, ore: a.ore || undefined, surse: a.surse || [] });

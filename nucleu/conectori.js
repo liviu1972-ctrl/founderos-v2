@@ -150,9 +150,37 @@ function reguli(drepturi, pachete) {
 // unui conector propriu al omului (Gmail secundar, 7 dec.; §10, §19, 99) nu intră într-o rulare: rezultatul către om
 // pleacă pe canalele lui, prin Gmail-ul de lucru, iar o activitate care trimite o face prin conectorul de cont.
 const nuInRulare = (p, act) => p.forma === 'propriu' && p.al === 'om' && act === 'trimite-email';
+
+// Numele unei acțiuni în procese (`unelte_permise`; hotărârea lui Liviu, 10 dec., §19, 135). Un conector propriu nu
+// împarte cu unul de cont numele unei acțiuni: acțiunea lui care are și un conector de cont (al programului sau al
+// listei date) se cere în procese cu sufixul id-ului său, fără prefixul conectorului de cont (`gmail-secundar`:
+// `citeste-email-secundar`), iar numele simplu (`citeste-email`) e doar al contului, pe calculator și în cloud la fel.
+// Drepturile omului (`drepturi.yaml`) și paza trimiterilor rămân pe numele din `actiuni.yaml` (`trimite-email` le
+// acoperă pe amândouă). Regula ține doar de id și de numele acțiunilor, deci merge și cu un pachet instalat înainte.
+function actiuniDeCont(pachete = []) {
+  const m = new Map();
+  for (const p of [...alProgramului(), ...pachete]) if (p.forma === 'cont') for (const act of Object.keys(p.actiuni)) if (!m.has(act)) m.set(act, p.id);
+  return m;
+}
+function numeInProces(p, act, deCont = actiuniDeCont()) {
+  if (p.forma !== 'propriu' || !deCont.has(act)) return act;
+  const cont = deCont.get(act);
+  return `${act}-${p.id.startsWith(`${cont}-`) ? p.id.slice(cont.length + 1) : p.id}`;
+}
+// Acțiunea din `actiuni.yaml` a unui pachet pe care o cere numele din proces, sau null.
+function actiuneaDinProces(p, nume, deCont = actiuniDeCont()) {
+  return Object.keys(p.actiuni).find((act) => numeInProces(p, act, deCont) === nume) || null;
+}
+
 const pentruRulare = (actiuni, pachete) => {
-  const ale = lista(actiuni);
-  return [...new Set(pachete.flatMap((p) => unelteleActiunilor(ale.filter((a) => !nuInRulare(p, a)), [p], { generic: false })))].sort();
+  const ale = new Set(lista(actiuni));
+  const deCont = actiuniDeCont(pachete);
+  const r = [];
+  for (const p of pachete) for (const [act, unelte] of Object.entries(p.actiuni)) {
+    if (!ale.has(numeInProces(p, act, deCont)) || nuInRulare(p, act)) continue;
+    for (const u of unelte) r.push(`mcp__${p.server}__${u}`);
+  }
+  return [...new Set(r)].sort();
 };
 
 // Acțiunile care trimit în afară: cele numite `trimite-…` și partajarea, din orice pachet (§11, `citeste_din_afara`).
@@ -208,7 +236,11 @@ function undeRuleaza(unelte, { numite = null } = {}) {
     if (nume.length && nume.every((u) => felulUneltei(u) !== 'calculator')) continue;
     let conector = x;
     try {
-      const p = (numite || cunoscute(null)).find((k) => Object.hasOwn(k.actiuni, x) && k.forma === 'propriu') || (numite || cunoscute(null)).find((k) => Object.hasOwn(k.actiuni, x));
+      // după numele din proces: `citeste-email-secundar` e al Gmail-ului secundar (10 dec., §19, 135)
+      const toti = numite || cunoscute(null);
+      const deCont = actiuniDeCont(toti);
+      const are = (k) => !!actiuneaDinProces(k, x, deCont);
+      const p = toti.find((k) => are(k) && k.forma === 'propriu') || toti.find(are);
       if (p && p.nume) conector = p.nume;
     } catch { /* rămâne numele acțiunii */ }
     deCalculator.push({ actiune: x, conector });
@@ -487,7 +519,7 @@ function retrageContul(organizatie, id) {
 
 module.exports = {
   AI_PROGRAMULUI, INCLUSI, sursaDe, FORME, AL, citeste, reconectarea, alProgramului, instalatiLa, toate, serverulContului,
-  reguli, nenumite, pentruRulare, nuInRulare, neclasificate, trimiteInAfara, CITESTE_WEB, ACTIUNI_PROGRAM, problemeWeb,
+  reguli, nenumite, pentruRulare, nuInRulare, numeInProces, actiuneaDinProces, actiuniDeCont, neclasificate, trimiteInAfara, CITESTE_WEB, ACTIUNI_PROGRAM, problemeWeb,
   felulUneltei, undeRuleaza, undeRuleazaActivitatea, cereCalculator, areUnelteCont,
   configClaude, stareConector, conectat, nuLipseste, capacitatiLipsa, textLipsa, cunoscute,
   citesteEnv, mediuServer, listeazaUnelte, comandaServer, instaleaza, retrageContul,

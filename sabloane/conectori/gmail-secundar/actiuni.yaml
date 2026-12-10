@@ -1,7 +1,9 @@
 # Aceleași acțiuni ca la Gmail-ul de lucru (conectori/gmail), cu numele uneltelor serverului Google, deci aceleași drepturi
-# din drepturi.yaml și aceleași unelte_permise în procese. Fără create_filter și list_filters și fără setări: un filtru e o
-# regulă permanentă, iar dreptul gmail.settings.basic nu se cere. Lista e aliniată la `tools/list` real (7 dec., proba pe
-# viu): serverul Google n-are download_gmail_attachment, delete_draft și delete_label (le are conectorul din contul
+# din drepturi.yaml (`trimite-email` le acoperă pe amândouă). În procese (`unelte_permise`) se cer cu sufixul conectorului
+# (10 dec., §19, 135): citeste-email-secundar, organizeaza-email-secundar, scrie-ciorne-secundar, trimite-email-secundar;
+# `citeste-email` simplu e doar al Gmail-ului de lucru. Fără create_filter și list_filters și fără setări: un filtru e o
+# regulă permanentă, iar dreptul gmail.settings.basic nu se cere. Lista e aliniată la `tools/list` real (7 dec., proba
+# pe viu): serverul Google n-are download_gmail_attachment, delete_draft și delete_label (le are conectorul din contul
 # Claude), deci nici `sterge-definitiv`. Pe `/mcp/v1self` (rulările fără om) lipsesc send_message, reply, forward și
 # cele două apply_sensitive_*.
 citeste-email: [search_threads, get_thread, get_message, list_labels, list_drafts, get_draft]

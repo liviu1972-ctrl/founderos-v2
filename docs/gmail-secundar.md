@@ -9,6 +9,8 @@ scope: os/founderos
 
 Hotărât de Liviu pe 7 dec. („cel mai bine e să te apuci de treabă să facem acest conector”), după a doua opinie cerută la alt model. Rândul din [propuneri](propuneri.md) (7 dec.) are motivele și sursele; aici e imaginea întreagă: ce e, unde stă, cine ce face, scenariile și lista de lucru.
 
+Revizuit pe 10 dec. (hotărârea lui Liviu, „ok, fă așa, construiește acum”; specificația, §19, 135; raportul 154): în procese, Gmail-ul secundar e o unealtă aparte (`citeste-email-secundar`), cu rutina lui pe calculator, „Emailul secundar”; drepturile și paza rămân cum erau.
+
 Numele: „Gmail secundar” (hotărârea lui Liviu, 7 dec.; întâi spunea „personal” în loc de „secundar”, în nume, în id și în chei). E al doilea cont Gmail legat, personal sau tot de lucru; celălalt rămâne „Gmail-ul de lucru”.
 
 ## 1. Problema și hotărârea
@@ -28,7 +30,7 @@ Conectorul Gmail din Claude leagă un singur cont Google; al doilea îl înlocui
 
 **Pachetul** `sabloane/conectori/gmail-secundar/` (vine cu programul, ca WhatsApp; nu e cerut de nivelul 1):
 - `pachet.yaml`: `id: gmail-secundar`, `forma: propriu`, `al: om`, `capacitati: [email]`, `server: gmail-secundar`, `chei: [GMAIL_SECUNDAR_CLIENT_ID, GMAIL_SECUNDAR_CLIENT_SECRET]`. Id-ul `gmail` e al conectorului de cont și nu se refolosește (§10: un id, un singur pachet).
-- `actiuni.yaml`: aceleași acțiuni ca la `conectori/gmail` (`citeste-email`, `organizeaza-email`, `scrie-ciorne`, `trimite-email`, `sterge-definitiv` dacă există unealta), deci aceleași drepturi din `drepturi.yaml` și aceleași `unelte_permise` în procesele de dimineață și de seară, fără schimbare acolo.
+- `actiuni.yaml`: aceleași acțiuni ca la `conectori/gmail` (`citeste-email`, `organizeaza-email`, `scrie-ciorne`, `trimite-email`; serverul Google n-are unelte de ștergere definitivă), deci aceleași drepturi din `drepturi.yaml` (`trimite-email` le acoperă pe amândouă căsuțele). În procese, din 10 dec. (hotărârea lui Liviu; specificația, §19, 135), acțiunile lui au numele lor: `citeste-email-secundar`, `organizeaza-email-secundar`, `scrie-ciorne-secundar`, `trimite-email-secundar`; `citeste-email` simplu e doar Gmail-ul de lucru. Regula e a programului (`nucleu/conectori.js`, `numeInProces`: un conector propriu nu împarte cu unul de cont numele unei acțiuni; sufixul e id-ul lui, fără prefixul `gmail-`), deci ține și pentru instalările de dinainte.
 - Uneltele: lista fixă din pachet, luată din `tools/list` al serverului Google la proba pe viu și ținută pe versiune (`verifica` cere ca serverul să-și arate uneltele fără token). Numele sunt ale Google, aceleași ca la conectorul de cont. Fără `create_filter` și fără setări: un filtru e o regulă permanentă, iar dreptul `gmail.settings.basic` nu se cere.
 - `server/server.js`: MCP pe stdio, cu `fetch` spre Google (Streamable HTTP); doar ce are Node, fără biblioteci și fără excepția din §18.
 - `server/autorizare.js` (comanda `conecteaza`, ca `asociaza` la WhatsApp): client OAuth Desktop, întoarcerea pe `127.0.0.1` la un port liber, PKCE, `access_type=offline`. Drepturile cerute: `openid email gmail.readonly gmail.compose gmail.modify`.
@@ -46,7 +48,7 @@ Conectorul Gmail din Claude leagă un singur cont Google; al doilea îl înlocui
 
 **Paza pe destinatar** (`adaptoare/claude/paza-email.js`, `actiuni.js` `pazite`): azi ține doar conectorii de cont. Se lărgește la orice conector cu capacitatea `email` și acțiunea `trimite-email`. Câmpurile destinatarilor (`to`, `cc`, `bcc`, `draftId`) se confirmă pe `tools/list` real. Fără hook nou.
 
-**Rulările fără om:** citesc și Gmail-ul secundar, prin `/mcp/v1self`. Uneltele lui de trimitere nu se dau în rulări: rezultatul către om pleacă tot prin Gmail-ul de lucru (§10, „Canalele către om”). Un token căzut nu blochează rularea (ca S93): ce nu s-a putut citi se spune.
+**Rulările fără om:** îl citesc, prin `/mcp/v1self`, doar activitățile care cer `citeste-email-secundar` (10 dec.). Ca orice conector propriu, el cere calculator: o astfel de activitate rulează pe calculatorul omului, cloudul o amână („așteaptă calculatorul: cere Gmail secundar”), iar programarea din cloud n-o cuprinde. Pagina dimineții nu-l mai citește ea: îl citește rutina „Emailul secundar” (`sabloane/procese/email-secundar`, seara, între 18 și 19, pe calculator; specificația, §19, 136), care lasă `email-secundar.md` în cazul ei, de unde îl iau pagina serii (cel de azi) și pagina dimineții (cel mai nou de la pagina ei de dinainte), ca la grupurile de WhatsApp. Rutina vine când omul alege dimineața având Gmail-ul secundar legat, sau o dată, când o pagină neatinsă de dinainte e adusă la zi cu el legat; ștearsă de om, nu revine. Seara nu mai spune trimisele de aici, ci rezumatul de azi al primitelor. Uneltele lui de trimitere nu se dau în rulări, nici cu `trimite-email-secundar`: rezultatul către om pleacă tot prin Gmail-ul de lucru (§10, „Canalele către om”). Un token căzut nu blochează rularea (ca S93): ce nu s-a putut citi se spune.
 
 **Adresele omului:** adresa secundară intră în adresele lui (`destinatari.js eu --email`), deci un email către el însuși, din oricare cont, pleacă fără întrebare.
 
@@ -77,10 +79,11 @@ Pe fictiv: Ilinca Marin, cu Gmail-ul de lucru simulat, „ilinca.personal” pe 
 - *S140. Căutarea în ambele conturi.* „Ce mi-a scris Dan săptămâna asta?”: asistentul caută în amândouă și spune din care cont e fiecare email.
 - *S141. Răspunsul din contul firului.* Un fir din Gmail-ul secundar primește răspuns din Gmail-ul secundar, cu acordul Ilincăi în fereastră.
 - *S142. Către ea însăși.* Un email din contul secundar către adresa ei de lucru pleacă fără fereastră; către un străin, paza cere acordul (în sesiune) sau refuză (fără om).
-- *S143. Rularea de dimineață.* Rezumatul cuprinde și Gmail-ul secundar, citit prin `/mcp/v1self`; trimiterea rezultatului merge tot pe canalele ei, prin Gmail-ul de lucru.
+- *S143. Rularea de dimineață.* Rezumatul cuprinde și Gmail-ul secundar, citit prin `/mcp/v1self` de rutina „Emailul secundar” (din 10 dec.); trimiterea rezultatului merge tot pe canalele ei, prin Gmail-ul de lucru.
 - *S144. Tokenul căzut.* Ilinca își schimbă parola Google: rularea nu se blochează și spune că Gmail-ul secundar n-a putut fi citit; „Legăturile” arată „De reconectat”; „Reconectează” deschide pagina Google, iar după acord rândul e din nou legat.
 - *S145. Acordul Google.* La legare, asistentul face o căutare de probă: formularul Google apare în aplicație, cu rândul nostru în față; Ilinca alege „Always allow this tool”, iar căutările următoare nu mai cer acord. O trimitere arată și ea formularul; „Don't allow” (sau închiderea lui) o oprește. Într-o rulare de dimineață, înainte de acord, citirea Gmail-ului secundar nu se face, rezultatul spune ce are de făcut, iar Legăturile arată „așteaptă acordul tău”.
 - *S146. Cheia-capcană.* Secretul clientului și tokenurile nu apar în niciun răspuns, eroare, jurnal sau pagină.
+- *S189. Două căsuțe, fiecare unde merge* (10 dec.; specificația, §17). Pagina dimineții (`citeste-email`) rulează în cloud cu Gmail-ul de lucru și primește același lucru pe calculator; „Emailul secundar” (`citeste-email-secundar`) rulează doar pe calculator, iar `ceas.js cloud` n-o cuprinde. Paza trimiterilor, neschimbată.
 
 ## 6. Lista de lucru
 

@@ -2,7 +2,7 @@
 
 ## Ce face
 
-Leagă al doilea cont Gmail al omului (personal sau tot de lucru; „secundar” fiindcă primul e pe conectorul din contul Claude), prin serverul MCP Gmail al Google: caută și citește emailurile, le pune etichete, le mută în coș, scrie ciorne și, cu acordul omului, trimite. Uneltele au aceleași nume și aceleași acțiuni ca la Gmail-ul de lucru, deci drepturile omului și procesele rămân aceleași. Fiecare răspuns începe cu „[Gmail secundar: <adresa>]”, ca asistentul să spună din care cont e un email.
+Leagă al doilea cont Gmail al omului (personal sau tot de lucru; „secundar” fiindcă primul e pe conectorul din contul Claude), prin serverul MCP Gmail al Google: caută și citește emailurile, le pune etichete, le mută în coș, scrie ciorne și, cu acordul omului, trimite. Uneltele au aceleași nume și aceleași acțiuni ca la Gmail-ul de lucru, deci drepturile omului rămân aceleași (`trimite-email` le acoperă pe amândouă). În procese, acțiunile lui se cer cu numele lor (`citeste-email-secundar`; `citeste-email` simplu e doar Gmail-ul de lucru), iar o activitate care le cere rulează pe calculatorul omului: pagina dimineții îl citește prin rutina „Emailul secundar”. Fiecare răspuns începe cu „[Gmail secundar: <adresa>]”, ca asistentul să spună din care cont e un email.
 
 ## Ce nu face
 
@@ -10,6 +10,7 @@ Leagă al doilea cont Gmail al omului (personal sau tot de lucru; „secundar”
 - Nu face filtre și nu schimbă setările contului (fără `create_filter`, fără dreptul `gmail.settings.basic`): un filtru e o regulă permanentă.
 - Nu e canalul prin care asistentul îi scrie omului: acela rămâne Gmail-ul de lucru (§10, „Canalele către om”).
 - Într-o rulare fără om nu trimite nimic: uneltele lui de trimitere nu intră în rulări, iar acolo cheamă `/mcp/v1self`, unde ele lipsesc.
+- Nu rulează în cloud: e un server de pe calculatorul omului, deci rutinele care îl cer așteaptă calculatorul pornit.
 
 ## Limitele cunoscute
 
