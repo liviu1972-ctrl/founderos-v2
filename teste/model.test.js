@@ -164,7 +164,7 @@ test('activități: ordinea din proces, felul de lucru, pașii și procedura', (
     intrare: 'cererea clientului', rezultat: 'prețul calculat',
     // metodologia 1.4, §3a: fără obiecte numite și fără criteriu de predare
     intrari: [], rezultate: [], criteriuPredare: null,
-    unelte: [], unelteOptionale: [], citesteDinAfara: false, surseWeb: [], termenZile: 2,
+    unelte: [], dacaExistaRetras: [], canal: null, citesteDinAfara: false, surseWeb: [], termenZile: 2,
     pasi: ['Ia cererea: ce vrea clientul', 'Caută în lista de prețuri', 'Calculează „la cheie”', 'Scrie prețul pe două rânduri'],
     procedura: 'Pe larg, cu **atenție**.\n\n### Detalii\n\nRămân în procedură.', cale: 'operational/procese/ofertare/activitati/calcul-pret.md',
     // diagrama (17 nov.): fără „asteapta” și decizie; un „###” fără număr e partea întâi a procedurii

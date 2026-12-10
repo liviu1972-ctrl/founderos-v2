@@ -129,7 +129,8 @@ test('S69: instalarea nivelului 1, a doua rulare neschimbătoare, verificarea î
   assert.deepStrictEqual(v.pasi.filter((p) => p.optional).map((p) => p.id), ['drive', 'whatsapp', 'gmail-secundar']);
   assert.deepStrictEqual(v.pasi.filter((p) => p.stare === 'facut').map((p) => p.id), ['program', 'loc-personal', 'ceas-pus']);
   assert.strictEqual(v.complet, false);
-  assert.strictEqual(pas(v, 'procese').titlu, 'Alege ce face Ada singur(ă): cel puțin un proces gata făcut, pus');
+  assert.strictEqual(pas(v, 'procese').titlu, 'Alege ce face Ada singur(ă): cel puțin o rutină în locul personal, dintr-un exemplu sau făcută cu Ada');
+  assert.match(pas(v, 'procese').cum, /Îți arată câteva exemple .*: alegi unul, îl schimbi sau îi spui ce vrei, iar Ada face rutina de la zero\./);
   assert.match(pas(v, 'email').cum, /„Ada, hai să legăm emailul”/);
 
   // notele asistentului: emailul merge, calendarul nu încă
@@ -159,11 +160,14 @@ test('S69: instalarea nivelului 1, a doua rulare neschimbătoare, verificarea î
   assert.strictEqual(pas(I.verificare(personal), 'onboarding').stare, 'de_facut', 'formularele goale nu sunt un onboarding început');
   fs.appendFileSync(surse, '\n- Emailul: conectorul Gmail, doar citire (spus de om, 2026-11-19)\n');
 
-  // 26 nov.: amândouă se pot alege și fără WhatsApp; dimineața, o singură dată
+  // 26 nov.: amândouă se pot alege și fără WhatsApp; dimineața, o singură dată. 10 dec. (§19, 123, 124): lista e de
+  // exemple, iar rezumatul grupurilor cere WhatsApp
   const lista = instaleaza(radacina, 'alege').stdout;
+  assert.match(lista, /^Exemple de rutine gata făcute\. Omul alege una, o schimbă după ce vrea sau spune ce vrea, iar asistentul face rutina de la zero; nimic nu se pune fără el, în afară de întreținere\.$/m);
   assert.match(lista, /^- dimineata: Dimineața, tot ce a venit .*în weekend, doar ce nu poate aștepta$/m);
   assert.match(lista, /^- seara: Seara, rezumatul zilei .*în zilele lucrătoare/m);
-  assert.doesNotMatch(lista, /nu se poate alege/);
+  assert.doesNotMatch(lista, /^- (dimineata|seara):.*nu se poate alege/m);
+  assert.match(lista, /^- grupuri-whatsapp: Rezumatul grupurilor, .*nu se poate alege acum: cere WhatsApp legat/m);
   assert.match(instaleaza(radacina, 'alege', 'dimineata').stdout, /Procesul „dimineata” e pus în locul personal \(2 fișiere\)/);
   assert.match(instaleaza(radacina, 'alege', 'dimineata').stdout, /e pus deja/);
   assert.deepStrictEqual(model.verifica(personal), []);
@@ -184,7 +188,7 @@ test('S69: instalarea nivelului 1, a doua rulare neschimbătoare, verificarea î
   const acum = new Date();
   const l = ceas.incepe(personal, 'dimineata', { acum, program: PROGRAM, oricum: true });
   assert.strictEqual(l.rol, 'personal-asistent');
-  assert.deepStrictEqual(l.unelte, ['citeste-email', 'citeste-calendar', 'citeste-whatsapp']);
+  assert.deepStrictEqual(l.unelte, ['citeste-email', 'citeste-calendar'], 'fără „dacă există” (10 dec.)');
   assert.match(l.text, new RegExp(` Azi e (luni|marți|miercuri|joi|vineri|sâmbătă|duminică), ${ceas.cheieZi(acum)}\\.`), 'ziua, în textul rulării');
   ceas.incheie(personal, 'dimineata', { rezultat: 'reusita', rezumat: '12 emailuri, 3 așteaptă răspuns; 2 întâlniri azi, prima la 10:00.', acum });
   const task = T.toate(personal).find((x) => x.caz === l.caz);
@@ -204,7 +208,7 @@ test('S69: instalarea nivelului 1, a doua rulare neschimbătoare, verificarea î
   assert.match(instaleaza(radacina, 'noteaza', 'email', '--nu-vreau').stderr, /„email” nu e un pas „dacă vrei”/);
   t = instaleaza(radacina, 'stare').stdout;
   assert.match(t, /\[ \] Drive-ul legat \(dacă vrei\) · nu-l vrei \(spus lui Ada, /);
-  assert.match(t, /\n\nDacă vrei: WhatsApp legat\.\nFără el, procesul de seară nu se poate alege\./);
+  assert.match(t, /\n\nDacă vrei: WhatsApp legat\.\nFără el, grupurile de WhatsApp nu intră în pagina dimineții\./);
   assert.strictEqual(stare(radacina).complet, true);
 });
 
@@ -240,7 +244,7 @@ test('S148: pasul „WhatsApp legat”: programul de instalare, apoi „Asociaz�
   }
 });
 
-test('procesele asistentului: șabloanele citesc din afară fără unelte de trimitere; WhatsApp, doar dacă există', () => {
+test('procesele asistentului: șabloanele citesc din afară fără unelte de trimitere; WhatsApp, în rutina lui', () => {
   const radacina = temp('fos-instalare-procese-');
   const personal = path.join(radacina, 'personal');
   assert.strictEqual(instaleaza(radacina, ...DATE).status, 0);
@@ -265,24 +269,48 @@ test('procesele asistentului: șabloanele citesc din afară fără unelte de tri
   assert.deepStrictEqual(model.verifica(personal), []);
   assert.deepStrictEqual(I.proceseleAsistentului(personal).map((x) => x.id), ['seara']);
 
-  // `model.js verifica` pe calculatorul gazdei: uneltele lipsă se văd după ce e conectat
-  I.alegeProces(personal, 'dimineata');
+  // `model.js verifica` pe calculatorul gazdei: uneltele lipsă se văd după ce e conectat. Cu WhatsApp instalat, cu
+  // dimineața vine și rezumatul grupurilor (10 dec., §19, 123)
+  assert.strictEqual(I.alegeProces(personal, 'dimineata').cu, 'grupuri-whatsapp');
   const verifica = () => spawnSync(process.execPath, [path.join(PROGRAM, 'model.js'), 'verifica'], { cwd: personal, encoding: 'utf8', env: process.env });
   fs.writeFileSync(process.env.FOUNDEROS_CLAUDE_CONFIG, JSON.stringify({ claudeAiMcpEverConnected: ['claude.ai Gmail', 'claude.ai Google Calendar'], mcpServers: { whatsapp: {} } }));
   assert.match(verifica().stdout, /Nicio problemă/);
-  // fără WhatsApp conectat, dimineața nu e o problemă: îl citește doar dacă există
+  // fără WhatsApp conectat, dimineața nu e o problemă (nu-l cere); rezumatul grupurilor, care îl cere, da
   fs.writeFileSync(process.env.FOUNDEROS_CLAUDE_CONFIG, JSON.stringify({ claudeAiMcpEverConnected: ['claude.ai Gmail', 'claude.ai Google Calendar'] }));
-  assert.match(verifica().stdout, /Nicio problemă/);
+  assert.match(verifica().stdout, /rezuma-grupuri\.md: gazda „ilinca” \(acest calculator\) nu are „citeste-whatsapp”/);
+  assert.doesNotMatch(verifica().stdout, /pregateste-dimineata/);
   // fără nicio sursă, conectorii din cont sunt „nu știu”: nu se spun lipsă (8 dec.)
   fs.writeFileSync(process.env.FOUNDEROS_CLAUDE_CONFIG, '{}');
-  assert.match(verifica().stdout, /Nicio problemă/);
+  assert.doesNotMatch(verifica().stdout, /pregateste-dimineata/);
   // Claude Code a spus că în cont nu e niciun conector: lipsesc
   const cont = path.join(path.dirname(process.env.FOUNDEROS_CLAUDE_CONFIG), 'conectori-cont.json');
   fs.writeFileSync(cont, JSON.stringify({ la: new Date().toISOString(), sursa: 'claude mcp list', conectori: {} }));
   try {
     assert.match(verifica().stdout, /pregateste-dimineata\.md: gazda „ilinca” \(acest calculator\) nu are „citeste-email”/);
-    assert.doesNotMatch(verifica().stdout, /citeste-whatsapp/);
+    assert.doesNotMatch(verifica().stdout, /pregateste-dimineata\.md: [^\n]*citeste-whatsapp/);
   } finally { fs.rmSync(cont, { force: true }); }
+});
+
+test('pasul rutinelor (10 dec., §19, 124): îl face și o rutină făcută de om cu asistentul; întreținerea și un proces fără declanșator, nu', () => {
+  const radacina = temp('fos-instalare-rutina-proprie-');
+  const personal = path.join(radacina, 'personal');
+  assert.strictEqual(instaleaza(radacina, ...DATE).status, 0);
+  const pas = (id) => I.verificare(personal).pasi.find((p) => p.id === id);
+  const scrieProces = (id, cap) => {
+    const dir = path.join(personal, 'operational', 'procese', id);
+    fs.mkdirSync(path.join(dir, 'activitati'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'proces.md'), `---\nid: ${id}\ntitlu: "${id}"\nstare: activ\n${cap}gazda: ilinca\nactivitati: [${id}]\n---\n`);
+    fs.writeFileSync(path.join(dir, 'activitati', `${id}.md`), `---\nid: ${id}\ntitlu: "${id}"\nrol: personal-asistent\nfel_de_lucru: autonom\nunelte_permise: [citeste-calendar]\n---\n\n## Procedura\n\nCitește agenda.\n`);
+  };
+  // un proces pornit de om nu e rutină; întreținerea (grupul programului) nu se numără
+  scrieProces('facturi', 'declansator:\n  fel: om\n');
+  scrieProces('curatenie', 'grup: founderos\ndeclansator:\n  fel: timp\n  cadenta: zilnic\n  ore: 3-4\n');
+  assert.strictEqual(pas('procese').stare, 'de_facut');
+  // o rutină făcută de la zero cu asistentul, după forma din `cunoastere/formate.md`
+  scrieProces('agenda-vinerea', 'declansator:\n  fel: timp\n  cadenta: saptamanal\n  ore: 16-17\n');
+  assert.deepStrictEqual(model.verifica(personal), []);
+  assert.strictEqual(pas('procese').stare, 'facut');
+  assert.match(pas('procese').urma, /„agenda-vinerea”/);
 });
 
 test('notele asistentului: rescrise în ordinea pașilor, cu ultima încercare a fiecărui pas', () => {

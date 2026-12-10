@@ -477,7 +477,7 @@
       const asteapta = ale.find((x) => !x.stafeta) || ale[0];
       return h('li', {}, h('details', { clasa: 'rand-strans', open: !!pg.deschise[cheie], latoggle: (ev) => { pg.deschise[cheie] = ev.target.open; } },
         h('summary', { clasa: 'rand sus' }, h('span', { clasa: 'tip-element' }, ic('repeat')), h('div', {},
-          h('span', { clasa: 't' }, felul('proces'), h('b', { text: p.titlu }), h('span', { clasa: 'cand-rulat', text: ` · ${cand}` }), rau ? [' ', h('span', { clasa: 'stare rau', text: REZ[r.rezultat] })] : null),
+          h('span', { clasa: 't' }, felul('proces', false, null, p), h('b', { text: p.titlu }), h('span', { clasa: 'cand-rulat', text: ` · ${cand}` }), rau ? [' ', h('span', { clasa: 'stare rau', text: REZ[r.rezultat] })] : null),
           asteapta ? h('span', { clasa: 'sub' }, h('span', { clasa: 'semn', tabindex: '0', 'data-tip': asteapta.tip }, ic('hourglass'), asteapta.semn), ` ${asteapta.sub}; ${asteapta.dupa}`) : null,
           scurt ? h('span', { clasa: 'sub scurt', text: scurt }) : null),
           alese.length ? h('span', { clasa: 'stare tip', text: `${alese.length === 1 ? 'un task propus, ales' : `${alese.length} taskuri propuse, alese`}` }) : null,
@@ -565,7 +565,9 @@
     // asistentul să se schimbe la o rutină sau la felul lui de lucru. Trei alegeri, cu un clic: „Schimbă așa” (pagina
     // propunerii, pe schimbarea cu agentul, ca în Jurnalul unei organizații), „Fă un task” (`task.creeaza`, apoi
     // `observatie.inchide` cu `urmare: task`) și „Nu e cazul” (`observatie.inchide` cu `urmare: nimic`).
-    const ARTICULAT = { proces: 'rutina', activitate: 'pasul', strategie: 'aria', proiect: 'proiectul', livrabil: 'livrabilul', task: 'taskul', caz: 'rularea' };
+    // „rutina” doar la procesul pornit de ceas (10 dec.); cel pornit de om e „procesul”
+    const articulat = (e) => (e.tip === 'proces' ? (L.eRutina(e) ? 'rutina' : 'procesul') : ARTICULAT[e.tip]);
+    const ARTICULAT = { activitate: 'pasul', strategie: 'aria', proiect: 'proiectul', livrabil: 'livrabilul', task: 'taskul', caz: 'rularea' };
     // Blocajul somnului (sau al altui proces al programului, nucleu/ceas.js): procesul din grupul founderos, din cazul lui.
     function procesOprit(o) {
       if (o.campuri.fel !== 'blocaj' || !/^caz:/.test(String(o.campuri.despre || ''))) return null;
@@ -583,10 +585,10 @@
     function despreRutina(o) {
       const d = o.campuri.despre ? idx().element(o.campuri.despre) : null;
       if (!d) return null;
-      if (d.tip === 'activitate') { const p = idx().element(`proces:${d.id.split('/')[0]}`); return `la rutina „${p ? p.titlu : d.id.split('/')[0]}”, pasul „${d.titlu}”`; }
-      if (d.tip === 'caz') { const p = idx().element(d.parinte); return p ? `la rutina „${p.titlu}”` : null; }
+      if (d.tip === 'activitate') { const p = idx().element(`proces:${d.id.split('/')[0]}`); return `la ${p ? articulat(p) : 'procesul'} „${p ? p.titlu : d.id.split('/')[0]}”, pasul „${d.titlu}”`; }
+      if (d.tip === 'caz') { const p = idx().element(d.parinte); return p ? `la ${articulat(p)} „${p.titlu}”` : null; }
       if (d.tip === 'rol') return `la ${d.campuri.personaj || d.titlu}`;
-      return `la ${ARTICULAT[d.tip] || L.felulAfisat(d.tip, 'personal')} „${d.titlu}”`;
+      return `la ${articulat(d) || L.felulAfisat(d.tip, 'personal')} „${d.titlu}”`;
     }
     function alegePropunerea(o, ce) {
       if (ce === 'schimba') { location.hash = `#/observatie/${o.id}/schimba`; return Promise.resolve(null); }
@@ -637,14 +639,14 @@
         h('p', { clasa: 'fraza', text: `Ce faci tu, pas cu pas, și ce face ${nume} ${v.singur}, pentru tine.` }),
         h('h2', { text: 'Ce fac eu' }),
         aleMele.length ? h('ul', { clasa: 'randuri' }, aleMele.map((p) => h('li', {}, h('a', { clasa: 'rand-legatura', href: `#/proces/${p.id}` },
-          h('span', { clasa: 'tip-element' }, ic('workflow')), h('div', {}, h('span', { clasa: 't' }, felul('proces'), p.titlu), p.campuri.rezultat ? h('span', { clasa: 'sub', text: p.campuri.rezultat }) : null), ic('chevron-right')))))
+          h('span', { clasa: 'tip-element' }, ic('workflow')), h('div', {}, h('span', { clasa: 't' }, felul('proces', false, null, p), p.titlu), p.campuri.rezultat ? h('span', { clasa: 'sub', text: p.campuri.rezultat }) : null), ic('chevron-right')))))
           : h('p', { clasa: 'linie-linistita' }, ic('message-circle'), h('span', {}, `O rutină nouă o faci vorbind cu ${nume}, în chat: `, h('q', { text: 'fă-mi o rutină pentru plata facturilor, la începutul lunii' }), '.')),
         h('h2', { text: `Ce face ${nume} ${v.singur}` }),
         auto.length ? h('ul', { clasa: 'randuri' }, auto.map((p) => {
           const r = p.campuri.ultimulRezultat;
           const dec = p.campuri.declansator;
           return h('li', {}, h('a', { clasa: 'rand-legatura', href: '#/placa/asistent' },
-            h('span', { clasa: 'tip-element' }, ic('repeat')), h('div', {}, h('span', { clasa: 't' }, felul('proces'), p.titlu),
+            h('span', { clasa: 'tip-element' }, ic('repeat')), h('div', {}, h('span', { clasa: 't' }, felul('proces', false, null, p), p.titlu),
               h('span', { clasa: 'sub', text: [dec.cand || dec.text, r ? `a rulat ${L.ziRelativa(r.la)}, la ${ora(r.la)}` : 'n-a rulat încă'].filter(Boolean).join(' · ') })), ic('chevron-right')));
         })) : h('p', { clasa: 'linie-linistita' }, ic('bot'), h('span', {}, `${nume} nu face încă nimic ${v.singur}. Alegi ce face vorbind cu ${v.ea} în chat.`)),
       ];
@@ -759,7 +761,7 @@
           c.note.length ? [h('p', { clasa: 'mic strat-text', text: c.numar != null ? `caietul: ${c.numar === 1 ? 'o notă' : `${c.numar} note`}; cele mai noi` : 'caietul: ultimele titluri, fără date' }), titluri(c.note.map((x) => [x.titlu, x.data ? L.zi(x.data) : null]))]
             : h('p', { clasa: 'mic strat-text', text: dinPanou ? 'Ce a învățat despre tine e în panoul de mai sus. Caietul, unde își notează ce învață din lucru, e gol deocamdată.' : personal ? 'Caietul e gol deocamdată: se umple din onboarding și din ce îi spui.' : 'Caietul e gol deocamdată.' }),
           strat('workflow', personal ? 'Rutinele tale' : 'Procesele'),
-          np ? titluri(t.procese.map((p) => [p.titlu, personal ? 'rutina ta' : null])) : h('p', { clasa: 'mic strat-text', text: personal ? 'Nicio rutină încă.' : 'Niciun proces încă.' }),
+          np ? titluri(t.procese.map((p) => [p.titlu, personal ? (L.eRutina(p) ? 'rutina ta' : 'procesul tău') : null])) : h('p', { clasa: 'mic strat-text', text: personal ? 'Nicio rutină încă.' : 'Niciun proces încă.' }),
         ] });
     }
     // „Unelte legate”: la asistent, ce a notat verificarea instalării (§19, 66); altfel, uneltele cerute de fișă.

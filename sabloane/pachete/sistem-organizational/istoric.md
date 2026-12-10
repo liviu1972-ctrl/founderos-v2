@@ -2,6 +2,10 @@
 
 Schimbările de formă ale pachetului, cele mai noi sus: ce s-a adăugat, ce s-a mutat, după ce rețetă. Istoricul nu ajunge în organizații și nu le cere rolurilor să recitească nimic; ce privește o organizație se scrie în `rol/schimbari.md`.
 
+## 0.1.7, 10 decembrie 2026: metodologia 1.5
+
+Cartea `biblioteca/metodologia.md` e acum metodologia 1.5, întocmai (hotărârea lui Liviu, 10 dec.): „rutină” e numele scurt, canonic, al procesului pe care îl pornește singur un declanșator automat; în fișiere rămâne `proces`. Doar cartea și `cunoastere/surse.md` s-au schimbat; nimic de făcut în organizații, deci nicio intrare în `rol/schimbari.md`. Tot atunci, `cunoastere/puncte-slabe-si-goluri.md` are un rând nou: o unealtă „dacă există” nu mai e (hotărârea lui Liviu, 10 dec.); agentul întreabă dacă se poate fără ea și desparte lucrul în două activități sau două rutine.
+
 ## 0.1.6, 5 decembrie 2026: colegii puși la instalare
 
 Programul de instalare al nivelului 2 (`instaleaza-organizatie.cmd`, cerut de Liviu) îl întreabă pe fondator de colegi și îi pune în `membri.yaml` înainte de copia pe GitHub (`instaleaza.js organizatie membru`). La repriza 6, agentul citește întâi `membri.yaml` și îi arată pe cei puși deja, ca să-i confirme omul, apoi întreabă doar de ceilalți. Nimic de făcut în organizațiile cu onboardingul încheiat, deci nicio intrare în `rol/schimbari.md`.

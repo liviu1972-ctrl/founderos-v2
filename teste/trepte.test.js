@@ -54,7 +54,7 @@ test('model.js verifica spune o treaptă necunoscută și un `prin:` necunoscut;
   const M = require('../nucleu/model');
   const pb = M.verifica(loc());
   assert.ok(pb.includes('roluri/arhiva/fisa.md: memorie „uriasa”: mica, medie, mare (fără rând, „medie”)'), pb.join('\n'));
-  assert.ok(pb.includes('operational/procese/consolidare/activitati/alta.md: prin „vis”: somn'), pb.join('\n'));
+  assert.ok(pb.includes('operational/procese/consolidare/activitati/alta.md: prin „vis”: somn, scrie-omului'), pb.join('\n'));
   assert.ok(!pb.some((x) => /vanzari\/fisa|birou\/fisa|activitati\/somn\.md: prin/.test(x)), pb.join('\n'));
   assert.strictEqual(M.activitate(loc(), 'consolidare', 'somn').prin, 'somn');
 });

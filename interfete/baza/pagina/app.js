@@ -26,11 +26,12 @@
   let N2 = null;
   let GZ = null;
   const personal = () => !!(PO && stare.inst && stare.inst.loc.fel === 'personal');
-  // Numele afișate (hotărârea lui Liviu, 24 nov.): pe locul personal, „Rutinele mele”, „rutină”, „Ariile vieții”,
-  // „propunere de schimbare”; într-o organizație, cele canonice. Harta e una singură, în logica.js.
+  // Numele afișate (hotărârea lui Liviu, 24 nov.): pe locul personal, „Rutinele mele”, „rutină” (din 10 dec., doar la
+  // procesul pornit de ceas), „Ariile vieții”, „propunere de schimbare”; într-o organizație, cele canonice. Harta e
+  // una singură, în logica.js.
   const felLoc = () => (stare.inst && stare.inst.loc ? stare.inst.loc.fel : null);
   const cap = (c) => L.capitolAfisat(c, felLoc());
-  const tipText = (tip) => L.felulAfisat(tip, felLoc());
+  const tipText = (tip, element) => L.felulAfisat(tip, felLoc(), element);
   const incarcaScript = (src) => new Promise((gata) => { const s = document.createElement('script'); s.src = src; s.onload = gata; s.onerror = gata; document.head.appendChild(s); });
   const incarcaStil = (href) => new Promise((gata) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; l.onload = gata; l.onerror = gata; document.head.appendChild(l); });
   // 2.19.0: gesturile pe lucrul pregătit (`gesturi.js`, raportul 105), tot doar ale aplicației, încărcate la fel.
@@ -161,7 +162,7 @@
               : h('a', { clasa: 'buton mare', href: c.href }, h('span', { text: c.buton }), ic('chevron-right')),
             lista.length > 1 ? h('button', { clasa: 'buton text', type: 'button', text: 'Mai târziu', laclick: () => { pagina.amanate = pagina.amanate.filter((k) => k !== c.element.cheie).concat([c.element.cheie]); randeaza(); spune('Cererea s-a mutat la coadă.'); } }) : null)),
       unCuvant, randIns,
-      apoi.length ? h('section', { clasa: 'apoi' }, h('h2', { text: 'Apoi' }), h('ul', {}, apoi.map((x) => h('li', {}, h('a', { href: x.href }, avatar(x.cine), h('span', { clasa: 't' }, felul(x.element.tip), x.titlu), h('span', { clasa: 'cand', text: x.cand }), ic('chevron-right')))))) : null,
+      apoi.length ? h('section', { clasa: 'apoi' }, h('h2', { text: 'Apoi' }), h('ul', {}, apoi.map((x) => h('li', {}, h('a', { href: x.href }, avatar(x.cine), h('span', { clasa: 't' }, felul(x.element.tip, false, null, x.element), x.titlu), h('span', { clasa: 'cand', text: x.cand }), ic('chevron-right')))))) : null,
       deAflat, ajutor, linie, comuta,
     ];
   }
@@ -291,7 +292,7 @@
         // harta proceselor (2.2.0): procesele grupului, cu săgeată unde unul trimite cazurile în altul
         !g.founderos && g.procese.length > 1 && window.Diagrama ? hartaProceselor(g) : null,
         g.procese.length ? h('ul', { clasa: 'randuri' }, g.procese.map((p) => h('li', {}, h('div', { clasa: 'rand rand-sus' }, h('span', { clasa: 'tip-element' }, ic(g.founderos ? 'shield-check' : 'workflow')), h('div', {},
-          felul('proces'), h('a', { clasa: 'titlu', href: `#/proces/${p.id}`, text: p.titlu }), p.stare !== 'activ' ? [' ', h('span', { clasa: 'stare', text: L.stare(p) })] : null,
+          felul('proces', false, null, p), h('a', { clasa: 'titlu', href: `#/proces/${p.id}`, text: p.titlu }), p.stare !== 'activ' ? [' ', h('span', { clasa: 'stare', text: L.stare(p) })] : null,
           p.campuri.rezultat ? h('span', { clasa: 'sub', text: p.campuri.rezultat }) : null, undeCazuri(p)))))) : h('p', { clasa: 'mic', text: 'Niciun proces.' }),
       ]) : h('p', { clasa: 'gol' }, ic('workflow'), h('b', { text: 'Niciun macroproces și niciun proces încă.' })),
     ];
@@ -357,7 +358,7 @@
     if (!p) return [inapoi('#/operational', cap('operational')), h('h1', { text: 'Procesul nu e aici' })];
     if (ciorna) {
       const img = pr.imagineNoua;
-      return [inapoi('#/operational', cap('operational')), felul('proces', true), h('h1', { text: `Ciornă: ${p.titlu}` }),
+      return [inapoi('#/operational', cap('operational')), felul('proces', true, null, p), h('h1', { text: `Ciornă: ${p.titlu}` }),
         h('p', { clasa: 'fraza', text: 'Agentul a citit imaginea și a scris ciorna procesului. Unde imaginea nu spune destul, a pus „?”. Ciorna nu e încă în modelul organizației.' }),
         img ? h('figure', { clasa: 'sch-imagine' }, h('img', { src: img.url, alt: 'Imaginea adusă' }), h('figcaption', { text: `Imaginea adusă: ${img.nume}` })) : null,
         window.Diagrama ? diagramaProcesului(p) : null];
@@ -371,7 +372,7 @@
     const areActivitati = idx.copii(p.cheie, ['activitate', 'subproces']).length > 0;
     return [
       inapoi('#/operational', cap('operational')),
-      felul('proces', true),
+      felul('proces', true, null, p),
       h('h1', { text: p.titlu }),
       h('p', { clasa: 'fraza' }, `Pornește ${p.campuri.declansator.fel === 'om' ? 'când îl deschide un om' : p.campuri.declansator.text}.${p.campuri.rezultat ? ` Se termină cu: ${p.campuri.rezultat}.` : ''}`,
         urmator ? [' Apoi cazul trece în ', h('a', { href: `#/proces/${urmator.id}`, text: urmator.titlu }), '.'] : null),
@@ -1743,7 +1744,7 @@
       acts.length ? LC.rand({ cheie: 'activitati', titlu: 'Activitățile rolului', iconita: 'square-check-big', rezumat: rezAct, corp: () => peFel.map(([f, l]) => [h('p', { clasa: 'fel-cap' }, semnFel(f), h('span', { text: FEL[f][1] })),
         h('ul', { clasa: 'randuri' }, l.map((a) => { const p = idx.element(`proces:${a.id.split('/')[0]}`); return h('li', {}, h('a', { clasa: 'titlu', href: `#/activitate/${a.id}`, text: a.titlu }), h('span', { clasa: 'sub', text: `în procesul „${p ? p.titlu : a.id.split('/')[0]}”` })); }))]) }) : null,
       proc.length ? LC.rand({ cheie: 'procese', titlu: 'Procesele de care răspunde', iconita: 'workflow', rezumat: `${proc.length === 1 ? 'unul' : proc.length}: ${proc.map((p) => `„${p.titlu}”`).join(', ')}`,
-        corp: () => h('ul', { clasa: 'randuri' }, proc.map((p) => h('li', {}, felul('proces'), h('a', { clasa: 'titlu', href: `#/proces/${p.id}`, text: p.titlu }), p.stare !== 'activ' ? [' ', stareEl(p)] : null,
+        corp: () => h('ul', { clasa: 'randuri' }, proc.map((p) => h('li', {}, felul('proces', false, null, p), h('a', { clasa: 'titlu', href: `#/proces/${p.id}`, text: p.titlu }), p.stare !== 'activ' ? [' ', stareEl(p)] : null,
           h('span', { clasa: 'sub', text: `responsabilul procesului: ${t.length ? t.map((x) => L.numeActor(idx, `om:${x}`)).join(', ') : 'nimeni încă'}, ${t.length > 1 ? 'titularii rolului' : 'titularul rolului'}` })))) }) : null,
     ].filter(Boolean) : [];
     return [
@@ -1778,7 +1779,7 @@
       ...Object.keys(NUM).map((t) => { const n = o.raspunde.filter((x) => x.element.tip === t).length; return n ? (n === 1 ? NUM[t][0] : `${n} ${NUM[t][1]}`) : null; })].filter(Boolean).join(', ');
     const href = (e) => (e.tip === 'organizatie' ? '#/organizatia' : e.tip === 'macroproces' ? '#/operational' : hrefElement(e.cheie));
     const randRasp = o.raspunde.length && LC ? LC.rand({ cheie: 'raspunde', titlu: 'De ce răspunde', iconita: 'flag', rezumat: rez,
-      corp: () => h('ul', { clasa: 'randuri' }, o.raspunde.map((x) => h('li', {}, felul(x.element.tip), h('a', { clasa: 'titlu', href: href(x.element), text: x.element.tip === 'organizatie' ? org : x.element.titlu }),
+      corp: () => h('ul', { clasa: 'randuri' }, o.raspunde.map((x) => h('li', {}, felul(x.element.tip, false, null, x.element), h('a', { clasa: 'titlu', href: href(x.element), text: x.element.tip === 'organizatie' ? org : x.element.titlu }),
         x.element.stare && x.element.tip !== 'proces' ? [' ', stareEl(x.element)] : null, x.prin ? h('span', { clasa: 'sub', text: `ca titular al rolului ${L.numeRol(x.prin)}` }) : null))) }) : null;
     const parti = [o.observatii.length ? (o.observatii.length === 1 ? 'o observație' : `${o.observatii.length} observații`) : null, o.taskuri.length ? (o.taskuri.length === 1 ? 'un task' : `${o.taskuri.length} taskuri`) : null].filter(Boolean);
     const randAst = !LC ? null : euSunt ? LC.rand({ cheie: 'asteapta', titlu: 'Ce te așteaptă', iconita: 'square-check-big', rezumat: parti.length ? `${parti.join(', ')} · în Activitatea mea` : 'nimic acum',
@@ -1843,7 +1844,7 @@
   // Despre ce e o observație, cu felul elementului: „activitatea „Proforma și avansul””.
   function despreText(cheie) {
     const e = stare.idx.element(cheie);
-    return e ? `${tipText(e.tip)} „${e.titlu}”` : cheie;
+    return e ? `${tipText(e.tip, e)} „${e.titlu}”` : cheie;
   }
   // Ce a ieșit dintr-o propunere de schimbare, pe locul personal (24 nov.)
   const URMARE_PERSONAL = { nimic: 'Nu e cazul', task: 'Un task', ajustare: 'Schimbată așa' };
@@ -1961,7 +1962,7 @@
     // pe locul personal, schimbarea o face asistentul omului, cu aceeași sesiune pornită din pagină
     const cuAsistentul = pe0 && ap;
     const pM = h('div', {},
-      pe ? [h('p', { style: 'margin-top:0', text: cuAsistentul ? `Pornești ${ap.personaj} pe ${pe.tip === 'proces' ? 'rutina' : 'pasul'} „${pe.titlu}”, cu propunerea ca punct de plecare. Îți arată schimbarea înainte s-o scrie.`
+      pe ? [h('p', { style: 'margin-top:0', text: cuAsistentul ? `Pornești ${ap.personaj} pe ${pe.tip === 'proces' ? (L.eRutina(pe) ? 'rutina' : 'procesul') : 'pasul'} „${pe.titlu}”, cu propunerea ca punct de plecare. Îți arată schimbarea înainte s-o scrie.`
         : `Pornești agentul pe ${L.TIPURI[pe.tip]} „${pe.titlu}”, cu observația ca punct de plecare. Schimbarea apare apoi la ${L.TIPURI[pe.tip]}, cu observația ca motiv.` }),
         agentul({ element: pe.cheie, rol: cuAsistentul ? ap.rol : agentulRolului(pe.tip === 'activitate' ? pe.campuri.rol : null), numeRol: cuAsistentul ? ap.personaj : 'Agentul', titlu: cuAsistentul ? `Schimbă cu ${ap.personaj}` : 'Schimbă cu agentul', semnul: cuAsistentul ? `asistent:${stare.inst.om.id}` : undefined,
           placeholder: cuAsistentul ? 'ce schimbi, de exemplu: mută rezumatul de seară la 21:00' : 'ce schimbi, de exemplu: procesul primește activitatea „Aprobare reducere”, a rolului Conducere', textInPlus: `${textDin(o)}. Omul vrea să schimbe modelul din cauza ei. Arată-i schimbarea înainte s-o scrii; scrie-o doar după ce o acceptă.` })]
@@ -2000,7 +2001,7 @@
           h('span', { clasa: 'sub', text: x.poatePastra ? 'O vezi desenată pe diagramă, cu ce apare, ce dispare și ce se schimbă; o păstrezi sau nu de acolo.' : 'O păstrează un administrator al organizației.' })),
         x.proces ? h('button', { clasa: 'buton mic', type: 'button', laclick: () => { pr.arata[x.proces] = x.id; if (stare.inst.om.vedereProces !== 'diagrama') cere('POST', '/server/setari', { vedere_proces: 'diagrama' }).then(() => incarca()).then(() => { location.hash = `#/proces/${x.proces}`; }); else location.hash = `#/proces/${x.proces}`; } }, ic('workflow'), h('span', { text: 'Vezi-o pe diagramă' })) : null)),
       cuAp ? [h('div', { clasa: 'actiuni' }, cuAp.buton), cuAp.zona] : null,
-      despre ? h('p', { clasa: 'mic' }, `Despre ${tipText(despre.tip)} `, legaturaElement(despre.cheie), '.') : c.despre ? h('p', { clasa: 'mic', text: c.despre === 'founderos' ? 'Despre programul founderOS.' : `Despre ${c.despre}.` }) : null,
+      despre ? h('p', { clasa: 'mic' }, `Despre ${tipText(despre.tip, despre)} `, legaturaElement(despre.cheie), '.') : c.despre ? h('p', { clasa: 'mic', text: c.despre === 'founderos' ? 'Despre programul founderOS.' : `Despre ${c.despre}.` }) : null,
       deschisa ? [
         !pe0 ? h('p', { clasa: 'actiuni-mici' },
           o.stare === 'noua' ? h('button', { clasa: 'buton text', type: 'button', laclick: () => scrie('observatie.analizeaza', { id: o.id, versiune: o.versiune }, { citit: o, mesaj: 'Observația e analizată.' }) }, cuIc('eye', 'Am citit-o: analizată')) : null,

@@ -11,7 +11,7 @@
 //                                             la o activitate `prin: somn`, programul somnului, cu modelul ca funcție
 //   incheie <rulare> --rezultat reusita|esuata|sarita|blocata|asteapta --rezumat "…"
 //   reia <loc>/<proces>                       reia un proces pus pe pauză după două eșecuri
-//   stare | verifica                          procesele cu declanșator automat ale fiecărui loc: ultima rulare, următorul loc; problemele modelului
+//   stare | verifica                          rutinele fiecărui loc (procesele cu declanșator automat): ultima rulare, următorul loc; problemele modelului
 //   ceas [--aici] [--programare]                 ceasul de pe acest calculator; --aici îl alege pe acesta; --programare, textul programării din aplicație
 //   ceas --cloud da|nu                        pornește sau oprește ceasul din cloud pentru locul dat (ceas_in_cloud în loc.yaml),
 //                                             cu setările locului regenerate, și le trimite pe GitHub
@@ -161,10 +161,38 @@ async function somnul(t, l, { pana = Date.now() + 8 * 60 * 1000 } = {}) {
   return { rol: l.rol, text, limita: cheama.oprit === 'limita', refuzate: [], cost, modele, sesiune: null, prin: 'somn', rezultat, rezumat, somn: r, apeluri: cheama.apeluri };
 }
 
+// `prin: scrie-omului` (10 dec., §19, 125): programul, fără model, îi scrie omului pe canalul activității rezultatul
+// activității de dinainte din același caz (rândul ei de rezumat), o singură dată pe canal și pe caz. Rulează doar pe
+// calculator (la împărțire e a calculatorului), unde sunt canalele programului.
+function scrieOmului(t, l) {
+  const model = require('./nucleu/model');
+  const cazuri = require('./nucleu/cazuri');
+  const taskuri = require('./nucleu/taskuri');
+  const gata = (rezultat, rezumat) => ({ rol: l.rol, text: `Rezultat: ${rezultat} — ${rezumat}`, limita: false, refuzate: [], cost: 0, modele: [], sesiune: null, prin: 'scrie-omului', rezultat, rezumat });
+  const C = cazuri.gaseste(t.loc, l.caz);
+  const p = model.proces(t.loc, C.proces);
+  const i = p.activitati.indexOf(l.activitate);
+  const k = i > 0 ? cazuri.cheie(C.id, p.activitati[i - 1]) : null;
+  const T = k ? taskuri.toate(t.loc).filter((x) => x.creare === k || String(x.creare || '').startsWith(`${k}~`)).sort((a, b) => String(a.creataLa).localeCompare(String(b.creataLa))).pop() : null;
+  if (!T || T.stare !== 'incheiata') return gata('sarita', 'nimic de spus: activitatea de dinainte nu s-a încheiat');
+  const text = `${catreOmLib.textRezultat({ titlu: p.titlu, rezultat: 'reusita', la: l.inceput, rezumat: T.explicatie || '' })}\nPagina întreagă e pe placa asistentului, în aplicația founderOS.`;
+  let r;
+  try { r = catreOmLib.sincron(t.loc, { text, cheie: `caz:${C.id}`, pe: [l.canal] }); } catch (e) { return gata('blocata', `pe ${l.canal} n-a plecat: ${e.message}`); }
+  const x = r.canale[0] || {};
+  if (x.trimis || x.deja) return gata('reusita', x.deja ? `pe ${l.canal} plecase deja` : `scris omului pe ${x.unde || l.canal}`);
+  return gata('blocata', `pe ${l.canal} n-a plecat: ${x.eroare || r.motiv || 'canalul nu e gata'}`);
+}
+
+// Bătaia de pe calculator, lângă cea din cloud (hotărârea lui Liviu, 10 dec., §19, 125): cloudul bate la :07–:10, iar o
+// rulare are cel mult 9 minute, deci la :25 calculatorul prinde ce a lăsat cloudul în aceeași oră (măsurat pe 10 dec.:
+// cloud 8:10:36–8:11:09, calculatorul 8:11:45). Aplicația adaugă o întârziere fixă, de până la 15 minute.
+const MINUTUL_CALCULATORULUI = 'Un loc are ceasul și în cloud, care bate pe la minutul 7–10: programarea de pe acest calculator se pune să bată pe la minutul 25, ca să prindă în aceeași oră ce a lăsat cloudul (de pildă ce cere Slack sau WhatsApp). Aplicația Claude adaugă o întârziere fixă, de până la 15 minute, deci minutul din cron îl alegi după ora la care bate de fapt, pe care o vezi în lista programărilor (la Liviu, cron „14 * * * *” bate la :25).';
+
 function agent(t) {
   const l = R.lacat(t.loc);
   if (!aRularii(l, t)) throw new Error(`nu rulează „${t.task ? `${t.id}#${t.task}` : t.id}” acum (întâi ceas.js incepe)`);
   if (l.prin === 'somn') return somnul(t, l);
+  if (l.prin === 'scrie-omului') return scrieOmului(t, l);
   if (l.prin === 'sesiune') throw new Error(`rularea „${t.task ? `${t.id}#${t.task}` : t.id}” o face sesiunea (are unelte ale contului, pe care un claude -p pornit de aici nu le vede): lucrezi tu, ca rolul, apoi o închei cu ceas incheie`);
   agentulRolului(t.loc, l.rol);
   const p = spawnSync(gasesteClaude(), argumenteRol(t.loc, l), {
@@ -291,9 +319,9 @@ function pregatireCloud(loc) {
       if (!c.activitati.includes(`${x.proces}/${x.activitate}`)) c.activitati.push(`${x.proces}/${x.activitate}`);
     }
   }
-  // 10 dec.: o activitate care folosește un conector de calculator „dacă îl are” (`unelte_daca_exista`: WhatsApp la
-  // dimineață și seară) sau o acțiune pe care pe acest calculator o dă și un conector propriu (`citeste-email` și
-  // Gmail-ul secundar) rulează în cloud fără el. Din pachetele instalate la om pe acest calculator, fără model.
+  // 10 dec.: o acțiune pe care pe acest calculator o dă și un conector propriu (`citeste-email` și Gmail-ul secundar)
+  // rulează în cloud fără el. Din pachetele instalate la om pe acest calculator, fără model. (`unelte_daca_exista` e
+  // retras din aceeași zi, §19, 123: WhatsApp are rutina lui, pe calculator.)
   const faraInCloud = new Map();
   let proprii = [];
   try { proprii = conectori.instalatiLa(locPersonal(loc)).filter((p) => p.forma === 'propriu'); } catch { proprii = []; }
@@ -337,6 +365,7 @@ function pregatireCloud(loc) {
     // 10 dec.: comutatorul pus fără programare lasă ce e al cloudului fără niciun ceas
     ...(pornit ? [] : [`Comutatorul, abia după ce programarea există: ${comutator} (îl scrie în loc.yaml, pune paza uneltelor în setări și trimite locul pe GitHub). Fără programare, ce e al cloudului nu mai rulează nicăieri.`]),
     `O bătaie de probă: rulezi programarea o dată, acum, și îi citești jurnalul. După ea, locul adus de pe GitHub are în memorie/ceas-cloud.md rândul de azi (${P} stare --loc "${loc.replace(/\\/g, '/')}" arată rulările).`,
+    `Bătaia de pe calculator, pe la minutul 25 (10 dec.): programarea de acolo ${MINUTUL_CALCULATORULUI.replace(/^Un loc are ceasul și în cloud, care bate pe la minutul 7–10: programarea de pe acest calculator se pune/, 'se pune')}`,
   ];
   // Ce îi spune agentul omului înainte de pornire (10 dec.)
   const deSpus = [
@@ -344,8 +373,8 @@ function pregatireCloud(loc) {
       `Procesele organizației rulează pe ceasul ei, în ${cont.text}, cu conectorii acelui cont; le văd toți membrii. Rezultatul unei rulări rămâne în cazul și în taskul ei, iar ce n-a putut face agentul trece la titularul rolului, ca task.`,
       `Emailurile rolurilor pleacă din ${contOrg || `contul lui ${admin || 'administratorul agenților'}`}, cu organizația și rolul în subiect și „trimis automat” în semnătură, doar către destinatarii organizației la „permite”, pe care îi pune responsabilul ei; fără ei, rolurile fac ciorne și taskuri.`,
       `Ce cere calculator (un conector cu cheie, WhatsApp) rulează pe calculatorul lui ${admin || 'administratorul agenților'}, cât e pornit.`,
-    ] : ['Din cloud, rezultatul unei rulări ajunge la tine pe email și pe placa asistentului; pe Slack și pe WhatsApp pleacă doar ce rulează pe calculator.']),
-    ...[...faraInCloud].map(([nume, act]) => `În cloud, ${[...act.values()].map((t) => `„${t}”`).join(', ')} rulează fără ${nume}, care e doar pe acest calculator: ${act.size === 1 ? 'activitatea îl folosește' : 'activitățile îl folosesc'} doar dacă îl ${act.size === 1 ? 'are' : 'au'}.`),
+    ] : ['Din cloud, rezultatul unei rulări ajunge la tine pe email și pe placa asistentului; pe Slack și pe WhatsApp pleacă doar ce rulează pe calculator. Dacă vrei pagina și pe Slack, rutina primește o activitate a doua, „Spune-mi pe Slack”, care rulează pe calculator, când e pornit.']),
+    ...[...faraInCloud].map(([nume, act]) => `În cloud, ${[...act.values()].map((t) => `„${t}”`).join(', ')} rulează fără ${nume}, care e doar pe acest calculator.`),
     'Programarea de pe calculator rămâne: ia ce cere calculatorul și locurile fără cloud.',
     `Oprirea: „Oprește ceasul din cloud”, în Legături, sau mie, în chat (${P} ceas --cloud nu --loc "${loc.replace(/\\/g, '/')}"). Unealta de programări nu poate șterge programarea: o ștergi tu, la https://claude.ai/code/routines.`,
   ];
@@ -400,12 +429,23 @@ function salveazaLocul(loc, mesaj) {
 
 // Rezultatul unui proces al locului personal ajunge la om pe canalele lui (22 nov., §8, §10): programul îl trimite pe
 // Slack și WhatsApp, în fundal, o singură dată pe canal; pe email l-a trimis asistentul, în rulare. Întoarce rândul spus.
+// Fără dublare (10 dec., §19, 125): activitatea `prin: scrie-omului` și-a trimis singură mesajul, iar canalele pe care
+// le duce o astfel de activitate din același proces nu primesc aici rezultatul celorlalte activități.
 function laOm(loc, r, rezumat) {
   try {
+    if (r.prin === 'scrie-omului') return '';
+    const M = require('./nucleu/model');
     let titlu = r.id;
-    try { titlu = require('./nucleu/model').proces(loc, r.id).titlu || r.id; } catch { /* id-ul */ }
-    const m = catreOmLib.dupaRulare(loc, r, { titlu, rezumat });
-    if (!m) return '';
+    let fara = [];
+    try {
+      const p = M.proces(loc, r.id);
+      titlu = p.titlu || r.id;
+      fara = p.activitati.map((a) => { try { return M.activitate(loc, r.id, a); } catch { return null; } })
+        .filter((a) => a && a.prin === 'scrie-omului' && a.canal).map((a) => a.canal);
+    } catch { /* id-ul */ }
+    const m0 = catreOmLib.dupaRulare(loc, r, { titlu, rezumat });
+    if (!m0) return '';
+    const m = fara.length ? { ...m0, fara } : m0;
     const x = catreOmLib.inFundal(loc, m);
     // în cloud nu pornește nimic și nu se spune că pleacă (10 dec.)
     if (x.cloud) return ' În cloud, programul nu trimite rezultatul pe Slack sau WhatsApp: stă în task, iar pe email îl trimite asistentul, în rulare.';
@@ -440,6 +480,7 @@ function main(argv) {
   if (cmd === 'agent') {
     const t = tinta(aici, ref);
     const r = agent(t);
+    if (r && r.prin === 'scrie-omului') return scrie(o, `Programul (${R.idLoc(t.loc)}, fără model) i-a scris omului:\n\n${r.text}`, r);
     if (r && typeof r.then === 'function') {
       return r.then((x) => scrie(o, `Somnul locului (${R.idLoc(t.loc)}, făcut de program${x.modele.length ? `; ${x.modele.join(', ')}` : ''}${x.apeluri.length ? `; ${x.cost.toFixed(2)} $` : ''}):\n\n${x.text}`, x));
     }
@@ -492,7 +533,8 @@ function main(argv) {
     if (o.aici) R.alegeCalculatorul(personal);
     if (o.programare) return process.stdout.write(`${textProgramare(personal)}\n`);
     const ales = String(parseaza(fs.readFileSync(p, 'utf8')).calculator_ceas || '');
-    return scrie(o, `Calculatorul acesta: ${R.calculatorul()}. Ales pentru ceas: ${ales || 'niciunul (ceas.js ceas --aici)'}.\nProgramarea: în aplicația Claude, la „Scheduled”, în ${personal}, din oră în oră, în modul „Auto”, cu textul dat de ceas.js ceas --programare.`, { calculator: R.calculatorul(), ales });
+    const cuCloud = R.locurile(aici).some((x) => R.ceasInCloud(x));
+    return scrie(o, `Calculatorul acesta: ${R.calculatorul()}. Ales pentru ceas: ${ales || 'niciunul (ceas.js ceas --aici)'}.\nProgramarea: în aplicația Claude, la „Scheduled”, în ${personal}, din oră în oră, în modul „Auto”, cu textul dat de ceas.js ceas --programare.${cuCloud ? `\n${MINUTUL_CALCULATORULUI}` : ''}`, { calculator: R.calculatorul(), ales, ...(cuCloud ? { minutul: 25 } : {}) });
   }
   throw new Error('Folosire: node ceas.js scadente | incepe | agent | incheie | reia | stare | verifica | ceas | cloud   (vezi capul fișierului)');
 }

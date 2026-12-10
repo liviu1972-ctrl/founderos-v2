@@ -1,5 +1,9 @@
 # Istoricul Zonei de lucru
 
+## 1.22.2, 10 dec. 2026
+
+Piesele comune aduse din aplicația founderOS 2.34.2: pe locul personal, felul afișat e „rutină” doar la procesul pornit de ceas; cel pornit de om se afișează „proces”. În Zona de lucru nu se vede nicio schimbare.
+
 ## 1.22.1, 10 dec. 2026
 
 Piesele comune aduse din aplicația founderOS 2.34.1: antetul panoului „Legăturile” spune unde bate ceasul când măcar un loc îl are în cloud („Ceasul bate în cloud pentru Delta și pe acest calculator pentru celelalte.”); fără niciun loc în cloud, textul de până acum. „Așteaptă calculatorul” ia și taskurile de ștafetă.

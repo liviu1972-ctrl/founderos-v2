@@ -39,9 +39,18 @@
   var TIPURI_PERSONAL = { proces: 'rutină', strategie: 'arie a vieții', observatie: 'propunere de schimbare' };
   var CAPITOLE = { operational: 'Sistemul Operațional', crestere: 'Sistemul de Creștere', roluri: 'Rolurile', jurnal: 'Jurnalul Operațional', strategii: 'Strategiile' };
   var CAPITOLE_PERSONAL = { operational: 'Rutinele mele', crestere: 'Proiectele mele', jurnal: 'Propuneri de schimbare', strategii: 'Ariile vieții' };
+  // Rutina (metodologia 1.5; hotărârea lui Liviu, 10 dec.): procesul pe care îl pornește ceasul, adică cel cu
+  // declanșator automat (`timp` sau `email`). În date rămâne `proces`.
+  function eRutina(p) {
+    var d = p && p.campuri ? p.campuri.declansator : null;
+    var fel = d && typeof d === 'object' ? d.fel : d;
+    return fel === 'timp' || fel === 'email';
+  }
   // Eticheta afișată a felului unui element, după felul locului (`personal` sau `organizatie`); un text care nu e un
-  // tip („task propus”) rămâne cum e.
-  function felulAfisat(tip, felLoc) {
+  // tip („task propus”) rămâne cum e. Pe locul personal, un proces e „rutină” doar dacă îl pornește ceasul (`element`,
+  // cu declanșatorul lui); cel pornit de om rămâne „proces”. În organizație, numele canonice.
+  function felulAfisat(tip, felLoc, element) {
+    if (felLoc === 'personal' && tip === 'proces') return eRutina(element) ? 'rutină' : 'proces';
     if (felLoc === 'personal' && TIPURI_PERSONAL[tip]) return TIPURI_PERSONAL[tip];
     return TIPURI[tip] || tip;
   }
@@ -1239,7 +1248,7 @@
     esteYobi: esteYobi, cuAgentul: cuAgentul, mare: mare, numeleAgentilor: numeleAgentilor,
     grupeleCresterii: grupeleCresterii, elementeleStrategiei: elementeleStrategiei, rolurileOrganizatiei: rolurileOrganizatiei, rolurilePeOameni: rolurilePeOameni,
     proceseleDeCareRaspunde: proceseleDeCareRaspunde, omulInOrganizatie: omulInOrganizatie,
-    randulPersonal: randulPersonal, felulAfisat: felulAfisat, capitolAfisat: capitolAfisat,
+    randulPersonal: randulPersonal, felulAfisat: felulAfisat, capitolAfisat: capitolAfisat, eRutina: eRutina,
     undeDuce: undeDuce, observatiiPeActivitati: observatiiPeActivitati, marciProcesului: marciProcesului,
     rolCuAgent: rolCuAgent,
     CONTRACT: CONTRACT, STARI: STARI, FEL_DE_LUCRU: FEL_DE_LUCRU, FEL_OBSERVATIE: FEL_OBSERVATIE, URMARE: URMARE, PRIORITATE: PRIORITATE, TIPURI: TIPURI,

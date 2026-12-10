@@ -101,9 +101,11 @@ test('cere calculator: după numele uneltelor; conectorul contului și programul
   assert.strictEqual(C.undeRuleaza(['mcp__registru__list_orders']).deCalculator[0].conector, 'mcp__registru__list_orders');
   // o acțiune pe care programul nu o are (un conector propriu instalat la om) e de calculator
   assert.deepStrictEqual(C.undeRuleaza(['citeste-comenzi']).deCalculator, [{ actiune: 'citeste-comenzi', conector: 'citeste-comenzi' }]);
-  // `unelte_daca_exista`: merge și fără, deci nu cere calculator (dimineața citește WhatsApp doar dacă e legat)
-  assert.strictEqual(C.cereCalculator({ unelte: ['citeste-email', 'citeste-whatsapp'], unelteOptionale: ['citeste-whatsapp'] }), false);
-  assert.strictEqual(C.cereCalculator({ unelte: ['citeste-whatsapp'], unelteOptionale: [] }), true);
+  // fără unelte „dacă există” (10 dec., §19, 123): cont și calculator în aceeași activitate o duc toată pe calculator;
+  // un câmp vechi `unelteOptionale` nu mai schimbă nimic
+  assert.strictEqual(C.cereCalculator({ unelte: ['citeste-email', 'citeste-whatsapp'], unelteOptionale: ['citeste-whatsapp'] }), true);
+  assert.strictEqual(C.cereCalculator({ unelte: ['citeste-whatsapp'] }), true);
+  assert.strictEqual(C.cereCalculator({ unelte: ['citeste-email', 'citeste-calendar'] }), false);
 });
 
 // ---------- Executorul cloud, un singur loc, comutatorul (punctele 1–3, 7) ----------

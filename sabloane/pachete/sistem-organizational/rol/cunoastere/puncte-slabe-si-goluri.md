@@ -31,6 +31,7 @@ Programul le calculează fără model (`node <program>/model.js verifica`): înt
 | Subproces fără responsabil sau fără condiție | nu se știe cine răspunde sau când se aplică | „Când se face «…»? Cine răspunde de el?” |
 | Ramură care nu spune de unde pleacă și unde se întoarce | cazul se pierde pe ramură | „După «…», unde se întoarce?” |
 | Activitate autonomă fără unelte | agentul n-ar avea cu ce lucra | „Cu ce lucrează agentul aici?” |
+| Unealtă „dacă există” (`unelte_daca_exista`, retras pe 10 dec.) | unealta e cerută sau nu e; `model.js verifica` o spune ca greșeală | „Fără «…» se poate face? Atunci facem două activități sau două rutine.” |
 | Proces fără rezultat | nu se știe când s-a terminat un caz | „Când e gata un caz? Ce iese la capăt?” |
 | Obiect numit și nescris | o activitate primește sau dă un lucru care nu e în obiectele organizației | „Ce e «…»? Îi mai spuneți altfel?” |
 | Stare pe care obiectul n-o are | o activitate pune obiectul într-o stare necunoscută | „«…» e o stare nouă a lui …? După ce criteriu?” |

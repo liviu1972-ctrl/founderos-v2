@@ -13,8 +13,10 @@ const { frontmatter } = require('./yaml');
 const { ID, cale, dateLoc, membri, felulLocului } = require('./structura');
 
 const FELURI_DE_LUCRU = ['manual', 'asistat', 'autonom'];
-// Cine face o activitate în locul agentului cu unelte (`prin:`); azi doar programul somnului.
-const PRIN = ['somn'];
+// Cine face o activitate în locul agentului cu unelte (`prin:`): programul somnului și, din 10 dec. (§19, 125),
+// `scrie-omului`, programul care îi scrie omului pe un canal (`canal: slack | whatsapp`) rezultatul activității de dinainte.
+const PRIN = ['somn', 'scrie-omului'];
+const CANALE_PROGRAM = ['slack', 'whatsapp'];
 const { cunoscuta, ORDINE, IMPLICITA } = require('./trepte');
 const STARI_PROCES = ['activ', 'pauza', 'proba'];
 const DECLANSATOARE = ['om', 'timp', 'email'];
@@ -365,9 +367,9 @@ function formaActivitate(procesId, id, subproces, d, corp) {
     // metodologia 1.4, §3a: `intrare` și `rezultat` pot numi obiecte (`intrari`, `rezultate`: [{ obiect, stare }]), iar
     // rezultatul predat altui rol are `criteriuPredare`; textul liber rămâne (nucleu/obiecte.js)
     felDeLucru: text(d.fel_de_lucru) || 'asistat', ...obiecte().campuriActivitate(d),
-    // `unelte_daca_exista` (26 nov.): unelte permise ca celelalte, dar a căror lipsă pe calculatorul gazdei nu e o
-    // problemă (dimineața citește WhatsApp doar dacă e legat); intră în `unelte`, iar `unelteOptionale` le numește
-    unelte: [...new Set([...lista(d.unelte_permise), ...lista(d.unelte_daca_exista)])], unelteOptionale: lista(d.unelte_daca_exista),
+    // `unelte_daca_exista` (26 nov.) e retras din 10 dec. (hotărârea lui Liviu, §19, 123): o unealtă e cerută sau nu e.
+    // Rulării nu i se dă nicio unealtă din el; `dacaExistaRetras` îl ține doar ca `verifica` să-l spună.
+    unelte: lista(d.unelte_permise), dacaExistaRetras: lista(d.unelte_daca_exista),
     citesteDinAfara: d.citeste_din_afara === true,
     // site-urile de pe care activitatea cu `citeste-web` deschide pagini (27 nov.); căutarea pe internet nu le cere
     surseWeb: lista(d.surse_web).map((s) => String(s).trim().toLowerCase()),
@@ -379,6 +381,7 @@ function formaActivitate(procesId, id, subproces, d, corp) {
     // cine face activitatea autonomă în locul agentului cu unelte (docs/memoria-agentilor.md §6): `somn`, programul
     // somnului, care cheamă modelul ca pe o funcție
     prin: text(d.prin),
+    canal: text(d.canal),
   };
 }
 
@@ -664,7 +667,13 @@ function verifica(loc) {
       if (a.prin && !PRIN.includes(a.prin)) ab(`prin „${a.prin}”: ${PRIN.join(', ')}`);
       // somnul organizației (`prin: somn`) îl face programul, nu un agent: merge și fără rol (memoria organizației §5)
       if (a.felDeLucru === 'autonom' && !a.rol && a.prin !== 'somn') ab('o activitate autonomă are nevoie de un rol, al cărui agent o face');
+      if (a.prin === 'scrie-omului') {
+        if (!CANALE_PROGRAM.includes(a.canal)) ab(`prin scrie-omului: canal „${a.canal || ''}”: ${CANALE_PROGRAM.join(', ')}`);
+        if (a.felDeLucru !== 'autonom') ab('prin scrie-omului: activitatea o face programul, deci e autonomă');
+        if (a.unelte.length) ab('prin scrie-omului: programul nu folosește unelte_permise');
+      } else if (a.canal) ab('canal: doar la prin: scrie-omului');
       if (a.felDeLucru === 'autonom' && f && f.agent === false) ab(`rolul „${a.rol}” nu are agent (agent: false), deci activitatea nu poate fi autonomă`);
+      if (a.dacaExistaRetras.length) ab(`unelte_daca_exista: câmp retras din 10 dec.: unealta e cerută (unelte_permise) sau nu e; pentru amândouă, două activități sau două rutine (${a.dacaExistaRetras.join(', ')} nu se dă rulării)`);
       const trimit = a.unelte.filter(TRIMITE);
       if (a.citesteDinAfara && trimit.length) ab(`citește din afară, deci nu poate avea în unelte_permise acțiuni care trimit în afară (${trimit.join(', ')})`);
       for (const m of problemeWeb(a.unelte, { citesteDinAfara: a.citesteDinAfara, surse: a.surseWeb })) ab(m);

@@ -1,10 +1,10 @@
 ---
-titlu: "Metodologia FounderOS, versiunea 1.4"
+titlu: "Metodologia FounderOS, versiunea 1.5"
 fel: metoda
 putere: sfatuieste
-pentru: "definițiile structurale ale frameworkului: organizația și promisiunea de valoare, procesul, activitatea, obiectele și ontologia, strategia, Jurnalul și sesiunea de Jurnal, rolurile și agenții, principiile, nivelurile, cum se scrie un proces"
-sursa: "depozitul programului founderOS, docs/FounderOS_structura framework v1.4.md"
-forma_din: 2026-12-01
+pentru: "definițiile structurale ale frameworkului: organizația și promisiunea de valoare, procesul și rutina, activitatea, obiectele și ontologia, strategia, Jurnalul și sesiunea de Jurnal, rolurile și agenții, principiile, nivelurile, cum se scrie un proces"
+sursa: "depozitul programului founderOS, docs/FounderOS_structura framework v1.5.md"
+forma_din: 2026-12-10
 se_verifica: niciodata
 ---
 
@@ -12,9 +12,15 @@ se_verifica: niciodata
 
 ## Arhitectura organizațională — Definiții structurale
 
-### Operations • Growth • Agentic Intelligence | Versiunea 1.4 — Promisiunea de valoare, obiectele și ontologia organizației, sesiunea de Jurnal, agentul sistemului organizațional
+### Operations • Growth • Agentic Intelligence | Versiunea 1.5 — Rutina
 
-> Înlocuiește [versiunea 1.3](<FounderOS_structura framework v1.3.md>). Temelia ei e cartea Mădălinei, „Jocul Antreprenorial” (prima variantă, 1 dec. 2026), citită lângă 1.3. Ce aduce nou:
+> Înlocuiește [versiunea 1.4](<FounderOS_structura framework v1.4.md>), cu o singură schimbare:
+>
+> - **rutina** e numele scurt al procesului pe care îl pornește singur un declanșator automat (§3, §12). E un fel de proces, nu un element nou: are cazuri și taskuri ca oricare proces. Până acum se spunea, pe larg, „proces cu declanșator automat”.
+>
+> Hotărâtă de Liviu pe 10 dec. 2026; de citit de Mădălina.
+
+> Versiunea 1.4 (1 dec. 2026) a înlocuit [versiunea 1.3](<FounderOS_structura framework v1.3.md>). Temelia ei e cartea Mădălinei, „Jocul Antreprenorial” (prima variantă, 1 dec. 2026), citită lângă 1.3. Ce a adus nou:
 >
 > - **promisiunea de valoare** devine element al organizației, cu matricea ei (§3);
 > - **Fluxul de Valoare** primește cele cinci trepte din carte (§4);
@@ -108,12 +114,15 @@ O organizație poate funcționa cu sau fără divizii, în funcție de complexit
 | **Divizie** | Unitate organizațională opțională care grupează procese, oameni și resurse dedicate unui segment de business, unei linii de produse sau unui domeniu distinct de activitate, având responsabilitate pentru rezultatele proprii. |
 | **Macroproces** | Grupare specifică de procese (Flux de Valoare, Oameni, Financiar, Administrativ–Legal) care contribuie împreună la un rezultat organizațional comun. |
 | **Proces** | Ansamblu de activități și subprocese conectate, declanșate de un caz și orientate către producerea rezultatului definit de caz. |
+| **Rutină** | Proces pe care îl pornește singur un declanșator automat: o dată din calendar (în fiecare dimineață, la închiderea lunii) sau un eveniment urmărit fără om. E un fel de proces, nu un element separat: are cazuri, activități și taskuri ca oricare proces. |
 | **Subproces** | Parte distinctă a unui proces, care grupează activități și produce un rezultat intermediar. Este ca un proces care stă cu totul în interiorul procesului: o buclă de execuție declanșată în anumite condiții, de regulă cu alt responsabil decât procesul. Nu este obligatoriu ca un proces să conțină subprocese și nici ca un subproces existent să fie executat în fiecare caz. |
 | **Activitate** | Unitate de lucru repetabilă, realizată sub responsabilitatea unui rol, care transformă o intrare într-un rezultat transferabil către o altă activitate. |
 | **Pas** | Acțiune elementară care descrie cum se execută o activitate. |
 | **Procedură** | Instrucțiunile după care se execută o activitate: cum se face fiecare pas. |
 
 Activitatea se numește cu un verb și un obiect („creare ofertă”, „calificare lead”): spune ce se face și asupra cărui lucru (§3a).
+
+Rutina spune cine pornește cazul, nu cine lucrează în el. Închiderea lunii e o rutină; o comandă primită de la un client, pe care o deschide un om, nu e. Activitățile unei rutine pot fi făcute de oameni, asistat sau de un agent singur, ca în orice proces (§13).
 
 ### Promisiunea de valoare
 
@@ -408,7 +417,7 @@ O organizație poate folosi FounderOS fără niciun agent al ei. Sistemul Agenti
 | **Agent** | Inteligența artificială a unui rol: ce știe despre meserie, cum lucrează și ce a învățat în organizație. Un rol are cel mult un agent, același pentru toți oamenii organizației. |
 | **Mandat** | Limitele în care lucrează agentul unui rol: ce face singur, ce face doar cu acordul omului și ce nu face. Mandatul este stabilit de oameni și nu poate fi lărgit de agent. |
 | **Fel de lucru** | Modul în care se execută o activitate: manual, asistat sau autonom. Se stabilește la activitate și arată cine execută taskurile ei. |
-| **Declanșator** | Ceea ce deschide un caz: un om, o dată din calendar sau un eveniment (de exemplu, un mesaj primit). Un declanșator automat permite execuția fără om de față. |
+| **Declanșator** | Ceea ce deschide un caz: un om, o dată din calendar sau un eveniment (de exemplu, un mesaj primit). Un declanșator automat permite execuția fără om de față; procesul pe care îl pornește un declanșator automat e o rutină (§3). |
 
 Un rol fără agent este un rol exclusiv uman. Un agent fără rol nu există: agentul lucrează întotdeauna în numele unui rol și sub răspunderea titularului.
 

@@ -188,7 +188,9 @@ function alegePe(personal, pe, o = {}) {
   return { canale: cerute.map((id) => lista.find((x) => x.id === id)), dorit: cerute, lista, lipsa: [] };
 }
 
-async function trimite(personal, { text, grabnic = false, cheie = null, faraEmail = false, pe = null } = {}, { env = process.env, config } = {}) {
+// `fara`: canalele pe care le duce o activitate „scrie-i omului” din același proces (10 dec., §19, 125): pe ele nu
+// pleacă aici, ca omul să nu primească același rezultat de două ori.
+async function trimite(personal, { text, grabnic = false, cheie = null, faraEmail = false, pe = null, fara = [] } = {}, { env = process.env, config } = {}) {
   const t = curat(text);
   if (!fs.existsSync(path.join(personal, 'loc.yaml')) || dateLoc(personal).fel !== 'personal') throw eroare('validare', 'Mesajul către om pleacă din locul personal al omului.');
   // configurația Claude a omului (ce e conectat), din mediul dat: `FOUNDEROS_CLAUDE_CONFIG` la probe
@@ -196,7 +198,7 @@ async function trimite(personal, { text, grabnic = false, cheie = null, faraEmai
   // `pe`: doar canalele numite, o dată (S103); altfel cele alese de om
   const a = pe ? alegePe(personal, pe, { config, env }) : alege(personal, { config, env });
   const lipsa = a.lipsa.length ? `Canalele alese care nu sunt instalate sau gata: ${a.lipsa.join(', ')}. ` : '';
-  const alese = a.canale.filter((x) => !(faraEmail && x.fel === 'asistent'));
+  const alese = a.canale.filter((x) => !(faraEmail && x.fel === 'asistent') && !(fara || []).includes(x.id));
   if (!alese.length) return { trimis: false, canale: [], motiv: `${lipsa}${a.canale.length ? 'Emailul îl trimite asistentul.' : 'Niciun canal către om nu e instalat (Slack, WhatsApp, email): mesajul rămâne pe placa asistentului.'}` };
   const as = asistentul(personal);
   const de = as ? as.nume : null;
@@ -296,7 +298,7 @@ function inFundal(personal, intrare, { env = process.env } = {}) {
   if (env.FOUNDEROS_CATRE_OM_SINCRON === '1') {
     try { return { ...sincron(personal, intrare, { env }), sincron: true }; } catch (e) { return { trimis: false, canale: [], motiv: e.message, sincron: true }; }
   }
-  const a = alege(personal, { env }).canale.filter((x) => x.fel === 'program');
+  const a = alege(personal, { env }).canale.filter((x) => x.fel === 'program' && !(intrare.fara || []).includes(x.id));
   if (!a.length) return { pornit: false, canale: [] };
   fs.mkdirSync(dirStare(env), { recursive: true });
   const log = fs.openSync(path.join(dirStare(env), 'trimise.log'), 'a');

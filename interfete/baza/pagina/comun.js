@@ -98,8 +98,9 @@
     }
     // Felul unui element, cu numele canonic, mic și gri, la fel peste tot (17 nov.): lângă titlu, unde felul nu reiese
     // din pagină. `sus`: deasupra unui titlu mare de pagină. Eticheta e a felului locului (`L.felulAfisat`: pe locul
-    // personal, „rutină”, „arie a vieții”, „propunere de schimbare”); `felLoc` o alege altfel (un rând din organizație).
-    const felul = (tip, sus, felLoc) => (tip ? h('span', { clasa: `fel-element${sus ? ' sus' : ''}`, text: L.felulAfisat(tip, felLoc || (stare.inst && stare.inst.loc ? stare.inst.loc.fel : null)) }) : null);
+    // personal, „rutină” la procesul pornit de ceas, „arie a vieții”, „propunere de schimbare”); `felLoc` o alege
+    // altfel (un rând din organizație); `element` spune, la un proces, dacă e rutină (10 dec.).
+    const felul = (tip, sus, felLoc, element) => (tip ? h('span', { clasa: `fel-element${sus ? ' sus' : ''}`, text: L.felulAfisat(tip, felLoc || (stare.inst && stare.inst.loc ? stare.inst.loc.fel : null), element) }) : null);
     const semn = (text, explicatie, fel, iconita) => h('span', { clasa: `semn${fel ? ` ${fel}` : ''}`, tabindex: '0', 'data-tip': explicatie }, iconita ? ic(iconita) : null, text);
 
     // ---------- Serverul contractului ----------
@@ -882,7 +883,7 @@
     window.addEventListener('hashchange', () => { cautarea.text = ''; if (campCautare) campCautare.value = ''; });
     function rezultate(q, href) {
       const l = L.cauta(stare.idx, q, 60).map((e) => ({ e, href: href(e) })).filter((x) => x.href).slice(0, 30);
-      return [h('h1', { style: 'font-size:1.75rem', text: `Caut „${q}”` }), l.length ? h('ul', { clasa: 'randuri' }, l.map((x) => h('li', {}, felul(x.e.tip), h('a', { href: x.href, text: x.e.titlu }),
+      return [h('h1', { style: 'font-size:1.75rem', text: `Caut „${q}”` }), l.length ? h('ul', { clasa: 'randuri' }, l.map((x) => h('li', {}, felul(x.e.tip, false, null, x.e), h('a', { href: x.href, text: x.e.titlu }),
         x.e.stare ? [' ', h('span', { clasa: 'mic', text: L.stare(x.e) })] : null))) : h('p', { clasa: 'mic', text: 'Nimic în ce arată pagina (deschise și închise în ultimele 30 de zile).' })];
     }
 

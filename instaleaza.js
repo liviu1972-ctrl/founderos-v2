@@ -412,10 +412,11 @@ function main(argv, { env = process.env } = {}) {
   if (cmd === 'alege') {
     if (!pas) {
       const l = I().proceseDeAles(personal);
-      return `${l.map((p) => `- ${p.id}: ${p.titlu}, ${p.ce}${p.pus ? '; pus deja' : p.sePoate ? '' : `; nu se poate alege acum: ${p.motiv}`}`).join('\n')}\n`;
+      // 10 dec. (§19, 124): lista e de exemple; nimic nu se pune din oficiu, în afară de întreținere
+      return `Exemple de rutine gata făcute. Omul alege una, o schimbă după ce vrea sau spune ce vrea, iar asistentul face rutina de la zero; nimic nu se pune fără el, în afară de întreținere.\n${l.map((p) => `- ${p.id}: ${p.titlu}, ${p.ce}${p.pus ? '; pus deja' : p.sePoate ? '' : `; nu se poate alege acum: ${p.motiv}`}`).join('\n')}\n`;
     }
     const r = I().alegeProces(personal, pas);
-    return r.deja ? `Procesul „${pas}” e pus deja; îl schimbi vorbind cu asistentul.\n` : `Procesul „${pas}” e pus în locul personal (${r.fisiere.length} fișiere). Îl rulează ceasul, la ora lui.\n`;
+    return r.deja ? `Procesul „${pas}” e pus deja; îl schimbi vorbind cu asistentul.\n` : `Procesul „${pas}” e pus în locul personal (${r.fisiere.length} fișiere). Îl rulează ceasul, la ora lui.${r.cu ? ` Cu el a venit și „${r.cu}”: grupurile de WhatsApp, citite pe acest calculator înaintea paginii dimineții.` : ''}\n`;
   }
   if (cmd === 'urmareste') {
     const r = I().urmareste(personal, { id: a.id, titlu: a.titlu, ce: a.ce, cadenta: a.cadenta || undefined, ore: a.ore || undefined, surse: a.surse || [] });

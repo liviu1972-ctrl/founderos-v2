@@ -407,7 +407,7 @@ test('registrul: un proces cu declanșator automat a cărui primă activitate nu
   // un proces pornit de om nu e în registrul scadențelor
   cuOfertare(yobi);
   assert.deepStrictEqual(R.citesteProcese(yobi), []);
-  assert.throws(() => R.incepe(yobi, 'ofertare', { acum: ACUM, program: RADACINA }), /nu e un proces cu declanșator automat/);
+  assert.throws(() => R.incepe(yobi, 'ofertare', { acum: ACUM, program: RADACINA }), /nu e o rutină în .*: nu are declanșator automat/);
 });
 
 test('starea „proba”: ceasul vede procesul, dar nu îl rulează; „pauza” îl scoate', () => {

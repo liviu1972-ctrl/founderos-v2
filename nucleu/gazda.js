@@ -23,7 +23,7 @@ function unelteLipsa(loc, { om, program = [], pachete = C.toate(locPersonal(loc)
       try { a = model.activitate(loc, p.id, id); } catch { continue; }
       if (!a || a.felDeLucru !== 'autonom') continue;
       for (const x of a.unelte) {
-        if (ale.has(x) || (a.unelteOptionale || []).includes(x)) continue;
+        if (ale.has(x)) continue;
         const au = pachete.filter((k) => Object.hasOwn(k.actiuni, x));
         // un conector din cont despre care nu se știe nu se spune lipsă (8 dec.): poate merge
         if (au.some((k) => C.nuLipseste(k, config))) continue;

@@ -21,7 +21,12 @@ const REGULI = [
   { nume: 'sarcină', nou: 'task', re: /\bsarcin[a-z]*\b/ },
   { nume: 'lucrare', nou: 'livrabil (în Creștere) sau caz (în Operațional)', re: /\blucrar(e|ea|i|ii|ile|ilor)\b/ },
   { nume: 'firmă', nou: 'organizație', re: /\bfirm(a|e|ei|ele|elor)\b/ },
-  { nume: 'rutină', nou: 'proces cu declanșator automat; comanda e ceas.js', re: /(\b|_)rutin(a|e|ei|ele|elor)\b/ },
+  // Metodologia 1.5 (hotărârea lui Liviu, 10 dec.): „rutină” e numele canonic al procesului pornit de ceas, deci vorba
+  // rămâne. Retrase rămân rutina din v1 ca obiect separat de proces și orice nume tehnic cu „rutin”: o cale
+  // (`rutine/<id>.md`, `memorie/rutine/`, `org/rutine.yaml`, `tools/rutine.js`), un identificator (`calculator_rutine`,
+  // `ceas-rutine`, `ceasRutine`) și marcajul vechi al ceasului.
+  { nume: 'rutina ca obiect sau nume tehnic', nou: 'proces (`proces`); comanda e ceas.js', re: /rutin[a-z]*([/\\]|\.(ya?ml|js|md)\b|[_-][a-z0-9])|[/\\_-]rutin|ceasul rutinelor founderos/ },
+  { nume: 'rutina ca obiect sau nume tehnic', nou: 'proces (`proces`); comanda e ceas.js', brut: true, re: /[a-z]Rutin|\brutin\p{L}*[A-Z]/u },
   { nume: 'memorie/jurnal', nou: 'memorie/sesiuni', re: /memorie[/\\]jurnal\b/ },
   { nume: 'jurnalul sesiunii', nou: 'nota sesiunii', re: /\bjurnalul(ui)? sesiunii\b/ },
   { nume: 'jurnalul schimbărilor', nou: 'lista schimbărilor', re: /\bjurnalul(ui)? schimbarilor\b/ },
@@ -239,10 +244,13 @@ const citeste = (rel) => fs.readFileSync(path.join(RADACINA, rel), 'utf8');
 test('retrase: recunoaște numele retrase, în orice formă, și lasă în pace cuvintele care doar seamănă', () => {
   const nume = (rand, o) => retrase(rand, o).map((r) => r.nume);
   assert.deepStrictEqual(nume('Sarcinile se creează cu `sarcini.js`.'), ['sarcină']);
-  assert.deepStrictEqual(nume('o lucrare a firmei, pornită de o rutină'), ['lucrare', 'firmă', 'rutină']);
-  assert.deepStrictEqual(nume('lucrările firmelor și rutinele lor'), ['lucrare', 'firmă', 'rutină']);
+  assert.deepStrictEqual(nume('o lucrare a firmei, pornită de o rutină'), ['lucrare', 'firmă']);
+  assert.deepStrictEqual(nume('lucrările firmelor și rutinele lor'), ['lucrare', 'firmă']);
   assert.deepStrictEqual(nume('C:\\founderos\\firme\\yobi, fel: firma'), ['firmă']);
-  assert.deepStrictEqual(nume('calculator_rutine: birou'), ['rutină']);
+  // rutina din v1, ca obiect separat de proces, și numele tehnice cu „rutin” (metodologia 1.5: vorba e canonică)
+  const RUTINA = 'rutina ca obiect sau nume tehnic';
+  for (const rau of ['calculator_rutine: birou', '`rutine/dimineata.md`', '`org/rutine.yaml`', '`memorie/rutine/2026-12-10.md`', 'memorie\\rutine',
+    '`tools/rutine.js`', 'hooks/ceas-rutine.js', 'const ceasRutine = 1', 'rutinaId', 'rutine-ceas', 'Ești ceasul rutinelor founderOS.']) assert.deepStrictEqual(nume(rau), [RUTINA], rau);
   assert.deepStrictEqual(nume('`memorie/jurnal/<data>.md`, jurnalul sesiunii'), ['memorie/jurnal', 'jurnalul sesiunii']);
   assert.deepStrictEqual(nume('jurnalul schimbărilor din bibliotecă'), ['jurnalul schimbărilor']);
   assert.deepStrictEqual(nume('`roluri/ssm/proceduri/onboarding.md`'), ['roluri/<id>/proceduri']);
@@ -260,6 +268,7 @@ test('retrase: recunoaște numele retrase, în orice formă, și lasă în pace 
     'Taskurile se creează cu `task.js`; cazul e execuția unui proces.', 'Jurnalul Operațional ține observațiile; nota sesiunii stă în `memorie/sesiuni/`.',
     'Omul confirmă, afirmă și lucrează în zi lucrătoare, cu lucrul lui.', 'pas nou: { versiune, text, executant? }', 'A schimbat executantul pasului „X”.', 'Cine execută: omul. Procedura e a activității.',
     '`roluri/ssm/indrumari/onboarding.md`', 'Rolul a pornit; omul l-a chemat.', 'MP01, t-20261112-abcd2345, activitati: [calcul-pret]', 'Ea însărcinează pe cineva cu treaba.',
+    'Rutina de dimineață pornește singură; rutinele tale sunt la „Rutinele mele”.', 'O organizație pornește fără rutine. Închiderea lunii e o rutină.', 'ceasul rutinelor tale', 'Rutină',
   ]) assert.deepStrictEqual(nume(bun), [], bun);
   assert.deepStrictEqual(nume('executant', { singur: true }), [], 'numele câmpului unui pas, singur într-un șir');
 });
@@ -297,9 +306,9 @@ test('excepțiile: trimiterile la v1 și locurile unde specificația spune ce a 
     '### Rutinele',                                                 // 10
     'Rutinele se preiau ca procese.',                               // 11
     '## 16. Altceva',                                               // 12
-    'O rutină rămasă aici e o greșeală.',                           // 13
+    'Un `rutine/<id>.md` rămas aici e o greșeală; o rutină, nu.',   // 13
   ].join('\n');
-  assert.deepStrictEqual(inText('spec.md', spec, { specificatie: true }).map((g) => [g.linie, g.nume]), [[8, 'sarcină'], [13, 'rutină']]);
+  assert.deepStrictEqual(inText('spec.md', spec, { specificatie: true }).map((g) => [g.linie, g.nume]), [[8, 'sarcină'], [13, 'rutina ca obiect sau nume tehnic']]);
   // în afara specificației, doar trimiterea la v1 scutește
   assert.deepStrictEqual(inText('sabloane/x.md', 'Sarcina, în locul taskului.\nÎn v1 se numea sarcină.').map((g) => g.linie), [1]);
   assert.deepStrictEqual(inProgram('nucleu/migrare.js', "const dinV1 = ['domains/x/lucrari/y.md', 'org/rutine.yaml', 'sarcina-v2']; const text = 'Am mutat sarcinile.'; const fel = 'firma';").map((g) => g.nume), ['sarcină', 'firmă'],

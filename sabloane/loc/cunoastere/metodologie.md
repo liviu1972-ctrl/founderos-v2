@@ -20,6 +20,7 @@ Pagina aceasta e a programului și se aduce la zi la pornirea fiecărei sesiuni;
 
 - **Macroproces**: grupare de procese care contribuie la un rezultat comun: Fluxul de Valoare, Oameni, Financiar, Administrativ–Legal.
 - **Proces**: ansamblu de activități și subprocese, declanșat de un caz și orientat către rezultatul cazului.
+- **Rutină**: procesul pe care îl pornește singur un declanșator automat (o dată din calendar sau un eveniment). E un fel de proces, cu cazuri și taskuri ca oricare; spune cine pornește, nu cine lucrează. În fișiere rămâne `proces`.
 - **Subproces** (opțional): parte a unui proces, cu rezultat intermediar, executată doar în anumite condiții.
 - **Activitate**: unitate de lucru repetabilă, sub responsabilitatea unui rol, care transformă o intrare într-un rezultat transferabil altei activități.
 - **Procedură**: instrucțiunile după care se execută o activitate.

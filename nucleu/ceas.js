@@ -668,7 +668,7 @@ function scadente(locCeas, { acum = new Date(), sesiune = null, env = process.en
 
 function gaseste(loc, id) {
   const r = citesteProcese(loc).find((x) => x.id === id);
-  if (!r) throw eroare(`procesul „${id}” nu e un proces cu declanșator automat în ${idLoc(loc)}`);
+  if (!r) throw eroare(`procesul „${id}” nu e o rutină în ${idLoc(loc)}: nu are declanșator automat`);
   return r;
 }
 
@@ -841,7 +841,7 @@ function incepe(loc, id, { acum = new Date(), program, oricum = false, proba = f
   const m = modelulRularii(loc, { proces: x.model, rol: l.rol });
   // `prin: somn` (D §6): activitatea o face programul somnului, nu agentul cu unelte; `ceas.js agent` îl pornește pe el.
   if (masura && masura.text) l.punctDePlecare = masura.text;
-  Object.assign(l, { unelte: a.unelte, ...(a.surseWeb && a.surseWeb.length ? { surseWeb: a.surseWeb } : {}),...(m ? { model: m } : {}), ...(a.prin ? { prin: a.prin } : {}), text: textRulare(x, a, l, program, loc, env) });
+  Object.assign(l, { unelte: a.unelte, ...(a.surseWeb && a.surseWeb.length ? { surseWeb: a.surseWeb } : {}),...(m ? { model: m } : {}), ...(a.prin ? { prin: a.prin } : {}), ...(a.canal ? { canal: a.canal } : {}), text: textRulare(x, a, l, program, loc, env) });
   // Ceasul în cloud (§8a punctul 8): o activitate cu unelte ale contului o face sesiunea programării, singura care vede
   // conectorii contului. Lacătul o spune (`prin: sesiune`) și ține limita de timp a rulării, aceeași ca a lui `claude -p`;
   // lista de unelte o ține paza uneltelor (`adaptoare/claude/paza-unelte.js`), iar o rulare rămasă în lucru o încheie
@@ -992,7 +992,7 @@ function incheie(loc, id, { rezultat, rezumat = '', acum = new Date(), task = nu
   scrieRand(loc, { inceput: l.inceput, id: idRand(l), rezultat: fin, task: l.caleTask, cost: l.cost, rezumat });
   fs.rmSync(caleLacat(loc), { force: true });
   return {
-    id, rezultat: fin, inceput: l.inceput, rol: l.rol, task: l.caleTask, caz: l.caz, urmator: inainte.urmator ? inainte.urmator.id : null, cazInchis: inainte.cazInchis,
+    id, rezultat: fin, inceput: l.inceput, rol: l.rol, task: l.caleTask, caz: l.caz, activitate: l.activitate || null, ...(l.prin ? { prin: l.prin } : {}), urmator: inainte.urmator ? inainte.urmator.id : null, cazInchis: inainte.cazInchis,
     pauza: !l.stafeta && pauzaDupaEsecuri(rezultate(loc, id)), ...(problema ? { problema } : {}),
   };
 }

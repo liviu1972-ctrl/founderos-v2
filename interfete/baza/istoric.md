@@ -1,5 +1,9 @@
 # Istoricul interfeței de bază
 
+## 2.34.2, 10 dec. 2026
+
+„Rutină” e numele canonic al procesului pe care îl pornește ceasul (metodologia 1.5; hotărârea lui Liviu, 10 dec.; specificația, §13 și §19, 122). Pe locul personal, capitolul rămâne „Rutinele mele”, dar felul afișat e „rutină” doar la procesul cu declanșator automat (`timp` sau `email`); unul pornit de om, la „Ce fac eu”, se afișează „proces”. La fel la „la rutina „…”” / „la procesul „…”” din propuneri, la „rutina ta” / „procesul tău” de pe pagina asistentului și la „Pornești … pe rutina / procesul”. În organizație nu se schimbă nimic. Doar cuvinte, nicio așezare; același contract (1.22) (`logica.js`: `eRutina`, `felulAfisat` cu elementul).
+
 ## 2.34.1, 10 dec. 2026
 
 Ceasul în cloud, cele două resturi din 2.34.0 (raportul 139). Pe pagina agentului rolului (și la „Ultimele rulări” ale asistentei), „așteaptă calculatorul” ia și ștafeta: taskul activității următoare a unui caz deschis, care cere calculatorul, într-un loc cu ceasul în cloud; rândul are numele cazului („„Reamintire către furnizor”, cazul „Comanda de stofă””), semnul „taskul așteaptă” și „Deschide taskul”, fiindcă taskul există deja. Calculul e al ceasului (`stafeta`, cu omul ceasului din cloud), adus de `GET /server/legaturi` cu `stafeta`, `task` și `cazTitlu`. Antetul panoului „Legăturile” urmează ceasul: cu măcar un loc în cloud, „Ce ține founderOS legat de lumea ta. Ceasul bate în cloud pentru Delta și pe acest calculator pentru celelalte. Programul le verifică singur, fără model.”; fără niciun loc în cloud, textul de până acum, întocmai. Același contract (1.22) (`logica.js`: `asteaptaCalculatorul`, `antetLegaturi`).

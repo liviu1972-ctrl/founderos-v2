@@ -191,12 +191,12 @@ const felulUneltei = (u) => (!/^mcp__/.test(u) ? 'program' : UNEALTA_CONT.test(u
 
 // → { cereCalculator, deCalculator: [{ actiune, conector }] }; `conector` e numele pentru om („WhatsApp”), din
 // pachetele cunoscute (`numite`, implicit ale programului și cele care vin cu el), altfel acțiunea.
-// `optionale` (`unelte_daca_exista`): merg și fără ele, deci nu cer calculator.
-function undeRuleaza(unelte, { numite = null, optionale = [] } = {}) {
+// Fără unelte „dacă există” (retrase pe 10 dec., §19, 123): o activitate cu o unealtă de calculator rulează toată acolo.
+function undeRuleaza(unelte, { numite = null } = {}) {
   const aleProgramului = alProgramului();
   const deCalculator = [];
   for (const x of lista(unelte)) {
-    if (ACTIUNI_PROGRAM.includes(x) || lista(optionale).includes(x)) continue;
+    if (ACTIUNI_PROGRAM.includes(x)) continue;
     // doar acțiuni (§8): un nume brut `mcp__…` nu e în nicio hartă, deci nu dă nicio unealtă, ca în lista rulării
     // (`pentruRulare`); merge la „cere calculator”, ca orice acțiune necunoscută, iar `model.js verifica` îl spune
     const nume = pentruRulare([x], aleProgramului);
@@ -212,7 +212,12 @@ function undeRuleaza(unelte, { numite = null, optionale = [] } = {}) {
 }
 
 // Activitatea (din `model.activitate`) cere calculator? Pe scurt, pentru ceas.
-const undeRuleazaActivitatea = (a, optiuni = {}) => undeRuleaza((a && a.unelte) || [], { optionale: (a && a.unelteOptionale) || [], ...optiuni });
+// `prin: scrie-omului` (10 dec., §19, 125): canalele programului (Slack, WhatsApp) pleacă doar de pe calculator, deci
+// activitatea care îi scrie omului pe ele e a calculatorului, la împărțire, ca orice unealtă de calculator.
+const NUME_CANAL = { slack: 'Slack', whatsapp: 'WhatsApp' };
+const undeRuleazaActivitatea = (a, optiuni = {}) => (a && a.prin === 'scrie-omului'
+  ? { cereCalculator: true, deCalculator: [{ actiune: 'scrie-omului', conector: NUME_CANAL[a.canal] || a.canal || 'canalul omului' }] }
+  : undeRuleaza((a && a.unelte) || [], optiuni));
 const cereCalculator = (a, optiuni) => !!a && undeRuleazaActivitatea(a, optiuni).cereCalculator;
 
 // Are activitatea măcar o unealtă a contului (§8a punctul 8)? Atunci, în cloud, o face sesiunea programării, singura care

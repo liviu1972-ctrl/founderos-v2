@@ -50,15 +50,19 @@ Dacă aplicația refuză programarea, asistentul nu încearcă a doua oară la f
 
 | Activitatea | Unde rulează |
 |---|---|
-| Pagina dimineții și a serii (email, calendar; WhatsApp și Gmail-ul secundar doar „dacă le are”) | În cloud, fără WhatsApp și fără Gmail-ul secundar |
+| Pagina dimineții și a serii (email, calendar) | În cloud; dimineața ia rezumatul grupurilor din fișier, dacă e făcut. Gmail-ul secundar se citește doar pe calculator |
+| Rezumatul grupurilor de WhatsApp (rutina lui, între 6 și 7, doar la cine are WhatsApp) | Pe calculator; dacă era închis, rulează târziu, ca recuperare, și atunci ți se spune singur |
 | Somnul, raportul lunar, verificarea de securitate | În cloud |
 | Urmărirea unei pagini de pe internet | În cloud |
-| O activitate care cere WhatsApp (de pildă rezumatul unui grup) | Pe calculator; în aplicație, „așteaptă calculatorul”, apoi rulează o dată, la prima bătaie de acolo |
+| O activitate care cere WhatsApp | Pe calculator; în aplicație, „așteaptă calculatorul”, apoi rulează o dată, la prima bătaie de acolo |
+| „Spune-mi pe Slack” (sau pe WhatsApp), activitatea a doua a unei rutine, doar la cine o vrea | Pe calculator, când e pornit: programul îți scrie rezumatul paginii, o singură dată |
 | Ușa Slack, aplicația founderOS, arhiva conversațiilor | Pe calculator, ca înainte |
 
-- **Rezultatul.** Din cloud, rezultatul unei rulări ajunge la om pe email și pe placa asistentului: emailul îl trimite asistentul la sfârșitul rulării, doar la adresele omului, oricare ar fi canalul ales de om. Pe Slack și pe WhatsApp pleacă doar ce rulează pe calculator; nu se trimite nimic mai târziu. Programarea are Gmail-ul între conectori când activitățile asistentului citesc emailul; altfel emailul nu pleacă, iar rezultatul rămâne pe placă.
+O activitate nu mai are unelte „dacă există” (10 dec.): o unealtă e cerută sau nu e. Ce vrea și cloud, și calculator se face din două rutine, ca dimineața și rezumatul grupurilor, sau din două activități, ca pagina și „Spune-mi pe Slack”.
+
+- **Rezultatul.** Din cloud, rezultatul unei rulări ajunge la om pe email și pe placa asistentului: emailul îl trimite asistentul la sfârșitul rulării, doar la adresele omului, oricare ar fi canalul ales de om. Pe Slack și pe WhatsApp pleacă doar ce rulează pe calculator; nu se trimite nimic mai târziu. Cine vrea pagina și pe Slack îi cere asistentului „vreau pagina și pe Slack”: rutina primește a doua activitate, „Spune-mi pe Slack”, care rulează pe calculator. Programarea are Gmail-ul între conectori când activitățile asistentului citesc emailul; altfel emailul nu pleacă, iar rezultatul rămâne pe placă.
 - **WhatsApp și Gmail-ul secundar** rămân pe calculator. `ceas.js cloud` spune dinainte care activități vor rula în cloud fără ele.
-- **Programarea de pe calculator rămâne**: ia ce cere calculatorul și locurile fără cloud.
+- **Programarea de pe calculator rămâne**: ia ce cere calculatorul și locurile fără cloud. Se pune să bată pe la minutul 25: cloudul bate pe la :07–:10, iar o rulare durează cel mult 9 minute, deci la :25 calculatorul prinde ce a lăsat cloudul în aceeași oră. Aplicația Claude adaugă o întârziere fixă, de până la 15 minute: minutul din cron îl alegi după ora la care bate de fapt, care se vede în lista programărilor (de pildă, cron „14 * * * *” a bătut la :25).
 
 ## Cum arată în aplicație
 
@@ -89,16 +93,16 @@ Un ceas pe loc, în contul celui care îl are în grijă. Niciodată un cont Cla
 
 **Conectorii, trei feluri.** Ai contului (Gmail, Calendar, Drive) merg și în cloud. Cei cu cheie (un SweetProcess, cu cheia de API) se instalează doar pe calculatorul administratorului; cheia nu ajunge în cloud. Cei legați de un aparat (WhatsApp, Gmail-ul secundar) rămân pe calculatorul omului lor.
 
-**Procesele cu declanșator automat se despart după loc, nu după cine le-a făcut.** Exemplul, cu oameni inventați: Ilinca Marin e administratorul agenților la Atelierul Nord, colegul ei Tudor Pavel e titularul rolului SSM („Sorin”).
+**Rutinele se despart după loc, nu după cine le-a făcut.** Exemplul, cu oameni inventați: Ilinca Marin e administratorul agenților la Atelierul Nord, colegul ei Tudor Pavel e titularul rolului SSM („Sorin”).
 
-| Procesul | Făcut de | Al cui e și unde stă | Pe ce ceas, cu ce conectori | Cine o vede | Unde ajunge rezultatul |
+| Rutina | Făcută de | Al cui e și unde stă | Pe ce ceas, cu ce conectori | Cine o vede | Unde ajunge rezultatul |
 |---|---|---|---|---|---|
 | „Facturile de la contabil, vinerea” | Ilinca, cu asistenta ei, Ada | a Ilincăi, în locul ei personal | ceasul Ilincăi, contul ei | doar Ilinca | la Ilinca: pe email, din cloud, și pe placa Adei |
 | „Agenda săptămânii, lunea” | Tudor, cu asistentul lui, Leo | a lui Tudor, în locul lui personal | ceasul lui Tudor, contul lui | doar Tudor | la Tudor, la fel |
 | „Verificarea lunară a instruirilor SSM” | Ilinca, cu Sorin | a Atelierului Nord | ceasul organizației: contul Ilincăi (contul comun) sau `ai@atelierulnord.ro` (contul organizației) | toți membrii | în cazul și taskul ei; ce rămâne de făcut, la Tudor, titularul rolului |
 | „Reamintirea pentru medicina muncii” | Tudor, cu Sorin | a Atelierului Nord | la fel ca rândul de mai sus | toți membrii | la fel: nu contează că a făcut-o Tudor |
 
-O organizație pornește fără procese cu declanșator automat, afară de întreținere (somnul locului și cele două procese ale agentului Yobi, în probă până la sfârșitul onboardingului). Paginile dimineții și a serii sunt ale omului și nu citesc organizațiile din cloud.
+O organizație pornește fără rutine, afară de întreținere (somnul locului și cele două procese ale agentului Yobi, în probă până la sfârșitul onboardingului). Paginile dimineții și a serii sunt ale omului și nu citesc organizațiile din cloud.
 
 Un proces cu gazda un om (`gazda: tudor`) într-o organizație nu e al ceasului organizației: rulează pe ceasul lui Tudor, pe calculatorul lui, și când organizația are ceasul în cloud. Ceasul lui în cloud pentru o organizație e încă o propunere.
 

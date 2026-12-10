@@ -487,17 +487,21 @@ function aplicatiaPersonala(loc) {
 // Elementele unui desen, în adâncime, după o condiție.
 const gaseste = (x, cond) => (Array.isArray(x) ? x : [x]).flatMap((e) => (!e || typeof e !== 'object' ? [] : [...(cond(e) ? [e] : []), ...gaseste(e.copii || [], cond)]));
 
-test('etichetele afișate, după felul locului: pe locul personal „rutină”, „arie a vieții”, „propunere de schimbare”; în organizație, ca înainte', () => {
+test('etichetele afișate, după felul locului: pe locul personal „rutină” (doar la procesul pornit de ceas), „arie a vieții”, „propunere de schimbare”; în organizație, ca înainte', () => {
   const L = require('../interfete/baza/pagina/logica');
-  assert.deepStrictEqual(['proces', 'strategie', 'observatie', 'proiect', 'livrabil', 'task', 'task propus'].map((t) => L.felulAfisat(t, 'personal')),
+  const proces = (fel) => ({ tip: 'proces', campuri: { declansator: { fel } } });
+  assert.deepStrictEqual(['proces', 'strategie', 'observatie', 'proiect', 'livrabil', 'task', 'task propus'].map((t) => L.felulAfisat(t, 'personal', t === 'proces' ? proces('timp') : undefined)),
     ['rutină', 'arie a vieții', 'propunere de schimbare', 'proiect', 'livrabil', 'task', 'task propus']);
+  // metodologia 1.5 (10 dec.): rutina e procesul pornit de ceas; cel pornit de om rămâne „proces”, și fără element
+  assert.deepStrictEqual([proces('timp'), proces('email'), proces('om'), undefined].map((p) => L.felulAfisat('proces', 'personal', p)), ['rutină', 'rutină', 'proces', 'proces']);
   for (const fel of ['organizatie', null, undefined]) {
     assert.deepStrictEqual(Object.keys(L.TIPURI).map((t) => L.felulAfisat(t, fel)), Object.values(L.TIPURI), 'în organizație, numele canonice');
+    assert.strictEqual(L.felulAfisat('proces', fel, proces('timp')), 'proces', 'în organizație, rutina se afișează „proces”');
   }
   assert.deepStrictEqual(['operational', 'crestere', 'jurnal', 'strategii', 'roluri'].map((c) => L.capitolAfisat(c, 'personal')), ['Rutinele mele', 'Proiectele mele', 'Propuneri de schimbare', 'Ariile vieții', 'Rolurile']);
   assert.deepStrictEqual(['operational', 'crestere', 'jurnal', 'roluri'].map((c) => L.capitolAfisat(c, 'organizatie')), ['Sistemul Operațional', 'Sistemul de Creștere', 'Jurnalul Operațional', 'Rolurile']);
   // Zona de lucru are aceeași hartă (piesa comună)
-  assert.strictEqual(require('../interfete/zona-de-lucru/pagina/logica').felulAfisat('proces', 'personal'), 'rutină');
+  assert.strictEqual(require('../interfete/zona-de-lucru/pagina/logica').felulAfisat('proces', 'personal', proces('timp')), 'rutină');
 });
 
 test('meniul locului personal: „Asistenții tăi”; „Ale tale” cu „Rutinele mele” de la prima rutină și „Proiectele mele” de la început (Liviu, 25 nov.); fără „Rolurile” și fără Jurnal', () => {
@@ -534,12 +538,12 @@ test('adresele locului personal: rolurile duc la asistent; „Rutinele mele”, 
   const tot = pagina.map((e) => e.textContent).join(' | ');
   assert.match(tot, /^Rutinele mele \| .* \| Ce fac eu \| O rutină nouă o faci vorbind cu Ada, în chat: fă-mi o rutină [^|]+\. \| Ce face Ada singură \| rutinăDimineața/);
   assert.doesNotMatch(tot, /Somnul|consolidare/i);
-  // o rutină a omului (fără declanșator automat) trece la „Ce fac eu”, cu pagina ei
+  // un proces al omului (fără declanșator automat) trece la „Ce fac eu”, cu pagina ei, și se afișează „proces” (10 dec.)
   scrie(loc, { 'operational/procese/facturi/proces.md': '---\nid: facturi\ntitlu: "Plata facturilor"\nstare: activ\ndeclansator:\n  fel: om\nactivitati: []\n---\n' });
   a.incarca();
   const leg = gaseste(a.O.rutinele(), (e) => e.tag === 'a' && e.getAttribute('href') === '#/proces/facturi');
   assert.strictEqual(leg.length, 1);
-  assert.match(leg[0].textContent, /^rutinăPlata facturilor/);
+  assert.match(leg[0].textContent, /^procesPlata facturilor/);
 });
 
 test('propunerile de schimbare, pe placa asistentei: trei alegeri; „Nu e cazul” închide cu `nimic`, „Fă un task” face taskul și închide cu `task`; cifra plăcii scade', async () => {

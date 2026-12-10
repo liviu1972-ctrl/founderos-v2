@@ -6,7 +6,7 @@
 // probe: un hook ca acesta a ținut lista, și prin subagenți). Cât e o asemenea rulare în lucru (lacătul locului are
 // `prin: sesiune`), paza lasă doar:
 //  - uneltele rulării, exact cele pe care `ceas.js agent` le dă lui `claude -p` (`actiuni.listaRularii`, aceeași funcție):
-//    uneltele activității (și cele „doar dacă există”), citirea locului, notele zilei ale rolului, materialele cazului și
+//    uneltele activității (doar `unelte_permise`; „dacă există” e retras din 10 dec.), citirea locului, notele zilei ale rolului, materialele cazului și
 //    comenzile programului. O comandă se judecă pe text, cu aceeași strictețe ca o regulă `Bash(node "<program>/…":*)`:
 //    o singură comandă, `node` urmat de scriptul programului sau de lansatorul locului (`.claude/founderos.js <comanda>`),
 //    fără ; | && >, fără substituții și fără variabile;

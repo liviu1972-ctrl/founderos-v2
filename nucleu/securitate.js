@@ -218,8 +218,8 @@ function text(v, numeLoc = '') {
   o.push('## Canalele către om', '', co.canale.length
     ? `Asistentul îi scrie omului, fără acord, pe: ${co.alese.join(', ') || 'niciunul ales'} (are: ${co.canale.join(', ')}). Nu se socotesc unelte care trimit în afară: destinatarul e fix (conversația omului cu asistentul, conversația lui cu sine${co.adrese.length ? `, adresele lui: ${co.adrese.join(', ')}` : ''}), iar emailul trece prin paza pe destinatar (hook-ul paza-email.js): altă adresă, într-o rulare fără om, e refuzată.`
     : 'Niciun canal către om: mesajele asistentului rămân pe placă.', '');
-  o.push('## Procesele cu declanșator automat', '');
-  if (!v.procese.length) o.push('Niciunul.');
+  o.push('## Rutinele', '');
+  if (!v.procese.length) o.push('Niciuna.');
   for (const p of v.procese) o.push(`- ${p.id} · ${p.stare} · ${p.fel} · gazda ${p.gazda || 'nestiută'} · rolul ${p.rol || '—'} · unelte: ${p.unelte.join(', ') || 'doar ale programului'}${p.citeste_din_afara ? ' · citește din afară' : ''}`);
   o.push('', '## Regulile „allow” într-o rulare autonomă', '', v.allow.length ? `${v.allow.length} reguli, la găsiri.` : 'Nicio regulă „allow” în setările de utilizator sau în cele ale locului: o rulare autonomă are doar uneltele activității.', '');
   o.push('## Cine a schimbat modelul', '');
