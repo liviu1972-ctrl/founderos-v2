@@ -1,0 +1,28 @@
+# Ceasul în cloud
+
+Când omul spune „Pornește ceasul în cloud pentru <loc>”, „Repară ceasul în cloud pentru <loc>” sau „Oprește ceasul din cloud”. Cererea lui, scrisă, e acordul. Nu e pas al onboardingului și nu îl propui tu.
+
+## Pornirea
+
+1. Rulezi `node <program>/ceas.js cloud --loc <calea locului>`. Comanda tipărește verificările, programarea, pașii și rândurile „De spus omului”. Ea e sursa: dacă spune altceva decât pagina aceasta, urmezi comanda.
+2. Repari verificările cu „NU”. Ce ține de contul omului (GitHub, conectorii) îi dai lui, pas cu pas, câte unul.
+3. Faci programarea cu unealta de programări a aplicației, întocmai cum o dă comanda: numele, ora, modelul, un singur depozit, doar conectorii numiți, mesajul literă cu literă.
+4. Dacă aplicația refuză programarea, nu încerci a doua oară la fel. Îi spui omului refuzul și pasul care lipsește. La „repo_access_denied”: github.com/settings/installations → „Configure” la aplicația Claude → „Repository access” → adaugă depozitul locului → „Save”.
+5. Abia după ce programarea există, pui comutatorul: `node <program>/ceas.js ceas --cloud da --loc <calea locului>`. Pus fără programare, ce e al cloudului nu mai rulează nicăieri.
+6. Pornești o bătaie de probă a programării și îi citești jurnalul.
+7. Îi spui omului ce a mers și rândurile „De spus omului”, pe scurt.
+
+## Repararea
+
+Rulezi aceeași comandă de la pasul 1 și repari ce arată cu „NU”. De obicei s-a rupt legătura contului cu GitHub sau programarea e oprită.
+
+## Oprirea
+
+`node <program>/ceas.js ceas --cloud nu --loc <calea locului>`. Calculatorul ia iar tot. Programarea rămâne în cont; unealta nu o poate șterge, o șterge omul la claude.ai/code/routines.
+
+## De știut
+
+- O organizație are un singur ceas, al administratorului agenților. Dacă omul tău nu e acela, îi spui cine e și nu faci programarea.
+- Din cloud, rezultatul unei rulări ajunge la om doar pe email și pe placa ta.
+- Ce cere WhatsApp sau al doilea Gmail rămâne pe calculator.
+- Programarea de pe calculator nu se șterge: ia ce cere calculatorul și locurile fără cloud.

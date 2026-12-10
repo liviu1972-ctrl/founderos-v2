@@ -69,7 +69,7 @@ function textHarta(roluri, { nume, fel }) {
     const nou = r.schimbari ? ` Pachetul lui a adus schimbări: la prima treabă începe cu \`${cale.schimbariRol(r.dir)}\`, după \`${cale.indrumari(r.dir)}/schimbari.md\`.` : '';
     // o propoziție după `se_ocupa_de` cere punctul lui („…onboardingul lui. Onboardingul nu e făcut”, proba 10)
     // asistentul îi scrie omului pe canalele lui (22 nov., §11); regula ajunge așa și la locurile personale de dinainte
-    const scrie = fel === 'personal' && r.id === 'personal-asistent' ? ` Îi scrie omului pe canalele lui (Slack, WhatsApp, email) cu \`anunta.js\`; când și cum: \`${cale.indrumari(r.dir)}/catre-om.md\`.` : '';
+    const scrie = fel === 'personal' && r.id === 'personal-asistent' ? ` Îi scrie omului pe canalele lui (Slack, WhatsApp, email) cu \`anunta.js\`; când și cum: \`${cale.indrumari(r.dir)}/catre-om.md\`. Ceasul în cloud, la cerere: \`${cale.indrumari(r.dir)}/ceasul-in-cloud.md\`.` : '';
     const cap = `- **${numeInText(r)}**${functie} (\`${cale.dirRol(r.dir)}/\`)${treburi}`;
     return `${cap}${(inceput || nou || scrie) && !/[.!?]$/.test(cap) ? '.' : ''}${inceput}${nou}${scrie}`;
   };

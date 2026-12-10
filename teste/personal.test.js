@@ -161,7 +161,7 @@ test('setările comune și CLAUDE.md ale unui loc sunt la fel pe orice calculato
   assert.match(a[2], /node \\"\$CLAUDE_PROJECT_DIR\/\.claude\/founderos\.js\\" hook start/);
   assert.strictEqual(fs.readFileSync(path.join(unu.radacina, 'personal', '.claude', 'founderos.js'), 'utf8'), fs.readFileSync(path.join(doi.radacina, 'organizatii', 'yobi', '.claude', 'founderos.js'), 'utf8'), 'lansatorul e același oriunde');
   assert.match(a[1], /stau în locul lui personal, în `\.\.\/\.\.\/personal\/roluri\/` \(lista în `harta\.md`\), cu profilul lui în `\.\.\/\.\.\/personal\/cunoastere\/profil\/`/);
-  assert.match(a[6], /^# Rolurile lui Liviu\n[\s\S]*\n- \*\*Janice Rand\*\*, Asistent personal \(`roluri\/personal-asistent\/`\)\. Îi scrie omului pe canalele lui \(Slack, WhatsApp, email\) cu `anunta\.js`; când și cum: `roluri\/personal-asistent\/indrumari\/catre-om\.md`\.\n$/, 'rolurile personale, în harta locului personal');
+  assert.match(a[6], /^# Rolurile lui Liviu\n[\s\S]*\n- \*\*Janice Rand\*\*, Asistent personal \(`roluri\/personal-asistent\/`\)\. Îi scrie omului pe canalele lui \(Slack, WhatsApp, email\) cu `anunta\.js`; când și cum: `roluri\/personal-asistent\/indrumari\/catre-om\.md`\. Ceasul în cloud, la cerere: `roluri\/personal-asistent\/indrumari\/ceasul-in-cloud\.md`\.\n$/, 'rolurile personale, în harta locului personal');
   // paza pe destinatar (22 nov.): un hook PreToolUse pe uneltele de trimitere, care blochează la eroare; din 64c
   // (destinatarii omului), și pe execuția unei operații WhatsApp pregătite
   const s = JSON.parse(a[0]);

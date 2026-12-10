@@ -586,10 +586,16 @@ test('ceas.js cloud: pașii după 10 dec. și ce rulează în cloud fără conec
   assert.match(t, /De spus omului, înainte de pornire:/);
   assert.match(t, /În cloud, „dimineata” rulează fără WhatsApp personal, care e doar pe acest calculator: activitatea îl folosește doar dacă îl are\./);
   assert.match(t, /În cloud, „(observa|dimineata)”, „(observa|dimineata)” rulează fără Gmail secundar, care e doar pe acest calculator: activitățile îl folosesc doar dacă îl au\./);
-  // îndrumarea asistentului: un rând în fișă, care trimite la comandă
-  const fisa = fs.readFileSync(path.join(PROGRAM, 'sabloane', 'om', 'loc', 'roluri', 'personal-asistent', 'fisa.md'), 'utf8');
+  // îndrumarea asistentului: un rând în fișă, care trimite la pagina din `indrumari/` (adusă la zi și în locurile
+  // de dinainte), iar pagina, la comandă; harta o numește, ca s-o găsească și un loc cu fișa veche (10 dec.)
+  const rol = path.join(PROGRAM, 'sabloane', 'om', 'loc', 'roluri', 'personal-asistent');
+  const fisa = fs.readFileSync(path.join(rol, 'fisa.md'), 'utf8');
   assert.match(fisa, /Pornește ceasul în cloud pentru <loc>/);
-  assert.match(fisa, /`ceas\.js cloud --loc <locul>`/);
+  assert.match(fisa, /indrumari\/ceasul-in-cloud\.md/);
+  const pagina = fs.readFileSync(path.join(rol, 'indrumari', 'ceasul-in-cloud.md'), 'utf8');
+  assert.match(pagina, /ceas\.js cloud --loc/);
+  assert.ok(pagina.indexOf('Faci programarea') < pagina.indexOf('--cloud da'), 'programarea, înaintea comutatorului');
+  assert.match(fs.readFileSync(path.join(PROGRAM, 'nucleu', 'harta.js'), 'utf8'), /ceasul-in-cloud\.md/);
 });
 
 test('ceas.js ceas --cloud da: comutatorul, paza uneltelor și lansatorul, comise doar ele', () => {
