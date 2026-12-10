@@ -47,7 +47,7 @@ Din metodologie (§3, §3a, §7, §12) și din ciorna metodei. Ce lipsește se v
 | Elementul | Ce trebuie să aibă |
 |---|---|
 | Macroproces | unul din cele patru; un responsabil |
-| Proces | macroprocesul; responsabilul; declanșatorul (un proces care citește căsuța unui om stă în locul lui personal, nu în organizație); rezultatul; activitățile în ordine; un singur sfârșit cu rezultat |
+| Proces | macroprocesul; responsabilul; declanșatorul (un proces care citește căsuța unui om stă în locul lui personal, nu în organizație; o rutină după oră poate începe cu pasul unui om: la ora ei, programul deschide cazul și îi dă taskul titularului rolului, iar pașii agentului vin după; una pornită de un email începe cu pasul agentului, care caută emailul); rezultatul; activitățile în ordine; un singur sfârșit cu rezultat |
 | Subproces | condiția în care apare; responsabilul; rezultatul intermediar |
 | Activitate | numele cu verb și obiect; rolul; felul de lucru; intrarea și rezultatul (obiecte, în stările lor); criteriul de predare, când rezultatul trece la alt rol; pașii |
 | Decizie | întrebarea; cine o ia; ieșirile, fiecare cu locul la care duce; criteriul, când se poate |

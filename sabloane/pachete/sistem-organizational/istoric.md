@@ -2,6 +2,10 @@
 
 Schimbările de formă ale pachetului, cele mai noi sus: ce s-a adăugat, ce s-a mutat, după ce rețetă. Istoricul nu ajunge în organizații și nu le cere rolurilor să recitească nimic; ce privește o organizație se scrie în `rol/schimbari.md`.
 
+## 0.1.12, 10 decembrie 2026: rutina care începe cu un om
+
+`cunoastere/scrierea-proceselor.md` (tabelul procesului, la declanșator): o rutină după oră poate începe cu pasul unui om; la ora ei, programul deschide cazul și îi dă taskul titularului rolului, iar pașii agentului vin după. Una pornită de un email începe cu pasul agentului (hotărârea lui Liviu, 10 dec.; raportul 153). Nimic de făcut în organizații.
+
 ## 0.1.11, 10 decembrie 2026: căsuța unui om
 
 `cunoastere/scrierea-proceselor.md` (tabelul procesului, la declanșator): un proces care citește căsuța unui om stă în locul lui personal, nu în organizație (raportul 151c, 6). Nimic de făcut în organizații.

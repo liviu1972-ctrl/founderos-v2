@@ -363,11 +363,15 @@ test('verifica: trimiteri la un macroproces, o divizie sau o strategie care nu e
   ]);
 });
 
-test('verifica: declanșator automat (prima activitate autonomă, cadența, fereastra, emailul, gazda)', () => {
-  assert.deepStrictEqual(stricat({ 'operational/procese/verificare-ssm/activitati/verificare.md': '---\nrol: ssm\n---\n' }),
-    [`${SSM}: la declanșator automat, prima activitate („verificare”) trebuie să fie autonomă, nu „asistat”`]);
+test('verifica: declanșator automat (prima activitate, cadența, fereastra, emailul, gazda)', () => {
+  // pe timp, prima activitate poate fi a unui om (§19, 134); pe email, nu: agentul ei caută emailul
+  assert.deepStrictEqual(stricat({ 'operational/procese/verificare-ssm/activitati/verificare.md': '---\nrol: ssm\n---\n' }), []);
+  assert.deepStrictEqual(stricat({
+    'operational/procese/verificare-ssm/activitati/verificare.md': '---\nrol: ssm\n---\n',
+    [SSM]: ssm('  fel: email\n  de_la: "a@b.ro"\n  verifica_la: 4h\n'),
+  }), [`${SSM}: la declanșatorul pe email, prima activitate („verificare”) trebuie să fie autonomă, nu „asistat”: agentul ei caută emailul`]);
   assert.deepStrictEqual(stricat({ [SSM]: '---\ndeclansator:\n  fel: timp\n  cadenta: lunar\n  fereastra: noaptea\n---\n' }, ['operational/procese/verificare-ssm/activitati']),
-    [`${SSM}: la declanșator automat e nevoie de o primă activitate, autonomă`]);
+    [`${SSM}: la declanșator automat e nevoie de o primă activitate`]);
   // rețeta 3: trimestrial, semestrial, anual și „niciodata” se citesc; `ziua` merge la toate cele pe luni
   for (const c of ['trimestrial', 'semestrial', 'anual', 'niciodata']) assert.deepStrictEqual(stricat({ [SSM]: ssm(`  fel: timp\n  cadenta: ${c}\n  fereastra: zi-lucratoare\n`) }), [], c);
   assert.deepStrictEqual(stricat({ [SSM]: ssm('  fel: timp\n  cadenta: anual\n  ziua: 15\n  fereastra: zi-lucratoare\n') }), []);

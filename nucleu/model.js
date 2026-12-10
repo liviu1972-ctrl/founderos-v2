@@ -746,8 +746,10 @@ function verifica(loc) {
     if (AUTOMATE.includes(p.declansator.fel) && p.sistemDeLucru === BAZA) {
       const dec = p.declansator;
       const prima = p.activitati[0];
-      if (!prima) pb('la declanșator automat e nevoie de o primă activitate, autonomă');
-      else if (activ.has(prima) && activ.get(prima).felDeLucru !== 'autonom') pb(`la declanșator automat, prima activitate („${prima}”) trebuie să fie autonomă, nu „${activ.get(prima).felDeLucru}”`);
+      if (!prima) pb('la declanșator automat e nevoie de o primă activitate');
+      // pe timp, prima activitate poate fi a unui om: la scadență, ceasul deschide cazul și îi dă taskul (§19, 134); pe
+      // email, „a sosit emailul” îl hotărăște agentul primei activități, deci ea rămâne autonomă
+      else if (dec.fel === 'email' && activ.has(prima) && activ.get(prima).felDeLucru !== 'autonom') pb(`la declanșatorul pe email, prima activitate („${prima}”) trebuie să fie autonomă, nu „${activ.get(prima).felDeLucru}”: agentul ei caută emailul`);
       if (dec.fel === 'timp' && !cadenta(dec.cadenta)) pb(`cadența „${dec.cadenta || ''}” nu se citește (${CADENTE.join(', ')})`);
       if (dec.fel === 'timp' && !(dec.ore && !dec.fereastra) && !Object.hasOwn(FERESTRE, dec.fereastra || '')) pb(`fereastra „${dec.fereastra || ''}”: ${Object.keys(FERESTRE).join(', ')}, sau un interval de ore (ore: 7-9)`);
       if (dec.fel === 'timp' && dec.ore && !ore(dec.ore)) pb(`orele „${dec.ore}”: un interval în aceeași zi, de exemplu 7-9`);

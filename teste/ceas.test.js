@@ -397,9 +397,13 @@ test('verifica: gazda trebuie să fie un om al locului; varianta lăsată de sin
   assert.match(JSON.stringify(R.verifica(yobi)), /gazda „lucian” nu e un om al locului/);
 });
 
-test('registrul: un proces cu declanșator automat a cărui primă activitate nu e autonomă apare la verifica și nu rulează', () => {
+test('registrul: un proces pe email a cărui primă activitate nu e autonomă apare la verifica și nu rulează', () => {
+  // pe timp, o primă activitate a unui om e o rutină care începe cu un om (§19, 134; teste/rutina-cu-om.test.js)
   const { personal, yobi } = radacina();
-  scrie(yobi, { 'operational/procese/raport/activitati/raport.md': activitate('raport', { fel: 'asistat' }) });
+  scrie(yobi, {
+    'operational/procese/raport/proces.md': RAPORT.replace(/declansator:\n(?: {2}.*\n)+/, 'declansator:\n  fel: email\n  de_la: "a@b.ro"\n  verifica_la: 4h\n'),
+    'operational/procese/raport/activitati/raport.md': activitate('raport', { fel: 'asistat' }),
+  });
   assert.match(JSON.stringify(R.verifica(yobi)), /prima activitate \(„raport”\) trebuie să fie autonomă, nu „asistat”/);
   assert.strictEqual(R.scadente(personal, { acum: ACUM }).rulari.length, 0);
   assert.throws(() => R.incepe(yobi, 'raport', { acum: ACUM, program: RADACINA }), /prima activitate nu e autonomă/);

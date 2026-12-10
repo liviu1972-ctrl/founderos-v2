@@ -2,7 +2,8 @@
 // Ceasul (§8): ceasul v1 (`tools/lib/rutine.js`, pe viu din 16 oct.), mutat pe metodologie. Calendarul, ferestrele,
 // plafoanele, liniștea, lacătul, recuperarea, pauza după două eșecuri și limita abonamentului sunt cele din v1. Diferă:
 //  - registrul sunt procesele locului cu declanșator automat (`declansator.fel` timp sau email, în `proces.md`), a căror
-//    primă activitate e autonomă; rolul, uneltele și pașii vin din activitate, starea și gazda din proces;
+//    primă activitate e autonomă; rolul, uneltele și pașii vin din activitate, starea și gazda din proces. Pe timp,
+//    prima activitate poate fi și a unui om (§19, 134): la scadență, programul doar deschide cazul (`deschideLaOm`);
 //  - o scadență deschide un caz, cu id determinist (`<proces>-<zi>`), și rulează taskul primei lui activități: aceeași
 //    scadență, reluată, găsește același caz și același task;
 //  - pe lângă scadențe, ceasul ia ștafeta: taskurile autonome rămase de făcut în cazurile deschise (activitatea
@@ -349,18 +350,28 @@ function intrare(loc, p) {
     doarDaca: dec.fel === 'timp' ? dec.doar_daca : null,
     // Pe email (§8, punctul 13 al lui Liviu): frâna lasă bătaia să treacă la `verifica_la`, iar rolul caută în căsuță.
     deLa: dec.de_la, subiect: dec.subiect_contine, verificaLa: minute(dec.verifica_la), casuta: dec.casuta,
-    // Prima activitate, care trebuie să fie autonomă: din ea vin rolul, uneltele și pașii rulării.
+    // Prima activitate: din ea vin rolul, uneltele și pașii rulării.
     // `prin: somn` îl face programul somnului, fără rol: somnul e al locului, niciodată al unui rol (24 nov.); un rol
     // rămas pe activitatea unui loc vechi nu se ia în seamă (nici la rulare, nici în rândul ei)
     activitate: a, rol: a && a.prin !== 'somn' ? a.rol : null, unelte: a ? a.unelte : [], autonom: !!(a && a.felDeLucru === 'autonom' && (a.rol || a.prin === 'somn')),
+    // Rutina care începe cu pasul unui om (hotărârea lui Liviu, 10 dec., §19, 134): doar pe timp; la email, „a sosit
+    // emailul” îl hotărăște agentul primei activități, deci acolo prima activitate rămâne autonomă
+    deOm: !!(a && dec.fel === 'timp' && a.felDeLucru !== 'autonom' && a.prin !== 'somn'),
   };
 }
+
+// Deschiderea cazului unei rutine care începe cu un om nu cere calculator și nu pornește niciun agent: o face ceasul
+// locului (într-o organizație, ceasul ei, oricare ar fi gazda; în locul personal, al omului). Activitatea „fără unelte”
+// de mai jos e ce primesc `alCeasului` și `undeNuRuleaza` în locul primei activități, ca să hotărască la fel ca pentru un
+// pas fără calculator (§8, „Gazda și conturile”).
+const DESCHIDEREA = Object.freeze({ id: 'deschiderea', unelte: [] });
+const deLucru = (r) => (r.deOm ? DESCHIDEREA : r.activitate);
 
 // Doar procesele din sistemul de lucru de bază: ceasul nu deschide cazuri în alt sistem (§8; tranșa A, §19 hotărârea 29).
 const citesteProcese = (loc) => model.procese(loc).filter((p) => AUTOMATE.includes(p.declansator.fel) && p.sistemDeLucru === model.BAZA).map((p) => intrare(loc, p));
 
 // Ce ar face ceasul să greșească sau să ghicească: problemele modelului (`model.verifica`) care privesc procesele și
-// activitățile lor. Un proces cu declanșator automat a cărui primă activitate nu e autonomă apare aici și nu rulează.
+// activitățile lor. Un proces pe email a cărui primă activitate nu e autonomă apare aici și nu rulează.
 const verifica = (loc) => model.verifica(loc).filter((m) => m.startsWith(`${cale.procese()}/`));
 
 // ---------- Lista rulărilor: memorie/rulari/<an>-<luna>.md ----------
@@ -453,7 +464,7 @@ function zileNominale(r, de, pana) {
 
 // Frecvența „niciodata” (rețeta 3): procesul oprit rămâne în model, dar nu are niciun loc în calendar.
 const niciodata = (r) => r.fel === 'timp' && !!r.cadenta && r.cadenta.tip === 'niciodata';
-const seCalculeaza = (r) => r.autonom && (r.fel === 'email' ? !!(r.deLa && r.verificaLa) : !!(r.cadenta && !niciodata(r) && fereastraLui(r)));
+const seCalculeaza = (r) => (r.autonom || r.deOm) && (r.fel === 'email' ? !!(r.deLa && r.verificaLa) : !!(r.cadenta && !niciodata(r) && fereastraLui(r)));
 
 // Calendarul proceselor pe timp ale unui loc (active și în probă), determinist: întâi zilnicele, apoi restul în ordinea
 // zilei și a id-ului; o zi plină (max_pe_zi) trimite procesul pe următoarea zi liberă din fereastra lui.
@@ -646,7 +657,7 @@ function scadente(locCeas, { acum = new Date(), sesiune = null, env = process.en
   // locul personal se recunoaște după `fel: personal`, nu după numele folderului
   const personal = cloud ? null : lista.find((x) => felulLocului(x) === 'personal');
   const notat = cloud ? lista[0] : personal;
-  const gol = (motiv) => { if (notat) noteazaBataia(notat, { comanda: 'scadente', origine, ...nota, ...(cloud ? { executor: 'cloud' } : {}), rulari: 0, motiv }); return { la: acum.toISOString(), rulari: [], proba: [], amanate: [], motiv }; };
+  const gol = (motiv) => { if (notat) noteazaBataia(notat, { comanda: 'scadente', origine, ...nota, ...(cloud ? { executor: 'cloud' } : {}), rulari: 0, motiv }); return { la: acum.toISOString(), rulari: [], proba: [], amanate: [], deschise: [], motiv }; };
   let om;
   if (cloud) {
     if (!lista.length) return gol(`${path.resolve(locCeas)} nu e un loc founderOS (lipsește loc.yaml)`);
@@ -676,6 +687,7 @@ function scadente(locCeas, { acum = new Date(), sesiune = null, env = process.en
   let candidati = [];
   const proba = [];
   const amanate = [];
+  const deschise = [];
   let peZi = false;
   for (const x of gata) {
     const procese = citesteProcese(x);
@@ -689,15 +701,17 @@ function scadente(locCeas, { acum = new Date(), sesiune = null, env = process.en
     const ramase = Math.max(0, Math.min(polX.max_pe_bataie, polX.max_pe_zi - rulateAzi));
     const aici = [];
     // cazul îl deschide doar ceasul care rulează prima activitate (gazda ei, 10 dec.): o singură dată, nu doi
-    for (const r of procese.filter((y) => seCalculeaza(y) && alCeasului(x, y, y.activitate, om, env))) {
+    // la o rutină care începe cu un om, ceasul locului, care deschide cazul (`deLucru`)
+    for (const r of procese.filter((y) => seCalculeaza(y) && alCeasului(x, y, deLucru(y), om, env))) {
       const s = stareaOricarui(r, ale(r.id), cal, acum);
       if (!s.restant || r.stare === 'pauza') continue;
       const y = { ref: `${idLoc(x)}/${r.id}`, id: r.id, loc: idLoc(x), rol: r.rol, titlu: r.titlu, cand: s.restant.la.toISOString(), recuperare: s.recuperare };
       // ceasul în cloud (§8a punctul 7): ce rulează pe celălalt ceas se sare aici, la vedere, fără task și fără rând
-      const altunde = undeNuRuleaza(x, r.activitate, env);
+      const altunde = undeNuRuleaza(x, deLucru(r), env);
       if (altunde) { amanate.push({ ...y, motiv: altunde }); continue; }
-      if (model.pregatit(x, r.rol)) { amanate.push({ ...y, motiv: NEPORNIT(r.rol) }); continue; }
-      if (TRIMITE_DIN_AFARA(r.activitate)) { amanate.push({ ...y, motiv: TRIMITE_DIN_AFARA(r.activitate) }); continue; }
+      // agentul rolului și uneltele lui privesc doar o primă activitate autonomă; la una a unui om nu pornește niciun agent
+      if (!r.deOm && model.pregatit(x, r.rol)) { amanate.push({ ...y, motiv: NEPORNIT(r.rol) }); continue; }
+      if (!r.deOm && TRIMITE_DIN_AFARA(r.activitate)) { amanate.push({ ...y, motiv: TRIMITE_DIN_AFARA(r.activitate) }); continue; }
       if (s.pauzaDupaEsecuri) { amanate.push({ ...y, motiv: 'pe pauză după două eșecuri; îl reia omul (ceas.js reia)' }); continue; }
       if (!inFereastra(r, acum) && !s.dupaOre) { amanate.push({ ...y, motiv: `în afara ferestrei (${fereastraLui(r).text})` }); continue; }
       if (s.esuataAzi) { amanate.push({ ...y, motiv: r.fel === 'email' ? 'a eșuat în ultima oră; reîncerc mai târziu' : 'a eșuat azi; reîncerc mâine' }); continue; }
@@ -715,9 +729,17 @@ function scadente(locCeas, { acum = new Date(), sesiune = null, env = process.en
       }
       // `doar_daca` (rețeta 3): ca la somn, programul măsoară întâi, fără model; fără nimic de arătat, rândul
       // „sarita” închide locul zilei și bătaia rămâne goală
+      let masura = null;
       if (r.doarDaca) {
         const d = require('./masuratori').masoara(x, r.doarDaca, { acum });
         if (!d.are) { scrieRandSalvat(x, y.ref, { inceput: acum.toISOString(), id: r.id, rezultat: 'sarita', rezumat: d.motiv }); continue; }
+        masura = d.text || null;
+      }
+      // Rutina care începe cu un om (§19, 134): programul deschide cazul aici, fără model, iar rândul rulării închide
+      // locul zilei; bătaia rămâne goală pentru frână (0 tokeni). O deschidere care cade se spune și se reia la bătaia următoare.
+      if (r.deOm) {
+        try { deschise.push(deschideLaOm(x, r, s, y.ref, { acum, env, masura })); } catch (e) { amanate.push({ ...y, motiv: `cazul nu s-a deschis: ${e.message}` }); }
+        continue;
       }
       aici.push(y);
     }
@@ -733,11 +755,33 @@ function scadente(locCeas, { acum = new Date(), sesiune = null, env = process.en
   candidati.sort((a, b) => Date.parse(a.cand) - Date.parse(b.cand) || (a.ref < b.ref ? -1 : 1));
   const alese = candidati.slice(0, pol.max_pe_bataie);
   for (const y of candidati.slice(pol.max_pe_bataie)) amanate.push({ ...y, motiv: 'plafonul bătăii' });
-  noteazaBataia(notat, { comanda: 'scadente', origine, ...nota, ...(cloud ? { executor: 'cloud' } : {}), rulari: alese.length, ids: alese.map((y) => y.ref), amanate: amanate.length });
+  noteazaBataia(notat, { comanda: 'scadente', origine, ...nota, ...(cloud ? { executor: 'cloud' } : {}), rulari: alese.length, ids: alese.map((y) => y.ref), amanate: amanate.length, ...(deschise.length ? { deschise: deschise.map((y) => y.ref) } : {}) });
   // Motivul numește amânările (23 nov., raportul 69b): un proces scadent și amânat nu e „niciun proces scadent”.
   const spuse = amanate.slice(0, 4).map((y) => `${y.ref} (${y.motiv})`).join('; ') + (amanate.length > 4 ? `; încă ${amanate.length - 4}` : '');
-  const motiv = alese.length ? null : peZi ? 'plafonul zilei e atins' : amanate.length ? `ce e scadent e amânat: ${spuse}` : 'niciun proces scadent și niciun task autonom de făcut';
-  return { la: acum.toISOString(), rulari: alese, proba, amanate, motiv };
+  const pornite = deschise.length ? `${deschise.map((y) => `${y.ref}: ${y.rezumat}`).join(' ')} ` : '';
+  const rest = peZi ? 'plafonul zilei e atins' : amanate.length ? `ce e scadent e amânat: ${spuse}` : 'niciun proces scadent și niciun task autonom de făcut';
+  const motiv = alese.length ? null : deschise.length ? `${pornite}Pentru agenți, ${rest}` : rest;
+  return { la: acum.toISOString(), rulari: alese, proba, amanate, deschise, motiv };
+}
+
+// Rutina care începe cu pasul unui om (hotărârea lui Liviu, 10 dec., „varianta b”; §7, §8, §19, 134): la scadență,
+// programul deschide cazul, cu aceeași deschidere ca a unei scadențe a agentului (`deschideCazul`), iar taskul primei
+// activități îl primește titularul rolului ei (`cazuri.deschide`, ca la orice pas al unui om). Fără model, fără lacăt
+// (nu rulează nimic) și fără mesaj către om: ce are de aflat e taskul. Rândul rulării („reusita”, la recuperare
+// „recuperata”) închide locul zilei și spune pe al cui e primul pas; rezultatul cazului rămâne al pașilor lui. Cazul,
+// taskul și rândul se salvează, doar ele, și se trimit (în cloud, altfel s-ar pierde odată cu clona).
+function deschideLaOm(loc, r, s, ref, { acum, env = process.env, masura = null }) {
+  const { caz: C, task: T } = deschideCazul(loc, r, s, acum, { masura });
+  const m = /^om:(.+)$/.exec(String(T.responsabil || ''));
+  const membru = m ? membrul(loc, m[1]) : null;
+  const cine = membru ? String(membru.nume || membru.id) : m ? m[1] : String(T.responsabil);
+  const rezumat = `Am deschis cazul; primul pas e la ${cine}.`;
+  const caleTask = taskuri.caleTask(T.id);
+  const p = scrieRand(loc, { inceput: acum.toISOString(), id: r.id, rezultat: s.recuperare ? 'recuperata' : 'reusita', task: caleTask, rezumat });
+  const S = require('./sincronizare');
+  try { S.salveazaCai(loc, `Rularea ceasului: ${ref}, cazul ${C.id} deschis`, [C.cale, caleTask, p]); } catch { /* rămân pentru salvarea următoare */ }
+  try { S.sincronizeaza(loc, { om: omulCeasului(loc, env), cuSalvare: false, mesaj: `Rularea ceasului: ${ref}`, timeoutRetea: 15000 }); } catch { /* se trimite la sincronizarea următoare */ }
+  return { ref, id: r.id, caz: C.id, task: T.id, om: m ? m[1] : null, rezumat };
 }
 
 // ---------- Rularea: începe, încheie, reia ----------
@@ -820,6 +864,30 @@ function lacatLiber(loc, acum) {
   if (vechi) scrieRand(loc, { inceput: vechi.inceput, id: idRand(vechi), rezultat: 'asteapta', task: vechi.caleTask, cost: vechi.cost, rezumat: 'lacătul a expirat fără încheiere' });
 }
 
+// Deschiderea cazului unei scadențe, aceeași pentru o rutină care începe cu agentul (`incepe`) și pentru una care începe
+// cu un om (`deschideLaOm`). Cazul scadenței are id determinist: `<proces>-<AAAA-LL-ZZ>` la timp,
+// `<proces>-<AAAA-LL-ZZ>t<HH>` la email (în v1, cheia rulării). Aceeași scadență, reluată, găsește același caz și același
+// task, cu pașii bifați (S20). → { caz, task }
+function deschideCazul(loc, r, s, acum, { masura = null } = {}) {
+  const id = r.id;
+  // O rulare oprită („asteapta”, „esuata”) se reia pe același caz și același task (§8), și când bătaia următoare cade
+  // în altă oră (email) sau în altă zi: cazul automat rămas deschis, cu primul task încă al rolului, e al ei. Altfel
+  // s-ar deschide un caz nou, iar cel vechi ar rămâne orfan (ștafeta nu ia primul task al unei scadențe).
+  // somnul fără rol: taskul primei activități e al omului care ține ceasul organizației, nu al unui rol.
+  // La o rutină care începe cu un om nu e nicio rulare de reluat: fiecare scadență își deschide cazul ei, și când cel
+  // de dinainte e încă deschis (§19, 134).
+  const alRularii = (T) => (r.rol ? T.responsabil === `rol:${r.rol}` : true);
+  const ramas = r.deOm ? null : cazuri.toate(loc).find((C) => C.proces === id && C.stare === 'deschis' && C.declansator !== 'om' && taskuri.toate(loc)
+    .some((T) => T.creare === cazuri.cheie(C.id, r.activitate.id) && DE_FACUT.includes(T.stare) && alRularii(T)));
+  const zi = ramas ? ramas.id.slice(id.length + 1).replace('t', 'T') : s.restant ? s.restant.zi : r.fel === 'email' ? cheieOra(acum) : cheieZi(acum);
+  const { caz: C, task: T } = cazuri.deschide(loc, {
+    proces: id, id: `${id}-${zi.replace('T', 't')}`, titlu: `${r.titlu}, ${zi.replace('T', ', ora ')}`, declansator: r.fel, acum,
+    context: `Deschis de ceas, la scadența din ${zi.replace('T', ', ora ')}${s.recuperare ? ' (recuperare: o singură rulare pentru perioada ratată)' : ''}.${masura ? `\n\nPunctul de plecare, măsurat de program:\n\n${masura}` : ''}`,
+  }, SISTEM);
+  if (!T) throw eroare(`cazul ${C.id} există, dar nu are taskul primei activități (caz.js arata ${C.id})`);
+  return { caz: C, task: T };
+}
+
 // Începe o rulare: fără `task`, scadența procesului (deschide sau regăsește cazul ei și taskul primei activități);
 // cu `task`, ștafeta (taskul există deja). Pune lacătul locului și întoarce conținutul lui, cu textul rulării.
 function incepe(loc, id, { acum = new Date(), program, oricum = false, proba = false, task = null, env = process.env } = {}) {
@@ -867,6 +935,8 @@ function incepe(loc, id, { acum = new Date(), program, oricum = false, proba = f
     l = { id, stafeta: true, rol: a.rol, inceput: acum.toISOString(), expira, recuperare: false, caz: C.id, activitate: a.id, task: T.id, caleTask };
   } else {
     const r = gaseste(loc, id);
+    // §19, 134: nu e nimic de rulat; cazul îl deschide `scadente`, fără agent
+    if (r.deOm) throw eroare(`procesul „${id}” începe cu pasul unui om: la scadență, ceasul îi deschide cazul și îi dă taskul titularului, fără agent (ceas.js scadente)`);
     refuzaStarea(r.stare);
     aAltuia(r, r.activitate);
     altunde(r.activitate);
@@ -876,7 +946,7 @@ function incepe(loc, id, { acum = new Date(), program, oricum = false, proba = f
     if (model.pregatit(loc, r.rol)) throw eroare(NEPORNIT(r.rol));
     if (TRIMITE_DIN_AFARA(r.activitate)) throw eroare(TRIMITE_DIN_AFARA(r.activitate));
     if (niciodata(r)) throw eroare(`procesul „${id}” are frecvența „niciodata”: nu rulează; îl repornești schimbându-i frecvența (cadenta) în proces.md`);
-    if (!seCalculeaza(r)) throw eroare(`procesul „${id}” are probleme în model: declanșatorul nu se citește sau prima activitate nu e autonomă (ceas.js verifica)`);
+    if (!seCalculeaza(r)) throw eroare(`procesul „${id}” are probleme în model: declanșatorul nu se citește sau, pe email, prima activitate nu e autonomă (ceas.js verifica)`);
     s = stareaOricarui(r, lista, calendar(loc, { acum, pol }), acum);
     if (s.asteaptaAzi >= pol.reincercari_pe_zi && !oricum) throw eroare(`procesul „${id}” a fost oprit azi de ${s.asteaptaAzi} ori de limita abonamentului; ceasul îl reia mâine`);
     if (!s.restant && !oricum) throw eroare(`procesul „${id}” nu e scadent (următorul loc: ${s.urmatorul ? s.urmatorul.la.toISOString() : 'necunoscut'}); --oricum pentru o rulare în afara locului`);
@@ -894,21 +964,7 @@ function incepe(loc, id, { acum = new Date(), program, oricum = false, proba = f
   }
   if (!l) {
     const r = x;
-    // Cazul scadenței are id determinist: `<proces>-<AAAA-LL-ZZ>` la timp, `<proces>-<AAAA-LL-ZZ>t<HH>` la email (în v1,
-    // cheia rulării). Aceeași scadență, reluată, găsește același caz și același task, cu pașii bifați (S20).
-    // O rulare oprită („asteapta”, „esuata”) se reia pe același caz și același task (§8), și când bătaia următoare cade
-    // în altă oră (email) sau în altă zi: cazul automat rămas deschis, cu primul task încă al rolului, e al ei. Altfel
-    // s-ar deschide un caz nou, iar cel vechi ar rămâne orfan (ștafeta nu ia primul task al unei scadențe).
-    // somnul fără rol: taskul primei activități e al omului care ține ceasul organizației, nu al unui rol
-    const alRularii = (T) => (r.rol ? T.responsabil === `rol:${r.rol}` : true);
-    const ramas = cazuri.toate(loc).find((C) => C.proces === id && C.stare === 'deschis' && C.declansator !== 'om' && taskuri.toate(loc)
-      .some((T) => T.creare === cazuri.cheie(C.id, r.activitate.id) && DE_FACUT.includes(T.stare) && alRularii(T)));
-    const zi = ramas ? ramas.id.slice(id.length + 1).replace('t', 'T') : s.restant ? s.restant.zi : r.fel === 'email' ? cheieOra(acum) : cheieZi(acum);
-    const { caz: C, task: T } = cazuri.deschide(loc, {
-      proces: id, id: `${id}-${zi.replace('T', 't')}`, titlu: `${r.titlu}, ${zi.replace('T', ', ora ')}`, declansator: r.fel, acum,
-      context: `Deschis de ceas, la scadența din ${zi.replace('T', ', ora ')}${s.recuperare ? ' (recuperare: o singură rulare pentru perioada ratată)' : ''}.`,
-    }, SISTEM);
-    if (!T) throw eroare(`cazul ${C.id} există, dar nu are taskul primei activități (caz.js arata ${C.id})`);
+    const { caz: C, task: T } = deschideCazul(loc, r, s, acum);
     l = { id, rol: r.rol, inceput: acum.toISOString(), expira, recuperare: s.recuperare, caz: C.id, activitate: a.id, task: T.id, caleTask: taskuri.caleTask(T.id), ...(r.fel === 'email' ? { emailDeLa: s.deLa } : {}) };
   }
   // Lacătul ține și textul rulării, uneltele și modelul ei: `ceas.js agent` le dă rolului exact cum le-a făcut
@@ -1127,7 +1183,7 @@ function stari(loc, { acum = new Date() } = {}) {
     const lista = rezultate(loc, r.id);
     const s = seCalculeaza(r) ? stareaOricarui(r, lista, cal, acum) : null;
     // `om`: pe al cui ceas rulează prima activitate (gazda pe activitate, 10 dec.; raportul 151b, 7)
-    return { id: r.id, titlu: r.titlu, rol: r.rol, om: omulActivitatii(loc, r, r.activitate), stare: r.stare, ultima: lista[lista.length - 1] || null, urmatorul: s && s.urmatorul ? s.urmatorul.la.toISOString() : null, restant: !!(s && s.restant), pauza: !!(s && s.pauza), niciodata: niciodata(r) };
+    return { id: r.id, titlu: r.titlu, rol: r.rol, om: omulActivitatii(loc, r, deLucru(r)), stare: r.stare, ultima: lista[lista.length - 1] || null, urmatorul: s && s.urmatorul ? s.urmatorul.la.toISOString() : null, restant: !!(s && s.restant), pauza: !!(s && s.pauza), niciodata: niciodata(r) };
   });
 }
 
