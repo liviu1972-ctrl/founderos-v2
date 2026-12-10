@@ -60,6 +60,24 @@ test('S1: loc-nou face structura din §6, cu repo și adaptor', () => {
   for (const f of ['taskuri/.gitkeep', 'jurnal-operational/.gitkeep', 'operational/cazuri/.gitkeep', 'crestere/proiecte/.gitkeep', 'memorie/sesiuni/.gitkeep']) assert.ok(inRepo.includes(f), `nu e în repo: ${f}`);
 });
 
+// S179 (§19, 120, revizuită de Liviu la 10 dec.): o organizație pornește fără agenți, afară de agentul Yobi, care vine cu
+// ea și cu rutinele lui; pe lângă ele, doar somnul locului. Nimic altceva: niciun alt rol, nici raportul lunar.
+test('S179: organizația nouă are doar agentul Yobi, cu rutinele lui în probă, și somnul locului', () => {
+  const loc = locDeProba({ cuYobi: true });
+  const roluri = fs.readdirSync(path.join(loc, 'roluri'), { withFileTypes: true }).filter((d) => d.isDirectory() && fs.existsSync(path.join(loc, 'roluri', d.name, 'fisa.md'))).map((d) => d.name);
+  assert.deepStrictEqual(roluri, ['sistem-organizational']);
+  const M = require('../nucleu/model');
+  const procese = M.procese(loc).map((p) => [p.id, p.stare, p.declansator.fel]).sort();
+  assert.deepStrictEqual(procese.map((p) => p[0]), ['consolidare', 'sistem-organizational-sesiune-jurnal', 'sistem-organizational-verificare-periodica']);
+  // rutinele agentului Yobi vin în probă până la onboarding, ale rolului lui; somnul e al programului, fără rol
+  for (const [id, stare] of procese) if (id !== 'consolidare') assert.strictEqual(stare, 'proba', id);
+  for (const id of ['sistem-organizational-sesiune-jurnal', 'sistem-organizational-verificare-periodica']) {
+    assert.ok(M.proces(loc, id).activitati.every((a) => M.activitate(loc, id, a).rol === 'sistem-organizational'), id);
+  }
+  // fără agentul Yobi (doar în probe): doar somnul
+  assert.deepStrictEqual(M.procese(locDeProba()).map((p) => p.id), ['consolidare']);
+});
+
 test('S1: locul nou vine cu cele patru macroprocese ale metodologiei și cu pagina ei', () => {
   const loc = locDeProba();
   const dir = path.join(loc, 'operational', 'macroprocese');

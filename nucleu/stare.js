@@ -316,7 +316,7 @@ function randResponsabil(loc, om, membri) {
 // om, prin asistentul lui sau ca titular al rolului), ce are de hotărât ca responsabil (observațiile deschise de care se
 // ocupă, `responsabil.js`) și ce i-a lăsat ultimul somn. Restul e în stare. În locul personal și într-o organizație cu
 // un singur om, starea e toată a lui: nimic aici.
-// `dimineata`: rândurile de dimineață ale omului care nu are procesul dimineții (`dimineata.laPornire`, memoria
+// `dimineata`: rândurile de dimineață ale omului (`dimineata.laPornire`, memoria
 // organizației §6), deja făcute rând (`dimineata.randPornire`); intră aici, în marginea lui „ale tale”, și într-o
 // organizație cu un singur om.
 function aleTale(loc, om, { numeOm = null, acum = new Date(), dimineata = null } = {}) {

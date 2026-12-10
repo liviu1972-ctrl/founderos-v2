@@ -243,6 +243,68 @@ test('contul organizației (faza 2): `cont_agenti` în loc.yaml; model.js verifi
   assert.ok(o.deSpus.some((d) => /pe calculatorul lui ilinca/.test(d)));
 });
 
+// S178 (§19, 119): un conector cu cheie de API (SweetProcess, cheia în `.env` al administratorului) e instalat doar pe
+// calculatorul lui; acțiunea lui nu e a programului, deci activitatea cere calculator: cloudul o sare, iar calculatorul
+// administratorului o rulează, și în contul organizației.
+test('S178: o activitate cu un conector cu cheie rulează pe calculatorul administratorului agenților, nu în cloud', () => {
+  const { loc } = delta({ cloud: 'da', cuPersonal: true });
+  scrie(loc, {
+    'operational/procese/proceduri/proces.md': proces('proceduri', { creat: IERI }),
+    'operational/procese/proceduri/activitati/proceduri.md': activitate('proceduri', ['citire-fisiere', 'citeste-proceduri']),
+  });
+  for (const cont of [null, 'ai@delta.test']) {
+    if (cont) fs.appendFileSync(path.join(loc, 'loc.yaml'), `cont_agenti: ${cont}\n`);
+    const x = R.undeRuleazaActivitatile(loc).find((y) => y.proces === 'proceduri');
+    assert.deepStrictEqual([x.unde, x.cere, x.gazda], ['calculator', ['citeste-proceduri'], null], String(cont));
+    assert.strictEqual(R.undeRuleazaText(loc, x), 'pe calculatorul administratorului agenților, ilinca (cere citeste-proceduri)');
+    // cloudul o sare, cu motivul; calculatorul Ilincăi o rulează
+    const nor = R.scadente(loc, { acum: ACUM, env: CLOUD });
+    assert.ok(!refs(nor.rulari).includes('delta/proceduri'));
+    assert.match(motivul(nor.amanate, 'delta/proceduri'), /^așteaptă calculatorul: cere citeste-proceduri/);
+    const calc = R.scadente(loc, { acum: ACUM, env: DESKTOP });
+    assert.deepStrictEqual(refs(calc.rulari), ['delta/grupuri', 'delta/proceduri']);
+    // programarea din cloud nu primește nimic pentru ea
+    const o = require('../ceas').pregatireCloud(loc);
+    assert.ok(!o.programare.conectori.some((c) => c.activitati.includes('proceduri/proceduri')));
+  }
+});
+
+// S180 (§19, 121): rutinele se despart după loc. Cea făcută cu asistenta personală stă în locul Ilincăi, pe ceasul ei;
+// cea făcută cu rolul de vânzări al Deltei stă în organizație, pe ceasul ei (al administratorului agenților), și o
+// vede orice membru, fiindcă e în depozitul organizației.
+test('S180: rutina făcută cu asistentul personal e a omului, pe ceasul lui; cea făcută cu un rol al organizației e a organizației, pe ceasul ei', () => {
+  const { loc, personal } = delta({ cloud: 'da', cuPersonal: true });
+  fs.writeFileSync(path.join(loc, 'membri.yaml'), 'membri:\n  - id: ilinca\n    nume: Ilinca Marin\n    nivel: admin\n  - id: tudor\n    nume: Tudor Pavel\n    nivel: standard\n');
+  fs.appendFileSync(path.join(personal, 'loc.yaml'), 'ceas_in_cloud: da\n');
+  scrie(personal, {
+    'roluri/personal-asistent/fisa.md': '---\nid: personal-asistent\ntitular: ilinca\n---\n',
+    'operational/procese/facturi/proces.md': proces('facturi', { creat: IERI }).replace('gazda: organizatie', 'gazda: ilinca'),
+    'operational/procese/facturi/activitati/facturi.md': activitate('facturi', ['citeste-email'], { rol: 'personal-asistent' }),
+  });
+  scrie(loc, {
+    'roluri/vanzari/fisa.md': '---\nid: vanzari\ntitular: tudor\n---\n',
+    'operational/procese/oferte/proces.md': proces('oferte', { creat: IERI }),
+    'operational/procese/oferte/activitati/oferte.md': activitate('oferte', ['citeste-email'], { rol: 'vanzari' }),
+  });
+  const M = require('../nucleu/model');
+  // fiecare în locul lui: organizația nu vede rutina personală, locul personal nu o are pe a organizației
+  assert.ok(M.procese(personal).some((p) => p.id === 'facturi') && !M.procese(personal).some((p) => p.id === 'oferte'));
+  assert.ok(M.procese(loc).some((p) => p.id === 'oferte') && !M.procese(loc).some((p) => p.id === 'facturi'));
+  // pe ceasul cui: al Ilincăi pentru cea personală, al organizației (administratorul agenților) pentru cealaltă
+  assert.strictEqual(R.omulProcesului(personal, M.proces(personal, 'facturi')), 'ilinca');
+  assert.strictEqual(R.omulProcesului(loc, M.proces(loc, 'oferte')), 'ilinca');
+  fs.writeFileSync(path.join(loc, 'loc.yaml'), 'id: delta\nnume: "Delta"\nfel: organizatie\nadmin_agenti: tudor\nceas_in_cloud: da\n');
+  assert.strictEqual(R.omulProcesului(loc, M.proces(loc, 'oferte')), 'tudor', 'cu alt administrator, pe ceasul lui, nu al celui care a făcut-o');
+  // în cloud, fiecare programare își vede doar locul ei
+  assert.ok(refs(R.scadente(personal, { acum: ACUM, env: CLOUD }).rulari).every((x) => !x.startsWith('delta/')));
+  assert.ok(refs(R.scadente(personal, { acum: ACUM, env: CLOUD }).rulari).some((x) => x.endsWith('/facturi')));
+  const org = refs(R.scadente(loc, { acum: ACUM, env: CLOUD }).rulari);
+  assert.ok(org.includes('delta/oferte') && !org.some((x) => x.endsWith('/facturi')));
+  // ce rămâne de făcut după rutina organizației e al rolului, deci al titularului lui
+  assert.strictEqual(M.activitate(loc, 'oferte', 'oferte').rol, 'vanzari');
+  assert.deepStrictEqual(require('../nucleu/model').titulari(loc, 'vanzari'), ['tudor']);
+});
+
 test('contul comun (faza 1): programarea o face doar administratorul agenților; altcineva primește „NU” și ce are de spus', () => {
   const { loc } = delta();
   const { pregatireCloud } = require('../ceas');

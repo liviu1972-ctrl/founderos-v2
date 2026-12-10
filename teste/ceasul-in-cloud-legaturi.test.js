@@ -137,36 +137,21 @@ test('ultima bătaie din cloud: cel mai nou rând bun din `memorie/ceas-cloud.md
   assert.strictEqual(L.ultimaBataieCloud(r), '2026-11-10T01:07:12.000Z');
 });
 
-test('oprirea din aplicație: comutatorul pe „nu”, comis; un loc străin sau inexistent e refuzat', () => {
+// §19, 129 (hotărârea lui Liviu, 10 dec.): butonul „Oprește ceasul din cloud” e scos din Legături. Oprirea se cere în
+// chat (`ceas.js ceas --cloud nu`, care trimite pe loc); aplicația nu mai are drum care s-o facă.
+test('129: aplicația nu mai oprește ceasul din cloud: ruta veche nu există, comutatorul rămâne cum e', async () => {
   const o = radacina({ cloud: 'da', bataiCloud: [ACUM - ORA] });
-  const r = L.opresteCeasulDinCloud(o.personal, 'delta', { om: 'ilinca' });
-  assert.deepStrictEqual([r.loc, r.ceas_in_cloud, r.era, r.salvat], ['delta', 'nu', 'da', true]);
-  assert.match(fs.readFileSync(path.join(o.delta, 'loc.yaml'), 'utf8'), /^ceas_in_cloud: nu$/m);
-  assert.strictEqual(git(o.delta, 'status', '--porcelain'), '');
-  assert.match(git(o.delta, 'log', '-1', '--format=%s'), /Ceasul din cloud oprit/);
-  assert.strictEqual(ceasul(o).locuri.find((l) => l.id === 'delta').cloud, false);
-  assert.throws(() => L.opresteCeasulDinCloud(o.personal, 'sigma', { om: 'ilinca' }), (e) => e.cod === 'interzis');
-  assert.throws(() => L.opresteCeasulDinCloud(o.personal, 'nu-exista', { om: 'ilinca' }), (e) => e.cod === 'inexistent');
-});
-
-test('oprirea, prin server: `POST /server/legaturi/ceas-cloud` doar oprește; pornirea rămâne a agentului, în chat', async () => {
-  const o = radacina({ cloud: 'da', bataiCloud: [ACUM - ORA] });
+  assert.strictEqual(L.opresteCeasulDinCloud, undefined);
   const S = require('../nucleu/server-interfata');
   const s = S.creeazaServer({ loc: o.personal, port: 0, om: 'ilinca' });
   const url = await s.porneste();
   try {
     const cheie = /<meta name="founderos-cheie" content="([a-f0-9]{64})">/.exec(await (await fetch(url)).text())[1];
-    const post = (corp) => fetch(`${url.replace(/\/$/, '')}/server/legaturi/ceas-cloud`, { method: 'POST', headers: { 'x-cheie': cheie, 'Content-Type': 'application/json' }, body: JSON.stringify(corp) });
-    const porneste = await post({ loc: 'delta', cloud: true });
-    assert.strictEqual(porneste.status, 400);
-    assert.match((await porneste.json()).eroare.mesaj, /îl pornește agentul tău, în chat/);
-    assert.strictEqual((await post({ loc: 'sigma', cloud: false })).status, 403);
-    assert.strictEqual((await post({ loc: '../x', cloud: false })).status, 400);
-    const r = await post({ loc: 'delta', cloud: false });
-    assert.strictEqual(r.status, 200);
-    assert.deepStrictEqual(await r.json(), { loc: 'delta', ceas_in_cloud: 'nu', era: 'da', salvat: true });
-    assert.match(fs.readFileSync(path.join(o.delta, 'loc.yaml'), 'utf8'), /^ceas_in_cloud: nu$/m);
+    const r = await fetch(`${url.replace(/\/$/, '')}/server/legaturi/ceas-cloud`, { method: 'POST', headers: { 'x-cheie': cheie, 'Content-Type': 'application/json' }, body: JSON.stringify({ loc: 'delta', cloud: false }) });
+    assert.strictEqual(r.status, 404);
+    assert.match(fs.readFileSync(path.join(o.delta, 'loc.yaml'), 'utf8'), /^ceas_in_cloud: da$/m);
+    // rândurile care spun unde bate ceasul fiecărui loc rămân
     const leg = await (await fetch(`${url.replace(/\/$/, '')}/server/legaturi`, { headers: { 'x-cheie': cheie } })).json();
-    assert.deepStrictEqual(leg.programul[0].locuri.map((l) => [l.id, l.cloud]), [['personal', false], ['delta', false]]);
+    assert.deepStrictEqual(leg.programul[0].locuri.map((l) => [l.id, l.cloud]), [['personal', false], ['delta', true]]);
   } finally { await s.opreste(); }
 });

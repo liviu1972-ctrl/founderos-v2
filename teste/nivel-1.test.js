@@ -375,7 +375,7 @@ test('S54: omul rămâne la nivelul 1: după trei luni, Pagina omului n-are nici
   // meniul: „Rutinele mele”, cu rutinele asistentei; „Proiectele mele”, de la început (25 nov.); niciun nume de organizație
   assert.deepStrictEqual(meniu, ['Acasă', 'Activitatea mea', 'Calendarul', 'Asistenții tăi', 'Ada, asistenta ta', 'Ale tale', 'Rutinele mele', 'Proiectele mele']);
   // nicio parte goală: „Rutinele mele” are rutina asistentei, iar propunerea e pe placa ei, cu alegerile
-  assert.match(pag.O.rutinele().map((e) => e.textContent).join(' | '), /Ce face Ada singură \| rutinăDimineața/);
+  assert.match(pag.O.rutinele().map((e) => e.textContent).join(' | '), /Pornesc singure \| rutinăDimineața/);
   const placa = pag.O.acasa('asistent');
   assert.ok(gaseste(placa, (e) => e.className === 'propus' && e.textContent.includes('Drumul în agendă')).length, `propunerea ${o.id}, pe placa Adei`);
   // fiecare placă are ce arăta: taskurile de azi, rezultatul asistentei, agenda zilei
@@ -536,9 +536,11 @@ test('adresele locului personal: rolurile duc la asistent; „Rutinele mele”, 
   // „Rutinele mele”: ce face omul (gol, cu rândul liniștit) și ce face Ada singură; somnul locului nu apare
   const pagina = a.O.rutinele();
   const tot = pagina.map((e) => e.textContent).join(' | ');
-  assert.match(tot, /^Rutinele mele \| .* \| Ce fac eu \| Un proces nou, pe care îl pornești tu, îl faci vorbind cu Ada, în chat: fă-mi un proces [^|]+\. \| Ce face Ada singură \| rutinăDimineața/);
+  // titlurile spun cine pornește (10 dec., §19, 131)
+  assert.match(tot, /^Rutinele mele \| Procesele pe care le pornești tu și rutinele, care pornesc singure; Ada le face cu tine\. \| Le pornesc eu \| Un proces nou, pe care îl pornești tu, îl faci vorbind cu Ada, în chat: fă-mi un proces [^|]+\. \| Pornesc singure \| rutinăDimineața/);
+  assert.doesNotMatch(tot, /Ce fac eu|Ce face Ada/);
   assert.doesNotMatch(tot, /Somnul|consolidare/i);
-  // un proces al omului (fără declanșator automat) trece la „Ce fac eu”, cu pagina ei, și se afișează „proces” (10 dec.)
+  // un proces al omului (fără declanșator automat) trece la „Le pornesc eu”, cu pagina ei, și se afișează „proces” (10 dec.)
   scrie(loc, { 'operational/procese/facturi/proces.md': '---\nid: facturi\ntitlu: "Plata facturilor"\nstare: activ\ndeclansator:\n  fel: om\nactivitati: []\n---\n' });
   a.incarca();
   const leg = gaseste(a.O.rutinele(), (e) => e.tag === 'a' && e.getAttribute('href') === '#/proces/facturi');

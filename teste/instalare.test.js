@@ -129,7 +129,7 @@ test('S69: instalarea nivelului 1, a doua rulare neschimbătoare, verificarea î
   assert.deepStrictEqual(v.pasi.filter((p) => p.optional).map((p) => p.id), ['drive', 'whatsapp', 'gmail-secundar']);
   assert.deepStrictEqual(v.pasi.filter((p) => p.stare === 'facut').map((p) => p.id), ['program', 'loc-personal', 'ceas-pus']);
   assert.strictEqual(v.complet, false);
-  assert.strictEqual(pas(v, 'procese').titlu, 'Alege ce face Ada singur(ă): cel puțin o rutină în locul personal, dintr-un exemplu sau făcută cu Ada');
+  assert.strictEqual(pas(v, 'procese').titlu, 'Alege prima rutină: cel puțin o rutină în locul personal, dintr-un exemplu sau făcută cu Ada');
   assert.match(pas(v, 'procese').cum, /Îți arată câteva exemple .*: alegi unul, îl schimbi sau îi spui ce vrei, iar Ada face rutina de la zero\./);
   assert.match(pas(v, 'email').cum, /„Ada, hai să legăm emailul”/);
 

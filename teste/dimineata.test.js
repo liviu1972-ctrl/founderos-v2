@@ -330,7 +330,7 @@ test('verificarea rulată de două ori în aceeași săptămână nu face nimic;
   assert.strictEqual(V.deFacut(org, plus(AZI, 7)), true);
 });
 
-test('omul fără procesul dimineții vede rândurile lui la prima sesiune a zilei în organizație, la „ale tale”, în marginea lor; a doua sesiune tace; cu procesul dimineții, nimic', async () => {
+test('omul fără procesul dimineții vede rândurile lui la prima sesiune a zilei în organizație, la „ale tale”, în marginea lor; a doua sesiune tace; din 10 dec., și cu procesul dimineții', async () => {
   const { org, personal } = radacina();
   fs.mkdirSync(path.join(org, '.git'), { recursive: true });
   pagina(org, 'clienti', { proprietar: 'rol:vanzari', verificat: '2026-01-10', note: [{ text: 'Lumina plătește facturile la 30 de zile.' }] });
@@ -346,13 +346,14 @@ test('omul fără procesul dimineții vede rândurile lui la prima sesiune a zil
   assert.ok(t.length <= MARGINI.aleTale, `„ale tale” are ${t.length} caractere`);
   assert.deepStrictEqual(D.laPornire(org, 'luciana'), [], 'a doua sesiune a zilei tace');
   assert.deepStrictEqual(D.laPornire(org, 'necunoscut'), [], 'cine nu e membru');
-  // Ilinca are procesul dimineții în locul ei personal: rândurile vin în mesajul de dimineață, nu aici
+  // Ilinca are procesul dimineții în locul ei personal: din 10 dec. (§19, 128) pagina ei nu citește organizațiile, deci
+  // rândurile vin tot aici, la prima sesiune a zilei în organizație
   scrie(personal, 'operational/procese/dimineata/proces.md', '---\nid: dimineata\nstare: activ\n---\n');
   pagina(org, 'interna', { proprietar: 'om:ilinca', verificat: '2026-01-10', note: [{ text: 'Cheile stau la Ilinca.' }] });
   fs.rmSync(path.join(org, 'memorie/somn/verificare.json'));
   await V.ruleaza(org, { cheama: model(), azi: AZI });
   assert.strictEqual(randuri(D.dimineata(org, { om: 'ilinca' })).length, 1);
-  assert.deepStrictEqual(D.laPornire(org, 'ilinca'), []);
+  assert.strictEqual(D.laPornire(org, 'ilinca').length, 1);
   // într-o organizație cu un singur om, starea e toată a lui, dar rândurile de dimineață tot vin
   const unu = radacina({ oameni: [['luciana', 'Luciana Pop', 'admin']] });
   pagina(unu.org, 'clienti', { proprietar: 'om:luciana', verificat: '2026-01-10', note: [{ text: 'Lumina plătește la 30 de zile.' }] });

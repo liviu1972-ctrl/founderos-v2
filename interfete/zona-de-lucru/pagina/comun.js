@@ -575,9 +575,9 @@
           h('div', { clasa: 'in-loc' },
             y.texte.map((t) => h('p', { text: t })),
             y.spune ? spuneInChat(y.spune) : null,
-            y.opreste ? h('div', { clasa: 'fa' },
-              h('button', { clasa: 'buton text mic', type: 'button', laclick: (ev) => opresteCeasulDinCloud(ev.currentTarget, y) }, h('span', { text: y.opreste.text })),
-              y.opreste.langa ? h('span', { clasa: 'langa', text: y.opreste.langa }) : null) : null)));
+            // oprirea, ca pornirea: ce-i spui agentului tău, în chat (§19, 129; butonul de până la 2.34.4 e scos)
+            y.opreste ? spuneInChat(y.opreste) : null,
+            y.opreste && y.opreste.langa ? h('p', { clasa: 'langa', text: y.opreste.langa }) : null)));
     }
     function blocLegaturi(eraDeschis) {
       const ap = stare.inst && stare.inst.om ? stare.inst.om.agentPersonal : null;
@@ -613,15 +613,6 @@
           l.canale.length ? [h('h3', { text: 'Canalele tale' }), h('ul', { clasa: 'leg-lista' }, l.canale.map(rand))] : null,
           h('h3', { text: 'Programul' }), h('ul', { clasa: 'leg-lista' }, l.programul.map(rand)),
           h('p', { clasa: 'jos', text: l.cuCont ? 'Conectorii din contul Claude se verifică cel mult o dată pe oră: o schimbare făcută acum în aplicația Claude se vede aici mai târziu.' : null })));
-    }
-    // „Oprește ceasul din cloud” (9 dec.): fără confirmare; serverul pune comutatorul locului pe „nu” și îl comite.
-    function opresteCeasulDinCloud(buton, y) {
-      buton.disabled = true;
-      cere('POST', '/server/legaturi/ceas-cloud', { loc: y.id, cloud: false }).then((r) => {
-        if (!r.json || r.json.eroare) { anunta(r.json && r.json.eroare ? r.json.eroare.mesaj : 'Ceasul din cloud nu s-a oprit.'); buton.disabled = false; return; }
-        spune(`Ceasul din cloud e oprit pentru ${y.personal ? 'locul tău personal' : y.nume}: totul rulează pe calculator, ca înainte.`);
-        citesteLegaturile();
-      }).catch(() => { buton.disabled = false; anunta('Ceasul din cloud nu s-a oprit: serverul aplicației nu răspunde.'); });
     }
     function pornesteUsa(buton, id) {
       buton.disabled = true;

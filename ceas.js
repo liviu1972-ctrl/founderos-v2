@@ -388,7 +388,7 @@ function pregatireCloud(loc) {
     ] : ['Din cloud, rezultatul unei rulări ajunge la tine pe email și pe placa asistentului; pe Slack și pe WhatsApp pleacă doar ce rulează pe calculator. Dacă vrei pagina și pe Slack, rutina primește o activitate a doua, „Spune-mi pe Slack”, care rulează pe calculator, când e pornit.']),
     ...[...faraInCloud].map(([nume, act]) => `În cloud, ${[...act.values()].map((t) => `„${t}”`).join(', ')} rulează fără ${nume}, care e doar pe acest calculator.`),
     'Programarea de pe calculator rămâne: ia ce cere calculatorul și locurile fără cloud.',
-    `Oprirea: „Oprește ceasul din cloud”, în Legături, sau mie, în chat (${P} ceas --cloud nu --loc "${loc.replace(/\\/g, '/')}"). Unealta de programări nu poate șterge programarea: o ștergi tu, la https://claude.ai/code/routines.`,
+    `Oprirea: mi-o spui în chat, „oprește ceasul din cloud pentru <loc>” (${P} ceas --cloud nu --loc "${loc.replace(/\\/g, '/')}"). Unealta de programări nu poate șterge programarea: o ștergi tu, la https://claude.ai/code/routines.`,
   ];
   return { loc: R.idLoc(loc), gata, verificari, programare, pasi, faraInCloud: [...faraInCloud].map(([conector, act]) => ({ conector, activitati: [...act.keys()] })), deSpus };
 }

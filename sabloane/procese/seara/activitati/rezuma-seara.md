@@ -22,12 +22,12 @@ Lucrezi singur, fără om de față, doar cu citirea emailului și a calendarulu
 
 „Azi” înseamnă de la miezul nopții până acum; vinerea, pe lângă zi, rezumi și săptămâna, de luni încoace. Ziua o ai în textul rulării.
 
-1. **Ce s-a închis.** `node "<program>/task.js" lista --toate`: taskurile omului încheiate azi (`stare: incheiata`, cu `actualizata` de azi; cu rezultatul și, dacă are, explicația), din locul lui personal. Apoi, pentru fiecare organizație a omului (folderele din `../organizatii/`, lângă locul personal, cu `loc.yaml`), același lucru cu `--loc <calea ei>`, doar taskurile lui (`responsabil: om:<id>`). Un loc care nu se poate citi îl sari și îl spui într-un rând.
+1. **Ce s-a închis.** `node "<program>/task.js" lista --toate`: taskurile omului încheiate azi (`stare: incheiata`, cu `actualizata` de azi; cu rezultatul și, dacă are, explicația), din locul lui personal. Organizațiile omului nu le citești și rezumatul nu spune nimic despre ele: ce a închis omul acolo se vede în aplicație, în fiecare organizație.
 2. **Ce s-a trimis.** În căsuța omului, emailurile trimise de el azi (dosarul trimise): către cine, despre ce, într-un rând. Răspunsurile la emailurile din „Te așteaptă” al paginii dimineții de azi (`operational/cazuri/*/dimineata-<azi>/dimineata.md`) le legi de ele. Dacă ai și uneltele Gmail-ului secundar al omului (`gmail-secundar`), iei la fel și trimisele de acolo, marcate „Gmail secundar”; o eroare a lui o spui într-un rând și nu blochează.
 3. **Întâlnirile.** Evenimentele de azi din calendar, cele trecute: ora, titlul, cu cine.
 4. **Ce a rămas deschis.** Din pagina dimineții de azi: ce era la „Te așteaptă” și n-a primit răspuns (firul nu are un email trimis de om de dimineață încoace) și taskurile propuse pe care omul nu le-a păstrat sau lăsat. Apoi taskurile deschise ale omului cu ziua de lucru sau termenul azi ori trecut. Cel mult 7, cele mai importante sus.
 5. Scrii `operational/cazuri/<an>/<id-ul cazului>/seara.md` (anul și id-ul cazului sunt în contextul rulării), cu părțile acestea, în ordinea lor; o parte fără nimic în ea lipsește:
-   - `## Ce ai închis`: un rând pe task, `- <titlul> · <organizația, dacă nu e cel personal>`;
+   - `## Ce ai închis`: un rând pe task, `- <titlul>`;
    - `## Ce ai trimis`: emailurile, grupate pe subiect, câte un rând;
    - `## Întâlnirile`: un rând pe întâlnire, `- 10:00 · Titlul · cu cine`;
    - `## A rămas deschis`: câte un rând, `- <ce> · <de unde: email de la …, taskul …>`. Pagina dimineții următoare îl ia de aici;

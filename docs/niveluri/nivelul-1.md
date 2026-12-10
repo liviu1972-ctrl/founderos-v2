@@ -111,7 +111,7 @@ Gmail-ul secundar (opțional), al doilea cont Gmail al omului, personal sau tot 
 
 ## De aici conduce programul
 
-Asistentul citește singur lista (`instaleaza.js stare`) și îl duce pe om prin ce a rămas: emailul și calendarul legate, ceasul programat în aplicație, onboardingul, alegerea a ce face singur (cel puțin o rutină: una din exemple, schimbată sau nu, ori una făcută de la zero cu asistentul; întreținerea nu se numără, iar nimic nu se pune din oficiu). Cu WhatsApp legat, odată cu dimineața vine și rezumatul grupurilor, pe calculator, între 6 și 7. La începutul onboardingului pornește pagina omului și deschide, în dreapta chatului, panoul „Ce a învățat <Personaj> despre tine”: omul nu scrie nimic în el, panoul se umple pe măsură ce asistentul citește și omul confirmă în chat. Dacă nu se deschide singur, adresa lui e `http://127.0.0.1:3230/#/despre-tine`.
+Asistentul citește singur lista (`instaleaza.js stare`) și îl duce pe om prin ce a rămas: emailul și calendarul legate, ceasul programat în aplicație, onboardingul, „Alege prima rutină” (cel puțin o rutină: una din exemple, schimbată sau nu, ori una făcută de la zero cu asistentul; întreținerea nu se numără, iar nimic nu se pune din oficiu). Cu WhatsApp legat, odată cu dimineața vine și rezumatul grupurilor, pe calculator, între 6 și 7. La începutul onboardingului pornește pagina omului și deschide, în dreapta chatului, panoul „Ce a învățat <Personaj> despre tine”: omul nu scrie nimic în el, panoul se umple pe măsură ce asistentul citește și omul confirmă în chat. Dacă nu se deschide singur, adresa lui e `http://127.0.0.1:3230/#/despre-tine`.
 
 Lista o vezi oricând cu `node C:\founderos\program\instaleaza.js stare`. Nivelul e complet când toate rândurile fără „dacă vrei” au `[x]`; cel din urmă se bifează a doua zi dimineață, după prima rulare a rutinei alese.
 
@@ -165,7 +165,7 @@ Ai la îndemână: contul Claude, contul GitHub care are acces la repo-ul progra
    <Personaj>, hai să facem onboardingul
    ```
 
-9. **Mergi după asistent.** El citește lista și te duce prin ce a rămas: emailul, calendarul și Drive legate la loc, ceasul programat în aplicație, onboardingul, alegerea a ce face singur. La fiecare pas îți spune ce ai de făcut; când nu e limpede, îl întrebi pe el, nu ghidul. Un conector abia legat se vede într-o sesiune nouă: când ți-o cere, deschizi una și îi scrii din nou. La începutul onboardingului, asistentul deschide în dreapta chatului panoul „Ce a învățat despre tine” (dacă nu se deschide singur: `http://127.0.0.1:3230/#/despre-tine`): nu scrii nimic în el, se umple din ce citește asistentul și din ce îi confirmi în chat. Când ajunge la WhatsApp, faci pasul 11 și te întorci la el: WhatsApp se leagă înainte de citirea emailurilor.
+9. **Mergi după asistent.** El citește lista și te duce prin ce a rămas: emailul, calendarul și Drive legate la loc, ceasul programat în aplicație, onboardingul, prima rutină. La fiecare pas îți spune ce ai de făcut; când nu e limpede, îl întrebi pe el, nu ghidul. Un conector abia legat se vede într-o sesiune nouă: când ți-o cere, deschizi una și îi scrii din nou. La începutul onboardingului, asistentul deschide în dreapta chatului panoul „Ce a învățat despre tine” (dacă nu se deschide singur: `http://127.0.0.1:3230/#/despre-tine`): nu scrii nimic în el, se umple din ce citește asistentul și din ce îi confirmi în chat. Când ajunge la WhatsApp, faci pasul 11 și te întorci la el: WhatsApp se leagă înainte de citirea emailurilor.
 
 10. **Vezi lista oricând.** În PowerShell:
 

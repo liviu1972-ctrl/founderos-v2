@@ -45,8 +45,6 @@
 //   POST /server/legaturi/porneste         { id }: pornește o ușă a omului, ca `conector.js usa porneste <id>`
 //   POST /server/legaturi/reconecteaza     { id }: pornește reconectarea unui conector propriu (Gmail secundar: pagina
 //                                          serviciului în browser; WhatsApp: Chrome cu codul), una odată (7 dec.)
-//   POST /server/legaturi/ceas-cloud       { loc, cloud: false }: oprește ceasul din cloud al unui loc al omului
-//                                          (`ceas_in_cloud: nu`, comis), fără confirmare (9 dec.)
 //   GET  /server/activitate                activitatea mea peste toate locurile omului, doar citire (pachetul 19);
 //                                          din 1.8, cu rândurile Paginii omului, nivelul și adresa fiecărui loc
 //   POST /server/task-organizatie          { loc, titlu, proiect, ziLucru?, durataMin? }: taskul personal legat de
@@ -300,18 +298,8 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
     if (req.method === 'GET' && p === '/server/legaturi') {
       try { return trimite(res, 200, require('./starea-legaturilor').stare(loc, { sincronizare: sincronizarea, om: eu })); } catch (e) { return trimite(res, 503, eroare('indisponibil', `Legăturile nu s-au putut citi: ${e.message}`)); }
     }
-    // „Oprește ceasul din cloud” (9 dec.; §8, „Ceasul în cloud”): comutatorul unui loc al omului pe „nu”, comis; fără
-    // confirmare. Locul servit pleacă pe GitHub cu trimiterea adunată; altul, cu o sincronizare a lui, după răspuns.
-    if (req.method === 'POST' && p === '/server/legaturi/ceas-cloud') {
-      const c = await corp(req);
-      if (!c || typeof c !== 'object' || Array.isArray(c) || typeof c.loc !== 'string' || !ID.test(c.loc)) return trimite(res, 400, eroare('validare', '„loc” e id-ul unui loc al tău.', 'loc'));
-      if (c.cloud !== false) return trimite(res, 400, eroare('validare', 'Din aplicație, ceasul din cloud doar se oprește („cloud”: false); îl pornește agentul tău, în chat.', 'cloud'));
-      let r;
-      try { r = require('./starea-legaturilor').opresteCeasulDinCloud(loc, c.loc, { om: eu }); } catch (e) { return trimite(res, HTTP[e.cod] || 503, eroare(HTTP[e.cod] ? e.cod : 'indisponibil', e.message, 'loc')); }
-      if (path.resolve(r.cale).toLowerCase() === path.resolve(loc).toLowerCase()) trimiteCurand();
-      else if (r.salvat) setImmediate(() => { try { sincronizeaza(r.cale, { om: eu, cuSalvare: false }); } catch { /* pleacă la sincronizarea următoare */ } });
-      return trimite(res, 200, { loc: r.loc, ceas_in_cloud: r.ceas_in_cloud, era: r.era, salvat: r.salvat });
-    }
+    // „Oprește ceasul din cloud” nu mai e în aplicație (hotărârea lui Liviu, 10 dec.; §19, 129): oprirea se cere în
+    // chat, iar `ceas.js ceas --cloud nu` o trimite pe GitHub pe loc. Ruta veche nu mai există (404, ca orice rută).
     if (req.method === 'POST' && p === '/server/legaturi/porneste') {
       const c = await corp(req);
       if (!c || typeof c !== 'object' || Array.isArray(c) || typeof c.id !== 'string' || !ID.test(c.id)) return trimite(res, 400, eroare('validare', '„id” e id-ul unei uși a omului.', 'id'));

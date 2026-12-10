@@ -225,11 +225,10 @@ async function main(argv) {
   if (cmd === 'dimineata') {
     if (deLa && !/^\d{4}-\d{2}-\d{2}$/.test(deLa)) throw new Error('--de-la e o zi: AAAA-LL-ZZ');
     const D = require('./nucleu/dimineata');
-    // în cloud, clona locului personal n-are organizațiile alături: nu se aduc și nu se spune că n-au nimic (146c)
-    const cloud = require('./nucleu/ceas').inCloud();
-    if (!cloud) aduOrganizatiile(loc, om);
+    // la cererea omului, într-o sesiune pe calculator; paginile dimineții și a serii nu o cheamă (§19, 128)
+    aduOrganizatiile(loc, om);
     const r = D.dimineata(loc, { om, ...(deLa ? { deLa } : {}) });
-    return arata(cloud ? { ...r, inCloud: true } : r, D.text(r, { inCloud: cloud }));
+    return arata(r, D.text(r));
   }
   if (cmd === 'raspunde') {
     const [cheie, ...rest] = argv.slice(1);

@@ -1,5 +1,9 @@
 # Istoricul Zonei de lucru
 
+## 1.22.4, 10 dec. 2026
+
+Piesele comune aduse din aplicația founderOS 2.34.4: sub „Ceasul”, în „Legăturile”, butonul „Oprește ceasul din cloud” e scos (hotărârea lui Liviu, 10 dec.); la fiecare loc cu ceasul în cloud, propoziția de spus agentului, în chat: „Oprește ceasul din cloud pentru <loc>”.
+
 ## 1.22.3, 10 dec. 2026
 
 Piesele comune aduse din aplicația founderOS 2.34.3: procesul pornit de ceas are eticheta „rutină” și într-o organizație (Liviu, 10 dec.: „Da, peste tot”); cel pornit de om rămâne „proces”. Sub „Ceasul”, o organizație cu ceasul în cloud spune contul care ține ceasul ei și că rezultatul rămâne în caz și în task, nu pe email.

@@ -1,6 +1,6 @@
 # Ceasul în cloud
 
-Când omul spune „Pornește ceasul în cloud pentru <loc>”, „Repară ceasul în cloud pentru <loc>” sau „Oprește ceasul din cloud”. Cererea lui, scrisă, e acordul. Nu e pas al onboardingului și nu îl propui tu.
+Când omul spune „Pornește ceasul în cloud pentru <loc>”, „Repară ceasul în cloud pentru <loc>” sau „Oprește ceasul din cloud pentru <loc>”. În aplicație nu e un buton de oprire: Legăturile îi spun omului să ți-o ceară ție. Cererea lui, scrisă, e acordul. Nu e pas al onboardingului și nu îl propui tu.
 
 ## Pornirea
 
@@ -19,7 +19,7 @@ Rulezi aceeași comandă de la pasul 1 și repari ce arată cu „NU”. De obic
 
 ## Oprirea
 
-`node <program>/ceas.js ceas --cloud nu --loc <calea locului>`. Calculatorul ia iar tot. Programarea rămâne în cont; unealta nu o poate șterge, o șterge omul la claude.ai/code/routines.
+`node <program>/ceas.js ceas --cloud nu --loc <calea locului>`. Comanda trimite oprirea pe GitHub pe loc; dacă nu ajunge, o dă înapoi și spune de ce, iar tu îi spui omului. Calculatorul ia iar tot. Programarea rămâne în cont; unealta nu o poate șterge, o șterge omul la claude.ai/code/routines.
 
 ## De știut
 

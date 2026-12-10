@@ -1,6 +1,6 @@
 'use strict';
 // Ce aduce programul singur, după un `git pull` (raportul 147b): îndrumările asistentului la pornirea sesiunii din locul
-// personal (11) și pagina dimineții rulată în cloud, care nu spune nimic despre organizațiile pe care nu le vede (146c).
+// personal (11) și paginile dimineții și a serii, care citesc doar locul personal, oriunde ar rula (§19, 128).
 // Omul inventat: Ilinca Marin, cu asistenta Ada.
 const temp = require('./temp');
 const test = require('node:test');
@@ -42,12 +42,40 @@ test('147b, 11: îndrumările asistentului se aduc din program la pornirea sesiu
   assert.strictEqual(indrumarileLaZi(org), '');
 });
 
-test('146c: `consolidare.js dimineata` rulată în cloud nu spune „nimic din organizațiile tale”: spune că nu se văd de acolo', () => {
+// §19, 128 (hotărârea lui Liviu, 10 dec.): paginile dimineții și a serii citesc doar locul personal, oriunde ar rula.
+// Ce citește pagina din program sunt comenzile numite în procedură; fiecare dă același lucru pe calculator, cu
+// organizația alături, și în cloud, unde clona locului personal e singură.
+test('128: pagina dimineții și a serii, aceeași pe calculator și în cloud când omul are și o organizație', () => {
   const personal = locPersonal();
-  const rul = (env) => spawnSync(process.execPath, [path.join(PROGRAM, 'consolidare.js'), 'dimineata', '--loc', personal], { encoding: 'utf8', env: { ...process.env, ...env } });
-  assert.match(rul({}).stdout, /Nimic de închis și nimic de aflat din organizațiile tale\./);
-  const c = rul({ FOUNDEROS_CALCULATOR: 'cloud' });
-  assert.strictEqual(c.status, 0, c.stderr);
-  assert.doesNotMatch(c.stdout, /Nimic de închis și nimic de aflat/);
-  assert.match(c.stdout, /Organizațiile tale nu se văd din cloud: partea lor lipsește din pagina de azi și nu e o eroare\./);
+  const radacina = path.dirname(personal);
+  // organizația Delta, alături, cu Ilinca și un task al ei încheiat azi, și „Țin de Delta” nehotărât în locul personal
+  const om = require('../nucleu/structura').membri(personal)[0];
+  require('../loc-nou').locNou({ cale: path.join(radacina, 'organizatii', 'delta'), nume: 'Delta', fel: 'organizatie', om, numeOm: 'Ilinca Marin', faraYobi: true });
+  const org = path.join(radacina, 'organizatii', 'delta');
+  const azi = require('../nucleu/structura').ziLocala();
+  const t = spawnSync(process.execPath, [path.join(PROGRAM, 'task.js'), 'creeaza', JSON.stringify({ titlu: 'Oferta pentru Lumina', responsabil: `om:${om}` }), '--loc', org], { encoding: 'utf8', env: { ...process.env, FOUNDEROS_OM: om } });
+  assert.strictEqual(t.status, 0, t.stderr);
+  fs.mkdirSync(path.join(personal, 'memorie'), { recursive: true });
+  fs.writeFileSync(path.join(personal, 'memorie', 'tin-de.md'), `# Țin de organizațiile tale\n\n- ${azi} · discuția „Planul” · spus de om: Delta plătește la 45 de zile. \`n-ab12 ×1 ${azi} · ține de delta · nehotărât · aflat ${azi}\`\n`);
+  const deRulat = [];
+  for (const id of ['dimineata', 'seara']) {
+    const sablon = fs.readFileSync(path.join(PROGRAM, 'sabloane', 'procese', id, 'activitati', id === 'dimineata' ? 'pregateste-dimineata.md' : 'rezuma-seara.md'), 'utf8');
+    // procedura nu trimite la organizații: nici comanda rândurilor din ele, nici folderele lor
+    assert.doesNotMatch(sablon, /consolidare\.js" dimineata|\.\.\/organizatii|--loc <calea|Țin de <organizație>|Se închid cu un cuvânt|<organizația, dacă/, id);
+    assert.match(sablon, /Organizațiile omului nu le citești/, id);
+    for (const m of sablon.matchAll(/`node "<program>\/([a-z-]+\.js)" ([^`]*)`/g)) deRulat.push([m[1], ...m[2].replace(/<data paginii de dinainte>/, azi).split(/\s+/).filter(Boolean)]);
+  }
+  assert.ok(deRulat.length >= 3, JSON.stringify(deRulat));
+  const rul = (c, env) => spawnSync(process.execPath, [path.join(PROGRAM, c[0]), ...c.slice(1), '--loc', personal], { encoding: 'utf8', env: { ...process.env, ...env } });
+  for (const c of deRulat) {
+    const calc = rul(c, {});
+    assert.strictEqual(calc.status, 0, `${c.join(' ')}: ${calc.stderr}`);
+    // în cloud, clona locului personal e singură: organizațiile de alături nu sunt
+    const cloud = path.join(temp('fos-la-zi-cloud-'), 'personal');
+    fs.cpSync(personal, cloud, { recursive: true });
+    const nor = spawnSync(process.execPath, [path.join(PROGRAM, c[0]), ...c.slice(1), '--loc', cloud], { encoding: 'utf8', env: { ...process.env, FOUNDEROS_CALCULATOR: 'cloud', FOUNDEROS_OM: om } });
+    assert.strictEqual(nor.status, 0, `${c.join(' ')}, în cloud: ${nor.stderr}`);
+    assert.strictEqual(nor.stdout.split(cloud).join('<loc>'), calc.stdout.split(personal).join('<loc>'), c.join(' '));
+    assert.doesNotMatch(calc.stdout, /Delta|Lumina/, c.join(' '));
+  }
 });

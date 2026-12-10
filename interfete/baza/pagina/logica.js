@@ -1108,10 +1108,11 @@
       : 'Ceasul bate în cloud pentru ' + lista(cloud.map(numeScurt)) + ' și ' + peCalc + ' pentru ' + (rest.length === 1 ? numeScurt(rest[0]) : 'celelalte');
     return 'Ce ține founderOS legat de lumea ta. ' + unde + '. Programul le verifică singur, fără model.';
   }
-  // Un loc sub „Ceasul”: { id, nume, unde, cand, asteapta?, rau, deschis, texte, spune?, opreste? }
+  // Un loc sub „Ceasul”: { id, nume, unde, cand, asteapta?, rau, deschis, texte, spune?, opreste?: { cui, ce, langa } }
   function locCeas(l, c) {
     var y = { id: l.id, nume: l.personal ? 'Locul tău personal' : l.nume, personal: !!l.personal, rau: false, deschis: false, texte: [] };
-    var opreste = { loc: l.id, text: 'Oprește ceasul din cloud', langa: c.faraCalc ? 'După oprire, ceasul acestui loc nu mai bate nicăieri, până alegi un calculator.' : null };
+    // oprirea se cere în chat, ca pornirea (§19, 129): agentul rulează `ceas.js ceas --cloud nu`, care trimite pe loc
+    var opreste = { cui: c.cui, ce: 'Oprește ceasul din cloud pentru ' + (l.personal ? 'locul meu personal' : l.nume), langa: c.faraCalc ? 'După oprire, ceasul acestui loc nu mai bate nicăieri, până alegi un calculator.' : null };
     if (!l.cloud) {
       y.unde = 'pe calculator';
       y.cand = c.calcCand.singur;

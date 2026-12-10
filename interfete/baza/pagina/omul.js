@@ -306,7 +306,7 @@
       const pasi = [
         pas('Leagă emailul și calendarul', `Ca ${a ? a.personaj : 'asistentul'} să le poată citi. Nu trimite nimic fără tine. Google Drive și WhatsApp, dacă vrei.`,
           [ins ? h('div', { clasa: 'legaturi' }, legat('email', 'Emailul'), legat('calendar', 'Calendarul'), legat('drive', 'Google Drive'), legat('whatsapp', 'WhatsApp')) : null, facut('email', 'calendar') ? null : spune(`${a ? `${a.personaj}, ` : ''}hai să legăm emailul`)], facut('email', 'calendar')),
-        pas(a ? `Alege ce face ${a.personaj} ${v.singur}` : 'Alege ce rulează singur pentru tine', `Alegi o rutină din exemple (dimineața, tot ce a venit: emailul, WhatsApp-ul, agenda, cu taskuri propuse; seara, rezumatul zilei), o schimbi sau îi spui ${a ? alCui(a.personaj) : 'asistentului'} ce vrei. Rezultatul îl vezi aici.`,
+        pas('Alege prima rutină', `Alegi o rutină din exemple (dimineața, tot ce a venit: emailul, WhatsApp-ul, agenda, cu taskuri propuse; seara, rezumatul zilei), o schimbi sau îi spui ${a ? alCui(a.personaj) : 'asistentului'} ce vrei. Rezultatul îl vezi aici.`,
           facut('procese') ? null : spune(`${a ? `${a.personaj}, ` : ''}ce poți face ${v.singur} pentru mine?`), facut('procese')),
       ];
       const { facuti, din } = ins ? numarPasi(ins) : { facuti: 0, din: 0 };
@@ -626,29 +626,28 @@
     }
 
     // ---------- „Rutinele mele” (`#/operational` pe locul personal) ----------
-    // Două grupuri: ce face omul (procesele fără declanșator automat) și ce face asistentul singur (`proceseAuto`).
-    // Somnul locului (grupul founderos) nu apare.
+    // Două grupuri, după cine pornește (titlurile din 10 dec., §19, 131): „Le pornesc eu” (procesele fără declanșator
+    // automat) și „Pornesc singure” (rutinele, `proceseAuto`). Somnul locului (grupul founderos) nu apare.
     function rutinele() {
       const a = ap();
-      const v = vorbe(a ? a.personaj : '');
       const auto = proceseAuto();
       const aleMele = idx().toate('proces').filter((p) => p.campuri.grup !== 'founderos' && !auto.includes(p));
       const nume = a ? a.personaj : 'Asistentul';
       return [
         h('h1', { text: L.capitolAfisat('operational', 'personal') }),
-        h('p', { clasa: 'fraza', text: `Ce faci tu, pas cu pas, și ce face ${nume} ${v.singur}, pentru tine.` }),
-        h('h2', { text: 'Ce fac eu' }),
+        h('p', { clasa: 'fraza', text: `Procesele pe care le pornești tu și rutinele, care pornesc singure; ${nume} le face cu tine.` }),
+        h('h2', { text: 'Le pornesc eu' }),
         aleMele.length ? h('ul', { clasa: 'randuri' }, aleMele.map((p) => h('li', {}, h('a', { clasa: 'rand-legatura', href: `#/proces/${p.id}` },
           h('span', { clasa: 'tip-element' }, ic('workflow')), h('div', {}, h('span', { clasa: 't' }, felul('proces', false, null, p), p.titlu), p.campuri.rezultat ? h('span', { clasa: 'sub', text: p.campuri.rezultat }) : null), ic('chevron-right')))))
           : h('p', { clasa: 'linie-linistita' }, ic('message-circle'), h('span', {}, `Un proces nou, pe care îl pornești tu, îl faci vorbind cu ${nume}, în chat: `, h('q', { text: 'fă-mi un proces pentru o ofertă nouă' }), '.')),
-        h('h2', { text: `Ce face ${nume} ${v.singur}` }),
+        h('h2', { text: 'Pornesc singure' }),
         auto.length ? h('ul', { clasa: 'randuri' }, auto.map((p) => {
           const r = p.campuri.ultimulRezultat;
           const dec = p.campuri.declansator;
           return h('li', {}, h('a', { clasa: 'rand-legatura', href: '#/placa/asistent' },
             h('span', { clasa: 'tip-element' }, ic('repeat')), h('div', {}, h('span', { clasa: 't' }, felul('proces', false, null, p), p.titlu),
               h('span', { clasa: 'sub', text: [dec.cand || dec.text, r ? `a rulat ${L.ziRelativa(r.la)}, la ${ora(r.la)}` : 'n-a rulat încă'].filter(Boolean).join(' · ') })), ic('chevron-right')));
-        })) : h('p', { clasa: 'linie-linistita' }, ic('bot'), h('span', {}, `${nume} nu face încă nimic ${v.singur}. O rutină o faci vorbind cu ${v.ea} în chat: `, h('q', { text: 'fă-mi o rutină pentru plata facturilor, la începutul lunii' }), '.')),
+        })) : h('p', { clasa: 'linie-linistita' }, ic('bot'), h('span', {}, `Nicio rutină încă: una pornește singură, la ora ei. O faci vorbind cu ${nume}, în chat: `, h('q', { text: 'fă-mi o rutină pentru plata facturilor, la începutul lunii' }), '.')),
       ];
     }
 

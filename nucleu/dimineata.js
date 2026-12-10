@@ -1,8 +1,8 @@
 'use strict';
 // Rândurile de dimineață ale unui om (docs/memoria-organizatiei.md §1, principiile 4 și 8; §3, §4, §6, §7, §9): ce are
 // de închis cu un cuvânt și ce are de aflat, din toate organizațiile lui de pe calculator, plus „Țin de <organizație>”
-// din locul lui personal. Nimic nu așteaptă omul într-un loc pe unde el nu trece: rândurile ajung în mesajul de
-// dimineață (procesul `dimineata`) sau, la cine nu-l are, la prima sesiune a zilei în organizație, la „ale tale”.
+// din locul lui personal. Rândurile ajung la prima sesiune a zilei în organizație, la „ale tale”, la prima sesiune a
+// zilei în locul personal (un rând cu numărul lor) și în aplicație; pagina dimineții nu le mai citește (§19, 128).
 //
 // De închis cu un cuvânt:
 //   contrazicere            două vorbe diferite de care el e responsabilul (observația scrisă de somn, §4): cele două
@@ -22,7 +22,7 @@
 //   dimineata(loc, { om, numeOm, deLa, zi })            forma de mai jos (`consolidare.js dimineata --json`)
 //   raspunde(loc, cheie, alegere, { om, organizatie })  închiderea unui rând cu un cuvânt, în locul organizației, din
 //                                                      orice loc al omului (`consolidare.js raspunde`)
-//   laPornire(loc, om)                                 rândurile omului fără procesul dimineții, la prima sesiune a zilei
+//   laPornire(loc, om)                                 rândurile omului, la prima sesiune a zilei în organizație
 
 const fs = require('fs');
 const path = require('path');
@@ -342,14 +342,13 @@ function areDimineata(personal) {
 
 const SEMN_PORNIRE = (loc) => path.join(loc, '.git', 'founderos-dimineata.json');
 
-// Rândurile omului de la calculator, într-o organizație, la prima sesiune a zilei, dacă nu are procesul dimineții în
-// locul lui personal. Contrazicerile și „de anunțat” le spune deja „ale tale” (`stare.aleTale`); aici, restul.
+// Rândurile omului de la calculator, într-o organizație, la prima sesiune a zilei. Din 10 dec. (§19, 128) și când are
+// procesul dimineții în locul lui personal: pagina dimineții nu mai citește organizațiile. Contrazicerile și „de anunțat” le spune deja „ale tale” (`stare.aleTale`); aici, restul.
 // Ziua se ține local, în `.git/`, ca la propunerea copiei: a doua sesiune a zilei tace. → [rând]
 function laPornire(loc, om, { zi = ziLocala(), marcheaza = true } = {}) {
   if (felulLocului(loc) === 'personal' || !om) return [];
   const m = S.membrii(loc).find((x) => x && String(x.id) === String(om));
   if (!m) return [];
-  if (areDimineata(locPersonal(loc))) return [];
   let s = {};
   try { s = JSON.parse(fs.readFileSync(SEMN_PORNIRE(loc), 'utf8')) || {}; } catch { s = {}; }
   if (s[om] === zi) return [];
@@ -401,16 +400,14 @@ function textRand(r) {
   return b.join('\n');
 }
 
-// `inCloud`: organizațiile omului nu sunt în clona din cloud, deci rândul gol nu afirmă că n-au nimic (146c).
-function text(d, { inCloud = false } = {}) {
+function text(d) {
   const b = [];
-  if (inCloud) b.push('Organizațiile tale nu se văd din cloud: partea lor lipsește din pagina de azi și nu e o eroare.', '');
   for (const g of d.deInchis) b.push(`${g.titlu} (${g.numeOrganizatie}), de închis cu un cuvânt:`, ...g.randuri.map(textRand), '');
   if (d.deAflat.length) b.push('De aflat:', ...d.deAflat.map((r) => `- ${r.text} (\`${r.cheie}\`)`), `Le închizi pe toate cu „am văzut”: \`consolidare.js raspunde toate "am văzut"\`.`, '');
   for (const a of d.adunate) b.push(`- ${a.text}. Nu se mai arată rând cu rând: \`${a.chei.join('`, `')}\`.`);
   if (d.adunate.length) b.push('');
   if (d.tinDe && d.tinDe.organizatii.length) b.push(require('./tin-de').text(d.tinDe));
-  return b.join('\n').trim() || (inCloud ? '' : 'Nimic de închis și nimic de aflat din organizațiile tale.');
+  return b.join('\n').trim() || 'Nimic de închis și nimic de aflat din organizațiile tale.';
 }
 
 module.exports = { AM_VAZUT, E_TOT_ASA, NU_MAI_E, dimineata, raspunde, laPornire, randPornire, laPornirePersonal, randPornirePersonal, randuriOrganizatie, citesteVazut, text, areDimineata };

@@ -195,9 +195,9 @@ const { MARGINI } = require('../../nucleu/trepte');
 const stareaLocului = require('../../nucleu/stare');
 const { incadreaza } = stareaLocului;
 
-// „Ale tale” (memoria organizației §10): ce e al omului de la calculator, întâi, înaintea stării. Cine nu are procesul
-// dimineții vede aici, la prima sesiune a zilei, și rândurile lui de dimineață (§6), în aceeași margine; doar cu om de
-// față. O eroare aici nu oprește pornirea.
+// „Ale tale” (memoria organizației §10): ce e al omului de la calculator, întâi, înaintea stării. La prima sesiune a
+// zilei, omul vede aici și rândurile lui de dimineață (§6), în aceeași margine, și când are procesul dimineții: pagina
+// lui nu mai citește organizațiile (§19, 128). Doar cu om de față. O eroare aici nu oprește pornirea.
 function contextAleTale(loc, cine, { cuDimineata = false } = {}) {
   let dimineata = null;
   if (cuDimineata) { try { const D = require('../../nucleu/dimineata'); dimineata = D.randPornire(D.laPornire(loc, cine.om)); } catch { dimineata = null; } }

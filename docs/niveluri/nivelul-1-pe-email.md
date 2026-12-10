@@ -70,7 +70,7 @@ irm https://claude.ai/install.ps1 | iex
 <Numele asistentului>, hai să facem onboardingul
 ```
 
-De aici conduce asistentul: emailul, calendarul și Drive-ul legate, ceasul programat în aplicație, onboardingul și ce face singur dimineața. Când cere o sesiune nouă (după legarea unui conector), deschizi una și îi scrii din nou.
+De aici conduce asistentul: emailul, calendarul și Drive-ul legate, ceasul programat în aplicație, onboardingul și prima rutină. Când cere o sesiune nouă (după legarea unui conector), deschizi una și îi scrii din nou.
 
 **11. Copia memoriei, pe GitHub.** Fără ea, memoria asistentului (profilul, caietul, conversațiile) stă doar pe acest calculator. Se poate face oricând în vizită.
 - Pe github.com/new, cu contul GitHub al clientului: la „Repository name” scrii `founderos-personal`, alegi **Private** și nu bifezi nimic altceva (fără README, fără `.gitignore`, fără licență). „Create repository”.

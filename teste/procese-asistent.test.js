@@ -222,6 +222,32 @@ test('146b, 3: rezumatul grupurilor, șters de om, nu revine; o dimineață de d
   assert.match(citeste(personal, 'operational/procese/dimineata/proces.md'), /când pagina se face în cloud, pleacă pe email/);
 });
 
+test('128: dimineața și seara de la audit (cu excepția cloudului), neatinse, se aduc la pagina care citește doar locul personal; și cu „Spune-mi pe Slack” pusă de om', () => {
+  const personal = locPersonal();
+  cuWhatsapp(personal);
+  I.alegeProces(personal, 'dimineata');
+  I.alegeProces(personal, 'seara');
+  const relD = 'operational/procese/dimineata/activitati/pregateste-dimineata.md';
+  const relS = 'operational/procese/seara/activitati/rezuma-seara.md';
+  fs.writeFileSync(path.join(personal, relD), fs.readFileSync(path.join(VECHI, 'pregateste-dimineata-10-dec-cloud.md'), 'utf8').replace('{{rol}}', 'personal-asistent'));
+  fs.writeFileSync(path.join(personal, relS), fs.readFileSync(path.join(VECHI, 'rezuma-seara-10-dec-cloud.md'), 'utf8').replace('{{rol}}', 'personal-asistent'));
+  // „Spune-mi pe Slack”, pusă de om la dimineață (§19, 125)
+  const dirD = path.join(personal, 'operational', 'procese', 'dimineata');
+  fs.writeFileSync(path.join(dirD, 'proces.md'), fs.readFileSync(path.join(dirD, 'proces.md'), 'utf8').replace(/^activitati: \[pregateste-dimineata\]$/m, 'activitati: [pregateste-dimineata, spune-pe-slack]'));
+  fs.writeFileSync(path.join(dirD, 'activitati', 'spune-pe-slack.md'), '---\nid: spune-pe-slack\ntitlu: "Spune-mi pe Slack"\nrol: personal-asistent\nfel_de_lucru: autonom\nprin: scrie-omului\ncanal: slack\n---\n');
+  git(personal, 'add', '-A');
+  git(personal, 'commit', '-qm', 'formele de la audit');
+  assert.match(citeste(personal, relD), /consolidare\.js" dimineata/);
+  const t = I.aduProceseleLaZi(personal);
+  assert.match(t, /^„Dimineața” și „Seara” sunt aduse la forma nouă/);
+  assert.doesNotMatch(t, /schimbată de om|Grupurile de WhatsApp au acum rutina lor/);
+  assert.strictEqual(citeste(personal, relD), fs.readFileSync(path.join(PROGRAM, 'sabloane', 'procese', 'dimineata', 'activitati', 'pregateste-dimineata.md'), 'utf8').replace(/\r/g, '').replace('{{rol}}', 'personal-asistent'));
+  assert.doesNotMatch(citeste(personal, relD), /consolidare\.js" dimineata|Țin de <organizație>/);
+  assert.doesNotMatch(citeste(personal, relS), /\.\.\/organizatii/);
+  assert.deepStrictEqual(model.proces(personal, 'dimineata').activitati, ['pregateste-dimineata', 'spune-pe-slack']);
+  assert.strictEqual(I.aduProceseleLaZi(personal), null, 'a doua oară, nimic');
+});
+
 test('146b, 5: un proces.md schimbat de om (cadența, titlul, textul) nu se rescrie; ce păstrează programul nu-l face „al omului”', () => {
   const personal = locPersonal();
   I.alegeProces(personal, 'seara');

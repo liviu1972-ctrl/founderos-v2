@@ -70,7 +70,7 @@ O activitate nu mai are unelte „dacă există” (10 dec.): o unealtă e cerut
 
 ## Oprirea
 
-1. Omul apasă „Oprește ceasul din cloud” la locul lui, în Legături, sau îi spune asistentului (care rulează `ceas.js ceas --cloud nu --loc <locul>`). De la bătaia următoare, calculatorul ia iar tot și face o dată ce a rămas.
+1. Omul îi spune asistentului, în chat: „Oprește ceasul din cloud pentru <loc>”; Legăturile îi arată propoziția la fiecare loc în cloud (din 10 dec. nu mai e buton: hotărârea lui Liviu, specificația §19, 129). Asistentul rulează `ceas.js ceas --cloud nu --loc <locul>`, care trimite oprirea pe GitHub pe loc și o dă înapoi, cu motivul, dacă nu ajunge. De la bătaia următoare, calculatorul ia iar tot și face o dată ce a rămas.
 2. Programarea din cloud nu mai rulează nimic, dar rămâne în cont. Unealta de programări nu o poate șterge: omul o șterge la https://claude.ai/code/routines.
 
 ## Organizațiile
@@ -89,7 +89,7 @@ Un ceas pe loc, în contul celui care îl are în grijă. Niciodată un cont Cla
 
 `ceas.js cloud --loc <organizația>` spune contul programării și adresa emailului; dacă altcineva decât administratorul o pregătește în contul comun, verificarea iese „NU”. `model.js verifica` spune unde rulează fiecare activitate autonomă. Contul organizației nu s-a probat încă pe viu.
 
-**Ce trimit rolurile organizației singure.** Pot trimite emailuri din contul care ține ceasul, doar dintr-o activitate care are trimiterea în unelte și doar destinatarilor organizației la „permite”. Lista stă în `destinatari.yaml` al organizației, pornește goală și o schimbă doar responsabilul organizației, cu `destinatari.js pune "<nume>" --regula permite --email <adresa> --organizatie --loc <organizația>`. Cât e goală, rolurile fac ciorne și taskuri, ca înainte. Orice email al unui rol începe subiectul cu „[<organizația> · <funcția rolului>]” și semnează cu personajul, rolul și „trimis automat”. În contul comun, o activitate citește doar emailurile pe care le numește procedura ei (de la cine, subiectul, eticheta), nu căsuța întreagă.
+**Ce trimit rolurile organizației singure.** Pot trimite emailuri din contul care ține ceasul, doar dintr-o activitate care are trimiterea în unelte și doar destinatarilor organizației la „permite”. Lista stă în `destinatari.yaml` al organizației, pornește goală și o schimbă doar responsabilul organizației, cu `destinatari.js pune "<nume>" --regula permite --email <adresa> --organizatie --loc <organizația>`. Cât e goală, rolurile fac ciorne și taskuri, ca înainte. Emailul unui rol către administratorul agenților trece azi pe calculator (adresele lui vin din locul lui personal, de alături) și e refuzat în cloud, dacă administratorul nu e și în listă; Liviu a hotărât (10 dec.) ca adresa lui să se ia din `membri.yaml` al organizației, ca să treacă la fel, dar organizațiile n-au încă adresele acolo, deci nu e construit. Până atunci, administratorul se pune în listă, la „permite”. Orice email al unui rol începe subiectul cu „[<organizația> · <funcția rolului>]” și semnează cu personajul, rolul și „trimis automat”. În contul comun, o activitate citește doar emailurile pe care le numește procedura ei (de la cine, subiectul, eticheta), nu căsuța întreagă.
 
 **Conectorii, trei feluri.** Ai contului (Gmail, Calendar, Drive) merg și în cloud. Cei cu cheie (un SweetProcess, cu cheia de API) se instalează doar pe calculatorul administratorului; cheia nu ajunge în cloud. Cei legați de un aparat (WhatsApp, Gmail-ul secundar) rămân pe calculatorul omului lor.
 
@@ -104,7 +104,7 @@ Un ceas pe loc, în contul celui care îl are în grijă. Niciodată un cont Cla
 
 Un membru „standard” o propune; o păstrează responsabilul procesului.
 
-O organizație pornește fără rutine, afară de întreținere (somnul locului și cele două procese ale agentului Yobi, în probă până la sfârșitul onboardingului). Paginile dimineții și a serii sunt ale omului și nu citesc organizațiile din cloud.
+O organizație pornește fără agenți, afară de agentul Yobi, care vine cu ea și cu rutinele lui (cele două procese ale lui, în probă până la sfârșitul onboardingului); pe lângă ele, doar somnul locului. Un agent adus dintr-un pachet vine cu rutinele pachetului; alte rutine se fac la nevoie, cu rolul de care țin (hotărârea lui Liviu, 10 dec.). Paginile dimineții și a serii sunt ale omului și citesc doar locul lui personal, oriunde ar rula: pe calculator și în cloud dau aceeași pagină, fără nimic despre organizații.
 
 Un proces cu gazda un om (`gazda: tudor`) într-o organizație nu e al ceasului organizației: rulează pe ceasul lui Tudor, pe calculatorul lui, și când organizația are ceasul în cloud. Ceasul lui în cloud pentru o organizație e încă o propunere.
 

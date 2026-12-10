@@ -326,7 +326,7 @@ const NIVEL_1 = [
   {
     // 10 dec. (hotărârea lui Liviu, §19, 124): orice rutină a omului în locul personal, dintr-un exemplu sau făcută de el
     // cu asistentul; întreținerea (somnul locului, `grup: founderos`) nu se numără, iar una pusă pe pauză nici ea
-    id: 'procese', titlu: (c) => `Alege ce face ${c.personaj} singur(ă): cel puțin o rutină în locul personal, dintr-un exemplu sau făcută cu ${c.personaj}`, urma: 'disc',
+    id: 'procese', titlu: (c) => `Alege prima rutină: cel puțin o rutină în locul personal, dintr-un exemplu sau făcută cu ${c.personaj}`, urma: 'disc',
     verifica: (c) => {
       const p = proceseleAsistentului(c.personal);
       return p.length ? { facut: true, urma: `pe disc: ${p.map((x) => `„${x.titlu}”`).join(', ')}` }
@@ -632,7 +632,7 @@ function noteaza(personal, pas, { merge, text = '', acum = new Date(), nivel = 1
 
 // ---------- Procesele gata făcute ale asistentului (§8) ----------
 
-// Lista din care alege omul („Alege ce face <Personaj> singur(ă)”). Șabloanele, în `sabloane/procese/`.
+// Lista din care alege omul („Alege prima rutină”; până pe 10 dec., „Alege ce face <Personaj> singur(ă)”). Șabloanele, în `sabloane/procese/`.
 // 26 nov. (hotărârea lui Liviu): dimineața adună tot și propune taskurile, cât omul are ziua în față; seara e privirea
 // înapoi. 10 dec. (hotărârea lui Liviu, §19, 123): fără unelte „dacă există”, deci dimineața cere doar emailul și
 // calendarul, iar grupurile de WhatsApp au rutina lor, pe calculator, pusă odată cu dimineața la cine are WhatsApp legat.
@@ -714,7 +714,9 @@ const PROCEDURI_VECHI = {
     // 10 dec., înainte să se despartă grupurile de WhatsApp (`unelte_daca_exista` retras, §19, 123)
     'de26e51084a9fdf087750f15e864885177665d9ffb0264a17de2ad37e4f1b971',
     // 10 dec., cu grupurile în rutina lor, înainte de excepția cloudului (din cloud, pe email; raportul 146c)
-    '71ffeed98eaa59a4caadec13af1cc4ddf96d404b7ca81c8b4548d807621274fb'],
+    '71ffeed98eaa59a4caadec13af1cc4ddf96d404b7ca81c8b4548d807621274fb',
+    // 10 dec., cu excepția cloudului, înainte ca pagina să citească doar locul personal (§19, 128)
+    '1d02b8642cf8a85dc08440e86fdd08cb422f62bbfe2a3315d8684875be12a652'],
   seara: ['ba2fe290c674cfa4469024610ea6f13a40dcd56ba9efd7fdcce169e4ebfb7a33', '3fd1e1b1de64c4e306cdecddf8259cbb2403254f2e0e2418f4686fadd1affe58',
     '8f814a03e02b76a903256d2eb07899f2cc9abcaa03785be1b73c2d5013df3f85', '3cce97d0426b1de45159f2f5246f72f928b97184ddec0f3b884c08b5f619be9e',
     '1723e648998598025370c96266bc72b827ef0e4b0e8cc59f8925f2e42fd8d2e2', 'c93304882b1b90d6361c6c87dff89570b4a0ab636e090c0ecb54ab21be784a78',
@@ -723,14 +725,17 @@ const PROCEDURI_VECHI = {
     // 7 dec., cu al doilea cont Gmail sub numele de dinainte de „Gmail secundar”
     '8ff6036239bfb32f7e461d8f2991b49236436d5c9214dc9d0db6e214c9c403a6',
     // 10 dec., înainte de excepția cloudului (din cloud, pe email; raportul 146c)
-    '02d3f21d7fdbaf14f66d9f62404d10c85bb061c751f03bb923c61a56d70b7644'],
+    '02d3f21d7fdbaf14f66d9f62404d10c85bb061c751f03bb923c61a56d70b7644',
+    // 10 dec., cu excepția cloudului, înainte ca rezumatul să citească doar locul personal (§19, 128)
+    'cde7bc248e2dd1299dbd1dae4033ba372a482e0a5a214bdf61d6cb555e341827'],
   // 10 dec. (raportul 146b, 16): fără forme vechi încă; intrarea e aici ca prima schimbare a șablonului să-și pună amprenta
   'grupuri-whatsapp': [],
 };
 // Formele dimineții dinaintea rutinei grupurilor (10 dec.): pagina citea ea WhatsApp-ul. Doar la trecerea uneia din
-// ele la forma nouă vine și „Rezumatul grupurilor” (raportul 146b, 3); amprenta de la 10 dec. cu grupurile despărțite
-// nu e printre ele.
-const DIMINEATA_CU_WHATSAPP = new Set(PROCEDURI_VECHI.dimineata.filter((a) => a !== '71ffeed98eaa59a4caadec13af1cc4ddf96d404b7ca81c8b4548d807621274fb'));
+// ele la forma nouă vine și „Rezumatul grupurilor” (raportul 146b, 3); amprentele de la 10 dec. cu grupurile despărțite
+// nu sunt printre ele.
+const GRUPURI_DESPARTITE = ['71ffeed98eaa59a4caadec13af1cc4ddf96d404b7ca81c8b4548d807621274fb', '1d02b8642cf8a85dc08440e86fdd08cb422f62bbfe2a3315d8684875be12a652'];
+const DIMINEATA_CU_WHATSAPP = new Set(PROCEDURI_VECHI.dimineata.filter((a) => !GRUPURI_DESPARTITE.includes(a)));
 // Formele de dinainte ale lui `proces.md` (raportul 146b, 5), cu amprenta fără ce păstrează programul de la om
 // (`amprentaProces`). Altă formă e a omului: rutina nu se rescrie.
 const PROCESE_VECHI = {

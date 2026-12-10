@@ -265,22 +265,6 @@ function ceas(personal, { env, acum, loc = personal, om = null }) {
   return { id: 'ceas', fel: 'ceas', bine, ales: ales || null, aici: !!ales && ales === aici, ultima, mod, comanda: `node "${path.join(PROGRAM, 'ceas.js')}" ceas --aici`, locuri, calcCerut };
 }
 
-// „Oprește ceasul din cloud” (Legături, 9 dec.; §8a punctul 13: oprirea e comutatorul pe „nu”): pune `ceas_in_cloud: nu`
-// în locul dat (id-ul unui loc de sub rădăcina locului servit) și îl comite. Programarea din cloud poate rămâne: nu mai
-// rulează nimic. Fără confirmare (hotărârea arhitectului, 9 dec.). → { loc, ceas_in_cloud: 'nu', salvat, cale }
-function opresteCeasulDinCloud(loc, id, { om = null } = {}) {
-  const l = typeof id === 'string' ? locurile(loc).find((x) => path.basename(x) === id) : null;
-  if (!l) throw Object.assign(new Error(`Locul „${id}” nu e un loc al tău de pe acest calculator.`), { cod: 'inexistent' });
-  if (om && felulLocului(l) !== 'personal' && !membri(l).includes(om)) throw Object.assign(new Error(`Nu ești membru în „${id}”.`), { cod: 'interzis' });
-  const Ce = require('./ceas');
-  const era = Ce.ceasInCloud(l);
-  Ce.puneCeasInCloud(l, false);
-  asteaptaTinut.delete(path.resolve(l));
-  let salvat = false;
-  try { salvat = require('./sincronizare').salveazaCai(l, 'Ceasul din cloud oprit din aplicație (ceas_in_cloud: nu)', ['loc.yaml']); } catch { salvat = false; }
-  return { loc: id, ceas_in_cloud: 'nu', era: era ? 'da' : 'nu', salvat, cale: l };
-}
-
 // `sincronizare`: { rezultat, motiv, la, reusita } de la server (ultima sincronizare și ultima reușită), sau null.
 function salvarea(sincronizare) {
   const r = sincronizare && sincronizare.rezultat;
@@ -321,4 +305,4 @@ function stare(loc, { env = process.env, acum = Date.now(), sincronizare = null,
   return { canale, programul, rele: [...canale, ...programul].filter((x) => !x.bine).length };
 }
 
-module.exports = { stare, asociereaWhatsapp, ultimulRand, comandaReconectarii, reconecteaza, CEAS_TACUT_MS, CLOUD_TACUT_MS, ultimaBataieCloud, asteaptaCalculatorul, opresteCeasulDinCloud };
+module.exports = { stare, asociereaWhatsapp, ultimulRand, comandaReconectarii, reconecteaza, CEAS_TACUT_MS, CLOUD_TACUT_MS, ultimaBataieCloud, asteaptaCalculatorul };

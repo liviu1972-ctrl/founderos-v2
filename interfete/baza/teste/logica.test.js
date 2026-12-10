@@ -596,7 +596,8 @@ test('ceasul în cloud: un loc în cloud, celălalt pe calculator → rezumatul 
   const [p, d] = r.locuri;
   assert.deepStrictEqual([p.nume, p.unde, p.cand, p.deschis], ['Locul tău personal', 'în cloud', 'în cloud azi-noapte, la 3:07', false]);
   assert.match(p.texte[0], /^Procesele locului rulează în cloud, pe contul tău Claude, și cu calculatorul închis\./);
-  assert.deepStrictEqual(p.opreste, { loc: 'personal', text: 'Oprește ceasul din cloud', langa: null });
+  // oprirea, ca pornirea: ce-i spui agentului, în chat (§19, 129; butonul e scos)
+  assert.deepStrictEqual(p.opreste, { cui: 'Adei', ce: 'Oprește ceasul din cloud pentru locul meu personal', langa: null });
   assert.deepStrictEqual([d.nume, d.unde, d.cand, d.opreste], ['Delta', 'pe calculator', 'ultima bătaie acum 20 de minute', undefined]);
   assert.deepStrictEqual(d.spune, { cui: 'Adei', ce: 'Pornește ceasul în cloud pentru Delta' });
   // toate în cloud, fără calculator ales: oprirea spune că ceasul nu mai bate nicăieri
@@ -654,7 +655,7 @@ test('ceasul în cloud: a tăcut → portocaliu, „Ceasul din cloud a tăcut”
   const d = r.locuri[1];
   assert.deepStrictEqual([d.unde, d.rau, d.deschis, d.cand], ['în cloud, a tăcut', true, true, 'ultima bătaie ieri, la 3:07']);
   assert.deepStrictEqual(d.spune, { cui: 'Adei', ce: 'Repară ceasul în cloud pentru Delta' });
-  assert.strictEqual(d.opreste.text, 'Oprește ceasul din cloud');
+  assert.deepStrictEqual(d.opreste, { cui: 'Adei', ce: 'Oprește ceasul din cloud pentru Delta', langa: null });
   const n = ceasCu(CEAS_([ORG_({ cloud: true, cere: [], ultimaCloud: null, tacut: false, asteapta: [] })]));
   assert.deepStrictEqual([n.rau, n.locuri[0].cand, n.locuri[0].rau], [false, 'în cloud: încă n-a bătut', false]);
   assert.match(n.locuri[0].texte[0], /^Ceasul din cloud n-a bătut încă pentru acest loc\./);
