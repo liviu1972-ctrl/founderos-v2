@@ -10,11 +10,13 @@
 // Destinatarul nu-l alege modelul: îl verifică programul, cu lista omului (`destinatari.yaml`, `nucleu/destinatari.js`)
 // și cu adresele lui (`membri.yaml`). Pentru o trimitere ale cărei destinatari se pot citi din cerere, în ordine:
 //  1. un destinatar la „refuză” în listă → refuz, oriunde (și cu omul de față, și într-o activitate care are voie);
-//  2. toți destinatarii sunt ai omului (emailul) → trece fără acord: nu e acțiune externă;
+//  2. toți destinatarii sunt ai omului (emailul) → trece fără acord: nu e acțiune externă; nu și într-o rulare fără om
+//     a unei organizații (hotărârea lui Liviu, 10 dec.), unde contează doar lista organizației (pasul 3);
 //  3. rulare autonomă (`dontAsk`, ceasul): trece doar dacă activitatea are acțiunea de trimitere în `unelte_permise`
 //     (semnul ceasului: FOUNDEROS_EMAIL_PERMIS, FOUNDEROS_WHATSAPP_PERMIS) și dreptul omului nu e „refuză”; lista nu
 //     lărgește nimic aici, deci §11 punctul 2 rămâne întreg; într-o organizație (10 dec.), și atunci doar către
-//     destinatarii organizației la „permite” (`destinatari.yaml` din rădăcina ei; pornește goală);
+//     destinatarii organizației la „permite” (`destinatari.yaml` din rădăcina ei; pornește goală), pe calculator și în
+//     cloud la fel: administratorul agenților, gazda și titularul nu trec ca „ai omului”;
 //  4. sesiune, toți ai omului sau la „permite” → trece fără acord, iar paza scrie un rând în jurnalul trimiterilor;
 //  5. sesiune, altfel: toți ceilalți la „întreabă” în listă → acord; unul nelistat → regula acțiunii din drepturi.yaml
 //     („refuză” refuză, „întreabă” cere acordul; nenumită: emailul după modul sesiunii, WhatsApp cere acordul, ca orice
@@ -146,10 +148,10 @@ function organizatiaRularii(cwd) {
 // trimiterea pleacă fără acord pe temeiul listei (cazul 4). `operatie`: operația WhatsApp pregătită, citită de `ruleaza`.
 // `organizatie`: { lista } când trimiterea pleacă dintr-o rulare fără om a unei organizații (10 dec.; §11, „Destinatarii
 // organizației”): acolo, chiar și o activitate cu acțiunea de trimitere scrie doar destinatarilor organizației la
-// „permite”; lista pornește goală, deci implicit rămâne „ciorne și taskuri”. Omul ceasului (administratorul agenților)
-// trece la pasul 2 doar pe calculatorul lui, unde adresele vin din locul lui personal, de alături; în cloud, clona
-// organizației n-are locul personal alături (`adrese` e gol), deci emailul către el e refuzat dacă nu e și la „permite”
-// în lista organizației (raportul 146b, 13; diferența o hotărăște Liviu).
+// „permite”; lista pornește goală, deci implicit rămâne „ciorne și taskuri”. Pasul 2 („ai omului”) nu se aplică acolo
+// (hotărârea lui Liviu, 10 dec., §19 130): nici pentru administratorul agenților, nici pentru gazdă, nici pentru
+// titular, la fel pe calculator (unde adresele omului vin din locul lui personal, de alături) și în cloud (unde clona
+// organizației n-are locul personal); ce are agentul de spus oamenilor lui lasă ca task.
 function decide(intrare, { adrese = [], drepturi = { refuza: [], intreaba: [] }, pazite = [], whatsapp = [], strainele = [], proprii = [], lista = [], organizatie = null, operatie = null, env = process.env } = {}) {
   const nume = String(intrare.tool_name || '');
   const nimic = { decizie: null, motiv: 'nu e o trimitere păzită' };
@@ -171,8 +173,9 @@ function decide(intrare, { adrese = [], drepturi = { refuza: [], intreaba: [] },
   const h = d ? D.hotaraste(lista, { canal, destinatari: d, adreseOm: canal === 'email' ? adrese : [] }) : null;
   // 1. „refuză” în listă: oriunde
   if (h && h.regula === 'refuza') return { decizie: 'deny', motiv: `founderOS: ${h.refuzati.join(', ')} e la „refuză” în destinatarii omului (destinatari.yaml): nu i se scrie, nici cu acord. Nu încerca altă cale.` };
-  // 2. doar omul însuși
-  if (h && h.regula === 'om') return { decizie: 'allow', motiv: 'founderOS: emailul merge doar la omul locului (adresele lui din membri.yaml), deci nu e o trimitere în afară (§11).' };
+  // 2. doar omul însuși; nu într-o rulare fără om a unei organizații (10 dec.): acolo doar lista organizației
+  const faraOmOrg = !!organizatie && AUTONOM(intrare, env);
+  if (h && h.regula === 'om' && !faraOmOrg) return { decizie: 'allow', motiv: 'founderOS: emailul merge doar la omul locului (adresele lui din membri.yaml), deci nu e o trimitere în afară (§11).' };
   const drept = dreptul(C.act, drepturi, { nenumitIntreaba: canal === 'whatsapp' || proprii.includes(serverul(nume)) });
   // 3. rulare autonomă: doar activitatea care are voie; lista nu lărgește nimic
   if (AUTONOM(intrare, env)) {
@@ -182,6 +185,7 @@ function decide(intrare, { adrese = [], drepturi = { refuza: [], intreaba: [] },
       return { decizie: 'deny', motiv: `founderOS: o rulare fără om a organizației scrie doar destinatarilor organizației la „permite” (destinatari.yaml al organizației, pus de responsabilul ei); ${d ? `aici: ${ho.refuzati.length ? `${ho.refuzati.join(', ')} la „refuză”` : ho.nelistati.length ? `${ho.nelistati.join(', ')} nu e la „permite”` : `${ho.nume.join(', ')} nu e la „permite”`}` : 'aici destinatarii nu se pot verifica din cerere'}. Nu încerca altă cale: fă ciornă și un task pentru titular.` };
     }
     if (env[C.semn] === '1' && drept !== 'refuza') return { decizie: null, motiv: `activitatea are ${C.act} în unelte_permise` };
+    if (canal === 'email' && organizatie) return { decizie: 'deny', motiv: `founderOS: într-o rulare fără om a organizației, emailul pleacă doar dintr-o activitate care are trimite-email în unelte_permise, și atunci doar destinatarilor organizației la „permite”; ${d ? `aici: ${d.join(', ')}` : 'aici destinatarii nu se pot verifica din cerere'}. Nu încerca altă cale: fă ciornă și un task pentru titular.` };
     if (canal === 'email') return { decizie: 'deny', motiv: `founderOS: într-o rulare fără om, emailul pleacă doar la omul locului${adrese.length ? ` (${adrese.join(', ')})` : ''}; ${d ? `aici: ${d.join(', ')}` : 'aici destinatarii nu se pot verifica din cerere'}. Nu încerca altă cale: notează ce n-ai trimis.` };
     return { decizie: 'deny', motiv: 'founderOS: într-o rulare fără om, pe WhatsApp nu pleacă nimic, afară de o activitate care are trimite-whatsapp. Nu încerca altă cale: notează ce n-ai trimis.' };
   }

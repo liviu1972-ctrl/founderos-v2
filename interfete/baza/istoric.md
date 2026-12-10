@@ -1,5 +1,9 @@
 # Istoricul interfeței de bază
 
+## 2.34.5, 10 dec. 2026
+
+Hotărârea lui Liviu din 10 dec. (specificația, §8, „Gazda și conturile”; §19, 133): agentul unui rol poate avea gazda lui, un om al organizației, pe al cărui calculator rulează rutinele agentului. Pe pagina rolului, rândul mic de sub plăci, care spune deja ale cui sunt rolul și agentul, spune și „Rulează la <om>, gazda agentului.”, doar când gazda e scrisă în fișă. Nicio altă așezare. Același contract (1.22, cu `gazda` la rol, fără versiune nouă) (`logica.js`: `gazdaRolului`; `app.js`: `rol`).
+
 ## 2.34.4, 10 dec. 2026
 
 Hotărârile lui Liviu din 10 dec. (specificația, §19, 129 și 131). Sub „Ceasul”, în „Legăturile”, butonul „Oprește ceasul din cloud” e scos: la fiecare loc cu ceasul în cloud, în locul lui, propoziția de spus agentului, ca la pornire („Spune-i Adei, în chat: „Oprește ceasul din cloud pentru Delta””), cu rândul de sub ea când niciun calculator nu e ales; `POST /server/legaturi/ceas-cloud` nu mai există (oprirea o face `ceas.js ceas --cloud nu`, care trimite pe GitHub pe loc). Rândurile care spun unde bate ceasul fiecărui loc rămân. În „Rutinele mele”, titlurile spun cine pornește, cum e și împărțirea: „Le pornesc eu” (în loc de „Ce fac eu”) și „Pornesc singure” (în loc de „Ce face <Personaj> singur(ă)”), cu fraza de sub titlu și rândul gol al rutinelor potrivite; pasul primei zile e „Alege prima rutină”. Doar vorbe, nicio altă așezare. Același contract (1.22) (`logica.js`: `locCeas`; `comun.js`: `locCeas`; `omul.js`: `rutinele`, prima zi).

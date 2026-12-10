@@ -412,6 +412,9 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
         functie: sir(r.functie), seOcupaDe: sir(r.seOcupaDe), titular: sir(r.titular),
         // 1.4 (17 nov.): toți titularii, în ordinea din fișă (`titular` e primul), și pachetul din care vine rolul
         titulari: r.titulari.filter((x) => ID.test(x)), pachet: sir(r.pachet), areAgent: !r.faraAgent,
+        // 1.22 (10 dec., fără versiune nouă, ca la 1.11): gazda agentului, scrisă în fișă (`gazda: <id om>`), sau null
+        // (organizația; în locul personal, mereu null): pe calculatorul ei rulează rutinele agentului (§8)
+        gazda: r.faraAgent ? null : (() => { const g = model.gazdaRolului(loc, r.dir); return g && g !== 'organizatie' && ID.test(g) ? g : null; })(),
         mandat: { faceSingur: lista(d.face_singur), intreabaOmul: lista(d.intreaba_omul), nuFace: lista(d.nu_face) },
         text: String(antet.citeste(loc, cale.fisa(r.dir)).corp || ''),
         // 1.8 (pagina agentului, §13; §19, 66): uneltele cerute de fișă, onboardingul (și, la asistentul din locul

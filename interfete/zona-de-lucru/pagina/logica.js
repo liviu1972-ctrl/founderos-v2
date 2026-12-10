@@ -471,6 +471,12 @@
     var p = rol && rol.campuri.pachet ? /^(.+)@(.+)$/.exec(rol.campuri.pachet) : null;
     return p ? 'din pachetul ' + p[1] + ', versiunea ' + p[2] : rol && rol.campuri.pachet ? 'din pachetul ' + rol.campuri.pachet : 'scris în organizație';
   }
+  // Gazda agentului (10 dec., §8), doar când e scrisă în fișă: „Rulează la Ana Pop, gazda agentului.” (pe calculatorul
+  // ei rulează rutinele agentului). '' fără gazdă scrisă, la un rol fără agent și la un instantaneu fără câmp.
+  function gazdaRolului(idx, rol) {
+    var g = rol && rol.campuri && rol.campuri.areAgent ? rol.campuri.gazda : null;
+    return g ? 'Rulează la ' + numeActor(idx, 'om:' + g) + ', gazda agentului.' : '';
+  }
 
   // Cine face o activitate, cu omul întâi (hotărârea lui Liviu, 17 nov., după macheta diagramei; înlocuiește „rolul în
   // față”): „Liviu, cu agentul Scotty (agentul rolului Specialist packaging)”; la mai mulți titulari, „Andreea,
@@ -1268,7 +1274,7 @@
     taskurileLui: taskurileLui, proceseleRolului: proceseleRolului, cazurileProcesului: cazurileProcesului, diferente: diferente,
     despreCe: despreCe, responsabili: responsabili, textPentruChat: textPentruChat,
     initiale: initiale, inBaza: inBaza, taskurileMeleDinCazuri: taskurileMeleDinCazuri, proceseleZonei: proceseleZonei, cineFace: cineFace,
-    cineFaceParti: cineFaceParti, numeResponsabil: numeResponsabil, titulariRolului: titulariRolului, numeRol: numeRol, deUndeRol: deUndeRol, taskurileColegilorDeRol: taskurileColegilorDeRol, numeSubproces: numeSubproces,
+    cineFaceParti: cineFaceParti, numeResponsabil: numeResponsabil, titulariRolului: titulariRolului, numeRol: numeRol, deUndeRol: deUndeRol, gazdaRolului: gazdaRolului,taskurileColegilorDeRol: taskurileColegilorDeRol, numeSubproces: numeSubproces,
     activitateaUrmatoare: activitateaUrmatoare, subproceseLaInchidere: subproceseLaInchidere, drumulCazului: drumulCazului,
     deciziaTaskului: deciziaTaskului, sfarsitulCazului: sfarsitulCazului, folosesteZona: folosesteZona, drumulProcesului: drumulProcesului,
     cereri: cereri, taskDeProcesFounderos: taskDeProcesFounderos, placi: placi, proceseOperational: proceseOperational, ultimaRulare: ultimaRulare, schimbarileElementului: schimbarileElementului,

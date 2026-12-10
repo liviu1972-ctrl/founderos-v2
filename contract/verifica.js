@@ -438,6 +438,8 @@ const CAMPURI = {
     memorie: { o: 'memorieRezumat', nul: true },
     // 1.21: pe ce model rulează singur agentul și de unde vine alegerea; null la un rol fără agent
     modelRulare: { o: 'modelRulare', nul: true },
+    // 1.22 (10 dec., fără versiune nouă, ca la 1.11): gazda agentului, din fișă (`gazda: <id om>`), sau null (organizația)
+    gazda: 's?',
   },
   // 1.19 (metodologia 1.4, §3a): celelalte nume, ce înseamnă, stările, unde se ține, reperele și activitățile care îl fac
   // și îl primesc (cu starea); responsabilul, socotit, e în `responsabil`, al formei comune

@@ -1754,7 +1754,7 @@
       c.seOcupaDe ? h('p', { clasa: 'fraza', text: c.seOcupaDe }) : null,
       h('div', { clasa: 'placi-rol' }, placaTitulari, placaAgent),
       randuri.length ? LC.randuri(randuri) : h('p', { clasa: 'mic', text: 'Nu are activități în procese și nu răspunde de niciun proces.' }),
-      h('p', { clasa: 'mic', text: `Rolul e ${L.deUndeRol(r)}.${c.areAgent ? ` Agentul e al rolului, nu al unui om: același pentru ${t.length > 1 ? 'toți titularii' : 'oricine ocupă rolul'}, și rămâne când pleacă un om.` : ''}` }),
+      h('p', { clasa: 'mic', text: `Rolul e ${L.deUndeRol(r)}.${c.areAgent ? ` Agentul e al rolului, nu al unui om: același pentru ${t.length > 1 ? 'toți titularii' : 'oricine ocupă rolul'}, și rămâne când pleacă un om.` : ''}${L.gazdaRolului(idx, r) ? ` ${L.gazdaRolului(idx, r)}` : ''}` }),
       c.text ? h('details', { clasa: 'lacerere' }, h('summary', { text: 'Fișa întreagă' }), h('pre', { text: c.text })) : null,
     ];
   }

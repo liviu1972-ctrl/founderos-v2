@@ -89,9 +89,9 @@ Un ceas pe loc, în contul celui care îl are în grijă. Niciodată un cont Cla
 
 `ceas.js cloud --loc <organizația>` spune contul programării și adresa emailului; dacă altcineva decât administratorul o pregătește în contul comun, verificarea iese „NU”. `model.js verifica` spune unde rulează fiecare activitate autonomă. Contul organizației nu s-a probat încă pe viu.
 
-**Ce trimit rolurile organizației singure.** Pot trimite emailuri din contul care ține ceasul, doar dintr-o activitate care are trimiterea în unelte și doar destinatarilor organizației la „permite”. Lista stă în `destinatari.yaml` al organizației, pornește goală și o schimbă doar responsabilul organizației, cu `destinatari.js pune "<nume>" --regula permite --email <adresa> --organizatie --loc <organizația>`. Cât e goală, rolurile fac ciorne și taskuri, ca înainte. Emailul unui rol către administratorul agenților trece azi pe calculator (adresele lui vin din locul lui personal, de alături) și e refuzat în cloud, dacă administratorul nu e și în listă; Liviu a hotărât (10 dec.) ca adresa lui să se ia din `membri.yaml` al organizației, ca să treacă la fel, dar organizațiile n-au încă adresele acolo, deci nu e construit. Până atunci, administratorul se pune în listă, la „permite”. Orice email al unui rol începe subiectul cu „[<organizația> · <funcția rolului>]” și semnează cu personajul, rolul și „trimis automat”. În contul comun, o activitate citește doar emailurile pe care le numește procedura ei (de la cine, subiectul, eticheta), nu căsuța întreagă.
+**Ce trimit rolurile organizației singure.** Pot trimite emailuri din contul care ține ceasul, doar dintr-o activitate care are trimiterea în unelte și doar destinatarilor organizației la „permite”. Lista stă în `destinatari.yaml` al organizației, pornește goală și o schimbă doar responsabilul organizației, cu `destinatari.js pune "<nume>" --regula permite --email <adresa> --organizatie --loc <organizația>`. Cât e goală, rolurile fac ciorne și taskuri, ca înainte. Regula e una singură, pe calculator și în cloud (hotărârea lui Liviu, 10 dec.): nici administratorul agenților, nici gazda, nici titularul nu primesc emailuri de la agenți doar fiindcă sunt oamenii organizației; le primesc dacă responsabilul îi pune în listă, la „permite”. Ce are agentul de spus oamenilor lui lasă ca task. Orice email al unui rol începe subiectul cu „[<organizația> · <funcția rolului>]” și semnează cu personajul, rolul și „trimis automat”. În contul comun, o activitate citește doar emailurile pe care le numește procedura ei (de la cine, subiectul, eticheta), nu căsuța întreagă.
 
-**Conectorii, trei feluri.** Ai contului (Gmail, Calendar, Drive) merg și în cloud. Cei cu cheie (un SweetProcess, cu cheia de API) se instalează doar pe calculatorul administratorului; cheia nu ajunge în cloud. Cei legați de un aparat (WhatsApp, Gmail-ul secundar) rămân pe calculatorul omului lor.
+**Conectorii, trei feluri.** Ai contului (Gmail, Calendar, Drive) merg și în cloud. Cei cu cheie (un SweetProcess, cu cheia de API) se instalează doar pe calculatorul administratorului, sau al gazdei agentului care îi folosește (mai jos); cheia nu ajunge în cloud. Cei legați de un aparat (WhatsApp, Gmail-ul secundar) rămân pe calculatorul omului lor.
 
 **Rutinele se despart după loc, nu după cine le-a făcut.** Exemplul, cu oameni inventați: Ilinca Marin e administratorul agenților la Atelierul Nord, colegul ei Tudor Pavel e titularul rolului SSM („Sorin”).
 
@@ -101,12 +101,22 @@ Un ceas pe loc, în contul celui care îl are în grijă. Niciodată un cont Cla
 | „Agenda săptămânii, lunea” | Tudor, cu asistentul lui, Leo | a lui Tudor, în locul lui personal | ceasul lui Tudor, contul lui | doar Tudor | la Tudor, la fel |
 | „Verificarea lunară a instruirilor SSM” | Ilinca, cu Sorin | a Atelierului Nord | ceasul organizației: contul Ilincăi (contul comun) sau `ai@atelierulnord.ro` (contul organizației) | toți membrii | în cazul și taskul ei; ce rămâne de făcut, la Tudor, titularul rolului |
 | „Reamintirea pentru medicina muncii” | Tudor, cu Sorin | a Atelierului Nord | la fel ca rândul de mai sus | toți membrii | la fel: nu contează că a făcut-o Tudor |
+| „Situația zilnică din ERP” | Ilinca, cu agentul financiar („Fina”), a cărui fișă are `gazda: ana` | a Atelierului Nord | ceasul de pe calculatorul Anei Pop, de la financiar, cu contul ei și cheia ERP-ului, pusă acolo de Ilinca; cât calculatorul Anei e pornit; nu cloudul organizației | toți membrii | în cazul și taskul ei; ce rămâne de făcut, la Ana, titulara rolului |
 
 Un membru „standard” o propune; o păstrează responsabilul procesului.
 
 O organizație pornește fără agenți, afară de agentul Yobi, care vine cu ea și cu rutinele lui (cele două procese ale lui, în probă până la sfârșitul onboardingului); pe lângă ele, doar somnul locului. Un agent adus dintr-un pachet vine cu rutinele pachetului; alte rutine se fac la nevoie, cu rolul de care țin (hotărârea lui Liviu, 10 dec.). Paginile dimineții și a serii sunt ale omului și citesc doar locul lui personal, oriunde ar rula: pe calculator și în cloud dau aceeași pagină, fără nimic despre organizații.
 
-Un proces cu gazda un om (`gazda: tudor`) într-o organizație nu e al ceasului organizației: rulează pe ceasul lui Tudor, pe calculatorul lui, și când organizația are ceasul în cloud. Ceasul lui în cloud pentru o organizație e încă o propunere.
+**Gazda agentului** (hotărârea lui Liviu, 10 dec.). Fiecare agent al organizației rulează la un om: din oficiu la administratorul agenților, dar se poate schimba, cu rândul `gazda: <om>` în fișa rolului. Pe calculatorul gazdei se fac rutinele agentului și de acolo pleacă emailurile lui; cheile conectorilor lui stau acolo. De obicei gazda e titularul rolului, dar nu se ia singură din el: schimbarea titularului nu mută agentul. Același lucru, pe un singur proces: `gazda: tudor` în `proces.md`. Un asemenea proces nu e al ceasului organizației: rulează pe calculatorul gazdei, și când organizația are ceasul în cloud, doar cât acel calculator e pornit. `ceas.js cloud` și `model.js verifica` îl spun („pe calculatorul lui ana, gazda agentului”). Un proces cu activități autonome ale unor agenți cu gazde diferite rulează la organizație până i se scrie gazda pe proces; `model.js verifica` îl spune la „De lămurit”. Ceasul gazdei în cloud pentru o organizație e încă o propunere.
+
+**Mutarea unui agent la altă gazdă** (de pildă agentul financiar, de la Ilinca la Ana):
+
+1. Ana e membru al organizației (`membri.yaml`) și are founderOS instalat pe calculatorul ei, cu ceasul ales acolo (`calculator_ceas` în locul ei personal) și cu organizația adusă alături, sub `organizatii`.
+2. Pe calculatorul Anei, administratorul pune conectorii cu cheie ai agentului (cheia ERP-ului), local, cu `conector.js instaleaza`; cheia nu trece prin rețea. Ana își leagă în aplicația Claude conectorii contului de care are nevoie agentul (Gmail, Drive).
+3. Administratorul (sau agentul Yobi, la cererea lui) scrie `gazda: ana` în fișa rolului (`roluri/financiar/fisa.md`) și trimite locul pe GitHub.
+4. Pe calculatorul Anei, după sincronizare, `node <program>/model.js verifica --loc <organizația>` spune rutinele agentului „pe calculatorul lui ana, gazda agentului” și ce unelte nu are calculatorul ei; se leagă ce lipsește.
+5. Dacă organizația are ceasul în cloud, `ceas.js cloud --loc <organizația>`, pe calculatorul administratorului, arată programarea fără conectorii agentului mutat; un conector rămas doar pentru el se scoate din programare.
+6. La prima bătaie de pe calculatorul Anei, rutina rulează acolo; pe calculatorul Ilincăi și în cloud nu mai rulează.
 
 ## Ce nu e încă probat
 
@@ -115,6 +125,7 @@ Un proces cu gazda un om (`gazda: tudor`) într-o organizație nu e al ceasului 
 - Un plafon de rulări pe zi al contului (documentația nu mai spune unul).
 - Mai mulți oameni într-o organizație, fiecare cu ceasul lui în cloud.
 - Contul organizației (`cont_agenti`) și emailurile rolurilor către destinatarii organizației.
+- Un agent cu gazda alt om decât administratorul, pe două calculatoare adevărate.
 
 ## Probat
 

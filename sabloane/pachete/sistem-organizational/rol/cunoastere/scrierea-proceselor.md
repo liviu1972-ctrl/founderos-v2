@@ -52,7 +52,7 @@ Din metodologie (§3, §3a, §7, §12) și din ciorna metodei. Ce lipsește se v
 | Activitate | numele cu verb și obiect; rolul; felul de lucru; intrarea și rezultatul (obiecte, în stările lor); criteriul de predare, când rezultatul trece la alt rol; pașii |
 | Decizie | întrebarea; cine o ia; ieșirile, fiecare cu locul la care duce; criteriul, când se poate |
 | Obiect | numele și celelalte nume; ce înseamnă; stările, fiecare cu criteriul ei; activitățile care îl fac, îl schimbă sau îl primesc; unde se ține; reperele care îl descriu |
-| Rol | titularul; de ce se ocupă, scris distinct de celelalte roluri |
+| Rol | titularul; de ce se ocupă, scris distinct de celelalte roluri; la un rol cu agent, gazda: din oficiu administratorul agenților, altfel omul la care rulează agentul (`gazda: <id>`; cheile conectorilor lui le pune administratorul, local, pe calculatorul gazdei, niciodată prin rețea) |
 | Strategie | responsabilul; de ce; direcția; obiectivul cu măsură și orizont; revizuirea |
 
 ## Felul de lucru la un proces nou

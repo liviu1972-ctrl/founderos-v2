@@ -112,8 +112,12 @@ function calculatorul(env = process.env) {
 // Gazda procesului: omul pe al cărui ceas rulează. `gazda: organizatie` (sau lipsa ei, și la procesele pornite de om,
 // care pot avea o activitate autonomă la mijloc) e administratorul agenților locului (faza 1, §8). În spațiul personal,
 // unde nu există `admin_agenti`, gazda lipsă e omul locului.
+// Din 10 dec. (hotărârea lui Liviu; §8), gazda se poate scrie și pe agent (`gazda:` în fișa rolului): la un proces citit
+// (`model.proces`, cu `activitati`), gazda e cea din `model.gazdaProcesului` (procesul, rolurile activităților lui
+// autonome, organizația); în registrul ceasului (`citesteProcese`) e pusă deja așa.
 function omulProcesului(loc, p) {
-  if (p.gazda && p.gazda !== 'organizatie') return String(p.gazda);
+  const g = Array.isArray(p.activitati) ? model.gazdaProcesului(loc, p).gazda : p.gazda;
+  if (g && g !== 'organizatie') return String(g);
   const admin = dateLoc(loc).admin_agenti;
   if (admin) return String(admin);
   return felulLocului(loc) === 'personal' ? (membri(loc)[0] || omulDeAici(loc).om) : '';
@@ -222,13 +226,16 @@ function undeRuleazaActivitatile(loc) {
   const out = [];
   const dinCloud = omulDinCloud(loc);
   for (const p of model.procese(loc)) {
-    const g = p.gazda && p.gazda !== 'organizatie' && String(p.gazda) !== dinCloud ? String(p.gazda) : null;
+    // gazda procesului: scrisă pe el sau, din 10 dec., a agentului (rolurile activităților lui autonome)
+    const gp = model.gazdaProcesului(loc, p);
+    const g = gp.gazda !== 'organizatie' && gp.gazda !== dinCloud ? gp.gazda : null;
+    const deLa = g ? gp.din : null;
     for (const id of [...new Set([...p.activitati, ...p.subprocese.flatMap((s) => s.activitati)])]) {
       let a = null;
       try { a = model.activitate(loc, p.id, id); } catch { continue; }
       if (!a || a.felDeLucru !== 'autonom') continue;
       const u = C.undeRuleazaActivitatea(a);
-      if (g) { out.push({ proces: p.id, activitate: id, cale: cale.activitate(p.id, id), unde: 'calculator', cere: [], gazda: g }); continue; }
+      if (g) { out.push({ proces: p.id, activitate: id, cale: cale.activitate(p.id, id), unde: 'calculator', cere: [], gazda: g, gazdaDin: deLa }); continue; }
       out.push({ proces: p.id, activitate: id, cale: cale.activitate(p.id, id), unde: u.cereCalculator ? 'calculator' : 'cloud', cere: [...new Set(u.deCalculator.map((x) => x.conector))], gazda: null });
     }
   }
@@ -238,6 +245,8 @@ function undeRuleazaActivitatile(loc) {
 // Rândul „unde rulează” al unei activități, același în `model.js verifica` și oriunde se spune omului (146b, 9).
 // `x`: un element din `undeRuleazaActivitatile`.
 function undeRuleazaText(loc, x) {
+  // gazda scrisă pe agent (10 dec.): „gazda agentului”; scrisă pe proces: „gazda procesului”
+  if (x.gazda && x.gazdaDin === 'rol') return `pe calculatorul lui ${x.gazda}, gazda agentului (cloudul organizației nu-l ia)`;
   if (x.gazda) return `pe calculatorul lui ${x.gazda} (gazda procesului; cloudul nu-l ia)`;
   const d = dateLoc(loc);
   const org = d.fel !== 'personal';
@@ -285,7 +294,8 @@ function intrare(loc, p) {
   let a = null;
   try { if (p.activitati[0]) a = model.activitate(loc, p.id, p.activitati[0]); } catch { /* lipsa ei apare la verifica */ }
   return {
-    id: p.id, titlu: curat(p.titlu, 150), fel: dec.fel, stare: p.stare, gazda: p.gazda,
+    // gazda hotărâtă (10 dec.): scrisă pe proces, a agentului sau organizația (`model.gazdaProcesului`)
+    id: p.id, titlu: curat(p.titlu, 150), fel: dec.fel, stare: p.stare, gazda: model.gazdaProcesului(loc, p).gazda,
     cadenta: cadenta(dec.cadenta), fereastra: dec.fereastra || (dec.ore ? 'oricand' : null), ore: model.ore(dec.ore), ziua: model.ziua(dec.ziua),
     creat: dec.fel === 'timp' ? creat(loc, p.id, p.creatLa) : null, model: p.model,
     // rețeta 3: măsurătoarea fără de care rularea nu pornește modelul (`nucleu/masuratori.js`)
@@ -699,7 +709,7 @@ function randEmailOrganizatie(loc, a) {
   const org = curat(dateLoc(loc).nume || idLoc(loc), 80);
   const functie = curat((r && (r.functie || r.nume)) || a.rol, 60);
   const personaj = curat((r && r.nume) || a.rol, 60);
-  return `Un email trimis de tine pleacă în numele organizației: subiectul începe cu „[${org} · ${functie}] ”, iar la sfârșit semnezi „${personaj}, ${functie}, ${org} · trimis automat”. Trimiți doar destinatarilor organizației la „permite”; pentru oricine altcineva faci ciornă și un task pentru titular.`;
+  return `Un email trimis de tine pleacă în numele organizației: subiectul începe cu „[${org} · ${functie}] ”, iar la sfârșit semnezi „${personaj}, ${functie}, ${org} · trimis automat”. Trimiți doar destinatarilor organizației la „permite”, nici administratorului, nici titularului altfel; altora, ciornă și task pentru titular.`;
 }
 
 // Textul dat rolului. `x` e procesul (titlu, id, fel, deLa, subiect, casuta), `a` activitatea, `l` lacătul rulării.

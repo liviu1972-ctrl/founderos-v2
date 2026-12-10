@@ -2040,6 +2040,7 @@
           ],
           "pachet": null,
           "areAgent": false,
+          "gazda": null,
           "mandat": {
             "faceSingur": [],
             "intreabaOmul": [],
@@ -2093,6 +2094,7 @@
           ],
           "pachet": null,
           "areAgent": true,
+          "gazda": null,
           "mandat": {
             "faceSingur": [
               "citeste",

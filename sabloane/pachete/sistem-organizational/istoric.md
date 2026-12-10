@@ -2,6 +2,10 @@
 
 Schimbările de formă ale pachetului, cele mai noi sus: ce s-a adăugat, ce s-a mutat, după ce rețetă. Istoricul nu ajunge în organizații și nu le cere rolurilor să recitească nimic; ce privește o organizație se scrie în `rol/schimbari.md`.
 
+## 0.1.9, 10 decembrie 2026: gazda agentului
+
+`indrumari/onboarding.md` (repriza primului proces) și `cunoastere/scrierea-proceselor.md` (tabelul rolului): la un rol cu agent, agentul Yobi întreabă cine e gazda lui (hotărârea lui Liviu, 10 dec.): din oficiu administratorul agenților, altfel `gazda: <id>` în fișă, de obicei titularul; cheile conectorilor le pune administratorul, local, pe calculatorul gazdei. Nimic de făcut în organizații.
+
 ## 0.1.8, 10 decembrie 2026: textele după metodologia 1.5
 
 `indrumari/biblioteca.md` spune versiunea 1.5 a metodologiei, iar `cunoastere/scrierea-proceselor.md` spune că 1.5 schimbă doar rutina. În cartea `biblioteca/metodologia.md`, trimiterile la versiunile 1.3 și 1.4 și la analiza cărții Mădălinei sunt text, fără legătură: în organizație nu duceau nicăieri (raportul 146c). Nimic de făcut în organizații.

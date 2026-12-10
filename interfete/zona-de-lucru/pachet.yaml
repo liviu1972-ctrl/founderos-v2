@@ -1,7 +1,7 @@
 id: zona-de-lucru
 nume: "Zona de lucru"
 descriere: "Aplicația sistemului de lucru de bază: taskurile mele din cazuri, checklistul din model, comentarii, fișiere, procesele cu cazurile lor și „Scrie o observație”"
-versiune: 1.22.4
+versiune: 1.22.5
 fel: interfata
 aplicatie: sistem-de-lucru
 contract: "1.18"

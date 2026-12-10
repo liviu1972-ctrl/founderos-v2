@@ -602,6 +602,51 @@ function titularPentru(loc, rol, om) {
 // Un rol pregătit (`stare: pregatit` în fișă) e făcut, dar nepornit: nu primește treburi și nu are agent (§7).
 const pregatit = (loc, rol) => { const d = fisa(loc, rol); return !!d && d.stare === 'pregatit'; };
 
+// Gazda agentului unui rol al organizației (hotărârea lui Liviu, 10 dec.; §3, §8 „Gazda și conturile”): `gazda: <id om>`
+// în fișă, omul pe al cărui calculator, cu ale cărui conturi și conectori, rulează rutinele agentului. Nescrisă: null
+// (organizația, adică administratorul agenților). Nu se ia din `titular`: schimbarea titularului nu mută agentul.
+// În locul personal câmpul nu are rost (gazda e omul locului): `verifica` îl spune, iar aici nu se ia în seamă.
+function gazdaRolului(loc, rol) {
+  if (felulLocului(loc) === 'personal') return null;
+  const d = fisa(loc, rol);
+  return d ? text(d.gazda) : null;
+}
+
+// Gazda unui proces (hotărârea lui Liviu, 10 dec.; §8), în ordine: (a) un om scris pe proces (`gazda: <id>`); (b) altfel,
+// gazda rolurilor activităților lui autonome, când toate au aceeași; (c) altfel, organizația. Un om egal cu
+// administratorul agenților înseamnă organizația. → { gazda: '<id om>' | 'organizatie', din: 'proces' | 'rol' |
+// 'organizatie', diferite: null | [{ rol, gazda }] }; `diferite` când rolurile activităților autonome au gazde diferite și
+// procesul n-are un om scris: atunci procesul rulează la organizație, iar `model.js verifica` o spune „de lămurit”.
+// `p`: procesul citit (`proces`, `procese`). În locul personal, doar ce e scris pe proces.
+function gazdaProcesului(loc, p) {
+  const admin = text(dateLoc(loc).admin_agenti);
+  const org = (g) => (!g || g === 'organizatie' || (admin && g === admin) ? 'organizatie' : g);
+  const scrisa = org(text(p.gazda));
+  if (scrisa !== 'organizatie') return { gazda: scrisa, din: 'proces', diferite: null };
+  if (felulLocului(loc) === 'personal') return { gazda: 'organizatie', din: 'organizatie', diferite: null };
+  const peRol = new Map();
+  let activ = [];
+  try { activ = activitatileProcesului(loc, p); } catch { activ = []; }
+  for (const a of activ) if (a.felDeLucru === 'autonom' && a.rol && !peRol.has(a.rol)) peRol.set(a.rol, org(gazdaRolului(loc, a.rol)));
+  const gazde = [...new Set(peRol.values())];
+  if (gazde.length > 1) return { gazda: 'organizatie', din: 'organizatie', diferite: [...peRol].map(([rol, gazda]) => ({ rol, gazda })) };
+  if (gazde.length === 1 && gazde[0] !== 'organizatie') return { gazda: gazde[0], din: 'rol', diferite: null };
+  return { gazda: 'organizatie', din: 'organizatie', diferite: null };
+}
+
+// „De lămurit” (`model.js verifica`): procesele ale căror activități autonome țin de roluri cu gazde diferite, fără un
+// om scris pe proces. → [{ element: 'proces:<id>', intrebare }]
+function gazdeDeLamurit(loc) {
+  const out = [];
+  for (const p of procese(loc)) {
+    const g = gazdaProcesului(loc, p);
+    if (!g.diferite) continue;
+    const cine = g.diferite.map((x) => `rolul „${x.rol}”, ${x.gazda === 'organizatie' ? 'la organizație' : `la ${x.gazda}`}`).join('; ');
+    out.push({ element: `proces:${p.id}`, intrebare: `Activitățile autonome ale procesului țin de roluri cu gazde diferite (${cine}). Pe al cui calculator rulează? Scrie gazda pe proces (gazda: <id om> în ${p.cale}); până atunci rulează la organizație, pe ceasul administratorului agenților.` });
+  }
+  return out;
+}
+
 // ---------- Verificarea ----------
 
 // Ce ar face programul să greșească sau să ghicească. Mesajele: „<cale>: <ce e greșit>”.
@@ -755,6 +800,10 @@ function verifica(loc) {
     if (f && text(f.memorie) && !cunoscuta(f.memorie)) probleme.push(`${cale.fisa(r)}: memorie „${text(f.memorie)}”: ${ORDINE.join(', ')} (fără rând, „${IMPLICITA}”)`);
     // §7: titularii sunt oameni din membri.yaml (unul sau o listă, 17 nov.)
     if (f && exista(loc, 'membri.yaml')) for (const om of titulariDin(f.titular).filter((x) => !membri(loc).includes(x))) probleme.push(`${cale.fisa(r)}: titularul „${om}” nu e un om al locului (membri.yaml)`);
+    // gazda agentului (10 dec., §7): un membru al organizației; în locul personal gazda e omul locului, deci rândul e greșit
+    const gz = f ? text(f.gazda) : null;
+    if (gz && felulLocului(loc) === 'personal') probleme.push(`${cale.fisa(r)}: gazda: în locul personal gazda e omul locului; scoate rândul „gazda:”`);
+    else if (gz && gz !== 'organizatie' && exista(loc, 'membri.yaml') && !membri(loc).includes(gz)) probleme.push(`${cale.fisa(r)}: gazda „${gz}” nu e un om al organizației (membri.yaml)`);
     if (!f || f.agent !== false) continue;
     const cu = ['personaj', 'voce'].filter((k) => text(f[k]));
     if (cu.length) probleme.push(`${cale.fisa(r)}: rolul e fără agent (agent: false), deci n-are ${cu.join(' și ')}; scoate ${cu.length > 1 ? 'rândurile' : 'rândul'} ${cu.map((k) => `„${k}:”`).join(' și ')} și lasă „functie:”`);
@@ -994,6 +1043,7 @@ function hartaOrganizatiei(loc) {
 
 module.exports = {
   cuSuprapunere, macroprocese, divizii, strategii, responsabilOrganizatie, procese, proces, activitati, activitate, activitatiFaraRezultat, proiecte, proiect, livrabile, livrabil, titular, titulari, titularPentru, titulariDin, pregatit, fisa,
+  gazdaRolului, gazdaProcesului, gazdeDeLamurit,
   verifica, avertismente, goluri, tintaIesirii, pasiProcedurii, FELURI_SFARSIT, FELURI_IESIRE, sistemeDeLucru, sistemulProcesului, BAZA, GRUPURI, hartaOrganizatiei, versiunea, pasi, desparte, sectiune, faraSectiune, cadenta, minute, ore, ziua, declansatorText,
   CADENTE, PE_LUNI, peLuni, textCadenta,
   FELURI_DE_LUCRU, PRIN, STARI_PROCES, DECLANSATOARE, FERESTRE, STARI_PROIECT, STARI_PROIECT_DESCHISE, STARI_LIVRABIL, STARI_LIVRABIL_DESCHISE, TRIMITE,

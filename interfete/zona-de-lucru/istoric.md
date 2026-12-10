@@ -1,5 +1,9 @@
 # Istoricul Zonei de lucru
 
+## 1.22.5, 10 dec. 2026
+
+Piesele comune aduse din aplicația founderOS 2.34.5: `logica.js` are `gazdaRolului` (gazda agentului unui rol, când e scrisă în fișă; hotărârea lui Liviu, 10 dec.). Zona de lucru nu are pagină de rol, deci pe ecranul ei nu se schimbă nimic.
+
 ## 1.22.4, 10 dec. 2026
 
 Piesele comune aduse din aplicația founderOS 2.34.4: sub „Ceasul”, în „Legăturile”, butonul „Oprește ceasul din cloud” e scos (hotărârea lui Liviu, 10 dec.); la fiecare loc cu ceasul în cloud, propoziția de spus agentului, în chat: „Oprește ceasul din cloud pentru <loc>”.

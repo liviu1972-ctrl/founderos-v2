@@ -435,8 +435,11 @@ test('paza, într-o rulare fără om a organizației: chiar cu trimite-email, do
   // un destinatar în plus, nelistat sau la „refuză”: nu pleacă nimic
   assert.strictEqual(trimite(['comenzi@furnizor.ro', STRAIN]).decizie, 'deny');
   assert.match(trimite(['x@concurent.ro']).motiv, /Concurentul la „refuză”/);
-  // emailul către omul ceasului (adresele lui) trece, ca înainte
-  assert.strictEqual(trimite(['ela@exemplu.ro']).decizie, 'allow');
+  // emailul către omul ceasului (adresele lui, din locul personal de alături) nu mai trece ca „al omului” (hotărârea
+  // lui Liviu, 10 dec.; §19, 130): doar dacă e la „permite” în lista organizației
+  const r1 = trimite(['ela@exemplu.ro']);
+  assert.strictEqual(r1.decizie, 'deny');
+  assert.match(r1.motiv, /ela@exemplu\.ro nu e la „permite”/);
   // fără trimite-email în activitate, nimic, ca înainte
   assert.strictEqual(trimite(['comenzi@furnizor.ro'], { ...fara, env: { FOUNDEROS_CEAS: '1' } }).decizie, 'deny');
   // un răspuns la fir: destinatarii nu se citesc din cerere, deci nu pleacă
@@ -445,6 +448,34 @@ test('paza, într-o rulare fără om a organizației: chiar cu trimite-email, do
   assert.strictEqual(trimite([STRAIN], { ...fara, cwd: a.personal }).decizie, null);
   // în sesiune, în organizație: lista organizației nu schimbă nimic, hotărăsc drepturile omului
   assert.strictEqual(trimite([STRAIN], { cwd: o.loc }).decizie, 'ask');
+  // și emailul către omul însuși, cu el de față, trece ca înainte
+  assert.strictEqual(trimite(['ela@exemplu.ro'], { cwd: o.loc }).decizie, 'allow');
+});
+
+test('130 (hotărârea lui Liviu, 10 dec.): o rulare fără om a organizației scrie administratorului doar prin lista ei, la fel pe calculator și în cloud', () => {
+  const a = om();
+  const o = organizatia(a);
+  // cloudul: clona organizației stă singură, fără locul personal alături
+  const nor = path.join(temp('fos-destinatari-nor-'), 'atelier-nord');
+  execFileSync('node', [path.join(PROGRAM, 'loc-nou.js'), nor, '--nume', 'Atelierul Nord', '--fel', 'organizatie', '--om', 'ela', '--nume-om', 'Ela Popa'], { stdio: 'pipe', env: a.env });
+  const fara = (cwd, env = { FOUNDEROS_CEAS: '1', FOUNDEROS_EMAIL_PERMIS: '1' }) => ({ mod: 'dontAsk', cwd, env });
+  const trimite = (to, x) => a.pazeste(GMAIL, { to, subject: '[Atelierul Nord · Financiar] Situația', body: 'b' }, x);
+  for (const [unde, loc] of [['calculator', o.loc], ['cloud', nor]]) {
+    // fără listă: refuzat, cu ciornă și task
+    const r0 = trimite(['ela@exemplu.ro'], fara(loc));
+    assert.strictEqual(r0.decizie, 'deny', unde);
+    assert.match(r0.motiv, /fă ciornă și un task pentru titular/, unde);
+    // fără trimite-email în activitate: refuzat, cu regula organizației, nu „doar la omul locului”
+    const r1 = trimite(['ela@exemplu.ro'], fara(loc, { FOUNDEROS_CEAS: '1' }));
+    assert.strictEqual(r1.decizie, 'deny', unde);
+    assert.match(r1.motiv, /într-o rulare fără om a organizației, emailul pleacă doar dintr-o activitate care are trimite-email/, unde);
+    // cu administratorul la „permite” în lista organizației: trece, și se vede în jurnal
+    D.pune(loc, { nume: 'Ela Popa', regula: 'permite', email: 'ela@exemplu.ro' });
+    assert.strictEqual(trimite(['ela@exemplu.ro'], fara(loc)).decizie, null, unde);
+    assert.ok(a.jurnal().some((x) => x.cui.includes('Ela Popa')), unde);
+  }
+  // în locul personal, nimic nu se schimbă: emailul către omul însuși trece și fără om
+  assert.strictEqual(trimite(['ela@exemplu.ro'], fara(a.personal, { FOUNDEROS_CEAS: '1' })).decizie, 'allow');
 });
 
 test('textul rulării: emailul unui rol al organizației își spune agentul; în locul personal și fără trimitere, nimic', () => {

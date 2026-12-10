@@ -10,7 +10,8 @@ personaj: "Scotty"                 # numele cu care e chemat
 voce: "direct, cu cifrele pe masă"
 functie: "Producție"
 se_ocupa_de: "comenzile din atelier, materialele"   # un rând, distinct de celelalte roluri
-titular: liviu                     # id din membri.yaml; mai mulți: [andreea, cristina] (taskul cazului merge la cel care l-a deschis, dacă e titular)
+titular: liviu                     # id din membri.yaml; mai mulți: [andreea, cristina]
+gazda: ana                         # opțional, în organizație: la ea rulează agentul
 semneaza: "Scotty (Producție)"    # opțional
 unelte: [email, fisiere]           # capacitățile conectorilor (`conector.js stare`)
 face_singur: [citeste, scrie-ciorne]
@@ -38,7 +39,7 @@ stare: activ                       # activ | pauza | proba
 rezultat: "oferta trimisă"
 declansator: { fel: om }           # om | email (de_la, subiect_contine, verifica_la) | timp:
 #   cadenta: zilnic|saptamanal|lunar|la-N-zile; fereastra: zi-lucratoare (9–18)|noaptea|oricand; ore: 7-9; ziua: 1
-gazda: organizatie                 # doar automat; sau id-ul omului pe al cărui calculator rulează
+gazda: organizatie                 # doar automat; sau un om, ca la fișă
 model: claude-opus-5-5             # opțional
 activitati: [calcul-pret, redactare, trimitere]
 subprocese:                        # opțional; fără „dupa”, după orice activitate principală

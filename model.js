@@ -50,7 +50,8 @@ function main(argv) {
       const avertismente = m.avertismente(loc);
       const av = avertismente.length ? `${avertismente.map((x) => `Avertisment: ${x}`).join('\n')}\n` : '';
       // metodologia 1.4: golurile din obiecte, predări și promisiune, „de lămurit”: se spun, nu schimbă codul de ieșire
-      const deLamurit = require('./nucleu/obiecte').deLamurit(loc);
+      // și gazda (10 dec., §8): un proces ale cărui activități autonome țin de roluri cu gazde diferite, fără om scris pe el
+      const deLamurit = [...require('./nucleu/obiecte').deLamurit(loc), ...m.gazdeDeLamurit(loc)];
       const dl = deLamurit.map((g) => `De lămurit (${g.element}): ${g.intrebare}\n`).join('');
       // ceasul în cloud (§8a punctul 7): unde va rula fiecare activitate autonomă; în text doar când locul are ceasul
       // în cloud pornit, ca la un loc fără el să nu se schimbe nimic
@@ -64,7 +65,8 @@ function main(argv) {
       // același rând ca ceasul: și `gazda: <om>`, întreg pe calculatorul lui (raportul 146b, 9)
       const cuCloud = ceas.ceasInCloud(loc) || !!contOrg;
       const ud = (contOrg ? `Contul organizației: ${contOrg}: programările din cloud se fac în el și emailurile rolurilor pleacă de acolo; de el răspunde ${admin}.\n` : '')
-        + (cuCloud ? unde.map((x) => `Unde rulează: ${x.cale}: ${ceas.undeRuleazaText(loc, x)}\n`).join('') : '');
+        // gazda altui om (pe proces sau pe agent, 10 dec.) se spune și fără ceasul în cloud: rulează pe alt calculator
+        + (cuCloud ? unde : unde.filter((x) => x.gazda)).map((x) => `Unde rulează: ${x.cale}: ${ceas.undeRuleazaText(loc, x)}\n`).join('');
       return { text: `${probleme.length ? `${probleme.join('\n')}\n` : 'Nicio problemă.\n'}${av}${dl}${ud}`, cod: probleme.length ? 1 : 0, probleme, avertismente, deLamurit, unde };
     }
     case 'procese': return { json: m.procese(loc), cod: 0 };
