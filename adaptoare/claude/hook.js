@@ -13,6 +13,8 @@
 //                        în fundal. Amândouă urcă dintr-un subfolder până la locul care îl cuprinde.
 //   node hook.js stop    Stop, doar în cloud, în discuția omului: conversația, starea și trimiterea pe GitHub, la
 //                        sfârșitul fiecărui răspuns (§8 „Discuția omului în cloud”); pe calculator, nimic.
+//   node hook.js dupa-unealta  PostToolUse, doar în cloud, în discuția omului: locul salvat și trimis după o unealtă
+//                        care l-a schimbat (fără conversație și fără stare); pe calculator, nimic.
 // SessionEnd are un buget scurt, deci acolo doar se copiază fișierul; restul rulează detașat.
 
 const fs = require('fs');
@@ -455,10 +457,11 @@ const inCloud = (env = process.env) => { try { return require('../../nucleu/ceas
 // rulări îl scrie `ceas.js agent`) și nu se sincronizează (clona e proaspătă; `incepe` aduce locul). Doar unirea pe
 // rânduri a fișierelor ceasului și contextul scurt al programului.
 // Discuția omului în cloud (11 dec., §8): sesiunea poate fi și a omului, pornită de el din Claude Code pe web. Ce află
-// la pornire, scurt: ramura, salvarea făcută de program și ce face cu mesajul verificării platformei. Pornirea nu știe
+// la pornire, scurt: ramura, salvarea făcută de program (după fiecare unealtă care scrie și la sfârșitul răspunsului) și
+// ce face cu mesajul verificării platformei, dacă totuși apare (a doua probă: răspunsul repetat). Pornirea nu știe
 // încă dacă sesiunea e a ceasului (semnul îl pune frâna, la primul mesaj), deci rândul e scris pentru discuția cu omul.
 const SALVARE_CLOUD = 'node .claude/founderos.js hook stop < /dev/null';
-const CONTEXT_CLOUD = `founderOS, în discuția cu omul: locul lucrează pe ramura principală. Programul salvează locul și îl trimite pe GitHub singur, la sfârșitul fiecărui răspuns. Dacă verificarea platformei scrie la sfârșit că sunt schimbări nesalvate, fișiere neurmărite, commituri netrimise sau „Unverified”, programul le-a salvat între timp: nu faci commit, nu rescrii niciun commit, nu împingi nimic de mână și nu-i spui omului nimic despre mesaj. Cel mult te uiți cu \`git status -sb\`; dacă a rămas ceva, rulezi \`${SALVARE_CLOUD}\` și închei fără alt text.\n`;
+const CONTEXT_CLOUD = `founderOS, în discuția cu omul: locul lucrează pe ramura principală. Programul salvează locul și îl trimite pe GitHub singur, după fiecare unealtă care scrie și la sfârșitul fiecărui răspuns: nu faci commit, nu rescrii niciun commit, nu împingi nimic de mână. Dacă verificarea platformei scrie totuși că sunt schimbări nesalvate, fișiere neurmărite, commituri netrimise sau „Unverified”, nu-ți repeți răspunsul, nu adaugi explicații și nu-i spui omului nimic despre mesaj: verifici o dată cu \`git status -sb\`, rulezi \`${SALVARE_CLOUD}\` doar dacă a rămas ceva și închei cu un singur cuvânt: „Salvat.”\n`;
 
 function pornireInCloud(loc) {
   try { require('../../nucleu/harta').unesteCaietele(loc); } catch { /* rămâne cum e */ }
@@ -502,6 +505,48 @@ function stopInCloud(loc, intrare = {}, { env = process.env } = {}) {
   const r = out.sincronizare || {};
   if (['oprit', 'offline', 'ocupat'].includes(r.rezultat)) process.stderr.write(`founderOS: locul n-a putut fi trimis pe GitHub la sfârșitul răspunsului (${r.rezultat}${r.motiv ? `: ${r.motiv}` : ''}).\n`);
   return out;
+}
+
+// Salvarea după fiecare unealtă care scrie, în discuția omului din cloud (hook-ul `PostToolUse`, hotărârea G, 11 dec.):
+// verificarea platformei pornește odată cu hook-ul nostru `Stop` și vede locul cum l-a lăsat răspunsul (a doua probă:
+// un task făcut din linia de comandă și o notă scrisă de mână, neurmărite, i-au adus sesiunii mesajul și un tur în
+// plus). Așa că locul se salvează și pleacă pe GitHub imediat după unealta care l-a schimbat. Întâi o verificare
+// ieftină, fără rețea: nimic nesalvat și nimic netrimis față de ramura urmărită → nimic. Conversația și starea rămân
+// ale hook-ului `Stop`. Două unelte în paralel pornesc două hook-uri: cât lacătul sincronizării e ținut, așteaptă (cel
+// mult ~20 s), apoi se uită din nou dacă mai e ceva de salvat. În sesiunea ceasului și în rulările lui nu face nimic.
+// Nimic pe stdout; ce n-a mers, un rând pe stderr. `FOUNDEROS_ASTEPTARE_UNEALTA` (ms, pasul așteptării) e pentru teste.
+const dormi = (ms) => { if (ms > 0) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); };
+function areDeSalvat(loc) {
+  const { git } = require('../../nucleu/sincronizare');
+  const st = git(loc, ['status', '--porcelain'], { timeout: 15000 });
+  if (st.cod !== 0) return false;
+  if (st.out.trim()) return true;
+  const ramura = git(loc, ['symbolic-ref', '--quiet', '--short', 'HEAD']).out.trim();
+  if (!ramura) return false;
+  for (const ref of ['@{u}', `refs/remotes/origin/${ramura}`]) {
+    const n = git(loc, ['rev-list', '--count', `${ref}..HEAD`]);
+    if (n.cod === 0) return Number(n.out.trim() || 0) > 0;
+  }
+  return false;
+}
+function dupaUnealtaInCloud(loc, intrare = {}, { env = process.env, dorm = dormi } = {}) {
+  if (eSesiuneaCeasului(loc, intrare, env)) return null;
+  if (!areDeSalvat(loc)) return null;
+  const spus = Number(env.FOUNDEROS_ASTEPTARE_UNEALTA);
+  const pas = env.FOUNDEROS_ASTEPTARE_UNEALTA !== undefined && env.FOUNDEROS_ASTEPTARE_UNEALTA !== '' && Number.isFinite(spus) ? Math.max(0, spus) : 500;
+  const lacat = path.join(loc, '.git', 'founderos-sync.lock');
+  const pana = Date.now() + 20000;
+  const cine = omulDinCloud(loc, env);
+  let r = null;
+  for (;;) {
+    if (fs.existsSync(lacat) && Date.now() < pana) { dorm(pas); if (!areDeSalvat(loc)) return { sincronizare: r }; continue; }
+    try { r = sincronizeazaSiImpaca(loc, cine, `Conversația din ${ziLocala()}, ${cine.numeOm}`, 15000); } catch (e) { r = { rezultat: 'oprit', motiv: e.message }; }
+    if (r.rezultat !== 'ocupat' || Date.now() >= pana) break;
+    dorm(pas);
+    if (!areDeSalvat(loc)) break;
+  }
+  if (['oprit', 'offline'].includes(r.rezultat) || (r.rezultat === 'ocupat' && areDeSalvat(loc))) process.stderr.write(`founderOS: locul n-a putut fi trimis pe GitHub după unealtă (${r.rezultat}${r.motiv ? `: ${r.motiv}` : ''}); îl trimite salvarea de la sfârșitul răspunsului.\n`);
+  return { sincronizare: r };
 }
 
 // Sfârșitul în cloud: containerul moare odată cu sesiunea, deci totul se face pe loc, înainte de ieșire. Sesiunea
@@ -572,11 +617,13 @@ async function main() {
     else if (fel === 'stop') {
       asteaptaVerificareaPlatformei(intrare);
       try { stopInCloud(loc, intrare); } catch (e) { process.stderr.write(`founderOS: salvarea de la sfârșitul răspunsului n-a mers: ${e.message}\n`); }
+    } else if (fel === 'dupa-unealta') {
+      try { dupaUnealtaInCloud(loc, intrare); } catch (e) { process.stderr.write(`founderOS: salvarea după unealtă n-a mers: ${e.message}\n`); }
     }
     return;
   }
-  // pe calculator salvează sfârșitul sesiunii; lansatorul nici nu pornește programul pentru `stop`
-  if (fel === 'stop') return;
+  // pe calculator salvează sfârșitul sesiunii; lansatorul nici nu pornește programul pentru `stop` și `dupa-unealta`
+  if (fel === 'stop' || fel === 'dupa-unealta') return;
 
   if (fel === 'start') {
     // rolurile venite din pachete cu aducere la zi se refac din sursa lor, dacă e pe acest calculator (§7);
@@ -633,4 +680,4 @@ if (require.main === module) {
   main().catch((e) => { process.stderr.write(`founderOS: ${e.message}\n`); });
 }
 
-module.exports = { indrumarileLaZi, pornireInCloud, sfarsitInCloud, stopInCloud, asteaptaVerificareaPlatformei, CONTEXT_CLOUD, sincronizeazaSiImpaca, radacina, copiazaTranscrieri, captureazaRamase, loculDin, raportVariante, raportUnite, raportInlocuiri, contextPreferinte, contextMemorie, contextSomn, contextCopie, contextRulari, contextAleTale, contextDimineataPersonal, refaStarea, onboardingulZilei, interfataLaPornire, usiOpriteLaPornire, incadreaza, CONTEXT };
+module.exports = { indrumarileLaZi, pornireInCloud, sfarsitInCloud, stopInCloud, dupaUnealtaInCloud, asteaptaVerificareaPlatformei, CONTEXT_CLOUD, sincronizeazaSiImpaca, radacina, copiazaTranscrieri, captureazaRamase, loculDin, raportVariante, raportUnite, raportInlocuiri, contextPreferinte, contextMemorie, contextSomn, contextCopie, contextRulari, contextAleTale, contextDimineataPersonal, refaStarea, onboardingulZilei, interfataLaPornire, usiOpriteLaPornire, incadreaza, CONTEXT };

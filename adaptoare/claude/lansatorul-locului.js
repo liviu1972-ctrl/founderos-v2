@@ -4,7 +4,7 @@
 // din `lansatorul-locului.js`) și stă în Git-ul locului; nu se editează aici. Se schimbă rar: e mic și fără dependențe.
 // Găsește programul founderOS și îi dă mai departe un hook al locului sau o comandă, cu intrarea, ieșirea și codul de
 // ieșire neatinse:
-//   node "$CLAUDE_PROJECT_DIR/.claude/founderos.js" hook <start|end|stop|frana|paza-email|paza-unelte>
+//   node "$CLAUDE_PROJECT_DIR/.claude/founderos.js" hook <start|end|stop|dupa-unealta|frana|paza-email|paza-unelte>
 //   node .claude/founderos.js <comanda> [argumente]     comanda programului (ceas, task, jurnal…), în folderul locului
 // Programul: ../program, ../../program (așezarea din instalare), apoi ../<depozitul programului> (folderul din cloud).
 // În cloud (sesiunea Claude din cloud sau FOUNDEROS_CALCULATOR=cloud), și numai acolo: dacă programul lipsește, îl
@@ -12,7 +12,8 @@
 // cloneze de două ori; apoi trece clona locului de pe HEAD detașat pe ramura principală, adusă întâi de pe GitHub și
 // urmărită; programul îi pune identitatea (autorul: omul; cel care comite: platforma) și o trece pe ramura principală și
 // de pe o ramură a platformei (`adaptoare/claude/clona.js`). Pe calculator, paza uneltelor nu are ce păzi, iar salvarea
-// de la sfârșitul răspunsului (`stop`) e doar a cloudului: lansatorul iese pe loc.
+// după o unealtă care scrie (`dupa-unealta`) și cea de la sfârșitul răspunsului (`stop`) sunt doar ale cloudului:
+// lansatorul iese pe loc.
 
 const fs = require('fs');
 const path = require('path');
@@ -20,10 +21,10 @@ const { spawnSync } = require('child_process');
 
 const ADRESA = 'https://github.com/liviu1972-ctrl/founderos-v2';
 const LOC = path.resolve(__dirname, '..');
-const HOOKURI = { start: ['hook.js', 'start'], end: ['hook.js', 'end'], stop: ['hook.js', 'stop'], frana: ['frana.js'], 'paza-email': ['paza-email.js'], 'paza-unelte': ['paza-unelte.js'] };
+const HOOKURI = { start: ['hook.js', 'start'], end: ['hook.js', 'end'], stop: ['hook.js', 'stop'], 'dupa-unealta': ['hook.js', 'dupa-unealta'], frana: ['frana.js'], 'paza-email': ['paza-email.js'], 'paza-unelte': ['paza-unelte.js'] };
 const PAZE = ['paza-email', 'paza-unelte'];
 // hook-urile care lucrează doar în cloud: pe calculator, lansatorul iese pe loc, fără să pornească programul
-const DOAR_IN_CLOUD = ['paza-unelte', 'stop'];
+const DOAR_IN_CLOUD = ['paza-unelte', 'stop', 'dupa-unealta'];
 
 // Ca `executorul` din program: un FOUNDEROS_CALCULATOR spus are întâietate; altfel semnul platformei.
 function inCloud(env) {
@@ -151,8 +152,8 @@ function main() {
   const cloud = inCloud(process.env);
   const hook = fel === 'hook' ? rest[0] : null;
   if (fel === 'hook' && !HOOKURI[hook]) { golesteIntrarea(); process.stderr.write(`founderOS: hook necunoscut „${hook}”\n`); return 0; }
-  // paza uneltelor păzește doar rulările făcute de sesiunea din cloud; salvarea de la sfârșitul răspunsului e doar a
-  // discuției din cloud (pe calculator salvează sfârșitul sesiunii)
+  // paza uneltelor păzește doar rulările făcute de sesiunea din cloud; salvarea după o unealtă și cea de la sfârșitul
+  // răspunsului sunt doar ale discuției din cloud (pe calculator salvează sfârșitul sesiunii)
   if (DOAR_IN_CLOUD.includes(hook) && !cloud) { golesteIntrarea(); return 0; }
   let program = gaseste();
   if (cloud && !PAZE.includes(hook)) {

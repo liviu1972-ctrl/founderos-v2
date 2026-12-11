@@ -41,6 +41,10 @@ const comanda = (loc, fel) => prinLansator(fel, fel === 'end' || fel === 'stop' 
 // Salvarea de la sfârșitul fiecărui răspuns (§8 „Discuția omului în cloud”, §18): în cloud containerul poate muri fără
 // SessionEnd, iar verificarea platformei cere locul salvat și trimis la sfârșitul fiecărui răspuns. Pe calculator,
 // lansatorul iese pe loc; în cloud, în sesiunea ceasului, programul nu face nimic.
+// Salvarea după fiecare unealtă care scrie (§8 „Discuția omului în cloud”, G; §18): în discuția omului din cloud, locul
+// rămâne salvat și trimis după fiecare scriere, ca verificarea platformei de la sfârșitul răspunsului să-l găsească curat.
+// Pe calculator, lansatorul iese pe loc.
+const dupaUnealta = () => ({ matcher: 'Write|Edit|MultiEdit|NotebookEdit|Bash', ...prinLansator('dupa-unealta', { timeout: 60 }) });
 // Frâna ceasului (§8, §18), un script mic care lasă să treacă pe loc orice alt mesaj. În cloud, la prima bătaie a zilei,
 // trimite și semnul zilei pe GitHub, deci are mai mult timp decât înainte (10 s).
 const frana = () => prinLansator('frana', { timeout: 30 });
@@ -134,6 +138,7 @@ function setari(loc) {
       Stop: [comanda(loc, 'stop')],
       UserPromptSubmit: [frana()],
       PreToolUse: [pazaEmail(), ...(ceasulInCloud(loc) ? [pazaUnelte()] : [])],
+      PostToolUse: [dupaUnealta()],
     },
   };
 }

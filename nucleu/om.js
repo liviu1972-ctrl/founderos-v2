@@ -31,17 +31,24 @@ function omulDeAici(loc) {
 // Identitatea commiturilor într-o clonă din cloud (ceasul în cloud, §8a punctul 4): numele și emailul omului ceasului,
 // din `membri.yaml`, puse ca `user.name`/`user.email` ale clonei (doar ale ei, `--local`), când lipsesc sau sunt ale
 // platformei (un nume care nu e al omului). Fără adresă în `membri.yaml`, emailul rămâne cel al clonei; fără niciunul,
-// unul care nu trimite nicăieri. Întoarce ce a pus, sau null când era deja al omului (ori omul nu e membru).
+// unul care nu trimite nicăieri. Numele al omului, cu un email care nu e niciuna dintre adresele lui (adresa pusă mai
+// târziu în `membri.yaml`, ori emailul platformei scris în clonă și păstrat de mediu; proba din 11 dec.): se pune doar
+// emailul, pe prima lui adresă validă, și se întoarce { email }; fără adresă în `membri.yaml`, rămâne cum e. Întoarce
+// ce a pus, sau null când era deja al omului (ori omul nu e membru).
 function identitateaClonei(loc, omId) {
   const m = membrul(loc, String(omId || ''));
   if (!m) return null;
   const citeste = (k) => { try { return execFileSync('git', ['config', k], { cwd: loc, encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; } };
   const nume = citeste('user.name');
   const email = citeste('user.email');
+  const adrese = (Array.isArray(m.email) ? m.email : String(m.email || '').split(',')).map((x) => String(x).trim()).filter((x) => /^[^@\s]+@[^@\s]+$/.test(x));
+  const adresa = adrese[0] || '';
   const alLui = nume ? membrul(loc, nume) : null;
-  if (alLui && String(alLui.id) === String(m.id) && email) return null;
-  const adrese = Array.isArray(m.email) ? m.email : String(m.email || '').split(',');
-  const adresa = adrese.map((x) => String(x).trim()).find((x) => /^[^@\s]+@[^@\s]+$/.test(x)) || '';
+  if (alLui && String(alLui.id) === String(m.id) && email) {
+    if (!adresa || adrese.some((x) => x.toLowerCase() === email.toLowerCase())) return null;
+    execFileSync('git', ['config', '--local', 'user.email', adresa], { cwd: loc, windowsHide: true, stdio: 'ignore' });
+    return { email: adresa };
+  }
   const pus = { nume: String(m.nume || m.id), email: adresa || email || `${slug(String(m.id))}@founderos.invalid` };
   execFileSync('git', ['config', '--local', 'user.name', pus.nume], { cwd: loc, windowsHide: true, stdio: 'ignore' });
   execFileSync('git', ['config', '--local', 'user.email', pus.email], { cwd: loc, windowsHide: true, stdio: 'ignore' });

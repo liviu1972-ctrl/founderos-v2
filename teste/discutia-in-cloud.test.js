@@ -3,7 +3,8 @@
 // ramură a platformei, cu identitatea platformei în Git-ul global și cu verificarea ei la sfârșitul fiecărui răspuns.
 // A: locul trece pe ramura principală; B: autorul e omul, cel care comite e platforma; C: sesiunea ceasului se
 // deosebește de discuția omului prin semnul pus de frână; D: salvarea de la sfârșitul răspunsului (`hook stop`);
-// E: commitul unei operații pleacă pe loc pe GitHub. „GitHub” e un depozit gol local; identitatea platformei vine dintr-un
+// E: commitul unei operații pleacă pe loc pe GitHub; G: salvarea după fiecare unealtă care scrie (`hook dupa-unealta`);
+// H: emailul omului se îndreaptă în clonă. „GitHub” e un depozit gol local; identitatea platformei vine dintr-un
 // GIT_CONFIG_GLOBAL temporar, nu din configurația calculatorului.
 const temp = require('./temp');
 const test = require('node:test');
@@ -307,6 +308,11 @@ test('F: pornirea în cloud spune ramura, salvarea programului și ce face sesiu
   assert.match(t, /nu faci commit, nu rescrii niciun commit, nu împingi nimic de mână/);
   assert.match(t, /node \.claude\/founderos\.js hook stop < \/dev\/null/);
   assert.ok(t.length < require('../nucleu/trepte').MARGINI.contextPornire);
+  // G și proba din 11 dec.: salvarea după fiecare unealtă; dacă mesajul tot apare, un singur cuvânt
+  assert.match(t, /după fiecare unealtă care scrie și la sfârșitul fiecărui răspuns/);
+  assert.match(t, /nu-ți repeți răspunsul, nu adaugi explicații/);
+  assert.match(t, /verifici o dată cu `git status -sb`/);
+  assert.match(t, /închei cu un singur cuvânt: „Salvat\.”/);
 });
 
 // ---------- E: operațiile contractului trimit pe loc, în cloud ----------
@@ -334,6 +340,141 @@ test('E: în cloud, commitul unei operații a contractului e pe GitHub; pe calcu
   assert.strictEqual(S.trimiteInCloud(loc, CLOUD), false);
   fs.rmSync(path.join(loc, '.git', 'founderos-sync.lock'));
   assert.strictEqual(S.trimiteInCloud(loc, { ...process.env, FOUNDEROS_CALCULATOR: 'desktop' }), false);
+});
+
+// ---------- G: salvarea după fiecare unealtă care scrie ----------
+
+const UNEALTA = { hook_event_name: 'PostToolUse', session_id: 'om-1', tool_name: 'Write' };
+
+test('G: după o unealtă, fișierul nou al locului e comis și trimis în main; locul rămâne curat pentru verificarea platformei', () => {
+  const { gol, loc } = inCloud();
+  pregateste(loc, CLOUD);
+  scrie(loc, { 'jurnal-operational/nota-sesiunii.md': 'nota\n' });
+  let o;
+  const err = stderrDin(() => { o = H.dupaUnealtaInCloud(loc, UNEALTA, { env: CLOUD }); });
+  assert.strictEqual(err, '');
+  assert.ok(o && ['sincronizat', 'la-zi'].includes(o.sincronizare.rezultat), JSON.stringify(o));
+  assert.strictEqual(gh(gol, 'rev-parse', 'main'), git(loc, 'rev-parse', 'HEAD'), 'pe GitHub, în main');
+  assert.ok(gh(gol, 'show', 'main:jurnal-operational/nota-sesiunii.md'));
+  assert.match(gh(gol, 'log', '-1', '--format=%s', 'main'), /^Conversația din \d{4}-\d{2}-\d{2}, Ilinca Marin$/);
+  assert.strictEqual(cine(loc), 'Ilinca Marin|ilinca@delta.test|Claude|noreply@anthropic.com');
+  assert.strictEqual(git(loc, 'status', '--porcelain'), '');
+  assert.strictEqual(git(loc, 'rev-list', '--count', 'HEAD', '--not', '--remotes'), '0');
+  // un commit făcut de altcineva și netrimis pleacă și el
+  scrie(loc, { 'b.md': 'b\n' });
+  git(loc, 'add', '-A');
+  git(loc, 'commit', '-q', '-m', 'b');
+  H.dupaUnealtaInCloud(loc, UNEALTA, { env: CLOUD });
+  assert.strictEqual(gh(gol, 'rev-parse', 'main'), git(loc, 'rev-parse', 'HEAD'));
+});
+
+test('G: cu locul curat nu face nimic și nu atinge rețeaua; în sesiunea ceasului și în rulările lui, nimic', () => {
+  const { r, loc } = inCloud();
+  pregateste(loc, CLOUD);
+  // „GitHub” care nu răspunde: cu locul curat, nicio eroare
+  git(loc, 'remote', 'set-url', 'origin', path.join(r, 'nu-exista.git'));
+  let o;
+  const err = stderrDin(() => { o = H.dupaUnealtaInCloud(loc, UNEALTA, { env: CLOUD }); });
+  assert.strictEqual(o, null);
+  assert.strictEqual(err, '');
+  // sesiunea ceasului (id-ul din semn) și o rulare pornită de el
+  const inainte = git(loc, 'rev-parse', 'HEAD');
+  F.puneSemnulCeasului(loc, 'ceas-1', CLOUD);
+  scrie(loc, { 'scris-de-rulare.md': 'x\n' });
+  assert.strictEqual(H.dupaUnealtaInCloud(loc, { ...UNEALTA, session_id: 'ceas-1' }, { env: CLOUD }), null);
+  assert.strictEqual(H.dupaUnealtaInCloud(loc, UNEALTA, { env: { ...CLOUD, FOUNDEROS_CEAS: '1' } }), null);
+  assert.strictEqual(git(loc, 'rev-parse', 'HEAD'), inainte);
+  assert.match(git(loc, 'status', '--porcelain'), /scris-de-rulare\.md/);
+});
+
+test('G: cu lacătul sincronizării ținut de alt hook, așteaptă și salvează după ce se eliberează', () => {
+  const { gol, loc } = inCloud();
+  pregateste(loc, CLOUD);
+  const lacat = path.join(loc, '.git', 'founderos-sync.lock');
+  fs.writeFileSync(lacat, '1');
+  scrie(loc, { 'a-doua-unealta.md': 'x\n' });
+  let pasi = 0;
+  const dorm = () => { pasi += 1; if (pasi === 3) fs.rmSync(lacat); };
+  const o = H.dupaUnealtaInCloud(loc, UNEALTA, { env: { ...CLOUD, FOUNDEROS_ASTEPTARE_UNEALTA: '1' }, dorm });
+  assert.strictEqual(pasi, 3);
+  assert.ok(o && o.sincronizare && o.sincronizare.rezultat !== 'ocupat', JSON.stringify(o));
+  assert.ok(gh(gol, 'show', 'main:a-doua-unealta.md'));
+  assert.strictEqual(git(loc, 'status', '--porcelain'), '');
+  // celălalt hook a salvat între timp și fișierul acestei unelte: nu mai e nimic de făcut
+  fs.writeFileSync(lacat, '1');
+  scrie(loc, { 'a-treia.md': 'x\n' });
+  const deAltul = () => { git(loc, 'add', '-A'); git(loc, 'commit', '-q', '-m', 'al celuilalt'); git(loc, 'push', '-q', 'origin', 'HEAD'); fs.rmSync(lacat); };
+  const p = H.dupaUnealtaInCloud(loc, UNEALTA, { env: { ...CLOUD, FOUNDEROS_ASTEPTARE_UNEALTA: '1' }, dorm: deAltul });
+  assert.deepStrictEqual(p, { sincronizare: null });
+  assert.strictEqual(gh(gol, 'log', '-1', '--format=%s', 'main'), 'al celuilalt');
+});
+
+test('G: ca hook, în cloud salvează fără nimic pe stdout; lansatorul iese pe loc pe calculator; setările au PostToolUse', () => {
+  const { gol, loc } = inCloud();
+  pregateste(loc, CLOUD);
+  scrie(loc, { 'din-bash.md': 'x\n' });
+  const x = spawnSync(process.execPath, [path.join(PROGRAM, 'adaptoare', 'claude', 'hook.js'), 'dupa-unealta'], { input: JSON.stringify({ ...UNEALTA, tool_name: 'Bash' }), encoding: 'utf8', env: { ...CLOUD, CLAUDE_PROJECT_DIR: loc } });
+  assert.strictEqual(x.status, 0, x.stderr);
+  assert.strictEqual(x.stdout, '');
+  assert.ok(gh(gol, 'show', 'main:din-bash.md'));
+  // pe calculator, hook-ul nu face nimic
+  scrie(loc, { 'pe-calculator.md': 'x\n' });
+  const faraCloud = { ...process.env };
+  delete faraCloud.FOUNDEROS_CALCULATOR;
+  const pc = spawnSync(process.execPath, [path.join(PROGRAM, 'adaptoare', 'claude', 'hook.js'), 'dupa-unealta'], { input: JSON.stringify(UNEALTA), encoding: 'utf8', env: { ...faraCloud, CLAUDE_PROJECT_DIR: loc } });
+  assert.deepStrictEqual([pc.status, pc.stdout], [0, '']);
+  assert.match(git(loc, 'status', '--porcelain'), /pe-calculator\.md/);
+  // lansatorul: pe calculator iese pe loc, în cloud îl dă programului
+  const { genereaza, scrieLansatorul } = require('../adaptoare/claude/genereaza');
+  const r = temp('fos-discutia-lansator-g-');
+  scrie(path.join(r, 'program'), {
+    'ceas.js': '',
+    'adaptoare/claude/hook.js': "process.stdin.resume(); process.stdin.on('end', () => process.exit(process.argv[2] === 'dupa-unealta' ? 7 : 3));\n",
+  });
+  const lp = path.join(r, 'personal');
+  scrie(lp, { 'loc.yaml': 'fel: personal\n' });
+  process.env.FOUNDEROS_ADRESA_PROGRAM = 'https://github.com/exemplu/founderos-v2';
+  try { scrieLansatorul(lp); } finally { delete process.env.FOUNDEROS_ADRESA_PROGRAM; }
+  const L = path.join(lp, '.claude', 'founderos.js');
+  const l1 = spawnSync(process.execPath, [L, 'hook', 'dupa-unealta'], { input: '{}', encoding: 'utf8', env: faraCloud });
+  assert.deepStrictEqual([l1.status, l1.stdout], [0, '']);
+  assert.strictEqual(spawnSync(process.execPath, [L, 'hook', 'dupa-unealta'], { input: '{}', encoding: 'utf8', env: { ...faraCloud, FOUNDEROS_CALCULATOR: 'cloud' } }).status, 7);
+  // setările: PostToolUse pe uneltele care scriu, prin lansator, cu limita de 60 s
+  const { loc: d } = inCloud({ ramura: null });
+  genereaza(d);
+  const s = JSON.parse(fs.readFileSync(path.join(d, '.claude', 'settings.json'), 'utf8'));
+  assert.deepStrictEqual(s.hooks.PostToolUse, [{ matcher: 'Write|Edit|MultiEdit|NotebookEdit|Bash', hooks: [{ type: 'command', timeout: 60, command: 'node "$CLAUDE_PROJECT_DIR/.claude/founderos.js" hook dupa-unealta' }] }]);
+  assert.match(fs.readFileSync(path.join(d, '.claude', 'founderos.js'), 'utf8'), /'dupa-unealta': \['hook\.js', 'dupa-unealta'\]/);
+});
+
+// ---------- H: emailul omului se îndreaptă în clonă ----------
+
+test('H: numele omului cu emailul platformei: emailul devine al omului, iar cel care comite rămâne platforma', () => {
+  const { loc } = inCloud({ ramura: null });
+  git(loc, 'config', '--local', 'user.name', 'Ilinca Marin');
+  git(loc, 'config', '--local', 'user.email', 'noreply@anthropic.com');
+  const o = pregateste(loc, CLOUD);
+  assert.deepStrictEqual(o.identitate, { email: 'ilinca@delta.test' });
+  assert.deepStrictEqual(o.comite, { nume: 'Claude', email: 'noreply@anthropic.com' });
+  assert.strictEqual(git(loc, 'config', '--local', 'user.email'), 'ilinca@delta.test');
+  cuMediu('desktop', () => {
+    scrie(loc, { 'a.md': 'a\n' });
+    assert.strictEqual(S.salveazaCai(loc, 'a', ['a.md']), true);
+  });
+  assert.strictEqual(cine(loc), 'Ilinca Marin|ilinca@delta.test|Claude|noreply@anthropic.com');
+  // a doua oară, nimic; o adresă a lui (alta decât prima) rămâne
+  assert.strictEqual(require('../nucleu/om').identitateaClonei(loc, 'ilinca'), null);
+  scrie(loc, { 'membri.yaml': 'membri:\n  - id: ilinca\n    nume: Ilinca Marin\n    nivel: admin\n    email: [ilinca@delta.test, Ilinca@Acasa.test]\n' });
+  git(loc, 'config', '--local', 'user.email', 'ilinca@acasa.test');
+  assert.strictEqual(require('../nucleu/om').identitateaClonei(loc, 'ilinca'), null);
+  assert.strictEqual(git(loc, 'config', '--local', 'user.email'), 'ilinca@acasa.test');
+  // fără adresă în membri.yaml, nimic schimbat
+  const { loc: fara } = inCloud({ ramura: null });
+  scrie(fara, { 'membri.yaml': 'membri:\n  - id: ilinca\n    nume: Ilinca Marin\n    nivel: admin\n' });
+  git(fara, 'config', '--local', 'user.name', 'Ilinca Marin');
+  git(fara, 'config', '--local', 'user.email', 'noreply@anthropic.com');
+  assert.strictEqual(require('../nucleu/om').identitateaClonei(fara, 'ilinca'), null);
+  assert.strictEqual(git(fara, 'config', '--local', 'user.email'), 'noreply@anthropic.com');
 });
 
 test('D: salvarea pornită de hook așteaptă verificarea platformei; chemată de mână, nu', () => {
