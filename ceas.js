@@ -38,10 +38,12 @@ const PROGRAM = path.resolve(__dirname).replace(/\\/g, '/');
 const MARCAJ = 'Ești ceasul founderOS.';
 const VALORI = ['--loc', '--sesiune', '--rezultat', '--rezumat', '--cloud'];
 
-// Ceasul în cloud (§8a punctul 4): commiturile clonei poartă numele omului ceasului, nu al platformei. Pe calculator, nimic.
+// Ceasul în cloud (§8a punctul 4): autorul commiturilor clonei e omul ceasului; cel care le comite, platforma. Pe calculator, nimic.
 function identitateaInCloud(loc) {
   if (!R.inCloud()) return;
   try { require('./nucleu/om').identitateaClonei(loc, R.omulCeasului(loc)); } catch { /* commitul rămâne pe identitatea clonei */ }
+  // cel care comite e platforma (11 dec., §8 „Discuția omului în cloud”), ca verificarea ei să primească commitul
+  try { require('./nucleu/om').comitePlatforma(loc); } catch { /* rămâne cel care comite de acum */ }
 }
 
 function argumente(argv) {

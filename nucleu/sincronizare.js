@@ -123,7 +123,21 @@ function salveazaCai(loc, mesaj, cai, { autor = null } = {}) {
   if (git(loc, ['diff', '--cached', '--quiet', '--', ...lista]).cod === 0) return false;
   const r = git(loc, ['commit', '-q', '-m', mesaj, ...(autor ? [`--author=${autor}`] : []), '--', ...lista]);
   if (r.cod !== 0) throw new Error(`Commitul n-a mers: ${r.err}`);
+  trimiteInCloud(loc);
   return true;
+}
+
+// În cloud, și doar acolo (11 dec., §8 „Discuția omului în cloud”): commitul unei operații pleacă pe loc pe GitHub, ca
+// un răspuns care doar a făcut operații ale contractului să treacă verificarea platformei fără niciun mesaj. O trimitere
+// ușoară, fără aducere și fără unire, cu limită scurtă; refuzată sau căzută, nu e eroare: o face sincronizarea de la
+// sfârșitul răspunsului. Nu sub sincronizare (lacătul ei e pe disc, în acest proces sau în altul): acolo trimite ea, după
+// unire. Cloudul îl spune `ceas.js`, cerut târziu: el cere sincronizarea, deci altfel ar fi un cerc.
+function trimiteInCloud(loc, env = process.env) {
+  try {
+    if (!require('./ceas').inCloud(env)) return false;
+    if (fs.existsSync(path.join(loc, '.git', 'founderos-sync.lock'))) return false;
+    return git(loc, ['push', '-q', 'origin', 'HEAD'], { timeout: 15000 }).cod === 0;
+  } catch { return false; }
 }
 
 // Calea variantei păstrate lângă fișier: `nota.md` → `nota.varianta-liviu-2026-11-10.md`.
@@ -270,4 +284,4 @@ function sincronizeaza(loc, { om = 'necunoscut', mesaj = 'Salvare founderOS', ti
   });
 }
 
-module.exports = { sincronizeaza, salveaza, salveazaCai, nesalvate, scrisDe, git, stareRepo, noteazaProceseleNoi };
+module.exports = { sincronizeaza, salveaza, salveazaCai, trimiteInCloud, nesalvate, scrisDe, git, stareRepo, noteazaProceseleNoi };

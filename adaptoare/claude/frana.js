@@ -95,6 +95,33 @@ function semnulZilei(loc, { env = process.env, acum = new Date() } = {}) {
   } catch { return null; }
 }
 
+// Al șaptelea, tot pe mesajul ceasului, doar în cloud (11 dec.; §8 „Discuția omului în cloud”): semnul sesiunii ceasului,
+// `session_id` al ei într-un fișier mic din `.git/` al locului, pus înaintea oricărei ieșiri (și când frâna oprește
+// bătaia). Sfârșitul sesiunii și salvarea de la sfârșitul răspunsului îl citesc: sesiunea e a ceasului doar când id-ul
+// ei e cel din semn; altfel e discuția omului, pornită de el din Claude Code pe web. Orice eroare: fără semn.
+const SEMN_CEAS = 'founderos-sesiunea-ceasului';
+function loculSemnului(dir) {
+  try { return require('./hook').loculDin(dir); } catch { return null; }
+}
+function puneSemnulCeasului(dir, sesiune, env = process.env) {
+  try {
+    if (!sesiune || !require('../../nucleu/ceas').inCloud(env)) return false;
+    const loc = loculSemnului(dir) || dir;
+    const fs = require('fs');
+    const path = require('path');
+    if (!fs.existsSync(path.join(loc, '.git'))) return false;
+    fs.writeFileSync(path.join(loc, '.git', SEMN_CEAS), String(sesiune));
+    return true;
+  } catch { return false; }
+}
+// Sesiunea e a ceasului: o rulare pornită de el (`FOUNDEROS_CEAS=1`), sesiunea cu id-ul din semn, sau, fără id în
+// intrare, ca înainte de 11 dec. (cloudul cunoștea doar sesiunea ceasului).
+function eSesiuneaCeasului(loc, intrare = {}, env = process.env) {
+  if (env.FOUNDEROS_CEAS === '1') return true;
+  if (!intrare.session_id) return true;
+  try { return require('fs').readFileSync(require('path').join(loc, '.git', SEMN_CEAS), 'utf8').trim() === String(intrare.session_id); } catch { return false; }
+}
+
 function iesi(obiect) {
   if (obiect) process.stdout.write(JSON.stringify(obiect));
   process.exit(0);
@@ -103,6 +130,8 @@ function iesi(obiect) {
 function main() {
   let intrare;
   try { intrare = JSON.parse(require('fs').readFileSync(0, 'utf8')); } catch { iesi(null); }
+  const dirSesiune = () => require('path').resolve(process.env.CLAUDE_PROJECT_DIR || intrare.cwd || process.cwd());
+  if (intrare && (esteCeasul(intrare.prompt || '') || esteCeasulVechi(intrare.prompt || ''))) puneSemnulCeasului(dirSesiune(), intrare.session_id);
   if (intrare && esteCeasulVechi(intrare.prompt || '')) iesi({ decision: 'block', reason: 'Programarea ceasului are textul de dinaintea rescrierii pe metodologie. Înlocuiește-l în aplicație, la „Scheduled”, cu cel dat de `node ceas.js ceas --programare` din folderul programului. (Frâna a oprit bătaia fără model; 0 tokeni.)' });
   if (!intrare) iesi(null);
   if (!esteCeasul(intrare.prompt || '')) {
@@ -141,4 +170,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { MARCAJ, MARCAJ_VECHI, esteCeasul, esteCeasulVechi, contextDinMesaj, subiectDinMesaj, panouDinMesaj, reporneUsile, semnulZilei };
+module.exports = { MARCAJ, MARCAJ_VECHI, SEMN_CEAS, esteCeasul, esteCeasulVechi, contextDinMesaj, subiectDinMesaj, panouDinMesaj, reporneUsile, semnulZilei, puneSemnulCeasului, eSesiuneaCeasului };

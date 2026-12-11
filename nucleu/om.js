@@ -48,4 +48,21 @@ function identitateaClonei(loc, omId) {
   return pus;
 }
 
-module.exports = { omulDeAici, membrul, slug, identitateaClonei };
+// Cel care comite, într-o clonă din cloud (discuția omului în cloud, §8; 11 dec.): identitatea globală a mediului (a
+// platformei, care și semnează commitul), pusă ca `committer.name`/`committer.email` ale clonei (`--local`), când mediul
+// are una și e alta decât a omului. Autorul rămâne omul (`identitateaClonei`): de el depind `omulDeAici`, plasa regulilor
+// și memoria organizației; verificarea platformei de la sfârșitul răspunsului se uită doar la cel care comite. Nicio
+// adresă scrisă aici: se citesc din mediu. Întoarce ce a pus, sau null.
+function comitePlatforma(loc, env = process.env) {
+  const citeste = (args) => { try { return execFileSync('git', ['config', ...args], { cwd: loc, encoding: 'utf8', windowsHide: true, env, stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; } };
+  const nume = citeste(['--global', 'user.name']);
+  const email = citeste(['--global', 'user.email']);
+  if (!nume || !email) return null;
+  if (email.toLowerCase() === citeste(['user.email']).toLowerCase()) return null;
+  if (citeste(['committer.name']) === nume && citeste(['committer.email']) === email) return null;
+  execFileSync('git', ['config', '--local', 'committer.name', nume], { cwd: loc, windowsHide: true, env, stdio: 'ignore' });
+  execFileSync('git', ['config', '--local', 'committer.email', email], { cwd: loc, windowsHide: true, env, stdio: 'ignore' });
+  return { nume, email };
+}
+
+module.exports = { omulDeAici, membrul, slug, identitateaClonei, comitePlatforma };

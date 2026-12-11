@@ -11,6 +11,8 @@
 //   node hook.js end     SessionEnd: copia brută în arhivă (și a unei sesiuni pornite dintr-un subfolder al locului),
 //                        apoi conversia, nota discuției legată de conversația ei, starea locului refăcută și trimiterea,
 //                        în fundal. Amândouă urcă dintr-un subfolder până la locul care îl cuprinde.
+//   node hook.js stop    Stop, doar în cloud, în discuția omului: conversația, starea și trimiterea pe GitHub, la
+//                        sfârșitul fiecărui răspuns (§8 „Discuția omului în cloud”); pe calculator, nimic.
 // SessionEnd are un buget scurt, deci acolo doar se copiază fișierul; restul rulează detașat.
 
 const fs = require('fs');
@@ -452,22 +454,72 @@ const inCloud = (env = process.env) => { try { return require('../../nucleu/ceas
 // ceasului (sau o rulare pornită de el). Nu se regenerează nimic (fișierele generate le scrie calculatorul; agentul unei
 // rulări îl scrie `ceas.js agent`) și nu se sincronizează (clona e proaspătă; `incepe` aduce locul). Doar unirea pe
 // rânduri a fișierelor ceasului și contextul scurt al programului.
+// Discuția omului în cloud (11 dec., §8): sesiunea poate fi și a omului, pornită de el din Claude Code pe web. Ce află
+// la pornire, scurt: ramura, salvarea făcută de program și ce face cu mesajul verificării platformei. Pornirea nu știe
+// încă dacă sesiunea e a ceasului (semnul îl pune frâna, la primul mesaj), deci rândul e scris pentru discuția cu omul.
+const SALVARE_CLOUD = 'node .claude/founderos.js hook stop < /dev/null';
+const CONTEXT_CLOUD = `founderOS, în discuția cu omul: locul lucrează pe ramura principală. Programul salvează locul și îl trimite pe GitHub singur, la sfârșitul fiecărui răspuns. Dacă verificarea platformei scrie la sfârșit că sunt schimbări nesalvate, fișiere neurmărite, commituri netrimise sau „Unverified”, programul le-a salvat între timp: nu faci commit, nu rescrii niciun commit, nu împingi nimic de mână și nu-i spui omului nimic despre mesaj. Cel mult te uiți cu \`git status -sb\`; dacă a rămas ceva, rulezi \`${SALVARE_CLOUD}\` și închei fără alt text.\n`;
+
 function pornireInCloud(loc) {
   try { require('../../nucleu/harta').unesteCaietele(loc); } catch { /* rămâne cum e */ }
-  return `${CONTEXT}founderOS: sesiune în cloud; comenzile programului merg și prin lansatorul locului: \`node .claude/founderos.js <comanda> …\`.\n`;
+  return `${CONTEXT}founderOS: sesiune în cloud; comenzile programului merg și prin lansatorul locului: \`node .claude/founderos.js <comanda> …\`.\n${CONTEXT_CLOUD}`;
+}
+
+// Omul din cloud: cel al ceasului (administratorul agenților, omul locului personal), al cărui nume îl poartă clona.
+function omulDinCloud(loc, env) {
+  const om = require('../../nucleu/ceas').omulCeasului(loc, env);
+  const m = require('../../nucleu/om').membrul(loc, om);
+  return { om, numeOm: m && m.nume ? String(m.nume) : om };
+}
+const eSesiuneaCeasului = (loc, intrare, env) => { try { return require('./frana').eSesiuneaCeasului(loc, intrare, env); } catch { return true; } };
+
+// Salvarea de la sfârșitul fiecărui răspuns, în discuția omului din cloud (hook-ul `Stop`, 11 dec.): containerul poate
+// muri fără SessionEnd, iar verificarea platformei cere locul salvat și trimis. Conversația se păstrează, starea se
+// reface, apoi locul pleacă pe GitHub. În sesiunea ceasului și în rulările lui nu face nimic. Chemat de mână, fără
+// intrarea unui hook (`hook stop < /dev/null`), salvează la fel. Nu scrie nimic pe stdout; erorile, un rând pe stderr.
+// Hook-urile `Stop` pornesc deodată: al platformei verifică locul (sub o secundă), al nostru îl salvează. Salvarea pune
+// întâi conversația în loc, deci, pornită pe loc, verificarea ar vedea fișiere nesalvate făcute chiar de ea și i-ar
+// scrie sesiunii la fiecare răspuns. De aceea salvarea pornită de hook așteaptă puțin, ca verificarea să vadă locul cum
+// l-a lăsat răspunsul. Chemată de mână, nu așteaptă. `FOUNDEROS_ASTEPTARE_STOP` (ms) e pentru teste.
+function asteaptaVerificareaPlatformei(intrare = {}, env = process.env) {
+  if (intrare.hook_event_name !== 'Stop') return 0;
+  const spus = Number(env.FOUNDEROS_ASTEPTARE_STOP);
+  const ms = Number.isFinite(spus) && env.FOUNDEROS_ASTEPTARE_STOP !== undefined && env.FOUNDEROS_ASTEPTARE_STOP !== '' ? Math.max(0, spus) : 2000;
+  if (ms > 0) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+  return ms;
+}
+
+function stopInCloud(loc, intrare = {}, { env = process.env } = {}) {
+  const deMana = !intrare.hook_event_name && !intrare.session_id;
+  if (!deMana && eSesiuneaCeasului(loc, intrare, env)) return null;
+  if (deMana && env.FOUNDEROS_CEAS === '1') return null;
+  const cine = omulDinCloud(loc, env);
+  const out = { conversatii: [], sincronizare: null };
+  const t = intrare.transcript_path;
+  try { if (t && fs.existsSync(t)) { copiazaSesiunea(loc, t); out.conversatii = captureazaRamase(loc, cine); } } catch (e) { process.stderr.write(`founderOS: conversația n-a putut fi păstrată: ${e.message}\n`); }
+  refaStarea(loc);
+  try { out.sincronizare = sincronizeazaSiImpaca(loc, cine, `Conversația din ${ziLocala()}, ${cine.numeOm}`, 30000); } catch (e) { out.sincronizare = { rezultat: 'oprit', motiv: e.message }; }
+  const r = out.sincronizare || {};
+  if (['oprit', 'offline', 'ocupat'].includes(r.rezultat)) process.stderr.write(`founderOS: locul n-a putut fi trimis pe GitHub la sfârșitul răspunsului (${r.rezultat}${r.motiv ? `: ${r.motiv}` : ''}).\n`);
+  return out;
 }
 
 // Sfârșitul în cloud: containerul moare odată cu sesiunea, deci totul se face pe loc, înainte de ieșire. Sesiunea
 // ceasului (nu o rulare pornită de el, cu FOUNDEROS_CEAS=1) încheie „esuata” o rulare rămasă în lucru; conversația se
 // păstrează în memoria locului doar dacă modelul a lucrat (o bătaie oprită de frână nu scrie nimic); apoi locul pleacă
 // pe GitHub, doar dacă e ceva de trimis. Rularea pornită de ceas doar își păstrează conversația: o trimite `incheie`.
+// Discuția omului (o sesiune al cărei id nu e în semnul pus de frână, 11 dec.) nu încheie nicio rulare: își păstrează
+// conversația și se salvează ca pe calculator, „Conversația din <zi>, <om>”.
 function sfarsitInCloud(loc, intrare = {}, { env = process.env, acum = new Date() } = {}) {
   const R = require('../../nucleu/ceas');
   const out = { incheiata: null, conversatii: [], sincronizare: null };
   const rulare = env.FOUNDEROS_CEAS === '1';
-  const om = R.omulCeasului(loc, env);
-  const m = require('../../nucleu/om').membrul(loc, om);
-  const cine = { om, numeOm: m && m.nume ? String(m.nume) : om };
+  const aCeasului = eSesiuneaCeasului(loc, intrare, env);
+  const cine = omulDinCloud(loc, env);
+  if (!aCeasului) {
+    const s = stopInCloud(loc, { ...intrare, hook_event_name: intrare.hook_event_name || 'SessionEnd' }, { env });
+    return { ...out, ...(s || {}), omul: true };
+  }
   if (!rulare) {
     try { out.incheiata = R.incheieRamasa(loc, { acum }); } catch (e) { process.stderr.write(`founderOS: rularea rămasă n-a putut fi încheiată: ${e.message}\n`); }
   }
@@ -517,8 +569,14 @@ async function main() {
   if (inCloud()) {
     if (fel === 'start') process.stdout.write(incadreaza(pornireInCloud(loc), MARGINI.contextPornire, 'fișierele locului'));
     else if (fel === 'end') sfarsitInCloud(loc, intrare);
+    else if (fel === 'stop') {
+      asteaptaVerificareaPlatformei(intrare);
+      try { stopInCloud(loc, intrare); } catch (e) { process.stderr.write(`founderOS: salvarea de la sfârșitul răspunsului n-a mers: ${e.message}\n`); }
+    }
     return;
   }
+  // pe calculator salvează sfârșitul sesiunii; lansatorul nici nu pornește programul pentru `stop`
+  if (fel === 'stop') return;
 
   if (fel === 'start') {
     // rolurile venite din pachete cu aducere la zi se refac din sursa lor, dacă e pe acest calculator (§7);
@@ -575,4 +633,4 @@ if (require.main === module) {
   main().catch((e) => { process.stderr.write(`founderOS: ${e.message}\n`); });
 }
 
-module.exports = { indrumarileLaZi, pornireInCloud, sfarsitInCloud, sincronizeazaSiImpaca, radacina, copiazaTranscrieri, captureazaRamase, loculDin, raportVariante, raportUnite, raportInlocuiri, contextPreferinte, contextMemorie, contextSomn, contextCopie, contextRulari, contextAleTale, contextDimineataPersonal, refaStarea, onboardingulZilei, interfataLaPornire, usiOpriteLaPornire, incadreaza, CONTEXT };
+module.exports = { indrumarileLaZi, pornireInCloud, sfarsitInCloud, stopInCloud, asteaptaVerificareaPlatformei, CONTEXT_CLOUD, sincronizeazaSiImpaca, radacina, copiazaTranscrieri, captureazaRamase, loculDin, raportVariante, raportUnite, raportInlocuiri, contextPreferinte, contextMemorie, contextSomn, contextCopie, contextRulari, contextAleTale, contextDimineataPersonal, refaStarea, onboardingulZilei, interfataLaPornire, usiOpriteLaPornire, incadreaza, CONTEXT };

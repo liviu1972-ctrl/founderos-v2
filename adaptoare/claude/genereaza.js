@@ -37,7 +37,10 @@ const personalRelativ = (loc) => (inCloud() ? (felul(loc) === 'personal' ? '.' :
 // până la prima pornire după aducerea la zi, care scrie lansatorul și setările acestea.
 const LANSATOR = '.claude/founderos.js';
 const prinLansator = (fel, extra = {}) => ({ hooks: [{ type: 'command', ...extra, command: `node "$CLAUDE_PROJECT_DIR/${LANSATOR}" hook ${fel}` }] });
-const comanda = (loc, fel) => prinLansator(fel, fel === 'end' ? { timeout: 60 } : {});
+const comanda = (loc, fel) => prinLansator(fel, fel === 'end' || fel === 'stop' ? { timeout: 60 } : {});
+// Salvarea de la sfârșitul fiecărui răspuns (§8 „Discuția omului în cloud”, §18): în cloud containerul poate muri fără
+// SessionEnd, iar verificarea platformei cere locul salvat și trimis la sfârșitul fiecărui răspuns. Pe calculator,
+// lansatorul iese pe loc; în cloud, în sesiunea ceasului, programul nu face nimic.
 // Frâna ceasului (§8, §18), un script mic care lasă să treacă pe loc orice alt mesaj. În cloud, la prima bătaie a zilei,
 // trimite și semnul zilei pe GitHub, deci are mai mult timp decât înainte (10 s).
 const frana = () => prinLansator('frana', { timeout: 30 });
@@ -128,6 +131,7 @@ function setari(loc) {
     hooks: {
       SessionStart: [comanda(loc, 'start')],
       SessionEnd: [comanda(loc, 'end')],
+      Stop: [comanda(loc, 'stop')],
       UserPromptSubmit: [frana()],
       PreToolUse: [pazaEmail(), ...(ceasulInCloud(loc) ? [pazaUnelte()] : [])],
     },
