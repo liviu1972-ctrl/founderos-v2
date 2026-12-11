@@ -250,3 +250,8 @@ test('1.5, decizia la „Gata”: întrebarea și ieșirile taskului, unde duce 
   // un task fără decizie
   assert.strictEqual(L.deciziaTaskului(L.indexeaza(inst), inst.elemente.find((e) => e.tip === 'task' && e.campuri.activitate === 'calcul-pret')), null);
 });
+
+test('legăturile: loginul Claude Code căzut se spune ca în aplicație, cu comanda de copiat (S198)', () => {
+  const l = L.legaturi({ canale: [], programul: [{ id: 'claude-code', fel: 'login', bine: false, stare: 'cazut', expira: null, verificat: null, comanda: 'claude auth login' }] }, Date.now());
+  assert.deepStrictEqual([l.rele, l.semn.text, l.programul[0].cum, l.programul[0].actiune.comanda], [1, 'Loginul Claude Code a expirat', 'Loginul de pe acest calculator a expirat.', 'claude auth login']);
+});

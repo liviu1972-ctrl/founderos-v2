@@ -1,5 +1,9 @@
 # Istoricul interfeței de bază
 
+## 2.35.0, 11 dec. 2026
+
+Loginul Claude Code, în „Legăturile” (hotărârea lui Liviu, 11 dec.; specificația, §13, „Loginul Claude Code”, §19, 139): la „Programul”, primul, rândul „Claude Code · pornește agenții când nu ești de față”, doar pe calculatorul unde pornesc agenții fără om (ceasul bate aici și are ceva de rulat pe calculator, sau e instalată o ușă). „Conectat; loginul ține până pe 10 ianuarie. Verificat azi, la 18:50.”; portocaliu cu trei zile înainte („Loginul Claude Code expiră joi”) și când a expirat („Loginul Claude Code a expirat”), cu ce nu mai pornește aici (în paranteză, doar „rutinele ceasului” și ușile care sunt pe acest calculator, din `pentru` al serverului) și comanda de copiat, `claude auth login`; gri, „Nu se poate verifica de aici încă.”, până la prima citire. Serverul vede loginul refăcut în cel mult un minut; pagina îl arată gri la următoarea ei recitire. Același contract (1.22) (`logica.js`: `randLogin`, `ziuaLogin`, `pornesteSingur`, `legaturi`).
+
 ## 2.34.8, 10 dec. 2026
 
 Gmail-ul secundar, o unealtă aparte (hotărârea lui Liviu, 10 dec.; specificația, §19, 135): în „Legăturile”, la „Gmail secundar: așteaptă acordul tău”, explicația spune „ca asistentul să citească și în rutina „Emailul secundar”, care rulează fără tine.” în loc de „în rulările de dimineață și de seară”, fiindcă paginile dimineții și a serii nu-l mai citesc ele. Doar vorbe, nicio altă așezare. Același contract (1.22) (`logica.js`: rândul conectorului cu acordul cerut).

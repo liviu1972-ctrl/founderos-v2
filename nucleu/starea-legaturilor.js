@@ -11,6 +11,8 @@
 //  - un conector propriu cu autorizare (Gmail secundar): legat, cu adresa, sau de reconectat, din funcția lui `stare`;
 //  - conectorii din contul Claude (Gmail, Calendarul, Drive): doar că sunt legați în cont. Un conector expirat se vede
 //    abia când îl folosește o sesiune, deci rândul lor e cel mai slab și nu se face niciodată portocaliu;
+//  - loginul Claude Code (11 dec.): cu ce pornește rolul fără om de față, din `claude auth status`
+//    (`nucleu/login-claude.js`), doar unde pornește așa ceva pe acest calculator;
 //  - ceasul: ultima bătaie a programării, din `.git/founderos-batai.ndjson` al locului personal;
 //  - salvarea locului: ultima sincronizare a serverului (o dă serverul, din memorie).
 // Textele pe limba omului le face pagina (`interfete/baza/pagina/logica.js`, `legaturi`); aici sunt doar date.
@@ -281,6 +283,24 @@ function ceas(personal, { env, acum, loc = personal, om = null }) {
   return { id: 'ceas', fel: 'ceas', bine, ales: ales || null, aici: !!ales && ales === aici, ultima, mod, comanda: `node "${path.join(PROGRAM, 'ceas.js')}" ceas --aici`, locuri, calcCerut };
 }
 
+// ---------- Loginul Claude Code (11 dec.; §13, „Loginul Claude Code”; §19, 139) ----------
+// Ce pornește singur pe acest calculator (rutinele ceasului, prin `ceas.js agent`; răspunsurile ușilor) rulează prin
+// `claude -p`, cu loginul liniei de comandă, nu cu al aplicației Claude, pe care îl folosește programarea ceasului.
+// Rândul vine din ultima citire a lui `claude auth status` (`nucleu/login-claude.js`); `expira_curand` se socotește aici,
+// din `expira`, fără comandă nouă.
+// `pentru`: ce pornește aici cu acest login: ceasul (bate aici și are de lucru pe calculator) și ușile, pe nume.
+function loginClaude(o, { acum, pentru }) {
+  const K = require('./login-claude');
+  const s = K.stare(o, acum);
+  return {
+    id: 'claude-code', fel: 'login', bine: s === 'conectat' || s === 'nu_stiu', stare: s,
+    expira: o && o.conectat ? o.expira : null, verificat: o ? o.la : null, comanda: 'claude auth login', pentru,
+  };
+}
+// Rândul contează doar când pe acest calculator pornește rolul fără om de față: ceasul bate aici și are de pornit ceva
+// pe calculator, sau e instalată o ușă.
+const conteazaLoginul = (c, canale) => !!(c && c.aici && c.calcCerut) || canale.some((x) => x.fel === 'usa');
+
 // `sincronizare`: { rezultat, motiv, la, reusita } de la server (ultima sincronizare și ultima reușită), sau null.
 function salvarea(sincronizare) {
   const r = sincronizare && sincronizare.rezultat;
@@ -291,9 +311,10 @@ function salvarea(sincronizare) {
   };
 }
 
-// → { canale: [...], programul: [ceas, salvarea], rele: număr }
+// → { canale: [...], programul: [claude-code?, ceas, salvarea], rele: număr }
 // `om`: omul de la calculator; locurile ceasului sunt doar ale lui (personalul și organizațiile în care e membru).
-function stare(loc, { env = process.env, acum = Date.now(), sincronizare = null, config = null, om = null } = {}) {
+// `login`: citirea loginului Claude Code (testele); altfel, fișierul lui, cu reîmprospătarea pornită în fundal.
+function stare(loc, { env = process.env, acum = Date.now(), sincronizare = null, config = null, om = null, login } = {}) {
   let personal = null;
   try { personal = locPersonal(loc); } catch { personal = null; }
   if (personal && !fs.existsSync(personal)) personal = null;
@@ -317,8 +338,21 @@ function stare(loc, { env = process.env, acum = Date.now(), sincronizare = null,
   }
   const ordine = { usa: 0, whatsapp: 1, autorizare: 2, cont: 3 };
   canale.sort((a, b) => ordine[a.fel] - ordine[b.fel]);
-  const programul = [...(personal ? [ceas(personal, { env, acum, loc, om })] : []), salvarea(sincronizare)];
+  const c = personal ? ceas(personal, { env, acum, loc, om }) : null;
+  let l = null;
+  if (conteazaLoginul(c, canale)) {
+    let o = login;
+    if (o === undefined) {
+      const K = require('./login-claude');
+      try { o = K.citeste(env); } catch { o = null; }
+      K.reimprospateazaInFundal({ env, acum });
+    }
+    l = loginClaude(o, { acum, pentru: { ceas: !!(c && c.aici && c.calcCerut), usi: canale.filter((x) => x.fel === 'usa').map((x) => x.nume) } });
+  }
+  const programul = [...(l ? [l] : []), ...(c ? [c] : []), salvarea(sincronizare)];
   return { canale, programul, rele: [...canale, ...programul].filter((x) => !x.bine).length };
 }
 
-module.exports = { stare, asociereaWhatsapp, ultimulRand, comandaReconectarii, reconecteaza, CEAS_TACUT_MS, CLOUD_TACUT_MS, ultimaBataieCloud, asteaptaCalculatorul };
+const EXPIRA_CURAND_MS = require('./login-claude').EXPIRA_CURAND_MS;
+
+module.exports = { stare, asociereaWhatsapp, ultimulRand, comandaReconectarii, reconecteaza, CEAS_TACUT_MS, CLOUD_TACUT_MS, EXPIRA_CURAND_MS, ultimaBataieCloud, asteaptaCalculatorul };

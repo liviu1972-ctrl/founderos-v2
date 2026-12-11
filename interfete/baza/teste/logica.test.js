@@ -676,3 +676,39 @@ test('eticheta „rutină”: și în organizație, doar la procesul pornit de c
   assert.strictEqual(L.felulAfisat('strategie', 'organizatie'), L.TIPURI.strategie);
   assert.strictEqual(L.capitolAfisat('operational', 'organizatie'), 'Sistemul Operațional');
 });
+
+// Loginul Claude Code (11 dec.; §13, „Loginul Claude Code”; §19, 139; S198): rândul de deasupra ceasului.
+const LOGIN_ = (o) => Object.assign({ id: 'claude-code', fel: 'login', bine: true, stare: 'conectat', expira: null, verificat: LOC_('2026-12-07 09:30'), comanda: 'claude auth login' }, o);
+const cuLogin = (x) => L.legaturi(LEG([], [x, { id: 'salvarea', fel: 'salvarea', bine: true, rezultat: 'la-zi', la: LOC_('2026-12-07 09:39') }]), ACUM_L);
+test('S198: loginul Claude Code: conectat, expiră curând (joi, mâine), căzut, expirat între citiri și „nu știu”', () => {
+  let l = cuLogin(LOGIN_({ expira: LOC_('2027-01-10 10:15') }));
+  assert.deepStrictEqual([l.rele, l.programul[0].nume, l.programul[0].rol, l.programul[0].cum], [0, 'Claude Code', 'pornește agenții când nu ești de față', 'Conectat; loginul ține până pe 10 ianuarie. Verificat azi, la 9:30.']);
+  assert.strictEqual(l.tip, 'Claude Code, Salvarea pe GitHub: merg');
+  assert.strictEqual(cuLogin(LOGIN_()).programul[0].cum, 'Conectat. Verificat azi, la 9:30.', 'fără `loginExpiresAt`, fără partea din mijloc');
+  // expiră joi, 10 dec., la 12:15: portocaliu, cu comanda de copiat
+  l = cuLogin(LOGIN_({ bine: false, stare: 'expira_curand', expira: LOC_('2026-12-10 12:15'), pentru: { ceas: true, usi: ['Slack'] } }));
+  const r = l.programul[0];
+  assert.deepStrictEqual([l.rele, l.semn, r.rau, r.cum], [1, { rau: true, text: 'Loginul Claude Code expiră joi' }, true, 'Loginul de pe acest calculator expiră joi, la 12:15.']);
+  assert.match(r.deCe, /^După aceea, ce pornește singur pe acest calculator \(rutinele ceasului, răspunsurile de pe Slack\) nu mai pornește până îl refaci\. Îl poți reface de pe acum\. Deschizi un terminal \(PowerShell\)/);
+  assert.deepStrictEqual(r.actiune, { fel: 'comanda', text: 'Refă loginul', comanda: 'claude auth login' });
+  assert.strictEqual(cuLogin(LOGIN_({ bine: false, stare: 'expira_curand', expira: LOC_('2026-12-08 08:00') })).semn.text, 'Loginul Claude Code expiră mâine');
+  // căzut: cu momentul în care s-a văzut; și ce le ceri agenților din aplicație așteaptă
+  const c = cuLogin(LOGIN_({ bine: false, stare: 'cazut', verificat: LOC_('2026-12-07 09:26') }));
+  assert.deepStrictEqual([c.semn.text, c.programul[0].cum], ['Loginul Claude Code a expirat', 'Loginul de pe acest calculator a expirat; s-a văzut azi, la 9:26.']);
+  assert.match(c.programul[0].deCe, /nu pornește; nici ce le ceri agenților din această aplicație\. Deschizi un terminal \(PowerShell\), rulezi comanda de mai jos și urmezi pagina din browser\. Rândul se face gri la următoarea recitire a paginii\.$/);
+  assert.strictEqual(c.programul[0].actiune.comanda, 'claude auth login');
+  // ultima citire spunea „expiră curând”, iar ora a trecut între timp: a expirat
+  const t = cuLogin(LOGIN_({ bine: false, stare: 'expira_curand', expira: LOC_('2026-12-07 09:00') }));
+  assert.deepStrictEqual([t.semn.text, t.programul[0].cum], ['Loginul Claude Code a expirat', 'Loginul de pe acest calculator a expirat azi, la 9:00.']);
+  // nicio citire încă: gri
+  const n = cuLogin(LOGIN_({ stare: 'nu_stiu', verificat: null }));
+  assert.deepStrictEqual([n.rele, n.programul[0].rau, n.programul[0].cum, n.programul[0].actiune], [0, false, 'Nu se poate verifica de aici încă.', undefined]);
+});
+
+test('S198: paranteza spune doar ce pornește aici: ceasul, ușile pe nume, amândouă; un server fără `pentru`, fără paranteză', () => {
+  const deCe = (pentru) => cuLogin(LOGIN_({ bine: false, stare: 'cazut', pentru })).programul[0].deCe;
+  assert.match(deCe({ ceas: true, usi: [] }), /^Până îl refaci, ce pornește singur pe acest calculator \(rutinele ceasului\) nu pornește;/);
+  assert.match(deCe({ ceas: false, usi: ['Slack'] }), /^Până îl refaci, ce pornește singur pe acest calculator \(răspunsurile de pe Slack\) nu pornește;/);
+  assert.match(deCe({ ceas: true, usi: ['Slack', 'Teams'] }), /^Până îl refaci, ce pornește singur pe acest calculator \(rutinele ceasului, răspunsurile de pe Slack și Teams\) nu pornește;/);
+  assert.match(deCe(undefined), /^Până îl refaci, ce pornește singur pe acest calculator nu pornește;/);
+});

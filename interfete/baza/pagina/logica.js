@@ -929,7 +929,7 @@
 
   // ---------- Legăturile (7 dec.; macheta o, varianta A, aleasă de Liviu) ----------
   // Din `GET /server/legaturi` (nucleu/legaturi.js), ce scrie sub om și în panoul „Legăturile”: ușile, WhatsApp,
-  // conectorii din cont, ceasul și salvarea. Cât merg toate, un rând gri; când ceva s-a oprit, portocaliu, cu ce.
+  // conectorii din cont, loginul Claude Code, ceasul și salvarea. Cât merg toate, un rând gri; când ceva s-a oprit, portocaliu, cu ce.
 
   var ZILE_SAPT = ['duminică', 'luni', 'marți', 'miercuri', 'joi', 'vineri', 'sâmbătă'];
   var doiC = function (n) { return (n < 10 ? '0' : '') + n; };
@@ -1195,6 +1195,54 @@
     r.cum = x.rezultat === 'local' ? 'Locul n-are copie pe GitHub: se salvează doar pe acest calculator.' : x.la ? 'La zi cu GitHub: ' + momentul(x.la, acum) + '.' : 'Se sincronizează la deschiderea paginii.';
     return r;
   }
+  // Loginul Claude Code (11 dec.; §13, „Loginul Claude Code”; §19, 139): cu el pornesc agenții când omul nu e de față
+  // (rutinele ceasului de pe calculator, ușile). Rândul apare doar unde contează; `expira_curand` îl anunță cu trei zile
+  // înainte, din `loginExpiresAt`. Refacerea e o comandă de copiat, în PowerShell: Claude Code deschide pagina din browser.
+  var PASII_LOGIN = 'Deschizi un terminal (PowerShell), rulezi comanda de mai jos și urmezi pagina din browser.';
+  // „ce pornește singur pe acest calculator (rutinele ceasului, răspunsurile de pe Slack)”: paranteza, din ce pornește
+  // de fapt aici (`pentru`: ceasul, ușile pe nume); un server mai vechi, fără `pentru`, n-o are
+  function pornesteSingur(p) {
+    var ce = [];
+    if (p && p.ceas) ce.push('rutinele ceasului');
+    if (p && p.usi && p.usi.length) ce.push('răspunsurile de pe ' + lista(p.usi));
+    return 'ce pornește singur pe acest calculator' + (ce.length ? ' (' + ce.join(', ') + ')' : '');
+  }
+  // „azi”, „mâine”, „joi” (în ultima săptămână), „pe 10 ianuarie” (cu anul, când e departe)
+  function ziuaLogin(la, acum) {
+    var d = new Date(la), a = new Date(acum);
+    var z = function (x) { return new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(); };
+    var n = Math.round((z(d) - z(a)) / 86400000);
+    if (n === 0) return 'azi';
+    if (n === 1) return 'mâine';
+    if (n > 1 && n < 7) return ZILE_SAPT[d.getDay()];
+    return 'pe ' + d.getDate() + ' ' + LUNI_LUNGI[d.getMonth()] + (n > 300 ? ' ' + d.getFullYear() : '');
+  }
+  function randLogin(x, acum) {
+    var r = { id: 'claude-code', nume: 'Claude Code', rol: 'pornește agenții când nu ești de față', rau: !x.bine };
+    var refa = { fel: 'comanda', text: 'Refă loginul', comanda: x.comanda || 'claude auth login' };
+    var verificat = x.verificat ? ' Verificat ' + momentul(x.verificat, acum) + '.' : '';
+    var expira = x.expira ? Date.parse(x.expira) : NaN;
+    // conectat la ultima citire, dar ora expirării a trecut între timp: căzut, până la citirea următoare
+    var trecut = x.stare === 'expira_curand' && Number.isFinite(expira) && expira <= acum;
+    if (x.stare === 'cazut' || trecut) {
+      r.semn = 'Loginul Claude Code a expirat';
+      r.cum = trecut ? 'Loginul de pe acest calculator a expirat ' + momentul(x.expira, acum) + '.' : 'Loginul de pe acest calculator a expirat' + (x.verificat ? '; s-a văzut ' + momentul(x.verificat, acum) : '') + '.';
+      r.deCe = 'Până îl refaci, ' + pornesteSingur(x.pentru) + ' nu pornește; nici ce le ceri agenților din această aplicație. ' + PASII_LOGIN + ' Rândul se face gri la următoarea recitire a paginii.';
+      r.actiune = refa;
+      return r;
+    }
+    if (x.stare === 'expira_curand') {
+      var zi = ziuaLogin(x.expira, acum);
+      r.semn = 'Loginul Claude Code expiră ' + zi;
+      r.cum = 'Loginul de pe acest calculator expiră ' + zi + ', la ' + new Date(expira).getHours() + ':' + doiC(new Date(expira).getMinutes()) + '.';
+      r.deCe = 'După aceea, ' + pornesteSingur(x.pentru) + ' nu mai pornește până îl refaci. Îl poți reface de pe acum. ' + PASII_LOGIN;
+      r.actiune = refa;
+      return r;
+    }
+    if (x.stare === 'nu_stiu') { r.cum = 'Nu se poate verifica de aici încă.'; return r; }
+    r.cum = 'Conectat' + (Number.isFinite(expira) ? '; loginul ține până ' + ziuaLogin(x.expira, acum) + '.' : '.') + verificat;
+    return r;
+  }
   // → { rele, semn: { text, rau }, canale: [rând], programul: [rând], contCont: bool } ; rând: { id, nume, rol, rau, cum, deCe?, actiune? }
   // `o`: { asistent } — numele agentului personal, pentru „Spune-i Adei, în chat: …” (ceasul în cloud)
   function legaturi(l, acum, o) {
@@ -1206,7 +1254,7 @@
       if (x.fel === 'autorizare') return randAutorizare(x, acum);
       return randCont(x, acum);
     });
-    var programul = (l.programul || []).map(function (x) { return x.fel === 'ceas' ? randCeas(x, acum, o) : randSalvarea(x, acum); });
+    var programul = (l.programul || []).map(function (x) { return x.fel === 'login' ? randLogin(x, acum) : x.fel === 'ceas' ? randCeas(x, acum, o) : randSalvarea(x, acum); });
     var rele = canale.concat(programul).filter(function (x) { return x.rau; });
     return {
       rele: rele.length, canale: canale, programul: programul, cuCont: canale.some(function (x) { return x.cont; }),

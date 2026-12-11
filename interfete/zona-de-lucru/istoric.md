@@ -1,5 +1,9 @@
 # Istoricul Zonei de lucru
 
+## 1.23.0, 11 dec. 2026
+
+Piesele comune aduse din aplicația founderOS 2.35.0: în „Legăturile”, rândul loginului Claude Code (conectat, expiră curând, a expirat, „nu știu”), cu ce nu mai pornește aici și comanda de copiat `claude auth login`; serverul vede loginul refăcut în cel mult un minut, pagina îl arată gri la recitire (hotărârea lui Liviu, 11 dec.; specificația, §19, 139).
+
 ## 1.22.8, 10 dec. 2026
 
 Piesele comune aduse din aplicația founderOS 2.34.8: la „Gmail secundar: așteaptă acordul tău”, explicația numește rutina „Emailul secundar”, nu „rulările de dimineață și de seară” (hotărârea lui Liviu, 10 dec.; specificația, §19, 135).

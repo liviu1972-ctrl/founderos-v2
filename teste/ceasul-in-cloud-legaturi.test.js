@@ -66,7 +66,7 @@ test('doar pe calculator: locurile omului fără cloud, ca înainte; organizați
   assert.deepStrictEqual([c.bine, c.aici, c.calcCerut], [true, true, true]);
   assert.deepStrictEqual(c.locuri.map((l) => [l.id, l.nume, l.personal, l.cloud, l.aici]), [['personal', null, true, false, true], ['delta', 'Delta', false, false, false]]);
   // fără om, toate locurile de sub rădăcină
-  assert.strictEqual(L.stare(o.personal, { env: ENV, acum: ACUM }).programul[0].locuri.length, 3);
+  assert.strictEqual(L.stare(o.personal, { env: ENV, acum: ACUM }).programul.find((x) => x.fel === 'ceas').locuri.length, 3);
 });
 
 test('în cloud: bătaia de azi, fără nimic de calculator; calculatorul nu mai contează pentru Delta', () => {
@@ -110,7 +110,7 @@ test('în amândouă, ștafeta: taskul activității următoare care cere WhatsA
   const { urmator: T3 } = cazuri.dupaInchidere(o.delta, taskuri.incheie(o.delta, urmator.id, { versiune: urmator.versiune, rezultat: 'reusita' }, ILINCA), {}, ILINCA);
   const inainte = git(o.delta, 'status', '--porcelain');
   // același loc, alt moment: rezultatul ținut 5 minute nu acoperă taskul nou
-  const d = L.stare(o.personal, { env: ENV, acum: ACUM + 6 * 60000, om: 'ilinca' }).programul[0].locuri.find((l) => l.id === 'delta');
+  const d = L.stare(o.personal, { env: ENV, acum: ACUM + 6 * 60000, om: 'ilinca' }).programul.find((x) => x.fel === 'ceas').locuri.find((l) => l.id === 'delta');
   assert.deepStrictEqual(d.asteapta.map((a) => [a.proces, a.activitate, a.rol, a.motiv, a.stafeta, a.task, a.cazTitlu]),
     [['oferta', 'grupuri', 'observator', 'așteaptă calculatorul: cere WhatsApp personal', true, T3.id, 'Oferta X']]);
   assert.strictEqual(git(o.delta, 'status', '--porcelain'), inainte, 'nimic scris');
@@ -152,6 +152,6 @@ test('129: aplicația nu mai oprește ceasul din cloud: ruta veche nu există, c
     assert.match(fs.readFileSync(path.join(o.delta, 'loc.yaml'), 'utf8'), /^ceas_in_cloud: da$/m);
     // rândurile care spun unde bate ceasul fiecărui loc rămân
     const leg = await (await fetch(`${url.replace(/\/$/, '')}/server/legaturi`, { headers: { 'x-cheie': cheie } })).json();
-    assert.deepStrictEqual(leg.programul[0].locuri.map((l) => [l.id, l.cloud]), [['personal', false], ['delta', true]]);
+    assert.deepStrictEqual(leg.programul.find((x) => x.fel === 'ceas').locuri.map((l) => [l.id, l.cloud]), [['personal', false], ['delta', true]]);
   } finally { await s.opreste(); }
 });

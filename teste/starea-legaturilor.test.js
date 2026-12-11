@@ -47,7 +47,9 @@ test('totul merge: ușa vie, WhatsApp asociat, Gmail în cont, ceasul a bătut, 
     bataie(personal, new Date(Date.now() - 20 * 60000).toISOString());
     const s = L.stare(personal, { env, config, sincronizare: { rezultat: 'la-zi', la: new Date().toISOString(), reusita: new Date().toISOString() } });
     assert.deepStrictEqual(s.canale.map((x) => [x.id, x.fel, x.bine]), [['proba-usa', 'usa', true], ['whatsapp', 'whatsapp', true], ['gmail', 'cont', true]]);
-    assert.deepStrictEqual(s.programul.map((x) => [x.id, x.bine]), [['ceas', true], ['salvarea', true]]);
+    // loginul Claude Code: ceasul bate aici, deci rândul apare; sub `node --test`, fără fișier, „nu știu” (gri)
+    assert.deepStrictEqual(s.programul.map((x) => [x.id, x.bine]), [['claude-code', true], ['ceas', true], ['salvarea', true]]);
+    assert.strictEqual(s.programul[0].stare, 'nu_stiu');
     assert.strictEqual(s.rele, 0);
     assert.strictEqual(s.canale[1].sincronizare.la, '2026-12-07T07:20:00.000Z');
     assert.match(s.canale[1].comanda, /whatsapp\.js" asociaza$/);
@@ -90,18 +92,18 @@ test('WhatsApp scos de telefon, ceasul tăcut sau pe alt mod, salvarea oprită; 
   assert.deepStrictEqual([w.bine, w.niciodata, w.deCand], [false, false, '2026-12-07T04:10:00.000Z']);
   // ceasul: ultima bătaie acum 4 ore → tăcut; una de acum 10 minute, dar în alt mod decât „Auto” → rău, cu modul
   bataie(personal, '2026-12-07T03:40:00.000Z');
-  assert.strictEqual(L.stare(personal, { env, config, acum }).programul[0].bine, false);
+  assert.strictEqual(L.stare(personal, { env, config, acum }).programul.find((x) => x.fel === 'ceas').bine, false);
   bataie(personal, '2026-12-07T07:30:00.000Z', { mod: 'default' });
-  const c = L.stare(personal, { env, config, acum }).programul[0];
+  const c = L.stare(personal, { env, config, acum }).programul.find((x) => x.fel === 'ceas');
   assert.deepStrictEqual([c.bine, c.mod, c.aici, c.ultima], [false, 'default', true, '2026-12-07T07:30:00.000Z']);
   // bătaia următoare, în „Auto”: ceasul merge din nou
   bataie(personal, '2026-12-07T07:35:00.000Z');
-  assert.strictEqual(L.stare(personal, { env, config, acum }).programul[0].bine, true);
+  assert.strictEqual(L.stare(personal, { env, config, acum }).programul.find((x) => x.fel === 'ceas').bine, true);
   // pe alt calculator: e treaba aceluia
-  const alt = L.stare(personal, { env: { ...env, FOUNDEROS_CALCULATOR: 'laptop' }, config, acum: acum + 10 * 3600000 }).programul[0];
+  const alt = L.stare(personal, { env: { ...env, FOUNDEROS_CALCULATOR: 'laptop' }, config, acum: acum + 10 * 3600000 }).programul.find((x) => x.fel === 'ceas');
   assert.deepStrictEqual([alt.bine, alt.aici, alt.ales], [true, false, 'desktop']);
   // salvarea oprită, cu motivul și ultima reușită
-  const sv = L.stare(personal, { env, config, acum, sincronizare: { rezultat: 'oprit', motiv: 'o unire neterminată', la: '2026-12-07T07:39:00.000Z', reusita: '2026-12-06T18:00:00.000Z' } }).programul[1];
+  const sv = L.stare(personal, { env, config, acum, sincronizare: { rezultat: 'oprit', motiv: 'o unire neterminată', la: '2026-12-07T07:39:00.000Z', reusita: '2026-12-06T18:00:00.000Z' } }).programul.find((x) => x.fel === 'salvarea');
   assert.deepStrictEqual([sv.bine, sv.motiv, sv.reusita], [false, 'o unire neterminată', '2026-12-06T18:00:00.000Z']);
 });
 
@@ -165,6 +167,53 @@ test('S149: conectorii din contul Claude: legat (cu ora verificării), de recone
   assert.deepStrictEqual(cont(v), [['gmail', 'legat', true, null]], 'fără fișier, câmpul vechi');
   const n = L.stare(personal, { env, acum, config: { mcpServers: {} } });
   assert.deepStrictEqual(cont(n).map((x) => x.slice(0, 3)), [['calendar', 'nu_stiu', true], ['drive', 'nu_stiu', true], ['gmail', 'nu_stiu', true]], 'fără nicio sursă: nu știu, nu rău');
+});
+
+// S198 (11 dec.; §13, „Loginul Claude Code”; §19, 139): în locul lui Liviu, loginul liniei de comandă expirase, rularea
+// de la 18:26 a căzut, iar Legăturile spuneau „Legăturile merg”.
+test('S198: loginul Claude Code: conectat, expiră curând (pragul de 3 zile), căzut, „nu știu”; primul în „Programul”', () => {
+  const { personal, env } = loc();
+  const acum = Date.parse('2026-12-11T18:50:00.000Z');
+  const rand = (login) => L.stare(personal, { env, config, acum, login }).programul[0];
+  assert.strictEqual(L.EXPIRA_CURAND_MS, 3 * 24 * 3600000);
+  const bun = { la: '2026-12-11T18:50:00.000Z', conectat: true, expira: '2027-01-10T10:15:20.131Z', metoda: 'claude.ai' };
+  assert.deepStrictEqual(rand(bun), { id: 'claude-code', fel: 'login', bine: true, stare: 'conectat', expira: '2027-01-10T10:15:20.131Z', verificat: '2026-12-11T18:50:00.000Z', comanda: 'claude auth login', pentru: { ceas: true, usi: ['Slack de probă'] } });
+  const peste = (ms) => ({ ...bun, expira: new Date(acum + ms).toISOString() });
+  assert.deepStrictEqual([rand(peste(L.EXPIRA_CURAND_MS)).stare, rand(peste(L.EXPIRA_CURAND_MS - 60000)).stare], ['conectat', 'expira_curand']);
+  const curand = L.stare(personal, { env, config, acum, login: peste(2 * 24 * 3600000) });
+  assert.deepStrictEqual([curand.programul[0].bine, curand.programul.map((x) => x.id)], [false, ['claude-code', 'ceas', 'salvarea']]);
+  const cazut = L.stare(personal, { env, config, acum, login: { ...bun, conectat: false, expira: null, metoda: 'none' } });
+  assert.deepStrictEqual([cazut.programul[0].stare, cazut.programul[0].bine, cazut.programul[0].expira], ['cazut', false, null]);
+  assert.strictEqual(cazut.rele - L.stare(personal, { env, config, acum, login: bun }).rele, 1, 'căzut intră în rele');
+  assert.deepStrictEqual([rand(null).stare, rand(null).bine, rand(null).verificat], ['nu_stiu', true, null]);
+  // din fișierul programului, fără opțiune: ce a scris ultima citire
+  const f = path.join(temp('fos-leg-login-'), 'login-claude.json');
+  fs.writeFileSync(f, JSON.stringify({ ...bun, conectat: false, expira: null, incercat_la: bun.la }));
+  const e = { ...env, FOUNDEROS_LOGIN_CLAUDE: f, FOUNDEROS_CLAUDE_AUTH: '' };
+  assert.strictEqual(L.stare(personal, { env: e, config, acum }).programul[0].stare, 'cazut');
+});
+
+test('S198: rândul apare doar unde pornește rolul fără om: ceasul bate aici și are de lucru pe calculator, sau e instalată o ușă', () => {
+  const { personal, env } = loc();
+  const ids = (e = env) => L.stare(personal, { env: e, config, acum, login: null }).programul.map((x) => x.id);
+  const laptop = { ...env, FOUNDEROS_CALCULATOR: 'laptop' };
+  const pentru = (e = env) => L.stare(personal, { env: e, config, acum, login: null }).programul[0].pentru;
+  // ușa Slack instalată: apare, și cu ceasul pe alt calculator, doar pentru ușă
+  assert.deepStrictEqual(ids(laptop), ['claude-code', 'ceas', 'salvarea']);
+  assert.deepStrictEqual(pentru(laptop), { ceas: false, usi: ['Slack de probă'] });
+  fs.rmSync(path.join(personal, 'conectori', 'proba-usa'), { recursive: true, force: true });
+  // fără ușă: doar cu ceasul aici
+  assert.deepStrictEqual(ids(), ['claude-code', 'ceas', 'salvarea']);
+  assert.deepStrictEqual(pentru(), { ceas: true, usi: [] });
+  assert.deepStrictEqual(ids(laptop), ['ceas', 'salvarea'], 'ceasul pe alt calculator, fără ușă: nu apare');
+  // ceasul în cloud, fără nimic care cere calculator: nu apare, deși calculatorul ales e acesta
+  fs.appendFileSync(path.join(personal, 'loc.yaml'), 'ceas_in_cloud: da\n');
+  const c = L.stare(personal, { env, config, acum, login: null }).programul;
+  assert.deepStrictEqual([c.map((x) => x.id), c[0].aici, c[0].calcCerut], [['ceas', 'salvarea'], true, false]);
+  // unde nu apare, nu se pornește nicio verificare
+  const f = path.join(temp('fos-leg-login-'), 'login-claude.json');
+  L.stare(personal, { env: { ...env, FOUNDEROS_LOGIN_CLAUDE: f, FOUNDEROS_CLAUDE_AUTH: path.join(__dirname, 'claude-auth-fals.js') }, config, acum });
+  assert.ok(!fs.existsSync(f), 'nicio încercare notată');
 });
 
 test('coada fișierului de bătăi: ultimul rând bun, peste un rând tăiat', () => {
