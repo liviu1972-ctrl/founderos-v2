@@ -1,6 +1,7 @@
 'use strict';
 // Versiunea programului founderOS (hotărârea lui Liviu, 26 nov.: „2.0.276”, afișată discret jos în meniu). Primele două
-// cifre le schimbă Liviu, la un pas mare, în `package.json` (`version`, din care se iau doar major și minor); ultima
+// cifre sunt pasul mare al commitului, din `docs/pasi-mari.md` (12 dec.); fără el, din `package.json` (`version`, din
+// care se iau doar major și minor), care ține și el cifrele pasului celui mai nou; ultima
 // e numărul de commituri din istoria programului, numărat de Git, deci nimic de ținut de mână. Două instalări se
 // compară dintr-o privire: „2.0.268” e cu 8 schimbări în urma lui „2.0.276”. Programul se instalează prin clonă
 // (§22), deci istoria e acolo; fără Git, versiunea rămâne doar „2.0”.
@@ -17,6 +18,13 @@
 //   noutati(dir?, vazuta) → { noutati: <câte rânduri pentru om au versiunile de după `vazuta`>, ultimele: [{ fel, text, versiune }] (două) }
 //   ziua(dir?, cale)      → ziua ultimei schimbări a unui fișier al programului („2026-12-01”) sau null
 //   contractPeScurt(dir?) → { intro, grupe: [{ titlu, randuri: [{ text, din, fel: nou|schimbat|scos|null, inainte }] }] }
+//
+// Pașii mari (12 dec., §22): cifra din mijloc e un pas mare, cu nume și pagină, din `docs/pasi-mari.md`.
+//   citestePasi(text)     → [{ id: "2.1", nume, deLa: 380, zi, anuntatLa: 404 | null, desen, peScurt, subtitlu, inJurnal, grupe: [{ titlu, fel, randuri }] }], cel mai nou întâi; [] dacă e stricat
+//   pasi(dir?)            → aceiași, din fișierul programului
+//   pasulLa(pasi, numar)  → pasul unui commit (cel mai mare `deLa` ≤ numar) sau null
+//   eNou(pas, vazuta)     → omul a trecut de la pasul dinainte și n-a citit încă de atunci
+//   pasulDeAcum(dir?, vazuta) → { id, nume, peScurt, nou, inainte: { id, nume } | null, pagina } sau null
 
 const fs = require('fs');
 const path = require('path');
@@ -38,12 +46,66 @@ function baza(dir) {
   return '2.0';
 }
 
+// ---------- Pașii mari (12 dec., §22, „Pașii mari”; macheta q) ----------
+// Cifra din mijloc e pasul mare, cu numele lui, din `docs/pasi-mari.md`: fiecare pas începe la un număr de commit
+// (`de la`), iar versiunea unui commit poartă pasul cu cel mai mare `de la` care nu-l depășește („2.0.379”, apoi
+// „2.1.380”); ultima cifră nu se reia. Fără fișier, sau cu el stricat, cifrele vin din `package.json`, ca înainte.
+const CAMPURI_PAS = { 'de la': 'deLa', ziua: 'zi', 'anunțat la': 'anuntatLa', desen: 'desen', 'pe scurt': 'peScurt', subtitlu: 'subtitlu', 'în jurnal': 'inJurnal' };
+const FELURI_GRUPA = ['merge', 'asteapta', 'faci'];
+// Textul fișierului → pașii, cel mai nou întâi; [] dacă vreun pas e stricat (fără cifre, nume, `de la` sau zi; doi
+// pași cu același `de la` sau cu aceleași cifre).
+function citestePasi(t) {
+  const sectiuni = String(t || '').replace(/<!--[\s\S]*?-->/g, '').split(/^## /m).slice(1);
+  const pasi = [];
+  for (const s of sectiuni) {
+    const [cap, ...rest] = s.split(/\r?\n/);
+    const m = /^(\d+\.\d+)\s*·\s*(\S.*?)\s*$/.exec(cap.trim());
+    if (!m) return [];
+    const pas = { id: m[1], nume: m[2], deLa: null, zi: null, anuntatLa: null, desen: null, peScurt: null, subtitlu: null, inJurnal: null, grupe: [] };
+    let grupa = null;
+    for (const l of rest) {
+      const g = /^###\s+(\S.*?)\s*(?:\((merge|asteapta|faci)\))?\s*$/.exec(l);
+      if (g) { grupa = { titlu: g[1], fel: g[2] || FELURI_GRUPA[pas.grupe.length] || null, randuri: [] }; pas.grupe.push(grupa); continue; }
+      const r = /^-\s+(\S.*?)\s*$/.exec(l);
+      if (!r) continue;
+      if (grupa) { grupa.randuri.push(r[1]); continue; }
+      const c = /^([^:]+):\s*(.*)$/.exec(r[1]);
+      const cheie = c && CAMPURI_PAS[c[1].trim().toLowerCase()];
+      if (!cheie) continue;
+      pas[cheie] = ['deLa', 'anuntatLa'].includes(cheie) ? (/^\d+$/.test(c[2]) ? Number(c[2]) : NaN) : c[2] || null;
+    }
+    if (!(Number.isInteger(pas.deLa) && pas.deLa > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(pas.zi || '') || Number.isNaN(pas.anuntatLa)) return [];
+    pas.grupe = pas.grupe.filter((x) => x.randuri.length);
+    pasi.push(pas);
+  }
+  pasi.sort((a, b) => b.deLa - a.deLa);
+  if (new Set(pasi.map((p) => p.deLa)).size !== pasi.length || new Set(pasi.map((p) => p.id)).size !== pasi.length) return [];
+  return pasi;
+}
+function pasi(dir = PROGRAM) {
+  try { return citestePasi(fs.readFileSync(path.join(dir, 'docs', 'pasi-mari.md'), 'utf8')); } catch { return []; }
+}
+// Pasul unui număr de commit: cel cu cel mai mare `de la` ≤ număr; null fără pași sau sub primul.
+const pasulLa = (lista, numar) => (Number.isInteger(numar) ? (lista || []).find((p) => p.deLa <= numar) || null : null);
+// Cifrele unei versiuni: ale pasului ei, altfel cele din `package.json`.
+const cifreLa = (lista, numar, b) => { const p = pasulLa(lista, numar); return p ? p.id : b; };
+// „Nou” pentru om: a citit jurnalul cândva (`vazuta` > 0), dar înainte de commitul care a adus pasul. Cine a venit direct
+// pe pas (0) n-a trecut de nicăieri.
+const eNou = (pas, vazuta) => { const v = Number(vazuta) || 0; return !!(pas && Number.isInteger(pas.anuntatLa) && v > 0 && v < pas.anuntatLa); };
+// Pasul de acum al programului, pentru panoul versiunii: { id, nume, peScurt, nou, inainte: { id, nume } | null, pagina }.
+function pasulDeAcum(dir = PROGRAM, vazuta = 0, lista = pasi(dir), numar = versiune(dir).numar) {
+  const p = pasulLa(lista, numar);
+  if (!p) return null;
+  const vechi = lista[lista.indexOf(p) + 1] || null;
+  return { id: p.id, nume: p.nume, peScurt: p.peScurt, nou: eNou(p, vazuta), inainte: vechi ? { id: vechi.id, nume: vechi.nume } : null, pagina: p.grupe.length > 0 };
+}
+
 function versiune(dir = PROGRAM) {
-  const b = baza(dir);
   const n = Number.parseInt(git(dir, ['rev-list', '--count', 'HEAD']) || '', 10);
   const ultim = git(dir, ['log', '-1', '--format=%h %cs']);
   const [commit, data] = ultim ? ultim.split(' ') : [null, null];
   const numar = Number.isInteger(n) && n > 0 ? n : null;
+  const b = cifreLa(pasi(dir), numar, baza(dir));
   return { versiune: numar ? `${b}.${numar}` : b, baza: b, numar, commit: commit || null, data: /^\d{4}-\d{2}-\d{2}$/.test(data || '') ? data : null };
 }
 
@@ -84,6 +146,7 @@ function jurnal(dir = PROGRAM, { cate = 60 } = {}) {
     const total = Number.parseInt(git(dir, ['rev-list', '--count', 'HEAD']) || '', 10);
     if (out === null || !Number.isInteger(total)) return [];
     const b = baza(dir);
+    const lista = pasi(dir);
     // istoria e liniară (fără commituri de unire): numărul fiecăruia se socotește din cel de sus; altfel, întrebat
     const liniara = git(dir, ['rev-list', '--merges', '--count', 'HEAD']) === '0';
     const vechi = inainte(dir);
@@ -92,7 +155,9 @@ function jurnal(dir = PROGRAM, { cate = 60 } = {}) {
       const numar = liniara ? total - i : Number.parseInt(git(dir, ['rev-list', '--count', hash]) || '', 10) || null;
       const dinCommit = randuri(corp);
       const scrise = dinCommit.length ? dinCommit : (vechi.find((v) => hash.startsWith(v.prefix)) || { schimbari: [] }).schimbari;
-      return { numar, versiune: numar ? `${b}.${numar}` : b, commit: hash.slice(0, 7), data, subiect, schimbari: scrise };
+      // fiecare versiune cu pasul ei: peste pragul unui pas, cifrele din mijloc se schimbă (12 dec.)
+      const c = cifreLa(lista, numar, b);
+      return { numar, versiune: numar ? `${c}.${numar}` : c, pas: c, commit: hash.slice(0, 7), data, subiect, schimbari: scrise };
     });
   });
 }
@@ -134,4 +199,4 @@ function contractPeScurt(dir = PROGRAM) {
   return { intro, grupe };
 }
 
-module.exports = { versiune, text, jurnal, noutati, ziua, contractPeScurt, randuri, PROGRAM };
+module.exports = { versiune, text, jurnal, noutati, ziua, contractPeScurt, randuri, citestePasi, pasi, pasulLa, eNou, pasulDeAcum, PROGRAM };

@@ -25,8 +25,116 @@ test('versiunea: major și minor din package.json, ultima cifră e numărul de c
   assert.match(v.commit, /^[0-9a-f]{7,}$/);
   assert.match(v.data, /^\d{4}-\d{2}-\d{2}$/);
   assert.strictEqual(V.text(dir), 'founderOS 2.1.3');
-  // programul însuși: „2.0.<n>”
-  assert.match(V.versiune().versiune, /^2\.0\.\d+$/);
+  // programul însuși: „2.1.<n>” (12 dec., pasul mare 2.1)
+  assert.match(V.versiune().versiune, /^2\.1\.\d+$/);
+});
+
+// ---------- Pașii mari (12 dec., §22, „Pașii mari”; macheta q) ----------
+
+const PASI = `# Pașii mari
+
+<!--
+## 9.9 · un pas din comentariu, care nu contează
+-->
+
+## 2.1 · și fără calculator lăsat pornit
+- de la: 3
+- ziua: 2026-12-09
+- anunțat la: 5
+- desen: cloud
+- pe scurt: O parte din muncă se face în cloud.
+- subtitlu: Până la 2.0, doar pe calculator.
+- în jurnal: Până acum, doar pe calculator.
+
+### Ce merge cu calculatorul închis (merge)
+- Rutinele pe ceas.
+
+### Ce așteaptă calculatorul
+- WhatsApp.
+
+### Ce ai de făcut (faci)
+- Îi spui asistentului: «Pornește ceasul în cloud pentru locul meu personal».
+
+## 2.0 · founderOS pe calculatorul tău
+- de la: 1
+- ziua: 2026-11-10
+`;
+
+test('pașii mari: citirea fișierului (câmpurile, grupele cu felul lor, comentariile sărite); lipsă sau stricat, nimic', () => {
+  const p = V.citestePasi(PASI);
+  assert.deepStrictEqual(p.map((x) => [x.id, x.nume, x.deLa, x.zi, x.anuntatLa]), [['2.1', 'și fără calculator lăsat pornit', 3, '2026-12-09', 5], ['2.0', 'founderOS pe calculatorul tău', 1, '2026-11-10', null]]);
+  assert.strictEqual(p[0].desen, 'cloud');
+  assert.strictEqual(p[0].peScurt, 'O parte din muncă se face în cloud.');
+  assert.strictEqual(p[0].inJurnal, 'Până acum, doar pe calculator.');
+  assert.deepStrictEqual(p[0].grupe.map((g) => [g.titlu, g.fel, g.randuri.length]), [['Ce merge cu calculatorul închis', 'merge', 1], ['Ce așteaptă calculatorul', 'asteapta', 1], ['Ce ai de făcut', 'faci', 1]], 'fără (fel), felul după locul grupei');
+  assert.deepStrictEqual(p[1].grupe, [], 'pasul fără grupe n-are pagină');
+  // stricat: fără `de la`, cu zi greșită, cu `anunțat la` care nu e număr, cu același `de la` sau aceleași cifre, cu capul fără „·”
+  for (const rau of [PASI.replace('- de la: 3\n', ''), PASI.replace('2026-12-09', '9 dec.'), PASI.replace('anunțat la: 5', 'anunțat la: curând'), PASI.replace('de la: 3', 'de la: 1'), PASI.replace('## 2.0 ·', '## 2.1 ·'), PASI.replace('## 2.0 · founderOS', '## 2.0 founderOS')]) {
+    assert.deepStrictEqual(V.citestePasi(rau), []);
+  }
+  assert.deepStrictEqual(V.citestePasi(''), []);
+  assert.deepStrictEqual(V.pasi(temp('fos-pasi-lipsa-')), [], 'fără fișier');
+});
+
+test('pașii mari: pasul unui commit e cel cu cel mai mare „de la” care nu-l depășește; „nou” doar pentru cine a trecut de la pasul dinainte', () => {
+  const p = V.citestePasi(PASI);
+  assert.strictEqual(V.pasulLa(p, 2).id, '2.0');
+  assert.strictEqual(V.pasulLa(p, 3).id, '2.1');
+  assert.strictEqual(V.pasulLa(p, 99).id, '2.1');
+  assert.strictEqual(V.pasulLa(p, null), null);
+  assert.strictEqual(V.pasulLa([], 3), null);
+  // programul însuși: 379 e 2.0, 380 e 2.1 (9 dec., ceasul în cloud), capul e 2.1
+  const reale = V.pasi();
+  assert.strictEqual(V.pasulLa(reale, 379).id, '2.0');
+  assert.strictEqual(V.pasulLa(reale, 380).id, '2.1');
+  assert.strictEqual(V.pasulLa(reale, V.versiune().numar).id, '2.1');
+  // S200: „nou” = a citit cândva (> 0) și înainte de commitul care a adus pasul
+  assert.strictEqual(V.eNou(p[0], 0), false, 'instalat direct pe pas: n-a trecut de nicăieri');
+  assert.strictEqual(V.eNou(p[0], 4), true);
+  assert.strictEqual(V.eNou(p[0], 5), false);
+  assert.strictEqual(V.eNou(p[0], 9), false);
+  assert.strictEqual(V.eNou(p[1], 4), false, 'pasul fără „anunțat la” nu e nou pentru nimeni');
+  assert.strictEqual(V.eNou(null, 4), false);
+});
+
+test('pașii mari: cifrele pasului celui mai nou sunt cele din package.json; pasul 2.1 are pagina, desenul și textele machetei', () => {
+  const [nou] = V.pasi();
+  const pachet = JSON.parse(fs.readFileSync(path.join(PROGRAM, 'package.json'), 'utf8')).version;
+  assert.strictEqual(nou.id, /^(\d+\.\d+)/.exec(pachet)[1], `docs/pasi-mari.md are pasul cel mai nou ${nou.id}, iar package.json ${pachet}: schimbă-le împreună`);
+  const p21 = V.pasi().find((x) => x.id === '2.1');
+  assert.deepStrictEqual([p21.deLa, p21.zi, p21.desen], [380, '2026-12-09', 'cloud']);
+  assert.ok(Number.isInteger(p21.anuntatLa) && p21.anuntatLa > 380);
+  assert.deepStrictEqual(p21.grupe.map((g) => g.titlu), ['Ce merge cu calculatorul închis', 'Ce așteaptă calculatorul', 'Ce ai de făcut']);
+  assert.match(p21.grupe[2].randuri[1], /«Pornește ceasul în cloud pentru locul meu personal»/);
+  assert.strictEqual(V.pasi().find((x) => x.id === '2.0').deLa, 1);
+});
+
+test('S199: versiunea poartă pasul commitului: 2.0.2, apoi 2.1.3, fără să se reia ultima cifră; jurnalul trece pragul; fără fișierul pașilor, ca înainte', () => {
+  const dir = temp('fos-pasi-');
+  fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ version: '2.1.0-dev' }));
+  git(dir, 'init', '-q');
+  const commit = (mesaj) => { fs.writeFileSync(path.join(dir, 'f.txt'), mesaj); git(dir, 'add', '-A'); git(dir, 'commit', '-qm', mesaj); };
+  commit('Primul\n\nNou: Ceva vechi.');
+  commit('Al doilea');
+  // fără docs/pasi-mari.md: cifrele din package.json, pentru toate
+  assert.deepStrictEqual(V.jurnal(dir).map((x) => x.versiune), ['2.1.2', '2.1.1']);
+  fs.mkdirSync(path.join(dir, 'docs'));
+  fs.writeFileSync(path.join(dir, 'docs', 'pasi-mari.md'), PASI);
+  commit('Ceasul în cloud\n\nNou: Ceasul bate și în cloud.');
+  commit('Trecerea la 2.1\n\nNou: Versiunea trece la 2.1.');
+  const v = V.versiune(dir);
+  assert.deepStrictEqual([v.versiune, v.baza, v.numar], ['2.1.4', '2.1', 4]);
+  const j = V.jurnal(dir);
+  assert.deepStrictEqual(j.map((x) => [x.versiune, x.pas]), [['2.1.4', '2.1'], ['2.1.3', '2.1'], ['2.0.2', '2.0'], ['2.0.1', '2.0']]);
+  assert.deepStrictEqual(V.pasulDeAcum(dir, 2), { id: '2.1', nume: 'și fără calculator lăsat pornit', peScurt: 'O parte din muncă se face în cloud.', nou: true, inainte: { id: '2.0', nume: 'founderOS pe calculatorul tău' }, pagina: true });
+  assert.strictEqual(V.pasulDeAcum(dir, 0).nou, false);
+  assert.strictEqual(V.pasulDeAcum(dir, 5).nou, false);
+  // un fișier stricat: din nou ca înainte, fără să cadă
+  fs.writeFileSync(path.join(dir, 'docs', 'pasi-mari.md'), '## 2.1 fără nimic\n');
+  commit('Stricat');
+  assert.strictEqual(V.versiune(dir).versiune, '2.1.5');
+  assert.deepStrictEqual(V.jurnal(dir).map((x) => x.versiune).slice(-1), ['2.1.1']);
+  assert.strictEqual(V.pasulDeAcum(dir, 2), null);
 });
 
 // Pagina, cu un DOM fals: rândul de sub om și cel din capătul panoului, cu detaliul.
@@ -80,6 +188,33 @@ test('jos în meniu: „founderOS 2.0.276”; un clic: Programul, Contractul și
   assert.strictEqual(s.copii[1], jos, 'sub om, nu în panou');
   assert.deepStrictEqual(subsolul({ versiune: '2.0.276', numar: 276, noutati: 0, ultimele: [] }).toate('nou-punct'), [], 'citite toate: fără punct');
   assert.deepStrictEqual(subsolul(undefined).toate('versiune-program'), [], 'fără versiune, rândul lipsește');
+});
+
+// S200 (12 dec., macheta q): în panou, deasupra celor trei numere, pasul mare: „Versiune nouă, 2.0 → 2.1” la omul care a
+// trecut; liniștit, doar „founderOS 2.1 · numele”, la cel venit direct pe 2.1 sau care a citit deja.
+test('S200: panoul versiunii are pasul mare: „Versiune nouă”, „2.0 → 2.1”, numele, propoziția și „Ce aduce 2.1”; liniștit, fără pastilă și fără săgeată', () => {
+  const pas = { id: '2.1', nume: 'și fără calculator lăsat pornit', peScurt: 'O parte din muncă se face acum în cloud.', nou: true, inainte: { id: '2.0', nume: 'founderOS pe calculatorul tău' }, pagina: true };
+  const program = (p) => ({ versiune: '2.1.404', baza: '2.1', numar: 404, commit: 'abc1234', data: '2026-12-12', noutati: 1, ultimele: [], pas: p });
+  const [nou] = subsolul(program(pas)).toate('versiune-program');
+  const [bloc] = nou.toate('pas-nou');
+  assert.strictEqual(nou.toate('eticheta-pas')[0].textContent, 'Versiune nouă');
+  assert.strictEqual(bloc.toate('trecere')[0].textContent, '2.0→2.1');
+  assert.strictEqual(bloc.toate('trecere')[0].atribute['aria-label'], 'de la 2.0 la 2.1');
+  assert.strictEqual(bloc.toate('pas-nume')[0].textContent, 'Și fără calculator lăsat pornit');
+  assert.strictEqual(bloc.toate('pas-ce')[0].textContent, 'O parte din muncă se face acum în cloud.');
+  assert.deepStrictEqual(bloc.toate('spre-pas').map((a) => [a.atribute.href, a.textContent]), [['#/versiuni/2.1', 'Ce aduce 2.1']]);
+  assert.match(nou.toate('panou-versiune')[0].copii[0].textContent, /Cifra din mijloc se schimbă rar, la un pas mare al programului\. Ultima crește cu unu la fiecare schimbare\.$/);
+  const panou = nou.toate('panou-versiune')[0];
+  assert.ok(panou.copii.indexOf(bloc) < panou.copii.indexOf(panou.toate('trei-numere')[0]), 'deasupra celor trei numere');
+  const [linistit] = subsolul(program({ ...pas, nou: false })).toate('versiune-program');
+  assert.deepStrictEqual(linistit.toate('eticheta-pas'), []);
+  assert.deepStrictEqual(linistit.toate('trecere'), []);
+  assert.strictEqual(linistit.toate('pas-nume')[0].textContent, 'founderOS 2.1 · și fără calculator lăsat pornit');
+  assert.strictEqual(linistit.toate('spre-pas')[0].atribute.href, '#/versiuni/2.1');
+  // un server fără pași: panoul de dinainte, cu textul de dinainte
+  const [vechi] = subsolul(program(undefined)).toate('versiune-program');
+  assert.deepStrictEqual(vechi.toate('pas-nou'), []);
+  assert.match(vechi.textContent, /Ultimul număr crește cu unu la fiecare schimbare a programului\./);
 });
 
 // ---------- Jurnalul versiunilor și contractul pe scurt (7 dec., §22) ----------
@@ -137,6 +272,30 @@ test('logica versiunilor: ziua lungă, jurnalul pe zile, culorile contractului �
   assert.strictEqual(L.culoareaInContract({ din: '1.22', fel: 'nou' }, ''), null, 'fără culori');
   assert.deepStrictEqual(L.alegerileContractului('1.22').map((x) => x[0]), ['1.22', '1.21', '1.18', '']);
   assert.deepStrictEqual(L.alegerileContractului('2.0').map((x) => x[0]), ['2.0', '']);
+});
+
+test('S201 și S202: jurnalul se rupe la pragul pasului, în aceeași zi; pașii mari pe pagina pasului, cu „pasul tău”; ce se spune asistentului, scos în evidență', () => {
+  const L = require('../interfete/baza/pagina/logica');
+  const j = [
+    { numar: 381, data: '2026-12-09', pas: '2.1', schimbari: [{ fel: 'nou' }] },
+    { numar: 380, data: '2026-12-09', pas: '2.1', schimbari: [{ fel: 'nou' }] },
+    { numar: 379, data: '2026-12-09', pas: '2.0', schimbari: [] },
+    { numar: 378, data: '2026-12-08', pas: '2.0', schimbari: [{ fel: 'scos' }] },
+  ];
+  assert.deepStrictEqual(L.jurnalPeZile(j).map((z) => [z.zi, z.pas, z.toate.map((x) => x.numar)]), [['2026-12-09', '2.1', [381, 380]], ['2026-12-09', '2.0', [379]], ['2026-12-08', '2.0', [378]]]);
+  assert.strictEqual(L.ziScurta('2026-12-09'), '9 decembrie');
+  assert.strictEqual(L.ziScurta('2026-12-09', true), '9 decembrie 2026');
+  assert.strictEqual(L.ziScurta('nu'), '');
+  const pasi = [{ id: '2.1', nume: 'și fără calculator lăsat pornit', deLa: 380, zi: '2026-12-09', grupe: [{ titlu: 'x', randuri: ['y'] }] }, { id: '2.0', nume: 'founderOS pe calculatorul tău', deLa: 1, zi: '2026-11-10', grupe: [] }];
+  assert.deepStrictEqual(L.pasiiMari(pasi, 404), [
+    { id: '2.1', nume: 'și fără calculator lăsat pornit', cand: 'din 9 decembrie 2026', alTau: true, pagina: true },
+    { id: '2.0', nume: 'founderOS pe calculatorul tău', cand: 'până la 2.0.379', alTau: false, pagina: false }]);
+  assert.deepStrictEqual(L.pasiiMari(pasi, 300).map((x) => x.alTau), [false, true]);
+  assert.deepStrictEqual(L.pasiiMari([], 1), []);
+  assert.deepStrictEqual(L.bucatiDeSpus('Îi spui asistentului: «Pornește ceasul în cloud».'), [{ text: 'Îi spui asistentului: ', deSpus: false }, { text: '«Pornește ceasul în cloud»', deSpus: true }, { text: '.', deSpus: false }]);
+  assert.deepStrictEqual(L.bucatiDeSpus('Fără nimic de spus.'), [{ text: 'Fără nimic de spus.', deSpus: false }]);
+  // pagina pasului e în amândouă aplicațiile, pe aceeași rută
+  for (const a of ['baza', 'zona-de-lucru']) assert.match(fs.readFileSync(path.join(PROGRAM, 'interfete', a, 'pagina', 'app.js'), 'utf8'), /case 'versiuni': continut = p\[1\] \? P\.paginaPasului\(p\[1\]\) : P\.paginaVersiunilor\(\)/);
 });
 
 test('pagina are stilul: rândul de jos se ascunde la telefon, cel din panou apare', () => {

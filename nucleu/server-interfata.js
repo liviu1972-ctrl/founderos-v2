@@ -13,7 +13,7 @@
 //   POST /contract/operatie/<nume>         corpul: intrarea operației (fără `de`: scrie omul de la calculator)
 //   GET  /contract/sesiuni-jurnal          1.20: sesiunea de Jurnal deschisă a organizației și cele încheiate (doar citire)
 //   GET  /server/despre                    omul de la calculator, locul, interfața, Zona de lucru, comanda de chat, versiunea programului
-//   GET  /server/versiuni                  7 dec. (§22): jurnalul versiunilor, contractul pe scurt, ecranul; doar citire
+//   GET  /server/versiuni                  7 dec. (§22): jurnalul versiunilor, contractul pe scurt, ecranul; din 12 dec., și pașii mari; doar citire
 //   GET  /server/profil                    1.9: modelul panoului de onboarding (nucleu/profil.js), doar în locul personal
 //   GET  /server/memorie?rol=<id>[&istoric=1&cauta=<cuvinte>]   1.12: memoria agentului unui rol (doar citire), la
 //                                          cerere; cu `istoric=1`, istoricul caietului, cu căutare
@@ -248,7 +248,8 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
         zona: paginaZonei ? { id: zona.id, nume: zona.nume, versiune: zona.versiune, adresa: '/zona/' } : null,
         // versiunea programului (26 nov.), discret jos în meniu: „founderOS 2.0.276”; din 7 dec., cu noutățile necitite de
         // om (după `versiune_vazuta` din setările lui) și ultimele două, pentru panoul versiunii
-        program: { ...V.versiune(), ...V.noutati(undefined, require('./setari').citeste(loc).versiune_vazuta) },
+        // din 12 dec. (§22, „Pașii mari”), și pasul mare de acum, cu numele lui și dacă omul abia a trecut la el (`nou`)
+        program: (() => { const vz = require('./setari').citeste(loc).versiune_vazuta; return { ...V.versiune(), ...V.noutati(undefined, vz), pas: V.pasulDeAcum(undefined, vz) }; })(),
         versiuni: { contractZi: V.ziua(undefined, 'contract/founderos.d.ts'), ecranZi: ziuaEcranului() },
         // cât de des recitește pagina locul cât omul lucrează în ea (2 dec., `personal\setari.yaml`)
         recitire: require('./setari').citeste(loc).recitire,
@@ -260,7 +261,9 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
     // citită o scrie pagina prin `POST /server/setari` (`versiune_vazuta`), când omul deschide jurnalul.
     if (req.method === 'GET' && p === '/server/versiuni') {
       try {
-        return trimite(res, 200, { program: V.versiune(), jurnal: V.jurnal(), vazuta: require('./setari').citeste(loc).versiune_vazuta,
+        const vazuta = require('./setari').citeste(loc).versiune_vazuta;
+        // pașii mari (12 dec.): toți, cu ce cere pagina fiecăruia; `pas`, cel de acum, ca la /server/despre
+        return trimite(res, 200, { program: V.versiune(), jurnal: V.jurnal(), vazuta, pasi: V.pasi(), pas: V.pasulDeAcum(undefined, vazuta),
           contract: { versiune: C.VERSIUNE, zi: V.ziua(undefined, 'contract/founderos.d.ts'), ...V.contractPeScurt() } });
       } catch (e) { return trimite(res, 503, eroare('indisponibil', `Jurnalul versiunilor nu s-a putut citi: ${e.message}`)); }
     }

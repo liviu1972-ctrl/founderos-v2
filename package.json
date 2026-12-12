@@ -1,6 +1,6 @@
 {
   "name": "founderos",
-  "version": "2.0.0-dev",
+  "version": "2.1.0-dev",
   "private": true,
   "description": "founderOS v2: memoria organizațională, rolurile, procesele și proiectele unui loc, peste Claude Code",
   "scripts": {

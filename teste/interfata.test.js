@@ -141,7 +141,10 @@ test('omul de la calculator: cel din membri.yaml, cu numele lui; serverul îl sp
   assert.deepStrictEqual(d.json.interfata, { id: 'baza', nume: 'founderOS', versiune: I.citeste(I.DIR_BAZA).versiune, dinProgram: true });
   assert.strictEqual(d.json.comandaChat, `cd "${fs.realpathSync(loc)}"; claude`);
   const V = require('../nucleu/versiune');
-  assert.deepStrictEqual(d.json.program, { ...V.versiune(), ...V.noutati(undefined, 0) }, 'versiunea programului (26 nov.), cu noutățile necitite (7 dec.)');
+  assert.deepStrictEqual(d.json.program, { ...V.versiune(), ...V.noutati(undefined, 0), pas: V.pasulDeAcum(undefined, 0) }, 'versiunea programului (26 nov.), cu noutățile necitite (7 dec.) și pasul mare (12 dec.)');
+  // S200 (12 dec.): instalat direct pe 2.1 (versiunea citită 0), omul vede pasul liniștit, fără „Versiune nouă”
+  assert.strictEqual(d.json.program.pas.id, V.versiune().baza);
+  assert.strictEqual(d.json.program.pas.nou, false);
   assert.deepStrictEqual(d.json.versiuni, { contractZi: V.ziua(undefined, 'contract/founderos.d.ts'), ecranZi: { aplicatie: V.ziua(undefined, 'interfete/baza/pachet.yaml'), zona: null } });
   // 7 dec. (§22): jurnalul versiunilor și contractul pe scurt, la cerere; după versiunea citită, fără noutăți
   const v = (await f.cere('/server/versiuni')).json;
@@ -150,6 +153,16 @@ test('omul de la calculator: cel din membri.yaml, cu numele lui; serverul îl sp
   assert.strictEqual(v.vazuta, 0);
   assert.strictEqual(v.contract.versiune, require('../nucleu/contract').VERSIUNE);
   assert.ok(v.contract.grupe.length === 3 && v.contract.intro);
+  // 12 dec. (§22, „Pașii mari”): pașii, cu ce cere pagina fiecăruia; fiecare versiune din jurnal cu pasul ei
+  assert.deepStrictEqual(v.pasi, V.pasi());
+  assert.deepStrictEqual(v.pasi.map((p) => p.id).slice(-2), ['2.1', '2.0']);
+  assert.deepStrictEqual(v.pas, V.pasulDeAcum(undefined, 0));
+  assert.ok(v.jurnal.every((x) => x.versiune.startsWith(`${x.pas}.`)));
+  // S200: cine a citit jurnalul înainte de commitul care a adus pasul îl vede „nou”, până citește din nou
+  const sub = V.pasi()[0].anuntatLa - 1;
+  await f.cere('/server/setari', 'POST', { versiune_vazuta: sub });
+  assert.strictEqual((await f.cere('/server/despre')).json.program.pas.nou, true);
+  assert.strictEqual((await f.cere('/server/versiuni')).json.pas.nou, true);
   await f.cere('/server/setari', 'POST', { versiune_vazuta: V.versiune().numar });
   assert.strictEqual((await f.cere('/server/despre')).json.program.noutati, 0);
   assert.strictEqual((await f.cere('/server/versiuni')).json.vazuta, V.versiune().numar);

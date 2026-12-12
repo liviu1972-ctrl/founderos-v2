@@ -2055,7 +2055,8 @@
           case 'jurnal': continut = jurnal(); break;
           case 'observatie': continut = observatie(p[1], p[2]); break;
           // 2.27.0 (§22): din panoul versiunii, jos în meniu; în comun.js, la fel în Zona de lucru
-          case 'versiuni': continut = P.paginaVersiunilor(); break;
+          // 2.36.0: pagina unui pas mare (`#/versiuni/2.1`), din panou și din capul jurnalului
+          case 'versiuni': continut = p[1] ? P.paginaPasului(p[1]) : P.paginaVersiunilor(); break;
           case 'contract': continut = P.paginaContractului(); break;
           // 2.22.0: obiectele organizației (din Sistemul Operațional) și sesiunea de Jurnal (din Jurnalul Operațional)
           case 'obiecte': continut = N2 ? N2.obiecte() : operational(); break;

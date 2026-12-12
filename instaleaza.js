@@ -372,7 +372,7 @@ function main(argv, { env = process.env } = {}) {
     const v = I().verificare(personal, { env, program: PROGRAM, sistem });
     // nivelul 2, câte o listă pe organizație de pe calculator (fără ateliere)
     const org = fs.existsSync(path.join(personal, 'loc.yaml')) ? I().verificareOrganizatii(personal, { env, program: PROGRAM, sistem, nivel1: v }) : [];
-    // versiunea programului (26 nov.), pe primul rând: „founderOS 2.0.276”
+    // versiunea programului (26 nov.), pe primul rând: „founderOS 2.1.404” (cifra din mijloc e pasul mare, 12 dec.)
     return a.json ? `${JSON.stringify({ ...v, organizatii: org }, null, 1)}\n` : `${require('./nucleu/versiune').text(PROGRAM)}\n${[v, ...org].map((x) => I().text(x)).join('\n')}`;
   }
   if (cmd === 'organizatie' && pas === 'copie') {

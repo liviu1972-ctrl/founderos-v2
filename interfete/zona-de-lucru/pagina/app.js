@@ -416,7 +416,8 @@
           case 'caz': continut = caz(p[1]); break;
           case 'diagrama': continut = diagramaSeparata(p[1], p[2]); break;
           // 1.15.0 (§22): din panoul versiunii, jos în meniu (comun.js)
-          case 'versiuni': continut = P.paginaVersiunilor(); break;
+          // 1.24.0: pagina unui pas mare (`#/versiuni/2.1`), din panou și din capul jurnalului
+          case 'versiuni': continut = p[1] ? P.paginaPasului(p[1]) : P.paginaVersiunilor(); break;
           case 'contract': continut = P.paginaContractului(); break;
           default: continut = taskurile();
         }

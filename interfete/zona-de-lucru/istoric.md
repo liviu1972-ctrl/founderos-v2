@@ -1,5 +1,9 @@
 # Istoricul Zonei de lucru
 
+## 1.24.0, 12 dec. 2026
+
+Piesele comune aduse din aplicația founderOS 2.36.0: pașii mari ai programului, la trecerea la founderOS 2.1 („și fără calculator lăsat pornit”): blocul pasului în panoul versiunii („Versiune nouă, 2.0 → 2.1” sau liniștit), capul pasului și pragul dintre pași în „Ce s-a schimbat”, și pagina pasului, `#/versiuni/2.1`, cu desenul (hotărârile lui Liviu, 12 dec.; specificația, §22, „Pașii mari”, §19, 140).
+
 ## 1.23.0, 11 dec. 2026
 
 Piesele comune aduse din aplicația founderOS 2.35.0: în „Legăturile”, rândul loginului Claude Code (conectat, expiră curând, a expirat, „nu știu”), cu ce nu mai pornește aici și comanda de copiat `claude auth login`; serverul vede loginul refăcut în cel mult un minut, pagina îl arată gri la recitire (hotărârea lui Liviu, 11 dec.; specificația, §19, 139).

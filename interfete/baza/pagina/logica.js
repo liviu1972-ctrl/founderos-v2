@@ -1279,16 +1279,41 @@
     var t = ZILE_LUNGI[d.getDay()] + ', ' + Number(m[3]) + ' ' + LUNI_LUNGI[Number(m[2]) - 1] + (m[1] !== String(new Date().getFullYear()) ? ' ' + m[1] : '');
     return t.charAt(0).toUpperCase() + t.slice(1);
   }
-  // Jurnalul pe zile, în ordinea lui: { zi, toate, pentruOm (cu rânduri), interne (fără) }
+  // Jurnalul pe zile, în ordinea lui: { zi, pas, toate, pentruOm (cu rânduri), interne (fără) }. Din 12 dec. (§22, „Pașii
+  // mari”), o zi în care începe un pas se rupe în două: pragul dintre pași stă între ele.
   function jurnalPeZile(jurnal) {
     var zile = [];
     (jurnal || []).forEach(function (v) {
-      var z = zile.length && zile[zile.length - 1].zi === v.data ? zile[zile.length - 1] : null;
-      if (!z) { z = { zi: v.data, toate: [], pentruOm: [], interne: [] }; zile.push(z); }
+      var z = zile.length && zile[zile.length - 1].zi === v.data && zile[zile.length - 1].pas === (v.pas || null) ? zile[zile.length - 1] : null;
+      if (!z) { z = { zi: v.data, pas: v.pas || null, toate: [], pentruOm: [], interne: [] }; zile.push(z); }
       z.toate.push(v);
       (v.schimbari && v.schimbari.length ? z.pentruOm : z.interne).push(v);
     });
     return zile;
+  }
+  // „9 decembrie” (cu anul: „9 decembrie 2026”)
+  function ziScurta(s, cuAn) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ''));
+    return m ? Number(m[3]) + ' ' + LUNI_LUNGI[Number(m[2]) - 1] + (cuAn ? ' ' + m[1] : '') : '';
+  }
+  // Pașii mari, pentru lista de pe pagina pasului (12 dec.; `pasi`, cel mai nou întâi, de la `GET /server/versiuni`):
+  // [{ id, nume, cand: „din 9 decembrie 2026” | „până la 2.0.379”, alTau, pagina }]; `alTau`: pasul versiunii omului.
+  function pasiiMari(pasi, numar) {
+    var lista = pasi || [];
+    var alTau = null;
+    for (var i = 0; i < lista.length && alTau === null; i++) if (numar && lista[i].deLa <= numar) alTau = lista[i].id;
+    return lista.map(function (p, k) {
+      return { id: p.id, nume: p.nume, cand: k === 0 ? 'din ' + ziScurta(p.zi, true) : 'până la ' + p.id + '.' + (lista[k - 1].deLa - 1), alTau: p.id === alTau, pagina: !!(p.grupe && p.grupe.length) };
+    });
+  }
+  // Rândurile unei grupe de pe pagina pasului: ce omul îi spune asistentului stă între « » și se scoate în evidență.
+  // → [{ text, deSpus: bool }]
+  function bucatiDeSpus(t) {
+    var s = String(t || '');
+    var k = s.indexOf('«');
+    var j = k < 0 ? -1 : s.indexOf('»', k);
+    if (j < 0) return [{ text: s, deSpus: false }];
+    return [{ text: s.slice(0, k), deSpus: false }, { text: s.slice(k, j + 1), deSpus: true }].concat(bucatiDeSpus(s.slice(j + 1))).filter(function (b) { return b.text; });
   }
   // „1.22” față de „1.9”: după cifra mare, apoi după cea mică (nu ca text)
   function comparaVersiuni(a, b) {
@@ -1315,7 +1340,7 @@
 
   return {
     momentul: momentul, inUrma: inUrma, legaturi: legaturi, asteaptaCalculatorul: asteaptaCalculatorul, alCui: alCui,
-    FEL_SCHIMBARE: FEL_SCHIMBARE, ziLunga: ziLunga, jurnalPeZile: jurnalPeZile, comparaVersiuni: comparaVersiuni, culoareaInContract: culoareaInContract, alegerileContractului: alegerileContractului,
+    FEL_SCHIMBARE: FEL_SCHIMBARE, ziLunga: ziLunga, jurnalPeZile: jurnalPeZile, ziScurta: ziScurta, pasiiMari: pasiiMari, bucatiDeSpus: bucatiDeSpus, comparaVersiuni: comparaVersiuni, culoareaInContract: culoareaInContract, alegerileContractului: alegerileContractului,
     modelulRularii: modelulRularii,
     esteYobi: esteYobi, cuAgentul: cuAgentul, mare: mare, numeleAgentilor: numeleAgentilor,
     grupeleCresterii: grupeleCresterii, elementeleStrategiei: elementeleStrategiei, rolurileOrganizatiei: rolurileOrganizatiei, rolurilePeOameni: rolurilePeOameni,

@@ -653,17 +653,64 @@
       const spre = (href, text) => h('a', { clasa: 'spre', href }, h('span', { text }), ic('chevron-right'));
       const rand = (cine, nr, ce, leg) => h('li', {}, h('span', { clasa: 'cine-e', text: cine }), h('span', { clasa: 'nr-v', text: nr }), h('span', { clasa: 'ce-e', text: ce }), leg || null);
       const noi = p.noutati || 0;
+      const pas = p.pas || null;
       return h('details', { clasa, open: !!deschis },
-        h('summary', { 'data-tip': noi ? `${noi === 1 ? 'O schimbare necitită' : `${noi} schimbări necitite`}: un clic, ca să vezi ce s-a schimbat` : 'Versiunea programului: un clic, pentru detalii' },
+        h('summary', { 'data-tip': noi ? `${pas && pas.nou ? `Versiune nouă, ${pas.id}. ` : ''}${noi === 1 ? 'O schimbare necitită' : `${noi} schimbări necitite`}: un clic, ca să vezi ce s-a schimbat` : 'Versiunea programului: un clic, pentru detalii' },
           h('span', { clasa: 't', text: `founderOS ${p.versiune}` }), noi ? h('span', { clasa: 'nou-punct', role: 'img', 'aria-label': 'are schimbări necitite' }) : null),
         h('div', { clasa: 'panou-versiune' },
-          h('p', { clasa: 'mic', text: `${p.data ? `Adus la zi pe ${L.zi(p.data)}`.replace(/\.?$/, '. ') : ''}Ultimul număr crește cu unu la fiecare schimbare a programului.` }),
+          h('p', { clasa: 'mic', text: `${p.data ? `Adus la zi pe ${L.zi(p.data)}`.replace(/\.?$/, '. ') : ''}${pas ? 'Cifra din mijloc se schimbă rar, la un pas mare al programului. Ultima crește cu unu la fiecare schimbare.' : 'Ultimul număr crește cu unu la fiecare schimbare a programului.'}` }),
+          // pasul mare de acum (12 dec., §22, „Pașii mari”; macheta q): „Versiune nouă, 2.0 → 2.1” cât omul abia a
+          // trecut la el; altfel, liniștit, doar numele
+          pas ? blocPas(pas) : null,
           h('ul', { clasa: 'trei-numere' },
             rand('Programul', p.versiune, 'Tot founderOS: ce fac asistentul și agenții, ceasul și ecranul.', spre('#/versiuni', noi ? `Ce s-a schimbat (${noi} ${noi === 1 ? 'nouă' : 'noi'})` : 'Ce s-a schimbat')),
             d.contract ? rand('Contractul', d.contract, `Regula dintre program și ecran: ce poate vedea aplicația și ce poate face.${dinZiua(vz.contractZi)}`, spre('#/contract', 'Contractul, pe scurt')) : null,
             ecran ? rand('Ecranul', ecran.versiune, `Aplicația pe care o vezi. Are numărul ei, care crește doar când se schimbă ecranul.${dinZiua(ecran.zi)}`) : null),
           (p.ultimele || []).length ? [h('div', { clasa: 'eticheta-setari', text: 'Ultimele schimbări' }),
             h('ul', { clasa: 'ultimele' }, p.ultimele.map((s) => h('li', {}, felSchimbare(s.fel), textSchimbare(s))))] : null));
+    }
+
+    // ---------- Pașii mari (12 dec., §22, „Pașii mari”; macheta q) ----------
+    // Cifra din mijloc e un pas mare, cu nume și pagină (`docs/pasi-mari.md`). „Nou” (`pas.nou`, socotit de server): omul
+    // a citit jurnalul cândva, dar înainte de commitul care a adus pasul. Atunci: pastila „Versiune nouă” și „2.0 → 2.1”;
+    // altfel forma liniștită, doar „founderOS 2.1 · numele”. Nimic nu sare în față: punctul verde, panoul, capul
+    // jurnalului și pagina pasului.
+    const marePrima = (s) => String(s || '').charAt(0).toUpperCase() + String(s || '').slice(1);
+    const trecere = (pas) => h('span', { clasa: 'trecere', 'aria-label': `de la ${pas.inainte.id} la ${pas.id}` },
+      h('span', { clasa: 'v-veche', text: pas.inainte.id }), h('span', { clasa: 'sageata-t', 'aria-hidden': 'true', text: '→' }), h('span', { clasa: 'v-noua', text: pas.id }));
+    const eticheta = (text) => h('span', { clasa: 'eticheta-pas' }, ic('sparkles'), text);
+    const sprePas = (pas, text) => (pas.pagina !== false ? h('a', { clasa: 'spre-pas', href: `#/versiuni/${pas.id}` }, h('span', { text: text || `Ce aduce ${pas.id}` }), ic('chevron-right')) : null);
+    const nouCuTrecere = (pas) => !!(pas.nou && pas.inainte);
+    function blocPas(pas) {
+      if (nouCuTrecere(pas)) {
+        return h('div', { clasa: 'pas-nou' },
+          h('div', { clasa: 'pas-sus' }, eticheta('Versiune nouă'), trecere(pas)),
+          h('p', { clasa: 'pas-nume', text: marePrima(pas.nume) }),
+          pas.peScurt ? h('p', { clasa: 'pas-ce', text: pas.peScurt }) : null,
+          sprePas(pas));
+      }
+      return h('div', { clasa: 'pas-nou linistit' },
+        h('p', { clasa: 'pas-nume' }, h('span', { clasa: 'nr', text: `founderOS ${pas.id}` }), h('span', { clasa: 'punct-mijloc', 'aria-hidden': 'true', text: ' · ' }), h('span', { text: pas.nume })),
+        sprePas(pas));
+    }
+    // Capul pasului, deasupra jurnalului: `pas` (de la server, cu `nou`) și pasul întreg din `pasi` (`inJurnal`, ziua).
+    function capulPasului(pas, intreg, program) {
+      const nou = nouCuTrecere(pas);
+      const ziua = program && program.data ? L.ziScurta(program.data) : '';
+      return h('section', { clasa: `cap-pas${nou ? '' : ' linistit'}`, 'aria-label': `founderOS ${pas.id}` },
+        nou ? h('div', { clasa: 'pas-sus' }, eticheta(`Versiune nouă${ziua ? ` · ${ziua}` : ''}`), trecere(pas)) : null,
+        h('h2', {}, h('span', { clasa: 'nr', text: `founderOS ${pas.id}` }), h('span', { clasa: 'punct-mijloc', 'aria-hidden': 'true', text: ' · ' }), h('span', { text: marePrima(pas.nume) })),
+        nou ? h('p', { clasa: 'pas-ce', text: `Ai trecut de la ${pas.inainte.id} la ${pas.id}.${intreg && intreg.inJurnal ? ` ${intreg.inJurnal}` : ''}` })
+          : pas.peScurt ? h('p', { clasa: 'pas-ce', text: pas.peScurt }) : null,
+        sprePas(pas));
+    }
+    // Pragul dintre doi pași, pe toată lățimea jurnalului: `sus`, pasul de deasupra (cel nou); `jos`, cel dinainte.
+    function pragulPasului(sus, jos) {
+      return h('div', { clasa: 'prag-pas', role: 'separator', 'aria-label': `Aici începe founderOS ${sus.id}` },
+        h('div', { clasa: 'prag-sus' }, ic('arrow-up'), h('span', {}, 'De aici în sus, ', h('b', { text: `founderOS ${sus.id}` }), sus.nume ? ` · ${sus.nume}` : ''),
+          sus.zi ? h('span', { clasa: 'prag-zi', text: `din ${L.ziScurta(sus.zi)}` }) : null),
+        h('div', { clasa: 'prag-linie' }),
+        h('div', { clasa: 'prag-jos' }, ic('arrow-down'), h('span', {}, 'Până aici, ', h('b', { text: `founderOS ${jos.id}` }), jos.nume ? ` · ${jos.nume}` : '')));
     }
 
     // „Ce s-a schimbat” (#/versiuni) și „Contractul, pe scurt” (#/contract), în amândouă aplicațiile. Datele vin la
@@ -715,21 +762,138 @@
           x.numar === pr.numar ? h('span', { clasa: 'eticheta-v ultima', text: 'versiunea ta' }) : necitita(x) ? h('span', { clasa: 'eticheta-v', text: 'necitită' }) : null),
         x.schimbari.length ? h('ul', { clasa: 'schimbari' }, x.schimbari.map((s) => h('li', {}, felSchimbare(s.fel), textSchimbare(s))))
           : h('p', { clasa: 'mic', text: `Intern: ${x.subiect}` }));
+      const pasi = d.pasi || [];
+      const pasul = (id) => pasi.find((x) => x.id === id) || { id, nume: null, zi: null };
+      const zile = L.jurnalPeZile(d.jurnal);
       return [
         inapoiDinVersiuni(),
         h('h1', { text: 'Ce s-a schimbat în founderOS' }),
+        d.pas ? capulPasului(d.pas, pasul(d.pas.id), pr) : null,
         h('div', { clasa: 'cap-versiuni' },
           h('p', { clasa: 'mic', text: `${`Ai versiunea ${pr.versiune}${pr.data ? `, de pe ${L.zi(pr.data)}` : ''}`.replace(/\.?$/, '.')} Cea mai nouă e sus.` }),
           alegeDin('Ce arată', [[false, 'Ce vezi tu'], [true, 'Tot, și ce e intern']], vers.tot, (v) => { vers.tot = v; deseneaza(); })),
-        d.jurnal.length ? L.jurnalPeZile(d.jurnal).map((z) => h('section', { clasa: 'zi-jurnal' },
+        // pragul dintre doi pași stă între ultima versiune a celui vechi și prima a celui nou, doar când jurnalul le are pe amândouă
+        d.jurnal.length ? zile.map((z, k) => [k && z.pas && zile[k - 1].pas && z.pas !== zile[k - 1].pas ? pragulPasului(pasul(zile[k - 1].pas), pasul(z.pas)) : null, h('section', { clasa: 'zi-jurnal' },
           h('h2', { text: L.ziLunga(z.zi) }),
           (vers.tot ? z.toate : z.pentruOm).map(bloc),
           !vers.tot && z.interne.length ? h('details', { clasa: 'interne' },
             h('summary', {}, ic('chevron-right'), z.interne.length === 1 ? 'și o schimbare internă' : `și ${z.interne.length} schimbări interne`),
-            h('ul', {}, z.interne.map((x) => h('li', { text: `${x.versiune}: ${x.subiect}` })))) : null))
+            h('ul', {}, z.interne.map((x) => h('li', { text: `${x.versiune}: ${x.subiect}` })))) : null)])
           : h('p', { clasa: 'mic', text: 'Istoria programului nu se poate citi aici: programul nu e instalat cu Git.' }),
         d.jurnal.length ? h('p', { clasa: 'mic', text: `Sunt aici ultimele ${d.jurnal.length} schimbări ale programului.` }) : null,
       ];
+    }
+
+    // Pagina pasului (`#/versiuni/2.1`, 12 dec.; macheta q): titlul, subtitlul, desenul pasului (după numele lui din
+    // `docs/pasi-mari.md`), grupele („Ce merge cu calculatorul închis”, „Ce așteaptă calculatorul”, „Ce ai de făcut”),
+    // pașii mari și drumul spre toate schimbările. Deschiderea ei scrie versiunea citită, ca jurnalul.
+    const ICONITA_FELULUI = { merge: 'circle-check', asteapta: 'hourglass', faci: 'hand' };
+    function paginaPasului(id) {
+      const d = dateleVersiunilor();
+      if (!d) return asteptVersiunile(`Ce aduce ${id}`);
+      citesteVersiunea(d);
+      const pasi = d.pasi || [];
+      const p = pasi.find((x) => x.id === id);
+      const lista = L.pasiiMari(pasi, d.program && d.program.numar);
+      const pasiiMari = h('section', { clasa: 'pasii-mari' },
+        h('h3', { text: 'Pașii mari ai programului' }),
+        h('ul', {}, lista.map((x) => h('li', { clasa: x.alTau ? 'acum' : null },
+          x.pagina && x.id !== id ? h('a', { href: `#/versiuni/${x.id}` }, h('b', { text: x.id })) : h('b', { text: x.id }),
+          h('span', { text: ` · ${x.nume} · ${x.cand}` }), x.alTau ? h('span', { clasa: 'eticheta-v ultima', text: 'pasul tău' }) : null))),
+        h('a', { clasa: 'spre', href: '#/versiuni' }, h('span', { text: 'Toate schimbările' }), ic('chevron-right')));
+      if (!p || !p.grupe || !p.grupe.length) {
+        return [inapoiDinVersiuni(), h('h1', { text: p ? `founderOS ${p.id}: ${p.nume}` : `founderOS ${id}` }),
+          h('p', { clasa: 'mic', text: p ? (p.peScurt || 'Pasul acesta n-are o pagină a lui.') : 'Programul nu are un pas mare cu aceste cifre.' }), pasiiMari];
+      }
+      const acum = d.pas && d.pas.id === p.id ? d.pas : null;
+      const vechi = pasi[pasi.indexOf(p) + 1] || null;
+      const nou = !!(acum && nouCuTrecere(acum));
+      const desen = DESENE[p.desen];
+      return [
+        inapoiDinVersiuni(),
+        h('header', { clasa: 'pas-erou' },
+          nou ? h('div', { clasa: 'pas-sus' }, eticheta('Versiune nouă'), trecere(acum)) : null,
+          h('h1', { text: `founderOS ${p.id}: ${p.nume}` }),
+          p.subtitlu ? h('p', { clasa: 'pas-sub', text: p.subtitlu }) : null),
+        desen && vechi ? desen(p, vechi) : null,
+        p.grupe.map((g) => h('section', { clasa: `pas-grupa ${g.fel || ''}` },
+          h('h2', {}, ic(ICONITA_FELULUI[g.fel] || 'info'), g.titlu),
+          h('ul', {}, g.randuri.map((r) => h('li', {}, L.bucatiDeSpus(r).map((b) => (b.deSpus ? h('span', { clasa: 'de-spus', text: b.text }) : b.text))))))),
+        pasiiMari,
+      ];
+    }
+
+    // Desenul pasului 2.1 („cloud”): de unde lucrezi, unde se lucrează, unde stau lucrurile, cu comutatorul „2.0 · până
+    // acum” / „2.1 · de acum” (pornit pe pasul nou; butoane, deci merge de la tastatură). Asistentul omului, pe nume,
+    // când îl are; organizația, pe nume, doar într-un loc de organizație; agenții organizației, fără nume inventate.
+    const desenAles = { stare: null };
+    const DESENE = { cloud: desenulCloud };
+    function desenulCloud(pas, vechi) {
+      const ales = desenAles.stare === vechi.id ? vechi.id : pas.id;
+      const nou = ales === pas.id;
+      const ap = stare.inst && stare.inst.om ? stare.inst.om.agentPersonal : null;
+      const asistent = ap && ap.personaj ? ap.personaj : null;
+      const org = stare.inst && stare.inst.loc && stare.inst.loc.fel === 'organizatie' ? stare.inst.loc.nume : null;
+      const locOrg = org ? `Locul organizației · ${org}` : 'Locul organizației';
+      const calc = nou ? 'cât e pornit' : 'trebuia lăsat pornit';
+      const sageata = (doua) => h('span', { clasa: `sag${doua ? ' doua' : ''}`, 'aria-hidden': 'true' });
+      const cercAsistent = () => (asistent ? h('span', { clasa: 'arh-cerc', 'aria-hidden': 'true', text: L.initiale(asistent) }) : h('span', { clasa: 'arh-cerc', 'aria-hidden': 'true' }, ic('sparkles')));
+      const cercAgenti = () => h('span', { clasa: 'arh-cerc', 'aria-hidden': 'true' }, ic('users'));
+      const pastile = () => h('div', { clasa: 'arh-pastile' },
+        h('span', { clasa: 'arh-pastila asistent' }, cercAsistent(), h('span', { text: asistent ? `${asistent} · asistentul tău` : 'asistentul tău' })),
+        h('span', { clasa: 'arh-pastila agenti' }, cercAgenti(), h('span', { text: 'agenții organizației' })));
+      const rand = (t, mic) => h('li', {}, h('span', { text: t }), mic ? h('small', { text: mic }) : null);
+      const nouIn = () => h('span', { clasa: 'arh-nou', text: `nou în ${pas.id}` });
+      const lipsa = (clasa, continut) => h('div', { clasa: `${clasa} lipsa` }, continut, h('span', { clasa: 'arh-nu', text: 'nu exista' }));
+      const cutie = (fel, aparat, titlu, et, randuri, cuNou) => h('div', { clasa: `arh-cutie ${fel}` },
+        h('div', { clasa: 'arh-cap' }, aparat ? ic(aparat) : null, h('b', { text: titlu }), cuNou ? nouIn() : null),
+        h('span', { clasa: 'arh-et', text: et }),
+        h('ul', {}, randuri),
+        pastile());
+      const strat = (t) => h('div', { clasa: 'arh-strat', text: t });
+      const desktop = nou
+        ? [rand('Discuția cu asistentul'), rand('WhatsApp, Slack, Gmail-ul secundar', 'doar aici, unde sunt instalate'), rand('Ce a rămas de făcut de la ceas')]
+        : [rand('Ceasul locului tău personal'), rand('Ceasul organizației'), rand('Discuția cu asistentul'), rand('Email, calendar, Drive'), rand('WhatsApp, Slack, Gmail-ul secundar', 'doar aici, unde sunt instalate')];
+      const cine = `${asistent ? `${asistent}, asistentul tău,` : 'asistentul tău'} și agenții organizației`;
+      const orgText = org ? `locul organizației ${org}` : 'locul organizației';
+      const descriere = nou
+        ? `Desen, founderOS ${pas.id}. De unde lucrezi: de pe telefon sau web, de pe desktop și de pe laptop. Unde se lucrează: în cloud, în contul tău Claude, care merge mereu: ceasul locului tău personal, ceasul organizației, discuția cu asistentul, emailul, calendarul și Drive-ul. Pe desktop, cât e pornit: discuția cu asistentul, WhatsApp, Slack și Gmail-ul secundar, și ce a rămas de făcut de la ceas. Pe laptop, cât e pornit: discuția cu asistentul. Peste tot sunt aceiași: ${cine}. Toate se aduc la zi prin GitHub, unde stau locul tău personal, cu ${asistent || 'asistentul tău'}, taskurile și paginile tale, și ${orgText}, cu agenții organizației, procesele, cazurile și memoria organizației; colegii tăi vin la el de pe calculatoarele lor. Cloudul și calculatoarele nu vorbesc între ele: se întâlnesc în locurile tale, pe GitHub.`
+        : `Desen, founderOS ${vechi.id}. Nu exista lucru de pe telefon sau web și nu exista nimic în cloud. Pe desktop, care trebuia lăsat pornit, rulau ceasul locului tău personal, ceasul organizației, discuția cu asistentul, emailul, calendarul și Drive-ul, WhatsApp, Slack și Gmail-ul secundar. Pe laptop, discuția cu asistentul. Peste tot erau ${asistent ? `${asistent}, asistentul tău,` : 'asistentul tău'} și agenții organizației. GitHub ținea locul tău personal și ${orgText} și aducea la zi desktopul cu laptopul.`;
+      const alege = (v) => { desenAles.stare = v; deseneaza(); const b = document.querySelector(`.arh-comutator button[data-v="${v}"]`); if (b) b.focus(); };
+      return h('figure', { clasa: `arhitectura stare-${nou ? 'noua' : 'veche'}` },
+        h('div', { clasa: 'arh-comutator' },
+          h('div', { clasa: 'alege-v', role: 'group', 'aria-label': 'Ce arată desenul' },
+            [[vechi.id, `${vechi.id} · până acum`], [pas.id, `${pas.id} · de acum`]].map(([v, t]) => h('button', { type: 'button', 'data-v': v, 'aria-pressed': String(ales === v), text: t, laclick: () => alege(v) })))),
+        h('div', { clasa: 'arh-desen', role: 'img', 'aria-label': descriere },
+          strat('De unde lucrezi'),
+          h('div', { clasa: 'arh-r3' },
+            nou ? h('span', { clasa: 'arh-aparat' }, ic('smartphone'), h('span', { text: 'Telefonul sau webul' }), nouIn())
+              : lipsa('arh-aparat', [ic('smartphone'), h('span', { text: 'Telefonul sau webul' })]),
+            h('span', { clasa: 'arh-aparat' }, ic('monitor'), h('span', { text: 'Desktopul' })),
+            h('span', { clasa: 'arh-aparat' }, ic('laptop'), h('span', { text: 'Laptopul' }))),
+          h('div', { clasa: 'arh-r3 arh-fire' }, nou ? sageata() : h('span'), sageata(), sageata()),
+          strat('Unde se lucrează'),
+          h('div', { clasa: 'arh-r3' },
+            nou ? cutie('cloud', null, 'În cloud · contul tău Claude', 'merge mereu', [
+              rand('Ceasul locului tău personal'), rand('Ceasul organizației', 'din contul comun sau din contul organizației'), rand('Discuția cu asistentul'), rand('Email, calendar, Drive')], true)
+              : lipsa('arh-cutie cloud', h('div', { clasa: 'arh-cap' }, h('b', { text: 'În cloud · contul tău Claude' }))),
+            cutie('calc', 'monitor', 'Desktopul', calc, desktop),
+            cutie('calc', 'laptop', 'Laptopul', calc, [rand('Discuția cu asistentul')])),
+          h('div', { clasa: 'arh-r3 arh-fire' }, nou ? sageata(true) : h('span'), sageata(true), sageata(true)),
+          h('div', { clasa: 'arh-banda', text: nou ? 'se aduc la zi prin GitHub' : 'GitHub aducea la zi desktopul cu laptopul' }),
+          h('div', { clasa: 'arh-r2 arh-fire' }, sageata(true), sageata(true), h('span')),
+          strat('Unde stau lucrurile · GitHub'),
+          h('div', { clasa: 'arh-r2' },
+            h('div', { clasa: 'arh-loc personal' },
+              h('div', { clasa: 'arh-cap' }, cercAsistent(), h('b', { text: 'Locul tău personal' })),
+              h('ul', {}, rand(asistent ? `Fișa și memoria asistentului tău, ${asistent}` : 'Fișa și memoria asistentului tău'), rand('Taskurile și paginile tale')),
+              h('p', { clasa: 'arh-jos', text: 'Asistentul tău vine de aici, oriunde lucrezi.' })),
+            h('div', { clasa: 'arh-loc organizatie' },
+              h('div', { clasa: 'arh-cap' }, cercAgenti(), h('b', { text: locOrg })),
+              h('ul', {}, rand('Agenții organizației, cu fișa și memoria lor'), rand('Procesele, cazurile și memoria organizației')),
+              h('p', { clasa: 'arh-jos', text: 'Agenții organizației vin de aici, la oricine lucrează în ea.' })),
+            h('div', { clasa: 'arh-colegi' }, h('span', { clasa: 'sag-o', 'aria-hidden': 'true' }), h('span', { clasa: 'arh-coleg' }, ic('users'), h('span', { text: 'Colegii tăi, de pe calculatoarele lor' }))))),
+        h('figcaption', { text: nou ? 'Cloudul și calculatoarele nu vorbesc între ele. Se întâlnesc în locurile tale, pe GitHub.' : 'Totul rula pe calculatorul tău. GitHub ținea copia și aducea la zi desktopul cu laptopul.' }));
     }
 
     const ICONITA_GRUPEI = ['eye', 'pencil', 'shield-check'];
@@ -897,6 +1061,6 @@
 
     return { L, stare, h, adauga, goleste, camp, alege, valori, faraGoale, deschizator, ic, avatar, cuPoza, semn, felul, agentulMeu, cere, operatie, incarca, spune, anunta, scrie, conflict, deCopiat, formatat, agentul, reimprospateaza,
       FEL, semnFel, cineFaceEl, fluxul, meniul, comutator, omulJos, cautarea, rezultate, porneste, ajutorPeTask, pasulRecitirii,
-      paginaVersiunilor, paginaContractului };
+      paginaVersiunilor, paginaContractului, paginaPasului };
   };
 }(typeof self !== 'undefined' ? self : this));
