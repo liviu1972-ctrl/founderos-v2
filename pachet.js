@@ -16,6 +16,11 @@
 //                    apoi avertismentele și golurile spuse cinstit („[de aflat: …]”), care nu opresc publicarea
 //   publica <id>     verificarea trece, folderul pachetului se comite și versiunea primește tagul `<id>-<versiune>`;
 //                    organizațiile iau pachetul doar dintr-o versiune publicată
+//   livreaza <id> --organizatie <loc> [--scoate]
+//                    un conector, către o singură organizație (13 dec.; §10): ultima versiune publicată, întreagă, în
+//                    `<loc>/conectori/<id>/`, cu `livrare.json` (versiunea, ziua, cine, amprenta); commitul ia doar acel
+//                    folder, iar sincronizarea locului îl duce la membri, care îl instalează cu `conector.js instaleaza
+//                    <id>`; cu --scoate, livrarea pleacă (ce e instalat la oameni rămâne până la `conector.js scoate`)
 //   lista [--json]   pachetele locului: versiunea din lucru, ultima publicată, rețeta după care sunt făcute
 //
 // Locul pachetelor e folderul curent sau `--loc <cale>`. În loc de <id> se poate da calea unui pachet.
@@ -28,7 +33,7 @@ const { parseaza } = require('./nucleu/yaml');
 function argumente(argv) {
   const a = { _: [] };
   for (let i = 0; i < argv.length; i++) {
-    if (['--piese', '--nume', '--loc', '--fel', '--forma', '--de-la'].includes(argv[i])) a[argv[i].slice(2)] = argv[++i];
+    if (['--piese', '--nume', '--loc', '--fel', '--forma', '--de-la', '--organizatie'].includes(argv[i])) a[argv[i].slice(2)] = argv[++i];
     else if (argv[i].startsWith('--')) a[argv[i].slice(2)] = true;
     else a._.push(argv[i]);
   }
@@ -77,6 +82,25 @@ function main() {
     console.log(`Publicat: ${r.tag}${r.dinVersiunea ? ` (înainte: ${r.dinVersiunea})` : ''}${r.comis ? '; folderul pachetului comis' : ''}; tagul pleacă la depozitul de la distanță la sincronizarea locului.`);
     return 0;
   }
+  if (comanda === 'livreaza') {
+    const [x] = rest;
+    if (!x || !a.organizatie || a.organizatie === true) throw new Error('Folosire: node pachet.js livreaza <id> --organizatie <loc> [--scoate]');
+    const C = require('./nucleu/conectori');
+    if (a.scoate) {
+      const r = C.retrageLivrarea({ organizatie: a.organizatie, id: path.basename(x) });
+      console.log(`Livrarea conectorului „${r.id}”${r.versiune ? ` ${r.versiune}` : ''} e retrasă din organizația „${r.nume}”${r.comis ? '; commitul pleacă la sincronizarea locului' : ''}. Ce e instalat la oameni rămâne până la \`conector.js scoate ${r.id}\`.`);
+      return 0;
+    }
+    const dir = dirPachet(loc, x);
+    const org = path.resolve(a.organizatie);
+    const r = C.livreaza({ pachet: dir, organizatie: org, de: require('./nucleu/om').omulDeAici(org).om });
+    if (r.neschimbat) { console.log(`Conectorul „${r.id}” ${r.versiune} e deja livrat în organizația „${r.nume}”, neschimbat.`); return 0; }
+    console.log(`Livrat: conectorul „${r.id}” ${r.versiune}${r.dinVersiunea ? ` (înainte: ${r.dinVersiunea})` : ''} în organizația „${r.nume}” (conectori/${r.id}/)${r.comis ? '; commitul pleacă la sincronizarea locului' : ''}.`);
+    console.log(r.al === 'organizatie'
+      ? `E al organizației: îl instalează doar omul la care stă cheia, cu \`node conector.js instaleaza ${r.id} --organizatie <loc>\`.`
+      : `Membrii îl instalează, fiecare la el, cu \`node conector.js instaleaza ${r.id}\`; cine îl are deja află de versiunea nouă din \`conector.js stare\` și la pornirea sesiunii.`);
+    return 0;
+  }
   if (comanda === 'lista') {
     const c = P.conventii(fs.existsSync(path.join(loc, 'loc.yaml')) ? loc : null);
     const rand = pachetele(loc).map((id) => {
@@ -89,7 +113,7 @@ function main() {
     else for (const r of rand) console.log(`${r.fel === 'conector' ? `conector ${r.id} (${[].concat(r.capacitati).join(', ')})` : r.fel === 'interfata' ? `interfața ${r.id}` : r.id}: în lucru ${r.versiune}, publicată ${r.publicata || 'niciuna'}; rețeta ${r.reteta}${r.reteta < r.reteta_locului ? ` (rețeta e la ${r.reteta_locului})` : ''}${r.fel === 'rol' ? `; piese: ${[].concat(r.piese).join(', ') || 'niciuna'}` : ''}`);
     return 0;
   }
-  throw new Error('Folosire: node pachet.js nou|verifica|publica|lista … (vezi capul fișierului)');
+  throw new Error('Folosire: node pachet.js nou|verifica|publica|livreaza|lista … (vezi capul fișierului)');
 }
 
 try { process.exit(main()); } catch (e) { console.error(e.message); process.exit(1); }

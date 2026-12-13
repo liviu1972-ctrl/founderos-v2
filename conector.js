@@ -3,10 +3,11 @@
 // Conectorii omului de la acest calculator (§10). Pachetele lor se fac și se publică în locul pachetelor, cu
 // `pachet.js` (felul `conector`); aici se instalează la om, se văd și se pornesc.
 //
-//   stare [--json]          conectorii cunoscuți (ai programului și ai omului), conectați sau nu, și, într-un loc,
-//                           capacitățile cerute de rolurile lui care lipsesc, cu pașii de conectare
+//   stare [--json]          conectorii cunoscuți (ai programului și ai omului), conectați sau nu, cu versiunea mai nouă
+//                           a unuia instalat, și, într-un loc, capacitățile cerute de rolurile lui care lipsesc, cu pașii
 //   instaleaza <id> [--sursa <locul pachetelor>] [--organizatie <loc>] [--fara-inregistrare] [--fara-dependente]
-//                           conectorul, din ultima versiune publicată, în locul personal (`conectori/<id>/`); unul
+//                           conectorul, din ultima versiune publicată (locul pachetelor, o livrare într-o organizație
+//                           de pe calculator sau programul: cea mai nouă), în locul personal (`conectori/<id>/`); unul
 //                           propriu se înregistrează ca server MCP de utilizator; unul al organizației se declară
 //                           acolo ca un cont de serviciu; unul cu `dependente_la_om: lock` primește biblioteca în
 //                           profilul omului (`npm ci --ignore-scripts`, spus înainte)
@@ -70,14 +71,19 @@ function stare(loc, personal, json) {
   // asocierea WhatsApp-ului (7 dec.): programul de instalare sare peste ea când e făcută
   const asociere = (p) => (p.id === 'whatsapp' && p.instalat ? { asociere: require('./nucleu/starea-legaturilor').asociereaWhatsapp() } : {});
   const randuri = pachete.map((p) => ({ id: p.id, nume: p.nume, forma: p.forma, capacitati: p.capacitati, conectat: C.conectat(p, config), stare: C.stareConector(p, config) || 'lipsa', instalare: path.join(p.dir, 'instalare.md'), ...(p.usa && p.instalat ? { usa: U.stare(p) } : {}), ...(p.autorizare && p.instalat ? { autorizare: legatura(p) } : {}), ...asociere(p) }));
+  // versiunea mai nouă a unui conector instalat, din oricare sursă de pe calculator (13 dec.)
+  for (const n of C.versiuniNoi(personal)) { const r = randuri.find((y) => y.id === n.id); if (r) r.versiune_noua = { ...n, comanda: C.comandaLaZi(n, PROGRAM) }; }
   const esteLoc = fs.existsSync(path.join(loc, 'loc.yaml'));
   const cunoscute = C.cunoscute(personal);
+  // un conector al organizației declarat la alt om: la cine stă, nu pașii de instalare (13 dec.)
+  const conturi = esteLoc ? (require('./nucleu/yaml').parseaza(fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8')) || {}).conturi_de_serviciu || [] : [];
   // „agentul Yobi”, niciodată „Yobi” singur (proba 122)
-  const lipsa = esteLoc ? C.capacitatiLipsa(citesteRoluri(loc).filter((r) => !r.pregatit).map((r) => ({ ...r, nume: numeInText(r) })), cunoscute, config) : [];
+  const lipsa = esteLoc ? C.capacitatiLipsa(citesteRoluri(loc).filter((r) => !r.pregatit).map((r) => ({ ...r, nume: numeInText(r) })), cunoscute, config, { conturi, om: omulDeAici(loc).om }) : [];
   if (json) { console.log(JSON.stringify({ conectori: randuri, lipsa }, null, 1)); return 0; }
   for (const r of randuri) {
     // din contul Claude (8 dec.): și „de reconectat” („Needs authentication”) și „nu se știe” (nicio sursă încă)
     console.log(`${{ legat: 'conectat', de_reconectat: 'de reconectat (aplicația Claude: Setări → Conectori, „Connect”)', nu_stiu: 'nu se știe' }[r.stare] || 'lipsește'}  ${r.id} (${r.nume}, ${r.forma}): ${r.capacitati.join(', ')}`);
+    if (r.versiune_noua) console.log(`          versiune mai nouă: ${r.versiune_noua.noua}; ai ${r.versiune_noua.are}${r.versiune_noua.fel === 'livrare' ? ` (livrată în organizația „${C.numeleOrganizatiei(r.versiune_noua.organizatie)}”)` : ''}. Se aduce la zi cu: ${r.versiune_noua.comanda}`);
     if (r.usa) console.log(`          ${U.randStare(r.usa)}`);
     if (r.autorizare) console.log(`          ${r.autorizare.rand}`);
     if (r.asociere) console.log(`          ${r.asociere.asociat ? `asociat${r.asociere.asociat_la ? ` din ${r.asociere.asociat_la.slice(0, 10)}` : ''}` : 'neasociat: „Asociază” în Legăturile aplicației'}`);
@@ -87,7 +93,8 @@ function stare(loc, personal, json) {
     for (const x of lipsa) {
       console.log(`\nLipsește „${x.capacitate}”, cerută de ${x.roluri.join(', ')}.`);
       if (!x.pachete.length) { console.log('  Niciun conector cunoscut nu o acoperă: se face unul în locul pachetelor („vreau un conector nou”).'); continue; }
-      for (const id of x.pachete) {
+      for (const k of x.laAltOm || []) console.log(`  ${(cunoscute.find((y) => y.id === k.id) || { nume: k.id }).nume}: e al organizației, cu cheia la ${k.la} (cont de serviciu); nu se instalează aici, iar ce îl cere se face la ${k.la}.`);
+      for (const id of x.pachete.filter((i) => !(x.laAltOm || []).some((k) => k.id === i))) {
         const p = cunoscute.find((y) => y.id === id);
         console.log(`  ${p.nume}: ${fs.readFileSync(path.join(p.dir, 'instalare.md'), 'utf8').split('\n').filter((r) => /^\d+\.\s/.test(r)).join(' ')}`);
       }
@@ -151,11 +158,14 @@ function main() {
   if (comanda === 'usa') return usa(a, personal);
   if (comanda === 'instaleaza') {
     if (!x) throw new Error('Folosire: node conector.js instaleaza <id> [--sursa <locul pachetelor>]');
-    const sursa = path.resolve(a.sursa || path.join(radacina(fs.existsSync(path.join(loc, 'loc.yaml')) ? loc : path.join(loc, 'x')), 'organizatii', 'pachete'));
-    const dirPachet = fs.existsSync(path.join(x, 'pachet.yaml')) ? path.resolve(x) : C.sursaDe(x, sursa);
-    if (!dirPachet) throw new Error(`Conectorul „${x}” nu e nici în ${path.join(sursa, 'conectori')}, nici printre cei care vin cu programul (${C.INCLUSI}).`);
+    const rad = radacina(fs.existsSync(path.join(loc, 'loc.yaml')) ? loc : path.join(loc, 'x'));
+    const sursa = path.resolve(a.sursa || path.join(rad, 'organizatii', 'pachete'));
+    // trei surse (13 dec.): locul pachetelor, livrările din organizațiile de pe calculator, programul
+    const dirPachet = fs.existsSync(path.join(x, 'pachet.yaml')) ? path.resolve(x) : C.sursaDe(x, sursa, rad);
+    if (!dirPachet) throw new Error(`Conectorul „${x}” nu e nici în ${path.join(sursa, 'conectori')}, nici livrat într-o organizație de pe acest calculator (${path.join(rad, 'organizatii', '<organizatie>', 'conectori')}), nici printre cei care vin cu programul (${C.INCLUSI}).`);
+    const livrat = fs.existsSync(path.join(dirPachet, C.LIVRARE)) ? C.numeleOrganizatiei(path.dirname(path.dirname(dirPachet))) : null;
     const p = C.instaleaza({ pachet: dirPachet, personal, organizatie: a.organizatie ? path.resolve(a.organizatie) : null, om: omulDeAici(personal).om });
-    console.log(`Conectorul „${p.id}” ${p.versiune} e instalat în ${path.join(personal, 'conectori', p.id)}.`);
+    console.log(`Conectorul „${p.id}” ${p.versiune} e instalat în ${path.join(personal, 'conectori', p.id)}${livrat ? `, din livrarea în organizația „${livrat}”` : ''}.`);
     if (p.forma === 'propriu') {
       const neclasificate = (p.unelte || []).filter((u) => !Object.values(p.actiuni).flat().includes(u));
       console.log(`Uneltele serverului: ${(p.unelte || []).join(', ')}${neclasificate.length ? `; neclasificate, deci la „întreabă”: ${neclasificate.join(', ')}` : ''}.`);

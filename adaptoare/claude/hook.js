@@ -350,7 +350,9 @@ function capacitatiLipsa(loc, { faraOmDeFata = false, azi = ziLocala() } = {}) {
     let spus = {};
     try { spus = JSON.parse(fs.readFileSync(stareCapacitati(personal), 'utf8')).spus || {}; } catch { /* prima dată */ }
     const deSpus = [];
-    const lipsa = conectori.capacitatiLipsa(roluri, conectori.cunoscute(personal)).filter((x) => {
+    // un conector al organizației declarat la alt om nu-l trimite pe omul de față să-l instaleze (13 dec.)
+    const conturi = (parseaza(fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8')) || {}).conturi_de_serviciu || [];
+    const lipsa = conectori.capacitatiLipsa(roluri, conectori.cunoscute(personal), undefined, { conturi, om: omulDeAici(loc).om }).filter((x) => {
       const pas = x.pachete.find((p) => dacaVrei.has(p));
       if (!pas) return true;
       if ((note[pas] && note[pas].nu_vreau === true) || faraOmDeFata || spus[pas] === azi) return false;
@@ -361,7 +363,10 @@ function capacitatiLipsa(loc, { faraOmDeFata = false, azi = ziLocala() } = {}) {
     if (deSpus.length && fs.existsSync(path.join(personal, '.git'))) {
       try { fs.writeFileSync(stareCapacitati(personal), JSON.stringify({ spus: { ...spus, ...Object.fromEntries(deSpus.map((p) => [p, azi])) } })); } catch { /* se spune și data viitoare */ }
     }
-    return conectori.textLipsa(lipsa, PROGRAM);
+    // un conector instalat cu o versiune mai nouă pe calculator (13 dec.): doar cu omul de față, care o poate aduce
+    let noi = '';
+    if (!faraOmDeFata) { try { noi = conectori.textVersiuniNoi(conectori.versiuniNoi(personal), PROGRAM); } catch { /* fără rând */ } }
+    return conectori.textLipsa(lipsa, PROGRAM) + noi;
   } catch { return ''; }
 }
 

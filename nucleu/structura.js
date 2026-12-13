@@ -103,6 +103,9 @@ const cale = {
   jurnal: () => 'jurnal-operational',
   observatie: (id) => `jurnal-operational/${String(id).slice(0, 4)}/${id}.md`,
   locYaml: () => 'loc.yaml',
+  // pachetele de conector livrate unei organizații (13 dec.; §6, §10): doar cod, cu `livrare.json`; nicio cheie
+  conectoriLivrati: () => 'conectori',
+  conectorLivrat: (id) => `conectori/${id}`,
   reguli: () => 'reguli.md',
   cunoastere: () => 'cunoastere',
   aliasuri: () => 'cunoastere/aliasuri.yaml',

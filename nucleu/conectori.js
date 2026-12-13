@@ -13,7 +13,7 @@ const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { parseaza } = require('./yaml');
-const { ID, radacina } = require('./structura');
+const { ID, radacina, cale } = require('./structura');
 
 const AI_PROGRAMULUI = path.join(__dirname, '..', 'conectori');
 // Conectorii proprii care vin cu programul, de instalat la om (20 nov.: WhatsApp, cerut de nivelul 1). Nu stau în
@@ -72,34 +72,215 @@ function toate(personal) {
   return [...alProgramului().filter((p) => !ale.some((x) => x.id === p.id)), ...ale];
 }
 
-// Pentru „ce lipsește”: și conectorii din locul pachetelor de pe acest calculator (`organizatii/pachete/conectori/`),
-// neinstalați la om. Raportul 20: rolul cerea „comenzi”, locul pachetelor avea `registru-comenzi`, iar `stare` spunea
-// „niciun conector cunoscut; se face unul nou”. Regulile de acord rămân doar pe cei instalați (`toate`).
-function cunoscute(personal) {
-  const ale = toate(personal);
-  const dinLoc = personal ? dinFolder(path.join(radacina(personal), 'organizatii', 'pachete', 'conectori')) : [];
-  const alte = [...dinLoc, ...dinFolder(INCLUSI).filter((p) => !dinLoc.some((x) => x.id === p.id))];
-  return [...ale, ...alte.filter((p) => !ale.some((x) => x.id === p.id))];
+// ---------- Livrarea către o organizație (13 dec.; §10, „Livrarea către o organizație”; §19, 141) ----------
+
+// Un conector făcut pentru un client ajunge la membrii organizației lui fără locul pachetelor și fără să vină cu
+// programul: cine are locul pachetelor pune ultima versiune publicată în `<organizatie>/conectori/<id>/`, cu
+// `livrare.json` (versiunea, ziua, cine, amprenta), iar sincronizarea locului o duce la membri. Semnul livrării e
+// `livrare.json`, nu `pachet.json` (acela înseamnă „instalat la om”): un folder de acolo fără el nu e o livrare.
+const LIVRARE = 'livrare.json';
+const LOCUL_PACHETELOR = 'pachete';
+
+// Fișierele unui folder, căile relative cu „/”, în ordine; fără `.git`.
+function fisiereRel(dir, baza = dir) {
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.name !== '.git').flatMap((e) => {
+    const p = path.join(dir, e.name);
+    return e.isDirectory() ? fisiereRel(p, baza) : [path.relative(baza, p).split(path.sep).join('/')];
+  }).sort();
 }
 
-// De unde se instalează un conector numit doar cu id-ul: din locul pachetelor de pe acest calculator sau din cei care
-// vin cu programul. Când e în amândouă, câștigă versiunea mai nouă: ultima publicată în locul pachetelor față de cea
-// scrisă în copia programului; la egalitate, locul pachetelor. Proba lui Liviu, 22 nov.: programul adus la zi avea
-// WhatsApp 1.2.1, locul pachetelor, neadus la zi, avea 1.1.0, și s-a instalat 1.1.0. `null`, dacă nu e nicăieri.
-function sursaDe(id, locPachete) {
+// Amprenta unui pachet livrat: sha256 peste toate fișierele lui, fără `livrare.json`, în ordinea căilor, cale și
+// conținut, cu sfârșiturile de rând aduse la „\n” (depozitul organizației poate fi scos pe alt calculator cu
+// `core.autocrlf`). Octeții se citesc ca atare (latin1), deci și un fișier binar dă aceeași amprentă de ambele părți.
+function amprentaPachet(dir) {
+  const h = require('crypto').createHash('sha256');
+  for (const rel of fisiereRel(dir).filter((r) => r !== LIVRARE)) {
+    const t = fs.readFileSync(path.join(dir, rel)).toString('latin1').replace(/\r\n/g, '\n');
+    h.update(`${rel}\n${t.length}\n`, 'utf8');
+    h.update(t, 'latin1');
+    h.update('\n', 'utf8');
+  }
+  return `sha256:${h.digest('hex')}`;
+}
+
+const citesteLivrare = (dir) => { try { return JSON.parse(fs.readFileSync(path.join(dir, LIVRARE), 'utf8')); } catch { return null; } };
+const eLivrare = (dir) => !!dir && fs.existsSync(path.join(dir, LIVRARE)) && fs.existsSync(path.join(dir, 'pachet.yaml'));
+// Organizația unei livrări: `<organizatie>/conectori/<id>` → `<organizatie>`, și numele ei pentru om.
+const organizatiaLivrarii = (dir) => path.dirname(path.dirname(path.resolve(dir)));
+function numeleOrganizatiei(org) {
+  try { return String((parseaza(fs.readFileSync(path.join(org, 'loc.yaml'), 'utf8')) || {}).nume || path.basename(org)); } catch { return path.basename(org); }
+}
+
+// Livrările de pe acest calculator: `<radacina>/organizatii/*/conectori/<id>/` cu `livrare.json`, fără locul
+// pachetelor; organizațiile în ordine alfabetică. → [{ dir, id, versiune, organizatie }]
+function livrari(rad, id = null) {
+  const org = rad && path.join(rad, 'organizatii');
+  if (!org || !fs.existsSync(org)) return [];
+  const r = [];
+  for (const nume of fs.readdirSync(org, { withFileTypes: true }).filter((e) => e.isDirectory() && e.name !== LOCUL_PACHETELOR).map((e) => e.name).sort()) {
+    const loc = path.join(org, nume);
+    const dir = path.join(loc, 'conectori');
+    if (!fs.existsSync(path.join(loc, 'loc.yaml')) || !fs.existsSync(dir)) continue;
+    for (const e of fs.readdirSync(dir, { withFileTypes: true }).filter((x) => x.isDirectory() && (!id || x.name === id)).sort((a, b) => a.name.localeCompare(b.name))) {
+      const d = path.join(dir, e.name);
+      if (!eLivrare(d)) continue;
+      const l = citesteLivrare(d);
+      if (!l || !l.versiune) continue;
+      r.push({ dir: d, id: e.name, versiune: String(l.versiune), organizatie: loc });
+    }
+  }
+  return r;
+}
+
+// Întâietatea între surse (13 dec.): câștigă versiunea cea mai nouă; la egalitate, locul pachetelor, apoi livrarea,
+// apoi programul. O versiune care nu are forma 1.2.3 trece după toate cele care o au.
+const RANG = { loc: 0, livrare: 1, program: 2 };
+const VERS = /^\d+\.\d+\.\d+$/;
+function comparaSurse(a, b) {
+  const va = VERS.test(a.versiune || ''), vb = VERS.test(b.versiune || '');
+  if (va && vb) { const c = comparaVersiuni(b.versiune, a.versiune); if (c) return c; } else if (va !== vb) return va ? -1 : 1;
+  return RANG[a.fel] - RANG[b.fel];
+}
+
+// Sursele unui conector pe acest calculator, cea care câștigă întâi: locul pachetelor (ultima versiune publicată; fără
+// niciuna, cea din lucru, ca instalarea să spună că nu e publicată), livrările din organizații și programul.
+// `versiuniLoc: false` ia versiunea din lucru și la locul pachetelor, fără Git (pentru „ce lipsește”, la fiecare pornire).
+function surse(id, locPachete, rad = locPachete ? radacina(locPachete) : null, { versiuniLoc = true } = {}) {
   const are = (d) => (d && fs.existsSync(path.join(d, 'pachet.yaml')) ? d : null);
+  const r = [];
   const dinLoc = are(locPachete && path.join(locPachete, 'conectori', id));
+  if (dinLoc && !eLivrare(dinLoc)) {
+    let v = citeste(dinLoc).versiune;
+    if (versiuniLoc) { try { const pub = require('./pachete').versiuni(dinLoc, id); if (pub.length) v = pub[pub.length - 1]; } catch { /* rămâne cea din lucru */ } }
+    r.push({ fel: 'loc', dir: dinLoc, versiune: v });
+  }
+  for (const l of livrari(rad, id)) r.push({ fel: 'livrare', dir: l.dir, versiune: l.versiune, organizatie: l.organizatie });
   const inclus = are(path.join(INCLUSI, id));
-  if (!dinLoc || !inclus) return dinLoc || inclus;
-  const P = require('./pachete');
-  try {
-    const publicate = P.versiuni(dinLoc, id);
-    const aProgramului = citeste(inclus).versiune;
-    if (publicate.length && P.comparaVersiuni(aProgramului, publicate[publicate.length - 1]) > 0) return inclus;
-  } catch { /* versiuni care nu se pot compara: rămâne locul pachetelor, ca până acum */ }
-  return dinLoc;
+  if (inclus) r.push({ fel: 'program', dir: inclus, versiune: citeste(inclus).versiune });
+  return r.sort(comparaSurse);
+}
+
+// Pentru „ce lipsește”: și conectorii din locul pachetelor de pe acest calculator (`organizatii/pachete/conectori/`),
+// cei livrați organizațiilor de pe el și cei care vin cu programul, neinstalați la om, cu aceeași întâietate ca la
+// instalare. Raportul 20: rolul cerea „comenzi”, locul pachetelor avea `registru-comenzi`, iar `stare` spunea „niciun
+// conector cunoscut; se face unul nou”. Regulile de acord rămân doar pe cei instalați (`toate`).
+function cunoscute(personal) {
+  const ale = toate(personal);
+  const rad = personal ? radacina(personal) : null;
+  const locPachete = rad ? path.join(rad, 'organizatii', LOCUL_PACHETELOR) : null;
+  const ids = new Set([
+    ...(locPachete ? dinFolder(path.join(locPachete, 'conectori')).map((p) => p.id) : []),
+    ...livrari(rad).map((l) => l.id),
+    ...dinFolder(INCLUSI).map((p) => p.id),
+  ]);
+  const alte = [...ids].filter((id) => !ale.some((x) => x.id === id)).sort().map((id) => surse(id, locPachete, rad, { versiuniLoc: false })[0]).filter(Boolean)
+    .map((s) => ({ ...citeste(s.dir), ...(s.fel === 'livrare' ? { livrata: { organizatie: s.organizatie } } : {}) }));
+  return [...ale, ...alte];
+}
+
+// De unde se instalează un conector numit doar cu id-ul (13 dec.: trei surse): locul pachetelor de pe acest
+// calculator, livrările din organizațiile de pe el, cei care vin cu programul. Câștigă versiunea mai nouă; la egalitate,
+// locul pachetelor, apoi livrarea, apoi programul (`comparaSurse`). Proba lui Liviu, 22 nov.: programul adus la zi avea
+// WhatsApp 1.2.1, locul pachetelor, neadus la zi, avea 1.1.0, și s-a instalat 1.1.0. `null`, dacă nu e nicăieri.
+function sursaDe(id, locPachete, rad = locPachete ? radacina(locPachete) : null) {
+  const s = surse(id, locPachete, rad)[0];
+  return s ? s.dir : null;
 }
 const eInclus = (dir) => path.dirname(path.resolve(dir)).toLowerCase() === path.resolve(INCLUSI).toLowerCase();
+
+// Conectorii instalați la om pentru care o sursă de pe acest calculator are o versiune mai nouă (13 dec.; regula e
+// generală: locul pachetelor, o livrare sau programul). → [{ id, nume, al, are, noua, fel, organizatie }]
+function versiuniNoi(personal, { locPachete = personal ? path.join(radacina(personal), 'organizatii', LOCUL_PACHETELOR) : null } = {}) {
+  const r = [];
+  for (const p of instalatiLa(personal).filter((x) => x.instalat)) {
+    const are = String(p.instalat.versiune || '');
+    const s = surse(p.id, locPachete, personal ? radacina(personal) : null)[0];
+    if (!s || !VERS.test(are) || !VERS.test(s.versiune || '') || comparaVersiuni(s.versiune, are) <= 0) continue;
+    r.push({ id: p.id, nume: p.nume, al: p.al, are, noua: s.versiune, fel: s.fel, ...(s.organizatie ? { organizatie: s.organizatie } : {}) });
+  }
+  return r;
+}
+
+// Comanda de adus la zi a unui conector instalat (la unul al organizației, cu organizația).
+const comandaLaZi = (x, program) => `node "${String(program).replace(/\\/g, '/')}/conector.js" instaleaza ${x.id}${x.al === 'organizatie' ? ` --organizatie ${x.organizatie ? `"${x.organizatie}"` : '<loc>'}` : ''}`;
+
+// Rândul de la pornirea sesiunii (§7): conectorii instalați care au o versiune mai nouă, ca agentul sesiunii să-i
+// propună omului aducerea la zi.
+function textVersiuniNoi(lista, program) {
+  if (!lista.length) return '';
+  const r = lista.map((x) => `- ${x.nume || x.id}: versiune mai nouă, ${x.noua}; omul are ${x.are}${x.fel === 'livrare' ? ` (livrată în organizația „${numeleOrganizatiei(x.organizatie)}”)` : ''}; se aduce la zi cu \`${comandaLaZi(x, program)}\``);
+  return `founderOS: conectori instalați la omul de față care au o versiune mai nouă:\n${r.join('\n')}\nPropune-i omului, într-un rând, aducerea la zi.\n`;
+}
+
+// Livrarea (comanda autorului, `pachet.js livreaza`): ultima versiune publicată a unui pachet de conector, întreagă,
+// în `<organizatie>/conectori/<id>/` (ce era acolo pleacă), cu `livrare.json`; commitul ia doar acel folder, iar
+// trimiterea o face sincronizarea locului. Nicio cheie nu ajunge vreodată într-un loc: pachetul e doar cod.
+function livreaza({ pachet, organizatie, de = 'necunoscut', azi = require('./structura').ziLocala() }) {
+  const P = require('./pachete');
+  const sursa = path.resolve(pachet);
+  if (!fs.existsSync(path.join(sursa, 'pachet.yaml'))) throw new Error(`${sursa} nu e un pachet (lipsește pachet.yaml).`);
+  const felul = P.felul(sursa);
+  const p = citeste(sursa);
+  if (felul === 'rol') throw new Error(`„${p.id}” e un pachet de rol: rolurile se pun într-o organizație cu \`node rol-din-pachet.js <pachet> <loc>\`, nu se livrează.`);
+  if (felul !== 'conector') throw new Error(`„${p.id}” nu e un pachet de conector: se livrează doar conectorii.`);
+  // id-ul devine nume de folder în organizație: doar forma unui id, ca la instalare
+  if (!ID.test(p.id)) throw new Error(`${sursa} nu e un pachet de conector.`);
+  const org = verificaOrganizatia(organizatie);
+  const locPachete = P.loculPachetelor(sursa);
+  if (!locPachete) throw new Error(`Conectorul „${p.id}” se livrează din locul pachetelor de pe acest calculator (\`<locul pachetelor>/conectori/${p.id}\`).`);
+  if (path.resolve(locPachete).toLowerCase() === org.toLowerCase()) throw new Error('Locul pachetelor nu își livrează lui însuși: livrarea merge într-o organizație.');
+  const versiuni = P.versiuni(sursa, p.id);
+  if (!versiuni.length) throw new Error(`Conectorul „${p.id}” nu are nicio versiune publicată (\`pachet.js publica ${p.id}\`).`);
+  const versiune = versiuni[versiuni.length - 1];
+  const scos = P.scoateVersiunea(sursa, p.id, versiune);
+  const rel = cale.conectorLivrat(p.id);
+  const tinta = path.join(org, rel);
+  try {
+    // ce ar ignora Git-ul organizației nu ar ajunge la membri, iar instalarea lor ar refuza amprenta: se spune acum
+    const ignorate = ignorateDeGit(org, fisiereRel(scos).map((f) => `${rel}/${f}`));
+    if (ignorate.length) throw new Error(`Organizația ignoră în Git ${ignorate.join(', ')}: n-ar ajunge la membri. Pachetul nu se livrează așa; se schimbă numele fișierului în locul pachetelor și se publică din nou.`);
+    const amprenta = amprentaPachet(scos);
+    const vechi = citesteLivrare(tinta);
+    if (vechi && vechi.versiune === versiune && vechi.amprenta === amprenta && amprentaPachet(tinta) === amprenta) {
+      return { id: p.id, versiune, organizatie: org, nume: numeleOrganizatiei(org), al: p.al, neschimbat: true, comis: false };
+    }
+    fs.rmSync(tinta, { recursive: true, force: true });
+    fs.mkdirSync(path.dirname(tinta), { recursive: true });
+    fs.cpSync(scos, tinta, { recursive: true });
+    fs.writeFileSync(path.join(tinta, LIVRARE), JSON.stringify({ versiune, livrat_la: azi, de, amprenta }, null, 2) + '\n');
+    const comis = require('./sincronizare').salveazaCai(org, `Conectorul „${p.id}” ${versiune}, livrat`, [rel]);
+    return { id: p.id, versiune, organizatie: org, nume: numeleOrganizatiei(org), al: p.al, amprenta, dinVersiunea: vechi ? String(vechi.versiune || '') : null, comis };
+  } finally { fs.rmSync(scos, { recursive: true, force: true }); }
+}
+
+// Retragerea livrării (`pachet.js livreaza <id> --organizatie <loc> --scoate`): folderul pleacă, iar commitul ia doar
+// acel folder. Ce e instalat la oameni rămâne până la `conector.js scoate`.
+function retrageLivrarea({ organizatie, id }) {
+  const org = verificaOrganizatia(organizatie);
+  if (!ID.test(String(id || ''))) throw new Error(`„${id}” nu e un id de conector.`);
+  const tinta = path.join(org, cale.conectorLivrat(id));
+  if (!eLivrare(tinta)) throw new Error(`În organizația „${numeleOrganizatiei(org)}” nu e livrat conectorul „${id}”.`);
+  const v = citesteLivrare(tinta) || {};
+  fs.rmSync(tinta, { recursive: true, force: true });
+  const comis = require('./sincronizare').salveazaCai(org, `Conectorul „${id}”, livrarea retrasă`, [cale.conectorLivrat(id)]);
+  return { id, versiune: v.versiune ? String(v.versiune) : null, organizatie: org, nume: numeleOrganizatiei(org), comis };
+}
+
+function verificaOrganizatia(organizatie) {
+  if (!organizatie) throw new Error('Spune organizația: --organizatie <loc>.');
+  const org = path.resolve(organizatie);
+  if (!fs.existsSync(path.join(org, 'loc.yaml'))) throw new Error(`${org} nu e un loc founderOS pe acest calculator.`);
+  if ((parseaza(fs.readFileSync(path.join(org, 'loc.yaml'), 'utf8')) || {}).fel === 'personal') throw new Error('Un conector se livrează unei organizații, nu locului personal.');
+  return org;
+}
+
+// Căile (relative la loc) pe care Git-ul locului le-ar ignora; fără Git, niciuna.
+function ignorateDeGit(loc, cai) {
+  if (!cai.length || !fs.existsSync(path.join(loc, '.git'))) return [];
+  const r = spawnSync('git', ['-C', loc, 'check-ignore', '--no-index', '--stdin'], { input: cai.join('\n') + '\n', encoding: 'utf8', windowsHide: true });
+  return r.status === 0 ? String(r.stdout).split(/\r?\n/).filter(Boolean) : [];
+}
 
 // ---------- Harta acțiunilor ----------
 
@@ -299,15 +480,20 @@ const nuLipseste = (p, config = configClaude()) => ['legat', 'nu_stiu'].includes
 // are conectate: { capacitate, roluri, pachete, deReconectat } (pachete: id-urile care ar acoperi-o; goală dacă nu e
 // niciunul; deReconectat: cele din cont care cer reconectare). Una acoperită de un conector despre care nu se știe nu
 // se spune: asistentul ar spune omului că lipsește ceva care poate merge (8 dec.).
-function capacitatiLipsa(roluri, pachete, config = configClaude()) {
+// Un conector al organizației (`al: organizatie`) declarat în `conturi_de_serviciu` la alt om (`conturi`, din
+// `loc.yaml`; `om`, omul de față) nu se instalează la omul de față: cheia stă la celălalt (13 dec.). Atunci rândul
+// spune la cine stă (`laAltOm: [{ id, la }]`), nu pașii de instalare.
+function capacitatiLipsa(roluri, pachete, config = configClaude(), { conturi = [], om = null } = {}) {
   const cerute = new Map();
   for (const r of roluri) for (const c of r.capacitati || []) cerute.set(c, [...(cerute.get(c) || []), r.nume]);
+  const declarat = (p) => (p.al === 'organizatie' ? (Array.isArray(conturi) ? conturi : []).find((k) => k && String(k.conector) === p.id && k.la && String(k.la) !== 'necunoscut' && String(k.la) !== String(om)) : null);
   const lipsa = [];
   for (const [c, cine] of [...cerute].sort((a, b) => a[0].localeCompare(b[0]))) {
     const acopera = pachete.filter((p) => p.capacitati.includes(c));
     if (acopera.some((p) => nuLipseste(p, config))) continue;
     const deReconectat = acopera.filter((p) => stareConector(p, config) === 'de_reconectat').map((p) => p.id);
-    lipsa.push({ capacitate: c, roluri: cine, pachete: acopera.map((p) => p.id), ...(deReconectat.length ? { deReconectat } : {}) });
+    const laAltOm = acopera.map((p) => ({ p, k: declarat(p) })).filter((x) => x.k).map((x) => ({ id: x.p.id, la: String(x.k.la) }));
+    lipsa.push({ capacitate: c, roluri: cine, pachete: acopera.map((p) => p.id), ...(deReconectat.length ? { deReconectat } : {}), ...(laAltOm.length ? { laAltOm } : {}) });
   }
   return lipsa;
 }
@@ -316,11 +502,16 @@ function capacitatiLipsa(roluri, pachete, config = configClaude()) {
 function textLipsa(lipsa, program) {
   if (!lipsa.length) return '';
   // `dacaVrei` (proba 122): conectorul e un pas „dacă vrei” al instalării; i se spune o dată pe zi, ca alegere
+  // la un conector al organizației cu cheia la alt om (13 dec.): la cine stă, nu pașii de instalare
+  const laAlt = (x) => x.laAltOm.map((k) => `conectorul ${k.id} e al organizației, cu cheia la ${k.la} (cont de serviciu): nu se instalează la omul de față, iar ce îl cere se face la ${k.la}`).join('; ');
+  const altii = (x) => x.pachete.filter((id) => !(x.laAltOm || []).some((k) => k.id === id));
   const r = lipsa.map((x) => `- ${x.capacitate} (cerută de ${x.roluri.join(', ')}): ${x.deReconectat
     ? `conectorul ${x.deReconectat.join(' sau ')} e în contul Claude, dar cere reconectare: în aplicația Claude, Setări → Conectori, „Connect” la el`
-    : x.pachete.length
-      ? `conectorul ${x.pachete.join(' sau ')} nu e conectat la omul de față; pașii sunt în \`node "${program}/conector.js" stare\``
-      : 'niciun conector cunoscut nu o acoperă'}${x.dacaVrei ? `; e un pas „dacă vrei”, spus azi o dată: dacă omul nu-l vrea, \`node "${program}/instaleaza.js" noteaza ${x.dacaVrei} --nu-vreau\`` : ''}`);
+    : x.laAltOm && !altii(x).length
+      ? laAlt(x)
+      : x.pachete.length
+        ? `conectorul ${altii(x).join(' sau ')} nu e conectat la omul de față; pașii sunt în \`node "${program}/conector.js" stare\`${x.laAltOm ? `; ${laAlt(x)}` : ''}`
+        : 'niciun conector cunoscut nu o acoperă'}${x.dacaVrei ? `; e un pas „dacă vrei”, spus azi o dată: dacă omul nu-l vrea, \`node "${program}/instaleaza.js" noteaza ${x.dacaVrei} --nu-vreau\`` : ''}`);
   return `founderOS: capacitățile cerute de rolurile locului, pe care omul de față nu le are conectate:\n${r.join('\n')}\nSpune-i omului într-un rând. Rolul lucrează și fără ele: când o treabă le cere, spune ce nu poate face și ce ar trebui conectat, fără să caute ocolișuri.\n`;
 }
 
@@ -412,6 +603,16 @@ function instaleaza({ pachet, personal, organizatie = null, om = null, azi = req
     // Vine cu programul: folderul e deja o versiune publicată, cea scrisă în `pachet.yaml`; se copiază întocmai.
     versiune = p.versiune;
     copiaza(sursa);
+  } else if (eLivrare(sursa)) {
+    // Livrat în organizație (13 dec.): o versiune publicată, pusă acolo de cine are locul pachetelor. Depozitul
+    // organizației îl poate scrie orice membru și orice sesiune, deci folderul trebuie să fie întocmai cel livrat.
+    const l = citesteLivrare(sursa) || {};
+    if (!l.amprenta || amprentaPachet(sursa) !== l.amprenta) {
+      throw new Error(`Conectorul „${p.id}”, livrat în organizația „${numeleOrganizatiei(organizatiaLivrarii(sursa))}”, a fost schimbat după livrare: nu se instalează. Un conector se schimbă în locul pachetelor și se livrează din nou (\`pachet.js livreaza ${p.id} --organizatie <loc>\`), de cine are locul pachetelor.`);
+    }
+    versiune = String(l.versiune || p.versiune);
+    copiaza(sursa);
+    fs.rmSync(path.join(tinta, LIVRARE), { force: true });
   } else {
     const versiuni = P.versiuni(sursa, p.id);
     if (!versiuni.length) throw new Error(`Conectorul „${p.id}” nu are nicio versiune publicată (\`pachet.js publica ${p.id}\`).`);
@@ -522,6 +723,7 @@ module.exports = {
   reguli, nenumite, pentruRulare, nuInRulare, numeInProces, actiuneaDinProces, actiuniDeCont, neclasificate, trimiteInAfara, CITESTE_WEB, ACTIUNI_PROGRAM, problemeWeb,
   felulUneltei, undeRuleaza, undeRuleazaActivitatea, cereCalculator, areUnelteCont,
   configClaude, stareConector, conectat, nuLipseste, capacitatiLipsa, textLipsa, cunoscute,
+  LIVRARE, amprentaPachet, livrari, surse, livreaza, retrageLivrarea, versiuniNoi, textVersiuniNoi, comandaLaZi, numeleOrganizatiei,
   citesteEnv, mediuServer, listeazaUnelte, comandaServer, instaleaza, retrageContul,
   dirDependente, ceFaceDependente, instaleazaDependente, versiuniMaiNoi, biblioteci,
 };
