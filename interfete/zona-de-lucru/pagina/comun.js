@@ -107,7 +107,25 @@
 
     function cere(metoda, cale, corp) {
       return fetch(cale, { method: metoda, headers: { 'x-cheie': CHEIE, 'Content-Type': 'application/json' }, body: corp === undefined ? undefined : JSON.stringify(corp) })
-        .then((r) => r.json().then((j) => ({ cod: r.status, json: j })));
+        .then((r) => r.json().then((j) => { cheiaVeche(r.status, j); return { cod: r.status, json: j }; }));
+    }
+    // Serverul a fost repornit după aducerea la zi a programului (13 dec.): cheia paginii e veche. Pagina se reîncarcă
+    // singură, o dată, dacă nu se pierde nimic; altfel spune omului (L.dupaCheiaVeche).
+    // Împotriva unui cerc, fără nimic ținut în browser (o interfață nu ține date, `nucleu/interfete.js`): de cât timp a
+    // fost reîncărcată pagina aceasta (ms), din felul în care s-a deschis; null dacă n-a fost o reîncărcare.
+    let cheiaTratata = false;
+    function reincarcataAcum() {
+      try {
+        const n = window.performance && performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+        return n && n.type === 'reload' ? performance.now() : null;
+      } catch (x) { return null; }
+    }
+    function cheiaVeche(cod, j) {
+      const ce = L.dupaCheiaVeche({ cod, eroare: j && j.eroare, dejaTratat: cheiaTratata, scrisNetrimis: scrisNetrimis(), lucreazaAgentul: lucreazaAgentul(), reincarcataAcumMs: reincarcataAcum() });
+      if (!ce) return;
+      cheiaTratata = true;
+      if (ce === 'reincarca') { location.reload(); return; }
+      anunta('Programul a fost adus la zi. Reîncarcă pagina când termini ce scrii.', 'info');
     }
     const operatie = (nume, intrare) => cere('POST', `/contract/operatie/${nume}`, intrare).then((r) => r.json);
     function incarca() {

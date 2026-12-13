@@ -199,7 +199,7 @@ test('pornirea repetată, din v1: același loc pe port e recunoscut fără căi;
   const f = await pornit(t, loc);
   const port = Number(new URL(f.url).port);
   const s = await (await fetch(f.url + 'server/sanatate')).json();
-  assert.deepStrictEqual(Object.keys(s).sort(), ['contract', 'loc', 'pagina', 'serviciu', 'versiune']);
+  assert.deepStrictEqual(Object.keys(s).sort(), ['contract', 'loc', 'lucreaza', 'pagina', 'program', 'serviciu', 'versiune']);
   assert.strictEqual(s.pagina, null, 'nicio pagină n-a cerut încă nimic cu cheia');
   assert.ok(!JSON.stringify(s).includes(path.basename(loc)), 'fără cale');
   assert.strictEqual(await S.verificaInstanta({ loc, port }), true);

@@ -9,7 +9,9 @@
 //                       serverul merge într-un proces al lui, comanda spune adresa și se încheie (pentru asistent)
 //   opreste [--port 3230]
 //                       oprește serverul pornit pe acest calculator pe portul dat
-//   stare               ce servere de interfață merg pe acest calculator
+//   reporneste [--port 3230]
+//                       îl oprește curat și pornește desprins același loc pe același port (după aducerea la zi)
+//   stare              ce servere de interfață merg pe acest calculator
 //   instaleaza <id> [--sursa <locul pachetelor>] [--loc <org>]
 //                       interfața, din ultima versiune publicată, în `<org>/interfata/`, declarată în loc.yaml;
 //                       `instaleaza zona-de-lucru` pornește Zona de lucru a programului, la /zona/ pe același server
@@ -84,7 +86,10 @@ async function porneste(a, { deschide = deschideBrowser, scrie = (t) => process.
   const tokenOprire = require('crypto').randomBytes(24).toString('hex');
   let curataDupa = () => {};
   // `deschide`: și pentru diagrama în fila ei, deschisă din pagină în browserul calculatorului
-  const serv = S.creeazaServer({ loc, port, tokenOprire, deschide, laOprire: () => { curataDupa(); if (!a.faraIesire) process.exit(0); } });
+  // `laInvechit` (13 dec.): programul de pe disc e altul decât cel din memorie; serverul cere `reporneste` pe portul lui,
+  // într-un proces desprins, care îl oprește curat și pornește unul nou, cu programul de acum
+  const serv = S.creeazaServer({ loc, port, tokenOprire, deschide, laOprire: () => { curataDupa(); if (!a.faraIesire) process.exit(0); },
+    laInvechit: a.laInvechit || (() => lanseazaRepornirea(serv.port)) });
   let url;
   try { url = await serv.porneste(); } catch (e) {
     if (e.code !== 'EADDRINUSE') throw e;
@@ -140,24 +145,75 @@ async function pornesteDesprins(a, { scrie = (t) => process.stdout.write(t), ast
   throw new Error(`Interfața n-a pornit pe portul ${port}: e ocupat de alt serviciu sau de interfața altui loc. Pornește cu alt port (--port ${port + 1}) sau vezi ce merge: node interfata.js stare`);
 }
 
+// Repornirea (13 dec., §13, „Serverul, după aducerea la zi a programului”). Un server pornit rămâne zile întregi; după
+// `git pull` în program ține programul vechi în memorie, dar dă pagina de pe disc, deci nouă (incidentul cu fluxul de
+// valoare: pagina nouă cerea `campuri.flux`, serverul vechi nu-l știa). Oprirea curată (jetonul din fișierul de stare),
+// așteptarea portului liber și pornirea desprinsă a aceluiași loc pe același port, cu programul de pe disc, fără
+// variabilele sesiunii. Așteaptă cel mult `asteaptaMs` să răspundă; aruncă doar când nu are ce reporni.
+async function repornesteLaPort(port, { lanseaza = spawn, asteaptaMs = 10000, pasMs = 150, eliberatMs = 10000 } = {}) {
+  let s;
+  try { s = JSON.parse(fs.readFileSync(fisierStare(port), 'utf8')); } catch { s = null; }
+  if (!s || !s.loc) throw new Error(`Pe portul ${port} nu e niciun server de interfață pornit de pe acest calculator.`);
+  await opreste({ port }, () => {});
+  const liberLa = Date.now() + eliberatMs;
+  while (!(await S.portLiber(port))) {
+    if (Date.now() > liberLa) throw new Error(`Portul ${port} n-a rămas liber după oprire.`);
+    await new Promise((r) => setTimeout(r, pasMs));
+  }
+  const copil = lanseaza(process.execPath, [__filename, 'porneste', '--loc', s.loc, '--port', String(port)], { detached: true, stdio: 'ignore', windowsHide: true, env: mediuServer() });
+  if (copil && typeof copil.on === 'function') copil.on('error', () => {});
+  if (copil && typeof copil.unref === 'function') copil.unref();
+  const pana = Date.now() + asteaptaMs;
+  let raspunde = false;
+  while (!raspunde && Date.now() < pana) {
+    await new Promise((r) => setTimeout(r, pasMs));
+    raspunde = await S.verificaInstanta({ loc: s.loc, port });
+  }
+  return { loc: s.loc, port, url: `http://127.0.0.1:${port}/`, raspunde };
+}
+async function reporneste(a, scrie = (t) => process.stdout.write(t)) {
+  const port = a.port || S.PORT;
+  const r = await repornesteLaPort(port);
+  scrie(r.raspunde ? `Am repornit interfața lui ${path.basename(r.loc)}: ${r.url}\n` : `Am oprit interfața lui ${path.basename(r.loc)} și am pornit-o din nou, dar nu răspunde încă pe portul ${port}; vezi: node interfata.js stare\n`);
+  return r.raspunde ? 0 : 1;
+}
+// Serverul învechit își cere singur repornirea: `node interfata.js reporneste --port <p>`, într-un proces desprins (el
+// îl oprește pe cel care l-a lansat), fără fereastră și fără variabilele sesiunii.
+function lanseazaRepornirea(port, { lanseaza = spawn } = {}) {
+  const copil = lanseaza(process.execPath, [__filename, 'reporneste', '--port', String(port)], { detached: true, stdio: 'ignore', windowsHide: true, env: mediuServer() });
+  if (copil && typeof copil.on === 'function') copil.on('error', () => {});
+  if (copil && typeof copil.unref === 'function') copil.unref();
+  return copil;
+}
+// Sănătatea serverului de pe port, întreagă, sau null la orice îndoială (doar citire, cu limită de mărime și timp).
+function citesteSanatatea(port) {
+  return new Promise((rezolva) => {
+    const req = http.get({ hostname: '127.0.0.1', port, path: '/server/sanatate', timeout: 1500, headers: { Host: `127.0.0.1:${port}` } }, (res) => {
+      let text = '';
+      res.on('data', (b) => { text += b; if (text.length > 4096) { req.destroy(); rezolva(null); } });
+      res.on('end', () => { try { const j = JSON.parse(text); rezolva(j && typeof j === 'object' && !Array.isArray(j) ? j : null); } catch { rezolva(null); } });
+    });
+    req.on('timeout', () => { req.destroy(); rezolva(null); });
+    req.on('error', () => rezolva(null));
+  });
+}
+
 // Aplicația locului, asigurată la începutul unei sesiuni (Liviu, 22 nov.: „când deschid un chat nou, nu pornește
 // interfața automat”; §13). Un server viu al acestui loc, pe orice port, rămâne cum e. Altfel se ia primul port de la
 // 3230 la 3239 care nu e al altui loc și e liber, iar serverul pornește desprins, ca la `--desprins`, fără browser și
 // fără variabilele sesiunii (trăiește mai mult decât ea). Așteaptă cel mult `asteaptaMs` să răspundă; dacă n-a răspuns
 // încă (la pornire, serverul aduce întâi locul la zi), adresa se dă oricum. Nu aruncă: o eroare se întoarce ca stare.
-//   { stare: 'mergea' | 'pornita' | 'fara-port' | 'fara-interfata' | 'eroare', port?, url?, raspunde?, motiv? }
+// Din 13 dec., un server care „mergea” se repornește, ca la `reporneste`, când semnul programului de pe disc e cunoscut,
+// serverul nu-l trimite deloc (e dinaintea acestei schimbări) sau trimite altul, nu lucrează o sesiune pornită din
+// pagină (`lucreaza`) și apelantul n-a cerut `faraRepornire` (o sesiune pornită din pagină nu-și repornește serverul
+// care o ține). `aveaPagina`: omul avea aplicația deschisă într-o filă, înainte de repornire. O repornire căzută lasă
+// „mergea”, ca înainte.
+//   { stare: 'mergea' | 'pornita' | 'repornita' | 'fara-port' | 'fara-interfata' | 'eroare', port?, url?, raspunde?, aveaPagina?, motiv? }
 // Are omul aplicația deschisă într-o filă? Pagina recitește la 30 s (într-o filă din fundal, browserul o rărește spre
 // un minut), deci o cerere cu cheia în ultimele `pragS` secunde înseamnă o filă deschisă. La orice îndoială: nu.
-function paginaDeschisa(port, pragS = 150) {
-  return new Promise((rezolva) => {
-    const req = http.get({ hostname: '127.0.0.1', port, path: '/server/sanatate', timeout: 1500, headers: { Host: `127.0.0.1:${port}` } }, (res) => {
-      let text = '';
-      res.on('data', (b) => { text += b; });
-      res.on('end', () => { try { const s = JSON.parse(text).pagina; rezolva(typeof s === 'number' && s <= pragS); } catch { rezolva(false); } });
-    });
-    req.on('timeout', () => { req.destroy(); rezolva(false); });
-    req.on('error', () => rezolva(false));
-  });
+async function paginaDeschisa(port, pragS = 150) {
+  const s = await citesteSanatatea(port);
+  return !!(s && typeof s.pagina === 'number' && s.pagina <= pragS);
 }
 
 const PORTURI_SESIUNE =[S.PORT, S.PORT + 9];
@@ -165,14 +221,31 @@ const mediuServer = () => Object.fromEntries(Object.entries(process.env).filter(
 async function asiguraInterfata(locDat, {
   lanseaza = spawn, asteaptaMs = 2000, pasMs = 150, porturi = PORTURI_SESIUNE,
   pornite = S.serverePornite, liber = S.portLiber, verifica = S.verificaInstanta,
+  sanatate = citesteSanatatea, semnDisc = () => require('./nucleu/versiune').semn(), deschisa = paginaDeschisa,
+  reporneste: repornire = (port) => repornesteLaPort(port, { lanseaza, asteaptaMs, pasMs }), faraRepornire = false,
 } = {}) {
   try {
     const loc = fs.realpathSync(path.resolve(locDat));
     const adresa = (port) => `http://127.0.0.1:${port}/`;
     const acelasi = (x) => { try { return fs.realpathSync(x).toLowerCase() === loc.toLowerCase(); } catch { return false; } };
+    // serverul locului merge: rămâne, afară de cazul în care ține un program mai vechi decât cel de pe disc (13 dec.)
+    const mergea = async (port) => {
+      const r = { stare: 'mergea', port, url: adresa(port) };
+      if (faraRepornire) return r;
+      try {
+        const disc = semnDisc();
+        if (!disc) return r;
+        const s = await sanatate(port);
+        if (!s || s.lucreaza === true) return r;
+        if (Object.hasOwn(s, 'program') && s.program === disc) return r;
+        const aveaPagina = !!(await deschisa(port));
+        await repornire(port);
+        return { stare: 'repornita', port, url: adresa(port), aveaPagina };
+      } catch { return r; }
+    };
     const merg = await pornite();
     const al = merg.find((s) => acelasi(s.loc));
-    if (al) return { stare: 'mergea', port: Number(al.port), url: adresa(al.port) };
+    if (al) return mergea(Number(al.port));
     try { S.interfataDeServit(loc); } catch (e) { return { stare: 'fara-interfata', motiv: e.message }; }
     const aleAltora = new Set(merg.map((s) => Number(s.port)));
     let port = null;
@@ -180,7 +253,7 @@ async function asiguraInterfata(locDat, {
       if (aleAltora.has(p)) continue;
       if (await liber(p)) port = p;
       // ocupat: poate chiar de acest loc, pornit cu starea în alt folder
-      else if (await verifica({ loc, port: p })) return { stare: 'mergea', port: p, url: adresa(p) };
+      else if (await verifica({ loc, port: p })) return mergea(p);
     }
     if (port === null) return { stare: 'fara-port', motiv: `porturile ${porturi[0]}–${porturi[1]} sunt ocupate` };
     const copil = lanseaza(process.execPath, [__filename, 'porneste', '--loc', loc, '--port', String(port)], { detached: true, stdio: 'ignore', windowsHide: true, env: mediuServer() });
@@ -236,6 +309,7 @@ async function main(argv = process.argv.slice(2)) {
   if (comanda === 'porneste' && a.desprins) { await pornesteDesprins(a); return 0; }
   if (comanda === 'porneste') { await porneste(a); return null; }
   if (comanda === 'opreste') return opreste(a);
+  if (comanda === 'reporneste') return reporneste(a);
   if (comanda === 'stare') return stare();
   if (comanda === 'instaleaza') {
     if (!x) throw new Error('Folosire: node interfata.js instaleaza <id> [--sursa <locul pachetelor>] [--loc <org>]');
@@ -264,7 +338,7 @@ async function main(argv = process.argv.slice(2)) {
     console.log(s.length ? `Am adus în Zona de lucru ${s.length === 1 ? 'o piesă comună' : `${s.length} piese comune`}: ${s.join(', ')}. Mărește versiunea Zonei și scrie în istoricul ei.` : 'Zona de lucru are deja piesele comune ale interfeței de bază.');
     return 0;
   }
-  console.log(fs.readFileSync(__filename, 'utf8').split('\n').filter((r) => r.startsWith('//')).slice(0, 19).map((r) => r.slice(3)).join('\n'));
+  console.log(fs.readFileSync(__filename, 'utf8').split('\n').filter((r) => r.startsWith('//')).slice(0, 21).map((r) => r.slice(3)).join('\n'));
   return comanda ? 1 : 0;
 }
 
@@ -272,4 +346,4 @@ if (require.main === module) {
   main().then((r) => { if (r !== null) process.exit(r); }).catch((e) => { console.error(`interfata: ${e.message}`); process.exit(1); });
 }
 
-module.exports = { main, argumente, porneste, pornesteDesprins, asiguraInterfata, paginaDeschisa, opreste, comandaBrowser, deschideBrowser, DIR_STARE };
+module.exports = { main, argumente, porneste, pornesteDesprins, asiguraInterfata, paginaDeschisa, citesteSanatatea, opreste, reporneste, repornesteLaPort, lanseazaRepornirea, comandaBrowser, deschideBrowser, DIR_STARE };

@@ -1,5 +1,9 @@
 # Istoricul Zonei de lucru
 
+## 1.26.0, 13 dec. 2026
+
+Piesele comune aduse din aplicația founderOS 2.38.0: după aducerea la zi a programului, serverul se repornește singur, iar pagina deschisă se reîncarcă singură o dată, când nu s-ar pierde nimic; altfel spune „Programul a fost adus la zi. Reîncarcă pagina când termini ce scrii.” (hotărârea lui Liviu, 13 dec.; specificația, §13, §19, 143).
+
 ## 1.25.0, 13 dec. 2026
 
 Piesele comune aduse din aplicația founderOS 2.37.0: desenul fluxului de valoare (`diagrama.js`, `fluxDesen`) și pagina Sistemului Operațional gata de desenat (`logica.js`, `sistemOperational`); Zona de lucru nu le folosește încă și nu se schimbă pentru om (hotărârea lui Liviu, 13 dec., macheta s; specificația, §19, 142).

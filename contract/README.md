@@ -190,6 +190,7 @@ Două operații au ceva în plus:
 - `mesaj` e gata de afișat.
 - `camp` e câmpul intrării la care se referă eroarea, când se știe; altfel `null`. La o operație necunoscută e `operatie`.
 - `actual` vine doar la `conflict`: elementul așa cum e acum. Interfața păstrează ciorna omului și arată diferența.
+- **Cheia veche** (13 dec., fără versiune nouă, ca `gazda` la 1.22): serverul unui loc se repornește singur după aducerea la zi a programului, cu o cheie nouă. O cerere cu cheia paginii lipsă sau veche primește 403, `interzis`, cu `camp: 'cheie'`. O interfață proprie face la fel ca aplicația founderOS: la 403 cu `camp: 'cheie'`, pagina se reîncarcă (o dată, dacă nu s-ar pierde nimic scris de om; altfel îi spune să reîncarce). `GET /server/sanatate` spune și `program` (semnul programului cu care a pornit serverul) și `lucreaza`, pentru pornirea sesiunii; o interfață nu le folosește.
 
 O operație refuzată nu schimbă nimic. O singură excepție: la `task.incheie`, dacă ștafeta cazului nu poate continua (activitatea următoare lipsește din model), taskul rămâne încheiat, iar eroarea spune de ce; aceeași încheiere, reluată cu versiunea nouă, duce ștafeta la capăt.
 

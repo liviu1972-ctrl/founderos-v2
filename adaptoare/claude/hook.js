@@ -416,12 +416,15 @@ function deschidereaAleasa(loc) {
 async function interfataLaPornire(loc, intrare = {}, { env = process.env, asigura = null, deschisa = null, deschide = null, deschidere = null, cerePanou = null } = {}) {
   try {
     if (faraOm(intrare, env) || env.FOUNDEROS_FARA_INTERFATA === '1' || env.NODE_TEST_CONTEXT) return '';
-    const r = await (asigura || require('../../interfata').asiguraInterfata)(loc);
+    // 13 dec.: un server dinaintea aducerii la zi a programului se repornește (`repornita`); nu dintr-o sesiune pornită
+    // din pagină, care și-ar reporni serverul care o ține
+    const r = await (asigura || require('../../interfata').asiguraInterfata)(loc, { faraRepornire: env.FOUNDEROS_SURSA === 'pagina' });
+    const merge = r.stare === 'mergea' || r.stare === 'pornita' || r.stare === 'repornita';
     const unde = deschidere || deschidereaAleasa(loc);
     // Lângă chat (7 dec., hotărârea lui Liviu; `nucleu/deschidere.js`): programul nu poate deschide panoul aplicației Claude;
     // pune cererea pe sesiune, iar frâna de la intrare o dă agentului la primul mesaj al omului. Nu într-o sesiune
     // pornită din pagină și nu într-o execuție fără om (`CLAUDE_CODE_SESSION_ATTENDED=0`, ca în v1): n-au panou.
-    if (unde === 'claude' && (r.stare === 'mergea' || r.stare === 'pornita')) {
+    if (unde === 'claude' && merge) {
       if (env.FOUNDEROS_SURSA !== 'pagina' && env.CLAUDE_CODE_SESSION_ATTENDED !== '0') {
         try { (cerePanou || require('../../nucleu/deschidere').cere)(loc, { sesiune: intrare.session_id, url: r.url }); } catch { /* fără cerere, adresa rămâne în context */ }
       }
@@ -429,14 +432,16 @@ async function interfataLaPornire(loc, intrare = {}, { env = process.env, asigur
     // Browserul calculatorului (Liviu, 23 nov.: „deschid chat nou și nu se deschide browserul”), doar la `browser`: se
     // deschide la adresa aplicației doar dacă omul n-o are deja într-o filă, ca un chat nou să nu adune file. Nu se
     // așteaptă și nu oprește nimic.
-    if (unde === 'browser' && (r.stare === 'mergea' || r.stare === 'pornita')) {
+    // După o repornire, fila deschisă se reîncarcă singură (cheia veche, `camp: 'cheie'`): nu se deschide alta.
+    if (unde === 'browser' && merge) {
       try {
         const I = require('../../interfata');
-        const are = r.stare === 'mergea' && await (deschisa || I.paginaDeschisa)(r.port);
+        const are = r.stare === 'repornita' ? !!r.aveaPagina : r.stare === 'mergea' && await (deschisa || I.paginaDeschisa)(r.port);
         if (!are) Promise.resolve((deschide || I.deschideBrowser)(r.url)).catch(() => {});
       } catch { /* fără browser, adresa rămâne în context */ }
     }
-    if (r.stare === 'mergea' || r.stare === 'pornita') return `founderOS: aplicația founderOS a acestui loc merge la ${r.url} (${r.stare === 'mergea' ? 'mergea deja' : 'pornită acum'}); i-o dai omului când o cere.\n`;
+    const cum = { mergea: 'mergea deja', pornita: 'pornită acum', repornita: 'repornită acum, cu programul adus la zi' };
+    if (merge) return `founderOS: aplicația founderOS a acestui loc merge la ${r.url} (${cum[r.stare]}); i-o dai omului când o cere.\n`;
     if (r.stare === 'fara-port' || r.stare === 'fara-interfata') return `founderOS: aplicația founderOS a acestui loc n-a pornit (${r.motiv}); dacă omul o cere, îi spui de ce.\n`;
     return '';
   } catch { return ''; }

@@ -50,8 +50,9 @@
 //   POST /server/task-organizatie          { loc, titlu, proiect, ziLucru?, durataMin? }: taskul personal legat de
 //                                          proiectul unei organizații, scris acolo, prin `task.creeaza` (nivelul 1)
 //   POST /server/opreste                   oprirea curată, cu jetonul din fișierul de stare (nu cu cheia paginii)
-//   GET  /server/sanatate
-//   GET  /, /<fișier>                      pagina interfeței (aplicația founderOS)
+//   GET  /server/sanatate                  din 13 dec., și `program` (semnul programului de la pornire) și `lucreaza`
+//   GET  /, /<fișier>                      pagina interfeței (aplicația founderOS); pe un server învechit (programul de
+//                                          pe disc e altul, 13 dec.), `index.html` e pagina de așteptare, 503, cât repornește
 //   GET  /zona/, /zona/<fișier>            pagina Zonei de lucru, când e declarată în loc.yaml (§13)
 
 const fs = require('fs');
@@ -103,8 +104,21 @@ function interfataDeServit(loc) {
   return interfata;
 }
 
-function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claudeExe = null, laOprire = null, deschide = null }) {
+// Pagina de așteptare (13 dec.): serverul ține programul vechi în memorie, iar cel de pe disc e altul; în locul paginii
+// (care ar fi cea nouă, peste un server vechi), un text scurt care se reîncarcă singur, fără script.
+const ASTEPTARE = '<!DOCTYPE html>\n<html lang="ro"><head><meta charset="utf-8"><meta http-equiv="refresh" content="2"><title>founderOS</title></head>'
+  + '<body style="font-family:system-ui,sans-serif;margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f7f7f5;color:#222">'
+  + '<p style="font-size:1.25rem;max-width:32rem;padding:0 1.5rem;line-height:1.5">Programul a fost adus la zi. Aplicația repornește, durează câteva secunde.</p></body></html>\n';
+// După ce a chemat repornirea, serverul dă pagina de așteptare cel mult atât; dacă tot n-a plecat (repornirea a căzut),
+// dă din nou pagina, ca înainte, ca omul să nu rămână într-un cerc de reîncărcări.
+const ASTEPTARE_MS = 30000;
+
+function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claudeExe = null, laOprire = null, deschide = null, laInvechit = null, semn = null, ceasMs = 60000 }) {
   loc = fs.realpathSync(loc);
+  // Serverul, după aducerea la zi a programului (13 dec., §13): semnul programului de pe disc la pornire și acum
+  // (`nucleu/versiune.js`, `semn`). „Învechit”: amândouă cunoscute și diferite.
+  const semnAcum = semn || (() => require('./versiune').semn());
+  const semnPornire = semnAcum();
   const interfata = interfataDeServit(loc);
   const pagina = path.join(interfata.dir, 'pagina');
   // Zona de lucru (§13), la /zona/, doar unde e declarată; una care nu se potrivește nu oprește aplicația founderOS
@@ -149,6 +163,8 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
     const cerut = laZona ? pathname.slice('/zona'.length) : pathname;
     let rel;
     try { rel = decodeURIComponent(cerut === '/' ? '/index.html' : cerut).slice(1); } catch { return trimite(res, 400, eroare('validare', 'Adresă greșită.')); }
+    // 13 dec.: pe un server învechit, fără sesiune în lucru, pagina de așteptare, iar repornirea pornește acum
+    if (rel === 'index.html' && verificaInvechit() && deAsteptare()) return trimite(res, 503, ASTEPTARE, 'text/html; charset=utf-8');
     const ext = path.extname(rel).toLowerCase();
     const abs = path.resolve(radacinaPaginii, rel);
     if (rel.includes('..') || rel.includes('\0') || !abs.startsWith(radacinaPaginii + path.sep) || !I.TIPURI[ext]) return trimite(res, 404, eroare('inexistent', 'Nu există.'));
@@ -169,7 +185,9 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
     const p = url.pathname;
     // `pagina`: de câte secunde a cerut ultima oară ceva o pagină deschisă (cu cheia; pagina recitește la 30 s), sau
     // null; din ea află pornirea sesiunii dacă omul are aplicația deschisă într-o filă (23 nov.)
-    if (req.method === 'GET' && p === '/server/sanatate') return trimite(res, 200, { serviciu: SERVICIU, versiune: 1, loc: id, contract: C.VERSIUNE, pagina: paginaLa ? Math.round((Date.now() - paginaLa) / 1000) : null });
+    // 13 dec.: și `program`, semnul programului cu care a pornit serverul (sau null), și `lucreaza`, cât o sesiune pornită
+    // din pagină e în lucru; din ele, chatul nou află dacă serverul e dinaintea aducerii la zi și dacă îl poate reporni
+    if (req.method === 'GET' && p === '/server/sanatate') return trimite(res, 200, { serviciu: SERVICIU, versiune: 1, loc: id, contract: C.VERSIUNE, pagina: paginaLa ? Math.round((Date.now() - paginaLa) / 1000) : null, program: semnPornire || null, lucreaza: sesiuni.ocupata() });
     // 1.10: foaia și scriptul afișării, puse în fiecare pagină; se încarcă din <head>, deci fără cheie (n-au nimic
     // secret: doar alegerile de afișare de pe calculator). Gazda, originea și cererile din alt site s-au păzit mai sus.
     if (req.method === 'GET' && p === '/server/afisare.css') return trimite(res, 200, A.css(), 'text/css; charset=utf-8');
@@ -204,10 +222,11 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
       const bun = tokenOprire ? Buffer.from(tokenOprire) : null;
       if (!bun || dat.length !== bun.length || !crypto.timingSafeEqual(dat, bun)) return trimite(res, 403, eroare('interzis', 'Oprirea cere jetonul de pe acest calculator.'));
       trimite(res, 200, { oprit: true });
-      setImmediate(() => { server.close(() => { if (laOprire) laOprire(); }); if (server.closeAllConnections) server.closeAllConnections(); });
+      setImmediate(() => { opresteCeasul(); server.close(() => { if (laOprire) laOprire(); }); if (server.closeAllConnections) server.closeAllConnections(); });
       return undefined;
     }
-    if (!cheiaE(req.headers['x-cheie'])) return trimite(res, 403, eroare('interzis', 'Cheia paginii lipsește sau e greșită: reîncarcă pagina.'));
+    // `camp: 'cheie'` (13 dec.): pagina deosebește cheia veche (serverul a fost repornit) de celelalte refuzuri și se reîncarcă
+    if (!cheiaE(req.headers['x-cheie'])) return trimite(res, 403, eroare('interzis', 'Cheia paginii lipsește sau e greșită: reîncarcă pagina.', 'cheie'));
     paginaLa = Date.now();
 
     if (req.method === 'GET' && p === '/contract/instantaneu') {
@@ -481,6 +500,25 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
   const sesiuni = creeazaSesiuni({ loc, om: { id: eu, nume: (() => { try { return C.omul(loc, eu).nume; } catch { return eu; } })() }, exe: claudeExe });
   const bagheta = creeazaBagheta({ loc, om: { id: eu }, exe: claudeExe });
 
+  // Serverul, după aducerea la zi a programului (13 dec., §13; perechea din v1: `punte/versiune-ui.js`, amprenta surselor
+  // verificată la pornire, o dată pe minut și la paginile cerute). Învechit și fără sesiune pornită din pagină în lucru:
+  // cheamă o singură dată `laInvechit` (la `interfata.js porneste`: `reporneste`, desprins). Cu o sesiune în lucru, nu
+  // face nimic acum: încearcă la bătaia următoare sau la pagina cerută. Fără nicio întrebare pentru om.
+  let invechitChematLa = 0;
+  const invechit = () => { const acum = semnAcum(); return !!(semnPornire && acum && acum !== semnPornire); };
+  function verificaInvechit() {
+    if (!invechit() || sesiuni.ocupata()) return false;
+    if (laInvechit && !invechitChematLa) {
+      invechitChematLa = Date.now();
+      try { laInvechit(); } catch { /* serverul rămâne cum e; pagina se dă din nou după ASTEPTARE_MS */ }
+    }
+    return true;
+  }
+  // Pagina de așteptare are rost doar cât vine un server nou: cu repornirea chemată și de cel mult ASTEPTARE_MS.
+  const deAsteptare = () => !!(laInvechit && invechitChematLa && Date.now() - invechitChematLa < ASTEPTARE_MS);
+  let ceas = null;
+  const opresteCeasul = () => { if (ceas) clearInterval(ceas); ceas = null; };
+
   // Agentul care lucrează pe propunere: al rolului care face procesul (primul rol cu agent dintre activitățile lui, ca
   // butonul „Schimbă cu agentul”); la un proces nou sau fără rol cu agent, agentul personal al omului; altfel fără agent.
   function rolulProcesului(inst, procesId) {
@@ -587,10 +625,20 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
 
       return new Promise((rezolva, respinge) => {
         server.once('error', respinge);
-        server.listen(port, '127.0.0.1', () => { port = server.address().port; rezolva(`http://127.0.0.1:${port}/`); });
+        server.listen(port, '127.0.0.1', () => {
+          port = server.address().port;
+          // ceasul aducerii la zi (13 dec.): o dată pe minut, fără să țină procesul pornit
+          opresteCeasul();
+          ceas = setInterval(() => { try { verificaInvechit(); } catch { /* la bătaia următoare */ } }, ceasMs);
+          if (ceas.unref) ceas.unref();
+          rezolva(`http://127.0.0.1:${port}/`);
+        });
       });
     },
-    opreste() { return new Promise((rezolva) => server.close(() => rezolva())); },
+    opreste() { opresteCeasul(); return new Promise((rezolva) => server.close(() => rezolva())); },
+    // pentru teste și pentru cine vrea să întrebe: semnul de la pornire și dacă serverul e învechit acum
+    get program() { return semnPornire || null; },
+    get invechit() { return invechit(); },
     get port() { return port; },
   };
 }
@@ -635,4 +683,4 @@ function portLiber(port) {
   });
 }
 
-module.exports = { creeazaServer, interfataDeServit, verificaInstanta, amprenta, comandaChat, serverePornite, portLiber, dirStare, SERVICIU, PORT, POLITICA };
+module.exports = { creeazaServer, interfataDeServit, verificaInstanta, amprenta, comandaChat, serverePornite, portLiber, dirStare, SERVICIU, PORT, POLITICA, ASTEPTARE };

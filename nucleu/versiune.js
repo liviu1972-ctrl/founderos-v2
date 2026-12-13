@@ -25,6 +25,14 @@
 //   pasulLa(pasi, numar)  → pasul unui commit (cel mai mare `deLa` ≤ numar) sau null
 //   eNou(pas, vazuta)     → omul a trecut de la pasul dinainte și n-a citit încă de atunci
 //   pasulDeAcum(dir?, vazuta) → { id, nume, peScurt, nou, inainte: { id, nume } | null, pagina } sau null
+//
+// Semnul programului (13 dec., §13, „Serverul, după aducerea la zi a programului”): hash-ul commitului de pe disc,
+// citit din fișierele Git, fără niciun proces, ca serverul unui loc să afle ieftin, o dată pe minut, dacă programul
+// de pe disc e altul decât cel cu care a pornit.
+//   semn(dir?)            → „a286bce31b…” (40 sau 64 de cifre hexa) sau null la orice îndoială (fără Git, HEAD stricat,
+//                           ref negăsit). `.git/HEAD`; dacă e `ref: …`, fișierul ref-ului, altfel `packed-refs`; HEAD
+//                           desprins e hash-ul însuși; `.git` ca fișier (`gitdir: …`, worktree) se urmează, cu
+//                           `commondir` pentru ref-uri.
 
 const fs = require('fs');
 const path = require('path');
@@ -199,4 +207,36 @@ function contractPeScurt(dir = PROGRAM) {
   return { intro, grupe };
 }
 
-module.exports = { versiune, text, jurnal, noutati, ziua, contractPeScurt, randuri, citestePasi, pasi, pasulLa, eNou, pasulDeAcum, PROGRAM };
+// ---------- Semnul programului (13 dec.) ----------
+
+const HASH = /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/;
+function semn(dir = PROGRAM) {
+  try {
+    let git = path.join(dir, '.git');
+    if (fs.statSync(git).isFile()) {
+      const m = /^gitdir:\s*(.+?)\s*$/m.exec(fs.readFileSync(git, 'utf8'));
+      if (!m) return null;
+      git = path.resolve(dir, m[1]);
+    }
+    let comun = git;
+    try { const c = fs.readFileSync(path.join(git, 'commondir'), 'utf8').trim(); if (c) comun = path.resolve(git, c); } catch { /* fără worktree */ }
+    const head = fs.readFileSync(path.join(git, 'HEAD'), 'utf8').trim();
+    if (HASH.test(head)) return head;
+    const r = /^ref:\s*(refs\/\S+)$/.exec(head);
+    if (!r || r[1].split('/').includes('..')) return null;
+    for (const d of new Set([git, comun])) {
+      let v = null;
+      try { v = fs.readFileSync(path.join(d, ...r[1].split('/')), 'utf8').trim(); } catch { continue; }
+      return HASH.test(v) ? v : null;
+    }
+    let impachetate;
+    try { impachetate = fs.readFileSync(path.join(comun, 'packed-refs'), 'utf8'); } catch { return null; }
+    for (const l of impachetate.split(/\r?\n/)) {
+      const m = /^([0-9a-f]{40}(?:[0-9a-f]{24})?) (\S+)$/.exec(l);
+      if (m && m[2] === r[1]) return m[1];
+    }
+    return null;
+  } catch { return null; }
+}
+
+module.exports = { semn, versiune, text, jurnal, noutati, ziua, contractPeScurt, randuri, citestePasi, pasi, pasulLa, eNou, pasulDeAcum, PROGRAM };

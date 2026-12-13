@@ -160,6 +160,19 @@
     return !!(s && !s.ascunsa && !s.focusInCamp && !s.scrisNetrimis && !s.dialogDeschis && s.schimbat);
   }
 
+  // Serverul a fost repornit (13 dec., după aducerea la zi a programului): cheia paginii e veche, iar serverul răspunde
+  // 403 cu `camp: 'cheie'`. O singură dată pe pagină: se reîncarcă singură dacă nu s-ar pierde nimic (nimic scris și
+  // netrimis, niciun agent pornit din pagină în lucru) și pagina n-a fost reîncărcată în ultimele 30 de secunde (împotriva
+  // unui cerc; `reincarcataAcumMs`: de cât timp a fost reîncărcată, sau null dacă s-a deschis altfel); altfel doar anunță.
+  // `s`: { cod, eroare, dejaTratat, scrisNetrimis, lucreazaAgentul, reincarcataAcumMs }.
+  // → 'reincarca' | 'anunta' | null (nu e cheia veche, sau s-a tratat deja).
+  var REINCARCARE_MS = 30000;
+  function dupaCheiaVeche(s) {
+    if (!s || s.cod !== 403 || !s.eroare || s.eroare.camp !== 'cheie' || s.dejaTratat) return null;
+    var recent = typeof s.reincarcataAcumMs === 'number' && s.reincarcataAcumMs >= 0 && s.reincarcataAcumMs < REINCARCARE_MS;
+    return !s.scrisNetrimis && !s.lucreazaAgentul && !recent ? 'reincarca' : 'anunta';
+  }
+
   // Ritmul recitirii (hotărârea lui Liviu, 2 dec.): ales de om în setări (`recitire` din `personal\setari.yaml`), implicit
   // 2 minute, cât lucrează în pagină; după 10 minute fără mouse și tastatură, la 10 minute (și noaptea, cu pagina lăsată
   // deschisă). Înainte: la 30 de secunde, prea des.
@@ -1445,7 +1458,7 @@
     progresProiect: progresProiect, observatiaTaskului: observatiaTaskului, rolDespreFounderos: rolDespreFounderos, ziRelativa: ziRelativa,
     responsabiliOameni: responsabiliOameni, elementeDeModel: elementeDeModel,
     esteFluxulDeValoare: esteFluxulDeValoare, aiciInProces: aiciInProces, sistemOperational: sistemOperational, frazaEstiAici: frazaEstiAici, ordineaOperational: ordineaOperational, cereriObservatiei: cereriObservatiei,
-    teAsteapta: teAsteapta, inlocuiriNevazute: inlocuiriNevazute, cauta: cauta, rularileRolului: rularileRolului, amprenta: amprenta, instantaneuLaFel: instantaneuLaFel, deRedesenat: deRedesenat, markdown: markdown, inline: inline,
+    teAsteapta: teAsteapta, inlocuiriNevazute: inlocuiriNevazute, cauta: cauta, rularileRolului: rularileRolului, amprenta: amprenta, instantaneuLaFel: instantaneuLaFel, deRedesenat: deRedesenat, dupaCheiaVeche: dupaCheiaVeche, markdown: markdown, inline: inline,
     ritmRecitire: ritmRecitire, pasulRecitirii: pasulRecitirii, deRecitit: deRecitit, deRecititLaRevenire: deRecititLaRevenire, recititAcum: recititAcum,
   };
 }));
