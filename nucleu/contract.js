@@ -159,7 +159,9 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
   // --- Sistemul Operațional ---
   // 1.21: responsabilul scris al macroprocesului și al procesului (`om:<id>` sau `rol:<id>`), sau null: de el urcă cel
   // mai apropiat responsabil (§7); pagina omului în organizație spune de ce răspunde fiecare
-  for (const m of model.macroprocese(loc)) pune('macroproces', m.id, m.titlu, org, { responsabil: actorSau(m.responsabil), cale: m.cale, campuri: { cod: m.cod, scop: m.scop } });
+  // 1.23 (13 dec., fluxul de valoare): `flux`, ordinea scrisă a proceselor, cu obiectele predate și nepotrivirile,
+  // socotite de program (`flux.js`); se pune mai jos, după activități și obiecte; null fără listă
+  for (const m of model.macroprocese(loc)) pune('macroproces', m.id, m.titlu, org, { responsabil: actorSau(m.responsabil), cale: m.cale, campuri: { cod: m.cod, scop: m.scop, flux: null } });
   const procese = model.procese(loc);
   const sisteme = model.sistemeDeLucru(loc);
   for (const p of procese) {
@@ -188,10 +190,12 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
   const L = obiecte.obiecte(loc);
   const inStare = (r) => { const x = obiecte.rezolva(L, r); return { obiect: x.obiect || x.scris, cheie: x.obiect ? k('obiect', x.obiect) : null, stare: x.stare || x.stareScrisa, text: x.text }; };
   // Activitățile principale, în ordinea procesului; un subproces vine după activitatea lui `dupa`, cu activitățile lui.
+  const cuActivitati = [];
   for (const p of procese) {
     const pk = k('proces', p.id);
     const dv = divizia(p.divizie);
     const act = model.activitati(loc, p);
+    cuActivitati.push({ p, activ: act });
     const afara = new Set(p.dinAfara.map((x) => x.id));
     // 1.5: decizia, cu fiecare ieșire spunând unde duce (cheia subprocesului sau a procesului, id-ul sfârșitului)
     const decizia = (d) => (!d ? null : {
@@ -258,6 +262,17 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
     const rOrg = () => { try { const om = require('./responsabil').cine(loc, 'organizatie').seOcupa.om; return om ? `om:${om}` : null; } catch { return null; } };
     c.promisiune = p ? { promisiunea: p.promisiunea, responsabil: actorSau(p.responsabil) || rOrg(), revizuire: p.revizuire, profiluri: p.profiluri, text: p.text, cale: p.cale } : null;
     c.goluri = obiecte.goluriOrganizatie(loc, { L, fol: F }).map((g) => ({ grav: g.grav, element: g.element, parte: g.parte, intrebare: g.intrebare }));
+  }
+  // 1.23: fluxul fiecărui macroproces cu listă (`procese:`), socotit de program; interfața nu deduce nimic
+  for (const [id, f] of require('./flux').fluxurile(loc, { toate: cuActivitati, L })) {
+    const mk = daca('macroproces', id);
+    if (!mk) continue;
+    const pk = (x) => k('proces', x);
+    pe.get(mk).campuri.flux = {
+      procese: f.procese.map(pk), deoparte: f.deoparte.map(pk),
+      predari: f.predari.map((x) => ({ de: pk(x.de), la: pk(x.la), obiect: x.obiect, titlu: String(x.titlu) })),
+      nepotriviri: f.nepotriviri.map((n) => ({ proces: n.proces ? pk(n.proces) : null, fel: n.fel, text: n.text })),
+    };
   }
   const continuare = (id) => {
     const p = sir(id) ? procese.find((x) => x.id === String(id)) : null;

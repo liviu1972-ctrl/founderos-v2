@@ -74,7 +74,11 @@
 // „proiect” face un proiect pregătit, propus (`pregatit.din`: `sesiune-jurnal`), iar cu ieșirea „model” un task al celui
 // care ține sesiunea, amândouă la `creat` și în `legatura` observației; la pregătire, `proiect` ({ titlu, strategie });
 // la observație, `semnatura` (numele asistentului care a scris-o).
-const VERSIUNE = '1.22';
+// 1.23 (13 dec., fluxul de valoare desenat la nivel de macroproces, macheta s; raportul 162), doar adăugiri: la
+// macroproces, `flux` (null fără `procese:` în fișierul lui): procesele în ordinea scrisă de om, cele ale macroprocesului
+// rămase deoparte, obiectele predate între vecini (când rezultatul unuia e intrarea următorului) și nepotrivirile dintre
+// listă și model, toate socotite de program (`nucleu/flux.js`).
+const VERSIUNE = '1.23';
 // 1.16: gesturile pe lucrul pregătit; lista lor e a programului (`nucleu/pregatite.js`), aici doar valorile.
 const GESTURI = ['pastreaza', 'corecteaza', 'scoate', 'nu-acum', 'nu-e-cazul', 'facut', 'bagheta', 'in-chat', 'razgandire'];
 const APLICATII_OM = ['founderos', 'zona-de-lucru'];
@@ -95,6 +99,8 @@ const VEDERI = { operational: ['macroproces', 'proces', 'caz'], crestere: ['stra
 const PRIMA_PAGINA = ['cerere', 'placi'];
 const VEDERE_PROCES = ['lista', 'diagrama'];
 const GRUPURI = ['founderos'];
+// 1.23: felurile nepotrivirilor dintre ordinea scrisă a fluxului și model (aceleași ca în nucleu/flux.js)
+const FELURI_NEPOTRIVIRE = ['paralel', 'ordine', 'nu-se-leaga', 'nepreluat', 'trimitere-inapoi', 'lipsa-din-lista', 'alt-macroproces', 'de-doua-ori', 'necunoscut'];
 
 const FELURI_DE_LUCRU = ['manual', 'asistat', 'autonom'];
 const DECLANSATOARE = ['om', 'timp', 'email'];
@@ -329,6 +335,11 @@ const PARTI = {
   randSesiune: { id: 's', titlu: 's', iesire: [...IESIRI_SESIUNE, null], urmare: [...URMARI, null], legatura: 's?', alegere: 's?', hotarare: 's' },
   // 1.21: modelul pe care rulează singur un agent („sonnet”), numele lui pentru om („Sonnet”) și de unde vine alegerea
   modelRulare: { model: 's', nume: 's', din: ['fisa', 'organizatie', 'program'] },
+  // 1.23: fluxul unui macroproces (ordinea scrisă de om, verificată de program); `titlu` e numele obiectului, de pus pe
+  // săgeată; `fel` al nepotrivirii, din FELURI_NEPOTRIVIRE
+  fluxValoare: { procese: '[k]', deoparte: '[k]', predari: { l: 'predareFlux' }, nepotriviri: { l: 'nepotrivireFlux' } },
+  predareFlux: { de: 'k', la: 'k', obiect: { o: 'obiectInStare' }, titlu: 's' },
+  nepotrivireFlux: { proces: 'k?', fel: FELURI_NEPOTRIVIRE, text: 's' },
 };
 // 1.9: modelul panoului de onboarding, `GET /server/profil` (doar în locul personal). O zonă fără date e null.
 const PANOU = {
@@ -379,7 +390,8 @@ const CAMPURI = {
   // nu le face nimeni, dublurile, promisiunea lipsă)
   organizatie: { fel: ['personal', 'organizatie'], limba: 's', promisiune: { o: 'promisiuneValoare', nul: true }, goluri: { l: 'gol' } },
   divizie: {},
-  macroproces: { cod: 's?', scop: 's' },
+  // 1.23: fluxul, la un macroproces cu ordinea scrisă (`procese:`); altfel null
+  macroproces: { cod: 's?', scop: 's', flux: { o: 'fluxValoare', nul: true } },
   // 1.4: sistemDeLucru, grup și, la baza, cazurile deschise (la alt sistem, null: numărul îl citește legătura, tranșa B)
   // 1.5: cei din afară, sfârșiturile, fazele și golurile calculate din model
   proces: {
@@ -866,7 +878,7 @@ function verificaSesiuniJurnal(r, unde = 'sesiuniJurnal') {
 
 module.exports = {
   IESIRI_SESIUNE, SESIUNI_JURNAL, verificaSesiuniJurnal,
-  VERSIUNE, compatibil, GESTURI, RULARE, REZULTATE_RULARE, SCHIMBARE, INSTALARE, NIVEL, PRIMA_PAGINA, VEDERE_PROCES, APLICATII_OM, GRUPURI, TIPURI, CODURI, VEDERI, STARI, COMUNE, CAMPURI, PARTI, OPERATII, FELURI_DE_LUCRU, DECLANSATOARE, STARI_TASK_DESCHISE, PRIORITATI, FELURI_OBSERVATIE, URMARI,
+  VERSIUNE, compatibil, GESTURI, RULARE, REZULTATE_RULARE, SCHIMBARE, INSTALARE, NIVEL, PRIMA_PAGINA, VEDERE_PROCES, APLICATII_OM, GRUPURI, FELURI_NEPOTRIVIRE, TIPURI, CODURI, VEDERI, STARI, COMUNE, CAMPURI, PARTI, OPERATII, FELURI_DE_LUCRU, DECLANSATOARE, STARI_TASK_DESCHISE, PRIORITATI, FELURI_OBSERVATIE, URMARI,
   verificaElement, verificaInstantaneu, verificaRaspuns, verificaEroare, verificaIntrare, verificaExemple, verificaPropuneri, verificaProcesLa, PROPUNERE, PROCES_LA,
   PANOU, verificaPanou, STARI_AFIRMATIE, STARI_PAS_MINIM, STARI_UNEALTA, FELURI_GRUP,
   AFISARE, ALEGERI_AFISARE, verificaAfisare,

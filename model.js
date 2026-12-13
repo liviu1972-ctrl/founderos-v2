@@ -12,7 +12,8 @@ const AJUTOR = `Modelul organizației founderOS: Sistemul Operațional și Siste
   verifica                           ce ar face programul să greșească (activitate lipsă, rol fără fișă, declanșator necitit, id greșit);
                                      câte un rând pe problemă; iese cu cod 1 dacă există vreuna; apoi, „De lămurit”: obiectele
                                      numite și nescrise, stările necunoscute, predările între roluri fără criteriu, dublurile,
-                                     promisiunea lipsă (nu schimbă codul de ieșire)
+                                     promisiunea lipsă, și unde ordinea fluxului (procese: din macroproces) nu se
+                                     potrivește cu obiectele proceselor (nu schimbă codul de ieșire)
   verifica --propunere <folder>      la fel, pe copia procesului dintr-o propunere făcută din aplicație (doar procesele ei)
   procese                            procesele, ca JSON
   obiecte                            obiectele organizației (operational/obiecte/), ca JSON, cu responsabilul socotit și
@@ -26,7 +27,8 @@ const AJUTOR = `Modelul organizației founderOS: Sistemul Operațional și Siste
                                      fără el, organizația
 
 Modelul îl schimbă oamenii, în fișierele din operational/ și crestere/ (și promisiune.md); proiectele și livrabilele se
-scriu cu proiect.js. Forma obiectelor și a promisiunii e în cunoastere/formate.md.`;
+scriu cu proiect.js. Forma obiectelor și a promisiunii e în cunoastere/formate.md. Ordinea fluxului se scrie în
+fișierul macroprocesului: procese: [atragere, ofertare, comanda], procesele lui, în ordinea în care trece clientul.`;
 
 // { text } se tipărește ca atare; orice altceva, ca JSON. `cod` e codul de ieșire.
 function main(argv) {
@@ -50,7 +52,8 @@ function main(argv) {
       const avertismente = m.avertismente(loc);
       const av = avertismente.length ? `${avertismente.map((x) => `Avertisment: ${x}`).join('\n')}\n` : '';
       // metodologia 1.4: golurile din obiecte, predări și promisiune, „de lămurit”: se spun, nu schimbă codul de ieșire
-      const deLamurit = require('./nucleu/obiecte').deLamurit(loc);
+      // 13 dec.: și nepotrivirile dintre ordinea scrisă a fluxului și obiectele proceselor (`nucleu/flux.js`)
+      const deLamurit = [...require('./nucleu/obiecte').deLamurit(loc), ...require('./nucleu/flux').deLamurit(loc)];
       const dl = deLamurit.map((g) => `De lămurit (${g.element}): ${g.intrebare}\n`).join('');
       // ceasul în cloud (§8a punctul 7): unde va rula fiecare activitate autonomă; în text doar când locul are ceasul
       // în cloud pornit, ca la un loc fără el să nu se schimbe nimic

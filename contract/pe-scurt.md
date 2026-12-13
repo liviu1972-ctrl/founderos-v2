@@ -19,6 +19,7 @@ Contractul e regula dintre program și ecran. Spune ce poate vedea aplicația di
 - Pe ce model rulează fiecare agent și cine l-a ales. (1.21, nou)
 - Numele asistentului care a scris o observație („Tudor”), și pe calculatoarele colegilor. (1.22, nou)
 - La cine rulează ce cere calculator din lucrul agentului unui rol, când gazda lui nu e administratorul agenților. (1.22, nou)
+- Fluxul de valoare în ordinea scrisă de voi, cu ce trece de la un proces la următorul și cu locurile unde modelul spune altceva. (1.23, nou)
 
 ## Ce poate face aplicația
 

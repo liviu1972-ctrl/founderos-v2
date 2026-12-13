@@ -644,6 +644,8 @@
     return {
       esteYobi, yobi, blocPromisiune, randProfiluri, promisiuneaMica, placaInstalare, continutInstalare, randNivel,
       spreObiecte, obiecte, obiect, spreSesiune, sesiune, paginaYobi, sesiunile,
+      // 2.37.0: și pagina Sistemului Operațional pornește discuții cu agentul Yobi (ordinea fluxului, nepotrivirile)
+      cuYobi,
     };
   };
 }(typeof self !== 'undefined' ? self : this));

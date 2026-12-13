@@ -51,6 +51,8 @@ repere: [cunoastere/politica-comerciala.md]
 
 Corpul: ce înseamnă, în una-două propoziții. Responsabilul nu se scrie: e al procesului care îl face. `model.js obiecte` le arată, cu activitățile care le fac și le primesc.
 
+**Ordinea fluxului**, în fișierul macroprocesului (`operational/macroprocese/<id>.md`): `procese: [atragere, ofertare, comanda]`, procesele lui, în ordinea în care trece clientul prin ele; și cutiile goale, cu `activitati: []`. Un proces care merge în paralel stă în șir, la locul lui. Le scrie omul, cu sesiunea; programul le desenează pe pagina „Sistemul Operațional”, pune pe săgeată obiectul predat (când rezultatul ultimei activități a unui proces e intrarea primei activități a următorului) și arată „!” unde modelul spune altceva. Fără listă, macroprocesul rămâne o hartă.
+
 **Promisiunea de valoare**, `promisiune.md`, în rădăcina organizației (locul personal nu are): `promisiunea` (rezultatul clientului, una-două propoziții), `responsabil` (`om:<id>`; fără el, al organizației), `revizuire` (lunar | trimestrial | semestrial | anual), `profiluri: [{ cui, nevoia, produsul, unicitatea, beneficiul }]`; corpul, liber. `model.js promisiune` o arată.
 
 **Procedura pe pași:** sub `## Procedura`, câte un `### 1. Titlu` pe pas, cu același număr ca pasul din `## Pași`; pe diagramă, un clic pe pas duce la partea lui.

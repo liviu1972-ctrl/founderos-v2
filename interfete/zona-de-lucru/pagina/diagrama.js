@@ -946,12 +946,21 @@
 .sc .predare .semn-p { font-weight: 800; }
 .sc .predare.lipsa rect { fill: var(--atentie-semn); stroke: var(--foaie); stroke-width: 2; } .sc .predare.lipsa text { fill: var(--pe-semn); }
 .sc .predare:hover rect, .sc .predare:focus-visible rect { stroke: var(--accent); stroke-width: 2; }
+.sc .n-proces-flx .ic { color: var(--sters); }
+.sc .n-proces-flx.goala .corp { fill: var(--zona); stroke: var(--linie-tare); stroke-dasharray: 6 4; } .sc .n-proces-flx.goala .tt { fill: var(--text2); } .sc .n-proces-flx.goala .ts { font-style: italic; }
+.sc .n-proces-flx.eu .corp { stroke: var(--accent); stroke-width: 2.2; } .sc .n-proces-flx.eu .ic { color: var(--accent); }
+.sc .eu-semn circle { fill: var(--accent-plin); stroke: var(--foaie); stroke-width: 2; } .sc .eu-semn text { font-size: 11.5px; font-weight: 700; fill: var(--pe-accent); } /* px: în diagramă */
+.sc .pastila.proba rect { fill: var(--zona-tare); stroke: var(--linie-tare); } .sc .pastila.proba text { fill: var(--text2); }
+.sc .marca { outline: none; } .sc .marca:focus-visible circle, .sc .marca:hover circle { stroke: var(--text); }
+.sc .ob-loc { outline: none; cursor: help; } .sc .ob-t1 { font-size: 12.5px; font-weight: 650; fill: var(--text); } /* px: în diagramă */
+.sc .ob-loc .obiect .ob-corp { fill: var(--nuanta-4); stroke: var(--nuanta-4t); stroke-width: 1.5; } .sc .ob-loc .obiect .ob-cap { fill: var(--foaie); stroke: var(--nuanta-4t); stroke-width: 1.5; }
+.sc .ob-loc:hover .ob-corp, .sc .ob-loc:focus-visible .ob-corp { stroke: var(--accent); stroke-width: 2.2; }
 `;
   const CULORI = {
     fond: '#f6f6f2', foaie: '#ffffff', zona: '#f0f0ea', 'zona-tare': '#e7e7e0', text: '#191d1b', text2: '#3d4541', sters: '#636b67', linie: '#e4e4dd', 'linie-tare': '#d0d1c8',
     accent: '#17654f', 'accent-fond': '#e4f1eb', 'accent-linie': '#b9dccb', asistat: '#17654f', 'asistat-fond': '#e4f1eb', 'asistat-linie': '#b9dccb', atentie: '#925400', 'atentie-semn': '#c27a10', bun: '#1d6b40', rau: '#b23a30', 'rau-fond': '#fbecea', 'rau-linie': '#efc6c1',
     agent: '#6646ad', 'agent-fond': '#f0ebfa', 'agent-linie': '#d5c9f0', sageata: '#7d8681', 'pe-semn': '#ffffff',
-    'nuanta-4': '#ebf3f4', 'nuanta-4t': '#2f6a72', 'atentie-fond': '#fcf0db',
+    'nuanta-4': '#ebf3f4', 'nuanta-4t': '#2f6a72', 'atentie-fond': '#fcf0db', 'accent-plin': '#17654f', 'pe-accent': '#ffffff',
   };
   const stilDeScos = () => STIL.replace(/var\(--([a-z0-9-]+)\)/g, (_, v) => CULORI[v] || '#000000');
 
@@ -994,5 +1003,99 @@
     return { g, model: { id: 'harta', titlu, activitati: ordonate, subprocese: [], sfarsituri: [], faze: [], din_afara: [], activitate: A, goluri: [] } };
   }
 
-  return { modelDin, contextDin, grafDin, aseaza, deseneaza, text, amprenta, estimare, rupe, hartaGraf, golPe, STIL, CULORI, stilDeScos, DIM, K, diferenta, grafCuDif, cazPeGraf, loculCazului, cilindru };
+  // ---------- 7. Fluxul de valoare al unui macroproces (2.37.0; hotărârea lui Liviu, 13 dec., macheta s, „Aleasă”) ----------
+  // Procesele din lista scrisă de om, ca un șir de cutii legate, frânt pe rânduri după lățime, ca un șarpe (rândurile
+  // impare merg înapoi); la o singură coloană curge în jos. Pe săgeată, cilindrul mic și numele obiectului, doar unde
+  // programul l-a dedus (contractul 1.23, `flux.predari`); altfel săgeata e simplă. Pe colțul cutiei: „!” (o nepotrivire,
+  // explicația la trecere), „în probă”, litera omului de la calculator („Ești aici”). Nimic nu se deduce aici: totul vine
+  // gata din contract. `cfg`: { procese: [{ id, titlu, goala, activitati, proba, eu, marca, tip }], predari: [{ de, la,
+  // titlu, tip }], litera, titlu }; `latime`: lățimea locului, în pixeli ecranului; `o`: { masoara, forme, zoom }.
+  const FLX = { W: 152, H: 64, MARG: 16, SUS: 20, GX: 74, GY: 58 };
+  const FONT_FLX = '600 15px Inter, "Segoe UI", sans-serif'; // px: geometria desenului
+  function fluxDesen(cfg, latime, o) {
+    const k = o.zoom || 1;
+    const { W, H, MARG, SUS, GX, GY } = FLX;
+    const ids = cfg.procese.map((p) => p.id);
+    const P = {};
+    cfg.procese.forEach((p) => { P[p.id] = p; });
+    const n = ids.length;
+    const maxC = Math.max(1, Math.floor((latime / k - 2 * MARG + GX) / (W + GX)));
+    const rows = Math.max(1, Math.ceil(n / maxC));
+    const cols = Math.max(1, Math.ceil(n / rows));
+    const N = {};
+    ids.forEach((id, i) => {
+      const r = Math.floor(i / cols);
+      const j = i % cols;
+      const col = r % 2 === 0 ? j : cols - 1 - j;
+      N[id] = { x: MARG + col * (W + GX) + W / 2, y: SUS + r * (H + GY) + H / 2, col, r };
+    });
+    const LW = Math.max(2 * MARG + cols * W + (cols - 1) * GX, 2 * MARG + W);
+    const LH = SUS + rows * H + (rows - 1) * GY + 8;
+    const kids = [E('style', {}, STIL), E('defs', {}, E('marker', { id: 'flxvf', viewBox: '0 0 10 10', refX: '9.5', refY: '5', markerWidth: '9', markerHeight: '9', markerUnits: 'userSpaceOnUse', orient: 'auto' }, E('path', { class: 'vf', d: 'M0,0 L10,5 L0,10 z' })))];
+    kids.push(E('rect', { class: 'banda', x: 0, y: 0, width: f1(LW), height: f1(LH) }));
+    const predare = (de, la) => (cfg.predari || []).find((x) => x.de === de && x.la === la) || null;
+    const eticheta = (m, x, yy, cum) => {
+      if (!m) return null;
+      const txt = cum === 'jos'
+        ? E('text', { class: 'ob-t1', x: f1(x), y: f1(yy + 19), 'text-anchor': 'middle' }, m.titlu)
+        : E('text', { class: 'ob-t1', x: f1(x + (cum === 'dr' ? 12 : -12)), y: f1(yy + 0.5), 'text-anchor': cum === 'dr' ? 'start' : 'end', 'dominant-baseline': 'central' }, m.titlu);
+      return E('g', { class: 'ob-loc', tabindex: '0', 'data-tip': m.tip || m.titlu }, cilindru(x, yy, 6, '', null, null), txt);
+    };
+    const sageata = (pts) => E('path', { class: 'm', d: pts.map((p, i) => `${i ? 'L' : 'M'}${f1(p[0])} ${f1(p[1])}`).join(' '), 'marker-end': 'url(#flxvf)' });
+    const sus = [];
+    for (let i = 0; i + 1 < n; i++) {
+      const a = N[ids[i]];
+      const z = N[ids[i + 1]];
+      const m = predare(ids[i], ids[i + 1]);
+      if (a.r === z.r) {
+        const dir = Math.sign(z.x - a.x);
+        kids.push(sageata([[a.x + dir * W / 2, a.y], [z.x - dir * W / 2, z.y]]));
+        sus.push(eticheta(m, (a.x + z.x) / 2, a.y, 'jos'));
+      } else {
+        const y0 = a.y + H / 2;
+        const y1 = z.y - H / 2;
+        kids.push(sageata([[a.x, y0], [z.x, y1]]));
+        // pe săgeata care întoarce șirul, eticheta stă spre mijloc, ca să nu iasă din desen
+        sus.push(eticheta(m, a.x, y0 + (y1 - y0) * 0.42, cols > 1 && a.col === cols - 1 ? 'st' : 'dr'));
+      }
+    }
+    ids.forEach((id) => {
+      const p = P[id];
+      const { x, y: yc } = N[id];
+      const x0 = x - W / 2;
+      const y0 = yc - H / 2;
+      const cls = ['nod', 'n-proces-flx'];
+      if (p.goala) cls.push('goala');
+      if (p.eu) cls.push('eu');
+      const k2 = [E('rect', { class: 'corp', x: f1(x0), y: f1(y0), width: W, height: H, rx: 12 })];
+      if (o.forme) {
+        k2.push(E('g', { class: 'ic', transform: `translate(${f1(x0 + 13)} ${f1(yc - 9)}) scale(0.75)`, fill: 'none', stroke: 'currentColor', 'stroke-width': '2.1', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' },
+          o.forme(p.goala ? 'circle-dashed' : 'workflow').map(([t, a]) => E(t, a))));
+      }
+      const linii = rupe(o.masoara, p.titlu, FONT_FLX, W - 50, 2);
+      const jos = p.goala ? 'cutie goală' : p.activitati === 1 ? 'o activitate' : `${p.activitati} activități`;
+      const lh = 18.5;
+      const tot = linii.length * lh + 16;
+      linii.forEach((l, i) => k2.push(E('text', { class: 'tt', x: f1(x0 + 40), y: f1(yc - tot / 2 + lh / 2 + i * lh), 'dominant-baseline': 'central' }, l)));
+      k2.push(E('text', { class: 'ts', x: f1(x0 + 40), y: f1(yc + tot / 2 - 7), 'dominant-baseline': 'central' }, jos));
+      let dreapta = x0 + W - 4;
+      if (p.marca) {
+        k2.push(E('g', { class: 'gol-semn marca', 'data-marca': id, tabindex: '0', role: 'button', 'aria-label': 'Ce spune modelul', 'data-tip': p.marca },
+          E('circle', { cx: f1(dreapta), cy: f1(y0 + 2), r: 11 }), E('text', { x: f1(dreapta), y: f1(y0 + 2.5), 'text-anchor': 'middle', 'dominant-baseline': 'central' }, '!')));
+        dreapta -= 20;
+      }
+      if (p.proba) {
+        const w = o.masoara('în probă', '650 11.5px Inter, "Segoe UI", sans-serif') + 16; // px: geometria desenului
+        k2.push(E('g', { class: 'pastila proba', 'data-tip': 'Procesul e în probă: scris, dar încă nefolosit pe cazuri adevărate.' },
+          E('rect', { x: f1(dreapta - w), y: f1(y0 - 9), width: f1(w), height: 20, rx: 10 }), E('text', { x: f1(dreapta - w / 2), y: f1(y0 + 1.5), 'text-anchor': 'middle', 'dominant-baseline': 'central' }, 'în probă')));
+      }
+      if (p.eu && cfg.litera) k2.push(E('g', { class: 'eu-semn' }, E('circle', { cx: f1(x0 + 2), cy: f1(y0 + 2), r: 11 }), E('text', { x: f1(x0 + 2), y: f1(y0 + 2.5), 'text-anchor': 'middle', 'dominant-baseline': 'central' }, cfg.litera)));
+      kids.push(E('g', Object.assign({ class: cls.join(' '), 'data-proces': id, tabindex: '0', role: 'button', 'aria-label': `${p.titlu}${p.eu ? ', ești aici' : ''}` }, p.tip ? { 'data-tip': p.tip } : {}), k2));
+    });
+    kids.push(...sus);
+    const svg = E('svg', { xmlns: 'http://www.w3.org/2000/svg', class: 'sc flx-svg', viewBox: `0 0 ${f1(LW)} ${f1(LH)}`, width: f1(LW * k), height: f1(LH * k), role: 'img', 'aria-label': cfg.titlu || 'Fluxul de valoare' }, kids);
+    return { svg, cols, rows, W: LW * k, H: LH * k };
+  }
+
+  return { modelDin, contextDin, grafDin, aseaza, deseneaza, text, amprenta, estimare, rupe, hartaGraf, golPe, STIL, CULORI, stilDeScos, DIM, K, diferenta, grafCuDif, cazPeGraf, loculCazului, cilindru, fluxDesen, FLX };
 }));

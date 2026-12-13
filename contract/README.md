@@ -1,4 +1,4 @@
-# Contractul founderOS pentru interfețe (versiunea 1.22)
+# Contractul founderOS pentru interfețe (versiunea 1.23)
 
 Forma datelor dintre program și orice interfață, vizuală sau nu (specificația, §13). O interfață e o variantă de afișare și de interacțiune peste acest contract: citește un instantaneu al locului și scrie doar prin lista de operații. Datele stau în fișierele locului, nu în interfață.
 
@@ -54,7 +54,7 @@ Element { tip, cheie, id, titlu, parinte, stare, responsabil, divizie, versiune,
 |---|---|---|---|---|
 | `organizatie` | nimic | | | felul locului (`personal` sau `organizatie`), limba; din 1.19, `promisiune` și `goluri` |
 | `divizie` | organizația | | responsabilul diviziei | |
-| `macroproces` | organizația | | | codul (`MP01`), scopul |
+| `macroproces` | organizația | | | codul (`MP01`), scopul; din 1.23, `flux` (ordinea fluxului, mai jos), sau null |
 | `proces` | macroprocesul, altfel organizația (un proces despre founderOS, mereu organizația) | `activ`, `pauza`, `proba` | | rezultatul, declanșatorul (cu textul lui gata scris), gazda; din 1.4, `sistemDeLucru` (`{ id, nume, adresa }`: unde se lucrează cazurile; la baza, „Zona de lucru”, fără adresă), `grup` (`founderos` sau null) și `cazuriDeschise` (în baza, numărul lor; la alt sistem, null); din 1.8, `declansator.cand`, `ultimulRezultat` și `urmatoareaRulare` (ce face singur un agent) |
 | `subproces` | procesul | | | condiția, în cuvinte, și activitatea după care poate urma; din 1.3, `apoi`, activitatea de la care continuă ștafeta după el (o întoarcere) |
 | `activitate` | subprocesul ei, altfel procesul | | rolul | rolul, felul de lucru (`manual`, `asistat`, `autonom`), intrarea, rezultatul, pașii, procedura; din 1.19, `intrari`, `rezultate` (obiectele în stările lor) și `criteriuPredare` |
@@ -359,6 +359,15 @@ Trei alegeri ale omului, aceleași în toate interfețele de pe calculator (inte
 - **`sesiuneJurnal.incheie` cu `auFost`** scrie lista întreagă, cum o arată pagina la „Au venit” (cu cine o ține și cine o încheie); fără `auFost`, rămâne cine a venit până atunci.
 - **La rol, `gazda`** (10 dec., fără versiune nouă, ca `gen` și `imagine` la 1.11; hotărârea lui Liviu): gazda agentului, rândul `gazda: <id om>` din fișă, sau null (organizația, adică administratorul agenților; mereu null la un rol fără agent și în locul personal). Pe calculatorul ei, cu conectorii ei, rulează ce cere calculator din activitățile agentului; restul, pe ceasul organizației (specificația, §8; revizuită în aceeași zi). Pagina rolului o spune doar când e scrisă: „ce cere calculator rulează la <om>”.
 - O interfață care cere 1.18–1.21 merge pe 1.22 fără schimbare. Aplicația founderOS 2.24.0 cere 1.22.
+
+## Fluxul de valoare (1.23)
+
+**1.23 (13 dec., hotărârea lui Liviu pe macheta s; raportul 162), doar adăugiri.** Omul scrie ordinea proceselor unui macroproces în fișierul lui, `procese: [<id>, …]`; programul o verifică după obiectele din activități (`nucleu/flux.js`) și dă interfeței rezultatul. Interfața nu deduce nimic.
+
+- **La macroproces, `flux`** (`FluxDeValoare`, sau null fără listă): `procese`, cheile proceselor din listă, în ordinea ei (doar cele care există; unul al altui macroproces e desenat la locul scris, cu nepotrivire); `deoparte`, procesele macroprocesului care nu sunt în listă.
+- **`predari`** (`PredareFlux`: `de`, `la`, `obiect`, `titlu`): între doi vecini din listă, doar când rezultatul ultimei activități principale a primului e chiar intrarea primei activități a următorului (același obiect, în aceeași stare). `titlu` e numele obiectului, de pus pe săgeată; `obiect.text` e starea, pentru detaliu.
+- **`nepotriviri`** (`NepotrivireFlux`: `proces`, `fel`, `text`): `paralel` (procesul pornește din ce predă altul, mai devreme în listă), `ordine` (din ce predă unul de după el), `nu-se-leaga`, `nepreluat` (rezultatul nu-l ia niciun proces), `trimitere-inapoi` (un caz trimis spre un proces de dinainte), `lipsa-din-lista`, `alt-macroproces`, `de-doua-ori`, `necunoscut` (`proces` null). După o cutie goală sau un proces fără obiecte la intrare nu se semnalează nimic. Sunt „de lămurit” (`model.js verifica`); doar un id care nu e proces e problemă.
+- O interfață care cere 1.18–1.22 merge pe 1.23 fără schimbare. Aplicația founderOS 2.37.0 cere 1.23.
 
 ## Ce nu fixează contractul
 

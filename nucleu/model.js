@@ -211,7 +211,10 @@ const simple = (dir, caleDe, face) => (loc, erori) => fisiere(loc, dir)
 
 // `responsabil` (metodologia 1.3, §2; memoria organizației, P1): `om:<id>` sau `rol:<id>`, null când nu e scris;
 // cel mai apropiat responsabil, cu urcarea, îl socotește `responsabil.js`
-const citesteMacroprocese = simple(cale.macroprocese(), cale.macroproces, (d, corp) => ({ cod: text(d.cod), responsabil: text(d.responsabil), scop: corp.trim() }));
+// `procese` (hotărârea lui Liviu, 13 dec., macheta s; §7): procesele macroprocesului, în ordinea fluxului, scrise de om;
+// opțional. Fără listă (sau cu una goală), null: macroprocesul rămâne cum era (harta cu trimiteri). Ce se deduce din
+// listă (obiectul de pe săgeată, nepotrivirile) e în `flux.js`.
+const citesteMacroprocese = simple(cale.macroprocese(), cale.macroproces, (d, corp) => ({ cod: text(d.cod), responsabil: text(d.responsabil), procese: lista(d.procese).length ? lista(d.procese) : null, scop: corp.trim() }));
 const citesteDivizii = simple('divizii', cale.divizie, (d) => ({ responsabil: text(d.responsabil) }));
 // 1.4: strategia se scrie și prin contract, deci are versiune (un fișier scris de mână, fără ea, e la 1).
 // Elementele din metodologia 1.3, §7 (29 nov.): obiectivul cu măsura, ținta și orizontul, revizuirea și starea, în antet;
@@ -795,6 +798,8 @@ function verifica(loc) {
     const cu = ['personaj', 'voce'].filter((k) => text(f[k]));
     if (cu.length) probleme.push(`${cale.fisa(r)}: rolul e fără agent (agent: false), deci n-are ${cu.join(' și ')}; scoate ${cu.length > 1 ? 'rândurile' : 'rândul'} ${cu.map((k) => `„${k}:”`).join(' și ')} și lasă „functie:”`);
   }
+  // ordinea fluxului (13 dec.): un id din `procese:` care nu e proces; restul nepotrivirilor sunt „de lămurit” (flux.js)
+  probleme.push(...require('./flux').probleme(mp, foldere(loc, cale.procese()).filter((f) => exista(loc, cale.proces(f)))));
   // obiectele organizației, formele lor din activități și promisiunea de valoare (metodologia 1.4)
   probleme.push(...obiecte().verifica(loc));
   probleme.push(...randuriNecitite(loc));

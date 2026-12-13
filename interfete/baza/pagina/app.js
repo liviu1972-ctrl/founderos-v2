@@ -273,29 +273,145 @@
       s.adresa ? h('a', { href: s.adresa, target: '_blank', rel: 'noopener noreferrer' }, `Deschide în ${s.nume} `, ic('external-link')) : h('span', { text: 'adresa nu e spusă (loc.yaml, la sisteme_de_lucru)' }));
   }
 
-  function operational() {
-    const grupuri = L.proceseOperational(stare.idx);
+  // Rândurile de azi ale unui grup de procese (felul, titlul, starea, rezultatul, unde se lucrează cazurile).
+  const randuriProcese = (procese, founderos) => h('ul', { clasa: 'randuri' }, procese.map((p) => h('li', {}, h('div', { clasa: 'rand rand-sus' }, h('span', { clasa: 'tip-element' }, ic(founderos ? 'shield-check' : 'workflow')), h('div', {},
+    felul('proces', false, null, p), h('a', { clasa: 'titlu', href: `#/proces/${p.id}`, text: p.titlu }), p.stare !== 'activ' ? [' ', h('span', { clasa: 'stare', text: L.stare(p) })] : null,
+    p.campuri.rezultat ? h('span', { clasa: 'sub', text: p.campuri.rezultat }) : null, undeCazuri(p))))));
+  // Un grup ca azi: titlul, harta proceselor (cu trimiterile) și rândurile.
+  const grupDeAzi = (g, inPlus) => [
+    h('h2', { title: g.scop || '' }, g.macroproces ? felul('macroproces') : null, g.titlu),
+    g.founderos ? h('p', { clasa: 'mic', text: g.scop }) : null,
+    inPlus || null,
+    // harta proceselor (2.2.0): procesele grupului, cu săgeată unde unul trimite cazurile în altul
+    !g.founderos && g.procese.length > 1 && window.Diagrama ? hartaProceselor(g) : null,
+    g.procese.length ? randuriProcese(g.procese, g.founderos) : h('p', { clasa: 'mic', text: 'Niciun proces.' }),
+  ];
+  const procesGol = (p) => stare.idx.copii(p.cheie, 'activitate').length === 0;
+  const nActivitati = (p) => stare.idx.copii(p.cheie, 'activitate').length;
+
+  // ---------- Fluxul de valoare (2.37.0; hotărârea lui Liviu, 13 dec., macheta s, „Aleasă”; contractul 1.23) ----------
+  // Ce a deschis omul pe pagină (nepotrivirile, „!”-ul ales), ținut între desenări.
+  const flx = { deschis: {}, ales: {} };
+  function cutieMica(p, f) {
+    const goala = procesGol(p);
+    const n = nActivitati(p);
+    const mine = f && f.esti.procese.includes(p.id);
+    const marca = f && f.marci[p.id];
+    const act = n === 1 ? 'o activitate' : `${n} activități`;
+    const sub = goala ? 'cutie goală' : p.stare === 'proba' ? `în probă · ${act}` : act;
+    return h('a', { clasa: `cutie-mica${goala ? ' goala' : ''}${mine ? ' eu' : ''}`, href: `#/proces/${p.id}`, 'aria-label': `${p.titlu}${mine ? ', ești aici' : ''}` },
+      mine ? h('span', { clasa: 'eu-mini', 'aria-hidden': 'true', text: literaMea() }) : null,
+      ic(goala ? 'circle-dashed' : 'workflow'),
+      h('span', { clasa: 'cm-t' }, h('b', { text: p.titlu }), h('small', { text: sub })),
+      marca ? h('span', { clasa: 'cm-marca', tabindex: '0', 'data-tip': marca, text: '!' }) : null);
+  }
+  const literaMea = () => String(prenume(stare.inst.om.nume) || '?').charAt(0).toUpperCase();
+  // fața omului, mică, cu nuanța lui (ca peste tot), dar cu o singură literă, ca semnul din desen
+  const avatarMic = () => {
+    const a = avatar(eu());
+    if (!a) return null;
+    a.classList.add('mini');
+    a.setAttribute('aria-hidden', 'true');
+    a.removeAttribute('tabindex');
+    if (!a.querySelector('img')) a.textContent = literaMea();
+    return a;
+  };
+  // Desenul fluxului, în locul lui, pe lățimea lui; din nou la schimbarea lățimii ferestrei.
+  function deseneazaFluxul(loc) {
+    const f = loc._flux;
+    if (!f || !window.Diagrama || !loc.isConnected) return;
+    const k = VS && VS.scara ? VS.scara() : 1;
+    const cfg = {
+      titlu: f.grup.titlu, litera: literaMea(), predari: f.predari,
+      procese: f.procese.map((p) => ({ id: p.id, titlu: p.titlu, goala: procesGol(p), activitati: nActivitati(p), proba: p.stare === 'proba', eu: f.esti.procese.includes(p.id), marca: f.marci[p.id] || null })),
+    };
+    const r = window.Diagrama.fluxDesen(cfg, loc.clientWidth || 600, { masoara, forme: window.Iconita ? window.Iconita.forme : null, zoom: k });
+    loc.replaceChildren(inPagina(r.svg));
+    loc.dataset.coloane = String(r.cols);
+    loc._latime = loc.clientWidth;
+  }
+  let flxAscultat = false;
+  function asculta() {
+    if (flxAscultat) return;
+    flxAscultat = true;
+    window.addEventListener('resize', () => document.querySelectorAll('.flx-loc').forEach((l) => { if (l.clientWidth !== l._latime) deseneazaFluxul(l); }));
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => document.querySelectorAll('.flx-loc').forEach(deseneazaFluxul));
+  }
+  function fluxul(f, areSprijin) {
+    const m = f.grup.element;
+    const id = m.id;
+    const resp = m.responsabil ? L.numeResponsabil(stare.idx, m.responsabil) : '';
+    const nep = f.nepotriviri;
+    const deschis = !!flx.deschis[id];
+    const fraza = L.frazaEstiAici(f.esti, prenume(stare.inst.om.nume), areSprijin);
+    const loc = h('div', { clasa: 'flx-loc' });
+    loc._flux = f;
+    const alege = (ev) => {
+      const mk = ev.target.closest('[data-marca]');
+      if (mk) { flx.ales[id] = mk.dataset.marca; flx.deschis[id] = true; randeaza(); return; }
+      const t = ev.target.closest('[data-proces]');
+      if (t) location.hash = `#/proces/${t.dataset.proces}`;
+    };
+    loc.addEventListener('click', alege);
+    loc.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); alege(ev); } });
+    asculta();
+    requestAnimationFrame(() => deseneazaFluxul(loc));
+    const yobi = deschis && nep.length && N2 ? N2.cuYobi('Lămurește cu agentul Yobi', m.cheie, `În ${m.titlu}, lista proceselor și modelul spun altceva în ${nep.length === 1 ? 'un loc' : `${nep.length} locuri`}: ${nep.map((n) => n.text).join(' ')} Se schimbă lista sau se schimbă procesul?`) : null;
     return [
-      h('h1', { text: 'Sistemul Operațional' }),
-      h('p', { clasa: 'fraza', text: `Cum lucrează ${stare.inst.loc.nume}: procesele și activitățile lor. Cazurile nu stau aici, ci acolo unde lucrează oamenii.` }),
-      // 2.22.0: obiectele organizației se deschid de aici (n-au rând în meniu)
-      N2 ? N2.spreObiecte() : null,
-      // 2.3.0: o diagramă pe care organizația o are deja devine ciorna unui proces nou; ciornele deschise, aici
-      window.Diagrama ? h('div', { clasa: 'sch-unelte' }, aduDiagrama(null), h('span', { clasa: 'mic', text: 'O diagramă veche sau o poză cu o tablă devine ciorna unui proces nou, pe diagramă.' })) : null,
-      pr.lista.filter((x) => x.aOmului && (x.nou || !x.proces)).map((x) => h('div', { clasa: 'sch-banner propunere ciorna' }, h('div', { style: 'flex:1' },
+      h('div', { clasa: 'mp-cap' },
+        h('h2', { title: m.campuri.scop || '' }, felul('macroproces'), m.titlu),
+        resp ? h('span', { clasa: 'mp-resp', text: `răspunde ${resp}` }) : null,
+        nep.length ? h('button', { clasa: `semn atentie marci-buton${deschis ? ' deschis' : ''}`, type: 'button', 'aria-expanded': String(deschis), laclick: () => { flx.deschis[id] = !deschis; if (deschis) flx.ales[id] = null; randeaza(); } },
+          ic('info'), `Modelul spune altceva în ${nep.length === 1 ? 'un loc' : `${nep.length} locuri`}`) : null),
+      h('p', { clasa: 'esti-aici' }, avatarMic(), h('span', {}, h('b', { text: fraza.tare }), fraza.rest)),
+      h('div', { clasa: 'flx' }, loc),
+      // nepotrivirile, la cerere, sub desen: desenul rămâne pe loc
+      deschis && nep.length ? h('div', { clasa: 'marci-panou' },
+        h('ul', {}, nep.map((n) => h('li', { clasa: n.proces && flx.ales[id] === n.proces.id ? 'ales' : null }, h('b', { text: n.titlu }), h('span', { text: n.text })))),
+        h('p', { clasa: 'mic', text: 'Desenul urmează lista ta. Le lămurește responsabilul fluxului, cu agentul Yobi: se schimbă lista sau se schimbă procesul.' }),
+        yobi ? [yobi.buton, yobi.zona] : null) : null,
+      f.deoparte.length ? h('div', { clasa: 'flx-deoparte' }, h('span', { clasa: 'mic', text: 'Nu e în lista fluxului:' }), f.deoparte.map((p) => cutieMica(p, f))) : null,
+      // lista de azi, la cerere, sub desen
+      h('details', { clasa: 'flx-lista' }, h('summary', {}, ic('chevron-right', 'sageata'), h('span', { text: `Lista proceselor · ${f.procese.length + f.deoparte.length}` })),
+        randuriProcese(f.procese.concat(f.deoparte), false)),
+    ];
+  }
+  // Fluxul de valoare fără ordine scrisă: harta de azi, cu un rând liniștit și discuția cu agentul Yobi care o scrie.
+  function faraOrdine(g) {
+    const y = N2 && g.procese.length > 1 ? N2.cuYobi('Scrie ordinea cu agentul Yobi', g.element.cheie, `Hai să scriem ordinea proceselor din ${g.titlu}: prin ce procese trece clientul, de la primul contact până la livrare (procese: în fișierul macroprocesului).`, 'de exemplu: întâi ne găsesc clienții, apoi facem oferta, apoi comanda') : null;
+    return g.procese.length > 1 ? h('div', { clasa: 'flx-fara-ordine' }, h('p', { clasa: 'mic' }, ic('info'), h('span', { text: 'Ordinea fluxului nu e scrisă încă: harta arată doar unde se trimit cazurile.' })), y ? y.buton : null, y ? y.zona : null) : null;
+  }
+  function banda(g) {
+    const m = g.element;
+    const resp = m.responsabil ? L.numeResponsabil(stare.idx, m.responsabil) : '';
+    return h('div', { clasa: 'banda-mp' },
+      h('div', { clasa: 'bm-cap', tabindex: '0', 'data-tip': `Macroprocesul ${m.titlu}${m.campuri.scop ? `: ${m.campuri.scop}` : ''}${resp ? ` Răspunde ${resp}.` : ''}` }, felul('macroproces'), h('b', { text: m.titlu })),
+      h('div', { clasa: 'bm-cutii' }, g.procese.length ? g.procese.map((p) => cutieMica(p, null)) : h('span', { clasa: 'cutie-mica nimic' }, ic('circle-dashed'), h('span', { clasa: 'cm-t' }, h('small', { text: 'niciun proces încă' })))));
+  }
+
+  function operational() {
+    const S = L.sistemOperational(stare.idx, stare.inst.om.id);
+    const grupuri = L.proceseOperational(stare.idx);
+    // bucățile paginii; ordinea lor o dă logica (cu flux, desenul sus, ca în macheta s; fără flux, ca înainte)
+    const parti = {
+      cap: [h('h1', { text: 'Sistemul Operațional' }),
+        h('p', { clasa: 'fraza', text: S.cuFlux ? `Cum lucrează ${stare.inst.loc.nume}: fluxul de valoare și ce îl sprijină. Un clic pe o cutie deschide procesul.` : `Cum lucrează ${stare.inst.loc.nume}: procesele și activitățile lor. Cazurile nu stau aici, ci acolo unde lucrează oamenii.` })],
+      // ciornele omului care lucrează sau îi așteaptă hotărârea: mereu sus, sub frază
+      ciorne: pr.lista.filter((x) => x.aOmului && (x.nou || !x.proces)).map((x) => h('div', { clasa: 'sch-banner propunere ciorna' }, h('div', { style: 'flex:1' },
         h('b', { text: x.stare === 'lucreaza' ? 'Agentul citește imaginea și scrie ciorna…' : x.proces ? `Ciornă: ${x.titlu}` : 'Ciorna nu s-a putut scrie' }), h('span', { clasa: 'sub', text: x.stare === 'eroare' ? x.mesaj : x.rezumat || '' })),
         x.proces && x.stare !== 'lucreaza' ? h('a', { clasa: 'buton linie mic', href: `#/proces/${x.proces}` }, 'Deschide ciorna') : null,
         x.stare !== 'lucreaza' ? h('button', { clasa: 'buton text mic', type: 'button', laclick: () => hotaraste(x, 'renunta') }, 'Renunță') : null)),
-      grupuri.length ? grupuri.map((g) => [
-        h('h2', { title: g.scop || '' }, g.macroproces ? felul('macroproces') : null, g.titlu),
-        g.founderos ? h('p', { clasa: 'mic', text: g.scop }) : null,
-        // harta proceselor (2.2.0): procesele grupului, cu săgeată unde unul trimite cazurile în altul
-        !g.founderos && g.procese.length > 1 && window.Diagrama ? hartaProceselor(g) : null,
-        g.procese.length ? h('ul', { clasa: 'randuri' }, g.procese.map((p) => h('li', {}, h('div', { clasa: 'rand rand-sus' }, h('span', { clasa: 'tip-element' }, ic(g.founderos ? 'shield-check' : 'workflow')), h('div', {},
-          felul('proces', false, null, p), h('a', { clasa: 'titlu', href: `#/proces/${p.id}`, text: p.titlu }), p.stare !== 'activ' ? [' ', h('span', { clasa: 'stare', text: L.stare(p) })] : null,
-          p.campuri.rezultat ? h('span', { clasa: 'sub', text: p.campuri.rezultat }) : null, undeCazuri(p)))))) : h('p', { clasa: 'mic', text: 'Niciun proces.' }),
-      ]) : h('p', { clasa: 'gol' }, ic('workflow'), h('b', { text: 'Niciun macroproces și niciun proces încă.' })),
-    ];
+      // 2.22.0: obiectele organizației se deschid de aici (n-au rând în meniu)
+      obiecte: N2 ? N2.spreObiecte() : null,
+      // 2.3.0: o diagramă pe care organizația o are deja devine ciorna unui proces nou
+      diagrama: window.Diagrama ? h('div', { clasa: 'sch-unelte' }, aduDiagrama(null), h('span', { clasa: 'mic', text: 'O diagramă veche sau o poză cu o tablă devine ciorna unui proces nou, pe diagramă.' })) : null,
+      // fluxurile întâi (fluxul de valoare primul): cu ordinea scrisă, desenul; fără ea, harta de azi
+      fluxuri: grupuri.length ? S.fluxuri.map((f) => (f.flux ? fluxul(f, S.sprijin.length > 0) : grupDeAzi(f.grup, L.esteFluxulDeValoare(f.grup.element) ? faraOrdine(f.grup) : null)))
+        : h('p', { clasa: 'gol' }, ic('workflow'), h('b', { text: 'Niciun macroproces și niciun proces încă.' })),
+      sprijin: S.sprijin.length ? [h('h2', { clasa: 'sprijin-t' }, 'Ce sprijină fluxul'), h('div', { clasa: 'sprijin' }, S.sprijin.map(banda))] : null,
+      restul: grupuri.length ? S.restul.map((g) => grupDeAzi(g)) : null,
+    };
+    return L.ordineaOperational(S.cuFlux).map((p) => parti[p]);
   }
 
   // Harta proceselor unui macroproces, desenată de aceeași funcție ca diagrama; un clic pe un proces îi deschide pagina.

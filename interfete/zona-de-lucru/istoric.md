@@ -1,5 +1,9 @@
 # Istoricul Zonei de lucru
 
+## 1.25.0, 13 dec. 2026
+
+Piesele comune aduse din aplicația founderOS 2.37.0: desenul fluxului de valoare (`diagrama.js`, `fluxDesen`) și pagina Sistemului Operațional gata de desenat (`logica.js`, `sistemOperational`); Zona de lucru nu le folosește încă și nu se schimbă pentru om (hotărârea lui Liviu, 13 dec., macheta s; specificația, §19, 142).
+
 ## 1.24.0, 12 dec. 2026
 
 Piesele comune aduse din aplicația founderOS 2.36.0: pașii mari ai programului, la trecerea la founderOS 2.1 („și fără calculator lăsat pornit”): blocul pasului în panoul versiunii („Versiune nouă, 2.0 → 2.1” sau liniștit), capul pasului și pragul dintre pași în „Ce s-a schimbat”, și pagina pasului, `#/versiuni/2.1`, cu desenul (hotărârile lui Liviu, 12 dec.; specificația, §22, „Pașii mari”, §19, 140).

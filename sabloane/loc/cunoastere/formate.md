@@ -1,6 +1,6 @@
 # Forma fișierelor scrise de oameni
 
-Pagina e a programului, adusă la zi la fiecare sesiune; nu se editează aici. Modelul îl scriu oamenii, ca Markdown cu antet; după o schimbare, `model.js verifica` spune „Nicio problemă.” Id-ul e numele fișierului (sau al folderului): litere mici, cifre, cratimă.
+Pagina e a programului, adusă la zi la fiecare sesiune; nu se editează aici. Modelul îl scriu oamenii, Markdown cu antet; după o schimbare, `model.js verifica` spune „Nicio problemă.” Id-ul e numele fișierului (sau al folderului): litere mici, cifre, cratimă.
 
 **Fișa rolului**, `roluri/<id>/fisa.md` (id-ul e funcția, nu personajul):
 
@@ -62,6 +62,6 @@ termen_zile: 2                     # opțional
 ```
 Corpul: `## Pași` (rânduri cu `-`, checklistul taskului), `## Procedura` (opțional).
 
-**Divizia**, `divizii/<id>.md`: `id`, `titlu`, `responsabil`. **Strategia**, `crestere/strategii/<id>.md`: `id`, `titlu`, corpul. **Macroprocesul**: `id`, `titlu`, `cod`.
+**Divizia**, `divizii/<id>.md`: `id`, `titlu`, `responsabil`. **Strategia**, `crestere/strategii/<id>.md`: `id`, `titlu`, corpul. **Macroprocesul**: `id`, `titlu`, `cod`, `procese`.
 
 **Proiectul** și **livrabilul** se scriu cu `proiect.js`; cazurile, taskurile și observațiile cu `caz.js`, `task.js`, `jurnal.js`. Raportul lunar și securitatea: `raport.js instaleaza --rol <id>`, `securitate.js instaleaza --rol <id>` (rolul care le face; în locul personal, implicit).

@@ -1,9 +1,9 @@
-// Contractul founderOS pentru interfețe, versiunea 1.22: forma datelor dintre program și orice interfață, vizuală sau nu.
+// Contractul founderOS pentru interfețe, versiunea 1.23: forma datelor dintre program și orice interfață, vizuală sau nu.
 // E sursa de adevăr. Regulile și operațiile, pe limba omului: README.md. Exemple complete: exemple.json.
 // Cheile sunt fără diacritice; textele de afișat vin gata scrise, în limba organizației (`loc.limba`).
 // Aceeași formă, ca date pe care programul le rulează fără compilator: verifica.js. Testul le ține la fel.
 
-export type VersiuneContract = '1.22';
+export type VersiuneContract = '1.23';
 /** 1.16: gesturile pe lucrul pregătit (lista din `nucleu/pregatite.js`, citită de pagină la `GET /contract/gesturi`). */
 export type Gest = 'pastreaza' | 'corecteaza' | 'scoate' | 'nu-acum' | 'nu-e-cazul' | 'facut' | 'bagheta' | 'in-chat' | 'razgandire';
 /** ^[a-z0-9][a-z0-9-]{0,63}$: numele fișierului sau al folderului; stabil, nu depinde de titlu. */
@@ -98,6 +98,27 @@ export interface CampuriDivizie {
 export interface CampuriMacroproces {
   cod: string | null;                             // eticheta din metodologie, de pildă 'MP01'
   scop: string;
+  flux: FluxDeValoare | null;                     // 1.23: ordinea scrisă a proceselor (`procese:` în fișierul macroprocesului); null fără ea
+}
+
+/** 1.23 (13 dec., macheta s): fluxul unui macroproces, în ordinea scrisă de om, verificat de program (`nucleu/flux.js`). */
+export interface FluxDeValoare {
+  procese: Cheie[];                               // procesele din listă, în ordinea ei (doar cele care există)
+  deoparte: Cheie[];                              // procesele macroprocesului care nu sunt în listă („Nu e în lista fluxului”)
+  predari: PredareFlux[];                         // între doi vecini din listă, doar când rezultatul primului e intrarea următorului
+  nepotriviri: NepotrivireFlux[];                 // unde lista și modelul spun altceva; „de lămurit”, nu opresc nimic
+}
+export interface PredareFlux {
+  de: Cheie;                                      // procesul care predă (rezultatul ultimei lui activități)
+  la: Cheie;                                      // procesul care pornește din el (intrarea primei lui activități)
+  obiect: ObiectInStare;                          // obiectul, în starea lui („Ofertă (acceptată)”)
+  titlu: string;                                  // numele obiectului, de pus pe săgeată („Ofertă”)
+}
+export type FelNepotrivireFlux = 'paralel' | 'ordine' | 'nu-se-leaga' | 'nepreluat' | 'trimitere-inapoi' | 'lipsa-din-lista' | 'alt-macroproces' | 'de-doua-ori' | 'necunoscut';
+export interface NepotrivireFlux {
+  proces: Cheie | null;                           // procesul la care stă semnul „!”; null la un id din listă care nu e proces
+  fel: FelNepotrivireFlux;
+  text: string;                                   // gata de arătat, pentru om
 }
 
 export type FelDeclansator = 'om' | 'timp' | 'email';

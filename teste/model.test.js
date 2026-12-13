@@ -95,7 +95,7 @@ test('macroprocese, divizii, strategii: forma și ordinea', () => {
   scrie(loc, { 'divizii/retail.md': '---\nid: retail\ntitlu: "Retail"\nresponsabil: om:madalina\n---\n' });
   // în ordinea codului, nu a numelui de fișier
   assert.deepStrictEqual(m.macroprocese(loc).map((x) => x.id), ['flux-de-valoare', 'oameni', 'administrativ-legal']);
-  assert.deepStrictEqual(m.macroprocese(loc)[0], { id: 'flux-de-valoare', titlu: 'Fluxul de Valoare', cod: 'MP01', responsabil: null, scop: 'Ce aduce bani.', cale: 'operational/macroprocese/flux-de-valoare.md' });
+  assert.deepStrictEqual(m.macroprocese(loc)[0], { id: 'flux-de-valoare', titlu: 'Fluxul de Valoare', cod: 'MP01', responsabil: null, procese: null, scop: 'Ce aduce bani.', cale: 'operational/macroprocese/flux-de-valoare.md' });
   assert.deepStrictEqual(m.divizii(loc), [{ id: 'retail', titlu: 'Retail', responsabil: 'om:madalina', cale: 'divizii/retail.md' }]);
   // un fișier vechi, doar cu titlul și descrierea: elementele din metodologie lipsesc, starea e „activa”
   assert.deepStrictEqual(m.strategii(loc), [{

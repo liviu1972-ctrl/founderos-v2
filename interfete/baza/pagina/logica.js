@@ -723,13 +723,97 @@
   function proceseOperational(idx) {
     var grupuri = [];
     idx.inst.vederi.operational.map(idx.element).filter(Boolean).forEach(function (r) {
-      if (r.tip === 'macroproces') grupuri.push({ titlu: r.titlu, scop: r.campuri.scop, procese: idx.copii(r.cheie, 'proces'), founderos: false, macroproces: true });
+      if (r.tip === 'macroproces') grupuri.push({ titlu: r.titlu, scop: r.campuri.scop, procese: idx.copii(r.cheie, 'proces'), founderos: false, macroproces: true, element: r });
     });
     var fara = idx.toate('proces').filter(function (p) { var x = idx.element(p.parinte); return (!x || x.tip !== 'macroproces') && p.campuri.grup !== 'founderos'; });
     if (fara.length) grupuri.push({ titlu: 'Fără macroproces', scop: '', procese: fara, founderos: false });
     var ale = idx.toate('proces').filter(function (p) { return p.campuri.grup === 'founderos'; });
     if (ale.length) grupuri.push({ titlu: 'founderOS', scop: 'Procesele care țin programul în stare. Rulează singure, nevăzute; afli de ele când se opresc.', procese: ale, founderos: true });
     return grupuri;
+  }
+
+  // ---------- Fluxul de valoare (2.37.0; hotărârea lui Liviu, 13 dec., macheta s; contractul 1.23) ----------
+  // Macroprocesul fluxului de valoare: cel cu id-ul din șablon sau cu codul din metodologie.
+  function esteFluxulDeValoare(m) { return !!m && (m.id === 'flux-de-valoare' || m.campuri.cod === 'MP01'); }
+
+  // „Ești aici”: rolurile omului într-un proces (titular al rolului unei activități, sau al rolului responsabil) și dacă
+  // răspunde el de proces. → { roluri: [numele rolurilor], raspunde }.
+  function aiciInProces(idx, p, omId) {
+    var roluri = [];
+    var alLui = function (ref) {
+      if (!ref) return false;
+      if (ref === 'om:' + omId) return true;
+      var r = /^rol:/.test(ref) ? idx.element(ref) : null;
+      return !!r && titulariRolului(r).indexOf(omId) >= 0;
+    };
+    idx.toate('activitate').filter(function (a) { return a.id.split('/')[0] === p.id && a.campuri.rol; }).forEach(function (a) {
+      var r = idx.element('rol:' + a.campuri.rol);
+      if (r && titulariRolului(r).indexOf(omId) >= 0 && roluri.indexOf(numeRol(r)) < 0) roluri.push(numeRol(r));
+    });
+    var raspunde = alLui(p.responsabil);
+    if (raspunde && /^rol:/.test(p.responsabil || '')) { var rr = idx.element(p.responsabil); if (rr && roluri.indexOf(numeRol(rr)) < 0) roluri.push(numeRol(rr)); }
+    return { roluri: roluri, raspunde: raspunde, aici: roluri.length > 0 || raspunde };
+  }
+
+  // Pagina Sistemului Operațional, gata de desenat. Fluxurile întâi (fluxul de valoare primul): un macroproces cu
+  // ordinea scrisă (`flux`, din contract) e desenat ca șir; fluxul de valoare fără ordine rămâne harta de azi, cu un
+  // rând că ordinea nu e scrisă încă. Când măcar un macroproces are ordine, celelalte devin „Ce sprijină fluxul”
+  // (benzi cu cutii mici); altfel rămân ca azi. „Fără macroproces” și „founderOS”, neschimbate. Nimic nu se deduce aici.
+  // → { fluxuri: [{ grup, flux | null, procese, deoparte, predari, nepotriviri, marci, esti }], sprijin: [grup],
+  //     restul: [grup] (ca azi), cuFlux }
+  function sistemOperational(idx, omId) {
+    var grupuri = proceseOperational(idx);
+    var mps = grupuri.filter(function (g) { return g.macroproces; });
+    var cuFlux = mps.some(function (g) { return !!g.element.campuri.flux; });
+    var fdv = mps.filter(function (g) { return esteFluxulDeValoare(g.element); })[0] || null;
+    var principale = mps.filter(function (g) { return g === fdv || !!g.element.campuri.flux; });
+    principale.sort(function (a, b) { return (b === fdv) - (a === fdv); });
+    var procesDin = function (k) { return idx.element(k); };
+    var fluxuri = principale.map(function (g) {
+      var f = g.element.campuri.flux;
+      if (!f) return { grup: g, flux: null };
+      var procese = f.procese.map(procesDin).filter(Boolean);
+      var deoparte = f.deoparte.map(procesDin).filter(Boolean);
+      var marci = {};
+      var nep = f.nepotriviri.map(function (n) {
+        var p = n.proces ? procesDin(n.proces) : null;
+        if (p) marci[p.id] = marci[p.id] ? marci[p.id] + ' ' + n.text : n.text;
+        return { proces: p, titlu: p ? p.titlu : 'Lista fluxului', text: n.text, fel: n.fel };
+      });
+      var predari = f.predari.map(function (x) {
+        var de = procesDin(x.de); var la = procesDin(x.la);
+        return { de: de ? de.id : '', la: la ? la.id : '', titlu: x.titlu, tip: (de ? de.titlu : '') + ' predă „' + x.obiect.text + '”; ' + (la ? la.titlu : '') + ' pornește din el.' };
+      });
+      var toate = procese.concat(deoparte);
+      var aici = {};
+      var roluri = [];
+      toate.forEach(function (p) {
+        var a = aiciInProces(idx, p, omId);
+        if (a.aici) aici[p.id] = true;
+        a.roluri.forEach(function (r) { if (roluri.indexOf(r) < 0) roluri.push(r); });
+      });
+      var m = g.element;
+      var raspunde = m.responsabil === 'om:' + omId || (/^rol:/.test(m.responsabil || '') && titulariRolului(idx.element(m.responsabil)).indexOf(omId) >= 0);
+      return { grup: g, flux: f, procese: procese, deoparte: deoparte, predari: predari, nepotriviri: nep, marci: marci,
+        esti: { procese: Object.keys(aici), din: toate.length, roluri: roluri, raspunde: raspunde } };
+    });
+    var sprijin = cuFlux ? mps.filter(function (g) { return principale.indexOf(g) < 0; }) : [];
+    var restul = grupuri.filter(function (g) { return principale.indexOf(g) < 0 && sprijin.indexOf(g) < 0; });
+    return { fluxuri: fluxuri, sprijin: sprijin, restul: restul, cuFlux: cuFlux };
+  }
+
+  // Ordinea bucăților paginii (hotărârea arhitectului, 13 dec., după raportul 162). Cu măcar un flux: desenul sus, ca în
+  // macheta aleasă de Liviu, iar obiectele și „Adu o diagramă” jos, ultimele; ciornele omului (care lucrează sau îi
+  // așteaptă hotărârea) rămân sus, sub frază. Fără niciun flux: ca înainte, ca nimic să nu se mute până nu există flux.
+  function ordineaOperational(cuFlux) {
+    return cuFlux ? ['cap', 'ciorne', 'fluxuri', 'sprijin', 'restul', 'obiecte', 'diagrama'] : ['cap', 'obiecte', 'diagrama', 'ciorne', 'fluxuri', 'sprijin', 'restul'];
+  }
+
+  // Fraza „Ești aici” de sub titlul fluxului, pentru omul de la calculator (`nume`, prenumele lui).
+  function frazaEstiAici(esti, nume, areSprijin) {
+    var n = esti.procese.length;
+    if (n) return { tare: 'Ești aici, ' + nume + ':', rest: ' în ' + (n === 1 ? 'un proces' : n + ' procese') + ' din ' + esti.din + (esti.roluri.length ? ', ca ' + esti.roluri.join(' și ') : '') + (esti.raspunde ? '; și răspunzi de tot fluxul' : '') + '.' };
+    return { tare: nume + ',', rest: esti.raspunde ? ' nu lucrezi în niciun proces al fluxului, dar răspunzi de el.' : areSprijin ? ' nu lucrezi în fluxul de valoare: locul tău e mai jos, în sprijin.' : ' nu lucrezi încă în niciun proces al fluxului.' };
   }
 
   // Ultima rulare autonomă a unui proces (rulările vin cele mai noi întâi).
@@ -1359,7 +1443,8 @@
     deciziaTaskului: deciziaTaskului, sfarsitulCazului: sfarsitulCazului, folosesteZona: folosesteZona, drumulProcesului: drumulProcesului,
     cereri: cereri, taskDeProcesFounderos: taskDeProcesFounderos, placi: placi, proceseOperational: proceseOperational, ultimaRulare: ultimaRulare, schimbarileElementului: schimbarileElementului,
     progresProiect: progresProiect, observatiaTaskului: observatiaTaskului, rolDespreFounderos: rolDespreFounderos, ziRelativa: ziRelativa,
-    responsabiliOameni: responsabiliOameni, elementeDeModel: elementeDeModel, cereriObservatiei: cereriObservatiei,
+    responsabiliOameni: responsabiliOameni, elementeDeModel: elementeDeModel,
+    esteFluxulDeValoare: esteFluxulDeValoare, aiciInProces: aiciInProces, sistemOperational: sistemOperational, frazaEstiAici: frazaEstiAici, ordineaOperational: ordineaOperational, cereriObservatiei: cereriObservatiei,
     teAsteapta: teAsteapta, inlocuiriNevazute: inlocuiriNevazute, cauta: cauta, rularileRolului: rularileRolului, amprenta: amprenta, instantaneuLaFel: instantaneuLaFel, deRedesenat: deRedesenat, markdown: markdown, inline: inline,
     ritmRecitire: ritmRecitire, pasulRecitirii: pasulRecitirii, deRecitit: deRecitit, deRecititLaRevenire: deRecititLaRevenire, recititAcum: recititAcum,
   };
