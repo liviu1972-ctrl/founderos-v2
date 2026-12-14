@@ -4,6 +4,12 @@ Ce privește organizația, scris la sursa pachetului de câte ori o versiune nou
 
 Când harta spune că am schimbări necitite, urmez [îndrumarea schimbărilor](indrumari/schimbari.md).
 
+## 0.1.13, 14 decembrie 2026: primul proces, la alegere
+
+Până acum, onboardingul se încheia cu primul proces scris. Fiindcă durează, uneori câteva ore, de acum omul alege: îl scriem în onboarding sau după, ca primă treabă.
+
+Ce fac aici: dacă onboardingul e în curs și primul proces nu e scris, la repriza lui îl întreb întâi dacă îl scriem acum, îi spun că durează și că se poate face și după. Dacă vrea mai târziu, scriu „după onboarding” la „Primul proces”, în `organizatia.md`, trec mai departe și îl pun în lista de lipsuri, la „acum”. Dacă onboardingul e încheiat, nu fac nimic.
+
 ## 0.1.5, 1 decembrie 2026: procesele mele periodice le pornesc eu
 
 Până acum, procesele mele periodice (verificarea sistemului organizațional și sesiunea de Jurnal) rămâneau „în probă” după onboarding, așa că ceasul nu le rula: nici verificarea, nici pregătirea sesiunii de Jurnal. De acum le pornesc eu, la sfârșitul onboardingului, fiindcă doar citesc și propun.

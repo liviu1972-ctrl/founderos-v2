@@ -2,6 +2,10 @@
 
 Schimbările de formă ale pachetului, cele mai noi sus: ce s-a adăugat, ce s-a mutat, după ce rețetă. Istoricul nu ajunge în organizații și nu le cere rolurilor să recitească nimic; ce privește o organizație se scrie în `rol/schimbari.md`.
 
+## 0.1.13, 14 decembrie 2026: primul proces, la alegere
+
+`indrumari/onboarding.md` (repriza 8, ce iese, când e gata), `fisa.md` și formularul `organizatia.md`: primul proces nu mai e obligatoriu în onboarding. Agentul întreabă întâi dacă îl scrie acum, spune că durează și că se poate face și după; „după onboarding” se scrie în `organizatia.md` și procesul intră în lista de lipsuri, la „acum” (hotărârea lui Liviu, 14 dec., pe harta etapelor onboardingului). Intrare în `rol/schimbari.md`, pentru organizațiile cu onboardingul în curs.
+
 ## 0.1.12, 10 decembrie 2026: rutina care începe cu un om
 
 `cunoastere/scrierea-proceselor.md` (tabelul procesului, la declanșator): o rutină după oră poate începe cu pasul unui om; la ora ei, programul deschide cazul și îi dă taskul titularului rolului, iar pașii agentului vin după. Una pornită de un email începe cu pasul agentului (hotărârea lui Liviu, 10 dec.; raportul 153). Nimic de făcut în organizații.

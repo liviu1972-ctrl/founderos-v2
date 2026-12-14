@@ -30,7 +30,7 @@ Unde am ajuns, pe repriză: făcut, în lucru sau „de aflat”, cu data.
 - Strategia și proiectul implementării:
 - Colegii:
 - Copia pe GitHub:
-- Primul proces:
+- Primul proces (acum sau după onboarding):
 - Ce verific și când:
 
 ## Istoric
