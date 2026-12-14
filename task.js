@@ -3,23 +3,13 @@
 // Taskurile unui loc, din linia de comandă: așa lucrează modelul cu ele din chat.
 // Folosire: node task.js <comanda> [<id>] ['<json>'] [--loc <cale>]   (implicit: folderul curent)
 
-const fs = require('fs');
-const path = require('path');
 const { jsonDin, FORMA } = require('./nucleu/intrare');
 const t = require('./nucleu/taskuri');
-const { omulDeAici } = require('./nucleu/om');
-const { locPersonal, cale } = require('./nucleu/structura');
-const { frontmatter } = require('./nucleu/yaml');
+const { omulDeAici, autorPersonal } = require('./nucleu/om');
 
-// Un rol personal (§7) scrie în taskul organizației cu referința tehnică `asistent:<om>` și semnează cu `semneaza` din fișă.
-function cine(loc, de, om) {
-  const m = /^(?:rol:personal-([a-z0-9-]+)|asistent:([a-z0-9-]+))$/.exec(de);
-  if (!m) return { de };
-  const functie = m[1] || 'asistent';
-  const fisa = path.join(locPersonal(loc), cale.fisa(`personal-${functie}`));
-  const date = fs.existsSync(fisa) ? frontmatter(fs.readFileSync(fisa, 'utf8')).date : {};
-  return { de: functie === 'asistent' ? `asistent:${m[2] || om}` : de, semnatura: date.semneaza || date.personaj || null };
-}
+// Un rol personal (§7) scrie în taskul organizației cu referința tehnică `asistent:<om>` și semnează cu `semneaza` din
+// fișă; aceeași funcție ca la proiecte (`nucleu/om.js`, `autorPersonal`).
+const cine = autorPersonal;
 
 const AJUTOR = `Taskurile locului founderOS. Răspunsul e JSON.
 

@@ -1,9 +1,9 @@
-// Contractul founderOS pentru interfețe, versiunea 1.23: forma datelor dintre program și orice interfață, vizuală sau nu.
+// Contractul founderOS pentru interfețe, versiunea 1.24: forma datelor dintre program și orice interfață, vizuală sau nu.
 // E sursa de adevăr. Regulile și operațiile, pe limba omului: README.md. Exemple complete: exemple.json.
 // Cheile sunt fără diacritice; textele de afișat vin gata scrise, în limba organizației (`loc.limba`).
 // Aceeași formă, ca date pe care programul le rulează fără compilator: verifica.js. Testul le ține la fel.
 
-export type VersiuneContract = '1.23';
+export type VersiuneContract = '1.24';
 /** 1.16: gesturile pe lucrul pregătit (lista din `nucleu/pregatite.js`, citită de pagină la `GET /contract/gesturi`). */
 export type Gest = 'pastreaza' | 'corecteaza' | 'scoate' | 'nu-acum' | 'nu-e-cazul' | 'facut' | 'bagheta' | 'in-chat' | 'razgandire';
 /** ^[a-z0-9][a-z0-9-]{0,63}$: numele fișierului sau al folderului; stabil, nu depinde de titlu. */
@@ -871,7 +871,7 @@ export interface Rulare {
  *  personal. Ajută pe ce e al omului: un task fără rol, o observație, „Activitatea mea”; sesiunea din pagină îl
  *  pornește cu `rol`. */
 export interface AgentPersonal {
-  rol: string;                                    // `personal-asistent`
+  rol: string;                                    // `personal-asistent`; în `om.agentiPersonali` (1.24), orice `personal-…` pornit (`personal-coach`)
   personaj: string;                               // numele din fișa lui („Janice Rand”)
   functie: string;                                // „Asistent personal”
   imagine: string | null;                         // 1.21: fața lui (`/server/poza/personal-asistent?v=…`), și în organizație; null fără poză
@@ -886,7 +886,7 @@ export interface Instantaneu {
   contract: VersiuneContract;
   la: Moment;
   loc: { id: string; nume: string; fel: 'personal' | 'organizatie'; limba: string; repetitie: boolean; proba: boolean; nivel: NivelLoc }; // 1.8: nivelul, socotit
-  om: { id: string; nume: string; primaPagina: 'cerere' | 'placi'; vedereProces: 'lista' | 'diagrama'; agentPersonal: AgentPersonal | null; aplicatie: AplicatieOm }; // 1.4: vederea primei pagini; 1.5: a paginii unui proces; din `personal\setari.yaml`; 1.7: aplicația omului, din `membri.yaml`
+  om: { id: string; nume: string; primaPagina: 'cerere' | 'placi'; vedereProces: 'lista' | 'diagrama'; agentPersonal: AgentPersonal | null; agentiPersonali: AgentPersonal[]; aplicatie: AplicatieOm }; // 1.4: vederea primei pagini; 1.5: a paginii unui proces; din `personal\setari.yaml`; 1.7: aplicația omului, din `membri.yaml`; 1.24: toți agenții personali porniți, asistentul întâi
   elemente: Element[];
   actori: Actor[];
   vederi: Vederi;
@@ -1881,10 +1881,12 @@ export interface WhatsappCitit {
   citit: boolean;                                 // mesajele omului au fost citite (după întrebarea „e vreuna pe care să nu o citesc?”)
 }
 
-/** „Cine ești”: organizațiile și proiectele omului, cu ce face în fiecare. */
+/** „Cine ești”: organizațiile și proiectele omului, cu ce face în fiecare; din 1.24, Miza și Misiunea lui. */
 export interface Cine {
   afirmatii: Afirmatie[];
   organizatii: OrganizatieOm[];
+  miza: Afirmatie | null;                         // 1.24: „Miza: …” din „## Miza și Misiunea” a lui `profil.md`, textul de după etichetă
+  misiunea: Afirmatie | null;                     // 1.24: „Misiunea: …”, la fel
 }
 export interface OrganizatieOm {
   text: string;

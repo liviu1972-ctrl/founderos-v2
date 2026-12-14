@@ -10,7 +10,8 @@ const path = require('path');
 const { frontmatter } = require('./yaml');
 
 // Numele unei chei: fără „:”, „#”, spații sau ghilimele, altfel rândul nu s-ar mai citi la fel.
-const CHEIE = /^[A-Za-z_][A-Za-z0-9_-]*$/;
+// Poate începe și cu o cifră: id-ul unui livrabil („5-km-cronometrati”) e cheie în `pornit.livrabile` (14 dec.).
+const CHEIE = /^[A-Za-z0-9_][A-Za-z0-9_-]*$/;
 const eHarta = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 function cheie(k) {

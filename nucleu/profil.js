@@ -100,8 +100,23 @@ function cine(personal) {
     return { ...a, nume: poz[0] || a.text, fel: f[1], alCui, ce: poz[2] || null };
   });
   const organizatii = dinSectiune.filter((x) => !x.afirmatie);
-  const afirmatii = [...dinSectiune.filter((x) => x.afirmatie).map((x) => x.afirmatie), ...randuriDin(s, (t) => !/organizatii|proiect|fundati/.test(t)).map((r) => afirmatie(r.text))];
-  return organizatii.length || afirmatii.length ? { afirmatii, organizatii } : null;
+  const M = miza(personal, s);
+  const afirmatii = [...dinSectiune.filter((x) => x.afirmatie).map((x) => x.afirmatie), ...randuriDin(s, (t) => !/organizatii|proiect|fundati|miza|misiun/.test(t)).map((r) => afirmatie(r.text)), ...M.altele];
+  return organizatii.length || afirmatii.length || M.miza || M.misiunea ? { afirmatii, organizatii, miza: M.miza, misiunea: M.misiunea } : null;
+}
+
+// profil.md, „## Miza și Misiunea” (metodologia 1.6; contractul 1.24): „Miza: …” și „Misiunea: …”, cu vorbele omului și
+// adnotarea la capăt, ca orice rând. { miza, misiunea, altele }: fiecare o afirmație cu textul de după etichetă, sau
+// null; la mai multe rânduri cu aceeași etichetă, ultimul nerespins (altfel ultimul). Un rând fără etichetă, pus în
+// secțiune, e o afirmație simplă (`altele`). Un profil fără secțiune dă gol; programul nu-l rescrie.
+function miza(personal, s = dinProfil(personal, 'profil.md')) {
+  const r = randuriDin(s, (t) => /miza|misiun/.test(t)).map((x) => afirmatie(x.text));
+  const eticheta = (a) => { const m = /^(miza|misiunea)\s*:/.exec(fara(a.text)); return m ? m[1] : null; };
+  const cu = (e) => {
+    const l = r.filter((a) => eticheta(a) === e).map((a) => ({ ...a, text: a.text.slice(a.text.indexOf(':') + 1).trim() })).filter((a) => a.text);
+    return [...l].reverse().find((a) => a.stare !== 'respins') || l[l.length - 1] || null;
+  };
+  return { miza: cu('miza'), misiunea: cu('misiunea'), altele: r.filter((a) => !eticheta(a)) };
 }
 
 function fundatie(personal) {
@@ -413,4 +428,4 @@ function panou(personal) {
   };
 }
 
-module.exports = { panou, afirmatie, campuri, sectiuni, oameni, cine, prioritati, lucrul, fundatie, STARI, PASI, CONTRACT };
+module.exports = { panou, afirmatie, campuri, sectiuni, oameni, cine, miza, prioritati, lucrul, fundatie, STARI, PASI, CONTRACT };

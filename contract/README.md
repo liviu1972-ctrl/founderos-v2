@@ -1,4 +1,4 @@
-# Contractul founderOS pentru interfețe (versiunea 1.23)
+# Contractul founderOS pentru interfețe (versiunea 1.24)
 
 Forma datelor dintre program și orice interfață, vizuală sau nu (specificația, §13). O interfață e o variantă de afișare și de interacțiune peste acest contract: citește un instantaneu al locului și scrie doar prin lista de operații. Datele stau în fișierele locului, nu în interfață.
 
@@ -83,7 +83,7 @@ Câteva lămuriri:
 Instantaneu { contract, la, loc: { id, nume, fel, limba, repetitie, proba, nivel }, om: { id, nume, primaPagina }, elemente, actori, vederi, rulari, schimbari, instalare, operatiiPregatite, memorieOrganizatie, dimineata, erori }
 ```
 
-- `om` e omul de la calculator. `primaPagina` (1.4): vederea primei pagini pe care a ales-o, `cerere` sau `placi`, din `personal\setari.yaml`; o scrie serverul interfeței (`POST /server/setari`), nu pagina. `agentPersonal` (1.4, 17 nov.): agentul personal al omului, din locul lui personal (`{ rol, personaj, functie }`, cu `rol` = `personal-asistent`), sau null; o interfață îl pornește pe ce e al omului, cu sesiunea din pagină. `aplicatie` (1.7): `founderos` sau `zona-de-lucru`, din rândul omului în `membri.yaml` (fără rând sau fără câmp, `founderos`).
+- `om` e omul de la calculator. `primaPagina` (1.4): vederea primei pagini pe care a ales-o, `cerere` sau `placi`, din `personal\setari.yaml`; o scrie serverul interfeței (`POST /server/setari`), nu pagina. `agentPersonal` (1.4, 17 nov.): agentul personal al omului, din locul lui personal (`{ rol, personaj, functie }`, cu `rol` = `personal-asistent`), sau null; o interfață îl pornește pe ce e al omului, cu sesiunea din pagină. `agentiPersonali` (1.24): toți agenții personali porniți ai omului, asistentul întâi, în aceeași formă (mai jos, la 1.24). `aplicatie` (1.7): `founderos` sau `zona-de-lucru`, din rândul omului în `membri.yaml` (fără rând sau fără câmp, `founderos`).
 - `schimbari` (1.4): ce s-a schimbat în Sistemul Operațional (procese, activități, macroprocese), din istoricul Git, în aceeași fereastră de zile ca elementele închise, cele mai noi întâi: `{ la, cine, cum, autonom, elemente, subiect, commit }`, ca în raportul lunar. `elemente` sunt cheile atinse; unul șters între timp poate lipsi din instantaneu.
 - `loc.proba` (1.2): organizația e una de probă, inventată (`proba: true` în `loc.yaml`).
 - `loc.nivel` (1.8): nivelul de implementare, `{ numar, nume }`, socotit de program (specificația §13): 1 „Asistentul” în locul personal; la o organizație, 2 „Organizația”, 3 „Agenții specialiști” (un rol cu agent, pornit, altul decât agentul Yobi), 4 „Execuția asistată” (un caz din baza, cu un task încheiat al unei activități asistate), 5 „Execuția autonomă” (o activitate autonomă într-un proces activ). Procesele despre founderOS nu se socotesc. Nu e o setare și nu se scrie nicăieri.
@@ -223,7 +223,7 @@ Păstrarea, renunțarea și trimiterea ca observație nu sunt în contract: scri
 
 O citire a serverului local, doar în locul personal (în altă organizație, `inexistent`): `GET /server/profil` → `Panou`. Nu scrie nimic. Omul vorbește cu asistentul în chat; asistentul scrie profilul (`cunoastere/profil/*.md`, rânduri cu formă fixă) și cifrele, prin comenzile programului (`cunoastere/profil/cifre.yaml`); panoul le arată, deci pornește gol și se umple. Programul face modelul în `nucleu/profil.js`.
 
-- Zonele: `minim` (cei șapte pași, cu numele de pe ecran: Sursele, Cine ești, Cum lucrezi, Prioritățile, Testul vocii, Fundația, Primul câștig; `gata`, `acum`, `nu`), `unelte` (patru: email, calendar, drive, whatsapp), `citit` (emailurile pe ani, calendarul, costul în tokeni pe surse, inventarul WhatsApp, limitele citirii), `cine` (organizațiile și proiectele omului, cu ce face în fiecare), `oameni` (numele cum le spune omul și rolul, organizația, categoria, emailurile, anii, „și pe WhatsApp”), `timp` (procentele pe proiecte și domenii, observațiile, promisiunile cu „cui” și „până la”), `lucru`, `voce` (cifrele măsurate, cum scrie fiecărei categorii, mostrele pe email și pe WhatsApp), `whatsapp` (grupurile cu felul lor și la ce le folosește omul, cei mai deși în doi, ce nu se citește, registrul informal măsurat), `prioritati`, `test`, `fundatie`, `castig`. O zonă fără date e null; o listă fără rânduri e goală.
+- Zonele: `minim` (cei șapte pași, cu numele de pe ecran: Sursele, Cine ești, Cum lucrezi, Prioritățile, Testul vocii, Fundația, Primul câștig; `gata`, `acum`, `nu`), `unelte` (patru: email, calendar, drive, whatsapp), `citit` (emailurile pe ani, calendarul, costul în tokeni pe surse, inventarul WhatsApp, limitele citirii), `cine` (organizațiile și proiectele omului, cu ce face în fiecare; din 1.24, Miza și Misiunea lui), `oameni` (numele cum le spune omul și rolul, organizația, categoria, emailurile, anii, „și pe WhatsApp”), `timp` (procentele pe proiecte și domenii, observațiile, promisiunile cu „cui” și „până la”), `lucru`, `voce` (cifrele măsurate, cum scrie fiecărei categorii, mostrele pe email și pe WhatsApp), `whatsapp` (grupurile cu felul lor și la ce le folosește omul, cei mai deși în doi, ce nu se citește, registrul informal măsurat), `prioritati`, `test`, `fundatie`, `castig`. O zonă fără date e null; o listă fără rânduri e goală.
 - O **afirmație** are `text`, `stare` (`dedus` = de confirmat, `confirmat`, `corectat` = corectat de om, cu `vechi`, textul dinainte, de arătat tăiat, `spus` = spus de om, `respins`, `facut`), `sursa` („de unde știu”) și `la` (ziua). `stare` null: un rând fără formă, de arătat ca text simplu.
 - Cifrele sunt numere (procentele, întregi de la 0 la 100); `ore` are 24 de numere, mesajele pe oră. Nimic nu are telefoane, adrese, căi de pe calculator sau texte scrise de alții; `test.texte` are textul doar cât testul vocii e pe calculator.
 
@@ -370,6 +370,14 @@ Trei alegeri ale omului, aceleași în toate interfețele de pe calculator (inte
 - **`nepotriviri`** (`NepotrivireFlux`: `proces`, `fel`, `text`): `paralel` (procesul pornește din ce predă altul, mai devreme în listă), `ordine` (din ce predă unul de după el), `nu-se-leaga`, `nepreluat` (rezultatul nu-l ia niciun proces), `trimitere-inapoi` (un caz trimis spre un proces de dinainte), `lipsa-din-lista`, `alt-macroproces`, `de-doua-ori`, `necunoscut` (`proces` null). După o cutie goală sau un proces fără obiecte la intrare nu se semnalează nimic. Sunt „de lămurit” (`model.js verifica`); doar un id care nu e proces e problemă.
 - O interfață care cere 1.18–1.22 merge pe 1.23 fără schimbare. Aplicația founderOS 2.37.0 cere 1.23.
 
+## Miza, Misiunea și agenții personali (1.24)
+
+**1.24 (14 dec., coach-ul și obiectivele omului; `docs/arhitectura-coach-obiective.md`, punctele 6, 9 și 11), doar adăugiri.**
+
+- **La panou (`GET /server/profil`), în `cine`, `miza` și `misiunea`** (`Afirmatie`, sau null): rândurile „Miza: …” și „Misiunea: …” din secțiunea „## Miza și Misiunea” a lui `cunoastere/profil/profil.md`, cu textul de după etichetă și starea din adnotare (de obicei `spus` sau `corectat`). Mai multe rânduri cu aceeași etichetă: ultimul nerespins. Un rând fără etichetă, în secțiune, e o afirmație simplă, la `cine.afirmatii`. Un profil fără secțiune dă null la amândouă; `cine` nu mai e null cât una din ele există.
+- **La `om`, `agentiPersonali`** (`AgentPersonal[]`): toți agenții personali porniți ai omului, din locul lui personal, cu forma lui `agentPersonal`: asistentul întâi (același obiect ca `agentPersonal`), apoi ceilalți `personal-…` cu agent și personaj (de pildă coach-ul), în ordinea id-urilor. Listă goală fără loc personal. O interfață pornește cu oricare sesiunea din pagină (`POST /server/sesiune` cu `rol`), iar programul pune numele agentului în fața primului mesaj, ca discuția să ajungă în memoria lui (§7). Placa asistentului și pașii onboardingului rămân ale asistentului; `agentPersonal` nu se schimbă.
+- O interfață care cere 1.18–1.23 merge pe 1.24 fără schimbare. Aplicația founderOS 2.39.0 cere 1.24.
+
 ## Ce nu fixează contractul
 
 - **Cum ajung datele la interfață**: prin comandă sau printr-un serviciu local. Funcțiile sunt în `nucleu/contract.js` (`instantaneu`, `executa`, `operatii`).
@@ -379,7 +387,7 @@ Trei alegeri ale omului, aceleași în toate interfețele de pe calculator (inte
 
 - Tipurile, tabelele din `verifica.js`, exemplele și acest fișier se schimbă împreună. Testul `teste/contract.test.js` ține la fel tipurile și tabelele, verifică exemplele și instantaneul adevărat față de ele.
 - Exemplele se refac din povestea testului: `FOUNDEROS_SCRIE_EXEMPLE=1 node --test teste/contract.test.js`.
-- O versiune nouă își scrie și rândurile pentru om în `pe-scurt.md`, cu versiunea ei la capăt („(1.23, nou)”); `teste/versiune.test.js` pică altfel.
+- O versiune nouă își scrie și rândurile pentru om în `pe-scurt.md`, cu versiunea ei la capăt („(1.24, nou)”); `teste/versiune.test.js` pică altfel.
 - O versiune mică a contractului doar adaugă: versiunea crește cu o zecimală la o adăugire (1.1) și cu o unitate când se schimbă sau se scoate ce există (2.0).
 
 ## De unde vine

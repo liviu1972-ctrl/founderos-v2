@@ -7,13 +7,11 @@ const path = require('path');
 const { jsonDin, FORMA } = require('./nucleu/intrare');
 const p = require('./nucleu/proiecte');
 const model = require('./nucleu/model');
-const { omulDeAici } = require('./nucleu/om');
+const { omulDeAici, autorPersonal } = require('./nucleu/om');
 
-// Un rol personal scrie în organizație cu referința tehnică `asistent:<om>`, ca la taskuri.
-function cine(de, om) {
-  const m = /^(?:rol:personal-asistent|asistent:([a-z0-9-]+))$/.exec(de);
-  return m ? `asistent:${m[1] || om}` : de;
-}
+// Un rol personal scrie cu referința lui și cu semnătura din fișă, ca la taskuri (14 dec., arhitectura coach-ului,
+// punctul 11): asistentul ca `asistent:<om>`, orice alt `rol:personal-<x>` (coach-ul) ca el însuși, semnat.
+const cine = autorPersonal;
 
 const AJUTOR = `Proiectele locului founderOS (Sistemul de Creștere). Răspunsul e JSON.
 
@@ -60,7 +58,7 @@ function main(argv) {
   const { om } = omulDeAici(loc);
   // 1.17: sesiunea din care s-a pregătit un proiect (`--sesiune`, „sesiune” în JSON sau a lui Claude Code)
   const sesiune = sesiuneArg || json.sesiune || process.env.CLAUDE_SESSION_ID || null;
-  const A = { de: cine(json.de || `om:${om}`, om), sesiune };
+  const A = { ...cine(loc, json.de || `om:${om}`, om), sesiune };
   for (const k of ['de', 'sesiune', 'rol']) delete json[k];
 
   switch (cmd) {
@@ -78,7 +76,7 @@ function main(argv) {
       const { din, ...rest } = json;
       if (rest.stare) return p.creeazaProiect(loc, rest, A);
       const r = p.creeazaProiect(loc, rest, A, { pregatit: { sesiune }, din });
-      return { ...r, spune: `L-am pregătit, propus: îl vezi în aplicație, la Sistemul de Creștere → „${r.titlu}”; acolo îl pornești, îl schimbi sau îl lași.` };
+      return { ...r, spune: p.spunePregatit(loc, r.titlu) };
     }
     case 'modifica': return p.schimbaProiect(loc, id, json, A);
     case 'livrabil': return alDoilea ? p.schimbaLivrabil(loc, id, alDoilea, json, A) : p.creeazaLivrabil(loc, id, json, A);

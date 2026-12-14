@@ -123,4 +123,10 @@ if (require.main === module) {
   }
 }
 
-module.exports = { locNou, aplicaSablon, VOCE_IMPLICITA };
+// Partea locului personal din șabloane (`sabloane/om/loc/`: asistentul, profilul, AGENTS.md al omului), peste un loc
+// făcut cu `aplicaSablon`. Pentru proba unui pachet personal (`nucleu/pachete.js`), fără drepturi, Git sau agenți.
+function aplicaSablonOm(loc, { asistent = 'Asistentul', numeOm, nume, voce = VOCE_IMPLICITA }) {
+  copiaza(SABLON_OM, loc, { asistent, nume_om: numeOm || nume, voce, nume, fel: 'personal' });
+}
+
+module.exports = { locNou, aplicaSablon, aplicaSablonOm, VOCE_IMPLICITA };

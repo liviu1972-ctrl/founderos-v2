@@ -167,7 +167,7 @@ const INSTRUCTIUNI_CONTOPIRE = `Ești somnul unui agent founderOS. O temă din c
 
 const SCHEMA_EXTRAS = { type: 'object', additionalProperties: false, required: ['text'], properties: { text: { type: 'string' } } };
 
-const INSTRUCTIUNI_EXTRAS = `Ești somnul asistentului personal founderOS. Din profilul omului de mai jos scrii extrasul care se încarcă la pornirea fiecărei sesiuni: cine e omul, organizațiile lui, oamenii apropiați, cu numele și rolul lor. Cel mult ${MARGINI.extras} de caractere, în română, rânduri scurte de listă. Doar ce scrie în profil; fără telefoane, adrese, aprecieri, sănătate sau conflicte. Rândurile tăiate (~~…~~) și cele respinse nu intră.`;
+const INSTRUCTIUNI_EXTRAS = `Ești somnul asistentului personal founderOS. Din profilul omului de mai jos scrii extrasul care se încarcă la pornirea fiecărei sesiuni: cine e omul, Miza și Misiunea lui (cu vorbele lui, când sunt scrise), organizațiile lui, oamenii apropiați, cu numele și rolul lor. Cel mult ${MARGINI.extras} de caractere, în română, rânduri scurte de listă. Doar ce scrie în profil; fără telefoane, adrese, aprecieri, sănătate sau conflicte. Rândurile tăiate (~~…~~) și cele respinse nu intră.`;
 
 // ---------- Forma unui candidat ----------
 

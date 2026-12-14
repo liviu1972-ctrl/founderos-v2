@@ -162,3 +162,22 @@ test('stările: fiecare stare a contractului are clasa și eticheta ei, pe limba
   assert.strictEqual(LP.ETICHETA.corectat, 'corectat de tine');
   assert.strictEqual(LP.ETICHETA.facut, 'făcut');
 });
+
+// 1.24: Miza și Misiunea, la „Cine ești”: zona apare și doar cu ele; o corectură e „corectat”, nu un rând nou.
+test('Miza și Misiunea: „Cine ești” apare și doar cu ele; o corectură a Misiunii e o schimbare a aceluiași rând', () => {
+  assert.strictEqual(PANOU.cine.miza.text, 'meșteșugul și oamenii cu care lucrez', 'exemplele contractului au Miza');
+  const p = copie(PANOU);
+  p.cine = { afirmatii: [], organizatii: [], miza: { text: 'libertatea', stare: 'spus', sursa: null, la: '2026-12-14', vechi: null }, misiunea: null };
+  assert.ok(LP.zone(p).includes('cine'));
+  p.cine.miza = null;
+  assert.ok(!LP.zone(p).includes('cine'), 'fără nimic, zona nu apare');
+  const v = copie(PANOU);
+  const n = copie(PANOU);
+  n.cine.misiunea = { ...n.cine.misiunea, text: 'altă misiune', stare: 'corectat', vechi: v.cine.misiunea.text };
+  n.cine.miza = null;
+  const s = LP.schimbari(v, n);
+  assert.strictEqual(s.elemente.misiunea, 'schimbat');
+  assert.ok(!('miza' in s.elemente), 'Miza scoasă nu e „nouă”');
+  const e = LP.elemente(PANOU).filter((x) => x.zona === 'miza' || x.zona === 'misiunea').map((x) => [x.cheie, x.stare]);
+  assert.deepStrictEqual(e, [['miza', 'spus'], ['misiunea', 'corectat']]);
+});

@@ -4,6 +4,12 @@ Ce privește organizația, scris la sursa pachetului de câte ori o versiune nou
 
 Când harta spune că am schimbări necitite, urmez [îndrumarea schimbărilor](indrumari/schimbari.md).
 
+## 0.1.14, 14 decembrie 2026: metodologia 1.6, Miza și Misiunea omului
+
+Metodologia din biblioteca mea e acum versiunea 1.6. Singurul lucru nou: omul are o Miză (ce contează profund pentru el) și o Misiune (contribuția pe care alege să o aducă), cum organizația are promisiunea de valoare. Sunt ale omului: se lucrează în locul lui personal, cu coach-ul, nu în organizație.
+
+Ce fac aici: nimic. Nu le cer și nu le scriu în modelul organizației; dacă omul mă întreabă de ele, îi spun ce sunt, din carte, și că le lucrează în locul lui personal.
+
 ## 0.1.13, 14 decembrie 2026: primul proces, la alegere
 
 Până acum, onboardingul se încheia cu primul proces scris. Fiindcă durează, uneori câteva ore, de acum omul alege: îl scriem în onboarding sau după, ca primă treabă.

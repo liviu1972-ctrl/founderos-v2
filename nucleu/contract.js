@@ -545,6 +545,23 @@ function agentPersonal(loc) {
   return { rol: 'personal-asistent', personaj: sir(f.personaj), functie: sir(f.functie) || 'Asistent personal', imagine: poza ? `/server/poza/personal-asistent?v=${poza.ms}` : null };
 }
 
+// 1.24 (14 dec., coach-ul; arhitectura coach-ului, punctul 9): toți agenții personali porniți ai omului, din locul lui
+// personal, în forma lui `agentPersonal`: asistentul întâi (cel de mai sus), apoi ceilalți `personal-*` cu agent și cu
+// personaj, în ordinea id-urilor. O interfață pornește cu oricare sesiunea din pagină („Discut cu <agent>”); placa și
+// onboardingul rămân ale asistentului. Fără loc personal, listă goală.
+function agentiPersonali(loc) {
+  const ap = agentPersonal(loc);
+  const personal = locPersonal(loc);
+  let roluri = [];
+  try { roluri = citesteRoluri(personal); } catch { /* fără loc personal */ }
+  const altii = roluri.filter((r) => /^personal-[a-z0-9-]+$/.test(r.id) && r.id === r.dir && r.id !== 'personal-asistent' && !r.pregatit && !r.faraAgent && r.nume && r.nume !== r.dir)
+    .map((r) => {
+      const poza = agentul.pozaRolului(personal, r.dir);
+      return { rol: r.id, personaj: sir(r.nume), functie: sir(r.functie) || 'Agent personal', imagine: poza ? `/server/poza/${r.dir}?v=${poza.ms}` : null };
+    });
+  return [...(ap ? [ap] : []), ...altii];
+}
+
 // 1.7: aplicația în care lucrează omul (§7, `membri.yaml`): `zona-de-lucru` doar când rândul lui o spune; altfel
 // (membru founderOS, om care nu e în listă, loc personal) `founderos`.
 function aplicatiaOmului(loc, id) {
@@ -560,7 +577,7 @@ function aplicatiaOmului(loc, id) {
 function omulInstantaneului(loc, eu) {
   const o = eu && typeof eu === 'object' ? eu : omul(loc, eu);
   const s = setari.citeste(loc);
-  return { ...o, primaPagina: s.prima_pagina, vedereProces: s.vedere_proces, agentPersonal: agentPersonal(loc), aplicatie: aplicatiaOmului(loc, o.id) };
+  return { ...o, primaPagina: s.prima_pagina, vedereProces: s.vedere_proces, agentPersonal: agentPersonal(loc), agentiPersonali: agentiPersonali(loc), aplicatie: aplicatiaOmului(loc, o.id) };
 }
 
 // Numele de afișat ale celor care pot apărea ca responsabil sau ca autor: oamenii locului, rolurile lui și

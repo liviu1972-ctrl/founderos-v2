@@ -443,10 +443,22 @@
     // observație, „Activitatea mea”). Un om fără agent personal nu vede nimic în plus: null.
     // Butonul spune întâi numele agentului, apoi al cui e (raportul 35a, la fel ca „cine face”): „Lucrează cu Janice
     // Rand (agentul tău personal)”, „Scrie-o cu Janice Rand (agentul tău personal)”. `verb`: începutul butonului.
-    function agentulMeu({ element, placeholder, textInPlus, verb = 'Lucrează cu' }) {
-      const ap = stare.inst && stare.inst.om.agentPersonal;
+    // `rol` (contractul 1.24, 14 dec.): alt agent personal al omului, din `om.agentiPersonali` (de pildă coach-ul);
+    // fără el, asistentul. Un rol care nu e printre agenții personali porniți: null. Serverul pune numele agentului în
+    // fața primului mesaj, ca discuția să ajungă în memoria lui.
+    function agentulMeu({ element, placeholder, textInPlus, verb = 'Lucrează cu', rol = null }) {
+      const om = stare.inst && stare.inst.om;
+      if (!om) return null;
+      const ap = rol ? (om.agentiPersonali || []).find((a) => a.rol === rol) || null : om.agentPersonal;
       if (!ap) return null;
-      return deschizator(`${verb} ${ap.personaj} (agentul tău personal)`, agentul({ element, rol: ap.rol, numeRol: ap.personaj, semnul: `asistent:${stare.inst.om.id}`, titlu: `${ap.personaj}, agentul tău personal`, placeholder, textInPlus }), 'buton linie', 'sparkles');
+      const asistent = ap.rol === 'personal-asistent';
+      // „Discut cu Ada”, fără paranteză: butonul numește agentul cu care vorbești (cercul vieții, 2.39.0)
+      return deschizator(`${verb} ${ap.personaj}${verb !== 'Discut cu' && (asistent || !rol) ? ' (agentul tău personal)' : ''}`, agentul({ element, rol: ap.rol, numeRol: ap.personaj, semnul: asistent ? `asistent:${om.id}` : `rol:${ap.rol}`, titlu: `${ap.personaj}, ${asistent ? 'agentul tău personal' : String(ap.functie || 'agent personal').toLowerCase()}`, placeholder, textInPlus }), 'buton linie', 'sparkles');
+    }
+    // „Discut cu <agent>” (arhitectura coach-ului, punctul 9): discuția din pagină cu oricare agent personal pornit al
+    // omului, pe un element (o arie, un proiect, pagina agentului). Fără agentul cerut, null.
+    function discutCu({ rol, element, placeholder, textInPlus }) {
+      return agentulMeu({ element, placeholder, textInPlus, rol, verb: 'Discut cu' });
     }
     // Ajutorul pe un task, același în amândouă aplicațiile (treaba e ancora, 17 nov.): pe taskul unui rol cu agent,
     // agentul rolului („Lucrează cu agentul Uhura (agentul rolului Manager de cont)”); pe un task fără rol, agentul
@@ -1077,7 +1089,7 @@
       }).catch((e) => { goleste(app); app.appendChild(h('p', { clasa: 'atentie-text', text: e.message })); });
     }
 
-    return { L, stare, h, adauga, goleste, camp, alege, valori, faraGoale, deschizator, ic, avatar, cuPoza, semn, felul, agentulMeu, cere, operatie, incarca, spune, anunta, scrie, conflict, deCopiat, formatat, agentul, reimprospateaza,
+    return { L, stare, h, adauga, goleste, camp, alege, valori, faraGoale, deschizator, ic, avatar, cuPoza, semn, felul, agentulMeu, discutCu, cere, operatie, incarca, spune, anunta, scrie, conflict, deCopiat, formatat, agentul, reimprospateaza,
       FEL, semnFel, cineFaceEl, fluxul, meniul, comutator, omulJos, cautarea, rezultate, porneste, ajutorPeTask, pasulRecitirii,
       paginaVersiunilor, paginaContractului, paginaPasului };
   };

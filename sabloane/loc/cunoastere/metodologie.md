@@ -50,6 +50,13 @@ Pagina aceasta e a programului și se aduce la zi la pornirea fiecărei sesiuni;
 - **Rulare**: o execuție a agentului într-un task, asistată sau autonomă.
 - **Contribuție**: ce a adus agentul într-un task; rămâne înregistrată în task.
 
+## Omul
+
+Cum organizația are promisiunea de valoare, omul are o Miză și o Misiune. Sunt ale omului: se lucrează în locul lui personal, nu în organizație.
+
+- **Miza**: ce contează profund pentru om și dă sens alegerilor lui; stă în centrul ariilor vieții și e criteriul după care alege ce merită atenția și energia lui.
+- **Misiunea**: contribuția pe care omul alege să o aducă în mod constant, prin felul lui de a fi și prin ceea ce creează; e felul în care dă viață Mizei.
+
 ## Cele trei feluri de lucru
 
 | Fel de lucru | Cine execută taskul | Cine răspunde de task | Cu ce acces |

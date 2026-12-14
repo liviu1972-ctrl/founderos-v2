@@ -867,7 +867,10 @@
       const v = vorbe(nume);
       const orgs = organizatii();
       // la asistent, fraza machetei (fișa lui vorbește despre om la persoana a treia); la un rol, din fișă
-      const fraza = personal ? `${feminin(nume) ? 'Asistenta ta' : 'Asistentul tău'}: se ocupă de ce e al tău, emailul, calendarul, fișierele și taskurile.` : `${r.campuri.functie || r.titlu}: se ocupă de ${r.campuri.seOcupaDe || 'treburile rolului'}.`;
+      // 2.39.0: un alt agent personal (coach-ul) nu e „asistenta ta”: funcția și de ce se ocupă, din fișa lui
+      const fraza = r.id === ROL_ASISTENT ? `${feminin(nume) ? 'Asistenta ta' : 'Asistentul tău'}: se ocupă de ce e al tău, emailul, calendarul, fișierele și taskurile.` : `${r.campuri.functie || r.titlu}: se ocupă de ${r.campuri.seOcupaDe || (personal ? 'ce e al tău' : 'treburile rolului')}.`;
+      // „Discut cu <agent>” (contractul 1.24): pe pagina unui agent personal care nu e asistentul (acela are placa lui)
+      const discut = personal && r.id !== ROL_ASISTENT && P.discutCu ? P.discutCu({ rol: r.id, element: r.cheie, placeholder: 'de exemplu: hai să începem' }) : null;
       const despre = personal ? `Merge cu tine oriunde lucrezi${orgs.length ? `, și în ${orgs.map((x) => x.nume).join(', ')}` : ''}; ce învață despre tine rămâne al tău.`
         : `Orice membru îi poate vorbi. E același pentru ${L.titulariRolului(r).length > 1 ? 'toți titularii rolului' : 'titularul rolului'} și rămâne când pleacă un om.`;
       return [
@@ -877,6 +880,8 @@
         h('div', { clasa: 'cap-cu-avatar' }, avatarAgent(nume, true), h('h1', { text: nume }), eticheta(), PM() ? PM().semnTreapta(r) : null),
         h('p', { clasa: 'fraza', text: fraza }),
         h('p', { clasa: 'mic', text: despre }),
+        discut ? h('div', { clasa: 'actiuni' }, discut.buton) : null,
+        discut ? discut.zona : null,
         // propunerile de schimbare (24 nov.): pe pagina asistentului principal, ca pe placa lui
         r.id === ROL_ASISTENT && ap() ? propunerileDeSchimbare(ap()) : null,
         LC.randuri([ceFace(r, v), ceStie(r), ceAreVoie(r, v), catCosta(r, v), onboardingul(r, v), ...(personal ? orgs.map((l) => inOrganizatie(l, nume)) : [])]),
@@ -945,7 +950,7 @@
       if (p[0] === 'agent') return !p[1] || p[1] === ROL_ASISTENT ? 'asistent' : `agent-${p[1]}`;
       if (p[0] === 'task') return 'activitate';
       // propunerile de schimbare țin de asistent
-      return { operational: 'operational', proces: 'operational', diagrama: 'operational', schema: 'operational', activitate: 'operational', crestere: 'crestere', proiect: 'crestere', 'proiect-nou': 'crestere', livrabil: 'crestere', inchide: 'crestere', roluri: 'asistent', rol: 'asistent', jurnal: 'asistent', observatie: 'asistent' }[p[0]] || 'acasa';
+      return { operational: 'operational', proces: 'operational', diagrama: 'operational', schema: 'operational', activitate: 'operational', crestere: 'crestere', cercul: 'crestere', proiect: 'crestere', 'proiect-nou': 'crestere', livrabil: 'crestere', inchide: 'crestere', roluri: 'asistent', rol: 'asistent', jurnal: 'asistent', observatie: 'asistent' }[p[0]] || 'acasa';
     }
 
     return { acasa, paginaAgentului, rama, drum, rutinele, alegePropunerea, propuneriDeschise, areRutine, areProiecte, activitatea, reimprospateaza, alCui, vorbe, ap, setari, peCanale, avatarAgent, sprePanou };

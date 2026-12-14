@@ -78,7 +78,11 @@
 // macroproces, `flux` (null fără `procese:` în fișierul lui): procesele în ordinea scrisă de om, cele ale macroprocesului
 // rămase deoparte, obiectele predate între vecini (când rezultatul unuia e intrarea următorului) și nepotrivirile dintre
 // listă și model, toate socotite de program (`nucleu/flux.js`).
-const VERSIUNE = '1.23';
+// 1.24 (14 dec., coach-ul și obiectivele omului; docs/arhitectura-coach-obiective.md, punctele 6, 9 și 11), doar
+// adăugiri: la panou, în „Cine ești”, `miza` și `misiunea` (afirmații din „## Miza și Misiunea” a lui `profil.md`, sau
+// null); la `om`, `agentiPersonali`: toți agenții personali porniți ai omului, asistentul întâi, fiecare cu forma lui
+// `agentPersonal`, ca o interfață să poată porni discuția cu oricare („Discut cu <agent>”).
+const VERSIUNE = '1.24';
 // 1.16: gesturile pe lucrul pregătit; lista lor e a programului (`nucleu/pregatite.js`), aici doar valorile.
 const GESTURI = ['pastreaza', 'corecteaza', 'scoate', 'nu-acum', 'nu-e-cazul', 'facut', 'bagheta', 'in-chat', 'razgandire'];
 const APLICATII_OM = ['founderos', 'zona-de-lucru'];
@@ -283,7 +287,8 @@ const PARTI = {
     calendarCitit: { intalniri: 'n?', zile: 'n?', deLa: 's?', panaLa: 's?' },
     costCitire: { tokeni: 'n?', minute: 'n?', sursa: ['sesiune', 'asistent', null], inCurs: 'b', peSurse: 'o' },
     whatsappCitit: { deLa: 's?', mesaje: 'n?', aleTale: 'n?', grupuri: 'n?', conversatii: 'n?', citit: 'b' },
-    cine: { afirmatii: { l: 'afirmatie' }, organizatii: { l: 'organizatieOm' } },
+    // 1.24: Miza și Misiunea omului, din profil, sau null
+    cine: { afirmatii: { l: 'afirmatie' }, organizatii: { l: 'organizatieOm' }, miza: { o: 'afirmatie', nul: true }, misiunea: { o: 'afirmatie', nul: true } },
     organizatieOm: { ...AFIRMATIE, nume: 's', fel: ['organizatie', 'proiect', null], alCui: 's?', ce: 's?' },
     oameni: { categorii: { o: 'categoriiOameni', nul: true }, oameni: { l: 'omProfil' } },
     categoriiOameni: { ...AFIRMATIE, lista: '[s]' },
@@ -640,9 +645,17 @@ function verificaInstantaneu(s, unde = 'instantaneu') {
   if (s.instalare !== null) unObiect(s.instalare, INSTALARE, `${unde}.instalare`, true, P);
   // 1.5: `vedereProces`, pagina unui proces (lista sau diagrama; până la 1.18, `schema`), aleasă de om
   // 1.7: `aplicatie`, a omului (founderos sau zona-de-lucru)
-  unObiect(s.om, { id: 's', nume: 's', primaPagina: PRIMA_PAGINA, vedereProces: VEDERE_PROCES, agentPersonal: '*', aplicatie: APLICATII_OM }, `${unde}.om`, true, P);
+  // 1.24: `agentiPersonali`, toți agenții personali porniți ai omului, asistentul întâi (listă goală fără loc personal)
+  unObiect(s.om, { id: 's', nume: 's', primaPagina: PRIMA_PAGINA, vedereProces: VEDERE_PROCES, agentPersonal: '*', agentiPersonali: '[o]', aplicatie: APLICATII_OM }, `${unde}.om`, true, P);
   // 1.4 (17 nov.): agentul personal al omului, sau null
-  if (eHarta(s.om) && s.om.agentPersonal !== null && 'agentPersonal' in s.om) unObiect(s.om.agentPersonal, { rol: 's', personaj: 's', functie: 's', imagine: 's?' }, `${unde}.om.agentPersonal`, true, P);
+  const AGENT_PERSONAL = { rol: 's', personaj: 's', functie: 's', imagine: 's?' };
+  if (eHarta(s.om) && s.om.agentPersonal !== null && 'agentPersonal' in s.om) unObiect(s.om.agentPersonal, AGENT_PERSONAL, `${unde}.om.agentPersonal`, true, P);
+  if (eHarta(s.om) && Array.isArray(s.om.agentiPersonali)) {
+    s.om.agentiPersonali.forEach((a, i) => {
+      unObiect(a, AGENT_PERSONAL, `${unde}.om.agentiPersonali[${i}]`, true, P);
+      if (eHarta(a) && !/^personal-[a-z0-9-]+$/.test(String(a.rol))) P.push(`${unde}.om.agentiPersonali[${i}]: rolul „${a.rol}” nu e al unui agent personal (personal-…)`);
+    });
+  }
   const chei = new Map();
   s.elemente.forEach((e, i) => {
     const aici = `${unde}.elemente[${i}]${e.cheie ? ` (${e.cheie})` : ''}`;

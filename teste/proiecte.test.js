@@ -406,6 +406,15 @@ function inVederi(loc, om, acum = new Date()) {
   };
 }
 
+test('2.39.0: în locul personal, răspunsul proiectului pregătit spune „Proiectele mele”, nu „Sistemul de Creștere”', () => {
+  const loc = locGol();
+  fs.writeFileSync(path.join(loc, 'loc.yaml'), 'id: personal\nnume: "Ilinca Marin"\nfel: personal\nlimba: ro\nadmin_agenti: ilinca\n');
+  const r = p.pregateste(loc, { titlu: 'Alerg 10 km până la 31 martie', responsabil: 'om:ilinca', termen: '2027-03-31', obiectiv: 'Alerg 10 km fără pauză.' }, { de: 'rol:personal-coach' });
+  assert.strictEqual(r.spune, 'L-am pregătit, propus: îl vezi în aplicație, la Proiectele mele → „Alerg 10 km până la 31 martie”; acolo îl pornești, îl schimbi sau îl lași.');
+  assert.strictEqual(p.paginaProiectelor(org()), 'Sistemul de Creștere');
+  assert.strictEqual(p.paginaProiectelor(locGol()), 'Sistemul de Creștere', 'fără loc.yaml, numele canonic');
+});
+
 test('S130: proiectul pregătit din chat: arborele întreg, propus, cu cine l-a pregătit și vorbele omului; nimic în vederile de lucru', () => {
   const loc = org();
   const r = p.pregateste(loc, { ...OFERTA, sesiune: 'sesiune-1' }, ADA);

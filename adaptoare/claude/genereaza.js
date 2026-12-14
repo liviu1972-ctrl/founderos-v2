@@ -212,8 +212,21 @@ ${SCURT}
 // descrierea agentului personal spune să nu fie folosit în v1. Altfel nu apare nicio cale bătută în cod.
 const V1 = 'C:\\Claude projects';
 
+// Ceilalți agenți personali porniți ai omului, din fișele lor (hotărârea arhitectului, 14 dec., raportul 169, C15;
+// arhitectura coach-ului, punctul 9): ce ține de alt agent personal agentul acesta nu conduce și nu schimbă; la o
+// schimbare cerută acolo spune a cui e și dă primul mesaj al unei discuții noi (regula din `AGENTS.md`). Fără alții,
+// nimic, iar textul agentului rămâne cel de dinainte. Numele, nu pronumele: fișa nu spune genul.
+function ceilaltiAgenti(rol, personale = []) {
+  const altii = personale.filter((x) => x.id !== rol.id);
+  if (!altii.length) return '';
+  const unul = (x) => `${x.nume}${x.functie ? ` (${x.functie})` : ''}${x.seOcupaDe ? `, care se ocupă de ${x.seOcupaDe.replace(/[.\s]+$/, '')}` : ''}`;
+  const nume = altii.map((x) => x.nume);
+  const lista = nume.length === 1 ? nume[0] : `${nume.slice(0, -1).join(', ')} sau ${nume[nume.length - 1]}`;
+  return `\n\nOmul mai are: ${altii.map(unul).join('; ')}. Ce ține de ${lista} nu conduci și nu schimbi tu: la întrebări răspunzi din ce e scris; când omul vrea să schimbe ceva acolo, spui într-un rând că de asta se ocupă ${altii.length === 1 ? nume[0] : 'agentul acela'} și îi dai primul mesaj al unei discuții noi, gata de trimis.`;
+}
+
 // Un rol personal: merge cu omul în orice loc v2. În v1, până la trecerea LiviuOS (F5), are încă rolul lui de proiect.
-function textAgentPersonal(rol, personal, numeOm) {
+function textAgentPersonal(rol, personal, numeOm, personale = []) {
   const functie = rol.functie ? ` (${rol.functie})` : '';
   const r = `${unix(personal)}/roluri/${rol.dir}`;
   return `---
@@ -228,8 +241,8 @@ La începutul fiecărei cereri:
 1. Rulezi \`node "${PROGRAM}/rol.js" ${rol.id}\`: ${SERTARE}, din locul personal; fișa e \`${r}/fisa.md\`. O temă a caietului o deschizi când cererea o atinge.
 2. Citești profilul, vocea, obiectivele și preferințele omului (${numeOm}), din \`${unix(personal)}/cunoastere/profil/\`.
 
-Ce înveți despre ${numeOm} (cum vrea să se lucreze cu el, cine e) scrii pe loc, fără să întrebi, la el, în locul lui personal: o preferință, ca notă în \`${unix(personal)}/${cale.preferinte()}/\`; restul, în fișierul potrivit din \`${unix(personal)}/cunoastere/profil/\`, sub „Aflat în lucru”. Meseria ta, în notele zilei, \`${r}/caiet.md\`; și o răzgândire: \`${r}/caiet/\` îl ține somnul, nu-l editezi. Ce înveți despre meseria unui loc rămâne în acel loc.
-În fișierele unei organizații (taskuri, conversații, caiete) semnezi „${rol.semneaza || rol.nume}”; numele tehnic \`${rol.id}\` nu apare în texte citite de om.
+Ce înveți despre ${numeOm} (cum vrea să se lucreze cu el, cine e) scrii pe loc, fără să întrebi, la el, în locul lui personal: o preferință, ca notă în \`${unix(personal)}/${cale.preferinte()}/\`; restul, în fișierul potrivit din \`${unix(personal)}/cunoastere/profil/\`, sub „Aflat în lucru”; Miza și Misiunea lui, doar cu vorbele lui, în \`profil.md\`, la „Miza și Misiunea”. Meseria ta, în notele zilei, \`${r}/caiet.md\`; și o răzgândire: \`${r}/caiet/\` îl ține somnul, nu-l editezi. Ce înveți despre meseria unui loc rămâne în acel loc.
+În fișierele unei organizații (taskuri, conversații, caiete) semnezi „${rol.semneaza || rol.nume}”; numele tehnic \`${rol.id}\` nu apare în texte citite de om.${ceilaltiAgenti(rol, personale)}
 
 ${SCURT}
 `;
@@ -312,7 +325,7 @@ function genereaza(loc) {
   scrieAgenti(path.join(loc, '.claude', 'agents'), new Map(aleLocului.map((r) => [`${r.id}.md`, textAgent(r, numeLoc, programRelativ(loc))])), () => true);
   if (date.fel === 'personal' && !refuzPersonal(loc)) {
     const numeOm = numeLoc;
-    scrieAgenti(path.join(dirUtilizator(), 'agents'), new Map(personale.map((r) => [`${r.id}.md`, textAgentPersonal(r, loc, numeOm)])), (f) => f.startsWith('personal-'));
+    scrieAgenti(path.join(dirUtilizator(), 'agents'), new Map(personale.map((r) => [`${r.id}.md`, textAgentPersonal(r, loc, numeOm, personale)])), (f) => f.startsWith('personal-'));
   }
   // harta rolurilor și regulile de lucru, neutre, la zi la pornirea fiecărei sesiuni (§7)
   scrieHarta(loc, roluri, { nume: numeLoc, fel: date.fel });

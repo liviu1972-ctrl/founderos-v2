@@ -1,5 +1,9 @@
 # Istoricul Zonei de lucru
 
+## 1.27.0, 14 dec. 2026
+
+Piesele comune aduse din aplicația founderOS 2.39.0: pornirea discuției din pagină cu oricare agent personal al omului, nu doar cu asistentul (`comun.js`: `agentulMeu` cu `rol`, `discutCu`, al cărui buton spune doar numele, „Discut cu Ada”; arhitectura coach-ului, punctul 9). Zona de lucru nu o folosește și nu se schimbă pentru om; rămâne pe contractul 1.18.
+
 ## 1.26.0, 13 dec. 2026
 
 Piesele comune aduse din aplicația founderOS 2.38.0: după aducerea la zi a programului, serverul se repornește singur, iar pagina deschisă se reîncarcă singură o dată, când nu s-ar pierde nimic; altfel spune „Programul a fost adus la zi. Reîncarcă pagina când termini ce scrii.” (hotărârea lui Liviu, 13 dec.; specificația, §13, §19, 143).

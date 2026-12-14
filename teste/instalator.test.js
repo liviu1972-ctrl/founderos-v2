@@ -44,7 +44,11 @@ const cmdOrg = fs.readFileSync(path.join(DIR, 'instaleaza-organizatie.cmd'), 'ut
 const ps1Gmail = fs.readFileSync(path.join(DIR, 'instaleaza-gmail-secundar.ps1'));
 const textGmail = ps1Gmail.toString('utf8');
 const cmdGmail = fs.readFileSync(path.join(DIR, 'instaleaza-gmail-secundar.cmd'), 'utf8');
-const SCRIPTURI = [['instaleaza-founderos', ps1, text, cmd], ['instaleaza-slack', ps1Slack, textSlack, cmdSlack], ['instaleaza-organizatie', ps1Org, textOrg, cmdOrg], ['instaleaza-gmail-secundar', ps1Gmail, textGmail, cmdGmail]];
+// Programul de instalare al coach-ului (14 dec., arhitectura coach-ului, punctul 16.9: îl instalează adminul, ca la Slack).
+const ps1Coach = fs.readFileSync(path.join(DIR, 'instaleaza-coach.ps1'));
+const textCoach = ps1Coach.toString('utf8');
+const cmdCoach = fs.readFileSync(path.join(DIR, 'instaleaza-coach.cmd'), 'utf8');
+const SCRIPTURI = [['instaleaza-founderos', ps1, text, cmd], ['instaleaza-slack', ps1Slack, textSlack, cmdSlack], ['instaleaza-organizatie', ps1Org, textOrg, cmdOrg], ['instaleaza-gmail-secundar', ps1Gmail, textGmail, cmdGmail], ['instaleaza-coach', ps1Coach, textCoach, cmdCoach]];
 const fara = (t) => t.split(/\r?\n/).filter((r) => !r.trim().startsWith('#')).join('\n');
 
 test('instalatorul: scripturile sunt UTF-8 cu BOM, ca Windows PowerShell 5.1 să citească diacriticele', () => {
@@ -330,4 +334,111 @@ test('instalatorul: aceeași adresă a programului și aceeași comandă de inst
   assert.match(text, /instaleaza\.js'\) --nume \$nume\.Trim\(\) --email \$email\.Trim\(\) --asistent \$asistent\.Trim\(\)/);
   for (const id of ['Git.Git', 'OpenJS.NodeJS.LTS', 'Anthropic.Claude']) assert.ok(text.includes(id), id);
   assert.ok(ghid.includes('instaleaza-founderos.cmd'), 'ghidul spune de programul de instalare');
+});
+
+test('instalatorul coach-ului: locul pachetelor de pe GitHub, rolul pornit din pachet, agentul generat, -Personaj', () => {
+  assert.ok(textCoach.includes("[string]$DepozitPachete = 'https://github.com/liviu1972-ctrl/founderos-pachete.git'"));
+  assert.match(textCoach, /git clone \$DepozitPachete \$PACHETE/);
+  assert.match(textCoach, /git -C \$PACHETE pull --tags/);
+  assert.match(textCoach, /\$argumente = @\(\$ROL_DIN_PACHET, \$PACHET, \$PERSONAL, '--pornit'\)/);
+  assert.match(textCoach, /\$argumente \+= @\('--personaj', \$Personaj\.Trim\(\)\)/);
+  assert.match(textCoach, /@\(\$GENEREAZA, \$PERSONAL\)/);
+  // numele coach-ului vine din fișa instalată, nu e scris de mână
+  assert.match(textCoach, /\$nume = Din-Fisa 'personaj'/);
+  assert.doesNotMatch(fara(textCoach), /Deanna|Seneca/);
+});
+
+// Pe Windows, programul coach-ului rulat de-adevăratelea pe o rădăcină de probă, cu un loc al pachetelor local (un repo
+// Git cu un pachet inventat) și agenții de utilizator într-un folder temporar: nimic din instalarea reală și nimic de pe
+// GitHub. Pachetul lipsă și nepublicat se spun limpede; publicat, coach-ul se pune pornit, cu agentul; a doua rulare nu
+// schimbă nimic; -DoarVerifica nu scrie nimic.
+test('instalatorul coach-ului, pe o rădăcină de probă: lipsă, nepublicat, instalat, a doua oară neatins, -DoarVerifica', { skip: process.platform !== 'win32' }, () => {
+  const os = require('node:os');
+  const { spawnSync, execFileSync } = require('node:child_process');
+  const PROGRAM = path.join(__dirname, '..');
+  const radacina = fs.mkdtempSync(path.join(os.tmpdir(), 'fo-coach-'));
+  const acasa = path.join(radacina, 'claude-acasa');
+  const program = path.join(radacina, 'program');
+  const personal = path.join(radacina, 'personal');
+  const pachete = path.join(radacina, 'organizatii', 'pachete');
+  const vechi = process.env.FOUNDEROS_CLAUDE_HOME;
+  const git = (cwd, ...a) => execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-C', cwd, ...a], { stdio: 'pipe', windowsHide: true });
+  const scrie = (baza, fisiere) => { for (const [rel, t] of Object.entries(fisiere)) { fs.mkdirSync(path.dirname(path.join(baza, rel)), { recursive: true }); fs.writeFileSync(path.join(baza, rel), t); } };
+  const umbla = (d, r = {}) => { if (!fs.existsSync(d)) return r; for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.name === '.git' || p === program) continue; if (e.isDirectory()) umbla(p, r); else r[path.relative(radacina, p)] = fs.readFileSync(p).toString('base64'); } return r; };
+  const env = { ...process.env, FOUNDEROS_CLAUDE_HOME: acasa, GIT_AUTHOR_NAME: 'Test', GIT_AUTHOR_EMAIL: 'test@example.com', GIT_COMMITTER_NAME: 'Test', GIT_COMMITTER_EMAIL: 'test@example.com' };
+  const ruleaza = (...a) => spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', path.join(DIR, 'instaleaza-coach.ps1'), '-Radacina', radacina, '-DepozitPachete', path.join(radacina, 'nu-exista'), ...a],
+    { encoding: 'utf8', windowsHide: true, timeout: 120000, env });
+  try {
+    process.env.FOUNDEROS_CLAUDE_HOME = acasa;
+    // programul: o legătură spre acest repo (scoasă la sfârșit înaintea ștergerii, ca să nu se șteargă repo-ul)
+    fs.symlinkSync(PROGRAM, program, 'junction');
+    require('../loc-nou').locNou({ cale: personal, nume: 'Ilinca Marin', fel: 'personal', om: 'ilinca', numeOm: 'Ilinca Marin', asistent: 'Ada' });
+
+    // -DoarVerifica, fără locul pachetelor: spune ce ar face și nu scrie nimic
+    let inainte = umbla(radacina);
+    let r = ruleaza('-DoarVerifica');
+    assert.strictEqual(r.status, 0, `${r.stdout}\n${r.stderr}`);
+    assert.match(r.stdout, /aduc locul pachetelor de la/);
+    assert.deepStrictEqual(umbla(radacina), inainte, 'nimic scris în rădăcina de probă');
+
+    // locul pachetelor, fără pachetul coach-ului: se oprește și spune ce lipsește
+    scrie(pachete, { 'loc.yaml': 'id: pachete\nnume: "Pachetele"\nfel: organizatie\nadmin_agenti: ilinca\n' });
+    git(pachete, 'init', '-q', '-b', 'main'); git(pachete, 'add', '-A'); git(pachete, 'commit', '-q', '-m', 'început');
+    r = ruleaza();
+    assert.strictEqual(r.status, 1, r.stdout);
+    assert.match(r.stdout, /pachete\\personal-coach\\pachet\.yaml/);
+
+    // pachetul, făcut dar nepublicat (fără tag): se oprește și spune cum se publică
+    scrie(path.join(pachete, 'pachete', 'personal-coach'), {
+      'pachet.yaml': 'id: personal-coach\nversiune: 0.1.0\nnume: "Coach personal"\nformulare: [organizatia.md]\n',
+      'rol/fisa.md': '---\nid: personal-coach\npersonaj: "Mentor"\nvoce: "calmă, cu întrebări scurte"\nfunctie: "Coach personal"\nse_ocupa_de: "ariile vieții și obiectivele omului"\nface_singur: [citeste]\nintreaba_omul: [scrie-in-profil]\nnu_face: [trimite-in-afara]\n---\n\n# Coach personal\n',
+      'rol/organizatia.md': '# Onboardingul coach-ului\n',
+      'rol/indrumari/onboarding.md': '# Onboardingul\n',
+      'procese/personal-coach-verificarea-obiectivelor/proces.md': '---\nid: personal-coach-verificarea-obiectivelor\ntitlu: "Verificarea obiectivelor"\nstare: activ\nrezultat: "x"\ndeclansator: { fel: om }\nactivitati: [verifica]\n---\n',
+      'procese/personal-coach-verificarea-obiectivelor/activitati/verifica.md': '---\nid: verifica\ntitlu: "Verifică"\nrol: personal-coach\nfel_de_lucru: asistat\n---\n\n## Pași\n\n1. Citește ariile.\n',
+    });
+    git(pachete, 'add', '-A'); git(pachete, 'commit', '-q', '-m', 'coach-ul');
+    r = ruleaza();
+    assert.strictEqual(r.status, 1, r.stdout);
+    assert.match(r.stdout, /pachet\.js publica personal-coach/);
+    assert.ok(!fs.existsSync(path.join(personal, 'roluri', 'personal-coach')), 'nimic pus în locul personal');
+
+    // publicat: coach-ul pornit, cu personajul dat, agentul de utilizator scris, și ce urmează pentru om
+    git(pachete, 'tag', 'personal-coach-0.1.0');
+    r = ruleaza('-Personaj', 'Deanna');
+    assert.strictEqual(r.status, 0, `${r.stdout}\n${r.stderr}`);
+    const fisa = fs.readFileSync(path.join(personal, 'roluri', 'personal-coach', 'fisa.md'), 'utf8');
+    assert.match(fisa, /^personaj: "Deanna"$/m);
+    assert.match(fisa, /^pachet: "personal-coach@0\.1\.0"$/m);
+    assert.doesNotMatch(fisa, /^stare: pregatit$/m, 'pornit');
+    assert.ok(fs.existsSync(path.join(acasa, 'agents', 'personal-coach.md')), 'agentul coach-ului');
+    assert.ok(fs.existsSync(path.join(acasa, 'agents', 'personal-asistent.md')), 'și asistentul rămâne');
+    // (diacriticele ies stricate în ieșirea capturată a lui Windows PowerShell 5.1: se potrivește doar restul)
+    assert.match(r.stdout, /Deanna, hai s/);
+    // fără acord de gen (proba 169: „Deanna e pus”)
+    assert.match(r.stdout, /Deanna e /);
+    assert.doesNotMatch(r.stdout, /e pus /);
+
+    // a doua oară: nu atinge nimic
+    inainte = umbla(radacina);
+    r = ruleaza('-Personaj', 'Altcineva');
+    assert.strictEqual(r.status, 0, `${r.stdout}\n${r.stderr}`);
+    assert.match(r.stdout, /versiunea 0\.1\.0\); nu-l ating/);
+    assert.deepStrictEqual(umbla(radacina), inainte, 'a doua rulare nu schimbă nimic');
+    assert.match(r.stdout, /Deanna, hai s/);
+
+    // o versiune nouă: adusă la zi, iar omul continuă de unde a rămas, nu „hai să începem” (proba 169)
+    fs.writeFileSync(path.join(pachete, 'pachete', 'personal-coach', 'pachet.yaml'), 'id: personal-coach\nversiune: 0.1.1\nnume: "Coach personal"\nformulare: [organizatia.md]\n');
+    git(pachete, 'add', '-A'); git(pachete, 'commit', '-q', '-m', '0.1.1'); git(pachete, 'tag', 'personal-coach-0.1.1');
+    r = ruleaza();
+    assert.strictEqual(r.status, 0, `${r.stdout}\n${r.stderr}`);
+    assert.match(r.stdout, /Deanna, e adus la zi, la versiunea 0\.1\.1/);
+    assert.match(r.stdout, /Deanna .{0,40}continu/);
+    assert.doesNotMatch(r.stdout, /hai s/);
+  } finally {
+    if (vechi === undefined) delete process.env.FOUNDEROS_CLAUDE_HOME; else process.env.FOUNDEROS_CLAUDE_HOME = vechi;
+    if (fs.existsSync(program)) fs.unlinkSync(program);
+    assert.ok(fs.existsSync(path.join(PROGRAM, 'package.json')), 'repo-ul programului e neatins');
+    fs.rmSync(radacina, { recursive: true, force: true });
+  }
 });

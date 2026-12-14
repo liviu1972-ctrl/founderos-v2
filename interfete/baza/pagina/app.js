@@ -25,7 +25,8 @@
   let MO = null;
   let N2 = null;
   let GZ = null;
-  const personal = () => !!(PO && stare.inst && stare.inst.loc.fel === 'personal');
+  let CV = null;
+  const personal =() => !!(PO && stare.inst && stare.inst.loc.fel === 'personal');
   // Numele afișate (hotărârea lui Liviu, 24 nov.): pe locul personal, „Rutinele mele”, „rutină” (din 10 dec., doar la
   // procesul pornit de ceas), „Ariile vieții”, „propunere de schimbare”; într-o organizație, cele canonice. Harta e
   // una singură, în logica.js.
@@ -35,9 +36,12 @@
   const incarcaScript = (src) => new Promise((gata) => { const s = document.createElement('script'); s.src = src; s.onload = gata; s.onerror = gata; document.head.appendChild(s); });
   const incarcaStil = (href) => new Promise((gata) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; l.onload = gata; l.onerror = gata; document.head.appendChild(l); });
   // 2.19.0: gesturile pe lucrul pregătit (`gesturi.js`, raportul 105), tot doar ale aplicației, încărcate la fel.
-  const pieseleAplicatiei = () => Promise.all([incarcaScript('la-cerere.js'), incarcaScript('gesturi.js'), incarcaScript('panou.js'), incarcaScript('memoria-logica.js'), incarcaScript('memoria-org-logica.js'), incarcaStil('despre-tine.css'), incarcaStil('memoria.css')])
-    .then(() => Promise.all([incarcaScript('despre-tine.js'), incarcaScript('memoria.js'), incarcaScript('memoria-org.js'), incarcaScript('nivelul-2.js')])).then(() => incarcaScript('omul.js'))
+  // 2.39.0: cercul vieții (capul „Proiectelor mele” pe locul personal și `#/cercul`, lângă chat): logica
+  // (`cercul-logica.js`), vederea (`cercul.js`) și stilul (`cercul.css`), la fel.
+  const pieseleAplicatiei = () => Promise.all([incarcaScript('la-cerere.js'), incarcaScript('gesturi.js'), incarcaScript('panou.js'), incarcaScript('memoria-logica.js'), incarcaScript('memoria-org-logica.js'), incarcaScript('cercul-logica.js'), incarcaStil('despre-tine.css'), incarcaStil('memoria.css'), incarcaStil('cercul.css')])
+    .then(() => Promise.all([incarcaScript('despre-tine.js'), incarcaScript('memoria.js'), incarcaScript('memoria-org.js'), incarcaScript('nivelul-2.js'), incarcaScript('cercul.js')])).then(() => incarcaScript('omul.js'))
     .then(() => {
+      if (window.CerculVietii && window.LogicaCercului) CV = window.CerculVietii(P, { randeaza: () => randeaza() });
       // 2.22.0: paginile nivelului 2 (`nivelul-2.js`): promisiunea, obiectele, sesiunea de Jurnal, instalarea, agentul Yobi
       if (window.LaCerere) LC = window.LaCerere(P);
       if (window.PaginileNivelului2 && window.LaCerere) {
@@ -60,6 +64,8 @@
   // 2.23.0: rândurile la cerere (`la-cerere.js`) ale paginilor din app.js: Rolurile, pagina omului în organizație
   let LC = null;
   const panoul = (p) => personal() && PT && p[0] === 'despre-tine';
+  // 2.39.0: cercul vieții lângă chat, la fel: fără meniu, pe toată fereastra
+  const cercul = (p) => personal() && CV && p[0] === 'cercul';
   const IESIRI = {
     lamurire: ['O lămurire', 'Un răspuns scris, și observația se închide.'],
     task: ['Un task', 'Cineva face un lucru o dată.'],
@@ -976,6 +982,41 @@
       pr.total ? [h('div', { clasa: 'bara-progres' }, h('i', { style: `width:${Math.round(100 * pr.acceptate / pr.total)}%` })), h('span', { clasa: 'mic', text: `${pr.acceptate} din ${pr.total} livrabile acceptate` })] : h('span', { clasa: 'mic', text: 'Fără livrabile încă.' }));
   }
 
+  // 2.39.0: „ce cuprinde” o arie a vieții e descrierea ei (arhitectura coach-ului, punctul 6): primul semn din cerc
+  const CUPRINDE = 'Ce ține de aria asta, în câteva cuvinte. De exemplu: somnul, mișcarea, mâncarea; controlul anual.';
+  // O strategie (pe locul personal, o arie a vieții) în lista paginii, cu „Schimbă” și proiectele ei.
+  function arieInLista(s, T) {
+    const idx = stare.idx;
+    const pe = personal();
+    // rândul de sub nume (29 nov., varianta 2, aleasă de Liviu): direcția strategiei; fără ea, descrierea de dinainte
+    const randul = s.campuri.directia || s.campuri.descriere || '';
+    const f = h('form', { clasa: 'formular', lasubmit: (ev) => {
+      ev.preventDefault();
+      const v = valori(f);
+      const ciorna = { id: s.id, versiune: s.versiune };
+      if (v.titlu && v.titlu !== s.titlu) ciorna.titlu = v.titlu;
+      if (pe) {
+        // 2.39.0, pe locul personal: „ce cuprinde” (descrierea) și direcția, fiecare în câmpul ei; golit, câmpul pleacă
+        if (v.descriere !== (s.campuri.descriere || '')) ciorna.descriere = v.descriere;
+        if (v.directia !== (s.campuri.directia || '')) ciorna.directia = v.directia;
+      } else if (v.directia !== randul) {
+        // un singur câmp, cel de sub nume: direcția; la o strategie fără direcție, arată descrierea de dinainte, iar ce
+        // scrie omul acolo devine direcția. Golit, pleacă și descrierea: ce dispare de pe ecran dispare și din fișier.
+        ciorna.directia = v.directia;
+        if (!v.directia && s.campuri.descriere) ciorna.descriere = '';
+      }
+      if (Object.keys(ciorna).length === 2) { anunta('N-ai schimbat nimic.'); return; }
+      scrie('strategie.modifica', ciorna, { citit: s, mesaj: T.schimbata });
+    } }, camp('Numele', h('input', { type: 'text', name: 'titlu', value: s.titlu })),
+    pe ? camp('Ce cuprinde', h('textarea', { name: 'descriere', placeholder: CUPRINDE }, s.campuri.descriere || '')) : null,
+    camp('Direcția', h('textarea', { name: 'directia', placeholder: T.directia }, pe ? s.campuri.directia || '' : randul)), h('button', { clasa: 'buton', type: 'submit', text: 'Salvează' }));
+    const sch = deschizator('Schimbă', f, 'buton text');
+    const proiecte = idx.copii(s.cheie, 'proiect');
+    return h('section', { clasa: 'strategie' }, T.una ? h('h2', { text: T.una }) : null, h('div', { clasa: 'strategie-cap' }, h('span', { clasa: 'tinta' }, ic('target')), h('b', { text: s.titlu }), sch.buton),
+      randul ? h('p', { clasa: 'mic', style: 'margin:calc(.375rem * var(--k-rand)) 0 var(--s-2)', text: randul }) : null, sch.zona,
+      proiecte.length ? proiecte.map(cartela) : h('p', { clasa: 'mic', text: T.niciun }));
+  }
+
   function crestere() {
     // 2.23.0: într-o organizație, strategiile cu elementele lor și grupele „Fără …” (raportul 120); pe locul personal,
     // ariile vieții, ca până acum
@@ -990,38 +1031,35 @@
       ev.preventDefault();
       const v = valori(form);
       if (!v.titlu) { anunta(T.lipsa); return; }
-      scrie('strategie.creeaza', faraGoale({ titlu: v.titlu, directia: v.directia }), { mesaj: T.creata(v.titlu) });
-    } }, camp(T.nume, h('input', { type: 'text', name: 'titlu', placeholder: T.exemplu })), camp('Direcția', h('textarea', { name: 'directia', placeholder: T.directia })), h('button', { clasa: 'buton', type: 'submit', text: T.creeaza }));
+      scrie('strategie.creeaza', faraGoale({ titlu: v.titlu, descriere: pe ? v.descriere : undefined, directia: v.directia }), { mesaj: T.creata(v.titlu) });
+    } }, camp(T.nume, h('input', { type: 'text', name: 'titlu', placeholder: T.exemplu })), pe ? camp('Ce cuprinde', h('textarea', { name: 'descriere', placeholder: CUPRINDE })) : null,
+    camp('Direcția', h('textarea', { name: 'directia', placeholder: T.directia })), h('button', { clasa: 'buton', type: 'submit', text: T.creeaza }));
     const strategieNoua = deschizator(T.noua, form, 'buton linie', 'target');
     const faraStrategie = radacini.filter((r) => r.tip === 'proiect');
+    // 2.39.0 (§13, „Cercul vieții”; varianta B a machetei r): pe locul personal, cercul e capul paginii, în locul listei
+    // „Ariile vieții”; proiectele rămân dedesubt, pe arii, ca până acum, cu „Schimbă” la fiecare arie
+    if (pe && CV) {
+      const corp = CV.bloc({ arieNoua: () => { if (strategieNoua.zona.hidden) strategieNoua.buton.click(); strategieNoua.zona.scrollIntoView({ block: 'nearest' }); } });
+      const ordine = (CV.model() ? CV.model().arii : []).map((a) => a.id);
+      const strategii = radacini.filter((r) => r.tip === 'strategie').sort((a, b) => (ordine.indexOf(a.id) + 1 || 1e6) - (ordine.indexOf(b.id) + 1 || 1e6));
+      const proiectNou = h('a', { clasa: 'buton linie', href: '#/proiect-nou' }, cuIc('plus', 'Proiect nou'));
+      return [
+        h('div', { clasa: 'cerc-pagina', 'data-v': 'b' },
+          h('div', { clasa: 'cerc-titlu' }, h('h1', { text: cap('crestere') }), CV.anul(), h('div', { clasa: 'actiuni' }, proiectNou, strategieNoua.buton)),
+          strategieNoua.zona, corp),
+        h('div', { clasa: 'cerc-proiecte' },
+          strategii.length || faraStrategie.length ? h('h2', { text: 'Proiectele, pe arii' }) : null,
+          strategii.map((s) => arieInLista(s, T)),
+          faraStrategie.length ? h('section', { clasa: 'strategie' }, h('h2', { text: T.fara }), faraStrategie.map(cartela)) : null,
+          !radacini.length ? h('p', { clasa: 'gol' }, ic('trending-up'), h('b', { text: T.gol }), 'Un proiect sau o arie nouă le faci de aici sau vorbind cu asistentul, în chat.') : null),
+      ];
+    }
     return [
       h('h1', { text: cap('crestere') }),
       h('p', { clasa: 'fraza', text: pe ? 'Ariile vieții tale (familie, business, sănătate, financiar) și proiectele din fiecare.' : `Ce schimbă ${stare.inst.loc.nume}: strategiile și proiectele lor. Aici se lucrează proiectele, cu agenții.` }),
       h('div', { clasa: 'actiuni' }, h('a', { clasa: 'buton', href: '#/proiect-nou' }, cuIc('plus', 'Proiect nou')), strategieNoua.buton), strategieNoua.zona,
       pe && radacini.some((r) => r.tip === 'strategie') ? h('h2', { text: cap('strategii') }) : null,
-      radacini.filter((r) => r.tip === 'strategie').map((s) => {
-        // rândul de sub nume (29 nov., varianta 2, aleasă de Liviu): direcția strategiei; fără ea, descrierea de dinainte
-        const randul = s.campuri.directia || s.campuri.descriere || '';
-        const f = h('form', { clasa: 'formular', lasubmit: (ev) => {
-          ev.preventDefault();
-          const v = valori(f);
-          const ciorna = { id: s.id, versiune: s.versiune };
-          if (v.titlu && v.titlu !== s.titlu) ciorna.titlu = v.titlu;
-          // un singur câmp, cel de sub nume: direcția; la o arie fără direcție, arată descrierea de dinainte, iar ce scrie
-          // omul acolo devine direcția. Golit, pleacă și descrierea: ce dispare de pe ecran dispare și din fișier.
-          if (v.directia !== randul) {
-            ciorna.directia = v.directia;
-            if (!v.directia && s.campuri.descriere) ciorna.descriere = '';
-          }
-          if (Object.keys(ciorna).length === 2) { anunta('N-ai schimbat nimic.'); return; }
-          scrie('strategie.modifica', ciorna, { citit: s, mesaj: T.schimbata });
-        } }, camp('Numele', h('input', { type: 'text', name: 'titlu', value: s.titlu })), camp('Direcția', h('textarea', { name: 'directia', placeholder: T.directia }, randul)), h('button', { clasa: 'buton', type: 'submit', text: 'Salvează' }));
-        const sch = deschizator('Schimbă', f, 'buton text');
-        const proiecte = idx.copii(s.cheie, 'proiect');
-        return h('section', { clasa: 'strategie' }, T.una ? h('h2', { text: T.una }) : null, h('div', { clasa: 'strategie-cap' }, h('span', { clasa: 'tinta' }, ic('target')), h('b', { text: s.titlu }), sch.buton),
-          randul ? h('p', { clasa: 'mic', style: 'margin:calc(.375rem * var(--k-rand)) 0 var(--s-2)', text: randul }) : null, sch.zona,
-          proiecte.length ? proiecte.map(cartela) : h('p', { clasa: 'mic', text: T.niciun }));
-      }),
+      radacini.filter((r) => r.tip === 'strategie').map((s) => arieInLista(s, T)),
       faraStrategie.length ? h('section', { clasa: 'strategie' }, h('h2', { text: T.fara }), faraStrategie.map(cartela)) : null,
       !radacini.length ? h('p', { clasa: 'gol' }, ic('trending-up'), h('b', { text: T.gol }), pe ? 'Un proiect sau o arie nouă le faci de aici sau vorbind cu asistentul, în chat.' : 'Primul proiect îl creezi când știi ce vrei să schimbi.') : null,
     ];
@@ -2148,6 +2186,7 @@
     try {
       if (q) continut = cautare(q);
       else if (panoul(p)) continut = PT.pagina();
+      else if (cercul(p)) continut = CV.pagina();
       else if (pePersonal && (!p[0] || ['placa', 'agent', 'instalare', 'operational'].includes(p[0]))) {
         continut = p[0] === 'agent' ? PO.paginaAgentului(p[1], p[2]) : p[0] === 'operational' ? PO.rutinele() : PO.acasa(p[0] === 'instalare' ? 'instalare' : p[1] || null);
       } else {
@@ -2193,7 +2232,7 @@
     // (și pagina procesului, ca titlul să nu se mute când omul trece de la „Listă” la „Diagramă”)
     app.dataset.lat = !q && ['operational', 'proces', 'crestere', 'roluri', 'jurnal'].includes(p[0]) ? 'lista' : 'citit';
     // diagrama în fila ei și panoul de onboarding (deschis lângă chat, adesea îngust): fără meniu, pe toată fereastra
-    document.body.classList.toggle('dezlipit', !q && (p[0] === 'diagrama' || panoul(p)));
+    document.body.classList.toggle('dezlipit', !q && (p[0] === 'diagrama' || panoul(p) || cercul(p)));
     // o trecere scurtă doar când se schimbă pagina, nu la recitirea de la 30 de secunde
     const noua = pagina.ultima !== location.hash + q;
     pagina.ultima = location.hash + q;
@@ -2226,7 +2265,7 @@
     if (/^#\/(proces|diagrama|observatie|operational)/.test(location.hash)) incarcaPropuneri().then(() => randeaza());
   });
   // fila diagramei n-are meniu nici cât se încarcă
-  if (/^#\/(diagrama\/|despre-tine$)/.test(location.hash)) document.body.classList.add('dezlipit');
+  if (/^#\/(diagrama\/|despre-tine$|cercul$)/.test(location.hash)) document.body.classList.add('dezlipit');
   // Fila diagramei se ține la zi și cu propunerea: omul vorbește cu agentul în altă filă, iar aici apare ce s-a schimbat.
   // Când propunerea s-a schimbat (scrisă, păstrată, lăsată), se recitește și modelul.
   setInterval(() => {

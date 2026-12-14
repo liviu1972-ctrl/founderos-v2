@@ -168,6 +168,9 @@
 
 /* ---------- cine ești, oamenii ---------- */
 svg.dt-harta { width: 100%; height: auto; display: block; overflow: visible; font-family: var(--sans); }
+/* 1.24: Miza și Misiunea, la „Cine ești”, cu numele lor în față; deasupra hărții organizațiilor */
+.dt-numele { flex: none; min-width: 5.5rem; font-size: var(--t-meta); font-weight: 700; color: var(--text2); padding-top: calc(.125rem * var(--k-rand)); }
+.dt-zona[data-zona="cine"] .dt-rand + svg.dt-harta { margin-top: var(--s-3); }
 .dt-nod { cursor: pointer; }
 .dt-nod rect { fill: var(--foaie); stroke: var(--linie-tare); stroke-width: 1.5; transition: fill var(--durata); }
 .dt-nod:hover rect { fill: var(--zona); }

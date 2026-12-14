@@ -307,3 +307,24 @@ test('rețeta 3: piesa `verificari`, golurile spuse cinstit („[de aflat: …]�
   assert.deepStrictEqual(P.verifica(dir), ['rol/cunoastere/meserie.md: [de completat: pragul]']);
   assert.ok(P.PIESE.includes('verificari'));
 });
+
+// 14 dec. (arhitectura coach-ului, punctul 11): un pachet personal se verifică într-un loc personal de probă, unde merg
+// regulile locului personal (`prin: scrie-omului`); un pachet de organizație cu aceeași activitate e oprit.
+test('verifica: un pachet `personal-…` se instalează de probă într-un loc personal; unul de organizație, într-o organizație', () => {
+  const loc = locPachete();
+  const scrieOmului = (id) => ({
+    [`procese/${id}-lucru/proces.md`]: `---\nid: ${id}-lucru\ntitlu: "Lucrul"\nstare: activ\nrezultat: "x"\ndeclansator: { fel: om }\nactivitati: [lucru, spune]\n---\n`,
+    [`procese/${id}-lucru/activitati/spune.md`]: `---\nid: spune\ntitlu: "Spune-mi"\nrol: ${id}\nfel_de_lucru: autonom\nprin: scrie-omului\ncanal: slack\n---\n\n## Pași\n\n1. Îi scrie omului rezultatul.\n`,
+  });
+  for (const id of ['personal-coach', 'kaizen']) {
+    P.nou(loc, id, { piese: [], nume: id === 'kaizen' ? 'Kaizen' : 'Coach personal' });
+    const dir = path.join(loc, 'pachete', id);
+    completeaza(dir);
+    scrie(dir, scrieOmului(id));
+  }
+  const coach = P.verifica(path.join(loc, 'pachete', 'personal-coach'));
+  assert.ok(!coach.some((x) => /scrie-omului/.test(x)), coach.join('\n'));
+  assert.ok(!coach.some((x) => /^instalat: pachetul nu se instalează/.test(x)), coach.join('\n'));
+  const org = P.verifica(path.join(loc, 'pachete', 'kaizen'));
+  assert.ok(org.some((x) => /^instalat: .*prin scrie-omului: merge doar în locul personal/.test(x)), org.join('\n'));
+});

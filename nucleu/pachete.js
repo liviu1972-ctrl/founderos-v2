@@ -271,16 +271,21 @@ function semnale(dirPachet) {
 }
 
 // Pachetul instalat într-un loc temporar: modelul (procesele, activitățile, rolul lor) și legăturile, cum le vede o organizație.
+// Un pachet `personal-…` (coach-ul; 14 dec., arhitectura coach-ului, punctul 11) se instalează de probă într-un loc
+// personal temporar, cu aceleași verificări: acolo se aplică regulile locului personal (de pildă `prin: scrie-omului`).
 function inLocDeProba(dir, id) {
-  const { aplicaSablon } = require('../loc-nou');
+  const { aplicaSablon, aplicaSablonOm } = require('../loc-nou');
   const { instaleazaRol } = require('./pachet-rol');
   const model = require('./model');
   const { verificaLegaturi } = require('./migrare');
   const { scrieCuprinsuri } = require('./biblioteca');
   const radacina = fs.mkdtempSync(path.join(os.tmpdir(), 'fos-verifica-pachet-'));
-  const loc = path.join(radacina, 'verificare');
+  const personal = /^personal-/.test(String(id));
+  const loc = path.join(radacina, personal ? 'personal' : 'verificare');
+  const unde = personal ? 'în locul personal' : 'în organizație';
   try {
-    aplicaSablon(loc, { nume: 'Verificarea pachetului', fel: 'organizatie', om: 'verificare', numeOm: 'Verificare' });
+    aplicaSablon(loc, { nume: 'Verificarea pachetului', fel: personal ? 'personal' : 'organizatie', om: 'verificare', numeOm: 'Verificare' });
+    if (personal) aplicaSablonOm(loc, { nume: 'Verificarea pachetului', numeOm: 'Verificare' });
     instaleazaRol({ pachet: dir, loc, titular: 'verificare' });
     scrieCuprinsuri(loc);
     const dirRol = `${cale.dirRol(id)}/`;
@@ -290,7 +295,7 @@ function inLocDeProba(dir, id) {
     return [
       ...model.verifica(loc).filter((x) => x.includes(cale.dirRol(id)) || x.includes(`/${id}-`)).map((x) => `instalat: ${x}`),
       ...verificaLegaturi(loc, ale.filter((r) => !/\/biblioteca\/(?!semne|cuprins|schimbari)[^/]+\.md$/.test(r)))
-        .map((x) => `${inPachet(x.fisier)}: legătura „${x.tinta}” nu duce nicăieri în organizație`),
+        .map((x) => `${inPachet(x.fisier)}: legătura „${x.tinta}” nu duce nicăieri ${unde}`),
     ];
   } catch (e) {
     return [`instalat: pachetul nu se instalează: ${e.message}`];

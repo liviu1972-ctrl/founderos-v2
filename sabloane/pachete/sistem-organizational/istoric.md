@@ -2,6 +2,10 @@
 
 Schimbările de formă ale pachetului, cele mai noi sus: ce s-a adăugat, ce s-a mutat, după ce rețetă. Istoricul nu ajunge în organizații și nu le cere rolurilor să recitească nimic; ce privește o organizație se scrie în `rol/schimbari.md`.
 
+## 0.1.14, 14 decembrie 2026: metodologia 1.6
+
+Cartea `biblioteca/metodologia.md` e acum metodologia 1.6, întocmai, în aceeași formă ca 1.5 (antetul cărții, trimiterile la alte versiuni și la documentele programului ca text, fără legătură): singura schimbare e secțiunea nouă „Miza și Misiunea omului”, din §12, cu definițiile Mădălinei (hotărârea lui Liviu, 14 dec., în arhitectura coach-ului și a obiectivelor omului). `cunoastere/surse.md`, `indrumari/biblioteca.md` și `cunoastere/scrierea-proceselor.md` spun versiunea nouă. Intrare scurtă în `rol/schimbari.md`: Miza și Misiunea sunt ale omului, nu ale organizației; în organizații nu e nimic de făcut.
+
 ## 0.1.13, 14 decembrie 2026: primul proces, la alegere
 
 `indrumari/onboarding.md` (repriza 8, ce iese, când e gata), `fisa.md` și formularul `organizatia.md`: primul proces nu mai e obligatoriu în onboarding. Agentul întreabă întâi dacă îl scrie acum, spune că durează și că se poate face și după; „după onboarding” se scrie în `organizatia.md` și procesul intră în lista de lipsuri, la „acum” (hotărârea lui Liviu, 14 dec., pe harta etapelor onboardingului). Intrare în `rol/schimbari.md`, pentru organizațiile cu onboardingul în curs.

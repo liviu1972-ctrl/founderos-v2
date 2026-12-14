@@ -145,10 +145,13 @@ function ancoraElementului(e) {
 
 // Textul cu care pornește sesiunea: cine o cheamă, pe ce element și ce spune omul; apoi contextul treburii și standardul,
 // date de program (29 nov.), ca sesiunea să nu depindă de ce își amintește agentul să deschidă.
-function textSesiune({ om, element, text, context = '' }) {
+// `numit` (14 dec., arhitectura coach-ului, punctul 9): numele agentului personal pornit, pus în fața primului mesaj
+// („Deanna, te cheamă …”), ca discuția să ajungă în memoria lui, nu a asistentului (§7; `conversatii.js`, `numit`).
+function textSesiune({ om, element, text, context = '', numit = null }) {
   const e = element;
+  const cheama = `te cheamă ${om.nume} (om:${om.id}) din interfața founderOS, pe ${TIP[e.tip] || e.tip} „${e.titlu}” (${e.cheie}${e.cale ? `, fișierul ${e.cale}` : ''}).`;
   return [
-    `Te cheamă ${om.nume} (om:${om.id}) din interfața founderOS, pe ${TIP[e.tip] || e.tip} „${e.titlu}” (${e.cheie}${e.cale ? `, fișierul ${e.cale}` : ''}).`,
+    numit ? `${numit}, ${cheama}` : `T${cheama.slice(1)}`,
     '',
     'Ce îți spune:',
     '<<<',
@@ -158,6 +161,17 @@ function textSesiune({ om, element, text, context = '' }) {
     `Lucrezi ca într-o sesiune cu ${om.nume}, după regulile locului (AGENTS.md), inclusiv nota sesiunii. El nu-ți poate răspunde în timpul lucrului: fă ce se poate fără întrebări. Ce cere acordul lui (o unealtă refuzată aici) nu ocolești: spune-i ce ai vrut să faci, iar el continuă sesiunea în chat, unde aplicația îi cere acordul. La sfârșit spune-i, în câteva rânduri, ce ai făcut și ce are de hotărât el.`,
     ...(context ? ['', 'Ce e deasupra elementului, dat de program (contextul și standardul sunt deja aici; nu le mai cauți):', '', context] : []),
   ].join('\n');
+}
+
+// Numele (personajul) unui agent personal pornit din pagină: din `om.agentiPersonali` (1.24), altfel din rolul din
+// instantaneu (în locul personal); null pentru un rol care nu e `personal-…` sau fără nume.
+function numeleAgentuluiPersonal(inst, rol) {
+  if (!rol || !/^personal-[a-z0-9-]+$/.test(rol)) return null;
+  const a = ((inst && inst.om && inst.om.agentiPersonali) || []).find((x) => x.rol === rol);
+  if (a && a.personaj) return a.personaj;
+  const el = ((inst && inst.elemente) || []).find((x) => x.cheie === `rol:${rol}`);
+  const n = el && ((el.campuri && el.campuri.personaj) || el.titlu);
+  return n && n !== rol ? String(n) : null;
 }
 
 const argumenteSesiune = ({ rol, model }) => ['-p', '--output-format', 'json', '--permission-mode', 'auto', ...(rol ? ['--agent', rol] : []), ...(model ? ['--model', model] : [])];
@@ -320,7 +334,8 @@ function creeazaSesiuni({ loc, om, exe = null, timeoutMs = 10 * 60 * 1000, acum 
     curenta = id;
     let context = '';
     try { const a = ancoraElementului(e); context = a ? require('./treaba').text(loc, a) : ''; } catch { context = ''; }
-    apel({ exe, args: argumenteSesiune({ rol: r, model }), cwd: loc, env: mediuCurat({ FOUNDEROS_OM: om.id, FOUNDEROS_SURSA: SURSA_PAGINA }), text: textSesiune({ om, element: e, text, context }), timeoutMs })
+    const numit = numeleAgentuluiPersonal(inst, r);
+    apel({ exe, args: argumenteSesiune({ rol: r, model }), cwd: loc, env: mediuCurat({ FOUNDEROS_OM: om.id, FOUNDEROS_SURSA: SURSA_PAGINA }), text: textSesiune({ om, element: e, text, context, numit }), timeoutMs })
       .then((j) => {
         Object.assign(l, { stare: 'gata', text: String(j.result).trim(), cost: Number.isFinite(j.total_cost_usd) ? j.total_cost_usd : null, sesiune: j.session_id || null,
           ...desparteRefuzurile(loc, j.permission_denials), modele: Object.keys(j.modelUsage || {}) });
@@ -594,7 +609,7 @@ function creeazaBagheta({ loc, om, exe = null, dir = DIR_BAGHETA, timeoutMs = 60
 }
 
 module.exports = {
-  modele, scrieApasare, apasari, apasarileLunii, textSesiune, ancoraElementului, argumenteSesiune, rolulElementului, creeazaSesiuni, textPropunere, argumentePropunere, costulPasului, areAgent, reguliIntreaba, potriveste, desparteRefuzurile,
+  modele, scrieApasare, apasari, apasarileLunii, textSesiune, numeleAgentuluiPersonal, ancoraElementului, argumenteSesiune, rolulElementului, creeazaSesiuni, textPropunere, argumentePropunere, costulPasului, areAgent, reguliIntreaba, potriveste, desparteRefuzurile,
   CERERI, mesajBagheta, mesajRefacere, refacerea, argumenteBagheta, pasiDin, valideazaBagheta, creeazaBagheta, MODEL_BAGHETA, SURSA_PAGINA,
   discutie, argumenteDiscutie, textDiscutie, conectoriAsteptati, conectoriNelegati, salveazaDiscutia, CAI_CONVERSATIE, SEMN_SALVARE,
 };

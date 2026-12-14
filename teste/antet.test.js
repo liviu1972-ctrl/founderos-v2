@@ -127,6 +127,13 @@ test('compune: o cheie care ar strica rândul e refuzată', () => {
   assert.throws(() => antet.compune({ lista: [{ 'x,y': 1 }] }), /Cheie de antet nepermisă/);
 });
 
+// 14 dec.: id-ul unui livrabil poate începe cu o cifră („5-km-cronometrati”) și e cheie în `pornit.livrabile` al
+// proiectului; înainte, „Pornește proiectul” pica la scriere (raportul 167).
+test('dus-întors: o cheie care începe cu o cifră se scrie și se citește la fel', () => {
+  const date = { pornit: { la: '2027-01-04', livrabile: { '5-km-cronometrati': 2, 'harta-vietii': 1 } } };
+  assert.deepStrictEqual(dusIntors(date).date.pornit.livrabile, { '5-km-cronometrati': 2, 'harta-vietii': 1 });
+});
+
 test('scrie și citeste: folderul se creează, fișierul se înlocuiește întreg, fără rest temporar', () => {
   const loc = locGol();
   const rel = 'crestere/proiecte/crm/proiect.md';

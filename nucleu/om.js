@@ -72,4 +72,19 @@ function comitePlatforma(loc, env = process.env) {
   return { nume, email };
 }
 
-module.exports = { omulDeAici, membrul, slug, identitateaClonei, comitePlatforma };
+// Cine scrie, când scrie un rol personal (§7): `rol:personal-asistent` și `asistent:<om>` devin `asistent:<om>`
+// (referința tehnică a asistentului omului, și într-o organizație); orice alt `rol:personal-<x>` (coach-ul) rămâne
+// `rol:personal-<x>`. Fiecare cu semnătura din fișa lui, din locul personal (`semneaza`, altfel personajul). Același
+// pentru taskuri și proiecte (14 dec., arhitectura coach-ului, punctul 11). Alt autor: { de } neschimbat.
+function autorPersonal(loc, de, om) {
+  const m = /^(?:rol:personal-([a-z0-9-]+)|asistent:([a-z0-9-]+))$/.exec(String(de || ''));
+  if (!m) return { de };
+  const { locPersonal, cale } = require('./structura');
+  const { frontmatter } = require('./yaml');
+  const functie = m[1] || 'asistent';
+  let date = {};
+  try { date = frontmatter(fs.readFileSync(path.join(locPersonal(loc), cale.fisa(`personal-${functie}`)), 'utf8')).date || {}; } catch { /* fără fișă */ }
+  return { de: functie === 'asistent' ? `asistent:${m[2] || om}` : de, semnatura: date.semneaza || date.personaj || null };
+}
+
+module.exports = { omulDeAici, membrul, slug, identitateaClonei, comitePlatforma, autorPersonal };

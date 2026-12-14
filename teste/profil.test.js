@@ -31,7 +31,7 @@ test('panoul gol: doar șabloanele (cu exemplele lor între comentarii) nu dau n
   for (const z of ['citit', 'cine', 'oameni', 'timp', 'lucru', 'voce', 'whatsapp', 'prioritati', 'test', 'fundatie', 'castig']) assert.strictEqual(p[z], null, z);
   assert.deepStrictEqual(p.unelte.map((u) => [u.id, u.stare]), [['email', 'nelegat'], ['calendar', 'nelegat'], ['drive', 'nelegat'], ['whatsapp', 'nelegat']]);
   assert.strictEqual(p.unelte[3].text, 'îl leagă administratorul');
-  assert.deepStrictEqual([p.asistent.personaj, p.om.nume, p.contract], ['Ada', 'Ilinca Marin', '1.23']);
+  assert.deepStrictEqual([p.asistent.personaj, p.om.nume, p.contract], ['Ada', 'Ilinca Marin', '1.24']);
   assert.doesNotMatch(JSON.stringify(p), /R\d\b/, 'fără codurile reprizelor');
 });
 
@@ -113,4 +113,40 @@ test('proba 49: o frază despre om sub „Organizațiile și proiectele” e afi
   assert.deepStrictEqual(forma.verificaPanou(p), []);
   assert.deepStrictEqual(p.cine.organizatii.map((o) => [o.nume, o.fel]), [['Atelier Nord SRL', 'organizatie'], ['Recepția hotelului', 'proiect']]);
   assert.deepStrictEqual(p.cine.afirmatii.map((a) => [a.text, a.stare]), [['Faci mobilier pe comandă din lemn masiv, în zona Clujului', 'dedus']]);
+});
+
+// 1.24 (metodologia 1.6; arhitectura coach-ului, punctul 6): Miza și Misiunea, din „## Miza și Misiunea” a lui profil.md.
+test('Miza și Misiunea: citite cu starea rândului; profilul vechi, fără secțiune, rămâne valid și dă gol; nimic rescris', () => {
+  // complet: spusă de om și corectată de om, la „Cine ești”, nu printre afirmațiile simple
+  const c = P.panou(ex.complet());
+  assert.deepStrictEqual(forma.verificaPanou(c), []);
+  assert.deepStrictEqual([c.cine.miza.text, c.cine.miza.stare, c.cine.miza.la], ['meșteșugul și oamenii cu care lucrez', 'spus', '2026-11-20']);
+  assert.deepStrictEqual([c.cine.misiunea.text, c.cine.misiunea.stare, c.cine.misiunea.vechi], ['fac mobilier care ține o viață și un atelier în care oamenii cresc', 'corectat', 'fac mobilier frumos']);
+  assert.ok(!c.cine.afirmatii.some((a) => /Miza|Misiunea|meșteșugul/.test(a.text)), 'nu e afirmație simplă');
+  assert.ok(!c.cine.organizatii.some((o) => /Miza/.test(o.nume)), 'titlul secțiunii nu e prins de cititorul organizațiilor');
+  // un profil vechi, fără secțiune (făcut înainte de 1.24): valid, cu null; fișierul nu se schimbă
+  const vechi = ex.jumatate();
+  const f = path.join(vechi, 'cunoastere/profil/profil.md');
+  fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/## Miza și Misiunea\n<!--[^\n]*-->\n/, ''));
+  const inainte = fs.readFileSync(f, 'utf8');
+  const v = P.panou(vechi);
+  assert.deepStrictEqual(forma.verificaPanou(v), []);
+  assert.deepStrictEqual([v.cine.miza, v.cine.misiunea], [null, null]);
+  assert.deepStrictEqual(P.miza(vechi), { miza: null, misiunea: null, altele: [] });
+  assert.strictEqual(fs.readFileSync(f, 'utf8'), inainte, 'profilul nu e rescris');
+  // gol: secțiunea din șablon, fără rânduri, nu dă nimic; „Cine ești” rămâne null
+  assert.strictEqual(P.panou(ex.gol()).cine, null);
+  // doar Miza, fără organizații: „Cine ești” există; o Miză respinsă și una nouă: cea nouă; un rând fără etichetă e
+  // afirmație simplă; o etichetă goală nu e Miză
+  const g = ex.gol();
+  const fg = path.join(g, 'cunoastere/profil/profil.md');
+  fs.writeFileSync(fg, fs.readFileSync(fg, 'utf8').replace('## Miza și Misiunea\n', '## Miza și Misiunea\n- ~~Miza: banii~~ (respins, 2026-12-01)\n- Miza: libertatea (spus de om, 2026-12-14)\n- Misiunea:\n- Îmi place să învăț (dedus; sursa: cursurile din calendar)\n'));
+  const p = P.panou(g);
+  assert.deepStrictEqual(forma.verificaPanou(p), []);
+  assert.deepStrictEqual([p.cine.miza.text, p.cine.miza.stare, p.cine.misiunea], ['libertatea', 'spus', null]);
+  assert.deepStrictEqual(p.cine.afirmatii.map((a) => [a.text, a.stare]), [['Îmi place să învăț', 'dedus']]);
+  assert.deepStrictEqual(p.cine.organizatii, []);
+  // doar Miza respinsă: rămâne, tăiată (aceleași stări ca restul rândurilor)
+  fs.writeFileSync(fg, fs.readFileSync(fg, 'utf8').replace('- Miza: libertatea (spus de om, 2026-12-14)\n', ''));
+  assert.deepStrictEqual([P.miza(g).miza.text, P.miza(g).miza.stare], ['banii', 'respins']);
 });

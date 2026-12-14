@@ -27,6 +27,12 @@ const ORDINE_LIVRABIL = ['tip', 'id', 'versiune', 'titlu', 'etapa', 'responsabil
 const CAMPURI_PROIECT = ['titlu', 'strategie', 'divizie', 'responsabil', 'stare', 'inceput', 'termen', 'conditii_finalizare', 'etape', 'decizie', 'obiectiv'];
 const CAMPURI_LIVRABIL = ['titlu', 'etapa', 'responsabil', 'termen', 'stare', 'criterii_acceptare', 'pasi', 'text'];
 const FORMA_ACTOR = '„om:<id>”, „rol:<id>” sau „asistent:<id>”';
+// Numele paginii proiectelor, în vorbele locului (2.39.0): în locul personal, „Proiectele mele”; altfel, „Sistemul de
+// Creștere”. Pentru răspunsul unui proiect pregătit („îl vezi în aplicație, la …”).
+function paginaProiectelor(loc) {
+  try { return require('./structura').felulLocului(loc) === 'personal' ? 'Proiectele mele' : 'Sistemul de Creștere'; } catch { return 'Sistemul de Creștere'; }
+}
+const spunePregatit = (loc, titlu) => `L-am pregătit, propus: îl vezi în aplicație, la ${paginaProiectelor(loc)} → „${titlu}”; acolo îl pornești, îl schimbi sau îl lași.`;
 
 const eroare = (cod, mesaj) => Object.assign(new Error(mesaj), { cod });
 const moment = (d = new Date()) => d.toISOString().replace(/\.\d{3}Z$/, 'Z');
@@ -462,7 +468,7 @@ function pregateste(loc, input = {}, A, cum = {}) {
     proiect: model.proiect(loc, id), livrabile: scrise,
     taskuri: create.map((t) => ({ id: t.id, titlu: t.titlu, responsabil: t.responsabil, livrabil: t.livrabil, termen: t.termen, stare: t.stare })),
     pagina: `#/proiect/${id}`,
-    spune: `L-am pregătit, propus: îl vezi în aplicație, la Sistemul de Creștere → „${titlu}”; acolo îl pornești, îl schimbi sau îl lași.`,
+    spune: spunePregatit(loc, titlu),
   };
 }
 
@@ -807,4 +813,5 @@ module.exports = {
   creeazaProiect, schimbaProiect, creeazaLivrabil, schimbaLivrabil, creeazaStrategie, schimbaStrategie, adaugaEtapa, schimbaEtapa, esteData, actor, cereId, azi, ACTOR, INCHISE,
   // 1.17: proiectul pregătit
   pregateste, porneste, lasaProiectul, razgandeste, schimbaPropunerea, poateRazgandi, ALEGERI_MAX, DIN_MAX, LIVRABILE_MAX, TASKURI_MAX,
+  paginaProiectelor, spunePregatit,
 };

@@ -1,10 +1,10 @@
 ---
-titlu: "Metodologia FounderOS, versiunea 1.5"
+titlu: "Metodologia FounderOS, versiunea 1.6"
 fel: metoda
 putere: sfatuieste
-pentru: "definițiile structurale ale frameworkului: organizația și promisiunea de valoare, procesul și rutina, activitatea, obiectele și ontologia, strategia, Jurnalul și sesiunea de Jurnal, rolurile și agenții, principiile, nivelurile, cum se scrie un proces"
-sursa: "depozitul programului founderOS, docs/FounderOS_structura framework v1.5.md"
-forma_din: 2026-12-10
+pentru: "definițiile structurale ale frameworkului: organizația și promisiunea de valoare, procesul și rutina, activitatea, obiectele și ontologia, strategia, Jurnalul și sesiunea de Jurnal, rolurile și agenții, Miza și Misiunea omului, principiile, nivelurile, cum se scrie un proces"
+sursa: "depozitul programului founderOS, docs/FounderOS_structura framework v1.6.md"
+forma_din: 2026-12-14
 se_verifica: niciodata
 ---
 
@@ -12,9 +12,15 @@ se_verifica: niciodata
 
 ## Arhitectura organizațională — Definiții structurale
 
-### Operations • Growth • Agentic Intelligence | Versiunea 1.5 — Rutina
+### Operations • Growth • Agentic Intelligence | Versiunea 1.6 — Miza și Misiunea
 
-> Înlocuiește versiunea 1.4, cu o singură schimbare:
+> Înlocuiește versiunea 1.5, cu o singură schimbare:
+>
+> - **Miza și Misiunea**: omul are o Miză și o Misiune, cum organizația are promisiunea de valoare (§12, „Miza și Misiunea omului”). Definițiile și întrebările-cheie sunt ale Mădălinei, date pe 14 dec. 2026.
+>
+> Hotărâtă de Liviu pe 14 dec. 2026, în arhitectura coach-ului și a obiectivelor omului (arhitectura ei, punctele 6 și 12).
+
+> Versiunea 1.5 (10 dec. 2026) a înlocuit versiunea 1.4, cu o singură schimbare:
 >
 > - **rutina** e numele scurt al procesului pe care îl pornește singur un declanșator automat (§3, §12). E un fel de proces, nu un element nou: are cazuri și taskuri ca oricare proces. Până acum se spunea, pe larg, „proces cu declanșator automat”.
 >
@@ -430,6 +436,19 @@ Un rol fără agent este un rol exclusiv uman. Un agent fără rol nu există: a
 | **Agenții personali** | Ai omului. Merg cu el oriunde lucrează. | Asistentul, care vine cu fiecare om, și alții instalați pentru el (de exemplu un coach). Lucrează cu emailul, calendarul, mesajele și fișierele omului. |
 | **Agenții de rol** | Ai organizației. | Fiecare e specializat pe meseria rolului lui. Cu același agent se creează procesele rolului, se schimbă și se execută cazurile lor. Nu există un agent separat pentru execuție. |
 | **Agentul sistemului organizațional, agentul Yobi** | Al organizației. Vine cu orice organizație, cum asistentul vine cu omul. | Ține ontologia organizației și funcționarea frameworkului în ea. Știe metodologia: cum se fac corect macroprocesele, procesele, subprocesele, activitățile și obiectele, cum se leagă și ce roluri au. Participă la orice creare sau schimbare a modelului, ca el să rămână coerent. Nu știe meseria organizației. |
+
+### Miza și Misiunea omului
+
+Cum organizația există pentru o promisiune de valoare (§3), omul are o Miză și o Misiune. Definițiile sunt ale Mădălinei, date pe 14 dec. 2026, întocmai:
+
+| Element | Definiția | Întrebarea-cheie |
+| ----- | ----- | ----- |
+| **Miza** | Miza este ceea ce contează profund pentru mine și dă sens alegerilor mele. În procesul de stabilire a obiectivelor, ea ocupă centrul cercului ariilor vieții și îmi servește drept criteriu când aleg ce merită atenția și energia mea. | Ce contează pentru mine în toate ariile vieții? |
+| **Misiunea** | Misiunea este contribuția pe care aleg să o aduc în mod constant, prin felul meu de a fi și prin ceea ce creez. Ea exprimă cum dau formă Mizei mele în viața de zi cu zi, în relații și în proiectele pe care le construiesc. | Cum aleg să contribui și ce vreau să devină posibil prin contribuția mea? |
+
+Pe scurt, Miza exprimă ce contează pentru mine. Misiunea exprimă cum aleg să dau viață acelui lucru prin contribuția mea.
+
+Miza stă în centrul ariilor vieții omului și e criteriul după care el alege ce merită atenția și energia lui.
 
 ### Agentul sistemului organizațional
 

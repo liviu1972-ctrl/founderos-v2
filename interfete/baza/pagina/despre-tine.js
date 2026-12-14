@@ -299,6 +299,9 @@
     function zCine(m) {
       const l = m.cine.organizatii || [];
       const corp = [];
+      // 1.24 (metodologia 1.6): Miza și Misiunea, cu numele lor în față, primele; lipsă, nimic
+      const cuNume = (cheie, nume, a) => (a ? rand(cheie, a, { stanga: h('span', { clasa: 'dt-numele', text: nume }) }) : null);
+      corp.push(cuNume('miza', 'Miza', m.cine.miza), cuNume('misiunea', 'Misiunea', m.cine.misiunea));
       if (l.length) {
         const A_ = asazaCine(l);
         const [cx, cy] = A_.centru;
@@ -332,7 +335,7 @@
           : indemn('Apasă pe o organizație sau pe un proiect ca să vezi de unde știu.'));
       }
       (m.cine.afirmatii || []).forEach((a) => corp.push(rand(`cine:${a.text}`, a)));
-      return zona('cine', 'Cine ești', l.length ? 'organizațiile și proiectele tale' : null, corp, false);
+      return zona('cine', 'Cine ești', l.length ? 'organizațiile și proiectele tale' : null, corp.filter(Boolean), false);
     }
 
     // ---------- oamenii ----------

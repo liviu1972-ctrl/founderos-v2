@@ -20,6 +20,8 @@ Contractul e regula dintre program și ecran. Spune ce poate vedea aplicația di
 - Numele asistentului care a scris o observație („Tudor”), și pe calculatoarele colegilor. (1.22, nou)
 - La cine rulează ce cere calculator din lucrul agentului unui rol, când gazda lui nu e administratorul agenților. (1.22, nou)
 - Fluxul de valoare în ordinea scrisă de voi, cu ce trece de la un proces la următorul și cu locurile unde modelul spune altceva. (1.23, nou)
+- Miza și Misiunea ta, cu vorbele tale, la „Cine ești”, în ce a învățat asistentul despre tine. (1.24, nou)
+- Toți agenții tăi personali, nu doar asistentul: de pildă coach-ul. (1.24, nou)
 
 ## Ce poate face aplicația
 
@@ -33,6 +35,7 @@ Contractul e regula dintre program și ecran. Spune ce poate vedea aplicația di
 - În sesiunea de Jurnal, „Schimbarea modelului” face un task: „Schimbă cu agentul Yobi: …”. (1.22, nou)
 - „Mă răzgândesc” ia înapoi și proiectul sau taskul făcut în sesiune, cât nu l-a atins nimeni. (1.22, nou)
 - La încheierea sesiunii de Jurnal, lista „Au venit” se scrie întreagă, cum o vezi pe pagină. (1.22, schimbat; înainte: rămâneau doar cei care veniseră până atunci)
+- Pornește o discuție cu oricare agent personal al tău, nu doar cu asistentul. (1.24, nou)
 
 ## Ce nu poate face aplicația
 

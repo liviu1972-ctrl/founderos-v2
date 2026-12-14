@@ -174,7 +174,8 @@
     var are = {
       unelte: true,
       citit: !!p.citit,
-      cine: !!p.cine && (lung(p.cine.organizatii) || lung(p.cine.afirmatii)),
+      // 1.24: și cu Miza sau Misiunea singure
+      cine: !!p.cine && (lung(p.cine.organizatii) || lung(p.cine.afirmatii) || !!p.cine.miza || !!p.cine.misiunea),
       oameni: !!p.oameni && (lung(p.oameni.oameni) || !!p.oameni.categorii),
       timp: !!p.timp && (lung(p.timp.parti) || lung(p.timp.observatii) || lung(p.timp.promisiuni)),
       lucru: !!p.lucru && (lung(p.lucru.afirmatii) || oreCu(p.lucru.ore)),
@@ -207,6 +208,9 @@
       if (c.cost) pune('cost', 'cost', { stare: c.cost.inCurs ? 'citeste' : 'gata', text: String(c.cost.tokeni) });
     }
     if (p.cine) {
+      // 1.24: Miza și Misiunea, câte una: cheia e eticheta, ca o corectură să fie văzută ca schimbare, nu ca rând nou
+      pune('miza', 'miza', p.cine.miza);
+      pune('misiunea', 'misiunea', p.cine.misiunea);
       (p.cine.organizatii || []).forEach(function (o) { pune('org:' + o.nume, 'org', o); });
       (p.cine.afirmatii || []).forEach(function (a) { pune('cine:' + a.text, 'cine', a); });
     }
