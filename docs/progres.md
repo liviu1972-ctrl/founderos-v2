@@ -345,7 +345,7 @@ Hotărârea lui Liviu și a arhitectului: [memoria-organizatiei.md](memoria-orga
 
 ### Coach-ul și obiectivele omului (14 dec.; §3, §7, §8, §9, §13, §15, §21, §22; §19, 145–146; S221–S237)
 
-Hotărârea: [arhitectura coach-ului](arhitectura-coach-obiective.md), hotărâtă de Liviu pe 14 dec.; macheta `lucru/machete/r-cercul-vietii.html`, varianta B. Versiunile: aplicația 2.39.0, Zona de lucru 1.27.0, contractul 1.24, pachetul agentului Yobi 0.1.14. Construit și probat pe 14 dec., pe omul inventat (Ilinca Marin, cu Ada și Deanna), în `C:\founderos-proba-coach\proba` (rapoartele 164–169); 1158 de teste, toate trec. Personajul din pachet e „Deanna”, nu „Seneca” (asistentul Mădălinei).
+Hotărârea: [arhitectura coach-ului](arhitectura-coach-obiective.md), hotărâtă de Liviu pe 14 dec.; macheta `lucru/machete/r-cercul-vietii.html`, varianta B. Versiunile: aplicația 2.39.0, Zona de lucru 1.27.0, contractul 1.24, pachetul agentului Yobi 0.1.14. Construit și probat pe 14 dec., pe omul inventat (Ilinca Marin, cu Ada și Deanna), în `C:\founderos-proba-coach\proba` (rapoartele 164–169); 1158 de teste, toate trec. Personajul din pachet e „Deanna”, nu „Seneca” (asistentul Mădălinei). Programul e în instalarea lui Liviu din 14 dec. (commitul `b6c7963`): serverele de pe 3230, 3231 și 3232 rulează programul nou, iar „Proiectele mele” din locul lui personal arată cercul, gol, cu „Discut cu Janice”, fără erori.
 
 - [ ] **Metodologia 1.6**: Miza și Misiunea omului, cu definițiile Mădălinei, întocmai (scrisă pe 14 dec.; și în cartea agentului Yobi, pachetul 0.1.14; raportul 168)
   - [ ] 👤 1. Mădălina citește secțiunea „Miza și Misiunea omului” din metodologia 1.6 (Partea IV, §12) și spune dacă rămâne așa
