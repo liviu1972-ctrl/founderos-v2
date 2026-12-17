@@ -22,6 +22,7 @@ Contractul e regula dintre program și ecran. Spune ce poate vedea aplicația di
 - Fluxul de valoare în ordinea scrisă de voi, cu ce trece de la un proces la următorul și cu locurile unde modelul spune altceva. (1.23, nou)
 - Miza și Misiunea ta, cu vorbele tale, la „Cine ești”, în ce a învățat asistentul despre tine. (1.24, nou)
 - Toți agenții tăi personali, nu doar asistentul: de pildă coach-ul. (1.24, nou)
+- La fiecare task propus de asistent, unde e munca: în viața ta personală sau în care organizație. (1.25, nou)
 
 ## Ce poate face aplicația
 

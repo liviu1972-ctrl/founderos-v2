@@ -82,7 +82,9 @@
 // adăugiri: la panou, în „Cine ești”, `miza` și `misiunea` (afirmații din „## Miza și Misiunea” a lui `profil.md`, sau
 // null); la `om`, `agentiPersonali`: toți agenții personali porniți ai omului, asistentul întâi, fiecare cu forma lui
 // `agentPersonal`, ca o interfață să poată porni discuția cu oricare („Discut cu <agent>”).
-const VERSIUNE = '1.24';
+// 1.25 (17 dec., rutinele asistentului; §19, 147), doar o adăugire: la o propunere de task, `unde`, locul muncii scris
+// de agent („Personal” sau numele unei organizații a omului), sau null.
+const VERSIUNE = '1.25';
 // 1.16: gesturile pe lucrul pregătit; lista lor e a programului (`nucleu/pregatite.js`), aici doar valorile.
 const GESTURI = ['pastreaza', 'corecteaza', 'scoate', 'nu-acum', 'nu-e-cazul', 'facut', 'bagheta', 'in-chat', 'razgandire'];
 const APLICATII_OM = ['founderos', 'zona-de-lucru'];
@@ -200,7 +202,7 @@ const PARTI = {
   // 1.16: și `alegeri`, alegerile omului la propunerile procesului, cele mai noi întâi
   rezultatAutomat: { la: 's', rezultat: [...REZULTATE_RULARE, null], rezumat: 's?', text: 's?', agenda: { l: 'intalnire' }, task: 'k?', propuse: { l: 'propus' }, alegeri: { l: 'alegereGest' } },
   // 1.16: valorile sunt cele de acum; `propus0`, `schimbatPrin`, `amanat`
-  propus: { titlu: 's', nota: 's?', ziLucru: 's?', durataMin: 'n?', creare: 's', pastrat: 'k?', lasat: { o: 'lasat', nul: true }, propus0: { o: 'propus0', nul: true }, schimbatPrin: ['om', 'bagheta', null], amanat: { o: 'amanat', nul: true } },
+  propus: { titlu: 's', nota: 's?', ziLucru: 's?', durataMin: 'n?', unde: 's?', creare: 's', pastrat: 'k?', lasat: { o: 'lasat', nul: true }, propus0: { o: 'propus0', nul: true }, schimbatPrin: ['om', 'bagheta', null], amanat: { o: 'amanat', nul: true } },
   // 1.14: propunerea lăsată fără task de om, și când; 1.16: și „Nu acum”, cu motivul și ziua
   lasat: { alegere: ['facut', 'nu-e-cazul', 'nu-acum'], la: 's', motiv: 's?', pana: 's?' },
   propus0: { titlu: 's', ziLucru: 's?', durataMin: 'n?' },

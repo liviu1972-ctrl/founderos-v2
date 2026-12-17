@@ -219,18 +219,27 @@ function parte(text, nume) {
 }
 
 // Taskurile propuse: în pagina de rezultat, partea `## Taskuri propuse` (șablonul procesului de seară), câte unul pe
-// rând, `- <titlul> · <grupul> · <de ce>`; sau, într-o contribuție, `materiale` cu `{ fel: "task-propus", titlu,
-// ziLucru?, durataMin? }`. Ce urmează după titlu e nota propunerii.
+// rând, `- <titlul> · <grupul> · <de ce> · → <unde>`; sau, într-o contribuție, `materiale` cu `{ fel: "task-propus",
+// titlu, ziLucru?, durataMin?, unde? }`. Ce urmează după titlu e nota propunerii. `unde` (17 dec., §19, 147): partea
+// de la capăt care începe cu „→”, locul muncii, scris de agent: „Personal” sau numele unei organizații a omului; null
+// fără ea. E doar eticheta: „Păstrează” face taskul tot în locul personal.
+const UNDE = /^→\s*(.+)$/;
 function propuse(task, pagina) {
   const p = parte(pagina, 'Taskuri propuse');
   if (p) {
     const l = p.split(/\r?\n/).map((r) => /^\s*[-*]\s+(.+?)\s*$/.exec(r)).filter(Boolean).map((m) => m[1].split(/\s+·\s+/));
-    if (l.length) return l.map(([titlu, ...rest]) => ({ titlu: curat(titlu), nota: rest.length ? curat(rest.join(' · ')) : null, ziLucru: null, durataMin: null })).filter((x) => x.titlu);
+    if (l.length) {
+      return l.map(([titlu, ...rest]) => {
+        const u = rest.length ? UNDE.exec(rest[rest.length - 1]) : null;
+        const nota = u ? rest.slice(0, -1) : rest;
+        return { titlu: curat(titlu), nota: nota.length ? curat(nota.join(' · ')) : null, ziLucru: null, durataMin: null, unde: u ? curat(u[1]) || null : null };
+      }).filter((x) => x.titlu);
+    }
   }
   const contrib = [...((task && task.campuri && task.campuri.contributii) || [])].reverse();
   for (const c of contrib) {
     const l = (Array.isArray(c.materiale) ? c.materiale : []).filter((m) => m && typeof m === 'object' && m.fel === 'task-propus' && sir(m.titlu));
-    if (l.length) return l.map((m) => ({ titlu: sir(m.titlu), nota: sir(m.nota), ziLucru: /^\d{4}-\d{2}-\d{2}$/.test(String(m.ziLucru || m.zi_lucru || '')) ? String(m.ziLucru || m.zi_lucru) : null, durataMin: Number.isInteger(m.durataMin || m.durata_min) ? (m.durataMin || m.durata_min) : null }));
+    if (l.length) return l.map((m) => ({ titlu: sir(m.titlu), nota: sir(m.nota), ziLucru: /^\d{4}-\d{2}-\d{2}$/.test(String(m.ziLucru || m.zi_lucru || '')) ? String(m.ziLucru || m.zi_lucru) : null, durataMin: Number.isInteger(m.durataMin || m.durata_min) ? (m.durataMin || m.durata_min) : null, unde: sir(m.unde) || null }));
   }
   return [];
 }
@@ -263,7 +272,7 @@ function propunereaDeAcum(p, cheie, istoric, { pastrat = null, azi }) {
   const revenit = l && l.alegere === 'nu-acum' && l.pana && l.pana <= azi;
   return {
     titlu: acum.titlu, nota: p.nota, ziLucru: acum.ziLucru == null ? null : acum.ziLucru, durataMin: acum.durataMin == null ? null : acum.durataMin,
-    creare: cheie, pastrat, lasat: l && !revenit ? { alegere: l.alegere, la: l.la, motiv: l.motiv, pana: l.pana } : null,
+    unde: p.unde == null ? null : p.unde, creare: cheie, pastrat, lasat: l && !revenit ? { alegere: l.alegere, la: l.la, motiv: l.motiv, pana: l.pana } : null,
     propus0: schimbat ? rand : null, schimbatPrin: schimbat ? prin : null, amanat: revenit ? { la: l.la, pana: l.pana } : null,
   };
 }
@@ -312,7 +321,7 @@ function propunerea(loc, cheie, { acum = new Date() } = {}) {
 // Ultimul rezultat al procesului `procesId`: al taskului din ultimul caz deschis (§8). `elemente`: toate elementele
 // locului (taskurile cu contribuțiile lor); `rulari`: rulările locului, cele mai noi întâi.
 // → { la, rezultat, rezumat, text, agenda, task, propuse, alegeri } sau null; o propunere:
-// { titlu, nota, ziLucru, durataMin, creare, pastrat, lasat, propus0, schimbatPrin, amanat }.
+// { titlu, nota, ziLucru, durataMin, unde, creare, pastrat, lasat, propus0, schimbatPrin, amanat }.
 // `lasat`: null sau { alegere: facut | nu-e-cazul | nu-acum, la, motiv, pana }, ce a ales omul în loc de „Păstrează”
 // (24 nov.; 1.16). 1.16: și propunerile amânate din cazurile de dinainte ale procesului (cel mult 14 zile) care au
 // revenit (`amanat`), cu cheia lor, iar `alegeri` sunt alegerile omului pe propunerile procesului, cele mai noi întâi.

@@ -1,4 +1,4 @@
-# Contractul founderOS pentru interfețe (versiunea 1.24)
+# Contractul founderOS pentru interfețe (versiunea 1.25)
 
 Forma datelor dintre program și orice interfață, vizuală sau nu (specificația, §13). O interfață e o variantă de afișare și de interacțiune peste acest contract: citește un instantaneu al locului și scrie doar prin lista de operații. Datele stau în fișierele locului, nu în interfață.
 
@@ -377,6 +377,13 @@ Trei alegeri ale omului, aceleași în toate interfețele de pe calculator (inte
 - **La panou (`GET /server/profil`), în `cine`, `miza` și `misiunea`** (`Afirmatie`, sau null): rândurile „Miza: …” și „Misiunea: …” din secțiunea „## Miza și Misiunea” a lui `cunoastere/profil/profil.md`, cu textul de după etichetă și starea din adnotare (de obicei `spus` sau `corectat`). Mai multe rânduri cu aceeași etichetă: ultimul nerespins. Un rând fără etichetă, în secțiune, e o afirmație simplă, la `cine.afirmatii`. Un profil fără secțiune dă null la amândouă; `cine` nu mai e null cât una din ele există.
 - **La `om`, `agentiPersonali`** (`AgentPersonal[]`): toți agenții personali porniți ai omului, din locul lui personal, cu forma lui `agentPersonal`: asistentul întâi (același obiect ca `agentPersonal`), apoi ceilalți `personal-…` cu agent și personaj (de pildă coach-ul), în ordinea id-urilor. Listă goală fără loc personal. O interfață pornește cu oricare sesiunea din pagină (`POST /server/sesiune` cu `rol`), iar programul pune numele agentului în fața primului mesaj, ca discuția să ajungă în memoria lui (§7). Placa asistentului și pașii onboardingului rămân ale asistentului; `agentPersonal` nu se schimbă.
 - O interfață care cere 1.18–1.23 merge pe 1.24 fără schimbare. Aplicația founderOS 2.39.0 cere 1.24.
+
+## Locul propunerii de task (1.25)
+
+**1.25 (17 dec., hotărârea lui Liviu: rutinele asistentului ca ale lui; §19, 147), doar adăugiri.**
+
+- **La o propunere de task (`TaskPropus`), `unde`** (text, sau null): locul muncii, cum l-a scris agentul la capătul rândului din „## Taskuri propuse” (`… · → Yobi Manufacturing`) sau în `materiale` (`unde`): „Personal” sau numele unei organizații a omului. E o etichetă de arătat lângă propunere: „Păstrează” face taskul tot în locul personal. Fără ea, null.
+- O interfață care cere 1.18–1.24 merge pe 1.25 fără schimbare. Aplicația founderOS 2.40.0 cere 1.25.
 
 ## Ce nu fixează contractul
 

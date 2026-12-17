@@ -233,6 +233,42 @@ function randuriProces(loc, proces, { zile, acum }) {
   });
 }
 
+// 17 dec. (hotărârea lui Liviu, §19, 147): propunerile de task ale procesului la care omul n-a răspuns deloc (niciun
+// gest și niciun task făcut din ele), din ultimele `zile`, ca rularea următoare să le propună din nou. O propunere
+// propusă din nou are alt rând, cu același titlu: titlurile se adună, iar ziua e a primei apariții, căutată pe `zile`
+// în plus; un titlu la care omul a răspuns undeva nu mai revine, iar unul apărut prima dată mai demult de `zile` cade.
+// Rândul: `- 14 dec. · „<titlu>” · <nota> · → <unde>`. → '' fără nimic.
+function randuriNeatinse(loc, { proces, zile = 7, max = 10, plafon = 1500, acum = new Date() } = {}) {
+  if (!proces) return '';
+  const prag = acum.getTime() - zile * 86400000;
+  const cauta = acum.getTime() - 2 * zile * 86400000;
+  const cazuri = require('./cazuri').toate(loc).filter((c) => c.proces === proces && Date.parse(c.deschis_la) >= cauta)
+    .sort((a, b) => String(a.deschis_la).localeCompare(String(b.deschis_la)));
+  if (!cazuri.length) return '';
+  const toate = taskuri.toate(loc);
+  const pastrate = new Set(toate.map((x) => x.creare).filter(Boolean));
+  const fara = model().activitatiFaraRezultat(loc, proces);
+  const titluri = new Map();
+  for (const c of cazuri) {
+    const t = toate.filter((x) => x.caz === c.id && !fara.has(x.activitate)).sort((a, b) => String(a.creataLa).localeCompare(String(b.creataLa))).pop();
+    if (!t) continue;
+    const lista = agentul.propuse({ campuri: { contributii: t.contributii } }, agentul.paginaDinFolder(loc, c.cale, proces));
+    lista.forEach((p, i) => {
+      const k = agentul.cheiePropus(t.id, i);
+      const raspuns = pastrate.has(k) || taskuri.evenimentePropus(t.istoric, k).length > 0;
+      const titlu = unRand(p.titlu);
+      const cheie = titlu.toLowerCase();
+      const x = titluri.get(cheie);
+      if (x) { x.raspuns = x.raspuns || raspuns; return; }
+      titluri.set(cheie, { titlu, nota: p.nota ? unRand(p.nota) : null, unde: p.unde || null, prima: c.deschis_la, raspuns });
+    });
+  }
+  const randuri = [...titluri.values()].filter((x) => !x.raspuns && Date.parse(x.prima) >= prag)
+    .map((x) => faraSemne(`- ${ziScurt(ziLocala(new Date(x.prima)))} · „${x.titlu}”${x.nota ? ` · ${x.nota}` : ''}${x.unde ? ` · → ${x.unde}` : ''}`));
+  const cap = `Propunerile acestui proces la care omul n-a răspuns, din ultimele ${zile} zile, cu ziua în care au apărut prima dată (date de program): le propui din nou, după cele noi, cu „propus de pe <ziua>” la începutul notei, afară de cele făcute între timp, devenite taskuri sau fără rost acum.`;
+  return cuPlafon(cap, randuri.slice(0, max), plafon);
+}
+
 // 1.17 (sertarele, raportul 105, §6): ce a ales omul la ce a pregătit rolul, ultimele `zile`: un rând pe proiectul
 // pregătit de el (`pregatit.de`: `rol:<id>` sau, la asistentul personal, `asistent:<om>`), cu gesturile în ordine, și
 // rândurile proceselor în care rolul are activități; cele mai noi întâi, cel mult `max` rânduri și `plafon` caractere.
@@ -825,6 +861,6 @@ function publica() {
 }
 
 module.exports = {
-  GESTURI, NUME_GEST, FELURI, felul, gestul, lucrul, pastreaza, schimba, lasa, razgandeste, alegeri, textAlegere, randuriAlegeri, textPentruChat,
+  GESTURI, NUME_GEST, FELURI, felul, gestul, lucrul, pastreaza, schimba, lasa, razgandeste, alegeri, textAlegere, randuriAlegeri, randuriNeatinse, textPentruChat,
   schemaRefacerii, valideazaRefacerea, diferente, schimbariDin, rezumatDiferente, tabel, publica,
 };

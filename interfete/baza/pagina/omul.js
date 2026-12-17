@@ -525,7 +525,9 @@
     function randPropus(x, a) {
       const z = x.ziLucru || azi();
       const cand = z === azi() ? 'azi' : ziPropusa(z);
-      if (!G) return h('div', { clasa: 'propus' }, h('div', {}, h('span', { clasa: 't' }, felul('task propus'), x.titlu), h('span', { clasa: 'c', text: [x.nota, cand, x.durataMin ? minute(x.durataMin) : null].filter(Boolean).join(' · ') })));
+      if (!G) return h('div', { clasa: 'propus' }, h('div', {}, h('span', { clasa: 't' }, felul('task propus'), x.titlu), h('span', { clasa: 'c', text: [x.unde, x.nota, cand, x.durataMin ? minute(x.durataMin) : null].filter(Boolean).join(' · ') })));
+      // 1.25: locul muncii, scris de agent, întâi pe rândul mic
+      const unde = x.unde ? [h('span', { clasa: 'unde-propus', text: x.unde }), ' · '] : null;
       const o = { fel: 'task-propus', cheie: x.creare, titlu: x.titlu, personaj: a.personaj, cui: alCui(a.personaj), parte: 'propunere', despre: 'acest task propus',
         exemplu: { ziSaptamanii: (ZILE_SCURT(z) || {}).zi, durataMin: x.durataMin }, exempluDeCe: 'am plătit-o ieri din aplicație',
         arata: (c, v) => (c === 'ziLucru' ? ziPropusa(v) : c === 'durataMin' ? (v ? minute(v) : '—') : v == null ? '—' : String(v)),
@@ -542,7 +544,7 @@
           : l.alegere === 'nu-acum' ? `Nu acum: revine ${l.pana && ZILE_SCURT(l.pana) && ZILE_SCURT(l.pana).n === 1 ? 'mâine dimineață' : `pe ${ziPropusa(l.pana)}`}`
             : l.alegere === 'facut' ? 'Făcut deja. Nu s-a creat niciun task.' : `Nu e cazul${l.motiv ? `: „${l.motiv}”` : ''}`;
         return h('div', { clasa: 'propus cu-gesturi' },
-          h('div', { clasa: 'cap-propus' }, h('div', { clasa: 'corp' }, h('span', { clasa: 't stins', text: x.titlu }), h('span', { clasa: 'c' }, G.semnAles({ ales, text }))), G.dupaAlegere(o)),
+          h('div', { clasa: 'cap-propus' }, h('div', { clasa: 'corp' }, h('span', { clasa: 't stins', text: x.titlu }), h('span', { clasa: 'c' }, unde, G.semnAles({ ales, text }))), G.dupaAlegere(o)),
           G.deCe(o));
       }
       const schimbat = !!x.propus0;
@@ -552,7 +554,7 @@
         h('div', { clasa: 'cap-propus' },
           h('div', { clasa: 'corp' },
             G.peLoc(Object.assign({}, o, { camp: 'titlu', valoare: x.titlu, text: x.titlu, clasa: 't', eticheta: 'Titlul taskului', schimbat: schimbat && p0.titlu !== x.titlu, tip: 'Clic: schimbi titlul aici, înainte să-l păstrezi' })),
-            h('span', { clasa: 'c' }, [x.nota, veche].filter(Boolean).join(' · '), x.nota || veche ? ' · ' : '',
+            h('span', { clasa: 'c' }, unde, [x.nota, veche].filter(Boolean).join(' · '), x.nota || veche ? ' · ' : '',
               G.peLoc(Object.assign({}, o, { camp: 'ziLucru', valoare: z, text: ziPropusa(z), optiuni: zileDeAles(z), eticheta: 'Ziua', schimbat: schimbat && (p0.ziLucru || azi()) !== z, tip: 'Clic: alegi altă zi' })),
               x.durataMin ? ` · ${minute(x.durataMin)}` : '',
               schimbat ? [' · ', h('span', { clasa: 'semn-schimbat', text: x.schimbatPrin === 'bagheta' ? 'refăcut cu bagheta' : 'schimbat de tine' })] : null)),

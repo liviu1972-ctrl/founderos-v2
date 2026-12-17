@@ -167,7 +167,7 @@ test('S69: instalarea nivelului 1, a doua rulare neschimbătoare, verificarea î
   assert.match(lista, /^- dimineata: Dimineața, tot ce a venit .*în weekend, doar ce nu poate aștepta$/m);
   assert.match(lista, /^- seara: Seara, rezumatul zilei .*în zilele lucrătoare/m);
   assert.doesNotMatch(lista, /^- (dimineata|seara):.*nu se poate alege/m);
-  assert.match(lista, /^- grupuri-whatsapp: Rezumatul grupurilor, .*nu se poate alege acum: cere WhatsApp legat/m);
+  assert.match(lista, /^- grupuri-whatsapp: Rezumatul WhatsApp-ului, .*nu se poate alege acum: cere WhatsApp legat/m);
   // „rutina”, cu titlul ei (raportul 151c, 10)
   assert.match(instaleaza(radacina, 'alege', 'dimineata').stdout, /Rutina „[^”]+” e pusă în locul personal \(2 fișiere\)\. O rulează ceasul, la ora ei\./);
   assert.match(instaleaza(radacina, 'alege', 'dimineata').stdout, /e pusă deja/);

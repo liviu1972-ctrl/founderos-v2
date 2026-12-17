@@ -309,6 +309,8 @@ details.propuneri-schimbare > .mai-mult > .propus:first-child { border-top: 0; }
 input.pe-loc-input { width: 100%; }
 select.pe-loc-input { width: auto; display: inline-block; height: auto; font-size: var(--t-mic); }
 .semn-schimbat { font-size: var(--t-meta); font-weight: 600; color: var(--atentie); white-space: nowrap; }
+/* 1.25: locul muncii unei propuneri („Personal”, „Yobi Manufacturing”), scris de agent */
+.unde-propus { font-weight: 600; white-space: nowrap; }
 .de-ce, .alegeri-cand { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; margin-top: var(--s-2); }
 .de-ce input { flex: 1 1 14rem; }
 .banner-cand { margin-top: var(--s-3); padding: var(--s-3) var(--s-4); border: 1px solid var(--atentie-linie); background: var(--atentie-fond); border-radius: var(--r); }

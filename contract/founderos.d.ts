@@ -1,9 +1,9 @@
-// Contractul founderOS pentru interfețe, versiunea 1.24: forma datelor dintre program și orice interfață, vizuală sau nu.
+// Contractul founderOS pentru interfețe, versiunea 1.25: forma datelor dintre program și orice interfață, vizuală sau nu.
 // E sursa de adevăr. Regulile și operațiile, pe limba omului: README.md. Exemple complete: exemple.json.
 // Cheile sunt fără diacritice; textele de afișat vin gata scrise, în limba organizației (`loc.limba`).
 // Aceeași formă, ca date pe care programul le rulează fără compilator: verifica.js. Testul le ține la fel.
 
-export type VersiuneContract = '1.24';
+export type VersiuneContract = '1.25';
 /** 1.16: gesturile pe lucrul pregătit (lista din `nucleu/pregatite.js`, citită de pagină la `GET /contract/gesturi`). */
 export type Gest = 'pastreaza' | 'corecteaza' | 'scoate' | 'nu-acum' | 'nu-e-cazul' | 'facut' | 'bagheta' | 'in-chat' | 'razgandire';
 /** ^[a-z0-9][a-z0-9-]{0,63}$: numele fișierului sau al folderului; stabil, nu depinde de titlu. */
@@ -169,6 +169,7 @@ export interface TaskPropus {
   nota: string | null;                            // ce urmează după titlu în rândul propunerii (grupul, de ce)
   ziLucru: Zi | null;
   durataMin: number | null;
+  unde: string | null;                            // 1.25: locul muncii, scris de agent: „Personal” sau numele unei organizații a omului; doar etichetă
   creare: string;                                 // cheia de creare: aceeași păstrare, reluată, nu face al doilea task
   pastrat: Cheie | null;                          // taskul făcut din ea, dacă a fost păstrată
   lasat: PropunereLasata | null;                  // 1.14: lăsată fără task de om (`propus.lasa`), sau null; un „Nu acum” care a revenit e null

@@ -1,5 +1,11 @@
 # Istoricul interfeței de bază
 
+## 2.40.0, 17 dec. 2026
+
+Rutinele asistentului, ca la Liviu (hotărârea lui, 17 dec.: „Da, construiește”; specificația, §19, 147; contractul 1.25).
+
+- **Locul fiecărei propuneri de task:** pe placa asistentului, la începutul rândului mic al propunerii, unde e munca, cum a scris-o asistentul („Personal”, „Yobi Manufacturing”), îngroșat; și după alegere, lângă starea ei. Fără loc, rândul e ca înainte. „Păstrează” face taskul tot în locul personal.
+
 ## 2.39.0, 14 dec. 2026
 
 Coach-ul și obiectivele omului (hotărârile lui Liviu, 12 și 14 dec.; `docs/arhitectura-coach-obiective.md`, punctele 6, 9 și 11; contractul 1.24).

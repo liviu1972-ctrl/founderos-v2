@@ -358,6 +358,16 @@ Hotărârea: [arhitectura coach-ului](arhitectura-coach-obiective.md), hotărât
 - [x] **Proba scenariilor S221–S237 pe omul de probă** (raportul 169): trecute S221–S225, S227, S229, S230 (după o reparație în pachet: coach-ul nu închide proiecte nici la cererea omului), S233–S237; trecute în parte S226 și S232 (fără calendar și email în sesiunile de probă) și S228; neprobat S231 (unei sesiuni de chat nu i se poate da altă dată). S235 a trecut la reluare, fără să se poată spune sigur din ce cauză
   - [ ] 👤 2. Liviu hotărăște cele două propuneri rămase (în [propuneri](propuneri.md), 14 dec.): paza împotriva semnării în numele omului și ziua unui task la un proiect pregătit
 
+### Rutinele asistentului, ca ale lui Liviu (17 dec.; §8, §13; §19, 147; S238–S241)
+
+Hotărârea lui Liviu, 17 dec., după comparația făcută de Janice între rutinele lui și ale programului: tot ce avea el în plus, fără ora și fără Slack. Versiunile: aplicația 2.40.0, contractul 1.25. Testele automate trec (S238–S241).
+
+- [x] **Rezumatul WhatsApp-ului**: grupurile, conversațiile în doi (fără cele de la „Nu se citesc”) și ce și-a notat omul în conversația cu el însuși; „Te așteaptă” cu grupul sau persoana; numele nou al rutinei (17 dec., pe viu, cu un agent adevărat și WhatsApp simulat, raportul 170: conversația scoasă nu s-a deschis, gluma n-a intrat, notițele da, mesajul programului nu; după probă, procedura cere ca cea scoasă să nu fie numită nici în răspunsul de la sfârșit)
+- [x] **Dimineața cu conversațiile și notițele**: le ia din rezumat, la „WhatsApp”; notițele devin propuneri „ți-ai notat” (17 dec., pe viu, raportul 170)
+- [ ] **Seara cu conversațiile** (construit, 17 dec.; neprobată pe viu)
+- [~] **Locul fiecărei propuneri** („→ Personal” sau numele organizației): scris de agent la toate cele 6 propuneri ale probei și citit de program ca `unde` (17 dec., pe viu, raportul 170); de văzut pe placa asistentului, la prima dimineață cu locuri
+- [x] **Propunerile fără răspuns revin** cel mult 7 zile, cu „propus de pe <ziua>”, date de program în textul rulării; își păstrează locul (17 dec., pe viu, raportul 170; după probă, pasul 7 al dimineții dă forma rândului care revine, fiindcă agentul pusese „propus de pe” după sursă)
+
 ## Lista 2. Pachetele de roluri
 
 - [~] **`ssm-su`**, versiunea 3.2.0 (1 dec., pe rețeta 3, raportul 117: `putere: obliga` pe cele 27 de cărți, semnele în forma programului, „Ce verific și când”, verificarea periodică potrivită la onboarding după numărul de lucrători; 3.1.0 a fost personajul Batman). Înainte, 3.0.0 (12 nov.: pe rețeta 1, trece `pachet.js verifica`, publicată ca tag `ssm-su-3.0.0`; locul de probă a trecut singur de la 2.0.0, cu `firma.md` neatins de loc înlocuit de `organizatia.md`), cu 27 de cărți. Probat pe viu: instalarea, pornirea, răspunsul din lege, aducerea la zi la pornirea sesiunii și, din 11 nov. seara, cartea venită schimbată de la sursă (mai jos).

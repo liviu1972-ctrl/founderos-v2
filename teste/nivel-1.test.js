@@ -92,9 +92,9 @@ test('agenda zilei și taskurile propuse, din pagina de rezultat a șabloanelor 
   assert.deepStrictEqual(A.agenda(dim), [{ ora: '10:00–10:30', titlu: 'Apel cu contabila · cu Ana' }, { ora: '13:00', titlu: 'Prânz cu Sorin' }]);
   assert.deepStrictEqual(A.agenda('fără ore aici'), []);
   const sea = '## Grupurile\n\n- Blocul: interfonul\n\n## Taskuri propuse\n\n- Plătește interfonul · Bloc Teilor 12 · 150 de lei până duminică\n- Confirmă ședința de la școală\n';
-  assert.deepStrictEqual(A.propuse(null, sea), [{ titlu: 'Plătește interfonul', nota: 'Bloc Teilor 12 · 150 de lei până duminică', ziLucru: null, durataMin: null }, { titlu: 'Confirmă ședința de la școală', nota: null, ziLucru: null, durataMin: null }]);
+  assert.deepStrictEqual(A.propuse(null, sea), [{ titlu: 'Plătește interfonul', nota: 'Bloc Teilor 12 · 150 de lei până duminică', ziLucru: null, durataMin: null, unde: null }, { titlu: 'Confirmă ședința de la școală', nota: null, ziLucru: null, durataMin: null, unde: null }]);
   const t = { campuri: { contributii: [{ rezumat: 'x', materiale: [{ fel: 'task-propus', titlu: 'Sună la școală', ziLucru: '2026-11-20', durataMin: 15 }] }] } };
-  assert.deepStrictEqual(A.propuse(t, null), [{ titlu: 'Sună la școală', nota: null, ziLucru: '2026-11-20', durataMin: 15 }]);
+  assert.deepStrictEqual(A.propuse(t, null), [{ titlu: 'Sună la școală', nota: null, ziLucru: '2026-11-20', durataMin: 15, unde: null }]);
 });
 
 test('nivelul se socotește din ce există: 1 personal, 2 organizația, 3 un specialist pornit (nu agentul Yobi), 4 un caz lucrat asistat, 5 o activitate autonomă activă', () => {
