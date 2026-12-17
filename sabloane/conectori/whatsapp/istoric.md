@@ -1,5 +1,9 @@
 # Istoricul conectorului
 
+## 1.2.9, ora mesajelor e a calculatorului (17 dec. 2026)
+
+La proba rezumatului WhatsApp-ului din 17 dec. (raportul 170), citirile dădeau ora mesajelor în UTC, fără să o spună: un mesaj de la 10:31 apărea la 08:31. Agentul a socotit corect de când citește, dar o oră spusă omului ar fi fost cu două ore mai devreme. Acum citirile (`read_messages`, `list_chats`, `get_history`, starea arhivei, pregătirile) dau ora calculatorului, cu decalajul ei: „2026-12-17 10:31 +02:00”. `dupa` și `inainte_de` primesc ora cum o arată citirile, cu decalaj, fără el (ora calculatorului) sau cu „Z” (UTC); citirea orei e una singură, `arhiva.momentDin`, cu testul ei (`ora-locala.test.js`). Hotărârea lui Liviu, 17 dec.: „Da, repară-le”.
+
 ## 1.2.8, deconectarea spune ce a făcut (7 dec. 2026)
 
 La proba din 7 dec., `whatsapp.js deconecteaza` a scris „Deconectat”, dar dispozitivul a rămas pe telefon, la Dispozitive asociate: componenta era oprită, deci s-a șters doar sesiunea de pe calculator. Acum textul spune ce s-a întâmplat. Cu componenta pornită, dispozitivul e scos din WhatsApp. Fără ea, se șterge doar sesiunea, iar dispozitivul îl scoate omul din telefon. Logica nu se schimbă (hotărârea lui Liviu, 7 dec.: „corectează doar textul”). Testul nou e în `asociere-in-curs.test.js`.

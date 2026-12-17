@@ -27,7 +27,38 @@ CREATE TABLE IF NOT EXISTS contacte (id TEXT PRIMARY KEY, nume TEXT, push TEXT, 
 `;
 
 const acum = () => new Date().toISOString();
-const zi = (ts) => (ts ? new Date(ts * 1000).toISOString().replace('T', ' ').slice(0, 16) : '–');
+// Ora unui mesaj, cum o arată citirile: ora calculatorului, cu decalajul ei față de UTC, „AAAA-LL-ZZ HH:MM +02:00”
+// (1.2.9, raportul 170: până atunci era UTC, fără să o spună, deci cu două ore mai devreme iarna, în România). Decalajul
+// face ora fără echivoc și în ora care se repetă la trecerea la ora de iarnă.
+const doi = (n) => String(n).padStart(2, '0');
+const zi = (ts) => {
+  if (!ts) return '–';
+  const d = new Date(ts * 1000);
+  const o = -d.getTimezoneOffset();
+  return `${d.getFullYear()}-${doi(d.getMonth() + 1)}-${doi(d.getDate())} ${doi(d.getHours())}:${doi(d.getMinutes())} ${o < 0 ? '-' : '+'}${doi(Math.floor(Math.abs(o) / 60))}:${doi(Math.abs(o) % 60)}`;
+};
+// Un moment dat de agent la citire: secunde, ora cum o arată citirile (cu decalaj, fără el = ora calculatorului; „Z” =
+// UTC) sau o dată ISO. Ora citirilor ține tot minutul ei: `pana` (inainte_de) până la sfârșitul minutului, altfel (dupa)
+// de la începutul lui; mesajele din acel minut se pot repeta între două pagini, dar nu se pierd. → secunde, null fără
+// moment; eroare la un text care nu e o dată.
+function momentDin(x, { pana = false } = {}) {
+  if (x == null) return null;
+  const s = String(x).trim();
+  if (/^\d+$/.test(s)) return Number(s);
+  const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?:\s*(Z)|\s*([+-])(\d{2}):?(\d{2}))?$/.exec(s);
+  if (m) {
+    const [an, luna, zia, ora, min] = m.slice(1, 6).map(Number);
+    let t;
+    if (m[6]) t = Date.UTC(an, luna - 1, zia, ora, min);
+    else if (m[7]) t = Date.UTC(an, luna - 1, zia, ora, min) - (m[7] === '-' ? -1 : 1) * (Number(m[8]) * 60 + Number(m[9])) * 60000;
+    else t = new Date(an, luna - 1, zia, ora, min).getTime();
+    const sec = Math.floor(t / 1000);
+    return pana ? sec + 60 : sec - 1;
+  }
+  const t = Date.parse(s);
+  if (Number.isNaN(t)) throw new Error(`„${s}” nu e o dată: dă ora cum o arată citirile („AAAA-LL-ZZ HH:MM +02:00”), o dată ISO sau secunde`);
+  return Math.floor(t / 1000);
+}
 
 function deschide(dir) {
   const { DatabaseSync } = require('node:sqlite');
@@ -353,4 +384,4 @@ function deschide(dir) {
   };
 }
 
-module.exports = { deschide, zi };
+module.exports = { deschide, zi, momentDin };

@@ -78,7 +78,7 @@ test('un cont asociat, cu arhiva de ieri: „get_status” spune „se_conecteaz
   try {
     const s = await ipc.cere(m.om, 'stare', {}, { env: m.env });
     assert.equal(s.situatie.eticheta, 'se_conecteaza');
-    assert.match(s.situatie.text, /Se conectează \(starea: porneste\); arhiva e la zi doar până la \d{4}-\d\d-\d\d \d\d:\d\d\. Citirile așteaptă/);
+    assert.match(s.situatie.text, /Se conectează \(starea: porneste\); arhiva e la zi doar până la \d{4}-\d\d-\d\d \d\d:\d\d [+-]\d\d:\d\d\. Citirile așteaptă/);
     await ipc.cere(m.om, 'conversatii', {}, { env: m.env });
     assert.equal((await ipc.cere(m.om, 'stare', {}, { env: m.env })).situatie.eticheta, 'la_zi');
   } finally { await k.opreste('proba'); }

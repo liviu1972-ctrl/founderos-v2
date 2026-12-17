@@ -474,20 +474,9 @@ async function porneste({ om = locuri.CONT, simulat = null, asociere = false, mo
   }
 
   const randMesaj = (m) => ({ id: m.id, ora: arhivaLib.zi(m.ts), de_la: arhiva.autor(m), text: m.text, ...(m.are_media ? { atasament: `${m.media_nume || m.media_tip || 'fișier'}${m.media_octeti ? ` (${m.media_octeti} octeți)` : ''}` } : {}), ...(m.raspuns_la || m.citat_text != null || m.citat_de_la ? { raspuns_la: arhiva.citat(m) } : {}), ...(m.redirectionat ? { redirectionat: true } : {}), ...(m.sters ? { sters: true } : {}), ...(m.editat ? { editat: true } : {}) });
-  // Un moment din cerere: secunde, o dată ISO sau ora cum o arată citirile (`ora`, „AAAA-LL-ZZ HH:MM”, în UTC, ca `zi`).
-  // Ora citirilor se citește în UTC (`Date.parse` ar lua-o drept oră locală și ar sări ore întregi la mersul înapoi) și cu
-  // tot minutul ei: `inainte_de` (pana) până la sfârșitul minutului, `dupa` de la începutul lui. Mesajele din acel minut se
-  // pot repeta între două pagini, dar nu se pierd.
-  const ts = (x, { pana = false } = {}) => {
-    if (x == null) return null;
-    const s = String(x).trim();
-    if (/^\d+$/.test(s)) return Number(s);
-    const ora = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})$/.exec(s);
-    if (ora) { const t = Math.floor(Date.parse(`${ora[1]}T${ora[2]}:00Z`) / 1000); return pana ? t + 60 : t - 1; }
-    const t = Date.parse(s);
-    if (Number.isNaN(t)) throw new Error(`„${s}” nu e o dată: dă ora cum o arată citirile („AAAA-LL-ZZ HH:MM”), o dată ISO sau secunde`);
-    return Math.floor(t / 1000);
-  };
+  // Un moment din cerere: secunde, o dată ISO sau ora cum o arată citirile (`ora`, cu decalajul ei, ca `zi`; 1.2.9),
+  // citită cu tot minutul ei (`arhiva.momentDin`).
+  const ts = (x, o) => arhivaLib.momentDin(x, o);
 
   async function atasamentCitit({ mesaj }) {
     let m;

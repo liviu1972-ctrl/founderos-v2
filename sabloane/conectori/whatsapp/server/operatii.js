@@ -18,7 +18,7 @@ const MAX_TEXT = 1500;
 const UNELTE = [
   { nume: 'get_status', op: 'stare', clasa: 'citire', ce: 'Starea conexiunii WhatsApp a omului de la calculator (asociată, conectată, modul, perioada arhivată).', parametri: {} },
   { nume: 'list_chats', op: 'conversatii', clasa: 'citire', ce: 'Conversațiile, cele mai recente întâi: nume, id, necitite, ultimul mesaj.', parametri: { limita: 'n', cauta: 's', doar_necitite: 'b' } },
-  { nume: 'read_messages', op: 'mesaje', clasa: 'citire', ce: 'Mesajele unei conversații, din arhivă și, cu conexiunea pornită, din WhatsApp; fără confirmări de citire.', parametri: { conversatie: 's!', limita: 'n', inainte_de: 's', dupa: 's' } },
+  { nume: 'read_messages', op: 'mesaje', clasa: 'citire', ce: 'Mesajele unei conversații, din arhivă și, cu conexiunea pornită, din WhatsApp; fără confirmări de citire. Ora e a calculatorului, cu decalajul față de UTC („2026-12-17 10:31 +02:00”).', parametri: { conversatie: 's!', limita: 'n', inainte_de: 's', dupa: 's' } },
   { nume: 'search_messages', op: 'cauta', clasa: 'citire', ce: 'Caută text în arhiva locală a mesajelor (toate conversațiile sau una).', parametri: { text: 's!', conversatie: 's', limita: 'n' } },
   { nume: 'get_contact', op: 'contact', clasa: 'citire', ce: 'Datele unui contact sau ale unui grup (nume, număr, participanți).', parametri: { id: 's!' } },
   { nume: 'get_attachment', op: 'atasament', clasa: 'citire', ce: 'Atașamentul unui mesaj: imaginile și textul se întorc aici; restul, doar descrierea (fișierul rămâne în spațiul privat).', parametri: { mesaj: 's!' } },
