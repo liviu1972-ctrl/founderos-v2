@@ -65,8 +65,12 @@ test('fluxul de valoare: pe cutia goală cu cazuri deschise, pastila „2 cazuri
     { id: 'productie', titlu: 'Producția', goala: true, activitati: 0, cazuri: 1 },
     { id: 'livrare', titlu: 'Livrarea', goala: true, activitati: 0, cazuri: 0 },
   ] };
-  const r = S.fluxDesen(cfg, 1200, { masoara: (t) => String(t).length * 7, zoom: 1 });
-  const cutie = (id) => r.svg.k.find((g) => g && g.a && g.a['data-proces'] === id);
+  // 2.43.0: desenat cu motorul diagramei procesului (`fluxGraf`); un index gol: doar procesele din cfg
+  const idx = { element: () => null, copii: () => [], actor: () => null };
+  const { g, model } = S.fluxGraf(idx, cfg);
+  const masoara = (t) => String(t).length * 7;
+  const r = { svg: S.deseneaza(S.aseaza(g, { masoara }), { model, ctx: S.contextDin(idx), G: [], litera: 'M', stil: S.STIL }) };
+  const cutie = (id) => r.svg.k.find((x) => x && x.a && x.a['data-nod'] === `p:${id}`);
   const pastila = (id) => cutie(id).k.find((x) => x && x.a && /cazuri-flx/.test(x.a.class || ''));
   const text = (g) => g.k.find((x) => x.t === 'text').k[0];
   assert.strictEqual(text(pastila('comanda')), '2 cazuri');

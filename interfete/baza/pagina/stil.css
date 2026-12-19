@@ -741,9 +741,8 @@ p.actiuni-mici { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .marci-panou li.ales { border-left-color: var(--atentie-semn); }
 .marci-panou li b { color: var(--text); font-weight: 650; }
 .marci-panou .mic { margin: 0 0 var(--s-2); }
-.flx { background: var(--foaie); border: 1px solid var(--linie); border-radius: var(--r-mare); box-shadow: var(--umbra); padding: var(--s-1) var(--s-2); }
-.flx-loc { width: 100%; }
-.flx-loc > svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+/* 2.43.0: fluxul, pe pânza diagramei procesului (mărirea, capetele benzilor, legenda) */
+.flx-diagrama { margin: var(--s-2) 0 0; }
 .flx-fara-ordine { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); margin: var(--s-1) 0 var(--s-2); }
 .flx-fara-ordine .mic { display: inline-flex; align-items: center; gap: var(--s-2); margin: 0; font-size: var(--t-mic); }
 .flx-fara-ordine .mic .iconita { width: 1rem; height: 1rem; flex: none; }

@@ -1,5 +1,16 @@
 # Istoricul interfeței de bază
 
+## 2.43.0, 19 dec. 2026
+
+Fluxul de valoare se desenează ca diagrama procesului, cu același motor și aceeași pânză (Liviu, 19 dec.: „asemănătoare cu cea pentru procese … să folosim același engine”; §19, 154).
+
+- **Două benzi:** „Procese”, în ordinea fluxului, și „Subprocese”: fiecare subproces sub procesul lui, unul sub altul, legat de el cu o linie, ca un arbore, cu cine răspunde de el. Fără subprocese, o singură bandă.
+- **Pânza diagramei:** mărirea, „Potrivește în ecran”, capetele benzilor care rămân în vedere la derulare, legenda fluxului. Diagrama crește spre dreapta; pe telefon curge în jos, cu subprocesele după procesul lor. Șarpele frânt după lățime nu mai e.
+- **Cilindrul, la clic:** sertarul obiectului predat, cu starea, procesul care îl predă (ultima lui activitate) și cel care îl primește (prima lui activitate), pagina obiectului și „Deschide” pe fiecare proces.
+- **Rombul, singur:** după un proces care trimite cazuri spre două sau mai multe procese, „Unde merge cazul?”, cu ramurile numite după sfârșiturile și ieșirile lui; spre un proces din afara fluxului, cutia „procesul …”, sub romb.
+- **Clicurile:** procesul își deschide pagina, ca până acum; subprocesul, pagina procesului cu el desfăcut și sertarul lui; rombul, procesul din care pleacă.
+- Pe cutii rămân „cutie goală” cu numărul de cazuri, „în probă”, „!” și litera omului („Ești aici”).
+
 ## 2.42.0, 19 dec. 2026
 
 Diagrama procesului se schimbă și cu mouse-ul (docs/diagrama-procesului.md, punctul 3; hotărârea lui Liviu, 19 dec., după macheta gesturilor; contractul 1.27). Fiecare gest face sau continuă propunerea omului, ca schimbarea vorbind: verde ce apare, tăiat ce dispare, marcat ce se schimbă, până la „Păstrează” sau „Renunță”.

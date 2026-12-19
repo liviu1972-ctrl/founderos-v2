@@ -391,7 +391,12 @@ Hotărârea: [arhitectura](arhitectura-cazul-fara-activitati.md), cu alegerile c
 Hotărârea lui Liviu, 19 dec., pe macheta `lucru/machete/v-gesturile-pe-diagrama.html`: patru gesturi, fără reordonare; benzile nu se mută singure; dublu clic redenumește; clicul deschide sertarul, cu butoanele noi acolo; activitățile, dreptunghiuri cu colțuri drepte.
 
 - [x] **Construit și încercat pe viu** (19 dec., pe SalesONE de probă, cu clicuri în browser): trasă pe altă bandă, redenumită cu dublu clic (și Escape), adăugată la „+”, ștearsă din sertar, refuzul pe banda clientului, „Înapoi un pas”, „Păstrează” (commitul în organizație, cu `benzi` scris și modelul fără erori); benzile au rămas în aceeași ordine, cea nouă la urmă. Aplicația 2.42.0, Zona de lucru 1.29.0, contractul 1.27; 1219 teste în `npm test`, 145 în interfețe. Din probă, trei reparații: dublul clic deschidea sertarul (acum sertarul se deschide după o clipă), activitatea adăugată în mijlocul unei faze o rupea (acum intră în fază), câmpul de redenumire era rotunjit.
-- [ ] 👤 Liviu încearcă gesturile pe un proces al lui
+- [x] 👤 Liviu a încercat gesturile („am încercat, merge bine”, 19 dec.)
+
+### Fluxul de valoare, cu motorul diagramei procesului (19 dec.; §13; §17, S271–S273; §19, 154)
+
+- [x] **Construit și încercat pe viu** (19 dec., pe SalesONE de probă, cu clicuri în browser, la calculator și pe telefon): benzile „Procese” și „Subprocese”, subprocesele sub procesul lor, legate ca un arbore; clicul pe subproces deschide procesul cu el desfăcut; cilindrul „Contract · semnat” cu sertarul lui; rombul, pus o clipă în probă, cu ramura spre procesul următor și cutia „procesul …” sub el. Aplicația 2.43.0, Zona de lucru 1.30.0. Din probă: banda subproceselor, strânsă (cutii mai joase, fără loc de etichete), și obiectul de pe săgeată, pe telefon, înaintea cutiei următoare.
+- [ ] 👤 Liviu se uită la Fluxul de Valoare al Yobi Manufacturing
 
 ## Lista 2. Pachetele de roluri
 

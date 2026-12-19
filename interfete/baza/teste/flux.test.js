@@ -61,7 +61,7 @@ test('S210: pagina — fluxul de valoare întâi, desenat din ordinea primită; 
   const f = P.fluxuri[0];
   assert.deepStrictEqual(f.procese.map((p) => p.id), ['atragere', 'ofertare', 'livrare', 'facturare']);
   assert.deepStrictEqual(f.deoparte.map((p) => p.id), ['mostre']);
-  assert.deepStrictEqual(f.predari, [{ de: 'atragere', la: 'ofertare', titlu: 'Lead', tip: 'Atragerea clienților predă „Lead (calificat)”; Ofertarea pornește din el.' }]);
+  assert.deepStrictEqual(f.predari, [{ de: 'atragere', la: 'ofertare', titlu: 'Lead', obiect: OB('lead', 'calificat', 'Lead (calificat)'), tip: 'Atragerea clienților predă „Lead (calificat)”; Ofertarea pornește din el.' }]);
   assert.deepStrictEqual(Object.keys(f.marci), ['facturare', 'mostre']);
   assert.deepStrictEqual(P.sprijin.map((g) => g.titlu), ['Oameni', 'Financiar']);
   assert.deepStrictEqual(P.restul.map((g) => g.titlu), ['Fără macroproces', 'founderOS']);
@@ -99,42 +99,108 @@ test('S213: „Ești aici” — procesele unde omul e titularul rolului unei ac
   assert.deepStrictEqual(L.aiciInProces(idx, idx.element('proces:livrare'), 'andreea'), { roluri: ['Operator logistică'], raspunde: true, aici: true });
 });
 
-// Desenul: lățimea în care se așază, ca pe ecran (scara 1); măsurarea textului, aproximată.
+// Desenul (2.43.0; hotărârea lui Liviu, 19 dec.: „asemănătoare cu cea pentru procese”): același motor ca diagrama
+// procesului, cu două benzi, „Procese” și „Subprocese”. Măsurarea textului, aproximată.
 const masoara = (t, f) => String(t).length * (/12/.test(f) ? 6.5 : 8);
-const cfg = () => ({
-  titlu: 'Fluxul de Valoare', litera: 'A',
-  procese: ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((id, i) => ({ id, titlu: `Procesul ${id}`, goala: id === 'e', activitati: i + 1, proba: id === 'f', eu: id === 'b', marca: id === 'f' ? 'merge în paralel' : null })),
-  predari: [{ de: 'a', la: 'b', titlu: 'Lead', tip: 'A predă „Lead (calificat)”; B pornește din el.' }, { de: 'd', la: 'e', titlu: 'Cutie', tip: '…' }],
+// Fluxul de mai sus, cu subprocese, un obiect necunoscut și, la cerere, un proces care trimite cazuri în mai multe locuri.
+function cuSubprocese({ trimite = false } = {}) {
+  const inst = instantaneu();
+  const E = inst.elemente;
+  const sub = (p, id, titlu, rest = {}) => el('subproces', `${p}/${id}`, titlu, `proces:${p}`, { responsabil: rest.responsabil || null, campuri: { cand: rest.cand || null } });
+  const act = (parinte, id, rol, fel = 'asistat') => el('activitate', id, id, parinte, { campuri: { rol, felDeLucru: fel } });
+  E.push(sub('ofertare', 'reducere', 'Aprobarea reducerii', { responsabil: 'rol:fondator', cand: 'cere reducere' }), act('subproces:ofertare/reducere', 'ofertare/aprobare', 'fondator', 'manual'));
+  E.push(sub('ofertare', 'mostre-gratuite', 'mostre-gratuite', { cand: 'vrea mostre' }), act('subproces:ofertare/mostre-gratuite', 'ofertare/mostre', 'manager-cont'));
+  E.push(sub('atragere', 'targ', 'Târgul de toamnă'));
+  if (trimite) {
+    const o = E.find((x) => x.cheie === 'proces:ofertare');
+    o.campuri.sfarsituri = [{ id: 'semnat', titlu: 'contract semnat', fel: 'rezultat', proces: 'proces:livrare' }, { id: 'pierdut', titlu: 'client pierdut', fel: 'fara-rezultat' }];
+    const t = E.find((x) => x.cheie === 'activitate:ofertare/trimitere');
+    t.campuri.decizie = { intrebare: 'Ce vrea clientul?', iesiri: [{ eticheta: 'altă ofertă', duce: 'proces', proces: 'proces:atragere' }, { eticheta: 'doar mostre', duce: 'proces', proces: 'proces:mostre' }] };
+  }
+  return L.indexeaza(inst);
+}
+const cfgDin = (idx, rest = {}) => {
+  const f = L.sistemOperational(idx, 'andreea').fluxuri[0];
+  return Object.assign({
+    titlu: 'Fluxul de Valoare',
+    procese: f.procese.map((p) => ({ id: p.id, titlu: p.titlu, goala: !idx.copii(p.cheie, 'activitate').length, activitati: idx.copii(p.cheie, 'activitate').length, proba: p.stare === 'proba', eu: f.esti.procese.includes(p.id), marca: f.marci[p.id] || null, cazuri: p.id === 'livrare' ? 2 : 0 })),
+    predari: f.predari.map((x) => ({ de: x.de, la: x.la, titlu: x.titlu, stare: 'calificat', tip: x.tip })),
+  }, rest);
+};
+const desen = (idx, orient = 'oriz', cfg = cfgDin(idx)) => {
+  const { g, model } = S.fluxGraf(idx, cfg, { unSir: orient === 'vert' });
+  const Lz = S.aseaza(g, { orient, masoara });
+  return { g, model, L: Lz, svg: S.text(S.deseneaza(Lz, { model, ctx: S.contextDin(idx), G: [], zoom: 1, litera: 'A', titlu: 'Fluxul de Valoare' })) };
+};
+
+test('S215: fluxul pe două benzi, ca diagrama procesului: procesele în ordinea scrisă, subprocesele sub procesul lor, legate de el', () => {
+  const { g, L: Lz } = desen(cuSubprocese());
+  assert.deepStrictEqual(Lz.benzi.map((b) => [b.titlu, b.cine]), [['Procese', 'în ordinea fluxului'], ['Subprocese', 'sub procesul lor']]);
+  const N = g.N;
+  // procesele, de la stânga la dreapta, toate pe banda lor
+  const ordine = ['atragere', 'ofertare', 'livrare', 'facturare'].map((id) => N[`p:${id}`]);
+  assert.ok(ordine.every((n, i) => n.banda === 'procese' && (!i || n.x > ordine[i - 1].x)));
+  // subprocesele, în coloana procesului lor, unul sub altul, în ordinea din proces; titlul sau, fără el, condiția
+  const [r, m] = [N['s:ofertare/reducere'], N['s:ofertare/mostre-gratuite']];
+  assert.deepStrictEqual([r.banda, r.col, m.col, r.rand, m.rand], ['subprocese', N['p:ofertare'].col, N['p:ofertare'].col, 0, 1]);
+  assert.deepStrictEqual([r.titlu, m.titlu, N['s:atragere/targ'].titlu], ['Aprobarea reducerii', 'vrea mostre', 'Târgul de toamnă']);
+  assert.ok(m.y > r.y && r.y > Lz.benzi[1].v0, 'sub proces, în banda subproceselor');
+  // legătura procesului cu subprocesul: un arbore pe lângă subprocese, nu prin ele
+  const t = g.muchii.find((x) => x.de === 'p:ofertare' && x.la === 's:ofertare/mostre-gratuite');
+  assert.strictEqual(t.k, 'T');
+  const xLinie = t.pts[0][0];
+  assert.ok(xLinie < r.x - r.w / 2 && xLinie < m.x - m.w / 2 && xLinie > N['p:ofertare'].x - N['p:ofertare'].w / 2);
+  assert.deepStrictEqual(t.pts[t.pts.length - 1], [m.x - m.w / 2, m.y]);
+  // săgețile fluxului: trei, între patru procese; fără început și sfârșit, fluxul nu e un proces
+  assert.strictEqual(g.muchii.filter((x) => x.principal).length, 3);
+  assert.ok(!g.noduri.some((n) => n.fel === 'start' || n.fel === 'sfarsit'));
+  // fără niciun subproces, o singură bandă
+  assert.deepStrictEqual(desen(L.indexeaza(instantaneu())).L.benzi.map((b) => b.id), ['procese']);
 });
 
-test('S215: desenul se frânge după lățime, ca un șarpe, fără derulare orizontală (laptop, tabletă, telefon)', () => {
-  const r = (w) => S.fluxDesen(cfg(), w, { masoara, zoom: 1 });
-  // 4 + 3 la lățimea unui laptop; 3 + 3 + 1 la tabletă, două coloane mai îngust; o coloană pe un ecran foarte îngust
-  assert.deepStrictEqual([r(1000).cols, r(1000).rows], [4, 2]);
-  assert.deepStrictEqual([r(700).cols, r(700).rows], [3, 3]);
-  assert.deepStrictEqual([r(560).cols, r(560).rows], [2, 4]);
-  assert.deepStrictEqual([r(200).cols, r(200).rows], [1, 7]);
-  for (const w of [1000, 700, 560, 300]) assert.ok(r(w).W <= w || r(w).cols === 1, `${w}: ${r(w).W}`);
-  // al doilea rând merge înapoi: e (al cincilea) stă sub d (al patrulea), la dreapta
-  const svg = S.text(r(1000).svg);
-  const x = (id) => Number(new RegExp(`data-proces="${id}"[^>]*><rect class="corp" x="([0-9.]+)"`).exec(svg)[1]);
-  assert.ok(x('e') === x('d') && x('g') < x('f') && x('f') < x('e'));
-});
-
-test('S211: pe săgeată, cilindrul și numele obiectului doar unde a venit o predare; pe colțuri, „!”, „în probă” și litera omului', () => {
-  const svg = S.text(S.fluxDesen(cfg(), 1000, { masoara, zoom: 1 }).svg);
-  assert.strictEqual((svg.match(/class="ob-loc"/g) || []).length, 2);
-  assert.match(svg, /data-tip="A predă „Lead \(calificat\)”; B pornește din el\."/);
-  assert.match(svg, /<text class="ob-t1"[^>]*>Lead<\/text>/);
-  assert.strictEqual((svg.match(/class="m"/g) || []).length, 6, 'șase săgeți între șapte cutii');
-  assert.match(svg, /class="gol-semn marca" data-marca="f"[^>]*data-tip="merge în paralel"/);
+test('S211: pe săgeată, cilindrul și numele obiectului doar unde a venit o predare, cu clic; pe colțuri, „!”, „în probă”, cazurile cutiei goale și litera omului', () => {
+  const { svg } = desen(cuSubprocese());
+  assert.strictEqual((svg.match(/data-obiect="flx:/g) || []).length, 1);
+  assert.match(svg, /data-obiect="flx:atragere&gt;ofertare"|data-obiect="flx:atragere>ofertare"/);
+  assert.match(svg, /data-tip="Atragerea clienților predă „Lead \(calificat\)”; Ofertarea pornește din el\."/);
+  assert.match(svg, /<tspan class="o">Lead<\/tspan><tspan class="s"> · calificat<\/tspan>/);
+  assert.match(svg, /class="gol-semn marca" data-marca="facturare"[^>]*data-tip="În lista ta, Facturarea vine după Livrarea/);
   assert.match(svg, /class="pastila proba"/);
-  assert.match(svg, /class="nod n-proces-flx eu" data-proces="b"[^>]*aria-label="Procesul b, ești aici"/);
+  assert.match(svg, /class="nod n-proces-flx eu" data-nod="p:ofertare"[^>]*aria-label="Ofertarea, ești aici"/);
   assert.match(svg, /class="eu-semn"><circle[^>]*\/?>(<\/circle>)?<text[^>]*>A<\/text>/);
-  assert.match(svg, /class="nod n-proces-flx goala" data-proces="e"/);
+  assert.match(svg, /class="nod n-proces-flx goala" data-nod="p:livrare"[^>]*aria-label="Livrarea, 2 cazuri deschise"/);
   assert.match(svg, />cutie goală</);
-  // litera desenului crește cu scara omului: același viewBox, alt width
-  const mare = S.fluxDesen(cfg(), 1250, { masoara, zoom: 1.25 });
-  assert.strictEqual(mare.cols, 4);
-  assert.match(S.text(mare.svg), /viewBox="0 0 [0-9.]+ [0-9.]+" width="[0-9.]+"/);
+  assert.match(svg, /class="pastila cazuri-flx"[^>]*><rect[^>]*\/?>(<\/rect>)?<text[^>]*>2 cazuri</);
+  // subprocesul are felul primei lui activități și cine răspunde de el
+  assert.match(svg, /class="nod n-subproces fel-manual" data-nod="s:ofertare\/reducere"/);
+  assert.match(svg, />răspunde Sorin Vlad</);
+  // activitățile procesului spun câte sunt
+  assert.match(svg, />2 activități</);
+});
+
+test('S216: romb doar unde un proces trimite cazuri spre două sau mai multe procese: ramura spre cel următor, spre altul din flux și spre unul din afara lui', () => {
+  assert.ok(!desen(cuSubprocese()).g.noduri.some((n) => n.fel === 'decizie'), 'fără trimiteri, fără romb');
+  const { g } = desen(cuSubprocese({ trimite: true }));
+  const d = g.N['d:ofertare'];
+  // trei ținte din două decizii diferite (sfârșitul și o activitate): întrebarea fluxului
+  assert.deepStrictEqual([d.fel, d.banda, d.titlu], ['decizie', 'procese', 'Unde merge cazul?']);
+  assert.deepStrictEqual(g.P, ['p:atragere', 'p:ofertare', 'd:ofertare', 'p:livrare', 'p:facturare']);
+  const de = (la) => g.muchii.find((x) => x.de === 'd:ofertare' && x.la === la);
+  assert.strictEqual(de('p:livrare').eticheta, 'contract semnat');
+  assert.deepStrictEqual([de('p:atragere').eticheta, de('p:atragere').plecare], ['altă ofertă', true]);
+  // „Mostrele” nu e în lista fluxului: cutia „procesul …”, sub romb
+  const x = g.N['pa:mostre@ofertare'];
+  assert.deepStrictEqual([x.fel, x.titlu, x.col, x.rand], ['proces', 'Mostrele', d.col, 1]);
+  assert.strictEqual(de('pa:mostre@ofertare').eticheta, 'doar mostre');
+  // obiectul predat de proces stă pe săgeata spre romb
+  assert.ok(!g.muchii.some((y) => y.de === 'd:ofertare' && y.obiectFlx));
+});
+
+test('pe telefon, fluxul curge în jos, într-o singură bandă, cu subprocesele după procesul lor, legate de el', () => {
+  const { g, L: Lz } = desen(cuSubprocese(), 'vert');
+  assert.deepStrictEqual([Lz.orient, Lz.cap, Lz.benzi.map((b) => b.id)], ['vert', 0, ['tot']]);
+  const N = g.N;
+  assert.ok(N['p:ofertare'].y > N['s:atragere/targ'].y && N['s:ofertare/reducere'].y > N['p:ofertare'].y && N['p:livrare'].y > N['s:ofertare/mostre-gratuite'].y);
+  assert.ok(N['s:ofertare/reducere'].x > N['p:ofertare'].x, 'subprocesele, deplasate spre dreapta');
+  assert.strictEqual(g.muchii.find((x) => x.la === 's:ofertare/reducere').k, 'T');
 });

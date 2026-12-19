@@ -553,7 +553,8 @@
 
   // ---------- Fluxul de valoare (2.37.0; hotărârea lui Liviu, 13 dec., macheta s, „Aleasă”; contractul 1.23) ----------
   // Ce a deschis omul pe pagină (nepotrivirile, „!”-ul ales), ținut între desenări.
-  const flx = { deschis: {}, ales: {} };
+  // 2.43.0: `sertar`, cilindrul deschis ({ mp, de, la })
+  const flx = { deschis: {}, ales: {}, sertar: null };
   function cutieMica(p, f) {
     const goala = procesGol(p);
     const n = nActivitati(p);
@@ -579,27 +580,70 @@
     if (!a.querySelector('img')) a.textContent = literaMea();
     return a;
   };
-  // Desenul fluxului, în locul lui, pe lățimea lui; din nou la schimbarea lățimii ferestrei.
-  function deseneazaFluxul(loc) {
-    const f = loc._flux;
-    if (!f || !window.Diagrama || !loc.isConnected) return;
-    const k = VS && VS.scara ? VS.scara() : 1;
+  // 2.43.0 (Liviu, 19 dec.: „asemănătoare cu cea pentru procese”): desenul fluxului, cu motorul diagramei procesului
+  // (`Diagrama.fluxGraf`): benzile „Procese” și „Subprocese”, mărirea, capetele benzilor; pe telefon, în jos.
+  function desenulFluxului(f) {
+    const S = window.Diagrama;
+    const orient = tel() ? 'vert' : 'oriz';
+    // obiectul predat, cu starea lui pe numele ei și semnul obiectului necunoscut, ca pe diagrama procesului
+    const predari = f.predari.map((x) => {
+      const ob = x.obiect && x.obiect.cheie ? stare.idx.element(x.obiect.cheie) : null;
+      const st = ob && x.obiect.stare ? ((ob.campuri && ob.campuri.stari) || []).find((s) => s.id === x.obiect.stare) : null;
+      return { de: x.de, la: x.la, titlu: x.titlu, stare: st ? st.titlu : (x.obiect && x.obiect.stare) || null, necunoscut: !ob || (!!(x.obiect && x.obiect.stare) && !st), tip: x.tip, obiect: ob ? ob.id : null };
+    });
     const cfg = {
-      titlu: f.grup.titlu, litera: literaMea(), predari: f.predari,
+      titlu: f.grup.titlu, predari,
       // 2.41.0 (contractul 1.26): pe cutia goală, câte cazuri deschise are
       procese: f.procese.map((p) => ({ id: p.id, titlu: p.titlu, goala: procesGol(p), activitati: nActivitati(p), proba: p.stare === 'proba', eu: f.esti.procese.includes(p.id), marca: f.marci[p.id] || null, cazuri: (p.campuri.cazuri || {}).deschise || 0 })),
     };
-    const r = window.Diagrama.fluxDesen(cfg, loc.clientWidth || 600, { masoara, forme: window.Iconita ? window.Iconita.forme : null, zoom: k });
-    loc.replaceChildren(inPagina(r.svg));
-    loc.dataset.coloane = String(r.cols);
-    loc._latime = loc.clientWidth;
+    const { g, model } = S.fluxGraf(stare.idx, cfg, { unSir: orient === 'vert' });
+    const Lz = S.aseaza(g, { orient, masoara });
+    const sv = flx.sertar && flx.sertar.mp === f.grup.element.id ? flx.sertar : null;
+    const arbore = S.deseneaza(Lz, { model, ctx: S.contextDin(stare.idx), G: [], zoom: 1, forme: window.Iconita ? window.Iconita.forme : null, stil: S.STIL, titlu: f.grup.titlu, litera: literaMea(), ales: null });
+    return { m: model, g, L: Lz, G: [], arbore, v: { idx: stare.idx }, caz: null, predari, ales: sv };
   }
-  let flxAscultat = false;
-  function asculta() {
-    if (flxAscultat) return;
-    flxAscultat = true;
-    window.addEventListener('resize', () => document.querySelectorAll('.flx-loc').forEach((l) => { if (l.clientWidth !== l._latime) deseneazaFluxul(l); }));
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => document.querySelectorAll('.flx-loc').forEach(deseneazaFluxul));
+  // Clicul pe flux: procesul își deschide pagina; subprocesul, pagina procesului cu el desfăcut și sertarul lui; cilindrul,
+  // sertarul obiectului predat; „!”, nepotrivirea, sub desen; rombul, procesul din care pleacă.
+  function clicPeFlux(t, f, d) {
+    const id = f.grup.element.id;
+    if (t.dataset.marca) { flx.ales[id] = t.dataset.marca; flx.deschis[id] = true; randeaza(); return true; }
+    if (t.dataset.obiect && /^flx:/.test(t.dataset.obiect)) { const [de, la] = t.dataset.obiect.slice(4).split('>'); flx.sertar = { mp: id, de, la }; randeaza(); return true; }
+    const n = t.dataset.nod ? d.g.N[t.dataset.nod] : null;
+    if (!n) return true;
+    if (n.fel === 'subproces' && VS) { multime(sch.desfacute, n.proces).add(n.subproces); sch.sertar = { fel: 'sub', id: n.subproces }; sch.ales = null; sch.pas = null; }
+    if (n.proces) location.hash = `#/proces/${n.proces}`;
+    return true;
+  }
+  // Sertarul cilindrului: ce predă un proces celui următor, în ce stare, cine îl predă și cine îl primește.
+  function sertarFlux(f, d) {
+    const sv = d.ales;
+    if (!sv) return null;
+    const S = window.Diagrama;
+    const x = d.predari.find((y) => y.de === sv.de && y.la === sv.la);
+    const pDe = stare.idx.element(`proces:${sv.de}`);
+    const pLa = stare.idx.element(`proces:${sv.la}`);
+    if (!x || !pDe || !pLa) return null;
+    const inchide = () => { flx.sertar = null; randeaza(); };
+    const ctx = S.contextDin(stare.idx);
+    const mDe = S.modelDin(stare.idx, sv.de);
+    const mLa = S.modelDin(stare.idx, sv.la);
+    const ultima = mDe && mDe.activitati.length ? mDe.activitate[mDe.activitati[mDe.activitati.length - 1]] : null;
+    const prima = mLa && mLa.activitati.length ? mLa.activitate[mLa.activitati[0]] : null;
+    const cuRol = (a) => { const r = a && a.rol ? ctx.rol(a.rol) : null; return a ? `„${a.titlu}”${r ? ` (${r.titlu})` : ''}` : ''; };
+    const href = x.obiect && stare.idx.element(`obiect:${x.obiect}`) ? `#/obiect/${x.obiect}` : null;
+    return h('aside', { id: 'sch-sertar', role: 'dialog', 'aria-label': 'Obiectul predat', lakeydown: (ev) => { if (ev.key === 'Escape') inchide(); } },
+      h('div', { clasa: 'sch-sertar-cap' }, h('div', { style: 'flex:1' }, h('div', { clasa: 'supra', text: `Obiect, de la „${pDe.titlu}” la „${pLa.titlu}”` }), h('h3', { text: `${x.titlu}${x.stare ? ` · ${x.stare}` : ''}` })),
+        h('button', { clasa: 'inchide', type: 'button', 'aria-label': 'Închide', laclick: inchide }, ic('x'))),
+      h('div', { clasa: 'sch-sertar-corp' },
+        h('dl', { clasa: 'sch-fisa' },
+          h('dt', { text: 'Îl predă' }), h('dd', { text: `${pDe.titlu}${ultima ? `, la sfârșit: ${cuRol(ultima)}` : ''}` }),
+          h('dt', { text: 'Îl primește' }), h('dd', { text: `${pLa.titlu}${prima ? `, la început: ${cuRol(prima)}` : ''}` }),
+          h('dt', { text: 'Starea' }), h('dd', { text: !x.obiect ? `„${x.titlu}” nu e încă printre obiectele organizației` : x.necunoscut ? `„${x.stare}”: obiectul n-are starea asta` : `„${x.stare || 'nespusă'}”` })),
+        h('p', { clasa: 'mic', text: 'Programul l-a găsit singur: ce dă ultima activitate a primului proces e chiar ce primește prima activitate a celuilalt.' }),
+        href ? h('p', { clasa: 'mic' }, 'Ce înseamnă, celelalte nume, toate stările și unde se ține: ', h('a', { href, text: `pagina obiectului „${x.titlu}”` }), '.') : null),
+      h('div', { clasa: 'sch-sertar-subsol' },
+        h('a', { clasa: 'buton linie', href: `#/proces/${sv.de}` }, h('span', { text: `Deschide „${pDe.titlu}”` })),
+        h('a', { clasa: 'buton linie', href: `#/proces/${sv.la}` }, h('span', { text: `Deschide „${pLa.titlu}”` }))));
   }
   function fluxul(f, areSprijin) {
     const m = f.grup.element;
@@ -608,18 +652,7 @@
     const nep = f.nepotriviri;
     const deschis = !!flx.deschis[id];
     const fraza = L.frazaEstiAici(f.esti, prenume(stare.inst.om.nume), areSprijin);
-    const loc = h('div', { clasa: 'flx-loc' });
-    loc._flux = f;
-    const alege = (ev) => {
-      const mk = ev.target.closest('[data-marca]');
-      if (mk) { flx.ales[id] = mk.dataset.marca; flx.deschis[id] = true; randeaza(); return; }
-      const t = ev.target.closest('[data-proces]');
-      if (t) location.hash = `#/proces/${t.dataset.proces}`;
-    };
-    loc.addEventListener('click', alege);
-    loc.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); alege(ev); } });
-    asculta();
-    requestAnimationFrame(() => deseneazaFluxul(loc));
+    const d = window.Diagrama && VS ? desenulFluxului(f) : null;
     const yobi = deschis && nep.length && N2 ? N2.cuYobi('Lămurește cu agentul Yobi', m.cheie, `În ${m.titlu}, lista proceselor și modelul spun altceva în ${nep.length === 1 ? 'un loc' : `${nep.length} locuri`}: ${nep.map((n) => n.text).join(' ')} Se schimbă lista sau se schimbă procesul?`) : null;
     return [
       h('div', { clasa: 'mp-cap' },
@@ -628,7 +661,8 @@
         nep.length ? h('button', { clasa: `semn atentie marci-buton${deschis ? ' deschis' : ''}`, type: 'button', 'aria-expanded': String(deschis), laclick: () => { flx.deschis[id] = !deschis; if (deschis) flx.ales[id] = null; randeaza(); } },
           ic('info'), `Modelul spune altceva în ${nep.length === 1 ? 'un loc' : `${nep.length} locuri`}`) : null),
       h('p', { clasa: 'esti-aici' }, avatarMic(), h('span', {}, h('b', { text: fraza.tare }), fraza.rest)),
-      h('div', { clasa: 'flx' }, loc),
+      d ? h('div', { clasa: 'flx-diagrama' }, VS.panza({ id: `flux:${id}` }, d, { legenda: 'flux', cuMarci: Object.keys(f.marci).length > 0, alteClicuri: (t) => clicPeFlux(t, f, d) })) : null,
+      d ? sertarFlux(f, d) : null,
       // nepotrivirile, la cerere, sub desen: desenul rămâne pe loc
       deschis && nep.length ? h('div', { clasa: 'marci-panou' },
         h('ul', {}, nep.map((n) => h('li', { clasa: n.proces && flx.ales[id] === n.proces.id ? 'ales' : null }, h('b', { text: n.titlu }), h('span', { text: n.text })))),

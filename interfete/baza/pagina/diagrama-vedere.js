@@ -225,7 +225,8 @@
           const golB = S.golPe(G, `banda:${b.id}`);
           return h('div', { clasa: `sch-cap${b.afara ? ' afara' : ''}`, style: `top:${b.v0}px;height:${b.v1 - b.v0}px;width:${Lz.cap}px;${i % 2 && !b.afara ? 'background:var(--zona)' : ''}` }, // px: geometria diagramei
             h('b', { text: b.titlu }),
-            b.afara ? h('span', { clasa: 'cine', text: 'din afară' }) : h('span', { clasa: 'cine', text: b.titulari && b.titulari.length ? b.titulari.join(', ') : 'fără titular' }),
+            // 2.43.0: benzile fluxului de valoare spun ce stă pe ele (`cine`), nu titularii
+            b.afara ? h('span', { clasa: 'cine', text: 'din afară' }) : h('span', { clasa: 'cine', text: b.cine || (b.titulari && b.titulari.length ? b.titulari.join(', ') : 'fără titular') }),
             golB.length ? h('span', { clasa: 'gol' }, h('button', { clasa: 'sch-semn-gol', type: 'button', 'aria-label': 'Întrebarea', laclick: () => { sch.sertar = { fel: 'gol', tinta: `banda:${b.id}`, G: golB }; o.randeaza(); } }, '?'), 'de lămurit')
               : !b.afara && b.agent ? h('span', { clasa: 'ag' }, ic('bot'), `cu agentul ${b.agent}`) : null);
         }))) : null;
@@ -255,13 +256,19 @@
       const cuObiecte = d.g.muchii.some((mu) => mu.preda && mu.preda.text);
       const cuPredari = d.arbore.k.some((n) => n && n.a && n.a.class === 'peste' && n.k.some((x) => x && x.a && /^predare/.test(x.a.class)));
       const legSc = (n) => { const s = document.createElementNS(SVG, 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'sc leg-sc'); s.setAttribute('aria-hidden', 'true'); s.appendChild(inPagina(n)); return s; };
-      const felurile = [h('span', {}, h('i'), ic('hand'), 'manual'), h('span', {}, h('i', { clasa: 'asistat' }), ic('sparkles'), 'cu agentul'), h('span', {}, h('i', { clasa: 'autonom' }), ic('bot'), 'autonom'),
+      // 2.43.0: pe fluxul de valoare, procesele, cutiile goale, subprocesele și obiectele predate
+      const felurile = x.legenda === 'flux' ? [h('span', {}, ic('workflow'), 'proces'),
+        d.g.noduri.some((n) => n.flx && n.flx.goala) ? h('span', {}, ic('circle-dashed'), 'cutie goală: fără activități încă') : null,
+        d.g.noduri.some((n) => n.fel === 'subproces') ? h('span', {}, ic('git-branch'), 'subproces, sub procesul lui') : null,
+        cuObiecte && S.cilindru ? h('span', { clasa: 'leg-nou' }, legSc(S.cilindru(12, 12, 8, '', '', '')), 'obiectul predat, la clic') : null,
+        x.cuMarci ? h('span', {}, h('b', { clasa: 'q', text: '!' }), 'modelul spune altceva') : null,
+        h('span', { clasa: 'sp' })] : [h('span', {}, h('i'), ic('hand'), 'manual'), h('span', {}, h('i', { clasa: 'asistat' }), ic('sparkles'), 'cu agentul'), h('span', {}, h('i', { clasa: 'autonom' }), ic('bot'), 'autonom'),
         h('span', {}, ic('hourglass'), 'așteaptă pe cineva din afară'),
         cuObiecte && S.cilindru ? h('span', { clasa: 'leg-nou' }, legSc(S.cilindru(12, 12, 8, '', '', '')), 'obiectul predat, cu starea') : null,
         cuPredari ? h('span', { clasa: 'leg-nou' }, h('b', { clasa: 'f', text: '✓' }), 'criteriul de predare, la clic') : null,
         h('span', { clasa: 'sp' })];
       const opreste = h('span', {}, h('b', { clasa: 'q', text: '?' }), 'oprește lucrul');
-      const semne = x.legenda === 'caz'
+      const semne = x.legenda === 'flux' ? [] : x.legenda === 'caz'
         ? [h('span', {}, h('b', { clasa: 'f', text: '✓' }), 'făcut'), h('span', {}, h('b', { clasa: 'p aici', text: 'aici e cazul' })), h('span', {}, h('i', { clasa: 'parcurs' }), 'drumul parcurs'), opreste]
         : x.legenda === 'model' ? [h('span', {}, h('b', { clasa: 'p nou', text: 'nou' })), h('span', {}, h('b', { clasa: 'p sch', text: 'schimbat' })), opreste, h('span', {}, h('b', { clasa: 'o', text: '1' }), 'observații deschise')]
           : [opreste];

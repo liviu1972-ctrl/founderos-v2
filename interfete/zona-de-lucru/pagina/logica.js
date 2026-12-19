@@ -898,7 +898,8 @@
       });
       var predari = f.predari.map(function (x) {
         var de = procesDin(x.de); var la = procesDin(x.la);
-        return { de: de ? de.id : '', la: la ? la.id : '', titlu: x.titlu, tip: (de ? de.titlu : '') + ' predă „' + x.obiect.text + '”; ' + (la ? la.titlu : '') + ' pornește din el.' };
+        // 2.43.0: și obiectul, ca sertarul cilindrului să-i spună starea și să ducă la pagina lui
+        return { de: de ? de.id : '', la: la ? la.id : '', titlu: x.titlu, obiect: x.obiect, tip: (de ? de.titlu : '') + ' predă „' + x.obiect.text + '”; ' + (la ? la.titlu : '') + ' pornește din el.' };
       });
       var toate = procese.concat(deoparte);
       var aici = {};

@@ -319,8 +319,10 @@
   // diagrama curge de sus în jos.
 
   const DIM = {
-    oriz: { activitate: [164, 70], subproces: [164, 70], faza: [164, 70], decizie: [138, 82], start: [108, 70], sfarsit: [112, 70], pierdut: [124, 46], proces: [156, 66] },
-    vert: { activitate: [178, 62], subproces: [178, 62], faza: [178, 62], decizie: [158, 78], start: [178, 44], sfarsit: [178, 44], pierdut: [150, 42], proces: [178, 58] },
+    // 2.43.0: `proces-flx`, procesul pe diagrama fluxului de valoare (mai lat ca subprocesul de sub el, ca linia lor să
+    // treacă pe lângă subprocese)
+    oriz: { activitate: [164, 70], subproces: [164, 70], faza: [164, 70], decizie: [138, 82], start: [108, 70], sfarsit: [112, 70], pierdut: [124, 46], proces: [156, 66], 'proces-flx': [192, 72] },
+    vert: { activitate: [178, 62], subproces: [178, 62], faza: [178, 62], decizie: [158, 78], start: [178, 44], sfarsit: [178, 44], pierdut: [150, 42], proces: [178, 58], 'proces-flx': [192, 64] },
   };
   const K = {
     gap: { oriz: 44, vert: 30 }, pista: 9, u0: { oriz: 206, vert: 22 }, v0: { oriz: 0, vert: 16 }, capat: { oriz: 30, vert: 30 }, tag: { oriz: 18, vert: 0 },
@@ -365,7 +367,8 @@
     const lat = opt.masoara || estimare;
     const D = DIM[o];
     const N = g.N;
-    const marime = (n) => D[n.fel];
+    // 2.43.0: un nod își poate da mărimea (`dim`, [lățime, înălțime] pe ecran): subprocesele fluxului sunt mai joase
+    const marime = (n) => n.dim || D[n.fel];
     const along = (n) => (o === 'oriz' ? marime(n)[0] : marime(n)[1]);
     const across = (n) => (o === 'oriz' ? marime(n)[1] : marime(n)[0]);
 
@@ -385,6 +388,8 @@
     });
     g.ramuri.forEach((r) => r.items.forEach((id, k) => { N[id].col = r.col0 + k; }));
     g.jos.forEach((b) => { N[b.id].col = N[b.dep].col; });
+    // 2.43.0: subprocesele fluxului de valoare stau în coloana procesului lor
+    (g.sub || []).forEach((b) => { N[b.id].col = N[b.dep].col; });
 
     // 2. rândurile din fiecare bandă: 0 pentru șirul principal, apoi ce atârnă și ramurile
     const ocup = {};
@@ -414,6 +419,9 @@
         ns.forEach((n) => { n.rand = rr; pune(b, rr, n.col); });
       });
     });
+    // 2.43.0: în banda subproceselor, unul sub altul, în ordinea din proces
+    const kSub = {};
+    (g.sub || []).forEach((b) => { const n = N[b.id]; n.rand = kSub[b.dep] || 0; kSub[b.dep] = n.rand + 1; pune(n.banda, n.rand, n.col); });
 
     // 3. felul fiecărui traseu și pistele lui (pe culoarul dintre coloane și pe coridorul de sub rând)
     const bi = Object.fromEntries(g.benzi.map((b, i) => [b.id, i]));
@@ -456,7 +464,9 @@
       // 2.22.0 (macheta 3A): obiectul scris pe săgeată, sub ea; diagrama devine mai lungă doar unde e un obiect
       if (m.preda && m.preda.text && k === 'A' && !m.dif) {
         const w = o === 'oriz' ? (drept ? lat(m.preda.text, FONT_OB) + 56 : 0) : K.obiect.vert;
-        latEt[s.col] = Math.max(latEt[s.col] || 0, w);
+        // pe telefon, locul e înaintea țintei (2.43.0: pe flux, între ele stau subprocesele; în proces e același culoar)
+        const cc = o === 'oriz' ? s.col : t.col - 1;
+        latEt[cc] = Math.max(latEt[cc] || 0, w);
       }
       // drept în sus sau în jos (spre decizia luată de cineva din afară): numele stă în dreapta săgeții, deci culoarul de
       // după coloană trebuie să-l cuprindă, ca săgețile deciziei să treacă pe lângă el
@@ -478,7 +488,9 @@
     const totU = u + K.capat[o];
     const randH = {};
     g.noduri.forEach((n) => { const k = `${n.banda}:${n.rand}`; randH[k] = Math.max(randH[k] || 0, across(n)); });
-    const corH = (b, r) => Math.max(r < 0 ? K.corSus[o] : K.cor[o], 12 + (piste[`c${b}:${r}`] || 0) * K.pista);
+    // 2.43.0: o bandă strânsă (`strans`, subprocesele fluxului) n-are loc de etichete deasupra rândurilor
+    const strans = new Set(g.benzi.filter((b) => b.strans).map((b) => b.id));
+    const corH = (b, r) => Math.max(strans.has(b) ? 10 : r < 0 ? K.corSus[o] : K.cor[o], 12 + (piste[`c${b}:${r}`] || 0) * K.pista);
     const randC = {};
     const cor = {};
     // fazele desfăcute au o fâșie a lor deasupra (pe telefon, la stânga)
@@ -491,7 +503,7 @@
       const locCor = {};
       locCor[-1] = [vv, vv + corH(b.id, -1)];
       vv += corH(b.id, -1);
-      for (let r = 0; r < nr; r++) { vv += K.tag[o]; const h = randH[`${b.id}:${r}`] || 60; locR[r] = vv + h / 2; vv += h; locCor[r] = [vv, vv + corH(b.id, r)]; vv += corH(b.id, r); }
+      for (let r = 0; r < nr; r++) { vv += strans.has(b.id) ? 2 : K.tag[o]; const h = randH[`${b.id}:${r}`] || 60; locR[r] = vv + h / 2; vv += h; locCor[r] = [vv, vv + corH(b.id, r)]; vv += corH(b.id, r); }
       const h = Math.max(vv, K.bandaMin[o]);
       const dv = (h - vv) / 2;
       Object.keys(locR).forEach((r) => { randC[`${b.id}:${r}`] = v + dv + locR[r]; });
@@ -508,6 +520,8 @@
       n.v = randC[`${n.banda}:${n.rand}`];
       n.a = along(n);
       n.b = across(n);
+      // 2.43.0: subprocesul fluxului, lipit de dreapta coloanei, ca linia din procesul lui să coboare pe lângă el
+      if (n.dreapta && o === 'oriz') n.u = colL[n.col] + colW[n.col] - n.a / 2;
       const rot = n.fel === 'start' || n.fel === 'sfarsit';
       n.ha = rot ? 17 : n.a / 2;
       n.hb = rot ? 17 : n.b / 2;
@@ -525,6 +539,9 @@
       let p;
       if (m.k === 'A') { const a = port(s, 'f'); const z = port(t, 's'); if (m.g) { const x = gx(s.col, m.g[1]); p = [a, [x, a[1]], [x, z[1]], z]; } else p = [a, z]; }
       else if (m.k === 'V') p = [port(s, 'j'), port(t, 'u')];
+      // 2.43.0: T, procesul și subprocesul lui, ca un arbore: pe orizontală, în jos pe lângă subprocese, apoi spre el;
+      // pe telefon, din dreapta procesului, în jos, apoi spre subprocesul din coloana de alături
+      else if (m.k === 'T') p = o === 'oriz' ? [[s.u - s.ha + 14, s.v + s.hb], [s.u - s.ha + 14, t.v], [t.u - t.ha, t.v]] : [[s.u + s.ha, s.v + s.hb - 16], [t.u, s.v + s.hb - 16], [t.u, t.v - t.hb]];
       else if (m.k === 'E') { const a = port(s, 'f'); const z = port(t, 's'); const x1 = gx(s.col, m.g[1]); const y = cy(m.c[0], m.c[1]); const x2 = gx(t.col - 1, m.g2[1]); p = [a, [x1, a[1]], [x1, y], [x2, y], [x2, z[1]], z]; }
       else if (m.k === 'W') p = t.v < s.v ? [port(s, 'u'), port(t, 'j')] : [port(s, 'j'), port(t, 'u')];
       else if (m.k === 'D') { const a = port(s, 'j'); const z = port(t, 's'); p = [a, [a[0], z[1]], z]; }
@@ -666,6 +683,8 @@
       let y = b.v0 + 28;
       rupe(lat, b.titlu, '650 15px Inter', L.cap - 32, 2).forEach((l) => { cap.push(E('text', { class: 't1', x: 18, y: f1(y) }, l)); y += 19; }); // px: geometria diagramei
       if (b.afara) cap.push(E('text', { class: 't2', x: 18, y: f1(y + 2) }, 'din afară'));
+      // 2.43.0: benzile fluxului de valoare spun ce stă pe ele, nu cine
+      else if (b.cine) cap.push(E('text', { class: 't2', x: 18, y: f1(y + 2) }, b.cine));
       else {
         cap.push(E('text', { class: 't2', x: 18, y: f1(y + 2) }, b.titulari && b.titulari.length ? b.titulari.join(', ') : 'fără titular'));
         if (b.agent) cap.push(E('text', { class: 't3', x: 18, y: f1(y + 22) }, `cu agentul ${b.agent}`));
@@ -721,7 +740,7 @@
     };
     if (o.manere) (L.locuri || []).map(langaCapat).forEach((l, i) => kids.push(E('g', { class: `maner${o.locAles === `${l.de}>${l.la}` ? ' ales' : ''}`, 'data-maner': String(i), tabindex: '0', role: 'button', 'aria-label': `Aici, între ${numeNod(l.de)} și ${numeNod(l.la)}` },
       E('circle', { cx: f1(l.x), cy: f1(l.y), r: 10 }), ic('plus', l.x - 7, l.y - 7, 14))));
-    return E('svg', { xmlns: 'http://www.w3.org/2000/svg', class: `sc ${L.orient}${o.arata ? ' arata' : ''}`, viewBox: `0 0 ${f1(L.W)} ${f1(L.H)}`, width: f1(L.W * z), height: f1(L.H * z), role: 'img', 'aria-label': `Diagrama procesului ${o.titlu || o.model.titlu}` }, kids);
+    return E('svg', { xmlns: 'http://www.w3.org/2000/svg', class: `sc ${L.orient}${o.arata ? ' arata' : ''}`, viewBox: `0 0 ${f1(L.W)} ${f1(L.H)}`, width: f1(L.W * z), height: f1(L.H * z), role: 'img', 'aria-label': o.model.id === 'flux' ? `Diagrama: ${o.titlu || o.model.titlu}` : `Diagrama procesului ${o.titlu || o.model.titlu}` }, kids);
   }
 
   // ---------- 4b. Obiectele și predările (2.22.0; metodologia 1.4, §3a; macheta 3A, aleasă de Liviu) ----------
@@ -757,6 +776,9 @@
     const afara = new Set(((o.model && o.model.din_afara) || []).map((x) => x.id));
     const k = [];
     g.muchii.forEach((mu) => {
+      // 2.43.0: pe săgeata dintre două procese ale fluxului, obiectul predat (dedus de program, contractul 1.23); un clic
+      // deschide sertarul lui (`data-obiect` = „flx:<de>><la>”)
+      if (mu.obiectFlx && mu.pts && mu.pts.length >= 2) { k.push(...obiectFlx(mu, vert, lat)); return; }
       if (!mu.preda || !mu.pts || mu.dif || mu.pts.length < 2) return;
       const id = mu.preda.act;
       const a = A[id];
@@ -807,6 +829,29 @@
       if (trece) k.push(predare(x, hotar, id, lipsa, lat));
     });
     return k.length ? E('g', { class: 'peste' }, k) : null;
+  }
+  function obiectFlx(mu, vert, lat) {
+    const ob = mu.obiectFlx;
+    const pts = mu.pts;
+    const cls = ob.necunoscut ? 'necunoscut' : '';
+    const act = `flx:${ob.de}>${ob.la}`;
+    const titlu = `${ob.titlu}${ob.stare ? `, ${ob.stare}` : ''}`;
+    const stare = ob.stare || '';
+    const cu = (k) => (ob.tip ? [E('g', { class: 'ob-tip', 'data-tip': ob.tip }, k)] : k);
+    if (vert || (pts.length === 2 && pts[0][0] === pts[1][0])) {
+      const x = pts[0][0];
+      // pe telefon, la capătul săgeții, înaintea procesului următor (pe lângă restul ei stau subprocesele)
+      const y = vert ? pts[pts.length - 1][1] - K.obiect.vert / 2 : (pts[0][1] + pts[pts.length - 1][1]) / 2;
+      return cu([cilindru(x, y, 10, cls, act, titlu), pilula(x + 16, y, ob.titlu, stare, cls, lat)]);
+    }
+    // pe segmentul cel mai lung: cilindrul pe săgeată, numele dedesubt
+    let bi = 1;
+    let best = 0;
+    for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (l > best) { best = l; bi = i; } }
+    const x = (pts[bi][0] + pts[bi - 1][0]) / 2;
+    const y = (pts[bi][1] + pts[bi - 1][1]) / 2;
+    const w = lat(ob.titlu, FONT_OB) + (stare ? lat(` · ${stare}`, '500 12.5px Inter, "Segoe UI", sans-serif') : 0) + 14; // px: geometria diagramei
+    return cu([cilindru(x, y, 10, cls, act, titlu), pilula(x - w / 2, y + 26, ob.titlu, stare, cls, lat)]);
   }
 
   function nod(n, o, vert, lat, ic) {
@@ -864,6 +909,19 @@
       k.push(ic('external-link', x0 + 13, n.y - 9, 18));
       k.push(E('text', { class: 'ts', x: f1(x0 + 40), y: f1(n.y - 10), 'dominant-baseline': 'central' }, 'procesul'));
       k.push(E('text', { class: 'tt', x: f1(x0 + 40), y: f1(n.y + 10), 'dominant-baseline': 'central' }, scurt(n.titlu, 18)));
+    } else if (n.fel === 'proces-flx') {
+      // 2.43.0: procesul pe diagrama fluxului de valoare: cutia lui, cu câte activități are sau „cutie goală”
+      const p = n.flx || {};
+      if (p.goala) cls.push('goala');
+      if (p.eu) cls.push('eu');
+      k.push(E('rect', { class: 'corp', x: f1(x0), y: f1(y0), width: n.w, height: n.h, rx: 12 }));
+      k.push(ic(p.goala ? 'circle-dashed' : 'workflow', x0 + 13, n.y - 9, 18));
+      const jos = p.goala ? 'cutie goală' : p.activitati === 1 ? 'o activitate' : `${p.activitati || 0} activități`;
+      const linii = rupe(lat, n.titlu, FT, n.w - 52, vert ? 1 : 2);
+      const lh = 18.5;
+      const tot = linii.length * lh + 16;
+      k.push(textLinii(linii, x0 + 40, n.y - tot / 2 + (linii.length * lh) / 2, lh, 'tt'));
+      k.push(E('text', { class: 'ts', x: f1(x0 + 40), y: f1(n.y + tot / 2 - 7), 'dominant-baseline': 'central' }, jos));
     }
     // semnele: „nou”/„schimbat”/„scos”, „?” (golurile care opresc lucrul și ce a ghicit agentul), observațiile deschise
     const marca = dif ? { fel: { apare: 'nou', dispare: 'scos', schimbat: 'schimbat' }[dif], dif: true } : o.marci && o.marci[n.cheie];
@@ -895,7 +953,36 @@
       const ys = y0 - (laCaz === 'acum' ? 46 : marca || G.length ? 36 : 25);
       k.push(E('g', { class: 'eticheta-sub', 'data-sub': n.primulDin, tabindex: '0', role: 'button', 'aria-label': `Strânge subprocesul ${t}` }, E('rect', { x: f1(x0), y: f1(ys), width: f1(w), height: 20, rx: 10 }), ic('chevron-down', x0 + 6, ys + 3, 14), E('text', { x: f1(x0 + 22), y: f1(ys + 10.5), 'dominant-baseline': 'central' }, t)));
     }
+    if (n.fel === 'proces-flx') return E('g', Object.assign({ class: cls.join(' '), 'data-nod': n.id, tabindex: '0', role: 'button', 'aria-label': etichetaFlx(n) }, n.flx && n.flx.tip ? { 'data-tip': n.flx.tip } : {}), k, semneFlx(n, x0, y0, x1, lat, o));
     return E('g', { class: cls.join(' '), 'data-nod': n.id, tabindex: '0', role: 'button', 'aria-label': n.titlu }, k);
+  }
+  // 2.43.0 (din desenul fluxului de până acum, 2.37.0–2.41.0): pe colțurile procesului, „!” (modelul spune altceva,
+  // explicația la trecere), „în probă”, câte cazuri are o cutie goală și litera omului de la calculator („Ești aici”).
+  const FONT_PAST = '650 11.5px Inter, "Segoe UI", sans-serif'; // px: geometria diagramei
+  const nrCaz = (n) => (n === 1 ? 'un caz' : `${n}${n % 100 === 0 || n % 100 >= 20 ? ' de' : ''} cazuri`);
+  function etichetaFlx(n) {
+    const p = n.flx || {};
+    return `${n.titlu}${p.eu ? ', ești aici' : ''}${p.goala && p.cazuri > 0 ? `, ${p.cazuri === 1 ? 'un caz deschis' : `${nrCaz(p.cazuri)} deschise`}` : ''}`;
+  }
+  function semneFlx(n, x0, y0, x1, lat, o) {
+    const p = n.flx || {};
+    const k = [];
+    let dreapta = x1 - 4;
+    if (p.marca) {
+      k.push(E('g', { class: 'gol-semn marca', 'data-marca': n.proces, tabindex: '0', role: 'button', 'aria-label': 'Ce spune modelul', 'data-tip': p.marca },
+        E('circle', { cx: f1(dreapta), cy: f1(y0 + 2), r: 11 }), E('text', { x: f1(dreapta), y: f1(y0 + 2.5), 'text-anchor': 'middle', 'dominant-baseline': 'central' }, '!')));
+      dreapta -= 20;
+    }
+    const pastila = (cls, t, tip) => {
+      const w = lat(t, FONT_PAST) + 16;
+      k.push(E('g', { class: `pastila ${cls}`, 'data-tip': tip }, E('rect', { x: f1(dreapta - w), y: f1(y0 - 9), width: f1(w), height: 20, rx: 10 }), E('text', { x: f1(dreapta - w / 2), y: f1(y0 + 1.5), 'text-anchor': 'middle', 'dominant-baseline': 'central' }, t)));
+      dreapta -= w + 6;
+    };
+    if (p.proba) pastila('proba', 'în probă', 'Procesul e în probă: scris, dar încă nefolosit pe cazuri adevărate.');
+    // 2.41.0 (contractul 1.26): pe cutia goală, câte cazuri deschise are (cazurile ei se lucrează cu taskuri)
+    if (p.goala && p.cazuri > 0) pastila('cazuri-flx', nrCaz(p.cazuri), `${p.cazuri === 1 ? 'Un caz deschis' : `${nrCaz(p.cazuri)} deschise`}. Procesul nu are încă activități: cazurile lui se lucrează cu taskuri.`);
+    if (p.eu && o.litera) k.push(E('g', { class: 'eu-semn' }, E('circle', { cx: f1(x0 + 2), cy: f1(y0 + 2), r: 11 }), E('text', { x: f1(x0 + 2), y: f1(y0 + 2.5), 'text-anchor': 'middle', 'dominant-baseline': 'central' }, o.litera)));
+    return k;
   }
 
   // Stilul desenului (din machetă), cu variabilele temei: pe pagină, culorile temei de acum (lumină sau întuneric); la
@@ -966,9 +1053,7 @@
 .sc .pastila.proba rect { fill: var(--zona-tare); stroke: var(--linie-tare); } .sc .pastila.proba text { fill: var(--text2); }
 .sc .pastila.cazuri-flx { cursor: inherit; } .sc .pastila.cazuri-flx rect { fill: var(--accent-fond); stroke: var(--accent-linie); } .sc .pastila.cazuri-flx text { fill: var(--accent); }
 .sc .marca { outline: none; } .sc .marca:focus-visible circle, .sc .marca:hover circle { stroke: var(--text); }
-.sc .ob-loc { outline: none; cursor: help; } .sc .ob-t1 { font-size: 12.5px; font-weight: 650; fill: var(--text); } /* px: în diagramă */
-.sc .ob-loc .obiect .ob-corp { fill: var(--nuanta-4); stroke: var(--nuanta-4t); stroke-width: 1.5; } .sc .ob-loc .obiect .ob-cap { fill: var(--foaie); stroke: var(--nuanta-4t); stroke-width: 1.5; }
-.sc .ob-loc:hover .ob-corp, .sc .ob-loc:focus-visible .ob-corp { stroke: var(--accent); stroke-width: 2.2; }
+.sc .n-proces-flx .corp { fill: var(--foaie); stroke: var(--text2); stroke-width: 1.4; }
 `;
   const CULORI = {
     fond: '#f6f6f2', foaie: '#ffffff', zona: '#f0f0ea', 'zona-tare': '#e7e7e0', text: '#191d1b', text2: '#3d4541', sters: '#636b67', linie: '#e4e4dd', 'linie-tare': '#d0d1c8',
@@ -1017,106 +1102,98 @@
     return { g, model: { id: 'harta', titlu, activitati: ordonate, subprocese: [], sfarsituri: [], faze: [], din_afara: [], activitate: A, goluri: [] } };
   }
 
-  // ---------- 7. Fluxul de valoare al unui macroproces (2.37.0; hotărârea lui Liviu, 13 dec., macheta s, „Aleasă”) ----------
-  // Procesele din lista scrisă de om, ca un șir de cutii legate, frânt pe rânduri după lățime, ca un șarpe (rândurile
-  // impare merg înapoi); la o singură coloană curge în jos. Pe săgeată, cilindrul mic și numele obiectului, doar unde
-  // programul l-a dedus (contractul 1.23, `flux.predari`); altfel săgeata e simplă. Pe colțul cutiei: „!” (o nepotrivire,
-  // explicația la trecere), „în probă”, litera omului de la calculator („Ești aici”). Nimic nu se deduce aici: totul vine
-  // gata din contract. `cfg`: { procese: [{ id, titlu, goala, activitati, proba, eu, marca, tip }], predari: [{ de, la,
-  // titlu, tip }], litera, titlu }; `latime`: lățimea locului, în pixeli ecranului; `o`: { masoara, forme, zoom }.
-  const FLX = { W: 152, H: 64, MARG: 16, SUS: 20, GX: 74, GY: 58 };
-  const FONT_FLX = '600 15px Inter, "Segoe UI", sans-serif'; // px: geometria desenului
-  function fluxDesen(cfg, latime, o) {
-    const k = o.zoom || 1;
-    const { W, H, MARG, SUS, GX, GY } = FLX;
-    const ids = cfg.procese.map((p) => p.id);
-    const P = {};
-    cfg.procese.forEach((p) => { P[p.id] = p; });
-    const n = ids.length;
-    const maxC = Math.max(1, Math.floor((latime / k - 2 * MARG + GX) / (W + GX)));
-    const rows = Math.max(1, Math.ceil(n / maxC));
-    const cols = Math.max(1, Math.ceil(n / rows));
+  // ---------- 7. Fluxul de valoare al unui macroproces (2.43.0; hotărârea lui Liviu, 19 dec.: „asemănătoare cu cea pentru procese”) ----------
+  // Același motor ca diagrama procesului (`aseaza`, `deseneaza`), cu un graf făcut din flux. Două benzi: „Procese”, în
+  // ordinea scrisă de om (`procese:` în macroproces), și „Subprocese”, fiecare sub procesul lui, legat de el ca un arbore.
+  // Pe săgeata dintre două procese, cilindrul cu obiectul predat, doar unde l-a dedus programul (contractul 1.23). Un romb
+  // apare singur, după un proces care trimite cazuri spre două sau mai multe procese (sfârșiturile cu „proces” și ieșirile
+  // deciziilor): ramura spre procesul următor merge mai departe, spre un alt proces al fluxului e o săgeată până la el,
+  // spre unul din afara fluxului, cutia „procesul …” sub romb. Nimic nu se scrie în plus în model.
+  // `cfg`: { titlu, procese: [{ id, titlu, goala, activitati, proba, eu, marca, cazuri, tip }], predari: [{ de, la, titlu,
+  // stare, necunoscut, tip }] }; `opt.unSir`: pe telefon, o singură bandă, cu subprocesele după procesul lor.
+  function fluxGraf(idx, cfg, opt = {}) {
+    const unSir = !!opt.unSir;
+    const ctx = contextDin(idx);
+    const noduri = [];
+    const muchii = [];
+    const jos = [];
+    const sub = [];
+    const ramuri = [];
+    const P = [];
     const N = {};
-    ids.forEach((id, i) => {
-      const r = Math.floor(i / cols);
-      const j = i % cols;
-      const col = r % 2 === 0 ? j : cols - 1 - j;
-      N[id] = { x: MARG + col * (W + GX) + W / 2, y: SUS + r * (H + GY) + H / 2, col, r };
-    });
-    const LW = Math.max(2 * MARG + cols * W + (cols - 1) * GX, 2 * MARG + W);
-    const LH = SUS + rows * H + (rows - 1) * GY + 8;
-    const kids = [E('style', {}, STIL), E('defs', {}, E('marker', { id: 'flxvf', viewBox: '0 0 10 10', refX: '9.5', refY: '5', markerWidth: '9', markerHeight: '9', markerUnits: 'userSpaceOnUse', orient: 'auto' }, E('path', { class: 'vf', d: 'M0,0 L10,5 L0,10 z' })))];
-    kids.push(E('rect', { class: 'banda', x: 0, y: 0, width: f1(LW), height: f1(LH) }));
-    const predare = (de, la) => (cfg.predari || []).find((x) => x.de === de && x.la === la) || null;
-    const eticheta = (m, x, yy, cum) => {
-      if (!m) return null;
-      const txt = cum === 'jos'
-        ? E('text', { class: 'ob-t1', x: f1(x), y: f1(yy + 19), 'text-anchor': 'middle' }, m.titlu)
-        : E('text', { class: 'ob-t1', x: f1(x + (cum === 'dr' ? 12 : -12)), y: f1(yy + 0.5), 'text-anchor': cum === 'dr' ? 'start' : 'end', 'dominant-baseline': 'central' }, m.titlu);
-      return E('g', { class: 'ob-loc', tabindex: '0', 'data-tip': m.tip || m.titlu }, cilindru(x, yy, 6, '', null, null), txt);
+    const A = {};
+    const subprocese = [];
+    const nod = (n) => { noduri.push(n); N[n.id] = n; return n; };
+    const bP = unSir ? 'tot' : 'procese';
+    const bS = unSir ? 'tot' : 'subprocese';
+    // unde trimite cazul un proces: sfârșiturile cu proces și ieșirile deciziilor spre alt proces, cu numele lor
+    const trimiteri = (el) => {
+      const r = [];
+      (el.campuri.sfarsituri || []).forEach((s) => { if (s.proces) r.push({ proces: idDin(s.proces), eticheta: s.titlu, de: null }); });
+      idx.copii(el.cheie, 'activitate').forEach((a) => {
+        const d = a.campuri.decizie;
+        ((d && d.iesiri) || []).forEach((e) => { if (e.proces) r.push({ proces: idDin(e.proces), eticheta: e.eticheta, de: a.cheie, intrebare: d.intrebare }); });
+      });
+      const vazute = new Set();
+      return r.filter((x) => x.proces && x.proces !== el.id && !vazute.has(x.proces) && vazute.add(x.proces));
     };
-    const sageata = (pts) => E('path', { class: 'm', d: pts.map((p, i) => `${i ? 'L' : 'M'}${f1(p[0])} ${f1(p[1])}`).join(' '), 'marker-end': 'url(#flxvf)' });
-    const sus = [];
-    for (let i = 0; i + 1 < n; i++) {
-      const a = N[ids[i]];
-      const z = N[ids[i + 1]];
-      const m = predare(ids[i], ids[i + 1]);
-      if (a.r === z.r) {
-        const dir = Math.sign(z.x - a.x);
-        kids.push(sageata([[a.x + dir * W / 2, a.y], [z.x - dir * W / 2, z.y]]));
-        sus.push(eticheta(m, (a.x + z.x) / 2, a.y, 'jos'));
-      } else {
-        const y0 = a.y + H / 2;
-        const y1 = z.y - H / 2;
-        kids.push(sageata([[a.x, y0], [z.x, y1]]));
-        // pe săgeata care întoarce șirul, eticheta stă spre mijloc, ca să nu iasă din desen
-        sus.push(eticheta(m, a.x, y0 + (y1 - y0) * 0.42, cols > 1 && a.col === cols - 1 ? 'st' : 'dr'));
+    cfg.procese.forEach((p) => {
+      const pid = `p:${p.id}`;
+      nod({ id: pid, cheie: pid, fel: 'proces-flx', proces: p.id, banda: bP, titlu: p.titlu, principal: true, flx: p });
+      P.push(pid);
+      const el = idx.element(`proces:${p.id}`);
+      if (!el) return;
+      const t = trimiteri(el);
+      if (t.length >= 2) {
+        const dinAceeasi = t.every((x) => x.de && x.de === t[0].de);
+        nod({ id: `d:${p.id}`, cheie: `d:${p.id}`, fel: 'decizie', proces: p.id, banda: bP, titlu: (dinAceeasi && t[0].intrebare) || 'Unde merge cazul?', principal: true, iesiri: t });
+        P.push(`d:${p.id}`);
       }
-    }
-    ids.forEach((id) => {
-      const p = P[id];
-      const { x, y: yc } = N[id];
-      const x0 = x - W / 2;
-      const y0 = yc - H / 2;
-      const cls = ['nod', 'n-proces-flx'];
-      if (p.goala) cls.push('goala');
-      if (p.eu) cls.push('eu');
-      const k2 = [E('rect', { class: 'corp', x: f1(x0), y: f1(y0), width: W, height: H, rx: 12 })];
-      if (o.forme) {
-        k2.push(E('g', { class: 'ic', transform: `translate(${f1(x0 + 13)} ${f1(yc - 9)}) scale(0.75)`, fill: 'none', stroke: 'currentColor', 'stroke-width': '2.1', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' },
-          o.forme(p.goala ? 'circle-dashed' : 'workflow').map(([t, a]) => E(t, a))));
-      }
-      const linii = rupe(o.masoara, p.titlu, FONT_FLX, W - 50, 2);
-      const jos = p.goala ? 'cutie goală' : p.activitati === 1 ? 'o activitate' : `${p.activitati} activități`;
-      const lh = 18.5;
-      const tot = linii.length * lh + 16;
-      linii.forEach((l, i) => k2.push(E('text', { class: 'tt', x: f1(x0 + 40), y: f1(yc - tot / 2 + lh / 2 + i * lh), 'dominant-baseline': 'central' }, l)));
-      k2.push(E('text', { class: 'ts', x: f1(x0 + 40), y: f1(yc + tot / 2 - 7), 'dominant-baseline': 'central' }, jos));
-      let dreapta = x0 + W - 4;
-      if (p.marca) {
-        k2.push(E('g', { class: 'gol-semn marca', 'data-marca': id, tabindex: '0', role: 'button', 'aria-label': 'Ce spune modelul', 'data-tip': p.marca },
-          E('circle', { cx: f1(dreapta), cy: f1(y0 + 2), r: 11 }), E('text', { x: f1(dreapta), y: f1(y0 + 2.5), 'text-anchor': 'middle', 'dominant-baseline': 'central' }, '!')));
-        dreapta -= 20;
-      }
-      if (p.proba) {
-        const w = o.masoara('în probă', '650 11.5px Inter, "Segoe UI", sans-serif') + 16; // px: geometria desenului
-        k2.push(E('g', { class: 'pastila proba', 'data-tip': 'Procesul e în probă: scris, dar încă nefolosit pe cazuri adevărate.' },
-          E('rect', { x: f1(dreapta - w), y: f1(y0 - 9), width: f1(w), height: 20, rx: 10 }), E('text', { x: f1(dreapta - w / 2), y: f1(y0 + 1.5), 'text-anchor': 'middle', 'dominant-baseline': 'central' }, 'în probă')));
-        dreapta -= w + 6;
-      }
-      // 2.41.0 (contractul 1.26): pe cutia goală, câte cazuri deschise are (cazurile ei se lucrează cu taskuri)
-      if (p.goala && p.cazuri > 0) {
-        const t = p.cazuri === 1 ? 'un caz' : `${p.cazuri}${p.cazuri % 100 === 0 || p.cazuri % 100 >= 20 ? ' de' : ''} cazuri`;
-        const w = o.masoara(t, '650 11.5px Inter, "Segoe UI", sans-serif') + 16; // px: geometria desenului
-        k2.push(E('g', { class: 'pastila cazuri-flx', 'data-tip': `${p.cazuri === 1 ? 'Un caz deschis' : `${t} deschise`}. Procesul nu are încă activități: cazurile lui se lucrează cu taskuri.` },
-          E('rect', { x: f1(dreapta - w), y: f1(y0 - 9), width: f1(w), height: 20, rx: 10 }), E('text', { x: f1(dreapta - w / 2), y: f1(y0 + 1.5), 'text-anchor': 'middle', 'dominant-baseline': 'central' }, t)));
-      }
-      if (p.eu && cfg.litera) k2.push(E('g', { class: 'eu-semn' }, E('circle', { cx: f1(x0 + 2), cy: f1(y0 + 2), r: 11 }), E('text', { x: f1(x0 + 2), y: f1(y0 + 2.5), 'text-anchor': 'middle', 'dominant-baseline': 'central' }, cfg.litera)));
-      kids.push(E('g', Object.assign({ class: cls.join(' '), 'data-proces': id, tabindex: '0', role: 'button', 'aria-label': `${p.titlu}${p.eu ? ', ești aici' : ''}${p.goala && p.cazuri > 0 ? `, ${p.cazuri === 1 ? 'un caz deschis' : `${p.cazuri} cazuri deschise`}` : ''}` }, p.tip ? { 'data-tip': p.tip } : {}), k2));
+      const items = idx.copii(el.cheie, 'subproces').map((s) => {
+        const sid = idDin(s.cheie);
+        const cheie = `${p.id}/${sid}`;
+        const acts = idx.copii(s.cheie, 'activitate');
+        // felul de lucru al subprocesului e al primei lui activități, ca pe diagrama procesului
+        A[`sub:${cheie}`] = { titlu: s.titlu, fel_de_lucru: acts[0] ? acts[0].campuri.felDeLucru : null };
+        subprocese.push({ id: cheie, titlu: s.titlu !== sid ? s.titlu : null, cand: s.campuri.cand, responsabil: /^rol:/.test(String(s.responsabil)) ? s.responsabil.slice(4) : null, activitati: [`sub:${cheie}`] });
+        const n = nod({ id: `s:${cheie}`, cheie: `s:${cheie}`, fel: 'subproces', sub: cheie, proces: p.id, subproces: sid, banda: bS, titlu: s.titlu !== sid ? s.titlu : s.campuri.cand || sid, dreapta: !unSir, dim: unSir ? [178, 60] : [164, 62] });
+        muchii.push({ de: pid, la: n.id, fel: 'T' });
+        return n.id;
+      });
+      if (!items.length) return;
+      if (unSir) ramuri.push({ id: `sub:${p.id}`, dep: pid, items, tinta: null, inline: true });
+      else items.forEach((id) => sub.push({ id, dep: pid }));
     });
-    kids.push(...sus);
-    const svg = E('svg', { xmlns: 'http://www.w3.org/2000/svg', class: 'sc flx-svg', viewBox: `0 0 ${f1(LW)} ${f1(LH)}`, width: f1(LW * k), height: f1(LH * k), role: 'img', 'aria-label': cfg.titlu || 'Fluxul de valoare' }, kids);
-    return { svg, cols, rows, W: LW * k, H: LH * k };
+    // șirul fluxului; după un romb, ramura spre procesul următor își poartă numele
+    for (let i = 0; i < P.length - 1; i++) {
+      const de = P[i];
+      const x = de.startsWith('d:') ? N[de].iesiri.find((y) => `p:${y.proces}` === P[i + 1]) : null;
+      muchii.push({ de, la: P[i + 1], eticheta: x ? x.eticheta : null, principal: true });
+    }
+    // celelalte ramuri ale rombului
+    noduri.filter((n) => n.fel === 'decizie').forEach((d) => {
+      const urm = P[P.indexOf(d.id) + 1];
+      d.iesiri.forEach((x) => {
+        const tinta = `p:${x.proces}`;
+        if (tinta === urm) return;
+        if (N[tinta]) { muchii.push({ de: d.id, la: tinta, eticheta: x.eticheta, plecare: true }); return; }
+        const nid = `pa:${x.proces}@${d.proces}`;
+        nod({ id: nid, cheie: nid, fel: 'proces', proces: x.proces, banda: bP, titlu: ctx.proces(x.proces) });
+        jos.push({ id: nid, dep: d.id });
+        muchii.push({ de: d.id, la: nid, eticheta: x.eticheta, fel: 'V' });
+      });
+    });
+    // obiectul predat: pe săgeata care pleacă din proces (la un romb, pe cea spre el)
+    (cfg.predari || []).forEach((x) => {
+      const mu = muchii.find((y) => y.principal && y.de === `p:${x.de}`);
+      if (!mu) return;
+      mu.obiectFlx = { de: x.de, la: x.la, titlu: x.titlu, stare: x.stare || null, necunoscut: !!x.necunoscut, tip: x.tip || null };
+      mu.preda = { act: null, text: `${x.titlu}${x.stare ? ` · ${x.stare}` : ''}` };
+    });
+    const benzi = unSir ? [{ id: 'tot', titlu: '' }]
+      : [{ id: 'procese', titlu: 'Procese', cine: 'în ordinea fluxului' }, ...(sub.length ? [{ id: 'subprocese', titlu: 'Subprocese', cine: 'sub procesul lor', strans: true }] : [])];
+    const g = { noduri, muchii, ramuri, jos, sub, P, benzi, N, faze: [] };
+    return { g, model: { id: 'flux', titlu: cfg.titlu || 'Fluxul de valoare', activitati: [], subprocese, sfarsituri: [], faze: [], din_afara: [], activitate: A, goluri: [] } };
   }
 
   // ---------- 6. Gesturile (2.42.0): unde intră o activitate adăugată la un „+” și pe ce bandă cade una trasă ----------
@@ -1143,5 +1220,5 @@
   // Ordinea benzilor rolurilor pe care o vede omul (id-urile rolurilor, fără cei din afară), de trimis cu gestul.
   const benzileVazute = (L) => L.benzi.filter((b) => b.rol && b.rol !== '?').map((b) => b.rol);
 
-  return { modelDin, contextDin, grafDin, aseaza, deseneaza, text, amprenta, estimare, rupe, hartaGraf, golPe, STIL, CULORI, stilDeScos, DIM, K, diferenta, grafCuDif, cazPeGraf, loculCazului, cilindru, fluxDesen, FLX, loculAdaugarii, bandaLa, benzileVazute };
+  return { modelDin, contextDin, grafDin, aseaza, deseneaza, text, amprenta, estimare, rupe, hartaGraf, golPe, STIL, CULORI, stilDeScos, DIM, K, diferenta, grafCuDif, cazPeGraf, loculCazului, cilindru, fluxGraf, loculAdaugarii, bandaLa, benzileVazute };
 }));
