@@ -932,3 +932,8 @@ h2.h-info { display: flex; align-items: center; gap: var(--s-2); }
 .randuri > li.in-afara .rand-legatura .t { font-weight: 550; }
 /* lângă chat (sub 768 la litera normală): gesturile propunerii coboară sub text, ca locul și ziua să stea pe un rând */
 :where(:root[data-ingust~="768"]) .propus .cap-propus > .corp { flex-basis: 100%; }
+/* 2.42.0: gesturile pe diagramă, în sertarul activității: zona uneltei deschise ține tot rândul */
+.sch-unealta { flex-basis: 100%; display: flex; flex-direction: column; gap: var(--s-2); }
+.sch-unealta .formular { width: 100%; padding: 0; border: 0; box-shadow: none; background: none; }
+.sch-unealta .actiuni { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
+.buton.rau, .buton.rau:hover { background: var(--rau); border-color: var(--rau); color: #ffffff; }

@@ -6,6 +6,7 @@ Pagina programului, ca `formate.md`; nu se editează aici. Totul e opțional: un
 
 ```yaml
 din_afara: [{ id: client, titlu: "Clientul" }]   # pe cine așteaptă procesul; id-ul nu e al unui rol
+benzi: [manager-cont, director-vanzari]           # ordinea benzilor pe diagramă; o scrie programul la gesturile cu mouse-ul: o păstrezi
 faze:                                            # activități principale la rând, cu nume („fază”; „etapă” e a proiectului)
   - { id: descoperire, titlu: "Descoperire", activitati: [d1, d2, d3] }
 sfarsituri:                                      # unul singur cu rezultat; celelalte, fără
@@ -59,7 +60,7 @@ Corpul: ce înseamnă, în una-două propoziții. Responsabilul nu se scrie: e a
 
 **Ce a ghicit agentul:** `nesigur`, în activitate (`[{ parte: rol | loc | decizie | titlu, intrebare }]`) sau în `proces.md` (cu `la: subproces:<id>` sau `activitate:<id>`; fără `la`, procesul). O singură întrebare scurtă, în cuvinte obișnuite („Aprobă Mădălina sau Liviu?”). Pe diagramă apare „?”; răspunsul omului vine înapoi la agent. Ce nu știi deloc lași gol: golul îl arată programul, fără `nesigur`.
 
-**Propunerea din aplicație:** când omul cere o schimbare de lângă diagramă, agentul lucrează pe o copie a procesului, într-un folder din afara locului (calea e în cererea lui), nu în `operational/`. Scrie ce a înțeles, nu inventează ce nu i s-a spus, pune `nesigur` unde a ales singur, păstrează întocmai ce nu i s-a cerut și verifică: `node <program>/model.js verifica --propunere <folder>`. Primul rând al răspunsului spune, pentru om, ce s-a schimbat. Omul apasă „Păstrează” (programul scrie și salvează) sau „Renunță”.
+**Propunerea din aplicație:** când omul cere o schimbare de lângă diagramă, agentul lucrează pe o copie a procesului, într-un folder din afara locului (calea e în cererea lui), nu în `operational/`. Scrie ce a înțeles, nu inventează ce nu i s-a spus, pune `nesigur` unde a ales singur, păstrează întocmai ce nu i s-a cerut și verifică: `node <program>/model.js verifica --propunere <folder>`. Primul rând al răspunsului spune, pentru om, ce s-a schimbat. Omul apasă „Păstrează” (programul scrie și salvează) sau „Renunță”. Omul poate schimba și cu mouse-ul (o activitate trasă pe altă bandă, redenumită, adăugată, ștearsă): programul scrie atunci în aceeași copie, iar cererea ta poate veni după gesturile lui; pornești de la fișierele din copie, cum sunt.
 
 **Dintr-o imagine:** o diagramă veche sau o poză cu o tablă se citește cutie cu cutie: activitățile, romburile (deciziile, cu ieșirile scrise pe săgeți), benzile (rolurile), ramurile și sfârșiturile. Un proces nou intră cu `stare: proba`. Ce nu se citește sau nu se vede (cine face, unde se întoarce o ramură) rămâne gol sau devine `nesigur`; un rol se numește doar dacă există în `roluri/`.
 

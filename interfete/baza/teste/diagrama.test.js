@@ -296,3 +296,61 @@ test('2.22.0 (macheta 3A): obiectul predat pe săgeată, în starea lui; predare
   assert.match(deseneaza(m2, { orient: 'vert', unSir: true }).svg, /data-obiect="redactare"/);
 });
 
+
+// 2.42.0 (gesturile pe diagramă; hotărârea lui Liviu, 19 dec.: „lane-urile rămân la fel, se mișcă doar dreptunghiul”)
+test('benzile nu se mută singure: ordinea scrisă în proces; la propunere, banda golită rămâne pe locul ei', () => {
+  const m = S.modelDin(idx, 'ofertare');
+  const cu = (f) => { const x = JSON.parse(JSON.stringify(m)); f(x); return x; };
+  // fără ordine scrisă, ordinea în care apar; o activitate mutată la contabil pe prima poziție ar urca banda contabilului
+  const mutata = cu((x) => { x.activitate['calcul-pret'].rol = 'contabil'; });
+  assert.deepStrictEqual(deseneaza(mutata).g.benzi.map((b) => b.id), ['rol:contabil', 'rol:vanzari']);
+  // cu ordinea scrisă, benzile stau cum le vedea omul
+  const scrisa = cu((x) => { x.activitate['calcul-pret'].rol = 'contabil'; x.benzi = ['vanzari', 'contabil']; });
+  assert.deepStrictEqual(deseneaza(scrisa).g.benzi.map((b) => b.id), ['rol:vanzari', 'rol:contabil']);
+  // la propunere: toate activitățile vânzărilor trec la contabil; banda vânzărilor rămâne, goală, pe locul ei
+  const toate = cu((x) => { ['calcul-pret', 'redactare', 'trimitere', 'recalculare'].forEach((id) => { x.activitate[id].rol = 'contabil'; }); x.benzi = ['vanzari', 'contabil']; });
+  const d = S.diferenta(m, toate);
+  const g = S.grafCuDif({ model: d.model, vechi: m }, ctx, {});
+  assert.deepStrictEqual(g.benzi.map((b) => b.id), ['rol:vanzari', 'rol:contabil']);
+  assert.ok(!g.noduri.some((n) => n.banda === 'rol:vanzari'), 'banda vânzărilor e goală');
+  assert.strictEqual(d.dif['a:calcul-pret'], 'schimbat');
+  // după păstrare (fără propunere), banda goală nu se mai desenează
+  assert.deepStrictEqual(deseneaza(toate).g.benzi.map((b) => b.id), ['rol:contabil']);
+});
+
+test('activitatea e un dreptunghi cu colțuri drepte; subprocesul rămâne rotunjit', () => {
+  const { svg } = deseneaza(S.modelDin(idx, 'livrare'), { desfacute: new Set() });
+  assert.match(svg, /class="nod n-activitate[^"]*"[^>]*>\s*<rect class="corp"[^>]* rx="0"/);
+  assert.match(svg, /class="nod n-subproces[^"]*"[^>]*>\s*<rect class="corp"[^>]* rx="12"/);
+});
+
+test('„+” pentru gesturi: și pe săgețile propunerii și în subprocesul desfăcut, nu între activitate și decizia ei; locul adăugării', () => {
+  const m = S.modelDin(idx, 'livrare');
+  const nou = JSON.parse(JSON.stringify(m));
+  nou.activitati.splice(1, 0, 'cantarire');
+  nou.activitate.cantarire = { titlu: 'Cântărirea', rol: 'vanzari', fel_de_lucru: 'manual', unelte: [], pasi: [] };
+  const d = S.diferenta(m, nou);
+  const g = S.grafCuDif({ model: d.model, vechi: m }, ctx, { desfacute: new Set(['retur']) });
+  const Lz = S.aseaza(g, {});
+  const loc = Lz.locuri.map((l) => `${l.de}>${l.la}`);
+  assert.ok(loc.includes('a:pregatire>a:cantarire') && loc.includes('a:cantarire>a:predare'), 'pe săgețile noi');
+  assert.ok(!loc.includes('a:predare>d:predare'), 'nu între activitate și decizia ei');
+  assert.ok(loc.includes('d:predare>a:primire-retur@retur'), 'la intrarea în subprocesul desfăcut');
+  assert.deepStrictEqual(S.loculAdaugarii(g, 'start', 'a:pregatire'), { sub: null, dupa: null });
+  assert.deepStrictEqual(S.loculAdaugarii(g, 'a:cantarire', 'a:predare'), { sub: null, dupa: 'cantarire' });
+  assert.deepStrictEqual(S.loculAdaugarii(g, 'd:predare', 'sf:rezultat'), { sub: null, dupa: 'predare' });
+  assert.deepStrictEqual(S.loculAdaugarii(g, 'd:predare', 'a:primire-retur@retur'), { sub: 'retur', dupa: null });
+  const intoarcere = g.muchii.find((x) => x.de === 'a:primire-retur@retur');
+  assert.deepStrictEqual(S.loculAdaugarii(g, intoarcere.de, intoarcere.la), { sub: 'retur', dupa: 'primire-retur' });
+  assert.strictEqual(S.loculAdaugarii(g, 'nu-e', 'start'), null);
+  // benzile trimise cu gestul: doar ale rolurilor, fără cei din afară
+  assert.deepStrictEqual(S.benzileVazute(Lz), ['vanzari']);
+  assert.strictEqual(S.bandaLa(Lz, (Lz.benzi[1].v0 + Lz.benzi[1].v1) / 2).id, 'rol:vanzari');
+  // o activitate scoasă n-are „+” lângă ea
+  const fara = JSON.parse(JSON.stringify(m));
+  fara.activitati = ['predare'];
+  delete fara.activitate.pregatire;
+  const d2 = S.diferenta(m, fara);
+  const L2 = S.aseaza(S.grafCuDif({ model: d2.model, vechi: m }, ctx, {}), {});
+  assert.ok(!L2.locuri.some((l) => l.de === 'a:pregatire' || l.la === 'a:pregatire'));
+});

@@ -30,6 +30,7 @@ Contractul e regula dintre program și ecran. Spune ce poate vedea aplicația di
 - Unde a ajuns un task păstrat: în locul tău personal sau în care organizație, cu cazul sau proiectul lui. (1.26, nou)
 - La taskul din organizație născut dintr-o propunere a asistentului, de unde vine, cum vezi și în locul personal. (1.26, nou)
 - Un task mutat dintr-un loc în altul arată unde s-a mutat. (1.26, nou)
+- Ordinea benzilor de pe diagrama unui proces, ca ele să rămână pe loc când muți o activitate cu mouse-ul. (1.27, nou)
 
 ## Ce poate face aplicația
 

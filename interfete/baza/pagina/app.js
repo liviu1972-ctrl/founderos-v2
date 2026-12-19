@@ -792,7 +792,8 @@
   // O schimbare a modelului cerută din pagină e o propunere a omului până la „Păstrează”: o citim din server
   // (`GET /contract/propuneri`), o desenăm cu aceleași funcții, peste modelul de acum, cu diferența. În pagină se țin
   // doar alegerile de acum: locul arătat pe diagramă, propunerea din Jurnal deschisă pe diagramă, ziua din „Cum a fost”.
-  const pr = { lista: [], urmarite: new Set(), context: {}, arata: {}, istoric: {}, imagine: {}, nou: null };
+  // 2.42.0: `adauga` (locul „+” ales pentru o activitate nouă) și `unealta` (Redenumește, Mută, Șterge, deschisă în sertar)
+  const pr = { lista: [], urmarite: new Set(), context: {}, arata: {}, istoric: {}, imagine: {}, nou: null, adauga: {}, unealta: {} };
   const alProceselor = (ids) => (e) => ids.some((x) => e.cheie === `proces:${x}` || e.cheie.startsWith(`activitate:${x}/`) || e.cheie.startsWith(`subproces:${x}/`));
   // Indexul instantaneului, cu elementele unui proces înlocuite (propunerea, procesul de la o dată).
   function idxCu(elemente, ids) {
@@ -884,6 +885,108 @@
     }
     return { fel: 'acum', prop, idx: stare.idx, model: S.modelDin(stare.idx, pid), dif: null };
   }
+  // ---------- Gesturile cu mouse-ul (2.42.0, contractul 1.27; docs/diagrama-procesului.md, punctul 3) ----------
+  // Trasă pe altă bandă, redenumită (dublu clic sau din sertar), adăugată la un „+”, ștearsă: fiecare gest scrie în
+  // propunerea omului, prin server (`nucleu/gesturi-diagrama.js`), ca schimbarea vorbind. Nu pe telefon, nu pe un proces
+  // nou (ciorna), nu pe „Cum a fost” și nu cât agentul lucrează la propunere.
+  const gesturiPermise = (p, v) => !!window.Diagrama && !tel() && v.fel !== 'istoric' && !(v.prop && (v.prop.observatie || v.prop.stare === 'lucreaza' || v.prop.nou)) && !!stare.idx.element(`proces:${p.id}`);
+  function gest(p, d, corp) {
+    const mea = propunereaMea(p.id);
+    return cere('POST', '/server/propunere/gest', Object.assign({ proces: p.id, propunere: mea ? mea.id : null, benzi: window.Diagrama.benzileVazute(d.L) }, corp)).then((r) => {
+      if (r.json.eroare) { anunta(r.json.eroare.mesaj); return null; }
+      pr.unealta[p.id] = null; pr.adauga[p.id] = null; stare.ciorna = false;
+      if (corp.fel === 'sterge') { sch.sertar = null; sch.ales = null; }
+      anuntaSeparat(p.id, true);
+      return incarcaPropuneri().then(() => { randeaza(); spune(`${r.json.rezumat} Se vede ca propunere, până o păstrezi sau renunți la ea.`); return r.json; });
+    });
+  }
+  function inapoiUnPas(prop) {
+    return cere('POST', `/server/propunere/${prop.id}/inapoi`, {}).then((r) => {
+      if (r.json.eroare) { anunta(r.json.eroare.mesaj); return; }
+      if (prop.proces) anuntaSeparat(prop.proces, true);
+      return incarcaPropuneri().then(() => { randeaza(); spune('Am dat înapoi ultimul gest.'); });
+    });
+  }
+  // Rolurile organizației, pentru „cine o face” și „mută pe altă bandă”: funcția, cu titularii.
+  function rolurileOrganizatiei() {
+    const ctx = window.Diagrama.contextDin(stare.idx);
+    return stare.idx.toate('rol').map((r) => { const x = ctx.rol(r.id); return { valoare: r.id, text: x ? `${x.titlu}${x.titulari.length ? ` · ${x.titulari.join(', ')}` : ''}` : r.id }; })
+      .sort((a, b) => a.text.localeCompare(b.text, 'ro'));
+  }
+  // Locul arătat, în cuvinte, pentru „Schimbă vorbind”.
+  const numeNodului = (N, id) => { const n = N[id]; if (!n) return id; return n.fel === 'decizie' ? `decizia „${n.titlu}”` : n.fel === 'start' ? 'început' : n.fel === 'sfarsit' ? `sfârșitul „${n.titlu}”` : `„${n.titlu}”`; };
+  const spreVorbind = (p, c) => { pr.context[p.id] = c; pr.adauga[p.id] = null; pr.unealta[p.id] = null; sch.sertar = null; randeaza(); setTimeout(() => { const x = document.querySelector('.sch-vorbeste textarea'); if (x) { x.focus(); x.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }, 30); };
+  // „+”: activitatea nouă, cu numele și cine o face; unde nu se poate cu mouse-ul, doar „Spune agentului”.
+  function dialogAdauga(p, d) {
+    const a = pr.adauga[p.id];
+    const N = d.g.N;
+    if (!a || !N[a.de] || !N[a.la] || !gesturiPermise(p, d.v)) return null;
+    const unde = window.Diagrama.loculAdaugarii(d.g, a.de, a.la);
+    const intre = `între ${numeNodului(N, a.de)} și ${numeNodului(N, a.la)}`;
+    const inchide = () => { pr.adauga[p.id] = null; randeaza(); };
+    const rolAl = (n) => (n && n.ref && d.m.activitate[n.ref] ? d.m.activitate[n.ref].rol : null);
+    const roluri = rolurileOrganizatiei();
+    const implicit = rolAl(N[a.de]) || rolAl(N[a.la]) || (roluri[0] || {}).valoare;
+    const form = unde ? h('form', { clasa: 'formular', lasubmit: (ev) => {
+      ev.preventDefault();
+      const v = valori(form);
+      if (!String(v.titlu || '').trim()) { anunta('Scrie numele activității.'); return; }
+      gest(p, d, { fel: 'adauga', titlu: v.titlu, rol: v.rol, unde });
+    } }, camp('Numele activității', h('input', { type: 'text', name: 'titlu', maxlength: '120', autocomplete: 'off', placeholder: 'de exemplu: Verificarea stocului de cutii' })),
+    camp('Cine o face', alege('rol', roluri, implicit)),
+    h('div', { clasa: 'actiuni' }, h('button', { clasa: 'buton', type: 'submit' }, ic('plus'), h('span', { text: 'Adaugă' })))) : null;
+    setTimeout(() => { const x = document.querySelector('#sch-sertar input[name="titlu"]'); if (x && !x.value) x.focus(); }, 30);
+    return h('aside', { id: 'sch-sertar', role: 'dialog', 'aria-label': 'Activitate nouă', lakeydown: (ev) => { if (ev.key === 'Escape') inchide(); } },
+      h('div', { clasa: 'sch-sertar-cap' }, h('div', { style: 'flex:1' }, h('div', { clasa: 'supra', text: 'Activitate nouă' }), h('h3', { text: intre.replace(/^./, (c) => c.toUpperCase()) })),
+        h('button', { clasa: 'inchide', type: 'button', 'aria-label': 'Închide', laclick: inchide }, ic('x'))),
+      h('div', { clasa: 'sch-sertar-corp' }, form || h('p', { clasa: 'mic', text: 'Aici activitatea nouă se pune vorbind: spune-i agentului ce vrei, iar el o așază.' }),
+        form ? h('p', { clasa: 'mic', text: 'Apare pe diagramă ca propunere. Pașii, procedura și ce primește și ce dă mai departe le scrii apoi, cu agentul.' }) : null),
+      h('div', { clasa: 'sch-sertar-subsol' }, h('button', { clasa: form ? 'buton linie' : 'buton', type: 'button', laclick: () => spreVorbind(p, { text: intre, muchie: `${a.de}>${a.la}` }) }, ic('message-circle'), h('span', { text: 'Spune agentului ce vrei aici' }))));
+  }
+  // Sertarul activității: „Redenumește”, „Mută pe altă bandă”, „Șterge”, cu ce cere fiecare.
+  function unelteActivitate(p, d, a) {
+    if (!a || a.scos || !gesturiPermise(p, d.v)) return null;
+    const id = idDin(a.cheie);
+    const u = pr.unealta[p.id] && pr.unealta[p.id].id === id ? pr.unealta[p.id] : null;
+    const deschide = (fel) => { pr.unealta[p.id] = u && u.fel === fel ? null : { fel, id }; randeaza(); };
+    const buton = (fel, iconita, text) => h('button', { clasa: 'buton linie', type: 'button', 'aria-pressed': String(!!u && u.fel === fel), laclick: () => deschide(fel) }, ic(iconita), h('span', { text }));
+    return [buton('redenumeste', 'pencil', 'Redenumește'), buton('muta', 'users', 'Mută pe altă bandă'), buton('sterge', 'x', 'Șterge'), u ? zonaUneltei(p, d, a, id, u) : null];
+  }
+  const idDin = (cheie) => String(cheie).split('/').slice(-1)[0];
+  function zonaUneltei(p, d, a, id, u) {
+    const zona = (...k) => h('div', { clasa: 'sch-unealta' }, k);
+    const vorbind = () => h('button', { clasa: 'buton', type: 'button', laclick: () => spreVorbind(p, { text: `cutia „${a.titlu}”`, muchie: null }) }, ic('message-circle'), h('span', { text: 'Spune agentului' }));
+    if (u.fel === 'redenumeste') {
+      const form = h('form', { clasa: 'formular', lasubmit: (ev) => { ev.preventDefault(); const t = String(valori(form).titlu || '').trim(); if (!t) { anunta('Scrie numele.'); return; } gest(p, d, { fel: 'redenumeste', activitate: id, titlu: t }); } },
+        camp('Numele nou', h('input', { type: 'text', name: 'titlu', value: a.titlu, maxlength: '120', autocomplete: 'off' })),
+        h('div', { clasa: 'actiuni' }, h('button', { clasa: 'buton', type: 'submit' }, ic('check'), h('span', { text: 'Salvează' })), h('span', { clasa: 'mic', text: 'sau dublu clic pe cutie' })));
+      setTimeout(() => { const x = form.querySelector('input'); if (x) { x.focus(); x.select(); } }, 30);
+      return zona(form);
+    }
+    if (u.fel === 'muta') {
+      const roluri = rolurileOrganizatiei().filter((r) => r.valoare !== a.rol);
+      const form = h('form', { clasa: 'formular', lasubmit: (ev) => { ev.preventDefault(); gest(p, d, { fel: 'muta', activitate: id, rol: valori(form).rol }); } },
+        camp('Pe banda cui', alege('rol', roluri, null)),
+        h('div', { clasa: 'actiuni' }, h('button', { clasa: 'buton', type: 'submit' }, ic('check'), h('span', { text: 'Mută' })), h('span', { clasa: 'mic', text: 'sau trage cutia pe altă bandă' })));
+      return zona(form);
+    }
+    // Șterge: ce s-ar strica se spune înainte, din modelul propus (cum ar fi după gesturile de până acum)
+    const m = window.Diagrama.modelDin(d.v.idx, p.id) || d.m;
+    const subAl = (m.subprocese || []).find((s) => s.activitati.includes(id));
+    const titluSub = (s) => s.titlu || s.cand || s.id;
+    const pleaca = (m.subprocese || []).find((s) => s.dupa === id);
+    if (a.decizie) return zona(h('p', { clasa: 'mic', text: `Pe „${a.titlu}” stă decizia „${a.decizie.intrebare || '?'}”. O ștergi vorbind, ca agentul să știe unde duc de acum ieșirile ei.` }), vorbind());
+    if (subAl && subAl.activitati.length === 1) return zona(h('p', { clasa: 'mic', text: `„${a.titlu}” e singura activitate a subprocesului „${titluSub(subAl)}”. Subprocesul se scoate vorbind.` }), vorbind());
+    if (pleaca) return zona(h('p', { clasa: 'mic', text: `Subprocesul „${titluSub(pleaca)}” pornește după „${a.titlu}”. O ștergi vorbind, ca agentul să știe de unde pornește de acum.` }), vorbind());
+    const intorc = (m.subprocese || []).filter((s) => s.apoi === id);
+    const unde = intorc.length ? alege('intoarcere', m.activitati.filter((x) => x !== id && m.activitate[x]).map((x) => ({ valoare: x, text: `la „${m.activitate[x].titlu}”` })), null, 'mai departe, de unde a plecat') : null;
+    const form = h('form', { clasa: 'formular', lasubmit: (ev) => { ev.preventDefault(); gest(p, d, Object.assign({ fel: 'sterge', activitate: id }, unde ? { intoarcere: valori(form).intoarcere || '' } : {})); } },
+      h('p', { clasa: 'mic', text: `„${a.titlu}” iese din proces, cu pașii și procedura ei. Pe diagramă se vede tăiată, până la „Păstrează”; „Renunță” o aduce înapoi.` }),
+      unde ? camp(`Subprocesul „${titluSub(intorc[0])}” se întoarce aici. De acum se întoarce:`, unde) : null,
+      h('div', { clasa: 'actiuni' }, h('button', { clasa: 'buton rau', type: 'submit' }, ic('x'), h('span', { text: 'Șterge' }))));
+    return zona(form);
+  }
+
   // Rândul în cuvinte: ce a spus agentul că s-a schimbat, plus câte apar, dispar și se schimbă.
   function randulSchimbarii(v) {
     const n = v.numar || { apare: 0, dispare: 0, schimbat: 0 };
@@ -942,8 +1045,10 @@
       v.fel !== 'istoric' ? atasatele(p.id).filter((x) => x !== v.prop).map((x) => bannerAtasata(p, x)) : null,
       v.fel !== 'istoric' ? VS.randGoluri(d) : null,
       strans ? VS.stransa(cheie, poateCere ? 'Aici rămân propunerea și „Schimbă vorbind”. În fereastra ei, un clic pe un „+”, pe o săgeată sau pe „Schimbă aici” alege locul despre care vorbești. Când o închizi, diagrama se întoarce aici.' : null)
-        : h('div', { style: 'margin-top:var(--s-3)' }, VS.panza(p, d, { legenda: 'model', alteClicuri: clicPeDiagrama })),
-      dialogScoate(p) || (strans ? null : sertarul(p, d)),
+        : h('div', { style: 'margin-top:var(--s-3)' }, VS.panza(p, d, { legenda: 'model', alteClicuri: clicPeDiagrama,
+          // 2.42.0: trasă pe altă bandă și redenumită pe loc (dublu clic)
+          gesturi: gesturiPermise(p, v) ? { muta: (n, b) => gest(p, d, { fel: 'muta', activitate: n.ref, rol: b.rol }), redenumeste: (n, t) => gest(p, d, { fel: 'redenumeste', activitate: n.ref, titlu: t }), refuz: (t) => anunta(t) } : null })),
+      dialogScoate(p) || (strans ? null : dialogAdauga(p, d) || sertarul(p, d)),
       ist && ist.dif ? listaSchimbarilor(p, ist) : null,
       v.fel !== 'istoric' && !(v.prop && v.prop.observatie) ? casetaVorbeste(p, v) : null,
     ];
@@ -1046,7 +1151,10 @@
       actiuni);
   }
   function butoanePropunere(prop) {
-    if (!prop.schimbate.length && !prop.observatie) return h('span', { clasa: 'mic', text: 'Nu schimbă nimic încă.' });
+    // 2.42.0: „Înapoi un pas”, cât sunt gesturi cu mouse-ul de dat înapoi
+    const inapoi = prop.aOmului && prop.pasiInapoi ? h('button', { clasa: 'buton linie mic', type: 'button', 'data-tip': 'Dă înapoi ultimul lucru făcut cu mouse-ul pe diagramă.', laclick: () => inapoiUnPas(prop) }, ic('history'), h('span', { text: 'Înapoi un pas' })) : null;
+    if (!prop.schimbate.length && !prop.observatie) return [h('span', { clasa: 'mic', text: 'Nu schimbă nimic încă.' }), inapoi, prop.pasiInapoi ? h('button', { clasa: 'buton linie mic', type: 'button', laclick: () => hotaraste(prop, 'renunta') }, h('span', { text: 'Renunță' })) : null];
+    if (inapoi) return [inapoi, butoanePropunere(Object.assign({}, prop, { pasiInapoi: 0 }))];
     if (prop.observatie) {
       return prop.poatePastra ? [h('button', { clasa: 'buton mic', type: 'button', laclick: () => hotaraste(prop, 'pastreaza') }, ic('check'), h('span', { text: 'Păstrează' })),
         h('button', { clasa: 'buton linie mic', type: 'button', laclick: () => hotaraste(prop, 'renunta') }, h('span', { text: 'Nu o păstrez' }))]
@@ -1097,7 +1205,7 @@
       : h('div', { clasa: 'msg agent' }, h('span', { clasa: 'cine', text: ag.cine }), h('div', { clasa: 'formatat' }, P.formatat ? P.formatat(x.text) : x.text), x.cost != null ? h('small', { clasa: 'cost', text: `${x.cost.toFixed(2)} $` }) : null))) : [];
     return h('section', { clasa: 'sch-vorbeste' },
       h('div', { clasa: 'cap-v' }, ic('message-circle'), h('div', {}, h('b', { text: 'Schimbă vorbind' }),
-        h('small', { text: `Spune ce vrei, în cuvintele tale. ${ag.nume} schimbă modelul și îți arată propunerea pe diagramă. Poți și să arăți: apasă pe „+” dintre două cutii, pe o săgeată sau pe o cutie („Schimbă aici”).` }))),
+        h('small', { text: `Spune ce vrei, în cuvintele tale. ${ag.nume} schimbă modelul și îți arată propunerea pe diagramă. Poți și să arăți: apasă pe o săgeată sau pe o cutie („Schimbă aici”).${gesturiPermise(p, v) ? ' Sau schimbi cu mouse-ul: tragi o cutie pe altă bandă, dublu clic pe ea o redenumește, „+” adaugă una.' : ''}` }))),
       fir.length ? h('div', { clasa: 'fir' }, fir) : null,
       lucreaza ? h('p', { clasa: 'lucreaza', text: `${ag.nume} schimbă modelul… Poți merge prin alte pagini; propunerea apare pe diagramă.` }) : null,
       prop && prop.stare === 'eroare' ? h('p', { clasa: 'atentie-text', text: prop.mesaj }) : null,
@@ -1111,8 +1219,16 @@
   function clicPeDiagrama(t, p, d, alegeAltfel) {
     const N = d.g.N;
     const nume = (id) => { const n = N[id]; if (!n) return id; return n.fel === 'decizie' ? `decizia „${n.titlu}”` : n.fel === 'start' ? 'început' : n.fel === 'sfarsit' ? `sfârșitul „${n.titlu}”` : `„${n.titlu}”`; };
+    // un clic în altă parte a diagramei închide activitatea nouă începută la un „+”
+    if (!t.dataset.maner) pr.adauga[p.id] = null;
     const alege = alegeAltfel || ((c) => { pr.context[p.id] = c; sch.sertar = null; randeaza(); setTimeout(() => { const x = document.querySelector('.sch-vorbeste textarea'); if (x) { x.focus(); x.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }, 30); });
-    if (t.dataset.maner) { const l = d.L.locuri[Number(t.dataset.maner)]; if (l) alege({ text: `între ${nume(l.de)} și ${nume(l.la)}`, muchie: `${l.de}>${l.la}` }); return true; }
+    if (t.dataset.maner) {
+      const l = d.L.locuri[Number(t.dataset.maner)];
+      // 2.42.0: în pagina procesului, „+” deschide activitatea nouă (cu „Spune agentului ce vrei aici” alături)
+      if (l && !alegeAltfel && gesturiPermise(p, d.v)) { pr.adauga[p.id] = { de: l.de, la: l.la }; pr.unealta[p.id] = null; sch.sertar = null; sch.ales = null; randeaza(); return true; }
+      if (l) alege({ text: `între ${nume(l.de)} și ${nume(l.la)}`, muchie: `${l.de}>${l.la}` });
+      return true;
+    }
     if (t.dataset.muchie) {
       const [de, la] = t.dataset.muchie.split('>');
       const mu = d.g.muchii.find((x) => x.de === de && x.la === la);
@@ -1175,7 +1291,8 @@
           scrie('observatie.adauga', { text: v.text, fel: 'problema', despre: a.cheie }, { mesaj: 'Observația e în Jurnalul Operațional. Pe diagramă apare punctul ei.' });
         } }, camp(`Ce ai văzut la „${a.titlu}”?`, h('textarea', { name: 'text', placeholder: 'de exemplu: clienții nu înțeleg prețul pe trei cantități' })), h('button', { clasa: 'buton', type: 'submit' }, ic('send'), h('span', { text: 'Trimite în Jurnal' })));
         const obsCaseta = deschizator('Scrie o observație', form, 'buton linie', 'lightbulb');
-        return [schimbaAici(a.titlu), acum ? obsCaseta.buton : null,
+        // 2.42.0: „Redenumește”, „Mută pe altă bandă”, „Șterge”, întâi
+        return [unelteActivitate(p, d, a), schimbaAici(a.titlu), acum ? obsCaseta.buton : null,
           acum ? h('a', { clasa: 'buton linie', href: `#/activitate/${a.cheie.slice('activitate:'.length)}` }, h('span', { text: 'Pagina activității' })) : null, acum ? obsCaseta.zona : null];
       },
     });

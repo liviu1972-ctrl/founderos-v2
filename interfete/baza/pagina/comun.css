@@ -735,6 +735,17 @@ pre { white-space: pre-wrap; word-break: break-word; font: .84375rem/1.5 ui-mono
 .sch-derulare { overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .sch-foaie { position: relative; }
 .sch-foaie > svg { position: absolute; left: 0; top: 0; }
+/* 2.42.0: gesturile cu mouse-ul pe diagramă (founderOS): trasul unei activități pe altă bandă și redenumirea pe loc */
+.sc.trage .n-activitate:not(.dif-dispare) { cursor: grab; }
+.sc.trage { user-select: none; -webkit-user-select: none; touch-action: pan-x pan-y; }
+.sc .nod.tras { cursor: grabbing; opacity: .9; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .18)); }
+.sc .tinta-banda { fill: color-mix(in srgb, var(--accent) 10%, transparent); stroke: var(--accent); stroke-width: 2; stroke-dasharray: 7 5; pointer-events: none; }
+.sc .tinta-banda.nu { fill: color-mix(in srgb, var(--rau) 8%, transparent); stroke: var(--rau); }
+.sc .tinta-banda.ascunsa { display: none; }
+body.sch-trage, body.sch-trage * { cursor: grabbing !important; }
+.sch-eticheta-tras { position: fixed; z-index: 50; pointer-events: none; background: var(--text); color: var(--foaie); font: 600 .8125rem var(--sans); padding: .25rem .5rem; border-radius: .375rem; box-shadow: var(--umbra); white-space: nowrap; }
+/* `input.` ca să treacă peste regula câmpurilor de text (margine, înălțime minimă, colțuri rotunjite) */
+input.sch-redenumeste, input.sch-redenumeste:focus { position: absolute; z-index: 3; box-sizing: border-box; font: 600 .9375rem var(--sans); color: var(--text); background: var(--foaie); border: 2px solid var(--accent); border-radius: 0; padding: 0 .625rem; margin: 0; min-height: 0; outline: none; box-shadow: var(--umbra); }
 .sch-capete { position: sticky; left: 0; top: 0; z-index: 2; overflow: hidden; }
 .sch-capete-in { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .sch-cap { position: absolute; left: 0; background: var(--zona); border-right: 1px solid var(--linie); border-bottom: 1px solid var(--linie); padding: 16px 14px 10px 18px; display: flex; flex-direction: column; gap: 2px; line-height: 1.3; } /* px: în desen */

@@ -44,6 +44,98 @@
       return e;
     }
 
+    // ---------- Gesturile cu mouse-ul (2.42.0; docs/diagrama-procesului.md, punctul 3) ----------
+    // Doar în founderOS și doar pe orizontală: aplicația dă cârligele `g`: { muta(n, banda), redenumeste(n, titlu),
+    // refuz(text) }. Se trage doar o activitate (nu o decizie, un subproces sau un sfârșit), doar pe banda unui rol;
+    // benzile nu se mișcă, se mișcă doar cutia. Clicul simplu deschide sertarul, ca până acum.
+    function gesturiPe(svg, p, d, Z, g) {
+      svg.classList.add('trage');
+      svg.addEventListener('pointerdown', (ev) => {
+        if (ev.button !== 0) return;
+        const t = ev.target.closest('[data-nod]');
+        const n = t ? d.g.N[t.dataset.nod] : null;
+        if (!n || n.fel !== 'activitate' || n.scos) return;
+        const start = { x: ev.clientX, y: ev.clientY };
+        const deLa = d.L.benzi.find((b) => b.id === n.banda) || null;
+        let tras = false;
+        let tinta = null;
+        let eticheta = null;
+        let fond = null;
+        const curata = () => {
+          window.removeEventListener('pointermove', misca);
+          window.removeEventListener('pointerup', lasa);
+          window.removeEventListener('keydown', tasta);
+          t.removeAttribute('transform'); t.classList.remove('tras');
+          if (fond) fond.remove();
+          if (eticheta) eticheta.remove();
+          document.body.classList.remove('sch-trage');
+        };
+        const misca = (e) => {
+          const dx = e.clientX - start.x;
+          const dy = e.clientY - start.y;
+          if (!tras && Math.hypot(dx, dy) < 6) return;
+          if (!tras) {
+            tras = true;
+            t.classList.add('tras');
+            t.parentNode.appendChild(t);
+            document.body.classList.add('sch-trage');
+            fond = document.createElementNS(SVG, 'rect');
+            fond.setAttribute('class', 'tinta-banda');
+            fond.setAttribute('x', '0');
+            fond.setAttribute('width', String(d.L.W));
+            svg.insertBefore(fond, t);
+            eticheta = h('div', { clasa: 'sch-eticheta-tras' });
+            document.body.appendChild(eticheta);
+          }
+          t.setAttribute('transform', `translate(${(dx / Z).toFixed(1)} ${(dy / Z).toFixed(1)})`);
+          const r = svg.getBoundingClientRect();
+          tinta = S.bandaLa(d.L, (e.clientY - r.top) / Z);
+          const nu = !tinta || tinta.afara || tinta.rol === '?';
+          const aceeasi = tinta && deLa && tinta.id === deLa.id;
+          if (tinta) { fond.setAttribute('y', String(tinta.v0)); fond.setAttribute('height', String(tinta.v1 - tinta.v0)); }
+          fond.setAttribute('class', `tinta-banda${nu ? ' nu' : ''}${!tinta || aceeasi ? ' ascunsa' : ''}`);
+          eticheta.textContent = !tinta ? '' : aceeasi ? 'Rămâne pe banda ei' : nu ? `Aici nu: ${tinta.afara ? 'banda celor din afară' : 'banda fără rol'}` : `Pe banda ${tinta.titlu}${tinta.titulari && tinta.titulari.length ? ` · ${tinta.titulari.join(', ')}` : ''}`;
+          eticheta.style.left = `${e.clientX + 14}px`; // px: lângă cursor
+          eticheta.style.top = `${e.clientY + 16}px`; // px: lângă cursor
+          eticheta.hidden = !eticheta.textContent;
+        };
+        const lasa = () => {
+          curata();
+          if (!tras) return;
+          sch.dupaTras = true;
+          setTimeout(() => { sch.dupaTras = false; }, 0);
+          if (!tinta || (deLa && tinta.id === deLa.id)) return;
+          if (tinta.afara || tinta.rol === '?') { g.refuz(tinta.afara ? `Pe banda „${tinta.titlu}” nu se pune o activitate: acolo stă doar ce se așteaptă de la cei din afară.` : 'Alege banda unui rol.'); return; }
+          g.muta(n, tinta);
+        };
+        const tasta = (e) => { if (e.key === 'Escape') { tras = false; curata(); } };
+        window.addEventListener('pointermove', misca);
+        window.addEventListener('pointerup', lasa);
+        window.addEventListener('keydown', tasta);
+      });
+    }
+    // Câmpul de redenumire, pus peste cutie: Enter sau clic alături păstrează, Escape lasă numele cum era.
+    function redenumirePeLoc(n, Z, g) {
+      let gata = false;
+      const termina = (pastreaza) => {
+        if (gata) return;
+        gata = true;
+        sch.redenumire = null;
+        stare.ciorna = false;
+        const t = camp.value.replace(/\s+/g, ' ').trim();
+        if (pastreaza && t && t !== n.titlu) g.redenumeste(n, t);
+        else o.randeaza();
+      };
+      const camp = h('input', { type: 'text', clasa: 'sch-redenumeste', value: n.titlu, maxlength: '120', 'aria-label': `Numele nou pentru „${n.titlu}”`,
+        style: `left:${Math.round((n.x - n.w / 2) * Z)}px;top:${Math.round((n.y - n.h / 2) * Z)}px;width:${Math.round(n.w * Z)}px;height:${Math.round(n.h * Z)}px`, // px: geometria diagramei
+        lakeydown: (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); termina(true); } else if (ev.key === 'Escape') { ev.preventDefault(); termina(false); } } });
+      camp.addEventListener('blur', () => termina(true));
+      // cât scrie omul, pagina nu se desenează din nou (recitirea de fundal ar șterge câmpul)
+      stare.ciorna = true;
+      requestAnimationFrame(() => { camp.focus(); camp.select(); });
+      return camp;
+    }
+
     // „Listă” sau „Diagramă”: alegerea omului, ținută în locul lui personal (`vedere_proces`, prin server), aceeași în
     // amândouă aplicațiile.
     function vederi(vedere, titluLista) {
@@ -108,7 +200,24 @@
       const svg = inPagina(d.arbore);
       svg.setAttribute('width', String(Math.round(Lz.W * Z)));
       svg.setAttribute('height', String(Math.round(Lz.H * Z)));
-      svg.addEventListener('click', (ev) => clic(ev, p, d, x.alteClicuri));
+      const G2 = x.gesturi && orient === 'oriz' ? x.gesturi : null;
+      svg.addEventListener('click', (ev) => {
+        // după o tragere, clicul de la sfârșit nu deschide sertarul; al doilea clic pe aceeași cutie o redenumește
+        if (sch.dupaTras) { sch.dupaTras = false; return; }
+        // doar clicul pe cutie, nu pe un semn de pe ea („?”, observațiile), ca în `clic`
+        const t = G2 ? ev.target.closest('[data-gol],[data-marca],[data-obs],[data-obiect],[data-predare],[data-sub],[data-faza],[data-maner],[data-muchie],[data-nod]') : null;
+        const n = t && t.dataset.nod ? d.g.N[t.dataset.nod] : null;
+        // sertarul se deschide după o clipă (250 ms): deschis pe loc, pagina se desenează din nou și al doilea clic
+        // ar cădea pe sertar, nu pe cutie (proba pe viu, 19 dec.)
+        if (n && n.fel === 'activitate' && !n.scos) {
+          if (sch.ultimClic && sch.ultimClic.id === n.id) { clearTimeout(sch.ultimClic.ceas); sch.ultimClic = null; sch.redenumire = n.id; o.randeaza(); return; }
+          if (sch.ultimClic) clearTimeout(sch.ultimClic.ceas);
+          sch.ultimClic = { id: n.id, ceas: setTimeout(() => { sch.ultimClic = null; clic(ev, p, d, x.alteClicuri); }, 250) };
+          return;
+        }
+        clic(ev, p, d, x.alteClicuri);
+      });
+      if (G2) gesturiPe(svg, p, d, Z, G2);
       svg.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); clic(ev, p, d, x.alteClicuri); } });
       // capetele benzilor: o coloană lipicioasă, ca numele rolului să rămână în vedere la derulare
       const capete = orient === 'oriz' && Lz.cap ? h('div', { clasa: 'sch-capete', style: `width:${Math.round(Lz.cap * Z)}px;height:${Math.round(Lz.H * Z)}px` }, // px: geometria diagramei
@@ -121,6 +230,8 @@
               : !b.afara && b.agent ? h('span', { clasa: 'ag' }, ic('bot'), `cu agentul ${b.agent}`) : null);
         }))) : null;
       const foaie = h('div', { clasa: 'sch-foaie', style: `width:${Math.round(Lz.W * Z)}px;height:${Math.round(Lz.H * Z)}px` }, capete, svg); // px: geometria diagramei
+      // 2.42.0: redenumirea pe loc, peste cutie (dublu clic)
+      if (G2 && sch.redenumire && d.g.N[sch.redenumire]) foaie.appendChild(redenumirePeLoc(d.g.N[sch.redenumire], Z, G2));
       const mh = x.plin ? inaltDisp : orient === 'vert' ? Math.min(Lz.H * Z + 2, window.innerHeight * 0.72) : Math.min(Lz.H * Z + 2, inaltDisp + 40 * k);
       const derulare = h('div', { clasa: 'sch-derulare', style: `height:${Math.round(mh)}px` }, foaie); // px: înălțimea măsurată a ferestrei
       // derularea rămâne unde a lăsat-o omul când pagina se desenează din nou (desfacere, recitire); la un caz, doar cât

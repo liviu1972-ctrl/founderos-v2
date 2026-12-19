@@ -1,9 +1,9 @@
-// Contractul founderOS pentru interfețe, versiunea 1.26: forma datelor dintre program și orice interfață, vizuală sau nu.
+// Contractul founderOS pentru interfețe, versiunea 1.27: forma datelor dintre program și orice interfață, vizuală sau nu.
 // E sursa de adevăr. Regulile și operațiile, pe limba omului: README.md. Exemple complete: exemple.json.
 // Cheile sunt fără diacritice; textele de afișat vin gata scrise, în limba organizației (`loc.limba`).
 // Aceeași formă, ca date pe care programul le rulează fără compilator: verifica.js. Testul le ține la fel.
 
-export type VersiuneContract = '1.26';
+export type VersiuneContract = '1.27';
 /** 1.16: gesturile pe lucrul pregătit (lista din `nucleu/pregatite.js`, citită de pagină la `GET /contract/gesturi`). */
 export type Gest = 'pastreaza' | 'corecteaza' | 'scoate' | 'nu-acum' | 'nu-e-cazul' | 'facut' | 'bagheta' | 'in-chat' | 'razgandire';
 /** ^[a-z0-9][a-z0-9-]{0,63}$: numele fișierului sau al folderului; stabil, nu depinde de titlu. */
@@ -149,6 +149,7 @@ export interface CampuriProces {
   sfarsituri: Sfarsit[];                          // 1.5: sfârșiturile numite: cel cu rezultat și ieșirile fără rezultat
   faze: Faza[];                                   // 1.5: grupuri de activități principale, la rând, cu nume („Descoperire”)
   goluri: Gol[];                                  // 1.5: ce nu spune modelul, calculat de program (docs/diagrama-procesului.md, punctul 4)
+  benzi: Id[];                                    // 1.27: ordinea benzilor rolurilor pe diagramă, de sus în jos; rolurile care lipsesc vin după, în ordinea în care apar
   ultimulRezultat: RezultatAutomat | null;        // 1.8: la un proces cu declanșator automat, rezultatul ultimului caz (§8); altfel null
   urmatoareaRulare: Zi | null;                    // 1.8: în locul personal, ziua rulării următoare, din calendarul ceasului; altfel null
 }
@@ -1806,6 +1807,7 @@ export interface Propunere {
   observatie: Cheie | null;                       // trimisă ca observație de un membru fără drept: observația ei
   poatePastra: boolean;                           // omul de la calculator e administrator al organizației
   aOmului: boolean;                               // e propunerea omului de la calculator (nu una din Jurnal)
+  pasiInapoi: number;                             // 1.27: câte gesturi cu mouse-ul se pot da înapoi („Înapoi un pas”); 0 fără ele
 }
 export interface Propuneri {
   contract: VersiuneContract;

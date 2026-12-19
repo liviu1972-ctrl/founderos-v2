@@ -30,6 +30,9 @@
 //   GET  /contract/propuneri, GET /contract/proces-la?proces=<id>&la=<zi>   1.6: propunerile; procesul de la o dată
 //   POST /server/propunere                 { text, proces?, propunere?, loc?, din?, imagine? }: agentul schimbă o propunere
 //   POST /server/propunere/<id>/(pastreaza|renunta|trimite)   „Păstrează” (admin), „Renunță”, „Trimite ca observație”
+//   POST /server/propunere/gest            { proces, propunere?, fel: muta|redenumeste|adauga|sterge, activitate?, rol?,
+//                                          titlu?, unde?: { sub, dupa }, intoarcere?, benzi? }: un gest cu mouse-ul (2.42.0)
+//   POST /server/propunere/<id>/inapoi     „Înapoi un pas”: ultimul gest se dă înapoi
 //   POST /server/bagheta                   o propunere de text: „mai clar”, „pașii din text”, „gata când” (v1); din 1.16,
 //                                          și refacerea unui lucru pregătit: { cerere: refa, fel, cheie, rand }
 //   GET  /contract/gesturi                 1.16: lista felurilor de lucru pregătit, cu gesturile (nucleu/pregatite.js)
@@ -388,6 +391,20 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
       const c = await corp(req, IMAGINE_MAX);
       if (!c || typeof c !== 'object' || Array.isArray(c)) return trimite(res, 400, eroare('validare', 'Cererea e un obiect JSON.'));
       try { return trimite(res, 202, pornestePropunerea(c)); } catch (e) { return trimite(res, HTTP[e.cod] || 400, eroare(e.cod || 'validare', e.message, e.camp || null)); }
+    }
+    // 2.42.0: un gest cu mouse-ul pe diagramă (nucleu/gesturi-diagrama.js), pe propunerea omului sau pe una nouă; și „Înapoi un pas”
+    if (req.method === 'POST' && (p === '/server/propunere/gest' || /^\/server\/propunere\/p-\d{8}-[a-f0-9]{6}\/inapoi$/.test(p))) {
+      const c = await corp(req);
+      if (!c || typeof c !== 'object' || Array.isArray(c)) return trimite(res, 400, eroare('validare', 'Cererea e un obiect JSON.'));
+      try {
+        const G = require('./gesturi-diagrama');
+        const id = p.endsWith('/inapoi') ? p.split('/')[3] : c.propunere ? String(c.propunere) : null;
+        if (id && sesiuni.vie((Pr.aleOmului(loc, eu).find((x) => x.id === id) || {}).lucrare)) return trimite(res, 409, eroare('conflict', 'Agentul lucrează încă la propunere. Așteaptă să termine.'));
+        const r = p.endsWith('/inapoi') ? G.inapoi(loc, { om: eu, propunere: id })
+          : G.aplica(loc, { om: eu, proces: c.proces, propunere: id, benzi: Array.isArray(c.benzi) ? c.benzi.slice(0, 60) : null, fel: c.fel, activitate: c.activitate, rol: c.rol, titlu: c.titlu, unde: c.unde, intoarcere: c.intoarcere });
+        trimiteCurand();
+        return trimite(res, 200, r);
+      } catch (e) { return trimite(res, HTTP[e.cod] || 400, eroare(e.cod || 'validare', e.message, e.camp || null)); }
     }
     const hot = /^\/server\/propunere\/(p-\d{8}-[a-f0-9]{6})\/(pastreaza|renunta|trimite)$/.exec(p);
     if (req.method === 'POST' && hot) {

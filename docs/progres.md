@@ -386,6 +386,13 @@ Hotărârea: [arhitectura](arhitectura-cazul-fara-activitati.md), cu alegerile c
   - Pachetul agentului Yobi nu cere un pas al lui Liviu: organizațiile îl iau din program (`sabloane/pachete/`, cu `aducere_la_zi`), la aducerea la zi a rolurilor, după ce programul nou ajunge în instalare. Copia din locul pachetelor e rămasă la 0.1.5 și nu e drumul pe care îl primesc organizațiile.
 - [ ] **Etapa a doua**: asistentul aduce în „Activitatea mea” ce are omul de făcut în sistemul de lucru al echipei, pe fiecare conector; începe cu MiniCRM, la cuvântul lui Liviu
 
+### Gesturile cu mouse-ul pe diagramă (19 dec.; §13; §17, S268–S270; §19, 153)
+
+Hotărârea lui Liviu, 19 dec., pe macheta `lucru/machete/v-gesturile-pe-diagrama.html`: patru gesturi, fără reordonare; benzile nu se mută singure; dublu clic redenumește; clicul deschide sertarul, cu butoanele noi acolo; activitățile, dreptunghiuri cu colțuri drepte.
+
+- [x] **Construit și încercat pe viu** (19 dec., pe SalesONE de probă, cu clicuri în browser): trasă pe altă bandă, redenumită cu dublu clic (și Escape), adăugată la „+”, ștearsă din sertar, refuzul pe banda clientului, „Înapoi un pas”, „Păstrează” (commitul în organizație, cu `benzi` scris și modelul fără erori); benzile au rămas în aceeași ordine, cea nouă la urmă. Aplicația 2.42.0, Zona de lucru 1.29.0, contractul 1.27; 1219 teste în `npm test`, 145 în interfețe. Din probă, trei reparații: dublul clic deschidea sertarul (acum sertarul se deschide după o clipă), activitatea adăugată în mijlocul unei faze o rupea (acum intră în fază), câmpul de redenumire era rotunjit.
+- [ ] 👤 Liviu încearcă gesturile pe un proces al lui
+
 ## Lista 2. Pachetele de roluri
 
 - [~] **`ssm-su`**, versiunea 3.2.0 (1 dec., pe rețeta 3, raportul 117: `putere: obliga` pe cele 27 de cărți, semnele în forma programului, „Ce verific și când”, verificarea periodică potrivită la onboarding după numărul de lucrători; 3.1.0 a fost personajul Batman). Înainte, 3.0.0 (12 nov.: pe rețeta 1, trece `pachet.js verifica`, publicată ca tag `ssm-su-3.0.0`; locul de probă a trecut singur de la 2.0.0, cu `firma.md` neatins de loc înlocuit de `organizatia.md`), cu 27 de cărți. Probat pe viu: instalarea, pornirea, răspunsul din lege, aducerea la zi la pornirea sesiunii și, din 11 nov. seara, cartea venită schimbată de la sursă (mai jos).

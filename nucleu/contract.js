@@ -197,6 +197,8 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
         cazuri: { deschise: toateCazurile.filter((C) => C.proces === p.id && C.stare === 'deschis').length, inchise: toateCazurile.filter((C) => C.proces === p.id && C.stare === 'inchis').length },
         // 1.5 (diagrama): se completează mai jos, după ce se știu toate procesele și activitățile
         dinAfara: p.dinAfara.filter((x) => x.id).map((x) => ({ id: x.id, titlu: x.titlu })), sfarsituri: [], faze: [], goluri: [],
+        // 1.27: ordinea benzilor rolurilor pe diagramă (id-uri de roluri), scrisă la prima schimbare cu mouse-ul; poate fi goală
+        benzi: p.benzi,
         // 1.8: la un proces cu declanșator automat, rezultatul ultimului caz și, în locul personal, ziua rulării
         // următoare; se completează mai jos, după cazuri și taskuri
         ultimulRezultat: null, urmatoareaRulare: null,

@@ -91,7 +91,9 @@
 // activități se naște fără task; la `task.incheie`, `ultimulTask` și `caz`; operația `caz.inAfara`. Punctele 6 și 7:
 // la propunerea de task, `pentruCe`, `destinatie`, `dinOficiu` și `pastratIn`; la `propus.pastreaza`, `destinatie`;
 // la `propus.schimba`, câmpul `destinatie`; la task, `mutatIn`; operația `task.muta`.
-const VERSIUNE = '1.26';
+// 1.27 (19 dec., gesturile pe diagramă; docs/diagrama-procesului.md, punctul 3), doar o adăugire: la proces, `benzi`,
+// ordinea benzilor rolurilor pe diagramă, ca benzile să nu se mute singure când omul trage o activitate pe altă bandă.
+const VERSIUNE = '1.27';
 // 1.16: gesturile pe lucrul pregătit; lista lor e a programului (`nucleu/pregatite.js`), aici doar valorile.
 const GESTURI = ['pastreaza', 'corecteaza', 'scoate', 'nu-acum', 'nu-e-cazul', 'facut', 'bagheta', 'in-chat', 'razgandire'];
 const APLICATII_OM = ['founderos', 'zona-de-lucru'];
@@ -412,6 +414,8 @@ const SCHIMBARE = { la: 's', cine: 's', cum: ['interfață', 'rulare autonomă',
 const PROPUNERE = {
   id: 's', proces: 's?', titlu: 's', nou: 'b', de: 'a', la: 's', din: 'k?', stare: ['lucreaza', 'gata', 'eroare'], lucrare: 's?', mesaj: 's?', rezumat: 's?',
   conversatie: { l: 'replica' }, imagine: 'b', elemente: '[o]', erori: { l: 'eroareModel' }, schimbate: '[s]', observatie: 'k?', poatePastra: 'b', aOmului: 'b',
+  // 1.27: câte gesturi cu mouse-ul se pot da înapoi („Înapoi un pas”)
+  pasiInapoi: 'n',
 };
 // 1.6: procesul la o dată din trecut, din istoricul locului: commitul de atunci și elementele procesului
 const PROCES_LA = { contract: 's', proces: 's', la: 's', commit: 's', din: 's?', elemente: '[o]' };
@@ -431,6 +435,8 @@ const CAMPURI = {
     // 1.26: cazurile din founderOS, din toate, și cele închise demult
     cazuri: { o: 'cazuriProces' },
     dinAfara: { l: 'dinAfara' }, sfarsituri: { l: 'sfarsit' }, faze: { l: 'faza' }, goluri: { l: 'gol' },
+    // 1.27: ordinea benzilor rolurilor pe diagramă
+    benzi: '[s]',
     // 1.8: la un proces cu declanșator automat (altfel null)
     ultimulRezultat: { o: 'rezultatAutomat', nul: true }, urmatoareaRulare: 's?',
   },

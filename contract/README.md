@@ -1,4 +1,4 @@
-# Contractul founderOS pentru interfețe (versiunea 1.26)
+# Contractul founderOS pentru interfețe (versiunea 1.27)
 
 Forma datelor dintre program și orice interfață, vizuală sau nu (specificația, §13). O interfață e o variantă de afișare și de interacțiune peste acest contract: citește un instantaneu al locului și scrie doar prin lista de operații. Datele stau în fișierele locului, nu în interfață.
 
@@ -401,6 +401,14 @@ Trei alegeri ale omului, aceleași în toate interfețele de pe calculator (inte
 - **La `proces`, `cazuri`** (`{ deschise, inchise }`): cazurile procesului din founderOS, din toate, și cele închise demult (fără cele anulate).
 - **Golurile procesului** (`goluri`, „de lămurit”) spun și: „<N> cazuri închise și nicio activitate: procesul se poate scrie din ele.” (de la 5), „<N> cazuri lucrate în afara <sistem> în ultimele 30 de zile: de hotărât unde stă procesul.” (de la 3, fără cele trecute) și „<N> cazuri deschise stau pe o activitate care nu mai e în proces.”
 - O interfață care cere 1.18–1.25 merge pe 1.26 fără schimbare. Aplicația founderOS 2.41.0 cere 1.26.
+
+## Benzile pe diagramă (1.27)
+
+**1.27 (19 dec., gesturile pe diagramă; `docs/diagrama-procesului.md`, punctul 3), doar o adăugire.**
+
+- **La `proces`, `benzi`** (listă de id-uri de roluri, poate fi goală): ordinea benzilor rolurilor pe diagramă, de sus în jos. O scrie programul la o schimbare făcută cu mouse-ul pe diagramă (o activitate trasă pe altă bandă, adăugată, scoasă sau redenumită), din benzile pe care omul le vedea, ca benzile să nu se mute singure. Cei din afară stau tot deasupra; rolurile care nu sunt în listă vin după ea, în ordinea în care apar în proces.
+- **La propunere, `pasiInapoi`** (număr): câte gesturi cu mouse-ul se pot da înapoi, unul câte unul („Înapoi un pas”, prin server: `POST /server/propunere/<id>/inapoi`). Gesturile se fac prin server (`POST /server/propunere/gest`), nu prin operații ale contractului: ca schimbarea vorbind, ele scriu doar în copia din propunerea omului.
+- O interfață care cere 1.18–1.26 merge pe 1.27 fără schimbare. Aplicația founderOS 2.42.0 cere 1.27.
 
 ## Ce nu fixează contractul
 

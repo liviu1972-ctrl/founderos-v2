@@ -1,5 +1,9 @@
 # Istoricul Zonei de lucru
 
+## 1.29.0, 19 dec. 2026
+
+Pe diagrama procesului, activitățile sunt dreptunghiuri cu colțuri drepte, ca în founderOS (subprocesele rămân rotunjite), iar benzile stau în ordinea ținută de proces. Piesele comune sunt aduse din nou odată cu aplicația founderOS 2.42.0; gesturile cu mouse-ul sunt doar în founderOS. Rămâne pe contractul 1.18.
+
 ## 1.28.0, 19 dec. 2026
 
 Cazurile unui proces încă fără activități (și cele lucrate în afara sistemului echipei) nu apar în Zona de lucru: nici ele, nici taskurile lor, nici în numărul cazurilor deschise ale procesului. Se lucrează în founderOS, din „Activitatea mea” (arhitectura cazului fără activități, punctul 9). Rămâne pe contractul 1.18; câmpul citit, `faraStafeta`, vine de la contractul 1.26 și lipsește la unul mai vechi, când toate cazurile se arată ca până acum.

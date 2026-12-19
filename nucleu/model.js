@@ -314,6 +314,9 @@ function formaProces(id, d) {
     dinAfara: harti(d.din_afara).map((x) => ({ id: text(x.id), titlu: text(x.titlu) || text(x.id) })),
     sfarsituri: harti(d.sfarsituri).map((x) => ({ id: text(x.id), titlu: text(x.titlu) || text(x.id), fel: text(x.fel) || 'fara-rezultat', proces: text(x.proces) })),
     faze: harti(d.faze).map((x) => ({ id: text(x.id), titlu: text(x.titlu) || text(x.id), activitati: [...new Set(lista(x.activitati))] })),
+    // 2.42.0 (contractul 1.27; docs/diagrama-procesului.md, punctul 3): ordinea benzilor rolurilor pe diagramă, scrisă de
+    // program la prima schimbare făcută cu mouse-ul, ca benzile să nu se mute singure; rolurile nescrise vin după ea
+    benzi: [...new Set(lista(d.benzi))].filter((x) => ID.test(x)),
     // partea a doua (17 nov.): ce a ghicit agentul, cu întrebarea lui; `la` e `subproces:<id>`, `activitate:<id>` sau lipsește (procesul)
     nesigur: nesiguranta(d.nesigur, true),
     cale: cale.proces(id),

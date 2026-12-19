@@ -11,7 +11,7 @@ Până la 1 dec. 2026 s-a numit „schema procesului”; numele e cel din metodo
 
 ## 1. Principiul
 
-**Un singur model, două fețe.** Modelul scris (fișierele procesului, cu numele canonice) e adevărul. Diagrama e desenul lui, făcut de program de fiecare dată din model. Nimeni nu desenează și nimeni nu aranjează: nu există coordonate salvate, cutii trase cu mouse-ul sau un al doilea fișier al desenului. Orice schimbare făcută pe diagramă scrie modelul; orice schimbare a modelului se vede în diagramă.
+**Un singur model, două fețe.** Modelul scris (fișierele procesului, cu numele canonice) e adevărul. Diagrama e desenul lui, făcut de program de fiecare dată din model. Nimeni nu desenează și nimeni nu aranjează: nu există coordonate salvate sau un al doilea fișier al desenului. Orice schimbare făcută pe diagramă scrie modelul; orice schimbare a modelului se vede în diagramă. Din 19 dec. (hotărârea lui Liviu), o cutie se poate trage cu mouse-ul pe altă bandă: tragerea nu așază cutia, ci schimbă rolul activității, iar programul desenează din nou (punctul 3, „Cu mouse-ul”). Singurul lucru de așezare pe care îl ține modelul e ordinea benzilor, ca ele să nu se mute singure.
 
 De ce: o diagramă desenată de mână (draw.io) rămâne în urmă față de procedură din prima săptămână. La SalesONE, legătura dintre diagrame și proceduri e doar numele.
 
@@ -43,11 +43,17 @@ Fără date de caz pe diagramă. Când va exista tranșa B, câte cazuri stau la
 
 ## 3. Cum se schimbă
 
-Trei căi, toate ajung în același model.
+Patru căi, toate ajung în același model.
 
 1. **Vorbind.** Lângă diagramă, omul scrie sau dictează ce vrea, în cuvintele lui: „după ofertă, dacă clientul vrea reducere mai mare de 10%, aprobă Mădălina”. Agentul rolului schimbă modelul. Diagrama arată **propunerea** înainte să fie păstrată: ce apare, verde; ce dispare, tăiat; ce se schimbă, marcat. Omul apasă „Păstrează” sau „Renunță”, ori spune mai departe ce nu e bine. Până la „Păstrează”, modelul organizației nu e schimbat pentru ceilalți.
-2. **Arătând.** Un clic pe o cutie, pe o săgeată sau pe locul dintre două cutii spune agentului despre ce e vorba; omul scrie doar ce vrea acolo („mută asta înaintea cotației”, „aici mai e un pas”). Nu există formular de editare a procesului (hotărârea din 17 nov. rămâne).
-3. **În scris**, din chat sau din fișier, ca până acum.
+2. **Arătând.** Un clic pe o cutie, pe o săgeată sau pe locul dintre două cutii spune agentului despre ce e vorba; omul scrie doar ce vrea acolo („mută asta înaintea cotației”, „aici mai e un pas”). Nu există formular de editare a procesului (hotărârea din 17 nov. rămâne): gesturile de mai jos schimbă doar cine face o activitate, numele ei și locul ei în șir.
+3. **Cu mouse-ul** (hotărârea lui Liviu, 19 dec., după macheta gesturilor: „Mutam prin drag and drop … lane-urile rămân la fel, se mișcă doar dreptunghiul … redenumirea prin dublu click … la click pe dreptunghi se deschide [sertarul] ca și până acum … în plus … ștergere și redenumire … și mutare pe altă bandă”). Patru gesturi, fără reordonare:
+   - **Trasă pe altă bandă:** activitatea trece la rolul benzii; ordinea activităților, deci legăturile, rămâne. Pe banda celor din afară nu se lasă. Se trage doar o activitate, nu o decizie, un subproces sau un sfârșit.
+   - **Redenumită:** dublu clic pe cutie, sau „Redenumește” în sertar.
+   - **Adăugată** la un „+” dintre două cutii: numele și cine o face; restul (pașii, procedura, ce primește și ce dă) se scrie apoi, cu agentul. Unde „+” nu are un loc limpede în șir (lângă o fază strânsă, după un sfârșit), se adaugă vorbind.
+   - **Ștearsă**, din sertar. Ce s-ar strica se face vorbind: o activitate cu decizie (ieșirile ei duc undeva), singura activitate a unui subproces, cea după care pornește un subproces. Când un subproces se întoarce la ea, omul alege unde se întoarce de acum.
+   Clicul simplu deschide sertarul, ca până acum; „Mută pe altă bandă” e și acolo, pentru un rol care n-are încă bandă. Fiecare gest face sau continuă propunerea omului, ca vorbind, cu „Înapoi un pas”, „Păstrează” și „Renunță”. **Benzile nu se mută singure:** la fiecare gest, programul scrie în proces ordinea benzilor pe care o vedea omul (`benzi`), iar cât e deschisă propunerea, o bandă golită rămâne pe locul ei. Nu pe telefon (diagrama curge de sus în jos, într-o singură bandă) și nu în Zona de lucru.
+4. **În scris**, din chat sau din fișier, ca până acum.
 
 **Dintr-o diagramă existentă.** Omul aduce o imagine (o diagramă veche, o poză cu o tablă, un export draw.io). Agentul o citește și scrie ciorna procesului, care apare ca diagramă, cu „?” unde imaginea nu spune destul. Așa intră în founderOS diagramele pe care organizația le are deja.
 
@@ -103,6 +109,8 @@ Sistemul de lucru de bază urmează aceste adăugiri: în Zona de lucru, la „G
 10. În Zona de lucru, Cristina închide taskul „Cotație” și alege ieșirea „clientul nu acceptă”: cazul se închide ca „client pierdut”.
 11. Mădălina scoate diagrama ca imagine și o trimite unui coleg nou.
 12. Fondatorul se uită la diagrama de acum trei luni și vede ce s-a schimbat.
+13. (19 dec.) Mădălina trage „Machetă” de pe banda operatorului de personalizări pe a specialistului de packaging. Benzile stau pe loc; „Machetă” e marcată „schimbat”, cu săgețile ei. Dublu clic pe „Primirea cererii” și o numește „Primirea comenzii”. La „+” dintre „Calculul prețului” și „Machetă” adaugă „Verificarea stocului de cutii”, la operatorul de comenzi. Apasă „Înapoi un pas”, apoi o adaugă din nou și apasă „Păstrează”.
+14. (19 dec.) Andreea vrea să șteargă „Trimiterea ofertei”: pe ea stă decizia clientului, deci sertarul îi spune s-o șteargă vorbind. Șterge „Predarea în producție” și trimite propunerea ca observație.
 
 ## 8. Ordinea propusă
 

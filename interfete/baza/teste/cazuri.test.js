@@ -42,7 +42,7 @@ function instantaneu({ om = 'maria', inchise = 5, golul = true } = {}) {
   ];
   for (let i = 0; i < inchise; i++) elemente.push(caz(`vechi-${i}`, `Comanda veche ${i + 1}`, 'comanda', { stare: 'inchis', campuri: { inchisLa: `${zi(-10 - i)}T10:00:00Z`, rezultat: 'livrată și plătită' } }));
   return {
-    contract: '1.26', la: 'acum', erori: [], schimbari: [],
+    contract: '1.27', la: 'acum', erori: [], schimbari: [],
     loc: { id: 'atelier-nord', nume: 'Atelier Nord', fel: 'organizatie' },
     om: { id: om, nume: om === 'maria' ? 'Maria Pop' : 'Ilinca Marin', agentPersonal: null, primaPagina: 'cerere', vedereProces: 'lista' },
     elemente,

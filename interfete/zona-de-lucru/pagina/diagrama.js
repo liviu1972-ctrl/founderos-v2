@@ -67,6 +67,8 @@
       din_afara: (c.dinAfara || []).map((x) => ({ id: x.id, titlu: x.titlu })),
       sfarsituri: (c.sfarsituri || []).map((s) => ({ id: s.id, titlu: s.titlu, fel: s.fel, proces: s.proces ? idDin(s.proces) : null })),
       faze: (c.faze || []).map((f) => ({ id: f.id, titlu: f.titlu, activitati: f.activitati.map(idDin) })),
+      // 2.42.0 (contractul 1.27): ordinea benzilor rolurilor, ca ele să nu se mute singure
+      benzi: c.benzi || [],
       activitati, subprocese, activitate: A, goluri,
     };
   }
@@ -94,18 +96,22 @@
     return d.text || d.fel;
   }
 
-  // opt: { desfacute: Set(id subproces), strante: Set(id fază), unSir: true pe telefon (o singură bandă) }
+  // opt: { desfacute: Set(id subproces), strante: Set(id fază), unSir: true pe telefon (o singură bandă),
+  //        pastrate: Set(id bandă) benzile care rămân chiar goale (la propunere: cele de dinainte, ca să nu se mute nimic) }
   function grafDin(m, ctx, opt = {}) {
     const A = m.activitate || {};
     const desf = opt.desfacute || new Set();
     const strante = opt.strante || new Set();
     const unSir = !!opt.unSir;
+    const pastrate = unSir ? new Set() : opt.pastrate || new Set();
     const afara = new Set((m.din_afara || []).map((x) => x.id));
     const bandaCui = (c) => (unSir ? 'tot' : c && afara.has(c) ? `afara:${c}` : `rol:${c || '?'}`);
-    // Ordinea benzilor: cei din afară, apoi rolurile, în ordinea în care apar în model (stabilă la desfacere).
+    // Ordinea benzilor: cei din afară, apoi rolurile în ordinea scrisă în proces (`benzi`, 2.42.0: benzile nu se mută
+    // singure când o activitate trece pe altă bandă), apoi cele nescrise, în ordinea în care apar (stabilă la desfacere).
     const ordine = [];
     const vezi = (b) => { if (!ordine.includes(b)) ordine.push(b); };
     (m.din_afara || []).forEach((x) => vezi(bandaCui(x.id)));
+    (m.benzi || []).forEach((r) => { if (!afara.has(r)) vezi(bandaCui(r)); });
     m.activitati.forEach((id) => { const a = A[id]; if (!a) return; vezi(bandaCui(a.rol)); if (a.decizie) vezi(bandaCui(a.decizie.ia || a.rol)); });
     (m.subprocese || []).forEach((s) => { if (s.responsabil) vezi(bandaCui(s.responsabil)); s.activitati.forEach((id) => A[id] && vezi(bandaCui(A[id].rol))); });
 
@@ -132,7 +138,7 @@
         if (!N[f]) { const fz = fazaLui[id]; nod({ id: f, cheie: f, fel: 'faza', faza: fz.id, banda: bandaCui(a.rol), titlu: fz.titlu, nr: fz.activitati.length, principal: true }); P.push(f); }
         return;
       }
-      nod({ id: `a:${id}`, cheie: `a:${id}`, fel: 'activitate', ref: id, banda: bandaCui(a.rol), titlu: a.titlu, principal: true });
+      nod({ id: `a:${id}`, cheie: `a:${id}`, fel: 'activitate', ref: id, banda: bandaCui(a.rol), titlu: a.titlu, principal: true, scos: !!a.scos });
       P.push(`a:${id}`);
       if (a.decizie) { nod({ id: `d:${id}`, cheie: `d:${id}`, fel: 'decizie', ref: id, banda: bandaCui(a.decizie.ia || a.rol), titlu: a.decizie.intrebare || '?', principal: true }); P.push(`d:${id}`); }
     });
@@ -195,7 +201,7 @@
           const a = A[aid];
           if (!a) return;
           const nid = `a:${aid}@${s.id}`;
-          nod({ id: nid, cheie: `a:${aid}`, fel: 'activitate', ref: aid, sub: s.id, banda: bandaCui(a.rol), titlu: a.titlu });
+          nod({ id: nid, cheie: `a:${aid}`, fel: 'activitate', ref: aid, sub: s.id, banda: bandaCui(a.rol), titlu: a.titlu, scos: !!a.scos });
           items.push(nid);
         });
         if (items.length) N[items[0]].primulDin = s.id;
@@ -212,7 +218,7 @@
     });
 
     const folosite = new Set(noduri.map((n) => n.banda));
-    const benzi = [...ordine, ...[...folosite].filter((b) => !ordine.includes(b))].filter((b) => folosite.has(b)).map((id) => {
+    const benzi = [...ordine, ...[...folosite, ...pastrate].filter((b) => !ordine.includes(b))].filter((b, i, l) => (folosite.has(b) || pastrate.has(b)) && l.indexOf(b) === i).map((id) => {
       if (id === 'tot') return { id, titlu: '' };
       if (id.startsWith('afara:')) { const x = (m.din_afara || []).find((o) => `afara:${o.id}` === id); return { id, afara: true, titlu: (x && x.titlu) || id.slice(6) }; }
       const r = id.slice(4);
@@ -292,10 +298,12 @@
     return n;
   }
   // Graful modelului unit, cu legăturile diferenței: cele noi verzi, cele scoase tăiate.
-  function grafCuDif(v, ctx, opt) {
-    const g = grafDin(v.model, ctx, opt);
-    if (v.vechi) {
-      const g0 = grafDin(v.vechi, ctx, opt);
+  // 2.42.0: benzile modelului de dinainte rămân pe diagramă, chiar golite, ca la o activitate trasă pe altă bandă să nu se
+  // mute niciuna.
+  function grafCuDif(v, ctx, opt = {}) {
+    const g0 = v.vechi ? grafDin(v.vechi, ctx, opt) : null;
+    const g = grafDin(v.model, ctx, g0 ? Object.assign({}, opt, { pastrate: new Set(g0.benzi.map((b) => b.id)) }) : opt);
+    if (g0) {
       const cheie = (m) => `${m.de}>${m.la}`;
       const chei0 = new Set(g0.muchii.map(cheie));
       const chei1 = new Set(g.muchii.map(cheie));
@@ -535,7 +543,11 @@
       return { id: f.id, titlu: f.titlu, u0: Math.min(...ns.map((n) => n.u - n.a / 2)), u1: Math.max(...ns.map((n) => n.u + n.a / 2)), v0: K.v0[o], v1: K.v0[o] + fasie };
     });
     // locurile dintre două cutii ale șirului principal, pentru „arătând” (din machetă): pe segmentul dintre ele
-    const locuri = g.muchii.filter((m) => m.principal && m.pts && !m.dif && m.de !== 'sf:rezultat').map((m) => {
+    // 2.42.0: și pe săgețile unei propuneri (nu pe cele tăiate și nu lângă o cutie scoasă), în subprocesele desfăcute și
+    // nu între o activitate și decizia ei (acolo nu încape nimic)
+    const inSub = (id) => /@/.test(id);
+    const locuri = g.muchii.filter((m) => (m.principal || inSub(m.de) || inSub(m.la)) && m.pts && m.dif !== 'dispare' && m.de !== 'sf:rezultat'
+      && !(N[m.de] && N[m.de].scos) && !(N[m.la] && N[m.la].scos) && !(m.de.startsWith('a:') && m.la === `d:${m.de.slice(2)}`)).map((m) => {
       const [a, b] = m.pts.length > 2 ? [m.pts[1], m.pts[2]] : [m.pts[0], m.pts[1]];
       const p = m.pts.length > 2 ? (o === 'oriz' ? [a[0], (a[1] + b[1]) / 2] : [(a[0] + b[0]) / 2, a[1]]) : [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
       return { de: m.de, la: m.la, x: p[0], y: p[1] };
@@ -818,7 +830,8 @@
     const k = [];
     const etRol = (id) => { const r = o.ctx.rol(id); return r ? r.titlu : null; };
     if (n.fel === 'activitate' || n.fel === 'subproces' || n.fel === 'faza') {
-      k.push(E('rect', { class: 'corp', x: f1(x0), y: f1(y0), width: n.w, height: n.h, rx: 12 }));
+      // 2.42.0 (Liviu, 19 dec.): activitatea e un dreptunghi cu colțuri drepte; subprocesul și faza rămân rotunjite
+      k.push(E('rect', { class: 'corp', x: f1(x0), y: f1(y0), width: n.w, height: n.h, rx: n.fel === 'activitate' ? 0 : 12 }));
       if (n.fel === 'subproces') k.push(E('rect', { class: 'corp2', x: f1(x0 + 4), y: f1(y0 + 4), width: n.w - 8, height: n.h - 8, rx: 9 }));
       if (n.fel === 'faza') k.push(E('rect', { class: 'corp2 faza2', x: f1(x0 + 4), y: f1(y0 + 4), width: n.w - 8, height: n.h - 8, rx: 9 }));
       k.push(ic(n.fel === 'subproces' ? 'git-branch' : n.fel === 'faza' ? 'list-checks' : (a && a.iconita) || FEL_IC[fel], x0 + 13, n.y - 9, 18));
@@ -1106,5 +1119,29 @@
     return { svg, cols, rows, W: LW * k, H: LH * k };
   }
 
-  return { modelDin, contextDin, grafDin, aseaza, deseneaza, text, amprenta, estimare, rupe, hartaGraf, golPe, STIL, CULORI, stilDeScos, DIM, K, diferenta, grafCuDif, cazPeGraf, loculCazului, cilindru, fluxDesen, FLX };
+  // ---------- 6. Gesturile (2.42.0): unde intră o activitate adăugată la un „+” și pe ce bandă cade una trasă ----------
+
+  // Locul „+” dintre `de` și `la`, în forma gestului: { sub: id subproces | null, dupa: id activitate | null }; null unde
+  // nu se poate adăuga cu mouse-ul (lângă o fază strânsă, un subproces strâns, un sfârșit) și se spune vorbind.
+  function loculAdaugarii(g, de, la) {
+    const a = g.N[de];
+    const b = g.N[la];
+    if (!a || !b) return null;
+    const sub = (n) => (n.fel === 'activitate' && n.sub ? n.sub : null);
+    if (sub(b) && sub(a) !== sub(b)) return { sub: sub(b), dupa: null };
+    if (sub(a)) return { sub: sub(a), dupa: a.ref };
+    const mu = g.muchii.find((x) => x.de === de && x.la === la);
+    if (!mu || !mu.principal) return null;
+    if (a.fel === 'start') return { sub: null, dupa: null };
+    if (a.fel === 'activitate' || a.fel === 'decizie') return { sub: null, dupa: a.ref };
+    return null;
+  }
+
+  // Banda de sub punctul `y` (în unitățile diagramei, de-a curmezișul, pe orizontală), sau null.
+  const bandaLa = (L, y) => (L.orient === 'oriz' ? L.benzi.find((b) => y >= b.v0 && y <= b.v1) || null : null);
+
+  // Ordinea benzilor rolurilor pe care o vede omul (id-urile rolurilor, fără cei din afară), de trimis cu gestul.
+  const benzileVazute = (L) => L.benzi.filter((b) => b.rol && b.rol !== '?').map((b) => b.rol);
+
+  return { modelDin, contextDin, grafDin, aseaza, deseneaza, text, amprenta, estimare, rupe, hartaGraf, golPe, STIL, CULORI, stilDeScos, DIM, K, diferenta, grafCuDif, cazPeGraf, loculCazului, cilindru, fluxDesen, FLX, loculAdaugarii, bandaLa, benzileVazute };
 }));

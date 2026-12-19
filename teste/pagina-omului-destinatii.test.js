@@ -110,7 +110,7 @@ async function pagina(loc) {
     let j = {};
     if (cale === '/contract/instantaneu') j = C.instantaneu(loc, { om: 'ilinca' });
     else if (cale.startsWith('/contract/operatie/')) { const n = cale.slice('/contract/operatie/'.length); operatii.push([n, corp]); j = C.executa(loc, n, corp, ILINCA); }
-    else if (cale === '/contract/gesturi') j = { contract: '1.26', feluri: PG.publica() };
+    else if (cale === '/contract/gesturi') j = { contract: '1.27', feluri: PG.publica() };
     else if (cale === '/server/destinatii') j = D.citeste(loc);
     else if (cale === '/server/activitate') j = act.activitatea(loc, 'ilinca');
     else if (cale === '/server/subiect') j = { subiect: null };

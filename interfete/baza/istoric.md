@@ -1,5 +1,18 @@
 # Istoricul interfeței de bază
 
+## 2.42.0, 19 dec. 2026
+
+Diagrama procesului se schimbă și cu mouse-ul (docs/diagrama-procesului.md, punctul 3; hotărârea lui Liviu, 19 dec., după macheta gesturilor; contractul 1.27). Fiecare gest face sau continuă propunerea omului, ca schimbarea vorbind: verde ce apare, tăiat ce dispare, marcat ce se schimbă, până la „Păstrează” sau „Renunță”.
+
+- **Trasă pe altă bandă:** o activitate se trage cu mouse-ul pe banda altui rol; banda pe care ar cădea se conturează, iar o etichetă lângă cursor spune a cui e. Legăturile rămân (ordinea activităților nu se schimbă). Pe banda celor din afară nu se poate lăsa.
+- **Benzile nu se mai mută singure:** la primul gest, procesul ține minte ordinea benzilor pe care o vedea omul; la propunere, banda golită rămâne pe locul ei.
+- **Redenumită:** dublu clic pe cutie pune numele într-un câmp, chiar pe cutie; Enter păstrează, Escape lasă cum era. Ca dublul clic să ajungă la cutie, clicul simplu deschide sertarul după o clipă (un sfert de secundă).
+- **Adăugată în mijlocul unei faze**, activitatea intră și în fază, ca faza să rămână întreagă.
+- **Sertarul activității** (clicul simplu, ca până acum) are în plus „Redenumește”, „Mută pe altă bandă” și „Șterge”. „Șterge” spune dinainte ce s-ar strica: o activitate cu decizie, singura activitate a unui subproces sau cea după care pornește un subproces se șterg vorbind; când un subproces se întoarce la ea, întreabă unde se întoarce de acum.
+- **„+”** dintre două cutii deschide „Activitate nouă”: numele și cine o face (rolul activității dinainte, din oficiu), cu „Spune agentului ce vrei aici” alături. „+” apare și pe săgețile propunerii și în subprocesele desfăcute, nu și între o activitate și decizia ei.
+- **„Înapoi un pas”** pe propunere dă înapoi ultimul gest; „Renunță” rămâne și pe o propunere care nu mai schimbă nimic.
+- **Activitățile sunt dreptunghiuri cu colțuri drepte** (Liviu, 19 dec.); subprocesele și fazele rămân rotunjite.
+
 ## 2.41.0, 19 dec. 2026
 
 Cazurile unui proces încă fără activități și cele lucrate în afara sistemului echipei se lucrează aici, cu taskuri (arhitectura cazului fără activități, punctele 4, 5 și 8; macheta u-3, aleasă de Liviu, 19 dec.: „Da, A, construiește”; contractul 1.26).

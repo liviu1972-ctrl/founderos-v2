@@ -133,6 +133,8 @@ function forma(loc, m, { eu, admin, vie = () => false }) {
     rezumat: m.rezumat || null, conversatie: (m.conversatie || []).map((x) => ({ de: x.de, text: x.text, la: x.la, loc: x.loc || null, cost: Number.isFinite(x.cost) ? x.cost : null })),
     imagine: !!m.imagine, elemente: el, erori: ids.length ? erorileCu(loc, sup, ids) : [], schimbate: schimbate(loc, m),
     observatie: m.observatie || null, poatePastra: admin, aOmului: !m.observatie && m.om === eu,
+    // 1.27: gesturile cu mouse-ul de dat înapoi (`nucleu/gesturi-diagrama.js`); una trimisă ca observație nu le mai are
+    pasiInapoi: m.observatie ? 0 : (m.inapoi || []).length,
   };
 }
 
