@@ -553,7 +553,8 @@ test('un loc cu de toate: fiecare element are forma comună, părinții există 
   // câmpurile pe tip
   // 1.23: fluxul, din ordinea scrisă (`procese:`); Financiar n-are listă, deci null
   assert.deepStrictEqual(E.get('macroproces:flux-de-valoare').campuri, { cod: 'MP01', scop: 'Procesele prin care organizația vinde și livrează.',
-    flux: { procese: ['proces:ofertare', 'proces:livrare'], deoparte: [], predari: [], nepotriviri: [] } });
+    // 2.43.1: Livrarea nu spune din ce pornește, deci pe săgeată e ce predă Ofertarea
+    flux: { procese: ['proces:ofertare', 'proces:livrare'], deoparte: [], predari: [{ de: 'proces:ofertare', la: 'proces:livrare', obiect: { obiect: 'oferta', cheie: 'obiect:oferta', stare: 'trimisa', text: 'Ofertă (trimisă)' }, titlu: 'Ofertă' }], nepotriviri: [] } });
   assert.strictEqual(E.get('macroproces:financiar').campuri.flux, null);
   assert.deepStrictEqual(E.get('proces:ofertare'), {
     tip: 'proces', cheie: 'proces:ofertare', id: 'ofertare', titlu: 'Ofertare', parinte: 'macroproces:flux-de-valoare', stare: 'activ', responsabil: null, divizie: 'retail', versiune: null,

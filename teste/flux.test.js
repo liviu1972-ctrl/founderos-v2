@@ -44,16 +44,18 @@ test('S210: fluxul urmează ordinea scrisă; procesele macroprocesului care nu s
   assert.deepStrictEqual(fluxul(l).procese, ['ofertare', 'atragere', 'comanda']);
 });
 
-test('S211: obiectul de pe săgeată se deduce doar când rezultatul unuia e chiar intrarea următorului; după o cutie goală, săgeată simplă', () => {
+test('S211: obiectul de pe săgeată se deduce când rezultatul unuia e chiar intrarea următorului, sau când următorul nu spune din ce pornește; după o cutie goală, săgeată simplă', () => {
   const f = fluxul(loc());
   assert.deepStrictEqual(f.predari.map((x) => [x.de, x.la, x.titlu, x.obiect.text]), [
     ['atragere', 'ofertare', 'Lead', 'Lead (calificat)'],
     ['ofertare', 'comanda', 'Ofertă', 'Ofertă (acceptată)'],
     ['comanda', 'personalizare', 'Comandă', 'Comandă (fermă)'],
+    // 2.43.1 (S274): Livrarea e o cutie goală și nu spune din ce pornește: pe săgeată, ce predă Personalizarea
+    ['personalizare', 'livrare', 'Cutie', 'Cutie (personalizată)'],
   ]);
   assert.deepStrictEqual(f.predari[0].obiect, { obiect: 'lead', cheie: 'obiect:lead', stare: 'calificat', text: 'Lead (calificat)' });
-  // Personalizarea predă cutia, dar Livrarea e o cutie goală: nu se știe din ce pornește, deci nimic pe săgeată
-  assert.ok(!f.predari.some((x) => x.la === 'livrare' || x.de === 'livrare'));
+  // Livrarea, cutie goală, nu predă nimic: săgeata de după ea rămâne simplă
+  assert.ok(!f.predari.some((x) => x.de === 'livrare'));
 });
 
 test('S212: nepotrivirile — paralel, lipsa din listă; după o cutie goală nu se semnalează nimic', () => {

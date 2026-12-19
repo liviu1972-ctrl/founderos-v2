@@ -1,5 +1,9 @@
 # Istoricul interfeței de bază
 
+## 2.43.1, 19 dec. 2026
+
+Cilindrul de pe flux apare și spre un proces care nu spune din ce pornește (o cutie goală, o primă activitate fără obiect la intrare): arată ce predă procesul dinainte (Liviu, pe Yobi Manufacturing, între Contractare și Comandă; §19, 154, punctul 7). Sertarul spune de unde știe programul, iar la „Îl primește” scrie „cutie goală încă”.
+
 ## 2.43.0, 19 dec. 2026
 
 Fluxul de valoare se desenează ca diagrama procesului, cu același motor și aceeași pânză (Liviu, 19 dec.: „asemănătoare cu cea pentru procese … să folosim același engine”; §19, 154).

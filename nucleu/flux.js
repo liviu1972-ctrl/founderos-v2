@@ -4,7 +4,8 @@
 // Ordinea o scrie omul: `procese: [<id>, …]` în fișierul macroprocesului. Programul doar o verifică, după obiectele care
 // există deja pe activități (intrarea primei activități principale, rezultatul ultimei; `nucleu/obiecte.js`):
 // - între doi vecini din listă, obiectul predat, când rezultatul primului e chiar intrarea următorului (cilindrul de pe
-//   săgeată); altfel nimic: săgeata rămâne simplă;
+//   săgeată), sau când următorul nu spune din ce pornește (o cutie goală, o primă activitate fără obiect la intrare) și
+//   primul predă un obiect (2.43.1); altfel nimic: săgeata rămâne simplă;
 // - unde lista și modelul spun altceva, o nepotrivire, „de lămurit” (nu oprește nimic). După o cutie goală sau un proces
 //   fără obiecte nu se semnalează nimic: la început nu e nepotrivire, e începutul.
 // Un id din listă care nu e proces e singura problemă adevărată: o spune `model.js verifica` (`probleme`).
@@ -75,8 +76,15 @@ function deduce(m, toate, L) {
     const o = comun(prev, id);
     if (o) { predari.push({ de: prev, la: id, obiect: o.obiect, titlu: o.titlu }); return; }
     const c = C.get(id);
-    // fără obiect la intrare (o cutie goală, un proces fără obiecte): e începutul, nu o nepotrivire
-    if (!c.intra.length) return;
+    // fără obiect la intrare (o cutie goală, un proces fără obiecte): e începutul, nu o nepotrivire. Din 19 dec.
+    // (aplicația 2.43.1; Liviu, pe Yobi Manufacturing: „procesul de contractare se încheie cu contract semnat … arată
+    // clar că pornește procesul Comanda. dar în fluxul de valoare nu apare nimic”), cilindrul arată atunci ce predă
+    // procesul dinainte: cel care primește nu spune altceva
+    if (!c.intra.length) {
+      const o2 = C.get(prev).preda[0];
+      if (o2) predari.push({ de: prev, la: id, obiect: o2.obiect, titlu: o2.titlu });
+      return;
+    }
     // cel dinainte, peste cele care merg în paralel (Facturarea dintre Livrare și Feedback nu e „cel dinainte”)
     let j = i - 1;
     while (j > 0 && paralel.has(ordine[j])) j--;

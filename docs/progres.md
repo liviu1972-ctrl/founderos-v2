@@ -396,7 +396,9 @@ Hotărârea lui Liviu, 19 dec., pe macheta `lucru/machete/v-gesturile-pe-diagram
 ### Fluxul de valoare, cu motorul diagramei procesului (19 dec.; §13; §17, S271–S273; §19, 154)
 
 - [x] **Construit și încercat pe viu** (19 dec., pe SalesONE de probă, cu clicuri în browser, la calculator și pe telefon): benzile „Procese” și „Subprocese”, subprocesele sub procesul lor, legate ca un arbore; clicul pe subproces deschide procesul cu el desfăcut; cilindrul „Contract · semnat” cu sertarul lui; rombul, pus o clipă în probă, cu ramura spre procesul următor și cutia „procesul …” sub el. Aplicația 2.43.0, Zona de lucru 1.30.0. Din probă: banda subproceselor, strânsă (cutii mai joase, fără loc de etichete), și obiectul de pe săgeată, pe telefon, înaintea cutiei următoare.
-- [ ] 👤 Liviu se uită la Fluxul de Valoare al Yobi Manufacturing
+- [x] 👤 Liviu s-a uitat la Fluxul de Valoare al Yobi Manufacturing: între Contractare și Comandă (cutie goală) nu era cilindrul
+- [x] **Cilindrul spre o cutie goală** (2.43.1; S274): când procesul următor nu spune din ce pornește, pe săgeată e ce predă cel dinainte; încercat pe SalesONE de probă, cu sertarul care spune de unde știe programul
+- [ ] 👤 Liviu reîmprospătează pagina la Yobi Manufacturing și vede „Contractul · semnat” între Contractare și Comandă
 
 ## Lista 2. Pachetele de roluri
 

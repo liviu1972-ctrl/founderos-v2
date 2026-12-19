@@ -630,6 +630,12 @@
     const ultima = mDe && mDe.activitati.length ? mDe.activitate[mDe.activitati[mDe.activitati.length - 1]] : null;
     const prima = mLa && mLa.activitati.length ? mLa.activitate[mLa.activitati[0]] : null;
     const cuRol = (a) => { const r = a && a.rol ? ctx.rol(a.rol) : null; return a ? `„${a.titlu}”${r ? ` (${r.titlu})` : ''}` : ''; };
+    // 2.43.1: cel care primește poate să nu spună din ce pornește; atunci cilindrul e doar ce predă cel dinainte
+    const ePrima = prima ? stare.idx.element(`activitate:${sv.la}/${mLa.activitati[0]}`) : null;
+    const spunePrima = !!(ePrima && ePrima.campuri && (ePrima.campuri.intrari || []).length);
+    const deUnde = spunePrima ? 'Programul l-a găsit singur: ce dă ultima activitate a primului proces e chiar ce primește prima activitate a celuilalt.'
+      : !prima ? `Programul arată ce dă ultima activitate a „${pDe.titlu}”: „${pLa.titlu}” e încă o cutie goală și nu spune din ce pornește.`
+        : `Programul arată ce dă ultima activitate a „${pDe.titlu}”: prima activitate a „${pLa.titlu}” nu spune din ce pornește.`;
     const href = x.obiect && stare.idx.element(`obiect:${x.obiect}`) ? `#/obiect/${x.obiect}` : null;
     return h('aside', { id: 'sch-sertar', role: 'dialog', 'aria-label': 'Obiectul predat', lakeydown: (ev) => { if (ev.key === 'Escape') inchide(); } },
       h('div', { clasa: 'sch-sertar-cap' }, h('div', { style: 'flex:1' }, h('div', { clasa: 'supra', text: `Obiect, de la „${pDe.titlu}” la „${pLa.titlu}”` }), h('h3', { text: `${x.titlu}${x.stare ? ` · ${x.stare}` : ''}` })),
@@ -637,9 +643,9 @@
       h('div', { clasa: 'sch-sertar-corp' },
         h('dl', { clasa: 'sch-fisa' },
           h('dt', { text: 'Îl predă' }), h('dd', { text: `${pDe.titlu}${ultima ? `, la sfârșit: ${cuRol(ultima)}` : ''}` }),
-          h('dt', { text: 'Îl primește' }), h('dd', { text: `${pLa.titlu}${prima ? `, la început: ${cuRol(prima)}` : ''}` }),
+          h('dt', { text: 'Îl primește' }), h('dd', { text: `${pLa.titlu}${prima ? `, la început: ${cuRol(prima)}` : ', cutie goală încă'}` }),
           h('dt', { text: 'Starea' }), h('dd', { text: !x.obiect ? `„${x.titlu}” nu e încă printre obiectele organizației` : x.necunoscut ? `„${x.stare}”: obiectul n-are starea asta` : `„${x.stare || 'nespusă'}”` })),
-        h('p', { clasa: 'mic', text: 'Programul l-a găsit singur: ce dă ultima activitate a primului proces e chiar ce primește prima activitate a celuilalt.' }),
+        h('p', { clasa: 'mic', text: deUnde }),
         href ? h('p', { clasa: 'mic' }, 'Ce înseamnă, celelalte nume, toate stările și unde se ține: ', h('a', { href, text: `pagina obiectului „${x.titlu}”` }), '.') : null),
       h('div', { clasa: 'sch-sertar-subsol' },
         h('a', { clasa: 'buton linie', href: `#/proces/${sv.de}` }, h('span', { text: `Deschide „${pDe.titlu}”` })),
