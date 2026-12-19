@@ -875,9 +875,11 @@
     const k = [];
     const etRol = (id) => { const r = o.ctx.rol(id); return r ? r.titlu : null; };
     if (n.fel === 'activitate' || n.fel === 'subproces' || n.fel === 'faza') {
-      // 2.42.0 (Liviu, 19 dec.): activitatea e un dreptunghi cu colțuri drepte; subprocesul și faza rămân rotunjite
-      k.push(E('rect', { class: 'corp', x: f1(x0), y: f1(y0), width: n.w, height: n.h, rx: n.fel === 'activitate' ? 0 : 12 }));
-      if (n.fel === 'subproces') k.push(E('rect', { class: 'corp2', x: f1(x0 + 4), y: f1(y0 + 4), width: n.w - 8, height: n.h - 8, rx: 9 }));
+      // 2.42.0 (Liviu, 19 dec.): activitatea e un dreptunghi cu colțuri drepte; faza rămâne rotunjită. 2.43.2 (Liviu,
+      // 19 dec.: „un dreptunghi ca și activitățile dar cu 2 linii paralele pe laturile din stânga și din dreapta … colțuri
+      // drepte”): subprocesul e dreptunghiul activității, cu câte o a doua linie, verticală, lângă laturile din stânga și dreapta
+      k.push(E('rect', { class: 'corp', x: f1(x0), y: f1(y0), width: n.w, height: n.h, rx: n.fel === 'faza' ? 12 : 0 }));
+      if (n.fel === 'subproces') k.push(E('path', { class: 'corp2', d: `M${f1(x0 + 6)} ${f1(y0)}V${f1(y0 + n.h)}M${f1(x0 + n.w - 6)} ${f1(y0)}V${f1(y0 + n.h)}` }));
       if (n.fel === 'faza') k.push(E('rect', { class: 'corp2 faza2', x: f1(x0 + 4), y: f1(y0 + 4), width: n.w - 8, height: n.h - 8, rx: 9 }));
       k.push(ic(n.fel === 'subproces' ? 'git-branch' : n.fel === 'faza' ? 'list-checks' : (a && a.iconita) || FEL_IC[fel], x0 + 13, n.y - 9, 18));
       const tw = n.w - 52;

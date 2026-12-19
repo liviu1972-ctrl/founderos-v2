@@ -318,10 +318,11 @@ test('benzile nu se mută singure: ordinea scrisă în proces; la propunere, ban
   assert.deepStrictEqual(deseneaza(toate).g.benzi.map((b) => b.id), ['rol:contabil']);
 });
 
-test('activitatea e un dreptunghi cu colțuri drepte; subprocesul rămâne rotunjit', () => {
+test('activitatea e un dreptunghi cu colțuri drepte; subprocesul la fel, cu câte o linie dublă doar la stânga și la dreapta (2.43.2)', () => {
   const { svg } = deseneaza(S.modelDin(idx, 'livrare'), { desfacute: new Set() });
   assert.match(svg, /class="nod n-activitate[^"]*"[^>]*>\s*<rect class="corp"[^>]* rx="0"/);
-  assert.match(svg, /class="nod n-subproces[^"]*"[^>]*>\s*<rect class="corp"[^>]* rx="12"/);
+  assert.match(svg, /class="nod n-subproces[^"]*"[^>]*>\s*<rect class="corp"[^>]* rx="0"[^>]*>(<\/rect>)?\s*<path class="corp2" d="M[\d.]+ [\d.]+V[\d.]+M[\d.]+ [\d.]+V[\d.]+"/);
+  assert.doesNotMatch(svg, /class="nod n-subproces[^"]*"[^>]*>\s*<rect class="corp"[^>]*>(<\/rect>)?\s*<rect class="corp2"/);
 });
 
 test('„+” pentru gesturi: și pe săgețile propunerii și în subprocesul desfăcut, nu între activitate și decizia ei; locul adăugării', () => {

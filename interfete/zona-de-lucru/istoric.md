@@ -1,5 +1,9 @@
 # Istoricul Zonei de lucru
 
+## 1.30.1, 19 dec. 2026
+
+Pe diagrama procesului, subprocesul e un dreptunghi cu colțuri drepte, ca activitatea, cu câte o a doua linie verticală lângă latura din stânga și cea din dreapta (piesele comune, odată cu aplicația founderOS 2.43.2). Rămâne pe contractul 1.18.
+
 ## 1.30.0, 19 dec. 2026
 
 Piesele comune sunt aduse din nou odată cu aplicația founderOS 2.43.0 (fluxul de valoare desenat cu motorul diagramei procesului; benzile care își spun ce stă pe ele; obiectul de pe săgeată, pe telefon, înaintea cutiei următoare). În Zona de lucru nu se schimbă nimic de văzut. Rămâne pe contractul 1.18.

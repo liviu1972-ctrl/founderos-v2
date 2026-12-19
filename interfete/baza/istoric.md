@@ -1,5 +1,9 @@
 # Istoricul interfeței de bază
 
+## 2.43.2, 19 dec. 2026
+
+Subprocesul se desenează ca o activitate, un dreptunghi cu colțuri drepte, dar cu câte o a doua linie verticală lângă latura din stânga și cea din dreapta (înainte: chenar dublu de jur împrejur, cu colțuri rotunjite), pe diagrama procesului și pe fluxul de valoare (Liviu, 19 dec.).
+
 ## 2.43.1, 19 dec. 2026
 
 Cilindrul de pe flux apare și spre un proces care nu spune din ce pornește (o cutie goală, o primă activitate fără obiect la intrare): arată ce predă procesul dinainte (Liviu, pe Yobi Manufacturing, între Contractare și Comandă; §19, 154, punctul 7). Sertarul spune de unde știe programul, iar la „Îl primește” scrie „cutie goală încă”.
