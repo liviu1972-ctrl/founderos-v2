@@ -17,15 +17,21 @@ function cine(de, om) {
 
 const AJUTOR = `Cazurile locului founderOS. Răspunsul e JSON.
 
-  deschide <proces> '<json>'         { titlu, context? }   scrie cazul și creează taskul primei activități
+  deschide <proces> '<json>'         { titlu, context?, inAfara? }   scrie cazul și creează taskul primei activități (fără activități, fără task)
   lista                              cazurile deschise, cu taskurile lor deschise (cu --toate, și cele închise sau anulate)
   arata <id>                         cazul, cu taskurile lui pe scurt
   inchide <id> '<json>'              { rezultat }   îl închide omul înainte de capăt, cu rezultatul lui
   anuleaza <id> '<json>'             { explicatie }   taskurile deschise ale cazului se anulează cu aceeași explicație
+  in-afara <id> '<json>'             { raspuns: "trecut" | "ramane" | null, adresa? }   răspunsul responsabilului procesului
+                                     la un caz lucrat în afara sistemului echipei (doar un om); null anulează răspunsul
 
 Un caz e execuția unui proces. Înaintează singur: când taskul unei activități se încheie cu „reusita” (task.js incheie),
 apare taskul activității următoare, iar după ultima cazul se închide cu rezultatul ei. Un task încheiat altfel nu duce
 cazul mai departe: rămâne deschis până îl închide sau îl anulează un om.
+Un proces fără activități primește cazuri fără niciun task: taskurile le pune omul (task.js creeaza, cu „caz”), doar
+membrilor organizației. Un asemenea caz nu se închide singur: la ultimul task închis, răspunsul are „ultimulTask”, iar
+omul îl închide cu caz.js inchide. La un proces ținut în alt sistem de lucru, cazul se deschide aici doar cu
+"inAfara": true (lucrat în afara sistemului; responsabilul procesului îl vede și răspunde cu in-afara).
 Un subproces se aplică doar dacă o spune cine încheie taskul dinaintea lui: task.js incheie … "subprocese": ["<id>"].
 
 ${FORMA}
@@ -55,7 +61,7 @@ function main(argv) {
 
   switch (cmd) {
     case 'deschide': {
-      const r = c.deschide(loc, { proces: id, titlu: json.titlu, context: json.context }, A);
+      const r = c.deschide(loc, { proces: id, titlu: json.titlu, context: json.context, inAfara: json.inAfara === true }, A);
       return { caz: r.caz, task: r.task ? scurt(r.task) : null };
     }
     case 'lista': {
@@ -71,6 +77,7 @@ function main(argv) {
     case 'arata': return cuTaskuri(loc, c.gaseste(loc, id));
     case 'inchide': return cuTaskuri(loc, c.inchide(loc, id, json, A));
     case 'anuleaza': return cuTaskuri(loc, c.anuleaza(loc, id, json, A));
+    case 'in-afara': return cuTaskuri(loc, c.raspundeInAfara(loc, id, { raspuns: json.raspuns === undefined ? null : json.raspuns, adresa: json.adresa }, A));
     default: return null;
   }
 }

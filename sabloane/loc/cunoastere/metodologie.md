@@ -24,7 +24,7 @@ Pagina aceasta e a programului și se aduce la zi la pornirea fiecărei sesiuni;
 - **Subproces** (opțional): parte a unui proces, cu rezultat intermediar, executată doar în anumite condiții.
 - **Activitate**: unitate de lucru repetabilă, sub responsabilitatea unui rol, care transformă o intrare într-un rezultat transferabil altei activități.
 - **Procedură**: instrucțiunile după care se execută o activitate.
-- **Caz**: execuția concretă a unui proces, de la declanșare până la rezultat.
+- **Caz**: execuția concretă a unui proces, de la declanșare până la rezultat. Un proces poate avea cazuri înainte să-i fie scrise activitățile: omul pune singur taskurile și închide cazul, iar procesul se scrie apoi din ele. Cazul are o singură casă, sistemul de lucru al procesului; cine nu folosește acel sistem poate lucra cazul aici, „în afara sistemului”, iar responsabilul procesului află.
 - **Promisiunea de valoare**: rezultatul pe care îl obține clientul folosind produsul organizației, cu profilurile lui (cui, nevoia, produsul, unicitatea, beneficiul). E reperul comun; răspunde de ea responsabilul organizației.
 - **Obiect**: un lucru pe care organizația îl primește, îl transformă sau îl predă în fluxul de valoare (un lead, o ofertă, o factură); intră într-o activitate și iese din ea, adesea în altă **stare** („lead calificat”), cu criteriul ei. Când trece la alt rol, are **criteriul de predare**. Toate obiectele, cu legăturile lor, sunt **obiectele organizației**; procesele, rolurile și obiectele, împreună, sunt **ontologia organizației**.
 

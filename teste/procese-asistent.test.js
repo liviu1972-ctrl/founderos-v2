@@ -566,16 +566,35 @@ test('S238: rezumatul WhatsApp-ului citește și conversațiile în doi (fără 
   assert.strictEqual(I.PROCESE_ASISTENT.find((p) => p.id === 'grupuri-whatsapp').titlu, 'Rezumatul WhatsApp-ului');
 });
 
-test('S239: dimineața spune la fiecare propunere unde e munca („→ Personal”, „→ <organizația>”); programul citește locul ca `unde`', () => {
+test('S239 (din 19 dec., cu S249): dimineața spune la fiecare propunere unde e munca („→ Personal”, „→ <organizația>: <pentru ce>”); programul citește locul ca `unde`', () => {
   const dim = fs.readFileSync(path.join(PROGRAM, 'sabloane', 'procese', 'dimineata', 'activitati', 'pregateste-dimineata.md'), 'utf8');
-  assert.match(dim, /· → <Personal sau numele organizației>`/);
+  // 19 dec. (S249): la o organizație, și „: <pentru ce>”; cazul nu-l alege asistentul
+  assert.match(dim, /· → <Personal sau numele organizației>: <pentru ce, doar la o organizație>`/);
+  assert.match(dim, /Cazul sau proiectul nu le alegi și organizația nu o citești/);
   assert.doesNotMatch(dim, /pagina nu spune nimic despre ele/);
   const pagina = '## Taskuri propuse\n\n- Trimite oferta · email de la Ana · cere azi · → Atelier Nord\n- Sună la bancă · ți-ai notat · → Personal\n- Fără loc · aseară\n- O săgeată în mijloc · → nu e la capăt · de ce\n';
-  assert.deepStrictEqual(agentul.propuse(null, pagina).map((p) => [p.titlu, p.nota, p.unde]), [
-    ['Trimite oferta', 'email de la Ana · cere azi', 'Atelier Nord'],
-    ['Sună la bancă', 'ți-ai notat', 'Personal'],
-    ['Fără loc', 'aseară', null],
-    ['O săgeată în mijloc', '→ nu e la capăt · de ce', null]]);
+  assert.deepStrictEqual(agentul.propuse(null, pagina).map((p) => [p.titlu, p.nota, p.unde, p.pentruCe]), [
+    ['Trimite oferta', 'email de la Ana · cere azi', 'Atelier Nord', null],
+    ['Sună la bancă', 'ți-ai notat', 'Personal', null],
+    ['Fără loc', 'aseară', null, null],
+    ['O săgeată în mijloc', '→ nu e la capăt · de ce', null, null]]);
+});
+
+test('aducerea la zi a formelor din 19 dec.: dimineața primește „pentru ce”, seara taskul mutat; fără rutina WhatsApp-ului', () => {
+  const personal = locPersonal();
+  I.alegeProces(personal, 'dimineata');
+  I.alegeProces(personal, 'seara');
+  const p = (rel) => path.join(personal, 'operational', 'procese', rel);
+  const vechi = (f) => fs.readFileSync(path.join(VECHI, f), 'utf8').replace('{{rol}}', 'personal-asistent').replace('{{gazda}}', 'ilinca');
+  fs.writeFileSync(p('dimineata/activitati/pregateste-dimineata.md'), vechi('pregateste-dimineata-19-dec.md'));
+  fs.writeFileSync(p('seara/activitati/rezuma-seara.md'), vechi('rezuma-seara-19-dec.md'));
+  git(personal, 'add', '-A');
+  git(personal, 'commit', '-qm', 'formele din 19 dec.');
+  assert.ok(I.aduProceseleLaZi(personal));
+  assert.match(citeste(personal, 'operational/procese/dimineata/activitati/pregateste-dimineata.md'), /: <pentru ce, doar la o organizație>/);
+  assert.match(citeste(personal, 'operational/procese/seara/activitati/rezuma-seara.md'), /mutat în <organizație>/);
+  assert.ok(!fs.existsSync(path.join(personal, 'operational', 'procese', 'grupuri-whatsapp')), 'trecerea nu aduce rutina WhatsApp-ului');
+  assert.strictEqual(I.aduProceseleLaZi(personal), null, 'a doua oară, nimic');
 });
 
 test('S240: propunerile fără răspuns revin cel mult 7 zile, cu ziua primei apariții; organizațiile omului vin în textul rulării, doar cu numele', () => {
@@ -600,7 +619,7 @@ test('S240: propunerile fără răspuns revin cel mult 7 zile, cu ziua primei ap
   };
   const l1 = ruleaza(new Date(2027, 0, 11, 8, 30), ['Trimite oferta · email de la Ana · cere azi · → Atelier Nord', 'Sună la bancă · ți-ai notat · → Personal', 'Plătește interfonul · grupul Blocul · → Personal']);
   // numele organizațiilor, nu ce e în ele
-  assert.match(l1.text, /Organizațiile omului: „Atelier Nord”\. La fiecare propunere de task spui unde e munca, la capătul rândului: „→ Personal” sau „→ <numele organizației>”/);
+  assert.match(l1.text, /Organizațiile omului: „Atelier Nord”\. La fiecare propunere de task spui unde e munca, la capătul rândului: „→ Personal” sau „→ <numele organizației>: <pentru ce>”/);
   assert.doesNotMatch(l1.text, /n-a răspuns/, 'prima dimineață nu are propuneri de dinainte');
   // omul răspunde la una („Am făcut deja”): nu mai revine
   const r = C.executa(personal, 'propus.lasa', { cheie: `propus:${l1.task}/3`, alegere: 'facut' }, { de: `om:${om}`, client: 'test' });

@@ -1,5 +1,11 @@
 # Istoricul Zonei de lucru
 
+## 1.28.0, 19 dec. 2026
+
+Cazurile unui proces încă fără activități (și cele lucrate în afara sistemului echipei) nu apar în Zona de lucru: nici ele, nici taskurile lor, nici în numărul cazurilor deschise ale procesului. Se lucrează în founderOS, din „Activitatea mea” (arhitectura cazului fără activități, punctul 9). Rămâne pe contractul 1.18; câmpul citit, `faraStafeta`, vine de la contractul 1.26 și lipsește la unul mai vechi, când toate cazurile se arată ca până acum.
+
+Piesele comune sunt aduse din nou odată cu aplicația founderOS 2.41.0 (pastila cazurilor pe cutia goală a fluxului, logica paginii cazului); în Zona de lucru nu se schimbă nimic de văzut.
+
 ## 1.27.0, 14 dec. 2026
 
 Piesele comune aduse din aplicația founderOS 2.39.0: pornirea discuției din pagină cu oricare agent personal al omului, nu doar cu asistentul (`comun.js`: `agentulMeu` cu `rol`, `discutCu`, al cărui buton spune doar numele, „Discut cu Ada”; arhitectura coach-ului, punctul 9). Zona de lucru nu o folosește și nu se schimbă pentru om; rămâne pe contractul 1.18.

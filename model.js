@@ -53,7 +53,9 @@ function main(argv) {
       const av = avertismente.length ? `${avertismente.map((x) => `Avertisment: ${x}`).join('\n')}\n` : '';
       // metodologia 1.4: golurile din obiecte, predări și promisiune, „de lămurit”: se spun, nu schimbă codul de ieșire
       // 13 dec.: și nepotrivirile dintre ordinea scrisă a fluxului și obiectele proceselor (`nucleu/flux.js`)
-      const deLamurit = [...require('./nucleu/obiecte').deLamurit(loc), ...require('./nucleu/flux').deLamurit(loc)];
+      // 19 dec.: și ce spun cazurile despre procese (procesul de scris din cazuri, cazurile lucrate în afara sistemului,
+      // cele rămase pe o activitate scoasă)
+      const deLamurit = [...require('./nucleu/obiecte').deLamurit(loc), ...require('./nucleu/flux').deLamurit(loc), ...m.goluriDinCazuri(loc)];
       const dl = deLamurit.map((g) => `De lămurit (${g.element}): ${g.intrebare}\n`).join('');
       // ceasul în cloud (§8a punctul 7): unde va rula fiecare activitate autonomă; în text doar când locul are ceasul
       // în cloud pornit, ca la un loc fără el să nu se schimbe nimic

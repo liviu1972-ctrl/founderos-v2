@@ -114,9 +114,26 @@ test('procesele Zonei: cele din baza, cu cazurile deschise; nu cele din alt sist
   assert.deepStrictEqual(L.proceseleZonei(L.indexeaza(mutat)).map((x) => [x.proces.id, x.inBaza, x.deschise]), [['ofertare', false, 1]]);
 });
 
+test('contractul 1.26: cazurile fără ștafetă nu sunt ale Zonei: nici procesul din alt sistem, nici numărul, nici taskurile lor', () => {
+  const idx = L.indexeaza(inst);
+  // „Încasări” (MiniCRM) are în exemple cazuri lucrate în afara sistemului, deschise aici: nu apare în Zonă
+  const afara = idx.toate('caz').filter((c) => c.campuri.proces === 'incasari' && c.stare === 'deschis');
+  assert.ok(afara.length && afara.every((c) => c.campuri.faraStafeta === true && !L.alZonei(c)));
+  assert.ok(!L.proceseleZonei(idx).some((x) => x.proces.id === 'incasari'));
+  // un caz al „Ofertării” făcut fără ștafetă: nu se mai numără, iar taskul lui iese din „Taskurile mele”
+  const copie = JSON.parse(JSON.stringify(inst));
+  const ofertat = copie.elemente.find((e) => e.tip === 'caz' && e.stare === 'deschis' && e.campuri.proces === 'ofertare');
+  ofertat.campuri.faraStafeta = true;
+  const i2 = L.indexeaza(copie);
+  assert.strictEqual(L.proceseleZonei(i2).find((x) => x.proces.id === 'ofertare').deschise, 0);
+  assert.ok(!L.taskurileMeleDinCazuri(i2, 'madalina').some((t) => t.campuri.caz === ofertat.id));
+  // un contract mai vechi, fără câmp: cazul e al Zonei
+  assert.strictEqual(L.alZonei({ campuri: {} }), true);
+});
+
 test('drumul cazului: activitățile în ordine, cu starea lor; ramura necerută e posibilă cât cazul e deschis', () => {
   const idx = L.indexeaza(inst);
-  const caz = idx.toate('caz').find((c) => c.stare === 'deschis');
+  const caz = idx.toate('caz').find((c) => c.stare === 'deschis' && c.campuri.proces === 'ofertare');
   const d = L.drumulCazului(idx, caz);
   assert.deepStrictEqual(d.map((x) => [x.activitate.id, x.stare, x.ramura && x.ramura.id]), [
     ['ofertare/calcul-pret', 'gata', null], ['ofertare/redactare', 'acum', null], ['ofertare/trimitere', 'urmeaza', null], ['ofertare/recalculare', 'poate', 'negociere'],

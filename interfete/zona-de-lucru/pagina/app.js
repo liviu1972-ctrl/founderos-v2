@@ -54,12 +54,16 @@
       h('div', {}, h('a', { clasa: 't', href: `#/task/${t.id}`, text: titluTask(t) }), h('span', { clasa: 'c' }, c ? [felul('caz'), c.titlu] : L.contextTask(stare.idx, t), ` · la ${L.numeActor(stare.idx, t.responsabil)}`)), ia));
   }
 
+  // Cazurile fără ștafetă (contractul 1.26: niciun task al unei activități) nu sunt ale Zonei de lucru: ele și taskurile
+  // lor se lucrează în founderOS, din „Activitatea mea” (arhitectura cazului fără activități, punctul 9; `L.alZonei`).
+  const taskAlZonei = (t) => !t.campuri.caz || L.alZonei(stare.idx.element(`caz:${t.campuri.caz}`));
+
   function taskurile() {
     const idx = stare.idx;
     const mele = L.taskurileMeleDinCazuri(idx, stare.inst.om.id);
     // restul echipei: câte taskuri de caz deschise are fiecare om
     const altii = {};
-    idx.toate('task').filter((t) => L.deschis(t) && t.campuri.caz && /^om:/.test(String(t.responsabil)) && t.responsabil !== `om:${stare.inst.om.id}`)
+    idx.toate('task').filter((t) => L.deschis(t) && t.campuri.caz && taskAlZonei(t) && /^om:/.test(String(t.responsabil)) && t.responsabil !== `om:${stare.inst.om.id}`)
       .forEach((t) => { altii[t.responsabil] = (altii[t.responsabil] || 0) + 1; });
     const echipa = Object.keys(altii).map((r) => `${prenume(L.numeActor(idx, r))} are ${altii[r] === 1 ? 'un task' : `${altii[r]} taskuri`}`);
     // la un rol cu mai mulți titulari (17 nov.), taskurile rolului aflate la un coleg: le vezi și le poți lua
@@ -318,7 +322,7 @@
     const idx = stare.idx;
     const p = idx.element(`proces:${id}`);
     if (!p) return [inapoi('#/procese', 'Procesele'), h('h1', { text: 'Procesul nu e aici' })];
-    const cazuri = L.cazurileProcesului(idx, p);
+    const cazuri = L.cazurileProcesului(idx, p).filter(L.alZonei);
     const s = p.campuri.sistemDeLucru || { id: 'baza' };
     const prima = idx.copii(p.cheie, 'activitate')[0];
     const form = h('form', { clasa: 'formular', lasubmit: (ev) => {

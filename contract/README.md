@@ -1,4 +1,4 @@
-# Contractul founderOS pentru interfețe (versiunea 1.25)
+# Contractul founderOS pentru interfețe (versiunea 1.26)
 
 Forma datelor dintre program și orice interfață, vizuală sau nu (specificația, §13). O interfață e o variantă de afișare și de interacțiune peste acest contract: citește un instantaneu al locului și scrie doar prin lista de operații. Datele stau în fișierele locului, nu în interfață.
 
@@ -121,9 +121,10 @@ Lista e fixă. Intrarea e un obiect JSON; `null` la un câmp opțional înseamn�
 | `task.comenteaza` | Adaugă un comentariu | `id`, `text` | `mentiuni` |
 | `task.contribuie` | Scrie o contribuție: ce a adus cineva în task | `id`, `rezumat` | `stare`, `pas`, `materiale`, `agent` |
 | `task.incheie` | Încheie taskul: `reusita`, `nereusita` sau `anulata` | `id`, `versiune`, `rezultat` | `explicatie`, `subprocese` |
-| `caz.deschide` | Deschide un caz și creează taskul primei activități | `proces`, `titlu` | `context` |
+| `caz.deschide` | Deschide un caz și creează taskul primei activități; 1.26: la un proces fără activități sau cu `inAfara`, fără task | `proces`, `titlu` | `context`, `inAfara` (1.26) |
 | `caz.inchide` | Închide un caz înainte de capăt, cu rezultatul lui | `id`, `rezultat` | |
 | `caz.anuleaza` | Anulează un caz și taskurile lui deschise | `id`, `explicatie` | |
+| `caz.inAfara` | 1.26: răspunsul responsabilului procesului la un caz lucrat în afara sistemului; doar un om | `id` | `raspuns` (`trecut`, `ramane` sau null), `adresa` |
 | `proiect.creeaza` | Creează un proiect | `titlu`, `responsabil` | `id`, `strategie`, `divizie`, `stare`, `inceput`, `termen` (1.17), `conditiiFinalizare`, `etape`, `obiectiv`, `decizie` |
 | `proiect.modifica` | Schimbă un proiect; închiderea cere `decizie`; 1.17: la unul pregătit, încă propus, `stare: activ` e „Pornește proiectul” | `id`, `versiune` | `titlu`, `responsabil`, `strategie`, `divizie`, `stare`, `inceput`, `termen` (1.17), `conditiiFinalizare`, `etape`, `obiectiv`, `decizie` |
 | `livrabil.creeaza` | Creează un livrabil într-un proiect | `proiect`, `titlu` | `id`, `etapa`, `responsabil`, `termen`, `stare`, `criteriiAcceptare`, `pasi`, `text` |
@@ -384,6 +385,22 @@ Trei alegeri ale omului, aceleași în toate interfețele de pe calculator (inte
 
 - **La o propunere de task (`TaskPropus`), `unde`** (text, sau null): locul muncii, cum l-a scris agentul la capătul rândului din „## Taskuri propuse” (`… · → Yobi Manufacturing`) sau în `materiale` (`unde`): „Personal” sau numele unei organizații a omului. E o etichetă de arătat lângă propunere: „Păstrează” face taskul tot în locul personal. Fără ea, null.
 - O interfață care cere 1.18–1.24 merge pe 1.25 fără schimbare. Aplicația founderOS 2.40.0 cere 1.25.
+
+## Cazul fără activități (1.26)
+
+**1.26 (19 dec., `docs/arhitectura-cazul-fara-activitati.md`, punctele 4, 8 și 9), doar adăugiri.**
+
+- **Cazul unui proces fără activități.** `caz.deschide` nu mai refuză un proces fără activități (activ, nu pe pauză): cazul se naște fără task (`task` null). Taskurile i le pune omul, cu `task.creeaza` și `caz`. Un astfel de caz nu se închide singur. Taskul unui caz se dă doar unui membru al organizației (altfel `validare`).
+- **La `caz`, `faraStafeta`** (boolean, socotit): niciun task al cazului nu e al unei activități. Pe ecran se spune doar „caz”. Un caz deschis înainte ca procesul să primească activități rămâne fără ștafetă; cazurile noi primesc taskul primei activități. Zona de lucru nu le arată; taskurile omului din ele intră în `vederi.activitateaMea`.
+- **La `task.incheie`, `ultimulTask` și `caz`**: când se închide (încheiat sau anulat) ultimul task deschis al unui caz fără ștafetă, `ultimulTask: true` și `caz`, elementul cazului, ca pagina să întrebe „Închizi și cazul?”. Altfel `false` și null.
+- **La `caz`, `sfarsitAles`** (`{ id, rezultat, trimite }`, sau null): la o decizie care duce la un sfârșit sau în alt proces cât cazul mai are alte taskuri deschise, cazul nu se închide; sfârșitul ales se ține aici și îl închide ultimul task închis. `task.incheie` răspunde cu `mesaj`.
+- **O activitate scoasă din proces** nu mai dă eroare la închiderea taskului ei: cazul rămâne deschis, iar `mesaj` spune „Activitatea „X” nu mai e în procesul „p”: cazul rămâne deschis. Închide-l sau pune un task.” La fel când lipsește fișierul activității următoare.
+- **Cazul lucrat în afara sistemului.** `caz.deschide` cu `inAfara: true`, la un proces ținut în alt sistem de lucru: cazul se deschide aici, fără task (chiar dacă procesul are activități), cu `inAfara` (`{ sistem, nume, raspuns, adresa, la, de }`). Fără `inAfara`, refuzul de până acum. La un proces din baza, `inAfara` dă `validare`.
+- **`caz.inAfara`** (`{ id, raspuns, adresa }`): răspunsul responsabilului procesului, doar un om: `trecut` (cu adresa cazului din sistem, dacă o dă) sau `ramane`; null anulează. Cazul nu se închide.
+- **`vederi.inAfara`**: cazurile deschise lucrate în afara sistemului, fără răspuns, ale proceselor de care răspunde omul (responsabilul procesului sau titularii rolului lui; fără el, urcarea obișnuită). Aceleași rânduri vin, la fiecare loc, în `in_afara` din `GET /server/activitate`. Programul nu face niciun task pentru ele.
+- **La `proces`, `cazuri`** (`{ deschise, inchise }`): cazurile procesului din founderOS, din toate, și cele închise demult (fără cele anulate).
+- **Golurile procesului** (`goluri`, „de lămurit”) spun și: „<N> cazuri închise și nicio activitate: procesul se poate scrie din ele.” (de la 5), „<N> cazuri lucrate în afara <sistem> în ultimele 30 de zile: de hotărât unde stă procesul.” (de la 3, fără cele trecute) și „<N> cazuri deschise stau pe o activitate care nu mai e în proces.”
+- O interfață care cere 1.18–1.25 merge pe 1.26 fără schimbare. Aplicația founderOS 2.41.0 cere 1.26.
 
 ## Ce nu fixează contractul
 

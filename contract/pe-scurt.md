@@ -23,6 +23,13 @@ Contractul e regula dintre program și ecran. Spune ce poate vedea aplicația di
 - Miza și Misiunea ta, cu vorbele tale, la „Cine ești”, în ce a învățat asistentul despre tine. (1.24, nou)
 - Toți agenții tăi personali, nu doar asistentul: de pildă coach-ul. (1.24, nou)
 - La fiecare task propus de asistent, unde e munca: în viața ta personală sau în care organizație. (1.25, nou)
+- Câte cazuri a avut fiecare proces, deschise și închise, și pentru cele lucrate fără pașii procesului. (1.26, nou)
+- Cazurile lucrate aici deși procesul stă în alt sistem al echipei, la cel care răspunde de proces, până le răspunde. (1.26, nou)
+- Taskurile tale din cazurile fără pașii procesului, în „Activitatea mea”, cu numele cazului. (1.26, nou)
+- La un task propus de asistent pentru o organizație, pentru ce e munca, în câteva cuvinte, și unde l-ar pune programul. (1.26, nou)
+- Unde a ajuns un task păstrat: în locul tău personal sau în care organizație, cu cazul sau proiectul lui. (1.26, nou)
+- La taskul din organizație născut dintr-o propunere a asistentului, de unde vine, cum vezi și în locul personal. (1.26, nou)
+- Un task mutat dintr-un loc în altul arată unde s-a mutat. (1.26, nou)
 
 ## Ce poate face aplicația
 
@@ -37,6 +44,15 @@ Contractul e regula dintre program și ecran. Spune ce poate vedea aplicația di
 - „Mă răzgândesc” ia înapoi și proiectul sau taskul făcut în sesiune, cât nu l-a atins nimeni. (1.22, nou)
 - La încheierea sesiunii de Jurnal, lista „Au venit” se scrie întreagă, cum o vezi pe pagină. (1.22, schimbat; înainte: rămâneau doar cei care veniseră până atunci)
 - Pornește o discuție cu oricare agent personal al tău, nu doar cu asistentul. (1.24, nou)
+- Deschide un caz și la un proces care nu are încă activități; cazul pornește fără niciun task. (1.26, schimbat; înainte: un proces fără activități nu primea cazuri)
+- Deschide un caz aici și pentru un proces care stă în alt sistem al echipei, când o ceri anume. (1.26, nou)
+- Cel care răspunde de proces spune despre un astfel de caz „L-am trecut în sistem” sau „Rămâne aici”. (1.26, nou)
+- La ultimul task închis al unui caz fără pașii procesului, te întreabă dacă închizi și cazul; nu-l închide singur. (1.26, nou)
+- „Păstrează” face taskul acolo unde e munca: în locul tău personal sau într-o organizație a ta, la un caz, la un caz nou sau la un proiect. (1.26, schimbat; înainte: taskul se făcea mereu în locul personal)
+- Locul unui task propus se corectează ca titlul și ziua, înainte de „Păstrează”. (1.26, nou)
+- „Mă răzgândesc” la un task păstrat într-o organizație îl anulează acolo, cât nu l-a atins nimeni. (1.26, nou)
+- Mută un task din locul tău personal într-o organizație a ta; acolo vine cu checklistul lui, iar aici rămâne „mutat”. (1.26, nou)
+- Un caz nou pentru un task propus îl deschizi tu, din pagină; cerut de asistent, e refuzat. (1.26, nou)
 
 ## Ce nu poate face aplicația
 

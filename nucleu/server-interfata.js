@@ -47,8 +47,11 @@
 //                                          serviciului în browser; WhatsApp: Chrome cu codul), una odată (7 dec.)
 //   GET  /server/activitate                activitatea mea peste toate locurile omului, doar citire (pachetul 19);
 //                                          din 1.8, cu rândurile Paginii omului, nivelul și adresa fiecărui loc
-//   POST /server/task-organizatie          { loc, titlu, proiect, ziLucru?, durataMin? }: taskul personal legat de
-//                                          proiectul unei organizații, scris acolo, prin `task.creeaza` (nivelul 1)
+//   GET  /server/destinatii                ce poate primi fiecare organizație a omului de pe acest calculator (cazuri
+//                                          fără ștafetă, procese, proiecte cu livrabile); doar în locul personal, doar
+//                                          citire, în afara contractului (19 dec.; nucleu/destinatii.js)
+//   POST /server/task-organizatie          { loc, titlu, proiect?, ziLucru?, durataMin? }: taskul scris într-o
+//                                          organizație, prin `task.creeaza` (nivelul 1); din 19 dec., și fără proiect
 //   POST /server/opreste                   oprirea curată, cu jetonul din fișierul de stare (nu cu cheia paginii)
 //   GET  /server/sanatate                  din 13 dec., și `program` (semnul programului de la pornire) și `lucreaza`
 //   GET  /, /<fișier>                      pagina interfeței (aplicația founderOS); pe un server învechit (programul de
@@ -478,18 +481,25 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
     if (req.method === 'GET' && p === '/server/activitate') {
       return trimite(res, 200, await activitateaCuPorturi(loc, eu, { portAici: req.socket.localPort, pornite: await serverePornite(), liber: portLiber }));
     }
-    // Nivelul 1 (§7, taskul personal; §13, „Task nou”): un task legat de proiectul unei organizații se scrie în acea
-    // organizație, prin operația ei (`task.creeaza`), cu omul de la calculator ca responsabil. Doar într-o organizație
-    // de pe acest calculator în care omul e membru, și doar cu un proiect; restul se scrie în locul paginii.
+    // 19 dec. (arhitectura cazului fără activități, punctul 6): ce poate primi fiecare organizație a omului de pe acest
+    // calculator (cazurile deschise fără ștafetă, procesele care primesc un caz nou, proiectele active cu livrabilele
+    // lor), pentru alegerea locului unui task propus sau mutat. Doar în locul personal, doar citire.
+    if (req.method === 'GET' && p === '/server/destinatii') {
+      if (require('./structura').felulLocului(loc) !== 'personal') return trimite(res, 404, eroare('inexistent', 'Destinațiile se citesc doar din locul personal.'));
+      return trimite(res, 200, require('./destinatii').citeste(loc));
+    }
+    // Nivelul 1 (§7, taskul personal; §13, „Task nou”): un task se scrie într-o organizație, prin operația ei
+    // (`task.creeaza`), cu omul de la calculator ca responsabil. Doar într-o organizație de pe acest calculator în care
+    // omul e membru; restul se scrie în locul paginii. 19 dec. (punctul 6): și fără proiect, ca task liber.
     if (req.method === 'POST' && p === '/server/task-organizatie') {
       const c = await corp(req);
       if (!c || typeof c !== 'object' || Array.isArray(c)) return trimite(res, 400, eroare('validare', 'Cererea e un obiect JSON.'));
       const strain = Object.keys(c).find((x) => !['loc', 'titlu', 'proiect', 'ziLucru', 'durataMin'].includes(x));
       if (strain) return trimite(res, 400, eroare('validare', `Câmp necunoscut: „${strain}”.`, strain));
-      if (typeof c.proiect !== 'string' || !ID.test(c.proiect)) return trimite(res, 400, eroare('validare', 'Taskul se scrie într-o organizație doar legat de un proiect al ei.', 'proiect'));
+      if (c.proiect != null && (typeof c.proiect !== 'string' || !ID.test(c.proiect))) return trimite(res, 400, eroare('validare', '„proiect” e id-ul unui proiect al organizației.', 'proiect'));
       const org = typeof c.loc === 'string' ? locurileOmului(loc, eu).ale.find((x) => path.basename(x) === c.loc && x !== fs.realpathSync(loc)) : null;
       if (!org || require('./structura').felulLocului(org) !== 'organizatie') return trimite(res, 400, eroare('validare', 'Organizația nu e una de pe acest calculator în care ești membru.', 'loc'));
-      const r = C.executa(org, 'task.creeaza', { titlu: c.titlu, proiect: c.proiect, ziLucru: c.ziLucru, durataMin: c.durataMin, responsabil: `om:${eu}`, solicitant: `om:${eu}` }, { de: `om:${eu}`, client: `interfata:${interfata.id}` });
+      const r = C.executa(org, 'task.creeaza', { titlu: c.titlu, ...(c.proiect != null ? { proiect: c.proiect } : {}), ...(c.ziLucru != null ? { ziLucru: c.ziLucru } : {}), ...(c.durataMin != null ? { durataMin: c.durataMin } : {}), responsabil: `om:${eu}`, solicitant: `om:${eu}` }, { de: `om:${eu}`, client: `interfata:${interfata.id}` });
       // ce s-a comis pleacă la colegii organizației la sincronizarea ei, fără să salveze lucrul altor sesiuni
       if (!r.eroare) setTimeout(() => { try { sincronizeaza(org, { om: eu, cuSalvare: false }); } catch { /* la sincronizarea următoare */ } }, 100).unref();
       return trimite(res, r.eroare ? HTTP[r.eroare.cod] || 400 : 200, r);

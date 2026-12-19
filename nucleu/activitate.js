@@ -13,7 +13,7 @@
 const fs = require('fs');
 const path = require('path');
 const C = require('./contract');
-const { locurile, membri, dateLoc } = require('./structura');
+const { locurile, membri, dateLoc, locPersonal } = require('./structura');
 
 const DESCHIS = ['de_facut', 'in_lucru', 'asteapta', 'de_verificat'];
 const MAX_PE_LOC = 200;
@@ -72,7 +72,35 @@ function sursa(loc, inst) {
   };
 }
 
-function randurile(inst, om, azi, deUndeVine = () => null) {
+// 19 dec. (punctul 6): sursa rândului unui task de organizație născut din propunerea asistentului omului (cheia de
+// creare `propus:<task>/<n>`): citită din locul personal al omului, de pe acest calculator; nimic nu se scrie în
+// organizație. Celelalte rânduri ale organizației n-au sursă.
+function sursaDinPersonal(loc, inst) {
+  let personal = null;
+  try { personal = locPersonal(loc); } catch { personal = null; }
+  if (!personal || !fs.existsSync(path.join(personal, 'loc.yaml'))) return () => null;
+  const din = sursa(personal, inst);
+  return (e) => (e.tip === 'task' && /^propus:/.test(String(e.campuri.creare || '')) ? din(e) : null);
+}
+// Locul dorit al unui task personal păstrat dintr-o propunere când organizația nu era pe acest calculator: din alegerea
+// „pastreaza” de pe taskul rulării (`dorit`). → { nume, id, pentruCe } sau null.
+function tineDeDin(loc) {
+  const T = require('./taskuri');
+  const rulari = new Map();
+  let stiute = null;
+  return (e) => {
+    const m = /^propus:(t-[a-z0-9-]+)\/(\d+)$/.exec(String(e.campuri.creare || ''));
+    if (!m) return null;
+    if (!rulari.has(m[1])) { try { rulari.set(m[1], T.gaseste(loc, m[1]).istoric); } catch { rulari.set(m[1], []); } }
+    const { unde } = T.pastrareaPropunerii(rulari.get(m[1]), e.campuri.creare);
+    if (!unde || !unde.dorit || unde.task !== e.id) return null;
+    if (!stiute) { try { stiute = require('./destinatii').stiute(loc); } catch { stiute = []; } }
+    const o = require('./destinatii').dupaNume(unde.dorit.unde, stiute);
+    return { nume: unde.dorit.unde, id: o ? o.id : null, pentruCe: unde.dorit.pentruCe || null };
+  };
+}
+
+function randurile(inst, om, azi, deUndeVine = () => null, tineDe = () => null) {
   const pe = new Map(inst.elemente.map((e) => [e.cheie, e]));
   const personal = inst.loc.fel === 'personal';
   const proiectul = (e) => { let x = e; while (x && x.tip !== 'proiect') x = pe.get(x.parinte); return x || null; };
@@ -86,14 +114,27 @@ function randurile(inst, om, azi, deUndeVine = () => null) {
     if (e.tip === 'livrabil') return p ? `din proiectul „${p.titlu}”` : 'din Sistemul de Creștere';
     if (dinObservatie.has(e.id)) return personal ? 'personal' : 'din Jurnal';
     if (p) return `din proiectul „${p.titlu}”`;
-    if (e.campuri.caz) { const c = pe.get(`caz:${e.campuri.caz}`); const pr = c ? pe.get(c.parinte) : null; return pr ? `din procesul „${pr.titlu}”` : 'dintr-un caz'; }
+    if (e.campuri.caz) {
+      const c = pe.get(`caz:${e.campuri.caz}`); const pr = c ? pe.get(c.parinte) : null;
+      // 1.26: taskul unui caz fără ștafetă spune și cazul, ca omul să știe la ce lucrează
+      if (c && c.campuri.faraStafeta === true) return pr ? `din cazul „${c.titlu}” · ${pr.titlu}` : `din cazul „${c.titlu}”`;
+      return pr ? `din procesul „${pr.titlu}”` : 'dintr-un caz';
+    }
     return personal ? 'personal' : 'task';
   };
-  const rand = (e) => ({
-    cheie: e.cheie, tip: e.tip, id: e.id, titlu: e.titlu, stare: e.stare, eticheta: STARE_RAND[e.stare] || null, din: deUnde(e), pagina: PAGINA[e.tip](e),
-    ...(personal ? { sursa: (dinObservatie.has(e.id) ? 'din propunerile de schimbare' : deUndeVine(e)) || null } : {}),
-    versiune: e.versiune, termen: e.campuri.termen || null, ziLucru: e.campuri.ziLucru || null, durataMin: Number.isInteger(e.campuri.durataMin) ? e.campuri.durataMin : null,
-  });
+  // 19 dec. (punctul 6): într-o organizație, rândul taskului născut din propunerea asistentului omului are și el
+  // `sursa`, citită din locul lui personal (`deUndeVine`); în locul personal, taskul păstrat aici fiindcă organizația
+  // dorită nu era pe calculator are `tineDe` ({ nume, id, pentruCe }).
+  const rand = (e) => {
+    const s = personal ? null : deUndeVine(e);
+    const tine = personal && e.tip === 'task' ? tineDe(e) : null;
+    return {
+      cheie: e.cheie, tip: e.tip, id: e.id, titlu: e.titlu, stare: e.stare, eticheta: STARE_RAND[e.stare] || null, din: deUnde(e), pagina: PAGINA[e.tip](e),
+      ...(personal ? { sursa: (dinObservatie.has(e.id) ? 'din propunerile de schimbare' : deUndeVine(e)) || null } : s ? { sursa: s } : {}),
+      ...(tine ? { tineDe: tine } : {}),
+      versiune: e.versiune, termen: e.campuri.termen || null, ziLucru: e.campuri.ziLucru || null, durataMin: Number.isInteger(e.campuri.durataMin) ? e.campuri.durataMin : null,
+    };
+  };
   const chei = (inst.vederi.activitateaMea || []).filter((k) => pe.has(k) && PAGINA[pe.get(k).tip]);
   const toate = chei.map((k) => pe.get(k));
   // taskurile de la o zi viitoare apar de la ziua lor; în locul personal se numără cele de mâine
@@ -117,6 +158,21 @@ function teAsteapta(t, eu) {
   return null;
 }
 
+// 1.26: rândurile grupei „Lucrate în afara <sistem>” (vederea `inAfara` a instantaneului): cazul, procesul, sistemul
+// (id și nume, pentru titlul grupei), cine l-a deschis și când. Programul nu face niciun task pentru ele.
+function inAfaraRanduri(inst) {
+  const pe = new Map(inst.elemente.map((e) => [e.cheie, e]));
+  const actori = Object.fromEntries(inst.actori.map((a) => [a.ref, a.nume]));
+  return ((inst.vederi && inst.vederi.inAfara) || []).filter((k) => pe.has(k)).map((k) => {
+    const c = pe.get(k); const pr = pe.get(c.parinte);
+    return {
+      cheie: c.cheie, id: c.id, titlu: c.titlu, proces: c.campuri.proces, procesTitlu: pr ? pr.titlu : c.campuri.proces,
+      sistem: c.campuri.inAfara.sistem, sistemNume: c.campuri.inAfara.nume,
+      deschisDe: actori[c.campuri.deschisDe] || String(c.campuri.deschisDe || '').replace(/^[a-z]+:/, ''), deschisLa: c.campuri.deschisLa,
+    };
+  });
+}
+
 // Un loc: ce îi revine omului în el. Fără verificarea instalării: rândurile n-o folosesc, iar ea pornea zeci de procese
 // git la fiecare citire, în fiecare loc al omului (2 dec.: 59 de procese la trei locuri).
 function inLoc(loc, om, acum = new Date()) {
@@ -133,13 +189,15 @@ function inLoc(loc, om, acum = new Date()) {
     de_facut: deFacut.sort(dupaTermen).slice(0, MAX_PE_LOC),
     te_asteapta: asteapta.sort(dupaTermen).slice(0, MAX_PE_LOC),
     delegate: delegate.sort(dupaTermen).slice(0, MAX_PE_LOC),
+    // 1.26: grupa „Lucrate în afara <sistem>”, a responsabilului procesului: cazurile fără răspuns, cele mai vechi întâi
+    in_afara: inAfaraRanduri(inst),
     nume: inst.loc.nume, fel: inst.loc.fel, proba: inst.loc.proba,
     // atelierul (`atelier: true` în loc.yaml, §13): locul în care se face ceva pentru founderOS, cum e locul pachetelor.
     // Rândurile lui vin în „Activitatea mea”, dar Pagina omului nu îl numără la „Organizațiile mele” (Liviu, 22 nov.:
     // după onboarding, fără nicio organizație făcută, vedea „Pachetele founderOS” acolo).
     atelier: dateLoc(loc).atelier === true,
     // nivelul 1: rândurile Paginii omului și nivelul locului, arătat discret lângă organizație
-    ...randurile(inst, om, ziLocala(acum), inst.loc.fel === 'personal' ? sursa(loc, inst) : undefined), nivel: inst.loc.nivel,
+    ...randurile(inst, om, ziLocala(acum), inst.loc.fel === 'personal' ? sursa(loc, inst) : sursaDinPersonal(loc, inst), inst.loc.fel === 'personal' ? tineDeDin(loc) : undefined), nivel: inst.loc.nivel,
   };
 }
 
@@ -193,4 +251,4 @@ async function activitateaCuPorturi(curent, om, { portAici = null, pornite = [],
   return activitatea(curent, om, { port: (loc) => porturi.get(loc), adresa: (loc) => (merg.has(loc) ? `http://127.0.0.1:${porturi.get(loc)}/` : null) });
 }
 
-module.exports = { activitatea, activitateaCuPorturi, inLoc, randurile, locurileOmului };
+module.exports = { activitatea, activitateaCuPorturi, inLoc, randurile, locurileOmului, inAfaraRanduri };

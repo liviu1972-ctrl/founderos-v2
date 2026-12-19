@@ -2,6 +2,10 @@
 
 Schimbările de formă ale pachetului, cele mai noi sus: ce s-a adăugat, ce s-a mutat, după ce rețetă. Istoricul nu ajunge în organizații și nu le cere rolurilor să recitească nimic; ce privește o organizație se scrie în `rol/schimbari.md`.
 
+## 0.1.15, 19 decembrie 2026: metodologia 1.7, cazurile de dinaintea activităților
+
+Cartea `biblioteca/metodologia.md` e acum metodologia 1.7, întocmai, în aceeași formă ca 1.6 (antetul cărții, cu „cazul și casa lui” în `pentru`; trimiterile la alte versiuni și la arhitectură ca text, fără legătură). Schimbările ei: cazul unui proces fără activități (§5, §8, §19, §20) și casa cazului (§5) (hotărârea lui Liviu, 19 dec., în arhitectura taskurilor din organizație). `cunoastere/surse.md` și `indrumari/biblioteca.md` spun versiunea nouă. Cunoașterea nouă, în paginile care aveau deja subiectul: `cunoastere/sistem-organizational.md` (cazurile de dinaintea activităților, ce nu face agentul, casa cazului, nivelul care nu se schimbă), `cunoastere/scrierea-proceselor.md` („Procesul scris din cazuri”), `cunoastere/puncte-slabe-si-goluri.md` (cele trei goluri noi despre cazuri, cu textele programului). Procedura verificării săptămânale spune ce face agentul la fiecare din cele trei goluri; `indrumari/onboarding.md`, la repriza hărții, o propoziție: se pot lucra cazuri de pe acum, iar procesul se scrie apoi din ele. Golurile le dă programul din aplicația 2.41.0 (contractul 1.26); un program mai vechi nu le arată, iar restul merge. Intrare în `rol/schimbari.md`.
+
 ## 0.1.14, 14 decembrie 2026: metodologia 1.6
 
 Cartea `biblioteca/metodologia.md` e acum metodologia 1.6, întocmai, în aceeași formă ca 1.5 (antetul cărții, trimiterile la alte versiuni și la documentele programului ca text, fără legătură): singura schimbare e secțiunea nouă „Miza și Misiunea omului”, din §12, cu definițiile Mădălinei (hotărârea lui Liviu, 14 dec., în arhitectura coach-ului și a obiectivelor omului). `cunoastere/surse.md`, `indrumari/biblioteca.md` și `cunoastere/scrierea-proceselor.md` spun versiunea nouă. Intrare scurtă în `rol/schimbari.md`: Miza și Misiunea sunt ale omului, nu ale organizației; în organizații nu e nimic de făcut.

@@ -9,6 +9,8 @@
 // Totul e repetabil: taskul unei activități are cheia `caz:<caz>/<activitate>`, iar aceeași deschidere sau aceeași
 // ștafetă, reluată, îl găsește pe cel existent. Un task închis altfel decât cu „reusita” nu duce cazul mai departe:
 // cazul rămâne deschis, iar omul hotărăște (îl închide cu un rezultat sau îl anulează).
+// 19 dec. (docs/arhitectura-cazul-fara-activitati.md): cazul fără ștafetă (al unui proces fără activități sau lucrat
+// „în afara sistemului”) are doar taskuri puse de om și nu se închide singur; îl închide omul.
 
 const fs = require('fs');
 const path = require('path');
@@ -22,7 +24,11 @@ const { ID, ID_CAZ, cale, anul, dateLoc, membri, felulLocului, ziLocala } = requ
 // Ordinea cheilor pe disc (planul rescrierii, §3). O cheie pe care programul nu o cunoaște se păstrează, după ele.
 // `sfarsit`, `trimis_in` și `din_caz` (diagrama, 17 nov.): sfârșitul la care a ajuns cazul și trimiterea la alt proces.
 // `continua_in` (34a): procesul din alt sistem de lucru în care continuă cazul; acolo nu se deschide un caz din founderOS.
-const ORDINE = ['tip', 'id', 'proces', 'titlu', 'stare', 'declansator', 'deschis_de', 'deschis_la', 'inchis_la', 'rezultat', 'sfarsit', 'trimis_in', 'continua_in', 'din_caz', 'subprocese', 'taskuri'];
+// `in_afara` (19 dec., arhitectura cazului fără activități, punctul 8): cazul unui proces ținut în alt sistem de lucru,
+// lucrat totuși aici, „în afara sistemului”, cu răspunsul responsabilului procesului. `sfarsit_ales` (punctul 9): sfârșitul
+// ales la o decizie, care așteaptă să se închidă celelalte taskuri deschise ale cazului. Amândouă opționale.
+const ORDINE = ['tip', 'id', 'proces', 'titlu', 'stare', 'declansator', 'deschis_de', 'deschis_la', 'inchis_la', 'rezultat', 'sfarsit', 'trimis_in', 'continua_in', 'din_caz', 'in_afara', 'sfarsit_ales', 'subprocese', 'taskuri'];
+const RASPUNSURI_IN_AFARA = ['trecut', 'ramane'];
 const STARI = ['deschis', 'inchis', 'anulat'];
 const DECLANSATOARE = ['om', 'timp', 'email'];
 const ACTOR = /^(om|rol|asistent):[a-z0-9][a-z0-9-]{0,63}$/;
@@ -62,7 +68,15 @@ function citeste(loc, rel, id, an) {
     ...d, id, proces: String(d.proces), titlu: text(d.titlu) || id, declansator: DECLANSATOARE.includes(d.declansator) ? d.declansator : 'om',
     deschis_de: text(d.deschis_de) || 'sistem', inchis_la: d.inchis_la || null, rezultat: d.rezultat == null ? null : String(d.rezultat),
     subprocese: lista(d.subprocese), taskuri: lista(d.taskuri), context: corp, cale: rel,
+    ...(d.in_afara && typeof d.in_afara === 'object' ? { in_afara: inAfaraDin(d.in_afara) } : {}),
+    ...(d.sfarsit_ales && typeof d.sfarsit_ales === 'object' ? { sfarsit_ales: { id: d.sfarsit_ales.id == null ? null : String(d.sfarsit_ales.id), rezultat: d.sfarsit_ales.rezultat == null ? null : String(d.sfarsit_ales.rezultat), trimite: d.sfarsit_ales.trimite == null ? null : String(d.sfarsit_ales.trimite) } } : {}),
   };
+}
+
+// `in_afara` cum e pe disc, în forma lui întreagă: un răspuns necunoscut e ca niciunul.
+function inAfaraDin(x) {
+  const s = (v) => (v == null || String(v).trim() === '' ? null : String(v));
+  return { sistem: s(x.sistem), raspuns: RASPUNSURI_IN_AFARA.includes(x.raspuns) ? x.raspuns : null, adresa: s(x.adresa), la: s(x.la), de: s(x.de) };
 }
 
 // Cazurile locului și fișierele de caz care nu se pot citi: se raportează, nu dispar în tăcere. Varianta lăsată de
@@ -164,7 +178,10 @@ function tineMinteTaskul(loc, T) {
 // Deschide un caz al procesului și creează taskul primei activități. Fără `id`, cazul primește unul nou; cu `id`
 // (ceasul: `<proces>-<AAAA-LL-ZZ>` la timp, `<proces>-<AAAA-LL-ZZ>t<HH>` la email), aceeași deschidere, reluată,
 // întoarce cazul existent și taskul primei lui activități, pe care îl creează dacă prima încercare n-a apucat.
-function deschide(loc, { proces, titlu, context = '', declansator = 'om', id = null, acum = new Date(), dinCaz = null } = {}, A) {
+// 19 dec. (arhitectura cazului fără activități, punctele 4 și 8): un proces fără activități primește cazuri fără niciun
+// task: le pune omul. La un proces ținut în alt sistem de lucru, cazul se deschide aici doar la cererea limpede
+// `inAfara: true` („în afara sistemului”), tot fără task, chiar dacă procesul are activități în model.
+function deschide(loc, { proces, titlu, context = '', declansator = 'om', id = null, acum = new Date(), dinCaz = null, inAfara = false } = {}, A) {
   const a = actor(A);
   const p = model.proces(loc, proces);
   if (!DECLANSATOARE.includes(declansator)) throw eroare('validare', `Declanșatorul unui caz e ${DECLANSATOARE.join(', ')}.`);
@@ -173,21 +190,23 @@ function deschide(loc, { proces, titlu, context = '', declansator = 'om', id = n
     const vechi = id == null ? null : cauta(loc, String(id));
     if (vechi) {
       if (vechi.proces !== p.id) throw eroare('conflict', `Cazul ${vechi.id} e al procesului „${vechi.proces}”, nu „${p.id}”.`);
-      const prima = p.activitati[0];
+      const prima = vechi.in_afara ? null : p.activitati[0];
       let T = prima ? taskulCheii(loc, cheie(vechi.id, prima)) : null;
       if (!T && prima && vechi.stare === 'deschis' && !vechi.taskuri.length) T = taskulActivitatii(loc, vechi, p, model.activitate(loc, p.id, prima), null, a);
       if (T && vechi.stare === 'deschis') tineMinte(loc, vechi, T);
       return { caz: vechi, task: T };
     }
-    // §7 (tranșa A, treapta „știe unde”): la alt sistem de lucru, cazurile noi se deschid acolo; cele vechi se termină aici
-    if (p.sistemDeLucru !== model.BAZA) {
+    // §7 (tranșa A, treapta „știe unde”): la alt sistem de lucru, cazurile noi se deschid acolo; cele vechi se termină aici.
+    // Cu `inAfara`, omul îl lucrează totuși aici, iar responsabilul procesului află (punctul 8).
+    const altSistem = p.sistemDeLucru !== model.BAZA;
+    if (altSistem && !inAfara) {
       const s = model.sistemulProcesului(loc, p);
       throw eroare('validare', `Cazurile procesului „${p.titlu}” se lucrează în ${s.nume}${s.adresa ? `: ${s.adresa}` : ''}. Programul nu le deschide aici; deschide cazul acolo.`);
     }
-    if (!p.activitati.length) throw eroare('validare', `Procesul „${p.id}” nu are activități: nu poate avea cazuri.`);
+    if (!altSistem && inAfara) throw eroare('validare', `Procesul „${p.titlu}” se lucrează aici, în founderOS: cazul lui nu e „în afara sistemului”.`);
     if (p.stare === 'pauza') throw eroare('validare', `Procesul „${p.id}” e pe pauză: nu primește cazuri noi.`);
     if (!text(titlu)) throw eroare('validare', 'Cazul are nevoie de un titlu.');
-    const prima = model.activitate(loc, p.id, p.activitati[0]);
+    const prima = inAfara || !p.activitati.length ? null : model.activitate(loc, p.id, p.activitati[0]);
     const la = moment(acum);
     const C = {
       tip: 'caz', id: id == null ? `${p.id}-${ziLocala(new Date(la)).replace(/-/g, '')}-${aleator(8)}` : String(id), proces: p.id, titlu: text(titlu), stare: 'deschis',
@@ -195,12 +214,36 @@ function deschide(loc, { proces, titlu, context = '', declansator = 'om', id = n
     };
     // trimis dintr-un caz al altui proces (o ieșire sau sfârșitul cu „proces”, diagrama 17 nov.)
     if (dinCaz) C.din_caz = String(dinCaz);
+    if (inAfara) C.in_afara = { sistem: p.sistemDeLucru, raspuns: null, adresa: null, la: null, de: null };
     if (!ID_CAZ.test(C.id)) throw eroare('validare', `Id-ul procesului „${p.id}” e prea lung pentru un id de caz.`);
     // întâi cazul, apoi taskul: o deschidere întreruptă între ele se reia cu același id și își primește taskul
     scrie(loc, C);
+    // cazul fără ștafetă se naște fără task
+    if (!prima) return { caz: C, task: null };
     const T = taskulActivitatii(loc, C, p, prima, null, a);
     tineMinte(loc, C, T);
     return { caz: C, task: T };
+  });
+}
+
+// Cazul fără ștafetă (termen al programului; pe ecran, doar „caz”): niciunul din taskurile lui nu e al unei activități.
+// Se vede din taskuri, nu se scrie nicăieri. `toate` sunt taskurile locului, când sunt deja citite.
+const faraStafeta = (loc, C, toate = taskuri.toate(loc)) => !toate.some((x) => x.caz === C.id && x.activitate);
+
+// Răspunsul responsabilului procesului la un caz lucrat în afara sistemului (punctul 8): „trecut” (l-a pus și în
+// sistemul echipei, cu adresa, dacă vrea) sau „ramane” (rămâne lucrat aici); null anulează răspunsul. Doar un om.
+// Cazul nu se închide: rămân în el taskurile omului (alegerea arhitectului, 16.8).
+function raspundeInAfara(loc, id, { raspuns = null, adresa = null } = {}, A) {
+  const a = actor(A);
+  if (!/^om:/.test(String(a.de))) throw eroare('interzis', 'La un caz lucrat în afara sistemului răspunde un om, nu un agent.');
+  if (raspuns !== null && !RASPUNSURI_IN_AFARA.includes(raspuns)) throw eroare('validare', `Răspunsul e „trecut”, „ramane” sau nimic (null), nu „${raspuns}”.`);
+  return subLacat(lacatul(loc), () => {
+    const C = gaseste(loc, id);
+    if (!C.in_afara) throw eroare('validare', `Cazul „${C.titlu}” nu e lucrat în afara sistemului.`);
+    C.in_afara = raspuns === null
+      ? { ...C.in_afara, raspuns: null, adresa: null, la: null, de: null }
+      : { ...C.in_afara, raspuns, adresa: text(adresa) || null, la: moment(), de: a.de };
+    return scrie(loc, C);
   });
 }
 
@@ -382,8 +425,11 @@ function trimiteLa(loc, C, destinatie, A) {
 }
 
 // Ștafeta și, după ea, trimiterea la alt proces (în afara blocării: deschiderea are blocarea ei).
+// 19 dec.: la cazul fără ștafetă, când s-a închis ultimul lui task deschis, răspunsul are și `ultimulTask: true` și
+// `cazul: { id, titlu }`, ca pagina și agentul să întrebe „A fost ultimul task. Închizi și cazul?”.
 function dupaInchidere(loc, task, optiuni = {}, A = { de: 'sistem' }) {
   const r = stafeta(loc, task, optiuni, A);
+  if (r.ultimulTask) return r;
   const { trimite, caz, ...rest } = r;
   // forma de până acum ({ urmator, cazInchis }) rămâne; trimiterea adaugă `cazNou` și `mesaj`, doar când are ce spune
   const plus = trimite && caz ? trimiteLa(loc, caz, trimite, A) : {};
@@ -393,9 +439,31 @@ function dupaInchidere(loc, task, optiuni = {}, A = { de: 'sistem' }) {
 // Închide cazul la un sfârșit: cu rezultatul ieșirii (sfârșitul fără rezultat) sau al ultimei activități, și cu
 // trimiterea, când sfârșitul o are. Întoarce ce întoarce ștafeta.
 function laSfarsit(loc, C, { rezultat, sfarsit, trimite }) {
+  delete C.sfarsit_ales;
   scrie(loc, Object.assign(C, { stare: 'inchis', inchis_la: moment(), rezultat: rezultat || null, ...(sfarsit ? { sfarsit } : {}) }));
   return { urmator: null, cazInchis: true, trimite: trimite || null, caz: C };
 }
+
+// 19 dec. (punctul 9): sfârșitul ales la o decizie, cât cazul mai avea alte taskuri deschise, îl închide ultimul dintre
+// ele, cu sfârșitul, rezultatul și trimiterea alese atunci. null: nu e cazul.
+function laSfarsitulAles(loc, C) {
+  if (!C || C.stare !== 'deschis' || !C.sfarsit_ales || deschiseInCaz(loc, C).length) return null;
+  const s = C.sfarsit_ales;
+  return laSfarsit(loc, C, { rezultat: s.rezultat, sfarsit: s.id, trimite: s.trimite });
+}
+
+// Taskul închis sau anulat a fost ultimul deschis al unui caz fără ștafetă: cazul nu se închide singur (îl închide
+// omul), iar răspunsul o spune. Altfel null.
+function ultimulDinCaz(loc, C) {
+  if (!C || C.stare !== 'deschis' || deschiseInCaz(loc, C).length || !faraStafeta(loc, C)) return null;
+  return { urmator: null, cazInchis: false, ultimulTask: true, cazul: { id: C.id, titlu: C.titlu } };
+}
+
+// Titlul unei activități, pentru mesaje, și când fișierul ei nu se mai găsește.
+function titluActivitate(loc, p, id) {
+  try { return model.activitate(loc, p.id, id).titlu || id; } catch { return id; }
+}
+const ramaneDeschis = (titlu, p) => ({ urmator: null, cazInchis: false, mesaj: `Activitatea „${titlu}” nu mai e în procesul „${p.titlu}”: cazul rămâne deschis. Închide-l sau pune un task.` });
 
 function stafeta(loc, task, { subprocese = [], iesire = null } = {}, A = { de: 'sistem' }) {
   const nimic = { urmator: null, cazInchis: false };
@@ -410,12 +478,14 @@ function stafeta(loc, task, { subprocese = [], iesire = null } = {}, A = { de: '
     if (!deStafeta(T)) {
       if (!['incheiata', 'anulata'].includes(T.stare)) return nimic;
       const C0 = cauta(loc, T.caz);
+      const ales = laSfarsitulAles(loc, C0);
+      if (ales) return ales;
       const capat = C0 && C0.stare === 'deschis' && !deschiseInCaz(loc, C0).length ? laCapat(loc, C0, model.proces(loc, C0.proces)) : null;
-      if (!capat) return nimic;
+      if (!capat) return ultimulDinCaz(loc, C0) || nimic;
       const sr0 = sfarsitulRezultat(model.proces(loc, C0.proces));
       return laSfarsit(loc, C0, { rezultat: rezultatulTaskului(loc, C0, capat) || C0.rezultat || null, sfarsit: sr0 && sr0.id, trimite: sr0 && sr0.proces });
     }
-    if (T.stare !== 'incheiata' || T.rezultat !== 'reusita') return nimic;
+    if (T.stare !== 'incheiata' || T.rezultat !== 'reusita') return (T.stare === 'incheiata' || T.stare === 'anulata') ? laSfarsitulAles(loc, cauta(loc, T.caz)) || nimic : nimic;
     const C = gaseste(loc, T.caz);
     const p = model.proces(loc, C.proces);
     // Decizia (17 nov.): cine închide alege ieșirea. Fără ieșire aleasă (o rulare a ceasului), cazul rămâne pe loc și
@@ -430,14 +500,22 @@ function stafeta(loc, task, { subprocese = [], iesire = null } = {}, A = { de: '
       if (C.stare !== 'deschis') return { urmator: null, cazInchis: C.stare === 'inchis', trimite: C.stare === 'inchis' ? trimite : null, caz: C };
       let rez = sf ? sf.titlu : null;
       if (!sf) { try { rez = `Trimis în procesul „${model.proces(loc, trimite).titlu}”`; } catch { rez = `Trimis în procesul „${trimite}”`; } }
-      return laSfarsit(loc, C, { rezultat: T.explicatie ? `${rez}: ${T.explicatie}` : rez, sfarsit: sf ? sf.id : null, trimite });
+      const alese = { rezultat: T.explicatie ? `${rez}: ${T.explicatie}` : rez, sfarsit: sf ? sf.id : null, trimite };
+      // 19 dec. (punctul 9): cu alte taskuri încă deschise, cazul ține minte sfârșitul ales și îl închide ultimul dintre ele
+      if (deschiseInCaz(loc, C, T.id).length) {
+        C.sfarsit_ales = { id: alese.sfarsit, rezultat: alese.rezultat, trimite: alese.trimite || null };
+        scrie(loc, C);
+        return { urmator: null, cazInchis: false, mesaj: `Cazul se închide cu „${rez}” când se închid și celelalte taskuri deschise ale lui.` };
+      }
+      return laSfarsit(loc, C, alese);
     }
     const cerute = verificaSubprocese(loc, T, [...lista(subprocese), ...(ales && ales.tinta.fel === 'subproces' ? [ales.tinta.subproces.id] : [])]);
     const aplicate = [...C.subprocese, ...cerute.filter((s) => !C.subprocese.map(idAplicat).includes(idAplicat(s)))];
     const sir = sirul(p, aplicate);
     const salt = saltul(p, T, cerute);
     const i = sir.indexOf(T.activitate);
-    if (i < 0 && !salt) throw eroare('validare', `Activitatea „${T.activitate}” nu mai e în ordinea procesului „${p.id}”: cazul ${C.id} rămâne deschis și îl hotărăște omul (caz.js inchide sau anuleaza).`);
+    // 19 dec. (punctul 9): activitatea a fost scoasă din proces: taskul rămâne încheiat, cazul deschis, iar omul hotărăște
+    if (i < 0 && !salt) return laSfarsitulAles(loc, C) || ramaneDeschis(titluActivitate(loc, p, T.activitate), p);
     const deschis = C.stare === 'deschis';
     if (deschis && aplicate.length !== C.subprocese.length) { C.subprocese = aplicate; scrie(loc, C); }
     const urmatoarea = salt || sir[i + 1] || null;
@@ -449,7 +527,10 @@ function stafeta(loc, task, { subprocese = [], iesire = null } = {}, A = { de: '
         if (existent && deschis) tineMinte(loc, C, existent);
         return { urmator: existent, cazInchis: !existent && C.stare === 'inchis' };
       }
-      const U = taskulActivitatii(loc, C, p, model.activitate(loc, p.id, urmatoarea), T, a, k);
+      // fișierul activității următoare lipsește: ca la o activitate scoasă, cazul rămâne deschis
+      let urm;
+      try { urm = model.activitate(loc, p.id, urmatoarea); } catch { return ramaneDeschis(urmatoarea, p); }
+      const U = taskulActivitatii(loc, C, p, urm, T, a, k);
       tineMinte(loc, C, U);
       return { urmator: U, cazInchis: false };
     }
@@ -494,4 +575,4 @@ function anuleaza(loc, id, { explicatie } = {}, A) {
   });
 }
 
-module.exports = { deschide, dupaInchidere, tineMinteTaskul, verificaSubprocese, verificaIesirea, inchide, anuleaza, toate, gaseste, ilizibile, cheie, deStafeta, ORDINE, STARI };
+module.exports = { deschide, dupaInchidere, tineMinteTaskul, verificaSubprocese, verificaIesirea, inchide, anuleaza, raspundeInAfara, faraStafeta, toate, gaseste, ilizibile, cheie, deStafeta, ORDINE, STARI, RASPUNSURI_IN_AFARA };

@@ -58,7 +58,8 @@
   // Ce face fiecare gest. `g`: componenta (operațiile, starea); `o`: lucrul ({ fel, cheie, titlu, … }); `x`: în plus.
   const ACTIUNI = {
     // 2.22.0: `x`, ce mai trimite felul la păstrare (în sesiunea de Jurnal: ieșirea aleasă, hotărârea, cine a venit)
-    pastreaza: (g, o, x) => g.op(o, 'pastreaza', x || {}, { ales: true }),
+    // 2.41.0: `o.laPastrare`, ce trimite rândul însuși (la taskul propus, locul de pe pastilă: `destinatie`)
+    pastreaza: (g, o, x) => g.op(o, 'pastreaza', x || o.laPastrare || {}, { ales: true }),
     corecteaza: (g, o, campuri) => g.op(o, 'corecteaza', { schimbari: [{ parte: o.parte || g.parteaPrincipala(o.fel), campuri }] }),
     scoate: (g, o, x) => g.op(o, 'scoate', { schimbari: [x && x.inapoi ? { punelaloc: x.parte } : { scoate: x.parte }] }),
     'nu-acum': (g, o, cand) => {

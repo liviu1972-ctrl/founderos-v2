@@ -133,11 +133,15 @@
     const ap = agentulMeu({ element: stare.inst.elemente[0].cheie, placeholder: 'de exemplu: ce am de hotărât azi și ce poate aștepta?',
       textInPlus: 'Omul e în „Activitatea mea” din aplicația founderOS: observațiile de analizat, livrabilele, taskurile și proiectele lui. Ajută-l pe treaba lui, ca agentul lui personal.' });
     const ajutor = ap ? [h('div', { clasa: 'actiuni' }, ap.buton), ap.zona] : null;
+    // 2.41.0: „Lucrate în afara <Sistem>”, primul lucru (cine răspunde de proces află imediat)
+    const inAfara = grupeleInAfara();
+    const nAfara = inAfara.length ? nrInAfara() : 0;
     if (vedere === 'placi') {
       const placi = (placaIns ? [placaIns] : []).concat(L.placi(lista));
       const deschisa = placi.find((p) => p.id === pagina.placa);
       return [
         salutul(),
+        inAfara,
         h('div', { clasa: `placi${placi.length === 5 ? ' n-5' : ''}` }, placi.map((p) => h('button', { clasa: 'placa', type: 'button', 'aria-expanded': String(pagina.placa === p.id), laclick: () => { pagina.placa = pagina.placa === p.id ? null : p.id; randeaza(); } },
           // 2.22.0 (macheta 5A): fiecare placă cu numele ei, ca pe Pagina omului
           h('span', { clasa: 'sus' }, h('span', { clasa: `nr${p.alarma ? ' alarma' : ''}`, text: String(p.numar) }), ic(p.iconita || ICONITA_PLACA[p.id])),
@@ -147,10 +151,11 @@
         ajutor, linie, comuta,
       ];
     }
-    const total = lista.length + nrMemorie;
+    const total = lista.length + nrMemorie + nAfara;
     if (!lista.length && !contraMare) {
-      return [salutul(nrMemorie ? ` Ai ${nrMemorie === 1 ? 'un lucru' : `${nrMemorie} lucruri`} de închis cu un cuvânt.` : ''),
-        nrMemorie ? null : h('section', { clasa: 'cerere' }, h('div', { clasa: 'de-la' }, ic('circle-check'), h('span', { text: 'Totul e la zi' })), h('h1', { text: 'Nimic nu așteaptă o hotărâre de-a ta.' }), h('p', { clasa: 'mic', text: 'Observațiile noi, livrabilele de acceptat și taskurile tale apar aici.' })),
+      return [salutul(nrMemorie ? ` Ai ${nrMemorie === 1 ? 'un lucru' : `${nrMemorie} lucruri`} de închis cu un cuvânt.` : nAfara ? ` Ai ${nAfara === 1 ? 'un lucru' : `${nAfara} lucruri`} de conducere.` : ''),
+        inAfara,
+        nrMemorie || nAfara ? null : h('section', { clasa: 'cerere' }, h('div', { clasa: 'de-la' }, ic('circle-check'), h('span', { text: 'Totul e la zi' })), h('h1', { text: 'Nimic nu așteaptă o hotărâre de-a ta.' }), h('p', { clasa: 'mic', text: 'Observațiile noi, livrabilele de acceptat și taskurile tale apar aici.' })),
         randIns, unCuvant, deAflat, ajutor, linie, comuta];
     }
     const c = contraMare ? null : lista[0];
@@ -158,9 +163,10 @@
     const apoi = contraMare ? lista : lista.slice(1);
     return [
       salutul(` Ai ${total === 1 ? 'un lucru' : `${total} lucruri`} de conducere.`),
+      inAfara,
       contraMare ? MO.contraCerere(contraMare, { maiTarziu: total > 1 ? () => { pagina.amanate = pagina.amanate.concat([`observatie:${contraMare.observatie}`]); randeaza(); spune('Rămâne aici, tot un rând, sub „Se închid cu un cuvânt”.'); } : null })
         : h('section', { clasa: 'cerere' },
-          h('div', { clasa: 'de-la' }, avatar(c.cine), h('span', {}, h('b', { text: /^rol:/.test(String(c.cine)) ? L.numeResponsabil(idx, c.cine) : nume }), ` · ${c.fel}`)),
+          h('div', { clasa: 'de-la' }, avatar(c.cine), h('span', {}, h('b', { text: /^rol:/.test(String(c.cine)) ? L.numeResponsabil(idx, c.cine) : nume }), ' · ', felCuCaz(c))),
           h('h1', { text: c.titlu }),
           c.vorba ? h('p', { clasa: 'vorba', text: c.vorba.length > 240 ? `${c.vorba.slice(0, 239)}…` : c.vorba }) : null,
           h('div', { clasa: 'actiuni' },
@@ -210,7 +216,7 @@
   }
 
   function randCerere(x) {
-    return h('li', {}, h('div', { clasa: 'rand' }, avatar(x.cine), h('div', {}, h('a', { clasa: 'titlu', href: x.href, text: x.titlu }), h('span', { clasa: 'sub', text: `${x.fel}${x.cand ? ` · ${x.cand}` : ''}` }))));
+    return h('li', {}, h('div', { clasa: 'rand' }, avatar(x.cine), h('div', {}, h('a', { clasa: 'titlu', href: x.href, text: x.titlu }), h('span', { clasa: 'sub' }, felCuCaz(x), x.cand ? ` · ${x.cand}` : ''))));
   }
   // Alegerea primei pagini se ține în locul personal al omului, prin server (§5), nu în browser.
   function alegePrimaPagina(v) {
@@ -247,7 +253,7 @@
     if (!stare.idx.element(cheie)) return null;
     // pe locul personal, un rol e un asistent: pagina agentului lui
     if (tip === 'rol' && personal()) return `#/agent/${id}`;
-    return { proces: `#/proces/${id}`, activitate: `#/activitate/${id}`, proiect: `#/proiect/${id}`, livrabil: `#/livrabil/${id}`, task: `#/task/${id}`, observatie: `#/observatie/${id}`, rol: `#/rol/${id}`, strategie: personal() ? '#/crestere' : `#/strategie/${id}`, etapa: `#/proiect/${id.split('/')[0]}`, macroproces: '#/operational', caz: '#/operational' }[tip] || null;
+    return { proces: `#/proces/${id}`, activitate: `#/activitate/${id}`, proiect: `#/proiect/${id}`, livrabil: `#/livrabil/${id}`, task: `#/task/${id}`, observatie: `#/observatie/${id}`, rol: `#/rol/${id}`, strategie: personal() ? '#/crestere' : `#/strategie/${id}`, etapa: `#/proiect/${id.split('/')[0]}`, macroproces: '#/operational', caz: `#/caz/${id}` }[tip] || null;
   }
   function legaturaElement(cheie, text) {
     const e = stare.idx.element(cheie);
@@ -267,11 +273,17 @@
         h('span', { text: `${p.campuri.declansator.text}${r ? ` · ultima dată ${L.ziRelativa(r.la)}: ${L.STARI.task[r.rezultat] || ({ reusita: 'reușită', blocata: 'blocată', esuata: 'eșuată', sarita: 'sărită', asteapta: 'așteaptă', recuperata: 'recuperată' })[r.rezultat] || r.rezultat}` : ''}` }),
         oprit ? h('a', { clasa: 'atentie-text', href: `#/observatie/${oprit.id}`, text: 'oprit, vezi de ce' }) : null);
     }
+    if (s.id === 'baza' && procesGol(p)) {
+      // 2.41.0: procesul fără activități își lucrează cazurile aici, cu taskuri (Zona de lucru nu le arată)
+      const n = (p.campuri.cazuri || {}).deschise || 0;
+      return h('span', { clasa: 'cazuri' }, semnFaraActivitati(),
+        h('span', { text: n ? `${L.nrCazuri(n)} ${n === 1 ? 'deschis' : 'deschise'}, lucrate aici` : 'Cazurile lui se deschid aici' }));
+    }
     if (s.id === 'baza') {
       const zona = stare.despre.zona;
       // Zona de lucru e aplicația soră, pe același server: se deschide în aceeași fereastră, ca la comutatorul de sus
       return h('span', { clasa: 'cazuri' }, semn('Zona de lucru', 'Zona de lucru e aplicația pentru procesele care nu au alt sistem de lucru; acolo lucrează oamenii cazurile. Comutatorul de sus te duce între cele două.', 'sistem', 'briefcase-business'),
-        h('span', { text: `Cazurile se lucrează în Zona de lucru · ${p.campuri.cazuriDeschise === 1 ? 'un caz deschis' : `${p.campuri.cazuriDeschise || 0} deschise`}` }),
+        h('span', { text: `Cazurile se lucrează în Zona de lucru · ${(() => { const n = L.cazurileProcesului(stare.idx, p).filter((c) => c.stare === 'deschis' && L.alZonei(c)).length; return n === 1 ? 'un caz deschis' : `${n} deschise`; })()}` }),
         zona ? h('a', { href: `${zona.adresa}#/proces/${p.id}` }, 'Deschide în Zona de lucru ', ic('chevron-right')) : h('span', { text: 'Zona de lucru nu e pornită: cazurile se lucrează din chat' }));
     }
     return h('span', { clasa: 'cazuri' }, semn(s.nume, `${s.nume} e sistemul de lucru al acestui proces: acolo se deschid și se lucrează cazurile. founderOS nu le copiază.`, 'sistem', 'external-link'),
@@ -295,6 +307,250 @@
   const procesGol = (p) => stare.idx.copii(p.cheie, 'activitate').length === 0;
   const nActivitati = (p) => stare.idx.copii(p.cheie, 'activitate').length;
 
+  // ---------- Cazurile fără ștafetă (2.41.0, contractul 1.26; arhitectura cazului fără activități, punctele 4, 5, 8) ----------
+  // Cazul unui proces care n-are încă activități (sau lucrat în afara sistemului echipei) se lucrează aici, cu taskuri:
+  // pagina procesului îi arată cazurile și „Caz nou”, pagina cazului (`#/caz/<id>`) taskurile lui, „Activitatea mea”
+  // de unde vine fiecare task și, la cine răspunde de proces, cazurile deschise în afara sistemului. Macheta u-3.
+  const semnFaraActivitati = () => semn('Fără activități încă', 'Procesul are deocamdată doar nume. Cazurile lui se lucrează cu taskuri, până îl scrieți pas cu pas.', 'sistem', 'circle-dashed');
+  // ce e deschis acum: formularul de un rând al cazului („task”, „inchide”, „anuleaza”, „rezultat”), cazul care întreabă
+  // „Închizi și cazul?”, procesul cu „Caz nou” deschis; `focus`: câmpul formularului abia deschis primește cursorul
+  const cz = { forma: null, intreaba: null, nou: null, pastreaza: false, focus: false };
+  // Un formular de un rând: eticheta, câmpul (cu ce mai cere: omul, ziua), butonul, „Renunță”.
+  function unRand({ eticheta, nume, placeholder, buton, iconita, la, renunta, inPlus }) {
+    const inp = h('input', { type: 'text', name: nume || 'text', 'aria-label': eticheta, placeholder: placeholder || '' });
+    const f = h('form', { clasa: 'un-rand', lasubmit: (ev) => { ev.preventDefault(); la(valori(f)); } },
+      h('label', { clasa: 'camp', text: eticheta }),
+      h('div', { clasa: 'un-rand-c' }, inp, inPlus || null, h('button', { clasa: 'buton', type: 'submit' }, cuIc(iconita || 'check', buton)),
+        renunta ? h('button', { clasa: 'buton text', type: 'button', text: 'Renunță', laclick: renunta }) : null));
+    if (cz.focus) { cz.focus = false; requestAnimationFrame(() => { if (inp.isConnected) inp.focus(); }); }
+    return f;
+  }
+  const deschideForma = (forma) => { cz.forma = forma; cz.focus = true; randeaza(); };
+  // Un caz pe un rând, ca rândurile de task: iconița, titlul, sub el câte taskuri și cine (închis: rezultatul și ziua).
+  function randCaz(r) {
+    const c = r.caz;
+    return h('li', { clasa: `cu-legatura${c.stare !== 'deschis' ? ' inchis' : ''}` }, h('a', { clasa: 'rand-legatura', href: `#/caz/${c.id}` },
+      ic(c.stare === 'deschis' ? 'folder-open' : r.anulat ? 'x' : 'circle-check'),
+      // 2.41.0: cel anulat stă în lista închiselor, marcat „anulat”, cu explicația, dacă are una
+      h('div', {}, h('span', { clasa: 't', text: c.titlu }), h('span', { clasa: 'c', text: r.anulat && r.sub !== 'anulat' ? `anulat · ${r.sub}` : r.sub })),
+      r.cand ? h('span', { clasa: 'cand', text: r.cand }) : null, ic('chevron-right')));
+  }
+  // „Caz nou”: butonul mare, apoi un rând pe loc („Pentru ce e cazul?”). La un proces ținut în alt sistem de lucru,
+  // limpede „în afara <Sistem>”, iar cazul pleacă cu `inAfara`. După deschidere, pagina cazului, cu „Task nou în caz”.
+  function cazNou(p, sistem) {
+    const eticheta = sistem ? `Caz nou · în afara ${sistem}` : 'Caz nou';
+    if (cz.nou !== p.id) {
+      return h('div', { clasa: 'actiuni actiuni-caz' }, h('button', { clasa: sistem ? 'buton linie' : 'buton mare', type: 'button', laclick: () => { cz.nou = p.id; cz.focus = true; randeaza(); } }, cuIc('plus', eticheta)));
+    }
+    return h('div', { clasa: 'formular formular-rand' },
+      unRand({ eticheta: sistem ? `Pentru ce e cazul? Se lucrează aici, în afara ${sistem}.` : 'Pentru ce e cazul?', nume: 'titlu', placeholder: 'de exemplu: Comanda Cofetăria Est', buton: 'Deschide cazul', iconita: 'plus',
+        la: (v) => {
+          if (!v.titlu) { anunta('Cazul are nevoie de un nume.'); return; }
+          scrie('caz.deschide', Object.assign({ proces: p.id, titlu: v.titlu }, sistem ? { inAfara: true } : {}), {
+            dupa: (r) => { cz.nou = null; cz.forma = 'task'; cz.focus = true; cz.pastreaza = true; location.hash = `#/caz/${r.element.id}`; return false; },
+            mesaj: sistem ? `Cazul e deschis aici, în afara ${sistem}. Cine răspunde de proces află.` : 'Cazul e deschis. Pune-i primul task.',
+          });
+        },
+        renunta: () => { cz.nou = null; randeaza(); } }));
+  }
+  // „Scrie procesul din ele, cu agentul Yobi”: rândul liniștit, doar când programul a pus golul la proces.
+  function scrieDinCazuri(p) {
+    const n = (p.campuri.cazuri || {}).inchise || 0;
+    const y = N2 ? N2.cuYobi('Scrie procesul din ele, cu agentul Yobi', p.cheie,
+      `Procesul „${p.titlu}” n-are încă activități, dar are ${L.nrCazuri(n)} închise. Citește cazurile închise, cu taskurile lor în ordine, cine le-a făcut și cât au durat, și propune traseul principal, activitățile și rolurile; ce nu se vede din cazuri, întreabă-mă.`,
+      'de exemplu: comenzile mari trec și pe la Ilinca, pentru preț') : null;
+    if (!y) return null;
+    y.buton.className = 'buton text';
+    return [h('p', { clasa: 'linie-linistita din-cazuri' }, h('span', { text: `Ai ${L.nrCazuri(n)} închise.` }), y.buton), y.zona];
+  }
+  // Cazurile închise ale procesului, la cerere. 2.41.0: titlul le numără doar pe cele închise, ca „Ai N cazuri închise”
+  // (golul programului); cele anulate stau în aceeași listă, marcate, fără să fie numărate.
+  const titluInchise = (C) => { const n = C.inchise.filter((r) => !r.anulat).length; return n ? `Închise · ${n}` : `Anulate · ${C.inchise.length}`; };
+  const inchiseLaCerere = (C) => (C.inchise.length ? h('details', { clasa: 'lacerere' }, h('summary', { text: titluInchise(C) }), h('ul', { clasa: 'randuri' }, C.inchise.map(randCaz))) : null);
+  // Pagina procesului fără activități, în sistemul de lucru de bază: cazurile lui sunt lucrul principal.
+  function procesFaraActivitati(p, primulRol, banner) {
+    const C = L.cazurileFaraStafeta(stare.idx, p);
+    const resp = p.responsabil ? L.numeResponsabil(stare.idx, p.responsabil) : null;
+    // „Schimbă cu agentul” și „Scrie o observație” rămân, dar liniștite: lucrul principal sunt cazurile
+    const so = schimbaSiObserva(p, primulRol, 'de exemplu: scrie activitățile: preia comanda, pregătește, predă');
+    if (so[0] && so[0].querySelectorAll) so[0].querySelectorAll('button').forEach((b) => { b.className = 'buton text'; });
+    return [
+      inapoi('#/operational', cap('operational')),
+      felul('proces', true, null, p),
+      h('h1', { text: p.titlu }),
+      h('div', { clasa: 'cazuri proces-meta' }, semnFaraActivitati(), resp ? h('span', { text: `răspunde ${resp}` }) : null),
+      banner,
+      h('h2', { clasa: 'h-cazuri', text: C.deschise.length ? `Cazuri deschise · ${C.deschise.length}` : 'Niciun caz deschis' }),
+      C.deschise.length ? h('ul', { clasa: 'randuri' }, C.deschise.map(randCaz)) : null,
+      cazNou(p, null),
+      L.golulDinCazuri(p) ? scrieDinCazuri(p) : null,
+      inchiseLaCerere(C),
+      so,
+      ceSaSchimbat(p.cheie),
+    ];
+  }
+  // La un proces ținut în alt sistem de lucru: cazurile deschise aici, în afara lui, și „Caz nou · în afara <Sistem>”.
+  function cazurileInAfara(p) {
+    const s = p.campuri.sistemDeLucru.nume;
+    const C = L.cazurileFaraStafeta(stare.idx, p);
+    return [
+      C.deschise.length ? [h('h2', { clasa: 'h-cazuri', text: `Lucrate aici, în afara ${s} · ${C.deschise.length}` }), h('ul', { clasa: 'randuri' }, C.deschise.map(randCaz))] : null,
+      cazNou(p, s),
+    ];
+  }
+  // La un proces care are acum activități: cazurile deschise înainte, care se termină cum au început, sub diagramă.
+  function cazurileVechi(p) {
+    const C = L.cazurileFaraStafeta(stare.idx, p);
+    if (!C.deschise.length && !C.inchise.length) return null;
+    return [
+      C.deschise.length ? [h('h2', { clasa: 'h-cazuri h-info' }, h('span', { text: `Început înainte de activități · ${C.deschise.length}` }),
+        h('span', { clasa: 'q-info', tabindex: '0', 'data-tip': 'Cazurile s-au deschis cât procesul nu avea activități. Se termină cum au început, cu taskuri, aici. Cazurile noi merg pe activități, în Zona de lucru.' }, ic('info'))),
+      h('ul', { clasa: 'randuri' }, C.deschise.map(randCaz))] : null,
+      C.inchise.length ? h('details', { clasa: 'lacerere' }, h('summary', { text: `Închise înainte de activități · ${C.inchise.length}` }), h('ul', { clasa: 'randuri' }, C.inchise.map(randCaz))) : null,
+    ];
+  }
+
+  // Taskul închis cu bulina; la ultimul task deschis al unui caz fără ștafetă, pagina cazului întreabă „Închizi și cazul?”.
+  function inchideTaskul(t) {
+    return scrie('task.incheie', { id: t.id, versiune: t.versiune, rezultat: 'reusita' }, { citit: t, dupa: (r) => { const k = L.cazulDeIntrebat(r); if (k) cz.intreaba = k; }, mesaj: 'Taskul e închis.' });
+  }
+  // „Task nou în caz”: titlul, omul (dintre membri), ziua.
+  function taskNouInCaz(c) {
+    const membri = stare.inst.actori.filter((a) => a.tip === 'om').map((a) => ({ valoare: a.ref, text: a.nume }));
+    const cine = alege('responsabil', membri, eu());
+    cine.setAttribute('aria-label', 'Cine îl face');
+    const ziua = h('input', { type: 'date', name: 'termen', value: azi(), 'aria-label': 'Până când' });
+    return h('div', { clasa: 'formular formular-rand' }, unRand({ eticheta: 'Ce e de făcut? Cine îl face și până când', nume: 'titlu', placeholder: 'de exemplu: Sună clientul pentru adresa de livrare', buton: 'Pune taskul', iconita: 'plus', inPlus: [cine, ziua],
+      la: (v) => {
+        if (!v.titlu) { anunta('Scrie ce e de făcut.'); return; }
+        scrie('task.creeaza', faraGoale({ titlu: v.titlu, responsabil: v.responsabil || eu(), termen: v.termen, caz: c.id, solicitant: eu() }), { dupa: () => { cz.forma = null; }, mesaj: `Taskul „${v.titlu}” e în caz, la ${prenume(L.numeActor(stare.idx, v.responsabil || eu()))}.` });
+      },
+      renunta: () => { cz.forma = null; randeaza(); } }));
+  }
+  // Pagina cazului (nouă în aplicația founderOS): titlul, procesul, cine l-a deschis și când; taskurile deschise (bulina
+  // le închide) și, la cerere, cele închise; „Task nou în caz”; jos, „Închide cazul” și, mic, „Anulează cazul”. Cazul cu
+  // ștafetă arată la fel, dar taskurile lui se lucrează în Zona de lucru.
+  function cazPagina(id) {
+    const idx = stare.idx;
+    const c = idx.element(`caz:${id}`);
+    if (!c) return [inapoi('#/operational', cap('operational')), h('h1', { text: 'Cazul nu e aici' })];
+    const D = L.paginaCazului(idx, c);
+    const p = D.proces;
+    const forma = cz.forma;
+    const intreaba = cz.intreaba === c.id && D.deschis && !D.deschise.length;
+    const inchideCazul = (v) => scrie('caz.inchide', faraGoale({ id: c.id, rezultat: v.text }), { dupa: () => { cz.forma = null; cz.intreaba = null; }, mesaj: 'Cazul e închis.' });
+    const randTask = (t, gata) => {
+      const cand = !gata && t.campuri.termen ? L.ziRelativa(t.campuri.termen, true) : '';
+      return h('li', { clasa: `cu-legatura cu-bulina${gata ? ' inchis' : ''}` },
+        !gata && D.aici ? h('button', { clasa: 'bifa-task', type: 'button', title: 'Gata', 'aria-label': `Gata: ${t.titlu}`, laclick: () => inchideTaskul(t) }, ic('check'))
+          : h('span', { clasa: gata ? 'bifa-gata' : 'bifa-loc', 'aria-hidden': 'true' }, gata ? ic(t.stare === 'anulata' ? 'x' : 'check') : null),
+        h('a', { clasa: 'rand-legatura', href: `#/task/${t.id}` },
+          h('div', {}, h('span', { clasa: 't', text: t.titlu }), h('span', { clasa: 'c', text: gata ? `${L.numeResponsabil(idx, t.responsabil)} · ${L.stare(t)}` : L.numeResponsabil(idx, t.responsabil) })),
+          cand ? h('span', { clasa: `cand${/^(până azi|întârziat)$/.test(cand) ? ' azi' : ''}`, text: cand }) : null, ic('chevron-right')));
+    };
+    const ia = D.inAfara;
+    const semnAfara = !ia ? null : ia.fel === 'trecut' && ia.adresa
+      ? h('a', { clasa: 'semn sistem e-si', href: ia.adresa, target: '_blank', rel: 'noopener noreferrer', 'data-tip': ia.tip }, `${ia.text} ↗`)
+      : semn(ia.text, ia.tip, 'sistem', ia.fel === 'trecut' ? 'external-link' : 'circle-dashed');
+    const zona = stare.despre.zona;
+    const inchise = D.inchise.length ? h('details', { clasa: 'lacerere', open: intreaba || !D.deschis }, h('summary', { text: `Taskuri închise · ${D.inchise.length}` }), h('ul', { clasa: 'randuri' }, D.inchise.map((t) => randTask(t, true)))) : null;
+    return [
+      inapoi(p ? `#/proces/${p.id}` : '#/operational', p ? p.titlu : cap('operational')),
+      conflictul(),
+      felul('caz', true),
+      h('h1', { text: c.titlu }),
+      h('div', { clasa: 'cazuri proces-meta' },
+        p ? h('span', {}, 'din procesul ', h('a', { href: `#/proces/${p.id}`, text: p.titlu })) : null,
+        h('span', { text: `· deschis de ${D.deschisDe}${D.cand ? `, ${D.cand}` : ''}` }),
+        semnAfara,
+        D.inainteDeActivitati ? semn('început înainte de activități', 'Cazul s-a deschis cât procesul nu avea activități. Se termină cum a început, cu taskuri, aici; cazurile noi merg pe activități, în Zona de lucru.', 'sistem', 'circle-dashed') : null),
+      // cazul cu ștafetă: taskurile activităților se lucrează în Zona de lucru
+      !D.aici && D.deschis ? h('p', { clasa: 'cazuri' }, semn('Zona de lucru', 'Zona de lucru e aplicația pentru procesele care nu au alt sistem de lucru; acolo lucrează oamenii cazurile. Comutatorul de sus te duce între cele două.', 'sistem', 'briefcase-business'),
+        h('span', { text: 'Taskurile lui se lucrează în Zona de lucru' }), zona ? h('a', { href: `${zona.adresa}#/caz/${c.id}` }, 'Deschide în Zona de lucru ', ic('chevron-right')) : null) : null,
+      // închis: rezultatul
+      !D.deschis ? h('p', { clasa: 'caz-inchis' }, ic(c.stare === 'anulat' ? 'x' : 'circle-check'), h('span', {}, h('b', { text: `${c.stare === 'anulat' ? 'Anulat' : 'Închis'} ${L.ziRelativa(c.campuri.inchisLa) || ''}`.trim() }), c.campuri.rezultat ? `, cu ${c.stare === 'anulat' ? 'explicația' : 'rezultatul'}: ${c.campuri.rezultat}.` : '.')) : null,
+      // întrebarea de la ultimul task: o alegere pe pagină, nu o oprire
+      intreaba ? h('section', { clasa: 'intrebare-caz' },
+        h('p', { clasa: 'iq-t' }, ic('circle-check'), h('b', { text: 'A fost ultimul task. Închizi și cazul?' })),
+        forma === 'rezultat'
+          ? unRand({ eticheta: 'Rezultatul, într-un rând', placeholder: 'de exemplu: comanda livrată și plătită', buton: 'Închide cazul', la: inchideCazul, renunta: () => { cz.forma = null; randeaza(); } })
+          : h('div', { clasa: 'actiuni' }, h('button', { clasa: 'buton', type: 'button', laclick: () => deschideForma('rezultat') }, cuIc('check', 'Închide cazul')),
+            h('button', { clasa: 'buton text', type: 'button', text: 'Mai are de lucru', laclick: () => { cz.intreaba = null; deschideForma('task'); } }))) : null,
+      D.deschis && !intreaba ? [
+        h('h2', { clasa: 'h-cazuri', text: D.deschise.length ? `Taskuri deschise · ${D.deschise.length}` : 'Niciun task deschis' }),
+        D.deschise.length ? h('ul', { clasa: 'randuri' }, D.deschise.map((t) => randTask(t, false))) : null,
+        !D.aici ? null : forma === 'task' ? taskNouInCaz(c)
+          : h('div', { clasa: 'actiuni actiuni-caz' }, h('button', { clasa: 'buton linie', type: 'button', laclick: () => deschideForma('task') }, cuIc('plus', 'Task nou în caz'))),
+      ] : null,
+      inchise,
+      // închiderea și anularea, oricând: jos, liniștit
+      D.deschis && !intreaba ? h('div', { clasa: 'caz-jos' },
+        forma === 'inchide' ? unRand({ eticheta: 'Rezultatul, într-un rând', placeholder: 'de exemplu: comanda livrată și plătită', buton: 'Închide cazul', la: inchideCazul, renunta: () => { cz.forma = null; randeaza(); } })
+          : forma === 'anuleaza' ? unRand({ eticheta: 'De ce se anulează?', placeholder: 'de exemplu: clientul a renunțat', buton: 'Anulează cazul', iconita: 'x',
+            la: (v) => { if (!v.text) { anunta('Spune de ce se anulează.'); return; } scrie('caz.anuleaza', { id: c.id, explicatie: v.text }, { dupa: () => { cz.forma = null; }, mesaj: 'Cazul e anulat.' }); },
+            renunta: () => { cz.forma = null; randeaza(); } })
+            : [h('button', { clasa: 'buton linie', type: 'button', laclick: () => deschideForma('inchide') }, cuIc('circle-check', 'Închide cazul')),
+              h('button', { clasa: 'buton text mic anuleaza', type: 'button', text: 'Anulează cazul', laclick: () => deschideForma('anuleaza') })]) : null,
+    ];
+  }
+
+  // „Lucrate în afara <Sistem>” (1.26), sus în „Activitatea mea” a celui care răspunde de proces: cazurile deschise aici
+  // deși procesul stă în alt sistem al echipei, cu două gesturi. După răspuns, „Notat · Anulează” câteva secunde, apoi
+  // operația `caz.inAfara` pleacă și rândul dispare. Programul nu face niciun task pentru asta.
+  const ANULEAZA_MS = 6000;
+  const afara = { amanate: new Map(), plecate: new Set(), adresa: null };
+  function pleacaInAfara(id) {
+    const x = afara.amanate.get(id);
+    if (!x) return Promise.resolve();
+    clearTimeout(x.timp);
+    afara.amanate.delete(id);
+    afara.plecate.add(id);
+    return operatie('caz.inAfara', x.intrare).then((r) => {
+      if (r && r.eroare) { afara.plecate.delete(id); anunta(r.eroare.mesaj); }
+      return incarca().then(() => { afara.plecate.delete(id); randeaza(); });
+    }).catch((e) => { afara.plecate.delete(id); anunta(`Nu s-a putut nota: ${e.message}`); randeaza(); });
+  }
+  function trimiteInAfaraAcum() { [...afara.amanate.keys()].forEach(pleacaInAfara); }
+  function raspundeInAfara(c, raspuns, adresa, s) {
+    if (afara.amanate.has(c.id)) return;
+    afara.adresa = null;
+    afara.amanate.set(c.id, { text: raspuns === 'trecut' ? `Notat: „${c.titlu}” e și în ${s}.` : `Notat: „${c.titlu}” rămâne aici.`, intrare: faraGoale({ id: c.id, raspuns, adresa: adresa || undefined }), timp: setTimeout(() => pleacaInAfara(c.id), ANULEAZA_MS) });
+    randeaza();
+  }
+  function anuleazaInAfara(id) {
+    const x = afara.amanate.get(id);
+    if (!x) return;
+    clearTimeout(x.timp);
+    afara.amanate.delete(id);
+    randeaza();
+  }
+  // câte rânduri „în afara” așteaptă un răspuns, pentru numărul lucrurilor din salut
+  const nrInAfara = () => L.grupeleInAfara(stare.idx).reduce((n, g) => n + g.randuri.filter((r) => !afara.plecate.has(r.caz.id)).length, 0);
+  function grupeleInAfara() {
+    return L.grupeleInAfara(stare.idx).map((g) => {
+      const s = g.sistem;
+      const randuri = g.randuri.filter((r) => !afara.plecate.has(r.caz.id));
+      if (!randuri.length) return null;
+      return h('section', { clasa: 'grupa-afara', 'aria-label': `Lucrate în afara ${s}` },
+        h('h2', {}, ic('circle-dashed'), h('span', { text: `Lucrate în afara ${s} · ${randuri.length}` }),
+          h('span', { clasa: 'q-info', tabindex: '0', 'data-tip': `Procesele acestor cazuri se lucrează în ${s}, iar tu răspunzi de ele. Cazurile s-au deschis aici, în founderOS. Spune dacă le treci în ${s} sau rămân aici.` }, ic('info'))),
+        randuri.map((r) => {
+          const c = r.caz;
+          const am = afara.amanate.get(c.id);
+          if (am) return h('div', { clasa: 'rand-afara anulat' }, h('span', { clasa: 'mic', text: am.text }), h('button', { clasa: 'buton text', type: 'button', text: 'Anulează', laclick: () => anuleazaInAfara(c.id) }));
+          return h('div', { clasa: 'rand-afara' },
+            h('div', { clasa: 'ra-cap' }, ic('folder-open'), h('div', {}, h('a', { clasa: 't', href: `#/caz/${c.id}`, text: c.titlu }), h('span', { clasa: 'c', text: `${r.sub}${r.proces ? ` · ${r.proces.titlu}` : ''}` }))),
+            afara.adresa === c.id
+              ? unRand({ eticheta: `Adresa din ${s}, dacă vrei`, nume: 'adresa', placeholder: 'lipește adresa cazului', buton: 'Gata', la: (v) => raspundeInAfara(c, 'trecut', v.adresa, s), renunta: () => { afara.adresa = null; randeaza(); } })
+              : h('div', { clasa: 'ra-gesturi' },
+                h('button', { clasa: 'buton linie', type: 'button', laclick: () => { afara.adresa = c.id; cz.focus = true; randeaza(); } }, cuIc('external-link', `L-am trecut în ${s}`)),
+                h('button', { clasa: 'buton text', type: 'button', text: 'Rămâne aici', laclick: () => raspundeInAfara(c, 'ramane', null, s) })));
+        }));
+    }).filter(Boolean);
+  }
+  // De unde vine un task din „Activitatea mea”: „din cazul „…” · <proces>”, cu legătura spre caz; altfel felul lui.
+  const felCuCaz = (x) => (x.din ? ['din cazul ', h('a', { href: `#/caz/${x.din.caz.id}`, text: `„${x.din.caz.titlu}”` }), ` · ${x.din.proces.titlu}`] : x.fel);
+
   // ---------- Fluxul de valoare (2.37.0; hotărârea lui Liviu, 13 dec., macheta s, „Aleasă”; contractul 1.23) ----------
   // Ce a deschis omul pe pagină (nepotrivirile, „!”-ul ales), ținut între desenări.
   const flx = { deschis: {}, ales: {} };
@@ -304,7 +560,8 @@
     const mine = f && f.esti.procese.includes(p.id);
     const marca = f && f.marci[p.id];
     const act = n === 1 ? 'o activitate' : `${n} activități`;
-    const sub = goala ? 'cutie goală' : p.stare === 'proba' ? `în probă · ${act}` : act;
+    const nCaz = goala ? (p.campuri.cazuri || {}).deschise || 0 : 0;
+    const sub = goala ? `cutie goală${nCaz ? ` · ${L.nrCazuri(nCaz)}` : ''}` : p.stare === 'proba' ? `în probă · ${act}` : act;
     return h('a', { clasa: `cutie-mica${goala ? ' goala' : ''}${mine ? ' eu' : ''}`, href: `#/proces/${p.id}`, 'aria-label': `${p.titlu}${mine ? ', ești aici' : ''}` },
       mine ? h('span', { clasa: 'eu-mini', 'aria-hidden': 'true', text: literaMea() }) : null,
       ic(goala ? 'circle-dashed' : 'workflow'),
@@ -329,7 +586,8 @@
     const k = VS && VS.scara ? VS.scara() : 1;
     const cfg = {
       titlu: f.grup.titlu, litera: literaMea(), predari: f.predari,
-      procese: f.procese.map((p) => ({ id: p.id, titlu: p.titlu, goala: procesGol(p), activitati: nActivitati(p), proba: p.stare === 'proba', eu: f.esti.procese.includes(p.id), marca: f.marci[p.id] || null })),
+      // 2.41.0 (contractul 1.26): pe cutia goală, câte cazuri deschise are
+      procese: f.procese.map((p) => ({ id: p.id, titlu: p.titlu, goala: procesGol(p), activitati: nActivitati(p), proba: p.stare === 'proba', eu: f.esti.procese.includes(p.id), marca: f.marci[p.id] || null, cazuri: (p.campuri.cazuri || {}).deschise || 0 })),
     };
     const r = window.Diagrama.fluxDesen(cfg, loc.clientWidth || 600, { masoara, forme: window.Iconita ? window.Iconita.forme : null, zoom: k });
     loc.replaceChildren(inPagina(r.svg));
@@ -492,6 +750,12 @@
     const rez = (p.campuri.sfarsituri || []).find((s) => s.fel === 'rezultat');
     const urmator = rez && rez.proces ? idx.element(rez.proces) : null;
     const areActivitati = idx.copii(p.cheie, ['activitate', 'subproces']).length > 0;
+    // 2.41.0: cazurile fără ștafetă se lucrează aici; nu pe locul personal și nu la procesele despre founderOS
+    const cuCazuri = !personal() && p.campuri.grup !== 'founderos';
+    const inAlt = !L.inBaza(p);
+    const bannerMea = vedere === 'lista' && mea ? h('div', { clasa: 'sch-banner propunere' }, h('div', { style: 'flex:1' }, h('b', { text: 'Ai o propunere deschisă pe acest proces' }), h('span', { clasa: 'sub', text: mea.rezumat || 'Se vede desenată pe „Diagramă”.' })), butoanePropunere(mea)) : null;
+    // (cu o propunere deschisă, desenată pe „Diagramă”, pagina rămâne a diagramei)
+    if (cuCazuri && !areActivitati && !inAlt && !(vedere === 'diagrama' && mea)) return procesFaraActivitati(p, primulRol, bannerMea);
     return [
       inapoi('#/operational', cap('operational')),
       felul('proces', true, null, p),
@@ -500,6 +764,7 @@
         urmator ? [' Apoi cazul trece în ', h('a', { href: `#/proces/${urmator.id}`, text: urmator.titlu }), '.'] : null),
       // pe locul personal, rutina e a omului: fără unde se lucrează cazurile
       personal() ? null : undeCazuri(p),
+      cuCazuri && inAlt ? cazurileInAfara(p) : null,
       p.campuri.grup !== 'founderos' && p.campuri.sistemDeLucru && p.campuri.sistemDeLucru.id !== 'baza' && idx.toate('activitate').some((a) => a.id.split('/')[0] === id && a.campuri.felDeLucru === 'autonom')
         ? h('div', { clasa: 'avertisment', text: 'O activitate autonomă a acestui proces nu rulează încă: agentul lucrează în alt sistem de lucru abia cu legătura care lucrează (tranșa B). Până atunci, o face titularul rolului.' }) : null,
       areActivitati ? vederiProces(vedere) : h('h2', { text: 'Activitățile, în ordine' }),
@@ -507,6 +772,7 @@
       vedere === 'lista' && mea ? h('div', { clasa: 'sch-banner propunere' }, h('div', { style: 'flex:1' }, h('b', { text: 'Ai o propunere deschisă pe acest proces' }), h('span', { clasa: 'sub', text: mea.rezumat || 'Se vede desenată pe „Diagramă”.' })), butoanePropunere(mea)) : null,
       vedere === 'lista' ? atasatele(id).map((x) => h('div', { clasa: 'sch-banner atasata' }, h('div', { style: 'flex:1' }, h('b', { text: `${L.numeActor(stare.idx, x.de)} propune o schimbare` }), h('span', { clasa: 'sub', text: `${x.rezumat || ''} Se vede desenată pe „Diagramă”.` })))) : null,
       !areActivitati && vedere !== 'diagrama' ? h('p', { clasa: 'mic', text: 'Procesul nu are încă activități.' }) : vedere === 'diagrama' ? diagramaProcesului(p) : flux(p),
+      cuCazuri && !inAlt && areActivitati ? cazurileVechi(p) : null,
       // în „Diagramă”, schimbarea se cere lângă desen; „Listă” păstrează sesiunea rolului pe proces
       vedere === 'lista' ? schimbaSiObserva(p, primulRol, 'de exemplu: mută verificarea datelor înainte de ofertă') : null,
       ceSaSchimbat(p.cheie),
@@ -1642,8 +1908,9 @@
     const numeAgent = rolId ? L.numeActor(idx, `rol:${rolId}`) : null;
     const fos = L.taskDeProcesFounderos(idx, t);
     const din = fos ? h('a', { href: `#/proces/${fos.proces.id}`, text: fos.din }) : o ? h('a',{ href: `#/observatie/${o.id}`, text: `Din observația lui ${L.numeActor(idx, o.campuri.de)}` }) : liv ? h('a', { href: `#/livrabil/${liv.id}`, text: `Din livrabilul „${liv.titlu}”` })
-      : proc ? h('a', { href: `#/proces/${proc.id}`, text: `Din procesul „${proc.titlu}”, cazul „${caz.titlu}”` }) : c.proiect ? h('a', { href: `#/proiect/${c.proiect}`, text: 'Din proiect' }) : h('span', { text: 'Task liber' });
-    const inapoiLa = o ? [`#/observatie/${o.id}`, 'Observația'] : liv ? [`#/livrabil/${liv.id}`, liv.titlu] : c.proiect ? [`#/proiect/${c.proiect}`, 'Proiectul'] : ['#/', 'Activitatea mea'];
+      // 2.41.0: cazul are pagina lui
+      : proc ? h('span', {}, h('a', { href: `#/proces/${proc.id}`, text: `Din procesul „${proc.titlu}”` }), ', cazul ', h('a', { href: `#/caz/${caz.id}`, text: `„${caz.titlu}”` })) : c.proiect ? h('a', { href: `#/proiect/${c.proiect}`, text: 'Din proiect' }) : h('span', { text: 'Task liber' });
+    const inapoiLa = o ? [`#/observatie/${o.id}`, 'Observația'] : liv ? [`#/livrabil/${liv.id}`, liv.titlu] : c.proiect ? [`#/proiect/${c.proiect}`, 'Proiectul'] : caz && !fos ? [`#/caz/${caz.id}`, caz.titlu] : ['#/', 'Activitatea mea'];
     const pasi = c.pasi.length ? h('ul', { clasa: 'checklist' }, c.pasi.map((x) => {
       const bifa = h('input', { type: 'checkbox', checked: x.gata, disabled: !deschisT });
       bifa.addEventListener('change', () => scrie('task.bifeaza', { id: t.id, versiune: t.versiune, pas: x.id, gata: bifa.checked }, { citit: t }).then((r) => { if (r.eroare) bifa.checked = !bifa.checked; }));
@@ -1653,7 +1920,10 @@
       ev.preventDefault();
       const v = valori(fGata);
       if (v.cum === 'nereusita' && !v.rezultat) { anunta('Spune de ce nu s-a putut.'); return; }
-      scrie('task.incheie', faraGoale({ id: t.id, versiune: t.versiune, rezultat: v.cum || 'reusita', explicatie: v.rezultat }), { citit: t, mesaj: (r) => (r.cazInchis ? 'Taskul e închis, iar cazul s-a închis.' : 'Taskul e închis.') });
+      // 2.41.0: la ultimul task deschis al unui caz fără ștafetă, pagina cazului întreabă „Închizi și cazul?”
+      scrie('task.incheie', faraGoale({ id: t.id, versiune: t.versiune, rezultat: v.cum || 'reusita', explicatie: v.rezultat }), { citit: t,
+        dupa: (r) => { const k = L.cazulDeIntrebat(r); if (!k) return undefined; cz.intreaba = k; cz.pastreaza = true; location.hash = `#/caz/${k}`; return false; },
+        mesaj: (r) => (r.cazInchis ? 'Taskul e închis, iar cazul s-a închis.' : 'Taskul e închis.') });
     } }, camp('Rezultatul', h('textarea', { name: 'rezultat', placeholder: 'de exemplu: grila e în livrabil, pe trei trepte' })),
     h('label', { clasa: 'bifa' }, h('input', { type: 'radio', name: 'cum', value: 'reusita', checked: true }), 'S-a făcut'),
     h('label', { clasa: 'bifa' }, h('input', { type: 'radio', name: 'cum', value: 'nereusita' }), 'Nu s-a putut (spune de ce)'),
@@ -1705,6 +1975,8 @@
       c.descriere && !fos ? h('p', { style: 'white-space:pre-wrap', text: c.descriere }) : null,
       c.criteriu ? h('p', { clasa: 'mic', text: `Gata când: ${c.criteriu}` }) : null,
       pasi ? [h('h2', { text: 'Checklistul' }), pasi] : null,
+      // 2.41.0: pe locul personal, „Mută în organizație” (taskul deschis, fără caz), mereu la vedere; după, unde e
+      ((m) => (m ? h('div', { clasa: 'actiuni muta-task' }, m) : null))(personal() && PO && PO.pePaginaTaskului ? PO.pePaginaTaskului(t) : null),
       // 2.20.0: un task propus pornește odată cu proiectul pregătit: aici doar se vede, fără butoanele de lucru
       t.stare === 'propus' ? randPropusInProiect(c.proiect ? idx.element(`proiect:${c.proiect}`) : null, c.proiect)
         : deschisT ? [h('div', { clasa: 'actiuni' }, ag.buton, gata.buton, obs.buton), ag.zona, gata.zona, obs.zona] : h('p', { clasa: 'mic', text: `${L.stare(t).replace(/^./, (x) => x.toUpperCase())}${c.explicatie ? `: ${c.explicatie}` : '.'}` }),
@@ -2203,6 +2475,7 @@
           case 'om': continut = omulInOrg(p[1]); break;
           case 'livrabil': continut = livrabil(p[1], p[2]); break;
           case 'task': continut = task(p[1]); break;
+          case 'caz': continut = cazPagina(p[1]); break;
           case 'inchide': continut = inchide(p[1]); break;
           case 'roluri': continut = roluri(); break;
           case 'rol': continut = rol(p[1]); break;
@@ -2257,9 +2530,14 @@
 
   // Capitolul din meniu al fiecărei pagini (o pagină dinăuntru ține de capitolul ei).
   // 2.12.0: pagina organizației nu e un capitol din meniu: nimic marcat
-  const CAPITOL = { operational: 'operational', proces: 'operational', diagrama: 'operational', activitate: 'operational', obiecte: 'operational', obiect: 'operational', crestere: 'crestere', proiect: 'crestere', strategie: 'crestere', om: 'roluri', 'proiect-nou': 'crestere', livrabil: 'crestere', inchide: 'crestere', roluri: 'roluri', rol: 'roluri', agent: 'roluri', jurnal: 'jurnal', observatie: 'jurnal', 'sesiune-jurnal': 'jurnal', organizatia: 'organizatia' };
+  const CAPITOL = { operational: 'operational', proces: 'operational', diagrama: 'operational', activitate: 'operational', obiecte: 'operational', obiect: 'operational', crestere: 'crestere', proiect: 'crestere', strategie: 'crestere', om: 'roluri', 'proiect-nou': 'crestere', livrabil: 'crestere', inchide: 'crestere', caz: 'operational', roluri: 'roluri', rol: 'roluri', agent: 'roluri', jurnal: 'jurnal', observatie: 'jurnal', 'sesiune-jurnal': 'jurnal', organizatia: 'organizatia' };
 
   window.addEventListener('hashchange', () => {
+    // 2.41.0: formularele de un rând se închid la plecarea din pagină (în afară de cel deschis chiar de drum: cazul nou
+    // cu „Task nou în caz”, întrebarea de la ultimul task), iar răspunsurile „în afara” amânate pleacă acum
+    if (cz.pastreaza) cz.pastreaza = false; else { cz.forma = null; cz.intreaba = null; }
+    cz.nou = null; afara.adresa = null;
+    trimiteInAfaraAcum();
     stare.ciorna = false; anunta(null); randeaza(); window.scrollTo(0, 0);
     // propunerile se recitesc la intrarea pe un proces, pe o observație sau în Sistemul Operațional (2.3.0)
     if (/^#\/(proces|diagrama|observatie|operational)/.test(location.hash)) incarcaPropuneri().then(() => randeaza());

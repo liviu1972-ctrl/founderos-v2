@@ -409,7 +409,9 @@ function tintaIesirii(p, e) {
 // goluri e valid; „opreste” sunt cele care opresc lucrul unui caz (nu se știe cine face sau unde merge cazul), celelalte
 // sunt „de lămurit”. Fiecare are elementul la care stă (cheia din contract), partea lui (`decizie`, `rol`) și o
 // singură întrebare, în cuvinte obișnuite. `activ` sunt activitățile procesului deja citite (altfel se citesc).
-function goluri(loc, p, activ = activitatileProcesului(loc, p)) {
+// 19 dec.: și golurile citite din cazurile procesului (`goluriCazuri`); `executie` ({ cazuri, taskuri }) sunt cazurile și
+// taskurile locului, când sunt deja citite; `false`, fără ele.
+function goluri(loc, p, activ = activitatileProcesului(loc, p), executie = null) {
   const G = [];
   const pune = (grav, element, parte, intrebare) => G.push({ grav, element, parte, intrebare });
   const A = new Map(activ.map((a) => [a.id, a]));
@@ -454,7 +456,58 @@ function goluri(loc, p, activ = activitatileProcesului(loc, p)) {
   }
   // metodologia 1.4, §3a: obiectele activităților și predările dintre roluri (nucleu/obiecte.js), tot „de lămurit”
   G.push(...obiecte().goluriProces(loc, p, activ));
+  if (executie !== false) G.push(...goluriCazuri(loc, p, executie || undefined));
   return G;
+}
+
+// 19 dec. (arhitectura cazului fără activități, punctele 5, 8 și 9): ce spun cazurile despre proces, „de lămurit”, la
+// proces. Pragurile sunt ale programului, nu setări (alegerea arhitectului, 16.1).
+const PRAG_CAZURI_INCHISE = 5;
+const PRAG_IN_AFARA = 3;
+const ZILE_IN_AFARA = 30;
+// „3 cazuri”, „20 de cazuri”: după 20, numărul cere „de”.
+const cazuriText = (n) => `${n} ${n % 100 >= 20 || (n >= 100 && n % 100 === 0) ? 'de ' : ''}cazuri`;
+function goluriCazuri(loc, p, { cazuri: toate, taskuri: taskurile, acum = new Date() } = {}) {
+  let C = toate;
+  let T = taskurile;
+  try {
+    if (!C) C = require('./cazuri').toate(loc);
+    if (!T) T = require('./taskuri').toate(loc);
+  } catch { return []; }
+  const ale = C.filter((c) => c.proces === p.id);
+  if (!ale.length) return [];
+  const G = [];
+  const pune = (intrebare) => G.push({ grav: 'lamurit', element: `proces:${p.id}`, parte: null, intrebare });
+  const inchise = ale.filter((c) => c.stare === 'inchis').length;
+  if (!p.activitati.length && inchise >= PRAG_CAZURI_INCHISE) pune(`${cazuriText(inchise)} închise și nicio activitate: procesul se poate scrie din ele.`);
+  const prag = acum.getTime() - ZILE_IN_AFARA * 86400000;
+  const afara = ale.filter((c) => c.in_afara && c.in_afara.raspuns !== 'trecut' && Date.parse(c.deschis_la) >= prag);
+  if (afara.length >= PRAG_IN_AFARA) {
+    const s = sistemeDeLucru(loc)[afara[0].in_afara.sistem];
+    pune(`${cazuriText(afara.length)} lucrate în afara ${s ? s.nume : afara[0].in_afara.sistem} în ultimele ${ZILE_IN_AFARA} de zile: de hotărât unde stă procesul.`);
+  }
+  // un caz deschis care stă pe o activitate care nu mai e numită în proces: un task deschis al ei sau, fără niciun task
+  // deschis al unei activități, ultimul încheiat (S266: taskul activității scoase s-a închis, cazul a rămas deschis)
+  const numite = new Set(ordinea(p).map((x) => x.id));
+  const DESCHIS = ['de_facut', 'in_lucru', 'asteapta', 'de_verificat'];
+  const stePeScoasa = (c) => {
+    const ale_ = T.filter((t) => t.caz === c.id && t.activitate && !t.cos);
+    const deschise = ale_.filter((t) => DESCHIS.includes(t.stare));
+    if (deschise.length) return deschise.some((t) => !numite.has(t.activitate));
+    const ultimul = [...ale_].sort((a, b) => String(a.creataLa).localeCompare(String(b.creataLa))).pop();
+    return !!ultimul && !numite.has(ultimul.activitate);
+  };
+  const scoase = ale.filter((c) => c.stare === 'deschis' && stePeScoasa(c)).length;
+  if (scoase === 1) pune('Un caz deschis stă pe o activitate care nu mai e în proces.');
+  else if (scoase > 1) pune(`${cazuriText(scoase)} deschise stau pe o activitate care nu mai e în proces.`);
+  return G;
+}
+
+// Golurile din cazuri ale tuturor proceselor organizației (fără cele despre founderOS), pentru `model.js verifica`.
+function goluriDinCazuri(loc, executie) {
+  let date = executie;
+  try { date = date || { cazuri: require('./cazuri').toate(loc), taskuri: require('./taskuri').toate(loc) }; } catch { return []; }
+  return procese(loc).filter((p) => p.grup !== 'founderos').flatMap((p) => goluriCazuri(loc, p, date));
 }
 
 // Când activitatea numește obiecte, `intrare` și `rezultat` sunt textul lor gata de arătat („Ofertă (ciornă)”).
@@ -1036,7 +1089,7 @@ function hartaOrganizatiei(loc) {
 module.exports = {
   cuSuprapunere, macroprocese, divizii, strategii, responsabilOrganizatie, procese, proces, activitati, activitate, activitatiFaraRezultat, proiecte, proiect, livrabile, livrabil, titular, titulari, titularPentru, titulariDin, pregatit, fisa,
   gazdaRolului, gazdaActivitatii,
-  verifica, avertismente, goluri, tintaIesirii, pasiProcedurii, FELURI_SFARSIT, FELURI_IESIRE, sistemeDeLucru, sistemulProcesului, BAZA, GRUPURI, hartaOrganizatiei, versiunea, pasi, desparte, sectiune, faraSectiune, cadenta, minute, ore, ziua, declansatorText,
+  verifica, avertismente, goluri, goluriCazuri, goluriDinCazuri, PRAG_CAZURI_INCHISE, PRAG_IN_AFARA, ZILE_IN_AFARA, tintaIesirii, pasiProcedurii, FELURI_SFARSIT, FELURI_IESIRE, sistemeDeLucru, sistemulProcesului, BAZA, GRUPURI, hartaOrganizatiei, versiunea, pasi, desparte, sectiune, faraSectiune, cadenta, minute, ore, ziua, declansatorText,
   CADENTE, PE_LUNI, peLuni, textCadenta,
   FELURI_DE_LUCRU, PRIN, STARI_PROCES, DECLANSATOARE, FERESTRE, STARI_PROIECT, STARI_PROIECT_DESCHISE, STARI_LIVRABIL, STARI_LIVRABIL_DESCHISE, TRIMITE,
   STARI_STRATEGIE, REVIZUIRI,

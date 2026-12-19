@@ -1,10 +1,10 @@
 ---
-titlu: "Metodologia FounderOS, versiunea 1.6"
+titlu: "Metodologia FounderOS, versiunea 1.7"
 fel: metoda
 putere: sfatuieste
-pentru: "definițiile structurale ale frameworkului: organizația și promisiunea de valoare, procesul și rutina, activitatea, obiectele și ontologia, strategia, Jurnalul și sesiunea de Jurnal, rolurile și agenții, Miza și Misiunea omului, principiile, nivelurile, cum se scrie un proces"
-sursa: "depozitul programului founderOS, docs/FounderOS_structura framework v1.6.md"
-forma_din: 2026-12-14
+pentru: "definițiile structurale ale frameworkului: organizația și promisiunea de valoare, procesul și rutina, activitatea, cazul și casa lui, obiectele și ontologia, strategia, Jurnalul și sesiunea de Jurnal, rolurile și agenții, Miza și Misiunea omului, principiile, nivelurile, cum se scrie un proces"
+sursa: "depozitul programului founderOS, docs/FounderOS_structura framework v1.7.md"
+forma_din: 2026-12-19
 se_verifica: niciodata
 ---
 
@@ -12,9 +12,16 @@ se_verifica: niciodata
 
 ## Arhitectura organizațională — Definiții structurale
 
-### Operations • Growth • Agentic Intelligence | Versiunea 1.6 — Miza și Misiunea
+### Operations • Growth • Agentic Intelligence | Versiunea 1.7 — Cazul de la început și casa cazului
 
-> Înlocuiește versiunea 1.5, cu o singură schimbare:
+> Înlocuiește versiunea 1.6, cu două schimbări:
+>
+> - **Cazul unui proces fără activități**: un proces poate avea cazuri înainte să-i fie scrise activitățile. Le lucrează fondatorii și managerii, din framework, de la nivelul 2, iar din cazurile strânse se scrie procesul (§5, §8, §19, §20).
+> - **Casa cazului**: un caz stă într-un singur loc. Omul care nu lucrează în sistemul de lucru al echipei nu e obligat să intre în el: munca lui o duce acolo agentul lui personal (§5).
+>
+> Hotărâtă de Liviu pe 19 dec. 2026, ca metodologie agreată, în arhitectura taskurilor din organizație (arhitectura ei).
+
+> Versiunea 1.6 (14 dec. 2026) a înlocuit versiunea 1.5, cu o singură schimbare:
 >
 > - **Miza și Misiunea**: omul are o Miză și o Misiune, cum organizația are promisiunea de valoare (§12, „Miza și Misiunea omului”). Definițiile și întrebările-cheie sunt ale Mădălinei, date pe 14 dec. 2026.
 >
@@ -224,6 +231,16 @@ Macroprocesul se arată și când are un singur proces: imaginea întreagă e pa
 
 **Principiu:** Procesul definește modul standard de lucru. Cazul reprezintă execuția concretă a procesului. Activitățile generează taskuri, iar pașii sunt confirmați prin checklist.
 
+### Cazul unui proces fără activități
+
+Un proces poate avea cazuri înainte să-i fie scrise activitățile. Organizația lucrează din prima zi, iar procesul se scrie după aceea, din ce s-a lucrat.
+
+* Cazul unui asemenea proces strânge la un loc munca pentru un rezultat anume: „Comanda pentru clientul X”. Taskurile lui nu vin din activități: le pun oamenii, pe măsură ce apare ceva de făcut.
+* Îl lucrează fondatorii și managerii, din framework. Ceilalți oameni primesc cazuri abia când procesul are activități.
+* Cazul îl închide omul, când rezultatul e obținut: fără activități, nimic nu spune care e ultimul pas.
+* Nimic nu se pune în locul activităților care lipsesc. Procesul se vede ca proces fără activități, cu cazurile lui.
+* Cazurile strânse arată cum se lucrează de fapt. Din ele se scrie procesul (§20). Când procesul primește activități, cazurile noi merg pe ele; cele deschise înainte se termină cum au început.
+
 ### Diagrama procesului
 
 **Diagrama procesului** e desenul procesului, cu câte o bandă pentru fiecare rol (diagrama Swimlane): cercul declanșatorului, activitățile, rombul deciziei, cilindrul obiectului predat. Săgețile care trec de la o bandă la alta sunt predările dintre roluri. Diagrama și procesul scris sunt același model: ce se schimbă într-unul se vede în celălalt.
@@ -239,10 +256,19 @@ Macroprocesul se arată și când are un singur proces: imaginea întreagă e pa
 * Alegerea e pe proces: un proces poate fi lucrat într-un CRM, altul într-un program de taskuri.
 * O organizație care nu are un sistem de lucru îl poate folosi pe cel de bază al frameworkului.
 * Nimeni nu e pus să lucreze în două sisteme de taskuri: un om lucrează acolo unde stă taskul lui.
+* Cazurile unui proces fără activități, care nu are un sistem de lucru ales, se lucrează în framework.
+
+**Cazul are o singură casă.** Același caz nu se ține în două locuri și nu se copiază dintr-un sistem în altul.
+
+**Omul care nu lucrează în sistemul de lucru.** Se întâmplă des ca un fondator să nu folosească sistemul în care lucrează echipa. Nu e obligat să intre în el:
+
+* Unde frameworkul e legat de sistemul de lucru, agentul lui personal îi aduce ce are de făcut acolo și duce înapoi ce a făcut, cu acordul lui. Sistemul rămâne întreg pentru echipă.
+* Unde nu e legat, omul poate lucra cazul în framework. Cazul se vede ca lucrat în afara sistemului, iar responsabilul procesului află imediat: îl trece în sistem sau îl lasă.
+* Dacă se repetă, e o observație pentru Jurnalul Operațional (§9), iar organizația hotărăște unde stă procesul.
 
 ### Cine folosește frameworkul
 
-Fondatorii și managerii conduc organizația din framework. Ceilalți oameni lucrează în sistemul de lucru. Un om poate folosi frameworkul și doar pentru el, fără nicio organizație (Partea VI, nivelul 1).
+Fondatorii și managerii conduc organizația din framework și tot de acolo lucrează cazurile proceselor care nu au încă activități. Ceilalți oameni lucrează în sistemul de lucru. Un om poate folosi frameworkul și doar pentru el, fără nicio organizație (Partea VI, nivelul 1).
 
 ---
 
@@ -331,6 +357,7 @@ Taskurile livrabilelor stau în framework, nu în sistemul de lucru: creșterea 
 
 * Un proiect se leagă, de regulă, de o strategie. Unul fără strategie e îngăduit, dar se vede ca atare, la „Fără strategie”, și frameworkul o cere.
 * Un task poate sta fără proces și fără proiect: așa își ține un om taskurile lui și așa pornește o organizație nouă. Se vede la „Fără proiect”.
+* Un proces poate sta fără activități și poate avea totuși cazuri (§5). Se vede ca proces fără activități.
 
 ---
 
@@ -616,7 +643,7 @@ Fiecare componentă a framework-ului trebuie să poată fi înțeleasă, utiliza
 
 **13. Nimic nu e obligatoriu, dar ce lipsește se vede și se cere.**
 
-Metodologia e completă, folosirea e treptată. Un element poate lipsi fără să strice ceva: un proiect fără strategie, un task fără proiect, un proces fără macroproces. Ce lipsește se arată ca atare, iar frameworkul îl cere omului, fără să-l oprească.
+Metodologia e completă, folosirea e treptată. Un element poate lipsi fără să strice ceva: un proiect fără strategie, un task fără proiect, un proces fără macroproces, un proces fără activități. Ce lipsește se arată ca atare, iar frameworkul îl cere omului, fără să-l oprească.
 
 **14. Frameworkul conduce, sistemul de lucru execută.**
 
@@ -633,15 +660,16 @@ O organizație nu primește frameworkul întreg dintr-odată. Îl primește pe n
 | Nivel | Nume | Ce are în plus |
 | ----- | ----- | ----- |
 | **1** | **Asistentul** | Omul, cu agenții lui personali: asistentul, legat la emailul, calendarul, mesajele și fișierele lui; taskurile personale; ce rulează singur pentru el. Fără organizație. |
-| **2** | **Organizația** | Promisiunea de valoare; Sistemul Operațional, ca model, cu obiectele organizației; Sistemul de Creștere; Jurnalul Operațional, cu sesiunea de Jurnal; rolurile; agentul sistemului organizațional, agentul Yobi. |
-| **3** | **Agenții specialiști** | Agenți de rol, pe domenii, cu onboardingul lor. Ajută la scrierea și la schimbarea proceselor, subproceselor și activităților. Fără cazuri. |
-| **4** | **Execuția asistată** | Cazurile, lucrate de om cu agentul rolului lângă el. |
+| **2** | **Organizația** | Promisiunea de valoare; Sistemul Operațional, ca model, cu obiectele organizației; cazurile proceselor fără activități, lucrate de fondatori și manageri (§5); Sistemul de Creștere; Jurnalul Operațional, cu sesiunea de Jurnal; rolurile; agentul sistemului organizațional, agentul Yobi. |
+| **3** | **Agenții specialiști** | Agenți de rol, pe domenii, cu onboardingul lor. Ajută la scrierea și la schimbarea proceselor, subproceselor și activităților. Fără cazuri lucrate pe activități. |
+| **4** | **Execuția asistată** | Cazurile proceselor scrise, lucrate pe activități, de om cu agentul rolului lângă el. |
 | **5** | **Execuția autonomă** | Activități pe care agentul le execută singur; excepțiile ajung la titular. |
 | **6** | **Legătura cu sistemul de lucru al organizației** | Pentru organizația care are deja un CRM sau un ERP: frameworkul îi citește cazurile, iar agentul lucrează acolo. |
 
 * **Nivelul nu e o setare.** Se vede din ce are organizația: nu se alege și nu se încuie. Trecerea la nivelul următor e o instalare.
 * **Nivelul e al fiecărei organizații.** Un om poate fi la nivelul 3 într-o organizație și la nivelul 2 în alta.
 * **Nivelul 2 e fundația.** Singur aduce puțin; se face, de regulă, împreună cu cel puțin un agent specialist.
+* **Cazurile nu schimbă nivelul.** O organizație de la nivelul 2 poate avea oricâte cazuri pe procese fără activități. Nivelul 4 începe când un proces scris își lucrează cazurile pe activități, cu agentul rolului.
 * **Nu există un nivel „doar cu oameni”.** Execuția începe asistată: un sistem în care lucrează doar oamenii e un program de taskuri, nu un framework agentic.
 * **Nivelul 6 e o ramură, nu o treaptă.** Organizația care are deja un sistem de lucru are nevoie de el ca să ajungă la nivelurile 4 și 5 în sistemul ei.
 * **Sistemul Operațional se construiește bucată cu bucată**: se intră cu procesul de care are nevoie organizația, din orice punct.
@@ -651,7 +679,7 @@ O organizație nu primește frameworkul întreg dintr-odată. Îl primește pe n
 Întâi se face vizibil **fluxul de valoare**, ca fiecare om să-și găsească locul în el („Ești aici”): promisiunea de valoare (§3) și trei întrebări, „Cum aduceți clienți?”, „Cum vindeți?”, „Cum executați ce vindeți?”. Din răspunsuri iese harta macroproceselor, cu procesele ca niște cutii. Apoi se intră cu procesul de care are nevoie organizația:
 
 1. Organizația dă ce are: diagrame, documente, fișiere.
-2. Oamenii din proces țin un **jurnal zilnic de activitate**: ce au făcut, zi de zi. Li se spune că nu sunt evaluați după ce scriu: problemele sunt informații despre sistem, nu greșeli.
+2. Oamenii din proces țin un **jurnal zilnic de activitate**: ce au făcut, zi de zi. Li se spune că nu sunt evaluați după ce scriu: problemele sunt informații despre sistem, nu greșeli. Cazurile lucrate pe un proces fără activități (§5) sunt un asemenea jurnal, strâns din mers: taskurile lor spun ce s-a făcut, de cine și în ce ordine.
 3. Din ele se deduce procesul: întâi traseul principal, apoi ramurile; activitățile, numite cu verb și obiect, cu rolurile lor; obiectele care intră și ies, cu criteriul de predare între roluri; deciziile, cu criteriile lor; sfârșiturile. Ce nu se știe se marchează ca întrebare, nu se inventează.
 4. Punctele slabe găsite se scriu ca observații în Jurnalul Operațional: întoarcerile, aprobările în plus, informația care trece prin prea mulți, aceeași verificare făcută de doi, deciziile trimise fondatorului din obișnuință, un rezultat pe care nu-l primește nimeni.
 5. Diagrama se validează cu oamenii din proces, apoi responsabilul procesului răspunde la întrebări și păstrează procesul.

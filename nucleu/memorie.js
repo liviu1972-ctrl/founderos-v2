@@ -352,6 +352,19 @@ function sertare(loc, cine, { proces = null, proiect = null, task = null, livrab
   if (rol.onboarding) cap.push(`**Înainte de altă treabă:** onboardingul nu e făcut. Începi cu \`${inLoc(`${cale.indrumari(rol.dir)}/onboarding.md`)}\`; la o întrebare urgentă răspunzi întâi la ea.`);
   // și în timpul onboardingului, când pachetul a adus schimbări peste formularele deja începute (§7, 04c)
   if (rol.schimbari) cap.push(`**Înainte de altă treabă:** pachetul tău a adus schimbări. Citești intrările noi din \`${inLoc(cale.schimbariRol(rol.dir))}\` și faci pașii din \`${inLoc(`${cale.indrumari(rol.dir)}/schimbari.md`)}\`: ce privește locul, ce se recalculează sau se mută, ce îi spui omului. La sfârșit scoți \`schimbari: de-citit\` din antetul fișei.`);
+  // După proba pe viu din 19 dec. (raportul 180; arhitectura cazului fără activități, 16.12): rolul personal cu propuneri
+  // de task încă nealese află aici, unde își deschide sertarele, cu ce comenzi le păstrează din chat. Fișa lui nu se
+  // aduce la zi la oamenii care au deja locul, iar pornirea nu mai are loc (§18); rândul apare doar când are ce păstra.
+  if (!rol.faraAgent) {
+    try {
+      if (require('./structura').felulLocului(loc) === 'personal') {
+        const E = require('./contract').construieste(loc, { erori: false }).elemente;
+        const nealese = E.filter((e) => e.tip === 'proces' && e.campuri.ultimulRezultat && (e.campuri.rol == null || e.campuri.rol === rol.id))
+          .flatMap((e) => e.campuri.ultimulRezultat.propuse || []).filter((x) => !x.pastrat && !x.pastratIn && !x.lasat).length;
+        if (nealese) cap.push(`Ai ${nealese === 1 ? 'o propunere de task încă nealeasă' : `${nealese} propuneri de task încă nealese`} pe placă. La „păstrează …” găsești cheia cu \`task.js propuse\` și rulezi \`task.js pastreaza <cheie>\` (\`--in <organizație>\` sau \`--personal\`, după vorba omului); la „mă răzgândesc”, \`task.js razgandeste <cheie>\`. Într-o organizație taskul ajunge fără caz: cazul nu-l deschizi și nu-l alegi tu, iar organizația n-o citești; îl alege omul, din pagină.`);
+      }
+    } catch { /* fără propuneri de citit */ }
+  }
   // ce a schimbat o carte sub semne și note (D §7): de citit din nou înainte să te sprijini pe ele
   try {
     const r = require('./biblioteca').deReverificat(baza, rol.dir);

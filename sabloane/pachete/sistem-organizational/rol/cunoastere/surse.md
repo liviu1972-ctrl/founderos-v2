@@ -4,7 +4,7 @@ Din ce e scrisă cunoașterea agentului Yobi, cu data la care a fost citită fie
 
 ## Cărțile, în bibliotecă
 
-- Metodologia FounderOS, „Arhitectura organizațională: definiții structurale”, versiunea 1.6 (14 decembrie 2026: 1.4, din 1 decembrie, cu rutina ca nume al procesului pornit de un declanșator automat, din 1.5, și cu Miza și Misiunea omului, din 1.6), scrisă de noi; întocmai, în `biblioteca/metodologia.md`. Sursa e în depozitul programului founderOS, `docs/FounderOS_structura framework v1.6.md`.
+- Metodologia FounderOS, „Arhitectura organizațională: definiții structurale”, versiunea 1.7 (19 decembrie 2026: 1.4, din 1 decembrie, cu rutina ca nume al procesului pornit de un declanșator automat, din 1.5, cu Miza și Misiunea omului, din 1.6, și cu cazul unui proces fără activități și casa cazului, din 1.7), scrisă de noi; întocmai, în `biblioteca/metodologia.md`. Sursa e în depozitul programului founderOS, `docs/FounderOS_structura framework v1.7.md`.
 - Diagrama procesului: același model, în cuvinte și în imagine (17 noiembrie 2026, cu numele din 1 decembrie), scrisă de noi; întocmai, în `biblioteca/diagrama-procesului.md`. Sursa e în depozitul programului, `docs/diagrama-procesului.md`.
 
 ## Oficiale sau de referință, citite

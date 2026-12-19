@@ -442,19 +442,119 @@
     var eu = 'om:' + omId;
     // fără taskurile proceselor despre founderOS: ele apar în „Activitatea mea” din aplicația founderOS (§13)
     var alGrupului = function (t) { var c = idx.element('caz:' + t.campuri.caz); var p = c ? idx.element(c.parinte) : null; return !!(p && p.campuri.grup === 'founderos'); };
-    return (idx.inst.vederi.taskurileMele || []).map(idx.element).filter(function (t) { return t && t.responsabil === eu && t.campuri.caz && !alGrupului(t); });
+    return (idx.inst.vederi.taskurileMele || []).map(idx.element).filter(function (t) { return t && t.responsabil === eu && t.campuri.caz && !alGrupului(t) && alZonei(idx.element('caz:' + t.campuri.caz)); });
   }
+
+  // Contractul 1.26: un caz fără ștafetă (niciun task al unei activități: procesul n-avea activități sau cazul e lucrat
+  // în afara sistemului) nu e al Zonei de lucru; el și taskurile lui se lucrează din „Activitatea mea” a aplicației
+  // founderOS. La un contract mai vechi câmpul lipsește și cazul e al Zonei, ca până acum.
+  function alZonei(c) { return !(c && c.campuri && c.campuri.faraStafeta === true); }
 
   // Procesele Zonei: cele din baza (fără cele despre founderOS, care rulează singure) și cele mutate în alt sistem
   // care mai au cazuri deschise aici (S50: cele vechi se termină în Zona de lucru). Cu numărul cazurilor deschise.
+  // 1.26: fără cazurile fără ștafetă, nici în număr, nici ca motiv să rămână un proces din alt sistem.
   function proceseleZonei(idx) {
+    var deschiseAici = function (p) { return cazurileProcesului(idx, p).filter(function (c) { return c.stare === 'deschis' && alZonei(c); }); };
     return idx.toate('proces').filter(function (p) {
       if (p.campuri.grup === 'founderos') return false;
-      return inBaza(p) || cazurileProcesului(idx, p).some(function (c) { return c.stare === 'deschis'; });
+      return inBaza(p) || deschiseAici(p).length > 0;
     }).map(function (p) {
-      var deschise = cazurileProcesului(idx, p).filter(function (c) { return c.stare === 'deschis'; }).length;
+      var deschise = deschiseAici(p).length;
       return { proces: p, deschise: deschise, inBaza: inBaza(p) };
     });
+  }
+
+  // ---------- Cazurile fără ștafetă, în aplicația founderOS (2.41.0, contractul 1.26) ----------
+  // Arhitectura cazului fără activități, punctele 4, 5 și 8: cazul unui proces care n-are încă activități (sau lucrat în
+  // afara sistemului echipei) se lucrează cu taskuri, din aplicația founderOS. Pe ecran se spune doar „caz”.
+
+  // „un caz”, „2 cazuri”, „20 de cazuri”; la fel taskurile.
+  function cuDe(n) { var r = n % 100; return n > 0 && (r === 0 || r >= 20); }
+  function nrCazuri(n) { return n === 1 ? 'un caz' : n + (cuDe(n) ? ' de cazuri' : ' cazuri'); }
+  function nrTaskuri(n) { return n === 1 ? 'un task' : n + (cuDe(n) ? ' de taskuri' : ' taskuri'); }
+  function faraStafeta(c) { return !!(c && c.campuri && c.campuri.faraStafeta === true); }
+  var dupaTermenul = function (a, b) { return String(a.campuri.termen || '9999').localeCompare(String(b.campuri.termen || '9999')); };
+  // Taskurile unui caz, fără cele din coș: deschise (după termen) și închise.
+  function taskurileCazului(idx, c) {
+    var toate = idx.copii(c.cheie, 'task').filter(function (t) { return !t.campuri.cos; });
+    return { deschise: toate.filter(deschis).sort(dupaTermenul), inchise: toate.filter(function (t) { return !deschis(t) && t.stare !== 'propus'; }) };
+  }
+  // Un caz pe un rând: titlul, câte taskuri deschise are și cine le lucrează (fără niciunul: cine l-a deschis).
+  function randulCazului(idx, c, acum) {
+    var t = taskurileCazului(idx, c).deschise;
+    var oameni = [];
+    t.forEach(function (x) { if (x.responsabil && oameni.indexOf(x.responsabil) < 0) oameni.push(x.responsabil); });
+    var nume = oameni.map(function (r) { return prenume(numeActor(idx, r)); }).join(', ');
+    var deschisRand = c.stare === 'deschis';
+    return {
+      caz: c, taskuri: t.length, oameni: oameni,
+      sub: deschisRand ? (t.length ? nrTaskuri(t.length) + (nume ? ' · ' + nume : '') : 'niciun task deschis · deschis de ' + prenume(numeActor(idx, c.campuri.deschisDe)))
+        : (c.campuri.rezultat || (c.stare === 'anulat' ? 'anulat' : 'închis')),
+      cand: deschisRand ? '' : ziRelativa(c.campuri.inchisLa, false, acum),
+      anulat: c.stare === 'anulat',
+    };
+  }
+  function prenume(n) { return String(n || '').split(/\s+/)[0]; }
+  // Cazurile fără ștafetă ale unui proces, pentru pagina lui: deschise (cele mai vechi întâi, ca de lucru) și închise.
+  function cazurileFaraStafeta(idx, p, acum) {
+    var l = cazurileProcesului(idx, p).filter(faraStafeta);
+    var deschise = l.filter(function (c) { return c.stare === 'deschis'; }).reverse();
+    return { deschise: deschise.map(function (c) { return randulCazului(idx, c, acum); }), inchise: l.filter(function (c) { return c.stare !== 'deschis'; }).map(function (c) { return randulCazului(idx, c, acum); }) };
+  }
+  // Rândul „Scrie procesul din ele, cu agentul Yobi”: doar când programul a pus golul (pragul e al lui, nu al paginii).
+  function golulDinCazuri(p) {
+    var g = ((p && p.campuri.goluri) || []).filter(function (x) { return /închise și nicio activitate/.test(String(x.intrebare)); })[0];
+    return g ? g.intrebare : null;
+  }
+  // Semnul unui caz lucrat în afara sistemului echipei: „lucrat în afara MiniCRM” până răspunde responsabilul procesului
+  // sau când hotărăște că rămâne aici; „e și în MiniCRM ↗” după ce l-a trecut acolo (cu adresa lui, dacă a dat-o).
+  function semnulInAfara(idx, c, acum) {
+    var a = c && c.campuri.inAfara;
+    if (!a) return null;
+    var p = procesulCazului(idx, c);
+    var s = a.nume || a.sistem;
+    var cine = a.de ? prenume(numeActor(idx, a.de)) : null;
+    var resp = p && p.responsabil ? numeResponsabil(idx, p.responsabil) : null;
+    var proc = p ? 'Procesul ' + p.titlu + ' se lucrează în ' + s + '. ' : '';
+    if (a.raspuns === 'trecut') {
+      var adr = a.adresa || (p && p.campuri.sistemDeLucru && p.campuri.sistemDeLucru.adresa) || null;
+      var z = a.la ? ziRelativa(a.la, false, acum) : '';
+      return { fel: 'trecut', text: 'e și în ' + s, adresa: adr, tip: (cine || 'Cine răspunde de proces') + ' l-a trecut în ' + s + (z ? (/^\d/.test(z) ? ' pe ' : ' ') + z : '') + '. Taskurile de aici rămân aici.' };
+    }
+    if (a.raspuns === 'ramane') return { fel: 'ramane', text: 'lucrat în afara ' + s, adresa: null, tip: proc + (cine || 'Cine răspunde de proces') + ' a hotărât că acest caz rămâne aici.' };
+    return { fel: 'afara', text: 'lucrat în afara ' + s, adresa: null, tip: proc + 'Cazul s-a deschis aici; ' + (resp ? resp + ', care răspunde de proces, a aflat.' : 'cine răspunde de proces a aflat.') };
+  }
+  // Pagina unui caz: procesul, cine l-a deschis și când, taskurile, dacă se lucrează aici (fără ștafetă) sau în Zona de
+  // lucru (cu ștafetă), semnul „în afara” și dacă a început înainte ca procesul să aibă activități.
+  function paginaCazului(idx, c, acum) {
+    var p = procesulCazului(idx, c);
+    var t = taskurileCazului(idx, c);
+    var liber = faraStafeta(c);
+    var areActivitati = !!p && idx.copii(p.cheie, ['activitate', 'subproces']).length > 0;
+    return {
+      caz: c, proces: p, deschise: t.deschise, inchise: t.inchise, aici: liber, deschis: c.stare === 'deschis',
+      deschisDe: prenume(numeActor(idx, c.campuri.deschisDe)), cand: ziRelativa(c.campuri.deschisLa, false, acum),
+      inAfara: semnulInAfara(idx, c, acum),
+      inainteDeActivitati: liber && !c.campuri.inAfara && areActivitati,
+    };
+  }
+  // Cazul de întrebat „Închizi și cazul?” după `task.incheie` (1.26: `ultimulTask`, cu `caz` element sau cheie), ca id.
+  function cazulDeIntrebat(r) {
+    if (!r || r.ultimulTask !== true || !r.caz) return null;
+    return typeof r.caz === 'object' ? r.caz.id : String(r.caz).replace(/^caz:/, '');
+  }
+  // Grupele „Lucrate în afara <Sistem>” din „Activitatea mea”, din `vederi.inAfara` (programul a ales deja cazurile:
+  // deschise, fără răspuns, ale proceselor de care răspunde omul). O grupă pe sistem, în ordinea primită.
+  function grupeleInAfara(idx, acum) {
+    var grupe = [];
+    (idx.inst.vederi.inAfara || []).map(idx.element).filter(function (c) { return c && c.campuri.inAfara; }).forEach(function (c) {
+      var s = c.campuri.inAfara.nume || c.campuri.inAfara.sistem;
+      var g = grupe.filter(function (x) { return x.sistem === s; })[0];
+      if (!g) { g = { sistem: s, randuri: [] }; grupe.push(g); }
+      var p = procesulCazului(idx, c);
+      g.randuri.push({ caz: c, proces: p, sub: 'deschis de ' + prenume(numeActor(idx, c.campuri.deschisDe)) + ', ' + ziRelativa(c.campuri.deschisLa, false, acum) });
+    });
+    return grupe;
   }
 
   // Titularii unui rol (17 nov.: unul sau mai mulți), ca id-uri; un instantaneu fără `titulari` are doar `titular`.
@@ -708,7 +808,10 @@
         var activ = activitateaTaskului(idx, e);
         var deLa = ultim && ultim.de !== 'sistem' ? ultim.de : o ? o.campuri.de : activ && activ.campuri.rol ? 'rol:' + activ.campuri.rol : c.creataDe;
         var fos = taskDeProcesFounderos(idx, e, acum);
-        out.push({ element: e, grup: 'taskuri', cine: deLa, titlu: fos ? fos.titlu : e.titlu, vorba: ultim ? ultim.text : fos ? '' : (c.descriere || '').split('\n')[0], fel: fos ? fos.din : fel, href: '#/task/' + e.id, buton: 'Deschide', cand: ziRelativa(c.termen, true, acum) });
+        // 1.26: taskul unui caz fără ștafetă spune din ce caz vine („din cazul „…” · Comandă”), cu legătura spre caz
+        var liber = caz && proces && faraStafeta(caz) ? { caz: caz, proces: proces } : null;
+        if (liber) fel = 'din cazul „' + caz.titlu + '” · ' + proces.titlu;
+        out.push({ element: e, grup: 'taskuri', cine: deLa, titlu: fos ? fos.titlu : e.titlu, vorba: ultim ? ultim.text : fos ? '' : (c.descriere || '').split('\n')[0], fel: fos ? fos.din : fel, din: liber, href: '#/task/' + e.id, buton: 'Deschide', cand: ziRelativa(c.termen, true, acum) });
       } else if (e.tip === 'proiect') {
         out.push({ element: e, grup: 'proiecte', cine: e.responsabil, titlu: e.titlu, vorba: c.obiectiv || '', fel: e.stare === 'propus' ? 'Proiectul tău, propus' : 'Proiectul tău', href: '#/proiect/' + e.id, buton: 'Deschide', cand: '' });
       }
@@ -1450,7 +1553,9 @@
     procesulCazului: procesulCazului, activitateaTaskului: activitateaTaskului, felulTaskului: felulTaskului, contextTask: contextTask,
     taskurileLui: taskurileLui, proceseleRolului: proceseleRolului, cazurileProcesului: cazurileProcesului, diferente: diferente,
     despreCe: despreCe, responsabili: responsabili, textPentruChat: textPentruChat,
-    initiale: initiale, inBaza: inBaza, taskurileMeleDinCazuri: taskurileMeleDinCazuri, proceseleZonei: proceseleZonei, cineFace: cineFace,
+    initiale: initiale, inBaza: inBaza, taskurileMeleDinCazuri: taskurileMeleDinCazuri, proceseleZonei: proceseleZonei, alZonei: alZonei, cineFace: cineFace,
+    nrCazuri: nrCazuri, nrTaskuri: nrTaskuri, faraStafeta: faraStafeta, taskurileCazului: taskurileCazului, randulCazului: randulCazului, cazurileFaraStafeta: cazurileFaraStafeta,
+    golulDinCazuri: golulDinCazuri, semnulInAfara: semnulInAfara, paginaCazului: paginaCazului, cazulDeIntrebat: cazulDeIntrebat, grupeleInAfara: grupeleInAfara,
     cineFaceParti: cineFaceParti, numeResponsabil: numeResponsabil, titulariRolului: titulariRolului, numeRol: numeRol, deUndeRol: deUndeRol, gazdaRolului: gazdaRolului,taskurileColegilorDeRol: taskurileColegilorDeRol, numeSubproces: numeSubproces,
     activitateaUrmatoare: activitateaUrmatoare, subproceseLaInchidere: subproceseLaInchidere, drumulCazului: drumulCazului,
     deciziaTaskului: deciziaTaskului, sfarsitulCazului: sfarsitulCazului, folosesteZona: folosesteZona, drumulProcesului: drumulProcesului,

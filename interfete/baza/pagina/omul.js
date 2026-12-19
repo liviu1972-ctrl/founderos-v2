@@ -359,8 +359,8 @@
       return [
         h('h2', {}, ic('square-check-big'), `Activitatea mea, azi${total ? ` · ${minute(total)}` : ''}`),
         orgs.length ? h('p', { clasa: 'mic sub-titlu', text: `Ce vine din ${orgs.length === 1 ? orgs[0].nume : 'organizațiile tale'} se lucrează acolo: un clic îl deschide în aplicația organizației.` }) : null,
-        nimic ? h('p', { clasa: 'gol' }, ic('circle-check'), h('b', { text: 'Nimic pentru azi.' }), 'Taskurile tale apar aici din ziua lor.')
-          : h('ul', { clasa: 'randuri' }, r.din.map(randDinOrg), r.ale.map(randPersonal)),
+        nimic && !pg.mutat ? h('p', { clasa: 'gol' }, ic('circle-check'), h('b', { text: 'Nimic pentru azi.' }), 'Taskurile tale apar aici din ziua lor.')
+          : h('ul', { clasa: 'randuri' }, r.din.map(randDinOrg), randuriInAfara(), linieMutat(), r.ale.map(randPersonal)),
         pg.orgDeschisa ? panouOrg(altele().find((x) => x.id === pg.orgDeschisa)) : null,
         !pg.act ? h('p', { clasa: 'mic', text: 'Citesc organizațiile tale…' }) : null,
         maine ? h('p', { clasa: 'mic', text: `Mâine: ${maine === 1 ? 'un task personal' : `${maine} taskuri personale`}.` }) : null,
@@ -372,20 +372,45 @@
       const el = idx().element(x.cheie);
       const r = L.randulPersonal(x, azi());
       const dreapta = r.stare ? h('span', { clasa: `stare ${r.stare.cere ? 'cere' : ''}`, text: r.stare.text }) : r.durataMin ? h('span', { clasa: 'cand', text: minute(r.durataMin) }) : null;
-      return h('li', { clasa: 'cu-legatura cu-bulina' },
+      // 2.41.0: păstrat la tine fiindcă organizația nu era la îndemână (S256): „ține de Atelier Nord · Mută”; un task
+      // personal deschis, fără caz: „Mută în organizație”, la trecerea cu mouse-ul și la focus
+      const td = x.tineDe;
+      const cheie = `muta:${x.id}`;
+      const poateMuta = r.fel === 'task' && deMutat(x);
+      const tdMuta = td && td.id && poateMuta && altele().some((l) => l.id === td.id);
+      const tine = td ? h('span', { clasa: 'tine-de', 'data-tip': tdMuta ? `L-ai păstrat când ${td.nume} nu era la îndemână. „Mută” îl duce acolo.` : `L-ai păstrat când ${td.nume} nu era la îndemână. Îl muți de pe calculatorul pe care e ${td.nume}.` },
+        'ține de ', h('b', { text: td.nume }), tdMuta ? [' · ', h('button', { type: 'button', clasa: 'muta-leg', 'data-alege': cheie, 'aria-expanded': String(!!(pg.alege && pg.alege.cheie === cheie)), 'aria-haspopup': 'dialog',
+          laclick: (ev) => { ev.preventDefault(); ev.stopPropagation(); deschideAlegerea(cheie, 'pentru', td.id); } }, 'Mută')] : null) : null;
+      const sub = [h('span', { clasa: 'loc personal', text: x.din === 'personal' ? 'personal' : x.din }), x.sursa ? ` · ${x.sursa}` : '', r.intarziat ? ` · de ${L.ziRelativa(x.ziLucru)}` : ''];
+      return h('li', { clasa: `cu-legatura cu-bulina rand-personal${pg.alege && pg.alege.cheie === cheie ? ' cu-alegere' : ''}` },
         r.bifa && el && el.versiune != null ? h('button', { clasa: 'bifa-task', type: 'button', title: 'Gata', 'aria-label': `Gata: ${x.titlu}`, laclick: () => scrie('task.incheie', { id: x.id, versiune: el.versiune, rezultat: 'reusita' }, { citit: el, mesaj: 'Bifat: gata.', dupa: () => activitatea(true) }) }, ic('check'))
           : h('span', { clasa: 'bifa-loc', 'aria-hidden': 'true' }),
-        h('a', { clasa: 'rand-legatura', href: r.pagina },
-          h('div', {}, h('span', { clasa: 't' }, felul(r.fel), x.titlu), h('span', { clasa: 'c' }, h('span', { clasa: 'loc personal', text: x.din === 'personal' ? 'personal' : x.din }), x.sursa ? ` · ${x.sursa}` : '', r.intarziat ? ` · de ${L.ziRelativa(x.ziLucru)}` : '')),
-          dreapta, ic('chevron-right')));
+        // cu „ține de … · Mută”, rândul e un bloc (un buton nu stă într-o legătură); titlul rămâne legătura spre task
+        tine ? h('div', { clasa: 'rand-legatura' },
+          h('div', {}, h('a', { clasa: 't', href: r.pagina }, felul(r.fel), x.titlu), h('span', { clasa: 'c' }, sub, ' ', tine)),
+          dreapta, ic('chevron-right'))
+          : h('a', { clasa: 'rand-legatura', href: r.pagina },
+            h('div', {}, h('span', { clasa: 't' }, felul(r.fel), x.titlu), h('span', { clasa: 'c' }, sub)),
+            dreapta, ic('chevron-right')),
+        poateMuta && !td ? gestMuta(x, cheie, 'muta-gest') : null,
+        poateMuta ? fereastraMuta(x, cheie, td ? td.id : null, td ? td.pentruCe : null) : null);
+    }
+    // 1.26: cazurile lucrate în afara sistemului echipei, ale procesului de care răspunde omul: un rând liniștit, de
+    // citit; „L-am trecut” și „Rămâne aici” stau în aplicația organizației, unde duce clicul.
+    function randuriInAfara() {
+      return altele().flatMap((l) => (l.in_afara || []).map((c) => h('li', { clasa: 'cu-legatura in-afara' },
+        sprOrg(l.id, `#/caz/${c.id}`, [h('span', { clasa: 'sigla-mica', 'aria-hidden': 'true', text: L.initiale(l.nume) }),
+          h('div', {}, h('span', { clasa: 't' }, felul('caz', false, 'organizatie'), c.titlu), h('span', { clasa: 'c' }, h('span', { clasa: 'loc', text: l.nume }), ` · lucrat în afara ${c.sistemNume || c.sistem} · ${c.procesTitlu}`)),
+          h('span', { clasa: 'stare cere', text: 'de văzut' }), ic('external-link')], 'rand-legatura afara'))));
     }
     // Un rând din organizație: doar de citit aici; un clic îl deschide în aplicația organizației, la acel element.
     function randDinOrg(x) {
       const l = x.loc;
       const dreapta = x.eticheta && x.tip !== 'task' ? h('span', { clasa: `stare ${['de acceptat', 'de analizat'].includes(x.eticheta) ? 'cere' : ''}`, text: x.eticheta }) : x.durataMin ? h('span', { clasa: 'cand', text: minute(x.durataMin) }) : null;
       const continut = [h('span', { clasa: 'sigla-mica', 'aria-hidden': 'true', text: L.initiale(l.nume) }),
-        // eticheta organizației: acolo o observație e observație, nu propunere de schimbare
-        h('div', {}, h('span', { clasa: 't' }, felul(x.tip, false, 'organizatie'), x.titlu), h('span', { clasa: 'c' }, h('span', { clasa: 'loc', text: l.nume }), ` · ${x.din}`)),
+        // eticheta organizației: acolo o observație e observație, nu propunere de schimbare; 2.41.0: și sursa, citită din
+        // propunerea omului („email de la Brutăria Sud”), care nu pleacă în organizație
+        h('div', {}, h('span', { clasa: 't' }, felul(x.tip, false, 'organizatie'), x.titlu), h('span', { clasa: 'c' }, h('span', { clasa: 'loc', text: l.nume }), ` · ${x.din}`, x.sursa ? ` · ${x.sursa}` : '')),
         dreapta, ic('external-link')];
       const tip = `Doar de citit aici. Un clic îl deschide în ${l.nume}.`;
       return h('li', { clasa: 'cu-legatura' }, l.adresa
@@ -491,7 +516,7 @@
         deAles.length ? h('div', { clasa: 'rezultat de-ales' },
           h('p', {}, nDeschise ? [h('b', { text: `${a.personaj} propune ${nDeschise === 1 ? 'un task' : `${nDeschise} taskuri`}` }), '. Ce păstrezi apare în Activitatea mea.'] : h('b', { text: `Ai ales tot ce ți-a propus ${a.personaj}.` })),
           deAles.map((x) => randPropus(x, a)),
-          G && nDeschise && G.areLista('task-propus') ? h('p', { clasa: 'nota-pe-loc', text: 'Titlul și ziua se schimbă cu un clic pe ele.' }) : null,
+          G && nDeschise && G.areLista('task-propus') ? h('p', { clasa: 'nota-pe-loc', text: 'Titlul, ziua și locul se schimbă cu un clic pe ele.' }) : null,
           G ? G.tineMinte({ personaj: a.personaj, alegeri }) : null) : null);
     }
     // 2.19.0 (raportul 105; machetele din lucru/machete/gesturi/): gesturile lucrului pregătit, din componenta comună
@@ -526,16 +551,25 @@
       const z = x.ziLucru || azi();
       const cand = z === azi() ? 'azi' : ziPropusa(z);
       if (!G) return h('div', { clasa: 'propus' }, h('div', {}, h('span', { clasa: 't' }, felul('task propus'), x.titlu), h('span', { clasa: 'c', text: [x.unde, x.nota, cand, x.durataMin ? minute(x.durataMin) : null].filter(Boolean).join(' · ') })));
-      // 1.25: locul muncii, scris de agent, întâi pe rândul mic
+      // 1.25: locul muncii, scris de agent, întâi pe rândul mic (după alegere, doar la cele lăsate: la cele păstrate,
+      // rândul spune el unde a ajuns taskul)
       const unde = x.unde ? [h('span', { clasa: 'unde-propus', text: x.unde }), ' · '] : null;
+      // 2.41.0 (contractul 1.26): unde ajunge taskul la „Păstrează”: cel corectat de om, altfel cel ales de program
+      const d = destinatiaPropusa(x);
+      const inOrg = d.loc !== 'personal';
+      const u = x.pastratIn;
       const o = { fel: 'task-propus', cheie: x.creare, titlu: x.titlu, personaj: a.personaj, cui: alCui(a.personaj), parte: 'propunere', despre: 'acest task propus',
         exemplu: { ziSaptamanii: (ZILE_SCURT(z) || {}).zi, durataMin: x.durataMin }, exempluDeCe: 'am plătit-o ieri din aplicație',
         arata: (c, v) => (c === 'ziLucru' ? ziPropusa(v) : c === 'durataMin' ? (v ? minute(v) : '—') : v == null ? '—' : String(v)),
         mesaje: {
-          pastreaza: `„${x.titlu}” a trecut în Activitatea mea, ${z === azi() ? 'azi' : `pe ${cand}`}.`,
-          razgandire: x.pastrat ? 'Taskul a ieșit din Activitatea mea; propunerea e iar de ales.' : 'Propunerea e iar de ales.',
+          pastreaza: inOrg ? mesajPastrat(x, d) : `„${x.titlu}” a trecut în Activitatea mea, ${z === azi() ? 'azi' : `pe ${cand}`}.`,
+          razgandire: u && u.loc !== 'personal' ? `Taskul e anulat în ${u.nume || u.loc}; propunerea e iar de ales.` : x.pastrat ? 'Taskul a ieșit din Activitatea mea; propunerea e iar de ales.' : 'Propunerea e iar de ales.',
         },
-        dupa: (gest) => { if (gest === 'pastreaza' || gest === 'razgandire') activitatea(true); } };
+        // un task mutat apoi în organizație rămâne acolo: fără „Mă răzgândesc”
+        razgandire: u && u.mutat ? false : undefined,
+        dupa: (gest) => {
+          if (gest === 'pastreaza' || gest === 'razgandire') { activitatea(true); dz.date = null; dz.cerut = false; }
+        } };
       // ales: starea, liniștită, cu „Mă răzgândesc”
       if (x.pastrat || x.lasat) {
         const l = x.lasat || {};
@@ -543,23 +577,364 @@
         const text = x.pastrat ? `Păstrat: apare ${cand} în Activitatea mea`
           : l.alegere === 'nu-acum' ? `Nu acum: revine ${l.pana && ZILE_SCURT(l.pana) && ZILE_SCURT(l.pana).n === 1 ? 'mâine dimineață' : `pe ${ziPropusa(l.pana)}`}`
             : l.alegere === 'facut' ? 'Făcut deja. Nu s-a creat niciun task.' : `Nu e cazul${l.motiv ? `: „${l.motiv}”` : ''}`;
+        const semn = x.pastrat && u && (u.loc !== 'personal' || u.dorit) ? semnPastratIn(u) : G.semnAles({ ales, text });
         return h('div', { clasa: 'propus cu-gesturi' },
-          h('div', { clasa: 'cap-propus' }, h('div', { clasa: 'corp' }, h('span', { clasa: 't stins', text: x.titlu }), h('span', { clasa: 'c' }, unde, G.semnAles({ ales, text }))), G.dupaAlegere(o)),
+          h('div', { clasa: 'cap-propus' }, h('div', { clasa: 'corp' }, h('span', { clasa: 't stins', text: x.titlu }), h('span', { clasa: 'c' }, x.pastrat ? null : unde, semn)), G.dupaAlegere(o)),
           G.deCe(o));
       }
       const schimbat = !!x.propus0;
       const p0 = x.propus0 || {};
       const veche = x.amanat ? (L.ziRelativa(x.amanat.la) === 'ieri' ? 'din ziua de ieri' : `din ${L.zi(x.amanat.la)}`) : null;
-      return h('div', { clasa: 'propus cu-gesturi' },
+      const deUnde = [x.nota, veche].filter(Boolean).join(' · ');
+      const cheie = x.creare;
+      return h('div', { clasa: `propus cu-gesturi${pg.alege && pg.alege.cheie === cheie ? ' cu-alegere' : ''}` },
         h('div', { clasa: 'cap-propus' },
           h('div', { clasa: 'corp' },
             G.peLoc(Object.assign({}, o, { camp: 'titlu', valoare: x.titlu, text: x.titlu, clasa: 't', eticheta: 'Titlul taskului', schimbat: schimbat && p0.titlu !== x.titlu, tip: 'Clic: schimbi titlul aici, înainte să-l păstrezi' })),
-            h('span', { clasa: 'c' }, unde, [x.nota, veche].filter(Boolean).join(' · '), x.nota || veche ? ' · ' : '',
-              G.peLoc(Object.assign({}, o, { camp: 'ziLucru', valoare: z, text: ziPropusa(z), optiuni: zileDeAles(z), eticheta: 'Ziua', schimbat: schimbat && (p0.ziLucru || azi()) !== z, tip: 'Clic: alegi altă zi' })),
-              x.durataMin ? ` · ${minute(x.durataMin)}` : '',
-              schimbat ? [' · ', h('span', { clasa: 'semn-schimbat', text: x.schimbatPrin === 'bagheta' ? 'refăcut cu bagheta' : 'schimbat de tine' })] : null)),
-          G.rand(o)),
+            // rândul mic, pe bucăți întregi: locul (pastila), ziua și durata, de unde vine (se scurtează primul)
+            h('span', { clasa: 'c meta-propus' },
+              pastila(x, d, cheie),
+              h('span', { clasa: 'm' }, G.peLoc(Object.assign({}, o, { camp: 'ziLucru', valoare: z, text: ziPropusa(z), optiuni: zileDeAles(z), eticheta: 'Ziua', schimbat: schimbat && (p0.ziLucru || azi()) !== z, tip: 'Clic: alegi altă zi' })),
+                x.durataMin ? ` · ${minute(x.durataMin)}` : ''),
+              deUnde ? h('span', { clasa: 'm nota', title: deUnde, text: deUnde }) : null,
+              schimbat ? h('span', { clasa: 'm' }, h('span', { clasa: 'semn-schimbat', text: x.schimbatPrin === 'bagheta' ? 'refăcut cu bagheta' : 'schimbat de tine' })) : null)),
+          // „Păstrează” pleacă exact cu ce arată pastila
+          G.rand(Object.assign({}, o, { laPastrare: { destinatie: d } }))),
+        pg.alege && pg.alege.cheie === cheie ? fereastra({ cheie, titlu: x.titlu, pentruCe: x.pentruCe, d, oficiu: x.dinOficiu, alege: (nd) => corecteazaLocul(o, x.creare, nd) }) : null,
         G.panouBagheta(Object.assign({}, o, { intrebare: `Ce să schimbe ${a.personaj} la acest task? Un rând.` })));
+    }
+
+    // ---------- unde ajunge taskul (2.41.0; arhitectura cazului fără activități, punctele 6 și 7; macheta u-2, varianta A) ----------
+    // Pastila de pe rândul propunerii („Personal”, „Atelier Nord · comanda Brutăria Sud · caz nou”) și fereastra mică de
+    // lângă ea, în doi pași: „Unde?” (Personal și organizațiile omului de pe acest calculator) și „Pentru ce?” (cazul
+    // care se potrivește, celelalte cazuri deschise la un clic, „Caz nou în <proces>”, „La un proiect”, „Fără caz și fără
+    // proiect”). Aceeași fereastră servește „Mută în organizație” (fără „Personal”), pe rândul unui task personal, pe
+    // pagina lui și la „ține de … · Mută”. Ce poate primi fiecare organizație vine din `GET /server/destinatii`, cerut o
+    // dată (la prima fereastră sau când pastila n-are altfel titlul cazului corectat).
+    const dz = { date: null, cerut: false };
+    function destinatiile() {
+      if (dz.date || dz.cerut) return dz.date;
+      dz.cerut = true;
+      cere('GET', '/server/destinatii').then((r) => {
+        dz.date = r.json && !r.json.eroare && Array.isArray(r.json.organizatii) ? r.json : { organizatii: [], eroare: true };
+        A.randeaza();
+      }).catch(() => { dz.date = { organizatii: [], eroare: true }; dz.cerut = false; A.randeaza(); });
+      return null;
+    }
+    const orgDest = (id) => ((dz.date && dz.date.organizatii) || []).find((o) => o.id === id) || null;
+    const numeOrg = (id, unde) => (orgDest(id) || {}).nume || (altele().find((l) => l.id === id) || {}).nume || unde || id;
+    const LOC_GOL = { caz: null, cazNou: null, proiect: null, livrabil: null };
+    const destinatie = (loc, rest) => Object.assign({ loc }, LOC_GOL, rest || {});
+    const PERSONAL = destinatie('personal');
+    // Alegerea din fereastră se vede pe pastilă pe loc și pleacă la „Păstrează” chiar dacă pagina n-a recitit încă
+    // propunerea (proba din raportul 178: „Păstrează” apăsat imediat după alegere trimitea locul de dinainte); se uită
+    // când propunerea citită o are, sau la refuz.
+    const alese = {};
+    const laFel = (a, b) => JSON.stringify(destinatie(a.loc, a)) === JSON.stringify(destinatie(b.loc, b));
+    const destinatiaPropusa = (x) => {
+      const citita = x.destinatie || x.dinOficiu || PERSONAL;
+      const a = alese[x.creare];
+      if (a && (x.pastrat || x.lasat || (x.destinatie && laFel(x.destinatie, a)))) delete alese[x.creare];
+      return alese[x.creare] || citita;
+    };
+    function corecteazaLocul(o, cheie, nd) {
+      alese[cheie] = nd;
+      A.randeaza();
+      return Promise.resolve(G.actiune('corecteaza', o, { destinatie: nd })).then((r) => { if (!r || r.eroare) { delete alese[cheie]; A.randeaza(); } return r; });
+    }
+    // „comanda Brutăria Sud” din „Comanda Brutăria Sud”; „MiniCRM” rămâne
+    const mic1 = (s) => (/^\p{Lu}\p{Ll}/u.test(String(s || '')) ? s.charAt(0).toLocaleLowerCase('ro') + s.slice(1) : String(s || ''));
+    const unRand = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+    const primaMare = (s) => { const t = unRand(s); return t ? t.charAt(0).toLocaleUpperCase('ro') + t.slice(1) : t; };
+    // Potrivirea simplă pe titlu, fără model (punctul 6), ca alegerea din oficiu a programului (`nucleu/destinatii.js`):
+    // cuvintele de cel puțin 3 litere; un caz „seamănă” de la 0,6 din cuvintele titlului și cel puțin două comune.
+    const fara = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const cuvinte = (s) => fara(s).split(/[^a-z0-9]+/).filter((w) => w.length >= 3);
+    function seamana(pentruCe, titlu) {
+      const a = new Set(cuvinte(pentruCe));
+      const b = [...new Set(cuvinte(titlu))];
+      if (!a.size || !b.length) return 0;
+      const comune = b.filter((w) => a.has(w)).length;
+      if (comune < Math.min(2, b.length)) return 0;
+      return comune / b.length >= 0.6 ? comune / b.length : 0;
+    }
+    const acelasi = (a, b) => { let k = 0; while (k < a.length && k < b.length && a[k] === b[k]) k += 1; return a === b || (k >= 4 && k >= Math.min(a.length, b.length) - 1); };
+    const procesInText = (pentruCe, titlu) => { const a = cuvinte(pentruCe); const b = cuvinte(titlu); return b.length > 0 && b.every((w) => a.some((x) => acelasi(w, x))); };
+    function cazPotrivit(o, pentruCe) {
+      if (!o || !unRand(pentruCe)) return null;
+      const l = (o.cazuri || []).map((c) => [c, seamana(pentruCe, c.titlu)]).filter(([, s]) => s > 0).sort((x, y) => y[1] - x[1]);
+      return l.length ? l[0][0] : null;
+    }
+    const procesGhicit = (o, pentruCe) => (o.procese || []).filter((p) => procesInText(pentruCe, p.titlu)).sort((x, y) => cuvinte(y.titlu).length - cuvinte(x.titlu).length)[0] || null;
+    // La alegerea unei organizații: cazul potrivit; altfel un caz nou, dacă „pentru ce” numește un proces al ei; altfel liber.
+    function implicitIn(o, pentruCe) {
+      const c = cazPotrivit(o, pentruCe);
+      if (c) return destinatie(o.id, { caz: c.id });
+      const p = unRand(pentruCe) ? procesGhicit(o, pentruCe) : null;
+      return p ? destinatie(o.id, { cazNou: { proces: p.id, titlu: primaMare(pentruCe), inAfara: !!p.inAfara } }) : destinatie(o.id);
+    }
+    const titluProces = (o, id) => ((o && (o.procese || []).find((p) => p.id === id)) || {}).titlu || id;
+    const sistemProces = (o, id) => ((o && (o.procese || []).find((p) => p.id === id)) || {}).inAfara || null;
+    // Ce scrie pe pastilă: { org, ce, nou, proces, inAfara }. Titlul cazului vine din organizație; până la citirea ei, al
+    // cazului ales de program e chiar „pentru ce”.
+    function textDest(d, x) {
+      if (!d || d.loc === 'personal') return { org: 'Personal' };
+      const o = orgDest(d.loc);
+      const org = numeOrg(d.loc, x && x.unde);
+      if (d.caz) {
+        const c = o && (o.cazuri || []).find((y) => y.id === d.caz);
+        const oficiu = x && x.dinOficiu && x.dinOficiu.caz === d.caz ? x.pentruCe : null;
+        if (!c && !oficiu) destinatiile();
+        return { org, ce: c ? mic1(c.titlu) : oficiu };
+      }
+      if (d.cazNou) return { org, ce: mic1(d.cazNou.titlu), nou: true, proces: o ? titluProces(o, d.cazNou.proces) : null, inAfara: d.cazNou.inAfara ? sistemProces(o, d.cazNou.proces) || 'sistemul echipei' : null };
+      if (d.proiect) {
+        const p = o && (o.proiecte || []).find((y) => y.id === d.proiect);
+        if (!p) destinatiile();
+        return { org, ce: p ? p.titlu : null };
+      }
+      return { org };
+    }
+    function pastila(x, d, cheie) {
+      const t = textDest(d, x);
+      const personal = d.loc === 'personal';
+      const deschis = !!(pg.alege && pg.alege.cheie === cheie);
+      const tip = personal ? 'Ajunge la tine, în locul personal. Clic: alegi o organizație.'
+        : t.nou ? `Nu e încă un caz cu acest nume: la „Păstrează” se deschide unul nou${t.proces ? ` în ${t.proces}` : ''}${t.inAfara ? `, lucrat aici, în afara ${t.inAfara}` : ''}. Clic: alegi altceva.`
+          : 'Clic: alegi alt loc sau alt caz.';
+      return h('button', { type: 'button', clasa: `pastila-loc${personal ? ' personal' : ''}`, 'aria-expanded': String(deschis), 'aria-haspopup': 'dialog', 'data-alege': cheie, 'data-tip': tip,
+        'aria-label': `Unde ajunge: ${t.org}${t.ce ? `, ${t.ce}` : ''}${t.nou ? ', caz nou' : ''}. Clic, ca să alegi altul`,
+        laclick: (ev) => { ev.stopPropagation(); deschideAlegerea(cheie, personal ? 'unde' : 'pentru', personal ? null : d.loc); } },
+      personal ? null : h('span', { clasa: 'sigla-p', 'aria-hidden': 'true' }),
+      h('b', { text: t.org }), t.ce ? h('span', { clasa: 'ce', text: ` · ${t.ce}` }) : null, t.nou ? h('span', { clasa: 'nou', text: 'caz nou' }) : null, ic('chevron-down'));
+    }
+    // Unde a ajuns, spus omului („cazul „Comanda Brutăria Sud””, „s-a deschis cazul „…” în Comandă”).
+    function undeInOrg(d, x) {
+      const t = textDest(d, x);
+      if (d.caz) return t.ce ? `cazul „${primaMare(t.ce)}”` : 'cazul ales';
+      if (d.cazNou) return `cazul nou „${d.cazNou.titlu}”${t.proces ? `, în ${t.proces}` : ''}`;
+      if (d.proiect) return t.ce ? `proiectul „${t.ce}”` : 'proiectul ales';
+      return 'fără caz și fără proiect';
+    }
+    const mesajPastrat = (x, d) => `„${x.titlu}” e în ${numeOrg(d.loc, x.unde)}, ${d.cazNou || d.caz || d.proiect ? `în ${undeInOrg(d, x)}` : 'fără caz și fără proiect'}.`;
+    // Adresa unui element în aplicația organizației, dacă serverul ei merge; altfel null (atunci, comanda de pornire).
+    const adresaIn = (loc, pagina) => { const l = altele().find((y) => y.id === loc); return l && l.adresa ? `${l.adresa}${pagina}` : null; };
+    // O legătură spre aplicația organizației: la adresa ei, în fila ei; fără server pornit, comanda (ca rândurile ei).
+    function sprOrg(loc, pagina, continut, clasa) {
+      const href = adresaIn(loc, pagina);
+      return href ? h('a', { clasa, href, target: '_blank', rel: 'noopener' }, continut)
+        : h('a', { clasa, href: '#', laclick: (ev) => { ev.preventDefault(); pg.orgDeschisa = pg.orgDeschisa === loc ? null : loc; location.hash = '#/placa/activitate'; A.randeaza(); } }, continut);
+    }
+    // Rândul unei propuneri păstrate în organizație (sau la tine, cu organizația dorită lipsă de pe calculator).
+    function semnPastratIn(u) {
+      if (u.loc === 'personal') return h('span', { clasa: 'ales' }, ic('check'), h('span', { text: `Păstrat la tine · ține de ${u.dorit.unde}` }));
+      const nume = u.nume || u.loc;
+      const unde = u.mutat ? '' : u.cazNou ? ` · s-a deschis cazul „${u.cazTitlu}”${u.procesTitlu ? ` în ${u.procesTitlu}` : ''}` : u.caz ? ` · cazul „${u.cazTitlu || u.caz}”`
+        : u.proiect ? ` · proiectul „${u.proiectTitlu || u.proiect}”` : ' · fără caz și fără proiect';
+      return sprOrg(u.loc, `#/task/${u.task}`, [ic('check'), h('span', { text: `${u.mutat ? 'Mutat' : 'Păstrat'} în ${nume}${unde}` }), ic('external-link')], 'ales spre-org');
+    }
+
+    // ---------- fereastra: „Unde?”, apoi „Pentru ce?” ----------
+    // pg.alege = { cheie, pas: 'unde' | 'pentru', org, desfacut, altProces, titluNou, livrabilDe, focus }
+    function deschideAlegerea(cheie, pas, org) {
+      if (pg.alege && pg.alege.cheie === cheie) { inchideAlegerea(true); return; }
+      pg.alege = { cheie, pas, org: org || null, desfacut: {}, altProces: false, titluNou: null, livrabilDe: null, focus: true };
+      destinatiile();
+      A.randeaza();
+    }
+    function inchideAlegerea(intoarce) {
+      const c = pg.alege && pg.alege.cheie;
+      pg.alege = null;
+      A.randeaza();
+      if (intoarce && c) setTimeout(() => { const b = ancora(c); if (b) b.focus({ preventScroll: true }); }, 0);
+    }
+    const ancora = (cheie) => Array.prototype.find.call(document.querySelectorAll('[data-alege]'), (x) => x.getAttribute('data-alege') === cheie) || null;
+    // Lângă ancoră (pastila sau „Mută”), întoarsă în sus când jos nu e loc; la lățimea de telefon, foaie de jos, ca „Altceva”.
+    function aseaza() {
+      if (!pg.alege || typeof document === 'undefined' || !document.querySelector) return;
+      const f = document.querySelector('.alege-loc.fereastra');
+      const a = ancora(pg.alege.cheie);
+      if (!f || !a || !f.getBoundingClientRect) return;
+      const foaie = innerWidth < 600;
+      f.classList.toggle('foaie', foaie);
+      if (foaie) { f.style.left = '0'; f.style.right = '0'; f.style.top = 'auto'; f.style.bottom = '0'; return; }
+      f.style.right = ''; f.style.bottom = 'auto';
+      const r = a.getBoundingClientRect();
+      const lat = f.offsetWidth;
+      const inalt = f.offsetHeight;
+      let sus = r.bottom + 6;
+      if (sus + inalt > innerHeight - 8) sus = r.top - inalt - 6 >= 8 ? r.top - inalt - 6 : Math.max(8, innerHeight - inalt - 8);
+      f.style.top = `${sus}px`; // px: poziția măsurată în pagină
+      // ancora din dreapta rândului („Mută în organizație”): fereastra se aliniază la marginea ei dreaptă
+      const stanga = r.left + r.width / 2 > innerWidth * 0.6 ? r.right - lat : r.left;
+      f.style.left = `${Math.max(8, Math.min(stanga, innerWidth - lat - 8))}px`; // px: poziția măsurată în pagină
+      if (pg.alege.focus) {
+        pg.alege.focus = false;
+        const b = f.querySelector('.alege-rand.ales') || f.querySelector('.alege-rand') || f.querySelector('button');
+        if (b) b.focus({ preventScroll: true });
+      }
+    }
+    if (typeof document !== 'undefined' && document.addEventListener) {
+      // în faza de captură: clicul dinăuntru se vede înainte ca fereastra să se redeseneze
+      document.addEventListener('click', (e) => {
+        if (!pg.alege || !e.target || !e.target.closest) return;
+        if (e.target.closest('.alege-loc') || e.target.closest('[data-alege]')) return;
+        inchideAlegerea(false);
+      }, true);
+      document.addEventListener('keydown', (e) => {
+        if (!pg.alege) return;
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); inchideAlegerea(true); return; }
+        const f = e.target && e.target.closest ? e.target.closest('.alege-loc') : null;
+        if (!f || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key) || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+        const l = Array.prototype.slice.call(f.querySelectorAll('button, [role="button"]'));
+        const i = l.indexOf(e.target);
+        const k = e.key === 'Home' ? 0 : e.key === 'End' ? l.length - 1 : i + (e.key === 'ArrowDown' ? 1 : -1);
+        e.preventDefault();
+        if (l.length) l[(k + l.length) % l.length].focus();
+      }, true);
+    }
+    if (typeof addEventListener === 'function') {
+      addEventListener('resize', aseaza);
+      addEventListener('scroll', aseaza, { passive: true, capture: true });
+    }
+    // Un rând al ferestrei: iconița (sau sigla organizației), titlul (cu „se potrivește”), dedesubt ce e, bifa la cel ales.
+    function randAlege(r) {
+      return [h('button', { type: 'button', clasa: `alege-rand${r.ales ? ' ales' : ''}`, role: 'menuitemradio', 'aria-checked': String(!!r.ales), 'aria-expanded': r.desface ? String(!!r.deschis) : null, disabled: r.inactiv || null, laclick: r.la },
+        r.sigla ? h('span', { clasa: 'sigla-mica', 'aria-hidden': 'true', text: r.sigla }) : ic(r.ic),
+        h('span', { clasa: 'alege-text' }, h('span', { clasa: 'alege-t' }, h('span', { text: r.titlu }), r.tag ? h('span', { clasa: 'potriveste', text: r.tag }) : null),
+          r.sub ? h('small', { text: r.sub }) : null),
+        r.ales ? ic('check') : r.desface || r.mai ? ic(r.deschis ? 'chevron-down' : 'chevron-right') : null),
+      r.legaturi && r.legaturi.length ? h('span', { clasa: 'alege-leg' }, r.legaturi.map((x) => h('button', { type: 'button', clasa: 'alege-mic', 'aria-pressed': x.apasat == null ? null : String(!!x.apasat), laclick: x.la, text: x.text }))) : null,
+      r.dedesubt || null];
+    }
+    const redeseneaza = () => A.randeaza();
+    // o = { cheie, titlu, pentruCe, d (destinația de acum), oficiu, muta, alege(d) }
+    function fereastra(o) {
+      const s = pg.alege;
+      const orgs = (dz.date && dz.date.organizatii) || [];
+      const alege = (nd) => { pg.alege = null; const p = o.alege(nd); A.randeaza(); return p; };
+      let cap; let corp;
+      if (s.pas === 'unde' || !s.org) {
+        cap = h('b', { text: 'Unde?' });
+        const sub = (x) => (x.eroare ? 'nu se poate citi acum' : !(x.cazuri || []).length ? 'niciun caz deschis' : x.cazuri.length === 1 ? 'un caz deschis' : `${x.cazuri.length} cazuri deschise`);
+        corp = [
+          o.muta ? null : randAlege({ titlu: 'Personal', sub: 'la tine, în locul personal', ic: 'user', ales: o.d.loc === 'personal', la: () => { if (o.d.loc === 'personal') inchideAlegerea(true); else alege(PERSONAL); } }),
+          !dz.date ? h('p', { clasa: 'alege-nota', text: 'Citesc organizațiile tale…' })
+            : !orgs.length ? h('p', { clasa: 'alege-nota', text: 'Nicio organizație a ta nu e pe acest calculator.' })
+              : orgs.map((x) => randAlege({ titlu: x.nume, sub: sub(x), sigla: L.initiale(x.nume), ales: !o.muta && o.d.loc === x.id, mai: true,
+                la: () => {
+                  s.pas = 'pentru'; s.org = x.id; s.focus = true; s.desfacut = {}; s.altProces = false; s.titluNou = null;
+                  // la propunere, organizația aleasă pleacă pe loc, cu ce i se potrivește; la mutare, abia la alegerea de jos
+                  if (!o.muta && o.d.loc !== x.id && !x.eroare) { o.alege(implicitIn(x, o.pentruCe)); return; }
+                  redeseneaza();
+                } })),
+        ];
+      } else {
+        const x = orgDest(s.org) || { id: s.org, nume: numeOrg(s.org), cazuri: [], procese: [], proiecte: [], eroare: dz.date ? true : null };
+        cap = h('button', { type: 'button', clasa: 'alege-inapoi', 'data-tip': 'Clic: alegi alt loc', laclick: () => { s.pas = 'unde'; s.focus = true; redeseneaza(); } },
+          ic('arrow-left'), h('span', { clasa: 'pas-1', text: 'Unde?' }), h('span', { clasa: 'sigla-mica', 'aria-hidden': 'true', text: L.initiale(x.nume) }), h('span', { text: x.nume }));
+        corp = [h('p', { clasa: 'alege-intrebare', text: 'Pentru ce?' }), optiuniPentru(o, x, alege)];
+      }
+      setTimeout(aseaza, 0);
+      return h('div', { clasa: 'meniu-altceva alege-loc fereastra', role: 'dialog', 'aria-label': s.pas === 'unde' ? 'Unde ajunge taskul' : 'Pentru ce e taskul' },
+        h('div', { clasa: 'alege-cap' }, cap, h('button', { type: 'button', clasa: 'alege-x', 'aria-label': 'Închide', laclick: () => inchideAlegerea(true) }, ic('x'))),
+        h('div', { clasa: 'alege-lista', role: 'menu' }, corp));
+    }
+    function optiuniPentru(o, x, alege) {
+      const s = pg.alege;
+      // destinația de acum, dacă e în această organizație; altfel, ce i s-ar potrivi
+      const d = o.d.loc === x.id ? o.d : implicitIn(x, o.pentruCe);
+      const liber = randAlege({ titlu: 'Fără caz și fără proiect', sub: `un task al tău în ${x.nume}`, ic: 'square-check-big', ales: o.d.loc === x.id && !d.caz && !d.cazNou && !d.proiect, la: () => alege(destinatie(x.id)) });
+      if (!dz.date) return [h('p', { clasa: 'alege-nota', text: 'Citesc organizația…' }), liber];
+      if (x.eroare) return [h('p', { clasa: 'alege-nota', text: `${x.nume} nu se poate citi acum. Taskul poate merge acolo fără caz; cazul îl alegi apoi, în aplicația ei.` }), liber];
+      if (!(x.cazuri || []).length && !(x.procese || []).length && !(x.proiecte || []).length) return [h('p', { clasa: 'alege-nota', text: `${x.nume} n-are încă un caz deschis sau un proiect.` }), liber];
+      const p = cazPotrivit(x, o.pentruCe);
+      const randCaz = (c) => randAlege({ titlu: c.titlu, sub: `${c.procesTitlu} · ${!c.taskuri ? 'niciun task deschis' : c.taskuri === 1 ? 'un task' : `${c.taskuri} taskuri`}`, ic: 'folder-open',
+        tag: c === p ? 'se potrivește' : null, ales: o.d.loc === x.id && d.caz === c.id, la: () => alege(destinatie(x.id, { caz: c.id })) });
+      // puțin pe ecran: cazul potrivit (și cel ales) la vedere; celelalte cazuri deschise, la un clic
+      const vazute = (x.cazuri || []).filter((c) => c === p || d.caz === c.id).sort((a) => (a === p ? -1 : 1));
+      const restul = (x.cazuri || []).filter((c) => !vazute.includes(c));
+      const cazuri = vazute.map(randCaz);
+      if (restul.length) {
+        const deschis = !!s.desfacut.cazuri;
+        cazuri.push(randAlege({ titlu: vazute.length ? (restul.length === 1 ? 'Alt caz deschis' : `Alte ${restul.length} cazuri deschise`) : (restul.length === 1 ? 'Cazul deschis' : `Cazurile deschise · ${restul.length}`),
+          sub: [...new Set(restul.map((c) => c.procesTitlu))].join(', '), ic: 'folder-open', desface: true, deschis,
+          la: () => { s.desfacut.cazuri = !deschis; redeseneaza(); },
+          dedesubt: deschis ? h('div', { clasa: 'alege-copii' }, restul.map(randCaz)) : null }));
+      }
+      // „Caz nou în <proces>”: procesul ghicit din „pentru ce” (altfel cel ales sau primul), titlul din „pentru ce”
+      let nou = null;
+      if ((x.procese || []).length) {
+        const titluNou = s.titluNou || (d.cazNou ? d.cazNou.titlu : primaMare(o.pentruCe) || o.titlu);
+        const proc = (x.procese || []).find((q) => q.id === (s.procesNou || (d.cazNou && d.cazNou.proces))) || procesGhicit(x, o.pentruCe || '') || x.procese[0];
+        const cuProces = (q, titlu) => destinatie(x.id, { cazNou: { proces: q.id, titlu: titlu || titluNou, inAfara: !!q.inAfara } });
+        const editeaza = s.editTitlu ? h('form', { clasa: 'alege-titlu', lasubmit: (ev) => { ev.preventDefault(); const v = unRand(ev.target.elements && ev.target.elements.titlu ? ev.target.elements.titlu.value : ''); if (!v) return; s.editTitlu = false; s.titluNou = v; alege(cuProces(proc, v)); } },
+          h('input', { type: 'text', name: 'titlu', value: titluNou, maxlength: '200', 'aria-label': 'Titlul cazului nou', autocomplete: 'off',
+            lakeydown: (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); s.editTitlu = false; redeseneaza(); } } }),
+          h('button', { type: 'submit', clasa: 'buton linie mic', text: 'Gata' })) : null;
+        if (editeaza) setTimeout(() => { const i = editeaza.querySelector && editeaza.querySelector('input'); if (i && i.isConnected) { i.focus(); i.select(); } }, 0);
+        nou = randAlege({ titlu: `Caz nou în ${proc.titlu}${proc.inAfara ? ` · în afara ${proc.inAfara}` : ''}`, sub: p && !d.cazNou ? 'altul, separat de cel de sus' : `„${titluNou}”`, ic: 'plus',
+          ales: o.d.loc === x.id && !!d.cazNou, la: () => alege(cuProces(proc)),
+          legaturi: [{ text: 'schimbă titlul', la: () => { s.editTitlu = !s.editTitlu; redeseneaza(); } }].concat(x.procese.length > 1 ? [{ text: 'alt proces', apasat: s.altProces, la: () => { s.altProces = !s.altProces; redeseneaza(); } }] : []),
+          dedesubt: [editeaza, s.altProces ? h('div', { clasa: 'alege-procese' }, x.procese.map((q) => h('button', { type: 'button', 'aria-pressed': String(q === proc), text: q.inAfara ? `${q.titlu} · în afara ${q.inAfara}` : q.titlu,
+            laclick: () => { s.procesNou = q.id; s.altProces = false; alege(cuProces(q)); } }))) : null] });
+      }
+      // „La un proiect”: proiectele active, cu livrabilul la cerere
+      let proiect = null;
+      if ((x.proiecte || []).length) {
+        const deschis = !!s.desfacut.proiecte || !!d.proiect;
+        proiect = randAlege({ titlu: 'La un proiect', sub: x.proiecte.length === 1 ? 'un proiect' : `${x.proiecte.length} proiecte`, ic: 'folder-kanban', desface: true, deschis, ales: false,
+          la: () => { s.desfacut.proiecte = !deschis; redeseneaza(); },
+          dedesubt: deschis ? h('div', { clasa: 'alege-copii' }, x.proiecte.map((r) => randAlege({ titlu: r.titlu,
+            sub: d.proiect === r.id && d.livrabil ? `livrabilul „${(r.livrabile.find((l) => l.id === d.livrabil) || {}).titlu || d.livrabil}”` : (r.livrabile || []).length ? 'fără livrabil anume' : null,
+            ic: 'folder-kanban', ales: o.d.loc === x.id && d.proiect === r.id, la: () => alege(destinatie(x.id, { proiect: r.id })),
+            legaturi: (r.livrabile || []).length ? [{ text: 'livrabilul', apasat: s.livrabilDe === r.id, la: () => { s.livrabilDe = s.livrabilDe === r.id ? null : r.id; redeseneaza(); } }] : [],
+            dedesubt: s.livrabilDe === r.id ? h('div', { clasa: 'alege-procese' }, r.livrabile.map((l) => h('button', { type: 'button', 'aria-pressed': String(d.livrabil === l.id), text: l.titlu,
+              laclick: () => alege(destinatie(x.id, { proiect: r.id, livrabil: l.id })) }))) : null }))) : null });
+      }
+      // cazul potrivit întâi; fără potrivire, „Caz nou” întâi, cu titlul gata scris
+      return (p ? [cazuri, nou] : [nou, cazuri]).concat([proiect, liber]);
+    }
+
+    // ---------- „Mută în organizație” (punctul 7) ----------
+    const deMutat = (x) => {
+      const el = idx().element(x.cheie || `task:${x.id}`);
+      return !!(el && el.tip === 'task' && L.deschis(el) && !el.campuri.caz && altele().length);
+    };
+    // Mută: `task.muta`; după, „Mutat în Atelier Nord · Deschide”, iar rândul vechi pleacă la citirea următoare.
+    function muta(x, nd) {
+      const nume = numeOrg(nd.loc);
+      const unde = undeInOrg(nd, null);
+      return scrie('task.muta', { id: x.id, destinatie: nd }, {
+        mesaj: `„${x.titlu}” e acum în ${nume}.`,
+        dupa: (r) => {
+          const m = r && r.element && r.element.campuri ? r.element.campuri.mutatIn : null;
+          pg.mutat = { text: `Mutat în ${nume} · ${unde}`, loc: nd.loc, task: m ? m.task : null };
+          dz.date = null; dz.cerut = false;
+          activitatea(true);
+          setTimeout(() => { pg.mutat = null; A.randeaza(); }, 10000);
+        },
+      });
+    }
+    function fereastraMuta(x, cheie, org, pentruCe) {
+      return pg.alege && pg.alege.cheie === cheie ? fereastra({ cheie, titlu: x.titlu, pentruCe, d: org ? implicitIn(orgDest(org) || { id: org }, pentruCe) : PERSONAL, muta: true, alege: (nd) => muta(x, nd) }) : null;
+    }
+    function gestMuta(x, cheie, clasa) {
+      return h('button', { type: 'button', clasa, 'data-alege': cheie, 'aria-expanded': String(!!(pg.alege && pg.alege.cheie === cheie)), 'aria-haspopup': 'dialog',
+        // o singură organizație pe calculator: direct „Pentru ce?” în ea („← Unde?” rămâne)
+        laclick: (ev) => { ev.stopPropagation(); const o = altele(); deschideAlegerea(cheie, o.length === 1 ? 'pentru' : 'unde', o.length === 1 ? o[0].id : null); } }, ic('briefcase-business'), h('span', { text: 'Mută în organizație' }));
+    }
+    const linieMutat = () => (pg.mutat ? h('li', { clasa: 'mutat-linie', role: 'status' }, ic('check'), h('span', { text: pg.mutat.text }),
+      pg.mutat.task ? sprOrg(pg.mutat.loc, `#/task/${pg.mutat.task}`, [h('span', { text: 'Deschide' }), ic('external-link')], 'deschide-org') : null) : null);
+    // Pe pagina taskului personal: gestul, mereu la vedere (pe telefon nu există trecerea cu mouse-ul); după mutare, unde e.
+    function pePaginaTaskului(t) {
+      if (stare.inst.loc.fel !== 'personal') return null;
+      activitatea();
+      const m = t.campuri.mutatIn;
+      if (m) return h('p', { clasa: 'mutat-linie pe-pagina' }, ic('check'), h('span', { text: `Mutat în ${numeOrg(m.loc)}.` }), ' ', sprOrg(m.loc, `#/task/${m.task}`, [h('span', { text: 'Deschide' }), ic('external-link')], 'deschide-org'));
+      if (!deMutat({ cheie: t.cheie })) return null;
+      const cheie = `muta:${t.id}`;
+      return [gestMuta(t, cheie, 'buton linie muta-pe-pagina'), fereastraMuta({ id: t.id, titlu: t.titlu }, cheie, null, null)];
     }
 
     // ---------- propunerile de schimbare (hotărârea lui Liviu, 24 nov.) ----------
@@ -955,6 +1330,6 @@
       return { operational: 'operational', proces: 'operational', diagrama: 'operational', schema: 'operational', activitate: 'operational', crestere: 'crestere', cercul: 'crestere', proiect: 'crestere', 'proiect-nou': 'crestere', livrabil: 'crestere', inchide: 'crestere', roluri: 'asistent', rol: 'asistent', jurnal: 'asistent', observatie: 'asistent' }[p[0]] || 'acasa';
     }
 
-    return { acasa, paginaAgentului, rama, drum, rutinele, alegePropunerea, propuneriDeschise, areRutine, areProiecte, activitatea, reimprospateaza, alCui, vorbe, ap, setari, peCanale, avatarAgent, sprePanou };
+    return { acasa, paginaAgentului, rama, drum, rutinele, alegePropunerea, propuneriDeschise, areRutine, areProiecte, activitatea, reimprospateaza, alCui, vorbe, ap, setari, peCanale, avatarAgent, sprePanou, pePaginaTaskului };
   };
 }(typeof self !== 'undefined' ? self : this));

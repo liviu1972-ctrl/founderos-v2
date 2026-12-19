@@ -951,6 +951,7 @@
 .sc .n-proces-flx.eu .corp { stroke: var(--accent); stroke-width: 2.2; } .sc .n-proces-flx.eu .ic { color: var(--accent); }
 .sc .eu-semn circle { fill: var(--accent-plin); stroke: var(--foaie); stroke-width: 2; } .sc .eu-semn text { font-size: 11.5px; font-weight: 700; fill: var(--pe-accent); } /* px: în diagramă */
 .sc .pastila.proba rect { fill: var(--zona-tare); stroke: var(--linie-tare); } .sc .pastila.proba text { fill: var(--text2); }
+.sc .pastila.cazuri-flx { cursor: inherit; } .sc .pastila.cazuri-flx rect { fill: var(--accent-fond); stroke: var(--accent-linie); } .sc .pastila.cazuri-flx text { fill: var(--accent); }
 .sc .marca { outline: none; } .sc .marca:focus-visible circle, .sc .marca:hover circle { stroke: var(--text); }
 .sc .ob-loc { outline: none; cursor: help; } .sc .ob-t1 { font-size: 12.5px; font-weight: 650; fill: var(--text); } /* px: în diagramă */
 .sc .ob-loc .obiect .ob-corp { fill: var(--nuanta-4); stroke: var(--nuanta-4t); stroke-width: 1.5; } .sc .ob-loc .obiect .ob-cap { fill: var(--foaie); stroke: var(--nuanta-4t); stroke-width: 1.5; }
@@ -1088,9 +1089,17 @@
         const w = o.masoara('în probă', '650 11.5px Inter, "Segoe UI", sans-serif') + 16; // px: geometria desenului
         k2.push(E('g', { class: 'pastila proba', 'data-tip': 'Procesul e în probă: scris, dar încă nefolosit pe cazuri adevărate.' },
           E('rect', { x: f1(dreapta - w), y: f1(y0 - 9), width: f1(w), height: 20, rx: 10 }), E('text', { x: f1(dreapta - w / 2), y: f1(y0 + 1.5), 'text-anchor': 'middle', 'dominant-baseline': 'central' }, 'în probă')));
+        dreapta -= w + 6;
+      }
+      // 2.41.0 (contractul 1.26): pe cutia goală, câte cazuri deschise are (cazurile ei se lucrează cu taskuri)
+      if (p.goala && p.cazuri > 0) {
+        const t = p.cazuri === 1 ? 'un caz' : `${p.cazuri}${p.cazuri % 100 === 0 || p.cazuri % 100 >= 20 ? ' de' : ''} cazuri`;
+        const w = o.masoara(t, '650 11.5px Inter, "Segoe UI", sans-serif') + 16; // px: geometria desenului
+        k2.push(E('g', { class: 'pastila cazuri-flx', 'data-tip': `${p.cazuri === 1 ? 'Un caz deschis' : `${t} deschise`}. Procesul nu are încă activități: cazurile lui se lucrează cu taskuri.` },
+          E('rect', { x: f1(dreapta - w), y: f1(y0 - 9), width: f1(w), height: 20, rx: 10 }), E('text', { x: f1(dreapta - w / 2), y: f1(y0 + 1.5), 'text-anchor': 'middle', 'dominant-baseline': 'central' }, t)));
       }
       if (p.eu && cfg.litera) k2.push(E('g', { class: 'eu-semn' }, E('circle', { cx: f1(x0 + 2), cy: f1(y0 + 2), r: 11 }), E('text', { x: f1(x0 + 2), y: f1(y0 + 2.5), 'text-anchor': 'middle', 'dominant-baseline': 'central' }, cfg.litera)));
-      kids.push(E('g', Object.assign({ class: cls.join(' '), 'data-proces': id, tabindex: '0', role: 'button', 'aria-label': `${p.titlu}${p.eu ? ', ești aici' : ''}` }, p.tip ? { 'data-tip': p.tip } : {}), k2));
+      kids.push(E('g', Object.assign({ class: cls.join(' '), 'data-proces': id, tabindex: '0', role: 'button', 'aria-label': `${p.titlu}${p.eu ? ', ești aici' : ''}${p.goala && p.cazuri > 0 ? `, ${p.cazuri === 1 ? 'un caz deschis' : `${p.cazuri} cazuri deschise`}` : ''}` }, p.tip ? { 'data-tip': p.tip } : {}), k2));
     });
     kids.push(...sus);
     const svg = E('svg', { xmlns: 'http://www.w3.org/2000/svg', class: 'sc flx-svg', viewBox: `0 0 ${f1(LW)} ${f1(LH)}`, width: f1(LW * k), height: f1(LH * k), role: 'img', 'aria-label': cfg.titlu || 'Fluxul de valoare' }, kids);

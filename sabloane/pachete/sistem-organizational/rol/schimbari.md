@@ -4,6 +4,15 @@ Ce privește organizația, scris la sursa pachetului de câte ori o versiune nou
 
 Când harta spune că am schimbări necitite, urmez [îndrumarea schimbărilor](indrumari/schimbari.md).
 
+## 0.1.15, 19 decembrie 2026: metodologia 1.7, cazurile de dinaintea activităților
+
+Metodologia din biblioteca mea e acum versiunea 1.7. Două lucruri noi:
+
+- **Un proces fără activități poate avea cazuri.** Organizația lucrează din prima zi pe procesele din hartă. Cazul strânge taskurile pentru un rezultat; îl lucrează fondatorii și managerii, din „Activitatea mea”, și îl închide omul. Organizația rămâne la nivelul 2. Când s-au strâns destule cazuri închise, procesul se scrie din ele.
+- **Un caz are o singură casă.** Omul care nu lucrează în sistemul echipei poate lucra cazul în founderOS, „în afara sistemului”; responsabilul procesului află imediat și îl trece în sistem sau îl lasă.
+
+Ce fac aici: nu deschid și nu închid cazuri și nu pun activități inventate ca un proces să pară scris. La verificarea săptămânală, programul îmi arată trei goluri noi despre cazuri; ce fac la fiecare e în procedura verificării și în [golurile despre cazuri](cunoastere/puncte-slabe-si-goluri.md). Dacă organizația are deja procese fără activități cu cazuri închise, la prima verificare îi propun responsabilului să scriem procesul din ele. Altfel, nimic de făcut acum.
+
 ## 0.1.14, 14 decembrie 2026: metodologia 1.6, Miza și Misiunea omului
 
 Metodologia din biblioteca mea e acum versiunea 1.6. Singurul lucru nou: omul are o Miză (ce contează profund pentru el) și o Misiune (contribuția pe care alege să o aducă), cum organizația are promisiunea de valoare. Sunt ale omului: se lucrează în locul lui personal, cu coach-ul, nu în organizație.

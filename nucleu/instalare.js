@@ -737,7 +737,9 @@ const PROCEDURI_VECHI = {
     // 10 dec., cu Gmail-ul secundar citit de pagină, înainte de rutina lui (§19, 135)
     '745d16269ef37e8f669bca40ffee378e6d24ae65b4404a99a8d88ab66be27aa9',
     // 17 dec., înainte de conversațiile în doi, de locul propunerilor și de propunerile care revin (§19, 147)
-    'f5c518d134f5ccbe5a854478ad155e9989077bfe24c209081ebec0ae1ec8ccc5'],
+    'f5c518d134f5ccbe5a854478ad155e9989077bfe24c209081ebec0ae1ec8ccc5',
+    // 19 dec., înainte de „pentru ce” la locul unei organizații (arhitectura cazului fără activități, punctul 6)
+    'a31ca3cc93aad5f92d9d5fce49c409aa0fb6a126a0592d36d6331d9d74e647a1'],
   seara: ['ba2fe290c674cfa4469024610ea6f13a40dcd56ba9efd7fdcce169e4ebfb7a33', '3fd1e1b1de64c4e306cdecddf8259cbb2403254f2e0e2418f4686fadd1affe58',
     '8f814a03e02b76a903256d2eb07899f2cc9abcaa03785be1b73c2d5013df3f85', '3cce97d0426b1de45159f2f5246f72f928b97184ddec0f3b884c08b5f619be9e',
     '1723e648998598025370c96266bc72b827ef0e4b0e8cc59f8925f2e42fd8d2e2', 'c93304882b1b90d6361c6c87dff89570b4a0ab636e090c0ecb54ab21be784a78',
@@ -752,7 +754,9 @@ const PROCEDURI_VECHI = {
     // 10 dec., cu trimisele din Gmail-ul secundar, înainte ca acesta să aibă rutina lui (§19, 135)
     '793b9ae1a2a0a7ae3bbebaf1fb9f0237fa3683f511dcb187737e5c84eb178bf7',
     // 17 dec., doar cu grupurile de WhatsApp (§19, 147)
-    '73bf6658f35c635d5198fc75a250809ab24e6442a746784c38409075452b7196'],
+    '73bf6658f35c635d5198fc75a250809ab24e6442a746784c38409075452b7196',
+    // 19 dec., înainte ca taskul mutat într-o organizație să se spună „mutat”, nu „anulat” (punctul 7)
+    '82bc858d83cc61896871992f7d7146d46b425c10d816b4bead68bcd42c48bcc1'],
   // 10 dec., dimineața, între 6 și 7, înainte să se mute seara (hotărârea lui Liviu, 10 dec.); 17 dec., doar grupurile,
   // înainte de conversațiile în doi și de ce și-a notat omul (§19, 147)
   'grupuri-whatsapp': ['de1eea6ab25d71d4b21e950a61905febb1b581fa4d24793ac10e0d57479be4e4', 'd1537f2a8af94196880c9dc87f20a94e7dffe18b595d4dec510329460b185066'],
@@ -768,7 +772,9 @@ const PANA_LA_SECUNDAR = new Set(PROCEDURI_VECHI.dimineata.slice(0, PROCEDURI_VE
 // nu sunt printre ele.
 const GRUPURI_DESPARTITE = ['71ffeed98eaa59a4caadec13af1cc4ddf96d404b7ca81c8b4548d807621274fb', '1d02b8642cf8a85dc08440e86fdd08cb422f62bbfe2a3315d8684875be12a652',
   // 17 dec. (§19, 147): pagina lua deja rezumatul din fișier; trecerea ei nu aduce rutina
-  'f5c518d134f5ccbe5a854478ad155e9989077bfe24c209081ebec0ae1ec8ccc5'];
+  'f5c518d134f5ccbe5a854478ad155e9989077bfe24c209081ebec0ae1ec8ccc5',
+  // 19 dec. (punctul 6): la fel
+  'a31ca3cc93aad5f92d9d5fce49c409aa0fb6a126a0592d36d6331d9d74e647a1'];
 const DIMINEATA_CU_WHATSAPP = new Set(PROCEDURI_VECHI.dimineata.filter((a) => !GRUPURI_DESPARTITE.includes(a)));
 // Formele de dinainte ale lui `proces.md` (raportul 146b, 5), cu amprenta fără ce păstrează programul de la om
 // (`amprentaProces`). Altă formă e a omului: rutina nu se rescrie.

@@ -92,9 +92,9 @@ test('agenda zilei și taskurile propuse, din pagina de rezultat a șabloanelor 
   assert.deepStrictEqual(A.agenda(dim), [{ ora: '10:00–10:30', titlu: 'Apel cu contabila · cu Ana' }, { ora: '13:00', titlu: 'Prânz cu Sorin' }]);
   assert.deepStrictEqual(A.agenda('fără ore aici'), []);
   const sea = '## Grupurile\n\n- Blocul: interfonul\n\n## Taskuri propuse\n\n- Plătește interfonul · Bloc Teilor 12 · 150 de lei până duminică\n- Confirmă ședința de la școală\n';
-  assert.deepStrictEqual(A.propuse(null, sea), [{ titlu: 'Plătește interfonul', nota: 'Bloc Teilor 12 · 150 de lei până duminică', ziLucru: null, durataMin: null, unde: null }, { titlu: 'Confirmă ședința de la școală', nota: null, ziLucru: null, durataMin: null, unde: null }]);
+  assert.deepStrictEqual(A.propuse(null, sea), [{ titlu: 'Plătește interfonul', nota: 'Bloc Teilor 12 · 150 de lei până duminică', ziLucru: null, durataMin: null, unde: null, pentruCe: null }, { titlu: 'Confirmă ședința de la școală', nota: null, ziLucru: null, durataMin: null, unde: null, pentruCe: null }]);
   const t = { campuri: { contributii: [{ rezumat: 'x', materiale: [{ fel: 'task-propus', titlu: 'Sună la școală', ziLucru: '2026-11-20', durataMin: 15 }] }] } };
-  assert.deepStrictEqual(A.propuse(t, null), [{ titlu: 'Sună la școală', nota: null, ziLucru: '2026-11-20', durataMin: 15, unde: null }]);
+  assert.deepStrictEqual(A.propuse(t, null), [{ titlu: 'Sună la școală', nota: null, ziLucru: '2026-11-20', durataMin: 15, unde: null, pentruCe: null }]);
 });
 
 test('nivelul se socotește din ce există: 1 personal, 2 organizația, 3 un specialist pornit (nu agentul Yobi), 4 un caz lucrat asistat, 5 o activitate autonomă activă', () => {
@@ -439,7 +439,7 @@ test('atelierul (`atelier: true` în loc.yaml) vine marcat în „Activitatea me
   assert.throws(() => setari.scrie(loc, { ateliere: 'da' }), (e) => e.cod === 'validare');
 });
 
-test('„Task nou” legat de proiectul unei organizații se scrie acolo, prin serverul paginii omului; altfel e refuzat', async () => {
+test('„Task nou” legat de proiectul unei organizații (sau liber, din 19 dec.) se scrie acolo, prin serverul paginii omului; altfel e refuzat', async () => {
   const { radacina, loc } = personal();
   const org = path.join(radacina, 'organizatii', 'atelier-nord');
   locNou(org, 'Atelier Nord', 'organizatie');
@@ -455,7 +455,11 @@ test('„Task nou” legat de proiectul unei organizații se scrie acolo, prin s
     assert.deepStrictEqual([r.json.element.responsabil, r.json.element.campuri.proiect, r.json.element.campuri.durataMin], ['om:ilinca', 'calitate', 30]);
     assert.ok(C.instantaneu(org, { om: 'ilinca' }).elemente.some((e) => e.cheie === r.json.element.cheie), 'taskul e al organizației');
     assert.ok(!C.instantaneu(loc, { om: 'ilinca' }).elemente.some((e) => e.cheie === r.json.element.cheie), 'nimic nu se copiază în locul personal');
-    assert.strictEqual((await trimite({ loc: 'atelier-nord', titlu: 'Fără proiect' })).cod, 400, 'fără proiect, nu se scrie acolo');
+    // 19 dec. (punctul 6): și fără proiect, ca task liber al organizației; un proiect cu id greșit tot se refuză
+    const liber = await trimite({ loc: 'atelier-nord', titlu: 'Fără proiect' });
+    assert.strictEqual(liber.cod, 200, JSON.stringify(liber.json));
+    assert.deepStrictEqual([liber.json.element.responsabil, liber.json.element.campuri.proiect, liber.json.element.parinte], ['om:ilinca', null, null]);
+    assert.strictEqual((await trimite({ loc: 'atelier-nord', titlu: 'X', proiect: 'Nu E Id' })).cod, 400, 'un id de proiect greșit');
     assert.strictEqual((await trimite({ loc: 'alta', titlu: 'X', proiect: 'calitate' })).cod, 400, 'doar o organizație a omului');
   } finally { await serv.opreste(); }
 });

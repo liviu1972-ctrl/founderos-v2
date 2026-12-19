@@ -35,6 +35,10 @@ E în textul rulării: ce a măsurat programul înainte (golurile modelului, ce 
 - **Ontologia**: golurile din punctul de plecare; apoi, citind `operational/`, ce programul nu judecă: procese „în probă” de mult, decizii fără criteriu, mai ales ale fondatorului, obiecte fără stări sau cu nume care seamănă, promisiunea nerevăzută la termenul ei.
 - **Jurnalul**: observațiile vechi, cele care se repetă despre același proces sau aceeași predare, cele de discutat care așteaptă o sesiune de Jurnal care nu vine.
 - **Memoria**: ce a găsit verificarea memoriei și se mai ține; dacă somnul a rulat în ultimele zile (`memorie/rulari/`); dacă `memorie/stare.md` spune o copie neurcată.
+- **Cazurile**, din golurile „De lămurit” ale proceselor (ce înseamnă fiecare, în [golurile despre cazuri](../../../../roluri/sistem-organizational/cunoastere/puncte-slabe-si-goluri.md)). Nu deschizi și nu închizi cazuri: le citești și spui cui trebuie.
+  - „<N> cazuri închise și nicio activitate: procesul se poate scrie din ele.”: o întrebare pentru responsabilul procesului, despre proces, cu `alegeri` („Îl scriem din cazuri, cu agentul Yobi”, „Mai târziu”); la „Taskuri propuse”, scrierea procesului din cazuri, pentru el. Nu scrii nimic în proces.
+  - „<N> cazuri lucrate în afara <Numele sistemului> în ultimele 30 de zile: de hotărât unde stă procesul.”: o observație despre proces, `"fel": "problema"`, cu `alegeri` („Toate cazurile intră în <Numele sistemului>”, „Procesul se mută în founderOS”): hotărăște organizația, la responsabilul procesului sau în sesiunea de Jurnal. Nu copiezi cazuri dintr-un sistem în altul.
+  - „<N> cazuri deschise stau pe o activitate care nu mai e în proces.”: o observație pentru responsabilul procesului, despre proces: fiecare caz îl închide un om sau primește un task.
 - **Principiile**: elemente fără responsabil, roluri fără titular, agenți de rol cu onboardingul neterminat, întrebări care urcă mereu la fondator (dezlegarea).
 
 ### 4. Observațiile

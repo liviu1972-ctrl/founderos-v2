@@ -368,6 +368,24 @@ Hotărârea lui Liviu, 17 dec., după comparația făcută de Janice între ruti
 - [~] **Locul fiecărei propuneri** („→ Personal” sau numele organizației): scris de agent la toate cele 6 propuneri ale probei și citit de program ca `unde` (17 dec., pe viu, raportul 170); de văzut pe placa asistentului, la prima dimineață cu locuri
 - [x] **Propunerile fără răspuns revin** cel mult 7 zile, cu „propus de pe <ziua>”, date de program în textul rulării; își păstrează locul (17 dec., pe viu, raportul 170; după probă, pasul 7 al dimineții dă forma rândului care revine, fiindcă agentul pusese „propus de pe” după sursă)
 
+### Cum ajung taskurile în organizație (19 dec.; metodologia 1.7; §17, S242–S267; §19, 148–152)
+
+Hotărârea: [arhitectura](arhitectura-cazul-fara-activitati.md), cu alegerile confirmate de Liviu pe 19 dec. (punctul 15) și alegerile arhitectului, rămase la „Da, A, construiește” (punctul 16). Diagrama și machetele: `lucru/machete/u-index.html`. Etapa întâi e construită și probată pe 19 dec. (rapoartele 174–182).
+
+- [x] **Metodologia 1.7**: cazul unui proces fără activități și casa cazului (scrisă pe 19 dec., hotărâtă de Liviu ca metodologie agreată; cartea agentului Yobi rămâne 1.6 până la pachetul 0.1.15). Bifat doar ca scris
+- [x] **Arhitectura întreagă, cu scenarii** (19 dec.). Bifat doar ca scris
+- [x] 👤 1. Liviu s-a uitat la diagramă și la machete (`lucru/machete/u-index.html`), a ales varianta A a alegerii destinației și a lăsat alegerile de la punctul 16 al arhitecturii: „Da, A, construiește” (19 dec.)
+- **Etapa întâi**: cazul fără ștafetă, „Păstrează” în organizație, mutarea, cazul „în afara sistemului”, cele două reparații (punctele 4–9 ale arhitecturii). Bifat ce a trecut pe viu, pe omul de probă (Ilinca, Ada, Atelier Nord); 1208 teste, toate trec:
+  - [x] **Nucleul cazului**: cazul unui proces fără activități și cel „în afara sistemului”, ultimul task, sfârșitul ales, activitatea scoasă, cele trei goluri, taskul unui caz doar la membri (S242–S248, S261–S266; raportul 174; pe viu, din linia de comandă, raportul 180, P5)
+  - [x] **Pachetul agentului Yobi 0.1.15**: metodologia 1.7, cazurile înainte de activități, casa cazului, procesul scris din cazuri, golurile la verificarea săptămânală (raportul 175; pe viu, cu agent adevărat: procesul scris din cazuri, fără activități inventate, casa cazului, raportul 180, P6)
+  - [x] **„Păstrează” în organizație și mutarea**: „pentru ce”, ce e ales din oficiu, scrierea în organizație, „Mă răzgândesc”, păstrarea din cloud, `task.muta`, numele organizațiilor ținute minte, rândurile dimineții și ale serii (S249–S260; raportul 176; pe viu, cu agenți adevărați, rapoartele 180 și 182; păstrarea din cloud, doar în teste)
+  - [x] **Paginile aplicației organizației**: cutia goală cu numărul de cazuri, pagina procesului fără activități, pagina cazului, „Închizi și cazul?”, grupa „Lucrate în afara MiniCRM”, Zona de lucru fără aceste cazuri (aplicația 2.41.0, Zona 1.28.0; raportul 177, cu proba în browser pe Atelier Nord)
+  - [x] **Pagina omului**: pastila destinației, fereastra în doi pași (varianta A), „Mută în organizație”, „ține de … · Mută” (raportul 178: 13 verificări pe disc, cu clicuri adevărate, pe omul de probă)
+  - [x] **Reparațiile de după proba pe viu** (rapoartele 180–182; S267; arhitectura, 16.11–16.13): programul îi dă asistentului numele proceselor care primesc cazuri; „Păstrează”, „Mă răzgândesc” și „Mută” din chat, cu comenzi (`task.js propuse`, `pastreaza`, `razgandeste`, `muta --in <nume>`), fără caz ales de asistent; un caz nou cerut de un asistent e refuzat; seara spune ce s-a păstrat azi într-o organizație
+  - [x] **Specificația**: §3, §7, §8, §13, §17 (S242–S267), §19 (148–152), §21, §22; `contract/README.md`; pagina metodologiei din locuri (raportul 179)
+  - Pachetul agentului Yobi nu cere un pas al lui Liviu: organizațiile îl iau din program (`sabloane/pachete/`, cu `aducere_la_zi`), la aducerea la zi a rolurilor, după ce programul nou ajunge în instalare. Copia din locul pachetelor e rămasă la 0.1.5 și nu e drumul pe care îl primesc organizațiile.
+- [ ] **Etapa a doua**: asistentul aduce în „Activitatea mea” ce are omul de făcut în sistemul de lucru al echipei, pe fiecare conector; începe cu MiniCRM, la cuvântul lui Liviu
+
 ## Lista 2. Pachetele de roluri
 
 - [~] **`ssm-su`**, versiunea 3.2.0 (1 dec., pe rețeta 3, raportul 117: `putere: obliga` pe cele 27 de cărți, semnele în forma programului, „Ce verific și când”, verificarea periodică potrivită la onboarding după numărul de lucrători; 3.1.0 a fost personajul Batman). Înainte, 3.0.0 (12 nov.: pe rețeta 1, trece `pachet.js verifica`, publicată ca tag `ssm-su-3.0.0`; locul de probă a trecut singur de la 2.0.0, cu `firma.md` neatins de loc înlocuit de `organizatia.md`), cu 27 de cărți. Probat pe viu: instalarea, pornirea, răspunsul din lege, aducerea la zi la pornirea sesiunii și, din 11 nov. seara, cartea venită schimbată de la sursă (mai jos).

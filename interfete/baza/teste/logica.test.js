@@ -148,7 +148,7 @@ test('procesele Zonei: cele din baza, cu cazurile deschise; nu cele din alt sist
 
 test('drumul cazului: activitățile în ordine, cu starea lor; ramura necerută e posibilă cât cazul e deschis', () => {
   const idx = L.indexeaza(inst);
-  const caz = idx.toate('caz').find((c) => c.stare === 'deschis');
+  const caz = idx.toate('caz').find((c) => c.stare === 'deschis' && c.campuri.proces === 'ofertare');
   const d = L.drumulCazului(idx, caz);
   assert.deepStrictEqual(d.map((x) => [x.activitate.id, x.stare, x.ramura && x.ramura.id]), [
     ['ofertare/calcul-pret', 'gata', null], ['ofertare/redactare', 'acum', null], ['ofertare/trimitere', 'urmeaza', null], ['ofertare/recalculare', 'poate', 'negociere'],

@@ -84,7 +84,14 @@
 // `agentPersonal`, ca o interfață să poată porni discuția cu oricare („Discut cu <agent>”).
 // 1.25 (17 dec., rutinele asistentului; §19, 147), doar o adăugire: la o propunere de task, `unde`, locul muncii scris
 // de agent („Personal” sau numele unei organizații a omului), sau null.
-const VERSIUNE = '1.25';
+// 1.26 (19 dec., cazul fără activități; docs/arhitectura-cazul-fara-activitati.md, punctele 4, 8 și 9), doar adăugiri: la
+// caz, `inAfara` (lucrat în afara sistemului echipei, cu răspunsul responsabilului procesului), `sfarsitAles` (sfârșitul
+// ales care așteaptă celelalte taskuri) și `faraStafeta` (socotit: niciun task al unei activități); la proces, `cazuri`
+// (câte deschise și câte închise, din toate); vederea `inAfara`; la `caz.deschide`, `inAfara`, iar cazul unui proces fără
+// activități se naște fără task; la `task.incheie`, `ultimulTask` și `caz`; operația `caz.inAfara`. Punctele 6 și 7:
+// la propunerea de task, `pentruCe`, `destinatie`, `dinOficiu` și `pastratIn`; la `propus.pastreaza`, `destinatie`;
+// la `propus.schimba`, câmpul `destinatie`; la task, `mutatIn`; operația `task.muta`.
+const VERSIUNE = '1.26';
 // 1.16: gesturile pe lucrul pregătit; lista lor e a programului (`nucleu/pregatite.js`), aici doar valorile.
 const GESTURI = ['pastreaza', 'corecteaza', 'scoate', 'nu-acum', 'nu-e-cazul', 'facut', 'bagheta', 'in-chat', 'razgandire'];
 const APLICATII_OM = ['founderos', 'zona-de-lucru'];
@@ -101,7 +108,8 @@ const CODURI = ['validare', 'conflict', 'interzis', 'inexistent', 'indisponibil'
 // Vederile și tipurile care pot fi rădăcini în fiecare.
 // 1.4: `activitateaMea`, ce ține de conducere pentru omul de la calculator (§13): observațiile de analizat, taskurile lui
 // din afara cazurilor (și cele ale proceselor despre founderOS), livrabilele lui și cele de acceptat, proiectele lui.
-const VEDERI = { operational: ['macroproces', 'proces', 'caz'], crestere: ['strategie', 'proiect'], jurnal: ['observatie'], roluri: ['rol'], taskurileMele: ['task'], activitateaMea: ['observatie', 'task', 'livrabil', 'proiect'] };
+// 1.26: `inAfara`, cazurile deschise lucrate în afara sistemului, fără răspuns, ale proceselor omului
+const VEDERI = { operational: ['macroproces', 'proces', 'caz'], crestere: ['strategie', 'proiect'], jurnal: ['observatie'], roluri: ['rol'], taskurileMele: ['task'], activitateaMea: ['observatie', 'task', 'livrabil', 'proiect'], inAfara: ['caz'] };
 const PRIMA_PAGINA = ['cerere', 'placi'];
 const VEDERE_PROCES = ['lista', 'diagrama'];
 const GRUPURI = ['founderos'];
@@ -202,7 +210,19 @@ const PARTI = {
   // 1.16: și `alegeri`, alegerile omului la propunerile procesului, cele mai noi întâi
   rezultatAutomat: { la: 's', rezultat: [...REZULTATE_RULARE, null], rezumat: 's?', text: 's?', agenda: { l: 'intalnire' }, task: 'k?', propuse: { l: 'propus' }, alegeri: { l: 'alegereGest' } },
   // 1.16: valorile sunt cele de acum; `propus0`, `schimbatPrin`, `amanat`
-  propus: { titlu: 's', nota: 's?', ziLucru: 's?', durataMin: 'n?', unde: 's?', creare: 's', pastrat: 'k?', lasat: { o: 'lasat', nul: true }, propus0: { o: 'propus0', nul: true }, schimbatPrin: ['om', 'bagheta', null], amanat: { o: 'amanat', nul: true } },
+  propus: {
+    titlu: 's', nota: 's?', ziLucru: 's?', durataMin: 'n?', unde: 's?', creare: 's', pastrat: 'k?', lasat: { o: 'lasat', nul: true }, propus0: { o: 'propus0', nul: true }, schimbatPrin: ['om', 'bagheta', null], amanat: { o: 'amanat', nul: true },
+    // 1.26: „pentru ce”, destinația corectată și cea din oficiu, unde a ajuns taskul
+    pentruCe: 's?', destinatie: { o: 'destinatie', nul: true }, dinOficiu: { o: 'destinatie', nul: true }, pastratIn: { o: 'pastratIn', nul: true },
+  },
+  destinatie: { loc: 's', caz: 's?', cazNou: { o: 'cazNou', nul: true }, proiect: 's?', livrabil: 's?' },
+  cazNou: { proces: 's', titlu: 's', inAfara: 'b' },
+  pastratIn: {
+    loc: 's', task: 's', nume: 's?', caz: 's?', cazTitlu: 's?', proces: 's?', procesTitlu: 's?', proiect: 's?', proiectTitlu: 's?', livrabil: 's?',
+    cazNou: 'b', mutat: 'b', dorit: { o: 'dorit', nul: true },
+  },
+  dorit: { unde: 's', pentruCe: 's?' },
+  mutatIn: { loc: 's', task: 's' },
   // 1.14: propunerea lăsată fără task de om, și când; 1.16: și „Nu acum”, cu motivul și ziua
   lasat: { alegere: ['facut', 'nu-e-cazul', 'nu-acum'], la: 's', motiv: 's?', pana: 's?' },
   propus0: { titlu: 's', ziLucru: 's?', durataMin: 'n?' },
@@ -347,6 +367,11 @@ const PARTI = {
   fluxValoare: { procese: '[k]', deoparte: '[k]', predari: { l: 'predareFlux' }, nepotriviri: { l: 'nepotrivireFlux' } },
   predareFlux: { de: 'k', la: 'k', obiect: { o: 'obiectInStare' }, titlu: 's' },
   nepotrivireFlux: { proces: 'k?', fel: FELURI_NEPOTRIVIRE, text: 's' },
+  // 1.26: cazul lucrat în afara sistemului echipei (`sistem`, id-ul; `nume`, gata de arătat) și răspunsul responsabilului
+  // procesului; sfârșitul ales care așteaptă; câte cazuri are procesul în founderOS
+  inAfara: { sistem: 's', nume: 's', raspuns: ['trecut', 'ramane', null], adresa: 's?', la: 's?', de: 's?' },
+  sfarsitAles: { id: 's?', rezultat: 's?', trimite: 's?' },
+  cazuriProces: { deschise: 'n', inchise: 'n' },
 };
 // 1.9: modelul panoului de onboarding, `GET /server/profil` (doar în locul personal). O zonă fără date e null.
 const PANOU = {
@@ -403,6 +428,8 @@ const CAMPURI = {
   // 1.5: cei din afară, sfârșiturile, fazele și golurile calculate din model
   proces: {
     rezultat: 's?', declansator: { o: 'declansator' }, gazda: 's?', sistemDeLucru: { o: 'sistem' }, grup: [...GRUPURI, null], cazuriDeschise: 'n?',
+    // 1.26: cazurile din founderOS, din toate, și cele închise demult
+    cazuri: { o: 'cazuriProces' },
     dinAfara: { l: 'dinAfara' }, sfarsituri: { l: 'sfarsit' }, faze: { l: 'faza' }, goluri: { l: 'gol' },
     // 1.8: la un proces cu declanșator automat (altfel null)
     ultimulRezultat: { o: 'rezultatAutomat', nul: true }, urmatoareaRulare: 's?',
@@ -418,7 +445,8 @@ const CAMPURI = {
   },
   // 1.5: sfârșitul la care a ajuns, cazul în care a fost trimis și cel din care vine (id-uri)
   // 1.6: `continuaIn`, procesul din alt sistem de lucru în care continuă cazul închis (sau null)
-  caz: { proces: 's', declansator: DECLANSATOARE, deschisDe: 's', deschisLa: 's', inchisLa: 's?', rezultat: 's?', subprocese: '[s]', taskuri: '[k]', context: 's', fisiere: { l: 'fisier' }, sfarsit: 's?', trimisIn: 's?', dinCaz: 's?', continuaIn: { o: 'continuare', nul: true } },
+  // 1.26: `inAfara`, `sfarsitAles` (sau null) și `faraStafeta`, socotit
+  caz: { proces: 's', declansator: DECLANSATOARE, deschisDe: 's', deschisLa: 's', inchisLa: 's?', rezultat: 's?', subprocese: '[s]', taskuri: '[k]', context: 's', fisiere: { l: 'fisier' }, sfarsit: 's?', trimisIn: 's?', dinCaz: 's?', continuaIn: { o: 'continuare', nul: true }, inAfara: { o: 'inAfara', nul: true }, sfarsitAles: { o: 'sfarsitAles', nul: true }, faraStafeta: 'b' },
   // 1.15: elementele din metodologia 1.3, §7; `orizont` e o dată AAAA-LL-ZZ, `revizuire` una din REVIZUIRI
   strategie: { descriere: 's', directia: 's', deCe: 's', obiectiv: 's?', masura: 's?', tinta: 's?', orizont: 's?', revizuire: 's?' },
   // 1.17: termenul promis; la unul pregătit de un agent, cine și din ce, vorbele omului, „Nu acum” (`revine`), „Nu e
@@ -437,6 +465,7 @@ const CAMPURI = {
     liste: { l: 'lista' }, pasi: { l: 'pas' }, legaturi: '[o]', contributii: { l: 'contributie' }, verificari: '[o]', predare: '*', actiuni: '[o]',
     comentarii: { l: 'comentariu' }, cos: 'o?', creataDe: 's', creataLa: 's', creataPrin: 'o?', creare: 's?', actualizata: 's', modificataDe: 's',
     istoric: { l: 'eveniment' }, descriere: 's', editataInAfara: 'b', inlocuiri: { l: 'inlocuire' },
+    mutatIn: { o: 'mutatIn', nul: true },   // 1.26: taskul personal mutat într-o organizație, cu taskul nou de acolo
   },
   // 1.13: vorbele diferite (cu oamenii lor), alegerile, recomandarea și motivul ei, alegerea de la închidere, sesiunea
   // de Jurnal (din 1.18, `sesiuneJurnal`) și cine se ocupă de ea (`om:<id>`, cel mai apropiat responsabil, socotit; la una închisă, nimeni)
@@ -510,12 +539,16 @@ const OPERATII = {
   'task.pas': { descriere: 'Adaugă un pas în checklist (text, executant); cu „pas”, îl corectează sau, cu „sterge”, îl scoate.', tip: 'task', cere: { id: 's', versiune: 'n' }, poate: { text: 's', executant: 's', zi: 's', lista: 's', pas: 's', sterge: 'b' } },
   'task.bifeaza': { descriere: 'Bifează un pas din checklist sau, cu „gata”: false, îl debifează.', tip: 'task', cere: { id: 's', versiune: 'n', pas: 's' }, poate: { gata: 'b' } },
   'task.comenteaza': { descriere: 'Adaugă un comentariu la task.', tip: 'task', cere: { id: 's', text: 's' }, poate: { mentiuni: '[s]' } },
+  // 1.26: mutarea unui task personal (deschis, fără caz) într-o organizație a omului, doar în locul personal
+  'task.muta': { descriere: 'Mută un task personal deschis, fără caz, într-o organizație a omului („destinatie”: { loc, caz?, cazNou?, proiect?, livrabil? }): acolo se face un task nou, cu titlul, descrierea, termenul, ziua, durata și checklistul; aici taskul se anulează, cu „Mutat în <organizație>.” și „mutatIn”.', tip: 'task', cere: { id: 's', destinatie: 'o' }, poate: {} },
   'task.contribuie': { descriere: 'Scrie o contribuție în task: ce a adus cineva (un rezultat, o ciornă, o verificare).', tip: 'task', cere: { id: 's', rezumat: 's' }, poate: { stare: ['gata', 'partiala', 'blocata'], pas: 's', materiale: '[o]', agent: 's' } },
   // 1.5: `iesire`, ieșirea aleasă la o activitate cu decizie; `cazNou` (cazul deschis în alt proces) și `mesaj` (unde se lucrează)
-  'task.incheie': { descriere: 'Încheie taskul cu un rezultat; la taskul unui caz, încheiat cu reușită, apare taskul activității următoare sau se închide cazul.', tip: 'task', cere: { id: 's', versiune: 'n', rezultat: ['reusita', 'nereusita', 'anulata'] }, poate: { explicatie: 's', subprocese: '[s]', iesire: 's' }, inPlus: { urmator: 'e', cazInchis: 'b', cazNou: 'e', mesaj: 's?' } },
-  'caz.deschide': { descriere: 'Deschide un caz al unui proces și creează taskul primei activități.', tip: 'caz', cere: { proces: 's', titlu: 's' }, poate: { context: 's' }, inPlus: { task: 'e' } },
+  // 1.26: `ultimulTask` și `caz`, la ultimul task închis al unui caz fără ștafetă
+  'task.incheie': { descriere: 'Încheie taskul cu un rezultat; la taskul unui caz, încheiat cu reușită, apare taskul activității următoare sau se închide cazul.', tip: 'task', cere: { id: 's', versiune: 'n', rezultat: ['reusita', 'nereusita', 'anulata'] }, poate: { explicatie: 's', subprocese: '[s]', iesire: 's' }, inPlus: { urmator: 'e', cazInchis: 'b', cazNou: 'e', mesaj: 's?', ultimulTask: 'b', caz: 'e' } },
+  'caz.deschide': { descriere: 'Deschide un caz al unui proces: cu taskul primei activități sau, la un proces fără activități ori lucrat în afara sistemului, fără task.', tip: 'caz', cere: { proces: 's', titlu: 's' }, poate: { context: 's', inAfara: 'b' }, inPlus: { task: 'e' } },
   'caz.inchide': { descriere: 'Închide un caz înainte de capăt, cu rezultatul lui.', tip: 'caz', cere: { id: 's', rezultat: 's' }, poate: {} },
   'caz.anuleaza': { descriere: 'Anulează un caz; taskurile lui deschise se anulează cu aceeași explicație.', tip: 'caz', cere: { id: 's', explicatie: 's' }, poate: {} },
+  'caz.inAfara': { descriere: 'Răspunsul responsabilului procesului la un caz lucrat în afara sistemului: „trecut” (cu adresa, dacă vrea) sau „ramane”; null îl anulează.', tip: 'caz', cere: { id: 's' }, poate: { raspuns: ['trecut', 'ramane'], adresa: 's' } },
   'proiect.creeaza': { descriere: 'Creează un proiect în Sistemul de Creștere.', tip: 'proiect', cere: { titlu: 's', responsabil: 's' }, poate: { id: 's', ...PROIECT_SCRIS } },
   'proiect.modifica': { descriere: 'Schimbă un proiect; închiderea (incheiat sau oprit) cere „decizie”.', tip: 'proiect', cere: { id: 's', versiune: 'n' }, poate: { titlu: 's', responsabil: 's', ...PROIECT_SCRIS } },
   'livrabil.creeaza': { descriere: 'Creează un livrabil într-un proiect.', tip: 'livrabil', cere: { proiect: 's', titlu: 's' }, poate: { id: 's', ...LIVRABIL_SCRIS } },
@@ -550,7 +583,8 @@ const OPERATII = {
   // 1.17: la proiectul pregătit, „Pornește proiectul”, corectarea și scoaterea părților, răzgândirea și după pornire
   // 1.20: la ieșirea propusă de agentul Yobi, „Hotărăște”: ieșirea aleasă („iesire”, implicit cea propusă), hotărârea în
   // cuvinte, taskul (la ieșirea „task”, la „creat”) și cine a venit; răspunsul e observația
-  'propus.pastreaza': { descriere: 'Păstrează un lucru pregătit: la o propunere de task, taskul se face din valorile ei de acum (răspunsul e taskul rulării, cu taskul nou la „creat”); la un proiect, „Pornește proiectul”, cu părțile lui; la o observație din sesiunea de Jurnal, „Hotărăște”, cu ieșirea aleasă.', tip: ['task', 'proiect', 'observatie'], cere: { cheie: 's' }, poate: { versiune: 'n', iesire: IESIRI_SESIUNE, hotarare: 's', task: 'o', auFost: '[s]' }, inPlus: { creat: 'e' } },
+  // 1.26: la o propunere de task, „destinatie”: locul personal sau o organizație a omului (cu caz, caz nou sau proiect)
+  'propus.pastreaza': { descriere: 'Păstrează un lucru pregătit: la o propunere de task, taskul se face din valorile ei de acum, la „destinatie” (răspunsul e taskul rulării, cu taskul nou la „creat”; într-o organizație, „creat” e null, iar locul e în „pastratIn” al propunerii); la un proiect, „Pornește proiectul”, cu părțile lui; la o observație din sesiunea de Jurnal, „Hotărăște”, cu ieșirea aleasă.', tip: ['task', 'proiect', 'observatie'], cere: { cheie: 's' }, poate: { versiune: 'n', iesire: IESIRI_SESIUNE, hotarare: 's', task: 'o', auFost: '[s]', destinatie: 'o' }, inPlus: { creat: 'e' } },
   'propus.schimba': { descriere: 'Schimbă un lucru pregătit, care rămâne propus: „schimbari” (câmpurile unei părți, o parte scoasă sau pusă la loc, din baghetă și una nouă); „prin”: om sau bagheta, cu „rand”.', tip: ['task', 'proiect'], cere: { cheie: 's', schimbari: '[o]' }, poate: { prin: ['om', 'bagheta'], rand: 's', versiune: 'n' } },
   'propus.razgandeste': { descriere: 'Mă răzgândesc: o alegere pe un lucru pregătit se anulează; un task păstrat și neatins se șterge; un proiect pornit și neatins e iar propus; o hotărâre din sesiunea de Jurnal încă deschisă se ia înapoi.', tip: ['task', 'proiect', 'observatie'], cere: { cheie: 's' }, poate: { versiune: 'n' } },
   // 1.20: încheierea sesiunii de Jurnal (urma ei nu se mai rescrie), cu notițele și cine a mai fost

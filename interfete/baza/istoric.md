@@ -1,5 +1,24 @@
 # Istoricul interfeței de bază
 
+## 2.41.0, 19 dec. 2026
+
+Cazurile unui proces încă fără activități și cele lucrate în afara sistemului echipei se lucrează aici, cu taskuri (arhitectura cazului fără activități, punctele 4, 5 și 8; macheta u-3, aleasă de Liviu, 19 dec.: „Da, A, construiește”; contractul 1.26).
+
+- **Fluxul de valoare:** pe cutia goală, pastila cu numărul cazurilor deschise („2 cazuri”); cutia rămâne cutie goală, cu chenar punctat. Plăcuțele din „Ce sprijină fluxul” spun la fel, sub „cutie goală”.
+- **Pagina procesului fără activități:** semnul „Fără activități încă” (cu explicația la trecere), cazurile deschise câte unul pe rând (titlul, câte taskuri, cine), „Caz nou” mare (un rând pe loc, apoi pagina cazului cu „Task nou în caz”), „Închise · N” la cerere; de la 5 cazuri închise (golul pus de program), rândul „Scrie procesul din ele, cu agentul Yobi”, care deschide discuția cu agentul Yobi pe proces.
+- **Proces ținut în alt sistem:** „Caz nou · în afara <Sistem>”, iar cazurile deschise aici stau sub legătura spre sistem. **Proces care a primit activități:** cazurile deschise înainte, sub diagramă, sub „Început înainte de activități”.
+- **Pagina cazului (`#/caz/<id>`), nouă:** procesul, cine l-a deschis și când, taskurile deschise (bulina le închide) și închise la cerere, „Task nou în caz” (titlul, omul, ziua), jos „Închide cazul” (cu rezultatul) și „Anulează cazul” (cu explicația). La ultimul task închis, „A fost ultimul task. Închizi și cazul?”, cu „Închide cazul” și „Mai are de lucru”; tot acolo duce închiderea ultimului task de pe pagina lui. Semnele „lucrat în afara <Sistem>”, „e și în <Sistem> ↗” și „început înainte de activități”. Un caz cu taskuri de activități spune că se lucrează în Zona de lucru. Căutarea și orice legătură spre un caz duc aici.
+- **„Activitatea mea”:** taskul unui astfel de caz spune „din cazul „…” · <proces>”, cu legătura spre caz; la cine răspunde de proces, sus, grupa „Lucrate în afara <Sistem>”, cu „L-am trecut în <Sistem>” (adresa, dacă vrea) și „Rămâne aici”; după răspuns, „Notat · Anulează” 6 secunde, apoi rândul dispare.
+- **„Închise · N”** numără doar cazurile închise, ca rândul „Ai N cazuri închise”; cele anulate stau în aceeași listă, marcate „anulat”, fără să fie numărate (doar anulate: „Anulate · N”).
+
+Pe locul personal, taskurile propuse de asistent ajung în organizația lor (arhitectura cazului fără activități, punctele 6, 7 și 16; macheta u-2, varianta A, aleasă de Liviu, 19 dec.: „Da, A, construiește”; contractul 1.26).
+
+- **Locul fiecărei propuneri:** pe placa asistentului, primul în rândul mic, o pastilă cu unde ajunge taskul: „Personal” sau „<Organizație> · <pentru ce>”, cu „caz nou” când la „Păstrează” se deschide un caz; apoi ziua și durata, apoi de unde vine (care se scurtează prima).
+- **Fereastra mică de lângă pastilă,** în doi pași: „Unde?” (Personal și organizațiile omului), apoi „Pentru ce?”: cazul care se potrivește întâi, celelalte cazuri deschise la un clic, „Caz nou în <proces>” (cu „schimbă titlul” și „alt proces”), „La un proiect” (cu livrabilul la cerere), „Fără caz și fără proiect”. Alegerea se trimite pe loc și pastila se schimbă; Escape și clicul alături o închid; merge și din tastatură; sus, dacă jos nu e loc; pe telefon, foaie de jos. O organizație care nu se poate citi o spune într-un rând.
+- **„Păstrează”** face taskul acolo unde spune pastila; rândul spune apoi unde a ajuns („Păstrat în Atelier Nord · cazul „…””), cu legătura spre aplicația organizației, și „Mă răzgândesc” (taskul și cazul deschis pentru el se anulează acolo). Cu organizația lipsă de pe calculator: „Păstrat la tine · ține de <Organizație>”.
+- **„Mută în organizație”:** pe rândul unui task personal deschis fără caz (la trecerea cu mouse-ul și la focus) și, mereu la vedere, pe pagina taskului; aceeași fereastră, fără „Personal”. După: „Mutat în <Organizație> · Deschide”, iar rândul vechi pleacă. Taskul păstrat la tine pentru o organizație spune „ține de <Organizație> · Mută”.
+- **Rândurile din organizații,** în „Activitatea mea”: spun și de unde vine taskul („email de la …”); cazurile lucrate în afara sistemului, la cine răspunde de proces, apar ca rânduri liniștite, de citit, care deschid cazul în aplicația organizației.
+
 ## 2.40.0, 17 dec. 2026
 
 Rutinele asistentului, ca la Liviu (hotărârea lui, 17 dec.: „Da, construiește”; specificația, §19, 147; contractul 1.25).

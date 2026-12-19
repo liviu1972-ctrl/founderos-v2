@@ -85,7 +85,7 @@ function scrie(loc, cerute = {}) {
   for (const k of chei) {
     const rand = `${k}: ${scris(noi[k])}                # ${SETARI[k].explicatie}`;
     const re = new RegExp(`^${k}:.*$`, 'm');
-    text = re.test(text) ? text.replace(re, rand) : `${text.replace(/\s*$/, '\n')}${rand}\n`;
+    text = re.test(text) ? text.replace(re, () => rand) : `${text.replace(/\s*$/, '\n')}${rand}\n`;
   }
   fs.writeFileSync(caleSetari(loc), text);
   if (fs.existsSync(path.join(personal, '.git'))) {
@@ -94,4 +94,39 @@ function scrie(loc, cerute = {}) {
   return citeste(loc);
 }
 
-module.exports = { citeste, scrie, SETARI, PRIMA_PAGINA, VEDERE_PROCES, FISIER };
+// ---------- Numele organizațiilor omului, ținute minte (19 dec., arhitectura cazului fără activități, punctul 6) ----------
+// `organizatii: [{ id, nume }]`, pe un rând, în același `setari.yaml`: le scrie programul la pornirea sesiunii pe
+// calculator, când lista s-a schimbat, ca rularea din cloud (unde organizațiile nu sunt pe disc) să pună și ea locul
+// propunerilor și „Păstrează” să știe numele. Nu e o setare a omului: pagina n-o scrie (`SETARI` n-o are).
+// După proba pe viu (raportul 180, alegerea arhitectului 16.11): și `procese`, numele proceselor ei care primesc cazuri
+// (`{ id, nume, procese: ["Comandă", "Livrarea"] }`), ca rularea din cloud să le dea și ea asistentului; fără ele, [].
+const ID_ORG = /^[a-z0-9][a-z0-9-]{0,63}$/;
+const unRandS = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+const numeProcese = (l) => (Array.isArray(l) ? l : []).map(unRandS).filter(Boolean).slice(0, 30);
+function organizatiiTinute(loc) {
+  let d = {};
+  try { d = parseaza(fs.readFileSync(caleSetari(loc), 'utf8')) || {}; } catch { d = {}; }
+  return (Array.isArray(d.organizatii) ? d.organizatii : [])
+    .filter((x) => x && typeof x === 'object' && ID_ORG.test(String(x.id || '')))
+    .map((x) => ({ id: String(x.id), nume: String(x.nume == null || String(x.nume).trim() === '' ? x.id : x.nume).trim(), procese: numeProcese(x.procese) }));
+}
+// Scrie lista, dacă s-a schimbat față de cea ținută minte, și o comite în locul personal (doar `setari.yaml`).
+// → true dacă a scris. Fără loc personal, nimic.
+function tineMinteOrganizatiile(loc, lista) {
+  const personal = locPersonal(loc);
+  if (!fs.existsSync(path.join(personal, 'loc.yaml'))) return false;
+  const noua = (lista || []).filter((x) => x && ID_ORG.test(String(x.id || ''))).map((x) => ({ id: String(x.id), nume: unRandS(x.nume || x.id), procese: numeProcese(x.procese) }))
+    .sort((a, b) => a.id.localeCompare(b.id));
+  const veche = organizatiiTinute(loc).sort((a, b) => a.id.localeCompare(b.id));
+  if (JSON.stringify(noua) === JSON.stringify(veche)) return false;
+  const rand = `organizatii: [${noua.map((x) => `{ id: ${x.id}, nume: ${JSON.stringify(x.nume)}${x.procese.length ? `, procese: [${x.procese.map((p) => JSON.stringify(p)).join(', ')}]` : ''} }`).join(', ')}]                # organizațiile tale, ținute minte de program (le scrie el)`;
+  let text = fs.existsSync(caleSetari(loc)) ? fs.readFileSync(caleSetari(loc), 'utf8') : '# Setările mele în aplicațiile founderOS (§5). Le scrie aplicația; se pot schimba și de mână.\n';
+  text = /^organizatii:.*$/m.test(text) ? text.replace(/^organizatii:.*$/m, () => rand) : `${text.replace(/\s*$/, '\n')}${rand}\n`;
+  fs.writeFileSync(caleSetari(loc), text);
+  if (fs.existsSync(path.join(personal, '.git'))) {
+    try { require('./sincronizare').salveazaCai(personal, `Organizațiile mele: ${noua.map((x) => x.nume).join(', ') || 'niciuna'}`, [FISIER]); } catch { /* rămâne pentru salvarea următoare */ }
+  }
+  return true;
+}
+
+module.exports = { citeste, scrie, SETARI, PRIMA_PAGINA, VEDERE_PROCES, FISIER, organizatiiTinute, tineMinteOrganizatiile };

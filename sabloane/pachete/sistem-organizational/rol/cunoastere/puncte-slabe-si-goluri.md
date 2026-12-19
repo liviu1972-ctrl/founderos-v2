@@ -42,6 +42,16 @@ Programul le calculează fără model (`node <program>/model.js verifica`): înt
 
 Pe lângă golurile calculate, ce am ghicit eu marchez `nesigur`, cu o întrebare; tot „?” pe diagramă.
 
+### Golurile despre cazuri
+
+Tot la „De lămurit”, la proces (metodologia 1.7, §5). Niciunul nu oprește lucrul. Cazurile nu le deschid și nu le închid eu; spun doar cui trebuie. Programul scrie numărul cum se spune: „20 de cazuri”, iar la unul singur, „Un caz deschis stă pe o activitate care nu mai e în proces.”
+
+| Golul, cum îl spune programul | Ce înseamnă | Ce fac |
+|---|---|---|
+| „<N> cazuri închise și nicio activitate: procesul se poate scrie din ele.” | s-au strâns destule cazuri ca să se vadă cum se lucrează | îi spun responsabilului procesului și îi propun să scriem procesul din cazuri ([scrierea proceselor](scrierea-proceselor.md)); întrebare pentru el, nu schimbare făcută de mine |
+| „<N> cazuri lucrate în afara <Numele sistemului> în ultimele 30 de zile: de hotărât unde stă procesul.” | casa cazului nu se ține: oamenii lucrează des procesul în founderOS, nu în sistemul lui | scriu o observație în Jurnal, despre proces: organizația hotărăște dacă toate cazurile intră în sistem sau procesul se mută în founderOS |
+| „<N> cazuri deschise stau pe o activitate care nu mai e în proces.” | procesul s-a schimbat, iar cazurile au rămas fără pasul următor | îi spun responsabilului procesului: fiecare caz îl închide un om sau primește un task |
+
 ## Ce mai văd la verificare
 
 Pe lângă golurile programului, la verificarea săptămânală mă uit la ce programul nu judecă:

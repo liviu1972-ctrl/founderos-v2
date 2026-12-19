@@ -223,7 +223,18 @@ function parte(text, nume) {
 // titlu, ziLucru?, durataMin?, unde? }`. Ce urmează după titlu e nota propunerii. `unde` (17 dec., §19, 147): partea
 // de la capăt care începe cu „→”, locul muncii, scris de agent: „Personal” sau numele unei organizații a omului; null
 // fără ea. E doar eticheta: „Păstrează” face taskul tot în locul personal.
+// 19 dec. (arhitectura cazului fără activități, punctul 6): la o organizație, după loc vine „: <pentru ce>”, munca
+// pentru care e taskul, în câteva cuvinte („→ Atelier Nord: comanda Brutăria Sud”); se desparte la primul „: ” de după
+// loc. La „Personal”, tot ce e după „→” e locul. `pentruCe` e null fără el.
 const UNDE = /^→\s*(.+)$/;
+function locSiPentruCe(text) {
+  const t = curat(text) || '';
+  if (!t) return { unde: null, pentruCe: null };
+  const i = t.indexOf(': ');
+  if (i < 0) return { unde: t, pentruCe: null };
+  if (/^personal$/i.test(t.slice(0, i).trim())) return { unde: curat(t.slice(0, i)), pentruCe: null };
+  return { unde: curat(t.slice(0, i)) || null, pentruCe: curat(t.slice(i + 2)) || null };
+}
 function propuse(task, pagina) {
   const p = parte(pagina, 'Taskuri propuse');
   if (p) {
@@ -232,14 +243,19 @@ function propuse(task, pagina) {
       return l.map(([titlu, ...rest]) => {
         const u = rest.length ? UNDE.exec(rest[rest.length - 1]) : null;
         const nota = u ? rest.slice(0, -1) : rest;
-        return { titlu: curat(titlu), nota: nota.length ? curat(nota.join(' · ')) : null, ziLucru: null, durataMin: null, unde: u ? curat(u[1]) || null : null };
+        return { titlu: curat(titlu), nota: nota.length ? curat(nota.join(' · ')) : null, ziLucru: null, durataMin: null, ...(u ? locSiPentruCe(u[1]) : { unde: null, pentruCe: null }) };
       }).filter((x) => x.titlu);
     }
   }
   const contrib = [...((task && task.campuri && task.campuri.contributii) || [])].reverse();
   for (const c of contrib) {
     const l = (Array.isArray(c.materiale) ? c.materiale : []).filter((m) => m && typeof m === 'object' && m.fel === 'task-propus' && sir(m.titlu));
-    if (l.length) return l.map((m) => ({ titlu: sir(m.titlu), nota: sir(m.nota), ziLucru: /^\d{4}-\d{2}-\d{2}$/.test(String(m.ziLucru || m.zi_lucru || '')) ? String(m.ziLucru || m.zi_lucru) : null, durataMin: Number.isInteger(m.durataMin || m.durata_min) ? (m.durataMin || m.durata_min) : null, unde: sir(m.unde) || null }));
+    if (l.length) {
+      return l.map((m) => {
+        const unde = sir(m.unde) || null;
+        return { titlu: sir(m.titlu), nota: sir(m.nota), ziLucru: /^\d{4}-\d{2}-\d{2}$/.test(String(m.ziLucru || m.zi_lucru || '')) ? String(m.ziLucru || m.zi_lucru) : null, durataMin: Number.isInteger(m.durataMin || m.durata_min) ? (m.durataMin || m.durata_min) : null, unde, pentruCe: unde && !/^personal$/i.test(unde) ? sir(m.pentruCe || m.pentru_ce) || null : null };
+      });
+    }
   }
   return [];
 }
@@ -262,7 +278,12 @@ const ziLocala = (d) => require('./structura').ziLocala(d);
 // agentul); `istoric` e al taskului rulării. Valorile sunt cele de acum (rândul și ultimele corectări); `propus0` e
 // rândul, doar când s-a schimbat ceva. `lasat`: alegerea de acum, în afară de un „Nu acum” care a revenit (`pana` ≤ azi):
 // atunci `lasat` e null, iar `amanat` spune când s-a amânat și până când.
-function propunereaDeAcum(p, cheie, istoric, { pastrat = null, azi }) {
+// 19 dec. (punctul 6): și `pentruCe` (din rând), `destinatie` (cea corectată de om, sau null), `dinOficiu` (cea aleasă
+// de program, din `oficiu(p)`, dată doar în locul personal; altfel null) și `pastratIn`, unde a ajuns taskul: din
+// alegerile de pe taskul rulării (`taskuri.pastrareaPropunerii`), iar fără niciuna, după cheia de creare, în acest loc.
+// `pastrat` rămâne cheia taskului făcut din ea, oriunde ar fi; în ce loc e, spune `pastratIn.loc`.
+const NIMIC_IN = { nume: null, caz: null, cazTitlu: null, proces: null, procesTitlu: null, proiect: null, proiectTitlu: null, livrabil: null, cazNou: false, mutat: false, dorit: null };
+function propunereaDeAcum(p, cheie, istoric, { pastrat = null, azi, oficiu = null }) {
   const T = require('./taskuri');
   const { valori, prin } = T.propusSchimbat(istoric, cheie);
   const rand = { titlu: p.titlu, ziLucru: p.ziLucru, durataMin: p.durataMin };
@@ -270,10 +291,16 @@ function propunereaDeAcum(p, cheie, istoric, { pastrat = null, azi }) {
   const schimbat = T.CAMPURI_PROPUS.some((k) => (acum[k] == null ? null : acum[k]) !== (rand[k] == null ? null : rand[k]));
   const l = T.propuseLasate(istoric).get(cheie) || null;
   const revenit = l && l.alegere === 'nu-acum' && l.pana && l.pana <= azi;
+  const { are, unde } = T.pastrareaPropunerii(istoric, cheie);
+  const pastratAici = are ? (unde ? `task:${unde.task}` : null) : pastrat;
+  const pastratIn = are ? (unde ? { ...unde } : null) : pastrat ? { loc: 'personal', task: String(pastrat).replace(/^task:/, ''), ...NIMIC_IN } : null;
+  let dinOficiu = null;
+  if (typeof oficiu === 'function') { try { dinOficiu = oficiu(p) || null; } catch { dinOficiu = null; } }
   return {
     titlu: acum.titlu, nota: p.nota, ziLucru: acum.ziLucru == null ? null : acum.ziLucru, durataMin: acum.durataMin == null ? null : acum.durataMin,
-    unde: p.unde == null ? null : p.unde, creare: cheie, pastrat, lasat: l && !revenit ? { alegere: l.alegere, la: l.la, motiv: l.motiv, pana: l.pana } : null,
+    unde: p.unde == null ? null : p.unde, pentruCe: p.pentruCe == null ? null : p.pentruCe, creare: cheie, pastrat: pastratAici, lasat: l && !revenit ? { alegere: l.alegere, la: l.la, motiv: l.motiv, pana: l.pana } : null,
     propus0: schimbat ? rand : null, schimbatPrin: schimbat ? prin : null, amanat: revenit ? { la: l.la, pana: l.pana } : null,
+    destinatie: valori.destinatie || null, dinOficiu, pastratIn,
   };
 }
 
@@ -300,7 +327,7 @@ function paginaDinFolder(loc, relCaz, procesId) {
 // 1.16: propunerea cu cheia `propus:<task>/<n>`, citită direct: taskul rulării → cazul lui → pagina → al n-lea rând.
 // → { task (id-ul taskului rulării), caz, proces, n, rand (valorile agentului), ...propunerea de acum } sau eroare
 // `inexistent` (câmpul `cheie`).
-function propunerea(loc, cheie, { acum = new Date() } = {}) {
+function propunerea(loc, cheie, { acum = new Date(), oficiu = null } = {}) {
   const nu = () => Object.assign(new Error(`Nu e nicio propunere „${cheie}”.`), { cod: 'inexistent', camp: 'cheie' });
   const m = CHEIE_PROPUS.exec(String(cheie || ''));
   if (!m) throw nu();
@@ -314,7 +341,7 @@ function propunerea(loc, cheie, { acum = new Date() } = {}) {
   const p = lista[Number(m[2]) - 1];
   if (!p) throw nu();
   const pastrat = T.toate(loc).find((x) => x.creare === cheie);
-  const deAcum = propunereaDeAcum(p, cheie, S.istoric, { pastrat: pastrat ? `task:${pastrat.id}` : null, azi: ziLocala(acum) });
+  const deAcum = propunereaDeAcum(p, cheie, S.istoric, { pastrat: pastrat ? `task:${pastrat.id}` : null, azi: ziLocala(acum), oficiu });
   return { task: S.id, caz: C.id, proces: C.proces, n: Number(m[2]), rand: { titlu: p.titlu, ziLucru: p.ziLucru, durataMin: p.durataMin }, istoric: S.istoric, ...deAcum };
 }
 
@@ -327,7 +354,8 @@ function propunerea(loc, cheie, { acum = new Date() } = {}) {
 // revenit (`amanat`), cu cheia lor, iar `alegeri` sunt alegerile omului pe propunerile procesului, cele mai noi întâi.
 // `faraRezultat`: activitățile procesului care doar duc rezultatul la om (`prin: scrie-omului`,
 // `model.activitatiFaraRezultat`): taskul lor nu e al rulării, deci nici rezultatul, nici cheile propunerilor (146b, 1).
-function ultimulRezultat(elemente, procesId, rulari = [], { acum = new Date(), faraRezultat = new Set() } = {}) {
+// 19 dec.: `oficiu(p)`, dată doar în locul personal, alege destinația din oficiu a unei propuneri (`dinOficiu`).
+function ultimulRezultat(elemente, procesId, rulari = [], { acum = new Date(), faraRezultat = new Set(), oficiu = null } = {}) {
   const cazuri = elemente.filter((e) => e.tip === 'caz' && e.campuri.proces === procesId)
     .sort((a, b) => String(b.campuri.deschisLa).localeCompare(String(a.campuri.deschisLa)));
   const rul = rulari.find((x) => x.proces === procesId) || null;
@@ -346,7 +374,7 @@ function ultimulRezultat(elemente, procesId, rulari = [], { acum = new Date(), f
   const rulareaCazului = rul && t && rul.task === t.cheie ? rul : null;
   const azi = ziLocala(acum);
   // 24 nov. (hotărârea lui Liviu): ce a lăsat omul, din istoricul taskului rulării; 1.16: și ce a schimbat
-  const deAcum = (x, p, i) => propunereaDeAcum(p, cheiePropus(x.id, i), x.campuri.istoric, { pastrat: create.get(cheiePropus(x.id, i)) || null, azi });
+  const deAcum = (x, p, i) => propunereaDeAcum(p, cheiePropus(x.id, i), x.campuri.istoric, { pastrat: create.get(cheiePropus(x.id, i)) || null, azi, oficiu });
   const ale = t ? propuse(t, pagina).map((p, i) => deAcum(t, p, i)) : [];
   // 1.16: „Nu acum” revine pe placă: propunerile cazurilor de dinainte (cel mult 14 zile) care au fost amânate și au
   // revenit; rămân și după ce omul le-a ales din nou, până la rularea următoare
@@ -368,7 +396,7 @@ function ultimulRezultat(elemente, procesId, rulari = [], { acum = new Date(), f
       if (!aRevenit) return;
       const d = deAcum(x, p, i);
       const ultimul = ev.length ? String(ev[ev.length - 1].la) : '';
-      if (d.amanat || (!d.lasat && !d.pastrat) || ultimul >= String(caz.campuri.deschisLa)) {
+      if (d.amanat || (!d.lasat && !d.pastrat && !d.pastratIn) || ultimul >= String(caz.campuri.deschisLa)) {
         const ultimaAmanare = [...ev].reverse().find((e) => e.alegere === 'nu-acum');
         revenite.push({ ...d, amanat: d.amanat || { la: String(ultimaAmanare.la), pana: String(ultimaAmanare.pana) } });
       }

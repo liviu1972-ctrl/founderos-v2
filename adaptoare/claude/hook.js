@@ -650,6 +650,9 @@ async function main() {
     // care o salvează sincronizarea de mai jos
     const somnPus = rep ? '' : somnulPeLoc(loc) + proceseleLaZi(loc);
     try { require('../../nucleu/ceas').scoateRularileDinStare(loc); } catch { /* starea rămâne cum e */ }
+    // 19 dec. (punctul 6): în locul personal, numele organizațiilor omului, ținute minte în `setari.yaml` când lista s-a
+    // schimbat, ca rularea din cloud să pună și ea locul propunerilor
+    if (!rep) { try { require('../../nucleu/destinatii').tineMinte(loc); } catch { /* rămâne lista de dinainte */ } }
     const cine = omulDeAici(loc);
     if (intrare.transcript_path) copiazaTranscrieri(loc, path.dirname(intrare.transcript_path));
     captureazaRamase(loc, cine);

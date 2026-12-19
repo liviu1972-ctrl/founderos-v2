@@ -780,3 +780,155 @@ p.actiuni-mici { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 :where(:root[data-ingust~="640"]) .bm-cap { display: flex; gap: var(--s-2); align-items: baseline; }
 :where(:root[data-scund~="860"]) .mp-cap { margin-top: var(--s-3); }
 :where(:root[data-scund~="860"]) .sprijin-t { margin-top: var(--s-4); }
+
+/* ---------- 2.41.0: cazurile fără ștafetă (macheta u-3; contractul 1.26) ---------- */
+/* capul paginii procesului și al cazului: semnul și cine răspunde, pe un rând, sub titlu */
+.proces-meta { margin: calc(-1 * var(--s-1)) 0 0; }
+.proces-meta a { font-weight: 550; }
+h2.h-cazuri { margin: var(--s-6) 0 var(--s-3); }
+.actiuni-caz { margin: var(--s-4) 0 var(--s-2); }
+/* rândurile de caz și de task: cele închise mai stinse; bifa unui task închis */
+.bifa-gata { display: inline-grid; place-items: center; width: 1.375rem; height: 1.375rem; margin-left: var(--s-5); border-radius: 50%; background: var(--bun-fond); color: var(--bun); flex: none; }
+.bifa-gata .iconita { width: .8125rem; height: .8125rem; }
+.randuri > li.inchis .rand-legatura .t { font-weight: 500; color: var(--text2); }
+.randuri > li.inchis .rand-legatura > .iconita:first-child { color: var(--sters); }
+/* formularul de un rând: eticheta, câmpul și butonul pe același rând; la îngust, butonul sub câmp */
+.formular-rand { padding: var(--s-4) var(--s-5); margin: var(--s-4) 0 var(--s-2); }
+.un-rand { margin: 0; }
+.un-rand .camp { margin: 0 0 var(--s-1); }
+.un-rand-c { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-3); align-items: center; }
+.un-rand-c input[type="text"] { flex: 1 1 16rem; min-width: 0; margin: 0; }
+.un-rand-c select, .un-rand-c input[type="date"] { flex: 0 1 auto; width: auto; min-width: 0; margin: 0; }
+/* „Scrie procesul din ele”: rândul liniștit, aproape de cazuri */
+.linie-linistita.din-cazuri { margin-top: var(--s-4); align-items: center; flex-wrap: wrap; }
+.linie-linistita.din-cazuri .buton.text { padding-left: 0; padding-right: 0; text-align: left; white-space: normal; }
+/* pagina cazului: întrebarea de la ultimul task, închiderea și anularea */
+.intrebare-caz { margin: var(--s-5) 0 var(--s-4); padding: var(--s-5) var(--s-6); background: var(--foaie); border: 1px solid var(--accent-linie); border-radius: var(--r-mare); box-shadow: var(--umbra-sus); }
+.intrebare-caz .iq-t { display: flex; align-items: center; gap: var(--s-3); margin: 0; font-size: var(--t-mare); }
+.intrebare-caz .iq-t .iconita { width: 1.375rem; height: 1.375rem; color: var(--bun); flex: none; }
+.intrebare-caz .iq-t b { font-weight: 650; }
+.intrebare-caz .actiuni { margin: var(--s-4) 0 0; }
+.intrebare-caz .un-rand { margin-top: var(--s-4); }
+.caz-jos { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); margin: var(--s-6) 0 var(--s-2); padding-top: var(--s-4); border-top: 1px solid var(--linie); }
+.caz-jos > .un-rand { flex: 1 1 100%; }
+.caz-jos .anuleaza { color: var(--sters); font-weight: 500; }
+.caz-inchis { display: flex; align-items: center; gap: var(--s-2); margin: var(--s-5) 0 var(--s-2); padding: var(--s-3) var(--s-4); background: var(--bun-fond); border-radius: var(--r); color: var(--text); font-size: var(--t-baza); }
+.caz-inchis .iconita { width: 1.25rem; height: 1.25rem; color: var(--bun); flex: none; }
+.caz-inchis b { font-weight: 650; }
+a.semn.e-si { cursor: pointer; text-decoration: none; color: var(--accent); }
+/* „Activitatea mea”: grupa „Lucrate în afara <Sistem>”, la cine răspunde de proces */
+.grupa-afara { margin: 0 0 var(--s-4); padding: var(--s-4) var(--s-5) var(--s-5); background: var(--foaie); border: 1px solid var(--linie); border-radius: var(--r-mare); box-shadow: var(--umbra-sus); position: relative; overflow: hidden; }
+.grupa-afara::before { content: ""; position: absolute; inset: 0 0 auto 0; height: .1875rem; background: var(--accent-plin); opacity: .7; }
+.grupa-afara > h2 { display: flex; align-items: center; gap: var(--s-2); margin: 0 0 var(--s-3); color: var(--text2); }
+.grupa-afara > h2 .iconita { width: 1rem; height: 1rem; }
+.grupa-afara .rand-afara + .rand-afara { margin-top: var(--s-4); padding-top: var(--s-4); border-top: 1px solid var(--linie); }
+h2.h-info { display: flex; align-items: center; gap: var(--s-2); }
+.q-info { display: inline-grid; place-items: center; color: var(--sters); cursor: help; }
+.q-info .iconita { width: 1rem; height: 1rem; }
+.rand-afara { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-5); }
+.ra-cap { flex: 1 1 14rem; display: flex; align-items: center; gap: var(--s-3); min-width: 0; }
+.ra-cap > .iconita { width: 1.375rem; height: 1.375rem; color: var(--accent); flex: none; }
+.ra-cap .t { display: block; font-size: var(--t-mare); font-weight: 650; color: var(--text); text-decoration: none; }
+.ra-cap .t:hover { color: var(--accent); }
+.ra-cap .c { display: block; font-size: var(--t-sub); color: var(--sters); }
+.ra-gesturi { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
+.rand-afara > .un-rand { flex: 1 1 100%; }
+.rand-afara.anulat { gap: var(--s-2); animation: apare var(--durata) var(--curba); }
+.rand-afara.anulat .mic { margin: 0; }
+:where(:root[data-ingust~="640"]) .intrebare-caz, :where(:root[data-ingust~="640"]) .grupa-afara { padding: var(--s-4); }
+:where(:root[data-ingust~="640"]) .formular-rand { padding: var(--s-3) var(--s-4); }
+:where(:root[data-scund~="860"]) h2.h-cazuri { margin-top: var(--s-4); }
+
+/* ========== 2.41.0: unde ajunge taskul (Pagina omului; macheta u-2, varianta A) ==========
+   Pastila locului pe rândul propunerii, fereastra mică „Unde? / Pentru ce?” (aceeași piesă cu meniul „Altceva”:
+   .meniu-altceva, foaie de jos pe telefon), „Mută în organizație”, „ține de … · Mută”, rândul „Mutat în …”. */
+.pastila-loc { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: calc(.3125rem * var(--k-rand)); max-width: 100%; min-width: 0; vertical-align: bottom;
+  padding: calc(.0625rem * var(--k-rand)) calc(.4375rem * var(--k-rand)) calc(.0625rem * var(--k-rand)) calc(.5rem * var(--k-rand)); border: 1px solid var(--linie-tare); border-radius: 99rem;
+  background: var(--foaie); color: var(--text2); font-size: var(--t-mic); line-height: 1.5; cursor: pointer; white-space: nowrap; transition: border-color var(--durata), background var(--durata); }
+.pastila-loc:hover, .pastila-loc[aria-expanded="true"] { border-color: var(--accent-linie); background: var(--accent-fond); }
+.pastila-loc:focus-visible { box-shadow: var(--inel); }
+.pastila-loc .sigla-p { width: .5rem; height: .5rem; border-radius: .1875rem; background: var(--nuanta-2t); flex: none; }
+.pastila-loc b { color: var(--text); font-weight: 650; flex: none; }
+.pastila-loc .ce { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.pastila-loc .nou { flex: none; font-size: var(--t-meta); font-weight: 650; color: var(--accent); }
+.pastila-loc .nou::before { content: "· "; color: var(--sters); font-weight: 400; }
+.pastila-loc > .iconita { width: .75rem; height: .75rem; color: var(--sters); flex: none; }
+/* „Personal”, discret: fără chenar, ca textul rândului, cu punctul rotund al locului personal */
+.pastila-loc.personal { border-color: transparent; background: none; padding-left: 0; color: var(--sters); }
+.pastila-loc.personal b { color: var(--text2); font-weight: 600; }
+.pastila-loc.personal::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: var(--accent); flex: none; }
+.pastila-loc.personal:hover, .pastila-loc.personal[aria-expanded="true"] { padding-left: calc(.5rem * var(--k-rand)); }
+/* rândul mic: bucăți întregi (locul; ziua și durata; de unde vine), care nu se rup la mijloc; „de unde” se scurtează primul */
+.propus.cu-gesturi .c.meta-propus { display: flex; align-items: center; gap: calc(.25rem * var(--k-rand)) calc(.375rem * var(--k-rand)); margin-top: calc(.25rem * var(--k-rand)); min-width: 0; }
+.meta-propus > .pastila-loc { flex: 0 0 auto; }
+.meta-propus > .m { display: block; flex: none; white-space: nowrap; }
+.meta-propus > .m::before { content: "·"; margin-right: calc(.375rem * var(--k-rand)); }
+.meta-propus > .m.nota { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meta-propus > .pastila-loc.personal + .m::before { display: none; }
+/* după păstrare: unde a ajuns, cu legătura spre aplicația organizației */
+.propus a.ales.spre-org { text-decoration: none; }
+.propus a.ales.spre-org:hover span { text-decoration: underline; }
+.propus a.ales.spre-org > .iconita:last-child { color: var(--sters); width: .8125rem; height: .8125rem; }
+
+/* fereastra mică, lângă pastilă (sau lângă „Mută”); restul e al meniului „Altceva” */
+.meniu-altceva.alege-loc { width: min(23rem, calc(100vw - 1rem)); min-width: 0; max-height: calc(100vh - 1rem); overflow: auto; }
+.meniu-altceva.alege-loc.foaie { width: auto; max-height: 80vh; }
+.alege-cap { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-2) var(--s-1) var(--s-3); }
+.alege-cap > b, .alege-cap > .alege-inapoi { flex: 1; }
+.alege-cap b { font-size: var(--t-sub); }
+.alege-inapoi, .alege-x { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: calc(.375rem * var(--k-rand)); cursor: pointer; color: var(--text2); font-size: var(--t-mic); font-weight: 600; border-radius: .5rem; padding: calc(.1875rem * var(--k-rand)) calc(.375rem * var(--k-rand)); }
+.alege-inapoi { margin-left: calc(-.375rem * var(--k-rand)); justify-content: flex-start; }
+.alege-inapoi:hover, .alege-x:hover, .alege-inapoi:focus-visible, .alege-x:focus-visible { background: var(--zona); color: var(--text); }
+.alege-inapoi .iconita, .alege-x .iconita { width: 1rem; height: 1rem; color: var(--sters); }
+.alege-inapoi .sigla-mica { width: 1.25rem; height: 1.25rem; font-size: .5625rem; border-radius: .375rem; }
+.alege-inapoi .pas-1 { color: var(--sters); font-weight: 500; }
+.alege-intrebare { margin: 0; padding: 0 var(--s-3) var(--s-1); font-size: var(--t-sub); font-weight: 700; color: var(--text); }
+.alege-nota { margin: 0; padding: var(--s-2) var(--s-3); font-size: var(--t-mic); color: var(--sters); }
+.alege-rand { all: unset; box-sizing: border-box; display: flex; gap: var(--s-3); align-items: center; width: 100%; padding: var(--s-2) var(--s-3); border-radius: .5rem; color: var(--text); font: 600 var(--t-sub)/1.35 var(--sans); cursor: pointer; }
+.alege-rand > .iconita { width: 1.125rem; height: 1.125rem; color: var(--sters); flex: none; }
+.alege-rand > .iconita:last-child:not(:first-child) { width: 1rem; height: 1rem; }
+.alege-rand.ales > .iconita:last-child { color: var(--accent); }
+.alege-rand:hover { background: var(--zona); }
+.alege-rand:focus-visible { background: var(--zona); box-shadow: inset 0 0 0 2px var(--accent); }
+.alege-rand.ales { background: var(--accent-fond); }
+.alege-rand[disabled] { cursor: default; opacity: .6; }
+.alege-rand .sigla-mica { width: 1.5rem; height: 1.5rem; border-radius: .4375rem; font-size: .625rem; }
+.alege-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.alege-t { display: flex; flex-wrap: wrap; align-items: center; gap: calc(.125rem * var(--k-rand)) var(--s-2); }
+.alege-text small { font-size: var(--t-meta); font-weight: 400; color: var(--sters); }
+.alege-loc .potriveste { font-size: var(--t-meta); font-weight: 600; color: var(--bun); background: var(--bun-fond); border-radius: 99rem; padding: 0 calc(.4375rem * var(--k-rand)); }
+/* „schimbă titlul”, „alt proces”, „livrabilul”: mici, sub rândul lor */
+.alege-leg { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); padding: 0 var(--s-3) var(--s-1) calc(2.625rem * var(--k-rand)); margin-top: calc(-.375rem * var(--k-rand)); }
+.alege-mic { all: unset; cursor: pointer; font-size: var(--t-meta); color: var(--accent); text-decoration: underline; text-underline-offset: .125rem; border-radius: .25rem; }
+.alege-mic:focus-visible { box-shadow: var(--inel); }
+.alege-mic[aria-pressed="true"] { font-weight: 650; }
+.alege-titlu { display: flex; gap: var(--s-2); align-items: center; padding: var(--s-1) var(--s-3) var(--s-2) calc(2.625rem * var(--k-rand)); }
+.alege-titlu input { flex: 1; min-width: 0; }
+.alege-procese { display: flex; flex-wrap: wrap; gap: var(--s-1); padding: var(--s-1) var(--s-3) var(--s-2) calc(2.625rem * var(--k-rand)); }
+.alege-procese button { font: 500 var(--t-mic) var(--sans); color: var(--text2); background: var(--foaie); border: 1px solid var(--linie-tare); border-radius: 99rem; padding: calc(.125rem * var(--k-rand)) calc(.625rem * var(--k-rand)); cursor: pointer; }
+.alege-procese button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent-linie); background: var(--accent-fond); font-weight: 600; }
+.alege-copii { margin-left: calc(1.75rem * var(--k-rand)); border-left: 1px solid var(--linie); padding-left: var(--s-1); }
+
+/* „Activitatea mea”: „Mută în organizație” la trecerea cu mouse-ul și la focus; „ține de … · Mută”; „Mutat în …” */
+.randuri > li.rand-personal { position: relative; }
+.muta-gest { position: absolute; right: calc(2.75rem * var(--k-rand)); top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: calc(.375rem * var(--k-rand));
+  font: 600 var(--t-mic) var(--sans); color: var(--accent); background: var(--foaie); border: 1px solid var(--accent-linie); border-radius: 99rem; padding: calc(.25rem * var(--k-rand)) calc(.75rem * var(--k-rand)); cursor: pointer;
+  opacity: 0; pointer-events: none; transition: opacity var(--durata); box-shadow: 0 0 0 .5rem var(--foaie); }
+.muta-gest .iconita { width: .9375rem; height: .9375rem; }
+.randuri > li.rand-personal:hover .muta-gest, .muta-gest:focus-visible, .muta-gest[aria-expanded="true"] { opacity: 1; pointer-events: auto; }
+.randuri > li.rand-personal:hover .muta-gest { box-shadow: 0 0 0 .5rem color-mix(in srgb, var(--zona) 55%, var(--foaie)); background: color-mix(in srgb, var(--zona) 55%, var(--foaie)); }
+.tine-de { display: inline-flex; align-items: center; gap: calc(.25rem * var(--k-rand)); margin-left: calc(.25rem * var(--k-rand)); font-size: var(--t-mic); color: var(--text2); white-space: nowrap; vertical-align: middle;
+  border: 1px dashed var(--linie-tare); border-radius: 99rem; padding: calc(.125rem * var(--k-rand)) calc(.25rem * var(--k-rand)) calc(.125rem * var(--k-rand)) calc(.625rem * var(--k-rand)); }
+.tine-de b { color: var(--text); font-weight: 650; }
+.muta-leg { all: unset; cursor: pointer; color: var(--accent); font-weight: 650; padding: 0 calc(.375rem * var(--k-rand)); border-radius: 99rem; }
+.muta-leg:hover, .muta-leg[aria-expanded="true"] { background: var(--accent-fond); }
+.muta-leg:focus-visible { box-shadow: var(--inel); }
+.randuri > li.mutat-linie, .mutat-linie.pe-pagina { display: flex; align-items: center; gap: var(--s-2); padding: calc(.625rem * var(--k-rand)) var(--s-5); color: var(--bun); background: var(--bun-fond); font-size: var(--t-sub); font-weight: 600; animation: apare var(--durata) var(--curba); }
+.mutat-linie.pe-pagina { border-radius: var(--r); margin: var(--s-3) 0; }
+.mutat-linie > .iconita { width: 1rem; height: 1rem; flex: none; }
+.mutat-linie > span { flex: 1; min-width: 0; }
+.mutat-linie .deschide-org { display: inline-flex; align-items: center; gap: var(--s-1); color: var(--accent); font-weight: 650; }
+.mutat-linie .deschide-org .iconita { width: .875rem; height: .875rem; }
+.randuri > li.in-afara .rand-legatura .t { font-weight: 550; }
+/* lângă chat (sub 768 la litera normală): gesturile propunerii coboară sub text, ca locul și ziua să stea pe un rând */
+:where(:root[data-ingust~="768"]) .propus .cap-propus > .corp { flex-basis: 100%; }

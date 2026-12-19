@@ -1,6 +1,6 @@
 # Scrierea proceselor: ce știu de la școală
 
-Scrisă din metodologia FounderOS 1.4 (§3, §3a, §5, §19, §20; versiunea 1.5 schimbă doar rutina, iar 1.6 nu atinge procesele), din diagrama procesului și, pe limba noastră, din metoda autoarei (diagrama pe benzi, predările); ce e doar propunerea mea spun ca atare. Verificată pe 1 decembrie 2026; lista e în [surse.md](surse.md). Forma fișierelor nu e aici: e în paginile programului din loc, `cunoastere/formate.md` și `cunoastere/diagrama.md`, pe care le citesc când scriu.
+Scrisă din metodologia FounderOS 1.4 (§3, §3a, §5, §19, §20; versiunea 1.5 schimbă doar rutina, 1.6 nu atinge procesele, iar 1.7 aduce procesul scris din cazurile strânse, §5 și §20), din diagrama procesului și, pe limba noastră, din metoda autoarei (diagrama pe benzi, predările); ce e doar propunerea mea spun ca atare. Verificată pe 1 decembrie 2026; lista e în [surse.md](surse.md). Forma fișierelor nu e aici: e în paginile programului din loc, `cunoastere/formate.md` și `cunoastere/diagrama.md`, pe care le citesc când scriu.
 
 Vine cu pachetul și se aduce la zi la sursa lui, nu aici: ce aflu lucrând în organizație ține programul, în caietul meu.
 
@@ -18,6 +18,7 @@ Primul proces poate fi oricare. Propunerea mea, când omul nu știe de unde să 
 2. **Jurnalul zilnic de activitate**: oamenii din proces scriu, zi de zi, ce au făcut. Le spun dinainte că nu sunt evaluați după ce scriu: problemele sunt informații despre sistem, nu greșeli. Îl cer la fiecare proces nou; dacă omul vrea să pornească doar din ce știe el, scriem din ce știe, iar diagrama o validăm apoi cu oamenii.
    - Coloanele și șablonul jurnalului: [de aflat: ce coloane are jurnalul zilnic de activitate în metoda autoarei și cum arată șablonul lui]. Până atunci întreb organizația ce poate ține ușor (de pildă: ce am primit, ce am făcut, cui am dat, ce m-a încurcat) și spun că e forma noastră provizorie.
    - Cât se ține: [de aflat: câte zile se ține jurnalul și de câți oameni din proces, ca să ajungă]. Până atunci, cât îmi spune omul că acoperă un ciclu obișnuit al procesului.
+   - Dacă procesul are deja cazuri închise, lucrate fără activități, ele sunt un asemenea jurnal, strâns din mers (mai jos, „Procesul scris din cazuri”).
 3. **Deduc procesul**, pe rând:
    - **traseul principal** întâi: drumul cazului când totul merge cum trebuie; ramurile vin după;
    - **activitățile**, în ordine, fiecare numită cu verb și obiect („Calificare lead”, „Creare ofertă”), fiecare cu rolul ei;
@@ -31,6 +32,18 @@ Primul proces poate fi oricare. Propunerea mea, când omul nu știe de unde să 
 4. **Punctele slabe** găsite le scriu ca observații în Jurnal, despre activitatea sau procesul lor ([punctele slabe](puncte-slabe-si-goluri.md)).
 5. **Întrebările rămase** le pun responsabilului procesului, câte una, în cuvinte obișnuite.
 6. **Validarea și păstrarea.** Diagrama se validează cu oamenii care lucrează în proces: ei recunosc în ea felul lor de lucru și spun ce lipsește. Apoi responsabilul procesului păstrează procesul. Un proces nou pornește „în probă” (`stare: proba`); propunerea mea e să devină activ după ce oamenii l-au validat și au lucrat după el.
+
+## Procesul scris din cazuri
+
+Un proces fără activități poate avea cazuri (metodologia 1.7, §5). Taskurile lor spun ce s-a făcut, de cine și în ce ordine: sunt jurnalul zilnic de activitate, strâns din mers (§20, pasul 2). Când programul îmi arată golul „<N> cazuri închise și nicio activitate”, îi propun responsabilului procesului să-l scriem din ele. E o propunere: o face cu mine doar dacă vrea.
+
+1. **Citesc cazurile închise** ale procesului: `node <program>/caz.js lista --toate` (le aleg pe ale procesului), apoi `caz.js arata <id>` pe fiecare: taskurile, în ordine, cine le-a făcut. Cât a durat fiecare, din `task.js arata <id>` (când s-a creat, când s-a încheiat).
+2. **Caut ce se repetă**: aceiași pași, în aceeași ordine, în cele mai multe cazuri. Asta e **traseul principal**. Ce apare doar uneori e o ramură sau o excepție.
+3. **Propun activitățile**, numite cu verb și obiect, din taskurile care se repetă; **rolurile**, după cine a făcut taskurile (un om care a făcut un pas în toate cazurile ocupă, de fapt, un rol); **obiectele predate**, unde un task trece lucrul de la un om la altul.
+4. **Ce nu se vede din cazuri nu inventez.** O decizie, un criteriu de predare, un rol pentru care nu știu numele: le marchez `nesigur`, cu o întrebare scurtă pentru responsabil.
+5. **Restul, ca la orice proces nou**: punctele slabe ca observații (un pas făcut de două ori, o așteptare lungă între doi oameni), validarea cu oamenii din proces. Procesul îl păstrează responsabilul lui.
+
+Cazurile deschise înainte rămân cum sunt și se termină cum au început; cele noi merg pe activități. Nu deschid și nu închid eu cazuri: doar le citesc.
 
 ## Cum se scrie pe diagramă
 
@@ -57,7 +70,7 @@ Din metodologie (§3, §3a, §7, §12) și din ciorna metodei. Ce lipsește se v
 
 ## Felul de lucru la un proces nou
 
-Felul de lucru (manual, asistat, autonom) se stabilește la fiecare activitate și se schimbă de oameni, pe baza rezultatelor. La nivelul 2 nu sunt cazuri încă (vin la nivelul 4), dar felul de lucru se scrie de pe acum, pentru când vor fi. Metodologia spune că execuția începe asistată și că nivelul 2 se face, de regulă, împreună cu cel puțin un agent specialist (§19). [de aflat: ce fel de lucru pune autoarea metodei la activitățile unui proces nou, când organizația are agenți de rol, și după ce criteriu]. Până atunci propun „asistat” unde rolul are sau va avea agent și „manual” unde omul vrea să lucreze fără agent, și spun că e propunerea mea.
+Felul de lucru (manual, asistat, autonom) se stabilește la fiecare activitate și se schimbă de oameni, pe baza rezultatelor. La nivelul 2 nu sunt cazuri lucrate pe activități (vin la nivelul 4; cazurile unui proces fără activități nu au felul de lucru al unei activități), dar felul de lucru se scrie de pe acum, pentru când vor fi. Metodologia spune că execuția începe asistată și că nivelul 2 se face, de regulă, împreună cu cel puțin un agent specialist (§19). [de aflat: ce fel de lucru pune autoarea metodei la activitățile unui proces nou, când organizația are agenți de rol, și după ce criteriu]. Până atunci propun „asistat” unde rolul are sau va avea agent și „manual” unde omul vrea să lucreze fără agent, și spun că e propunerea mea.
 
 ## Schimbarea unui proces
 

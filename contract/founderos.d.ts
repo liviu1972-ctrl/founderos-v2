@@ -1,9 +1,9 @@
-// Contractul founderOS pentru interfețe, versiunea 1.25: forma datelor dintre program și orice interfață, vizuală sau nu.
+// Contractul founderOS pentru interfețe, versiunea 1.26: forma datelor dintre program și orice interfață, vizuală sau nu.
 // E sursa de adevăr. Regulile și operațiile, pe limba omului: README.md. Exemple complete: exemple.json.
 // Cheile sunt fără diacritice; textele de afișat vin gata scrise, în limba organizației (`loc.limba`).
 // Aceeași formă, ca date pe care programul le rulează fără compilator: verifica.js. Testul le ține la fel.
 
-export type VersiuneContract = '1.25';
+export type VersiuneContract = '1.26';
 /** 1.16: gesturile pe lucrul pregătit (lista din `nucleu/pregatite.js`, citită de pagină la `GET /contract/gesturi`). */
 export type Gest = 'pastreaza' | 'corecteaza' | 'scoate' | 'nu-acum' | 'nu-e-cazul' | 'facut' | 'bagheta' | 'in-chat' | 'razgandire';
 /** ^[a-z0-9][a-z0-9-]{0,63}$: numele fișierului sau al folderului; stabil, nu depinde de titlu. */
@@ -144,7 +144,8 @@ export interface CampuriProces {
   sistemDeLucru: SistemDeLucru;                   // 1.4: unde se lucrează cazurile procesului (§7)
   grup: 'founderos' | null;                       // 1.4: 'founderos' la un proces despre program; atunci părintele e organizația
   cazuriDeschise: number | null;                  // 1.4: în baza, câte cazuri sunt deschise; la alt sistem null (legătura care citește: tranșa B)
-  dinAfara: DinAfara[];                           // 1.5: cei din afară pe care îi așteaptă procesul (clientul, furnizorul)
+  cazuri: CazuriProces;                           // 1.26: cazurile procesului din founderOS, din toate (și cele închise demult)
+  dinAfara: DinAfara[];                          // 1.5: cei din afară pe care îi așteaptă procesul (clientul, furnizorul)
   sfarsituri: Sfarsit[];                          // 1.5: sfârșiturile numite: cel cu rezultat și ieșirile fără rezultat
   faze: Faza[];                                   // 1.5: grupuri de activități principale, la rând, cu nume („Descoperire”)
   goluri: Gol[];                                  // 1.5: ce nu spune modelul, calculat de program (docs/diagrama-procesului.md, punctul 4)
@@ -169,13 +170,60 @@ export interface TaskPropus {
   nota: string | null;                            // ce urmează după titlu în rândul propunerii (grupul, de ce)
   ziLucru: Zi | null;
   durataMin: number | null;
-  unde: string | null;                            // 1.25: locul muncii, scris de agent: „Personal” sau numele unei organizații a omului; doar etichetă
+  unde: string | null;                            // 1.25: locul muncii, scris de agent: „Personal” sau numele unei organizații a omului (1.26: rândul `→ <loc>: <pentru ce>`)
   creare: string;                                 // cheia de creare: aceeași păstrare, reluată, nu face al doilea task
-  pastrat: Cheie | null;                          // taskul făcut din ea, dacă a fost păstrată
+  pastrat: Cheie | null;                          // taskul făcut din ea, dacă a fost păstrată (1.26: oriunde ar fi; locul, în `pastratIn`)
   lasat: PropunereLasata | null;                  // 1.14: lăsată fără task de om (`propus.lasa`), sau null; un „Nu acum” care a revenit e null
   propus0: PropusInitial | null;                  // 1.16: ce scrisese agentul, doar când s-a schimbat ceva
   schimbatPrin: 'om' | 'bagheta' | null;          // 1.16: prin ce s-a schimbat ultima oară
   amanat: Amanare | null;                         // 1.16: a revenit după „Nu acum”
+  pentruCe: string | null;                        // 1.26: la o organizație, munca ei pentru care e taskul, scrisă de agent („comanda Brutăria Sud”); altfel null
+  destinatie: Destinatie | null;                  // 1.26: locul corectat de om (`propus.schimba`, câmpul `destinatie`); null: nu l-a corectat
+  dinOficiu: Destinatie | null;                   // 1.26: locul ales de program, în locul personal (alegerea arhitectului 16.9); în organizație, null
+  pastratIn: PastratIn | null;                    // 1.26: unde a ajuns taskul, din alegerile de pe taskul rulării; null cât nu e păstrată
+}
+/** 1.26: unde se face un task propus sau mutat. Cel mult una din `caz`, `cazNou`, `proiect`; fără niciuna, într-o
+ *  organizație, e task liber. `livrabil` doar cu `proiect`. În locul personal, doar `{ loc: 'personal' }`. */
+export interface Destinatie {
+  loc: 'personal' | Id;                           // „personal” sau id-ul unei organizații a omului (din `GET /server/destinatii`)
+  caz: Id | null;                                 // un caz deschis al organizației
+  cazNou: CazNouDestinatie | null;                // un caz nou, fără ștafetă, deschis odată cu taskul
+  proiect: Id | null;
+  livrabil: Id | null;
+}
+/** 1.26: cazul nou al unei destinații: procesul (fără activități sau, cu `inAfara`, ținut în alt sistem) și titlul. */
+export interface CazNouDestinatie {
+  proces: Id;
+  titlu: string;
+  inAfara: boolean;
+}
+/** 1.26: unde a ajuns taskul unei propuneri: `loc` („personal” sau id-ul organizației), taskul de acolo și titlurile
+ *  scrise la păstrare (ca să se citească și fără organizație). `dorit`: organizația voită, care nu era pe calculator
+ *  (taskul e atunci în locul personal). `mutat`: taskul a ajuns acolo prin mutare (`task.muta`). */
+export interface PastratIn {
+  loc: 'personal' | Id;
+  task: Id;
+  nume: string | null;                            // numele organizației; null în locul personal
+  caz: Id | null;
+  cazTitlu: string | null;
+  proces: Id | null;
+  procesTitlu: string | null;
+  proiect: Id | null;
+  proiectTitlu: string | null;
+  livrabil: Id | null;
+  cazNou: boolean;                                // cazul s-a deschis odată cu taskul
+  mutat: boolean;
+  dorit: LocDorit | null;
+}
+/** 1.26: organizația în care omul voia taskul, care nu era pe acest calculator: numele ei și „pentru ce”. */
+export interface LocDorit {
+  unde: string;
+  pentruCe: string | null;
+}
+/** 1.26: unde s-a mutat un task personal: organizația și taskul nou de acolo. */
+export interface MutatIn {
+  loc: Id;
+  task: Id;
 }
 /** 1.14: o propunere lăsată fără task: „Am făcut deja” (`facut`) sau „Nu e cazul” (`nu-e-cazul`), și când.
  *  1.16: și „Nu acum” (`nu-acum`, până la `pana`); `motiv`, „de ce”-ul lui „Nu e cazul”. */
@@ -325,6 +373,29 @@ export interface CampuriCaz {
   trimisIn: string | null;                        // 1.5: id-ul cazului deschis în alt proces la sfârșit
   dinCaz: string | null;                          // 1.5: id-ul cazului din care a fost trimis aici
   continuaIn: Continuare | null;                  // 1.6: procesul din alt sistem de lucru în care continuă (acolo nu e caz founderOS)
+  inAfara: InAfara | null;                        // 1.26: lucrat aici, în afara sistemului echipei în care stă procesul; altfel null
+  sfarsitAles: SfarsitAles | null;                // 1.26: sfârșitul ales la o decizie, care așteaptă să se închidă celelalte taskuri; altfel null
+  faraStafeta: boolean;                           // 1.26: socotit: niciun task al cazului nu e al unei activității; îl închide omul. Pe ecran, doar „caz”
+}
+/** 1.26: un caz lucrat în founderOS, deși procesul lui stă în alt sistem de lucru, și răspunsul responsabilului procesului. */
+export interface InAfara {
+  sistem: Id;                                     // id-ul sistemului de lucru (`sisteme_de_lucru` din loc.yaml)
+  nume: string;                                   // numele lui, gata de arătat („MiniCRM”)
+  raspuns: 'trecut' | 'ramane' | null;            // „L-am trecut în <sistem>”, „Rămâne aici”; null: fără răspuns (în `vederi.inAfara`)
+  adresa: string | null;                          // la „trecut”: adresa cazului din sistem, dacă a dat-o
+  la: Moment | null;
+  de: RefActor | null;
+}
+/** 1.26: sfârșitul ales la o decizie cât cazul mai avea alte taskuri deschise; îl închide ultimul dintre ele. */
+export interface SfarsitAles {
+  id: Id | null;                                  // sfârșitul procesului; null la o trimitere directă în alt proces
+  rezultat: string | null;
+  trimite: Id | null;                             // procesul în care se trimite cazul la închidere
+}
+/** 1.26: câte cazuri are procesul în founderOS. */
+export interface CazuriProces {
+  deschise: number;
+  inchise: number;                                // doar cele închise, fără cele anulate
 }
 /** 1.6: unde continuă un caz trimis la un proces din alt sistem de lucru: procesul, sistemul și adresa de acum. */
 export interface Continuare {
@@ -499,6 +570,7 @@ export interface CampuriTask {
   descriere: string;
   editataInAfara: boolean;                        // fișierul a fost schimbat de mână, pe lângă operații
   inlocuiri: Inlocuire[];                         // 1.3: din istoric (evenimentele „suprapunere” cu `inlocuire`)
+  mutatIn: MutatIn | null;                        // 1.26: taskul personal mutat într-o organizație (`task.muta`), cu taskul nou de acolo; altfel null
 }
 
 export type StareObservatie = 'noua' | 'analizata' | 'de_discutat' | 'inchisa';
@@ -839,8 +911,11 @@ export interface Vederi {
   taskurileMele: Cheie[];                         // taskurile deschise ale omului de la calculator
   /** 1.4: doar ce ține de conducere (§13), în ordinea în care cer o hotărâre: observațiile de analizat, livrabilele de
    * acceptat în proiectele omului, taskurile lui din afara cazurilor (și ale proceselor despre founderOS), livrabilele
-   * lui deschise, proiectele lui. Nimic din cazurile organizației. */
+   * lui deschise, proiectele lui. Nimic din cazurile organizației. 1.26: și taskurile lui din cazurile fără ștafetă. */
   activitateaMea: Cheie[];
+  /** 1.26: grupa „Lucrate în afara <sistem>” a responsabilului procesului: cazurile deschise lucrate în afara
+   * sistemului, fără răspuns (`inAfara.raspuns` null), ale proceselor de care răspunde omul; cele mai vechi întâi. */
+  inAfara: Cheie[];
 }
 
 /** 1.4: o schimbare a Sistemului Operațional, din istoricul Git (ca raportul lunar). */
@@ -1338,10 +1413,20 @@ export interface IncheiereTask {
   iesire?: string | null;                         // 1.5: la o activitate cu decizie, eticheta ieșirii alese (cerută la reușită)
 }
 
+/** 1.26: la un proces fără activități, cazul se naște fără task (`task` null în răspuns). */
 export interface DeschidereCaz {
   proces: Id;
   titlu: string;
   context?: string | null;
+  inAfara?: boolean | null;                       // 1.26: la un proces ținut în alt sistem de lucru, cazul se lucrează aici, fără task; fără el, `validare`
+}
+
+/** 1.26: răspunsul responsabilului procesului la un caz lucrat în afara sistemului; doar un om (`interzis` pentru un
+ *  agent). Un caz care nu e în afara sistemului: `validare`. Cazul nu se închide. */
+export interface RaspunsInAfara {
+  id: string;
+  raspuns?: 'trecut' | 'ramane' | null;           // null (sau lipsă): anulează răspunsul
+  adresa?: string | null;                         // la „trecut”, adresa cazului din sistem
 }
 
 export interface InchidereCaz {
@@ -1471,11 +1556,13 @@ export interface Operatii {
   'task.pas': { intrare: PasTask; raspuns: Raspuns<Task> };
   'task.bifeaza': { intrare: BifaTask; raspuns: Raspuns<Task> };
   'task.comenteaza': { intrare: ComentariuTask; raspuns: Raspuns<Task> };
+  'task.muta': { intrare: MutareTask; raspuns: Raspuns<Task> };
   'task.contribuie': { intrare: ContributieTask; raspuns: Raspuns<Task> };
-  'task.incheie': { intrare: IncheiereTask; raspuns: Raspuns<Task> & { urmator: Task | null; cazInchis: boolean; cazNou: Caz | null; mesaj: string | null } };
+  'task.incheie': { intrare: IncheiereTask; raspuns: Raspuns<Task> & { urmator: Task | null; cazInchis: boolean; cazNou: Caz | null; mesaj: string | null; ultimulTask: boolean; caz: Caz | null } };
   'caz.deschide': { intrare: DeschidereCaz; raspuns: Raspuns<Caz> & { task: Task | null } };
   'caz.inchide': { intrare: InchidereCaz; raspuns: Raspuns<Caz> };
   'caz.anuleaza': { intrare: AnulareCaz; raspuns: Raspuns<Caz> };
+  'caz.inAfara': { intrare: RaspunsInAfara; raspuns: Raspuns<Caz> };
   'proiect.creeaza': { intrare: CreareProiect; raspuns: Raspuns<Proiect> };
   'proiect.modifica': { intrare: ModificareProiect; raspuns: Raspuns<Proiect> };
   'livrabil.creeaza': { intrare: CreareLivrabil; raspuns: Raspuns<Livrabil> };
@@ -1563,6 +1650,12 @@ export interface LasarePropus {
  *  (`de_facut`, în `atinse`), cele scoase rămân anulate; `creat` e null. Lăsat, pornit deja: `validare`. */
 export interface PastrarePropus {
   cheie: string;
+  // 1.26: la o propunere de task, unde se face taskul. Fără ea: cea corectată (`destinatie` a propunerii), altfel
+  // organizația numită de agent (`unde`), ca task liber, altfel locul personal. Într-o organizație (doar din locul
+  // personal, doar una în care omul e membru, altfel `interzis`), taskul și cazul nou se scriu acolo, iar `creat` e
+  // null; locul e în `pastratIn`. Organizația nu e pe acest calculator: taskul se face în locul personal, cu locul
+  // dorit în alegere (`pastratIn.dorit`).
+  destinatie?: Destinatie | null;
   versiune?: number | null;                       // 1.17: la proiectul pregătit, obligatorie; la o propunere de task, nu se trimite
   // 1.20: la ieșirea propusă de agentul Yobi (`iesire:<observație>`), „Hotărăște”, în sesiunea de Jurnal deschisă a
   // organizației (sau într-una nouă). Observația se închide cu urmarea ieșirii; la „task”, taskul se face (la `creat`).
@@ -1572,11 +1665,11 @@ export interface PastrarePropus {
   auFost?: RefActor[] | null;                     // cine a venit la sesiunea de Jurnal
 }
 /** 1.16: o schimbare a unui lucru pregătit. La o propunere de task, doar `{ parte: 'propunere', campuri }`, cu
- *  `titlu`, `ziLucru`, `durataMin`. 1.17, la proiectul pregătit: `parte` e cheia proiectului (`titlu`, `obiectiv`,
+ *  `titlu`, `ziLucru`, `durataMin` (1.26: și `destinatie`, un obiect `Destinatie` sau null, doar de la om). 1.17, la proiectul pregătit: `parte` e cheia proiectului (`titlu`, `obiectiv`,
  *  `conditiiFinalizare`, `responsabil`, `termen`), a unui livrabil sau a unui task (`titlu`, `responsabil`, `termen`);
  *  `scoate` / `punelaloc` primesc cheia unui livrabil (cu taskurile lui) sau a unui task; `adauga` vine doar din baghetă
  *  (`livrabil`: cheia livrabilului unui task nou; `taskuri`: taskurile unui livrabil nou). */
-export type Schimbare = { parte: string; campuri: Record<string, string | number | null> } | { scoate: string } | { punelaloc: string } | { adauga: { tip: 'livrabil' | 'task'; titlu: string; responsabil?: string; termen?: string; livrabil?: string; taskuri?: { titlu: string; responsabil?: string; termen?: string }[] } };
+export type Schimbare = { parte: string; campuri: Record<string, string | number | Destinatie | null> } | { scoate: string } | { punelaloc: string } | { adauga: { tip: 'livrabil' | 'task'; titlu: string; responsabil?: string; termen?: string; livrabil?: string; taskuri?: { titlu: string; responsabil?: string; termen?: string }[] } };
 /** 1.16: corectarea pe loc (`prin: om`, implicit) sau schimbarea adusă de baghetă (`prin: bagheta`, cu `rand`, rândul
  *  omului, cel mult 300 de caractere). Lucrul rămâne propus. Un câmp care nu e al felului, o parte care nu e a lucrului
  *  sau un lucru care nu mai e propus: `validare`. 1.17: și de un agent al unui rol (agentul își reface propunerea). */
@@ -1594,6 +1687,18 @@ export interface SchimbarePropus {
 export interface RazgandirePropus {
   cheie: string;
   versiune?: number | null;                       // 1.17: la proiectul pregătit, obligatorie
+}
+// 1.26: la o propunere păstrată într-o organizație, „Mă răzgândesc” nu șterge: taskul neatins (versiunea 1) se anulează
+// acolo, cu „Scos din propunere.”, la fel cazul deschis odată cu el, dacă n-are alt task. Un task mutat: `validare`.
+
+/** 1.26: mutarea unui task personal deschis, fără caz, într-o organizație a omului de pe acest calculator; doar în locul
+ *  personal. Acolo: un task nou (cheia de creare `mutat:<id>`, deci reluarea găsește același) cu titlul, descrierea,
+ *  termenul, ziua, durata și checklistul (cu bifele); nu comentariile, contribuțiile sau istoricul. Aici: taskul se
+ *  anulează, cu „Mutat în <organizație>.” și `mutatIn`. Răspunsul e taskul vechi. Un task venit dintr-o propunere
+ *  scrie pe taskul rulării alegerea „muta”. */
+export interface MutareTask {
+  id: string;
+  destinatie: Destinatie;                         // `loc` e organizația; cu `caz`, `cazNou` sau `proiect` (+ `livrabil`), sau task liber
 }
 
 /** 1.11: doar în locul personal și doar omul de la calculator (`de` lipsă sau `om:<el>`); altfel `interzis`. O operație

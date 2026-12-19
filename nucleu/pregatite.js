@@ -17,6 +17,7 @@ const taskuri = require('./taskuri');
 const { ziLocala } = require('./structura');
 const model = () => require('./model');
 const proiecte = () => require('./proiecte');
+const destinatii = () => require('./destinatii');
 
 const GESTURI = ['pastreaza', 'corecteaza', 'scoate', 'nu-acum', 'nu-e-cazul', 'facut', 'bagheta', 'in-chat', 'razgandire'];
 // Numele gesturilor în tabelul specificației (pagina are etichetele ei, în `pagina/gesturi.js`).
@@ -31,8 +32,9 @@ const FELURI = {
     cheie: /^propus:t-\d{8}-[a-z0-9]{8}\/\d{1,2}$/,
     tine: 'istoricul taskului rulării',
     gesturi: {
-      pastreaza: { operatie: 'propus.pastreaza' },
-      corecteaza: { operatie: 'propus.schimba', campuri: { propunere: ['titlu', 'ziLucru', 'durataMin'] } },
+      // 1.26: „Păstrează” primește și destinația (`destinatie`), iar corectarea o poate schimba ca pe titlu și zi
+      pastreaza: { operatie: 'propus.pastreaza', campuri: ['destinatie'] },
+      corecteaza: { operatie: 'propus.schimba', campuri: { propunere: ['titlu', 'ziLucru', 'durataMin', 'destinatie'] } },
       'nu-acum': { operatie: 'propus.lasa', alegere: 'nu-acum', pana: ['maine'] },
       'nu-e-cazul': { operatie: 'propus.lasa', alegere: 'nu-e-cazul', motiv: true },
       facut: { operatie: 'propus.lasa', alegere: 'facut' },
@@ -124,16 +126,29 @@ function descrieSchimbat(schimbat) {
 }
 
 // Textul unei alegeri, gata scris, pentru om și pentru rularea următoare.
+// 1.26 (punctul 6): unde a ajuns taskul, din alegerea scrisă: „în Atelier Nord, cazul „Comanda Brutăria Sud” (Comandă)”,
+// „în Atelier Nord, caz nou „…” (Comandă)”, „în Atelier Nord, proiectul „…””; '' în locul personal.
+function undeAjuns(e) {
+  if (!e.loc || e.loc === 'personal') return '';
+  const nume = e.locNume || e.loc;
+  if (e.caz && e.cazNou) return `în ${nume}, caz nou „${unRand(e.cazTitlu || e.caz)}”${e.procesTitlu ? ` (${unRand(e.procesTitlu)})` : ''}`;
+  if (e.caz) return `în ${nume}, cazul „${unRand(e.cazTitlu || e.caz)}”${e.procesTitlu ? ` (${unRand(e.procesTitlu)})` : ''}`;
+  if (e.proiect) return `în ${nume}, proiectul „${unRand(e.proiectTitlu || e.proiect)}”`;
+  return `în ${nume}`;
+}
 function textAlegere(e, gest) {
-  const d = descrieSchimbat(e.schimbat);
+  const d = [descrieSchimbat(e.schimbat), e.schimbat && e.schimbat.destinatie ? `locul: ${e.eticheta ? unRand(e.eticheta) : (e.schimbat.destinatie[1] || {}).loc || 'cel din oficiu'}` : ''].filter(Boolean).join(', ');
+  const u = undeAjuns(e);
+  const dorit = e.dorit && e.dorit.unde ? `, în locul personal (îl voia în ${unRand(e.dorit.unde)}${e.dorit.pentruCe ? `: ${unRand(e.dorit.pentruCe)}` : ''}, care nu e pe acest calculator)` : '';
   switch (gest) {
-    case 'pastreaza': return `Păstrat${d ? `, ${d}` : ''}`;
+    case 'pastreaza': return `Păstrat${u ? ` ${u}` : ''}${dorit}${d ? `, ${d}` : ''}`;
+    case 'muta': return `Mutat ${u || 'în altă organizație'}`;
     case 'corecteaza': return `Corectat${d ? `: ${d}` : ''}`;
     case 'bagheta': return `Cu bagheta${e.rand ? ` („${unRand(e.rand)}”)` : ''}${d ? `: ${d}` : ''}`;
     case 'nu-acum': return `Nu acum: revine pe ${ziScurt(e.pana)}`;
     case 'nu-e-cazul': return `Nu e cazul${e.motiv ? `: „${unRand(e.motiv)}”` : ''}`;
     case 'facut': return 'Făcut deja';
-    case 'razgandire': return e.sters ? 'Răzgândit: taskul s-a șters, propunerea e iar de ales' : 'Răzgândit: propunerea e iar de ales';
+    case 'razgandire': return e.sters ? 'Răzgândit: taskul s-a șters, propunerea e iar de ales' : e.anulat ? 'Răzgândit: taskul din organizație s-a anulat, propunerea e iar de ales' : 'Răzgândit: propunerea e iar de ales';
     default: return gest;
   }
 }
@@ -144,14 +159,16 @@ const titluDinCe = (ce) => { const m = /„([^”]+)”/.exec(String(ce || ''));
 
 // Alegerile omului, în forma comună (`AlegereGest`), cele mai noi întâi. La `task-propus`, `sursa` e { istoric, titluri }
 // (istoricul taskului rulării; titlurile propunerilor, Map cheie → titlul scris de agent), sau o listă de asemenea surse.
-function alegeri(fel, sursa) {
+// 1.26: `cuMutari` lasă să treacă și mutarea taskului într-o organizație („muta”), care nu e un gest pe propunere
+// (nu e în tabelul gesturilor): doar pentru rândurile rulării următoare.
+function alegeri(fel, sursa, { cuMutari = false } = {}) {
   if (fel === 'proiect-pregatit') return alegeriProiect(sursa);
   if (fel !== 'task-propus') return [];
   const r = [];
   for (const s of [].concat(sursa || [])) {
     for (const e of taskuri.evenimentePropus(s && s.istoric)) {
       const gest = gestulEvenimentului(e);
-      if (!GESTURI.includes(gest)) continue;
+      if (!GESTURI.includes(gest) && !(cuMutari && gest === 'muta')) continue;
       const titlu = (s.titluri && s.titluri.get && s.titluri.get(e.propus)) || titluDinCe(e.ce) || e.propus;
       r.push({ la: String(e.la), de: String(e.de), gest, tinta: e.propus, titlu: String(titlu), text: textAlegere(e, gest), motiv: e.motiv == null ? null : String(e.motiv), rand: e.rand == null ? null : String(e.rand) });
     }
@@ -208,8 +225,22 @@ function cuPlafon(cap, randuri, plafon) {
   while (r.length && [cap, ...r].join('\n').length > plafon) r.pop();
   return r.length ? [cap, ...r].join('\n') : '';
 }
+// După proba pe viu (raportul 180, alegerea arhitectului 16.13): pentru seară, alegerile de azi ale omului (de la
+// miezul nopții) la propunerile proceselor locului care propun taskuri, aceleași rânduri ca în dimineața următoare,
+// cele mai noi întâi; '' fără nimic.
+function randuriAleseAzi(loc, { max = 12, plafon = 1200, acum = new Date() } = {}) {
+  const deLa = new Date(acum.getFullYear(), acum.getMonth(), acum.getDate()).getTime();
+  let procese = [];
+  try { procese = model().procese(loc).filter((p) => { try { return model().activitati(loc, p.id).some((a) => /## Taskuri propuse/.test(String(a.procedura || ''))); } catch { return false; } }).map((p) => p.id); } catch { procese = []; }
+  const randuri = [];
+  for (const pr of procese) { try { randuri.push(...randuriProces(loc, pr, { zile: 14, acum, deLa })); } catch { /* un proces care nu se citește nu oprește seara */ } }
+  randuri.sort((a, b) => String(b.la).localeCompare(String(a.la)));
+  return cuPlafon('Alegerile omului de azi la propunerile de task (date de program):', randuri.slice(0, max).map((x) => x.text), plafon);
+}
+
 // Rândurile unui proces: câte unul pe propunere, cele mai noi întâi, cu `la` (al ultimei alegeri) pentru ordonare.
-function randuriProces(loc, proces, { zile, acum }) {
+// `deLa` (ms): doar alegerile de atunci încoace (seara: de azi); cazurile se caută tot pe `zile`.
+function randuriProces(loc, proces, { zile, acum, deLa = null }) {
   const prag = acum.getTime() - zile * 86400000;
   const cazuri = require('./cazuri').toate(loc).filter((c) => c.proces === proces && Date.parse(c.deschis_la) >= prag);
   if (!cazuri.length) return [];
@@ -223,7 +254,7 @@ function randuriProces(loc, proces, { zile, acum }) {
     const lista = agentul.propuse({ campuri: { contributii: t.contributii } }, agentul.paginaDinFolder(loc, c.cale, proces));
     surse.push({ istoric: t.istoric, titluri: new Map(lista.map((p, i) => [agentul.cheiePropus(t.id, i), p.titlu])) });
   }
-  const ev = alegeri('task-propus', surse).filter((x) => Date.parse(x.la) >= prag);
+  const ev = alegeri('task-propus', surse, { cuMutari: true }).filter((x) => Date.parse(x.la) >= (deLa == null ? prag : deLa));
   const grupuri = new Map();
   for (const x of ev) { if (!grupuri.has(x.tinta)) grupuri.set(x.tinta, []); grupuri.get(x.tinta).push(x); }
   return [...grupuri.values()].map((g) => {
@@ -260,11 +291,12 @@ function randuriNeatinse(loc, { proces, zile = 7, max = 10, plafon = 1500, acum 
       const cheie = titlu.toLowerCase();
       const x = titluri.get(cheie);
       if (x) { x.raspuns = x.raspuns || raspuns; return; }
-      titluri.set(cheie, { titlu, nota: p.nota ? unRand(p.nota) : null, unde: p.unde || null, prima: c.deschis_la, raspuns });
+      titluri.set(cheie, { titlu, nota: p.nota ? unRand(p.nota) : null, unde: p.unde || null, pentruCe: p.pentruCe ? unRand(p.pentruCe) : null, prima: c.deschis_la, raspuns });
     });
   }
+  // 19 dec.: și „pentru ce”, după locul unei organizații: `→ Atelier Nord: comanda Brutăria Sud`
   const randuri = [...titluri.values()].filter((x) => !x.raspuns && Date.parse(x.prima) >= prag)
-    .map((x) => faraSemne(`- ${ziScurt(ziLocala(new Date(x.prima)))} · „${x.titlu}”${x.nota ? ` · ${x.nota}` : ''}${x.unde ? ` · → ${x.unde}` : ''}`));
+    .map((x) => faraSemne(`- ${ziScurt(ziLocala(new Date(x.prima)))} · „${x.titlu}”${x.nota ? ` · ${x.nota}` : ''}${x.unde ? ` · → ${x.unde}${x.pentruCe ? `: ${x.pentruCe}` : ''}` : ''}`));
   const cap = `Propunerile acestui proces la care omul n-a răspuns, din ultimele ${zile} zile, cu ziua în care au apărut prima dată (date de program): le propui din nou, după cele noi, cu „propus de pe <ziua>” la începutul notei, afară de cele făcute între timp, devenite taskuri sau fără rost acum.`;
   return cuPlafon(cap, randuri.slice(0, max), plafon);
 }
@@ -298,29 +330,62 @@ function randuriRol(loc, { rol, zile, max, plafon, acum }) {
 
 const TASK_PROPUS = {
   lucrul(loc, cheie, { acum }) {
-    const p = agentul.propunerea(loc, cheie, { acum });
+    const p = agentul.propunerea(loc, cheie, { acum, oficiu: destinatii().oficiul(loc) });
     const stare = p.pastrat ? 'pastrat' : p.lasat ? (p.lasat.alegere === 'nu-acum' ? 'amanat' : 'lasat') : 'propus';
     return {
       fel: 'task-propus', cheie, titlu: p.titlu, stare,
-      campuri: { titlu: p.titlu, nota: p.nota, ziLucru: p.ziLucru, durataMin: p.durataMin },
-      parti: [], propus0: p.propus0, schimbatPrin: p.schimbatPrin, amanat: p.amanat, pastrat: p.pastrat, lasat: p.lasat,
+      campuri: { titlu: p.titlu, nota: p.nota, ziLucru: p.ziLucru, durataMin: p.durataMin, unde: p.unde, pentruCe: p.pentruCe, destinatie: p.destinatie, dinOficiu: p.dinOficiu },
+      parti: [], propus0: p.propus0, schimbatPrin: p.schimbatPrin, amanat: p.amanat, pastrat: p.pastrat, pastratIn: p.pastratIn, lasat: p.lasat,
       alegeri: alegeri('task-propus', { istoric: p.istoric, titluri: new Map([[cheie, p.rand.titlu]]) }).filter((x) => x.tinta === cheie),
       task: p.task, caz: p.caz, proces: p.proces, rand: p.rand,
     };
   },
-  pastreaza(loc, { cheie }, A, { acum }) {
+  // 1.26 (punctul 6): unde se face taskul: destinația din intrare, altfel cea corectată, altfel organizația numită de
+  // agent (ca task liber), altfel locul personal. Într-o organizație, scrierea e a lui `in-organizatie.js`; una care nu
+  // e pe acest calculator: taskul se face în locul personal, iar alegerea ține minte unde îl voia omul (`dorit`).
+  pastreaza(loc, { cheie, destinatie = null }, A, { acum }) {
     const om = omulScrierii(A);
     const p = agentul.propunerea(loc, cheie, { acum });
     if (p.pastrat) throw eroare('validare', `Propunerea „${p.titlu}” e păstrată deja: e taskul ${p.pastrat.replace(/^task:/, '')}.`, 'cheie');
     if (p.lasat && p.lasat.alegere !== 'nu-acum') throw eroare('validare', `Propunerea „${p.titlu}” e lăsată (${p.lasat.alegere === 'facut' ? 'făcut deja' : 'nu e cazul'}); „Mă răzgândesc” o readuce.`, 'cheie');
+    const personal = require('./structura').felulLocului(loc) === 'personal';
+    let d = destinatie != null ? destinatii().forma(destinatie) : p.destinatie ? destinatii().forma(p.destinatie) : null;
+    if (!d && personal) {
+      const o = destinatii().dupaNume(p.unde, destinatii().stiute(loc));
+      d = destinatii().forma({ loc: o ? o.id : 'personal' });
+    }
+    if (d && d.loc !== 'personal' && !personal) throw eroare('validare', 'Un task se păstrează într-o organizație doar din locul personal.', 'destinatie');
+    const valori = { titlu: p.titlu, ziLucru: p.ziLucru, durataMin: p.durataMin };
+    const ziua = p.ziLucru || ziLocala(acum);
+    if (d && d.loc !== 'personal') {
+      let r = null;
+      try {
+        r = require('./in-organizatie').scrieTask(loc, { destinatie: d, task: { titlu: p.titlu, ziLucru: ziua, durataMin: p.durataMin, descriere: p.pentruCe }, creare: cheie }, A);
+      } catch (e) {
+        if (e.cod !== 'indisponibil') throw e;
+      }
+      if (r) {
+        const { rulare } = taskuri.pastreazaPropus(loc, p.task, { propus: cheie, valori, propus0: p.rand, titlu: p.titlu, alegere: require('./in-organizatie').alegerea(r), creat: { id: r.task } }, A);
+        return { element: k('task', rulare.id), creat: null };
+      }
+      // organizația nu e pe acest calculator: taskul rămâne aici, cu locul dorit în alegere
+      const nume = (destinatii().stiute(loc).find((x) => x.id === d.loc) || {}).nume || p.unde || d.loc;
+      const { rulare, creat } = taskuri.pastreazaPropus(loc, p.task, {
+        propus: cheie, valori, propus0: p.rand, responsabil: `om:${om}`, ziLucru: ziLocala(acum), titlu: p.titlu,
+        alegere: { loc: 'personal', dorit: { unde: nume, pentruCe: p.pentruCe || null } },
+      }, A);
+      return { element: k('task', rulare.id), creat: k('task', creat.id) };
+    }
     const { rulare, creat } = taskuri.pastreazaPropus(loc, p.task, {
-      propus: cheie, valori: { titlu: p.titlu, ziLucru: p.ziLucru, durataMin: p.durataMin }, propus0: p.rand, responsabil: `om:${om}`, ziLucru: ziLocala(acum), titlu: p.titlu,
+      propus: cheie, valori, propus0: p.rand, responsabil: `om:${om}`, ziLucru: ziLocala(acum), titlu: p.titlu,
     }, A);
     return { element: k('task', rulare.id), creat: k('task', creat.id) };
   },
   schimba(loc, { cheie, campuri, prin, rand }, A, { acum }) {
     const p = agentul.propunerea(loc, cheie, { acum });
-    const S = taskuri.schimbaPropus(loc, p.task, { propus: cheie, campuri, prin, rand, titlu: p.titlu, randul: p.rand }, A);
+    let eticheta = null;
+    if (campuri && campuri.destinatie) { try { eticheta = destinatii().eticheta(loc, destinatii().forma(campuri.destinatie)); } catch { eticheta = null; } }
+    const S = taskuri.schimbaPropus(loc, p.task, { propus: cheie, campuri, prin, rand, titlu: p.titlu, randul: p.rand, eticheta }, A);
     return { element: k('task', S.id) };
   },
   lasa(loc, { cheie, alegere, motiv, pana }, A, { acum }) {
@@ -329,9 +394,17 @@ const TASK_PROPUS = {
     if (p.pastrat) throw eroare('validare', `Propunerea „${p.titlu}” e păstrată deja: e taskul ${p.pastrat}.`, 'cheie');
     return { element: k('task', taskuri.lasaPropus(loc, p.task, { propus: cheie, alegere, titlu: p.titlu, motiv, pana }, A).id) };
   },
+  // 1.26: o păstrare într-o organizație se ia înapoi acolo (taskul neatins se anulează, „Scos din propunere.”); un task
+  // mutat apoi în organizație rămâne cum e.
   razgandeste(loc, { cheie }, A, { acum }) {
     omulScrierii(A);
     const p = agentul.propunerea(loc, cheie, { acum });
+    const u = p.pastratIn;
+    if (u && u.mutat) throw eroare('validare', `Taskul „${p.titlu}” e mutat în ${u.nume || u.loc}; rămâne cum e.`, 'cheie');
+    if (u && u.loc !== 'personal') {
+      const a = require('./in-organizatie').anuleazaPastrarea(loc, { loc: u.loc, task: u.task, cazNou: u.cazNou }, A);
+      return { element: k('task', taskuri.razgandestePropus(loc, p.task, { propus: cheie, titlu: p.titlu, anulat: a }, A).rulare.id) };
+    }
     return { element: k('task', taskuri.razgandestePropus(loc, p.task, { propus: cheie, titlu: p.titlu }, A).rulare.id) };
   },
 };
@@ -531,9 +604,9 @@ function lucrul(loc, cheie, { acum = new Date() } = {}) {
 
 // 1.20: câmpurile pe care le primește doar un fel anume (la ieșirea propusă: ieșirea aleasă, hotărârea în cuvinte,
 // taskul, cine a venit la sesiunea de Jurnal); la celelalte, `validare`.
-const DOAR_LA = { iesire: 'iesire-propusa', hotarare: 'iesire-propusa', task: 'iesire-propusa', auFost: 'iesire-propusa' };
+const DOAR_LA = { iesire: 'iesire-propusa', hotarare: 'iesire-propusa', task: 'iesire-propusa', auFost: 'iesire-propusa', destinatie: 'task-propus' };
 function doarLaFelulLor(fel, intrare) {
-  for (const [c, f] of Object.entries(DOAR_LA)) if (intrare[c] != null && f !== fel) throw eroare('validare', `„${c}” se trimite doar la ${mica(FELURI[f].nume)}, în sesiunea de Jurnal.`, c);
+  for (const [c, f] of Object.entries(DOAR_LA)) if (intrare[c] != null && f !== fel) throw eroare('validare', `„${c}” se trimite doar la ${mica(FELURI[f].nume)}${f === 'iesire-propusa' ? ', în sesiunea de Jurnal' : ''}.`, c);
   if (intrare.auFost != null && (!Array.isArray(intrare.auFost) || intrare.auFost.some((x) => typeof x !== 'string'))) throw eroare('validare', '„auFost” e o listă de oameni („om:<id>”).', 'auFost');
 }
 
@@ -593,6 +666,13 @@ function schimba(loc, { cheie, schimbari, prin = null, rand = null, versiune }, 
     if (!s.campuri || typeof s.campuri !== 'object' || Array.isArray(s.campuri)) throw eroare('validare', 'O schimbare are „campuri”, un obiect.', 'schimbari');
     for (const [c, val] of Object.entries(s.campuri)) {
       if (!permise.includes(c)) throw eroare('validare', `Câmpul „${c}” nu se schimbă la ${mica(FELURI[fel].nume)} (${permise.join(', ')}).`, 'schimbari');
+      // 1.26: destinația unei propuneri de task e un obiect (`{ loc, caz?, cazNou?, proiect?, livrabil? }`), doar de la om
+      if (c === 'destinatie' && fel === 'task-propus') {
+        if (cum === 'bagheta') throw eroare('validare', 'Bagheta nu schimbă locul taskului: îl alege omul.', 'schimbari');
+        if (val !== null && (typeof val !== 'object' || Array.isArray(val))) throw eroare('validare', '„destinatie” e un obiect: { loc, caz?, cazNou?, proiect?, livrabil? }, sau nimic.', 'schimbari');
+        campuri[c] = val;
+        continue;
+      }
       if (val !== null && !['string', 'number'].includes(typeof val)) throw eroare('validare', `Câmpul „${c}” e un text, un număr sau nimic.`, 'schimbari');
       campuri[c] = val;
     }
@@ -861,6 +941,6 @@ function publica() {
 }
 
 module.exports = {
-  GESTURI, NUME_GEST, FELURI, felul, gestul, lucrul, pastreaza, schimba, lasa, razgandeste, alegeri, textAlegere, randuriAlegeri, randuriNeatinse, textPentruChat,
+  GESTURI, NUME_GEST, FELURI, felul, gestul, lucrul, pastreaza, schimba, lasa, razgandeste, alegeri, textAlegere, randuriAlegeri, randuriAleseAzi, randuriNeatinse, textPentruChat,
   schemaRefacerii, valideazaRefacerea, diferente, schimbariDin, rezumatDiferente, tabel, publica,
 };
