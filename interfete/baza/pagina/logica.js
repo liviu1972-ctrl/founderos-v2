@@ -677,12 +677,26 @@
     if (!a || a.parinte.indexOf('proces:') !== 0) return [];
     var dinDecizii = {};
     idx.copii(a.parinte, 'activitate').forEach(function (x) {
-      ((x.campuri.decizie || {}).iesiri || []).forEach(function (e) { if (e.subproces) dinDecizii[e.subproces] = true; });
+      iesiriFinale(x.campuri.decizie).forEach(function (e) { if (e.subproces) dinDecizii[e.subproces] = true; });
     });
     return idx.copii(a.parinte, 'subproces').filter(function (s) { return !dinDecizii[s.cheie] && (!s.campuri.dupa || s.campuri.dupa === a.cheie); });
   }
 
   // ---------- Decizia la „Gata” (contractul 1.5, diagrama procesului) ----------
+
+  // 1.28 (decizie după decizie): deciziile unei decizii, prima și cele de după ea, și ieșirile de la capăt, fiecare cu
+  // drumul de răspunsuri în etichetă („da › nu”); la o singură decizie, etichetele ei, ca până acum.
+  function deciziile(d) {
+    if (!d) return [];
+    return [d].concat((d.iesiri || []).reduce(function (acc, e) { return acc.concat(e.duce === 'decizie' && e.decizie ? deciziile(e.decizie) : []); }, []));
+  }
+  function iesiriFinale(d, drum) {
+    drum = drum || [];
+    return ((d && d.iesiri) || []).reduce(function (acc, e) {
+      var cu = drum.concat([e.eticheta]);
+      return acc.concat(e.duce === 'decizie' && e.decizie ? iesiriFinale(e.decizie, cu) : [Object.assign({}, e, { eticheta: cu.join(' › '), drum: cu })]);
+    }, []);
+  }
 
   // Decizia activității unui task de caz, sau null. Programul nu evaluează condiții: omul alege ieșirea.
   function deciziaTaskului(idx, t) {
@@ -986,6 +1000,8 @@
   // Unde duce ieșirea `e` a deciziei activității `a`, în cuvinte (ca în Zona de lucru).
   function undeDuce(idx, a, e) {
     var p = idx.element('proces:' + String(a.id).split('/')[0]);
+    // 1.28: la altă decizie, întrebarea ei
+    if (e.duce === 'decizie') return 'decizia „' + ((e.decizie && e.decizie.intrebare) || '?') + '”';
     if (e.duce === 'mai-departe') {
       var princ = p ? idx.copii(p.cheie, 'activitate') : [];
       var i = princ.map(function (x) { return x.cheie; }).indexOf(a.cheie);
@@ -1559,7 +1575,7 @@
     golulDinCazuri: golulDinCazuri, semnulInAfara: semnulInAfara, paginaCazului: paginaCazului, cazulDeIntrebat: cazulDeIntrebat, grupeleInAfara: grupeleInAfara,
     cineFaceParti: cineFaceParti, numeResponsabil: numeResponsabil, titulariRolului: titulariRolului, numeRol: numeRol, deUndeRol: deUndeRol, gazdaRolului: gazdaRolului,taskurileColegilorDeRol: taskurileColegilorDeRol, numeSubproces: numeSubproces,
     activitateaUrmatoare: activitateaUrmatoare, subproceseLaInchidere: subproceseLaInchidere, drumulCazului: drumulCazului,
-    deciziaTaskului: deciziaTaskului, sfarsitulCazului: sfarsitulCazului, folosesteZona: folosesteZona, drumulProcesului: drumulProcesului,
+    deciziaTaskului: deciziaTaskului, deciziile: deciziile, iesiriFinale: iesiriFinale, sfarsitulCazului: sfarsitulCazului, folosesteZona: folosesteZona, drumulProcesului: drumulProcesului,
     cereri: cereri, taskDeProcesFounderos: taskDeProcesFounderos, placi: placi, proceseOperational: proceseOperational, ultimaRulare: ultimaRulare, schimbarileElementului: schimbarileElementului,
     progresProiect: progresProiect, observatiaTaskului: observatiaTaskului, rolDespreFounderos: rolDespreFounderos, ziRelativa: ziRelativa,
     responsabiliOameni: responsabiliOameni, elementeDeModel: elementeDeModel,

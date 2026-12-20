@@ -383,9 +383,13 @@ function verificaIesirea(loc, task, iesire, rezultat = 'reusita') {
     if (ales) throw eroare('validare', '„iesire” se spune doar la o încheiere cu reușită: doar ea duce cazul mai departe.');
     return null;
   }
-  const lista_ = d.iesiri.map((e) => `„${e.eticheta}”`).join(', ');
-  if (!ales) throw eroare('validare', `„${a.titlu}” se încheie cu o decizie: ${d.intrebare || 'încotro merge cazul?'} Alege ieșirea („iesire”): ${lista_}.`);
-  const e = d.iesiri.find((x) => x.eticheta === ales);
+  // 20 dec. (decizie după decizie): se alege o ieșire de la capăt, cu drumul ei („da › nu”); semnul se poate scrie și „>”
+  const finale = model.iesiriFinale(d);
+  const lista_ = finale.map((e) => `„${e.eticheta}”`).join(', ');
+  const multe = finale.some((e) => e.drum.length > 1);
+  if (!ales) throw eroare('validare', `„${a.titlu}” se încheie cu ${multe ? 'decizii, una după alta' : 'o decizie'}: ${model.deciziile(d).map((x) => x.intrebare).filter(Boolean).join(' ') || 'încotro merge cazul?'} Alege ieșirea („iesire”): ${lista_}.`);
+  const drumDin = (s) => s.split(/\s*(?:›|>)\s*/).join(model.SEP_DRUM);
+  const e = finale.find((x) => x.eticheta === drumDin(ales));
   if (!e) throw eroare('validare', `Decizia „${d.intrebare || a.titlu}” nu are ieșirea „${ales}”. Ieșirile ei: ${lista_}.`);
   const tinta = model.tintaIesirii(p, e);
   if (!tinta) throw eroare('validare', `Ieșirea „${e.eticheta}” nu duce nicăieri în model („duce: ${e.duce.scris || ''}”): cazul rămâne pe loc; spune-i cuiva care poate schimba procesul.`);

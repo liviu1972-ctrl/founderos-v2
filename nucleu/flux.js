@@ -36,7 +36,7 @@ function capete(p, activ, L) {
 
 // Unde trimite cazul un proces: sfârșitul cu proces și ieșirile deciziilor spre alt proces (id-uri).
 function trimiteri(p, activ) {
-  const spre = [...p.sfarsituri.map((s) => s.proces), ...activ.flatMap((a) => (a.decizie ? a.decizie.iesiri : []).filter((e) => e.duce && e.duce.fel === 'proces').map((e) => e.duce.id))];
+  const spre = [...p.sfarsituri.map((s) => s.proces), ...activ.flatMap((a) => model().iesiriFinale(a.decizie).filter((e) => e.duce && e.duce.fel === 'proces').map((e) => e.duce.id))];
   return [...new Set(spre.filter((x) => x && x !== p.id))];
 }
 

@@ -1,9 +1,9 @@
-// Contractul founderOS pentru interfețe, versiunea 1.27: forma datelor dintre program și orice interfață, vizuală sau nu.
+// Contractul founderOS pentru interfețe, versiunea 1.28: forma datelor dintre program și orice interfață, vizuală sau nu.
 // E sursa de adevăr. Regulile și operațiile, pe limba omului: README.md. Exemple complete: exemple.json.
 // Cheile sunt fără diacritice; textele de afișat vin gata scrise, în limba organizației (`loc.limba`).
 // Aceeași formă, ca date pe care programul le rulează fără compilator: verifica.js. Testul le ține la fel.
 
-export type VersiuneContract = '1.27';
+export type VersiuneContract = '1.28';
 /** 1.16: gesturile pe lucrul pregătit (lista din `nucleu/pregatite.js`, citită de pagină la `GET /contract/gesturi`). */
 export type Gest = 'pastreaza' | 'corecteaza' | 'scoate' | 'nu-acum' | 'nu-e-cazul' | 'facut' | 'bagheta' | 'in-chat' | 'razgandire';
 /** ^[a-z0-9][a-z0-9-]{0,63}$: numele fișierului sau al folderului; stabil, nu depinde de titlu. */
@@ -342,13 +342,14 @@ export interface Decizie {
   iesiri: Iesire[];
 }
 
-/** 1.5: o ieșire: mai departe, la un subproces, la un sfârșit sau la alt proces. */
+/** 1.5: o ieșire: mai departe, la un subproces, la un sfârșit sau la alt proces; 1.28: sau la altă decizie, una după alta. */
 export interface Iesire {
   eticheta: string;
-  duce: 'mai-departe' | 'subproces' | 'sfarsit' | 'proces' | null;   // null: scrisă greșit (apare la goluri)
+  duce: 'mai-departe' | 'subproces' | 'sfarsit' | 'proces' | 'decizie' | null;   // null: scrisă greșit (apare la goluri)
   subproces: Cheie | null;
   sfarsit: Id | null;
   proces: Cheie | null;
+  decizie: Decizie | null;                        // 1.28: la `duce: decizie`, decizia următoare, întreagă; cine închide taskul alege drumul („da › nu”)
 }
 
 /** 1.5: partea din procedură a unui pas. */

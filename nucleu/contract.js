@@ -225,6 +225,8 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
         subproces: e.duce.fel === 'subproces' ? daca('subproces', `${p.id}/${e.duce.id}`) || (p.subprocese.some((s) => s.id === e.duce.id) ? k('subproces', `${p.id}/${e.duce.id}`) : null) : null,
         sfarsit: e.duce.fel === 'sfarsit' && p.sfarsituri.some((s) => s.id === e.duce.id) ? e.duce.id : null,
         proces: e.duce.fel === 'proces' ? daca('proces', e.duce.id) : null,
+        // 1.28 (decizie după decizie): ieșirea care duce la altă decizie o are în ea, întreagă
+        decizie: e.duce.fel === 'decizie' ? decizia(e.decizie) : null,
       })),
     });
     // somnul locului n-are rol (24 nov.): nici într-un loc vechi, cu rolul rămas pe activitate până la aducerea la zi
@@ -250,7 +252,7 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
     for (const a of act.filter((x) => !x.subproces)) {
       activitatea(a, pk);
       // 1.5: un subproces la care duce decizia activității stă tot după ea (ieșirea îi ține locul lui `dupa`)
-      const dinDecizie = a.decizie ? a.decizie.iesiri.filter((e) => e.duce.fel === 'subproces').map((e) => e.duce.id) : [];
+      const dinDecizie = model.iesiriFinale(a.decizie).filter((e) => e.duce.fel === 'subproces').map((e) => e.duce.id);
       sub.filter((s) => s.dupa === a.id || (!s.dupa && dinDecizie.includes(s.id))).forEach(subprocesul);
     }
     sub.forEach(subprocesul);

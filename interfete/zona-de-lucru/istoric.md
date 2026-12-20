@@ -1,5 +1,9 @@
 # Istoricul Zonei de lucru
 
+## 1.33.0, 20 dec. 2026
+
+La un task cu două decizii la rând, „Gata” arată amândouă întrebările, iar butoanele sunt drumurile întregi („calificat › special”). Diagrama procesului desenează deciziile una după alta (piesele comune, odată cu aplicația founderOS 2.46.0). Rămâne pe contractul 1.18; o decizie de după alta o vede doar cu programul de la contractul 1.28.
+
 ## 1.32.0, 20 dec. 2026
 
 Diagrama procesului e mai ordonată: fiecare bandă rămâne pe un singur rând, drumul principal ocolește pe sus ramura din banda deciziei, iar întoarcerile spre aceeași cutie se unesc într-un punct (piesele comune, odată cu aplicația founderOS 2.45.0). Rămâne pe contractul 1.18.

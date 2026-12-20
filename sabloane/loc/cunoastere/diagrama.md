@@ -35,6 +35,24 @@ decizie:
 
 Programul nu evaluează condiții: la „Gata”, cine închide taskul alege ieșirea dintre cele scrise (`task.js incheie`, cu `"iesire": "<eticheta>"`). O ieșire spre un sfârșit închide cazul cu acel rezultat; spre alt proces, îl închide și deschide unul acolo, dacă procesul își ține cazurile în baza (altfel spune unde se lucrează). O decizie stă doar pe o activitate principală, dacă duce la un subproces.
 
+**Decizie după decizie** (metodologia 1.8): un romb pune o singură întrebare, iar pe fiecare ieșire scrie un singur răspuns, fără virgule care adună două răspunsuri („calificat, produs standard” sunt două). Două întrebări sunt două decizii: ieșirea primei poartă, în locul lui `duce`, decizia a doua, cu întrebarea, cine o ia și ieșirile ei (cel mult trei romburi la rând):
+
+```yaml
+decizie:
+  intrebare: "Leadul e calificat?"
+  iesiri:
+    - { eticheta: "nu", duce: "sfarsit:lead-pierdut" }
+    - eticheta: "da"
+      decizie:
+        intrebare: "Produsul e special?"
+        ia: operator-personalizari                 # o poate lua alt rol; rombul stă în banda lui
+        iesiri:
+          - { eticheta: "da", duce: "subproces:special" }
+          - { eticheta: "nu", duce: mai-departe }
+```
+
+La „Gata”, ieșirea se alege cu drumul întreg: `"iesire": "da › nu"` (se primește și `da > nu`). Când găsesc într-un proces o întrebare dublă, o despart așa sau o pun la „De lămurit”; programul o arată și el acolo.
+
 **Obiectele activității** (metodologia 1.4): `intrare` și `rezultat` pot numi obiecte, în stările lor: `{ obiect: lead, stare: calificat }` sau o listă (`- { obiect: oferta, stare: ciorna }`, `- "în Drive"`); textul liber rămâne bun. Când rezultatul trece la alt rol: `criteriu_predare: "are buget și termen"` (când îl poate prelua următorul). Activitatea se numește cu verb și obiect („Creare ofertă”).
 
 **Obiectul**, `operational/obiecte/<id>.md`: un lucru care trece prin fluxul de valoare; crește din procese, nu se scrie dinainte.

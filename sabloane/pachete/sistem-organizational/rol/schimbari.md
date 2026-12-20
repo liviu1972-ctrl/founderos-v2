@@ -4,6 +4,12 @@ Ce privește organizația, scris la sursa pachetului de câte ori o versiune nou
 
 Când harta spune că am schimbări necitite, urmez [îndrumarea schimbărilor](indrumari/schimbari.md).
 
+## 0.1.16, 20 decembrie 2026: metodologia 1.8, decizie după decizie
+
+Metodologia din biblioteca mea e acum versiunea 1.8. Un lucru nou: **o decizie poate urma altei decizii.** Un romb pune o singură întrebare, iar pe fiecare ieșire scrie un singur răspuns. Două întrebări puse deodată („E leadul calificat? Produsul e…”, cu ieșiri ca „calificat, produs standard”) sunt două decizii, una după alta.
+
+Ce fac aici: când scriu sau schimb un proces, pun câte o întrebare pe romb, în forma din `cunoastere/diagrama.md`. Când găsesc o întrebare dublă (programul o arată la „De lămurit”), îi propun responsabilului procesului s-o despărțim în două decizii; nu schimb procesul fără el.
+
 ## 0.1.15, 19 decembrie 2026: metodologia 1.7, cazurile de dinaintea activităților
 
 Metodologia din biblioteca mea e acum versiunea 1.7. Două lucruri noi:

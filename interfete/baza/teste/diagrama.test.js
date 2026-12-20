@@ -424,6 +424,49 @@ test('2.45.0, varianta A: un singur rând pe bandă; drumul principal pe sus; ra
   assert.ok(!g3.muchii.some((x) => x.k === 'S' || x.k === 'R'));
 });
 
+test('2.46.0, decizie după decizie: două romburi la rând, fiecare cu întrebarea și răspunsurile lui; al doilea în banda celui care îl ia', () => {
+  const m = formaCuTreiIesiri();
+  m.activitate.contactare.decizie = { intrebare: 'Leadul e calificat?', ia: null, iaDinAfara: false, iesiri: [
+    { eticheta: 'nu', duce: { fel: 'subproces', id: 'nec' } },
+    { eticheta: 'da', duce: { fel: 'decizie', id: null }, decizie: { intrebare: 'Produsul e special?', ia: null, iaDinAfara: false, iesiri: [
+      { eticheta: 'da', duce: { fel: 'subproces', id: 'spec' } },
+      { eticheta: 'nu', duce: { fel: 'mai-departe', id: null } }] } }] };
+  for (const desf of [new Set(), new Set(['nec', 'spec'])]) {
+    const { g, svg } = deseneaza(m, { desfacute: desf });
+    const N = g.N;
+    const spec = desf.size ? 'a:dimensiune@spec' : 's:spec';
+    const k = (de, la) => (g.muchii.find((x) => x.de === de && x.la === la) || {});
+    // drumul principal: activitatea, primul romb, al doilea romb, cererea
+    assert.deepStrictEqual(g.P.slice(1, 5), ['a:contactare', 'd:contactare', 'd:contactare.1', 'a:cerere']);
+    assert.strictEqual(k('d:contactare', 'd:contactare.1').eticheta, 'da');
+    assert.strictEqual(k('d:contactare.1', 'a:cerere').eticheta, 'nu');
+    // „nu” la prima: ramura ei pleacă din primul romb; „da” la a doua: din al doilea, drept în jos, în banda de dedesubt
+    assert.strictEqual(g.muchii.find((x) => x.la === (desf.size ? 'a:mesaj@nec' : 's:nec')).de, 'd:contactare');
+    assert.strictEqual(k('d:contactare.1', spec).k, 'W');
+    assert.strictEqual(N[spec].col, N['d:contactare.1'].col);
+    assert.match(svg, /Leadul e/);
+    assert.match(svg, /Produsul e/);
+  }
+  // al doilea romb îl ia alt rol: stă în banda lui
+  m.activitate.contactare.decizie.iesiri[1].decizie.ia = 'contabil';
+  const { g: g2 } = deseneaza(m);
+  assert.strictEqual(g2.N['d:contactare.1'].banda, 'rol:contabil');
+  // o decizie de după alta care nu e pe drumul principal atârnă sub cea dinaintea ei
+  const m3 = formaCuTreiIesiri();
+  m3.activitate.contactare.decizie = { intrebare: 'Leadul e calificat?', ia: null, iaDinAfara: false, iesiri: [
+    { eticheta: 'da', duce: { fel: 'mai-departe', id: null } },
+    { eticheta: 'nu', duce: { fel: 'decizie', id: null }, decizie: { intrebare: 'Revine peste o lună?', ia: null, iaDinAfara: false, iesiri: [
+      { eticheta: 'da', duce: { fel: 'subproces', id: 'nec' } },
+      { eticheta: 'nu', duce: { fel: 'sfarsit', id: 'refuzat' } }] } }] };
+  m3.subprocese = m3.subprocese.slice(0, 1);
+  const { g: g3 } = deseneaza(m3);
+  assert.ok(!g3.P.includes('d:contactare.1'));
+  assert.deepStrictEqual([g3.N['d:contactare.1'].col, g3.muchii.find((x) => x.la === 'd:contactare.1').k], [g3.N['d:contactare'].col, 'V']);
+  assert.ok(g3.muchii.some((x) => x.de === 'd:contactare.1' && x.la === 'sf:refuzat@contactare.1'));
+  // ieșirile de la capăt, cu drumul
+  assert.deepStrictEqual(S.iesiriFinale(m3.activitate.contactare.decizie).map((e) => e.eticheta), ['da', 'nu › da', 'nu › nu']);
+});
+
 test('2.45.0: întoarcerile spre aceeași cutie, pe dedesubt, intră prin același loc, unite pe coridor', () => {
   const m = formaCuTreiIesiri();
   // a doua ramură de dedesubt nu mai poate sta sub decizie (locul e luat): se întoarce pe coridor

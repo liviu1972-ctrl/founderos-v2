@@ -11,6 +11,7 @@ const T = require('../nucleu/taskuri');
 const R = require('../nucleu/ceas');
 const antet = require('../nucleu/antet');
 const { frontmatter } = require('../nucleu/yaml');
+const model = require('../nucleu/model');
 
 const RADACINA = path.join(__dirname, '..');
 process.env.FOUNDEROS_OM = 'liviu';
@@ -291,6 +292,39 @@ test('decizia: cine închide alege ieșirea; un sfârșit fără rezultat închi
   const I = T.incheie(yobi, t4.id, { versiune: t4.versiune, rezultat: 'reusita', explicatie: 'gata' }, MADALINA);
   assert.deepStrictEqual(C.dupaInchidere(yobi, I, {}, SISTEM), { urmator: null, cazInchis: false });
   assert.strictEqual(C.gaseste(yobi, c4.id).stare, 'deschis');
+});
+
+// §19, 157 (decizie după decizie, 20 dec.): „Ce răspunde clientul?”, iar la „acceptă”, „Plătește avans?”; cine închide
+// taskul alege drumul întreg („acceptă › nu”), ca o ieșire oarecare.
+test('S279: decizie după decizie: se alege drumul întreg; ieșirea de la capăt duce cazul; o ieșire de la jumătate e refuzată', () => {
+  const yobi = cuDecizie(radacina().yobi);
+  scrie(yobi, {
+    'operational/procese/ofertare/proces.md': '---\nid: ofertare\ntitlu: "Ofertare"\nrezultat: "oferta acceptată"\ndeclansator:\n  fel: om\nactivitati: [calcul-pret, trimitere]\ndin_afara: [{ id: client, titlu: "Clientul" }]\nsfarsituri:\n  - { id: acceptata, titlu: "Ofertă acceptată", fel: rezultat, proces: facturare }\n  - { id: pierdut, titlu: "Client pierdut", fel: fara-rezultat }\nsubprocese:\n  - { id: negociere, responsabil: vanzari, cand: "clientul cere alt preț", activitati: [recalculare], apoi: trimitere }\n  - { id: avans, responsabil: vanzari, cand: "fără avans", activitati: [garantie] }\n---\n',
+    'operational/procese/ofertare/activitati/garantie.md': activitate('garantie', { titlu: 'Cererea garanției', fel: 'manual' }),
+    'operational/procese/ofertare/activitati/trimitere.md': activitate('trimitere', { titlu: 'Trimiterea ofertei', fel: 'manual', extra: 'asteapta: client\ndecizie:\n  intrebare: "Ce răspunde clientul?"\n  ia: client\n  iesiri:\n    - eticheta: "acceptă"\n      decizie:\n        intrebare: "Plătește avans?"\n        iesiri:\n          - { eticheta: "da", duce: mai-departe }\n          - { eticheta: "nu", duce: "subproces:avans" }\n    - { eticheta: "alt preț", duce: "subproces:negociere" }\n    - { eticheta: "nu acceptă", duce: "sfarsit:pierdut" }\n' }),
+  });
+  assert.deepStrictEqual(model.verifica(yobi).filter((x) => /trimitere|garantie|avans/.test(x)), []);
+  const p = model.proces(yobi, 'ofertare');
+  const a = model.activitate(yobi, 'ofertare', 'trimitere');
+  assert.deepStrictEqual(model.iesiriFinale(a.decizie).map((e) => [e.eticheta, e.duce.fel]), [['acceptă › da', 'mai-departe'], ['acceptă › nu', 'subproces'], ['alt preț', 'subproces'], ['nu acceptă', 'sfarsit']]);
+  assert.deepStrictEqual(model.goluri(yobi, p).filter((g) => g.parte === 'decizie'), []);
+  const task = (...args) => { try { return JSON.parse(execFileSync('node', [path.join(RADACINA, 'task.js'), ...args, '--loc', yobi], { env: { ...process.env, FOUNDEROS_OM: 'madalina' } }).toString()); } catch (e) { return JSON.parse(String(e.stdout)); } };
+  const pana = (titlu) => { const { caz, task: t1 } = C.deschide(yobi, { proces: 'ofertare', titlu }, MADALINA); return { caz, t: inchide(yobi, t1, 'preț').urmator }; };
+  const { t } = pana('Ofertă A');
+  const fara = task('incheie', t.id, JSON.stringify({ versiune: t.versiune, rezultat: 'reusita' }));
+  assert.match(fara.mesaj, /decizii, una după alta: Ce răspunde clientul\? Plătește avans\? Alege ieșirea .*„acceptă › da”, „acceptă › nu”, „alt preț”, „nu acceptă”/);
+  // o ieșire de la jumătate nu duce nicăieri: refuzată
+  assert.strictEqual(task('incheie', t.id, JSON.stringify({ versiune: t.versiune, rezultat: 'reusita', iesire: 'acceptă' })).eroare, 'validare');
+  // „acceptă › nu” (scris și cu „>”): subprocesul avansului
+  const s = task('incheie', t.id, JSON.stringify({ versiune: t.versiune, rezultat: 'reusita', iesire: 'acceptă > nu' }));
+  assert.strictEqual(s.urmator.activitate, 'garantie');
+  // „acceptă › da”: mai departe, la sfârșitul cu rezultat
+  const { caz: c2, t: t2 } = pana('Ofertă B');
+  const ok = task('incheie', t2.id, JSON.stringify({ versiune: t2.versiune, rezultat: 'reusita', iesire: 'acceptă › da' }));
+  assert.deepStrictEqual([ok.cazInchis, C.gaseste(yobi, c2.id).sfarsit], [true, 'acceptata']);
+  // regula rombului: două întrebări într-un romb sunt „de lămurit”
+  scrie(yobi, { 'operational/procese/ofertare/activitati/calcul-pret.md': activitate('calcul-pret', { titlu: 'Calculul prețului', fel: 'manual', extra: 'decizie:\n  intrebare: "E client nou? Are datorii?"\n  iesiri:\n    - { eticheta: "da", duce: mai-departe }\n    - { eticheta: "nu", duce: "sfarsit:pierdut" }\n' }) });
+  assert.match(model.goluri(yobi, model.proces(yobi, 'ofertare')).map((g) => g.intrebare).join('\n'), /pune două întrebări într-un romb/);
 });
 
 test('scenariul F: o activitate fără pași dă un task fără checklist, care se închide cu un rezultat', () => {

@@ -32,6 +32,8 @@
       const st = el && r.stare ? ((el.campuri && el.campuri.stari) || []).find((s) => s.id === r.stare) : null;
       return { id: el ? el.id : r.obiect, cheie: el ? el.cheie : null, titlu: el ? el.titlu : r.obiect, stare: st ? st.titlu : r.stare || null, necunoscut: !el || (!!r.stare && !st) };
     };
+    // 2.46.0 (contractul 1.28): o ieșire poate duce la altă decizie, scrisă întreagă în ea
+    const dz = (d) => (!d ? null : { intrebare: d.intrebare || '', ia: d.ia, iaDinAfara: d.iaDinAfara, iesiri: d.iesiri.map((e) => ({ eticheta: e.eticheta, duce: { fel: e.duce, id: e.duce === 'subproces' ? idDin(e.subproces) : e.duce === 'sfarsit' ? e.sfarsit : e.duce === 'proces' ? idDin(e.proces) : null }, decizie: e.duce === 'decizie' ? dz(e.decizie) : null })) });
     const pune = (a) => {
       const c = a.campuri;
       const d = c.decizie;
@@ -39,7 +41,7 @@
         predaObiect: obiectul((c.rezultate || [])[0]), maiMulte: Math.max(0, (c.rezultate || []).length - 1), criteriuPredare: c.criteriuPredare || null,
         cheie: a.cheie, titlu: a.titlu, rol: c.rol, fel_de_lucru: c.felDeLucru, asteapta: c.asteapta || null, unelte: c.unelte || [], pasi: c.pasi || [],
         procedura: c.procedura || '', pasiProcedurii: c.pasiProcedurii || [], termen_zile: c.termenZile, intrare: c.intrare, rezultat: c.rezultat,
-        decizie: d ? { intrebare: d.intrebare || '', ia: d.ia, iaDinAfara: d.iaDinAfara, iesiri: d.iesiri.map((e) => ({ eticheta: e.eticheta, duce: { fel: e.duce, id: e.duce === 'subproces' ? idDin(e.subproces) : e.duce === 'sfarsit' ? e.sfarsit : e.duce === 'proces' ? idDin(e.proces) : null } })) } : null,
+        decizie: dz(d),
       };
     };
     const activitati = [];
@@ -90,6 +92,18 @@
 
   // ---------- 2. Din model în graf: nodurile, legăturile, ramurile, benzile, fazele ----------
 
+  // 2.46.0 (decizie după decizie, §19, 157): deciziile unei activități, prima și cele de după ea; dacă drumul spre
+  // „mai departe” trece printr-o decizie; ieșirile de la capăt, cu drumul de răspunsuri („da › nu”). Merg și pe forma
+  // din contract (`duce` e text), și pe cea a desenului (`duce.fel`).
+  const felIesire = (e) => (e && e.duce && typeof e.duce === 'object' ? e.duce.fel : e && e.duce);
+  const deciziile = (d) => (!d ? [] : [d, ...d.iesiri.flatMap((e) => (felIesire(e) === 'decizie' && e.decizie ? deciziile(e.decizie) : []))]);
+  const spreDrum = (d) => d.iesiri.some((e) => felIesire(e) === 'mai-departe' || (felIesire(e) === 'decizie' && e.decizie && spreDrum(e.decizie)));
+  function iesiriFinale(d, drum = []) {
+    if (!d) return [];
+    return d.iesiri.flatMap((e) => (felIesire(e) === 'decizie' && e.decizie ? iesiriFinale(e.decizie, [...drum, e.eticheta])
+      : [Object.assign({}, e, { eticheta: [...drum, e.eticheta].join(' › '), drum: [...drum, e.eticheta] })]));
+  }
+
   function textDeclansator(m) {
     const d = m.declansator || {};
     if (d.fel === 'om' || !d.fel) return 'pornește un om';
@@ -112,7 +126,7 @@
     const vezi = (b) => { if (!ordine.includes(b)) ordine.push(b); };
     (m.din_afara || []).forEach((x) => vezi(bandaCui(x.id)));
     (m.benzi || []).forEach((r) => { if (!afara.has(r)) vezi(bandaCui(r)); });
-    m.activitati.forEach((id) => { const a = A[id]; if (!a) return; vezi(bandaCui(a.rol)); if (a.decizie) vezi(bandaCui(a.decizie.ia || a.rol)); });
+    m.activitati.forEach((id) => { const a = A[id]; if (!a) return; vezi(bandaCui(a.rol)); deciziile(a.decizie).forEach((d) => vezi(bandaCui(d.ia || a.rol))); });
     (m.subprocese || []).forEach((s) => { if (s.responsabil) vezi(bandaCui(s.responsabil)); s.activitati.forEach((id) => A[id] && vezi(bandaCui(A[id].rol))); });
 
     // fazele: o fază strânsă ține locul activităților ei (și al deciziilor lor) într-o singură cutie
@@ -127,6 +141,7 @@
     const P = [];
     const N = {};
     const nod = (n) => { noduri.push(n); N[n.id] = n; return n; };
+    const NOD = new Map();
     const vii = m.activitati.filter((id) => A[id]);
     nod({ id: 'start', cheie: 'start', fel: 'start', banda: bandaCui(vii[0] && A[vii[0]].rol), titlu: textDeclansator(m), principal: true });
     P.push('start');
@@ -140,7 +155,21 @@
       }
       nod({ id: `a:${id}`, cheie: `a:${id}`, fel: 'activitate', ref: id, banda: bandaCui(a.rol), titlu: a.titlu, principal: true, scos: !!a.scos });
       P.push(`a:${id}`);
-      if (a.decizie) { nod({ id: `d:${id}`, cheie: `d:${id}`, fel: 'decizie', ref: id, banda: bandaCui(a.decizie.ia || a.rol), titlu: a.decizie.intrebare || '?', principal: true }); P.push(`d:${id}`); }
+      // 2.46.0: după decizie, pe drumul principal, deciziile la care duce ieșirea spre „mai departe”, una după alta;
+      // fiecare romb stă în banda celui care îl ia. `cale` sunt indicii ieșirilor de la prima decizie până la el.
+      let d = a.decizie;
+      let did = `d:${id}`;
+      const cale = [];
+      while (d) {
+        nod({ id: did, cheie: did, fel: 'decizie', ref: id, dz: d, cale: [...cale], banda: bandaCui(d.ia || a.rol), titlu: d.intrebare || '?', principal: true });
+        NOD.set(d, did);
+        P.push(did);
+        const k = d.iesiri.findIndex((e) => felIesire(e) === 'decizie' && e.decizie && spreDrum(e.decizie));
+        if (k < 0) break;
+        d = d.iesiri[k].decizie;
+        did = `${did}.${k}`;
+        cale.push(k);
+      }
     });
     const sfs = m.sfarsituri || [];
     const sfRez = sfs.find((s) => s.fel === 'rezultat');
@@ -153,33 +182,61 @@
     for (let i = 0; i < P.length - 1; i++) {
       const de = P[i];
       let et = null;
-      if (de.startsWith('d:')) { const e = A[de.slice(2)].decizie.iesiri.find((x) => x.duce && x.duce.fel === 'mai-departe'); et = e ? e.eticheta : null; }
+      // de pe o decizie, eticheta ieșirii care duce la nodul următor: la decizia de după ea, sau „mai departe”
+      if (N[de].fel === 'decizie' && N[de].dz) {
+        const urm = N[P[i + 1]];
+        const e = N[de].dz.iesiri.find((x) => urm && urm.dz && x.decizie === urm.dz) || N[de].dz.iesiri.find((x) => felIesire(x) === 'mai-departe');
+        et = e ? e.eticheta : null;
+      }
       muchii.push({ de, la: P[i + 1], eticheta: et, principal: true, punctat: de === 'sf:rezultat' });
     }
-    const urmatorul = (id) => { let k = P.indexOf(id); if (P[k].startsWith('a:') && P[k + 1] === `d:${P[k].slice(2)}`) k++; return P[k + 1] || null; };
+    // nodul de după `id` pe drumul principal, trecând peste decizia (sau deciziile) activității lui
+    const urmatorul = (id) => {
+      // o decizie care atârnă (nu e pe drumul principal) se socotește de la prima decizie a activității ei
+      let k = P.indexOf(id) >= 0 ? P.indexOf(id) : N[id] && N[id].fel === 'decizie' ? P.indexOf(`d:${N[id].ref}`) : -1;
+      if (k < 0) return null;
+      const ref = N[P[k]].ref;
+      while (ref && P[k + 1] && N[P[k + 1]].fel === 'decizie' && N[P[k + 1]].ref === ref) k++;
+      return P[k + 1] || null;
+    };
 
-    // Ieșirile deciziilor (o decizie dintr-o fază strânsă pleacă din cutia fazei).
+    // Ieșirile deciziilor (o decizie dintr-o fază strânsă pleacă din cutia fazei, cu ieșirile de la capăt).
     const plecari = {};
+    const iesirea = (e, d, id) => {
+      const t = e.duce || {};
+      const cu = d === `d:${id}` || d.startsWith('f:') ? id : d.slice(2);
+      if (t.fel === 'sfarsit') {
+        const sf = sfs.find((s) => s.id === t.id);
+        if (sf && sf.fel === 'rezultat') { muchii.push({ de: d, la: 'sf:rezultat', eticheta: e.eticheta }); return; }
+        const nid = `sf:${t.id}@${cu}`;
+        nod({ id: nid, cheie: `sf:${t.id}`, fel: 'pierdut', banda: N[d].banda, titlu: (sf && sf.titlu) || t.id, ref: t.id });
+        jos.push({ id: nid, dep: d });
+        muchii.push({ de: d, la: nid, eticheta: e.eticheta, fel: 'V' });
+      } else if (t.fel === 'proces') {
+        const nid = `p:${t.id}@${cu}`;
+        nod({ id: nid, cheie: `p:${t.id}`, fel: 'proces', banda: N[d].banda, titlu: ctx.proces(t.id), proces: t.id });
+        jos.push({ id: nid, dep: d });
+        muchii.push({ de: d, la: nid, eticheta: e.eticheta, fel: 'V' });
+      } else if (t.fel === 'subproces') plecari[t.id] = { dep: d, eticheta: e.eticheta };
+    };
     m.activitati.forEach((id) => {
       const a = A[id];
       if (!a || !a.decizie) return;
-      const d = loc(id) || `d:${id}`;
-      (a.decizie.iesiri || []).forEach((e) => {
-        const t = e.duce || {};
-        if (t.fel === 'sfarsit') {
-          const sf = sfs.find((s) => s.id === t.id);
-          if (sf && sf.fel === 'rezultat') { muchii.push({ de: d, la: 'sf:rezultat', eticheta: e.eticheta }); return; }
-          const nid = `sf:${t.id}@${id}`;
-          nod({ id: nid, cheie: `sf:${t.id}`, fel: 'pierdut', banda: N[d].banda, titlu: (sf && sf.titlu) || t.id, ref: t.id });
-          jos.push({ id: nid, dep: d });
-          muchii.push({ de: d, la: nid, eticheta: e.eticheta, fel: 'V' });
-        } else if (t.fel === 'proces') {
-          const nid = `p:${t.id}@${id}`;
-          nod({ id: nid, cheie: `p:${t.id}`, fel: 'proces', banda: N[d].banda, titlu: ctx.proces(t.id), proces: t.id });
-          jos.push({ id: nid, dep: d });
-          muchii.push({ de: d, la: nid, eticheta: e.eticheta, fel: 'V' });
-        } else if (t.fel === 'subproces') plecari[t.id] = { dep: d, eticheta: e.eticheta };
+      if (loc(id)) { iesiriFinale(a.decizie).forEach((e) => iesirea(e, loc(id), id)); return; }
+      // 2.46.0: o decizie de după alta care nu e pe drumul principal atârnă sub cea dinaintea ei, cu ieșirile ei
+      const toate = (dz, dep) => dz.iesiri.forEach((e, k) => {
+        if (felIesire(e) !== 'decizie' || !e.decizie) { iesirea(e, dep, id); return; }
+        let nid = NOD.get(e.decizie);
+        if (!nid) {
+          nid = `${dep}.${k}`;
+          nod({ id: nid, cheie: nid, fel: 'decizie', ref: id, dz: e.decizie, cale: [...N[dep].cale, k], banda: bandaCui(e.decizie.ia || a.rol), titlu: e.decizie.intrebare || '?' });
+          NOD.set(e.decizie, nid);
+          jos.push({ id: nid, dep });
+          muchii.push({ de: dep, la: nid, eticheta: e.eticheta, fel: 'V' });
+        }
+        toate(e.decizie, nid);
       });
+      toate(a.decizie, `d:${id}`);
     });
 
     // Subprocesele: ramuri care pleacă dintr-o ieșire, de sub o activitate (`dupa`) sau de oriunde.
@@ -226,7 +283,7 @@
       return { id, rol: r, titlu: r === '?' ? 'Fără rol' : (R ? R.titlu : r), titulari: R ? R.titulari : [], agent: R ? R.agent : null };
     });
     // fazele desfăcute, cu nodurile lor (activitățile și deciziile), ca desenul să le pună o acoladă deasupra
-    const faze = (m.faze || []).filter((f) => !strante.has(f.id)).map((f) => ({ id: f.id, titlu: f.titlu, noduri: f.activitati.flatMap((a) => [`a:${a}`, `d:${a}`]).filter((x) => N[x]) })).filter((f) => f.noduri.length);
+    const faze = (m.faze || []).filter((f) => !strante.has(f.id)).map((f) => ({ id: f.id, titlu: f.titlu, noduri: f.activitati.flatMap((a) => [`a:${a}`, ...noduri.filter((n) => n.fel === 'decizie' && n.ref === a && n.principal).map((n) => n.id)]).filter((x) => N[x]) })).filter((f) => f.noduri.length);
     // 2.22.0: săgeata care pleacă dintr-o activitate (nu spre un subproces) poartă ce predă: obiectul, în starea lui, și
     // predarea, când rezultatul trece la alt rol; textul obiectului îi spune așezării cât loc îi trebuie
     muchii.forEach((mu) => {
@@ -388,25 +445,34 @@
       let off = 0;
       const rs = ramDe[id] || [];
       const dec = id.startsWith('d:') && !(act && act.banda !== n.banda);
+      // 2.46.0 (decizie după decizie): după romb urmează alt romb al aceleiași activități; ramurile primului nu se pun
+      // între ele: stau dedesubt și pleacă din vârful de jos, iar al doilea romb vine imediat după primul
+      const kP = g.P.indexOf(id);
+      const lant = id.startsWith('d:') && N[g.P[kP + 1]] && N[g.P[kP + 1]].fel === 'decizie' && N[g.P[kP + 1]].ref === n.ref;
+      if (lant) rs.forEach((r) => { r.subLant = true; });
       // 2.45.0 (varianta A, Liviu, 20 dec.: „pe aceeași bandă activitățile, să nu treacă și dedesubt”): ramura care se
       // întoarce în șir și începe în banda deciziei stă imediat după ea, pe rândul șirului; drumul principal o ocolește pe sus
-      const r0 = dec && o === 'oriz' ? rs.find((r) => r.inline && r.items.length && N[r.items[0]].banda === n.banda) || null : null;
+      const r0 = dec && !lant && o === 'oriz' ? rs.find((r) => r.inline && r.items.length && N[r.items[0]].banda === n.banda) || null : null;
       if (r0) r0.rand0 = true;
       // 2.44.0 (Liviu, 20 dec.: săgeata de după decizie „prea lungă”): ramura care se întoarce în șir și începe în altă
       // bandă stă în coloana deciziei, dedesubt sau deasupra, cu o săgeată dreaptă (W); altfel împingea șirul cu o coloană.
       // 2.45.0: oricare dintre ramuri (nu doar prima); deasupra doar când vârful de sus nu e al drumului principal
       const colDec = dec && !g.jos.some((b) => b.dep === id)
         ? rs.find((r) => r.inline && r.items.length && N[r.items[0]].banda !== n.banda && (!r0 || bi[N[r.items[0]].banda] > bi[n.banda])) || null : null;
-      [colDec, r0, ...rs.filter((r) => r !== colDec && r !== r0)].filter(Boolean).forEach((r) => {
-        const sus = r === colDec;
+      // în lanț, ramura din banda romburilor stă chiar sub primul romb (ca în macheta „decizie după decizie”)
+      const subRomb = lant ? rs.find((r) => r.items.length && N[r.items[0]].banda === n.banda) || null : null;
+      [colDec, subRomb, r0, ...rs.filter((r) => r !== colDec && r !== r0 && r !== subRomb)].filter(Boolean).forEach((r) => {
+        const sus = r === colDec || r === subRomb;
         r.col0 = n.col + (sus ? 0 : 1) + off;
         off += r.items.length - (sus ? 1 : 0);
-        if (r.inline) rez = off;
+        if (r.inline && !lant) rez = off;
       });
       c = n.col + 1 + rez;
     });
     g.ramuri.forEach((r) => r.items.forEach((id, k) => { N[id].col = r.col0 + k; }));
     g.jos.forEach((b) => { N[b.id].col = N[b.dep].col; });
+    // 2.46.0: ramurile unei decizii care atârnă (decizie după decizie, în afara drumului principal) încep lângă ea
+    g.ramuri.filter((r) => r.col0 === undefined && N[r.dep]).forEach((r) => { r.col0 = N[r.dep].col + 1; r.items.forEach((id, k) => { N[id].col = r.col0 + k; }); });
     // 2.43.0: subprocesele fluxului de valoare stau în coloana procesului lor
     (g.sub || []).forEach((b) => { N[b.id].col = N[b.dep].col; });
 
@@ -434,7 +500,7 @@
       Object.keys(peB).forEach((b) => {
         const ns = peB[b];
         // 2.45.0: ramura unei decizii care se întoarce în șir are coloanele ei; stă pe rândul șirului, banda nu crește
-        let rr = are[b] && !(o === 'oriz' && r.inline && r.dep.startsWith('d:')) ? 1 : 0;
+        let rr = are[b] && !(o === 'oriz' && r.inline && !r.subLant && r.dep.startsWith('d:')) ? 1 : 0;
         while (!liber(b, rr, ns.map((n) => n.col))) rr++;
         ns.forEach((n) => { n.rand = rr; pune(b, rr, n.col); });
       });
@@ -459,6 +525,8 @@
       let k = m.fel;
       if (!k) {
         if (t.col === s.col && s.banda !== t.banda) k = 'W';
+        // 2.46.0: ramura de sub romb, în aceeași bandă: drept în jos, din vârful de jos
+        else if (t.col === s.col && s.banda === t.banda && t.rand > s.rand && m.plecare) k = 'V';
         // 2.45.0: S, drumul principal care ar trece prin ramura așezată pe rândul lui: din vârful de sus, pe coridorul
         // de deasupra rândului, apoi în jos, în cutia următoare
         else if (o === 'oriz' && s.principal && t.principal && s.banda === t.banda && s.rand === t.rand && t.col > s.col + 1
@@ -644,7 +712,9 @@
     // nu între o activitate și decizia ei (acolo nu încape nimic)
     const inSub = (id) => /@/.test(id);
     const locuri = g.muchii.filter((m) => (m.principal || inSub(m.de) || inSub(m.la)) && m.pts && m.dif !== 'dispare' && m.de !== 'sf:rezultat'
-      && !(N[m.de] && N[m.de].scos) && !(N[m.la] && N[m.la].scos) && !(m.de.startsWith('a:') && m.la === `d:${m.de.slice(2)}`)).map((m) => {
+      && !(N[m.de] && N[m.de].scos) && !(N[m.la] && N[m.la].scos) && !(m.de.startsWith('a:') && m.la === `d:${m.de.slice(2)}`)
+      // 2.46.0: nici între două decizii ale aceleiași activități
+      && !(N[m.de] && N[m.la] && N[m.de].fel === 'decizie' && N[m.la].fel === 'decizie' && N[m.de].ref === N[m.la].ref)).map((m) => {
       const [a, b] = m.pts.length > 2 ? [m.pts[1], m.pts[2]] : [m.pts[0], m.pts[1]];
       const p = m.pts.length > 2 ? (o === 'oriz' ? [a[0], (a[1] + b[1]) / 2] : [(a[0] + b[0]) / 2, a[1]]) : [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
       return { de: m.de, la: m.la, x: p[0], y: p[1] };
@@ -796,9 +866,14 @@
       if (o.arata && !mu.dif) kids.push(E('path', { class: 'm-loc', d: cale(mu.pts), 'data-muchie': cheie }));
       if (mu.eticheta) {
         const p = locEticheta(mu);
-        // 2.45.0: în jos, spre un subproces desfăcut: eticheta stă deasupra titlului lui
-        const t = (g.N || {})[mu.la];
-        if (p && !vert && mu.k === 'W' && t && t.primulDin && mu.pts.length === 2 && mu.pts[1][1] > mu.pts[0][1]) p[1] = (mu.pts[0][1] + mu.pts[1][1] - 28) / 2;
+        // 2.46.0: drept în jos sau în sus dintr-un romb: eticheta stă lângă vârf, în dreapta liniei, ca să nu cadă pe o
+        // linie care trece pe acolo sau pe titlul unui subproces desfăcut
+        const s = (g.N || {})[mu.de];
+        if (p && !vert && (mu.k === 'W' || mu.k === 'V') && s && s.fel === 'decizie' && mu.pts.length === 2 && mu.pts[0][0] === mu.pts[1][0]) {
+          const jos = mu.pts[1][1] > mu.pts[0][1] ? 1 : -1;
+          p[0] = mu.pts[0][0] + (lat(mu.eticheta, FONT_ET) + 16) / 2 + 5;
+          p[1] = mu.pts[0][1] + jos * 16;
+        }
         if (p) etichete.push({ p, t: mu.eticheta, dif: mu.dif });
       }
     });
@@ -808,7 +883,8 @@
     if (!vert) g.noduri.forEach((n) => {
       if (!n.primulDin) return;
       const x0 = n.x - n.w / 2;
-      const dupa = g.noduri.filter((x) => x.banda === n.banda && x.rand === n.rand && x.sub !== n.sub && x.x - x.w / 2 > x0).map((x) => x.x - x.w / 2);
+      // 2.46.0: pe orice rând al benzii (sub un romb, linia lui coboară pe lângă titlu)
+      const dupa = g.noduri.filter((x) => x.banda === n.banda && x.sub !== n.sub && x.x - x.w / 2 > x0).map((x) => x.x - x.w / 2);
       n.latSub = dupa.length ? Math.min(...dupa) - x0 - 10 : null;
     });
     g.noduri.forEach((n) => kids.push(nod(n, o, vert, lat, ic)));
@@ -1214,7 +1290,7 @@
     const trimite = {};
     procese.forEach((p) => {
       const rez = (p.campuri.sfarsituri || []).find((s) => s.fel === 'rezultat');
-      const spre = [rez && rez.proces, ...idx.copii(p.cheie, 'activitate').flatMap((a) => ((a.campuri.decizie || {}).iesiri || []).map((e) => e.proces))].filter(Boolean).map(idDin);
+      const spre = [rez && rez.proces, ...idx.copii(p.cheie, 'activitate').flatMap((a) => iesiriFinale(a.campuri.decizie).map((e) => e.proces))].filter(Boolean).map(idDin);
       trimite[p.id] = [...new Set(spre)].filter((x) => x !== p.id);
       A[p.id] = { titlu: p.titlu, rol: null, fel_de_lucru: 'asistat', iconita: 'workflow', cheie: p.cheie };
     });
@@ -1264,7 +1340,7 @@
       (el.campuri.sfarsituri || []).forEach((s) => { if (s.proces) r.push({ proces: idDin(s.proces), eticheta: s.titlu, de: null }); });
       idx.copii(el.cheie, 'activitate').forEach((a) => {
         const d = a.campuri.decizie;
-        ((d && d.iesiri) || []).forEach((e) => { if (e.proces) r.push({ proces: idDin(e.proces), eticheta: e.eticheta, de: a.cheie, intrebare: d.intrebare }); });
+        iesiriFinale(d).forEach((e) => { if (e.proces) r.push({ proces: idDin(e.proces), eticheta: e.eticheta, de: a.cheie, intrebare: d.intrebare }); });
       });
       const vazute = new Set();
       return r.filter((x) => x.proces && x.proces !== el.id && !vazute.has(x.proces) && vazute.add(x.proces));
@@ -1352,5 +1428,5 @@
   // Ordinea benzilor rolurilor pe care o vede omul (id-urile rolurilor, fără cei din afară), de trimis cu gestul.
   const benzileVazute = (L) => L.benzi.filter((b) => b.rol && b.rol !== '?').map((b) => b.rol);
 
-  return { modelDin, contextDin, grafDin, aseaza, deseneaza, text, amprenta, estimare, rupe, hartaGraf, golPe, STIL, CULORI, stilDeScos, DIM, K, diferenta, grafCuDif, cazPeGraf, loculCazului, cilindru, fluxGraf, loculAdaugarii, bandaLa, benzileVazute };
+  return { iesiriFinale, deciziile, modelDin, contextDin, grafDin, aseaza, deseneaza, text, amprenta, estimare, rupe, hartaGraf, golPe, STIL, CULORI, stilDeScos, DIM, K, diferenta, grafCuDif, cazPeGraf, loculCazului, cilindru, fluxGraf, loculAdaugarii, bandaLa, benzileVazute };
 }));

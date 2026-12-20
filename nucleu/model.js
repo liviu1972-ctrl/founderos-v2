@@ -260,7 +260,7 @@ function declansator(v) {
 // fazele (`faze`), la subproces responsabilul, rezultatul și eticheta; la activitate `asteapta` și `decizie`.
 
 const FELURI_SFARSIT = ['rezultat', 'fara-rezultat'];
-const FELURI_IESIRE = ['mai-departe', 'subproces', 'sfarsit', 'proces'];
+const FELURI_IESIRE = ['mai-departe', 'subproces', 'sfarsit', 'proces', 'decizie'];
 const harti = (v) => (Array.isArray(v) ? v : []).filter(eHarta);
 
 // Unde duce o ieșire a unei decizii, scrisă `duce: mai-departe | subproces:<id> | sfarsit:<id> | proces:<id>`.
@@ -272,10 +272,34 @@ function duce(v) {
   return m ? { fel: m[1], id: m[2], scris: s } : { fel: null, id: null, scris: s };
 }
 
-function decizie(v) {
+// 20 dec. (decizie după decizie, §19, 157): o ieșire poate duce la altă decizie, scrisă sub ea (`decizie:` în locul lui
+// `duce:`), cu întrebarea, cine o ia și ieșirile ei; cel mult trei romburi la rând.
+const ROMBURI_LA_RAND = 3;
+function decizie(v, nivel = 0) {
   if (!eHarta(v)) return null;
   // `criteriu` (metodologia 1.4, §3): după ce se alege, ca decizia să se ia acolo unde e informația; opțional
-  return { intrebare: text(v.intrebare), ia: text(v.ia), criteriu: text(v.criteriu), iesiri: harti(v.iesiri).map((e) => ({ eticheta: text(e.eticheta), duce: duce(e.duce) })) };
+  return {
+    intrebare: text(v.intrebare), ia: text(v.ia), criteriu: text(v.criteriu),
+    iesiri: harti(v.iesiri).map((e) => {
+      const urm = eHarta(e.decizie) && nivel < ROMBURI_LA_RAND - 1 ? decizie(e.decizie, nivel + 1) : null;
+      if (urm) return { eticheta: text(e.eticheta), duce: { fel: 'decizie', id: null, scris: 'decizie' }, decizie: urm };
+      return { eticheta: text(e.eticheta), duce: eHarta(e.decizie) ? { fel: null, id: null, scris: 'decizie (prea multe romburi la rând)' } : duce(e.duce) };
+    }),
+  };
+}
+
+// Deciziile unei activități: prima și cele de după ea, în ordine.
+function deciziile(d) {
+  return !d ? [] : [d, ...d.iesiri.flatMap((e) => (e.duce.fel === 'decizie' ? deciziile(e.decizie) : []))];
+}
+// Ieșirile de la capăt ale unei decizii (cele care nu duc la altă decizie), fiecare cu drumul ei de răspunsuri:
+// eticheta e drumul întreg, „da › nu”; la o singură decizie, eticheta ei, ca până acum. Asta alege cine închide taskul.
+const SEP_DRUM = ' › ';
+function iesiriFinale(d, drum = []) {
+  if (!d) return [];
+  return d.iesiri.flatMap((e) => (e.duce.fel === 'decizie'
+    ? iesiriFinale(e.decizie, [...drum, e.eticheta])
+    : [{ ...e, eticheta: [...drum, e.eticheta].join(SEP_DRUM), drum: [...drum, e.eticheta] }]));
 }
 
 // Procedura împărțită pe pași (raportul 31a): sub „## Procedura”, câte un „### 1. Titlu” pe pas, cu același număr ca
@@ -429,13 +453,16 @@ function goluri(loc, p, activ = activitatileProcesului(loc, p), executie = null)
     if (!a.rol) pune(p.grup === 'founderos' ? 'lamurit' : 'opreste', ka, 'rol', `Cine face „${a.titlu}”?`);
     else folosit(a.rol, a.felDeLucru !== 'autonom');
     if (a.felDeLucru === 'autonom' && !a.unelte.length) pune('lamurit', ka, null, `Cu ce unelte lucrează agentul la „${a.titlu}”?`);
-    const d = a.decizie;
-    if (!d) continue;
-    if (d.ia) folosit(d.ia, false);
-    if (d.iesiri.length < 2) pune('lamurit', ka, 'decizie', `Ce se întâmplă dacă răspunsul la „${d.intrebare || a.titlu}” nu e „${(d.iesiri[0] || {}).eticheta || 'da'}”?`);
-    for (const e of d.iesiri) if (!tintaIesirii(p, e)) pune('opreste', ka, 'decizie', `Unde duce ieșirea „${e.eticheta || '?'}” a deciziei „${d.intrebare || a.titlu}”?`);
+    if (!a.decizie) continue;
+    for (const d of deciziile(a.decizie)) {
+      if (d.ia) folosit(d.ia, false);
+      if (d.iesiri.length < 2) pune('lamurit', ka, 'decizie', `Ce se întâmplă dacă răspunsul la „${d.intrebare || a.titlu}” nu e „${(d.iesiri[0] || {}).eticheta || 'da'}”?`);
+      // regula rombului (§19, 157): o singură întrebare; răspunsurile la ea pot fi mai multe („Ce răspunde clientul?”)
+      if ((String(d.intrebare || '').match(/\?/g) || []).length >= 2) pune('lamurit', ka, 'decizie', `„${d.intrebare}” pune două întrebări într-un romb. Le despărțim în două decizii, una după alta?`);
+      for (const e of d.iesiri) if (e.duce.fel !== 'decizie' && !tintaIesirii(p, e)) pune('opreste', ka, 'decizie', `Unde duce ieșirea „${e.eticheta || '?'}” a deciziei „${d.intrebare || a.titlu}”?`);
+    }
   }
-  const dinDecizii = new Set(activ.flatMap((a) => (a.decizie ? a.decizie.iesiri : []).filter((e) => e.duce.fel === 'subproces').map((e) => e.duce.id)));
+  const dinDecizii = new Set(activ.flatMap((a) => iesiriFinale(a.decizie)).filter((e) => e.duce.fel === 'subproces').map((e) => e.duce.id));
   for (const s of p.subprocese.filter((x) => x.id)) {
     const ks = `subproces:${p.id}/${s.id}`;
     const nume = s.titlu || s.cand || s.id;
@@ -907,19 +934,25 @@ function verificaDiagrama(loc, p, activ, pb) {
   for (const a of activ.values()) {
     const ab = (m) => pb(`activitatea „${a.id}”: ${m}`);
     if (a.asteapta && !afara.has(a.asteapta)) ab(`„asteapta: ${a.asteapta}” nu e unul din cei din afară ai procesului (din_afara)`);
+    if (!a.decizie) continue;
+    for (const d of deciziile(a.decizie)) {
+      const cu = d === a.decizie ? 'decizia' : `decizia „${d.intrebare || '?'}”`;
+      if (!d.intrebare) ab(`${cu} are nevoie de întrebare`);
+      if (d.ia && !afara.has(d.ia) && !fisa(loc, d.ia)) ab(`${cu} o ia „${d.ia}”, care nu e un rol cu fișă și nici unul din cei din afară`);
+      if (!d.iesiri.length) ab(`${cu} nu are ieșiri`);
+      const etichete = new Set();
+      for (const e of d.iesiri) {
+        if (!e.eticheta) ab(`o ieșire a ${d === a.decizie ? 'deciziei' : `deciziei „${d.intrebare || '?'}”`} nu are etichetă`);
+        else if (etichete.has(e.eticheta)) ab(`ieșirea „${e.eticheta}” e scrisă de mai multe ori`);
+        else if (e.eticheta.includes(SEP_DRUM.trim())) ab(`ieșirea „${e.eticheta}”: semnul „${SEP_DRUM.trim()}” e al drumului dintre două decizii, nu al unei etichete`);
+        etichete.add(e.eticheta);
+      }
+    }
     const d = a.decizie;
-    if (!d) continue;
-    if (!d.intrebare) ab('decizia are nevoie de întrebare');
-    if (d.ia && !afara.has(d.ia) && !fisa(loc, d.ia)) ab(`decizia o ia „${d.ia}”, care nu e un rol cu fișă și nici unul din cei din afară`);
-    if (!d.iesiri.length) ab('decizia nu are ieșiri');
     const principala = p.activitati.includes(a.id);
-    const etichete = new Set();
-    for (const e of d.iesiri) {
-      if (!e.eticheta) ab('o ieșire a deciziei nu are etichetă');
-      else if (etichete.has(e.eticheta)) ab(`ieșirea „${e.eticheta}” e scrisă de mai multe ori`);
-      etichete.add(e.eticheta);
+    for (const e of iesiriFinale(d)) {
       const t = e.duce;
-      if (!t.fel) { ab(`ieșirea „${e.eticheta || ''}”: „duce: ${t.scris || ''}” nu se citește (mai-departe, subproces:<id>, sfarsit:<id> sau proces:<id>)`); continue; }
+      if (!t.fel) { ab(`ieșirea „${e.eticheta || ''}”: „duce: ${t.scris || ''}” nu se citește (mai-departe, subproces:<id>, sfarsit:<id>, proces:<id>, sau o decizie scrisă sub ea, cel mult ${ROMBURI_LA_RAND} la rând)`); continue; }
       if (t.fel === 'subproces') {
         const s = p.subprocese.find((x) => x.id === t.id);
         if (!s) { ab(`ieșirea „${e.eticheta}” duce la subprocesul „${t.id}”, care nu e în proces`); continue; }
@@ -931,7 +964,7 @@ function verificaDiagrama(loc, p, activ, pb) {
       if (t.fel === 'sfarsit' && !p.sfarsituri.some((x) => x.id === t.id)) ab(`ieșirea „${e.eticheta}” duce la sfârșitul „${t.id}”, care nu e în sfarsituri`);
       if (t.fel === 'proces' && (t.id === p.id || !procesExista(t.id))) ab(`ieșirea „${e.eticheta}” duce la procesul „${t.id}”, care nu există${t.id === p.id ? ' (e chiar acesta)' : ''}`);
     }
-    if (d.iesiri.filter((e) => e.duce.fel === 'mai-departe').length > 1) ab('decizia are mai multe ieșiri „mai-departe”: una singură merge pe drumul principal');
+    if (iesiriFinale(d).filter((e) => e.duce.fel === 'mai-departe').length > 1) ab('decizia are mai multe ieșiri „mai-departe”: una singură merge pe drumul principal');
   }
 }
 
@@ -1092,7 +1125,7 @@ function hartaOrganizatiei(loc) {
 module.exports = {
   cuSuprapunere, macroprocese, divizii, strategii, responsabilOrganizatie, procese, proces, activitati, activitate, activitatiFaraRezultat, proiecte, proiect, livrabile, livrabil, titular, titulari, titularPentru, titulariDin, pregatit, fisa,
   gazdaRolului, gazdaActivitatii,
-  verifica, avertismente, goluri, goluriCazuri, goluriDinCazuri, PRAG_CAZURI_INCHISE, PRAG_IN_AFARA, ZILE_IN_AFARA, tintaIesirii, pasiProcedurii, FELURI_SFARSIT, FELURI_IESIRE, sistemeDeLucru, sistemulProcesului, BAZA, GRUPURI, hartaOrganizatiei, versiunea, pasi, desparte, sectiune, faraSectiune, cadenta, minute, ore, ziua, declansatorText,
+  verifica, avertismente, goluri, goluriCazuri, goluriDinCazuri, PRAG_CAZURI_INCHISE, PRAG_IN_AFARA, ZILE_IN_AFARA, tintaIesirii, iesiriFinale, deciziile, SEP_DRUM, ROMBURI_LA_RAND, pasiProcedurii, FELURI_SFARSIT, FELURI_IESIRE, sistemeDeLucru, sistemulProcesului, BAZA, GRUPURI, hartaOrganizatiei, versiunea, pasi, desparte, sectiune, faraSectiune, cadenta, minute, ore, ziua, declansatorText,
   CADENTE, PE_LUNI, peLuni, textCadenta,
   FELURI_DE_LUCRU, PRIN, STARI_PROCES, DECLANSATOARE, FERESTRE, STARI_PROIECT, STARI_PROIECT_DESCHISE, STARI_LIVRABIL, STARI_LIVRABIL_DESCHISE, TRIMITE,
   STARI_STRATEGIE, REVIZUIRI,

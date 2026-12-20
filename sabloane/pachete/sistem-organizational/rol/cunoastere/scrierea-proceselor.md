@@ -63,7 +63,7 @@ Din metodologie (§3, §3a, §7, §12) și din ciorna metodei. Ce lipsește se v
 | Proces | macroprocesul; responsabilul; declanșatorul (un proces care citește căsuța unui om stă în locul lui personal, nu în organizație; o rutină după oră poate începe cu pasul unui om: la ora ei, programul deschide cazul și îi dă taskul titularului rolului, iar pașii agentului vin după; una pornită de un email începe cu pasul agentului, care caută emailul); rezultatul; activitățile în ordine; un singur sfârșit cu rezultat |
 | Subproces | condiția în care apare; responsabilul; rezultatul intermediar |
 | Activitate | numele cu verb și obiect; rolul; felul de lucru; intrarea și rezultatul (obiecte, în stările lor); criteriul de predare, când rezultatul trece la alt rol; pașii |
-| Decizie | întrebarea; cine o ia; ieșirile, fiecare cu locul la care duce; criteriul, când se poate |
+| Decizie | o singură întrebare; cine o ia; ieșirile, fiecare un singur răspuns, cu locul la care duce (și altă decizie, una după alta: metodologia 1.8); criteriul, când se poate |
 | Obiect | numele și celelalte nume; ce înseamnă; stările, fiecare cu criteriul ei; activitățile care îl fac, îl schimbă sau îl primesc; unde se ține; reperele care îl descriu |
 | Rol | titularul; de ce se ocupă, scris distinct de celelalte roluri; la un rol cu agent, gazda: din oficiu administratorul agenților, altfel omul la care rulează ce cere calculator din activitățile agentului (`gazda: <id>`; restul, pe ceasul organizației; cheile conectorilor le pune administratorul, local, pe calculatorul gazdei, niciodată prin rețea; un pas de acolo își scrie rezultatul, iar emailul îl trimite pasul următor, din cloud) |
 | Strategie | responsabilul; de ce; direcția; obiectivul cu măsură și orizont; revizuirea |

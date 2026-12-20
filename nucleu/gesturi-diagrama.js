@@ -234,7 +234,12 @@ function ordineaDin(f, proces) {
   const A = (id) => (f[cale.activitate(proces, id)] ? date(f[cale.activitate(proces, id)]) : {});
   const out = [];
   const vezi = (r) => { if (r && !out.includes(String(r))) out.push(String(r)); };
-  for (const id of listaDe(P.activitati)) { const a = A(id); vezi(a.rol); if (eHarta(a.decizie)) vezi(a.decizie.ia || a.rol); }
+  // 20 dec.: și cine ia deciziile de după ea (decizie după decizie)
+  const veziDecizia = (d, rol) => {
+    vezi(d.ia || rol);
+    (Array.isArray(d.iesiri) ? d.iesiri : []).filter((e) => eHarta(e) && eHarta(e.decizie)).forEach((e) => veziDecizia(e.decizie, rol));
+  };
+  for (const id of listaDe(P.activitati)) { const a = A(id); vezi(a.rol); if (eHarta(a.decizie)) veziDecizia(a.decizie, a.rol); }
   for (const s of (Array.isArray(P.subprocese) ? P.subprocese : []).filter(eHarta)) { vezi(s.responsabil); listaDe(s.activitati).forEach((id) => vezi(A(id).rol)); }
   return out;
 }

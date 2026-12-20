@@ -76,7 +76,7 @@ Doar adăugiri; un proces scris azi rămâne valid și se desenează.
 
 1. **Subprocesul** (precizarea lui Liviu, 17 nov.): e ca un proces care stă cu totul în interiorul procesului și are, de regulă, alt responsabil. Primește `responsabil` (un rol) și `rezultat` (rezultatul lui intermediar), pe lângă condiția în cuvinte, locul din care pleacă și activitățile lui.
 2. **Sfârșiturile.** Procesul își numește sfârșiturile: rezultatul lui și ieșirile fără rezultat („client pierdut”). O ramură poate duce la un sfârșit.
-3. **Decizia.** O activitate poate avea o decizie: întrebarea, cine o ia (un rol sau cineva din afară) și ieșirile ei. Fiecare ieșire spune unde duce: mai departe, la un subproces, la un sfârșit sau la alt proces. Programul nu evaluează condiții: la închiderea taskului, omul sau agentul alege ieșirea dintre cele scrise.
+3. **Decizia.** O activitate poate avea o decizie: întrebarea, cine o ia (un rol sau cineva din afară) și ieșirile ei. Fiecare ieșire spune unde duce: mai departe, la un subproces, la un sfârșit, la alt proces sau, din 20 dec. 2026 (metodologia 1.8), la altă decizie, una după alta. Un romb pune o singură întrebare, iar fiecare ieșire e un singur răspuns. Programul nu evaluează condiții: la închiderea taskului, omul sau agentul alege ieșirea dintre cele scrise, cu drumul întreg când sunt mai multe decizii („da › nu”).
 4. **Trimiterea la alt proces**, la un sfârșit sau la o ieșire: cazul se încheie aici și se deschide unul în procesul numit.
 5. **Cei din afară.** Procesul numește pe cine așteaptă (clientul, furnizorul). O activitate sau o decizie poate fi „în așteptarea” unuia dintre ei.
 

@@ -1,4 +1,4 @@
-# Contractul founderOS pentru interfețe (versiunea 1.27)
+# Contractul founderOS pentru interfețe (versiunea 1.28)
 
 Forma datelor dintre program și orice interfață, vizuală sau nu (specificația, §13). O interfață e o variantă de afișare și de interacțiune peste acest contract: citește un instantaneu al locului și scrie doar prin lista de operații. Datele stau în fișierele locului, nu în interfață.
 
@@ -401,6 +401,14 @@ Trei alegeri ale omului, aceleași în toate interfețele de pe calculator (inte
 - **La `proces`, `cazuri`** (`{ deschise, inchise }`): cazurile procesului din founderOS, din toate, și cele închise demult (fără cele anulate).
 - **Golurile procesului** (`goluri`, „de lămurit”) spun și: „<N> cazuri închise și nicio activitate: procesul se poate scrie din ele.” (de la 5), „<N> cazuri lucrate în afara <sistem> în ultimele 30 de zile: de hotărât unde stă procesul.” (de la 3, fără cele trecute) și „<N> cazuri deschise stau pe o activitate care nu mai e în proces.”
 - O interfață care cere 1.18–1.25 merge pe 1.26 fără schimbare. Aplicația founderOS 2.41.0 cere 1.26.
+
+## Decizie după decizie (1.28)
+
+**1.28 (20 dec., decizie după decizie; `docs/specificatie.md`, §19, 157), doar o adăugire.**
+
+- **La ieșirea unei decizii, `duce: 'decizie'` și câmpul `decizie`**: ieșirea duce la altă decizie, întreagă (întrebarea, cine o ia, ieșirile ei), cel mult trei la rând. La celelalte ieșiri, `decizie` e `null`. Pe diagramă, rombul următor stă după ieșire, în banda celui care îl ia.
+- **La `task.incheie`, `iesire`** e drumul până la ieșirea de la capăt, cu etichetele despărțite de „ › ” („da › nu”; se primește și „>”). La o singură decizie, eticheta ei, ca până acum.
+- O interfață care cere 1.18–1.27 merge pe 1.28 fără schimbare, dar nu știe să arate a doua decizie. Aplicația founderOS 2.46.0 cere 1.28.
 
 ## Benzile pe diagramă (1.27)
 

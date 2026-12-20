@@ -128,9 +128,10 @@
     } },
     camp('Rezultatul', h('textarea', { name: 'rezultat', placeholder: decizie ? 'de exemplu: ce a spus clientul, pe scurt' : 'de exemplu: clientul a confirmat, avansul vine vineri' })),
     decizie ? [
-      h('p', { clasa: 'intrebare-decizie' }, h('b', { text: decizie.intrebare || 'Încotro merge cazul?' }),
+      // contractul 1.28: cu decizii una după alta, întrebările lor, iar butoanele sunt drumurile întregi („da › nu”)
+      h('p', { clasa: 'intrebare-decizie' }, h('b', { text: L.deciziile(decizie).map((d) => d.intrebare).filter(Boolean).join(' · ') || 'Încotro merge cazul?' }),
         cineIa ? h('span', { clasa: 'mic', text: ` · hotărăște: ${cineIa}` }) : null),
-      h('div', { clasa: 'iesiri-gata' }, decizie.iesiri.map((e) => h('button', { clasa: `buton iesire-gata${e.duce === 'mai-departe' ? '' : ' linie'}`, type: 'submit', name: 'iesire', value: e.eticheta },
+      h('div', { clasa: 'iesiri-gata' }, L.iesiriFinale(decizie).map((e) => h('button', { clasa: `buton iesire-gata${e.duce === 'mai-departe' ? '' : ' linie'}`, type: 'submit', name: 'iesire', value: e.eticheta },
         h('b', { text: e.eticheta }), h('span', { clasa: 'duce', text: L.undeDuce(idx, a, e) })))),
       h('button', { clasa: 'buton text', type: 'submit', name: 'cum', value: 'nereusita' }, 'Nu s-a putut (cazul rămâne pe loc; spune de ce)'),
     ] : [

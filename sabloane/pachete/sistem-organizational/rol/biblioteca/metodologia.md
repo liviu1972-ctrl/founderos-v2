@@ -1,10 +1,10 @@
 ---
-titlu: "Metodologia FounderOS, versiunea 1.7"
+titlu: "Metodologia FounderOS, versiunea 1.8"
 fel: metoda
 putere: sfatuieste
 pentru: "definițiile structurale ale frameworkului: organizația și promisiunea de valoare, procesul și rutina, activitatea, cazul și casa lui, obiectele și ontologia, strategia, Jurnalul și sesiunea de Jurnal, rolurile și agenții, Miza și Misiunea omului, principiile, nivelurile, cum se scrie un proces"
-sursa: "depozitul programului founderOS, docs/FounderOS_structura framework v1.7.md"
-forma_din: 2026-12-19
+sursa: "depozitul programului founderOS, docs/FounderOS_structura framework v1.8.md"
+forma_din: 2026-12-20
 se_verifica: niciodata
 ---
 
@@ -12,9 +12,15 @@ se_verifica: niciodata
 
 ## Arhitectura organizațională — Definiții structurale
 
-### Operations • Growth • Agentic Intelligence | Versiunea 1.7 — Cazul de la început și casa cazului
+### Operations • Growth • Agentic Intelligence | Versiunea 1.8 — Decizie după decizie
 
-> Înlocuiește versiunea 1.6, cu două schimbări:
+> Înlocuiește versiunea 1.7, cu o singură schimbare:
+>
+> - **Decizie după decizie**: decizia stă la sfârșitul unei activități sau după altă decizie. Fiecare decizie pune o singură întrebare, iar fiecare ieșire a ei e un singur răspuns; două întrebări puse deodată sunt două decizii, una după alta (§3).
+>
+> Hotărâtă de Liviu pe 20 dec. 2026, pe Contractarea de la Yobi Manufacturing și pe desenul Mădălinei din drawio („Calificare?”, apoi „Produs special”); de citit de Mădălina.
+
+> Versiunea 1.7 (19 dec. 2026) a înlocuit versiunea 1.6, cu două schimbări:
 >
 > - **Cazul unui proces fără activități**: un proces poate avea cazuri înainte să-i fie scrise activitățile. Le lucrează fondatorii și managerii, din framework, de la nivelul 2, iar din cazurile strânse se scrie procesul (§5, §8, §19, §20).
 > - **Casa cazului**: un caz stă într-un singur loc. Omul care nu lucrează în sistemul de lucru al echipei nu e obligat să intre în el: munca lui o duce acolo agentul lui personal (§5).
@@ -156,7 +162,7 @@ Răspunde de ea responsabilul organizației. Se revede ca o strategie, când pia
 
 | Element | Definiție |
 | ----- | ----- |
-| **Decizie** | Punctul în care, la sfârșitul unei activități, cineva alege pe ce drum merge cazul. Are o întrebare, ieșiri și, când se poate, criteriul după care se alege, ca decizia să se ia acolo unde e informația. O ia un rol sau cineva din afară. |
+| **Decizie** | Punctul în care, la sfârșitul unei activități sau după altă decizie, cineva alege pe ce drum merge cazul. Are o singură întrebare, ieșiri (fiecare, un singur răspuns la ea) și, când se poate, criteriul după care se alege, ca decizia să se ia acolo unde e informația. O ia un rol sau cineva din afară. Două întrebări sunt două decizii, una după alta. |
 | **Sfârșit** | Felul în care se poate încheia un caz. Un proces are un singur sfârșit cu rezultat (rezultatul procesului) și poate avea sfârșituri fără rezultat („client pierdut”). Un sfârșit poate trimite cazul în alt proces. |
 | **Cei din afară** | Cei care nu fac parte din organizație, dar pe care procesul îi așteaptă sau care iau o decizie în el: clientul, furnizorul, o instituție. |
 

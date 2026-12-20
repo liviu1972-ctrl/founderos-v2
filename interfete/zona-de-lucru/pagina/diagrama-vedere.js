@@ -435,17 +435,21 @@
             parti.map((q) => h('section', { id: `sch-parte-${q.numar - 1}`, clasa: sch.pas === q.numar - 1 ? 'activ' : '' }, h('b', { text: `${q.numar}. ${q.titlu}` }), h('p', { text: q.text }))),
             sch.pas !== null && parti.length && !parti.some((q) => q.numar - 1 === sch.pas) ? h('p', { clasa: 'mic', text: 'Pasul acesta nu are partea lui în procedură.' }) : null)]
             : a.pasi.length ? h('p', { clasa: 'mic', text: 'Activitatea nu are procedură scrisă; are doar pașii.' }) : null,
-          a.decizie && el ? [h('h4', { text: 'La sfârșit, decizia' }), h('p', {}, h('b', { text: a.decizie.intrebare })), h('ul', { clasa: 'sch-iesiri' }, el.campuri.decizie.iesiri.map((e) => h('li', {}, h('span', { clasa: 'et', text: `„${e.eticheta}”` }), h('span', { text: `→ ${L.undeDuce(idx, el, e)}` }))))] : null,
+          // 2.46.0: cu decizii una după alta, întrebările lor și ieșirile de la capăt, cu drumul („da › nu”)
+          a.decizie && el ? [h('h4', { text: S.deciziile(a.decizie).length > 1 ? 'La sfârșit, deciziile' : 'La sfârșit, decizia' }), h('p', {}, h('b', { text: S.deciziile(a.decizie).map((d) => d.intrebare).join(' · ') })), h('ul', { clasa: 'sch-iesiri' }, S.iesiriFinale(el.campuri.decizie).map((e) => h('li', {}, h('span', { clasa: 'et', text: `„${e.eticheta}”` }), h('span', { text: `→ ${L.undeDuce(idx, el, e)}` }))))] : null,
           x.inPlusActivitate ? x.inPlusActivitate(a, el, idx) : null),
           subsol('activitate', a.titlu, a));
       }
       if (n.fel === 'decizie') {
         const a = A[n.ref];
         const el = idx.element(a.cheie);
-        const dz = a.decizie;
+        // 2.46.0: o decizie de după alta: a ei, găsită pe drumul ieșirilor (`cale`), și în contract
+        const dz = n.dz || a.decizie;
+        const dzC = (n.cale || []).reduce((d, k) => (d && d.iesiri[k] ? d.iesiri[k].decizie : null), el ? el.campuri.decizie : null);
+        const inainte = (n.cale || []).length ? (n.cale || []).reduce((acc, k) => { const d = acc.d; return { d: d && d.iesiri[k] ? d.iesiri[k].decizie : null, t: d ? [...acc.t, `${d.intrebare || '?'} „${d.iesiri[k].eticheta}”`] : acc.t }; }, { d: el ? el.campuri.decizie : null, t: [] }).t : [];
         const cine = dz.ia ? (dz.iaDinAfara ? `${(m.din_afara.find((q) => q.id === dz.ia) || { titlu: dz.ia }).titlu} (din afară)` : (ctx.rol(dz.ia) || { titlu: dz.ia }).titlu) : `rolul activității (${(ctx.rol(a.rol) || { titlu: a.rol || '?' }).titlu})`;
-        return panou(cap(`Decizie, după „${a.titlu}”`, dz.intrebare || '?'), corp(h('dl', { clasa: 'sch-fisa' }, h('dt', { text: 'O ia' }), h('dd', { text: cine })),
-          h('h4', { text: 'Ieșirile' }), h('ul', { clasa: 'sch-iesiri' }, (el && el.campuri.decizie ? el.campuri.decizie.iesiri : []).map((e) => h('li', {}, h('span', { clasa: 'et', text: `„${e.eticheta}”` }), h('span', { text: `→ ${L.undeDuce(idx, el, e)}` })))),
+        return panou(cap(inainte.length ? `Decizie, după „${a.titlu}” și ${inainte.join(', ')}` : `Decizie, după „${a.titlu}”`, dz.intrebare || '?'), corp(h('dl', { clasa: 'sch-fisa' }, h('dt', { text: 'O ia' }), h('dd', { text: cine })),
+          h('h4', { text: 'Ieșirile' }), h('ul', { clasa: 'sch-iesiri' }, (dzC ? dzC.iesiri : []).map((e) => h('li', {}, h('span', { clasa: 'et', text: `„${e.eticheta}”` }), h('span', { text: `→ ${L.undeDuce(idx, el, e)}` })))),
           h('p', { clasa: 'mic', text: 'Programul nu evaluează condiția: la închiderea taskului, în Zona de lucru, cine îl închide alege ieșirea dintre cele scrise.' }), listaGol(gol(`d:${n.ref}`))),
           subsol('decizie', dz.intrebare || a.titlu, a));
       }

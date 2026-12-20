@@ -403,7 +403,10 @@ Hotărârea lui Liviu, 19 dec., pe macheta `lucru/machete/v-gesturile-pe-diagram
 - [x] **Activitățile pătrate, fără iconiță, săgeți mai scurte** (2.44.0, Zona de lucru 1.31.0; §19, 155; S275–S276): încercat pe SalesONE de probă, pe Contractare client, la calculator și pe telefon; săgeata de după „Contractul are un model nou?” a scăzut de la 290 la 83, cea cu „Contract · semnat” de la circa 150 la 89
 - [ ] 👤 Liviu se uită la o diagramă cu decizie la Yobi Manufacturing
 - [x] **Diagrama mai ordonată, varianta A** (2.45.0, Zona de lucru 1.32.0; §19, 156; S277–S278): un rând pe bandă, drumul principal pe sus, întoarcerile unite într-un punct, obiectul lângă cine îl predă; încercat pe un model inventat cu forma exemplului de la Yobi, strâns și desfăcut, și pe SalesONE de probă, pe Contractare client (singurul proces care se schimbă acolo)
-- [ ] 👤 Liviu deschide la Yobi Manufacturing procesul cu „E leadul calificat?” și spune dacă e mai ordonat
+- [x] 👤 Liviu deschide la Yobi Manufacturing procesul cu „E leadul calificat?”: mai ordonat, dar rombul pune două întrebări (20 dec.), de unde decizia după decizie
+- [x] **Decizie după decizie** (metodologia 1.8, contractul 1.28; 2.46.0, Zona de lucru 1.33.0, pachetul agentului Yobi 0.1.16; §19, 157; S279–S280): o ieșire duce la altă decizie; romburile una după alta pe diagramă; la „Gata”, drumul întreg; întrebarea dublă la „De lămurit”; încercat pe un model inventat cu forma Contractării de la Yobi, strâns și desfăcut, și pe SalesONE de probă
+- [ ] 👤 Liviu desparte la Yobi Manufacturing rombul „E leadul calificat? Produsul e…” în două decizii (vorbind cu agentul Yobi, pe diagramă) și se uită la desen
+- [ ] 👤 Mădălina citește metodologia 1.8 (fraza despre decizie)
 
 ## Lista 2. Pachetele de roluri
 

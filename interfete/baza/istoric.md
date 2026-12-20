@@ -1,5 +1,9 @@
 # Istoricul interfeței de bază
 
+## 2.46.0, 20 dec. 2026
+
+Decizie după decizie (metodologia 1.8, contractul 1.28; Liviu, 20 dec.). O ieșire a unei decizii poate duce la altă decizie, iar diagrama le desenează una după alta, fiecare romb cu întrebarea lui, în banda celui care îl ia. Ramurile primului romb stau sub el și pleacă din vârful de jos, ca al doilea romb să vină imediat după primul. Sertarul unei decizii de după alta spune după ce răspuns vine; sertarul activității arată întrebările și ieșirile de la capăt, cu drumul („da › nu”). Eticheta de pe o săgeată care coboară dintr-un romb stă lângă vârful lui.
+
 ## 2.45.0, 20 dec. 2026
 
 Diagrama procesului, mai ordonată (varianta A din machetă, aleasă de Liviu, 20 dec.). Fiecare bandă rămâne pe un singur rând: ramura unei decizii care se întoarce în șir stă pe rândul ei, nu dedesubt. Când ramura e în banda deciziei, drumul principal iese prin vârful de sus al rombului și o ocolește pe sus. Ramura din banda de dedesubt coboară drept, din vârful de jos. Întoarcerile spre aceeași cutie se unesc într-un punct și intră pe același loc. Obiectul de pe o întoarcere stă imediat după cutia care îl predă. Titlul unui subproces desfăcut nu mai trece peste săgețile vecinilor; ce nu încape se vede la trecerea mouse-ului. Pe telefon, diagrama rămâne ca înainte.

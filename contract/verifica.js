@@ -93,7 +93,9 @@
 // la `propus.schimba`, câmpul `destinatie`; la task, `mutatIn`; operația `task.muta`.
 // 1.27 (19 dec., gesturile pe diagramă; docs/diagrama-procesului.md, punctul 3), doar o adăugire: la proces, `benzi`,
 // ordinea benzilor rolurilor pe diagramă, ca benzile să nu se mute singure când omul trage o activitate pe altă bandă.
-const VERSIUNE = '1.27';
+// 1.28 (20 dec., decizie după decizie; §19, 157), doar o adăugire: o ieșire a deciziei poate duce la altă decizie
+// (`duce: decizie`), pe care o are întreagă în `decizie`; celelalte ieșiri au `decizie: null`.
+const VERSIUNE = '1.28';
 // 1.16: gesturile pe lucrul pregătit; lista lor e a programului (`nucleu/pregatite.js`), aici doar valorile.
 const GESTURI = ['pastreaza', 'corecteaza', 'scoate', 'nu-acum', 'nu-e-cazul', 'facut', 'bagheta', 'in-chat', 'razgandire'];
 const APLICATII_OM = ['founderos', 'zona-de-lucru'];
@@ -195,7 +197,7 @@ const PARTI = {
   gol: { grav: ['opreste', 'lamurit', 'nesigur'], element: 'k?', parte: ['decizie', 'rol', 'obiect', null], intrebare: 's' },
   // 1.19: `criteriu`, după care se alege
   decizie: { intrebare: 's?', ia: 's?', iaDinAfara: 'b', criteriu: 's?', iesiri: { l: 'iesire' } },
-  iesire: { eticheta: 's', duce: ['mai-departe', 'subproces', 'sfarsit', 'proces', null], subproces: 'k?', sfarsit: 's?', proces: 'k?' },
+  iesire: { eticheta: 's', duce: ['mai-departe', 'subproces', 'sfarsit', 'proces', 'decizie', null], subproces: 'k?', sfarsit: 's?', proces: 'k?', decizie: { o: 'decizie', nul: true } },
   pasProcedura: { numar: 'n', titlu: 's', text: 's' },
   // 1.6: un rând din conversația omului cu agentul pe o propunere; ce n-ar merge în procesul propus
   replica: { de: ['om', 'agent'], text: 's', la: 's', loc: 's?', cost: 'n?' },
