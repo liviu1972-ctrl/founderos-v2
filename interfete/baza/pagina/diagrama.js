@@ -378,6 +378,7 @@
     const ramDe = {};
     g.ramuri.forEach((r) => (ramDe[r.dep] = ramDe[r.dep] || []).push(r));
     // o decizie luată în altă bandă (de client) stă în coloana activității ei, deasupra sau dedesubt
+    const bi = Object.fromEntries(g.benzi.map((b, i) => [b.id, i]));
     let c = 0;
     g.P.forEach((id) => {
       const n = N[id];
@@ -385,11 +386,23 @@
       n.col = act && act.banda !== n.banda ? act.col : c;
       let rez = 0;
       let off = 0;
+      const rs = ramDe[id] || [];
+      const dec = id.startsWith('d:') && !(act && act.banda !== n.banda);
+      // 2.45.0 (varianta A, Liviu, 20 dec.: „pe aceeași bandă activitățile, să nu treacă și dedesubt”): ramura care se
+      // întoarce în șir și începe în banda deciziei stă imediat după ea, pe rândul șirului; drumul principal o ocolește pe sus
+      const r0 = dec && o === 'oriz' ? rs.find((r) => r.inline && r.items.length && N[r.items[0]].banda === n.banda) || null : null;
+      if (r0) r0.rand0 = true;
       // 2.44.0 (Liviu, 20 dec.: săgeata de după decizie „prea lungă”): ramura care se întoarce în șir și începe în altă
-      // bandă stă în coloana deciziei, dedesubt sau deasupra, cu o săgeată dreaptă (W); altfel împingea șirul cu o coloană
-      const inColoana = (r) => id.startsWith('d:') && !(act && act.banda !== n.banda) && r.inline && !off && r.items.length
-        && N[r.items[0]].banda !== n.banda && !g.jos.some((b) => b.dep === id);
-      (ramDe[id] || []).forEach((r) => { const sus = inColoana(r); r.col0 = n.col + (sus ? 0 : 1) + off; off += r.items.length - (sus ? 1 : 0); if (r.inline) rez = off; });
+      // bandă stă în coloana deciziei, dedesubt sau deasupra, cu o săgeată dreaptă (W); altfel împingea șirul cu o coloană.
+      // 2.45.0: oricare dintre ramuri (nu doar prima); deasupra doar când vârful de sus nu e al drumului principal
+      const colDec = dec && !g.jos.some((b) => b.dep === id)
+        ? rs.find((r) => r.inline && r.items.length && N[r.items[0]].banda !== n.banda && (!r0 || bi[N[r.items[0]].banda] > bi[n.banda])) || null : null;
+      [colDec, r0, ...rs.filter((r) => r !== colDec && r !== r0)].filter(Boolean).forEach((r) => {
+        const sus = r === colDec;
+        r.col0 = n.col + (sus ? 0 : 1) + off;
+        off += r.items.length - (sus ? 1 : 0);
+        if (r.inline) rez = off;
+      });
       c = n.col + 1 + rez;
     });
     g.ramuri.forEach((r) => r.items.forEach((id, k) => { N[id].col = r.col0 + k; }));
@@ -420,7 +433,8 @@
       r.items.forEach((id) => (peB[N[id].banda] = peB[N[id].banda] || []).push(N[id]));
       Object.keys(peB).forEach((b) => {
         const ns = peB[b];
-        let rr = are[b] ? 1 : 0;
+        // 2.45.0: ramura unei decizii care se întoarce în șir are coloanele ei; stă pe rândul șirului, banda nu crește
+        let rr = are[b] && !(o === 'oriz' && r.inline && r.dep.startsWith('d:')) ? 1 : 0;
         while (!liber(b, rr, ns.map((n) => n.col))) rr++;
         ns.forEach((n) => { n.rand = rr; pune(b, rr, n.col); });
       });
@@ -430,11 +444,13 @@
     (g.sub || []).forEach((b) => { const n = N[b.id]; n.rand = kSub[b.dep] || 0; kSub[b.dep] = n.rand + 1; pune(n.banda, n.rand, n.col); });
 
     // 3. felul fiecărui traseu și pistele lui (pe culoarul dintre coloane și pe coridorul de sub rând)
-    const bi = Object.fromEntries(g.benzi.map((b, i) => [b.id, i]));
     const deasupra = (a, b) => bi[a.banda] < bi[b.banda] || (a.banda === b.banda && a.rand < b.rand);
     const piste = {};
     const ia = (k) => { piste[k] = (piste[k] || 0) + 1; return piste[k] - 1; };
     const latEt = {};
+    const corEt = {};
+    const unC = {};
+    const intre = (a, z) => [...Array(Math.max(0, z - a - 1))].map((_, i) => a + 1 + i);
     g.muchii.forEach((m) => {
       const s = N[m.de];
       const t = N[m.la];
@@ -443,24 +459,44 @@
       let k = m.fel;
       if (!k) {
         if (t.col === s.col && s.banda !== t.banda) k = 'W';
+        // 2.45.0: S, drumul principal care ar trece prin ramura așezată pe rândul lui: din vârful de sus, pe coridorul
+        // de deasupra rândului, apoi în jos, în cutia următoare
+        else if (o === 'oriz' && s.principal && t.principal && s.banda === t.banda && s.rand === t.rand && t.col > s.col + 1
+          && !liber(s.banda, s.rand, intre(s.col, t.col))) k = 'S';
         else if (s.principal && t.principal && t.col > s.col) k = 'A';
         else if (m.dinJos) {
           const libera = s.banda === t.banda && t.rand > s.rand && lang && [...Array(t.rand - s.rand - 1)].every((_, i) => liber(s.banda, s.rand + 1 + i, [s.col]));
           k = libera ? 'D' : 'B';
         } else if (lang) k = 'A';
         else if (m.plecare && t.col > s.col) k = 'E';
+        // 2.45.0: R, întoarcerea înainte, când drumul pe rândul ei e liber: drept până la culoarul dinaintea țintei, apoi
+        // pe el până în dreptul ei; toate întoarcerile spre aceeași cutie folosesc același culoar și intră prin stânga
+        else if (o === 'oriz' && m.intoarcere && t.col > s.col + 1 && liber(s.banda, s.rand, intre(s.col, t.col))) k = 'R';
         else k = 'C';
       }
       m.k = k;
+      // eticheta drumului stă pe coridor; deasupra unui subproces desfăcut, coridorul lasă loc și titlului lui
+      if (k === 'S') {
+        const ck = `${s.banda}:-1`;
+        m.c = [ck, ia(`c${ck}`)];
+        if (m.eticheta) corEt[ck] = g.noduri.some((x) => x.primulDin && x.banda === s.banda && x.rand === 0) ? 40 : 30;
+      }
       const drept = s.banda === t.banda && s.rand === t.rand;
       if (k === 'A' && !drept) m.g = [`g${s.col}`, ia(`g${s.col}`)];
       if (k === 'C') {
         m.g = [`g${s.col}`, ia(`g${s.col}`)];
         m.sus = deasupra(s, t);
-        const ck = `${t.banda}:${m.sus ? t.rand - 1 : t.rand}`;
-        m.c = [ck, ia(`c${ck}`)];
-        const ik = `i${t.id}${m.sus ? 's' : 'j'}`;
-        m.i = [ik, ia(ik)];
+        // 2.45.0: întoarcerile spre aceeași cutie, din aceeași parte, merg pe aceeași pistă a coridorului și intră prin
+        // același loc (se unesc pe coridor)
+        m.uk = m.intoarcere ? `${t.id}:${m.sus}` : null;
+        if (m.uk && unC[m.uk]) { m.c = unC[m.uk].c; m.i = unC[m.uk].i; }
+        else {
+          const ck = `${t.banda}:${m.sus ? t.rand - 1 : t.rand}`;
+          m.c = [ck, ia(`c${ck}`)];
+          const ik = `i${t.id}${m.sus ? 's' : 'j'}`;
+          m.i = [ik, ia(ik)];
+          if (m.uk) unC[m.uk] = { c: m.c, i: m.i };
+        }
       }
       if (k === 'B') { const ck = `${s.banda}:${s.rand}`; m.c = [ck, ia(`c${ck}`)]; m.g = [`g${t.col - 1}`, ia(`g${t.col - 1}`)]; }
       // E: din dreapta deciziei, pe culoarul ei, pe coridorul de deasupra țintei, apoi pe culoarul dinaintea țintei
@@ -482,6 +518,17 @@
         latEt[s.col] = Math.max(latEt[s.col] || 0, 2 * (w + 16 - DIM.oriz.activitate[0] / 2) + 28);
       }
     });
+    // 2.45.0: întoarcerile spre aceeași cutie au o singură pistă, a săgeții care coboară sau urcă deja spre ea, dacă e una
+    const pistaR = {};
+    g.muchii.forEach((m) => {
+      if (m.k !== 'R') return;
+      const t = N[m.la];
+      if (!pistaR[t.id]) {
+        const a = g.muchii.find((x) => x.la === t.id && x.k === 'A' && x.g && N[x.de].col === t.col - 1);
+        pistaR[t.id] = a ? a.g : [`g${t.col - 1}`, ia(`g${t.col - 1}`)];
+      }
+      m.g = pistaR[t.id];
+    });
 
     // 4. mărimile coloanelor, culoarelor, rândurilor și coridoarelor
     const maxCol = Math.max(...g.noduri.map((n) => n.col));
@@ -497,7 +544,7 @@
     g.noduri.forEach((n) => { const k = `${n.banda}:${n.rand}`; randH[k] = Math.max(randH[k] || 0, across(n)); });
     // 2.43.0: o bandă strânsă (`strans`, subprocesele fluxului) n-are loc de etichete deasupra rândurilor
     const strans = new Set(g.benzi.filter((b) => b.strans).map((b) => b.id));
-    const corH = (b, r) => Math.max(strans.has(b) ? 10 : r < 0 ? K.corSus[o] : K.cor[o], 12 + (piste[`c${b}:${r}`] || 0) * K.pista);
+    const corH = (b, r) => Math.max(strans.has(b) ? 10 : r < 0 ? K.corSus[o] : K.cor[o], 12 + (piste[`c${b}:${r}`] || 0) * K.pista, corEt[`${b}:${r}`] || 0);
     const randC = {};
     const cor = {};
     // fazele desfăcute au o fâșie a lor deasupra (pe telefon, la stânga)
@@ -545,6 +592,8 @@
       const t = N[m.la];
       let p;
       if (m.k === 'A') { const a = port(s, 'f'); const z = port(t, 's'); if (m.g) { const x = gx(s.col, m.g[1]); p = [a, [x, a[1]], [x, z[1]], z]; } else p = [a, z]; }
+      else if (m.k === 'S') { const a = port(s, 'u'); const z = port(t, 'u'); const y = cy(m.c[0], m.c[1]); p = [a, [a[0], y], [z[0], y], z]; }
+      else if (m.k === 'R') { const a = port(s, 'f'); const z = port(t, 's'); const x = gx(t.col - 1, m.g[1]); p = [a, [x, a[1]], [x, z[1]], z]; }
       else if (m.k === 'V') p = [port(s, 'j'), port(t, 'u')];
       // 2.43.0: T, procesul și subprocesul lui, ca un arbore: pe orizontală, în jos pe lângă subprocese, apoi spre el;
       // pe telefon, din dreapta procesului, în jos, apoi spre subprocesul din coloana de alături
@@ -555,6 +604,30 @@
       else if (m.k === 'B') { const a = port(s, 'j'); const z = port(t, 's'); const y = cy(m.c[0], m.c[1]); const x = gx(t.col - 1, m.g[1]); p = [a, [a[0], y], [x, y], [x, z[1]], z]; }
       else { const a = port(s, 'f'); const x = gx(s.col, m.g[1]); const y = cy(m.c[0], m.c[1]); const tu = t.u + off(m.i[0], m.i[1]); const zv = m.sus ? t.v - t.hb : t.v + t.hb; p = [a, [x, a[1]], [x, y], [tu, y], [tu, zv]]; }
       m.uv = p;
+    });
+    // 2.45.0: punctul de unire, unde o întoarcere ajunge pe drumul altei săgeți spre aceeași cutie
+    const unire = [];
+    // prin stânga: o săgeată frântă (A pe culoar, R) ajunge în dreptul cutiei și se unește cu cele care vin de mai departe
+    g.noduri.forEach((t) => {
+      const vin = g.muchii.filter((m) => m.uv && m.la === t.id && m.uv.length && Math.abs(m.uv[m.uv.length - 1][0] - (t.u - t.ha)) < 0.5
+        && Math.abs(m.uv[m.uv.length - 1][1] - t.v) < 0.5);
+      if (vin.length < 2 || !vin.some((m) => m.intoarcere)) return;
+      const frant = (m) => Math.abs(m.uv[0][1] - t.v) > 0.5 && (m.k === 'R' || m.k === 'A');
+      const xs = [...new Set(vin.filter(frant).map((m) => Math.round(m.uv[m.uv.length - 2][0] * 10) / 10))];
+      xs.forEach((x) => {
+        const prin = vin.filter((m) => (frant(m) ? m.uv[m.uv.length - 2][0] <= x + 0.5 : m.uv[0][0] < x - 0.5));
+        if (prin.length >= 2) unire.push([x, t.v]);
+      });
+    });
+    // pe coridor: unde o întoarcere ajunge pe linia alteia, venită de mai departe, spre aceeași cutie
+    const grupC = {};
+    g.muchii.forEach((m) => { if (m.uv && m.k === 'C' && m.uk) (grupC[m.uk] = grupC[m.uk] || []).push(m); });
+    Object.values(grupC).filter((ms) => ms.length >= 2).forEach((ms) => {
+      const tu = ms[0].uv[3][0];
+      const y = ms[0].uv[2][1];
+      const xs = ms.map((m) => m.uv[1][0]);
+      xs.forEach((x) => { if (xs.some((x2) => Math.sign(x2 - tu) === Math.sign(x - tu) && Math.abs(x2 - tu) > Math.abs(x - tu) + 0.5)) unire.push([x, y]); });
+      if (xs.some((x) => x < tu - 0.5) && xs.some((x) => x > tu + 0.5)) unire.push([tu, y]);
     });
 
     // 7. din (u, v) în (x, y)
@@ -576,7 +649,7 @@
       const p = m.pts.length > 2 ? (o === 'oriz' ? [a[0], (a[1] + b[1]) / 2] : [(a[0] + b[0]) / 2, a[1]]) : [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
       return { de: m.de, la: m.la, x: p[0], y: p[1] };
     });
-    return { g, orient: o, W: o === 'oriz' ? totU : totV, H: o === 'oriz' ? totV : totU, benzi: g.benzi, cap: o === 'oriz' && !faraCap ? K.cap : 0, faze, masoara: lat, locuri };
+    return { g, orient: o, W: o === 'oriz' ? totU : totV, H: o === 'oriz' ? totV : totU, benzi: g.benzi, cap: o === 'oriz' && !faraCap ? K.cap : 0, faze, masoara: lat, locuri, unire: unire.map(xy) };
   }
 
   // ---------- 4. Desenul: un arbore de noduri SVG, din așezare ----------
@@ -721,10 +794,23 @@
       kids.push(E('path', { class: `m${mu.punctat ? ' punctat' : ''}${mu.dif ? ` dif-${mu.dif}` : ''}${parcurs ? ' parcurs' : ''}${o.locAles === cheie ? ' ales' : ''}`, d: cale(mu.pts), 'marker-end': `url(#${vf})` }));
       // „arătând”: o fâșie nevăzută, mai lată, pe care se poate da clic (o săgeată de 1,6 px nu se nimerește)
       if (o.arata && !mu.dif) kids.push(E('path', { class: 'm-loc', d: cale(mu.pts), 'data-muchie': cheie }));
-      if (mu.eticheta) { const p = locEticheta(mu); if (p) etichete.push({ p, t: mu.eticheta, dif: mu.dif }); }
+      if (mu.eticheta) {
+        const p = locEticheta(mu);
+        // 2.45.0: în jos, spre un subproces desfăcut: eticheta stă deasupra titlului lui
+        const t = (g.N || {})[mu.la];
+        if (p && !vert && mu.k === 'W' && t && t.primulDin && mu.pts.length === 2 && mu.pts[1][1] > mu.pts[0][1]) p[1] = (mu.pts[0][1] + mu.pts[1][1] - 28) / 2;
+        if (p) etichete.push({ p, t: mu.eticheta, dif: mu.dif });
+      }
     });
+    (L.unire || []).forEach(([x, y]) => kids.push(E('circle', { class: 'unire', cx: f1(x), cy: f1(y), r: 4 })));
     etichete.forEach(({ p, t, dif }) => { const w = lat(t, FONT_ET) + 16; kids.push(E('g', { class: `et${dif ? ` dif-${dif}` : ''}` }, E('rect', { x: f1(p[0] - w / 2), y: f1(p[1] - 11), width: f1(w), height: 22, rx: 11 }), E('text', { x: f1(p[0]), y: f1(p[1] + 0.5), 'text-anchor': 'middle', 'dominant-baseline': 'central' }, t))); });
-    // nodurile
+    // nodurile; 2.45.0: titlul unui subproces desfăcut are loc până la cutia de după el, pe același rând
+    if (!vert) g.noduri.forEach((n) => {
+      if (!n.primulDin) return;
+      const x0 = n.x - n.w / 2;
+      const dupa = g.noduri.filter((x) => x.banda === n.banda && x.rand === n.rand && x.sub !== n.sub && x.x - x.w / 2 > x0).map((x) => x.x - x.w / 2);
+      n.latSub = dupa.length ? Math.min(...dupa) - x0 - 10 : null;
+    });
     g.noduri.forEach((n) => kids.push(nod(n, o, vert, lat, ic)));
     // 2.22.0: obiectele predate, pe săgeți, și predările dintre roluri, pe hotarul benzilor
     if (o.obiecte !== false) { const peste = obiecteSiPredari(L, o, lat); if (peste) kids.push(peste); }
@@ -844,7 +930,15 @@
       const banda = L.benzi.find((bb) => a0[1] >= bb.v0 && a0[1] <= bb.v1);
       const hotar = banda ? (c[1] > b[1] ? banda.v1 : banda.v0) : (b[1] + c[1]) / 2;
       const yc = (b[1] + hotar) / 2;
-      if (p) { k.push(cilindru(x, yc, 10, cls, id, titlu)); k.push(pilula(x + 16, yc, p.titlu, stare, cls, lat)); }
+      // 2.45.0 (regula „obiectul lângă cine îl predă”): pe o întoarcere care pleacă drept pe rândul ei, cilindrul stă
+      // imediat după cutia care îl predă, cu numele dedesubt, ca pe o săgeată dreaptă
+      const lo = mu.k === 'R' && a0[1] === b[1] ? b[0] - a0[0] : 0;
+      const lw = p ? liniiObiect(lat, p.titlu, stare).w : 0;
+      if (p && lo >= lw + 24) {
+        const xo = a0[0] + Math.max(30, lw / 2 + 10);
+        k.push(cilindru(xo, a0[1], 10, cls, id, titlu));
+        k.push(etichetaObiect(xo, a0[1] + 16, p.titlu, stare, cls, lat));
+      } else if (p) { k.push(cilindru(x, yc, 10, cls, id, titlu)); k.push(pilula(x + 16, yc, p.titlu, stare, cls, lat)); }
       if (trece) k.push(predare(x, hotar, id, lipsa, lat));
     });
     return k.length ? E('g', { class: 'peste' }, k) : null;
@@ -982,10 +1076,14 @@
     }
     if (n.primulDin) {
       const rs = sub && sub.responsabil && o.ctx.rol(sub.responsabil);
-      const t = `${(sub && (sub.titlu || sub.cand)) || n.sub} · ${rs ? `răspunde ${rs.titulari.join(', ') || rs.titlu}` : 'cine răspunde?'}`;
-      const w = lat(t, '600 12px Inter') + 28; // px: geometria diagramei
+      const titluSub = (sub && (sub.titlu || sub.cand)) || n.sub;
+      const plin = `${titluSub} · ${rs ? `răspunde ${rs.titulari.join(', ') || rs.titlu}` : 'cine răspunde?'}`;
+      const FSUB = '600 12px Inter'; // px: geometria diagramei
+      // 2.45.0: titlul nu trece de subprocesul lui (pe acolo trec săgețile vecinilor); ce nu încape se vede la trecerea mouse-ului
+      const t = n.latSub && lat(plin, FSUB) + 28 > n.latSub ? rupe(lat, titluSub, FSUB, n.latSub - 28, 1)[0] : plin;
+      const w = lat(t, FSUB) + 28;
       const ys = y0 - (laCaz === 'acum' ? 46 : marca || G.length ? 36 : 25);
-      k.push(E('g', { class: 'eticheta-sub', 'data-sub': n.primulDin, tabindex: '0', role: 'button', 'aria-label': `Strânge subprocesul ${t}` }, E('rect', { x: f1(x0), y: f1(ys), width: f1(w), height: 20, rx: 10 }), ic('chevron-down', x0 + 6, ys + 3, 14), E('text', { x: f1(x0 + 22), y: f1(ys + 10.5), 'dominant-baseline': 'central' }, t)));
+      k.push(E('g', { class: 'eticheta-sub', 'data-sub': n.primulDin, tabindex: '0', role: 'button', 'aria-label': `Strânge subprocesul ${plin}` }, t !== plin ? E('title', {}, plin) : null, E('rect', { x: f1(x0), y: f1(ys), width: f1(w), height: 20, rx: 10 }), ic('chevron-down', x0 + 6, ys + 3, 14), E('text', { x: f1(x0 + 22), y: f1(ys + 10.5), 'dominant-baseline': 'central' }, t)));
     }
     if (n.fel === 'proces-flx') return E('g', Object.assign({ class: cls.join(' '), 'data-nod': n.id, tabindex: '0', role: 'button', 'aria-label': etichetaFlx(n) }, n.flx && n.flx.tip ? { 'data-tip': n.flx.tip } : {}), k, semneFlx(n, x0, y0, x1, lat, o));
     return E('g', { class: cls.join(' '), 'data-nod': n.id, tabindex: '0', role: 'button', 'aria-label': n.titlu }, k);
@@ -1029,7 +1127,7 @@
 .sc .cap-fond { fill: var(--zona); } .sc .cap-fond.afara { fill: var(--zona-tare); }
 .sc .t1 { font-size: 15px; font-weight: 650; fill: var(--text); } .sc .t2 { font-size: 13.5px; fill: var(--text2); } .sc .t3 { font-size: 13px; font-weight: 550; fill: var(--agent); } /* px: în diagramă */
 .sc .m { fill: none; stroke: var(--sageata); stroke-width: 1.6; stroke-linejoin: round; } .sc .m.punctat { stroke-dasharray: 5 4; }
-.sc .vf { fill: var(--sageata); }
+.sc .vf { fill: var(--sageata); } .sc .unire { fill: var(--sageata); }
 .sc .nod { cursor: pointer; outline: none; }
 .sc .corp { fill: var(--foaie); stroke: var(--linie-tare); stroke-width: 1.3; } .sc .corp2 { fill: none; stroke: var(--linie-tare); stroke-width: 1.2; }
 .sc .fel-asistat .corp { fill: var(--asistat-fond); stroke: var(--asistat-linie); } .sc .fel-asistat .corp2 { stroke: var(--asistat-linie); }

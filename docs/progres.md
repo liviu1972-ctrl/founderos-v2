@@ -402,6 +402,8 @@ Hotărârea lui Liviu, 19 dec., pe macheta `lucru/machete/v-gesturile-pe-diagram
 - [x] **Subprocesul, dreptunghi cu linii duble doar pe laturi** (2.43.2, Zona de lucru 1.30.1): colțuri drepte, ca activitatea; încercat pe SalesONE de probă, pe diagrama Comenzii și pe flux
 - [x] **Activitățile pătrate, fără iconiță, săgeți mai scurte** (2.44.0, Zona de lucru 1.31.0; §19, 155; S275–S276): încercat pe SalesONE de probă, pe Contractare client, la calculator și pe telefon; săgeata de după „Contractul are un model nou?” a scăzut de la 290 la 83, cea cu „Contract · semnat” de la circa 150 la 89
 - [ ] 👤 Liviu se uită la o diagramă cu decizie la Yobi Manufacturing
+- [x] **Diagrama mai ordonată, varianta A** (2.45.0, Zona de lucru 1.32.0; §19, 156; S277–S278): un rând pe bandă, drumul principal pe sus, întoarcerile unite într-un punct, obiectul lângă cine îl predă; încercat pe un model inventat cu forma exemplului de la Yobi, strâns și desfăcut, și pe SalesONE de probă, pe Contractare client (singurul proces care se schimbă acolo)
+- [ ] 👤 Liviu deschide la Yobi Manufacturing procesul cu „E leadul calificat?” și spune dacă e mai ordonat
 
 ## Lista 2. Pachetele de roluri
 

@@ -364,6 +364,85 @@ test('2.44.0: ramura care se întoarce în șir și pornește în altă bandă s
   assert.strictEqual(N2['s:retur'].col, N2['d:predare'].col + 1);
 });
 
+// 2.45.0: forma exemplului lui Liviu (o decizie cu trei ieșiri: drumul principal, o ramură în banda ei care se întoarce,
+// una în banda de dedesubt care se întoarce), cu nume inventate
+function formaCuTreiIesiri() {
+  const m = JSON.parse(JSON.stringify(S.modelDin(idx, 'livrare')));
+  const act = (titlu, rol, extra = {}) => Object.assign(JSON.parse(JSON.stringify(m.activitate.pregatire)), { titlu, rol, pasi: [], procedura: '', pasiProcedurii: [] }, extra);
+  Object.assign(m, { faze: [], din_afara: [], activitati: ['contactare', 'cerere', 'aprobare'] });
+  m.activitate = {
+    contactare: act('Contactarea clientului', 'vanzari', { decizie: { intrebare: 'E leadul calificat?', ia: null, iaDinAfara: false, iesiri: [
+      { eticheta: 'calificat', duce: { fel: 'mai-departe', id: null } },
+      { eticheta: 'necalificat', duce: { fel: 'subproces', id: 'nec' } },
+      { eticheta: 'special', duce: { fel: 'subproces', id: 'spec' } }] } }),
+    cerere: act('Cererea aprobării', 'vanzari'),
+    aprobare: act('Aprobarea', 'contabil'),
+    mesaj: act('Mesajul către prospect', 'vanzari', { predaObiect: { titlu: 'Lead', stare: 'pierdut' } }),
+    dimensiune: act('Dimensiunea nouă', 'contabil'),
+  };
+  m.subprocese = [
+    { id: 'nec', cheie: 'subproces:livrare/nec', titlu: 'Prospect necalificat', responsabil: 'vanzari', cand: 'necalificat', dupa: null, apoi: 'cerere', activitati: ['mesaj'] },
+    { id: 'spec', cheie: 'subproces:livrare/spec', titlu: 'Dimensiune nouă', responsabil: 'contabil', cand: 'special', dupa: null, apoi: 'cerere', activitati: ['dimensiune'] },
+  ];
+  return m;
+}
+
+test('2.45.0, varianta A: un singur rând pe bandă; drumul principal pe sus; ramura de dedesubt din vârful de jos; întoarcerile se unesc', () => {
+  const m = formaCuTreiIesiri();
+  for (const desf of [new Set(), new Set(['nec', 'spec'])]) {
+    const { g, L: Lz, svg } = deseneaza(m, { desfacute: desf });
+    const N = g.N;
+    const nec = desf.size ? 'a:mesaj@nec' : 's:nec';
+    const spec = desf.size ? 'a:dimensiune@spec' : 's:spec';
+    const k = (de, la) => g.muchii.find((x) => x.de === de && x.la === la).k;
+    // fiecare bandă, un singur rând
+    assert.ok(g.noduri.every((n) => n.rand === 0), 'niciun al doilea rând');
+    // ramura din banda deciziei, imediat după ea, pe rândul șirului; drumul principal o ocolește pe sus
+    assert.strictEqual(N[nec].col, N['d:contactare'].col + 1);
+    assert.strictEqual(k('d:contactare', nec), 'A');
+    assert.strictEqual(k('d:contactare', 'a:cerere'), 'S');
+    const sus = g.muchii.find((x) => x.k === 'S').pts;
+    assert.ok(sus[0][1] < N['d:contactare'].y && sus[sus.length - 1][1] < N['a:cerere'].y, 'iese prin vârful de sus și intră pe sus');
+    // ramura din banda de dedesubt, în coloana deciziei, drept în jos
+    assert.strictEqual(N[spec].col, N['d:contactare'].col);
+    assert.strictEqual(k('d:contactare', spec), 'W');
+    // întoarcerile intră prin stânga cutiei, în același loc, cu un punct de unire
+    assert.strictEqual(k(spec, 'a:cerere'), 'R');
+    const cap = (de) => g.muchii.find((x) => x.de === de && x.la === 'a:cerere').pts.slice(-1)[0];
+    assert.deepStrictEqual(cap(spec), cap(nec));
+    assert.strictEqual(Lz.unire.length, 1);
+    assert.match(svg, /<circle class="unire"/);
+  }
+  // obiectul, lângă cine îl predă: pe săgeata dreaptă de după „Mesajul către prospect”
+  const { g: g2, svg: s2 } = deseneaza(m, { desfacute: new Set(['nec']) });
+  const iese = g2.muchii.find((x) => x.de === 'a:mesaj@nec').pts;
+  assert.strictEqual(iese.length, 2);
+  const xc = Number(/<g class="obiect"[^>]*>(?:<title>[^<]*<\/title>)?<path class="ob-corp" d="M([\d.]+)/.exec(s2)[1]) + 10;
+  assert.ok(xc - iese[0][0] < 80, 'cilindrul imediat după cutie');
+  // pe telefon, ca înainte: o singură coloană, ramurile alături
+  const { g: g3 } = deseneaza(m, { orient: 'vert', unSir: true });
+  assert.ok(!g3.muchii.some((x) => x.k === 'S' || x.k === 'R'));
+});
+
+test('2.45.0: întoarcerile spre aceeași cutie, pe dedesubt, intră prin același loc, unite pe coridor', () => {
+  const m = formaCuTreiIesiri();
+  // a doua ramură de dedesubt nu mai poate sta sub decizie (locul e luat): se întoarce pe coridor
+  m.activitate.contactare.decizie.iesiri.push({ eticheta: 'separator', duce: { fel: 'subproces', id: 'sep' } });
+  m.activitate.separator = JSON.parse(JSON.stringify(m.activitate.dimensiune));
+  m.subprocese.push({ id: 'sep', cheie: 'subproces:livrare/sep', titlu: 'Separator', responsabil: 'contabil', cand: 'separator', dupa: null, apoi: 'cerere', activitati: ['separator'] });
+  m.activitate.contactare.decizie.iesiri.push({ eticheta: 'altul', duce: { fel: 'subproces', id: 'alt' } });
+  m.activitate.altul = JSON.parse(JSON.stringify(m.activitate.dimensiune));
+  m.subprocese.push({ id: 'alt', cheie: 'subproces:livrare/alt', titlu: 'Altul', responsabil: 'contabil', cand: 'altul', dupa: null, apoi: 'cerere', activitati: ['altul'] });
+  const { g, L: Lz } = deseneaza(m);
+  const intra = g.muchii.filter((x) => x.la === 'a:cerere' && x.intoarcere);
+  const pe = intra.filter((x) => x.k === 'C');
+  assert.ok(pe.length >= 2, intra.map((x) => `${x.de}:${x.k}`).join(' '));
+  assert.strictEqual(new Set(pe.map((x) => JSON.stringify(x.pts.slice(-1)[0]))).size, 1, 'același loc de intrare');
+  assert.strictEqual(new Set(pe.map((x) => x.c.join())).size, 1, 'aceeași pistă pe coridor');
+  assert.ok(Lz.unire.length >= 1);
+  assert.ok(g.noduri.every((n) => n.rand === 0), 'tot un singur rând');
+});
+
 test('„+” pentru gesturi: și pe săgețile propunerii și în subprocesul desfăcut, nu între activitate și decizia ei; locul adăugării', () => {
   const m = S.modelDin(idx, 'livrare');
   const nou = JSON.parse(JSON.stringify(m));

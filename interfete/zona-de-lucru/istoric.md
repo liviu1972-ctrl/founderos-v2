@@ -1,5 +1,9 @@
 # Istoricul Zonei de lucru
 
+## 1.32.0, 20 dec. 2026
+
+Diagrama procesului e mai ordonată: fiecare bandă rămâne pe un singur rând, drumul principal ocolește pe sus ramura din banda deciziei, iar întoarcerile spre aceeași cutie se unesc într-un punct (piesele comune, odată cu aplicația founderOS 2.45.0). Rămâne pe contractul 1.18.
+
 ## 1.31.0, 20 dec. 2026
 
 Pe diagrama procesului, activitățile și subprocesele sunt pătrate, fără iconiță; obiectul de pe săgeată are numele deasupra stării, iar ramura unei decizii spre altă bandă stă sub decizie, ca săgețile să fie mai scurte (piesele comune, odată cu aplicația founderOS 2.44.0). Rămâne pe contractul 1.18.

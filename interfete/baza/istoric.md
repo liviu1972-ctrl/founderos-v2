@@ -1,5 +1,9 @@
 # Istoricul interfeței de bază
 
+## 2.45.0, 20 dec. 2026
+
+Diagrama procesului, mai ordonată (varianta A din machetă, aleasă de Liviu, 20 dec.). Fiecare bandă rămâne pe un singur rând: ramura unei decizii care se întoarce în șir stă pe rândul ei, nu dedesubt. Când ramura e în banda deciziei, drumul principal iese prin vârful de sus al rombului și o ocolește pe sus. Ramura din banda de dedesubt coboară drept, din vârful de jos. Întoarcerile spre aceeași cutie se unesc într-un punct și intră pe același loc. Obiectul de pe o întoarcere stă imediat după cutia care îl predă. Titlul unui subproces desfăcut nu mai trece peste săgețile vecinilor; ce nu încape se vede la trecerea mouse-ului. Pe telefon, diagrama rămâne ca înainte.
+
 ## 2.44.0, 20 dec. 2026
 
 Pe diagrama procesului, activitățile și subprocesele sunt pătrate, fără iconiță, cu numele la mijloc; felul lucrului se vede din culoare, iar legenda arată doar culorile (Liviu, 20 dec.). Obiectul de pe săgeată are numele deasupra stării, ca săgeata să fie mai scurtă. O ramură a deciziei care se întoarce în șir dintr-o altă bandă stă sub decizie, așa că săgeata de după decizie nu mai trece peste o coloană goală. Pe fluxul de valoare, subprocesele au tot numele la mijloc, fără iconiță.
