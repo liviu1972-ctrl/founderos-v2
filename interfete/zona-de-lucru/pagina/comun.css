@@ -762,7 +762,8 @@ input.sch-redenumeste, input.sch-redenumeste:focus { position: absolute; z-index
 .sch-zoom .procent { padding: 0 calc(.375rem * var(--k-rand)); font: 600 .8125rem var(--sans); color: var(--sters); }
 .sch-legenda { display: flex; flex-wrap: wrap; gap: calc(.375rem * var(--k-rand)) var(--s-4); align-items: center; padding: calc(.625rem * var(--k-rand)) var(--s-4); border-top: 1px solid var(--linie); font-size: .84375rem; color: var(--sters); }
 .sch-legenda span { display: inline-flex; align-items: center; gap: calc(.375rem * var(--k-rand)); }
-.sch-legenda i { width: .875rem; height: .875rem; border-radius: .25rem; border: 1.3px solid var(--linie-tare); background: var(--foaie); display: inline-block; }
+.sch-legenda i { width: .875rem; height: .875rem; border-radius: 0; border: 1.3px solid var(--linie-tare); background: var(--foaie); display: inline-block; }
+.sch-legenda i.sub { width: 1.125rem; border-left: .25rem double var(--linie-tare); border-right: .25rem double var(--linie-tare); }
 .sch-legenda i.asistat { background: var(--asistat-fond); border-color: var(--asistat-linie); }
 .sch-legenda i.autonom { background: var(--agent-fond); border-color: var(--agent-linie); }
 .sch-legenda i.parcurs { width: 1.125rem; height: 0; border: 0; border-top: .1875rem solid var(--bun); border-radius: .125rem; }

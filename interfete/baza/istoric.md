@@ -1,5 +1,9 @@
 # Istoricul interfeței de bază
 
+## 2.44.0, 20 dec. 2026
+
+Pe diagrama procesului, activitățile și subprocesele sunt pătrate, fără iconiță, cu numele la mijloc; felul lucrului se vede din culoare, iar legenda arată doar culorile (Liviu, 20 dec.). Obiectul de pe săgeată are numele deasupra stării, ca săgeata să fie mai scurtă. O ramură a deciziei care se întoarce în șir dintr-o altă bandă stă sub decizie, așa că săgeata de după decizie nu mai trece peste o coloană goală. Pe fluxul de valoare, subprocesele au tot numele la mijloc, fără iconiță.
+
 ## 2.43.2, 19 dec. 2026
 
 Subprocesul se desenează ca o activitate, un dreptunghi cu colțuri drepte, dar cu câte o a doua linie verticală lângă latura din stânga și cea din dreapta (înainte: chenar dublu de jur împrejur, cu colțuri rotunjite), pe diagrama procesului și pe fluxul de valoare (Liviu, 19 dec.).

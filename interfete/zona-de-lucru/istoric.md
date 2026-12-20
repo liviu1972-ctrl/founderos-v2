@@ -1,5 +1,9 @@
 # Istoricul Zonei de lucru
 
+## 1.31.0, 20 dec. 2026
+
+Pe diagrama procesului, activitățile și subprocesele sunt pătrate, fără iconiță; obiectul de pe săgeată are numele deasupra stării, iar ramura unei decizii spre altă bandă stă sub decizie, ca săgețile să fie mai scurte (piesele comune, odată cu aplicația founderOS 2.44.0). Rămâne pe contractul 1.18.
+
 ## 1.30.1, 19 dec. 2026
 
 Pe diagrama procesului, subprocesul e un dreptunghi cu colțuri drepte, ca activitatea, cu câte o a doua linie verticală lângă latura din stânga și cea din dreapta (piesele comune, odată cu aplicația founderOS 2.43.2). Rămâne pe contractul 1.18.

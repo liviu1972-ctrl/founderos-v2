@@ -400,6 +400,8 @@ Hotărârea lui Liviu, 19 dec., pe macheta `lucru/machete/v-gesturile-pe-diagram
 - [x] **Cilindrul spre o cutie goală** (2.43.1; S274): când procesul următor nu spune din ce pornește, pe săgeată e ce predă cel dinainte; încercat pe SalesONE de probă, cu sertarul care spune de unde știe programul
 - [x] 👤 Liviu vede cilindrul între Contractare și Comandă la Yobi Manufacturing („acum apare, merge bine”, 19 dec.)
 - [x] **Subprocesul, dreptunghi cu linii duble doar pe laturi** (2.43.2, Zona de lucru 1.30.1): colțuri drepte, ca activitatea; încercat pe SalesONE de probă, pe diagrama Comenzii și pe flux
+- [x] **Activitățile pătrate, fără iconiță, săgeți mai scurte** (2.44.0, Zona de lucru 1.31.0; §19, 155; S275–S276): încercat pe SalesONE de probă, pe Contractare client, la calculator și pe telefon; săgeata de după „Contractul are un model nou?” a scăzut de la 290 la 83, cea cu „Contract · semnat” de la circa 150 la 89
+- [ ] 👤 Liviu se uită la o diagramă cu decizie la Yobi Manufacturing
 
 ## Lista 2. Pachetele de roluri
 

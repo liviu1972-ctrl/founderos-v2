@@ -163,7 +163,8 @@ test('S211: pe săgeată, cilindrul și numele obiectului doar unde a venit o pr
   assert.strictEqual((svg.match(/data-obiect="flx:/g) || []).length, 1);
   assert.match(svg, /data-obiect="flx:atragere&gt;ofertare"|data-obiect="flx:atragere>ofertare"/);
   assert.match(svg, /data-tip="Atragerea clienților predă „Lead \(calificat\)”; Ofertarea pornește din el\."/);
-  assert.match(svg, /<tspan class="o">Lead<\/tspan><tspan class="s"> · calificat<\/tspan>/);
+  // 2.44.0: numele deasupra stării, pe două rânduri
+  assert.match(svg, /<tspan class="o">Lead<\/tspan><\/text><text[^>]*><tspan class="s">calificat<\/tspan>/);
   assert.match(svg, /class="gol-semn marca" data-marca="facturare"[^>]*data-tip="În lista ta, Facturarea vine după Livrarea/);
   assert.match(svg, /class="pastila proba"/);
   assert.match(svg, /class="nod n-proces-flx eu" data-nod="p:ofertare"[^>]*aria-label="Ofertarea, ești aici"/);

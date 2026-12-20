@@ -259,10 +259,11 @@
       // 2.43.0: pe fluxul de valoare, procesele, cutiile goale, subprocesele și obiectele predate
       const felurile = x.legenda === 'flux' ? [h('span', {}, ic('workflow'), 'proces'),
         d.g.noduri.some((n) => n.flx && n.flx.goala) ? h('span', {}, ic('circle-dashed'), 'cutie goală: fără activități încă') : null,
-        d.g.noduri.some((n) => n.fel === 'subproces') ? h('span', {}, ic('git-branch'), 'subproces, sub procesul lui') : null,
+        d.g.noduri.some((n) => n.fel === 'subproces') ? h('span', {}, h('i', { clasa: 'sub' }), 'subproces, sub procesul lui') : null,
         cuObiecte && S.cilindru ? h('span', { clasa: 'leg-nou' }, legSc(S.cilindru(12, 12, 8, '', '', '')), 'obiectul predat, la clic') : null,
         x.cuMarci ? h('span', {}, h('b', { clasa: 'q', text: '!' }), 'modelul spune altceva') : null,
-        h('span', { clasa: 'sp' })] : [h('span', {}, h('i'), ic('hand'), 'manual'), h('span', {}, h('i', { clasa: 'asistat' }), ic('sparkles'), 'cu agentul'), h('span', {}, h('i', { clasa: 'autonom' }), ic('bot'), 'autonom'),
+        h('span', { clasa: 'sp' })] : [h('span', {}, h('i'), 'manual'), h('span', {}, h('i', { clasa: 'asistat' }), 'cu agentul'), h('span', {}, h('i', { clasa: 'autonom' }), 'autonom'),
+        d.g.noduri.some((n) => n.fel === 'subproces') ? h('span', {}, h('i', { clasa: 'sub' }), 'subproces') : null,
         h('span', {}, ic('hourglass'), 'așteaptă pe cineva din afară'),
         cuObiecte && S.cilindru ? h('span', { clasa: 'leg-nou' }, legSc(S.cilindru(12, 12, 8, '', '', '')), 'obiectul predat, cu starea') : null,
         cuPredari ? h('span', { clasa: 'leg-nou' }, h('b', { clasa: 'f', text: '✓' }), 'criteriul de predare, la clic') : null,

@@ -270,7 +270,7 @@ test('2.22.0 (macheta 3A): obiectul predat pe săgeată, în starea lui; predare
   assert.deepStrictEqual(m.activitate.redactare.predaObiect, { id: 'oferta', cheie: 'obiect:oferta', titlu: 'Ofertă', stare: 'ciornă', necunoscut: false });
   assert.deepStrictEqual([m.activitate['calcul-pret'].predaObiect, m.activitate.redactare.criteriuPredare], [null, 'prețul verificat, PDF-ul în Drive']);
   const g = S.grafDin(m, ctx);
-  assert.deepStrictEqual(g.muchii.find((x) => x.de === 'a:redactare' && x.la === 'a:trimitere').preda, { act: 'redactare', text: 'Ofertă · ciornă' });
+  assert.deepStrictEqual(g.muchii.find((x) => x.de === 'a:redactare' && x.la === 'a:trimitere').preda, { act: 'redactare', text: 'Ofertă · ciornă', t1: 'Ofertă', t2: 'ciornă' });
   // în aceeași bandă: cilindrul și numele, fără predare; culoarul de după „Redactarea ofertei” crește cât numele
   const { L: L1, svg: s1 } = deseneaza(m);
   assert.match(s1, /<g class="obiect" data-obiect="redactare"[^>]*><title>Ofertă, ciornă<\/title>/);
@@ -323,6 +323,45 @@ test('activitatea e un dreptunghi cu colțuri drepte; subprocesul la fel, cu câ
   assert.match(svg, /class="nod n-activitate[^"]*"[^>]*>\s*<rect class="corp"[^>]* rx="0"/);
   assert.match(svg, /class="nod n-subproces[^"]*"[^>]*>\s*<rect class="corp"[^>]* rx="0"[^>]*>(<\/rect>)?\s*<path class="corp2" d="M[\d.]+ [\d.]+V[\d.]+M[\d.]+ [\d.]+V[\d.]+"/);
   assert.doesNotMatch(svg, /class="nod n-subproces[^"]*"[^>]*>\s*<rect class="corp"[^>]*>(<\/rect>)?\s*<rect class="corp2"/);
+});
+
+test('2.44.0: activitatea și subprocesul sunt pătrate, fără iconiță, cu textul la mijloc; obiectul de pe săgeată, numele deasupra stării', () => {
+  const m = S.modelDin(idx, 'livrare');
+  const { L: Lz, svg } = deseneaza(m, { desfacute: new Set() });
+  ['a:pregatire', 'a:predare'].forEach((id) => assert.strictEqual(Lz.g.N[id].w, Lz.g.N[id].h, id));
+  assert.strictEqual(Lz.g.N['s:retur'].w, Lz.g.N['s:retur'].h);
+  const nod = (id) => svg.match(new RegExp(`data-nod="${id}"[\\s\\S]*?</g>(?=<g class="nod|<g class="peste|</svg>)`))[0];
+  assert.doesNotMatch(nod('a:pregatire'), /class="ic"/);
+  assert.doesNotMatch(nod('s:retur'), /class="ic"/);
+  assert.match(nod('a:pregatire'), /<text class="tt"[^>]*text-anchor="middle"/);
+  // pe telefon, la fel de pătrate
+  const v = deseneaza(m, { orient: 'vert', unSir: true }).L;
+  assert.strictEqual(v.g.N['a:pregatire'].w, v.g.N['a:pregatire'].h);
+  // obiectul: „Ofertă” deasupra, „ciornă” dedesubt; culoarul cât rândul cel mai lung, nu cât „Ofertă · ciornă”
+  const o = S.modelDin(idx, 'ofertare');
+  const { L: Lo, svg: so } = deseneaza(o);
+  assert.match(so, /<tspan class="o">Ofertă<\/tspan><\/text><text[^>]*><tspan class="s">ciornă<\/tspan>/);
+  const gol = Lo.g.N['a:trimitere'].x - Lo.g.N['a:trimitere'].w / 2 - (Lo.g.N['a:redactare'].x + Lo.g.N['a:redactare'].w / 2);
+  assert.ok(gol < S.estimare('Ofertă · ciornă', '650 12.5px Inter') + 56, `culoarul ${gol}`);
+});
+
+test('2.44.0: ramura care se întoarce în șir și pornește în altă bandă stă în coloana deciziei, cu o săgeată dreaptă; șirul nu se lungește', () => {
+  const m = JSON.parse(JSON.stringify(S.modelDin(idx, 'livrare')));
+  const d = m.activitate.predare.decizie;
+  Object.assign(d, { ia: null, iaDinAfara: false, iesiri: d.iesiri.filter((e) => e.duce.fel !== 'sfarsit') });
+  m.activitate.predare.asteapta = null;
+  Object.assign(m.subprocese[0], { apoi: null, responsabil: 'contabil' });
+  m.activitate['primire-retur'].rol = 'contabil';
+  const { L: Lz } = deseneaza(m);
+  const N = Lz.g.N;
+  assert.strictEqual(N['s:retur'].col, N['d:predare'].col);
+  assert.strictEqual(N['sf:rezultat'].col, N['d:predare'].col + 1);
+  assert.strictEqual(Lz.g.muchii.find((x) => x.de === 'd:predare' && x.la === 's:retur').k, 'W');
+  // în aceeași bandă cu decizia, ramura rămâne după ea
+  m.activitate['primire-retur'].rol = 'vanzari';
+  m.subprocese[0].responsabil = 'vanzari';
+  const N2 = deseneaza(m).L.g.N;
+  assert.strictEqual(N2['s:retur'].col, N2['d:predare'].col + 1);
 });
 
 test('„+” pentru gesturi: și pe săgețile propunerii și în subprocesul desfăcut, nu între activitate și decizia ei; locul adăugării', () => {

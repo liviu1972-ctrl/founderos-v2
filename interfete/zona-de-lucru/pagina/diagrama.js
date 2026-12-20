@@ -233,7 +233,8 @@
       const n = N[mu.de];
       if (!n || n.fel !== 'activitate' || mu.plecare || !A[n.ref]) return;
       const p = A[n.ref].predaObiect;
-      mu.preda = { act: n.ref, text: p ? `${p.titlu}${p.stare ? ` · ${p.stare}` : ''}${A[n.ref].maiMulte ? ` +${A[n.ref].maiMulte}` : ''}` : null };
+      const t2 = p ? `${p.stare || ''}${A[n.ref].maiMulte ? ` +${A[n.ref].maiMulte}` : ''}`.trim() : '';
+      mu.preda = { act: n.ref, text: p ? `${p.titlu}${p.stare ? ` · ${p.stare}` : ''}${A[n.ref].maiMulte ? ` +${A[n.ref].maiMulte}` : ''}` : null, t1: p ? p.titlu : null, t2 };
     });
     return { noduri, muchii, ramuri, jos, P, benzi, N, faze };
   }
@@ -321,8 +322,9 @@
   const DIM = {
     // 2.43.0: `proces-flx`, procesul pe diagrama fluxului de valoare (mai lat ca subprocesul de sub el, ca linia lor să
     // treacă pe lângă subprocese)
-    oriz: { activitate: [164, 70], subproces: [164, 70], faza: [164, 70], decizie: [138, 82], start: [108, 70], sfarsit: [112, 70], pierdut: [124, 46], proces: [156, 66], 'proces-flx': [192, 72] },
-    vert: { activitate: [178, 62], subproces: [178, 62], faza: [178, 62], decizie: [158, 78], start: [178, 44], sfarsit: [178, 44], pierdut: [150, 42], proces: [178, 58], 'proces-flx': [192, 64] },
+    // 2.44.0 (Liviu, 20 dec.: „Activitățile să fie pătrate, nu dreptunghiulare”): activitatea și subprocesul, pătrate
+    oriz: { activitate: [120, 120], subproces: [120, 120], faza: [164, 70], decizie: [138, 82], start: [108, 70], sfarsit: [112, 70], pierdut: [124, 46], proces: [156, 66], 'proces-flx': [192, 72] },
+    vert: { activitate: [120, 120], subproces: [120, 120], faza: [178, 62], decizie: [158, 78], start: [178, 44], sfarsit: [178, 44], pierdut: [150, 42], proces: [178, 58], 'proces-flx': [192, 64] },
   };
   const K = {
     gap: { oriz: 44, vert: 30 }, pista: 9, u0: { oriz: 206, vert: 22 }, v0: { oriz: 0, vert: 16 }, capat: { oriz: 30, vert: 30 }, tag: { oriz: 18, vert: 0 },
@@ -383,7 +385,11 @@
       n.col = act && act.banda !== n.banda ? act.col : c;
       let rez = 0;
       let off = 0;
-      (ramDe[id] || []).forEach((r) => { r.col0 = n.col + 1 + off; off += r.items.length; if (r.inline) rez = off; });
+      // 2.44.0 (Liviu, 20 dec.: săgeata de după decizie „prea lungă”): ramura care se întoarce în șir și începe în altă
+      // bandă stă în coloana deciziei, dedesubt sau deasupra, cu o săgeată dreaptă (W); altfel împingea șirul cu o coloană
+      const inColoana = (r) => id.startsWith('d:') && !(act && act.banda !== n.banda) && r.inline && !off && r.items.length
+        && N[r.items[0]].banda !== n.banda && !g.jos.some((b) => b.dep === id);
+      (ramDe[id] || []).forEach((r) => { const sus = inColoana(r); r.col0 = n.col + (sus ? 0 : 1) + off; off += r.items.length - (sus ? 1 : 0); if (r.inline) rez = off; });
       c = n.col + 1 + rez;
     });
     g.ramuri.forEach((r) => r.items.forEach((id, k) => { N[id].col = r.col0 + k; }));
@@ -462,8 +468,9 @@
       if (m.eticheta && k === 'E') { const w = o === 'oriz' ? lat(m.eticheta, FONT_ET) + 26 : 34; latEt[t.col - 1] = Math.max(latEt[t.col - 1] || 0, w); }
       if (m.eticheta && k === 'A') { const w = o === 'oriz' ? lat(m.eticheta, FONT_ET) + 26 : 34; latEt[s.col] = Math.max(latEt[s.col] || 0, w); }
       // 2.22.0 (macheta 3A): obiectul scris pe săgeată, sub ea; diagrama devine mai lungă doar unde e un obiect
+      // 2.44.0 (Liviu, 20 dec.: săgețile cu obiect „prea lungi”): numele deasupra stării, cât cere cel mai lung rând
       if (m.preda && m.preda.text && k === 'A' && !m.dif) {
-        const w = o === 'oriz' ? (drept ? lat(m.preda.text, FONT_OB) + 56 : 0) : K.obiect.vert;
+        const w = o === 'oriz' ? (drept ? liniiObiect(lat, m.preda.t1 || m.preda.text, m.preda.t2).w + 20 : 0) : K.obiect.vert;
         // pe telefon, locul e înaintea țintei (2.43.0: pe flux, între ele stau subprocesele; în proces e același culoar)
         const cc = o === 'oriz' ? s.col : t.col - 1;
         latEt[cc] = Math.max(latEt[cc] || 0, w);
@@ -577,7 +584,6 @@
   // SVG (scoaterea ca imagine, amprenta stabilității). Clasele sunt ale lui `stil.css` (`.sc …`), cu culorile temei.
 
   const E = (t, a, ...k) => ({ t, a: a || {}, k: k.flat(Infinity).filter((x) => x !== null && x !== undefined && x !== false) });
-  const FEL_IC = { manual: 'hand', asistat: 'sparkles', autonom: 'bot' };
 
   function textLinii(linii, x, yMijloc, lh, cls, anchor = 'start') {
     const y0 = yMijloc - ((linii.length - 1) * lh) / 2;
@@ -760,6 +766,20 @@
     return E('g', { class: `ob-et${cls ? ` ${cls}` : ''}` }, E('rect', { x: f1(x), y: f1(y - 11), width: f1(w), height: 22, rx: 11 }),
       E('text', { x: f1(x + 7), y: f1(y + 0.5), 'dominant-baseline': 'central' }, E('tspan', { class: 'o' }, t1), t2 ? E('tspan', { class: 's' }, ` · ${t2}`) : null));
   }
+  // 2.44.0: eticheta obiectului de sub cilindru, pe o săgeată dreaptă: numele (cel mult două rânduri), apoi starea
+  const FONT_OBS = '500 12.5px Inter, "Segoe UI", sans-serif'; // px: geometria diagramei
+  function liniiObiect(lat, t1, t2) {
+    const l1 = rupe(lat, t1, FONT_OB, 104, 2);
+    const l2 = t2 ? rupe(lat, t2, FONT_OBS, 104, 1) : [];
+    const w = Math.max(...l1.map((l) => lat(l, FONT_OB)), ...l2.map((l) => lat(l, FONT_OBS))) + 16;
+    return { l1, l2, w, h: (l1.length + l2.length) * 15 + 8 };
+  }
+  function etichetaObiect(x, y, t1, t2, cls, lat) {
+    const L = liniiObiect(lat, t1, t2);
+    const linii = [...L.l1.map((t) => ({ t, c: 'o' })), ...L.l2.map((t) => ({ t, c: 's' }))];
+    return E('g', { class: `ob-et${cls ? ` ${cls}` : ''}` }, E('rect', { x: f1(x - L.w / 2), y: f1(y), width: f1(L.w), height: f1(L.h), rx: 8 }),
+      linii.map((l, i) => E('text', { x: f1(x), y: f1(y + 4 + 7.5 + i * 15), 'text-anchor': 'middle', 'dominant-baseline': 'central' }, E('tspan', { class: l.c }, l.t))));
+  }
   const latPredare = (lat) => lat('predare fără criteriu', FONT_ET) + 34;
   function predare(x, y, act, lipsa, lat) {
     const t = lipsa ? 'predare fără criteriu' : 'predare';
@@ -814,9 +834,8 @@
         if (!p) return;
         const x = (pts[0][0] + pts[1][0]) / 2;
         const y = pts[0][1];
-        const w = lat(p.titlu, FONT_OB) + (stare ? lat(` · ${stare}`, '500 12.5px Inter, "Segoe UI", sans-serif') : 0) + 14; // px: geometria diagramei
         k.push(cilindru(x, y, 10, cls, id, titlu));
-        k.push(pilula(x - w / 2, y + 26, p.titlu, stare, cls, lat));
+        k.push(etichetaObiect(x, y + 16, p.titlu, stare, cls, lat));
         return;
       }
       // o săgeată care coboară sau urcă într-altă bandă: cilindrul pe porțiunea din banda de plecare, predarea pe hotar
@@ -850,8 +869,7 @@
     for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (l > best) { best = l; bi = i; } }
     const x = (pts[bi][0] + pts[bi - 1][0]) / 2;
     const y = (pts[bi][1] + pts[bi - 1][1]) / 2;
-    const w = lat(ob.titlu, FONT_OB) + (stare ? lat(` · ${stare}`, '500 12.5px Inter, "Segoe UI", sans-serif') : 0) + 14; // px: geometria diagramei
-    return cu([cilindru(x, y, 10, cls, act, titlu), pilula(x - w / 2, y + 26, ob.titlu, stare, cls, lat)]);
+    return cu([cilindru(x, y, 10, cls, act, titlu), etichetaObiect(x, y + 16, ob.titlu, stare, cls, lat)]);
   }
 
   function nod(n, o, vert, lat, ic) {
@@ -881,18 +899,32 @@
       k.push(E('rect', { class: 'corp', x: f1(x0), y: f1(y0), width: n.w, height: n.h, rx: n.fel === 'faza' ? 12 : 0 }));
       if (n.fel === 'subproces') k.push(E('path', { class: 'corp2', d: `M${f1(x0 + 6)} ${f1(y0)}V${f1(y0 + n.h)}M${f1(x0 + n.w - 6)} ${f1(y0)}V${f1(y0 + n.h)}` }));
       if (n.fel === 'faza') k.push(E('rect', { class: 'corp2 faza2', x: f1(x0 + 4), y: f1(y0 + 4), width: n.w - 8, height: n.h - 8, rx: 9 }));
-      k.push(ic(n.fel === 'subproces' ? 'git-branch' : n.fel === 'faza' ? 'list-checks' : (a && a.iconita) || FEL_IC[fel], x0 + 13, n.y - 9, 18));
-      const tw = n.w - 52;
+      // 2.44.0 (Liviu, 20 dec.: „iconul cu o mână de pe ele să nu mai apară, ocupă loc important”): activitatea și
+      // subprocesul n-au iconiță; felul lucrului se vede din culoare. Textul stă la mijlocul pătratului.
       let jos = null;
       let josGol = false;
       if (n.fel === 'subproces') { const r = sub && sub.responsabil && o.ctx.rol(sub.responsabil); jos = r ? `răspunde ${r.titulari.join(', ') || r.titlu}` : 'cine răspunde?'; josGol = !r; }
       else if (n.fel === 'faza') jos = `fază · ${n.nr} ${n.nr === 1 ? 'activitate' : 'activități'}`;
       else if (vert) { const r = a && a.rol && etRol(a.rol); jos = r || 'fără rol'; josGol = !r; }
-      const linii = rupe(lat, n.titlu, FT, tw, jos ? 2 : 3);
       const lh = 18.5;
-      const tot = linii.length * lh + (jos ? 16 : 0);
-      k.push(textLinii(linii, x0 + 40, n.y - tot / 2 + (linii.length * lh) / 2, lh, 'tt'));
-      if (jos) k.push(E('text', { class: `ts${josGol ? ' gol' : ''}`, x: f1(x0 + 40), y: f1(n.y + tot / 2 - 7), 'dominant-baseline': 'central' }, scurt(jos, 26)));
+      if (n.fel === 'faza') {
+        k.push(ic('list-checks', x0 + 13, n.y - 9, 18));
+        const linii = rupe(lat, n.titlu, FT, n.w - 52, 2);
+        const tot = linii.length * lh + 16;
+        k.push(textLinii(linii, x0 + 40, n.y - tot / 2 + (linii.length * lh) / 2, lh, 'tt'));
+        k.push(E('text', { class: 'ts', x: f1(x0 + 40), y: f1(n.y + tot / 2 - 7), 'dominant-baseline': 'central' }, scurt(jos, 26)));
+      } else {
+        const tw = n.w - (n.fel === 'subproces' ? 30 : 18);
+        const lj = 15;
+        // pe cutiile joase (subprocesele fluxului), rolul pe un rând, ca numele să aibă două
+        const josL = jos ? rupe(lat, jos, '400 12.5px Inter, "Segoe UI", sans-serif', tw, n.h >= 100 ? 2 : 1) : []; // px: geometria diagramei
+        const maxT = Math.min(4, Math.max(1, Math.floor((n.h - 4 - josL.length * lj - (jos ? 4 : 0)) / lh)));
+        const linii = rupe(lat, n.titlu, FT, tw, maxT);
+        const tot = linii.length * lh + (jos ? 4 + josL.length * lj : 0);
+        const yt = n.y - tot / 2;
+        k.push(textLinii(linii, n.x, yt + (linii.length * lh) / 2, lh, 'tt', 'middle'));
+        if (jos) k.push(textLinii(josL, n.x, yt + linii.length * lh + 4 + (josL.length * lj) / 2, lj, `ts${josGol ? ' gol' : ''}`, 'middle'));
+      }
       if (a && a.asteapta) k.push(E('g', { class: 'asteapta' }, ic('hourglass', x1 - 20, n.y + n.h / 2 - 20, 13)));
     } else if (n.fel === 'decizie') {
       k.push(E('polygon', { class: 'corp', points: `${f1(n.x)},${f1(y0)} ${f1(x1)},${f1(n.y)} ${f1(n.x)},${f1(y0 + n.h)} ${f1(x0)},${f1(n.y)}` }));
@@ -1190,7 +1222,7 @@
       const mu = muchii.find((y) => y.principal && y.de === `p:${x.de}`);
       if (!mu) return;
       mu.obiectFlx = { de: x.de, la: x.la, titlu: x.titlu, stare: x.stare || null, necunoscut: !!x.necunoscut, tip: x.tip || null };
-      mu.preda = { act: null, text: `${x.titlu}${x.stare ? ` · ${x.stare}` : ''}` };
+      mu.preda = { act: null, text: `${x.titlu}${x.stare ? ` · ${x.stare}` : ''}`, t1: x.titlu, t2: x.stare || '' };
     });
     const benzi = unSir ? [{ id: 'tot', titlu: '' }]
       : [{ id: 'procese', titlu: 'Procese', cine: 'în ordinea fluxului' }, ...(sub.length ? [{ id: 'subprocese', titlu: 'Subprocese', cine: 'sub procesul lor', strans: true }] : [])];
