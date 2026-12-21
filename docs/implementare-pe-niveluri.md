@@ -274,7 +274,7 @@ Așa clientul învață Sistemul de Creștere folosindu-l pe propria implementar
 | 9 | Drumul până la strategie merge în recomandările pentru metodologia 1.3, iar până atunci presupunerile stau în Jurnal? | Da (punctul 15) |
 | 10 | Folderele de pe calculatorul omului: intră în nivelul 1 de la început sau rămâne doar Drive? | Doar Drive la început; folderele, după primul client care le cere |
 | 11 | WhatsApp e în pachetul de bază al nivelului 1? | Da, dar instalat de admin, fiindcă are o bibliotecă de pus pe calculatorul omului |
-| 12 | Pachetul de calitate se face acum, pentru Casa Antonie? | De hotărât cu Mădălina: depinde dacă mai vine un client cu aceeași nevoie |
+| 12 | Pachetul de calitate se face acum, pentru Casa Antonie? | Da: hotărârea lui Liviu, 21 dec. (specificația, §19, 158), fiindcă e contractat cu ei; pachetul `calitate-ifs` |
 
 Ce nu am putut scoate din transcrieri și trebuie întrebat: ce s-a stabilit despre ședințele Jurnalului Operațional; de ce „minimum două conturi” (o limită a abonamentului sau o alegere comercială); numele oamenilor de la Casa Antonie și ce rol are fiecare.
 

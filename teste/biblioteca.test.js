@@ -349,3 +349,111 @@ test('cartea schimbată, pe titluri: capitolele care cuprind un articol schimbat
   assert.deepStrictEqual(B.titluriAtinse(vechi, cuArticolNou).sort(), ['Capitolul II: Instruirea']);
   assert.deepStrictEqual(B.titluriAtinse(vechi, vechi), []);
 });
+
+// ---------- Actele UE, din Cellar (EUR-Lex nu dă paginile programelor) ----------
+
+// O consolidare Cellar, redusă la ce citește programul.
+const consolidarea = ({ art2 = 'În sensul prezentului regulament, „aliment” are sensul din Regulamentul (CE) nr. 178/2002.', ref = '02004R0852 — RO — 24.03.2021' } = {}) => `<?xml version="1.0"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>TEXT consolidat</title></head><body>
+<p class="reference">${ref}</p>
+<table><tr><td><p class="arrow"><a href="x" title="32004R0852">►B</a></p></td><td>
+<p class="title-doc-first">REGULAMENTUL (CE) NR. 852/2004</p><p class="title-doc-first">din 29 aprilie 2004</p><p class="title-doc-last"><a href="x">privind igiena produselor alimentare</a></p></td></tr></table>
+<p class="hd-modifiers">Astfel cum a fost modificat prin:</p>
+<table><tr><td><p class="arrow"><a title="32021R0382">►M3</a></p></td><td><p class="norm">REGULAMENTUL (UE) 2021/382</p></td><td><p class="norm">L 74</p></td></tr></table>
+<p class="arrow"><a title="32004R0852">▼B</a></p>
+<p class="title-doc-first">REGULAMENTUL (CE) NR. 852/2004</p><p class="title-doc-first">din 29 aprilie 2004</p><p class="title-doc-last">privind igiena produselor alimentare</p>
+<p class="title-division-1">CAPITOLUL I</p><p class="title-division-2">DISPOZIȚII GENERALE</p>
+<p class="title-article-norm">Articolul 1</p><p class="stitle-article-norm">Domeniul de aplicare</p>
+<p class="norm">(1) Prezentul regulament stabilește norme generale:</p>
+<div class="grid-container grid-list"><div class="list grid-list-column-1"><span>(a) </span></div><div class="grid-list-column-2"><p class="norm">responsabilitatea revine operatorului;</p></div></div>
+<p class="title-article-norm">Articolul 2</p><p class="stitle-article-norm">Definiții</p>
+<p class="norm">${art2}</p>
+<p class="title-annex-1">ANEXA II</p><p class="title-annex-2">CERINȚE SANITARE GENERALE</p>
+<p class="modref"><a title="32021R0382: REPLACED">▼M3</a></p>
+<p class="title-gr-seq-level-1">CAPITOLUL XIa</p><p class="title-gr-seq-level-1">Cultura siguranței alimentare</p>
+<p class="norm">1. Operatorii stabilesc o cultură adecvată a siguranței alimentare.</p>
+<table><tr><td><p class="tbl-norm">Categoria</p></td><td><p class="tbl-norm">Limite</p></td><td><p class="tbl-norm">Metodă</p></td></tr>
+<tr><td><p class="tbl-norm">1.2 Produse gata pentru consum</p></td><td><p class="tbl-norm">100 ufc/g</p></td><td><p class="tbl-norm">EN/ISO 11290-2</p></td></tr></table>
+</body></html>`;
+
+// Cellar, cu răspunsurile date: lista consolidărilor (SPARQL) și textele, pe CELEX; ține minte cererile.
+const cellar = (consolidari, texte) => {
+  const cerute = [];
+  const ia = async (url, { headers = {} } = {}) => {
+    cerute.push({ url, headers });
+    if (url.startsWith('https://publications.europa.eu/webapi/rdf/sparql?')) {
+      const prefix = /STRSTARTS\(STR\(\?celex\), "([^"]+)"/.exec(decodeURIComponent(url))[1];
+      return JSON.stringify({ results: { bindings: consolidari.filter((c) => c.startsWith(prefix)).map((c) => ({ celex: { type: 'literal', value: c } })) } });
+    }
+    const celex = url.replace('http://publications.europa.eu/resource/celex/', '');
+    if (!(celex in texte)) throw new Error(`${url}: răspuns 404`);
+    return texte[celex];
+  };
+  return { ia, cerute };
+};
+
+test('un act UE se recunoaște după CELEX, ELI sau adresa EUR-Lex și se duce la actul de bază', () => {
+  for (const a of ['32004R0852', 'CELEX:32004R0852', '02004R0852-20210324', 'https://eur-lex.europa.eu/legal-content/RO/TXT/?uri=CELEX:32004R0852',
+    'https://eur-lex.europa.eu/legal-content/RO/TXT/HTML/?uri=CELEX%3A02004R0852-20210324', 'https://eur-lex.europa.eu/eli/reg/2004/852/oj/ron',
+    'http://data.europa.eu/eli/reg/2004/852/oj', 'http://publications.europa.eu/resource/celex/32004R0852']) assert.strictEqual(B.celexDin(a), '32004R0852', a);
+  assert.strictEqual(B.celexDin('https://eur-lex.europa.eu/eli/reg/2011/10/oj'), '32011R0010');
+  assert.strictEqual(B.celexDin('https://eur-lex.europa.eu/eli/reg_impl/2019/627/oj'), '32019R0627');
+  for (const a of ['https://legislatie.just.ro/Public/DetaliiDocument/52134', 'https://exemplu.ro/CELEX:32004R0852', 'legea-1']) assert.strictEqual(B.celexDin(a), null, a);
+});
+
+test('textul unei consolidări Cellar: titlurile ca la portal, cu denumirea pe rând, listele și tabelele pe rânduri, semnele modificărilor', () => {
+  const p = B.dinCellar(consolidarea());
+  assert.strictEqual(p.titlu, 'REGULAMENTUL (CE) NR. 852/2004 din 29 aprilie 2004 privind igiena produselor alimentare');
+  assert.match(p.text, /^## CAPITOLUL I: DISPOZIȚII GENERALE$/m);
+  assert.match(p.text, /^#### Articolul 1: Domeniul de aplicare$/m);
+  assert.match(p.text, /^\(a\) responsabilitatea revine operatorului;$/m);
+  assert.match(p.text, /^## ANEXA II: CERINȚE SANITARE GENERALE$/m);
+  assert.match(p.text, /^### CAPITOLUL XIa: Cultura siguranței alimentare$/m);
+  assert.match(p.text, /^▼M3 \[32021R0382\]$/m);
+  assert.match(p.text, /^►M3 \[32021R0382\] \| REGULAMENTUL \(UE\) 2021\/382 \| L 74$/m);
+  assert.match(p.text, /^1\.2 Produse gata pentru consum \| 100 ufc\/g \| EN\/ISO 11290-2$/m);
+  assert.doesNotMatch(p.text, /<|&nbsp;/);
+  assert.deepStrictEqual([...B.diferente(p.text, p.text).schimbate], []);
+});
+
+test('un act UE devine carte din consolidarea cea mai nouă care se aplică azi, în română; sursa e actul de bază, ca verificarea să caute din nou', async () => {
+  const { ia, cerute } = cellar(['02004R0852-20090420', '02004R0852-20210324', '02004R0852-20270101'], { '02004R0852-20210324': consolidarea() });
+  const dir = temp('fos-bib-ue-');
+  const r = await B.adaugaCarte(dir, 'https://eur-lex.europa.eu/legal-content/RO/TXT/?uri=CELEX:32004R0852', { id: 'ue-852-2004-igiena', pentru: 'igiena', ia, zi: '2026-12-21' });
+  assert.deepStrictEqual([r.formaDin, r.titlu, r.putere], ['2021-03-24', 'REGULAMENTUL (CE) NR. 852/2004 din 29 aprilie 2004 privind igiena produselor alimentare', 'obliga']);
+  // consolidarea din 2027 nu se aplică încă: se cere doar cea din 2021, în română, ca XHTML
+  const texte = cerute.filter((c) => !c.url.includes('sparql'));
+  assert.deepStrictEqual(texte.map((c) => c.url), ['http://publications.europa.eu/resource/celex/02004R0852-20210324']);
+  assert.deepStrictEqual([texte[0].headers['Accept-Language'], texte[0].headers.Accept], ['ron', 'application/xhtml+xml']);
+  const [c] = B.citesteCarti(dir);
+  assert.deepStrictEqual([c.sursa, c.formaDin, c.verificatLa], ['http://publications.europa.eu/resource/celex/32004R0852', '2021-03-24', '2026-12-21']);
+  assert.match(fs.readFileSync(path.join(dir, 'ue-852-2004-igiena.md'), 'utf8'), /^#### Articolul 2: Definiții$/m);
+
+  // la verificare, o consolidare nouă cu articolul 2 schimbat: cartea se înlocuiește și se spune ce articol s-a schimbat
+  const nou = cellar(['02004R0852-20210324', '02004R0852-20260601'], { '02004R0852-20260601': consolidarea({ art2: 'Definițiile din Regulamentul (CE) nr. 178/2002 se aplică întocmai.', ref: '02004R0852 — RO — 01.06.2026' }) });
+  const [v] = await B.verificaCarti(dir, { toate: true, ia: nou.ia, zi: '2026-12-22' });
+  // „Început” e capul consolidării: data ei și lista actelor care au modificat-o
+  assert.deepStrictEqual([v.rezultat, v.formaVeche, v.formaNoua, v.schimbate], ['schimbata', '2021-03-24', '2026-06-01', ['Început', 'Articolul 2: Definiții']]);
+  // aceeași consolidare a doua oară: neschimbată
+  const [v2] = await B.verificaCarti(dir, { toate: true, ia: nou.ia, zi: '2026-12-23' });
+  assert.strictEqual(v2.rezultat, 'neschimbata');
+});
+
+test('consolidarea fără text românesc se sare; un act fără consolidări se ia din Jurnalul Oficial, cu data din titlu', async () => {
+  const oj = `<html><body><p class="oj-doc-ti">REGULAMENTUL (UE) 2017/2158 AL COMISIEI</p><p class="oj-doc-ti">din 20 noiembrie 2017</p><p class="oj-doc-ti">de stabilire a măsurilor de diminuare a acrilamidei</p><p class="oj-doc-ti">(Text cu relevanță pentru SEE)</p>
+<p class="oj-ti-art">Articolul 1</p><p class="oj-sti-art">Domeniu de aplicare</p><p class="oj-normal">${'Operatorii din sectorul alimentar aplică măsurile. '.repeat(6)}</p>
+<table><tr><td><p class="oj-normal">(a)</p></td><td><p class="oj-normal">cartofi prăjiți;</p></td></tr></table>
+<p class="oj-doc-ti">ANEXA I</p><p class="oj-ti-grseq-1">MĂSURI DE DIMINUARE</p></body></html>`;
+  const { ia } = cellar([], { '32017R2158': oj });
+  const dir = temp('fos-bib-ue-');
+  const r = await B.adaugaCarte(dir, '32017R2158', { id: 'ue-2158-2017-acrilamida', ia, zi: '2026-12-21' });
+  assert.deepStrictEqual([r.formaDin, r.titlu], ['2017-11-20', 'REGULAMENTUL (UE) 2017/2158 AL COMISIEI din 20 noiembrie 2017 de stabilire a măsurilor de diminuare a acrilamidei']);
+  const text = fs.readFileSync(path.join(dir, 'ue-2158-2017-acrilamida.md'), 'utf8');
+  assert.match(text, /^#### Articolul 1: Domeniu de aplicare$/m);
+  assert.match(text, /^\(a\) cartofi prăjiți;$/m);
+  assert.match(text, /^## ANEXA I: MĂSURI DE DIMINUARE$/m);
+
+  const sare = cellar(['02004R0852-20210324', '02004R0852-20260601'], { '02004R0852-20210324': consolidarea() });
+  const r2 = await B.adaugaCarte(dir, '32004R0852', { id: 'ue-852', ia: sare.ia, zi: '2026-12-21' });
+  assert.strictEqual(r2.formaDin, '2021-03-24');
+  await assert.rejects(B.adaugaCarte(dir, '32004R0853', { id: 'ue-853', ia: cellar([], {}).ia }), /404/);
+});

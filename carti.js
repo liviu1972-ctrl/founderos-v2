@@ -5,6 +5,8 @@
 //
 //   adauga <biblioteca> <adresa> --id <nume-scurt> [--pentru "la ce folosește"] [--fel lege] [--putere obliga|sfatuieste|descrie] [--se-verifica lunar|trimestrial|anual|niciodata] [--titlu "…"]
 //          fără --putere, legea obligă, restul sfătuiește (docs/memoria-agentilor.md §7)
+//          adresa: un act de pe legislatie.just.ro (forma consolidată), un act UE (CELEX, ELI sau o adresă EUR-Lex: consolidarea
+//          cea mai nouă în română, din Cellar, fiindcă EUR-Lex nu dă paginile programelor) sau orice pagină (textul ei)
 //   verifica <biblioteca> [--toate] [--json]   cărțile ajunse la termen se compară cu sursa; cea schimbată se înlocuiește și se spune ce s-a schimbat;
 //          într-un loc, semnele și notele caietului de pe părțile schimbate primesc „de reverificat”
 //   cuprins <biblioteca>                       cuprinsul, făcut din antetele cărților

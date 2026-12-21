@@ -417,6 +417,7 @@ Hotărârea lui Liviu, 19 dec., pe macheta `lucru/machete/v-gesturile-pe-diagram
 - [ ] Rutina lunară a rolului, scoasă din probă
 - [ ] Actele care lipsesc din bibliotecă și țin marcaje „de verificat” (lista e în rândul „Rolul SSM”, la F5)
 - [ ] De ținut minte, nu se face acum: rolul de consilier juridic, la sursa pachetelor
+- [ ] **`calitate-ifs`** 0.1.0, rolul „Calitate și siguranța alimentelor (IFS Food)”, personajul Pasteur (21 dec.; §19, 158; pentru Casa Antonie): pe rețeta 3, cu toate cele cinci piese; textele oficiale UE (din EUR-Lex, învățat de `carti.js`) și românești, cartea IFS Food pe limba noastră, cunoașterea, onboardingul, procesele-ciornă. În lucru, în clona `C:\founderos-proba-calitate\organizatii\pachete`, ramura `calitate` (rapoartele 183–186)
 
 ## Lista 3. Locurile
 

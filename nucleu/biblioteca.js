@@ -174,14 +174,127 @@ function dinPortal(html) {
   return { titlu, formaDin: cons ? `${cons[3]}-${cons[2]}-${cons[1]}` : '', publicat: pub ? pub[0] : '', text: htmlInText(bucata) };
 }
 
-async function descarca(url) {
-  const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (founderOS; biblioteca rolurilor)' }, redirect: 'follow' });
+async function descarca(url, { headers = {} } = {}) {
+  const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (founderOS; biblioteca rolurilor)', ...headers }, redirect: 'follow' });
   if (!r.ok) throw new Error(`${url}: răspuns ${r.status}`);
   return r.text();
 }
 
-// Textul la zi al unei surse: de pe portalul legislativ, forma consolidată; de oriunde altundeva, textul paginii.
-async function aduceText(url, { ia = descarca } = {}) {
+// ---------- Actele UE, din Cellar ----------
+// EUR-Lex nu dă paginile programelor (o verificare JavaScript, 202 fără text). Același text îl dă Cellar, depozitul
+// Oficiului pentru Publicații făcut pentru programe: lista consolidărilor din SPARQL, textul consolidării în XHTML.
+// Adresa unui act UE (CELEX, ELI, o pagină EUR-Lex) se duce la actul de bază; cartea ține ca sursă adresa Cellar a
+// actului de bază, ca verificarea să caute din nou consolidarea cea mai nouă.
+
+const CELLAR = 'http://publications.europa.eu/resource/celex/';
+const SPARQL = 'https://publications.europa.eu/webapi/rdf/sparql';
+const FEL_ELI = { reg: 'R', reg_impl: 'R', reg_del: 'R', dir: 'L', dir_impl: 'L', dir_del: 'L', dec: 'D', dec_impl: 'D', dec_del: 'D' };
+
+// Numărul CELEX al actului de bază (`32004R0852`), dintr-o adresă sau un număr; null dacă nu e un act UE.
+function celexDin(adresa) {
+  const s = decodeURIComponent(String(adresa || '').trim());
+  const ue = /^https?:\/\/([a-z.]*\.)?(eur-lex\.europa\.eu|publications\.europa\.eu|data\.europa\.eu)\//i.test(s);
+  const nr = /^(?:CELEX:)?([03])(\d{4})([A-Z])(\d{4})(?:-\d{8})?$/i.exec(s)
+    || (ue && /(?:CELEX[:=]|\/celex\/)([03])(\d{4})([A-Z])(\d{4})/i.exec(s));
+  if (nr) return `3${nr[2]}${nr[3].toUpperCase()}${nr[4]}`;
+  const eli = ue && /\/eli\/([a-z_]+)\/(\d{4})\/(\d+)/i.exec(s);
+  if (eli && FEL_ELI[eli[1].toLowerCase()]) return `3${eli[2]}${FEL_ELI[eli[1].toLowerCase()]}${eli[3].padStart(4, '0')}`;
+  return null;
+}
+
+// Consolidările unui act, cea mai nouă întâi (`02004R0852-20210324`).
+async function consolidari(celex, ia) {
+  const q = `PREFIX cdm: <http://publications.europa.eu/ontology/cdm#> SELECT DISTINCT ?celex WHERE { ?w cdm:resource_legal_id_celex ?celex . FILTER(STRSTARTS(STR(?celex), "0${celex.slice(1)}-")) } ORDER BY DESC(?celex)`;
+  const raspuns = JSON.parse(await ia(`${SPARQL}?query=${encodeURIComponent(q)}`, { headers: { Accept: 'application/sparql-results+json' } }));
+  return raspuns.results.bindings.map((b) => b.celex.value).filter((c) => /^0\d{4}[A-Z]\d{4}-\d{8}$/.test(c)).sort().reverse();
+}
+
+const LUNI = ['ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie', 'iulie', 'august', 'septembrie', 'octombrie', 'noiembrie', 'decembrie'];
+const textSimplu = (h) => faraEntitati(String(h).replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+
+// Textul unui act UE din XHTML-ul Cellar (forma consolidată sau Jurnalul Oficial), cu titlurile ca la portal:
+// ## capitol, anexă; ### secțiune, părțile anexelor; #### articol. Denumirea stă pe rândul titlului („Articolul 5:
+// Analiza riscurilor…”). Semnele consolidării (►B, ▼M3) rămân, cu actul din care vine textul, ca notele portalului.
+function dinCellar(html) {
+  let t = String(html);
+  const corp = /<body[^>]*>([\s\S]*)<\/body>/i.exec(t);
+  t = (corp ? corp[1] : t).replace(/<(script|style)[\s\S]*?<\/\1>/gi, '').replace(/<!--[\s\S]*?-->/g, '');
+  // titlul actului: rândurile de titlu dinaintea primului articol, fără „(Text cu relevanță pentru SEE)”
+  const inainte = t.split(/class="(?:title-article-norm|oj-ti-art)"/)[0];
+  const titlu = [...inainte.matchAll(/<p[^>]*class="(?:title-doc-first|title-doc-last|oj-doc-ti)"[^>]*>([\s\S]*?)<\/p>/gi)]
+    .map((m) => textSimplu(m[1])).filter((x, i, toate) => x && !/^\(Text /i.test(x) && toate.indexOf(x) === i).join(' ');
+  // semnele consolidării, cu actul lor
+  t = t.replace(/<a[^>]*title="(\d{5}[A-Z]\d{4}[^":]*)[^"]*"[^>]*>\s*([►▼][^<]*)<\/a>/g, (_, act, semn) => `${semn.trim()} [${act.trim()}]`);
+  // tabelele, de la cele dinăuntru: un rând pe rând de tabel; „(a) | text” al unei liste devine „(a) text”
+  const celula = (c) => c.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div)>/gi, '\n').replace(/<[^>]+>/g, '').split('\n').map((r) => r.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
+  const MARCA = /^(\(?[0-9ivxlcdmIVXLCDMa-zA-Z]{1,5}[.)]|—|–|-|•)$/;
+  for (let i = 0; i < 20 && /<table/i.test(t); i++) {
+    t = t.replace(/<table[^>]*>((?:(?!<table)[\s\S])*?)<\/table>/gi, (_, interior) => {
+      const randuri = [...interior.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)].map((r) => [...r[1].matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi)].map((c) => celula(c[1])).filter((c) => c !== ''));
+      const linii = randuri.filter((r) => r.length).map((r) => (r.length === 2 && MARCA.test(r[0]) ? `${r[0]} ${r[1]}` : r.map((c) => c.replace(/\n/g, ' ')).join(' | ')));
+      return `\n<p>${linii.join('</p><p>')}</p>\n`;
+    });
+  }
+  // titlurile și denumirile lor
+  const TIT = { 'title-division-1': 2, 'oj-ti-section-1': 2, 'title-annex-1': 2, 'title-article-norm': 4, 'oj-ti-art': 4, 'title-gr-seq-level-1': 3, 'oj-ti-grseq-1': 3, 'title-gr-seq-level-2': 3 };
+  const DENUMIRE = /^(title-division-2|oj-ti-section-2|title-annex-2|stitle-article-norm|oj-sti-art)$/;
+  t = t.replace(/<p[^>]*class="([^"]+)"[^>]*>([\s\S]*?)<\/p>/gi, (m, clasa, interior) => {
+    const c = clasa.split(/\s+/)[0];
+    const text = textSimplu(interior);
+    if (c === 'oj-doc-ti' && /^ANEXA\b/i.test(text)) return `\n\n## ${text}\n\n`;
+    if (TIT[c]) {
+      if (!text) return '\n';
+      const nivel = TIT[c] === 2 && /^SEC[ȚŢT]IUNEA\b/i.test(text) ? 3 : TIT[c];
+      return `\n\n${'#'.repeat(nivel)} ${text}\n\n`;
+    }
+    if (DENUMIRE.test(c)) return text ? `${DEN}${text}\n\n` : '\n';
+    return `\n${interior}\n`;
+  });
+  t = t.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|tr|li|h\d)>/gi, '\n').replace(/<[^>]+>/g, '');
+  t = faraEntitati(t).replace(/\r/g, '').replace(/[ \t\u00a0]+/g, ' ');
+  t = t.split('\n').map((r) => r.trim()).join('\n');
+  // denumirea urcă pe rândul titlului
+  t = t.replace(new RegExp(`^(#{2,4} [^\\n]*)\\n+${DEN}([^\\n]*)`, 'gm'), '$1: $2').replace(new RegExp(DEN, 'g'), '');
+  // în anexe, un titlu care e doar eticheta („CAPITOLUL XIa”, „ANEXA I”) ia ca denumire titlul de sub el
+  t = t.replace(/^(#{2,4}) ((?:CAPITOLUL|SEC[ȚŢT]IUNEA|PARTEA|ANEXA|TITLUL)\s+[^\s:]+)\n+#{2,4} (?!(?:CAPITOLUL|SEC[ȚŢT]IUNEA|PARTEA|ANEXA|TITLUL)\s)([^\n]+)/gim, '$1 $2: $3');
+  // marca unui punct de listă stă pe rândul textului
+  t = t.replace(/^(\(?[0-9ivxlcdmIVXLCDMa-zA-Z]{1,5}[.)]|—|–|•)\n+(?!#)/gm, '$1 ');
+  t = t.replace(/^(#{2,4} [^\n]*)\n(?!\n)/gm, '$1\n\n').replace(/\n{3,}/g, '\n\n').trim();
+  return { titlu, text: t };
+}
+
+// Data actului din titlul lui („din 29 aprilie 2004”), pentru un act fără consolidări.
+function dataDinTitlu(titlu) {
+  const m = /\bdin (\d{1,2}) ([a-zăâîșț]+) (\d{4})/i.exec(titlu || '');
+  const luna = m ? LUNI.indexOf(m[2].toLowerCase()) : -1;
+  return luna < 0 ? '' : `${m[3]}-${String(luna + 1).padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+}
+
+// Forma la zi a unui act UE, în română: consolidarea cea mai nouă care se aplică azi (Cellar are și consolidări cu
+// o dată viitoare); un act fără consolidări, în forma din Jurnalul Oficial.
+async function dinUe(celex, { ia, zi = azi() }) {
+  const ziua = String(zi).replace(/-/g, '');
+  const toate = await consolidari(celex, ia);
+  const deAzi = toate.filter((c) => c.slice(-8) <= ziua);
+  // o consolidare cu dată viitoare nu e forma la zi: dacă nicio formă de azi nu are text românesc, rămâne actul de bază
+  const ordine = [...deAzi, celex];
+  let ultimaEroare = null;
+  for (const c of ordine) {
+    let html;
+    try { html = await ia(`${CELLAR}${c}`, { headers: { Accept: 'application/xhtml+xml', 'Accept-Language': 'ron' } }); } catch (e) { ultimaEroare = e; continue; }
+    const p = dinCellar(html);
+    if (p.text.length < 200) continue;
+    const formaDin = c.startsWith('0') ? `${c.slice(-8, -4)}-${c.slice(-4, -2)}-${c.slice(-2)}` : dataDinTitlu(p.titlu);
+    return { titlu: p.titlu, formaDin, publicat: '', text: p.text, sursa: `${CELLAR}${celex}` };
+  }
+  throw ultimaEroare || new Error(`Cellar nu a dat textul românesc al actului ${celex}.`);
+}
+
+// Textul la zi al unei surse: de pe portalul legislativ, forma consolidată; un act UE, consolidarea cea mai nouă din
+// Cellar; de oriunde altundeva, textul paginii.
+async function aduceText(url, { ia = descarca, zi = azi() } = {}) {
+  const celex = celexDin(url);
+  if (celex) return dinUe(celex, { ia, zi });
   // Pe portalul legislativ, pagina actului de bază (`DetaliiDocument/<id>`) arată mereu forma la zi, cu data ei.
   // O adresă a unei forme anume (o consolidare, pagina de afișare) se duce la actul de bază, numit în pagina ei.
   const portal = /^(https?:\/\/legislatie\.just\.ro)\/public\/DetaliiDocument(?:Afis)?\/(\d+)/i.exec(url);
@@ -234,7 +347,7 @@ function diferente(vechi, nou) {
 async function adaugaCarte(dir, url, { id, pentru = '', fel = 'lege', putere = null, seVerifica = 'lunar', titlu = null, ia, zi = azi() } = {}) {
   if (!/^[a-z0-9][a-z0-9-]*$/.test(String(id || ''))) throw new Error('Cartea are nevoie de un nume scurt (--id): litere mici, cifre, liniuțe.');
   if (putere && !PUTERI.includes(putere)) throw new Error(`Puterea cărții (--putere): ${PUTERI.join(', ')}.`);
-  const p = await aduceText(url, { ia });
+  const p = await aduceText(url, { ia, zi });
   if (p.text.length < 200) throw new Error(`De la ${url} nu a venit un text de carte.`);
   fs.mkdirSync(dir, { recursive: true });
   const fisier = path.join(dir, `${id}.md`);
@@ -255,7 +368,7 @@ async function verificaCarti(dir, { toate = false, sari = new Set(), ia, zi = az
     const continut = fs.readFileSync(cale, 'utf8');
     const { date } = frontmatter(continut);
     let p;
-    try { p = await aduceText(c.sursa, { ia }); } catch (e) { raport.push({ fisier: c.fisier, titlu: c.titlu, rezultat: 'neajunsa', motiv: e.message }); continue; }
+    try { p = await aduceText(c.sursa, { ia, zi }); } catch (e) { raport.push({ fisier: c.fisier, titlu: c.titlu, rezultat: 'neajunsa', motiv: e.message }); continue; }
     if (p.text.length < 200) { raport.push({ fisier: c.fisier, titlu: c.titlu, rezultat: 'neajunsa', motiv: 'sursa nu a dat un text de carte' }); continue; }
     const vechi = corpCarte(continut);
     const comune = { titlu: c.titlu, fel: c.fel, putere: c.putere, pentru: date.pentru || '', sursa: c.sursa, verificatLa: zi, seVerifica: c.seVerifica };
@@ -372,6 +485,6 @@ function deReverificat(loc, rol) {
 }
 
 module.exports = {
-  NU_SUNT_CARTI, PUTERI, putereImplicita, citesteCarti, eVeche, ZILE, textCuprins, scrieCuprinsuri, dinPortal, adaugaCarte, verificaCarti, amprenta,
+  NU_SUNT_CARTI, PUTERI, putereImplicita, citesteCarti, eVeche, ZILE, textCuprins, scrieCuprinsuri, dinPortal, celexDin, dinCellar, adaugaCarte, verificaCarti, amprenta,
   textCarte, corpCarte, diferente, titluriCuNivel, titluriCarte, titluriAtinse, rolDinBiblioteca, marcheazaCarteaSchimbata, deReverificat,
 };
