@@ -139,6 +139,15 @@ La sfârșit, fiecare are pe calculator ambele organizații, în `C:\founderos\o
     - „… nu arată a adresă de depozit”: ai copiat altceva decât adresa; o iei din nou de la butonul „Code”.
     - „Pe calculator e deja organizația …, legată de alt depozit”: pe calculator e altă organizație cu același id. Nu o atinge; scrii fondatorului.
 
+    **Membrul simplu, fără loc personal** (de pildă contul unui departament; §22 din specificație): pe calculatorul lui nu se face nivelul 1. Înainte, fondatorul îl pune în membri (`instaleaza.js organizatie membru --nume "<Numele>" --nivel standard`, apoi `git -C C:\founderos\organizatii\<id> push`), iar pe calculatorul membrului instalezi Git, Node.js, aplicația Claude și comanda Claude Code (nivelul 1, pașii 1–5), pui numele din Git exact ca în membri (`git config --global user.name "<Numele>"` și `user.email`) și aduci programul (nivelul 1, pasul 6). Apoi:
+
+    ```
+    node C:\founderos\program\instaleaza.js intra <adresa> --fara-loc-personal
+    ```
+
+    Pe ecran vezi, în plus, „Intri fără loc personal, ca membru simplu …”; în listă, nivelul 1 e „(dacă vrei)”. La pasul 11 scrii doar „Ce e organizația aceasta?”: nu e un asistent personal de chemat. Același cont, pe un al doilea calculator: aceiași pași, încă o dată.
+    - „Fără loc personal, te recunosc după numele tău din Git, pe care Git nu-l are”: pui numele cu `git config --global user.name "<Numele>"`, apoi din nou comanda.
+
 11. **Deschizi organizația în aplicația Claude.** Fila Code, un „environment” nou cu folderul `C:\founderos\organizatii\<id>`, în modul „Auto”. Scrii propoziția de la „Ce faci acum”, cu numele asistentului tău:
 
     ```

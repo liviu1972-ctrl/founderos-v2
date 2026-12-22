@@ -441,13 +441,20 @@ function contextOrganizatie(org, { env = process.env, program = PROGRAM, sistem 
   const personal = locPersonal(org);
   const c1 = context(personal, { env, program, sistem });
   const d = dateLoc(org);
-  const om = omulPersonal(personal) || { id: String(c1.om || ''), nume: String(c1.om || '') };
+  // membrul simplu, fără loc personal (22 dec.): omul e cel din numele din Git, ca în sesiunile organizației
+  const faraLocPersonal = !fs.existsSync(path.join(personal, 'loc.yaml'));
+  const dinGit = () => {
+    const nume = numeleDinGit(org, env);
+    const m = nume ? require('./om').membrul(org, nume) : null;
+    return m ? { id: String(m.id), nume: String(m.nume || m.id) } : { id: nume ? require('./om').slug(nume) : '', nume: nume || '' };
+  };
+  const om = faraLocPersonal ? dinGit() : omulPersonal(personal) || { id: String(c1.om || ''), nume: String(c1.om || '') };
   const membrii = membriiOrganizatiei(org);
   const admin = String(d.admin_agenti || '');
   const fisaYobi = (() => { try { return frontmatter(fs.readFileSync(path.join(org, cale.fisa(PACHET_YOBI)), 'utf8')).date || {}; } catch { return null; } })();
   const win = (p) => p.replace(/\//g, '\\');
   return {
-    ...c1, org, personal, d, om, membrii, admin, numeAdmin: (membrii.find((m) => m.id === admin) || {}).nume || admin,
+    ...c1, org, personal, faraLocPersonal, d, om, membrii, admin, numeAdmin: (membrii.find((m) => m.id === admin) || {}).nume || admin,
     coleg: !!admin && admin !== om.id, numeOrg: String(d.nume || path.basename(org)), idOrg: path.basename(org), caleOrg: win(org),
     fisaYobi, pachetYobi: pachetulYobi(radacinaLoc(org)), env,
     nivel1: nivel1 || verificare(personal, { nivel: 1, env, program, sistem: c1.sistem }),
@@ -462,7 +469,10 @@ const inOrganizatie = (c, text) => `În aplicația Claude, în organizație (${c
 const NIVEL_2 = [
   {
     id: 'nivel-1', titlu: 'Nivelul 1, complet pe acest calculator', siColegul: true, urma: 'disc',
+    // membrul simplu n-are loc personal: nivelul 1 rămâne „dacă vrei”
+    optional: (c) => c.faraLocPersonal,
     verifica: (c) => {
+      if (c.faraLocPersonal) return { facut: false, urma: 'fără loc personal', cum: `Lucrezi fără loc personal, ca membru simplu: asistentul personal nu te însoțește. Dacă îl vrei, faci nivelul 1: ${c.cmd('instaleaza.js')} --nume "${c.om.nume || '<Numele>'}" --email <adresa> --asistent "<Personaj>".` };
       if (c.nivel1.complet) return { facut: true, urma: 'pe disc: nivelul 1 complet' };
       const p = c.nivel1.pasi.find((x) => x.stare === 'de_facut' && !x.optional);
       return { facut: false, urma: 'pe disc', cum: `Întâi termini nivelul 1, în locul personal. Pasul rămas: ${p ? `${p.titlu}. ${p.cum}` : 'îl arată instaleaza.js stare.'}` };
@@ -480,8 +490,8 @@ const NIVEL_2 = [
     id: 'organizatie-deschisa', titlu: 'Organizația deschisă în aplicația Claude', siColegul: true, urma: 'disc',
     verifica: (c) => {
       if (sesiunePornita(c.org)) return { facut: true, urma: 'pe disc: o sesiune pornită în organizație' };
-      const ce = !c.coleg && yobiPornit(c) ? `${agentulYobi(c)}, hai să facem onboardingul` : `${c.personaj}, ce e organizația aceasta?`;
-      return { facut: false, urma: 'prima sesiune pornită în organizație', cum: `Deschizi aplicația Claude, fila Code, și faci un „environment” nou cu folderul ${c.caleOrg} (chiar el, nu folderul de deasupra), în modul „Auto”. Acolo scrii: „${ce}”.${c.coleg || !yobiPornit(c) ? ` ${c.personaj} te însoțește și acolo.` : ''}` };
+      const ce = !c.coleg && yobiPornit(c) ? `${agentulYobi(c)}, hai să facem onboardingul` : c.faraLocPersonal ? 'Ce e organizația aceasta?' : `${c.personaj}, ce e organizația aceasta?`;
+      return { facut: false, urma: 'prima sesiune pornită în organizație', cum: `Deschizi aplicația Claude, fila Code, și faci un „environment” nou cu folderul ${c.caleOrg} (chiar el, nu folderul de deasupra), în modul „Auto”. Acolo scrii: „${ce}”.${(c.coleg || !yobiPornit(c)) && !c.faraLocPersonal ? ` ${c.personaj} te însoțește și acolo.` : ''}` };
     },
   },
   {
@@ -493,6 +503,7 @@ const NIVEL_2 = [
       const eu = c.membrii.find((x) => x.id === c.om.id);
       const bun = eu ? eu.nume : c.om.nume;
       const { slug } = require('./om');
+      if (!eu && nume && c.faraLocPersonal) return { facut: false, urma: 'pe disc', cum: `Numele tău din Git („${nume}”) se potrivește cu membri.yaml după ce ești adăugat(ă) acolo exact cu acest nume (pasul „Locul organizației, cu tine în membri”).` };
       if (!eu && nume && [c.om.id, slug(c.om.nume)].includes(slug(nume))) return { facut: false, urma: 'pe disc', cum: `Numele tău din Git („${nume}”) e cel din locul tău personal; se potrivește cu membri.yaml după ce ești adăugat(ă) acolo cu același nume (pasul „Locul organizației, cu tine în membri”).` };
       return { facut: false, urma: 'pe disc', cum: `${nume ? `Numele tău din Git e „${nume}”, care nu e al tău ${eu ? 'în membri.yaml' : 'nici în locul personal'}` : 'Git nu are numele tău'}: commiturile și taskurile tale ar purta alt nume. Rulezi în PowerShell: git config --global user.name "${bun}"` };
     },

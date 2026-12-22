@@ -29,8 +29,10 @@
 //   organizatie membru --nume "<Numele întreg>" [--om <id>] [--nivel admin|standard|citire] [--loc <organizatie>]
 //                              fondatorul pune un coleg în membri.yaml, de la început (id-ul din prenume, ca la nivelul
 //                              1; nivelul implicit, standard); un id care e deja acolo rămâne neschimbat
-//   intra <adresa>             colegul aduce organizația din depozitul ei și află dacă e membru, dacă numele lui din Git
-//                              se potrivește și unde rulează lucrul autonom al organizației; apoi verificarea
+//   intra <adresa> [--fara-loc-personal]
+//                              colegul aduce organizația din depozitul ei și află dacă e membru, dacă numele lui din Git
+//                              se potrivește și unde rulează lucrul autonom al organizației; apoi verificarea. Fără loc
+//                              personal, doar cu --fara-loc-personal: membrul simplu, recunoscut după numele din Git
 //   stare [--json]             arată întâi nivelul 1, apoi câte o listă a nivelului 2 pe organizație
 //
 // Rădăcina e folderul în care stă `program` (de regulă C:\founderos); locul personal e `<rădăcina>\personal`.
@@ -289,7 +291,18 @@ function intra(adresa, a, { env = process.env } = {}) {
   const I = require('./nucleu/instalare');
   const { dateLoc, ID } = require('./nucleu/structura');
   const radacina = path.resolve(a.radacina || path.dirname(PROGRAM));
-  const om = omulDeLaCalculator(path.join(radacina, 'personal'));
+  const personal = path.join(radacina, 'personal');
+  // Membrul fără loc personal (Liviu, 22 dec.: „construiește să avem și posibilitatea fără loc personal”; propunerea
+  // din 24 nov., punctul 2): îl recunoaștem după numele din Git, ca sesiunile din organizație (`om.omulDeAici`).
+  const faraLoc = !fs.existsSync(path.join(personal, 'loc.yaml'));
+  if (faraLoc && a['fara-loc-personal'] !== true) throw new Error(`Întâi nivelul 1: locul personal nu e pe acest calculator (${personal}). Rulezi întâi: node instaleaza.js --nume "<Numele>" --email <adresa> --asistent "<Personaj>". Sau intri fără loc personal, ca membru simplu, fără asistent personal: node instaleaza.js intra <adresa> --fara-loc-personal.`);
+  let numeGit = '';
+  if (faraLoc) {
+    const g = git(['config', 'user.name'], { cwd: radacina, env });
+    numeGit = g.status === 0 ? String(g.stdout).trim() : '';
+    if (!numeGit) throw new Error('Fără loc personal, te recunosc după numele tău din Git, pe care Git nu-l are. Rulezi în PowerShell git config --global user.name "<Numele tău, cum e în membrii organizației>", apoi din nou comanda.');
+  }
+  let om = faraLoc ? null : omulDeLaCalculator(personal);
   const adr = String(adresa || '').trim();
   if (!adr) throw new Error('Spune adresa depozitului organizației: node instaleaza.js intra <adresa> (ți-o dă cine a făcut organizația; pe github.com, butonul „Code” al depozitului).');
   if (!I.ADRESA.test(adr)) throw new Error(`„${adr}” nu arată a adresă de depozit. Pe github.com, butonul „Code” al depozitului dă adresa, de forma https://github.com/<cont>/<organizatie>.git.`);
@@ -324,12 +337,17 @@ function intra(adresa, a, { env = process.env } = {}) {
   } finally {
     if (fs.existsSync(tmp)) fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 3 });
   }
-  spus.push(...verificariColeg(loc, om, { env }));
+  if (faraLoc) {
+    const m = require('./nucleu/om').membrul(loc, numeGit);
+    om = m ? { id: String(m.id), nume: String(m.nume || m.id) } : { id: require('./nucleu/om').slug(numeGit), nume: numeGit };
+    spus.push('Intri fără loc personal, ca membru simplu: asistentul personal nu te însoțește, iar programul te recunoaște după numele din Git. Trimiterea, partajarea și ștergerea îți cer acordul. Locul personal îl poți face oricând, cu nivelul 1.');
+  }
+  spus.push(...verificariColeg(loc, om, { env, faraLoc }));
   return { loc, spus };
 }
 
 // Cele trei verificări ale colegului, fiecare cu „ce faci acum” când nu merge. → rânduri.
-function verificariColeg(loc, om, { env = process.env } = {}) {
+function verificariColeg(loc, om, { env = process.env, faraLoc = false } = {}) {
   const I = require('./nucleu/instalare');
   const { dateLoc } = require('./nucleu/structura');
   const membrii = I.membriiOrganizatiei(loc);
@@ -345,7 +363,9 @@ function verificariColeg(loc, om, { env = process.env } = {}) {
   const bun = eu ? eu.nume : om.nume;
   const { slug } = require('./nucleu/om');
   const alMeu = numeGit && [om.id, slug(om.nume)].includes(slug(numeGit));
-  if (!eu && alMeu) r.push(`Numele tău din Git („${numeGit}”) e cel din locul tău personal; cu membri.yaml se potrivește după ce ești adăugat(ă) acolo cu același nume.`);
+  // fără loc personal, numele din Git e chiar omul: cât nu e în membri, se potrivește după adăugare
+  if (!eu && faraLoc) r.push(`Numele tău din Git („${numeGit}”) se potrivește cu membri.yaml după ce ești adăugat(ă) acolo exact cu acest nume.`);
+  else if (!eu && alMeu) r.push(`Numele tău din Git („${numeGit}”) e cel din locul tău personal; cu membri.yaml se potrivește după ce ești adăugat(ă) acolo cu același nume.`);
   else {
     r.push(m && String(m.id) === om.id ? `Numele tău din Git („${numeGit}”) se potrivește cu cel din membri.`
       : `${numeGit ? `Numele tău din Git („${numeGit}”) nu e al tău ${eu ? 'în membri.yaml' : 'nici în locul personal'}` : 'Git nu are numele tău'}: commiturile și taskurile tale ar purta alt nume. Ce faci acum: rulezi în PowerShell git config --global user.name "${bun}".`);
@@ -371,9 +391,12 @@ function main(argv, { env = process.env } = {}) {
     const sistem = I().programul({ env });
     const v = I().verificare(personal, { env, program: PROGRAM, sistem });
     // nivelul 2, câte o listă pe organizație de pe calculator (fără ateliere)
-    const org = fs.existsSync(path.join(personal, 'loc.yaml')) ? I().verificareOrganizatii(personal, { env, program: PROGRAM, sistem, nivel1: v }) : [];
+    const org = I().verificareOrganizatii(personal, { env, program: PROGRAM, sistem, nivel1: v });
+    // membrul simplu (fără loc personal, cu organizații pe calculator): nivelul 1 nu e de făcut, se spune într-un rând
+    const faraLoc = !fs.existsSync(path.join(personal, 'loc.yaml')) && org.length > 0;
+    const n1 = faraLoc ? 'Fără loc personal: lucrezi ca membru simplu, fără asistent personal. Nivelul 1 îl faci doar dacă vrei.\n' : I().text(v);
     // versiunea programului (26 nov.), pe primul rând: „founderOS 2.1.404” (cifra din mijloc e pasul mare, 12 dec.)
-    return a.json ? `${JSON.stringify({ ...v, organizatii: org }, null, 1)}\n` : `${require('./nucleu/versiune').text(PROGRAM)}\n${[v, ...org].map((x) => I().text(x)).join('\n')}`;
+    return a.json ? `${JSON.stringify({ ...v, ...(faraLoc ? { faraLocPersonal: true } : {}), organizatii: org }, null, 1)}\n` : `${require('./nucleu/versiune').text(PROGRAM)}\n${[n1, ...org.map((x) => I().text(x))].join('\n')}`;
   }
   if (cmd === 'organizatie' && pas === 'copie') {
     const adresa = a._[2];

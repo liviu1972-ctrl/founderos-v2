@@ -275,6 +275,63 @@ test('scenariul B: colegul intră (nemembru, apoi membru; numele din Git nepotri
   assert.deepStrictEqual(Object.keys(I.ultimeleCommituri(orgA, A.env)).sort(), ['ilinca', 'sorin']);
 });
 
+// Membrul simplu, fără loc personal (Liviu, 22 dec.; propunerea din 24 nov., punctul 2): un cont al unui departament
+// intră în organizație doar cu numele din Git, fără nivelul 1 și fără asistent personal.
+test('membrul simplu: intră fără loc personal, doar cu --fara-loc-personal, recunoscut după numele din Git', () => {
+  const A = calculator('ilinca');
+  const B = calculator('tehnologii');
+  assert.strictEqual(A.instaleaza(...ILINCA).status, 0);
+  assert.strictEqual(A.instaleaza('organizatie', '--nume', 'Atelier Nord').status, 0);
+  assert.strictEqual(A.instaleaza('organizatie', 'membru', '--nume', 'Tehnologii Atelier', '--nivel', 'standard').status, 0);
+  const d = depozitGol('atelier-nord');
+  assert.strictEqual(A.instaleaza('organizatie', 'copie', adresa(d)).status, 0);
+
+  // fără loc personal și fără alegere: oprire, cu amândouă drumurile
+  let r = B.instaleaza('intra', adresa(d));
+  assert.match(r.stderr, /^Întâi nivelul 1: .* Sau intri fără loc personal, ca membru simplu, fără asistent personal: node instaleaza\.js intra <adresa> --fara-loc-personal\./);
+  // fără nume în Git: oprire înainte de a aduce ceva
+  r = B.instaleaza('intra', adresa(d), '--fara-loc-personal');
+  assert.match(r.stderr, /^Fără loc personal, te recunosc după numele tău din Git, pe care Git nu-l are\. Rulezi în PowerShell git config --global user\.name/);
+  assert.ok(!fs.existsSync(B.org('atelier-nord')));
+
+  // numele din Git, al membrului: intră, fără să se facă loc personal
+  B.git(B.radacina, 'config', '--global', 'user.name', 'Tehnologii Atelier');
+  r = B.instaleaza('intra', adresa(d), '--fara-loc-personal');
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.ok(fs.existsSync(path.join(B.org('atelier-nord'), 'loc.yaml')));
+  assert.ok(!fs.existsSync(path.join(B.radacina, 'personal')), 'nu se face loc personal');
+  assert.match(r.stdout, /- Intri fără loc personal, ca membru simplu: asistentul personal nu te însoțește/);
+  assert.match(r.stdout, /- Ești în membrii organizației, ca „Tehnologii Atelier”\./);
+  assert.match(r.stdout, /- Numele tău din Git \(„Tehnologii Atelier”\) se potrivește cu cel din membri\./);
+  assert.match(r.stdout, /Organizația „Atelier Nord” \(pașii tăi, de coleg\), instalarea, nivelul 2/);
+
+  // verificarea: nivelul 1 „dacă vrei”, ceilalți pași ai colegului ca de obicei; deschiderea, fără numele asistentului
+  const s = B.stare();
+  assert.strictEqual(s.faraLocPersonal, true);
+  const v = s.organizatii[0];
+  assert.strictEqual(v.rol, 'coleg');
+  assert.deepStrictEqual(v.pasi.map((p) => [p.id, p.stare, p.optional]), [['nivel-1', 'de_facut', true], ['loc-organizatie', 'facut', false], ['organizatie-deschisa', 'de_facut', false], ['git-nume', 'facut', false]]);
+  assert.strictEqual(v.complet, false);
+  assert.match(pas(v, 'organizatie-deschisa').cum, /Acolo scrii: „Ce e organizația aceasta\?”\.$/);
+  const text = B.instaleaza('stare').stdout;
+  assert.match(text, /\nFără loc personal: lucrezi ca membru simplu, fără asistent personal\. Nivelul 1 îl faci doar dacă vrei\.\n/);
+  assert.doesNotMatch(text, /Nivelul 1, Asistentul/);
+
+  // un nume din Git care nu e în membri: organizația vine, iar verificarea spune ce face
+  const C = calculator('altcineva');
+  C.git(C.radacina, 'config', '--global', 'user.name', 'Laborator Atelier');
+  r = C.instaleaza('intra', adresa(d), '--fara-loc-personal');
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.match(r.stdout, /- Nu ești în membrii organizației: Laborator Atelier \(„laborator-atelier”\) lipsește din membri\.yaml\./);
+  assert.match(r.stdout, /- Numele tău din Git \(„Laborator Atelier”\) se potrivește cu membri\.yaml după ce ești adăugat\(ă\) acolo exact cu acest nume\./);
+
+  // cu loc personal, alegerea nu schimbă nimic: omul e cel din locul personal
+  assert.strictEqual(B.instaleaza('--nume', 'Tehnologii Atelier', '--email', 'tehnologii@exemplu.test', '--asistent', 'Max').status, 0);
+  r = B.instaleaza('intra', adresa(d), '--fara-loc-personal');
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.doesNotMatch(r.stdout, /Intri fără loc personal/);
+});
+
 // Colegii de la început (cerut de Liviu, 5 dec.): fondatoarea îi pune în membri la instalare, înainte de copie, deci
 // colegul intră din prima, fără să aștepte agentul Yobi.
 test('colegii de la început: puși în membri înainte de copie, colegul e membru din prima; id-ul din prenume, cu diacritice', () => {
