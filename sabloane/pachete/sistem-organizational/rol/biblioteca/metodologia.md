@@ -1,10 +1,10 @@
 ---
-titlu: "Metodologia FounderOS, versiunea 1.8"
+titlu: "Metodologia FounderOS, versiunea 1.9"
 fel: metoda
 putere: sfatuieste
-pentru: "definițiile structurale ale frameworkului: organizația și promisiunea de valoare, procesul și rutina, activitatea, cazul și casa lui, obiectele și ontologia, strategia, Jurnalul și sesiunea de Jurnal, rolurile și agenții, Miza și Misiunea omului, principiile, nivelurile, cum se scrie un proces"
-sursa: "depozitul programului founderOS, docs/FounderOS_structura framework v1.8.md"
-forma_din: 2026-12-20
+pentru: "definițiile structurale ale frameworkului: organizația și promisiunea de valoare, procesul și rutina, activitatea, cazul și casa lui, obiectele și ontologia, strategia, Jurnalul și sesiunea de Jurnal, rolurile, asistentul AI și agentul AI, Miza și Misiunea omului, principiile, nivelurile, cum se scrie un proces"
+sursa: "depozitul programului founderOS, docs/FounderOS_structura framework v1.9.md"
+forma_din: 2026-12-27
 se_verifica: niciodata
 ---
 
@@ -12,9 +12,19 @@ se_verifica: niciodata
 
 ## Arhitectura organizațională — Definiții structurale
 
-### Operations • Growth • Agentic Intelligence | Versiunea 1.8 — Decizie după decizie
+### Operations • Growth • Agentic Intelligence | Versiunea 1.9 — Asistentul AI
 
-> Înlocuiește versiunea 1.7, cu o singură schimbare:
+> Înlocuiește versiunea 1.8, cu o schimbare de nume și ce urmează din ea:
+>
+> - **Asistentul AI**: inteligența artificială a unui rol se numește asistent AI, pe scurt „asistent” (până în 1.8, „agent”). Asistentul personal al omului se spune mereu întreg (§12).
+> - **Agentul AI** nu mai e un nume pentru cineva, ci felul în care lucrează un asistent la ce face singur: „lucrează ca agent la …” (§12, §13).
+> - **Personajul** e doar numele și vocea unui asistent (§12).
+> - **Asistentul Yobi** înlocuiește „agentul Yobi”, iar „asistentul sistemului organizațional”, „agentul sistemului organizațional” (§12).
+> - Nivelurile 1 și 3 se numesc „Asistentul personal” și „Asistenții specialiști” (§19).
+>
+> „Sistemul Agentic” își păstrează numele: e numele capacității, nu al cuiva. Hotărâtă de Liviu, cu acordul Mădălinei, pe 27 dec. 2026.
+
+> Versiunea 1.8 (20 dec. 2026) a înlocuit versiunea 1.7, cu o singură schimbare:
 >
 > - **Decizie după decizie**: decizia stă la sfârșitul unei activități sau după altă decizie. Fiecare decizie pune o singură întrebare, iar fiecare ieșire a ei e un singur răspuns; două întrebări puse deodată sunt două decizii, una după alta (§3).
 >
@@ -67,7 +77,7 @@ FounderOS este un framework organizațional integrat, prin care compania își s
 
 **Sistemul de Creștere (Growth)** — asigură dezvoltarea și adaptarea organizației prin strategii și proiecte temporare, orientate către obținerea unor rezultate noi, îmbunătățirea modului de lucru și dezvoltarea capacităților organizaționale.
 
-**Sistemul Agentic (Agentic Intelligence)** — conectează agenți AI la informațiile, procesele și proiectele organizației, pentru a susține oamenii în observare, analiză, decizie și acțiune, în limitele responsabilităților și autonomiei acordate.
+**Sistemul Agentic (Agentic Intelligence)** — conectează asistenți AI la informațiile, procesele și proiectele organizației, pentru a susține oamenii în observare, analiză, decizie și acțiune, în limitele responsabilităților și autonomiei acordate.
 
 Cele trei sisteme au roluri diferite:
 
@@ -81,7 +91,7 @@ Sistemele Operațional și de Creștere utilizează o arhitectură structurală 
 * Creșterea este temporară. Proiectele încep, produc livrabile și se încheie.
 * Rezultatele proiectelor pot fi integrate în Sistemul Operațional, modificând procesele, responsabilitățile, competențele sau resursele organizației.
 
-Sistemul Agentic are un caracter transversal. Nu are elemente structurale proprii: agenții lucrează în structura celor două sisteme. Structura lui este definită în Partea IV.
+Sistemul Agentic are un caracter transversal. Nu are elemente structurale proprii: asistenții lucrează în structura celor două sisteme. Structura lui este definită în Partea IV.
 
 **Frameworkul conduce, sistemul de lucru execută.** FounderOS este locul din care organizația e condusă: aici stau modelul ei, creșterea și îmbunătățirea. Cazurile proceselor se lucrează în **sistemul de lucru** al organizației (un CRM, un ERP, un program de taskuri); frameworkul nu îl dublează (§5).
 
@@ -141,7 +151,7 @@ O organizație poate funcționa cu sau fără divizii, în funcție de complexit
 
 Activitatea se numește cu un verb și un obiect („creare ofertă”, „calificare lead”): spune ce se face și asupra cărui lucru (§3a).
 
-Rutina spune cine pornește cazul, nu cine lucrează în el. Închiderea lunii e o rutină; o comandă primită de la un client, pe care o deschide un om, nu e. Activitățile unei rutine pot fi făcute de oameni, asistat sau de un agent singur, ca în orice proces (§13).
+Rutina spune cine pornește cazul, nu cine lucrează în el. Închiderea lunii e o rutină; o comandă primită de la un client, pe care o deschide un om, nu e. Activitățile unei rutine pot fi făcute de oameni, asistat sau de un asistent singur, ca în orice proces (§13).
 
 ### Promisiunea de valoare
 
@@ -173,7 +183,7 @@ Răspunde de ea responsabilul organizației. Se revede ca o strategie, când pia
 | **Obiect** | Un lucru pe care organizația îl primește, îl transformă sau îl predă în fluxul de valoare: un lead, o ofertă, o comandă, un produs, o factură. Intră într-o activitate și iese din ea, adesea în altă stare. |
 | **Starea** | Felul în care se află un obiect la un moment dat („lead calificat”, „ofertă trimisă”), cu criteriul după care ajunge în ea. |
 | **Obiectele organizației** | Toate obiectele ei, cu legăturile dintre ele. |
-| **Ontologia organizației** | Modelul întreg: procesele, cu activitățile lor (ce se face), rolurile și mandatele (cine face și ce are voie) și obiectele (asupra a ce se lucrează). E harta comună pentru oameni, pentru sistemele digitale și pentru agenți. |
+| **Ontologia organizației** | Modelul întreg: procesele, cu activitățile lor (ce se face), rolurile și mandatele (cine face și ce are voie) și obiectele (asupra a ce se lucrează). E harta comună pentru oameni, pentru sistemele digitale și pentru asistenți. |
 
 ### Ce spune un obiect
 
@@ -190,7 +200,7 @@ Răspunde de ea responsabilul organizației. Se revede ca o strategie, când pia
 * Când rezultatul trece de la un rol la altul, are **criteriul de predare**: în ce condiții îl poate prelua următorul. Calitatea predărilor dintre oameni hotărăște o mare parte din rezultatul procesului.
 * Obiectele nu se definesc dinainte. Cresc din procese: fiecare proces scris aduce obiectele lui.
 * Sensul unui obiect e al responsabilului procesului care îl face. Numele comune ale organizației sunt ale responsabilului organizației. Obiectele se schimbă ca orice parte a modelului (§16).
-* Obiectele folosesc întâi oamenilor (predări limpezi, același cuvânt pentru același lucru, omul nou care înțelege), apoi sistemelor digitale (câmpurile sistemului de lucru se aleg din obiecte și stări), apoi agenților.
+* Obiectele folosesc întâi oamenilor (predări limpezi, același cuvânt pentru același lucru, omul nou care înțelege), apoi sistemelor digitale (câmpurile sistemului de lucru se aleg din obiecte și stări), apoi asistenților.
 
 ## 4. Macroprocesele organizației
 
@@ -268,7 +278,7 @@ Un proces poate avea cazuri înainte să-i fie scrise activitățile. Organizaț
 
 **Omul care nu lucrează în sistemul de lucru.** Se întâmplă des ca un fondator să nu folosească sistemul în care lucrează echipa. Nu e obligat să intre în el:
 
-* Unde frameworkul e legat de sistemul de lucru, agentul lui personal îi aduce ce are de făcut acolo și duce înapoi ce a făcut, cu acordul lui. Sistemul rămâne întreg pentru echipă.
+* Unde frameworkul e legat de sistemul de lucru, asistentul lui personal îi aduce ce are de făcut acolo și duce înapoi ce a făcut, cu acordul lui. Sistemul rămâne întreg pentru echipă.
 * Unde nu e legat, omul poate lucra cazul în framework. Cazul se vede ca lucrat în afara sistemului, iar responsabilul procesului află imediat: îl trece în sistem sau îl lasă.
 * Dacă se repetă, e o observație pentru Jurnalul Operațional (§9), iar organizația hotărăște unde stă procesul.
 
@@ -315,7 +325,7 @@ Proiectul are condiții de finalizare. Strategia are măsură și revizuire, fii
 ### Drumul până la strategie
 
 1. **Presupunerile.** Se strâng oricâte, ca idei despre piață și despre organizație. Se scriu în Jurnalul Operațional, ca oportunități.
-2. **Analizele.** Presupunerile se verifică: cercetări de piață, date, comparații. Se pot face cu un agent.
+2. **Analizele.** Presupunerile se verifică: cercetări de piață, date, comparații. Se pot face cu un asistent.
 3. **Alegerea.** În sesiunea de Jurnal, fondatorul alege dintre presupuneri și formulează direcția. Presupunerile și analizele devin „De ce” al strategiei.
 
 ### Exemple de strategii
@@ -323,7 +333,7 @@ Proiectul are condiții de finalizare. Strategia are măsură și revizuire, fii
 | Strategie | Exemple de proiecte |
 | ----- | ----- |
 | **Optimizare operațională** | Reducerea timpului de ofertare, reorganizarea producției |
-| **Digitalizare și automatizare** | Implementarea CRM, digitalizarea Work Orders, implementarea agenților AI |
+| **Digitalizare și automatizare** | Implementarea CRM, digitalizarea Work Orders, implementarea asistenților AI |
 | **Dezvoltare produse** | Lansarea unei game noi, dezvoltarea unui serviciu |
 | **Dezvoltare organizațională** | Implementarea matricei de competențe, dezvoltarea unei structuri salariale |
 | **Dezvoltare comercială** | Intrarea pe o piață nouă, dezvoltarea unui canal de vânzare |
@@ -379,7 +389,7 @@ Jurnalul Operațional nu este un element structural al niciunuia dintre cele dou
 
 **Doar problemele de sistem.** Problema obișnuită a unui caz se rezolvă în caz, în sistemul de lucru. O observație ajunge în Jurnal când ceva din model ar trebui schimbat sau când aceeași problemă se repetă.
 
-O observație o poate scrie oricine: un om sau un agent.
+O observație o poate scrie oricine: un om sau un asistent.
 
 ### Cine se ocupă de o observație
 
@@ -412,7 +422,7 @@ Responsabilul poate alege singur doar primele două. Dacă socotește că e nevo
 
 ### Sesiunea de Jurnal Operațional
 
-**Sesiunea de Jurnal Operațional**, pe scurt **sesiunea de Jurnal**, este întâlnirea periodică în care un responsabil, cu echipa lui, hotărăște asupra observațiilor puse de discutat din zona lui și de sub ea. Se spune mereu „sesiunea de Jurnal”, niciodată „sesiunea” singur: o sesiune e și o discuție cu un agent.
+**Sesiunea de Jurnal Operațional**, pe scurt **sesiunea de Jurnal**, este întâlnirea periodică în care un responsabil, cu echipa lui, hotărăște asupra observațiilor puse de discutat din zona lui și de sub ea. Se spune mereu „sesiunea de Jurnal”, niciodată „sesiunea” singur: o sesiune e și o discuție cu un asistent.
 
 * În sesiunea de Jurnal se pot alege toate cele patru ieșiri.
 * Tot aici se discută presupunerile pentru strategie (§7).
@@ -441,34 +451,37 @@ Prin această legătură, organizația își dezvoltă permanent capacitatea de 
 
 ## 11. Rolul Sistemului Agentic în FounderOS
 
-**Sistem Agentic** — Sistem de inteligență și acțiune, integrat cu Sistemul Operațional și Sistemul de Creștere, prin care agenți AI pot observa, interpreta și corela informații organizaționale, pot formula recomandări și pot executa acțiuni în limitele responsabilităților și autonomiei acordate, pentru susținerea funcționării, deciziilor și îmbunătățirii continue.
+**Sistem Agentic** — Sistem de inteligență și acțiune, integrat cu Sistemul Operațional și Sistemul de Creștere, prin care asistenți AI pot observa, interpreta și corela informații organizaționale, pot formula recomandări și pot executa acțiuni în limitele responsabilităților și autonomiei acordate, pentru susținerea funcționării, deciziilor și îmbunătățirii continue.
 
-Sistemul Agentic are un caracter transversal și nu înlocuiește structurile Operațional și Creștere. Nu adaugă elemente structurale și nu are unități de muncă proprii: agenții lucrează în procesele, cazurile, proiectele și taskurile organizației, alături de oameni.
+Sistemul Agentic are un caracter transversal și nu înlocuiește structurile Operațional și Creștere. Nu adaugă elemente structurale și nu are unități de muncă proprii: asistenții lucrează în procesele, cazurile, proiectele și taskurile organizației, alături de oameni.
 
-O organizație poate folosi FounderOS fără niciun agent al ei. Sistemul Agentic se adaugă treptat, rol cu rol și activitate cu activitate (Partea VI).
+O organizație poate folosi FounderOS fără niciun asistent al ei. Sistemul Agentic se adaugă treptat, rol cu rol și activitate cu activitate (Partea VI).
 
 ## 12. Definițiile structurale
 
 | Element | Definiție |
 | ----- | ----- |
-| **Rol** | Poziție din organizație care răspunde de activități și de rezultatele lor. Un rol este ocupat de unul sau mai mulți oameni, titularii, și poate avea un agent. |
-| **Titular** | Omul care ocupă rolul: „titularul rolului”, iar când sunt mai mulți, „titularii rolului”. Răspunde de rezultatele rolului și primește tot ce agentul nu poate sau nu are voie să rezolve singur. Un om poate fi titular în mai multe roluri. |
-| **Agent** | Inteligența artificială a unui rol: ce știe despre meserie, cum lucrează și ce a învățat în organizație. Un rol are cel mult un agent, același pentru toți oamenii organizației. |
-| **Mandat** | Limitele în care lucrează agentul unui rol: ce face singur, ce face doar cu acordul omului și ce nu face. Mandatul este stabilit de oameni și nu poate fi lărgit de agent. |
+| **Rol** | Poziție din organizație care răspunde de activități și de rezultatele lor. Un rol este ocupat de unul sau mai mulți oameni, titularii, și poate avea un asistent. |
+| **Titular** | Omul care ocupă rolul: „titularul rolului”, iar când sunt mai mulți, „titularii rolului”. Răspunde de rezultatele rolului și primește tot ce asistentul nu poate sau nu are voie să rezolve singur. Un om poate fi titular în mai multe roluri. |
+| **Asistent AI**, pe scurt **asistent** | Inteligența artificială a unui rol: ce știe despre meserie, cum lucrează și ce a învățat în organizație. Un rol are cel mult un asistent, același pentru toți oamenii organizației. |
+| **Mandat** | Limitele în care lucrează asistentul unui rol: ce face singur, ce face doar cu acordul omului și ce nu face. Mandatul este stabilit de oameni și nu poate fi lărgit de asistent. |
 | **Fel de lucru** | Modul în care se execută o activitate: manual, asistat sau autonom. Se stabilește la activitate și arată cine execută taskurile ei. |
+| **Agent AI** | Nu e un alt fel de asistent, ci felul în care lucrează un asistent la o activitate pe care oamenii i-au dat-o să o facă singur, fără om de față (felul de lucru autonom): „lucrează ca agent la strângerea extraselor”. Același asistent poate lucra ca agent la o activitate și împreună cu omul la alta. |
 | **Declanșator** | Ceea ce deschide un caz: un om, o dată din calendar sau un eveniment (de exemplu, un mesaj primit). Un declanșator automat permite execuția fără om de față; procesul pe care îl pornește un declanșator automat e o rutină (§3). |
 
-Un rol fără agent este un rol exclusiv uman. Un agent fără rol nu există: agentul lucrează întotdeauna în numele unui rol și sub răspunderea titularului.
+Un rol fără asistent este un rol exclusiv uman. Un asistent fără rol nu există: asistentul lucrează întotdeauna în numele unui rol și sub răspunderea titularului.
+
+Rolul nu e nici asistentul, nici agentul: e postul, cu omul care răspunde de el. **Personajul** e numele cu care e chemat asistentul și felul în care vorbește; se poate schimba fără ca rolul, mandatul sau ce a învățat asistentul să se schimbe.
 
 „Titular” este termen canonic, confirmat de Mădălina pe 19 nov. 2026. Nu se confundă cu responsabilul: titularul ocupă rolul și execută, pe banda rolului din diagrama procesului; responsabilul răspunde de un proces, de o strategie sau de alt element, ca întreg. Același om poate fi și una, și alta.
 
-### Cele trei feluri de agenți
+### Cele trei feluri de asistenți
 
 | Fel | Al cui e | Ce face |
 | ----- | ----- | ----- |
-| **Agenții personali** | Ai omului. Merg cu el oriunde lucrează. | Asistentul, care vine cu fiecare om, și alții instalați pentru el (de exemplu un coach). Lucrează cu emailul, calendarul, mesajele și fișierele omului. |
-| **Agenții de rol** | Ai organizației. | Fiecare e specializat pe meseria rolului lui. Cu același agent se creează procesele rolului, se schimbă și se execută cazurile lor. Nu există un agent separat pentru execuție. |
-| **Agentul sistemului organizațional, agentul Yobi** | Al organizației. Vine cu orice organizație, cum asistentul vine cu omul. | Ține ontologia organizației și funcționarea frameworkului în ea. Știe metodologia: cum se fac corect macroprocesele, procesele, subprocesele, activitățile și obiectele, cum se leagă și ce roluri au. Participă la orice creare sau schimbare a modelului, ca el să rămână coerent. Nu știe meseria organizației. |
+| **Asistenții omului** | Ai omului. Merg cu el oriunde lucrează. | Asistentul personal, care vine cu fiecare om, și alții instalați pentru el (de exemplu un coach). Lucrează cu emailul, calendarul, mesajele și fișierele omului. |
+| **Asistenții de rol** | Ai organizației. | Fiecare e specializat pe meseria rolului lui. Cu același asistent se creează procesele rolului, se schimbă și se execută cazurile lor. Nu există un asistent separat pentru execuție. |
+| **Asistentul sistemului organizațional, asistentul Yobi** | Al organizației. Vine cu orice organizație, cum asistentul personal vine cu omul. | Ține ontologia organizației și funcționarea frameworkului în ea. Știe metodologia: cum se fac corect macroprocesele, procesele, subprocesele, activitățile și obiectele, cum se leagă și ce roluri au. Participă la orice creare sau schimbare a modelului, ca el să rămână coerent. Nu știe meseria organizației. |
 
 ### Miza și Misiunea omului
 
@@ -483,21 +496,21 @@ Pe scurt, Miza exprimă ce contează pentru mine. Misiunea exprimă cum aleg să
 
 Miza stă în centrul ariilor vieții omului și e criteriul după care el alege ce merită atenția și energia lui.
 
-### Agentul sistemului organizațional
+### Asistentul sistemului organizațional
 
-Numele se spune mereu întreg: „agentul sistemului” singur s-ar confunda cu sistemul de lucru. În vorbire i se spune **agentul Yobi**, niciodată „Yobi” singur.
+Numele se spune mereu întreg: „asistentul sistemului” singur s-ar confunda cu sistemul de lucru. În vorbire i se spune **asistentul Yobi**, niciodată „Yobi” singur.
 
-FounderOS e un sistem cu multe mecanisme: ontologia, Jurnalul, memoria organizației și a agenților, verificările. Cineva trebuie să le cunoască, să verifice din când în când dacă principiile se respectă și să propună măsuri, ca sistemul să rămână viu și să crească odată cu organizația. Munca e împărțită așa:
+FounderOS e un sistem cu multe mecanisme: ontologia, Jurnalul, memoria organizației și a asistenților, verificările. Cineva trebuie să le cunoască, să verifice din când în când dacă principiile se respectă și să propună măsuri, ca sistemul să rămână viu și să crească odată cu organizația. Munca e împărțită așa:
 
-* **Programul face și măsoară**, la fel de fiecare dată și fără judecată: păstrează, sincronizează, face somnul, verifică modelul și memoria, păzește drepturile. Paza nu depinde niciodată de judecata unui agent.
-* **Agentul Yobi verifică din când în când, judecă și propune.** Citește ce a măsurat programul, se uită el însuși la ontologie, la Jurnal, la memorie și la principii, judecă ce înseamnă în organizația aceea și propune măsuri: observații în Jurnal, întrebări pentru responsabil, pregătirea sesiunii de Jurnal. Ține minte ce e propriu organizației.
-* **Omul hotărăște.** Agentul Yobi nu schimbă singur modelul. Ce face singur și ce face cu acordul omului se hotărăște în pachetul lui, ca la orice rol prefabricat.
+* **Programul face și măsoară**, la fel de fiecare dată și fără judecată: păstrează, sincronizează, face somnul, verifică modelul și memoria, păzește drepturile. Paza nu depinde niciodată de judecata unui asistent.
+* **Asistentul Yobi verifică din când în când, judecă și propune.** Citește ce a măsurat programul, se uită el însuși la ontologie, la Jurnal, la memorie și la principii, judecă ce înseamnă în organizația aceea și propune măsuri: observații în Jurnal, întrebări pentru responsabil, pregătirea sesiunii de Jurnal. Ține minte ce e propriu organizației.
+* **Omul hotărăște.** Asistentul Yobi nu schimbă singur modelul. Ce face singur și ce face cu acordul omului se hotărăște în pachetul lui, ca la orice rol prefabricat.
 
-În locul personal al unui om, unde nu e organizație, rolul acesta îl are asistentul, pentru locul lui.
+În locul personal al unui om, unde nu e organizație, rolul acesta îl are asistentul personal, pentru locul lui.
 
-* **Agentul e al rolului, nu al procesului.** Meseria unui rol trece prin mai multe procese, iar mandatul ține de rol. Un proces poate avea activități ale mai multor roluri, fiecare cu agentul lui.
-* **Agentul unui proces** este agentul rolului care răspunde de proces. Cu el se creează și se schimbă procesul; la execuție, la fiecare activitate ajută agentul rolului acelei activități.
-* **Cine conduce scrierea unui proces.** Cât timp organizația nu are agenți de rol, procesele se scriu cu agentul Yobi. Când procesul are un agent, conduce el, iar agentul Yobi participă și verifică forma.
+* **Asistentul e al rolului, nu al procesului.** Meseria unui rol trece prin mai multe procese, iar mandatul ține de rol. Un proces poate avea activități ale mai multor roluri, fiecare cu asistentul lui.
+* **Asistentul unui proces** este asistentul rolului care răspunde de proces. Cu el se creează și se schimbă procesul; la execuție, la fiecare activitate ajută asistentul rolului acelei activități.
+* **Cine conduce scrierea unui proces.** Cât timp organizația nu are asistenți de rol, procesele se scriu cu asistentul Yobi. Când procesul are un asistent, conduce el, iar asistentul Yobi participă și verifică forma.
 
 ### Rolul prefabricat
 
@@ -507,49 +520,50 @@ Priceperea unui rol poate fi pregătită o dată și folosită în mai multe org
 
 | Fel de lucru | Cine execută taskul | Cine răspunde de task | Cu ce acces lucrează |
 | ----- | ----- | ----- | ----- |
-| **Manual** | Omul, fără agent | Omul | Al omului |
-| **Asistat** | Omul, împreună cu agentul rolului | Omul | Al omului care lucrează cu agentul |
-| **Autonom** | Agentul rolului, fără om de față | Rolul; excepțiile ajung la titular | Doar cel stabilit pentru activitate |
+| **Manual** | Omul, fără asistent | Omul | Al omului |
+| **Asistat** | Omul, împreună cu asistentul rolului | Omul | Al omului care lucrează cu asistentul |
+| **Autonom** | Asistentul rolului, ca agent, fără om de față | Rolul; excepțiile ajung la titular | Doar cel stabilit pentru activitate |
 
 * Felul de lucru se stabilește la activitate și poate fi diferit de la o activitate la alta în același proces.
 * Un proces poate combina cele trei feluri: o activitate asistată, urmată de una autonomă și de una manuală.
 * În lucrul autonom, tot ce depășește mandatul sau accesul stabilit oprește taskul și îl trece titularului. Lucrul „semiautonom” nu este un fel separat: este lucru autonom cu puncte în care decide omul.
 * În Sistemul de Creștere, taskurile unui livrabil se execută de regulă manual sau asistat.
-* Trecerea unei activități de la manual la asistat și de la asistat la autonom este o decizie a oamenilor, luată pe baza rezultatelor.
+* Trecerea unei activități de la manual la asistat și de la asistat la autonom este o decizie a oamenilor, luată pe baza rezultatelor. Așa ajunge un asistent să lucreze ca agent: activitate cu activitate, nu dintr-odată, iar oamenii o pot lua înapoi oricând.
+* Independența nu are niveluri ale ei. Ce e între „împreună cu omul” și „singur” spune mandatul: ce face singur, ce face doar cu acordul omului, ce nu face.
 
 ## 14. Modelul de execuție agentică
 
-Agentul folosește același model de execuție ca omul.
+Asistentul folosește același model de execuție ca omul.
 
 | Element | Definiție |
 | ----- | ----- |
-| **Task** | Același element ca în Sistemul Operațional și în Sistemul de Creștere. Un task executat de un agent are același responsabil, termen, status și rezultat așteptat ca oricare altul. |
-| **Checklist** | Același element. Agentul confirmă pașii prin bifare, la fel ca omul. |
-| **Rulare** | O execuție concretă a agentului într-un task: asistată, când lucrează cu un om, sau autonomă, când lucrează singur. Un task poate avea mai multe rulări, de exemplu când este reluat. |
-| **Contribuție** | Ce a adus agentul într-un task: un rezultat, o ciornă, o verificare. Rămâne înregistrată în task, cu rolul în numele căruia a lucrat. |
+| **Task** | Același element ca în Sistemul Operațional și în Sistemul de Creștere. Un task executat de un asistent are același responsabil, termen, status și rezultat așteptat ca oricare altul. |
+| **Checklist** | Același element. Asistentul confirmă pașii prin bifare, la fel ca omul. |
+| **Rulare** | O execuție concretă a asistentului într-un task: asistată, când lucrează cu un om, sau autonomă, când lucrează singur. Un task poate avea mai multe rulări, de exemplu când este reluat. |
+| **Contribuție** | Ce a adus asistentul într-un task: un rezultat, o ciornă, o verificare. Rămâne înregistrată în task, cu rolul în numele căruia a lucrat. |
 
 ### Corespondența Model – Execuție
 
 | Model — definit și reutilizabil | Execuție — realizată concret |
 | ----- | ----- |
-| Rol | Titularii și agentul rolului |
+| Rol | Titularii și asistentul rolului |
 | Mandat | Limitele aplicate în fiecare rulare |
 | Activitate, cu felul ei de lucru | Task executat manual, asistat sau autonom |
-| Pas | Checklist, bifat de om sau de agent |
+| Pas | Checklist, bifat de om sau de asistent |
 | Declanșator | Deschiderea unui caz |
 
-**Principiu:** Agentul nu are muncă proprie. Lucrează în aceleași taskuri, cu același checklist, în cazurile și proiectele organizației. Munca oamenilor și munca agenților se văd în același loc: taskul unui caz, în sistemul de lucru al procesului; taskul unui livrabil sau al unei observații, în framework.
+**Principiu:** Asistentul nu are muncă proprie. Lucrează în aceleași taskuri, cu același checklist, în cazurile și proiectele organizației. Munca oamenilor și munca asistenților se văd în același loc: taskul unui caz, în sistemul de lucru al procesului; taskul unui livrabil sau al unei observații, în framework.
 
 ## 15. Capacitățile Sistemului Agentic
 
 | Capacitate | Rol | Cum se realizează |
 | ----- | ----- | ----- |
-| **Observare** | Urmărirea informațiilor și rezultatelor relevante din organizație. | Agentul citește procesele, cazurile, proiectele, taskurile și memoria organizației. |
-| **Contextualizare** | Corelarea proceselor, cazurilor, proiectelor și responsabilităților. | Agentul leagă taskul de procesul sau proiectul lui, de rolul responsabil și de ce s-a lucrat înainte. |
-| **Analiză** | Identificarea blocajelor, abaterilor și oportunităților. | Agentul semnalează ce vede, în task sau în Jurnalul Operațional. |
-| **Recomandare** | Pregătirea variantelor de acțiune și a deciziilor. | Agentul pregătește ciorne, variante și propuneri; decizia rămâne a omului. |
-| **Acțiune** | Executarea operațiunilor pentru care agentul este autorizat. | Agentul execută taskuri, asistat sau autonom, în limitele mandatului. |
-| **Îmbunătățire** | Utilizarea feedbackului și a rezultatelor validate pentru rafinarea recomandărilor. | Corecturile primite și ce a învățat agentul se păstrează la rol sau la proces și rămân ale organizației. |
+| **Observare** | Urmărirea informațiilor și rezultatelor relevante din organizație. | Asistentul citește procesele, cazurile, proiectele, taskurile și memoria organizației. |
+| **Contextualizare** | Corelarea proceselor, cazurilor, proiectelor și responsabilităților. | Asistentul leagă taskul de procesul sau proiectul lui, de rolul responsabil și de ce s-a lucrat înainte. |
+| **Analiză** | Identificarea blocajelor, abaterilor și oportunităților. | Asistentul semnalează ce vede, în task sau în Jurnalul Operațional. |
+| **Recomandare** | Pregătirea variantelor de acțiune și a deciziilor. | Asistentul pregătește ciorne, variante și propuneri; decizia rămâne a omului. |
+| **Acțiune** | Executarea operațiunilor pentru care asistentul este autorizat. | Asistentul execută taskuri, asistat sau autonom, în limitele mandatului. |
+| **Îmbunătățire** | Utilizarea feedbackului și a rezultatelor validate pentru rafinarea recomandărilor. | Corecturile primite și ce a învățat asistentul se păstrează la rol sau la proces și rămân ale organizației. |
 
 ## 16. Relațiile dintre sisteme
 
@@ -560,36 +574,36 @@ Agentul folosește același model de execuție ca omul.
 
 ### Modelul și execuția
 
-Agentul lucrează în execuție: în cazuri, în taskuri și în checklist. Modelul organizației (procese, activități, strategii, proiecte, roluri, mandate și reguli) este schimbat de oameni.
+Asistentul lucrează în execuție: în cazuri, în taskuri și în checklist. Modelul organizației (procese, activități, strategii, proiecte, roluri, mandate și reguli) este schimbat de oameni.
 
-Când un agent observă că ceva din model ar trebui schimbat, scrie o observație în Jurnalul Operațional. De acolo, oamenii decid.
+Când un asistent observă că ceva din model ar trebui schimbat, scrie o observație în Jurnalul Operațional. De acolo, oamenii decid.
 
-Un om poate lucra la model împreună cu un agent, în lucru asistat: așa se creează și se schimbă procesele. Decizia și răspunderea rămân ale omului.
+Un om poate lucra la model împreună cu un asistent, în lucru asistat: așa se creează și se schimbă procesele. Decizia și răspunderea rămân ale omului.
 
 **Principiu:** Sistemul Agentic susține autonomia organizațională fără să transfere automat către AI autoritatea de a modifica obiective, bugete, responsabilități sau reguli.
 
 ## 17. Memoria organizației
 
-Ce se lucrează cu agenții rămâne al organizației, nu al omului care a lucrat și nici al furnizorului de AI.
+Ce se lucrează cu asistenții rămâne al organizației, nu al omului care a lucrat și nici al furnizorului de AI.
 
 ### Cele trei straturi ale cunoașterii
 
 | Stratul | Ce ține | Cine îl primește |
 | ----- | ----- | ----- |
-| **Meseria**, la rol | Cum se lucrează în acea meserie, oriunde, și ce a învățat agentul rolului. | Oricine lucrează cu acel rol. |
-| **Procesul**, la proces | Ce e propriu procesului: regulile, convențiile și procedurile activităților lui. | Orice agent care lucrează în acel proces, în orice fel de lucru. |
-| **Omul**, la om | Preferințele lui. | Agenții cu care lucrează omul; pleacă odată cu el. |
+| **Meseria**, la rol | Cum se lucrează în acea meserie, oriunde, și ce a învățat asistentul rolului. | Oricine lucrează cu acel rol. |
+| **Procesul**, la proces | Ce e propriu procesului: regulile, convențiile și procedurile activităților lui. | Orice asistent care lucrează în acel proces, în orice fel de lucru. |
+| **Omul**, la om | Preferințele lui. | Asistenții cu care lucrează omul; pleacă odată cu el. |
 
-* Ce învață un agent despre felul de lucru se păstrează la rolul lui și este același pentru toți oamenii care lucrează cu acel rol.
-* Cunoașterea procesului e parte din model: o schimbă oamenii. Ce învață despre proces un agent care lucrează singur devine observație în Jurnalul Operațional.
-* Schimbarea titularului nu schimbă rolul: agentul, mandatul și ce a învățat rămân.
-* Agentul poate fi mutat pe altă tehnologie de AI fără ca organizația să piardă rolurile, mandatele și ce s-a învățat.
+* Ce învață un asistent despre felul de lucru se păstrează la rolul lui și este același pentru toți oamenii care lucrează cu acel rol.
+* Cunoașterea procesului e parte din model: o schimbă oamenii. Ce învață despre proces un asistent care lucrează singur devine observație în Jurnalul Operațional.
+* Schimbarea titularului nu schimbă rolul: asistentul, mandatul și ce a învățat rămân.
+* Asistentul poate fi mutat pe altă tehnologie de AI fără ca organizația să piardă rolurile, mandatele și ce s-a învățat.
 
 ### Baza de cunoștințe
 
 **Baza de cunoștințe** e cunoașterea organizației, așa cum o văd oamenii: procesele și diagramele, procedurile, criteriile de decizie, obiectele organizației, cum se țin întâlnirile, ce unelte se folosesc. Se deschide simplu, și de pe telefon. Omul nou își face din ea o imagine a organizației înainte să-i cunoască toate activitățile.
 
-* E aceeași cunoaștere pe care o folosesc și agenții, nu una separată pentru oameni.
+* E aceeași cunoaștere pe care o folosesc și asistenții, nu una separată pentru oameni.
 * O completează și oamenii care lucrează în procese: cine descoperă ceva nou îl aduce aici, ca să nu rămână doar într-o conversație.
 * Când apare o problemă, întâi se vede ce spune baza de cunoștințe și se completează ce lipsește.
 
@@ -637,11 +651,11 @@ Observațiile din funcționarea zilnică pot deveni inițiative de creștere, ia
 
 **10. Inteligența agentică susține capacitatea organizațională.**
 
-Agenții AI pot contribui la observare, analiză, recomandare și execuție, fără să înlocuiască responsabilitatea umană pentru obiectivele și deciziile organizației.
+Asistenții AI pot contribui la observare, analiză, recomandare și execuție, fără să înlocuiască responsabilitatea umană pentru obiectivele și deciziile organizației.
 
-**11. Agenții lucrează în aceeași structură ca oamenii.**
+**11. Asistenții lucrează în aceeași structură ca oamenii.**
 
-Agentul ține de un rol, lucrează în limitele unui mandat și execută aceleași taskuri, cu același checklist. Sistemul Agentic nu creează o a treia ierarhie de muncă.
+Asistentul ține de un rol, lucrează în limitele unui mandat și execută aceleași taskuri, cu același checklist. Sistemul Agentic nu creează o a treia ierarhie de muncă.
 
 **12. FounderOS urmărește autonomia organizației.**
 
@@ -665,17 +679,17 @@ O organizație nu primește frameworkul întreg dintr-odată. Îl primește pe n
 
 | Nivel | Nume | Ce are în plus |
 | ----- | ----- | ----- |
-| **1** | **Asistentul** | Omul, cu agenții lui personali: asistentul, legat la emailul, calendarul, mesajele și fișierele lui; taskurile personale; ce rulează singur pentru el. Fără organizație. |
-| **2** | **Organizația** | Promisiunea de valoare; Sistemul Operațional, ca model, cu obiectele organizației; cazurile proceselor fără activități, lucrate de fondatori și manageri (§5); Sistemul de Creștere; Jurnalul Operațional, cu sesiunea de Jurnal; rolurile; agentul sistemului organizațional, agentul Yobi. |
-| **3** | **Agenții specialiști** | Agenți de rol, pe domenii, cu onboardingul lor. Ajută la scrierea și la schimbarea proceselor, subproceselor și activităților. Fără cazuri lucrate pe activități. |
-| **4** | **Execuția asistată** | Cazurile proceselor scrise, lucrate pe activități, de om cu agentul rolului lângă el. |
-| **5** | **Execuția autonomă** | Activități pe care agentul le execută singur; excepțiile ajung la titular. |
-| **6** | **Legătura cu sistemul de lucru al organizației** | Pentru organizația care are deja un CRM sau un ERP: frameworkul îi citește cazurile, iar agentul lucrează acolo. |
+| **1** | **Asistentul personal** | Omul, cu asistenții lui: asistentul personal, legat la emailul, calendarul, mesajele și fișierele lui; taskurile personale; ce rulează singur pentru el. Fără organizație. |
+| **2** | **Organizația** | Promisiunea de valoare; Sistemul Operațional, ca model, cu obiectele organizației; cazurile proceselor fără activități, lucrate de fondatori și manageri (§5); Sistemul de Creștere; Jurnalul Operațional, cu sesiunea de Jurnal; rolurile; asistentul sistemului organizațional, asistentul Yobi. |
+| **3** | **Asistenții specialiști** | Asistenți de rol, pe domenii, cu onboardingul lor. Ajută la scrierea și la schimbarea proceselor, subproceselor și activităților. Fără cazuri lucrate pe activități. |
+| **4** | **Execuția asistată** | Cazurile proceselor scrise, lucrate pe activități, de om cu asistentul rolului lângă el. |
+| **5** | **Execuția autonomă** | Activități pe care asistentul le execută singur; excepțiile ajung la titular. |
+| **6** | **Legătura cu sistemul de lucru al organizației** | Pentru organizația care are deja un CRM sau un ERP: frameworkul îi citește cazurile, iar asistentul lucrează acolo. |
 
 * **Nivelul nu e o setare.** Se vede din ce are organizația: nu se alege și nu se încuie. Trecerea la nivelul următor e o instalare.
 * **Nivelul e al fiecărei organizații.** Un om poate fi la nivelul 3 într-o organizație și la nivelul 2 în alta.
-* **Nivelul 2 e fundația.** Singur aduce puțin; se face, de regulă, împreună cu cel puțin un agent specialist.
-* **Cazurile nu schimbă nivelul.** O organizație de la nivelul 2 poate avea oricâte cazuri pe procese fără activități. Nivelul 4 începe când un proces scris își lucrează cazurile pe activități, cu agentul rolului.
+* **Nivelul 2 e fundația.** Singur aduce puțin; se face, de regulă, împreună cu cel puțin un asistent specialist.
+* **Cazurile nu schimbă nivelul.** O organizație de la nivelul 2 poate avea oricâte cazuri pe procese fără activități. Nivelul 4 începe când un proces scris își lucrează cazurile pe activități, cu asistentul rolului.
 * **Nu există un nivel „doar cu oameni”.** Execuția începe asistată: un sistem în care lucrează doar oamenii e un program de taskuri, nu un framework agentic.
 * **Nivelul 6 e o ramură, nu o treaptă.** Organizația care are deja un sistem de lucru are nevoie de el ca să ajungă la nivelurile 4 și 5 în sistemul ei.
 * **Sistemul Operațional se construiește bucată cu bucată**: se intră cu procesul de care are nevoie organizația, din orice punct.
@@ -690,7 +704,7 @@ O organizație nu primește frameworkul întreg dintr-odată. Îl primește pe n
 4. Punctele slabe găsite se scriu ca observații în Jurnalul Operațional: întoarcerile, aprobările în plus, informația care trece prin prea mulți, aceeași verificare făcută de doi, deciziile trimise fondatorului din obișnuință, un rezultat pe care nu-l primește nimeni.
 5. Diagrama se validează cu oamenii din proces, apoi responsabilul procesului răspunde la întrebări și păstrează procesul.
 
-La nivelul 2 drumul se face cu agentul Yobi; de la nivelul 3, cu agentul rolului care răspunde de proces, împreună cu agentul Yobi.
+La nivelul 2 drumul se face cu asistentul Yobi; de la nivelul 3, cu asistentul rolului care răspunde de proces, împreună cu asistentul Yobi.
 
 ---
 
@@ -699,14 +713,14 @@ La nivelul 2 drumul se face cu agentul Yobi; de la nivelul 3, cu agentul rolului
 | Dimensiune | Sistem Operațional | Sistem de Creștere | Sistem Agentic |
 | ----- | ----- | ----- | ----- |
 | **Scop** | Funcționare repetabilă | Dezvoltare și adaptare | Inteligență și acțiune asistată |
-| **Organizare** | Divizii, macroprocese, procese | Divizii, strategii, proiecte | Roluri, agenți, mandate |
-| **Unitate centrală** | Proces | Proiect | Agent (al unui rol) |
+| **Organizare** | Divizii, macroprocese, procese | Divizii, strategii, proiecte | Roluri, asistenți, mandate |
+| **Unitate centrală** | Proces | Proiect | Asistent (al unui rol) |
 | **Execuție** | Caz | Proiect activ | Rulare (asistată sau autonomă) |
 | **Unitate de lucru / rezultat** | Activitate | Livrabil | Aceeași: activitate sau livrabil |
 | **Muncă atribuită** | Task | Task | Task, același |
 | **Confirmare pași** | Checklist | Checklist | Checklist, același |
 | **Unde stă execuția** | În sistemul de lucru | În framework | Acolo unde stă taskul |
-| **Continuitate** | Procesul rămâne activ pentru cazuri noi | Proiectul se încheie, iar rezultatul poate fi integrat | Agentul susține continuu ambele sisteme; ce învață rămâne al organizației |
+| **Continuitate** | Procesul rămâne activ pentru cazuri noi | Proiectul se încheie, iar rezultatul poate fi integrat | Asistentul susține continuu ambele sisteme; ce învață rămâne al organizației |
 
 ---
 

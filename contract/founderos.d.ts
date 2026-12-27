@@ -1263,7 +1263,7 @@ export type Operatie = null;
  *  mare dintre 1–5 a cărui condiție e îndeplinită. Locul personal e la 1. */
 export interface NivelLoc {
   numar: number;                                  // 1–5
-  nume: string;                                   // „Asistentul”, „Organizația”, „Agenții specialiști”, „Execuția asistată”, „Execuția autonomă”
+  nume: string;                                   // „Asistentul personal”, „Organizația”, „Asistenții specialiști”, „Execuția asistată”, „Execuția autonomă”
 }
 /** 1.8: verificarea instalării (§22, `nucleu/instalare.js`): ce e făcut și ce lipsește din nivel. Doar arată. */
 export interface Instalare {

@@ -25,7 +25,7 @@ const VLAD = { id: 'productie', semnatura: 'Vlad' };
 
 const REGULI = [
   '# Regulamentul Tipografiei Delta', '',
-  'Obligă pe toți, oameni și agenți. Îl schimbă doar Luciana, responsabila organizației.', '',
+  'Obligă pe toți, oameni și asistenți. Îl schimbă doar Luciana, responsabila organizației.', '',
   '## Comenzile', '',
   '- Nicio comandă nu intră în producție fără „bun de tipar” semnat de client.',
   '- Ce promite cineva unui client se scrie în comandă, nu doar în email.', '',
@@ -36,7 +36,7 @@ const REGULI = [
   '- Tura de noapte nu lucrează sâmbăta, din decembrie.', '',
   '## Oamenii și datele', '',
   '- Datele clienților nu pleacă în afara firmei, nici către furnizori.',
-  '- Agenții nu trimit nimic unui client fără ochii unui om.',
+  '- Asistenții nu trimit nimic unui client fără ochii unui om.',
   '- La un accident, întâi o suni pe Luciana, apoi scrii.', '',
 ].join('\n');
 

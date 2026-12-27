@@ -162,7 +162,7 @@ test('S251: task liber în organizație, fără caz și fără proiect; și înt
   const { personal, org, cheie } = radacina();
   const p = propuse(personal)[2];
   assert.deepStrictEqual(p.dinOficiu, { loc: 'atelier-nord', caz: null, cazNou: null, proiect: null, livrabil: null });
-  bine(C.executa(personal, 'propus.pastreaza', { cheie: cheie(3) }, ILINCA), 'fără destinație: organizația numită de agent, ca task liber');
+  bine(C.executa(personal, 'propus.pastreaza', { cheie: cheie(3) }, ILINCA), 'fără destinație: organizația numită de asistent, ca task liber');
   const t = taskuriOrg(org).find((x) => x.creare === cheie(3));
   assert.deepStrictEqual([t.caz, t.proiect], [null, null]);
   bine(C.executa(personal, 'propus.razgandeste', { cheie: cheie(3) }, ILINCA), 'răzgândit');
@@ -419,7 +419,7 @@ test('S267: „Păstrează” din chat: task.js propuse și pastreaza, cu fiecar
   assert.ok(!taskuriOrg(o2).some((x) => x.creare === k2(2)), 'nimic scris');
 });
 
-test('16.12: un caz nou nu-l deschide asistentul, nici prin operația contractului; cazul ales sau proiectul, da', () => {
+test('16.12: un caz nou nu-l deschide asistentul personal, nici prin operația contractului; cazul ales sau proiectul, da', () => {
   const { personal, org, caz, cheie } = radacina();
   const cazNou = { loc: 'atelier-nord', cazNou: { proces: 'comanda', titlu: 'Tortul de nuntă' } };
   for (const A of [{ de: 'asistent:ilinca', client: 'test' }, { de: 'om:ilinca', client: 'claude' }]) {
@@ -462,7 +462,7 @@ test('16.13: seara, textul rulării are alegerile de azi la propuneri, cu locul 
   assert.match(proc, /Organizațiile omului nu le citești/);
 });
 
-test('16.12: asistentul cu propuneri nealese află din sertarele lui comenzile pentru „Păstrează” din chat; fără propuneri, rândul lipsește', () => {
+test('16.12: asistentul personal cu propuneri nealese află din sertarele lui comenzile pentru „Păstrează” din chat; fără propuneri, rândul lipsește', () => {
   const { personal, cheie } = radacina();
   const M = require('../nucleu/memorie');
   const cu = M.sertare(personal, 'personal-asistent').text;

@@ -273,7 +273,7 @@ function pregateste(loc, idObs, input = {}, A) {
   const a = actor(A);
   if (!eHarta(input)) throw eroare('validare', 'Pregătirea e un obiect: { gasit, ce, propune, motiv }.');
   const gasit = input.gasit === undefined ? [] : input.gasit;
-  if (!Array.isArray(gasit) || gasit.some(gol)) throw eroare('validare', '„gasit” e o listă de texte: ce a găsit agentul, câte unul pe rând.');
+  if (!Array.isArray(gasit) || gasit.some(gol)) throw eroare('validare', '„gasit” e o listă de texte: ce a găsit asistentul, câte unul pe rând.');
   if (gasit.length > MAX_GASIT) throw eroare('validare', `„gasit” are cel mult ${MAX_GASIT} rânduri.`);
   if (input.ce !== undefined && !eHarta(input.ce)) throw eroare('validare', `„ce” spune ce s-ar întâmpla la fiecare ieșire: { ${IESIRI.join(', ')} }.`);
   const ce = {};

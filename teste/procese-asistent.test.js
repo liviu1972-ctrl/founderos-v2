@@ -279,7 +279,7 @@ test('146b, 5: un proces.md schimbat de om (cadența, titlul, textul) nu se resc
   assert.match(citeste(personal, relP), /^creat_la: 2026-11-26T08:00:00\.000Z$/m);
 });
 
-test('146b, 16: fiecare rutină a asistentului are intrarea ei în amprentele formelor vechi', () => {
+test('146b, 16: fiecare rutină a asistentului personal are intrarea ei în amprentele formelor vechi', () => {
   const src = fs.readFileSync(path.join(PROGRAM, 'nucleu', 'instalare.js'), 'utf8');
   for (const { id } of I.PROCESE_ASISTENT) {
     const k = /-/.test(id) ? `'${id}':` : `${id}:`;
@@ -314,7 +314,7 @@ test('S53c: procesele puse înainte se aduc la forma nouă, cu orele omului; o p
   assert.deepStrictEqual([ps.declansator.ore, ps.declansator.fereastra], ['18-20', 'zi-lucratoare']);
   assert.match(pd.rezultat, /cu taskurile propuse/);
   assert.deepStrictEqual(model.verifica(personal), []);
-  assert.match(git(personal, 'log', '-1', '--format=%s'), /^Procesele asistentului, aduse la zi din program \(dimineata, seara\)/);
+  assert.match(git(personal, 'log', '-1', '--format=%s'), /^Procesele asistentului personal, aduse la zi din program \(dimineata, seara\)/);
   assert.strictEqual(git(personal, 'status', '--porcelain', '--', 'operational/procese'), '', 'totul e în commit');
   assert.strictEqual(I.aduProceseleLaZi(personal), null, 'a doua oară, nimic');
 

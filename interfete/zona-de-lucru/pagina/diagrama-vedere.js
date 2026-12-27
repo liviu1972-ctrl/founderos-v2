@@ -228,7 +228,7 @@
             // 2.43.0: benzile fluxului de valoare spun ce stă pe ele (`cine`), nu titularii
             b.afara ? h('span', { clasa: 'cine', text: 'din afară' }) : h('span', { clasa: 'cine', text: b.cine || (b.titulari && b.titulari.length ? b.titulari.join(', ') : 'fără titular') }),
             golB.length ? h('span', { clasa: 'gol' }, h('button', { clasa: 'sch-semn-gol', type: 'button', 'aria-label': 'Întrebarea', laclick: () => { sch.sertar = { fel: 'gol', tinta: `banda:${b.id}`, G: golB }; o.randeaza(); } }, '?'), 'de lămurit')
-              : !b.afara && b.agent ? h('span', { clasa: 'ag' }, ic('bot'), `cu agentul ${b.agent}`) : null);
+              : !b.afara && b.agent ? h('span', { clasa: 'ag' }, ic('bot'), `cu asistentul ${b.agent}`) : null);
         }))) : null;
       const foaie = h('div', { clasa: 'sch-foaie', style: `width:${Math.round(Lz.W * Z)}px;height:${Math.round(Lz.H * Z)}px` }, capete, svg); // px: geometria diagramei
       // 2.42.0: redenumirea pe loc, peste cutie (dublu clic)
@@ -262,7 +262,7 @@
         d.g.noduri.some((n) => n.fel === 'subproces') ? h('span', {}, h('i', { clasa: 'sub' }), 'subproces, sub procesul lui') : null,
         cuObiecte && S.cilindru ? h('span', { clasa: 'leg-nou' }, legSc(S.cilindru(12, 12, 8, '', '', '')), 'obiectul predat, la clic') : null,
         x.cuMarci ? h('span', {}, h('b', { clasa: 'q', text: '!' }), 'modelul spune altceva') : null,
-        h('span', { clasa: 'sp' })] : [h('span', {}, h('i'), 'manual'), h('span', {}, h('i', { clasa: 'asistat' }), 'cu agentul'), h('span', {}, h('i', { clasa: 'autonom' }), 'autonom'),
+        h('span', { clasa: 'sp' })] : [h('span', {}, h('i'), 'manual'), h('span', {}, h('i', { clasa: 'asistat' }), 'cu asistentul'), h('span', {}, h('i', { clasa: 'autonom' }), 'autonom'),
         d.g.noduri.some((n) => n.fel === 'subproces') ? h('span', {}, h('i', { clasa: 'sub' }), 'subproces') : null,
         h('span', {}, ic('hourglass'), 'așteaptă pe cineva din afară'),
         cuObiecte && S.cilindru ? h('span', { clasa: 'leg-nou' }, legSc(S.cilindru(12, 12, 8, '', '', '')), 'obiectul predat, cu starea') : null,
@@ -299,7 +299,7 @@
       const nesigure = G.filter((q) => q.grav === 'nesigur').length;
       const opresc = G.length - nesigure;
       return h('p', { clasa: 'mic', style: 'margin:var(--s-2) 0' }, h('b', { clasa: 'sch-semn-gol', style: 'display:inline-grid;margin-right:calc(.375rem * var(--k-rand))', text: '?' }),
-        [opresc ? `${opresc === 1 ? 'un gol oprește' : `${opresc} goluri opresc`} lucrul cazurilor` : null, nesigure ? `${nesigure === 1 ? 'un lucru e ghicit' : `${nesigure} lucruri sunt ghicite`} de agent` : null].filter(Boolean).join('; ').replace(/^./, (c) => c.toUpperCase()), ': apasă pe „?” ca să vezi întrebarea.');
+        [opresc ? `${opresc === 1 ? 'un gol oprește' : `${opresc} goluri opresc`} lucrul cazurilor` : null, nesigure ? `${nesigure === 1 ? 'un lucru e ghicit' : `${nesigure} lucruri sunt ghicite`} de asistent` : null].filter(Boolean).join('; ').replace(/^./, (c) => c.toUpperCase()), ': apasă pe „?” ca să vezi întrebarea.');
     }
 
     // Un clic pe diagramă: pe cutie, pe „?”, pe eticheta unui subproces desfăcut, pe acolada unei faze. `alte(t)` primește
@@ -356,8 +356,8 @@
         const q = gs[Math.min(sv.nr || 0, gs.length - 1)];
         if (!q) return null;
         const ghicit = q.grav === 'nesigur';
-        return panou(cap(ghicit ? 'Ce a ghicit agentul' : 'De lămurit', q.intrebare),
-          corp(h('p', { clasa: 'mic', text: ghicit ? 'Agentul a scris aici ceva ce nu i s-a spus și te întreabă dacă e bine.' : q.grav === 'opreste' ? 'Modelul nu spune asta, iar cazurile se opresc aici până se lămurește.' : 'Modelul nu spune asta; lucrul nu se oprește.' }),
+        return panou(cap(ghicit ? 'Ce a ghicit asistentul' : 'De lămurit', q.intrebare),
+          corp(h('p', { clasa: 'mic', text: ghicit ? 'Asistentul a scris aici ceva ce nu i s-a spus și te întreabă dacă e bine.' : q.grav === 'opreste' ? 'Modelul nu spune asta, iar cazurile se opresc aici până se lămurește.' : 'Modelul nu spune asta; lucrul nu se oprește.' }),
             x.gol ? x.gol(q, gs, sv) : null,
             gs.length > 1 ? h('p', { clasa: 'mic' }, `Încă ${gs.length - 1 === 1 ? 'o întrebare' : `${gs.length - 1} întrebări`} aici. `, h('button', { clasa: 'buton text mic', type: 'button', laclick: () => { sch.sertar = Object.assign({}, sv, { nr: ((sv.nr || 0) + 1) % gs.length }); o.randeaza(); } }, 'Următoarea')) : null),
           subsol('gol', q.intrebare, null));
@@ -398,7 +398,7 @@
             urm ? [h('dt', { text: 'Preia' }), h('dd', { text: `${cine(rLa)}, la „${urm.titlu}”` })] : null),
           h('h4', { text: 'Criteriul de predare' }),
           lipsa ? [h('ul', { clasa: 'sch-obs' }, h('li', { style: 'background:var(--atentie-fond)' }, q ? q.intrebare : 'Predarea n-are criteriu: când poate prelua rolul următor?', h('small', { text: 'nu oprește lucrul' }))),
-            h('p', { clasa: 'mic', text: 'Calitatea predărilor dintre oameni hotărăște o mare parte din rezultatul procesului. Criteriul îl scrie cine răspunde de proces, cu agentul Yobi.' })]
+            h('p', { clasa: 'mic', text: 'Calitatea predărilor dintre oameni hotărăște o mare parte din rezultatul procesului. Criteriul îl scrie cine răspunde de proces, cu asistentul Yobi.' })]
             : h('p', { clasa: 'criteriu-p', text: a.criteriuPredare }),
           urm ? h('p', { clasa: 'mic', text: lipsa ? `Fără criteriu, ${cine(rLa)} preia ce vine, cum vine.` : `Până nu e îndeplinit, ${cine(rLa)} poate întoarce ${ceva}, cu motivul.` }) : null),
         subsol('predare', `predarea de după „${a.titlu}”`, a));
@@ -424,7 +424,7 @@
           // omul și agentul, în casete separate (hotărârea lui Liviu, 10.4)
           h('div', { clasa: 'sch-casete' },
             h('div', { clasa: 'sch-caseta' }, h('small', { text: fel === 'autonom' ? 'Excepțiile ajung la' : 'Omul' }), r ? (r.titulari.join(', ') || 'fără titular') : 'fără rol'),
-            h('div', { clasa: 'sch-caseta agent' }, h('small', { text: 'Agentul' }), r && r.agent ? (fel === 'manual' ? `${r.agent} (nu lucrează aici: activitatea e manuală)` : r.agent) : 'fără agent')),
+            h('div', { clasa: 'sch-caseta agent' }, h('small', { text: 'Asistentul' }), r && r.agent ? (fel === 'manual' ? `${r.agent} (nu lucrează aici: activitatea e manuală)` : r.agent) : 'fără asistent')),
           h('dl', { clasa: 'sch-fisa' }, h('dt', { text: 'Rolul' }), h('dd', {}, a.rol ? (hrefRol ? h('a', { href: hrefRol, text: r ? r.titlu : a.rol }) : (r ? r.titlu : a.rol)) : 'fără rol'),
             a.termen_zile != null ? [h('dt', { text: 'Termen' }), h('dd', { text: `${a.termen_zile} ${a.termen_zile === 1 ? 'zi' : 'zile'}` })] : null,
             fel === 'autonom' ? [h('dt', { text: 'Unelte' }), h('dd', { text: a.unelte.join(', ') || 'doar citirea locului' })] : null,

@@ -78,7 +78,7 @@
       const nume = a ? a.nume : String(ref).replace(/^[a-z]+:/, '');
       const rol = /^rol:/.test(ref);
       // rolul în față (17 nov.): agentul e al rolului, nu al omului
-      const tip = rol ? `${a && a.titlu ? `${L.cuAgentul(nume)} (agentul rolului ${a.titlu})` : nume}. Lucrează în mandatul rolului.` : /^asistent:/.test(ref) ? `${nume}. Agentul personal: al omului, nu al organizației.` : nume;
+      const tip = rol ? `${a && a.titlu ? `${L.cuAgentul(nume)} (asistentul rolului ${a.titlu})` : nume}. Lucrează în mandatul rolului.` : /^asistent:/.test(ref) ? `${nume}. Asistentul personal: al omului, nu al organizației.` : nume;
       // o nuanță a omului, aceeași de fiecare dată (din nume), ca oamenii să se deosebească dintr-o privire
       let n = 0;
       for (const c of String(nume)) n = (n * 31 + c.charCodeAt(0)) % 997;
@@ -298,7 +298,7 @@
           if (r.json.stare === 'lucreaza') return;
           clearInterval(o);
           a.l = r.json;
-          incarca().then(() => { deseneaza(); spune(r.json.stare === 'gata' ? 'Agentul a terminat.' : 'Sesiunea n-a mers.'); });
+          incarca().then(() => { deseneaza(); spune(r.json.stare === 'gata' ? 'Asistentul a terminat.' : 'Sesiunea n-a mers.'); });
         });
       }, 3000);
     }
@@ -453,7 +453,7 @@
       if (!ap) return null;
       const asistent = ap.rol === 'personal-asistent';
       // „Discut cu Ada”, fără paranteză: butonul numește agentul cu care vorbești (cercul vieții, 2.39.0)
-      return deschizator(`${verb} ${ap.personaj}${verb !== 'Discut cu' && (asistent || !rol) ? ' (agentul tău personal)' : ''}`, agentul({ element, rol: ap.rol, numeRol: ap.personaj, semnul: asistent ? `asistent:${om.id}` : `rol:${ap.rol}`, titlu: `${ap.personaj}, ${asistent ? 'agentul tău personal' : String(ap.functie || 'agent personal').toLowerCase()}`, placeholder, textInPlus }), 'buton linie', 'sparkles');
+      return deschizator(`${verb} ${ap.personaj}${verb !== 'Discut cu' && (asistent || !rol) ? ' (asistentul tău personal)' : ''}`, agentul({ element, rol: ap.rol, numeRol: ap.personaj, semnul: asistent ? `asistent:${om.id}` : `rol:${ap.rol}`, titlu: `${ap.personaj}, ${asistent ? 'asistentul tău personal' : String(ap.functie || 'asistent al omului').toLowerCase()}`, placeholder, textInPlus }), 'buton linie', 'sparkles');
     }
     // „Discut cu <agent>” (arhitectura coach-ului, punctul 9): discuția din pagină cu oricare agent personal pornit al
     // omului, pe un element (o arie, un proiect, pagina agentului). Fără agentul cerut, null.
@@ -473,7 +473,7 @@
     // ---------- Felul de lucru și cine face: aceleași cuvinte în amândouă aplicațiile ----------
 
     const FEL = {
-      manual: ['manual', 'O face titularul rolului, de mână.'], asistat: ['cu agentul', 'O face titularul rolului, cu agentul rolului lângă el.'], autonom: ['singur', 'O face agentul rolului singur, în mandatul lui; excepțiile merg la titular.'],
+      manual: ['manual', 'O face titularul rolului, de mână.'], asistat: ['cu asistentul', 'O face titularul rolului, cu asistentul rolului lângă el.'], autonom: ['singur', 'O face asistentul rolului singur, în mandatul lui; excepțiile merg la titular.'],
     };
     const ICONITA_FEL = { manual: 'hand', asistat: 'sparkles', autonom: 'bot' };
     const semnFel = (f) => (FEL[f] ? semn(FEL[f][0], FEL[f][1], `fel-${f}`, ICONITA_FEL[f]) : null);
@@ -548,11 +548,11 @@
         h('summary', { 'aria-label': 'Setările tale' }, avatar(`om:${stare.inst.om.id}`), h('span', { clasa: 'cine-sunt' }, h('b', { text: stare.inst.om.nume }), h('small', { text: `${stare.inst.loc.nume}${stare.inst.loc.proba ? ' · probă' : ''}` }),
           // agentul personal, lângă om (17 nov.): al omului, vine cu el în orice organizație; fără el, nimic în plus
           // 1.21 (§19, 63): cu fața lui de agent, mică, și într-o organizație (`agentPersonal.imagine`; fără poză, inițialele)
-          ap ? h('small', { clasa: 'agent-personal', 'data-tip': `${ap.personaj}, ${ap.functie.toLowerCase()}: agentul tău personal. E al tău, nu al organizației; te ajută pe ce e al tău.` },
-            cuPoza(h('span', { clasa: 'avatar agent mini', 'aria-hidden': 'true', text: L.initiale(ap.personaj) }), ap.imagine), h('span', { text: `agentul tău personal: ${ap.personaj}` })) : null), ic('settings')),
+          ap ? h('small', { clasa: 'agent-personal', 'data-tip': `${ap.personaj}, ${ap.functie.toLowerCase()}: asistentul tău personal. E al tău, nu al organizației; te ajută pe ce e al tău.` },
+            cuPoza(h('span', { clasa: 'avatar agent mini', 'aria-hidden': 'true', text: L.initiale(ap.personaj) }), ap.imagine), h('span', { text: `asistentul tău personal: ${ap.personaj}` })) : null), ic('settings')),
         h('div', { clasa: 'panou-eu' },
           // la telefon numele nu se vede în bară: agentul personal se spune și în panou
-          ap ? h('div', { clasa: 'rand-setare agent-in-panou' }, ic('sparkles'), h('span', { text: 'Agentul tău personal' }), h('small', { text: ap.personaj })) : null,
+          ap ? h('div', { clasa: 'rand-setare agent-in-panou' }, ic('sparkles'), h('span', { text: 'Asistentul tău personal' }), h('small', { text: ap.personaj })) : null,
           h('div', { clasa: 'eticheta-setari', text: 'Setările tale' }),
           blocAfisare(),
           blocRecitire(),
@@ -693,7 +693,7 @@
           // trecut la el; altfel, liniștit, doar numele
           pas ? blocPas(pas) : null,
           h('ul', { clasa: 'trei-numere' },
-            rand('Programul', p.versiune, 'Tot founderOS: ce fac asistentul și agenții, ceasul și ecranul.', spre('#/versiuni', noi ? `Ce s-a schimbat (${noi} ${noi === 1 ? 'nouă' : 'noi'})` : 'Ce s-a schimbat')),
+            rand('Programul', p.versiune, 'Tot founderOS: ce fac asistentul personal și asistenții, ceasul și ecranul.', spre('#/versiuni', noi ? `Ce s-a schimbat (${noi} ${noi === 1 ? 'nouă' : 'noi'})` : 'Ce s-a schimbat')),
             d.contract ? rand('Contractul', d.contract, `Regula dintre program și ecran: ce poate vedea aplicația și ce poate face.${dinZiua(vz.contractZi)}`, spre('#/contract', 'Contractul, pe scurt')) : null,
             ecran ? rand('Ecranul', ecran.versiune, `Aplicația pe care o vezi. Are numărul ei, care crește doar când se schimbă ecranul.${dinZiua(ecran.zi)}`) : null),
           (p.ultimele || []).length ? [h('div', { clasa: 'eticheta-setari', text: 'Ultimele schimbări' }),
@@ -871,7 +871,7 @@
       const cercAgenti = () => h('span', { clasa: 'arh-cerc', 'aria-hidden': 'true' }, ic('users'));
       const pastile = () => h('div', { clasa: 'arh-pastile' },
         h('span', { clasa: 'arh-pastila asistent' }, cercAsistent(), h('span', { text: asistent ? `${asistent} · asistentul tău` : 'asistentul tău' })),
-        h('span', { clasa: 'arh-pastila agenti' }, cercAgenti(), h('span', { text: 'agenții organizației' })));
+        h('span', { clasa: 'arh-pastila agenti' }, cercAgenti(), h('span', { text: 'asistenții organizației' })));
       const rand = (t, mic) => h('li', {}, h('span', { text: t }), mic ? h('small', { text: mic }) : null);
       const nouIn = () => h('span', { clasa: 'arh-nou', text: `nou în ${pas.id}` });
       const lipsa = (clasa, continut) => h('div', { clasa: `${clasa} lipsa` }, continut, h('span', { clasa: 'arh-nu', text: 'nu exista' }));
@@ -882,13 +882,13 @@
         pastile());
       const strat = (t) => h('div', { clasa: 'arh-strat', text: t });
       const desktop = nou
-        ? [rand('Discuția cu asistentul'), rand('WhatsApp, Slack, Gmail-ul secundar', 'doar aici, unde sunt instalate'), rand('Ce a rămas de făcut de la ceas')]
-        : [rand('Ceasul locului tău personal'), rand('Ceasul organizației'), rand('Discuția cu asistentul'), rand('Email, calendar, Drive'), rand('WhatsApp, Slack, Gmail-ul secundar', 'doar aici, unde sunt instalate')];
-      const cine = `${asistent ? `${asistent}, asistentul tău,` : 'asistentul tău'} și agenții organizației`;
+        ? [rand('Discuția cu asistentul personal'), rand('WhatsApp, Slack, Gmail-ul secundar', 'doar aici, unde sunt instalate'), rand('Ce a rămas de făcut de la ceas')]
+        : [rand('Ceasul locului tău personal'), rand('Ceasul organizației'), rand('Discuția cu asistentul personal'), rand('Email, calendar, Drive'), rand('WhatsApp, Slack, Gmail-ul secundar', 'doar aici, unde sunt instalate')];
+      const cine = `${asistent ? `${asistent}, asistentul tău,` : 'asistentul tău'} și asistenții organizației`;
       const orgText = org ? `locul organizației ${org}` : 'locul organizației';
       const descriere = nou
-        ? `Desen, founderOS ${pas.id}. De unde lucrezi: de pe telefon sau web, de pe desktop și de pe laptop. Unde se lucrează: în cloud, în contul tău Claude, care merge mereu: ceasul locului tău personal, ceasul organizației, discuția cu asistentul, emailul, calendarul și Drive-ul. Pe desktop, cât e pornit: discuția cu asistentul, WhatsApp, Slack și Gmail-ul secundar, și ce a rămas de făcut de la ceas. Pe laptop, cât e pornit: discuția cu asistentul. Peste tot sunt aceiași: ${cine}. Toate se aduc la zi prin GitHub, unde stau locul tău personal, cu ${asistent || 'asistentul tău'}, taskurile și paginile tale, și ${orgText}, cu agenții organizației, procesele, cazurile și memoria organizației; colegii tăi vin la el de pe calculatoarele lor. Cloudul și calculatoarele nu vorbesc între ele: se întâlnesc în locurile tale, pe GitHub.`
-        : `Desen, founderOS ${vechi.id}. Nu exista lucru de pe telefon sau web și nu exista nimic în cloud. Pe desktop, care trebuia lăsat pornit, rulau ceasul locului tău personal, ceasul organizației, discuția cu asistentul, emailul, calendarul și Drive-ul, WhatsApp, Slack și Gmail-ul secundar. Pe laptop, discuția cu asistentul. Peste tot erau ${asistent ? `${asistent}, asistentul tău,` : 'asistentul tău'} și agenții organizației. GitHub ținea locul tău personal și ${orgText} și aducea la zi desktopul cu laptopul.`;
+        ? `Desen, founderOS ${pas.id}. De unde lucrezi: de pe telefon sau web, de pe desktop și de pe laptop. Unde se lucrează: în cloud, în contul tău Claude, care merge mereu: ceasul locului tău personal, ceasul organizației, discuția cu asistentul personal, emailul, calendarul și Drive-ul. Pe desktop, cât e pornit: discuția cu asistentul personal, WhatsApp, Slack și Gmail-ul secundar, și ce a rămas de făcut de la ceas. Pe laptop, cât e pornit: discuția cu asistentul personal. Peste tot sunt aceiași: ${cine}. Toate se aduc la zi prin GitHub, unde stau locul tău personal, cu ${asistent || 'asistentul tău'}, taskurile și paginile tale, și ${orgText}, cu asistenții organizației, procesele, cazurile și memoria organizației; colegii tăi vin la el de pe calculatoarele lor. Cloudul și calculatoarele nu vorbesc între ele: se întâlnesc în locurile tale, pe GitHub.`
+        : `Desen, founderOS ${vechi.id}. Nu exista lucru de pe telefon sau web și nu exista nimic în cloud. Pe desktop, care trebuia lăsat pornit, rulau ceasul locului tău personal, ceasul organizației, discuția cu asistentul personal, emailul, calendarul și Drive-ul, WhatsApp, Slack și Gmail-ul secundar. Pe laptop, discuția cu asistentul personal. Peste tot erau ${asistent ? `${asistent}, asistentul tău,` : 'asistentul tău'} și asistenții organizației. GitHub ținea locul tău personal și ${orgText} și aducea la zi desktopul cu laptopul.`;
       const alege = (v) => { desenAles.stare = v; deseneaza(); const b = document.querySelector(`.arh-comutator button[data-v="${v}"]`); if (b) b.focus(); };
       return h('figure', { clasa: `arhitectura stare-${nou ? 'noua' : 'veche'}` },
         h('div', { clasa: 'arh-comutator' },
@@ -905,10 +905,10 @@
           strat('Unde se lucrează'),
           h('div', { clasa: 'arh-r3' },
             nou ? cutie('cloud', null, 'În cloud · contul tău Claude', 'merge mereu', [
-              rand('Ceasul locului tău personal'), rand('Ceasul organizației', 'din contul comun sau din contul organizației'), rand('Discuția cu asistentul'), rand('Email, calendar, Drive')], true)
+              rand('Ceasul locului tău personal'), rand('Ceasul organizației', 'din contul comun sau din contul organizației'), rand('Discuția cu asistentul personal'), rand('Email, calendar, Drive')], true)
               : lipsa('arh-cutie cloud', h('div', { clasa: 'arh-cap' }, h('b', { text: 'În cloud · contul tău Claude' }))),
             cutie('calc', 'monitor', 'Desktopul', calc, desktop),
-            cutie('calc', 'laptop', 'Laptopul', calc, [rand('Discuția cu asistentul')])),
+            cutie('calc', 'laptop', 'Laptopul', calc, [rand('Discuția cu asistentul personal')])),
           h('div', { clasa: 'arh-r3 arh-fire' }, nou ? sageata(true) : h('span'), sageata(true), sageata(true)),
           h('div', { clasa: 'arh-banda', text: nou ? 'se aduc la zi prin GitHub' : 'GitHub aducea la zi desktopul cu laptopul' }),
           h('div', { clasa: 'arh-r2 arh-fire' }, sageata(true), sageata(true), h('span')),
@@ -920,8 +920,8 @@
               h('p', { clasa: 'arh-jos', text: 'Asistentul tău vine de aici, oriunde lucrezi.' })),
             h('div', { clasa: 'arh-loc organizatie' },
               h('div', { clasa: 'arh-cap' }, cercAgenti(), h('b', { text: locOrg })),
-              h('ul', {}, rand('Agenții organizației, cu fișa și memoria lor'), rand('Procesele, cazurile și memoria organizației')),
-              h('p', { clasa: 'arh-jos', text: 'Agenții organizației vin de aici, la oricine lucrează în ea.' })),
+              h('ul', {}, rand('Asistenții organizației, cu fișa și memoria lor'), rand('Procesele, cazurile și memoria organizației')),
+              h('p', { clasa: 'arh-jos', text: 'Asistenții organizației vin de aici, la oricine lucrează în ea.' })),
             h('div', { clasa: 'arh-colegi' }, h('span', { clasa: 'sag-o', 'aria-hidden': 'true' }), h('span', { clasa: 'arh-coleg' }, ic('users'), h('span', { text: 'Colegii tăi, de pe calculatoarele lor' }))))),
         h('figcaption', { text: nou ? 'Cloudul și calculatoarele nu vorbesc între ele. Se întâlnesc în locurile tale, pe GitHub.' : 'Totul rula pe calculatorul tău. GitHub ținea copia și aducea la zi desktopul cu laptopul.' }));
     }

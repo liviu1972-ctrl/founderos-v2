@@ -193,7 +193,7 @@ test('raportul 20: aducerea la zi a rolului are commitul ei; lucrul nesalvat al 
 const S = require('../nucleu/semne');
 const Caiet = require('../nucleu/caiet');
 
-test('§7: orice rol cu agent are cuprins, chiar fără cărți; rolul fără agent nu primește nimic; asistentul vine cu raftul gol', () => {
+test('§7: orice rol cu asistent are cuprins, chiar fără cărți; rolul fără asistent nu primește nimic; asistentul personal vine cu raftul gol', () => {
   const loc = temp('fos-bibgoala-');
   scrie(loc, {
     'loc.yaml': 'id: o\nnume: "O"\nfel: organizatie\n',

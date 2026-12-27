@@ -38,7 +38,7 @@ function loc() {
   return d;
 }
 
-test('discuția: o sesiune nouă, în locul dat, cu fața și agentul în cap, cu unealta de acord, modul „auto” și semnul de salvare', async () => {
+test('discuția: o sesiune nouă, în locul dat, cu fața și asistentul în cap, cu unealta de acord, modul „auto” și semnul de salvare', async () => {
   const l = loc();
   const s = simulat({ is_error: false, result: '  Mâine ai două întâlniri.  ', total_cost_usd: 0.0069, modelUsage: { 'claude-haiku': {} } });
   const r = await SI.discutie({ loc: l, om: { id: 'ela' }, text: 'ce am mâine?', cap: 'Ada', uneltaAcord: 'mcp__slack__cere_acordul', exe: s.exe, asteptati: ['claude.ai Gmail'], mediu: { FOUNDEROS_DISCUTIE: 'T1:123.4' } });
@@ -49,7 +49,7 @@ test('discuția: o sesiune nouă, în locul dat, cu fața și agentul în cap, c
   assert.strictEqual(a.stdin, '[din Slack] Ada, ce am mâine?');
   assert.deepStrictEqual([a.salvare, a.om, a.discutie, a.claude], ['apelant', 'ela', 'T1:123.4', []], 'semnul de salvare, omul și firul; nimic din sesiunea care a pornit ușa');
   for (const [o, v] of [['--output-format', 'stream-json'], ['--permission-mode', 'auto'], ['--permission-prompt-tool', 'mcp__slack__cere_acordul'], ['--model', 'haiku']]) assert.strictEqual(a.args[a.args.indexOf(o) + 1], v, o);
-  assert.ok(a.args.includes('--verbose') && !a.args.includes('--resume') && !a.args.includes('--agent'), 'stream-json cere --verbose; agentul personal se cheamă pe nume, nu cu --agent');
+  assert.ok(a.args.includes('--verbose') && !a.args.includes('--resume') && !a.args.includes('--agent'), 'stream-json cere --verbose; asistentul personal se cheamă pe nume, nu cu --agent');
 });
 
 test('discuția: numele scris deja de om nu se pune a doua oară; la reluare, mesajul rămâne cum e și costul e al pasului', async () => {
@@ -62,7 +62,7 @@ test('discuția: numele scris deja de om nu se pune a doua oară; la reluare, me
   assert.strictEqual(a.args[a.args.indexOf('--resume') + 1], 'ses-9');
   assert.strictEqual(SI.textDiscutie({ text: 'Ada, ce am mâine?', cap: 'Ada' }), '[din Slack] Ada, ce am mâine?');
   assert.strictEqual(SI.textDiscutie({ text: 'ada ce am mâine?', cap: 'Ada' }), '[din Slack] ada ce am mâine?');
-  assert.strictEqual(SI.textDiscutie({ text: 'Janice, ce am?', cap: 'Deanna Troi' }), '[din Slack] Deanna Troi, Janice, ce am?', 'numele altui agent rămâne al omului; capul e al conversației');
+  assert.strictEqual(SI.textDiscutie({ text: 'Janice, ce am?', cap: 'Deanna Troi' }), '[din Slack] Deanna Troi, Janice, ce am?', 'numele altui asistent rămâne al omului; capul e al conversației');
   // la reluare fără cumulatul de dinainte, pasul e „fără cost” (55a)
   const s2 = simulat({ is_error: false, result: 'Da.', total_cost_usd: 0.01 });
   assert.strictEqual((await SI.discutie({ loc: l, om: { id: 'ela' }, text: 'x', sesiune: 'ses-9', exe: s2.exe, asteptati: [] })).cost, null);
@@ -191,7 +191,7 @@ test('hook-ul de sfârșit: cu semnul apelantului, procesul detașat primește �
   assert.strictEqual(git(l, 'status', '--porcelain'), '', 'fără semn, tot locul, ca în chat');
 });
 
-test('conversia: „[din Slack]” din primul mesaj trece în antet, iar mesajul rămâne cum l-a scris omul, cu agentul numit', () => {
+test('conversia: „[din Slack]” din primul mesaj trece în antet, iar mesajul rămâne cum l-a scris omul, cu asistentul numit', () => {
   const brut = [
     { type: 'user', sessionId: 's1', timestamp: '2026-11-21T09:00:00Z', cwd: 'x', message: { content: '[din Slack] Ada, ce am mâine?' } },
     { type: 'assistant', sessionId: 's1', timestamp: '2026-11-21T09:00:05Z', message: { model: 'claude-haiku', content: [{ type: 'text', text: 'Două întâlniri.' }] } },

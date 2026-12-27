@@ -73,7 +73,7 @@ test('memoria întreagă: pe de rost, teme, „Despre tine”; fiecare notă cu 
   assert.match(m.despre.peScurt, /Tipografia Delta/);
   assert.deepStrictEqual(m.despre.preferinte.map((n) => [n.text, n.parte, n.deUnde.vorbe]), [[E.TEXTE.scurt, 'preferinta', 'pe whatsapp scrie-mi scurt, fără formule']]);
   assert.deepStrictEqual(m.despre.aflat.map((n) => [n.text, n.tema, n.provenienta]), [[E.TEXTE.radu, 'oameni', 'dedus']]);
-  assert.deepStrictEqual([m.carti, m.semne, m.nuNePrivesc], [[], [], []], 'asistentul are bibliotecă, goală');
+  assert.deepStrictEqual([m.carti, m.semne, m.nuNePrivesc], [[], [], []], 'asistentul personal are bibliotecă, goală');
 });
 
 test('nopțile: cele mai noi întâi, o notă pe rând cu felurile ei; nota înlocuită nu are rândul ei; ce a adus ultima noapte', async () => {
@@ -189,7 +189,7 @@ test('istoricul: cele ieșite mai de curând întâi; căutarea din v1, fără d
   assert.strictEqual(M.cautaPotriveste('a b c d e f g h', 'a b c d e f g h nuexista'), true, 'al nouălea cuvânt nu se mai ia');
 });
 
-test('contractul 1.12: rezumatul la rol în instantaneu (null fără agent), memoria la cerere; rol necunoscut: inexistent', async () => {
+test('contractul 1.12: rezumatul la rol în instantaneu (null fără asistent), memoria la cerere; rol necunoscut: inexistent', async () => {
   const { d } = await ada();
   E.faLocul(d, { roluri: { 'personal-om': { personaj: 'Om' } } });
   fs.writeFileSync(path.join(d, 'roluri', 'personal-om', 'fisa.md'), '---\nid: personal-om\nagent: false\n---\n\n# Om\n');
@@ -204,7 +204,7 @@ test('contractul 1.12: rezumatul la rol în instantaneu (null fără agent), mem
   assert.deepStrictEqual(forma.verificaIstoricMemorie(ist), []);
   assert.strictEqual(ist.istoric.gasite, 1);
   assert.throws(() => contract.memoriaRolului(d, 'nimeni'), (e) => e.cod === 'inexistent');
-  assert.throws(() => contract.memoriaRolului(d, 'personal-om'), (e) => e.cod === 'inexistent', 'un rol fără agent');
+  assert.throws(() => contract.memoriaRolului(d, 'personal-om'), (e) => e.cod === 'inexistent', 'un rol fără asistent');
   assert.throws(() => contract.memoriaRolului(d, E.AS, { istoric: true, cauta: 'x'.repeat(201) }), (e) => e.cod === 'validare');
   // pagina nu scrie nimic: citirea lasă fișierele cum erau
   const inainte = fs.readFileSync(path.join(d, 'roluri', E.AS, 'caiet', 'pe-de-rost.md'), 'utf8');

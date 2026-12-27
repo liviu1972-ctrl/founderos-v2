@@ -236,7 +236,7 @@ function semnale(dirPachet) {
   const text = (rel) => fs.readFileSync(path.join(dir, rel), 'utf8');
   const p = citesteYaml(path.join(dir, 'pachet.yaml'));
   if (exista('rol/fisa.md') && (frontmatter(text('rol/fisa.md')).date || {}).memorie !== undefined) {
-    av('rol/fisa.md', '`memorie:` e alegerea locului (treapta de memorie a agentului, „medie” fără rând): pachetul n-o pune, altfel o impune la prima instalare');
+    av('rol/fisa.md', '`memorie:` e alegerea locului (treapta de memorie a asistentului, „medie” fără rând): pachetul n-o pune, altfel o impune la prima instalare');
   }
   // semnele: rândurile de listă din formularul semnelor, în afara blocurilor de cod și a comentariilor, trebuie să
   // fie citite de program; altfel somnul nu le întărește și cartea schimbată nu le marchează

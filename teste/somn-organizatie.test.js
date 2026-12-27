@@ -58,7 +58,7 @@ const instantaneu = (d) => {
   return out;
 };
 
-test('faptul din treacăt (§14, scenariul 1), într-o organizație fără agent: doi oameni în același lot; pagina nouă, cu proprietar și termen; nota discuției; somnul rulat a doua oară nu schimbă nimic', async () => {
+test('faptul din treacăt (§14, scenariul 1), într-o organizație fără asistent: doi oameni în același lot; pagina nouă, cu proprietar și termen; nota discuției; somnul rulat a doua oară nu schimbă nimic', async () => {
   const d = delta();
   const c1 = disc(d, 'lumina', 'luciana', [['om', 'Să știți: Lumina plătește mereu la 30 de zile.'], ['model', 'Am reținut.']]);
   const c2 = disc(d, 'tipar', 'andreea', [['om', 'Tiparul mare îl facem doar la Cluj, nu la București.'], ['model', 'Bine.']]);
@@ -75,7 +75,7 @@ test('faptul din treacăt (§14, scenariul 1), într-o organizație fără agent
   assert.strictEqual(r.eroare, null);
   assert.deepStrictEqual([r.loturi.asezate, r.adaugate, r.neasezate], [1, 4, 1]);
   const a = m.apeluri[0];
-  assert.match(a.text, /^Lotul organizației: discuțiile fără agent din organizația „Delta”/);
+  assert.match(a.text, /^Lotul organizației: discuțiile fără asistent din organizația „Delta”/);
   assert.match(a.text, /Organizația are 3 oameni: Ilinca Marin, Luciana Pop, Andreea Ionescu\./);
   assert.match(a.text, /conversația: memorie\/conversatii\/2026\/11\/2026-11-23-lumina\.md · om · 2026-11-23 · omul: Luciana Pop · fără notă\n/);
   assert.match(a.text, /· omul: Andreea Ionescu · fără notă\n/, 'doi oameni în același lot, fiecare numit');
@@ -238,7 +238,7 @@ test('cine răspunde de lucru: rămâne vorba lui, iar celălalt e de anunțat; 
   assert.deepStrictEqual(J.lista(s), [], 'nicio observație de contrazicere');
 });
 
-test('regula spusă unui agent, fără element, e meseria lui (proba 92): o poate îndrepta oricine, merge în caiet, fără observație; două vorbe diferite ajung la titular; regula organizației, spusă de altcineva, rămâne observație', async () => {
+test('regula spusă unui asistent, fără element, e meseria lui (proba 92): o poate îndrepta oricine, merge în caiet, fără observație; două vorbe diferite ajung la titular; regula organizației, spusă de altcineva, rămâne observație', async () => {
   // Nog are titulara Ilinca; Luciana și Andreea nu răspund nici de rol, nici de regulament
   const d = delta({ roluri: { ssm: 'ilinca' } });
   const nog = { id: 'ssm', semnatura: 'Nog' };
@@ -246,7 +246,7 @@ test('regula spusă unui agent, fără element, e meseria lui (proba 92): o poat
   const c1 = disc(d, 'trusa-l', 'luciana', [['om', 'Nog, trusa de prim ajutor o verificăm în fiecare lună.'], ['model', 'Am notat.']], { zi: '2026-11-20', agent: nog });
   const r1 = await somn.ruleaza(d, { cheama: model(() => [regula({ text: 'Trusa de prim ajutor se verifică lunar.', vorbe: '„trusa de prim ajutor o verificăm în fiecare lună”', conversatia: c1 })]), azi: '2026-11-21' });
   assert.strictEqual(r1.eroare, null);
-  assert.deepStrictEqual(J.lista(d), [], 'meseria agentului nu e o observație');
+  assert.deepStrictEqual(J.lista(d), [], 'meseria asistentului nu e o observație');
   const [luc] = C.citesteParte(d, 'ssm', 'pe-de-rost').note;
   assert.deepStrictEqual([luc.text, luc.provenienta], ['Trusa de prim ajutor se verifică lunar.', 'spus de om'], 'îndreptarea urcă pe de rost');
   assert.match(luc.sursa, /^Luciana Pop, /);
@@ -268,7 +268,7 @@ test('regula spusă unui agent, fără element, e meseria lui (proba 92): o poat
   assert.strictEqual(citeste(d, 'reguli.md'), REGULI);
 });
 
-test('nota zilei a agentului, așezată cu discuția ei, își păstrează omul (proba 92): vorba titularei nu o înlocuiește altcineva', async () => {
+test('nota zilei a asistentului, așezată cu discuția ei, își păstrează omul (proba 92): vorba titularei nu o înlocuiește altcineva', async () => {
   const d = delta({ roluri: { vanzari: 'luciana' } });
   const vera = { id: 'vanzari', semnatura: 'Vera' };
   // ziua: sesiunea scrie îndreptarea Lucianei în notele zilei ale rolului, fără numele ei în sursă

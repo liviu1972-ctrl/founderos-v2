@@ -216,8 +216,8 @@ function text(v, numeLoc = '') {
   o.push(v.conectori.conturi_de_serviciu.length ? `Conturi de serviciu declarate: ${v.conectori.conturi_de_serviciu.map((c) => `${c.conector} la ${c.la}${c.din ? ` din ${c.din}` : ''}`).join(', ')}.` : 'Niciun cont de serviciu declarat.', '');
   const co = v.catre_om || { canale: [], alese: [], adrese: [] };
   o.push('## Canalele către om', '', co.canale.length
-    ? `Asistentul îi scrie omului, fără acord, pe: ${co.alese.join(', ') || 'niciunul ales'} (are: ${co.canale.join(', ')}). Nu se socotesc unelte care trimit în afară: destinatarul e fix (conversația omului cu asistentul, conversația lui cu sine${co.adrese.length ? `, adresele lui: ${co.adrese.join(', ')}` : ''}), iar emailul trece prin paza pe destinatar (hook-ul paza-email.js): altă adresă, într-o rulare fără om, e refuzată.`
-    : 'Niciun canal către om: mesajele asistentului rămân pe placă.', '');
+    ? `Asistentul personal îi scrie omului, fără acord, pe: ${co.alese.join(', ') || 'niciunul ales'} (are: ${co.canale.join(', ')}). Nu se socotesc unelte care trimit în afară: destinatarul e fix (conversația omului cu asistentul personal, conversația lui cu sine${co.adrese.length ? `, adresele lui: ${co.adrese.join(', ')}` : ''}), iar emailul trece prin paza pe destinatar (hook-ul paza-email.js): altă adresă, într-o rulare fără om, e refuzată.`
+    : 'Niciun canal către om: mesajele asistentului personal rămân pe placă.', '');
   o.push('## Rutinele', '');
   if (!v.procese.length) o.push('Niciuna.');
   for (const p of v.procese) o.push(`- ${p.id} · ${p.stare} · ${p.fel} · gazda ${p.gazda || 'nestiută'} · rolul ${p.rol || '—'} · unelte: ${p.unelte.join(', ') || 'doar ale programului'}${p.citeste_din_afara ? ' · citește din afară' : ''}`);
@@ -235,7 +235,7 @@ function text(v, numeLoc = '') {
   for (const r of v.roluri) o.push(`- ${r.id} · titular ${r.titular || 'niciunul'}${r.pregatit ? ' · pregătit, nepornit' : ''} · ${r.autonome} activități autonome`);
   if (v.fise_si_reguli.length) o.push('', 'Schimbate în lună:', ...v.fise_si_reguli.map((x) => `- ${x.la.slice(0, 10)} · ${x.cine} · ${raport.elemente(x.fisiere)}`));
   const de = v.destinatari || { permite: [], refuza: [], schimbari: [] };
-  o.push('', `Destinatarii omului (destinatari.yaml): asistentul scrie fără acord ${de.permite.length ? `omului și acestora: ${de.permite.join(', ')}` : 'doar omului însuși'}${de.refuza.length ? `; niciodată: ${de.refuza.join(', ')}` : ''}.`);
+  o.push('', `Destinatarii omului (destinatari.yaml): asistentul personal scrie fără acord ${de.permite.length ? `omului și acestora: ${de.permite.join(', ')}` : 'doar omului însuși'}${de.refuza.length ? `; niciodată: ${de.refuza.join(', ')}` : ''}.`);
   if (de.schimbari.length) o.push('Lista, schimbată în lună:', ...de.schimbari.map((x) => `- ${String(x.la).slice(0, 10)} · ${x.cine} · ${x.subiect}`));
   return `${o.join('\n')}\n`;
 }

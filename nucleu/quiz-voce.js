@@ -325,12 +325,12 @@ function construieste(dir, nr, { corectii = {} } = {}) {
   if (calup.stare !== 'asteapta-os' && !fataNote) throw new Error(`calupul ${nr} e deja construit și a primit note: nu se mai reface`);
   const fire = new Map(citesteJson(cale(dir, 'fire.json'), []).map((f) => [f.id, f]));
   const raspunsuri = citesteJson(cale(dir, `raspunsuri-os-${nr}.json`), null);
-  if (!raspunsuri) throw new Error(`lipsește ${cale(dir, `raspunsuri-os-${nr}.json`)}: răspunsurile asistentului, ca { "<id fir>": "text" }`);
+  if (!raspunsuri) throw new Error(`lipsește ${cale(dir, `raspunsuri-os-${nr}.json`)}: răspunsurile asistentului personal, ca { "<id fir>": "text" }`);
   const dictionar = invata([...fire.values()].map((f) => f.raspuns_om), DICTIONAR_IMPLICIT);
   for (const i of calup.itemi) {
     const brut = i.autor === 'om' ? fire.get(i.fir).raspuns_om : raspunsuri[i.fir];
-    if (!String(brut || '').trim()) throw new Error(`lipsește răspunsul asistentului pentru firul ${i.fir}`);
-    if (i.autor === 'os' && String(brut).trim() === String(fire.get(i.fir).raspuns_om).trim()) throw new Error(`răspunsul asistentului pentru ${i.fir} e identic cu cel real: asistentul n-avea voie să-l vadă`);
+    if (!String(brut || '').trim()) throw new Error(`lipsește răspunsul asistentului personal pentru firul ${i.fir}`);
+    if (i.autor === 'os' && String(brut).trim() === String(fire.get(i.fir).raspuns_om).trim()) throw new Error(`răspunsul asistentului personal pentru ${i.fir} e identic cu cel real: asistentul personal n-avea voie să-l vadă`);
     i.text = normalizeaza(brut, { dictionar, corectii });
   }
   calup.itemi = calup.itemi.map((i, k) => ({ ...i, nr: k + 1 }));
@@ -420,11 +420,11 @@ const SFARSIT = '<!-- quiz-voce:sfarsit -->';
 
 function sectiune(stare) {
   const r = rezumat(stare);
-  const linii = ['## Quiz-ul vocii', '', 'Rezultatele calupurilor, scrise de instrumentul de quiz; „ce a trădat-o” e confirmat de om. Un calup are 10 texte, jumătate ale lui, jumătate ale asistentului, toate normalizate la fel.', ''];
+  const linii = ['## Quiz-ul vocii', '', 'Rezultatele calupurilor, scrise de instrumentul de quiz; „ce a trădat-o” e confirmat de om. Un calup are 10 texte, jumătate ale lui, jumătate ale asistentului personal, toate normalizate la fel.', ''];
   if (!r.calupuri) {
     linii.push('Niciun calup dezvăluit încă.');
   } else {
-    linii.push('| Calup | Categoria | Media lui | Media asistentului | Păcălit | Verdict |', '|---|---|---|---|---|---|');
+    linii.push('| Calup | Categoria | Media lui | Media asistentului personal | Păcălit | Verdict |', '|---|---|---|---|---|---|');
     for (const c of stare.calupuri.filter((x) => x.stare === 'dezvaluit')) {
       const v = { trece: 'trece', 'inca-un-calup': 'încă un calup', 'mai-e-de-lucru': 'mai e de lucru' }[c.scor.verdict] || '';
       linii.push(`| ${c.nr} | ${c.categorie || 'amestecat'} | ${c.scor.media_om} | ${c.scor.media_os} | ${c.scor.pacalit_procent}% | ${v} |`);

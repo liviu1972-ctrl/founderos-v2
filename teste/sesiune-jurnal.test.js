@@ -167,7 +167,7 @@ const YOBI = { de: 'rol:sistem-organizational' };
 const P = require('../nucleu/pregatite');
 const C = require('../nucleu/contract');
 
-test('pregătirea agentului Yobi: ce a găsit, ce s-ar întâmpla la fiecare ieșire, ieșirea propusă; una nouă o înlocuiește; nu hotărăște nimic', () => {
+test('pregătirea asistentului Yobi: ce a găsit, ce s-ar întâmpla la fiecare ieșire, ieșirea propusă; una nouă o înlocuiește; nu hotărăște nimic', () => {
   const loc = delta();
   const o = observatii(loc);
   const p = j.pregateste(loc, o.proces.id, { gasit: ['Predarea n-are criteriu.', 'S-a repetat după un task.'], ce: { model: 'Criteriul de predare la „Confirmare”.', task: 'Ghidul fișierului.' }, propune: 'model', motiv: 'Ține de model.', task: { titlu: 'Trimite ghidul', responsabil: 'om:madalina' } }, YOBI);
@@ -300,13 +300,13 @@ test('S62: „Un proiect” face un proiect pregătit, propus, al celui care ți
   assert.throws(() => P.razgandeste(loc, { cheie: `iesire:${o.proces.id}` }, LIVIU), validare(/S-a lucrat deja la proiectul „Mostrele de material”/));
 });
 
-test('S62: „Schimbarea modelului” face taskul celui care ține sesiunea, „Schimbă cu agentul Yobi: <hotărârea>”, legat de observație', () => {
+test('S62: „Schimbarea modelului” face taskul celui care ține sesiunea, „Schimbă cu asistentul Yobi: <hotărârea>”, legat de observație', () => {
   const loc = delta();
   const o = observatii(loc);
   j.pregateste(loc, o.proces.id, { gasit: ['Predarea n-are criteriu.'], ce: { model: 'Criteriul de predare la „Confirmare”.' }, propune: 'model' }, YOBI);
   const r = P.pastreaza(loc, { cheie: `iesire:${o.proces.id}` }, LIVIU);
   const T = require('../nucleu/taskuri').gaseste(loc, r.creat.slice('task:'.length));
-  assert.deepStrictEqual([T.titlu, T.responsabil, T.stare], ['Schimbă cu agentul Yobi: Criteriul de predare la „Confirmare”', 'om:liviu', 'de_facut']);
+  assert.deepStrictEqual([T.titlu, T.responsabil, T.stare], ['Schimbă cu asistentul Yobi: Criteriul de predare la „Confirmare”', 'om:liviu', 'de_facut']);
   assert.deepStrictEqual([j.gaseste(loc, o.proces.id).urmare, j.gaseste(loc, o.proces.id).legatura], ['ajustare', T.id]);
   // prin contract, taskul e la „creat”
   P.razgandeste(loc, { cheie: `iesire:${o.proces.id}` }, LIVIU);
@@ -331,7 +331,7 @@ test('urma sesiunii de Jurnal: „au_fost” e lista din pagină la încheiere; 
   assert.doesNotMatch(corp, /„mostre-de-material”/);
 });
 
-test('observația pusă de asistentul unui om poartă numele lui („Tudor”), și pe calculatorul celuilalt membru (proba 122)', () => {
+test('observația pusă de asistentul personal unui om poartă numele lui („Tudor”), și pe calculatorul celuilalt membru (proba 122)', () => {
   const loc = delta();
   const o = j.adauga(loc, { text: 'Clientul cere mostre.' }, { de: 'asistent:madalina', semnatura: 'Tudor' });
   assert.strictEqual(antet.citeste(loc, o.cale).date.semnatura, 'Tudor');

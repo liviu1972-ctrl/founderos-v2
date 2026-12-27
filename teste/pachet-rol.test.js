@@ -233,7 +233,7 @@ test('pachetul nu se pune peste un proces făcut de loc cu același id', () => {
   assert.throws(() => instaleazaRol({ pachet, loc }), /Procesul „ssm-su-eveniment” din pachet nu are proces\.md/);
 });
 
-test('pachetul nu se pune peste un rol făcut în loc; comanda face agentul și harta', () => {
+test('pachetul nu se pune peste un rol făcut în loc; comanda face asistentul și harta', () => {
   const { radacina, pachet, loc } = pregateste();
   scrie(loc, { 'roluri/ssm-su/fisa.md': '---\nid: ssm-su\n---\nFăcut aici.\n' });
   assert.throws(() => instaleazaRol({ pachet, loc }), /făcut aici, nu din pachet/);
@@ -352,7 +352,7 @@ test('scenariul 8 (aducerea la zi a rolului): articolul schimbat marchează doar
   assert.deepStrictEqual(instaleazaRol({ pachet, loc }).deReverificat, []);
 });
 
-test('memoria agenților, §8: treapta de memorie pusă de loc (`memorie: mare`) rămâne după aducerea la zi', () => {
+test('memoria asistenților, §8: treapta de memorie pusă de loc (`memorie: mare`) rămâne după aducerea la zi', () => {
   const { pachet, loc } = pregateste();
   instaleazaRol({ pachet, loc });
   const caleFisa = path.join(loc, 'roluri/ssm-su/fisa.md');
@@ -365,7 +365,7 @@ test('memoria agenților, §8: treapta de memorie pusă de loc (`memorie: mare`)
   assert.match(f, /Mandatul, versiunea 2\./);
 });
 
-test('modelul agentului (`model:` în fișă) e alegerea locului: rămâne după aducerea la zi (Liviu, 1 dec.)', () => {
+test('modelul asistentului (`model:` în fișă) e alegerea locului: rămâne după aducerea la zi (Liviu, 1 dec.)', () => {
   const { pachet, loc } = pregateste();
   instaleazaRol({ pachet, loc });
   const caleFisa = path.join(loc, 'roluri/ssm-su/fisa.md');
@@ -378,10 +378,10 @@ test('modelul agentului (`model:` în fișă) e alegerea locului: rămâne după
   assert.match(f, /Mandatul, versiunea 2\./);
 });
 
-test('pachetul 22, §7: un rol fără agent n-are personaj și voce; instalarea cu --personaj se refuză', () => {
+test('pachetul 22, §7: un rol fără asistent n-are personaj și voce; instalarea cu --personaj se refuză', () => {
   const { pachet, loc } = pregateste();
   scrie(pachet, { 'rol/fisa.md': '---\nid: ssm-su\nagent: false\nfunctie: "Securitatea muncii"\n---\n\n# SSM\n' });
-  assert.throws(() => instaleazaRol({ pachet, loc, personaj: 'Tuvok' }), /fără agent \(agent: false\): n-are personaj și voce/);
+  assert.throws(() => instaleazaRol({ pachet, loc, personaj: 'Tuvok' }), /fără asistent \(agent: false\): n-are personaj și voce/);
   assert.ok(!fs.existsSync(path.join(loc, 'roluri', 'ssm-su')), 'nu s-a scris nimic');
   assert.strictEqual(instaleazaRol({ pachet, loc, titular: 'ana' }).id, 'ssm-su');
 });

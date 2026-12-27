@@ -64,7 +64,7 @@ const FELURI = {
   // pregătirea sesiunii (`pregatire` în observație). „Hotărăște” păstrează ieșirea aleasă de om (propusă sau alta),
   // „Rămâne de discutat” o amână la sesiunea următoare, „Mă răzgândesc” ia hotărârea înapoi cât sesiunea e deschisă.
   'iesire-propusa': {
-    nume: 'Ieșirea propusă de agentul Yobi',
+    nume: 'Ieșirea propusă de asistentul Yobi',
     unde: 'Sesiunea de Jurnal, la fiecare observație de discutat',
     cheie: /^iesire:\d{4}-\d{2}-\d{2}-[a-z0-9][a-z0-9-]{0,63}$/,
     tine: 'urma sesiunii de Jurnal (`memorie/decizii/`) și antetul observației',
@@ -98,7 +98,7 @@ function gestul(fel, gest, camp = 'gest') {
 // `dimineata.raspunde`); un agent al unui rol primește `interzis`.
 function omulScrierii(A) {
   const m = /^(?:om|asistent):([a-z0-9][a-z0-9-]{0,63})$/.exec(String((A && A.de) || ''));
-  if (!m) throw eroare('interzis', 'La lucrul pregătit hotărăște omul (sau asistentul lui, la vorba lui), nu un agent al unui rol: agentul propune, omul hotărăște.', 'de');
+  if (!m) throw eroare('interzis', 'La lucrul pregătit hotărăște omul (sau asistentul lui, la vorba lui), nu un asistent al unui rol: asistentul propune, omul hotărăște.', 'de');
   return m[1];
 }
 const ziDupa = (d, n) => ziLocala(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n));
@@ -418,7 +418,7 @@ const PROIECT_PREGATIT = {
     const id = idProiect(cheie);
     let p;
     try { p = M.proiect(loc, id); } catch { throw eroare('inexistent', `Nu e niciun proiect „${id}”.`, 'cheie'); }
-    if (!p.pregatit) throw eroare('validare', `Proiectul „${p.titlu}” nu e pregătit de un agent: se schimbă ca orice proiect (proiect.modifica).`, 'cheie');
+    if (!p.pregatit) throw eroare('validare', `Proiectul „${p.titlu}” nu e pregătit de un asistent: se schimbă ca orice proiect (proiect.modifica).`, 'cheie');
     const livrabile = M.livrabile(loc, id);
     const tp = taskuri.toate(loc).filter((t) => t.proiect === id);
     const azi = ziLocala(acum);
@@ -495,7 +495,7 @@ const IESIRE_PROPUSA = {
     sesiunea().doarCineTine(loc, 'organizatie', `om:${om}`);
     const p = o.pregatire || {};
     const ies = iesire == null ? p.propune : String(iesire);
-    if (!ies) throw eroare('validare', `Spune ieșirea („iesire”): ${jurnalul().IESIRI.join(', ')}; agentul Yobi n-a propus una aici.`, 'iesire');
+    if (!ies) throw eroare('validare', `Spune ieșirea („iesire”): ${jurnalul().IESIRI.join(', ')}; asistentul Yobi n-a propus una aici.`, 'iesire');
     if (!jurnalul().IESIRI.includes(ies)) throw eroare('validare', `„iesire” e una din ${jurnalul().IESIRI.join(', ')}; nu „${ies}”.`, 'iesire');
     if (o.stare !== 'de_discutat') throw eroare('validare', o.stare === 'inchisa' ? `„${titluObs(o)}” e hotărâtă deja; „Mă răzgândesc” o readuce, cât sesiunea de Jurnal e deschisă.` : `„${titluObs(o)}” nu e pusă de discutat.`, 'cheie');
     if (task != null && (ies !== 'task' || typeof task !== 'object' || Array.isArray(task))) throw eroare('validare', '„task” ({ titlu, responsabil? }) se trimite doar cu ieșirea „task”.', 'task');
@@ -531,8 +531,8 @@ const IESIRE_PROPUSA = {
     // „Hotărăște” e deja gestul omului.
     if (ies === 'model') {
       const nou = taskuri.creeaza(loc, {
-        titlu: `Schimbă cu agentul Yobi: ${(text || titluObs(o)).replace(/[.\s]+$/, '')}`.slice(0, 200), responsabil: `om:${om}`, solicitant: `om:${om}`,
-        descriere: `Hotărât în sesiunea de Jurnal, la observația „${titluObs(o)}”: schimbarea modelului. În chat: „agentul Yobi, hai să facem schimbarea hotărâtă în sesiunea de Jurnal”.`,
+        titlu: `Schimbă cu asistentul Yobi: ${(text || titluObs(o)).replace(/[.\s]+$/, '')}`.slice(0, 200), responsabil: `om:${om}`, solicitant: `om:${om}`,
+        descriere: `Hotărât în sesiunea de Jurnal, la observația „${titluObs(o)}”: schimbarea modelului. În chat: „asistentul Yobi, hai să facem schimbarea hotărâtă în sesiunea de Jurnal”.`,
       }, A);
       legatura = nou.id;
       creat = k('task', nou.id);
@@ -727,7 +727,7 @@ function textPentruChat(loc, cheie, { acum = new Date() } = {}) {
     R.push(`Taskul propus de rularea procesului „${proces}”: „${unRand(L.titlu)}”.`);
     if (L.campuri.nota) R.push(`De unde și de ce: ${unRand(L.campuri.nota)}.`);
     R.push(`Ziua: ${L.campuri.ziLucru ? `${ziSaptamanii(L.campuri.ziLucru)}, ${L.campuri.ziLucru}` : 'nespusă'}; durata: ${L.campuri.durataMin ? `${L.campuri.durataMin} de minute` : 'nespusă'}.`);
-    if (L.propus0) R.push(`Ce scrisese agentul: „${unRand(L.propus0.titlu)}”${L.propus0.ziLucru ? `, ${L.propus0.ziLucru}` : ''}${L.propus0.durataMin ? `, ${L.propus0.durataMin} de minute` : ''}; schimbat ${L.schimbatPrin === 'bagheta' ? 'cu bagheta' : 'de om'}.`);
+    if (L.propus0) R.push(`Ce scrisese asistentul: „${unRand(L.propus0.titlu)}”${L.propus0.ziLucru ? `, ${L.propus0.ziLucru}` : ''}${L.propus0.durataMin ? `, ${L.propus0.durataMin} de minute` : ''}; schimbat ${L.schimbatPrin === 'bagheta' ? 'cu bagheta' : 'de om'}.`);
     R.push(`Acum: ${{ propus: 'propus, de ales', pastrat: `păstrat (${L.pastrat})`, lasat: `lăsat (${L.lasat && L.lasat.alegere === 'facut' ? 'făcut deja' : 'nu e cazul'})`, amanat: `amânat până pe ${ziScurt(L.lasat && L.lasat.pana)}` }[L.stare]}.`);
     if (L.alegeri.length) R.push(`Ce a ales omul aici: ${[...L.alegeri].reverse().slice(-5).map((x) => mica(x.text)).join('; ')}.`);
     R.push(`Cheia: ${cheie}`);

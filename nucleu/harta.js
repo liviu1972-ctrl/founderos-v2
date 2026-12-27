@@ -20,6 +20,8 @@ const METODOLOGIE = cale.metodologie();
 // program (proba S18, 12 nov.: 8–10 pași ca să facă un rol sau un proces).
 const FORMATE = cale.formate();
 const DIAGRAMA = cale.diagrama();
+// de la nevoie la probă: pașii după care se face un asistent sau un rol nou în loc (hotărârea lui Liviu, 27 dec.; §7)
+const ASISTENT_NOU = cale.asistentNou();
 // pagina de dinainte de 1 dec. (metodologia 1.3), cu același rost; a programului, deci se scoate când vine cea nouă
 const SCHEMA_VECHE = 'cunoastere/schema.md';
 
@@ -44,7 +46,7 @@ function citesteRoluri(loc) {
 const peUnRand = (s) => String(s).replace(/\s+/g, ' ').trim();
 // Numele unui rol în textele pentru sesiuni și asistenți: agentul sistemului organizațional e „agentul Yobi”, niciodată
 // „Yobi” singur (Yobi e și numele unei organizații; metodologia 1.4, §12; proba 122: asistenții spuneau „Yobi”).
-const numeInText = (r) => (require('./agentul-yobi').eYobi(r.id) || require('./agentul-yobi').eYobi(r.dir) ? `agentul ${r.nume}` : r.nume);
+const numeInText = (r) => (require('./agentul-yobi').eYobi(r.id) || require('./agentul-yobi').eYobi(r.dir) ? `asistentul ${r.nume}` : r.nume);
 
 function textHarta(roluri, { nume, fel }) {
   const titlu = fel === 'personal' ? `Rolurile lui ${nume}` : `Rolurile locului „${nume}”`;
@@ -56,7 +58,7 @@ function textHarta(roluri, { nume, fel }) {
     if (r.faraAgent) {
       const cap = `- **${r.functie || r.nume}** (\`${cale.dirRol(r.dir)}/\`)${treburi}`;
       const cine = r.titulari.length ? ` (${r.titulari.map((t) => `\`${t}\``).join(', ')})` : '';
-      return `${cap}${/[.!?]$/.test(cap) ? '' : '.'} Rol fără agent: treaba e a ${r.titulari.length > 1 ? 'titularilor' : 'titularului'}${cine}; priceperea lui nu se încarcă.`;
+      return `${cap}${/[.!?]$/.test(cap) ? '' : '.'} Rol fără asistent: treaba e a ${r.titulari.length > 1 ? 'titularilor' : 'titularului'}${cine}; priceperea lui nu se încarcă.`;
     }
     // un rol venit din pachet nu știe încă locul: prima lui treabă e onboardingul (§7)
     // când sesiunea îi pomenește omului de onboarding, îi spune și cum cheamă agentul: pe nume (proba lui Liviu, 20 nov.:
@@ -147,7 +149,7 @@ function aduceReguli(loc) {
 // Paginile programului din fiecare loc: numele metodologiei și forma fișierelor, aduse la zi din șablon.
 function aduceMetodologia(loc) {
   // diagrama.md (17 nov., până la 1 dec. schema.md): forma diagramei procesului, ca formate.md să rămână pe o pagină
-  for (const pagina of [METODOLOGIE, FORMATE, DIAGRAMA]) {
+  for (const pagina of [METODOLOGIE, FORMATE, DIAGRAMA, ASISTENT_NOU]) {
     fs.mkdirSync(path.dirname(path.join(loc, pagina)), { recursive: true });
     scrieDacaDifera(path.join(loc, pagina), fs.readFileSync(path.join(path.dirname(SABLON), pagina), 'utf8'));
   }

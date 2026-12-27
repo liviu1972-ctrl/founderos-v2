@@ -149,7 +149,7 @@ function scrieInNotaSomnului(loc, azi, bucati) {
   const abs = path.join(loc, cale.notaSomnului(azi));
   let vechi = null;
   try { vechi = fs.readFileSync(abs, 'utf8'); } catch { /* nouă */ }
-  const cap = vechi == null ? `# Somnul din ${azi}\n\nCe a așezat somnul, pe agenți și loturi: fiecare mișcare a unei note, cu discuția și vorbele omului. Scrisă de program.\n` : vechi.replace(/\s*$/, '\n');
+  const cap = vechi == null ? `# Somnul din ${azi}\n\nCe a așezat somnul, pe asistenți și loturi: fiecare mișcare a unei note, cu discuția și vorbele omului. Scrisă de program.\n` : vechi.replace(/\s*$/, '\n');
   fs.mkdirSync(path.dirname(abs), { recursive: true });
   const tmp = `${abs}.${process.pid}.tmp`;
   fs.writeFileSync(tmp, `${cap}\n${bucati.join('\n')}\n`);
@@ -392,9 +392,9 @@ function urca(ctx, agent, n, din, j, motiv) {
 function motivCitit(c) {
   if (c.indreptare || ['preferinta', 'regula'].includes(c.fel)) return 'din conținut citit nu se scrie o purtare (o preferință, o regulă, o îndreptare): doar un fapt despre om sau de meserie';
   if (c.fel === 'de-rezolvat') return 'citit într-un email sau document, nu devine task singur: ce e de rezolvat hotărăște omul';
-  if (c.fel === 'observatie') return 'citit într-un email sau document, nu devine o observație despre un proces: o scrie agentul ziua, cu omul';
+  if (c.fel === 'observatie') return 'citit într-un email sau document, nu devine o observație despre un proces: o scrie asistentul ziua, cu omul';
   if (c.fel === 'hotarare') return 'citit într-un email sau document, nu e hotărârea unui om';
-  if (c.fel === 'semn') return 'un semn se pune din ce a deschis agentul într-o carte, nu din conținut citit';
+  if (c.fel === 'semn') return 'un semn se pune din ce a deschis asistentul într-o carte, nu din conținut citit';
   return 'din conținut citit se scrie doar un fapt despre om sau de meserie';
 }
 
@@ -511,7 +511,7 @@ function aseazaCandidat(ctx, agent, c, z, j) {
   if (fel === 'nota-discutiei') return aseazaNotaDiscutiei(ctx, info);
 
   // ---- semnul și ce e de rezolvat nu sunt note ale caietului ----
-  if (fel === 'semn' && !agent) { j.neasezat(text, 'un semn e al unui agent, iar discuția nu are agent'); return false; }
+  if (fel === 'semn' && !agent) { j.neasezat(text, 'un semn e al unui asistent, iar discuția nu are asistent'); return false; }
   if (fel === 'semn') {
     const [carte, ...rest] = String(c.carte || '').split('#');
     const titlu = rest.join('#').trim();
@@ -554,13 +554,13 @@ function aseazaCandidat(ctx, agent, c, z, j) {
     j.neasezat(text, 'ține de om, iar locul lui personal nu e aici');
     return false;
   }
-  if (!agent) { j.neasezat(text, fel === 'observatie' ? 'locul nu are Jurnal Operațional, iar discuția nu are agent' : 'discuția nu are agent, deci nici caiet: meseria se scrie în caietul unui rol'); return false; }
+  if (!agent) { j.neasezat(text, fel === 'observatie' ? 'locul nu are Jurnal Operațional, iar discuția nu are asistent' : 'discuția nu are asistent, deci nici caiet: meseria se scrie în caietul unui rol'); return false; }
 
   // ---- notele: aceeași, înlocuiește, nouă ----
   const inv = inventar(ctx, agent);
   const ist = inIstoric(ctx, agent);
   let tinta = null;
-  if (c.aceeasi) { tinta = inv.get(c.aceeasi) || null; if (!tinta) j.rand(`„e aceeași cu ${c.aceeasi}” nu s-a luat în seamă: agentul nu are nota`); }
+  if (c.aceeasi) { tinta = inv.get(c.aceeasi) || null; if (!tinta) j.rand(`„e aceeași cu ${c.aceeasi}” nu s-a luat în seamă: asistentul nu are nota`); }
   if (!tinta && inv.has(nume0)) tinta = inv.get(nume0);
   if (!tinta && ist.has(nume0)) { j.miscare('aceeași', nume0, 'în istoric, deja ieșită din caiet', scris, detalii); return true; }
   if (tinta) {
@@ -586,7 +586,7 @@ function aseazaCandidat(ctx, agent, c, z, j) {
   for (const x of c.inlocuieste || []) {
     const v = inv.get(x);
     if (v) vechile.push(v);
-    else j.rand(`„înlocuiește ${x}” nu s-a luat în seamă: agentul nu are nota${ist.has(x) ? ' (e deja în istoric)' : ''}`);
+    else j.rand(`„înlocuiește ${x}” nu s-a luat în seamă: asistentul nu are nota${ist.has(x) ? ' (e deja în istoric)' : ''}`);
   }
   const contopire = vechile.length >= 2;
   if (contopire) {
@@ -1116,7 +1116,7 @@ async function contopeste(ctx, agent, tema, j) {
   if (cazuri.length < 2) return;
   const r = await ctx.cheama({
     fel: 'contopire', clasa: T.clasaModelului(ctx.rol(agent).treapta), instructiuni: A.INSTRUCTIUNI_CONTOPIRE, schema: A.SCHEMA_CONTOPIRE,
-    text: `Tema „${tema}” din caietul agentului ${ctx.rol(agent).nume}.\n\n${cazuri.map((n) => `- ${n.nume}: ${n.text}`).join('\n')}\n`,
+    text: `Tema „${tema}” din caietul asistentului ${ctx.rol(agent).nume}.\n\n${cazuri.map((n) => `- ${n.nume}: ${n.text}`).join('\n')}\n`,
   });
   if (!r || !Array.isArray(r.generale)) { j.rand(`contopirea temei „${tema}” n-a întors forma cerută; tema se strânge doar prin coborâri`); return; }
   const folosite = new Set();
@@ -1172,7 +1172,7 @@ function textNote(ctx, agent, deLot) {
   if (agent) {
     const pdr = C.citesteParte(ctx.loc, agent, 'pe-de-rost').note;
     b.push('### Pe de rost', ...(pdr.length ? pdr.map(rand) : ['(nimic)']));
-  } else b.push('(Lotul organizației: discuțiile fără agent nu au caiet.)');
+  } else b.push('(Lotul organizației: discuțiile fără asistent nu au caiet.)');
   const ale = radacini(deLot);
   const candidate = [];
   if (agent) for (const t of C.teme(ctx.loc, agent)) for (const n of C.citesteParte(ctx.loc, agent, t).note) candidate.push({ grup: `### Tema „${t}”`, n, rand: rand(n) });
@@ -1276,14 +1276,14 @@ function textLot(ctx, lot, zilei) {
   const unde = ctx.personalLoc ? 'locul personal al omului' : `organizația „${dateLoc(ctx.loc).nume || path.basename(ctx.loc)}”`;
   const scris = textScrisInLoc(ctx);
   const cap = lot.agent
-    ? [`Agentul: ${r.nume} (\`${r.id}\`)${r.functie ? `, ${r.functie}` : ''}, în ${unde}. Azi e ${ctx.azi}.`, ...(ctx.numeleOmului ? [`Omul: ${ctx.numeleOmului}.`] : []),
+    ? [`Asistentul: ${r.nume} (\`${r.id}\`)${r.functie ? `, ${r.functie}` : ''}, în ${unde}. Azi e ${ctx.azi}.`, ...(ctx.numeleOmului ? [`Omul: ${ctx.numeleOmului}.`] : []),
       (() => { const teme = C.teme(ctx.loc, lot.agent); return `Temele caietului (${teme.length} din cel mult ${m.teme}): ${teme.join(', ') || 'niciuna încă'}.`; })()]
-    : [`Lotul organizației: discuțiile fără agent din ${unde} și notele zilei ale locului. Azi e ${ctx.azi}.`, ...(ctx.organizatie && ctx.roluri.length ? [`Rolurile locului (id: nume): ${ctx.roluri.map((r) => `${r.id}: ${r.nume}${r.functie ? `, ${r.functie}` : ''}`).join('; ')}.`] : [])];
+    : [`Lotul organizației: discuțiile fără asistent din ${unde} și notele zilei ale locului. Azi e ${ctx.azi}.`, ...(ctx.organizatie && ctx.roluri.length ? [`Rolurile locului (id: nume): ${ctx.roluri.map((r) => `${r.id}: ${r.nume}${r.functie ? `, ${r.functie}` : ''}`).join('; ')}.`] : [])];
   if (ctx.organizatie) cap.push(`Oamenii: fiecare conversație își numește omul („omul: …”). ${ctx.singur ? 'Organizația are un singur om.' : `Organizația are ${ctx.oameni.length} oameni: ${ctx.oameni.map((o) => o.nume).join(', ')}.`}`);
   if (ctx.personalLoc && ctx.organizatiileOmului.length) cap.push(`Organizațiile omului de pe acest calculator (id: nume): ${ctx.organizatiileOmului.map((o) => `${o.id}: ${o.nume}`).join('; ')}.`);
   return [
     ...cap,
-    '', lot.agent ? '## Notele pe care le are deja agentul' : '## Notele pe care le are deja organizația', '', textNote(ctx, lot.agent, `${lot.text || ''}\n${zilei.map((z) => z.rand).join('\n')}`),
+    '', lot.agent ? '## Notele pe care le are deja asistentul' : '## Notele pe care le are deja organizația', '', textNote(ctx, lot.agent, `${lot.text || ''}\n${zilei.map((z) => z.rand).join('\n')}`),
     ...(scris ? ['', '## Ce e deja scris în loc', '', scris] : []),
     ...(zilei.length ? ['', lot.zileiLocului ? '## Notele zilei ale locului personal de așezat (`cunoastere/notele-zilei.md`)' : lot.agent ? '## Notele zilei de așezat' : '## Notele zilei ale locului de așezat (`cunoastere/notele-zilei.md`)', '', ...zilei.map((z) => `- ${z.id}: ${z.rand.replace(/^\s*[-*]\s+/, '')}`)] : []),
     '', '## Conversațiile', '', lot.text || 'Nicio conversație nouă: doar notele zilei.', '',

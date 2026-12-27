@@ -17,7 +17,7 @@ const scrie = (loc, rel, text) => { fs.mkdirSync(path.dirname(path.join(dir(loc)
 
 // Caietul de pe teren (exemple inventate, aceeași formă): titlul, un rând de text și cinci note fără coadă.
 const TEREN = [
-  '# Caietul asistentului',
+  '# Caietul asistentului personal',
   '',
   'Ce a învățat asistentul despre Ilinca, cu data și sursa. Profilul confirmat stă în `cunoastere/profil/`.',
   '',
@@ -32,14 +32,14 @@ const TEREN = [
 
 const nota = (text, extra = {}) => ({ data: '2026-11-22', sursa: 'discuția', provenienta: 'spus de om', text, ...extra });
 
-test('notele zilei de pe teren se citesc toate; coada scrisă de agent nu se ia în seamă', () => {
+test('notele zilei de pe teren se citesc toate; coada scrisă de asistent nu se ia în seamă', () => {
   const loc = temp('fos-caiet-');
-  scrie(loc, 'caiet.md', `${TEREN}- 2026-11-21 · discuția · spus de om: Cu coada agentului. \`n-zzzz ×7 2026-11-21\`\n`);
+  scrie(loc, 'caiet.md', `${TEREN}- 2026-11-21 · discuția · spus de om: Cu coada asistentului. \`n-zzzz ×7 2026-11-21\`\n`);
   const z = C.citesteParte(loc, ROL, 'zilei');
   assert.strictEqual(z.cale, `roluri/${ROL}/caiet.md`);
   assert.strictEqual(z.note.length, 6);
   assert.strictEqual(z.note[2].provenienta, 'dedus de model');
-  assert.deepStrictEqual([z.note[5].nume, z.note[5].intariri, z.note[5].text], [null, 1, 'Cu coada agentului.']);
+  assert.deepStrictEqual([z.note[5].nume, z.note[5].intariri, z.note[5].text], [null, 1, 'Cu coada asistentului.']);
   const c = C.citesteCaiet(loc, ROL);
   assert.strictEqual(c.peDeRost.exista, false);
   assert.deepStrictEqual(c.teme, []);
@@ -83,7 +83,7 @@ test('mutarea: din notele zilei în temă, din temă în istoric; titlurile răm
   const mutate = C.mutaNota(loc, ROL, (n) => n.data === '2026-11-14', 'zilei', 'facturi');
   assert.strictEqual(mutate.length, 1);
   assert.ok(!citeste(loc, 'caiet.md').includes('Atelierul Verde'));
-  assert.ok(citeste(loc, 'caiet.md').startsWith('# Caietul asistentului\n\nCe a învățat'));
+  assert.ok(citeste(loc, 'caiet.md').startsWith('# Caietul asistentului personal\n\nCe a învățat'));
   const n = { ...C.citesteParte(loc, ROL, 'facturi').note[0] };
   delete n.rand;
   const numita = N.cuNume(n);

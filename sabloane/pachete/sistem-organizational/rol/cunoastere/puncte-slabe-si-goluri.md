@@ -30,7 +30,7 @@ Programul le calculează fără model (`node <program>/model.js verifica`): înt
 | Decizie cu o singură ieșire | lipsește „și dacă nu?” | „Ce se întâmplă dacă nu …?” |
 | Subproces fără responsabil sau fără condiție | nu se știe cine răspunde sau când se aplică | „Când se face «…»? Cine răspunde de el?” |
 | Ramură care nu spune de unde pleacă și unde se întoarce | cazul se pierde pe ramură | „După «…», unde se întoarce?” |
-| Activitate autonomă fără unelte | agentul n-ar avea cu ce lucra | „Cu ce lucrează agentul aici?” |
+| Activitate autonomă fără unelte | asistentul n-ar avea cu ce lucra | „Cu ce lucrează asistentul aici?” |
 | Unealtă „dacă există” (`unelte_daca_exista`, retras pe 10 dec.) | unealta e cerută sau nu e; `model.js verifica` o spune ca greșeală | „Fără «…» se poate face? Atunci facem două activități sau două rutine.” |
 | Proces fără rezultat | nu se știe când s-a terminat un caz | „Când e gata un caz? Ce iese la capăt?” |
 | Obiect numit și nescris | o activitate primește sau dă un lucru care nu e în obiectele organizației | „Ce e «…»? Îi mai spuneți altfel?” |
@@ -60,7 +60,7 @@ Pe lângă golurile programului, la verificarea săptămânală mă uit la ce pr
 - decizii fără criteriu, mai ales cele luate de fondator;
 - observații care se repetă despre același proces sau aceeași predare: o problemă care se repetă e de sistem;
 - observații vechi neînchise: le arăt responsabilului lor;
-- elemente fără responsabil, roluri fără titular, onboardinguri de agenți neterminate;
+- elemente fără responsabil, roluri fără titular, onboardinguri de asistenți neterminate;
 - promisiunea nerevăzută la termenul ei.
 
 ## Ce a rămas nesigur

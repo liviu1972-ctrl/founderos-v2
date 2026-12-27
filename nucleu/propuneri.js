@@ -129,7 +129,7 @@ function forma(loc, m, { eu, admin, vie = () => false }) {
   return {
     id: m.id, proces: p ? p.id : m.proces || null, titlu: p ? p.titlu : m.titlu || 'Proces nou', nou: !!(p && !fs.existsSync(path.join(loc, cale.proces(p.id)))),
     de: `om:${m.om}`, la: m.creata_la, din: m.din || null, stare, lucrare: stare === 'lucreaza' ? m.lucrare || null : null,
-    mesaj: stare === 'eroare' ? m.mesaj || 'Agentul s-a oprit înainte să termine (serverul a fost oprit între timp). Spune din nou ce vrei.' : null,
+    mesaj: stare === 'eroare' ? m.mesaj || 'Asistentul s-a oprit înainte să termine (serverul a fost oprit între timp). Spune din nou ce vrei.' : null,
     rezumat: m.rezumat || null, conversatie: (m.conversatie || []).map((x) => ({ de: x.de, text: x.text, la: x.la, loc: x.loc || null, cost: Number.isFinite(x.cost) ? x.cost : null })),
     imagine: !!m.imagine, elemente: el, erori: ids.length ? erorileCu(loc, sup, ids) : [], schimbate: schimbate(loc, m),
     observatie: m.observatie || null, poatePastra: admin, aOmului: !m.observatie && m.om === eu,

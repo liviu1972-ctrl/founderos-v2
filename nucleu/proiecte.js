@@ -217,7 +217,7 @@ function schimbaProiect(loc, id, input = {}, A) {
     let p0 = null;
     try { p0 = model.proiect(loc, id); } catch { p0 = null; }
     if (p0 && p0.pregatit && p0.stare === 'propus' && input.stare !== 'propus') {
-      if (input.stare !== 'activ' || Object.keys(input).length > 1) throw eroare('validare', `Proiectul „${p0.titlu}” e pregătit de un agent: pornește singur, cu „Pornește proiectul” (stare: activ, fără alte câmpuri), cu livrabilele și taskurile lui.`);
+      if (input.stare !== 'activ' || Object.keys(input).length > 1) throw eroare('validare', `Proiectul „${p0.titlu}” e pregătit de un asistent: pornește singur, cu „Pornește proiectul” (stare: activ, fără alte câmpuri), cu livrabilele și taskurile lui.`);
       return porneste(loc, id, { versiune }, A);
     }
   }
@@ -272,7 +272,7 @@ function stareaLaNastere(p, stare) {
     if (!gol(stare) && stare !== 'propus') throw eroare('validare', PROPUS_PORNESTE);
     return 'propus';
   }
-  if (stare === 'propus') throw eroare('validare', 'Starea „propus” o are un livrabil doar într-un proiect propus pregătit de un agent.');
+  if (stare === 'propus') throw eroare('validare', 'Starea „propus” o are un livrabil doar într-un proiect propus pregătit de un asistent.');
   return cereStare(gol(stare) ? 'de_facut' : stare, model.STARI_LIVRABIL);
 }
 
@@ -345,7 +345,7 @@ const cuCamp = (e, camp) => Object.assign(e, { camp });
 // Pornirea, lăsarea și răzgândirea le face doar omul (sau asistentul lui, la vorba lui); un agent al unui rol propune.
 function omulGestului(A) {
   const m = /^(?:om|asistent):([a-z0-9][a-z0-9-]{0,63})$/.exec(String((A && A.de) || ''));
-  if (!m) throw cuCamp(eroare('interzis', 'La lucrul pregătit hotărăște omul (sau asistentul lui, la vorba lui), nu un agent al unui rol: agentul propune, omul hotărăște.'), 'de');
+  if (!m) throw cuCamp(eroare('interzis', 'La lucrul pregătit hotărăște omul (sau asistentul lui, la vorba lui), nu un asistent al unui rol: asistentul propune, omul hotărăște.'), 'de');
   return m[1];
 }
 function titluPregatit(v, ce) {
@@ -366,7 +366,7 @@ const adaugaAlegeri = (d, a, intrari) => {
 // Proiectul, recitit sub blocare, cu antetul lui; unul care nu e pregătit de un agent nu primește gesturi.
 function pregatitul(loc, id) {
   const p = model.proiect(loc, id);
-  if (!p.pregatit) throw cuCamp(eroare('validare', `Proiectul „${p.titlu}” nu e pregătit de un agent: se schimbă ca orice proiect (proiect.modifica).`), 'cheie');
+  if (!p.pregatit) throw cuCamp(eroare('validare', `Proiectul „${p.titlu}” nu e pregătit de un asistent: se schimbă ca orice proiect (proiect.modifica).`), 'cheie');
   return { p, ...antet.citeste(loc, cale.proiect(p.id)) };
 }
 const taskurileProiectului = (loc, id) => taskuri.toate(loc).filter((t) => t.proiect === id);

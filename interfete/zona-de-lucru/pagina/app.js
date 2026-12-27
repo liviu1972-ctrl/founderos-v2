@@ -192,7 +192,7 @@
       // cine face, cu omul întâi (17 nov.), ca în founderOS
       a ? h('div', { clasa: 'cazuri' }, P.cineFaceEl(a)) : null,
       // excepția: agentul n-a terminat singur, iar taskul a trecut la un om (36a)
-      L.exceptiaAgentului(idx, t) ? h('p', { clasa: 'mic atentie-text', text: `Excepție: agentul n-a putut termina singur, iar taskul a trecut la ${t.responsabil === `om:${stare.inst.om.id}` ? 'tine' : L.numeResponsabil(idx, t.responsabil)}. Ce a făcut și ce a rămas e în comentarii.` }) : null,
+      L.exceptiaAgentului(idx, t) ? h('p', { clasa: 'mic atentie-text', text: `Excepție: asistentul n-a putut termina singur, iar taskul a trecut la ${t.responsabil === `om:${stare.inst.om.id}` ? 'tine' : L.numeResponsabil(idx, t.responsabil)}. Ce a făcut și ce a rămas e în comentarii.` }) : null,
       // descrierea: la primul task, ce e activitatea; la cele de după, și rezultatul pasului dinainte (§8, punctul 2)
       c.descriere ? h('details', { clasa: 'lacerere' }, h('summary', { text: 'Descrierea și ce vine de la pasul dinainte' }), h('div', { style: 'white-space:pre-wrap', text: c.descriere })) : null,
       h('h2', {}, 'Pașii ', a ? semn('din model', 'Pașii vin din modelul procesului, scris în founderOS. Dacă se schimbă acolo, se schimbă și aici.', 'sistem', 'workflow') : null),
@@ -211,7 +211,7 @@
 
   // Fișierele din folderul cazului (1.2): cele text se deschid în pagină, celelalte sunt doar numite.
   function listaFisiere(fisiere) {
-    if (!fisiere.length) return h('p', { clasa: 'mic', text: 'Niciun fișier. Fișierele cazului stau în folderul lui; le pune agentul sau sesiunea din chat.' });
+    if (!fisiere.length) return h('p', { clasa: 'mic', text: 'Niciun fișier. Fișierele cazului stau în folderul lui; le pune asistentul sau sesiunea din chat.' });
     return h('ul', { clasa: 'fisiere' }, fisiere.map((x) => h('li', {}, ic('file'), x.text === null
       ? h('span', { title: x.cale, text: `${x.nume} (${Math.max(1, Math.round(x.marime / 1024))} KB)` })
       : h('details', {}, h('summary', { text: x.nume }), h('pre', { text: x.text })))));

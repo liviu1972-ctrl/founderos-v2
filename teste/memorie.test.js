@@ -208,7 +208,7 @@ test('sertare: semnele, „de reverificat” și rândul căutării în istoric 
   assert.doesNotMatch(sertare(d, 'mic').text, /Istoricul îl cauți|cauți singur și în istoric/, 'treapta mică nu caută în istoric');
 });
 
-test('sertare în locul personal: „pe de rost” al asistentului nu repetă ce a încărcat pornirea (laPornire, marginea cu extrasul)', () => {
+test('sertare în locul personal: „pe de rost” al asistentului personal nu repetă ce a încărcat pornirea (laPornire, marginea cu extrasul)', () => {
   const { laPornire } = require('../nucleu/memorie');
   const lung = (i) => `Nota ${i}: ${'verific starea conexiunii înainte să trimit și scriu scurt, fără saluturi lungi, cu pașii numerotați; '.repeat(3).slice(0, 200)}`;
   const d = loc({

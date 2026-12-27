@@ -53,7 +53,7 @@ const PASI = `# Pașii mari
 - WhatsApp.
 
 ### Ce ai de făcut (faci)
-- Îi spui asistentului: «Pornește ceasul în cloud pentru locul meu personal».
+- Îi spui asistentului personal: «Pornește ceasul în cloud pentru locul meu personal».
 
 ## 2.0 · founderOS pe calculatorul tău
 - de la: 1
@@ -274,7 +274,7 @@ test('logica versiunilor: ziua lungă, jurnalul pe zile, culorile contractului �
   assert.deepStrictEqual(L.alegerileContractului('2.0').map((x) => x[0]), ['2.0', '']);
 });
 
-test('S201 și S202: jurnalul se rupe la pragul pasului, în aceeași zi; pașii mari pe pagina pasului, cu „pasul tău”; ce se spune asistentului, scos în evidență', () => {
+test('S201 și S202: jurnalul se rupe la pragul pasului, în aceeași zi; pașii mari pe pagina pasului, cu „pasul tău”; ce se spune asistentului personal, scos în evidență', () => {
   const L = require('../interfete/baza/pagina/logica');
   const j = [
     { numar: 381, data: '2026-12-09', pas: '2.1', schimbari: [{ fel: 'nou' }] },
@@ -292,7 +292,7 @@ test('S201 și S202: jurnalul se rupe la pragul pasului, în aceeași zi; pașii
     { id: '2.0', nume: 'founderOS pe calculatorul tău', cand: 'până la 2.0.379', alTau: false, pagina: false }]);
   assert.deepStrictEqual(L.pasiiMari(pasi, 300).map((x) => x.alTau), [false, true]);
   assert.deepStrictEqual(L.pasiiMari([], 1), []);
-  assert.deepStrictEqual(L.bucatiDeSpus('Îi spui asistentului: «Pornește ceasul în cloud».'), [{ text: 'Îi spui asistentului: ', deSpus: false }, { text: '«Pornește ceasul în cloud»', deSpus: true }, { text: '.', deSpus: false }]);
+  assert.deepStrictEqual(L.bucatiDeSpus('Îi spui asistentului personal: «Pornește ceasul în cloud».'), [{ text: 'Îi spui asistentului personal: ', deSpus: false }, { text: '«Pornește ceasul în cloud»', deSpus: true }, { text: '.', deSpus: false }]);
   assert.deepStrictEqual(L.bucatiDeSpus('Fără nimic de spus.'), [{ text: 'Fără nimic de spus.', deSpus: false }]);
   // pagina pasului e în amândouă aplicațiile, pe aceeași rută
   for (const a of ['baza', 'zona-de-lucru']) assert.match(fs.readFileSync(path.join(PROGRAM, 'interfete', a, 'pagina', 'app.js'), 'utf8'), /case 'versiuni': continut = p\[1\] \? P\.paginaPasului\(p\[1\]\) : P\.paginaVersiunilor\(\)/);

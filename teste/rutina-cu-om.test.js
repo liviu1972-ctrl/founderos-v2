@@ -62,16 +62,16 @@ function atelier({ cloud = null, stare = 'activ', declansator = LUNAR } = {}) {
 const CAZ = 'inchiderea-lunii-2026-12-01';
 const randurile = (loc) => R.randuri(loc).filter((x) => x.id === 'inchiderea-lunii');
 
-test('S188: pe calculatorul Ilincăi, la 9:00 pe 1, ceasul deschide cazul și Ana are taskul primului pas; niciun agent', () => {
+test('S188: pe calculatorul Ilincăi, la 9:00 pe 1, ceasul deschide cazul și Ana are taskul primului pas; niciun asistent', () => {
   const { loc, personal } = atelier();
   // verificarea nu mai cere o primă activitate autonomă la o rutină pe timp
   assert.ok(!R.verifica(loc).some((m) => /autonom/.test(m)), R.verifica(loc).join('\n'));
   const b = R.scadente(personal, { acum: ACUM, env: DESKTOP });
-  assert.deepStrictEqual(b.rulari, [], 'nimic pentru un agent: bătaia rămâne goală');
+  assert.deepStrictEqual(b.rulari, [], 'nimic pentru un asistent: bătaia rămâne goală');
   assert.strictEqual(b.deschise.length, 1);
   assert.strictEqual(b.deschise[0].ref, 'atelier-nord/inchiderea-lunii');
   assert.strictEqual(b.deschise[0].rezumat, 'Am deschis cazul; primul pas e la Ana Pop.');
-  assert.match(b.motiv, /^atelier-nord\/inchiderea-lunii: Am deschis cazul; primul pas e la Ana Pop\. Pentru agenți, /);
+  assert.match(b.motiv, /^atelier-nord\/inchiderea-lunii: Am deschis cazul; primul pas e la Ana Pop\. Pentru asistenți, /);
   const C = cazuri.gaseste(loc, CAZ);
   assert.strictEqual(C.stare, 'deschis');
   assert.strictEqual(C.declansator, 'timp');
@@ -98,7 +98,7 @@ test('S188: pe calculatorul Ilincăi, la 9:00 pe 1, ceasul deschide cazul și An
   assert.strictEqual(st.ultima.rezultat, 'reusita');
 });
 
-test('S188: a doua bătaie din aceeași zi nu mai deschide un caz; după ce Ana își încheie pasul, ceasul ia pasul agentului', () => {
+test('S188: a doua bătaie din aceeași zi nu mai deschide un caz; după ce Ana își încheie pasul, ceasul ia pasul asistentului', () => {
   const { loc, personal } = atelier();
   const b1 = R.scadente(personal, { acum: ACUM, env: DESKTOP });
   const b2 = R.scadente(personal, { acum: PESTE(20), env: DESKTOP });
@@ -195,7 +195,7 @@ test('o bătaie doar cu rutine care încep cu un om: frâna o oprește înainte 
   }).toString();
   const r = JSON.parse(iesire);
   assert.strictEqual(r.decision, 'block');
-  assert.match(r.reason, /^Nimic de rulat: atelier-nord\/inchiderea-lunii: Am deschis cazul; primul pas e la Ana Pop\. Pentru agenți, .*0 tokeni/);
+  assert.match(r.reason, /^Nimic de rulat: atelier-nord\/inchiderea-lunii: Am deschis cazul; primul pas e la Ana Pop\. Pentru asistenți, .*0 tokeni/);
   assert.strictEqual(cazuri.toate(loc).length, 1);
   assert.strictEqual(taskuri.gaseste(loc, cazuri.toate(loc)[0].taskuri[0]).responsabil, 'om:ana');
 });

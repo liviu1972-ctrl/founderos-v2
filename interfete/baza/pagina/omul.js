@@ -46,10 +46,10 @@
       : { asistent: 'asistentul tău', singur: 'singur', ea: 'el', ei: 'lui', pagina: 'Pagina lui' });
     // „Adei”, „lui Tudor”: dativul și genitivul personajului, ca să nu iasă „lui Ada”.
     // „Adei”, „lui Tudor”; „agentului Yobi” (numele de afișat al agentului sistemului organizațional, logica.js)
-    const alCui = (nume) => (/^agentul\s/i.test(String(nume)) ? String(nume).replace(/^agentul/i, 'agentului') : feminin(nume) && /a$/i.test(String(nume)) ? `${String(nume).slice(0, -1)}ei` : `lui ${nume}`);
+    const alCui = (nume) => (/^(asistentul|agentul)\s/i.test(String(nume)) ? String(nume).replace(/^(asistentul|agentul)/i, 'asistentului') : feminin(nume) && /a$/i.test(String(nume)) ? `${String(nume).slice(0, -1)}ei` : `lui ${nume}`);
     // fața asistentului: poza de lângă fișa lui (`campuri.imagine`, 22 nov.), altfel litera
     const avatarAgent = (nume, mare) => P.cuPoza(h('span', { clasa: `avatar agent${mare ? ' mare' : ''}`, 'aria-hidden': 'true', text: L.initiale(nume) }), dinFisa(nume, 'imagine'));
-    const eticheta = () => h('span', { clasa: 'eticheta-agent', text: 'agent' });
+    const eticheta = () => h('span', { clasa: 'eticheta-agent', text: 'asistent' });
     const inapoi = (href, text) => h('a', { clasa: 'inapoi', href }, ic('arrow-left'), text);
     // 2.8.0: rândul spre panoul de onboarding („Ce învață Ada despre tine · 3 din 7”; după minim, „Ce știe Ada despre
     // tine”), din `despre-tine.js`; fără el, nimic
@@ -63,13 +63,14 @@
     // singur se numără; somnul locului, din grupul founderos, nu), „Proiectele mele” de la primul proiect sau prima arie.
     const areRutine = () => idx().toate('proces').some((p) => p.campuri.grup !== 'founderos');
     const areProiecte = () => idx().toate('proiect').length > 0 || idx().toate('strategie').length > 0;
-    // Asistenții omului: rolurile personale cu agent; asistentul principal întâi.
-    const asistentii = () => idx().toate('rol').filter((r) => /^personal-/.test(r.id) && r.campuri.areAgent)
+    // Asistenții omului: rolurile lui personale cu agent; asistentul principal întâi. Din 27 dec. (§7, „Asistentul nou,
+    // făcut în loc”), și cei care lucrează doar în locul personal (fără `personal-` în id): sunt tot ai lui.
+    const asistentii = () => idx().toate('rol').filter((r) => (/^personal-/.test(r.id) || stare.inst.loc.fel === 'personal') && r.campuri.areAgent)
       .sort((x, y) => (x.id === ROL_ASISTENT ? -1 : y.id === ROL_ASISTENT ? 1 : 0));
     // Drumul unei adrese pe locul personal: ce n-are capitol aici duce la pagina asistentului. Rolurile sunt asistenții.
     function drum(p) {
       if (p[0] === 'roluri') return ['agent', ROL_ASISTENT];
-      if (p[0] === 'rol') return ['agent', /^personal-/.test(p[1] || '') ? p[1] : ROL_ASISTENT];
+      if (p[0] === 'rol') return ['agent', asistentii().some((r) => r.id === p[1]) || /^personal-/.test(p[1] || '') ? p[1] : ROL_ASISTENT];
       return p;
     }
 
@@ -251,7 +252,7 @@
         const tin = mo ? mo.tinDeNumar() : 0;
         const et = nereusite ? (nereusite === 1 ? 'o rulare n-a mers: vezi de ce' : `${nereusite} rulări n-au mers: vezi de ce`)
           : deAprobat ? (deAprobat === 1 ? 'o operație de aprobat' : `${deAprobat} operații de aprobat`) : tin ? mo.etichetaTinDe() : ramase || schimbari ? etDeAles(ramase, schimbari) : 'nimic de ales';
-        lista.push({ id: 'asistent', nr: ramase + schimbari + deAprobat + tin, titlu: `${a.personaj}, ${vorbe(a.personaj).asistent}`, et: `agent personal · ${et}`, avatar: a.personaj, alarma: ramase > 0 || schimbari > 0 || nereusite > 0 || deAprobat > 0 || tin > 0 });
+        lista.push({ id: 'asistent', nr: ramase + schimbari + deAprobat + tin, titlu: `${a.personaj}, ${vorbe(a.personaj).asistent}`, et: `asistent al omului · ${et}`, avatar: a.personaj, alarma: ramase > 0 || schimbari > 0 || nereusite > 0 || deAprobat > 0 || tin > 0 });
       }
       const dim = procesulDeDimineata();
       const rez = dim && dim.campuri.ultimulRezultat;
@@ -313,7 +314,7 @@
       return [
         capOm(),
         h('section', { clasa: 'cerere' },
-          h('div', { clasa: 'de-la' }, a ? avatarAgent(a.personaj, true) : null, h('span', {}, h('b', { text: a ? a.personaj : 'founderOS' }), a ? ' · agentul tău personal ' : '', a ? eticheta() : null)),
+          h('div', { clasa: 'de-la' }, a ? avatarAgent(a.personaj, true) : null, h('span', {}, h('b', { text: a ? a.personaj : 'founderOS' }), a ? ' · asistentul tău personal ' : '', a ? eticheta() : null)),
           h('h1', { text: 'Ce putem face de azi' }),
           h('p', { clasa: 'vorba', text: 'Sunt aici pentru ce e al tău: emailul, calendarul, taskurile. Câțiva pași, în ordinea care îți convine.' }),
           sprePanou()),
@@ -1160,7 +1161,7 @@
       'schimba-procesele': 'schimbă procesele', 'schimba-obiectele': 'schimbă obiectele', 'schimba-promisiunea': 'schimbă promisiunea de valoare',
       'schimba-strategia': 'schimbă strategia', 'schimba-fisele-rolurilor': 'schimbă fișele rolurilor', 'da-taskuri-oamenilor': 'dă taskuri oamenilor',
       'schimba-regulamentul': 'schimbă regulamentul', 'schimba-drepturile': 'schimbă drepturile', 'hotaraste-membrii': 'hotărăște cine e membru',
-      'schimba-mandatele-altor-agenti': 'schimbă mandatele altor agenți', 'lucreaza-cazuri': 'lucrează cazuri', 'face-meseria-organizatiei': 'face meseria organizației',
+      'schimba-mandatele-altor-agenti': 'schimbă mandatele altor asistenți', 'lucreaza-cazuri': 'lucrează cazuri', 'face-meseria-organizatiei': 'face meseria organizației',
       'schimba-programul': 'schimbă programul',
     };
     // Cui trimite asistentul fără să întrebe, pe canale (22 nov.): „email: Mădălina (ofertele Sales One); WhatsApp: Ana”.
@@ -1229,13 +1230,14 @@
         corp: () => h('ul', { clasa: 'pasi-onb' },
           h('li', {}, ic('message-circle'), h('span', {}, `O chemi pe nume în orice discuție: `, h('q', { text: `${nume}, …` }), '.')),
           h('li', {}, ic('square-check-big'), h('span', { text: `Te ajută cu ale tale: taskurile tale din ${l.nume}, pe pagina ta, emailul și calendarul tău. Semnează răspunsul și se retrage.` })),
-          h('li', {}, ic('users'), h('span', { text: 'Ce ține de organizație rămâne la agenții rolurilor (agentul Yobi, agenții de rol), iar discuția rămâne a lor.' })),
+          h('li', {}, ic('users'), h('span', { text: 'Ce ține de organizație rămâne la asistenții rolurilor (asistentul Yobi, asistenții de rol), iar discuția rămâne a lor.' })),
           h('li', {}, ic('shield-check'), h('span', { text: 'Ce învață despre tine rămâne al tău, nu al organizației.' }))) });
     }
     function paginaAgentului(rolId, sub) {
       const r = idx().element(`rol:${rolId}`);
-      if (!r || !r.campuri.areAgent) return [inapoi('#/', 'Pagina ta'), h('h1', { text: 'Agentul nu e aici' })];
+      if (!r || !r.campuri.areAgent) return [inapoi('#/', 'Pagina ta'), h('h1', { text: 'Asistentul nu e aici' })];
       const personal = /^personal-/.test(r.id);
+      const doarAici = !personal && stare.inst.loc.fel === 'personal'; // al omului, dar nu merge cu el în organizații
       const nume = r.campuri.personaj || r.titlu;
       // 2.11.0: pagina memoriei agentului, cu drum înapoi la pagina lui
       if (sub === 'memorie' && PM()) return PM().pagina(r, { inapoi: { href: `#/agent/${rolId}`, text: nume } });
@@ -1249,11 +1251,12 @@
       // „Discut cu <agent>” (contractul 1.24): pe pagina unui agent personal care nu e asistentul (acela are placa lui)
       const discut = personal && r.id !== ROL_ASISTENT && P.discutCu ? P.discutCu({ rol: r.id, element: r.cheie, placeholder: 'de exemplu: hai să începem' }) : null;
       const despre = personal ? `Merge cu tine oriunde lucrezi${orgs.length ? `, și în ${orgs.map((x) => x.nume).join(', ')}` : ''}; ce învață despre tine rămâne al tău.`
+        : doarAici ? 'Lucrează doar aici, în locul tău personal, nu și în organizațiile tale. Ce învață rămâne al tău.'
         : `Orice membru îi poate vorbi. E același pentru ${L.titulariRolului(r).length > 1 ? 'toți titularii rolului' : 'titularul rolului'} și rămâne când pleacă un om.`;
       return [
         // 2.23.0: agentul unui rol al organizației se întoarce la pagina rolului lui
-        inapoi(personal ? '#/placa/asistent' : `#/rol/${r.id}`, personal ? 'Pagina ta' : L.numeRol(r)),
-        felul(personal ? 'agent personal · al tău' : `agent · al rolului ${r.campuri.functie || r.titlu}`, true),
+        inapoi(personal ? '#/placa/asistent' : doarAici ? '#/' : `#/rol/${r.id}`, personal || doarAici ? 'Pagina ta' : L.numeRol(r)),
+        felul(personal ? 'asistent al omului · al tău' : doarAici ? 'asistent al omului · doar aici' : `asistent · al rolului ${r.campuri.functie || r.titlu}`, true),
         h('div', { clasa: 'cap-cu-avatar' }, avatarAgent(nume, true), h('h1', { text: nume }), eticheta(), PM() ? PM().semnTreapta(r) : null),
         h('p', { clasa: 'fraza', text: fraza }),
         h('p', { clasa: 'mic', text: despre }),
@@ -1311,7 +1314,7 @@
       if (panou) {
         const primul = panou.querySelector('.eticheta-setari');
         const randuri = [
-          a ? h('a', { clasa: 'rand-setare', href: `#/agent/${ROL_ASISTENT}` }, avatarAgent(a.personaj), h('span', { text: a.personaj }), h('small', { text: `agentul tău personal · ${vorbe(a.personaj).pagina.toLowerCase()}` })) : null,
+          a ? h('a', { clasa: 'rand-setare', href: `#/agent/${ROL_ASISTENT}` }, avatarAgent(a.personaj), h('span', { text: a.personaj }), h('small', { text: `asistentul tău personal · ${vorbe(a.personaj).pagina.toLowerCase()}` })) : null,
           stare.inst.instalare ? h('a', { clasa: 'rand-setare', href: '#/placa/instalare' }, ic('list-checks'), h('span', { text: `Nivelul ${stare.inst.loc.nivel.numar} · ${stare.inst.loc.nivel.nume}` }), h('small', { text: stare.inst.instalare.complet ? 'complet' : 'instalarea' })) : null,
         ].filter(Boolean);
         const vechi = panou.querySelector('.agent-in-panou');

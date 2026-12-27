@@ -73,7 +73,7 @@ test('serverul: pagina interfeței de bază, cu cheia ca meta și CSP doar „se
   for (const rau of ['/../loc.yaml', '/%2e%2e/loc.yaml', '/..%5cloc.yaml', '/pachet.yaml', '/nu-exista.js']) assert.strictEqual((await fetch(f.url.replace(/\/$/, '') + rau)).status, 404, rau);
 });
 
-test('poza agentului (22 nov.): `GET /server/poza/<rol>` dă imaginea cu tipul ei, fără cheie doar din pagina serverului; 404 fără poză sau cu id rău', async (t) => {
+test('poza asistentului (22 nov.): `GET /server/poza/<rol>` dă imaginea cu tipul ei, fără cheie doar din pagina serverului; 404 fără poză sau cu id rău', async (t) => {
   const { loc } = organizatie();
   const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
   scrie(loc, { 'roluri/vanzari/poza.png': PNG, 'roluri/ssm/poza.jpeg': PNG, 'roluri/calitate/poza.webp': PNG, 'roluri/fara/fisa.md': '---\nid: fara\n---\n' });

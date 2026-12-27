@@ -63,7 +63,7 @@ test('contractul: Zona de lucru pe 1.7 (`om.aplicatie`) merge pe 1.7 și pe o ze
   for (const [v, merge] of [['1.7', true], ['1.8', true], ['1.6', false], ['2.0', false], [undefined, false]]) assert.strictEqual(L.verificaContract({ ...inst, contract: v }) === null, merge, String(v));
 });
 
-test('excepția agentului (36a): taskul unei activități autonome, deschis, la un om; nu și la rol sau închis', () => {
+test('excepția asistentului (36a): taskul unei activități autonome, deschis, la un om; nu și la rol sau închis', () => {
   const idx = L.indexeaza(inst);
   const a = idx.toate('activitate').find((x) => x.campuri.felDeLucru === 'autonom');
   const caz = idx.toate('caz').find((c) => c.campuri.proces === a.id.split('/')[0]) || { id: 'x' };
@@ -159,18 +159,18 @@ test('cine face o activitate, activitatea de după și ramurile care se pot cere
   const idx = L.indexeaza(inst);
   const a = (id) => idx.element(`activitate:ofertare/${id}`);
   // omul întâi, apoi agentul, cu rolul în paranteză (hotărârea lui Liviu, 17 nov., după macheta diagramei)
-  assert.strictEqual(L.cineFace(idx, a('calcul-pret')), 'Mădălina, cu agentul Vera (agentul rolului Vânzări)');
-  assert.strictEqual(L.cineFace(idx, a('redactare')), 'agentul Vera (agentul rolului Vânzări), singur · excepțiile la Mădălina');
+  assert.strictEqual(L.cineFace(idx, a('calcul-pret')), 'Mădălina, cu asistentul Vera (asistentul rolului Vânzări)');
+  assert.strictEqual(L.cineFace(idx, a('redactare')), 'asistentul Vera (asistentul rolului Vânzări), singur · excepțiile la Mădălina');
   assert.strictEqual(L.cineFace(idx, a('trimitere')), 'Mădălina (Vânzări)');
   assert.strictEqual(L.cineFace(idx, idx.element('activitate:facturare/emitere')), 'Luciana (Contabilitate)');
-  assert.strictEqual(L.numeResponsabil(idx, 'rol:vanzari'), 'agentul Vera (agentul rolului Vânzări)');
+  assert.strictEqual(L.numeResponsabil(idx, 'rol:vanzari'), 'asistentul Vera (asistentul rolului Vânzări)');
   // mai mulți titulari: toți apar; celălalt titular vede taskul colegului și îl poate lua
   const multi = JSON.parse(JSON.stringify(inst));
   multi.elemente.find((e) => e.cheie === 'rol:vanzari').campuri.titulari = ['madalina', 'luciana'];
   const calcul = multi.elemente.find((e) => e.tip === 'task' && e.campuri.activitate === 'calcul-pret');
   Object.assign(calcul, { stare: 'in_lucru', responsabil: 'om:madalina' });
   const im = L.indexeaza(multi);
-  assert.strictEqual(L.cineFace(im, im.element('activitate:ofertare/calcul-pret')), 'Mădălina, Luciana, cu agentul Vera (agentul rolului Vânzări)');
+  assert.strictEqual(L.cineFace(im, im.element('activitate:ofertare/calcul-pret')), 'Mădălina, Luciana, cu asistentul Vera (asistentul rolului Vânzări)');
   assert.ok(L.taskurileColegilorDeRol(im, 'luciana').some((t) => t.cheie === calcul.cheie));
   assert.deepStrictEqual(L.taskurileColegilorDeRol(im, 'liviu'), []);
   const redactare = idx.toate('task').find((t) => t.campuri.activitate === 'redactare');
@@ -222,7 +222,7 @@ test('rulările unui rol și amprenta instantaneului (recitirea la 30 de secunde
   assert.notStrictEqual(L.amprenta(inst), L.amprenta(schimbat));
 });
 
-test('răspunsul agentului (pachetul 19): Markdown desfăcut în blocuri, fără semne rămase; HTML-ul din text rămâne text', () => {
+test('răspunsul asistentului (pachetul 19): Markdown desfăcut în blocuri, fără semne rămase; HTML-ul din text rămâne text', () => {
   const b = L.markdown('## Ce am făcut\n\nAm bifat **doi pași** și am scris `task.js`.\nRândul doi, *cursiv*.\n\n- primul\n- [x] al doilea\n  continuat\n1. unu\n2. doi\n\n| Pas | Cine |\n|---|---|\n| bifat | **Hobbs** |\n\n```\ncod <b>\n```\n<script>x</script>');
   assert.deepStrictEqual(b.map((x) => x.fel), ['titlu', 'paragraf', 'lista', 'lista', 'tabel', 'cod', 'paragraf']);
   assert.deepStrictEqual(b[0].rand, [{ fel: 'text', text: 'Ce am făcut' }]);
@@ -243,7 +243,7 @@ test('răspunsul agentului (pachetul 19): Markdown desfăcut în blocuri, fără
 });
 
 // Raportul 20: la o activitate a unui rol fără agent (`agent: false`), pagina oferea „Pornește agentul (Vânzări)”.
-test('rolul fără agent: doar fișa cu „agent: false” spune că nu are; unul necunoscut rămâne al serverului', () => {
+test('rolul fără asistent: doar fișa cu „agent: false” spune că nu are; unul necunoscut rămâne al serverului', () => {
   const rol = (id, areAgent) => ({ tip: 'rol', cheie: `rol:${id}`, id, titlu: id, campuri: { areAgent } });
   const idx = L.indexeaza({ ...inst, elemente: [...inst.elemente, rol('vanzari-x', false), rol('nog-x', true)] });
   assert.strictEqual(L.rolCuAgent(idx, 'vanzari-x'), false);

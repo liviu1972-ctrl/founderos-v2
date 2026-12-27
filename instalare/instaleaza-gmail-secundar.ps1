@@ -227,8 +227,8 @@ else {
 
 # 8. Ce urmează în aplicație
 Titlu '8 din 8: în aplicația Claude'
-Spune '1. Închizi aplicația Claude și o deschizi din nou (dacă e deschisă), ca asistentul să vadă Gmail-ul secundar.'
-Spune ('2. În chatul locului personal ({0}) îi spui asistentului: „hai să verificăm Gmail-ul secundar”. Face o căutare de probă.' -f $PERSONAL)
+Spune '1. Închizi aplicația Claude și o deschizi din nou (dacă e deschisă), ca asistentul personal să vadă Gmail-ul secundar.'
+Spune ('2. În chatul locului personal ({0}) îi spui asistentului personal: „hai să verificăm Gmail-ul secundar”. Face o căutare de probă.' -f $PERSONAL)
 Spune '3. Când Google îți cere acordul, într-un formular al lui („Allow this app to use search_threads?”), alegi „Always allow this tool” la citire (search_threads, get_thread, get_message): așa asistentul citește Gmail-ul secundar și dimineața și seara, fără tine. La trimiteri alegi ce vrei: acordul tău din fereastra aplicației rămâne oricum.'
 
 Titlu 'Gata'

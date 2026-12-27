@@ -30,7 +30,7 @@ $PROGRAM = Join-Path $RADACINA 'program'
 $PERSONAL = Join-Path $RADACINA 'personal'
 $ORGANIZATII = Join-Path $RADACINA 'organizatii'
 $INSTALEAZA = Join-Path $PROGRAM 'instaleaza.js'
-# pachetul agentului Yobi vine cu programul de la 1 dec.: fără el, programul e prea vechi pentru nivelul 2
+# pachetul asistentului Yobi vine cu programul de la 1 dec.: fără el, programul e prea vechi pentru nivelul 2
 $PACHET_YOBI = Join-Path $PROGRAM 'sabloane\pachete\sistem-organizational\pachet.yaml'
 
 function Spune([string]$text) { Write-Host $text }
@@ -82,7 +82,7 @@ function Da([string]$intrebare) {
 
 Titlu 'founderOS: instalarea nivelului 2, organizația'
 if ($DoarVerifica) { Spune 'Doar verific: nu aduc și nu schimb nimic. Spun ce găsesc și ce aș face.' }
-else { Spune 'Fac o organizație nouă sau aduc pe calculator una făcută de altcineva, cu agentul Yobi în ea.' }
+else { Spune 'Fac o organizație nouă sau aduc pe calculator una făcută de altcineva, cu asistentul Yobi în ea.' }
 Spune "Rădăcina: $RADACINA"
 
 # 1. Nivelul 1
@@ -94,7 +94,7 @@ if (-not (Test-Path (Join-Path $PERSONAL 'loc.yaml'))) { Opreste "Nu găsesc loc
 $asistent = Asistentul
 if ($asistent) { Spune "Nivelul 1 e pe calculator: programul și locul personal, cu $asistent." } else { Spune 'Nivelul 1 e pe calculator: programul și locul personal.' }
 
-# 2. Programul la zi: agentul Yobi vine cu el. Scriptul e deja citit întreg, deci îl poate schimba și pe el.
+# 2. Programul la zi: asistentul Yobi vine cu el. Scriptul e deja citit întreg, deci îl poate schimba și pe el.
 Titlu 'Pasul 2: programul la zi'
 if ($DoarVerifica) {
   $ultima = & git -C $PROGRAM log -1 --format=%cd --date=short
@@ -106,7 +106,7 @@ if ($DoarVerifica) {
   else { Spune 'Programul e la zi.' }
 }
 if (-not (Test-Path $PACHET_YOBI)) {
-  Opreste 'Programul de pe calculator e prea vechi pentru nivelul 2: nu are agentul Yobi. Verifică legătura la internet și accesul contului GitHub la program, apoi pornește din nou acest program.'
+  Opreste 'Programul de pe calculator e prea vechi pentru nivelul 2: nu are asistentul Yobi. Verifică legătura la internet și accesul contului GitHub la program, apoi pornește din nou acest program.'
 }
 $existente = Organizatiile
 if ($existente.Count) { Spune ('Organizațiile de pe acest calculator: {0}.' -f ($existente -join ', ')) } else { Spune 'Pe acest calculator nu e încă nicio organizație.' }
@@ -116,7 +116,7 @@ $alegere = "$Fel".Trim().ToLower()
 if ($DoarVerifica) {
   Titlu 'Doar am verificat'
   Ar 'întreb dacă faci o organizație nouă (ești fondatorul ei) sau intri într-una făcută de altcineva (ești coleg).'
-  Ar 'fondatorului îi cer numele organizației, colegii (numele întreg și ce pot face) și adresa depozitului ei de pe GitHub (privat și gol), apoi fac organizația, cu agentul Yobi și cu colegii în membri, și o leg de depozit.'
+  Ar 'fondatorului îi cer numele organizației, colegii (numele întreg și ce pot face) și adresa depozitului ei de pe GitHub (privat și gol), apoi fac organizația, cu asistentul Yobi și cu colegii în membri, și o leg de depozit.'
   Ar 'colegului îi cer adresa depozitului și aduc organizația pe calculator.'
   if ($Nume.Trim()) { Ar ('organizația „{0}” ar sta în {1}.' -f $Nume.Trim(), (Join-Path $ORGANIZATII (Id-Organizatie $Nume.Trim()))) }
   Spune 'N-am schimbat nimic. Pornește programul fără -DoarVerifica ca să facă pașii marcați cu „Aș face”.'
@@ -184,14 +184,14 @@ if ($alegere -eq 'fondator') {
     & node $INSTALEAZA organizatie copie $depozit --loc $id
     if ($LASTEXITCODE -eq 0) { $copie = $true } else { Spune 'Copia n-a mers: mai sus scrie de ce. Organizația e făcută; după ce lămurești, pornești din nou programul, cu același nume.' }
   } else {
-    Spune 'Fără copie deocamdată. O faci mai târziu pornind din nou programul, cu același nume, sau cu agentul Yobi, la onboarding.'
+    Spune 'Fără copie deocamdată. O faci mai târziu pornind din nou programul, cu același nume, sau cu asistentul Yobi, la onboarding.'
   }
 
   Titlu 'Ce a rămas de făcut cu mâna'
   Spune '1. Colegii: pe github.com, în depozit, „Settings”, „Collaborators”, „Add people”, cu numele de utilizator GitHub al fiecăruia. Fiecare primește pe email invitația și apasă „Accept invitation”.'
   Spune ('2. În aplicația Claude, fila „Code”, faci un „environment” nou cu folderul {0} (chiar el), în modul „Auto”.' -f $loc)
-  Spune '3. Scrii: agentul Yobi, hai să facem onboardingul'
-  Spune '4. Un coleg pe care nu l-ai pus acum îl adaugi oricând: pornești din nou acest program, cu același nume, sau îi spui agentului Yobi „adaugă-l în membri pe <numele întreg>” și deschizi apoi o sesiune nouă în organizație, ca adăugarea să ajungă pe GitHub.'
+  Spune '3. Scrii: asistentul Yobi, hai să facem onboardingul'
+  Spune '4. Un coleg pe care nu l-ai pus acum îl adaugi oricând: pornești din nou acest program, cu același nume, sau îi spui asistentului Yobi „adaugă-l în membri pe <numele întreg>” și deschizi apoi o sesiune nouă în organizație, ca adăugarea să ajungă pe GitHub.'
   if ($copie) { Spune ('5. Fiecare coleg pornește acest program pe calculatorul lui, alege 2 și dă adresa: {0}' -f $depozit) }
   exit 0
 }
@@ -211,7 +211,7 @@ foreach ($o in (Organizatiile)) { $p = Join-Path $ORGANIZATII $o; if ((Adresa-De
 if ($loc) { Spune "Organizația e în $loc." } else { $loc = Join-Path $ORGANIZATII '<numele ei>' }
 
 Titlu 'Ce a rămas de făcut cu mâna'
-Spune '1. Dacă mai sus scrie „Nu ești în membrii organizației”: îi spui fondatorului să te adauge, cu id-ul scris acolo (cu programul acesta sau cu agentul Yobi), apoi pornești din nou acest program, tot cu 2.'
+Spune '1. Dacă mai sus scrie „Nu ești în membrii organizației”: îi spui fondatorului să te adauge, cu id-ul scris acolo (cu programul acesta sau cu asistentul Yobi), apoi pornești din nou acest program, tot cu 2.'
 Spune ('2. În aplicația Claude, fila „Code”, faci un „environment” nou cu folderul {0} (chiar el), în modul „Auto”.' -f $loc)
 if ($asistent) { Spune ('3. Scrii: {0}, ce e organizația aceasta?' -f $asistent) } else { Spune '3. Scrii numele asistentului tău, apoi: ce e organizația aceasta?' }
 exit 0

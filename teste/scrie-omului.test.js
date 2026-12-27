@@ -88,7 +88,7 @@ test('S174: rutina întreagă pe calculator: pagina pleacă pe WhatsApp din înc
   const ag = ceas('agent', ref);
   assert.strictEqual(ag.status, 0, ag.stderr);
   assert.match(ag.stdout, /Programul \([^)]+, fără model\) i-a scris omului:[\s\S]*Rezultat: reusita — scris omului pe slack/);
-  assert.deepStrictEqual(primite('slack').map((x) => x.text), ['**Pagina** a mers azi, la ' + /la (\d+:\d\d)/.exec(primite('slack')[0].text)[1] + '.\n12 emailuri, 3 așteaptă răspuns\nPagina întreagă e pe placa asistentului, în aplicația founderOS.']);
+  assert.deepStrictEqual(primite('slack').map((x) => x.text), ['**Pagina** a mers azi, la ' + /la (\d+:\d\d)/.exec(primite('slack')[0].text)[1] + '.\n12 emailuri, 3 așteaptă răspuns\nPagina întreagă e pe placa asistentului personal, în aplicația founderOS.']);
   const fin = ceas('incheie', ref, '--rezultat', 'reusita', '--rezumat', 'scris omului pe slack');
   assert.strictEqual(fin.status, 0, fin.stderr);
   assert.match(fin.stdout, /cazul .* s-a închis/);

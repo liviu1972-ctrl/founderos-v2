@@ -92,11 +92,11 @@ function Legat([string]$id) {
   return $false
 }
 
-# Manifestul aplicației agentului (`slack.js manifest`) și id-ul propus: numele botului din manifest, pe care programul
-# îl face din personajul agentului (litere mici, fără diacritice).
+# Manifestul aplicației asistentului (`slack.js manifest`) și id-ul propus: numele botului din manifest, pe care programul
+# îl face din personajul asistentului (litere mici, fără diacritice).
 function Manifestul([string]$rol) {
   $r = Node-Text @($SLACK_JS, 'manifest', 'x', '--agent', $rol)
-  if ($r.cod -ne 0) { Opreste ('Manifestul pentru „{0}” n-a mers: {1} Dacă rolul nu e în locul personal, spune-i asistentului să-l facă, apoi pornește din nou acest program; ce e făcut se sare.' -f $rol, $r.text) }
+  if ($r.cod -ne 0) { Opreste ('Manifestul pentru „{0}” n-a mers: {1} Dacă rolul nu e în locul personal, spune-i asistentului personal să-l facă, apoi pornește din nou acest program; ce e făcut se sare.' -f $rol, $r.text) }
   $propus = ''
   if ($r.text -match '(?m)^\s+display_name:\s*"?([a-z0-9._-]+)"?\s*$') { $propus = ($Matches[1] -replace '[^a-z0-9-]', '-').Trim('-') }
   return [pscustomobject]@{ text = $r.text; propus = $propus }
@@ -113,14 +113,14 @@ function Intreaba([string]$text, [string]$implicit, [string]$forma, [string]$exp
   }
 }
 
-# Pașii 4–6, pentru un agent personal.
+# Pașii 4–6, pentru un asistent al omului.
 function Leaga-Agent([string]$rolImplicit) {
-  Titlu '4 din 6: aplicația agentului în Slack'
-  $rol = Intreaba 'Rolul agentului' $rolImplicit '^personal-[a-z0-9-]+$' 'Rolul unui agent personal începe cu „personal-” (de exemplu personal-asistent, personal-coach).'
+  Titlu '4 din 6: aplicația asistentului în Slack'
+  $rol = Intreaba 'Rolul asistentului' $rolImplicit '^personal-[a-z0-9-]+$' 'Rolul unui asistent al tău începe cu „personal-” (de exemplu personal-asistent, personal-coach).'
   $m = Manifestul $rol
   $implicitId = $m.propus
   if (-not $implicitId) { $implicitId = ($rol -replace '^personal-', '') }
-  $id = Intreaba 'Id-ul scurt al agentului, cu litere mici, fără diacritice' $implicitId '^[a-z][a-z0-9-]{0,40}$' 'Id-ul are doar litere mici, cifre și cratimă, și începe cu o literă (de exemplu: ada).'
+  $id = Intreaba 'Id-ul scurt al asistentului, cu litere mici, fără diacritice' $implicitId '^[a-z][a-z0-9-]{0,40}$' 'Id-ul are doar litere mici, cifre și cratimă, și începe cu o literă (de exemplu: ada).'
   # `-match` nu ține seama de litere mari: „Janice” trecea de regulă (proba lui Liviu, 22 nov.).
   $id = $id.ToLower()
   $k = $id.ToUpper().Replace('-', '_')
@@ -169,7 +169,7 @@ function Leaga-Agent([string]$rolImplicit) {
   if (Legat $id) { Spune ('Aplicația „{0}” e deja legată; n-o leg din nou.' -f $id) }
   else { Node-Sau-Opreste 'Legarea' 'Verifică pașii din Slack și cheile din .env, apoi pornește din nou acest program.' @($SLACK_JS, 'leaga', $id, '--agent', $rol) }
   Node-Sau-Opreste 'Pornirea ușii' 'Pornește din nou acest program; dacă tot nu merge, trimite-i adminului mesajul de mai sus.' @($CONECTOR, 'usa', 'porneste', 'slack', '--loc', $PERSONAL)
-  Spune 'Gata: scrie-i agentului „Bună” în Slack (la „Apps”, aplicația lui). Îți răspunde.'
+  Spune 'Gata: scrie-i asistentului „Bună” în Slack (la „Apps”, aplicația lui). Îți răspunde.'
 }
 
 Titlu 'founderOS: Slack, în spațiul personal'
@@ -231,16 +231,16 @@ elseif ($DoarVerifica) {
   Node-Sau-Opreste 'Instalarea pachetului slack' 'Trimite-i adminului mesajul de mai sus.' @($CONECTOR, 'instaleaza', 'slack', '--loc', $PERSONAL)
 }
 
-# 4–6. Aplicațiile agenților personali. Cu -DoarVerifica, doar ce s-ar face pentru asistent.
+# 4–6. Aplicațiile asistenților omului. Cu -DoarVerifica, doar ce s-ar face pentru asistent.
 if ($DoarVerifica) {
-  Titlu '4–6: aplicația asistentului în Slack'
+  Titlu '4–6: aplicația asistentului personal în Slack'
   if (-not (Test-Path $SLACK_JS)) {
-    Ar 'întreb rolul agentului (implicit personal-asistent) și id-ul lui, scriu manifestul aplicației, îl deschid în Notepad și spun pașii din Slack; pregătesc cele două chei în .env, leg aplicația și pornesc ușa.'
+    Ar 'întreb rolul asistentului (implicit personal-asistent) și id-ul lui, scriu manifestul aplicației, îl deschid în Notepad și spun pașii din Slack; pregătesc cele două chei în .env, leg aplicația și pornesc ușa.'
   } else {
     $m = Manifestul 'personal-asistent'
     $id = $m.propus
     $k = $id.ToUpper().Replace('-', '_')
-    Spune ('Manifestul asistentului se face (id-ul propus: „{0}”).' -f $id)
+    Spune ('Manifestul asistentului personal se face (id-ul propus: „{0}”).' -f $id)
     if ((Are-Cheie "SLACK_${k}_BOT" 'xoxb-') -and (Are-Cheie "SLACK_${k}_APP" 'xapp-')) { Spune ('Cheile lui „{0}” sunt în .env.' -f $id) }
     else { Ar "scriu manifestul în $env:TEMP\founderos-slack-$id.yaml, spun pașii din Slack și pregătesc în .env rândurile SLACK_${k}_BOT= și SLACK_${k}_APP=." }
     if (Legat $id) { Spune ('Aplicația „{0}” e legată.' -f $id) } else { Ar ('leg aplicația „{0}” (slack.js leaga) și pornesc ușa.' -f $id) }
@@ -253,10 +253,10 @@ if ($DoarVerifica) {
 
 Leaga-Agent 'personal-asistent'
 
-# 7. Alți agenți personali
+# 7. Alți asistenți ai omului
 while ($true) {
   Spune ''
-  $r = Read-Host 'Mai legi un agent personal, de exemplu coach-ul? (da / nu)'
+  $r = Read-Host 'Mai legi un asistent al tău, de exemplu coach-ul? (da / nu)'
   if ("$r".Trim().ToLower() -ne 'da') { break }
   Leaga-Agent 'personal-coach'
 }

@@ -35,7 +35,7 @@ function delta({ cuPromisiune = false, cuCriteriu = false } = {}) {
     'operational/obiecte/lead.md': '---\nid: lead\ntitlu: "Lead"\nalte_nume: [client potențial]\nstari:\n  - { id: necalificat, titlu: "necalificat" }\n  - { id: calificat, titlu: "calificat", criteriu: "are buget și termen" }\nunde: "MiniCRM"\n---\n\nCineva care ar putea cumpăra.\n',
     'operational/obiecte/oferta.md': '---\nid: oferta\ntitlu: "Ofertă"\nstari:\n  - { id: ciorna, titlu: "ciornă" }\n  - trimisă\n---\n\nPrețul și condițiile propuse unui client.\n',
   });
-  if (cuPromisiune) scrie(loc, { 'promisiune.md': '---\npromisiunea: "Tipăriturile ajung la client gata de folosit, în 48 de ore."\nresponsabil: om:ana\nrevizuire: anual\nprofiluri:\n  - { cui: "agenții de evenimente", nevoia: "materiale la timp", produsul: "tipar digital", unicitatea: "48 de ore", beneficiul: "evenimentul pornește la oră" }\n---\n\nCiorna de la onboarding.\n' });
+  if (cuPromisiune) scrie(loc, { 'promisiune.md': '---\npromisiunea: "Tipăriturile ajung la client gata de folosit, în 48 de ore."\nresponsabil: om:ana\nrevizuire: anual\nprofiluri:\n  - { cui: "asistenții de evenimente", nevoia: "materiale la timp", produsul: "tipar digital", unicitatea: "48 de ore", beneficiul: "evenimentul pornește la oră" }\n---\n\nCiorna de la onboarding.\n' });
   return loc;
 }
 
@@ -142,7 +142,7 @@ test('promisiunea de valoare: forma, profilurile; verificarea revizuirii, a resp
   const loc = delta({ cuPromisiune: true, cuCriteriu: true });
   assert.deepStrictEqual(o.promisiune(loc), {
     promisiunea: 'Tipăriturile ajung la client gata de folosit, în 48 de ore.', responsabil: 'om:ana', revizuire: 'anual',
-    profiluri: [{ cui: 'agenții de evenimente', nevoia: 'materiale la timp', produsul: 'tipar digital', unicitatea: '48 de ore', beneficiul: 'evenimentul pornește la oră' }],
+    profiluri: [{ cui: 'asistenții de evenimente', nevoia: 'materiale la timp', produsul: 'tipar digital', unicitatea: '48 de ore', beneficiul: 'evenimentul pornește la oră' }],
     text: 'Ciorna de la onboarding.', cale: 'promisiune.md',
   });
   scrie(loc, { 'promisiune.md': '---\npromisiunea: "x"\nresponsabil: ana\nrevizuire: saptamanal\nprofiluri: agentii\n---\n' });

@@ -130,7 +130,7 @@ test('„Activitatea mea”: observațiile, livrabilele de acceptat, taskurile d
   P.creeazaLivrabil(loc, 'preturi', { titlu: 'Procedura', responsabil: 'om:liviu', termen: '2026-12-01' }, LIVIU);
   P.creeazaLivrabil(loc, 'site', { titlu: 'Schița', responsabil: 'om:teodora', stare: 'de_acceptat' }, TEO); // proiectul Teodorei
   const dinLivrabil = T.creeaza(loc, { titlu: 'Cere ofertele vechi', responsabil: 'om:liviu', proiect: 'preturi', livrabil: 'procedura', termen: '2026-11-20' }, LIVIU);
-  const liber = T.creeaza(loc, { titlu: 'Schimbă parola agentului', responsabil: 'om:liviu', termen: '2026-11-18' }, LIVIU);
+  const liber = T.creeaza(loc, { titlu: 'Schimbă parola asistentului', responsabil: 'om:liviu', termen: '2026-11-18' }, LIVIU);
   T.creeaza(loc, { titlu: 'Al Teodorei', responsabil: 'om:teodora' }, TEO);
   const nou = J.adauga(loc, { text: 'Logourile stau cinci zile la client.', fel: 'problema' }, TEO);
   const analizata = J.adauga(loc, { text: 'Clienții întreabă de două ori de termen.' }, TEO);

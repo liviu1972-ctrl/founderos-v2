@@ -258,7 +258,7 @@ test('S99: răspunsul într-un fir: send_message cu firul către cineva la „pe
   assert.strictEqual(a.pazeste(GMAIL, { draftId: 'r-1', to: [MADA] }).decizie, 'ask', 'o ciornă trimisă pleacă cu destinatarii ei');
 });
 
-test('S100: asistentul nu-și scrie singur lista: comanda și fișierele cer fereastra, în orice loc; nu sunt între comenzile unei rulări', () => {
+test('S100: asistentul personal nu-și scrie singur lista: comanda și fișierele cer fereastra, în orice loc; nu sunt între comenzile unei rulări', () => {
   const a = om();
   const org = path.join(a.r, 'organizatii', 'yobi');
   execFileSync('node', [path.join(PROGRAM, 'loc-nou.js'), org, '--nume', 'Yobi', '--fel', 'organizatie', '--om', 'ela', '--nume-om', 'Ela Popa'], { stdio: 'pipe', env: a.env });
@@ -275,7 +275,7 @@ test('S100: asistentul nu-și scrie singur lista: comanda și fișierele cer fer
   assert.ok(!actiuni.pentruRulare(['scriere-fisiere'], '/p', { rol: 'personal-asistent', catreOm: true }).some((u) => /destinatari/.test(u)));
 });
 
-test('S101: pagina asistentului: „Trimite fără să te mai întrebe” cu destinatarii pe canale, la cerere ce a plecat; rândul liniștit de pe placă', () => {
+test('S101: pagina asistentului personal: „Trimite fără să te mai întrebe” cu destinatarii pe canale, la cerere ce a plecat; rândul liniștit de pe placă', () => {
   const t = fs.readFileSync(path.join(PROGRAM, 'interfete', 'baza', 'pagina', 'omul.js'), 'utf8');
   assert.match(t, /h\('dt', \{ text: 'Trimite fără să te mai întrebe' \}\), h\('dd', \{ text: peCanale\(d\.permite\) \}\)/);
   assert.match(t, /Ce a trimis fără să te întrebe · /);
@@ -376,7 +376,7 @@ test('verificarea lunară de securitate: destinatarii la „permite” în inven
   assert.deepStrictEqual(v.permite, ['Mădălina']);
   assert.ok(v.schimbari.some((x) => /Destinatarii: „Mădălina” la permite/.test(x.subiect)));
   const t = S.text({ luna, om: 'ela', admini: [], admin_agenti: null, secrete: { gasite: [], fisiere: 0, fara_git: false }, conectori: { conectati: [], conturi_de_serviciu: [] }, procese: [], unelte_lipsa: [], allow: [], model: { schimbari: [], fara_git: false }, fise_si_reguli: [], roluri: [], destinatari: v });
-  assert.match(t, /Destinatarii omului \(destinatari\.yaml\): asistentul scrie fără acord omului și acestora: Mădălina\.\nLista, schimbată în lună:\n(- .*\n)*- \d{4}-\d{2}-\d{2} · P · Destinatarii: „Mădălina” la permite\n/);
+  assert.match(t, /Destinatarii omului \(destinatari\.yaml\): asistentul personal scrie fără acord omului și acestora: Mădălina\.\nLista, schimbată în lună:\n(- .*\n)*- \d{4}-\d{2}-\d{2} · P · Destinatarii: „Mădălina” la permite\n/);
 });
 
 test('drepturile din citesteDrepturi rămân citite proaspăt de pază (o schimbare a omului se vede la apelul următor)', () => {
@@ -504,7 +504,7 @@ test('130, „doar lista ei” (hotărârea lui Liviu, 10 dec.): într-o rulare 
   assert.strictEqual(trimite(['comenzi@furnizor.ro'], fara(a.personal)).decizie, 'deny');
 });
 
-test('textul rulării: emailul unui rol al organizației își spune agentul; în locul personal și fără trimitere, nimic', () => {
+test('textul rulării: emailul unui rol al organizației își spune asistentul; în locul personal și fără trimitere, nimic', () => {
   const a = om();
   const o = organizatia(a);
   fs.mkdirSync(path.join(o.loc, 'roluri', 'aprovizionare'), { recursive: true });

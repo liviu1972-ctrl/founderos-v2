@@ -52,7 +52,7 @@
                 "beneficiul": "nicio cameră neocupată din lipsă de lenjerie"
               }
             ],
-            "text": "Scrisă la onboarding, cu agentul Yobi.",
+            "text": "Scrisă la onboarding, cu asistentul Yobi.",
             "cale": "promisiune.md"
           },
           "goluri": [
@@ -998,7 +998,7 @@
           "descriere": "Mai puțină hârtie, mai puține drumuri, totul în CRM.",
           "directia": "Vânzările lucrează doar în CRM; nu mai ținem evidențe în tabele.",
           "deCe": "Ofertarea durează 12 ore pe săptămână, mai ales din copiat date.",
-          "obiectiv": "Munca repetitivă a vânzărilor se face cu agenții",
+          "obiectiv": "Munca repetitivă a vânzărilor se face cu asistenții",
           "masura": "ore pe săptămână la ofertare",
           "tinta": "sub 5",
           "orizont": "2027-06-30",
@@ -4985,7 +4985,7 @@
         "responsabil": "om:liviu",
         "directia": "Vânzările lucrează doar în CRM; nu mai ținem evidențe în tabele.",
         "deCe": "Ofertarea durează 12 ore pe săptămână, mai ales din copiat date.",
-        "obiectiv": "Munca repetitivă a vânzărilor se face cu agenții",
+        "obiectiv": "Munca repetitivă a vânzărilor se face cu asistenții",
         "masura": "ore pe săptămână la ofertare",
         "tinta": "sub 5",
         "orizont": "2027-06-30",
@@ -5008,7 +5008,7 @@
             "descriere": "Mai puțină hârtie, mai puține drumuri, totul în CRM.",
             "directia": "Vânzările lucrează doar în CRM; nu mai ținem evidențe în tabele.",
             "deCe": "Ofertarea durează 12 ore pe săptămână, mai ales din copiat date.",
-            "obiectiv": "Munca repetitivă a vânzărilor se face cu agenții",
+            "obiectiv": "Munca repetitivă a vânzărilor se face cu asistenții",
             "masura": "ore pe săptămână la ofertare",
             "tinta": "sub 5",
             "orizont": "2027-06-30",
@@ -6855,7 +6855,7 @@
     "interzis": {
       "eroare": {
         "cod": "interzis",
-        "mesaj": "„activitate.modifica”: modelul organizației (macroprocese, procese, activități, divizii, roluri) nu se scrie prin contract; îl schimbă oamenii, cu agentul, din chat sau din aplicație.",
+        "mesaj": "„activitate.modifica”: modelul organizației (macroprocese, procese, activități, divizii, roluri) nu se scrie prin contract; îl schimbă oamenii, cu asistentul, din chat sau din aplicație.",
         "camp": "operatie",
         "actual": null
       }
@@ -9226,7 +9226,7 @@
       "peste": false,
       "schimbatLa": null,
       "schimbatDe": null,
-      "text": "# Regulamentul Tipografiei Delta\n\nObligă pe toți, oameni și agenți. Îl schimbă doar Luciana, responsabila organizației.\n\n## Comenzile\n\n- Nicio comandă nu intră în producție fără „bun de tipar” semnat de client.\n- Ce promite cineva unui client se scrie în comandă, nu doar în email.\n\n## Prețurile și plățile\n\n- Reducerile până la 10% le aprobă Andreea; peste 10%, Luciana.\n- Furnizorii se plătesc la 15 zile.\n\n## Programul\n\n- Tura de noapte nu lucrează sâmbăta, din decembrie.\n\n## Oamenii și datele\n\n- Datele clienților nu pleacă în afara firmei, nici către furnizori.\n- Agenții nu trimit nimic unui client fără ochii unui om.\n- La un accident, întâi o suni pe Luciana, apoi scrii.\n"
+      "text": "# Regulamentul Tipografiei Delta\n\nObligă pe toți, oameni și asistenți. Îl schimbă doar Luciana, responsabila organizației.\n\n## Comenzile\n\n- Nicio comandă nu intră în producție fără „bun de tipar” semnat de client.\n- Ce promite cineva unui client se scrie în comandă, nu doar în email.\n\n## Prețurile și plățile\n\n- Reducerile până la 10% le aprobă Andreea; peste 10%, Luciana.\n- Furnizorii se plătesc la 15 zile.\n\n## Programul\n\n- Tura de noapte nu lucrează sâmbăta, din decembrie.\n\n## Oamenii și datele\n\n- Datele clienților nu pleacă în afara firmei, nici către furnizori.\n- Agenții nu trimit nimic unui client fără ochii unui om.\n- La un accident, întâi o suni pe Luciana, apoi scrii.\n"
     },
     "hotarari": [
       {
@@ -9685,7 +9685,7 @@
             "subiect": "observatie:2026-11-24-vorbe-diferite-despre-termene",
             "titlu": "Vorbe diferite despre termene",
             "text": "Vorbe diferite despre termene: Luciana a spus „la broșuri le spunem 5 zile lucrătoare, nu mai mult”, Andreea a spus „la broșuri promitem 7 zile, ca să avem rezervă la legătorie”.",
-            "detaliu": "Spuse agentului rolului vanzari; despre proces:productie, de care răspunzi tu. Rămân amândouă până alegi.",
+            "detaliu": "Spuse asistentului rolului vanzari; despre proces:productie, de care răspunzi tu. Rămân amândouă până alegi.",
             "din": "2026-11-24",
             "observatie": "2026-11-24-vorbe-diferite-despre-termene",
             "vorbe": [

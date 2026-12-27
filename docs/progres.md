@@ -408,6 +408,11 @@ Hotărârea lui Liviu, 19 dec., pe macheta `lucru/machete/v-gesturile-pe-diagram
 - [x] **Decizie după decizie** (metodologia 1.8, contractul 1.28; 2.46.0, Zona de lucru 1.33.0, pachetul agentului Yobi 0.1.16; §19, 157; S279–S280): o ieșire duce la altă decizie; romburile una după alta pe diagramă; la „Gata”, drumul întreg; întrebarea dublă la „De lămurit”; încercat pe un model inventat cu forma Contractării de la Yobi, strâns și desfăcut, și pe SalesONE de probă
 - [ ] 👤 Liviu desparte la Yobi Manufacturing rombul „E leadul calificat? Produsul e…” în două decizii (vorbind cu agentul Yobi, pe diagramă) și se uită la desen
 - [ ] 👤 Mădălina citește metodologia 1.8 (fraza despre decizie)
+- [x] **„Asistent AI” și „agent AI”** (metodologia 1.9; aplicația 2.47.0, Zona de lucru 1.34.0, pachetul asistentului Yobi 0.1.17; §3, §19, 160; S283), 27 dec.: AI-ul unui rol e „asistentul”, „agent” e cum lucrează la ce face singur; textele aplicației, ale programului, ale instalării, ale șabloanelor, ale contractului (fără versiune nouă) și ghidurile; numele vechi se recunosc mai departe; paza în `teste/nume-retrase.test.js`. Încercat pe Atelier Nord inventat, pe ecran și în chat: la „agentul Yobi, cine ești”, răspunde „asistentul Yobi”. Rămân cu vorba veche, dinadins: §19, istoricele, documentele de arhitectură, comentariile din cod și numele tehnice
+- [x] **Asistentul nou, făcut în loc** (`cunoastere/asistent-nou.md`; §7, §19, 161; S282), 27 dec.: opt pași, de la trei situații reale la probă. Încercat cap-coadă pe Ilinca Marin, inventată, în șapte ture: Ada n-a scris fișa la prima propoziție, a făcut taskul, a recomandat un asistent separat, a arătat fișa, l-a făcut pe Tudor (`finante`, doar în locul personal), iar într-o discuție nouă Tudor a răspuns corect la cele trei situații și a spus ce-i lipsește (luna octombrie, prețul vacanței). Pasul 8, ce face singur, neîncercat pe viu. Găsit în probă și reparat: un asistent „doar aici” nu apărea în meniul omului
+- [ ] 👤 Liviu își face asistentul de finanțe, primul caz real: în locul personal, „Janice, vreau un asistent pentru banii mei și ai familiei”
+- [ ] 👤 Mădălina citește metodologia 1.9 (§12, asistentul AI și agentul AI)
+- [ ] Pachetele din locul pachetelor și scheletul rețetei trec pe „asistent”, la următoarea lor versiune
 
 ## Lista 2. Pachetele de roluri
 

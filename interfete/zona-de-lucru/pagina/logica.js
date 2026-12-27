@@ -206,7 +206,7 @@
     return !!r && r.tip === 'rol' && (ID_YOBI.indexOf(r.id) >= 0 || ID_YOBI.indexOf(String((r.campuri && r.campuri.pachet) || '').split(/[@\s]/)[0]) >= 0);
   }
   // „agentul X”, fără să-l spună de două ori; `alAgentului` e forma „a cui”: „agentului Yobi”, „lui Tudor”.
-  function cuAgentul(nume) { return /^agentul\s/i.test(String(nume)) ? String(nume) : 'agentul ' + nume; }
+  function cuAgentul(nume) { return /^asistentul\s/i.test(String(nume)) ? String(nume) : 'asistentul ' + String(nume).replace(/^agentul\s+/i, ''); }
   function mare(t) { t = String(t || ''); return t ? t[0].toUpperCase() + t.slice(1) : t; }
   function numeleAgentilor(inst) {
     var yobi = {};
@@ -355,7 +355,7 @@
   // Cine poate fi responsabil al unui task: oamenii și rolurile locului (asistenții personali nu primesc taskuri de aici).
   function responsabili(idx) {
     return idx.inst.actori.filter(function (a) { return a.tip === 'om' || a.tip === 'rol'; })
-      .map(function (a) { return { ref: a.ref, text: a.tip === 'rol' ? (a.titlu ? cuAgentul(a.nume) + ' (agentul rolului ' + a.titlu + ')' : a.nume) : a.nume }; });
+      .map(function (a) { return { ref: a.ref, text: a.tip === 'rol' ? (a.titlu ? cuAgentul(a.nume) + ' (asistentul rolului ' + a.titlu + ')' : a.nume) : a.nume }; });
   }
 
   // Răspunsul agentului e Markdown (pachetul 19): îl desfacem în blocuri și bucăți de rând, pe care pagina le
@@ -431,7 +431,7 @@
   // ---------- Zona de lucru (contractul 1.4, §13) ----------
 
   // Inițialele unui nume, pentru semnul omului sau al agentului: „Ana Ilie” → „AI”.
-  function initiale(nume) { return String(nume || '?').replace(/^agentul\s+/i, '').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase() || '?'; }
+  function initiale(nume) { return String(nume || '?').replace(/^(asistentul|agentul)\s+/i, '').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase() || '?'; }
 
   // Procesul e în sistemul de lucru de bază? (1.4: `sistemDeLucru.id`; un instantaneu mai vechi n-are câmpul: baza)
   function inBaza(p) { return !p || !p.campuri.sistemDeLucru || p.campuri.sistemDeLucru.id === 'baza'; }
@@ -568,7 +568,7 @@
   // Agentul unui rol, pe limba omului (hotărârea lui Liviu, 17 nov., după macheta diagramei): „agentul Uhura (agentul
   // rolului Manager de cont)”.
   function agentulRolului(rol) {
-    return cuAgentul(rol.campuri.personaj || rol.titlu) + ' (agentul rolului ' + numeRol(rol) + ')';
+    return cuAgentul(rol.campuri.personaj || rol.titlu) + ' (asistentul rolului ' + numeRol(rol) + ')';
   }
   // Cine răspunde de ceva (un task, un livrabil): un om sau asistentul lui, cu numele; agentul unui rol, ca mai sus.
   function numeResponsabil(idx, ref) {
@@ -589,7 +589,7 @@
   // '' fără gazdă scrisă, la un rol fără agent și la un instantaneu fără câmp.
   function gazdaRolului(idx, rol) {
     var g = rol && rol.campuri && rol.campuri.areAgent ? rol.campuri.gazda : null;
-    return g ? 'Ce cere calculator rulează la ' + numeActor(idx, 'om:' + g) + ', gazda agentului.' : '';
+    return g ? 'Ce cere calculator rulează la ' + numeActor(idx, 'om:' + g) + ', gazda asistentului.' : '';
   }
 
   // Cine face o activitate, cu omul întâi (hotărârea lui Liviu, 17 nov., după macheta diagramei; înlocuiește „rolul în
@@ -611,10 +611,10 @@
     var fel = a.campuri.felDeLucru;
     var inainte;
     var dupa = ')';
-    if (fel === 'autonom') { inainte = (agent ? cuAgentul(agent) : 'agentul ') + ' (agentul rolului '; dupa = '), singur' + (t.length ? ' · excepțiile la ' + t.join(', ') : ''); }
-    else if (fel === 'asistat' && agent) inainte = oameni + ', cu ' + cuAgentul(agent) + ' (agentul rolului ';
+    if (fel === 'autonom') { inainte = (agent ? cuAgentul(agent) : 'asistentul ') + ' (asistentul rolului '; dupa = '), singur' + (t.length ? ' · excepțiile la ' + t.join(', ') : ''); }
+    else if (fel === 'asistat' && agent) inainte = oameni + ', cu ' + cuAgentul(agent) + ' (asistentul rolului ';
     else inainte = oameni + ' (';
-    inainte = inainte.replace('agentul  (', 'agentul (');
+    inainte = inainte.replace('asistentul  (', 'asistentul (');
     return { rol: rol, oameni: t.join(', '), agent: agent, inainte: inainte, dupa: dupa, text: inainte + numeRol(rol) + dupa };
   }
   function cineFace(idx, a) { return cineFaceParti(idx, a).text; }
@@ -982,7 +982,7 @@
   // Cine poate primi un task sau un livrabil din aplicație: oamenii (membrii founderOS) și rolurile cu agent.
   function responsabiliOameni(idx) {
     return idx.inst.actori.filter(function (a) { return a.tip === 'om' || (a.tip === 'rol' && rolCuAgent(idx, a.id)); })
-      .map(function (a) { return { ref: a.ref, text: a.tip === 'rol' ? cuAgentul(a.nume) + ' (agentul rolului ' + (a.titlu || a.id) + ')' : a.nume }; });
+      .map(function (a) { return { ref: a.ref, text: a.tip === 'rol' ? cuAgentul(a.nume) + ' (asistentul rolului ' + (a.titlu || a.id) + ')' : a.nume }; });
   }
 
   // Procesele și activitățile modelului, pentru „Ce se schimbă în model?” la închiderea unui proiect.
@@ -1136,12 +1136,12 @@
 
   // Modelul pe care rulează singur un agent (contractul 1.21, `modelRulare`; hotărârea lui Liviu, 1 dec.: „la fiecare
   // agent modelul”), pe limba omului, pentru rândul „Cât costă”: { scurt: „rulează singur pe Sonnet”, din, cum } sau null.
-  var DIN_MODEL = { fisa: 'ales în fișa agentului', organizatie: 'ales de organizație, pentru toți agenții ei', program: 'al programului: „cel ieftin”, ca lucrul fără om să nu meargă pe modelul cel mai scump' };
+  var DIN_MODEL = { fisa: 'ales în fișa asistentului', organizatie: 'ales de organizație, pentru toți asistenții ei', program: 'al programului: „cel ieftin”, ca lucrul fără om să nu meargă pe modelul cel mai scump' };
   function modelulRularii(r) {
     var m = r && r.campuri ? r.campuri.modelRulare : null;
     if (!m) return null;
     return { scurt: 'rulează singur pe ' + m.nume, nume: m.nume, din: DIN_MODEL[m.din] || m.din,
-      cum: 'Se schimbă spunându-i agentului, în chat, sau în fișa lui, la rândul „model:”. Un proces își poate alege modelul lui.' };
+      cum: 'Se schimbă spunându-i asistentului, în chat, sau în fișa lui, la rândul „model:”. Un proces își poate alege modelul lui.' };
   }
 
   // ---------- Legăturile (7 dec.; macheta o, varianta A, aleasă de Liviu) ----------
@@ -1173,13 +1173,13 @@
   }
 
   function randUsa(x, acum) {
-    var r = { id: x.id, nume: x.nume, rol: 'ușa ta: răspunde când le scrii agenților', rau: !x.bine, actiune: x.bine ? null : { fel: 'porneste', id: x.id, text: 'Pornește ușa', comanda: x.comanda } };
+    var r = { id: x.id, nume: x.nume, rol: 'ușa ta: răspunde când le scrii asistenților', rau: !x.bine, actiune: x.bine ? null : { fel: 'porneste', id: x.id, text: 'Pornește ușa', comanda: x.comanda } };
     if (x.bine) {
       r.cum = 'Merge din ' + momentul(x.deCand, acum) + '.';
       if (x.reporniri) r.deCe = 'Căzută ' + momentul(x.reporniri.cazutaLa, acum) + '; ceasul a repornit-o ' + momentul(x.reporniri.la, acum) + '.';
       return r;
     }
-    if (x.niciodata) { r.cum = 'N-a pornit încă de la instalare; mesajele către agenți așteaptă.'; r.semn = x.nume + ': ușa n-a pornit'; return r; }
+    if (x.niciodata) { r.cum = 'N-a pornit încă de la instalare; mesajele către asistenți așteaptă.'; r.semn = x.nume + ': ușa n-a pornit'; return r; }
     r.semn = x.nume + ': ușa e oprită din ' + momentul(x.deCand, acum, true);
     if (x.deOm) { r.cum = 'Oprită de tine ' + momentul(x.deCand, acum) + '. Mesajele de atunci așteaptă; ceasul n-o pornește singur.'; return r; }
     r.cum = 'Oprită din ' + momentul(x.deCand, acum) + '. Mesajele de atunci așteaptă și le ia când pornește.';
@@ -1191,7 +1191,7 @@
     var r = { id: x.id, nume: 'WhatsApp', rol: 'al doilea dispozitiv, pe acest calculator', rau: !x.bine };
     if (x.bine) { r.cum = x.sincronizare && x.sincronizare.la ? 'Asociat; arhiva adusă ultima dată ' + momentul(x.sincronizare.la, acum) + '.' : 'Asociat.'; return r; }
     r.semn = 'WhatsApp: neasociat';
-    r.cum = x.niciodata ? 'Neasociat încă pe acest calculator.' : 'Neasociat din ' + momentul(x.deCand, acum) + ': WhatsApp a închis legătura cu acest calculator. Până o refaci, asistentul nu citește și nu trimite pe WhatsApp.';
+    r.cum = x.niciodata ? 'Neasociat încă pe acest calculator.' : 'Neasociat din ' + momentul(x.deCand, acum) + ': WhatsApp a închis legătura cu acest calculator. Până o refaci, asistentul personal nu citește și nu trimite pe WhatsApp.';
     // un conector mai vechi de 1.2.7 nu-și declară reconectarea: comanda de copiat, ca înainte
     if (!x.reconectare) {
       r.actiune = { fel: 'comanda', text: 'Asociază din nou', comanda: x.comanda };
@@ -1215,7 +1215,7 @@
     if (a && a.stare !== 'asociat' && (x.niciodata || !x.deCand || a.inceput >= x.deCand)) {
       r.cum = 'Asocierea pornită ' + momentul(a.inceput, acum) + (a.stare === 'eroare' && a.mesaj
         ? ' n-a mers: ' + a.mesaj + '.'
-        : ' nu s-a prins: fereastra s-a închis înainte de scanare sau înainte să apară lista conversațiilor.') + ' Până o refaci, asistentul nu citește și nu trimite pe WhatsApp.';
+        : ' nu s-a prins: fereastra s-a închis înainte de scanare sau înainte să apară lista conversațiilor.') + ' Până o refaci, asistentul personal nu citește și nu trimite pe WhatsApp.';
     }
     r.deCe = 'Se deschide pe calculator o fereastră Chrome cu un cod, și când te uiți la aplicație de pe telefon. ' + telefonul;
     return r;
@@ -1226,14 +1226,14 @@
     var r = { id: x.id, nume: x.nume, rol: x.cont ? x.cont : 'al doilea cont', rau: !x.bine };
     if (x.bine) { r.cum = 'Legat' + (x.cont ? ' · ' + x.cont : '') + (x.ultima ? '; ultima citire ' + momentul(x.ultima, acum) + '.' : '.'); return r; }
     // legat, dar Google așteaptă acordul omului (cerut într-o rulare de dimineață sau de seară): fără buton, se dă din chat
-    if (x.acord) { r.semn = x.nume + ': așteaptă acordul tău'; r.cum = 'Google așteaptă acordul tău pentru citire: deschide un chat și cere asistentului o căutare în Gmail-ul secundar.'; r.deCe = 'În formularul Google alegi „Always allow this tool”, ca asistentul să citească și în rutina „Emailul secundar”, care rulează fără tine.'; return r; }
+    if (x.acord) { r.semn = x.nume + ': așteaptă acordul tău'; r.cum = 'Google așteaptă acordul tău pentru citire: deschide un chat și cere asistentului personal o căutare în Gmail-ul secundar.'; r.deCe = 'În formularul Google alegi „Always allow this tool”, ca asistentul personal să citească și în rutina „Emailul secundar”, care rulează fără tine.'; return r; }
     r.actiune = {
       fel: 'reconecteaza', id: x.id, text: x.niciodata ? 'Leagă' : 'Reconectează', comanda: x.comanda,
       spune: 'Se deschide pagina Google în browser: alegi contul și accepți accesul.', deja: 'Pagina Google e deja deschisă în browser: alegi contul și accepți accesul.',
     };
-    if (x.niciodata) { r.semn = x.nume + ': nelegat'; r.cum = 'Instalat, dar nelegat încă: asistentul nu-l vede.'; r.deCe = 'Se deschide pagina Google: alegi contul și accepți accesul.'; return r; }
+    if (x.niciodata) { r.semn = x.nume + ': nelegat'; r.cum = 'Instalat, dar nelegat încă: asistentul personal nu-l vede.'; r.deCe = 'Se deschide pagina Google: alegi contul și accepți accesul.'; return r; }
     r.semn = x.nume + ': de reconectat';
-    r.cum = 'De reconectat' + (x.deCand ? ' din ' + momentul(x.deCand, acum) : '') + ': Google nu mai primește accesul dat (parola schimbată sau accesul retras). Până îl reconectezi, asistentul nu-l citește.';
+    r.cum = 'De reconectat' + (x.deCand ? ' din ' + momentul(x.deCand, acum) : '') + ': Google nu mai primește accesul dat (parola schimbată sau accesul retras). Până îl reconectezi, asistentul personal nu-l citește.';
     r.deCe = 'Se deschide pagina Google: alegi contul' + (x.cont ? ' ' + x.cont : '') + ' și accepți din nou accesul.';
     return r;
   }
@@ -1245,11 +1245,11 @@
     if (x.stare === 'de_reconectat') {
       r.rau = true;
       r.semn = x.nume + ': de reconectat';
-      r.cum = 'De reconectat: contul Claude cere din nou acordul tău pentru ' + x.nume + '. Până îl reconectezi, asistentul nu-l folosește.';
+      r.cum = 'De reconectat: contul Claude cere din nou acordul tău pentru ' + x.nume + '. Până îl reconectezi, asistentul personal nu-l folosește.';
       r.deCe = 'În aplicația Claude: Setări → Conectori, apoi „Connect” la ' + x.nume + '.';
       return r;
     }
-    if (x.stare === 'nu_stiu') { r.cum = 'Nu se poate verifica de aici încă.'; r.deCe = 'Programul întreabă Claude Code cel mult o dată pe oră; dacă asistentul îl folosește în chat, merge.'; return r; }
+    if (x.stare === 'nu_stiu') { r.cum = 'Nu se poate verifica de aici încă.'; r.deCe = 'Programul întreabă Claude Code cel mult o dată pe oră; dacă asistentul personal îl folosește în chat, merge.'; return r; }
     r.cum = 'Legat' + (x.verificat ? '; verificat ' + momentul(x.verificat, acum) + '.' : '.');
     return r;
   }
@@ -1257,7 +1257,7 @@
   function alCui(n) {
     n = String(n || '').trim();
     if (!n) return 'asistentului';
-    if (/^agentul\s/i.test(n)) return n.replace(/^agentul/i, 'agentului');
+    if (/^(asistentul|agentul)\s/i.test(n)) return n.replace(/^(asistentul|agentul)/i, 'asistentului');
     return /a$/i.test(n) ? n.slice(0, -1) + 'ei' : 'lui ' + n;
   }
   var lista = function (a) { return a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' și ' + a[a.length - 1]; };
@@ -1370,7 +1370,7 @@
       y.texte.push('Rutinele locului rulează în cloud, pe contul tău Claude, și cu calculatorul închis. Rezultatele vin în task și pe email; pe Slack și pe WhatsApp pleacă doar ce rulează pe calculator.');
     } else {
       // organizația (10 dec., §8 „Gazda și conturile”): ceasul e în contul comun sau al organizației; rezultatul rămâne în caz
-      y.texte.push('Rutinele organizației rulează în cloud, în contul care ține ceasul ei, și cu calculatorul închis. Rezultatul rămâne în caz și în task; ce nu poate face agentul vine la titularul rolului, ca task.');
+      y.texte.push('Rutinele organizației rulează în cloud, în contul care ține ceasul ei, și cu calculatorul închis. Rezultatul rămâne în caz și în task; ce nu poate face asistentul vine la titularul rolului, ca task.');
     }
     return y;
   }
@@ -1384,7 +1384,7 @@
     return l.asteapta.filter(function (a) { return !rol || a.rol === rol; }).map(function (a) {
       var ce = String(a.motiv || '').replace(/^așteaptă calculatorul[^:]*: cere /, '');
       // gazda activității (10 dec.): „așteaptă calculatorul lui ana, gazda agentului: cere …”, când nu e administratorul
-      var cui = /^așteaptă calculatorul (lui [^,:]+, gazda (?:agentului|procesului))/.exec(String(a.motiv || ''));
+      var cui = /^așteaptă calculatorul (lui [^,:]+, gazda (?:asistentului|agentului|procesului))/.exec(String(a.motiv || ''));
       var pe = cui ? 'calculatorul ' + cui[1] : 'calculatorul tău';
       if (a.stafeta) {
         return { proces: a.proces, stafeta: true, task: a.task || null, titlu: '„' + a.titlu + '”' + (a.cazTitlu ? ', cazul „' + a.cazTitlu + '”' : ''), sub: a.motiv, semn: 'taskul așteaptă',
@@ -1408,7 +1408,7 @@
   function randSalvarea(x, acum) {
     var r = { id: 'salvarea', nume: 'Salvarea pe GitHub', rol: 'a acestui loc', rau: !x.bine };
     if (x.rezultat === 'offline') { r.semn = 'GitHub nu răspunde'; r.cum = 'GitHub nu răspunde' + (x.reusita ? '; ultima sincronizare reușită: ' + momentul(x.reusita, acum) : '') + '.'; r.deCe = 'Ce lucrezi rămâne pe acest calculator și pleacă la prima sincronizare reușită.'; return r; }
-    if (!x.bine) { r.semn = 'Salvarea e oprită'; r.cum = 'Oprită' + (x.motiv ? ': ' + x.motiv : '') + '.'; r.deCe = 'Ce se lucrează rămâne doar pe acest calculator până se rezolvă. Spune-i asistentului, în chat.'; return r; }
+    if (!x.bine) { r.semn = 'Salvarea e oprită'; r.cum = 'Oprită' + (x.motiv ? ': ' + x.motiv : '') + '.'; r.deCe = 'Ce se lucrează rămâne doar pe acest calculator până se rezolvă. Spune-i asistentului personal, în chat.'; return r; }
     r.cum = x.rezultat === 'local' ? 'Locul n-are copie pe GitHub: se salvează doar pe acest calculator.' : x.la ? 'La zi cu GitHub: ' + momentul(x.la, acum) + '.' : 'Se sincronizează la deschiderea paginii.';
     return r;
   }
@@ -1435,7 +1435,7 @@
     return 'pe ' + d.getDate() + ' ' + LUNI_LUNGI[d.getMonth()] + (n > 300 ? ' ' + d.getFullYear() : '');
   }
   function randLogin(x, acum) {
-    var r = { id: 'claude-code', nume: 'Claude Code', rol: 'pornește agenții când nu ești de față', rau: !x.bine };
+    var r = { id: 'claude-code', nume: 'Claude Code', rol: 'pornește asistenții când nu ești de față', rau: !x.bine };
     var refa = { fel: 'comanda', text: 'Refă loginul', comanda: x.comanda || 'claude auth login' };
     var verificat = x.verificat ? ' Verificat ' + momentul(x.verificat, acum) + '.' : '';
     var expira = x.expira ? Date.parse(x.expira) : NaN;
@@ -1444,7 +1444,7 @@
     if (x.stare === 'cazut' || trecut) {
       r.semn = 'Loginul Claude Code a expirat';
       r.cum = trecut ? 'Loginul de pe acest calculator a expirat ' + momentul(x.expira, acum) + '.' : 'Loginul de pe acest calculator a expirat' + (x.verificat ? '; s-a văzut ' + momentul(x.verificat, acum) : '') + '.';
-      r.deCe = 'Până îl refaci, ' + pornesteSingur(x.pentru) + ' nu pornește; nici ce le ceri agenților din această aplicație. ' + PASII_LOGIN + ' Rândul se face gri la următoarea recitire a paginii.';
+      r.deCe = 'Până îl refaci, ' + pornesteSingur(x.pentru) + ' nu pornește; nici ce le ceri asistenților din această aplicație. ' + PASII_LOGIN + ' Rândul se face gri la următoarea recitire a paginii.';
       r.actiune = refa;
       return r;
     }

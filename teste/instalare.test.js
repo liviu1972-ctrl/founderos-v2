@@ -70,7 +70,7 @@ test('programul: Node, Git și identitatea Git globală, citite cu mediul dat', 
   assert.strictEqual(I.programul({ env, versiuneNode: '22.3.0' }).nodeBun, true);
 });
 
-test('S69: instalarea nivelului 1, a doua rulare neschimbătoare, verificarea înainte și după notele asistentului, nivelul complet fără WhatsApp', () => {
+test('S69: instalarea nivelului 1, a doua rulare neschimbătoare, verificarea înainte și după notele asistentului personal, nivelul complet fără WhatsApp', () => {
   const radacina = temp('fos-instalare-');
   const personal = path.join(radacina, 'personal');
 
@@ -111,12 +111,12 @@ test('S69: instalarea nivelului 1, a doua rulare neschimbătoare, verificarea î
   execFileSync('git', ['commit', '-qam', 'versiunea veche'], { cwd: personal });
   const r3 = instaleaza(radacina, ...DATE);
   assert.strictEqual(r3.status, 0, r3.stderr);
-  assert.match(r3.stdout, /Îndrumările asistentului, aduse la zi din program: onboarding\.md\./);
+  assert.match(r3.stdout, /Îndrumările asistentului personal, aduse la zi din program: onboarding\.md\./);
   assert.strictEqual(fs.readFileSync(ind, 'utf8'), deAcum, 'cu numele Adei și al Ilincăi puse ca la instalare');
   assert.match(fs.readFileSync(ind, 'utf8'), /Ilinca Marin/);
   assert.match(fs.readFileSync(fisa, 'utf8'), /O notă a omului în fișă\./, 'fișa nu se atinge');
   assert.strictEqual(execFileSync('git', ['status', '--porcelain'], { cwd: personal, encoding: 'utf8' }).trim(), '', 'salvat în Git');
-  assert.match(execFileSync('git', ['log', '-1', '--format=%s'], { cwd: personal, encoding: 'utf8' }), /^Îndrumările asistentului, aduse la zi din program \(onboarding\.md\)/);
+  assert.match(execFileSync('git', ['log', '-1', '--format=%s'], { cwd: personal, encoding: 'utf8' }), /^Îndrumările asistentului personal, aduse la zi din program \(onboarding\.md\)/);
   assert.doesNotMatch(instaleaza(radacina, ...DATE).stdout, /Îndrumările asistentului/, 'la zi: nu spune nimic');
 
   // verificarea, în forma contractului
@@ -163,7 +163,7 @@ test('S69: instalarea nivelului 1, a doua rulare neschimbătoare, verificarea î
   // 26 nov.: amândouă se pot alege și fără WhatsApp; dimineața, o singură dată. 10 dec. (§19, 123, 124): lista e de
   // exemple, iar rezumatul grupurilor cere WhatsApp
   const lista = instaleaza(radacina, 'alege').stdout;
-  assert.match(lista, /^Exemple de rutine gata făcute\. Omul alege una, o schimbă după ce vrea sau spune ce vrea, iar asistentul face rutina de la zero; nimic nu se pune fără el, în afară de întreținere\.$/m);
+  assert.match(lista, /^Exemple de rutine gata făcute\. Omul alege una, o schimbă după ce vrea sau spune ce vrea, iar asistentul personal face rutina de la zero; nimic nu se pune fără el, în afară de întreținere\.$/m);
   assert.match(lista, /^- dimineata: Dimineața, tot ce a venit .*în weekend, doar ce nu poate aștepta$/m);
   assert.match(lista, /^- seara: Seara, rezumatul zilei .*în zilele lucrătoare/m);
   assert.doesNotMatch(lista, /^- (dimineata|seara):.*nu se poate alege/m);
@@ -183,7 +183,7 @@ test('S69: instalarea nivelului 1, a doua rulare neschimbătoare, verificarea î
   assert.match(instaleaza(radacina, 'copie', adresa(depozit)).stdout, /e legat de .* și memoria a ajuns acolo/);
   v = I.verificare(personal);
   assert.deepStrictEqual(v.pasi.filter((p) => p.stare === 'de_facut').map((p) => p.id), ['drive', 'whatsapp', 'gmail-secundar', 'primul-rezultat']);
-  assert.match(I.text(v), /Instalarea, nivelul 1: 10 din 11 pași\.[\s\S]*Ce faci acum: Primul rezultat a ajuns pe placa asistentului\.\nNu e nimic de făcut/);
+  assert.match(I.text(v), /Instalarea, nivelul 1: 10 din 11 pași\.[\s\S]*Ce faci acum: Primul rezultat a ajuns pe placa asistentului personal\.\nNu e nimic de făcut/);
 
   // prima rulare a procesului de dimineață: rezultatul ei e al taskului cazului, pe placa asistentului
   const acum = new Date();
@@ -245,7 +245,7 @@ test('S148: pasul „WhatsApp legat”: programul de instalare, apoi „Asociaz�
   }
 });
 
-test('procesele asistentului: șabloanele citesc din afară fără unelte de trimitere; WhatsApp, în rutina lui', () => {
+test('procesele asistentului personal: șabloanele citesc din afară fără unelte de trimitere; WhatsApp, în rutina lui', () => {
   const radacina = temp('fos-instalare-procese-');
   const personal = path.join(radacina, 'personal');
   assert.strictEqual(instaleaza(radacina, ...DATE).status, 0);
@@ -293,7 +293,7 @@ test('procesele asistentului: șabloanele citesc din afară fără unelte de tri
   } finally { fs.rmSync(cont, { force: true }); }
 });
 
-test('pasul rutinelor (10 dec., §19, 124): îl face și o rutină făcută de om cu asistentul; întreținerea și un proces fără declanșator, nu', () => {
+test('pasul rutinelor (10 dec., §19, 124): îl face și o rutină făcută de om cu asistentul personal; întreținerea și un proces fără declanșator, nu', () => {
   const radacina = temp('fos-instalare-rutina-proprie-');
   const personal = path.join(radacina, 'personal');
   assert.strictEqual(instaleaza(radacina, ...DATE).status, 0);
@@ -315,7 +315,7 @@ test('pasul rutinelor (10 dec., §19, 124): îl face și o rutină făcută de o
   assert.match(pas('procese').urma, /„agenda-vinerea”/);
 });
 
-test('notele asistentului: rescrise în ordinea pașilor, cu ultima încercare a fiecărui pas', () => {
+test('notele asistentului personal: rescrise în ordinea pașilor, cu ultima încercare a fiecărui pas', () => {
   const radacina = temp('fos-instalare-note-');
   const personal = path.join(radacina, 'personal');
   assert.strictEqual(instaleaza(radacina, ...DATE).status, 0);

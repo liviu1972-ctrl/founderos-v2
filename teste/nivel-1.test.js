@@ -72,14 +72,14 @@ test('caietul: notele se numără și se datează doar unde au titluri cu dată;
   assert.deepStrictEqual(A.caietul(loc, 'nu-exista'), { numar: null, note: [] });
 });
 
-test('onboardingul asistentului: pașii minimului, din lista lui de confirmări; fără codul reprizei (§19, 66, punctul 2)', () => {
+test('onboardingul asistentului personal: pașii minimului, din lista lui de confirmări; fără codul reprizei (§19, 66, punctul 2)', () => {
   const loc = temp('fos-n1-onb-');
   assert.strictEqual(A.mersulOnboardingului(loc), null);
   scrie(loc, { 'cunoastere/profil/de-confirmat.md': '# De confirmat\n\n## Minimul onboardingului\n\n- [x] Sursele: emailul măcar (R0)\n- [ ] Cine ești (R1)\n- [X] Primul câștig\n\nMai târziu: valorile.\n\n## Repriza 0\n\n- [ ] altceva\n' });
   assert.deepStrictEqual(A.mersulOnboardingului(loc), [{ titlu: 'Sursele: emailul măcar', facut: true }, { titlu: 'Cine ești', facut: false }, { titlu: 'Primul câștig', facut: true }]);
 });
 
-test('costul agentului: luna în curs, rulările lui și sesiunile din pagină cu el; nimic din chat (§19, 66, punctul 4)', () => {
+test('costul asistentului: luna în curs, rulările lui și sesiunile din pagină cu el; nimic din chat (§19, 66, punctul 4)', () => {
   const acum = new Date('2026-11-19T12:00:00Z');
   const rulari = [{ la: '2026-11-18T06:00:00Z', rol: 'personal-asistent', cost: 0.04 }, { la: '2026-11-19T06:00:00Z', rol: 'personal-asistent', cost: null }, { la: '2026-10-30T06:00:00Z', rol: 'personal-asistent', cost: 1 }, { la: '2026-11-19T06:00:00Z', rol: 'altul', cost: 2 }];
   const apasari = [{ la: '2026-11-19T09:00:00Z', fel: 'sesiune', rezumat: 'rolul personal-asistent; răspunsul', cost: 0.1 }, { la: '2026-11-19T09:00:00Z', fel: 'sesiune', rezumat: 'fără rol; x', cost: 3 }, { la: '2026-11-19T09:00:00Z', fel: 'bagheta', rezumat: null, cost: 0.01 }];
@@ -97,14 +97,14 @@ test('agenda zilei și taskurile propuse, din pagina de rezultat a șabloanelor 
   assert.deepStrictEqual(A.propuse(t, null), [{ titlu: 'Sună la școală', nota: null, ziLucru: '2026-11-20', durataMin: 15, unde: null, pentruCe: null }]);
 });
 
-test('nivelul se socotește din ce există: 1 personal, 2 organizația, 3 un specialist pornit (nu agentul Yobi), 4 un caz lucrat asistat, 5 o activitate autonomă activă', () => {
+test('nivelul se socotește din ce există: 1 personal, 2 organizația, 3 un specialist pornit (nu asistentul Yobi), 4 un caz lucrat asistat, 5 o activitate autonomă activă', () => {
   const org = { tip: 'organizatie', cheie: 'organizatie:o', id: 'o', campuri: {} };
   const rol = (id, x = {}) => ({ tip: 'rol', cheie: `rol:${id}`, id, stare: x.stare || 'pornit', campuri: { areAgent: x.areAgent !== false, pachet: x.pachet || null } });
   const proces = (id, stare = 'activ', grup = null) => ({ tip: 'proces', cheie: `proces:${id}`, id, stare, campuri: { grup, sistemDeLucru: { id: 'baza' } } });
   const act = (id, fel) => ({ tip: 'activitate', cheie: `activitate:${id}`, id, campuri: { felDeLucru: fel } });
-  assert.deepStrictEqual(nivelul([org], 'personal'), { numar: 1, nume: 'Asistentul' });
+  assert.deepStrictEqual(nivelul([org], 'personal'), { numar: 1, nume: 'Asistentul personal' });
   assert.deepStrictEqual(nivelul([org], 'organizatie'), { numar: 2, nume: 'Organizația' });
-  assert.strictEqual(nivelul([org, rol('metoda'), rol('x', { pachet: 'metoda@1.0.0' }), rol('y', { stare: 'pregatit' }), rol('z', { areAgent: false }), rol('personal-asistent')], 'organizatie').numar, 2, 'agentul Yobi, un rol pregătit sau fără agent nu duc la 3');
+  assert.strictEqual(nivelul([org, rol('metoda'), rol('x', { pachet: 'metoda@1.0.0' }), rol('y', { stare: 'pregatit' }), rol('z', { areAgent: false }), rol('personal-asistent')], 'organizatie').numar, 2, 'asistentul Yobi, un rol pregătit sau fără asistent nu duc la 3');
   assert.strictEqual(nivelul([org, rol('calitate')], 'organizatie').numar, 3);
   const caz = { tip: 'caz', cheie: 'caz:c1', id: 'c1', campuri: { proces: 'control' } };
   const task = (stare) => ({ tip: 'task', cheie: 'task:t1', id: 't1', stare, campuri: { caz: 'c1', activitate: 'dim' } });
@@ -116,24 +116,24 @@ test('nivelul se socotește din ce există: 1 personal, 2 organizația, 3 un spe
   // raportul 118: procesele periodice ale agentului Yobi (verificarea, pregătirea sesiunii de Jurnal) sunt întreținerea
   // frameworkului, ca somnul: nu duc la 5; rolul lui, cu id-ul nou, nici la 3
   const actYobi = (id, rol) => ({ ...act(id, 'autonom'), campuri: { felDeLucru: 'autonom', rol } });
-  assert.strictEqual(nivelul([org, rol('sistem-organizational'), proces('verificare'), actYobi('verificare/ruleaza', 'sistem-organizational'), actYobi('verificare/x', 'metoda')], 'organizatie').numar, 2, 'agentul Yobi singur nu ridică nivelul');
+  assert.strictEqual(nivelul([org, rol('sistem-organizational'), proces('verificare'), actYobi('verificare/ruleaza', 'sistem-organizational'), actYobi('verificare/x', 'metoda')], 'organizatie').numar, 2, 'asistentul Yobi singur nu ridică nivelul');
 });
 
 // ---------- instantaneul locului personal (contractul 1.8) ----------
 
-test('S67 (asistentul): pagina asistentei are din contract ce face singură, ce știe, ce are voie și cât costă; fără bibliotecă', () => {
+test('S67 (asistentul personal): pagina asistentei are din contract ce face singură, ce știe, ce are voie și cât costă; fără bibliotecă', () => {
   const { loc } = personal();
   scrie(loc, { ...DIMINEATA, 'roluri/personal-asistent/caiet.md': '# Caietul\n\n## 2026-11-17 · Dimineața vrei întâi emailurile care cer răspuns\n' });
   rulareDimineata(loc, { pagina: 'Pagina dimineții.\n\n## Agenda zilei\n\n- 10:00–10:30 · Apel cu contabila\n', rezumat: '6 emailuri, 2 așteaptă răspuns; o întâlnire azi, prima la 10:00.' });
   const s = C.instantaneu(loc, { om: 'ilinca' });
   assert.deepStrictEqual(forma.verificaInstantaneu(s), []);
-  assert.deepStrictEqual(s.loc.nivel, { numar: 1, nume: 'Asistentul' });
+  assert.deepStrictEqual(s.loc.nivel, { numar: 1, nume: 'Asistentul personal' });
   const r = s.elemente.find((e) => e.cheie === 'rol:personal-asistent');
   assert.deepStrictEqual([r.campuri.personaj, r.campuri.unelte, r.campuri.onboarding], ['Ada', ['email', 'calendar', 'fisiere'], 'de-facut']);
   assert.ok(Array.isArray(r.campuri.onboardingPasi) && r.campuri.onboardingPasi.length > 3 && r.campuri.onboardingPasi.every((x) => !x.facut), 'pașii minimului, niciunul făcut');
   assert.deepStrictEqual(r.campuri.caiet, { numar: 1, note: [{ titlu: 'Dimineața vrei întâi emailurile care cer răspuns', data: '2026-11-17' }] });
   assert.deepStrictEqual([r.campuri.cost.rulari, r.campuri.cost.sesiuni.numar], [{ numar: 1, cost: 0.04 }, 0]);
-  assert.ok(!('biblioteca' in r.campuri), 'asistentul n-are bibliotecă (§7)');
+  assert.ok(!('biblioteca' in r.campuri), 'asistentul personal n-are bibliotecă (§7)');
   // ce face singură: procesul de dimineață, cu fereastra, rezultatul (pe un rând și întreg) și agenda
   const p = s.elemente.find((e) => e.cheie === 'proces:dimineata');
   assert.strictEqual(p.campuri.declansator.cand, 'în fiecare dimineață, între 7 și 9');
@@ -157,7 +157,7 @@ function paginaOmului(roluri) {
 }
 const rolCu = (personaj, gen) => ({ tip: 'rol', cheie: 'rol:personal-asistent', id: 'personal-asistent', campuri: { personaj, gen } });
 
-test('genul asistentului: `gen:` din fișă ajunge în contract; feminin sau masculin, altfel null', () => {
+test('genul asistentului personal: `gen:` din fișă ajunge în contract; feminin sau masculin, altfel null', () => {
   const { loc } = personal();
   const fisa = path.join(loc, 'roluri', 'personal-asistent', 'fisa.md');
   const text = fs.readFileSync(fisa, 'utf8');
@@ -173,7 +173,7 @@ test('genul asistentului: `gen:` din fișă ajunge în contract; feminin sau mas
   assert.strictEqual(genul(), null, 'altă valoare: null');
 });
 
-test('genul asistentului pe pagină: întâi fișa, apoi prenumele; genitivul numelui rămâne „lui Janice”', () => {
+test('genul asistentului personal pe pagină: întâi fișa, apoi prenumele; genitivul numelui rămâne „lui Janice”', () => {
   const fem = paginaOmului([rolCu('Janice', 'feminin')]);
   assert.deepStrictEqual({ ...fem.vorbe('Janice') }, { asistent: 'asistenta ta', singur: 'singură', ea: 'ea', ei: 'ei', pagina: 'Pagina ei' });
   assert.strictEqual(fem.alCui('Janice'), 'lui Janice');
@@ -196,7 +196,7 @@ test('genul asistentului pe pagină: întâi fișa, apoi prenumele; genitivul nu
 // Un PNG de 1×1, valid.
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 
-test('poza agentului în contract: `imagine` cu ștampila fișierului când e poză lângă fișă; null fără ea sau peste 2 MB', () => {
+test('poza asistentului în contract: `imagine` cu ștampila fișierului când e poză lângă fișă; null fără ea sau peste 2 MB', () => {
   const { loc } = personal();
   const dir = path.join(loc, 'roluri', 'personal-asistent');
   const imaginea = () => C.instantaneu(loc, { om: 'ilinca' }).elemente.find((e) => e.cheie === 'rol:personal-asistent').campuri.imagine;
@@ -294,7 +294,7 @@ test('butonul „Reîmprospătează” (Liviu, 24 nov.): lângă căutare; un cl
 
 const rolCuPoza = (personaj, imagine) => ({ tip: 'rol', cheie: 'rol:personal-asistent', id: 'personal-asistent', campuri: { personaj, gen: null, imagine } });
 
-test('poza agentului pe pagină: `<img>` în chenarul literei când rolul are `imagine`; litera fără ea sau când poza nu se încarcă', () => {
+test('poza asistentului pe pagină: `<img>` în chenarul literei când rolul are `imagine`; litera fără ea sau când poza nu se încarcă', () => {
   const ADRESA = '/server/poza/personal-asistent?v=1';
   const { P, O } = paginaCuDom([rolCuPoza('Ada', ADRESA)]);
   for (const a of [P.avatar('rol:personal-asistent'), P.avatar('rol:personal-asistent', true), O.avatarAgent('Ada'), O.avatarAgent('Ada', true)]) {
@@ -309,7 +309,7 @@ test('poza agentului pe pagină: `<img>` în chenarul literei când rolul are `i
     assert.ok(!a.classList.contains('cu-poza'));
   }
   // explicația de la hover rămâne
-  assert.match(P.avatar('rol:personal-asistent').getAttribute('data-tip'), /^agentul Ada/);
+  assert.match(P.avatar('rol:personal-asistent').getAttribute('data-tip'), /^asistentul Ada/);
   const fara = paginaCuDom([rolCuPoza('Ada', null)]);
   for (const a of [fara.P.avatar('rol:personal-asistent'), fara.O.avatarAgent('Ada', true)]) {
     assert.strictEqual(a.textContent, 'A');
@@ -508,6 +508,16 @@ test('etichetele afișate, după felul locului: pe locul personal „rutină” 
   assert.strictEqual(require('../interfete/zona-de-lucru/pagina/logica').felulAfisat('proces', 'personal', proces('timp')), 'rutină');
 });
 
+test('S282: un asistent al omului care lucrează doar în locul personal (id fără `personal-`) e în meniu, cu pagina lui, care o spune', () => {
+  const { loc } = personal();
+  fs.mkdirSync(path.join(loc, 'roluri', 'finante'), { recursive: true });
+  fs.writeFileSync(path.join(loc, 'roluri', 'finante', 'fisa.md'), '---\nid: finante\npersonaj: "Tudor"\nvoce: "calm"\nfunctie: "Finanțele personale"\nse_ocupa_de: "banii familiei"\n---\n# Tudor\n');
+  const a = aplicatiaPersonala(loc);
+  assert.ok(a.randuri().some((x) => x[0] === '#/agent/finante' && x[1] === 'Tudor, finanțele personale'), JSON.stringify(a.randuri()));
+  assert.deepStrictEqual(Array.from(a.O.drum(['rol', 'finante'])), ['agent', 'finante']);
+  assert.deepStrictEqual(Array.from(a.O.drum(['rol', 'altul'])), ['agent', 'personal-asistent']);
+});
+
 test('meniul locului personal: „Asistenții tăi”; „Ale tale” cu „Rutinele mele” de la prima rutină și „Proiectele mele” de la început (Liviu, 25 nov.); fără „Rolurile” și fără Jurnal', () => {
   const { loc } = personal();
   const a = aplicatiaPersonala(loc);
@@ -604,7 +614,7 @@ test('blocajul somnului, pe placa asistentei: „Somnul locului s-a oprit”, f�
   assert.deepStrictEqual(gaseste(rand, (e) => e.tag === 'button').map((b) => b.textContent), ['Fă un task', 'Nu e cazul']);
 });
 
-test('regulile agentului: locul personal primește varianta lui (la facere și la aducerea la zi); o organizație, textul de până acum', () => {
+test('regulile asistentului: locul personal primește varianta lui (la facere și la aducerea la zi); o organizație, textul de până acum', () => {
   const { genereaza } = require('../adaptoare/claude/genereaza');
   const sectiunea = (t) => /## Cum se lucrează aici\n[\s\S]*$/.exec(t)[0].trimEnd();
   const SABLON_ORG = fs.readFileSync(path.join(PROGRAM, 'sabloane', 'loc', 'AGENTS.md'), 'utf8');

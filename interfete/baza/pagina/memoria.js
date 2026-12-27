@@ -31,7 +31,7 @@
       const personal = /^personal-/.test(r.id);
       return {
         nume, fem, personal,
-        al: /^agentul\s/i.test(String(nume)) ? String(nume).replace(/^agentul/i, 'agentului') : fem && /a$/i.test(String(nume)) ? `${String(nume).slice(0, -1)}ei` : `lui ${nume}`,
+        al: /^(asistentul|agentul)\s/i.test(String(nume)) ? String(nume).replace(/^(asistentul|agentul)/i, 'asistentului') : fem && /a$/i.test(String(nume)) ? `${String(nume).slice(0, -1)}ei` : `lui ${nume}`,
         singur: fem ? 'singură' : 'singur', o: fem ? 'o' : 'îl', ei: fem ? 'ei' : 'lui',
         org: stare.inst.loc.nume,
         // 2.12.0: memoria organizației folosește aceleași note, pe un „rol” al ei (`alOrganizatiei`), fără agent anume
@@ -83,7 +83,7 @@
       const m = r.campuri.memorie;
       if (!m) return null;
       const a = cine(r);
-      return h('span', { clasa: 'semn treapta', tabindex: '0', 'data-tip': `Treapta memoriei: ${m.treapta === 'mica' ? 'mică' : m.treapta}. Ține pe de rost cel mult ${m.margini.peDeRost} de note și cel mult ${m.margini.teme} teme; founderOS îi pune memoria în ordine ${m.treapta === 'mica' ? 'o dată pe săptămână' : 'în fiecare noapte'}. ${a.personal ? 'Toți agenții pornesc' : 'Agenții pornesc'} pe „medie”.`, text: `memorie ${m.treapta === 'mica' ? 'mică' : m.treapta}` });
+      return h('span', { clasa: 'semn treapta', tabindex: '0', 'data-tip': `Treapta memoriei: ${m.treapta === 'mica' ? 'mică' : m.treapta}. Ține pe de rost cel mult ${m.margini.peDeRost} de note și cel mult ${m.margini.teme} teme; founderOS îi pune memoria în ordine ${m.treapta === 'mica' ? 'o dată pe săptămână' : 'în fiecare noapte'}. ${a.personal ? 'Toți asistenții pornesc' : 'Asistenții pornesc'} pe „medie”.`, text: `memorie ${m.treapta === 'mica' ? 'mică' : m.treapta}` });
     }
     function semnSarit(r) {
       const s = LM.somnSarit(r.campuri.memorie, azi());
@@ -114,7 +114,7 @@
         const omul = omulNotei(n);
         const pre = omul ? String(omul).split(/\s+/)[0] : null;
         const t = a.personal ? `Spus de tine: vorbele tale sunt în discuție. Ce spui tu stă deasupra a ce deduce ${a.nume}.`
-          : a.alOrg ? `Spus de ${pre || 'un om'}: vorbele sunt în discuție. Ce spune un om stă deasupra a ce deduce un agent.` : `Spus de ${omul || 'om'}: vorbele lui sunt în discuție. Stau deasupra a ce deduce ${a.nume}.`;
+          : a.alOrg ? `Spus de ${pre || 'un om'}: vorbele sunt în discuție. Ce spune un om stă deasupra a ce deduce un asistent.` : `Spus de ${omul || 'om'}: vorbele lui sunt în discuție. Stau deasupra a ce deduce ${a.nume}.`;
         return h('span', { clasa: 'ps om', tabindex: '0', 'data-tip': t, 'aria-label': a.alOrg && pre ? `spus de ${pre}` : prov(n, a) }, ic('user'), a.alOrg && pre ? h('span', { clasa: 'nume-om', text: pre }) : null);
       }
       if (n.provenienta === 'sursa') return h('span', { clasa: 'ps sursa', tabindex: '0', 'data-tip': `Verificat: ${a.nume} a văzut-o în ${n.sursa || 'sursă'}.`, 'aria-label': 'verificat' }, ic('circle-check'));
@@ -214,7 +214,7 @@
       const b = (id, text) => h('button', { type: 'button', 'aria-pressed': String(ord === id), laclick: () => { ui.ordine[cheie] = id; A.randeaza(); } }, text);
       return h('div', { clasa: 'ordine' },
         h('div', { clasa: 'seg', role: 'group', 'aria-label': 'Ordinea' }, LM.ORDINI.map(([id, text]) => b(id, text))),
-        cuDeduse ? h('button', { clasa: 'filtru', type: 'button', 'aria-pressed': String(ui.deduse.has(cheie)), 'data-tip': 'Doar ce a tras agentul singur concluzia, fără vorbele cuiva.', laclick: () => { if (ui.deduse.has(cheie)) ui.deduse.delete(cheie); else ui.deduse.add(cheie); A.randeaza(); } }, ic('sparkles'), 'Doar deduse') : null);
+        cuDeduse ? h('button', { clasa: 'filtru', type: 'button', 'aria-pressed': String(ui.deduse.has(cheie)), 'data-tip': 'Doar ce a tras asistentul singur concluzia, fără vorbele cuiva.', laclick: () => { if (ui.deduse.has(cheie)) ui.deduse.delete(cheie); else ui.deduse.add(cheie); A.randeaza(); } }, ic('sparkles'), 'Doar deduse') : null);
     }
     function listaNote(r, l, cheie, cheieNota) {
       const g = LM.lista(l, ui.ordine[cheie] || 'intarite', ui.deduse.has(cheie), cine(r).personal);
@@ -262,8 +262,8 @@
         ? LC.rand({ cheie: 'despre', titlu: 'Despre tine', iconita: 'user', rezumat: LM.rezumatDespre(rez),
           corp: corp((mm) => {
             const d = mm.despre;
-            if (!d.peScurt && !d.preferinte.length && !d.faraForma.length && !d.aflat.length) return [golMic(`Încă nimic. Se umple din onboarding și din ce îi spui. E al tău, nu ${a.al}: orice agent cu care lucrezi îl citește.`, 'user'), A.sprePanou ? A.sprePanou() : null];
-            return [intro(`E al tău, nu ${a.al}: orice agent cu care lucrezi îl citește.`),
+            if (!d.peScurt && !d.preferinte.length && !d.faraForma.length && !d.aflat.length) return [golMic(`Încă nimic. Se umple din onboarding și din ce îi spui. E al tău, nu ${a.al}: orice asistent cu care lucrezi îl citește.`, 'user'), A.sprePanou ? A.sprePanou() : null];
+            return [intro(`E al tău, nu ${a.al}: orice asistent cu care lucrezi îl citește.`),
               d.peScurt ? [micT('Pe scurt'), h('p', { clasa: 'pe-scurt', text: d.peScurt })] : null,
               d.preferinte.length || d.faraForma.length ? [micT('Cum vrei să se lucreze cu tine'), listaNote(r, d.preferinte, 'pref', 'pref'),
                 d.faraForma.length ? h('ul', { clasa: 'titluri' }, d.faraForma.map((y) => h('li', {}, h('span', { text: y.titlu && y.text ? `${y.titlu}: ${y.text}` : y.titlu || y.text })))) : null] : null,
@@ -338,11 +338,11 @@
 
     function pagina(r, { inapoi }) {
       const a = cine(r);
-      if (!r.campuri.memorie) return [h('a', { clasa: 'inapoi', href: inapoi.href }, ic('arrow-left'), inapoi.text), h('h1', { text: 'Agentul nu are memorie aici' })];
+      if (!r.campuri.memorie) return [h('a', { clasa: 'inapoi', href: inapoi.href }, ic('arrow-left'), inapoi.text), h('h1', { text: 'Asistentul nu are memorie aici' })];
       const avatar = A.avatar ? A.avatar(r) : h('span', { clasa: 'avatar agent', 'aria-hidden': 'true', text: L.initiale(a.nume) });
       return [
         h('a', { clasa: 'inapoi', href: inapoi.href }, ic('arrow-left'), inapoi.text),
-        h('span', { clasa: 'fel-element sus', text: a.personal ? 'memoria agentului tău personal' : `memoria agentului · al rolului ${r.campuri.functie || r.titlu}` }),
+        h('span', { clasa: 'fel-element sus', text: a.personal ? 'memoria asistentului tău personal' : `memoria asistentului · al rolului ${r.campuri.functie || r.titlu}` }),
         h('div', { clasa: 'cap-cu-avatar' }, avatar, h('h1', { text: `Memoria ${a.al}` }), semnTreapta(r)),
         h('p', { clasa: 'fraza', text: a.personal ? `Ce a învățat ${a.nume} lucrând cu tine. Pune ordine ${a.singur}, în fiecare noapte; tu doar ${a.o} îndrepți, în discuție.`
           : `Ce a învățat ${a.nume} lucrând în ${a.org}. Pune ordine ${a.singur}, în fiecare noapte; oamenii ${a.o} îndreaptă în discuție.` }),

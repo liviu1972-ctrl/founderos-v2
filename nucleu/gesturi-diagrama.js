@@ -94,7 +94,7 @@ function aplica(loc, { om, proces, propunere = null, benzi = null, ...g }) {
   if (propunere) {
     m = Pr.citeste(loc, om, String(propunere));
     if (m.proces !== proces) throw eroare('validare', 'Propunerea e a altui proces.', 'propunere');
-    if (m.stare === 'lucreaza') throw eroare('conflict', 'Agentul lucrează la propunere. Așteaptă să termine, apoi schimbă cu mouse-ul.', 'propunere');
+    if (m.stare === 'lucreaza') throw eroare('conflict', 'Asistentul lucrează la propunere. Așteaptă să termine, apoi schimbă cu mouse-ul.', 'propunere');
   }
   const inainte = fisiereleDeAcum(loc, proces, m);
   const f = { ...inainte };
@@ -171,10 +171,10 @@ function aplica(loc, { om, proces, propunere = null, benzi = null, ...g }) {
     const id = g.activitate;
     const a = activitatea(id);
     const t = titlul(id);
-    if (eHarta(a.d.decizie)) throw eroare('validare', `Pe „${t}” stă decizia „${a.d.decizie.intrebare || '?'}”. O scoți vorbind, ca agentul să știe unde duc ieșirile ei.`, 'activitate');
+    if (eHarta(a.d.decizie)) throw eroare('validare', `Pe „${t}” stă decizia „${a.d.decizie.intrebare || '?'}”. O scoți vorbind, ca asistentul să știe unde duc ieșirile ei.`, 'activitate');
     if (a.sub && a.lista.length === 1) throw eroare('validare', `„${t}” e singura activitate a subprocesului „${titlulSub(a.sub)}”. Scoate subprocesul vorbind.`, 'activitate');
     const pleaca = subprocese.find((s) => s.dupa === id);
-    if (pleaca) throw eroare('validare', `Subprocesul „${titlulSub(pleaca)}” pornește după „${t}”. O scoți vorbind, ca agentul să știe de unde pornește de acum.`, 'activitate');
+    if (pleaca) throw eroare('validare', `Subprocesul „${titlulSub(pleaca)}” pornește după „${t}”. O scoți vorbind, ca asistentul să știe de unde pornește de acum.`, 'activitate');
     if (!a.sub && principale.length === 1 && subprocese.length) throw eroare('validare', `„${t}” e singura activitate principală, iar procesul are subprocese. O scoți vorbind.`, 'activitate');
     const intorc = subprocese.filter((s) => s.apoi === id);
     if (intorc.length) {
@@ -247,7 +247,7 @@ function ordineaDin(f, proces) {
 // „Înapoi un pas”: fișierele de dinaintea ultimului gest se pun la loc în propunere.
 function inapoi(loc, { om, propunere }) {
   const m = Pr.citeste(loc, om, String(propunere));
-  if (m.stare === 'lucreaza') throw eroare('conflict', 'Agentul lucrează la propunere. Așteaptă să termine.', 'propunere');
+  if (m.stare === 'lucreaza') throw eroare('conflict', 'Asistentul lucrează la propunere. Așteaptă să termine.', 'propunere');
   const pasi = m.inapoi || [];
   if (!pasi.length) throw eroare('validare', 'Nu mai e niciun gest de dat înapoi.', 'propunere');
   const ultim = pasi[pasi.length - 1];

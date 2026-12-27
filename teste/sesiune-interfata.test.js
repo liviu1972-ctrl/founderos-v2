@@ -328,7 +328,7 @@ function cuRol(loc) {
   return caz.task;
 }
 
-test('sesiunea rolului: textul omului ca dată, pe element, cu agentul activității, ca omul de la calculator; costul se scrie', async (t) => {
+test('sesiunea rolului: textul omului ca dată, pe element, cu asistentul activității, ca omul de la calculator; costul se scrie', async (t) => {
   const loc = organizatie();
   const task = cuRol(loc);
   const inst = C.instantaneu(loc, { tot: true, om: 'liviu' });
@@ -350,7 +350,7 @@ test('sesiunea rolului: textul omului ca dată, pe element, cu agentul activită
   assert.deepStrictEqual(SI.apasari(loc).map((x) => [x.fel, x.om, x.element, x.cost]), [['sesiune', 'om:liviu', task.cheie, 0.42]]);
   // un rol fără agent în loc nu pornește
   fs.rmSync(path.join(loc, '.claude', 'agents', 'vanzari.md'));
-  assert.throws(() => ses.porneste({ element: task.cheie, text: '', inst }), (e) => e.cod === 'indisponibil' && /nu are încă agent/.test(e.message));
+  assert.throws(() => ses.porneste({ element: task.cheie, text: '', inst }), (e) => e.cod === 'indisponibil' && /nu are încă asistent/.test(e.message));
 });
 
 test('serverul: sesiunea pornește în fundal (202), pagina îi cere starea; la sfârșit, comanda de continuare în chat', async (t) => {

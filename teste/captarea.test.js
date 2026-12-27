@@ -132,7 +132,7 @@ test('leagaNota: antetul primește `conversatia:`; fără antet se face unul; a 
   assert.deepStrictEqual(require('../nucleu/yaml').frontmatter(fs.readFileSync(p('b.md'), 'utf8')).date.conversatia, [C1, C2]);
 });
 
-test('la captare, nota discuției scrisă în sesiune primește conversația ei în antet, fără nimic în plus de la agent', () => {
+test('la captare, nota discuției scrisă în sesiune primește conversația ei în antet, fără nimic în plus de la asistent', () => {
   const m = mediu();
   const nota = path.join(m.loc, 'memorie', 'sesiuni', '2026-11-10-oferta.md');
   fs.mkdirSync(path.dirname(nota), { recursive: true });

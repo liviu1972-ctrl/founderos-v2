@@ -106,7 +106,7 @@ function randuriOrganizatie(loc, membru, { zi = ziLocala() } = {}) {
     out.push({
       cheie: `contrazicere:${o.id}`, fel: 'contrazicere', subiect: `observatie:${o.id}`, titlu: mare(o.subiect || 'două vorbe diferite'),
       text: `${mare(o.subiect || 'Două vorbe diferite')}: ${o.vorbe.map((v) => `${prenume(nume(v.om))} a spus „${note.scurt(v.text, 120)}”`).join(', ')}.`,
-      detaliu: `${agent ? `Spuse agentului rolului ${agent[1]}; ` : ''}${o.despre ? `despre ${o.despre}, ` : ''}de care răspunzi tu. Rămân amândouă până alegi.`,
+      detaliu: `${agent ? `Spuse asistentului rolului ${agent[1]}; ` : ''}${o.despre ? `despre ${o.despre}, ` : ''}de care răspunzi tu. Rămân amândouă până alegi.`,
       din: ziObservatiei(o), observatie: o.id, vorbe: o.vorbe.map((v) => ({ om: v.om, nume: nume(v.om), text: v.text })),
       alegeri: o.alegeri, recomandare: o.recomandare || null, motiv: o.motiv || null,
     });
@@ -271,7 +271,7 @@ function aplica(org, r, ales, { zi }) {
     const aleNotelor = ((V.citesteSemn(loc) || {}).constatari || []).filter((c) => c.fel === 'nota-de-reverificat' && c.unde && c.unde.fel === 'pagina' && c.unde.parte === r.pagina).map((c) => c.cheie);
     return {
       cai: [K.RADACINA.caleParte(r.pagina), vazut(aleNotelor)],
-      text: `Notele paginii „${r.titluPagina || r.pagina}” sunt acum „de reverificat”, iar pagina rămâne veche. Se deschide o discuție în ${org.nume}${cu ? `, cu agentul rolului ${cu[1]}` : ''}: spui ce s-a schimbat; faptul nou merge în notele zilei, iar somnul îl pune în locul celui vechi.`,
+      text: `Notele paginii „${r.titluPagina || r.pagina}” sunt acum „de reverificat”, iar pagina rămâne veche. Se deschide o discuție în ${org.nume}${cu ? `, cu asistentul rolului ${cu[1]}` : ''}: spui ce s-a schimbat; faptul nou merge în notele zilei, iar somnul îl pune în locul celui vechi.`,
     };
   }
   if (r.fel === 'nota-de-reverificat') {

@@ -62,7 +62,7 @@ test('importa: corpusul și firele au „[cont]” în locul IBAN-ului și al ca
   assert.match(fs.readFileSync(path.join(sursa, 'p.eml'), 'utf8'), /RO49AAAA/, 'fișierele sursei rămân neatinse');
 });
 
-test('folderul citirii vocii e în afara Git din prima clipă, și când îl face asistentul înaintea oricărei comenzi', () => {
+test('folderul citirii vocii e în afara Git din prima clipă, și când îl face asistentul personal înaintea oricărei comenzi', () => {
   const { personal } = asezare();
   const voce = require('../nucleu/voce');
   // asistentul pune un email citit prin conector, înainte de orice comandă

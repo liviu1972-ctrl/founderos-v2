@@ -41,6 +41,10 @@ const REGULI = [
   // pe rândul scris, cu diacritice (textele pentru oameni le au mereu): numele tehnic vechi, `sedinta`, rămâne în cod
   // doar ca să fie citite datele scrise cu el.
   { nume: 'ședință', nou: 'sesiunea de Jurnal (Operațional)', brut: true, re: /[ȘșŞş]edin[țţ]/u },
+  // Metodologia 1.9 (hotărârea lui Liviu, 27 dec., cu acordul Mădălinei): AI-ul unui rol e „asistentul”. „Agent” rămâne
+  // pentru lucrul făcut singur („lucrează ca agent la …”), în „Sistemul Agentic”, „administratorul agenților”, „contul
+  // agenților” și în numele tehnice (`agent: false`). `istorie`: textele care spun ce a fost (istoricele, §19) îl păstrează.
+  { nume: 'agent, ca nume al AI-ului unui rol', nou: 'asistent', istorie: true, re: /\bagentul(ui)? (yobi|metodei|rolului|omului|personal|sistemului organizational)\b|\bagenti(i|lor)? (personali|de rol|omului)\b|\b(cu|spune-i|fara) agent(ul|ului)?\b(?! ?:)/ },
 ];
 
 // „executant” rămâne doar câmpul unui pas din checklist (cine face pasul): pe un rând care vorbește despre un pas,
@@ -53,7 +57,7 @@ function executantRetras(f, { singur = false } = {}) {
 // Numele retrase de pe un rând: [{ nume, nou }].
 function retrase(rand, { singur = false } = {}) {
   const f = fara(rand);
-  const gasite = REGULI.filter((r) => r.re.test(r.brut ? rand : f)).map(({ nume, nou }) => ({ nume, nou }));
+  const gasite = REGULI.filter((r) => r.re.test(r.brut ? rand : f)).map(({ nume, nou, istorie }) => ({ nume, nou, ...(istorie ? { istorie } : {}) }));
   if (executantRetras(f, { singur: singur && f.trim() === 'executant' })) gasite.push({ nume: 'executant', nou: 'gazdă (rămâne doar câmpul unui pas)' });
   return gasite;
 }
@@ -99,6 +103,14 @@ const EXCEPTII = [
   { fisier: /^sabloane\/conectori\/whatsapp\/teste\//, contine: /ședinț/, motiv: 'mesaje de WhatsApp inventate, despre o ședință oarecare' },
 ];
 const scutit = (fisier, text) => EXCEPTII.some((e) => e.fisier.test(fisier) && e.contine.test(text));
+
+// 4. Istoria, doar pentru numele cu `istorie`: istoricele și listele schimbărilor (intrările vechi spun cum se numea
+//    atunci), iar în specificație §15 (v1) și §19 (hotărârile, cu vorbele lor).
+const eIstoric = (fisier) => /(^|\/)(istoric|schimbari)\.md$/.test(fisier);
+function randuriIstorice(randuri) {
+  let in19 = false;
+  return new Set(randuri.flatMap((rand, i) => { if (/^## /.test(rand)) in19 = /^## (15|19)\./.test(rand); return in19 ? [i] : []; }));
+}
 
 // ---------- Citirea ----------
 
@@ -210,9 +222,10 @@ function siruri(sursa, fisier = '') {
 function inText(fisier, text, { specificatie = false } = {}) {
   const randuri = text.split('\n');
   const scutite = specificatie ? exceptiiSpecificatie(randuri) : new Set();
+  const istorice = specificatie ? randuriIstorice(randuri) : new Set();
   return randuri.flatMap((rand, i) => {
     if (scutite.has(i) || spuneV1(rand) || scutit(fisier, rand)) return [];
-    return retrase(rand).map((r) => ({ fisier, linie: i + 1, ...r, text: rand.trim().slice(0, 140) }));
+    return retrase(rand).filter((r) => !(r.istorie && (istorice.has(i) || eIstoric(fisier)))).map((r) => ({ fisier, linie: i + 1, ...r, text: rand.trim().slice(0, 140) }));
   });
 }
 
@@ -261,6 +274,9 @@ test('retrase: recunoaște numele retrase, în orice formă, și lasă în pace 
   assert.deepStrictEqual(nume('Executantul unei rulări e administratorul agenților.'), ['executant']);
   assert.deepStrictEqual(nume('gazda sau executant'), ['executant']);
   assert.deepStrictEqual(nume('Ședința Jurnalului de luni'), ['ședință']);
+  // metodologia 1.9: AI-ul unui rol e „asistentul”
+  for (const rau of ['agentul Yobi', 'Spune-i agentului Yobi', 'agenții personali ai omului', 'agentul rolului lucrează', 'Schimbă cu agentul', 'un rol fără agent']) assert.deepStrictEqual(nume(rau), ['agent, ca nume al AI-ului unui rol'], rau);
+  for (const bun of ['lucrează ca agent la strângerea extraselor', 'administratorul agenților', 'contul agenților', 'Sistemul Agentic', '`agent: false`', 'fără asistent (agent: false)', 'asistentul Yobi']) assert.deepStrictEqual(nume(bun), [], bun);
   assert.deepStrictEqual(nume('observația merge la următoarea ședință'), ['ședință']);
   assert.deepStrictEqual(nume('`sedinta:` în antet, numele vechi'), [], 'numele tehnic vechi, fără diacritice, nu e un text pentru om');
   // ce rămâne
@@ -268,7 +284,7 @@ test('retrase: recunoaște numele retrase, în orice formă, și lasă în pace 
     'Taskurile se creează cu `task.js`; cazul e execuția unui proces.', 'Jurnalul Operațional ține observațiile; nota sesiunii stă în `memorie/sesiuni/`.',
     'Omul confirmă, afirmă și lucrează în zi lucrătoare, cu lucrul lui.', 'pas nou: { versiune, text, executant? }', 'A schimbat executantul pasului „X”.', 'Cine execută: omul. Procedura e a activității.',
     '`roluri/ssm/indrumari/onboarding.md`', 'Rolul a pornit; omul l-a chemat.', 'MP01, t-20261112-abcd2345, activitati: [calcul-pret]', 'Ea însărcinează pe cineva cu treaba.',
-    'Rutina de dimineață pornește singură; rutinele tale sunt la „Rutinele mele”.', 'O organizație pornește fără agenți, cu agentul Yobi și două rutine. Închiderea lunii e o rutină.', 'ceasul rutinelor tale', 'Rutină',
+    'Rutina de dimineață pornește singură; rutinele tale sunt la „Rutinele mele”.', 'O organizație pornește fără asistenți, cu asistentul Yobi și două rutine. Închiderea lunii e o rutină.', 'ceasul rutinelor tale', 'Rutină',
   ]) assert.deepStrictEqual(nume(bun), [], bun);
   assert.deepStrictEqual(nume('executant', { singur: true }), [], 'numele câmpului unui pas, singur într-un șir');
 });

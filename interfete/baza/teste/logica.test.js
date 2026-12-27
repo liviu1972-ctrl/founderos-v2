@@ -170,7 +170,7 @@ test('mai mulți titulari pe un rol (17 nov.): toți apar la cine face; ceilalț
   const idx = L.indexeaza(multi);
   assert.deepStrictEqual(L.titulariRolului(rol), ['madalina', 'luciana']);
   assert.deepStrictEqual(L.titulariRolului({ campuri: { titular: 'ana' } }), ['ana'], 'un instantaneu fără `titulari` are doar `titular`');
-  assert.strictEqual(L.cineFace(idx, idx.element('activitate:ofertare/calcul-pret')), 'Mădălina, Luciana, cu agentul Vera (agentul rolului Vânzări)');
+  assert.strictEqual(L.cineFace(idx, idx.element('activitate:ofertare/calcul-pret')), 'Mădălina, Luciana, cu asistentul Vera (asistentul rolului Vânzări)');
   const laColegi = L.taskurileColegilorDeRol(idx, 'luciana');
   assert.ok(laColegi.some((t) => t.cheie === calcul.cheie), 'Luciana, celălalt titular, vede taskul Mădălinei');
   assert.ok(laColegi.every((t) => t.responsabil === 'om:madalina' && t.campuri.caz && L.activitateaTaskului(idx, t).campuri.rol === 'vanzari'));
@@ -182,15 +182,15 @@ test('cine face o activitate, activitatea de după și ramurile care se pot cere
   const idx = L.indexeaza(inst);
   const a = (id) => idx.element(`activitate:ofertare/${id}`);
   // omul întâi, apoi agentul, cu rolul în paranteză (hotărârea lui Liviu, 17 nov., după macheta diagramei)
-  assert.strictEqual(L.cineFace(idx, a('calcul-pret')), 'Mădălina, cu agentul Vera (agentul rolului Vânzări)');
-  assert.strictEqual(L.cineFace(idx, a('redactare')), 'agentul Vera (agentul rolului Vânzări), singur · excepțiile la Mădălina');
+  assert.strictEqual(L.cineFace(idx, a('calcul-pret')), 'Mădălina, cu asistentul Vera (asistentul rolului Vânzări)');
+  assert.strictEqual(L.cineFace(idx, a('redactare')), 'asistentul Vera (asistentul rolului Vânzări), singur · excepțiile la Mădălina');
   assert.strictEqual(L.cineFace(idx, a('trimitere')), 'Mădălina (Vânzări)');
   assert.strictEqual(L.cineFace(idx, idx.element('activitate:facturare/emitere')), 'Luciana (Contabilitate)');
   const parti = L.cineFaceParti(idx, a('calcul-pret'));
-  assert.deepStrictEqual([parti.inainte, parti.dupa, parti.oameni, parti.agent], ['Mădălina, cu agentul Vera (agentul rolului ', ')', 'Mădălina', 'Vera']);
+  assert.deepStrictEqual([parti.inainte, parti.dupa, parti.oameni, parti.agent], ['Mădălina, cu asistentul Vera (asistentul rolului ', ')', 'Mădălina', 'Vera']);
   assert.strictEqual(L.deUndeRol(idx.element('rol:vanzari')), 'scris în organizație');
   assert.strictEqual(L.deUndeRol({ campuri: { pachet: 'ssm-su@3.0.0' } }), 'din pachetul ssm-su, versiunea 3.0.0');
-  assert.strictEqual(L.numeResponsabil(idx, 'rol:vanzari'), 'agentul Vera (agentul rolului Vânzări)');
+  assert.strictEqual(L.numeResponsabil(idx, 'rol:vanzari'), 'asistentul Vera (asistentul rolului Vânzări)');
   assert.strictEqual(L.numeResponsabil(idx, 'om:madalina'), 'Mădălina');
   const redactare = idx.toate('task').find((t) => t.campuri.activitate === 'redactare');
   assert.strictEqual(L.activitateaUrmatoare(idx, redactare).id, 'ofertare/trimitere');
@@ -257,7 +257,7 @@ test('reîmprospătarea de la 5 minute: redesenez doar cât omul nu scrie și do
   assert.strictEqual(L.deRedesenat({ ...liber, focusInCamp: true }), false, 'focus într-un câmp');
   assert.strictEqual(L.deRedesenat({ ...liber, scrisNetrimis: true }), false, 'un formular cu ceva scris și netrimis');
   assert.strictEqual(L.deRedesenat({ ...liber, ascunsa: true }), false, 'fila ascunsă');
-  assert.strictEqual(L.deRedesenat({ ...liber, dialogDeschis: true }), false, 'un dialog sau un agent care lucrează');
+  assert.strictEqual(L.deRedesenat({ ...liber, dialogDeschis: true }), false, 'un dialog sau un asistent care lucrează');
   assert.strictEqual(L.deRedesenat({ ...liber, schimbat: false }), false, 'instantaneul neschimbat');
   assert.strictEqual(L.deRedesenat(null), false);
 });
@@ -285,7 +285,7 @@ test('ritmul recitirii (2 dec.): ales de om, implicit 2 minute; la 10 minute fă
     [null, 'recitit acum câteva secunde', 'recitit acum un minut', 'recitit acum 3 minute', 'recitit acum 25 de minute', 'recitit acum mai bine de o oră']);
 });
 
-test('răspunsul agentului (pachetul 19): Markdown desfăcut în blocuri, fără semne rămase; HTML-ul din text rămâne text', () => {
+test('răspunsul asistentului (pachetul 19): Markdown desfăcut în blocuri, fără semne rămase; HTML-ul din text rămâne text', () => {
   const b = L.markdown('## Ce am făcut\n\nAm bifat **doi pași** și am scris `task.js`.\nRândul doi, *cursiv*.\n\n- primul\n- [x] al doilea\n  continuat\n1. unu\n2. doi\n\n| Pas | Cine |\n|---|---|\n| bifat | **Hobbs** |\n\n```\ncod <b>\n```\n<script>x</script>');
   assert.deepStrictEqual(b.map((x) => x.fel), ['titlu', 'paragraf', 'lista', 'lista', 'tabel', 'cod', 'paragraf']);
   assert.deepStrictEqual(b[0].rand, [{ fel: 'text', text: 'Ce am făcut' }]);
@@ -306,7 +306,7 @@ test('răspunsul agentului (pachetul 19): Markdown desfăcut în blocuri, fără
 });
 
 // Raportul 20: la o activitate a unui rol fără agent (`agent: false`), pagina oferea „Pornește agentul (Vânzări)”.
-test('rolul fără agent: doar fișa cu „agent: false” spune că nu are; unul necunoscut rămâne al serverului', () => {
+test('rolul fără asistent: doar fișa cu „agent: false” spune că nu are; unul necunoscut rămâne al serverului', () => {
   const rol = (id, areAgent) => ({ tip: 'rol', cheie: `rol:${id}`, id, titlu: id, campuri: { areAgent } });
   const idx = L.indexeaza({ ...inst, elemente: [...inst.elemente, rol('vanzari-x', false), rol('nog-x', true)] });
   assert.strictEqual(L.rolCuAgent(idx, 'vanzari-x'), false);
@@ -421,11 +421,11 @@ test('proiectul: livrabilele acceptate din total, fără cele anulate; observaț
   assert.deepStrictEqual(['2026-11-17', '2026-11-18', '2026-11-25', '2026-11-10', null].map((z) => L.ziRelativa(z, true, ACUM)), ['până azi', 'până mâine', 'până pe 25 nov.', 'întârziat', '']);
 });
 
-test('cine primește un task din aplicație (oamenii și rolurile cu agent) și elementele modelului de schimbat la închidere', () => {
+test('cine primește un task din aplicație (oamenii și rolurile cu asistent) și elementele modelului de schimbat la închidere', () => {
   const idx = L.indexeaza(inst);
   const r = L.responsabiliOameni(idx).map((x) => x.ref);
   assert.ok(r.includes('om:liviu') && r.includes('rol:vanzari'));
-  assert.ok(!r.includes('rol:contabil'), 'un rol fără agent nu primește taskuri: le primește titularul lui');
+  assert.ok(!r.includes('rol:contabil'), 'un rol fără asistent nu primește taskuri: le primește titularul lui');
   assert.ok(!r.some((x) => /^asistent:/.test(x)));
   const m = L.elementeDeModel(idx);
   assert.deepStrictEqual(m.slice(0, 2).map((x) => x.cheie), ['proces:facturare', 'activitate:facturare/emitere']);
@@ -525,7 +525,7 @@ test('S144: legăturile, Gmail-ul secundar: legat cu adresa; de reconectat → p
 test('S145: legăturile, Gmail-ul secundar: Google așteaptă acordul → rândul spune să ceară o căutare din chat, fără buton', () => {
   const l = L.legaturi(LEG([{ id: 'gmail-secundar', nume: 'Gmail secundar', fel: 'autorizare', bine: false, acord: { unealta: 'search_threads', la: LOC_('2026-12-07 07:00') }, cont: 'ilinca.personal@gmail.com', niciodata: false, deCand: LOC_('2026-12-01 10:00'), ultima: null, motiv: null, comanda: 'x' }]), ACUM_L);
   assert.deepStrictEqual(l.semn, { rau: true, text: 'Gmail secundar: așteaptă acordul tău' });
-  assert.strictEqual(l.canale[0].cum, 'Google așteaptă acordul tău pentru citire: deschide un chat și cere asistentului o căutare în Gmail-ul secundar.');
+  assert.strictEqual(l.canale[0].cum, 'Google așteaptă acordul tău pentru citire: deschide un chat și cere asistentului personal o căutare în Gmail-ul secundar.');
   assert.match(l.canale[0].deCe, /Always allow this tool/);
   assert.strictEqual(l.canale[0].actiune, undefined);
 });
@@ -587,7 +587,7 @@ test('ceasul în cloud: doar pe calculator → rândul de până acum, plus „�
   assert.strictEqual(ceasCu(CEAS_(undefined)).laCerere, undefined);
   // fără agent personal: „asistentului”; numele lui după regula paginii
   assert.strictEqual(L.legaturi(LEG([], [CEAS_([PERS_()])]), ACUM_L).programul[0].laCerere.spune[0].cui, 'asistentului');
-  assert.deepStrictEqual([L.alCui('Ada'), L.alCui('Matei'), L.alCui('agentul Yobi')], ['Adei', 'lui Matei', 'agentului Yobi']);
+  assert.deepStrictEqual([L.alCui('Ada'), L.alCui('Matei'), L.alCui('asistentul Yobi')], ['Adei', 'lui Matei', 'asistentului Yobi']);
 });
 test('ceasul în cloud: un loc în cloud, celălalt pe calculator → rezumatul pe un rând, locurile la clic, oprirea și pornirea', () => {
   const r = ceasCu(CEAS_([PERS_({ cloud: true, cere: [], ultimaCloud: LOC_('2026-12-07 03:07'), tacut: false, asteapta: [] }), ORG_()]));
@@ -608,10 +608,10 @@ test('ceasul în cloud: un loc în cloud, celălalt pe calculator → rezumatul 
 test('ceasul în cloud: o organizație în cloud → contul care ține ceasul ei, rezultatul în caz și task, fără email (146c, 1)', () => {
   const r = ceasCu(CEAS_([PERS_(), ORG_({ cloud: true, cere: [], ultimaCloud: LOC_('2026-12-07 09:07'), asteapta: [] })]));
   const d = r.locuri[1];
-  assert.strictEqual(d.texte[0], 'Rutinele organizației rulează în cloud, în contul care ține ceasul ei, și cu calculatorul închis. Rezultatul rămâne în caz și în task; ce nu poate face agentul vine la titularul rolului, ca task.');
+  assert.strictEqual(d.texte[0], 'Rutinele organizației rulează în cloud, în contul care ține ceasul ei, și cu calculatorul închis. Rezultatul rămâne în caz și în task; ce nu poate face asistentul vine la titularul rolului, ca task.');
   assert.doesNotMatch(d.texte.join(' '), /email|contul tău Claude/);
 });
-test('ceasul în cloud: în amândouă, cu o activitate care așteaptă calculatorul; pe pagina agentului, rândul ei', () => {
+test('ceasul în cloud: în amândouă, cu o activitate care așteaptă calculatorul; pe pagina asistentului, rândul ei', () => {
   const asteapta = [{ proces: 'furnizor', activitate: 'reaminteste', titlu: 'Reamintire către furnizor', rol: 'personal-asistent', motiv: 'așteaptă calculatorul: cere WhatsApp personal' }];
   const c = CEAS_([PERS_({ cloud: true, cere: ['WhatsApp personal'], ultimaCloud: LOC_('2026-12-07 09:07'), asteapta })]);
   const r = ceasCu(c);
@@ -624,7 +624,7 @@ test('ceasul în cloud: în amândouă, cu o activitate care așteaptă calculat
     dupa: 'rulează o dată, la prima bătaie a calculatorului', tip: 'Cere WhatsApp personal, care e doar pe calculatorul tău. Ceasul de acolo o rulează o dată, la prima lui bătaie.' }]);
   assert.deepStrictEqual([L.asteaptaCalculatorul(leg, 'alt-rol'), L.asteaptaCalculatorul(null, 'x'), L.asteaptaCalculatorul(LEG([]), 'x')], [[], [], []]);
 });
-test('ceasul în cloud: ștafeta care cere calculatorul → rândul ei pe pagina agentului, cu cazul și taskul deja făcut', () => {
+test('ceasul în cloud: ștafeta care cere calculatorul → rândul ei pe pagina asistentului, cu cazul și taskul deja făcut', () => {
   const asteapta = [{ proces: 'comanda', activitate: 'reaminteste', titlu: 'Reamintire către furnizor', rol: 'personal-asistent', motiv: 'așteaptă calculatorul: cere WhatsApp personal', stafeta: true, task: '20261210-ab12cd34', caz: 'comanda-20261209-x', cazTitlu: 'Comanda de stofă' }];
   const c = CEAS_([PERS_({ cloud: true, cere: ['WhatsApp personal'], ultimaCloud: LOC_('2026-12-07 09:07'), asteapta })]);
   assert.deepStrictEqual(L.asteaptaCalculatorul(LEG([], [c]), 'personal-asistent'), [{ proces: 'comanda', stafeta: true, task: '20261210-ab12cd34', titlu: '„Reamintire către furnizor”, cazul „Comanda de stofă”',
@@ -682,7 +682,7 @@ const LOGIN_ = (o) => Object.assign({ id: 'claude-code', fel: 'login', bine: tru
 const cuLogin = (x) => L.legaturi(LEG([], [x, { id: 'salvarea', fel: 'salvarea', bine: true, rezultat: 'la-zi', la: LOC_('2026-12-07 09:39') }]), ACUM_L);
 test('S198: loginul Claude Code: conectat, expiră curând (joi, mâine), căzut, expirat între citiri și „nu știu”', () => {
   let l = cuLogin(LOGIN_({ expira: LOC_('2027-01-10 10:15') }));
-  assert.deepStrictEqual([l.rele, l.programul[0].nume, l.programul[0].rol, l.programul[0].cum], [0, 'Claude Code', 'pornește agenții când nu ești de față', 'Conectat; loginul ține până pe 10 ianuarie. Verificat azi, la 9:30.']);
+  assert.deepStrictEqual([l.rele, l.programul[0].nume, l.programul[0].rol, l.programul[0].cum], [0, 'Claude Code', 'pornește asistenții când nu ești de față', 'Conectat; loginul ține până pe 10 ianuarie. Verificat azi, la 9:30.']);
   assert.strictEqual(l.tip, 'Claude Code, Salvarea pe GitHub: merg');
   assert.strictEqual(cuLogin(LOGIN_()).programul[0].cum, 'Conectat. Verificat azi, la 9:30.', 'fără `loginExpiresAt`, fără partea din mijloc');
   // expiră joi, 10 dec., la 12:15: portocaliu, cu comanda de copiat
@@ -695,7 +695,7 @@ test('S198: loginul Claude Code: conectat, expiră curând (joi, mâine), căzut
   // căzut: cu momentul în care s-a văzut; și ce le ceri agenților din aplicație așteaptă
   const c = cuLogin(LOGIN_({ bine: false, stare: 'cazut', verificat: LOC_('2026-12-07 09:26') }));
   assert.deepStrictEqual([c.semn.text, c.programul[0].cum], ['Loginul Claude Code a expirat', 'Loginul de pe acest calculator a expirat; s-a văzut azi, la 9:26.']);
-  assert.match(c.programul[0].deCe, /nu pornește; nici ce le ceri agenților din această aplicație\. Deschizi un terminal \(PowerShell\), rulezi comanda de mai jos și urmezi pagina din browser\. Rândul se face gri la următoarea recitire a paginii\.$/);
+  assert.match(c.programul[0].deCe, /nu pornește; nici ce le ceri asistenților din această aplicație\. Deschizi un terminal \(PowerShell\), rulezi comanda de mai jos și urmezi pagina din browser\. Rândul se face gri la următoarea recitire a paginii\.$/);
   assert.strictEqual(c.programul[0].actiune.comanda, 'claude auth login');
   // ultima citire spunea „expiră curând”, iar ora a trecut între timp: a expirat
   const t = cuLogin(LOGIN_({ bine: false, stare: 'expira_curand', expira: LOC_('2026-12-07 09:00') }));

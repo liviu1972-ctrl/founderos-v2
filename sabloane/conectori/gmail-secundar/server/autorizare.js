@@ -177,7 +177,7 @@ async function main(argv) {
   const cont = i >= 0 ? String(rest[i + 1] || '') : '';
   if (cmd === 'conecteaza') {
     const r = await conecteaza({ cont, spune: (t) => console.log(t) });
-    console.log(`Legat: Gmail-ul secundar ${r.cont || ''} merge cu founderOS.${r.lipsa.length ? ` În pagina Google n-au fost bifate: ${r.lipsa.map((d) => d.replace(/^.*\//, '')).join(', ')}; fără ele, unele unelte nu merg.` : ''} Asistentul îl vede din sesiunea următoare.`);
+    console.log(`Legat: Gmail-ul secundar ${r.cont || ''} merge cu founderOS.${r.lipsa.length ? ` În pagina Google n-au fost bifate: ${r.lipsa.map((d) => d.replace(/^.*\//, '')).join(', ')}; fără ele, unele unelte nu merg.` : ''} Asistentul personal îl vede din sesiunea următoare.`);
     return 0;
   }
   if (cmd === 'stare') {

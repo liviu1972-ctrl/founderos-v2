@@ -68,7 +68,7 @@ function scrieAdrese(personal, lista) {
   const ind = ' '.repeat(baza + 2);
   let j = i + 1;
   while (j < linii.length && linii[j].trim() && linii[j].length - linii[j].trimStart().length > baza) j++;
-  const rand = `${ind}email: [${adrese.join(', ')}]   # adresele omului: aici îi scrie asistentul pe email (§10)`;
+  const rand = `${ind}email: [${adrese.join(', ')}]   # adresele omului: aici îi scrie asistentul personal pe email (§10)`;
   const k = linii.slice(i + 1, j).findIndex((l) => /^\s*email:/.test(l));
   if (k >= 0) linii[i + 1 + k] = rand; else linii.splice(j, 0, rand);
   fs.writeFileSync(f, linii.join('\n'));
@@ -199,7 +199,7 @@ async function trimite(personal, { text, grabnic = false, cheie = null, faraEmai
   const a = pe ? alegePe(personal, pe, { config, env }) : alege(personal, { config, env });
   const lipsa = a.lipsa.length ? `Canalele alese care nu sunt instalate sau gata: ${a.lipsa.join(', ')}. ` : '';
   const alese = a.canale.filter((x) => !(faraEmail && x.fel === 'asistent') && !(fara || []).includes(x.id));
-  if (!alese.length) return { trimis: false, canale: [], motiv: `${lipsa}${a.canale.length ? 'Emailul îl trimite asistentul.' : 'Niciun canal către om nu e instalat (Slack, WhatsApp, email): mesajul rămâne pe placa asistentului.'}` };
+  if (!alese.length) return { trimis: false, canale: [], motiv: `${lipsa}${a.canale.length ? 'Emailul îl trimite asistentul personal.' : 'Niciun canal către om nu e instalat (Slack, WhatsApp, email): mesajul rămâne pe placa asistentului personal.'}` };
   const as = asistentul(personal);
   const de = as ? as.nume : null;
   const r = [];
@@ -228,7 +228,7 @@ function textTrimitere(r) {
     else if (x.email) o.push(`Pe email îl trimiți tu, acum, cu unealta Gmail ${x.email.unealta}, doar la ${x.email.catre} (adresa omului; trece fără acord), subiectul „${x.email.subiect}”, iar corpul e textul de mai sus. Nicio altă adresă, nici în cc sau bcc. Dacă Gmail nu e disponibil, spune-o într-un rând și mergi mai departe.`);
   }
   if (r.motiv) o.push(r.motiv);
-  if (!o.length) o.push('Niciun canal către om: mesajul rămâne pe placa asistentului.');
+  if (!o.length) o.push('Niciun canal către om: mesajul rămâne pe placa asistentului personal.');
   return o.join('\n');
 }
 
@@ -272,7 +272,7 @@ function randRulare(personal, { env = process.env, cuCont = true } = {}) {
     const e = emailul(personal, { env });
     const parti = ['Rulezi în cloud: Slack și WhatsApp nu sunt aici, iar programul nu trimite nimic la sfârșit. Dacă ceva nu poate aștepta până citește omul placa, pui asta în rezultat'];
     if (cuCont && e.gata) parti.push(`Rezultatul îl trimiți tu pe email, ultimul lucru înainte de încheiere: unealta Gmail send_message, doar către ${e.adrese[0]} (adresa omului; nicio altă adresă, nici în cc sau bcc), subiectul „<titlul procesului>, <data de azi>”, corpul fiind rezumatul și ce trebuie să vadă omul. Dacă Gmail nu e disponibil sau trimiterea e refuzată, nu e un blocaj: notezi într-un rând și închei cu rezultatul tău`);
-    else parti.push(`Rezultatul rămâne în task și pe placa asistentului${e.lipsa && cuCont ? ` (pe email nu pleacă: ${e.lipsa})` : ''}`);
+    else parti.push(`Rezultatul rămâne în task și pe placa asistentului personal${e.lipsa && cuCont ? ` (pe email nu pleacă: ${e.lipsa})` : ''}`);
     return `${parti.join('. ')}.`;
   }
   const a = alege(personal, { env });

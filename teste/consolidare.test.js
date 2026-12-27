@@ -65,7 +65,7 @@ test('procesul instalat e citit de model și de ceas: zilnic, între 1 și 5, ac
   assert.deepStrictEqual([r.cadenta, r.ore, R.fereastraLui(r).text, r.rol, r.autonom], [{ tip: 'zilnic', n: 1 }, { de: 1, pana: 5 }, '1–5', null, true]);
 });
 
-test('locul nou (24 nov.): somnul e al locului peste tot, fără rol: personal (cu asistent), organizație fără agent, organizație cu agent', () => {
+test('locul nou (24 nov.): somnul e al locului peste tot, fără rol: personal (cu asistent), organizație fără asistent, organizație cu asistent', () => {
   const r = temp('fos-consolidare-rad-');
   const model = require('../nucleu/model');
   const R = require('../nucleu/ceas');
@@ -98,7 +98,7 @@ test('locul nou (24 nov.): somnul e al locului peste tot, fără rol: personal (
   fs.writeFileSync(path.join(alta, 'roluri', 'birou', 'fisa.md'), fisa('birou'));
   const pus = C.punePeLoc(alta);
   assert.strictEqual(pus.pus, true);
-  assert.doesNotMatch(citeste(alta, A), /^rol:/m, 'nici la agentul pornit');
+  assert.doesNotMatch(citeste(alta, A), /^rol:/m, 'nici la asistentul pornit');
   const dupa = [citeste(alta, P), citeste(alta, A)];
   assert.deepStrictEqual(C.punePeLoc(alta), { deja: true });
   assert.deepStrictEqual([citeste(alta, P), citeste(alta, A)], dupa, 'a doua oară nu schimbă nimic');
@@ -106,7 +106,7 @@ test('locul nou (24 nov.): somnul e al locului peste tot, fără rol: personal (
 
 // Activitatea de somn cum a pus-o programul înainte de 24 nov.: la asistent în locul personal, la un agent într-o
 // organizație, cu titlul „Somnul agenților”; restul fișierului e al locului și rămâne neatins.
-const SOMN_LA_ROL = (rol) => `---\nid: consolidare\ntitlu: "Somnul agenților"\nrol: ${rol}\nfel_de_lucru: autonom\nprin: somn                        # o face programul somnului\nintrare: "conversațiile"\nrezultat: "ce s-a aflat"\nciteste_din_afara: false\n---\n\n## Pași\n\n1. Ia conversațiile\n\n## Procedura\n\nUn rând scris de mână în loc.\n`;
+const SOMN_LA_ROL = (rol) => `---\nid: consolidare\ntitlu: "Somnul asistenților"\nrol: ${rol}\nfel_de_lucru: autonom\nprin: somn                        # o face programul somnului\nintrare: "conversațiile"\nrezultat: "ce s-a aflat"\nciteste_din_afara: false\n---\n\n## Pași\n\n1. Ia conversațiile\n\n## Procedura\n\nUn rând scris de mână în loc.\n`;
 
 test('locul vechi (24 nov.): la instalare, activitatea de somn agățată de un rol rămâne fără rol și cu titlul la zi, cu commitul ei, fără să atingă altceva; a doua oară, nimic', () => {
   const r = temp('fos-consolidare-la-zi-');
@@ -128,7 +128,7 @@ test('locul vechi (24 nov.): la instalare, activitatea de somn agățată de un 
     'Somnul din personal e acum al locului, nu al rolului personal-asistent: founderOS pune memoria în ordine în fiecare noapte.',
     'Somnul din delta e acum al locului, nu al rolului ssm: founderOS pune memoria în ordine în fiecare noapte.',
   ]);
-  assert.strictEqual(citeste(personal, A), inainte.replace('titlu: "Somnul agenților"\nrol: personal-asistent\n', 'titlu: "Somnul locului"\n'), 'doar rândul rolului și titlul');
+  assert.strictEqual(citeste(personal, A), inainte.replace('titlu: "Somnul asistenților"\nrol: personal-asistent\n', 'titlu: "Somnul locului"\n'), 'doar rândul rolului și titlul');
   assert.doesNotMatch(citeste(delta, A), /^rol:/m);
   assert.match(citeste(delta, A), /^titlu: "Somnul locului"$/m);
   assert.match(citeste(delta, A), /Un rând scris de mână în loc\./);
@@ -146,7 +146,7 @@ test('locul vechi (24 nov.): la instalare, activitatea de somn agățată de un 
   assert.match(execFileSync('node', [path.join(RADACINA, 'consolidare.js'), 'instaleaza', '--loc', delta], { stdio: 'pipe' }).toString(), /^Somnul locului e deja la zi\./);
 });
 
-test('aplicația (24 nov.): somnul nu e al niciunui agent (nici activitatea, nici rulările, nici costul agentului), chiar într-un loc vechi, nedus încă la zi; rândul locului are ultima rulare și costul ei', () => {
+test('aplicația (24 nov.): somnul nu e al niciunui asistent (nici activitatea, nici rulările, nici costul asistentului), chiar într-un loc vechi, nedus încă la zi; rândul locului are ultima rulare și costul ei', () => {
   const r = temp('fos-consolidare-aplicatia-');
   const LM = require('../interfete/baza/pagina/memoria-logica.js');
   const contract = require('../nucleu/contract');
@@ -163,9 +163,9 @@ test('aplicația (24 nov.): somnul nu e al niciunui agent (nici activitatea, nic
     const i = contract.instantaneu(d, { acum, om: 'ilinca' });
     const act = i.elemente.find((e) => e.cheie === 'activitate:consolidare/consolidare');
     assert.deepStrictEqual([act.campuri.rol, act.responsabil], [null, null], `${nume}: activitatea de somn n-are rol în aplicație`);
-    assert.deepStrictEqual(i.rulari.filter((x) => x.proces === 'consolidare').map((x) => [x.rol, x.cost]), [[null, 0.05]], `${nume}: rularea somnului nu e a agentului`);
+    assert.deepStrictEqual(i.rulari.filter((x) => x.proces === 'consolidare').map((x) => [x.rol, x.cost]), [[null, 0.05]], `${nume}: rularea somnului nu e a asistentului`);
     const agent = i.elemente.find((e) => e.cheie === `rol:${rol}`);
-    assert.deepStrictEqual([agent.campuri.cost.rulari, agent.campuri.cost.total], [{ numar: 0, cost: null }, null], `${nume}: costul somnului nu intră în „Cât costă” al agentului`);
+    assert.deepStrictEqual([agent.campuri.cost.rulari, agent.campuri.cost.total], [{ numar: 0, cost: null }, null], `${nume}: costul somnului nu intră în „Cât costă” al asistentului`);
     assert.deepStrictEqual(i.elemente.filter((e) => e.tip === 'activitate' && e.campuri.rol === rol && e.id.startsWith('consolidare/')), [], `${nume}: la „Ce face”, nimic din somn`);
     // rândul locului: al programului, cu ultima rulare și costul ei
     const s = LM.somnulLocului(i, acum);
@@ -196,7 +196,7 @@ test('locul vechi: consolidarea de dinainte (agent cu unelte, săptămânal) e a
   ]);
   const p = frontmatter(citeste(yobi, P)).date;
   assert.deepStrictEqual([p.stare, p.gazda, p.declansator.cadenta], ['pauza', 'madalina', 'zilnic'], 'starea și gazda locului rămân');
-  assert.doesNotMatch(citeste(yobi, A), /^rol:/m, 'fără rol, și cu agentul de dinainte pornit');
+  assert.doesNotMatch(citeste(yobi, A), /^rol:/m, 'fără rol, și cu asistentul de dinainte pornit');
   assert.match(citeste(yobi, A), /^prin: somn/m);
   assert.strictEqual(citeste(yobi, 'operational/procese/consolidare/activitati/alta.md'), null, 'activitățile vechi ale procesului pleacă');
   for (const d of [personal, yobi]) assert.strictEqual(git(d, 'status', '--porcelain'), '', `salvat în Git: ${path.basename(d)}`);

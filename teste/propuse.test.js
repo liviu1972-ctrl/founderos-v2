@@ -99,7 +99,7 @@ test('„Am făcut deja” și „Nu e cazul” (Liviu, 24 nov.): propunerea se 
   assert.strictEqual(taskuri.gaseste(l, run.id).versiune, inainte);
 });
 
-test('S124: taskul propus corectat pe loc și păstrat: taskul are valorile omului; istoricul rulării ține ce a scris agentul și ce s-a schimbat', () => {
+test('S124: taskul propus corectat pe loc și păstrat: taskul are valorile omului; istoricul rulării ține ce a scris asistentul și ce s-a schimbat', () => {
   const l = loc();
   const { task: run } = rulare(l, ['Plătește factura de făină · email de la moară · scadentă vineri', 'Sună-l pe Radu']);
   const [p] = propuse(l);
@@ -126,7 +126,7 @@ test('S124: taskul propus corectat pe loc și păstrat: taskul are valorile omul
   const ev = evenimente(l, run.id);
   assert.deepStrictEqual(ev.map((e) => e.gest), ['corecteaza', 'corecteaza', 'pastreaza']);
   assert.deepStrictEqual(ev[0].schimbat, { titlu: ['Plătește factura de făină', 'Plătește factura morii'], ziLucru: [null, joi] });
-  assert.deepStrictEqual(ev[2].schimbat, { titlu: ['Plătește factura de făină', 'Plătește factura morii'], ziLucru: [null, vineri] }, 'față de ce a scris agentul');
+  assert.deepStrictEqual(ev[2].schimbat, { titlu: ['Plătește factura de făină', 'Plătește factura morii'], ziLucru: [null, vineri] }, 'față de ce a scris asistentul');
   assert.ok(!ev.some((e) => e.gest !== 'razgandire' && 'alegere' in e && e.gest !== 'nu-acum'), 'corectarea și păstrarea n-au „alegere”');
   // alegerile, în forma comună, cele mai noi întâi
   const al = rezultatul(l).alegeri;
@@ -255,7 +255,7 @@ test('S129: „Mă răzgândesc”: o alegere lăsată revine; un task păstrat 
   assert.ok(fs.existsSync(path.join(l, t3.cale)));
 });
 
-test('agentul propune, omul hotărăște: un rol nu păstrează, nu lasă și nu se răzgândește; își poate reface propunerea', () => {
+test('asistentul propune, omul hotărăște: un rol nu păstrează, nu lasă și nu se răzgândește; își poate reface propunerea', () => {
   const l = loc();
   rulare(l, ['Plătește interfonul']);
   const [p] = propuse(l);
@@ -263,7 +263,7 @@ test('agentul propune, omul hotărăște: un rol nu păstrează, nu lasă și nu
     const r = ex(l, nume, intrare, ADA);
     assert.deepStrictEqual([r.eroare.cod, r.eroare.camp], ['interzis', 'de'], nume);
   }
-  bine(ex(l, 'propus.schimba', { cheie: p.creare, schimbari: [{ parte: 'propunere', campuri: { durataMin: 10 } }] }, ADA), 'agentul își reface propunerea');
+  bine(ex(l, 'propus.schimba', { cheie: p.creare, schimbari: [{ parte: 'propunere', campuri: { durataMin: 10 } }] }, ADA), 'asistentul își reface propunerea');
   // asistentul omului scrie la vorba lui
   bine(ex(l, 'propus.lasa', { cheie: p.creare, alegere: 'facut' }, { de: 'asistent:ilinca', client: 'test' }), 'asistentul omului');
   // un gest fără obiect la felul lucrului

@@ -399,7 +399,7 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
       try {
         const G = require('./gesturi-diagrama');
         const id = p.endsWith('/inapoi') ? p.split('/')[3] : c.propunere ? String(c.propunere) : null;
-        if (id && sesiuni.vie((Pr.aleOmului(loc, eu).find((x) => x.id === id) || {}).lucrare)) return trimite(res, 409, eroare('conflict', 'Agentul lucrează încă la propunere. Așteaptă să termine.'));
+        if (id && sesiuni.vie((Pr.aleOmului(loc, eu).find((x) => x.id === id) || {}).lucrare)) return trimite(res, 409, eroare('conflict', 'Asistentul lucrează încă la propunere. Așteaptă să termine.'));
         const r = p.endsWith('/inapoi') ? G.inapoi(loc, { om: eu, propunere: id })
           : G.aplica(loc, { om: eu, proces: c.proces, propunere: id, benzi: Array.isArray(c.benzi) ? c.benzi.slice(0, 60) : null, fel: c.fel, activitate: c.activitate, rol: c.rol, titlu: c.titlu, unde: c.unde, intoarcere: c.intoarcere });
         trimiteCurand();
@@ -412,7 +412,7 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
       if (!c || typeof c !== 'object' || Array.isArray(c)) return trimite(res, 400, eroare('validare', 'Cererea e un obiect JSON.'));
       const observatie = typeof c.observatie === 'string' && /^observatie:[0-9a-z-]+$/.test(c.observatie) ? c.observatie : null;
       try {
-        if (!observatie && hot[2] !== 'trimite' && sesiuni.vie((Pr.aleOmului(loc, eu).find((x) => x.id === hot[1]) || {}).lucrare)) return trimite(res, 409, eroare('conflict', 'Agentul lucrează încă la propunere. Așteaptă să termine.'));
+        if (!observatie && hot[2] !== 'trimite' && sesiuni.vie((Pr.aleOmului(loc, eu).find((x) => x.id === hot[1]) || {}).lucrare)) return trimite(res, 409, eroare('conflict', 'Asistentul lucrează încă la propunere. Așteaptă să termine.'));
         const r = hot[2] === 'pastreaza' ? Pr.pastreaza(loc, { om: eu, id: hot[1], observatie })
           : hot[2] === 'renunta' ? Pr.renunta(loc, { om: eu, id: hot[1], observatie })
             : Pr.trimite(loc, { om: eu, id: hot[1], text: typeof c.text === 'string' ? c.text.slice(0, 2000) : '' });
@@ -573,7 +573,7 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
     let m;
     if (c.propunere) {
       m = Pr.citeste(loc, eu, String(c.propunere));
-      if (sesiuni.vie(m.lucrare)) throw Object.assign(new Error('Agentul lucrează deja la propunere.'), { cod: 'conflict' });
+      if (sesiuni.vie(m.lucrare)) throw Object.assign(new Error('Asistentul lucrează deja la propunere.'), { cod: 'conflict' });
     } else {
       const dejaDeschisa = c.proces ? Pr.aleOmului(loc, eu).find((x) => x.proces === c.proces) : null;
       m = dejaDeschisa || Pr.creeaza(loc, { om: eu, proces: c.proces || null, din: typeof c.din === 'string' ? c.din : null });
@@ -595,7 +595,7 @@ function creeazaServer({ loc, port = PORT, om = null, tokenOprire = null, claude
         // agentul a scris totuși în modelul din loc? Se spune omului; nu se repară în tăcere
         const dupa = amprentele(procesId);
         const atins = Object.keys({ ...inainte, ...dupa }).filter((k) => inainte[k] !== dupa[k]);
-        const avert = atins.length ? `\n\nAtenție: agentul a scris și în modelul din loc (${atins.join(', ')}), nu doar în propunere. Verifică în chat.` : '';
+        const avert = atins.length ? `\n\nAtenție: asistentul a scris și în modelul din loc (${atins.join(', ')}), nu doar în propunere. Verifică în chat.` : '';
         // costul cumulat al sesiunii, pentru reluarea următoare (`sesiune-interfata.js`, `costulPasului`); fără cost
         // spus acum rămâne cel de dinainte, iar pasul următor îl plătește o dată pe acesta
         const costSesiune = Number.isFinite(x.costSesiune) ? x.costSesiune : Number.isFinite(mm.cost_sesiune) ? mm.cost_sesiune : null;

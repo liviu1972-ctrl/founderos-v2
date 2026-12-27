@@ -8,7 +8,7 @@ Ce e marcat **[de verificat]** nu a fost citit la sursă. Ce e marcat **de aflat
 
 ## Jurnalul Operațional
 
-Jurnalul e locul observațiilor despre probleme, blocaje, neconformități și oportunități. Intră doar problemele de sistem: problema obișnuită a unui caz se rezolvă în caz; o observație ajunge în Jurnal când ceva din model ar trebui schimbat sau când aceeași problemă se repetă. O poate scrie oricine, om sau agent. Problemele sunt informații despre viața sistemului, nu greșeli ale cuiva: conversația se mută de la „cine a greșit?” la „ce schimbăm în felul de lucru?”.
+Jurnalul e locul observațiilor despre probleme, blocaje, neconformități și oportunități. Intră doar problemele de sistem: problema obișnuită a unui caz se rezolvă în caz; o observație ajunge în Jurnal când ceva din model ar trebui schimbat sau când aceeași problemă se repetă. O poate scrie oricine, om sau asistent. Problemele sunt informații despre viața sistemului, nu greșeli ale cuiva: conversația se mută de la „cine a greșit?” la „ce schimbăm în felul de lucru?”.
 
 **Cine se ocupă:** cel mai apropiat responsabil al elementului despre care e observația; cei de deasupra văd. Când un responsabil lipsește, observația urcă. `node <program>/jurnal.js cine <id>` spune cine.
 
@@ -39,7 +39,7 @@ O strategie are: titlul, responsabilul, „De ce” (presupunerile și analizele
 **Drumul până la strategie:**
 
 1. **Presupunerile**: se strâng oricâte, ca idei despre piață și despre organizație, și se scriu în Jurnal, ca oportunități.
-2. **Analizele**: presupunerile se verifică (cercetări de piață, date, comparații), cu un agent sau de oameni.
+2. **Analizele**: presupunerile se verifică (cercetări de piață, date, comparații), cu un asistent sau de oameni.
 3. **Alegerea**: în sesiunea de Jurnal, fondatorul alege dintre presupuneri și formulează direcția. Presupunerile și analizele devin „De ce” al strategiei.
 
 Ca să-și scoată presupunerile despre piață, fondatorul are nevoie de întrebări bune: [de aflat: ce întrebări pune autoarea metodei unui fondator ca să-și scoată presupunerile despre piață]. Până atunci folosesc întrebări pornite din promisiunea de valoare și le spun ca fiind ale mele, provizorii: pentru cine e produsul și pentru cine nu; de ce ar cumpăra clientul acum și nu peste un an; ce ar trebui să fie adevărat ca vânzările să se dubleze; ce face clientul azi în loc să cumpere de la voi.

@@ -153,8 +153,8 @@ function aduIndrumari(personal, { env = process.env } = {}) {
   if (!schimbate.length) return null;
   const rel = schimbate.map((f) => `roluri/personal-asistent/indrumari/${f}`);
   git(['add', '--', ...rel], { cwd: personal, env });
-  const c = git(['commit', '-q', '-m', `Îndrumările asistentului, aduse la zi din program (${schimbate.join(', ')})`, '--', ...rel], { cwd: personal, env });
-  return `Îndrumările asistentului, aduse la zi din program: ${schimbate.join(', ')}.${c.status === 0 ? '' : ` Schimbarea n-a putut fi salvată în Git: ${String(c.stderr || c.stdout).trim().slice(0, 200)}`}`;
+  const c = git(['commit', '-q', '-m', `Îndrumările asistentului personal, aduse la zi din program (${schimbate.join(', ')})`, '--', ...rel], { cwd: personal, env });
+  return `Îndrumările asistentului personal, aduse la zi din program: ${schimbate.join(', ')}.${c.status === 0 ? '' : ` Schimbarea n-a putut fi salvată în Git: ${String(c.stderr || c.stdout).trim().slice(0, 200)}`}`;
 }
 
 // Somnul locului (procesul `consolidare`, docs/memoria-agentilor.md §6), în locurile făcute înainte: la aducerea la zi a
@@ -225,7 +225,7 @@ function organizatie(a, { env = process.env } = {}) {
   const Y = require('./nucleu/agentul-yobi');
   const { cale } = require('./nucleu/structura');
   // `loc-nou.js` l-a pus deja într-o organizație nouă; într-una făcută înainte, îl pune acum
-  spus.push(nou && fs.existsSync(path.join(loc, cale.fisa(Y.PACHET_YOBI))) ? 'Agentul Yobi e pus, pornit, cu tine titular și onboardingul de făcut.' : puneAgentulYobi(loc, om, radacina, { env }));
+  spus.push(nou && fs.existsSync(path.join(loc, cale.fisa(Y.PACHET_YOBI))) ? 'Asistentul Yobi e pus, pornit, cu tine titular și onboardingul de făcut.' : puneAgentulYobi(loc, om, radacina, { env }));
   return { loc, spus };
 }
 
@@ -236,15 +236,15 @@ function puneAgentulYobi(loc, om, radacina, { env = process.env } = {}) {
   const Y = require('./nucleu/agentul-yobi');
   let r;
   try { r = Y.pune(loc, { titular: om.id, radacinaFounderos: radacina }); } catch (e) {
-    return `Agentul Yobi n-a putut fi pus: ${String(e.message || e).split('\n')[0]}. Restul a mers; rulezi din nou aceeași comandă după ce se lămurește.`;
+    return `Asistentul Yobi n-a putut fi pus: ${String(e.message || e).split('\n')[0]}. Restul a mers; rulezi din nou aceeași comandă după ce se lămurește.`;
   }
-  if (r.era) return 'Agentul Yobi e pus în organizație: îl las cum e.';
-  if (!r.pus) return `Agentul Yobi nu e pus: pachetul lui („${Y.PACHET_YOBI}”) lipsește din program. Aduci programul la zi și rulezi din nou aceeași comandă.`;
+  if (r.era) return 'Asistentul Yobi e pus în organizație: îl las cum e.';
+  if (!r.pus) return `Asistentul Yobi nu e pus: pachetul lui („${Y.PACHET_YOBI}”) lipsește din program. Aduci programul la zi și rulezi din nou aceeași comandă.`;
   require('./nucleu/consolidare').punePeLoc(loc);
   require('./adaptoare/claude/genereaza').genereaza(loc);
   git(['add', '-A'], { cwd: loc, env });
-  git(['commit', '-q', '-m', `Agentul Yobi (${Y.PACHET_YOBI} ${r.versiune}), pornit, cu titularul ${om.id}`], { cwd: loc, env });
-  return `Agentul Yobi e pus, pornit, cu tine titular și onboardingul de făcut.`;
+  git(['commit', '-q', '-m', `Asistentul Yobi (${Y.PACHET_YOBI} ${r.versiune}), pornit, cu titularul ${om.id}`], { cwd: loc, env });
+  return `Asistentul Yobi e pus, pornit, cu tine titular și onboardingul de făcut.`;
 }
 
 // Organizația dată cu --loc (id sau cale); fără --loc, singura organizație de pe calculator.
@@ -372,7 +372,7 @@ function verificariColeg(loc, om, { env = process.env, faraLoc = false } = {}) {
   }
   if (!admin) r.push('Organizația n-are administrator al agenților (admin_agenti în loc.yaml): lucrul ei autonom nu rulează nicăieri. Ce faci acum: îi spui celui care a făcut-o.');
   else if (admin === om.id) r.push(`Administratorul agenților organizației ești tu: lucrul ei autonom (somnul și rutinele) pornește de pe ceasul tău. Dacă îi pornești ceasul în cloud, rulează acolo, în contul care ține ceasul ei. Ce faci acum: dacă rulează deja pe calculatorul altcuiva, îi spui să schimbe admin_agenti în loc.yaml; altfel, nimic.`);
-  else r.push(`Rutinele organizației rulează pe ceasul ei (în cloud, dacă îl are acolo, altfel pe calculatorul lui ${numeAdmin}, administratorul agenților). Pe calculatorul tău rulează doar ce cere calculator la agenții la care ești gazda.`);
+  else r.push(`Rutinele organizației rulează pe ceasul ei (în cloud, dacă îl are acolo, altfel pe calculatorul lui ${numeAdmin}, administratorul agenților). Pe calculatorul tău rulează doar ce cere calculator la asistenții la care ești gazda.`);
   return r;
 }
 
@@ -436,11 +436,11 @@ function main(argv, { env = process.env } = {}) {
     if (!pas) {
       const l = I().proceseDeAles(personal);
       // 10 dec. (§19, 124): lista e de exemple; nimic nu se pune din oficiu, în afară de întreținere
-      return `Exemple de rutine gata făcute. Omul alege una, o schimbă după ce vrea sau spune ce vrea, iar asistentul face rutina de la zero; nimic nu se pune fără el, în afară de întreținere.\n${l.map((p) => `- ${p.id}: ${p.titlu}, ${p.ce}${p.pus ? '; pus deja' : p.sePoate ? '' : `; nu se poate alege acum: ${p.motiv}`}`).join('\n')}\n`;
+      return `Exemple de rutine gata făcute. Omul alege una, o schimbă după ce vrea sau spune ce vrea, iar asistentul personal face rutina de la zero; nimic nu se pune fără el, în afară de întreținere.\n${l.map((p) => `- ${p.id}: ${p.titlu}, ${p.ce}${p.pus ? '; pus deja' : p.sePoate ? '' : `; nu se poate alege acum: ${p.motiv}`}`).join('\n')}\n`;
     }
     const r = I().alegeProces(personal, pas);
     const titlu = (I().proceseDeAles(personal).find((p) => p.id === pas) || {}).titlu || pas;
-    return r.deja ? `Rutina „${titlu}” e pusă deja; o schimbi vorbind cu asistentul.\n` : `Rutina „${titlu}” e pusă în locul personal (${r.fisiere.length} fișiere). O rulează ceasul, la ora ei.${(r.cu || []).map((x) => ` Cu ea a venit și „${(I().PROCESE_ASISTENT.find((y) => y.id === x) || { titlu: x }).titlu}”: ${I().VIN_CU_DIMINEATA[x].ce}.`).join('')}\n`;
+    return r.deja ? `Rutina „${titlu}” e pusă deja; o schimbi vorbind cu asistentul personal.\n` : `Rutina „${titlu}” e pusă în locul personal (${r.fisiere.length} fișiere). O rulează ceasul, la ora ei.${(r.cu || []).map((x) => ` Cu ea a venit și „${(I().PROCESE_ASISTENT.find((y) => y.id === x) || { titlu: x }).titlu}”: ${I().VIN_CU_DIMINEATA[x].ce}.`).join('')}\n`;
   }
   if (cmd === 'urmareste') {
     const r = I().urmareste(personal, { id: a.id, titlu: a.titlu, ce: a.ce, cadenta: a.cadenta || undefined, ore: a.ore || undefined, surse: a.surse || [] });
@@ -451,7 +451,7 @@ function main(argv, { env = process.env } = {}) {
     const r = I().leagaCopia(personal, pas);
     const cate = r.urcate === 1 ? 'un commit' : `${r.urcate} commituri`;
     if (!r.nou) return r.urcate ? `Locul personal era deja legat de ${r.adresa}; am urcat ce rămăsese (${cate}). Ultimul commit e acolo.\n` : `Locul personal era deja legat de ${r.adresa}, iar ultimul commit e acolo. N-am schimbat nimic.\n`;
-    return `Locul personal e legat de ${r.adresa} (ramura ${r.ramura}) și memoria a ajuns acolo (${cate}). De acum, fiecare sesiune își trimite singură munca, la pornire și la sfârșit.\nÎn depozit sunt și conversațiile cu asistentul, de aceea rămâne privat; secretele (fișierele .env) nu pleacă.\n`;
+    return `Locul personal e legat de ${r.adresa} (ramura ${r.ramura}) și memoria a ajuns acolo (${cate}). De acum, fiecare sesiune își trimite singură munca, la pornire și la sfârșit.\nÎn depozit sunt și conversațiile cu asistentul personal, de aceea rămâne privat; secretele (fișierele .env) nu pleacă.\n`;
   }
   return null;
 }

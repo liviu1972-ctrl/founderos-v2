@@ -122,7 +122,7 @@ function scrieFisier(loc, doc, randuri) {
   fs.renameSync(tmp, abs);
 }
 
-const CAP = ['# Semnele locului', '', 'Ce folosește locul din cărți: un semn pe rând, cu cartea, locul din ea și la ce îl folosește. Somnul pune și întărește semnele din ce deschide agentul.'];
+const CAP = ['# Semnele locului', '', 'Ce folosește locul din cărți: un semn pe rând, cu cartea, locul din ea și la ce îl folosește. Somnul pune și întărește semnele din ce deschide asistentul.'];
 const SECTIUNE_SEMNE = '## Semnele';
 const SECTIUNE_NU = '## Ce nu privește locul';
 const eNu = (r) => /^## Ce nu (ne )?prive[sșş]te/i.test(r);

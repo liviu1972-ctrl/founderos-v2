@@ -452,7 +452,7 @@ function goluri(loc, p, activ = activitatileProcesului(loc, p), executie = null)
     // într-un proces despre founderOS, activitatea fără rol e a administratorului agenților, cu voie (§8): nu oprește
     if (!a.rol) pune(p.grup === 'founderos' ? 'lamurit' : 'opreste', ka, 'rol', `Cine face „${a.titlu}”?`);
     else folosit(a.rol, a.felDeLucru !== 'autonom');
-    if (a.felDeLucru === 'autonom' && !a.unelte.length) pune('lamurit', ka, null, `Cu ce unelte lucrează agentul la „${a.titlu}”?`);
+    if (a.felDeLucru === 'autonom' && !a.unelte.length) pune('lamurit', ka, null, `Cu ce unelte lucrează asistentul la „${a.titlu}”?`);
     if (!a.decizie) continue;
     for (const d of deciziile(a.decizie)) {
       if (d.ia) folosit(d.ia, false);
@@ -794,7 +794,7 @@ function verifica(loc) {
       if (!FELURI_DE_LUCRU.includes(a.felDeLucru)) ab(`fel_de_lucru „${a.felDeLucru}”: ${FELURI_DE_LUCRU.join(', ')}`);
       if (a.prin && !PRIN.includes(a.prin)) ab(`prin „${a.prin}”: ${PRIN.join(', ')}`);
       // somnul organizației (`prin: somn`) îl face programul, nu un agent: merge și fără rol (memoria organizației §5)
-      if (a.felDeLucru === 'autonom' && !a.rol && a.prin !== 'somn') ab('o activitate autonomă are nevoie de un rol, al cărui agent o face');
+      if (a.felDeLucru === 'autonom' && !a.rol && a.prin !== 'somn') ab('o activitate autonomă are nevoie de un rol, al cărui asistent o face');
       if (a.prin === 'scrie-omului') {
         if (!CANALE_PROGRAM.includes(a.canal)) ab(`prin scrie-omului: canal „${a.canal || ''}”: ${CANALE_PROGRAM.join(', ')}`);
         if (a.felDeLucru !== 'autonom') ab('prin scrie-omului: activitatea o face programul, deci e autonomă');
@@ -803,7 +803,7 @@ function verifica(loc) {
         // s-ar bloca la fiecare caz (raportul 146b, 8)
         if (felulLocului(loc) !== 'personal') ab('prin scrie-omului: merge doar în locul personal, unde sunt canalele omului; într-o organizație rezultatul unei rulări rămâne în caz și în task, deci scoți activitatea din proces');
       } else if (a.canal) ab('canal: doar la prin: scrie-omului');
-      if (a.felDeLucru === 'autonom' && f && f.agent === false) ab(`rolul „${a.rol}” nu are agent (agent: false), deci activitatea nu poate fi autonomă`);
+      if (a.felDeLucru === 'autonom' && f && f.agent === false) ab(`rolul „${a.rol}” nu are asistent (agent: false), deci activitatea nu poate fi autonomă`);
       if (a.dacaExistaRetras.length) ab(`unelte_daca_exista: câmp retras din 10 dec.: unealta e cerută (unelte_permise) sau nu e; pentru amândouă, două activități sau două rutine (${a.dacaExistaRetras.join(', ')} nu se dă rulării)`);
       const trimit = a.unelte.filter(TRIMITE);
       if (a.citesteDinAfara && trimit.length) ab(`citește din afară, deci nu poate avea în unelte_permise acțiuni care trimit în afară (${trimit.join(', ')})`);
@@ -835,7 +835,7 @@ function verifica(loc) {
       if (!prima) pb('la declanșator automat e nevoie de o primă activitate');
       // pe timp, prima activitate poate fi a unui om: la scadență, ceasul deschide cazul și îi dă taskul (§19, 134); pe
       // email, „a sosit emailul” îl hotărăște agentul primei activități, deci ea rămâne autonomă
-      else if (dec.fel === 'email' && activ.has(prima) && activ.get(prima).felDeLucru !== 'autonom') pb(`la declanșatorul pe email, prima activitate („${prima}”) trebuie să fie autonomă, nu „${activ.get(prima).felDeLucru}”: agentul ei caută emailul`);
+      else if (dec.fel === 'email' && activ.has(prima) && activ.get(prima).felDeLucru !== 'autonom') pb(`la declanșatorul pe email, prima activitate („${prima}”) trebuie să fie autonomă, nu „${activ.get(prima).felDeLucru}”: asistentul ei caută emailul`);
       if (dec.fel === 'timp' && !cadenta(dec.cadenta)) pb(`cadența „${dec.cadenta || ''}” nu se citește (${CADENTE.join(', ')})`);
       if (dec.fel === 'timp' && !(dec.ore && !dec.fereastra) && !Object.hasOwn(FERESTRE, dec.fereastra || '')) pb(`fereastra „${dec.fereastra || ''}”: ${Object.keys(FERESTRE).join(', ')}, sau un interval de ore (ore: 7-9)`);
       if (dec.fel === 'timp' && dec.ore && !ore(dec.ore)) pb(`orele „${dec.ore}”: un interval în aceeași zi, de exemplu 7-9`);
@@ -879,7 +879,7 @@ function verifica(loc) {
     else if (gz && gz !== 'organizatie' && exista(loc, 'membri.yaml') && !membri(loc).includes(gz)) probleme.push(`${cale.fisa(r)}: gazda „${gz}” nu e un om al organizației (membri.yaml)`);
     if (!f || f.agent !== false) continue;
     const cu = ['personaj', 'voce'].filter((k) => text(f[k]));
-    if (cu.length) probleme.push(`${cale.fisa(r)}: rolul e fără agent (agent: false), deci n-are ${cu.join(' și ')}; scoate ${cu.length > 1 ? 'rândurile' : 'rândul'} ${cu.map((k) => `„${k}:”`).join(' și ')} și lasă „functie:”`);
+    if (cu.length) probleme.push(`${cale.fisa(r)}: rolul e fără asistent (agent: false), deci n-are ${cu.join(' și ')}; scoate ${cu.length > 1 ? 'rândurile' : 'rândul'} ${cu.map((k) => `„${k}:”`).join(' și ')} și lasă „functie:”`);
   }
   // ordinea fluxului (13 dec.): un id din `procese:` care nu e proces; restul nepotrivirilor sunt „de lămurit” (flux.js)
   probleme.push(...require('./flux').probleme(mp, foldere(loc, cale.procese()).filter((f) => exista(loc, cale.proces(f)))));
@@ -979,7 +979,7 @@ function avertismente(loc) {
     const s = sistemulProcesului(loc, p, sisteme);
     if (AUTOMATE.includes(p.declansator.fel)) out.push(`${p.cale}: declanșatorul automat nu rulează: cazurile procesului se lucrează în ${s.nume}, iar ceasul nu deschide cazuri acolo`);
     for (const a of activitatileProcesului(loc, p)) {
-      if (a.felDeLucru === 'autonom') out.push(`${a.cale}: activitatea autonomă nu rulează: cazurile procesului se lucrează în ${s.nume}, iar agentul lucrează acolo abia cu legătura care lucrează (tranșa B); până atunci, o face titularul`);
+      if (a.felDeLucru === 'autonom') out.push(`${a.cale}: activitatea autonomă nu rulează: cazurile procesului se lucrează în ${s.nume}, iar asistentul lucrează acolo abia cu legătura care lucrează (tranșa B); până atunci, o face titularul`);
     }
   }
   return out;

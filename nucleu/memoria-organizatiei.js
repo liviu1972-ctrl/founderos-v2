@@ -269,7 +269,7 @@ function rezumat(loc, { acum = new Date(), stare = null, cuGit = true } = {}) {
 // ---------- Memoria întreagă (la cerere) ----------
 
 function memoria(loc, { acum = new Date() } = {}) {
-  if (felulLocului(loc) === 'personal') throw Object.assign(new Error('Memoria organizației e a unei organizații; locul personal are memoria asistentului.'), { cod: 'inexistent' });
+  if (felulLocului(loc) === 'personal') throw Object.assign(new Error('Memoria organizației e a unei organizații; locul personal are memoria asistentului personal.'), { cod: 'inexistent' });
   if (!fs.existsSync(path.join(loc, 'loc.yaml'))) throw Object.assign(new Error(`${loc} nu e un loc founderOS.`), { cod: 'inexistent' });
   const membri = membrii(loc);
   const miscari = miscarileLocului(loc);

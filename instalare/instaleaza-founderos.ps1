@@ -247,7 +247,7 @@ function Vrea-WhatsApp {
   if ($s.laZi -and $s.asociat) { $script:waPus = $true; Spune 'WhatsApp-ul e deja pus pe acest calculator (instalat și asociat); nu-l ating.'; return $false }
   if ("$WhatsApp".Trim()) { return ("$WhatsApp".Trim().ToLower() -match '^(d|da)$') }
   if (-not $s.disponibil) { return $false }
-  $r = Read-Host 'Vrei și WhatsApp-ul pe acest calculator, ca asistentul să-ți citească conversațiile? (d/n)'
+  $r = Read-Host 'Vrei și WhatsApp-ul pe acest calculator, ca asistentul personal să-ți citească conversațiile? (d/n)'
   return ("$r".Trim().ToLower() -match '^(d|da)$')
 }
 
@@ -276,27 +276,27 @@ function Pune-WhatsApp {
   }
   $script:waPus = $true
   Spune ''
-  Spune 'WhatsApp-ul e pus. Dacă aplicația Claude e deschisă, o închizi și o deschizi din nou, ca asistentul să-l vadă. Apoi, în chatul locului personal, îi spui asistentului: „hai să verificăm WhatsApp-ul”.'
+  Spune 'WhatsApp-ul e pus. Dacă aplicația Claude e deschisă, o închizi și o deschizi din nou, ca asistentul personal să-l vadă. Apoi, în chatul locului personal, îi spui: „hai să verificăm WhatsApp-ul”.'
 }
 
 # 6. Locul personal
-Titlu '6 din 6: locul personal și asistentul'
+Titlu '6 din 6: locul personal și asistentul personal'
 $vreaWhatsapp = $false
 if (Test-Path (Join-Path $PERSONAL 'loc.yaml')) {
   Spune 'Locul personal există deja; arăt unde a rămas instalarea.'
   if (Test-Path (Join-Path $PROGRAM 'instaleaza.js')) { & node (Join-Path $PROGRAM 'instaleaza.js') stare }
   if (-not $DoarVerifica) { $vreaWhatsapp = Vrea-WhatsApp }
 } elseif ($DoarVerifica) {
-  Ar "întreb numele omului, adresa lui Google, numele asistentului și cum vorbește, apoi fac locul personal în $PERSONAL și pun ceasul pe acest calculator."
+  Ar "întreb numele omului, adresa lui Google, numele asistentului personal și cum vorbește, apoi fac locul personal în $PERSONAL și pun ceasul pe acest calculator."
   Ar 'întreb dacă omul are și un al doilea cont Gmail; dacă da, la sfârșit pornesc instaleaza-gmail-secundar.ps1, cu adresa dată.'
 } else {
   $nume = $Nume
   while (-not $nume.Trim()) { $nume = Read-Host 'Numele întreg al omului (de exemplu: Ilinca Marin)' }
   $email = $Email
-  while ($email -notmatch '^\S+@\S+\.\S+$') { $email = Read-Host 'Adresa lui Google, cea al cărei email îl citește asistentul' }
+  while ($email -notmatch '^\S+@\S+\.\S+$') { $email = Read-Host 'Adresa lui Google, cea al cărei email îl citește asistentul personal' }
   $secundara = $GmailSecundar
   if (-not $PSBoundParameters.ContainsKey('GmailSecundar')) {
-    $r = Read-Host 'Ai și un al doilea cont Gmail pe care să-l citească asistentul? (d/n)'
+    $r = Read-Host 'Ai și un al doilea cont Gmail pe care să-l citească asistentul personal? (d/n)'
     if ("$r".Trim() -match '^(d|da)$') {
       $secundara = ''
       while ($secundara -notmatch '^\S+@\S+\.\S+$') { $secundara = Read-Host 'Adresa Gmail-ului secundar' }
@@ -305,10 +305,10 @@ if (Test-Path (Join-Path $PERSONAL 'loc.yaml')) {
   if ($secundara -notmatch '^\S+@\S+\.\S+$') { $secundara = '' }
   $vreaWhatsapp = Vrea-WhatsApp
   $asistent = $Asistent
-  while (-not $asistent.Trim()) { $asistent = Read-Host 'Cum îl cheamă pe asistent (de exemplu: Ada)' }
+  while (-not $asistent.Trim()) { $asistent = Read-Host 'Cum îl cheamă pe asistentul personal (de exemplu: Ada)' }
   if ($PSBoundParameters.ContainsKey('Voce')) { $voce = $Voce } else {
-    Spune 'Cum să vorbească asistentul? De exemplu: „caldă, cu umor” sau „ca Janice Rand din Star Trek”. Fără ghilimele drepte.'
-    $voce = Read-Host 'Cum vorbește (Enter, dacă lași asistentul să întrebe la onboarding)'
+    Spune 'Cum să vorbească asistentul personal? De exemplu: „caldă, cu umor” sau „ca Janice Rand din Star Trek”. Fără ghilimele drepte.'
+    $voce = Read-Host 'Cum vorbește (Enter, dacă lași asistentul personal să întrebe la onboarding)'
   }
   if ($null -eq $voce) { $voce = '' }
   $voce = ($voce -replace '"', ' ').Trim()
@@ -340,7 +340,7 @@ if ($DoarVerifica) {
 Titlu 'Ce a rămas de făcut cu mâna'
 Spune '1. Deschide aplicația Claude; omul intră cu contul lui. Sus trebuie să se vadă fila „Code”.'
 Spune ('2. În fila „Code”, fă un „environment” nou cu folderul {0} (chiar el), în modul „Auto”.' -f $PERSONAL)
-Spune '3. Scrie propoziția de mai sus, de la „Ce faci acum”. De aici conduce asistentul.'
+Spune '3. Scrie propoziția de mai sus, de la „Ce faci acum”. De aici conduce asistentul personal.'
 Spune '4. Slack (opțional): după ce locul personal e deschis în aplicație, dublu clic pe instaleaza-slack.cmd, din același folder.'
 Spune '5. Gmail-ul secundar (opțional), al doilea cont Gmail: se pune oricând cu instaleaza-gmail-secundar.cmd, din același folder.'
 

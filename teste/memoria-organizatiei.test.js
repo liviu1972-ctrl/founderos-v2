@@ -114,7 +114,7 @@ test('rândurile de dimineață la cerere: într-o organizație, ale ei; în loc
   assert.strictEqual(c.instantaneu(r.org, { om: 'cineva' }).dimineata, null, 'cine nu e membru n-are rânduri aici');
 });
 
-test('închiderile cu un cuvânt, prin operațiile contractului: „E tot așa” reînnoiește pagina, contrazicerea se închide (din dimineață sau din Jurnal), iar un agent nu închide rândurile omului', async () => {
+test('închiderile cu un cuvânt, prin operațiile contractului: „E tot așa” reînnoiește pagina, contrazicerea se închide (din dimineață sau din Jurnal), iar un asistent nu închide rândurile omului', async () => {
   const r = await deltaNoua();
   const d = c.dimineataOmului(r.org, { om: 'sergiu' });
   const rand = (fel) => d.deInchis.flatMap((g) => g.randuri).find((x) => x.fel === fel);

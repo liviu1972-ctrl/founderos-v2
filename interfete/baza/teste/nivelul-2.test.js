@@ -29,43 +29,43 @@ function instantaneu() {
       el('observatie', '2026-12-01-hartia', 'Hârtia vine târziu', null, { stare: 'de_discutat', campuri: { de: 'om:sergiu', seOcupa: ['om:sergiu', 'om:ana'] } }),
       el('rol', 'tipar', 'Tipar', org.cheie, { stare: 'pornit', campuri: { functie: 'Tipar', titulari: ['sergiu', 'ana'], areAgent: false, personaj: null } }),
       el('rol', 'vanzari', 'Vânzări', org.cheie, { stare: 'pornit', campuri: { functie: 'Vânzări', titulari: ['sergiu'], areAgent: false, personaj: null } }),
-      el('rol', 'sistem-organizational', 'Yobi', org.cheie, { stare: 'pornit', campuri: { functie: 'Agentul sistemului organizațional', titulari: ['luciana'], areAgent: true, personaj: 'Yobi', pachet: 'sistem-organizational@0.1.4' } }),
+      el('rol', 'sistem-organizational', 'Yobi', org.cheie, { stare: 'pornit', campuri: { functie: 'Asistentul sistemului organizațional', titulari: ['luciana'], areAgent: true, personaj: 'Yobi', pachet: 'sistem-organizational@0.1.4' } }),
       el('rol', 'personal-asistent', 'Ada', org.cheie, { stare: 'pornit', campuri: { functie: 'Asistent personal', titulari: ['luciana'], areAgent: true, personaj: 'Ada' } }),
     ],
     actori: [
       { ref: 'om:luciana', tip: 'om', id: 'luciana', nume: 'Luciana Pop', titlu: null, al: null },
       { ref: 'om:sergiu', tip: 'om', id: 'sergiu', nume: 'Sergiu Rusu', titlu: null, al: null },
       { ref: 'om:ana', tip: 'om', id: 'ana', nume: 'Ana Dinu', titlu: null, al: null },
-      { ref: 'rol:sistem-organizational', tip: 'rol', id: 'sistem-organizational', nume: 'Yobi', titlu: 'Agentul sistemului organizațional', al: null },
+      { ref: 'rol:sistem-organizational', tip: 'rol', id: 'sistem-organizational', nume: 'Yobi', titlu: 'Asistentul sistemului organizațional', al: null },
     ],
     vederi: { roluri: ['rol:tipar', 'rol:vanzari', 'rol:sistem-organizational', 'rol:personal-asistent'] },
   };
 }
 
-test('agentul Yobi se arată „agentul Yobi”, niciodată „Yobi” singur, dintr-un singur loc (indexul), și de două ori la fel', () => {
+test('asistentul Yobi se arată „asistentul Yobi”, niciodată „Yobi” singur, dintr-un singur loc (indexul), și de două ori la fel', () => {
   const inst = instantaneu();
   const idx = L.indexeaza(inst);
   const y = idx.element('rol:sistem-organizational');
-  assert.deepStrictEqual([y.campuri.personaj, y.titlu, L.numeActor(idx, 'rol:sistem-organizational')], ['agentul Yobi', 'agentul Yobi', 'agentul Yobi']);
-  assert.strictEqual(L.numeResponsabil(idx, 'rol:sistem-organizational'), 'agentul Yobi (agentul rolului Agentul sistemului organizațional)');
-  assert.strictEqual(L.mare(y.campuri.personaj), 'Agentul Yobi');
+  assert.deepStrictEqual([y.campuri.personaj, y.titlu, L.numeActor(idx, 'rol:sistem-organizational')], ['asistentul Yobi', 'asistentul Yobi', 'asistentul Yobi']);
+  assert.strictEqual(L.numeResponsabil(idx, 'rol:sistem-organizational'), 'asistentul Yobi (asistentul rolului Asistentul sistemului organizațional)');
+  assert.strictEqual(L.mare(y.campuri.personaj), 'Asistentul Yobi');
   assert.strictEqual(L.initiale(y.campuri.personaj), 'Y');
   // celelalte personaje rămân cum sunt; a doua indexare nu mai adaugă nimic
   assert.strictEqual(idx.element('rol:personal-asistent').campuri.personaj, 'Ada');
-  assert.strictEqual(L.indexeaza(inst).element('rol:sistem-organizational').campuri.personaj, 'agentul Yobi');
+  assert.strictEqual(L.indexeaza(inst).element('rol:sistem-organizational').campuri.personaj, 'asistentul Yobi');
   // un instantaneu nou, cu numele din fișă, nu pare schimbat față de cel indexat
   assert.strictEqual(L.instantaneuLaFel(inst, instantaneu()), true);
   // „cine face” nu spune „agentul agentul”
-  assert.strictEqual(L.cuAgentul('Uhura'), 'agentul Uhura');
-  assert.strictEqual(L.cuAgentul('agentul Yobi'), 'agentul Yobi');
+  assert.strictEqual(L.cuAgentul('Uhura'), 'asistentul Uhura');
+  assert.strictEqual(L.cuAgentul('asistentul Yobi'), 'asistentul Yobi');
 });
 
-test('modelul pe care rulează singur un agent (contractul 1.21), pe limba omului; nimic fără câmp', () => {
+test('modelul pe care rulează singur un asistent (contractul 1.21), pe limba omului; nimic fără câmp', () => {
   const r = { campuri: { modelRulare: { model: 'sonnet', nume: 'Sonnet', din: 'program' } } };
   const m = L.modelulRularii(r);
   assert.deepStrictEqual([m.scurt, m.nume], ['rulează singur pe Sonnet', 'Sonnet']);
   assert.match(m.din, /^al programului: „cel ieftin”/);
-  assert.match(L.modelulRularii({ campuri: { modelRulare: { model: 'opus', nume: 'Opus', din: 'fisa' } } }).din, /fișa agentului/);
+  assert.match(L.modelulRularii({ campuri: { modelRulare: { model: 'opus', nume: 'Opus', din: 'fisa' } } }).din, /fișa asistentului/);
   assert.strictEqual(L.modelulRularii({ campuri: {} }), null);
 });
 

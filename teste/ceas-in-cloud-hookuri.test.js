@@ -334,7 +334,7 @@ test('incepe în cloud: cu unelte ale contului face sesiunea rolul (limita de 9 
   // ce primește agentul rolului, cu calea programului de aici, și textul rulării
   assert.ok(t.includes(`node "${P}/rol.js" observator`));
   assert.ok(t.includes(l.text));
-  assert.doesNotMatch(t, /^name: /m, 'fără antetul agentului');
+  assert.doesNotMatch(t, /^name: /m, 'fără antetul asistentului');
   R.incheie(loc, 'observa', { rezultat: 'reusita', rezumat: 'gata', acum: ACUM });
   const f = R.incepe(loc, 'fisiere', { acum: ACUM, program: P, env: CLOUD });
   assert.strictEqual(f.prin, undefined);
@@ -443,7 +443,7 @@ test('paza uneltelor ca hook: fără rulare făcută de sesiune nu oprește nimi
   const hook = (intrare) => spawnSync(process.execPath, [path.join(PROGRAM, 'adaptoare', 'claude', 'paza-unelte.js')], { input: JSON.stringify({ cwd: loc, ...intrare }), encoding: 'utf8', env: { ...faraCloud(), CLAUDE_PROJECT_DIR: loc } });
   assert.strictEqual(hook({ tool_name: 'Write', tool_input: { file_path: 'x' } }).stdout, '', 'fără lacăt');
   R.incepe(loc, 'fisiere', { acum: new Date(), program: P, env: CLOUD, oricum: true });
-  assert.strictEqual(hook({ tool_name: 'Write', tool_input: { file_path: 'x' } }).stdout, '', 'rularea o face agentul, cu dontAsk');
+  assert.strictEqual(hook({ tool_name: 'Write', tool_input: { file_path: 'x' } }).stdout, '', 'rularea o face asistentul, cu dontAsk');
   R.incheie(loc, 'fisiere', { rezultat: 'reusita', rezumat: 'gata' });
   R.incepe(loc, 'observa', { acum: new Date(), program: P, env: CLOUD, oricum: true });
   const x = JSON.parse(hook({ tool_name: 'Write', tool_input: { file_path: 'x' }, agent_id: 'a1', agent_type: 'general-purpose' }).stdout);
@@ -570,7 +570,7 @@ test('ceas.js cloud: verificările, numele, ora, depozitul, mesajul și doar con
   // Opus); rularea prin `agent` rămâne pe „cel ieftin”
   assert.strictEqual(r.programare.model, 'opus');
   assert.match(r.pasi[1], /modelul opus/);
-  assert.strictEqual(R.modelulRularii(loc, { rol: 'operatiuni' }), 'sonnet', 'rularea prin agent, neschimbată');
+  assert.strictEqual(R.modelulRularii(loc, { rol: 'operatiuni' }), 'sonnet', 'rularea prin asistent, neschimbată');
   assert.ok(!Object.hasOwn(r.programare, 'unelte'), 'fără listă de unelte');
   // cu modelul procesului, al lui
   scrie(loc, { 'operational/procese/observa/proces.md': proces('observa').replace('gazda:', 'model: haiku\ngazda:') });
@@ -613,7 +613,7 @@ test('ceas.js cloud: pașii după 10 dec. și ce rulează în cloud fără conec
   assert.strictEqual(o.programare.cont.fel, 'comun');
   assert.ok(o.deSpus.some((d) => /pe ceasul ei, în contul comun/.test(d) && /titularul rolului/.test(d)), o.deSpus.join('\n'));
   assert.ok(o.deSpus.some((d) => /destinatarii organizației la „permite”/.test(d)));
-  assert.ok(!o.deSpus.some((d) => /placa asistentului/.test(d)), 'placa asistentului e a locului personal');
+  assert.ok(!o.deSpus.some((d) => /placa asistentului/.test(d)), 'placa asistentului personal e a locului personal');
   assert.ok(o.deSpus.some((d) => /https:\/\/claude\.ai\/code\/routines/.test(d) && /--cloud nu/.test(d)));
   assert.strictEqual(o.faraInCloud, undefined, '10 dec. (§19, 135): nimic nu mai rulează în cloud „fără” un conector de pe calculator');
   // WhatsApp și Gmail-ul secundar instalate la om; „dimineata” citește emailul, „secundar” Gmail-ul secundar. Un

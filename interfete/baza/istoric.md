@@ -1,5 +1,11 @@
 # Istoricul interfeței de bază
 
+## 2.47.0, 27 dec. 2026
+
+AI-ul unui rol se cheamă „asistent” peste tot (metodologia 1.9; Liviu, 27 dec., cu acordul Mădălinei): „Schimbă cu asistentul”, „Asistentul rolului”, „asistentul Yobi”. Al omului se spune întreg, „asistentul personal”. Numele spuse înainte („agentul Yobi”) sunt recunoscute mai departe. Nimic nu s-a mutat pe ecran; adresele paginilor și contractul (1.28) sunt aceleași.
+
+Pe locul personal, un asistent al omului care lucrează doar acolo (id-ul fără `personal-`) apare în meniu, la „Asistenții tăi”, iar pagina lui o spune; până acum era de găsit doar după adresă, cu vorbele unui rol de organizație. Găsit în proba îndrumării „asistent nou” (S282).
+
 ## 2.46.0, 20 dec. 2026
 
 Decizie după decizie (metodologia 1.8, contractul 1.28; Liviu, 20 dec.). O ieșire a unei decizii poate duce la altă decizie, iar diagrama le desenează una după alta, fiecare romb cu întrebarea lui, în banda celui care îl ia. Ramurile primului romb stau sub el și pleacă din vârful de jos, ca al doilea romb să vină imediat după primul. Sertarul unei decizii de după alta spune după ce răspuns vine; sertarul activității arată întrebările și ieșirile de la capăt, cu drumul („da › nu”). Eticheta de pe o săgeată care coboară dintr-un romb stă lângă vârful lui.

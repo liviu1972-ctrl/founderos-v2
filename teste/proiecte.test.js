@@ -474,7 +474,7 @@ test('S130: implicitul „propus” doar în proiectul pregătit; proiectele de 
   assert.deepStrictEqual(Object.keys(brut(loc, 'crestere/proiecte/site-nou/proiect.md').date).filter((k) => ['pregatit', 'termen', 'alegeri'].includes(k)), []);
   const r = C.executa(loc, 'propus.pastreaza', { cheie: 'proiect:site-nou', versiune: 1 }, LIVIU);
   assert.deepStrictEqual([r.eroare.cod, r.eroare.camp], ['validare', 'cheie']);
-  assert.match(r.eroare.mesaj, /nu e pregătit de un agent/);
+  assert.match(r.eroare.mesaj, /nu e pregătit de un asistent/);
   // „Pornește” din formular merge ca azi (proiect.modifica)
   assert.strictEqual(bine(C.executa(loc, 'proiect.modifica', { id: 'site-nou', versiune: 1, stare: 'activ' }, LIVIU), 'pornit ca azi').element.stare, 'activ');
   assert.strictEqual(T.toate(loc).find((t) => t.titlu === 'Scrie textul').stare, 'de_facut');
@@ -511,7 +511,7 @@ test('S131: corectarea, scoaterea și punerea la loc (cu taskurile livrabilului)
   const suna = taskulNumit(loc, 'Sună-o pe Mihaela pentru măsurători');
   // corectarea pe loc: termenul proiectului, termenul unui livrabil, omul unui task; agentul o poate face și el
   bine(op(loc, 'propus.schimba', { schimbari: [{ parte: CHEIE, campuri: { termen: '2026-12-22', obiectiv: 'Mihaela alege o variantă.' } }, { parte: `livrabil:${ID}/planul-baii`, campuri: { termen: '2026-12-11' } }] }), 'corectarea');
-  bine(op(loc, 'propus.schimba', { schimbari: [{ parte: `task:${desen.id}`, campuri: { responsabil: 'om:matei' } }] }, VANZARI), 'agentul își reface propunerea');
+  bine(op(loc, 'propus.schimba', { schimbari: [{ parte: `task:${desen.id}`, campuri: { responsabil: 'om:matei' } }] }, VANZARI), 'asistentul își reface propunerea');
   const P = m.proiect(loc, ID);
   assert.deepStrictEqual([P.stare, P.termen, P.obiectiv, m.livrabil(loc, ID, 'planul-baii').termen, T.gaseste(loc, desen.id).responsabil, T.gaseste(loc, desen.id).stare], ['propus', '2026-12-22', 'Mihaela alege o variantă.', '2026-12-11', 'om:matei', 'propus']);
   assert.deepStrictEqual(P.alegeri.map((a) => [a.gest, a.de, a.tinta, a.camp, a.vechi, a.nou]), [
@@ -637,7 +637,7 @@ test('S132: „Nu acum” îl ascunde până în ziua aleasă; „Nu e cazul” 
   assert.deepStrictEqual(m.verifica(loc), []);
 });
 
-test('S130: proiect.js pregateste (cum îl cheamă agentul din chat) și creeaza fără stare: propus, pregătit; ajutorul', () => {
+test('S130: proiect.js pregateste (cum îl cheamă asistentul din chat) și creeaza fără stare: propus, pregătit; ajutorul', () => {
   const loc = org();
   const r = comanda(loc, 'pregateste', JSON.stringify({ ...OFERTA, de: 'rol:personal-asistent' }), '--sesiune', 's-42');
   assert.strictEqual(r.cod, 0, r.text);

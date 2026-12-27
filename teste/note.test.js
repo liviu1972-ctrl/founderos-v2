@@ -70,7 +70,7 @@ test('coada: numele, întăririle, ultima dată și bucățile; o bucată necuno
   assert.strictEqual(N.citesteRand('- 2026-11-22 · s · spus de om: deschid `caiet.md`').text, 'deschid `caiet.md`');
 });
 
-test('o coadă care nu se ia în seamă (notele zilei, scrise de agent) cade întreagă', () => {
+test('o coadă care nu se ia în seamă (notele zilei, scrise de asistent) cade întreagă', () => {
   const n = N.citesteRand('- 2026-11-22 · s · spus de om: Textul. `n-zzzz ×9 2026-11-23`', { coada: false });
   assert.deepStrictEqual([n.text, n.nume, n.intariri, n.ultima], ['Textul.', null, 1, '2026-11-22']);
 });
@@ -86,7 +86,7 @@ test('proveniența se citește fără să conteze majusculele și diacriticele �
 });
 
 test('rândurile care nu sunt note nu se citesc ca note', () => {
-  for (const r of ['# Caietul', 'Ce a învățat asistentul.', '- fără dată: text', '- 2026-11-22 · s · părere: text', '- 2026-13-40 · s · spus de om: text',
+  for (const r of ['# Caietul', 'Ce a învățat asistentul personal.', '- fără dată: text', '- 2026-11-22 · s · părere: text', '- 2026-13-40 · s · spus de om: text',
     '- 2026-11-22 · spus de om: fără sursă', '  - 2026-11-22 · s · spus de om: în listă adâncită', '- 2026-11-22 · s · spus de om: ', '']) {
     assert.strictEqual(N.citesteRand(r), null, r);
   }

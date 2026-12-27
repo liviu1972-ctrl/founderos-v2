@@ -295,7 +295,7 @@ function creeazaSesiuni({ loc, om, exe = null, timeoutMs = 10 * 60 * 1000, acum 
   function pornestePropunere({ element, rol = null, text, dir, sesiune = null, costSesiune = null, laGata, laEroare }) {
     if (curenta) throw eroare('conflict', 'O sesiune pornită din interfață lucrează deja. Așteaptă să termine.');
     if (rol && !ID.test(rol)) throw eroare('validare', '„rol” e id-ul unui rol al locului.', 'rol');
-    if (rol && !areAgent(loc, rol)) throw eroare('indisponibil', `Rolul „${rol}” nu are încă agent în acest loc.`, 'rol');
+    if (rol && !areAgent(loc, rol)) throw eroare('indisponibil', `Rolul „${rol}” nu are încă asistent în acest loc.`, 'rol');
     const model = modele(loc).sesiune;
     const id = crypto.randomBytes(6).toString('hex');
     const l = { id, element, rol, model, stare: 'lucreaza', inceput: acum().toISOString(), text: null, cost: null, sesiune: null, refuzate: [], asteapta: [], mesaj: null };
@@ -325,7 +325,7 @@ function creeazaSesiuni({ loc, om, exe = null, timeoutMs = 10 * 60 * 1000, acum 
     const faraAgent = (x) => { const el = inst.elemente.find((y) => y.cheie === `rol:${x}`); return !!(el && el.campuri && el.campuri.areAgent === false); };
     const r = rol || (dinElement && !faraAgent(dinElement) ? dinElement : null);
     if (r && !ID.test(r)) throw eroare('validare', '„rol” e id-ul unui rol al locului.', 'rol');
-    if (r && !areAgent(loc, r)) throw eroare('indisponibil', `Rolul „${r}” nu are încă agent în acest loc (e pregătit, n-are agent sau n-a pornit nicio sesiune de când s-a schimbat fișa).`, 'rol');
+    if (r && !areAgent(loc, r)) throw eroare('indisponibil', `Rolul „${r}” nu are încă asistent în acest loc (e pregătit, n-are asistent sau n-a pornit nicio sesiune de când s-a schimbat fișa).`, 'rol');
     const model = modele(loc).sesiune;
     const id = crypto.randomBytes(6).toString('hex');
     const l = { id, element, rol: r, model, stare: 'lucreaza', inceput: acum().toISOString(), text: null, cost: null, sesiune: null, refuzate: [], asteapta: [], mesaj: null };
@@ -447,7 +447,7 @@ function apelFlux({ exe, args, cwd, env, text, timeoutMs, laInit = () => null })
 async function discutie({ loc, om, text, sesiune = null, cap = null, din = 'Slack', costInainte = null, uneltaAcord = null, mcpConfig = null,
   model, asteptati = null, exe = null, timeoutMs = TIMP_DISCUTIE, mediu = {} }) {
   if (typeof text !== 'string' || !text.trim() || text.length > TEXT_MAX * 4) throw eroare('validare', 'Mesajul omului lipsește sau e prea lung.', 'text');
-  if (cap && !/^[\p{L}'’ .-]{1,40}$/u.test(cap)) throw eroare('validare', 'Numele din cap e numele unui agent.', 'cap');
+  if (cap && !/^[\p{L}'’ .-]{1,40}$/u.test(cap)) throw eroare('validare', 'Numele din cap e numele unui asistent.', 'cap');
   const m = model === undefined ? modele(loc).sesiune : model;
   const env = mediuCurat({ FOUNDEROS_OM: om.id, FOUNDEROS_SALVARE: SEMN_SALVARE, ...mediu });
   const deAsteptat = asteptati || conectoriAsteptati();

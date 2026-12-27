@@ -99,7 +99,7 @@ test('cauta: vede ce știu rolurile (despre loc, meseria), cuprinsurile bibliote
   assert.deepStrictEqual(fisiere(cauta(d, 'garanția', { zona: 'meserie' })), ['roluri/vanzari/cunoastere/garantii.md']);
 });
 
-test('cauta: notele în forma din memoria agenților §4 se potrivesc rând cu rând și își arată data, sursa și proveniența', () => {
+test('cauta: notele în forma din memoria asistenților §4 se potrivesc rând cu rând și își arată data, sursa și proveniența', () => {
   const d = loc({
     'cunoastere/notele-zilei.md': [
       '- 2026-11-22 · discuția cu Luciana · spus de om: Furnizorul de blaturi e Arca.',

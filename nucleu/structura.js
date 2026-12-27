@@ -124,6 +124,8 @@ const cale = {
   formate: () => 'cunoastere/formate.md',
   // forma diagramei procesului (metodologia 1.4; până la 1 dec., „schema.md”)
   diagrama: () => 'cunoastere/diagrama.md',
+  // drumul unui asistent sau al unui rol nou, făcut în loc (27 dec.; §7)
+  asistentNou: () => 'cunoastere/asistent-nou.md',
   stare: () => 'memorie/stare.md',
   decizii: () => 'memorie/decizii',
   // urma unei sesiuni de Jurnal e o hotărâre (docs/memoria-organizatiei.md §8): <AAAA-LL-ZZ>-sesiune-jurnal-<zona>

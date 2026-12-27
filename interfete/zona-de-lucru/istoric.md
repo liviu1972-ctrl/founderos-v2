@@ -1,5 +1,9 @@
 # Istoricul Zonei de lucru
 
+## 1.34.0, 27 dec. 2026
+
+AI-ul unui rol se cheamă „asistent” (metodologia 1.9), odată cu aplicația founderOS 2.47.0. Rămâne pe contractul 1.18.
+
 ## 1.33.0, 20 dec. 2026
 
 La un task cu două decizii la rând, „Gata” arată amândouă întrebările, iar butoanele sunt drumurile întregi („calificat › special”). Diagrama procesului desenează deciziile una după alta (piesele comune, odată cu aplicația founderOS 2.46.0). Rămâne pe contractul 1.18; o decizie de după alta o vede doar cu programul de la contractul 1.28.

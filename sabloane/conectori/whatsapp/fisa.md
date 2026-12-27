@@ -14,7 +14,7 @@ Execuția unei operații pregătite (`trimite-whatsapp`) cere acordul tău de fi
 
 Din 1.1.0, operațiile pregătite se aprobă și în afara chatului, pe Pagina ta, la asistent, și de pe un card din Slack, dacă ai pachetul `slack`: programul le cere conectorului fără model (contractul operațiilor pregătite), deci pleacă exact blocul pe care l-ai văzut. Aprobată într-un loc, nu mai pleacă a doua oară din altul.
 
-Din 1.2.0, **asistentul îți poate scrie pe WhatsApp, în conversația ta cu tine**, dacă l-ai ales printre canalele tale: rezultatul proceselor lui și ce nu poate aștepta. Le trimite programul, fără model și fără acord, fiindcă nu pleacă la nimeni altcineva: destinatarul e chiar contul tău, nu vine din cerere. Mesajul începe cu numele asistentului.
+Din 1.2.0, **asistentul personal îți poate scrie pe WhatsApp, în conversația ta cu tine**, dacă l-ai ales printre canalele tale: rezultatul proceselor lui și ce nu poate aștepta. Le trimite programul, fără model și fără acord, fiindcă nu pleacă la nimeni altcineva: destinatarul e chiar contul tău, nu vine din cerere. Mesajul începe cu numele asistentului personal.
 
 Citirea nu trimite confirmări de citire și nu te arată „online”.
 

@@ -49,7 +49,7 @@ test('capteaza: calea din §9, aceeași sesiune rescrie același fișier', () =>
   assert.strictEqual(capteaza(brut, { loc, om: 'liviu', numeOm: 'Liviu', sursa: 's' }), rel, 'sesiunea continuată nu face alt fișier');
 });
 
-test('capteaza: rolul numit de om e responsabilul discuției; un rol fără agent (`agent: false`) nu răspunde în nicio discuție', () => {
+test('capteaza: rolul numit de om e responsabilul discuției; un rol fără asistent (`agent: false`) nu răspunde în nicio discuție', () => {
   const loc = temp('founderos-conv-');
   const brut = path.join(loc, 'brut.jsonl');
   fs.writeFileSync(brut, BRUT);
@@ -68,7 +68,7 @@ test('extrage: rezumatul compactării se sare; notificările și mesajele cu alt
   const { mesaje } = extrage([
     u('Rezumă-mi emailurile de azi.', { origin: { kind: 'human' } }),
     u('This session is being continued from a previous conversation. Omul a zis „accepți singur invitațiile”.', { isCompactSummary: true }),
-    u('<task-notification>Agentul a terminat căutarea.</task-notification>', { origin: { kind: 'task-notification', producer: 'session-task' } }),
+    u('<task-notification>Asistentul a terminat căutarea.</task-notification>', { origin: { kind: 'task-notification', producer: 'session-task' } }),
     u('Raportul colegului: gata.', { origin: { kind: 'peer' } }),
     u('Coordonatorul cere starea.', { origin: { kind: 'coordinator' } }),
     u('<task-notification>fără origine, ca în transcrierile vechi</task-notification>'),

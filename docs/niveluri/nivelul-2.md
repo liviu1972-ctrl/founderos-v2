@@ -7,7 +7,7 @@ scope: os/founderos
 
 # Nivelul 2, Organizația: ghidul adminului
 
-Pașii de la un calculator cu nivelul 1 complet până la organizația deschisă în aplicația Claude, cu agentul Yobi pornit (§22 din [specificație](../specificatie.md); scenariile din [plan](nivelul-2-plan.md), §2). După pași conduce agentul Yobi: îi spune omului ce urmează și îl duce prin onboardingul organizației. Ghidul e pentru tine, adminul; clienții au primit înainte [pagina lor](nivelul-2-inainte.md).
+Pașii de la un calculator cu nivelul 1 complet până la organizația deschisă în aplicația Claude, cu asistentul Yobi pornit (§22 din [specificație](../specificatie.md); scenariile din [plan](nivelul-2-plan.md), §2). După pași conduce asistentul Yobi: îi spune omului ce urmează și îl duce prin onboardingul organizației. Ghidul e pentru tine, adminul; clienții au primit înainte [pagina lor](nivelul-2-inainte.md).
 
 Doi oameni, două feluri de pași:
 - **fondatorul** face organizația (scenariul A): pașii 1–7, pe calculatorul lui;
@@ -18,7 +18,7 @@ Cu mai multe organizații (scenariul D), fiecare e un depozit separat: pașii fo
 ## Cel mai simplu: programul de instalare
 
 Ca la nivelul 1, comenzile de mai jos le rulează un program, cu dublu clic: `C:\founderos\program\instalare\instaleaza-organizatie.cmd` (programul vine cu el de la 5 dec.; unul mai vechi îl primește cu `git -C C:\founderos\program pull`, pasul 2). Verifică nivelul 1, aduce programul la zi și întreabă:
-- `1`, fondatorul: numele organizației (arată folderul în care o face și cere „D”), colegii, câte unul, cu numele întreg scris ca la instalarea founderOS-ului lor și ce pot face (Enter = standard, `a` = admin, `c` = citire; Enter gol, când a terminat), apoi adresa depozitului privat și gol de pe GitHub (pasul 4; Enter, dacă îl face mai târziu). Face pașii 2, 3 și 5, iar colegii îi pune în membri înainte de copie, cu `instaleaza.js organizatie membru --nume "<Numele întreg>" [--nivel admin|standard|citire] --loc <id>`: ajung pe GitHub odată cu organizația, deci fiecare intră din prima, fără adăugarea prin agentul Yobi de la pasul 7.
+- `1`, fondatorul: numele organizației (arată folderul în care o face și cere „D”), colegii, câte unul, cu numele întreg scris ca la instalarea founderOS-ului lor și ce pot face (Enter = standard, `a` = admin, `c` = citire; Enter gol, când a terminat), apoi adresa depozitului privat și gol de pe GitHub (pasul 4; Enter, dacă îl face mai târziu). Face pașii 2, 3 și 5, iar colegii îi pune în membri înainte de copie, cu `instaleaza.js organizatie membru --nume "<Numele întreg>" [--nivel admin|standard|citire] --loc <id>`: ajung pe GitHub odată cu organizația, deci fiecare intră din prima, fără adăugarea prin asistentul Yobi de la pasul 7.
 - `2`, colegul: adresa depozitului de la fondator. Face pașii 9 și 10.
 
 La sfârșit scrie ce rămâne de făcut cu mâna: accesul colegilor pe GitHub (pasul 6), environmentul din aplicația Claude și propoziția de la pasul 7 sau 11. Rulat a doua oară, nu strică nimic. Cu `-DoarVerifica` (în PowerShell: `C:\founderos\program\instalare\instaleaza-organizatie.cmd -DoarVerifica`) spune doar ce a găsit și ce ar face. Ce scrie pe ecran și ce faci când nu merge e la pașii de mai jos, la comanda pe care o rulează.
@@ -38,16 +38,16 @@ Liviu și Mădălina lucrează împreună în două organizații. Liviu face „
 | | Liviu, pe calculatorul lui | Mădălina, pe calculatorul ei |
 |---|---|---|
 | 1 | Pașii 1–7 pentru „Atelierul Verde”: el e fondatorul | Pașii 1–7 pentru „Studioul Lun”: ea e fondatoarea |
-| 2 | Îi spune agentului Yobi din „Atelierul Verde” s-o adauge pe Mădălina și îi dă acces la depozit (pașii 6, 7) | Îi spune agentului Yobi din „Studioul Lun” să-l adauge pe Liviu și îi dă acces la depozit |
+| 2 | Îi spune asistentului Yobi din „Atelierul Verde” s-o adauge pe Mădălina și îi dă acces la depozit (pașii 6, 7) | Îi spune asistentului Yobi din „Studioul Lun” să-l adauge pe Liviu și îi dă acces la depozit |
 | 3 | Pașii 8–12 cu adresa depozitului „Studioul Lun” | Pașii 8–12 cu adresa depozitului „Atelierul Verde” |
 
-La sfârșit, fiecare are pe calculator ambele organizații, în `C:\founderos\organizatii\atelierul-verde` și `C:\founderos\organizatii\studioul-lun`, și vede pe Pagina omului, la „Organizațiile mele”, pe amândouă. Lucrul care merge singur al „Atelierului Verde” (somnul, verificarea agentului Yobi) rulează pe calculatorul lui Liviu; al „Studioului Lun”, pe al Mădălinei.
+La sfârșit, fiecare are pe calculator ambele organizații, în `C:\founderos\organizatii\atelierul-verde` și `C:\founderos\organizatii\studioul-lun`, și vede pe Pagina omului, la „Organizațiile mele”, pe amândouă. Lucrul care merge singur al „Atelierului Verde” (somnul, verificarea asistentului Yobi) rulează pe calculatorul lui Liviu; al „Studioului Lun”, pe al Mădălinei.
 
 ## Fondatorul: face organizația
 
 1. **Deschizi PowerShell.** Apeși tasta Windows, scrii `PowerShell` și apeși Enter. Toate comenzile de mai jos se scriu acolo, câte una, urmate de Enter.
 
-2. **Aduci programul la zi.** Agentul Yobi vine cu programul; un program adus înainte de 1 dec. nu-l are.
+2. **Aduci programul la zi.** Asistentul Yobi vine cu programul; un program adus înainte de 1 dec. nu-l are.
 
    ```
    git -C C:\founderos\program pull
@@ -71,10 +71,10 @@ La sfârșit, fiecare are pe calculator ambele organizații, în `C:\founderos\o
 
    apoi lista nivelului 2 („Organizația „Atelierul Verde”, instalarea, nivelul 2: 3 din 8 pași”) și „Ce faci acum”. Notezi `<id>`, numele folderului din primul rând (`atelierul-verde`): îl folosești la pașii următori.
    - Dacă scrie „Întâi nivelul 1: locul personal nu e pe acest calculator”: pe calculator nu e nivelul 1; nu continui.
-   - Dacă scrie „Agentul Yobi nu e pus: pachetul lui („sistem-organizational”) lipsește din program”: pasul 2 n-a adus programul la zi. Îl faci din nou, apoi rulezi din nou comanda.
+   - Dacă scrie „Asistentul Yobi nu e pus: pachetul lui („sistem-organizational”) lipsește din program”: pasul 2 n-a adus programul la zi. Îl faci din nou, apoi rulezi din nou comanda.
    - Dacă scrie „era deja … o las cum e”: organizația e deja făcută; comanda n-a stricat nimic. Treci mai departe.
    - Dacă scrie că folderul „există și nu e gol, dar nu e locul unei organizații”: alegi alt nume de folder, adăugând la comandă `--id <alt-id>` (litere mici, cifre și cratimă).
-   - Lista spune la „Copia organizației pe GitHub” și la „Fiecare coleg a lucrat aici” „(dacă vrei)” cât ești singur în membri; când agentul Yobi adaugă colegii, devin pași de făcut.
+   - Lista spune la „Copia organizației pe GitHub” și la „Fiecare coleg a lucrat aici” „(dacă vrei)” cât ești singur în membri; când asistentul Yobi adaugă colegii, devin pași de făcut.
 
 4. **Faci depozitul pe GitHub.** Pe github.com/new, cu contul GitHub al fondatorului: la „Repository name” scrii `<id>`, alegi **Private** și nu bifezi nimic altceva (fără README, fără `.gitignore`, fără licență). „Create repository”. Pe pagina care se deschide copiezi adresa care se termină în `.git`.
 
@@ -104,8 +104,8 @@ La sfârșit, fiecare are pe calculator ambele organizații, în `C:\founderos\o
    agentul Yobi, hai să facem onboardingul
    ```
 
-   Agentul Yobi răspunde și începe onboardingul organizației. Primul lucru pe care i-l ceri, dacă sunt colegi la vizită: „agentul Yobi, adaugă-i în membri pe <Numele întreg al colegului>”, cu numele întreg din founderOS-ul colegului. Ce scrie agentul Yobi pleacă pe GitHub la sfârșitul sesiunii sau la pornirea uneia noi: ca să ajungă acum la colegi, deschizi o sesiune nouă în aceeași organizație, apoi continui onboardingul acolo.
-   - Dacă răspunde doar aplicația, nu agentul Yobi: verifici că environmentul e chiar folderul organizației și că ai scris „agentul Yobi” la început.
+   Asistentul Yobi răspunde și începe onboardingul organizației. Primul lucru pe care i-l ceri, dacă sunt colegi la vizită: „asistentul Yobi, adaugă-i în membri pe <Numele întreg al colegului>”, cu numele întreg din founderOS-ul colegului. Ce scrie asistentul Yobi pleacă pe GitHub la sfârșitul sesiunii sau la pornirea uneia noi: ca să ajungă acum la colegi, deschizi o sesiune nouă în aceeași organizație, apoi continui onboardingul acolo.
+   - Dacă răspunde doar aplicația, nu asistentul Yobi: verifici că environmentul e chiar folderul organizației și că ai scris „asistentul Yobi” la început.
 
 ## Colegul: intră în organizație
 
@@ -154,7 +154,7 @@ La sfârșit, fiecare are pe calculator ambele organizații, în `C:\founderos\o
     <Personaj>, ce e organizația aceasta?
     ```
 
-    Asistentul tău te însoțește și în organizație: îți spune ce e acolo și ce ai de făcut. Agentul Yobi îl chemi când lucrezi la model („agentul Yobi, …”).
+    Asistentul tău te însoțește și în organizație: îți spune ce e acolo și ce ai de făcut. Asistentul Yobi îl chemi când lucrezi la model („asistentul Yobi, …”).
 
 12. **Verifici.** În PowerShell:
 
@@ -164,9 +164,9 @@ La sfârșit, fiecare are pe calculator ambele organizații, în `C:\founderos\o
 
     Vezi întâi nivelul 1, apoi câte o listă pe organizație. La organizația în care ești coleg, cei 4 pași ai tăi au `[x]`. La fondator, rândul „Fiecare coleg a lucrat aici” se bifează când colegul a lucrat o dată în organizație („din Git: Mădălina …, ultimul commit pe 1 dec.”), după următoarea sesiune a fondatorului.
 
-## De aici conduce agentul Yobi
+## De aici conduce asistentul Yobi
 
-La fondator, agentul Yobi citește lista nivelului 2 și îl duce prin ce a rămas, în onboardingul organizației: promisiunea de valoare (ce rezultat obține clientul), fluxul de valoare (cum aduceți clienți, cum vindeți, cum executați), harta macroproceselor, strategia (măcar titlul) și, sub ea, proiectul implementării founderOS, colegii, copia pe GitHub (dacă n-ai făcut pașii 4–5) și primul proces, scris din materialele aduse (diagrame, documente, jurnalul zilnic de activitate). Primul proces durează, așa că agentul Yobi te întreabă dacă îl scrieți atunci sau după onboarding. Nimic nu intră în modelul organizației fără „da”-ul omului. Onboardingul se poate întrerupe și relua oricând cu „agentul Yobi, hai să continuăm onboardingul”.
+La fondator, asistentul Yobi citește lista nivelului 2 și îl duce prin ce a rămas, în onboardingul organizației: promisiunea de valoare (ce rezultat obține clientul), fluxul de valoare (cum aduceți clienți, cum vindeți, cum executați), harta macroproceselor, strategia (măcar titlul) și, sub ea, proiectul implementării founderOS, colegii, copia pe GitHub (dacă n-ai făcut pașii 4–5) și primul proces, scris din materialele aduse (diagrame, documente, jurnalul zilnic de activitate). Primul proces durează, așa că asistentul Yobi te întreabă dacă îl scrieți atunci sau după onboarding. Nimic nu intră în modelul organizației fără „da”-ul omului. Onboardingul se poate întrerupe și relua oricând cu „asistentul Yobi, hai să continuăm onboardingul”.
 
 Lista o vezi oricând cu `node C:\founderos\program\instaleaza.js stare` și în aplicația founderOS a organizației (din Pagina omului, „Organizațiile mele”), la placa „Instalarea”. Nivelul 2 e complet pe o organizație când toți pașii ei fără „dacă vrei” au `[x]`; ultimul, „Somnul organizației a rulat o dată”, se bifează a doua zi, după prima noapte cu aplicația Claude deschisă pe calculatorul fondatorului.
 

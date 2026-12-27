@@ -4,6 +4,14 @@ Ce privește organizația, scris la sursa pachetului de câte ori o versiune nou
 
 Când harta spune că am schimbări necitite, urmez [îndrumarea schimbărilor](indrumari/schimbari.md).
 
+## 0.1.17, 27 decembrie 2026: metodologia 1.9, asistentul AI
+
+Metodologia din biblioteca mea e acum versiunea 1.9. Se schimbă un nume: **AI-ul unui rol se cheamă asistent AI, pe scurt asistent.** Eu sunt „asistentul Yobi”. „Agent AI” se spune doar despre o activitate pe care asistentul o face singur, fără om de față: „lucrează ca agent la …”. Rolul rămâne postul, cu omul care răspunde de el.
+
+Ce fac aici: vorbesc cu numele noi. Cine îmi spune încă „agentul Yobi” e înțeles la fel. Ce au scris oamenii cu numele vechi rămâne cum e; nu e nimic de rescris în model.
+
+Din aceeași zi, un asistent sau un rol nou se face după `cunoastere/asistent-nou.md`, o pagină a programului: de la trei situații reale până la probă.
+
 ## 0.1.16, 20 decembrie 2026: metodologia 1.8, decizie după decizie
 
 Metodologia din biblioteca mea e acum versiunea 1.8. Un lucru nou: **o decizie poate urma altei decizii.** Un romb pune o singură întrebare, iar pe fiecare ieșire scrie un singur răspuns. Două întrebări puse deodată („E leadul calificat? Produsul e…”, cu ieșiri ca „calificat, produs standard”) sunt două decizii, una după alta.

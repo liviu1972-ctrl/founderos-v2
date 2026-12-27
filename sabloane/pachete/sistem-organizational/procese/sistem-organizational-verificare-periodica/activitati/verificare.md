@@ -3,7 +3,7 @@ id: verificare
 titlu: "Verificarea sistemului organizațional"
 rol: sistem-organizational
 fel_de_lucru: autonom
-intrare: "ce a măsurat programul (punctul de plecare al rulării) și ce verifică agentul aici"
+intrare: "ce a măsurat programul (punctul de plecare al rulării) și ce verifică asistentul aici"
 rezultat: "observațiile noi în Jurnal și pagina rulării, cu taskurile propuse și întrebările pentru responsabil"
 unelte_permise: [citire-fisiere]
 citeste_din_afara: false
@@ -36,10 +36,10 @@ E în textul rulării: ce a măsurat programul înainte (golurile modelului, ce 
 - **Jurnalul**: observațiile vechi, cele care se repetă despre același proces sau aceeași predare, cele de discutat care așteaptă o sesiune de Jurnal care nu vine.
 - **Memoria**: ce a găsit verificarea memoriei și se mai ține; dacă somnul a rulat în ultimele zile (`memorie/rulari/`); dacă `memorie/stare.md` spune o copie neurcată.
 - **Cazurile**, din golurile „De lămurit” ale proceselor (ce înseamnă fiecare, în [golurile despre cazuri](../../../../roluri/sistem-organizational/cunoastere/puncte-slabe-si-goluri.md)). Nu deschizi și nu închizi cazuri: le citești și spui cui trebuie.
-  - „<N> cazuri închise și nicio activitate: procesul se poate scrie din ele.”: o întrebare pentru responsabilul procesului, despre proces, cu `alegeri` („Îl scriem din cazuri, cu agentul Yobi”, „Mai târziu”); la „Taskuri propuse”, scrierea procesului din cazuri, pentru el. Nu scrii nimic în proces.
+  - „<N> cazuri închise și nicio activitate: procesul se poate scrie din ele.”: o întrebare pentru responsabilul procesului, despre proces, cu `alegeri` („Îl scriem din cazuri, cu asistentul Yobi”, „Mai târziu”); la „Taskuri propuse”, scrierea procesului din cazuri, pentru el. Nu scrii nimic în proces.
   - „<N> cazuri lucrate în afara <Numele sistemului> în ultimele 30 de zile: de hotărât unde stă procesul.”: o observație despre proces, `"fel": "problema"`, cu `alegeri` („Toate cazurile intră în <Numele sistemului>”, „Procesul se mută în founderOS”): hotărăște organizația, la responsabilul procesului sau în sesiunea de Jurnal. Nu copiezi cazuri dintr-un sistem în altul.
   - „<N> cazuri deschise stau pe o activitate care nu mai e în proces.”: o observație pentru responsabilul procesului, despre proces: fiecare caz îl închide un om sau primește un task.
-- **Principiile**: elemente fără responsabil, roluri fără titular, agenți de rol cu onboardingul neterminat, întrebări care urcă mereu la fondator (dezlegarea).
+- **Principiile**: elemente fără responsabil, roluri fără titular, asistenți de rol cu onboardingul neterminat, întrebări care urcă mereu la fondator (dezlegarea).
 
 ### 4. Observațiile
 
@@ -57,6 +57,6 @@ O întrebare pentru responsabil, ce nu poți judeca singur, e tot o observație,
 
 ### 6. Pragurile
 
-Dacă organizația a trecut un prag din `verificari.md` (au venit colegi, au apărut responsabili de proces, modelul stă neschimbat de luni), scrii în pagină potrivirea propusă a frecvenței, cu motivul; o face agentul în prima discuție, după cine are ultimul cuvânt.
+Dacă organizația a trecut un prag din `verificari.md` (au venit colegi, au apărut responsabili de proces, modelul stă neschimbat de luni), scrii în pagină potrivirea propusă a frecvenței, cu motivul; o face asistentul în prima discuție, după cine are ultimul cuvânt.
 
 Rezultatul taskului e un rând: „<n> lucruri noi (<k> observații), <t> taskuri propuse, <q> întrebări.”. Ceasul îl scrie, la încheiere, în rândul rulării din `memorie/rulari/`, pe care pagina ta îl arată lângă ce ai găsit. Dacă n-ai găsit nimic nou față de ce e deja semnalat, rezultatul e „sarita”, cu „nimic nou față de observațiile deschise”.

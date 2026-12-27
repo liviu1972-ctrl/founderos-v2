@@ -25,14 +25,14 @@ function locPersonal() {
   return path.join(radacina, 'personal');
 }
 
-test('147b, 11: îndrumările asistentului se aduc din program la pornirea sesiunii în locul personal, cu commitul lor', () => {
+test('147b, 11: îndrumările asistentului personal se aduc din program la pornirea sesiunii în locul personal, cu commitul lor', () => {
   const personal = locPersonal();
   const f = path.join(personal, 'roluri', 'personal-asistent', 'indrumari', 'ceasul-in-cloud.md');
   const bun = fs.readFileSync(f, 'utf8');
   fs.writeFileSync(f, 'Îndrumarea de la instalare, veche.\n');
   execFileSync('git', ['commit', '-qam', 'forma veche'], { cwd: personal });
   const { indrumarileLaZi } = require('../adaptoare/claude/hook');
-  assert.match(indrumarileLaZi(personal), /Îndrumările asistentului, aduse la zi din program: ceasul-in-cloud\.md\./);
+  assert.match(indrumarileLaZi(personal), /Îndrumările asistentului personal, aduse la zi din program: ceasul-in-cloud\.md\./);
   assert.strictEqual(fs.readFileSync(f, 'utf8'), bun);
   assert.strictEqual(execFileSync('git', ['status', '--porcelain'], { cwd: personal, encoding: 'utf8' }).trim(), '', 'salvate în Git');
   assert.strictEqual(indrumarileLaZi(personal), '', 'a doua oară, nimic');

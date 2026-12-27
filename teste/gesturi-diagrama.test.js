@@ -128,7 +128,7 @@ test('redenumită: doar titlul; același nume sau unul gol se refuză', () => {
   refuz(() => G.aplica(loc, { om: 'liviu', proces: 'contractare', propunere: r.propunere, fel: 'redenumeste', activitate: 'primire', titlu: '   ' }), /Scrie numele/);
 });
 
-test('adăugată la „+”: după o activitate, prima, într-un subproces; id din nume, fără să se repete; manuală la un rol fără agent', () => {
+test('adăugată la „+”: după o activitate, prima, într-un subproces; id din nume, fără să se repete; manuală la un rol fără asistent', () => {
   const loc = locul();
   const r = G.aplica(loc, { om: 'liviu', proces: 'contractare', fel: 'adauga', titlu: 'Verificarea stocului de cutii', rol: 'operator', unde: { sub: null, dupa: 'calcul' }, benzi: BENZI });
   assert.deepStrictEqual(antet(copia(loc, r.propunere, 'proces.md')).activitati, ['primire', 'calcul', 'verificarea-stocului-de-cutii', 'oferta', 'semnare']);
@@ -138,7 +138,7 @@ test('adăugată la „+”: după o activitate, prima, într-un subproces; id d
   // același nume încă o dată, la început: alt id
   G.aplica(loc, { om: 'liviu', proces: 'contractare', propunere: r.propunere, fel: 'adauga', titlu: 'Verificarea stocului de cutii', rol: 'vanzari', unde: { dupa: null } });
   assert.deepStrictEqual(antet(copia(loc, r.propunere, 'proces.md')).activitati.slice(0, 2), ['verificarea-stocului-de-cutii-2', 'primire']);
-  assert.strictEqual(antet(copia(loc, r.propunere, 'activitati/verificarea-stocului-de-cutii-2.md')).fel_de_lucru, undefined, 'la un rol cu agent, felul implicit (asistat)');
+  assert.strictEqual(antet(copia(loc, r.propunere, 'activitati/verificarea-stocului-de-cutii-2.md')).fel_de_lucru, undefined, 'la un rol cu asistent, felul implicit (asistat)');
   // în subproces, la început
   G.aplica(loc, { om: 'liviu', proces: 'contractare', propunere: r.propunere, fel: 'adauga', titlu: 'Discuția cu clientul', rol: 'director', unde: { sub: 'negociere', dupa: null } });
   const s = antet(copia(loc, r.propunere, 'proces.md')).subprocese[0];
@@ -161,7 +161,7 @@ test('adăugată între două activități ale aceleiași faze: intră și în f
   assert.deepStrictEqual(pr.erori, [], 'modelul propus e fără erori');
 });
 
-test('scoasă: din listă și din fază și din ce a ghicit agentul; întoarcerea unui subproces se cere; ce are decizie sau ține un subproces, vorbind', () => {
+test('scoasă: din listă și din fază și din ce a ghicit asistentul; întoarcerea unui subproces se cere; ce are decizie sau ține un subproces, vorbind', () => {
   const loc = locul();
   refuz(() => G.aplica(loc, { om: 'liviu', proces: 'contractare', fel: 'sterge', activitate: 'oferta' }), /decizia „Clientul acceptă oferta\?”.*vorbind/);
   refuz(() => G.aplica(loc, { om: 'liviu', proces: 'contractare', fel: 'sterge', activitate: 'aprobare' }), /singura activitate a subprocesului „Negociere”/);

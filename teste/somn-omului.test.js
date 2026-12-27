@@ -249,7 +249,7 @@ test('notele zilei ale locului personal le consumă somnul omului: ce e despre o
   assert.strictEqual(r.eroare, null);
   assert.deepStrictEqual(TD.citeste(personal).map((x) => [x.organizatie, x.text, x.stare]), [['delta', 'Delta lucrează cu Antalis pentru hârtie.', 'nehotarat']]);
   assert.match(citeste(personal, 'cunoastere/profil/stil-de-lucru.md') || '', /Andreea preferă rapoartele lunea/);
-  assert.match(C.citesteParte(personal, 'personal-asistent', 'diverse').note.map((n) => n.text).join('\n'), /Ceva fără loc/, 'restul, în caietul asistentului');
+  assert.match(C.citesteParte(personal, 'personal-asistent', 'diverse').note.map((n) => n.text).join('\n'), /Ceva fără loc/, 'restul, în caietul asistentului personal');
   assert.strictEqual(citeste(personal, 'cunoastere/notele-zilei.md').split('\n').filter((x) => x.startsWith('- ')).length, 0, 'golite');
   assert.deepStrictEqual(instantaneu(delta), inainte, 'nimic nu trece singur în organizație');
   assert.strictEqual(somn.areCeva(personal), false);

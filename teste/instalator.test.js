@@ -15,7 +15,7 @@ const ghid = fs.readFileSync(path.join(__dirname, '..', 'docs', 'niveluri', 'niv
 
 // Vocea asistentului la instalare (§19, 72): dată cu `--voce`, ajunge în fișă; nedată, rămâne cea a programului, pe
 // care îndrumarea de onboarding o recunoaște și întreabă o dată.
-test('vocea asistentului: cea cerută ajunge în fișă, curățată; fără ea, rămâne cea a programului', () => {
+test('vocea asistentului personal: cea cerută ajunge în fișă, curățată; fără ea, rămâne cea a programului', () => {
   const os = require('node:os');
   const { locNou, VOCE_IMPLICITA } = require('../loc-nou');
   const baza = fs.mkdtempSync(path.join(os.tmpdir(), 'fo-voce-'));
@@ -105,7 +105,7 @@ test('instalatorul Slack: locul pachetelor de pe GitHub, comenzile pachetului, c
   assert.ok(text.includes('instaleaza-slack.cmd'), 'programul nivelului 1 spune de Slack la sfârșit');
 });
 
-test('instalatorul nivelului 2: comenzile din ghid, pachetul agentului Yobi, fără 2>$null pe comenzi', () => {
+test('instalatorul nivelului 2: comenzile din ghid, pachetul asistentului Yobi, fără 2>$null pe comenzi', () => {
   const ghid2 = fs.readFileSync(path.join(__dirname, '..', 'docs', 'niveluri', 'nivelul-2.md'), 'utf8');
   assert.match(textOrg, /& node \$INSTALEAZA organizatie --nume \$nume/);
   assert.match(textOrg, /& node \$INSTALEAZA organizatie copie \$depozit --loc \$id/);
@@ -135,7 +135,7 @@ test('instalatorul nivelului 2: comenzile din ghid, pachetul agentului Yobi, fă
 // S139 (7 dec.; §19, 99): nivelul 1 întreabă de al doilea cont, după adresa Google, și, la „da”, pornește la sfârșit
 // programul Gmail-ului secundar, cu adresa dată; pașii stau doar în acela (nu se dublează)
 test('S139: nivelul 1 întreabă de al doilea cont Gmail și, la „da”, pornește programul Gmail-ului secundar după locul personal', () => {
-  const intrebare = text.indexOf("Read-Host 'Ai și un al doilea cont Gmail pe care să-l citească asistentul? (d/n)'");
+  const intrebare = text.indexOf("Read-Host 'Ai și un al doilea cont Gmail pe care să-l citească asistentul personal? (d/n)'");
   assert.ok(intrebare > text.indexOf("Read-Host 'Adresa lui Google"), 'după adresa Google');
   assert.match(text, /\[string\]\$GmailSecundar = ''/);
   assert.match(text, /& powershell\.exe -NoProfile -ExecutionPolicy Bypass -File \$programGmail -Radacina \$RADACINA -Adresa \$adresaSecundara/);
@@ -271,7 +271,7 @@ test('S139: programul Gmail-ului secundar cu -DoarVerifica pornește și nu scri
 test('S148: nivelul 1 întreabă de WhatsApp și, la „da”, la sfârșit, instalează conectorul și deschide asocierea; fără program separat', () => {
   assert.ok(!fs.existsSync(path.join(DIR, 'instaleaza-whatsapp.ps1')) && !fs.existsSync(path.join(DIR, 'instaleaza-whatsapp.cmd')), 'fără program separat');
   assert.match(text, /\[string\]\$WhatsApp = ''/);
-  assert.match(text, /Read-Host 'Vrei și WhatsApp-ul pe acest calculator, ca asistentul să-ți citească conversațiile\? \(d\/n\)'/);
+  assert.match(text, /Read-Host 'Vrei și WhatsApp-ul pe acest calculator, ca asistentul personal să-ți citească conversațiile\? \(d\/n\)'/);
   // întrebat după al doilea cont Gmail, cu celelalte date; și când locul personal există deja
   const intrebari = [...text.matchAll(/\$vreaWhatsapp = Vrea-WhatsApp/g)].map((m) => m.index);
   assert.strictEqual(intrebari.length, 2);
@@ -336,7 +336,7 @@ test('instalatorul: aceeași adresă a programului și aceeași comandă de inst
   assert.ok(ghid.includes('instaleaza-founderos.cmd'), 'ghidul spune de programul de instalare');
 });
 
-test('instalatorul coach-ului: locul pachetelor de pe GitHub, rolul pornit din pachet, agentul generat, -Personaj', () => {
+test('instalatorul coach-ului: locul pachetelor de pe GitHub, rolul pornit din pachet, asistentul generat, -Personaj', () => {
   assert.ok(textCoach.includes("[string]$DepozitPachete = 'https://github.com/liviu1972-ctrl/founderos-pachete.git'"));
   assert.match(textCoach, /git clone \$DepozitPachete \$PACHETE/);
   assert.match(textCoach, /git -C \$PACHETE pull --tags/);
@@ -411,8 +411,8 @@ test('instalatorul coach-ului, pe o rădăcină de probă: lipsă, nepublicat, i
     assert.match(fisa, /^personaj: "Deanna"$/m);
     assert.match(fisa, /^pachet: "personal-coach@0\.1\.0"$/m);
     assert.doesNotMatch(fisa, /^stare: pregatit$/m, 'pornit');
-    assert.ok(fs.existsSync(path.join(acasa, 'agents', 'personal-coach.md')), 'agentul coach-ului');
-    assert.ok(fs.existsSync(path.join(acasa, 'agents', 'personal-asistent.md')), 'și asistentul rămâne');
+    assert.ok(fs.existsSync(path.join(acasa, 'agents', 'personal-coach.md')), 'asistentul coach-ului');
+    assert.ok(fs.existsSync(path.join(acasa, 'agents', 'personal-asistent.md')), 'și asistentul personal rămâne');
     // (diacriticele ies stricate în ieșirea capturată a lui Windows PowerShell 5.1: se potrivește doar restul)
     assert.match(r.stdout, /Deanna, hai s/);
     // fără acord de gen (proba 169: „Deanna e pus”)

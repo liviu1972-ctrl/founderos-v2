@@ -54,11 +54,11 @@ test('nopțile și somnul: „Azi-noapte” sau „Noaptea spre …”; ce a adu
   assert.strictEqual(LM.rezumatInvatat(somn(3), AZI), 'ultima oară în noaptea spre 19 nov.');
   assert.strictEqual(LM.somnSarit({ ...MEM.rezumat, somn: { ultima: null, noptiFara: null, ultimaNoapte: null } }, AZI), null, 'fără niciun somn, niciun semn');
   const nou = { ...MEM.rezumat, peDeRost: 0, noteInTeme: 0, istoric: 0, noteleZilei: 0, carti: 0, despre: { fel: 'organizatie', peScurt: false, preferinte: 0, aflat: 0, randuri: 0 }, somn: { ultima: '2026-11-19', noptiFara: 3, ultimaNoapte: null } };
-  assert.strictEqual(LM.somnSarit(nou, AZI), null, 'agentul nou: rândurile lui spun ce va fi acolo, fără avertisment');
+  assert.strictEqual(LM.somnSarit(nou, AZI), null, 'asistentul nou: rândurile lui spun ce va fi acolo, fără avertisment');
   assert.deepStrictEqual([LM.lucruri(1), LM.lucruri(3)], ['un lucru', '3 lucruri']);
 });
 
-test('rezumatele rândurilor: „Ce știe”, pe de rost, teme, despre, cărți, istoric; agentul nou spune ce va fi acolo', () => {
+test('rezumatele rândurilor: „Ce știe”, pe de rost, teme, despre, cărți, istoric; asistentul nou spune ce va fi acolo', () => {
   const r = MEM.rezumat;
   assert.strictEqual(LM.rezumatCeStie(r, AZI, null), '3 pe de rost · o temă · nicio carte · azi-noapte: 2 schimbări');
   assert.strictEqual(LM.rezumatCeStie({ ...r, carti: 5, cartiVechi: 1 }, AZI, 'ssm@3.0.0'), 'meseria, din pachet · 3 pe de rost · o temă · 5 cărți, una veche · azi-noapte: 2 schimbări');
@@ -80,7 +80,7 @@ test('rezumatele rândurilor: „Ce știe”, pe de rost, teme, despre, cărți,
     ['nimic încă', 'nimic încă · încap 20', 'nicio temă încă', 'nimic încă', 'nicio carte încă', 'gol']);
 });
 
-test('nota desfăcută: numele ei doar la „Pentru verificare”; „Nu e așa” pleacă la agent cu nota citată; ieșirea din față, în istoric', () => {
+test('nota desfăcută: numele ei doar la „Pentru verificare”; „Nu e așa” pleacă la asistent cu nota citată; ieșirea din față, în istoric', () => {
   const nota = MEM.peDeRost[0];
   assert.match(LM.pentruVerificare(nota), new RegExp(`^numele notei: ${nota.nume} · pe de rost \\(tema ${nota.tema}\\) · spus de om$`));
   assert.match(LM.nuEAsa(nota, AZI), new RegExp(`despre nota „${nota.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}” \\(${nota.nume}, pe de rost`));

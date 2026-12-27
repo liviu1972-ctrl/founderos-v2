@@ -194,7 +194,7 @@ function decide(intrare, { adrese = [], drepturi = { refuza: [], intreaba: [] },
   }
   // 4. sesiune: toți ai omului sau la „permite”
   if (h && h.regula === 'permite') {
-    return { decizie: 'allow', motiv: `founderOS: ${h.nume.join(', ')} e la „permite” în destinatarii omului (destinatari.yaml): trimiterea ${C.cum} pleacă fără acord și se vede pe pagina asistentului.`, jurnal: { canal, cui: h.nume, despre } };
+    return { decizie: 'allow', motiv: `founderOS: ${h.nume.join(', ')} e la „permite” în destinatarii omului (destinatari.yaml): trimiterea ${C.cum} pleacă fără acord și se vede pe pagina asistentului personal.`, jurnal: { canal, cui: h.nume, despre } };
   }
   // 5. sesiune, altfel
   if (h && h.regula === 'intreaba') return { decizie: 'ask', motiv: `founderOS: ${h.nume.join(', ')} e la „întreabă” în destinatarii omului (destinatari.yaml): cere acordul.` };

@@ -242,7 +242,7 @@ function undeNuRuleaza(loc, a, env = process.env) {
 function alCui(loc, a, p = null) {
   let g = null;
   try { g = model.gazdaActivitatii(loc, a, p); } catch { g = null; }
-  return g && g.gazda !== 'organizatie' ? ` lui ${g.gazda}, gazda ${g.din === 'rol' ? 'agentului' : 'procesului'}` : '';
+  return g && g.gazda !== 'organizatie' ? ` lui ${g.gazda}, gazda ${g.din === 'rol' ? 'asistentului' : 'procesului'}` : '';
 }
 
 // Unde va rula fiecare activitate autonomă a locului (§8a punctul 7; `model.js verifica`): [{ proces, activitate,
@@ -273,7 +273,7 @@ function undeRuleazaActivitatile(loc) {
 function undeRuleazaText(loc, x) {
   // ce cere calculator la altă gazdă decât administratorul (10 dec., revizuită): „gazda agentului” sau „gazda procesului”
   const cere = x.cere && x.cere.length ? ` (cere ${x.cere.join(', ')})` : '';
-  if (x.gazda) return `pe calculatorul lui ${x.gazda}, gazda ${x.gazdaDin === 'rol' ? 'agentului' : 'procesului'}${cere}`;
+  if (x.gazda) return `pe calculatorul lui ${x.gazda}, gazda ${x.gazdaDin === 'rol' ? 'asistentului' : 'procesului'}${cere}`;
   const d = dateLoc(loc);
   const org = d.fel !== 'personal';
   const admin = String(d.admin_agenti || '') || 'administratorul agenților';
@@ -760,7 +760,7 @@ function scadente(locCeas, { acum = new Date(), sesiune = null, env = process.en
   const spuse = amanate.slice(0, 4).map((y) => `${y.ref} (${y.motiv})`).join('; ') + (amanate.length > 4 ? `; încă ${amanate.length - 4}` : '');
   const pornite = deschise.length ? `${deschise.map((y) => `${y.ref}: ${y.rezumat}`).join(' ')} ` : '';
   const rest = peZi ? 'plafonul zilei e atins' : amanate.length ? `ce e scadent e amânat: ${spuse}` : 'niciun proces scadent și niciun task autonom de făcut';
-  const motiv = alese.length ? null : deschise.length ? `${pornite}Pentru agenți, ${rest}` : rest;
+  const motiv = alese.length ? null : deschise.length ? `${pornite}Pentru asistenți, ${rest}` : rest;
   return { la: acum.toISOString(), rulari: alese, proba, amanate, deschise, motiv };
 }
 
@@ -968,7 +968,7 @@ function incepe(loc, id, { acum = new Date(), program, oricum = false, proba = f
   } else {
     const r = gaseste(loc, id);
     // §19, 134: nu e nimic de rulat; cazul îl deschide `scadente`, fără agent
-    if (r.deOm) throw eroare(`procesul „${id}” începe cu pasul unui om: la scadență, ceasul îi deschide cazul și îi dă taskul titularului, fără agent (ceas.js scadente)`);
+    if (r.deOm) throw eroare(`procesul „${id}” începe cu pasul unui om: la scadență, ceasul îi deschide cazul și îi dă taskul titularului, fără asistent (ceas.js scadente)`);
     refuzaStarea(r.stare);
     aAltuia(r, r.activitate);
     altunde(r.activitate);
@@ -1173,7 +1173,7 @@ function observatieBlocaj(loc, l, rezumat) {
   const despre = `caz:${l.caz}`;
   if (jurnal.lista(loc).some((o) => o.despre === despre && o.stare !== 'inchisa' && o.fel === 'blocaj')) return null;
   const titlu = (() => { try { return model.activitate(loc, p.id, l.activitate).titlu; } catch { return l.activitate; } })();
-  return jurnal.adauga(loc, { text: `${p.titlu} s-a oprit la „${titlu}”: ${curat(rezumat, 600).replace(/[.\s]+$/, '') || 'agentul nu a putut termina'}. Taskul e la titular, în caz; observația se închide când îl rezolvă.`, despre, fel: 'blocaj', subiect: `${p.id}-blocat` }, { de: `rol:${l.rol}` });
+  return jurnal.adauga(loc, { text: `${p.titlu} s-a oprit la „${titlu}”: ${curat(rezumat, 600).replace(/[.\s]+$/, '') || 'asistentul nu a putut termina'}. Taskul e la titular, în caz; observația se închide când îl rezolvă.`, despre, fel: 'blocaj', subiect: `${p.id}-blocat` }, { de: `rol:${l.rol}` });
 }
 
 // Rulările ceasului nu mai stau în `memorie/stare.md`, care se încarcă la pornire (docs/memoria-agentilor.md §6, §12:

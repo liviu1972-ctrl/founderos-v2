@@ -96,7 +96,7 @@ function agentulRolului(loc, rol) {
   genereaza(loc);
   const acasa = process.env.FOUNDEROS_CLAUDE_HOME || path.join(os.homedir(), '.claude');
   const unde = [path.join(loc, '.claude', 'agents', `${rol}.md`), path.join(acasa, 'agents', `${rol}.md`)];
-  if (!unde.some((f) => fs.existsSync(f))) throw new Error(`rolul „${rol}” nu are agent în ${R.idLoc(loc)} (fișa lipsește, e pregătit sau are agent: false)`);
+  if (!unde.some((f) => fs.existsSync(f))) throw new Error(`rolul „${rol}” nu are asistent în ${R.idLoc(loc)} (fișa lipsește, e pregătit sau are agent: false)`);
 }
 
 // Semnele ceasului pentru paza trimiterilor (§11): FOUNDEROS_EMAIL_PERMIS și FOUNDEROS_WHATSAPP_PERMIS, doar unei
@@ -189,7 +189,7 @@ function scrieOmului(t, l, { acum = new Date() } = {}) {
   const caleT = taskuri.caleTask(T.id);
   const rand = R.randuri(t.loc).filter((x) => String(x.task || '').endsWith(caleT)).pop();
   const la = (rand && rand.inceput) || T.actualizata || l.inceput;
-  const text = `${catreOmLib.textRezultat({ titlu: p.titlu, rezultat: 'reusita', la, rezumat: T.explicatie || '', cuZiua: true, acum })}\nPagina întreagă e pe placa asistentului, în aplicația founderOS.`;
+  const text = `${catreOmLib.textRezultat({ titlu: p.titlu, rezultat: 'reusita', la, rezumat: T.explicatie || '', cuZiua: true, acum })}\nPagina întreagă e pe placa asistentului personal, în aplicația founderOS.`;
   let r;
   try { r = catreOmLib.sincron(t.loc, { text, cheie: `caz:${C.id}`, pe: [l.canal] }); } catch (e) { return gata('blocata', `pe ${l.canal} n-a plecat: ${e.message}`); }
   const x = r.canale[0] || {};
@@ -239,7 +239,7 @@ Pașii, în ordine:
    a. ${R_} incepe "<rulare>"
    b. ${R_} agent "<rulare>"   (pornește rolul în folderul locului sau, la somn, programul somnului; durează câteva minute, deci o rulezi cu timeout de 10 minute)
    c. ${R_} incheie "<rulare>" --rezultat <reusita|esuata|sarita|blocata|asteapta> --rezumat "<rândul de rezumat al rolului>"
-      Rezultatul e cel de pe ultimul rând al rolului („Rezultat: …”). Dacă agentul spune că a atins limita abonamentului, rezultatul e asteapta.
+      Rezultatul e cel de pe ultimul rând al rolului („Rezultat: …”). Dacă asistentul spune că a atins limita abonamentului, rezultatul e asteapta.
 Nu faci nimic din afara acestor pași; nu creezi, nu schimbi și nu pornești programări ale aplicației.`;
 }
 
@@ -272,10 +272,10 @@ function urmeazaInCloud(loc, l, ref) {
   const agentul = rol ? textAgent(rol, dateLoc(loc).nume || R.idLoc(loc), PROGRAM).replace(/^---\n[\s\S]*?\n---\n+/, '').trim() : '';
   return [
     `Urmează: tu faci rolul. Activitatea are unelte ale contului, pe care le are doar sesiunea aceasta; nu porni ${LANSAT} agent.`,
-    `1. Intri în pielea rolului „${l.rol}”: fișa e \`${rol ? `roluri/${rol.dir}/fisa.md` : `roluri/${l.rol}/fisa.md`}\`, iar mai jos e, întocmai, ce primește agentul rolului.`,
+    `1. Intri în pielea rolului „${l.rol}”: fișa e \`${rol ? `roluri/${rol.dir}/fisa.md` : `roluri/${l.rol}/fisa.md`}\`, iar mai jos e, întocmai, ce primește asistentul rolului.`,
     `2. Lucrezi activitatea după textul rulării, doar cu uneltele ei: paza refuză pe loc orice altă unealtă, și prin subagenți. O singură comandă pe apel: paza refuză comenzile legate cu ; | && sau >. Ai timp până la ${ora} (${R.MINUTE_RULARE} minute); după, merge doar încheierea.`,
     `3. În loc de rândul „Rezultat: …”, închei tu rularea: ${LANSAT} incheie "${ref}" --rezultat <reusita|esuata|sarita|blocata|asteapta> --rezumat "<un rând>"`,
-    ...(agentul ? ['', `--- Agentul rolului „${l.rol}” ---`, agentul] : []),
+    ...(agentul ? ['', `--- Asistentul rolului „${l.rol}” ---`, agentul] : []),
     '', '--- Rularea ---', l.text,
   ].join('\n');
 }
@@ -347,7 +347,7 @@ function pregatireCloud(loc) {
     : contOrg ? { fel: 'organizatie', adresa: contOrg, om: admin, text: `contul organizației, ${contOrg}` }
       : { fel: 'comun', om: admin, text: `contul comun, al administratorului agenților (${admin || 'nescris'})` };
   if (org && !contOrg) verificari.push({ ce: `Programarea se face în contul administratorului agenților (${admin || 'admin_agenti lipsește din loc.yaml'})`, bine: !!admin && admin === eu, unde: eu, cum: admin ? `Ceasul organizației bate în contul lui ${admin}, cu conectorii lui: programarea o face el, din sesiunea lui. Tu nu faci nimic.` : 'Organizația își scrie întâi administratorul agenților (admin_agenti în loc.yaml).' });
-  if (contOrg) verificari.push({ ce: `Programarea se face în contul organizației (${contOrg})`, bine: null, cum: `Aplicația Claude e deschisă pe contul ${contOrg}, cu GitHub-ul și conectorii lui legați; de cont răspunde administratorul agenților (${admin || 'nescris'}). Ce cere calculator rulează pe calculatorul lui, afară de pașii agenților cu altă gazdă.` });
+  if (contOrg) verificari.push({ ce: `Programarea se face în contul organizației (${contOrg})`, bine: null, cum: `Aplicația Claude e deschisă pe contul ${contOrg}, cu GitHub-ul și conectorii lui legați; de cont răspunde administratorul agenților (${admin || 'nescris'}). Ce cere calculator rulează pe calculatorul lui, afară de pașii asistenților cu altă gazdă.` });
   if (ceruti.size) verificari.push({ ce: 'Conectorii contului de mai jos sunt legați în contul Claude', bine: null, cum: 'În aplicația Claude: Setări → Conectori; „Connect” la cel care nu e legat.' });
   const programare = {
     nume: `founderOS: ceasul ${numeLoc}`,
@@ -374,7 +374,7 @@ function pregatireCloud(loc) {
     for (const x of R.undeRuleazaActivitatile(loc).filter((y) => y.gazda)) {
       let titlu = x.activitate;
       try { titlu = require('./nucleu/model').activitate(loc, x.proces, x.activitate).titlu || x.activitate; } catch { titlu = x.activitate; }
-      const cheie = `${x.gazda}\n${x.gazdaDin === 'rol' ? 'agentului' : 'procesului'}`;
+      const cheie = `${x.gazda}\n${x.gazdaDin === 'rol' ? 'asistentului' : 'procesului'}`;
       if (!altaGazda.has(cheie)) altaGazda.set(cheie, new Set());
       altaGazda.get(cheie).add(titlu);
     }
@@ -383,13 +383,13 @@ function pregatireCloud(loc) {
   // Ce îi spune agentul omului înainte de pornire (10 dec.)
   const deSpus = [
     ...(org ? [
-      `Procesele organizației rulează pe ceasul ei, în ${cont.text}, cu conectorii acelui cont; le văd toți membrii. Rezultatul unei rulări rămâne în cazul și în taskul ei, iar ce n-a putut face agentul trece la titularul rolului, ca task.`,
+      `Procesele organizației rulează pe ceasul ei, în ${cont.text}, cu conectorii acelui cont; le văd toți membrii. Rezultatul unei rulări rămâne în cazul și în taskul ei, iar ce n-a putut face asistentul trece la titularul rolului, ca task.`,
       `Emailurile rolurilor pleacă din ${contOrg || `contul lui ${admin || 'administratorul agenților'}`}, cu organizația și rolul în subiect și „trimis automat” în semnătură, doar către destinatarii organizației la „permite”, pe care îi pune responsabilul ei, la fel în cloud și pe calculator; nici administratorului, nici gazdei, nici titularului, dacă nu sunt în listă. Fără ei, rolurile fac ciorne și taskuri.`,
-      `Ce cere calculator (un conector cu cheie, WhatsApp) rulează pe calculatorul lui ${admin || 'administratorul agenților'}, cât e pornit${cuAltaGazda.length ? ', afară de pașii agenților cu altă gazdă, de mai jos' : ''}. Restul rulează aici, în cloud, la orice agent.`,
+      `Ce cere calculator (un conector cu cheie, WhatsApp) rulează pe calculatorul lui ${admin || 'administratorul agenților'}, cât e pornit${cuAltaGazda.length ? ', afară de pașii asistenților cu altă gazdă, de mai jos' : ''}. Restul rulează aici, în cloud, la orice asistent.`,
       // ce cere calculator la altă gazdă decât administratorul (10 dec., revizuită; §8): pașii aceia nu sunt ai acestei
       // programări; restul pașilor acelor agenți, da, cu conectorii lor de cont
       ...cuAltaGazda.map(([om, al, pasi]) => `${pasi.map((p) => `„${p}”`).join(', ')} ${pasi.length > 1 ? 'cer' : 'cere'} calculator și rulează pe calculatorul lui ${om}, gazda ${al}, cât e pornit, cu conectorii lui ${om}; nu ${pasi.length > 1 ? 'sunt ai' : 'e al'} acestei programări. Ce scot ajunge în depozitul organizației, iar pasul următor îl ia de acolo. Un pas de acolo folosește contul Claude al lui ${om}, deci și un email trimis din el ar pleca din contul lui ${om}: emailul îl trimite pasul următor, din cloud.`),
-    ] : ['Din cloud, rezultatul unei rulări ajunge la tine pe email și pe placa asistentului; pe Slack și pe WhatsApp pleacă doar ce rulează pe calculator. Dacă vrei pagina și pe Slack, rutina primește o activitate a doua, „Spune-mi pe Slack”, care rulează pe calculator, când e pornit.']),
+    ] : ['Din cloud, rezultatul unei rulări ajunge la tine pe email și pe placa asistentului personal; pe Slack și pe WhatsApp pleacă doar ce rulează pe calculator. Dacă vrei pagina și pe Slack, rutina primește o activitate a doua, „Spune-mi pe Slack”, care rulează pe calculator, când e pornit.']),
     'Programarea de pe calculator rămâne: ia ce cere calculatorul și locurile fără cloud.',
     `Oprirea: mi-o spui în chat, „oprește ceasul din cloud pentru <loc>” (${P} ceas --cloud nu --loc "${loc.replace(/\\/g, '/')}"). Unealta de programări nu poate șterge programarea: o ștergi tu, la https://claude.ai/code/routines.`,
   ];
@@ -443,7 +443,7 @@ function comuta(loc, da, optiuni = {}) {
 function textPregatireCloud(r) {
   const da = (b) => (b === true ? 'da' : b === false ? 'NU' : 'de verificat');
   return [
-    `Ceasul în cloud pentru ${r.loc}: ce pune agentul omului în programare.`,
+    `Ceasul în cloud pentru ${r.loc}: ce pune asistentul omului în programare.`,
     '', 'Verificările:', ...r.verificari.map((v) => `- ${v.ce}: ${da(v.bine)}${v.unde ? ` (${v.unde})` : ''}${v.bine === true ? '' : `. ${v.cum}`}`),
     '', 'Programarea:', ...(r.programare.cont ? [`- contul: ${r.programare.cont.text}`] : []), `- numele: ${r.programare.nume}`, `- când: ${r.programare.cand} (cron ${r.programare.cron})`, `- modelul: ${r.programare.model}`,
     `- depozitul atașat, unul singur: ${r.programare.depozite[0] || '(lipsește: locul n-are depozit pe GitHub)'}`,
@@ -493,7 +493,7 @@ function laOm(loc, r, rezumat) {
     const x = catreOmLib.inFundal(loc, m);
     // în cloud nu pornește nimic și nu se spune că pleacă (10 dec.). Pe email îl trimite asistentul doar când rularea a
     // făcut-o sesiunea programării (`prin: sesiune`, cu Gmail-ul contului); pe drumul `agent` nu pleacă (151b, 9)
-    if (x.cloud) return r.prin === 'sesiune' ? ' În cloud, programul nu trimite rezultatul pe Slack sau WhatsApp: stă în task, iar pe email îl trimite asistentul, în rulare, dacă omul l-a ales.' : ' În cloud, programul nu trimite rezultatul pe Slack sau WhatsApp, iar rularea aceasta n-a avut Gmail: rezultatul stă în task și pe placa asistentului.';
+    if (x.cloud) return r.prin === 'sesiune' ? ' În cloud, programul nu trimite rezultatul pe Slack sau WhatsApp: stă în task, iar pe email îl trimite asistentul personal, în rulare, dacă omul l-a ales.' : ' În cloud, programul nu trimite rezultatul pe Slack sau WhatsApp, iar rularea aceasta n-a avut Gmail: rezultatul stă în task și pe placa asistentului personal.';
     if (x.sincron) return ` Către om: ${catreOmLib.textTrimitere(x).replace(/\n/g, ' ')}`;
     return x.pornit ? ` Rezultatul pleacă la om pe ${x.canale.join(', ')}.` : '';
   } catch (e) { return ` Rezultatul n-a putut pleca la om: ${e.message}.`; }

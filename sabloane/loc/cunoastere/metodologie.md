@@ -6,7 +6,7 @@ Pagina aceasta e a programului și se aduce la zi la pornirea fiecărei sesiuni;
 
 - **Sistemul Operațional**: funcționarea repetabilă a organizației, prin procese care transformă cerințe concrete în rezultate.
 - **Sistemul de Creștere**: dezvoltarea și adaptarea organizației, prin strategii și proiecte temporare.
-- **Sistemul Agentic**: agenții AI care susțin oamenii în cele două sisteme. Nu are niveluri și nici muncă proprie.
+- **Sistemul Agentic**: asistenții AI care susțin oamenii în cele două sisteme. Nu are niveluri și nici muncă proprie.
 
 ## Comune celor două sisteme
 
@@ -41,14 +41,16 @@ Pagina aceasta e a programului și se aduce la zi la pornirea fiecărei sesiuni;
 
 ## Sistemul Agentic
 
-- **Rol**: poziție din organizație care răspunde de activități și de rezultatele lor.
-- **Titular**: omul care ocupă rolul; primește tot ce agentul nu poate sau nu are voie să rezolve singur.
-- **Agent**: inteligența artificială a unui rol. Un rol are cel mult un agent; un rol poate fi și fără agent.
-- **Mandat**: limitele agentului: ce face singur, ce face doar cu acordul omului, ce nu face.
+- **Rol**: poziție din organizație care răspunde de activități și de rezultatele lor; postul, nu asistentul.
+- **Titular**: omul care ocupă rolul; primește tot ce asistentul nu poate sau nu are voie să rezolve singur.
+- **Asistent AI**, pe scurt **asistent**: inteligența artificială a unui rol. Un rol are cel mult un asistent; un rol poate fi și fără asistent. Al omului, care îl însoțește peste tot, se spune întreg: „asistentul personal”.
+- **Agent AI**: nu alt fel de asistent, ci felul în care lucrează un asistent la o activitate dată lui să o facă singur: „lucrează ca agent la strângerea extraselor”. Altfel, spui „asistent”.
+- **Personaj**: numele și vocea asistentului.
+- **Mandat**: limitele asistentului: ce face singur, ce face doar cu acordul omului, ce nu face.
 - **Fel de lucru**: cum se execută o activitate: manual, asistat sau autonom.
 - **Declanșator**: ce deschide un caz: un om, o dată din calendar sau un eveniment.
-- **Rulare**: o execuție a agentului într-un task, asistată sau autonomă.
-- **Contribuție**: ce a adus agentul într-un task; rămâne înregistrată în task.
+- **Rulare**: o execuție a asistentului într-un task, asistată sau autonomă.
+- **Contribuție**: ce a adus asistentul într-un task; rămâne înregistrată în task.
 
 ## Omul
 
@@ -61,12 +63,12 @@ Cum organizația are promisiunea de valoare, omul are o Miză și o Misiune. Sun
 
 | Fel de lucru | Cine execută taskul | Cine răspunde de task | Cu ce acces |
 |---|---|---|---|
-| manual | omul, fără agent | omul | al omului |
-| asistat | omul, împreună cu agentul rolului | omul | al omului care lucrează cu agentul |
-| autonom | agentul rolului, fără om de față | rolul; excepțiile ajung la titular | doar cel stabilit pentru activitate |
+| manual | omul, fără asistent | omul | al omului |
+| asistat | omul, împreună cu asistentul rolului | omul | al omului care lucrează cu asistentul |
+| autonom | asistentul rolului, fără om de față | rolul; excepțiile ajung la titular | doar cel stabilit pentru activitate |
 
 Felul de lucru se stabilește la activitate. În lucrul autonom, ce depășește mandatul sau accesul oprește taskul și îl trece titularului.
 
 ## Modelul și execuția
 
-Agentul lucrează în execuție: în cazuri, în taskuri și în checklist. Modelul (procese, activități, strategii, proiecte, roluri, mandate și reguli) îl schimbă oamenii. Când agentul vede că ceva din model ar trebui schimbat, scrie o observație în Jurnalul Operațional; de acolo hotărăsc oamenii.
+Asistentul lucrează în execuție: în cazuri, în taskuri și în checklist. Modelul (procese, activități, strategii, proiecte, roluri, mandate și reguli) îl schimbă oamenii. Când asistentul vede că ceva din model ar trebui schimbat, scrie o observație în Jurnalul Operațional; de acolo hotărăsc oamenii.

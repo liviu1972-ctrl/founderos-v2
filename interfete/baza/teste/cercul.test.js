@@ -15,7 +15,7 @@ const ALEASA = { descriere: 'Somnul, mișcarea.', directia: 'În 2027 aleg să-m
 const m = (o) => LC.model(Object.assign({ azi: '2027-02-10', arii: [], proiecte: [], miza: null, misiunea: null, agenti: [ADA, DEANNA] }, o));
 const semn = (a, fel) => a.semne.find((x) => x.fel === fel);
 
-test('starea 1, gol: nicio arie; centrul fără Miză; „Începe de aici”, cu coach-ul, cu asistentul sau fără agent', () => {
+test('starea 1, gol: nicio arie; centrul fără Miză; „Începe de aici”, cu coach-ul, cu asistentul personal sau fără asistent', () => {
   const x = m({});
   assert.deepStrictEqual([x.stare, x.arii.length, x.miza, x.an, x.trimestru], ['gol', 0, null, 2027, 1]);
   assert.deepStrictEqual([x.urmeaza.eticheta, x.urmeaza.deMana, x.urmeaza.arie], ['Începe de aici', true, null]);
@@ -46,7 +46,7 @@ test('starea 2, harta în lucru: semnul „ce cuprinde” din descriere; „Urme
   assert.strictEqual(d.urmeaza.text, 'Alege cu Deanna ariile pentru 2027: direcția și obiectivul anului.');
   assert.strictEqual(d.urmeaza.sub, 'Miza ta, în mijlocul cercului, încă lipsește: o poți spune oricând.');
   assert.strictEqual(m({ miza: 'M', arii: [arie('familie', 'Familie', { descriere: 'x' })] }).urmeaza.sub, 'Două-trei arii ajung. Celelalte rămân cu numele și ce cuprind.');
-  assert.strictEqual(m({ agenti: [], arii: [arie('s', 'Sănătate')] }).urmeaza.text, 'Scrie ce cuprinde „Sănătate”.', 'fără agent, fără nume');
+  assert.strictEqual(m({ agenti: [], arii: [arie('s', 'Sănătate')] }).urmeaza.text, 'Scrie ce cuprinde „Sănătate”.', 'fără asistent, fără nume');
   assert.deepStrictEqual(m({ arii: [arie('x', 'Veche', { stare: 'incheiata', descriere: 'x' })] }).stare, 'gol', 'aria încheiată nu e pe cerc');
 });
 

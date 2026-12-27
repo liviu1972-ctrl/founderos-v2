@@ -275,7 +275,7 @@ test('adunarea pe subiect, rândul adunat al celor nehotărâte și închiderile
   assert.deepStrictEqual(C.citesteParte(org, K.RADACINA, `istoric/${AZI.slice(0, 4)}`).note.map((x) => [x.nume, x.alte]), [[retrasa.nume, [`retras ${AZI}`]]]);
   // „Nu mai e așa” la pagina veche: notele ei, de reverificat; pagina rămâne veche; se deschide o discuție
   const r3 = D.raspunde(org, cheie('pagina-veche'), 'Nu mai e așa', { om: 'luciana' });
-  assert.match(r3.facute[0].text, /^Notele paginii „Furnizori” sunt acum „de reverificat”, iar pagina rămâne veche\. Se deschide o discuție în Delta, cu agentul rolului vanzari: spui ce s-a schimbat; /);
+  assert.match(r3.facute[0].text, /^Notele paginii „Furnizori” sunt acum „de reverificat”, iar pagina rămâne veche\. Se deschide o discuție în Delta, cu asistentul rolului vanzari: spui ce s-a schimbat; /);
   assert.deepStrictEqual(C.citesteParte(org, K.RADACINA, 'furnizori').note.map((x) => [x.nume, x.deReverificat]), [[rev.nume, true], [alta.nume, true]]);
   assert.strictEqual(K.veche(org, 'furnizori', AZI), true);
   assert.strictEqual(randuri(D.dimineata(org, { om: 'luciana' })).length, 0, 'toate trei, închise');

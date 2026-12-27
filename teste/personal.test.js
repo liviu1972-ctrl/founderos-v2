@@ -43,7 +43,7 @@ test('rolul personal ajunge la nivel de utilizator, nu în proiect', () => {
   assert.match(agent, /semnezi „Janice \(asistenta lui Liviu\)”/);
   assert.match(agent, new RegExp(`${personal.replace(/\\/g, '/').replace(/[.*+?^${}()|[\]]/g, '\\$&')}/roluri/personal-asistent/fisa\\.md`));
   assert.ok(!fs.existsSync(path.join(personal, '.claude', 'agents', 'personal-asistent.md')));
-  assert.ok(fs.existsSync(path.join(acasa, 'agents', 'scris-de-mana.md')), 'un agent al omului nu se atinge');
+  assert.ok(fs.existsSync(path.join(acasa, 'agents', 'scris-de-mana.md')), 'un asistent al omului nu se atinge');
 
   fs.rmSync(path.join(personal, 'roluri', 'personal-asistent'), { recursive: true });
   genereaza(personal);
@@ -67,7 +67,7 @@ test('drepturile omului devin reguli native în settings.local.json; fișa rolul
   // execuției, subcomenzile care doar arată. Ce scrie (un task creat, un caz deschis, o observație) nu are regulă.
   // (P5a) și sertarele cerute de agenții rolurilor, cu calea programului față de loc (`../../program/rol.js`)
   const citire = /^(Bash|PowerShell)\(node ".*\/((cauta|rol|limba|model)\.js"|consolidare\.js" (ce-e-nou|verifica|invatat|dimineata)|(task|caz|proiect|jurnal|contract)\.js" (lista|arata|ajutor)):\*\)$/;
-  for (const s of ['Bash', 'PowerShell']) assert.ok(p.allow.includes(`${s}(node "../../program/rol.js":*)`), `sertarele agenților, cu calea față de loc, în ${s}`);
+  for (const s of ['Bash', 'PowerShell']) assert.ok(p.allow.includes(`${s}(node "../../program/rol.js":*)`), `sertarele asistenților, cu calea față de loc, în ${s}`);
   assert.ok(p.allow.every((u) => citire.test(u) || /^Read\(\/\/.*\/\*\*\)$/.test(u)), '„permite” nu devine regulă; trec fără fereastră doar citirile locului și ale programului');
   assert.ok(p.allow.some((u) => u.startsWith('PowerShell(node ') && u.includes('/limba.js"')), 'aceleași citiri și în PowerShell, cu verificarea limbii');
   for (const shell of ['Bash', 'PowerShell']) {
@@ -125,7 +125,7 @@ test('fără drepturi.yaml (omul n-are loc personal), trimiterea și ștergerea 
   assert.strictEqual(p.deny, undefined, 'modelul prudent întreabă, nu refuză');
 });
 
-test('o organizație primește acces la locul personal și nu face agenți de utilizator', () => {
+test('o organizație primește acces la locul personal și nu face asistenți de utilizator', () => {
   const { radacina, acasa, personal } = asezare();
   const org = path.join(radacina, 'organizatii', 'yobi');
   locNou(org, 'Yobi', 'organizatie');
@@ -178,7 +178,7 @@ test('o rulare autonomă primește comenzile execuției în Bash și PowerShell,
   const comenzi = ['task.js"', 'caz.js"', 'jurnal.js"', 'cauta.js"', 'consolidare.js" ce-e-nou', 'consolidare.js" verifica', 'consolidare.js" invatat', 'consolidare.js" dimineata', 'rol.js"', 'limba.js"'].flatMap((c) => [`Bash(node "/p/${c}:*)`, `PowerShell(node "/p/${c}:*)`]);
   assert.ok(!pentruRulare([], '/p').some((u) => u.includes('consolidare.js":*')), 'consolidare.js instaleaza scrie în model: nu e al rulării');
   assert.deepStrictEqual(pentruRulare(['necunoscuta'], '/p'), ['Read', 'Glob', 'Grep', ...comenzi], 'citirea locului și comenzile programului, mereu; un nume necunoscut nu dă nimic');
-  assert.ok(!pentruRulare([], '/p').some((u) => /(model|proiect|loc-nou|ceas)\.js/.test(u)), 'agentul lucrează în execuție: modelul și proiectele nu sunt printre comenzile unei rulări');
+  assert.ok(!pentruRulare([], '/p').some((u) => /(model|proiect|loc-nou|ceas)\.js/.test(u)), 'asistentul lucrează în execuție: modelul și proiectele nu sunt printre comenzile unei rulări');
   const cuUnelte = pentruRulare(['scriere-fisiere', 'scrie-ciorne', 'citeste-drive'], '/p');
   for (const u of ['Edit', 'Write', 'mcp__claude_ai_Gmail__create_draft', 'mcp__claude_ai_Google_Drive__search_files']) assert.ok(cuUnelte.includes(u), u);
   assert.ok(!cuUnelte.some((u) => /send_message|trash/.test(u)), 'doar ce numește activitatea');
@@ -190,7 +190,7 @@ test('o rulare autonomă primește comenzile execuției în Bash și PowerShell,
   assert.ok(!doarCitire.includes('Edit') && !doarCitire.includes('Write'), 'scrierea liberă rămâne a activităților cu scriere-fisiere');
 });
 
-test('al doilea loc personal pe același calculator: agenții lui nu înlocuiesc asistentul omului; mesajul spune de ce (13; probele 10 și 11)', () => {
+test('al doilea loc personal pe același calculator: asistenții lui nu înlocuiesc asistentul omului; mesajul spune de ce (13; probele 10 și 11)', () => {
   const { radacina, acasa, personal } = asezare();
   genereaza(personal);
   const agent = path.join(acasa, 'agents', 'personal-asistent.md');
@@ -202,8 +202,8 @@ test('al doilea loc personal pe același calculator: agenții lui nu înlocuiesc
   assert.strictEqual(fs.readFileSync(agent, 'utf8'), inainte, 'Janice rămâne');
   const { refuzPersonal } = require('../adaptoare/claude/genereaza');
   const mesaj = refuzPersonal(doi);
-  assert.match(mesaj, /nu se scriu în .*agents: acolo sunt deja agenții locului personal .*personal \(personal-asistent\.md\)/);
-  assert.strictEqual(refuzPersonal(personal), null, 'locul care are agenții își scrie agenții mai departe');
+  assert.match(mesaj, /nu se scriu în .*agents: acolo sunt deja asistenții locului personal .*personal \(personal-asistent\.md\)/);
+  assert.strictEqual(refuzPersonal(personal), null, 'locul care are asistenții își scrie asistenții mai departe');
   assert.ok(fs.existsSync(path.join(doi, 'roluri', 'personal-asistent', 'fisa.md')), 'locul se face oricum');
   // locul vechi dispare de pe disc: agenții lui nu mai apără nimic, iar locul nou își scrie agenții
   fs.rmSync(personal, { recursive: true, force: true });

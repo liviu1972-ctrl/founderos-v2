@@ -113,7 +113,7 @@
     // altfel o sesiune pe organizație.
     function rolOrg(pagini) {
       return {
-        id: '@organizatie', titlu: 'un agent', campuri: { personaj: 'un agent', gen: 'masculin' }, alOrganizatiei: true,
+        id: '@organizatie', titlu: 'un asistent', campuri: { personaj: 'un asistent', gen: 'masculin' }, alOrganizatiei: true,
         nuEAsa: (n) => {
           const p = (pagini || []).find((x) => x.subiect === n.pagina);
           const rol = p && /^rol:/.test(String(p.proprietar)) ? p.proprietar.slice(4) : null;
@@ -234,8 +234,8 @@
           intro('Ce e mai vechi stă pe paginile de mai jos.')])) });
       const regulament = LC.rand({ cheie: 'regulament', titlu: 'Regulamentul', iconita: 'shield-check',
         rezumat: LO.rezumatRegulament(rez && rez.regulament, azi(), rez && rez.regulament.schimbatDe ? numeOm(rez.regulament.schimbatDe) : null, resp),
-        corp: corp((mm) => (!mm.regulament.text || !mm.regulament.text.trim() ? golMic(`Gol. Regulamentul e o pagină cu regulile care obligă pe toți. Îl scrie ${respT}, vorbind cu agentul; până atunci nu obligă nimic.`, 'shield-check')
-          : [intro(`Obligă pe toți, oameni și agenți. Îl schimbă doar ${respT}, în discuție; somnul nu scrie aici.`),
+        corp: corp((mm) => (!mm.regulament.text || !mm.regulament.text.trim() ? golMic(`Gol. Regulamentul e o pagină cu regulile care obligă pe toți. Îl scrie ${respT}, vorbind cu asistentul; până atunci nu obligă nimic.`, 'shield-check')
+          : [intro(`Obligă pe toți, oameni și asistenți. Îl schimbă doar ${respT}, în discuție; somnul nu scrie aici.`),
             mm.regulament.peste ? h('p', { clasa: 'linie-linistita sus' }, ic('triangle-alert'), h('span', { text: `Trece de o pagină (${LO.mii(mm.regulament.caractere)} de caractere): la pornire se încarcă tăiat. Se scurtează doar cu vorba responsabilului.` })) : null,
             h('div', { clasa: 'regulament formatat' }, P.formatat(mm.regulament.text))])) });
       const hotararile = LC.rand({ cheie: 'hotarari', titlu: 'Hotărârile', iconita: 'flag',
@@ -246,12 +246,12 @@
       const vechi = rez ? rez.cunoastere.vechi : 0;
       const cunoasterea = LC.rand({ cheie: 'cunoastere', titlu: 'Cunoașterea', iconita: 'book-open', rezumat: LO.rezumatCunoastere(rez && rez.cunoastere),
         semn: vechi ? h('span', { clasa: 'stare cere', tabindex: '0', 'data-tip': vechi === 1 ? 'O pagină are termenul trecut: proprietarul ei a primit un rând dimineața.' : `${vechi} pagini au termenul trecut: proprietarii lor au primit un rând dimineața.`, text: vechi === 1 ? 'una veche' : `${vechi} vechi` }) : null,
-        corp: corp((mm) => (!mm.cunoastere.length ? golMic(`Nicio pagină încă. Ce află agenții despre ${numeOrg()} (clienții, produsele, cine ce face) se așază aici pe subiecte. Fiecare pagină are un proprietar și un termen până la care se verifică.`, 'book-open')
-          : [h('p', { clasa: 'intro' }, 'Fapte despre organizație, o pagină pe subiect. Le scriu agenții și somnul, fiecare cu sursa lui; nu obligă pe nimeni. Fiecare pagină are un proprietar, care o ține la zi. ', PM().legenda({ personal: false })),
+        corp: corp((mm) => (!mm.cunoastere.length ? golMic(`Nicio pagină încă. Ce află asistenții despre ${numeOrg()} (clienții, produsele, cine ce face) se așază aici pe subiecte. Fiecare pagină are un proprietar și un termen până la care se verifică.`, 'book-open')
+          : [h('p', { clasa: 'intro' }, 'Fapte despre organizație, o pagină pe subiect. Le scriu asistenții și somnul, fiecare cu sursa lui; nu obligă pe nimeni. Fiecare pagină are un proprietar, care o ține la zi. ', PM().legenda({ personal: false })),
             h('div', { clasa: 'teme' }, mm.cunoastere.map((p) => paginaCunoasterii(r, p)))])) });
       const standarde = LC.rand({ cheie: 'standarde', titlu: 'Standardele proceselor', iconita: 'workflow', rezumat: LO.rezumatStandarde(rez && rez.standarde, azi()),
         corp: corp((mm) => (!mm.standarde.length ? golMic('Niciun proces încă. Standardele apar odată cu procesele din Sistemul Operațional: ce e propriu fiecăruia, ținut de responsabilul lui.', 'workflow')
-          : [intro('Ce e propriu fiecărui proces. Le schimbă responsabilul procesului, de față cu agentul; restul oamenilor scriu observații.'),
+          : [intro('Ce e propriu fiecărui proces. Le schimbă responsabilul procesului, de față cu asistentul; restul oamenilor scriu observații.'),
             h('ul', { clasa: 'titluri carti' }, mm.standarde.map((s) => {
               const obs = stare.idx.toate('observatie').filter((o) => o.stare !== 'inchisa' && o.campuri.despre === `proces:${s.proces}`);
               return h('li', {},
@@ -270,7 +270,7 @@
         inapoi('#/organizatia', numeOrg()),
         h('span', { clasa: 'fel-element sus', text: 'memoria organizației' }),
         h('div', { clasa: 'cap-cu-avatar' }, sigla(), h('h1', { text: `Ce știe ${numeOrg()}` })),
-        h('p', { clasa: 'fraza', text: nou ? `Aici va fi tot ce învață ${numeOrg()} din lucrul vostru. Faptele le pune în ordine somnul, noaptea; regulile le schimbă doar oamenii.` : 'Ce a învățat organizația din lucrul oamenilor și al agenților. Faptele le pune în ordine somnul, în fiecare noapte; regulile le schimbă doar oamenii, în discuție.' }),
+        h('p', { clasa: 'fraza', text: nou ? `Aici va fi tot ce învață ${numeOrg()} din lucrul vostru. Faptele le pune în ordine somnul, noaptea; regulile le schimbă doar oamenii.` : 'Ce a învățat organizația din lucrul oamenilor și al asistenților. Faptele le pune în ordine somnul, în fiecare noapte; regulile le schimbă doar oamenii, în discuție.' }),
         LC.randuri([deCurand, regulament, hotararile, cunoasterea, standarde]),
         h('p', { clasa: 'linie-linistita' }, ic('notebook-pen'), h('span', {}, 'Ce ar trebui schimbat stă în ', h('a', { href: '#/jurnal', text: 'Jurnalul Operațional' }), '.')),
       ];
@@ -361,7 +361,7 @@
       if (st) return h('p', { clasa: 'inchis-linie' }, ic('circle-check'), h('b', { text: 'Închis.' }), h('span', { text: st }), anulare(cheie));
       const alege = (a) => () => amana(cheie, LO.textInchis(a, vorbe, amandoua(alegeri)), (laPlecare) => inchide(a, laPlecare), (ok) => { if (ok) spune(`Închis: „${a}”.`); }, titlu);
       return h('div', { clasa: 'alegeri-contra' },
-        LO.alegeri(alegeri, rec).map((x) => h('button', { clasa: `buton${x.recomandata ? '' : ' linie'}${eMare ? ' mare' : ''}`, type: 'button', 'data-tip': x.recomandata ? 'Recomandarea agentului.' : null, laclick: alege(x.alegere) },
+        LO.alegeri(alegeri, rec).map((x) => h('button', { clasa: `buton${x.recomandata ? '' : ' linie'}${eMare ? ' mare' : ''}`, type: 'button', 'data-tip': x.recomandata ? 'Recomandarea asistentului.' : null, laclick: alege(x.alegere) },
           x.recomandata ? ic('check') : null, h('span', { text: x.text }))),
         maiTarziu ? h('button', { clasa: 'buton text', type: 'button', text: 'Mai târziu', laclick: maiTarziu }) : null);
     }
@@ -372,7 +372,7 @@
       const de = deLa(o);
       const ales = stareaRandului(r.cheie) ? null : null;
       return h('section', { clasa: 'cerere', 'data-rand': '' },
-        h('div', { clasa: 'de-la' }, de.ref ? avatar(de.ref) : h('span', { clasa: 'avatar agent', 'aria-hidden': 'true', text: 'S' }), h('span', {}, h('b', { text: de.nume }), de.rol ? ` · agentul rolului ${de.rol} · două vorbe diferite` : ' · două vorbe diferite')),
+        h('div', { clasa: 'de-la' }, de.ref ? avatar(de.ref) : h('span', { clasa: 'avatar agent', 'aria-hidden': 'true', text: 'S' }), h('span', {}, h('b', { text: de.nume }), de.rol ? ` · asistentul rolului ${de.rol} · două vorbe diferite` : ' · două vorbe diferite')),
         h('h1', { clasa: 'contra-h', text: LO.mare(r.titlu || (o && o.titlu) || 'Două vorbe diferite') }),
         vorbeDoua(r.vorbe, ales), stareaRandului(r.cheie) ? null : recomandare(de, r.recomandare, r.motiv),
         alegeriContra({ cheie: r.cheie, alegeri: r.alegeri, rec: r.recomandare, vorbe: r.vorbe, mare: true, maiTarziu, inchide: inchideRand(r), titlu: LO.mare(r.titlu || 'Două vorbe diferite') }));

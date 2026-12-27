@@ -390,7 +390,7 @@ function scurtatorCai(loc, acasa) {
 // Căile din răspunsurile agentului și din ținta uneltelor se scurtează (`scurt`); mesajele omului rămân întocmai.
 function randPachet(m, scurt = (x) => x) {
   if (m.rol === 'om') return `**Omul** (${m.ora}): ${m.text}`;
-  if (m.rol === 'agent') return `**Agentul** (${m.ora}): ${scurt(m.text)}`;
+  if (m.rol === 'agent') return `**Asistentul** (${m.ora}): ${scurt(m.text)}`;
   if (m.rol === 'unealta') return `> ${numeUnealta(m.unealta)}${m.tinta ? `: ${scurt(m.tinta)}` : ''}`;
   return null;
 }

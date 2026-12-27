@@ -34,8 +34,8 @@ Vezi fișiere schimbate sau `Already up to date.`
 $nume = Read-Host 'Numele organizației'; node C:\founderos\program\instaleaza.js organizatie --nume $nume
 ```
 
-Trece când scrie „Organizația „…” e făcută” și „Agentul Yobi e pus, pornit, cu tine titular”. Din primul rând notezi id-ul organizației, ultimul cuvânt din cale (în `C:\founderos\organizatii\atelierul-verde`, id-ul e `atelierul-verde`).
-- Dacă scrie „Agentul Yobi nu e pus”: refaci pasul „programul la zi”, apoi A1.
+Trece când scrie „Organizația „…” e făcută” și „Asistentul Yobi e pus, pornit, cu tine titular”. Din primul rând notezi id-ul organizației, ultimul cuvânt din cale (în `C:\founderos\organizatii\atelierul-verde`, id-ul e `atelierul-verde`).
+- Dacă scrie „Asistentul Yobi nu e pus”: refaci pasul „programul la zi”, apoi A1.
 - Dacă scrie „era deja … o las cum e”: organizația e deja făcută; mergi mai departe.
 
 **A2. Depozitul pe GitHub.** Pe github.com/new, cu contul tău GitHub: la „Repository name” scrii id-ul organizației, alegi **Private** și nu bifezi nimic altceva (fără README, fără `.gitignore`, fără licență). „Create repository”. Copiezi adresa care se termină în `.git`.
@@ -50,13 +50,13 @@ Trece când scrie „a ajuns acolo”. Rândul de sub el, „Un coleg intră …
 
 **A4. Accesul colegilor.** Pe github.com, în depozit: „Settings”, „Collaborators”, „Add people”, numele de utilizator GitHub al colegului, „Add … to this repository”. Pentru fiecare coleg.
 
-**A5. Agentul Yobi.** În aplicația Claude, fila „Code”, faci un „environment” nou cu folderul `C:\founderos\organizatii\<id>` (chiar el), în modul „Auto”, și scrii:
+**A5. Asistentul Yobi.** În aplicația Claude, fila „Code”, faci un „environment” nou cu folderul `C:\founderos\organizatii\<id>` (chiar el), în modul „Auto”, și scrii:
 
 ```
 agentul Yobi, hai să facem onboardingul
 ```
 
-Dacă sunt colegi, îi ceri întâi: „agentul Yobi, adaugă-i în membri pe <Numele întreg al colegului>”. Apoi deschizi o sesiune nouă în aceeași organizație (ca adăugarea să plece pe GitHub) și continui acolo. De aici conduce agentul Yobi: promisiunea de valoare, fluxul de valoare, harta macroproceselor, strategia și proiectul implementării, colegii, primul proces.
+Dacă sunt colegi, îi ceri întâi: „asistentul Yobi, adaugă-i în membri pe <Numele întreg al colegului>”. Apoi deschizi o sesiune nouă în aceeași organizație (ca adăugarea să plece pe GitHub) și continui acolo. De aici conduce asistentul Yobi: promisiunea de valoare, fluxul de valoare, harta macroproceselor, strategia și proiectul implementării, colegii, primul proces.
 
 ## B. Colegul: intri în organizație
 

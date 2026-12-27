@@ -61,7 +61,7 @@ test('id-ul organizației, din tot numele', () => {
   assert.strictEqual(idOrganizatie(''), '');
 });
 
-test('scenariul A: fondatoarea face organizația de două ori, cu agentul Yobi din program; verificarea, cu toți pașii ei', () => {
+test('scenariul A: fondatoarea face organizația de două ori, cu asistentul Yobi din program; verificarea, cu toți pașii ei', () => {
   const A = calculator('ilinca');
   // fără nivelul 1: oprire, cu ce face întâi
   const fara = A.instaleaza('organizatie', '--nume', 'Atelier Nord');
@@ -75,7 +75,7 @@ test('scenariul A: fondatoarea face organizația de două ori, cu agentul Yobi d
   assert.strictEqual(r.status, 0, r.stderr);
   const org = A.org('atelier-nord');
   assert.match(r.stdout, /^- Organizația „Atelier Nord” e făcută, în .*atelier-nord\. Tu \(Ilinca Marin\) ești responsabilul ei, admin și administratorul agenților/);
-  assert.match(r.stdout, /- Agentul Yobi e pus, pornit, cu tine titular și onboardingul de făcut\./);
+  assert.match(r.stdout, /- Asistentul Yobi e pus, pornit, cu tine titular și onboardingul de făcut\./);
   assert.match(r.stdout, /\n\nOrganizația „Atelier Nord”, instalarea, nivelul 2: \d+ din \d+ pași\.\n/);
   assert.match(r.stdout, /Ce faci acum: /);
   const loc = fs.readFileSync(path.join(org, 'loc.yaml'), 'utf8');
@@ -109,9 +109,9 @@ test('scenariul A: fondatoarea face organizația de două ori, cu agentul Yobi d
   assert.strictEqual(pas(v, 'git-nume').stare, 'facut');
   assert.strictEqual(pas(v, 'git-nume').urma, 'pe disc: „Ilinca Marin”');
   assert.strictEqual(pas(v, 'organizatie-deschisa').stare, 'de_facut');
-  assert.match(pas(v, 'organizatie-deschisa').cum, /folderul .*atelier-nord .*Acolo scrii: „agentul Yobi, hai să facem onboardingul”\.$/);
+  assert.match(pas(v, 'organizatie-deschisa').cum, /folderul .*atelier-nord .*Acolo scrii: „asistentul Yobi, hai să facem onboardingul”\.$/);
   assert.strictEqual(pas(v, 'agentul-yobi').stare, 'de_facut');
-  assert.match(pas(v, 'agentul-yobi').cum, /scrii: „agentul Yobi, hai să facem onboardingul”\.$/);
+  assert.match(pas(v, 'agentul-yobi').cum, /scrii: „asistentul Yobi, hai să facem onboardingul”\.$/);
   // un singur membru: copia și colegii sunt „dacă vrei”
   assert.deepStrictEqual([pas(v, 'copie-organizatie').optional, pas(v, 'colegii').optional], [true, true]);
   assert.match(pas(v, 'copie-organizatie').cum, /organizatie copie <adresa> --loc atelier-nord/);
@@ -226,7 +226,7 @@ test('scenariul B: colegul intră (nemembru, apoi membru; numele din Git nepotri
   assert.match(r.stdout, /- Nu ești în membrii organizației: Sorin Pop \(„sorin”\) lipsește din membri\.yaml\. Ce faci acum: îi spui lui Ilinca Marin să te adauge, cu id-ul „sorin”, apoi rulezi din nou aceeași comandă\./);
   assert.match(r.stdout, /- Numele tău din Git \(„S\. Pop”\) nu e al tău nici în locul personal: .* git config --global user\.name "Sorin Pop"\./);
   // raportul 151c, 1: rutinele pe ceasul organizației; la coleg, doar ce cere calculator la agenții la care e gazda
-  assert.match(r.stdout, /- Rutinele organizației rulează pe ceasul ei \(în cloud, dacă îl are acolo, altfel pe calculatorul lui Ilinca Marin, administratorul agenților\)\. Pe calculatorul tău rulează doar ce cere calculator la agenții la care ești gazda\./);
+  assert.match(r.stdout, /- Rutinele organizației rulează pe ceasul ei \(în cloud, dacă îl are acolo, altfel pe calculatorul lui Ilinca Marin, administratorul agenților\)\. Pe calculatorul tău rulează doar ce cere calculator la asistenții la care ești gazda\./);
   assert.match(r.stdout, /Organizația „Atelier Nord” \(pașii tăi, de coleg\), instalarea, nivelul 2/);
   // numele din Git al locului personal, cât colegul nu e încă în membri: se spune că se potrivește după adăugare
   assert.match(require('../instaleaza').verificariColeg(B.org('atelier-nord'), { id: 'sorin', nume: 'S. Pop' }, { env: B.env })[1], /^Numele tău din Git \(„S\. Pop”\) e cel din locul tău personal; cu membri\.yaml se potrivește după ce ești adăugat\(ă\) acolo/);
@@ -416,7 +416,7 @@ test('administratorul agenților: colegul care ar fi și el administrator află 
   assert.strictEqual(B.stare().organizatii[0].rol, 'fondator');
 });
 
-test('agentul Yobi vine cu programul: pus în organizația nouă și într-una de dinainte, pornit, cu fondatoarea titulară; procesele lui nu sunt „primul proces”; locul pachetelor bate copia doar cu o versiune mai nouă', () => {
+test('asistentul Yobi vine cu programul: pus în organizația nouă și într-una de dinainte, pornit, cu fondatoarea titulară; procesele lui nu sunt „primul proces”; locul pachetelor bate copia doar cu o versiune mai nouă', () => {
   const A = calculator('ilinca');
   assert.strictEqual(A.instaleaza(...ILINCA).status, 0);
   // fără locul pachetelor pe calculator: pachetul din program (raportul 119)
@@ -424,7 +424,7 @@ test('agentul Yobi vine cu programul: pus în organizația nouă și într-una d
   assert.deepStrictEqual([dinProgram.deLa, path.relative(PROGRAM, dinProgram.dir).split(path.sep).join('/')], ['program', `sabloane/pachete/${I.PACHET_YOBI}`]);
   const r = A.instaleaza('organizatie', '--nume', 'Atelier Nord');
   assert.strictEqual(r.status, 0, r.stderr);
-  assert.match(r.stdout, /- Agentul Yobi e pus, pornit, cu tine titular și onboardingul de făcut\./);
+  assert.match(r.stdout, /- Asistentul Yobi e pus, pornit, cu tine titular și onboardingul de făcut\./);
   const org = A.org('atelier-nord');
   const caleFisa = path.join(org, 'roluri', I.PACHET_YOBI, 'fisa.md');
   const fisa = fs.readFileSync(caleFisa, 'utf8');
@@ -443,13 +443,13 @@ test('agentul Yobi vine cu programul: pus în organizația nouă și într-una d
   assert.strictEqual(A.git(org, 'status', '--porcelain'), '', 'rolul e în Git');
   let v = A.stare().organizatii[0];
   assert.strictEqual(pas(v, 'agentul-yobi').stare, 'de_facut');
-  assert.match(pas(v, 'agentul-yobi').cum, /scrii: „agentul Yobi, hai să facem onboardingul”\.$/);
-  assert.match(pas(v, 'organizatie-deschisa').cum, /Acolo scrii: „agentul Yobi, hai să facem onboardingul”\.$/);
-  assert.match(pas(v, 'strategie').cum, /„agentul Yobi, hai să facem strategia/);
+  assert.match(pas(v, 'agentul-yobi').cum, /scrii: „asistentul Yobi, hai să facem onboardingul”\.$/);
+  assert.match(pas(v, 'organizatie-deschisa').cum, /Acolo scrii: „asistentul Yobi, hai să facem onboardingul”\.$/);
+  assert.match(pas(v, 'strategie').cum, /„asistentul Yobi, hai să facem strategia/);
   assert.strictEqual(pas(v, 'primul-proces').stare, 'de_facut', 'procesele venite cu pachetul nu sunt ale organizației');
   // a doua rulare: nimic nou
   const inainte = instantaneu(org);
-  assert.match(A.instaleaza('organizatie', '--id', 'atelier-nord').stdout, /- Agentul Yobi e pus în organizație: îl las cum e\./);
+  assert.match(A.instaleaza('organizatie', '--id', 'atelier-nord').stdout, /- Asistentul Yobi e pus în organizație: îl las cum e\./);
   assert.deepStrictEqual(instantaneu(org), inainte);
 
   // onboardingul început: pasul se bifează
@@ -461,19 +461,19 @@ test('agentul Yobi vine cu programul: pus în organizația nouă și într-una d
   require('../loc-nou').locNou({ cale: veche, nume: 'Casa Veche', fel: 'organizatie', om: 'ilinca', numeOm: 'Ilinca Marin', faraYobi: true });
   assert.ok(!fs.existsSync(path.join(veche, 'roluri', I.PACHET_YOBI)));
   v = A.stare().organizatii.find((x) => x.organizatie.id === 'casa-veche');
-  assert.match(pas(v, 'agentul-yobi').cum, /^Pachetul agentului Yobi e pe calculator, dar nu e pus în organizație\. Rulezi în PowerShell: node ".*instaleaza\.js" organizatie --id casa-veche\./);
+  assert.match(pas(v, 'agentul-yobi').cum, /^Pachetul asistentului Yobi e pe calculator, dar nu e pus în organizație\. Rulezi în PowerShell: node ".*instaleaza\.js" organizatie --id casa-veche\./);
   const r2 = A.instaleaza('organizatie', '--id', 'casa-veche');
   assert.strictEqual(r2.status, 0, r2.stderr);
-  assert.match(r2.stdout, /- Agentul Yobi e pus, pornit, cu tine titular și onboardingul de făcut\./);
+  assert.match(r2.stdout, /- Asistentul Yobi e pus, pornit, cu tine titular și onboardingul de făcut\./);
   assert.match(fs.readFileSync(path.join(veche, 'roluri', I.PACHET_YOBI, 'fisa.md'), 'utf8'), /^titular: ilinca$/m);
   assert.strictEqual(A.git(veche, 'status', '--porcelain'), '', 'rolul e în Git');
-  assert.match(A.git(veche, 'log', '-1', '--format=%s'), /^Agentul Yobi \(sistem-organizational \d+\.\d+\.\d+\), pornit, cu titularul ilinca$/);
+  assert.match(A.git(veche, 'log', '-1', '--format=%s'), /^Asistentul Yobi \(sistem-organizational \d+\.\d+\.\d+\), pornit, cu titularul ilinca$/);
 
   // locul pachetelor cu o versiune publicată mai nouă: de acolo (dezvoltarea pachetului); cu una mai veche, din program
   const pachet = path.join(A.radacina, 'organizatii', 'pachete', 'pachete', I.PACHET_YOBI);
   const scriePachet = (versiune) => scrie(pachet, {
-    'pachet.yaml': `id: ${I.PACHET_YOBI}\nversiune: ${versiune}\nnume: "Agentul sistemului organizațional"\n`,
-    'rol/fisa.md': `---\nid: ${I.PACHET_YOBI}\npersonaj: "Yobi"\nvoce: "limpede"\nfunctie: "Agentul sistemului organizațional"\nse_ocupa_de: "modelul organizației"\n---\n\n# Agentul Yobi\n`,
+    'pachet.yaml': `id: ${I.PACHET_YOBI}\nversiune: ${versiune}\nnume: "Asistentul sistemului organizațional"\n`,
+    'rol/fisa.md': `---\nid: ${I.PACHET_YOBI}\npersonaj: "Yobi"\nvoce: "limpede"\nfunctie: "Asistentul sistemului organizațional"\nse_ocupa_de: "modelul organizației"\n---\n\n# Asistentul Yobi\n`,
     'rol/indrumari/onboarding.md': '# Onboardingul organizației\n',
     'procese/sistem-organizational-x/proces.md': '---\nid: sistem-organizational-x\ntitlu: "X"\ngrup: founderos\nstare: activ\ndeclansator:\n  fel: om\nactivitati: [verifica]\n---\n',
     'procese/sistem-organizational-x/activitati/verifica.md': `---\nid: verifica\ntitlu: "Verifică"\nrol: ${I.PACHET_YOBI}\nfel_de_lucru: asistat\n---\n`,
@@ -486,13 +486,13 @@ test('agentul Yobi vine cu programul: pus în organizația nouă și într-una d
   assert.deepStrictEqual([I.pachetulYobi(A.radacina).deLa, I.pachetulYobi(A.radacina).versiune], ['atelier', '9.0.0']);
   const r3 = A.instaleaza('organizatie', '--nume', 'Casa Verde');
   assert.strictEqual(r3.status, 0, r3.stderr);
-  assert.match(r3.stdout, /- Agentul Yobi e pus, pornit/);
+  assert.match(r3.stdout, /- Asistentul Yobi e pus, pornit/);
   assert.strictEqual(JSON.parse(fs.readFileSync(path.join(A.org('casa-verde'), 'roluri', I.PACHET_YOBI, 'pachet.json'), 'utf8')).versiune, '9.0.0');
   assert.deepStrictEqual(A.stare().organizatii.map((x) => x.organizatie.id), ['atelier-nord', 'casa-veche', 'casa-verde']);
   assert.match(A.instaleaza('organizatie', 'copie', 'file:///c:/x.git').stderr, /Spune organizația, cu --loc <id> \(sunt: atelier-nord, casa-veche, casa-verde\)\./);
 });
 
-test('aducerea la zi a agentului Yobi vine cu programul: copia din program, mai nouă decât rolul, îl aduce la zi și pe un calculator fără locul pachetelor (raportul 119)', () => {
+test('aducerea la zi a asistentului Yobi vine cu programul: copia din program, mai nouă decât rolul, îl aduce la zi și pe un calculator fără locul pachetelor (raportul 119)', () => {
   const PR = require('../nucleu/pachet-rol');
   const P = require('../nucleu/pachete');
   const r = temp('fos-n2-yobi-zi-');
@@ -512,7 +512,7 @@ test('aducerea la zi a agentului Yobi vine cu programul: copia din program, mai 
   assert.deepStrictEqual(PR.aduceLaZiRolurile(org, { retea: false }), []);
 });
 
-test('pachetul agentului Yobi din program trece verificarea pachetelor (rețeta din program, fără locul pachetelor)', () => {
+test('pachetul asistentului Yobi din program trece verificarea pachetelor (rețeta din program, fără locul pachetelor)', () => {
   const P = require('../nucleu/pachete');
   const dir = P.inclus(I.PACHET_YOBI);
   assert.ok(dir, 'sabloane/pachete/sistem-organizational');

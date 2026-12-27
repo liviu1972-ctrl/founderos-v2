@@ -2,6 +2,10 @@
 
 Schimbările de formă ale pachetului, cele mai noi sus: ce s-a adăugat, ce s-a mutat, după ce rețetă. Istoricul nu ajunge în organizații și nu le cere rolurilor să recitească nimic; ce privește o organizație se scrie în `rol/schimbari.md`.
 
+## 0.1.17, 27 decembrie 2026: metodologia 1.9, asistentul AI
+
+Cartea `biblioteca/metodologia.md` e acum metodologia 1.9, întocmai, în aceeași formă ca 1.8. AI-ul unui rol se cheamă „asistent” în toate textele pachetului (fișa, onboardingul, cunoașterea, procesele, diagrama procesului); „agent” rămâne doar pentru lucrul făcut singur și în numele tehnice. `rol/fisa.md` trimite, la roluri, la pagina programului `cunoastere/asistent-nou.md`. Hotărârea lui Liviu, 27 dec., cu acordul Mădălinei.
+
 ## 0.1.16, 20 decembrie 2026: metodologia 1.8, decizie după decizie
 
 Cartea `biblioteca/metodologia.md` e acum metodologia 1.8, întocmai, în aceeași formă ca 1.7 (antetul cărții, trimiterile ca text). `biblioteca/diagrama-procesului.md` (punctul 3) și tabelul din `cunoastere/scrierea-proceselor.md` spun decizia după decizie; `cunoastere/surse.md`, versiunea 1.8. Forma din fișiere e în pagina locului `cunoastere/diagrama.md`, adusă de program.

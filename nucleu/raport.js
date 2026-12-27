@@ -205,7 +205,7 @@ function text(r, numeLoc = '') {
   else if (!r.schimbari.length) o.push('Nimic.');
   else {
     const autonome = r.schimbari.filter((x) => x.autonom);
-    if (autonome.length) o.push(`**Atenție:** ${autonome.length} schimbări ale modelului au venit dintr-o rulare autonomă; agentul lucrează în execuție, modelul îl schimbă oamenii (§11).`, '');
+    if (autonome.length) o.push(`**Atenție:** ${autonome.length} schimbări ale modelului au venit dintr-o rulare autonomă; asistentul lucrează în execuție, modelul îl schimbă oamenii (§11).`, '');
     for (const x of r.schimbari) o.push(`- ${zi(x.la)} · ${x.cine} (${x.cum}) · ${elemente(x.fisiere)} · „${scurt(x.subiect, 90)}”`);
   }
   o.push('', `## Cazurile (${r.cazuri.length})`, '');

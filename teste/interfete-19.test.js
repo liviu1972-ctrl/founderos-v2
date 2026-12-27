@@ -180,7 +180,7 @@ test('activitatea mea: porturile din comenzi sunt libere, iar o interfață porn
 
 // Raportul 20: taskul unei activități manuale, al unui rol fără agent (`agent: false`): sesiunea din pagină pornește
 // fără rol, ca în chat; serverul o refuza („nu are încă agent”). Un rol fără agent cerut anume rămâne refuzat.
-test('sesiunea din pagină pe taskul unui rol fără agent pornește fără rol', async () => {
+test('sesiunea din pagină pe taskul unui rol fără asistent pornește fără rol', async () => {
   const loc = organizatie();
   const task = cuRol(loc);
   fs.writeFileSync(path.join(loc, 'roluri', 'vanzari', 'fisa.md'), '---\nid: vanzari\nfunctie: "Vânzări"\ntitular: liviu\nagent: false\n---\n\n# Vânzări\n');
@@ -192,5 +192,5 @@ test('sesiunea din pagină pe taskul unui rol fără agent pornește fără rol'
   assert.strictEqual(l.rol, null);
   await asteapta(() => ses.stare(l.id).stare !== 'lucreaza');
   assert.strictEqual(ses.stare(l.id).stare, 'gata');
-  assert.throws(() => ses.porneste({ element: task.cheie, rol: 'vanzari', text: 'x', inst }), /nu are încă agent/);
+  assert.throws(() => ses.porneste({ element: task.cheie, rol: 'vanzari', text: 'x', inst }), /nu are încă asistent/);
 });

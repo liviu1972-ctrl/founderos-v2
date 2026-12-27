@@ -235,7 +235,7 @@ const faraStafeta = (loc, C, toate = taskuri.toate(loc)) => !toate.some((x) => x
 // Cazul nu se închide: rămân în el taskurile omului (alegerea arhitectului, 16.8).
 function raspundeInAfara(loc, id, { raspuns = null, adresa = null } = {}, A) {
   const a = actor(A);
-  if (!/^om:/.test(String(a.de))) throw eroare('interzis', 'La un caz lucrat în afara sistemului răspunde un om, nu un agent.');
+  if (!/^om:/.test(String(a.de))) throw eroare('interzis', 'La un caz lucrat în afara sistemului răspunde un om, nu un asistent.');
   if (raspuns !== null && !RASPUNSURI_IN_AFARA.includes(raspuns)) throw eroare('validare', `Răspunsul e „trecut”, „ramane” sau nimic (null), nu „${raspuns}”.`);
   return subLacat(lacatul(loc), () => {
     const C = gaseste(loc, id);

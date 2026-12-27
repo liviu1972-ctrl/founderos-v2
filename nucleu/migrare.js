@@ -415,7 +415,7 @@ function procesDinRutina(id, r, { rol }) {
     id, titlu, rol: rol || null, fel_de_lucru: 'autonom', rezultat: peUnRand(r.raporteaza) || null, unelte_permise: [], citeste_din_afara: false,
   };
   const procedura = [peUnRand(r.sarcina || r.ceFace), r.limite && `Limite: ${peUnRand(r.limite)}`, r.raporteaza && `Raportează: ${peUnRand(r.raporteaza)}`,
-    r.comanda && `În v1, ceasul rula el comanda \`${peUnRand(r.comanda)}\`, fără agent. Comanda e a programului v1; aici munca o face agentul rolului, cu uneltele permise.`].filter(Boolean);
+    r.comanda && `În v1, ceasul rula el comanda \`${peUnRand(r.comanda)}\`, fără asistent. Comanda e a programului v1; aici munca o face asistentul rolului, cu uneltele permise.`].filter(Boolean);
   return {
     proces: antet.compune(proces, corpProces, { ordine: ['id', 'titlu', 'macroproces', 'divizie', 'stare', 'rezultat', 'declansator', 'gazda', 'activitati'] }),
     activitate: antet.compune(activitate, `## Procedura\n\n${procedura.join('\n\n') || '…'}`, { ordine: ['id', 'titlu', 'rol', 'fel_de_lucru', 'intrare', 'rezultat', 'unelte_permise', 'citeste_din_afara'] }),

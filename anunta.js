@@ -44,7 +44,7 @@ function randDestinatari(personal) {
   return `Scrii fără acord: ${permite.length ? permite.join('; ') : 'nimănui în afară de om'}.${r.refuza.length ? ` Niciodată: ${r.refuza.map((x) => x.nume).join(', ')}.` : ''}`;
 }
 function iesire(o, text, json) { process.stdout.write(o.json ? `${JSON.stringify(json, null, 1)}\n` : `${text}\n`); }
-const pe = (a) => (a.canale.length ? `Pleacă pe: ${a.canale.map((x) => x.nume).join(', ')}.` : 'Niciun canal ales nu e gata: mesajele rămân pe placa asistentului.');
+const pe = (a) => (a.canale.length ? `Pleacă pe: ${a.canale.map((x) => x.nume).join(', ')}.` : 'Niciun canal ales nu e gata: mesajele rămân pe placa asistentului personal.');
 
 async function main(argv) {
   const o = argumente(argv);

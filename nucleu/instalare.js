@@ -247,13 +247,13 @@ const NIVEL_1 = [
       if (!s.nodeBun) lipsa.push(`Node ${NODE_MINIM} sau mai nou (acum ${s.node}): îl instalezi de la nodejs.org, varianta LTS`);
       if (!s.git) lipsa.push('Git: îl instalezi de la git-scm.com, cu opțiunile implicite');
       // `claude` lipsește din `sistem` doar când l-a dat un apelant mai vechi; nul înseamnă „căutat și negăsit”
-      if (s.claude === null) lipsa.push('comanda Claude Code, cu care pornesc agenții: o instalezi în PowerShell cu „irm https://claude.ai/install.ps1 | iex”, apoi închizi și redeschizi PowerShell');
+      if (s.claude === null) lipsa.push('comanda Claude Code, cu care pornesc asistenții: o instalezi în PowerShell cu „irm https://claude.ai/install.ps1 | iex”, apoi închizi și redeschizi PowerShell');
       if (s.git && (!s.nume || !s.email)) lipsa.push(`identitatea Git: o pune comanda de instalare (${c.cmd('instaleaza.js')} --nume "<Numele>" --email <adresa> --asistent "<Personaj>")`);
       return lipsa.length ? { facut: false, urma: 'pe disc', cum: `Lipsește ${lipsa.join('; ')}.` } : { facut: true, urma: `pe disc: Node ${s.node}, Git ${s.git}, ${s.nume}` };
     },
   },
   {
-    id: 'loc-personal', titlu: 'Locul personal, cu asistentul numit', urma: 'disc',
+    id: 'loc-personal', titlu: 'Locul personal, cu asistentul personal numit', urma: 'disc',
     verifica: (c) => (c.loc.fel === 'personal' && c.fisa
       ? { facut: true, urma: `pe disc: ${c.caleLoc}, cu ${c.personaj}` }
       : { facut: false, urma: 'pe disc', cum: `Rulezi în PowerShell: ${c.cmd('instaleaza.js')} --nume "<Numele>" --email <adresa> --asistent "<Personaj>". Face locul personal în ${c.caleLoc}.` }),
@@ -348,7 +348,7 @@ const NIVEL_1 = [
     },
   },
   {
-    id: 'primul-rezultat', titlu: 'Primul rezultat a ajuns pe placa asistentului', urma: 'disc',
+    id: 'primul-rezultat', titlu: 'Primul rezultat a ajuns pe placa asistentului personal', urma: 'disc',
     verifica: (c) => {
       const p = proceseleAsistentului(c.personal);
       const la = primulRezultat(c.personal, p.map((x) => x.id));
@@ -462,7 +462,7 @@ function contextOrganizatie(org, { env = process.env, program = PROGRAM, sistem 
 }
 
 // Ce scrie omul în organizație ca să cheme pe cineva: agentul Yobi, dacă e pus și pornit, altfel asistentul lui.
-const agentulYobi = (c) => `agentul ${c.fisaYobi && c.fisaYobi.personaj ? String(c.fisaYobi.personaj) : 'Yobi'}`;
+const agentulYobi = (c) => `asistentul ${c.fisaYobi && c.fisaYobi.personaj ? String(c.fisaYobi.personaj) : 'Yobi'}`;
 const yobiPornit = (c) => !!c.fisaYobi && c.fisaYobi.stare !== 'pregatit';
 const inOrganizatie = (c, text) => `În aplicația Claude, în organizație (${c.caleOrg}), scrii: „${text}”.`;
 
@@ -509,13 +509,13 @@ const NIVEL_2 = [
     },
   },
   {
-    id: 'agentul-yobi', titlu: 'Agentul Yobi pornit, cu onboardingul început', urma: 'disc',
+    id: 'agentul-yobi', titlu: 'Asistentul Yobi pornit, cu onboardingul început', urma: 'disc',
     verifica: (c) => {
       const f = c.fisaYobi;
       if (f && yobiPornit(c) && f.onboarding && f.onboarding !== 'de-facut') return { facut: true, urma: `pe disc: onboardingul ${f.onboarding === 'incheiat' ? 'încheiat' : 'în curs'}` };
-      if (!f && !c.pachetYobi) return { facut: false, urma: 'pe disc', cum: `Pachetul agentului Yobi lipsește din program (sabloane\\pachete\\${PACHET_YOBI}). Aduci programul la zi, apoi rulezi din nou ${c.cmd('instaleaza.js')} organizatie --id ${c.idOrg}, care îl pune.` };
-      if (!f) return { facut: false, urma: 'pe disc', cum: `Pachetul agentului Yobi e pe calculator, dar nu e pus în organizație. Rulezi în PowerShell: ${c.cmd('instaleaza.js')} organizatie --id ${c.idOrg}.` };
-      if (!yobiPornit(c)) return { facut: false, urma: 'pe disc', cum: `Agentul Yobi e pus, dar nepornit. ${inOrganizatie(c, `pornește ${agentulYobi(c)}`)}` };
+      if (!f && !c.pachetYobi) return { facut: false, urma: 'pe disc', cum: `Pachetul asistentului Yobi lipsește din program (sabloane\\pachete\\${PACHET_YOBI}). Aduci programul la zi, apoi rulezi din nou ${c.cmd('instaleaza.js')} organizatie --id ${c.idOrg}, care îl pune.` };
+      if (!f) return { facut: false, urma: 'pe disc', cum: `Pachetul asistentului Yobi e pe calculator, dar nu e pus în organizație. Rulezi în PowerShell: ${c.cmd('instaleaza.js')} organizatie --id ${c.idOrg}.` };
+      if (!yobiPornit(c)) return { facut: false, urma: 'pe disc', cum: `Asistentul Yobi e pus, dar nepornit. ${inOrganizatie(c, `pornește ${agentulYobi(c)}`)}` };
       return { facut: false, urma: 'pe disc', cum: inOrganizatie(c, `${agentulYobi(c)}, hai să facem onboardingul`) };
     },
   },
@@ -547,7 +547,7 @@ const NIVEL_2 = [
     optional: (c) => c.membrii.filter((m) => m.id !== c.om.id).length === 0,
     verifica: (c) => {
       const colegi = c.membrii.filter((m) => m.id !== c.om.id);
-      if (!colegi.length) return { facut: false, urma: 'pe disc', cum: `Organizația n-are încă alți membri. Când lucrezi cu alții, îi adaugi în membri.yaml${yobiPornit(c) ? ' prin agentul Yobi' : ''}, le dai acces la depozit pe github.com, iar fiecare rulează pe calculatorul lui: ${c.cmd('instaleaza.js')} intra <adresa depozitului>.` };
+      if (!colegi.length) return { facut: false, urma: 'pe disc', cum: `Organizația n-are încă alți membri. Când lucrezi cu alții, îi adaugi în membri.yaml${yobiPornit(c) ? ' prin asistentul Yobi' : ''}, le dai acces la depozit pe github.com, iar fiecare rulează pe calculatorul lui: ${c.cmd('instaleaza.js')} intra <adresa depozitului>.` };
       const ultim = ultimeleCommituri(c.org, c.env);
       const randuri = colegi.map((m) => (ultim[m.id] ? `${m.nume}, ultimul commit pe ${dataScurta(ziLocala(new Date(ultim[m.id])))}` : null));
       const lipsa = colegi.filter((m) => !ultim[m.id]);
@@ -557,7 +557,7 @@ const NIVEL_2 = [
     },
   },
   {
-    id: 'primul-proces', titlu: 'Primul proces, scris cu agentul Yobi și păstrat', urma: 'disc',
+    id: 'primul-proces', titlu: 'Primul proces, scris cu asistentul Yobi și păstrat', urma: 'disc',
     verifica: (c) => {
       const p = primulProces(c.org, c.env);
       if (p) return { facut: true, urma: `pe disc: „${p.titlu}”` };
@@ -622,7 +622,7 @@ const deLaAsistent = (nivel = 1) => (NIVELURI[nivel] || []).filter((p) => p.urma
 // că nu-l vrea; proba 122). Rescrie `memorie/instalare.yaml`, păstrând ordinea pașilor; întoarce nota scrisă.
 function noteaza(personal, pas, { merge, text = '', acum = new Date(), nivel = 1, nuVreau = false } = {}) {
   const ale = deLaAsistent(nivel);
-  if (!ale.includes(pas)) throw new Error(`„${pas}” nu e un pas pe care îl notează asistentul; sunt: ${ale.join(', ')}. Ceilalți se văd singuri, de pe disc.`);
+  if (!ale.includes(pas)) throw new Error(`„${pas}” nu e un pas pe care îl notează asistentul personal; sunt: ${ale.join(', ')}. Ceilalți se văd singuri, de pe disc.`);
   if (nuVreau) {
     const p = (NIVELURI[nivel] || []).find((x) => x.id === pas);
     if (!p || p.optional !== true) throw new Error(`„${pas}” nu e un pas „dacă vrei”: --nu-vreau e doar pentru ${(NIVELURI[nivel] || []).filter((x) => x.optional === true && ale.includes(x.id)).map((x) => x.id).join(', ')}.`);
@@ -642,7 +642,7 @@ function noteaza(personal, pas, { merge, text = '', acum = new Date(), nivel = 1
   const ids = [...ale.filter((id) => toate[id]), ...Object.keys(toate).filter((id) => !ale.includes(id))];
   const p = path.join(personal, cale.instalare());
   fs.mkdirSync(path.dirname(p), { recursive: true });
-  fs.writeFileSync(p, `# Ce a verificat asistentul prin conectori, la instalare (§22): un rând pe pas, cu data.\n# Scris de instaleaza.js noteaza; nu se editează de mână.\n${ids.map(rand).join('\n')}\n`);
+  fs.writeFileSync(p, `# Ce a verificat asistentul personal prin conectori, la instalare (§22): un rând pe pas, cu data.\n# Scris de instaleaza.js noteaza; nu se editează de mână.\n${ids.map(rand).join('\n')}\n`);
   return toate[pas];
 }
 
@@ -682,7 +682,7 @@ function proceseDeAles(personal) {
 function alegeProces(personal, id, { env = process.env } = {}) {
   const p = proceseDeAles(personal).find((x) => x.id === id);
   if (!p) throw new Error(`„${id}” nu e în listă; sunt: ${PROCESE_ASISTENT.map((x) => x.id).join(', ')}.`);
-  if (dateLoc(personal).fel !== 'personal') throw new Error('Procesele asistentului se pun doar în locul personal.');
+  if (dateLoc(personal).fel !== 'personal') throw new Error('Procesele asistentului personal se pun doar în locul personal.');
   if (p.pus) return { id, pus: false, deja: true, fisiere: [] };
   if (!p.sePoate) throw new Error(`„${p.titlu}” ${p.motiv}.`);
   const fisiere = [...require('./raport').instaleazaProcesul(personal, id)];
@@ -698,7 +698,7 @@ function alegeProces(personal, id, { env = process.env } = {}) {
 // verifice ceva pe internet la un interval („la două zile, vezi dacă…”), fără cod nou. Se pot pune oricâte, fiecare cu
 // id-ul lui. Paza internetului (`conectori.problemeWeb`): activitatea are doar căutarea și site-urile din `surse`.
 function urmareste(personal, { id, titlu, ce, cadenta = 'la-2-zile', ore = '9-12', surse = [] } = {}) {
-  if (dateLoc(personal).fel !== 'personal') throw new Error('Procesele asistentului se pun doar în locul personal.');
+  if (dateLoc(personal).fel !== 'personal') throw new Error('Procesele asistentului personal se pun doar în locul personal.');
   if (!id || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id)) throw new Error('Spune un id: litere mici, cifre și cratimă (--id <id>).');
   if (!titlu || !ce) throw new Error('Spune titlul (--titlu "…") și ce urmărești (--ce "…").');
   if (!model.cadenta(cadenta)) throw new Error(`Cadența „${cadenta}” nu se citește: zilnic, saptamanal, lunar sau la-N-zile.`);
@@ -922,7 +922,7 @@ function aduProceseleLaZi(personal, { env = process.env } = {}) {
     const fis = aduse.flatMap((x) => x.fisiere);
     const git = (args) => spawnSync('git', args, { cwd: personal, env, encoding: 'utf8', windowsHide: true, timeout: 30000 });
     git(['add', '--', ...fis]);
-    const c = git(['commit', '-q', '-m', `Procesele asistentului, aduse la zi din program (${aduse.map((x) => x.id).join(', ')})`, '--', ...fis]);
+    const c = git(['commit', '-q', '-m', `Procesele asistentului personal, aduse la zi din program (${aduse.map((x) => x.id).join(', ')})`, '--', ...fis]);
     if (c.status !== 0) salvat = ` Schimbarea n-a putut fi salvată în Git: ${String(c.stderr || c.stdout).trim().slice(0, 200)}`;
   }
   const parti = [];

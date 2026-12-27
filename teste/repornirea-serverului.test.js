@@ -337,7 +337,7 @@ test('serverul învechit își cere repornirea într-un proces desprins, fără 
 
 // ---------- Pagina, la cheia veche ----------
 
-test('S220. pagina, la cheia veche: se reîncarcă o dată dacă nu se pierde nimic; cu text netrimis sau agent în lucru doar anunță; nu în cerc', () => {
+test('S220. pagina, la cheia veche: se reîncarcă o dată dacă nu se pierde nimic; cu text netrimis sau asistent în lucru doar anunță; nu în cerc', () => {
   const cheie = { cod: 403, eroare: { cod: 'interzis', camp: 'cheie' }, dejaTratat: false, scrisNetrimis: false, lucreazaAgentul: false, reincarcataAcumMs: null };
   assert.strictEqual(L.dupaCheiaVeche(cheie), 'reincarca');
   assert.strictEqual(L.dupaCheiaVeche({ ...cheie, scrisNetrimis: true }), 'anunta');

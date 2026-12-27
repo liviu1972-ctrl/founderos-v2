@@ -12,7 +12,7 @@
 // Legătura cu sistemul de lucru al organizației (6) e o ramură, nu o treaptă; e tranșa B și nu se socotește aici.
 // Pleacă de la elementele întregi ale locului (și cele închise demult), în forma contractului.
 
-const NUME = { 1: 'Asistentul', 2: 'Organizația', 3: 'Agenții specialiști', 4: 'Execuția asistată', 5: 'Execuția autonomă' };
+const NUME = { 1: 'Asistentul personal', 2: 'Organizația', 3: 'Asistenții specialiști', 4: 'Execuția asistată', 5: 'Execuția autonomă' };
 const METODA = 'metoda';
 // Agentul Yobi: `metoda` până la pachetul lui, apoi `sistem-organizational` (planul nivelului 2, T7). Procesele lui
 // periodice (verificarea, pregătirea sesiunii de Jurnal) sunt întreținerea frameworkului, ca somnul, nu execuția

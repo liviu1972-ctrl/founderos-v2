@@ -468,7 +468,7 @@ test('ce se repeta în v1 devine proces cu o activitate autonomă și nu porneș
   // pe pauză rămâne pe pauză; gazda e omul pe al cărui cont rula; comanda v1 se păstrează în procedură, ca text
   const pr = procese['proba-ceas'];
   assert.deepStrictEqual([pr.stare, pr.declansator.cadenta, pr.declansator.fereastra, pr.gazda], ['pauza', 'zilnic', 'oricand', 'madalina']);
-  assert.match(model.activitate(loc, 'proba-ceas', 'proba-ceas').procedura, /Răspunzi doar cu un rând\.\n\nÎn v1, ceasul rula el comanda `node \.\.\/founderOS\/tools\/slack-post\.js --raport proba`, fără agent\./);
+  assert.match(model.activitate(loc, 'proba-ceas', 'proba-ceas').procedura, /Răspunzi doar cu un rând\.\n\nÎn v1, ceasul rula el comanda `node \.\.\/founderOS\/tools\/slack-post\.js --raport proba`, fără asistent\./);
   // ce nu rula ceasul v1 nu are un calendar citibil: îl pornește omul, iar vorbele din v1 rămân în text
   const c = procese['cereri-concediu'];
   assert.deepStrictEqual([c.declansator.fel, c.gazda, c.stare], ['om', null, 'proba']);
@@ -531,7 +531,7 @@ test('repetiția în locul personal păstrează ce e născut în loc', () => {
   cuRoluri('airtable');
   assert.ok(exista(loc, 'roluri/airtable/fisa.md') && exista(loc, 'roluri/personal-asistent/fisa.md'));
   assert.ok(!exista(loc, 'roluri/secretary'), 'rolul scos nu mai are fișă și nici caiet în loc');
-  assert.ok(!exista(loc, 'roluri/personal-sanatate') && !exista(radacina, 'profil/agents/personal-sanatate.md'), 'și un rol personal nealese pleacă, cu agentul lui');
+  assert.ok(!exista(loc, 'roluri/personal-sanatate') && !exista(radacina, 'profil/agents/personal-sanatate.md'), 'și un rol personal nealese pleacă, cu asistentul lui');
   assert.ok(exista(loc, 'cunoastere/istoric/v1/agent-memory/health-energy/MEMORY.md'));
 
   // un rol pregătit: fișa făcută, dar fără agent și pe rândul celor nepornite din hartă (§7)

@@ -51,7 +51,7 @@
   const doi = (n) => String(n).padStart(2, '0');
   const ziIso = (d) => `${d.getFullYear()}-${doi(d.getMonth() + 1)}-${doi(d.getDate())}`;
   function plus(d, n) { return ziIso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)); }
-  const pune = (t, o) => String(t || '').replace(/\{personaj\}/g, o.personaj || 'agentul').replace(/\{cui\}/g, o.cui || o.personaj || 'agentului');
+  const pune = (t, o) => String(t || '').replace(/\{personaj\}/g, o.personaj || 'asistentul').replace(/\{cui\}/g, o.cui || o.personaj || 'asistentului');
   const peFel = (v, fel) => (v && typeof v === 'object' ? v[fel] || null : v || null);
   const drumul = (cale) => String(cale || '').split(' ')[1] || '';
 

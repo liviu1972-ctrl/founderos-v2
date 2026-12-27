@@ -17,7 +17,7 @@ rezultat: "fiecare observație de discutat hotărâtă sau lăsată pentru sesiu
 
 ## Procedura
 
-O ține responsabilul organizației, titularul rolului meu, cu agentul Yobi lângă el: în aplicație, la „Sesiunea de Jurnal” din Jurnalul Operațional, unde fiecare observație vine cu pregătirea ei (ce a găsit agentul, ce s-ar întâmpla la fiecare ieșire, pe care o propune), sau în chat, cu comenzile de mai jos. Hotărăște omul.
+O ține responsabilul organizației, titularul rolului meu, cu asistentul Yobi lângă el: în aplicație, la „Sesiunea de Jurnal” din Jurnalul Operațional, unde fiecare observație vine cu pregătirea ei (ce a găsit asistentul, ce s-ar întâmpla la fiecare ieșire, pe care o propune), sau în chat, cu comenzile de mai jos. Hotărăște omul.
 
 ### 1. Pagina pregătirii
 
@@ -33,7 +33,7 @@ Oamenii implicați în procesele observațiilor vin în aceeași discuție: fiec
 
 ### 4. Hotărârile
 
-La fiecare observație, una din cele patru ieșiri (o lămurire, un task, un proiect, schimbarea modelului) sau „rămâne de discutat”: `jurnal.js sesiune-jurnal hotaraste <sesiune> <id> '{…}'`. Schimbarea modelului o pregătește agentul Yobi după sesiunea de Jurnal, ca propunere, iar responsabilul o păstrează.
+La fiecare observație, una din cele patru ieșiri (o lămurire, un task, un proiect, schimbarea modelului) sau „rămâne de discutat”: `jurnal.js sesiune-jurnal hotaraste <sesiune> <id> '{…}'`. Schimbarea modelului o pregătește asistentul Yobi după sesiunea de Jurnal, ca propunere, iar responsabilul o păstrează.
 
 ### 5. Încheierea
 

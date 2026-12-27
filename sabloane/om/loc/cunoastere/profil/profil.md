@@ -24,5 +24,5 @@ Adnotările: (dedus; sursa: …) · (confirmat, AAAA-LL-ZZ) · (corectat, AAAA-L
 - Nu fac niciodată: nu vorbesc cu clienții despre prețuri fără tine (spus de om, 2026-11-20)
 - Doar pe calculator: emailurile citite pentru voce; se șterg după test (confirmat, 2026-11-20)
 
-Miza și Misiunea le spune doar omul (agentul le scrie cu vorbele omului): niciodată deduse. Alte rânduri despre om (ce face, domeniile), oriunde în fișier, sunt afirmații simple, cu adnotarea lor.
+Miza și Misiunea le spune doar omul (asistentul le scrie cu vorbele omului): niciodată deduse. Alte rânduri despre om (ce face, domeniile), oriunde în fișier, sunt afirmații simple, cu adnotarea lor.
 -->

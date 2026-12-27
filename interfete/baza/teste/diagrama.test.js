@@ -187,7 +187,7 @@ test('diferența dintre două modele: ce apare, ce dispare, ce se schimbă; ce d
   for (const c of ['dif-apare', 'dif-dispare', 'dif-schimbat', 'pastila scos', 'pastila nou', 'url(#vfbun)']) assert.ok(svg.includes(c), c);
 });
 
-test('propunerea din exemplele contractului (1.6): desenată peste „Livrare”, cu activitatea nouă și „?” pe ce a ghicit agentul', () => {
+test('propunerea din exemplele contractului (1.6): desenată peste „Livrare”, cu activitatea nouă și „?” pe ce a ghicit asistentul', () => {
   const [p] = exemple.propuneri.propuneri;
   const idxP = cuElemente(p.elemente, 'livrare');
   const nou = S.modelDin(idxP, 'livrare');

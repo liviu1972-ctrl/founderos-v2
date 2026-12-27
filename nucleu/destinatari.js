@@ -78,7 +78,7 @@ function citeste(personal) {
   return (Array.isArray(d.destinatari) ? d.destinatari : []).map(intrare).filter(Boolean);
 }
 
-const ANTET = `# Destinatarii mei (§11, „Destinatarii omului”): cui îi scrie asistentul și cum, lângă drepturile din drepturi.yaml.
+const ANTET = `# Destinatarii mei (§11, „Destinatarii omului”): cui îi scrie asistentul personal și cum, lângă drepturile din drepturi.yaml.
 # permite: îi scrie fără să mă întrebe (doar ce spune „pentru”); intreaba: cu acordul meu, în fereastra aplicației;
 # refuza: niciodată, nici cu acord. Cine nu e aici urmează drepturile pe acțiuni (trimite-email, trimite-whatsapp).
 # Un email cu mai mulți destinatari trece fără acord doar dacă toți sunt ai mei sau la permite.

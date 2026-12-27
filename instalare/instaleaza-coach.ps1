@@ -1,4 +1,4 @@
-﻿# Programul de instalare al coach-ului, în spațiul personal (pachetul opțional „personal-coach”, al doilea agent
+﻿# Programul de instalare al coach-ului, în spațiul personal (pachetul opțional „personal-coach”, al doilea asistent
 # personal al omului; docs/arhitectura-coach-obiective.md, punctele 4 și 16.9: îl instalează adminul, ca la Slack).
 # Se pornește cu dublu clic pe `instaleaza-coach.cmd`, după `instaleaza-founderos.cmd`. Rulat a doua oară, sare peste ce
 # e făcut și aduce la zi doar o versiune nouă a pachetului. Fișierul e UTF-8 cu BOM, ca Windows PowerShell 5.1 să
@@ -148,17 +148,17 @@ if ($instalat -and $disponibil -and ($instalat -eq $disponibil)) {
   }
 }
 if ($DoarVerifica) {
-  if (Test-Path $AGENT) { Spune "Agentul coach-ului e în $AGENT." } else { Ar "scriu agentul coach-ului în $AGENT (genereaza.js)." }
+  if (Test-Path $AGENT) { Spune "Fișierul coach-ului pentru Claude Code e în $AGENT." } else { Ar "scriu fișierul coach-ului pentru Claude Code în $AGENT (genereaza.js)." }
   Titlu 'Doar am verificat'
   Spune 'N-am adus, n-am instalat și n-am schimbat nimic. Pornește programul fără -DoarVerifica ca să facă pașii marcați cu „Aș face”.'
   exit 0
 }
 if ((Din-Fisa 'stare') -eq 'pregatit') {
-  Opreste 'Coach-ul e instalat, dar nepornit (cineva l-a pus fără --pornit). Spune-i asistentului, în chat, în locul personal: „Pornește coach-ul.”, apoi pornește din nou acest program.'
+  Opreste 'Coach-ul e instalat, dar nepornit (cineva l-a pus fără --pornit). Spune-i asistentului personal, în chat, în locul personal: „Pornește coach-ul.”, apoi pornește din nou acest program.'
 }
-Node-Sau-Opreste 'Scrierea agentului' 'Trimite-i adminului mesajul de mai sus.' @($GENEREAZA, $PERSONAL)
-if (-not (Test-Path $AGENT)) { Opreste "Agentul coach-ului nu s-a scris în $AGENT (mesajul e mai sus, dacă este). Trimite-i adminului acest mesaj." }
-Spune "Agentul coach-ului e în $AGENT."
+Node-Sau-Opreste 'Scrierea fișierului pentru Claude Code' 'Trimite-i adminului mesajul de mai sus.' @($GENEREAZA, $PERSONAL)
+if (-not (Test-Path $AGENT)) { Opreste "Fișierul coach-ului pentru Claude Code nu s-a scris în $AGENT (mesajul e mai sus, dacă este). Trimite-i adminului acest mesaj." }
+Spune "Fișierul coach-ului pentru Claude Code e în $AGENT."
 
 $nume = Din-Fisa 'personaj'
 if (-not $nume) { $nume = 'Coach-ul' }

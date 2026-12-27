@@ -222,7 +222,7 @@ function ceilaltiAgenti(rol, personale = []) {
   const unul = (x) => `${x.nume}${x.functie ? ` (${x.functie})` : ''}${x.seOcupaDe ? `, care se ocupă de ${x.seOcupaDe.replace(/[.\s]+$/, '')}` : ''}`;
   const nume = altii.map((x) => x.nume);
   const lista = nume.length === 1 ? nume[0] : `${nume.slice(0, -1).join(', ')} sau ${nume[nume.length - 1]}`;
-  return `\n\nOmul mai are: ${altii.map(unul).join('; ')}. Ce ține de ${lista} nu conduci și nu schimbi tu: la întrebări răspunzi din ce e scris; când omul vrea să schimbe ceva acolo, spui într-un rând că de asta se ocupă ${altii.length === 1 ? nume[0] : 'agentul acela'} și îi dai primul mesaj al unei discuții noi, gata de trimis.`;
+  return `\n\nOmul mai are: ${altii.map(unul).join('; ')}. Ce ține de ${lista} nu conduci și nu schimbi tu: la întrebări răspunzi din ce e scris; când omul vrea să schimbe ceva acolo, spui într-un rând că de asta se ocupă ${altii.length === 1 ? nume[0] : 'asistentul acela'} și îi dai primul mesaj al unei discuții noi, gata de trimis.`;
 }
 
 // Un rol personal: merge cu omul în orice loc v2. În v1, până la trecerea LiviuOS (F5), are încă rolul lui de proiect.
@@ -253,7 +253,7 @@ ${SCURT}
 const ROLURI = (personal) => `## Rolurile, în Claude
 
 - Rolurile personale ale omului (\`personal-…\`) stau în locul lui personal, în \`${unix(personal)}/roluri/\` (lista în \`harta.md\`), cu profilul lui în \`${unix(personal)}/cunoastere/profil/\`. Ce trimite omul în numele lui (email, mesaj), cerut oricui, îl scrii în vocea lui: \`${unix(personal)}/${cale.voce()}\`; la un text delicat, și \`voce-detaliat.md\`.
-- Un coleg adus separat (\`AGENTS.md\`) e agentul cu numele tehnic al rolului lui: îi dai bucata de muncă și ce trebuie să știe din discuție.
+- Un coleg adus separat (\`AGENTS.md\`) e asistentul cu numele tehnic al rolului lui: îi dai bucata de muncă și ce trebuie să știe din discuție.
 - Discuția nouă o propui cu unealta aplicației pentru sesiuni noi, dacă o ai; altfel dai primul ei mesaj, gata de lipit.
 - \`face_singur\`, \`intreaba_omul\` și \`nu_face\` din fișă sunt îndrumare. Fără o capacitate din \`unelte\`, rolul lucrează fără ea și spune ce nu poate, fără ocolișuri. Acordul pentru o unealtă îl cere aplicația, în fereastra ei, nu un „da” din conversație.
 - Nu semnezi în conversație; în fișierele organizației semnezi cu \`semneaza\` din fișă, iar în comenzile programului dai \`"de": "rol:<id>"\` (și \`rol:personal-…\`): semnătura o pune programul.`;
@@ -305,7 +305,7 @@ function refuzPersonal(loc) {
     if (!text.includes(MARCA)) continue;
     const m = /`([^`]+)\/roluri\/[^/`]+\/fisa\.md`/.exec(text);
     if (!m || m[1].toLowerCase() === aici || !fs.existsSync(path.join(m[1], 'loc.yaml'))) continue;
-    return `founderOS: agenții personali ai acestui loc (${unix(path.resolve(loc))}) nu se scriu în ${unix(dir)}: acolo sunt deja agenții locului personal ${m[1]} (${f}), care ar fi înlocuiți. Pe un calculator e un singur loc personal; un al doilea se folosește doar cu FOUNDEROS_CLAUDE_HOME separat.`;
+    return `founderOS: asistenții omului ai acestui loc (${unix(path.resolve(loc))}) nu se scriu în ${unix(dir)}: acolo sunt deja asistenții locului personal ${m[1]} (${f}), care ar fi înlocuiți. Pe un calculator e un singur loc personal; un al doilea se folosește doar cu FOUNDEROS_CLAUDE_HOME separat.`;
   }
   return null;
 }

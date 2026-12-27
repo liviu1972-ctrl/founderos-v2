@@ -105,7 +105,7 @@ test('la pornire: ce a notat somnul și rulările căzute (în stare), memoria d
 
   // un loc făcut înainte de 24 nov.: somnul agățat de asistentă. Pornirea îl face al locului, cu commitul lui, o dată.
   const act = path.join(loc, 'operational', 'procese', 'consolidare', 'activitati', 'consolidare.md');
-  fs.writeFileSync(act, fs.readFileSync(act, 'utf8').replace(/^titlu: .*$/m, 'titlu: "Somnul agenților"\nrol: personal-asistent'));
+  fs.writeFileSync(act, fs.readFileSync(act, 'utf8').replace(/^titlu: .*$/m, 'titlu: "Somnul asistenților"\nrol: personal-asistent'));
   execFileSync('git', ['commit', '-qam', 'somnul la asistentă, ca înainte de 24 nov.'], { cwd: loc, env });
   ctx = hook(loc, env);
   assert.match(ctx, /founderOS: Somnul din personal e acum al locului, nu al rolului personal-asistent: founderOS pune memoria în ordine în fiecare noapte\. Spune-i omului într-un rând\./);
@@ -221,13 +221,13 @@ test('organizația, un pachet mic (din v1, extins): regulamentul scurt se încar
   assert.ok(p.total <= MARGINI.pornireOrganizatie, `pornirea organizației are ${p.text}`);
 });
 
-test('Drive-ul, pas „dacă vrei” cerut de agentul Yobi: spus cel mult o dată pe zi, doar cu omul de față, deloc după „nu-l vreau”; „agentul Yobi”, nu „Yobi” singur (proba 122)', () => {
+test('Drive-ul, pas „dacă vrei” cerut de asistentul Yobi: spus cel mult o dată pe zi, doar cu omul de față, deloc după „nu-l vreau”; „asistentul Yobi”, nu „Yobi” singur (proba 122)', () => {
   const { loc, personal, env } = delta();
   const config = path.join(path.dirname(personal), 'claude.json');
   fs.writeFileSync(config, '{}');
   const porneste = (intrare = '{}') => execFileSync('node', [path.join(PROGRAM, 'adaptoare', 'claude', 'hook.js'), 'start'],
     { input: intrare, env: { ...env, CLAUDE_PROJECT_DIR: loc, FOUNDEROS_OM: 'Luciana Pop', FOUNDEROS_CLAUDE_CONFIG: config }, stdio: ['pipe', 'pipe', 'pipe'] }).toString();
-  const RAND = /- fisiere \(cerută de agentul Yobi\): conectorul drive nu e conectat .*e un pas „dacă vrei”, spus azi o dată: dacă omul nu-l vrea, `node ".*instaleaza\.js" noteaza drive --nu-vreau`/;
+  const RAND = /- fisiere \(cerută de asistentul Yobi\): conectorul drive nu e conectat .*e un pas „dacă vrei”, spus azi o dată: dacă omul nu-l vrea, `node ".*instaleaza\.js" noteaza drive --nu-vreau`/;
   // 8 dec.: fără nicio sursă (nici fișierul programului, nici câmpul vechi), Drive-ul e „nu știu”: rândul tace
   assert.doesNotMatch(porneste(), /cerută de/, 'fără sursă nu se spune lipsă');
   // Claude Code a spus că Drive-ul nu e în cont
@@ -243,7 +243,7 @@ test('Drive-ul, pas „dacă vrei” cerut de agentul Yobi: spus cel mult o dat�
   require('../nucleu/instalare').noteaza(personal, 'drive', { nuVreau: true });
   assert.doesNotMatch(porneste(), /cerută de/, 'omul nu-l vrea');
   // harta rolurilor și starea spun „agentul Yobi”
-  assert.match(fs.readFileSync(path.join(loc, 'roluri', 'harta.md'), 'utf8'), /^- \*\*agentul Yobi\*\*, Agentul sistemului organizațional/m);
+  assert.match(fs.readFileSync(path.join(loc, 'roluri', 'harta.md'), 'utf8'), /^- \*\*asistentul Yobi\*\*, Asistentul sistemului organizațional/m);
   assert.doesNotMatch(fs.readFileSync(path.join(loc, 'roluri', 'harta.md'), 'utf8'), /\*\*Yobi\*\*/);
 });
 

@@ -336,19 +336,19 @@ test('verifica: activitate numită fără fișier și fișier de activitate nenu
   assert.deepStrictEqual(stricat({ 'operational/procese/gol/standard.md': 'Doar standardul.\n' }), ['operational/procese/gol: lipsește proces.md']);
 });
 
-test('verifica: rol fără fișă, fel de lucru necunoscut, activitate autonomă fără rol sau fără agent', () => {
+test('verifica: rol fără fișă, fel de lucru necunoscut, activitate autonomă fără rol sau fără asistent', () => {
   assert.deepStrictEqual(stricat({}, ['roluri/ssm']), ['operational/procese/verificare-ssm/activitati/verificare.md: rolul „ssm” nu are fișă în loc (roluri/ssm/fisa.md)']);
   assert.deepStrictEqual(stricat({ [`${ACT}/trimitere.md`]: '---\nrol: vanzari\nfel_de_lucru: semiautonom\n---\n' }),
     [`${ACT}/trimitere.md: fel_de_lucru „semiautonom”: manual, asistat, autonom`]);
   assert.deepStrictEqual(stricat({ [`${ACT}/redactare.md`]: '---\nfel_de_lucru: autonom\n---\n' }),
-    [`${ACT}/redactare.md: o activitate autonomă are nevoie de un rol, al cărui agent o face`]);
+    [`${ACT}/redactare.md: o activitate autonomă are nevoie de un rol, al cărui asistent o face`]);
   assert.deepStrictEqual(stricat({ [`${ACT}/redactare.md`]: '---\nrol: contabil\nfel_de_lucru: autonom\n---\n' }),
-    [`${ACT}/redactare.md: rolul „contabil” nu are agent (agent: false), deci activitatea nu poate fi autonomă`]);
+    [`${ACT}/redactare.md: rolul „contabil” nu are asistent (agent: false), deci activitatea nu poate fi autonomă`]);
   // un rol fără agent poate avea activități manuale; o activitate manuală poate sta și fără rol
   assert.deepStrictEqual(stricat({ [`${ACT}/trimitere.md`]: '---\nrol: contabil\nfel_de_lucru: manual\n---\n', [`${ACT}/recalculare.md`]: '---\ntitlu: "Fără rol"\n---\n' }), []);
   // pachetul 22, §7: rolul fără agent n-are personaj și voce
   assert.deepStrictEqual(stricat({ 'roluri/contabil/fisa.md': '---\nid: contabil\nagent: false\npersonaj: "Quark"\nvoce: "iute"\nfunctie: "Contabilitate"\n---\n' }),
-    ['roluri/contabil/fisa.md: rolul e fără agent (agent: false), deci n-are personaj și voce; scoate rândurile „personaj:” și „voce:” și lasă „functie:”']);
+    ['roluri/contabil/fisa.md: rolul e fără asistent (agent: false), deci n-are personaj și voce; scoate rândurile „personaj:” și „voce:” și lasă „functie:”']);
 });
 
 test('verifica: trimiteri la un macroproces, o divizie sau o strategie care nu există', () => {
@@ -369,7 +369,7 @@ test('verifica: declanșator automat (prima activitate, cadența, fereastra, ema
   assert.deepStrictEqual(stricat({
     'operational/procese/verificare-ssm/activitati/verificare.md': '---\nrol: ssm\n---\n',
     [SSM]: ssm('  fel: email\n  de_la: "a@b.ro"\n  verifica_la: 4h\n'),
-  }), [`${SSM}: la declanșatorul pe email, prima activitate („verificare”) trebuie să fie autonomă, nu „asistat”: agentul ei caută emailul`]);
+  }), [`${SSM}: la declanșatorul pe email, prima activitate („verificare”) trebuie să fie autonomă, nu „asistat”: asistentul ei caută emailul`]);
   assert.deepStrictEqual(stricat({ [SSM]: '---\ndeclansator:\n  fel: timp\n  cadenta: lunar\n  fereastra: noaptea\n---\n' }, ['operational/procese/verificare-ssm/activitati']),
     [`${SSM}: la declanșator automat e nevoie de o primă activitate`]);
   // rețeta 3: trimestrial, semestrial, anual și „niciodata” se citesc; `ziua` merge la toate cele pe luni
@@ -583,7 +583,7 @@ test('verifica: rândurile din antet sărite de parser apar cu fișierul și râ
   assert.ok(rau.some((x) => x.startsWith(`${p}, rândul `) && /rând sărit: indentarea/.test(x)), rau.join('\n'));
 });
 
-test('organizația de probă (`proba: true` în loc.yaml, pachetul 17): harta o spune sus, ca agenții să nu mai întrebe', () => {
+test('organizația de probă (`proba: true` în loc.yaml, pachetul 17): harta o spune sus, ca asistenții să nu mai întrebe', () => {
   const loc = yobi();
   assert.doesNotMatch(m.hartaOrganizatiei(loc), /Organizație de probă/);
   fs.appendFileSync(path.join(loc, 'loc.yaml'), '\nproba: true\n');
@@ -665,7 +665,7 @@ test('diagrama: golurile, calculate din model: cele care opresc lucrul și cele 
     ['lamurit', 'rol:personalizari', 'rol'],
   ]);
   assert.deepStrictEqual(G.map((g) => g.intrebare), [
-    'Cine face „Înregistrarea”?', 'Cu ce unelte lucrează agentul la „Clarificarea”?', 'Ce se întâmplă dacă răspunsul la „Ni se potrivește?” nu e „da”?',
+    'Cine face „Înregistrarea”?', 'Cu ce unelte lucrează asistentul la „Clarificarea”?', 'Ce se întâmplă dacă răspunsul la „Ni se potrivește?” nu e „da”?',
     'Rolul „logistica” nu are fișă. Cine e și ce face?', 'Cine e titularul rolului „Operator personalizări”?',
   ]);
   // într-un proces despre founderOS, activitatea fără rol e a administratorului agenților (§8): de lămurit, nu oprește

@@ -32,7 +32,7 @@ Un **obiect** e un lucru pe care organizația îl primește, îl transformă sau
 - Când rezultatul trece de la un rol la altul, are **criteriul de predare**: în ce condiții îl poate prelua următorul. Calitatea predărilor hotărăște o mare parte din rezultatul procesului; multe greutăți puse pe seama unui om vin dintr-o predare fără criteriu.
 - Obiectele nu se definesc dinainte. Cresc din procese: fiecare proces scris aduce obiectele lui.
 - Sensul unui obiect e al responsabilului procesului care îl face. Numele comune ale organizației sunt ale responsabilului organizației. Obiectele se schimbă ca orice parte a modelului, cu acordul omului.
-- Obiectele folosesc întâi oamenilor (predări limpezi, același cuvânt pentru același lucru, omul nou care înțelege ce e un „lead calificat”), apoi sistemelor digitale (câmpurile unui CRM se aleg din obiecte și stări), apoi agenților.
+- Obiectele folosesc întâi oamenilor (predări limpezi, același cuvânt pentru același lucru, omul nou care înțelege ce e un „lead calificat”), apoi sistemelor digitale (câmpurile unui CRM se aleg din obiecte și stări), apoi asistenților.
 
 **Cum le strâng.** La fiecare proces scris:
 
@@ -44,7 +44,7 @@ Un **obiect** e un lucru pe care organizația îl primește, îl transformă sau
 
 ## Baza de cunoștințe
 
-Baza de cunoștințe e cunoașterea organizației, așa cum o văd oamenii: procesele și diagramele, procedurile, criteriile de decizie, obiectele, cum se țin întâlnirile. E aceeași pe care o folosesc agenții. Când apare o problemă, întâi se vede ce spune ea și se completează ce lipsește; un răspuns dat o dată într-o discuție (un criteriu, o definiție) merită să ajungă acolo, nu să rămână doar în discuție.
+Baza de cunoștințe e cunoașterea organizației, așa cum o văd oamenii: procesele și diagramele, procedurile, criteriile de decizie, obiectele, cum se țin întâlnirile. E aceeași pe care o folosesc asistenții. Când apare o problemă, întâi se vede ce spune ea și se completează ce lipsește; un răspuns dat o dată într-o discuție (un criteriu, o definiție) merită să ajungă acolo, nu să rămână doar în discuție.
 
 ## Ce a rămas nesigur
 

@@ -115,7 +115,7 @@ function scrieTask(personal, { destinatie, task, creare, cu = null }, A, { sincr
     return { loc: org.id, nume: org.nume, task: existent.id, ...v, livrabil: existent.livrabil || null, cazNou: false };
   }
   const v = verifica(org, d);
-  return inOrganizatie(org, `${org.membru.nume || org.membru.id}: ${/^mutat:/.test(creare) ? 'task mutat din locul personal' : 'task păstrat din propunerea asistentului'}, „${unRand(task.titlu)}”`, () => {
+  return inOrganizatie(org, `${org.membru.nume || org.membru.id}: ${/^mutat:/.test(creare) ? 'task mutat din locul personal' : 'task păstrat din propunerea asistentului personal'}, „${unRand(task.titlu)}”`, () => {
     let caz = v.caz;
     let cazTitlu = v.cazTitlu;
     if (d.cazNou) {

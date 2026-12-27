@@ -836,7 +836,7 @@
       else if (b.cine) cap.push(E('text', { class: 't2', x: 18, y: f1(y + 2) }, b.cine));
       else {
         cap.push(E('text', { class: 't2', x: 18, y: f1(y + 2) }, b.titulari && b.titulari.length ? b.titulari.join(', ') : 'fără titular'));
-        if (b.agent) cap.push(E('text', { class: 't3', x: 18, y: f1(y + 22) }, `cu agentul ${b.agent}`));
+        if (b.agent) cap.push(E('text', { class: 't3', x: 18, y: f1(y + 22) }, `cu asistentul ${b.agent}`));
       }
       kids.push(E('g', { class: 'cap-banda' }, cap));
     });

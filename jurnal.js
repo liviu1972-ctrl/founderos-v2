@@ -27,7 +27,7 @@ const AJUTOR = `Jurnalul Operațional al locului founderOS. Răspunsul e JSON.
   inchide <id> '<json>'              { urmare: ajustare|task|proiect|strategie|nimic, legatura?, lamurire? }
                                      sau, la o observație cu alegeri, { alegere: "<textul>" | <numărul ei> }, într-un pas
   cine <id>                          cine se ocupă de observație și cine o vede, de deasupra
-  pregateste <id> '<json>'           pregătirea sesiunii de Jurnal la o observație deschisă (agentul Yobi): { gasit: [..],
+  pregateste <id> '<json>'           pregătirea sesiunii de Jurnal la o observație deschisă (asistentul Yobi): { gasit: [..],
                                      ce: { lamurire?, task?, proiect?, model? }, propune?: una din ieșiri, motiv?,
                                      task?: { titlu, responsabil? }, proiect?: { titlu?, strategie? } }; o pregătire
                                      nouă o înlocuiește pe cea veche

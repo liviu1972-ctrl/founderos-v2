@@ -74,7 +74,7 @@ function yobi() {
     'operational/obiecte/oferta.md': '---\nid: oferta\ntitlu: "Ofertă"\nalte_nume: [propunere, quote]\nstari:\n  - { id: ciorna, titlu: "ciornă", criteriu: "prețul e calculat, documentul nu e trimis" }\n  - { id: trimisa, titlu: "trimisă", criteriu: "a plecat la client, pe email" }\nunde: "Drive, dosarul Oferte"\nrepere: [cunoastere/politica-comerciala.md]\n---\n\nPrețul și condițiile propuse unui client pentru o cerere a lui.\n',
     'operational/obiecte/lead.md': '---\nid: lead\ntitlu: "Lead"\nalte_nume: [client potențial]\nstari:\n  - { id: necalificat, titlu: "necalificat" }\n  - { id: calificat, titlu: "calificat", criteriu: "are buget și termen" }\n---\n\nUn om sau o firmă care ar putea cumpăra.\n',
     // 1.19 (metodologia 1.4, §3): promisiunea de valoare
-    'promisiune.md': '---\npromisiunea: "Hotelurile primesc lenjeria potrivită la timp, fără să se mai gândească la ea."\nresponsabil: om:liviu\nrevizuire: anual\nprofiluri:\n  - { cui: "hoteluri de 3–4 stele", nevoia: "lenjerie curată la fiecare schimb", produsul: "lenjerie la comandă", unicitatea: "livrare în 48 de ore", beneficiul: "nicio cameră neocupată din lipsă de lenjerie" }\n---\n\nScrisă la onboarding, cu agentul Yobi.\n',
+    'promisiune.md': '---\npromisiunea: "Hotelurile primesc lenjeria potrivită la timp, fără să se mai gândească la ea."\nresponsabil: om:liviu\nrevizuire: anual\nprofiluri:\n  - { cui: "hoteluri de 3–4 stele", nevoia: "lenjerie curată la fiecare schimb", produsul: "lenjerie la comandă", unicitatea: "livrare în 48 de ore", beneficiul: "nicio cameră neocupată din lipsă de lenjerie" }\n---\n\nScrisă la onboarding, cu asistentul Yobi.\n',
     'operational/procese/ofertare/activitati/recalculare.md': '---\nid: recalculare\ntitlu: "Recalcularea prețului"\nrol: vanzari\n---\n',
     'operational/procese/facturare/proces.md': '---\nid: facturare\ntitlu: "Facturare"\nrezultat: "factura emisă"\nactivitati: [emitere]\n---\n',
     // 1.4: încasările se lucrează în alt sistem de lucru, declarat în loc.yaml (treapta „știe unde”)
@@ -125,7 +125,7 @@ function poveste() {
   // 1.15: și elementele strategiei din metodologia 1.3, §7
   fa('strategie.modifica', { id: 'digitalizare', versiune: 1, descriere: 'Mai puțină hârtie, mai puține drumuri, totul în CRM.', responsabil: 'om:liviu',
     directia: 'Vânzările lucrează doar în CRM; nu mai ținem evidențe în tabele.', deCe: 'Ofertarea durează 12 ore pe săptămână, mai ales din copiat date.',
-    obiectiv: 'Munca repetitivă a vânzărilor se face cu agenții', masura: 'ore pe săptămână la ofertare', tinta: 'sub 5', orizont: '2027-06-30', revizuire: 'trimestrial', stare: 'activa' });
+    obiectiv: 'Munca repetitivă a vânzărilor se face cu asistenții', masura: 'ore pe săptămână la ofertare', tinta: 'sub 5', orizont: '2027-06-30', revizuire: 'trimestrial', stare: 'activa' });
   fa('etapa.adauga', { proiect: 'implementare-crm', titlu: 'Instruirea echipei', id: 'instruire' });
   fa('etapa.modifica', { id: 'implementare-crm/analiza', titlu: 'Analiza nevoilor' });
   // 1.17: un proiect pregătit de agentul vânzărilor din ce i-a spus Mădălina în chat, propus, cu un livrabil și două
@@ -496,7 +496,7 @@ test('un loc gol dă un instantaneu valid, cu vederi goale', () => {
   // spațiul personal și un loc de repetiție
   fs.writeFileSync(path.join(nimic, 'loc.yaml'), 'id: personal\nnume: "Liviu"\nfel: personal\nrepetitie: true\n');
   const p = c.instantaneu(nimic, { om: 'liviu' });
-  assert.deepStrictEqual([p.loc, p.elemente[0].campuri.fel], [{ id: 'personal', nume: 'Liviu', fel: 'personal', limba: 'ro', repetitie: true, proba: false, nivel: { numar: 1, nume: 'Asistentul' } }, 'personal']);
+  assert.deepStrictEqual([p.loc, p.elemente[0].campuri.fel], [{ id: 'personal', nume: 'Liviu', fel: 'personal', limba: 'ro', repetitie: true, proba: false, nivel: { numar: 1, nume: 'Asistentul personal' } }, 'personal']);
 });
 
 test('1.7: `om.aplicatie` spune aplicația omului din membri.yaml: zona-de-lucru doar când rândul lui o scrie', () => {
@@ -619,7 +619,7 @@ test('un loc cu de toate: fiecare element are forma comună, părinții există 
   assert.deepStrictEqual(Org.promisiune, {
     promisiunea: 'Hotelurile primesc lenjeria potrivită la timp, fără să se mai gândească la ea.', responsabil: 'om:liviu', revizuire: 'anual',
     profiluri: [{ cui: 'hoteluri de 3–4 stele', nevoia: 'lenjerie curată la fiecare schimb', produsul: 'lenjerie la comandă', unicitatea: 'livrare în 48 de ore', beneficiul: 'nicio cameră neocupată din lipsă de lenjerie' }],
-    text: 'Scrisă la onboarding, cu agentul Yobi.', cale: 'promisiune.md',
+    text: 'Scrisă la onboarding, cu asistentul Yobi.', cale: 'promisiune.md',
   });
   assert.deepStrictEqual(Org.goluri, [{ grav: 'lamurit', element: 'obiect:lead', parte: 'obiect', intrebare: 'Ce activitate face „Lead”? Nu e încă rezultatul niciunei activități.' }]);
   assert.deepStrictEqual(['calcul-pret', 'trimitere'].map((a) => E.get(`activitate:ofertare/${a}`).campuri.felDeLucru), ['asistat', 'manual']);
@@ -1097,7 +1097,7 @@ test('pe drumul rău, fiecare operație dă Eroare cu codul potrivit și nu schi
   for (const nume of ['proces.modifica', 'activitate.creeaza', 'macroproces.creeaza', 'rol.modifica', 'divizie.creeaza']) {
     const r = executa(loc, nume, { id: 'ofertare' }, LIVIU);
     assert.deepStrictEqual([r.eroare.cod, r.eroare.camp], ['interzis', 'operatie'], nume);
-    assert.match(r.eroare.mesaj, /îl schimbă oamenii, cu agentul, din chat sau din aplicație/);
+    assert.match(r.eroare.mesaj, /îl schimbă oamenii, cu asistentul, din chat sau din aplicație/);
   }
   for (const nume of ['task.sterge', 'caz.redeschide', 'altceva', '']) assert.deepStrictEqual([executa(loc, nume, {}, LIVIU).eroare.cod, executa(loc, nume, {}, LIVIU).eroare.camp], ['validare', 'operatie'], nume);
   // cine scrie; intrarea
@@ -1288,7 +1288,7 @@ test('comanda contract.js: instantaneu, operatii, operatie, versiune; JSON la ie
   assert.strictEqual(ruleaza('altceva').cod, 1);
 });
 
-test('cine scrie (citirea critică din 12 nov.): asistentul altui om nu semnează cu numele asistentului meu; „sistem” nu vine dintr-o interfață; rolul personal are nume', () => {
+test('cine scrie (citirea critică din 12 nov.): asistentul personal altui om nu semnează cu numele asistentului meu; „sistem” nu vine dintr-o interfață; rolul personal are nume', () => {
   const r = temp('founderos-contract-cine-');
   const yobi = path.join(r, 'organizatii', 'yobi');
   const scrie = (rel, text) => { fs.mkdirSync(path.dirname(path.join(r, rel)), { recursive: true }); fs.writeFileSync(path.join(r, rel), text); };
@@ -1340,7 +1340,7 @@ test('o scriere prin contract comite fișierele ei; interfața nu știe de Git (
   assert.match(git('log', '-1', '--format=%s'), /^Interfața: task\.creeaza, om:liviu/);
 });
 
-test('1.2: rulările agenților, fișierele cazului, textul fișei rolului, locul de probă; o interfață 1.1 merge pe 1.2', () => {
+test('1.2: rulările asistenților, fișierele cazului, textul fișei rolului, locul de probă; o interfață 1.1 merge pe 1.2', () => {
   const loc = yobi();
   fs.appendFileSync(path.join(loc, 'loc.yaml'), 'proba: true\n');
   const caz = bine(executa(loc, 'caz.deschide', { proces: 'ofertare', titlu: 'Clientul Y' }, MADALINA), 'caz').element;
@@ -1370,7 +1370,7 @@ test('1.2: rulările agenților, fișierele cazului, textul fișei rolului, locu
   assert.strictEqual(forma.compatibil('1.9'), true, '1.9 (panoul de onboarding): o interfață 1.9 merge pe 1.10');
   assert.strictEqual(forma.compatibil('1.10'), true, '1.10 (afișarea): o interfață 1.10 merge pe 1.11; 10 > 9, nu „1.1”');
   assert.strictEqual(forma.compatibil('1.11'), true, '1.11 (operațiile pregătite): o interfață 1.11 merge pe 1.12');
-  assert.strictEqual(forma.compatibil('1.12'), true, '1.12 (memoria agentului): o interfață 1.12 merge pe 1.13');
+  assert.strictEqual(forma.compatibil('1.12'), true, '1.12 (memoria asistentului): o interfață 1.12 merge pe 1.13');
   assert.strictEqual(forma.compatibil('1.13'), true, '1.13 (memoria organizației): o interfață 1.13 merge pe 1.14');
   assert.strictEqual(forma.compatibil('1.14'), true, '1.14 (propunerile lăsate) e a programului');
   assert.strictEqual(forma.compatibil('1.15'), true, '1.15 (strategia cu elementele ei): o interfață 1.15 merge pe 1.16');
@@ -1380,9 +1380,9 @@ test('1.2: rulările agenților, fișierele cazului, textul fișei rolului, locu
   assert.strictEqual(forma.compatibil('1.19'), true, '1.19 (obiectele organizației și promisiunea): Zona de lucru, pe 1.19, merge pe 1.20');
   assert.strictEqual(forma.compatibil('1.20'), true, '1.20 (paginile nivelului 2: sesiunea de Jurnal, ieșirea propusă): merge pe 1.21');
   assert.strictEqual(forma.compatibil('1.21'), true, '1.21 (restul nivelului 2: cine ține sesiunea de Jurnal, de discutat, responsabilii): merge pe 1.22');
-  assert.strictEqual(forma.compatibil('1.22'), true, '1.22 (reparațiile după proba 122: ieșirile sesiunii de Jurnal, semnătura asistentului): merge pe 1.23');
+  assert.strictEqual(forma.compatibil('1.22'), true, '1.22 (reparațiile după proba 122: ieșirile sesiunii de Jurnal, semnătura asistentului personal): merge pe 1.23');
   assert.strictEqual(forma.compatibil('1.23'), true, '1.23 (fluxul de valoare desenat la nivel de macroproces): merge pe 1.24');
-  assert.strictEqual(forma.compatibil('1.24'), true, '1.24 (Miza și Misiunea în panou, toți agenții personali la om): merge pe 1.25');
+  assert.strictEqual(forma.compatibil('1.24'), true, '1.24 (Miza și Misiunea în panou, toți asistenții omului la om): merge pe 1.25');
   assert.strictEqual(forma.compatibil('1.25'), true, '1.25 (locul propunerii de task): merge pe 1.26');
   assert.strictEqual(forma.compatibil('1.26'), true, '1.26 (cazul fără activități, lucrat în afara sistemului): merge pe 1.27');
   assert.strictEqual(forma.compatibil('1.27'), true, '1.27 (ordinea benzilor pe diagramă): merge pe 1.28');

@@ -19,7 +19,7 @@ intreaba_omul: [trimite-email]
 nu_face: [semneaza]
 memorie: medie                     # opțional, treapta memoriei: mica | medie | mare
 ```
-Corpul: `# <Titlu>`, `## Mandatul`, `## Responsabilități`, `## Cum lucrez`; lângă fișă, `caiet.md`. **Fără agent** (rol al omului): `agent: false`, fără `personaj` și `voce`; numele e `functie`, iar activitățile lui sunt manuale. **Pregătit**: `stare: pregatit`; îl pornești scoțând rândul. Rolul ține de o divizie prin procesele ale căror activități le face. `pachet`, `onboarding`, `schimbari` le scrie programul.
+Corpul: `# <Titlu>`, `## Mandatul`, `## Responsabilități`, `## Cum lucrez`; lângă fișă, `caiet.md`. **Fără asistent** (rol al omului): `agent: false`, fără `personaj` și `voce`; numele e `functie`, iar activitățile lui sunt manuale. **Pregătit**: `stare: pregatit`; îl pornești scoțând rândul. Rolul ține de o divizie prin procesele ale căror activități le face. `pachet`, `schimbari` le scrie programul.
 
 **Nota** din caiet, un rând de cel mult 240 de caractere: `- 2026-11-22 · discuția · spus de om: Pe WhatsApp îi scriu scurt.` Proveniența: `spus de om`, `verificat în sursă` sau `dedus de model`. Coada o pune programul.
 

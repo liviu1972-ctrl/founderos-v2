@@ -291,7 +291,7 @@ test('rețeta 3: piesa `verificari`, golurile spuse cinstit („[de aflat: …]�
   });
   assert.deepStrictEqual(P.verifica(dir), [], 'avertismentele nu sunt probleme');
   assert.deepStrictEqual(P.semnale(dir).avertismente, [
-    'rol/fisa.md: `memorie:` e alegerea locului (treapta de memorie a agentului, „medie” fără rând): pachetul n-o pune, altfel o impune la prima instalare',
+    'rol/fisa.md: `memorie:` e alegerea locului (treapta de memorie a asistentului, „medie” fără rând): pachetul n-o pune, altfel o impune la prima instalare',
     'rol/biblioteca/semne.md: rândul 6 nu are forma semnelor („- <carte>#<titlu> · <la ce>” sau „- nu ne privește: <carte>[#<titlu>] · <de ce>”): programul nu-l citește',
     'rol/biblioteca/semne.md: rândul 7 trimite la cartea „legea”, care nu e în bibliotecă',
     'procese/kaizen-somn/activitati/somn.md: activitate `prin: somn`: somnul e al locului (îl pune programul în fiecare organizație), nu vine dintr-un pachet',

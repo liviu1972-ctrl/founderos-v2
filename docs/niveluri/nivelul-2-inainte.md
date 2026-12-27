@@ -7,11 +7,11 @@ scope: os/founderos
 
 # Înainte de vizită: ce pregătiți pentru organizație
 
-La vizită facem organizația voastră în founderOS: locul comun în care lucrați împreună, cu procesele, proiectele și Jurnalul ei, și cu agentul Yobi, care vă ajută să le scrieți. Ca totul să meargă dintr-o dată, pregătiți cinci lucruri. Pagina e pentru fiecare om care va lucra în organizație.
+La vizită facem organizația voastră în founderOS: locul comun în care lucrați împreună, cu procesele, proiectele și Jurnalul ei, și cu asistentul Yobi, care vă ajută să le scrieți. Ca totul să meargă dintr-o dată, pregătiți cinci lucruri. Pagina e pentru fiecare om care va lucra în organizație.
 
 ## 1. Nivelul 1, complet la fiecare om
 
-Fiecare om care va lucra în organizație are deja asistentul founderOS pe calculatorul lui, instalat și folosit măcar o zi.
+Fiecare om care va lucra în organizație are deja asistentul personal founderOS pe calculatorul lui, instalat și folosit măcar o zi.
 
 - Verifici pe calculatorul tău: apeși tasta Windows, scrii `PowerShell`, Enter, și lipești:
 
@@ -41,17 +41,17 @@ Dacă lucrați împreună în mai multe organizații, fiecare are fondatorul ei;
 
 ## 4. Materialele pentru primul proces
 
-Cu agentul Yobi scrieți primul proces al organizației: cum se lucrează, pas cu pas, la ceva ce faceți des (o comandă, o ofertă, un proiect pentru un client). Aduceți ce aveți despre el:
+Cu asistentul Yobi scrieți primul proces al organizației: cum se lucrează, pas cu pas, la ceva ce faceți des (o comandă, o ofertă, un proiect pentru un client). Aduceți ce aveți despre el:
 - diagrame sau schițe, chiar desenate de mână și fotografiate;
 - documente: proceduri, liste de verificare, șabloane, emailuri tip;
 - jurnalul zilnic de activitate, dacă îl țineți (ce a făcut fiecare, pe zile).
 
-Gândiți-vă și la două întrebări, la care răspundeți cu agentul Yobi: ce rezultat obține clientul de la voi și cum aduceți clienți, cum vindeți, cum executați. Nu e nevoie de răspunsuri scrise.
+Gândiți-vă și la două întrebări, la care răspundeți cu asistentul Yobi: ce rezultat obține clientul de la voi și cum aduceți clienți, cum vindeți, cum executați. Nu e nevoie de răspunsuri scrise.
 
 ## 5. La îndemână, la vizită
 
 - Calculatorul fiecărui om, pornit, cu internet și cu aplicația Claude deschisă.
 - Parola contului GitHub al fiecăruia, dacă o cere calculatorul.
-- Cam două ore pentru fondator (organizația și începutul cu agentul Yobi) și o jumătate de oră pentru fiecare coleg.
+- Cam două ore pentru fondator (organizația și începutul cu asistentul Yobi) și o jumătate de oră pentru fiecare coleg.
 
 Dacă ceva din listă nu merge, scrieți-ne înainte: e mai ușor de rezolvat atunci decât la vizită.

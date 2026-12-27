@@ -26,7 +26,7 @@ const SETARI = {
   prima_pagina: { valori: ['cerere', 'placi'], explicatie: 'prima pagină în founderOS: cerere (o cerere mare) sau placi (patru plăci)' },
   vedere_proces: { valori: ['lista', 'diagrama'], vechi: { schema: 'diagrama' }, explicatie: 'pagina unui proces în founderOS: lista sau diagrama' },
   // o listă deschisă: canalele vin cu conectorii instalați; unul ales, dar neinstalat, se spune la trimitere
-  canal_catre_om: { valori: ['primul'], lista: /^[a-z0-9][a-z0-9-]{0,63}$/, explicatie: 'unde îți scrie asistentul: primul (Slack, apoi WhatsApp, apoi email) sau lista canalelor, de exemplu [slack, whatsapp]' },
+  canal_catre_om: { valori: ['primul'], lista: /^[a-z0-9][a-z0-9-]{0,63}$/, explicatie: 'unde îți scrie asistentul personal: primul (Slack, apoi WhatsApp, apoi email) sau lista canalelor, de exemplu [slack, whatsapp]' },
 };
 // atelierele (22 nov.; §13): locurile cu `atelier: true`, cum e locul pachetelor. Ascunse, Pagina omului nu le numără la
 // „Organizațiile mele”; arătate, le arată ca pe orice organizație. O are de ales doar omul care e membru într-un atelier.
@@ -41,7 +41,7 @@ SETARI.deschidere = { valori: ['claude', 'browser'], explicatie: 'unde se deschi
 const PRIMA_PAGINA = SETARI.prima_pagina.valori;
 const VEDERE_PROCES = SETARI.vedere_proces.valori;
 const FISIER = 'setari.yaml';
-const NUME = { prima_pagina: 'prima pagină', vedere_proces: 'pagina procesului', canal_catre_om: 'canalele asistentului', ateliere: 'atelierele', recitire: 'recitirea paginii', versiune_vazuta: 'versiunea citită', deschidere: 'deschiderea aplicației' };
+const NUME = { prima_pagina: 'prima pagină', vedere_proces: 'pagina procesului', canal_catre_om: 'canalele asistentului personal', ateliere: 'atelierele', recitire: 'recitirea paginii', versiune_vazuta: 'versiunea citită', deschidere: 'deschiderea aplicației' };
 
 const eroare = (cod, mesaj, camp) => Object.assign(new Error(mesaj), { cod, camp });
 const caleSetari = (loc) => path.join(locPersonal(loc), FISIER);

@@ -1,6 +1,6 @@
 # WhatsApp: {{nume_om}}
 
-La ce folosești grupurile și conversațiile tale, cum le-a înțeles asistentul din ultimele mesaje. Cifrele (câte mesaje, câte ale tale, felul: „scrii des”, „mai mult citești”, „tăcut”) le scrie programul în `cifre.yaml`. Ce au scris alții nu se păstrează și nu se citează; nimic despre sănătatea sau conflictele altora.
+La ce folosești grupurile și conversațiile tale, cum le-a înțeles asistentul personal din ultimele mesaje. Cifrele (câte mesaje, câte ale tale, felul: „scrii des”, „mai mult citești”, „tăcut”) le scrie programul în `cifre.yaml`. Ce au scris alții nu se păstrează și nu se citează; nimic despre sănătatea sau conflictele altora.
 
 ## Grupurile
 

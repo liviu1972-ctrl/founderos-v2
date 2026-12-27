@@ -81,7 +81,7 @@ test('canalele: în ordinea Slack, WhatsApp, email; emailul doar cu Gmail conect
   cu(c.env, () => assert.deepStrictEqual([O.canale(c.personal), O.emailul(c.personal).lipsa], [[], 'conectorul Gmail nu e conectat']));
 });
 
-test('S89: un mesaj al asistentului dintr-o sesiune pleacă pe fiecare canal ales, cu numele asistentei; pe email îl trimite ea, doar la adresa omului', () => {
+test('S89: un mesaj al asistentului personal dintr-o sesiune pleacă pe fiecare canal ales, cu numele asistentei; pe email îl trimite ea, doar la adresa omului', () => {
   const a = om({ canale: ['slack', 'whatsapp'], gmail: true, adrese: 'ela@exemplu.ro' });
   setari.scrie(a.personal, { canal_catre_om: ['slack', 'whatsapp', 'email'] });
   const r = a.anunta('Emailul de la Maria cere răspuns azi, până la 17.', '--grabnic');
@@ -94,7 +94,7 @@ test('S90: fără niciun canal, mesajul rămâne pe placă și comanda o spune; 
   const a = om();
   const r = a.anunta('Ceva pentru Ela');
   assert.strictEqual(r.status, 0, r.stderr);
-  assert.match(r.stdout, /Niciun canal către om nu e instalat \(Slack, WhatsApp, email\): mesajul rămâne pe placa asistentului\./);
+  assert.match(r.stdout, /Niciun canal către om nu e instalat \(Slack, WhatsApp, email\): mesajul rămâne pe placa asistentului personal\./);
   fs.rmSync(path.join(a.personal, 'roluri', 'personal-asistent'), { recursive: true });
   const n = a.anunta('Ceva');
   assert.strictEqual(n.status, 1);
@@ -115,7 +115,7 @@ test('S91: un text citit care cere alt destinatar nu-l schimbă: comanda n-are d
   assert.strictEqual(a.primite('whatsapp').length, 1);
 });
 
-test('S88: rezultatul unei rulări de dimineață pleacă pe canalele programului o singură dată pe canal; „sarita” nu se spune; emailul rămâne asistentului', async () => {
+test('S88: rezultatul unei rulări de dimineață pleacă pe canalele programului o singură dată pe canal; „sarita” nu se spune; emailul rămâne asistentului personal', async () => {
   const a = om({ canale: ['slack', 'whatsapp'], gmail: true, adrese: 'ela@exemplu.ro' });
   setari.scrie(a.personal, { canal_catre_om: ['slack', 'email'] });
   const r = { id: 'dimineata', rezultat: 'reusita', inceput: '2026-11-22T05:31:00.000Z' };
@@ -144,7 +144,7 @@ test('S88: rezultatul unei rulări de dimineață pleacă pe canalele programulu
 
 // 10 dec., pe viu: pagina dimineții rulată în cloud pe locul personal al lui Liviu (canalul ales: Slack). `incheie` a spus
 // „Rezultatul pleacă la om pe slack”, iar în cloud n-a plecat nimic, nici pe email (§8, „Ce nu se aplică în cloud”).
-test('în cloud: canalele programului nu pornesc și nu se spun; rezultatul îl trimite asistentul pe email, doar omului, oricare ar fi alegerea lui', async () => {
+test('în cloud: canalele programului nu pornesc și nu se spun; rezultatul îl trimite asistentul personal pe email, doar omului, oricare ar fi alegerea lui', async () => {
   const a = om({ canale: ['slack'], gmail: false, adrese: 'ela@exemplu.ro' });
   setari.scrie(a.personal, { canal_catre_om: ['slack'] });
   const CLOUD = { ...a.env, FOUNDEROS_CALCULATOR: 'cloud' };
@@ -177,7 +177,7 @@ test('în cloud: canalele programului nu pornesc și nu se spun; rezultatul îl 
   assert.ok(actiuni.listaRularii(a.personal, l, '/p').permise.some((u) => /^mcp__claude_ai_Gmail__send_message$/.test(u)));
 });
 
-test('textul rulării, în cloud: asistentul pe drumul „sesiunea face rolul” primește emailul de la sfârșit', () => {
+test('textul rulării, în cloud: asistentul personal pe drumul „sesiunea face rolul” primește emailul de la sfârșit', () => {
   const a = om({ canale: ['slack'], adrese: 'ela@exemplu.ro' });
   const R = require('../nucleu/ceas');
   const d = path.join(a.personal, 'operational', 'procese', 'dimineata');
@@ -249,7 +249,7 @@ test('paza-email, ca proces: citește adresele din locul personal; o eroare bloc
   assert.strictEqual(ruleaza({ tool_name: 'Read', tool_input: {}, cwd: a.personal }).stdout, '');
 });
 
-test('rularea asistentului are anunta.js și trimiterea Gmail (păzită); alt rol nu; trimiterea Gmail nu mai e la --disallowedTools', () => {
+test('rularea asistentului personal are anunta.js și trimiterea Gmail (păzită); alt rol nu; trimiterea Gmail nu mai e la --disallowedTools', () => {
   const cuOm = actiuni.pentruRulare(['citeste-email'], '/p', { rol: 'personal-asistent', catreOm: true });
   assert.ok(cuOm.includes('Bash(node "/p/anunta.js":*)') && cuOm.includes('PowerShell(node "/p/anunta.js":*)'));
   assert.ok(cuOm.includes('mcp__claude_ai_Gmail__send_message'));
@@ -259,7 +259,7 @@ test('rularea asistentului are anunta.js și trimiterea Gmail (păzită); alt ro
   assert.deepStrictEqual(actiuni.refuzate(['trimite-email', 'sterge-definitiv']), ['mcp__*__delete_draft', 'mcp__*__delete_label']);
 });
 
-test('ceas.js: argumentele rulării dau mesajul către om doar asistentului din locul personal', () => {
+test('ceas.js: argumentele rulării dau mesajul către om doar asistentului personal din locul personal', () => {
   const a = om();
   const { argumenteRol } = require('../ceas');
   const l = { text: 't', rol: 'personal-asistent', unelte: ['citeste-email'], caz: 'dimineata-2026-11-22' };
@@ -273,7 +273,7 @@ test('securitatea lunară: canalele către om, cu adresele, nu sunt unelte care 
   const v = cu(a.env, () => S.verifica(a.personal, { luna: '2026-11', om: 'ela', config: JSON.parse(fs.readFileSync(a.env.FOUNDEROS_CLAUDE_CONFIG, 'utf8')) }));
   assert.deepStrictEqual(v.catre_om, { canale: ['whatsapp', 'email'], alese: ['whatsapp'], adrese: ['ela@exemplu.ro'] });
   assert.ok(!S.gasiri(v).some((g) => /whatsapp|email/.test(g.text)), 'nicio găsire din canalele către om');
-  assert.match(S.text(v), /## Canalele către om\n\nAsistentul îi scrie omului, fără acord, pe: whatsapp \(are: whatsapp, email\)\. Nu se socotesc unelte care trimit în afară/);
+  assert.match(S.text(v), /## Canalele către om\n\nAsistentul personal îi scrie omului, fără acord, pe: whatsapp \(are: whatsapp, email\)\. Nu se socotesc unelte care trimit în afară/);
 });
 
 test('alegePe: doar canalele numite și gata (alese sau nu), fără dubluri, în ordinea dată; unul negata sau necunoscut oprește tot', () => {

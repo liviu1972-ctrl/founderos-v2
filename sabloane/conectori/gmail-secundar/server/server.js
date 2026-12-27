@@ -81,7 +81,7 @@ function formularPentruClient(params, versiune) {
   };
 }
 // Ce află agentul când Google vrea acordul omului și aici nu are cine să-l dea.
-const textAcordCerut = (unealta, ceas) => `Google cere acordul omului pentru „${unealta}” în Gmail-ul secundar, iar aici nu are cine să-l dea (${ceas ? 'o rulare fără om' : 'aplicația nu arată formularul Google'}). Omul îl dă o dată, dintr-o sesiune: cere asistentului o căutare în Gmail-ul secundar și alege „Always allow this tool” în formularul Google. Până atunci, Gmail-ul secundar nu se poate citi aici; spune-i omului asta în rezultat.`;
+const textAcordCerut = (unealta, ceas) => `Google cere acordul omului pentru „${unealta}” în Gmail-ul secundar, iar aici nu are cine să-l dea (${ceas ? 'o rulare fără om' : 'aplicația nu arată formularul Google'}). Omul îl dă o dată, dintr-o sesiune: cere asistentului personal o căutare în Gmail-ul secundar și alege „Always allow this tool” în formularul Google. Până atunci, Gmail-ul secundar nu se poate citi aici; spune-i omului asta în rezultat.`;
 
 function porneste({ env = process.env, intrare = process.stdin, iesire = process.stdout, fetchFn = globalThis.fetch } = {}) {
   const ctx = G.context(env, { fetchFn });

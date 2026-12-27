@@ -697,7 +697,7 @@ function verificaInstantaneu(s, unde = 'instantaneu') {
   if (eHarta(s.om) && Array.isArray(s.om.agentiPersonali)) {
     s.om.agentiPersonali.forEach((a, i) => {
       unObiect(a, AGENT_PERSONAL, `${unde}.om.agentiPersonali[${i}]`, true, P);
-      if (eHarta(a) && !/^personal-[a-z0-9-]+$/.test(String(a.rol))) P.push(`${unde}.om.agentiPersonali[${i}]: rolul „${a.rol}” nu e al unui agent personal (personal-…)`);
+      if (eHarta(a) && !/^personal-[a-z0-9-]+$/.test(String(a.rol))) P.push(`${unde}.om.agentiPersonali[${i}]: rolul „${a.rol}” nu e al unui asistent al omului (personal-…)`);
     });
   }
   const chei = new Map();

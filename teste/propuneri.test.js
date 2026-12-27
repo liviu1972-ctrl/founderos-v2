@@ -244,7 +244,7 @@ function cerere(port, cheie, metoda, cale, corp) {
 }
 const asteapta = async (cond, ms = 15000) => { const t0 = Date.now(); while (!(await cond())) { if (Date.now() - t0 > ms) throw new Error('timp depășit'); await new Promise((r) => setTimeout(r, 60)); } };
 
-test('prin server: cererea omului pornește agentul pe copie, cu locul arătat; a doua cerere continuă aceeași sesiune; imaginea ajunge la agent', async () => {
+test('prin server: cererea omului pornește asistentul pe copie, cu locul arătat; a doua cerere continuă aceeași sesiune; imaginea ajunge la asistent', async () => {
   const loc = locul();
   // rolul are agent în loc (cum îl scrie adaptorul la pornirea unei sesiuni)
   scrie(loc, { '.claude/agents/vanzari.md': '---\nname: vanzari\n---\n' });

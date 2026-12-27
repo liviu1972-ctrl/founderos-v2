@@ -23,7 +23,7 @@ function loc(locYaml) {
 }
 const modelul = (l, rol) => C.instantaneu(l, { om: 'luciana' }).elemente.find((e) => e.cheie === `rol:${rol}`).campuri.modelRulare;
 
-test('modelRulare: din fișa agentului, din organizație sau al programului („cel ieftin”), cu numele pentru om; null fără agent', () => {
+test('modelRulare: din fișa asistentului, din organizație sau al programului („cel ieftin”), cu numele pentru om; null fără asistent', () => {
   const l = loc();
   assert.deepStrictEqual(modelul(l, 'calitate'), { model: 'opus', nume: 'Opus', din: 'fisa' });
   assert.deepStrictEqual(modelul(l, 'vanzari'), { model: 'sonnet', nume: 'Sonnet', din: 'program' });

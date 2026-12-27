@@ -42,11 +42,11 @@ test('S1: loc-nou face structura din §6, cu repo și adaptor', () => {
   for (const f of ['proiecte', 'rutine', 'memorie/jurnal', 'harta.md']) assert.ok(!fs.existsSync(path.join(loc, f)), `nu mai are ce căuta: ${f}`);
   assert.match(fs.readFileSync(path.join(loc, 'CLAUDE.md'), 'utf8'), /^@AGENTS\.md\n\n@reguli\.md\n\n@roluri\/harta\.md\n\n@memorie\/stare\.md\n\n## Rolurile, în Claude\n/);
   // singurul rol al unei organizații noi e agentul Yobi, pornit, cu titularul ei (raportul 119)
-  assert.match(fs.readFileSync(path.join(loc, 'roluri', 'harta.md'), 'utf8'), /^# Rolurile locului „JocOS”\n[\s\S]*\n- \*\*agentul Yobi\*\*, Agentul sistemului organizațional \(`roluri\/sistem-organizational\/`\)[^\n]*„agentul Yobi, hai să facem onboardingul”\)\.\n$/);
+  assert.match(fs.readFileSync(path.join(loc, 'roluri', 'harta.md'), 'utf8'), /^# Rolurile locului „JocOS”\n[\s\S]*\n- \*\*asistentul Yobi\*\*, Asistentul sistemului organizațional \(`roluri\/sistem-organizational\/`\)[^\n]*„asistentul Yobi, hai să facem onboardingul”\)\.\n$/);
   const fisaYobi = frontmatter(fs.readFileSync(path.join(loc, 'roluri', 'sistem-organizational', 'fisa.md'), 'utf8')).date;
   assert.strictEqual(fisaYobi.titular, 'liviu');
   assert.strictEqual(fisaYobi.onboarding, 'de-facut');
-  assert.notStrictEqual(fisaYobi.stare, 'pregatit', 'agentul Yobi vine pornit');
+  assert.notStrictEqual(fisaYobi.stare, 'pregatit', 'asistentul Yobi vine pornit');
   for (const p of ['sistem-organizational-verificare-periodica', 'sistem-organizational-sesiune-jurnal']) assert.ok(fs.existsSync(path.join(loc, 'operational', 'procese', p, 'proces.md')), `lipsește procesul ${p}`);
   assert.match(fs.readFileSync(path.join(loc, 'AGENTS.md'), 'utf8'), /pe primul rând al răspunsului[^]*„De asta se ocupă O'Brien, de la Airtable.”/);
   const date = parseaza(fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8'));
@@ -62,7 +62,7 @@ test('S1: loc-nou face structura din §6, cu repo și adaptor', () => {
 
 // S179 (§19, 120, revizuită de Liviu la 10 dec.): o organizație pornește fără agenți, afară de agentul Yobi, care vine cu
 // ea și cu rutinele lui; pe lângă ele, doar somnul locului. Nimic altceva: niciun alt rol, nici raportul lunar.
-test('S179: organizația nouă are doar agentul Yobi, cu rutinele lui în probă, și somnul locului', () => {
+test('S179: organizația nouă are doar asistentul Yobi, cu rutinele lui în probă, și somnul locului', () => {
   const loc = locDeProba({ cuYobi: true });
   const roluri = fs.readdirSync(path.join(loc, 'roluri'), { withFileTypes: true }).filter((d) => d.isDirectory() && fs.existsSync(path.join(loc, 'roluri', d.name, 'fisa.md'))).map((d) => d.name);
   assert.deepStrictEqual(roluri, ['sistem-organizational']);
@@ -94,11 +94,11 @@ test('S1: locul nou vine cu cele patru macroprocese ale metodologiei și cu pagi
   ]);
   const pagina = fs.readFileSync(path.join(loc, 'cunoastere', 'metodologie.md'), 'utf8');
   for (const nume of ['Organizație', 'Divizie', 'Macroproces', 'Proces', 'Subproces', 'Activitate', 'Pas', 'Procedură', 'Caz', 'Task', 'Checklist',
-    'Strategie', 'Proiect', 'Etapă', 'Livrabil', 'Jurnalul Operațional', 'Rol', 'Titular', 'Agent', 'Mandat', 'Fel de lucru', 'Declanșator', 'Rulare']) {
+    'Strategie', 'Proiect', 'Etapă', 'Livrabil', 'Jurnalul Operațional', 'Rol', 'Titular', 'Asistent AI', 'Agent AI', 'Mandat', 'Fel de lucru', 'Declanșator', 'Rulare']) {
     assert.ok(pagina.includes(`**${nume}**`), `pagina metodologiei nu definește „${nume}”`);
   }
   assert.match(pagina, /\| manual \|[^\n]*\n\| asistat \|[^\n]*\n\| autonom \|/, 'cele trei feluri de lucru');
-  assert.match(pagina, /Agentul lucrează în execuție[^\n]*Modelul[^\n]*îl schimbă oamenii/);
+  assert.match(pagina, /Asistentul lucrează în execuție[^\n]*Modelul[^\n]*îl schimbă oamenii/);
   assert.doesNotMatch(pagina, /\bL[0-6]\b/, 'fără codurile de nivel');
 });
 
@@ -166,7 +166,7 @@ test('S1: un rol din roluri/ devine agent; rolul șters dispare', () => {
   fs.writeFileSync(path.join(loc, '.claude', 'agents', 'scris-de-mana.md'), '---\nname: scris-de-mana\n---\n');
   genereaza(loc);
   assert.ok(!fs.existsSync(path.join(loc, '.claude', 'agents', 'design.md')));
-  assert.ok(fs.existsSync(path.join(loc, '.claude', 'agents', 'scris-de-mana.md')), 'un agent scris de mână nu se șterge');
+  assert.ok(fs.existsSync(path.join(loc, '.claude', 'agents', 'scris-de-mana.md')), 'un asistent scris de mână nu se șterge');
 });
 
 test('harta rolurilor se face din fișe: personajul, funcția și de ce se ocupă', () => {
@@ -184,17 +184,17 @@ test('harta rolurilor se face din fișe: personajul, funcția și de ce se ocup�
   assert.doesNotMatch(harta(), /Tom/, 'harta e la zi la fiecare pornire');
 });
 
-test('un rol fără agent (`agent: false`) e doar al omului: apare în hartă cu titularul, fără agent și fără sertare de încărcat', () => {
+test('un rol fără asistent (`agent: false`) e doar al omului: apare în hartă cu titularul, fără asistent și fără sertare de încărcat', () => {
   const loc = locDeProba();
   scrie(loc, 'roluri/contabil/fisa.md', '---\nid: contabil\nnume: "Contabil"\nfunctie: "Contabilitate"\nagent: false\ntitular: madalina\nse_ocupa_de: "închiderea lunii, declarațiile"\n---\n');
   scrie(loc, 'roluri/design/fisa.md', '---\nid: design\npersonaj: "Tom"\n---\n');
   genereaza(loc);
   assert.match(fs.readFileSync(path.join(loc, 'roluri', 'harta.md'), 'utf8'),
     // numit prin funcție, nu prin id sau nume tehnic (raportul 30a)
-    /\n- \*\*Contabilitate\*\* \(`roluri\/contabil\/`\): închiderea lunii, declarațiile\. Rol fără agent: treaba e a titularului \(`madalina`\); priceperea lui nu se încarcă\.\n- \*\*Tom\*\* \(`roluri\/design\/`\)\n$/);
-  assert.deepStrictEqual(fs.readdirSync(path.join(loc, '.claude', 'agents')), ['design.md'], 'rolul fără agent nu devine agent');
+    /\n- \*\*Contabilitate\*\* \(`roluri\/contabil\/`\): închiderea lunii, declarațiile\. Rol fără asistent: treaba e a titularului \(`madalina`\); priceperea lui nu se încarcă\.\n- \*\*Tom\*\* \(`roluri\/design\/`\)\n$/);
+  assert.deepStrictEqual(fs.readdirSync(path.join(loc, '.claude', 'agents')), ['design.md'], 'rolul fără asistent nu devine agent');
   const { sertare } = require('../nucleu/memorie');
-  assert.match(sertare(loc, 'contabil').text, /^# Contabil, Contabilitate: fișa, caietul\n\nRolul e fără agent: treaba e a titularului \(`madalina`\)\./);
+  assert.match(sertare(loc, 'contabil').text, /^# Contabil, Contabilitate: fișa, caietul\n\nRolul e fără asistent: treaba e a titularului \(`madalina`\)\./);
 });
 
 test('rolul venit din pachet e trimis la îndrumările lui: `indrumari/onboarding.md`, apoi `indrumari/biblioteca.md`', () => {

@@ -16,7 +16,7 @@ const locuri = require('../server/locuri.js');
 const temporare = [];
 test.after(() => { for (const d of temporare) fs.rmSync(d, { recursive: true, force: true, maxRetries: 40, retryDelay: 500 }); });
 
-test('textul: numele asistentului în față și „Grabnic.” la cerere', () => {
+test('textul: numele asistentului personal în față și „Grabnic.” la cerere', () => {
   assert.equal(CO.textMesaj({ text: 'Bună', de: 'Ada', grabnic: true }), '*Grabnic.* *Ada:* Bună');
   assert.equal(CO.textMesaj({ text: 'Bună', de: 'A*d\na' }), '*A d a:* Bună');
   assert.equal(CO.textMesaj({ text: '**Dimineața** a mers, la 7:31.' }), '*Dimineața* a mers, la 7:31.', 'îngroșarea WhatsApp');

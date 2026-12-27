@@ -43,7 +43,7 @@ test('emailul: antet codat, multipart cu quoted-printable, base64, antet române
   assert.strictEqual(voce.corpPropriu('da\n\nÎn 3 nov. 2026, X a scris:\n> ceva'), 'da');
 });
 
-test('locul personal al unui om nou: asistentul pornit, cu onboardingul de făcut, și formularele profilului', () => {
+test('locul personal al unui om nou: asistentul personal pornit, cu onboardingul de făcut, și formularele profilului', () => {
   const { radacina, personal } = asezare();
   const fisa = fs.readFileSync(path.join(personal, 'roluri', 'personal-asistent', 'fisa.md'), 'utf8');
   assert.match(fisa, /^personaj: "Ada"$/m);
@@ -51,7 +51,7 @@ test('locul personal al unui om nou: asistentul pornit, cu onboardingul de făcu
   // neutre ca gen (13): fără „lui” și „el” despre om, în fișă și în formularele profilului
   assert.doesNotMatch(fisa, /\blui\b|\bel\b/);
   assert.match(fisa, /^onboarding: de-facut$/m);
-  assert.doesNotMatch(fisa, /stare: pregatit/, 'asistentul e pornit');
+  assert.doesNotMatch(fisa, /stare: pregatit/, 'asistentul personal e pornit');
   assert.ok(fs.existsSync(path.join(personal, 'roluri', 'personal-asistent', 'indrumari', 'onboarding.md')));
   // 13: testul vocii rămâne cu stele; R5 confirmă forma pe categorii; ghidul cere cel puțin 20 de răspunsuri ale omului
   const ob = fs.readFileSync(path.join(personal, 'roluri', 'personal-asistent', 'indrumari', 'onboarding.md'), 'utf8');
@@ -165,7 +165,7 @@ vin duminica la mama, cum se mai simte?`);
   assert.ok(!fs.existsSync(v));
 });
 
-test('noteaza: ce știe doar asistentul ajunge în cifre.yaml; costul citirii se măsoară din transcrierea sesiunii, pe surse', () => {
+test('noteaza: ce știe doar asistentul personal ajunge în cifre.yaml; costul citirii se măsoară din transcrierea sesiunii, pe surse', () => {
   const { radacina, personal } = asezare();
   const v = (...a) => JSON.parse(node([path.join(PROGRAM, 'voce.js'), 'noteaza', ...a], personal));
   assert.deepStrictEqual(v('calendar', '--intalniri', '148', '--zile', '90', '--de-la', '2026-08-18').intalniri, 148);

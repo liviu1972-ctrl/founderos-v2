@@ -428,7 +428,7 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
     try {
       if (!stareMemorie) stareMemorie = memoriaAgentului.stareaLocului(loc, { acum, rulari: toateRularile });
       return memoriaAgentului.rezumat(loc, r.dir, { treapta: r.treapta, personal: personal ? loc : null, stare: stareMemorie, acum });
-    } catch (e) { erori.push({ cale: cale.dirRol(r.dir), mesaj: `memoria agentului nu se poate citi (${e.message})` }); return null; }
+    } catch (e) { erori.push({ cale: cale.dirRol(r.dir), mesaj: `memoria asistentului nu se poate citi (${e.message})` }); return null; }
   };
   for (const r of [...roluri.filter((x) => !x.pregatit), ...roluri.filter((x) => x.pregatit)]) {
     const d = antet.citeste(loc, cale.fisa(r.dir)).date;
@@ -577,7 +577,7 @@ function agentiPersonali(loc) {
   const altii = roluri.filter((r) => /^personal-[a-z0-9-]+$/.test(r.id) && r.id === r.dir && r.id !== 'personal-asistent' && !r.pregatit && !r.faraAgent && r.nume && r.nume !== r.dir)
     .map((r) => {
       const poza = agentul.pozaRolului(personal, r.dir);
-      return { rol: r.id, personaj: sir(r.nume), functie: sir(r.functie) || 'Agent personal', imagine: poza ? `/server/poza/${r.dir}?v=${poza.ms}` : null };
+      return { rol: r.id, personaj: sir(r.nume), functie: sir(r.functie) || 'Asistent al omului', imagine: poza ? `/server/poza/${r.dir}?v=${poza.ms}` : null };
     });
   return [...(ap ? [ap] : []), ...altii];
 }
@@ -794,7 +794,7 @@ function memoriaOrganizatiei(loc, { acum = new Date() } = {}) {
 // apăsarea omului al cărui calculator execută, ca în chat (§11). Un agent nu le aprobă prin contract.
 function operatiaOmului(loc, A) {
   if (dateLoc(loc).fel !== 'personal') throw eroare('interzis', 'Operațiile pregătite sunt ale omului: se aprobă din locul lui personal.', 'operatie');
-  if (A.de !== `om:${omulDeAici(loc).om}`) throw eroare('interzis', 'O operație pregătită o aprobă doar omul de la acest calculator, nu un agent sau alt om.', 'de');
+  if (A.de !== `om:${omulDeAici(loc).om}`) throw eroare('interzis', 'O operație pregătită o aprobă doar omul de la acest calculator, nu un asistent sau alt om.', 'de');
   return require('./operatii-pregatite');
 }
 
@@ -909,7 +909,7 @@ const FACE = {
   'caz.anuleaza': (loc, i, A) => ({ element: k('caz', cazuri().anuleaza(loc, i.id, { explicatie: i.explicatie }, A).id) }),
   // 1.26: răspunsul responsabilului procesului la un caz lucrat în afara sistemului; doar un om
   'caz.inAfara': (loc, i, A) => {
-    if (!/^om:/.test(String(A.de))) throw eroare('interzis', 'La un caz lucrat în afara sistemului răspunde un om, nu un agent.', 'de');
+    if (!/^om:/.test(String(A.de))) throw eroare('interzis', 'La un caz lucrat în afara sistemului răspunde un om, nu un asistent.', 'de');
     return { element: k('caz', cazuri().raspundeInAfara(loc, i.id, { raspuns: i.raspuns == null ? null : i.raspuns, adresa: i.adresa }, A).id) };
   },
   'proiect.creeaza': (loc, i, A) => existaDeja(() => k('proiect', proiecte.cereId(i.id, i.titlu)), () => ({ element: k('proiect', proiecte.creeazaProiect(loc, peDisc(i), A).id) })),
@@ -969,12 +969,12 @@ const FACE = {
   // 1.21 (§7; metodologia 1.4, §9): o observație pusă „de discutat”, pentru sesiunea de Jurnal; o pune orice om al
   // locului (un agent primește `interzis`), iar hotărăște apoi cine ține sesiunea
   'observatie.deDiscutat': (loc, i, A) => {
-    if (!/^om:/.test(String(A.de))) throw eroare('interzis', 'O observație o pune de discutat un om, nu un agent.', 'de');
+    if (!/^om:/.test(String(A.de))) throw eroare('interzis', 'O observație o pune de discutat un om, nu un asistent.', 'de');
     return { element: k('observatie', jurnal.deDiscutat(loc, i.id, A, i.versiune).id) };
   },
   // 1.20: încheierea sesiunii de Jurnal; 1.21: doar de cine o ține (responsabilul organizației); urma nu se mai rescrie
   'sesiuneJurnal.incheie': (loc, i, A) => {
-    if (!/^om:/.test(String(A.de))) throw eroare('interzis', 'Sesiunea de Jurnal o încheie un om, nu un agent.', 'de');
+    if (!/^om:/.test(String(A.de))) throw eroare('interzis', 'Sesiunea de Jurnal o încheie un om, nu un asistent.', 'de');
     const SJ = require('./sesiune-jurnal');
     const s = SJ.incheie(loc, i.id, { note: i.note, auFost: i.auFost }, A);
     return { element: null, sesiuneJurnal: sesiuniJurnal(loc).trecute.find((x) => x.id === s.id) || null };
@@ -986,7 +986,7 @@ const pregatite = () => require('./pregatite');
 // unui rol nu închide rândurile cuiva.
 function omulScrierii(A) {
   const m = /^(?:om|asistent):([a-z0-9][a-z0-9-]{0,63})$/.exec(String(A.de || ''));
-  if (!m) throw eroare('interzis', 'Un rând de dimineață îl închide omul lui (sau asistentul lui, la vorba lui), nu un agent al unui rol.', 'de');
+  if (!m) throw eroare('interzis', 'Un rând de dimineață îl închide omul lui (sau asistentul lui, la vorba lui), nu un asistent al unui rol.', 'de');
   return m[1];
 }
 // 1.13: „Țin de” e al omului: doar în locul lui personal și doar de el (ca operațiile pregătite, 1.11).
@@ -1054,7 +1054,7 @@ function executa(loc, nume, intrare = {}, A = {}) {
   try {
     if (!forma.OPERATII[nume]) {
       const tip = String(nume).split('.')[0];
-      if (forma.TIPURI.includes(tip) && !SCRISE.includes(tip)) throw eroare('interzis', `„${nume}”: modelul organizației (macroprocese, procese, activități, divizii, roluri) nu se scrie prin contract; îl schimbă oamenii, cu agentul, din chat sau din aplicație.`, 'operatie');
+      if (forma.TIPURI.includes(tip) && !SCRISE.includes(tip)) throw eroare('interzis', `„${nume}”: modelul organizației (macroprocese, procese, activități, divizii, roluri) nu se scrie prin contract; îl schimbă oamenii, cu asistentul, din chat sau din aplicație.`, 'operatie');
       throw eroare('validare', `„${nume}” nu e o operație a contractului. Lista: ${Object.keys(forma.OPERATII).join(', ')}.`, 'operatie');
     }
     if (A.de !== 'sistem' && !ACTOR.test(String(A.de))) throw eroare('validare', `Cine scrie („de”) e „om:<id>”, „rol:<id>” sau „asistent:<id>”, nu „${A.de}”.`, 'de');
@@ -1095,7 +1095,7 @@ function procesLa(loc, id, la) {
 const CAUTA_MAX = 200;
 function memoriaRolului(loc, rol, { istoric = false, cauta = '', acum = new Date() } = {}) {
   const r = ID.test(String(rol || '')) ? citesteRoluri(loc).find((x) => x.dir === rol) : null;
-  if (!r || r.faraAgent) throw Object.assign(new Error(`Rolul „${rol}” nu are agent în acest loc.`), { cod: 'inexistent', camp: 'rol' });
+  if (!r || r.faraAgent) throw Object.assign(new Error(`Rolul „${rol}” nu are asistent în acest loc.`), { cod: 'inexistent', camp: 'rol' });
   if (String(cauta).length > CAUTA_MAX) throw Object.assign(new Error(`„cauta” are cel mult ${CAUTA_MAX} de caractere.`), { cod: 'validare', camp: 'cauta' });
   const personal = felulLocului(loc) === 'personal' ? loc : null;
   if (istoric) return { contract: VERSIUNE, rol: r.dir, istoric: memoriaAgentului.istoricul(loc, r.dir, { cauta, personal }) };

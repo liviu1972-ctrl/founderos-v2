@@ -31,13 +31,13 @@ function locIlinca(stareCoach = '') {
   return personal;
 }
 
-test('1.24: `om.agentiPersonali` are asistentul întâi, apoi coach-ul pornit; unul pregătit nu apare', () => {
+test('1.24: `om.agentiPersonali` are asistentul personal întâi, apoi coach-ul pornit; unul pregătit nu apare', () => {
   const personal = locIlinca();
   const s = C.instantaneu(personal, { om: 'ilinca' });
   assert.deepStrictEqual(forma.verificaInstantaneu(s), []);
   assert.deepStrictEqual(s.om.agentiPersonali.map((a) => [a.rol, a.personaj, a.functie]), [['personal-asistent', 'Ada', 'Asistent personal'], ['personal-coach', 'Deanna', 'Coach personal']]);
-  assert.deepStrictEqual(s.om.agentiPersonali[0], s.om.agentPersonal, 'asistentul, același obiect ca `agentPersonal`');
-  assert.strictEqual(s.om.agentPersonal.rol, 'personal-asistent', '`agentPersonal` rămâne asistentul');
+  assert.deepStrictEqual(s.om.agentiPersonali[0], s.om.agentPersonal, 'asistentul personal, același obiect ca `agentPersonal`');
+  assert.strictEqual(s.om.agentPersonal.rol, 'personal-asistent', '`agentPersonal` rămâne asistentul personal');
   const pregatit = locIlinca('stare: pregatit\n');
   assert.deepStrictEqual(C.instantaneu(pregatit, { om: 'ilinca' }).om.agentiPersonali.map((a) => a.rol), ['personal-asistent']);
   // un rol care nu e personal, în listă: contractul îl refuză
@@ -67,12 +67,12 @@ test('discuția din pagină cu coach-ul: numele lui în fața primului mesaj, de
   assert.match(md, /^responsabil_id: personal-coach$/m);
 });
 
-test('semnătura coach-ului: aceeași funcție la taskuri și la proiecte; asistentul rămâne `asistent:<om>`', () => {
+test('semnătura coach-ului: aceeași funcție la taskuri și la proiecte; asistentul personal rămâne `asistent:<om>`', () => {
   const personal = locIlinca();
   assert.deepStrictEqual(autorPersonal(personal, 'rol:personal-coach', 'ilinca'), { de: 'rol:personal-coach', semnatura: 'Deanna' });
   const a = autorPersonal(personal, 'rol:personal-asistent', 'ilinca');
   assert.strictEqual(a.de, 'asistent:ilinca');
-  assert.match(a.semnatura, /^Ada\b/, 'semnătura din fișa asistentului');
+  assert.match(a.semnatura, /^Ada\b/, 'semnătura din fișa asistentului personal');
   assert.deepStrictEqual(autorPersonal(personal, 'om:ilinca', 'ilinca'), { de: 'om:ilinca' });
   assert.deepStrictEqual(autorPersonal(personal, 'rol:personal-lipsa', 'ilinca'), { de: 'rol:personal-lipsa', semnatura: null }, 'fără fișă, fără semnătură');
   // proiect.js, din chat: coach-ul pregătește un proiect sub numele lui; pornirea rămâne a omului
@@ -91,7 +91,7 @@ test('semnătura coach-ului: aceeași funcție la taskuri și la proiecte; asist
 
 // Raportul 169, C15 (hotărârea arhitectului, 14 dec.): Ada a schimbat ea obiectivul unei arii a Deannei. Fiecare agent
 // personal află din textul lui generat de ceilalți agenți personali porniți ai omului și trimite la ei; simetric.
-test('agentul personal generat: paragraful despre ceilalți agenți personali, simetric; fără ei, textul de dinainte', () => {
+test('asistentul personal generat: paragraful despre ceilalți asistenți ai omului, simetric; fără ei, textul de dinainte', () => {
   const G = require('../adaptoare/claude/genereaza');
   const { citesteRoluri } = require('../nucleu/harta');
   const personal = locIlinca();

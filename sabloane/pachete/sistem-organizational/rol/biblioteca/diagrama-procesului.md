@@ -24,15 +24,15 @@ Patru adâncimi, fiecare la un clic de cea dinainte.
 
 1. **Harta proceselor.** Macroprocesele, cu procesele ca niște cutii și săgeți între procesele care se cheamă unul pe altul („Contractare client” → „Comandă”).
 2. **Diagrama unui proces.**
-   - Benzi orizontale pe rol, cu titularul și agentul rolului la capătul benzii.
+   - Benzi orizontale pe rol, cu titularul și asistentul rolului la capătul benzii.
    - Un cerc la început, cu ce declanșează procesul.
-   - Activitățile, în ordine, de la stânga la dreapta, fiecare în banda rolului ei. Pe cutie: numele și semnul felului de lucru (om, om cu agent, agent).
+   - Activitățile, în ordine, de la stânga la dreapta, fiecare în banda rolului ei. Pe cutie: numele și semnul felului de lucru (om, om cu asistent, asistent).
    - Deciziile ca romburi, cu întrebarea și ieșirile scrise pe săgeți.
    - Subprocesul ca o cutie cu margine dublă, cu numele, condiția și responsabilul lui. La clic se desface pe loc și își arată activitățile; la al doilea clic se strânge.
    - Sfârșiturile: unul pentru rezultatul procesului („contract semnat”), altele pentru ieșirile fără rezultat („client pierdut”).
    - Trimiterea la alt proces, ca o cutie de alt fel, care duce la diagrama acelui proces.
    - Banda celor din afară (clientul, furnizorul), pentru ce se așteaptă de la ei.
-3. **Activitatea.** Clic pe o cutie deschide alături pașii, procedura, rolul cu titularul și agentul, felul de lucru, termenul și uneltele.
+3. **Activitatea.** Clic pe o cutie deschide alături pașii, procedura, rolul cu titularul și asistentul, felul de lucru, termenul și uneltele.
 4. **Pasul**, cu partea lui din procedură.
 
 **Aceeași pagină are două vederi, „Listă” și „Diagramă”**, alese de om, ca prima pagină. Lista e cea de azi. Pe telefon, diagrama curge de sus în jos.
@@ -48,17 +48,17 @@ Fără date de caz pe diagramă. Când va exista tranșa B, câte cazuri stau la
 
 Trei căi, toate ajung în același model.
 
-1. **Vorbind.** Lângă diagramă, omul scrie sau dictează ce vrea, în cuvintele lui: „după ofertă, dacă clientul vrea reducere mai mare de 10%, aprobă Mădălina”. Agentul rolului schimbă modelul. Diagrama arată **propunerea** înainte să fie păstrată: ce apare, verde; ce dispare, tăiat; ce se schimbă, marcat. Omul apasă „Păstrează” sau „Renunță”, ori spune mai departe ce nu e bine. Până la „Păstrează”, modelul organizației nu e schimbat pentru ceilalți.
-2. **Arătând.** Un clic pe o cutie, pe o săgeată sau pe locul dintre două cutii spune agentului despre ce e vorba; omul scrie doar ce vrea acolo („mută asta înaintea cotației”, „aici mai e un pas”). Nu există formular de editare a procesului (hotărârea din 17 nov. rămâne).
+1. **Vorbind.** Lângă diagramă, omul scrie sau dictează ce vrea, în cuvintele lui: „după ofertă, dacă clientul vrea reducere mai mare de 10%, aprobă Mădălina”. Asistentul rolului schimbă modelul. Diagrama arată **propunerea** înainte să fie păstrată: ce apare, verde; ce dispare, tăiat; ce se schimbă, marcat. Omul apasă „Păstrează” sau „Renunță”, ori spune mai departe ce nu e bine. Până la „Păstrează”, modelul organizației nu e schimbat pentru ceilalți.
+2. **Arătând.** Un clic pe o cutie, pe o săgeată sau pe locul dintre două cutii spune asistentului despre ce e vorba; omul scrie doar ce vrea acolo („mută asta înaintea cotației”, „aici mai e un pas”). Nu există formular de editare a procesului (hotărârea din 17 nov. rămâne).
 3. **În scris**, din chat sau din fișier, ca până acum.
 
-**Dintr-o diagramă existentă.** Omul aduce o imagine (o diagramă veche, o poză cu o tablă, un export draw.io). Agentul o citește și scrie ciorna procesului, care apare ca diagramă, cu „?” unde imaginea nu spune destul. Așa intră în founderOS diagramele pe care organizația le are deja.
+**Dintr-o diagramă existentă.** Omul aduce o imagine (o diagramă veche, o poză cu o tablă, un export draw.io). Asistentul o citește și scrie ciorna procesului, care apare ca diagramă, cu „?” unde imaginea nu spune destul. Așa intră în founderOS diagramele pe care organizația le are deja.
 
 **Cine nu are dreptul să schimbe modelul** scrie o observație direct de pe cutie.
 
 ## 4. Oamenii nu dau intrări, ieșiri și condiții limpezi
 
-Programul nu le cere. Agentul scrie ce a înțeles și lasă gol ce nu știe, iar diagrama arată golurile ca „?”:
+Programul nu le cere. Asistentul scrie ce a înțeles și lasă gol ce nu știe, iar diagrama arată golurile ca „?”:
 
 - o activitate fără rol, sau un rol fără titular;
 - o decizie cu o singură ieșire („și dacă nu?”);
@@ -68,7 +68,7 @@ Programul nu le cere. Agentul scrie ce a înțeles și lasă gol ce nu știe, ia
 
 Un clic pe „?” pune întrebarea, una singură, în cuvinte obișnuite („Ce se întâmplă dacă clientul nu acceptă cotația?”). Un proces cu goluri e un proces valid: se poate citi, discuta și lucra. Golurile se arată, nu opresc deschiderea unui caz (hotărârea din raportul 33a: nicio frână fără incident, §18); cele care ar opri un caz în drum („cine face?”, „unde duce ieșirea?”) au „?” pe diagramă, celelalte stau la „De lămurit”.
 
-Pe lângă golurile calculate, agentul își marchează ce a ghicit (`nesigur`, cu întrebarea lui): tot „?” pe diagramă. Răspunsul omului pleacă la agent, ca schimbare pe aceeași propunere.
+Pe lângă golurile calculate, asistentul își marchează ce a ghicit (`nesigur`, cu întrebarea lui): tot „?” pe diagramă. Răspunsul omului pleacă la asistent, ca schimbare pe aceeași propunere.
 
 ## 5. Ce se adaugă la formatul procesului
 
@@ -76,7 +76,7 @@ Doar adăugiri; un proces scris azi rămâne valid și se desenează.
 
 1. **Subprocesul** (precizarea lui Liviu, 17 nov.): e ca un proces care stă cu totul în interiorul procesului și are, de regulă, alt responsabil. Primește `responsabil` (un rol) și `rezultat` (rezultatul lui intermediar), pe lângă condiția în cuvinte, locul din care pleacă și activitățile lui.
 2. **Sfârșiturile.** Procesul își numește sfârșiturile: rezultatul lui și ieșirile fără rezultat („client pierdut”). O ramură poate duce la un sfârșit.
-3. **Decizia.** O activitate poate avea o decizie: întrebarea, cine o ia (un rol sau cineva din afară) și ieșirile ei. Fiecare ieșire spune unde duce: mai departe, la un subproces, la un sfârșit, la alt proces sau, din 20 dec. 2026 (metodologia 1.8), la altă decizie, una după alta. Un romb pune o singură întrebare, iar fiecare ieșire e un singur răspuns. Programul nu evaluează condiții: la închiderea taskului, omul sau agentul alege ieșirea dintre cele scrise, cu drumul întreg când sunt mai multe decizii („da › nu”).
+3. **Decizia.** O activitate poate avea o decizie: întrebarea, cine o ia (un rol sau cineva din afară) și ieșirile ei. Fiecare ieșire spune unde duce: mai departe, la un subproces, la un sfârșit, la alt proces sau, din 20 dec. 2026 (metodologia 1.8), la altă decizie, una după alta. Un romb pune o singură întrebare, iar fiecare ieșire e un singur răspuns. Programul nu evaluează condiții: la închiderea taskului, omul sau asistentul alege ieșirea dintre cele scrise, cu drumul întreg când sunt mai multe decizii („da › nu”).
 4. **Trimiterea la alt proces**, la un sfârșit sau la o ieșire: cazul se încheie aici și se deschide unul în procesul numit.
 5. **Cei din afară.** Procesul numește pe cine așteaptă (clientul, furnizorul). O activitate sau o decizie poate fi „în așteptarea” unuia dintre ei.
 
@@ -98,7 +98,7 @@ Sistemul de lucru de bază urmează aceste adăugiri: în Zona de lucru, la „G
 2. Apasă pe „Cotație”: pașii și procedura apar alături.
 3. Apasă pe subprocesul „Dimensiune specială”: se desface, cu responsabilul lui și cu întoarcerea la „Contract”.
 4. Liviu scrie: „după ofertă, dacă clientul vrea reducere mai mare de 10%, aprobă Mădălina”. Apare propunerea, cu decizia și activitatea nouă în verde. O păstrează.
-5. Liviu scrie ceva neclar: „și mai e treaba cu mostrele”. Agentul pune o cutie „Mostre” cu „?” la rol și la loc și îl întreabă un singur lucru.
+5. Liviu scrie ceva neclar: „și mai e treaba cu mostrele”. Asistentul pune o cutie „Mostre” cu „?” la rol și la loc și îl întreabă un singur lucru.
 6. Andreea, care nu poate schimba modelul, scrie o observație de pe cutia „Aprobare logo”. Pe diagramă apare punctul observației.
 7. Liviu aduce diagrama veche a contractării, ca imagine. Primește ciorna procesului ca diagramă, cu patru „?”.
 8. Cineva schimbă fișierul procesului din chat. Diagrama arată schimbarea la următoarea recitire, cu semnul „schimbat”.
@@ -124,12 +124,12 @@ Macheta e `lucru/machete/f-schema-procesului.html`, cu raportul 31a. Liviu a cer
 1. **Mărimea nu e o problemă.** La calculator, diagrama crește spre dreapta cât e nevoie; pe telefon, în jos. Nu se strânge ca să încapă într-o privire.
 2. **Benzile rămân** cum sunt în machetă, cu a clientului cu tot.
 3. **Fazele procesului** intră: un grup de activități la rând, cu nume („Descoperire”: D1–D3), care se poate strânge într-o cutie. Implicit, toate sunt desfăcute. Numele e „fază”, nu „etapă”: etapa e a proiectului, în metodologie.
-4. **Omul întâi, pe rânduri**: „Liviu, cu agentul Scotty (agentul rolului Specialist packaging)”. Înlocuiește formularea „rolul în față” din aceeași zi. La clic, omul și agentul apar în două casete separate, ca acum.
+4. **Omul întâi, pe rânduri**: „Liviu, cu asistentul Scotty (asistentul rolului Specialist packaging)”. Înlocuiește formularea „rolul în față” din aceeași zi. La clic, omul și asistentul apar în două casete separate, ca acum.
 
 Hotărâte de arhitect, cu propunerile din raportul 31a:
 5. „Păstrează” e al administratorilor; alt membru trimite propunerea ca observație, cu schimbarea atașată.
 6. „?” pe diagramă apare doar la golurile care opresc lucrul; celelalte stau într-o listă „de lămurit”, la cerere.
-7. Formatul primește și: `nesigur` (ce a ghicit agentul), procedura împărțită pe pași, eticheta scurtă a subprocesului, istoricul ultimei schimbări pe activitate, „în așteptarea” cuiva din afară și cine ia decizia. `dupa` rămâne pentru subprocesele fără decizie.
+7. Formatul primește și: `nesigur` (ce a ghicit asistentul), procedura împărțită pe pași, eticheta scurtă a subprocesului, istoricul ultimei schimbări pe activitate, „în așteptarea” cuiva din afară și cine ia decizia. `dupa` rămâne pentru subprocesele fără decizie.
 
 ## 9. De hotărât după machetă
 
