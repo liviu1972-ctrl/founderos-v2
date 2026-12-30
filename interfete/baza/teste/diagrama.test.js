@@ -549,10 +549,12 @@ function curat(g) {
   }
 }
 
-test('S285: mai multe declanșatoare: fiecare pe banda celui care pornește, unul sub altul, toate la prima activitate; fără ele, ca până acum', () => {
+test('S285: mai multe declanșatoare: fiecare pe banda celui care pornește, pe un singur rând, toate la prima activitate; fără ele, ca până acum', () => {
   const { g, svg } = pune(calificare());
   const st = g.noduri.filter((n) => n.fel === 'start');
-  assert.deepStrictEqual(st.map((n) => [n.id, n.titlu, n.banda, n.col, n.rand]), [['start', 'Chestionar completat', 'afara:client', 0, 0], ['start:direct', 'Contact direct', 'afara:client', 0, 1]]);
+  assert.deepStrictEqual(st.map((n) => [n.id, n.titlu, n.banda, n.col, n.rand]), [['start', 'Chestionar completat', 'afara:client', 0, 0], ['start:direct', 'Contact direct', 'afara:client', 1, 0]]);
+  // ultimul stă chiar deasupra primei activități, cu săgeata dreaptă în jos
+  assert.deepStrictEqual([g.N['a:discutie'].col, are(g, 'start:direct', 'a:discutie').pts.length, g.N['start:direct'].x], [1, 2, g.N['a:discutie'].x]);
   assert.ok(st.every((n) => are(g, n.id, 'a:discutie')));
   assert.ok(svg.includes('Contact direct'));
   // unul al unui rol, lângă cel automat al ceasului, care rămâne primul
@@ -565,6 +567,74 @@ test('S285: mai multe declanșatoare: fiecare pe banda celui care pornește, unu
   const cu = S.cazPeGraf(g, calificare(), { stari: { discutie: 'acum' }, pornitPrin: 'direct' });
   assert.deepStrictEqual([cu.noduri.start, cu.noduri['start:direct'], [...cu.muchii]], [undefined, 'gata', ['start:direct>a:discutie']]);
   assert.deepStrictEqual(S.cazPeGraf(g, calificare(), { stari: { discutie: 'acum' } }).noduri, { 'a:discutie': 'acum' });
+});
+
+// 2.50.0 (§19, 165; Liviu, 30 dec.: „benzile sa fie cat mai slim”)
+const inalt = (Lz, id) => { const b = Lz.benzi.find((x) => x.id === id); return b.v1 - b.v0; };
+const pornirile = (...cine) => cine.map((c, i) => ({ id: `d${i}`, titlu: `Pornirea ${i}`, cine: c }));
+test('S293: benzile, cât mai înguste: oricâte declanșatoare, pe un singur rând; fără o săgeată care trece prin alt cerc', () => {
+  for (const l of [['client', 'client'], ['client', 'client', 'client'], ['client', 'client', 'client', 'client'], ['vanzari', 'vanzari', 'vanzari'], ['tehnic', 'tehnic'], ['client', 'client', 'client', 'vanzari', 'vanzari'], ['tehnic', 'tehnic', 'vanzari', 'client', 'client']]) {
+    for (const trimite of [null, { cui: 'client', ce: 'Prezentarea' }]) for (const desfacute of [new Set(), new Set(['recomandare'])]) {
+      const cu = (cine) => { const m = { ...calificare(), declansatoare: pornirile(...cine) }; m.activitate.discutie = { ...m.activitate.discutie, trimite }; return pune(m, { desfacute }); };
+      const { g, Lz } = cu(l);
+      const unul = cu(['client']).Lz;
+      const st = g.noduri.filter((n) => n.fel === 'start');
+      assert.ok(st.length === l.length && st.every((n) => n.rand === 0 && n.x <= g.N['a:discutie'].x), l.join());
+      assert.strictEqual(new Set(st.map((n) => `${n.banda}:${n.col}`)).size, l.length, 'fiecare cu locul lui');
+      assert.ok(st.every((n) => are(g, n.id, 'a:discutie').pts));
+      assert.strictEqual(inalt(Lz, 'afara:client'), inalt(unul, 'afara:client'), `banda clientului nu crește: ${l.join()}`);
+      curat(g);
+    }
+  }
+  // ce urcă din prima activitate are drumul liber: declanșatorul nu mai stă deasupra ei
+  const m = calificare(); m.activitate.discutie = { ...m.activitate.discutie, trimite: { cui: 'client', ce: 'Prezentarea' } };
+  const { g } = pune(m);
+  assert.deepStrictEqual([g.N['m:discutie'].rand, g.N['m:discutie'].col, g.N['a:discutie'].col, g.N['start:direct'].col], [0, 2, 2, 1]);
+  // pe telefon, fiecare rămâne unde era
+  const tel = pune({ ...calificare(), declansatoare: pornirile('client', 'client', 'client') }, { unSir: true });
+  assert.deepStrictEqual(tel.g.noduri.filter((n) => n.fel === 'start').map((n) => [n.col, n.rand]), [[0, 0], [0, 1], [0, 2]]);
+  curat(tel.g);
+});
+
+test('S293: după decizia clientului, sfârșitul lasă loc la ce primește de la activitatea următoare', () => {
+  const dz = { intrebare: 'Acceptă?', ia: 'client', iesiri: [ies('da', 'mai-departe'), ies('nu', 'sfarsit', 'pierdut')] };
+  const cu = (predare) => pune(calificare({ discutie: act('Discuția', 'vanzari', { decizie: dz }), predare: act('Predarea', 'vanzari', predare) }));
+  for (const predare of [{ trimite: { cui: 'client', ce: 'Simularea' } }, { decizie: { ...dz, intrebare: 'Mai vrea ceva?' } }]) {
+    const { g } = cu(predare);
+    assert.ok(g.noduri.filter((n) => n.banda === 'afara:client').every((n) => n.rand === 0), 'totul pe rândul dintâi');
+    curat(g);
+  }
+  const fara = cu({}).g;
+  assert.strictEqual(fara.N['a:predare'].col, fara.N['a:discutie'].col + 1, 'fără ceva de primit, nicio coloană în plus');
+});
+
+test('S293: un gest de lângă drum stă și el pe rândul dintâi, după sfârșit; săgeata lui trece pe sub rând și intră în plic de jos', () => {
+  const cu = (ia, iesiri) => pune(calificare({ discutie: act('Discuția', 'vanzari', { decizie: { intrebare: 'Bun?', ia, iesiri } }) }));
+  const cazuri = [
+    [cu('client', [ies('da', 'mai-departe'), ies('nu', 'sfarsit', 'pierdut', { cui: 'client', ce: 'Mulțumiri' })]).g, 'm:discutie:pierdut'],
+    [cu(null, [ies('da', 'mai-departe', null, { cui: 'client', ce: 'Confirmarea' }), ies('nu', 'sfarsit', 'pierdut', { cui: 'client', ce: 'Mesaj de refuz' })]).g, 'm:discutie:mai-departe'],
+  ];
+  cazuri.forEach(([g, gest]) => {
+    assert.ok(g.noduri.filter((n) => n.banda === 'afara:client').every((n) => n.rand === 0));
+    const mu = g.muchii.find((x) => x.la === gest);
+    const [a, z] = mu.pts.slice(-2);
+    assert.deepStrictEqual([mu.k, a[0] === z[0], a[1] > z[1]], ['G', true, true]);
+    assert.ok(g.N[gest].col > g.noduri.find((n) => n.fel === 'pierdut').col);
+    curat(g);
+  });
+});
+
+test('S293: banda rolului principal e puțin mai înaltă, socotită din proces: la egalitate niciuna, iar o fază strânsă n-o mută', () => {
+  const m = (roluri, plus = {}) => { const ids = roluri.map((_, i) => `x${i}`); return { id: 'p', titlu: 'P', rezultat: 'r', declansator: { fel: 'om' }, din_afara: [], sfarsituri: [], faze: [], benzi: [], goluri: [], subprocese: [], activitati: ids, activitate: Object.fromEntries(ids.map((id, i) => [id, act(`Pasul ${i}`, roluri[i])])), ...plus }; };
+  const benzi = (x, opt) => { const { Lz } = pune(x, opt); return ['rol:vanzari', 'rol:tehnic'].map((b) => inalt(Lz, b)); };
+  const [v, t] = benzi(m(['tehnic', 'vanzari', 'vanzari']));
+  assert.strictEqual(v - t, 24);
+  assert.deepStrictEqual(benzi(m(['tehnic', 'vanzari'])), [t, t], 'la egalitate');
+  const cuFaza = m(['vanzari', 'tehnic', 'vanzari'], { faze: [{ id: 'f', titlu: 'Faza', activitati: ['x1', 'x2'] }] });
+  const strans = pune(cuFaza, { strante: new Set(['f']) }).g;
+  assert.deepStrictEqual([strans.bandaPrincipala, pune(cuFaza).g.bandaPrincipala], ['rol:vanzari', 'rol:vanzari']);
+  // un singur rol: nimic de deosebit
+  assert.strictEqual(pune(m(['vanzari', 'vanzari'])).g.bandaPrincipala, null);
 });
 
 test('S286: subprocesul care se încheie singur: fără săgeată înapoi, strâns și desfăcut; decizia de umplutură de până acum se desenează la fel', () => {

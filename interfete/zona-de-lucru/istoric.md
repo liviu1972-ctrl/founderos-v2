@@ -1,5 +1,9 @@
 # Istoricul Zonei de lucru
 
+## 1.37.0, 30 dec. 2026
+
+Diagrama are benzile cât mai înguste (piesele comune, odată cu aplicația founderOS 2.50.0). Rămâne pe contractul 1.18.
+
 ## 1.36.0, 30 dec. 2026
 
 Procesul chemat, cu întoarcere. La „Gata” se vede că urmează alt proces și cine răspunde de el; pagina cazului spune ce așteaptă, cu legătura la cazul de acolo, iar cel de acolo spune din ce caz a fost chemat. Când procesul chemat se încheie fără rezultat, primești un task cu alegerile: mergem mai departe, îl cerem din nou sau închidem. Când se lucrează în alt sistem, taskul de aici îl urmărește, cu adresa lui. Diagrama arată banda „Alte procese” (piesele comune, odată cu aplicația founderOS 2.49.0). Rămâne pe contractul 1.18; cele noi le vede doar cu programul de la contractul 1.30.

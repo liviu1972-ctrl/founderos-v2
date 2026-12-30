@@ -1,5 +1,9 @@
 # Istoricul interfeței de bază
 
+## 2.50.0, 30 dec. 2026
+
+Benzile diagramei, cât mai înguste (Liviu, 30 dec., pe Contractarea de la Yobi Manufacturing; aspectul, aprobat de el). Declanșatoarele stau toate pe un rând, înaintea primei activități, iar ultimul, când se poate, chiar deasupra ei, cu săgeata dreaptă în jos și numele deasupra cercului. Un mesaj trimis pe lângă drum („Mulțumiri”, după un refuz) stă pe același rând cu sfârșitul, iar săgeata lui trece pe sub rând. După decizia cuiva din afară rămâne o coloană liberă și când activitatea următoare îi trimite ceva sau îi lasă lui o decizie. Banda rolului cu cele mai multe activități e cu 24 mai înaltă; la egalitate, niciuna. Diagrama crește în lungime, nu în înălțime. Pe telefon, diagrama rămâne la fel, iar bara de mărire stă pe rândul ei, deasupra: acoperea numele celui de-al treilea declanșator.
+
 ## 2.49.0, 30 dec. 2026
 
 Procesul chemat, cu întoarcere (metodologia 1.11, contractul 1.30; Liviu, 30 dec., pe Contractarea de la Yobi Manufacturing). Un proces care cheamă alt proces și îi așteaptă rezultatul îl arată ca o cutie cu margine groasă, cu numele lui și cine răspunde, pe banda „Alte procese”, care apare doar când e nevoie; rolurile din el nu primesc bandă aici. Clicul pe cutie deschide diagrama lui, iar ce dă el cuiva din afară pleacă de la cutie, cu săgeată punctată. În vederea „Listă”, procesul chemat stă după activitatea de la care se cheamă. O activitate de la care se cheamă un proces sau la care se întoarce nu se șterge cu mouse-ul, ci vorbind.

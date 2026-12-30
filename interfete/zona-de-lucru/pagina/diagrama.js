@@ -476,7 +476,14 @@
       const t2 = p ? `${p.stare || ''}${A[n.ref].maiMulte ? ` +${A[n.ref].maiMulte}` : ''}`.trim() : '';
       mu.preda = { act: n.ref, text: p ? `${p.titlu}${p.stare ? ` · ${p.stare}` : ''}${A[n.ref].maiMulte ? ` +${A[n.ref].maiMulte}` : ''}` : null, t1: p ? p.titlu : null, t2 };
     });
-    return { noduri, muchii, ramuri, jos, P, benzi, N, faze, mesaje, starturi };
+    // 2.50.0 (§19, 165): banda rolului principal, cel cu cele mai multe activități pe șirul principal al procesului (din
+    // proces, nu din ce se vede: o fază strânsă nu mută înălțimea); la egalitate, sau cu un singur rol, niciuna
+    const cate = {};
+    vii.forEach((id) => { const b = bandaCui(A[id].rol); cate[b] = (cate[b] || 0) + 1; });
+    const max = Math.max(0, ...Object.values(cate));
+    const cele = Object.keys(cate).filter((b) => cate[b] === max);
+    const bandaPrincipala = cele.length === 1 && Object.keys(cate).length > 1 ? cele[0] : null;
+    return { noduri, muchii, ramuri, jos, P, benzi, N, faze, mesaje, starturi, bandaPrincipala };
   }
 
   // ---------- 2b. Diferența dintre două modele: ce apare, ce dispare, ce se schimbă (din machetă, 31a) ----------
@@ -578,6 +585,8 @@
     cor: { oriz: 22, vert: 24 }, corSus: { oriz: 14, vert: 4 }, bandaMin: { oriz: 108, vert: 0 }, cap: 182, faza: { oriz: 34, vert: 30 },
     // 2.22.0: pe telefon, între două cutii cu un obiect predat, loc pentru cilindru și numele lui
     obiect: { vert: 70 },
+    // 2.50.0: cu cât e mai înaltă banda rolului principal
+    principala: 24,
   };
   const FONT_OB = '650 12.5px Inter, "Segoe UI", sans-serif'; // px: geometria diagramei
   // Literele cu care se măsoară textele: în unitățile diagramei (contractul 1.10: geometria unui desen rămâne în pixeli;
@@ -610,6 +619,34 @@
   }
   function curata(p) { const r = [p[0]]; for (let i = 1; i < p.length; i++) { const l = r[r.length - 1]; if (Math.abs(l[0] - p[i][0]) > 0.01 || Math.abs(l[1] - p[i][1]) > 0.01) r.push(p[i]); } return r; }
 
+  // 2.50.0 (§19, 165; Liviu, 30 dec.: „benzile sa fie cat mai slim”): declanșatoarele unei benzi stau toate pe rândul ei
+  // dintâi, unul lângă altul, înaintea primei activități; diagrama crește în lungime, nu în înălțime. Când sunt mai multe pe
+  // o bandă de deasupra, ultimul stă chiar deasupra primei activități, cu săgeata dreaptă în jos (W), dacă locul e liber și
+  // din activitate nu urcă nimic. Celelalte merg pe culoarul lor până în dreptul activității (A); dacă drumul e ocupat de
+  // declanșatoarele rolului ei, pe coridorul de deasupra lor (E, iar cele de pe banda ei, I).
+  function asazaPornirile(g, bi) {
+    const N = g.N;
+    const a = N[g.P[1]];
+    const peB = {};
+    g.starturi.forEach((id) => (peB[N[id].banda] = peB[N[id].banda] || []).push(id));
+    const alui = (peB[a.banda] || []).length;
+    // ce pleacă din activitate în sus: un mesaj sau o decizie a cuiva de deasupra
+    const urca = g.muchii.some((m) => m.de === a.id && N[m.la] && bi[N[m.la].banda] < bi[a.banda]);
+    const deasupra = Object.keys(peB).filter((b) => bi[b] < bi[a.banda] && peB[b].length > 1).sort((x, y) => bi[y] - bi[x])[0];
+    // și un subproces pornit „oricând” pe o bandă dintre ele îi poate sta în drum
+    const intre = g.ramuri.some((r) => r.dep === 'start' && r.items.some((id) => bi[N[id].banda] > bi[deasupra] && bi[N[id].banda] < bi[a.banda]));
+    const drept = deasupra && !urca && !intre ? deasupra : null;
+    const tinta = Math.max(...Object.keys(peB).map((b) => peB[b].length - (b === drept ? 1 : 0)));
+    const col = {};
+    const fel = {};
+    Object.keys(peB).forEach((b) => peB[b].forEach((id, i) => {
+      col[id] = tinta - peB[b].length + i + (b === drept ? 1 : 0);
+      const lipit = col[id] === tinta - 1;
+      fel[id] = col[id] === tinta ? 'W' : lipit || !alui ? 'A' : b === a.banda ? 'I' : 'E';
+    }));
+    return { tinta, col, fel, sus: drept ? { [drept]: true } : {} };
+  }
+
   // opt: { orient: 'oriz' | 'vert', masoara(text, font) }
   function aseaza(g, opt = {}) {
     const o = opt.orient === 'vert' ? 'vert' : 'oriz';
@@ -629,8 +666,11 @@
     // o decizie luată în altă bandă (de client) stă în coloana activității ei, deasupra sau dedesubt
     const bi = Object.fromEntries(g.benzi.map((b, i) => [b.id, i]));
     let c = 0;
+    const porniri = o === 'oriz' && g.starturi.length > 1 ? asazaPornirile(g, bi) : null;
     g.P.forEach((id) => {
       const n = N[id];
+      if (id === 'start' && porniri) c = porniri.col[id];
+      if (id === g.P[1] && porniri) c = porniri.tinta;
       const act = id.startsWith('d:') ? N[`a:${id.slice(2)}`] : null;
       n.col = act && act.banda !== n.banda ? act.col : c;
       let rez = 0;
@@ -662,16 +702,30 @@
       });
       // 2.48.0: o coloană liberă după o decizie cu un gest alături de drum, pentru plicul lui; și după decizia cuiva din afară
       // urmată de sfârșit în banda lui, ca sfârșitul fără rezultat să stea lângă ea, nu sub ea, în drumul săgeții care urcă
+      // 2.50.0: și când activitatea următoare îi trimite ceva sau îi lasă lui o decizie: altfel ce primește ar coborî pe
+      // rândul al doilea
       const inAlta = act && act.banda !== n.banda;
+      const urmA = N[g.P[kP + 1]];
+      const urmD = N[g.P[kP + 2]];
+      const ocupat = !!urmA && (urmA.banda === n.banda || g.mesaje.some((b) => b.dep === urmA.id && !b.alaturi && N[b.id].banda === n.banda)
+        || (!!urmD && urmD.fel === 'decizie' && urmD.ref === urmA.ref && urmD.banda === n.banda));
       if (o === 'oriz' && (g.mesaje.some((b) => b.alaturi && (b.dep === id || (inAlta && b.dep === act.id)))
-        || (inAlta && g.jos.some((b) => b.dep === id) && N[g.P[kP + 1]] && N[g.P[kP + 1]].banda === n.banda))) rez = Math.max(rez, 1);
+        || (inAlta && g.jos.some((b) => b.dep === id) && ocupat))) rez = Math.max(rez, 1);
+      // 2.50.0: câte un loc pe rândul 0 pentru fiecare gest de alături, după sfârșitul de acolo
+      const gesturi = o === 'oriz' ? g.mesaje.filter((b) => b.alaturi && (b.dep === id || (inAlta && b.dep === act.id)) && bi[N[b.id].banda] < bi[N[b.dep].banda]) : [];
+      if (gesturi.length) {
+        const b0 = N[gesturi[0].id].banda;
+        const sfarsite = inAlta && b0 === n.banda ? g.jos.filter((b) => b.dep === id).length : g.mesaje.filter((b) => b.dupa && N[b.id].banda === b0 && g.mesaje.some((x) => x.id === b.dep && x.dep === id && !x.alaturi)).length;
+        const sus = !!urmA && (urmA.banda === b0 || (!!urmD && urmD.fel === 'decizie' && urmD.ref === urmA.ref && urmD.banda === b0) || g.mesaje.some((b) => b.dep === urmA.id && N[b.id].banda === b0));
+        rez = Math.max(rez, gesturi.length + sfarsite - (sus ? 0 : 1));
+      }
       // pe telefon, sub o cutie dintr-o ramură care trimite ceva, loc pentru plic
       if (o === 'vert' && rs.some((r) => r.items.some((x) => g.mesaje.some((b) => b.dep === x)))) rez += 1;
       c = n.col + 1 + rez;
     });
     g.ramuri.forEach((r) => r.items.forEach((id, k) => { N[id].col = r.col0 + k; }));
     g.jos.forEach((b) => { N[b.id].col = N[b.dep].col; });
-    g.starturi.slice(1).forEach((id) => { N[id].col = 0; });
+    g.starturi.slice(1).forEach((id) => { N[id].col = porniri ? porniri.col[id] : 0; });
     // 2.46.0: ramurile unei decizii care atârnă (decizie după decizie, în afara drumului principal) încep lângă ea
     g.ramuri.filter((r) => r.col0 === undefined && N[r.dep]).forEach((r) => { r.col0 = N[r.dep].col + 1; r.items.forEach((id, k) => { N[id].col = r.col0 + k; }); });
     // 2.43.0: subprocesele fluxului de valoare stau în coloana procesului lor
@@ -684,6 +738,15 @@
     const intre = (a, z) => [...Array(Math.max(0, z - a - 1))].map((_, i) => a + 1 + i);
     const pune = (b, r, cc) => { ocup[b] = ocup[b] || {}; ocup[b][r] = ocup[b][r] || new Set(); ocup[b][r].add(cc); };
     g.noduri.forEach((n) => { if (n.principal) { n.rand = 0; pune(n.banda, 0, n.col); are[n.banda] = true; } });
+    // 2.50.0: declanșatoarele, pe rândul 0 al benzii lor, înaintea ramurilor
+    if (porniri) g.starturi.forEach((id) => {
+      const n = N[id];
+      n.rand = 0;
+      pune(n.banda, 0, n.col);
+      n.numeSus = !!porniri.sus[n.banda];
+      const mu = g.muchii.find((x) => x.de === id && x.la === g.P[1]);
+      if (mu) mu.fel = porniri.fel[id];
+    });
     // ce atârnă de o decizie (un sfârșit fără rezultat): lângă ea, dacă locul e liber în banda ei; altfel dedesubt
     g.jos.forEach((b) => {
       const n = N[b.id];
@@ -707,7 +770,7 @@
         ns.forEach((n) => { n.rand = rr; pune(b, rr, n.col); });
       });
     });
-    // 2.48.0: celelalte declanșatoare, sub primul; primirile, în dreptul celui care trimite; sfârșitul, după ele
+    // 2.48.0: celelalte declanșatoare (pe telefon), sub primul; primirile, în dreptul celui care trimite; sfârșitul, după ele
     // Locul din coloană prin care trece o săgeată dreaptă (W, de la o bandă la alta, sau U, a unui gest) nu primește nimic.
     const poz = (b, rr) => bi[b] * 1000 + rr;
     const asezat = (n) => n && n.rand !== undefined && n.col !== undefined;
@@ -726,8 +789,9 @@
     };
     // drumul drept din `d` în sus, până în rândul `rr` al benzii `b`, nu trece prin nimic (cu capătul, când săgeata cotește)
     const susLiber = (d, b, rr, cuCapat) => !g.noduri.some((x) => x !== d && asezat(x) && x.col === d.col && poz(x.banda, x.rand) < poz(d.banda, d.rand) && poz(x.banda, x.rand) >= poz(b, rr) + (cuCapat ? 0 : 1));
-    g.starturi.slice(1).forEach((id) => langa(N[id], 0, 0));
-    g.mesaje.forEach((b) => {
+    if (!porniri) g.starturi.slice(1).forEach((id) => langa(N[id], 0, 0));
+    // 2.50.0: gesturile de alături la urmă: întâi ce are un singur loc bun
+    (o === 'oriz' ? [...g.mesaje.filter((b) => !b.alaturi), ...g.mesaje.filter((b) => b.alaturi)] : g.mesaje).forEach((b) => {
       const n = N[b.id];
       const d = N[b.dep];
       const mu = g.muchii.find((x) => x.de === b.dep && x.la === b.id);
@@ -745,6 +809,8 @@
       // drum liber, în coloana următoare
       const maxR = Math.max(0, ...g.noduri.filter((x) => asezat(x) && x.banda === n.banda).map((x) => x.rand)) + 1;
       if (!b.alaturi && n.banda !== d.banda) for (let rr = 0; rr <= maxR; rr++) if (liber(n.banda, rr, [d.col]) && susLiber(d, n.banda, rr)) { n.col = d.col; n.rand = rr; pune(n.banda, rr, d.col); mu.fel = 'W'; return; }
+      // 2.50.0: tot pe rândul 0, puțin mai încolo, cu săgeata pe coridorul de sub el și în sus, în plic (G); altfel dedesubt
+      if (bi[n.banda] < bi[d.banda]) for (let cc = d.col + 2; cc <= d.col + 4 && !liber(n.banda, 0, [d.col + 1]); cc++) if (liber(n.banda, 0, [cc]) && !taiat(n.banda, 0, cc)) { n.col = cc; n.rand = 0; pune(n.banda, 0, cc); mu.fel = 'G'; return; }
       langa(n, d.col + 1, 0);
       if (n.col === d.col + 1 && bi[n.banda] < bi[d.banda] && susLiber(d, n.banda, n.rand, true) && !g.muchii.some((x) => x.de === d.id && (x.fel === 'W' || (x.preda && x.preda.text && N[x.la] && N[x.la].col === d.col)))) mu.fel = 'U';
     });
@@ -759,6 +825,7 @@
     const latEt = {};
     const corEt = {};
     const unC = {};
+    const pistaS = {};
     g.muchii.forEach((m) => {
       const s = N[m.de];
       const t = N[m.la];
@@ -793,9 +860,17 @@
         if (m.eticheta) corEt[ck] = g.noduri.some((x) => x.primulDin && x.banda === s.banda && x.rand === 0) ? 40 : 30;
       }
       const drept = s.banda === t.banda && s.rand === t.rand;
-      // pornirile merg pe aceeași pistă și se unesc înaintea primei activități
-      if (k === 'A' && !drept && s.start && piste.start) m.g = piste.start;
-      else if (k === 'A' && !drept) { m.g = [`g${s.col}`, ia(`g${s.col}`)]; if (s.start) piste.start = m.g; }
+      // pornirile merg pe aceeași pistă și se unesc înaintea primei activități (2.50.0: pe fiecare culoar și coridor, una)
+      const comuna = (kk) => { pistaS[kk] = pistaS[kk] || [kk, ia(kk)]; return pistaS[kk]; };
+      if (s.start && t.id === g.P[1] && (k === 'I' || k === 'E')) {
+        const ck = `${t.banda}:${t.rand - 1}`;
+        pistaS[ck] = pistaS[ck] || [ck, ia(`c${ck}`)];
+        m.c = pistaS[ck];
+        m.g2 = comuna(`g${t.col - 1}`);
+        if (k === 'E') m.g = comuna(`g${s.col}`);
+        return;
+      }
+      if (k === 'A' && !drept) m.g = s.start ? comuna(`g${s.col}`) : [`g${s.col}`, ia(`g${s.col}`)];
       if (k === 'C') {
         m.g = [`g${s.col}`, ia(`g${s.col}`)];
         m.sus = deasupra(s, t);
@@ -812,6 +887,7 @@
         }
       }
       if (k === 'B') { const ck = `${s.banda}:${s.rand}`; m.c = [ck, ia(`c${ck}`)]; m.g = [`g${t.col - 1}`, ia(`g${t.col - 1}`)]; }
+      if (k === 'G') { m.g = [`g${s.col}`, ia(`g${s.col}`)]; const ck = `${t.banda}:${t.rand}`; m.c = [ck, ia(`c${ck}`)]; }
       // E: din dreapta deciziei, pe culoarul ei, pe coridorul de deasupra țintei, apoi pe culoarul dinaintea țintei
       if (k === 'E') { m.g = [`g${s.col}`, ia(`g${s.col}`)]; const ck = `${t.banda}:${t.rand - 1}`; m.c = [ck, ia(`c${ck}`)]; m.g2 = [`g${t.col - 1}`, ia(`g${t.col - 1}`)]; }
       if (m.eticheta && k === 'E') { const w = o === 'oriz' ? lat(m.eticheta, FONT_ET) + 26 : 34; latEt[t.col - 1] = Math.max(latEt[t.col - 1] || 0, w); }
@@ -875,7 +951,8 @@
       locCor[-1] = [vv, vv + corH(b.id, -1)];
       vv += corH(b.id, -1);
       for (let r = 0; r < nr; r++) { vv += strans.has(b.id) ? 2 : K.tag[o]; const h = randH[`${b.id}:${r}`] || 60; locR[r] = vv + h / 2; vv += h; locCor[r] = [vv, vv + corH(b.id, r)]; vv += corH(b.id, r); }
-      const h = Math.max(vv, b.altele ? 0 : K.bandaMin[o]);
+      // 2.50.0: banda rolului principal, puțin mai înaltă, cât stă pe un singur rând (cu două, e deja cea mai înaltă)
+      const h = Math.max(vv, b.altele ? 0 : K.bandaMin[o]) + (o === 'oriz' && b.id === g.bandaPrincipala && nr < 2 ? K.principala : 0);
       const dv = (h - vv) / 2;
       Object.keys(locR).forEach((r) => { randC[`${b.id}:${r}`] = v + dv + locR[r]; });
       Object.keys(locCor).forEach((r) => { cor[`${b.id}:${r}`] = [v + dv + locCor[r][0], v + dv + locCor[r][1]]; });
@@ -911,6 +988,10 @@
       let p;
       if (m.k === 'A') { const a = port(s, 'f'); const z = port(t, 's'); if (m.g) { const x = gx(s.col, m.g[1]); p = [a, [x, a[1]], [x, z[1]], z]; } else p = [a, z]; }
       else if (m.k === 'S') { const a = port(s, 'u'); const z = port(t, 'u'); const y = cy(m.c[0], m.c[1]); p = [a, [a[0], y], [z[0], y], z]; }
+      // 2.50.0: G, un gest de alături, pe rândul dintâi al celui care primește: pe culoar în sus, pe sub rând, apoi în plic
+      else if (m.k === 'G') { const a = port(s, 'f'); const z = port(t, 'j'); const x = gx(s.col, m.g[1]); const y = cy(m.c[0], m.c[1]); p = [a, [x, a[1]], [x, y], [z[0], y], z]; }
+      // 2.50.0: I, un declanșator de pe banda primei activități, peste cele de după el: pe coridorul de deasupra, apoi în ea
+      else if (m.k === 'I') { const a = port(s, 'u'); const z = port(t, 's'); const y = cy(m.c[0], m.c[1]); const x = gx(t.col - 1, m.g2[1]); p = [a, [a[0], y], [x, y], [x, z[1]], z]; }
       else if (m.k === 'R') { const a = port(s, 'f'); const z = port(t, 's'); const x = gx(t.col - 1, m.g[1]); p = [a, [x, a[1]], [x, z[1]], z]; }
       // 2.48.0: U, un gest de alături: din vârful de sus al rombului, apoi spre plic; P, pe telefon, din cutie spre plicul ei
       else if (m.k === 'U') { const a = port(s, 'u'); const z = port(t, 's'); p = [a, [a[0], z[1]], z]; }
@@ -1414,7 +1495,9 @@
     } else if (n.fel === 'start' || n.fel === 'sfarsit' || n.fel === 'pierdut') {
       k.push(E('circle', { class: 'corp', cx: f1(n.x), cy: f1(n.y), r: n.fel === 'start' ? 17 : 15.5 }));
       const cl = n.fel === 'start' ? 'ts' : 'ts tare';
-      if (vert && n.fel === 'start') { const l = rupe(lat, n.titlu, FS13, n.w, 2); const t = [...l.map((x) => [x, 'ts tare']), ...(n.cui ? [[`pornește: ${mic(n.cui)}`, 'cine']] : [])]; t.forEach(([x, c], i) => k.push(textLinii([x], n.x, n.y - 28 - (t.length - 1 - i) * 16, 16, c, 'middle'))); }
+      // 2.50.0: numele deasupra, când un declanșator de pe bandă are săgeata în jos (ca la ce primește cel din afară)
+      if (!vert && n.fel === 'start' && n.numeSus) { const l = rupe(lat, n.titlu, FS13, n.w + 18, 2); k.push(textLinii(l, n.x, n.y - 28 - (l.length - 1) * 8, 16, cl, 'middle')); }
+      else if (vert && n.fel === 'start') { const l = rupe(lat, n.titlu, FS13, n.w, 2); const t = [...l.map((x) => [x, 'ts tare']), ...(n.cui ? [[`pornește: ${mic(n.cui)}`, 'cine']] : [])]; t.forEach(([x, c], i) => k.push(textLinii([x], n.x, n.y - 28 - (t.length - 1 - i) * 16, 16, c, 'middle'))); }
       else if (vert && n.fel === 'sfarsit') k.push(textLinii(rupe(lat, n.titlu, FS13, n.w / 2 + 40, 2), n.x + 26, n.y, 16, cl));
       else { const l = rupe(lat, n.titlu, FS13, n.fel === 'sfarsit' ? n.w - 24 : n.w + 18, 3); k.push(textLinii(l, n.x, n.y + 30 + (l.length - 1) * 8, 16, cl, 'middle')); }
     } else if (n.fel === 'proces') {

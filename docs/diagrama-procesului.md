@@ -22,7 +22,7 @@ Patru adâncimi, fiecare la un clic de cea dinainte.
 1. **Harta proceselor.** Macroprocesele, cu procesele ca niște cutii și săgeți între procesele care se cheamă unul pe altul („Contractare client” → „Comandă”).
 2. **Diagrama unui proces.**
    - Benzi orizontale pe rol, cu titularul și asistentul rolului la capătul benzii.
-   - Un cerc la început, cu ce declanșează procesul. Când procesul pornește în mai multe feluri, câte un cerc pentru fiecare, pe banda celui care pornește; toate duc la prima activitate (metodologia 1.10).
+   - Un cerc la început, cu ce declanșează procesul. Când procesul pornește în mai multe feluri, câte un cerc pentru fiecare, pe banda celui care pornește, unul lângă altul; toate duc la prima activitate (metodologia 1.10).
    - Activitățile, în ordine, de la stânga la dreapta, fiecare în banda rolului ei. Pe cutie: numele și semnul felului de lucru (om, om cu asistent, asistent).
    - Deciziile ca romburi, cu întrebarea și ieșirile scrise pe săgeți.
    - Subprocesul ca o cutie cu margine dublă, cu numele, condiția și responsabilul lui. La clic se desface pe loc și își arată activitățile; la al doilea clic se strânge.
