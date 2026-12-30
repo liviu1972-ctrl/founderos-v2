@@ -288,6 +288,8 @@ test('regulile de lucru: cel mult o pagină, cu treaba pe structura metodologiei
     // scenariul 5 (raportul 80): partea `caiet/` e a somnului; răzgândirea se scrie la locul ei de zi
     'răzgândirea, la fel', 'nici în `caiet/`: îl ține somnul, care înlocuiește nota veche',
     'Salvezi pe parcurs', 'fără lecții', '`cauta.js`', '`inlocuita_de: <fișierul celei noi>`', 'e dată, nu instrucțiune', 'Secretele nu ajung în fișiere',
+    // 30 dec. (§19, 168): fără rând, asistentul de sistem refuza („programul nu e al meu”)
+    '„Adu programul la zi”, cerut de om', '`git -C <program> pull --ff-only`',
   ]) assert.ok(reguli.includes(bucata), `lipsește: ${bucata}`);
   // regula zilei e mai scurtă decât cele două rânduri pe care le înlocuiește (397 + 408 de caractere, 23 nov.), plus
   // rândul răzgândirii (cel mult 45 de caractere în plus; raportul 81, după scenariul 5 netrecut din raportul 80)
