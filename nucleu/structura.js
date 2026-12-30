@@ -1,5 +1,5 @@
 'use strict';
-// Așezarea pe disc și structura unui loc (§5, §6), după metodologia FounderOS: Sistemul Operațional (macroprocese,
+// Așezarea pe disc și structura unui loc (§5, §6), după Metodologia Organizația adaptivă: Sistemul Operațional (macroprocese,
 // procese, activități, cazuri), Sistemul de Creștere (strategii, proiecte, livrabile), taskurile, comune celor două,
 // și Jurnalul Operațional. Ierarhia se ține prin trimiteri în antet, nu prin foldere în foldere: un nivel opțional
 // (divizie, subproces, etapă) nu schimbă nicio cale. Toate căile programului se iau de aici; nimeni nu le compune de mână.

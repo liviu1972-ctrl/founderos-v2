@@ -1,6 +1,6 @@
 # Obiectele organizației și promisiunea de valoare: ce știu de la școală
 
-Scrisă din metodologia FounderOS 1.4 (§3, §3a, §5, §17) și, pe limba noastră, din metoda autoarei (profilurile de client, caracteristica, avantajul și beneficiul, predările); verificată pe 1 decembrie 2026; lista e în [surse.md](surse.md). Forma fișierelor (`operational/obiecte/<id>.md`, `promisiune.md`, intrarea și rezultatul ca obiecte, `criteriu_predare`) e în pagina programului din loc, `cunoastere/diagrama.md`.
+Scrisă din Metodologia Organizația adaptivă 1.4 (§3, §3a, §5, §17) și, pe limba noastră, din metoda autoarei (profilurile de client, caracteristica, avantajul și beneficiul, predările); verificată pe 1 decembrie 2026; lista e în [surse.md](surse.md). Forma fișierelor (`operational/obiecte/<id>.md`, `promisiune.md`, intrarea și rezultatul ca obiecte, `criteriu_predare`) e în pagina programului din loc, `cunoastere/diagrama.md`.
 
 Vine cu pachetul și se aduce la zi la sursa lui, nu aici: ce aflu lucrând în organizație ține programul, în caietul meu.
 
@@ -20,7 +20,13 @@ Matricea ei se scrie pe fiecare profil de client:
 
 **Cum o scot de la fondator.** Fondatorul știe de obicei caracteristicile produsului mai bine decât ce câștigă clientul din ele. Îl duc pe trei trepte: ce am pus în produs (caracteristica) → ce devine posibil pentru client (avantajul) → ce câștigă el (beneficiul). Promisiunea se scrie din beneficii, nu din caracteristici. Același produs poate avea două profiluri de client cu nevoi diferite (unul la început de drum, care caută sprijin și investiție mică; unul cu volume mari, care caută predictibilitate și preț pe bucată): atunci sunt două profiluri, nu unul amestecat.
 
-Un client care plătește e deja un semn că promisiunea a fost recunoscută. Primele vânzări nu o validează de tot: întreb dacă experiența clientului confirmă ce s-a promis și dacă organizația poate livra repetabil, în condiții sustenabile.
+Un client care plătește e deja un semn că promisiunea a fost recunoscută. Primele vânzări nu o validează de tot: întreb dacă experiența clientului confirmă ce s-a promis și dacă organizația poate livra repetabil, în condiții sustenabile. Întâi o primă variantă, încercată cu clienți adevărați (MVP); procesele pentru un volum mare vin după ce piața confirmă (metodologia 1.12, §3).
+
+Feedbackul clientului trebuie să ajungă la oamenii care au lucrat la rezultat, nu doar la conducere. Întreb: „Cum află cel care a făcut produsul ce a zis clientul?”
+
+## Codul de apartenență
+
+Principiile după care oamenii organizației aleg să lucreze împreună (metodologia 1.12, §3). Îl scriu oamenii, pornind de la intenția fondatorului; eu pot pune întrebările: ce înseamnă responsabilitatea între doi colegi, cum privim o greșeală, ce facem când o procedură nu mai e adevărată, cum cerem sprijin și dăm feedback. Nu e regulamentul asistenților (`reguli.md`) și programul nu are un loc al lui pentru el: dacă organizația îl vrea scris, propun o pagină în cunoașterea ei. Nu-l cer la onboarding.
 
 ## Obiectele
 
@@ -40,6 +46,7 @@ Un **obiect** e un lucru pe care organizația îl primește, îl transformă sau
 2. Caut în obiectele organizației (`node <program>/model.js obiecte`) unul cu același sens. Când un nume nou seamănă cu unul existent, întreb: „«oferta acceptată» e oferta din Ofertare?”. Celelalte nume sub care apare (cum îi spun oamenii, cum îi spune un sistem) merg la `alte_nume`.
 3. Pentru fiecare stare nouă cer criteriul („când e un lead calificat?”). Fără criteriu, starea rămâne; programul nu o socotește gol, deci criteriul lipsă îl cer eu, ca întrebare.
 4. La fiecare săgeată care trece de la o bandă la alta cer criteriul de predare.
+   La o ofertă, reperul care contează e politica comercială: ce reducere poate da singur cel care negociază, ce marjă e protejată, când cere o analiză.
 5. Scriu obiectul nou sau starea nouă doar după „da”.
 
 ## Baza de cunoștințe

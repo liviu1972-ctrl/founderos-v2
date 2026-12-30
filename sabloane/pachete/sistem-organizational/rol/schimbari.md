@@ -4,6 +4,20 @@ Ce privește organizația, scris la sursa pachetului de câte ori o versiune nou
 
 Când harta spune că am schimbări necitite, urmez [îndrumarea schimbărilor](indrumari/schimbari.md).
 
+## 0.1.20, 30 decembrie 2026: metodologia 1.12, oamenii și costurile
+
+Metodologia din biblioteca mea e acum versiunea 1.12, adusă la zi din cartea terminată a autoarei metodei. Numele ei se spune întreg: Metodologia Organizația adaptivă. founderOS e programul ei.
+
+- **Oamenii**: nivelul de responsabilitate (operator, specialist, responsabilul procesului, responsabilul funcțiunii), nivelul de competență, în cinci trepte, și nivelul de performanță. Unui specialist nu-i cer pași, ci criterii de acceptare.
+- **Costurile**: costul se pune lângă proces și lângă rezultat. Sunt definiții; programul nu ține costuri.
+- **Codul de apartenență**: principiile după care oamenii aleg să lucreze împreună. Îl scriu ei, dacă vor.
+- **Jurnalul**: ritmul obișnuit al sesiunii de Jurnal e o dată pe săptămână; o observație amânată rămâne deschisă, cu motivul ei.
+- **Explorarea**: cum se lucrează azi se scrie oricând, în probă; devine proces stabil când se repetă, merită cât consumă și îl pot face și alții.
+
+- **Titularul meu**: la început e, automat, administratorul organizației. Rolul poate fi predat altui om din organizație; o hotărăsc oamenii.
+
+Ce fac aici: nimic singur. Procesele scrise rămân valide, iar ritmul sesiunii de Jurnal rămâne cel hotărât aici. La următoarea sesiune de Jurnal îi spun responsabilului că metoda recomandă ritmul săptămânal; hotărăște el. Competența, evaluarea și venitul unui om nu le scriu în organizație.
+
 ## 0.1.19, 30 decembrie 2026: metodologia 1.11, procesul chemat
 
 Metodologia din biblioteca mea e acum versiunea 1.11. Un proces poate chema alt proces și îi așteaptă rezultatul: Contractarea cheamă „Livrarea mostrelor”, apoi continuă.

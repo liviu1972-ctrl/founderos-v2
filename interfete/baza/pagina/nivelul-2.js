@@ -554,7 +554,7 @@
       const pm = A.memorie ? A.memorie() : null;
       if (pm && r.campuri.memorie) return pm.ceStie(r, { href: `#/agent/${r.id}/memorie` });
       const c = r.campuri.caiet || { numar: null, note: [] };
-      return LC.rand({ cheie: 'ce-stie', titlu: 'Ce știe', iconita: 'book-open', rezumat: [r.campuri.pachet ? 'metoda FounderOS, din pachet' : 'metodologia FounderOS', c.numar ? cate(c.numar, `o notă despre ${numeOrg()}`, `note despre ${numeOrg()}`) : `nimic despre ${numeOrg()} încă`].join(' · '),
+      return LC.rand({ cheie: 'ce-stie', titlu: 'Ce știe', iconita: 'book-open', rezumat: [r.campuri.pachet ? 'Metodologia Organizația adaptivă, din pachet' : 'Metodologia Organizația adaptivă', c.numar ? cate(c.numar, `o notă despre ${numeOrg()}`, `note despre ${numeOrg()}`) : `nimic despre ${numeOrg()} încă`].join(' · '),
         corp: () => h('p', { clasa: 'mic', text: 'Nu știe meseria organizației: o știu oamenii și, la nivelul 3, asistenții rolurilor. Unde nu știe încă felul vostru, spune: „aici nu știu încă”.' }) });
     }
     function ceAreVoie(r) {
@@ -634,7 +634,7 @@
         inapoi('#/roluri', 'Rolurile'),
         susFel('asistent · al organizației'),
         h('div', { clasa: 'cap-cu-avatar' }, avatarYobi(true), h('h1', { text: 'Asistentul Yobi' }), h('span', { clasa: 'eticheta-agent', text: 'asistent' })),
-        h('p', { clasa: 'fraza', text: `Asistentul sistemului organizațional: ține ontologia ${numeOrg()} și felul în care lucrați după FounderOS. Verifică din când în când, judecă și propune; voi hotărâți.` }),
+        h('p', { clasa: 'fraza', text: `Asistentul sistemului organizațional: ține ontologia ${numeOrg()} și felul în care lucrați după Metodologia Organizația adaptivă. Verifică din când în când, judecă și propune; voi hotărâți.` }),
         h('p', { clasa: 'mic', text: `Vine cu organizația, cum asistentul personal vine cu omul. Același pentru toți: oricine din ${numeOrg()} îi poate vorbi.${r.stare === 'pregatit' ? ' E pus, dar nepornit.' : ''}` }),
         LC.randuri([ceFace(r), ceStie(r), ceAreVoie(r), catCosta(r), gasitSiPropus(r), pachetul(r)]),
         r.campuri.text ? h('details', { clasa: 'lacerere' }, h('summary', { text: 'Fișa întreagă' }), h('pre', { text: r.campuri.text })) : null,

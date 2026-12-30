@@ -1,4 +1,4 @@
-# Metodologia FounderOS, pe scurt
+# Metodologia Organizația adaptivă, pe scurt
 
 Pagina aceasta e a programului și se aduce la zi la pornirea fiecărei sesiuni; nu se editează aici. Numele de mai jos se folosesc întocmai, peste tot.
 
@@ -29,6 +29,16 @@ Pagina aceasta e a programului și se aduce la zi la pornirea fiecărei sesiuni;
 - **Promisiunea de valoare**: rezultatul pe care îl obține clientul folosind produsul organizației, cu profilurile lui (cui, nevoia, produsul, unicitatea, beneficiul). E reperul comun; răspunde de ea responsabilul organizației.
 - **Obiect**: un lucru pe care organizația îl primește, îl transformă sau îl predă în fluxul de valoare (un lead, o ofertă, o factură); intră într-o activitate și iese din ea, adesea în altă **stare** („lead calificat”), cu criteriul ei. Când trece la alt rol, are **criteriul de predare**. Toate obiectele, cu legăturile lor, sunt **obiectele organizației**; procesele, rolurile și obiectele, împreună, sunt **ontologia organizației**.
 
+## Oamenii și costurile
+
+Definiții pentru oameni; programul nu are câmpuri pentru ele.
+
+- **Nivelul de responsabilitate**: pentru ce rezultat răspunde omul. **Operatorul**, de execuția activității, după pași; **specialistul**, de rezultatul competenței lui, cu metoda aleasă de el; responsabilul procesului, de tot procesul și de costul lui.
+- **Funcțiune**: mai multe procese care formează o competență a organizației, cu un singur om care răspunde de ele. Nu e un element de structură.
+- **Nivelul de competență**: formarea, execuția însoțită, competența stabilă, autonomia, mentoratul. Competența, evaluarea și venitul unui om nu se scriu în loc: îl citesc toți membrii.
+- **Codul de apartenență**: principiile după care oamenii aleg să lucreze împreună; nu e regulamentul asistenților.
+- **Costul pe rezultat**: cât costă o bucată din ce produce un proces (un lead calificat, un contract, un produs).
+
 ## Sistemul de Creștere
 
 - **Strategie**: domeniu de dezvoltare care grupează proiecte cu un obiectiv comun.
@@ -38,7 +48,7 @@ Pagina aceasta e a programului și se aduce la zi la pornirea fiecărei sesiuni;
 
 ## Îmbunătățirea continuă
 
-- **Jurnalul Operațional**: locul observațiilor despre probleme, blocaje, neconformități și oportunități. Din ele ies ajustări, taskuri, proiecte noi sau informații pentru strategie.
+- **Jurnalul Operațional**: locul observațiilor despre probleme, blocaje, neconformități și oportunități. Din ele ies ajustări, taskuri, proiecte noi sau informații pentru strategie. Întrebarea e „Ce s-a întâmplat?”, nu „Cine a greșit?”.
 
 ## Sistemul Agentic
 

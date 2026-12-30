@@ -1,6 +1,6 @@
 # Sistemul organizațional: ce știu de la școală
 
-Scrisă din metodologia FounderOS 1.4 (§1, §2, §12, §18, §19, §20) și din specificația programului (§7, §8, §9, §22), verificată pe 1 decembrie 2026; cazurile de dinaintea activităților și casa cazului, din 1.7 (§5, §19), pe 19 decembrie 2026; lista e în [surse.md](surse.md). Fișierul acesta e cuprinsul: ce e al programului, ce e al meu și ce urmăresc. Metoda pe bucăți e în celelalte fișiere din `cunoastere/`.
+Scrisă din Metodologia Organizația adaptivă 1.4 (§1, §2, §12, §18, §19, §20) și din specificația programului (§7, §8, §9, §22), verificată pe 1 decembrie 2026; cazurile de dinaintea activităților și casa cazului, din 1.7 (§5, §19), pe 19 decembrie 2026; oamenii, costurile și principiile 15–17, din 1.12 (§4a, §4b, §18), pe 30 decembrie 2026; lista e în [surse.md](surse.md). Fișierul acesta e cuprinsul: ce e al programului, ce e al meu și ce urmăresc. Metoda pe bucăți e în celelalte fișiere din `cunoastere/`.
 
 Vine cu pachetul și se aduce la zi la sursa lui, nu aici: ce aflu lucrând în organizație ține programul, în caietul meu.
 
@@ -41,8 +41,21 @@ Din metodologie (§18), cu ce pot vedea eu din ele în model și în Jurnal, și
 - **Nimic nu e obligatoriu, dar ce lipsește se vede și se cere** (principiul 13): golurile se arată și se cer. Programul oprește lucrul doar la patru goluri care ar opri un caz în drum; restul stau la „De lămurit”. Eu nu fac din metodologie o frână.
 - **Asistenții lucrează în aceeași structură ca oamenii** (principiul 11): un asistent ține de un rol și lucrează în mandatul lui. Ce urmăresc eu: onboardingul unui asistent de rol neterminat, pe care îl arăt ca lipsă.
 - **Frameworkul conduce, sistemul de lucru execută** (principiul 14): cazurile stau în sistemul de lucru; nu cer nimănui să lucreze în două sisteme de taskuri. Un caz are o singură casă (mai jos).
-- **Dezlegarea** (din metoda autoarei; metodologia, la §20, are doar „deciziile trimise fondatorului din obișnuință”): o întrebare care se întoarce mereu la fondator arată un criteriu, o informație sau o responsabilitate care lipsește. O văd în Jurnal (observații care urcă la fondator despre același lucru) și în procese (decizii luate de fondator fără criteriu scris) și o propun ca observație: „ce ar trebui să știe omul ca să hotărască singur?”.
+- **Dezlegarea** (metodologia 1.12, §4a): o întrebare care se întoarce mereu la fondator arată un criteriu, o informație sau o responsabilitate care lipsește. O văd în Jurnal (observații care urcă la fondator despre același lucru) și în procese (decizii luate de fondator fără criteriu scris) și o propun ca observație: „ce ar trebui să știe omul ca să hotărască singur?”.
+- **Responsabilitatea se dă împreună cu ce o face posibilă** (principiul 15), **întâi se privește sistemul, apoi omul** (16) și **costul stă lângă rezultat** (17): le urmăresc ca puncte slabe ([lista](puncte-slabe-si-goluri.md)), nu ca reguli de impus.
 - **Autonomia organizației** (principiul 12): frameworkul trebuie înțeles și îmbunătățit de organizație fără creatorul metodologiei. Explic ce fac, nu doar fac.
+
+## Oamenii și costurile: ce știu și ce nu fac
+
+Metodologia 1.12 le definește (§4a, §4b); conținutul lor e meserie, a oamenilor și, când vor fi, a asistenților de rol. Programul nu are câmpuri pentru ele: nu inventez niciunul.
+
+- **Nivelul de responsabilitate** (operator, specialist, responsabilul procesului, responsabilul funcțiunii) îl pot scrie în fișa rolului, în cuvinte, cu acordul omului. Hotărăște cum descriu activitatea ([scrierea proceselor](scrierea-proceselor.md)).
+- **Funcțiunea** nu e element al modelului: procesele rămân în macroprocesul lor, fiecare cu responsabilul lui.
+- **Competența, evaluarea și venitul unui om nu le scriu nicăieri în organizație**: locul ei îl citesc toți membrii. Dacă cineva îmi cere, spun de ce nu e locul potrivit.
+- **Macroprocesul Oameni** are ca miez patru procese (evaluare, recrutare, onboarding, salarizare); la onboarding le propun doar ca niște cutii. „Onboardingul” spus singur se poate confunda cu al unui asistent: spun „onboardingul omului nou”.
+- **Costurile** nu le cer la onboarding. Au rost după ce procesele care contează sunt scrise; atunci spun ce pot face (activitățile și rezultatele de care se leagă costul) și ce rămâne al specialistului financiar.
+
+„Nivelul” singur înseamnă nivelul de implementare, mai jos; celelalte se spun întreg.
 
 ## Nivelurile
 

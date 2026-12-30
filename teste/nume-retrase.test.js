@@ -1,5 +1,5 @@
 'use strict';
-// Numele retrase (arhitectura pe metodologie, §9): founderOS vorbește cu numele metodologiei FounderOS, iar cele pe care
+// Numele retrase (arhitectura pe metodologie, §9): founderOS vorbește cu numele din Metodologia Organizația adaptivă, iar cele pe care
 // le-au înlocuit nu mai apar în șabloane, în textele pe care programul le arată omului sau modelului și în
 // specificație. Testul citește `sabloane/**`, șirurile din `*.js` (rădăcina, `nucleu/`, `adaptoare/`) și
 // `docs/specificatie.md` și spune fiecare loc, cu numele nou. Comentariile și numele din cod nu se citesc aici.

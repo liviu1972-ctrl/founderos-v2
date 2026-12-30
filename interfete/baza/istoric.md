@@ -1,5 +1,9 @@
 # Istoricul interfeței de bază
 
+## 2.50.1, 30 dec. 2026
+
+Pe pagina asistentului sistemului organizațional, metodologia își spune numele întreg: „Metodologia Organizația adaptivă” (Liviu, 30 dec.; §19, 166). Doar texte.
+
 ## 2.50.0, 30 dec. 2026
 
 Benzile diagramei, cât mai înguste (Liviu, 30 dec., pe Contractarea de la Yobi Manufacturing; aspectul, aprobat de el). Declanșatoarele stau toate pe un rând, înaintea primei activități, iar ultimul, când se poate, chiar deasupra ei, cu săgeata dreaptă în jos și numele deasupra cercului. Un mesaj trimis pe lângă drum („Mulțumiri”, după un refuz) stă pe același rând cu sfârșitul, iar săgeata lui trece pe sub rând. După decizia cuiva din afară rămâne o coloană liberă și când activitatea următoare îi trimite ceva sau îi lasă lui o decizie. Banda rolului cu cele mai multe activități e cu 24 mai înaltă; la egalitate, niciuna. Diagrama crește în lungime, nu în înălțime. Pe telefon, diagrama rămâne la fel, iar bara de mărire stă pe rândul ei, deasupra: acoperea numele celui de-al treilea declanșator.

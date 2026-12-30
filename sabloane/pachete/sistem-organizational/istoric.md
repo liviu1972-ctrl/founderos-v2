@@ -2,6 +2,10 @@
 
 Schimbările de formă ale pachetului, cele mai noi sus: ce s-a adăugat, ce s-a mutat, după ce rețetă. Istoricul nu ajunge în organizații și nu le cere rolurilor să recitească nimic; ce privește o organizație se scrie în `rol/schimbari.md`.
 
+## 0.1.20, 30 decembrie 2026: metodologia 1.12, oamenii și costurile
+
+Cartea `biblioteca/metodologia.md` e acum metodologia 1.12, întocmai, în aceeași formă ca 1.11. Toate fișierele din `cunoastere/`, `verificari.md`, `fisa.md` și `indrumari/biblioteca.md` (care spunea încă 1.9) o urmează. Procesul sesiunii de Jurnal își păstrează `cadenta: lunar`, deși metoda recomandă săptămânal: schimbarea ei o hotărăște Liviu. Ciorna a fost citită din rolul asistentului Yobi, lângă cartea autoarei; îndreptările lui sunt în metodologie. Metodologia se numește acum Metodologia Organizația adaptivă (Liviu, 30 dec.), în toate fișierele pachetului; ritmul lunar rămâne (Liviu, 30 dec.). Textul despre titularul asistentului (`rol/fisa.md`, cartea, §12) e cererea autoarei, din 30 dec.
+
 ## 0.1.19, 30 decembrie 2026: metodologia 1.11, procesul chemat
 
 Cartea `biblioteca/metodologia.md` e acum metodologia 1.11, întocmai, în aceeași formă ca 1.10. `biblioteca/diagrama-procesului.md` (punctele 2 și 5), `cunoastere/scrierea-proceselor.md` (întrebarea „Lucrul acesta ar exista și fără procesul de față?”), `cunoastere/puncte-slabe-si-goluri.md` (golurile noi) și `cunoastere/surse.md` spun procesul chemat, cu întoarcere. Forma din fișiere e în pagina locului `cunoastere/diagrama.md`, adusă de program. Hotărârea lui Liviu, 30 dec.

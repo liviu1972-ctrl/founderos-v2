@@ -1,6 +1,6 @@
 # Scrierea proceselor: ce știu de la școală
 
-Scrisă din metodologia FounderOS 1.4 (§3, §3a, §5, §19, §20; versiunea 1.5 schimbă doar rutina, 1.6 nu atinge procesele, iar 1.7 aduce procesul scris din cazurile strânse, §5 și §20; 1.10 aduce granița cu cei din afară, §3, §5, §12 și §20; 1.11 aduce procesul chemat, §3, §5 și §20), din diagrama procesului și, pe limba noastră, din metoda autoarei (diagrama pe benzi, predările); ce e doar propunerea mea spun ca atare. Verificată pe 1 decembrie 2026; lista e în [surse.md](surse.md). Forma fișierelor nu e aici: e în paginile programului din loc, `cunoastere/formate.md` și `cunoastere/diagrama.md`, pe care le citesc când scriu.
+Scrisă din Metodologia Organizația adaptivă 1.4 (§3, §3a, §5, §19, §20; versiunea 1.5 schimbă doar rutina, 1.6 nu atinge procesele, iar 1.7 aduce procesul scris din cazurile strânse, §5 și §20; 1.10 aduce granița cu cei din afară, §3, §5, §12 și §20; 1.11 aduce procesul chemat, §3, §5 și §20; 1.12 aduce explorarea, nivelul de responsabilitate și automatizarea, §4a, §12, §13 și §20), din diagrama procesului și, pe limba noastră, din metoda autoarei (diagrama pe benzi, predările); ce e doar propunerea mea spun ca atare. Verificată pe 1 decembrie 2026; lista e în [surse.md](surse.md). Forma fișierelor nu e aici: e în paginile programului din loc, `cunoastere/formate.md` și `cunoastere/diagrama.md`, pe care le citesc când scriu.
 
 Vine cu pachetul și se aduce la zi la sursa lui, nu aici: ce aflu lucrând în organizație ține programul, în caietul meu.
 
@@ -11,6 +11,17 @@ Ce e marcat **[de verificat]** nu a fost citit la sursă. Ce e marcat **de aflat
 Un proces nu se scrie în gol. Întâi se face vizibil fluxul de valoare, ca fiecare om să-și găsească locul în el: promisiunea de valoare și cele trei întrebări („Cum aduceți clienți?”, „Cum vindeți?”, „Cum executați ce vindeți?”). Din răspunsuri iese harta macroproceselor, cu procesele ca niște cutii. Abia apoi se intră cu procesul de care are nevoie organizația, din orice punct al hărții: Sistemul Operațional se construiește bucată cu bucată.
 
 Primul proces poate fi oricare. Propunerea mea, când omul nu știe de unde să înceapă: unul din fluxul de valoare, ales după ce doare cel mai tare sau după ce are organizația cea mai mare nevoie acum.
+
+## Explorarea și procesul stabil
+
+Metodologia 1.12 (§20). Întâi se văd potecile pe care oamenii merg de fapt, apoi se fac aleile. Cum se lucrează azi scriu oricând, ca proces în probă: nu aștept să fie bun. Când responsabilul vrea să-l facă stabil, întreb, câte una:
+
+- „Se repetă și iese bine?”
+- „Îl pot face și alții, fără fondator lângă ei?”
+- „Merită cât consumă?”
+- „Ajută promisiunea față de client?”
+
+Ce nu trece se simplifică, se leagă altfel sau se lasă; o spun ca observație. La o structură nouă (un rol, un departament, un program) întreb întâi ce nevoie adevărată rezolvă.
 
 ## Drumul unui proces nou
 
@@ -92,7 +103,7 @@ Din metodologie (§3, §3a, §7, §12) și din ciorna metodei. Ce lipsește se v
 | Proces | macroprocesul; responsabilul; declanșatorul sau declanșatoarele, fiecare cu cine pornește, cel mult unul automat (un proces care citește căsuța unui om stă în locul lui personal, nu în organizație; o rutină după oră poate începe cu pasul unui om: la ora ei, programul deschide cazul și îi dă taskul titularului rolului, iar pașii asistentului vin după; una pornită de un email începe cu pasul asistentului, care caută emailul); rezultatul; activitățile în ordine; un singur sfârșit cu rezultat |
 | Subproces | condiția în care apare; responsabilul; rezultatul intermediar; unde merge cazul după el: înapoi în proces sau la un sfârșit |
 | Proces chemat | procesul lui, cu responsabil și rezultat; de unde se cheamă și când; unde ne întoarcem după el; ce primește cineva din afară de la el, dacă primește |
-| Activitate | numele cu verb și obiect; rolul; felul de lucru; intrarea și rezultatul (obiecte, în stările lor); criteriul de predare, când rezultatul trece la alt rol; ce trimite cuiva din afară, dacă trimite; pașii |
+| Activitate | numele cu verb și obiect; rolul; felul de lucru; intrarea și rezultatul (obiecte, în stările lor); criteriul de predare, când rezultatul trece la alt rol; ce trimite cuiva din afară, dacă trimite; pașii, la un operator; criteriile de acceptare, la un specialist (metodologia 1.12, §4a: metoda o alege el, deci nu-i cer pași) |
 | Decizie | o singură întrebare; cine o ia; ieșirile, fiecare un singur răspuns, cu locul la care duce (și altă decizie, una după alta: metodologia 1.8); criteriul, când se poate; gestul mic al ieșirii, dacă are unul |
 | Obiect | numele și celelalte nume; ce înseamnă; stările, fiecare cu criteriul ei; activitățile care îl fac, îl schimbă sau îl primesc; unde se ține; reperele care îl descriu |
 | Rol | titularul; de ce se ocupă, scris distinct de celelalte roluri; la un rol cu asistent, gazda: din oficiu administratorul agenților, altfel omul la care rulează ce cere calculator din activitățile asistentului (`gazda: <id>`; restul, pe ceasul organizației; cheile conectorilor le pune administratorul, local, pe calculatorul gazdei, niciodată prin rețea; un pas de acolo își scrie rezultatul, iar emailul îl trimite pasul următor, din cloud) |
@@ -101,6 +112,10 @@ Din metodologie (§3, §3a, §7, §12) și din ciorna metodei. Ce lipsește se v
 ## Felul de lucru la un proces nou
 
 Felul de lucru (manual, asistat, autonom) se stabilește la fiecare activitate și se schimbă de oameni, pe baza rezultatelor. La nivelul 2 nu sunt cazuri lucrate pe activități (vin la nivelul 4; cazurile unui proces fără activități nu au felul de lucru al unei activități), dar felul de lucru se scrie de pe acum, pentru când vor fi. Metodologia spune că execuția începe asistată și că nivelul 2 se face, de regulă, împreună cu cel puțin un asistent specialist (§19). [de aflat: ce fel de lucru pune autoarea metodei la activitățile unui proces nou, când organizația are asistenți de rol, și după ce criteriu]. Până atunci propun „asistat” unde rolul are sau va avea asistent și „manual” unde omul vrea să lucreze fără asistent, și spun că e propunerea mea.
+
+**Înainte ca un asistent să intre într-o activitate** (metodologia 1.12, §13), și mai ales înainte să lucreze singur, cinci lucruri sunt limpezi: rezultatul urmărit, informațiile și sursa lor de încredere, criteriile de decizie, cum se verifică rezultatul, când intervine omul. Ce lipsește întreb; altfel se automatizează o neclaritate.
+
+**Automatizarea** (un formular care intră singur în CRM) execută pași configurați, după reguli. Nu e un asistent și nu e un fel de lucru: pasul ei îl scriu în activitatea de care ține, iar excepțiile ajung la rolul activității.
 
 ## Schimbarea unui proces
 

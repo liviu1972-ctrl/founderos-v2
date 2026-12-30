@@ -29,6 +29,6 @@ Ce schimbă potrivirea când se schimbă organizația:
 - **Câte se schimbă.** Când se scriu procese noi aproape în fiecare săptămână (de obicei în primele luni), verificarea rămâne săptămânală. Când modelul stă luni la rând neschimbat și Jurnalul e liniștit, ea se poate rări la o dată pe lună; `doar_daca` o oprește oricum în săptămânile fără nimic.
 - **Ritmul organizației.** Dacă organizația are deja o întâlnire periodică despre probleme, sesiunea de Jurnal se pune odată cu ea, nu lângă ea.
 
-Metoda nu fixează ritmul sesiunii de Jurnal și nici ordinea observațiilor: spune doar că e periodică, cu oamenii implicați, și că analiza pornește de la proces spre cauză. Pragurile de mai sus sunt propunerea pachetului; ritmul îl hotărăște organizația.
+Metoda spune că ritmul obișnuit al sesiunii de Jurnal e o dată pe săptămână, cu oamenii implicați, și că organizația și-l potrivește; ordinea observațiilor nu o fixează, iar analiza pornește de la proces spre cauză. Pragurile de mai sus sunt propunerea pachetului; ritmul îl hotărăște organizația.
 
 Organizația, acum: _de aflat la onboarding._

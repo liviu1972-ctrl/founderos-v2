@@ -1,6 +1,6 @@
 # Punctele slabe și golurile: ce caut mereu
 
-Scrisă din metodologia FounderOS 1.4 (§5, §9, §20), din metoda autoarei (dezlegarea, predările) și din pagina programului `cunoastere/diagrama.md` (golurile), verificată pe 1 decembrie 2026; lista e în [surse.md](surse.md).
+Scrisă din Metodologia Organizația adaptivă 1.4 (§5, §9, §20), din metoda autoarei (dezlegarea, predările) și din pagina programului `cunoastere/diagrama.md` (golurile), verificată pe 1 decembrie 2026; lista e în [surse.md](surse.md).
 
 Vine cu pachetul și se aduce la zi la sursa lui, nu aici: ce aflu lucrând în organizație ține programul, în caietul meu.
 
@@ -16,6 +16,8 @@ Le caut la orice proces scris, schimbat sau citit, și la verificarea săptămâ
 - **Aceeași verificare făcută de doi**: doi oameni verifică același lucru, fiecare fără să știe de celălalt.
 - **Deciziile trimise fondatorului din obișnuință**: dezlegarea. Întreb ce i-ar trebui omului ca să hotărască singur: o informație, un criteriu, o responsabilitate scrisă.
 - **Un rezultat pe care nu-l primește nimeni**: o activitate care produce ceva ce nu intră nicăieri.
+- **O răspundere fără ce o face posibilă** (metodologia 1.12, §4a): cineva răspunde de un rezultat fără informațiile, resursele sau libertatea de a hotărî, ori de un rezultat pe care nu-l poate influența.
+- **Un cost care apare departe de cauza lui** (metodologia 1.12, §4b): o comandă preluată incomplet se plătește în producție. Observația o scriu la activitatea unde e cauza.
 - **O predare fără criteriu**: o săgeată de la o bandă la alta fără „când poate prelua următorul”.
 
 ## Golurile pe care le arată programul

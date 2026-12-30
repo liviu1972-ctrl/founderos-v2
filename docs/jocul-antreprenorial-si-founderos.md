@@ -291,3 +291,64 @@ Pe scurt: **programul face și măsoară, agentul Yobi judecă și propune, omul
 3. **Mandatul** nu se hotărăște acum. Agentul Yobi e un rol prefabricat, ca oricare altul: îl facem noi, în pachetul lui, și acolo hotărâm ce face singur și ce face cu acordul omului.
 4. **Locul personal:** rolul acesta îl are asistentul, pentru locul lui.
 5. **Restul** merge pe recomandările arhitectului de mai sus.
+
+## 11. Cartea terminată (30 dec.)
+
+Mădălina a terminat cartea și a trimis tot textul pe 30 dec. 2026. Urmează corectura și editura. Copia e în `lucru/surse/jocul-antreprenorial/2026-12-30.md`, lângă ciorna din 1 dec., tot în afara Git. Liviu a cerut să intre în metodologie, împreună cu asistentul Yobi. Rezultatul e [metodologia 1.12](<FounderOS_structura framework v1.12.md>). Secțiunile 1–10 de mai sus rămân cum au fost scrise pe ciornă.
+
+### Ce s-a schimbat față de ciornă
+
+| Capitolul | Ce e nou |
+|---|---|
+| Fluxul de valoare | Același conținut, mai strâns. |
+| Oamenii | Cele trei niveluri spuse limpede (responsabilitate, competență, performanță); „Macroprocesul Oameni”, cu patru procese legate în cerc; un exemplu de venit construit pe componente. |
+| Finanțele | Mult mai larg: legătura conturilor contabile cu centrele de cost, repartizarea cheltuielilor comune, inductorii de cost, prețul de listă, politica comercială, alocarea pentru viitor, profitul deosebit de banii din cont. |
+| Creșterea | Sesiunea de Jurnal are ritm (o dată pe săptămână) și întrebarea ei; ce nu s-a rezolvat revine; amânarea se explică; Jurnalul păstrează contextul hotărârilor. |
+| Jocul continuă | Rescris. Conține acum arhitectura: cele trei sisteme, scara Sistemului Operațional, modelul și execuția, oglinda, Jurnalul ca legătură, șase capacități ale Sistemului Agentic, 11 principii. Secțiunile care se repetau din „Oamenii” au ieșit. |
+
+### Ce a intrat în 1.12
+
+| Din carte | Unde |
+|---|---|
+| Codul de apartenență; promisiunea confirmată de piață; feedbackul ajuns la cei care au lucrat | §3 |
+| Nivelurile de responsabilitate, de competență și de performanță; funcțiunea; cauzalitatea fondatorului; autonomia și dezlegarea; cele patru procese ale macroprocesului Oameni | §4a, nouă |
+| Costul pe rezultat, centrul de cost, inductorul de cost, profitul operațional, prețul de listă, politica comercială, alocarea resurselor | §4b, nouă |
+| Sistemul locuibil | §5 |
+| Bugetul și momentele de verificare ale proiectului | §8 |
+| Momentul problemei și momentul analizei; ritmul; amânarea; contextul păstrat | §9 |
+| Automatizarea față de lucrul ca agent; ce se lămurește înainte ca un asistent să lucreze singur | §12, §13 |
+| Explorarea precedă sistematizarea | §20 |
+
+**Rămâne doar în carte**, pentru că ține de meserii: leadurile necalificate, calificate și VIP, „Give Value”, procesele de marketing, calculul prețului, exemplele de sume. Intră în pachetele rolurilor (vânzări, marketing, oameni, financiar), când se fac.
+
+### Hotărârile din 1 dec. pe care le atinge
+
+Pe 1 dec. (§9, punctele 1 și 4), funcțiunea, operatorul și specialistul nu intrau „deocamdată”, iar oamenii și finanțele se hotărau mai târziu. În 1.12 au intrat, la cererea lui Liviu de a integra cartea terminată, ca definiții pentru oameni:
+
+- **Operator și specialist** sunt niveluri de responsabilitate, nu alte nume pentru titular. Fără ele, evaluarea și salarizarea din carte nu se pot spune.
+- **Funcțiunea** nu e element de structură. Nici scara din carte (organizație, divizie, macroproces, proces, subproces, activitate, pas) nu o conține.
+- **Programul nu ține nimic din ele.** Contractul, aplicația și verificarea modelului rămân neschimbate până hotărăște Liviu ([propuneri](propuneri.md), 30 dec.).
+
+### Numele, hotărâte de Liviu pe 30 dec.
+
+Liviu a confirmat cele patru recomandări. Numele metodologiei se spune întreg, cu tot cu cuvântul „metodologia”.
+
+1. **Numele metodologiei.** Cartea îi spune „Organizația adaptivă” și nu numește FounderOS nicăieri. Hotărât: **Metodologia Organizația adaptivă**, iar founderOS e programul ei.
+2. **„Owner” sau „responsabil”.** Cartea spune „owner de proces” și „owner de funcțiune”, iar la Finanțe și „responsabil de proces”, „manager”. Metodologia spune „responsabil”. Hotărât: rămâne „responsabil”. Cititorul cărții va găsi alt cuvânt în program.
+3. **Codurile L0–L6.** Cartea le are în două desene și în paragraful despre structura Sistemului Agentic; metodologia le-a scos în 1.3, fiindcă adâncimea se schimbă când apare un element opțional. Hotărât: ies și din carte, înainte de editură; le scoate Mădălina.
+4. **„Agent” sau „asistent”.** Din 1.9 (27 dec., cu acordul Mădălinei), AI-ul unui rol e „asistentul”, iar „agent” spune că lucrează singur. Cartea folosește mai ales „agent AI” și, de două ori, „asistenți și agenți AI”. Hotărât: rămâne „asistent”.
+
+### Ce a cerut Mădălina, în discuția ei cu asistentul Yobi (30 dec.)
+
+- **Titularul asistentului sistemului organizațional**: la început, automat, administratorul organizației; rolul se poate preda altui om. A intrat în 1.12, §12 și §17.
+- **„Task” în loc de „Pas”**: propus și retras de ea în aceeași discuție. Rămâne „pas”.
+- **Subprocesul** (din 19 dec.): „o buclă care intră doar la un declanșator suplimentar”. În §3 e spus ca „ceva în plus față de drumul obișnuit”, fiindcă „declanșator” e numele a ceea ce pornește un caz.
+
+### Pentru Mădălina, înainte de corectură
+
+- **Profitul operațional are două înțelesuri.** La „De la profitul global la costul fiecărui rezultat”, cei 66.000 € sunt „profit operațional” înainte de costurile administrative. La „Profitul operațional și capacitatea de regenerare”, e ce rămâne după cheltuielile comune. În 1.12, primul se numește „rezultatul fluxului de valoare”.
+- **Tabelul „De la model la execuție”** e cel dinainte de decizie, sfârșit, obiect și proces chemat. Nu e greșit, doar mai scurt decât metodologia de azi.
+- **Rămășițe de pe pânză:** „Structura 1”, „Cod QR”, „Programul de mentorat”, „Proces de contractare” ca rânduri singure; desenul etapelor vânzării apare de două ori.
+- **Două paragrafe aproape la fel** în „De la promisiunea de valoare la procesele de marketing” („Îmi place acest exercițiu…” și „Îmi place această etapă…”); la fel, fraza despre managerul care nu vede costurile apare de două ori în „Finanțele”.
+- **Scăpări de scriere:** „awerness”, „hartile spatiului”, „Fara această libertate, organizatia nu utilizeaza”, „recunoscute i prin premii”, „obținute proiectele de crestere”, „sa își păstreaze”.
+- Calculele din exemple sunt corecte (costul pe rezultat, prețul de listă, venitul pe componente, alocarea).

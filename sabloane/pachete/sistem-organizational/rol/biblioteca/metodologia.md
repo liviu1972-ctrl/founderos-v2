@@ -1,20 +1,40 @@
 ---
-titlu: "Metodologia FounderOS, versiunea 1.11"
+titlu: "Metodologia Organizația adaptivă, versiunea 1.12"
 fel: metoda
 putere: sfatuieste
-pentru: "definițiile structurale ale frameworkului: organizația și promisiunea de valoare, procesul și rutina, activitatea, cazul și casa lui, obiectele și ontologia, strategia, Jurnalul și sesiunea de Jurnal, rolurile, asistentul AI și agentul AI, Miza și Misiunea omului, principiile, nivelurile, cum se scrie un proces"
-sursa: "depozitul programului founderOS, docs/FounderOS_structura framework v1.11.md"
+pentru: "definițiile structurale ale frameworkului: organizația și promisiunea de valoare, procesul și rutina, activitatea, cazul și casa lui, obiectele și ontologia, oamenii (responsabilitate, competență, performanță), costurile, codul de apartenență, strategia, Jurnalul și sesiunea de Jurnal, rolurile, asistentul AI și agentul AI, Miza și Misiunea omului, principiile, nivelurile, cum se scrie un proces"
+sursa: "depozitul programului founderOS, docs/FounderOS_structura framework v1.12.md"
 forma_din: 2026-12-30
 se_verifica: niciodata
 ---
 
-# FounderOS
+# Metodologia Organizația adaptivă
 
 ## Arhitectura organizațională — Definiții structurale
 
-### Operations • Growth • Agentic Intelligence | Versiunea 1.11 — Procesul chemat
+### Operations • Growth • Agentic Intelligence | Versiunea 1.12 — Oamenii și costurile
 
-> Înlocuiește versiunea 1.10, cu o singură schimbare:
+> Înlocuiește versiunea 1.11. Temelia ei e cartea Mădălinei, „Jocul Antreprenorial”, terminată (textul din 30 dec. 2026, înainte de corectură și de editură), citită întreagă lângă 1.11. Ce aduce nou:
+>
+> - **Oamenii organizației**: rolul unui om se vede din nivelul de responsabilitate, nivelul de competență și nivelul de performanță; macroprocesul Oameni are patru procese: evaluare, recrutare, onboarding și salarizare (§4, §4a).
+> - **Funcțiunea**: mai multe procese care formează împreună o competență a organizației, cu un singur om care răspunde de ele. Nu e un element de structură (§4a).
+> - **Resursele și costurile**: costul pe rezultat, centrul de cost, inductorul de cost, profitul operațional, politica comercială; responsabilul procesului răspunde și de rezultat, și de costul lui (§4b).
+> - **Codul de apartenență**: principiile după care oamenii aleg să lucreze împreună (§3).
+> - **Explorarea și sistematizarea**: când merită un fel de lucru să devină proces stabil (§20).
+> - **Jurnalul Operațional**: ritmul sesiunii de Jurnal, momentul problemei despărțit de analiza ei, amânarea cu motiv, verificarea rezultatului (§9).
+> - **Proiectul**: bugetul și momentele de verificare, în care se continuă, se ajustează sau se oprește (§8).
+> - **Automatizarea**, deosebită de lucrul ca agent, și ce trebuie să fie limpede înainte ca un asistent să lucreze singur (§12, §13).
+> - Trei principii noi (§18, 15–17).
+>
+> Trei lucruri sunt ale noastre, nu ale cărții: funcțiunea nu e element de structură (§4a); evaluarea unui om nu se scrie unde o citește toată organizația (§4a); pasul făcut de o automatizare ține de activitatea lui (§13).
+>
+> Rămân ca în 1.11 numele hotărâte: „responsabil” (cartea spune „owner de proces”), „titular”, „declanșator” (cartea spune „trigger”), „asistent AI” (cartea spune mai ales „agent AI”). Elementele se spun pe nume, fără coduri de nivel (cartea folosește L0–L6). De la 1.12, numele e cel din carte și se spune întreg: **Metodologia Organizația adaptivă**. founderOS e programul ei. Până la 1.11, metodologia s-a numit FounderOS.
+>
+> De la Mădălina, din discuția ei cu asistentul Yobi din 30 dec. 2026: cine e titularul asistentului sistemului organizațional la început și cum se predă rolul (§12, §17). Tot atunci s-a văzut din nou numele „pas” și rămâne.
+>
+> Confirmată de Liviu pe 30 dec. 2026; de citit de Mădălina.
+
+> Versiunea 1.11 (30 dec. 2026) a înlocuit versiunea 1.10, cu o singură schimbare:
 >
 > - **Procesul chemat**: un proces poate chema alt proces și îi așteaptă rezultatul. Contractarea cheamă „Livrarea mostrelor”, apoi continuă. Se deosebește de subproces, care ține doar de procesul lui, și de trimiterea în alt proces, după care cazul nu se mai întoarce (§3, §5, §20).
 >
@@ -81,11 +101,13 @@ se_verifica: niciodata
 >
 > Hotărâtă de Liviu pe 1 dec. 2026, în discuția despre carte (analiza ei, §9 și §10); de citit de Mădălina. Principiul ei de citire: metodologia e făcută întâi pentru oameni, apoi pentru digitalizare, abia apoi pentru agenți.
 
-## 1. Principiul de organizare FounderOS
+## 1. Principiul de organizare
 
-**FounderOS — Integrated Framework of Operations, Growth & Agentic Intelligence**
+**Metodologia Organizația adaptivă — Integrated Framework of Operations, Growth & Agentic Intelligence**
 
-FounderOS este un framework organizațional integrat, prin care compania își structurează funcționarea, își dezvoltă capacitățile și utilizează inteligența artificială pentru susținerea deciziilor și acțiunilor.
+Metodologia Organizația adaptivă este un framework organizațional integrat, prin care compania își structurează funcționarea, își dezvoltă capacitățile și utilizează inteligența artificială pentru susținerea deciziilor și acțiunilor.
+
+**founderOS** este programul metodologiei: ține modelul organizației și îl face ușor de folosit, pentru oameni și pentru asistenții lor. Metodologia se poate înțelege și aplica și fără program.
 
 Întregul se numește **Sistemul Organizațional** al unei organizații. El cuprinde trei sisteme complementare:
 
@@ -109,11 +131,11 @@ Sistemele Operațional și de Creștere utilizează o arhitectură structurală 
 
 Sistemul Agentic are un caracter transversal. Nu are elemente structurale proprii: asistenții lucrează în structura celor două sisteme. Structura lui este definită în Partea IV.
 
-**Frameworkul conduce, sistemul de lucru execută.** FounderOS este locul din care organizația e condusă: aici stau modelul ei, creșterea și îmbunătățirea. Cazurile proceselor se lucrează în **sistemul de lucru** al organizației (un CRM, un ERP, un program de taskuri); frameworkul nu îl dublează (§5).
+**Frameworkul conduce, sistemul de lucru execută.** Din framework e condusă organizația: aici stau modelul ei, creșterea și îmbunătățirea. Cazurile proceselor se lucrează în **sistemul de lucru** al organizației (un CRM, un ERP, un program de taskuri); frameworkul nu îl dublează (§5).
 
 ---
 
-## 2. Structura FounderOS — Cele două sisteme în oglindă
+## 2. Structura metodologiei — Cele două sisteme în oglindă
 
 | Sistem Operațional | Sistem de Creștere |
 | ----- | ----- |
@@ -143,7 +165,8 @@ O organizație poate funcționa cu sau fără divizii, în funcție de complexit
 | Subproces | — |
 | Activitate (prin rolul ei) | Livrabil |
 
-* Responsabilul procesului răspunde de proces și de cazurile lui, de la declanșare până la rezultat.
+* Responsabilul procesului răspunde de proces și de cazurile lui, de la declanșare până la rezultat, iar când vede costul și poate hotărî asupra resurselor, și de costul rezultatului (§4b).
+* Răspunderea se dă împreună cu ce o face posibilă: informațiile, resursele și libertatea de a hotărî (§4a).
 * Când un responsabil lipsește, răspunde cel de deasupra. O organizație în care doar fondatorul e trecut ca responsabil funcționează din prima zi.
 * Subprocesul are, de regulă, alt responsabil decât procesul.
 
@@ -160,7 +183,7 @@ O organizație poate funcționa cu sau fără divizii, în funcție de complexit
 | **Macroproces** | Grupare specifică de procese (Flux de Valoare, Oameni, Financiar, Administrativ–Legal) care contribuie împreună la un rezultat organizațional comun. |
 | **Proces** | Ansamblu de activități și subprocese conectate, declanșate de un caz și orientate către producerea rezultatului definit de caz. |
 | **Rutină** | Proces pe care îl pornește singur un declanșator automat: o dată din calendar (în fiecare dimineață, la închiderea lunii) sau un eveniment urmărit fără om, cum e un email care sosește. E un fel de proces, nu un element separat: are cazuri, activități și taskuri ca oricare proces. |
-| **Subproces** | Parte distinctă a unui proces, care grupează activități și produce un rezultat intermediar. Este ca un proces care stă cu totul în interiorul procesului: o buclă de execuție declanșată în anumite condiții, de regulă cu alt responsabil decât procesul. Nu este obligatoriu ca un proces să conțină subprocese și nici ca un subproces existent să fie executat în fiecare caz. |
+| **Subproces** | Parte distinctă a unui proces, care grupează activități și produce un rezultat intermediar. Este ca un proces care stă cu totul în interiorul procesului: o buclă de execuție declanșată în anumite condiții, în care cazul intră doar când apare ceva în plus față de drumul obișnuit, de regulă cu alt responsabil decât procesul. Nu este obligatoriu ca un proces să conțină subprocese și nici ca un subproces existent să fie executat în fiecare caz. |
 | **Proces chemat** | Un proces pe care alt proces îl pornește pe drum și căruia îi așteaptă rezultatul. Există și singur, cu responsabilul, activitățile și cazurile lui; poate fi chemat din mai multe procese. Când se încheie cu rezultat, cazul care l-a chemat merge mai departe. |
 | **Activitate** | Unitate de lucru repetabilă, realizată sub responsabilitatea unui rol, care transformă o intrare într-un rezultat transferabil către o altă activitate. |
 | **Pas** | Acțiune elementară care descrie cum se execută o activitate. |
@@ -184,6 +207,18 @@ Organizația există pentru o promisiune de valoare. Promisiunea e reperul comun
 | **Beneficiul** | Ce câștigă clientul: de la caracteristica produsului, la avantajul ei, la beneficiul lui. |
 
 Răspunde de ea responsabilul organizației. Se revede ca o strategie, când piața sau produsul se schimbă. Matricea de marketing din carte e aceeași, scrisă pe fiecare profil de client.
+
+* **Promisiunea o confirmă piața.** Pornește din perspectiva fondatorului și se încearcă întâi cu o primă variantă a produsului (MVP), la clienți adevărați. Un client care plătește e primul semn. Apoi se vede dacă experiența lui confirmă promisiunea, dacă apar alți cumpărători și dacă produsul se poate livra repetabil, în condiții economice sustenabile. Abia atunci se construiesc procesele pentru un volum mai mare.
+* **Feedbackul clientului ajunge la oamenii care au lucrat la rezultat**, nu doar la conducere. Așa își văd oamenii contribuția, dincolo de activitatea lor.
+
+### Codul de apartenență
+
+**Codul de apartenență** — principiile după care oamenii organizației aleg să lucreze împreună: cum se raportează unii la alții și la scopul comun. E asemenea unei constituții.
+
+* Începe cu intenția fondatorului și devine o construcție comună, la care oamenii contribuie pe măsură ce organizația evoluează. Fiecare organizație și-l scrie pe al ei.
+* Nu înlocuiește procesele, rolurile sau regulile de lucru și nu e regulamentul după care lucrează asistenții.
+* Se vede în fapte, nu în document: ce înseamnă responsabilitatea între doi colegi, cum se privește o greșeală, ce facem când o procedură nu mai e adevărată, cum cerem sprijin și cum dăm feedback.
+* Când apare ceva neprevăzut, omul are trei repere: scopul comun, codul de apartenență și rezultatul pe care trebuie să îl dea procesul.
 
 ### Ce mai are un proces
 
@@ -224,8 +259,8 @@ Răspunde de ea responsabilul organizației. Se revede ca o strategie, când pia
 | Macroproces | Scop |
 | ----- | ----- |
 | **MP01 — Fluxul de Valoare** | Procesele prin care organizația identifică nevoile pieței, creează, vinde, produce și livrează valoare către client, în cinci trepte: creație și validare, marketing, vânzări, execuție și livrare, încasare și feedback. Include Marketing, Vânzare, Dezvoltare Produs, Producție, Logistică, Calitate și Relația cu Clientul. |
-| **MP02 — Oameni** | Procesele prin care organizația evaluează, recrutează, integrează, dezvoltă și remunerează oamenii. |
-| **MP03 — Financiar** | Procesele prin care organizația realizează închiderea contabilă, analiza financiară, controlul costurilor și planificarea financiară. |
+| **MP02 — Oameni** | Procesele prin care organizația creează condițiile ca oamenii să contribuie, să se dezvolte și să devină autonomi: evaluare, recrutare, onboarding și salarizare (§4a). |
+| **MP03 — Financiar** | Procesele prin care organizația realizează închiderea contabilă, analiza financiară, controlul costurilor și planificarea financiară (§4b). |
 | **MP04 — Administrativ–Legal** | Procesele care asigură administrarea generală, gestionarea documentelor și contractelor și respectarea obligațiilor legale. |
 
 Macroprocesul se arată și când are un singur proces: imaginea întreagă e parte din claritatea pe care o dă frameworkul.
@@ -239,6 +274,129 @@ Macroprocesul se arată și când are un singur proces: imaginea întreagă e pa
 * Responsabilitățile trebuie clarificate atât la nivel de divizie, cât și la nivel de organizație.
 
 **Principiu:** Divizia este introdusă pentru a separa responsabilități și rezultate de business, nu pentru a adăuga artificial un nivel ierarhic.
+
+## 4a. Oamenii organizației
+
+Omul vine întreg în organizație, cu experiențele, competențele și felul lui de a vedea lumea. Contribuția lui se vede în fluxul de valoare: ce primește, ce transformă, cui predă și cum susține promisiunea de valoare. Rolul unui om nu se descrie doar prin titulatură, ci prin trei lucruri:
+
+| Element | Ce spune |
+| ----- | ----- |
+| **Nivelul de responsabilitate** | Pentru ce rezultat răspunde omul și unde poate hotărî. |
+| **Nivelul de competență** | În ce măsură îl poate obține singur. |
+| **Nivelul de performanță** | Ce rezultate obține, într-o perioadă anume. |
+
+Se spun mereu întreg: „nivelul” singur înseamnă, în metodologie, nivelul de implementare (§19).
+
+### Nivelul de responsabilitate
+
+| Nivelul | De ce răspunde | Ce primește | Ce nu i se cere |
+| ----- | ----- | ----- | ----- |
+| **Operator** | De execuția corectă a activității și de calitatea rezultatului pe care îl predă. Semnalează ce nu merge. | Instrucțiuni, standarde de lucru, criterii de verificare. | Rezultatul întregului proces sau un volum care vine din altă parte. |
+| **Specialist** | De rezultatul competenței lui. | Intrarea, rezultatul așteptat și criteriile de acceptare. Metoda o alege el. | Rezultate care depind de activitățile altora. |
+| **Responsabilul procesului** (în carte, „owner de proces”) | De rezultatul întregului proces și de costul lui (§4b). Creează condițiile în care oamenii din proces devin autonomi. | Vederea asupra întregului proces și libertatea de a hotărî cum folosește resursele. | Să execute el toate activitățile. |
+| **Responsabilul funcțiunii** (în carte, „owner de funcțiune”) | De rezultatul, costul și strategia mai multor procese care formează o competență a organizației. | Libertatea de a alege strategia și de a împărți resursele. | — |
+
+* Nivelul de responsabilitate nu spune cât de valoros e un om. Spune ce i se poate cere, ce trebuie să primească și câtă libertate de decizie are.
+* Nu se cere nimănui un rezultat pe care nu îl poate influența.
+* La un operator, activitatea se descrie prin pași și procedură. La un specialist, prin intrare, rezultat și criterii de acceptare; pașii nu i se scriu, iar checklistul lui are criteriile.
+* Un om poate avea niveluri de responsabilitate diferite în roluri diferite. Într-o organizație mică, același om răspunde de mai multe procese.
+* „Operator” și „specialist” spun de ce răspunde omul într-un rol. „Titular” spune că ocupă rolul (§12). „Asistenții specialiști” (§19) sunt asistenți de rol, nu oameni.
+* Nivelul de responsabilitate se scrie la rol. Competența și performanța unui om nu fac parte din model: le ține cine evaluează, împreună cu omul.
+
+**Fondatorul** privește și dincolo de aceste teritorii. Responsabilitatea răspunde la „Pentru ce rezultat răspund?”, iar **cauzalitatea**, la „Ce anume produce rezultatul pe care îl văd?”. Fondatorul caută legăturile dintre rezultatele întregului sistem, inclusiv felul în care propriile lui alegeri le-au produs. Răspunderea se poate împărți, iar întrebarea aceasta crește și la ceilalți: omul autonom începe să vadă cum influențează el rezultatul.
+
+### Funcțiunea
+
+**Funcțiune** — mai multe procese care formează împreună o competență distinctă a organizației și de care răspunde un singur om. De exemplu, marketingul: awareness, generarea leadurilor, networking, evenimente, fidelizare.
+
+* Apare când activitatea e destul de amplă ca fiecare proces să aibă responsabilul lui. O organizație mică nu are nevoie de ea.
+* Nu e un element de structură și nu intră în oglinda din §2: procesele rămân în macroprocesul lor. Funcțiunea spune doar cine răspunde de mai multe dintre ele, împreună.
+* Strategia funcțiunii e strategia unui domeniu (§7). O alege responsabilul funcțiunii și răspunde de ea.
+* Nu schimbă drumul unei observații (§9): de ea se ocupă tot responsabilul procesului.
+
+### Nivelul de competență
+
+| Nivelul | Pe scurt | Ce poate omul |
+| ----- | ----- | ----- |
+| **1. Formarea** | „Eu fac, tu privești.” | Descoperă activitatea și cum se lucrează în organizație. |
+| **2. Execuția însoțită** | „Tu faci, eu te privesc.” | Face activitatea, cu mentorul lângă el. |
+| **3. Competența stabilă** | „Tu faci, eu te urmăresc.” | Obține constant rezultatul în situațiile obișnuite și știe când să ceară sprijin. |
+| **4. Autonomia** | „Tu faci singur, eu verific rezultatul.” | Hotărăște și lucrează singur în teritoriul lui și poate gestiona excepțiile. |
+| **5. Mentoratul** | „Tu înveți pe altcineva.” | Transmite competența mai departe și răspunde de rezultatul instruirii. |
+
+* Între nivelurile 3 și 4 se predă responsabilitatea.
+* Nivelul de competență e al omului, pe o activitate sau pe un rol. Nu trece singur la următorul odată cu timpul: îl arată competența dovedită în lucru.
+* Și un om cu experiență începe cu formarea: cunoaște meseria, nu și organizația.
+* Nu orice om autonom trebuie să devină mentor.
+* Autonomia omului nu e felul de lucru „autonom” (§13), care spune că o activitate o face un asistent, singur.
+
+### Nivelul de performanță
+
+* Se măsoară calitatea execuției, respectarea standardelor, activitățile încheiate, contribuția la echipă și rezultatele pe care omul le poate influența.
+* Când un rezultat lipsește, întâi se vede de unde vine: din competență, din felul în care omul și-a exercitat responsabilitatea sau din condițiile date de organizație.
+* Contribuția de dincolo de rol se recunoaște separat: mai multe roluri, mai multe procese, rezultatele din proiectele de creștere.
+
+### Autonomia și dezlegarea
+
+Autonomia oamenilor nu e doar un beneficiu dat lor: fondatorul nu poate fi liber într-o organizație în care toate hotărârile se întorc la el.
+
+* Nu se poate da cuiva o responsabilitate fără **informațiile, resursele și libertatea de a hotărî** pe care le cere.
+* **Dezlegarea** e eliminarea dependențelor de fondator, făcute adesea fără să ne dăm seama. O întrebare care se întoarce mereu la el, sau la un manager, arată ce lipsește din sistem: un criteriu, o informație sau o responsabilitate scrisă. Când criteriul devine cunoscut, hotărârea se ia acolo unde e informația.
+* Fondatorul-salvator rezolvă fiecare problemă. Fondatorul-arhitect construiește condițiile în care o rezolvă organizația.
+
+### Macroprocesul Oameni
+
+| Procesul | Rezultatul lui | Cum se face |
+| ----- | ----- | ----- |
+| **Evaluare** | O hotărâre care îmbunătățește contribuția omului și sistemul în care lucrează. | Începe cu sistemul: informațiile primite, instrumentele, criteriile, condițiile. Abia apoi privește competența omului. E o conversație în ambele sensuri. |
+| **Recrutare** | Omul potrivit pentru o nevoie adevărată a unui proces. | Pornește de la rezultatul și activitățile pentru care e nevoie de om, nu de la un post vacant. Întâi se vede dacă munca se poate reorganiza sau competența există deja. Echipa participă. O probă practică arată omului și organizației dacă se potrivesc. |
+| **Onboarding** | Un om care înțelege organizația și contribuie într-un teritoriu limpede. | Primele trei luni. Pentru fiecare activitate: cine o predă, când începe, după ce criteriu se verifică și la ce nivel de competență s-a ajuns. Se începe cu activitățile care ajută cel mai mult echipa. Nu oricine e autonom după trei luni; la capăt se vede ce poate omul și ce sprijin îi mai trebuie. |
+| **Salarizare** | Un venit pe care omul îl înțelege și știe cum îl poate dezvolta. | Trei componente: rolul, cu nivelul lui de responsabilitate; nivelul de competență; performanța și responsabilitățile în plus. Beneficiile stau separat. |
+
+* O organizație poate avea aici și alte procese (pontajul, concediile). Acestea patru sunt miezul.
+* Cele patru procese se leagă în cerc: ce arată unul le schimbă pe celelalte. O evaluare poate arăta că trebuie schimbat procesul, nu omul.
+* Omul nou vede ce ceilalți nu mai observă. Întrebările lui sunt observații despre sistem, nu doar lipsă de experiență.
+* Transparența salarizării înseamnă reguli cunoscute și aplicate la fel tuturor, nu neapărat veniturile cunoscute de toți. Evaluarea și venitul unui om nu se scriu unde le poate citi toată organizația.
+* Onboardingul din tabel e al omului. Al asistentului e cel de la rolul prefabricat (§12).
+
+## 4b. Resursele și costurile
+
+**Costurile sunt legate de procese.** Rezultatul financiar general spune dacă organizația câștigă. Costul pus lângă proces spune de ce și unde se poate interveni.
+
+| Element | Definiție |
+| ----- | ----- |
+| **Costul pe rezultat** | Cât costă o bucată din ce produce un proces: un lead calificat, un contract, un produs. Se află împărțind cheltuielile procesului la rezultatele lui. |
+| **Centru de cost** | Zona în care se strâng și se analizează cheltuielile: un proces, o echipă, un grup de activități sau o resursă comună. Contul contabil spune ce fel de cheltuială e; centrul de cost, pentru ce s-a făcut. |
+| **Inductor de cost** | Ce face ca aceeași activitate să consume mai mult sau mai puțin: numărul de reglaje, de verificări, de excepții. |
+| **Rezultatul fluxului de valoare** | Veniturile minus costurile proceselor din fluxul de valoare, înainte de cheltuielile comune. |
+| **Profitul operațional** | Ce rămâne după ce se scad și cheltuielile de funcționare comune ale organizației. |
+| **Prețul de listă** | Reperul de la care pornește vânzarea: acoperă costul, marja dorită și reducerile care se vor da, și ține cont de valoarea pentru client. |
+| **Politica comercială** | Regulile după care se adaptează oferta: reduceri, cantități, termene de plată, livrare. Spune ce poate hotărî singur cel care negociază, ce marjă e protejată și când cere o analiză. |
+
+### Cum se leagă costul de proces
+
+Se începe după ce procesele care contează sunt scrise, nu la prima instalare.
+
+1. Se pornește simplu, din cheltuielile care există deja în contabilitate. Fiecare primește unul sau mai multe centre de cost.
+2. O cheltuială comună se împarte între centre după o regulă clară, scrisă și aplicată la fel (timpul lucrat, folosirea unui echipament, consumul). Aceeași cheltuială nu se numără de două ori.
+3. Pe procesele deja scrise se vede apoi ce activități consumă resursele și pentru ce rezultat (Activity Based Costing). Centrul de cost arată unde stă resursa; activitatea arată ce a cerut-o.
+4. Se urmăresc și diferențele dintre cazuri, nu doar media: acolo se văd excepțiile și complexitatea.
+
+Precizia se oprește unde ar costa mai mult decât folosește. Contabilitatea și tratamentul fiscal rămân ale specialistului financiar.
+
+### Cine răspunde de cost
+
+* Responsabilul procesului răspunde de cost doar dacă îl vede și poate hotărî asupra resurselor. I se spun bugetul, ce hotărăște singur și ce cere aprobare.
+* Informația financiară ajunge la oamenii care pot influența consumul, nu doar la fondator.
+* Costul apare adesea în altă parte decât cauza lui: o comandă preluată incomplet se plătește în producție. De aceea se privește întregul flux, fără căutarea vinovaților, iar ce se repetă devine observație în Jurnalul Operațional (§9).
+* Timpul eliberat nu e același lucru cu banii economisiți. Cheltuiala scade doar când scade și resursa plătită.
+
+### Prezentul și viitorul
+
+* Resursele activității curente se urmăresc separat de ale proiectelor de creștere. Când aceiași oameni lucrează în amândouă, timpul lor se împarte după o regulă simplă.
+* Profitul nu e același lucru cu banii din cont. Înainte de a împărți resurse, se privesc și încasările, stocurile și plățile scadente.
+* Împărțirea se hotărăște din timp, nu din ce rămâne: întreținerea, rezerva pentru perioade grele, proiectele de creștere, partea asociaților.
+* Un produs se judecă și prin rezultatul economic. Banii și timpul deja cheltuiți nu sunt, singuri, un motiv de a continua.
 
 ## 5. Modelul de execuție operațională
 
@@ -299,7 +457,7 @@ O singură întrebare le desparte: **„Lucrul acesta ar exista și fără proce
 * **O bandă arată cine lucrează în procesul acesta.** Rolurile dintr-un proces chemat nu primesc bandă aici: el e o singură cutie cu margine groasă, pe banda subțire „Alte procese”, care apare doar când e nevoie. Banda celor din afară rămâne doar pentru cine nu e din organizație.
 * O activitate cu mulți pași devine subproces, cu diagrama ei. Excepțiile complexe, care pornesc alt proces sau o explorare, se scriu separat, ca traseul principal să rămână ușor de urmărit.
 * Diagrama se validează cu oamenii care lucrează în proces: ei recunosc în ea felul lor de lucru și spun ce lipsește.
-* Întâi se desenează cum se lucrează azi, apoi cum ar trebui să se lucreze. Un proces frumos pe hârtie, dar greu de aplicat, nu ajută pe nimeni.
+* Întâi se desenează cum se lucrează azi (în carte, AS-IS), apoi cum ar trebui să se lucreze (TO-BE). Un proces frumos pe hârtie, dar greu de aplicat, nu ajută pe nimeni.
 
 ### Unde se lucrează cazurile
 
@@ -308,6 +466,8 @@ O singură întrebare le desparte: **„Lucrul acesta ar exista și fără proce
 * O organizație care nu are un sistem de lucru îl poate folosi pe cel de bază al frameworkului.
 * Nimeni nu e pus să lucreze în două sisteme de taskuri: un om lucrează acolo unde stă taskul lui.
 * Cazurile unui proces fără activități, care nu are un sistem de lucru ales, se lucrează în framework.
+
+**Sistemul de lucru e locuibil.** Se face întâi pentru omul care lucrează în el: își vede munca, etapa în care e fiecare caz și ce are de hotărât, fără să caute în multe ferestre. Rapoartele conducerii ies din aceleași date, nu din muncă în plus cerută oamenilor.
 
 **Cazul are o singură casă.** Același caz nu se ține în două locuri și nu se copiază dintr-un sistem în altul.
 
@@ -361,7 +521,7 @@ Proiectul are condiții de finalizare. Strategia are măsură și revizuire, fii
 
 1. **Presupunerile.** Se strâng oricâte, ca idei despre piață și despre organizație. Se scriu în Jurnalul Operațional, ca oportunități.
 2. **Analizele.** Presupunerile se verifică: cercetări de piață, date, comparații. Se pot face cu un asistent.
-3. **Alegerea.** În sesiunea de Jurnal, fondatorul alege dintre presupuneri și formulează direcția. Presupunerile și analizele devin „De ce” al strategiei.
+3. **Alegerea.** În sesiunea de Jurnal, fondatorul alege dintre presupuneri și formulează direcția. La strategia unei funcțiuni (§4a), alege responsabilul ei. Presupunerile și analizele devin „De ce” al strategiei.
 
 ### Exemple de strategii
 
@@ -404,6 +564,15 @@ Proiectul se închide când rezultatele au fost evaluate și există o decizie d
 
 Taskurile livrabilelor stau în framework, nu în sistemul de lucru: creșterea ține de conducere.
 
+### Libertatea de a explora, cu răspundere pentru resurse
+
+În activitatea curentă se cere predictibilitate. Într-un proiect se încearcă ceva ce nu s-a verificat încă.
+
+* **De la început** se spun: responsabilul, bugetul, durata estimată, rezultatul urmărit și de unde se pornește (cât durează azi, câte erori sunt), ca schimbarea să se poată vedea.
+* **Momentele de verificare** se stabilesc dinainte, împreună cu condițiile în care continuăm, ajustăm sau oprim.
+* **Se încearcă pe puțin**, de exemplu pe câteva comenzi, fără să se schimbe procesele validate. Abia rezultatul confirmat intră în Sistemul Operațional: în procese, în responsabilități, în instrumente.
+* **Un proiect oprit nu e pierdut** dacă s-a scris ce s-a învățat din el.
+
 ### Ce poate lipsi
 
 * Un proiect se leagă, de regulă, de o strategie. Unul fără strategie e îngăduit, dar se vede ca atare, la „Fără strategie”, și frameworkul o cere.
@@ -424,7 +593,15 @@ Jurnalul Operațional nu este un element structural al niciunuia dintre cele dou
 
 **Doar problemele de sistem.** Problema obișnuită a unui caz se rezolvă în caz, în sistemul de lucru. O observație ajunge în Jurnal când ceva din model ar trebui schimbat sau când aceeași problemă se repetă.
 
-O observație o poate scrie oricine: un om sau un asistent.
+O observație o poate scrie oricine: un om sau un asistent. Omul descrie ce a văzut și în ce context. Poate propune o îmbunătățire, dar nu i se cere soluția.
+
+Un semn bun de observație e întrebarea care se întoarce mereu la fondator sau la un manager: arată un criteriu, o informație sau o responsabilitate care lipsește (§4a, „Autonomia și dezlegarea”).
+
+### Momentul problemei și momentul analizei
+
+* **Când apare problema**, omul lucrează cu ce știe și ce are, cu încrederea organizației. Prioritatea e să limiteze efectele și să continue.
+* **Analiza vine după**, în afara presiunii, în sesiunea de Jurnal. Se pornește de la încrederea că omul a căutat cea mai bună soluție în condițiile de atunci. Întrebarea e „Ce s-a întâmplat?”, nu „Cine a greșit?”.
+* **Rezolvarea unui caz nu devine singură regulă.** O schimbare făcută în grabă, la fiecare observație, strică predictibilitatea de care au nevoie oamenii.
 
 ### Cine se ocupă de o observație
 
@@ -451,18 +628,26 @@ O observație se închide cu una din patru ieșiri:
 3. **Un proiect** nou, în Sistemul de Creștere.
 4. **Schimbarea modelului**: a unui proces, a unei activități, a unei decizii, a unui rol, a unui obiect.
 
-Primele trei ieșiri care schimbă ceva (taskul, schimbarea modelului) **clarifică** sistemul existent: o procedură, un criteriu de decizie, o responsabilitate. Proiectul **explorează** o soluție nouă, când modul de lucru de azi a ajuns la o limită. Așa se păstrează predictibilitatea lucrului curent, iar explorarea are un cadru al ei.
+Taskul și schimbarea modelului **clarifică** sistemul existent: o procedură, un criteriu de decizie, o responsabilitate. Proiectul **explorează** o soluție nouă, când modul de lucru de azi a ajuns la o limită. Așa se păstrează predictibilitatea lucrului curent, iar explorarea are un cadru al ei.
 
 Responsabilul poate alege singur doar primele două. Dacă socotește că e nevoie de un proiect sau de schimbarea modelului, pune observația **de discutat** în următoarea sesiune de Jurnal.
+
+* **Cum se alege ieșirea**: cât de des apare problema, ce efect are asupra rezultatelor, ce resurse consumă și ce ar aduce rezolvarea ei.
+* **Amânarea nu e o ieșire.** Observația rămâne deschisă, cu motivul scris și cu ce trebuie să se întâmple ca să fie reluată. Omul care a scris-o află de ce așteaptă.
+* **Soluția se face cu oamenii care vor lucra cu ea.** Un task poate fi și o sesiune de lucru în echipă.
+* **Rezultatul se verifică.** Fiecare acțiune are un responsabil. Ce nu s-a rezolvat se întoarce în Jurnal, cu ce s-a aflat între timp.
 
 ### Sesiunea de Jurnal Operațional
 
 **Sesiunea de Jurnal Operațional**, pe scurt **sesiunea de Jurnal**, este întâlnirea periodică în care un responsabil, cu echipa lui, hotărăște asupra observațiilor puse de discutat din zona lui și de sub ea. Se spune mereu „sesiunea de Jurnal”, niciodată „sesiunea” singur: o sesiune e și o discuție cu un asistent.
 
+* Ritmul obișnuit e o dată pe săptămână, cu responsabilii proceselor implicate și, când e nevoie, cu oamenii care cunosc direct situația. Organizația și-l potrivește.
 * În sesiunea de Jurnal se pot alege toate cele patru ieșiri.
 * Tot aici se discută presupunerile pentru strategie (§7).
 * Analiza unei probleme pornește de la procesul în care a apărut: ce informații au fost, ce criterii s-au folosit, unde s-a îndepărtat rezultatul de ce se aștepta. Oamenii implicați vin în aceeași discuție.
 * Sesiunea lasă o urmă: data, cine a fost și ce s-a hotărât la fiecare observație, cu ce a ieșit din ea. Omul care a scris observația vede ce s-a întâmplat cu ea. Hotărârile de aici sunt istoria schimbărilor organizației.
+* Hotărârea păstrează și **contextul**: ce se știa, ce variante au fost, de ce s-a ales una și ce a ieșit. Documentația proceselor spune cum lucrăm azi; Jurnalul, cum am ajuns aici. Cine vine mai târziu înțelege de ce există o regulă și poate vedea când nu mai e nevoie de ea.
+* Cu timpul, sesiunea de Jurnal o pot conduce oamenii, fără fondator.
 
 Un proiect poate fi inițiat atât pe baza observațiilor din Jurnalul Operațional, cât și printr-o decizie strategică a fondatorului sau a managementului.
 
@@ -484,13 +669,13 @@ Prin această legătură, organizația își dezvoltă permanent capacitatea de 
 
 # PARTEA IV — SISTEMUL AGENTIC
 
-## 11. Rolul Sistemului Agentic în FounderOS
+## 11. Rolul Sistemului Agentic în metodologie
 
 **Sistem Agentic** — Sistem de inteligență și acțiune, integrat cu Sistemul Operațional și Sistemul de Creștere, prin care asistenți AI pot observa, interpreta și corela informații organizaționale, pot formula recomandări și pot executa acțiuni în limitele responsabilităților și autonomiei acordate, pentru susținerea funcționării, deciziilor și îmbunătățirii continue.
 
 Sistemul Agentic are un caracter transversal și nu înlocuiește structurile Operațional și Creștere. Nu adaugă elemente structurale și nu are unități de muncă proprii: asistenții lucrează în procesele, cazurile, proiectele și taskurile organizației, alături de oameni.
 
-O organizație poate folosi FounderOS fără niciun asistent al ei. Sistemul Agentic se adaugă treptat, rol cu rol și activitate cu activitate (Partea VI).
+O organizație poate folosi metodologia fără niciun asistent al ei. Sistemul Agentic se adaugă treptat, rol cu rol și activitate cu activitate (Partea VI).
 
 ## 12. Definițiile structurale
 
@@ -507,6 +692,8 @@ O organizație poate folosi FounderOS fără niciun asistent al ei. Sistemul Age
 Un rol fără asistent este un rol exclusiv uman. Un asistent fără rol nu există: asistentul lucrează întotdeauna în numele unui rol și sub răspunderea titularului.
 
 Rolul nu e nici asistentul, nici agentul: e postul, cu omul care răspunde de el. **Personajul** e numele cu care e chemat asistentul și felul în care vorbește; se poate schimba fără ca rolul, mandatul sau ce a învățat asistentul să se schimbe.
+
+**Automatizarea** nu e nici ea un asistent: execută pași configurați dinainte, după reguli („când comanda depășește termenul, trimite o notificare”). Un asistent care lucrează ca agent interpretează informații și alege între mai multe acțiuni, în limitele mandatului (caută cauza întârzierii și propune o soluție sau cere hotărârea omului). Pentru amândouă răspund oamenii.
 
 „Titular” este termen canonic, confirmat de Mădălina pe 19 nov. 2026. Nu se confundă cu responsabilul: titularul ocupă rolul și execută, pe banda rolului din diagrama procesului; responsabilul răspunde de un proces, de o strategie sau de alt element, ca întreg. Același om poate fi și una, și alta.
 
@@ -535,7 +722,9 @@ Miza stă în centrul ariilor vieții omului și e criteriul după care el alege
 
 Numele se spune mereu întreg: „asistentul sistemului” singur s-ar confunda cu sistemul de lucru. În vorbire i se spune **asistentul Yobi**, niciodată „Yobi” singur.
 
-FounderOS e un sistem cu multe mecanisme: ontologia, Jurnalul, memoria organizației și a asistenților, verificările. Cineva trebuie să le cunoască, să verifice din când în când dacă principiile se respectă și să propună măsuri, ca sistemul să rămână viu și să crească odată cu organizația. Munca e împărțită așa:
+**Titularul lui.** Asistentul sistemului organizațional vine odată cu frameworkul. La început, titularul lui e, automat, administratorul organizației. Ulterior, rolul poate fi predat altui om din organizație, care devine titularul lui. Predarea o hotărăsc oamenii; asistentul, mandatul și ce a învățat rămân (§17).
+
+Frameworkul are multe mecanisme: ontologia, Jurnalul, memoria organizației și a asistenților, verificările. Cineva trebuie să le cunoască, să verifice din când în când dacă principiile se respectă și să propună măsuri, ca sistemul să rămână viu și să crească odată cu organizația. Munca e împărțită așa:
 
 * **Programul face și măsoară**, la fel de fiecare dată și fără judecată: păstrează, sincronizează, face somnul, verifică modelul și memoria, păzește drepturile. Paza nu depinde niciodată de judecata unui asistent.
 * **Asistentul Yobi verifică din când în când, judecă și propune.** Citește ce a măsurat programul, se uită el însuși la ontologie, la Jurnal, la memorie și la principii, judecă ce înseamnă în organizația aceea și propune măsuri: observații în Jurnal, întrebări pentru responsabil, pregătirea sesiunii de Jurnal. Ține minte ce e propriu organizației.
@@ -564,7 +753,9 @@ Priceperea unui rol poate fi pregătită o dată și folosită în mai multe org
 * În lucrul autonom, tot ce depășește mandatul sau accesul stabilit oprește taskul și îl trece titularului. Lucrul „semiautonom” nu este un fel separat: este lucru autonom cu puncte în care decide omul.
 * În Sistemul de Creștere, taskurile unui livrabil se execută de regulă manual sau asistat.
 * Trecerea unei activități de la manual la asistat și de la asistat la autonom este o decizie a oamenilor, luată pe baza rezultatelor. Așa ajunge un asistent să lucreze ca agent: activitate cu activitate, nu dintr-odată, iar oamenii o pot lua înapoi oricând.
-* Independența nu are niveluri ale ei. Ce e între „împreună cu omul” și „singur” spune mandatul: ce face singur, ce face doar cu acordul omului, ce nu face.
+* O automatizare (§12) nu e un fel de lucru, ci o unealtă a activității: pasul făcut de ea ține de activitatea lui, iar excepțiile ajung la rolul care răspunde de activitate.
+* Înainte ca un asistent să intre într-o activitate, și mai ales înainte să lucreze singur, cinci lucruri sunt limpezi: rezultatul urmărit, informațiile necesare și sursa lor de încredere, criteriile de decizie, cum se verifică rezultatul și când intervine omul. Altfel se automatizează o neclaritate.
+* Independența nu are niveluri ale ei. Ce e între „împreună cu omul” și „singur” spune mandatul: ce face singur, ce face doar cu acordul omului, ce nu face. Nivelurile de acces și de autorizare din carte (consultă, pregătește, propune, lucrează cu confirmare, lucrează singur) se scriu acolo.
 
 ## 14. Modelul de execuție agentică
 
@@ -595,7 +786,7 @@ Asistentul folosește același model de execuție ca omul.
 | ----- | ----- | ----- |
 | **Observare** | Urmărirea informațiilor și rezultatelor relevante din organizație. | Asistentul citește procesele, cazurile, proiectele, taskurile și memoria organizației. |
 | **Contextualizare** | Corelarea proceselor, cazurilor, proiectelor și responsabilităților. | Asistentul leagă taskul de procesul sau proiectul lui, de rolul responsabil și de ce s-a lucrat înainte. |
-| **Analiză** | Identificarea blocajelor, abaterilor și oportunităților. | Asistentul semnalează ce vede, în task sau în Jurnalul Operațional. |
+| **Analiză** | Identificarea blocajelor, abaterilor și oportunităților. | Asistentul semnalează ce vede, în task sau în Jurnalul Operațional, mai ales ce se repetă: și problemele cu care oamenii s-au obișnuit. |
 | **Recomandare** | Pregătirea variantelor de acțiune și a deciziilor. | Asistentul pregătește ciorne, variante și propuneri; decizia rămâne a omului. |
 | **Acțiune** | Executarea operațiunilor pentru care asistentul este autorizat. | Asistentul execută taskuri, asistat sau autonom, în limitele mandatului. |
 | **Îmbunătățire** | Utilizarea feedbackului și a rezultatelor validate pentru rafinarea recomandărilor. | Corecturile primite și ce a învățat asistentul se păstrează la rol sau la proces și rămân ale organizației. |
@@ -631,7 +822,7 @@ Ce se lucrează cu asistenții rămâne al organizației, nu al omului care a lu
 
 * Ce învață un asistent despre felul de lucru se păstrează la rolul lui și este același pentru toți oamenii care lucrează cu acel rol.
 * Cunoașterea procesului e parte din model: o schimbă oamenii. Ce învață despre proces un asistent care lucrează singur devine observație în Jurnalul Operațional.
-* Schimbarea titularului nu schimbă rolul: asistentul, mandatul și ce a învățat rămân.
+* Schimbarea titularului nu schimbă rolul: asistentul, mandatul și ce a învățat rămân. La fel la asistentul sistemului organizațional, când administratorul organizației îl predă altui om (§12).
 * Asistentul poate fi mutat pe altă tehnologie de AI fără ca organizația să piardă rolurile, mandatele și ce s-a învățat.
 
 ### Baza de cunoștințe
@@ -641,10 +832,12 @@ Ce se lucrează cu asistenții rămâne al organizației, nu al omului care a lu
 * E aceeași cunoaștere pe care o folosesc și asistenții, nu una separată pentru oameni.
 * O completează și oamenii care lucrează în procese: cine descoperă ceva nou îl aduce aici, ca să nu rămână doar într-o conversație.
 * Când apare o problemă, întâi se vede ce spune baza de cunoștințe și se completează ce lipsește.
+* Omul nou nu doar citește din ea: spune ce nu e limpede sau ce nu mai e adevărat, iar organizația învață de la el.
+* O procedură e felul de lucru cel mai bun cunoscut azi. Rămâne deschisă îmbunătățirii.
 
 ---
 
-# PARTEA V — PRINCIPII STRUCTURALE FOUNDEROS
+# PARTEA V — PRINCIPIILE STRUCTURALE ALE METODOLOGIEI
 
 ## 18. Principii comune
 
@@ -692,7 +885,7 @@ Asistenții AI pot contribui la observare, analiză, recomandare și execuție, 
 
 Asistentul ține de un rol, lucrează în limitele unui mandat și execută aceleași taskuri, cu același checklist. Sistemul Agentic nu creează o a treia ierarhie de muncă.
 
-**12. FounderOS urmărește autonomia organizației.**
+**12. Metodologia urmărește autonomia organizației.**
 
 Fiecare componentă a framework-ului trebuie să poată fi înțeleasă, utilizată și îmbunătățită de organizație fără dependență permanentă de creatorul metodologiei.
 
@@ -703,6 +896,18 @@ Metodologia e completă, folosirea e treptată. Un element poate lipsi fără s�
 **14. Frameworkul conduce, sistemul de lucru execută.**
 
 Modelul, creșterea și îmbunătățirea stau în framework. Cazurile se lucrează în sistemul de lucru al organizației.
+
+**15. Responsabilitatea se dă împreună cu ce o face posibilă.**
+
+Informațiile, resursele și libertatea de a hotărî merg împreună cu ea. Nimeni nu răspunde de un rezultat pe care nu îl poate influența.
+
+**16. Întâi se privește sistemul, apoi omul.**
+
+O problemă e o informație despre sistem. Întrebarea e „Ce s-a întâmplat?”, nu „Cine a greșit?”.
+
+**17. Costul stă lângă rezultat.**
+
+Un proces se judecă după ce produce și după ce consumă ca să producă. Cine răspunde de rezultat vede și costul.
 
 ---
 
@@ -731,6 +936,21 @@ O organizație nu primește frameworkul întreg dintr-odată. Îl primește pe n
 
 ## 20. Cum se scrie un proces
 
+### Explorarea precedă sistematizarea
+
+Întâi se văd potecile pe care oamenii merg de fapt, apoi se fac aleile. Un fel de lucru aflat în explorare are nevoie de flexibilitate; unul validat, de claritate. Cum se lucrează azi se poate scrie oricând, ca proces în probă. Merită să devină proces stabil când:
+
+* se repetă și dă rezultate bune;
+* consumul de resurse e sustenabil;
+* susține promisiunea de valoare;
+* îl pot face și alți oameni, în condiții clare, fără ca fondatorul să compenseze cu experiența lui.
+
+Ce nu trece se simplifică, se leagă altfel sau se lasă. Cazurile lucrate înainte să fie scrise activitățile (§5) sunt felul în care explorarea lasă urme.
+
+La fel se introduce orice structură nouă, un rol, un departament sau un instrument: întâi se spune ce nevoie adevărată rezolvă.
+
+### Drumul unui proces
+
 Întâi se face vizibil **fluxul de valoare**, ca fiecare om să-și găsească locul în el („Ești aici”): promisiunea de valoare (§3) și trei întrebări, „Cum aduceți clienți?”, „Cum vindeți?”, „Cum executați ce vindeți?”. Din răspunsuri iese harta macroproceselor, cu procesele ca niște cutii. Apoi se intră cu procesul de care are nevoie organizația:
 
 1. Organizația dă ce are: diagrame, documente, fișiere.
@@ -743,7 +963,7 @@ La nivelul 2 drumul se face cu asistentul Yobi; de la nivelul 3, cu asistentul r
 
 ---
 
-## 21. Sinteza FounderOS
+## 21. Sinteza metodologiei
 
 | Dimensiune | Sistem Operațional | Sistem de Creștere | Sistem Agentic |
 | ----- | ----- | ----- | ----- |
@@ -759,9 +979,9 @@ La nivelul 2 drumul se face cu asistentul Yobi; de la nivelul 3, cu asistentul r
 
 ---
 
-## 22. Principiul central FounderOS
+## 22. Principiul central al metodologiei
 
-**FounderOS construiește un sistem organizațional în care funcționarea, creșterea și inteligența agentică se susțin reciproc.**
+**Metodologia Organizația adaptivă construiește un sistem organizațional în care funcționarea, creșterea și inteligența agentică se susțin reciproc.**
 
 * Procesele creează valoare.
 * Oamenii își asumă responsabilitatea.

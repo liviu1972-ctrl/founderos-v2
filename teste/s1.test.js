@@ -243,7 +243,7 @@ test('la pornirea sesiunii: harta organizației apare când există un proces, m
     { input: '{}', stdio: ['pipe', 'pipe', 'pipe'], env: { ...ENV, CLAUDE_PROJECT_DIR: loc, FOUNDEROS_OM: 'Liviu', FOUNDEROS_FARA_INTERFATA: '1' } }).toString();
   assert.match(fs.readFileSync(path.join(loc, 'harta.md'), 'utf8'), /Ofertare/);
   assert.match(fs.readFileSync(path.join(loc, 'CLAUDE.md'), 'utf8'), /\n@harta\.md\n/);
-  assert.match(fs.readFileSync(path.join(loc, 'cunoastere', 'metodologie.md'), 'utf8'), /^# Metodologia FounderOS, pe scurt\n/);
+  assert.match(fs.readFileSync(path.join(loc, 'cunoastere', 'metodologie.md'), 'utf8'), /^# Metodologia Organizația adaptivă, pe scurt\n/);
   for (const comanda of ['task.js', 'caz.js', 'proiect.js', 'jurnal.js', 'model.js', 'cauta.js', 'rol.js', 'consolidare.js', 'limba.js']) assert.ok(iesire.includes(`\`${comanda}\``), `contextul nu spune ${comanda}`);
   // cum se cheamă: calea programului, o dată (ce face fiecare comandă spune AGENTS.md; P5a)
   assert.ok(iesire.includes(`le chemi cu \`node "${PROGRAM.replace(/\\/g, '/')}/<comanda>"\``));

@@ -421,7 +421,11 @@ Hotărârea lui Liviu, 19 dec., pe macheta `lucru/machete/v-gesturile-pe-diagram
 - [x] **Benzile diagramei, cât mai înguste** (aplicația 2.50.0, Zona de lucru 1.37.0; §13, §19, 165; S285, S293), 30 dec.: oricâte declanșatoare, pe un singur rând, ultimul deasupra primei activități; după decizia clientului, loc pentru ce primește; mesajele de lângă drum, pe același rând; banda rolului principal, puțin mai înaltă. Încercat pe „Atelierul de Lumânări”, inventat, la mărimea unui laptop, a unui monitor lat și a telefonului, cu trei declanșatoare și cu un subproces desfăcut, și desenate (doar citire) procesele din Yobi Manufacturing și din pachete: Contractarea iese cu mărimile aprobate de Liviu (158, 198, 174, 132), restul rămân ca înainte. Găsit în probă și reparat: „Mulțumiri”, după un refuz, ținea banda clientului pe două rânduri; pe telefon, bara de mărire acoperea numele celui de-al treilea declanșator
 - [ ] 👤 Liviu se uită la Contractarea de la Yobi Manufacturing cu benzile noi și închide observația, din loc
 - [ ] O propunere veche de schimbare a unui proces nu mai trece drept varianta de acum (din aceeași observație): de hotărât de Liviu
-- [ ] 👤 Mădălina citește metodologia 1.11 (din 1.10, §3, §5, §12, §20: granița cu cei din afară; din 1.11, §3, §5, §20: procesul chemat)
+- [ ] **Cartea terminată a Mădălinei, în metodologie** (metodologia 1.12, pachetul asistentului Yobi 0.1.20; §19, 166; [analiza](jocul-antreprenorial-si-founderos.md), §11), 30 dec.: scrisă, citită din rolul asistentului Yobi lângă carte și îndreptată după el; confirmată de Liviu pe 30 dec., cu cererea Mădălinei despre titularul asistentului; se bifează când a trecut pe viu, la Yobi Manufacturing
+- [x] 👤 Cele patru nume din analiză, §11, hotărâte de Liviu pe 30 dec.: „Metodologia Organizația adaptivă”, „responsabil”, fără codurile L0–L6 în carte, „asistent”
+- [ ] 👤 Mădălina scoate codurile L0–L6 din carte, înainte de editură
+- [ ] 👤 Liviu o întreabă pe Mădălina, cândva, dacă sesiunea de Jurnal din pachet rămâne lunară sau trece la săptămânal, cum spune cartea
+- [ ] 👤 Mădălina citește metodologia 1.12 (din 1.10, §3, §5, §12, §20: granița cu cei din afară; din 1.11, §3, §5, §20: procesul chemat; din 1.12, §3, §4a, §4b, §8, §9, §20: oamenii, costurile, Jurnalul, explorarea)
 - [ ] 👤 Liviu aduce granița și „Livrarea mostrelor” ca proces chemat în Contractarea de la Yobi Manufacturing, vorbind cu asistentul Yobi, și se uită la desen
 - [ ] 👤 v2 pe desktopul Mădălinei, după ghid: trece dacă asistentul ei răspunde acolo cu ceva ce știe de pe laptop
 
