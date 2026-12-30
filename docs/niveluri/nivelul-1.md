@@ -13,6 +13,8 @@ Pașii de la un Windows fără nimic până la comanda de instalare (§22 din [s
 
 Tot înainte de vizită: ai aflat că emailul și calendarul omului sunt la Google (Gmail sau Google Workspace). Asistentul personal citește deocamdată doar Gmail, Google Calendar și Google Drive; cu Outlook sau Microsoft 365, nivelul 1 nu se poate instala încă.
 
+Omul are deja founderOS pe alt calculator: nu ghidul acesta, ci [al doilea calculator](al-doilea-calculator.md); locul personal se aduce, nu se face din nou.
+
 În ghid, `<Numele>` e numele întreg al omului (Ilinca Marin), `<adresa>` emailul lui, `<Personaj>` numele asistentului personal (Ada), `<rădăcina>` e `C:\founderos`.
 
 ## Scurtătura, pe Windows 11: programul de instalare

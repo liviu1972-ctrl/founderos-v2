@@ -235,6 +235,19 @@ test('S148: pasul „WhatsApp legat”: programul de instalare, apoi „Asociaz�
     cum = pas(stare(radacina), 'whatsapp').cum;
     assert.match(cum, /Apeși „Asociază” la WhatsApp, în Legăturile aplicației founderOS/);
     assert.doesNotMatch(cum, /PowerShell|conector\.js|whatsapp\.js|instaleaza-founderos/);
+    // S284: conectorul venit prin Git pe al doilea calculator, fără biblioteca lui: tot la programul de instalare
+    const yaml = fs.readFileSync(path.join(wa, 'pachet.yaml'), 'utf8');
+    const vechiDep = process.env.FOUNDEROS_DEPENDENTE_DIR;
+    process.env.FOUNDEROS_DEPENDENTE_DIR = path.join(radacina, 'dependente');
+    try {
+      fs.writeFileSync(path.join(wa, 'pachet.yaml'), `${yaml}dependente_la_om: lock\n`);
+      fs.writeFileSync(path.join(wa, 'package.json'), JSON.stringify({ dependencies: { 'lib-x': '1.0.0' } }));
+      assert.match(pas(stare(radacina), 'whatsapp').cum, /instaleaza-founderos\.cmd/);
+    } finally {
+      if (vechiDep === undefined) delete process.env.FOUNDEROS_DEPENDENTE_DIR; else process.env.FOUNDEROS_DEPENDENTE_DIR = vechiDep;
+      fs.writeFileSync(path.join(wa, 'pachet.yaml'), yaml);
+      fs.rmSync(path.join(wa, 'package.json'));
+    }
     fs.mkdirSync(path.join(dirWa, 'cont'), { recursive: true });
     fs.writeFileSync(path.join(dirWa, 'cont', 'stare.json'), JSON.stringify({ asociat: true, asociat_la: '2026-12-07T20:00:00.000Z' }));
     cum = pas(stare(radacina), 'whatsapp').cum;

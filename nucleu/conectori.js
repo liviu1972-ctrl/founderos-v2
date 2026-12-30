@@ -632,6 +632,15 @@ function instaleaza({ pachet, personal, organizatie = null, om = null, azi = req
 // a Git (`%USERPROFILE%\.founderos\v2\<id>\_lib`). Serverul conectorului o încarcă de acolo, cu `createRequire`.
 const dirDependente = (id, env = process.env) => path.join(env.FOUNDEROS_DEPENDENTE_DIR ? path.resolve(env.FOUNDEROS_DEPENDENTE_DIR) : path.join(os.homedir(), '.founderos', 'v2'), id, '_lib');
 
+// Biblioteca unui conector instalat e pe acest calculator? Conectorul vine prin Git cu locul personal, biblioteca nu: pe
+// al doilea calculator al omului lipsește până la `conector.js instaleaza <id>` (30 dec.). Fără dependențe: true.
+function areBiblioteca(p, env = process.env) {
+  if (p.dependente !== 'lock') return true;
+  let nume = [];
+  try { nume = Object.keys(JSON.parse(fs.readFileSync(path.join(p.dir, 'package.json'), 'utf8')).dependencies || {}); } catch { /* fără package.json: nimic de căutat */ }
+  return nume.every((n) => fs.existsSync(path.join(dirDependente(p.id, env), 'node_modules', n)));
+}
+
 // npm-ul care vine cu Node, rulat direct de Node (fără shell), ca în v1 (`tools/whatsapp.js`); altfel, `npm` din PATH.
 function npm(args, cwd) {
   const cli = path.join(path.dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js');
@@ -725,5 +734,5 @@ module.exports = {
   configClaude, stareConector, conectat, nuLipseste, capacitatiLipsa, textLipsa, cunoscute,
   LIVRARE, amprentaPachet, livrari, surse, livreaza, retrageLivrarea, versiuniNoi, textVersiuniNoi, comandaLaZi, numeleOrganizatiei,
   citesteEnv, mediuServer, listeazaUnelte, comandaServer, instaleaza, retrageContul,
-  dirDependente, ceFaceDependente, instaleazaDependente, versiuniMaiNoi, biblioteci,
+  dirDependente, areBiblioteca, ceFaceDependente, instaleazaDependente, versiuniMaiNoi, biblioteci,
 };

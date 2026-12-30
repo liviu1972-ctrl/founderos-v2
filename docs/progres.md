@@ -415,6 +415,8 @@ Hotărârea lui Liviu, 19 dec., pe macheta `lucru/machete/v-gesturile-pe-diagram
 - [x] **Pachetele și rețeta, pe „asistent”** (27 dec., Liviu: „schimba si pachetele sa spuna asistent in loc de agent”): `ssm-su` 3.2.1, `calitate-ifs` 0.1.4, `slack` 0.2.1, `tabla` 0.1.2, publicate și urcate; scheletul, procesele rețetei și fișa autorului (rețeta rămâne 3). Cărțile și termenii legii („agenți chimici”, „agent curat”) neatinși; în `retrospective`, `minicrm`, `registru-comenzi`, `sweetprocess`, `whatsapp` nu era ce schimba. Probat pe Atelier Nord inventat: 3.2.0 și 0.1.3 aduse la zi, un răspuns pe viu al rolului SSM. Reparate pe drum: etichetele lipsă la `tabla` și testul S79 al lui `slack`, care pica la întâmplare
 - [ ] Copia `sistem-organizational` din locul pachetelor e rămasă la 0.1.5, cu vorba veche; cea bună vine cu programul (0.1.17)
 - [ ] 👤 Liviu aduce la zi Slack în locul lui personal: `node C:\founderos\program\conector.js instaleaza slack`, din `C:\founderos\personal`
+- [x] **Al doilea calculator al aceluiași om** (30 dec.; §19, 162; S284): [ghidul](niveluri/al-doilea-calculator.md) și pasul WhatsApp al programului de instalare, care acum pune și biblioteca lipsă. Probat pe un om inventat, cu două rădăcini pe același calculator
+- [ ] 👤 v2 pe desktopul Mădălinei, după ghid: trece dacă asistentul ei răspunde acolo cu ceva ce știe de pe laptop
 
 ## Lista 2. Pachetele de roluri
 

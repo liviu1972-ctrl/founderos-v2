@@ -325,6 +325,11 @@ test('S148: nivelul 1 cu -DoarVerifica spune ce ar face cu WhatsApp-ul și nu sc
     // (diacriticele ies stricate în ieșirea capturată a lui Windows PowerShell 5.1: se potrivește doar restul)
     assert.match(t, /WhatsApp-ul e deja pus: conectorul \d+\.\d+\.\d+, asociat\. Nu /);
     assert.doesNotMatch(t, /whatsapp\.js asociaza/);
+    // S284: al doilea calculator, conectorul venit prin Git, fără bibliotecă: nu-l socotește instalat
+    fs.writeFileSync(path.join(program, 'conector.js'), "'use strict';\nconsole.log(JSON.stringify({ conectori: [{ id: 'whatsapp', asociere: { asociat: false, asociat_la: null }, biblioteca: false }], lipsa: [] }));\n");
+    t = ruleaza();
+    assert.match(t, /instalez biblioteca conectorului pe acest calculator \(conector\.js instaleaza whatsapp\)/);
+    assert.match(t, /whatsapp\.js asociaza/);
   } finally { fs.rmSync(radacina, { recursive: true, force: true }); }
 });
 

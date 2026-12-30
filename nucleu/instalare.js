@@ -120,6 +120,8 @@ function primulRezultat(personal, ids) {
 
 // Conectorul WhatsApp e pe acest calculator: un pachet cunoscut cu acțiunea `citeste-whatsapp` (§10).
 const areWhatsapp = (personal) => conectori.toate(personal).some((p) => Object.hasOwn(p.actiuni, 'citeste-whatsapp'));
+// …și cu biblioteca lui aici: pe al doilea calculator al omului, conectorul vine prin Git, biblioteca nu (30 dec.).
+const whatsappDeInstalat = (personal, env) => !conectori.toate(personal).some((p) => Object.hasOwn(p.actiuni, 'citeste-whatsapp') && conectori.areBiblioteca(p, env));
 // Asociat pe acest calculator (din `stare.json` al componentei, ca în Legături).
 const asociereaWhatsapp = (env) => require('./starea-legaturilor').asociereaWhatsapp(env);
 // Al doilea cont Gmail (7 dec.): conectorul propriu de email cu autorizare, instalat la om, și starea lui, de pe disc.
@@ -285,7 +287,7 @@ const NIVEL_1 = [
       const verifica = spune(c, 'hai să verificăm WhatsApp-ul');
       const dupa = `După aceea, ${verifica.replace(/^În/, 'în')}`;
       let cum;
-      if (!areWhatsapp(c.personal)) {
+      if (whatsappDeInstalat(c.personal, c.env)) {
         const programul = path.join(c.program, 'instalare', 'instaleaza-founderos.cmd').replace(/\//g, '\\');
         cum = `Adminul pornește din nou programul de instalare (dublu clic pe ${programul}) și răspunde „d” la întrebarea despre WhatsApp: instalează conectorul și deschide fereastra cu codul QR, pe care îl scanezi cu telefonul (în WhatsApp, la „Dispozitive asociate”). ${dupa}`;
       } else if (!asociereaWhatsapp(c.env).asociat) {

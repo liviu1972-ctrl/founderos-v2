@@ -69,7 +69,7 @@ function stare(loc, personal, json) {
   // autorizarea la serviciu (Gmail secundar, 7 dec.): legat, cu adresa, sau de reconectat, fără nicio cheie
   const legatura = (p) => { try { const A = require(path.join(p.dir, p.autorizare)); const s = A.stare({}); return { ...s, rand: A.randStare ? A.randStare(s) : (s.legat ? `legat: ${s.cont || ''}` : 'nelegat') }; } catch (e) { return { legat: false, rand: `starea nu se citește: ${e.message}` }; } };
   // asocierea WhatsApp-ului (7 dec.): programul de instalare sare peste ea când e făcută
-  const asociere = (p) => (p.id === 'whatsapp' && p.instalat ? { asociere: require('./nucleu/starea-legaturilor').asociereaWhatsapp() } : {});
+  const asociere = (p) => (p.id === 'whatsapp' && p.instalat ? { asociere: require('./nucleu/starea-legaturilor').asociereaWhatsapp(), biblioteca: C.areBiblioteca(p) } : {});
   const randuri = pachete.map((p) => ({ id: p.id, nume: p.nume, forma: p.forma, capacitati: p.capacitati, conectat: C.conectat(p, config), stare: C.stareConector(p, config) || 'lipsa', instalare: path.join(p.dir, 'instalare.md'), ...(p.usa && p.instalat ? { usa: U.stare(p) } : {}), ...(p.autorizare && p.instalat ? { autorizare: legatura(p) } : {}), ...asociere(p) }));
   // versiunea mai nouă a unui conector instalat, din oricare sursă de pe calculator (13 dec.)
   for (const n of C.versiuniNoi(personal)) { const r = randuri.find((y) => y.id === n.id); if (r) r.versiune_noua = { ...n, comanda: C.comandaLaZi(n, PROGRAM) }; }
@@ -86,6 +86,7 @@ function stare(loc, personal, json) {
     if (r.versiune_noua) console.log(`          versiune mai nouă: ${r.versiune_noua.noua}; ai ${r.versiune_noua.are}${r.versiune_noua.fel === 'livrare' ? ` (livrată în organizația „${C.numeleOrganizatiei(r.versiune_noua.organizatie)}”)` : ''}. Se aduce la zi cu: ${r.versiune_noua.comanda}`);
     if (r.usa) console.log(`          ${U.randStare(r.usa)}`);
     if (r.autorizare) console.log(`          ${r.autorizare.rand}`);
+    if (r.biblioteca === false) console.log('          biblioteca lipsește de pe acest calculator: rulezi din nou instalarea conectorului');
     if (r.asociere) console.log(`          ${r.asociere.asociat ? `asociat${r.asociere.asociat_la ? ` din ${r.asociere.asociat_la.slice(0, 10)}` : ''}` : 'neasociat: „Asociază” în Legăturile aplicației'}`);
   }
   if (esteLoc) {

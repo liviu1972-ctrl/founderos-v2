@@ -431,6 +431,24 @@ test('S148: conector.js stare: asocierea WhatsApp-ului instalat, din stare.json 
   assert.match(stare(), /asociat din 2026-12-07/);
 });
 
+// Mădălina, 30 dec.: locul personal adus de pe GitHub pe al doilea calculator are conectorul, dar nu și biblioteca lui.
+test('S284: al doilea calculator: conectorul venit prin Git, fără bibliotecă, nu e socotit instalat', () => {
+  const { spawnSync } = require('node:child_process');
+  const r = temp('fos-wa-biblioteca-');
+  const personal = path.join(r, 'personal');
+  fs.mkdirSync(personal, { recursive: true });
+  fs.writeFileSync(path.join(personal, 'loc.yaml'), 'nume: "Ana"\nfel: personal\n');
+  const p = C.instaleaza({ pachet: path.join(C.INCLUSI, 'whatsapp'), personal, azi: '2026-12-30' });
+  const env = { ...process.env, FOUNDEROS_WHATSAPP_DIR: path.join(r, 'wa'), FOUNDEROS_DEPENDENTE_DIR: path.join(r, 'dep'), FOUNDEROS_CLAUDE_CONFIG: path.join(r, 'claude.json') };
+  const stare = (...a) => spawnSync(process.execPath, [path.join(PROGRAM, 'conector.js'), 'stare', '--loc', personal, ...a], { encoding: 'utf8', env }).stdout;
+  const randul = () => JSON.parse(stare('--json')).conectori.find((c) => c.id === 'whatsapp');
+  assert.strictEqual(randul().biblioteca, false);
+  assert.match(stare(), /biblioteca lipsește de pe acest calculator/);
+  for (const n of Object.keys(JSON.parse(fs.readFileSync(path.join(p.dir, 'package.json'), 'utf8')).dependencies)) fs.mkdirSync(path.join(C.dirDependente('whatsapp', env), 'node_modules', n), { recursive: true });
+  assert.strictEqual(randul().biblioteca, true);
+  assert.strictEqual(C.areBiblioteca({ ...p, dependente: null }, env), true, 'fără biblioteci: nimic de căutat');
+});
+
 // Proba lui Liviu, 22 nov.: programul adus la zi avea WhatsApp 1.2.1, locul pachetelor de pe calculator, neadus la zi,
 // avea publicată doar 1.1.0, iar `conector.js instaleaza whatsapp` a instalat 1.1.0.
 test('conectorul din amândouă locurile: câștigă versiunea mai nouă, a programului sau cea publicată în locul pachetelor', () => {

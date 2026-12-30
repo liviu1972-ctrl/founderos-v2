@@ -232,13 +232,15 @@ function Starea-WhatsApp {
   $disponibil = Versiunea-Din $WA_PROGRAM
   $instalat = Versiunea-Din (Join-Path $WA_INSTALAT 'pachet.yaml')
   $asociat = $false
+  # al doilea calculator al omului: conectorul vine prin Git cu locul personal, biblioteca lui nu (30 dec.)
+  $biblioteca = $true
   if ($instalat -and (Test-Path (Join-Path $PROGRAM 'conector.js'))) {
     $r = Node-Text @((Join-Path $PROGRAM 'conector.js'), 'stare', '--json', '--loc', $PERSONAL)
     if ($r.cod -eq 0) {
-      try { foreach ($c in ($r.text | ConvertFrom-Json).conectori) { if (($c.id -eq 'whatsapp') -and $c.asociere -and $c.asociere.asociat) { $asociat = $true } } } catch { }
+      try { foreach ($c in ($r.text | ConvertFrom-Json).conectori) { if ($c.id -eq 'whatsapp') { if ($c.asociere -and $c.asociere.asociat) { $asociat = $true }; if ($c.biblioteca -eq $false) { $biblioteca = $false } } } } catch { }
     }
   }
-  return [pscustomobject]@{ disponibil = $disponibil; instalat = $instalat; laZi = [bool]($instalat -and ($instalat -eq $disponibil)); asociat = $asociat }
+  return [pscustomobject]@{ disponibil = $disponibil; instalat = $instalat; laZi = [bool]($instalat -and ($instalat -eq $disponibil) -and $biblioteca); asociat = $asociat; biblioteca = $biblioteca }
 }
 
 # Întrebarea; nepusă dacă răspunsul e dat dinainte (-WhatsApp) sau dacă WhatsApp-ul e deja pus.
@@ -257,7 +259,8 @@ function Pune-WhatsApp {
   Titlu 'WhatsApp, 1 din 2: conectorul'
   if ($s.laZi) { Spune "Conectorul WhatsApp e deja instalat (versiunea $($s.instalat)); nu-l ating." }
   else {
-    if ($s.instalat) { Spune "Aduc conectorul WhatsApp de la versiunea $($s.instalat) la $($s.disponibil)." }
+    if (-not $s.biblioteca) { Spune 'Conectorul WhatsApp a venit cu locul personal, dar biblioteca lui nu e pe acest calculator: o instalez (un minut, cu internet), apoi înregistrez conectorul în aplicația Claude.' }
+    elseif ($s.instalat) { Spune "Aduc conectorul WhatsApp de la versiunea $($s.instalat) la $($s.disponibil)." }
     else { Spune 'Instalez conectorul WhatsApp și biblioteca lui (un minut, cu internet), apoi îl înregistrez în aplicația Claude.' }
     $argumente = @((Join-Path $PROGRAM 'conector.js'), 'instaleaza', 'whatsapp', '--loc', $PERSONAL)
     if ($FaraInregistrare) { $argumente += '--fara-inregistrare' }
@@ -325,7 +328,7 @@ if ($DoarVerifica) {
   elseif ($s.laZi -and $s.asociat) { Spune "WhatsApp-ul e deja pus: conectorul $($s.instalat), asociat. Nu întreb de el." }
   else {
     $ce = 'instalez conectorul (conector.js instaleaza whatsapp)'
-    if ($s.laZi) { $ce = "las conectorul, deja instalat ($($s.instalat))" } elseif ($s.instalat) { $ce = "aduc conectorul de la $($s.instalat) la $($s.disponibil)" }
+    if ($s.laZi) { $ce = "las conectorul, deja instalat ($($s.instalat))" } elseif (-not $s.biblioteca) { $ce = 'instalez biblioteca conectorului pe acest calculator (conector.js instaleaza whatsapp)' } elseif ($s.instalat) { $ce = "aduc conectorul de la $($s.instalat) la $($s.disponibil)" }
     $asociere = 'deschid asocierea cu telefonul (whatsapp.js asociaza)'
     if ($s.asociat) { $asociere = 'las asocierea, deja făcută' }
     Ar ('întreb dacă omul vrea și WhatsApp-ul; dacă da, la sfârșit {0} și {1}.' -f $ce, $asociere)
