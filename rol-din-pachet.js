@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 // Instalează într-un loc un rol prefabricat, cu procesele lui, sau îl aduce la zi din pachetul lui (§7).
-// Folosire: node rol-din-pachet.js <pachet> <loc> [--versiune 1.2.0] [--titular liviu] [--personaj "Tuvok"] [--voce "…"] [--pornit] [--fara-aducere-la-zi]
+// Folosire: node rol-din-pachet.js <pachet> <loc> [--versiune 1.2.0] [--titular liviu] [--personaj "Tuvok"] [--raspunde-la "Tuv, domnul Tuvok"] [--voce "…"] [--pornit] [--fara-aducere-la-zi]
 // <pachet> e folderul pachetului la sursă (`…organizatiipachetepachetessm-su`). Se instalează doar o versiune publicată
 // (tagul `<id>-<versiune>`, făcut de `pachet.js publica`), implicit ultima; ce e în lucru în folder nu ajunge în organizație.
 // Rolul vine pregătit, nepornit, cu onboardingul de făcut; --pornit îl pornește de la instalare.
@@ -38,7 +38,7 @@ function main() {
   const dir = P.scoateVersiunea(pachet, id, versiune);
   let r;
   try {
-    r = instaleazaRol({ pachet: dir, sursa: pachet, loc, titular: a.titular, personaj: a.personaj, voce: a.voce, pornit: !!a.pornit, aducereLaZi: a.fara ? false : a.cu ? true : null });
+    r = instaleazaRol({ pachet: dir, sursa: pachet, loc, titular: a.titular, personaj: a.personaj, raspundeLa: a['raspunde-la'] ? require('./nucleu/numele').raspundeLa({ raspunde_la: String(a['raspunde-la']).split(',') }) : null, voce: a.voce, pornit: !!a.pornit, aducereLaZi: a.fara ? false : a.cu ? true : null });
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
   // somnul locului, unde lipsește încă (un loc făcut înainte de el); e al locului, nu al rolului instalat
   const somn = require('./nucleu/consolidare').punePeLoc(loc);

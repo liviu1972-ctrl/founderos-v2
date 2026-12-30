@@ -1,9 +1,9 @@
 ---
-titlu: "Metodologia Organizația adaptivă, versiunea 1.12"
+titlu: "Metodologia Organizația adaptivă, versiunea 1.13"
 fel: metoda
 putere: sfatuieste
 pentru: "definițiile structurale ale frameworkului: organizația și promisiunea de valoare, procesul și rutina, activitatea, cazul și casa lui, obiectele și ontologia, oamenii (responsabilitate, competență, performanță), costurile, codul de apartenență, strategia, Jurnalul și sesiunea de Jurnal, rolurile, asistentul AI și agentul AI, Miza și Misiunea omului, principiile, nivelurile, cum se scrie un proces"
-sursa: "depozitul programului founderOS, docs/FounderOS_structura framework v1.12.md"
+sursa: "depozitul programului founderOS, docs/FounderOS_structura framework v1.13.md"
 forma_din: 2026-12-30
 se_verifica: niciodata
 ---
@@ -12,9 +12,17 @@ se_verifica: niciodata
 
 ## Arhitectura organizațională — Definiții structurale
 
-### Operations • Growth • Agentic Intelligence | Versiunea 1.12 — Oamenii și costurile
+### Operations • Growth • Agentic Intelligence | Versiunea 1.13 — Numele asistenților
 
-> Înlocuiește versiunea 1.11. Temelia ei e cartea Mădălinei, „Jocul Antreprenorial”, terminată (textul din 30 dec. 2026, înainte de corectură și de editură), citită întreagă lângă 1.11. Ce aduce nou:
+> Înlocuiește versiunea 1.12, cu o singură temă: cum se numesc asistenții.
+>
+> - **Asistentul de sistem**: așa se numește, în orice organizație, asistentul care ține sistemul ei; până la 1.12, „asistentul sistemului organizațional” sau „asistentul Yobi” (§12).
+> - **Numele canonic și personajul**: orice asistent are un nume canonic, după funcție („asistentul de sistem”, „asistentul personal”, „asistentul de calitate”), și poate avea un personaj, un nume cu care îl cheamă oamenii. Vine la amândouă (§12).
+> - **Vocea personajului** dă tonul și puțin stilul (§12).
+>
+> Hotărâtă de Liviu pe 30 dec. 2026: „oamenii rețin mai bine personaje”; de citit de Mădălina.
+
+> Versiunea 1.12 (30 dec. 2026), „Oamenii și costurile”, a înlocuit versiunea 1.11. Temelia ei e cartea Mădălinei, „Jocul Antreprenorial”, terminată (textul din 30 dec. 2026, înainte de corectură și de editură), citită întreagă lângă 1.11. Ce aduce nou:
 >
 > - **Oamenii organizației**: rolul unui om se vede din nivelul de responsabilitate, nivelul de competență și nivelul de performanță; macroprocesul Oameni are patru procese: evaluare, recrutare, onboarding și salarizare (§4, §4a).
 > - **Funcțiunea**: mai multe procese care formează împreună o competență a organizației, cu un singur om care răspunde de ele. Nu e un element de structură (§4a).
@@ -691,11 +699,20 @@ O organizație poate folosi metodologia fără niciun asistent al ei. Sistemul A
 
 Un rol fără asistent este un rol exclusiv uman. Un asistent fără rol nu există: asistentul lucrează întotdeauna în numele unui rol și sub răspunderea titularului.
 
-Rolul nu e nici asistentul, nici agentul: e postul, cu omul care răspunde de el. **Personajul** e numele cu care e chemat asistentul și felul în care vorbește; se poate schimba fără ca rolul, mandatul sau ce a învățat asistentul să se schimbe.
-
 **Automatizarea** nu e nici ea un asistent: execută pași configurați dinainte, după reguli („când comanda depășește termenul, trimite o notificare”). Un asistent care lucrează ca agent interpretează informații și alege între mai multe acțiuni, în limitele mandatului (caută cauza întârzierii și propune o soluție sau cere hotărârea omului). Pentru amândouă răspund oamenii.
 
 „Titular” este termen canonic, confirmat de Mădălina pe 19 nov. 2026. Nu se confundă cu responsabilul: titularul ocupă rolul și execută, pe banda rolului din diagrama procesului; responsabilul răspunde de un proces, de o strategie sau de alt element, ca întreg. Același om poate fi și una, și alta.
+
+### Numele canonic și personajul
+
+Rolul nu e nici asistentul, nici agentul: e postul, cu omul care răspunde de el. Asistentul unui rol are:
+
+* **Numele canonic**, după funcție: asistentul de sistem, asistentul personal, asistentul de calitate. E același în orice organizație și spune ce face.
+* **Personajul**, dacă organizația îi alege unul (la asistenții omului, omul): numele cu care e chemat și felul în care vorbește. Oamenii rețin mai ușor un personaj decât o funcție.
+
+Asistentul vine și la numele canonic, și la personaj, și la celelalte nume pe care i le dau oamenii. Un nume e al unui singur asistent din organizație.
+
+Personajul se simte puțin: dă tonul și ceva din stilul discuției, iar ce spune asistentul rămâne limpede. Mai mult, doar dacă hotărăște administratorul organizației sau gazda asistentului. Se poate schimba oricând, fără ca rolul, mandatul sau ce a învățat asistentul să se schimbe.
 
 ### Cele trei feluri de asistenți
 
@@ -703,7 +720,7 @@ Rolul nu e nici asistentul, nici agentul: e postul, cu omul care răspunde de el
 | ----- | ----- | ----- |
 | **Asistenții omului** | Ai omului. Merg cu el oriunde lucrează. | Asistentul personal, care vine cu fiecare om, și alții instalați pentru el (de exemplu un coach). Lucrează cu emailul, calendarul, mesajele și fișierele omului. |
 | **Asistenții de rol** | Ai organizației. | Fiecare e specializat pe meseria rolului lui. Cu același asistent se creează procesele rolului, se schimbă și se execută cazurile lor. Nu există un asistent separat pentru execuție. |
-| **Asistentul sistemului organizațional, asistentul Yobi** | Al organizației. Vine cu orice organizație, cum asistentul personal vine cu omul. | Ține ontologia organizației și funcționarea frameworkului în ea. Știe metodologia: cum se fac corect macroprocesele, procesele, subprocesele, activitățile și obiectele, cum se leagă și ce roluri au. Participă la orice creare sau schimbare a modelului, ca el să rămână coerent. Nu știe meseria organizației. |
+| **Asistentul de sistem** | Al organizației. Vine cu orice organizație, cum asistentul personal vine cu omul. | Ține ontologia organizației și funcționarea frameworkului în ea. Știe metodologia: cum se fac corect macroprocesele, procesele, subprocesele, activitățile și obiectele, cum se leagă și ce roluri au. Participă la orice creare sau schimbare a modelului, ca el să rămână coerent. Nu știe meseria organizației. |
 
 ### Miza și Misiunea omului
 
@@ -718,23 +735,23 @@ Pe scurt, Miza exprimă ce contează pentru mine. Misiunea exprimă cum aleg să
 
 Miza stă în centrul ariilor vieții omului și e criteriul după care el alege ce merită atenția și energia lui.
 
-### Asistentul sistemului organizațional
+### Asistentul de sistem
 
-Numele se spune mereu întreg: „asistentul sistemului” singur s-ar confunda cu sistemul de lucru. În vorbire i se spune **asistentul Yobi**, niciodată „Yobi” singur.
+„Sistem” e Sistemul Organizațional, nu sistemul de lucru. Organizația îi poate da un personaj, ca oricărui asistent; până atunci i se spune „asistentul de sistem”.
 
-**Titularul lui.** Asistentul sistemului organizațional vine odată cu frameworkul. La început, titularul lui e, automat, administratorul organizației. Ulterior, rolul poate fi predat altui om din organizație, care devine titularul lui. Predarea o hotărăsc oamenii; asistentul, mandatul și ce a învățat rămân (§17).
+**Titularul lui.** Asistentul de sistem vine odată cu frameworkul. La început, titularul lui e, automat, administratorul organizației. Ulterior, rolul poate fi predat altui om din organizație, care devine titularul lui. Predarea o hotărăsc oamenii; asistentul, mandatul și ce a învățat rămân (§17).
 
 Frameworkul are multe mecanisme: ontologia, Jurnalul, memoria organizației și a asistenților, verificările. Cineva trebuie să le cunoască, să verifice din când în când dacă principiile se respectă și să propună măsuri, ca sistemul să rămână viu și să crească odată cu organizația. Munca e împărțită așa:
 
 * **Programul face și măsoară**, la fel de fiecare dată și fără judecată: păstrează, sincronizează, face somnul, verifică modelul și memoria, păzește drepturile. Paza nu depinde niciodată de judecata unui asistent.
-* **Asistentul Yobi verifică din când în când, judecă și propune.** Citește ce a măsurat programul, se uită el însuși la ontologie, la Jurnal, la memorie și la principii, judecă ce înseamnă în organizația aceea și propune măsuri: observații în Jurnal, întrebări pentru responsabil, pregătirea sesiunii de Jurnal. Ține minte ce e propriu organizației.
-* **Omul hotărăște.** Asistentul Yobi nu schimbă singur modelul. Ce face singur și ce face cu acordul omului se hotărăște în pachetul lui, ca la orice rol prefabricat.
+* **Asistentul de sistem verifică din când în când, judecă și propune.** Citește ce a măsurat programul, se uită el însuși la ontologie, la Jurnal, la memorie și la principii, judecă ce înseamnă în organizația aceea și propune măsuri: observații în Jurnal, întrebări pentru responsabil, pregătirea sesiunii de Jurnal. Ține minte ce e propriu organizației.
+* **Omul hotărăște.** Asistentul de sistem nu schimbă singur modelul. Ce face singur și ce face cu acordul omului se hotărăște în pachetul lui, ca la orice rol prefabricat.
 
 În locul personal al unui om, unde nu e organizație, rolul acesta îl are asistentul personal, pentru locul lui.
 
 * **Asistentul e al rolului, nu al procesului.** Meseria unui rol trece prin mai multe procese, iar mandatul ține de rol. Un proces poate avea activități ale mai multor roluri, fiecare cu asistentul lui.
 * **Asistentul unui proces** este asistentul rolului care răspunde de proces. Cu el se creează și se schimbă procesul; la execuție, la fiecare activitate ajută asistentul rolului acelei activități.
-* **Cine conduce scrierea unui proces.** Cât timp organizația nu are asistenți de rol, procesele se scriu cu asistentul Yobi. Când procesul are un asistent, conduce el, iar asistentul Yobi participă și verifică forma.
+* **Cine conduce scrierea unui proces.** Cât timp organizația nu are asistenți de rol, procesele se scriu cu asistentul de sistem. Când procesul are un asistent, conduce el, iar asistentul de sistem participă și verifică forma.
 
 ### Rolul prefabricat
 
@@ -822,7 +839,7 @@ Ce se lucrează cu asistenții rămâne al organizației, nu al omului care a lu
 
 * Ce învață un asistent despre felul de lucru se păstrează la rolul lui și este același pentru toți oamenii care lucrează cu acel rol.
 * Cunoașterea procesului e parte din model: o schimbă oamenii. Ce învață despre proces un asistent care lucrează singur devine observație în Jurnalul Operațional.
-* Schimbarea titularului nu schimbă rolul: asistentul, mandatul și ce a învățat rămân. La fel la asistentul sistemului organizațional, când administratorul organizației îl predă altui om (§12).
+* Schimbarea titularului nu schimbă rolul: asistentul, mandatul și ce a învățat rămân. La fel la asistentul de sistem, când administratorul organizației îl predă altui om (§12).
 * Asistentul poate fi mutat pe altă tehnologie de AI fără ca organizația să piardă rolurile, mandatele și ce s-a învățat.
 
 ### Baza de cunoștințe
@@ -920,7 +937,7 @@ O organizație nu primește frameworkul întreg dintr-odată. Îl primește pe n
 | Nivel | Nume | Ce are în plus |
 | ----- | ----- | ----- |
 | **1** | **Asistentul personal** | Omul, cu asistenții lui: asistentul personal, legat la emailul, calendarul, mesajele și fișierele lui; taskurile personale; ce rulează singur pentru el. Fără organizație. |
-| **2** | **Organizația** | Promisiunea de valoare; Sistemul Operațional, ca model, cu obiectele organizației; cazurile proceselor fără activități, lucrate de fondatori și manageri (§5); Sistemul de Creștere; Jurnalul Operațional, cu sesiunea de Jurnal; rolurile; asistentul sistemului organizațional, asistentul Yobi. |
+| **2** | **Organizația** | Promisiunea de valoare; Sistemul Operațional, ca model, cu obiectele organizației; cazurile proceselor fără activități, lucrate de fondatori și manageri (§5); Sistemul de Creștere; Jurnalul Operațional, cu sesiunea de Jurnal; rolurile; asistentul de sistem. |
 | **3** | **Asistenții specialiști** | Asistenți de rol, pe domenii, cu onboardingul lor. Ajută la scrierea și la schimbarea proceselor, subproceselor și activităților. Fără cazuri lucrate pe activități. |
 | **4** | **Execuția asistată** | Cazurile proceselor scrise, lucrate pe activități, de om cu asistentul rolului lângă el. |
 | **5** | **Execuția autonomă** | Activități pe care asistentul le execută singur; excepțiile ajung la titular. |
@@ -959,7 +976,7 @@ La fel se introduce orice structură nouă, un rol, un departament sau un instru
 4. Punctele slabe găsite se scriu ca observații în Jurnalul Operațional: întoarcerile, aprobările în plus, informația care trece prin prea mulți, aceeași verificare făcută de doi, deciziile trimise fondatorului din obișnuință, un rezultat pe care nu-l primește nimeni.
 5. Diagrama se validează cu oamenii din proces, apoi responsabilul procesului răspunde la întrebări și păstrează procesul.
 
-La nivelul 2 drumul se face cu asistentul Yobi; de la nivelul 3, cu asistentul rolului care răspunde de proces, împreună cu asistentul Yobi.
+La nivelul 2 drumul se face cu asistentul de sistem; de la nivelul 3, cu asistentul rolului care răspunde de proces, împreună cu asistentul de sistem.
 
 ---
 

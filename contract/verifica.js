@@ -60,7 +60,7 @@
 // `promisiune` și `goluri`; la activitate, `intrari`, `rezultate` (obiectele în stările lor) și `criteriuPredare`; la
 // decizie, `criteriu`; golul are și `parte: obiect`.
 // 1.20 (1 dec., paginile nivelului 2, raportul 118), doar adăugiri: la observație, `pregatire` (pregătirea sesiunii de
-// Jurnal a agentului Yobi: ce a găsit, ce s-ar întâmpla la fiecare ieșire, ieșirea propusă, cu motivul); al treilea fel
+// Jurnal a asistentului de sistem: ce a găsit, ce s-ar întâmpla la fiecare ieșire, ieșirea propusă, cu motivul); al treilea fel
 // de lucru pregătit, `iesire-propusa` (cheia `iesire:<observație>`): `propus.pastreaza` („Hotărăște”, cu `iesire`,
 // `hotarare`, `task`, `auFost`), `propus.lasa` („Rămâne de discutat”, `nu-acum`, cu `hotarare`, `auFost`) și
 // `propus.razgandeste` răspund cu observația; operația `sesiuneJurnal.incheie`; citirea serverului
@@ -101,7 +101,8 @@
 // 1.30 (30 dec., procesul chemat, cu întoarcere; §19, 164), doar adăugiri: la proces, `proceseChemate`; la ieșirea unei
 // decizii, `duce: cheama` și `cheama`; la caz, `chemate` (cu starea și, fără rezultat, hotărârea) și `chematDin`; la
 // `task.incheie`, `cheama` la cerere și `chemat` la răspuns.
-const VERSIUNE = '1.30';
+// 1.31 (30 dec., numele la care vine un asistent; §19, 167), doar o adăugire: la rol, `raspundeLa`.
+const VERSIUNE = '1.31';
 // 1.16: gesturile pe lucrul pregătit; lista lor e a programului (`nucleu/pregatite.js`), aici doar valorile.
 const GESTURI = ['pastreaza', 'corecteaza', 'scoate', 'nu-acum', 'nu-e-cazul', 'facut', 'bagheta', 'in-chat', 'razgandire'];
 const APLICATII_OM = ['founderos', 'zona-de-lucru'];
@@ -502,14 +503,14 @@ const CAMPURI = {
   observatie: {
     subiect: 's?', de: 's?', semnatura: 's?', despre: 's?', fel: FELURI_OBSERVATIE, urmare: [...URMARI, null], legatura: 's?', la: 's?', analizataDe: 's?', analizataLa: 's?', inchisaDe: 's?', inchisaLa: 's?', text: 's', inlocuiri: { l: 'inlocuire' }, lamurire: 's?',
     vorbe: { l: 'vorba' }, alegeri: '[s]', recomandare: 's?', motiv: 's?', alegere: 's?', sesiuneJurnal: 's?', seOcupa: '[s]',
-    // 1.20: pregătirea sesiunii de Jurnal, a agentului Yobi, sau null
+    // 1.20: pregătirea sesiunii de Jurnal, a asistentului de sistem, sau null
     pregatire: { o: 'pregatire', nul: true },
   },
   // 1.8: uneltele din fișă, onboardingul (pașii doar la asistentul din locul personal), caietul și costul lunii
   // 1.11 (22 nov., fără versiune nouă): `gen`, genul personajului din fișă, sau null; `imagine`, adresa pozei
   // agentului (`roluri/<rol>/poza.png` pe serverul locului), sau null
   rol: {
-    personaj: 's?', gen: ['feminin', 'masculin', null], imagine: 's?', functie: 's?', seOcupaDe: 's?', titular: 's?', titulari: '[s]', pachet: 's?', areAgent: 'b', mandat: { o: 'mandat' }, text: 's',
+    personaj: 's?', raspundeLa: '[s]', gen: ['feminin', 'masculin', null], imagine: 's?', functie: 's?', seOcupaDe: 's?', titular: 's?', titulari: '[s]', pachet: 's?', areAgent: 'b', mandat: { o: 'mandat' }, text: 's',
     unelte: '[s]', onboarding: ['de-facut', 'incheiat', null], onboardingPasi: { l: 'pasOnboarding', nul: true }, caiet: { o: 'caiet' }, cost: { o: 'cost', nul: true },
     // 1.12: rezumatul memoriei agentului; null la un rol fără agent și într-o propunere de model
     memorie: { o: 'memorieRezumat', nul: true },
@@ -605,12 +606,12 @@ const OPERATII = {
   // 1.14: o propunere de task a unei rulări, lăsată fără task; răspunsul e taskul rulării, care o poartă
   // 1.16: și „Nu acum” (`nu-acum`, cu `pana`), motivul lui „Nu e cazul”
   // 1.17: și proiectul pregătit („cheie”: proiect:<id>, cu „versiune”), lăsat „nu-acum” sau „nu-e-cazul”
-  // 1.20: și ieșirea propusă de agentul Yobi („cheie”: iesire:<observație>): „nu-acum” e „Rămâne de discutat”, cu
+  // 1.20: și ieșirea propusă de asistentul de sistem („cheie”: iesire:<observație>): „nu-acum” e „Rămâne de discutat”, cu
   // „hotarare” (în cuvinte) și „auFost”; răspunsul e observația
   'propus.lasa': { descriere: 'Lasă un lucru pregătit: „facut” (făcut deja, doar la o propunere de task), „nu-e-cazul” (cu „motiv”) sau „nu-acum” (până la „pana”, implicit mâine; la o observație din sesiunea de Jurnal, până la sesiunea următoare); fără „alegere”, îl readuce.', tip: ['task', 'proiect', 'observatie'], cere: { cheie: 's' }, poate: { alegere: ['facut', 'nu-e-cazul', 'nu-acum'], motiv: 's', pana: 's', versiune: 'n', hotarare: 's', auFost: '[s]' } },
   // 1.16: lucrul pregătit (raportul 105): păstrarea, schimbarea (pe loc sau cu bagheta), răzgândirea
   // 1.17: la proiectul pregătit, „Pornește proiectul”, corectarea și scoaterea părților, răzgândirea și după pornire
-  // 1.20: la ieșirea propusă de agentul Yobi, „Hotărăște”: ieșirea aleasă („iesire”, implicit cea propusă), hotărârea în
+  // 1.20: la ieșirea propusă de asistentul de sistem, „Hotărăște”: ieșirea aleasă („iesire”, implicit cea propusă), hotărârea în
   // cuvinte, taskul (la ieșirea „task”, la „creat”) și cine a venit; răspunsul e observația
   // 1.26: la o propunere de task, „destinatie”: locul personal sau o organizație a omului (cu caz, caz nou sau proiect)
   'propus.pastreaza': { descriere: 'Păstrează un lucru pregătit: la o propunere de task, taskul se face din valorile ei de acum, la „destinatie” (răspunsul e taskul rulării, cu taskul nou la „creat”; într-o organizație, „creat” e null, iar locul e în „pastratIn” al propunerii); la un proiect, „Pornește proiectul”, cu părțile lui; la o observație din sesiunea de Jurnal, „Hotărăște”, cu ieșirea aleasă.', tip: ['task', 'proiect', 'observatie'], cere: { cheie: 's' }, poate: { versiune: 'n', iesire: IESIRI_SESIUNE, hotarare: 's', task: 'o', auFost: '[s]', destinatie: 'o' }, inPlus: { creat: 'e' } },

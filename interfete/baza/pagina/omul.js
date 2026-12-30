@@ -45,7 +45,7 @@
       ? { asistent: 'asistenta ta', singur: 'singură', ea: 'ea', ei: 'ei', pagina: 'Pagina ei' }
       : { asistent: 'asistentul tău', singur: 'singur', ea: 'el', ei: 'lui', pagina: 'Pagina lui' });
     // „Adei”, „lui Tudor”: dativul și genitivul personajului, ca să nu iasă „lui Ada”.
-    // „Adei”, „lui Tudor”; „agentului Yobi” (numele de afișat al agentului sistemului organizațional, logica.js)
+    // „Adei”, „lui Tudor”; „asistentului de sistem” (numele de afișat al asistentului de sistem, logica.js)
     const alCui = (nume) => (/^(asistentul|agentul)\s/i.test(String(nume)) ? String(nume).replace(/^(asistentul|agentul)/i, 'asistentului') : feminin(nume) && /a$/i.test(String(nume)) ? `${String(nume).slice(0, -1)}ei` : `lui ${nume}`);
     // fața asistentului: poza de lângă fișa lui (`campuri.imagine`, 22 nov.), altfel litera
     const avatarAgent = (nume, mare) => P.cuPoza(h('span', { clasa: `avatar agent${mare ? ' mare' : ''}`, 'aria-hidden': 'true', text: L.initiale(nume) }), dinFisa(nume, 'imagine'));
@@ -1155,7 +1155,7 @@
     const VORBE_MANDAT = {
       citeste: 'citește', cauta: 'caută', 'redacteaza-ciorne': 'redactează ciorne', 'organizeaza-email': 'organizează emailul', 'trimite-in-afara': 'trimite în afară',
       'scrie-calendar': 'scrie în calendar', sterge: 'șterge', plateste: 'plătește', 'semneaza-in-numele-omului': 'semnează în numele tău', 'semneaza-in-numele-organizatiei': 'semnează în numele organizației',
-      // agentul Yobi, agentul sistemului organizațional (raportul 119)
+      // asistentul de sistem (raportul 119)
       'verifica-sistemul-saptamanal': 'verifică sistemul o dată pe săptămână', 'pregateste-sesiunea-de-jurnal': 'pregătește sesiunea de Jurnal',
       'scrie-observatii-si-intrebari': 'scrie observații și întrebări', 'propune-schimbari-si-taskuri': 'propune schimbări și taskuri',
       'schimba-procesele': 'schimbă procesele', 'schimba-obiectele': 'schimbă obiectele', 'schimba-promisiunea': 'schimbă promisiunea de valoare',
@@ -1230,7 +1230,7 @@
         corp: () => h('ul', { clasa: 'pasi-onb' },
           h('li', {}, ic('message-circle'), h('span', {}, `O chemi pe nume în orice discuție: `, h('q', { text: `${nume}, …` }), '.')),
           h('li', {}, ic('square-check-big'), h('span', { text: `Te ajută cu ale tale: taskurile tale din ${l.nume}, pe pagina ta, emailul și calendarul tău. Semnează răspunsul și se retrage.` })),
-          h('li', {}, ic('users'), h('span', { text: 'Ce ține de organizație rămâne la asistenții rolurilor (asistentul Yobi, asistenții de rol), iar discuția rămâne a lor.' })),
+          h('li', {}, ic('users'), h('span', { text: 'Ce ține de organizație rămâne la asistenții rolurilor (asistentul de sistem, asistenții de rol), iar discuția rămâne a lor.' })),
           h('li', {}, ic('shield-check'), h('span', { text: 'Ce învață despre tine rămâne al tău, nu al organizației.' }))) });
     }
     function paginaAgentului(rolId, sub) {

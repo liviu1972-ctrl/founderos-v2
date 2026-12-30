@@ -161,13 +161,13 @@ test('numele vechi (până la 1 dec.): urma `<zi>-sedinta-<zona>` cu `tip: sedin
   assert.deepStrictEqual(require('../nucleu/decizii').lista(loc), []);
 });
 
-// ---------- 1.20: sesiunea de Jurnal din aplicație, cu pregătirea agentului Yobi (raportul 118, macheta 4A) ----------
+// ---------- 1.20: sesiunea de Jurnal din aplicație, cu pregătirea asistentului de sistem (raportul 118, macheta 4A) ----------
 
 const YOBI = { de: 'rol:sistem-organizational' };
 const P = require('../nucleu/pregatite');
 const C = require('../nucleu/contract');
 
-test('pregătirea asistentului Yobi: ce a găsit, ce s-ar întâmpla la fiecare ieșire, ieșirea propusă; una nouă o înlocuiește; nu hotărăște nimic', () => {
+test('pregătirea asistentului de sistem: ce a găsit, ce s-ar întâmpla la fiecare ieșire, ieșirea propusă; una nouă o înlocuiește; nu hotărăște nimic', () => {
   const loc = delta();
   const o = observatii(loc);
   const p = j.pregateste(loc, o.proces.id, { gasit: ['Predarea n-are criteriu.', 'S-a repetat după un task.'], ce: { model: 'Criteriul de predare la „Confirmare”.', task: 'Ghidul fișierului.' }, propune: 'model', motiv: 'Ține de model.', task: { titlu: 'Trimite ghidul', responsabil: 'om:madalina' } }, YOBI);
@@ -193,7 +193,7 @@ test('„Hotărăște” (propus.pastreaza, iesire:<observație>): sesiunea de J
   j.pregateste(loc, o.activitate.id, { gasit: ['Un șablon.'], ce: { task: 'Un task: șablonul nou.' }, propune: 'task', motiv: 'O schimbare mică.', task: { titlu: 'Refă șablonul ofertei', responsabil: 'om:madalina' } }, YOBI);
   const lucrul = (id) => P.lucrul(loc, `iesire:${id}`);
   assert.deepStrictEqual([lucrul(o.proces.id).stare, lucrul(o.proces.id).campuri.iesire, lucrul(o.proces.id).campuri.motiv], ['propus', 'model', 'Ține de model.']);
-  // un agent nu hotărăște; nici fără ieșire, acolo unde agentul Yobi n-a propus una
+  // un agent nu hotărăște; nici fără ieșire, acolo unde asistentul de sistem n-a propus una
   assert.throws(() => P.pastreaza(loc, { cheie: `iesire:${o.proces.id}` }, YOBI), (e) => e.cod === 'interzis');
   assert.throws(() => P.pastreaza(loc, { cheie: `iesire:${o.proiect.id}` }, LIVIU), (e) => e.cod === 'validare' && e.camp === 'iesire');
   assert.strictEqual(s.deschisa(loc), null);
@@ -300,13 +300,13 @@ test('S62: „Un proiect” face un proiect pregătit, propus, al celui care ți
   assert.throws(() => P.razgandeste(loc, { cheie: `iesire:${o.proces.id}` }, LIVIU), validare(/S-a lucrat deja la proiectul „Mostrele de material”/));
 });
 
-test('S62: „Schimbarea modelului” face taskul celui care ține sesiunea, „Schimbă cu asistentul Yobi: <hotărârea>”, legat de observație', () => {
+test('S62: „Schimbarea modelului” face taskul celui care ține sesiunea, „Schimbă cu asistentul de sistem: <hotărârea>”, legat de observație', () => {
   const loc = delta();
   const o = observatii(loc);
   j.pregateste(loc, o.proces.id, { gasit: ['Predarea n-are criteriu.'], ce: { model: 'Criteriul de predare la „Confirmare”.' }, propune: 'model' }, YOBI);
   const r = P.pastreaza(loc, { cheie: `iesire:${o.proces.id}` }, LIVIU);
   const T = require('../nucleu/taskuri').gaseste(loc, r.creat.slice('task:'.length));
-  assert.deepStrictEqual([T.titlu, T.responsabil, T.stare], ['Schimbă cu asistentul Yobi: Criteriul de predare la „Confirmare”', 'om:liviu', 'de_facut']);
+  assert.deepStrictEqual([T.titlu, T.responsabil, T.stare], ['Schimbă cu asistentul de sistem: Criteriul de predare la „Confirmare”', 'om:liviu', 'de_facut']);
   assert.deepStrictEqual([j.gaseste(loc, o.proces.id).urmare, j.gaseste(loc, o.proces.id).legatura], ['ajustare', T.id]);
   // prin contract, taskul e la „creat”
   P.razgandeste(loc, { cheie: `iesire:${o.proces.id}` }, LIVIU);

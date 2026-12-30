@@ -802,7 +802,9 @@ function randEmailOrganizatie(loc, a) {
   const org = curat(dateLoc(loc).nume || idLoc(loc), 80);
   const functie = curat((r && (r.functie || r.nume)) || a.rol, 60);
   const personaj = curat((r && r.nume) || a.rol, 60);
-  return `Un email trimis de tine pleacă în numele organizației: subiectul începe cu „[${org} · ${functie}] ”, iar la sfârșit semnezi „${personaj}, ${functie}, ${org} · trimis automat”. Trimiți doar destinatarilor organizației la „permite”, nici administratorului, nici titularului altfel; altora, ciornă și task pentru titular.`;
+  // fără personaj, numele e chiar funcția: se spune o dată (§19, 167)
+  const semn = r && !require('./numele').functieDeSpus(r) ? functie : `${personaj}, ${functie}`;
+  return `Un email trimis de tine pleacă în numele organizației: subiectul începe cu „[${org} · ${functie}] ”, iar la sfârșit semnezi „${semn}, ${org} · trimis automat”. Trimiți doar destinatarilor organizației la „permite”, nici administratorului, nici titularului altfel; altora, ciornă și task pentru titular.`;
 }
 
 // Textul dat rolului. `x` e procesul (titlu, id, fel, deLa, subiect, casuta), `a` activitatea, `l` lacătul rulării.

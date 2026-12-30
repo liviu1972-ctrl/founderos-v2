@@ -34,7 +34,7 @@ const { spawn, spawnSync } = require('child_process');
 const C = require('./nucleu/conectori');
 const U = require('./nucleu/usa');
 const { locPersonal, radacina } = require('./nucleu/structura');
-const { citesteRoluri, numeInText } = require('./nucleu/harta');
+const { citesteRoluri } = require('./nucleu/harta');
 const { omulDeAici } = require('./nucleu/om');
 
 const PROGRAM = path.resolve(__dirname);
@@ -77,8 +77,7 @@ function stare(loc, personal, json) {
   const cunoscute = C.cunoscute(personal);
   // un conector al organizației declarat la alt om: la cine stă, nu pașii de instalare (13 dec.)
   const conturi = esteLoc ? (require('./nucleu/yaml').parseaza(fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8')) || {}).conturi_de_serviciu || [] : [];
-  // „agentul Yobi”, niciodată „Yobi” singur (proba 122)
-  const lipsa = esteLoc ? C.capacitatiLipsa(citesteRoluri(loc).filter((r) => !r.pregatit).map((r) => ({ ...r, nume: numeInText(r) })), cunoscute, config, { conturi, om: omulDeAici(loc).om }) : [];
+  const lipsa = esteLoc ? C.capacitatiLipsa(citesteRoluri(loc).filter((r) => !r.pregatit), cunoscute, config, { conturi, om: omulDeAici(loc).om }) : [];
   if (json) { console.log(JSON.stringify({ conectori: randuri, lipsa }, null, 1)); return 0; }
   for (const r of randuri) {
     // din contul Claude (8 dec.): și „de reconectat” („Needs authentication”) și „nu se știe” (nicio sursă încă)

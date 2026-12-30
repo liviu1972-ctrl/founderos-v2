@@ -26,8 +26,8 @@ function radacina(cuvant) {
 
 const curat = (t) => ` ${fara(t).replace(/([a-z0-9])-(ul|ului|uri|urile|urilor|ule|ii|iei|a|ei|le|lor)\b/g, '$1').replace(/[^a-z0-9]+/g, ' ').trim()} `;
 
-// Aliasurile locului (`aliases` și `roluri` din `cunoastere/aliasuri.yaml`, ca în v1) și, pe fiecare rol, id-ul și
-// personajul din fișă: oricare formă găsește toate formele.
+// Aliasurile locului (`aliases` și `roluri` din `cunoastere/aliasuri.yaml`, ca în v1) și, pe fiecare rol, id-ul,
+// personajul și celelalte nume din fișă (la asistentul de sistem, și numele lui vechi): oricare formă găsește toate formele.
 function aliasuri(loc) {
   const grupe = [];
   const p = path.join(loc, cale.aliasuri());
@@ -41,7 +41,8 @@ function aliasuri(loc) {
     const f = path.join(dir, d, 'fisa.md');
     if (!fs.existsSync(f)) continue;
     const { date } = frontmatter(fs.readFileSync(f, 'utf8'));
-    const forme = [d, date.personaj, date.nume].filter(Boolean).map(String);
+    const D = require('./asistentul-de-sistem');
+    const forme = [d, D.personajul(d, date), date.nume, ...require('./numele').raspundeLa(date), ...(D.eDeSistem(d) ? [D.NUME, ...D.NUME_VECHI] : [])].filter(Boolean).map(String);
     const g = grupe.find((x) => x.some((y) => forme.some((z) => fara(y) === fara(z))));
     if (g) g.push(...forme); else if (forme.length > 1) grupe.push(forme);
   }
@@ -285,12 +286,13 @@ function laPornire(personal) {
 // personal al omului. În locul personal, ce a încărcat pornirea din „pe de rost” al asistentului nu se repetă.
 function sertare(loc, cine, { proces = null, proiect = null, task = null, livrabil = null, personal = null } = {}) {
   const { citesteRoluri } = require('./harta');
-  const la = (s) => fara(s).replace(/[^a-z0-9]+/g, ' ').trim();
+  const Nume = require('./numele');
   const gaseste = (l) => {
     if (!l || !fs.existsSync(l)) return null;
-    const toate = citesteRoluri(l).filter((x) => !x.pregatit);
-    const r = toate.find((x) => [x.id, x.dir, x.nume].some((n) => la(n) === la(cine))) || toate.find((x) => la(cine) && ` ${la(x.nume)} `.includes(` ${la(cine)} `));
-    return r ? { rol: r, baza: l } : null;
+    const { rol, intre } = Nume.rolulDupaNume(citesteRoluri(l).filter((x) => !x.pregatit), cine);
+    // un nume care duce la două roluri nu duce nicăieri (din v1): se spun amândouă, iar rolul se alege pe id
+    if (!rol && intre.length > 1) throw new Error(`„${cine}” poate fi ${intre.map((x) => `${x.nume} (${x.id})`).join(' sau ')}: spune-l pe id.`);
+    return rol ? { rol, baza: l } : null;
   };
   const gasit = gaseste(loc) || (personal && path.resolve(personal) !== path.resolve(loc) ? gaseste(personal) : null);
   if (!gasit) return null;
@@ -306,6 +308,7 @@ function sertare(loc, cine, { proces = null, proiect = null, task = null, livrab
   const N = require('./note');
   const m = T.margini(rol.treapta);
   pune('Fișa', cale.fisa(rol.dir));
+  adauga('Numele și vocea', cale.fisa(rol.dir), Nume.numeleSiVocea(rol));
   // Caietul, pe părți (D §3): „pe de rost” întreg (marginea lui o ține somnul), cuprinsul temelor și notele zilei; temele
   // și istoricul nu se încarcă. Un caiet fără nicio notă primește doar rândul care spune unde se scrie.
   const caiet = (() => { try { return C.citesteCaiet(baza, rol.dir); } catch { return null; } })();

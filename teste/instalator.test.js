@@ -105,7 +105,7 @@ test('instalatorul Slack: locul pachetelor de pe GitHub, comenzile pachetului, c
   assert.ok(text.includes('instaleaza-slack.cmd'), 'programul nivelului 1 spune de Slack la sfârșit');
 });
 
-test('instalatorul nivelului 2: comenzile din ghid, pachetul asistentului Yobi, fără 2>$null pe comenzi', () => {
+test('instalatorul nivelului 2: comenzile din ghid, pachetul asistentului de sistem, fără 2>$null pe comenzi', () => {
   const ghid2 = fs.readFileSync(path.join(__dirname, '..', 'docs', 'niveluri', 'nivelul-2.md'), 'utf8');
   assert.match(textOrg, /& node \$INSTALEAZA organizatie --nume \$nume/);
   assert.match(textOrg, /& node \$INSTALEAZA organizatie copie \$depozit --loc \$id/);

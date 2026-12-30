@@ -9,6 +9,8 @@ const path = require('path');
 const { frontmatter } = require('./yaml');
 const { cale, felulLocului } = require('./structura');
 const { treapta } = require('./trepte');
+const N = require('./numele');
+const D = require('./asistentul-de-sistem');
 
 const SABLON = path.join(__dirname, '..', 'sabloane', 'loc', 'AGENTS.md');
 // Locul personal are varianta lui (hotărârea lui Liviu, 24 nov.): observațiile sunt propunerile de schimbare ale
@@ -37,21 +39,22 @@ function citesteRoluri(loc) {
     .map((nume) => {
       const { date } = frontmatter(fs.readFileSync(path.join(loc, cale.fisa(nume)), 'utf8'));
       // `agent: false`: rol doar al omului (titularul și de ce se ocupă); lipsa câmpului înseamnă că are agent
-      return { id: date.id || nume, dir: nume, nume: date.personaj || date.nume || nume, voce: date.voce || '', functie: date.functie || '', semneaza: date.semneaza || '', seOcupaDe: String(date.se_ocupa_de || '').trim(), titular: titulariDin(date.titular)[0] || '', titulari: titulariDin(date.titular), pachet: date.pachet ? String(date.pachet) : '', faraAgent: date.agent === false, pregatit: date.stare === 'pregatit', capacitati: (Array.isArray(date.unelte) ? date.unelte : date.unelte ? [date.unelte] : []).map(String), onboarding: date.onboarding === 'de-facut', schimbari: date.schimbari === 'de-citit',
+      // numele cu care e chemat: personajul, altfel numele canonic (la asistentul de sistem) sau id-ul (§19, 167)
+      const id = date.id || nume;
+      const personaj = D.personajul(D.eDeSistem(nume) ? nume : id, date);
+      const raspundeLa = N.raspundeLa(date);
+      return { id, dir: nume, nume: personaj || date.nume || (D.eDeSistem(id) || D.eDeSistem(nume) ? D.NUME : nume), personaj, raspundeLa, raspundeLaScris: date.raspunde_la, voce: date.voce || '', functie: D.functia(D.eDeSistem(nume) ? nume : id, date), semneaza: date.semneaza || '', seOcupaDe: String(date.se_ocupa_de || '').trim(), titular: titulariDin(date.titular)[0] || '', titulari: titulariDin(date.titular), pachet: date.pachet ? String(date.pachet) : '', faraAgent: date.agent === false, pregatit: date.stare === 'pregatit', capacitati: (Array.isArray(date.unelte) ? date.unelte : date.unelte ? [date.unelte] : []).map(String), onboarding: date.onboarding === 'de-facut', schimbari: date.schimbari === 'de-citit',
         // treapta de memorie (docs/memoria-agentilor.md §8): „medie” fără rând sau cu o valoare necunoscută
         treapta: treapta(date.memorie) };
     });
 }
 
 const peUnRand = (s) => String(s).replace(/\s+/g, ' ').trim();
-// Numele unui rol în textele pentru sesiuni și asistenți: agentul sistemului organizațional e „agentul Yobi”, niciodată
-// „Yobi” singur (Yobi e și numele unei organizații; metodologia 1.4, §12; proba 122: asistenții spuneau „Yobi”).
-const numeInText = (r) => (require('./agentul-yobi').eYobi(r.id) || require('./agentul-yobi').eYobi(r.dir) ? `asistentul ${r.nume}` : r.nume);
 
 function textHarta(roluri, { nume, fel }) {
   const titlu = fel === 'personal' ? `Rolurile lui ${nume}` : `Rolurile locului „${nume}”`;
   const rand = (r) => {
-    const functie = r.functie ? `, ${r.functie}` : '';
+    const functie = N.functieDeSpus(r) ? `, ${r.functie}` : '';
     const treburi = r.seOcupaDe ? `: ${peUnRand(r.seOcupaDe)}` : '';
     // un rol fără agent e doar al omului: sesiunea nu-i încarcă priceperea, treaba e a titularului. Se numește prin
     // funcție, nu prin id (raportul 30a: „**operator-comenzi**”), fiindcă n-are personaj.
@@ -63,17 +66,18 @@ function textHarta(roluri, { nume, fel }) {
     // un rol venit din pachet nu știe încă locul: prima lui treabă e onboardingul (§7)
     // când sesiunea îi pomenește omului de onboarding, îi spune și cum cheamă agentul: pe nume (proba lui Liviu, 20 nov.:
     // la „bună”, omul afla de onboarding, dar nu și cum începe)
-    // Scurtă (raportul 119: rândul intră în pornirea fiecărei sesiuni, iar agentul Yobi e în orice organizație); agentul
-    // Yobi se cheamă mereu „agentul Yobi”: Yobi e și numele unei organizații (metodologia 1.4, §12)
-    const inceput = r.onboarding ? ` Onboardingul nu e făcut: întâi \`${cale.indrumari(r.dir)}/onboarding.md\`; omului îi spui că îl pornește pe nume („${numeInText(r)}, hai să facem onboardingul”).` : '';
+    // Scurtă (raportul 119: rândul intră în pornirea fiecărei sesiuni, iar asistentul de sistem e în orice organizație).
+    const inceput = r.onboarding ? ` Onboardingul nu e făcut: întâi \`${cale.indrumari(r.dir)}/onboarding.md\`; omului îi spui că îl pornește pe nume („${r.nume}, hai să facem onboardingul”).` : '';
     // pachetul rolului a adus schimbări care privesc organizația (lege, formulare): întâi citește ce e nou și vede ce înseamnă aici (§7)
     // și în timpul onboardingului: o schimbare de formă a unui formular deja început nu trebuie să treacă neobservată (04c)
     const nou = r.schimbari ? ` Pachetul lui a adus schimbări: la prima treabă începe cu \`${cale.schimbariRol(r.dir)}\`, după \`${cale.indrumari(r.dir)}/schimbari.md\`.` : '';
     // o propoziție după `se_ocupa_de` cere punctul lui („…onboardingul lui. Onboardingul nu e făcut”, proba 10)
     // asistentul îi scrie omului pe canalele lui (22 nov., §11); regula ajunge așa și la locurile personale de dinainte
     const scrie = fel === 'personal' && r.id === 'personal-asistent' ? ` Îi scrie omului pe canalele lui (Slack, WhatsApp, email) cu \`anunta.js\`; când și cum: \`${cale.indrumari(r.dir)}/catre-om.md\`. Ceasul în cloud, la cerere: \`${cale.indrumari(r.dir)}/ceasul-in-cloud.md\`.` : '';
-    const cap = `- **${numeInText(r)}**${functie} (\`${cale.dirRol(r.dir)}/\`)${treburi}`;
-    return `${cap}${(inceput || nou || scrie) && !/[.!?]$/.test(cap) ? '.' : ''}${inceput}${nou}${scrie}`;
+    // celelalte nume la care vine asistentul (§19, 167)
+    const alte = r.raspundeLa.length ? ` Vine și la: ${r.raspundeLa.join(', ')}.` : '';
+    const cap = `- **${r.nume}**${functie} (\`${cale.dirRol(r.dir)}/\`)${treburi}`;
+    return `${cap}${(alte || inceput || nou || scrie) && !/[.!?]$/.test(cap) ? '.' : ''}${alte}${inceput}${nou}${scrie}`;
   };
   // În locul personal, rolurile personale merg cu omul în orice loc; celelalte lucrează doar aici și se spun separat,
   // ca o sesiune dintr-o organizație, care citește și harta aceasta, să nu le ia drept ale ei.
@@ -183,4 +187,4 @@ function unesteCaietele(loc) {
   return true;
 }
 
-module.exports = { citesteRoluri, numeInText, textHarta, scrieHarta, scrieHartaOrganizatiei, aduceReguli, aduceMetodologia, unesteCaietele, UNIRE_CAIETE, UNIRE_ZILEI_LOC, UNIRE_RULARI, UNIRE_CEAS_CLOUD, peUnRand, METODOLOGIE, FORMATE };
+module.exports = { citesteRoluri, textHarta, scrieHarta, scrieHartaOrganizatiei, aduceReguli, aduceMetodologia, unesteCaietele, UNIRE_CAIETE, UNIRE_ZILEI_LOC, UNIRE_RULARI, UNIRE_CEAS_CLOUD, peUnRand, METODOLOGIE, FORMATE };

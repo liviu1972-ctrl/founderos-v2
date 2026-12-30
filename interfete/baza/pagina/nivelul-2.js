@@ -1,11 +1,11 @@
 // Paginile nivelului 2 (2.22.0; raportul 118), după machetele alese de Liviu pe 1 dec. (`lucru/machete/n-*.html`,
 // raportul 115): promisiunea de valoare pe pagina organizației (1B: câte o fișă pe profil) și într-un rând mic pe prima
 // pagină; obiectele organizației (2A: lista pe rânduri, cu „De lămurit” sus, și pagina unui obiect); sesiunea de Jurnal
-// (4A: observațiile câte una, cu pregătirea agentului Yobi și ieșirea propusă; „Hotărăște” pe lucrul pregătit, contractul
-// 1.20); instalarea nivelului 2 (5A: placa „Instalarea”, 10 pași la fondator, 4 la coleg); pagina agentului Yobi (6B:
+// (4A: observațiile câte una, cu pregătirea asistentului de sistem și ieșirea propusă; „Hotărăște” pe lucrul pregătit, contractul
+// 1.20); instalarea nivelului 2 (5A: placa „Instalarea”, 10 pași la fondator, 4 la coleg); pagina asistentului de sistem (6B:
 // cele patru rânduri ale oricărui agent, apoi ultima verificare, cu fiecare lucru găsit lângă propunerea lui).
 // Diagrama cu obiectele (3A) e în piesele comune (`diagrama.js`, `diagrama-vedere.js`).
-// Nimic nu se editează din pagină: ce e model se schimbă cu agentul Yobi. Scrie doar sesiunea de Jurnal, prin
+// Nimic nu se editează din pagină: ce e model se schimbă cu asistentul de sistem. Scrie doar sesiunea de Jurnal, prin
 // gesturile lucrului pregătit (`gesturi.js`) și `sesiuneJurnal.incheie`. Textele se pun cu textContent.
 // Doar al aplicației founderOS: îl încarcă app.js, ca `index.html` să rămână cel comun cu Zona de lucru.
 (function (radacina) {
@@ -37,21 +37,25 @@
     const cate = (n, unu, multe) => (n === 1 ? unu : `${n}${n % 100 >= 20 || (n >= 20 && n % 100 === 0) ? ' de' : ''} ${multe}`);
     const ZILE = ['duminică', 'luni', 'marți', 'miercuri', 'joi', 'vineri', 'sâmbătă'];
 
-    // Agentul Yobi, agentul sistemului organizațional: rolul `sistem-organizational` (până la pachetul lui, în program,
+    // Asistentul de sistem: rolul `sistem-organizational` (până la pachetul lui, în program,
     // `metoda`), sau rolul venit din pachetul lui.
-    const ID_YOBI = ['sistem-organizational', 'metoda'];
-    const esteYobi = (r) => !!r && r.tip === 'rol' && (ID_YOBI.includes(r.id) || ID_YOBI.includes(String(r.campuri.pachet || '').split(/[@\s]/)[0]));
-    const yobi = () => stare.idx.toate('rol').find(esteYobi) || null;
-    const avatarYobi = (mare) => {
-      const r = yobi();
-      const span = h('span', { clasa: `avatar agent yobi${mare ? ' mare' : ''}`, 'aria-hidden': 'true', text: 'Y' });
+    const ID_DE_SISTEM = ['sistem-organizational', 'metoda'];
+    const esteDeSistem = (r) => !!r && r.tip === 'rol' && (ID_DE_SISTEM.includes(r.id) || ID_DE_SISTEM.includes(String(r.campuri.pachet || '').split(/[@\s]/)[0]));
+    const rolDeSistem = () => stare.idx.toate('rol').find(esteDeSistem) || null;
+    // Numele cu care îl cheamă oamenii (30 dec.; §19, 167): personajul ales de organizație, altfel „asistentul de sistem”.
+    const numele = () => { const r = rolDeSistem(); return (r && r.campuri.personaj) || L.NUME_DE_SISTEM; };
+    const Numele = () => L.mare(numele());
+    const alLui = () => L.alCui(numele());
+    const avatarDeSistem = (mare) => {
+      const r = rolDeSistem();
+      const span = h('span', { clasa: `avatar agent de-sistem${mare ? ' mare' : ''}`, 'aria-hidden': 'true', text: L.initiale(numele()) });
       return r && P.cuPoza ? P.cuPoza(span, r.campuri.imagine) : span;
     };
-    // O discuție cu agentul Yobi, pornită din pagină, pe un element (sesiunea rolului, ca „Schimbă cu agentul”).
-    function cuYobi(text, element, intrebare, placeholder) {
-      const r = yobi();
-      return deschizator(text, agentul({ element, rol: r && r.campuri.areAgent ? r.id : null, numeRol: 'Asistentul Yobi', titlu: 'Asistentul Yobi', placeholder: placeholder || 'Ce știi deja despre asta, în cuvintele tale',
-        textInPlus: `Omul vrea să lămurească, cu tine, asistentul Yobi: „${intrebare}”. Întreabă-l ce lipsește, propune schimbarea modelului și scrie-o doar după ce o acceptă.` }), 'buton linie mic', 'sparkles');
+    // O discuție cu asistentul de sistem, pornită din pagină, pe un element (sesiunea rolului, ca „Schimbă cu agentul”).
+    function cuAsistentulDeSistem(text, element, intrebare, placeholder) {
+      const r = rolDeSistem();
+      return deschizator(text, agentul({ element, rol: r && r.campuri.areAgent ? r.id : null, numeRol: Numele(), titlu: Numele(), placeholder: placeholder || 'Ce știi deja despre asta, în cuvintele tale',
+        textInPlus: `Omul vrea să lămurească, cu tine, ${numele()}: „${intrebare}”. Întreabă-l ce lipsește, propune schimbarea modelului și scrie-o doar după ce o acceptă.` }), 'buton linie mic', 'sparkles');
     }
 
     // ---------- 1. Promisiunea de valoare (1B) ----------
@@ -63,14 +67,14 @@
       const resp = (p && p.responsabil) || respOrg();
       const eu0 = resp === eu();
       if (!p || !p.promisiunea) {
-        const ag = eu0 ? cuYobi('Scrie-o cu asistentul Yobi', org().cheie, 'Ce rezultat obține clientul de la noi? Hai să scriem promisiunea de valoare, apoi profilurile clienților.', 'de exemplu: clienții noștri sunt mai ales firme mici din oraș') : null;
+        const ag = eu0 ? cuAsistentulDeSistem(`Scrie-o cu ${numele()}`, org().cheie, 'Ce rezultat obține clientul de la noi? Hai să scriem promisiunea de valoare, apoi profilurile clienților.', 'de exemplu: clienții noștri sunt mai ales firme mici din oraș') : null;
         return h('section', { clasa: 'cerere promisiune lipsa' },
           h('div', { clasa: 'de-la' }, h('span', { clasa: 'fel-cerere' }, ic('target'), 'Promisiunea de valoare'), h('span', { clasa: 'stare cere', text: 'lipsește' })),
           h('h1', { text: 'Ce rezultat obține clientul?' }),
           h('p', { clasa: 'explica', text: `Ce câștigă cine lucrează cu ${numeOrg()}, în una sau două propoziții. E reperul comun: oamenii văd pentru cine lucrează, iar marketingul pornește de aici.` }),
-          h('p', { clasa: 'cine-scrie' }, avatarYobi(), h('span', {}, eu0
-            ? [h('b', { text: 'O scrii tu, cu asistentul Yobi.' }), ' Te întreabă de ea la onboarding, înaintea proceselor; apoi, de fiecare profil de client.']
-            : [h('b', { text: `O scrie ${resp ? `${prenume(numeOm(resp))}, cine răspunde de organizație,` : 'cine răspunde de organizație'} cu asistentul Yobi.` }), ' Dacă ai ceva de spus despre clienți, scrie o observație.'])),
+          h('p', { clasa: 'cine-scrie' }, avatarDeSistem(), h('span', {}, eu0
+            ? [h('b', { text: `O scrii tu, cu ${numele()}.` }), ' Te întreabă de ea la onboarding, înaintea proceselor; apoi, de fiecare profil de client.']
+            : [h('b', { text: `O scrie ${resp ? `${prenume(numeOm(resp))}, cine răspunde de organizație,` : 'cine răspunde de organizație'} cu ${numele()}.` }), ' Dacă ai ceva de spus despre clienți, scrie o observație.'])),
           h('div', { clasa: 'actiuni' }, ag ? ag.buton : h('a', { clasa: 'buton linie', href: '#/jurnal' }, ic('lightbulb'), h('span', { text: 'Scrie o observație' }))),
           ag ? ag.zona : null);
       }
@@ -92,7 +96,7 @@
             h('h3', {}, h('span', { clasa: 'nr-profil', text: String(i + 1) }), x.cui || 'Fără nume'),
             h('dl', {}, CAMPURI_PROFIL.filter(([k]) => x[k]).map(([k, t]) => [h('dt', { text: t }), h('dd', { text: x[k] })])))))]
           : [h('p', { text: 'Promisiunea e scrisă, dar nu spune încă pentru cine. Pentru fiecare fel de client: cine e, ce încearcă să facă, ce îi oferiți, ce faceți altfel decât ceilalți și ce câștigă.' }),
-            h('p', { clasa: 'cine-scrie mic-c' }, avatarYobi(), h('span', { text: 'Asistentul Yobi întreabă de profiluri după promisiune, la onboarding, câte unul.' }))]) });
+            h('p', { clasa: 'cine-scrie mic-c' }, avatarDeSistem(), h('span', { text: `${Numele()} întreabă de profiluri după promisiune, la onboarding, câte unul.` }))]) });
     }
     // Pe prima pagină a organizației, sub numele ei: promisiunea, într-un rând mic (la cerere, pagina organizației).
     function promisiuneaMica() {
@@ -128,7 +132,7 @@
           x === primul && x.cum ? h('span', { clasa: 'sub acum' }, h('b', { text: 'Ce faci acum: ' }), cuComanda(x.cum)) : x.stare !== 'facut' && x.cum ? h('span', { clasa: 'sub' }, cuComanda(x.cum)) : null,
           x.stare === 'facut' && x.urma ? h('span', { clasa: 'sub', text: String(x.urma).replace(/^pe disc: |^din Git: /, '') }) : null)))));
     }
-    function randYobi(i) {
+    function randDeSistem(i) {
       if (i.rol === 'coleg') {
         const ap = stare.inst.om.agentPersonal;
         const r = respOrg();
@@ -138,7 +142,7 @@
         const alCui = p ? (fem ? `${p.slice(0, -1)}ei` : `lui ${p}`) : 'fondatorului';
         return h('p', { clasa: 'linie-linistita' }, ic('message-circle'), h('span', {}, `Ceilalți pași sunt ai ${alCui}, pe calculatorul ${p ? (fem ? 'ei' : 'lui') : 'său'}.${ap ? ` ${ap.personaj} te ajută cu ai tăi: ` : ''}`, ap ? h('q', { text: `${ap.personaj}, ce mai am de făcut în ${numeOrg()}?` }) : null, ap ? '.' : null));
       }
-      return h('p', { clasa: 'linie-linistita' }, ic('message-circle'), h('span', {}, 'Asistentul Yobi te duce prin pașii rămași, în chat: ', h('q', { text: 'asistentul Yobi, ce mai am de făcut la instalare?' })));
+      return h('p', { clasa: 'linie-linistita' }, ic('message-circle'), h('span', {}, `${Numele()} te duce prin pașii rămași, în chat: `, h('q', { text: `${numele()}, ce mai am de făcut la instalare?` })));
     }
     // Placa „Instalarea”, pentru plăcile primei pagini, cât nivelul 2 nu e complet; null altfel.
     function placaInstalare() {
@@ -153,7 +157,7 @@
       if (!i) return null;
       const { facuti, din } = numarPasi(i);
       if (i.complet) return h('p', { clasa: 'linie-linistita' }, ic('circle-check'), h('span', { text: `Nivelul 2, complet${i.rol === 'coleg' ? ' pentru tine' : ''}. Pașii rămân pe pagina organizației, la „Nivelul”.` }));
-      return [cuTitlu ? h('h2', {}, ic('list-checks'), ` Instalarea nivelului 2 · ${facuti} din ${din} pași`) : null, listaPasi(i), randYobi(i)];
+      return [cuTitlu ? h('h2', {}, ic('list-checks'), ` Instalarea nivelului 2 · ${facuti} din ${din} pași`) : null, listaPasi(i), randDeSistem(i)];
     }
     // Rândul „Nivelul” de pe pagina organizației: nivelul socotit și, la cerere, pașii instalării.
     function randNivel() {
@@ -204,12 +208,12 @@
       if (!G.length) return null;
       return h('section', { clasa: `de-lamurit${mic ? ' mic' : ''}` },
         h('h2', {}, ic('lightbulb'), `De lămurit · ${G.length}`),
-        mic ? null : h('p', { clasa: 'mic', text: 'Ce nu spune încă modelul. Nu oprește lucrul; asistentul Yobi le aduce în discuție, una câte una.' }),
+        mic ? null : h('p', { clasa: 'mic', text: `Ce nu spune încă modelul. Nu oprește lucrul; ${numele()} le aduce în discuție, una câte una.` }),
         LC.randuri(G.map((g, i) => {
           const cine = cineRaspunde(g);
           return LC.rand({ cheie: `gol-${i}-${g.element}`, titlu: g.intrebare,
             rezumat: h('span', { clasa: 'cine-r' }, cine ? avatar(cine) : null, h('span', { text: [cine ? `răspunde ${prenume(numeOm(cine))}` : null, undeGol(g)].filter(Boolean).join(' · ') })),
-            corp: () => { const y = cuYobi('Lămurește cu asistentul Yobi', g.sursa, g.intrebare); return [h('p', { text: `Ține de ${undeGol(g)}. Nu oprește lucrul.` }), y.buton, y.zona]; } });
+            corp: () => { const y = cuAsistentulDeSistem(`Lămurește cu ${numele()}`, g.sursa, g.intrebare); return [h('p', { text: `Ține de ${undeGol(g)}. Nu oprește lucrul.` }), y.buton, y.zona]; } });
         })));
     }
     const pastile = (o) => h('span', { clasa: 'pastile-s' }, (o.campuri.stari || []).map((s, i) => [i ? h('span', { clasa: 'spre', 'aria-hidden': 'true', text: '›' }) : null, h('span', { clasa: 'pastila-s', text: s.titlu })]));
@@ -221,7 +225,7 @@
       return h('ul', { clasa: 'randuri obiecte spre-obiecte' }, h('li', { clasa: 'cu-legatura' }, h('a', { clasa: 'rand-legatura', href: '#/obiecte' },
         h('span', { clasa: 'tip-element ob' }, ic('database')),
         h('div', {}, h('span', { clasa: 't' }, 'Obiectele organizației', G.length ? h('span', { clasa: 'stare cere', text: `de lămurit · ${G.length}` }) : null),
-          h('span', { clasa: 'c', text: l.length ? `${cate(l.length, 'un obiect', 'obiecte')}: ${l.slice(0, 6).map((o) => o.titlu).join(', ')}${l.length > 6 ? ', …' : ''}` : 'niciunul încă: cresc din procese, cu asistentul Yobi' })),
+          h('span', { clasa: 'c', text: l.length ? `${cate(l.length, 'un obiect', 'obiecte')}: ${l.slice(0, 6).map((o) => o.titlu).join(', ')}${l.length > 6 ? ', …' : ''}` : `niciunul încă: cresc din procese, cu ${numele()}` })),
         ic('chevron-right'))));
     }
     function obiecte() {
@@ -242,8 +246,8 @@
                 h('span', { clasa: 'c', text: [face ? `îl face ${face}` : 'nu-l face nimeni', prim ? `îl primește ${prim}` : null, o.campuri.unde ? String(o.campuri.unde).split(';')[0] : null].filter(Boolean).join(' · ') })),
               ic('chevron-right')));
           }))]
-          : golMic('Niciun obiect încă. Apar când asistentul Yobi scrie procesele cu voi: ce primește și ce predă fiecare activitate.', 'database'),
-        inChat('Un obiect nou sau un nume schimbat? Spune-i asistentului Yobi', 'asistentul Yobi, oferta are și o stare „verificată”'),
+          : golMic(`Niciun obiect încă. Apar când ${numele()} scrie procesele cu voi: ce primește și ce predă fiecare activitate.`, 'database'),
+        inChat(`Un obiect nou sau un nume schimbat? Spune-i ${alLui()}`, `${numele()}, oferta are și o stare „verificată”`),
       ];
     }
     function obiect(id) {
@@ -269,7 +273,7 @@
         blocLamurit(G, true),
         LC.randuri([
           LC.rand({ cheie: 'stari', titlu: 'Stările, cu criteriile', iconita: 'list-checks', rezumat: c.stari.length ? `${cate(c.stari.length, 'o stare', 'stări')} · fiecare cu criteriul după care ajunge în ea` : 'nicio stare scrisă',
-            corp: () => (c.stari.length ? h('dl', { clasa: 'io' }, c.stari.map((s) => [h('dt', { text: s.titlu }), h('dd', { text: s.criteriu ? `când ${s.criteriu}` : 'fără criteriu încă' })])) : golMic('Stările spun prin ce trece obiectul, fiecare cu criteriul ei. Le scrieți cu asistentul Yobi.')) }),
+            corp: () => (c.stari.length ? h('dl', { clasa: 'io' }, c.stari.map((s) => [h('dt', { text: s.titlu }), h('dd', { text: s.criteriu ? `când ${s.criteriu}` : 'fără criteriu încă' })])) : golMic(`Stările spun prin ce trece obiectul, fiecare cu criteriul ei. Le scrieți cu ${numele()}.`)) }),
           LC.rand({ cheie: 'activitati', titlu: 'Activitățile', iconita: 'workflow',
             rezumat: [facut ? `îl face „${(stare.idx.element(c.fac[0].activitate) || { titlu: '?' }).titlu}”` : 'nu-l face nimeni', c.primesc.length ? `îl ${c.primesc.length === 1 ? 'primește o activitate' : `primesc ${c.primesc.length}`}` : null].filter(Boolean).join(' · '),
             semn: facut ? null : h('span', { clasa: 'stare cere', text: 'nu-l face nimeni' }),
@@ -316,13 +320,13 @@
       if (!n && !deschisa) return d && d.trecute.length ? h('p', { clasa: 'mic' }, h('a', { href: '#/sesiune-jurnal', text: `Sesiunile de Jurnal trecute · ${d.trecute.length}` })) : null;
       const cuPregatire = deDiscutat().filter((o) => o.campuri.pregatire).length;
       return h('div', { clasa: 'spre-sesiune' }, h('div', {}, h('b', { text: deschisa ? 'Sesiunea de Jurnal e deschisă' : 'Sesiunea de Jurnal' }),
-        h('span', { clasa: 'sub', text: [n ? `${cate(n, 'o observație', 'observații')} de discutat, din toată organizația` : 'toate hotărâte; rămâne s-o încheiați', cuPregatire ? `${cuPregatire === n ? 'toate pregătite' : `${cuPregatire} pregătite`} de asistentul Yobi` : null].filter(Boolean).join(' · ') })),
+        h('span', { clasa: 'sub', text: [n ? `${cate(n, 'o observație', 'observații')} de discutat, din toată organizația` : 'toate hotărâte; rămâne s-o încheiați', cuPregatire ? `${cuPregatire === n ? 'toate pregătite' : `${cuPregatire} pregătite`} de ${numele()}` : null].filter(Boolean).join(' · ') })),
       h('a', { clasa: 'buton', href: '#/sesiune-jurnal' }, ic('notebook-pen'), h('span', { text: !tine(d) ? 'Vezi sesiunea de Jurnal' : deschisa ? 'Continuă sesiunea de Jurnal' : 'Ține sesiunea de Jurnal' })));
     }
     const G = () => (A.gesturi ? A.gesturi() : null);
     // Lucrul pregătit al unei observații, pentru componenta gesturilor (contractul 1.20, `iesire-propusa`).
     const lucrul = (o) => ({
-      fel: 'iesire-propusa', cheie: `iesire:${o.id}`, titlu: o.titlu, personaj: 'asistentul Yobi', cui: 'asistentului Yobi',
+      fel: 'iesire-propusa', cheie: `iesire:${o.id}`, titlu: o.titlu, personaj: numele(), cui: alLui(),
       mesaje: {
         // 2.24.0: la „Un proiect”, proiectul propus din Sistemul de Creștere; la „Schimbarea modelului”, taskul
         pastreaza: (r) => { const ies = sj.alesAcum; const c = r && r.creat; return `Hotărât: ${numeIesire(ies)}.${c ? (c.tip === 'proiect' ? ` Proiectul „${c.titlu}” e propus, în Sistemul de Creștere: îl pornești de acolo.` : ` Taskul „${c.titlu}” e la ${numeOm(c.responsabil)}.`) : ''} ${o.campuri.de && /^(om|asistent):/.test(o.campuri.de) && o.campuri.de.replace(/^asistent:/, 'om:') !== eu() ? `${prenume(numeOm(o.campuri.de.replace(/^asistent:/, 'om:')))} vede hotărârea la observația lui.` : ''}`.trim(); },
@@ -334,11 +338,11 @@
     function pregatirea(o) {
       const p = o.campuri.pregatire;
       if (!p) {
-        return h('div', { clasa: 'pregatire goala' }, avatarYobi(), h('p', {}, h('b', { text: 'Asistentul Yobi n-a pregătit această observație.' }),
-          ' Pregătirea rulează înainte de sesiunea de Jurnal, cu procesul lui periodic. Hotărâți fără ea, sau cereți-o în chat: ', h('q', { text: 'asistentul Yobi, pregătește sesiunea de Jurnal' }), '.'));
+        return h('div', { clasa: 'pregatire goala' }, avatarDeSistem(), h('p', {}, h('b', { text: `${Numele()} n-a pregătit această observație.` }),
+          ' Pregătirea rulează înainte de sesiunea de Jurnal, cu procesul lui periodic. Hotărâți fără ea, sau cereți-o în chat: ', h('q', { text: `${numele()}, pregătește sesiunea de Jurnal` }), '.'));
       }
       return h('div', { clasa: 'pregatire' },
-        h('div', { clasa: 'pregatire-cap' }, avatarYobi(), h('span', {}, h('b', { text: 'Pregătirea asistentului Yobi' }), p.la ? h('span', { clasa: 'cand-mic', text: ` · ${L.ziRelativa(p.la)}, ${ora(p.la)}` }) : null)),
+        h('div', { clasa: 'pregatire-cap' }, avatarDeSistem(), h('span', {}, h('b', { text: `Pregătirea ${alLui()}` }), p.la ? h('span', { clasa: 'cand-mic', text: ` · ${L.ziRelativa(p.la)}, ${ora(p.la)}` }) : null)),
         p.gasit.length ? h('ul', { clasa: 'gasit' }, p.gasit.map((g) => h('li', { text: g }))) : null,
         p.propune ? h('p', { clasa: 'recomanda' }, ic('sparkles'), h('span', {}, 'Propune ', h('b', { text: numeIesire(p.propune) }), p.motiv ? `: ${p.motiv}` : '.'))
           : h('p', { clasa: 'recomanda' }, ic('sparkles'), h('span', { text: `Nu propune nimic${p.motiv ? `: ${p.motiv}` : '.'}` })));
@@ -348,11 +352,11 @@
       const a = sj.ales[o.id] || null;
       const lista = IESIRI.map(([id, t, iconita, expl]) => h('label', { clasa: `iesire${a === id ? ' aleasa' : ''}${p.propune === id ? ' propusa' : ''}` },
         h('input', { type: 'radio', name: `iesire-${o.id}`, value: id, checked: a === id || null, lachange: () => { sj.ales[o.id] = id; sj.text[o.id] = undefined; randeaza(); } }),
-        h('span', { clasa: 'iesire-cap' }, ic(iconita), h('b', { text: t }), p.propune === id ? h('span', { clasa: 'stare pregatit', text: 'propune asistentul Yobi' }) : null),
+        h('span', { clasa: 'iesire-cap' }, ic(iconita), h('b', { text: t }), p.propune === id ? h('span', { clasa: 'stare pregatit', text: `propune ${numele()}` }) : null),
         p.ce[id] ? h('span', { clasa: 'iesire-ce', text: p.ce[id] }) : h('span', { clasa: 'iesire-expl', text: expl })));
       const text = sj.text[o.id] !== undefined ? sj.text[o.id] : a ? p.ce[a] || '' : '';
       const camp = a ? h('label', { clasa: 'camp hotarare-camp' }, h('span', { text: a === 'lamurire' ? 'Lămurirea, în cuvintele voastre' : 'Ce s-a hotărât, în cuvinte (dacă vreți)' }),
-        h('textarea', { rows: '2', maxlength: '300', placeholder: a === 'lamurire' ? 'de exemplu: regula există deja, în standardul ofertei' : 'de exemplu: îl scrie Sergiu cu asistentul Yobi, până vineri', lainput: (ev) => { sj.text[o.id] = ev.target.value; } }, text)) : null;
+        h('textarea', { rows: '2', maxlength: '300', placeholder: a === 'lamurire' ? 'de exemplu: regula există deja, în standardul ofertei' : `de exemplu: îl scrie Sergiu cu ${numele()}, până vineri`, lainput: (ev) => { sj.text[o.id] = ev.target.value; } }, text)) : null;
       if (camp) camp.querySelector('textarea').value = text;
       const t0 = sj.task[o.id] || {};
       const taskul = a === 'task' ? h('div', { clasa: 'task-sesiune' },
@@ -371,12 +375,12 @@
         sj.alesAcum = a;
         G().actiune('pastreaza', lucrul(o), intrare);
       };
-      return [h('fieldset', { clasa: 'iesiri' }, h('legend', { clasa: 'camp' }, 'Ce hotărâți?', o.campuri.pregatire ? h('span', { clasa: 'mic', text: ' Sub fiecare, ce s-ar întâmpla, din pregătirea asistentului Yobi.' }) : null), lista),
+      return [h('fieldset', { clasa: 'iesiri' }, h('legend', { clasa: 'camp' }, 'Ce hotărâți?', o.campuri.pregatire ? h('span', { clasa: 'mic', text: ` Sub fiecare, ce s-ar întâmpla, din pregătirea ${alLui()}.` }) : null), lista),
         camp, taskul,
         h('div', { clasa: 'actiuni hotaraste' },
           h('button', { clasa: 'buton', type: 'button', disabled: a && G() && G().areLista('iesire-propusa') ? null : true, laclick: hot }, ic('check'), h('span', { text: 'Hotărăște' })),
           h('button', { clasa: 'buton linie', type: 'button', disabled: G() && G().areLista('iesire-propusa') ? null : true, laclick: () => { G().actiune('nu-acum', lucrul(o), Object.assign({ auFost: [...sj.auFost] }, String(sj.text[o.id] || '').trim() ? { hotarare: String(sj.text[o.id]).trim() } : {})); } }, h('span', { text: 'Rămâne de discutat' })),
-          a === 'model' ? h('span', { clasa: 'mic', text: 'Schimbarea se face apoi cu asistentul Yobi, pe procesul despre care e.' }) : null)];
+          a === 'model' ? h('span', { clasa: 'mic', text: `Schimbarea se face apoi cu ${numele()}, pe procesul despre care e.` }) : null)];
     }
     // Despre ce e o observație, cu articol: „activitatea „Pregătire tipar” din procesul „Comanda de tipar””.
     const CU_ARTICOL = { proces: 'procesul', activitate: 'activitatea', subproces: 'subprocesul', macroproces: 'macroprocesul', proiect: 'proiectul', livrabil: 'livrabilul', strategie: 'strategia', rol: 'rolul', caz: 'cazul' };
@@ -387,7 +391,7 @@
     }
     // 2.23.0 (hotărârea arhitectului, 1 dec.; metodologia 1.4, §9: „un responsabil, cu echipa lui, hotărăște”): sesiunea
     // de Jurnal a organizației o ține responsabilul ei (`tin`, contractul 1.21). Doar el hotărăște, schimbă și încheie;
-    // ceilalți membri o văd, cu pregătirea agentului Yobi, și pun observații de discutat. Operația îi refuză oricum.
+    // ceilalți membri o văd, cu pregătirea asistentului de sistem, și pun observații de discutat. Operația îi refuză oricum.
     const tine = (d) => !d || !Array.isArray(d.tin) || !d.tin.length || d.tin.includes(eu());
     const cineTine = (d) => (d && Array.isArray(d.tin) && d.tin.length ? d.tin.map((x) => prenume(numeOm(x))).join(', ') : 'cine răspunde de organizație');
     function doarVede(d) {
@@ -514,14 +518,14 @@
         urma(deschisa, false), pentruCeilalti, trecute(d)];
     }
 
-    // ---------- 6. Pagina agentului Yobi (6B) ----------
+    // ---------- 6. Pagina asistentului de sistem (6B) ----------
 
     const REZ = { reusita: 'reușită', blocata: 'blocată', esuata: 'eșuată', sarita: 'sărită', asteapta: 'așteaptă', recuperata: 'recuperată' };
     const LUNA = ['ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie', 'iulie', 'august', 'septembrie', 'octombrie', 'noiembrie', 'decembrie'];
     const dolari = (n) => `${Number(n).toFixed(2).replace('.', ',')} $`;
     const VORBE_MANDAT = { citeste: 'citește', cauta: 'caută', 'scrie-observatii': 'scrie observații în Jurnal', 'redacteaza-ciorne': 'redactează ciorne', 'trimite-in-afara': 'trimite în afară' };
     const vorbaMandat = (x) => VORBE_MANDAT[x] || String(x).replace(/-/g, ' ');
-    // Procesele periodice ale agentului Yobi: ale organizației, cu o activitate autonomă a rolului lui (excepția de la
+    // Procesele periodice ale asistentului de sistem: ale organizației, cu o activitate autonomă a rolului lui (excepția de la
     // „nimic singur până la nivelul 5”, ca somnul: întreținerea frameworkului; mandatul din planul nivelului 2).
     // 2.24.0: procesele lui sunt despre founderOS (`grup: founderos`), deci nu se mai scot după grup (se arăta „nimic
     // singur deocamdată” și după onboarding); cele „în probă” se spun, fiindcă ceasul nu le rulează singur.
@@ -545,7 +549,7 @@
             const oprit = oprite.includes(p);
             const u = p.campuri.ultimulRezultat;
             const proba = !oprit && inProba.includes(p);
-            return h('li', {}, h('span', { clasa: 'st' }, h('a', { href: `#/proces/${p.id}` }, h('b', { text: p.titlu })), h('span', { clasa: 'sub', text: oprit ? (p.campuri.declansator.text || 'oprit') : proba ? 'în probă: nu rulează singur până nu-l pornește asistentul Yobi, la sfârșitul onboardingului' : u ? `ultima: ${L.ziRelativa(u.la)}, la ${ora(u.la)}${u.rezumat ? ` · ${u.rezumat}` : ''}` : 'n-a rulat încă' })),
+            return h('li', {}, h('span', { clasa: 'st' }, h('a', { href: `#/proces/${p.id}` }, h('b', { text: p.titlu })), h('span', { clasa: 'sub', text: oprit ? (p.campuri.declansator.text || 'oprit') : proba ? `în probă: nu rulează singur până nu-l pornește ${numele()}, la sfârșitul onboardingului` : u ? `ultima: ${L.ziRelativa(u.la)}, la ${ora(u.la)}${u.rezumat ? ` · ${u.rezumat}` : ''}` : 'n-a rulat încă' })),
               h('span', { clasa: `cand-mic${oprit || proba ? ' oprit' : ''}`, text: oprit ? 'niciodată' : proba ? 'în probă' : p.campuri.declansator.cand || p.campuri.declansator.text }));
           })) : golMic('Procesele lui periodice (verificarea din când în când, pregătirea sesiunii de Jurnal) se pun la sfârșitul onboardingului, cu „Ce verific și când”.', 'repeat'),
           strat('users', 'Cu oamenii'), h('p', { clasa: 'strat-text', text: 'Scrie procesele cu voi, până când un proces are asistentul rolului lui; apoi doar verifică forma. Ține obiectele organizației, promisiunea de valoare și numele lor. Pregătește sesiunea de Jurnal și propune o ieșire la fiecare observație.' })] });
@@ -600,7 +604,7 @@
         return LC.rand({ cheie: 'gasit', titlu: 'Ultima verificare', iconita: 'list-checks', rezumat: 'niciuna încă · prima, după onboarding',
           corp: () => golMic('Prima verificare rulează după onboarding, cu procesul lui periodic. Aici vei vedea ce a găsit, fiecare lucru cu propunerea lui: o întrebare, o observație în Jurnal sau un rând în sesiunea de Jurnal.', 'list-checks') });
       }
-      // ce a scris agentul Yobi de la ultima lui rulare (cu un minut înainte, cât pornește); fără rulare, ce a scris în 7 zile
+      // ce a scris asistentul de sistem de la ultima lui rulare (cu un minut înainte, cât pornește); fără rulare, ce a scris în 7 zile
       const prag = ultima ? Date.parse(ultima.la) - 60000 : Date.now() - 7 * 864e5;
       const gasite = ale.filter((o) => Date.parse(o.campuri.la) >= prag).sort((a, b) => String(a.campuri.la).localeCompare(String(b.campuri.la)));
       const asteapta = gasite.filter((o) => o.stare !== 'inchisa' && (o.campuri.alegeri.length || o.stare === 'noua')).length;
@@ -617,7 +621,7 @@
               judecata && judecata !== o.titlu ? h('span', { clasa: 'sub judecata', text: judecata.length > 260 ? `${judecata.slice(0, 259)}…` : judecata }) : null,
               c0(o), propunerea(o));
           })) : golMic('Ultima verificare n-a găsit nimic de spus.', 'circle-check'),
-          h('p', { clasa: 'mic', text: 'Asistentul Yobi nu schimbă singur modelul: propune, iar omul hotărăște.' })] });
+          h('p', { clasa: 'mic', text: `${Numele()} nu schimbă singur modelul: propune, iar omul hotărăște.` })] });
     }
     const c0 = (o) => (o.campuri.motiv && o.campuri.recomandare ? h('span', { clasa: 'sub', text: `De ce: ${o.campuri.motiv}` }) : null);
     function pachetul(r) {
@@ -627,25 +631,31 @@
       return LC.rand({ cheie: 'pachet', titlu: 'Pachetul și onboardingul', iconita: 'package', rezumat: [r.campuri.pachet || 'scris în organizație', onb].filter(Boolean).join(' · '),
         semn: r.campuri.onboarding === 'de-facut' ? h('span', { clasa: 'stare cere', text: 'de făcut' }) : null,
         corp: () => [h('p', { clasa: 'mic', text: `Vine cu orice organizație, cum asistentul personal vine cu omul. Meseria lui se aduce la zi de la autorul pachetului; ce a învățat în ${numeOrg()} nu se atinge.` }),
-          r.campuri.onboarding === 'de-facut' ? inChat('Spune-i', 'asistentul Yobi, hai să facem onboardingul') : null] });
+          r.campuri.onboarding === 'de-facut' ? inChat('Spune-i', `${numele()}, hai să facem onboardingul`) : null] });
     }
-    function paginaYobi(r) {
+    // Numele la care vine: personajul, celelalte și numele canonic; fără personaj, cum i se dă unul.
+    function chemat(r) {
+      const alte = r.campuri.raspundeLa || [];
+      if (r.campuri.numePropriu) return ` Vine la „${r.campuri.numePropriu}”, dar și la ${alte.map((x) => `„${x}”`).join(', ')}${alte.length ? ' sau ' : ''}„${L.NUME_DE_SISTEM}”.`;
+      return ' Dacă vreți, îi dați un personaj: administratorul organizației îi spune, în chat, cum îl cheamă.';
+    }
+    function paginaDeSistem(r) {
       return [
         inapoi('#/roluri', 'Rolurile'),
         susFel('asistent · al organizației'),
-        h('div', { clasa: 'cap-cu-avatar' }, avatarYobi(true), h('h1', { text: 'Asistentul Yobi' }), h('span', { clasa: 'eticheta-agent', text: 'asistent' })),
-        h('p', { clasa: 'fraza', text: `Asistentul sistemului organizațional: ține ontologia ${numeOrg()} și felul în care lucrați după Metodologia Organizația adaptivă. Verifică din când în când, judecă și propune; voi hotărâți.` }),
-        h('p', { clasa: 'mic', text: `Vine cu organizația, cum asistentul personal vine cu omul. Același pentru toți: oricine din ${numeOrg()} îi poate vorbi.${r.stare === 'pregatit' ? ' E pus, dar nepornit.' : ''}` }),
+        h('div', { clasa: 'cap-cu-avatar' }, avatarDeSistem(true), h('h1', { text: Numele() }), h('span', { clasa: 'eticheta-agent', text: r.campuri.numePropriu ? 'asistentul de sistem' : 'asistent' })),
+        h('p', { clasa: 'fraza', text: `Ține ontologia ${numeOrg()} și felul în care lucrați după Metodologia Organizația adaptivă. Verifică din când în când, judecă și propune; voi hotărâți.` }),
+        h('p', { clasa: 'mic', text: `Vine cu organizația, cum asistentul personal vine cu omul. Același pentru toți: oricine din ${numeOrg()} îi poate vorbi.${chemat(r)}${r.stare === 'pregatit' ? ' E pus, dar nepornit.' : ''}` }),
         LC.randuri([ceFace(r), ceStie(r), ceAreVoie(r), catCosta(r), gasitSiPropus(r), pachetul(r)]),
         r.campuri.text ? h('details', { clasa: 'lacerere' }, h('summary', { text: 'Fișa întreagă' }), h('pre', { text: r.campuri.text })) : null,
       ];
     }
 
     return {
-      esteYobi, yobi, blocPromisiune, randProfiluri, promisiuneaMica, placaInstalare, continutInstalare, randNivel,
-      spreObiecte, obiecte, obiect, spreSesiune, sesiune, paginaYobi, sesiunile,
-      // 2.37.0: și pagina Sistemului Operațional pornește discuții cu agentul Yobi (ordinea fluxului, nepotrivirile)
-      cuYobi,
+      esteDeSistem, rolDeSistem, numele, Numele, alLui, blocPromisiune, randProfiluri, promisiuneaMica, placaInstalare, continutInstalare, randNivel,
+      spreObiecte, obiecte, obiect, spreSesiune, sesiune, paginaDeSistem, sesiunile,
+      // 2.37.0: și pagina Sistemului Operațional pornește discuții cu asistentul de sistem (ordinea fluxului, nepotrivirile)
+      cuAsistentulDeSistem,
     };
   };
 }(typeof self !== 'undefined' ? self : this));

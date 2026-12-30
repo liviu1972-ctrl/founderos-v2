@@ -197,26 +197,29 @@
     return 'recitit acum ' + (m === 1 ? 'un minut' : m < 20 ? m + ' minute' : m + ' de minute');
   }
 
-  // Agentul sistemului organizațional se arată mereu „agentul Yobi”, niciodată „Yobi” singur: Yobi e și numele unei
-  // organizații (hotărârea arhitectului, 1 dec.). Un singur loc, după id-ul rolului (`sistem-organizational`, până la
-  // pachetul lui `metoda`, sau rolul venit din pachetul lui): indexul pune numele de afișat pe rol (personajul și titlul)
-  // și pe actorul lui; restul paginii îl folosește cum îl găsește. Se poate pune de mai multe ori, fără efect în plus.
-  var ID_YOBI = ['sistem-organizational', 'metoda'];
-  function esteYobi(r) {
-    return !!r && r.tip === 'rol' && (ID_YOBI.indexOf(r.id) >= 0 || ID_YOBI.indexOf(String((r.campuri && r.campuri.pachet) || '').split(/[@\s]/)[0]) >= 0);
+  // Asistentul de sistem (Liviu, 30 dec.; §19, 167) se arată cu personajul lui („ObiONE”) sau, fără personaj, cu numele
+  // canonic, „asistentul de sistem”. Un singur loc, după id-ul rolului (`sistem-organizational`, până la pachetul lui
+  // `metoda`, sau rolul venit din pachetul lui): indexul pune numele de afișat pe rol (personajul și titlul) și pe
+  // actorul lui, iar `numePropriu` spune personajul ales, sau null. Se poate pune de mai multe ori, fără efect în plus.
+  var NUME_DE_SISTEM = 'asistentul de sistem';
+  var ID_DE_SISTEM = ['sistem-organizational', 'metoda'];
+  function esteDeSistem(r) {
+    return !!r && r.tip === 'rol' && (ID_DE_SISTEM.indexOf(r.id) >= 0 || ID_DE_SISTEM.indexOf(String((r.campuri && r.campuri.pachet) || '').split(/[@\s]/)[0]) >= 0);
   }
-  // „agentul X”, fără să-l spună de două ori; `alAgentului` e forma „a cui”: „agentului Yobi”, „lui Tudor”.
+  // „agentul X”, fără să-l spună de două ori; `alAgentului` e forma „a cui”: „asistentului de sistem”, „lui Tudor”.
   function cuAgentul(nume) { return /^asistentul\s/i.test(String(nume)) ? String(nume) : 'asistentul ' + String(nume).replace(/^agentul\s+/i, ''); }
   function mare(t) { t = String(t || ''); return t ? t[0].toUpperCase() + t.slice(1) : t; }
   function numeleAgentilor(inst) {
-    var yobi = {};
+    var nume = {};
     (inst.elemente || []).forEach(function (e) {
-      if (!esteYobi(e) || !e.campuri) return;
-      e.campuri.personaj = cuAgentul(e.campuri.personaj || 'Yobi');
+      if (!esteDeSistem(e) || !e.campuri) return;
+      var p = e.campuri.personaj;
+      e.campuri.numePropriu = p && p !== NUME_DE_SISTEM ? p : null;
+      e.campuri.personaj = e.campuri.numePropriu || NUME_DE_SISTEM;
       e.titlu = e.campuri.personaj;
-      yobi['rol:' + e.id] = e.campuri.personaj;
+      nume['rol:' + e.id] = e.campuri.personaj;
     });
-    (inst.actori || []).forEach(function (a) { if (yobi[a.ref]) a.nume = yobi[a.ref]; });
+    (inst.actori || []).forEach(function (a) { if (nume[a.ref]) a.nume = nume[a.ref]; });
     return inst;
   }
 
@@ -431,7 +434,7 @@
   // ---------- Zona de lucru (contractul 1.4, §13) ----------
 
   // Inițialele unui nume, pentru semnul omului sau al agentului: „Ana Ilie” → „AI”.
-  function initiale(nume) { return String(nume || '?').replace(/^(asistentul|agentul)\s+/i, '').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase() || '?'; }
+  function initiale(nume) { return String(nume || '?').replace(/^(asistentul|agentul)\s+(de\s+)?/i, '').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase() || '?'; }
 
   // Procesul e în sistemul de lucru de bază? (1.4: `sistemDeLucru.id`; un instantaneu mai vechi n-are câmpul: baza)
   function inBaza(p) { return !p || !p.campuri.sistemDeLucru || p.campuri.sistemDeLucru.id === 'baza'; }
@@ -501,7 +504,7 @@
     var deschise = l.filter(function (c) { return c.stare === 'deschis'; }).reverse();
     return { deschise: deschise.map(function (c) { return randulCazului(idx, c, acum); }), inchise: l.filter(function (c) { return c.stare !== 'deschis'; }).map(function (c) { return randulCazului(idx, c, acum); }) };
   }
-  // Rândul „Scrie procesul din ele, cu agentul Yobi”: doar când programul a pus golul (pragul e al lui, nu al paginii).
+  // Rândul „Scrie procesul din ele, cu asistentul de sistem”: doar când programul a pus golul (pragul e al lui, nu al paginii).
   function golulDinCazuri(p) {
     var g = ((p && p.campuri.goluri) || []).filter(function (x) { return /închise și nicio activitate/.test(String(x.intrebare)); })[0];
     return g ? g.intrebare : null;
@@ -568,7 +571,15 @@
   // Agentul unui rol, pe limba omului (hotărârea lui Liviu, 17 nov., după macheta diagramei): „agentul Uhura (agentul
   // rolului Manager de cont)”.
   function agentulRolului(rol) {
-    return cuAgentul(rol.campuri.personaj || rol.titlu) + ' (asistentul rolului ' + numeRol(rol) + ')';
+    return cuRolul(rol.campuri.personaj || rol.titlu, numeRol(rol));
+  }
+  // Numele unui asistent, cu rolul lui: „asistentul Uhura (asistentul rolului Manager de cont)”; când funcția e chiar
+  // numele canonic al asistentului, „ObiONE (asistentul de sistem)” sau, fără personaj, o singură dată.
+  function cuRolul(nume, functie) {
+    var f = String(functie || '');
+    if (!/^asistentul\s/i.test(f)) return cuAgentul(nume) + ' (asistentul rolului ' + f + ')';
+    f = f[0].toLowerCase() + f.slice(1);
+    return String(nume).toLowerCase() === f.toLowerCase() ? f : nume + ' (' + f + ')';
   }
   // Cine răspunde de ceva (un task, un livrabil): un om sau asistentul lui, cu numele; agentul unui rol, ca mai sus.
   function numeResponsabil(idx, ref) {
@@ -1378,7 +1389,7 @@
     r.cum = 'Legat' + (x.verificat ? '; verificat ' + momentul(x.verificat, acum) + '.' : '.');
     return r;
   }
-  // „Adei”, „lui Matei”, „agentului Yobi”; fără nume, „asistentului”
+  // „Adei”, „lui Matei”, „asistentului de sistem”; fără nume, „asistentului”
   function alCui(n) {
     n = String(n || '').trim();
     if (!n) return 'asistentului';
@@ -1684,7 +1695,7 @@
     momentul: momentul, inUrma: inUrma, legaturi: legaturi, asteaptaCalculatorul: asteaptaCalculatorul, alCui: alCui,
     FEL_SCHIMBARE: FEL_SCHIMBARE, ziLunga: ziLunga, jurnalPeZile: jurnalPeZile, ziScurta: ziScurta, pasiiMari: pasiiMari, bucatiDeSpus: bucatiDeSpus, comparaVersiuni: comparaVersiuni, culoareaInContract: culoareaInContract, alegerileContractului: alegerileContractului,
     modelulRularii: modelulRularii,
-    esteYobi: esteYobi, cuAgentul: cuAgentul, mare: mare, numeleAgentilor: numeleAgentilor,
+    esteDeSistem: esteDeSistem, NUME_DE_SISTEM: NUME_DE_SISTEM, cuAgentul: cuAgentul, cuRolul: cuRolul, mare: mare, numeleAgentilor: numeleAgentilor,
     grupeleCresterii: grupeleCresterii, elementeleStrategiei: elementeleStrategiei, rolurileOrganizatiei: rolurileOrganizatiei, rolurilePeOameni: rolurilePeOameni,
     proceseleDeCareRaspunde: proceseleDeCareRaspunde, omulInOrganizatie: omulInOrganizatie,
     randulPersonal: randulPersonal, felulAfisat: felulAfisat, capitolAfisat: capitolAfisat, eRutina: eRutina,

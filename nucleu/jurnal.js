@@ -28,7 +28,7 @@ const URMARI = ['ajustare', 'task', 'proiect', 'strategie', 'nimic'];
 const ORDINE = ['tip', 'id', 'versiune', 'subiect', 'de', 'semnatura', 'despre', 'fel', 'stare', 'urmare', 'alegere', 'legatura', 'sesiune_jurnal', 'la',
   'vorbe', 'recomandare', 'motiv', 'alegeri', 'pregatire', 'adaugari', 'analizata_de', 'analizata_la', 'de_discutat_de', 'de_discutat_la', 'inchisa_de', 'inchisa_la'];
 // Cele patru ieșiri ale unei observații în sesiunea de Jurnal (metodologia 1.4, §9), cu numele din aplicație, și urmarea
-// cu care se închide observația la fiecare (contractul 1.20, pregătirea agentului Yobi).
+// cu care se închide observația la fiecare (contractul 1.20, pregătirea asistentului de sistem).
 const IESIRI = ['lamurire', 'task', 'proiect', 'model'];
 const URMARE_IESIRII = { lamurire: 'nimic', task: 'task', proiect: 'proiect', model: 'ajustare' };
 const MAX_GASIT = 8;
@@ -90,7 +90,7 @@ function citeste(loc, rel) {
 }
 
 // Pregătirea sesiunii de Jurnal (contractul 1.20; metodologia 1.4, §9, „pregătirea”, prima activitate a procesului
-// periodic al sesiunii, a agentului Yobi): ce a găsit agentul la observație, ce s-ar întâmpla la fiecare din cele patru
+// periodic al sesiunii, a asistentului de sistem): ce a găsit agentul la observație, ce s-ar întâmpla la fiecare din cele patru
 // ieșiri și ieșirea pe care o propune, cu motivul. Citită îngăduitor: ce nu se înțelege lipsește.
 function pregatireDin(v) {
   if (!eHarta(v)) return null;
@@ -265,7 +265,7 @@ function inchide(loc, idObs, input = {}, A) {
   }, input.versiune, corpul);
 }
 
-// Pregătirea sesiunii de Jurnal la o observație deschisă (contractul 1.20): o scrie agentul Yobi (sau oricine), o dată
+// Pregătirea sesiunii de Jurnal la o observație deschisă (contractul 1.20): o scrie asistentul de sistem (sau oricine), o dată
 // înainte de sesiune; una nouă o înlocuiește pe cea veche. Nu schimbă starea observației și nu hotărăște nimic: omul
 // alege ieșirea în sesiunea de Jurnal. input: { gasit: [text], ce: { lamurire?, task?, proiect?, model? }, propune?,
 // motiv?, task?: { titlu, responsabil? }, proiect?: { titlu?, strategie? } (1.22) }

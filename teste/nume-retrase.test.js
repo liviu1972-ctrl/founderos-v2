@@ -45,6 +45,8 @@ const REGULI = [
   // pentru lucrul făcut singur („lucrează ca agent la …”), în „Sistemul Agentic”, „administratorul agenților”, „contul
   // agenților” și în numele tehnice (`agent: false`). `istorie`: textele care spun ce a fost (istoricele, §19) îl păstrează.
   { nume: 'agent, ca nume al AI-ului unui rol', nou: 'asistent', istorie: true, re: /\bagentul(ui)? (yobi|metodei|rolului|omului|personal|sistemului organizational)\b|\bagenti(i|lor)? (personali|de rol|omului)\b|\b(cu|spune-i|fara) agent(ul|ului)?\b(?! ?:)/ },
+  // Metodologia 1.13 (hotărârea lui Liviu, 30 dec.; §19, 167): numele canonic, după funcție, iar personajul îl alege organizația.
+  { nume: 'asistentul Yobi, asistentul sistemului organizațional', nou: 'asistentul de sistem', istorie: true, re: /\basistentul(ui)? (yobi|sistemului organizational)\b/ },
 ];
 
 // „executant” rămâne doar câmpul unui pas din checklist (cine face pasul): pe un rând care vorbește despre un pas,
@@ -276,7 +278,8 @@ test('retrase: recunoaște numele retrase, în orice formă, și lasă în pace 
   assert.deepStrictEqual(nume('Ședința Jurnalului de luni'), ['ședință']);
   // metodologia 1.9: AI-ul unui rol e „asistentul”
   for (const rau of ['agentul Yobi', 'Spune-i agentului Yobi', 'agenții personali ai omului', 'agentul rolului lucrează', 'Schimbă cu agentul', 'un rol fără agent']) assert.deepStrictEqual(nume(rau), ['agent, ca nume al AI-ului unui rol'], rau);
-  for (const bun of ['lucrează ca agent la strângerea extraselor', 'administratorul agenților', 'contul agenților', 'Sistemul Agentic', '`agent: false`', 'fără asistent (agent: false)', 'asistentul Yobi']) assert.deepStrictEqual(nume(bun), [], bun);
+  for (const bun of ['lucrează ca agent la strângerea extraselor', 'administratorul agenților', 'contul agenților', 'Sistemul Agentic', '`agent: false`', 'fără asistent (agent: false)', 'asistentul de sistem']) assert.deepStrictEqual(nume(bun), [], bun);
+  for (const rau of ['asistentul Yobi', 'Spune-i asistentului Yobi', 'asistentul sistemului organizațional']) assert.deepStrictEqual(nume(rau), ['asistentul Yobi, asistentul sistemului organizațional'], rau);
   assert.deepStrictEqual(nume('observația merge la următoarea ședință'), ['ședință']);
   assert.deepStrictEqual(nume('`sedinta:` în antet, numele vechi'), [], 'numele tehnic vechi, fără diacritice, nu e un text pentru om');
   // ce rămâne
@@ -284,7 +287,7 @@ test('retrase: recunoaște numele retrase, în orice formă, și lasă în pace 
     'Taskurile se creează cu `task.js`; cazul e execuția unui proces.', 'Jurnalul Operațional ține observațiile; nota sesiunii stă în `memorie/sesiuni/`.',
     'Omul confirmă, afirmă și lucrează în zi lucrătoare, cu lucrul lui.', 'pas nou: { versiune, text, executant? }', 'A schimbat executantul pasului „X”.', 'Cine execută: omul. Procedura e a activității.',
     '`roluri/ssm/indrumari/onboarding.md`', 'Rolul a pornit; omul l-a chemat.', 'MP01, t-20261112-abcd2345, activitati: [calcul-pret]', 'Ea însărcinează pe cineva cu treaba.',
-    'Rutina de dimineață pornește singură; rutinele tale sunt la „Rutinele mele”.', 'O organizație pornește fără asistenți, cu asistentul Yobi și două rutine. Închiderea lunii e o rutină.', 'ceasul rutinelor tale', 'Rutină',
+    'Rutina de dimineață pornește singură; rutinele tale sunt la „Rutinele mele”.', 'O organizație pornește fără asistenți, cu asistentul de sistem și două rutine. Închiderea lunii e o rutină.', 'ceasul rutinelor tale', 'Rutină',
   ]) assert.deepStrictEqual(nume(bun), [], bun);
   assert.deepStrictEqual(nume('executant', { singur: true }), [], 'numele câmpului unui pas, singur într-un șir');
 });

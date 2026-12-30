@@ -150,7 +150,9 @@ function verifica(dirPachet, { instalare = true } = {}) {
   if (!toate.some((r) => /^rol\/cunoastere\/[^/]+\.md$/.test(r))) pb('rol/cunoastere/', 'nu are niciun fișier: ce știe rolul despre meserie');
   if (exista('rol/fisa.md')) {
     const d = frontmatter(text('rol/fisa.md')).date || {};
-    for (const k of FISA_ANTET) if (d[k] === undefined || d[k] === null || d[k] === '') pb('rol/fisa.md', `antetul nu are \`${k}\``);
+    // asistentul de sistem vine fără personaj: îl alege organizația (Liviu, 30 dec.; §19, 167)
+    const cerute = FISA_ANTET.filter((k) => k !== 'personaj' || !require('./asistentul-de-sistem').eDeSistem(id));
+    for (const k of cerute) if (d[k] === undefined || d[k] === null || d[k] === '') pb('rol/fisa.md', `antetul nu are \`${k}\``);
     if (d.id !== undefined && String(d.id) !== id) pb('rol/fisa.md', `id-ul fișei („${d.id}”) nu e id-ul pachetului`);
     // Personajul e un nume de chemat, al rolului, nu numele pachetului (proba 08: „Retrospectivele (probă)” chemat pe
     // nume; hotărârea arhitectului, 09). Locul îl poate schimba la instalare (`rol-din-pachet.js --personaj`).
@@ -306,7 +308,7 @@ function inLocDeProba(dir, id) {
 
 // ---------- Pachetele de rol care vin cu programul ----------
 
-// Copia unei versiuni publicate în locul pachetelor, în `sabloane/pachete/<id>/` (raportul 119: agentul Yobi, pus în
+// Copia unei versiuni publicate în locul pachetelor, în `sabloane/pachete/<id>/` (raportul 119: asistentul de sistem, pus în
 // orice organizație fără rețea și fără locul pachetelor). Versiunea e cea din `pachet.yaml`; nu are taguri.
 const INCLUSE = path.join(__dirname, '..', 'sabloane', 'pachete');
 function inclus(id) {

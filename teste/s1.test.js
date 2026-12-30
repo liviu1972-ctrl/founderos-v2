@@ -14,11 +14,11 @@ const { parseaza, frontmatter } = require('../nucleu/yaml');
 const PROGRAM = path.resolve(__dirname, '..');
 const ENV = { ...process.env, GIT_AUTHOR_NAME: 'Proba', GIT_AUTHOR_EMAIL: 'proba@example.com', GIT_COMMITTER_NAME: 'Proba', GIT_COMMITTER_EMAIL: 'proba@example.com' };
 
-// Fără agentul Yobi, ca testele rolurilor să vadă doar rolurile lor; cu el, doar unde se cere (raportul 119).
-function locDeProba({ cuYobi = false } = {}) {
+// Fără asistentul de sistem, ca testele rolurilor să vadă doar rolurile lor; cu el, doar unde se cere (raportul 119).
+function locDeProba({ cuAsistentulDeSistem = false } = {}) {
   const dir = temp('founderos-s1-');
   const loc = path.join(dir, 'jocos');
-  execFileSync('node', [path.join(PROGRAM, 'loc-nou.js'), loc, '--nume', 'JocOS', '--fel', 'organizatie', '--om', 'liviu', '--nume-om', 'Liviu', ...(cuYobi ? [] : ['--fara-agentul-yobi'])], { stdio: 'pipe', env: ENV });
+  execFileSync('node', [path.join(PROGRAM, 'loc-nou.js'), loc, '--nume', 'JocOS', '--fel', 'organizatie', '--om', 'liviu', '--nume-om', 'Liviu', ...(cuAsistentulDeSistem ? [] : ['--fara-asistentul-de-sistem'])], { stdio: 'pipe', env: ENV });
   return loc;
 }
 
@@ -32,7 +32,7 @@ function cuProces(loc) {
 }
 
 test('S1: loc-nou face structura din §6, cu repo și adaptor', () => {
-  const loc = locDeProba({ cuYobi: true });
+  const loc = locDeProba({ cuAsistentulDeSistem: true });
   for (const f of ['AGENTS.md', 'CLAUDE.md', 'loc.yaml', 'reguli.md', 'membri.yaml', 'memorie/stare.md',
     '.gitignore', '.gitattributes', '.claude/settings.json', 'roluri', 'cunoastere/metodologie.md',
     'operational/macroprocese', 'operational/procese', 'operational/cazuri', 'crestere/strategii', 'crestere/proiecte',
@@ -41,12 +41,12 @@ test('S1: loc-nou face structura din §6, cu repo și adaptor', () => {
   }
   for (const f of ['proiecte', 'rutine', 'memorie/jurnal', 'harta.md']) assert.ok(!fs.existsSync(path.join(loc, f)), `nu mai are ce căuta: ${f}`);
   assert.match(fs.readFileSync(path.join(loc, 'CLAUDE.md'), 'utf8'), /^@AGENTS\.md\n\n@reguli\.md\n\n@roluri\/harta\.md\n\n@memorie\/stare\.md\n\n## Rolurile, în Claude\n/);
-  // singurul rol al unei organizații noi e agentul Yobi, pornit, cu titularul ei (raportul 119)
-  assert.match(fs.readFileSync(path.join(loc, 'roluri', 'harta.md'), 'utf8'), /^# Rolurile locului „JocOS”\n[\s\S]*\n- \*\*asistentul Yobi\*\*, Asistentul sistemului organizațional \(`roluri\/sistem-organizational\/`\)[^\n]*„asistentul Yobi, hai să facem onboardingul”\)\.\n$/);
-  const fisaYobi = frontmatter(fs.readFileSync(path.join(loc, 'roluri', 'sistem-organizational', 'fisa.md'), 'utf8')).date;
-  assert.strictEqual(fisaYobi.titular, 'liviu');
-  assert.strictEqual(fisaYobi.onboarding, 'de-facut');
-  assert.notStrictEqual(fisaYobi.stare, 'pregatit', 'asistentul Yobi vine pornit');
+  // singurul rol al unei organizații noi e asistentul de sistem, pornit, cu titularul ei (raportul 119)
+  assert.match(fs.readFileSync(path.join(loc, 'roluri', 'harta.md'), 'utf8'), /^# Rolurile locului „JocOS”\n[\s\S]*\n- \*\*asistentul de sistem\*\* \(`roluri\/sistem-organizational\/`\)[^\n]*„asistentul de sistem, hai să facem onboardingul”\)\.\n$/);
+  const fisaDeSistem = frontmatter(fs.readFileSync(path.join(loc, 'roluri', 'sistem-organizational', 'fisa.md'), 'utf8')).date;
+  assert.strictEqual(fisaDeSistem.titular, 'liviu');
+  assert.strictEqual(fisaDeSistem.onboarding, 'de-facut');
+  assert.notStrictEqual(fisaDeSistem.stare, 'pregatit', 'asistentul de sistem vine pornit');
   for (const p of ['sistem-organizational-verificare-periodica', 'sistem-organizational-sesiune-jurnal']) assert.ok(fs.existsSync(path.join(loc, 'operational', 'procese', p, 'proces.md')), `lipsește procesul ${p}`);
   assert.match(fs.readFileSync(path.join(loc, 'AGENTS.md'), 'utf8'), /pe primul rând al răspunsului[^]*„De asta se ocupă O'Brien, de la Airtable.”/);
   const date = parseaza(fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8'));
@@ -60,21 +60,21 @@ test('S1: loc-nou face structura din §6, cu repo și adaptor', () => {
   for (const f of ['taskuri/.gitkeep', 'jurnal-operational/.gitkeep', 'operational/cazuri/.gitkeep', 'crestere/proiecte/.gitkeep', 'memorie/sesiuni/.gitkeep']) assert.ok(inRepo.includes(f), `nu e în repo: ${f}`);
 });
 
-// S179 (§19, 120, revizuită de Liviu la 10 dec.): o organizație pornește fără agenți, afară de agentul Yobi, care vine cu
+// S179 (§19, 120, revizuită de Liviu la 10 dec.): o organizație pornește fără agenți, afară de asistentul de sistem, care vine cu
 // ea și cu rutinele lui; pe lângă ele, doar somnul locului. Nimic altceva: niciun alt rol, nici raportul lunar.
-test('S179: organizația nouă are doar asistentul Yobi, cu rutinele lui în probă, și somnul locului', () => {
-  const loc = locDeProba({ cuYobi: true });
+test('S179: organizația nouă are doar asistentul de sistem, cu rutinele lui în probă, și somnul locului', () => {
+  const loc = locDeProba({ cuAsistentulDeSistem: true });
   const roluri = fs.readdirSync(path.join(loc, 'roluri'), { withFileTypes: true }).filter((d) => d.isDirectory() && fs.existsSync(path.join(loc, 'roluri', d.name, 'fisa.md'))).map((d) => d.name);
   assert.deepStrictEqual(roluri, ['sistem-organizational']);
   const M = require('../nucleu/model');
   const procese = M.procese(loc).map((p) => [p.id, p.stare, p.declansator.fel]).sort();
   assert.deepStrictEqual(procese.map((p) => p[0]), ['consolidare', 'sistem-organizational-sesiune-jurnal', 'sistem-organizational-verificare-periodica']);
-  // rutinele agentului Yobi vin în probă până la onboarding, ale rolului lui; somnul e al programului, fără rol
+  // rutinele asistentului de sistem vin în probă până la onboarding, ale rolului lui; somnul e al programului, fără rol
   for (const [id, stare] of procese) if (id !== 'consolidare') assert.strictEqual(stare, 'proba', id);
   for (const id of ['sistem-organizational-sesiune-jurnal', 'sistem-organizational-verificare-periodica']) {
     assert.ok(M.proces(loc, id).activitati.every((a) => M.activitate(loc, id, a).rol === 'sistem-organizational'), id);
   }
-  // fără agentul Yobi (doar în probe): doar somnul
+  // fără asistentul de sistem (doar în probe): doar somnul
   assert.deepStrictEqual(M.procese(locDeProba()).map((p) => p.id), ['consolidare']);
 });
 

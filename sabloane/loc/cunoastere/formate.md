@@ -6,12 +6,12 @@ Pagina e a programului, adusă la zi la fiecare sesiune; nu se editează aici. M
 
 ```yaml
 id: productie
-personaj: "Scotty"                 # numele cu care e chemat
+personaj: "Scotty"   # cum e chemat; alte nume, opțional: `raspunde_la: [Scott]`
 voce: "direct, cu cifrele pe masă"
 functie: "Producție"
 se_ocupa_de: "comenzile din atelier, materialele"   # un rând, distinct de celelalte roluri
 titular: liviu                     # id din membri.yaml; mai mulți: [andreea, cristina]
-gazda: ana                         # opțional, în organizație: la ea, ce cere calculator
+gazda: ana   # opțional, în organizație: la ea, ce cere calculator
 semneaza: "Scotty (Producție)"    # opțional
 unelte: [email, fisiere]           # capacitățile conectorilor (`conector.js stare`)
 face_singur: [citeste, scrie-ciorne]

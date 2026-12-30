@@ -28,7 +28,7 @@ const { taskImpacare } = require('../../nucleu/taskuri');
 const { omulDeAici } = require('../../nucleu/om');
 const { radacina, locPersonal, felulLocului, ziLocala, cale } = require('../../nucleu/structura');
 const { preferinte, laPornire } = require('../../nucleu/memorie');
-const { scrieHartaOrganizatiei, aduceMetodologia, citesteRoluri, numeInText } = require('../../nucleu/harta');
+const { scrieHartaOrganizatiei, aduceMetodologia, citesteRoluri } = require('../../nucleu/harta');
 const conectori = require('../../nucleu/conectori');
 const { parseaza } = require('../../nucleu/yaml');
 
@@ -335,14 +335,14 @@ function contextPreferinte(loc, cine) {
 // Capacitățile cerute de rolurile pornite ale locului (rândul `unelte` din fișă) pe care omul de la calculator nu
 // le are conectate (§7): sesiunea îi spune omului, iar rolul lucrează fără ele și spune ce nu poate. O eroare aici nu
 // oprește pornirea.
-// Proba 122: Drive-ul (`fisiere`, cerută de agentul Yobi) e un pas „dacă vrei” al nivelului 1, iar fiecare sesiune din
+// Proba 122: Drive-ul (`fisiere`, cerută de asistentul de sistem) e un pas „dacă vrei” al nivelului 1, iar fiecare sesiune din
 // organizație îl spunea. O capacitate pe care o acoperă un asemenea pas (`drive`, `whatsapp`) se spune cel mult o dată
 // pe zi pe acest calculator (ca rândul copiei pe GitHub; ziua stă în `.git/founderos-capacitati.json` al locului
 // personal), doar cu omul de față, și deloc când omul a spus că nu-l vrea (`instaleaza.js noteaza <pas> --nu-vreau`).
 const stareCapacitati = (personal) => path.join(personal, '.git', 'founderos-capacitati.json');
 function capacitatiLipsa(loc, { faraOmDeFata = false, azi = ziLocala() } = {}) {
   try {
-    const roluri = citesteRoluri(loc).filter((r) => !r.pregatit).map((r) => ({ ...r, nume: numeInText(r) }));
+    const roluri = citesteRoluri(loc).filter((r) => !r.pregatit);
     const personal = locPersonal(loc);
     const I = require('../../nucleu/instalare');
     const dacaVrei = new Set(I.NIVELURI[1].filter((p) => p.optional === true).map((p) => p.id));

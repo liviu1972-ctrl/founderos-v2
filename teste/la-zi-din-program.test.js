@@ -50,7 +50,7 @@ test('128: pagina dimineții și a serii, aceeași pe calculator și în cloud c
   const radacina = path.dirname(personal);
   // organizația Delta, alături, cu Ilinca și un task al ei încheiat azi, și „Țin de Delta” nehotărât în locul personal
   const om = require('../nucleu/structura').membri(personal)[0];
-  require('../loc-nou').locNou({ cale: path.join(radacina, 'organizatii', 'delta'), nume: 'Delta', fel: 'organizatie', om, numeOm: 'Ilinca Marin', faraYobi: true });
+  require('../loc-nou').locNou({ cale: path.join(radacina, 'organizatii', 'delta'), nume: 'Delta', fel: 'organizatie', om, numeOm: 'Ilinca Marin', faraAsistentulDeSistem: true });
   const org = path.join(radacina, 'organizatii', 'delta');
   const azi = require('../nucleu/structura').ziLocala();
   const t = spawnSync(process.execPath, [path.join(PROGRAM, 'task.js'), 'creeaza', JSON.stringify({ titlu: 'Oferta pentru Lumina', responsabil: `om:${om}` }), '--loc', org], { encoding: 'utf8', env: { ...process.env, FOUNDEROS_OM: om } });

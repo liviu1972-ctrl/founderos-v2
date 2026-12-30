@@ -934,9 +934,11 @@ function verifica(loc) {
     if (gz && felulLocului(loc) === 'personal') probleme.push(`${cale.fisa(r)}: gazda: în locul personal gazda e omul locului; scoate rândul „gazda:”`);
     else if (gz && gz !== 'organizatie' && exista(loc, 'membri.yaml') && !membri(loc).includes(gz)) probleme.push(`${cale.fisa(r)}: gazda „${gz}” nu e un om al organizației (membri.yaml)`);
     if (!f || f.agent !== false) continue;
-    const cu = ['personaj', 'voce'].filter((k) => text(f[k]));
+    const cu = ['personaj', 'voce', 'raspunde_la'].filter((k) => (k === 'raspunde_la' ? f[k] != null && f[k] !== '' : text(f[k])));
     if (cu.length) probleme.push(`${cale.fisa(r)}: rolul e fără asistent (agent: false), deci n-are ${cu.join(' și ')}; scoate ${cu.length > 1 ? 'rândurile' : 'rândul'} ${cu.map((k) => `„${k}:”`).join(' și ')} și lasă „functie:”`);
   }
+  // numele la care vin asistenții (30 dec.; §19, 167): unul la două roluri nu duce nicăieri
+  probleme.push(...require('./numele').probleme(require('./harta').citesteRoluri(loc), cale.fisa));
   // ordinea fluxului (13 dec.): un id din `procese:` care nu e proces; restul nepotrivirilor sunt „de lămurit” (flux.js)
   probleme.push(...require('./flux').probleme(mp, foldere(loc, cale.procese()).filter((f) => exista(loc, cale.proces(f)))));
   // obiectele organizației, formele lor din activități și promisiunea de valoare (metodologia 1.4)

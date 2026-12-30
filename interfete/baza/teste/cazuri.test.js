@@ -83,7 +83,7 @@ test('fluxul de valoare: pe cutia goală cu cazuri deschise, pastila „2 cazuri
   assert.match(S.text(r.svg), /\.sc \.pastila\.cazuri-flx rect/);
 });
 
-test('pagina procesului fără activități: cazurile deschise (titlul, câte taskuri, cine), cele închise; rândul cu asistentul Yobi doar cu golul programului', () => {
+test('pagina procesului fără activități: cazurile deschise (titlul, câte taskuri, cine), cele închise; rândul cu asistentul de sistem doar cu golul programului', () => {
   const idx = L.indexeaza(instantaneu());
   const p = idx.element('proces:comanda');
   const C = L.cazurileFaraStafeta(idx, p);

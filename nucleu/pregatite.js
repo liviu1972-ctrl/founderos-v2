@@ -60,11 +60,11 @@ const FELURI = {
       razgandire: { operatie: 'propus.razgandeste' },
     },
   },
-  // 1.20 (nivelul 2, sesiunea de Jurnal; macheta 4A): ieșirea propusă de agentul Yobi la o observație de discutat, din
+  // 1.20 (nivelul 2, sesiunea de Jurnal; macheta 4A): ieșirea propusă de asistentul de sistem la o observație de discutat, din
   // pregătirea sesiunii (`pregatire` în observație). „Hotărăște” păstrează ieșirea aleasă de om (propusă sau alta),
   // „Rămâne de discutat” o amână la sesiunea următoare, „Mă răzgândesc” ia hotărârea înapoi cât sesiunea e deschisă.
   'iesire-propusa': {
-    nume: 'Ieșirea propusă de asistentul Yobi',
+    nume: 'Ieșirea propusă de asistentul de sistem',
     unde: 'Sesiunea de Jurnal, la fiecare observație de discutat',
     cheie: /^iesire:\d{4}-\d{2}-\d{2}-[a-z0-9][a-z0-9-]{0,63}$/,
     tine: 'urma sesiunii de Jurnal (`memorie/decizii/`) și antetul observației',
@@ -452,7 +452,7 @@ const PROIECT_PREGATIT = {
     return { element: k('proiect', proiecte().razgandeste(loc, idProiect(cheie), { versiune }, A).id) };
   },
 };
-// 1.20: ieșirea propusă de agentul Yobi la o observație de discutat. Cheia e `iesire:<id-ul observației>`. Hotărârea
+// 1.20: ieșirea propusă de asistentul de sistem la o observație de discutat. Cheia e `iesire:<id-ul observației>`. Hotărârea
 // se scrie prin sesiunea de Jurnal (`sesiune-jurnal.js`): cea deschisă a organizației sau una nouă, începută de omul
 // care hotărăște; urma ei e în `memorie/decizii/`. Hotărăște, amână și ia înapoi doar omul (sau asistentul lui).
 const jurnalul = () => require('./jurnal');
@@ -495,7 +495,7 @@ const IESIRE_PROPUSA = {
     sesiunea().doarCineTine(loc, 'organizatie', `om:${om}`);
     const p = o.pregatire || {};
     const ies = iesire == null ? p.propune : String(iesire);
-    if (!ies) throw eroare('validare', `Spune ieșirea („iesire”): ${jurnalul().IESIRI.join(', ')}; asistentul Yobi n-a propus una aici.`, 'iesire');
+    if (!ies) throw eroare('validare', `Spune ieșirea („iesire”): ${jurnalul().IESIRI.join(', ')}; asistentul de sistem n-a propus una aici.`, 'iesire');
     if (!jurnalul().IESIRI.includes(ies)) throw eroare('validare', `„iesire” e una din ${jurnalul().IESIRI.join(', ')}; nu „${ies}”.`, 'iesire');
     if (o.stare !== 'de_discutat') throw eroare('validare', o.stare === 'inchisa' ? `„${titluObs(o)}” e hotărâtă deja; „Mă răzgândesc” o readuce, cât sesiunea de Jurnal e deschisă.` : `„${titluObs(o)}” nu e pusă de discutat.`, 'cheie');
     if (task != null && (ies !== 'task' || typeof task !== 'object' || Array.isArray(task))) throw eroare('validare', '„task” ({ titlu, responsabil? }) se trimite doar cu ieșirea „task”.', 'task');
@@ -526,13 +526,13 @@ const IESIRE_PROPUSA = {
       legatura = r.proiect.id;
       creat = k('proiect', r.proiect.id);
     }
-    // „Schimbarea modelului”: un task al celui care ține sesiunea, să facă schimbarea cu agentul Yobi. Se naște de făcut,
+    // „Schimbarea modelului”: un task al celui care ține sesiunea, să facă schimbarea cu asistentul de sistem. Se naște de făcut,
     // ca la ieșirea „Un task”: un task propus singur nu se vede nicăieri (propus e doar în proiectul pregătit), iar
     // „Hotărăște” e deja gestul omului.
     if (ies === 'model') {
       const nou = taskuri.creeaza(loc, {
-        titlu: `Schimbă cu asistentul Yobi: ${(text || titluObs(o)).replace(/[.\s]+$/, '')}`.slice(0, 200), responsabil: `om:${om}`, solicitant: `om:${om}`,
-        descriere: `Hotărât în sesiunea de Jurnal, la observația „${titluObs(o)}”: schimbarea modelului. În chat: „asistentul Yobi, hai să facem schimbarea hotărâtă în sesiunea de Jurnal”.`,
+        titlu: `Schimbă cu asistentul de sistem: ${(text || titluObs(o)).replace(/[.\s]+$/, '')}`.slice(0, 200), responsabil: `om:${om}`, solicitant: `om:${om}`,
+        descriere: `Hotărât în sesiunea de Jurnal, la observația „${titluObs(o)}”: schimbarea modelului. În chat: „asistentul de sistem, hai să facem schimbarea hotărâtă în sesiunea de Jurnal”.`,
       }, A);
       legatura = nou.id;
       creat = k('task', nou.id);

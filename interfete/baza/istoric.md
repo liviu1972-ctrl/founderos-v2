@@ -1,5 +1,9 @@
 # Istoricul interfeței de bază
 
+## 2.51.0, 30 dec. 2026
+
+Asistentul care ține sistemul organizației se numește „asistentul de sistem” (Liviu, 30 dec.; §19, 167; contractul 1.31). Când organizația i-a ales un personaj, aplicația îi spune pe nume peste tot: în butoane („Lămurește cu ObiONE”), în pregătirea sesiunii de Jurnal, pe pagina lui și la Rolurile. Pagina lui spune la ce nume vine; fără personaj, cum i se dă unul. „Asistentul Yobi” nu mai apare. Inițialele de pe chip vin din nume.
+
 ## 2.50.1, 30 dec. 2026
 
 Pe pagina asistentului sistemului organizațional, metodologia își spune numele întreg: „Metodologia Organizația adaptivă” (Liviu, 30 dec.; §19, 166). Doar texte.

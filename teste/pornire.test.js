@@ -173,10 +173,10 @@ function saseLuni(loc, oameni, { organizatie = false } = {}) {
     scrie(`memorie/rulari/${d.toISOString().slice(0, 7)}.md`, `# Rulările ceasului\n\n${Array.from({ length: 30 }, (_, i) => `- ${new Date(d.getTime() - i * 864e5).toISOString()} · seara · ${i % 9 === 0 ? 'esuata' : 'reusita'} · rularea ${i}`).join('\n')}\n`);
   }
   if (!organizatie) return;
-  // Agentul Yobi vine cu orice organizație (raportul 119), cu onboardingul de făcut. După șase luni de lucru, onboardingul
+  // Asistentul de sistem vine cu orice organizație (raportul 119), cu onboardingul de făcut. După șase luni de lucru, onboardingul
   // lui e încheiat: așa e modelat locul, iar rândul lui din harta rolurilor nu mai are propoziția onboardingului.
-  const fisaYobi = path.join(loc, 'roluri', 'sistem-organizational', 'fisa.md');
-  if (fs.existsSync(fisaYobi)) fs.writeFileSync(fisaYobi, fs.readFileSync(fisaYobi, 'utf8').replace(/^onboarding: de-facut$/m, 'onboarding: incheiat'));
+  const fisaDeSistem = path.join(loc, 'roluri', 'sistem-organizational', 'fisa.md');
+  if (fs.existsSync(fisaDeSistem)) fs.writeFileSync(fisaDeSistem, fs.readFileSync(fisaDeSistem, 'utf8').replace(/^onboarding: de-facut$/m, 'onboarding: incheiat'));
   for (let i = 0; i < 25; i++) scrie(`operational/cazuri/${zi(i).slice(0, 4)}/ofertare-${zi(i)}.md`, `---\ntip: caz\nid: ofertare-${zi(i)}\nproces: ofertare\ntitlu: "Oferta ${i} pentru un client"\nstare: ${i < 12 ? 'deschis' : 'inchis'}\ndeschis_de: om:luciana\ndeschis_la: ${zi(i)}T09:00:00Z\n---\n`);
   const J = require('../nucleu/jurnal');
   for (let i = 0; i < 30; i++) {
@@ -221,13 +221,13 @@ test('organizația, un pachet mic (din v1, extins): regulamentul scurt se încar
   assert.ok(p.total <= MARGINI.pornireOrganizatie, `pornirea organizației are ${p.text}`);
 });
 
-test('Drive-ul, pas „dacă vrei” cerut de asistentul Yobi: spus cel mult o dată pe zi, doar cu omul de față, deloc după „nu-l vreau”; „asistentul Yobi”, nu „Yobi” singur (proba 122)', () => {
+test('Drive-ul, pas „dacă vrei” cerut de asistentul de sistem: spus cel mult o dată pe zi, doar cu omul de față, deloc după „nu-l vreau”; cu numele canonic, fără personaj ales', () => {
   const { loc, personal, env } = delta();
   const config = path.join(path.dirname(personal), 'claude.json');
   fs.writeFileSync(config, '{}');
   const porneste = (intrare = '{}') => execFileSync('node', [path.join(PROGRAM, 'adaptoare', 'claude', 'hook.js'), 'start'],
     { input: intrare, env: { ...env, CLAUDE_PROJECT_DIR: loc, FOUNDEROS_OM: 'Luciana Pop', FOUNDEROS_CLAUDE_CONFIG: config }, stdio: ['pipe', 'pipe', 'pipe'] }).toString();
-  const RAND = /- fisiere \(cerută de asistentul Yobi\): conectorul drive nu e conectat .*e un pas „dacă vrei”, spus azi o dată: dacă omul nu-l vrea, `node ".*instaleaza\.js" noteaza drive --nu-vreau`/;
+  const RAND = /- fisiere \(cerută de asistentul de sistem\): conectorul drive nu e conectat .*e un pas „dacă vrei”, spus azi o dată: dacă omul nu-l vrea, `node ".*instaleaza\.js" noteaza drive --nu-vreau`/;
   // 8 dec.: fără nicio sursă (nici fișierul programului, nici câmpul vechi), Drive-ul e „nu știu”: rândul tace
   assert.doesNotMatch(porneste(), /cerută de/, 'fără sursă nu se spune lipsă');
   // Claude Code a spus că Drive-ul nu e în cont
@@ -242,8 +242,8 @@ test('Drive-ul, pas „dacă vrei” cerut de asistentul Yobi: spus cel mult o d
   fs.writeFileSync(path.join(personal, '.git', 'founderos-capacitati.json'), JSON.stringify({ spus: { drive: '2020-01-01' } }));
   require('../nucleu/instalare').noteaza(personal, 'drive', { nuVreau: true });
   assert.doesNotMatch(porneste(), /cerută de/, 'omul nu-l vrea');
-  // harta rolurilor și starea spun „agentul Yobi”
-  assert.match(fs.readFileSync(path.join(loc, 'roluri', 'harta.md'), 'utf8'), /^- \*\*asistentul Yobi\*\*, Asistentul sistemului organizațional/m);
+  // harta rolurilor și starea spun „asistentul de sistem”
+  assert.match(fs.readFileSync(path.join(loc, 'roluri', 'harta.md'), 'utf8'), /^- \*\*asistentul de sistem\*\* \(`roluri\/sistem-organizational\/`\)/m);
   assert.doesNotMatch(fs.readFileSync(path.join(loc, 'roluri', 'harta.md'), 'utf8'), /\*\*Yobi\*\*/);
 });
 

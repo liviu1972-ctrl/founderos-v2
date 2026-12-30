@@ -56,7 +56,7 @@ Definiții pentru oameni; programul nu are câmpuri pentru ele.
 - **Titular**: omul care ocupă rolul; primește tot ce asistentul nu poate sau nu are voie să rezolve singur.
 - **Asistent AI**, pe scurt **asistent**: inteligența artificială a unui rol. Un rol are cel mult un asistent; un rol poate fi și fără asistent. Al omului, care îl însoțește peste tot, se spune întreg: „asistentul personal”.
 - **Agent AI**: nu alt fel de asistent, ci felul în care lucrează un asistent la o activitate dată lui să o facă singur: „lucrează ca agent la strângerea extraselor”. Altfel, spui „asistent”.
-- **Personaj**: numele și vocea asistentului.
+- **Personaj**: numele cu care e chemat un asistent și felul în care vorbește, ales de organizație (la asistenții omului, de om). Asistentul vine și la numele canonic, după funcție: „asistentul de sistem”, „asistentul de calitate”.
 - **Mandat**: limitele asistentului: ce face singur, ce face doar cu acordul omului, ce nu face.
 - **Fel de lucru**: cum se execută o activitate: manual, asistat sau autonom.
 - **Declanșator**: ce pornește un caz: un om, cineva din afară, o dată din calendar sau un eveniment. Un proces poate avea mai multe; toate duc la aceeași primă activitate.

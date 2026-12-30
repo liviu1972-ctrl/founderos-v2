@@ -481,7 +481,9 @@ function pachet(loc, { limita = LIMITA_LOT, maxLoturi = Infinity, semn, numeOm =
   let chemabile = null;
   const dupaSemnatura = (s) => {
     if (!chemabile) { try { chemabile = roluriChemabile(loc).filter((r) => esteRol(r.id)); } catch { chemabile = []; } }
-    const r = chemabile.find((x) => x.semnatura === s);
+    const D = require('./asistentul-de-sistem');
+    // conversațiile de dinainte de 30 dec. au asistentul de sistem semnat „Yobi”
+    const r = chemabile.find((x) => x.semnatura === s) || (s === D.PERSONAJ_VECHI && chemabile.find((x) => D.eDeSistem(x.id)));
     return r ? r.id : null;
   };
   const toate = conversatii || conversatiileSomnului(loc, { semn, numeOm });

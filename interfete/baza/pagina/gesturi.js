@@ -126,7 +126,7 @@
   function creeaza(P, optiuni) {
     if (unic && unic.P === P) return unic.api;
     const { h, ic, cere, spune, anunta, scrie, L } = P;
-    // la început de propoziție, numele cu literă mare („Agentul Yobi reface…”; „Ada” rămâne „Ada”)
+    // la început de propoziție, numele cu literă mare („Asistentul de sistem reface…”; „Ada” rămâne „Ada”)
     const mare = (t) => String(t || '').replace(/^./, (c) => c.toUpperCase());
     const st = { lista: null, subiect: null, subiectLa: 0, explicat: false, deschis: null, edit: null, bagheta: {}, deCe: {}, cand: {}, alesAcum: new Set() };
     const redeseneaza = () => { if (optiuni && optiuni.randeaza) optiuni.randeaza(); };

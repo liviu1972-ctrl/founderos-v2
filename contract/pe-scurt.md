@@ -36,6 +36,7 @@ Contractul e regula dintre program și ecran. Spune ce poate vedea aplicația di
 - Ce primește clientul sau altcineva din afară, și de la cine. (1.29, nou)
 - Un subproces care se încheie singur, fără să se întoarcă în flux. (1.29, nou)
 - Un proces care cheamă alt proces și îi așteaptă rezultatul, cu cine răspunde de el; din fiecare caz se vede celălalt. (1.30, nou)
+- Celelalte nume la care vine un asistent, pe lângă numele lui. (1.31, nou)
 
 ## Ce poate face aplicația
 
@@ -46,7 +47,7 @@ Contractul e regula dintre program și ecran. Spune ce poate vedea aplicația di
 - Pune o observație „de discutat”, pentru sesiunea de Jurnal. (1.21, nou)
 - Încheie sesiunea de Jurnal doar cine o ține. (1.21, schimbat; înainte: o putea încheia oricine)
 - În sesiunea de Jurnal, „Un proiect” face un proiect propus, gata de pornit. (1.22, nou)
-- În sesiunea de Jurnal, „Schimbarea modelului” face un task: „Schimbă cu asistentul Yobi: …”. (1.22, nou)
+- În sesiunea de Jurnal, „Schimbarea modelului” face un task: „Schimbă cu asistentul de sistem: …”. (1.22, nou)
 - „Mă răzgândesc” ia înapoi și proiectul sau taskul făcut în sesiune, cât nu l-a atins nimeni. (1.22, nou)
 - La încheierea sesiunii de Jurnal, lista „Au venit” se scrie întreagă, cum o vezi pe pagină. (1.22, schimbat; înainte: rămâneau doar cei care veniseră până atunci)
 - Pornește o discuție cu oricare asistent al tău, nu doar cu cel personal. (1.24, nou)

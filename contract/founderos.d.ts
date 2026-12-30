@@ -1,9 +1,9 @@
-// Contractul founderOS pentru interfețe, versiunea 1.30: forma datelor dintre program și orice interfață, vizuală sau nu.
+// Contractul founderOS pentru interfețe, versiunea 1.31: forma datelor dintre program și orice interfață, vizuală sau nu.
 // E sursa de adevăr. Regulile și operațiile, pe limba omului: README.md. Exemple complete: exemple.json.
 // Cheile sunt fără diacritice; textele de afișat vin gata scrise, în limba organizației (`loc.limba`).
 // Aceeași formă, ca date pe care programul le rulează fără compilator: verifica.js. Testul le ține la fel.
 
-export type VersiuneContract = '1.30';
+export type VersiuneContract = '1.31';
 /** 1.16: gesturile pe lucrul pregătit (lista din `nucleu/pregatite.js`, citită de pagină la `GET /contract/gesturi`). */
 export type Gest = 'pastreaza' | 'corecteaza' | 'scoate' | 'nu-acum' | 'nu-e-cazul' | 'facut' | 'bagheta' | 'in-chat' | 'razgandire';
 /** ^[a-z0-9][a-z0-9-]{0,63}$: numele fișierului sau al folderului; stabil, nu depinde de titlu. */
@@ -659,15 +659,15 @@ export interface CampuriObservatie {
   alegere: string | null;                         // alegerea de la închidere (`observatie.alege`)
   sesiuneJurnal: string | null;                   // 1.18 (în locul lui `sedinta`): sesiunea de Jurnal în care s-a hotărât (id-ul urmei ei)
   seOcupa: RefActor[];                            // cine se ocupă: cel mai apropiat responsabil, socotit, cu oamenii lui (`om:<id>`); la una închisă, nimeni
-  pregatire: PregatireSesiune | null;             // 1.20: pregătirea sesiunii de Jurnal, a agentului Yobi; null când nu e
+  pregatire: PregatireSesiune | null;             // 1.20: pregătirea sesiunii de Jurnal, a asistentului de sistem; null când nu e
 }
 /** 1.20: cele patru ieșiri ale unei observații în sesiunea de Jurnal, cu numele din aplicație (urmarea lor: nimic, task,
  *  proiect, ajustare). */
 export type IesireSesiune = 'lamurire' | 'task' | 'proiect' | 'model';
-/** 1.20 (metodologia 1.4, §9, „pregătirea”): ce a pregătit agentul Yobi la o observație de discutat, cu
+/** 1.20 (metodologia 1.4, §9, „pregătirea”): ce a pregătit asistentul de sistem la o observație de discutat, cu
  *  `jurnal.js pregateste`. Nu hotărăște nimic: omul alege ieșirea în sesiunea de Jurnal. */
 export interface PregatireSesiune {
-  de: RefActor | null;                            // cine a pregătit-o (agentul Yobi, `rol:<id>`)
+  de: RefActor | null;                            // cine a pregătit-o (asistentul de sistem, `rol:<id>`)
   la: Moment | null;
   gasit: string[];                                // ce a găsit, câte un rând (cel mult 8)
   ce: Partial<Record<IesireSesiune, string>>;     // ce s-ar întâmpla în model la fiecare ieșire; doar cele spuse
@@ -691,7 +691,8 @@ export interface Mandat {
 }
 export type StareRol = 'pornit' | 'pregatit';
 export interface CampuriRol {
-  personaj: string | null;                        // numele cu care e chemat agentul
+  personaj: string | null;                        // numele cu care e chemat asistentul; null: fără personaj (la asistentul de sistem, se spune „asistentul de sistem”)
+  raspundeLa: string[];                           // 1.31: celelalte nume la care vine asistentul (`raspunde_la` din fișă); poate fi goală
   gen: 'feminin' | 'masculin' | null;             // 1.11 (22 nov.): genul personajului, `gen:` din fișă; null: nespus (interfața îl ghicește din prenume)
   imagine: string | null;                         // 1.11 (22 nov.): fața agentului, adresa relativă a pozei de lângă fișă (`/server/poza/<rol>?v=<ștampila>`); null: fără poză (interfața arată litera)
   functie: string | null;
@@ -1718,7 +1719,7 @@ export interface PastrarePropus {
   // dorit în alegere (`pastratIn.dorit`).
   destinatie?: Destinatie | null;
   versiune?: number | null;                       // 1.17: la proiectul pregătit, obligatorie; la o propunere de task, nu se trimite
-  // 1.20: la ieșirea propusă de agentul Yobi (`iesire:<observație>`), „Hotărăște”, în sesiunea de Jurnal deschisă a
+  // 1.20: la ieșirea propusă de asistentul de sistem (`iesire:<observație>`), „Hotărăște”, în sesiunea de Jurnal deschisă a
   // organizației (sau într-una nouă). Observația se închide cu urmarea ieșirii; la „task”, taskul se face (la `creat`).
   iesire?: IesireSesiune | null;                  // ieșirea aleasă; nedată, cea propusă (fără una propusă: `validare`)
   hotarare?: string | null;                       // ce s-a hotărât, în cuvinte; nedată, textul pregătirii la acea ieșire

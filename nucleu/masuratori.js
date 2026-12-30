@@ -11,12 +11,12 @@
 //                           founderOS) și problemele verificării modelului
 //   verificare-memorie      constatările ultimei verificări săptămânale a memoriei care se mai țin
 //   observatii-vechi[:N]    observațiile din Jurnal deschise de peste N zile (fără număr, marginea verificării memoriei)
-//   de-discutat             observațiile puse de discutat, care așteaptă sesiunea de Jurnal (pachetul agentului Yobi,
+//   de-discutat             observațiile puse de discutat, care așteaptă sesiunea de Jurnal (pachetul asistentului de sistem,
 //                           raportul 119)
 //
 // Mai multe măsurători se dau ca listă, `doar_daca: [goluri-model, observatii-vechi]` (în model, „a, b”): procesul
 // pornește când oricare are ceva, iar punctul de plecare le are pe toate cele pline, una după alta (raportul 119:
-// verificarea săptămânală a agentului Yobi privește trei).
+// verificarea săptămânală a asistentului de sistem privește trei).
 //
 //   citeste(v)                    { nume, numar } sau null
 //   problema(v)                   ce nu se citește, sau null
@@ -51,7 +51,7 @@ const MASURATORI = {
       }
       for (const m of model.verifica(loc)) out.push(m);
       // golurile organizației întregi (metodologia 1.4, §3a): obiectul pe care nu-l face nimeni, numele dublu,
-      // promisiunea lipsă; tot ontologia, pe care o verifică agentul Yobi (raportul 119)
+      // promisiunea lipsă; tot ontologia, pe care o verifică asistentul de sistem (raportul 119)
       for (const g of require('./obiecte').goluriOrganizatie(loc)) out.push(g.intrebare);
       return { lista: out, titlu: 'Golurile modelului organizației', gol: 'modelul nu are goluri' };
     },

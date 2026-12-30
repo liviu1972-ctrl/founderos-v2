@@ -402,7 +402,7 @@
             urm ? [h('dt', { text: 'Preia' }), h('dd', { text: `${cine(rLa)}, la „${urm.titlu}”` })] : null),
           h('h4', { text: 'Criteriul de predare' }),
           lipsa ? [h('ul', { clasa: 'sch-obs' }, h('li', { style: 'background:var(--atentie-fond)' }, q ? q.intrebare : 'Predarea n-are criteriu: când poate prelua rolul următor?', h('small', { text: 'nu oprește lucrul' }))),
-            h('p', { clasa: 'mic', text: 'Calitatea predărilor dintre oameni hotărăște o mare parte din rezultatul procesului. Criteriul îl scrie cine răspunde de proces, cu asistentul Yobi.' })]
+            h('p', { clasa: 'mic', text: 'Calitatea predărilor dintre oameni hotărăște o mare parte din rezultatul procesului. Criteriul îl scrie cine răspunde de proces, cu asistentul de sistem.' })]
             : h('p', { clasa: 'criteriu-p', text: a.criteriuPredare }),
           urm ? h('p', { clasa: 'mic', text: lipsa ? `Fără criteriu, ${cine(rLa)} preia ce vine, cum vine.` : `Până nu e îndeplinit, ${cine(rLa)} poate întoarce ${ceva}, cu motivul.` }) : null),
         subsol('predare', `predarea de după „${a.titlu}”`, a));

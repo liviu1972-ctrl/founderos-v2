@@ -422,10 +422,12 @@ Hotărârea lui Liviu, 19 dec., pe macheta `lucru/machete/v-gesturile-pe-diagram
 - [ ] 👤 Liviu se uită la Contractarea de la Yobi Manufacturing cu benzile noi și închide observația, din loc
 - [ ] O propunere veche de schimbare a unui proces nu mai trece drept varianta de acum (din aceeași observație): de hotărât de Liviu
 - [ ] **Cartea terminată a Mădălinei, în metodologie** (metodologia 1.12, pachetul asistentului Yobi 0.1.20; §19, 166; [analiza](jocul-antreprenorial-si-founderos.md), §11), 30 dec.: scrisă, citită din rolul asistentului Yobi lângă carte și îndreptată după el; confirmată de Liviu pe 30 dec., cu cererea Mădălinei despre titularul asistentului; se bifează când a trecut pe viu, la Yobi Manufacturing
+- [x] **„Asistentul de sistem” și personajul fiecărui asistent** (metodologia 1.13, contractul 1.31, aplicația 2.51.0, Zona de lucru 1.38.0, pachetul 0.2.0; §7, §17 S294–S296, §19, 167), 30 dec. Pe viu, pe o tipografie inventată, făcută cu programul de dinainte: chemat „asistentul Yobi” după aducerea la zi, s-a prezentat cu numele nou și a întrebat o dată de personaj; a scris „Sherlock Holmes” cu trei nume în plus; în sesiuni noi a venit la „Holmsie” și la „asistent sistem”; pagina lui și Rolurile, la mărimea unui laptop
+- [ ] 👤 La Yobi Manufacturing, Liviu îi spune asistentului de sistem că îl cheamă „ObiONE” (și ObiWan, Kenobi, Obi)
 - [x] 👤 Cele patru nume din analiză, §11, hotărâte de Liviu pe 30 dec.: „Metodologia Organizația adaptivă”, „responsabil”, fără codurile L0–L6 în carte, „asistent”
 - [ ] 👤 Mădălina scoate codurile L0–L6 din carte, înainte de editură
 - [ ] 👤 Liviu o întreabă pe Mădălina, cândva, dacă sesiunea de Jurnal din pachet rămâne lunară sau trece la săptămânal, cum spune cartea
-- [ ] 👤 Mădălina citește metodologia 1.12 (din 1.10, §3, §5, §12, §20: granița cu cei din afară; din 1.11, §3, §5, §20: procesul chemat; din 1.12, §3, §4a, §4b, §8, §9, §20: oamenii, costurile, Jurnalul, explorarea)
+- [ ] 👤 Mădălina citește metodologia 1.13 (din 1.13, §12: numele asistenților; din 1.10, §3, §5, §12, §20: granița cu cei din afară; din 1.11, §3, §5, §20: procesul chemat; din 1.12, §3, §4a, §4b, §8, §9, §20: oamenii, costurile, Jurnalul, explorarea)
 - [ ] 👤 Liviu aduce granița și „Livrarea mostrelor” ca proces chemat în Contractarea de la Yobi Manufacturing, vorbind cu asistentul Yobi, și se uită la desen
 - [ ] 👤 v2 pe desktopul Mădălinei, după ghid: trece dacă asistentul ei răspunde acolo cu ceva ce știe de pe laptop
 

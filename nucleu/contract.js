@@ -435,7 +435,7 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
         // de Jurnal în care s-a hotărât (1.18: `sesiuneJurnal`, în locul lui `sedinta`) și cine se ocupă (doar la cele deschise)
         vorbe: o.vorbe.map((v) => ({ om: `om:${v.om}`, nume: numeOm.get(`om:${v.om}`) || v.om, text: v.text })), alegeri: o.alegeri, recomandare: o.recomandare, motiv: o.motiv, alegere: o.alegere,
         sesiuneJurnal: o.sesiuneJurnal, seOcupa: o.stare === 'inchisa' ? [] : seOcupaDe(o.despre),
-        // 1.20: pregătirea sesiunii de Jurnal, a agentului Yobi (ce a găsit, ce s-ar întâmpla la fiecare ieșire, ce propune)
+        // 1.20: pregătirea sesiunii de Jurnal, a asistentului de sistem (ce a găsit, ce s-ar întâmpla la fiecare ieșire, ce propune)
         pregatire: o.pregatire ? { de: o.pregatire.de, la: o.pregatire.la, gasit: o.pregatire.gasit, ce: o.pregatire.ce, propune: o.pregatire.propune, motiv: o.pregatire.motiv, task: o.pregatire.task, proiect: o.pregatire.proiect } : null,
         // 1.22: numele asistentului care a scris-o („Tudor”), și pe calculatorul celorlalți membri
         semnatura: o.semnatura || null,
@@ -466,7 +466,9 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
     pune('rol', r.dir, r.faraAgent ? r.functie || r.nume : r.nume, org, {
       stare: r.pregatit ? 'pregatit' : 'pornit', responsabil: ID.test(r.titular) ? `om:${r.titular}` : null, cale: cale.fisa(r.dir),
       campuri: {
-        personaj: sir(d.personaj),
+        personaj: sir(r.personaj),
+        // 1.31 (30 dec.; §19, 167): celelalte nume la care vine asistentul (`raspunde_la`)
+        raspundeLa: r.faraAgent ? [] : r.raspundeLa,
         // genul personajului (22 nov., §13): `gen:` din fișă, `feminin` sau `masculin`; fără el, null (pagina îl ghicește)
         gen: ['feminin', 'masculin'].find((g) => g === String(d.gen || '').trim().toLowerCase()) || null,
         // fața agentului (22 nov., §7, §13): `poza.png` (.jpg, .jpeg, .webp) din folderul rolului, ca adresă a serverului,

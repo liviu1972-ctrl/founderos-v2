@@ -587,7 +587,7 @@ test('ceasul în cloud: doar pe calculator → rândul de până acum, plus „�
   assert.strictEqual(ceasCu(CEAS_(undefined)).laCerere, undefined);
   // fără agent personal: „asistentului”; numele lui după regula paginii
   assert.strictEqual(L.legaturi(LEG([], [CEAS_([PERS_()])]), ACUM_L).programul[0].laCerere.spune[0].cui, 'asistentului');
-  assert.deepStrictEqual([L.alCui('Ada'), L.alCui('Matei'), L.alCui('asistentul Yobi')], ['Adei', 'lui Matei', 'asistentului Yobi']);
+  assert.deepStrictEqual([L.alCui('Ada'), L.alCui('Matei'), L.alCui('asistentul de sistem')], ['Adei', 'lui Matei', 'asistentului de sistem']);
 });
 test('ceasul în cloud: un loc în cloud, celălalt pe calculator → rezumatul pe un rând, locurile la clic, oprirea și pornirea', () => {
   const r = ceasCu(CEAS_([PERS_({ cloud: true, cere: [], ultimaCloud: LOC_('2026-12-07 03:07'), tacut: false, asteapta: [] }), ORG_()]));

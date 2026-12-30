@@ -1,6 +1,6 @@
 # Asistent nou: de la nevoie la primul lucru făcut singur
 
-Pagina programului, adusă la zi la fiecare sesiune. O urmezi când omul vrea un asistent sau un rol nou. În locul personal conduce asistentul personal; într-o organizație, asistentul Yobi, împreună cu omul care poate schimba fișele rolurilor (ceilalți lasă o observație).
+Pagina programului, adusă la zi la fiecare sesiune. O urmezi când omul vrea un asistent sau un rol nou. În locul personal conduce asistentul personal; într-o organizație, asistentul de sistem, împreună cu omul care poate schimba fișele rolurilor (ceilalți lasă o observație).
 
 Un rol e un post, cu un om care răspunde de el; asistentul e AI-ul rolului. La început lucrează împreună cu omul. Lucrează ca agent, adică singur, doar la activitățile pe care omul i le dă după probă.
 
@@ -28,7 +28,7 @@ Pentru fiecare lucru pe care trebuie să-l știe: unde stă azi (email, fișiere
 
 ## 5. Fișa
 
-Îi arăți omului fișa înainte s-o scrii: numele (altul decât ale celorlalți), vocea, mandatul. În locul personal îl întrebi și unde lucrează: **doar aici** (recomandat la bani, sănătate, familie) sau **peste tot cu el**, și atunci id-ul începe cu `personal-` (`personal-finante`). Chemat într-o organizație, ce vorbiți rămâne în discuțiile organizației.
+Îi arăți omului fișa înainte s-o scrii: numele (un personaj, altul decât ale celorlalți; oamenii rețin mai ușor un personaj decât o funcție), la ce alte nume mai vine, vocea (se simte puțin; mai mult doar dacă o cere omul), mandatul. În locul personal îl întrebi și unde lucrează: **doar aici** (recomandat la bani, sănătate, familie) sau **peste tot cu el**, și atunci id-ul începe cu `personal-` (`personal-finante`). Chemat într-o organizație, ce vorbiți rămâne în discuțiile organizației.
 
 Apoi scrii, după `formate.md`:
 

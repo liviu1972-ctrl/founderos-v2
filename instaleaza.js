@@ -22,7 +22,7 @@
 // Nivelul 2, organizația (docs/niveluri/nivelul-2-plan.md); omul se ia din locul personal, deci nivelul 1 e întâi:
 //   organizatie --nume "<Numele organizației>" [--id <id>]
 //                              fondatorul face organizația în <rădăcina>\organizatii\<id>, cu el responsabil, admin și
-//                              administrator al agenților, și pune agentul Yobi dacă pachetul lui e în locul pachetelor;
+//                              administrator al agenților, și pune asistentul de sistem dacă pachetul lui e în locul pachetelor;
 //                              apoi verificarea nivelului 2 a organizației; a doua oară nu strică nimic
 //   organizatie copie <adresa> [--loc <organizatie>]
 //                              leagă organizația de un depozit gol (privat, pe GitHub), ca `copie` la locul personal
@@ -191,9 +191,9 @@ function idOrganizatie(nume) {
   return require('./nucleu/om').slug(String(nume || '')).slice(0, 64).replace(/-+$/, '');
 }
 
-// Scenariul A: fondatorul face organizația, cu el responsabil, admin și administrator al agenților, și cu agentul Yobi
+// Scenariul A: fondatorul face organizația, cu el responsabil, admin și administrator al agenților, și cu asistentul de sistem
 // pornit (pus de `loc-nou.js`, din pachetul care vine cu programul). A doua rulare nu strică nimic: lasă organizația cum
-// e și pune doar ce lipsește (agentul Yobi, într-o organizație făcută înaintea lui). → { loc, spus }
+// e și pune doar ce lipsește (asistentul de sistem, într-o organizație făcută înaintea lui). → { loc, spus }
 function organizatie(a, { env = process.env } = {}) {
   const radacina = path.resolve(a.radacina || path.dirname(PROGRAM));
   const om = omulDeLaCalculator(path.join(radacina, 'personal'));
@@ -222,29 +222,29 @@ function organizatie(a, { env = process.env } = {}) {
     }
     spus.push(`Organizația „${dateLoc(loc).nume}” e făcută, în ${loc}. Tu (${om.nume}) ești responsabilul ei, admin și administratorul agenților: lucrul ei autonom, cu somnul ei, rulează pe ceasul tău.`);
   }
-  const Y = require('./nucleu/agentul-yobi');
+  const Y = require('./nucleu/asistentul-de-sistem');
   const { cale } = require('./nucleu/structura');
   // `loc-nou.js` l-a pus deja într-o organizație nouă; într-una făcută înainte, îl pune acum
-  spus.push(nou && fs.existsSync(path.join(loc, cale.fisa(Y.PACHET_YOBI))) ? 'Asistentul Yobi e pus, pornit, cu tine titular și onboardingul de făcut.' : puneAgentulYobi(loc, om, radacina, { env }));
+  spus.push(nou && fs.existsSync(path.join(loc, cale.fisa(Y.PACHET_SISTEM))) ? 'Asistentul de sistem e pus, pornit, cu tine titular și onboardingul de făcut.' : puneAsistentulDeSistem(loc, om, radacina, { env }));
   return { loc, spus };
 }
 
-// Agentul Yobi, din pachetul lui care vine cu programul (sau din locul pachetelor, cu o versiune mai nouă), pornit, cu
+// Asistentul de sistem, din pachetul lui care vine cu programul (sau din locul pachetelor, cu o versiune mai nouă), pornit, cu
 // fondatorul titular și onboardingul de făcut. O organizație nouă îl are deja de la `loc-nou.js`; aici se pune doar
 // într-una făcută înainte (raportul 119).
-function puneAgentulYobi(loc, om, radacina, { env = process.env } = {}) {
-  const Y = require('./nucleu/agentul-yobi');
+function puneAsistentulDeSistem(loc, om, radacina, { env = process.env } = {}) {
+  const Y = require('./nucleu/asistentul-de-sistem');
   let r;
   try { r = Y.pune(loc, { titular: om.id, radacinaFounderos: radacina }); } catch (e) {
-    return `Asistentul Yobi n-a putut fi pus: ${String(e.message || e).split('\n')[0]}. Restul a mers; rulezi din nou aceeași comandă după ce se lămurește.`;
+    return `Asistentul de sistem n-a putut fi pus: ${String(e.message || e).split('\n')[0]}. Restul a mers; rulezi din nou aceeași comandă după ce se lămurește.`;
   }
-  if (r.era) return 'Asistentul Yobi e pus în organizație: îl las cum e.';
-  if (!r.pus) return `Asistentul Yobi nu e pus: pachetul lui („${Y.PACHET_YOBI}”) lipsește din program. Aduci programul la zi și rulezi din nou aceeași comandă.`;
+  if (r.era) return 'Asistentul de sistem e pus în organizație: îl las cum e.';
+  if (!r.pus) return `Asistentul de sistem nu e pus: pachetul lui („${Y.PACHET_SISTEM}”) lipsește din program. Aduci programul la zi și rulezi din nou aceeași comandă.`;
   require('./nucleu/consolidare').punePeLoc(loc);
   require('./adaptoare/claude/genereaza').genereaza(loc);
   git(['add', '-A'], { cwd: loc, env });
-  git(['commit', '-q', '-m', `Asistentul Yobi (${Y.PACHET_YOBI} ${r.versiune}), pornit, cu titularul ${om.id}`], { cwd: loc, env });
-  return `Asistentul Yobi e pus, pornit, cu tine titular și onboardingul de făcut.`;
+  git(['commit', '-q', '-m', `Asistentul de sistem (${Y.PACHET_SISTEM} ${r.versiune}), pornit, cu titularul ${om.id}`], { cwd: loc, env });
+  return `Asistentul de sistem e pus, pornit, cu tine titular și onboardingul de făcut.`;
 }
 
 // Organizația dată cu --loc (id sau cale); fără --loc, singura organizație de pe calculator.

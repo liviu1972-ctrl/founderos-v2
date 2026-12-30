@@ -1,5 +1,9 @@
 # Istoricul Zonei de lucru
 
+## 1.38.0, 30 dec. 2026
+
+„Asistentul Yobi” se numește „asistentul de sistem” sau, când are, cu personajul ales de organizație (piesele comune, odată cu aplicația founderOS 2.51.0). Rămâne pe contractul 1.18.
+
 ## 1.37.0, 30 dec. 2026
 
 Diagrama are benzile cât mai înguste (piesele comune, odată cu aplicația founderOS 2.50.0). Rămâne pe contractul 1.18.

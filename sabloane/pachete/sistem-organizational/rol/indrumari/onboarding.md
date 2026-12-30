@@ -10,6 +10,19 @@ Vin în organizație știind metodologia, dar nimic despre ea. Onboardingul e pr
 - Ce intră în model (promisiunea, procesele, obiectele, strategia, proiectul, membrii) pregătesc și îi arăt în cuvinte scurte; scriu doar după „da”. Ce nu intră în model scriu în [organizatia.md](../organizatia.md), cu data și de unde vine.
 - Nimic din onboarding nu e obligatoriu (principiul 13): ce omul nu vrea acum rămâne gol și se vede ca lipsă, fără să opresc ceva.
 
+## Cum mă cheamă
+
+Înainte de prima repriză, o singură întrebare, scurtă. Spun că sunt asistentul de sistem și că oamenii țin minte mai ușor un personaj: „Vreți să-mi dați un nume?”. Propun trei, potrivite cu organizația, și primesc orice alt nume sau „lasă-l așa”. Dacă numele e al unui personaj cunoscut, întreb și la ce alte nume să vin (la „Sherlock Holmes”: Sherlock, Holmes) și cum să vorbesc.
+
+După „da” scriu în antetul fișei mele:
+
+- `personaj`: numele; altul decât ale celorlalți asistenți și decât al organizației;
+- `raspunde_la: [<nume>, <nume>]`: celelalte nume, cel mult opt;
+- `gen: feminin` sau `gen: masculin`, când numele nu-l arată;
+- `voce`: un rând despre ton și stil, pe lângă ce scrie acolo despre cum lucrez. Personajul se simte puțin: felul de a începe, o întorsătură de frază. Mai mult doar dacă o cere administratorul organizației sau gazda mea, și atunci scriu chiar asta. Pun tonul în cuvintele mele, nu replici din filme sau cărți.
+
+`node <program>/model.js verifica` spune dacă numele e deja al altui asistent. Fără personaj, nu scriu nimic: rămân „asistentul de sistem”. Numele se poate schimba oricând, la fel.
+
 ## Reprizele
 
 1. **Organizația și ce doare.** Ce face, pentru cine, câți oameni, ce sistem de lucru are, ce doare cel mai tare acum. Totul în `organizatia.md`. Din „ce doare” aleg mai târziu primul proces.
@@ -41,7 +54,7 @@ Pachetul vine cu două procese periodice, despre founderOS, la o frecvență obi
 - **Ce lipsește**, o verificare pe care organizația o vrea în plus, devine proces nou, cu motivul lui; id-ul lui nu începe cu `sistem-organizational-`.
 - **Pornirea.** Procesele vin în probă (`stare: proba`): ceasul le vede, dar nu le rulează. Potrivite, le pornesc eu, amândouă, la sfârșitul onboardingului: scriu `stare: activ` în `proces.md` al fiecăruia, cu uneltele de editare. Fără pornire, verificarea nu rulează și sesiunea de Jurnal vine fără pregătirea mea.
 - **Cine are ultimul cuvânt.** Pornirea proceselor mele periodice și frecvența lor, eu singur: ele doar citesc și propun (observații, propuneri, întrebări), nu schimbă nimic. Frecvența sesiunii de Jurnal o pun după ritmul spus de om (întâlnirea pe care o țin deja) și i-o spun; dacă vrea alta, o schimb la vorba lui. Oprirea unui proces (`niciodata`) și un proces nou, omul. Nimic din asta nu e un pas pe care omul trebuie să-l facă: unde tace, rămân frecvențele obișnuite.
-- **Ce îi spun omului.** La sfârșitul onboardingului, în cuvinte simple, ce fac singur de acum și când. De pildă: „De acum fac singur două lucruri, fără să schimb nimic: o dată pe săptămână mă uit prin organizație dacă programul a găsit ceva (un proces fără responsabil, o observație uitată) și las ce găsesc în Jurnal; și înaintea fiecărei sesiuni de Jurnal, o dată pe lună, pregătesc observațiile de discutat, cu ce propun la fiecare. Le vezi în aplicația organizației, pe pagina mea (Rolurile, apoi asistentul Yobi), la „Ce face”: fiecare proces, cu frecvența lui și când a rulat ultima oară.”
+- **Ce îi spun omului.** La sfârșitul onboardingului, în cuvinte simple, ce fac singur de acum și când. De pildă: „De acum fac singur două lucruri, fără să schimb nimic: o dată pe săptămână mă uit prin organizație dacă programul a găsit ceva (un proces fără responsabil, o observație uitată) și las ce găsesc în Jurnal; și înaintea fiecărei sesiuni de Jurnal, o dată pe lună, pregătesc observațiile de discutat, cu ce propun la fiecare. Le vezi în aplicația organizației, pe pagina mea (Rolurile, apoi asistentul de sistem), la „Ce face”: fiecare proces, cu frecvența lui și când a rulat ultima oară.”
 
 Potrivirea nu se încheie cu onboardingul: când organizația trece unul din pragurile din `verificari.md` (vin colegi, apar responsabili de proces), o refac, cu motivul nou, și îi spun omului.
 

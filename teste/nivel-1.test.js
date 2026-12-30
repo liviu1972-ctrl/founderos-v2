@@ -97,14 +97,14 @@ test('agenda zilei și taskurile propuse, din pagina de rezultat a șabloanelor 
   assert.deepStrictEqual(A.propuse(t, null), [{ titlu: 'Sună la școală', nota: null, ziLucru: '2026-11-20', durataMin: 15, unde: null, pentruCe: null }]);
 });
 
-test('nivelul se socotește din ce există: 1 personal, 2 organizația, 3 un specialist pornit (nu asistentul Yobi), 4 un caz lucrat asistat, 5 o activitate autonomă activă', () => {
+test('nivelul se socotește din ce există: 1 personal, 2 organizația, 3 un specialist pornit (nu asistentul de sistem), 4 un caz lucrat asistat, 5 o activitate autonomă activă', () => {
   const org = { tip: 'organizatie', cheie: 'organizatie:o', id: 'o', campuri: {} };
   const rol = (id, x = {}) => ({ tip: 'rol', cheie: `rol:${id}`, id, stare: x.stare || 'pornit', campuri: { areAgent: x.areAgent !== false, pachet: x.pachet || null } });
   const proces = (id, stare = 'activ', grup = null) => ({ tip: 'proces', cheie: `proces:${id}`, id, stare, campuri: { grup, sistemDeLucru: { id: 'baza' } } });
   const act = (id, fel) => ({ tip: 'activitate', cheie: `activitate:${id}`, id, campuri: { felDeLucru: fel } });
   assert.deepStrictEqual(nivelul([org], 'personal'), { numar: 1, nume: 'Asistentul personal' });
   assert.deepStrictEqual(nivelul([org], 'organizatie'), { numar: 2, nume: 'Organizația' });
-  assert.strictEqual(nivelul([org, rol('metoda'), rol('x', { pachet: 'metoda@1.0.0' }), rol('y', { stare: 'pregatit' }), rol('z', { areAgent: false }), rol('personal-asistent')], 'organizatie').numar, 2, 'asistentul Yobi, un rol pregătit sau fără asistent nu duc la 3');
+  assert.strictEqual(nivelul([org, rol('metoda'), rol('x', { pachet: 'metoda@1.0.0' }), rol('y', { stare: 'pregatit' }), rol('z', { areAgent: false }), rol('personal-asistent')], 'organizatie').numar, 2, 'asistentul de sistem, un rol pregătit sau fără asistent nu duc la 3');
   assert.strictEqual(nivelul([org, rol('calitate')], 'organizatie').numar, 3);
   const caz = { tip: 'caz', cheie: 'caz:c1', id: 'c1', campuri: { proces: 'control' } };
   const task = (stare) => ({ tip: 'task', cheie: 'task:t1', id: 't1', stare, campuri: { caz: 'c1', activitate: 'dim' } });
@@ -113,10 +113,10 @@ test('nivelul se socotește din ce există: 1 personal, 2 organizația, 3 un spe
   assert.strictEqual(nivelul([org, proces('control', 'proba'), act('control/fisa', 'autonom')], 'organizatie').numar, 2, 'un proces în probă nu duce la 5');
   assert.strictEqual(nivelul([org, proces('raport', 'activ', 'founderos'), act('raport/scrie', 'autonom')], 'organizatie').numar, 2, 'nici un proces despre founderOS');
   assert.strictEqual(nivelul([org, proces('control'), act('control/fisa', 'autonom')], 'organizatie').numar, 5);
-  // raportul 118: procesele periodice ale agentului Yobi (verificarea, pregătirea sesiunii de Jurnal) sunt întreținerea
+  // raportul 118: procesele periodice ale asistentului de sistem (verificarea, pregătirea sesiunii de Jurnal) sunt întreținerea
   // frameworkului, ca somnul: nu duc la 5; rolul lui, cu id-ul nou, nici la 3
   const actYobi = (id, rol) => ({ ...act(id, 'autonom'), campuri: { felDeLucru: 'autonom', rol } });
-  assert.strictEqual(nivelul([org, rol('sistem-organizational'), proces('verificare'), actYobi('verificare/ruleaza', 'sistem-organizational'), actYobi('verificare/x', 'metoda')], 'organizatie').numar, 2, 'asistentul Yobi singur nu ridică nivelul');
+  assert.strictEqual(nivelul([org, rol('sistem-organizational'), proces('verificare'), actYobi('verificare/ruleaza', 'sistem-organizational'), actYobi('verificare/x', 'metoda')], 'organizatie').numar, 2, 'asistentul de sistem singur nu ridică nivelul');
 });
 
 // ---------- instantaneul locului personal (contractul 1.8) ----------

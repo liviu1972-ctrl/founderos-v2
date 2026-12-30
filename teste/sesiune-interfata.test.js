@@ -287,7 +287,7 @@ test('serverul, 1.16: GET /contract/gesturi; subiectul pus, citit și scos; bagh
     const k = /founderos-cheie" content="([a-f0-9]+)/.exec(await (await fetch(url)).text())[1];
     const cere = async (p, m = 'GET', b) => { const r = await fetch(url.replace(/\/$/, '') + p, { method: m, headers: { 'x-cheie': k, 'Content-Type': 'application/json' }, body: b && JSON.stringify(b) }); return { cod: r.status, json: await r.json() }; };
     const g = await cere('/contract/gesturi');
-    // 1.20: și ieșirea propusă de agentul Yobi, în sesiunea de Jurnal
+    // 1.20: și ieșirea propusă de asistentul de sistem, în sesiunea de Jurnal
     assert.deepStrictEqual([g.cod, g.json.contract, Object.keys(g.json.feluri)], [200, C.VERSIUNE, ['task-propus', 'proiect-pregatit', 'iesire-propusa']]);
     // 1.20: sesiunile de Jurnal, doar într-o organizație; favicon fără eroare
     const sj = await cere('/contract/sesiuni-jurnal');

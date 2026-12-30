@@ -191,7 +191,7 @@ function creeazaProiect(loc, input = {}, A, { pregatit = null, din = null } = {}
     responsabil: cereActor(input.responsabil, 'responsabil'), stare: cereStare(gol(input.stare) ? (pregatit ? 'propus' : 'activ') : input.stare, model.STARI_PROIECT),
     inceput: gol(input.inceput) ? azi() : cereData(input.inceput, 'inceput'), termen: gol(input.termen) ? undefined : cereData(input.termen, 'termen'), conditii_finalizare: textSau(input.conditii_finalizare),
     etape: cereEtape(input.etape), inchis_la: null, decizie: null,
-    // 1.22: din sesiunea de Jurnal (`din: sesiune-jurnal`), pregătit de cine a pregătit observația (agentul Yobi)
+    // 1.22: din sesiunea de Jurnal (`din: sesiune-jurnal`), pregătit de cine a pregătit observația (asistentul de sistem)
     pregatit: pregatit ? { de: textSau(pregatit.de) || a.de, la: moment(), din: textSau(pregatit.din) || 'chat', sesiune: textSau(pregatit.sesiune) } : undefined,
     creat_de: a.de, creat_la: moment(),
   };

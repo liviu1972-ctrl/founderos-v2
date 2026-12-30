@@ -78,7 +78,7 @@
       const nume = a ? a.nume : String(ref).replace(/^[a-z]+:/, '');
       const rol = /^rol:/.test(ref);
       // rolul în față (17 nov.): agentul e al rolului, nu al omului
-      const tip = rol ? `${a && a.titlu ? `${L.cuAgentul(nume)} (asistentul rolului ${a.titlu})` : nume}. Lucrează în mandatul rolului.` : /^asistent:/.test(ref) ? `${nume}. Asistentul personal: al omului, nu al organizației.` : nume;
+      const tip = rol ? `${a && a.titlu ? L.cuRolul(nume, a.titlu) : nume}. Lucrează în mandatul rolului.` : /^asistent:/.test(ref) ? `${nume}. Asistentul personal: al omului, nu al organizației.` : nume;
       // o nuanță a omului, aceeași de fiecare dată (din nume), ca oamenii să se deosebească dintr-o privire
       let n = 0;
       for (const c of String(nume)) n = (n * 31 + c.charCodeAt(0)) % 997;

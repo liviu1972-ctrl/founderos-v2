@@ -454,7 +454,7 @@ test('ce se repeta în v1 devine proces cu o activitate autonomă și nu porneș
   const { sursa, radacina } = asezare();
   const loc = path.join(radacina, 'organizatii', 'yobi');
   const iesire = migreaza(sursa, loc, 'organizatie', 'Yobi');
-  // fără procesele despre founderOS: somnul și cele ale agentului Yobi, pus în orice organizație nouă (raportul 119)
+  // fără procesele despre founderOS: somnul și cele ale asistentului de sistem, pus în orice organizație nouă (raportul 119)
   const procese = Object.fromEntries(model.procese(loc).filter((p) => p.grup !== 'founderos').map((p) => [p.id, p]));
   assert.deepStrictEqual(Object.keys(procese), ['cereri-concediu', 'proba-ceas', 'revizia-cunoasterii']);
   // ce rula ceasul v1: declanșator pe timp, cu cadența și fereastra lui; activ în v1, aici în probă

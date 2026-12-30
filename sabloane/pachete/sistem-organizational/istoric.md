@@ -2,6 +2,10 @@
 
 Schimbările de formă ale pachetului, cele mai noi sus: ce s-a adăugat, ce s-a mutat, după ce rețetă. Istoricul nu ajunge în organizații și nu le cere rolurilor să recitească nimic; ce privește o organizație se scrie în `rol/schimbari.md`.
 
+## 0.2.0, 30 decembrie 2026: asistentul de sistem
+
+Rolul se numește „asistentul de sistem” în toate textele pachetului (metodologia 1.13); id-ul rămâne `sistem-organizational`. Fișa nu mai vine cu un personaj: îl alege organizația, la onboarding (`rol/indrumari/onboarding.md`, „Cum mă cheamă”) sau oricând după. Celelalte nume la care vine stau în `raspunde_la`. Hotărârea lui Liviu, 30 dec.
+
 ## 0.1.20, 30 decembrie 2026: metodologia 1.12, oamenii și costurile
 
 Cartea `biblioteca/metodologia.md` e acum metodologia 1.12, întocmai, în aceeași formă ca 1.11. Toate fișierele din `cunoastere/`, `verificari.md`, `fisa.md` și `indrumari/biblioteca.md` (care spunea încă 1.9) o urmează. Procesul sesiunii de Jurnal își păstrează `cadenta: lunar`, deși metoda recomandă săptămânal: schimbarea ei o hotărăște Liviu. Ciorna a fost citită din rolul asistentului Yobi, lângă cartea autoarei; îndreptările lui sunt în metodologie. Metodologia se numește acum Metodologia Organizația adaptivă (Liviu, 30 dec.), în toate fișierele pachetului; ritmul lunar rămâne (Liviu, 30 dec.). Textul despre titularul asistentului (`rol/fisa.md`, cartea, §12) e cererea autoarei, din 30 dec.

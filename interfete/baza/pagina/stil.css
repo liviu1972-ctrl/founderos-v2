@@ -479,7 +479,7 @@ select.pe-loc-input { width: auto; display: inline-block; height: auto; font-siz
 :where(:root[data-scund~="860"]) .lista-placa .sub-titlu { margin: calc(-1 * var(--s-1)) 0 var(--s-2); }
 
 /* ========== 2.22.0: paginile nivelului 2 (machetele alese de Liviu, 1 dec.; raportul 118) ========== */
-.avatar.agent.yobi { background: var(--accent-fond); color: var(--accent); }
+.avatar.agent.de-sistem { background: var(--accent-fond); color: var(--accent); }
 .mic-c { font-size: var(--t-sub); }
 
 /* ---------- 1. promisiunea de valoare (1B): mare, sus, pe pagina organizației; câte o fișă pe profil ---------- */
@@ -621,7 +621,7 @@ button.copiaza-cmd .iconita { width: 1rem; height: 1rem; }
 :where(:root[data-ingust~="900"]) .placi.n-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 :where(:root[data-ingust~="900"]) .placi.n-5 > .placa:first-child { grid-column: span 2; }
 
-/* ---------- 6. agentul Yobi (6B): ce a găsit, fiecare cu propunerea lui ---------- */
+/* ---------- 6. asistentul de sistem (6B): ce a găsit, fiecare cu propunerea lui ---------- */
 .cand-mic.oprit { color: var(--atentie); font-weight: 600; }
 ul.titluri .sub.judecata { color: var(--text2); }
 ul.perechi { list-style: none; margin: var(--s-2) 0 0; padding: 0; display: grid; gap: var(--s-3); }

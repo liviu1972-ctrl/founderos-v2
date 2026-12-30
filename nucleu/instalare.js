@@ -367,12 +367,12 @@ const NIVEL_1 = [
 // Fondatorul e administratorul agenților organizației (`admin_agenti`) și vede toți pașii; un coleg vede doar pașii
 // marcați `siColegul`. Fără `admin_agenti`, omul de la calculator e socotit fondator.
 
-// Pachetul agentului Yobi (agentul sistemului organizațional, metodologia 1.4, §12): vine cu programul, iar locul
-// pachetelor e sursă doar cu o versiune publicată mai nouă (`nucleu/agentul-yobi.js`, raportul 119).
-const { PACHET_YOBI } = require('./agentul-yobi');
+// Pachetul asistentului de sistem (asistentul de sistem, metodologia 1.4, §12): vine cu programul, iar locul
+// pachetelor e sursă doar cu o versiune publicată mai nouă (`nucleu/asistentul-de-sistem.js`, raportul 119).
+const { PACHET_SISTEM, NUME: NUME_DE_SISTEM, personajul } = require('./asistentul-de-sistem');
 
-// De unde s-ar pune agentul Yobi: { dir, versiune, deLa: 'program' | 'atelier' }, sau null când nu e nicăieri.
-const pachetulYobi = (radacinaFounderos) => require('./agentul-yobi').sursa(radacinaFounderos);
+// De unde s-ar pune asistentul de sistem: { dir, versiune, deLa: 'program' | 'atelier' }, sau null când nu e nicăieri.
+const pachetulDeSistem = (radacinaFounderos) => require('./asistentul-de-sistem').sursa(radacinaFounderos);
 
 // Omul de la calculator: primul membru al locului personal, cu numele lui. → { id, nume } sau null.
 function omulPersonal(personal) {
@@ -429,7 +429,7 @@ function proceseleDinPachete(org) {
 // locului) și nu venit dintr-un pachet. → procesul sau null.
 function primulProces(org, env = process.env) {
   const dinPachete = proceseleDinPachete(org);
-  // cu măcar o activitate: harta pusă de agentul Yobi la onboarding are procesele ca niște cutii, fără activități
+  // cu măcar o activitate: harta pusă de asistentul de sistem la onboarding are procesele ca niște cutii, fără activități
   // (raportul 119), iar o cutie nu e încă un proces scris
   const ale = model.procese(org).filter((p) => p.grup !== 'founderos' && !dinPachete.has(p.id) && (p.activitati || []).length > 0);
   if (!ale.length) return null;
@@ -453,19 +453,19 @@ function contextOrganizatie(org, { env = process.env, program = PROGRAM, sistem 
   const om = faraLocPersonal ? dinGit() : omulPersonal(personal) || { id: String(c1.om || ''), nume: String(c1.om || '') };
   const membrii = membriiOrganizatiei(org);
   const admin = String(d.admin_agenti || '');
-  const fisaYobi = (() => { try { return frontmatter(fs.readFileSync(path.join(org, cale.fisa(PACHET_YOBI)), 'utf8')).date || {}; } catch { return null; } })();
+  const fisaDeSistem = (() => { try { return frontmatter(fs.readFileSync(path.join(org, cale.fisa(PACHET_SISTEM)), 'utf8')).date || {}; } catch { return null; } })();
   const win = (p) => p.replace(/\//g, '\\');
   return {
     ...c1, org, personal, faraLocPersonal, d, om, membrii, admin, numeAdmin: (membrii.find((m) => m.id === admin) || {}).nume || admin,
     coleg: !!admin && admin !== om.id, numeOrg: String(d.nume || path.basename(org)), idOrg: path.basename(org), caleOrg: win(org),
-    fisaYobi, pachetYobi: pachetulYobi(radacinaLoc(org)), env,
+    fisaDeSistem, pachetDeSistem: pachetulDeSistem(radacinaLoc(org)), env,
     nivel1: nivel1 || verificare(personal, { nivel: 1, env, program, sistem: c1.sistem }),
   };
 }
 
-// Ce scrie omul în organizație ca să cheme pe cineva: agentul Yobi, dacă e pus și pornit, altfel asistentul lui.
-const agentulYobi = (c) => `asistentul ${c.fisaYobi && c.fisaYobi.personaj ? String(c.fisaYobi.personaj) : 'Yobi'}`;
-const yobiPornit = (c) => !!c.fisaYobi && c.fisaYobi.stare !== 'pregatit';
+// Ce scrie omul în organizație ca să cheme pe cineva: asistentul de sistem, dacă e pus și pornit, altfel asistentul lui.
+const asistentulDeSistem = (c) => personajul(PACHET_SISTEM, c.fisaDeSistem) || NUME_DE_SISTEM;
+const deSistemPornit = (c) => !!c.fisaDeSistem && c.fisaDeSistem.stare !== 'pregatit';
 const inOrganizatie = (c, text) => `În aplicația Claude, în organizație (${c.caleOrg}), scrii: „${text}”.`;
 
 const NIVEL_2 = [
@@ -492,8 +492,8 @@ const NIVEL_2 = [
     id: 'organizatie-deschisa', titlu: 'Organizația deschisă în aplicația Claude', siColegul: true, urma: 'disc',
     verifica: (c) => {
       if (sesiunePornita(c.org)) return { facut: true, urma: 'pe disc: o sesiune pornită în organizație' };
-      const ce = !c.coleg && yobiPornit(c) ? `${agentulYobi(c)}, hai să facem onboardingul` : c.faraLocPersonal ? 'Ce e organizația aceasta?' : `${c.personaj}, ce e organizația aceasta?`;
-      return { facut: false, urma: 'prima sesiune pornită în organizație', cum: `Deschizi aplicația Claude, fila Code, și faci un „environment” nou cu folderul ${c.caleOrg} (chiar el, nu folderul de deasupra), în modul „Auto”. Acolo scrii: „${ce}”.${(c.coleg || !yobiPornit(c)) && !c.faraLocPersonal ? ` ${c.personaj} te însoțește și acolo.` : ''}` };
+      const ce = !c.coleg && deSistemPornit(c) ? `${asistentulDeSistem(c)}, hai să facem onboardingul` : c.faraLocPersonal ? 'Ce e organizația aceasta?' : `${c.personaj}, ce e organizația aceasta?`;
+      return { facut: false, urma: 'prima sesiune pornită în organizație', cum: `Deschizi aplicația Claude, fila Code, și faci un „environment” nou cu folderul ${c.caleOrg} (chiar el, nu folderul de deasupra), în modul „Auto”. Acolo scrii: „${ce}”.${(c.coleg || !deSistemPornit(c)) && !c.faraLocPersonal ? ` ${c.personaj} te însoțește și acolo.` : ''}` };
     },
   },
   {
@@ -511,14 +511,14 @@ const NIVEL_2 = [
     },
   },
   {
-    id: 'agentul-yobi', titlu: 'Asistentul Yobi pornit, cu onboardingul început', urma: 'disc',
+    id: 'asistentul-de-sistem', titlu: 'Asistentul de sistem pornit, cu onboardingul început', urma: 'disc',
     verifica: (c) => {
-      const f = c.fisaYobi;
-      if (f && yobiPornit(c) && f.onboarding && f.onboarding !== 'de-facut') return { facut: true, urma: `pe disc: onboardingul ${f.onboarding === 'incheiat' ? 'încheiat' : 'în curs'}` };
-      if (!f && !c.pachetYobi) return { facut: false, urma: 'pe disc', cum: `Pachetul asistentului Yobi lipsește din program (sabloane\\pachete\\${PACHET_YOBI}). Aduci programul la zi, apoi rulezi din nou ${c.cmd('instaleaza.js')} organizatie --id ${c.idOrg}, care îl pune.` };
-      if (!f) return { facut: false, urma: 'pe disc', cum: `Pachetul asistentului Yobi e pe calculator, dar nu e pus în organizație. Rulezi în PowerShell: ${c.cmd('instaleaza.js')} organizatie --id ${c.idOrg}.` };
-      if (!yobiPornit(c)) return { facut: false, urma: 'pe disc', cum: `Asistentul Yobi e pus, dar nepornit. ${inOrganizatie(c, `pornește ${agentulYobi(c)}`)}` };
-      return { facut: false, urma: 'pe disc', cum: inOrganizatie(c, `${agentulYobi(c)}, hai să facem onboardingul`) };
+      const f = c.fisaDeSistem;
+      if (f && deSistemPornit(c) && f.onboarding && f.onboarding !== 'de-facut') return { facut: true, urma: `pe disc: onboardingul ${f.onboarding === 'incheiat' ? 'încheiat' : 'în curs'}` };
+      if (!f && !c.pachetDeSistem) return { facut: false, urma: 'pe disc', cum: `Pachetul asistentului de sistem lipsește din program (sabloane\\pachete\\${PACHET_SISTEM}). Aduci programul la zi, apoi rulezi din nou ${c.cmd('instaleaza.js')} organizatie --id ${c.idOrg}, care îl pune.` };
+      if (!f) return { facut: false, urma: 'pe disc', cum: `Pachetul asistentului de sistem e pe calculator, dar nu e pus în organizație. Rulezi în PowerShell: ${c.cmd('instaleaza.js')} organizatie --id ${c.idOrg}.` };
+      if (!deSistemPornit(c)) return { facut: false, urma: 'pe disc', cum: `Asistentul de sistem e pus, dar nepornit. ${inOrganizatie(c, `pornește ${asistentulDeSistem(c)}`)}` };
+      return { facut: false, urma: 'pe disc', cum: inOrganizatie(c, `${asistentulDeSistem(c)}, hai să facem onboardingul`) };
     },
   },
   {
@@ -528,7 +528,7 @@ const NIVEL_2 = [
       const p = model.proiecte(c.org).find((x) => s.some((y) => y.id === x.strategie));
       if (p) return { facut: true, urma: `pe disc: „${(s.find((y) => y.id === p.strategie) || {}).titlu || p.strategie}”, cu proiectul „${p.titlu}”` };
       const cere = 'hai să facem strategia (măcar titlul) și, sub ea, proiectul implementării founderOS';
-      return { facut: false, urma: 'pe disc', cum: yobiPornit(c) ? inOrganizatie(c, `${agentulYobi(c)}, ${cere}`) : inOrganizatie(c, `${c.personaj}, ${cere}`) };
+      return { facut: false, urma: 'pe disc', cum: deSistemPornit(c) ? inOrganizatie(c, `${asistentulDeSistem(c)}, ${cere}`) : inOrganizatie(c, `${c.personaj}, ${cere}`) };
     },
   },
   {
@@ -549,7 +549,7 @@ const NIVEL_2 = [
     optional: (c) => c.membrii.filter((m) => m.id !== c.om.id).length === 0,
     verifica: (c) => {
       const colegi = c.membrii.filter((m) => m.id !== c.om.id);
-      if (!colegi.length) return { facut: false, urma: 'pe disc', cum: `Organizația n-are încă alți membri. Când lucrezi cu alții, îi adaugi în membri.yaml${yobiPornit(c) ? ' prin asistentul Yobi' : ''}, le dai acces la depozit pe github.com, iar fiecare rulează pe calculatorul lui: ${c.cmd('instaleaza.js')} intra <adresa depozitului>.` };
+      if (!colegi.length) return { facut: false, urma: 'pe disc', cum: `Organizația n-are încă alți membri. Când lucrezi cu alții, îi adaugi în membri.yaml${deSistemPornit(c) ? ' prin asistentul de sistem' : ''}, le dai acces la depozit pe github.com, iar fiecare rulează pe calculatorul lui: ${c.cmd('instaleaza.js')} intra <adresa depozitului>.` };
       const ultim = ultimeleCommituri(c.org, c.env);
       const randuri = colegi.map((m) => (ultim[m.id] ? `${m.nume}, ultimul commit pe ${dataScurta(ziLocala(new Date(ultim[m.id])))}` : null));
       const lipsa = colegi.filter((m) => !ultim[m.id]);
@@ -559,11 +559,11 @@ const NIVEL_2 = [
     },
   },
   {
-    id: 'primul-proces', titlu: 'Primul proces, scris cu asistentul Yobi și păstrat', urma: 'disc',
+    id: 'primul-proces', titlu: 'Primul proces, scris cu asistentul de sistem și păstrat', urma: 'disc',
     verifica: (c) => {
       const p = primulProces(c.org, c.env);
       if (p) return { facut: true, urma: `pe disc: „${p.titlu}”` };
-      return { facut: false, urma: 'pe disc', cum: yobiPornit(c) ? inOrganizatie(c, `${agentulYobi(c)}, hai să scriem primul proces`) : inOrganizatie(c, `${c.personaj}, hai să scriem primul proces`) };
+      return { facut: false, urma: 'pe disc', cum: deSistemPornit(c) ? inOrganizatie(c, `${asistentulDeSistem(c)}, hai să scriem primul proces`) : inOrganizatie(c, `${c.personaj}, hai să scriem primul proces`) };
     },
   },
   {
@@ -977,6 +977,6 @@ module.exports = {
   verificare, noteaza, text, programul, note, deLaAsistent, NU_VREA, dataScurta, areWhatsapp, proceseleAsistentului,
   proceseDeAles, alegeProces, VIN_CU_DIMINEATA, urmareste, copiaMemoriei, leagaCopia, PROCESE_ASISTENT, NIVELURI, NODE_MINIM, proceseleLaZi, aduProceseleLaZi,
   // nivelul 2
-  leagaCopiaOrganizatiei, verificareOrganizatii, organizatiile, omulPersonal, membriiOrganizatiei, ultimeleCommituri, primulProces, pachetulYobi,
-  PACHET_YOBI, ADRESA, CU_CONT, faraParola,
+  leagaCopiaOrganizatiei, verificareOrganizatii, organizatiile, omulPersonal, membriiOrganizatiei, ultimeleCommituri, primulProces, pachetulDeSistem,
+  PACHET_SISTEM, ADRESA, CU_CONT, faraParola,
 };

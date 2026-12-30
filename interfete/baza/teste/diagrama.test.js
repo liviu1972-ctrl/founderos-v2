@@ -722,7 +722,7 @@ test('S288, pe telefon: răspunsurile aceleiași decizii nu se acoperă', () => 
   }
 });
 
-// 2.49.0: găsit în proba procesului chemat, pe un proces scris de asistentul Yobi
+// 2.49.0: găsit în proba procesului chemat, pe un proces scris de asistentul de sistem
 test('decizie după decizie la ultima activitate, cu ieșirea scrisă spre sfârșitul cu rezultat: a doua e pe drum, fără o săgeată care nu există', () => {
   const e = (eticheta, fel, id = null, decizie = null) => ({ eticheta, duce: { fel, id }, ...(decizie ? { decizie } : {}) });
   const model = { id: 'p', titlu: 'P', rezultat: 'r', declansator: { fel: 'om' }, din_afara: [{ id: 'hotel', titlu: 'Hotelul' }], sfarsituri: [{ id: 'gata', titlu: 'Gata', fel: 'rezultat' }], faze: [], benzi: [], goluri: [], subprocese: [], activitati: ['a'],

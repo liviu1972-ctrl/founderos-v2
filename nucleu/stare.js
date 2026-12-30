@@ -58,9 +58,9 @@ function oamenii(loc) {
 
 function numitor(loc) {
   const om = new Map(oamenii(loc).map((x) => [x.id, x.nume]));
-  // agentul sistemului organizațional: „agentul Yobi”, niciodată „Yobi” singur (proba 122)
   const H = require('./harta');
-  const roluri = new Map(incearca(() => H.citesteRoluri(loc), []).map((r) => [r.id, r.functie ? `${H.numeInText(r)} (${r.functie})` : H.numeInText(r)]));
+  const { functieDeSpus } = require('./numele');
+  const roluri = new Map(incearca(() => H.citesteRoluri(loc), []).map((r) => [r.id, functieDeSpus(r) ? `${r.nume} (${r.functie})` : r.nume]));
   return (actor) => {
     const m = /^(om|asistent|rol):(.+)$/.exec(String(actor || ''));
     if (!m) return actor === 'sistem' ? 'sistemul' : 'fără responsabil';

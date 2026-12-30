@@ -48,7 +48,8 @@ function puneCheie(text, k, valoare) {
 // `memorie`: treapta de memorie a agentului (docs/memoria-agentilor.md §8), aleasă de loc.
 // `model` (1 dec., Liviu: „la fiecare agent modelul”): modelul rulărilor lui fără om; un pachet îl poate propune,
 // dar ce a ales locul rămâne la aducerea la zi.
-const ALE_LOCULUI = ['titular', 'personaj', 'gen', 'voce', 'stare', 'onboarding', 'schimbari', 'memorie', 'model'];
+// `raspunde_la` (30 dec.): celelalte nume la care vine asistentul.
+const ALE_LOCULUI = ['titular', 'personaj', 'raspunde_la', 'gen', 'voce', 'stare', 'onboarding', 'schimbari', 'memorie', 'model'];
 // Fișa fără alegerile locului și fără rândul versiunii: partea care e a pachetului.
 const miez = (text) => [...ALE_LOCULUI, 'pachet'].reduce((t, k) => puneCheie(t, k, null), text);
 
@@ -125,7 +126,7 @@ const sursaPachetului = (loc, m) => (m.sursa ? path.resolve(loc, m.sursa) : null
 // cum a fost instalat. Nespus, rămâne alegerea de la instalare; la prima instalare, cu aducere la zi.
 // `sursa`: folderul pachetului la sursa lui, ținut minte pentru aducerea la zi, când `pachet` e versiunea publicată
 // scoasă într-un folder temporar (`nucleu/pachete.js`).
-function instaleazaRol({ pachet, loc, titular = null, personaj = null, voce = null, pornit = false, aducereLaZi = null, sursa = null }) {
+function instaleazaRol({ pachet, loc, titular = null, personaj = null, raspundeLa = null, voce = null, pornit = false, aducereLaZi = null, sursa = null }) {
   if (!fs.existsSync(path.join(pachet, 'pachet.yaml'))) throw new Error(`${pachet} nu e un pachet de rol (lipsește pachet.yaml).`);
   if (!fs.existsSync(path.join(loc, 'loc.yaml'))) throw new Error(`${loc} nu e un loc founderOS (lipsește loc.yaml).`);
   const date = parseaza(fs.readFileSync(path.join(pachet, 'pachet.yaml'), 'utf8'));
@@ -136,7 +137,7 @@ function instaleazaRol({ pachet, loc, titular = null, personaj = null, voce = nu
   // Un rol prefabricat nu știe nimic despre loc: îl învață la onboarding, care face parte din pachet (§7).
   if (!fs.existsSync(path.join(pachet, 'rol', 'indrumari', 'onboarding.md'))) throw new Error('Pachetul nu are rol/indrumari/onboarding.md: un rol prefabricat vine cu onboardingul lui.');
   // §7, pachetul 22: un rol fără agent e al omului, fără personaj și voce
-  if ((personaj || voce) && /^agent:\s*false\s*$/m.test(fs.readFileSync(path.join(pachet, 'rol', 'fisa.md'), 'utf8').split(/^---\s*$/m)[1] || '')) throw new Error('Rolul din pachet e fără asistent (agent: false): n-are personaj și voce. Instalează-l fără --personaj și --voce.');
+  if ((personaj || raspundeLa || voce) && /^agent:\s*false\s*$/m.test(fs.readFileSync(path.join(pachet, 'rol', 'fisa.md'), 'utf8').split(/^---\s*$/m)[1] || '')) throw new Error('Rolul din pachet e fără asistent (agent: false): n-are personaj și voce. Instalează-l fără --personaj, --raspunde-la și --voce.');
 
   const admin = String(parseaza(fs.readFileSync(path.join(loc, 'loc.yaml'), 'utf8')).admin_agenti || '');
   const dirRol = cale.dirRol(id);
@@ -194,16 +195,19 @@ function instaleazaRol({ pachet, loc, titular = null, personaj = null, voce = nu
     if (rel === `${dirRol}/fisa.md`) {
       // Fișa: partea pachetului se compară fără alegerile locului, ca un personaj schimbat să nu oprească aducerea la zi.
       const local = fs.existsSync(tinta) ? curat(fs.readFileSync(tinta)).toString('utf8') : null;
+      // Personajul „Yobi” al asistentului de sistem venea din pachet, nu-l alesese locul: pleacă la aducerea la zi (§19, 167).
+      const D = require('./asistentul-de-sistem');
+      const alLocului = (k) => (k === 'personaj' && !D.personajul(id, frontmatter(local).date) ? null : cheie(local, k));
       // Rolul vine pregătit, cu onboardingul de făcut: omul îl pornește, iar prima lui treabă e să afle locul.
       // La aducerea la zi, starea și onboardingul sunt cele din fișa locului.
-      const alese = { titular, personaj: personaj && JSON.stringify(personaj), voce: voce && JSON.stringify(voce),
+      const alese = { titular, personaj: personaj && JSON.stringify(personaj), raspunde_la: raspundeLa && raspundeLa.length ? `[${raspundeLa.map((x) => JSON.stringify(x)).join(', ')}]` : null, voce: voce && JSON.stringify(voce),
         stare: local === null && !pornit ? 'pregatit' : null, onboarding: local === null ? 'de-facut' : null,
         // Un rol care n-a început onboardingul citește totul de la început; unul care l-a început (a scris deja într-un
         // formular) are de citit ce e nou, ca să nu-i scape o schimbare de formă (§7; găsit la proba 04b).
         schimbari: schimbariNoi && local && (cheie(local, 'onboarding') !== 'de-facut' || inceput) ? 'de-citit' : null };
       let text = puneCheie(continut.toString('utf8'), 'pachet', JSON.stringify(`${id}@${versiune}`));
       for (const k of ALE_LOCULUI) {
-        const v = alese[k] || (local ? cheie(local, k) : null);
+        const v = alese[k] || (local ? alLocului(k) : null);
         if (v) text = puneCheie(text, k, v);
       }
       // fără titular spus, rolul e al administratorului agenților
@@ -226,7 +230,8 @@ function instaleazaRol({ pachet, loc, titular = null, personaj = null, voce = nu
         if (alese.schimbari) pastrat = puneCheie(pastrat, 'schimbari', alese.schimbari);
         if (titular) pastrat = puneCheie(pastrat, 'titular', titular);
         // la fel personajul și vocea alese acum de loc (`--personaj`, `--voce`), fără editare de mână a fișei (09)
-        if (alese.personaj) pastrat = puneCheie(pastrat, 'personaj', alese.personaj);
+        if (alese.personaj || !alLocului('personaj')) pastrat = puneCheie(pastrat, 'personaj', alese.personaj || null);
+        if (alese.raspunde_la) pastrat = puneCheie(pastrat, 'raspunde_la', alese.raspunde_la);
         if (alese.voce) pastrat = puneCheie(pastrat, 'voce', alese.voce);
         fs.writeFileSync(tinta, pastrat);
         continue;
@@ -322,7 +327,7 @@ function aduceLaZiRolurile(loc, { retea = true, zi = ziLocala() } = {}) {
     if (!d.isDirectory() || !fs.existsSync(caleManifest)) continue;
     const m = JSON.parse(fs.readFileSync(caleManifest, 'utf8'));
     const id = m.pachet || d.name;
-    // pachetul care vine și cu programul (`sabloane/pachete/<id>`, raportul 119: agentul Yobi) e a doua sursă, pe
+    // pachetul care vine și cu programul (`sabloane/pachete/<id>`, raportul 119: asistentul de sistem) e a doua sursă, pe
     // orice calculator: versiunea lui vine cu programul adus la zi
     const inclus = P.inclus(id);
     const sursa0 = sursaPachetului(loc, m);

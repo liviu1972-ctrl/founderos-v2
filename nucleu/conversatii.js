@@ -8,6 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const { locPersonal } = require('./structura');
 const { citesteRoluri } = require('./harta');
+const { rolulDupaNume } = require('./numele');
 
 const MAX_INTRARE = 300;
 
@@ -120,18 +121,26 @@ function roluriChemabile(loc) {
   const din = (l, dinPersonal) => citesteRoluri(l)
     .filter((r) => !r.pregatit && !r.faraAgent && (!dinPersonal || r.id.startsWith('personal-')))
     .map((r) => {
-      const parti = norm(r.nume).split(/\s+/).filter(Boolean);
+      // „asistentul de sistem” se recunoaște după „sistem”: „asistentul” e al oricărui rol (§19, 167)
+      const parti = norm(r.nume).split(/\s+/).filter((c) => c && !/^(asistent|agent)/.test(c));
       const lungi = parti.filter((c) => c.length > 2);
-      return { id: r.id, nume: lungi.length ? lungi : parti, semnatura: (dinPersonal && r.semneaza) || r.nume, personal: r.id.startsWith('personal-') };
+      return { id: r.id, nume: lungi.length ? lungi : parti, semnatura: (dinPersonal && r.semneaza) || r.nume, personal: r.id.startsWith('personal-'), rol: r };
     });
   const personal = locPersonal(loc);
   return [...din(loc, false), ...(path.resolve(personal) === path.resolve(loc) ? [] : din(personal, true))];
 }
 
-// Rolul numit de om la începutul mesajului („Janice, …”).
+// Rolul după un nume întreg: personajul, celelalte nume la care vine, funcția (`nucleu/numele.js`).
+function dupaNumeleIntreg(nume, roluri) {
+  const { rol } = rolulDupaNume(roluri.filter((r) => r.rol).map((r) => r.rol), nume);
+  return (rol && roluri.find((r) => r.rol === rol)) || null;
+}
+
+// Rolul numit de om la începutul mesajului („Janice, …”, „Obi Wan, …”, „asistent sistem, …”).
 function numit(text, roluri) {
-  const m = /^\s*([\p{L}'’-]+)\s*,/u.exec(text);
-  return (m && roluri.find((r) => r.nume.includes(norm(m[1])))) || null;
+  const m = /^\s*([\p{L}\d'’-]+(?: [\p{L}\d'’-]+){0,3})\s*,/u.exec(text);
+  if (!m) return null;
+  return roluri.find((r) => r.nume.includes(norm(m[1]))) || dupaNumeleIntreg(m[1], roluri);
 }
 
 // Rolul anunțat de sesiune, pe rândul cu formă fixă: „De asta se ocupă O'Brien, de la Airtable.”
@@ -139,7 +148,7 @@ function anuntat(text, roluri) {
   const m = /^\s*De asta se ocupă\s+([^,\n]+)/mu.exec(text);
   if (!m) return null;
   const cuvinte = norm(m[1]).split(/[^\p{L}'-]+/u).filter(Boolean);
-  return roluri.find((r) => r.nume.some((n) => cuvinte.includes(n))) || null;
+  return dupaNumeleIntreg(m[1], roluri) || roluri.find((r) => r.nume.some((n) => cuvinte.includes(n))) || null;
 }
 
 // Al cui e fiecare răspuns (§7). Discuția are un responsabil, stabilit o dată, la început: rolul numit de om
@@ -301,4 +310,4 @@ function dinV1(ndjson, { sursa }) {
   return `${cap.join('\n')}${corp.join('\n\n')}\n`;
 }
 
-module.exports = { extrage, text, capteaza, redacteaza, slug, dinV1, felul, roluriChemabile, noteleScrise, leagaNota, PLATFORMA };
+module.exports = { extrage, text, capteaza, redacteaza, slug, dinV1, felul, roluriChemabile, cineVorbeste, noteleScrise, leagaNota, PLATFORMA };

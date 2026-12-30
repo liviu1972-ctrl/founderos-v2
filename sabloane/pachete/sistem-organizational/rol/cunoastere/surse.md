@@ -1,6 +1,6 @@
 # Sursele
 
-Din ce e scrisă cunoașterea asistentului Yobi, cu data la care a fost citită fiecare sursă. Ce a intrat în bibliotecă, ca o carte, nu se mai trece aici: cartea își are sursa în antet.
+Din ce e scrisă cunoașterea asistentului de sistem, cu data la care a fost citită fiecare sursă. Ce a intrat în bibliotecă, ca o carte, nu se mai trece aici: cartea își are sursa în antet.
 
 ## Cărțile, în bibliotecă
 
