@@ -498,12 +498,21 @@
     }
     // Activitățile unui proces, în ordine, cu subprocesele la locul lor (vederea „Listă”). `hrefActivitate`: pagina
     // activității, unde aplicația o are; altfel titlul e doar text.
+    // 2.49.0 (contractul 1.30): un proces chemat, în listă: „Cheamă procesul „Livrarea mostrelor” …”.
+    const randChemat = (p, y, raspuns) => {
+      const apoi = y.apoi ? stare.idx.element(y.apoi) : null;
+      const sf = y.sfarsit ? (p.campuri.sfarsituri || []).find((s) => s.id === y.sfarsit) : null;
+      return h('li', {}, h('span', { clasa: 'mic' }, 'Alt proces'), h('ul', { clasa: 'ramura' }, h('li', { clasa: 'daca' }, raspuns ? `Dacă răspunsul e „${raspuns}”, cheamă ` : y.cand ? `Când ${y.cand}, cheamă ` : 'Cheamă ',
+        y.proces ? h('a', { href: `#/proces/${String(y.proces).replace(/^proces:/, '')}`, text: `„${y.titlu}”` }) : `„${y.titlu}”`,
+        `${y.responsabil ? `, de care răspunde ${L.numeResponsabil(stare.idx, y.responsabil)}` : ''}${y.sistem ? ` (se lucrează în ${y.sistem.nume})` : ''}, și îi așteaptă rezultatul${sf ? `; apoi cazul se închide: ${sf.titlu}` : apoi ? `; apoi se întoarce la „${apoi.titlu}”` : ''}.`)));
+    };
     function fluxul(p, { hrefActivitate, hrefRol } = {}) {
       const idx = stare.idx;
       const rand = (a) => [hrefActivitate ? h('a', { clasa: 'titlu', href: hrefActivitate(a), text: a.titlu }) : h('b', { clasa: 'titlu', text: a.titlu }),
         h('div', { clasa: 'cine' }, semnFel(a.campuri.felDeLucru), cineFaceEl(a, hrefRol))];
       return h('ol', { clasa: 'flux' }, idx.copii(p.cheie, ['activitate', 'subproces']).map((x) => {
-        if (x.tip === 'activitate') return h('li', { clasa: 'act' }, rand(x));
+        // 1.30: după activitate, procesul chemat, cu legătura la el
+        if (x.tip === 'activitate') { const ch = (p.campuri.proceseChemate || []).filter((y) => y.dupa === x.cheie || (!y.dupa && L.iesiriFinale(x.campuri.decizie).some((e) => e.cheama === y.id))); return [h('li', { clasa: 'act' }, rand(x)), ...ch.map((y) => randChemat(p, y, y.dupa ? null : L.iesiriFinale(x.campuri.decizie).filter((e) => e.cheama === y.id).map((e) => e.eticheta).join('” sau „')))]; }
         // subprocesul, cu numele lui pentru om; fără nume scris în proces, doar condiția (raportul 30a: se vedea id-ul)
         const nume = L.numeSubproces(x);
         return h('li', {}, h('span', { clasa: 'mic' }, felul('subproces'), nume ? `„${nume}”` : null), h('ul', { clasa: 'ramura' },

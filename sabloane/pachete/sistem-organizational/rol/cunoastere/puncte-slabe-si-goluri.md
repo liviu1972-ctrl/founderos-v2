@@ -30,6 +30,8 @@ Programul le calculează fără model (`node <program>/model.js verifica`): înt
 | Decizie cu o singură ieșire | lipsește „și dacă nu?”; la capătul unui subproces, spre un sfârșit, decizia e de prisos | „Ce se întâmplă dacă nu …?”; la subproces: „Scoatem decizia și lăsăm subprocesul să se încheie acolo?” |
 | Declanșator fără cine pornește, când sunt mai multe | nu se știe pe a cui bandă stă | „Cine pornește procesul prin «…»?” |
 | Trimitere fără ce sau fără cui | se știe că pleacă ceva, nu ce sau către cine | „Ce primește clientul aici?” |
+| Proces chemat, dar nu se știe de unde | e scris la proces, însă nicio activitate și nicio ieșire nu duce la el | „După ce activitate îl chemați pe «…»?” |
+| Proces chemat de care nu răspunde nimeni | cazul de aici așteaptă, iar dincolo nu se știe cine îl duce la capăt | „Cine răspunde de «…»?” |
 | Subproces fără responsabil sau fără condiție | nu se știe cine răspunde sau când se aplică | „Când se face «…»? Cine răspunde de el?” |
 | Ramură care nu spune de unde pleacă și unde se întoarce | cazul se pierde pe ramură | „După «…», unde se întoarce?” |
 | Activitate autonomă fără unelte | asistentul n-ar avea cu ce lucra | „Cu ce lucrează asistentul aici?” |

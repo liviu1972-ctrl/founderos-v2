@@ -90,11 +90,11 @@
           t.setAttribute('transform', `translate(${(dx / Z).toFixed(1)} ${(dy / Z).toFixed(1)})`);
           const r = svg.getBoundingClientRect();
           tinta = S.bandaLa(d.L, (e.clientY - r.top) / Z);
-          const nu = !tinta || tinta.afara || tinta.rol === '?';
+          const nu = !tinta || tinta.afara || tinta.altele || tinta.rol === '?';
           const aceeasi = tinta && deLa && tinta.id === deLa.id;
           if (tinta) { fond.setAttribute('y', String(tinta.v0)); fond.setAttribute('height', String(tinta.v1 - tinta.v0)); }
           fond.setAttribute('class', `tinta-banda${nu ? ' nu' : ''}${!tinta || aceeasi ? ' ascunsa' : ''}`);
-          eticheta.textContent = !tinta ? '' : aceeasi ? 'Rămâne pe banda ei' : nu ? `Aici nu: ${tinta.afara ? 'banda celor din afară' : 'banda fără rol'}` : `Pe banda ${tinta.titlu}${tinta.titulari && tinta.titulari.length ? ` · ${tinta.titulari.join(', ')}` : ''}`;
+          eticheta.textContent = !tinta ? '' : aceeasi ? 'Rămâne pe banda ei' : nu ? `Aici nu: ${tinta.afara ? 'banda celor din afară' : tinta.altele ? 'banda altor procese' : 'banda fără rol'}` : `Pe banda ${tinta.titlu}${tinta.titulari && tinta.titulari.length ? ` · ${tinta.titulari.join(', ')}` : ''}`;
           eticheta.style.left = `${e.clientX + 14}px`; // px: lângă cursor
           eticheta.style.top = `${e.clientY + 16}px`; // px: lângă cursor
           eticheta.hidden = !eticheta.textContent;
@@ -264,6 +264,7 @@
         x.cuMarci ? h('span', {}, h('b', { clasa: 'q', text: '!' }), 'modelul spune altceva') : null,
         h('span', { clasa: 'sp' })] : [h('span', {}, h('i'), 'manual'), h('span', {}, h('i', { clasa: 'asistat' }), 'cu asistentul'), h('span', {}, h('i', { clasa: 'autonom' }), 'autonom'),
         d.g.noduri.some((n) => n.fel === 'subproces') ? h('span', {}, h('i', { clasa: 'sub' }), 'subproces') : null,
+        d.g.noduri.some((n) => n.fel === 'chemat') ? h('span', { clasa: 'leg-nou' }, h('i', { clasa: 'chemat' }), 'alt proces, îi așteptăm rezultatul') : null,
         h('span', {}, ic('hourglass'), 'așteaptă pe cineva din afară'),
         cuObiecte && S.cilindru ? h('span', { clasa: 'leg-nou' }, legSc(S.cilindru(12, 12, 8, '', '', '')), 'obiectul predat, cu starea') : null,
         cuPredari ? h('span', { clasa: 'leg-nou' }, h('b', { clasa: 'f', text: '✓' }), 'criteriul de predare, la clic') : null,
@@ -319,7 +320,8 @@
       if (!t.dataset.nod) return;
       const n = N[t.dataset.nod];
       if (!n) return;
-      if (n.fel === 'proces') { location.hash = `#/proces/${n.proces}`; return; }
+      // 2.49.0: la fel și procesul chemat: clicul deschide diagrama lui
+      if (n.fel === 'proces' || n.fel === 'chemat') { if (n.proces) location.hash = `#/proces/${n.proces}`; return; }
       if (n.fel === 'faza') { multime(sch.strante, p.id).delete(n.faza); o.randeaza(); return; }
       // subprocesul se desface pe loc; sertarul îi spune responsabilul, condiția, rezultatul și întoarcerea
       if (n.fel === 'subproces') { multime(sch.desfacute, p.id).add(n.sub); multime(sch.strante, `caz:${p.id}`).delete(n.sub); sch.ales = null; sch.pas = null; sch.sertar = { fel: 'sub', id: n.sub }; o.randeaza(); return; }

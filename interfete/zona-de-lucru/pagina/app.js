@@ -99,11 +99,16 @@
         scrie('task.bifeaza', ciorna, { citit: t, mesaj: bifa.checked ? 'Pas bifat.' : 'Pas debifat.' }).then((r) => { if (r.eroare) bifa.checked = !bifa.checked; });
       });
       return h('li', {}, h('label', {}, bifa, h('span', { text: p.text })));
-    })) : h('p', { clasa: 'mic', text: 'Activitatea nu are pași: taskul se închide cu un rezultat.' });
+    })) : L.chemareaTaskului(idx, t) ? null : h('p', { clasa: 'mic', text: 'Activitatea nu are pași: taskul se închide cu un rezultat.' });
 
     // „Gata”: rezultatul, subprocesele care se pot cere de aici și unde merge cazul
     const urm = L.activitateaUrmatoare(idx, t);
     const sub = L.subproceseLaInchidere(idx, t);
+    // contractul 1.30: procesele chemate (de fiecare dată sau la cerere) și taskul care îl urmărește pe unul din alt sistem
+    const chemat = a ? L.chematulDupa(idx, a) : null;
+    const deChemat = L.chemateLaInchidere(idx, t);
+    const chemare = L.chemareaTaskului(idx, t);
+    const urmarire = chemare && !chemare.hotarare ? chemare : null;
     // 1.5: la o activitate cu decizie, ieșirile sunt butoane; fiecare închide taskul cu reușită și cu ieșirea ei
     const decizie = L.deciziaTaskului(idx, t);
     const procesCaz = caz ? idx.element(`proces:${caz.campuri.proces}`) : null;
@@ -121,10 +126,12 @@
       if (v.rezultat) ciorna.explicatie = v.rezultat;
       if (reusit && iesire) ciorna.iesire = iesire;
       if (reusit && v.subprocese && v.subprocese.length) ciorna.subprocese = v.subprocese;
+      if (reusit && v.cheama && v.cheama.length > 1) { anunta('Alege un singur proces de chemat odată.'); return; }
+      if (reusit && v.cheama && v.cheama.length) ciorna.cheama = v.cheama[0];
       // după „Închide taskul”, pagina cazului se deschide sus (raportul 30a: se deschidea derulată în jos, părea goală)
       scrie('task.incheie', ciorna, { citit: t, dupa: (r) => { document.activeElement && document.activeElement.blur && document.activeElement.blur(); stare.deAmintit = r.deTrimis || null; location.hash = caz ? `#/caz/${caz.id}` : '#/'; return false; },
-        mesaj: (r) => (r.urmator ? `Gata. Cazul merge mai departe: „${titluTask(r.urmator)}”, la ${L.numeResponsabil(stare.idx, r.urmator.responsabil)}.`
-          : r.cazNou ? `Gata. Cazul s-a încheiat aici și continuă în procesul „${(stare.idx.element(`proces:${r.cazNou.campuri.proces}`) || { titlu: r.cazNou.campuri.proces }).titlu}”.`
+        mesaj: (r) => (r.mesaj && (r.chemat || r.urmator) ? `Gata. ${r.mesaj}` : r.urmator ? `Gata. Cazul merge mai departe: „${titluTask(r.urmator)}”, la ${L.numeResponsabil(stare.idx, r.urmator.responsabil)}.`
+          : r.cazNou ? `Gata. Cazul s-a încheiat aici și continuă în procesul „${(stare.idx.element(`proces:${r.cazNou.campuri.proces}`) || { titlu: r.cazNou.campuri.proces }).titlu}”.${r.mesaj ? ` ${r.mesaj}` : ''}`
             : r.mesaj ? `Gata. ${r.mesaj}` : r.cazInchis ? 'Gata. Cazul s-a închis.' : 'Taskul e închis.') });
     } },
     camp('Rezultatul', h('textarea', { name: 'rezultat', placeholder: decizie ? 'de exemplu: ce a spus clientul, pe scurt' : 'de exemplu: clientul a confirmat, avansul vine vineri' })),
@@ -136,16 +143,18 @@
         h('b', { text: e.eticheta }), h('span', { clasa: 'duce', text: L.undeDuce(idx, a, e) }),
         // contractul 1.29: gestul de pe răspunsul acesta, ce ai de trimis și cui
         gesturi(e).length ? h('span', { clasa: 'duce gest', text: `ai de trimis: ${gesturi(e).join('; ')}` }) : null))),
-      h('button', { clasa: 'buton text', type: 'submit', name: 'cum', value: 'nereusita' }, 'Nu s-a putut (cazul rămâne pe loc; spune de ce)'),
+      chemare && chemare.hotarare ? null : h('button', { clasa: 'buton text', type: 'submit', name: 'cum', value: 'nereusita' }, 'Nu s-a putut (cazul rămâne pe loc; spune de ce)'),
     ] : [
-      h('label', { clasa: 'bifa' }, h('input', { type: 'radio', name: 'cum', value: 'reusita', checked: true }), 'S-a făcut'),
-      h('label', { clasa: 'bifa' }, h('input', { type: 'radio', name: 'cum', value: 'nereusita' }), 'Nu s-a putut (cazul rămâne pe loc; spune de ce)'),
+      h('label', { clasa: 'bifa' }, h('input', { type: 'radio', name: 'cum', value: 'reusita', checked: true }), urmarire ? 'A venit rezultatul (cazul merge mai departe)' : 'S-a făcut'),
+      h('label', { clasa: 'bifa' }, h('input', { type: 'radio', name: 'cum', value: 'nereusita' }), urmarire ? 'S-a încheiat fără rezultat (apoi hotărăști ce urmează; spune de ce)' : 'Nu s-a putut (cazul rămâne pe loc; spune de ce)'),
     ],
     sub.length ? [h('p', { clasa: 'mic', text: 'Se aplică o ramură? O alegi tu; programul nu ghicește.' }),
       // subprocesul se cere cu id-ul lui; omul îl vede cu numele (raportul 30a) sau, fără nume, cu condiția
       sub.map((s) => h('label', { clasa: 'bifa' }, h('input', { type: 'checkbox', name: 'subprocese', value: s.id.split('/').slice(-1)[0] }), felul('subproces'),
         L.numeSubproces(s) ? `„${L.numeSubproces(s)}”${s.campuri.cand ? `: ${s.campuri.cand}` : ''}` : (s.campuri.cand ? `când ${s.campuri.cand}` : 'fără condiție scrisă')))] : null,
-    decizie ? null : urm ? h('p', { clasa: 'mic', text: `Apoi cazul trece la „${urm.titlu}”: ${L.cineFace(idx, urm)}.` }) : caz ? h('p', { clasa: 'mic', text: L.sfarsitulDupa(idx, t) ? `E ultima activitate de aici: cazul se închide la „${L.sfarsitulDupa(idx, t).titlu}”, cu rezultatul tău.` : 'E ultima activitate: cazul se închide cu rezultatul tău.' }) : null,
+    deChemat.length ? [h('p', { clasa: 'mic', text: 'Chemăm alt proces? Cazul de aici îi așteaptă rezultatul.' }),
+      deChemat.map((x) => h('label', { clasa: 'bifa' }, h('input', { type: 'checkbox', name: 'cheama', value: x.id }), `„${x.titlu}”: când ${x.cand}`))] : null,
+    decizie || urmarire ? null : chemat ? h('p', { clasa: 'mic', text: `Apoi: ${L.chematText(idx, chemat)}.` }) : urm ? h('p', { clasa: 'mic', text: `Apoi cazul trece la „${urm.titlu}”: ${L.cineFace(idx, urm)}.` }) : caz ? h('p', { clasa: 'mic', text: L.sfarsitulDupa(idx, t) ? `E ultima activitate de aici: cazul se închide la „${L.sfarsitulDupa(idx, t).titlu}”, cu rezultatul tău.` : 'E ultima activitate: cazul se închide cu rezultatul tău.' }) : null,
     decizie ? null : h('button', { clasa: 'buton', type: 'submit' }, cuIc('check', 'Închide taskul')));
 
     // „Scrie o observație”: pentru ce se repetă sau nu merge în felul de lucru; ajunge în Jurnalul din founderOS
@@ -197,8 +206,8 @@
       // excepția: agentul n-a terminat singur, iar taskul a trecut la un om (36a)
       L.exceptiaAgentului(idx, t) ? h('p', { clasa: 'mic atentie-text', text: `Excepție: asistentul n-a putut termina singur, iar taskul a trecut la ${t.responsabil === `om:${stare.inst.om.id}` ? 'tine' : L.numeResponsabil(idx, t.responsabil)}. Ce a făcut și ce a rămas e în comentarii.` }) : null,
       // descrierea: la primul task, ce e activitatea; la cele de după, și rezultatul pasului dinainte (§8, punctul 2)
-      c.descriere ? h('details', { clasa: 'lacerere' }, h('summary', { text: 'Descrierea și ce vine de la pasul dinainte' }), h('div', { style: 'white-space:pre-wrap', text: c.descriere })) : null,
-      h('h2', {}, 'Pașii ', a ? semn('din model', 'Pașii vin din modelul procesului, scris în founderOS. Dacă se schimbă acolo, se schimbă și aici.', 'sistem', 'workflow') : null),
+      c.descriere ? h('details', { clasa: 'lacerere', open: !!L.chemareaTaskului(idx, t) }, h('summary', { text: 'Descrierea și ce vine de la pasul dinainte' }), h('div', { style: 'white-space:pre-wrap', text: c.descriere })) : null,
+      pasi && h('h2', {}, 'Pașii ', a ? semn('din model', 'Pașii vin din modelul procesului, scris în founderOS. Dacă se schimbă acolo, se schimbă și aici.', 'sistem', 'workflow') : null),
       pasi,
       a && a.campuri.procedura ? h('details', { clasa: 'lacerere' }, h('summary', { text: 'Cum se face' }), h('div', { style: 'white-space:pre-wrap', text: a.campuri.procedura })) : null,
       deschisT ? [h('div', { clasa: 'actiuni' }, gata.buton, ajutor.buton, obs.buton), gata.zona, ajutor.zona, obs.zona]
@@ -244,7 +253,7 @@
     const unde = acum.length ? acum.map((x) => {
       const t = idx.copii(c.cheie, 'task').filter((y) => L.deschis(y) && y.campuri.activitate === x.activitate.id.split('/')[1])[0];
       return `la „${x.activitate.titlu}”${t ? `, ${prenume(L.numeActor(idx, t.responsabil))}` : ''}`;
-    }).join('; ') : L.stare(c);
+    }).join('; ') : L.asteaptaProcesul(c) ? `așteaptă „${L.asteaptaProcesul(c)}”` : L.deHotarat(c) ? `„${L.deHotarat(c)}” fără rezultat: de hotărât ce urmează` : L.stare(c);
     return h('li', { clasa: 'cu-legatura' }, h('a', { clasa: 'rand-legatura', href: `#/caz/${c.id}` }, ic('folder-open'), h('div', {}, h('span', { clasa: 't', text: c.titlu }), h('span', { clasa: 'c', text: unde })), h('span', { clasa: 'cand', text: L.zi(c.campuri.deschisLa) }), ic('chevron-right')));
   }
 
@@ -260,7 +269,7 @@
       L.drumulCazului(idx, c).forEach((x) => { stari[String(x.activitate.id).split('/').slice(-1)[0]] = x.stare; });
       const trimis = c.campuri.trimisIn && idx.element(`caz:${c.campuri.trimisIn}`) ? idx.element(`caz:${c.campuri.trimisIn}`).campuri.proces
         : c.campuri.continuaIn && c.campuri.continuaIn.proces ? String(c.campuri.continuaIn.proces).replace(/^proces:/, '') : null;
-      caz = { stari, sfarsit: c.campuri.sfarsit || null, trimis, inchis: c.stare !== 'deschis', pornitPrin: c.campuri.pornitPrin || null };
+      caz = { stari, chemate: L.stariChemate(c), sfarsit: c.campuri.sfarsit || null, trimis, inchis: c.stare !== 'deschis', pornitPrin: c.campuri.pornitPrin || null };
     }
     return VS.desenul(p, VS.tel() ? 'vert' : 'oriz', { caz });
   }
@@ -389,6 +398,10 @@
       c.campuri.continuaIn ? h('div', { clasa: 'nota' }, ic('external-link'), h('span', {}, `Continuă în procesul „${c.campuri.continuaIn.titlu}”${c.campuri.continuaIn.sistem ? `, care se lucrează în ${c.campuri.continuaIn.sistem}` : ''}`,
         c.campuri.continuaIn.adresa ? [': ', h('a', { href: c.campuri.continuaIn.adresa, target: '_blank', rel: 'noopener noreferrer', text: c.campuri.continuaIn.adresa })] : null, '.')) : null,
       c.campuri.dinCaz ? h('div', { clasa: 'nota' }, ic('info'), h('span', {}, 'Vine din ', idx.element(`caz:${c.campuri.dinCaz}`) ? h('a', { href: `#/caz/${c.campuri.dinCaz}`, text: `cazul din „${(idx.element(`proces:${idx.element(`caz:${c.campuri.dinCaz}`).campuri.proces}`) || {}).titlu || 'alt proces'}”` }) : 'alt caz', '.')) : null,
+      // 1.30 (procesul chemat): ce așteaptă cazul și ce a venit, cu legătura la celălalt caz; și invers
+      L.chemarileCazului(idx, c).map((x) => h('div', { clasa: 'nota' }, ic(x.asteapta ? 'hourglass' : x.chemare.stare === 'venit' ? 'circle-check' : 'info'), h('span', {}, x.inainte,
+        x.caz ? h('a', { href: `#/caz/${x.caz.id}`, text: `„${x.titlu}”` }) : `„${x.titlu}”`, x.dupa, x.adresa ? [': ', h('a', { href: x.adresa, target: '_blank', rel: 'noopener noreferrer', text: x.adresa })] : null, '.'))),
+      c.campuri.chematDin ? h('div', { clasa: 'nota' }, ic('info'), h('span', {}, 'Chemat din ', idx.element(`caz:${c.campuri.chematDin}`) ? h('a', { href: `#/caz/${c.campuri.chematDin}`, text: `cazul „${idx.element(`caz:${c.campuri.chematDin}`).titlu}” (${(idx.element(`proces:${idx.element(`caz:${c.campuri.chematDin}`).campuri.proces}`) || {}).titlu || 'alt proces'})` }) : 'alt caz', c.stare === 'deschis' ? ', care îi așteaptă rezultatul.' : '.')) : null,
       alMeu ? h('div', { clasa: 'actiuni' }, h('a', { clasa: 'buton', href: `#/task/${alMeu.id}` }, h('span', { text: `Taskul tău: ${titluTask(alMeu)}` }), ic('chevron-right'))) : null,
       h('h2', { text: 'Drumul cazului' }),
       p && VS ? VS.vederi(v, null) : null,

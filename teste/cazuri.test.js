@@ -396,6 +396,148 @@ test('S287: gestul de pe ieșire: programul i-l amintește celui care închide t
   assert.ok(!('deTrimis' in task('incheie', b.task.id, JSON.stringify({ versiune: b.task.versiune, rezultat: 'reusita', iesire: 'da' }))));
 });
 
+// §19, 164 (procesul chemat, cu întoarcere; 30 dec.): „Contractare” cheamă „Livrarea mostrelor” după ofertă și îi așteaptă
+// rezultatul. `pune` schimbă cheile chemării (apoi, cand, dupa) sau ale procesului chemat.
+function cuChemat(yobi, { chemare = 'dupa: oferta', livrare = '', sistem = '', decizie = '' } = {}) {
+  scrie(yobi, {
+    ...(sistem ? { 'loc.yaml': 'id: yobi\nfel: organizatie\nadmin_agenti: liviu\nsisteme_de_lucru:\n  curierat: { nume: "Curierat", adresa: "https://curierat.example/mostre" }\n' } : {}),
+    'operational/procese/contractare/proces.md': `---\nid: contractare\ntitlu: "Contractare"\nresponsabil: om:madalina\nrezultat: "contract semnat"\ndeclansator:\n  fel: om\nactivitati: [oferta, urmarire]\nprocese_chemate:\n  - { id: mostre, proces: livrare-mostre, ${chemare} }\ndin_afara:\n  - { id: client, titlu: "Clientul" }\nsfarsituri:\n  - { id: semnat, titlu: "Contract semnat", fel: rezultat }\n  - { id: pierdut, titlu: "Client pierdut", fel: fara-rezultat }\n---\n`,
+    'operational/procese/contractare/activitati/oferta.md': activitate('oferta', { titlu: 'Trimiterea ofertei', extra: decizie }),
+    'operational/procese/contractare/activitati/urmarire.md': activitate('urmarire', { titlu: 'Urmărirea clientului' }),
+    'operational/procese/livrare-mostre/proces.md': `---\nid: livrare-mostre\ntitlu: "Livrarea mostrelor"\nresponsabil: om:liviu\nrezultat: "mostre livrate"\ndeclansator:\n  fel: om\nactivitati: [pregatire]\nsfarsituri:\n  - { id: livrate, titlu: "Mostre livrate", fel: rezultat }\n  - { id: refuzate, titlu: "Mostre refuzate", fel: fara-rezultat }\n${livrare}---\n`,
+    'operational/procese/livrare-mostre/activitati/pregatire.md': activitate('pregatire', { titlu: 'Pregătirea mostrelor', extra: 'decizie:\n  intrebare: "Au ajuns?"\n  iesiri:\n    - { eticheta: "da", duce: mai-departe }\n    - { eticheta: "nu", duce: "sfarsit:refuzate" }\n' }),
+  });
+  return yobi;
+}
+const cu = (loc, task, iesire, explicatie = null, plus = {}) => {
+  const t = T.gaseste(loc, task.id);
+  const I = T.incheie(loc, t.id, { versiune: t.versiune, rezultat: 'reusita', explicatie }, MADALINA);
+  return C.dupaInchidere(loc, I, { iesire, ...plus }, MADALINA);
+};
+
+test('S289: procesul chemat: se deschide singur un caz legat, cel de aici așteaptă deschis, iar la rezultat ștafeta continuă aici', () => {
+  const yobi = cuChemat(radacina().yobi);
+  assert.deepStrictEqual(model.verifica(yobi).filter((x) => !/ofertare/.test(x)), []);
+  const { caz, task } = C.deschide(yobi, { proces: 'contractare', titlu: 'Hotel Lac' }, MADALINA);
+  const r = inchide(yobi, task, 'ofertă de 40 de fețe');
+  assert.deepStrictEqual([r.urmator, r.cazInchis, r.chemat.proces, r.chemat.titlu, r.chemat.chemat_din], [null, false, 'livrare-mostre', 'Hotel Lac', caz.id]);
+  assert.match(r.mesaj, /S-a deschis cazul în „Livrarea mostrelor”/);
+  assert.match(r.chemat.context, /Chemat din cazul „Hotel Lac” .*Contractare[\s\S]*ofertă de 40 de fețe/);
+  const asteapta = C.gaseste(yobi, caz.id);
+  assert.deepStrictEqual([asteapta.stare, asteapta.chemate], ['deschis', [{ id: 'mostre', proces: 'livrare-mostre', activitate: 'oferta', dupa: task.id, caz: r.chemat.id, task: null, stare: 'asteapta' }]]);
+  // aceeași închidere, reluată: același caz, nu altul
+  assert.strictEqual(C.dupaInchidere(yobi, T.gaseste(yobi, task.id), {}, MADALINA).chemat.id, r.chemat.id);
+  assert.strictEqual(C.toate(yobi).filter((x) => x.proces === 'livrare-mostre').length, 1);
+  // un task pus de om, închis cât se așteaptă, nu încheie cazul
+  const liber = T.creeaza(yobi, { titlu: 'Sună', responsabil: 'om:madalina', caz: caz.id }, MADALINA);
+  assert.strictEqual(inchide(yobi, liber, 'sunat').cazInchis, false);
+  // cazul chemat ajunge la rezultat: aici apare singur taskul următor, cu rezultatul venit
+  const t2 = T.toate(yobi).find((x) => x.caz === r.chemat.id);
+  const gata = cu(yobi, t2, 'da', 'trei mostre, primite de recepție');
+  assert.deepStrictEqual([gata.cazInchis, gata.urmator], [true, null]);
+  assert.match(gata.mesaj, /cazul „Hotel Lac” din „Contractare”, care merge mai departe/);
+  const u = T.toate(yobi).filter((x) => x.caz === caz.id && x.activitate === 'urmarire');
+  assert.strictEqual(u.length, 1);
+  assert.match(u[0].descriere, /Rezultatul din procesul „Livrarea mostrelor” .*trei mostre, primite de recepție/);
+  assert.strictEqual(C.gaseste(yobi, caz.id).chemate[0].stare, 'venit');
+  C.dupaInchidere(yobi, T.gaseste(yobi, t2.id), { iesire: 'da' }, MADALINA);
+  assert.strictEqual(T.toate(yobi).filter((x) => x.caz === caz.id && x.activitate === 'urmarire').length, 1, 'reluat, nu dublează');
+  assert.strictEqual(inchide(yobi, u[0], 'a semnat').cazInchis, true);
+  assert.deepStrictEqual([C.gaseste(yobi, caz.id).sfarsit, C.gaseste(yobi, caz.id).rezultat], ['semnat', 'a semnat']);
+});
+
+test('S290: procesul chemat se încheie fără rezultat: omul de aici hotărăște: mai departe, din nou sau închidem', () => {
+  const yobi = cuChemat(radacina().yobi);
+  const pana = (titlu, sfarsit) => {
+    const { caz, task } = C.deschide(yobi, { proces: 'contractare', titlu }, MADALINA);
+    const r = inchide(yobi, task, 'trimisă');
+    sfarsit(r.chemat);
+    const h = T.toate(yobi).filter((x) => x.caz === caz.id && x.stare === 'de_facut');
+    assert.strictEqual(h.length, 1);
+    return { caz, h: h[0] };
+  };
+  const refuzate = (K) => cu(yobi, T.toate(yobi).find((x) => x.caz === K.id), 'nu', 'clientul era plecat');
+  // 1. mergem mai departe
+  const a = pana('A', refuzate);
+  assert.deepStrictEqual([a.h.activitate, a.h.responsabil], [null, 'om:madalina']);
+  assert.match(a.h.descriere, /fără rezultat: Mostre refuzate: clientul era plecat/);
+  assert.deepStrictEqual(C.hotarareaTaskului(yobi, a.h).iesiri.map((x) => x.eticheta), ['Mergem mai departe', 'Îl cerem din nou', 'Închidem: Client pierdut']);
+  assert.throws(() => C.verificaIesirea(yobi, a.h, null), /„Livrarea mostrelor” s-a încheiat fără rezultat. Ce urmează\?.*„Mergem mai departe”/);
+  const m = cu(yobi, a.h, 'Mergem mai departe', 'nu mai are nevoie de ele');
+  assert.strictEqual(m.urmator.activitate, 'urmarire');
+  // 2. din nou: alt caz, legat și el; al doilea vine cu rezultat
+  const b = pana('B', (K) => C.anuleaza(yobi, K.id, { explicatie: 'deschis greșit' }, MADALINA));
+  assert.match(b.h.descriere, /a fost anulat: deschis greșit/);
+  const n = cu(yobi, b.h, 'Îl cerem din nou');
+  assert.deepStrictEqual([n.chemat.chemat_din, C.gaseste(yobi, b.caz.id).chemate.map((x) => x.stare)], [b.caz.id, ['fara-rezultat', 'asteapta']]);
+  cu(yobi, T.toate(yobi).find((x) => x.caz === n.chemat.id), 'da', 'livrate');
+  assert.ok(T.toate(yobi).some((x) => x.caz === b.caz.id && x.activitate === 'urmarire'));
+  // 3. închidem la un sfârșit fără rezultat; un caz închis de om înainte de capăt e tot fără rezultat
+  const c = pana('C', (K) => C.inchide(yobi, K.id, { rezultat: 'nu mai avem mostre' }, MADALINA));
+  const f = cu(yobi, c.h, 'Închidem: Client pierdut', 'fără mostre nu vrea');
+  assert.deepStrictEqual([f.cazInchis, C.gaseste(yobi, c.caz.id).sfarsit, C.gaseste(yobi, c.caz.id).rezultat], [true, 'pierdut', 'Client pierdut: fără mostre nu vrea']);
+});
+
+test('S291: procesul chemat se lucrează în alt sistem: un task de aici îl urmărește; reușită: a venit rezultatul, nereușită: hotărăște omul', () => {
+  const yobi = cuChemat(radacina().yobi, { sistem: 'da', livrare: 'sistem_de_lucru: curierat\n' });
+  const urmarit = (titlu) => { const { caz, task } = C.deschide(yobi, { proces: 'contractare', titlu }, MADALINA); return { caz, r: inchide(yobi, task, 'trimisă') }; };
+  const a = urmarit('A');
+  assert.ok(!a.r.chemat);
+  assert.match(a.r.mesaj, /„Livrarea mostrelor” se lucrează în Curierat: https:\/\/curierat\.example\/mostre/);
+  assert.deepStrictEqual([a.r.urmator.titlu, a.r.urmator.activitate, a.r.urmator.responsabil], ['Așteptăm „Livrarea mostrelor”: A', null, 'om:madalina']);
+  assert.strictEqual(inchide(yobi, a.r.urmator, 'livrate marți').urmator.activitate, 'urmarire');
+  const b = urmarit('B');
+  const t = T.incheie(yobi, b.r.urmator.id, { versiune: b.r.urmator.versiune, rezultat: 'nereusita', explicatie: 'pierdute pe drum' }, MADALINA);
+  const h = C.dupaInchidere(yobi, t, {}, MADALINA);
+  assert.match(h.urmator.titlu, /fără rezultat, ce urmează: B/);
+  // „din nou”: încă un task de urmărire
+  assert.match(cu(yobi, h.urmator, 'Îl cerem din nou').urmator.titlu, /^Așteptăm/);
+  // pe pauză: la fel, cu motivul
+  const y2 = cuChemat(radacina().yobi, { livrare: 'stare: pauza\n' });
+  const { task } = C.deschide(y2, { proces: 'contractare', titlu: 'C' }, MADALINA);
+  assert.match(inchide(y2, task, 'trimisă').mesaj, /pe pauză/);
+});
+
+test('S292: procesul chemat la cerere („cand”), de pe o ieșire, cu „apoi”; după ultima activitate, cazul se încheie cu rezultatul venit', () => {
+  // la cerere: fără cerere, cazul merge mai departe; cu ea, așteaptă
+  const y1 = cuChemat(radacina().yobi, { chemare: 'dupa: oferta, cand: "clientul vrea mostre", apoi: "sfarsit:semnat"' });
+  const d = (loc, titlu) => C.deschide(loc, { proces: 'contractare', titlu }, MADALINA);
+  assert.strictEqual(inchide(y1, d(y1, 'A').task, 'x').urmator.activitate, 'urmarire');
+  const b = d(y1, 'B');
+  assert.throws(() => C.verificaChemarea(y1, b.task, 'altceva'), /nu cheamă „altceva”/);
+  const r = cu(y1, b.task, null, 'x', { cheama: 'mostre' });
+  cu(y1, T.toate(y1).find((x) => x.caz === r.chemat.id), 'da', 'livrate');
+  assert.deepStrictEqual([C.gaseste(y1, b.caz.id).stare, C.gaseste(y1, b.caz.id).sfarsit], ['inchis', 'semnat']);
+  // de pe o ieșire, cu întoarcere la ofertă (al doilea drum prin aceeași activitate)
+  const y2 = cuChemat(radacina().yobi, { chemare: 'apoi: oferta', decizie: 'decizie:\n  intrebare: "Vrea mostre?"\n  iesiri:\n    - { eticheta: "da", duce: "cheama:mostre" }\n    - { eticheta: "nu", duce: mai-departe }\n' });
+  assert.deepStrictEqual(model.verifica(y2).filter((x) => !/ofertare/.test(x)), []);
+  const c = d(y2, 'C');
+  const r2 = cu(y2, c.task, 'da');
+  cu(y2, T.toate(y2).find((x) => x.caz === r2.chemat.id), 'da', 'livrate');
+  const iar = T.toate(y2).filter((x) => x.caz === c.caz.id && x.activitate === 'oferta' && x.stare === 'de_facut');
+  assert.strictEqual(iar.length, 1);
+  assert.strictEqual(cu(y2, iar[0], 'nu').urmator.activitate, 'urmarire');
+  // după ultima activitate
+  const y3 = cuChemat(radacina().yobi, { chemare: 'dupa: urmarire' });
+  const e = d(y3, 'D');
+  const r3 = inchide(y3, inchide(y3, e.task, 'x').urmator, 'y');
+  cu(y3, T.toate(y3).find((x) => x.caz === r3.chemat.id), 'da', 'livrate');
+  assert.deepStrictEqual([C.gaseste(y3, e.caz.id).stare, C.gaseste(y3, e.caz.id).sfarsit, C.gaseste(y3, e.caz.id).rezultat], ['inchis', 'semnat', 'livrate']);
+});
+
+test('procesul chemat: verificările și golurile modelului', () => {
+  const pb = (o) => model.verifica(cuChemat(radacina().yobi, o)).join('\n');
+  assert.match(pb({ chemare: 'dupa: nimic' }), /procesul chemat „mostre”: „dupa: nimic” nu e o activitate principală/);
+  assert.match(pb({ chemare: 'dupa: oferta, apoi: "sfarsit:altul"' }), /un sfârșit care nu e în sfarsituri/);
+  assert.match(pb({ livrare: 'procese_chemate:\n  - { proces: contractare, dupa: pregatire }\n' }), /cazurile s-ar deschide în cerc/);
+  assert.match(pb({ livrare: 'procese_chemate:\n  - { proces: livrare-mostre, dupa: pregatire }\n' }), /un proces nu se cheamă pe sine/);
+  assert.match(pb({ livrare: 'procese_chemate:\n  - { proces: nu-e, dupa: pregatire }\n' }), /procesul „nu-e” nu există/);
+  assert.match(pb({ decizie: 'decizie:\n  intrebare: "Vrea?"\n  iesiri:\n    - { eticheta: "da", duce: "cheama:alta" }\n    - { eticheta: "nu", duce: mai-departe }\n' }), /cheamă „alta”, care nu e în procese_chemate/);
+  const yobi = cuChemat(radacina().yobi, { chemare: 'cand: "vrea mostre"' });
+  assert.ok(model.goluri(yobi, model.proces(yobi, 'contractare')).some((g) => /După ce activitate chemăm procesul „Livrarea mostrelor”/.test(g.intrebare)));
+  assert.match(model.hartaOrganizatiei(yobi), /Cheamă procesul `livrare-mostre`/);
+});
+
 test('scenariul F: o activitate fără pași dă un task fără checklist, care se închide cu un rezultat', () => {
   const { yobi } = radacina();
   scrie(yobi, {

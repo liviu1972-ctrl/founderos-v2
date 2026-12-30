@@ -727,8 +727,63 @@
     return /^[A-ZĂÂÎȘȚ][a-zăâîșț]/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t;
   }
 
+  // ---------- Procesul chemat (contractul 1.30; §19, 164) ----------
+  // Cazul așteaptă, deschis, rezultatul altui proces; din fiecare caz se vede celălalt.
+
+  // Chemarea al cărei task e `t` (urmărirea unui proces din alt sistem sau hotărârea de după unul fără rezultat), sau null.
+  function chemareaTaskului(idx, t) {
+    var c = t && t.campuri.caz && !t.campuri.activitate ? idx.element('caz:' + t.campuri.caz) : null;
+    return ((c && c.campuri.chemate) || []).filter(function (x) { return x.task === t.cheie; })[0] || null;
+  }
+  // Procesul chemat de fiecare dată după activitatea taskului (fără „cand”), sau null; și cele care se pot cere aici („cand”).
+  function chemateDe(idx, a) {
+    var p = a && String(a.parinte).indexOf('proces:') === 0 ? idx.element(a.parinte) : null;
+    if (!p) return [];
+    var dinIesiri = {};
+    idx.copii(p.cheie, 'activitate').forEach(function (x) { iesiriFinale(x.campuri.decizie).forEach(function (e) { if (e.cheama) dinIesiri[e.cheama] = true; }); });
+    return (p.campuri.proceseChemate || []).filter(function (x) { return !dinIesiri[x.id] && (x.dupa ? x.dupa === a.cheie : !!x.cand); });
+  }
+  function chematulDupa(idx, a) { return chemateDe(idx, a).filter(function (x) { return x.dupa && !x.cand; })[0] || null; }
+  function chemateLaInchidere(idx, t) { return chemateDe(idx, activitateaTaskului(idx, t)).filter(function (x) { return x.cand; }); }
+  // Unde duce un proces chemat, în cuvinte: cine răspunde de el, unde se lucrează și unde ne întoarcem.
+  function chematText(idx, x) {
+    var sf = null;
+    idx.toate('proces').forEach(function (p) { if ((p.campuri.proceseChemate || []).indexOf(x) >= 0) sf = (p.campuri.sfarsituri || []).filter(function (y) { return y.id === x.sfarsit; })[0] || null; });
+    var apoi = x.apoi ? idx.element(x.apoi) : null;
+    return 'procesul „' + x.titlu + '”' + (x.responsabil ? ' (răspunde ' + numeResponsabil(idx, x.responsabil) + ')' : '')
+      + (x.sistem ? ', care se lucrează în ' + x.sistem.nume : '')
+      + '; îi așteptăm rezultatul, apoi ' + (sf ? 'cazul se închide: ' + sf.titlu : apoi ? 'ne întoarcem la „' + apoi.titlu + '”' : 'mergem mai departe');
+  }
+  // Procesele chemate de un caz, pentru pagina lui: textul, cazul de acolo (când se vede), adresa altui sistem. Cel mai nou, la urmă.
+  function chemarileCazului(idx, c) {
+    return (c.campuri.chemate || []).map(function (x) {
+      var alSau = x.caz ? idx.element('caz:' + x.caz) : null;
+      var sistem = !x.caz && x.continua && x.continua.sistem ? x.continua : null;
+      var hotarare = x.stare === 'fara-rezultat' && x.hotarare;
+      return {
+        chemare: x, caz: alSau, asteapta: x.stare === 'asteapta', hotarare: !!hotarare,
+        inainte: x.stare === 'asteapta' ? 'Așteaptă rezultatul procesului ' : x.stare === 'venit' ? 'Rezultatul a venit din procesul ' : 'Fără rezultat din procesul ',
+        titlu: x.titlu, adresa: sistem ? sistem.adresa : null,
+        dupa: (sistem ? ', care se lucrează în ' + sistem.sistem : '') + (hotarare ? ': de hotărât ce urmează' : alSau && x.stare !== 'asteapta' && alSau.campuri.rezultat ? ': ' + alSau.campuri.rezultat : ''),
+      };
+    });
+  }
+  // Procesul pe care îl așteaptă cazul acum, cu titlul lui, sau null.
+  function asteaptaProcesul(c) { var x = (c.campuri.chemate || []).filter(function (y) { return y.stare === 'asteapta'; })[0]; return c.stare === 'deschis' && x ? x.titlu : null; }
+  // Un proces chemat fără rezultat, la care omul mai are de hotărât: titlul lui, sau null.
+  function deHotarat(c) { var x = (c.campuri.chemate || []).filter(function (y) { return y.stare === 'fara-rezultat' && y.hotarare; })[0]; return c.stare === 'deschis' && x ? x.titlu : null; }
+  // Stările chemărilor, pentru locul cazului pe diagramă (`cazPeGraf`): ultima stare a fiecărui proces chemat.
+  function stariChemate(c) {
+    var out = {};
+    (c.campuri.chemate || []).forEach(function (x) { out[x.id] = c.stare === 'deschis' && x.stare === 'asteapta' ? 'asteapta' : c.stare === 'deschis' && x.hotarare ? 'hotarare' : 'gata'; });
+    return out;
+  }
+
   // Decizia activității unui task de caz, sau null. Programul nu evaluează condiții: omul alege ieșirea.
+  // 1.30: și hotărârea de după un proces chemat fără rezultat, cu ieșirile pe care i le dă programul.
   function deciziaTaskului(idx, t) {
+    var ch = chemareaTaskului(idx, t);
+    if (ch && ch.hotarare) return { intrebare: ch.hotarare.intrebare, ia: null, iaDinAfara: false, iesiri: ch.hotarare.iesiri.map(function (e, i) { return { eticheta: e, duce: 'hotarare', spune: i === 0 ? 'cazul merge mai departe de aici, fără rezultatul acela' : i === 1 ? 'se cheamă încă o dată „' + ch.titlu + '”' : 'cazul se închide' }; }) };
     var a = activitateaTaskului(idx, t);
     var d = a && a.campuri.decizie;
     return d && d.iesiri && d.iesiri.length ? d : null;
@@ -1050,6 +1105,7 @@
 
   // Unde duce ieșirea `e` a deciziei activității `a`, în cuvinte (ca în Zona de lucru).
   function undeDuce(idx, a, e) {
+    if (e.duce === 'hotarare') return e.spune;
     var p = idx.element('proces:' + String(a.id).split('/')[0]);
     // 1.28: la altă decizie, întrebarea ei
     if (e.duce === 'decizie') return 'decizia „' + ((e.decizie && e.decizie.intrebare) || '?') + '”';
@@ -1068,7 +1124,14 @@
         else if (s0.campuri.apoi) urm = idx.element(s0.campuri.apoi);
         else return 'mai departe, de unde a plecat subprocesul';
       }
+      // 1.30: după activitatea asta se cheamă de fiecare dată un proces
+      var ch = s0 ? null : chematulDupa(idx, a);
+      if (ch) return chematText(idx, ch);
       return urm ? 'mai departe, la „' + urm.titlu + '”' : 'mai departe: cazul se încheie cu rezultatul procesului';
+    }
+    if (e.duce === 'cheama') {
+      var x = ((p && p.campuri.proceseChemate) || []).filter(function (y) { return y.id === e.cheama; })[0];
+      return x ? chematText(idx, x) : 'alt proces';
     }
     if (e.duce === 'subproces') {
       var s = e.subproces ? idx.element(e.subproces) : null;
@@ -1637,6 +1700,7 @@
     golulDinCazuri: golulDinCazuri, semnulInAfara: semnulInAfara, paginaCazului: paginaCazului, cazulDeIntrebat: cazulDeIntrebat, grupeleInAfara: grupeleInAfara,
     cineFaceParti: cineFaceParti, numeResponsabil: numeResponsabil, titulariRolului: titulariRolului, numeRol: numeRol, deUndeRol: deUndeRol, gazdaRolului: gazdaRolului,taskurileColegilorDeRol: taskurileColegilorDeRol, numeSubproces: numeSubproces,
     activitateaUrmatoare: activitateaUrmatoare, subproceseLaInchidere: subproceseLaInchidere, drumulCazului: drumulCazului,
+    chemareaTaskului: chemareaTaskului, chematulDupa: chematulDupa, chemateLaInchidere: chemateLaInchidere, chematText: chematText, chemarileCazului: chemarileCazului, asteaptaProcesul: asteaptaProcesul, deHotarat: deHotarat, stariChemate: stariChemate,
     deciziaTaskului: deciziaTaskului, deciziile: deciziile, iesiriFinale: iesiriFinale, gesturile: gesturile, catre: catre, pornesteText: pornesteText, pornitPrin: pornitPrin, sfarsitulDupa: sfarsitulDupa, sfarsitulCazului: sfarsitulCazului, folosesteZona: folosesteZona, drumulProcesului: drumulProcesului,
     cereri: cereri, taskDeProcesFounderos: taskDeProcesFounderos, placi: placi, proceseOperational: proceseOperational, ultimaRulare: ultimaRulare, schimbarileElementului: schimbarileElementului,
     progresProiect: progresProiect, observatiaTaskului: observatiaTaskului, rolDespreFounderos: rolDespreFounderos, ziRelativa: ziRelativa,

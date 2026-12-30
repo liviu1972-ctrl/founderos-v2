@@ -128,7 +128,7 @@ test('procese: forma din plan, cu declanșatorul, gazda și subprocesele', () =>
     // data apariției (ceasul în cloud, §8a punctul 12): lipsă într-un proces scris înainte
     creatLa: null,
     declansator: { fel: 'om', cadenta: null, fereastra: null, ore: null, ziua: null, de_la: null, subiect_contine: null, verifica_la: null, casuta: null, doar_daca: null, motiv: null },
-    declansatoare: [],
+    declansatoare: [], chemate: [],
     gazda: null, activitati: ['calcul-pret', 'redactare', 'trimitere'],
     subprocese: [{ id: 'negociere', titlu: null, dupa: 'trimitere', cand: 'clientul cere alt preț', activitati: ['recalculare'], apoi: null, sfarsit: null, responsabil: null, rezultat: null, eticheta: null }],
     // diagrama (17 nov.): un proces scris înainte n-are cei din afară, sfârșiturile și fazele

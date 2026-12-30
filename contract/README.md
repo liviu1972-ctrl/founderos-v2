@@ -1,4 +1,4 @@
-# Contractul founderOS pentru interfețe (versiunea 1.29)
+# Contractul founderOS pentru interfețe (versiunea 1.30)
 
 Forma datelor dintre program și orice interfață, vizuală sau nu (specificația, §13). O interfață e o variantă de afișare și de interacțiune peste acest contract: citește un instantaneu al locului și scrie doar prin lista de operații. Datele stau în fișierele locului, nu în interfață.
 
@@ -120,7 +120,7 @@ Lista e fixă. Intrarea e un obiect JSON; `null` la un câmp opțional înseamn�
 | `task.bifeaza` | Bifează un pas sau, cu `gata: false`, îl debifează | `id`, `versiune`, `pas` | `gata` |
 | `task.comenteaza` | Adaugă un comentariu | `id`, `text` | `mentiuni` |
 | `task.contribuie` | Scrie o contribuție: ce a adus cineva în task | `id`, `rezumat` | `stare`, `pas`, `materiale`, `agent` |
-| `task.incheie` | Încheie taskul: `reusita`, `nereusita` sau `anulata` | `id`, `versiune`, `rezultat` | `explicatie`, `subprocese` |
+| `task.incheie` | Încheie taskul: `reusita`, `nereusita` sau `anulata` | `id`, `versiune`, `rezultat` | `explicatie`, `subprocese`, `iesire` (1.5), `cheama` (1.30) |
 | `caz.deschide` | Deschide un caz și creează taskul primei activități; 1.26: la un proces fără activități sau cu `inAfara`, fără task | `proces`, `titlu` | `context`, `inAfara` (1.26), `prin` (1.29) |
 | `caz.inchide` | Închide un caz înainte de capăt, cu rezultatul lui | `id`, `rezultat` | |
 | `caz.anuleaza` | Anulează un caz și taskurile lui deschise | `id`, `explicatie` | |
@@ -401,6 +401,17 @@ Trei alegeri ale omului, aceleași în toate interfețele de pe calculator (inte
 - **La `proces`, `cazuri`** (`{ deschise, inchise }`): cazurile procesului din founderOS, din toate, și cele închise demult (fără cele anulate).
 - **Golurile procesului** (`goluri`, „de lămurit”) spun și: „<N> cazuri închise și nicio activitate: procesul se poate scrie din ele.” (de la 5), „<N> cazuri lucrate în afara <sistem> în ultimele 30 de zile: de hotărât unde stă procesul.” (de la 3, fără cele trecute) și „<N> cazuri deschise stau pe o activitate care nu mai e în proces.”
 - O interfață care cere 1.18–1.25 merge pe 1.26 fără schimbare. Aplicația founderOS 2.41.0 cere 1.26.
+
+## Procesul chemat, cu întoarcere (1.30)
+
+**1.30 (30 dec., procesul chemat; `docs/specificatie.md`, §19, 164), doar adăugiri.**
+
+- **La `proces`, `proceseChemate`** (listă, poate fi goală): procesele cărora procesul de față le așteaptă rezultatul. Fiecare are `id`, `proces` (cheia lui, sau `null` când nu există), `titlu`, `responsabil`, `sistem` (doar când se lucrează în alt sistem), `dupa` (activitatea după care se cheamă, sau `null` când îl cheamă ieșirea unei decizii), `cand` (condiția; `null`: de fiecare dată), `eticheta`, `apoi` sau `sfarsit` (unde ne întoarcem; amândouă `null`: la activitatea următoare) și `trimite` (ce primește cineva din afară de la el).
+- **La ieșirea unei decizii, `duce: 'cheama'` și câmpul `cheama`**: id-ul din `proceseChemate`.
+- **La `caz`, `chemate`**: chemările cazului, în ordine, cu `caz` (cazul de acolo, sau `null` în alt sistem), `stare` (`asteapta`, `venit`, `fara-rezultat`), `task` (urmărirea sau hotărârea, când există), `continua` (unde se lucrează, în alt sistem) și `hotarare` (`{ intrebare, iesiri }`, cât timp omul are de hotărât). La cazul de acolo, `chematDin` e cazul care l-a chemat.
+- **La cererea lui `task.incheie`, `cheama`**: procesul chemat „când e cazul”, unul singur odată. La taskul hotărârii, ieșirea se trimite în `iesire`, cu textul din `hotarare.iesiri`.
+- **La răspunsul lui `task.incheie`, `chemat`**: cazul deschis în procesul chemat, sau `null`. Atunci `urmator` e `null`, iar cazul de aici rămâne deschis. În alt sistem, `urmator` e taskul care urmărește rezultatul.
+- O interfață care cere 1.18–1.29 merge pe 1.30 fără schimbare, dar nu arată de ce așteaptă un caz. Aplicația founderOS 2.49.0 cere 1.30.
 
 ## Granița cu cei din afară (1.29)
 

@@ -42,7 +42,7 @@ function instantaneu({ om = 'maria', inchise = 5, golul = true } = {}) {
   ];
   for (let i = 0; i < inchise; i++) elemente.push(caz(`vechi-${i}`, `Comanda veche ${i + 1}`, 'comanda', { stare: 'inchis', campuri: { inchisLa: `${zi(-10 - i)}T10:00:00Z`, rezultat: 'livrată și plătită' } }));
   return {
-    contract: '1.29', la: 'acum', erori: [], schimbari: [],
+    contract: '1.30', la: 'acum', erori: [], schimbari: [],
     loc: { id: 'atelier-nord', nume: 'Atelier Nord', fel: 'organizatie' },
     om: { id: om, nume: om === 'maria' ? 'Maria Pop' : 'Ilinca Marin', agentPersonal: null, primaPagina: 'cerere', vedereProces: 'lista' },
     elemente,
@@ -407,7 +407,7 @@ test('S285–S287: prin ce pornește procesul și cazul; ce ai de trimis pe un r
     { eticheta: 'nu', duce: 'sfarsit', sfarsit: 'pierdut', decizie: null, trimite: trimite('Mesaj de refuz') }] };
   const act = (id, titlu, parinte, d = null) => el('activitate', `p/${id}`, titlu, parinte, { rol: 'vanzari', felDeLucru: 'manual', pasi: [], decizie: d, trimite: null });
   const idx = L.indexeaza({
-    contract: '1.29', la: 'acum', erori: [], schimbari: [], loc: { fel: 'organizatie' }, om: { id: 'ana', nume: 'Ana' }, actori: [], rulari: [], vederi: {},
+    contract: '1.30', la: 'acum', erori: [], schimbari: [], loc: { fel: 'organizatie' }, om: { id: 'ana', nume: 'Ana' }, actori: [], rulari: [], vederi: {},
     elemente: [
       el('proces', 'p', 'Calificare', null, { declansator: { fel: 'om', text: 'pornit de om' }, declansatoare: [{ id: 'quiz', titlu: 'Quiz completat', cine: 'client', dinAfara: true }, { id: 'noi', titlu: 'Sunat de noi', cine: null, dinAfara: false }], dinAfara: [{ id: 'client', titlu: 'Clientul' }], sfarsituri: [{ id: 'pierdut', titlu: 'Lead pierdut', fel: 'fara-rezultat', proces: null }], faze: [], goluri: [] }),
       el('proces', 'vechi', 'Vechi', null, { declansator: { fel: 'om', text: 'pornit de om' } }),
@@ -430,4 +430,50 @@ test('S285–S287: prin ce pornește procesul și cazul; ce ai de trimis pe un r
   assert.strictEqual(L.sfarsitulDupa(idx, td).titlu, 'Lead pierdut');
   assert.strictEqual(L.undeDuce(idx, idx.element('activitate:p/d'), { duce: 'mai-departe' }), 'cazul se închide: Lead pierdut');
   assert.strictEqual(L.undeDuce(idx, idx.element('activitate:p/c'), { duce: 'mai-departe' }), 'mai departe, la „Mesajul”');
+});
+
+// 2.49.0 (contractul 1.30, §19, 164): procesul chemat, în cuvintele aplicațiilor
+test('S289–S292: procesul chemat: ce urmează la „Gata”, ce așteaptă cazul, hotărârea și urmărirea din alt sistem', () => {
+  const el = (tip, id, titlu, parinte, campuri = {}, plus = {}) => ({ cheie: `${tip}:${id}`, tip, id, titlu, parinte, stare: null, responsabil: null, campuri, ...plus });
+  const chemat = (id, plus = {}) => ({ id, proces: 'proces:livrare', titlu: 'Livrarea mostrelor', responsabil: 'om:ana', sistem: null, dupa: 'activitate:p/a', cand: null, eticheta: null, apoi: null, sfarsit: null, trimite: null, ...plus });
+  const ies = (eticheta, duce, cheama = null) => ({ eticheta, duce, cheama, subproces: null, sfarsit: null, proces: null, decizie: null, trimite: null });
+  const task = (id, caz, activitate) => el('task', id, id, `caz:${caz}`, { caz, activitate, cos: null }, { stare: 'de_facut', responsabil: 'om:ana' });
+  const chemare = (plus) => ({ id: 'mostre', proces: 'livrare', titlu: 'Livrarea mostrelor', caz: null, stare: 'asteapta', task: null, continua: null, hotarare: null, ...plus });
+  const inst = {
+    contract: '1.30', la: 'acum', erori: [], schimbari: [], loc: { fel: 'organizatie' }, om: { id: 'ana', nume: 'Ana' }, actori: [{ ref: 'om:ana', fel: 'om', nume: 'Ana' }], rulari: [], vederi: {},
+    elemente: [
+      el('proces', 'p', 'Contractare', null, { dinAfara: [], sfarsituri: [{ id: 'semnat', titlu: 'Contract semnat', fel: 'rezultat' }], proceseChemate: [chemat('mostre'), chemat('vizita', { titlu: 'Vizita', dupa: 'activitate:p/b', cand: 'clientul vrea să vadă', sfarsit: 'semnat', sistem: { id: 'x', nume: 'Agenda', adresa: null } }), chemat('masuratori', { titlu: 'Măsurătorile', dupa: null, apoi: 'activitate:p/a' })] }),
+      el('proces', 'livrare', 'Livrarea mostrelor', null, {}),
+      el('activitate', 'p/a', 'Oferta', 'proces:p', { rol: null, decizie: null }),
+      el('activitate', 'p/b', 'Urmărirea', 'proces:p', { rol: null, decizie: null }),
+      el('activitate', 'p/c', 'Discuția', 'proces:p', { rol: null, decizie: { intrebare: 'Știm mărimea?', ia: null, iesiri: [ies('nu', 'cheama', 'masuratori'), ies('da', 'mai-departe')] } }),
+      el('caz', 'k', 'Hotel Lac', 'proces:p', { proces: 'p', subprocese: [], chemate: [chemare({ caz: 'l' })], chematDin: null }, { stare: 'deschis' }),
+      el('caz', 'l', 'Hotel Lac', 'proces:livrare', { proces: 'livrare', subprocese: [], chemate: [], chematDin: 'k', rezultat: null }, { stare: 'deschis' }),
+      el('caz', 'h', 'Hotel Munte', 'proces:p', { proces: 'p', subprocese: [], chemate: [chemare({ stare: 'fara-rezultat', caz: 'dus', task: 'task:th', hotarare: { intrebare: 'Ce urmează?', iesiri: ['Mergem mai departe', 'Îl cerem din nou', 'Închidem cazul'] } })] }, { stare: 'deschis' }),
+      el('caz', 's', 'Pensiunea', 'proces:p', { proces: 'p', subprocese: [], chemate: [chemare({ task: 'task:ts', continua: { proces: 'proces:livrare', titlu: 'Livrarea mostrelor', sistem: 'Curierat', adresa: 'https://c.example' } })] }, { stare: 'deschis' }),
+      task('ta', 'k', 'a'), task('tb', 'k', 'b'), task('th', 'h', null), task('ts', 's', null),
+    ],
+  };
+  const idx = L.indexeaza(inst);
+  const E = (k) => idx.element(k);
+  assert.strictEqual(L.chematulDupa(idx, E('activitate:p/a')).id, 'mostre');
+  assert.strictEqual(L.chematText(idx, L.chematulDupa(idx, E('activitate:p/a'))), 'procesul „Livrarea mostrelor” (răspunde Ana); îi așteptăm rezultatul, apoi mergem mai departe');
+  assert.deepStrictEqual(L.chemateLaInchidere(idx, E('task:tb')).map((x) => L.chematText(idx, x)), ['procesul „Vizita” (răspunde Ana), care se lucrează în Agenda; îi așteptăm rezultatul, apoi cazul se închide: Contract semnat']);
+  assert.deepStrictEqual(L.chemateLaInchidere(idx, E('task:ta')), [], 'cel chemat de fiecare dată nu se bifează, iar cel de pe o ieșire se alege');
+  assert.strictEqual(L.undeDuce(idx, E('activitate:p/c'), E('activitate:p/c').campuri.decizie.iesiri[0]), 'procesul „Măsurătorile” (răspunde Ana); îi așteptăm rezultatul, apoi ne întoarcem la „Oferta”');
+  // cazul care așteaptă
+  assert.strictEqual(L.asteaptaProcesul(E('caz:k')), 'Livrarea mostrelor');
+  const [n] = L.chemarileCazului(idx, E('caz:k'));
+  assert.deepStrictEqual([n.inainte, n.titlu, n.caz.id, n.asteapta], ['Așteaptă rezultatul procesului ', 'Livrarea mostrelor', 'l', true]);
+  assert.deepStrictEqual([L.stariChemate(E('caz:k')), L.stariChemate(E('caz:h'))], [{ mostre: 'asteapta' }, { mostre: 'hotarare' }]);
+  assert.deepStrictEqual([L.deHotarat(E('caz:h')), L.deHotarat(E('caz:k'))], ['Livrarea mostrelor', null]);
+  // hotărârea: întrebarea și ieșirile vin din program
+  const d = L.deciziaTaskului(idx, E('task:th'));
+  assert.deepStrictEqual([d.intrebare, L.iesiriFinale(d).map((e) => L.undeDuce(idx, null, e))], ['Ce urmează?', ['cazul merge mai departe de aici, fără rezultatul acela', 'se cheamă încă o dată „Livrarea mostrelor”', 'cazul se închide']]);
+  // urmărirea din alt sistem: fără decizie, cu adresa
+  assert.strictEqual(L.deciziaTaskului(idx, E('task:ts')), null);
+  assert.strictEqual(L.chemareaTaskului(idx, E('task:ts')).stare, 'asteapta');
+  assert.deepStrictEqual([L.chemarileCazului(idx, E('caz:s'))[0].dupa, L.chemarileCazului(idx, E('caz:s'))[0].adresa], [', care se lucrează în Curierat', 'https://c.example']);
+  // un instantaneu de dinainte, fără câmpurile noi
+  assert.deepStrictEqual([L.chemarileCazului(idx, { stare: 'deschis', campuri: {} }), L.asteaptaProcesul({ stare: 'deschis', campuri: {} })], [[], null]);
 });

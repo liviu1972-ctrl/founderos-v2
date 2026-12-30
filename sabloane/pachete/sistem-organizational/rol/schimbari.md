@@ -4,6 +4,16 @@ Ce privește organizația, scris la sursa pachetului de câte ori o versiune nou
 
 Când harta spune că am schimbări necitite, urmez [îndrumarea schimbărilor](indrumari/schimbari.md).
 
+## 0.1.19, 30 decembrie 2026: metodologia 1.11, procesul chemat
+
+Metodologia din biblioteca mea e acum versiunea 1.11. Un proces poate chema alt proces și îi așteaptă rezultatul: Contractarea cheamă „Livrarea mostrelor”, apoi continuă.
+
+- **Întrebarea pe care o pun** la o bucată de lucru mai mare: „Lucrul acesta ar exista și fără procesul de față?” Nu: e subproces. Da, și ne întoarcem cu rezultatul: e proces chemat. Da, și nu ne mai întoarcem: e un sfârșit cu trimitere.
+- **Pe diagramă**, procesul chemat e o cutie cu margine groasă, cu cine răspunde de el, pe banda „Alte procese”. Rolurile lui nu primesc bandă aici, iar banda celor din afară rămâne doar pentru cine nu e din organizație.
+- **Cazul** de aici așteaptă deschis. Când rezultatul vine, merge singur mai departe; când procesul chemat se încheie fără rezultat, omul de aici hotărăște ce urmează.
+
+Ce fac aici: procesele scrise până acum rămân valide și se desenează; nu le rescriu singur. Dacă găsesc un subproces care există și singur, un alt proces scris la „cei din afară” sau o activitate care doar așteaptă rezultatul altui proces, îi propun responsabilului procesului forma nouă, din `cunoastere/diagrama.md`; o păstrează el.
+
 ## 0.1.18, 30 decembrie 2026: metodologia 1.10, granița procesului cu cei din afară
 
 Metodologia din biblioteca mea e acum versiunea 1.10. E despre locul unde procesul se întâlnește cu cei din afară (clientul, furnizorul, o instituție):

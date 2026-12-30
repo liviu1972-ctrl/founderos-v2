@@ -21,7 +21,7 @@ const AJUTOR = `Taskurile locului founderOS. Răspunsul e JSON.
   bifeaza <id> '<json>'              { versiune, pas, gata?: true }
   comenteaza <id> '<json>'           { text, mentiuni?: ["om:x"] }
   contribuie <id> '<json>'           { rezumat, stare?: gata|partiala|blocata, pas? }
-  incheie <id> '<json>'              { versiune, rezultat: reusita|nereusita|anulata, explicatie, subprocese?: [id] }   explicația e obligatorie, în afară de reușită
+  incheie <id> '<json>'              { versiune, rezultat: reusita|nereusita|anulata, explicatie, subprocese?: [id], cheama?: id }   explicația e obligatorie, în afară de reușită
   muta <id> --in <organizație> ['<json>']   doar în locul personal: mută un task deschis, fără caz, într-o organizație a ta
                                      (numele ei, „Atelier Nord”, sau id-ul); { caz } | { cazNou: { proces, titlu, inAfara? } } |
                                      { proiect, livrabil? }; fără JSON, task liber acolo
@@ -39,7 +39,8 @@ Un task închis se redeschide cu modifica și o stare deschisă (de_facut, in_lu
 La un task al unui caz, încheiat cu „reusita”, răspunsul are și „urmator” (taskul activității următoare sau null) și „cazInchis”.
 La un caz fără activități, ultimul task închis (cu orice rezultat) aduce „ultimulTask”: true și „cazul”: { id, titlu }:
 întreabă omul „A fost ultimul task. Închizi și cazul?” și, la „da”, caz.js inchide <id> cu rezultatul lui.
-„subprocese” spune ce subprocese ale procesului se aplică de aici înainte în acest caz.
+„subprocese” spune ce subprocese ale procesului se aplică de aici înainte în acest caz. „cheama”: id-ul unui proces chemat cu
+„cand” (procese_chemate), când se aplică; cazul lui se deschide singur („chemat”), iar cel de aici îi așteaptă rezultatul.
 
 ${FORMA}
 Cine scrie: "de" în JSON („om:<id>” sau „rol:<id>”, și pentru rolurile personale: „rol:personal-asistent”); implicit, omul de la calculator.
@@ -134,14 +135,19 @@ function main(argv0) {
     case 'incheie': {
       const subprocese = json.subprocese || [];
       const iesire = json.iesire || null;
+      const cheama = json.cheama || null;
+      delete json.cheama;
       delete json.subprocese;
       delete json.iesire;
       // un subproces greșit se refuză înainte de închidere, nu după: altfel taskul ar rămâne închis și cazul pe loc
       // (la un task fără caz, subprocesele nu au sens și se lasă deoparte, fără să fie cerut modulul cazurilor)
-      const inainte = subprocese.length || iesire || json.rezultat === 'reusita' ? t.gaseste(loc, id) : null;
+      const inainte = subprocese.length || iesire || cheama || json.rezultat === 'reusita' ? t.gaseste(loc, id) : null;
       if (inainte && inainte.caz && json.rezultat === 'reusita' && subprocese.length) require('./nucleu/cazuri').verificaSubprocese(loc, inainte, subprocese);
       // decizia (17 nov.): la o activitate cu decizie, cine închide cu reușită alege ieșirea; altfel refuzul vine înainte
-      if (inainte && inainte.caz && inainte.activitate) require('./nucleu/cazuri').verificaIesirea(loc, inainte, iesire, json.rezultat);
+      if (cheama && json.rezultat !== 'reusita') throw eroare('validare', '„cheama” se spune doar la o încheiere cu reușită: doar ea duce cazul mai departe.');
+      if (cheama) require('./nucleu/cazuri').verificaChemarea(loc, inainte, cheama);
+      const hotarare = inainte && inainte.caz ? require('./nucleu/cazuri').hotarareaTaskului(loc, inainte) : null;
+      if (hotarare || (inainte && inainte.caz && inainte.activitate)) require('./nucleu/cazuri').verificaIesirea(loc, inainte, iesire, json.rezultat);
       else if (iesire) throw Object.assign(new Error('Ieșirea unei decizii se alege doar la taskul unei activități dintr-un caz.'), { cod: 'validare' });
       const T = t.incheie(loc, id, json, A);
       // la orice rezultat: un task pus de om, ultimul deschis al unui caz ajuns la capăt, închide cazul (§8)
@@ -149,12 +155,12 @@ function main(argv0) {
       // Ștafeta cazului: taskul activității următoare sau, după ultima, închiderea cazului. Modulul se cere abia aici:
       // taskurile fără caz nu au nevoie de el. O încheiere reluată trece din nou pe aici și duce ștafeta la capăt.
       // `deTrimis` (30 dec.): gestul de pe ieșirea aleasă, de amintit omului; programul nu trimite nimic
-      const { urmator, cazInchis, cazNou, mesaj, ultimulTask, cazul, deTrimis } = require('./nucleu/cazuri').dupaInchidere(loc, T, { subprocese, iesire }, A);
+      const { urmator, cazInchis, cazNou, chemat, mesaj, ultimulTask, cazul, deTrimis } = require('./nucleu/cazuri').dupaInchidere(loc, T, { subprocese, iesire, cheama }, A);
       // 19 dec.: la cazul fără ștafetă, ultimul task închis: „A fost ultimul task. Închizi și cazul?” (cazul, în „cazul”,
       // fiindcă „caz” e deja id-ul cazului taskului)
       const ultimul = ultimulTask ? { ultimulTask: true, cazul } : {};
-      if (json.rezultat !== 'reusita') return cazInchis ? { ...T, cazInchis, ...ultimul } : { ...T, ...ultimul };
-      return { ...T, urmator, cazInchis, ...(cazNou ? { cazNou } : {}), ...(mesaj ? { mesaj } : {}), ...(deTrimis ? { deTrimis } : {}), ...ultimul };
+      if (json.rezultat !== 'reusita') return { ...T, ...(cazInchis ? { cazInchis } : {}), ...(urmator ? { urmator } : {}), ...(mesaj ? { mesaj } : {}), ...ultimul };
+      return { ...T, urmator, cazInchis, ...(cazNou ? { cazNou } : {}), ...(chemat ? { chemat: { id: chemat.id, proces: chemat.proces, titlu: chemat.titlu } } : {}), ...(mesaj ? { mesaj } : {}), ...(deTrimis ? { deTrimis } : {}), ...ultimul };
     }
     // 19 dec. (punctul 7): mutarea unui task personal într-o organizație a omului; JSON-ul, dacă e, e restul destinației
     // ({ caz } | { cazNou: { proces, titlu, inAfara? } } | { proiect, livrabil? }); fără el, task liber acolo

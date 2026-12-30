@@ -260,15 +260,15 @@ function declansator(v) {
 // fazele (`faze`), la subproces responsabilul, rezultatul și eticheta; la activitate `asteapta` și `decizie`.
 
 const FELURI_SFARSIT = ['rezultat', 'fara-rezultat'];
-const FELURI_IESIRE = ['mai-departe', 'subproces', 'sfarsit', 'proces', 'decizie'];
+const FELURI_IESIRE = ['mai-departe', 'subproces', 'sfarsit', 'proces', 'decizie', 'cheama'];
 const harti = (v) => (Array.isArray(v) ? v : []).filter(eHarta);
 
-// Unde duce o ieșire a unei decizii, scrisă `duce: mai-departe | subproces:<id> | sfarsit:<id> | proces:<id>`.
+// Unde duce o ieșire a unei decizii, scrisă `duce: mai-departe | subproces:<id> | sfarsit:<id> | proces:<id> | cheama:<id>`.
 // Una necitită are `fel: null` și textul scris, ca `verifica` s-o poată spune.
 function duce(v) {
   const s = text(v);
   if (s === 'mai-departe') return { fel: 'mai-departe', id: null, scris: s };
-  const m = /^(subproces|sfarsit|proces):([a-z0-9][a-z0-9-]*)$/.exec(s || '');
+  const m = /^(subproces|sfarsit|proces|cheama):([a-z0-9][a-z0-9-]*)$/.exec(s || '');
   return m ? { fel: m[1], id: m[2], scris: s } : { fel: null, id: null, scris: s };
 }
 
@@ -363,6 +363,14 @@ function formaProces(id, d) {
         // diagrama (17 nov.): cine răspunde de subproces (un rol), rezultatul lui intermediar, textul scurt de pe săgeată
         responsabil: text(s.responsabil), rezultat: text(s.rezultat), eticheta: text(s.eticheta),
       })),
+    // 30 dec. (§19, 164; metodologia 1.11): procesele chemate: există și singure, cu responsabilul și cazurile lor, iar cazul
+    // de aici le așteaptă rezultatul. `dupa` (activitatea principală după care se cheamă; din ieșirea unei decizii,
+    // `duce: cheama:<id>`, lipsește), `cand` (doar când o cere cine închide taskul; fără el, de fiecare dată), `apoi` ca la
+    // subproces (fără el, activitatea următoare) și `trimite`, ce primește cineva din afară de la procesul chemat.
+    chemate: harti(d.procese_chemate).map((x) => ({
+      id: text(x.id) || text(x.proces), proces: text(x.proces), dupa: text(x.dupa), cand: text(x.cand), eticheta: text(x.eticheta),
+      apoi: sfarsitDin(x.apoi) ? null : text(x.apoi), sfarsit: sfarsitDin(x.apoi), trimite: trimite(x.trimite),
+    })),
     dinAfara: harti(d.din_afara).map((x) => ({ id: text(x.id), titlu: text(x.titlu) || text(x.id) })),
     sfarsituri: harti(d.sfarsituri).map((x) => ({ id: text(x.id), titlu: text(x.titlu) || text(x.id), fel: text(x.fel) || 'fara-rezultat', proces: text(x.proces) })),
     faze: harti(d.faze).map((x) => ({ id: text(x.id), titlu: text(x.titlu) || text(x.id), activitati: [...new Set(lista(x.activitati))] })),
@@ -458,6 +466,7 @@ function tintaIesirii(p, e) {
   if (d.fel === 'mai-departe') return { fel: d.fel };
   if (d.fel === 'subproces') { const s = p.subprocese.find((x) => x.id === d.id); return s ? { fel: d.fel, subproces: s } : null; }
   if (d.fel === 'sfarsit') { const s = p.sfarsituri.find((x) => x.id === d.id); return s ? { fel: d.fel, sfarsit: s } : null; }
+  if (d.fel === 'cheama') { const c = p.chemate.find((x) => x.id === d.id); return c && c.proces && c.proces !== p.id ? { fel: d.fel, chemat: c } : null; }
   return d.id && d.id !== p.id ? { fel: d.fel, proces: d.id } : null;
 }
 
@@ -506,6 +515,15 @@ function goluri(loc, p, activ = activitatileProcesului(loc, p), executie = null)
     else folosit(s.responsabil, false);
     if (!s.cand) pune('lamurit', ks, null, `Când se aplică subprocesul „${nume}”?`);
     if (!s.apoi && !s.sfarsit && !s.dupa && !dinDecizii.has(s.id)) pune('lamurit', ks, null, `De unde pleacă și unde se întoarce cazul după subprocesul „${nume}”?`);
+  }
+  // procesele chemate (30 dec.): de unde se cheamă și cine răspunde de ele
+  const chemateDinDecizii = new Set(activ.flatMap((a) => iesiriFinale(a.decizie)).filter((e) => e.duce.fel === 'cheama').map((e) => e.duce.id));
+  for (const c of p.chemate) {
+    const q = c.proces && ID.test(c.proces) && exista(loc, cale.proces(c.proces)) ? unul(loc, cale.proces(c.proces), (d) => formaProces(c.proces, d), []) : null;
+    if (!q) continue;
+    if (!c.dupa && !chemateDinDecizii.has(c.id)) pune('lamurit', `proces:${p.id}`, null, `După ce activitate chemăm procesul „${q.titlu}”?`);
+    if (!q.responsabil) pune('lamurit', `proces:${p.id}`, null, `Cine răspunde de procesul „${q.titlu}”, pe care îl chemăm de aici?`);
+    if (c.trimite && c.trimite.cui && !c.trimite.ce && !c.trimite.obiect) pune('lamurit', `proces:${p.id}`, null, `Ce primește „${(p.dinAfara.find((y) => y.id === c.trimite.cui) || { titlu: c.trimite.cui }).titlu}” de la procesul „${q.titlu}”?`);
   }
   for (const [rol, deOm] of roluri) {
     const f = fisa(loc, rol);
@@ -927,6 +945,14 @@ function verifica(loc) {
   return probleme;
 }
 
+// Procesul `id` îl cheamă pe `tinta`, direct sau prin alte procese chemate.
+function cheamaPe(loc, id, tinta, vazute = new Set()) {
+  if (vazute.has(id) || !ID.test(String(id)) || !exista(loc, cale.proces(id))) return false;
+  vazute.add(id);
+  const p = unul(loc, cale.proces(id), (d) => formaProces(id, d), []);
+  return !!p && p.chemate.some((c) => c.proces && (c.proces === tinta || cheamaPe(loc, c.proces, tinta, vazute)));
+}
+
 // Verificările adăugirilor pentru diagramă (docs/diagrama-procesului.md, punctul 5): cei din afară, sfârșiturile, fazele,
 // „asteapta” și decizia fiecărei activități. Ce lipsește (un rol, o a doua ieșire) nu e greșit: e un gol (`goluri`).
 function verificaDiagrama(loc, p, activ, pb) {
@@ -945,6 +971,19 @@ function verificaDiagrama(loc, p, activ, pb) {
   const afara = new Set(p.dinAfara.map((x) => x.id));
   for (const x of p.dinAfara) if (x.id && fisa(loc, x.id)) pb(`cel din afară „${x.id}” are același id cu un rol al locului: numește-l altfel`);
   const procesExista = (id) => ID.test(String(id)) && exista(loc, cale.proces(id));
+  // 30 dec. (§19, 164): procesele chemate. Un proces care se cheamă pe sine, direct sau prin altele, ar deschide cazuri la nesfârșit.
+  unic(p.chemate, 'procesul chemat');
+  for (const c of p.chemate) {
+    const cc = (m) => pb(`procesul chemat „${c.id || ''}”: ${m}`);
+    if (!c.proces) { cc('„proces” lipsește: id-ul procesului chemat'); continue; }
+    if (c.proces === p.id) { cc('e chiar acesta: un proces nu se cheamă pe sine'); continue; }
+    if (!procesExista(c.proces)) { cc(`procesul „${c.proces}” nu există`); continue; }
+    if (cheamaPe(loc, c.proces, p.id)) cc(`„${c.proces}” îl cheamă, la rândul lui, pe „${p.id}”: cazurile s-ar deschide în cerc`);
+    if (c.dupa && !p.activitati.includes(c.dupa)) cc(`„dupa: ${c.dupa}” nu e o activitate principală a procesului`);
+    if (c.apoi && !p.activitati.includes(c.apoi)) cc(`„apoi: ${c.apoi}” nu e o activitate principală a procesului și nici un sfârșit (sfarsit:<id>)`);
+    if (c.sfarsit && !p.sfarsituri.some((x) => x.id === c.sfarsit)) cc(`„apoi: sfarsit:${c.sfarsit}” duce la un sfârșit care nu e în sfarsituri`);
+    if (c.dupa && !c.cand && p.chemate.some((x) => x !== c && x.dupa === c.dupa && !x.cand && x.id < c.id)) cc(`după „${c.dupa}” se cheamă deja alt proces de fiecare dată: unul singur odată; celuilalt spune-i „cand”`);
+  }
   for (const s of p.sfarsituri) {
     if (!FELURI_SFARSIT.includes(s.fel)) pb(`sfârșitul „${s.id}”: fel „${s.fel}”: ${FELURI_SFARSIT.join(', ')}`);
     if (s.proces && (s.proces === p.id || !procesExista(s.proces))) pb(`sfârșitul „${s.id}”: procesul „${s.proces}” nu există${s.proces === p.id ? ' (e chiar acesta)' : ''}`);
@@ -976,6 +1015,7 @@ function verificaDiagrama(loc, p, activ, pb) {
     if (!t.cui) spune(`${unde}: „trimite” spune cui, unul singur: { cui: <din_afara>, ce: "…" } sau { cui: <din_afara>, obiect: <obiect> }`);
     else if (!afara.has(t.cui)) spune(`${unde}: „trimite” la „${t.cui}”, care nu e unul din cei din afară ai procesului (din_afara); între roluri se predă prin „rezultat”`);
   };
+  for (const c of p.chemate) gest(c.trimite, 'ce pleacă', (m) => pb(`procesul chemat „${c.id || ''}”: ${m}`));
   const dinDecizie = new Map();
   for (const a of activ.values()) {
     const ab = (m) => pb(`activitatea „${a.id}”: ${m}`);
@@ -1000,7 +1040,7 @@ function verificaDiagrama(loc, p, activ, pb) {
     const principala = p.activitati.includes(a.id);
     for (const e of iesiriFinale(d)) {
       const t = e.duce;
-      if (!t.fel) { ab(`ieșirea „${e.eticheta || ''}”: „duce: ${t.scris || ''}” nu se citește (mai-departe, subproces:<id>, sfarsit:<id>, proces:<id>, sau o decizie scrisă sub ea, cel mult ${ROMBURI_LA_RAND} la rând)`); continue; }
+      if (!t.fel) { ab(`ieșirea „${e.eticheta || ''}”: „duce: ${t.scris || ''}” nu se citește (mai-departe, subproces:<id>, sfarsit:<id>, proces:<id>, cheama:<id>, sau o decizie scrisă sub ea, cel mult ${ROMBURI_LA_RAND} la rând)`); continue; }
       if (t.fel === 'subproces') {
         const s = p.subprocese.find((x) => x.id === t.id);
         if (!s) { ab(`ieșirea „${e.eticheta}” duce la subprocesul „${t.id}”, care nu e în proces`); continue; }
@@ -1008,6 +1048,12 @@ function verificaDiagrama(loc, p, activ, pb) {
         if (s.dupa && s.dupa !== a.id) ab(`ieșirea „${e.eticheta}” duce la subprocesul „${t.id}”, care are „dupa: ${s.dupa}”; ieșirea îi ține locul lui „dupa”`);
         if (dinDecizie.has(t.id) && dinDecizie.get(t.id) !== a.id) ab(`subprocesul „${t.id}” e deja ieșirea deciziei activității „${dinDecizie.get(t.id)}”`);
         dinDecizie.set(t.id, a.id);
+      }
+      if (t.fel === 'cheama') {
+        const c = p.chemate.find((x) => x.id === t.id);
+        if (!c) { ab(`ieșirea „${e.eticheta}” cheamă „${t.id}”, care nu e în procese_chemate`); continue; }
+        if (!principala) ab(`ieșirea „${e.eticheta}” cheamă un proces, dar activitatea e într-un subproces: un proces se cheamă de pe o activitate principală`);
+        if (c.dupa && c.dupa !== a.id) ab(`ieșirea „${e.eticheta}” cheamă „${t.id}”, care are „dupa: ${c.dupa}”; ieșirea îi ține locul lui „dupa”`);
       }
       if (t.fel === 'sfarsit' && !p.sfarsituri.some((x) => x.id === t.id)) ab(`ieșirea „${e.eticheta}” duce la sfârșitul „${t.id}”, care nu e în sfarsituri`);
       if (t.fel === 'proces' && (t.id === p.id || !procesExista(t.id))) ab(`ieșirea „${e.eticheta}” duce la procesul „${t.id}”, care nu există${t.id === p.id ? ' (e chiar acesta)' : ''}`);
@@ -1131,9 +1177,11 @@ function hartaOrganizatiei(loc) {
     };
     const principale = p.activitati.length ? p.activitati.map(una).join(' → ') : 'fără activități';
     const sub = p.subprocese.filter((s) => s.id).map((s) => ` Subproces \`${s.id}\`${s.cand ? ` (${peRand(s.cand)})` : ''}: ${s.activitati.map(una).join(' → ') || 'fără activități'}.`).join('');
+    // 30 dec.: procesele chemate, al căror rezultat e așteptat aici
+    const chemate = p.chemate.filter((c) => c.proces).map((c) => ` Cheamă procesul \`${c.proces}\`${c.dupa && act.get(c.dupa) ? ` după „${peRand(act.get(c.dupa).titlu)}”` : ''}${c.cand ? ` (${peRand(c.cand)})` : ''} și îi așteaptă rezultatul.`).join('');
     // §7 (17 nov.): sistemul de lucru se spune doar când nu e cel de bază
     const unde = p.sistemDeLucru === BAZA ? '' : `, cazurile în ${peRand(sistemulProcesului(loc, p, sisteme).nume)}`;
-    return `- **${peRand(p.titlu)}** (\`${p.id}\`${divizia(p)}), ${pornirea(p)}${unde}: ${principale}${sub ? '.' : ''}${sub}`;
+    return `- **${peRand(p.titlu)}** (\`${p.id}\`${divizia(p)}), ${pornirea(p)}${unde}: ${principale}${sub || chemate ? '.' : ''}${sub}${chemate}`;
   };
   // 30 dec.: cu `declansatoare`, prin ce pornește, cu numele lor, ca asistentul să știe ce să întrebe la deschiderea cazului
   const pornirea = (p) => {

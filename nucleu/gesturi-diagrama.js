@@ -175,6 +175,9 @@ function aplica(loc, { om, proces, propunere = null, benzi = null, ...g }) {
     if (a.sub && a.lista.length === 1) throw eroare('validare', `„${t}” e singura activitate a subprocesului „${titlulSub(a.sub)}”. Scoate subprocesul vorbind.`, 'activitate');
     const pleaca = subprocese.find((s) => s.dupa === id);
     if (pleaca) throw eroare('validare', `Subprocesul „${titlulSub(pleaca)}” pornește după „${t}”. O scoți vorbind, ca asistentul să știe de unde pornește de acum.`, 'activitate');
+    // 30 dec.: la fel, un proces chemat după ea sau care se întoarce la ea
+    const chemat = (Array.isArray(P.procese_chemate) ? P.procese_chemate : []).filter(eHarta).find((c) => c.dupa === id || c.apoi === id);
+    if (chemat) { let nume = String(chemat.proces); try { nume = model.proces(loc, nume).titlu; } catch { /* rămâne id-ul */ } throw eroare('validare', `Procesul „${nume}” ${chemat.dupa === id ? `se cheamă după „${t}”` : `se întoarce la „${t}”`}. O scoți vorbind, ca asistentul să știe de unde se cheamă și unde se întoarce de acum.`, 'activitate'); }
     if (!a.sub && principale.length === 1 && subprocese.length) throw eroare('validare', `„${t}” e singura activitate principală, iar procesul are subprocese. O scoți vorbind.`, 'activitate');
     const intorc = subprocese.filter((s) => s.apoi === id);
     if (intorc.length) {

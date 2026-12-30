@@ -34,6 +34,8 @@ membrilor organizației. Un asemenea caz nu se închide singur: la ultimul task 
 omul îl închide cu caz.js inchide. La un proces ținut în alt sistem de lucru, cazul se deschide aici doar cu
 "inAfara": true (lucrat în afara sistemului; responsabilul procesului îl vede și răspunde cu in-afara).
 Un subproces se aplică doar dacă o spune cine încheie taskul dinaintea lui: task.js incheie … "subprocese": ["<id>"].
+Un proces chemat (procese_chemate) își deschide singur cazul, iar cel de aici îl așteaptă („chemate”, „asteapta”): când acela se
+încheie cu rezultat, apare taskul următor de aici; fără rezultat, un task de hotărâre. Cazul chemat spune din ce caz („chemat_din”).
 
 ${FORMA}
 Cine scrie: "de" în JSON („om:<id>” sau „rol:<id>”, și pentru rolurile personale: „rol:personal-asistent”); implicit, omul de la calculator.`;
@@ -69,6 +71,7 @@ function main(argv) {
       const taskuri = t.toate(loc).filter((x) => x.caz && !x.cos && DESCHISE.includes(x.stare));
       const lista = c.toate(loc).filter((x) => toateFlag || x.stare === 'deschis').sort((a, b) => String(a.deschis_la).localeCompare(String(b.deschis_la))).map((x) => ({
         id: x.id, proces: x.proces, titlu: x.titlu, stare: x.stare, declansator: x.declansator, deschis_de: x.deschis_de, deschis_la: x.deschis_la, materiale: materiale(x),
+        ...(x.stare === 'deschis' && c.asteptata(x) ? { asteapta: { proces: c.asteptata(x).proces, caz: c.asteptata(x).caz } } : {}),
         taskuri_deschise: taskuri.filter((y) => y.caz === x.id).map((y) => ({ id: y.id, activitate: y.activitate, responsabil: y.responsabil, termen: y.termen })),
       }));
       // un fișier de caz care nu se poate citi se spune, nu se sare în tăcere

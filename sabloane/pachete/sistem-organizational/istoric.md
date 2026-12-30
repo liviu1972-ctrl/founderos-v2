@@ -2,6 +2,10 @@
 
 Schimbările de formă ale pachetului, cele mai noi sus: ce s-a adăugat, ce s-a mutat, după ce rețetă. Istoricul nu ajunge în organizații și nu le cere rolurilor să recitească nimic; ce privește o organizație se scrie în `rol/schimbari.md`.
 
+## 0.1.19, 30 decembrie 2026: metodologia 1.11, procesul chemat
+
+Cartea `biblioteca/metodologia.md` e acum metodologia 1.11, întocmai, în aceeași formă ca 1.10. `biblioteca/diagrama-procesului.md` (punctele 2 și 5), `cunoastere/scrierea-proceselor.md` (întrebarea „Lucrul acesta ar exista și fără procesul de față?”), `cunoastere/puncte-slabe-si-goluri.md` (golurile noi) și `cunoastere/surse.md` spun procesul chemat, cu întoarcere. Forma din fișiere e în pagina locului `cunoastere/diagrama.md`, adusă de program. Hotărârea lui Liviu, 30 dec.
+
 ## 0.1.18, 30 decembrie 2026: metodologia 1.10, granița procesului
 
 Cartea `biblioteca/metodologia.md` e acum metodologia 1.10, întocmai, în aceeași formă ca 1.9. `biblioteca/diagrama-procesului.md` (punctele 2, 3 și 5), `cunoastere/scrierea-proceselor.md` (declanșatoarele, cei din afară, gestul mic, sfârșitul unui subproces, citirea unei diagrame aduse), `cunoastere/puncte-slabe-si-goluri.md` (golurile noi) și `cunoastere/surse.md` spun granița cu cei din afară. Forma din fișiere e în pagina locului `cunoastere/diagrama.md`, adusă de program. Hotărârea lui Liviu, 30 dec.

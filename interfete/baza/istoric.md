@@ -1,5 +1,11 @@
 # Istoricul interfeței de bază
 
+## 2.49.0, 30 dec. 2026
+
+Procesul chemat, cu întoarcere (metodologia 1.11, contractul 1.30; Liviu, 30 dec., pe Contractarea de la Yobi Manufacturing). Un proces care cheamă alt proces și îi așteaptă rezultatul îl arată ca o cutie cu margine groasă, cu numele lui și cine răspunde, pe banda „Alte procese”, care apare doar când e nevoie; rolurile din el nu primesc bandă aici. Clicul pe cutie deschide diagrama lui, iar ce dă el cuiva din afară pleacă de la cutie, cu săgeată punctată. În vederea „Listă”, procesul chemat stă după activitatea de la care se cheamă. O activitate de la care se cheamă un proces sau la care se întoarce nu se șterge cu mouse-ul, ci vorbind.
+
+Săgeata unei ramuri de sub o activitate nu mai trece prin sfârșitul care stă în drumul ei (se vedea pe telefon). La ultima activitate, a doua din două decizii la rând stă pe drumul principal și când ieșirea ei e scrisă spre sfârșitul cu rezultat; înainte atârna lângă drum, iar răspunsul primei se ascundea sub romb.
+
 ## 2.48.0, 30 dec. 2026
 
 Granița procesului cu cei din afară (metodologia 1.10, contractul 1.29; Liviu, 30 dec., pe Contractarea de la Yobi Manufacturing). Pe diagramă: câte un cerc pentru fiecare declanșator, pe banda celui care pornește; plicul sau obiectul primit de cineva din afară, cu săgeată punctată de la cine trimite; sfârșitul, un cerc cu margine groasă, pe banda unde s-a petrecut ultimul lucru. Săgeata punctată are un singur înțeles: ce pleacă la cineva din afară; subprocesul pornit „oricând” și trimiterea în alt proces au săgeți pline.

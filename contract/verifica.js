@@ -98,7 +98,10 @@
 // 1.29 (30 dec., granița cu cei din afară; §19, 163), doar adăugiri: la proces, `declansatoare` (prin ce poate porni și
 // cine îl pornește); la activitate și la ieșirea unei decizii, `trimite` (ce pleacă și cui); la subproces, `sfarsit` (unde se
 // încheie singur); la caz, `pornitPrin`; la `caz.deschide`, `prin`; la `task.incheie`, `deTrimis`.
-const VERSIUNE = '1.29';
+// 1.30 (30 dec., procesul chemat, cu întoarcere; §19, 164), doar adăugiri: la proces, `proceseChemate`; la ieșirea unei
+// decizii, `duce: cheama` și `cheama`; la caz, `chemate` (cu starea și, fără rezultat, hotărârea) și `chematDin`; la
+// `task.incheie`, `cheama` la cerere și `chemat` la răspuns.
+const VERSIUNE = '1.30';
 // 1.16: gesturile pe lucrul pregătit; lista lor e a programului (`nucleu/pregatite.js`), aici doar valorile.
 const GESTURI = ['pastreaza', 'corecteaza', 'scoate', 'nu-acum', 'nu-e-cazul', 'facut', 'bagheta', 'in-chat', 'razgandire'];
 const APLICATII_OM = ['founderos', 'zona-de-lucru'];
@@ -200,7 +203,7 @@ const PARTI = {
   gol: { grav: ['opreste', 'lamurit', 'nesigur'], element: 'k?', parte: ['decizie', 'rol', 'obiect', null], intrebare: 's' },
   // 1.19: `criteriu`, după care se alege
   decizie: { intrebare: 's?', ia: 's?', iaDinAfara: 'b', criteriu: 's?', iesiri: { l: 'iesire' } },
-  iesire: { eticheta: 's', duce: ['mai-departe', 'subproces', 'sfarsit', 'proces', 'decizie', null], subproces: 'k?', sfarsit: 's?', proces: 'k?', decizie: { o: 'decizie', nul: true }, trimite: { o: 'trimitere', nul: true } },
+  iesire: { eticheta: 's', duce: ['mai-departe', 'subproces', 'sfarsit', 'proces', 'decizie', 'cheama', null], subproces: 'k?', sfarsit: 's?', proces: 'k?', decizie: { o: 'decizie', nul: true }, trimite: { o: 'trimitere', nul: true }, cheama: 's?' },
   pasProcedura: { numar: 'n', titlu: 's', text: 's' },
   // 1.6: un rând din conversația omului cu agentul pe o propunere; ce n-ar merge în procesul propus
   replica: { de: ['om', 'agent'], text: 's', la: 's', loc: 's?', cost: 'n?' },
@@ -382,6 +385,10 @@ const PARTI = {
   // 1.29: ce pleacă la cineva din afară: textul de arătat și obiectul, când e unul; prin ce poate porni un proces
   trimitere: { cui: 's?', ce: 's?', obiect: { o: 'obiectInStare', nul: true } },
   pornire: { id: 's', titlu: 's', cine: 's?', dinAfara: 'b' },
+  // 1.30: un proces chemat (la proces: de unde se cheamă și unde se întoarce) și o chemare a unui caz
+  procesChemat: { id: 's', proces: 'k?', titlu: 's', responsabil: 'a?', sistem: { o: 'sistem', nul: true }, dupa: 'k?', cand: 's?', eticheta: 's?', apoi: 'k?', sfarsit: 's?', trimite: { o: 'trimitere', nul: true } },
+  chemare: { id: 's', proces: 's', titlu: 's', caz: 's?', stare: ['asteapta', 'venit', 'fara-rezultat'], task: 'k?', continua: { o: 'continuare', nul: true }, hotarare: { o: 'hotarareChemare', nul: true } },
+  hotarareChemare: { intrebare: 's', iesiri: '[s]' },
 };
 // 1.9: modelul panoului de onboarding, `GET /server/profil` (doar în locul personal). O zonă fără date e null.
 const PANOU = {
@@ -447,6 +454,8 @@ const CAMPURI = {
     benzi: '[s]',
     // 1.29: prin ce poate porni, fiecare cu cel care pornește
     declansatoare: { l: 'pornire' },
+    // 1.30: procesele chemate, al căror rezultat e așteptat aici
+    proceseChemate: { l: 'procesChemat' },
     // 1.8: la un proces cu declanșator automat (altfel null)
     ultimulRezultat: { o: 'rezultatAutomat', nul: true }, urmatoareaRulare: 's?',
   },
@@ -466,7 +475,7 @@ const CAMPURI = {
   // 1.6: `continuaIn`, procesul din alt sistem de lucru în care continuă cazul închis (sau null)
   // 1.26: `inAfara`, `sfarsitAles` (sau null) și `faraStafeta`, socotit
   // 1.29: `pornitPrin`, id-ul declanșatorului ales la deschidere
-  caz: { proces: 's', declansator: DECLANSATOARE, pornitPrin: 's?', deschisDe: 's', deschisLa: 's', inchisLa: 's?', rezultat: 's?', subprocese: '[s]', taskuri: '[k]', context: 's', fisiere: { l: 'fisier' }, sfarsit: 's?', trimisIn: 's?', dinCaz: 's?', continuaIn: { o: 'continuare', nul: true }, inAfara: { o: 'inAfara', nul: true }, sfarsitAles: { o: 'sfarsitAles', nul: true }, faraStafeta: 'b' },
+  caz: { proces: 's', declansator: DECLANSATOARE, pornitPrin: 's?', deschisDe: 's', deschisLa: 's', inchisLa: 's?', rezultat: 's?', subprocese: '[s]', taskuri: '[k]', context: 's', fisiere: { l: 'fisier' }, sfarsit: 's?', trimisIn: 's?', dinCaz: 's?', chemate: { l: 'chemare' }, chematDin: 's?', continuaIn: { o: 'continuare', nul: true }, inAfara: { o: 'inAfara', nul: true }, sfarsitAles: { o: 'sfarsitAles', nul: true }, faraStafeta: 'b' },
   // 1.15: elementele din metodologia 1.3, §7; `orizont` e o dată AAAA-LL-ZZ, `revizuire` una din REVIZUIRI
   strategie: { descriere: 's', directia: 's', deCe: 's', obiectiv: 's?', masura: 's?', tinta: 's?', orizont: 's?', revizuire: 's?' },
   // 1.17: termenul promis; la unul pregătit de un agent, cine și din ce, vorbele omului, „Nu acum” (`revine`), „Nu e
@@ -564,7 +573,7 @@ const OPERATII = {
   'task.contribuie': { descriere: 'Scrie o contribuție în task: ce a adus cineva (un rezultat, o ciornă, o verificare).', tip: 'task', cere: { id: 's', rezumat: 's' }, poate: { stare: ['gata', 'partiala', 'blocata'], pas: 's', materiale: '[o]', agent: 's' } },
   // 1.5: `iesire`, ieșirea aleasă la o activitate cu decizie; `cazNou` (cazul deschis în alt proces) și `mesaj` (unde se lucrează)
   // 1.26: `ultimulTask` și `caz`, la ultimul task închis al unui caz fără ștafetă
-  'task.incheie': { descriere: 'Încheie taskul cu un rezultat; la taskul unui caz, încheiat cu reușită, apare taskul activității următoare sau se închide cazul.', tip: 'task', cere: { id: 's', versiune: 'n', rezultat: ['reusita', 'nereusita', 'anulata'] }, poate: { explicatie: 's', subprocese: '[s]', iesire: 's' }, inPlus: { urmator: 'e', cazInchis: 'b', cazNou: 'e', mesaj: 's?', ultimulTask: 'b', caz: 'e', deTrimis: 's?' } },
+  'task.incheie': { descriere: 'Încheie taskul cu un rezultat; la taskul unui caz, încheiat cu reușită, apare taskul activității următoare sau se închide cazul.', tip: 'task', cere: { id: 's', versiune: 'n', rezultat: ['reusita', 'nereusita', 'anulata'] }, poate: { explicatie: 's', subprocese: '[s]', iesire: 's', cheama: 's' }, inPlus: { urmator: 'e', cazInchis: 'b', cazNou: 'e', chemat: 'e', mesaj: 's?', ultimulTask: 'b', caz: 'e', deTrimis: 's?' } },
   'caz.deschide': { descriere: 'Deschide un caz al unui proces: cu taskul primei activități sau, la un proces fără activități ori lucrat în afara sistemului, fără task.', tip: 'caz', cere: { proces: 's', titlu: 's' }, poate: { context: 's', inAfara: 'b', prin: 's' }, inPlus: { task: 'e' } },
   'caz.inchide': { descriere: 'Închide un caz înainte de capăt, cu rezultatul lui.', tip: 'caz', cere: { id: 's', rezultat: 's' }, poate: {} },
   'caz.anuleaza': { descriere: 'Anulează un caz; taskurile lui deschise se anulează cu aceeași explicație.', tip: 'caz', cere: { id: 's', explicatie: 's' }, poate: {} },

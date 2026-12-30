@@ -1019,6 +1019,8 @@
     if (a.decizie) return zona(h('p', { clasa: 'mic', text: `Pe „${a.titlu}” stă decizia „${a.decizie.intrebare || '?'}”. O ștergi vorbind, ca asistentul să știe unde duc de acum ieșirile ei.` }), vorbind());
     if (subAl && subAl.activitati.length === 1) return zona(h('p', { clasa: 'mic', text: `„${a.titlu}” e singura activitate a subprocesului „${titluSub(subAl)}”. Subprocesul se scoate vorbind.` }), vorbind());
     if (pleaca) return zona(h('p', { clasa: 'mic', text: `Subprocesul „${titluSub(pleaca)}” pornește după „${a.titlu}”. O ștergi vorbind, ca asistentul să știe de unde pornește de acum.` }), vorbind());
+    const chemat = (m.chemate || []).find((c) => c.dupa === id || c.apoi === id);
+    if (chemat) return zona(h('p', { clasa: 'mic', text: `Procesul „${chemat.titlu}” ${chemat.dupa === id ? `se cheamă după „${a.titlu}”` : `se întoarce la „${a.titlu}”`}. O ștergi vorbind, ca asistentul să știe de unde se cheamă și unde se întoarce de acum.` }), vorbind());
     const intorc = (m.subprocese || []).filter((s) => s.apoi === id);
     const unde = intorc.length ? alege('intoarcere', m.activitati.filter((x) => x !== id && m.activitate[x]).map((x) => ({ valoare: x, text: `la „${m.activitate[x].titlu}”` })), null, 'mai departe, de unde a plecat') : null;
     const form = h('form', { clasa: 'formular', lasubmit: (ev) => { ev.preventDefault(); gest(p, d, Object.assign({ fel: 'sterge', activitate: id }, unde ? { intoarcere: valori(form).intoarcere || '' } : {})); } },

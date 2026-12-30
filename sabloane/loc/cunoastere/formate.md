@@ -17,7 +17,7 @@ unelte: [email, fisiere]           # capacitățile conectorilor (`conector.js s
 face_singur: [citeste, scrie-ciorne]
 intreaba_omul: [trimite-email]
 nu_face: [semneaza]
-memorie: medie                     # opțional, treapta memoriei: mica | medie | mare
+memorie: medie                     # opțional: mica | medie | mare
 ```
 Corpul: `# <Titlu>`, `## Mandatul`, `## Responsabilități`, `## Cum lucrez`; lângă fișă, `caiet.md`. **Fără asistent** (rol al omului): `agent: false`, fără `personaj` și `voce`; numele e `functie`, iar activitățile lui sunt manuale. **Pregătit**: `stare: pregatit`; îl pornești scoțând rândul. Rolul ține de o divizie prin procesele ale căror activități le face. `pachet`, `schimbari` le scrie programul.
 
@@ -45,7 +45,7 @@ activitati: [calcul-pret, redactare, trimitere]
 subprocese:                        # opțional; fără „dupa”, după orice activitate principală
   - { id: negociere, titlu: "Negociere", dupa: trimitere, cand: "alt preț", activitati: [recalculare], apoi: calcul-pret }   # titlu: numele pentru om
 ```
-`apoi` (opțional): unde continuă după subproces: o activitate principală, cu task nou; fără el, de după `dupa`; `sfarsit:<id>` închide cazul. Corpul: ce urmărește procesul; lângă el, `standard.md`. Declanșatoarele, deciziile, sfârșiturile, fazele, cei din afară, obiectele, promisiunea: `diagrama.md`.
+`apoi` (opțional): unde continuă după subproces: o activitate principală, cu task nou; fără el, de după `dupa`; `sfarsit:<id>` închide cazul. Corpul: ce urmărește procesul; lângă el, `standard.md`. Declanșatoarele, procesele chemate, deciziile, sfârșiturile, fazele, cei din afară, obiectele, promisiunea: `diagrama.md`.
 
 **Activitatea**, `operational/procese/<proces>/activitati/<id>.md`:
 

@@ -22,6 +22,7 @@ Pagina aceasta e a programului și se aduce la zi la pornirea fiecărei sesiuni;
 - **Proces**: ansamblu de activități și subprocese, declanșat de un caz și orientat către rezultatul cazului.
 - **Rutină**: procesul pe care îl pornește singur un declanșator automat (o dată din calendar sau un email care sosește). E un fel de proces, cu cazuri și taskuri ca oricare; spune cine pornește, nu cine lucrează. În fișiere rămâne `proces`.
 - **Subproces** (opțional): parte a unui proces, cu rezultat intermediar, executată doar în anumite condiții.
+- **Proces chemat**: alt proces, cu responsabilul și cazurile lui, pornit pe drum; cazul de aici îi așteaptă rezultatul, apoi continuă.
 - **Activitate**: unitate de lucru repetabilă, sub responsabilitatea unui rol, care transformă o intrare într-un rezultat transferabil altei activități.
 - **Procedură**: instrucțiunile după care se execută o activitate.
 - **Caz**: execuția concretă a unui proces, de la declanșare până la rezultat. Un proces poate avea cazuri înainte să-i fie scrise activitățile: omul pune singur taskurile și închide cazul, iar procesul se scrie apoi din ele. Cazul are o singură casă, sistemul de lucru al procesului; cine nu folosește acel sistem poate lucra cazul aici, „în afara sistemului”, iar responsabilul procesului află.

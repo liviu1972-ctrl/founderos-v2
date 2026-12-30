@@ -1,9 +1,9 @@
-// Contractul founderOS pentru interfețe, versiunea 1.29: forma datelor dintre program și orice interfață, vizuală sau nu.
+// Contractul founderOS pentru interfețe, versiunea 1.30: forma datelor dintre program și orice interfață, vizuală sau nu.
 // E sursa de adevăr. Regulile și operațiile, pe limba omului: README.md. Exemple complete: exemple.json.
 // Cheile sunt fără diacritice; textele de afișat vin gata scrise, în limba organizației (`loc.limba`).
 // Aceeași formă, ca date pe care programul le rulează fără compilator: verifica.js. Testul le ține la fel.
 
-export type VersiuneContract = '1.29';
+export type VersiuneContract = '1.30';
 /** 1.16: gesturile pe lucrul pregătit (lista din `nucleu/pregatite.js`, citită de pagină la `GET /contract/gesturi`). */
 export type Gest = 'pastreaza' | 'corecteaza' | 'scoate' | 'nu-acum' | 'nu-e-cazul' | 'facut' | 'bagheta' | 'in-chat' | 'razgandire';
 /** ^[a-z0-9][a-z0-9-]{0,63}$: numele fișierului sau al folderului; stabil, nu depinde de titlu. */
@@ -151,6 +151,7 @@ export interface CampuriProces {
   goluri: Gol[];                                  // 1.5: ce nu spune modelul, calculat de program (docs/diagrama-procesului.md, punctul 4)
   benzi: Id[];                                    // 1.27: ordinea benzilor rolurilor pe diagramă, de sus în jos; rolurile care lipsesc vin după, în ordinea în care apar
   declansatoare: Pornire[];                       // 1.29: prin ce poate porni, fiecare cu cel care îl pornește; poate fi goală
+  proceseChemate: ProcesChemat[];                 // 1.30: procesele chemate de aici, al căror rezultat e așteptat; poate fi goală
   ultimulRezultat: RezultatAutomat | null;        // 1.8: la un proces cu declanșator automat, rezultatul ultimului caz (§8); altfel null
   urmatoareaRulare: Zi | null;                    // 1.8: în locul personal, ziua rulării următoare, din calendarul ceasului; altfel null
 }
@@ -285,6 +286,38 @@ export interface Trimitere {
   obiect: ObiectInStare | null;                   // când se trimite un obiect al organizației
 }
 
+/** 1.30: un proces chemat: există și singur, cu responsabilul și cazurile lui. Cazul de aici așteaptă, deschis, iar când cel de
+ *  acolo se încheie cu rezultat, ștafeta continuă singură la `apoi`, la `sfarsit` sau la activitatea următoare. */
+export interface ProcesChemat {
+  id: Id;                                         // id-ul chemării, unic în procesul de aici; de obicei, al procesului chemat
+  proces: Cheie | null;                           // null când nu e în instantaneu
+  titlu: string;
+  responsabil: RefActor | null;                   // cine răspunde de procesul chemat
+  sistem: SistemDeLucru | null;                   // când se lucrează în alt sistem: acolo nu se deschide caz, îl urmărește un task de aici
+  dupa: Cheie | null;                             // activitatea principală după care se cheamă; null: de pe ieșirea unei decizii
+  cand: string | null;                            // condiția, în cuvinte; null: de fiecare dată
+  eticheta: string | null;                        // textul scurt de pe săgeată
+  apoi: Cheie | null;                             // activitatea la care se întoarce; null: cea următoare
+  sfarsit: Id | null;                             // sfârșitul la care se încheie cazul de aici la întoarcere
+  trimite: Trimitere | null;                      // ce primește cineva din afară de la procesul chemat
+}
+
+/** 1.30: un proces chemat de un caz. */
+export interface Chemare {
+  id: Id;                                         // chemarea din `proceseChemate`
+  proces: Id;
+  titlu: string;
+  caz: string | null;                             // cazul deschis acolo; null: în alt sistem de lucru sau nu s-a putut deschide
+  stare: 'asteapta' | 'venit' | 'fara-rezultat';
+  task: Cheie | null;                             // taskul de aici: urmărirea (alt sistem) sau hotărârea (fără rezultat)
+  continua: Continuare | null;                    // unde se lucrează, când nu are caz aici
+  hotarare: HotarareChemare | null;               // cât taskul de hotărâre e deschis: ce are de ales omul
+}
+export interface HotarareChemare {
+  intrebare: string;
+  iesiri: string[];                               // una se dă la `task.incheie`, în `iesire`
+}
+
 /** 1.5: cineva din afara organizației, numit la proces (`din_afara`); poate lua o decizie sau poate fi așteptat. */
 export interface DinAfara {
   id: Id;
@@ -364,12 +397,13 @@ export interface Decizie {
 /** 1.5: o ieșire: mai departe, la un subproces, la un sfârșit sau la alt proces; 1.28: sau la altă decizie, una după alta. */
 export interface Iesire {
   eticheta: string;
-  duce: 'mai-departe' | 'subproces' | 'sfarsit' | 'proces' | 'decizie' | null;   // null: scrisă greșit (apare la goluri)
+  duce: 'mai-departe' | 'subproces' | 'sfarsit' | 'proces' | 'decizie' | 'cheama' | null;   // null: scrisă greșit (apare la goluri)
   subproces: Cheie | null;
   sfarsit: Id | null;
   proces: Cheie | null;
   decizie: Decizie | null;                        // 1.28: la `duce: decizie`, decizia următoare, întreagă; cine închide taskul alege drumul („da › nu”)
   trimite: Trimitere | null;                      // 1.29: gestul mic al ieșirii; îl face cine închide taskul
+  cheama: Id | null;                              // 1.30: la `duce: cheama`, id-ul din `proceseChemate`
 }
 
 /** 1.5: partea din procedură a unui pas. */
@@ -395,6 +429,8 @@ export interface CampuriCaz {
   sfarsit: Id | null;                             // 1.5: sfârșitul procesului la care a ajuns
   trimisIn: string | null;                        // 1.5: id-ul cazului deschis în alt proces la sfârșit
   dinCaz: string | null;                          // 1.5: id-ul cazului din care a fost trimis aici
+  chemate: Chemare[];                             // 1.30: procesele chemate din el, în ordine; cât unul e „asteapta”, cazul stă deschis, fără task
+  chematDin: string | null;                       // 1.30: id-ul cazului care l-a chemat și îi așteaptă rezultatul
   continuaIn: Continuare | null;                  // 1.6: procesul din alt sistem de lucru în care continuă (acolo nu e caz founderOS)
   inAfara: InAfara | null;                        // 1.26: lucrat aici, în afara sistemului echipei în care stă procesul; altfel null
   sfarsitAles: SfarsitAles | null;                // 1.26: sfârșitul ales la o decizie, care așteaptă să se închidă celelalte taskuri; altfel null
@@ -1433,7 +1469,8 @@ export interface IncheiereTask {
   rezultat: 'reusita' | 'nereusita' | 'anulata';
   explicatie?: string | null;
   subprocese?: Id[] | null;
-  iesire?: string | null;                         // 1.5: la o activitate cu decizie, eticheta ieșirii alese (cerută la reușită)
+  iesire?: string | null;                         // 1.5: la o activitate cu decizie, eticheta ieșirii alese (cerută la reușită); 1.30: și la hotărârea de după un proces chemat fără rezultat
+  cheama?: Id | null;                             // 1.30: procesul chemat cu „cand”, când se aplică (id din `proceseChemate`)
 }
 
 /** 1.26: la un proces fără activități, cazul se naște fără task (`task` null în răspuns). */
@@ -1582,7 +1619,7 @@ export interface Operatii {
   'task.comenteaza': { intrare: ComentariuTask; raspuns: Raspuns<Task> };
   'task.muta': { intrare: MutareTask; raspuns: Raspuns<Task> };
   'task.contribuie': { intrare: ContributieTask; raspuns: Raspuns<Task> };
-  'task.incheie': { intrare: IncheiereTask; raspuns: Raspuns<Task> & { urmator: Task | null; cazInchis: boolean; cazNou: Caz | null; mesaj: string | null; ultimulTask: boolean; caz: Caz | null; deTrimis: string | null } };
+  'task.incheie': { intrare: IncheiereTask; raspuns: Raspuns<Task> & { urmator: Task | null; cazInchis: boolean; cazNou: Caz | null; chemat: Caz | null; mesaj: string | null; ultimulTask: boolean; caz: Caz | null; deTrimis: string | null } };
   'caz.deschide': { intrare: DeschidereCaz; raspuns: Raspuns<Caz> & { task: Task | null } };
   'caz.inchide': { intrare: InchidereCaz; raspuns: Raspuns<Caz> };
   'caz.anuleaza': { intrare: AnulareCaz; raspuns: Raspuns<Caz> };

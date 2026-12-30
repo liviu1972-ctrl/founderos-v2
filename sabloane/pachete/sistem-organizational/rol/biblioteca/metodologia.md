@@ -1,9 +1,9 @@
 ---
-titlu: "Metodologia FounderOS, versiunea 1.10"
+titlu: "Metodologia FounderOS, versiunea 1.11"
 fel: metoda
 putere: sfatuieste
 pentru: "definițiile structurale ale frameworkului: organizația și promisiunea de valoare, procesul și rutina, activitatea, cazul și casa lui, obiectele și ontologia, strategia, Jurnalul și sesiunea de Jurnal, rolurile, asistentul AI și agentul AI, Miza și Misiunea omului, principiile, nivelurile, cum se scrie un proces"
-sursa: "depozitul programului founderOS, docs/FounderOS_structura framework v1.10.md"
+sursa: "depozitul programului founderOS, docs/FounderOS_structura framework v1.11.md"
 forma_din: 2026-12-30
 se_verifica: niciodata
 ---
@@ -12,9 +12,15 @@ se_verifica: niciodata
 
 ## Arhitectura organizațională — Definiții structurale
 
-### Operations • Growth • Agentic Intelligence | Versiunea 1.10 — Granița procesului
+### Operations • Growth • Agentic Intelligence | Versiunea 1.11 — Procesul chemat
 
-> Înlocuiește versiunea 1.9, cu o singură temă: granița dintre organizație și cei din afară, în proces și pe diagrama lui.
+> Înlocuiește versiunea 1.10, cu o singură schimbare:
+>
+> - **Procesul chemat**: un proces poate chema alt proces și îi așteaptă rezultatul. Contractarea cheamă „Livrarea mostrelor”, apoi continuă. Se deosebește de subproces, care ține doar de procesul lui, și de trimiterea în alt proces, după care cazul nu se mai întoarce (§3, §5, §20).
+>
+> Hotărâtă de Liviu pe 30 dec. 2026, pe Contractarea de la Yobi Manufacturing; de citit de Mădălina.
+
+> Versiunea 1.10 (30 dec. 2026) a înlocuit versiunea 1.9, cu o singură temă: granița dintre organizație și cei din afară, în proces și pe diagrama lui.
 >
 > - **Mai multe declanșatoare**: un proces poate porni în mai multe feluri, fiecare cu cel care îl pornește; toate duc la aceeași primă activitate (§12).
 > - **Cei din afară** pornesc procesul, primesc ceva, sunt așteptați sau iau o decizie; nu au activități (§3).
@@ -155,6 +161,7 @@ O organizație poate funcționa cu sau fără divizii, în funcție de complexit
 | **Proces** | Ansamblu de activități și subprocese conectate, declanșate de un caz și orientate către producerea rezultatului definit de caz. |
 | **Rutină** | Proces pe care îl pornește singur un declanșator automat: o dată din calendar (în fiecare dimineață, la închiderea lunii) sau un eveniment urmărit fără om, cum e un email care sosește. E un fel de proces, nu un element separat: are cazuri, activități și taskuri ca oricare proces. |
 | **Subproces** | Parte distinctă a unui proces, care grupează activități și produce un rezultat intermediar. Este ca un proces care stă cu totul în interiorul procesului: o buclă de execuție declanșată în anumite condiții, de regulă cu alt responsabil decât procesul. Nu este obligatoriu ca un proces să conțină subprocese și nici ca un subproces existent să fie executat în fiecare caz. |
+| **Proces chemat** | Un proces pe care alt proces îl pornește pe drum și căruia îi așteaptă rezultatul. Există și singur, cu responsabilul, activitățile și cazurile lui; poate fi chemat din mai multe procese. Când se încheie cu rezultat, cazul care l-a chemat merge mai departe. |
 | **Activitate** | Unitate de lucru repetabilă, realizată sub responsabilitatea unui rol, care transformă o intrare într-un rezultat transferabil către o altă activitate. |
 | **Pas** | Acțiune elementară care descrie cum se execută o activitate. |
 | **Procedură** | Instrucțiunile după care se execută o activitate: cum se face fiecare pas. |
@@ -248,6 +255,7 @@ Macroprocesul se arată și când are un singur proces: imaginea întreagă e pa
 | ----- | ----- |
 | Proces | Caz |
 | Subproces | Execuție condiționată în cadrul cazului |
+| Proces chemat | Un caz al lui, legat de cazul care l-a chemat |
 | Activitate | Task |
 | Pas | Checklist |
 | Procedură | Instrucțiuni aplicate în executarea taskului |
@@ -267,12 +275,28 @@ Un proces poate avea cazuri înainte să-i fie scrise activitățile. Organizaț
 * Nimic nu se pune în locul activităților care lipsesc. Procesul se vede ca proces fără activități, cu cazurile lui.
 * Cazurile strânse arată cum se lucrează de fapt. Din ele se scrie procesul (§20). Când procesul primește activități, cazurile noi merg pe ele; cele deschise înainte se termină cum au început.
 
+### Subproces, proces chemat sau trimitere în alt proces
+
+O singură întrebare le desparte: **„Lucrul acesta ar exista și fără procesul de față?”**
+
+| Răspunsul | Ce este | Pe diagramă |
+| ----- | ----- | ----- |
+| Nu, ține doar de procesul acesta | Subproces | Pe banda celui care îl face |
+| Da, și ne întoarcem cu rezultatul | Proces chemat | O cutie pe banda „Alte procese”, cu cine răspunde de el |
+| Da, și nu ne mai întoarcem | Trimitere în alt proces | Sfârșitul, cu procesul în care continuă |
+
+* Cazul care cheamă rămâne deschis și așteaptă. În procesul chemat se deschide un caz legat de el; din fiecare se vede celălalt.
+* Când procesul chemat se încheie cu rezultat, cazul de aici merge singur mai departe, la activitatea următoare.
+* Când se încheie fără rezultat, omul de aici hotărăște: merge mai departe fără el, îl cere din nou sau închide cazul.
+* Când procesul chemat se lucrează în alt sistem, omul de aici îl urmărește și spune când a venit rezultatul.
+
 ### Diagrama procesului
 
 **Diagrama procesului** e desenul procesului, cu câte o bandă pentru fiecare rol și pentru cei din afară (diagrama Swimlane): cercul declanșatorului, pe banda celui care pornește; activitățile; rombul deciziei; cilindrul obiectului; plicul mesajului primit de cineva din afară; cercul cu margine groasă al sfârșitului. Săgețile pline dintre benzile rolurilor sunt predările. Săgeata punctată arată ce pleacă la cineva din afară. Diagrama și procesul scris sunt același model: ce se schimbă într-unul se vede în celălalt.
 
 * Se începe cu **traseul principal**: drumul cazului când totul merge cum trebuie. Ramurile vin după.
 * Sfârșitul stă pe banda unde s-a petrecut ultimul lucru: la client, după un mesaj primit sau o decizie a lui; la rol, după o activitate.
+* **O bandă arată cine lucrează în procesul acesta.** Rolurile dintr-un proces chemat nu primesc bandă aici: el e o singură cutie cu margine groasă, pe banda subțire „Alte procese”, care apare doar când e nevoie. Banda celor din afară rămâne doar pentru cine nu e din organizație.
 * O activitate cu mulți pași devine subproces, cu diagrama ei. Excepțiile complexe, care pornesc alt proces sau o explorare, se scriu separat, ca traseul principal să rămână ușor de urmărit.
 * Diagrama se validează cu oamenii care lucrează în proces: ei recunosc în ea felul lor de lucru și spun ce lipsește.
 * Întâi se desenează cum se lucrează azi, apoi cum ar trebui să se lucreze. Un proces frumos pe hârtie, dar greu de aplicat, nu ajută pe nimeni.
@@ -711,7 +735,7 @@ O organizație nu primește frameworkul întreg dintr-odată. Îl primește pe n
 
 1. Organizația dă ce are: diagrame, documente, fișiere.
 2. Oamenii din proces țin un **jurnal zilnic de activitate**: ce au făcut, zi de zi. Li se spune că nu sunt evaluați după ce scriu: problemele sunt informații despre sistem, nu greșeli. Cazurile lucrate pe un proces fără activități (§5) sunt un asemenea jurnal, strâns din mers: taskurile lor spun ce s-a făcut, de cine și în ce ordine.
-3. Din ele se deduce procesul: întâi traseul principal, apoi ramurile; activitățile, numite cu verb și obiect, cu rolurile lor; obiectele care intră și ies, cu criteriul de predare între roluri; deciziile, cu criteriile lor; sfârșiturile. Ce nu se știe se marchează ca întrebare, nu se inventează. O cutie desenată pe banda clientului e o pornire, o primire sau o decizie, niciodată o activitate; când nu se vede care, devine întrebare.
+3. Din ele se deduce procesul: întâi traseul principal, apoi ramurile; activitățile, numite cu verb și obiect, cu rolurile lor; obiectele care intră și ies, cu criteriul de predare între roluri; deciziile, cu criteriile lor; sfârșiturile. Ce nu se știe se marchează ca întrebare, nu se inventează. O cutie desenată pe banda clientului e o pornire, o primire sau o decizie, niciodată o activitate; când nu se vede care, devine întrebare. La o bucată de lucru mai mare se pune întrebarea „Lucrul acesta ar exista și fără procesul de față?” (§5): așa se vede dacă e subproces, proces chemat sau trimitere în alt proces.
 4. Punctele slabe găsite se scriu ca observații în Jurnalul Operațional: întoarcerile, aprobările în plus, informația care trece prin prea mulți, aceeași verificare făcută de doi, deciziile trimise fondatorului din obișnuință, un rezultat pe care nu-l primește nimeni.
 5. Diagrama se validează cu oamenii din proces, apoi responsabilul procesului răspunde la întrebări și păstrează procesul.
 

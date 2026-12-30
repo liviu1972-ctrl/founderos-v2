@@ -4,7 +4,7 @@ Din ce e scrisă cunoașterea asistentului Yobi, cu data la care a fost citită 
 
 ## Cărțile, în bibliotecă
 
-- Metodologia FounderOS, „Arhitectura organizațională: definiții structurale”, versiunea 1.10 (30 decembrie 2026: 1.4, din 1 decembrie, cu rutina ca nume al procesului pornit de un declanșator automat, din 1.5, cu Miza și Misiunea omului, din 1.6, cu cazul unui proces fără activități și casa cazului, din 1.7, cu decizia după decizie, din 1.8, cu asistentul AI, din 1.9, și cu granița procesului cu cei din afară, din 1.10), scrisă de noi; întocmai, în `biblioteca/metodologia.md`. Sursa e în depozitul programului founderOS, `docs/FounderOS_structura framework v1.10.md`.
+- Metodologia FounderOS, „Arhitectura organizațională: definiții structurale”, versiunea 1.11 (30 decembrie 2026: 1.4, din 1 decembrie, cu rutina ca nume al procesului pornit de un declanșator automat, din 1.5, cu Miza și Misiunea omului, din 1.6, cu cazul unui proces fără activități și casa cazului, din 1.7, cu decizia după decizie, din 1.8, cu asistentul AI, din 1.9, cu granița procesului cu cei din afară, din 1.10, și cu procesul chemat, din 1.11), scrisă de noi; întocmai, în `biblioteca/metodologia.md`. Sursa e în depozitul programului founderOS, `docs/FounderOS_structura framework v1.11.md`.
 - Diagrama procesului: același model, în cuvinte și în imagine (17 noiembrie 2026, cu numele din 1 decembrie), scrisă de noi; întocmai, în `biblioteca/diagrama-procesului.md`. Sursa e în depozitul programului, `docs/diagrama-procesului.md`.
 
 ## Oficiale sau de referință, citite

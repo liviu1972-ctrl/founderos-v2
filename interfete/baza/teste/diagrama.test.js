@@ -651,3 +651,59 @@ test('S288, pe telefon: răspunsurile aceleiași decizii nu se acoperă', () => 
     et.forEach((a, i) => et.slice(i + 1).forEach((b) => assert.ok(!(a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3]), `${a} peste ${b}`)));
   }
 });
+
+// 2.49.0: găsit în proba procesului chemat, pe un proces scris de asistentul Yobi
+test('decizie după decizie la ultima activitate, cu ieșirea scrisă spre sfârșitul cu rezultat: a doua e pe drum, fără o săgeată care nu există', () => {
+  const e = (eticheta, fel, id = null, decizie = null) => ({ eticheta, duce: { fel, id }, ...(decizie ? { decizie } : {}) });
+  const model = { id: 'p', titlu: 'P', rezultat: 'r', declansator: { fel: 'om' }, din_afara: [{ id: 'hotel', titlu: 'Hotelul' }], sfarsituri: [{ id: 'gata', titlu: 'Gata', fel: 'rezultat' }], faze: [], benzi: [], goluri: [], subprocese: [], activitati: ['a'],
+    activitate: { a: { titlu: 'A', rol: 'maistru', fel_de_lucru: 'manual', pasi: [], unelte: [], maiMulte: 0, decizie: { intrebare: 'S-a spart?', ia: null, iesiri: [e('da', 'proces', 'reparatii'), e('nu', 'decizie', null, { intrebare: 'Vrea abonament?', ia: 'hotel', iesiri: [e('da', 'proces', 'contractare'), e('nu', 'sfarsit', 'gata')] })] } } } };
+  const g = S.grafDin(model, { rol: (id) => ({ titlu: id, titulari: [], agent: null }), proces: (id) => id }, {});
+  assert.deepStrictEqual(g.P, ['start', 'a:a', 'd:a', 'd:a.1', 'sf:rezultat']);
+  assert.deepStrictEqual(g.muchii.filter((x) => x.la === 'sf:rezultat').map((x) => [x.de, x.eticheta]), [['d:a.1', 'nu']]);
+  assert.strictEqual(g.muchii.find((x) => x.la === 'd:a.1').eticheta, 'nu');
+});
+
+// 2.49.0 (§19, 164): procesul chemat, o cutie cu margine groasă pe banda „Alte procese”
+test('S289: diagrama: banda „Alte procese” apare doar când se cheamă un proces; cutia e pe drum, pe o ramură sau pe un răspuns, iar ce dă clientului pleacă de la ea', () => {
+  const act = (titlu, plus = {}) => ({ titlu, rol: 'consultant', fel_de_lucru: 'manual', pasi: [], unelte: [], maiMulte: 0, predaObiect: null, decizie: null, trimite: null, ...plus });
+  const ch = (plus) => ({ id: 'mostre', proces: 'livrare-mostre', titlu: 'Livrarea mostrelor', raspunde: 'Radu', sistem: null, cand: null, eticheta: null, dupa: 'oferta', apoi: null, sfarsit: null, trimite: { cui: 'client', ce: 'Mostre', obiect: false }, ...plus });
+  const model = (chemate, decizie = null) => ({ id: 'p', titlu: 'Contractare', rezultat: 'contract', declansator: { fel: 'om' }, din_afara: [{ id: 'client', titlu: 'Clientul' }], sfarsituri: [{ id: 'semnat', titlu: 'Semnat', fel: 'rezultat' }, { id: 'pierdut', titlu: 'Pierdut', fel: 'fara-rezultat' }], faze: [], benzi: [], goluri: [], subprocese: [], activitati: ['oferta', 'urmarire'], activitate: { oferta: act('Oferta', { decizie }), urmarire: act('Urmărirea') }, chemate });
+  const ctx = { rol: (id) => ({ titlu: id, titulari: ['Ilinca'], agent: null }), proces: (id) => id };
+  const graf = (m, opt = {}) => { const g = S.grafDin(m, ctx, opt); return { g, sageti: g.muchii.map((x) => `${x.de}>${x.la}${x.mesaj ? '~' : ''}`) }; };
+  // fără procese chemate: nicio bandă în plus (și pe un model de dinainte, fără câmp)
+  for (const c of [[], undefined]) assert.ok(!graf(model(c)).g.benzi.some((b) => b.altele));
+  // de fiecare dată: pe drumul principal, dus și întors
+  const a = graf(model([ch({})]));
+  assert.deepStrictEqual(a.g.P, ['start', 'a:oferta', 'c:mostre', 'a:urmarire', 'sf:rezultat']);
+  assert.deepStrictEqual(a.g.benzi.map((b) => b.titlu), ['Clientul', 'consultant', 'Alte procese']);
+  assert.ok(a.sageti.includes('c:mostre>m:c:mostre~') && !a.sageti.includes('a:oferta>a:urmarire'));
+  const L1 = S.aseaza(a.g, { orient: 'oriz' });
+  const desen = S.text(S.deseneaza(L1, { model: model([ch({})]), ctx, G: [] }));
+  assert.match(desen, /n-chemat/);
+  assert.match(desen, /răspunde Radu/);
+  const banda = L1.benzi.find((b) => b.altele);
+  const rol = L1.benzi.find((b) => b.rol);
+  assert.ok(banda.v1 - banda.v0 < rol.v1 - rol.v0, 'banda e mai subțire decât a unui rol');
+  // cu mouse-ul nu se adaugă nimic lângă cutie, iar ordinea benzilor trimisă are doar roluri
+  assert.ok(!L1.locuri.some((l) => /^c:/.test(l.de) || /^c:/.test(l.la)));
+  assert.deepStrictEqual(S.benzileVazute(L1), ['consultant']);
+  // la cerere: o ramură, iar drumul principal rămâne
+  const b = graf(model([ch({ cand: 'vrea mostre' })]));
+  assert.ok(b.sageti.includes('a:oferta>a:urmarire') && b.sageti.includes('a:oferta>c:mostre') && b.sageti.includes('c:mostre>a:urmarire'));
+  // de pe un răspuns, cu sfârșit la întoarcere: sfârșitul stă pe banda de unde s-a plecat
+  const dz = { intrebare: 'Vrea?', ia: null, iesiri: [{ eticheta: 'da', duce: { fel: 'cheama', id: 'mostre' } }, { eticheta: 'nu', duce: { fel: 'mai-departe', id: null } }] };
+  const c = graf(model([ch({ dupa: null, sfarsit: 'pierdut', trimite: null })], dz));
+  assert.ok(c.sageti.includes('d:oferta>c:mostre'));
+  assert.strictEqual(c.g.noduri.find((n) => n.fel === 'pierdut').banda, 'rol:consultant');
+  // pe telefon: o cutie în coloană, fără bandă, cu plicul pe ea
+  const t = graf(model([ch({})]), { unSir: true });
+  assert.deepStrictEqual([t.g.benzi.length, !!t.g.N['c:mostre'].plic], [1, true]);
+  // locul cazului: așteaptă pe cutie; după întoarcere, drumul e făcut
+  const la = (stare) => S.cazPeGraf(a.g, model([ch({})]), { stari: { oferta: 'gata' }, chemate: { mostre: stare }, inchis: false }).noduri['c:mostre'];
+  assert.deepStrictEqual([la('asteapta'), la('hotarare'), la('gata')], ['acum', 'acum', 'gata']);
+  // propunerea: cutia nouă și cea scoasă
+  assert.strictEqual(S.diferenta(model([]), model([ch({})])).dif['c:mostre'], 'apare');
+  const scos = S.diferenta(model([ch({})]), model([]));
+  assert.deepStrictEqual([scos.dif['c:mostre'], scos.model.chemate[0].scos], ['dispare', true]);
+  assert.ok(graf(scos.model).g.N['c:mostre']);
+});

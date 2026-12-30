@@ -35,6 +35,7 @@ Contractul e regula dintre program și ecran. Spune ce poate vedea aplicația di
 - Prin ce poate porni un proces și cine îl pornește, de pildă clientul, prin chestionar sau direct. (1.29, nou)
 - Ce primește clientul sau altcineva din afară, și de la cine. (1.29, nou)
 - Un subproces care se încheie singur, fără să se întoarcă în flux. (1.29, nou)
+- Un proces care cheamă alt proces și îi așteaptă rezultatul, cu cine răspunde de el; din fiecare caz se vede celălalt. (1.30, nou)
 
 ## Ce poate face aplicația
 

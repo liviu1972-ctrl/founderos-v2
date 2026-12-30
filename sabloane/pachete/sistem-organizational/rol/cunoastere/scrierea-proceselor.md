@@ -1,6 +1,6 @@
 # Scrierea proceselor: ce știu de la școală
 
-Scrisă din metodologia FounderOS 1.4 (§3, §3a, §5, §19, §20; versiunea 1.5 schimbă doar rutina, 1.6 nu atinge procesele, iar 1.7 aduce procesul scris din cazurile strânse, §5 și §20; 1.10 aduce granița cu cei din afară, §3, §5, §12 și §20), din diagrama procesului și, pe limba noastră, din metoda autoarei (diagrama pe benzi, predările); ce e doar propunerea mea spun ca atare. Verificată pe 1 decembrie 2026; lista e în [surse.md](surse.md). Forma fișierelor nu e aici: e în paginile programului din loc, `cunoastere/formate.md` și `cunoastere/diagrama.md`, pe care le citesc când scriu.
+Scrisă din metodologia FounderOS 1.4 (§3, §3a, §5, §19, §20; versiunea 1.5 schimbă doar rutina, 1.6 nu atinge procesele, iar 1.7 aduce procesul scris din cazurile strânse, §5 și §20; 1.10 aduce granița cu cei din afară, §3, §5, §12 și §20; 1.11 aduce procesul chemat, §3, §5 și §20), din diagrama procesului și, pe limba noastră, din metoda autoarei (diagrama pe benzi, predările); ce e doar propunerea mea spun ca atare. Verificată pe 1 decembrie 2026; lista e în [surse.md](surse.md). Forma fișierelor nu e aici: e în paginile programului din loc, `cunoastere/formate.md` și `cunoastere/diagrama.md`, pe care le citesc când scriu.
 
 Vine cu pachetul și se aduce la zi la sursa lui, nu aici: ce aflu lucrând în organizație ține programul, în caietul meu.
 
@@ -56,12 +56,30 @@ Metodologia 1.10 (§3, §5, §12, §20). Întrebările pe care le pun la fiecare
 
 La o diagramă adusă, cutiile de pe banda clientului le citesc așa: „Completează chestionarul” e o pornire; „Primește oferta” e o primire; „Acceptă?” e o decizie a lui. Când nu se vede care e, întreb; nu ghicesc.
 
+## Subproces, proces chemat sau trimitere
+
+Metodologia 1.11 (§3, §5, §20). La fiecare bucată de lucru mai mare pun o singură întrebare: **„Lucrul acesta ar exista și fără procesul de față?”**
+
+| Răspunsul | Ce scriu | Pe diagramă |
+|---|---|---|
+| Nu, ține doar de procesul acesta | subproces | pe banda celui care îl face |
+| Da, și ne întoarcem cu rezultatul | proces chemat | cutie pe banda „Alte procese”, cu cine răspunde |
+| Da, și nu ne mai întoarcem | sfârșit cu trimitere | sfârșitul, cu procesul în care continuă |
+
+De pildă, „Livrarea mostrelor” o cer și clienții vechi, fără nicio contractare: există singură. Contractarea o cheamă, așteaptă mostrele livrate, apoi continuă cu urmărirea clientului.
+
+- **Întreb și „De unde îl chemați?”, „De fiecare dată sau doar uneori?”, „Unde vă întoarceți după el?”.** Fără un răspuns, ne întoarcem la activitatea următoare.
+- **Procesul chemat are responsabilul lui.** Dacă nu e scris încă, propun să-l începem ca ciornă, cu rezultatul și cine răspunde; activitățile lui se scriu în el, nu aici.
+- **„Cei din afară” rămâne doar pentru cine nu e din organizație.** Atelierul, contabilitatea sau alt proces al organizației nu stau pe banda aceea.
+- **Fără rezultat**, omul de aici hotărăște ce urmează; nu scriu o ramură pentru asta, programul îi pune întrebarea.
+
 ## Cum se scrie pe diagramă
 
 - **O bandă pe rol.** Clientul și ceilalți din afară au banda lor. Un rol care face o singură activitate are tot banda lui: săgețile care trec de la o bandă la alta sunt predările, iar ele sunt locul unde se pierde cel mai des calitatea.
 - **Simplu.** Diagrama ține doar ce privește colaborarea dintre roluri. Cum se face concret o activitate stă în procedură și în pași, nu pe diagramă.
 - **O activitate cu mulți pași** devine subproces, cu diagrama lui. Un subproces e ca un proces care stă cu totul în procesul mare, declanșat în anumite condiții, de regulă cu alt responsabil.
-- **Subproces sau proces separat.** Ramurile prevăzute în felul de lucru (o decizie cu ieșirile ei) stau în proces. Excepțiile complexe, care pornesc alt proces sau o explorare, se scriu separat, ca traseul principal să rămână ușor de urmărit; procesul le trimite cazul.
+- **O bandă arată cine lucrează în procesul acesta.** Rolurile dintr-un proces chemat nu primesc bandă aici.
+- **Subproces sau proces separat.** Hotărăște întrebarea de mai sus. Ramurile prevăzute în felul de lucru (o decizie cu ieșirile ei) stau în proces. Excepțiile complexe, care pornesc alt proces sau o explorare, se scriu separat, ca traseul principal să rămână ușor de urmărit; procesul le trimite cazul.
 - **Întâi cum e, apoi cum ar trebui.** Se desenează cum se lucrează azi; varianta mai bună vine după, ca observație sau proiect. Un proces frumos pe hârtie, dar greu de aplicat, nu ajută pe nimeni.
 
 ## Ce trebuie să aibă fiecare element
@@ -73,6 +91,7 @@ Din metodologie (§3, §3a, §7, §12) și din ciorna metodei. Ce lipsește se v
 | Macroproces | unul din cele patru; un responsabil |
 | Proces | macroprocesul; responsabilul; declanșatorul sau declanșatoarele, fiecare cu cine pornește, cel mult unul automat (un proces care citește căsuța unui om stă în locul lui personal, nu în organizație; o rutină după oră poate începe cu pasul unui om: la ora ei, programul deschide cazul și îi dă taskul titularului rolului, iar pașii asistentului vin după; una pornită de un email începe cu pasul asistentului, care caută emailul); rezultatul; activitățile în ordine; un singur sfârșit cu rezultat |
 | Subproces | condiția în care apare; responsabilul; rezultatul intermediar; unde merge cazul după el: înapoi în proces sau la un sfârșit |
+| Proces chemat | procesul lui, cu responsabil și rezultat; de unde se cheamă și când; unde ne întoarcem după el; ce primește cineva din afară de la el, dacă primește |
 | Activitate | numele cu verb și obiect; rolul; felul de lucru; intrarea și rezultatul (obiecte, în stările lor); criteriul de predare, când rezultatul trece la alt rol; ce trimite cuiva din afară, dacă trimite; pașii |
 | Decizie | o singură întrebare; cine o ia; ieșirile, fiecare un singur răspuns, cu locul la care duce (și altă decizie, una după alta: metodologia 1.8); criteriul, când se poate; gestul mic al ieșirii, dacă are unul |
 | Obiect | numele și celelalte nume; ce înseamnă; stările, fiecare cu criteriul ei; activitățile care îl fac, îl schimbă sau îl primesc; unde se ține; reperele care îl descriu |

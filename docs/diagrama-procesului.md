@@ -27,6 +27,7 @@ Patru adâncimi, fiecare la un clic de cea dinainte.
    - Deciziile ca romburi, cu întrebarea și ieșirile scrise pe săgeți.
    - Subprocesul ca o cutie cu margine dublă, cu numele, condiția și responsabilul lui. La clic se desface pe loc și își arată activitățile; la al doilea clic se strânge.
    - Sfârșiturile, cercuri cu margine groasă: unul pentru rezultatul procesului („contract semnat”), altele pentru ieșirile fără rezultat („client pierdut”). Stau pe banda unde s-a petrecut ultimul lucru: la client, după un mesaj primit sau o decizie a lui; la rol, după o activitate.
+   - Procesul chemat, căruia îi așteptăm rezultatul: o cutie cu margine groasă, cu numele lui și cine răspunde, pe banda subțire „Alte procese”, care apare doar când e nevoie. Rolurile din el nu primesc bandă aici; un clic deschide diagrama lui (metodologia 1.11).
    - Trimiterea la alt proces, ca o cutie de alt fel, care duce la diagrama acelui proces.
    - Banda celor din afară (clientul, furnizorul), ori de câte ori pornesc, primesc, sunt așteptați sau hotărăsc ceva. Ce primesc e un plic sau un obiect pe banda lor. Săgeata punctată are un singur înțeles: ce pleacă la cineva din afară.
 3. **Activitatea.** Clic pe o cutie deschide alături pașii, procedura, rolul cu titularul și asistentul, felul de lucru, termenul și uneltele.
@@ -83,6 +84,7 @@ Doar adăugiri; un proces scris azi rămâne valid și se desenează.
 4. **Trimiterea la alt proces**, la un sfârșit sau la o ieșire: cazul se încheie aici și se deschide unul în procesul numit.
 5. **Cei din afară.** Procesul numește pe cine așteaptă (clientul, furnizorul). O activitate sau o decizie poate fi „în așteptarea” unuia dintre ei.
 6. **Granița cu cei din afară** (30 dec., metodologia 1.10). Procesul poate avea mai multe declanșatoare, fiecare cu cine îl pornește. O activitate spune ce trimite și cui; la fel o ieșire a unei decizii, ca gest mic al celui care încheie activitatea. Un subproces se poate încheia cu un sfârșit, fără o decizie. Cei din afară nu au activități.
+7. **Procesul chemat** (30 dec., metodologia 1.11). Procesul numește procesele pe care le cheamă: de unde, când, unde se întoarce și ce primește cineva din afară de la ele. Întrebarea care îl desparte de subproces: „Lucrul acesta ar exista și fără procesul de față?”
 
 **Nu acum:** activitățile în paralel. Rămân scrise în cuvinte; ștafeta de azi e una după alta.
 
