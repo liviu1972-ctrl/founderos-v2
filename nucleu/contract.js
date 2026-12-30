@@ -197,6 +197,8 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
         cazuri: { deschise: toateCazurile.filter((C) => C.proces === p.id && C.stare === 'deschis').length, inchise: toateCazurile.filter((C) => C.proces === p.id && C.stare === 'inchis').length },
         // 1.5 (diagrama): se completează mai jos, după ce se știu toate procesele și activitățile
         dinAfara: p.dinAfara.filter((x) => x.id).map((x) => ({ id: x.id, titlu: x.titlu })), sfarsituri: [], faze: [], goluri: [],
+        // 1.29 (granița cu cei din afară): prin ce poate porni, fiecare cu cel care pornește (un rol sau cineva din afară)
+        declansatoare: p.declansatoare.filter((x) => x.id).map((x) => ({ id: x.id, titlu: x.titlu, cine: x.cine, dinAfara: !!x.cine && p.dinAfara.some((y) => y.id === x.cine) })),
         // 1.27: ordinea benzilor rolurilor pe diagramă (id-uri de roluri), scrisă la prima schimbare cu mouse-ul; poate fi goală
         benzi: p.benzi,
         // 1.8: la un proces cu declanșator automat, rezultatul ultimului caz și, în locul personal, ziua rulării
@@ -208,6 +210,8 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
   // 1.19: obiectele organizației, citite o dată; o trimitere a unei activități se arată cu numele lor
   const L = obiecte.obiecte(loc);
   const inStare = (r) => { const x = obiecte.rezolva(L, r); return { obiect: x.obiect || x.scris, cheie: x.obiect ? k('obiect', x.obiect) : null, stare: x.stare || x.stareScrisa, text: x.text }; };
+  // 1.29: ce pleacă la cineva din afară, de la o activitate sau de pe ieșirea unei decizii; `ce` e textul de arătat
+  const trimiterea = (t) => (t ? { cui: t.cui, ce: t.ce || (t.obiect ? inStare(t).text : null), obiect: t.obiect ? inStare(t) : null } : null);
   // Activitățile principale, în ordinea procesului; un subproces vine după activitatea lui `dupa`, cu activitățile lui.
   const cuActivitati = [];
   for (const p of procese) {
@@ -227,6 +231,8 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
         proces: e.duce.fel === 'proces' ? daca('proces', e.duce.id) : null,
         // 1.28 (decizie după decizie): ieșirea care duce la altă decizie o are în ea, întreagă
         decizie: e.duce.fel === 'decizie' ? decizia(e.decizie) : null,
+        // 1.29: gestul mic al ieșirii, ce se trimite și cui
+        trimite: trimiterea(e.trimite),
       })),
     });
     // somnul locului n-are rol (24 nov.): nici într-un loc vechi, cu rolul rămas pe activitate până la aducerea la zi
@@ -238,12 +244,14 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
         asteapta: a.asteapta, decizie: decizia(a.decizie), pasiProcedurii: a.pasiProcedurii,
         // 1.19 (metodologia 1.4, §3a): obiectele pe care le primește și le predă, în stările lor, și criteriul de predare
         intrari: a.intrari.map(inStare), rezultate: a.rezultate.map(inStare), criteriuPredare: a.criteriuPredare,
+        // 1.29: ce primește cineva din afară de la ea
+        trimite: trimiterea(a.trimite),
       },
     });
     const subprocesul = (s) => {
       if (daca('subproces', `${p.id}/${s.id}`)) return;
       // titlul e cel scris în proces (`titlu`, 17 nov.); fără el, id-ul, ca până acum
-      const sk = pune('subproces', `${p.id}/${s.id}`, s.titlu || s.id, pk, { divizie: dv, campuri: { cand: s.cand, dupa: daca('activitate', `${p.id}/${s.dupa}`), apoi: s.apoi ? daca('activitate', `${p.id}/${s.apoi}`) : null, rezultat: s.rezultat, eticheta: s.eticheta } });
+      const sk = pune('subproces', `${p.id}/${s.id}`, s.titlu || s.id, pk, { divizie: dv, campuri: { cand: s.cand, dupa: daca('activitate', `${p.id}/${s.dupa}`), apoi: s.apoi ? daca('activitate', `${p.id}/${s.apoi}`) : null, sfarsit: s.sfarsit && p.sfarsituri.some((x) => x.id === s.sfarsit) ? s.sfarsit : null, rezultat: s.rezultat, eticheta: s.eticheta } });
       // 1.5: responsabilul subprocesului e un rol; se pune după ce se citesc rolurile, dacă rolul e al locului
       if (s.responsabil && ID.test(s.responsabil)) responsabiliDeRol.push([sk, s.responsabil]);
       for (const a of act.filter((x) => x.subproces === s.id)) activitatea(a, sk);
@@ -307,7 +315,8 @@ function citesteTot(loc, cuErori, doarModel = false, acum = new Date()) {
     pune('caz', C.id, C.titlu, pk, {
       stare: C.stare, divizie: pk ? pe.get(pk).divizie : null, cale: C.cale,
       campuri: {
-        proces: C.proces, declansator: C.declansator, deschisDe: String(C.deschis_de), deschisLa: String(C.deschis_la), inchisLa: sir(C.inchis_la), rezultat: sir(C.rezultat),
+        // 1.29: `pornitPrin`, declanșatorul ales la deschidere (id-ul lui din proces), sau null
+        proces: C.proces, declansator: C.declansator, pornitPrin: sir(C.pornit_prin), deschisDe: String(C.deschis_de), deschisLa: String(C.deschis_la), inchisLa: sir(C.inchis_la), rezultat: sir(C.rezultat),
         subprocese: lista(C.subprocese), taskuri: [], context: String(C.context || ''), fisiere: fisiereCaz(loc, C.cale),
         // 1.5: sfârșitul la care a ajuns cazul, cazul în care a fost trimis și cel din care vine
         sfarsit: sir(C.sfarsit), trimisIn: sir(C.trimis_in), dinCaz: sir(C.din_caz),
@@ -895,14 +904,15 @@ const FACE = {
     if (T1.caz && T1.activitate) { try { cazuri().verificaIesirea(loc, T1, iesire, i.rezultat); } catch (e) { throw eroare(e.cod || 'validare', e.message, 'iesire'); } }
     else if (iesire) throw eroare('validare', 'Ieșirea unei decizii se alege doar la taskul unei activități dintr-un caz.', 'iesire');
     const T = taskuri.incheie(loc, id, i, A);
-    if (!T.caz) return { element: k('task', T.id), urmator: null, cazInchis: false, cazNou: null, mesaj: null, ultimulTask: false, caz: null };
-    const { urmator, cazInchis, cazNou, mesaj, ultimulTask, cazul } = cazuri().dupaInchidere(loc, T, { subprocese: cerute, iesire }, A);
+    if (!T.caz) return { element: k('task', T.id), urmator: null, cazInchis: false, cazNou: null, mesaj: null, ultimulTask: false, caz: null, deTrimis: null };
+    // 1.29: `deTrimis`, gestul de pe ieșirea aleasă, de amintit omului
+    const { urmator, cazInchis, cazNou, mesaj, ultimulTask, cazul, deTrimis } = cazuri().dupaInchidere(loc, T, { subprocese: cerute, iesire }, A);
     // 1.26: la cazul fără ștafetă, ultimul task închis: `ultimulTask` și cazul, ca pagina să întrebe „Închizi și cazul?”
-    return { element: k('task', T.id), urmator: i.rezultat === 'reusita' && urmator ? k('task', urmator.id) : null, cazInchis: cazInchis === true, cazNou: cazNou ? k('caz', cazNou.id) : null, mesaj: mesaj || null, ultimulTask: ultimulTask === true, caz: ultimulTask && cazul ? k('caz', cazul.id) : null };
+    return { element: k('task', T.id), urmator: i.rezultat === 'reusita' && urmator ? k('task', urmator.id) : null, cazInchis: cazInchis === true, cazNou: cazNou ? k('caz', cazNou.id) : null, mesaj: mesaj || null, ultimulTask: ultimulTask === true, caz: ultimulTask && cazul ? k('caz', cazul.id) : null, deTrimis: deTrimis || null };
   },
   'caz.deschide': (loc, i, A) => {
     // 1.26: un proces fără activități primește cazul fără task; `inAfara`, la un proces ținut în alt sistem de lucru
-    const r = cazuri().deschide(loc, { proces: i.proces, titlu: i.titlu, context: i.context || '', inAfara: i.inAfara === true }, A);
+    const r = cazuri().deschide(loc, { proces: i.proces, titlu: i.titlu, context: i.context || '', inAfara: i.inAfara === true, prin: i.prin || null }, A);
     return { element: k('caz', r.caz.id), task: r.task ? k('task', r.task.id) : null };
   },
   'caz.inchide': (loc, i, A) => ({ element: k('caz', cazuri().inchide(loc, i.id, { rezultat: i.rezultat }, A).id) }),

@@ -1,4 +1,4 @@
-# Contractul founderOS pentru interfețe (versiunea 1.28)
+# Contractul founderOS pentru interfețe (versiunea 1.29)
 
 Forma datelor dintre program și orice interfață, vizuală sau nu (specificația, §13). O interfață e o variantă de afișare și de interacțiune peste acest contract: citește un instantaneu al locului și scrie doar prin lista de operații. Datele stau în fișierele locului, nu în interfață.
 
@@ -121,7 +121,7 @@ Lista e fixă. Intrarea e un obiect JSON; `null` la un câmp opțional înseamn�
 | `task.comenteaza` | Adaugă un comentariu | `id`, `text` | `mentiuni` |
 | `task.contribuie` | Scrie o contribuție: ce a adus cineva în task | `id`, `rezumat` | `stare`, `pas`, `materiale`, `agent` |
 | `task.incheie` | Încheie taskul: `reusita`, `nereusita` sau `anulata` | `id`, `versiune`, `rezultat` | `explicatie`, `subprocese` |
-| `caz.deschide` | Deschide un caz și creează taskul primei activități; 1.26: la un proces fără activități sau cu `inAfara`, fără task | `proces`, `titlu` | `context`, `inAfara` (1.26) |
+| `caz.deschide` | Deschide un caz și creează taskul primei activități; 1.26: la un proces fără activități sau cu `inAfara`, fără task | `proces`, `titlu` | `context`, `inAfara` (1.26), `prin` (1.29) |
 | `caz.inchide` | Închide un caz înainte de capăt, cu rezultatul lui | `id`, `rezultat` | |
 | `caz.anuleaza` | Anulează un caz și taskurile lui deschise | `id`, `explicatie` | |
 | `caz.inAfara` | 1.26: răspunsul responsabilului procesului la un caz lucrat în afara sistemului; doar un om | `id` | `raspuns` (`trecut`, `ramane` sau null), `adresa` |
@@ -401,6 +401,17 @@ Trei alegeri ale omului, aceleași în toate interfețele de pe calculator (inte
 - **La `proces`, `cazuri`** (`{ deschise, inchise }`): cazurile procesului din founderOS, din toate, și cele închise demult (fără cele anulate).
 - **Golurile procesului** (`goluri`, „de lămurit”) spun și: „<N> cazuri închise și nicio activitate: procesul se poate scrie din ele.” (de la 5), „<N> cazuri lucrate în afara <sistem> în ultimele 30 de zile: de hotărât unde stă procesul.” (de la 3, fără cele trecute) și „<N> cazuri deschise stau pe o activitate care nu mai e în proces.”
 - O interfață care cere 1.18–1.25 merge pe 1.26 fără schimbare. Aplicația founderOS 2.41.0 cere 1.26.
+
+## Granița cu cei din afară (1.29)
+
+**1.29 (30 dec., granița procesului cu cei din afară; `docs/specificatie.md`, §19, 163), doar adăugiri.**
+
+- **La `proces`, `declansatoare`** (listă, poate fi goală): prin ce poate porni procesul, fiecare cu `id`, `titlu`, `cine` (un rol sau cineva din afară, ori `null`) și `dinAfara`. Toate duc la aceeași primă activitate. `declansator` rămâne cum era: felul pornirii, singurul citit de ceas.
+- **La `activitate` și la ieșirea unei decizii, `trimite`** (sau `null`): ce pleacă la cineva din afară, cu `cui` (id din `dinAfara`), `ce` (textul de arătat) și `obiect`, când e un obiect al organizației. Pe ieșire e un gest mic, făcut de cine închide taskul; programul îl amintește, nu trimite nimic și nu cere bifă.
+- **La `subproces`, `sfarsit`**: sfârșitul la care se încheie cazul după ultima lui activitate, fără întoarcere în flux. Atunci `apoi` e `null`. Fără amândouă, cazul merge mai departe de unde a plecat, ca până acum.
+- **La `caz`, `pornitPrin`**, iar la `caz.deschide`, `prin`: declanșatorul ales de om la deschidere. Se poate sări (`null`); unul care nu e în proces e `validare`.
+- **La răspunsul lui `task.incheie`, `deTrimis`**: textul care amintește gestul ieșirii alese („De trimis către client: Mesaj de refuz”), sau `null`.
+- O interfață care cere 1.18–1.28 merge pe 1.29 fără schimbare, dar nu arată granița. Aplicația founderOS 2.48.0 cere 1.29.
 
 ## Decizie după decizie (1.28)
 

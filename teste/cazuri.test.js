@@ -327,6 +327,75 @@ test('S279: decizie după decizie: se alege drumul întreg; ieșirea de la capă
   assert.match(model.goluri(yobi, model.proces(yobi, 'ofertare')).map((g) => g.intrebare).join('\n'), /pune două întrebări într-un romb/);
 });
 
+// §19, 163 (granița cu cei din afară, 30 dec.): calificarea unui lead, cu două porniri, un mesaj de refuz pe ieșirea „nu” și
+// un subproces care se încheie singur, fără decizie de umplutură.
+function cuGranita(yobi) {
+  scrie(yobi, {
+    'operational/procese/calificare/proces.md': '---\nid: calificare\ntitlu: "Calificare"\nrezultat: "lead calificat"\ndeclansator:\n  fel: om\ndeclansatoare:\n  - { id: chestionar, titlu: "Chestionar completat", cine: client }\n  - { id: contact-direct, titlu: "Contact direct", cine: client }\nactivitati: [discutie, predare]\ndin_afara: [{ id: client, titlu: "Client" }]\nsfarsituri:\n  - { id: calificat, titlu: "Lead calificat", fel: rezultat }\n  - { id: pierdut, titlu: "Lead pierdut", fel: fara-rezultat }\nsubprocese:\n  - { id: recomandare, titlu: "Recomandare", responsabil: vanzari, cand: "nu lucrăm așa ceva", activitati: [partener, mesaj-partener], apoi: "sfarsit:pierdut" }\n---\n',
+    'operational/procese/calificare/activitati/discutie.md': activitate('discutie', { titlu: 'Discuția', fel: 'manual', extra: 'decizie:\n  intrebare: "Ni se potrivește?"\n  iesiri:\n    - { eticheta: "da", duce: mai-departe }\n    - { eticheta: "nu", duce: "sfarsit:pierdut", trimite: { cui: client, ce: "Mesaj de refuz" } }\n    - { eticheta: "o face altcineva", duce: "subproces:recomandare" }\n' }),
+    'operational/procese/calificare/activitati/predare.md': activitate('predare', { titlu: 'Predarea', fel: 'manual' }),
+    'operational/procese/calificare/activitati/partener.md': activitate('partener', { titlu: 'Alegerea partenerului', fel: 'manual' }),
+    'operational/procese/calificare/activitati/mesaj-partener.md': activitate('mesaj-partener', { titlu: 'Recomandarea', fel: 'manual', extra: 'trimite: { cui: client, ce: "Contactul partenerului" }\n' }),
+  });
+  return yobi;
+}
+
+test('S285: cazul ține minte prin ce a pornit; alegerea se poate sări; una care nu e în proces e refuzată', () => {
+  const yobi = cuGranita(radacina().yobi);
+  assert.deepStrictEqual(model.verifica(yobi).filter((x) => x.includes('calificare')), []);
+  const { caz, task } = C.deschide(yobi, { proces: 'calificare', titlu: 'Hotel Lac', prin: 'chestionar' }, MADALINA);
+  assert.deepStrictEqual([C.gaseste(yobi, caz.id).pornit_prin, C.gaseste(yobi, caz.id).declansator, task.activitate], ['chestionar', 'om', 'discutie']);
+  const fara = C.deschide(yobi, { proces: 'calificare', titlu: 'Pensiunea Sud' }, MADALINA);
+  assert.ok(!('pornit_prin' in C.gaseste(yobi, fara.caz.id)), 'sărită, alegerea nu lasă nicio urmă');
+  assert.strictEqual(fara.task.activitate, 'discutie', 'aceeași primă activitate');
+  assert.throws(() => C.deschide(yobi, { proces: 'calificare', titlu: 'X', prin: 'telefon' }, MADALINA), (e) => e.cod === 'validare' && /Pornește prin: chestionar, contact-direct/.test(e.message));
+  assert.throws(() => C.deschide(yobi, { proces: 'ofertare', titlu: 'X', prin: 'telefon' }, MADALINA), (e) => e.cod === 'validare' && /nu are declanșatoare de ales/.test(e.message));
+  // comanda din chat
+  const cli = JSON.parse(execFileSync('node', [path.join(RADACINA, 'caz.js'), 'deschide', 'calificare', JSON.stringify({ titlu: 'Hotel Munte', prin: 'contact-direct' }), '--loc', yobi], { env: { ...process.env, FOUNDEROS_OM: 'madalina' } }).toString());
+  assert.strictEqual(cli.caz.pornit_prin, 'contact-direct');
+});
+
+test('S286: subprocesul care se încheie singur: după ultima lui activitate, cazul se închide la sfârșitul lui; cu alt task deschis, sfârșitul așteaptă', () => {
+  const yobi = cuGranita(radacina().yobi);
+  const laPartener = (titlu) => {
+    const { caz, task } = C.deschide(yobi, { proces: 'calificare', titlu }, MADALINA);
+    const I = T.incheie(yobi, task.id, { versiune: task.versiune, rezultat: 'reusita' }, MADALINA);
+    const r = C.dupaInchidere(yobi, I, { iesire: 'o face altcineva' }, MADALINA);
+    assert.strictEqual(r.urmator.activitate, 'partener');
+    return { caz, t: inchide(yobi, r.urmator, 'partener ales').urmator };
+  };
+  const { caz, t } = laPartener('Hotel Lac');
+  assert.strictEqual(t.activitate, 'mesaj-partener');
+  const r = inchide(yobi, t, 'trimis la Atelierul Vechi');
+  assert.deepStrictEqual([r.urmator, r.cazInchis], [null, true]);
+  const inchis = C.gaseste(yobi, caz.id);
+  assert.deepStrictEqual([inchis.stare, inchis.sfarsit, inchis.rezultat, inchis.subprocese], ['inchis', 'pierdut', 'Lead pierdut: trimis la Atelierul Vechi', ['recomandare@discutie']]);
+  assert.ok(!T.toate(yobi).some((x) => x.caz === caz.id && x.activitate === 'predare'), 'cazul nu se întoarce în flux');
+  // aceeași închidere, reluată
+  assert.strictEqual(C.dupaInchidere(yobi, T.gaseste(yobi, t.id), {}, MADALINA).cazInchis, true);
+  // §19, 151: cu un task pus de om încă deschis, cazul ține minte sfârșitul, iar ultimul task îl închide
+  const { caz: c2, t: t2 } = laPartener('Pensiunea Sud');
+  const alt = T.creeaza(yobi, { titlu: 'Sună clientul', responsabil: 'om:madalina', caz: c2.id }, MADALINA);
+  const asteapta = inchide(yobi, t2, 'trimis');
+  assert.deepStrictEqual([asteapta.cazInchis, C.gaseste(yobi, c2.id).stare, C.gaseste(yobi, c2.id).sfarsit_ales.id], [false, 'deschis', 'pierdut']);
+  assert.match(asteapta.mesaj, /Lead pierdut/);
+  assert.strictEqual(inchide(yobi, alt, 'sunat').cazInchis, true);
+  assert.deepStrictEqual([C.gaseste(yobi, c2.id).sfarsit, C.gaseste(yobi, c2.id).rezultat], ['pierdut', 'Lead pierdut: trimis']);
+});
+
+test('S287: gestul de pe ieșire: programul i-l amintește celui care închide taskul, fără să trimită și fără task în plus', () => {
+  const yobi = cuGranita(radacina().yobi);
+  const task = (...args) => JSON.parse(execFileSync('node', [path.join(RADACINA, 'task.js'), ...args, '--loc', yobi], { env: { ...process.env, FOUNDEROS_OM: 'madalina' } }).toString());
+  const { caz, task: t } = C.deschide(yobi, { proces: 'calificare', titlu: 'Hotel Lac' }, MADALINA);
+  const r = task('incheie', t.id, JSON.stringify({ versiune: t.versiune, rezultat: 'reusita', iesire: 'nu', explicatie: 'prea mic' }));
+  assert.deepStrictEqual([r.cazInchis, r.deTrimis], [true, 'De trimis către client: Mesaj de refuz']);
+  assert.strictEqual(C.gaseste(yobi, caz.id).sfarsit, 'pierdut');
+  assert.strictEqual(T.toate(yobi).filter((x) => x.caz === caz.id).length, 1, 'niciun task în plus');
+  // o ieșire fără gest nu amintește nimic
+  const b = C.deschide(yobi, { proces: 'calificare', titlu: 'Hotel Munte' }, MADALINA);
+  assert.ok(!('deTrimis' in task('incheie', b.task.id, JSON.stringify({ versiune: b.task.versiune, rezultat: 'reusita', iesire: 'da' }))));
+});
+
 test('scenariul F: o activitate fără pași dă un task fără checklist, care se închide cu un rezultat', () => {
   const { yobi } = radacina();
   scrie(yobi, {

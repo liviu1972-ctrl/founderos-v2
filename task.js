@@ -148,12 +148,13 @@ function main(argv0) {
       if (!T.caz) return T;
       // Ștafeta cazului: taskul activității următoare sau, după ultima, închiderea cazului. Modulul se cere abia aici:
       // taskurile fără caz nu au nevoie de el. O încheiere reluată trece din nou pe aici și duce ștafeta la capăt.
-      const { urmator, cazInchis, cazNou, mesaj, ultimulTask, cazul } = require('./nucleu/cazuri').dupaInchidere(loc, T, { subprocese, iesire }, A);
+      // `deTrimis` (30 dec.): gestul de pe ieșirea aleasă, de amintit omului; programul nu trimite nimic
+      const { urmator, cazInchis, cazNou, mesaj, ultimulTask, cazul, deTrimis } = require('./nucleu/cazuri').dupaInchidere(loc, T, { subprocese, iesire }, A);
       // 19 dec.: la cazul fără ștafetă, ultimul task închis: „A fost ultimul task. Închizi și cazul?” (cazul, în „cazul”,
       // fiindcă „caz” e deja id-ul cazului taskului)
       const ultimul = ultimulTask ? { ultimulTask: true, cazul } : {};
       if (json.rezultat !== 'reusita') return cazInchis ? { ...T, cazInchis, ...ultimul } : { ...T, ...ultimul };
-      return { ...T, urmator, cazInchis, ...(cazNou ? { cazNou } : {}), ...(mesaj ? { mesaj } : {}), ...ultimul };
+      return { ...T, urmator, cazInchis, ...(cazNou ? { cazNou } : {}), ...(mesaj ? { mesaj } : {}), ...(deTrimis ? { deTrimis } : {}), ...ultimul };
     }
     // 19 dec. (punctul 7): mutarea unui task personal într-o organizație a omului; JSON-ul, dacă e, e restul destinației
     // ({ caz } | { cazNou: { proces, titlu, inAfara? } } | { proiect, livrabil? }); fără el, task liber acolo

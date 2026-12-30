@@ -655,6 +655,8 @@
       if (!s) return null;
       var inEl = urmatoarea(idx.copii(s.cheie, 'activitate'), a.cheie);
       if (inEl) return inEl;
+      // 1.29: subprocesul care se încheie la un sfârșit; cazul nu se mai întoarce în flux
+      if (s.campuri.sfarsit) return null;
       if (s.campuri.apoi) return idx.element(s.campuri.apoi) || null;
       var p = s.parinte;
       var loc = s.campuri.dupa;
@@ -668,6 +670,16 @@
     }
     if (a.parinte.indexOf('proces:') !== 0) return null;
     return urmatoarea(idx.copii(a.parinte, 'activitate'), a.cheie);
+  }
+
+  // 1.29: sfârșitul la care se închide cazul după activitatea taskului, când ea e ultima a unui subproces care se încheie
+  // singur; altfel null.
+  function sfarsitulDupa(idx, t) {
+    var a = activitateaTaskului(idx, t);
+    var s = a && String(a.parinte).indexOf('subproces:') === 0 ? idx.element(a.parinte) : null;
+    if (!s || !s.campuri.sfarsit || activitateaUrmatoare(idx, t)) return null;
+    var p = idx.element(s.parinte);
+    return ((p && p.campuri.sfarsituri) || []).filter(function (x) { return x.id === s.campuri.sfarsit; })[0] || null;
   }
 
   // Subprocesele pe care le poate cere cine închide taskul: cele cu `dupa` = activitatea lui și cele fără `dupa`; nu
@@ -690,12 +702,29 @@
     if (!d) return [];
     return [d].concat((d.iesiri || []).reduce(function (acc, e) { return acc.concat(e.duce === 'decizie' && e.decizie ? deciziile(e.decizie) : []); }, []));
   }
-  function iesiriFinale(d, drum) {
+  function iesiriFinale(d, drum, gesturi) {
     drum = drum || [];
+    gesturi = gesturi || [];
     return ((d && d.iesiri) || []).reduce(function (acc, e) {
       var cu = drum.concat([e.eticheta]);
-      return acc.concat(e.duce === 'decizie' && e.decizie ? iesiriFinale(e.decizie, cu) : [Object.assign({}, e, { eticheta: cu.join(' › '), drum: cu })]);
+      // 1.29: și ce se trimite cuiva din afară pe drumul acesta
+      var g = e.trimite ? gesturi.concat([e.trimite]) : gesturi;
+      return acc.concat(e.duce === 'decizie' && e.decizie ? iesiriFinale(e.decizie, cu, g) : [Object.assign({}, e, { eticheta: cu.join(' › '), drum: cu }, g.length ? { gesturi: g } : {})]);
     }, []);
+  }
+
+  // 1.29 (granița cu cei din afară): ce se trimite pe drumul unei ieșiri, pentru om („Mesaj de refuz, către client”). Merge
+  // și pe ieșirile de la capăt (`iesiriFinale`), cu gesturile de pe tot drumul.
+  function gesturile(e, dinAfara) {
+    return (e.gesturi || (e.trimite ? [e.trimite] : [])).filter(function (t) { return t && t.cui; }).map(function (t) {
+      var x = (dinAfara || []).filter(function (y) { return y.id === t.cui; })[0];
+      return (t.ce ? t.ce + ', ' : '') + 'către ' + catre(x ? x.titlu : t.cui);
+    });
+  }
+  // După „către”, numele nearticulat și cu literă mică: „Clientul” → „client” (ca `deTrimis`, din nucleu/cazuri.js).
+  function catre(titlu) {
+    var t = String(titlu || '').replace(/^([A-Za-zĂÂÎȘȚăâîșț]{3,})ul$/, '$1');
+    return /^[A-ZĂÂÎȘȚ][a-zăâîșț]/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t;
   }
 
   // Decizia activității unui task de caz, sau null. Programul nu evaluează condiții: omul alege ieșirea.
@@ -703,6 +732,28 @@
     var a = activitateaTaskului(idx, t);
     var d = a && a.campuri.decizie;
     return d && d.iesiri && d.iesiri.length ? d : null;
+  }
+  // 1.29: prin ce pornește procesul, într-o frază („Pornește prin „Chestionar completat” (client) sau „Contact direct” (client)”).
+  // Fără declanșatoare scrise, ca până acum: când îl deschide un om, sau textul celui automat.
+  function pornesteText(idx, p) {
+    var d = p.campuri.declansator || { fel: 'om' };
+    var nume = function (x) {
+      if (!x.cine) return '';
+      var din = (p.campuri.dinAfara || []).filter(function (y) { return y.id === x.cine; })[0];
+      var r = din ? null : idx.element('rol:' + x.cine);
+      return ' (' + (din ? catre(din.titlu) : r ? numeRol(r) : x.cine) + ')';
+    };
+    var prin = (p.campuri.declansatoare || []).map(function (x) { return '„' + x.titlu + '”' + nume(x); }).join(' sau ');
+    if (!prin) return 'Pornește ' + (d.fel === 'om' ? 'când îl deschide un om' : d.text);
+    return 'Pornește ' + (d.fel === 'om' ? '' : d.text + ', sau ') + 'prin ' + prin;
+  }
+  // 1.29: titlul declanșatorului ales la deschiderea cazului, sau null.
+  function pornitPrin(idx, caz) {
+    var p = idx.element('proces:' + caz.campuri.proces);
+    var id = caz.campuri.pornitPrin;
+    if (!id) return null;
+    var x = ((p && p.campuri.declansatoare) || []).filter(function (y) { return y.id === id; })[0];
+    return x ? x.titlu : id;
   }
   // Sfârșitul la care a ajuns un caz închis printr-o ieșire (contractul 1.5), cu titlul lui, sau null.
   function sfarsitulCazului(idx, caz) {
@@ -1006,6 +1057,17 @@
       var princ = p ? idx.copii(p.cheie, 'activitate') : [];
       var i = princ.map(function (x) { return x.cheie; }).indexOf(a.cheie);
       var urm = i >= 0 ? princ[i + 1] : null;
+      // 1.29: într-un subproces, „mai departe” e activitatea următoare din el, apoi capătul lui
+      var s0 = String(a.parinte || '').indexOf('subproces:') === 0 ? idx.element(a.parinte) : null;
+      if (s0) {
+        var ale = idx.copii(s0.cheie, 'activitate');
+        var j = ale.map(function (x) { return x.cheie; }).indexOf(a.cheie);
+        var sfS = ((p && p.campuri.sfarsituri) || []).filter(function (x) { return x.id === s0.campuri.sfarsit; })[0];
+        if (ale[j + 1]) urm = ale[j + 1];
+        else if (s0.campuri.sfarsit) return 'cazul se închide: ' + (sfS ? sfS.titlu : s0.campuri.sfarsit);
+        else if (s0.campuri.apoi) urm = idx.element(s0.campuri.apoi);
+        else return 'mai departe, de unde a plecat subprocesul';
+      }
       return urm ? 'mai departe, la „' + urm.titlu + '”' : 'mai departe: cazul se încheie cu rezultatul procesului';
     }
     if (e.duce === 'subproces') {
@@ -1575,7 +1637,7 @@
     golulDinCazuri: golulDinCazuri, semnulInAfara: semnulInAfara, paginaCazului: paginaCazului, cazulDeIntrebat: cazulDeIntrebat, grupeleInAfara: grupeleInAfara,
     cineFaceParti: cineFaceParti, numeResponsabil: numeResponsabil, titulariRolului: titulariRolului, numeRol: numeRol, deUndeRol: deUndeRol, gazdaRolului: gazdaRolului,taskurileColegilorDeRol: taskurileColegilorDeRol, numeSubproces: numeSubproces,
     activitateaUrmatoare: activitateaUrmatoare, subproceseLaInchidere: subproceseLaInchidere, drumulCazului: drumulCazului,
-    deciziaTaskului: deciziaTaskului, deciziile: deciziile, iesiriFinale: iesiriFinale, sfarsitulCazului: sfarsitulCazului, folosesteZona: folosesteZona, drumulProcesului: drumulProcesului,
+    deciziaTaskului: deciziaTaskului, deciziile: deciziile, iesiriFinale: iesiriFinale, gesturile: gesturile, catre: catre, pornesteText: pornesteText, pornitPrin: pornitPrin, sfarsitulDupa: sfarsitulDupa, sfarsitulCazului: sfarsitulCazului, folosesteZona: folosesteZona, drumulProcesului: drumulProcesului,
     cereri: cereri, taskDeProcesFounderos: taskDeProcesFounderos, placi: placi, proceseOperational: proceseOperational, ultimaRulare: ultimaRulare, schimbarileElementului: schimbarileElementului,
     progresProiect: progresProiect, observatiaTaskului: observatiaTaskului, rolDespreFounderos: rolDespreFounderos, ziRelativa: ziRelativa,
     responsabiliOameni: responsabiliOameni, elementeDeModel: elementeDeModel,

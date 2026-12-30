@@ -48,7 +48,7 @@ Pagina aceasta e a programului și se aduce la zi la pornirea fiecărei sesiuni;
 - **Personaj**: numele și vocea asistentului.
 - **Mandat**: limitele asistentului: ce face singur, ce face doar cu acordul omului, ce nu face.
 - **Fel de lucru**: cum se execută o activitate: manual, asistat sau autonom.
-- **Declanșator**: ce deschide un caz: un om, o dată din calendar sau un eveniment.
+- **Declanșator**: ce pornește un caz: un om, cineva din afară, o dată din calendar sau un eveniment. Un proces poate avea mai multe; toate duc la aceeași primă activitate.
 - **Rulare**: o execuție a asistentului într-un task, asistată sau autonomă.
 - **Contribuție**: ce a adus asistentul într-un task; rămâne înregistrată în task.
 

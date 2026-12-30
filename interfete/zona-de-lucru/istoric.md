@@ -1,5 +1,9 @@
 # Istoricul Zonei de lucru
 
+## 1.35.0, 30 dec. 2026
+
+La deschiderea unui caz, când procesul are mai multe declanșatoare, alegi prin ce a pornit sau sari peste; pagina cazului o spune. La „Gata”, butonul răspunsului arată ce ai de trimis și cui, iar după închidere rămâne sus un rând care ți-o amintește; aplicația nu trimite nimic. Un subproces care se încheie singur închide cazul la sfârșitul lui. Diagrama arată granița cu cei din afară (piesele comune, odată cu aplicația founderOS 2.48.0). Rămâne pe contractul 1.18; cele noi le vede doar cu programul de la contractul 1.29.
+
 ## 1.34.0, 27 dec. 2026
 
 AI-ul unui rol se cheamă „asistent” (metodologia 1.9), odată cu aplicația founderOS 2.47.0. Rămâne pe contractul 1.18.

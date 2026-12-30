@@ -27,7 +27,9 @@ Programul le calculează fără model (`node <program>/model.js verifica`): înt
 | Activitate fără rol | nu se știe cine face; oprește lucrul | „Cine face «…»?” |
 | Rol fără fișă sau fără titular, la o activitate a unui om | rolul există doar ca nume, sau nimeni nu-l ocupă; oprește lucrul | „Cine ocupă rolul «…»?” |
 | Ieșire care nu duce nicăieri | o ramură a deciziei rămâne în aer; oprește lucrul | „Și după «…», ce urmează?” |
-| Decizie cu o singură ieșire | lipsește „și dacă nu?” | „Ce se întâmplă dacă nu …?” |
+| Decizie cu o singură ieșire | lipsește „și dacă nu?”; la capătul unui subproces, spre un sfârșit, decizia e de prisos | „Ce se întâmplă dacă nu …?”; la subproces: „Scoatem decizia și lăsăm subprocesul să se încheie acolo?” |
+| Declanșator fără cine pornește, când sunt mai multe | nu se știe pe a cui bandă stă | „Cine pornește procesul prin «…»?” |
+| Trimitere fără ce sau fără cui | se știe că pleacă ceva, nu ce sau către cine | „Ce primește clientul aici?” |
 | Subproces fără responsabil sau fără condiție | nu se știe cine răspunde sau când se aplică | „Când se face «…»? Cine răspunde de el?” |
 | Ramură care nu spune de unde pleacă și unde se întoarce | cazul se pierde pe ramură | „După «…», unde se întoarce?” |
 | Activitate autonomă fără unelte | asistentul n-ar avea cu ce lucra | „Cu ce lucrează asistentul aici?” |

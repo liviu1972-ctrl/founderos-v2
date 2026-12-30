@@ -17,7 +17,8 @@ function cine(de, om) {
 
 const AJUTOR = `Cazurile locului founderOS. Răspunsul e JSON.
 
-  deschide <proces> '<json>'         { titlu, context?, inAfara? }   scrie cazul și creează taskul primei activități (fără activități, fără task)
+  deschide <proces> '<json>'         { titlu, context?, prin?, inAfara? }   scrie cazul și creează taskul primei activități (fără activități, fără task)
+                                     „prin”: id-ul declanșatorului (declansatoare ale procesului), când omul îl spune
   lista                              cazurile deschise, cu taskurile lor deschise (cu --toate, și cele închise sau anulate)
   arata <id>                         cazul, cu taskurile lui pe scurt
   inchide <id> '<json>'              { rezultat }   îl închide omul înainte de capăt, cu rezultatul lui
@@ -61,7 +62,7 @@ function main(argv) {
 
   switch (cmd) {
     case 'deschide': {
-      const r = c.deschide(loc, { proces: id, titlu: json.titlu, context: json.context, inAfara: json.inAfara === true }, A);
+      const r = c.deschide(loc, { proces: id, titlu: json.titlu, context: json.context, inAfara: json.inAfara === true, prin: json.prin }, A);
       return { caz: r.caz, task: r.task ? scurt(r.task) : null };
     }
     case 'lista': {

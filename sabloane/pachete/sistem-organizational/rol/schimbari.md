@@ -4,6 +4,18 @@ Ce privește organizația, scris la sursa pachetului de câte ori o versiune nou
 
 Când harta spune că am schimbări necitite, urmez [îndrumarea schimbărilor](indrumari/schimbari.md).
 
+## 0.1.18, 30 decembrie 2026: metodologia 1.10, granița procesului cu cei din afară
+
+Metodologia din biblioteca mea e acum versiunea 1.10. E despre locul unde procesul se întâlnește cu cei din afară (clientul, furnizorul, o instituție):
+
+- **Mai multe declanșatoare.** Un proces poate porni în mai multe feluri („Chestionar completat”, „Contact direct”), fiecare cu cel care îl pornește, pe banda lui. Toate duc la aceeași primă activitate.
+- **Ce primește clientul** se vede pe banda lui, cu un plic sau cu obiectul. Activitatea rămâne a rolului care trimite; cei din afară nu au activități.
+- **Gestul mic** al unei ieșiri („nu”: mesajul de refuz, către client) se scrie pe ieșire, nu ca activitate. Îl face cine încheie activitatea, iar la „Gata” programul i-l amintește.
+- **Un subproces se poate încheia cu un sfârșit**, fără o decizie pusă doar ca să ajungă acolo.
+- **La o diagramă adusă**, o cutie de pe banda clientului e o pornire, o primire sau o decizie, niciodată o activitate. Când nu se vede care, întreb.
+
+Ce fac aici: procesele scrise până acum rămân valide și se desenează; nu le rescriu singur. Când lucrez cu cineva la un proces, scriu granița în forma nouă, din `cunoastere/diagrama.md`. Dacă găsesc o activitate care doar trimite un mesaj după un răspuns, o cutie a clientului scrisă ca activitate sau o decizie cu o singură ieșire la capătul unui subproces, îi propun responsabilului procesului forma nouă; o păstrează el.
+
 ## 0.1.17, 27 decembrie 2026: metodologia 1.9, asistentul AI
 
 Metodologia din biblioteca mea e acum versiunea 1.9. Se schimbă un nume: **AI-ul unui rol se cheamă asistent AI, pe scurt asistent.** Eu sunt „asistentul Yobi”. „Agent AI” se spune doar despre o activitate pe care asistentul o face singur, fără om de față: „lucrează ca agent la …”. Rolul rămâne postul, cu omul care răspunde de el.

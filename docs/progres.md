@@ -416,6 +416,9 @@ Hotărârea lui Liviu, 19 dec., pe macheta `lucru/machete/v-gesturile-pe-diagram
 - [ ] Copia `sistem-organizational` din locul pachetelor e rămasă la 0.1.5, cu vorba veche; cea bună vine cu programul (0.1.17)
 - [ ] 👤 Liviu aduce la zi Slack în locul lui personal: `node C:\founderos\program\conector.js instaleaza slack`, din `C:\founderos\personal`
 - [x] **Al doilea calculator al aceluiași om** (30 dec.; §19, 162; S284): [ghidul](niveluri/al-doilea-calculator.md) și pasul WhatsApp al programului de instalare, care acum pune și biblioteca lipsă. Probat pe un om inventat, cu două rădăcini pe același calculator
+- [x] **Granița procesului cu cei din afară** (metodologia 1.10, contractul 1.29; aplicația 2.48.0, Zona de lucru 1.35.0, pachetul asistentului Yobi 0.1.18; §3, §7, §8, §13, §19, 163; S285–S288), 30 dec.: mai multe declanșatoare, fiecare pe banda celui care pornește; ce primesc cei din afară; sfârșitul cu semnul lui, și la capătul unui subproces; gestul mic amintit la „Gata”; prin ce a pornit cazul, la deschidere, de sărit dacă vrei; citirea unei diagrame aduse. Încercat pe „Atelierul de Vitralii”, inventat, pe calculator și la mărimea telefonului: trei cazuri duse până la capăt, un proces scris ca înainte, iar asistentul Yobi, dintr-o poză a unei table, a citit două porniri, două primiri și o decizie ale clientului și a pus întrebare la cutia neclară. Găsit în probă și reparat: pe telefon, răspunsurile aceleiași decizii se acopereau
+- [ ] 👤 Mădălina citește metodologia 1.10 (§3, §5, §12, §20: granița cu cei din afară)
+- [ ] 👤 Liviu aduce granița în Contractarea de la Yobi Manufacturing, vorbind cu asistentul Yobi, și se uită la desen
 - [ ] 👤 v2 pe desktopul Mădălinei, după ghid: trece dacă asistentul ei răspunde acolo cu ceva ce știe de pe laptop
 
 ## Lista 2. Pachetele de roluri

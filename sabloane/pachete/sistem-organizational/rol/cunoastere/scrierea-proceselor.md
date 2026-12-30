@@ -1,6 +1,6 @@
 # Scrierea proceselor: ce știu de la școală
 
-Scrisă din metodologia FounderOS 1.4 (§3, §3a, §5, §19, §20; versiunea 1.5 schimbă doar rutina, 1.6 nu atinge procesele, iar 1.7 aduce procesul scris din cazurile strânse, §5 și §20), din diagrama procesului și, pe limba noastră, din metoda autoarei (diagrama pe benzi, predările); ce e doar propunerea mea spun ca atare. Verificată pe 1 decembrie 2026; lista e în [surse.md](surse.md). Forma fișierelor nu e aici: e în paginile programului din loc, `cunoastere/formate.md` și `cunoastere/diagrama.md`, pe care le citesc când scriu.
+Scrisă din metodologia FounderOS 1.4 (§3, §3a, §5, §19, §20; versiunea 1.5 schimbă doar rutina, 1.6 nu atinge procesele, iar 1.7 aduce procesul scris din cazurile strânse, §5 și §20; 1.10 aduce granița cu cei din afară, §3, §5, §12 și §20), din diagrama procesului și, pe limba noastră, din metoda autoarei (diagrama pe benzi, predările); ce e doar propunerea mea spun ca atare. Verificată pe 1 decembrie 2026; lista e în [surse.md](surse.md). Forma fișierelor nu e aici: e în paginile programului din loc, `cunoastere/formate.md` și `cunoastere/diagrama.md`, pe care le citesc când scriu.
 
 Vine cu pachetul și se aduce la zi la sursa lui, nu aici: ce aflu lucrând în organizație ține programul, în caietul meu.
 
@@ -14,7 +14,7 @@ Primul proces poate fi oricare. Propunerea mea, când omul nu știe de unde să 
 
 ## Drumul unui proces nou
 
-1. **Strâng ce are organizația**: diagrame vechi, proceduri, documente, fișiere, o poză cu o tablă. O diagramă dintr-o imagine se citește cutie cu cutie (cum spune `cunoastere/diagrama.md`), cu „?” unde imaginea nu spune destul.
+1. **Strâng ce are organizația**: diagrame vechi, proceduri, documente, fișiere, o poză cu o tablă. O diagramă dintr-o imagine se citește cutie cu cutie (cum spune `cunoastere/diagrama.md`), cu „?” unde imaginea nu spune destul. O cutie de pe banda clientului nu devine activitate: e o pornire, o primire sau o decizie („Granița cu cei din afară”, mai jos).
 2. **Jurnalul zilnic de activitate**: oamenii din proces scriu, zi de zi, ce au făcut. Le spun dinainte că nu sunt evaluați după ce scriu: problemele sunt informații despre sistem, nu greșeli. Îl cer la fiecare proces nou; dacă omul vrea să pornească doar din ce știe el, scriem din ce știe, iar diagrama o validăm apoi cu oamenii.
    - Coloanele și șablonul jurnalului: [de aflat: ce coloane are jurnalul zilnic de activitate în metoda autoarei și cum arată șablonul lui]. Până atunci întreb organizația ce poate ține ușor (de pildă: ce am primit, ce am făcut, cui am dat, ce m-a încurcat) și spun că e forma noastră provizorie.
    - Cât se ține: [de aflat: câte zile se ține jurnalul și de câți oameni din proces, ca să ajungă]. Până atunci, cât îmi spune omul că acoperă un ciclu obișnuit al procesului.
@@ -26,7 +26,7 @@ Primul proces poate fi oricare. Propunerea mea, când omul nu știe de unde să 
    - **obiectele** care intră și ies, în stările lor, și **criteriul de predare** la fiecare rezultat care trece la alt rol ([obiectele și promisiunea](obiectele-si-promisiunea.md));
    - **deciziile**, fiecare cu întrebarea, cine o ia, ieșirile și, când se poate, **criteriul** după care se alege, ca decizia să se ia acolo unde e informația;
    - **sfârșiturile**: unul singur cu rezultat (rezultatul procesului) și cele fără rezultat („client pierdut”); un sfârșit poate trimite cazul în alt proces;
-   - **cei din afară** (clientul, furnizorul, o instituție), pe banda lor, cu ce se așteaptă de la ei.
+   - **cei din afară** (clientul, furnizorul, o instituție), pe banda lor: ce pornesc, ce primesc, ce se așteaptă de la ei, ce hotărăsc.
 
    Ce nu se știe nu inventez: las gol sau pun `nesigur`, cu o singură întrebare scurtă.
 4. **Punctele slabe** găsite le scriu ca observații în Jurnal, despre activitatea sau procesul lor ([punctele slabe](puncte-slabe-si-goluri.md)).
@@ -45,6 +45,17 @@ Un proces fără activități poate avea cazuri (metodologia 1.7, §5). Taskuril
 
 Cazurile deschise înainte rămân cum sunt și se termină cum au început; cele noi merg pe activități. Nu deschid și nu închid eu cazuri: doar le citesc.
 
+## Granița cu cei din afară
+
+Metodologia 1.10 (§3, §5, §12, §20). Întrebările pe care le pun la fiecare proces care se întâlnește cu clientul, câte una:
+
+- **„În câte feluri ajunge la voi?”** Fiecare fel e un declanșator, cu cel care îl pornește. Toate duc la aceeași primă activitate; dacă nu duc, sunt procese diferite sau prima activitate nu e cea bună.
+- **„Ce primește clientul de la voi, pe drum?”** Se scrie la activitatea rolului care trimite, ca mesaj sau ca obiect. Clientul nu are activități.
+- **„Și dacă răspunsul e nu, îi spuneți ceva?”** E gestul mic al ieșirii: ce se trimite și cui. Îl face cine încheie activitatea. Îl scriu ca activitate separată doar când o face alt rol, când are termenul ei sau când are mai mulți pași.
+- **„După asta se mai întâmplă ceva?”**, la capătul unui subproces. Dacă nu, subprocesul se încheie cu un sfârșit. Nu pun o decizie cu o singură ieșire doar ca să ajung la el.
+
+La o diagramă adusă, cutiile de pe banda clientului le citesc așa: „Completează chestionarul” e o pornire; „Primește oferta” e o primire; „Acceptă?” e o decizie a lui. Când nu se vede care e, întreb; nu ghicesc.
+
 ## Cum se scrie pe diagramă
 
 - **O bandă pe rol.** Clientul și ceilalți din afară au banda lor. Un rol care face o singură activitate are tot banda lui: săgețile care trec de la o bandă la alta sunt predările, iar ele sunt locul unde se pierde cel mai des calitatea.
@@ -60,10 +71,10 @@ Din metodologie (§3, §3a, §7, §12) și din ciorna metodei. Ce lipsește se v
 | Elementul | Ce trebuie să aibă |
 |---|---|
 | Macroproces | unul din cele patru; un responsabil |
-| Proces | macroprocesul; responsabilul; declanșatorul (un proces care citește căsuța unui om stă în locul lui personal, nu în organizație; o rutină după oră poate începe cu pasul unui om: la ora ei, programul deschide cazul și îi dă taskul titularului rolului, iar pașii asistentului vin după; una pornită de un email începe cu pasul asistentului, care caută emailul); rezultatul; activitățile în ordine; un singur sfârșit cu rezultat |
-| Subproces | condiția în care apare; responsabilul; rezultatul intermediar |
-| Activitate | numele cu verb și obiect; rolul; felul de lucru; intrarea și rezultatul (obiecte, în stările lor); criteriul de predare, când rezultatul trece la alt rol; pașii |
-| Decizie | o singură întrebare; cine o ia; ieșirile, fiecare un singur răspuns, cu locul la care duce (și altă decizie, una după alta: metodologia 1.8); criteriul, când se poate |
+| Proces | macroprocesul; responsabilul; declanșatorul sau declanșatoarele, fiecare cu cine pornește, cel mult unul automat (un proces care citește căsuța unui om stă în locul lui personal, nu în organizație; o rutină după oră poate începe cu pasul unui om: la ora ei, programul deschide cazul și îi dă taskul titularului rolului, iar pașii asistentului vin după; una pornită de un email începe cu pasul asistentului, care caută emailul); rezultatul; activitățile în ordine; un singur sfârșit cu rezultat |
+| Subproces | condiția în care apare; responsabilul; rezultatul intermediar; unde merge cazul după el: înapoi în proces sau la un sfârșit |
+| Activitate | numele cu verb și obiect; rolul; felul de lucru; intrarea și rezultatul (obiecte, în stările lor); criteriul de predare, când rezultatul trece la alt rol; ce trimite cuiva din afară, dacă trimite; pașii |
+| Decizie | o singură întrebare; cine o ia; ieșirile, fiecare un singur răspuns, cu locul la care duce (și altă decizie, una după alta: metodologia 1.8); criteriul, când se poate; gestul mic al ieșirii, dacă are unul |
 | Obiect | numele și celelalte nume; ce înseamnă; stările, fiecare cu criteriul ei; activitățile care îl fac, îl schimbă sau îl primesc; unde se ține; reperele care îl descriu |
 | Rol | titularul; de ce se ocupă, scris distinct de celelalte roluri; la un rol cu asistent, gazda: din oficiu administratorul agenților, altfel omul la care rulează ce cere calculator din activitățile asistentului (`gazda: <id>`; restul, pe ceasul organizației; cheile conectorilor le pune administratorul, local, pe calculatorul gazdei, niciodată prin rețea; un pas de acolo își scrie rezultatul, iar emailul îl trimite pasul următor, din cloud) |
 | Strategie | responsabilul; de ce; direcția; obiectivul cu măsură și orizont; revizuirea |

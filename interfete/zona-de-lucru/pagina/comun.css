@@ -258,6 +258,10 @@ a:hover { color: var(--legatura-peste); }
 .alege-v button { all: unset; box-sizing: border-box; padding: calc(.3125rem * var(--k-rand)) .875rem; border-radius: 99rem; font-size: var(--t-mic); font-weight: 550; color: var(--text2); cursor: pointer; }
 .alege-v button[aria-pressed="true"] { background: var(--foaie); color: var(--text); box-shadow: var(--umbra); }
 .alege-v button:focus-visible { box-shadow: var(--inel); }
+/* „Prin ce a pornit?”: ales se vede limpede, fiindcă nimic nu e ales din oficiu */
+div.camp > span { display: block; margin-bottom: calc(.25rem * var(--k-rand)); font-size: var(--t-mic); font-weight: 600; color: var(--text2); }
+div.camp { margin-top: calc(.125rem * var(--k-rand)); }
+.alege-v.pornirea button[aria-pressed="true"] { background: var(--accent-plin); color: var(--pe-accent); }
 .zi-jurnal { margin: 0 0 var(--s-5); }
 .zi-jurnal > h2 { margin: 0 0 var(--s-2); font-size: var(--t-sub); font-weight: 650; color: var(--sters); }
 .versiune-bloc { background: var(--foaie); border: 1px solid var(--linie); border-radius: var(--r-mare); box-shadow: var(--umbra); padding: var(--s-3) var(--s-4); }
@@ -767,6 +771,7 @@ input.sch-redenumeste, input.sch-redenumeste:focus { position: absolute; z-index
 .sch-legenda i.asistat { background: var(--asistat-fond); border-color: var(--asistat-linie); }
 .sch-legenda i.autonom { background: var(--agent-fond); border-color: var(--agent-linie); }
 .sch-legenda i.parcurs { width: 1.125rem; height: 0; border: 0; border-top: .1875rem solid var(--bun); border-radius: .125rem; }
+.sch-legenda i.mesaj { width: 1.25rem; height: 0; border: 0; border-top: .125rem dashed var(--nuanta-4t); background: none; }
 .sch-legenda .iconita { width: .9375rem; height: .9375rem; }
 .sch-legenda .p { font-size: .71875rem; font-weight: 650; color: var(--pe-semn); border-radius: 6.1875rem; padding: calc(.0625rem * var(--k-rand)) calc(.4375rem * var(--k-rand)); }
 .sch-legenda .p.nou { background: var(--bun); } .sch-legenda .p.sch { background: var(--atentie-semn); } .sch-legenda .p.aici { background: var(--atentie-semn); }
@@ -815,6 +820,7 @@ ul.sch-iesiri, ul.sch-obs { list-style: none; padding: 0; margin: 0; }
 ul.sch-iesiri li { display: flex; gap: var(--s-2); align-items: baseline; padding: calc(.375rem * var(--k-rand)) 0; border-top: 1px solid var(--linie); font-size: .96875rem; }
 ul.sch-iesiri li:first-child { border-top: 0; }
 ul.sch-iesiri .et { font-weight: 650; }
+ul.sch-iesiri .gest { display: block; color: var(--nuanta-4t); }
 ul.sch-obs li { padding: calc(.625rem * var(--k-rand)) var(--s-3); background: var(--rau-fond); border-radius: .625rem; margin-bottom: calc(.375rem * var(--k-rand)); font-size: .9375rem; }
 ul.sch-obs small { display: block; color: var(--sters); font-size: .8125rem; }
 .sch-sertar-subsol { padding: calc(.875rem * var(--k-rand)) var(--s-6); border-top: 1px solid var(--linie); display: flex; flex-wrap: wrap; gap: calc(.625rem * var(--k-rand)); }

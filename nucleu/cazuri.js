@@ -27,7 +27,9 @@ const { ID, ID_CAZ, cale, anul, dateLoc, membri, felulLocului, ziLocala } = requ
 // `in_afara` (19 dec., arhitectura cazului fără activități, punctul 8): cazul unui proces ținut în alt sistem de lucru,
 // lucrat totuși aici, „în afara sistemului”, cu răspunsul responsabilului procesului. `sfarsit_ales` (punctul 9): sfârșitul
 // ales la o decizie, care așteaptă să se închidă celelalte taskuri deschise ale cazului. Amândouă opționale.
-const ORDINE = ['tip', 'id', 'proces', 'titlu', 'stare', 'declansator', 'deschis_de', 'deschis_la', 'inchis_la', 'rezultat', 'sfarsit', 'trimis_in', 'continua_in', 'din_caz', 'in_afara', 'sfarsit_ales', 'subprocese', 'taskuri'];
+// `pornit_prin` (30 dec., §19, 163): declanșatorul ales de om la deschidere, unul din `declansatoare` ale procesului; se
+// poate sări. `declansator` rămâne felul: om, timp sau email.
+const ORDINE = ['tip', 'id', 'proces', 'titlu', 'stare', 'declansator', 'pornit_prin', 'deschis_de', 'deschis_la', 'inchis_la', 'rezultat', 'sfarsit', 'trimis_in', 'continua_in', 'din_caz', 'in_afara', 'sfarsit_ales', 'subprocese', 'taskuri'];
 const RASPUNSURI_IN_AFARA = ['trecut', 'ramane'];
 const STARI = ['deschis', 'inchis', 'anulat'];
 const DECLANSATOARE = ['om', 'timp', 'email'];
@@ -181,9 +183,11 @@ function tineMinteTaskul(loc, T) {
 // 19 dec. (arhitectura cazului fără activități, punctele 4 și 8): un proces fără activități primește cazuri fără niciun
 // task: le pune omul. La un proces ținut în alt sistem de lucru, cazul se deschide aici doar la cererea limpede
 // `inAfara: true` („în afara sistemului”), tot fără task, chiar dacă procesul are activități în model.
-function deschide(loc, { proces, titlu, context = '', declansator = 'om', id = null, acum = new Date(), dinCaz = null, inAfara = false } = {}, A) {
+function deschide(loc, { proces, titlu, context = '', declansator = 'om', id = null, acum = new Date(), dinCaz = null, inAfara = false, prin = null } = {}, A) {
   const a = actor(A);
   const p = model.proces(loc, proces);
+  // prin ce a pornit: unul din declanșatoarele scrise în proces; nespus, cazul se deschide ca până acum
+  if (text(prin) && !p.declansatoare.some((x) => x.id === text(prin))) throw eroare('validare', p.declansatoare.length ? `Procesul „${p.titlu}” nu pornește prin „${text(prin)}”. Pornește prin: ${p.declansatoare.map((x) => x.id).join(', ')}.` : `Procesul „${p.titlu}” nu are declanșatoare de ales: deschide cazul fără „prin”.`);
   if (!DECLANSATOARE.includes(declansator)) throw eroare('validare', `Declanșatorul unui caz e ${DECLANSATOARE.join(', ')}.`);
   if (id != null && !(ID_CAZ.test(String(id)) && String(id).startsWith(`${p.id}-`))) throw eroare('validare', `Id de caz invalid pentru procesul „${p.id}”: ${id}`);
   return subLacat(lacatul(loc), () => {
@@ -210,7 +214,7 @@ function deschide(loc, { proces, titlu, context = '', declansator = 'om', id = n
     const la = moment(acum);
     const C = {
       tip: 'caz', id: id == null ? `${p.id}-${ziLocala(new Date(la)).replace(/-/g, '')}-${aleator(8)}` : String(id), proces: p.id, titlu: text(titlu), stare: 'deschis',
-      declansator, deschis_de: a.de, deschis_la: la, inchis_la: null, rezultat: null, subprocese: [], taskuri: [], context: text(context),
+      declansator, ...(text(prin) ? { pornit_prin: text(prin) } : {}), deschis_de: a.de, deschis_la: la, inchis_la: null, rezultat: null, subprocese: [], taskuri: [], context: text(context),
     };
     // trimis dintr-un caz al altui proces (o ieșire sau sfârșitul cu „proces”, diagrama 17 nov.)
     if (dinCaz) C.din_caz = String(dinCaz);
@@ -256,7 +260,8 @@ const idAplicat = (x) => aplicat(x).id;
 
 // Ordinea activităților unui caz: cele principale, iar după locul fiecărui subproces aplicat (`dupa` din proces sau
 // activitatea la care a fost cerut), activitățile lui. O activitate apare o singură dată (o cheie de task pe caz).
-// Un subproces cu „apoi” (pachetul 22) nu intră în șir: e un salt, făcut doar la închiderea care îl cere (`saltul`).
+// Un subproces cu „apoi” (pachetul 22), la o activitate sau la un sfârșit (30 dec.), nu intră în șir: e un salt, făcut
+// doar la închiderea care îl cere (`saltul`).
 function sirul(p, aplicate) {
   const sir = [];
   const pune = (x) => { if (!sir.includes(x)) sir.push(x); };
@@ -264,7 +269,7 @@ function sirul(p, aplicate) {
   for (const m of p.activitati) {
     pune(m);
     for (const s of p.subprocese) {
-      if (!s.id || s.apoi) continue;
+      if (!s.id || sare(s)) continue;
       const a = locuri.find((x) => x.id === s.id);
       if (a && (s.dupa || a.la) === m) s.activitati.forEach(pune);
     }
@@ -302,14 +307,18 @@ function ultimulTask(loc, caz, activitate) {
 }
 
 // Saltul unui subproces cu „apoi”: cerut acum, prima lui activitate; din interiorul lui, activitatea următoare a lui,
-// iar după ultima, „apoi”. Altfel null (ștafeta merge pe șir).
+// iar după ultima, „apoi”: o activitate principală sau, la un subproces care se încheie singur (30 dec., `apoi:
+// sfarsit:<id>`), sfârșitul lui. Întoarce { activitate } sau { sfarsit }, ori null (ștafeta merge pe șir).
+const sare = (s) => !!(s.apoi || s.sfarsit);
 function saltul(p, T, cerute) {
-  const cuApoi = cerute.map(idAplicat).map((id) => p.subprocese.find((s) => s.id === id)).filter((s) => s && s.apoi);
+  const capatul = (s) => (s.apoi ? { activitate: s.apoi } : { sfarsit: p.sfarsituri.find((x) => x.id === s.sfarsit) || { id: s.sfarsit, titlu: s.sfarsit, fel: 'fara-rezultat', proces: null } });
+  const cuApoi = cerute.map(idAplicat).map((id) => p.subprocese.find((s) => s.id === id)).filter((s) => s && sare(s));
   if (cuApoi.length > 1) throw eroare('validare', `Se cere un singur subproces cu „apoi” odată, nu ${cuApoi.map((s) => s.id).join(', ')}.`);
-  if (cuApoi.length) return cuApoi[0].activitati[0] || cuApoi[0].apoi;
-  const s = p.subprocese.find((x) => x.apoi && x.activitati.includes(T.activitate) && !p.activitati.includes(T.activitate));
+  if (cuApoi.length) return cuApoi[0].activitati[0] ? { activitate: cuApoi[0].activitati[0] } : capatul(cuApoi[0]);
+  const s = p.subprocese.find((x) => sare(x) && x.activitati.includes(T.activitate) && !p.activitati.includes(T.activitate));
   if (!s) return null;
-  return s.activitati[s.activitati.indexOf(T.activitate) + 1] || s.apoi;
+  const urm = s.activitati[s.activitati.indexOf(T.activitate) + 1];
+  return urm ? { activitate: urm } : capatul(s);
 }
 
 // Taskurile încă deschise ale cazului, oricine le-ar fi pus (și omul, în afara ștafetei).
@@ -428,12 +437,29 @@ function trimiteLa(loc, C, destinatie, A) {
   }
 }
 
+// Gestul mic de pe drumul ales la decizie, ca text de arătat: „De trimis către client: Mesaj de refuz”. null: nu e niciunul.
+function deTrimis(loc, task, iesire) {
+  if (!text(iesire)) return null;
+  let ales = null;
+  try { ales = verificaIesirea(loc, task, iesire); } catch { return null; }
+  if (!ales || !ales.iesire.gesturi) return null;
+  const p = model.proces(loc, gaseste(loc, task.caz).proces);
+  // după „către”, numele nearticulat: „Clientul” → „client”; un nume din mai multe cuvinte rămâne cum e scris
+  const cui = (id) => { const t = (p.dinAfara.find((x) => x.id === id) || { titlu: id || '?' }).titlu.replace(/^(\p{L}{3,})ul$/u, '$1'); return /^\p{Lu}\p{Ll}/u.test(t) ? t[0].toLowerCase() + t.slice(1) : t; };
+  const randuri = ales.iesire.gesturi.map((t) => `către ${cui(t.cui)}${model.ceTrimite(loc, t) ? `: ${model.ceTrimite(loc, t)}` : ''}`);
+  return randuri.length ? `De trimis ${randuri.join('; ')}` : null;
+}
+
 // Ștafeta și, după ea, trimiterea la alt proces (în afara blocării: deschiderea are blocarea ei).
 // 19 dec.: la cazul fără ștafetă, când s-a închis ultimul lui task deschis, răspunsul are și `ultimulTask: true` și
 // `cazul: { id, titlu }`, ca pagina și agentul să întrebe „A fost ultimul task. Închizi și cazul?”.
+// 30 dec. (§19, 163): cu o ieșire care are un gest, și `deTrimis`: textul care i-l amintește celui care a închis taskul.
+// Programul doar amintește: nu trimite nimic și nu cere nicio bifă.
 function dupaInchidere(loc, task, optiuni = {}, A = { de: 'sistem' }) {
   const r = stafeta(loc, task, optiuni, A);
   if (r.ultimulTask) return r;
+  const gest = deTrimis(loc, task, optiuni.iesire);
+  if (gest) r.deTrimis = gest;
   const { trimite, caz, ...rest } = r;
   // forma de până acum ({ urmator, cazInchis }) rămâne; trimiterea adaugă `cazNou` și `mesaj`, doar când are ce spune
   const plus = trimite && caz ? trimiteLa(loc, caz, trimite, A) : {};
@@ -497,9 +523,10 @@ function stafeta(loc, task, { subprocese = [], iesire = null } = {}, A = { de: '
     let ales = null;
     if (text(iesire)) ales = verificaIesirea(loc, T, iesire);
     else { try { verificaIesirea(loc, T, null); } catch { return nimic; } }
-    if (ales && (ales.tinta.fel === 'sfarsit' || ales.tinta.fel === 'proces')) {
-      const sf = ales.tinta.sfarsit || null;
-      const trimite = ales.tinta.proces || (sf && sf.proces) || null;
+    // Cazul ajuns la un sfârșit numit: prin ieșirea unei decizii sau, din 30 dec., după ultima activitate a unui subproces
+    // cu `apoi: sfarsit:<id>`. Amândouă drumurile închid la fel, cu regula „sfârșitul ales așteaptă” (§19, 151).
+    const laUnSfarsit = (sf, spreProces = null) => {
+      const trimite = spreProces || (sf && sf.proces) || null;
       // reluarea aceleiași închideri: cazul e deja la sfârșit; trimiterea se reia și găsește cazul deschis atunci
       if (C.stare !== 'deschis') return { urmator: null, cazInchis: C.stare === 'inchis', trimite: C.stare === 'inchis' ? trimite : null, caz: C };
       let rez = sf ? sf.titlu : null;
@@ -512,7 +539,8 @@ function stafeta(loc, task, { subprocese = [], iesire = null } = {}, A = { de: '
         return { urmator: null, cazInchis: false, mesaj: `Cazul se închide cu „${rez}” când se închid și celelalte taskuri deschise ale lui.` };
       }
       return laSfarsit(loc, C, alese);
-    }
+    };
+    if (ales && (ales.tinta.fel === 'sfarsit' || ales.tinta.fel === 'proces')) return laUnSfarsit(ales.tinta.sfarsit || null, ales.tinta.proces || null);
     const cerute = verificaSubprocese(loc, T, [...lista(subprocese), ...(ales && ales.tinta.fel === 'subproces' ? [ales.tinta.subproces.id] : [])]);
     const aplicate = [...C.subprocese, ...cerute.filter((s) => !C.subprocese.map(idAplicat).includes(idAplicat(s)))];
     const sir = sirul(p, aplicate);
@@ -522,7 +550,8 @@ function stafeta(loc, task, { subprocese = [], iesire = null } = {}, A = { de: '
     if (i < 0 && !salt) return laSfarsitulAles(loc, C) || ramaneDeschis(titluActivitate(loc, p, T.activitate), p);
     const deschis = C.stare === 'deschis';
     if (deschis && aplicate.length !== C.subprocese.length) { C.subprocese = aplicate; scrie(loc, C); }
-    const urmatoarea = salt || sir[i + 1] || null;
+    if (salt && salt.sfarsit) return laUnSfarsit(salt.sfarsit);
+    const urmatoarea = (salt && salt.activitate) || sir[i + 1] || null;
     if (urmatoarea) {
       // după un salt, și tot drumul de după el, taskul are cheia lui (al doilea drum printr-o activitate)
       const k = salt || inBucla(T) ? `${cheie(C.id, urmatoarea)}~${T.id}` : cheie(C.id, urmatoarea);

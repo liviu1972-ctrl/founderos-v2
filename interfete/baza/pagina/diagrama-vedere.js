@@ -267,6 +267,8 @@
         h('span', {}, ic('hourglass'), 'așteaptă pe cineva din afară'),
         cuObiecte && S.cilindru ? h('span', { clasa: 'leg-nou' }, legSc(S.cilindru(12, 12, 8, '', '', '')), 'obiectul predat, cu starea') : null,
         cuPredari ? h('span', { clasa: 'leg-nou' }, h('b', { clasa: 'f', text: '✓' }), 'criteriul de predare, la clic') : null,
+        // 2.48.0: săgeata punctată are un singur înțeles, ce pleacă la cineva din afară
+        d.g.muchii.some((mu) => mu.mesaj) ? h('span', { clasa: 'leg-nou' }, h('i', { clasa: 'mesaj' }), 'pleacă la cineva din afară') : null,
         h('span', { clasa: 'sp' })];
       const opreste = h('span', {}, h('b', { clasa: 'q', text: '?' }), 'oprește lucrul');
       const semne = x.legenda === 'flux' ? [] : x.legenda === 'caz'
@@ -406,6 +408,10 @@
       const n = sv.fel === 'sub' ? { fel: 'subproces', sub: sv.id } : g.N[sv.id];
       if (!n) return null;
       const A = m.activitate;
+      // 2.48.0: cel din afară, cu numele lui; ce se trimite pe o ieșire a deciziei
+      const numeAfara = (id) => (m.din_afara.find((q) => q.id === id) || { titlu: id }).titlu;
+      const micSus = (x) => (/^[A-ZĂÂÎȘȚ][a-zăâîșț]/.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x);
+      const gestul = (e) => (L.gesturile(e, m.din_afara).length ? h('small', { clasa: 'gest', text: `de trimis: ${L.gesturile(e, m.din_afara).join('; ')}` }) : null);
       if (n.fel === 'activitate') {
         const a = A[n.ref];
         const el = idx.element(a.cheie);
@@ -428,7 +434,8 @@
           h('dl', { clasa: 'sch-fisa' }, h('dt', { text: 'Rolul' }), h('dd', {}, a.rol ? (hrefRol ? h('a', { href: hrefRol, text: r ? r.titlu : a.rol }) : (r ? r.titlu : a.rol)) : 'fără rol'),
             a.termen_zile != null ? [h('dt', { text: 'Termen' }), h('dd', { text: `${a.termen_zile} ${a.termen_zile === 1 ? 'zi' : 'zile'}` })] : null,
             fel === 'autonom' ? [h('dt', { text: 'Unelte' }), h('dd', { text: a.unelte.join(', ') || 'doar citirea locului' })] : null,
-            a.intrare ? [h('dt', { text: 'Primește' }), h('dd', { text: a.intrare })] : null, a.rezultat ? [h('dt', { text: 'Dă mai departe' }), h('dd', { text: a.rezultat })] : null),
+            a.intrare ? [h('dt', { text: 'Primește' }), h('dd', { text: a.intrare })] : null, a.rezultat ? [h('dt', { text: 'Dă mai departe' }), h('dd', { text: a.rezultat })] : null,
+            a.trimite ? [h('dt', { text: 'Trimite' }), h('dd', { text: `${a.trimite.ce}, către ${L.catre(numeAfara(a.trimite.cui))}` })] : null),
           listaGol(gol(`a:${n.ref}`)),
           a.pasi.length ? [h('h4', { text: 'Pașii' }), h('ol', { clasa: 'sch-pasi' }, a.pasi.map((t, i) => h('li', {}, h('button', { type: 'button', 'aria-pressed': String(sch.pas === i), laclick: () => { sch.pas = sch.pas === i ? null : i; o.randeaza(); const s = document.getElementById(`sch-parte-${i}`); if (s) s.scrollIntoView({ block: 'nearest' }); } }, t))))] : null,
           a.procedura ? [h('h4', { text: 'Procedura' }), h('div', { clasa: 'sch-procedura' }, intro ? h('p', { text: intro }) : null,
@@ -436,7 +443,7 @@
             sch.pas !== null && parti.length && !parti.some((q) => q.numar - 1 === sch.pas) ? h('p', { clasa: 'mic', text: 'Pasul acesta nu are partea lui în procedură.' }) : null)]
             : a.pasi.length ? h('p', { clasa: 'mic', text: 'Activitatea nu are procedură scrisă; are doar pașii.' }) : null,
           // 2.46.0: cu decizii una după alta, întrebările lor și ieșirile de la capăt, cu drumul („da › nu”)
-          a.decizie && el ? [h('h4', { text: S.deciziile(a.decizie).length > 1 ? 'La sfârșit, deciziile' : 'La sfârșit, decizia' }), h('p', {}, h('b', { text: S.deciziile(a.decizie).map((d) => d.intrebare).join(' · ') })), h('ul', { clasa: 'sch-iesiri' }, S.iesiriFinale(el.campuri.decizie).map((e) => h('li', {}, h('span', { clasa: 'et', text: `„${e.eticheta}”` }), h('span', { text: `→ ${L.undeDuce(idx, el, e)}` }))))] : null,
+          a.decizie && el ? [h('h4', { text: S.deciziile(a.decizie).length > 1 ? 'La sfârșit, deciziile' : 'La sfârșit, decizia' }), h('p', {}, h('b', { text: S.deciziile(a.decizie).map((d) => d.intrebare).join(' · ') })), h('ul', { clasa: 'sch-iesiri' }, S.iesiriFinale(el.campuri.decizie).map((e) => h('li', {}, h('span', { clasa: 'et', text: `„${e.eticheta}”` }), h('span', {}, `→ ${L.undeDuce(idx, el, e)}`, gestul(e)))))] : null,
           x.inPlusActivitate ? x.inPlusActivitate(a, el, idx) : null),
           subsol('activitate', a.titlu, a));
       }
@@ -449,7 +456,7 @@
         const inainte = (n.cale || []).length ? (n.cale || []).reduce((acc, k) => { const d = acc.d; return { d: d && d.iesiri[k] ? d.iesiri[k].decizie : null, t: d ? [...acc.t, `${d.intrebare || '?'} „${d.iesiri[k].eticheta}”`] : acc.t }; }, { d: el ? el.campuri.decizie : null, t: [] }).t : [];
         const cine = dz.ia ? (dz.iaDinAfara ? `${(m.din_afara.find((q) => q.id === dz.ia) || { titlu: dz.ia }).titlu} (din afară)` : (ctx.rol(dz.ia) || { titlu: dz.ia }).titlu) : `rolul activității (${(ctx.rol(a.rol) || { titlu: a.rol || '?' }).titlu})`;
         return panou(cap(inainte.length ? `Decizie, după „${a.titlu}” și ${inainte.join(', ')}` : `Decizie, după „${a.titlu}”`, dz.intrebare || '?'), corp(h('dl', { clasa: 'sch-fisa' }, h('dt', { text: 'O ia' }), h('dd', { text: cine })),
-          h('h4', { text: 'Ieșirile' }), h('ul', { clasa: 'sch-iesiri' }, (dzC ? dzC.iesiri : []).map((e) => h('li', {}, h('span', { clasa: 'et', text: `„${e.eticheta}”` }), h('span', { text: `→ ${L.undeDuce(idx, el, e)}` })))),
+          h('h4', { text: 'Ieșirile' }), h('ul', { clasa: 'sch-iesiri' }, (dzC ? dzC.iesiri : []).map((e) => h('li', {}, h('span', { clasa: 'et', text: `„${e.eticheta}”` }), h('span', {}, `→ ${L.undeDuce(idx, el, e)}`, gestul(e))))),
           h('p', { clasa: 'mic', text: 'Programul nu evaluează condiția: la închiderea taskului, în Zona de lucru, cine îl închide alege ieșirea dintre cele scrise.' }), listaGol(gol(`d:${n.ref}`))),
           subsol('decizie', dz.intrebare || a.titlu, a));
       }
@@ -460,12 +467,26 @@
         return panou(cap('Subproces', s.titlu || s.cand || s.id), corp(h('dl', { clasa: 'sch-fisa' }, h('dt', { text: 'Când' }), h('dd', { text: s.cand || '?' }),
           h('dt', { text: 'Răspunde' }), h('dd', { text: r ? `${r.titulari.join(', ') || 'fără titular'} (${r.titlu})` : 'nescris' }),
           s.rezultat ? [h('dt', { text: 'Rezultatul' }), h('dd', { text: s.rezultat })] : null,
-          h('dt', { text: 'Apoi' }), h('dd', { text: s.apoi ? `înapoi la „${(A[s.apoi] || { titlu: s.apoi }).titlu}”` : 'mai departe, de unde a plecat' })),
+          h('dt', { text: 'Apoi' }), h('dd', { text: s.sfarsit ? `cazul se închide: ${(m.sfarsituri.find((q) => q.id === s.sfarsit) || { titlu: s.sfarsit }).titlu}` : s.apoi ? `înapoi la „${(A[s.apoi] || { titlu: s.apoi }).titlu}”` : 'mai departe, de unde a plecat' })),
           h('h4', { text: 'Activitățile lui' }), h('ol', { clasa: 'sch-pasi' }, s.activitati.map((q) => h('li', {}, h('button', { type: 'button', laclick: () => { sch.ales = `a:${q}@${s.id}`; sch.sertar = { fel: 'nod', id: `a:${q}@${s.id}` }; o.randeaza(); } }, (A[q] || { titlu: q }).titlu)))),
           listaGol(gol(`s:${s.id}`)), h('p', { clasa: 'mic', text: 'Pe diagramă, subprocesul e desfăcut; eticheta lui de deasupra îl strânge la loc.' })),
           subsol('subproces', s.titlu || s.cand || s.id, null));
       }
-      if (n.fel === 'start') return panou(cap('Începutul', 'Ce pornește procesul'), corp(h('p', { text: n.titlu })));
+      if (n.fel === 'start') {
+        const r = n.cine && !m.din_afara.some((q) => q.id === n.cine) ? ctx.rol(n.cine) : null;
+        const prima = A[m.activitati[0]];
+        return panou(cap(n.pornire ? 'Declanșator' : 'Începutul', n.pornire ? n.titlu : 'Ce pornește procesul'), corp(!n.pornire ? h('p', { text: n.titlu })
+          : [h('dl', { clasa: 'sch-fisa' }, h('dt', { text: 'Pornește' }), h('dd', { text: !n.cine ? 'nescris' : r ? `${r.titlu} (${r.titulari.join(', ') || 'fără titular'})` : `${numeAfara(n.cine)} (din afară)` }),
+            prima ? [h('dt', { text: 'Duce la' }), h('dd', { text: `„${prima.titlu}”` })] : null),
+          m.declansatoare.length > 1 ? h('p', { clasa: 'mic', text: 'Procesul poate porni în mai multe feluri; toate duc la aceeași primă activitate.' }) : null]));
+      }
+      // 2.48.0: ce primește cineva din afară
+      if (n.fel === 'primit') {
+        const a = A[n.sursa];
+        return panou(cap(`Primește ${micSus(numeAfara(String(n.banda).startsWith('afara:') ? n.banda.slice(6) : (n.cui || '')))}`, n.titlu), corp(
+          h('dl', { clasa: 'sch-fisa' }, h('dt', { text: 'Vine de la' }), h('dd', { text: a ? `„${a.titlu}” (${(ctx.rol(a.rol) || { titlu: a.rol || 'fără rol' }).titlu})` : '?' })),
+          h('p', { clasa: 'mic', text: n.gest ? 'Îl trimite cine încheie activitatea, când alege răspunsul acesta. Aplicația îi amintește; nu trimite nimic singură.' : 'Trimiterea e munca activității; aplicația nu trimite nimic singură.' })));
+      }
       if (n.fel === 'sfarsit') {
         const R = m.sfarsituri.find((s) => s.fel === 'rezultat');
         return panou(cap('Sfârșitul cu rezultat', n.titlu), corp(h('p', { text: m.rezultat || 'Procesul nu-și spune încă rezultatul.' }),

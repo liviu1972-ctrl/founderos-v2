@@ -484,6 +484,18 @@
       const href = c.rol && hrefRol ? hrefRol(c.rol.id) : null;
       return h('span', {}, c.inainte, c.rol ? (href ? h('a', { href, text: L.numeRol(c.rol) }) : L.numeRol(c.rol)) : null, c.dupa);
     }
+    // 1.29 (§19, 163): „Prin ce a pornit?”, la deschiderea unui caz, când procesul are mai multe declanșatoare. O apăsare
+    // alege, a doua ia alegerea înapoi; se poate sări. `ales()`: id-ul declanșatorului sau null.
+    function pornirea(p) {
+      const lista = p.campuri.declansatoare || [];
+      if (lista.length < 2) return { el: null, ales: () => null };
+      let ales = null;
+      const butoane = lista.map((x) => h('button', { type: 'button', 'aria-pressed': 'false', text: x.titlu, laclick: () => {
+        ales = ales === x.id ? null : x.id;
+        butoane.forEach((b, i) => b.setAttribute('aria-pressed', String(lista[i].id === ales)));
+      } }));
+      return { el: h('div', { clasa: 'camp' }, h('span', { text: 'Prin ce a pornit? (poți sări)' }), h('div', { clasa: 'alege-v pornirea', role: 'group', 'aria-label': 'Prin ce a pornit cazul' }, butoane)), ales: () => ales };
+    }
     // Activitățile unui proces, în ordine, cu subprocesele la locul lor (vederea „Listă”). `hrefActivitate`: pagina
     // activității, unde aplicația o are; altfel titlul e doar text.
     function fluxul(p, { hrefActivitate, hrefRol } = {}) {
@@ -495,7 +507,7 @@
         // subprocesul, cu numele lui pentru om; fără nume scris în proces, doar condiția (raportul 30a: se vedea id-ul)
         const nume = L.numeSubproces(x);
         return h('li', {}, h('span', { clasa: 'mic' }, felul('subproces'), nume ? `„${nume}”` : null), h('ul', { clasa: 'ramura' },
-          h('li', { clasa: 'daca', text: `${x.campuri.cand ? `Când ${x.campuri.cand}` : 'Când o cere cine închide taskul'}${x.campuri.apoi ? `; apoi se întoarce la „${(idx.element(x.campuri.apoi) || {}).titlu || ''}”` : ''}.` }),
+          h('li', { clasa: 'daca', text: `${x.campuri.cand ? `Când ${x.campuri.cand}` : 'Când o cere cine închide taskul'}${x.campuri.sfarsit ? `; apoi cazul se închide: ${((p.campuri.sfarsituri || []).find((s) => s.id === x.campuri.sfarsit) || { titlu: x.campuri.sfarsit }).titlu}` : x.campuri.apoi ? `; apoi se întoarce la „${(idx.element(x.campuri.apoi) || {}).titlu || ''}”` : ''}.` }),
           idx.copii(x.cheie, 'activitate').map((a) => h('li', { clasa: 'act' }, rand(a)))));
       }));
     }
@@ -1090,7 +1102,7 @@
     }
 
     return { L, stare, h, adauga, goleste, camp, alege, valori, faraGoale, deschizator, ic, avatar, cuPoza, semn, felul, agentulMeu, discutCu, cere, operatie, incarca, spune, anunta, scrie, conflict, deCopiat, formatat, agentul, reimprospateaza,
-      FEL, semnFel, cineFaceEl, fluxul, meniul, comutator, omulJos, cautarea, rezultate, porneste, ajutorPeTask, pasulRecitirii,
+      FEL, semnFel, cineFaceEl, pornirea, fluxul, meniul, comutator, omulJos, cautarea, rezultate, porneste, ajutorPeTask, pasulRecitirii,
       paginaVersiunilor, paginaContractului, paginaPasului };
   };
 }(typeof self !== 'undefined' ? self : this));

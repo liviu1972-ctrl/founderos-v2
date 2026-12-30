@@ -1,9 +1,9 @@
-// Contractul founderOS pentru interfețe, versiunea 1.28: forma datelor dintre program și orice interfață, vizuală sau nu.
+// Contractul founderOS pentru interfețe, versiunea 1.29: forma datelor dintre program și orice interfață, vizuală sau nu.
 // E sursa de adevăr. Regulile și operațiile, pe limba omului: README.md. Exemple complete: exemple.json.
 // Cheile sunt fără diacritice; textele de afișat vin gata scrise, în limba organizației (`loc.limba`).
 // Aceeași formă, ca date pe care programul le rulează fără compilator: verifica.js. Testul le ține la fel.
 
-export type VersiuneContract = '1.28';
+export type VersiuneContract = '1.29';
 /** 1.16: gesturile pe lucrul pregătit (lista din `nucleu/pregatite.js`, citită de pagină la `GET /contract/gesturi`). */
 export type Gest = 'pastreaza' | 'corecteaza' | 'scoate' | 'nu-acum' | 'nu-e-cazul' | 'facut' | 'bagheta' | 'in-chat' | 'razgandire';
 /** ^[a-z0-9][a-z0-9-]{0,63}$: numele fișierului sau al folderului; stabil, nu depinde de titlu. */
@@ -150,6 +150,7 @@ export interface CampuriProces {
   faze: Faza[];                                   // 1.5: grupuri de activități principale, la rând, cu nume („Descoperire”)
   goluri: Gol[];                                  // 1.5: ce nu spune modelul, calculat de program (docs/diagrama-procesului.md, punctul 4)
   benzi: Id[];                                    // 1.27: ordinea benzilor rolurilor pe diagramă, de sus în jos; rolurile care lipsesc vin după, în ordinea în care apar
+  declansatoare: Pornire[];                       // 1.29: prin ce poate porni, fiecare cu cel care îl pornește; poate fi goală
   ultimulRezultat: RezultatAutomat | null;        // 1.8: la un proces cu declanșator automat, rezultatul ultimului caz (§8); altfel null
   urmatoareaRulare: Zi | null;                    // 1.8: în locul personal, ziua rulării următoare, din calendarul ceasului; altfel null
 }
@@ -268,6 +269,22 @@ export interface Intalnire {
   titlu: string;
 }
 
+/** 1.29: prin ce poate porni procesul, cu cel care îl pornește; `declansator` rămâne felul (om, timp, email). */
+export interface Pornire {
+  id: Id;
+  titlu: string;                                  // „Chestionar completat”
+  cine: Id | null;                                // un rol sau cineva din afară; null: nespus
+  dinAfara: boolean;
+}
+
+/** 1.29: ce pleacă la cineva din afară, de la o activitate sau, ca gest mic, de pe ieșirea unei decizii. Programul îl
+ *  arată și îl amintește; nu trimite nimic. */
+export interface Trimitere {
+  cui: Id | null;                                 // id din `dinAfara` al procesului
+  ce: string | null;                              // gata de arătat: „Mesaj de refuz”, „Mostre”
+  obiect: ObiectInStare | null;                   // când se trimite un obiect al organizației
+}
+
 /** 1.5: cineva din afara organizației, numit la proces (`din_afara`); poate lua o decizie sau poate fi așteptat. */
 export interface DinAfara {
   id: Id;
@@ -310,6 +327,7 @@ export interface CampuriSubproces {
   cand: string | null;                            // condiția, în cuvinte; programul nu o evaluează
   dupa: Cheie | null;                             // activitatea după care poate urma
   apoi: Cheie | null;                             // 1.3: după ultima lui activitate, ștafeta continuă de la această activitate a procesului; null: de după `dupa`
+  sfarsit: Id | null;                             // 1.29: sfârșitul la care se încheie cazul după ultima lui activitate; atunci `apoi` e null
   rezultat: string | null;                        // 1.5: rezultatul lui intermediar; responsabilul (un rol) e în `responsabil`
   eticheta: string | null;                        // 1.5: textul scurt de pe săgeată
 }
@@ -331,6 +349,7 @@ export interface CampuriActivitate {
   intrari: ObiectInStare[];                       // 1.19: obiectele pe care le primește, în stările lor
   rezultate: ObiectInStare[];                     // 1.19: obiectele pe care le predă
   criteriuPredare: string | null;                 // 1.19: când îl poate prelua rolul următor
+  trimite: Trimitere | null;                      // 1.29: ce primește cineva din afară de la ea
 }
 
 /** 1.5: decizia unei activități. Programul nu evaluează condiții: cine închide taskul alege ieșirea (`task.incheie`, `iesire`). */
@@ -350,6 +369,7 @@ export interface Iesire {
   sfarsit: Id | null;
   proces: Cheie | null;
   decizie: Decizie | null;                        // 1.28: la `duce: decizie`, decizia următoare, întreagă; cine închide taskul alege drumul („da › nu”)
+  trimite: Trimitere | null;                      // 1.29: gestul mic al ieșirii; îl face cine închide taskul
 }
 
 /** 1.5: partea din procedură a unui pas. */
@@ -363,6 +383,7 @@ export type StareCaz = 'deschis' | 'inchis' | 'anulat';
 export interface CampuriCaz {
   proces: Id;
   declansator: FelDeclansator;
+  pornitPrin: Id | null;                          // 1.29: declanșatorul ales la deschidere (id din `declansatoare` ale procesului)
   deschisDe: RefActor | 'sistem';
   deschisLa: Moment;
   inchisLa: Moment | null;
@@ -1421,6 +1442,7 @@ export interface DeschidereCaz {
   titlu: string;
   context?: string | null;
   inAfara?: boolean | null;                       // 1.26: la un proces ținut în alt sistem de lucru, cazul se lucrează aici, fără task; fără el, `validare`
+  prin?: Id | null;                               // 1.29: declanșatorul, id din `declansatoare` ale procesului; se poate sări
 }
 
 /** 1.26: răspunsul responsabilului procesului la un caz lucrat în afara sistemului; doar un om (`interzis` pentru un
@@ -1560,7 +1582,7 @@ export interface Operatii {
   'task.comenteaza': { intrare: ComentariuTask; raspuns: Raspuns<Task> };
   'task.muta': { intrare: MutareTask; raspuns: Raspuns<Task> };
   'task.contribuie': { intrare: ContributieTask; raspuns: Raspuns<Task> };
-  'task.incheie': { intrare: IncheiereTask; raspuns: Raspuns<Task> & { urmator: Task | null; cazInchis: boolean; cazNou: Caz | null; mesaj: string | null; ultimulTask: boolean; caz: Caz | null } };
+  'task.incheie': { intrare: IncheiereTask; raspuns: Raspuns<Task> & { urmator: Task | null; cazInchis: boolean; cazNou: Caz | null; mesaj: string | null; ultimulTask: boolean; caz: Caz | null; deTrimis: string | null } };
   'caz.deschide': { intrare: DeschidereCaz; raspuns: Raspuns<Caz> & { task: Task | null } };
   'caz.inchide': { intrare: InchidereCaz; raspuns: Raspuns<Caz> };
   'caz.anuleaza': { intrare: AnulareCaz; raspuns: Raspuns<Caz> };

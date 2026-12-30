@@ -342,11 +342,12 @@
     if (cz.nou !== p.id) {
       return h('div', { clasa: 'actiuni actiuni-caz' }, h('button', { clasa: sistem ? 'buton linie' : 'buton mare', type: 'button', laclick: () => { cz.nou = p.id; cz.focus = true; randeaza(); } }, cuIc('plus', eticheta)));
     }
-    return h('div', { clasa: 'formular formular-rand' },
+    const porn = P.pornirea(p);
+    return h('div', { clasa: 'formular formular-rand' }, porn.el,
       unRand({ eticheta: sistem ? `Pentru ce e cazul? Se lucrează aici, în afara ${sistem}.` : 'Pentru ce e cazul?', nume: 'titlu', placeholder: 'de exemplu: Comanda Cofetăria Est', buton: 'Deschide cazul', iconita: 'plus',
         la: (v) => {
           if (!v.titlu) { anunta('Cazul are nevoie de un nume.'); return; }
-          scrie('caz.deschide', Object.assign({ proces: p.id, titlu: v.titlu }, sistem ? { inAfara: true } : {}), {
+          scrie('caz.deschide', Object.assign({ proces: p.id, titlu: v.titlu }, sistem ? { inAfara: true } : {}, porn.ales() ? { prin: porn.ales() } : {}), {
             dupa: (r) => { cz.nou = null; cz.forma = 'task'; cz.focus = true; cz.pastreaza = true; location.hash = `#/caz/${r.element.id}`; return false; },
             mesaj: sistem ? `Cazul e deschis aici, în afara ${sistem}. Cine răspunde de proces află.` : 'Cazul e deschis. Pune-i primul task.',
           });
@@ -800,7 +801,7 @@
       inapoi('#/operational', cap('operational')),
       felul('proces', true, null, p),
       h('h1', { text: p.titlu }),
-      h('p', { clasa: 'fraza' }, `Pornește ${p.campuri.declansator.fel === 'om' ? 'când îl deschide un om' : p.campuri.declansator.text}.${p.campuri.rezultat ? ` Se termină cu: ${p.campuri.rezultat}.` : ''}`,
+      h('p', { clasa: 'fraza' }, `${L.pornesteText(idx, p)}.${p.campuri.rezultat ? ` Se termină cu: ${p.campuri.rezultat}.` : ''}`,
         urmator ? [' Apoi cazul trece în ', h('a', { href: `#/proces/${urmator.id}`, text: urmator.titlu }), '.'] : null),
       // pe locul personal, rutina e a omului: fără unde se lucrează cazurile
       personal() ? null : undeCazuri(p),

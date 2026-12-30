@@ -1,10 +1,10 @@
 ---
-titlu: "Metodologia FounderOS, versiunea 1.9"
+titlu: "Metodologia FounderOS, versiunea 1.10"
 fel: metoda
 putere: sfatuieste
 pentru: "definițiile structurale ale frameworkului: organizația și promisiunea de valoare, procesul și rutina, activitatea, cazul și casa lui, obiectele și ontologia, strategia, Jurnalul și sesiunea de Jurnal, rolurile, asistentul AI și agentul AI, Miza și Misiunea omului, principiile, nivelurile, cum se scrie un proces"
-sursa: "depozitul programului founderOS, docs/FounderOS_structura framework v1.9.md"
-forma_din: 2026-12-27
+sursa: "depozitul programului founderOS, docs/FounderOS_structura framework v1.10.md"
+forma_din: 2026-12-30
 se_verifica: niciodata
 ---
 
@@ -12,9 +12,19 @@ se_verifica: niciodata
 
 ## Arhitectura organizațională — Definiții structurale
 
-### Operations • Growth • Agentic Intelligence | Versiunea 1.9 — Asistentul AI
+### Operations • Growth • Agentic Intelligence | Versiunea 1.10 — Granița procesului
 
-> Înlocuiește versiunea 1.8, cu o schimbare de nume și ce urmează din ea:
+> Înlocuiește versiunea 1.9, cu o singură temă: granița dintre organizație și cei din afară, în proces și pe diagrama lui.
+>
+> - **Mai multe declanșatoare**: un proces poate porni în mai multe feluri, fiecare cu cel care îl pornește; toate duc la aceeași primă activitate (§12).
+> - **Cei din afară** pornesc procesul, primesc ceva, sunt așteptați sau iau o decizie; nu au activități (§3).
+> - **Sfârșitul** poate veni și după ultima activitate a unui subproces, iar pe diagramă stă pe banda unde s-a petrecut ultimul lucru (§3, §5).
+> - **Gestul mic al unei ieșiri**: ce se trimite și cui, făcut de cel care încheie activitatea (§3).
+> - **Citirea unei diagrame aduse**: o cutie de pe banda clientului nu e niciodată o activitate (§20).
+>
+> Hotărâtă de Liviu pe 30 dec. 2026, pe Contractarea de la Yobi Manufacturing și pe desenul Mădălinei din drawio; de citit de Mădălina.
+
+> Versiunea 1.9 (27 dec. 2026) a înlocuit versiunea 1.8, cu o schimbare de nume și ce urmează din ea:
 >
 > - **Asistentul AI**: inteligența artificială a unui rol se numește asistent AI, pe scurt „asistent” (până în 1.8, „agent”). Asistentul personal al omului se spune mereu întreg (§12).
 > - **Agentul AI** nu mai e un nume pentru cineva, ci felul în care lucrează un asistent la ce face singur: „lucrează ca agent la …” (§12, §13).
@@ -172,9 +182,9 @@ Răspunde de ea responsabilul organizației. Se revede ca o strategie, când pia
 
 | Element | Definiție |
 | ----- | ----- |
-| **Decizie** | Punctul în care, la sfârșitul unei activități sau după altă decizie, cineva alege pe ce drum merge cazul. Are o singură întrebare, ieșiri (fiecare, un singur răspuns la ea) și, când se poate, criteriul după care se alege, ca decizia să se ia acolo unde e informația. O ia un rol sau cineva din afară. Două întrebări sunt două decizii, una după alta. |
-| **Sfârșit** | Felul în care se poate încheia un caz. Un proces are un singur sfârșit cu rezultat (rezultatul procesului) și poate avea sfârșituri fără rezultat („client pierdut”). Un sfârșit poate trimite cazul în alt proces. |
-| **Cei din afară** | Cei care nu fac parte din organizație, dar pe care procesul îi așteaptă sau care iau o decizie în el: clientul, furnizorul, o instituție. |
+| **Decizie** | Punctul în care, la sfârșitul unei activități sau după altă decizie, cineva alege pe ce drum merge cazul. Are o singură întrebare, ieșiri (fiecare, un singur răspuns la ea) și, când se poate, criteriul după care se alege, ca decizia să se ia acolo unde e informația. O ia un rol sau cineva din afară. Două întrebări sunt două decizii, una după alta. O ieșire poate cere un gest mic: ce se trimite și cui („nu”: mesajul de refuz, către client). Îl face cel care încheie activitatea. Rămâne activitate separată când o face alt rol, când are termenul ei sau când are mai mulți pași. |
+| **Sfârșit** | Felul în care se poate încheia un caz. Un proces are un singur sfârșit cu rezultat (rezultatul procesului) și poate avea sfârșituri fără rezultat („client pierdut”). Un sfârșit poate trimite cazul în alt proces. La un sfârșit se ajunge printr-o decizie, după ultima activitate a procesului sau după ultima activitate a unui subproces. |
+| **Cei din afară** | Cei care nu fac parte din organizație, dar intră în proces: îl pornesc, primesc ceva de la organizație, sunt așteptați sau iau o decizie. De pildă clientul, furnizorul, o instituție. Nu au activități: ce primesc ei vine din munca unui rol, iar activitatea rămâne a rolului. |
 
 ## 3a. Obiectele și ontologia organizației
 
@@ -259,9 +269,10 @@ Un proces poate avea cazuri înainte să-i fie scrise activitățile. Organizaț
 
 ### Diagrama procesului
 
-**Diagrama procesului** e desenul procesului, cu câte o bandă pentru fiecare rol (diagrama Swimlane): cercul declanșatorului, activitățile, rombul deciziei, cilindrul obiectului predat. Săgețile care trec de la o bandă la alta sunt predările dintre roluri. Diagrama și procesul scris sunt același model: ce se schimbă într-unul se vede în celălalt.
+**Diagrama procesului** e desenul procesului, cu câte o bandă pentru fiecare rol și pentru cei din afară (diagrama Swimlane): cercul declanșatorului, pe banda celui care pornește; activitățile; rombul deciziei; cilindrul obiectului; plicul mesajului primit de cineva din afară; cercul cu margine groasă al sfârșitului. Săgețile pline dintre benzile rolurilor sunt predările. Săgeata punctată arată ce pleacă la cineva din afară. Diagrama și procesul scris sunt același model: ce se schimbă într-unul se vede în celălalt.
 
 * Se începe cu **traseul principal**: drumul cazului când totul merge cum trebuie. Ramurile vin după.
+* Sfârșitul stă pe banda unde s-a petrecut ultimul lucru: la client, după un mesaj primit sau o decizie a lui; la rol, după o activitate.
 * O activitate cu mulți pași devine subproces, cu diagrama ei. Excepțiile complexe, care pornesc alt proces sau o explorare, se scriu separat, ca traseul principal să rămână ușor de urmărit.
 * Diagrama se validează cu oamenii care lucrează în proces: ei recunosc în ea felul lor de lucru și spun ce lipsește.
 * Întâi se desenează cum se lucrează azi, apoi cum ar trebui să se lucreze. Un proces frumos pe hârtie, dar greu de aplicat, nu ajută pe nimeni.
@@ -467,7 +478,7 @@ O organizație poate folosi FounderOS fără niciun asistent al ei. Sistemul Age
 | **Mandat** | Limitele în care lucrează asistentul unui rol: ce face singur, ce face doar cu acordul omului și ce nu face. Mandatul este stabilit de oameni și nu poate fi lărgit de asistent. |
 | **Fel de lucru** | Modul în care se execută o activitate: manual, asistat sau autonom. Se stabilește la activitate și arată cine execută taskurile ei. |
 | **Agent AI** | Nu e un alt fel de asistent, ci felul în care lucrează un asistent la o activitate pe care oamenii i-au dat-o să o facă singur, fără om de față (felul de lucru autonom): „lucrează ca agent la strângerea extraselor”. Același asistent poate lucra ca agent la o activitate și împreună cu omul la alta. |
-| **Declanșator** | Ceea ce deschide un caz: un om, o dată din calendar sau un eveniment (de exemplu, un mesaj primit). Un declanșator automat permite execuția fără om de față; procesul pe care îl pornește un declanșator automat e o rutină (§3). |
+| **Declanșator** | Ceea ce pornește un caz: un om din organizație, cineva din afară, o dată din calendar sau un eveniment (de exemplu, un mesaj primit). Un proces poate avea mai multe declanșatoare, fiecare cu cel care îl pornește; toate duc la aceeași primă activitate. Cel mult unul e automat. Un declanșator automat permite execuția fără om de față; procesul pe care îl pornește un declanșator automat e o rutină (§3). |
 
 Un rol fără asistent este un rol exclusiv uman. Un asistent fără rol nu există: asistentul lucrează întotdeauna în numele unui rol și sub răspunderea titularului.
 
@@ -700,7 +711,7 @@ O organizație nu primește frameworkul întreg dintr-odată. Îl primește pe n
 
 1. Organizația dă ce are: diagrame, documente, fișiere.
 2. Oamenii din proces țin un **jurnal zilnic de activitate**: ce au făcut, zi de zi. Li se spune că nu sunt evaluați după ce scriu: problemele sunt informații despre sistem, nu greșeli. Cazurile lucrate pe un proces fără activități (§5) sunt un asemenea jurnal, strâns din mers: taskurile lor spun ce s-a făcut, de cine și în ce ordine.
-3. Din ele se deduce procesul: întâi traseul principal, apoi ramurile; activitățile, numite cu verb și obiect, cu rolurile lor; obiectele care intră și ies, cu criteriul de predare între roluri; deciziile, cu criteriile lor; sfârșiturile. Ce nu se știe se marchează ca întrebare, nu se inventează.
+3. Din ele se deduce procesul: întâi traseul principal, apoi ramurile; activitățile, numite cu verb și obiect, cu rolurile lor; obiectele care intră și ies, cu criteriul de predare între roluri; deciziile, cu criteriile lor; sfârșiturile. Ce nu se știe se marchează ca întrebare, nu se inventează. O cutie desenată pe banda clientului e o pornire, o primire sau o decizie, niciodată o activitate; când nu se vede care, devine întrebare.
 4. Punctele slabe găsite se scriu ca observații în Jurnalul Operațional: întoarcerile, aprobările în plus, informația care trece prin prea mulți, aceeași verificare făcută de doi, deciziile trimise fondatorului din obișnuință, un rezultat pe care nu-l primește nimeni.
 5. Diagrama se validează cu oamenii din proces, apoi responsabilul procesului răspunde la întrebări și păstrează procesul.
 

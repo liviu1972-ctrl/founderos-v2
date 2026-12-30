@@ -22,13 +22,13 @@ Patru adâncimi, fiecare la un clic de cea dinainte.
 1. **Harta proceselor.** Macroprocesele, cu procesele ca niște cutii și săgeți între procesele care se cheamă unul pe altul („Contractare client” → „Comandă”).
 2. **Diagrama unui proces.**
    - Benzi orizontale pe rol, cu titularul și asistentul rolului la capătul benzii.
-   - Un cerc la început, cu ce declanșează procesul.
+   - Un cerc la început, cu ce declanșează procesul. Când procesul pornește în mai multe feluri, câte un cerc pentru fiecare, pe banda celui care pornește; toate duc la prima activitate (metodologia 1.10).
    - Activitățile, în ordine, de la stânga la dreapta, fiecare în banda rolului ei. Pe cutie: numele și semnul felului de lucru (om, om cu asistent, asistent).
    - Deciziile ca romburi, cu întrebarea și ieșirile scrise pe săgeți.
    - Subprocesul ca o cutie cu margine dublă, cu numele, condiția și responsabilul lui. La clic se desface pe loc și își arată activitățile; la al doilea clic se strânge.
-   - Sfârșiturile: unul pentru rezultatul procesului („contract semnat”), altele pentru ieșirile fără rezultat („client pierdut”).
+   - Sfârșiturile, cercuri cu margine groasă: unul pentru rezultatul procesului („contract semnat”), altele pentru ieșirile fără rezultat („client pierdut”). Stau pe banda unde s-a petrecut ultimul lucru: la client, după un mesaj primit sau o decizie a lui; la rol, după o activitate.
    - Trimiterea la alt proces, ca o cutie de alt fel, care duce la diagrama acelui proces.
-   - Banda celor din afară (clientul, furnizorul), pentru ce se așteaptă de la ei.
+   - Banda celor din afară (clientul, furnizorul), ori de câte ori pornesc, primesc, sunt așteptați sau hotărăsc ceva. Ce primesc e un plic sau un obiect pe banda lor. Săgeata punctată are un singur înțeles: ce pleacă la cineva din afară.
 3. **Activitatea.** Clic pe o cutie deschide alături pașii, procedura, rolul cu titularul și asistentul, felul de lucru, termenul și uneltele.
 4. **Pasul**, cu partea lui din procedură.
 
@@ -55,7 +55,7 @@ Patru căi, toate ajung în același model.
    Clicul simplu deschide sertarul, ca până acum; „Mută pe altă bandă” e și acolo, pentru un rol care n-are încă bandă. Fiecare gest face sau continuă propunerea omului, ca vorbind, cu „Înapoi un pas”, „Păstrează” și „Renunță”. **Benzile nu se mută singure:** la fiecare gest, programul scrie în proces ordinea benzilor pe care o vedea omul (`benzi`), iar cât e deschisă propunerea, o bandă golită rămâne pe locul ei. Nu pe telefon (diagrama curge de sus în jos, într-o singură bandă) și nu în Zona de lucru.
 4. **În scris**, din chat sau din fișier, ca până acum.
 
-**Dintr-o diagramă existentă.** Omul aduce o imagine (o diagramă veche, o poză cu o tablă, un export draw.io). Asistentul o citește și scrie ciorna procesului, care apare ca diagramă, cu „?” unde imaginea nu spune destul. Așa intră în founderOS diagramele pe care organizația le are deja.
+**Dintr-o diagramă existentă.** Omul aduce o imagine (o diagramă veche, o poză cu o tablă, un export draw.io). Asistentul o citește și scrie ciorna procesului, care apare ca diagramă, cu „?” unde imaginea nu spune destul. O cutie desenată pe banda clientului e o pornire, o primire sau o decizie, niciodată o activitate; când nu se vede care, devine „?”. Așa intră în founderOS diagramele pe care organizația le are deja.
 
 **Cine nu are dreptul să schimbe modelul** scrie o observație direct de pe cutie.
 
@@ -82,6 +82,7 @@ Doar adăugiri; un proces scris azi rămâne valid și se desenează.
 3. **Decizia.** O activitate poate avea o decizie: întrebarea, cine o ia (un rol sau cineva din afară) și ieșirile ei. Fiecare ieșire spune unde duce: mai departe, la un subproces, la un sfârșit sau la alt proces. Programul nu evaluează condiții: la închiderea taskului, omul sau asistentul alege ieșirea dintre cele scrise.
 4. **Trimiterea la alt proces**, la un sfârșit sau la o ieșire: cazul se încheie aici și se deschide unul în procesul numit.
 5. **Cei din afară.** Procesul numește pe cine așteaptă (clientul, furnizorul). O activitate sau o decizie poate fi „în așteptarea” unuia dintre ei.
+6. **Granița cu cei din afară** (30 dec., metodologia 1.10). Procesul poate avea mai multe declanșatoare, fiecare cu cine îl pornește. O activitate spune ce trimite și cui; la fel o ieșire a unei decizii, ca gest mic al celui care încheie activitatea. Un subproces se poate încheia cu un sfârșit, fără o decizie. Cei din afară nu au activități.
 
 **Nu acum:** activitățile în paralel. Rămân scrise în cuvinte; ștafeta de azi e una după alta.
 

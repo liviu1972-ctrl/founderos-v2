@@ -128,8 +128,9 @@ test('procese: forma din plan, cu declanșatorul, gazda și subprocesele', () =>
     // data apariției (ceasul în cloud, §8a punctul 12): lipsă într-un proces scris înainte
     creatLa: null,
     declansator: { fel: 'om', cadenta: null, fereastra: null, ore: null, ziua: null, de_la: null, subiect_contine: null, verifica_la: null, casuta: null, doar_daca: null, motiv: null },
+    declansatoare: [],
     gazda: null, activitati: ['calcul-pret', 'redactare', 'trimitere'],
-    subprocese: [{ id: 'negociere', titlu: null, dupa: 'trimitere', cand: 'clientul cere alt preț', activitati: ['recalculare'], apoi: null, responsabil: null, rezultat: null, eticheta: null }],
+    subprocese: [{ id: 'negociere', titlu: null, dupa: 'trimitere', cand: 'clientul cere alt preț', activitati: ['recalculare'], apoi: null, sfarsit: null, responsabil: null, rezultat: null, eticheta: null }],
     // diagrama (17 nov.): un proces scris înainte n-are cei din afară, sfârșiturile și fazele
     dinAfara: [], sfarsituri: [], faze: [],
     // partea a doua: nimic ghicit de agent
@@ -168,7 +169,7 @@ test('activități: ordinea din proces, felul de lucru, pașii și procedura', (
     pasi: ['Ia cererea: ce vrea clientul', 'Caută în lista de prețuri', 'Calculează „la cheie”', 'Scrie prețul pe două rânduri'],
     procedura: 'Pe larg, cu **atenție**.\n\n### Detalii\n\nRămân în procedură.', cale: 'operational/procese/ofertare/activitati/calcul-pret.md',
     // diagrama (17 nov.): fără „asteapta” și decizie; un „###” fără număr e partea întâi a procedurii
-    asteapta: null, decizie: null, pasiProcedurii: [{ numar: 1, titlu: 'Detalii', text: 'Rămân în procedură.' }], nesigur: [],
+    asteapta: null, trimite: null, decizie: null, pasiProcedurii: [{ numar: 1, titlu: 'Detalii', text: 'Rămân în procedură.' }], nesigur: [],
     // memoria agenților (23 nov.): fără `prin:`, activitatea o face agentul cu unelte
     prin: null,
   });
@@ -616,7 +617,7 @@ test('diagrama: formatul nou se citește (cei din afară, faze, sfârșituri, de
   assert.deepStrictEqual(p.dinAfara, [{ id: 'client', titlu: 'Clientul' }]);
   assert.deepStrictEqual(p.faze, [{ id: 'descoperire', titlu: 'Descoperire', activitati: ['d1', 'd2'] }]);
   assert.deepStrictEqual(p.sfarsituri, [{ id: 'semnat', titlu: 'Contract semnat', fel: 'rezultat', proces: 'ofertare' }, { id: 'pierdut', titlu: 'Client pierdut', fel: 'fara-rezultat', proces: null }]);
-  assert.deepStrictEqual(p.subprocese[0], { id: 'special', titlu: 'Dimensiune specială', dupa: null, cand: 'clientul cere altă dimensiune', activitati: ['incadrare'], apoi: null, responsabil: 'personalizari', rezultat: 'cotația nouă', eticheta: 'dimensiune specială' });
+  assert.deepStrictEqual(p.subprocese[0], { id: 'special', titlu: 'Dimensiune specială', dupa: null, cand: 'clientul cere altă dimensiune', activitati: ['incadrare'], apoi: null, sfarsit: null, responsabil: 'personalizari', rezultat: 'cotația nouă', eticheta: 'dimensiune specială' });
   const c = m.activitate(loc, 'contractare', 'cotatie');
   assert.strictEqual(c.asteapta, 'client');
   assert.deepStrictEqual(c.decizie.iesiri.map((e) => [e.eticheta, e.duce.fel, e.duce.id]), [['acceptă', 'mai-departe', null], ['dimensiune specială', 'subproces', 'special'], ['nu acceptă', 'sfarsit', 'pierdut'], ['altă ofertă', 'proces', 'ofertare']]);
@@ -671,6 +672,47 @@ test('diagrama: golurile, calculate din model: cele care opresc lucrul și cele 
   // într-un proces despre founderOS, activitatea fără rol e a administratorului agenților (§8): de lămurit, nu oprește
   scrie(loc, { 'operational/procese/contractare/proces.md': fs.readFileSync(path.join(loc, 'operational/procese/contractare/proces.md'), 'utf8').replace('titlu: "Contractare"', 'titlu: "Contractare"\ngrup: founderos') });
   assert.strictEqual(m.goluri(loc, m.proces(loc, 'contractare'))[0].grav, 'lamurit');
+});
+
+// §19, 163 (granița cu cei din afară, 30 dec.; metodologia 1.10): declanșatoarele, ce pleacă în afară, subprocesul care se
+// încheie singur. Doar adăugiri: „Contractare” de mai sus, scris înainte, rămâne valid.
+test('S285–S287: granița cu cei din afară: formatul se citește și trece verificarea; ce e scris greșit se spune; ce lipsește e „de lămurit”', () => {
+  const loc = contractare(yobi());
+  const rel = 'operational/procese/contractare/proces.md';
+  const cu = (f) => scrie(loc, { [rel]: f(fs.readFileSync(path.join(loc, rel), 'utf8')) });
+  cu((t) => t.replace('activitati: [d1, d2, cotatie, contract]\n', 'activitati: [d1, d2, cotatie, contract]\ndeclansatoare:\n  - { id: chestionar, titlu: "Chestionar completat", cine: client }\n  - { id: telefon, titlu: "Telefon la noi", cine: vanzari }\n').replace('activitati: [incadrare] }', 'activitati: [incadrare], apoi: "sfarsit:pierdut" }'));
+  scrie(loc, {
+    'operational/procese/contractare/activitati/d2.md': '---\nid: d2\ntitlu: "Clarificarea"\nrol: vanzari\nfel_de_lucru: manual\ntrimite: { cui: client, obiect: mostre }\ndecizie:\n  intrebare: "Ni se potrivește?"\n  iesiri:\n    - { eticheta: "da", duce: mai-departe }\n    - { eticheta: "nu", duce: "sfarsit:pierdut", trimite: { cui: client, ce: "Mesaj de refuz" } }\n---\n',
+    'operational/obiecte/mostre.md': '---\nid: mostre\ntitlu: "Mostre"\n---\n',
+  });
+  const p = m.proces(loc, 'contractare');
+  assert.deepStrictEqual(p.declansatoare, [{ id: 'chestionar', titlu: 'Chestionar completat', cine: 'client' }, { id: 'telefon', titlu: 'Telefon la noi', cine: 'vanzari' }]);
+  assert.deepStrictEqual([p.subprocese[0].apoi, p.subprocese[0].sfarsit], [null, 'pierdut']);
+  const a = m.activitate(loc, 'contractare', 'd2');
+  assert.deepStrictEqual(a.trimite, { cui: 'client', ce: null, obiect: 'mostre', stare: null });
+  assert.deepStrictEqual(m.iesiriFinale(a.decizie).map((e) => (e.gesturi || []).map((g) => m.ceTrimite(loc, g))), [[], ['Mesaj de refuz']]);
+  assert.deepStrictEqual(m.verifica(loc), []);
+  assert.deepStrictEqual(m.goluri(loc, p).filter((g) => /primește|pornește|întoarce/.test(g.intrebare)), []);
+  // harta spune prin ce pornește
+  assert.match(m.hartaOrganizatiei(loc), /pornit prin „Chestionar completat” sau „Telefon la noi”/);
+  // greșit: cine și cui necunoscuți, trimis unui rol, un sfârșit care nu există
+  cu((t) => t.replace('cine: vanzari', 'cine: nimeni').replace('apoi: "sfarsit:pierdut"', 'apoi: "sfarsit:lipsa"'));
+  scrie(loc, {
+    'operational/procese/contractare/activitati/d1.md': '---\nid: d1\ntitlu: "Înregistrarea"\nrol: vanzari\nfel_de_lucru: manual\ntrimite: { cui: personalizari, ce: "fișa" }\n---\n',
+    'operational/procese/contractare/activitati/contract.md': '---\nid: contract\ntitlu: "Contractul"\nrol: vanzari\nfel_de_lucru: manual\ntrimite: "contractul"\n---\n',
+  });
+  const v = m.verifica(loc).join('\n');
+  for (const re of [/declanșatorul „telefon”: „cine: nimeni” nu e unul din cei din afară/, /„trimite” la „personalizari”, care nu e unul din cei din afară.*între roluri se predă prin „rezultat”/, /„contract”: ce pleacă: „trimite” spune cui/, /„apoi: sfarsit:lipsa” duce la un sfârșit care nu e în sfarsituri/]) assert.match(v, re);
+  // de lămurit: cine pornește, ce primește clientul, decizia de umplutură de la capătul unui subproces
+  cu((t) => t.replace(', cine: nimeni', '').replace(', apoi: "sfarsit:lipsa"', ''));
+  scrie(loc, {
+    'operational/procese/contractare/activitati/d1.md': '---\nid: d1\ntitlu: "Înregistrarea"\nrol: vanzari\nfel_de_lucru: manual\ntrimite: { cui: client }\n---\n',
+    'operational/procese/contractare/activitati/incadrare.md': '---\nid: incadrare\ntitlu: "Încadrarea"\nrol: personalizari\nfel_de_lucru: manual\ndecizie:\n  intrebare: "Gata?"\n  iesiri:\n    - { eticheta: "gata", duce: "sfarsit:pierdut" }\n---\n',
+  });
+  const g = m.goluri(loc, m.proces(loc, 'contractare'));
+  const text = g.map((x) => x.intrebare).join('\n');
+  for (const re of [/Cine pornește „Contractare” prin „Telefon la noi”\?/, /Ce primește „Clientul” de la „Înregistrarea”\?/, /„Gata\?” are o singură ieșire, spre „Client pierdut”\. Scoatem decizia/]) assert.match(text, re);
+  assert.ok(g.every((x) => x.grav === 'lamurit'), 'nimic din ele nu oprește lucrul');
 });
 
 test('fișa rolului, ținută minte între citiri (36a): o schimbare a fișei se vede la citirea următoare; una ștearsă dispare', () => {

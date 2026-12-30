@@ -32,6 +32,9 @@ Contractul e regula dintre program și ecran. Spune ce poate vedea aplicația di
 - Un task mutat dintr-un loc în altul arată unde s-a mutat. (1.26, nou)
 - Ordinea benzilor de pe diagrama unui proces, ca ele să rămână pe loc când muți o activitate cu mouse-ul. (1.27, nou)
 - O decizie urmată de altă decizie, fiecare cu întrebarea ei, până la trei la rând. (1.28, nou)
+- Prin ce poate porni un proces și cine îl pornește, de pildă clientul, prin chestionar sau direct. (1.29, nou)
+- Ce primește clientul sau altcineva din afară, și de la cine. (1.29, nou)
+- Un subproces care se încheie singur, fără să se întoarcă în flux. (1.29, nou)
 
 ## Ce poate face aplicația
 
@@ -56,6 +59,8 @@ Contractul e regula dintre program și ecran. Spune ce poate vedea aplicația di
 - Mută un task din locul tău personal într-o organizație a ta; acolo vine cu checklistul lui, iar aici rămâne „mutat”. (1.26, nou)
 - Un caz nou pentru un task propus îl deschizi tu, din pagină; cerut de asistent, e refuzat. (1.26, nou)
 - La un task cu două decizii la rând, alegi drumul întreg, de pildă „calificat › special”. (1.28, nou)
+- Când deschizi un caz, poți spune prin ce a pornit. Poți și sări peste. (1.29, nou)
+- La „Gata”, aplicația îți amintește ce ai de trimis clientului. Nu trimite ea nimic. (1.29, nou)
 
 ## Ce nu poate face aplicația
 

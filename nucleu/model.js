@@ -272,6 +272,22 @@ function duce(v) {
   return m ? { fel: m[1], id: m[2], scris: s } : { fel: null, id: null, scris: s };
 }
 
+// 30 dec. (granița cu cei din afară, §19, 163; metodologia 1.10): ce pleacă la cineva din afară, de la o activitate sau, ca
+// gest mic, de pe ieșirea unei decizii: `trimite: { cui: <din_afara>, ce: "…" }` sau `{ cui, obiect, stare }`. Null fără el;
+// o formă necitită rămâne cu ce s-a înțeles, ca `verifica` s-o poată spune.
+function trimite(v) {
+  if (v === null || v === undefined) return null;
+  const d = eHarta(v) ? v : { ce: v };
+  return { cui: text(d.cui), ce: text(d.ce), obiect: text(d.obiect), stare: text(d.stare) };
+}
+// Ce se trimite, ca text de arătat: textul scris, altfel obiectul, cu numele lui („Mostre”, „Ofertă (trimisă)”).
+function ceTrimite(loc, t) {
+  if (!t) return null;
+  return t.ce || (t.obiect ? obiecte().rezolva(obiecte().obiecte(loc), t).text : null);
+}
+// Unde se încheie un subproces, scris în `apoi`: o activitate principală sau, din 30 dec., un sfârșit (`sfarsit:<id>`).
+const sfarsitDin = (v) => { const m = /^sfarsit:([a-z0-9][a-z0-9-]*)$/.exec(text(v) || ''); return m ? m[1] : null; };
+
 // 20 dec. (decizie după decizie, §19, 157): o ieșire poate duce la altă decizie, scrisă sub ea (`decizie:` în locul lui
 // `duce:`), cu întrebarea, cine o ia și ieșirile ei; cel mult trei romburi la rând.
 const ROMBURI_LA_RAND = 3;
@@ -282,8 +298,10 @@ function decizie(v, nivel = 0) {
     intrebare: text(v.intrebare), ia: text(v.ia), criteriu: text(v.criteriu),
     iesiri: harti(v.iesiri).map((e) => {
       const urm = eHarta(e.decizie) && nivel < ROMBURI_LA_RAND - 1 ? decizie(e.decizie, nivel + 1) : null;
-      if (urm) return { eticheta: text(e.eticheta), duce: { fel: 'decizie', id: null, scris: 'decizie' }, decizie: urm };
-      return { eticheta: text(e.eticheta), duce: eHarta(e.decizie) ? { fel: null, id: null, scris: 'decizie (prea multe romburi la rând)' } : duce(e.duce) };
+      const gest = trimite(e.trimite);
+      const plus = gest ? { trimite: gest } : {};
+      if (urm) return { eticheta: text(e.eticheta), duce: { fel: 'decizie', id: null, scris: 'decizie' }, decizie: urm, ...plus };
+      return { eticheta: text(e.eticheta), duce: eHarta(e.decizie) ? { fel: null, id: null, scris: 'decizie (prea multe romburi la rând)' } : duce(e.duce), ...plus };
     }),
   };
 }
@@ -295,11 +313,15 @@ function deciziile(d) {
 // Ieșirile de la capăt ale unei decizii (cele care nu duc la altă decizie), fiecare cu drumul ei de răspunsuri:
 // eticheta e drumul întreg, „da › nu”; la o singură decizie, eticheta ei, ca până acum. Asta alege cine închide taskul.
 const SEP_DRUM = ' › ';
-function iesiriFinale(d, drum = []) {
+// 30 dec.: `gesturi`, ce se trimite cuiva din afară pe drumul acesta (`trimite` al fiecărei ieșiri de pe el), doar când e ceva.
+function iesiriFinale(d, drum = [], gesturi = []) {
   if (!d) return [];
-  return d.iesiri.flatMap((e) => (e.duce.fel === 'decizie'
-    ? iesiriFinale(e.decizie, [...drum, e.eticheta])
-    : [{ ...e, eticheta: [...drum, e.eticheta].join(SEP_DRUM), drum: [...drum, e.eticheta] }]));
+  return d.iesiri.flatMap((e) => {
+    const g = e.trimite ? [...gesturi, e.trimite] : gesturi;
+    return e.duce.fel === 'decizie'
+      ? iesiriFinale(e.decizie, [...drum, e.eticheta], g)
+      : [{ ...e, eticheta: [...drum, e.eticheta].join(SEP_DRUM), drum: [...drum, e.eticheta], ...(g.length ? { gesturi: g } : {}) }];
+  });
 }
 
 // Procedura împărțită pe pași (raportul 31a): sub „## Procedura”, câte un „### 1. Titlu” pe pas, cu același număr ca
@@ -320,6 +342,9 @@ function formaProces(id, d) {
   return {
     id, titlu: text(d.titlu) || id, macroproces: text(d.macroproces), divizie: text(d.divizie), responsabil: text(d.responsabil), stare: text(d.stare) || 'activ',
     rezultat: text(d.rezultat), declansator: dec,
+    // 30 dec. (§19, 163): prin ce poate porni procesul, fiecare cu cel care îl pornește (cineva din afară sau un rol), pentru
+    // oameni și pentru diagramă; `declansator` rămâne al programului și al ceasului, singurul care poate fi automat
+    declansatoare: harti(d.declansatoare).map((x) => ({ id: text(x.id), titlu: text(x.titlu) || text(x.id), cine: text(x.cine) })),
     // §7 (17 nov.): unde îi stau cazurile; lipsa înseamnă sistemul de lucru de bază. `grup: founderos`: proces despre program.
     sistemDeLucru: text(d.sistem_de_lucru) || BAZA, adresaCazuri: text(d.adresa_cazuri), grup: text(d.grup),
     // modelul cu care ceasul rulează activitățile autonome ale procesului (13); fără el, cel din loc.yaml, apoi al contului
@@ -331,7 +356,10 @@ function formaProces(id, d) {
     activitati: [...new Set(lista(d.activitati))],
     subprocese: (Array.isArray(d.subprocese) ? d.subprocese : []).filter(eHarta)
       .map((s) => ({
-        id: text(s.id), titlu: text(s.titlu), dupa: text(s.dupa), cand: text(s.cand), activitati: [...new Set(lista(s.activitati))], apoi: text(s.apoi),
+        id: text(s.id), titlu: text(s.titlu), dupa: text(s.dupa), cand: text(s.cand), activitati: [...new Set(lista(s.activitati))],
+        // `apoi`: activitatea principală la care se întoarce; `sfarsit` (30 dec., `apoi: sfarsit:<id>`): sfârșitul la care
+        // se încheie cazul după ultima lui activitate, fără o decizie de umplutură
+        apoi: sfarsitDin(s.apoi) ? null : text(s.apoi), sfarsit: sfarsitDin(s.apoi),
         // diagrama (17 nov.): cine răspunde de subproces (un rol), rezultatul lui intermediar, textul scurt de pe săgeată
         responsabil: text(s.responsabil), rezultat: text(s.rezultat), eticheta: text(s.eticheta),
       })),
@@ -406,7 +434,8 @@ function formaActivitate(procesId, id, subproces, d, corp) {
     termenZile: Number.isInteger(d.termen_zile) && d.termen_zile >= 0 ? d.termen_zile : null,
     pasi: pasi(corp), procedura: sectiune(corp, 'Procedura'), cale: cale.activitate(procesId, id),
     // diagrama (17 nov.): pe cine din afară așteaptă activitatea, decizia ei și procedura împărțită pe pași
-    asteapta: text(d.asteapta), decizie: decizie(d.decizie), pasiProcedurii: pasiProcedurii(sectiune(corp, 'Procedura')),
+    // 30 dec.: și ce primește cineva din afară de la ea
+    asteapta: text(d.asteapta), trimite: trimite(d.trimite), decizie: decizie(d.decizie), pasiProcedurii: pasiProcedurii(sectiune(corp, 'Procedura')),
     nesigur: nesiguranta(d.nesigur, false),
     // cine face activitatea autonomă în locul agentului cu unelte (docs/memoria-agentilor.md §6): `somn`, programul
     // somnului, care cheamă modelul ca pe o funcție
@@ -453,10 +482,17 @@ function goluri(loc, p, activ = activitatileProcesului(loc, p), executie = null)
     if (!a.rol) pune(p.grup === 'founderos' ? 'lamurit' : 'opreste', ka, 'rol', `Cine face „${a.titlu}”?`);
     else folosit(a.rol, a.felDeLucru !== 'autonom');
     if (a.felDeLucru === 'autonom' && !a.unelte.length) pune('lamurit', ka, null, `Cu ce unelte lucrează asistentul la „${a.titlu}”?`);
+    const primeste = (t, parte, unde) => { if (t && t.cui && !t.ce && !t.obiect) pune('lamurit', ka, parte, `Ce primește „${(p.dinAfara.find((y) => y.id === t.cui) || { titlu: t.cui }).titlu}” ${unde}?`); };
+    primeste(a.trimite, null, `de la „${a.titlu}”`);
     if (!a.decizie) continue;
+    for (const d of deciziile(a.decizie)) for (const e of d.iesiri) primeste(e.trimite, 'decizie', `la răspunsul „${e.eticheta || '?'}”`);
     for (const d of deciziile(a.decizie)) {
       if (d.ia) folosit(d.ia, false);
-      if (d.iesiri.length < 2) pune('lamurit', ka, 'decizie', `Ce se întâmplă dacă răspunsul la „${d.intrebare || a.titlu}” nu e „${(d.iesiri[0] || {}).eticheta || 'da'}”?`);
+      // 30 dec.: decizia de umplutură de la capătul unui subproces, cu o singură ieșire, spre un sfârșit
+      const sfU = d.iesiri.length === 1 && d === a.decizie ? tintaIesirii(p, d.iesiri[0]) : null;
+      const subU = sfU && sfU.fel === 'sfarsit' ? p.subprocese.find((s) => s.activitati[s.activitati.length - 1] === a.id) : null;
+      if (subU) pune('lamurit', ka, 'decizie', `„${d.intrebare || a.titlu}” are o singură ieșire, spre „${sfU.sfarsit.titlu}”. Scoatem decizia și lăsăm subprocesul să se încheie acolo?`);
+      else if (d.iesiri.length < 2) pune('lamurit', ka, 'decizie', `Ce se întâmplă dacă răspunsul la „${d.intrebare || a.titlu}” nu e „${(d.iesiri[0] || {}).eticheta || 'da'}”?`);
       // regula rombului (§19, 157): o singură întrebare; răspunsurile la ea pot fi mai multe („Ce răspunde clientul?”)
       if ((String(d.intrebare || '').match(/\?/g) || []).length >= 2) pune('lamurit', ka, 'decizie', `„${d.intrebare}” pune două întrebări într-un romb. Le despărțim în două decizii, una după alta?`);
       for (const e of d.iesiri) if (e.duce.fel !== 'decizie' && !tintaIesirii(p, e)) pune('opreste', ka, 'decizie', `Unde duce ieșirea „${e.eticheta || '?'}” a deciziei „${d.intrebare || a.titlu}”?`);
@@ -469,13 +505,14 @@ function goluri(loc, p, activ = activitatileProcesului(loc, p), executie = null)
     if (!s.responsabil) pune('lamurit', ks, 'rol', `Cine răspunde de subprocesul „${nume}”?`);
     else folosit(s.responsabil, false);
     if (!s.cand) pune('lamurit', ks, null, `Când se aplică subprocesul „${nume}”?`);
-    if (!s.apoi && !s.dupa && !dinDecizii.has(s.id)) pune('lamurit', ks, null, `De unde pleacă și unde se întoarce cazul după subprocesul „${nume}”?`);
+    if (!s.apoi && !s.sfarsit && !s.dupa && !dinDecizii.has(s.id)) pune('lamurit', ks, null, `De unde pleacă și unde se întoarce cazul după subprocesul „${nume}”?`);
   }
   for (const [rol, deOm] of roluri) {
     const f = fisa(loc, rol);
     if (!f) pune('opreste', `rol:${rol}`, 'rol', `Rolul „${rol}” nu are fișă. Cine e și ce face?`);
     else if (!titulari(loc, rol).length) pune(deOm ? 'opreste' : 'lamurit', `rol:${rol}`, 'rol', `Cine e titularul rolului „${text(f.functie) || rol}”?`);
   }
+  for (const x of p.declansatoare) if (x.id && !x.cine) pune('lamurit', `proces:${p.id}`, null, `Cine pornește „${p.titlu}” prin „${x.titlu}”?`);
   if (!p.rezultat && !p.sfarsituri.some((s) => s.fel === 'rezultat')) pune('lamurit', `proces:${p.id}`, null, `Cu ce se termină „${p.titlu}” când merge bine?`);
   // partea a doua: ce a ghicit agentul („nesigur”), cu întrebarea lui; pe diagramă tot „?”
   const parte = (x) => (['rol', 'decizie'].includes(x) ? x : null);
@@ -818,8 +855,9 @@ function verifica(loc) {
       if (!s.id || !ID.test(s.id)) pb(`subprocesul „${s.id || ''}” nu are un id: litere mici, cifre și cratimă`);
       if (s.dupa && !p.activitati.includes(s.dupa)) pb(`subprocesul „${s.id || ''}”: „dupa: ${s.dupa}” nu e o activitate principală a procesului`);
       // pachetul 22: după ultima activitate a subprocesului, ștafeta continuă de la „apoi”, o activitate principală
-      if (s.apoi && !p.activitati.includes(s.apoi)) pb(`subprocesul „${s.id || ''}”: „apoi: ${s.apoi}” nu e o activitate principală a procesului`);
-      if (s.apoi && s.activitati.some((a) => p.activitati.includes(a))) pb(`subprocesul „${s.id || ''}” are „apoi”, deci activitățile lui sunt doar ale lui, nu și principale`);
+      if (s.apoi && !p.activitati.includes(s.apoi)) pb(`subprocesul „${s.id || ''}”: „apoi: ${s.apoi}” nu e o activitate principală a procesului și nici un sfârșit (sfarsit:<id>)`);
+      if (s.sfarsit && !p.sfarsituri.some((x) => x.id === s.sfarsit)) pb(`subprocesul „${s.id || ''}”: „apoi: sfarsit:${s.sfarsit}” duce la un sfârșit care nu e în sfarsituri`);
+      if ((s.apoi || s.sfarsit) && s.activitati.some((a) => p.activitati.includes(a))) pb(`subprocesul „${s.id || ''}” are „apoi”, deci activitățile lui sunt doar ale lui, nu și principale`);
       // fără activități, subprocesul n-ar face nimic
       if (!s.activitati.length) pb(`subprocesul „${s.id || ''}” nu are activități`);
       if (s.id && p.subprocese.filter((x) => x.id === s.id).length > 1 && p.subprocese.find((x) => x.id === s.id) === s) pb(`subprocesul „${s.id}” e scris de mai multe ori`);
@@ -902,6 +940,7 @@ function verificaDiagrama(loc, p, activ, pb) {
   };
   unic(p.dinAfara, 'cel din afară');
   unic(p.sfarsituri, 'sfârșitul');
+  unic(p.declansatoare, 'declanșatorul');
   unic(p.faze, 'faza');
   const afara = new Set(p.dinAfara.map((x) => x.id));
   for (const x of p.dinAfara) if (x.id && fisa(loc, x.id)) pb(`cel din afară „${x.id}” are același id cu un rol al locului: numește-l altfel`);
@@ -930,11 +969,20 @@ function verificaDiagrama(loc, p, activ, pb) {
     else if (m && m[1] === 'subproces' && !p.subprocese.some((s) => s.id === m[2])) pb(`nesigur: subprocesul „${m[2]}” nu e în proces`);
     else if (m && m[1] === 'activitate' && !ordinea(p).some((x) => x.id === m[2])) pb(`nesigur: activitatea „${m[2]}” nu e în proces`);
   }
+  // 30 dec. (§19, 163): cine pornește e cineva din afară sau un rol; ce pleacă din organizație pleacă doar la cineva din afară
+  for (const x of p.declansatoare) if (x.cine && !afara.has(x.cine) && !fisa(loc, x.cine)) pb(`declanșatorul „${x.id}”: „cine: ${x.cine}” nu e unul din cei din afară (din_afara) și nici un rol cu fișă`);
+  const gest = (t, unde, spune) => {
+    if (!t) return;
+    if (!t.cui) spune(`${unde}: „trimite” spune cui, unul singur: { cui: <din_afara>, ce: "…" } sau { cui: <din_afara>, obiect: <obiect> }`);
+    else if (!afara.has(t.cui)) spune(`${unde}: „trimite” la „${t.cui}”, care nu e unul din cei din afară ai procesului (din_afara); între roluri se predă prin „rezultat”`);
+  };
   const dinDecizie = new Map();
   for (const a of activ.values()) {
     const ab = (m) => pb(`activitatea „${a.id}”: ${m}`);
     if (a.asteapta && !afara.has(a.asteapta)) ab(`„asteapta: ${a.asteapta}” nu e unul din cei din afară ai procesului (din_afara)`);
+    gest(a.trimite, 'ce pleacă', ab);
     if (!a.decizie) continue;
+    for (const d of deciziile(a.decizie)) for (const e of d.iesiri) gest(e.trimite, `ieșirea „${e.eticheta || ''}”`, ab);
     for (const d of deciziile(a.decizie)) {
       const cu = d === a.decizie ? 'decizia' : `decizia „${d.intrebare || '?'}”`;
       if (!d.intrebare) ab(`${cu} are nevoie de întrebare`);
@@ -1085,7 +1133,12 @@ function hartaOrganizatiei(loc) {
     const sub = p.subprocese.filter((s) => s.id).map((s) => ` Subproces \`${s.id}\`${s.cand ? ` (${peRand(s.cand)})` : ''}: ${s.activitati.map(una).join(' → ') || 'fără activități'}.`).join('');
     // §7 (17 nov.): sistemul de lucru se spune doar când nu e cel de bază
     const unde = p.sistemDeLucru === BAZA ? '' : `, cazurile în ${peRand(sistemulProcesului(loc, p, sisteme).nume)}`;
-    return `- **${peRand(p.titlu)}** (\`${p.id}\`${divizia(p)}), ${declansatorText(p.declansator)}${unde}: ${principale}${sub ? '.' : ''}${sub}`;
+    return `- **${peRand(p.titlu)}** (\`${p.id}\`${divizia(p)}), ${pornirea(p)}${unde}: ${principale}${sub ? '.' : ''}${sub}`;
+  };
+  // 30 dec.: cu `declansatoare`, prin ce pornește, cu numele lor, ca asistentul să știe ce să întrebe la deschiderea cazului
+  const pornirea = (p) => {
+    const prin = p.declansatoare.length ? `prin ${p.declansatoare.map((x) => `„${peRand(x.titlu)}”`).join(' sau ')}` : '';
+    return !prin ? declansatorText(p.declansator) : p.declansator.fel === 'om' ? `pornit ${prin}` : `${declansatorText(p.declansator)}, sau ${prin}`;
   };
   const sisteme = sistemeDeLucru(loc);
   // Procesele despre founderOS stau pe rândul lor, „founderOS”, nu printre procesele organizației (§7, hotărârea 25).
@@ -1125,7 +1178,7 @@ function hartaOrganizatiei(loc) {
 module.exports = {
   cuSuprapunere, macroprocese, divizii, strategii, responsabilOrganizatie, procese, proces, activitati, activitate, activitatiFaraRezultat, proiecte, proiect, livrabile, livrabil, titular, titulari, titularPentru, titulariDin, pregatit, fisa,
   gazdaRolului, gazdaActivitatii,
-  verifica, avertismente, goluri, goluriCazuri, goluriDinCazuri, PRAG_CAZURI_INCHISE, PRAG_IN_AFARA, ZILE_IN_AFARA, tintaIesirii, iesiriFinale, deciziile, SEP_DRUM, ROMBURI_LA_RAND, pasiProcedurii, FELURI_SFARSIT, FELURI_IESIRE, sistemeDeLucru, sistemulProcesului, BAZA, GRUPURI, hartaOrganizatiei, versiunea, pasi, desparte, sectiune, faraSectiune, cadenta, minute, ore, ziua, declansatorText,
+  verifica, avertismente, goluri, goluriCazuri, goluriDinCazuri, PRAG_CAZURI_INCHISE, PRAG_IN_AFARA, ZILE_IN_AFARA, tintaIesirii, iesiriFinale, ceTrimite, deciziile, SEP_DRUM, ROMBURI_LA_RAND, pasiProcedurii, FELURI_SFARSIT, FELURI_IESIRE, sistemeDeLucru, sistemulProcesului, BAZA, GRUPURI, hartaOrganizatiei, versiunea, pasi, desparte, sectiune, faraSectiune, cadenta, minute, ore, ziua, declansatorText,
   CADENTE, PE_LUNI, peLuni, textCadenta,
   FELURI_DE_LUCRU, PRIN, STARI_PROCES, DECLANSATOARE, FERESTRE, STARI_PROIECT, STARI_PROIECT_DESCHISE, STARI_LIVRABIL, STARI_LIVRABIL_DESCHISE, TRIMITE,
   STARI_STRATEGIE, REVIZUIRI,

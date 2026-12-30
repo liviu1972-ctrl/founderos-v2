@@ -1,5 +1,11 @@
 # Istoricul interfeței de bază
 
+## 2.48.0, 30 dec. 2026
+
+Granița procesului cu cei din afară (metodologia 1.10, contractul 1.29; Liviu, 30 dec., pe Contractarea de la Yobi Manufacturing). Pe diagramă: câte un cerc pentru fiecare declanșator, pe banda celui care pornește; plicul sau obiectul primit de cineva din afară, cu săgeată punctată de la cine trimite; sfârșitul, un cerc cu margine groasă, pe banda unde s-a petrecut ultimul lucru. Săgeata punctată are un singur înțeles: ce pleacă la cineva din afară; subprocesul pornit „oricând” și trimiterea în alt proces au săgeți pline.
+
+Un subproces care se încheie la un sfârșit nu mai primește săgeată înapoi în flux, iar o decizie dintr-un subproces își are rombul, cu ieșirile ei. Procesele scrise până acum se desenează fără să fie rescrise. Sertarele spun cine pornește, ce se trimite și cui. La „Caz nou”, un proces cu mai multe declanșatoare întreabă prin ce a pornit; se poate sări.
+
 ## 2.47.0, 27 dec. 2026
 
 AI-ul unui rol se cheamă „asistent” peste tot (metodologia 1.9; Liviu, 27 dec., cu acordul Mădălinei): „Schimbă cu asistentul”, „Asistentul rolului”, „asistentul Yobi”. Al omului se spune întreg, „asistentul personal”. Numele spuse înainte („agentul Yobi”) sunt recunoscute mai departe. Nimic nu s-a mutat pe ecran; adresele paginilor și contractul (1.28) sunt aceleași.

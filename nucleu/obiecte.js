@@ -220,7 +220,9 @@ function goluriProces(loc, p, activ) {
   const vazute = new Set();
   const pune = (element, parte, intrebare) => { if (!vazute.has(element + intrebare)) { vazute.add(element + intrebare); G.push(gol(element, parte, intrebare)); } };
   const A = new Map(activ.map((a) => [a.id, a]));
-  const L = activ.some((a) => (a.intrari || []).length || (a.rezultate || []).length) ? obiecte(loc) : [];
+  // 30 dec.: și obiectul primit de cineva din afară, de la activitate sau de pe ieșirea deciziei ei
+  const trimise = (a) => [a.trimite, ...model().deciziile(a.decizie).flatMap((d) => d.iesiri.map((e) => e.trimite))].filter((t) => t && t.obiect);
+  const L = activ.some((a) => (a.intrari || []).length || (a.rezultate || []).length || trimise(a).length) ? obiecte(loc) : [];
   const afara = new Set(p.dinAfara.map((x) => x.id));
   const facute = new Set();
   for (const ids of [p.activitati, ...p.subprocese.map((s) => s.activitati)]) {
@@ -229,7 +231,7 @@ function goluriProces(loc, p, activ) {
       if (!a || facute.has(id)) return;
       facute.add(id);
       const ka = `activitate:${p.id}/${a.id}`;
-      for (const r of [...(a.intrari || []), ...(a.rezultate || [])]) {
+      for (const r of [...(a.intrari || []), ...(a.rezultate || []), ...trimise(a)]) {
         const o = gaseste(L, r.obiect);
         if (!o) pune(ka, 'obiect', `Ce înseamnă „${r.obiect}”, la „${a.titlu}”? Nu e încă printre obiectele organizației.`);
         else if (r.stare && !stareaLui(o, r.stare)) pune(ka, 'obiect', `Ce înseamnă „${o.titlu}” în starea „${r.stare}”? Nu e printre stările lui.`);

@@ -42,7 +42,7 @@ function instantaneu({ om = 'maria', inchise = 5, golul = true } = {}) {
   ];
   for (let i = 0; i < inchise; i++) elemente.push(caz(`vechi-${i}`, `Comanda veche ${i + 1}`, 'comanda', { stare: 'inchis', campuri: { inchisLa: `${zi(-10 - i)}T10:00:00Z`, rezultat: 'livrată și plătită' } }));
   return {
-    contract: '1.28', la: 'acum', erori: [], schimbari: [],
+    contract: '1.29', la: 'acum', erori: [], schimbari: [],
     loc: { id: 'atelier-nord', nume: 'Atelier Nord', fel: 'organizatie' },
     om: { id: om, nume: om === 'maria' ? 'Maria Pop' : 'Ilinca Marin', agentPersonal: null, primaPagina: 'cerere', vedereProces: 'lista' },
     elemente,
@@ -396,4 +396,38 @@ test('„Activitatea mea” a Mariei: grupa „Lucrate în afara MiniCRM” sus;
   t = A.app().textContent;
   assert.doesNotMatch(t, /Lucrate în afara MiniCRM/);
   assert.match(t, /Ai 2 lucruri de conducere\./);
+});
+
+// 2.48.0 (contractul 1.29, §19, 163): granița cu cei din afară, în cuvintele aplicațiilor
+test('S285–S287: prin ce pornește procesul și cazul; ce ai de trimis pe un răspuns; unde se închide cazul după un subproces care se încheie singur', () => {
+  const el = (tip, id, titlu, parinte, campuri, stare = null) => ({ tip, id, cheie: `${tip}:${id}`, titlu, parinte, stare, responsabil: null, divizie: null, versiune: null, cale: '', campuri });
+  const trimite = (ce) => ({ cui: 'client', ce, obiect: null });
+  const decizie = { intrebare: 'Bun?', ia: null, iaDinAfara: false, criteriu: null, iesiri: [
+    { eticheta: 'da', duce: 'decizie', trimite: trimite('Confirmarea'), decizie: { intrebare: 'Special?', ia: null, iaDinAfara: false, criteriu: null, iesiri: [{ eticheta: 'nu', duce: 'mai-departe', decizie: null, trimite: null }, { eticheta: 'da', duce: 'subproces', subproces: 'subproces:p/s', decizie: null, trimite: trimite('Mostre') }] } },
+    { eticheta: 'nu', duce: 'sfarsit', sfarsit: 'pierdut', decizie: null, trimite: trimite('Mesaj de refuz') }] };
+  const act = (id, titlu, parinte, d = null) => el('activitate', `p/${id}`, titlu, parinte, { rol: 'vanzari', felDeLucru: 'manual', pasi: [], decizie: d, trimite: null });
+  const idx = L.indexeaza({
+    contract: '1.29', la: 'acum', erori: [], schimbari: [], loc: { fel: 'organizatie' }, om: { id: 'ana', nume: 'Ana' }, actori: [], rulari: [], vederi: {},
+    elemente: [
+      el('proces', 'p', 'Calificare', null, { declansator: { fel: 'om', text: 'pornit de om' }, declansatoare: [{ id: 'quiz', titlu: 'Quiz completat', cine: 'client', dinAfara: true }, { id: 'noi', titlu: 'Sunat de noi', cine: null, dinAfara: false }], dinAfara: [{ id: 'client', titlu: 'Clientul' }], sfarsituri: [{ id: 'pierdut', titlu: 'Lead pierdut', fel: 'fara-rezultat', proces: null }], faze: [], goluri: [] }),
+      el('proces', 'vechi', 'Vechi', null, { declansator: { fel: 'om', text: 'pornit de om' } }),
+      act('a', 'Discuția', 'proces:p', decizie), act('b', 'Predarea', 'proces:p'), el('subproces', 'p/s', 'Recomandare', 'proces:p', { cand: 'x', dupa: null, apoi: null, sfarsit: 'pierdut' }), act('c', 'Alegerea', 'subproces:p/s'), act('d', 'Mesajul', 'subproces:p/s'),
+      el('caz', 'k', 'Hotel Lac', 'proces:p', { proces: 'p', subprocese: ['s@a'], pornitPrin: 'quiz' }, 'deschis'),
+      ...['c', 'd'].map((x) => el('task', `t${x}`, x, 'caz:k', { caz: 'k', activitate: x }, 'de_facut')),
+    ],
+  });
+  assert.strictEqual(L.pornesteText(idx, idx.element('proces:p')), 'Pornește prin „Quiz completat” (client) sau „Sunat de noi”');
+  assert.strictEqual(L.pornesteText(idx, idx.element('proces:vechi')), 'Pornește când îl deschide un om');
+  assert.strictEqual(L.pornitPrin(idx, idx.element('caz:k')), 'Quiz completat');
+  // gesturile de pe tot drumul, ca în `deTrimis` al programului
+  const afara = [{ id: 'client', titlu: 'Clientul' }];
+  assert.deepStrictEqual(L.iesiriFinale(decizie).map((e) => [e.eticheta, L.gesturile(e, afara)]), [['da › nu', ['Confirmarea, către client']], ['da › da', ['Confirmarea, către client', 'Mostre, către client']], ['nu', ['Mesaj de refuz, către client']]]);
+  assert.deepStrictEqual([L.catre('Client'), L.catre('ANAF'), L.catre('Banca Est')], ['client', 'ANAF', 'banca Est']);
+  const [tc, td] = [idx.element('task:tc'), idx.element('task:td')];
+  assert.strictEqual(L.activitateaUrmatoare(idx, tc).titlu, 'Mesajul');
+  assert.strictEqual(L.sfarsitulDupa(idx, tc), null);
+  assert.strictEqual(L.activitateaUrmatoare(idx, td), null, 'cazul nu se întoarce în flux');
+  assert.strictEqual(L.sfarsitulDupa(idx, td).titlu, 'Lead pierdut');
+  assert.strictEqual(L.undeDuce(idx, idx.element('activitate:p/d'), { duce: 'mai-departe' }), 'cazul se închide: Lead pierdut');
+  assert.strictEqual(L.undeDuce(idx, idx.element('activitate:p/c'), { duce: 'mai-departe' }), 'mai departe, la „Mesajul”');
 });
