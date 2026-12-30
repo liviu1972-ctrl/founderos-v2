@@ -628,7 +628,8 @@ test('S240: propunerile fără răspuns revin cel mult 7 zile, cu ziua primei ap
   assert.match(l2.text, /Propunerile acestui proces la care omul n-a răspuns, din ultimele 7 zile/);
   assert.match(l2.text, /^- 11 ian\. · „Trimite oferta” · email de la Ana · cere azi · → Atelier Nord$/m);
   assert.match(l2.text, /^- 11 ian\. · „Sună la bancă” · ți-ai notat · → Personal$/m);
-  assert.doesNotMatch(l2.text, /Plătește interfonul/, 'una la care omul a răspuns nu revine');
+  // (răspunsul poartă ziua de azi: din 29 dec. 2026 intră în cele 14 zile ale alegerilor, unde are voie să apară)
+  assert.doesNotMatch(l2.text, /^- 11 ian\. · „Plătește interfonul”/m, 'una la care omul a răspuns nu revine');
   // a treia zi: „Trimite oferta”, propusă din nou ieri, are tot ziua primei apariții; cea nouă de ieri, cu ziua ei
   const l3 = ruleaza(new Date(2027, 0, 13, 8, 30), null);
   assert.match(l3.text, /^- 11 ian\. · „Trimite oferta”/m);
